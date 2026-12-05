@@ -11,7 +11,7 @@ maps each guarantee to its properties, tests and spec.
 
 | Tool | Version | SHA-256 | Use |
 | --- | --- | --- | --- |
-| TLC (`tla2tools.jar`) | v1.8.0, "The Clarke release" (pre-release, 2026-11-19) | `fdffef247f563ef6edbfd44958d2a82db79e7564e07cb673262d896353fa6713` | The checker |
+| TLC (`tla2tools.jar`) | v1.8.0, "The Clarke release" (pre-release, 2026-11-19; jar replaced upstream 2026-12-03) | `05d7411488abe0abaa2a9f6c8cbb2a1cfa5003e25775b3b8e4c80999bb32f63e` | The checker |
 | TLA+ Community Modules (`CommunityModules-deps.jar`) | 202611060952 | `a3b27c40f1fb5085f30c6ead37e918457f8cfc62c1e50a1dc668ef592ad2b5fb` | In the image; used by trace validation, which is deferred |
 | Apalache | v0.62.4 (2026-10-12) | `b781b53bba32fac14ac2e02b0332e1dc2edc64cb7b850c0608d8142cc7aa2ef4` | In the image; no Apalache run is in the frozen check set |
 | Java runtime | `eclipse-temurin:21-jre`, pinned by digest | `d77e090ae1f6970c047b443c6f0a6c1358b0426d44432bb5a7753408cd43de0d` | Runs the checkers |
@@ -19,8 +19,9 @@ maps each guarantee to its properties, tests and spec.
 `specs/tools/` is copied unchanged from `nabedra/database`. [`tools/versions.toml`](tools/versions.toml) is the
 single source of these versions, and [`tools/Dockerfile`](tools/Dockerfile) builds the image from them,
 checking every download against its SHA-256. The wrapper [`tools/tlc`](tools/tlc) (and `tools/apalache-mc`, a
-link to it) builds the image on first use, tags it `nabedra-tla:<hash of both files>` (now
-`nabedra-tla:0040bb2bfeb4699b`), and reuses it after. The same image runs locally and in the `specs` CI job,
+link to it) builds the image on first use, tags it `nabedra-tla:<hash of both files>`, and reuses it after.
+TLC v1.8.0 is a rolling pre-release whose jar upstream replaces in place, so the pin is by SHA-256, and a later
+replacement upstream fails the image build until the pin in `versions.toml` is moved. The same image runs locally and in the `specs` CI job,
 which caches it. Docker and Python 3.11 or later are the only host requirements. TLC v1.8.0 is pinned rather
 than v1.7.4 because v1.7.4 has no `-dumpTrace json`, which keeps every counterexample and witness trace.
 

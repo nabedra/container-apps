@@ -14,7 +14,7 @@ image = "eclipse-temurin:21-jre@sha256:d77e090ae1f6970c047b443c6f0a6c1358b0426d4
 # v1.8.0 "The Clarke release", a pre-release published 2026-11-19. v1.7.4 has no -dumpTrace.
 version = "1.8.0"
 url = "https://github.com/tlaplus/tlaplus/releases/download/v1.8.0/tla2tools.jar"
-sha256 = "fdffef247f563ef6edbfd44958d2a82db79e7564e07cb673262d896353fa6713"
+sha256 = "05d7411488abe0abaa2a9f6c8cbb2a1cfa5003e25775b3b8e4c80999bb32f63e"
 
 [community_modules]
 # Json (ndJsonDeserialize) and IOUtils (IOEnv) for trace validation.
