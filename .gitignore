@@ -1,0 +1,9 @@
+target/
+.env
+.env.*
+!.env.example
+__pycache__/
+*.egg-info/
+dist/
+build/
+.venv/
