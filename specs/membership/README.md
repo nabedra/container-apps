@@ -4,18 +4,43 @@
 retries and token accounting, address block assignment, voter promotion and replacement, drain and leave, forced
 removal, and SWIM output as an unreliable hint. The plan (`plans/1.0.0.md`) wins over this file.
 
-## Status (phase 1, 75-minute run)
+## Status
 
-Branch `dr/membership`. The full `tla_check.py` has **not** been run yet. Single TLC runs:
+Branch `dr/membership`. Full check: `python3 scripts/testing/tla_check.py specs/membership Membership`
+Last verdict:  **pass** (all four baselines, coverage, 11 mutants with controls, 2 witnesses).
+Wall times below are from that run (two workers, shared machine).
 
-| Baseline | Constants | Distinct states | Depth | Wall time | Symmetry / limits | Verdict |
+| Baseline | Constants | Distinct states | Depth | Wall time (tla_check) | Symmetry / limits | Verdict |
 |---|---|---|---|---|---|---|
-| `Membership.cfg` | m1 inits, m2 and m3 join on one token, `MaxUses = 2`, 3 blocks, no leave and no Allocate, `ForceSet = {m2, m3}`, every fault budget 1 | 954,927 | 30 | 54 s | `Permutations({m2, m3})`, no constraint | pass |
-| `Membership.voters.cfg` | 4 enrolled, voters m1 m2 m3, lagging standby m4, `LeaveSet = {m1, m2}`, `ForceSet = {m3}`, one Allocate, every fault budget 1 | 611,652 | 24 | 44 s | none | pass |
-| `Membership.token.cfg` | as `Membership.cfg` with `MaxUses = 1` | not run | | | `Permutations({m2, m3})` | not run |
-| `Membership.live.cfg` | as `Membership.cfg`, `LiveSpec`, `JoinEventuallyCompletes` | 1,909,134 | 30 | 8 min 39 s (over the 6-minute target; far over the ~200k liveness target) | none | pass |
+| `Membership.cfg` | m1 inits, m2 and m3 join on one token, `MaxUses = 2`, 3 blocks, no leave and no Allocate, `ForceSet = {m2, m3}`, every fault budget 1 | 954,927 | 30 | 101 s | `Permutations({m2, m3})`, no constraint | pass |
+| `Membership.voters.cfg` | 4 enrolled, voters m1 m2 m3, lagging standby m4, `LeaveSet = {m1, m2}`, `ForceSet = {m3}`, one Allocate, every fault budget 1 | 611,652 | 24 | 59 s | none | pass |
+| `Membership.token.cfg` | as `Membership.cfg` with `MaxUses = 1` | 167,517 | 24 | 17 s | `Permutations({m2, m3})`, no constraint | pass |
+| `Membership.live.cfg` | as `Membership.cfg`, `LiveSpec`, `JoinEventuallyCompletes`; lost reply, duplicate and joiner crash at 1, **voter crash and false suspicion at 0** (frozen check set rule 6, lead decision: M10 names neither; liveness run only) | 139,450 | 25 | 38 s | none | pass |
 
-Mutants and witnesses have not been run.
+With every budget at 1 the liveness baseline had 1,909,134 distinct states (8 min 39 s); the lead then applied rule 6.
+
+Coverage: all 27 actions taken (minimum count 14,976).
+
+| Mutant | Expects | Baseline constants | Counterexample |
+|---|---|---|---|
+| `register_without_dedup` | `G21_OneIdentityPerInstall` | main | 4 states |
+| `fresh_install_id` | `G21_OneIdentityPerInstall` | main | 8 states |
+| `block_from_proposal` | `BlocksDisjoint` | main | 5 states |
+| `no_expiry_check` | `NoJoinWithoutValidToken` | main | 5 states |
+| `uses_checked_at_proposal` | `TokenUsesBounded` | token (lists every invariant but `NoJoinWithoutValidToken`, which catches the same step) | 5 states |
+| `replace_suspected` | `NoVoterChangeFromHintAlone` | voters | 4 states |
+| `promote_lagging` | `G09_QuorumPreserved` | main | 12 states |
+| `voter_change_unchecked` | `G09_QuorumPreserved` | voters | 5 states |
+| `allocate_ignores_state` | `LeaveOnlyWhenEmpty` | voters | 7 states |
+| `reregister_removed` | `RemovedStaysRemoved` | main | 5 states |
+| `retry_spends_token` | `JoinEventuallyCompletes` | live | 13-state lasso |
+
+| Witness | Goal | Trace |
+|---|---|---|
+| `three_voters` | `ThreeVoters` | 17 states |
+| `init_machine_leaves` | `ClusterServesWithoutInitMachine` | 11 states |
+
+No design bug was found: no baseline produced a counterexample.
 
 ## Register
 
@@ -47,6 +72,8 @@ configuration at commit (what it removes is still a voter, what it adds is still
 promotion is still wanted, a removal without replacement still leaves a quorum). Two leaves proposed against the
 same configuration therefore cannot both commit past the check; `voter_change_unchecked` (the check only at
 proposal) is the mutant for that.
+
+Accepted by the lead: this formalisation, and reading the commit-time check as OpenRaft's .
 
 ## Fairness (M10, from the frozen table)
 
