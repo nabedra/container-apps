@@ -21,7 +21,7 @@ finishes. Trace lengths are in states.
 | C07 | `AttemptsBounded` | S | `Cron.cfg`, `Cron.pause.cfg` | as for `Cron.cfg` above | `retry_off_by_one` (`Cron.pause.cfg` constants): 13 |
 | C08 | `CatchUpAtMostOne` | S | `Cron.cfg`, `Cron.pause.cfg` | as for `Cron.cfg` above | `fire_oldest_missed` (`Cron.pause.cfg` constants): 6 |
 | C09 | `NoOccurrenceWhilePaused` (action property) | S | `Cron.pause.cfg` | not run | `apply_ignores_pause`: 6 |
-| C04, C02 second half | `DueOccurrenceEventuallyRuns` | L | `Cron.live.cfg` (one cron, `allow`) | not run | `fire_on_exact_tick`: lasso, 8; `new_leader_ignores_unstarted`: see the report (found as an 11-state lasso on the previous model) |
+| C04, C02 second half | `DueOccurrenceEventuallyRuns` | L | `Cron.live.cfg` (one cron, `allow`) | not run | `fire_on_exact_tick`: lasso, 8; `new_leader_ignores_unstarted`: lasso, 11 |
 
 The liveness lassos come from TLC's liveness check on the partial state graph, in runs cut at a time limit.
 
