@@ -92,6 +92,20 @@ pub(crate) fn record_occurrence(
     }
     // G17_OneRunPerOccurrence and CatchUpAtMostOne: strictly after the newest recorded
     // occurrence and after the resume cursor.
+    // G17_OneRunPerOccurrence: the key (cron, scheduled_at) dedups; a second record of the
+    // same occurrence (a retry or a deposed leader) is a no-op.
+    let recorded = ctx
+        .c
+        .query_row(
+            "SELECT 1 FROM cron_occurrence WHERE cron = ?1 AND scheduled_at = ?2",
+            params![cron, scheduled_at],
+            |_| Ok(()),
+        )
+        .optional()?
+        .is_some();
+    if recorded {
+        return Ok(Outcome::Ignored);
+    }
     let newest: Option<i64> = ctx.c.query_row(
         "SELECT MAX(scheduled_at) FROM cron_occurrence WHERE cron = ?1",
         [cron],
@@ -161,6 +175,26 @@ pub(crate) fn set_paused(ctx: &Ctx<'_>, cron: &str, paused: bool) -> Response {
         params![cron, paused as i64, cursor],
     )?;
     Ok(Outcome::Done)
+}
+
+/// Whether the machine of attempt `n` is committed unreachable or removed.
+fn prev_machine_lost(c: &Connection, run: &JobRunId, n: u64) -> Result<bool> {
+    let m: Option<Option<String>> = c
+        .query_row(
+            "SELECT machine FROM job_attempt WHERE id = ?1 AND attempt = ?2",
+            params![run.0, db::i(n)],
+            |r| r.get(0),
+        )
+        .optional()?;
+    let Some(Some(m)) = m else {
+        return Ok(false);
+    };
+    let Ok(id) = m.parse::<MachineId>() else {
+        return Ok(false);
+    };
+    Ok(db::get_machine(c, id)?
+        .map(|r| !r.reachable)
+        .unwrap_or(true))
 }
 
 struct RunRow {
@@ -259,6 +293,7 @@ pub(crate) fn record_attempt(
         )
         .optional()?;
     let instance = alloc::job_instance(app, job, run, attempt);
+    let mut previous_state = None;
     let new_attempt = match &last {
         Some((n, s)) if db::u(*n) == u64::from(attempt) => {
             let current = state_parse(s);
@@ -272,16 +307,33 @@ pub(crate) fn record_attempt(
                     )))
                 };
             }
+            // Applying the same proposal twice never moves an attempt backwards.
+            if current == state
+                || (current == JobRunState::Running && state == JobRunState::Pending)
+            {
+                if machine.is_none() {
+                    return Ok(Outcome::Ignored);
+                }
+            }
+            previous_state = Some(current);
             false
         }
         Some((n, s)) if db::u(*n) + 1 == u64::from(attempt) => {
-            // AttemptIdsDistinct: a new attempt follows one that failed or was lost.
+            // AttemptIdsDistinct: a new attempt follows one that ended, or one whose machine
+            // is committed unreachable (or removed); that one is then unknown.
             let prev = state_parse(s);
-            if !matches!(prev, JobRunState::Failed | JobRunState::Unknown) {
+            let lost = !terminal(prev) && prev_machine_lost(ctx.c, run, db::u(*n))?;
+            if !matches!(prev, JobRunState::Failed | JobRunState::Unknown) && !lost {
                 return Err(violates(
                     "AttemptIdsDistinct",
-                    format!("attempt {n} of {run} has not failed"),
+                    format!("attempt {n} of {run} has not ended"),
                 ));
+            }
+            if lost {
+                ctx.c.execute(
+                    "UPDATE job_run SET state = 'unknown' WHERE id = ?1 AND attempt = ?2",
+                    params![run.0, n],
+                )?;
             }
             true
         }
@@ -333,7 +385,7 @@ pub(crate) fn record_attempt(
             "INSERT INTO job_attempt (id, attempt, machine, started_at) VALUES (?1, ?2, NULL, NULL)",
             params![run.0, attempt],
         )?;
-    } else {
+    } else if !(previous_state == Some(JobRunState::Running) && state == JobRunState::Pending) {
         ctx.c.execute(
             "UPDATE job_run SET state = ?3 WHERE id = ?1 AND attempt = ?2",
             params![run.0, attempt, state_str(state)],
@@ -361,9 +413,10 @@ pub(crate) fn record_attempt(
                 let ip = alloc::check_fit(ctx.c, &rec, &instance, &placement, qty)?;
                 alloc::insert_alloc(ctx, &instance, m, u64::from(attempt), "", qty, ip)?;
             }
+            // `started_at` is when the attempt was placed (timeouts count from it).
             ctx.c.execute(
-                "UPDATE job_attempt SET machine = ?3 WHERE id = ?1 AND attempt = ?2",
-                params![run.0, attempt, m.to_string()],
+                "UPDATE job_attempt SET machine = ?3, started_at = ?4 WHERE id = ?1 AND attempt = ?2",
+                params![run.0, attempt, m.to_string(), ctx.at],
             )?;
         }
     } else if let (Some(m), Some(p)) = (machine, &placed) {
@@ -373,39 +426,30 @@ pub(crate) fn record_attempt(
             )));
         }
     }
-    if state == JobRunState::Running {
-        let started: Option<i64> = ctx.c.query_row(
-            "SELECT started_at FROM job_attempt WHERE id = ?1 AND attempt = ?2",
-            params![run.0, attempt],
-            |row| row.get(0),
+    if state == JobRunState::Running && previous_state != Some(JobRunState::Running) {
+        ctx.event(
+            event_type::JOB_STARTED,
+            serde_json::json!({ "app": app, "job": job, "run": run.0, "attempt": attempt }),
         )?;
-        if started.is_none() {
-            ctx.c.execute(
-                "UPDATE job_attempt SET started_at = ?3 WHERE id = ?1 AND attempt = ?2",
-                params![run.0, attempt, ctx.at],
-            )?;
-            ctx.event(
-                event_type::JOB_STARTED,
-                serde_json::json!({ "app": app, "job": job, "run": run.0, "attempt": attempt }),
-            )?;
-        }
     }
     if terminal(state) {
         db::delete_alloc(ctx.c, &instance)?;
         let retries = job_spec.as_ref().map(|j| j.retries).unwrap_or(0);
         let last_try = u64::from(attempt) > u64::from(retries) || job_spec.is_none();
         let done = state != JobRunState::Failed || last_try;
-        let data = serde_json::json!({ "app": app, "job": job, "run": run.0, "attempt": attempt });
+        let data = serde_json::json!({
+            "app": app, "job": job, "run": run.0, "attempt": attempt, "final": done
+        });
         if done {
             ctx.c
                 .execute("UPDATE run SET done = 1 WHERE id = ?1", [&run.0])?;
-            let t = match state {
-                JobRunState::Succeeded => event_type::JOB_COMPLETED,
-                JobRunState::Cancelled => event_type::JOB_CANCELLED,
-                _ => event_type::JOB_FAILED,
-            };
-            ctx.event(t, data)?;
         }
+        let t = match state {
+            JobRunState::Succeeded => event_type::JOB_COMPLETED,
+            JobRunState::Cancelled => event_type::JOB_CANCELLED,
+            _ => event_type::JOB_FAILED,
+        };
+        ctx.event(t, data)?;
     }
     Ok(Outcome::Done)
 }
