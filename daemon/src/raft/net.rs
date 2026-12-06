@@ -60,17 +60,20 @@ pub(crate) struct ForwardRequest {
 pub struct Network {
     pub(crate) me: u64,
     pub(crate) tls: Arc<rustls::ClientConfig>,
+    /// Source IP of outgoing peer sockets (`cfg.listen`'s IP when specific).
+    pub(crate) bind: Option<std::net::IpAddr>,
 }
 
 impl Network {
     pub(crate) fn client(&self, addr: SocketAddr) -> crate::api::client::Client {
-        peer_client(&self.tls, addr)
+        peer_client(&self.tls, addr, self.bind)
     }
 }
 
 pub(crate) fn peer_client(
     tls: &Arc<rustls::ClientConfig>,
     addr: SocketAddr,
+    bind: Option<std::net::IpAddr>,
 ) -> crate::api::client::Client {
     crate::api::client::Client {
         endpoint: crate::api::client::Endpoint::Tls {
@@ -79,6 +82,7 @@ pub(crate) fn peer_client(
         },
         token: None,
         tls: Some(tls.clone()),
+        bind,
     }
 }
 

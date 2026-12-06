@@ -633,8 +633,16 @@ pub async fn sync(ctx: super::MachineContext, mut shutdown: watch::Receiver<bool
                     next += 1;
                     continue;
                 }
-                ctx.view.confirm();
+                // G07_NoConcurrentStatefulWriter: after ANY start of the daemon (host boot or
+                // daemon restart), stateful instances start only once a voter has answered
+                // in this run and the view we hold is that answer. `confirmed` lives in
+                // memory only and starts false on every `ViewCache::load`, so the cached view
+                // from `local.db` never starts a stateful instance by itself. Confirm only
+                // after the voter's view is the one published, never before it is stored.
                 if delta.full.is_none() && delta.to == cursor {
+                    if ctx.view.current().is_some() {
+                        ctx.view.confirm();
+                    }
                     continue;
                 }
                 let mut view = match ctx.view.current() {
@@ -647,6 +655,8 @@ pub async fn sync(ctx: super::MachineContext, mut shutdown: watch::Receiver<bool
                 merge(&mut view, delta);
                 if let Err(e) = ctx.view.store(&ctx.local, view) {
                     tracing::warn!("persisting the view failed: {e}");
+                } else {
+                    ctx.view.confirm();
                 }
             }
             Err(e) if e.code == ErrorCode::Gone => {

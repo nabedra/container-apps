@@ -61,6 +61,7 @@ pub fn peer_client(ctx: &MachineContext, addr: SocketAddr) -> crate::api::client
         },
         token: None,
         tls: Some(ctx.peer_tls.clone()),
+        bind: crate::api::client::listen_bind(ctx.cfg.listen),
     }
 }
 

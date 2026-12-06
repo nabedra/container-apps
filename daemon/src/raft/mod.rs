@@ -154,6 +154,7 @@ impl RaftHandle {
         let network = net::Network {
             me: id.0,
             tls: tls.client.clone(),
+            bind: crate::api::client::listen_bind(cfg.listen),
         };
         let config = openraft::Config {
             cluster_name: "nca".to_string(),

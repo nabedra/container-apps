@@ -26,6 +26,9 @@ fn release(r: &AllocationRecord, confirmed: bool) -> Command {
         instance: r.instance.clone(),
         generation: r.generation,
         confirmed,
+        // Only a report-confirmed `Release` (from `machine::status::ingest`) names the
+        // allocation; a stop intent or an unreachable-stateless delete carries `None`.
+        allocated_at: None,
     }
 }
 

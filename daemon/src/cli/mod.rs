@@ -599,11 +599,9 @@ pub async fn join(g: &Global, a: JoinArgs) -> Result<()> {
         token,
         cell: a.cell,
         ingress: a.ingress,
+        advertise: a.advertise,
     };
-    let mut body = serde_json::to_value(&opts)?;
-    if let (Some(adv), Some(m)) = (a.advertise, body.as_object_mut()) {
-        m.insert("advertise".into(), json!(adv.to_string()));
-    }
+    let body = serde_json::to_value(&opts)?;
     let v = write(&local_client(), "POST", "/v1/local/join", Some(&body), &[]).await?;
     let id = match &v {
         Value::String(s) => s.clone(),

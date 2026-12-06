@@ -97,6 +97,7 @@ impl Admin {
                 },
                 token: token.map(str::to_string),
                 tls: Some(tls::client_config(None)),
+                bind: None,
             },
         }
     }
@@ -111,6 +112,7 @@ impl Admin {
                 },
                 token: None,
                 tls: Some(tls::client_config(Some((cert_pem, key_pem)))),
+                bind: None,
             },
         }
     }

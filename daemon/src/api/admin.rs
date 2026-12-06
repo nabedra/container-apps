@@ -385,7 +385,8 @@ async fn forward_to(
         .map_err(|e| Error::invalid(format!("request: {e}")))?;
     let tls = http::peer_tls(cluster, addr)?;
     let timeout = ctx.cfg.propose_timeout + ctx.cfg.view_poll_timeout;
-    let resp = http::send(addr, Some(tls), req, timeout).await?;
+    let bind = crate::api::client::listen_bind(ctx.cfg.listen);
+    let resp = http::send_from(bind, addr, Some(tls), req, timeout).await?;
     Ok(http::relay(resp))
 }
 
@@ -1834,7 +1835,8 @@ async fn peer_call(
         .body(http_body_util::Full::new(body))
         .map_err(|e| Error::invalid(format!("request: {e}")))?;
     let tls = http::peer_tls(v.cluster, addr)?;
-    let resp = http::send(
+    let resp = http::send_from(
+        crate::api::client::listen_bind(ctx.cfg.listen),
         addr,
         Some(tls),
         req,

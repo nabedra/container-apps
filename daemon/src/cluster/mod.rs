@@ -520,6 +520,7 @@ pub async fn join(node: &crate::Node, opts: JoinOptions) -> Result<MachineId> {
                 },
                 token: Some(token.bearer.clone()),
                 tls: Some(tls.clone()),
+                bind: crate::api::client::listen_bind(node.cfg.listen),
             };
             let call = client.request::<JoinResponse>("POST", "/v1/join", Some(&body), &[]);
             match tokio::time::timeout(Duration::from_secs(30), call).await {

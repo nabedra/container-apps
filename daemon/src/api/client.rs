@@ -55,6 +55,33 @@ pub struct Client {
     pub token: Option<String>,
     /// Client config with the machine certificate for the peer API, or CA-pinned for contexts.
     pub tls: Option<Arc<rustls::ClientConfig>>,
+    /// Source IP of outgoing TCP connections: the IP of `cfg.listen` when it is a specific
+    /// address (peer calls of a daemon), `None` for the OS's choice (CLI, tests).
+    pub bind: Option<std::net::IpAddr>,
+}
+
+/// The source IP a daemon's outgoing peer sockets use: `listen`'s IP when it is specific.
+pub fn listen_bind(listen: SocketAddr) -> Option<std::net::IpAddr> {
+    (!listen.ip().is_unspecified()).then(|| listen.ip())
+}
+
+/// `TcpStream::connect`, from `bind` when given (same address family only).
+pub async fn connect_tcp(
+    bind: Option<std::net::IpAddr>,
+    addr: SocketAddr,
+) -> std::io::Result<tokio::net::TcpStream> {
+    match bind {
+        Some(ip) if ip.is_ipv4() == addr.is_ipv4() => {
+            let sock = if addr.is_ipv4() {
+                tokio::net::TcpSocket::new_v4()?
+            } else {
+                tokio::net::TcpSocket::new_v6()?
+            };
+            sock.bind(SocketAddr::new(ip, 0))?;
+            sock.connect(addr).await
+        }
+        _ => tokio::net::TcpStream::connect(addr).await,
+    }
 }
 
 impl std::fmt::Debug for Client {
@@ -74,6 +101,7 @@ impl Client {
             endpoint: Endpoint::Unix(socket),
             token: None,
             tls: None,
+            bind: None,
         }
     }
 
@@ -98,6 +126,7 @@ impl Client {
             },
             token: ctx.token.clone(),
             tls: Some(tls),
+            bind: None,
         })
     }
 
@@ -280,7 +309,7 @@ impl Client {
                 let name = rustls::pki_types::ServerName::try_from(server_name.clone())
                     .map_err(|_| Error::invalid(format!("bad server name {server_name:?}")))?;
                 let connect = async {
-                    let tcp = tokio::net::TcpStream::connect(addr).await?;
+                    let tcp = connect_tcp(self.bind, *addr).await?;
                     let _ = tcp.set_nodelay(true);
                     tokio_rustls::TlsConnector::from(cfg)
                         .connect(name, tcp)

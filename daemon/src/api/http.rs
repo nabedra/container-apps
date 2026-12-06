@@ -526,10 +526,21 @@ pub async fn send(
     req: Request<Full<Bytes>>,
     timeout: Duration,
 ) -> crate::Result<Response<hyper::body::Incoming>> {
+    send_from(None, addr, tls, req, timeout).await
+}
+
+/// [`send`] with the source IP of the socket fixed (`cfg.listen`'s IP for peer calls).
+pub async fn send_from(
+    bind: Option<std::net::IpAddr>,
+    addr: SocketAddr,
+    tls: Option<ClientTls>,
+    req: Request<Full<Bytes>>,
+    timeout: Duration,
+) -> crate::Result<Response<hyper::body::Incoming>> {
     let fut = async move {
         let tcp = tokio::time::timeout(
             CONNECT_TIMEOUT.min(timeout),
-            tokio::net::TcpStream::connect(addr),
+            crate::api::client::connect_tcp(bind, addr),
         )
         .await
         .map_err(|_| Error::unavailable(format!("connect to {addr} timed out")))?

@@ -220,6 +220,9 @@ pub fn plan(
         if memory.backoff.get(k).is_some_and(|(_, at)| *at > now) {
             continue;
         }
+        // G07_NoConcurrentStatefulWriter: unconditional at every daemon start, not only after a
+        // host boot. A running container is adopted above; a stopped stateful one is started
+        // only once a voter confirmed its allocation in this run of the daemon.
         if is_stateful(a) && !boot_confirmed {
             continue;
         }

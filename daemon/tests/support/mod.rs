@@ -102,9 +102,7 @@ pub fn app(
 
 /// The one place tests build an `InstanceReport` by hand.
 ///
-/// INTEGRATOR: the design review adds `allocated_at: LogIndex` to `InstanceReport`; set it
-/// here from the `allocated_at` argument (the scaffold this was compiled against has no such
-/// field, so the argument is unused until then).
+/// `allocated_at` names the allocation (log index of its `Allocate` entry).
 pub fn instance_report(
     instance: &nabedra_container_apps::types::InstanceId,
     generation: u64,
@@ -112,10 +110,10 @@ pub fn instance_report(
     status: nabedra_container_apps::types::InstanceStatus,
     removed: bool,
 ) -> nabedra_container_apps::types::InstanceReport {
-    let _ = allocated_at;
     nabedra_container_apps::types::InstanceReport {
         instance: instance.clone(),
         generation,
+        allocated_at,
         status,
         message: Some("test report".into()),
         removed,
