@@ -14,7 +14,7 @@ No `tla_check.py` run was made (the brief allows it only when every single run i
 | C01 | `OccurrenceCompleted` | W | `Cron.cfg` constants | reached | `witnesses/occurrence_completed.cfg`: 9 states |
 | C02, C03, C04 (S) | `G17_OneRunPerOccurrence` | S | `Cron.cfg` | no violation to depth 14 (not exhaustive) | `apply_no_recheck`: caught, 9 states |
 | C05 | `ForbidNeverOverlaps` | S | `Cron.cfg` | no violation to depth 14 | `forbid_unknown_not_running`: not found within depth 14 (run cut at 2 min) |
-| C06 | `ReplaceStopsBeforeStart` | S | `Cron.cfg` | no violation to depth 14 | `replace_no_wait`: not found within depth 14 (run cut at 2 min) |
+| C06 | `ReplaceStopsBeforeStart` | S | `Cron.cfg` | no violation to depth 14 | `replace_no_wait`: caught, 14 states (after 5.3M distinct states) |
 | C07 | `AttemptIdsDistinct` | S | `Cron.cfg` | no violation to depth 14 | `attempt_id_unchecked`: caught, 11 states |
 | C07 | `AttemptsBounded` | S | `Cron.cfg` | no violation to depth 14 | `retry_off_by_one`: not found (run cut) |
 | C08 | `CatchUpAtMostOne` | S | `Cron.cfg` | no violation to depth 14 | `fire_oldest_missed`: caught, 6 states |
