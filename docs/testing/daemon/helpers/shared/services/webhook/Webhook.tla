@@ -29,7 +29,7 @@ CONSTANTS
     MaxDeposed,        \* fault budget: the leader is deposed and has not noticed
     MaxReceiverDown,   \* fault budget: a receiver goes down
     MaxLostAcks,       \* fault budget: the receiver accepted, the leader saw a failure
-    ReplayBarrier,     \* proposed: require new-leader replay before accepting a surviving AckWebhook
+    ReplayBarrier,     \* recovery workload: settle inherited acknowledgements before dispatch
     KeepBoundary,      \* treat the event at the lowest cursor as retained
     Retention,         \* workload: the leader's retention pass trims the log
     Watching,          \* workload: the watchers poll (FALSE: no watcher connects)
@@ -160,7 +160,10 @@ LeaderCrash ==
         /\ props' = IF drop THEN {} ELSE props
         /\ resendDue' = resendDue \cup
              {<<h,cursor[h]+1>> : h \in {k \in Webhooks :
-                cursor[k] < nEvents /\ \E i \in Ids : <<cursor[k]+1,i>> \in recv[k]}}
+                /\ cursor[k] < nEvents
+                /\ \E i \in Ids : <<cursor[k]+1,i>> \in recv[k]
+                /\ drop \/ Mutant = "prefix_require_replay_of_retained_ack"
+                        \/ ~ (\E p \in props : p.h = k /\ p.c >= cursor[k]+1)}}
     /\ UNCHANGED <<nEvents, first, cursor, dead, clientVars, deposed, downs, lostAcks, resent>>
 
 \* Fault: the leader is deposed and keeps delivering from its stale state.
@@ -193,7 +196,8 @@ TrimBound ==
     IF Mutant = "trim_to_acknowledged_webhook"
     THEN CHOOSE c \in {cursor[h] : h \in Webhooks} : \A h \in Webhooks : c >= cursor[h]
     ELSE IF Mutant = "trim_past_webhook" THEN nEvents
-    ELSE IF KeepBoundary THEN Max(0, MinCursor - 1) ELSE Min(MinCursor, nEvents)
+    ELSE IF KeepBoundary \/ Mutant = "prefix_keep_acknowledged_boundary"
+         THEN Max(0, MinCursor - 1) ELSE Min(MinCursor, nEvents)
 
 \* The leader's retention pass commits a trim; apply removes 1..upto.
 TrimLog ==
@@ -225,8 +229,7 @@ CanSend(m, h) ==
     /\ believes[m]
     /\ ~inflight[m][h] \/ cursor[h] >= next[m][h] - 1
     /\ Target(m, h) <= nEvents
-    /\ ~ReplayBarrier \/ Mutant = "resume_from_sent" \/
-          \A e \in 1..(Target(m,h)-1) : <<h,e>> \notin resendDue \/ <<h,e>> \in resent
+    /\ ~ReplayBarrier \/ ~ (\E p \in props : p.h = h /\ p.c > cursor[h])
     /\ Mutant # "no_retry_after_failure" \/ Tried(m, h) = 0
 
 \* The receiver answered 2xx and the worker saw it.
@@ -289,7 +292,6 @@ SendLostAck(m, h) ==
 \* committed in the same entry as the cursor that passes it.
 ApplyAck(p) ==
     /\ leader # NoLeader
-    /\ ~ReplayBarrier \/ <<p.h,p.c>> \notin resendDue \/ <<p.h,p.c>> \in resent
     /\ props' = props \ {p}
     /\ cursor' = [cursor EXCEPT ![p.h] =
                     IF Mutant = "ack_overwrites" THEN p.c ELSE Max(@, p.c)]
@@ -346,7 +348,7 @@ Done ==
 WaitForAckOrDelivery ==
     /\ leader # NoLeader
     /\ \A m \in Machines, h \in Webhooks : ~CanSend(m,h)
-    /\ \A p \in props : ReplayBarrier /\ <<p.h,p.c>> \in resendDue /\ <<p.h,p.c>> \notin resent
+    /\ props = {}
     /\ UNCHANGED vars
 
 Next ==
@@ -433,7 +435,7 @@ FT034_LaterEventsEventuallyDelivered ==
     \A h \in Webhooks, e \in Events :
         (Poison > 0 /\ e > Poison /\ e <= nEvents /\ up[h]) ~> (Resolved(h, e) \/ ~up[h])
 
-RES020_RetainedForAllSubscribers == first <= Max(1, MinCursor)
+RES020_RetainedForAllSubscribers == first <= MinCursor + 1
 
 \* If a successful, uncommitted send was lost at crash, the receiver observes another send.
 REC024_ResendAfterCrashBeforeAck ==
@@ -445,7 +447,7 @@ ConcurrentReplay ==
     /\ \A h \in Webhooks : <<h,1>> \in resendDue \cap resent /\ cursor[h] = nEvents
 NotConcurrentReplay == ~ConcurrentReplay
 
-QuietTailRemoved == (\A h \in Webhooks : cursor[h] = nEvents) ~> (first = nEvents + 1)
+RES020_TrimsQuietTail == (\A h \in Webhooks : cursor[h] = nEvents) ~> (first = nEvents + 1)
 
 BothSubscribersProtected ==
     /\ Cardinality(Webhooks) = 2

@@ -1,0 +1,77 @@
+COR-110 matched control and cached-worker route negative control
+Date: 2026-12-06 UTC
+Baseline commit: d28b8f0871a6d697f6d5a76d6342ab680e98b75c
+Environment: WSL2, locked default features, three loopback Raft voters, two HTTP receivers
+From an archived copy of that commit, in daemon/:
+    taskset -c 4-15 cargo test --offline --locked --test webhook_protocol cor110_active_route_filter_and_stale_ack -- --exact --nocapture
+The negative run uses the same invocation after applying the helper patch to the scratch daemon/src/webhooks/cluster.rs. The patch SHA-256 is 8097e12261fc66db91021d46e68236ebde24c87685d9973a83a32b26db70b13e.
+
+Control ran all seeds 0–19. Negative control failed on seed 0 immediately after the first edit. R2 received none of the 50 expected even ordinals in the 200–299 fixture range, while the committed cursor passed the range. The worker used its cached R1 URL after obtaining the new grant.
+
+Control stdout and stderr log SHA-256 0f9a260ec8a8f768f016a73b4c2464a425ca0148e57d4142346331bd10512049; exit 0
+Retained run output (compiler diagnostics omitted)
+running 1 test
+2026-12-06T20:25:59.650278Z  WARN nabedra_container_apps::webhooks::cluster: webhook delivery pass failed webhook=edit0 error=conflict: cluster webhook configuration or cursor changed
+2026-12-06T20:25:59.751048Z  WARN nabedra_container_apps::webhooks::cluster: webhook delivery pass failed webhook=edit0 error=conflict: cluster webhook configuration or cursor changed
+2026-12-06T20:26:00.850772Z  WARN nabedra_container_apps::webhooks::cluster: webhook delivery pass failed webhook=edit1 error=conflict: cluster webhook configuration or cursor changed
+2026-12-06T20:26:00.950870Z  WARN nabedra_container_apps::webhooks::cluster: webhook delivery pass failed webhook=edit1 error=conflict: cluster webhook configuration or cursor changed
+2026-12-06T20:26:02.000127Z  WARN nabedra_container_apps::webhooks::cluster: webhook delivery pass failed webhook=edit2 error=conflict: cluster webhook configuration or cursor changed
+2026-12-06T20:26:02.100039Z  WARN nabedra_container_apps::webhooks::cluster: webhook delivery pass failed webhook=edit2 error=conflict: cluster webhook configuration or cursor changed
+2026-12-06T20:26:03.250088Z  WARN nabedra_container_apps::webhooks::cluster: webhook delivery pass failed webhook=edit3 error=conflict: cluster webhook configuration or cursor changed
+2026-12-06T20:26:03.350732Z  WARN nabedra_container_apps::webhooks::cluster: webhook delivery pass failed webhook=edit3 error=conflict: cluster webhook configuration or cursor changed
+2026-12-06T20:26:04.501035Z  WARN nabedra_container_apps::webhooks::cluster: webhook delivery pass failed webhook=edit4 error=conflict: cluster webhook configuration or cursor changed
+2026-12-06T20:26:04.650697Z  WARN nabedra_container_apps::webhooks::cluster: webhook delivery pass failed webhook=edit4 error=conflict: cluster webhook configuration or cursor changed
+2026-12-06T20:26:05.751086Z  WARN nabedra_container_apps::webhooks::cluster: webhook delivery pass failed webhook=edit5 error=conflict: cluster webhook configuration or cursor changed
+2026-12-06T20:26:05.849928Z  WARN nabedra_container_apps::webhooks::cluster: webhook delivery pass failed webhook=edit5 error=conflict: cluster webhook configuration or cursor changed
+2026-12-06T20:26:07.050773Z  WARN nabedra_container_apps::webhooks::cluster: webhook delivery pass failed webhook=edit6 error=conflict: cluster webhook configuration or cursor changed
+2026-12-06T20:26:07.150695Z  WARN nabedra_container_apps::webhooks::cluster: webhook delivery pass failed webhook=edit6 error=conflict: cluster webhook configuration or cursor changed
+2026-12-06T20:26:08.200596Z  WARN nabedra_container_apps::webhooks::cluster: webhook delivery pass failed webhook=edit7 error=conflict: cluster webhook configuration or cursor changed
+2026-12-06T20:26:08.300505Z  WARN nabedra_container_apps::webhooks::cluster: webhook delivery pass failed webhook=edit7 error=conflict: cluster webhook configuration or cursor changed
+2026-12-06T20:26:09.400345Z  WARN nabedra_container_apps::webhooks::cluster: webhook delivery pass failed webhook=edit8 error=conflict: cluster webhook configuration or cursor changed
+2026-12-06T20:26:09.500171Z  WARN nabedra_container_apps::webhooks::cluster: webhook delivery pass failed webhook=edit8 error=conflict: cluster webhook configuration or cursor changed
+2026-12-06T20:26:10.652335Z  WARN nabedra_container_apps::webhooks::cluster: webhook delivery pass failed webhook=edit9 error=conflict: cluster webhook configuration or cursor changed
+2026-12-06T20:26:10.750897Z  WARN nabedra_container_apps::webhooks::cluster: webhook delivery pass failed webhook=edit9 error=conflict: cluster webhook configuration or cursor changed
+2026-12-06T20:26:12.000906Z  WARN nabedra_container_apps::webhooks::cluster: webhook delivery pass failed webhook=edit10 error=conflict: cluster webhook configuration or cursor changed
+2026-12-06T20:26:12.150993Z  WARN nabedra_container_apps::webhooks::cluster: webhook delivery pass failed webhook=edit10 error=conflict: cluster webhook configuration or cursor changed
+2026-12-06T20:26:13.400381Z  WARN nabedra_container_apps::webhooks::cluster: webhook delivery pass failed webhook=edit11 error=conflict: cluster webhook configuration or cursor changed
+2026-12-06T20:26:13.550390Z  WARN nabedra_container_apps::webhooks::cluster: webhook delivery pass failed webhook=edit11 error=conflict: cluster webhook configuration or cursor changed
+2026-12-06T20:26:14.800702Z  WARN nabedra_container_apps::webhooks::cluster: webhook delivery pass failed webhook=edit12 error=conflict: cluster webhook configuration or cursor changed
+2026-12-06T20:26:14.952364Z  WARN nabedra_container_apps::webhooks::cluster: webhook delivery pass failed webhook=edit12 error=conflict: cluster webhook configuration or cursor changed
+2026-12-06T20:26:16.099841Z  WARN nabedra_container_apps::webhooks::cluster: webhook delivery pass failed webhook=edit13 error=conflict: cluster webhook configuration or cursor changed
+2026-12-06T20:26:16.250618Z  WARN nabedra_container_apps::webhooks::cluster: webhook delivery pass failed webhook=edit13 error=conflict: cluster webhook configuration or cursor changed
+2026-12-06T20:26:17.450828Z  WARN nabedra_container_apps::webhooks::cluster: webhook delivery pass failed webhook=edit14 error=conflict: cluster webhook configuration or cursor changed
+2026-12-06T20:26:17.600992Z  WARN nabedra_container_apps::webhooks::cluster: webhook delivery pass failed webhook=edit14 error=conflict: cluster webhook configuration or cursor changed
+2026-12-06T20:26:18.800180Z  WARN nabedra_container_apps::webhooks::cluster: webhook delivery pass failed webhook=edit15 error=conflict: cluster webhook configuration or cursor changed
+2026-12-06T20:26:18.951256Z  WARN nabedra_container_apps::webhooks::cluster: webhook delivery pass failed webhook=edit15 error=conflict: cluster webhook configuration or cursor changed
+2026-12-06T20:26:20.151543Z  WARN nabedra_container_apps::webhooks::cluster: webhook delivery pass failed webhook=edit16 error=conflict: cluster webhook configuration or cursor changed
+2026-12-06T20:26:20.300170Z  WARN nabedra_container_apps::webhooks::cluster: webhook delivery pass failed webhook=edit16 error=conflict: cluster webhook configuration or cursor changed
+2026-12-06T20:26:21.601009Z  WARN nabedra_container_apps::webhooks::cluster: webhook delivery pass failed webhook=edit17 error=conflict: cluster webhook configuration or cursor changed
+2026-12-06T20:26:21.750895Z  WARN nabedra_container_apps::webhooks::cluster: webhook delivery pass failed webhook=edit17 error=conflict: cluster webhook configuration or cursor changed
+2026-12-06T20:26:23.051311Z  WARN nabedra_container_apps::webhooks::cluster: webhook delivery pass failed webhook=edit18 error=conflict: cluster webhook configuration or cursor changed
+2026-12-06T20:26:23.200846Z  WARN nabedra_container_apps::webhooks::cluster: webhook delivery pass failed webhook=edit18 error=conflict: cluster webhook configuration or cursor changed
+2026-12-06T20:26:24.450270Z  WARN nabedra_container_apps::webhooks::cluster: webhook delivery pass failed webhook=edit19 error=conflict: cluster webhook configuration or cursor changed
+2026-12-06T20:26:24.599981Z  WARN nabedra_container_apps::webhooks::cluster: webhook delivery pass failed webhook=edit19 error=conflict: cluster webhook configuration or cursor changed
+test cor110_active_route_filter_and_stale_ack ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 31.39s
+
+
+Mutated stdout and stderr log SHA-256 752ec8ec300cf2b45efc896a516d7fc102f6d42a80b37699a3d9e9f0e37b0609; exit 101
+Retained run output (compiler diagnostics omitted)
+running 1 test
+
+thread 'cor110_active_route_filter_and_stale_ack' (113658) panicked at tests/webhook_protocol.rs:586:9:
+assertion `left == right` failed
+  left: []
+ right: [200, 202, 204, 206, 208, 210, 212, 214, 216, 218, 220, 222, 224, 226, 228, 230, 232, 234, 236, 238, 240, 242, 244, 246, 248, 250, 252, 254, 256, 258, 260, 262, 264, 266, 268, 270, 272, 274, 276, 278, 280, 282, 284, 286, 288, 290, 292, 294, 296, 298]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test cor110_active_route_filter_and_stale_ack ... FAILED
+
+failures:
+
+failures:
+    cor110_active_route_filter_and_stale_ack
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 2 filtered out; finished in 5.18s
+
+error: test failed, to rerun pass `--test webhook_protocol`

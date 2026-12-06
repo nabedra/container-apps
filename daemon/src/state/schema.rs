@@ -1,0 +1,123 @@
+//! Owner: M0 (shared; changes go through the integrator). Plan: Contracts, SQL block.
+//!
+//! The three databases. `raft.db` and `state.db` are verbatim from the plan, with contract
+//! extensions marked `(M0)`: `allocation.ip`, and `(B3)`: `resource.version`. Every database is opened with
+//! [`PRAGMAS`].
+
+/// Applied on every connection.
+pub const PRAGMAS: &str = "PRAGMA journal_mode = WAL;
+PRAGMA synchronous = FULL;
+PRAGMA foreign_keys = ON;
+PRAGMA busy_timeout = 5000;";
+
+/// Voters and standbys only.
+pub const RAFT_DB: &str = "
+CREATE TABLE IF NOT EXISTS log  (idx INTEGER PRIMARY KEY, term INTEGER NOT NULL, entry BLOB NOT NULL);
+CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value BLOB NOT NULL);          -- vote, committed, purged
+";
+
+/// The state machine. Snapshot and backup are `VACUUM INTO`.
+pub const STATE_DB: &str = "
+CREATE TABLE IF NOT EXISTS resource   (kind TEXT, app TEXT NOT NULL DEFAULT '', name TEXT, spec TEXT NOT NULL,
+                         generation INTEGER NOT NULL,
+                         version INTEGER NOT NULL DEFAULT 0,                           -- (B3) If-Match of the row
+                         PRIMARY KEY (kind, app, name));
+CREATE TABLE IF NOT EXISTS revision   (id INTEGER PRIMARY KEY, blueprint TEXT NOT NULL, created_at INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS machine    (id TEXT PRIMARY KEY, install_id TEXT UNIQUE, info TEXT NOT NULL,
+                         state TEXT NOT NULL, reachable INTEGER NOT NULL DEFAULT 1,
+                         joined INTEGER NOT NULL DEFAULT 0, token TEXT,
+                         block TEXT UNIQUE, changed_at INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS allocation (instance TEXT NOT NULL, machine TEXT NOT NULL, generation INTEGER NOT NULL,
+                         state TEXT NOT NULL DEFAULT 'active', status TEXT NOT NULL DEFAULT 'scheduled',
+                         cpu_milli INTEGER NOT NULL, memory_bytes INTEGER NOT NULL, digest TEXT NOT NULL,
+                         changed_at INTEGER NOT NULL,
+                         ip TEXT NOT NULL,                                             -- (M0) pod address
+                         allocated_at INTEGER NOT NULL,                                -- (A16) names the allocation
+                         PRIMARY KEY (instance, generation));
+CREATE INDEX IF NOT EXISTS allocation_by_machine ON allocation (machine, changed_at);
+CREATE TABLE IF NOT EXISTS job_run    (id TEXT, attempt INTEGER, state TEXT NOT NULL, PRIMARY KEY (id, attempt));
+CREATE TABLE IF NOT EXISTS cron_occurrence (cron TEXT, scheduled_at INTEGER, job_run TEXT,      -- job_run NULL: skipped
+                         PRIMARY KEY (cron, scheduled_at));
+CREATE TABLE IF NOT EXISTS cron_state (cron TEXT PRIMARY KEY, paused INTEGER NOT NULL, cursor INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS cron_protocol (id INTEGER PRIMARY KEY CHECK (id = 1), activated_at INTEGER NOT NULL,
+                         sweep_app TEXT, sweep_name TEXT);
+CREATE TABLE IF NOT EXISTS cron_cutoff (cron TEXT PRIMARY KEY, cutoff INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS cron_recovery (cron TEXT, version INTEGER, cutoff INTEGER, resume_cursor INTEGER NOT NULL,
+                         floor INTEGER NOT NULL, scheduled_at INTEGER NOT NULL, job_run TEXT,
+                         PRIMARY KEY (cron, version, cutoff));
+CREATE TABLE IF NOT EXISTS idempotency (key TEXT PRIMARY KEY, token TEXT NOT NULL, request_hash BLOB NOT NULL,
+                         response TEXT NOT NULL, created_at INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS token      (id TEXT PRIMARY KEY, hash BLOB NOT NULL, role TEXT NOT NULL, expires_at INTEGER, uses_left INTEGER);
+CREATE TABLE IF NOT EXISTS secret     (name TEXT PRIMARY KEY, ciphertext BLOB NOT NULL, version INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS event      (seq INTEGER PRIMARY KEY, type TEXT NOT NULL, ts INTEGER NOT NULL, data TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS webhook_cursor (webhook TEXT PRIMARY KEY, seq INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS webhook_claim (
+    webhook TEXT PRIMARY KEY, term INTEGER NOT NULL, revision INTEGER NOT NULL,
+    cursor INTEGER NOT NULL, event INTEGER NOT NULL, token INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS applied    (id INTEGER PRIMARY KEY CHECK (id = 1), log_idx INTEGER NOT NULL);
+-- A: extend here (job_run detail columns, membership blob for snapshots)
+-- (A2) Counters that must never go backwards: next event seq, next machine id, oldest kept event.
+CREATE TABLE IF NOT EXISTS state_meta (key TEXT PRIMARY KEY, value INTEGER NOT NULL);
+-- (A2) Raft state-machine metadata written with the applied index (last applied log id, membership).
+CREATE TABLE IF NOT EXISTS raft_meta (key TEXT PRIMARY KEY, value BLOB NOT NULL);
+-- (A2) Tombstones: a removed machine stays removed (RemovedStaysRemoved).
+CREATE TABLE IF NOT EXISTS removed_machine (id TEXT PRIMARY KEY, install_id TEXT UNIQUE);
+-- (A2) Reservation columns the allocation table lacks (disk, GPU).
+CREATE TABLE IF NOT EXISTS allocation_extra (instance TEXT NOT NULL, generation INTEGER NOT NULL,
+                         disk_bytes INTEGER NOT NULL, gpu INTEGER NOT NULL, PRIMARY KEY (instance, generation));
+-- (A2) capacity.required de-duplication: one event per instance since its last allocation.
+CREATE TABLE IF NOT EXISTS capacity_required (instance TEXT PRIMARY KEY, seq INTEGER NOT NULL);
+-- (A2) One digest per generation (G22) and the secret versions a generation fixes (rule Secrets).
+CREATE TABLE IF NOT EXISTS generation_digest (app TEXT, pod TEXT, generation INTEGER, digest TEXT NOT NULL,
+                         PRIMARY KEY (app, pod, generation));
+CREATE TABLE IF NOT EXISTS pinned_secret (app TEXT, pod TEXT, generation INTEGER, secret TEXT,
+                         version INTEGER NOT NULL, PRIMARY KEY (app, pod, generation, secret));
+-- (A2) Job runs (job_run holds one row per attempt) and attempt placement.
+CREATE TABLE IF NOT EXISTS run (id TEXT PRIMARY KEY, app TEXT NOT NULL, job TEXT NOT NULL, cron TEXT,
+                         scheduled_at INTEGER, created_at INTEGER NOT NULL,
+                         stop INTEGER NOT NULL DEFAULT 0, done INTEGER NOT NULL DEFAULT 0);
+CREATE INDEX IF NOT EXISTS run_by_cron ON run (cron, done);
+CREATE TABLE IF NOT EXISTS job_attempt (id TEXT, attempt INTEGER, machine TEXT, started_at INTEGER,
+                         PRIMARY KEY (id, attempt));
+-- (A2) Capacity requests (rule Capacity requests). kind: expand or shrink.
+CREATE TABLE IF NOT EXISTS capacity_request (id TEXT PRIMARY KEY, autoscaling TEXT NOT NULL, kind TEXT NOT NULL,
+                         instance TEXT, machine TEXT, state TEXT NOT NULL, token TEXT,
+                         deadline INTEGER NOT NULL, created_at INTEGER NOT NULL, reason TEXT);
+-- (A2, Webhook spec design bug) A dead letter commits in the AckWebhook entry whose cursor passes it.
+-- (B4, G14) Where the data of an instance's pod-scoped `local` persistent volume lives. `scope` is the
+-- app the volume row belongs to ('' for a top-level volume). Dropped with the machine or the volume.
+CREATE TABLE IF NOT EXISTS volume_home (instance TEXT NOT NULL, scope TEXT NOT NULL, volume TEXT NOT NULL,
+                         machine TEXT NOT NULL, PRIMARY KEY (instance, scope, volume));
+CREATE INDEX IF NOT EXISTS volume_home_by_machine ON volume_home (machine);
+CREATE TABLE IF NOT EXISTS webhook_dead_letter (webhook TEXT, seq INTEGER, attempts INTEGER NOT NULL, error TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (webhook, seq));
+";
+
+/// Every machine, never replicated: identity, cached view, daemon-local events and
+/// webhooks, delivery attempts, unacknowledged status reports. (M0: the plan names the
+/// contents; the tables are chosen here.)
+pub const LOCAL_DB: &str = "
+-- A: install_id, machine_id, cluster_id, ca.pem, cert.pem, key.pem, data_key, gossip_key, admin endpoint list
+CREATE TABLE IF NOT EXISTS identity (key TEXT PRIMARY KEY, value BLOB NOT NULL);
+-- D: the cached view (one row), with the time a voter last confirmed it (boot fencing)
+CREATE TABLE IF NOT EXISTS view (id INTEGER PRIMARY KEY CHECK (id = 1), cursor INTEGER NOT NULL,
+                         body TEXT NOT NULL, confirmed_at INTEGER);
+-- D: the cached view's endpoints, one row each (`body` of `view` then lists none), written in the
+-- same transaction as the `view` row, so a delta rewrites only the endpoints it changes
+CREATE TABLE IF NOT EXISTS view_endpoint (key TEXT PRIMARY KEY, body TEXT NOT NULL);
+-- D: status reports not yet acknowledged by a voter, resent until committed
+CREATE TABLE IF NOT EXISTS pending_report (instance TEXT PRIMARY KEY, generation INTEGER NOT NULL,
+                         body TEXT NOT NULL);
+-- F: daemon-scope events (daemon.*) and webhooks; cursor is over local_event.seq
+CREATE TABLE IF NOT EXISTS local_event (seq INTEGER PRIMARY KEY, type TEXT NOT NULL, ts INTEGER NOT NULL,
+                         data TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS daemon_webhook (name TEXT PRIMARY KEY, spec TEXT NOT NULL,
+                         cursor INTEGER NOT NULL DEFAULT 0);
+-- F: delivery attempts of both scopes (cluster scope recorded by the delivering leader)
+CREATE TABLE IF NOT EXISTS delivery (id INTEGER PRIMARY KEY, webhook TEXT NOT NULL, scope TEXT NOT NULL,
+                         event_seq INTEGER NOT NULL, attempt INTEGER NOT NULL, status INTEGER,
+                         error TEXT, at INTEGER NOT NULL);
+CREATE INDEX IF NOT EXISTS delivery_by_webhook ON delivery (webhook, id);
+-- D: extend here
+-- F: extend here
+";

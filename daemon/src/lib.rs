@@ -1,0 +1,819 @@
+//! Nabedra Container Apps: one daemon and CLI (`nca`) on every machine.
+//!
+//! Owner of this file: M0 (shared; changes go through the integrator). Plan: Contracts,
+//! "daemon/src/lib.rs", and Architecture. Ownership of every module is in
+//! `docs/ownership.md`.
+//!
+//! Wiring, from the bottom up:
+//! - [`state`] holds `state.db`; [`state::apply`] is the only writer.
+//! - [`raft`] replicates [`types::Entry`] values and calls `state::apply`; everyone proposes
+//!   through [`raft::RaftHandle`].
+//! - [`swim`] gives liveness hints; [`leader`] runs the leader-only loops ([`scheduler`],
+//!   [`reconciler`], [`jobs`], [`scaling`], [`webhooks`], [`events`] trimming).
+//! - [`machine`] runs this machine's view through [`ContainerRuntime`], [`HostNet`] and
+//!   [`Proxy`].
+//! - [`api`] serves the admin and peer APIs; [`cli`] is its client.
+
+// Scaffold: most items are declared before they are used. Remove once modules are filled.
+#![allow(dead_code, unused)]
+
+pub mod api;
+pub mod auth;
+pub mod cli;
+pub mod cluster;
+pub mod docker;
+pub mod error;
+pub mod events;
+pub mod install;
+pub mod jobs;
+pub mod leader;
+pub mod machine;
+pub mod net;
+pub mod probe;
+pub mod proxy;
+pub mod raft;
+pub mod reconciler;
+pub mod scaling;
+pub mod scheduler;
+pub mod state;
+pub mod swim;
+pub mod types;
+pub mod webhooks;
+
+pub use error::{Error, ErrorCode, Result};
+
+use async_trait::async_trait;
+use std::net::SocketAddr;
+use std::path::PathBuf;
+use std::sync::Arc;
+use std::time::Duration;
+use types::*;
+
+/// The daemon's version, reported in `MachineInfo.daemon_version` and `nca version`.
+pub const VERSION: &str = env!("CARGO_PKG_VERSION");
+
+// ───────────────────────────── the three host traits ─────────────────────────────
+
+/// Docker Engine in the product (`docker.rs`), a behavioural fake in tests.
+#[async_trait]
+pub trait ContainerRuntime: Send + Sync + 'static {
+    async fn pull(&self, image: &ImageRef, auth: Option<&RegistryAuth>) -> Result<ImageDigest>;
+    async fn create(&self, spec: &ContainerSpec) -> Result<ContainerId>;
+    async fn start(&self, id: &ContainerId) -> Result<()>;
+    async fn stop(&self, id: &ContainerId, grace: Duration) -> Result<()>;
+    async fn remove(&self, id: &ContainerId) -> Result<()>;
+    /// Only containers labelled `nca.*`.
+    async fn list(&self) -> Result<Vec<ContainerStatus>>;
+    async fn exec(&self, id: &ContainerId, cmd: &[String]) -> Result<ExecOutput>;
+    async fn logs(&self, id: &ContainerId, follow: bool) -> Result<LogStream>;
+    async fn stats(&self, id: &ContainerId) -> Result<Usage>;
+}
+
+/// Bridge, VXLAN overlay and nftables policy (`net/` in the product).
+#[async_trait]
+pub trait HostNet: Send + Sync + 'static {
+    /// Idempotent: creates the `nca` bridge for `block` and the VXLAN device, and makes the
+    /// overlay entries exactly `peers` (adds missing, removes the rest).
+    async fn ensure(&self, block: Ipv4Net, peers: &[PeerRoute]) -> Result<()>;
+    /// Replaces the whole ruleset atomically.
+    async fn apply_policy(&self, rules: &PolicySet) -> Result<()>;
+}
+
+/// Caddy in the product (`proxy/`). Loads the full route set each time.
+#[async_trait]
+pub trait Proxy: Send + Sync + 'static {
+    async fn load(&self, routes: &[ResolvedRoute]) -> Result<()>;
+}
+
+// ───────────────────────────── configuration ─────────────────────────────
+
+/// Every path, address and timer of a daemon. Production defaults from
+/// [`NodeConfig::default`]; tests shrink the timers. Persisted as `/etc/nca/config.json`.
+#[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
+#[serde(default)]
+pub struct NodeConfig {
+    // paths
+    /// `/var/lib/nca`: `raft.db`, `state.db`, `local.db`, `tls/`, `volumes/`, `caddy/`.
+    pub data_dir: PathBuf,
+    /// `/etc/nca/config.json`.
+    pub config_path: PathBuf,
+    /// `/run/nca/nca.sock`, root, `0600`.
+    pub socket_path: PathBuf,
+    /// `/var/run/docker.sock`.
+    pub docker_socket: PathBuf,
+
+    // addresses
+    /// TLS admin API and peer RPC (TCP) and SWIM (UDP) bind address. `0.0.0.0:7400`.
+    pub listen: SocketAddr,
+    /// What other machines dial. Set by `nca init --advertise` / derived at `nca join`.
+    pub advertise: Option<SocketAddr>,
+    /// Caddy admin API, `127.0.0.1:2019`.
+    pub caddy_admin: SocketAddr,
+    /// DNS port on the bridge gateway (53).
+    pub dns_port: u16,
+    pub vxlan_vni: u32,
+    pub vxlan_port: u16,
+    /// Docker network and bridge names (`nca`, `nca0`).
+    pub bridge_network: String,
+    pub bridge_device: String,
+    pub vxlan_device: String,
+
+    // identity at join
+    pub cell: Option<String>,
+    pub ingress: bool,
+    pub labels: Labels,
+
+    // SWIM
+    pub swim_period: Duration,
+    pub swim_probe_timeout: Duration,
+    /// Indirect probes per failed direct probe.
+    pub swim_indirect_probes: usize,
+    /// Suspicion lasts `swim_suspicion_periods` periods before `dead`.
+    pub swim_suspicion_periods: u32,
+    /// Membership updates piggybacked per message.
+    pub swim_piggyback: usize,
+
+    // Raft
+    pub raft_heartbeat: Duration,
+    pub election_timeout_min: Duration,
+    pub election_timeout_max: Duration,
+    pub snapshot_logs_since_last: u64,
+    /// A learner is "caught up" when its matched index is within this many entries of the
+    /// leader's last index, and it has replied within `raft_catch_up_window`.
+    pub raft_catch_up_lag: u64,
+    pub raft_catch_up_window: Duration,
+    /// Upper bound on one proposal round trip before `unknown_outcome`.
+    pub propose_timeout: Duration,
+
+    // control plane timers
+    /// Rule "Unreachable": 60 s without contact, within one term.
+    pub reschedule_delay: Duration,
+    /// Full status resync, jittered by +-10 %.
+    pub resync_interval: Duration,
+    /// Long-poll hold time of `GET /peer/v1/view`.
+    pub view_poll_timeout: Duration,
+    /// Status report resend while unacknowledged.
+    pub status_retry: Duration,
+    pub scheduler_interval: Duration,
+    pub reconcile_interval: Duration,
+    pub machine_reconcile_interval: Duration,
+    pub cron_interval: Duration,
+    pub autoscale_interval: Duration,
+    pub capacity_interval: Duration,
+    /// Start retry backoff (rule "Start failure").
+    pub start_backoff_min: Duration,
+    pub start_backoff_max: Duration,
+    pub webhook_backoff_min: Duration,
+    pub webhook_backoff_max: Duration,
+    pub webhook_timeout: Duration,
+    /// Rule "Idempotency keys": 24 h.
+    pub idempotency_ttl: Duration,
+    /// Events older than this are trimmed (never past the lowest webhook cursor).
+    pub event_retention: Duration,
+    /// How often the leader proposes `TrimEvents` / `ExpireIdempotency`.
+    pub housekeeping_interval: Duration,
+    /// Default `Lifecycle.grace_period` when a pod has none.
+    pub stop_grace: Duration,
+
+    // admin API
+    pub page_limit_default: u32,
+    pub page_limit_max: u32,
+}
+
+impl Default for NodeConfig {
+    fn default() -> Self {
+        NodeConfig {
+            data_dir: "/var/lib/nca".into(),
+            config_path: "/etc/nca/config.json".into(),
+            socket_path: "/run/nca/nca.sock".into(),
+            docker_socket: "/var/run/docker.sock".into(),
+            listen: "0.0.0.0:7400".parse().unwrap(),
+            advertise: None,
+            caddy_admin: "127.0.0.1:2019".parse().unwrap(),
+            dns_port: 53,
+            vxlan_vni: 88,
+            vxlan_port: 4789,
+            bridge_network: "nca".into(),
+            bridge_device: "nca0".into(),
+            vxlan_device: "nca-vx".into(),
+            cell: None,
+            ingress: false,
+            labels: Labels::new(),
+            swim_period: Duration::from_secs(1),
+            swim_probe_timeout: Duration::from_millis(500),
+            swim_indirect_probes: 3,
+            swim_suspicion_periods: 5,
+            swim_piggyback: 8,
+            raft_heartbeat: Duration::from_millis(250),
+            election_timeout_min: Duration::from_millis(1_000),
+            election_timeout_max: Duration::from_millis(2_000),
+            snapshot_logs_since_last: 10_000,
+            raft_catch_up_lag: 100,
+            raft_catch_up_window: Duration::from_secs(5),
+            propose_timeout: Duration::from_secs(10),
+            reschedule_delay: Duration::from_secs(60),
+            resync_interval: Duration::from_secs(60),
+            view_poll_timeout: Duration::from_secs(30),
+            status_retry: Duration::from_secs(1),
+            scheduler_interval: Duration::from_secs(1),
+            reconcile_interval: Duration::from_secs(1),
+            machine_reconcile_interval: Duration::from_secs(5),
+            cron_interval: Duration::from_secs(1),
+            autoscale_interval: Duration::from_secs(15),
+            capacity_interval: Duration::from_secs(10),
+            start_backoff_min: Duration::from_secs(1),
+            start_backoff_max: Duration::from_secs(300),
+            webhook_backoff_min: Duration::from_secs(1),
+            webhook_backoff_max: Duration::from_secs(300),
+            webhook_timeout: Duration::from_secs(10),
+            idempotency_ttl: Duration::from_secs(24 * 3600),
+            event_retention: Duration::from_secs(7 * 24 * 3600),
+            housekeeping_interval: Duration::from_secs(60),
+            stop_grace: Duration::from_secs(60),
+            page_limit_default: 100,
+            page_limit_max: 1_000,
+        }
+    }
+}
+
+impl NodeConfig {
+    pub fn raft_db(&self) -> PathBuf {
+        self.data_dir.join("raft.db")
+    }
+    pub fn state_db(&self) -> PathBuf {
+        self.data_dir.join("state.db")
+    }
+    pub fn local_db(&self) -> PathBuf {
+        self.data_dir.join("local.db")
+    }
+    pub fn tls_dir(&self) -> PathBuf {
+        self.data_dir.join("tls")
+    }
+    pub fn volumes_dir(&self) -> PathBuf {
+        self.data_dir.join("volumes")
+    }
+    pub fn caddy_dir(&self) -> PathBuf {
+        self.data_dir.join("caddy")
+    }
+}
+
+// ───────────────────────────── the node ─────────────────────────────
+
+/// A running daemon. Holds the handles every subsystem was started with; dropping the
+/// tasks happens in [`Node::shutdown`].
+pub struct Node {
+    pub cfg: Arc<NodeConfig>,
+    pub local: local::LocalHandle,
+    /// `None` until the machine is initialised or joined.
+    pub cluster: Option<NodeCluster>,
+    tasks: Vec<tokio::task::JoinHandle<()>>,
+    shutdown: Arc<tokio::sync::watch::Sender<bool>>,
+    lifecycle_tx: Arc<tokio::sync::watch::Sender<Lifecycle>>,
+    lifecycle: tokio::sync::watch::Receiver<Lifecycle>,
+}
+
+/// What the process running a [`Node`] must do next (see [`Node::wait_lifecycle`]).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Lifecycle {
+    /// Keep running.
+    Running,
+    /// `nca init` or `nca join` completed through the Unix socket: shut this node down and
+    /// start it again, now enrolled (same process).
+    Enrolled,
+    /// A voter answered `gone` and every `nca` container was removed (rule "Boot fencing"):
+    /// the node has stopped its tasks; the machine must be reinstalled to join again.
+    Gone,
+    /// The Raft core stopped on a fatal error (storage or apply): the node has stopped its
+    /// tasks; the process exits with an error so its supervisor restarts it from disk.
+    Failed,
+}
+
+/// The handles of an enrolled machine.
+#[derive(Clone)]
+pub struct NodeCluster {
+    pub identity: auth::Identity,
+    /// `Some` on voters and standbys only.
+    pub raft: Option<raft::RaftHandle>,
+    /// This machine's `state.db` reader (`Some` on every enrolled machine started by
+    /// `Node::start`). It holds replicated state only while the machine is in the Raft group:
+    /// read it through [`NodeCluster::group_state`].
+    pub state: Option<state::StateReader>,
+    pub swim: swim::SwimHandle,
+    pub events: events::EventLog,
+    pub view: machine::view::ViewCache,
+}
+
+impl NodeCluster {
+    /// The replicated state while this machine is a voter or standby, `None` on a plain
+    /// member. Checked on every call, so a machine promoted after its daemon started serves
+    /// as a voter (views, status, admin reads, join) without a restart.
+    pub fn group_state(&self) -> Option<&state::StateReader> {
+        let raft = self.raft.as_ref()?;
+        let me = raft.me();
+        let m = raft.membership();
+        if m.voters.contains(&me) || m.learners.contains(&me) {
+            self.state.as_ref()
+        } else {
+            None
+        }
+    }
+}
+
+/// `api::Enrol` for an uninitialised daemon: runs `cluster::init` / `cluster::join` against
+/// this node's config and `local.db`, then tells the process to restart the node enrolled.
+struct NodeEnrol {
+    cfg: Arc<NodeConfig>,
+    local: local::LocalHandle,
+    lifecycle: Arc<tokio::sync::watch::Sender<Lifecycle>>,
+    /// One enrolment at a time.
+    busy: tokio::sync::Mutex<()>,
+}
+
+impl NodeEnrol {
+    /// A `Node` value carrying only what `cluster::init` / `join` read (config, `local.db`).
+    fn view(&self) -> Node {
+        let (shutdown, _) = tokio::sync::watch::channel(false);
+        Node {
+            cfg: self.cfg.clone(),
+            local: self.local.clone(),
+            cluster: None,
+            tasks: Vec::new(),
+            shutdown: Arc::new(shutdown),
+            lifecycle_tx: self.lifecycle.clone(),
+            lifecycle: self.lifecycle.subscribe(),
+        }
+    }
+
+    fn enrolled(&self) {
+        let tx = self.lifecycle.clone();
+        // Let the HTTP answer leave before the API server is shut down (it drains in-flight
+        // requests, this only orders the restart after the response is written).
+        tokio::spawn(async move {
+            tokio::time::sleep(Duration::from_millis(200)).await;
+            tx.send_replace(Lifecycle::Enrolled);
+        });
+    }
+}
+
+#[async_trait]
+impl api::Enrol for NodeEnrol {
+    async fn init(&self, opts: cluster::InitOptions) -> Result<cluster::InitResult> {
+        let _g = self.busy.lock().await;
+        let r = cluster::init(&self.view(), opts).await?;
+        self.enrolled();
+        Ok(r)
+    }
+    async fn join(&self, opts: cluster::JoinOptions) -> Result<MachineId> {
+        let _g = self.busy.lock().await;
+        let id = cluster::join(&self.view(), opts).await?;
+        self.enrolled();
+        Ok(id)
+    }
+}
+
+impl Node {
+    /// Opens `local.db`, then, if enrolled, starts Raft (voters/standbys), SWIM, the peer
+    /// and admin APIs, the leader tasks runner, view sync and the machine reconciler.
+    /// Uninitialised, it serves only the Unix socket for `nca init` / `nca join`; when one
+    /// of them completes, [`Node::wait_lifecycle`] answers [`Lifecycle::Enrolled`] and the
+    /// caller restarts the node (`shutdown` then `start`) in the same process.
+    /// Owner: A (start order), I (final wiring).
+    pub async fn start(
+        cfg: NodeConfig,
+        rt: Arc<dyn ContainerRuntime>,
+        net: Arc<dyn HostNet>,
+        proxy: Arc<dyn Proxy>,
+    ) -> Result<Node> {
+        // Start order: local.db and identity, Raft over state.db, SWIM, events, the view
+        // cache, the network (bridge, DNS), the machine side (view sync, reconciler, status,
+        // health, DNS/overlay/policy/proxy feeder), the leader tasks runner, and last the
+        // APIs, so no request arrives before the handles it needs exist.
+        crate::probe::start();
+        let mut cfg = cfg;
+        std::fs::create_dir_all(&cfg.data_dir)?;
+        let local = local::LocalHandle::open(&cfg.local_db())?;
+        if cfg.advertise.is_none() {
+            cfg.advertise = cluster::load_advertise(&local)?;
+        }
+        let cfg = Arc::new(cfg);
+        let (shutdown, shutdown_rx) = tokio::sync::watch::channel(false);
+        let shutdown = Arc::new(shutdown);
+        let (lifecycle_tx, lifecycle) = tokio::sync::watch::channel(Lifecycle::Running);
+        let lifecycle_tx = Arc::new(lifecycle_tx);
+        let contact = Arc::new(leader::ContactTracker::default());
+        let metrics = Arc::new(std::sync::Mutex::new(scaling::Metrics::default()));
+        let mut tasks = Vec::new();
+
+        // Daemon-scope webhooks run on every daemon, enrolled or not.
+        tasks.push(tokio::spawn(webhooks::run_daemon_webhooks(
+            local.clone(),
+            cfg.clone(),
+            shutdown_rx.clone(),
+        )));
+
+        let Some(identity) = cluster::load_identity(&local)? else {
+            // Uninitialised: only the Unix socket matters (`nca init` / `nca join`).
+            let enrol: Arc<dyn api::Enrol> = Arc::new(NodeEnrol {
+                cfg: cfg.clone(),
+                local: local.clone(),
+                lifecycle: lifecycle_tx.clone(),
+                busy: tokio::sync::Mutex::new(()),
+            });
+            let ctx = api::ApiContext {
+                cfg: cfg.clone(),
+                local: local.clone(),
+                cluster: None,
+                machine: None,
+                contact,
+                metrics,
+                enrol: Some(enrol),
+            };
+            tasks.extend(api::serve(ctx, shutdown_rx).await?);
+            tracing::info!("daemon started uninitialised");
+            return Ok(Node {
+                cfg,
+                local,
+                cluster: None,
+                tasks,
+                shutdown,
+                lifecycle_tx,
+                lifecycle,
+            });
+        };
+        let me = identity.machine;
+        let advertise = cfg.advertise.unwrap_or(cfg.listen);
+        let tls = auth::PeerTls::new(&identity)?;
+
+        // Raft runs on every enrolled machine; it is idle unless this machine is a member of
+        // the group (see `raft`), and `state` is exposed only on voters and standbys.
+        let store = state::StateStore::open(&cfg.state_db())?;
+        let raft =
+            raft::RaftHandle::start(cfg.clone(), me, tls.clone(), store.clone(), false).await?;
+        let reader = store.reader();
+        // The Raft core publishes the membership it loaded from `raft.db` shortly after it
+        // starts; wait for it so group-only reads (`group_state`, events) answer from the first
+        // request. A machine that never was in the group keeps an empty one (bounded wait).
+        {
+            let deadline = tokio::time::Instant::now() + Duration::from_secs(2);
+            loop {
+                let m = raft.membership();
+                if m.voters.contains(&me) || m.learners.contains(&me) {
+                    break;
+                }
+                if tokio::time::Instant::now() >= deadline {
+                    break;
+                }
+                tokio::time::sleep(Duration::from_millis(25)).await;
+            }
+        }
+
+        let swim = swim::SwimHandle::start(
+            cfg.clone(),
+            swim::Member {
+                id: me,
+                addr: advertise,
+                incarnation: u64::try_from(now_ms()).unwrap_or(0),
+                liveness: swim::Liveness::Alive,
+            },
+            identity.keys.gossip_key.clone(),
+        )
+        .await?;
+        let seeds: Vec<SocketAddr> = local
+            .get(cluster::keys::VOTERS)?
+            .and_then(|v| serde_json::from_slice::<Vec<String>>(&v).ok())
+            .unwrap_or_default()
+            .iter()
+            .filter_map(|s| s.parse().ok())
+            .filter(|a| *a != advertise)
+            .collect();
+        {
+            let swim = swim.clone();
+            tasks.push(tokio::spawn(async move {
+                if let Err(e) = swim.join(seeds).await {
+                    tracing::warn!(error = %e, "SWIM join failed; probing continues");
+                }
+            }));
+        }
+
+        // The reader is always handed over: `EventLog` checks the Raft membership on every
+        // call, so a member promoted later reads events without a restart.
+        let events = events::EventLog {
+            raft: Some(raft.clone()),
+            state: Some(reader.clone()),
+            local: local.clone(),
+        };
+        let view = machine::view::ViewCache::load(&local)?;
+        let node_cluster = NodeCluster {
+            identity: identity.clone(),
+            raft: Some(raft.clone()),
+            state: Some(reader.clone()),
+            swim: swim.clone(),
+            events: events.clone(),
+            view: view.clone(),
+        };
+
+        // Network: the bridge for this machine's block, then DNS on its gateway. A machine
+        // whose bridge cannot be made yet (or a test node with `dns_port: 0`) still starts:
+        // the feeder retries `ensure` on every view, and DNS binds once the gateway exists.
+        let block = cluster::load_block(&local)?
+            .ok_or_else(|| Error::internal("local.db lacks this machine's block"))?;
+        if let Err(e) = net.ensure(block, &[]).await {
+            tracing::warn!(error = %e, "bridge setup failed; the machine reconciler retries");
+        }
+        let (dns, dns_tables) = net::dns::DnsHandle::unbound();
+        if cfg.dns_port != 0 {
+            tasks.push(tokio::spawn(serve_dns(
+                SocketAddr::new(net::gateway(block).into(), cfg.dns_port),
+                dns_tables,
+                shutdown_rx.clone(),
+            )));
+        }
+
+        let (gone_tx, mut gone_rx) = tokio::sync::watch::channel(false);
+        let mctx = machine::MachineContext {
+            cfg: cfg.clone(),
+            me,
+            runtime: rt.clone(),
+            net,
+            proxy,
+            local: local.clone(),
+            view,
+            status: machine::status::StatusSender::new(local.clone()),
+            data_key: identity.keys.data_key.clone(),
+            dns,
+            peer_tls: tls.client.clone(),
+            gone: Arc::new(gone_tx),
+        };
+        tasks.extend(machine::start(mctx.clone(), shutdown_rx.clone()).await?);
+        {
+            // Rule "Boot fencing": once the machine side has removed every container after a
+            // `gone`, the whole node stops.
+            let shutdown = shutdown.clone();
+            let lifecycle = lifecycle_tx.clone();
+            let mut stop = shutdown_rx.clone();
+            tasks.push(tokio::spawn(async move {
+                loop {
+                    if *gone_rx.borrow_and_update() {
+                        tracing::error!(
+                            "this machine was removed from the cluster; its containers are gone and the daemon stops"
+                        );
+                        shutdown.send_replace(true);
+                        lifecycle.send_replace(Lifecycle::Gone);
+                        return;
+                    }
+                    tokio::select! {
+                        r = gone_rx.changed() => if r.is_err() { return; },
+                        _ = stop.changed() => return,
+                    }
+                }
+            }));
+        }
+
+        {
+            // A Raft core that died must not leave a node that looks alive.
+            let shutdown = shutdown.clone();
+            let lifecycle = lifecycle_tx.clone();
+            let mut failed = raft.failed();
+            let mut stop = shutdown_rx.clone();
+            tasks.push(tokio::spawn(async move {
+                loop {
+                    if *failed.borrow_and_update() {
+                        tracing::error!("the raft core stopped; the daemon stops");
+                        shutdown.send_replace(true);
+                        lifecycle.send_replace(Lifecycle::Failed);
+                        return;
+                    }
+                    tokio::select! {
+                        r = failed.changed() => if r.is_err() { return; },
+                        _ = stop.changed() => return,
+                    }
+                }
+            }));
+        }
+
+        let resolver: Arc<dyn scheduler::DigestResolver> = Arc::new(scheduler::RuntimeResolver {
+            rt,
+            state: reader.clone(),
+            data_key: identity.keys.data_key.clone(),
+        });
+        tasks.push(tokio::spawn(leader::run(
+            cfg.clone(),
+            raft.clone(),
+            reader.clone(),
+            swim.clone(),
+            events,
+            local.clone(),
+            contact.clone(),
+            metrics.clone(),
+            resolver,
+            shutdown_rx.clone(),
+        )));
+        tasks.push(tokio::spawn(refresh_voters(
+            raft.clone(),
+            reader,
+            local.clone(),
+            shutdown_rx.clone(),
+        )));
+
+        let ctx = api::ApiContext {
+            cfg: cfg.clone(),
+            local: local.clone(),
+            cluster: Some(node_cluster.clone()),
+            machine: Some(mctx),
+            contact,
+            metrics,
+            enrol: None,
+        };
+        tasks.extend(api::serve(ctx, shutdown_rx).await?);
+        tracing::info!(machine = %me, "daemon started");
+        Ok(Node {
+            cfg,
+            local,
+            cluster: Some(node_cluster),
+            tasks,
+            shutdown,
+            lifecycle_tx,
+            lifecycle,
+        })
+    }
+
+    /// Resolves when the process must act: [`Lifecycle::Enrolled`] (restart the node) or
+    /// [`Lifecycle::Gone`] (the node stopped itself). Pending while the node just runs.
+    pub async fn wait_lifecycle(&mut self) -> Lifecycle {
+        loop {
+            let v = *self.lifecycle.borrow_and_update();
+            if v != Lifecycle::Running {
+                return v;
+            }
+            if self.lifecycle.changed().await.is_err() {
+                std::future::pending::<()>().await;
+            }
+        }
+    }
+
+    /// Stops the tasks, closes the databases. Containers keep running.
+    pub async fn shutdown(self) {
+        let _ = self.shutdown.send(true);
+        if let Some(c) = &self.cluster {
+            c.swim.shutdown().await;
+            if let Some(raft) = &c.raft {
+                if let Err(e) = raft.shutdown().await {
+                    tracing::warn!(error = %e, "raft shutdown");
+                }
+            }
+        }
+        for mut t in self.tasks {
+            if tokio::time::timeout(Duration::from_secs(5), &mut t)
+                .await
+                .is_err()
+            {
+                t.abort();
+            }
+        }
+        // Dropping the handles closes the SQLite connections.
+        drop(self.lifecycle_tx);
+    }
+}
+
+/// Serves DNS on the bridge gateway once it can be bound (the bridge may not exist yet),
+/// relaying the tables the machine side publishes on its [`net::dns::DnsHandle`].
+async fn serve_dns(
+    listen: SocketAddr,
+    mut tables: tokio::sync::watch::Receiver<Arc<net::dns::DnsTable>>,
+    mut shutdown: tokio::sync::watch::Receiver<bool>,
+) {
+    let mut warned = false;
+    let (server, task) = loop {
+        match net::dns::serve(
+            listen,
+            net::dns::host_resolvers(listen.ip()),
+            shutdown.clone(),
+        )
+        .await
+        {
+            Ok(s) => break s,
+            Err(e) => {
+                if !warned {
+                    tracing::warn!(%listen, error = %e, "DNS not served yet; retrying");
+                    warned = true;
+                }
+                tokio::select! {
+                    _ = tokio::time::sleep(Duration::from_secs(5)) => {}
+                    _ = shutdown.changed() => return,
+                }
+            }
+        }
+    };
+    tracing::info!(%listen, "DNS serving");
+    loop {
+        let t = tables.borrow_and_update().clone();
+        server.update_shared(t);
+        tokio::select! {
+            r = tables.changed() => if r.is_err() { break; },
+            _ = shutdown.changed() => break,
+        }
+    }
+    let _ = tokio::time::timeout(Duration::from_secs(5), task).await;
+}
+
+/// Nameservers from `/etc/resolv.conf` (port 53), for names outside `.internal`.
+fn host_resolvers() -> Vec<SocketAddr> {
+    std::fs::read_to_string("/etc/resolv.conf")
+        .unwrap_or_default()
+        .lines()
+        .filter_map(|l| l.trim().strip_prefix("nameserver"))
+        .filter_map(|ip| ip.trim().parse::<std::net::IpAddr>().ok())
+        .map(|ip| SocketAddr::new(ip, 53))
+        .take(3)
+        .collect()
+}
+
+/// Keeps `local.db`'s voter list current on machines in the Raft group.
+async fn refresh_voters(
+    raft: raft::RaftHandle,
+    state: state::StateReader,
+    local: local::LocalHandle,
+    mut shutdown: tokio::sync::watch::Receiver<bool>,
+) {
+    let mut tick = tokio::time::interval(Duration::from_secs(5));
+    loop {
+        tokio::select! {
+            _ = tick.tick() => {}
+            _ = shutdown.changed() => return,
+        }
+        let me = raft.me();
+        let m = raft.membership();
+        if !(m.voters.contains(&me) || m.learners.contains(&me)) {
+            continue;
+        }
+        match cluster::voter_addrs(&raft, &state) {
+            Ok(v) if !v.is_empty() => {
+                if let Err(e) = cluster::store_voters(&local, &v) {
+                    tracing::warn!(error = %e, "voter list not stored");
+                }
+            }
+            _ => {}
+        }
+    }
+}
+
+/// `local.db`: every machine, never replicated. Owner: D (view cache, reports), A (identity),
+/// F (daemon webhooks, deliveries).
+pub mod local {
+    use crate::Result;
+    use std::path::Path;
+    use std::sync::{Arc, Mutex};
+
+    /// One connection, WAL, `synchronous=FULL`; schema in [`crate::state::schema::LOCAL_DB`].
+    #[derive(Clone)]
+    pub struct LocalHandle {
+        pub conn: Arc<Mutex<rusqlite::Connection>>,
+    }
+
+    impl LocalHandle {
+        pub fn open(path: &Path) -> Result<LocalHandle> {
+            if let Some(dir) = path.parent() {
+                std::fs::create_dir_all(dir)?;
+            }
+            let conn = rusqlite::Connection::open(path)?;
+            conn.execute_batch(crate::state::schema::PRAGMAS)?;
+            // Every table (identity, view, pending_report, ...) exists before any reader.
+            conn.execute_batch(crate::state::schema::LOCAL_DB)?;
+            #[cfg(unix)]
+            {
+                use std::os::unix::fs::PermissionsExt;
+                // Holds the CA key and the cluster keys.
+                let _ = std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o600));
+            }
+            Ok(LocalHandle {
+                conn: Arc::new(Mutex::new(conn)),
+            })
+        }
+        /// `identity` table accessors (`install_id`, `machine_id`, `cluster_id`, keys, certs).
+        pub fn get(&self, key: &str) -> Result<Option<Vec<u8>>> {
+            use rusqlite::OptionalExtension;
+            let c = self
+                .conn
+                .lock()
+                .map_err(|_| crate::Error::internal("local.db lock poisoned"))?;
+            Ok(
+                c.query_row("SELECT value FROM identity WHERE key = ?1", [key], |r| {
+                    r.get::<_, Vec<u8>>(0)
+                })
+                .optional()?,
+            )
+        }
+        pub fn put(&self, key: &str, value: &[u8]) -> Result<()> {
+            let c = self
+                .conn
+                .lock()
+                .map_err(|_| crate::Error::internal("local.db lock poisoned"))?;
+            c.execute(
+                "INSERT INTO identity (key, value) VALUES (?1, ?2)
+                 ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+                rusqlite::params![key, value],
+            )?;
+            Ok(())
+        }
+    }
+}

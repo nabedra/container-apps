@@ -1,0 +1,679 @@
+//! Owner: D. Plan: Protocol rules ("Machine reconciler order", "Start failure", "Boot
+//! fencing"), Architecture ("Containers carry labels nca.alloc, nca.generation and nca.op").
+//!
+//! I/O-free planner [`plan`] (view + observed containers + local memory + clock -> actions)
+//! and the executor [`run`] that performs the actions through the runtime. Each pass removes
+//! every `nca` container the view does not list first, then starts what is missing; before
+//! each start it re-reads the view and starts only the listed generation.
+//!
+//! An allocation is named by its [`AllocKey`]: instance, generation and `allocated_at`, the
+//! log index of the `Allocate` entry that created the row (design bug A16). During a rolling
+//! update two generations of one instance may be listed on this machine at once; each runs,
+//! is probed, reported and removed on its own. A container carries all three on its labels
+//! and is adopted only by the row whose key matches them exactly; a container of an older
+//! allocation (or one made before the `nca.allocated_at` label existed) is unlisted.
+//!
+//! Properties carried from `specs/allocation` (names as in the spec):
+//! - `NoStopWithoutCommit`: only the view (committed state) removes a container; with no
+//!   view, or voters unreachable, nothing is stopped.
+//! - `G08_NoDuplicateContainer`: a container is adopted only for the allocation on its
+//!   labels, and at most one container per allocation survives a pass.
+//! - `ViewNeverRunsReleasedAllocation`: a start re-reads the view (`view::merge` never moves
+//!   it backwards) and starts only the listed active allocation.
+//! - `StatusOnlyForCurrentAllocation`: every report names the allocation's key.
+//! - `G07_NoConcurrentStatefulWriter`: after a daemon start, a stateful instance starts only
+//!   once a voter confirmed the view (boot fencing).
+
+use crate::types::*;
+use crate::{Error, ErrorCode};
+use std::collections::{BTreeMap, BTreeSet};
+use std::time::Duration;
+
+/// Names one allocation: instance, generation, `allocated_at` (A16).
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct AllocKey {
+    pub instance: InstanceId,
+    pub generation: u64,
+    pub allocated_at: LogIndex,
+}
+
+impl AllocKey {
+    pub fn of(alloc: &ViewAllocation) -> AllocKey {
+        AllocKey {
+            instance: alloc.record.instance.clone(),
+            generation: alloc.record.generation,
+            allocated_at: alloc.record.allocated_at,
+        }
+    }
+    /// The key on a container's labels; `None` if any of the three is missing.
+    pub fn of_container(c: &ContainerStatus) -> Option<AllocKey> {
+        Some(AllocKey {
+            instance: c.alloc()?,
+            generation: c.generation()?,
+            allocated_at: c.labels.get(labels::ALLOCATED_AT)?.parse().ok()?,
+        })
+    }
+}
+
+/// The view row with this key, if listed.
+pub fn row<'a>(view: &'a View, key: &AllocKey) -> Option<&'a ViewAllocation> {
+    view.allocations.iter().find(|a| AllocKey::of(a) == *key)
+}
+
+/// What the machine remembers between passes (not replicated).
+#[derive(Debug, Default)]
+pub struct LocalMemory {
+    /// Start failures: allocation -> (attempts, next attempt at).
+    pub backoff: BTreeMap<AllocKey, (u32, Millis)>,
+    /// Last status reported per allocation.
+    pub reported: BTreeMap<AllocKey, InstanceStatus>,
+    /// Pulled digests.
+    pub pulled: BTreeMap<ImageDigest, Millis>,
+}
+
+/// One step for the executor.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Action {
+    /// Stop (run `on_drain` / `on_stop` hooks first when `graceful`) and remove. `key` is
+    /// the allocation on the container's labels, when they parse.
+    Remove {
+        id: ContainerId,
+        key: Option<AllocKey>,
+        graceful: bool,
+    },
+    Pull {
+        key: AllocKey,
+        image: ImageRef,
+        digest: ImageDigest,
+    },
+    /// Create and start this allocation; the executor re-checks the view first.
+    Start { key: AllocKey },
+    /// Report a status change.
+    Report(InstanceReport),
+}
+
+pub fn report(key: &AllocKey, status: InstanceStatus) -> InstanceReport {
+    InstanceReport {
+        instance: key.instance.clone(),
+        generation: key.generation,
+        allocated_at: key.allocated_at,
+        status,
+        message: None,
+        removed: false,
+        usage: None,
+    }
+}
+
+/// The image a generation runs: the pod's image pinned to the allocation's digest. The tag
+/// stays in the reference (`repo:tag@sha256:..`): Docker resolves it by the digest alone,
+/// and `docker ps` and the container's `Config.Image` still show which tag the generation
+/// runs (with `repo@sha256:..` both show only `repo`, so two generations look the same).
+pub fn pinned_image(alloc: &ViewAllocation) -> ImageRef {
+    let digest = &alloc.record.digest.0;
+    if digest.starts_with("sha256:") {
+        let named = alloc
+            .pod
+            .image
+            .split_once('@')
+            .map_or(alloc.pod.image.as_str(), |(named, _)| named);
+        ImageRef(format!("{named}@{digest}"))
+    } else {
+        ImageRef(alloc.pod.image.clone())
+    }
+}
+
+fn is_stateful(alloc: &ViewAllocation) -> bool {
+    alloc.volumes.iter().any(Volume::is_persistent)
+}
+
+/// `boot_confirmed`: a voter confirmed the view since boot; stateful instances start only then.
+pub fn plan(
+    view: &View,
+    observed: &[ContainerStatus],
+    memory: &LocalMemory,
+    boot_confirmed: bool,
+    now: Millis,
+) -> Vec<Action> {
+    let active: BTreeMap<AllocKey, &ViewAllocation> = view
+        .allocations
+        .iter()
+        .filter(|a| a.record.state == AllocationState::Active)
+        .map(|a| (AllocKey::of(a), a))
+        .collect();
+    let stopping: BTreeSet<AllocKey> = view
+        .allocations
+        .iter()
+        .filter(|a| a.record.state == AllocationState::Stopping)
+        .map(AllocKey::of)
+        .collect();
+
+    // 1. Remove every container the view does not list as active (NoStopWithoutCommit:
+    //    the view is committed state), and duplicates of a listed allocation (G08).
+    //    Only workload containers (those with `nca.alloc`) are the reconciler's: the proxy
+    //    (`nca.op=proxy`) and any other `nca.*` container without it are never touched here;
+    //    boot fencing (`view::fence`) still removes everything.
+    let mut ordered: Vec<&ContainerStatus> = observed
+        .iter()
+        .filter(|c| c.labels.contains_key(labels::ALLOC))
+        .filter(|c| c.labels.get(labels::OP).map(String::as_str) != Some("proxy"))
+        .collect();
+    ordered.sort_by_key(|c| (c.state != ContainerState::Running, c.id.0.clone()));
+    let mut kept: BTreeMap<AllocKey, &ContainerStatus> = BTreeMap::new();
+    let mut actions = Vec::new();
+    for c in ordered {
+        let key = AllocKey::of_container(c);
+        match key {
+            Some(k) if active.contains_key(&k) && !kept.contains_key(&k) => {
+                kept.insert(k, c);
+            }
+            k => {
+                let graceful = c.state == ContainerState::Running
+                    && k.as_ref().is_some_and(|k| stopping.contains(k));
+                actions.push(Action::Remove {
+                    id: c.id.clone(),
+                    key: k,
+                    graceful,
+                });
+            }
+        }
+    }
+    if !actions.is_empty() {
+        return actions;
+    }
+
+    // 2. A stopping allocation with no container left is reported removed (resent until a
+    //    voter acknowledges it committed).
+    for k in &stopping {
+        if observed
+            .iter()
+            .any(|c| AllocKey::of_container(c).as_ref() == Some(k))
+        {
+            continue;
+        }
+        if memory.reported.get(k) != Some(&InstanceStatus::Stopped) {
+            let mut r = report(k, InstanceStatus::Stopped);
+            r.removed = true;
+            actions.push(Action::Report(r));
+        }
+    }
+
+    // 3. Start what is missing: each listed active allocation, independently.
+    for (k, a) in &active {
+        if let Some(c) = kept.get(k) {
+            if c.state == ContainerState::Running {
+                continue;
+            }
+            if a.job.is_some() && c.state == ContainerState::Exited {
+                // A finished job attempt is not restarted; its outcome is reported.
+                let status = if c.exit_code == Some(0) {
+                    InstanceStatus::Stopped
+                } else {
+                    InstanceStatus::Failed
+                };
+                if memory.reported.get(k) != Some(&status) {
+                    let mut r = report(k, status);
+                    r.message = c.exit_code.map(|e| format!("exit code {e}"));
+                    actions.push(Action::Report(r));
+                }
+                continue;
+            }
+        }
+        if a.pod.image.is_empty() {
+            continue;
+        }
+        if memory.backoff.get(k).is_some_and(|(_, at)| *at > now) {
+            continue;
+        }
+        // G07_NoConcurrentStatefulWriter: unconditional at every daemon start, not only after a
+        // host boot. A running container is adopted above; a stopped stateful one is started
+        // only once a voter confirmed its allocation in this run of the daemon.
+        if is_stateful(a) && !boot_confirmed {
+            continue;
+        }
+        let deps_ready = a.pod.depends_on.iter().all(|dep| {
+            view.endpoints
+                .iter()
+                .any(|e| e.instance.app == k.instance.app && &e.instance.pod == dep && e.ready)
+        });
+        if !deps_ready {
+            if memory.reported.get(k) != Some(&InstanceStatus::Pending) {
+                actions.push(Action::Report(report(k, InstanceStatus::Pending)));
+            }
+            continue;
+        }
+        let image_present = kept.contains_key(k) || memory.pulled.contains_key(&a.record.digest);
+        if !image_present {
+            actions.push(Action::Pull {
+                key: k.clone(),
+                image: pinned_image(a),
+                digest: a.record.digest.clone(),
+            });
+        }
+        actions.push(Action::Start { key: k.clone() });
+    }
+    actions
+}
+
+fn check_path(p: &str) -> crate::Result<()> {
+    if !p.starts_with('/') || p.contains(':') || p.split('/').any(|c| c == "..") {
+        return Err(Error::invalid(format!("invalid mount path {p:?}")));
+    }
+    Ok(())
+}
+
+fn open_secret(view: &View, name: &str, key: &crate::auth::DataKey) -> crate::Result<String> {
+    let sealed = view
+        .secrets
+        .iter()
+        .find(|s| s.name == name)
+        .ok_or_else(|| Error::unavailable(format!("secret {name} is not in the view")))?;
+    let plain = key.open(&sealed.ciphertext)?;
+    String::from_utf8(plain).map_err(|_| Error::invalid(format!("secret {name} is not UTF-8")))
+}
+
+/// The container spec for an allocation (labels, address, env with opened secrets, binds).
+pub fn container_spec(
+    view: &View,
+    alloc: &ViewAllocation,
+    data_key: &crate::auth::DataKey,
+    cfg: &crate::NodeConfig,
+) -> crate::Result<ContainerSpec> {
+    let rec = &alloc.record;
+    let pod = &alloc.pod;
+    let mut env = alloc.app_env.clone();
+    env.extend(pod.env.clone());
+    if let Some(job) = &alloc.job {
+        env.extend(job.job.env.clone());
+    }
+    for (var, secret) in &alloc.app_secrets {
+        if let (Some(fixed), Some(have)) = (
+            alloc.secret_versions.get(secret),
+            view.secrets.iter().find(|s| &s.name == secret),
+        ) {
+            if *fixed != have.version {
+                tracing::warn!(instance = %rec.instance, secret = %secret,
+                    "secret version differs from the one fixed by this generation");
+            }
+        }
+        env.insert(var.clone(), open_secret(view, secret, data_key)?);
+    }
+
+    let mut labels = Labels::new();
+    labels.insert(labels::ALLOC.into(), rec.instance.to_string());
+    labels.insert(labels::GENERATION.into(), rec.generation.to_string());
+    labels.insert(labels::ALLOCATED_AT.into(), rec.allocated_at.to_string());
+    labels.insert(
+        labels::OP.into(),
+        if alloc.job.is_some() {
+            "job"
+        } else {
+            "instance"
+        }
+        .into(),
+    );
+
+    let mut binds = Vec::new();
+    let mut tmpfs = BTreeMap::new();
+    for m in &pod.mounts {
+        check_path(&m.path)?;
+        let vol = alloc
+            .volumes
+            .iter()
+            .find(|v| v.name == m.volume)
+            .ok_or_else(|| Error::invalid(format!("volume {} is not defined", m.volume)))?;
+        if vol.kind == VolumeType::Memory {
+            let size = match &vol.size {
+                Some(s) => parse_bytes(s)?,
+                None => 64 << 20,
+            };
+            tmpfs.insert(m.path.clone(), size);
+            continue;
+        }
+        let source = super::volumes::host_path(cfg, &rec.instance.app, vol, &rec.instance)?;
+        binds.push(BindMount {
+            source: source.to_string_lossy().into_owned(),
+            target: m.path.clone(),
+            read_only: m.read_only,
+        });
+    }
+
+    let limits = pod.resources.as_ref();
+    let cpu = limits
+        .and_then(|r| r.limits.as_ref().and_then(|l| l.cpu).or(r.cpu))
+        .map(cpu_milli)
+        .unwrap_or(rec.cpu_milli);
+    let memory = match limits.and_then(|r| {
+        r.limits
+            .as_ref()
+            .and_then(|l| l.memory.clone())
+            .or_else(|| r.memory.clone())
+    }) {
+        Some(m) => parse_bytes(&m)?,
+        None => rec.memory_bytes,
+    };
+    let gateway = view
+        .record
+        .block
+        .trunc()
+        .hosts()
+        .next()
+        .map(std::net::IpAddr::V4);
+
+    Ok(ContainerSpec {
+        name: rec.instance.container_name(rec.generation),
+        image: pinned_image(alloc),
+        command: pod.command.clone(),
+        args: pod.args.clone(),
+        env,
+        labels,
+        hostname: rec.instance.name(),
+        network: cfg.bridge_network.clone(),
+        ip: Some(rec.ip),
+        dns: gateway.into_iter().collect(),
+        cpu_milli: cpu,
+        memory_bytes: memory,
+        binds,
+        tmpfs,
+    })
+}
+
+/// The registry credentials for `image`, opened from the view.
+fn registry_auth(
+    view: &View,
+    image: &str,
+    key: &crate::auth::DataKey,
+) -> crate::Result<Option<RegistryAuth>> {
+    let first = image.split('/').next().unwrap_or_default();
+    let host = if image.contains('/')
+        && (first.contains('.') || first.contains(':') || first == "localhost")
+    {
+        first
+    } else {
+        "docker.io"
+    };
+    for r in &view.registries {
+        let url = r
+            .url
+            .trim_start_matches("https://")
+            .trim_start_matches("http://");
+        let url_host = url.split('/').next().unwrap_or_default();
+        if url_host != host {
+            continue;
+        }
+        let Some(auth) = &r.auth else {
+            return Ok(None);
+        };
+        return Ok(Some(RegistryAuth {
+            server: url_host.to_string(),
+            username: auth.username.clone(),
+            password: open_secret(view, &auth.password.secret, key)?,
+        }));
+    }
+    Ok(None)
+}
+
+/// Runs a lifecycle hook inside the container, bounded by `limit`. A failed hook is logged
+/// and does not block the stop or the start.
+async fn hook(
+    ctx: &super::MachineContext,
+    id: &ContainerId,
+    name: &str,
+    cmd: &Option<Vec<String>>,
+    limit: Duration,
+) {
+    let Some(cmd) = cmd.as_ref().filter(|c| !c.is_empty()) else {
+        return;
+    };
+    match tokio::time::timeout(limit, ctx.runtime.exec(id, cmd)).await {
+        Ok(Ok(out)) if out.exit_code == 0 => {}
+        Ok(Ok(out)) => tracing::warn!(hook = name, exit = out.exit_code, "hook failed"),
+        Ok(Err(e)) => tracing::warn!(hook = name, "hook failed: {e}"),
+        Err(_) => tracing::warn!(hook = name, "hook timed out"),
+    }
+}
+
+fn lifecycle_of(alloc: Option<&ViewAllocation>) -> (Lifecycle, Duration, Duration) {
+    let lc = alloc
+        .and_then(|a| a.pod.lifecycle.clone())
+        .unwrap_or_default();
+    let grace = parse_duration(&lc.grace_period).unwrap_or(Duration::from_secs(60));
+    let drain = parse_duration(&lc.drain_timeout).unwrap_or(Duration::from_secs(600));
+    (lc, grace, drain)
+}
+
+fn set_backoff(ctx: &super::MachineContext, memory: &mut LocalMemory, k: &AllocKey) {
+    let now = now_ms();
+    let attempts = memory.backoff.get(k).map(|(n, _)| n + 1).unwrap_or(1);
+    let min = ctx.cfg.start_backoff_min.as_millis() as i64;
+    let max = ctx.cfg.start_backoff_max.as_millis() as i64;
+    let delay = min
+        .saturating_mul(1i64 << attempts.min(20).saturating_sub(1))
+        .min(max);
+    memory.backoff.insert(k.clone(), (attempts, now + delay));
+}
+
+fn send(ctx: &super::MachineContext, memory: &mut LocalMemory, r: InstanceReport) {
+    let k = AllocKey {
+        instance: r.instance.clone(),
+        generation: r.generation,
+        allocated_at: r.allocated_at,
+    };
+    memory.reported.insert(k, r.status);
+    ctx.status.report(r);
+}
+
+/// Executes one pass. Returns true when a container was removed (the caller runs the start
+/// half on a fresh listing right away).
+async fn execute(
+    ctx: &super::MachineContext,
+    memory: &mut LocalMemory,
+    observed: &[ContainerStatus],
+    actions: Vec<Action>,
+) -> bool {
+    let mut removed_any = false;
+    let mut failed_pull: BTreeSet<AllocKey> = BTreeSet::new();
+    for action in actions {
+        match action {
+            Action::Remove { id, key, graceful } => {
+                let view = ctx.view.current();
+                // The row on the container's own labels: hooks and grace come from it, and
+                // a removal report names exactly that allocation.
+                let alloc = key
+                    .as_ref()
+                    .and_then(|k| view.as_ref().and_then(|v| row(v, k)).cloned());
+                let running = observed
+                    .iter()
+                    .any(|c| c.id == id && c.state == ContainerState::Running);
+                let (lc, grace, drain) = lifecycle_of(alloc.as_ref());
+                let listed_stopping = alloc
+                    .as_ref()
+                    .filter(|a| a.record.state == AllocationState::Stopping)
+                    .map(AllocKey::of);
+                if graceful && running {
+                    if let Some(k) = &listed_stopping {
+                        send(ctx, memory, report(k, InstanceStatus::Draining));
+                    }
+                    hook(ctx, &id, "on_drain", &lc.on_drain, drain).await;
+                    hook(ctx, &id, "on_stop", &lc.on_stop, grace).await;
+                }
+                if running {
+                    if let Err(e) = ctx.runtime.stop(&id, grace).await {
+                        if e.code != ErrorCode::NotFound {
+                            tracing::warn!(container = %id, "stop failed: {e}");
+                        }
+                    }
+                }
+                // A job attempt's log outlives its container (bounded; best effort, and its
+                // status was reported before the allocation was released).
+                if let Some(k) = key.as_ref().filter(|k| super::joblogs::is_job(&k.instance)) {
+                    super::joblogs::capture(ctx.runtime.as_ref(), &ctx.cfg, &id, &k.instance).await;
+                }
+                match ctx.runtime.remove(&id).await {
+                    Ok(()) => {
+                        removed_any = true;
+                        if let Some(k) = &listed_stopping {
+                            let mut r = report(k, InstanceStatus::Stopped);
+                            r.removed = true;
+                            send(ctx, memory, r);
+                        }
+                    }
+                    Err(e) => tracing::warn!(container = %id, "remove failed: {e}"),
+                }
+            }
+            Action::Report(r) => send(ctx, memory, r),
+            Action::Pull { key, image, digest } => {
+                let Some(view) = ctx.view.current() else {
+                    continue;
+                };
+                send(ctx, memory, report(&key, InstanceStatus::PullingImage));
+                let result = match registry_auth(&view, &image.0, &ctx.data_key) {
+                    Ok(auth) => ctx.runtime.pull(&image, auth.as_ref()).await,
+                    Err(e) => Err(e),
+                };
+                match result {
+                    // G22_OneDigestPerGeneration: the generation's digest, nothing else.
+                    Ok(d) if !digest.0.starts_with("sha256:") || d == digest => {
+                        memory.pulled.insert(digest, now_ms());
+                    }
+                    Ok(d) => {
+                        failed_pull.insert(key.clone());
+                        set_backoff(ctx, memory, &key);
+                        let mut r = report(&key, InstanceStatus::Failed);
+                        r.message = Some(format!("pulled digest {d} differs from {digest}"));
+                        send(ctx, memory, r);
+                    }
+                    Err(e) => {
+                        failed_pull.insert(key.clone());
+                        set_backoff(ctx, memory, &key);
+                        let mut r = report(&key, InstanceStatus::Failed);
+                        r.message = Some(format!("pull failed: {}", e.message));
+                        send(ctx, memory, r);
+                    }
+                }
+            }
+            Action::Start { key } => {
+                if failed_pull.contains(&key) {
+                    continue;
+                }
+                // Re-read the view: start only a listed active allocation with this key.
+                let Some(view) = ctx.view.current() else {
+                    continue;
+                };
+                let Some(alloc) = row(&view, &key)
+                    .filter(|a| a.record.state == AllocationState::Active)
+                    .cloned()
+                else {
+                    continue;
+                };
+                send(ctx, memory, report(&key, InstanceStatus::Starting));
+                // Adopt the container on exactly these labels if one exists (G08, A16).
+                let existing = observed
+                    .iter()
+                    .find(|c| AllocKey::of_container(c).as_ref() == Some(&key))
+                    .map(|c| c.id.clone());
+                let result = async {
+                    let id = match existing {
+                        Some(id) => {
+                            // An adopted container that exited is restarted under backoff.
+                            set_backoff(ctx, memory, &key);
+                            id
+                        }
+                        None => {
+                            let spec = container_spec(&view, &alloc, &ctx.data_key, &ctx.cfg)?;
+                            match ctx.runtime.create(&spec).await {
+                                Ok(id) => id,
+                                Err(e) if e.code == ErrorCode::Conflict => {
+                                    // Created by an earlier pass that crashed before listing;
+                                    // adopted only if its labels name this allocation.
+                                    ctx.runtime
+                                        .list()
+                                        .await?
+                                        .into_iter()
+                                        .find(|c| {
+                                            c.name == spec.name
+                                                && AllocKey::of_container(c).as_ref() == Some(&key)
+                                        })
+                                        .map(|c| c.id)
+                                        .ok_or(e)?
+                                }
+                                Err(e) => return Err(e),
+                            }
+                        }
+                    };
+                    ctx.runtime.start(&id).await?;
+                    Ok::<ContainerId, Error>(id)
+                }
+                .await;
+                match result {
+                    Ok(id) => {
+                        let (lc, _, _) = lifecycle_of(Some(&alloc));
+                        hook(ctx, &id, "on_start", &lc.on_start, Duration::from_secs(60)).await;
+                        if alloc.job.is_some() {
+                            send(ctx, memory, report(&key, InstanceStatus::Running));
+                        }
+                    }
+                    Err(e) => {
+                        set_backoff(ctx, memory, &key);
+                        tracing::warn!(instance = %key.instance, generation = key.generation,
+                            "start failed: {}", e.message);
+                        let mut r = report(&key, InstanceStatus::Failed);
+                        r.message = Some(format!("start failed: {}", e.message));
+                        send(ctx, memory, r);
+                    }
+                }
+            }
+        }
+    }
+    removed_any
+}
+
+/// The reconciler loop: on every view change and every `machine_reconcile_interval`.
+pub async fn run(ctx: super::MachineContext, mut shutdown: tokio::sync::watch::Receiver<bool>) {
+    let mut memory = LocalMemory::default();
+    let mut views = ctx.view.subscribe();
+    loop {
+        if *shutdown.borrow() || *ctx.gone.borrow() {
+            return;
+        }
+        views.borrow_and_update();
+        let mut again = false;
+        // NoStopWithoutCommit: without a view nothing is removed or started.
+        if let Some(view) = ctx.view.current() {
+            match ctx.runtime.list().await {
+                Ok(observed) => {
+                    let now = now_ms();
+                    // A container that has run for a minute ends its start backoff.
+                    for c in &observed {
+                        if c.state == ContainerState::Running
+                            && c.started_at.is_some_and(|t| now - t > 60_000)
+                        {
+                            if let Some(k) = AllocKey::of_container(c) {
+                                memory.backoff.remove(&k);
+                            }
+                        }
+                    }
+                    let listed: BTreeSet<AllocKey> =
+                        view.allocations.iter().map(AllocKey::of).collect();
+                    memory.backoff.retain(|k, _| listed.contains(k));
+                    memory.reported.retain(|k, _| listed.contains(k));
+                    let actions = plan(&view, &observed, &memory, ctx.view.confirmed(), now);
+                    again = execute(&ctx, &mut memory, &observed, actions).await;
+                    if !again {
+                        if let Err(e) = super::volumes::collect(&ctx.cfg, &view) {
+                            tracing::warn!("volume collection failed: {e}");
+                        }
+                    }
+                }
+                Err(e) => tracing::warn!("listing containers failed: {e}"),
+            }
+        }
+        if again {
+            continue;
+        }
+        tokio::select! {
+            r = views.changed() => if r.is_err() { return },
+            _ = tokio::time::sleep(ctx.cfg.machine_reconcile_interval) => {}
+            _ = shutdown.changed() => {}
+        }
+    }
+}

@@ -1,0 +1,18 @@
+RES-020 local production acceptance
+Date: 2026-12-06
+Source: PR1 7a2f1ae15278f06763d3e5c92bd4a928054df71b (the RES-020 test and daemon behavior match the locally built working tree).
+Environment: WSL/Linux, Rust 1.94.1, three real daemon voters using OpenRaft, independent ordinary HTTP receivers. Host/container networking support uses the repository integration fakes.
+Reproduce from daemon/: cargo test --locked --test webhook_protocol res020_acceptance_3_voters_10000_events -- --ignored --nocapture
+Invocation of the pinned local build: /home/dev/.cache/nabedra-pr1-target/debug/deps/webhook_protocol-81b3637dae463b06 res020_acceptance_3_voters_10000_events --ignored --nocapture
+The receiver answered HTTP 503 throughout the outage. All three voters retained all 10,000 protected event IDs and kept the down receiver's cursor unchanged. After recovery, the receiver observed all 10,000 IDs. The test confirmed the age check and matching voter event rows at a common applied index, rejected an old watch cursor, and verified the next append got a new event ID. This is a local integration result. Hosted Actions evidence is tracked separately.
+
+Captured stdout:
+RES-020 published 10000 events in 59.943520005s
+RES-020 catch-up received=502 cursor=508/10007 elapsed=15.088650955s
+RES-020 catch-up received=3291 cursor=3297/10007 elapsed=30.096445035s
+RES-020 catch-up received=6500 cursor=6506/10007 elapsed=45.117870188s
+RES-020 catch-up received=9664 cursor=9671/10007 elapsed=60.131884703s
+RES-020 caught up in 61.759131417s after outage 90.006325592s, rate=161.9 events/s
+RES-020 three voter logs match with floor >= 10008 after 423.143446ms
+test res020_acceptance_3_voters_10000_events ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 4 filtered out; finished in 157.61s

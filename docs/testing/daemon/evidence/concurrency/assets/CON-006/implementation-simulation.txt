@@ -1,0 +1,60 @@
+Implementation baseline commit 63e96b6825bb239cbbb350680074c89fdcd4bebf
+Daemon source tree a4eeb36e578c845a2ff36e9594522471c636840b
+WSL2, locked Rust toolchain, four independent simulated clusters, three voters per cluster
+50 seeds x 1,000 rounds, comprising 25,000 apply/apply and 25,000 apply/rollback rounds
+SHA-256 of raw target/con006/simulation.log 8cf81bc593d279604f101b30126084773181ed4025e8baafa7ccdd9ad3d3a8da
+
+CON-006 PASS seed=0 apply_apply=500 apply_rollback=500 term_transfer=1 replay=1 hash_conflict=1 history_end=1102
+CON-006 PASS seed=1 apply_apply=500 apply_rollback=500 term_transfer=1 replay=1 hash_conflict=1 history_end=1102
+CON-006 PASS seed=2 apply_apply=500 apply_rollback=500 term_transfer=1 replay=1 hash_conflict=1 history_end=1102
+CON-006 PASS seed=3 apply_apply=500 apply_rollback=500 term_transfer=1 replay=1 hash_conflict=1 history_end=1102
+CON-006 PASS seed=4 apply_apply=500 apply_rollback=500 term_transfer=1 replay=1 hash_conflict=1 history_end=2203
+CON-006 PASS seed=5 apply_apply=500 apply_rollback=500 term_transfer=1 replay=1 hash_conflict=1 history_end=2203
+CON-006 PASS seed=6 apply_apply=500 apply_rollback=500 term_transfer=1 replay=1 hash_conflict=1 history_end=2203
+CON-006 PASS seed=7 apply_apply=500 apply_rollback=500 term_transfer=1 replay=1 hash_conflict=1 history_end=2203
+CON-006 PASS seed=8 apply_apply=500 apply_rollback=500 term_transfer=1 replay=1 hash_conflict=1 history_end=3304
+CON-006 PASS seed=9 apply_apply=500 apply_rollback=500 term_transfer=1 replay=1 hash_conflict=1 history_end=3304
+CON-006 PASS seed=10 apply_apply=500 apply_rollback=500 term_transfer=1 replay=1 hash_conflict=1 history_end=3304
+CON-006 PASS seed=11 apply_apply=500 apply_rollback=500 term_transfer=1 replay=1 hash_conflict=1 history_end=3304
+CON-006 PASS seed=12 apply_apply=500 apply_rollback=500 term_transfer=1 replay=1 hash_conflict=1 history_end=4405
+CON-006 PASS seed=13 apply_apply=500 apply_rollback=500 term_transfer=1 replay=1 hash_conflict=1 history_end=4405
+CON-006 PASS seed=14 apply_apply=500 apply_rollback=500 term_transfer=1 replay=1 hash_conflict=1 history_end=4405
+CON-006 PASS seed=15 apply_apply=500 apply_rollback=500 term_transfer=1 replay=1 hash_conflict=1 history_end=4405
+CON-006 PASS seed=16 apply_apply=500 apply_rollback=500 term_transfer=1 replay=1 hash_conflict=1 history_end=5506
+CON-006 PASS seed=17 apply_apply=500 apply_rollback=500 term_transfer=1 replay=1 hash_conflict=1 history_end=5506
+CON-006 PASS seed=18 apply_apply=500 apply_rollback=500 term_transfer=1 replay=1 hash_conflict=1 history_end=5506
+CON-006 PASS seed=19 apply_apply=500 apply_rollback=500 term_transfer=1 replay=1 hash_conflict=1 history_end=5506
+CON-006 PASS seed=20 apply_apply=500 apply_rollback=500 term_transfer=1 replay=1 hash_conflict=1 history_end=6607
+CON-006 PASS seed=21 apply_apply=500 apply_rollback=500 term_transfer=1 replay=1 hash_conflict=1 history_end=6607
+CON-006 PASS seed=22 apply_apply=500 apply_rollback=500 term_transfer=1 replay=1 hash_conflict=1 history_end=6607
+CON-006 PASS seed=23 apply_apply=500 apply_rollback=500 term_transfer=1 replay=1 hash_conflict=1 history_end=6607
+CON-006 PASS seed=24 apply_apply=500 apply_rollback=500 term_transfer=1 replay=1 hash_conflict=1 history_end=7708
+CON-006 PASS seed=25 apply_apply=500 apply_rollback=500 term_transfer=1 replay=1 hash_conflict=1 history_end=7708
+CON-006 PASS seed=26 apply_apply=500 apply_rollback=500 term_transfer=1 replay=1 hash_conflict=1 history_end=7708
+CON-006 PASS seed=27 apply_apply=500 apply_rollback=500 term_transfer=1 replay=1 hash_conflict=1 history_end=7708
+CON-006 PASS seed=28 apply_apply=500 apply_rollback=500 term_transfer=1 replay=1 hash_conflict=1 history_end=8809
+CON-006 PASS seed=29 apply_apply=500 apply_rollback=500 term_transfer=1 replay=1 hash_conflict=1 history_end=8809
+CON-006 PASS seed=30 apply_apply=500 apply_rollback=500 term_transfer=1 replay=1 hash_conflict=1 history_end=8809
+CON-006 PASS seed=31 apply_apply=500 apply_rollback=500 term_transfer=1 replay=1 hash_conflict=1 history_end=8809
+CON-006 PASS seed=32 apply_apply=500 apply_rollback=500 term_transfer=1 replay=1 hash_conflict=1 history_end=9910
+CON-006 PASS seed=33 apply_apply=500 apply_rollback=500 term_transfer=1 replay=1 hash_conflict=1 history_end=9910
+CON-006 PASS seed=34 apply_apply=500 apply_rollback=500 term_transfer=1 replay=1 hash_conflict=1 history_end=9910
+CON-006 PASS seed=35 apply_apply=500 apply_rollback=500 term_transfer=1 replay=1 hash_conflict=1 history_end=9910
+CON-006 PASS seed=36 apply_apply=500 apply_rollback=500 term_transfer=1 replay=1 hash_conflict=1 history_end=11011
+CON-006 PASS seed=37 apply_apply=500 apply_rollback=500 term_transfer=1 replay=1 hash_conflict=1 history_end=11011
+CON-006 PASS seed=38 apply_apply=500 apply_rollback=500 term_transfer=1 replay=1 hash_conflict=1 history_end=11011
+CON-006 PASS seed=39 apply_apply=500 apply_rollback=500 term_transfer=1 replay=1 hash_conflict=1 history_end=11011
+CON-006 PASS seed=40 apply_apply=500 apply_rollback=500 term_transfer=1 replay=1 hash_conflict=1 history_end=12112
+CON-006 PASS seed=41 apply_apply=500 apply_rollback=500 term_transfer=1 replay=1 hash_conflict=1 history_end=12112
+CON-006 PASS seed=42 apply_apply=500 apply_rollback=500 term_transfer=1 replay=1 hash_conflict=1 history_end=12112
+CON-006 PASS seed=43 apply_apply=500 apply_rollback=500 term_transfer=1 replay=1 hash_conflict=1 history_end=12112
+CON-006 PASS seed=44 apply_apply=500 apply_rollback=500 term_transfer=1 replay=1 hash_conflict=1 history_end=13213
+CON-006 PASS seed=45 apply_apply=500 apply_rollback=500 term_transfer=1 replay=1 hash_conflict=1 history_end=13213
+CON-006 PASS seed=46 apply_apply=500 apply_rollback=500 term_transfer=1 replay=1 hash_conflict=1 history_end=13213
+CON-006 PASS seed=47 apply_apply=500 apply_rollback=500 term_transfer=1 replay=1 hash_conflict=1 history_end=13213
+CON-006 PASS seed=48 apply_apply=500 apply_rollback=500 term_transfer=1 replay=1 hash_conflict=1 history_end=14314
+CON-006 PASS seed=49 apply_apply=500 apply_rollback=500 term_transfer=1 replay=1 hash_conflict=1 history_end=14314
+
+test con006_seeded_compare_and_set ... ok (197.29 s)
+CON-006 PASS canonical-order=1 prune=1 retained-volume=1 reset-scale=1 retained-replay=1 expire=1 stale-after-expiry=1
+test con006_retention_and_same_revision_reconciliation ... ok (5.31 s)

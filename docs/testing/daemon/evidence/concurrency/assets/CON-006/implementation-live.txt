@@ -1,0 +1,14 @@
+Implementation baseline commit 63e96b6825bb239cbbb350680074c89fdcd4bebf
+Daemon source tree a4eeb36e578c845a2ff36e9594522471c636840b
+WSL2 Docker with three separate systemd daemons, inner Docker engines and Raft voters
+Seed 6006, 50 apply/apply rounds and 50 apply/rollback rounds. All three ingress nodes used.
+SHA-256 of implementation-live-rounds.ndjson 7eef18d2b6dc8a8d839d9ac0452abac50d9053784f20b65308ec10df6c7efeda
+
+6d92f151e8071da22896fe94c293889fbd3935b8359599d879c4b23c547134e4  /tmp/nabedra-pr1-live-63e96/target/live/con006/nca.GColty
+6d92f151e8071da22896fe94c293889fbd3935b8359599d879c4b23c547134e4  m1:/usr/local/bin/nca
+6d92f151e8071da22896fe94c293889fbd3935b8359599d879c4b23c547134e4  m2:/usr/local/bin/nca
+6d92f151e8071da22896fe94c293889fbd3935b8359599d879c4b23c547134e4  m3:/usr/local/bin/nca
+
+STEP 0 setup: PASS 3 machines on 172.31.251.0/24, inner Docker up, 4 images loaded
+STEP 1 init-and-join: PASS init m1, joined m2 (ingress) and m3; 3 ready
+STEP CON006 blueprint-cas: PASS 100 conditional and unconditional CLI rounds on 3 voters; /tmp/nabedra-pr1-live-63e96/target/live/con006/rounds.ndjson

@@ -1,5 +1,7 @@
 # Cron
 
+This directory records the original design and its results. The [PR 1 cron design](../../plans/pr1-cron.md) and [daemon cron model](../../docs/testing/daemon/helpers/shared/services/cron) cover ordered replay and explicit recovery cutoffs.
+
 `Cron.tla` models crons and jobs (plan `plans/1.0.0.md`, Protocol rules "Time" and "Cron pass", register rows
 C01–C09, liveness row C04). Status: NOT GREEN. After three rounds (one cron per baseline, the approved
 abstractions, one proposal in flight per leader task) the safety baseline `Cron.cfg` still does not finish.

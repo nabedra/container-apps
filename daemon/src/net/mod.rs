@@ -1,0 +1,448 @@
+//! Owner: E. Plan: Networking, Contracts (`trait HostNet`), Tests (live check step 3).
+//!
+//! [`LinuxNet`] implements [`crate::HostNet`]: the `nca` Docker bridge (via
+//! `crate::docker::Docker::ensure_network`), the VXLAN device (VNI 88, port 4789, learning
+//! off) with one route, neighbour and FDB entry per peer in the view ([`overlay`]), and the
+//! nftables ruleset in the `inet` forward hook with `br_netfilter` ([`policy`]). [`dns`] is
+//! the pod resolver on the bridge gateway. Also the pure functions that turn a view into
+//! peers, policy and DNS records, so the machine side only feeds them.
+//!
+//! Every name or address that reaches `ip` or `nft` is validated or typed first (R7).
+
+pub mod dns;
+pub mod overlay;
+pub mod policy;
+
+use crate::types::*;
+use crate::{Error, HostNet, Result};
+use async_trait::async_trait;
+use std::collections::{BTreeMap, BTreeSet, HashMap};
+use std::net::{IpAddr, Ipv4Addr, SocketAddr};
+use std::time::Duration;
+use tokio::io::AsyncWriteExt;
+
+/// Upper bound on one `ip`, `bridge`, `nft`, `modprobe` or `iptables` invocation.
+const COMMAND_TIMEOUT: Duration = Duration::from_secs(15);
+/// At most this much of a failing command's stderr goes into an error message.
+const STDERR_LIMIT: usize = 512;
+
+pub struct LinuxNet {
+    pub cfg: std::sync::Arc<crate::NodeConfig>,
+}
+
+/// Serialises `ensure` and `apply_policy`: both read host state, then change it.
+static HOST_LOCK: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+
+#[async_trait]
+impl HostNet for LinuxNet {
+    async fn ensure(&self, block: Ipv4Net, peers: &[PeerRoute]) -> Result<()> {
+        let cfg = &self.cfg;
+        valid_ifname(&cfg.bridge_device)?;
+        valid_ifname(&cfg.vxlan_device)?;
+        valid_docker_name(&cfg.bridge_network)?;
+        let block = block.trunc();
+        overlay::check_block(block)?;
+        let _guard = HOST_LOCK.lock().await;
+
+        // The bridge network: Docker owns it (masquerading off, gateway `.1`).
+        crate::docker::Docker::new(cfg.docker_socket.clone())
+            .ensure_network(&cfg.bridge_network, &cfg.bridge_device, block)
+            .await?;
+        set_sysctl("/proc/sys/net/ipv4/ip_forward", "1").await?;
+
+        let local = cfg
+            .advertise
+            .map(|a| a.ip())
+            .filter(|ip| !ip.is_unspecified() && !ip.is_loopback());
+        overlay::ensure_device(cfg, block, local).await?;
+        allow_overlay_in_docker_filter(cfg).await;
+
+        // Exactly `peers`, minus ourselves and anything overlapping our own block, and only
+        // peers whose underlay family matches ours (a VXLAN device has one family).
+        let mut desired: BTreeMap<Ipv4Net, PeerRoute> = BTreeMap::new();
+        for p in peers {
+            let pb = p.block.trunc();
+            if pb.contains(&block.network()) || block.contains(&pb.network()) {
+                continue;
+            }
+            if p.underlay.is_unspecified() {
+                continue;
+            }
+            if let Some(l) = local {
+                if l.is_ipv4() != p.underlay.is_ipv4() {
+                    tracing::warn!(machine = %p.machine, underlay = %p.underlay,
+                        "peer underlay family differs from ours; no overlay entry");
+                    continue;
+                }
+            }
+            desired.insert(
+                pb,
+                PeerRoute {
+                    machine: p.machine,
+                    block: pb,
+                    underlay: p.underlay,
+                },
+            );
+        }
+        let desired: Vec<PeerRoute> = desired.into_values().collect();
+        let current = overlay::installed(cfg).await?;
+        for (program, args) in overlay::diff(&current, &desired, cfg) {
+            let tolerant = args.iter().any(|a| a == "del");
+            match run(&program, &args, None).await {
+                Ok(_) => {}
+                Err(e) if tolerant => {
+                    tracing::debug!(%program, ?args, error = %e, "overlay removal failed (already gone?)")
+                }
+                Err(e) => return Err(e),
+            }
+        }
+        Ok(())
+    }
+
+    async fn apply_policy(&self, rules: &PolicySet) -> Result<()> {
+        let _guard = HOST_LOCK.lock().await;
+        ensure_br_netfilter().await?;
+        let text = policy::render(rules);
+        run(
+            "nft",
+            &["-f".to_string(), "-".to_string()],
+            Some(text.as_bytes()),
+        )
+        .await?;
+        Ok(())
+    }
+}
+
+// ───────────────────────────── view -> peers, policy, routes ─────────────────────────────
+
+/// Peers this machine needs overlay entries for: machines hosting endpoints in the view.
+///
+/// The view builder already restricts `view.peers` to machines whose pods this machine's
+/// pods may reach (and that may reach them, for the reply path); this keeps that set,
+/// drops ourselves and duplicates, and orders it.
+pub fn peers_from_view(view: &View) -> Vec<PeerRoute> {
+    let own = view.record.block.trunc();
+    let mut out: BTreeMap<Ipv4Net, PeerRoute> = BTreeMap::new();
+    for p in &view.peers {
+        let pb = p.block.trunc();
+        if p.machine == view.machine || pb == own {
+            continue;
+        }
+        out.insert(
+            pb,
+            PeerRoute {
+                machine: p.machine,
+                block: pb,
+                underlay: p.underlay,
+            },
+        );
+    }
+    out.into_values().collect()
+}
+
+/// `"app"` or `"app/pod"` -> (app, pod).
+fn selector(s: &str) -> Option<(&str, Option<&str>)> {
+    let s = s.trim();
+    match s.split_once('/') {
+        Some((a, p)) if !a.is_empty() && !p.is_empty() && !p.contains('/') => Some((a, Some(p))),
+        Some(_) => None,
+        None if !s.is_empty() => Some((s, None)),
+        None => None,
+    }
+}
+
+#[derive(Default)]
+struct AppAddresses<'a> {
+    all: Vec<Ipv4Addr>,
+    pods: HashMap<&'a str, Vec<Ipv4Addr>>,
+}
+
+type Addresses<'a> = BTreeMap<&'a str, AppAddresses<'a>>;
+
+fn group_addresses(instances: HashMap<&InstanceId, Ipv4Addr>) -> Addresses<'_> {
+    let mut groups = Addresses::new();
+    for (instance, ip) in instances {
+        let app = groups.entry(instance.app.as_str()).or_default();
+        app.all.push(ip);
+        app.pods.entry(instance.pod.as_str()).or_default().push(ip);
+    }
+    for app in groups.values_mut() {
+        for addresses in std::iter::once(&mut app.all).chain(app.pods.values_mut()) {
+            addresses.sort_unstable();
+            addresses.dedup();
+        }
+    }
+    groups
+}
+
+fn pick<'a>(groups: &'a Addresses<'_>, selector: (&str, Option<&str>)) -> &'a [Ipv4Addr] {
+    let Some(app) = groups.get(selector.0) else {
+        return &[];
+    };
+    match selector.1 {
+        Some(pod) => app.pods.get(pod).map_or(&[], Vec::as_slice),
+        None => &app.all,
+    }
+}
+
+/// The policy set for this machine: same-app allowed, cross-app only through `Connection`s.
+///
+/// Rules are enforced where the connection starts: this machine decides which new
+/// connections its own pods may open (the view holds the endpoints they may reach, not
+/// the pods that may reach them). A rule's `from` is always local pod addresses.
+pub fn policy_from_view(view: &View) -> PolicySet {
+    let block = view.record.block.trunc();
+    // The last address for an instance wins independently in the local and reachable sets.
+    // Keep that choice before grouping addresses: two surge generations can have different IPs.
+    let mut local = HashMap::new();
+    for a in &view.allocations {
+        if a.record.machine == view.machine && block.contains(&a.record.ip) {
+            local.insert(&a.record.instance, a.record.ip);
+        }
+    }
+    let mut all = local.clone();
+    for e in &view.endpoints {
+        if e.machine == view.machine && block.contains(&e.ip) {
+            local.insert(&e.instance, e.ip);
+        }
+        all.insert(&e.instance, e.ip);
+    }
+    let local = group_addresses(local);
+    let all = group_addresses(all);
+
+    let mut allow: Vec<PolicyRule> = Vec::new();
+    let mut push = |from: &[Ipv4Addr], to: &[Ipv4Addr], ports: &[u16], protocol: Protocol| {
+        if from.is_empty() || to.is_empty() {
+            return;
+        }
+        let ports: BTreeSet<u16> = ports.iter().copied().filter(|p| *p != 0).collect();
+        let rule = PolicyRule {
+            from: from.to_vec(),
+            to: to.to_vec(),
+            ports: ports.into_iter().collect(),
+            protocol,
+        };
+        if !allow.contains(&rule) {
+            allow.push(rule);
+        }
+    };
+
+    // Same app: every protocol, every port.
+    for app in local.keys() {
+        let from = pick(&local, (app, None));
+        let to = pick(&all, (app, None));
+        push(from, to, &[], Protocol::Tcp);
+        push(from, to, &[], Protocol::Udp);
+    }
+
+    // Connections: source may open to target; `bidirectional` also the other way.
+    for c in &view.connections {
+        let (Some(src), Some(dst)) = (selector(&c.source), selector(&c.target)) else {
+            tracing::warn!(source = %c.source, target = %c.target, "ignoring malformed connection");
+            continue;
+        };
+        push(pick(&local, src), pick(&all, dst), &c.ports, c.protocol);
+        if c.bidirectional {
+            push(pick(&local, dst), pick(&all, src), &c.ports, c.protocol);
+        }
+    }
+
+    PolicySet {
+        pod_cidr: view.settings.pod_cidr.trunc(),
+        block,
+        allow,
+    }
+}
+
+/// Ready upstreams for each route (ingress machines).
+pub fn routes_from_view(view: &View) -> Vec<ResolvedRoute> {
+    let mut out = Vec::new();
+    for r in &view.routes {
+        let Some(app) = r.app.as_deref().filter(|a| !a.is_empty()) else {
+            tracing::warn!(route = %r.name, "route without an app; skipped");
+            continue;
+        };
+        let Some((pod, port)) = r
+            .target
+            .rsplit_once(':')
+            .and_then(|(p, port)| Some((p, port.parse::<u16>().ok()?)))
+            .filter(|(p, port)| !p.is_empty() && *port != 0)
+        else {
+            tracing::warn!(route = %r.name, target = %r.target, "route target is not pod:port; skipped");
+            continue;
+        };
+        let mut upstreams: Vec<SocketAddr> = view
+            .endpoints
+            .iter()
+            .filter(|e| e.ready && e.instance.app == app && e.instance.pod == pod)
+            .map(|e| SocketAddr::new(IpAddr::V4(e.ip), port))
+            .collect();
+        upstreams.sort();
+        upstreams.dedup();
+        out.push(ResolvedRoute {
+            app: app.to_string(),
+            name: r.name.clone(),
+            domain: r.domain.trim().trim_end_matches('.').to_ascii_lowercase(),
+            path: if r.path.is_empty() {
+                "/".into()
+            } else {
+                r.path.clone()
+            },
+            https: r.https,
+            upstreams,
+        });
+    }
+    out.sort_by(|a, b| {
+        (&a.domain, &a.path, &a.app, &a.name).cmp(&(&b.domain, &b.path, &b.app, &b.name))
+    });
+    out
+}
+
+/// The bridge gateway, where DNS listens: the block's first host address (`.1`).
+pub fn gateway(block: Ipv4Net) -> Ipv4Addr {
+    let n = u32::from(block.trunc().network());
+    Ipv4Addr::from(n.wrapping_add(1))
+}
+
+// ───────────────────────────── host helpers ─────────────────────────────
+
+/// Linux interface names: 1..=15 bytes of `[A-Za-z0-9_.-]`, not starting with `-`.
+pub(crate) fn valid_ifname(s: &str) -> Result<()> {
+    let ok = !s.is_empty()
+        && s.len() <= 15
+        && !s.starts_with('-')
+        && s != "."
+        && s != ".."
+        && s.bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'-' || b == b'.');
+    if ok {
+        Ok(())
+    } else {
+        Err(Error::invalid(format!("bad interface name {s:?}")))
+    }
+}
+
+fn valid_docker_name(s: &str) -> Result<()> {
+    let ok = !s.is_empty()
+        && s.len() <= 64
+        && s.bytes().next().is_some_and(|b| b.is_ascii_alphanumeric())
+        && s.bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'-' || b == b'.');
+    if ok {
+        Ok(())
+    } else {
+        Err(Error::invalid(format!("bad network name {s:?}")))
+    }
+}
+
+/// Runs `program args` without a shell, with a timeout, optional stdin. Returns stdout.
+pub(crate) async fn run(program: &str, args: &[String], stdin: Option<&[u8]>) -> Result<String> {
+    let mut cmd = tokio::process::Command::new(program);
+    cmd.args(args)
+        .stdin(if stdin.is_some() {
+            std::process::Stdio::piped()
+        } else {
+            std::process::Stdio::null()
+        })
+        .stdout(std::process::Stdio::piped())
+        .stderr(std::process::Stdio::piped())
+        .kill_on_drop(true);
+    let fut = async {
+        let mut child = cmd
+            .spawn()
+            .map_err(|e| Error::unavailable(format!("{program}: cannot start: {e}")))?;
+        if let (Some(input), Some(mut pipe)) = (stdin, child.stdin.take()) {
+            pipe.write_all(input)
+                .await
+                .map_err(|e| Error::unavailable(format!("{program}: stdin: {e}")))?;
+            pipe.shutdown().await.ok();
+            drop(pipe);
+        }
+        child
+            .wait_with_output()
+            .await
+            .map_err(|e| Error::unavailable(format!("{program}: {e}")))
+    };
+    let out = tokio::time::timeout(COMMAND_TIMEOUT, fut)
+        .await
+        .map_err(|_| Error::unavailable(format!("{program}: timed out")))??;
+    if out.status.success() {
+        Ok(String::from_utf8_lossy(&out.stdout).into_owned())
+    } else {
+        let mut err = String::from_utf8_lossy(&out.stderr).trim().to_string();
+        if err.len() > STDERR_LIMIT {
+            let mut cut = STDERR_LIMIT;
+            while !err.is_char_boundary(cut) {
+                cut -= 1;
+            }
+            err.truncate(cut);
+        }
+        Err(Error::unavailable(format!(
+            "{program} {}: exit {}: {err}",
+            args.first().map(String::as_str).unwrap_or(""),
+            out.status
+                .code()
+                .map_or("signal".to_string(), |c| c.to_string()),
+        )))
+    }
+}
+
+pub(crate) fn argv(parts: &[&str]) -> Vec<String> {
+    parts.iter().map(|s| s.to_string()).collect()
+}
+
+async fn set_sysctl(path: &str, value: &str) -> Result<()> {
+    match tokio::fs::read_to_string(path).await {
+        Ok(v) if v.trim() == value => Ok(()),
+        _ => tokio::fs::write(path, value)
+            .await
+            .map_err(|e| Error::unavailable(format!("cannot set {path}: {e}"))),
+    }
+}
+
+/// Loads `br_netfilter` so bridged pod-to-pod traffic on this machine passes the `inet`
+/// forward hook. Without it same-machine cross-app traffic would bypass the policy (G13),
+/// so its absence is an error.
+async fn ensure_br_netfilter() -> Result<()> {
+    const KNOB: &str = "/proc/sys/net/bridge/bridge-nf-call-iptables";
+    if tokio::fs::metadata(KNOB).await.is_err() {
+        if let Err(e) = run("modprobe", &argv(&["br_netfilter"]), None).await {
+            tracing::debug!(error = %e, "modprobe br_netfilter failed");
+        }
+    }
+    if tokio::fs::metadata(KNOB).await.is_err() {
+        return Err(Error::unavailable(
+            "br_netfilter is not available: pod policy cannot be enforced",
+        ));
+    }
+    set_sysctl(KNOB, "1").await
+}
+
+/// Docker's own iptables `FORWARD` chain drops new connections into a bridge network that
+/// arrive from another interface. `DOCKER-USER` is Docker's documented hook for exceptions:
+/// accept traffic from the overlay into the pod bridge there; our `inet nca` table still
+/// decides (a packet must pass every base chain). Best effort: without Docker's iptables
+/// integration there is nothing to open.
+async fn allow_overlay_in_docker_filter(cfg: &crate::NodeConfig) {
+    let rule = |op: &str| {
+        let mut v = argv(&["-w", "5", op, "DOCKER-USER"]);
+        if op == "-I" {
+            v.push("1".into());
+        }
+        v.extend(argv(&[
+            "-i",
+            &cfg.vxlan_device,
+            "-o",
+            &cfg.bridge_device,
+            "-j",
+            "ACCEPT",
+        ]));
+        v
+    };
+    if run("iptables", &rule("-C"), None).await.is_ok() {
+        return;
+    }
+    if let Err(e) = run("iptables", &rule("-I"), None).await {
+        tracing::warn!(error = %e, "cannot open DOCKER-USER for overlay traffic");
+    }
+}

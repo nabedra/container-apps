@@ -1,0 +1,490 @@
+//! Owner: F. The peer API, `/peer/v1/...` on TLS 7400. Every call needs a client
+//! certificate from the cluster CA; the certificate names the calling machine. A machine
+//! the committed state no longer lists is answered `gone` (rule "Boot fencing"); the first
+//! call of a registered, not yet joined machine marks it joined (rule "Join").
+
+use super::ApiContext;
+use super::http::{self, ApiError, ApiResult, ConnInfo, ok, parse_body, query_map};
+use crate::error::Error;
+use crate::types::*;
+use axum::Router;
+use axum::body::{Body, Bytes};
+use axum::extract::{ConnectInfo, DefaultBodyLimit, Path, RawQuery, State};
+use axum::http::{HeaderMap, HeaderValue, Request, Response, header};
+use axum::middleware::Next;
+use axum::response::IntoResponse;
+use axum::routing::{get, post};
+use std::collections::HashSet;
+use std::sync::{Mutex, OnceLock};
+
+/// The verified calling machine, set by [`peer_auth`].
+#[derive(Clone, Copy, Debug)]
+pub struct PeerMachine(pub MachineId);
+
+pub fn routes(ctx: ApiContext) -> Router {
+    Router::new()
+        .route("/peer/v1/view", get(view))
+        .route("/peer/v1/status", post(status))
+        .route(
+            crate::raft::net::WEBHOOK_PROTOCOL_PATH,
+            get(webhook_protocol),
+        )
+        .route(
+            "/peer/v1/raft",
+            post(raft).layer(DefaultBodyLimit::max(http::RAFT_BODY_LIMIT)),
+        )
+        .route("/peer/v1/propose", post(propose))
+        .route("/peer/v1/usage", post(usage))
+        .route("/peer/v1/instances/{app}/{pod}/{n}/logs", get(logs))
+        .route("/peer/v1/instances/{app}/{pod}/{n}/exec", post(exec))
+        .route("/peer/v1/jobs/{app}/{pod}/{n}/logs", get(job_logs))
+        .nest_service("/peer/v1/admin", super::admin::routes(ctx.clone()))
+        .route_layer(axum::middleware::from_fn_with_state(ctx.clone(), peer_auth))
+        .layer(DefaultBodyLimit::max(http::ADMIN_BODY_LIMIT))
+        .with_state(ctx)
+}
+
+async fn peer_auth(
+    State(ctx): State<ApiContext>,
+    mut req: Request<Body>,
+    next: Next,
+) -> Response<Body> {
+    let peer = req
+        .extensions()
+        .get::<ConnectInfo<ConnInfo>>()
+        .and_then(|c| c.0.peer);
+    let Some(machine) = peer else {
+        return ApiError(Error::unauthenticated(
+            "the peer API requires a client certificate from the cluster CA",
+        ))
+        .into_response();
+    };
+    // Raft traffic is never gated on this machine's state: a standby that is still catching
+    // up would answer it with a read barrier that itself waits for Raft (and time the
+    // leader's RPC out). Membership and `gone` are checked on every other peer call.
+    if req.uri().path() != "/peer/v1/raft" {
+        if let Err(e) = check_member(&ctx, machine).await {
+            return ApiError(e).into_response();
+        }
+    }
+    ctx.contact.touch(machine, now_ms());
+    req.extensions_mut().insert(PeerMachine(machine));
+    next.run(req).await
+}
+
+/// Voters only (members hold no state): `gone` for a removed machine, joined on first call.
+async fn check_member(ctx: &ApiContext, machine: MachineId) -> crate::Result<()> {
+    let Some(cluster) = &ctx.cluster else {
+        return Err(Error::unavailable("this daemon is not initialised"));
+    };
+    let Some(state) = cluster.group_state() else {
+        return Ok(());
+    };
+    // Reads run on the blocking pool: a busy read connection never stalls a runtime worker.
+    let lookup = |state: &crate::state::StateReader| {
+        let state = state.clone();
+        http::blocking_read(&http::PEER_MEMBERSHIP_READS, move || {
+            state.peer_joined(machine)
+        })
+    };
+    let record = match lookup(state).await? {
+        Some(r) => Some(r),
+        None => {
+            // A record committed but not yet applied here must not be answered `gone`.
+            if let Some(raft) = &cluster.raft {
+                raft.read_barrier().await?;
+            }
+            lookup(state).await?
+        }
+    };
+    match record {
+        None => Err(Error::gone(format!(
+            "machine {machine} was removed from the cluster"
+        ))),
+        Some(false) => {
+            mark_joined(cluster, machine);
+            Ok(())
+        }
+        Some(true) => Ok(()),
+    }
+}
+
+fn marking() -> &'static Mutex<HashSet<MachineId>> {
+    static M: OnceLock<Mutex<HashSet<MachineId>>> = OnceLock::new();
+    M.get_or_init(|| Mutex::new(HashSet::new()))
+}
+
+/// Commits `joined = true` once (deduplicated while a proposal is in flight).
+fn mark_joined(cluster: &crate::NodeCluster, machine: MachineId) {
+    let Some(raft) = cluster.raft.clone() else {
+        return;
+    };
+    {
+        let Ok(mut set) = marking().lock() else {
+            return;
+        };
+        if !set.insert(machine) {
+            return;
+        }
+    }
+    tokio::spawn(async move {
+        let cmd = Command::SetMachineState {
+            id: machine,
+            state: None,
+            reachable: None,
+            joined: Some(true),
+            labels: None,
+        };
+        if let Err(e) = raft.propose(cmd, None).await {
+            tracing::warn!(%machine, error = %e, "could not mark machine joined");
+        }
+        if let Ok(mut set) = marking().lock() {
+            set.remove(&machine);
+        }
+    });
+}
+
+fn caller(req_machine: Option<axum::Extension<PeerMachine>>) -> crate::Result<MachineId> {
+    req_machine
+        .map(|e| e.0.0)
+        .ok_or_else(|| Error::unauthenticated("no peer machine"))
+}
+
+fn enrolled(ctx: &ApiContext) -> crate::Result<&crate::NodeCluster> {
+    ctx.cluster
+        .as_ref()
+        .ok_or_else(|| Error::unavailable("not initialised"))
+}
+
+fn voter(ctx: &ApiContext) -> crate::Result<(&crate::NodeCluster, &crate::state::StateReader)> {
+    let cluster = ctx
+        .cluster
+        .as_ref()
+        .ok_or_else(|| Error::unavailable("not initialised"))?;
+    let state = cluster
+        .group_state()
+        .ok_or_else(|| Error::unavailable("this machine is not a voter"))?;
+    Ok((cluster, state))
+}
+
+async fn view(
+    State(ctx): State<ApiContext>,
+    me: Option<axum::Extension<PeerMachine>>,
+    RawQuery(q): RawQuery,
+) -> ApiResult {
+    let from = caller(me)?;
+    let q = query_map(q.as_deref());
+    let machine: MachineId = match q.get("machine") {
+        Some(s) => s.parse()?,
+        None => from,
+    };
+    if machine != from {
+        return Err(Error::forbidden("a machine may only read its own view").into());
+    }
+    let number = |name: &str| -> crate::Result<u64> {
+        match q.get(name).filter(|s| !s.is_empty()) {
+            Some(s) => s
+                .parse()
+                .map_err(|_| Error::invalid(format!("{name} must be a non-negative integer"))),
+            None => Ok(0),
+        }
+    };
+    // What the machine holds (see `machine::view`): its view's index, the index its endpoint
+    // section is exact at, and the hashes of its sections and reached apps.
+    let poll = crate::machine::view::Poll {
+        cursor: number("cursor")?,
+        base: number("base")?,
+        sections: number("sections")?,
+        reach: number("reach")?,
+    };
+    let (cluster, state) = voter(&ctx)?;
+    // G07_NoConcurrentStatefulWriter: a machine that has not had its view confirmed since its
+    // daemon started says so (`confirm=1`). Such a poll is answered only after a read barrier,
+    // so the answer reflects every entry committed before the poll (a removal included),
+    // never a lagging voter's applied state. Without a quorum the barrier fails
+    // `unavailable`: the machine stays unconfirmed and starts no stateful instance. It is
+    // answered at once (no long-poll hold), and ordinary polls are served from applied state.
+    let confirm = http::flag(&q, "confirm");
+    let hold = if confirm {
+        let raft = cluster
+            .raft
+            .as_ref()
+            .ok_or_else(|| Error::unavailable("this machine is not a voter"))?;
+        raft.read_barrier().await?;
+        let st = state.clone();
+        let present = http::blocking_read(&http::PEER_MEMBERSHIP_READS, move || {
+            st.peer_present(machine)
+        })
+        .await?;
+        if !present {
+            return Err(
+                Error::gone(format!("machine {machine} was removed from the cluster")).into(),
+            );
+        }
+        std::time::Duration::ZERO
+    } else {
+        ctx.cfg.view_poll_timeout
+    };
+    // The view carries the current voters, so plain members keep `local.db`'s voter list
+    // (sync targets, SWIM seeds, admin relays) current (A1/D seam: "voters" in the view).
+    // They are part of the view's sections, so a change of voters is sent as one.
+    let mut extra = std::collections::BTreeMap::new();
+    if let Some(raft) = cluster.raft.as_ref() {
+        if let Ok(v) = crate::cluster::voter_addrs(raft, state) {
+            if !v.is_empty() {
+                extra.insert(crate::machine::VOTERS_KEY.into(), serde_json::json!(v));
+            }
+        }
+    }
+    let response =
+        crate::machine::view::build_delta_with(state, machine, poll, hold, extra, |delta| {
+            let started = std::time::Instant::now();
+            let response = http::json_response(axum::http::StatusCode::OK, &delta);
+            crate::probe::VIEW_ENCODE.since(started);
+            response
+        })
+        .await?;
+    Ok(response)
+}
+
+async fn status(
+    State(ctx): State<ApiContext>,
+    me: Option<axum::Extension<PeerMachine>>,
+    body: Bytes,
+) -> ApiResult {
+    let from = caller(me)?;
+    let report: StatusReport = parse_body(&body)?;
+    if report.machine != from {
+        return Err(Error::forbidden("a machine may only report its own instances").into());
+    }
+    let (cluster, _) = voter(&ctx)?;
+    let raft = cluster
+        .raft
+        .as_ref()
+        .ok_or_else(|| Error::unavailable("this machine is not a voter"))?;
+    let ack = crate::machine::status::ingest(raft, &ctx.metrics, report).await?;
+    ok(&ack)
+}
+
+async fn raft(
+    State(ctx): State<ApiContext>,
+    me: Option<axum::Extension<PeerMachine>>,
+    headers: HeaderMap,
+    body: Bytes,
+) -> ApiResult {
+    let from = caller(me)?;
+    // Raft RPCs reach every enrolled machine: one added to the group after its daemon
+    // started holds a Raft instance but no exposed state reader yet.
+    let cluster = enrolled(&ctx)?;
+    let raft = cluster
+        .raft
+        .as_ref()
+        .ok_or_else(|| Error::unavailable("this machine runs no Raft instance"))?;
+    // A machine this one's applied state lists as removed takes no part in Raft any more,
+    // whatever its certificate says. Only positive evidence counts (a record not applied
+    // here yet is no reason to refuse a new leader), and the lookup is local and in memory:
+    // Raft traffic never waits on a read barrier or on the shared SQLite read connection.
+    if raft.is_removed(from) {
+        return Err(Error::gone(format!("machine {from} was removed from the cluster")).into());
+    }
+    use crate::raft::net::{WEBHOOK_PROTOCOL_HEADER, WEBHOOK_PROTOCOL_VERSION};
+    if raft.webhook_protocol_active()
+        && headers
+            .get(WEBHOOK_PROTOCOL_HEADER)
+            .and_then(|v| v.to_str().ok())
+            != Some(WEBHOOK_PROTOCOL_VERSION)
+    {
+        return Err(Error::unavailable("Raft peer lacks active webhook protocol").into());
+    }
+    use crate::raft::net::{CRON_REPLAY_HEADER, CRON_REPLAY_VERSION};
+    if raft.cron_replay_active()
+        && headers
+            .get(CRON_REPLAY_HEADER)
+            .and_then(|v| v.to_str().ok())
+            != Some(CRON_REPLAY_VERSION)
+    {
+        return Err(Error::unavailable("Raft peer lacks active cron replay protocol").into());
+    }
+    let out = raft.handle_rpc(from, body).await?;
+    let mut r = Response::new(Body::from(out));
+    r.headers_mut().insert(
+        header::CONTENT_TYPE,
+        HeaderValue::from_static("application/json"),
+    );
+    r.headers_mut().insert(
+        WEBHOOK_PROTOCOL_HEADER,
+        HeaderValue::from_static(WEBHOOK_PROTOCOL_VERSION),
+    );
+    r.headers_mut().insert(
+        CRON_REPLAY_HEADER,
+        HeaderValue::from_static(CRON_REPLAY_VERSION),
+    );
+    Ok(r)
+}
+
+async fn webhook_protocol() -> ApiResult {
+    use crate::raft::net::{CRON_REPLAY_HEADER, CRON_REPLAY_VERSION};
+    use crate::raft::net::{WEBHOOK_PROTOCOL_HEADER, WEBHOOK_PROTOCOL_VERSION};
+    let mut response = Response::new(Body::empty());
+    response.headers_mut().insert(
+        CRON_REPLAY_HEADER,
+        HeaderValue::from_static(CRON_REPLAY_VERSION),
+    );
+    response.headers_mut().insert(
+        WEBHOOK_PROTOCOL_HEADER,
+        HeaderValue::from_static(WEBHOOK_PROTOCOL_VERSION),
+    );
+    Ok(response)
+}
+
+async fn propose(
+    State(ctx): State<ApiContext>,
+    me: Option<axum::Extension<PeerMachine>>,
+    body: Bytes,
+) -> ApiResult {
+    caller(me)?;
+    let req: ForwardBody = parse_body(&body)?;
+    let cluster = enrolled(&ctx)?;
+    let raft = cluster
+        .raft
+        .as_ref()
+        .ok_or_else(|| Error::unavailable("this machine is not a voter"))?;
+    let resp: crate::raft::ForwardAnswer =
+        raft.handle_forward(req.command, req.idempotency).await?;
+    ok(&resp)
+}
+
+type ForwardBody = super::ForwardRequest;
+
+/// `POST /peer/v1/usage`: instance usage a voter received in status reports, handed to the
+/// leader's autoscaler (`RaftHandle::forward_usage`). Only a voter hands usage on; the
+/// machine that measured it was checked by that voter.
+async fn usage(
+    State(ctx): State<ApiContext>,
+    me: Option<axum::Extension<PeerMachine>>,
+    body: Bytes,
+) -> ApiResult {
+    let from = caller(me)?;
+    let (cluster, _) = voter(&ctx)?;
+    let raft = cluster
+        .raft
+        .as_ref()
+        .ok_or_else(|| Error::unavailable("this machine is not a voter"))?;
+    if !raft.membership().voters.contains(&from) {
+        return Err(Error::forbidden("only a voter hands usage to the leader").into());
+    }
+    let usage: Vec<(InstanceId, Usage)> = parse_body(&body)?;
+    if let Ok(mut m) = ctx.metrics.lock() {
+        for (i, u) in usage {
+            m.usage.insert(i, u);
+        }
+    }
+    ok(&serde_json::json!({}))
+}
+
+fn instance_of(app: &str, pod: &str, n: &str) -> crate::Result<InstanceId> {
+    let ordinal = parse_ordinal(pod, n)?;
+    Ok(InstanceId::new(app, pod, ordinal))
+}
+
+/// `{n}` is the ordinal (`0`) or the instance name (`worker-0`).
+pub fn parse_ordinal(pod: &str, n: &str) -> crate::Result<u32> {
+    if let Ok(v) = n.parse::<u32>() {
+        return Ok(v);
+    }
+    n.strip_prefix(pod)
+        .and_then(|r| r.strip_prefix('-'))
+        .and_then(|r| r.parse::<u32>().ok())
+        .ok_or_else(|| Error::invalid(format!("bad instance {n:?}")))
+}
+
+async fn logs(
+    State(ctx): State<ApiContext>,
+    me: Option<axum::Extension<PeerMachine>>,
+    Path((app, pod, n)): Path<(String, String, String)>,
+    RawQuery(q): RawQuery,
+) -> ApiResult {
+    caller(me)?;
+    let instance = instance_of(&app, &pod, &n)?;
+    let follow = http::flag(&query_map(q.as_deref()), "follow");
+    local_logs(&ctx, &instance, follow).await
+}
+
+/// Logs of an instance this machine hosts, streamed.
+pub async fn local_logs(ctx: &ApiContext, instance: &InstanceId, follow: bool) -> ApiResult {
+    let m = ctx
+        .machine
+        .as_ref()
+        .ok_or_else(|| Error::unavailable("this daemon runs no workloads"))?;
+    let stream = crate::machine::logs(m, instance, follow).await?;
+    let mut r = Response::new(Body::from_stream(stream));
+    r.headers_mut().insert(
+        header::CONTENT_TYPE,
+        HeaderValue::from_static("text/plain; charset=utf-8"),
+    );
+    Ok(r)
+}
+
+/// `GET /peer/v1/jobs/{app}/{job}.{run}/{attempt}/logs`: a job attempt's log on this machine,
+/// from its container while it exists, else the end kept when it was removed.
+async fn job_logs(
+    State(ctx): State<ApiContext>,
+    me: Option<axum::Extension<PeerMachine>>,
+    Path((app, pod, n)): Path<(String, String, String)>,
+    RawQuery(q): RawQuery,
+) -> ApiResult {
+    caller(me)?;
+    let attempt = n
+        .parse::<u32>()
+        .map_err(|_| Error::invalid(format!("bad attempt {n:?}")))?;
+    let follow = http::flag(&query_map(q.as_deref()), "follow");
+    local_job_logs(&ctx, &InstanceId::new(&app, &pod, attempt), follow).await
+}
+
+/// A job attempt's log on this machine (see [`crate::machine::joblogs::stream`]).
+pub async fn local_job_logs(ctx: &ApiContext, instance: &InstanceId, follow: bool) -> ApiResult {
+    let m = ctx
+        .machine
+        .as_ref()
+        .ok_or_else(|| Error::unavailable("this daemon runs no workloads"))?;
+    let stream = crate::machine::joblogs::stream(m, instance, follow).await?;
+    let mut r = Response::new(Body::from_stream(stream));
+    r.headers_mut().insert(
+        header::CONTENT_TYPE,
+        HeaderValue::from_static("text/plain; charset=utf-8"),
+    );
+    Ok(r)
+}
+
+#[derive(serde::Deserialize)]
+pub struct ExecBody {
+    pub command: Vec<String>,
+}
+
+async fn exec(
+    State(ctx): State<ApiContext>,
+    me: Option<axum::Extension<PeerMachine>>,
+    Path((app, pod, n)): Path<(String, String, String)>,
+    body: Bytes,
+) -> ApiResult {
+    caller(me)?;
+    let instance = instance_of(&app, &pod, &n)?;
+    let req: ExecBody = parse_body(&body)?;
+    local_exec(&ctx, &instance, &req.command).await
+}
+
+pub async fn local_exec(ctx: &ApiContext, instance: &InstanceId, cmd: &[String]) -> ApiResult {
+    if cmd.is_empty() || cmd.len() > 256 {
+        return Err(Error::invalid("command must have 1 to 256 arguments").into());
+    }
+    let m = ctx
+        .machine
+        .as_ref()
+        .ok_or_else(|| Error::unavailable("this daemon runs no workloads"))?;
+    let out = crate::machine::exec(m, instance, cmd).await?;
+    ok(&serde_json::json!({
+        "exit_code": out.exit_code,
+        "stdout": String::from_utf8_lossy(&out.stdout),
+        "stderr": String::from_utf8_lossy(&out.stderr),
+    }))
+}

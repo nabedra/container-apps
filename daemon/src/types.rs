@@ -1,0 +1,1662 @@
+//! Owner: M0 (shared; changes go through the integrator, additive changes only inside the
+//! marked `// <owner>: extend here` regions). Plan: Contracts, Architecture, SDK reference.
+//!
+//! Every data type that crosses a module boundary. Conventions, chosen here:
+//! - Times are `i64` Unix milliseconds, stamped by the proposing leader (rule "Time").
+//! - Durations and sizes in specs are strings as in the SDK (`"10s"`, `"8Gi"`); use
+//!   [`parse_duration`] and [`parse_bytes`]. CPU is cores as a number in specs and
+//!   millicores (`cpu_milli`) once resolved.
+//! - A `generation` is per pod, bumped by any change that needs new containers.
+//! - `changed_at` and every view cursor is a Raft log index.
+
+use crate::error::{Error, Result};
+use serde::{Deserialize, Serialize};
+use serde_json::Value;
+use std::collections::BTreeMap;
+use std::fmt;
+use std::net::{IpAddr, Ipv4Addr, SocketAddr};
+use std::pin::Pin;
+use std::str::FromStr;
+use std::time::Duration;
+use uuid::Uuid;
+
+pub use ipnet::Ipv4Net;
+
+pub type Labels = BTreeMap<String, String>;
+pub type Env = BTreeMap<String, String>;
+/// Unix milliseconds.
+pub type Millis = i64;
+/// A Raft log index.
+pub type LogIndex = u64;
+
+// ───────────────────────────── identifiers ─────────────────────────────
+
+/// A machine's identity, assigned by `apply(RegisterMachine)` as the next free integer
+/// (1 for the `nca init` machine). It is also the OpenRaft node id. Shown and stored
+/// (`machine.id TEXT`) as 16 lower-case hex digits.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+#[serde(into = "String", try_from = "String")]
+pub struct MachineId(pub u64);
+
+impl fmt::Display for MachineId {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "{:016x}", self.0)
+    }
+}
+impl FromStr for MachineId {
+    type Err = Error;
+    fn from_str(s: &str) -> Result<Self> {
+        u64::from_str_radix(s, 16)
+            .map(MachineId)
+            .map_err(|_| Error::invalid(format!("bad machine id {s:?}")))
+    }
+}
+impl From<MachineId> for String {
+    fn from(m: MachineId) -> String {
+        m.to_string()
+    }
+}
+impl TryFrom<String> for MachineId {
+    type Error = Error;
+    fn try_from(s: String) -> Result<Self> {
+        s.parse()
+    }
+}
+
+/// One instance of a pod with a stable ordinal: `web/worker/0` is shown as `worker-0`.
+/// Wire and database form: `"app/pod/ordinal"`.
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+#[serde(into = "String", try_from = "String")]
+pub struct InstanceId {
+    pub app: String,
+    pub pod: String,
+    pub ordinal: u32,
+}
+
+impl InstanceId {
+    pub fn new(app: impl Into<String>, pod: impl Into<String>, ordinal: u32) -> Self {
+        InstanceId {
+            app: app.into(),
+            pod: pod.into(),
+            ordinal,
+        }
+    }
+    /// `worker-0`, the instance name in the SDK and in DNS (`worker-0.app.internal`).
+    pub fn name(&self) -> String {
+        format!("{}-{}", self.pod, self.ordinal)
+    }
+    /// Docker container name: `nca-<app>-<pod>-<n>-g<generation>`.
+    pub fn container_name(&self, generation: u64) -> String {
+        format!(
+            "nca-{}-{}-{}-g{}",
+            self.app, self.pod, self.ordinal, generation
+        )
+    }
+}
+impl fmt::Display for InstanceId {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "{}/{}/{}", self.app, self.pod, self.ordinal)
+    }
+}
+impl FromStr for InstanceId {
+    type Err = Error;
+    fn from_str(s: &str) -> Result<Self> {
+        let mut it = s.split('/');
+        match (it.next(), it.next(), it.next(), it.next()) {
+            (Some(a), Some(p), Some(n), None) if !a.is_empty() && !p.is_empty() => {
+                let ordinal = n
+                    .parse()
+                    .map_err(|_| Error::invalid(format!("bad instance {s:?}")))?;
+                Ok(InstanceId::new(a, p, ordinal))
+            }
+            _ => Err(Error::invalid(format!("bad instance {s:?}"))),
+        }
+    }
+}
+impl From<InstanceId> for String {
+    fn from(i: InstanceId) -> String {
+        i.to_string()
+    }
+}
+impl TryFrom<String> for InstanceId {
+    type Error = Error;
+    fn try_from(s: String) -> Result<Self> {
+        s.parse()
+    }
+}
+
+macro_rules! string_id {
+    ($(#[$m:meta])* $name:ident) => {
+        $(#[$m])*
+        #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+        #[serde(transparent)]
+        pub struct $name(pub String);
+        impl fmt::Display for $name {
+            fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result { f.write_str(&self.0) }
+        }
+        impl From<&str> for $name { fn from(s: &str) -> Self { $name(s.to_string()) } }
+        impl From<String> for $name { fn from(s: String) -> Self { $name(s) } }
+    };
+}
+
+string_id!(
+    /// Public id of a token (`tok_<12 hex>`); the secret part is never stored, only its hash.
+    TokenId
+);
+string_id!(
+    /// Docker's container id.
+    ContainerId
+);
+string_id!(
+    /// An image reference as written by the user: `nginx:stable`, `reg.io/a/b@sha256:..`.
+    ImageRef
+);
+string_id!(
+    /// A content digest, `sha256:<64 hex>`. A generation fixes one digest (G07).
+    ImageDigest
+);
+string_id!(
+    /// A job run id (UUID v4 string), chosen by the proposing leader.
+    JobRunId
+);
+
+/// `Idempotency-Key` as replicated in an [`Entry`] (rule "Idempotency keys").
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct IdempotencyKey {
+    pub key: String,
+    pub token: TokenId,
+    /// SHA-256 of method, path and body.
+    #[serde(with = "hex_bytes")]
+    pub request_hash: Vec<u8>,
+}
+
+// ───────────────────────────── log entries ─────────────────────────────
+
+/// A log entry. `at` is stamped by the proposing leader; `apply` reads no clock.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Entry {
+    pub at: Millis,
+    pub idempotency: Option<IdempotencyKey>,
+    pub command: Command,
+}
+
+/// OpenRaft requires `Display` on its app data; logs show the command tag and time only.
+impl fmt::Display for Entry {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let tag = serde_json::to_value(&self.command)
+            .ok()
+            .and_then(|v| v.get("type").and_then(|t| t.as_str()).map(str::to_string))
+            .unwrap_or_default();
+        write!(f, "Entry({tag} at={})", self.at)
+    }
+}
+
+/// The only way authoritative state changes. Plan: Contracts. Variants marked "(M0)" fill a
+/// `..` the plan left open or add what the CLI surface needs; the rest are verbatim.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "type", rename_all = "snake_case")]
+pub enum Command {
+    ApplyBlueprint {
+        blueprint: Blueprint,
+        expected_revision: Option<u64>,
+        prune: bool,
+    },
+    /// `conflict` if `expected_version` is set and differs from the row's committed
+    /// `version` (bumped by every change of the row, a scale or pause included; the
+    /// resource's `ETag`). Not the generation, which a scale does not move.
+    PutResource {
+        kind: Kind,
+        app: Option<String>,
+        name: String,
+        spec: Value,
+        expected_version: Option<u64>,
+    },
+    DeleteResource {
+        kind: Kind,
+        app: Option<String>,
+        name: String,
+    },
+    /// Commits a new revision with the old content; checks `expected_revision` like an apply.
+    Rollback {
+        revision: u64,
+        expected_revision: Option<u64>,
+    },
+    /// Merges the replica count into the committed pod spec inside `apply`.
+    ScalePod {
+        app: String,
+        pod: String,
+        replicas: u32,
+    },
+    /// Charges the token once per install_id and assigns the address block.
+    RegisterMachine {
+        install_id: Uuid,
+        token: TokenId,
+        info: MachineInfo,
+    },
+    SetMachineState {
+        id: MachineId,
+        state: Option<OperationalState>,
+        reachable: Option<bool>,
+        joined: Option<bool>,
+        labels: Option<Labels>,
+    },
+    RemoveMachine {
+        id: MachineId,
+        force: bool,
+    },
+    Allocate {
+        instance: InstanceId,
+        machine: MachineId,
+        generation: u64,
+        digest: ImageDigest,
+    },
+    /// `confirmed = false`: stop intent; `true`: delete the row (rule "Release").
+    Release {
+        instance: InstanceId,
+        generation: u64,
+        confirmed: bool,
+        /// Set on a release confirmed by a machine's report: the allocation it reported on.
+        allocated_at: Option<LogIndex>,
+    },
+    RecordStatus {
+        instance: InstanceId,
+        generation: u64,
+        machine: MachineId,
+        allocated_at: LogIndex,
+        status: InstanceStatus,
+    },
+    /// (M0) One attempt of a job run. `machine` is set once the attempt is placed.
+    RecordJobAttempt {
+        app: String,
+        job: String,
+        run: JobRunId,
+        attempt: u32,
+        state: JobRunState,
+        machine: Option<MachineId>,
+        /// Set when the attempt belongs to a cron occurrence.
+        cron: Option<CronOccurrenceRef>,
+    },
+    /// `cron` is `"app/name"`. With `skipped`, no run is created (rule "Cron pass").
+    RecordCronOccurrence {
+        cron: String,
+        scheduled_at: Millis,
+        skipped: bool,
+    },
+    ActivateCronReplay {
+        membership_idx: LogIndex,
+    },
+    RecordNextCronOccurrence {
+        cron: String,
+        scheduled_at: Millis,
+        fence: CronFence,
+    },
+    RecoverCron {
+        cron: String,
+        cutoff: Millis,
+        fence: CronFence,
+    },
+    AdvanceCronSweep {
+        expected_after: Option<CronSweepKey>,
+        after: Option<CronSweepKey>,
+    },
+    /// Resume stores `Entry.at` as the cron's cursor.
+    SetCronPaused {
+        cron: String,
+        paused: bool,
+    },
+    /// (M0) `hash` is SHA-256 of the token secret; `expires_at` absolute, leader-stamped.
+    PutToken {
+        id: TokenId,
+        hash: Vec<u8>,
+        role: String,
+        expires_at: Option<Millis>,
+        uses_left: Option<u32>,
+    },
+    /// (M0)
+    RevokeToken {
+        id: TokenId,
+    },
+    /// Bumps the generation of every pod that references the secret (rule "Secrets").
+    PutSecret {
+        name: String,
+        ciphertext: Vec<u8>,
+    },
+    /// (M0) Deleting a secret still referenced by a pod is `conflict`.
+    DeleteSecret {
+        name: String,
+    },
+    /// (M0) `seq` and `ts` (= `Entry.at`) are assigned by apply.
+    AppendEvent {
+        event_type: String,
+        data: Value,
+    },
+    AckWebhook {
+        webhook: String,
+        cursor: u64,
+        dead_letter: Option<DeadLetter>,
+    },
+    TrimEvents {
+        before: u64,
+    },
+    WebhookProtocol {
+        action: WebhookCommand,
+    },
+    /// Drops idempotency rows older than `Entry.at - 24h`.
+    ExpireIdempotency,
+    /// (M0) `:start` / `:stop` of an app or one pod: sets the stored spec's `stopped` flag.
+    SetStopped {
+        app: String,
+        pod: Option<String>,
+        stopped: bool,
+    },
+    /// (M0) `:restart`: bumps the generation of the pod (or every pod of the app).
+    Restart {
+        app: String,
+        pod: Option<String>,
+    },
+    // A: extend here (backup/restore, cluster settings)
+    // C: extend here (job cancel, autoscaling requests)
+    Capacity {
+        op: crate::state::CapacityCommand,
+    },
+    // F: extend here
+    /// Several independent commands in one log entry (a scheduler pass's placements, one
+    /// status report): `apply` runs and checks each exactly as if it were its own entry, in
+    /// order, and a rejected one changes nothing while the others still apply. Answers
+    /// [`Outcome::Batch`], one response per command. Never nested; at most
+    /// [`MAX_BATCH`] commands.
+    Batch {
+        commands: Vec<Command>,
+    },
+}
+
+/// Most commands one [`Command::Batch`] carries: an entry stays small enough to replicate
+/// and apply well inside a heartbeat-sized budget.
+pub const MAX_BATCH: usize = 64;
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "type", rename_all = "snake_case")]
+pub enum WebhookCommand {
+    Activate {
+        membership_idx: LogIndex,
+    },
+    Fence {
+        term: u64,
+    },
+    Claim {
+        position: WebhookPosition,
+        event: u64,
+    },
+    Skip {
+        position: WebhookPosition,
+        through: u64,
+    },
+    Complete {
+        position: WebhookPosition,
+        token: LogIndex,
+        event: u64,
+        dead_letter: Option<DeadLetter>,
+    },
+    Trim {
+        cutoff: Millis,
+    },
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct WebhookPosition {
+    pub webhook: String,
+    pub revision: u64,
+    pub cursor: u64,
+    pub term: u64,
+}
+
+/// Private leader-task outcome. The signing secret stays encrypted until the HTTP attempt.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct WebhookGrant {
+    pub token: LogIndex,
+    pub webhook: Webhook,
+    pub event: Event,
+    pub encrypted_secret: Option<Vec<u8>>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct DeadLetter {
+    pub seq: u64,
+    pub attempts: u32,
+    pub error: String,
+}
+
+/// (M0) Which cron occurrence a job run belongs to.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CronOccurrenceRef {
+    pub cron: String,
+    pub scheduled_at: Millis,
+}
+
+/// What a committed entry returns to its proposer. `apply` never fails the log: a rejected
+/// command commits as `Err` and changes nothing.
+pub type Response = std::result::Result<Outcome, Error>;
+
+/// Compare-and-set inputs for changes to a cron's scheduling prefix.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CronFence {
+    pub version: u64,
+    pub resume_cursor: Millis,
+    pub floor: Millis,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CronSweepKey {
+    pub app: String,
+    pub name: String,
+}
+
+/// Durable result of one authenticated recovery request.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CronRecoveryReceipt {
+    pub fence: CronFence,
+    pub cutoff: Millis,
+    pub scheduled_at: Millis,
+    pub run: Option<JobRunId>,
+}
+
+/// (M0) Successful results of `apply`.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "type", rename_all = "snake_case")]
+pub enum Outcome {
+    Done,
+    CronRecovered {
+        receipt: CronRecoveryReceipt,
+    },
+    /// A blueprint apply, put/delete of a blueprint resource, or rollback committed this revision.
+    Revision {
+        revision: u64,
+    },
+    /// `RegisterMachine`: the identity (same on retry, rule "Join").
+    Machine {
+        id: MachineId,
+        block: Ipv4Net,
+    },
+    /// `AppendEvent`.
+    Event {
+        seq: u64,
+    },
+    WebhookGranted {
+        grant: Box<WebhookGrant>,
+    },
+    /// `RecordStatus` or `Release` whose generation/machine is stale: ignored, nothing changed.
+    Ignored,
+    /// Replay of an idempotent write (any PUT, POST or DELETE with `Idempotency-Key`): the
+    /// stored response for this key, checked inside `apply`, so a duplicated proposal
+    /// changes nothing and returns what the first one returned.
+    Replayed {
+        response: Value,
+    },
+    /// `Batch`: the response of each command, in order.
+    Batch {
+        results: Vec<Response>,
+    },
+}
+
+/// Operator state of a machine (rule "Machine state"). Removal deletes the row.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum OperationalState {
+    Active,
+    Cordoned,
+    Draining,
+    Leaving,
+}
+
+/// The eleven instance states of the SDK reference. Observed on the machine; `apply`
+/// commits only `scheduled`, `ready` (from `Ready`/`Running`) and `failed` to the
+/// `allocation.status` column.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum InstanceStatus {
+    Pending,
+    Scheduled,
+    PullingImage,
+    Starting,
+    Ready,
+    Running,
+    Draining,
+    Stopping,
+    Stopped,
+    Failed,
+    Unknown,
+}
+
+/// `allocation.state`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum AllocationState {
+    Active,
+    Stopping,
+}
+
+/// `allocation.status`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum CommittedStatus {
+    Scheduled,
+    Ready,
+    Failed,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum JobRunState {
+    Pending,
+    Running,
+    Succeeded,
+    Failed,
+    Cancelled,
+    Unknown,
+}
+
+/// `resource.kind`. A blueprint is stored as one row per resource; nested resources carry
+/// their app in `resource.app`, top-level ones `''`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Kind {
+    Cell,
+    App,
+    Pod,
+    Registry,
+    Connection,
+    Route,
+    Volume,
+    Job,
+    Cron,
+    Webhook,
+    /// Pod autoscaling policy rows are part of the Pod spec; this kind is `MachineAutoscaling`.
+    Autoscaling,
+    Role,
+    /// (M0) One row, name `cluster`: [`ClusterSettings`], written by `nca init`.
+    Cluster,
+}
+
+impl Kind {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Kind::Cell => "cell",
+            Kind::App => "app",
+            Kind::Pod => "pod",
+            Kind::Registry => "registry",
+            Kind::Connection => "connection",
+            Kind::Route => "route",
+            Kind::Volume => "volume",
+            Kind::Job => "job",
+            Kind::Cron => "cron",
+            Kind::Webhook => "webhook",
+            Kind::Autoscaling => "autoscaling",
+            Kind::Role => "role",
+            Kind::Cluster => "cluster",
+        }
+    }
+}
+
+/// (M0) Replicated cluster settings.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct ClusterSettings {
+    pub id: Uuid,
+    pub name: String,
+    pub pod_cidr: Ipv4Net,
+    /// Prefix length of each machine's block (24 by default).
+    pub machine_prefix: u8,
+}
+
+// ───────────────────────────── blueprint ─────────────────────────────
+// Mirrors the blueprint JSON (`Blueprint.to_dict()`); field names are the SDK's.
+
+fn is_false(b: &bool) -> bool {
+    !*b
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct Blueprint {
+    pub cells: Vec<Cell>,
+    pub apps: Vec<App>,
+    pub connections: Vec<Connection>,
+    pub routes: Vec<Route>,
+    pub volumes: Vec<Volume>,
+    pub registries: Vec<Registry>,
+    pub webhooks: Vec<Webhook>,
+    pub autoscaling: Vec<MachineAutoscaling>,
+    pub jobs: Vec<Job>,
+    pub crons: Vec<Cron>,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Cell {
+    pub name: String,
+    pub labels: Labels,
+}
+
+/// When stored as a `resource` row, `pods`, `volumes`, `connections`, `routes`, `jobs` and
+/// `crons` are empty: each child is its own row with `app` = this name.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct App {
+    pub name: String,
+    pub pods: Vec<Pod>,
+    pub volumes: Vec<Volume>,
+    pub connections: Vec<Connection>,
+    pub routes: Vec<Route>,
+    pub jobs: Vec<Job>,
+    pub crons: Vec<Cron>,
+    pub env: Env,
+    /// Environment variable name -> secret name.
+    pub secrets: BTreeMap<String, String>,
+    pub placement: Placement,
+    /// App quota.
+    pub resources: Option<Capacity>,
+    /// Server-side (`:stop`), not written by users.
+    #[serde(skip_serializing_if = "is_false")]
+    pub stopped: bool,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Pod {
+    pub name: String,
+    pub image: String,
+    pub replicas: u32,
+    pub resources: Option<Resources>,
+    /// Overrides the app's placement when set.
+    pub placement: Option<Placement>,
+    pub command: Vec<String>,
+    pub args: Vec<String>,
+    pub env: Env,
+    pub ports: Vec<u16>,
+    pub mounts: Vec<Mount>,
+    /// Pod names in the same app that must be ready first.
+    pub depends_on: Vec<String>,
+    pub startup: Option<HealthCheck>,
+    pub readiness: Option<HealthCheck>,
+    pub liveness: Option<HealthCheck>,
+    pub lifecycle: Option<Lifecycle>,
+    pub autoscaling: Option<Autoscaling>,
+    /// Server-side (`:stop`), not written by users.
+    #[serde(skip_serializing_if = "is_false")]
+    pub stopped: bool,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Isolation {
+    #[default]
+    Shared,
+    App,
+    Pod,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Strategy {
+    #[default]
+    Pack,
+    Spread,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Placement {
+    pub isolation: Isolation,
+    pub strategy: Strategy,
+    pub distinct_machines: bool,
+    pub cells: Option<Vec<String>>,
+    pub selector: Option<MachineSelector>,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct MachineSelector {
+    pub labels: Labels,
+    pub architecture: Option<String>,
+}
+
+/// SDK `Resources`: the simple form (`cpu`, `memory`, ...) sets both requests and limits.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Resources {
+    pub cpu: Option<f64>,
+    pub memory: Option<String>,
+    pub gpu: u32,
+    pub disk: Option<String>,
+    pub requests: Option<Capacity>,
+    pub limits: Option<Capacity>,
+}
+
+/// SDK `Capacity`.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Capacity {
+    pub cpu: Option<f64>,
+    pub memory: Option<String>,
+    pub gpu: u32,
+    pub disk: Option<String>,
+}
+
+/// Resolved, numeric capacity used by the scheduler, `apply` and machine records.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Quantity {
+    pub cpu_milli: u64,
+    pub memory_bytes: u64,
+    pub disk_bytes: u64,
+    pub gpu: u32,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "type", rename_all = "snake_case")]
+pub enum Probe {
+    Http { path: String, port: Option<u16> },
+    Tcp { port: u16 },
+    Exec { command: Vec<String> },
+}
+
+/// `HealthCheck.http(path, port, interval="10s", timeout="2s", retries=3)` and friends.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct HealthCheck {
+    #[serde(flatten)]
+    pub probe: Probe,
+    #[serde(default = "default_interval")]
+    pub interval: String,
+    #[serde(default = "default_timeout")]
+    pub timeout: String,
+    #[serde(default = "default_retries")]
+    pub retries: u32,
+}
+fn default_interval() -> String {
+    "10s".into()
+}
+fn default_timeout() -> String {
+    "2s".into()
+}
+fn default_retries() -> u32 {
+    3
+}
+
+/// (M0) Hooks are exec commands run inside the container.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Lifecycle {
+    pub on_start: Option<Vec<String>>,
+    pub on_drain: Option<Vec<String>>,
+    pub on_stop: Option<Vec<String>>,
+    pub grace_period: String,
+    pub drain_timeout: String,
+}
+impl Default for Lifecycle {
+    fn default() -> Self {
+        Lifecycle {
+            on_start: None,
+            on_drain: None,
+            on_stop: None,
+            grace_period: "60s".into(),
+            drain_timeout: "10m".into(),
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum VolumeType {
+    #[default]
+    Ephemeral,
+    Memory,
+    Persistent,
+    Shared,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum VolumeScope {
+    #[default]
+    Pod,
+    Machine,
+    App,
+    Cluster,
+}
+
+/// `StorageDriver("local")` or `StorageDriver("hostpath", path=...)`.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct StorageDriver {
+    pub name: String,
+    #[serde(flatten)]
+    pub config: BTreeMap<String, String>,
+}
+impl Default for StorageDriver {
+    fn default() -> Self {
+        StorageDriver {
+            name: "local".into(),
+            config: BTreeMap::new(),
+        }
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Volume {
+    pub name: String,
+    /// Top-level blueprint volumes name their app; nested ones leave it `None`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub app: Option<String>,
+    #[serde(rename = "type")]
+    pub kind: VolumeType,
+    pub scope: VolumeScope,
+    pub size: Option<String>,
+    pub driver: StorageDriver,
+    pub retain: bool,
+}
+impl Default for Volume {
+    fn default() -> Self {
+        Volume {
+            name: String::new(),
+            app: None,
+            kind: VolumeType::Ephemeral,
+            scope: VolumeScope::Pod,
+            size: None,
+            driver: StorageDriver::default(),
+            retain: true,
+        }
+    }
+}
+impl Volume {
+    /// A persistent volume pins its instances: they are never reallocated automatically.
+    pub fn is_persistent(&self) -> bool {
+        matches!(self.kind, VolumeType::Persistent | VolumeType::Shared)
+    }
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Mount {
+    pub volume: String,
+    pub path: String,
+    pub read_only: bool,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Protocol {
+    #[default]
+    Tcp,
+    Udp,
+}
+
+/// `source` and `target` are `"app"` or `"app/pod"`. Its id (`name`) is
+/// `"<source>-><target>"` unless given.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Connection {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub name: Option<String>,
+    pub source: String,
+    pub target: String,
+    pub ports: Vec<u16>,
+    pub protocol: Protocol,
+    pub bidirectional: bool,
+}
+
+/// `Route.https`: `true` (ACME), `false`, or `"internal"`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum Https {
+    Bool(bool),
+    Named(HttpsNamed),
+}
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub enum HttpsNamed {
+    #[serde(rename = "internal")]
+    Internal,
+}
+impl Default for Https {
+    fn default() -> Self {
+        Https::Bool(true)
+    }
+}
+
+/// `target` is `"pod:port"` within the route's app.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Route {
+    pub name: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub app: Option<String>,
+    pub domain: String,
+    pub target: String,
+    pub https: Https,
+    pub path: String,
+}
+impl Default for Route {
+    fn default() -> Self {
+        Route {
+            name: String::new(),
+            app: None,
+            domain: String::new(),
+            target: String::new(),
+            https: Https::default(),
+            path: "/".into(),
+        }
+    }
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Job {
+    pub name: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub app: Option<String>,
+    pub image: String,
+    pub command: Vec<String>,
+    pub args: Vec<String>,
+    pub env: Env,
+    pub resources: Option<Resources>,
+    pub mounts: Vec<Mount>,
+    pub retries: u32,
+    pub timeout: Option<String>,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Concurrency {
+    #[default]
+    Allow,
+    Forbid,
+    Replace,
+}
+
+/// `job` names a [`Job`] in the same app.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Cron {
+    pub name: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub app: Option<String>,
+    pub schedule: String,
+    pub job: String,
+    pub timezone: String,
+    pub concurrency: Concurrency,
+}
+impl Default for Cron {
+    fn default() -> Self {
+        Cron {
+            name: String::new(),
+            app: None,
+            schedule: String::new(),
+            job: String::new(),
+            timezone: "UTC".into(),
+            concurrency: Concurrency::Allow,
+        }
+    }
+}
+
+/// A reference to a secret by name; the value never appears in a blueprint.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SecretRef {
+    pub secret: String,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct RegistryCredentials {
+    pub username: String,
+    /// A password or a token.
+    pub password: SecretRef,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Registry {
+    pub name: String,
+    pub url: String,
+    pub auth: Option<RegistryCredentials>,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum WebhookScope {
+    Daemon,
+    #[default]
+    Cluster,
+}
+
+/// Blueprint webhooks are cluster scope; daemon scope lives only in `local.db`.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Webhook {
+    pub name: String,
+    pub url: String,
+    pub events: Vec<String>,
+    /// HMAC signing secret.
+    pub secret: Option<SecretRef>,
+    pub scope: WebhookScope,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "type", rename_all = "snake_case")]
+pub enum Metric {
+    Cpu { target: f64 },
+    Memory { target: f64 },
+    Custom { name: String, target: f64 },
+}
+
+/// Pod autoscaling policy (`Pod.autoscaling`).
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Autoscaling {
+    pub min_replicas: u32,
+    pub max_replicas: u32,
+    pub metrics: Vec<Metric>,
+    pub cooldown: String,
+    pub idle_timeout: Option<String>,
+    /// Server-side (`cluster.autoscaling.pause`).
+    #[serde(skip_serializing_if = "is_false")]
+    pub paused: bool,
+}
+impl Default for Autoscaling {
+    fn default() -> Self {
+        Autoscaling {
+            min_replicas: 1,
+            max_replicas: 1,
+            metrics: vec![],
+            cooldown: "60s".into(),
+            idle_timeout: None,
+            paused: false,
+        }
+    }
+}
+
+/// `Blueprint.autoscaling` entries.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct MachineAutoscaling {
+    pub name: String,
+    pub cell: Option<String>,
+    pub min_machines: u32,
+    pub max_machines: u32,
+    pub idle_timeout: String,
+    pub on_expand: Option<Webhook>,
+    pub on_shrink: Option<Webhook>,
+    #[serde(skip_serializing_if = "is_false")]
+    pub paused: bool,
+}
+impl Default for MachineAutoscaling {
+    fn default() -> Self {
+        MachineAutoscaling {
+            name: String::new(),
+            cell: None,
+            min_machines: 0,
+            max_machines: 0,
+            idle_timeout: "10m".into(),
+            on_expand: None,
+            on_shrink: None,
+            paused: false,
+        }
+    }
+}
+
+/// Custom role (should-ship). Built-in roles are `admin`, `read` and `join`.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Role {
+    pub name: String,
+    pub permissions: Vec<String>,
+}
+
+// ───────────────────────────── machines ─────────────────────────────
+
+/// What a machine says about itself at join (and refreshes through `SetMachineState.labels`).
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct MachineInfo {
+    pub hostname: String,
+    pub addresses: Vec<IpAddr>,
+    /// Peer and admin endpoint (7400/tcp TLS; SWIM on the same port over UDP).
+    pub advertise: SocketAddr,
+    pub architecture: String,
+    pub operating_system: String,
+    pub daemon_version: String,
+    pub capacity: Quantity,
+    /// Capacity minus the daemon's reservation.
+    pub allocatable: Quantity,
+    pub labels: Labels,
+    pub cell: Option<String>,
+    /// Sets label `ingress=true`.
+    pub ingress: bool,
+}
+
+/// A row of `machine`.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct MachineRecord {
+    pub id: MachineId,
+    pub install_id: Uuid,
+    pub info: MachineInfo,
+    pub state: OperationalState,
+    pub reachable: bool,
+    pub joined: bool,
+    pub token: Option<TokenId>,
+    pub block: Ipv4Net,
+    pub changed_at: LogIndex,
+}
+
+impl MachineRecord {
+    /// Rule "Machine state": only a joined, `Active`, reachable machine is eligible.
+    pub fn eligible(&self) -> bool {
+        self.joined && self.reachable && self.state == OperationalState::Active
+    }
+}
+
+/// A row of `allocation`.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct AllocationRecord {
+    pub instance: InstanceId,
+    pub machine: MachineId,
+    pub generation: u64,
+    pub state: AllocationState,
+    pub status: CommittedStatus,
+    pub cpu_milli: u64,
+    pub memory_bytes: u64,
+    pub digest: ImageDigest,
+    /// (M0) Pod address, assigned by `apply(Allocate)` as the lowest free host address in the
+    /// machine's block. Stored in the `allocation.ip` column (contract extension).
+    pub ip: Ipv4Addr,
+    pub changed_at: LogIndex,
+    /// Log index of the `Allocate` entry that created this row; names the allocation (A16).
+    pub allocated_at: LogIndex,
+}
+
+// ───────────────────────────── events ─────────────────────────────
+
+/// A committed event (`event` table). The API adds `cluster_id` and `cell` when it serves it.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Event {
+    /// Cursor and id.
+    pub seq: u64,
+    #[serde(rename = "type")]
+    pub event_type: String,
+    pub ts: Millis,
+    pub data: Value,
+}
+
+/// Event type names, `"<scope>.<event>"`, from the SDK reference.
+pub mod event_type {
+    macro_rules! names {
+        ($($c:ident = $s:literal),* $(,)?) => {
+            $(pub const $c: &str = $s;)*
+            /// Every event type, for validation of webhook and watch filters.
+            pub const ALL: &[&str] = &[$($s),*];
+        };
+    }
+    names! {
+        DAEMON_STARTED = "daemon.started", DAEMON_READY = "daemon.ready",
+        DAEMON_FAILED = "daemon.failed", DAEMON_STOPPING = "daemon.stopping",
+        MACHINE_JOINED = "machine.joined", MACHINE_READY = "machine.ready",
+        MACHINE_SUSPECTED = "machine.suspected", MACHINE_LOST = "machine.lost",
+        MACHINE_CORDONED = "machine.cordoned", MACHINE_DRAINED = "machine.drained",
+        MACHINE_IDLE = "machine.idle", MACHINE_LEFT = "machine.left",
+        CELL_CREATED = "cell.created", CELL_DEGRADED = "cell.degraded",
+        CELL_RECOVERED = "cell.recovered", CELL_DRAINED = "cell.drained", CELL_DELETED = "cell.deleted",
+        APP_CREATED = "app.created", APP_UPDATED = "app.updated", APP_READY = "app.ready",
+        APP_DEGRADED = "app.degraded", APP_STOPPED = "app.stopped", APP_DELETED = "app.deleted",
+        POD_SCHEDULED = "pod.scheduled", POD_STARTED = "pod.started", POD_READY = "pod.ready",
+        POD_FAILED = "pod.failed", POD_DRAINING = "pod.draining", POD_STOPPED = "pod.stopped",
+        CAPACITY_REQUIRED = "capacity.required", CAPACITY_REQUESTED = "capacity.requested",
+        CAPACITY_AVAILABLE = "capacity.available", CAPACITY_FAILED = "capacity.failed",
+        VOLUME_CREATED = "volume.created", VOLUME_ATTACHED = "volume.attached",
+        VOLUME_DETACHED = "volume.detached", VOLUME_FAILED = "volume.failed", VOLUME_DELETED = "volume.deleted",
+        JOB_STARTED = "job.started", JOB_COMPLETED = "job.completed",
+        JOB_FAILED = "job.failed", JOB_CANCELLED = "job.cancelled",
+        BLUEPRINT_APPLIED = "blueprint.applied", BLUEPRINT_RECONCILED = "blueprint.reconciled",
+        BLUEPRINT_FAILED = "blueprint.failed",
+        ROUTE_CREATED = "route.created", ROUTE_READY = "route.ready",
+        ROUTE_FAILED = "route.failed", ROUTE_DELETED = "route.deleted",
+    }
+}
+
+// ───────────────────────────── runtime (trait ContainerRuntime) ─────────────────────────────
+
+/// Container labels the daemon owns (rule "Machine reconciler order", adoption).
+pub mod labels {
+    pub const ALLOC: &str = "nca.alloc";
+    pub const GENERATION: &str = "nca.generation";
+    pub const ALLOCATED_AT: &str = "nca.allocated_at";
+    /// `instance`, `job` or `hook`.
+    pub const OP: &str = "nca.op";
+}
+
+/// Registry credentials after the secret is opened with the data key.
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct RegistryAuth {
+    pub server: String,
+    pub username: String,
+    pub password: String,
+}
+impl fmt::Debug for RegistryAuth {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(
+            f,
+            "RegistryAuth {{ server: {:?}, username: {:?}, .. }}",
+            self.server, self.username
+        )
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct BindMount {
+    /// Host path (a volume directory under `/var/lib/nca/volumes/`, or the hostpath share).
+    pub source: String,
+    pub target: String,
+    pub read_only: bool,
+}
+
+/// Everything `ContainerRuntime::create` needs. Restart policy is always `no` (rule "Boot fencing").
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct ContainerSpec {
+    pub name: String,
+    /// Pinned by digest: `repo@sha256:...`.
+    pub image: ImageRef,
+    pub command: Vec<String>,
+    pub args: Vec<String>,
+    /// Includes opened secret values; never logged.
+    pub env: Env,
+    pub labels: Labels,
+    pub hostname: String,
+    /// Docker network to attach (`nca`) and the fixed address.
+    pub network: String,
+    pub ip: Option<Ipv4Addr>,
+    /// Resolvers (the bridge gateway).
+    pub dns: Vec<IpAddr>,
+    pub cpu_milli: u64,
+    pub memory_bytes: u64,
+    pub binds: Vec<BindMount>,
+    /// `memory` volumes: container path -> size bytes.
+    pub tmpfs: BTreeMap<String, u64>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ContainerState {
+    Created,
+    Running,
+    Paused,
+    Restarting,
+    Removing,
+    Exited,
+    Dead,
+}
+
+/// One `nca`-labelled container as Docker reports it.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct ContainerStatus {
+    pub id: ContainerId,
+    pub name: String,
+    pub labels: Labels,
+    pub state: ContainerState,
+    pub exit_code: Option<i64>,
+    pub started_at: Option<Millis>,
+    pub ip: Option<Ipv4Addr>,
+    pub image_digest: Option<ImageDigest>,
+}
+impl ContainerStatus {
+    /// The allocation on its labels (`nca.alloc`).
+    pub fn alloc(&self) -> Option<InstanceId> {
+        self.labels.get(labels::ALLOC).and_then(|s| s.parse().ok())
+    }
+    /// The generation on its labels (`nca.generation`).
+    pub fn generation(&self) -> Option<u64> {
+        self.labels
+            .get(labels::GENERATION)
+            .and_then(|s| s.parse().ok())
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct ExecOutput {
+    pub exit_code: i64,
+    pub stdout: Vec<u8>,
+    pub stderr: Vec<u8>,
+}
+
+/// Log lines as raw chunks (stdout and stderr interleaved, Docker's framing removed).
+pub type LogStream = Pin<Box<dyn futures_util::Stream<Item = Result<bytes::Bytes>> + Send>>;
+
+/// Resource usage sample.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct Usage {
+    pub at: Millis,
+    pub cpu_milli: u64,
+    pub memory_bytes: u64,
+    pub rx_bytes: u64,
+    pub tx_bytes: u64,
+}
+
+// ───────────────────────────── host network (trait HostNet) and proxy ─────────────────────────────
+
+/// Overlay entry for one peer machine: route to its block via VXLAN to `underlay`.
+#[derive(Clone, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub struct PeerRoute {
+    pub machine: MachineId,
+    pub block: Ipv4Net,
+    /// The peer's host address carrying VXLAN (its advertise IP).
+    pub underlay: IpAddr,
+}
+
+/// One allow rule; everything else across apps is denied.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PolicyRule {
+    pub from: Vec<Ipv4Addr>,
+    pub to: Vec<Ipv4Addr>,
+    /// Empty: all ports.
+    pub ports: Vec<u16>,
+    pub protocol: Protocol,
+}
+
+/// The whole forward ruleset for one machine, applied atomically with `nft -f`.
+/// Same-app traffic is expressed as rules too, so the set is explicit.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PolicySet {
+    pub pod_cidr: Ipv4Net,
+    pub block: Ipv4Net,
+    pub allow: Vec<PolicyRule>,
+}
+
+/// A route with its ready upstreams, as `trait Proxy` loads it.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct ResolvedRoute {
+    pub app: String,
+    pub name: String,
+    pub domain: String,
+    pub path: String,
+    pub https: Https,
+    pub upstreams: Vec<SocketAddr>,
+}
+
+// ───────────────────────────── view and status (peer API) ─────────────────────────────
+
+/// A secret value sealed with the data key, at a version.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct SealedSecret {
+    pub name: String,
+    pub version: u64,
+    pub ciphertext: Vec<u8>,
+}
+
+/// One allocation in a machine's view, with everything needed to run it.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct ViewAllocation {
+    pub record: AllocationRecord,
+    pub app_env: Env,
+    pub app_secrets: BTreeMap<String, String>,
+    /// The pod spec at this generation.
+    pub pod: Pod,
+    /// Volumes the pod mounts.
+    pub volumes: Vec<Volume>,
+    /// Secret versions fixed by this generation (rule "Secrets"): name -> version.
+    pub secret_versions: BTreeMap<String, u64>,
+    /// Set when the allocation belongs to a job run instead of a pod.
+    pub job: Option<ViewJob>,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct ViewJob {
+    pub job: Job,
+    pub run: JobRunId,
+    pub attempt: u32,
+}
+
+/// One instance other pods may reach (drives DNS, policy and proxy upstreams).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Endpoint {
+    pub instance: InstanceId,
+    pub machine: MachineId,
+    pub ip: Ipv4Addr,
+    pub ready: bool,
+    pub ports: Vec<u16>,
+}
+
+/// (D) Names one endpoint in a view: one allocation's address on one machine. A view lists
+/// its endpoints sorted by this key, and a view delta removes endpoints by it.
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+pub struct EndpointKey {
+    pub instance: InstanceId,
+    pub machine: MachineId,
+    pub ip: Ipv4Addr,
+}
+
+impl Endpoint {
+    pub fn key(&self) -> EndpointKey {
+        EndpointKey {
+            instance: self.instance.clone(),
+            machine: self.machine,
+            ip: self.ip,
+        }
+    }
+
+    /// Stable 64-bit hash of the endpoint (FNV-1a over a fixed encoding). A view's endpoint
+    /// digest is the wrapping sum over its endpoints, so a delta updates it in O(changes)
+    /// and voters and machines of any build agree on it.
+    pub fn digest(&self) -> u64 {
+        let mut h: u64 = 0xcbf2_9ce4_8422_2325;
+        let mut eat = |bytes: &[u8]| {
+            for b in bytes {
+                h ^= u64::from(*b);
+                h = h.wrapping_mul(0x0100_0000_01b3);
+            }
+        };
+        eat(self.instance.app.as_bytes());
+        eat(&[0]);
+        eat(self.instance.pod.as_bytes());
+        eat(&[0]);
+        eat(&self.instance.ordinal.to_le_bytes());
+        eat(&self.machine.0.to_le_bytes());
+        eat(&self.ip.octets());
+        eat(&[u8::from(self.ready)]);
+        for p in &self.ports {
+            eat(&p.to_le_bytes());
+        }
+        // Spread the sum: two endpoints differing in one bit must not cancel out.
+        h ^= h >> 33;
+        h = h.wrapping_mul(0xff51_afd7_ed55_8ccd);
+        h ^= h >> 33;
+        h
+    }
+}
+
+/// The slice of state a machine needs (plan: Architecture, "Every other machine").
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct View {
+    pub machine: MachineId,
+    /// Log index this view is current to.
+    pub cursor: LogIndex,
+    pub settings: ClusterSettings,
+    pub record: MachineRecord,
+    pub allocations: Vec<ViewAllocation>,
+    pub secrets: Vec<SealedSecret>,
+    pub registries: Vec<Registry>,
+    /// Endpoints of every app this machine's pods may reach, including their own apps.
+    pub endpoints: Vec<Endpoint>,
+    pub connections: Vec<Connection>,
+    /// Only on ingress machines.
+    pub routes: Vec<Route>,
+    pub peers: Vec<PeerRoute>,
+    /// Daemon-scope webhooks are not here; cluster webhooks are delivered by the leader.
+    // D: extend here
+    #[serde(default)]
+    pub extra: BTreeMap<String, Value>,
+    /// (D) Log index the endpoint section is exact at; endpoint deltas are cut from it.
+    #[serde(default)]
+    pub endpoints_at: LogIndex,
+    /// (D) Wrapping sum of [`Endpoint::digest`] over `endpoints`: a machine checks every
+    /// endpoint delta it applies against the voter's digest and asks for a full view when
+    /// they differ.
+    #[serde(default)]
+    pub endpoints_digest: u64,
+    /// (D) Content hash of every section but `endpoints` (echoed in polls: a voter resends
+    /// the sections only when they changed).
+    #[serde(default)]
+    pub sections_hash: u64,
+    /// (D) Hash of the set of apps whose endpoints the view lists (echoed in polls: when
+    /// it changes, the endpoint section is resent whole).
+    #[serde(default)]
+    pub reach_hash: u64,
+}
+
+/// Answer to `GET /peer/v1/view?machine=&cursor=`. `full` replaces the cached view (first
+/// poll or cursor too old); otherwise the listed sections replace or patch the cache.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct ViewDelta {
+    pub from: LogIndex,
+    pub to: LogIndex,
+    pub full: Option<Box<View>>,
+    pub upsert_allocations: Vec<ViewAllocation>,
+    pub removed_allocations: Vec<InstanceId>,
+    pub upsert_secrets: Vec<SealedSecret>,
+    pub record: Option<MachineRecord>,
+    /// `Some` replaces the whole section.
+    pub registries: Option<Vec<Registry>>,
+    pub endpoints: Option<Vec<Endpoint>>,
+    pub connections: Option<Vec<Connection>>,
+    pub routes: Option<Vec<Route>>,
+    pub peers: Option<Vec<PeerRoute>>,
+    /// (D) Every section but `endpoints`, replacing the cached ones (with the hashes and
+    /// `extra`); its own `endpoints` is empty. Sent only when they changed.
+    #[serde(default)]
+    pub sections: Option<Box<View>>,
+    /// (D) The endpoint section after this delta is exact at this index.
+    #[serde(default)]
+    pub endpoints_at: LogIndex,
+    /// (D) Endpoints added or changed since the poll's `base`, sorted by key.
+    #[serde(default)]
+    pub upsert_endpoints: Vec<Endpoint>,
+    /// (D) Endpoints released since the poll's `base`: the machine stops serving them.
+    #[serde(default)]
+    pub removed_endpoints: Vec<EndpointKey>,
+    /// (D) The voter's [`View::endpoints_digest`] after this delta.
+    #[serde(default)]
+    pub endpoints_digest: Option<u64>,
+}
+
+/// One changed instance in a status report.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct InstanceReport {
+    pub instance: InstanceId,
+    pub generation: u64,
+    /// The `allocated_at` of the view row this report is about (A16).
+    pub allocated_at: LogIndex,
+    pub status: InstanceStatus,
+    pub message: Option<String>,
+    /// The machine removed the container of a stopping allocation (`Release { confirmed }`).
+    pub removed: bool,
+    pub usage: Option<Usage>,
+}
+
+/// `POST /peer/v1/status`. Names the machine (rule "Status reports"). `resync` marks the
+/// jittered 60 s full report.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct StatusReport {
+    pub machine: MachineId,
+    pub resync: bool,
+    pub instances: Vec<InstanceReport>,
+    pub machine_usage: Option<Usage>,
+    /// (D) Usage of instances of autoscaled pods, sent every `autoscale_interval` without a
+    /// status change (the autoscaler's input; nothing is proposed for it).
+    #[serde(default)]
+    pub usage: Vec<(InstanceId, Usage)>,
+}
+
+/// A voter's acknowledgement: these (instance, generation) pairs are committed or ignored
+/// as stale; the machine stops resending them.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct StatusAck {
+    pub committed: Vec<(InstanceId, u64)>,
+}
+
+// ───────────────────────────── pagination ─────────────────────────────
+
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PageRequest {
+    pub limit: Option<u32>,
+    pub page_token: Option<String>,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Page<T> {
+    pub items: Vec<T>,
+    pub next_page_token: Option<String>,
+}
+
+// ───────────────────────────── shared helpers ─────────────────────────────
+
+/// `"10s"`, `"5m"`, `"1h"`, `"250ms"`, `"2d"`.
+pub fn parse_duration(s: &str) -> Result<Duration> {
+    let s = s.trim();
+    let split = s.find(|c: char| !c.is_ascii_digit()).unwrap_or(s.len());
+    let (num, unit) = s.split_at(split);
+    let n: u64 = num
+        .parse()
+        .map_err(|_| Error::invalid(format!("bad duration {s:?}")))?;
+    let ms = match unit {
+        "ms" => n,
+        "s" | "" => n * 1_000,
+        "m" => n * 60_000,
+        "h" => n * 3_600_000,
+        "d" => n * 86_400_000,
+        _ => return Err(Error::invalid(format!("bad duration {s:?}"))),
+    };
+    Ok(Duration::from_millis(ms))
+}
+
+/// `"512Mi"`, `"8Gi"`, `"1G"`, `"1024"`.
+pub fn parse_bytes(s: &str) -> Result<u64> {
+    let s = s.trim();
+    let split = s
+        .find(|c: char| !(c.is_ascii_digit() || c == '.'))
+        .unwrap_or(s.len());
+    let (num, unit) = s.split_at(split);
+    let n: f64 = num
+        .parse()
+        .map_err(|_| Error::invalid(format!("bad size {s:?}")))?;
+    let mult: f64 = match unit {
+        "" => 1.0,
+        "K" | "k" => 1e3,
+        "M" => 1e6,
+        "G" => 1e9,
+        "T" => 1e12,
+        "Ki" => 1024.0,
+        "Mi" => 1024.0 * 1024.0,
+        "Gi" => 1024.0 * 1024.0 * 1024.0,
+        "Ti" => 1024.0 * 1024.0 * 1024.0 * 1024.0,
+        _ => return Err(Error::invalid(format!("bad size {s:?}"))),
+    };
+    if !(n >= 0.0) {
+        return Err(Error::invalid(format!("bad size {s:?}")));
+    }
+    Ok((n * mult) as u64)
+}
+
+/// Cores to millicores.
+pub fn cpu_milli(cores: f64) -> u64 {
+    (cores * 1000.0).round().max(0.0) as u64
+}
+
+/// Wall clock in Unix milliseconds. Only leaders (to stamp entries) and machines (for their
+/// own timers) call this; `apply` never does.
+pub fn now_ms() -> Millis {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_millis() as i64)
+        .unwrap_or(0)
+}
+
+mod hex_bytes {
+    use serde::{Deserialize, Deserializer, Serializer};
+    pub fn serialize<S: Serializer>(v: &[u8], s: S) -> Result<S::Ok, S::Error> {
+        s.serialize_str(&hex::encode(v))
+    }
+    pub fn deserialize<'de, D: Deserializer<'de>>(d: D) -> Result<Vec<u8>, D::Error> {
+        let s = String::deserialize(d)?;
+        hex::decode(s).map_err(serde::de::Error::custom)
+    }
+}

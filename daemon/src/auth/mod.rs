@@ -1,0 +1,644 @@
+//! Owner: A. Plan: Trust model, Protocol rules ("Join"), Contracts (tokens, errors).
+//!
+//! Tokens, roles, the cluster CA and machine certificates, the data key (secret sealing)
+//! and the gossip key (SWIM HMAC). Crypto is `ring` (SHA-256, HMAC-SHA256, AES-256-GCM),
+//! certificates are `rcgen`, TLS is `rustls` via `tokio-rustls`.
+//!
+//! Peer TLS: every machine certificate carries the DNS name [`PEER_SERVER_NAME`] (and its own
+//! `m<id>.nca` name), so a dialler uses [`PEER_SERVER_NAME`] as the TLS server name. The
+//! subject common name is the machine id ([`PeerTls::peer_machine`]). Every enrolled machine
+//! holds the CA key (plan, "Trust model": a 1.0.0 limitation), so a shared server name gives
+//! nothing away that the CA does not.
+
+use crate::types::*;
+use crate::{Error, Result};
+use base64::Engine;
+use ring::rand::{SecureRandom, SystemRandom};
+use rustls::pki_types::pem::PemObject;
+use rustls::pki_types::{CertificateDer, PrivateKeyDer, ServerName, UnixTime};
+use std::sync::Arc;
+
+/// TLS server name every machine certificate carries; diallers of the peer port use it.
+pub const PEER_SERVER_NAME: &str = "nca-peer";
+
+/// Built-in roles plus custom ones (should-ship).
+#[derive(Clone, Debug, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Role {
+    Admin,
+    Read,
+    /// May call only `POST /v1/join`.
+    Join,
+    Custom(String),
+}
+
+impl Role {
+    /// The `token.role` column value.
+    pub fn as_str(&self) -> &str {
+        match self {
+            Role::Admin => "admin",
+            Role::Read => "read",
+            Role::Join => "join",
+            Role::Custom(s) => s,
+        }
+    }
+    pub fn parse(s: &str) -> Role {
+        match s {
+            "admin" => Role::Admin,
+            "read" => Role::Read,
+            "join" => Role::Join,
+            other => Role::Custom(other.to_string()),
+        }
+    }
+}
+
+/// An authenticated caller.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Principal {
+    /// Admin API bearer token.
+    Token { id: TokenId, role: Role },
+    /// Unix socket caller (root): admin.
+    Local,
+    /// Peer API caller with a cluster certificate.
+    Machine(MachineId),
+}
+
+/// What `RequiredAccess` the API asks of [`authorize`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Access {
+    Read,
+    Write,
+    Join,
+}
+
+/// A fresh token: `secret` is shown once (`nca_<id>_<secret>` as the bearer string),
+/// `hash` goes into `PutToken`.
+#[derive(Clone)]
+pub struct NewToken {
+    pub id: TokenId,
+    pub bearer: String,
+    pub hash: Vec<u8>,
+}
+
+impl std::fmt::Debug for NewToken {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        // Never print the bearer.
+        f.debug_struct("NewToken").field("id", &self.id).finish()
+    }
+}
+
+fn random_bytes<const N: usize>() -> [u8; N] {
+    let mut out = [0u8; N];
+    // SystemRandom fails only when the OS RNG is unavailable; that is not recoverable and
+    // must not yield a predictable key, so fall back to a fresh attempt and then abort.
+    if SystemRandom::new().fill(&mut out).is_err() && SystemRandom::new().fill(&mut out).is_err() {
+        tracing::error!("the operating system random number generator failed");
+        std::process::abort();
+    }
+    out
+}
+
+/// Generates a token id and secret.
+pub fn generate_token() -> NewToken {
+    let id = TokenId(format!("tok_{}", hex::encode(random_bytes::<6>())));
+    let secret = base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(random_bytes::<32>());
+    let bearer = format!("nca_{}_{}", id.0, secret);
+    let hash = hash_token(&bearer);
+    NewToken { id, bearer, hash }
+}
+
+/// SHA-256 of the bearer secret (the whole bearer string, id included).
+pub fn hash_token(bearer: &str) -> Vec<u8> {
+    ring::digest::digest(&ring::digest::SHA256, bearer.as_bytes())
+        .as_ref()
+        .to_vec()
+}
+
+/// The token id inside a bearer string `nca_<id>_<secret>` (`Authorization: Bearer` prefix
+/// optional).
+pub fn token_id(bearer: &str) -> Result<TokenId> {
+    let bearer = bearer.trim();
+    let bearer = bearer.strip_prefix("Bearer ").unwrap_or(bearer).trim();
+    let rest = bearer
+        .strip_prefix("nca_")
+        .ok_or_else(|| Error::unauthenticated("malformed token"))?;
+    // `nca_tok_<hex>_<secret>`: the secret is base64url and may itself contain `_`, so the
+    // id ends at the first `_` after `tok_` (the hex part never contains one).
+    let hex_and_secret = rest
+        .strip_prefix("tok_")
+        .ok_or_else(|| Error::unauthenticated("malformed token"))?;
+    let (hex, secret) = hex_and_secret
+        .split_once('_')
+        .ok_or_else(|| Error::unauthenticated("malformed token"))?;
+    if hex.is_empty()
+        || hex.len() > 60
+        || !hex.bytes().all(|b| b.is_ascii_hexdigit())
+        || secret.is_empty()
+        || secret.len() > 128
+    {
+        return Err(Error::unauthenticated("malformed token"));
+    }
+    Ok(TokenId(format!("tok_{hex}")))
+}
+
+/// Constant-time equality.
+pub fn ct_eq(a: &[u8], b: &[u8]) -> bool {
+    if a.len() != b.len() {
+        return false;
+    }
+    a.iter().zip(b).fold(0u8, |acc, (x, y)| acc | (x ^ y)) == 0
+}
+
+/// Looks a bearer up and checks its hash; no expiry or use check.
+pub(crate) fn lookup_bearer(
+    state: &crate::state::StateReader,
+    bearer: &str,
+) -> Result<(TokenId, crate::state::TokenRow)> {
+    let bearer = bearer.trim();
+    let bearer = bearer.strip_prefix("Bearer ").unwrap_or(bearer).trim();
+    let id = token_id(bearer)?;
+    let row = state
+        .token(&id)?
+        .ok_or_else(|| Error::unauthenticated("unknown or revoked token"))?;
+    if !ct_eq(&row.hash, &hash_token(bearer)) {
+        return Err(Error::unauthenticated("unknown or revoked token"));
+    }
+    Ok((id, row))
+}
+
+/// Parses `Authorization: Bearer ...`, looks the token up, checks hash (constant time),
+/// expiry against `now`, revocation, and returns the principal.
+///
+/// A join token is not checked for expiry or remaining uses here: rule "Join" lets a retry
+/// for a registered `install_id` succeed after either, and [`crate::cluster::handle_join`]
+/// (with `apply(RegisterMachine)`) enforces both for a first registration.
+pub fn verify_bearer(
+    state: &crate::state::StateReader,
+    bearer: &str,
+    now: Millis,
+) -> Result<Principal> {
+    let (id, row) = lookup_bearer(state, bearer)?;
+    let role = Role::parse(&row.role);
+    if role != Role::Join {
+        if row.expires_at.is_some_and(|at| at <= now) {
+            return Err(Error::unauthenticated("token expired"));
+        }
+        if row.uses_left == Some(0) {
+            return Err(Error::unauthenticated("token has no uses left"));
+        }
+    }
+    Ok(Principal::Token { id, role })
+}
+
+/// `forbidden` unless the principal may do `access` (a join token only `Access::Join`).
+pub fn authorize(principal: &Principal, access: Access) -> Result<()> {
+    let ok = match principal {
+        Principal::Local => access != Access::Join,
+        Principal::Machine(_) => access != Access::Join,
+        Principal::Token { role, .. } => match role {
+            Role::Admin => access != Access::Join,
+            Role::Read => access == Access::Read,
+            Role::Join => access == Access::Join,
+            // Custom roles are should-ship and not evaluated in 1.0.0.
+            Role::Custom(_) => false,
+        },
+    };
+    if ok {
+        Ok(())
+    } else {
+        Err(Error::forbidden(match access {
+            Access::Join => "only a join token may enrol a machine",
+            Access::Write => "this token may not write",
+            Access::Read => "this token may not read",
+        }))
+    }
+}
+
+/// What a join token carries besides its secret: the CA fingerprint to pin and where to dial.
+#[derive(Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct JoinToken {
+    pub bearer: String,
+    /// SHA-256 of the CA certificate DER, hex.
+    pub ca_fingerprint: String,
+    pub peers: Vec<std::net::SocketAddr>,
+}
+
+impl std::fmt::Debug for JoinToken {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("JoinToken")
+            .field("ca_fingerprint", &self.ca_fingerprint)
+            .field("peers", &self.peers)
+            .finish()
+    }
+}
+
+const JOIN_PREFIX: &str = "ncaj_";
+/// Bound on a decoded join token (it holds a bearer, a fingerprint and a few addresses).
+const JOIN_TOKEN_MAX: usize = 16 * 1024;
+
+impl JoinToken {
+    /// Base64url of the JSON, prefixed `ncaj_`.
+    pub fn encode(&self) -> String {
+        let json = serde_json::to_vec(self).unwrap_or_default();
+        format!(
+            "{JOIN_PREFIX}{}",
+            base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(json)
+        )
+    }
+    pub fn decode(s: &str) -> Result<JoinToken> {
+        let s = s.trim();
+        if s.len() > JOIN_TOKEN_MAX {
+            return Err(Error::invalid("join token too long"));
+        }
+        let body = s
+            .strip_prefix(JOIN_PREFIX)
+            .ok_or_else(|| Error::invalid("not a join token (expected ncaj_...)"))?;
+        let json = base64::engine::general_purpose::URL_SAFE_NO_PAD
+            .decode(body)
+            .map_err(|_| Error::invalid("malformed join token"))?;
+        let t: JoinToken =
+            serde_json::from_slice(&json).map_err(|_| Error::invalid("malformed join token"))?;
+        if t.ca_fingerprint.len() != 64 || hex::decode(&t.ca_fingerprint).is_err() {
+            return Err(Error::invalid("join token has a bad CA fingerprint"));
+        }
+        token_id(&t.bearer).map_err(|_| Error::invalid("join token has a bad bearer"))?;
+        Ok(t)
+    }
+}
+
+/// The three cluster keys every enrolled machine holds (persisted in `local.db`).
+#[derive(Clone)]
+pub struct ClusterKeys {
+    pub ca: Ca,
+    pub data_key: DataKey,
+    pub gossip_key: GossipKey,
+}
+
+/// The cluster CA (`rcgen`).
+#[derive(Clone)]
+pub struct Ca {
+    pub cert_pem: String,
+    pub key_pem: String,
+}
+
+fn rcgen_err(e: rcgen::Error) -> Error {
+    Error::internal(format!("certificate: {e}"))
+}
+
+fn first_cert_der(pem: &str) -> Result<CertificateDer<'static>> {
+    CertificateDer::pem_slice_iter(pem.as_bytes())
+        .next()
+        .ok_or_else(|| Error::invalid("no certificate in PEM"))?
+        .map_err(|_| Error::invalid("bad certificate PEM"))
+}
+
+/// SHA-256 of a DER certificate, lower-case hex.
+pub fn fingerprint_der(der: &[u8]) -> String {
+    hex::encode(ring::digest::digest(&ring::digest::SHA256, der).as_ref())
+}
+
+impl Ca {
+    pub fn generate(cluster_name: &str) -> Result<Ca> {
+        let key = rcgen::KeyPair::generate().map_err(rcgen_err)?;
+        let mut params = rcgen::CertificateParams::new(Vec::<String>::new()).map_err(rcgen_err)?;
+        params.distinguished_name.push(
+            rcgen::DnType::CommonName,
+            format!("nca cluster CA {cluster_name}"),
+        );
+        params.is_ca = rcgen::IsCa::Ca(rcgen::BasicConstraints::Constrained(0));
+        params.key_usages = vec![
+            rcgen::KeyUsagePurpose::KeyCertSign,
+            rcgen::KeyUsagePurpose::CrlSign,
+            rcgen::KeyUsagePurpose::DigitalSignature,
+        ];
+        let cert = params.self_signed(&key).map_err(rcgen_err)?;
+        Ok(Ca {
+            cert_pem: cert.pem(),
+            key_pem: key.serialize_pem(),
+        })
+    }
+    pub fn fingerprint(&self) -> String {
+        match first_cert_der(&self.cert_pem) {
+            Ok(der) => fingerprint_der(der.as_ref()),
+            Err(_) => String::new(),
+        }
+    }
+    /// Issues a machine certificate whose subject names the machine id; used for both
+    /// server and client auth on the peer API.
+    pub fn issue(&self, id: MachineId, sans: &[std::net::IpAddr]) -> Result<MachineCert> {
+        let ca_key = rcgen::KeyPair::from_pem(&self.key_pem).map_err(rcgen_err)?;
+        let issuer = rcgen::Issuer::from_ca_cert_pem(&self.cert_pem, ca_key).map_err(rcgen_err)?;
+        let key = rcgen::KeyPair::generate().map_err(rcgen_err)?;
+        let mut params =
+            rcgen::CertificateParams::new(vec![PEER_SERVER_NAME.to_string(), format!("m{id}.nca")])
+                .map_err(rcgen_err)?;
+        for ip in sans {
+            params
+                .subject_alt_names
+                .push(rcgen::SanType::IpAddress(*ip));
+        }
+        params
+            .distinguished_name
+            .push(rcgen::DnType::CommonName, id.to_string());
+        params.is_ca = rcgen::IsCa::ExplicitNoCa;
+        params.key_usages = vec![
+            rcgen::KeyUsagePurpose::DigitalSignature,
+            rcgen::KeyUsagePurpose::KeyEncipherment,
+        ];
+        params.extended_key_usages = vec![
+            rcgen::ExtendedKeyUsagePurpose::ServerAuth,
+            rcgen::ExtendedKeyUsagePurpose::ClientAuth,
+        ];
+        let mut serial = [0u8; 16];
+        serial.copy_from_slice(&random_bytes::<16>());
+        serial[0] &= 0x7f;
+        params.serial_number = Some(rcgen::SerialNumber::from_slice(&serial));
+        // RFC 5280 4.2.1.1: a certificate not self-signed carries the Authority Key Identifier.
+        // Strict verifiers (Python 3.13+ sets VERIFY_X509_STRICT by default) reject a leaf
+        // without it, so the SDK and any `ssl.create_default_context()` client could not
+        // talk to the admin API on port 7400.
+        params.use_authority_key_identifier_extension = true;
+        let cert = params.signed_by(&key, &issuer).map_err(rcgen_err)?;
+        Ok(MachineCert {
+            cert_pem: cert.pem(),
+            key_pem: key.serialize_pem(),
+        })
+    }
+}
+
+#[derive(Clone)]
+pub struct MachineCert {
+    pub cert_pem: String,
+    pub key_pem: String,
+}
+
+/// The machine's identity once enrolled.
+#[derive(Clone)]
+pub struct Identity {
+    pub machine: MachineId,
+    pub install_id: uuid::Uuid,
+    pub cluster: uuid::Uuid,
+    pub cert: MachineCert,
+    pub keys: ClusterKeys,
+}
+
+/// rustls configs for the TLS listener (admin API: optional client cert; peer API: cluster
+/// client cert required) and for dialling peers.
+#[derive(Clone)]
+pub struct PeerTls {
+    pub server: Arc<rustls::ServerConfig>,
+    pub client: Arc<rustls::ClientConfig>,
+}
+
+fn provider() -> Arc<rustls::crypto::CryptoProvider> {
+    Arc::new(rustls::crypto::ring::default_provider())
+}
+
+fn tls_err(e: impl std::fmt::Display) -> Error {
+    Error::internal(format!("tls: {e}"))
+}
+
+impl PeerTls {
+    pub fn new(identity: &Identity) -> Result<PeerTls> {
+        let ca_der = first_cert_der(&identity.keys.ca.cert_pem)?;
+        let mut roots = rustls::RootCertStore::empty();
+        roots.add(ca_der.clone()).map_err(tls_err)?;
+        let roots = Arc::new(roots);
+        let leaf = first_cert_der(&identity.cert.cert_pem)?;
+        // The CA goes in the chain too: a joiner pins it by fingerprint.
+        let chain = vec![leaf, ca_der];
+        let key = PrivateKeyDer::from_pem_slice(identity.cert.key_pem.as_bytes())
+            .map_err(|_| Error::invalid("bad machine key PEM"))?;
+
+        // Peer routes require a verified client certificate; the admin API on the same port
+        // does not, so the verifier accepts anonymous clients and the router checks.
+        let client_verifier =
+            rustls::server::WebPkiClientVerifier::builder_with_provider(roots.clone(), provider())
+                .allow_unauthenticated()
+                .build()
+                .map_err(tls_err)?;
+        let mut server = rustls::ServerConfig::builder_with_provider(provider())
+            .with_safe_default_protocol_versions()
+            .map_err(tls_err)?
+            .with_client_cert_verifier(client_verifier)
+            .with_single_cert(chain.clone(), key.clone_key())
+            .map_err(tls_err)?;
+        server.alpn_protocols = vec![b"http/1.1".to_vec()];
+
+        let mut client = rustls::ClientConfig::builder_with_provider(provider())
+            .with_safe_default_protocol_versions()
+            .map_err(tls_err)?
+            .with_root_certificates(roots)
+            .with_client_auth_cert(chain, key)
+            .map_err(tls_err)?;
+        client.alpn_protocols = vec![b"http/1.1".to_vec()];
+        Ok(PeerTls {
+            server: Arc::new(server),
+            client: Arc::new(client),
+        })
+    }
+    /// The machine id in a verified peer certificate.
+    pub fn peer_machine(cert_der: &[u8]) -> Result<MachineId> {
+        let (_, cert) = x509_parser::parse_x509_certificate(cert_der)
+            .map_err(|_| Error::unauthenticated("bad peer certificate"))?;
+        let cn = cert
+            .subject()
+            .iter_common_name()
+            .next()
+            .and_then(|cn| cn.as_str().ok())
+            .ok_or_else(|| Error::unauthenticated("peer certificate names no machine"))?;
+        cn.parse()
+            .map_err(|_| Error::unauthenticated("peer certificate names no machine"))
+    }
+}
+
+/// Client config for a joiner: no client certificate, and the server chain must contain the
+/// CA whose SHA-256 is `ca_fingerprint` and be signed by it.
+pub fn pinned_client_config(ca_fingerprint: &str) -> Result<Arc<rustls::ClientConfig>> {
+    let verifier = Arc::new(PinnedCa {
+        fingerprint: ca_fingerprint.to_ascii_lowercase(),
+        provider: provider(),
+    });
+    let mut client = rustls::ClientConfig::builder_with_provider(provider())
+        .with_safe_default_protocol_versions()
+        .map_err(tls_err)?
+        .dangerous()
+        .with_custom_certificate_verifier(verifier)
+        .with_no_client_auth();
+    client.alpn_protocols = vec![b"http/1.1".to_vec()];
+    Ok(Arc::new(client))
+}
+
+/// Client config trusting the cluster CA only, without a client certificate (contexts, CLI).
+pub fn ca_client_config(ca_pem: &str) -> Result<Arc<rustls::ClientConfig>> {
+    let mut roots = rustls::RootCertStore::empty();
+    roots.add(first_cert_der(ca_pem)?).map_err(tls_err)?;
+    let mut client = rustls::ClientConfig::builder_with_provider(provider())
+        .with_safe_default_protocol_versions()
+        .map_err(tls_err)?
+        .with_root_certificates(roots)
+        .with_no_client_auth();
+    client.alpn_protocols = vec![b"http/1.1".to_vec()];
+    Ok(Arc::new(client))
+}
+
+#[derive(Debug)]
+struct PinnedCa {
+    fingerprint: String,
+    provider: Arc<rustls::crypto::CryptoProvider>,
+}
+
+impl rustls::client::danger::ServerCertVerifier for PinnedCa {
+    fn verify_server_cert(
+        &self,
+        end_entity: &CertificateDer<'_>,
+        intermediates: &[CertificateDer<'_>],
+        server_name: &ServerName<'_>,
+        ocsp_response: &[u8],
+        now: UnixTime,
+    ) -> std::result::Result<rustls::client::danger::ServerCertVerified, rustls::Error> {
+        let ca = intermediates
+            .iter()
+            .find(|c| {
+                ct_eq(
+                    fingerprint_der(c.as_ref()).as_bytes(),
+                    self.fingerprint.as_bytes(),
+                )
+            })
+            .ok_or(rustls::Error::InvalidCertificate(
+                rustls::CertificateError::UnknownIssuer,
+            ))?;
+        let mut roots = rustls::RootCertStore::empty();
+        roots.add(ca.clone().into_owned()).map_err(|_| {
+            rustls::Error::InvalidCertificate(rustls::CertificateError::BadEncoding)
+        })?;
+        let inner = rustls::client::WebPkiServerVerifier::builder_with_provider(
+            Arc::new(roots),
+            self.provider.clone(),
+        )
+        .build()
+        .map_err(|e| rustls::Error::General(e.to_string()))?;
+        inner.verify_server_cert(end_entity, &[], server_name, ocsp_response, now)
+    }
+    fn verify_tls12_signature(
+        &self,
+        message: &[u8],
+        cert: &CertificateDer<'_>,
+        dss: &rustls::DigitallySignedStruct,
+    ) -> std::result::Result<rustls::client::danger::HandshakeSignatureValid, rustls::Error> {
+        rustls::crypto::verify_tls12_signature(
+            message,
+            cert,
+            dss,
+            &self.provider.signature_verification_algorithms,
+        )
+    }
+    fn verify_tls13_signature(
+        &self,
+        message: &[u8],
+        cert: &CertificateDer<'_>,
+        dss: &rustls::DigitallySignedStruct,
+    ) -> std::result::Result<rustls::client::danger::HandshakeSignatureValid, rustls::Error> {
+        rustls::crypto::verify_tls13_signature(
+            message,
+            cert,
+            dss,
+            &self.provider.signature_verification_algorithms,
+        )
+    }
+    fn supported_verify_schemes(&self) -> Vec<rustls::SignatureScheme> {
+        self.provider
+            .signature_verification_algorithms
+            .supported_schemes()
+    }
+}
+
+/// 32-byte data key; AES-256-GCM, random 96-bit nonce prefixed to the ciphertext.
+#[derive(Clone)]
+pub struct DataKey(pub [u8; 32]);
+
+impl std::fmt::Debug for DataKey {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("DataKey(..)")
+    }
+}
+
+const NONCE_LEN: usize = 12;
+
+impl DataKey {
+    pub fn generate() -> DataKey {
+        DataKey(random_bytes::<32>())
+    }
+    fn key(&self) -> Result<ring::aead::LessSafeKey> {
+        let unbound = ring::aead::UnboundKey::new(&ring::aead::AES_256_GCM, &self.0)
+            .map_err(|_| Error::internal("data key rejected"))?;
+        Ok(ring::aead::LessSafeKey::new(unbound))
+    }
+    pub fn seal(&self, plaintext: &[u8]) -> Result<Vec<u8>> {
+        let nonce_bytes = random_bytes::<NONCE_LEN>();
+        let nonce = ring::aead::Nonce::assume_unique_for_key(nonce_bytes);
+        let mut buf = plaintext.to_vec();
+        self.key()?
+            .seal_in_place_append_tag(nonce, ring::aead::Aad::empty(), &mut buf)
+            .map_err(|_| Error::internal("seal failed"))?;
+        let mut out = Vec::with_capacity(NONCE_LEN + buf.len());
+        out.extend_from_slice(&nonce_bytes);
+        out.extend_from_slice(&buf);
+        Ok(out)
+    }
+    pub fn open(&self, ciphertext: &[u8]) -> Result<Vec<u8>> {
+        if ciphertext.len() < NONCE_LEN + ring::aead::AES_256_GCM.tag_len() {
+            return Err(Error::invalid("sealed value too short"));
+        }
+        let (nonce_bytes, body) = ciphertext.split_at(NONCE_LEN);
+        let mut n = [0u8; NONCE_LEN];
+        n.copy_from_slice(nonce_bytes);
+        let nonce = ring::aead::Nonce::assume_unique_for_key(n);
+        let mut buf = body.to_vec();
+        let plain = self
+            .key()?
+            .open_in_place(nonce, ring::aead::Aad::empty(), &mut buf)
+            .map_err(|_| Error::invalid("sealed value does not open with the data key"))?;
+        Ok(plain.to_vec())
+    }
+}
+
+/// 32-byte gossip key; HMAC-SHA256 over SWIM packets.
+#[derive(Clone)]
+pub struct GossipKey(pub [u8; 32]);
+
+impl std::fmt::Debug for GossipKey {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("GossipKey(..)")
+    }
+}
+
+impl GossipKey {
+    pub fn generate() -> GossipKey {
+        GossipKey(random_bytes::<32>())
+    }
+    /// 32-byte tag.
+    pub fn sign(&self, packet: &[u8]) -> [u8; 32] {
+        let key = ring::hmac::Key::new(ring::hmac::HMAC_SHA256, &self.0);
+        let tag = ring::hmac::sign(&key, packet);
+        let mut out = [0u8; 32];
+        out.copy_from_slice(tag.as_ref());
+        out
+    }
+    pub fn verify(&self, packet: &[u8], tag: &[u8]) -> bool {
+        let key = ring::hmac::Key::new(ring::hmac::HMAC_SHA256, &self.0);
+        ring::hmac::verify(&key, packet, tag).is_ok()
+    }
+}
+
+/// 32 raw bytes from base64 (keys in `JoinResponse` and `local.db`).
+pub(crate) fn key32_from_b64(s: &str) -> Result<[u8; 32]> {
+    let v = base64::engine::general_purpose::STANDARD
+        .decode(s.trim())
+        .map_err(|_| Error::invalid("bad key encoding"))?;
+    <[u8; 32]>::try_from(v.as_slice()).map_err(|_| Error::invalid("key is not 32 bytes"))
+}
+
+pub(crate) fn b64(bytes: &[u8]) -> String {
+    base64::engine::general_purpose::STANDARD.encode(bytes)
+}

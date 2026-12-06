@@ -1,0 +1,418 @@
+"""HTTP/1.1 + JSON over TLS to the admin API. Plan: Contracts, Decisions ("Admin API").
+
+- Several endpoints with failover: one reachable endpoint is enough. The last endpoint that
+  answered is tried first.
+- Every write (``PUT``, ``POST``, ``DELETE``) carries an ``Idempotency-Key``, the same on
+  every retry of that call, so a retry after a lost answer is applied once (rule
+  "Idempotency keys"). ``expected_revision`` travels as ``If-Match``.
+- Lists page lazily with ``limit`` and ``page_token``; streams are newline-delimited JSON.
+"""
+
+from __future__ import annotations
+
+import http.client
+import json
+import socket
+import ssl
+import threading
+import time
+import uuid
+from typing import Any, Callable, Dict, Generic, Iterator, List, Optional, Tuple, TypeVar
+from urllib.parse import quote, urlencode, urlsplit
+
+from ._version import __version__ as _version
+from .credentials import Credentials
+from .errors import (
+    ContainerAppsError,
+    TransportError,
+    UnavailableError,
+    UnknownOutcomeError,
+    error_from_response,
+)
+
+__all__ = ["Transport", "ListResult", "seg"]
+
+T = TypeVar("T")
+
+DEFAULT_PORT = 7400
+DEFAULT_TIMEOUT = 30.0
+PAGE_LIMIT = 100
+MAX_BODY = 64 * 1024 * 1024
+MAX_LINE = 16 * 1024 * 1024
+_WRITE = {"PUT", "POST", "DELETE", "PATCH"}
+
+
+def seg(name: Any) -> str:
+    """One URL path segment."""
+    return quote(str(name), safe="")
+
+
+def _parse_endpoint(ep: str) -> Tuple[str, int]:
+    s = ep.strip()
+    if "://" not in s:
+        s = "https://" + s
+    u = urlsplit(s)
+    if u.scheme != "https":
+        raise TransportError(f"endpoint {ep!r}: only https is supported")
+    if not u.hostname:
+        raise TransportError(f"bad endpoint {ep!r}")
+    try:
+        port = u.port or DEFAULT_PORT
+    except ValueError:
+        raise TransportError(f"bad endpoint {ep!r}") from None
+    return u.hostname, port
+
+
+class _Sent(Exception):
+    """The request left this process and no answer came back."""
+
+
+class Transport:
+    def __init__(self, endpoints: List[str], credentials: Credentials, timeout: float = DEFAULT_TIMEOUT) -> None:
+        if isinstance(endpoints, str):
+            endpoints = [endpoints]
+        if not endpoints:
+            raise TransportError("at least one endpoint is needed")
+        self.endpoints = [str(e) for e in endpoints]
+        self._addrs = [_parse_endpoint(e) for e in self.endpoints]
+        self.credentials = credentials
+        self.timeout = float(timeout)
+        self._ctx = ssl.create_default_context()
+        pem = credentials.ca_pem()
+        if pem:
+            self._ctx = ssl.create_default_context(cadata=pem)
+        self._preferred = 0
+        self._lock = threading.Lock()
+        self._conn: Optional[http.client.HTTPSConnection] = None
+        self._conn_index = -1
+        self._closed = False
+
+    # ── connections ──────────────────────────────────────────────────────────────────
+    def close(self) -> None:
+        with self._lock:
+            self._closed = True
+            self._drop()
+
+    def _drop(self) -> None:
+        if self._conn is not None:
+            try:
+                self._conn.close()
+            except OSError:
+                pass
+        self._conn = None
+        self._conn_index = -1
+
+    def _new_conn(self, i: int, timeout: Optional[float]) -> http.client.HTTPSConnection:
+        host, port = self._addrs[i]
+        conn = http.client.HTTPSConnection(host, port, context=self._ctx, timeout=timeout)
+        conn.connect()  # raises OSError / ssl.SSLError
+        return conn
+
+    def _order(self) -> List[int]:
+        n = len(self._addrs)
+        return [(self._preferred + k) % n for k in range(n)]
+
+    def _headers(self, body: Optional[bytes], extra: Dict[str, str]) -> Dict[str, str]:
+        h = {
+            "Accept": "application/json",
+            "User-Agent": f"nabedra-container-apps-python/{_version}",
+        }
+        if self.credentials.token:
+            h["Authorization"] = f"Bearer {self.credentials.token}"
+        if body is not None:
+            h["Content-Type"] = "application/json"
+        h.update(extra)
+        return h
+
+    # ── one exchange ─────────────────────────────────────────────────────────────────
+    def _exchange(self, i: int, method: str, path: str, body: Optional[bytes],
+                  headers: Dict[str, str]) -> Tuple[int, bytes]:
+        """Sends on endpoint ``i`` reusing the kept-alive connection. Raises ``OSError`` if
+        nothing was sent, ``_Sent`` if the request went out and the answer was lost."""
+        reused = self._conn is not None and self._conn_index == i
+        for attempt in (0, 1):
+            if self._conn is None or self._conn_index != i:
+                self._drop()
+                self._conn = self._new_conn(i, self.timeout)
+                self._conn_index = i
+            conn = self._conn
+            try:
+                conn.request(method, path, body=body, headers=headers)
+            except (OSError, http.client.HTTPException) as e:
+                self._drop()
+                if reused and attempt == 0:
+                    reused = False
+                    continue  # stale kept-alive connection: once more on a fresh one
+                raise OSError(str(e)) from None
+            try:
+                resp = conn.getresponse()
+                data = resp.read(MAX_BODY + 1)
+            except (OSError, http.client.HTTPException) as e:
+                self._drop()
+                if reused and attempt == 0 and isinstance(
+                    e, (http.client.RemoteDisconnected, ConnectionResetError, BrokenPipeError)
+                ):
+                    # The server closed an idle kept-alive connection. Sending again is safe
+                    # for a write too: it carries the same Idempotency-Key.
+                    reused = False
+                    continue
+                raise _Sent(str(e)) from None
+            if len(data) > MAX_BODY:
+                self._drop()
+                raise TransportError("answer too large")
+            if resp.will_close:
+                self._drop()
+            return resp.status, data
+        raise OSError("unreachable")  # pragma: no cover
+
+    @staticmethod
+    def _decode(status: int, data: bytes) -> Any:
+        if not data:
+            return None
+        try:
+            return json.loads(data.decode("utf-8"))
+        except (UnicodeDecodeError, ValueError):
+            if status >= 400:
+                return None
+            raise TransportError(f"answer is not JSON (HTTP {status})") from None
+
+    # ── requests ─────────────────────────────────────────────────────────────────────
+    def request(self, method: str, path: str, body: Any = None, *, params: Optional[Dict[str, Any]] = None,
+                if_match: Optional[int] = None, idempotency_key: Optional[str] = None) -> Any:
+        """One API call with failover. Returns the decoded JSON (``None`` for an empty answer)."""
+        method = method.upper()
+        url = path + _query(params)
+        payload = None if body is None else json.dumps(body, separators=(",", ":")).encode("utf-8")
+        extra: Dict[str, str] = {}
+        if if_match is not None:
+            extra["If-Match"] = str(int(if_match))
+        key: Optional[str] = None
+        if method in _WRITE:
+            key = idempotency_key or str(uuid.uuid4())
+            extra["Idempotency-Key"] = key
+        headers = self._headers(payload, extra)
+
+        sent = False
+        last: Optional[BaseException] = None
+        unknown_retried = False
+        with self._lock:
+            if self._closed:
+                raise TransportError("the cluster connection is closed")
+            order = self._order()
+            k = 0
+            while k < len(order):
+                i = order[k]
+                try:
+                    status, data = self._exchange(i, method, url, payload, headers)
+                except _Sent as e:
+                    sent, last = True, e
+                    k += 1
+                    continue
+                except (OSError, ssl.SSLError, http.client.HTTPException) as e:
+                    last = e
+                    k += 1
+                    continue
+                decoded = self._decode(status, data)
+                if status < 400:
+                    self._preferred = i
+                    return decoded
+                err = error_from_response(status, decoded)
+                if isinstance(err, UnavailableError) and k + 1 < len(order):
+                    last = err  # no leader reachable from that endpoint: try the next one
+                    k += 1
+                    continue
+                if isinstance(err, UnknownOutcomeError) and key is not None and not unknown_retried:
+                    unknown_retried = True  # same key: applied once, or the stored answer
+                    time.sleep(0.2)
+                    continue
+                if isinstance(err, UnknownOutcomeError):
+                    err.idempotency_key = key
+                self._preferred = i
+                raise err
+        if isinstance(last, ContainerAppsError):
+            raise last
+        if sent and key is not None:
+            raise UnknownOutcomeError(
+                f"{method} {path}: the request was sent and no answer came back ({last}); "
+                "retrying is safe", idempotency_key=key)
+        raise TransportError(f"no endpoint reachable ({', '.join(self.endpoints)}): {last}")
+
+    def get(self, path: str, **params: Any) -> Any:
+        return self.request("GET", path, params=params)
+
+    def paginate(self, path: str, factory: Callable[[Any], T], params: Optional[Dict[str, Any]] = None,
+                 limit: int = PAGE_LIMIT) -> "ListResult[T]":
+        return ListResult(self, path, factory, dict(params or {}), limit)
+
+    # ── streams ──────────────────────────────────────────────────────────────────────
+    def stream(self, path: str, params: Optional[Dict[str, Any]] = None,
+               read_timeout: Optional[float] = None) -> Iterator[bytes]:
+        """Newline-delimited lines of a streaming ``GET``, on a dedicated connection.
+
+        The first endpoint that answers serves the stream. ``read_timeout`` bounds the wait
+        for each line (``None`` waits as long as the server keeps the stream open)."""
+        url = path + _query(params)
+        headers = self._headers(None, {"Accept": "application/x-ndjson"})
+        last: Optional[BaseException] = None
+        for i in self._order():
+            try:
+                conn = self._new_conn(i, self.timeout)
+                conn.request("GET", url, headers=headers)
+                resp = conn.getresponse()
+            except (OSError, ssl.SSLError, http.client.HTTPException) as e:
+                last = e
+                continue
+            if resp.status >= 400:
+                data = resp.read(MAX_BODY)
+                conn.close()
+                err = error_from_response(resp.status, self._decode(resp.status, data))
+                if isinstance(err, UnavailableError):
+                    last = err
+                    continue
+                raise err
+            self._preferred = i
+            return _lines(conn, resp, read_timeout)
+        if isinstance(last, ContainerAppsError):
+            raise last
+        raise TransportError(f"no endpoint reachable ({', '.join(self.endpoints)}): {last}")
+
+
+def _lines(conn: http.client.HTTPSConnection, resp: http.client.HTTPResponse,
+           read_timeout: Optional[float]) -> Iterator[bytes]:
+    try:
+        if conn.sock is not None:
+            conn.sock.settimeout(read_timeout)
+        while True:
+            try:
+                line = resp.readline(MAX_LINE + 1)
+            except socket.timeout:
+                raise TransportError("stream idle past its timeout") from None
+            except (OSError, http.client.HTTPException) as e:
+                raise TransportError(f"stream broken: {e}") from None
+            if not line:
+                return
+            if len(line) > MAX_LINE:
+                raise TransportError("stream line too long")
+            line = line.rstrip(b"\r\n")
+            if line:
+                yield line
+    finally:
+        conn.close()
+
+
+def _query(params: Optional[Dict[str, Any]]) -> str:
+    if not params:
+        return ""
+    items: List[Tuple[str, str]] = []
+    for k, v in params.items():
+        if v is None:
+            continue
+        if isinstance(v, bool):
+            v = "1" if v else "0"
+        elif isinstance(v, (list, tuple, set)):
+            v = ",".join(str(x) for x in v)
+        elif isinstance(v, dict):
+            v = ",".join(f"{a}={b}" for a, b in v.items())
+        items.append((k, str(v)))
+    return ("?" + urlencode(items)) if items else ""
+
+
+class ListResult(Generic[T]):
+    """A lazily paged list: iterate it, index it, ``len()`` it. Pages are fetched on demand
+    with ``limit`` and ``page_token`` and kept, so iterating twice does not refetch."""
+
+    def __init__(self, transport: Optional[Transport], path: str, factory: Callable[[Any], T],
+                 params: Dict[str, Any], limit: int, keep: Optional[Callable[[T], bool]] = None) -> None:
+        self._t = transport
+        self._path = path
+        self._factory = factory
+        self._params = params
+        self._limit = limit
+        self._keep = keep
+        self._items: List[T] = []
+        self._token: Optional[str] = None
+        self._done = transport is None
+
+    @classmethod
+    def of(cls, items: List[T]) -> "ListResult[T]":
+        r: ListResult[T] = cls(None, "", lambda x: x, {}, 0)
+        r._items = list(items)
+        return r
+
+    def _fetch(self) -> None:
+        assert self._t is not None
+        params = dict(self._params)
+        params["limit"] = self._limit
+        if self._token:
+            params["page_token"] = self._token
+        data = self._t.request("GET", self._path, params=params)
+        if isinstance(data, list):
+            raw, token = data, None
+        elif isinstance(data, dict):
+            raw = data.get("items")
+            if raw is None:
+                raw = next((v for v in data.values() if isinstance(v, list)), [])
+            token = data.get("next_page_token")
+        else:
+            raw, token = [], None
+        for x in raw:
+            item = self._factory(x)
+            if self._keep is None or self._keep(item):
+                self._items.append(item)
+        if not token or token == self._token:
+            self._done = True
+        self._token = token
+
+    def __iter__(self) -> Iterator[T]:
+        i = 0
+        while True:
+            while i < len(self._items):
+                yield self._items[i]
+                i += 1
+            if self._done:
+                return
+            self._fetch()
+
+    def all(self) -> List[T]:
+        while not self._done:
+            self._fetch()
+        return list(self._items)
+
+    def __len__(self) -> int:
+        return len(self.all())
+
+    def __getitem__(self, i: int) -> T:
+        if isinstance(i, slice) or i < 0:
+            return self.all()[i]
+        while i >= len(self._items) and not self._done:
+            self._fetch()
+        return self._items[i]
+
+    def __bool__(self) -> bool:
+        while not self._items and not self._done:
+            self._fetch()
+        return bool(self._items)
+
+    def first(self) -> Optional[T]:
+        return self[0] if self else None
+
+    def __repr__(self) -> str:
+        more = "" if self._done else ", ..."
+        return f"ListResult({self._items!r}{more})"
+
+
+def filtered(source: Iterator[T], keep: Callable[[T], bool]) -> "ListResult[T]":
+    """A lazy list over another iterator (client-side filtering across collections)."""
+    it = iter(source)
+
+    class _Gen(ListResult[T]):
+        def _fetch(self) -> None:
+            for x in it:
+                if keep(x):
+                    self._items.append(x)
+                    return
+            self._done = True
+
+    r: ListResult[T] = _Gen(None, "", lambda x: x, {}, 0)
+    r._done = False
+    return r

@@ -1,0 +1,92 @@
+[package]
+name = "nabedra-container-apps"
+version = "1.0.0"
+edition = "2024"
+rust-version = "1.94.1"
+license = "MIT"
+description = "A lightweight container orchestrator: one binary (nca) that is daemon and CLI on every machine, with Raft state, SWIM membership, a routed overlay and Caddy ingress."
+repository = "https://github.com/nabedra/container-apps"
+homepage = "https://github.com/nabedra/container-apps"
+documentation = "https://docs.rs/nabedra-container-apps"
+readme = "../README.md"
+keywords = ["containers", "orchestrator", "docker", "raft", "cluster"]
+categories = ["command-line-utilities", "network-programming"]
+
+[lib]
+name = "nabedra_container_apps"
+path = "src/lib.rs"
+
+[[bin]]
+name = "nca"
+path = "src/main.rs"
+
+# Every dependency is pinned exactly. Shared crates use the nabedra-database pins and feature
+# sets (plan, "Decisions"); new crates are pinned to the latest release at scaffold time.
+# Implementers never edit this file: ask the integrator.
+[features]
+integration-faults = []
+
+[dependencies]
+# Runtime and consensus
+tokio = { version = "=1.54.1", features = ["macros", "rt-multi-thread", "sync", "time", "net", "signal", "io-util", "io-std", "fs", "process"] }
+openraft = { version = "=0.10.0", default-features = false, features = ["tokio-rt", "serde"] }
+# openraft 0.10.0 does not compile against openraft-rt 0.10.2 (async `peek`); pinned to the
+# sibling's lock so `cargo install` without --locked resolves the same set.
+openraft-rt = "=0.10.0"
+openraft-rt-tokio = "=0.10.0"
+openraft-macros = "=0.10.0"
+async-trait = "=0.1.92"
+futures-util = { version = "=0.3.34", default-features = false, features = ["std"] }
+bytes = "=1.12.1"
+
+# State
+rusqlite = { version = "=0.43.0", features = ["bundled"] }
+
+# TLS, crypto, certificates
+rustls = { version = "=0.23.46", default-features = false, features = ["ring", "std", "tls12"] }
+ring = "=0.17.14"
+tokio-rustls = { version = "=0.26.6", default-features = false, features = ["tls12", "ring"] }
+rustls-native-certs = "=0.8.5"
+rcgen = { version = "=0.14.11", default-features = false, features = ["crypto", "ring", "pem", "x509-parser"] }
+x509-parser = "=0.18.1"
+
+# HTTP: admin API, peer RPC, Docker Engine over its Unix socket, Caddy admin API, webhooks
+hyper = { version = "=1.12.0", default-features = false, features = ["client", "server", "http1"] }
+hyper-util = { version = "=0.1.21", default-features = false, features = ["client-legacy", "server", "http1", "tokio"] }
+http-body-util = "=0.1.5"
+axum = { version = "=0.8.9", default-features = false, features = ["http1", "tokio", "json", "query"] }
+
+# CLI, serialisation, ids, encodings
+clap = { version = "=4.6.7", features = ["derive"] }
+serde = { version = "=1.0.229", features = ["derive"] }
+serde_json = { version = "=1.0.154", features = ["raw_value"] }
+uuid = { version = "=1.29.2", features = ["serde", "v4"] }
+base64 = "=0.23.1"
+hex = "=0.4.3"
+rand = "=0.10.4"
+ipnet = { version = "=2.12.3", features = ["serde"] }
+libc = "=0.2.191"
+
+# Time and crons
+chrono = { version = "=0.4.45", default-features = false, features = ["std", "clock", "serde"] }
+chrono-tz = "=0.10.4"
+cron = "=0.17.0"
+
+# Logging
+tracing = "=0.1.44"
+tracing-subscriber = { version = "=0.3.23", default-features = false, features = ["fmt", "registry", "std"] }
+
+[dev-dependencies]
+tempfile = "=3.27.0"
+
+[profile.release]
+lto = "thin"
+codegen-units = 4
+
+# `cargo test` builds optimised code, as the shipped binary is. T5 runs 203 nodes in one
+# process on four cores: measured twice, unoptimised code lagged 40-190 ms on the shared
+# runtime under that load, optimised code about 1 ms. Assertions and overflow checks stay on.
+[profile.test]
+opt-level = 2
+debug-assertions = true
+overflow-checks = true

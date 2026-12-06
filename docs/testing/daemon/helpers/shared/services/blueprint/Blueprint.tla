@@ -23,6 +23,9 @@ CONSTANTS
     Runtime,          \* rollout workload switch
     MaxStartFailures, \* failed start and same-allocation retry
     C,                \* clients (at least two)
+    Ingress,          \* distinct reachable receiving nodes for the two clients
+    InitialLeaders,   \* partition of the initial leader choices for exhaustive controls
+    Successor,        \* representative for the final transfer
     SecretRefs,       \* pods that reference the one secret
     BP0, BP1,         \* the initial two revisions; BP1 is the committed state
     Blueprints,       \* blueprints the clients may apply
@@ -32,6 +35,8 @@ CONSTANTS
     MaxLeaderChanges, \* fault budget: leader change
     MaxTimeouts,      \* fault budget: a client gets no answer (unknown outcome)
     MaxDuplicates,    \* fault budget: a request is delivered and proposed twice
+    MaxExpirations,   \* replicated retention expiry budget
+    RetainWitnessLog, \* show every delivery in reachability counterexamples
     Mutant            \* "none" in the baselines
 
 \* "absent": a sentinel spec (TLC compares records only with records)
@@ -63,7 +68,9 @@ VARIABLES
     creq,       \* the client's current request
     planned,    \* revision the client's last plan saw (0: none)
     \* fault counters
-    timeouts, dups,
+    timeouts, dups, expirations,
+    entryLog,   \* committed delivery order in witness configurations
+    audit,      \* inductive prefix check in every configuration
     \* ghosts: what clients observed and what took effect
     answers,    \* answers clients received: success, conflict, not_found, unknown
     commits,    \* times each request took effect in apply
@@ -77,12 +84,15 @@ leaderv   == <<leader, deposed, lchanges, stale, staleRev>>
 clientv   == <<cst, cur, creq, planned>>
 ghostv    == <<answers, commits, intent, pinned, pruned, rotationLog>>
 startv == <<started, allocated, startFailures>>
-vars == <<committed, leaderv, props, clientv, timeouts, dups, ghostv, startv>>
+vars == <<committed, leaderv, props, clientv, timeouts, dups, expirations, entryLog, audit, ghostv, startv>>
 
 Request == [c : C, n : 1..MaxReq, version : Nat, kind : {"apply", "rollback", "scale", "secret"},
             bp : Blueprints \cup {NoBp, BP0, BP1}, prune : BOOLEAN, exp : Nat, k : Nat,
             pod : Pods \cup {NoPod}, rep : Reps \cup {0}, base : Specs]
 Resp == [out : {"success", "conflict", "not_found"}, rev : Nat, created : BOOLEAN]
+Entry == [q : Request, resp : Resp, mode : {"fresh", "replay", "expire"},
+          after : Seq([R -> Specs \cup {Absent}]), rows : [R -> Specs \cup {Absent}],
+          term : Nat, queued : SUBSET Ids, replied : BOOLEAN, retry : BOOLEAN]
 
 TypeOK ==
     /\ res \in [R -> Specs \cup {Absent}]
@@ -99,6 +109,12 @@ TypeOK ==
     /\ cur \in [C -> 0..MaxReq] /\ planned \in [C -> Nat]
     /\ \A c \in C : cur[c] > 0 => creq[c] \in Request
     /\ timeouts \in 0..MaxTimeouts /\ dups \in 0..MaxDuplicates
+    /\ expirations \in 0..MaxExpirations
+    /\ entryLog \in Seq(Entry)
+    /\ audit.hist \in Seq([R -> Specs \cup {Absent}])
+    /\ audit.rows \in [R -> Specs \cup {Absent}]
+    /\ audit.keys \subseteq [id : Ids, resp : Resp]
+    /\ audit.cas \in BOOLEAN /\ audit.identicalApply \in BOOLEAN
     /\ commits \in [Ids -> Nat]
     /\ intent \in [Pods -> Specs]
     /\ pinned \subseteq (SecretRefs \X Nat \X Nat)
@@ -113,7 +129,7 @@ Init ==
     /\ sver = [r \in R |-> IF r \in SecretRefs THEN 1 ELSE 0]
     /\ hist = <<BP0, BP1>>
     /\ keys = {}
-    /\ leader \in Machines /\ deposed = leader
+    /\ leader \in InitialLeaders /\ deposed = leader
     /\ started = {} /\ allocated = {} /\ startFailures = 0 /\ rotationLog = <<>>
     /\ lchanges = 0 /\ stale = FALSE /\ staleRev = 0
     /\ props = {}
@@ -121,7 +137,10 @@ Init ==
     /\ cur = [c \in C |-> 0]
     /\ creq = [c \in C |-> NoPod]
     /\ planned = [c \in C |-> 0]
-    /\ timeouts = 0 /\ dups = 0
+    /\ timeouts = 0 /\ dups = 0 /\ expirations = 0
+    /\ entryLog = <<>>
+    /\ audit = [hist |-> <<BP0, BP1>>, rows |-> BP1, keys |-> {}, answers |-> {},
+                cas |-> TRUE, identicalApply |-> TRUE]
     /\ answers = {}
     /\ commits = [i \in Ids |-> 0]
     /\ intent = [p \in Pods |-> BP1[p]]
@@ -147,15 +166,14 @@ Send(c, q, srv) ==
     /\ cst[c] = "idle" /\ cur[c] < MaxReq /\ q.kind \in Kinds[c]
     /\ cur' = [cur EXCEPT ![c] = @ + 1]
     /\ creq' = [creq EXCEPT ![c] = q]
+    /\ planned' = IF cur'[c] = MaxReq THEN [planned EXCEPT ![c] = 0] ELSE planned
     /\ IF srv # deposed \/ ~stale
        THEN /\ props' = props \cup {[q |-> q, via |-> "orig"]}
             /\ cst' = [cst EXCEPT ![c] = "waiting"]
        ELSE /\ stale
             /\ cst' = [cst EXCEPT ![c] = "stale"]
             /\ UNCHANGED props
-    /\ UNCHANGED <<committed, leaderv, planned, timeouts, dups, ghostv, startv>>
-
-Servers == Machines
+    /\ UNCHANGED <<committed, leaderv, timeouts, dups, ghostv, startv>>
 
 \* B01: plan reads committed state and changes nothing committed.
 Plan(c, srv) ==
@@ -193,28 +211,83 @@ Seen(id) == \E e \in keys : e.id = id
 Stored(id) == (CHOOSE e \in keys : e.id = id).resp
 
 Answer(q, resp) == [id |-> <<q.c, q.n>>, kind |-> q.kind, exp |-> q.exp,
-                    out |-> resp.out, created |-> resp.created]
+                    out |-> resp.out, rev |-> resp.rev, created |-> resp.created]
 Unknown(q) == [id |-> <<q.c, q.n>>, kind |-> q.kind, exp |-> q.exp,
-               out |-> "unknown", created |-> FALSE]
+               out |-> "unknown", rev |-> 0, created |-> FALSE]
 
-\* The SDK retries a request with an unknown outcome, same Idempotency-Key, on
-\* the current leader. A key already committed is answered from the table.
+\* The retry submits the identical request. Retained key lookup happens during
+\* apply, even when the expected revision is now stale.
 Retry(c) ==
     LET q == creq[c] IN
     /\ cst[c] = "unknown"
-    /\ IF KeyHonoured(q) /\ Seen(<<c, q.n>>)
-       THEN /\ cst' = [cst EXCEPT ![c] = "idle"]
-            /\ answers' = answers \cup {Answer(q, Stored(<<c, q.n>>))}
-            /\ UNCHANGED props
-       ELSE /\ props' = props \cup {[q |-> q, via |-> "retry"]}
-            /\ cst' = [cst EXCEPT ![c] = "waiting"]
-            /\ UNCHANGED answers
-    /\ UNCHANGED <<committed, leaderv, cur, creq, planned, timeouts, dups,
-                   commits, intent, pinned, pruned, rotationLog, startv>>
+    /\ props' = props \cup {[q |-> q, via |-> "retry"]}
+    /\ cst' = [cst EXCEPT ![c] = "waiting"]
+    /\ UNCHANGED <<committed, leaderv, cur, creq, planned, timeouts, dups, ghostv, startv>>
 
 -----------------------------------------------------------------------------
 (* apply (Architecture "Writes"): each Commit* applies one proposal in one *)
 (* transaction and stores its response under its idempotency key.         *)
+
+RequestId(q) == <<q.c, q.n>>
+
+BpKinds == {"apply", "rollback"}
+
+\* The independent serial contract uses the revision and the resource rows at
+\* this log position. Its result checks the actual handler's reply and writes.
+ExpectedBlueprintEntry(q, resp, newHistory, newRows) ==
+    LET before == Len(hist)
+        staleWrite == q.exp # 0 /\ q.exp # before
+        missingTarget == q.kind = "rollback" /\ q.k > before
+        content == IF q.kind = "apply" THEN q.bp
+                   ELSE IF missingTarget THEN NoBp ELSE hist[q.k]
+        append == q.kind = "rollback" \/ content # hist[before]
+        dropOmitted == q.kind = "rollback" \/ q.prune
+        expectedRows == [r \in R |->
+            CASE content[r] # Absent -> content[r]
+              [] dropOmitted /\ ~(r \in Vols /\ res[r].keep) -> Absent
+              [] OTHER -> res[r]]
+    IN IF staleWrite \/ missingTarget
+       THEN /\ resp = [out |-> IF staleWrite THEN "conflict" ELSE "not_found",
+                       rev |-> before, created |-> FALSE]
+            /\ newHistory = hist /\ newRows = res
+       ELSE /\ resp = [out |-> "success", rev |-> before + (IF append THEN 1 ELSE 0), created |-> append]
+            /\ newHistory = IF append THEN Append(hist, content) ELSE hist
+            /\ newRows = expectedRows
+
+AuditDelivery(q, resp, mode, newHistory, newRows, replied) ==
+    LET id == RequestId(q)
+        retained == {entry \in audit.keys : entry.id = id}
+        valid == IF retained # {}
+                 THEN /\ mode = "replay" /\ [id |-> id, resp |-> resp] \in retained
+                      /\ newHistory = hist /\ newRows = res
+                 ELSE /\ mode = "fresh"
+                      /\ IF q.kind \in BpKinds THEN ExpectedBlueprintEntry(q, resp, newHistory, newRows)
+                         ELSE newHistory = hist
+        noAppend == (mode = "fresh" /\ q.kind = "apply" /\ q.bp = hist[Len(hist)])
+                    => newHistory = hist
+    IN audit' = [hist |-> newHistory, rows |-> newRows,
+                 keys |-> IF retained = {} THEN audit.keys \cup {[id |-> id, resp |-> resp]} ELSE audit.keys,
+                 answers |-> IF replied THEN audit.answers \cup {Answer(q, resp)} ELSE audit.answers,
+                 cas |-> audit.cas /\ valid, identicalApply |-> audit.identicalApply /\ noAppend]
+
+ObserveDelivery(q, resp, mode, newHistory, newRows, isRetry, replied) ==
+    IF RetainWitnessLog
+    THEN entryLog' = Append(entryLog, [
+             q |-> q, resp |-> resp, mode |-> mode, after |-> newHistory, rows |-> newRows,
+             term |-> IF q.exp > 0 THEN lchanges ELSE 0,
+             queued |-> IF mode = "fresh" /\ q.exp > 0
+                        THEN {RequestId(p.q) : p \in {r \in props : r.q.exp = q.exp /\ r.q.c # q.c}}
+                        ELSE {},
+             replied |-> replied, retry |-> isRetry /\ q.exp > 0])
+    ELSE UNCHANGED entryLog
+
+RecordDelivery(q, resp, mode, newHistory, newRows, isRetry) ==
+    LET replied == cst[q.c] = "waiting" /\ cur[q.c] = q.n IN
+    /\ AuditDelivery(q, resp, mode, newHistory, newRows, replied)
+    /\ ObserveDelivery(q, resp, mode, newHistory, newRows, isRetry, replied)
+
+RecordEntry(q, resp, mode, newHistory, newRows) ==
+    RecordDelivery(q, resp, mode, newHistory, newRows, FALSE)
 
 \* Deliver the response if the client is still waiting on that request.
 Reply(q, resp) ==
@@ -228,7 +301,11 @@ CommitKnownKey(p) ==
     /\ p \in props
     /\ KeyHonoured(p.q) /\ Seen(<<p.q.c, p.q.n>>)
     /\ props' = props \ {p}
-    /\ Reply(p.q, Stored(<<p.q.c, p.q.n>>))
+    /\ LET stored == Stored(RequestId(p.q))
+           resp == IF Mutant = "prefix_cas_before_retained_key" /\ p.q.exp # 0 /\ p.q.exp # Latest
+                   THEN [out |-> "conflict", rev |-> Latest, created |-> FALSE] ELSE stored
+       IN /\ Reply(p.q, resp)
+          /\ RecordDelivery(p.q, resp, "replay", hist, res, p.via = "retry")
     /\ UNCHANGED <<committed, leaderv, cur, creq, planned, timeouts, dups,
                    commits, intent, pinned, pruned, rotationLog, startv>>
 
@@ -253,15 +330,15 @@ NewSver(ng, sv) == [r \in R |-> IF r \in SecretRefs /\ ng[r] # gen[r] THEN sv EL
 Conditional(q) == q.kind = "apply" \/ Mutant # "prefix_rollback_without_if_match"
 ExpOK(q) == ~Conditional(q) \/ q.exp = 0 \/ q.exp = Latest
 
-\* B05: a blueprint equal to the latest revision's content adds no revision.
-Creates(content) == IF Mutant = "always_new_revision" THEN TRUE ELSE content # hist[Latest]
+\* B05: an apply equal to the latest canonical revision adds no revision.
+Creates(q, content) == q.kind = "rollback" \/ Mutant = "always_new_revision" \/ content # hist[Latest]
 
-\* Write a blueprint content (apply, or rollback's old content without prune).
+\* Write the desired content and reconcile live rows in the same log entry.
 WriteContent(q, content, prune) ==
     LET nr == NewRes(content, prune)
         ng == NewGen(nr)
         ns == NewSver(ng, secret)
-        cr == Creates(content)
+        cr == Creates(q, content)
         resp == [out |-> "success", rev |-> IF cr THEN Latest + 1 ELSE Latest, created |-> cr]
     IN /\ UNCHANGED <<rotationLog, startv>>
        /\ res' = nr /\ gen' = ng /\ sver' = ns
@@ -272,6 +349,7 @@ WriteContent(q, content, prune) ==
                   ELSE hist
        /\ keys' = keys \cup {[id |-> <<q.c, q.n>>, resp |-> resp]}
        /\ Reply(q, resp)
+       /\ RecordEntry(q, resp, "fresh", hist', nr)
        /\ commits' = [commits EXCEPT ![<<q.c, q.n>>] = @ + 1]
        /\ intent' = [x \in Pods |-> IF content[x] # Absent THEN content[x] ELSE intent[x]]
        /\ pinned' = pinned \cup Pins(nr, ng, ns)
@@ -284,6 +362,7 @@ Reject(q, out) ==
     LET resp == [out |-> out, rev |-> Latest, created |-> FALSE] IN
     /\ keys' = keys \cup {[id |-> <<q.c, q.n>>, resp |-> resp]}
     /\ Reply(q, resp)
+    /\ RecordEntry(q, resp, "fresh", hist, res)
     /\ UNCHANGED <<res, gen, sver, secret, hist, commits, intent, pinned, pruned, rotationLog, startv>>
 
 CommitApply(p) ==
@@ -297,7 +376,8 @@ CommitRollback(p) ==
     /\ Fresh(p) /\ p.q.kind = "rollback"
     /\ props' = props \ {p}
     /\ IF ExpOK(p.q) /\ p.q.k <= Latest
-       THEN WriteContent(p.q, hist[p.q.k], TRUE) ELSE Reject(p.q, "conflict")
+       THEN WriteContent(p.q, hist[p.q.k], TRUE)
+       ELSE Reject(p.q, IF ExpOK(p.q) THEN "not_found" ELSE "conflict")
     /\ UNCHANGED <<leaderv, cur, creq, planned, timeouts, dups>>
 
 \* B03: the imperative scale. Design-bug fix scale_full_spec: apply merges the
@@ -318,6 +398,7 @@ CommitScale(p) ==
        THEN /\ res' = nr /\ gen' = ng /\ sver' = nv
             /\ keys' = keys \cup {[id |-> <<q.c, q.n>>, resp |-> resp]}
             /\ Reply(q, resp)
+            /\ RecordEntry(q, resp, "fresh", hist, nr)
             /\ commits' = [commits EXCEPT ![<<q.c, q.n>>] = @ + 1]
             /\ intent' = [intent EXCEPT ![r] = [@ EXCEPT !.rep = q.rep]]
             /\ pinned' = pinned \cup Pins(nr, ng, nv)
@@ -341,6 +422,7 @@ CommitSecret(p) ==
     /\ secret' = version /\ rotationLog' = Append(rotationLog, version) /\ gen' = ng /\ sver' = nv
     /\ keys' = keys \cup {[id |-> <<q.c, q.n>>, resp |-> resp]}
     /\ Reply(q, resp)
+    /\ RecordEntry(q, resp, "fresh", hist, res)
     /\ commits' = [commits EXCEPT ![<<q.c, q.n>>] = @ + 1]
     /\ pinned' = pinned \cup Pins(res, ng, nv)
     /\ UNCHANGED <<res, hist, intent, pruned, leaderv, cur, creq, planned, timeouts, dups, startv>>
@@ -371,7 +453,12 @@ LeaderChange ==
     /\ lchanges < MaxLeaderChanges
     /\ lchanges' = lchanges + 1
     /\ stale' = TRUE /\ staleRev' = Latest
-    /\ deposed' = leader /\ leader' \in Machines \ {leader}
+    /\ deposed' = leader
+    \* With no transfer left, every successor forwards identically and only
+    \* the deposed node can be stale. Use one representative of that class.
+    /\ IF lchanges' = MaxLeaderChanges
+       THEN leader' = Successor[leader]
+       ELSE leader' \in Machines \ {leader}
     /\ \E keep \in SUBSET props : props' = keep
     /\ cst' = [c \in C |-> IF cst[c] = "waiting" THEN "unknown" ELSE cst[c]]
     /\ answers' = answers \cup {Unknown(creq[c]) : c \in {x \in C : cst[x] = "waiting"}}
@@ -381,11 +468,28 @@ LeaderChange ==
 \* The deposed leader notices (heartbeat timeout) and fails what it holds.
 NoticeDeposed ==
     /\ stale
-    /\ stale' = FALSE
+    /\ stale' = FALSE /\ staleRev' = 0 /\ deposed' = leader
     /\ cst' = [c \in C |-> IF cst[c] = "stale" THEN "unknown" ELSE cst[c]]
     /\ answers' = answers \cup {Unknown(creq[c]) : c \in {x \in C : cst[x] = "stale"}}
-    /\ UNCHANGED <<committed, leader, deposed, lchanges, staleRev, props, cur, creq, planned,
+    /\ UNCHANGED <<committed, leader, lchanges, props, cur, creq, planned,
                    timeouts, dups, commits, intent, pinned, pruned, rotationLog, startv>>
+
+\* One selected record becomes eligible for expiry (>24h) in this untimed bound.
+ExpireIdempotency ==
+    /\ expirations < MaxExpirations
+    /\ \E e \in keys :
+        /\ keys' = keys \ {e}
+        /\ expirations' = expirations + 1
+        /\ commits' = [commits EXCEPT ![e.id] = 0]
+        /\ audit' = [audit EXCEPT !.keys = @ \ {e}, !.cas = @ /\ e \in audit.keys]
+        /\ IF RetainWitnessLog
+           THEN LET is == {i \in 1..Len(entryLog) : RequestId(entryLog[i].q) = e.id
+                                                 /\ entryLog[i].mode = "fresh"}
+                    last == CHOOSE i \in is : \A j \in is : i >= j
+                IN ObserveDelivery(entryLog[last].q, e.resp, "expire", hist, res, FALSE, FALSE)
+           ELSE UNCHANGED entryLog
+    /\ UNCHANGED <<res, gen, sver, secret, hist, leaderv, props, clientv, timeouts, dups,
+                   answers, intent, pinned, pruned, rotationLog, startv>>
 
 \* Every client is done: terminal stuttering, so deadlock checking stays on.
 Finished ==
@@ -418,16 +522,23 @@ RuntimeStartFailure(p) ==
     /\ startFailures' = startFailures + 1
     /\ UNCHANGED <<committed, leaderv, clientv, props, timeouts, dups, ghostv, started, allocated>>
 
-Next ==
+WithoutLogEntry ==
     \/ Runtime /\ (\E p \in Pins(res, gen, sver) : AssignAllocation(p))
     \/ Runtime /\ (\E p \in allocated : RuntimeStartFailure(p) \/ \E i \in 1..2 : RuntimeStart(p,i))
-    \/ \E c \in C, s \in Servers :
-        Plan(c, s) \/ PutBlueprint(c, s) \/ PostRollback(c, s) \/ PostScale(c, s) \/ PostSecret(c, s)
+    \/ \E c \in C :
+        LET server == Ingress[c] IN
+        Plan(c, server) \/ PutBlueprint(c, server) \/ PostRollback(c, server)
+        \/ PostScale(c, server) \/ PostSecret(c, server)
     \/ \E c \in C : Retry(c) \/ ClientTimeout(c)
-    \/ ApplyKnownKey \/ ApplyBlueprintCmd \/ ApplyRollbackCmd \/ ApplyScaleCmd
-    \/ ApplySecretCmd \/ DuplicateAny
+    \/ DuplicateAny
     \/ LeaderChange \/ NoticeDeposed
     \/ Finished
+
+Next ==
+    \/ WithoutLogEntry /\ UNCHANGED <<entryLog, audit, expirations>>
+    \/ ExpireIdempotency
+    \/ /\ (ApplyKnownKey \/ ApplyBlueprintCmd \/ ApplyRollbackCmd \/ ApplyScaleCmd \/ ApplySecretCmd)
+       /\ UNCHANGED expirations
 
 \* No liveness rows: no fairness.
 Spec == Init /\ [][Next]_vars
@@ -435,25 +546,27 @@ Spec == Init /\ [][Next]_vars
 -----------------------------------------------------------------------------
 (* Properties (register rows B02-B08).                                     *)
 
-BpKinds == {"apply", "rollback"}
+\* The control checks the inductive prefix summary at every reached state.
+\* The full revision table is retained. The observation sequence is only a
+\* trace aid for witnesses and plays no role in the safety invariant.
+BeforeHistory(i) == IF i = 1 THEN <<BP0, BP1>> ELSE entryLog[i - 1].after
+BeforeRows(i) == IF i = 1 THEN BP1 ELSE entryLog[i - 1].rows
 
-\* B02, G20: two conditional blueprint writes on the same expected revision
-\* never both succeed with a new revision.
 CON006_NoLostUpdate ==
-    \A a1, a2 \in answers :
-        (/\ a1.id # a2.id /\ a1.kind \in BpKinds /\ a2.kind \in BpKinds
-         /\ a1.out = "success" /\ a2.out = "success" /\ a1.created /\ a2.created
-         /\ a1.exp > 0) => a1.exp # a2.exp
+    /\ audit.cas
+    /\ hist = audit.hist /\ res = audit.rows /\ keys = audit.keys
+    /\ answers \ {a \in answers : a.out = "unknown"} = audit.answers
 
 \* B03: the committed state of every pod is what a serial order of whole
 \* commands (apply, rollback, scale of the replicas) gives: no mix of two writes.
 CON007_AppliedAtomically == \A p \in Pods : res[p] # Absent => res[p] = intent[p]
 
-\* B04: a retried request (same key) takes effect at most once.
+\* B04: a retried request takes effect at most once while its key is retained.
 RetryAppliesOnce == \A i \in Ids : commits[i] <= 1
 
-\* B05: no revision repeats the content of the one before it.
-IDM007_IdenticalApplyAddsNoRevision == \A i \in 1..(Len(hist) - 1) : hist[i] # hist[i + 1]
+\* B05: an apply never appends an identical canonical blueprint. A rollback
+\* explicitly appends a revision even when it restores that content.
+IDM007_IdenticalApplyAddsNoRevision == audit.identicalApply
 
 \* B06.
 COR032_NoPruneWithoutFlag == \A d \in pruned : d.prune
@@ -483,6 +596,85 @@ ConditionalNoOpAtSameRevision ==
         /\ ~a.created /\ ~b.created
 
 NotConditionalNoOpAtSameRevision == ~ConditionalNoOpAtSameRevision
+
+OverlapAtRevision(i, j) ==
+    LET a == entryLog[i]
+        b == entryLog[j]
+    IN /\ a.mode = "fresh" /\ b.mode = "fresh"
+       /\ a.q.c # b.q.c /\ Ingress[a.q.c] # Ingress[b.q.c]
+       /\ RequestId(b.q) \in a.queued
+       /\ a.q.kind \in BpKinds /\ b.q.kind \in BpKinds
+       /\ a.q.exp = b.q.exp /\ a.q.exp > 0
+
+NoOpThenChange ==
+    \E i \in 1..Len(entryLog) : \E j \in (i + 1)..Len(entryLog) :
+        /\ OverlapAtRevision(i, j)
+        /\ entryLog[i].resp.out = "success" /\ ~entryLog[i].resp.created
+        /\ entryLog[j].resp.out = "success" /\ entryLog[j].resp.created
+NotNoOpThenChange == ~NoOpThenChange
+
+ChangeThenStaleNoOp ==
+    \E i \in 1..Len(entryLog) : \E j \in (i + 1)..Len(entryLog) :
+        /\ OverlapAtRevision(i, j)
+        /\ entryLog[i].resp.out = "success" /\ entryLog[i].resp.created
+        /\ entryLog[j].q.kind = "apply"
+        /\ entryLog[j].q.bp = BeforeHistory(i)[entryLog[i].q.exp]
+        /\ entryLog[j].resp.out = "conflict"
+NotChangeThenStaleNoOp == ~ChangeThenStaleNoOp
+
+LostResultReplayedAfterTransfer ==
+    /\ timeouts > 0 /\ dups > 0
+    /\ \E i \in 1..Len(entryLog) : \E j \in (i + 1)..Len(entryLog) :
+        LET a == entryLog[i]
+            b == entryLog[j]
+        IN /\ a.mode = "fresh" /\ b.mode = "replay"
+           /\ a.q = b.q /\ a.term # b.term /\ ~a.replied /\ b.replied /\ b.retry
+           /\ a.resp.out = "success" /\ a.resp.created
+           /\ b.q.exp > 0 /\ b.q.exp # Len(BeforeHistory(j))
+           /\ Unknown(a.q) \in answers
+           /\ Answer(b.q, b.resp) \in answers
+NotLostResultReplayedAfterTransfer == ~LostResultReplayedAfterTransfer
+
+ExpiredDuplicateRunsCAS ==
+    \E i \in 1..Len(entryLog) : \E j \in (i + 1)..Len(entryLog) : \E k \in (j + 1)..Len(entryLog) :
+        LET a == entryLog[i]
+            b == entryLog[j]
+            c == entryLog[k]
+        IN /\ a.q = b.q /\ b.q = c.q /\ a.q.exp > 0
+           /\ a.mode = "fresh" /\ b.mode = "expire" /\ c.mode = "fresh"
+           /\ a.resp.out = "success" /\ a.resp.created /\ c.resp.out = "conflict"
+NotExpiredDuplicateRunsCAS == ~ExpiredDuplicateRunsCAS
+
+CanonicalApplyUndoesScale ==
+    \E i \in 1..Len(entryLog) : \E j \in (i + 1)..Len(entryLog) :
+        LET a == entryLog[i]
+            b == entryLog[j]
+        IN /\ a.q.kind = "scale" /\ b.q.kind = "apply"
+           /\ b.q.exp = Len(a.after) /\ b.q.bp = a.after[Len(a.after)]
+           /\ b.resp.out = "success" /\ ~b.resp.created
+           /\ a.rows[a.q.pod].rep # b.rows[a.q.pod].rep
+           /\ b.rows[a.q.pod] = b.q.bp[a.q.pod]
+NotCanonicalApplyUndoesScale == ~CanonicalApplyUndoesScale
+
+CanonicalApplyCanPrune ==
+    \E i \in 1..Len(entryLog) :
+        LET e == entryLog[i]
+            rows == BeforeRows(i)
+        IN /\ e.q.kind = "apply" /\ e.q.prune /\ e.q.exp > 0
+           /\ e.resp.out = "success" /\ ~e.resp.created
+           /\ \E r \in R : rows[r] # Absent /\ e.rows[r] = Absent
+           /\ \E v \in Vols : rows[v] # Absent /\ rows[v].keep
+                               /\ e.q.bp[v] = Absent /\ e.rows[v] = rows[v]
+NotCanonicalApplyCanPrune == ~CanonicalApplyCanPrune
+
+RollbackOfCurrentStillAppends ==
+    \E i \in 1..Len(entryLog) :
+        LET e == entryLog[i]
+            h == BeforeHistory(i)
+        IN /\ e.q.kind = "rollback" /\ e.q.exp > 0
+           /\ e.q.k = Len(h) /\ e.resp.out = "success" /\ e.resp.created
+           /\ Len(e.after) = Len(h) + 1 /\ e.after[Len(e.after)] = h[Len(h)]
+NotRollbackOfCurrentStillAppends == ~RollbackOfCurrentStillAppends
 
 COR028_PlanReadOnly == [][planned' # planned => UNCHANGED committed]_vars
 

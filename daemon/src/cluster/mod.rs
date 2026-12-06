@@ -1,0 +1,1047 @@
+//! Owner: A. Plan: Contracts ("Workflow"), Trust model, Protocol rules ("Join", "Voters"),
+//! Scope ("control-plane backup and restore").
+//!
+//! Enrolment and the control-plane lifecycle: `nca init`, `nca join`, the join handler on
+//! the serving side, voter management (add standby, promote when caught up, replace a
+//! leaving voter), backup and restore. The CLI calls these through the daemon's Unix socket.
+//!
+//! `init` and `join` persist the identity in `local.db` (the key `machine_id` is written
+//! last and marks the machine enrolled). The running [`crate::Node`] does not change state in
+//! place: the caller restarts it (`Node::shutdown` then `Node::start`, or the daemon exits
+//! and systemd restarts it) to come up enrolled.
+
+use crate::auth::{self, Ca, ClusterKeys, DataKey, GossipKey, Identity, MachineCert};
+use crate::types::*;
+use crate::{Error, ErrorCode, Result};
+use async_trait::async_trait;
+use std::net::SocketAddr;
+use std::path::PathBuf;
+use std::sync::Arc;
+use std::time::Duration;
+
+/// `local.db` identity keys.
+pub mod keys {
+    pub const INSTALL_ID: &str = "install_id";
+    pub const MACHINE_ID: &str = "machine_id";
+    pub const CLUSTER_ID: &str = "cluster_id";
+    pub const CA_CERT: &str = "ca.pem";
+    pub const CA_KEY: &str = "ca.key";
+    pub const CERT: &str = "cert.pem";
+    pub const KEY: &str = "key.pem";
+    pub const DATA_KEY: &str = "data_key";
+    pub const GOSSIP_KEY: &str = "gossip_key";
+    pub const BLOCK: &str = "block";
+    pub const ADVERTISE: &str = "advertise";
+    /// JSON array of `"ip:port"` (D's `machine::VOTERS_KEY`).
+    pub const VOTERS: &str = "voters";
+}
+
+/// `nca init --name NAME --advertise ADDR [--pod-cidr CIDR] [--machine-prefix N] [--restore FILE]`.
+#[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
+pub struct InitOptions {
+    pub name: String,
+    pub advertise: SocketAddr,
+    pub pod_cidr: Ipv4Net,
+    pub machine_prefix: u8,
+    pub restore: Option<PathBuf>,
+}
+
+/// What `nca init` prints once.
+#[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
+pub struct InitResult {
+    pub cluster_id: uuid::Uuid,
+    pub machine: MachineId,
+    pub admin_token: String,
+    pub ca_fingerprint: String,
+}
+
+// ───────────────────────────── identity in local.db ─────────────────────────────
+
+fn get_str(local: &crate::local::LocalHandle, key: &str) -> Result<Option<String>> {
+    match local.get(key)? {
+        None => Ok(None),
+        Some(v) => String::from_utf8(v)
+            .map(Some)
+            .map_err(|_| Error::internal(format!("local.db {key} is not text"))),
+    }
+}
+
+fn need_str(local: &crate::local::LocalHandle, key: &str) -> Result<String> {
+    get_str(local, key)?.ok_or_else(|| Error::internal(format!("local.db lacks {key}")))
+}
+
+/// The `install_id`, created and persisted on first use (rule "Join": persisted first).
+pub fn install_id(local: &crate::local::LocalHandle) -> Result<uuid::Uuid> {
+    if let Some(s) = get_str(local, keys::INSTALL_ID)? {
+        return s
+            .parse()
+            .map_err(|_| Error::internal("local.db install_id is not a uuid"));
+    }
+    let id = uuid::Uuid::new_v4();
+    local.put(keys::INSTALL_ID, id.to_string().as_bytes())?;
+    Ok(id)
+}
+
+/// The enrolled identity, or `None` on an uninitialised machine.
+pub fn load_identity(local: &crate::local::LocalHandle) -> Result<Option<Identity>> {
+    let Some(machine) = get_str(local, keys::MACHINE_ID)? else {
+        return Ok(None);
+    };
+    let machine: MachineId = machine.parse()?;
+    let parse_uuid = |s: String| {
+        s.parse::<uuid::Uuid>()
+            .map_err(|_| Error::internal("local.db holds a bad uuid"))
+    };
+    Ok(Some(Identity {
+        machine,
+        install_id: parse_uuid(need_str(local, keys::INSTALL_ID)?)?,
+        cluster: parse_uuid(need_str(local, keys::CLUSTER_ID)?)?,
+        cert: MachineCert {
+            cert_pem: need_str(local, keys::CERT)?,
+            key_pem: need_str(local, keys::KEY)?,
+        },
+        keys: ClusterKeys {
+            ca: Ca {
+                cert_pem: need_str(local, keys::CA_CERT)?,
+                key_pem: need_str(local, keys::CA_KEY)?,
+            },
+            data_key: DataKey(auth::key32_from_b64(&need_str(local, keys::DATA_KEY)?)?),
+            gossip_key: GossipKey(auth::key32_from_b64(&need_str(local, keys::GOSSIP_KEY)?)?),
+        },
+    }))
+}
+
+/// This machine's address block and advertise address, as stored at enrolment.
+pub fn load_block(local: &crate::local::LocalHandle) -> Result<Option<Ipv4Net>> {
+    match get_str(local, keys::BLOCK)? {
+        None => Ok(None),
+        Some(s) => s
+            .parse()
+            .map(Some)
+            .map_err(|_| Error::internal("local.db block is not a CIDR")),
+    }
+}
+
+pub fn load_advertise(local: &crate::local::LocalHandle) -> Result<Option<SocketAddr>> {
+    match get_str(local, keys::ADVERTISE)? {
+        None => Ok(None),
+        Some(s) => s
+            .parse()
+            .map(Some)
+            .map_err(|_| Error::internal("local.db advertise is not an address")),
+    }
+}
+
+/// Writes the voter list D's view sync and status sender read.
+pub fn store_voters(local: &crate::local::LocalHandle, voters: &[SocketAddr]) -> Result<()> {
+    let list: Vec<String> = voters.iter().map(|a| a.to_string()).collect();
+    let v = serde_json::to_vec(&list)?;
+    if local.get(keys::VOTERS)?.as_deref() != Some(v.as_slice()) {
+        local.put(keys::VOTERS, &v)?;
+    }
+    Ok(())
+}
+
+/// Writes the CA certificate to `<data_dir>/tls/ca.pem` (read by the live check and the SDK).
+pub fn write_ca_pem(cfg: &crate::NodeConfig, ca_pem: &str) -> Result<()> {
+    let dir = cfg.tls_dir();
+    std::fs::create_dir_all(&dir)?;
+    let tmp = dir.join("ca.pem.tmp");
+    std::fs::write(&tmp, ca_pem.as_bytes())?;
+    std::fs::rename(&tmp, dir.join("ca.pem"))?;
+    Ok(())
+}
+
+/// Persists everything but `machine_id`, then `machine_id` last (the enrolled marker).
+fn store_identity(
+    local: &crate::local::LocalHandle,
+    id: &Identity,
+    block: Ipv4Net,
+    advertise: SocketAddr,
+    voters: &[SocketAddr],
+) -> Result<()> {
+    local.put(keys::CLUSTER_ID, id.cluster.to_string().as_bytes())?;
+    local.put(keys::CA_CERT, id.keys.ca.cert_pem.as_bytes())?;
+    local.put(keys::CA_KEY, id.keys.ca.key_pem.as_bytes())?;
+    local.put(keys::CERT, id.cert.cert_pem.as_bytes())?;
+    local.put(keys::KEY, id.cert.key_pem.as_bytes())?;
+    local.put(keys::DATA_KEY, auth::b64(&id.keys.data_key.0).as_bytes())?;
+    local.put(
+        keys::GOSSIP_KEY,
+        auth::b64(&id.keys.gossip_key.0).as_bytes(),
+    )?;
+    local.put(keys::BLOCK, block.to_string().as_bytes())?;
+    local.put(keys::ADVERTISE, advertise.to_string().as_bytes())?;
+    store_voters(local, voters)?;
+    local.put(keys::MACHINE_ID, id.machine.to_string().as_bytes())?;
+    Ok(())
+}
+
+// ───────────────────────────── machine facts ─────────────────────────────
+
+fn read_meminfo_total() -> u64 {
+    std::fs::read_to_string("/proc/meminfo")
+        .ok()
+        .and_then(|s| {
+            s.lines()
+                .find(|l| l.starts_with("MemTotal:"))
+                .and_then(|l| l.split_whitespace().nth(1))
+                .and_then(|kb| kb.parse::<u64>().ok())
+        })
+        .map(|kb| kb.saturating_mul(1024))
+        .unwrap_or(0)
+}
+
+fn hostname() -> String {
+    std::fs::read_to_string("/etc/hostname")
+        .ok()
+        .map(|s| s.trim().to_string())
+        .filter(|s| !s.is_empty() && s.len() <= 253)
+        .unwrap_or_else(|| "unknown".to_string())
+}
+
+/// What this machine says about itself at enrolment.
+pub fn machine_info(cfg: &crate::NodeConfig, advertise: SocketAddr) -> MachineInfo {
+    let cpus = std::thread::available_parallelism()
+        .map(|n| n.get() as u64)
+        .unwrap_or(1);
+    let capacity = Quantity {
+        cpu_milli: cpus * 1000,
+        memory_bytes: read_meminfo_total(),
+        disk_bytes: 0,
+        gpu: 0,
+    };
+    // The daemon's own reservation: 100 millicores and 256 MiB.
+    let allocatable = Quantity {
+        cpu_milli: capacity.cpu_milli.saturating_sub(100),
+        memory_bytes: capacity.memory_bytes.saturating_sub(256 << 20),
+        ..capacity
+    };
+    let mut labels = cfg.labels.clone();
+    if cfg.ingress {
+        labels.insert("ingress".to_string(), "true".to_string());
+    }
+    MachineInfo {
+        hostname: hostname(),
+        addresses: vec![advertise.ip()],
+        advertise,
+        architecture: std::env::consts::ARCH.to_string(),
+        operating_system: std::env::consts::OS.to_string(),
+        daemon_version: crate::VERSION.to_string(),
+        capacity,
+        allocatable,
+        labels,
+        cell: cfg.cell.clone(),
+        ingress: cfg.ingress,
+    }
+}
+
+/// The address other machines should dial: the source address used to reach `peer`.
+fn local_address_towards(peer: SocketAddr, port: u16) -> Result<SocketAddr> {
+    let sock = std::net::UdpSocket::bind(if peer.is_ipv4() {
+        "0.0.0.0:0"
+    } else {
+        "[::]:0"
+    })?;
+    sock.connect(peer)?;
+    Ok(SocketAddr::new(sock.local_addr()?.ip(), port))
+}
+
+async fn commit(raft: &crate::raft::RaftHandle, command: Command) -> Result<Outcome> {
+    raft.propose(command, None).await?
+}
+
+// ───────────────────────────── init ─────────────────────────────
+
+/// Creates the CA, data key and gossip key, a one-voter Raft group, commits the cluster
+/// settings, registers this machine and an admin token. With `restore`, starts from the
+/// backup's `state.db` instead (fresh Raft group, same cluster id and keys).
+pub async fn init(node: &crate::Node, opts: InitOptions) -> Result<InitResult> {
+    let local = &node.local;
+    if get_str(local, keys::MACHINE_ID)?.is_some() {
+        return Err(Error::conflict("this machine is already enrolled"));
+    }
+    if opts.name.trim().is_empty() || opts.name.len() > 128 {
+        return Err(Error::invalid("cluster name must be 1 to 128 characters"));
+    }
+    if opts.machine_prefix < opts.pod_cidr.prefix_len() || opts.machine_prefix > 30 {
+        return Err(Error::invalid(
+            "machine prefix must lie inside the pod CIDR and be at most /30",
+        ));
+    }
+    if opts.advertise.ip().is_unspecified() {
+        return Err(Error::invalid("advertise must be a reachable address"));
+    }
+    let install = install_id(local)?;
+    let cfg = {
+        let mut c = (*node.cfg).clone();
+        c.advertise = Some(opts.advertise);
+        // Plan, Networking: `nca init` labels the first machine `ingress=true`.
+        c.ingress = true;
+        Arc::new(c)
+    };
+    std::fs::create_dir_all(&cfg.data_dir)?;
+    // A machine that is not enrolled holds no cluster data: start from clean databases
+    // (a crashed earlier init leaves a half-built group behind).
+    for p in [cfg.raft_db(), cfg.state_db()] {
+        remove_db(&p);
+    }
+    let _ = std::fs::remove_file(cfg.data_dir.join("snapshot.db"));
+
+    let (keys, cluster_id, settings, predicted) = match &opts.restore {
+        None => {
+            let keys = ClusterKeys {
+                ca: Ca::generate(&opts.name)?,
+                data_key: DataKey::generate(),
+                gossip_key: GossipKey::generate(),
+            };
+            let id = uuid::Uuid::new_v4();
+            let settings = ClusterSettings {
+                id,
+                name: opts.name.clone(),
+                pod_cidr: opts.pod_cidr,
+                machine_prefix: opts.machine_prefix,
+            };
+            (keys, id, Some(settings), MachineId(1))
+        }
+        Some(file) => {
+            let r = restore_into(file, &cfg.state_db())?;
+            (r.keys, r.cluster_id, None, MachineId(r.max_machine + 1))
+        }
+    };
+    let cert = keys.ca.issue(predicted, &[opts.advertise.ip()])?;
+    let identity = Identity {
+        machine: predicted,
+        install_id: install,
+        cluster: cluster_id,
+        cert,
+        keys,
+    };
+    let tls = auth::PeerTls::new(&identity)?;
+    let store = crate::state::StateStore::open(&cfg.state_db())?;
+    let raft = crate::raft::RaftHandle::start(cfg.clone(), predicted, tls, store, true).await?;
+    let result = async {
+        raft.wait_leader(cfg.election_timeout_max * 5)
+            .await
+            .filter(|l| l.is_self)
+            .ok_or_else(|| Error::unavailable("the new group elected no leader"))?;
+        if let Some(settings) = &settings {
+            commit(
+                &raft,
+                Command::PutResource {
+                    kind: Kind::Cluster,
+                    app: None,
+                    name: "cluster".to_string(),
+                    spec: serde_json::to_value(settings)?,
+                    expected_version: None,
+                },
+            )
+            .await?;
+        }
+        if let Some(membership_idx) = raft.membership_index() {
+            if settings.is_some() {
+                commit(&raft, Command::ActivateCronReplay { membership_idx }).await?;
+                commit(
+                    &raft,
+                    Command::WebhookProtocol {
+                        action: WebhookCommand::Activate { membership_idx },
+                    },
+                )
+                .await?;
+            }
+        } else if settings.is_some() {
+            return Err(Error::unavailable("new Raft group has no membership index"));
+        }
+        // This machine enrols with a single-use join token like any other.
+        let join = auth::generate_token();
+        let at = now_ms();
+        commit(
+            &raft,
+            Command::PutToken {
+                id: join.id.clone(),
+                hash: join.hash.clone(),
+                role: "join".to_string(),
+                expires_at: Some(at + 10 * 60_000),
+                uses_left: Some(1),
+            },
+        )
+        .await?;
+        let info = machine_info(&cfg, opts.advertise);
+        let block = match commit(
+            &raft,
+            Command::RegisterMachine {
+                install_id: install,
+                token: join.id.clone(),
+                info,
+            },
+        )
+        .await?
+        {
+            Outcome::Machine { id, block } if id == predicted => block,
+            Outcome::Machine { id, .. } => {
+                return Err(Error::internal(format!(
+                    "registered as {id}, expected {predicted}"
+                )));
+            }
+            other => {
+                return Err(Error::internal(format!(
+                    "unexpected register outcome {other:?}"
+                )));
+            }
+        };
+        commit(
+            &raft,
+            Command::SetMachineState {
+                id: predicted,
+                state: None,
+                reachable: None,
+                joined: Some(true),
+                labels: None,
+            },
+        )
+        .await?;
+        let admin = auth::generate_token();
+        commit(
+            &raft,
+            Command::PutToken {
+                id: admin.id.clone(),
+                hash: admin.hash.clone(),
+                role: "admin".to_string(),
+                expires_at: None,
+                uses_left: None,
+            },
+        )
+        .await?;
+        Ok::<_, Error>((block, admin))
+    }
+    .await;
+    let shut = raft.shutdown().await;
+    let (block, admin) = result?;
+    shut?;
+    write_ca_pem(&cfg, &identity.keys.ca.cert_pem)?;
+    store_identity(local, &identity, block, opts.advertise, &[opts.advertise])?;
+    tracing::info!(machine = %predicted, cluster = %cluster_id, "cluster initialised");
+    Ok(InitResult {
+        cluster_id,
+        machine: predicted,
+        admin_token: admin.bearer,
+        ca_fingerprint: identity.keys.ca.fingerprint(),
+    })
+}
+
+fn remove_db(p: &std::path::Path) {
+    let _ = std::fs::remove_file(p);
+    for suffix in ["-wal", "-shm"] {
+        let mut s = p.as_os_str().to_owned();
+        s.push(suffix);
+        let _ = std::fs::remove_file(PathBuf::from(s));
+    }
+}
+
+// ───────────────────────────── join ─────────────────────────────
+
+/// `nca join --peer ADDR --token-stdin [--cell CELL] [--ingress]`.
+#[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
+pub struct JoinOptions {
+    pub peer: SocketAddr,
+    pub token: String,
+    pub cell: Option<String>,
+    pub ingress: bool,
+    /// `nca join --advertise`; derived from the route to `peer` when absent.
+    #[serde(default)]
+    pub advertise: Option<SocketAddr>,
+}
+
+/// `POST /v1/join` request (join token only).
+#[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
+pub struct JoinRequest {
+    pub install_id: uuid::Uuid,
+    pub info: MachineInfo,
+}
+
+/// `POST /v1/join` response: identity plus the cluster keys, over the CA-pinned channel.
+#[derive(Clone, serde::Serialize, serde::Deserialize)]
+pub struct JoinResponse {
+    pub machine: MachineId,
+    pub cluster_id: uuid::Uuid,
+    pub block: Ipv4Net,
+    pub ca_pem: String,
+    pub cert_pem: String,
+    pub key_pem: String,
+    /// Base64 of the 32-byte keys.
+    pub data_key: String,
+    pub gossip_key: String,
+    /// Voters to long-poll and SWIM seeds.
+    pub voters: Vec<SocketAddr>,
+    pub seeds: Vec<SocketAddr>,
+}
+
+impl std::fmt::Debug for JoinResponse {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        // Keys and the CA key never reach a log line.
+        f.debug_struct("JoinResponse")
+            .field("machine", &self.machine)
+            .field("cluster_id", &self.cluster_id)
+            .field("block", &self.block)
+            .finish()
+    }
+}
+
+/// Joiner side: persists `install_id` first, dials `peer` pinning the CA fingerprint from
+/// the token, retries until it has an identity, then stores it in `local.db`. The first
+/// peer call with the machine certificate marks it joined (`SetMachineState { joined }`).
+pub async fn join(node: &crate::Node, opts: JoinOptions) -> Result<MachineId> {
+    let local = &node.local;
+    if let Some(id) = get_str(local, keys::MACHINE_ID)? {
+        return id.parse();
+    }
+    let install = install_id(local)?;
+    let token = auth::JoinToken::decode(&opts.token)?;
+    let tls = auth::pinned_client_config(&token.ca_fingerprint)?;
+    let mut targets = vec![opts.peer];
+    for p in &token.peers {
+        if !targets.contains(p) {
+            targets.push(*p);
+        }
+    }
+    let port = node
+        .cfg
+        .advertise
+        .map(|a| a.port())
+        .unwrap_or(node.cfg.listen.port());
+    let advertise = match opts.advertise.or(node.cfg.advertise) {
+        Some(a) => a,
+        None => local_address_towards(opts.peer, port)?,
+    };
+    let mut cfg = (*node.cfg).clone();
+    cfg.cell = opts.cell.clone().or(cfg.cell);
+    cfg.ingress = opts.ingress || cfg.ingress;
+    let req = JoinRequest {
+        install_id: install,
+        info: machine_info(&cfg, advertise),
+    };
+    let body = serde_json::to_value(&req)?;
+
+    // Retry-safe (rule "Join"): the same install_id always maps to the same identity.
+    const ATTEMPTS: u32 = 20;
+    let mut backoff = Duration::from_millis(500);
+    let mut last = Error::unavailable("no peer reachable");
+    let mut resp = None;
+    'outer: for attempt in 0..ATTEMPTS {
+        for addr in &targets {
+            let client = crate::api::client::Client {
+                endpoint: crate::api::client::Endpoint::Tls {
+                    addr: *addr,
+                    server_name: addr.ip().to_string(),
+                },
+                token: Some(token.bearer.clone()),
+                tls: Some(tls.clone()),
+                bind: crate::api::client::listen_bind(node.cfg.listen),
+            };
+            let call = client.request::<JoinResponse>("POST", "/v1/join", Some(&body), &[]);
+            match tokio::time::timeout(Duration::from_secs(30), call).await {
+                Ok(Ok(r)) => {
+                    resp = Some(r);
+                    break 'outer;
+                }
+                Ok(Err(e))
+                    if matches!(
+                        e.code,
+                        ErrorCode::Unauthenticated
+                            | ErrorCode::Forbidden
+                            | ErrorCode::Invalid
+                            | ErrorCode::Conflict
+                            | ErrorCode::Gone
+                    ) =>
+                {
+                    return Err(e);
+                }
+                Ok(Err(e)) => last = e,
+                Err(_) => last = Error::unavailable("join request timed out"),
+            }
+        }
+        tracing::warn!(attempt, error = %last, "join attempt failed; retrying");
+        tokio::time::sleep(backoff).await;
+        backoff = (backoff * 2).min(Duration::from_secs(10));
+    }
+    let r = resp.ok_or(last)?;
+    // The CA we were handed must be the one the token pinned. The CA key travels in the
+    // same PEM bundle (certificate followed by key).
+    let (ca_cert, ca_key) = split_ca_bundle(&r.ca_pem)?;
+    let ca = Ca {
+        cert_pem: ca_cert.clone(),
+        key_pem: String::new(),
+    };
+    if !auth::ct_eq(ca.fingerprint().as_bytes(), token.ca_fingerprint.as_bytes()) {
+        return Err(Error::forbidden(
+            "the cluster CA does not match the join token",
+        ));
+    }
+    let identity = Identity {
+        machine: r.machine,
+        install_id: install,
+        cluster: r.cluster_id,
+        cert: MachineCert {
+            cert_pem: r.cert_pem.clone(),
+            key_pem: r.key_pem.clone(),
+        },
+        keys: ClusterKeys {
+            ca: Ca {
+                cert_pem: ca_cert,
+                key_pem: ca_key,
+            },
+            data_key: DataKey(auth::key32_from_b64(&r.data_key)?),
+            gossip_key: GossipKey(auth::key32_from_b64(&r.gossip_key)?),
+        },
+    };
+    auth::PeerTls::new(&identity)?;
+    write_ca_pem(&node.cfg, &identity.keys.ca.cert_pem)?;
+    store_identity(local, &identity, r.block, advertise, &r.voters)?;
+    tracing::info!(machine = %r.machine, "joined the cluster");
+    Ok(r.machine)
+}
+
+/// `ca_pem` in a [`JoinResponse`] is the CA certificate PEM followed by the CA key PEM:
+/// every enrolled machine holds the CA (plan, "Trust model").
+fn split_ca_bundle(bundle: &str) -> Result<(String, String)> {
+    let key_at = bundle
+        .find("-----BEGIN PRIVATE KEY-----")
+        .ok_or_else(|| Error::invalid("join response lacks the CA key"))?;
+    let (cert, key) = bundle.split_at(key_at);
+    Ok((
+        cert.trim().to_string() + "\n",
+        key.trim().to_string() + "\n",
+    ))
+}
+
+/// Serving side of `POST /v1/join` (rule "Join"): one identity per `install_id`.
+pub async fn handle_join(
+    cluster: &crate::NodeCluster,
+    token_bearer: &str,
+    req: JoinRequest,
+) -> Result<JoinResponse> {
+    let raft = cluster
+        .raft
+        .as_ref()
+        .ok_or_else(|| Error::unavailable("this machine holds no Raft state; try a voter"))?;
+    let state = cluster
+        .group_state()
+        .ok_or_else(|| Error::unavailable("this machine holds no Raft state; try a voter"))?;
+    validate_info(&req.info)?;
+    raft.read_barrier().await?;
+    let (token_id, row) = auth::lookup_bearer(state, token_bearer)?;
+    if auth::Role::parse(&row.role) != auth::Role::Join {
+        return Err(Error::forbidden("only a join token may enrol a machine"));
+    }
+    let existing = state.machine_by_install_id(req.install_id)?;
+    let (id, block) = match existing {
+        Some(rec) => {
+            // A retry: same token, same identity, until the machine is joined.
+            if rec.token.as_ref() != Some(&token_id) {
+                return Err(Error::conflict(
+                    "this install is registered with another token",
+                ));
+            }
+            if rec.joined {
+                return Err(Error::conflict("this install has already joined"));
+            }
+            (rec.id, rec.block)
+        }
+        None => {
+            // apply(RegisterMachine) is where expiry and uses are charged; these checks only
+            // answer early.
+            let now = now_ms();
+            if row.expires_at.is_some_and(|at| at <= now) {
+                return Err(Error::unauthenticated("join token expired"));
+            }
+            if row.uses_left == Some(0) {
+                return Err(Error::unauthenticated("join token has no uses left"));
+            }
+            match commit(
+                raft,
+                Command::RegisterMachine {
+                    install_id: req.install_id,
+                    token: token_id.clone(),
+                    info: req.info.clone(),
+                },
+            )
+            .await?
+            {
+                Outcome::Machine { id, block } => (id, block),
+                other => {
+                    // A replayed or unexpected outcome: read the committed record.
+                    tracing::warn!(?other, "register returned no identity; reading it back");
+                    let rec = state
+                        .machine_by_install_id(req.install_id)?
+                        .ok_or_else(|| Error::unavailable("registration not visible yet"))?;
+                    (rec.id, rec.block)
+                }
+            }
+        }
+    };
+    let mut sans = req.info.addresses.clone();
+    if !sans.contains(&req.info.advertise.ip()) {
+        sans.push(req.info.advertise.ip());
+    }
+    let keys = &cluster.identity.keys;
+    let cert = keys.ca.issue(id, &sans)?;
+    let voters = voter_addrs(raft, state)?;
+    Ok(JoinResponse {
+        machine: id,
+        cluster_id: cluster.identity.cluster,
+        block,
+        ca_pem: format!("{}\n{}", keys.ca.cert_pem.trim(), keys.ca.key_pem.trim()),
+        cert_pem: cert.cert_pem,
+        key_pem: cert.key_pem,
+        data_key: auth::b64(&keys.data_key.0),
+        gossip_key: auth::b64(&keys.gossip_key.0),
+        seeds: voters.clone(),
+        voters,
+    })
+}
+
+fn validate_info(info: &MachineInfo) -> Result<()> {
+    if info.hostname.is_empty() || info.hostname.len() > 253 {
+        return Err(Error::invalid("bad hostname"));
+    }
+    if info.advertise.ip().is_unspecified() || info.advertise.port() == 0 {
+        return Err(Error::invalid("bad advertise address"));
+    }
+    if info.addresses.len() > 64 || info.labels.len() > 64 {
+        return Err(Error::invalid("too many addresses or labels"));
+    }
+    for (k, v) in &info.labels {
+        if k.is_empty() || k.len() > 63 || v.len() > 63 {
+            return Err(Error::invalid("bad label"));
+        }
+    }
+    Ok(())
+}
+
+/// Advertise addresses of the current voters.
+pub fn voter_addrs(
+    raft: &crate::raft::RaftHandle,
+    state: &crate::state::StateReader,
+) -> Result<Vec<SocketAddr>> {
+    let mut out = Vec::new();
+    for v in raft.membership().voters {
+        if let Some(a) = raft.node_addr(v) {
+            out.push(a);
+        } else if let Some(rec) = state.machine(v)? {
+            out.push(rec.info.advertise);
+        }
+    }
+    Ok(out)
+}
+
+/// For the peer router, on every call authenticated by a machine certificate (rules "Join"
+/// and "Boot fencing"): `gone` if the machine has no record (removed), and the first call of
+/// an enrolled but not yet joined machine commits `joined = true`. Voters only; elsewhere a
+/// no-op.
+pub async fn on_peer_call(cluster: &crate::NodeCluster, from: MachineId) -> Result<()> {
+    let (Some(raft), Some(state)) = (cluster.raft.as_ref(), cluster.group_state()) else {
+        return Ok(());
+    };
+    match state.machine(from)? {
+        None => {
+            // Stale local state could miss a fresh registration: confirm before `gone`.
+            raft.read_barrier().await?;
+            if state.machine(from)?.is_none() {
+                return Err(Error::gone("this machine was removed from the cluster"));
+            }
+            Ok(())
+        }
+        Some(rec) if !rec.joined => {
+            commit(
+                raft,
+                Command::SetMachineState {
+                    id: from,
+                    state: None,
+                    reachable: None,
+                    joined: Some(true),
+                    labels: None,
+                },
+            )
+            .await?;
+            Ok(())
+        }
+        Some(_) => Ok(()),
+    }
+}
+
+// ───────────────────────────── voters ─────────────────────────────
+
+/// Standbys kept beside the voters.
+const MAX_LEARNERS: usize = 2;
+
+/// Leader task: keeps one voter until three machines are enrolled, then three, plus up to
+/// two standbys; promotes only caught-up learners; replaces a leaving voter first.
+/// One membership change per tick; `RaftHandle` re-checks each against the effective
+/// configuration when it runs. Never acts on a SWIM hint: an unreachable voter is never
+/// removed here (`nca machine leave --force` does that).
+#[derive(Default)]
+pub struct VoterTask {
+    last_learner_candidate: Option<MachineId>,
+}
+
+fn all_machines(state: &crate::state::StateReader, limit: u32) -> Result<Vec<MachineRecord>> {
+    let mut out = Vec::new();
+    let mut token = None;
+    for _ in 0..10_000 {
+        let page = state.machines(&PageRequest {
+            limit: Some(limit),
+            page_token: token,
+        })?;
+        out.extend(page.items);
+        match page.next_page_token {
+            Some(t) => token = Some(t),
+            None => break,
+        }
+    }
+    Ok(out)
+}
+
+/// One decision of the voter loop, from committed state and the Raft view. Pure.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum VoterAction {
+    RemoveLearner(MachineId),
+    Promote(MachineId),
+    RemoveVoter(MachineId),
+    AddLearner(MachineId, SocketAddr),
+    Nothing,
+}
+
+pub fn decide(
+    membership: &crate::raft::Membership,
+    machines: &[MachineRecord],
+    caught_up: &dyn Fn(MachineId) -> bool,
+) -> VoterAction {
+    decide_after(membership, machines, caught_up, None)
+}
+
+fn decide_after(
+    membership: &crate::raft::Membership,
+    machines: &[MachineRecord],
+    caught_up: &dyn Fn(MachineId) -> bool,
+    last_learner_candidate: Option<MachineId>,
+) -> VoterAction {
+    let rec = |id: MachineId| machines.iter().find(|m| m.id == id);
+    let staying = |id: MachineId| {
+        rec(id).is_some_and(|m| {
+            m.joined
+                && matches!(
+                    m.state,
+                    OperationalState::Active | OperationalState::Cordoned
+                )
+        })
+    };
+    let enrolled = machines.iter().filter(|m| m.joined).count();
+    let target = if enrolled >= 3 { 3 } else { 1 };
+    // 1. Standbys that left or vanished go first.
+    if let Some(l) = membership.learners.iter().find(|l| !staying(**l)) {
+        return VoterAction::RemoveLearner(*l);
+    }
+    let leaving: Vec<MachineId> = membership
+        .voters
+        .iter()
+        .copied()
+        .filter(|v| !staying(*v))
+        .collect();
+    let staying_voters = membership.voters.len() - leaving.len();
+    let ready = membership.learners.iter().copied().find(|l| caught_up(*l));
+    // 2. Replace a leaving voter: promote a caught-up standby first, then remove it.
+    if !leaving.is_empty() {
+        if staying_voters < target.max(1) {
+            if let Some(l) = ready {
+                return VoterAction::Promote(l);
+            }
+        } else if let Some(v) = leaving.first() {
+            return VoterAction::RemoveVoter(*v);
+        }
+    } else if membership.voters.len() < target {
+        // 3. Grow to the target.
+        if let Some(l) = ready {
+            return VoterAction::Promote(l);
+        }
+    }
+    // 4. Keep up to two warm standbys.
+    if membership.learners.len() < MAX_LEARNERS {
+        let start = last_learner_candidate
+            .and_then(|id| machines.iter().position(|m| m.id == id))
+            .map_or(0, |index| index + 1);
+        if let Some(c) = machines
+            .iter()
+            .cycle()
+            .skip(start)
+            .take(machines.len())
+            .find(|m| {
+                m.eligible()
+                    && !membership.voters.contains(&m.id)
+                    && !membership.learners.contains(&m.id)
+            })
+        {
+            return VoterAction::AddLearner(c.id, c.info.advertise);
+        }
+    }
+    VoterAction::Nothing
+}
+
+#[async_trait]
+impl crate::leader::LeaderTask for VoterTask {
+    fn name(&self) -> &'static str {
+        "voters"
+    }
+    fn interval(&self, cfg: &crate::NodeConfig) -> Duration {
+        (cfg.raft_heartbeat * 4).max(Duration::from_millis(200))
+    }
+    async fn tick(&mut self, ctx: &crate::leader::LeaderContext) -> Result<()> {
+        let machines = all_machines(&ctx.state, ctx.cfg.page_limit_max)?;
+        let membership = ctx.raft.membership();
+        let raft = ctx.raft.clone();
+        let action = decide_after(
+            &membership,
+            &machines,
+            &|id| raft.is_caught_up(id),
+            self.last_learner_candidate,
+        );
+        let r = match &action {
+            VoterAction::Nothing => Ok(()),
+            VoterAction::RemoveLearner(id) | VoterAction::RemoveVoter(id) => {
+                ctx.raft.remove(*id).await
+            }
+            VoterAction::Promote(id) => ctx.raft.promote(*id).await,
+            VoterAction::AddLearner(id, addr) => {
+                // A failed TCP capability probe must not pin the next pass to
+                // this candidate. Continue around the list, including retries.
+                self.last_learner_candidate = Some(*id);
+                ctx.raft.add_learner(*id, *addr).await
+            }
+        };
+        if action != VoterAction::Nothing {
+            tracing::info!(?action, ok = r.is_ok(), "voter management");
+        }
+        // Keep the leader's own voter list current; followers do so from their Raft view.
+        if let Ok(v) = voter_addrs(&ctx.raft, &ctx.state) {
+            let _ = store_voters(&ctx.local, &v);
+        }
+        r
+    }
+}
+
+// ───────────────────────────── backup and restore ─────────────────────────────
+
+/// Table added to a backup file only: the cluster id and keys (so `init --restore` keeps
+/// secrets readable). The file is as sensitive as the CA key and is written `0600`.
+const BACKUP_KEYS_TABLE: &str = "nca_backup_keys";
+
+/// `nca cluster backup FILE`: `VACUUM INTO` of `state.db` on a voter, plus the cluster keys
+/// sealed in the same file (so `init --restore` keeps secrets readable).
+pub async fn backup(cluster: &crate::NodeCluster, path: &std::path::Path) -> Result<()> {
+    let state = cluster
+        .group_state()
+        .ok_or_else(|| Error::unavailable("backup runs on a voter"))?;
+    if let Some(raft) = &cluster.raft {
+        raft.read_barrier().await?;
+    }
+    if path.exists() {
+        return Err(Error::conflict("backup file already exists"));
+    }
+    let conn = state.conn.clone();
+    let id = cluster.identity.clone();
+    let path = path.to_path_buf();
+    tokio::task::spawn_blocking(move || -> Result<()> {
+        {
+            let c = conn
+                .lock()
+                .map_err(|_| Error::internal("state.db lock poisoned"))?;
+            c.execute("VACUUM INTO ?1", [path.to_string_lossy().as_ref()])?;
+        }
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o600))?;
+        }
+        let b = rusqlite::Connection::open(&path)?;
+        b.execute_batch(&format!(
+            "CREATE TABLE {BACKUP_KEYS_TABLE} (key TEXT PRIMARY KEY, value BLOB NOT NULL);"
+        ))?;
+        let rows: [(&str, Vec<u8>); 5] = [
+            (keys::CLUSTER_ID, id.cluster.to_string().into_bytes()),
+            (keys::CA_CERT, id.keys.ca.cert_pem.clone().into_bytes()),
+            (keys::CA_KEY, id.keys.ca.key_pem.clone().into_bytes()),
+            (keys::DATA_KEY, id.keys.data_key.0.to_vec()),
+            (keys::GOSSIP_KEY, id.keys.gossip_key.0.to_vec()),
+        ];
+        for (k, v) in rows {
+            b.execute(
+                &format!("INSERT INTO {BACKUP_KEYS_TABLE} (key, value) VALUES (?1, ?2)"),
+                rusqlite::params![k, v],
+            )?;
+        }
+        Ok(())
+    })
+    .await
+    .map_err(|e| Error::internal(format!("backup task: {e}")))?
+}
+
+struct Restored {
+    keys: ClusterKeys,
+    cluster_id: uuid::Uuid,
+    max_machine: u64,
+}
+
+/// Copies a backup to `state_db`, takes the keys out of it and resets the log positions it
+/// carries (a fresh Raft group starts at index 1, so `applied` and every `changed_at`
+/// restart from 0).
+fn restore_into(file: &std::path::Path, state_db: &std::path::Path) -> Result<Restored> {
+    if !file.is_file() {
+        return Err(Error::not_found("backup file not found"));
+    }
+    std::fs::copy(file, state_db)?;
+    let c = rusqlite::Connection::open(state_db)?;
+    let get = |k: &str| -> Result<Vec<u8>> {
+        c.query_row(
+            &format!("SELECT value FROM {BACKUP_KEYS_TABLE} WHERE key = ?1"),
+            [k],
+            |r| r.get::<_, Vec<u8>>(0),
+        )
+        .map_err(|_| Error::invalid(format!("backup lacks {k}")))
+    };
+    let text = |v: Vec<u8>| String::from_utf8(v).map_err(|_| Error::invalid("bad backup key"));
+    let key32 = |v: Vec<u8>| {
+        <[u8; 32]>::try_from(v.as_slice()).map_err(|_| Error::invalid("bad backup key length"))
+    };
+    let cluster_id: uuid::Uuid = text(get(keys::CLUSTER_ID)?)?
+        .parse()
+        .map_err(|_| Error::invalid("bad cluster id in backup"))?;
+    let keys = ClusterKeys {
+        ca: Ca {
+            cert_pem: text(get(keys::CA_CERT)?)?,
+            key_pem: text(get(keys::CA_KEY)?)?,
+        },
+        data_key: DataKey(key32(get(keys::DATA_KEY)?)?),
+        gossip_key: GossipKey(key32(get(keys::GOSSIP_KEY)?)?),
+    };
+    let mut max_machine = 0u64;
+    {
+        let mut stmt = c.prepare("SELECT id FROM machine")?;
+        let ids = stmt.query_map([], |r| r.get::<_, String>(0))?;
+        for id in ids {
+            if let Ok(m) = id?.parse::<MachineId>() {
+                max_machine = max_machine.max(m.0);
+            }
+        }
+    }
+    c.execute_batch(&format!(
+        "DROP TABLE {BACKUP_KEYS_TABLE};
+         UPDATE applied SET log_idx = 0;
+         UPDATE machine SET changed_at = 0;
+         UPDATE allocation SET changed_at = 0;"
+    ))?;
+    crate::state::webhook::reset_for_new_group(&c)?;
+    Ok(Restored {
+        keys,
+        cluster_id,
+        max_machine,
+    })
+}

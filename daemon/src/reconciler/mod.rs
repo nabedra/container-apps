@@ -1,0 +1,340 @@
+//! Owner: C. Plan: Architecture ("Failure handling", "Instances"), Protocol rules
+//! ("Unreachable", "Release", "Secrets", "Rollback"), Tests T3, T4.
+//!
+//! The cluster reconciler: I/O-free, from a [`ClusterSnapshot`] and a clock to the commands
+//! that move committed allocations toward the desired state. Scale down and rolling update
+//! (stateful pods update in place one at a time, others surge by one, gated by readiness and
+//! `depends_on`), drain, release (stop intent first), reallocation of stateless instances
+//! on machines committed unreachable, `Unknown` for stateful ones.
+//!
+//! The rules follow `specs/allocation/Allocation.tla` (`NeedsRelease`, `ReleaseInstance`,
+//! `Reallocate`, `TimerExpire`, `CommitUnreachable`, `HearFrom`). Placing the replacement of a
+//! released instance is the scheduler's job (`NeedsAlloc`).
+//!
+//! Also the unreachable timers: [`Unreachable`] is leader memory, reset at every term.
+
+use crate::leader::{ContactTracker, LeaderContext, LeaderTask};
+use crate::scheduler::model::Model;
+use crate::state::ClusterSnapshot;
+use crate::types::*;
+use async_trait::async_trait;
+use std::collections::BTreeSet;
+use std::time::Duration;
+
+fn release(r: &AllocationRecord, confirmed: bool) -> Command {
+    Command::Release {
+        instance: r.instance.clone(),
+        generation: r.generation,
+        confirmed,
+        // Only a report-confirmed `Release` (from `machine::status::ingest`) names the
+        // allocation; a stop intent or an unreachable-stateless delete carries `None`.
+        allocated_at: None,
+    }
+}
+
+/// Commands for one pass: `Release` (a stop intent, or the confirmed delete of a stateless
+/// instance on a machine committed unreachable).
+pub fn reconcile(snap: &ClusterSnapshot, now: Millis) -> Vec<Command> {
+    let model = Model::build(snap);
+    let mut out = Vec::new();
+    // OneCopyPerStatefulOrdinal: per stateful pod, at most one ordinal is between its old
+    // and new copy. Pods with an instance already in transition release nothing more.
+    let mut in_place_busy: BTreeSet<(&str, &str)> = BTreeSet::new();
+    for p in model.all_pods() {
+        let (app, pod) = (p.app, p.pod.name.as_str());
+        if p.stateful && (0..p.replicas).any(|n| model.in_transition(&InstanceId::new(app, pod, n)))
+        {
+            in_place_busy.insert((app, pod));
+        }
+    }
+    for (&instance, rows) in &model.rows {
+        // A job attempt (`app/<job>.<run>/<attempt>`) is no pod instance, so it is never
+        // "desired": its allocation is driven by the job pass (`jobs::job_pass`, `stop_pass`,
+        // `release_pass`) and ends with the attempt, never by a stop intent from here.
+        if instance.pod.contains('.') {
+            continue;
+        }
+        let p = model.pod_of(instance);
+        let desired = model.desired(instance);
+        // A row whose pod is gone has an unknown volume layout: treat it as stateful, so it
+        // is never deleted without its machine's report (G07).
+        let stateful = p.is_none_or(|p| p.stateful);
+        let current = p.map(|p| p.generation);
+        for r in rows {
+            let machine = model.machines.get(&r.machine);
+            // Failure handling: a stateless instance on a machine committed unreachable is
+            // deleted without the removal report and scheduled again
+            // (ReallocateOnlyWhenCommittedUnreachable: the committed flag, never a hint).
+            // It goes down `apply`'s unconfirmed path (`confirmed: false`), the only one
+            // that deletes without a report; a confirmed `Release` is a machine's report.
+            if !stateful && machine.is_some_and(|m| !m.reachable) {
+                out.push(release(r, false));
+                continue;
+            }
+            // A stopping row waits for its machine's removal report (rule "Release").
+            if r.state != AllocationState::Active {
+                continue;
+            }
+            let draining = machine.is_some_and(|m| {
+                matches!(
+                    m.state,
+                    OperationalState::Draining | OperationalState::Leaving
+                )
+            });
+            let outdated = current.is_some_and(|g| r.generation < g);
+            let needs_release = if !desired || draining {
+                true
+            } else if outdated && !stateful {
+                // Surge: the new copy is ready first (AtMostOneSurge is the scheduler's).
+                current.is_some_and(|g| model.ready_at(instance, g))
+            } else if outdated {
+                // In place, one at a time: no other ordinal of the pod is in transition.
+                let key = (instance.app.as_str(), instance.pod.as_str());
+                if in_place_busy.contains(&key) {
+                    false
+                } else {
+                    in_place_busy.insert(key);
+                    true
+                }
+            } else {
+                false
+            };
+            if needs_release {
+                out.push(release(r, false));
+            }
+        }
+    }
+    out
+}
+
+/// Draining machines that hold no allocation any more (`machine.drained`).
+pub fn drained(snap: &ClusterSnapshot) -> Vec<MachineId> {
+    empty_in_state(snap, OperationalState::Draining)
+}
+
+/// Leaving machines that hold no allocation any more: their removal may proceed.
+pub fn leavable(snap: &ClusterSnapshot) -> Vec<MachineId> {
+    empty_in_state(snap, OperationalState::Leaving)
+}
+
+fn empty_in_state(snap: &ClusterSnapshot, state: OperationalState) -> Vec<MachineId> {
+    let busy: BTreeSet<MachineId> = snap.allocations.iter().map(|a| a.machine).collect();
+    snap.machines
+        .iter()
+        .filter(|m| m.state == state && !busy.contains(&m.id))
+        .map(|m| m.id)
+        .collect()
+}
+
+/// Rule "Unreachable": per-machine timers measured within the current term.
+#[derive(Debug, Default)]
+pub struct Unreachable {
+    /// Term start (every timer starts here at the latest).
+    pub term_start: Millis,
+}
+
+impl Unreachable {
+    pub fn start_term(&mut self, now: Millis) {
+        self.term_start = now;
+    }
+    /// `SetMachineState { reachable: Some(false) }` for every reachable machine with no
+    /// contact for `delay` since max(term start, last contact), and `reachable: Some(true)`
+    /// for every unreachable machine contacted since (a contact in this term, less than
+    /// `delay` ago).
+    pub fn due(
+        &self,
+        snap: &ClusterSnapshot,
+        last_contact: &dyn Fn(MachineId) -> Option<Millis>,
+        delay_ms: i64,
+        now: Millis,
+    ) -> Vec<Command> {
+        self.due_for_machines(&snap.machines, last_contact, delay_ms, now)
+    }
+
+    fn due_for_machines(
+        &self,
+        machines: &[MachineRecord],
+        last_contact: &dyn Fn(MachineId) -> Option<Millis>,
+        delay_ms: i64,
+        now: Millis,
+    ) -> Vec<Command> {
+        let set = |id: MachineId, reachable: bool| Command::SetMachineState {
+            id,
+            state: None,
+            reachable: Some(reachable),
+            joined: None,
+            labels: None,
+        };
+        let mut out = Vec::new();
+        for m in machines {
+            // A contact from an earlier term does not count: this leader did not see it.
+            let last = last_contact(m.id).filter(|t| *t >= self.term_start);
+            if m.reachable {
+                let since = last.unwrap_or(self.term_start).max(self.term_start);
+                if now.saturating_sub(since) >= delay_ms {
+                    out.push(set(m.id, false));
+                }
+            } else if last.is_some_and(|t| now.saturating_sub(t) < delay_ms) {
+                out.push(set(m.id, true));
+            }
+        }
+        out
+    }
+}
+
+/// Leader task wrapping [`reconcile`], plus drain completion and the removal of a leaving
+/// machine once it is empty and no longer in the Raft membership (the voter task replaces
+/// a leaving voter first).
+#[derive(Default)]
+pub struct ReconcilerTask {
+    /// Draining machines whose `machine.drained` was emitted this term.
+    drained_reported: BTreeSet<MachineId>,
+}
+
+#[async_trait]
+impl LeaderTask for ReconcilerTask {
+    fn name(&self) -> &'static str {
+        "cluster-reconciler"
+    }
+    fn interval(&self, cfg: &crate::NodeConfig) -> Duration {
+        cfg.reconcile_interval
+    }
+    async fn start_term(&mut self, _ctx: &LeaderContext) -> crate::Result<()> {
+        self.drained_reported.clear();
+        Ok(())
+    }
+    async fn tick(&mut self, ctx: &LeaderContext) -> crate::Result<()> {
+        let state = ctx.state.clone();
+        let (commands, empty, leaving) = crate::scheduler::placement_work(move || {
+            let snap = state.snapshot()?;
+            let commands = reconcile(&snap, now_ms());
+            let empty = drained(&snap).into_iter().collect::<BTreeSet<_>>();
+            Ok::<_, crate::Error>((commands, empty, leavable(&snap)))
+        })
+        .await??;
+        let mut first_err = None;
+        for (cmd, res) in commands
+            .iter()
+            .zip(ctx.propose_each(commands.clone()).await)
+        {
+            match res {
+                Ok(Ok(_)) => {}
+                Ok(Err(e)) => tracing::debug!(?cmd, "reconciler proposal rejected: {e}"),
+                Err(e) => {
+                    first_err.get_or_insert(e);
+                }
+            }
+        }
+
+        // Drain completion: one `machine.drained` per machine and term.
+        self.drained_reported.retain(|m| empty.contains(m));
+        for id in empty {
+            if self.drained_reported.contains(&id) {
+                continue;
+            }
+            let ev = crate::events::event(
+                event_type::MACHINE_DRAINED,
+                serde_json::json!({ "machine": id }),
+            );
+            match ctx.propose(ev).await {
+                Ok(_) => {
+                    self.drained_reported.insert(id);
+                }
+                Err(e) => {
+                    first_err.get_or_insert(e);
+                }
+            }
+        }
+
+        // Leave: an empty leaving machine that holds no Raft seat is removed.
+        let membership = ctx.raft.membership();
+        for id in leaving {
+            if membership.voters.contains(&id) || membership.learners.contains(&id) {
+                continue;
+            }
+            match ctx
+                .propose(Command::RemoveMachine { id, force: false })
+                .await
+            {
+                // `machine.left` is emitted by `apply(RemoveMachine)` itself.
+                Ok(Ok(_)) => {}
+                Ok(Err(e)) => tracing::debug!(machine = %id, "remove rejected: {e}"),
+                Err(e) => {
+                    first_err.get_or_insert(e);
+                }
+            }
+        }
+        match first_err {
+            Some(e) => Err(e),
+            None => Ok(()),
+        }
+    }
+}
+
+/// Leader task for rule "Unreachable": feeds SWIM `alive` hints into the contact tracker and
+/// commits `reachable` changes. Failure handling then acts on the committed flag only.
+#[derive(Default)]
+pub struct UnreachableTask {
+    pub timers: Unreachable,
+}
+
+fn touch_alive(ctx: &LeaderContext, contact: &ContactTracker, now: Millis) {
+    contact.touch(ctx.me, now);
+    for member in ctx.swim.members() {
+        if member.liveness == crate::swim::Liveness::Alive {
+            contact.touch(member.id, now);
+        }
+    }
+}
+
+#[async_trait]
+impl LeaderTask for UnreachableTask {
+    fn name(&self) -> &'static str {
+        "unreachable"
+    }
+    fn interval(&self, cfg: &crate::NodeConfig) -> Duration {
+        cfg.reconcile_interval
+    }
+    async fn start_term(&mut self, _ctx: &LeaderContext) -> crate::Result<()> {
+        self.timers.start_term(now_ms());
+        Ok(())
+    }
+    async fn tick(&mut self, ctx: &LeaderContext) -> crate::Result<()> {
+        let now = now_ms();
+        touch_alive(ctx, &ctx.contact, now);
+        let state = ctx.state.clone();
+        let machines = crate::probe::blocking(move || state.machine_records())
+            .await
+            .map_err(crate::Error::internal)??;
+        let delay = i64::try_from(ctx.cfg.reschedule_delay.as_millis()).unwrap_or(i64::MAX);
+        let contact = ctx.contact.clone();
+        let commands = self
+            .timers
+            .due_for_machines(&machines, &|id| contact.last(id), delay, now);
+        let mut first_err = None;
+        for cmd in commands {
+            let (id, reachable) = match &cmd {
+                Command::SetMachineState {
+                    id,
+                    reachable: Some(r),
+                    ..
+                } => (*id, *r),
+                _ => continue,
+            };
+            match ctx.propose(cmd).await {
+                // `machine.ready` / `machine.lost` are emitted by `apply(SetMachineState)`.
+                Ok(Ok(_)) => {
+                    tracing::info!(machine = %id, reachable, "committed machine reachability");
+                }
+                Ok(Err(e)) => tracing::debug!(machine = %id, "reachability change rejected: {e}"),
+                Err(e) => {
+                    first_err.get_or_insert(e);
+                }
+            }
+        }
+        match first_err {
+            Some(e) => Err(e),
+            None => Ok(()),
+        }
+    }
+}

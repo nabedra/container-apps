@@ -6,7 +6,7 @@
   specs/tools/tlc --tla-ensure                          build or reuse the image, print its tag
   specs/tools/tlc --tla-image                           print the image tag only
 
-Run it from a model folder inside specs/ or docs/testing/daemon/helpers/shared/. The image is specs/tools/Dockerfile built with the versions in
+Run it from a model folder inside specs/ or docs/testing/daemon/helpers/. The image is specs/tools/Dockerfile built with the versions in
 specs/tools/versions.toml, tagged `nabedra-tla:<hash of both files>`, so a version change builds a new
 image and an unchanged pair reuses the one already loaded (locally, or from the Actions cache). The
 container mounts specs/ read-only at /specs and starts in the matching folder, so specs/lib is on the
@@ -108,16 +108,16 @@ def main(argv: list[str]) -> int:
 
     cwd = Path.cwd().resolve()
     specs = SPECS.resolve()
-    shared = specs.parent / "docs" / "testing" / "daemon" / "helpers" / "shared"
+    helpers = specs.parent / "docs" / "testing" / "daemon" / "helpers"
     if cwd.is_relative_to(specs):
         rel = cwd.relative_to(specs)
         model_mounts = []
         workdir = "/specs" if rel.as_posix() == "." else f"/specs/{rel.as_posix()}"
-    elif cwd.is_relative_to(shared):
+    elif cwd.is_relative_to(helpers):
         model_mounts = ["-v", f"{cwd}:/model:ro"]
         workdir = "/model"
     else:
-        raise SystemExit(f"tlc: run it from inside {specs} or {shared} (now in {cwd})")
+        raise SystemExit(f"tlc: run it from inside {specs} or {helpers} (now in {cwd})")
     tag = ensure_image()
     if tool == "tlc":
         if "-metadir" not in args:

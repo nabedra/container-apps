@@ -1,0 +1,1407 @@
+//! Owner: D. Plan: Architecture ("long-polls any voter for its view"), Contracts
+//! (`GET /peer/v1/view?machine=&cursor=&base=&sections=&reach=`), Protocol rules ("Boot
+//! fencing").
+//!
+//! Both sides of the view: [`build_delta`] runs on a voter (the API mounts it), and
+//! [`ViewCache`] / [`sync`] run on every machine, caching the view in `local.db` so
+//! workloads keep running while voters are unreachable.
+//!
+//! A view has two parts. Its sections (the machine's record and allocations, secrets,
+//! registries, connections, routes, peers, settings) follow what the machine runs. Its
+//! endpoint section lists every instance of every app the machine reaches, so it follows the
+//! size of the cluster. A poll names what the machine holds: `cursor` (the view's index),
+//! `base` (the index its endpoint section is exact at), `sections` and `reach` (the hashes
+//! the voter sent with them). The voter answers
+//! - a `full` view to a machine without a view (cursor or base 0) or whose base is older than
+//!   what the voter remembers;
+//! - otherwise a delta: the sections whole if their hash changed; the endpoints added,
+//!   changed or removed since `base` (the whole endpoint section if the set of reached apps
+//!   changed); and the digest the endpoint section has afterwards.
+//!
+//! What changed in the endpoints between two indexes is kept once per voter, in its endpoint
+//! book, and shared by every machine asking from the same base. A machine accepts a view only
+//! if it is not older than the one it holds (`ViewNeverRunsReleasedAllocation`), applies a
+//! delta only on top of the view it polled with, and drops a delta whose digest differs from
+//! its own result and asks for a full view: a released address is always an explicit removal
+//! or absent from a full view, never left behind.
+
+use crate::types::*;
+use crate::{Error, ErrorCode, Result};
+use std::cmp::Ordering as Cmp;
+use std::collections::{BTreeMap, BTreeSet, HashMap, VecDeque};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex, MutexGuard, OnceLock, Weak};
+use std::time::Duration;
+use tokio::sync::watch;
+
+// ───────────────────────────── voter side ─────────────────────────────
+
+/// Least time between two answers to one machine while the cluster changes, so a burst of
+/// commits is served as one delta instead of one per commit. It is the staleness bound of a
+/// long-poll: a stop intent reaches its machine at most this long (plus one build and the
+/// book's refresh interval) after it commits. A delta costs what changed for the machine, not
+/// the size of its view, so the bound no longer grows with the cluster.
+pub const VIEW_COALESCE: Duration = Duration::from_secs(1);
+/// Least time between two refreshes of a voter's endpoint book (one read of the active
+/// allocations, shared by every machine's poll).
+const BOOK_REFRESH: Duration = Duration::from_millis(250);
+/// Most endpoint changes a book remembers (a constant, not a function of the cluster); a
+/// machine whose base is older gets a full view.
+const JOURNAL_MAX: usize = 65_536;
+/// Diffs a book keeps, one per base asked for since its last refresh.
+const DIFF_CACHE: usize = 32;
+
+fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
+    m.lock().unwrap_or_else(|e| e.into_inner())
+}
+
+fn fnv(bytes: &[u8]) -> u64 {
+    let mut h: u64 = 0xcbf2_9ce4_8422_2325;
+    for b in bytes {
+        h ^= u64::from(*b);
+        h = h.wrapping_mul(0x0100_0000_01b3);
+    }
+    h
+}
+
+/// Endpoint order of a view (the order of [`EndpointKey`]), without building keys.
+fn cmp_ep(a: &Endpoint, b: &Endpoint) -> Cmp {
+    (&a.instance, a.machine, a.ip).cmp(&(&b.instance, b.machine, b.ip))
+}
+
+fn cmp_key(a: &Endpoint, k: &EndpointKey) -> Cmp {
+    (&a.instance, a.machine, a.ip).cmp(&(&k.instance, k.machine, k.ip))
+}
+
+/// Digest of an endpoint list (see [`View::endpoints_digest`]).
+pub fn endpoints_digest(eps: &[Endpoint]) -> u64 {
+    eps.iter().fold(0u64, |s, e| s.wrapping_add(e.digest()))
+}
+
+/// The endpoints of one app at the book's index.
+#[derive(Default)]
+struct AppBook {
+    eps: BTreeMap<EndpointKey, Endpoint>,
+    digest: u64,
+    /// Machines hosting these endpoints, with how many each (the view's peers).
+    machines: HashMap<MachineId, u32>,
+}
+
+impl AppBook {
+    fn put(&mut self, e: Endpoint) {
+        let key = e.key();
+        self.drop_key(&key);
+        self.digest = self.digest.wrapping_add(e.digest());
+        *self.machines.entry(e.machine).or_insert(0) += 1;
+        self.eps.insert(key, e);
+    }
+
+    fn drop_key(&mut self, key: &EndpointKey) {
+        if let Some(old) = self.eps.remove(key) {
+            self.digest = self.digest.wrapping_sub(old.digest());
+            if let Some(n) = self.machines.get_mut(&old.machine) {
+                *n = n.saturating_sub(1);
+                if *n == 0 {
+                    self.machines.remove(&old.machine);
+                }
+            }
+        }
+    }
+}
+
+/// What changed in one app's endpoints from a base to the book's index, one entry per key.
+#[derive(Default)]
+struct AppDiff {
+    upserts: Vec<Endpoint>,
+    removed: Vec<EndpointKey>,
+}
+
+/// One voter's endpoint book: every active allocation's endpoint, exact at `at`, and the
+/// changes after `floor`, in order.
+#[derive(Default)]
+struct Book {
+    ready: bool,
+    at: LogIndex,
+    floor: LogIndex,
+    apps: HashMap<String, AppBook>,
+    journal: VecDeque<(LogIndex, String, EndpointKey, Option<Endpoint>)>,
+    /// Ports of each pod, at the resource version they were read at (versions are never
+    /// reused, so an unchanged version is an unchanged spec).
+    ports: HashMap<String, HashMap<String, (u64, Vec<u16>)>>,
+    /// Every machine's overlay route, read at the last refresh.
+    routes: Arc<HashMap<MachineId, PeerRoute>>,
+    diffs: VecDeque<(LogIndex, Arc<HashMap<String, AppDiff>>)>,
+    refreshed: Option<std::time::Instant>,
+}
+
+impl Book {
+    /// The endpoint changes after `base` (`None`: not remembered, the machine needs a full
+    /// view). Computed once per base and shared.
+    fn diff(&mut self, base: LogIndex) -> Option<Arc<HashMap<String, AppDiff>>> {
+        if !self.ready || base < self.floor || base > self.at {
+            return None;
+        }
+        if let Some((_, d)) = self.diffs.iter().find(|(b, _)| *b == base) {
+            return Some(d.clone());
+        }
+        let start = self.journal.partition_point(|e| e.0 <= base);
+        let mut fold: HashMap<String, BTreeMap<EndpointKey, Option<Endpoint>>> = HashMap::new();
+        for (_, app, key, e) in self.journal.range(start..) {
+            fold.entry(app.clone())
+                .or_default()
+                .insert(key.clone(), e.clone());
+        }
+        let out: HashMap<String, AppDiff> = fold
+            .into_iter()
+            .map(|(app, m)| {
+                let mut d = AppDiff::default();
+                for (k, e) in m {
+                    match e {
+                        Some(e) => d.upserts.push(e),
+                        None => d.removed.push(k),
+                    }
+                }
+                (app, d)
+            })
+            .collect();
+        let out = Arc::new(out);
+        self.diffs.push_back((base, out.clone()));
+        if self.diffs.len() > DIFF_CACHE {
+            self.diffs.pop_front();
+        }
+        Some(out)
+    }
+
+    /// Journal entries after `base` (how far behind a machine at `base` is).
+    fn behind(&self, base: LogIndex) -> usize {
+        self.journal.len() - self.journal.partition_point(|e| e.0 <= base)
+    }
+}
+
+/// The endpoint book of the voter whose state reader is `conn` (one per state machine; the
+/// test harness runs several voters in one process).
+struct Voter {
+    conn: Weak<Mutex<rusqlite::Connection>>,
+    book: Mutex<Book>,
+    /// Held while the book is refreshed: one refresh at a time, and a poll that needs a
+    /// newer book waits for the running one instead of answering from an older book.
+    refreshing: Mutex<()>,
+}
+
+fn voter_of(state: &crate::state::StateReader) -> Arc<Voter> {
+    static VOTERS: OnceLock<Mutex<HashMap<usize, Arc<Voter>>>> = OnceLock::new();
+    let key = Arc::as_ptr(&state.conn) as usize;
+    let mut all = lock(VOTERS.get_or_init(Default::default));
+    if let Some(v) = all.get(&key) {
+        // The same allocation, not a new reader at a reused address.
+        if v.conn.upgrade().is_some() {
+            return v.clone();
+        }
+    }
+    all.retain(|_, v| v.conn.upgrade().is_some());
+    let v = Arc::new(Voter {
+        conn: Arc::downgrade(&state.conn),
+        book: Mutex::new(Book::default()),
+        refreshing: Mutex::new(()),
+    });
+    all.insert(key, v.clone());
+    v
+}
+
+impl Voter {
+    /// Brings the book up to the voter's applied state: at most once per [`BOOK_REFRESH`],
+    /// or now when `force` (a machine holds a newer base than the book).
+    fn refresh(&self, state: &crate::state::StateReader, force: bool) -> Result<()> {
+        // One refresh at a time. A poll that can answer from the current book (it is loaded
+        // and the poll's base is not newer) does not queue behind a running refresh.
+        let _one = match self.refreshing.try_lock() {
+            Ok(g) => g,
+            Err(std::sync::TryLockError::Poisoned(e)) => e.into_inner(),
+            Err(std::sync::TryLockError::WouldBlock) => {
+                if lock(&self.book).ready && !force {
+                    return Ok(());
+                }
+                lock(&self.refreshing)
+            }
+        };
+        let known: HashMap<(String, String), u64> = {
+            let b = lock(&self.book);
+            if b.ready && state.applied() <= b.at {
+                return Ok(());
+            }
+            if b.ready && !force && b.refreshed.is_some_and(|t| t.elapsed() < BOOK_REFRESH) {
+                return Ok(());
+            }
+            b.ports
+                .iter()
+                .flat_map(|(app, pods)| {
+                    pods.iter()
+                        .map(move |(pod, (v, _))| ((app.clone(), pod.clone()), *v))
+                })
+                .collect()
+        };
+        let (at, allocs, pods) = state.endpoint_source(&|a: &str, p: &str| {
+            known.get(&(a.to_string(), p.to_string())).copied()
+        })?;
+        let routes = read_routes(state)?;
+
+        let mut guard = lock(&self.book);
+        let b = &mut *guard;
+        b.refreshed = Some(std::time::Instant::now());
+        b.routes = Arc::new(routes);
+        if b.ready && at == b.at {
+            return Ok(());
+        }
+        if b.ready && at < b.at {
+            // A state machine behind the book (restored from an older snapshot): start over.
+            let ports = std::mem::take(&mut b.ports);
+            let routes = b.routes.clone();
+            *b = Book::default();
+            b.ports = ports;
+            b.routes = routes;
+            b.refreshed = Some(std::time::Instant::now());
+        }
+        let mut ports: HashMap<String, HashMap<String, (u64, Vec<u16>)>> = HashMap::new();
+        for (app, pod, version, spec) in pods {
+            let p = match spec {
+                Some(s) => serde_json::from_value::<Pod>(s)
+                    .map(|p| p.ports)
+                    .unwrap_or_default(),
+                None => b
+                    .ports
+                    .get(&app)
+                    .and_then(|m| m.get(&pod))
+                    .map(|(_, p)| p.clone())
+                    .unwrap_or_default(),
+            };
+            ports.entry(app).or_default().insert(pod, (version, p));
+        }
+        b.ports = ports;
+
+        let mut fresh: HashMap<String, BTreeMap<EndpointKey, Endpoint>> = HashMap::new();
+        for rec in allocs {
+            if rec.state != AllocationState::Active {
+                continue;
+            }
+            let p = b
+                .ports
+                .get(&rec.instance.app)
+                .and_then(|m| m.get(&rec.instance.pod))
+                .map(|(_, p)| p.clone())
+                .unwrap_or_default();
+            let e = Endpoint {
+                ready: rec.status == CommittedStatus::Ready,
+                instance: rec.instance,
+                machine: rec.machine,
+                ip: rec.ip,
+                ports: p,
+            };
+            fresh
+                .entry(e.instance.app.clone())
+                .or_default()
+                .insert(e.key(), e);
+        }
+
+        if !b.ready {
+            for (app, eps) in fresh {
+                let book = b.apps.entry(app).or_default();
+                for (_, e) in eps {
+                    book.put(e);
+                }
+            }
+            b.ready = true;
+            b.at = at;
+            b.floor = at;
+            b.journal.clear();
+            b.diffs.clear();
+            return Ok(());
+        }
+
+        let mut changes: Vec<(String, EndpointKey, Option<Endpoint>)> = Vec::new();
+        for (app, book) in b.apps.iter_mut() {
+            let now = fresh.get(app);
+            let gone: Vec<EndpointKey> = book
+                .eps
+                .keys()
+                .filter(|k| now.is_none_or(|n| !n.contains_key(*k)))
+                .cloned()
+                .collect();
+            for k in gone {
+                book.drop_key(&k);
+                changes.push((app.clone(), k, None));
+            }
+        }
+        for (app, eps) in fresh {
+            let book = b.apps.entry(app.clone()).or_default();
+            for (k, e) in eps {
+                if book.eps.get(&k) != Some(&e) {
+                    book.put(e.clone());
+                    changes.push((app.clone(), k, Some(e)));
+                }
+            }
+        }
+        b.apps.retain(|_, a| !a.eps.is_empty());
+        for (app, k, e) in changes {
+            b.journal.push_back((at, app, k, e));
+        }
+        if b.journal.len() > JOURNAL_MAX {
+            let cut = b.journal.len() - JOURNAL_MAX;
+            if let Some(e) = b.journal.get(cut - 1) {
+                b.floor = b.floor.max(e.0);
+            }
+            // The journal holds every change after `floor`: drop the whole index it cut into.
+            let floor = b.floor;
+            while b.journal.front().is_some_and(|e| e.0 <= floor) {
+                b.journal.pop_front();
+            }
+        }
+        b.at = at;
+        b.diffs.clear();
+        Ok(())
+    }
+}
+
+/// Every machine's overlay route.
+fn read_routes(state: &crate::state::StateReader) -> Result<HashMap<MachineId, PeerRoute>> {
+    let mut out = HashMap::new();
+    let mut page = PageRequest {
+        limit: Some(1000),
+        page_token: None,
+    };
+    loop {
+        let p = state.machines(&page)?;
+        for r in &p.items {
+            out.insert(
+                r.id,
+                PeerRoute {
+                    machine: r.id,
+                    block: r.block,
+                    underlay: r.info.advertise.ip(),
+                },
+            );
+        }
+        match p.next_page_token {
+            Some(t) => page.page_token = Some(t),
+            None => return Ok(out),
+        }
+    }
+}
+
+/// What a polling machine holds (query `cursor`, `base`, `sections`, `reach`).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Poll {
+    pub cursor: LogIndex,
+    pub base: LogIndex,
+    pub sections: u64,
+    pub reach: u64,
+}
+
+fn empty_delta(from: LogIndex, to: LogIndex) -> ViewDelta {
+    ViewDelta {
+        from,
+        to,
+        full: None,
+        upsert_allocations: vec![],
+        removed_allocations: vec![],
+        upsert_secrets: vec![],
+        record: None,
+        registries: None,
+        endpoints: None,
+        connections: None,
+        routes: None,
+        peers: None,
+        sections: None,
+        endpoints_at: 0,
+        upsert_endpoints: vec![],
+        removed_endpoints: vec![],
+        endpoints_digest: None,
+    }
+}
+
+/// True for the answer "nothing changed since your cursor" (also the boot confirmation).
+pub fn is_empty(d: &ViewDelta) -> bool {
+    d.full.is_none()
+        && d.from == d.to
+        && d.sections.is_none()
+        && d.endpoints.is_none()
+        && d.upsert_endpoints.is_empty()
+        && d.removed_endpoints.is_empty()
+        && d.upsert_allocations.is_empty()
+        && d.removed_allocations.is_empty()
+        && d.upsert_secrets.is_empty()
+        && d.record.is_none()
+        && d.registries.is_none()
+        && d.connections.is_none()
+        && d.routes.is_none()
+        && d.peers.is_none()
+}
+
+fn sections_hash(view: &View) -> Result<u64> {
+    // Hash the sections before attaching endpoints and filling in the indexes and digests.
+    let bytes = serde_json::to_vec(view)?;
+    crate::probe::VIEW_BYTES.add(bytes.len() as u64);
+    Ok(fnv(&bytes))
+}
+
+fn reach_hash(reach: &BTreeSet<String>) -> u64 {
+    let mut bytes = Vec::new();
+    for a in reach {
+        bytes.extend_from_slice(a.as_bytes());
+        bytes.push(0);
+    }
+    fnv(&bytes)
+}
+
+/// One answer to `poll` for `machine`, or `None` when nothing changed for it.
+fn answer(
+    state: &crate::state::StateReader,
+    machine: MachineId,
+    poll: Poll,
+    extra: &BTreeMap<String, serde_json::Value>,
+) -> Result<Option<ViewDelta>> {
+    let voter = voter_of(state);
+    let force = poll.base > lock(&voter.book).at;
+    voter.refresh(state, force)?;
+    let applied = state.applied();
+    let (mut sec, reach, mut peer_set) = build_sections(state, machine)?;
+    sec.extra.extend(extra.clone());
+
+    let mut b = lock(&voter.book);
+    if !b.ready {
+        return Err(Error::unavailable("the endpoint book is not loaded yet"));
+    }
+    let at = b.at;
+    for app in &reach {
+        if let Some(a) = b.apps.get(app) {
+            peer_set.extend(a.machines.keys().copied().filter(|m| *m != machine));
+        }
+    }
+    sec.peers = peer_set
+        .iter()
+        .filter_map(|m| b.routes.get(m).cloned())
+        .collect();
+    let to = applied.max(at);
+    let digest = reach
+        .iter()
+        .filter_map(|a| b.apps.get(a))
+        .fold(0u64, |s, a| s.wrapping_add(a.digest));
+    let reach_hash = reach_hash(&reach);
+
+    let all_endpoints = |b: &Book| -> Vec<Endpoint> {
+        let mut eps = Vec::new();
+        for app in &reach {
+            if let Some(a) = b.apps.get(app) {
+                eps.extend(a.eps.values().cloned());
+            }
+        }
+        eps
+    };
+
+    let diff = if poll.cursor == 0 || poll.base == 0 {
+        None
+    } else {
+        b.diff(poll.base)
+    };
+    let mut d = empty_delta(poll.cursor, to);
+    d.endpoints_at = at;
+    d.endpoints_digest = Some(digest);
+    let mut full = None;
+    match diff {
+        None => full = Some(all_endpoints(&b)),
+        Some(_) if reach_hash != poll.reach => d.endpoints = Some(all_endpoints(&b)),
+        Some(diff) => {
+            for app in &reach {
+                if let Some(x) = diff.get(app) {
+                    d.upsert_endpoints.extend(x.upserts.iter().cloned());
+                    d.removed_endpoints.extend(x.removed.iter().cloned());
+                }
+            }
+        }
+    }
+    let advance = b.behind(poll.base) >= JOURNAL_MAX / 4;
+    drop(b);
+
+    // These sections and endpoints belong to this answer. Hash and sort them off the book lock.
+    sec.sections_hash = sections_hash(&sec)?;
+    sec.cursor = to;
+    sec.endpoints_at = at;
+    sec.endpoints_digest = digest;
+    sec.reach_hash = reach_hash;
+    if let Some(mut endpoints) = full {
+        endpoints.sort_by(cmp_ep);
+        sec.endpoints = endpoints;
+        d.full = Some(Box::new(sec));
+    } else if sec.sections_hash != poll.sections {
+        d.sections = Some(Box::new(sec));
+    }
+    if let Some(endpoints) = &mut d.endpoints {
+        endpoints.sort_by(cmp_ep);
+    }
+    // A machine nothing changed for still moves its base forward before the book forgets it,
+    // so a quiet machine in a busy cluster is not sent full views.
+    Ok((advance
+        || d.full.is_some()
+        || d.sections.is_some()
+        || d.endpoints.is_some()
+        || !d.upsert_endpoints.is_empty()
+        || !d.removed_endpoints.is_empty())
+    .then_some(d))
+}
+
+/// When `machine` was last answered (or its view last built) by the voter whose state
+/// reader is the first key, and the earliest time its view is built again (coalescing).
+fn last_answer() -> &'static Mutex<HashMap<(usize, MachineId), tokio::time::Instant>> {
+    static LAST: OnceLock<Mutex<HashMap<(usize, MachineId), tokio::time::Instant>>> =
+        OnceLock::new();
+    LAST.get_or_init(|| Mutex::new(HashMap::new()))
+}
+
+/// Voter side: the answer to `poll` for `machine` (see the module comment). Waits up to
+/// `timeout` for something to change for the machine before answering with an empty delta
+/// at its own cursor. `extra` (the current voters) is carried in the view's `extra`. A
+/// removed machine gets `gone`.
+pub async fn build_delta(
+    state: &crate::state::StateReader,
+    machine: MachineId,
+    poll: Poll,
+    timeout: std::time::Duration,
+    extra: BTreeMap<String, serde_json::Value>,
+) -> Result<ViewDelta> {
+    build_delta_with(state, machine, poll, timeout, extra, |delta| delta).await
+}
+
+/// Produces the response on the same bounded blocking worker that builds the view.
+pub(crate) async fn build_delta_with<T: Send + 'static>(
+    state: &crate::state::StateReader,
+    machine: MachineId,
+    poll: Poll,
+    timeout: std::time::Duration,
+    extra: BTreeMap<String, serde_json::Value>,
+    respond: impl Fn(ViewDelta) -> T + Copy + Send + 'static,
+) -> Result<T> {
+    let deadline = tokio::time::Instant::now() + timeout;
+    let mut changes = state.changes();
+    // Coalescing: a machine whose view was built waits out `VIEW_COALESCE` before it is
+    // built again, so a voter builds at most one view per machine per interval while the
+    // cluster commits. A first poll (cursor 0) and a boot confirmation (no hold) are never
+    // delayed.
+    let coalesce_key = (Arc::as_ptr(&state.conn) as usize, machine);
+    if poll.cursor != 0 && !timeout.is_zero() {
+        let next = lock(last_answer()).get(&coalesce_key).copied();
+        if let Some(at) = next {
+            tokio::time::sleep_until(at.min(deadline)).await;
+        }
+    }
+    let extra = Arc::new(extra);
+    loop {
+        changes.borrow_and_update();
+        // Built on the blocking pool (reads and a serialisation): a busy read connection
+        // never stalls a runtime worker and its Raft heartbeats.
+        let st = state.clone();
+        let ex = extra.clone();
+        let out = crate::api::http::blocking_read(&crate::api::http::PEER_VIEW_READS, move || {
+            let t = std::time::Instant::now();
+            let out = answer(&st, machine, poll, &ex);
+            crate::probe::VIEW_BUILD.since(t);
+            out.map(|delta| delta.map(respond))
+        })
+        .await?;
+        lock(last_answer()).insert(coalesce_key, tokio::time::Instant::now() + VIEW_COALESCE);
+        if let Some(d) = out {
+            return Ok(d);
+        }
+        match tokio::time::timeout_at(deadline, changes.changed()).await {
+            Ok(Ok(())) => {
+                // Let a burst of commits settle: at least 20 ms, and until this machine's
+                // coalescing interval is over.
+                let next = lock(last_answer()).get(&coalesce_key).copied();
+                let soon = tokio::time::Instant::now() + Duration::from_millis(20);
+                let at = next.map_or(soon, |n| n.max(soon));
+                tokio::time::sleep_until(at).await;
+            }
+            Ok(Err(_)) => return Err(Error::unavailable("state machine closed")),
+            Err(_) => break,
+        }
+    }
+    Ok(respond(empty_delta(poll.cursor, poll.cursor)))
+}
+
+/// The full view for `machine` (also used by tests).
+pub fn build_view(state: &crate::state::StateReader, machine: MachineId) -> Result<View> {
+    match answer(state, machine, Poll::default(), &BTreeMap::new())? {
+        Some(ViewDelta {
+            full: Some(view), ..
+        }) => Ok(*view),
+        _ => Err(Error::internal("a first poll is answered with a full view")),
+    }
+}
+
+fn all_rows(
+    state: &crate::state::StateReader,
+    kind: Kind,
+    app: Option<&str>,
+) -> Result<Vec<crate::state::ResourceRow>> {
+    let mut out = Vec::new();
+    let mut page = PageRequest {
+        limit: Some(1000),
+        page_token: None,
+    };
+    loop {
+        let p = state.resources(kind, app, &page)?;
+        out.extend(p.items);
+        match p.next_page_token {
+            Some(t) => page.page_token = Some(t),
+            None => return Ok(out),
+        }
+    }
+}
+
+fn row_spec<T: serde::de::DeserializeOwned>(row: &crate::state::ResourceRow) -> Option<T> {
+    serde_json::from_value(row.spec.clone()).ok()
+}
+
+fn view_specs<K: Ord, T: serde::de::DeserializeOwned>(
+    source: BTreeMap<K, String>,
+) -> Result<BTreeMap<K, T>> {
+    let mut specs = BTreeMap::new();
+    for (key, raw) in source {
+        let value = serde_json::from_str(&raw)
+            .map_err(|e| Error::internal(format!("bad resource spec in state.db: {e}")))?;
+        if let Ok(spec) = serde_json::from_value(value) {
+            specs.insert(key, spec);
+        }
+    }
+    Ok(specs)
+}
+
+/// The app a connection side (`"app"` or `"app/pod"`) names.
+fn side_app(side: &str) -> &str {
+    side.split('/').next().unwrap_or(side)
+}
+
+fn is_ingress(record: &MachineRecord) -> bool {
+    record.info.ingress || record.info.labels.get("ingress").map(String::as_str) == Some("true")
+}
+
+/// A job attempt's allocation is described by its job.
+fn job_workload(
+    state: &crate::state::StateReader,
+    instance: &InstanceId,
+) -> Result<Option<(Pod, Option<ViewJob>)>> {
+    // A job attempt's instance is `app/<job>.<run>/<attempt>` (`state::alloc::job_instance`):
+    // the job spec is found by the job's name, and the run and attempt come from the instance
+    // itself (two runs of one job may be placed at once).
+    let Some((job_name, run)) = instance.pod.split_once('.') else {
+        return Ok(None);
+    };
+    let Some(row) = state.resource(Kind::Job, Some(&instance.app), job_name)? else {
+        return Ok(None);
+    };
+    let Some(job) = row_spec::<Job>(&row) else {
+        return Ok(None);
+    };
+    let pod = Pod {
+        name: job.name.clone(),
+        image: job.image.clone(),
+        replicas: 1,
+        resources: job.resources.clone(),
+        command: job.command.clone(),
+        args: job.args.clone(),
+        env: job.env.clone(),
+        mounts: job.mounts.clone(),
+        ..Pod::default()
+    };
+    let view_job = ViewJob {
+        job: job.clone(),
+        run: JobRunId(run.to_string()),
+        attempt: instance.ordinal,
+    };
+    Ok(Some((pod, Some(view_job))))
+}
+
+/// Every section of `machine`'s view but the endpoints and the peers that host them: the
+/// view (endpoints empty, peers to be filled), the apps whose endpoints it lists, and the
+/// machines it peers with whatever the endpoints (ingress machines routing to it).
+fn build_sections(
+    state: &crate::state::StateReader,
+    machine: MachineId,
+) -> Result<(View, BTreeSet<String>, BTreeSet<MachineId>)> {
+    let source = state.view_core_source(machine)?;
+    let apps = view_specs::<_, App>(source.apps)?;
+    let pods = view_specs::<_, Pod>(source.pods)?;
+    let default_app = App::default();
+    let mut own = BTreeSet::new();
+    let mut secret_names: BTreeSet<String> = BTreeSet::new();
+    let mut allocations = Vec::new();
+
+    for rec in source.allocations {
+        let app_name = rec.instance.app.clone();
+        own.insert(app_name.clone());
+        let app = apps.get(&app_name).unwrap_or(&default_app);
+        // A spec that is gone (deleted app or pod) still lists the allocation, with an empty
+        // spec, so the machine keeps its container until the stop intent arrives.
+        let spec = match pods.get(&(app_name.clone(), rec.instance.pod.clone())) {
+            Some(pod) => Some((pod.clone(), None)),
+            None => job_workload(state, &rec.instance)?,
+        };
+        let (pod, job) = spec.unwrap_or_else(|| {
+            (
+                Pod {
+                    name: rec.instance.pod.clone(),
+                    ..Pod::default()
+                },
+                None,
+            )
+        });
+        let mut volumes = Vec::new();
+        for m in &pod.mounts {
+            let v = match state.resource(Kind::Volume, Some(&app_name), &m.volume)? {
+                Some(r) => row_spec::<Volume>(&r),
+                None => state
+                    .resource(Kind::Volume, None, &m.volume)?
+                    .and_then(|r| row_spec::<Volume>(&r))
+                    .filter(|v| v.app.as_deref().is_none_or(|a| a == app_name)),
+            };
+            if let Some(v) = v {
+                if !volumes.iter().any(|x: &Volume| x.name == v.name) {
+                    volumes.push(v);
+                }
+            }
+        }
+        let mut secret_versions = BTreeMap::new();
+        for name in app.secrets.values() {
+            secret_names.insert(name.clone());
+            if let Some(s) = state.secret(name)? {
+                secret_versions.insert(name.clone(), s.version);
+            }
+        }
+        allocations.push(ViewAllocation {
+            record: rec,
+            app_env: app.env.clone(),
+            app_secrets: app.secrets.clone(),
+            pod,
+            volumes,
+            secret_versions,
+            job,
+        });
+    }
+
+    let registries: Vec<Registry> = all_rows(state, Kind::Registry, None)?
+        .iter()
+        .filter_map(row_spec::<Registry>)
+        .collect();
+    if !allocations.is_empty() {
+        for r in &registries {
+            if let Some(a) = &r.auth {
+                secret_names.insert(a.password.secret.clone());
+            }
+        }
+    }
+    let mut secrets = Vec::new();
+    for name in &secret_names {
+        if let Some(s) = state.secret(name)? {
+            secrets.push(SealedSecret {
+                name: s.name,
+                version: s.version,
+                ciphertext: s.ciphertext,
+            });
+        }
+    }
+
+    // Connections that touch this machine's apps, from the top level and from every app.
+    let mut connections: Vec<Connection> = Vec::new();
+    let mut reach: BTreeSet<String> = own.clone();
+    // Unscoped reads already include all app-scoped rows, in the order used by views.
+    let connection_rows = if own.is_empty() {
+        Vec::new()
+    } else {
+        all_rows(state, Kind::Connection, None)?
+    };
+    for c in connection_rows.iter().filter_map(row_spec::<Connection>) {
+        let (s, t) = (side_app(&c.source), side_app(&c.target));
+        if own.contains(s) || own.contains(t) {
+            reach.insert(s.to_string());
+            reach.insert(t.to_string());
+            if !connections.contains(&c) {
+                connections.push(c);
+            }
+        }
+    }
+
+    // Routes on ingress machines: every route, and the endpoints of their apps.
+    let mut routes = Vec::new();
+    let ingress = is_ingress(&source.record);
+    let route_rows = if ingress || !own.is_empty() {
+        all_rows(state, Kind::Route, None)?
+    } else {
+        Vec::new()
+    };
+    let route_specs: Vec<_> = route_rows
+        .iter()
+        .filter_map(|row| row_spec::<Route>(row).map(|route| (row.app.as_deref(), route)))
+        .collect();
+    if ingress {
+        for (_, r) in &route_specs {
+            // Top-level routes carry their app; a route nested in an app is added (with its
+            // app set) by the loop below, so a row without one is not listed twice.
+            let Some(a) = r.app.clone().filter(|a| !a.is_empty()) else {
+                continue;
+            };
+            reach.insert(a);
+            if !routes.contains(r) {
+                routes.push(r.clone());
+            }
+        }
+        let mut nested = BTreeMap::<_, Vec<_>>::new();
+        for (app, route) in &route_specs {
+            if let Some(app) = app {
+                nested.entry(*app).or_default().push(route);
+            }
+        }
+        // Keep the original app-then-name order when assigning a nested route its app.
+        if !nested.is_empty() {
+            for app in all_rows(state, Kind::App, None)? {
+                let a = app.name;
+                for r in nested.remove(a.as_str()).into_iter().flatten() {
+                    let mut r = (*r).clone();
+                    r.app = Some(a.clone());
+                    reach.insert(a.clone());
+                    if !routes.contains(&r) {
+                        routes.push(r);
+                    }
+                }
+            }
+        }
+    }
+
+    // Ingress machines proxying to this machine's pods need a route back: if a route
+    // targets one of this machine's apps, every ingress machine is a peer.
+    let mut peer_machines: BTreeSet<MachineId> = BTreeSet::new();
+    let routed_here = route_rows
+        .iter()
+        .any(|row| row.app.as_ref().is_some_and(|app| own.contains(app)))
+        || route_specs
+            .iter()
+            .any(|(_, route)| route.app.as_ref().is_some_and(|app| own.contains(app)));
+    if routed_here {
+        let mut page = PageRequest {
+            limit: Some(1000),
+            page_token: None,
+        };
+        loop {
+            let p = state.machines(&page)?;
+            for m in &p.items {
+                if m.id != machine && is_ingress(m) {
+                    peer_machines.insert(m.id);
+                }
+            }
+            match p.next_page_token {
+                Some(t) => page.page_token = Some(t),
+                None => break,
+            }
+        }
+    }
+
+    let view = View {
+        machine,
+        cursor: 0,
+        settings: source.settings,
+        record: source.record,
+        allocations,
+        secrets,
+        registries,
+        endpoints: Vec::new(),
+        connections,
+        routes,
+        peers: Vec::new(),
+        extra: BTreeMap::new(),
+        endpoints_at: 0,
+        endpoints_digest: 0,
+        sections_hash: 0,
+        reach_hash: 0,
+    };
+    Ok((view, reach, peer_machines))
+}
+
+// ───────────────────────────── machine side ─────────────────────────────
+
+/// Applies `upserts` and `removed` to a sorted endpoint list in one pass, keeping the
+/// digest current. Returns the new list.
+fn patch_endpoints(
+    old: Vec<Endpoint>,
+    digest: &mut u64,
+    mut upserts: Vec<Endpoint>,
+    mut removed: Vec<EndpointKey>,
+) -> Vec<Endpoint> {
+    let mut old = old;
+    if !old.windows(2).all(|w| cmp_ep(&w[0], &w[1]) != Cmp::Greater) {
+        old.sort_by(cmp_ep);
+    }
+    upserts.sort_by(cmp_ep);
+    removed.sort();
+    let mut out = Vec::with_capacity(old.len() + upserts.len());
+    let mut up = upserts.into_iter().peekable();
+    let mut ri = 0;
+    for e in old {
+        while let Some(u) = up.next_if(|u| cmp_ep(u, &e) == Cmp::Less) {
+            *digest = digest.wrapping_add(u.digest());
+            out.push(u);
+        }
+        while ri < removed.len() && cmp_key(&e, &removed[ri]) == Cmp::Greater {
+            ri += 1;
+        }
+        let gone = ri < removed.len() && cmp_key(&e, &removed[ri]) == Cmp::Equal;
+        match up.next_if(|u| cmp_ep(u, &e) == Cmp::Equal) {
+            Some(u) => {
+                *digest = digest.wrapping_sub(e.digest()).wrapping_add(u.digest());
+                out.push(u);
+            }
+            None if gone => *digest = digest.wrapping_sub(e.digest()),
+            None => out.push(e),
+        }
+    }
+    for u in up {
+        *digest = digest.wrapping_add(u.digest());
+        out.push(u);
+    }
+    out
+}
+
+/// Applies a delta to a cached view. A `full` view replaces it; a delta applies only on top
+/// of the cursor it was cut from (anything else is ignored). Never moves the view backwards.
+pub fn merge(view: &mut View, delta: ViewDelta) -> Merged {
+    if let Some(full) = delta.full {
+        if full.cursor >= view.cursor {
+            *view = *full;
+            return Merged::Applied;
+        }
+        return Merged::Ignored;
+    }
+    if delta.to < view.cursor || delta.from != view.cursor {
+        return Merged::Ignored;
+    }
+    if let Some(sec) = delta.sections {
+        let endpoints = std::mem::take(&mut view.endpoints);
+        let (at, digest) = (view.endpoints_at, view.endpoints_digest);
+        *view = *sec;
+        view.endpoints = endpoints;
+        view.endpoints_at = at;
+        view.endpoints_digest = digest;
+    }
+    // An allocation is named by instance, generation and `allocated_at` (A16); two
+    // generations of one instance may be listed at once. (Voters send the sections whole,
+    // so these per-allocation fields are not produced.)
+    for a in delta.upsert_allocations {
+        match view.allocations.iter_mut().find(|x| {
+            x.record.instance == a.record.instance
+                && x.record.generation == a.record.generation
+                && x.record.allocated_at == a.record.allocated_at
+        }) {
+            Some(x) => *x = a,
+            None => view.allocations.push(a),
+        }
+    }
+    view.allocations
+        .retain(|a| !delta.removed_allocations.contains(&a.record.instance));
+    for s in delta.upsert_secrets {
+        match view.secrets.iter_mut().find(|x| x.name == s.name) {
+            Some(x) => *x = s,
+            None => view.secrets.push(s),
+        }
+    }
+    if let Some(r) = delta.record {
+        view.record = r;
+    }
+    if let Some(r) = delta.registries {
+        view.registries = r;
+    }
+    if let Some(mut e) = delta.endpoints {
+        e.sort_by(cmp_ep);
+        view.endpoints_digest = endpoints_digest(&e);
+        view.endpoints = e;
+    } else if !delta.upsert_endpoints.is_empty() || !delta.removed_endpoints.is_empty() {
+        let old = std::mem::take(&mut view.endpoints);
+        let mut digest = view.endpoints_digest;
+        view.endpoints = patch_endpoints(
+            old,
+            &mut digest,
+            delta.upsert_endpoints,
+            delta.removed_endpoints,
+        );
+        view.endpoints_digest = digest;
+    }
+    if let Some(c) = delta.connections {
+        view.connections = c;
+    }
+    if let Some(r) = delta.routes {
+        view.routes = r;
+    }
+    if let Some(p) = delta.peers {
+        view.peers = p;
+    }
+    if delta.endpoints_at != 0 {
+        view.endpoints_at = delta.endpoints_at;
+    }
+    view.cursor = delta.to;
+    if delta
+        .endpoints_digest
+        .is_none_or(|d| d == view.endpoints_digest)
+    {
+        Merged::Applied
+    } else {
+        Merged::Drifted
+    }
+}
+
+/// What [`merge`] did.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Merged {
+    Applied,
+    /// Older than the view held, or not cut from it: the view is unchanged.
+    Ignored,
+    /// The endpoint section it results in does not have the voter's digest: the caller
+    /// drops the result and asks for a full view.
+    Drifted,
+}
+
+fn endpoint_row_key(k: &EndpointKey) -> String {
+    format!("{}|{}|{}", k.instance, k.machine, k.ip)
+}
+
+/// What a store writes of the endpoint section.
+enum EndpointWrite {
+    /// Every row (a full view, or a section sent whole).
+    All,
+    /// Only these rows.
+    Patch {
+        upserts: Vec<Endpoint>,
+        removed: Vec<EndpointKey>,
+    },
+}
+
+/// The current view, shared by the machine reconciler, DNS, policy and proxy feeders.
+#[derive(Clone)]
+pub struct ViewCache {
+    rx: watch::Receiver<Option<Arc<View>>>,
+    tx: Arc<watch::Sender<Option<Arc<View>>>>,
+    confirmed: Arc<AtomicBool>,
+}
+
+impl ViewCache {
+    /// Loads the cached view from `local.db` (may be `None` on first boot).
+    pub fn load(local: &crate::local::LocalHandle) -> Result<ViewCache> {
+        let (body, rows): (Option<String>, Vec<String>) = {
+            let conn = local
+                .conn
+                .lock()
+                .map_err(|_| Error::internal("local.db lock poisoned"))?;
+            let mut stmt = conn.prepare("SELECT body FROM view WHERE id = 1")?;
+            let mut q = stmt.query([])?;
+            let body = match q.next()? {
+                Some(row) => Some(row.get(0)?),
+                None => None,
+            };
+            let mut stmt = conn.prepare("SELECT body FROM view_endpoint")?;
+            let rows = stmt
+                .query_map([], |r| r.get::<_, String>(0))?
+                .collect::<rusqlite::Result<Vec<String>>>()?;
+            (body, rows)
+        };
+        let view = match body {
+            Some(b) => match serde_json::from_str::<View>(&b) {
+                Ok(mut v) => {
+                    // A view stored by endpoint rows lists none in its body.
+                    let mut unreadable = None;
+                    if v.endpoints.is_empty() {
+                        for r in &rows {
+                            match serde_json::from_str::<Endpoint>(r) {
+                                Ok(e) => v.endpoints.push(e),
+                                Err(e) => unreadable = Some(e),
+                            }
+                        }
+                        v.endpoints.sort_by(cmp_ep);
+                    }
+                    match unreadable {
+                        None => Some(Arc::new(v)),
+                        Some(e) => {
+                            tracing::warn!("cached view unreadable, waiting for a voter: {e}");
+                            None
+                        }
+                    }
+                }
+                Err(e) => {
+                    tracing::warn!("cached view unreadable, waiting for a voter: {e}");
+                    None
+                }
+            },
+            None => None,
+        };
+        Ok(Self::new(view))
+    }
+
+    /// A cache holding `view` (tests and `load`).
+    pub fn new(view: Option<Arc<View>>) -> ViewCache {
+        let (tx, rx) = watch::channel(view);
+        ViewCache {
+            rx,
+            tx: Arc::new(tx),
+            confirmed: Arc::new(AtomicBool::new(false)),
+        }
+    }
+
+    pub fn current(&self) -> Option<Arc<View>> {
+        self.rx.borrow().clone()
+    }
+    pub fn subscribe(&self) -> watch::Receiver<Option<Arc<View>>> {
+        self.rx.clone()
+    }
+    /// True once a voter answered since this boot (stateful starts wait for it).
+    pub fn confirmed(&self) -> bool {
+        self.confirmed.load(Ordering::SeqCst)
+    }
+
+    /// Persists `view` in `local.db` (every endpoint row), then publishes it.
+    pub fn store(&self, local: &crate::local::LocalHandle, view: View) -> Result<()> {
+        self.write(local, view, EndpointWrite::All)
+    }
+
+    /// Persists `view` in one `local.db` transaction, writing the endpoint rows `eps` names
+    /// (the view row is small: its body lists no endpoints), then publishes it. The stored
+    /// view is always one a voter produced, whole: after a restart, stateless instances
+    /// start from exactly the view held before.
+    fn write(
+        &self,
+        local: &crate::local::LocalHandle,
+        mut view: View,
+        eps: EndpointWrite,
+    ) -> Result<()> {
+        let endpoints = std::mem::take(&mut view.endpoints);
+        let body = serde_json::to_string(&view);
+        view.endpoints = endpoints;
+        let body = body?;
+        {
+            let conn = local
+                .conn
+                .lock()
+                .map_err(|_| Error::internal("local.db lock poisoned"))?;
+            let tx = conn.unchecked_transaction()?;
+            tx.execute(
+                "INSERT INTO view (id, cursor, body, confirmed_at) VALUES (1, ?1, ?2, ?3)
+                 ON CONFLICT (id) DO UPDATE SET cursor = ?1, body = ?2, confirmed_at = ?3",
+                rusqlite::params![view.cursor as i64, body, now_ms()],
+            )?;
+            let (upserts, removed): (&[Endpoint], &[EndpointKey]) = match &eps {
+                EndpointWrite::All => {
+                    tx.execute("DELETE FROM view_endpoint", [])?;
+                    (&view.endpoints, &[])
+                }
+                EndpointWrite::Patch { upserts, removed } => (upserts, removed),
+            };
+            {
+                let mut del = tx.prepare_cached("DELETE FROM view_endpoint WHERE key = ?1")?;
+                for k in removed {
+                    del.execute([endpoint_row_key(k)])?;
+                }
+                let mut put = tx.prepare_cached(
+                    "INSERT INTO view_endpoint (key, body) VALUES (?1, ?2)
+                     ON CONFLICT (key) DO UPDATE SET body = ?2",
+                )?;
+                for e in upserts {
+                    put.execute(rusqlite::params![
+                        endpoint_row_key(&e.key()),
+                        serde_json::to_string(e)?
+                    ])?;
+                }
+            }
+            tx.commit()?;
+        }
+        self.tx.send_replace(Some(Arc::new(view)));
+        Ok(())
+    }
+
+    fn confirm(&self) {
+        self.confirmed.store(true, Ordering::SeqCst);
+    }
+
+    fn clear(&self, local: &crate::local::LocalHandle) {
+        if let Ok(conn) = local.conn.lock() {
+            let _ = conn.execute("DELETE FROM view", []);
+            let _ = conn.execute("DELETE FROM view_endpoint", []);
+        }
+        self.tx.send_replace(None);
+    }
+}
+
+/// Rule "Boot fencing": a removed machine removes all its `nca` containers and stops.
+pub async fn fence(ctx: &super::MachineContext) {
+    tracing::warn!("this machine was removed from the cluster: removing all nca containers");
+    loop {
+        match ctx.runtime.list().await {
+            Ok(list) => {
+                let mut failed = false;
+                for c in list {
+                    if let Err(e) = ctx.runtime.remove(&c.id).await {
+                        tracing::warn!(container = %c.name, "remove failed: {e}");
+                        failed = true;
+                    }
+                }
+                if !failed {
+                    break;
+                }
+            }
+            Err(e) => tracing::warn!("listing containers failed: {e}"),
+        }
+        tokio::time::sleep(Duration::from_secs(1)).await;
+    }
+    ctx.view.clear(&ctx.local);
+    ctx.gone.send_replace(true);
+}
+
+/// Long-poll loop against the voters listed in `local.db` (any voter, rotating on error).
+/// Persists each merged view, then publishes it. On `gone`: removes every `nca` container
+/// and stops the daemon (rule "Boot fencing").
+pub async fn sync(ctx: super::MachineContext, mut shutdown: watch::Receiver<bool>) {
+    let mut next = 0usize;
+    let mut failures = 0u32;
+    // Set when a delta did not reproduce the voter's endpoint digest: the next poll asks
+    // for a full view (cursor 0), and the view held meanwhile stays the last good one.
+    let mut need_full = false;
+    loop {
+        if *shutdown.borrow() || *ctx.gone.borrow() {
+            return;
+        }
+        let voters = super::voters(&ctx);
+        if voters.is_empty() {
+            tracing::warn!("no voter address known; view sync waits");
+            tokio::select! {
+                _ = tokio::time::sleep(Duration::from_secs(5)) => {}
+                _ = shutdown.changed() => {}
+            }
+            continue;
+        }
+        let addr = voters[next % voters.len()];
+        let held = ctx.view.current();
+        let poll = match (&held, need_full) {
+            (Some(v), false) => Poll {
+                cursor: v.cursor,
+                base: v.endpoints_at,
+                sections: v.sections_hash,
+                reach: v.reach_hash,
+            },
+            _ => Poll::default(),
+        };
+        let cursor = held.as_ref().map(|v| v.cursor).unwrap_or(0);
+        let query = format!(
+            "machine={}&cursor={}&base={}&sections={}&reach={}",
+            ctx.me, poll.cursor, poll.base, poll.sections, poll.reach
+        );
+        // G07_NoConcurrentStatefulWriter: until the view has been confirmed once in this run,
+        // every poll asks for confirmation; the voter answers it only after a read barrier.
+        let path = if ctx.view.confirmed() {
+            format!("/peer/v1/view?{query}")
+        } else {
+            format!("/peer/v1/view?{query}&confirm=1")
+        };
+        let client = super::peer_client(&ctx, addr);
+        let call = client.request_view(&path);
+        let limit = ctx.cfg.view_poll_timeout + Duration::from_secs(15);
+        let result = tokio::select! {
+            r = tokio::time::timeout(limit, call) => r
+                .unwrap_or_else(|_| Err(Error::unavailable("view poll timed out"))),
+            _ = shutdown.changed() => return,
+        };
+        match result {
+            Ok(delta) => {
+                failures = 0;
+                if delta.to < cursor {
+                    // A lagging voter: its answer is older than what we hold.
+                    next += 1;
+                    continue;
+                }
+                // G07_NoConcurrentStatefulWriter: after ANY start of the daemon (host boot or
+                // daemon restart), stateful instances start only once a voter has answered
+                // in this run and the view we hold is that answer. `confirmed` lives in
+                // memory only and starts false on every `ViewCache::load`, so the cached view
+                // from `local.db` never starts a stateful instance by itself. Confirm only
+                // after the voter's view is the one published, never before it is stored.
+                if is_empty(&delta) && delta.to == cursor && poll.cursor == cursor {
+                    if held.is_some() {
+                        ctx.view.confirm();
+                    }
+                    continue;
+                }
+                // Merging, serialising and the `local.db` write run on the blocking pool: a
+                // large first view must not hold a runtime worker that this daemon's Raft and
+                // SWIM tasks need.
+                let cache = ctx.view.clone();
+                let local = ctx.local.clone();
+                let stored = crate::probe::blocking(move || -> Result<bool> {
+                    let t = std::time::Instant::now();
+                    let whole = delta.full.is_some() || delta.endpoints.is_some();
+                    let patch = if whole {
+                        EndpointWrite::All
+                    } else {
+                        EndpointWrite::Patch {
+                            upserts: delta.upsert_endpoints.clone(),
+                            removed: delta.removed_endpoints.clone(),
+                        }
+                    };
+                    let view = if let Some(full) = delta.full {
+                        *full
+                    } else if let Some(held) = held {
+                        let mut view = (*held).clone();
+                        match merge(&mut view, delta) {
+                            Merged::Applied => view,
+                            Merged::Ignored => return Ok(true),
+                            Merged::Drifted => return Ok(false),
+                        }
+                    } else {
+                        return Ok(true);
+                    };
+                    let voters: Vec<std::net::SocketAddr> = view
+                        .extra
+                        .get(super::VOTERS_KEY)
+                        .and_then(|v| serde_json::from_value(v.clone()).ok())
+                        .unwrap_or_default();
+                    let r = cache.write(&local, view, patch);
+                    crate::probe::VIEW_STORE.since(t);
+                    r?;
+                    cache.confirm();
+                    // Keep the voter list current on every machine (sync, status, relays).
+                    if !voters.is_empty() {
+                        if let Err(e) = crate::cluster::store_voters(&local, &voters) {
+                            tracing::warn!("storing the voter list failed: {e}");
+                        }
+                    }
+                    Ok(true)
+                })
+                .await;
+                match stored {
+                    Ok(Ok(true)) => need_full = false,
+                    Ok(Ok(false)) => {
+                        tracing::info!(
+                            "view delta did not match the voter's digest; asking for a full view"
+                        );
+                        need_full = true;
+                    }
+                    Ok(Err(e)) => tracing::warn!("persisting the view failed: {e}"),
+                    Err(e) => tracing::warn!("persisting the view failed: {e}"),
+                }
+            }
+            Err(e) if e.code == ErrorCode::Gone => {
+                fence(&ctx).await;
+                return;
+            }
+            Err(e) => {
+                failures = failures.saturating_add(1);
+                next += 1;
+                tracing::debug!(voter = %addr, "view poll failed: {e}");
+                let backoff = Duration::from_millis(250u64 << failures.min(5));
+                tokio::select! {
+                    _ = tokio::time::sleep(backoff) => {}
+                    _ = shutdown.changed() => {}
+                }
+            }
+        }
+    }
+}

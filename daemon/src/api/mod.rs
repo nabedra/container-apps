@@ -1,0 +1,153 @@
+//! Owner: F. Plan: Contracts (HTTP surface, errors, `If-Match`, `Idempotency-Key`,
+//! pagination), Trust model (tokens, join token only on `POST /v1/join`, peer certificate),
+//! Architecture ("api forwards to the Raft leader").
+//!
+//! One `axum` router per listener:
+//! - [`admin_router`]: `/v1/...` on TLS 7400 (bearer token) and on `/run/nca/nca.sock`
+//!   (local root, `Principal::Local`).
+//! - [`peer_router`]: `/peer/v1/...` on TLS 7400 with a cluster client certificate:
+//!   `view` (D's `machine::view::build_delta`), `status` (D's `machine::status::ingest`),
+//!   `raft` and `propose` (A's `RaftHandle::handle_rpc` / `handle_forward`), and the
+//!   instance-local paths `logs` / `exec` proxied to the hosting machine.
+//!
+//! Errors are rendered as [`crate::error::ErrorBody`] with the code's HTTP status.
+//!
+//! Any machine answers any admin request: a voter serves reads from its applied state and
+//! proposes writes through `RaftHandle::propose` (which forwards to the leader); a plain
+//! member, which holds no state, relays the whole request to a voter over the peer API
+//! (`/peer/v1/admin/...`, authenticated by its machine certificate, bearer passed through).
+
+pub mod admin;
+pub mod client;
+pub mod http;
+pub mod peer;
+
+use crate::Result;
+use crate::types::*;
+use std::sync::Arc;
+
+/// Everything a handler may need. Fields that exist only on voters are `Option`.
+#[derive(Clone)]
+pub struct ApiContext {
+    pub cfg: Arc<crate::NodeConfig>,
+    pub local: crate::local::LocalHandle,
+    pub cluster: Option<crate::NodeCluster>,
+    /// Set on the machine side (logs, exec, metrics of local instances).
+    pub machine: Option<crate::machine::MachineContext>,
+    /// Leader memory fed by the peer API (contact times, usage).
+    pub contact: Arc<crate::leader::ContactTracker>,
+    pub metrics: Arc<std::sync::Mutex<crate::scaling::Metrics>>,
+    /// `nca init` / `nca join` on the Unix socket of an uninitialised daemon (the `Node`
+    /// implements it). After enrolment the node restarts [`serve`] with `cluster` set.
+    pub enrol: Option<Arc<dyn Enrol>>,
+}
+
+/// Enrolment entry points the Unix socket exposes (`POST /v1/local/init`, `/v1/local/join`).
+#[async_trait::async_trait]
+pub trait Enrol: Send + Sync + 'static {
+    async fn init(&self, opts: crate::cluster::InitOptions) -> Result<crate::cluster::InitResult>;
+    async fn join(&self, opts: crate::cluster::JoinOptions) -> Result<MachineId>;
+}
+
+/// Body of `POST /peer/v1/propose` (a follower forwarding a proposal to the leader). The
+/// answer is the JSON of [`Response`] (`{"Ok": outcome}` or `{"Err": error}`) with 200, or
+/// an error body when the forward itself failed.
+#[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
+pub struct ForwardRequest {
+    pub command: Command,
+    pub idempotency: Option<IdempotencyKey>,
+}
+
+/// `/v1/...`
+pub fn admin_router(ctx: ApiContext) -> axum::Router {
+    admin::routes(ctx)
+        .fallback(http::fallback)
+        .layer(axum::middleware::from_fn(http::request_id))
+}
+
+/// `/peer/v1/...`
+pub fn peer_router(ctx: ApiContext) -> axum::Router {
+    peer::routes(ctx)
+        .fallback(http::fallback)
+        .layer(axum::middleware::from_fn(http::request_id))
+}
+
+/// Serves both routers on the TLS listener (peer paths require a cluster certificate) and
+/// the admin router on the Unix socket (`0600`, root).
+pub async fn serve(
+    ctx: ApiContext,
+    shutdown: tokio::sync::watch::Receiver<bool>,
+) -> Result<Vec<tokio::task::JoinHandle<()>>> {
+    let mut handles = Vec::new();
+
+    let unix = http::UnixSocketListener::bind(&ctx.cfg.socket_path)?;
+    let app = admin_router(ctx.clone());
+    handles.push(spawn_server(unix, app, shutdown.clone()));
+
+    if let Some(cluster) = &ctx.cluster {
+        let tls = crate::auth::PeerTls::new(&cluster.identity)?;
+        let listener =
+            http::TlsListener::bind(ctx.cfg.listen, tls.server, shutdown.clone()).await?;
+        let app = admin::routes(ctx.clone())
+            .merge(peer::routes(ctx.clone()))
+            .fallback(http::fallback)
+            .layer(axum::middleware::from_fn(http::request_id));
+        handles.push(spawn_server(listener, app, shutdown.clone()));
+    }
+    Ok(handles)
+}
+
+fn spawn_server<L>(
+    listener: L,
+    app: axum::Router,
+    shutdown: tokio::sync::watch::Receiver<bool>,
+) -> tokio::task::JoinHandle<()>
+where
+    L: axum::serve::Listener<Addr = http::ConnInfo>,
+    for<'a> http::ConnInfo:
+        axum::extract::connect_info::Connected<axum::serve::IncomingStream<'a, L>>,
+{
+    tokio::spawn(async move {
+        let graceful = http::wait_shutdown(shutdown.clone());
+        let server = axum::serve(
+            listener,
+            app.into_make_service_with_connect_info::<http::ConnInfo>(),
+        )
+        .with_graceful_shutdown(graceful);
+        // Long-polls and followed streams never end on their own: give them a grace period.
+        let hard_stop = async {
+            http::wait_shutdown(shutdown).await;
+            tokio::time::sleep(std::time::Duration::from_secs(5)).await;
+        };
+        tokio::select! {
+            r = server => {
+                if let Err(e) = r {
+                    tracing::warn!(error = %e, "api server stopped");
+                }
+            }
+            _ = hard_stop => {}
+        }
+    })
+}
+
+/// `GET /v1/status` body.
+#[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
+pub struct ClusterStatus {
+    pub id: uuid::Uuid,
+    pub name: String,
+    pub revision: u64,
+    pub leader: Option<MachineId>,
+    pub voters: Vec<MachineId>,
+    pub machines: u64,
+    pub pods: u64,
+    pub instances: u64,
+}
+
+/// `GET /v1/resources` body.
+#[derive(Clone, Debug, Default, serde::Serialize, serde::Deserialize)]
+pub struct ClusterResources {
+    pub capacity: Quantity,
+    pub allocatable: Quantity,
+    pub allocated: Quantity,
+    pub available: Quantity,
+}

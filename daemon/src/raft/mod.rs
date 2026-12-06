@@ -1,0 +1,1222 @@
+//! Owner: A. Plan: Decisions ("Consensus"), Architecture ("Voters", "Writes"), Protocol rules
+//! ("Time", "Voters"). Reference code: nabedra-database `server/src/cache/cluster/controller/
+//! {log,machine,network}.rs` (see the phase 2 research notes for the 0.10 signatures).
+//!
+//! OpenRaft 0.10 over `raft.db` (log store) and [`crate::state::StateStore`] (state machine),
+//! peer RPC over the TLS peer API (`POST /peer/v1/raft`, mounted by `api`). Voters only hold
+//! the log: one voter until three machines are enrolled, then three, plus up to two learners.
+//!
+//! Everyone else proposes through [`RaftHandle::propose`]: it stamps `at` on the leader and
+//! forwards from a follower, so callers never deal with leadership.
+//!
+//! Every enrolled machine runs a `RaftHandle`. On a plain member it is idle (not in the
+//! membership, no log, never campaigns) until the voter task adds it as a learner, so a
+//! member can become a standby without a restart.
+//!
+//! Wire contract with `api` (F): `POST /peer/v1/raft` passes the raw body to
+//! [`RaftHandle::handle_rpc`] and returns its bytes as `application/json`; `POST
+//! /peer/v1/propose` decodes `{command, idempotency}` and returns the [`ForwardAnswer`] of
+//! [`RaftHandle::handle_forward`] (`{"response": {"Ok": ..} | {"Err": ..}, "index": n}`),
+//! and an `Err` of the call itself as the usual error body.
+
+mod log;
+pub(crate) mod net;
+mod sm;
+
+use crate::types::*;
+use crate::{Error, ErrorCode, Result};
+use openraft::async_runtime::watch::WatchReceiver;
+use openraft::error::{ClientWriteError, RaftError};
+use openraft::raft::ClientWriteResponse;
+use openraft::{BasicNode, ChangeMembers, ReadPolicy};
+use std::collections::{BTreeMap, BTreeSet};
+use std::net::SocketAddr;
+use std::sync::Arc;
+use std::time::Duration;
+use tokio::sync::watch;
+
+pub use sm::{Snapshot, SnapshotBytes};
+
+// Same runtime choice as the sibling: named so a simulation runtime can replace it later.
+#[allow(deprecated)]
+pub type Runtime = openraft::impls::TokioRuntime;
+
+// OpenRaft type configuration: the app data is a whole `Entry`, the response the
+// deterministic `Response` of `state::apply`.
+openraft::declare_raft_types!(
+    pub TypeConfig:
+        D = Entry,
+        R = Response,
+        NodeId = u64,
+        Node = openraft::BasicNode,
+        AsyncRuntime = Runtime,
+);
+
+pub type Raft = openraft::Raft<TypeConfig, StateMachine>;
+
+/// OpenRaft state machine adapter over [`crate::state::StateStore`]. Implements
+/// `RaftStateMachine` and `RaftSnapshotBuilder` (snapshots are `VACUUM INTO` files).
+#[derive(Clone)]
+pub struct StateMachine {
+    pub store: crate::state::StateStore,
+    pub(crate) log: LogStore,
+    pub(crate) dir: std::path::PathBuf,
+    pub(crate) inner: Arc<tokio::sync::Mutex<sm::SmInner>>,
+    /// The machines `state.db` lists as removed, refreshed by the state machine whenever an
+    /// applied entry or an installed snapshot can change it. Raft RPCs are checked against it
+    /// without touching SQLite.
+    pub(crate) removed: Removed,
+}
+
+pub(crate) type Removed = Arc<std::sync::RwLock<std::collections::HashSet<MachineId>>>;
+
+/// OpenRaft log store over `raft.db` (`log`, `meta`). Implements `RaftLogStorage` and
+/// `RaftLogReader`; `append` calls `IOFlushed::io_completed` on every path.
+#[derive(Clone)]
+pub struct LogStore {
+    pub(crate) conn: Arc<std::sync::Mutex<rusqlite::Connection>>,
+}
+
+/// Who leads, as this node sees it.
+#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct LeaderInfo {
+    pub id: MachineId,
+    /// Peer/admin endpoint to forward to.
+    pub addr: SocketAddr,
+    pub term: u64,
+    /// True when this node is the leader.
+    pub is_self: bool,
+}
+
+/// Observe a changed leader or term without the check-then-subscribe race. The receiver
+/// was subscribed before choosing the leader, and checks its current value on entry.
+async fn changed_from(rx: &mut watch::Receiver<Option<LeaderInfo>>, chosen: &LeaderInfo) {
+    loop {
+        if rx.borrow_and_update().as_ref() != Some(chosen) {
+            return;
+        }
+        if rx.changed().await.is_err() {
+            return;
+        }
+    }
+}
+
+/// Current Raft membership.
+#[derive(Clone, Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct Membership {
+    pub voters: Vec<MachineId>,
+    pub learners: Vec<MachineId>,
+}
+
+/// Handle used by every other module. Cheap to clone.
+#[derive(Clone)]
+pub struct RaftHandle {
+    inner: Arc<RaftInner>,
+}
+
+struct RaftInner {
+    raft: Raft,
+    cfg: Arc<crate::NodeConfig>,
+    me: u64,
+    network: net::Network,
+    store: crate::state::StateStore,
+    leader_tx: watch::Sender<Option<LeaderInfo>>,
+    #[cfg(feature = "integration-faults")]
+    fixture_not_sent: std::sync::OnceLock<watch::Sender<u64>>,
+    /// Set once when the Raft core stopped on its own (a fatal storage or apply error).
+    failed_tx: watch::Sender<bool>,
+    removed: Removed,
+    /// Membership changes run one at a time and are re-checked against the effective
+    /// configuration under this lock (Membership spec: commit-time re-check).
+    membership_lock: tokio::sync::Mutex<()>,
+    watcher: std::sync::Mutex<Option<tokio::task::JoinHandle<()>>>,
+    /// A fresh member's timer starts when it first receives log state. Once started,
+    /// the timer stays on through promotions and demotions.
+    ticker: std::sync::OnceLock<()>,
+}
+
+/// The leader's answer to `POST /peer/v1/propose`: the `Response` of `apply` and the log
+/// index of the entry, which the forwarding node waits to apply before it answers its
+/// own caller (rule "read your writes").
+#[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
+pub struct ForwardAnswer {
+    pub response: Response,
+    pub index: u64,
+}
+
+/// Message of the `unavailable` error that means "nothing was proposed: not the leader".
+/// A forwarding follower relies on it to answer `unavailable` rather than `unknown_outcome`.
+pub const NOT_LEADER: &str = "not the leader";
+
+fn ms(d: Duration) -> u64 {
+    u64::try_from(d.as_millis()).unwrap_or(u64::MAX).max(1)
+}
+
+type Metrics = openraft::RaftMetrics<TypeConfig>;
+
+fn leader_from(m: &Metrics, me: u64) -> Option<LeaderInfo> {
+    let id = m.current_leader?;
+    let node = m.membership_config.membership().get_node(&id)?;
+    let addr = node.addr.parse().ok()?;
+    Some(LeaderInfo {
+        id: MachineId(id),
+        addr,
+        term: m.current_term,
+        is_self: id == me,
+    })
+}
+
+fn membership_from(m: &Metrics) -> Membership {
+    let mem = m.membership_config.membership();
+    Membership {
+        voters: mem.voter_ids().map(MachineId).collect(),
+        learners: mem.non_write_voter_ids().map(MachineId).collect(),
+    }
+}
+
+impl RaftHandle {
+    /// Opens `raft.db`, builds the state machine over `store` and starts OpenRaft.
+    /// `initialize` is true only for `nca init` (single voter, itself).
+    pub async fn start(
+        cfg: Arc<crate::NodeConfig>,
+        id: MachineId,
+        tls: crate::auth::PeerTls,
+        store: crate::state::StateStore,
+        initialize: bool,
+    ) -> Result<RaftHandle> {
+        std::fs::create_dir_all(&cfg.data_dir)?;
+        let log = LogStore::open(&cfg.raft_db())?;
+        // Existing replicas can need to recover or campaign before receiving any RPC.
+        let initially_active =
+            initialize || store.reader().applied() != 0 || log.has_recovery_state().await?;
+        let machine = StateMachine::open(store.clone(), log.clone(), cfg.data_dir.clone()).await?;
+        let removed = machine.removed.clone();
+        let network = net::Network {
+            me: id.0,
+            store: store.clone(),
+            pool: net::Pool::new(
+                tls.client.clone(),
+                crate::api::client::listen_bind(cfg.listen),
+            ),
+            // An append that carries entries may take longer than one election timeout under
+            // load; cut off at the minimum it was retried whole and never landed (T5: the
+            // followers stopped acknowledging, commits stalled). Heartbeats stay bounded by
+            // OpenRaft's own timer, so this does not delay failure detection.
+            rpc_floor: cfg.election_timeout_max,
+            #[cfg(feature = "integration-faults")]
+            lose_append_reply: Default::default(),
+        };
+        let config = openraft::Config {
+            cluster_name: "nca".to_string(),
+            heartbeat_interval: ms(cfg.raft_heartbeat),
+            enable_tick: initially_active,
+            election_timeout_min: ms(cfg.election_timeout_min),
+            election_timeout_max: ms(cfg.election_timeout_max),
+            snapshot_policy: openraft::SnapshotPolicy::LogsSinceLast(
+                cfg.snapshot_logs_since_last.max(1),
+            ),
+            max_in_snapshot_log_to_keep: 1_000,
+            // Small appends: a burst of proposals (5,000 placements) is replicated in pieces
+            // that each finish well inside the RPC timeout, instead of one large batch that
+            // keeps timing out and being sent again.
+            max_payload_entries: 64,
+            ..openraft::Config::default()
+        }
+        .validate()
+        .map_err(|e| Error::invalid(format!("raft config: {e}")))?;
+        let raft = Raft::new(id.0, Arc::new(config), network.clone(), log, machine)
+            .await
+            .map_err(|e| Error::internal(format!("raft start: {e}")))?;
+        if initialize
+            && !raft
+                .is_initialized()
+                .await
+                .map_err(|e| Error::internal(format!("raft: {e}")))?
+        {
+            let addr = cfg
+                .advertise
+                .ok_or_else(|| Error::invalid("init needs an advertise address"))?;
+            let mut members = BTreeMap::new();
+            members.insert(id.0, BasicNode::new(addr));
+            raft.initialize(members)
+                .await
+                .map_err(|e| Error::internal(format!("raft initialize: {e}")))?;
+        }
+        let (leader_tx, _) = watch::channel(None);
+        let (failed_tx, _) = watch::channel(false);
+        let inner = Arc::new(RaftInner {
+            raft,
+            cfg,
+            me: id.0,
+            network,
+            store,
+            leader_tx,
+            #[cfg(feature = "integration-faults")]
+            fixture_not_sent: Default::default(),
+            failed_tx,
+            removed,
+            membership_lock: tokio::sync::Mutex::new(()),
+            watcher: std::sync::Mutex::new(None),
+            ticker: if initially_active {
+                std::sync::OnceLock::from(())
+            } else {
+                std::sync::OnceLock::new()
+            },
+        });
+        let watcher = tokio::spawn(watch_metrics(Arc::downgrade(&inner)));
+        if let Ok(mut w) = inner.watcher.lock() {
+            *w = Some(watcher);
+        }
+        Ok(RaftHandle { inner })
+    }
+
+    pub fn me(&self) -> MachineId {
+        MachineId(self.inner.me)
+    }
+
+    fn activate_ticker(&self) {
+        self.inner
+            .ticker
+            .get_or_init(|| self.inner.raft.runtime_config().tick(true));
+    }
+
+    /// This daemon's keep-alive peer connections (mutual TLS with its machine certificate).
+    pub(crate) fn peer_pool(&self) -> std::sync::Arc<net::Pool> {
+        self.inner.network.pool.clone()
+    }
+
+    fn metrics(&self) -> Metrics {
+        self.inner.raft.metrics().borrow_watched().clone()
+    }
+
+    /// Waits up to `timeout` for a known leader.
+    pub async fn wait_leader(&self, timeout: Duration) -> Option<LeaderInfo> {
+        let mut rx = self.inner.leader_tx.subscribe();
+        let wait = async {
+            loop {
+                if let Some(l) = rx.borrow_and_update().clone() {
+                    return Some(l);
+                }
+                if rx.changed().await.is_err() {
+                    return None;
+                }
+            }
+        };
+        tokio::time::timeout(timeout, wait).await.ok().flatten()
+    }
+
+    /// Writes one entry through the local Raft (must be leader).
+    async fn write_entry(&self, entry: Entry) -> Result<Response> {
+        self.write_entry_at(entry).await.map(|(r, _)| r)
+    }
+
+    /// [`Self::write_entry`], with the log index of the entry. OpenRaft answers once the
+    /// leader applied it, so this node's state already shows it.
+    async fn write_entry_at(&self, entry: Entry) -> Result<(Response, u64)> {
+        use std::sync::atomic::Ordering::Relaxed;
+        for command in proposal_commands(&entry.command)? {
+            match command {
+                Command::RecordNextCronOccurrence { .. }
+                | Command::RecoverCron { .. }
+                | Command::AdvanceCronSweep { .. }
+                    if !self.cron_replay_active() =>
+                {
+                    return Err(Error::conflict("cron replay is inactive"));
+                }
+                Command::WebhookProtocol { action }
+                    if !matches!(action, WebhookCommand::Activate { .. })
+                        && !self.webhook_protocol_active() =>
+                {
+                    return Err(Error::conflict("cluster webhook protocol is inactive"));
+                }
+                _ => {}
+            }
+        }
+        let activation = match &entry.command {
+            Command::ActivateCronReplay { membership_idx } if !self.cron_replay_active() => {
+                Some((*membership_idx, true))
+            }
+            Command::WebhookProtocol {
+                action: WebhookCommand::Activate { membership_idx },
+            } if !self.webhook_protocol_active() => Some((*membership_idx, false)),
+            _ => None,
+        };
+        let _membership = if let Some((expected, cron)) = activation {
+            let guard = self.inner.membership_lock.lock().await;
+            let metrics = self.require_leader()?;
+            if metrics
+                .membership_config
+                .log_id()
+                .as_ref()
+                .map(|id| id.index)
+                != Some(expected)
+            {
+                return Err(Error::conflict("Raft membership changed before activation"));
+            }
+            let membership = membership_from(&metrics);
+            for id in membership.voters.into_iter().chain(membership.learners) {
+                if id.0 != self.inner.me {
+                    let addr = self
+                        .node_addr(id)
+                        .ok_or_else(|| Error::unavailable("Raft member has no address"))?;
+                    if cron {
+                        self.require_cron_peer(addr).await?;
+                    } else {
+                        self.require_webhook_peer(addr).await?;
+                    }
+                }
+            }
+            Some(guard)
+        } else {
+            None
+        };
+        let fut = self.inner.raft.client_write(entry);
+        let t = std::time::Instant::now();
+        crate::probe::IN_FLIGHT.fetch_add(1, Relaxed);
+        let r = tokio::time::timeout(self.inner.cfg.propose_timeout, fut).await;
+        crate::probe::IN_FLIGHT.fetch_sub(1, Relaxed);
+        crate::probe::PROPOSE.since(t);
+        match r {
+            Err(_) => {
+                crate::probe::PROPOSE_TIMEOUT.fetch_add(1, Relaxed);
+                Err(Error::unknown_outcome("proposal timed out"))
+            }
+            Ok(Ok(resp)) => Ok((resp.data, resp.log_id.index)),
+            Ok(Err(e)) => {
+                crate::probe::PROPOSE_ERR.fetch_add(1, Relaxed);
+                Err(map_write_err(e))
+            }
+        }
+    }
+
+    /// Waits until this node's `state.db` has applied `index`, at most until `deadline`.
+    /// Read-your-writes: a write forwarded to the leader is answered only once a read on
+    /// this node sees it. Past the deadline the write is still reported (it is committed).
+    async fn wait_applied(&self, index: u64, deadline: tokio::time::Instant) {
+        let reader = self.inner.store.reader();
+        let mut changes = reader.changes();
+        loop {
+            changes.borrow_and_update();
+            if reader.applied() >= index {
+                return;
+            }
+            if tokio::time::timeout_at(deadline, changes.changed())
+                .await
+                .map_or(true, |r| r.is_err())
+            {
+                tracing::debug!(index, "a forwarded write is not applied here yet");
+                return;
+            }
+        }
+    }
+
+    /// Proposes a command and waits until it is committed and applied. On the leader, stamps
+    /// `Entry.at` with its clock; on a follower, forwards the command to the leader over the
+    /// peer API. Errors: `unavailable` (no leader, retry), `unknown_outcome` (sent, result
+    /// not known: the caller must not assume either way). A command `apply` rejects comes
+    /// back as `Ok(Err(..))`.
+    pub async fn propose(
+        &self,
+        command: Command,
+        idempotency: Option<IdempotencyKey>,
+    ) -> Result<Response> {
+        self.propose_with(command, idempotency, true).await
+    }
+
+    /// [`Self::propose`] for a caller that never reads its write back through this node
+    /// (status reports, the joined mark): answered as soon as the leader applied it,
+    /// without waiting for this node to apply it too.
+    pub async fn propose_no_read(
+        &self,
+        command: Command,
+        idempotency: Option<IdempotencyKey>,
+    ) -> Result<Response> {
+        self.propose_with(command, idempotency, false).await
+    }
+
+    async fn propose_with(
+        &self,
+        command: Command,
+        idempotency: Option<IdempotencyKey>,
+        read_your_write: bool,
+    ) -> Result<Response> {
+        self.propose_on_watch(self.leader_watch(), command, idempotency, read_your_write)
+            .await
+    }
+
+    async fn propose_on_watch(
+        &self,
+        mut leaders: watch::Receiver<Option<LeaderInfo>>,
+        command: Command,
+        idempotency: Option<IdempotencyKey>,
+        read_your_write: bool,
+    ) -> Result<Response> {
+        // A proposal that arrives during an election waits for the new leader, within its
+        // own budget, rather than failing at once. A retry happens only when nothing was
+        // proposed: the node refused as not the leader (wait for the next one), or it could
+        // not be reached at all (try again shortly; this node's view of the leader changes
+        // once an election ran).
+        let deadline = tokio::time::Instant::now() + self.leader_wait();
+        let mut refused: Option<(MachineId, u64)> = None;
+        loop {
+            let leader = Self::wait_on_leader(&mut leaders, deadline, refused)
+                .await
+                .ok_or_else(|| Error::unavailable("no leader"))?;
+            let result = if leader.is_self {
+                let entry = Entry {
+                    at: now_ms(),
+                    idempotency: idempotency.clone(),
+                    command: command.clone(),
+                };
+                self.write_entry(entry).await
+            } else {
+                match self
+                    .forward(&leader, &mut leaders, command.clone(), idempotency.clone())
+                    .await
+                {
+                    Ok(Some(answer)) => {
+                        // Rule "read your writes": the next read through this node sees it.
+                        if read_your_write {
+                            let until =
+                                tokio::time::Instant::now() + self.inner.cfg.propose_timeout;
+                            self.wait_applied(answer.index, until).await;
+                        }
+                        Ok(answer.response)
+                    }
+                    // This attempt was canceled before handoff. A different leader can
+                    // only be selected within the original leader wait budget.
+                    Ok(None) if tokio::time::Instant::now() < deadline => continue,
+                    Ok(None) => return Err(Error::unavailable("no leader")),
+                    Err(e) => Err(e),
+                }
+            };
+            match result {
+                Err(e) if is_not_leader(&e) => refused = Some((leader.id, leader.term)),
+                Err(e) if is_unreachable(&e) && tokio::time::Instant::now() < deadline => {
+                    #[cfg(feature = "integration-faults")]
+                    if let Some(attempts) = self.inner.fixture_not_sent.get() {
+                        attempts.send_modify(|attempts| *attempts += 1);
+                    }
+                    let retry = deadline.min(tokio::time::Instant::now() + RETRY_PAUSE);
+                    let _ =
+                        tokio::time::timeout_at(retry, changed_from(&mut leaders, &leader)).await;
+                }
+                Err(e) if is_unreachable(&e) => return Err(Error::unavailable("no leader")),
+                other => return other,
+            }
+        }
+    }
+
+    #[cfg(feature = "integration-faults")]
+    #[doc(hidden)]
+    pub async fn fixture_forward_watch(
+        &self,
+        leaders: watch::Receiver<Option<LeaderInfo>>,
+        command: Command,
+        idempotency: Option<IdempotencyKey>,
+    ) -> Result<Response> {
+        self.propose_on_watch(leaders, command, idempotency, true)
+            .await
+    }
+
+    #[cfg(feature = "integration-faults")]
+    #[doc(hidden)]
+    pub async fn fixture_forward_preselected(
+        &self,
+        leader: &LeaderInfo,
+        leaders: &mut watch::Receiver<Option<LeaderInfo>>,
+        command: Command,
+    ) -> Result<Option<ForwardAnswer>> {
+        self.forward(leader, leaders, command, None).await
+    }
+
+    #[cfg(feature = "integration-faults")]
+    #[doc(hidden)]
+    pub fn fixture_forward_not_sent_events(&self) -> watch::Receiver<u64> {
+        self.inner
+            .fixture_not_sent
+            .get_or_init(|| watch::channel(0).0)
+            .subscribe()
+    }
+
+    #[cfg(feature = "integration-faults")]
+    #[doc(hidden)]
+    pub fn fixture_forward_pool_counts(&self, addr: SocketAddr) -> (usize, usize) {
+        self.inner.network.pool.fixture_counts(addr)
+    }
+
+    #[cfg(feature = "integration-faults")]
+    #[doc(hidden)]
+    pub fn fixture_on_dial_handoff(
+        &self,
+        addr: SocketAddr,
+        change: impl FnOnce() + Send + 'static,
+    ) {
+        self.inner
+            .network
+            .pool
+            .fixture_on_handoff(addr, Box::new(change));
+    }
+
+    /// How long a request waits for a leader to be known: an election normally settles
+    /// within two election timeouts; a busy cluster may need a few rounds, bounded by the
+    /// proposal budget.
+    fn leader_wait(&self) -> Duration {
+        self.inner
+            .cfg
+            .propose_timeout
+            .max(self.inner.cfg.election_timeout_max * 2)
+    }
+
+    /// The leader as this node sees it, waiting until `deadline` for one. `refused` (id and
+    /// term) is skipped, so a leader that just refused or could not be reached is tried again
+    /// only after the leadership changed.
+    async fn wait_leader_until(
+        &self,
+        deadline: tokio::time::Instant,
+        refused: Option<(MachineId, u64)>,
+    ) -> Option<LeaderInfo> {
+        Self::wait_on_leader(&mut self.leader_watch(), deadline, refused).await
+    }
+
+    async fn wait_on_leader(
+        rx: &mut watch::Receiver<Option<LeaderInfo>>,
+        deadline: tokio::time::Instant,
+        refused: Option<(MachineId, u64)>,
+    ) -> Option<LeaderInfo> {
+        let wait = async {
+            loop {
+                if let Some(l) = rx.borrow_and_update().clone() {
+                    if refused != Some((l.id, l.term)) {
+                        return Some(l);
+                    }
+                }
+                if rx.changed().await.is_err() {
+                    return None;
+                }
+            }
+        };
+        tokio::time::timeout_at(deadline, wait).await.ok().flatten()
+    }
+
+    async fn forward(
+        &self,
+        leader: &LeaderInfo,
+        leaders: &mut watch::Receiver<Option<LeaderInfo>>,
+        command: Command,
+        idempotency: Option<IdempotencyKey>,
+    ) -> Result<Option<ForwardAnswer>> {
+        let body = bytes::Bytes::from(serde_json::to_vec(&net::ForwardRequest {
+            command,
+            idempotency,
+        })?);
+        // The leader bounds its own write by `propose_timeout`; allow one round trip more.
+        let limit = self.inner.cfg.propose_timeout + self.inner.cfg.election_timeout_max;
+        let call = self
+            .inner
+            .network
+            .pool
+            .forward_to_leader(leader, leaders, body);
+        let reply = match tokio::time::timeout(limit, call).await {
+            Ok(reply) => reply,
+            Err(_) => return Err(Error::unknown_outcome("forwarded proposal timed out")),
+        };
+        match reply {
+            Ok(None) => Ok(None),
+            Ok(Some(bytes)) => serde_json::from_slice::<ForwardAnswer>(&bytes)
+                .map(Some)
+                .map_err(|e| {
+                    Error::unknown_outcome(format!(
+                        "undecodable answer to a forwarded proposal: {e}"
+                    ))
+                }),
+            // Never written: nothing was proposed; the caller may wait for another leader.
+            Err(net::CallError::NotSent(e)) => Err(Error::unavailable(format!(
+                "{LEADER_UNREACHABLE}: {}",
+                e.message
+            ))),
+            Err(net::CallError::Answered(e)) if is_not_leader(&e) => Err(e),
+            Err(net::CallError::Answered(e)) if e.code != ErrorCode::Unavailable => Err(e),
+            // Anything else may have happened after the leader received the proposal: the
+            // outcome is unknown.
+            Err(net::CallError::Answered(e) | net::CallError::Lost(e)) => Err(
+                Error::unknown_outcome(format!("forwarding failed: {}", e.message)),
+            ),
+        }
+    }
+
+    /// Hands instance usage received by this voter to the leader, whose autoscaler reads it
+    /// (`POST /peer/v1/usage`). Best effort: a lost sample is replaced by the next one.
+    pub async fn forward_usage(&self, usage: &[(InstanceId, Usage)]) -> Result<()> {
+        let Some(leader) = self.leader().filter(|l| !l.is_self) else {
+            return Ok(());
+        };
+        let body = bytes::Bytes::from(serde_json::to_vec(usage)?);
+        let call = self
+            .inner
+            .network
+            .pool
+            .post(leader.addr, net::USAGE_PATH, body);
+        match tokio::time::timeout(self.inner.cfg.election_timeout_max * 2, call).await {
+            Ok(Ok(_)) => Ok(()),
+            Ok(Err(
+                net::CallError::NotSent(e) | net::CallError::Answered(e) | net::CallError::Lost(e),
+            )) => Err(e),
+            Err(_) => Err(Error::unavailable("forwarding usage timed out")),
+        }
+    }
+
+    /// Leader-only: proposes an entry whose `at` the caller (a leader task) already stamped.
+    /// Fails `unavailable` if this node is not the leader of `term`.
+    pub async fn propose_as_leader(&self, term: u64, entry: Entry) -> Result<Response> {
+        let m = self.metrics();
+        if m.current_leader != Some(self.inner.me) || m.current_term != term {
+            return Err(Error::unavailable(NOT_LEADER));
+        }
+        self.write_entry(entry).await
+    }
+
+    /// Test-only transport fault after a follower successfully handles an append.
+    #[cfg(feature = "integration-faults")]
+    #[doc(hidden)]
+    pub fn inject_append_reply_loss(
+        &self,
+        lose: impl Fn(&openraft::raft::AppendEntriesRequest<TypeConfig>) -> bool + Send + Sync + 'static,
+    ) {
+        assert!(
+            self.inner
+                .network
+                .lose_append_reply
+                .set(Box::new(lose))
+                .is_ok(),
+            "append reply fault already installed for this Raft instance"
+        );
+    }
+
+    pub fn leader(&self) -> Option<LeaderInfo> {
+        leader_from(&self.metrics(), self.inner.me)
+    }
+
+    /// Changes on every leader or term change. The leader tasks runner watches it.
+    pub fn leader_watch(&self) -> watch::Receiver<Option<LeaderInfo>> {
+        self.inner.leader_tx.subscribe()
+    }
+
+    /// Whether this node's applied state lists `id` as removed from the cluster. Memory only:
+    /// the Raft RPC path checks it without waiting on SQLite or on a read barrier.
+    pub fn is_removed(&self, id: MachineId) -> bool {
+        self.inner
+            .removed
+            .read()
+            .map(|s| s.contains(&id))
+            .unwrap_or(false)
+    }
+
+    /// Turns true when the Raft core stopped on its own (fatal storage or apply error).
+    pub fn failed(&self) -> watch::Receiver<bool> {
+        self.inner.failed_tx.subscribe()
+    }
+
+    async fn leader_read_index(&self) -> Result<u64> {
+        let fut = self.inner.raft.ensure_linearizable(ReadPolicy::ReadIndex);
+        match tokio::time::timeout(self.inner.cfg.propose_timeout, fut).await {
+            Err(_) => Err(Error::unavailable("read barrier timed out")),
+            Ok(Ok(read)) => Ok(read.index()),
+            Ok(Err(e)) => Err(Error::unavailable(format!("{NOT_LEADER}: {e}"))),
+        }
+    }
+
+    /// Linearizable read barrier (ReadIndex) before serving a read from `StateReader`.
+    pub async fn read_barrier(&self) -> Result<()> {
+        // Like `propose`: a read during an election waits for the new leader within its
+        // budget. Retrying a read index is always safe.
+        let deadline = tokio::time::Instant::now() + self.leader_wait();
+        let mut refused: Option<(MachineId, u64)> = None;
+        let index = loop {
+            let leader = self
+                .wait_leader_until(deadline, refused)
+                .await
+                .ok_or_else(|| Error::unavailable("no leader"))?;
+            let r = if leader.is_self {
+                self.leader_read_index().await
+            } else {
+                let env = net::Envelope {
+                    from: self.inner.me,
+                    to: leader.id.0,
+                    body: net::RpcRequest::ReadIndex,
+                };
+                match net::call(
+                    &self.inner.network.pool,
+                    leader.addr,
+                    &env,
+                    self.inner.cfg.propose_timeout,
+                    self.webhook_protocol_active(),
+                    self.cron_replay_active(),
+                )
+                .await
+                {
+                    Ok(net::RpcResponse::ReadIndex(i)) => Ok(i),
+                    Ok(_) => Err(Error::unavailable("bad read index reply")),
+                    Err(e) => Err(e),
+                }
+            };
+            match r {
+                Ok(i) => break i,
+                // The leader answers `gone` to a ReadIndex only about the sender: this
+                // machine was removed. The read may serve another machine (a `confirm=1` view
+                // poll, a member check), and `gone` there means "you were removed" (rule "Boot
+                // fencing"): passed on, it would fence a machine that is still in the
+                // cluster. A removed voter serves no reads; the caller tries another voter.
+                Err(e) if e.code == ErrorCode::Gone => {
+                    return Err(Error::unavailable(format!(
+                        "this voter serves no reads: {}",
+                        e.message
+                    )));
+                }
+                Err(e) if is_not_leader(&e) && tokio::time::Instant::now() < deadline => {
+                    refused = Some((leader.id, leader.term));
+                }
+                // Transport trouble or a slow quorum: ask again shortly (the leader as this
+                // node sees it changes once an election ran).
+                Err(e)
+                    if e.code == ErrorCode::Unavailable
+                        && tokio::time::Instant::now() < deadline =>
+                {
+                    tokio::time::sleep_until(
+                        deadline.min(tokio::time::Instant::now() + RETRY_PAUSE),
+                    )
+                    .await;
+                }
+                Err(e) => return Err(e),
+            }
+        };
+        // Wait until this node has applied up to the read index.
+        let reached = async {
+            loop {
+                let applied = self.metrics().last_applied.map(|l| l.index).unwrap_or(0);
+                if applied >= index {
+                    return;
+                }
+                let mut rx = self.inner.store.reader().changes();
+                let _ = tokio::time::timeout(Duration::from_millis(50), rx.changed()).await;
+            }
+        };
+        tokio::time::timeout(self.inner.cfg.propose_timeout, reached)
+            .await
+            .map_err(|_| Error::unavailable("read barrier: this node lags the leader"))
+    }
+
+    pub fn membership(&self) -> Membership {
+        membership_from(&self.metrics())
+    }
+
+    /// Membership log index to include in a coordinated format activation.
+    pub fn membership_index(&self) -> Option<LogIndex> {
+        self.metrics()
+            .membership_config
+            .log_id()
+            .as_ref()
+            .map(|id| id.index)
+    }
+
+    pub(crate) fn webhook_protocol_active(&self) -> bool {
+        self.inner.store.webhook_protocol_active()
+    }
+
+    pub(crate) fn cron_replay_active(&self) -> bool {
+        self.inner.store.cron_replay_active()
+    }
+
+    pub(crate) async fn require_webhook_peer(&self, addr: SocketAddr) -> Result<()> {
+        self.require_protocol_peer(
+            addr,
+            net::WEBHOOK_PROTOCOL_HEADER,
+            net::WEBHOOK_PROTOCOL_VERSION,
+        )
+        .await
+    }
+
+    async fn require_cron_peer(&self, addr: SocketAddr) -> Result<()> {
+        self.require_protocol_peer(addr, net::CRON_REPLAY_HEADER, net::CRON_REPLAY_VERSION)
+            .await
+    }
+
+    async fn require_protocol_peer(
+        &self,
+        addr: SocketAddr,
+        header: &str,
+        version: &str,
+    ) -> Result<()> {
+        let pool = self.peer_pool();
+        let call = pool.exchange(
+            addr,
+            hyper::Method::GET,
+            net::WEBHOOK_PROTOCOL_PATH,
+            &[],
+            bytes::Bytes::new(),
+        );
+        match tokio::time::timeout(self.inner.cfg.propose_timeout, call).await {
+            Ok(Ok((status, headers, _)))
+                if status.is_success()
+                    && headers.get(header).and_then(|v| v.to_str().ok()) == Some(version) =>
+            {
+                Ok(())
+            }
+            _ => Err(Error::unavailable(format!(
+                "peer {addr} has not verified {header} support"
+            ))),
+        }
+    }
+
+    /// The advertise address Raft holds for a member.
+    pub fn node_addr(&self, id: MachineId) -> Option<SocketAddr> {
+        let m = self.metrics();
+        m.membership_config
+            .membership()
+            .get_node(&id.0)
+            .and_then(|n| n.addr.parse().ok())
+    }
+
+    fn require_leader(&self) -> Result<Metrics> {
+        let m = self.metrics();
+        if m.current_leader != Some(self.inner.me) {
+            return Err(Error::unavailable(NOT_LEADER));
+        }
+        Ok(m)
+    }
+
+    async fn change(&self, change: ChangeMembers<u64, BasicNode>) -> Result<()> {
+        let fut = self.inner.raft.change_membership(change, false);
+        match tokio::time::timeout(self.inner.cfg.propose_timeout, fut).await {
+            Err(_) => Err(Error::unknown_outcome("membership change timed out")),
+            Ok(Ok(_)) => Ok(()),
+            Ok(Err(e)) => Err(map_write_err(e)),
+        }
+    }
+
+    /// Adds a standby (learner) and starts replicating to it.
+    pub async fn add_learner(&self, id: MachineId, addr: SocketAddr) -> Result<()> {
+        let _guard = self.inner.membership_lock.lock().await;
+        let m = self.require_leader()?;
+        let current = membership_from(&m);
+        if current.voters.contains(&id) || current.learners.contains(&id) {
+            return Ok(());
+        }
+        if self.webhook_protocol_active() {
+            self.require_webhook_peer(addr).await?;
+        }
+        if self.cron_replay_active() {
+            self.require_cron_peer(addr).await?;
+        }
+        let fut = self
+            .inner
+            .raft
+            .add_learner(id.0, BasicNode::new(addr), false);
+        match tokio::time::timeout(self.inner.cfg.propose_timeout, fut).await {
+            Err(_) => Err(Error::unknown_outcome("add learner timed out")),
+            Ok(Ok(_)) => Ok(()),
+            Ok(Err(e)) => Err(map_write_err(e)),
+        }
+    }
+
+    /// "Caught up" (rule "Voters"): the learner's matched index is within
+    /// `cfg.raft_catch_up_lag` of the leader's last log index and it acknowledged within
+    /// `cfg.raft_catch_up_window`. Leader only; false elsewhere.
+    pub fn is_caught_up(&self, id: MachineId) -> bool {
+        caught_up(&self.metrics(), self.inner.me, id.0, &self.inner.cfg)
+    }
+
+    /// Promotes a caught-up learner to voter; `conflict` if it is not caught up.
+    pub async fn promote(&self, id: MachineId) -> Result<()> {
+        let _guard = self.inner.membership_lock.lock().await;
+        let m = self.require_leader()?;
+        let current = membership_from(&m);
+        if current.voters.contains(&id) {
+            return Ok(());
+        }
+        if !current.learners.contains(&id) {
+            return Err(Error::conflict(format!("machine {id} is not a standby")));
+        }
+        if !caught_up(&m, self.inner.me, id.0, &self.inner.cfg) {
+            return Err(Error::conflict(format!("standby {id} has not caught up")));
+        }
+        if self.webhook_protocol_active() || self.cron_replay_active() {
+            let addr = self
+                .node_addr(id)
+                .ok_or_else(|| Error::unavailable("standby has no address"))?;
+            if self.webhook_protocol_active() {
+                self.require_webhook_peer(addr).await?;
+            }
+            if self.cron_replay_active() {
+                self.require_cron_peer(addr).await?;
+            }
+        }
+        self.change(ChangeMembers::AddVoterIds(BTreeSet::from([id.0])))
+            .await
+    }
+
+    /// Removes a voter or learner from the membership (needs a quorum of the remaining
+    /// voters). Used by leave, after a standby replaced the voter.
+    pub async fn remove(&self, id: MachineId) -> Result<()> {
+        let _guard = self.inner.membership_lock.lock().await;
+        let m = self.require_leader()?;
+        let current = membership_from(&m);
+        if current.voters.contains(&id) {
+            // Re-checked against the effective configuration: never remove the last voter.
+            if current.voters.len() <= 1 {
+                return Err(Error::conflict("cannot remove the last voter"));
+            }
+            // G09_QuorumPreserved: the remaining voters that are up and caught up (the leader
+            // counts itself) must still be a majority of the remaining configuration.
+            let remaining: Vec<&MachineId> = current.voters.iter().filter(|v| **v != id).collect();
+            let healthy = remaining
+                .iter()
+                .filter(|v| {
+                    v.0 == self.inner.me || caught_up(&m, self.inner.me, v.0, &self.inner.cfg)
+                })
+                .count();
+            if 2 * healthy <= remaining.len() {
+                return Err(Error::conflict(
+                    "removing this voter would leave no healthy quorum",
+                ));
+            }
+            self.change(ChangeMembers::RemoveVoters(BTreeSet::from([id.0])))
+                .await?;
+            // RemoveVoters with retain=false drops the node entirely.
+            Ok(())
+        } else if current.learners.contains(&id) {
+            self.change(ChangeMembers::RemoveNodes(BTreeSet::from([id.0])))
+                .await
+        } else {
+            Ok(())
+        }
+    }
+
+    /// Inbound peer RPC (`POST /peer/v1/raft`), from an authenticated cluster certificate.
+    /// The body is one JSON envelope (append, vote, snapshot), as in the sibling.
+    pub async fn handle_rpc(&self, from: MachineId, body: bytes::Bytes) -> Result<bytes::Bytes> {
+        use openraft::vote::{RaftLeaderId, RaftVote};
+        let env: net::Envelope =
+            serde_json::from_slice(&body).map_err(|_| Error::invalid("malformed raft envelope"))?;
+        drop(body);
+        if env.from != from.0 || env.to != self.inner.me {
+            return Err(Error::forbidden("raft envelope identity mismatch"));
+        }
+        let raft = &self.inner.raft;
+        let fatal = |e: RaftError<TypeConfig>| Error::unavailable(format!("raft: {e}"));
+        let resp = match env.body {
+            net::RpcRequest::Append(req) if *req.vote.leader_id().node_id() == from.0 => {
+                // Start timing before OpenRaft can install membership from this log.
+                if !req.entries.is_empty() {
+                    self.activate_ticker();
+                }
+                let t = std::time::Instant::now();
+                let r = raft.append_entries(req).await.map_err(fatal)?;
+                crate::probe::RPC_APPEND_IN.since(t);
+                net::RpcResponse::Append(r.map_err(Into::into))
+            }
+            net::RpcRequest::Vote(req) if *req.vote.leader_id().node_id() == from.0 => {
+                let t = std::time::Instant::now();
+                let r = raft.vote(req).await.map_err(fatal)?;
+                crate::probe::RPC_VOTE_IN.since(t);
+                net::RpcResponse::Vote(r)
+            }
+            net::RpcRequest::Snapshot { vote, meta, data }
+                if *vote.leader_id().node_id() == from.0 =>
+            {
+                self.activate_ticker();
+                let snap = Snapshot {
+                    meta,
+                    snapshot: data,
+                };
+                net::RpcResponse::Snapshot(
+                    raft.install_full_snapshot(vote, snap)
+                        .await
+                        .map_err(|e| Error::unavailable(format!("raft: {e}")))?,
+                )
+            }
+            net::RpcRequest::ReadIndex => {
+                self.require_leader()?;
+                net::RpcResponse::ReadIndex(self.leader_read_index().await?)
+            }
+            _ => return Err(Error::forbidden("raft vote identity mismatch")),
+        };
+        Ok(bytes::Bytes::from(serde_json::to_vec(&resp)?))
+    }
+
+    /// Inbound forwarded proposal (`POST /peer/v1/propose`) from a follower.
+    pub async fn handle_forward(
+        &self,
+        entry_command: Command,
+        idempotency: Option<IdempotencyKey>,
+    ) -> Result<ForwardAnswer> {
+        for command in proposal_commands(&entry_command)? {
+            match command {
+                Command::WebhookProtocol { action }
+                    if !matches!(action, WebhookCommand::Activate { .. }) =>
+                {
+                    return Err(Error::forbidden(
+                        "webhook dispatch commands are internal to the leader",
+                    ));
+                }
+                Command::RecordCronOccurrence { .. }
+                | Command::RecordNextCronOccurrence { .. }
+                | Command::AdvanceCronSweep { .. } => {
+                    return Err(Error::forbidden(
+                        "cron sweep commands are internal to the leader",
+                    ));
+                }
+                _ => {}
+            }
+        }
+        // Never forwards again: a proposal makes at most one hop.
+        self.require_leader()?;
+        let (response, index) = self
+            .write_entry_at(Entry {
+                at: now_ms(),
+                idempotency,
+                command: entry_command,
+            })
+            .await?;
+        Ok(ForwardAnswer { response, index })
+    }
+
+    pub async fn shutdown(&self) -> Result<()> {
+        if let Ok(mut w) = self.inner.watcher.lock() {
+            if let Some(h) = w.take() {
+                h.abort();
+            }
+        }
+        self.inner
+            .raft
+            .shutdown()
+            .await
+            .map_err(|e| Error::internal(format!("raft shutdown: {e}")))
+    }
+}
+
+/// A nested command must pass format checks before serialization into Raft.
+fn proposal_commands(command: &Command) -> Result<&[Command]> {
+    let Command::Batch { commands } = command else {
+        return Ok(std::slice::from_ref(command));
+    };
+    for command in commands {
+        match command {
+            Command::Batch { .. } => return Err(Error::invalid("a batch cannot contain a batch")),
+            Command::ActivateCronReplay { .. }
+            | Command::WebhookProtocol {
+                action: WebhookCommand::Activate { .. },
+            } => {
+                return Err(Error::invalid(
+                    "protocol activation must be a standalone command",
+                ));
+            }
+            _ => {}
+        }
+    }
+    Ok(commands)
+}
+
+/// The leader this node knows could not be reached and nothing was sent to it.
+const LEADER_UNREACHABLE: &str = "leader unreachable";
+/// Pause before asking an unreachable leader again.
+const RETRY_PAUSE: Duration = Duration::from_millis(100);
+
+fn is_unreachable(e: &Error) -> bool {
+    e.code == ErrorCode::Unavailable && e.message.starts_with(LEADER_UNREACHABLE)
+}
+
+fn is_not_leader(e: &Error) -> bool {
+    e.code == ErrorCode::Unavailable && e.message.starts_with(NOT_LEADER)
+}
+
+fn map_write_err(e: RaftError<TypeConfig, ClientWriteError<TypeConfig>>) -> Error {
+    match e {
+        RaftError::APIError(ClientWriteError::ForwardToLeader(_)) => Error::unavailable(NOT_LEADER),
+        RaftError::APIError(ClientWriteError::LogEntryDiscarded(_)) => {
+            Error::unknown_outcome("entry discarded on a leader change")
+        }
+        RaftError::APIError(ClientWriteError::ChangeMembershipError(e)) => {
+            Error::conflict(format!("membership change: {e}"))
+        }
+        RaftError::APIError(e) => Error::unavailable(format!("raft: {e}")),
+        // The node stopped; the entry may or may not have been appended.
+        RaftError::Fatal(e) => Error::unknown_outcome(format!("raft stopped: {e}")),
+    }
+}
+
+fn caught_up(m: &Metrics, me: u64, id: u64, cfg: &crate::NodeConfig) -> bool {
+    use openraft::Instant;
+    if m.current_leader != Some(me) {
+        return false;
+    }
+    let last = m.last_log_index.unwrap_or(0);
+    let matched = match m.replication.as_ref().and_then(|r| r.get(&id)) {
+        Some(Some(l)) => l.index,
+        _ => return false,
+    };
+    if last.saturating_sub(matched) > cfg.raft_catch_up_lag {
+        return false;
+    }
+    match m.heartbeat.as_ref().and_then(|h| h.get(&id)) {
+        Some(Some(at)) => {
+            let at: openraft::TokioInstant = **at;
+            openraft::TokioInstant::now() - at <= cfg.raft_catch_up_window
+        }
+        _ => false,
+    }
+}
+
+/// Publishes leader changes to `leader_tx` until the Raft node stops.
+async fn watch_metrics(inner: std::sync::Weak<RaftInner>) {
+    let (mut rx, me) = match inner.upgrade() {
+        Some(i) => (i.raft.metrics(), i.me),
+        None => return,
+    };
+    loop {
+        let (info, fatal) = {
+            let m = rx.borrow_watched();
+            (
+                leader_from(&m, me),
+                m.running_state.as_ref().err().map(|e| e.to_string()),
+            )
+        };
+        let Some(i) = inner.upgrade() else { return };
+        if let Some(e) = fatal {
+            core_stopped(&i, &e);
+            return;
+        }
+        i.leader_tx.send_if_modified(|cur| {
+            if *cur != info {
+                *cur = info;
+                true
+            } else {
+                false
+            }
+        });
+        drop(i);
+        if rx.changed().await.is_err() {
+            // The core is gone without our shutdown (which stops this watcher first).
+            if let Some(i) = inner.upgrade() {
+                core_stopped(&i, "the raft core stopped");
+            }
+            return;
+        }
+    }
+}
+
+/// A Raft core that died must not leave a node that looks alive: nobody is leader as far as
+/// this node knows (proposals answer `unavailable`), and [`RaftHandle::failed`] tells the
+/// node to stop so the process can be restarted from disk.
+fn core_stopped(i: &RaftInner, why: &str) {
+    tracing::error!(error = %why, "the raft core stopped; this node stops");
+    i.leader_tx.send_replace(None);
+    i.failed_tx.send_replace(true);
+}
+
+#[allow(unused)]
+fn _assert_send(h: &RaftHandle) {
+    fn is_send<T: Send>(_: T) {}
+    is_send(h.propose(Command::ExpireIdempotency, None));
+    let _: Option<ClientWriteResponse<TypeConfig>> = None;
+}

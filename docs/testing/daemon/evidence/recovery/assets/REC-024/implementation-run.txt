@@ -1,0 +1,120 @@
+REC-024 scoped real-Raft acceptance
+Date: 2026-12-06
+Source: 15e0b60c2881e73491b5a976dd953fbdf8e2cfa1 (scoped fixture, real OpenRaft/store/HTTP paths).
+Environment: WSL/Linux, Rust 1.94.1, CPUs 4–15, three daemon voters, ordinary loopback HTTP receiver. The repository test fakes handle host/container networking.
+Reproduce from daemon/: cargo test --offline --locked --features integration-faults --test webhook_protocol rec024_acceptance_100_seeds -- --ignored --nocapture --test-threads=1
+Direct invocation: /home/dev/.cache/nabedra-pr1-target/debug/deps/webhook_protocol-9017b87b70b8f1f4 rec024_acceptance_100_seeds --ignored --nocapture --test-threads=1
+SHA-256 of raw target/testing-records/rec024-scoped-full.log: fd27833ec8f7fe2e21c68ba913dde7a82f0898e36b0b3594c6d1441463019cd9
+The fixture inspects the actual committed claim term and exact proposal on disk. A retained-case Complete is present on the former leader and at least one survivor before the leader stops, while the former committed cursor is still before the event. In overwritten-prefix cases no old Complete is present. Every test case elects another leader.
+The executable asserts 500 distinct delivered IDs in every seed. The 50 even seeds require exactly one retry of the held event with its original ID, within the configured deadline. The 50 odd seeds require one total acceptance of the held event and no replay after its inherited acknowledgement settles. No seed missed an event.
+
+Binary and source checksums:
+8b35efd4452b8c25a5062f54f95d208b343c4136e2e1a6eef28a283e03d4fa25  /home/dev/.cache/nabedra-pr1-target/debug/deps/webhook_protocol-9017b87b70b8f1f4
+f642c43b5497441fca21d05aac4c8bfa3d54c709e486182626a7194724abbd07  src/raft/mod.rs
+fb3006b828a9d7e25ce74dd31a5a18f1971e3947114530e258bd73ec46bb5b40  src/raft/net.rs
+c599305cc8687755dbaef168c2565b61cb0ca2e355f852f7342e84bc03c51c91  tests/support/cluster.rs
+95393172a9c2d23b76d77bdcd4b4b832cdce96aaab8f54c55e89d33e25f4d00d  tests/webhook_protocol.rs
+
+Per-seed receiver and leader summary:
+REC-024 seed=0 leader=0->2 retained=false seq=158 delivered=500
+REC-024 seed=1 leader=2->1 retained=true seq=727 delivered=500
+REC-024 seed=2 leader=1->2 retained=false seq=1284 delivered=500
+REC-024 seed=3 leader=2->1 retained=true seq=1677 delivered=500
+REC-024 seed=4 leader=1->2 retained=false seq=2199 delivered=500
+REC-024 seed=5 leader=2->1 retained=true seq=2662 delivered=500
+REC-024 seed=6 leader=1->2 retained=false seq=3339 delivered=500
+REC-024 seed=7 leader=2->1 retained=true seq=3687 delivered=500
+REC-024 seed=8 leader=1->2 retained=false seq=4075 delivered=500
+REC-024 seed=9 leader=2->1 retained=true seq=4762 delivered=500
+REC-024 seed=10 leader=1->2 retained=false seq=5272 delivered=500
+REC-024 seed=11 leader=2->1 retained=true seq=5864 delivered=500
+REC-024 seed=12 leader=1->2 retained=false seq=6362 delivered=500
+REC-024 seed=13 leader=2->1 retained=true seq=6919 delivered=500
+REC-024 seed=14 leader=1->2 retained=false seq=7291 delivered=500
+REC-024 seed=15 leader=2->1 retained=true seq=7904 delivered=500
+REC-024 seed=16 leader=1->2 retained=false seq=8164 delivered=500
+REC-024 seed=17 leader=2->1 retained=true seq=8824 delivered=500
+REC-024 seed=18 leader=1->2 retained=false seq=9451 delivered=500
+REC-024 seed=19 leader=2->1 retained=true seq=9647 delivered=500
+REC-024 seed=20 leader=1->0 retained=false seq=10223 delivered=500
+REC-024 seed=21 leader=0->1 retained=true seq=10783 delivered=500
+REC-024 seed=22 leader=1->0 retained=false seq=11163 delivered=500
+REC-024 seed=23 leader=0->1 retained=true seq=11831 delivered=500
+REC-024 seed=24 leader=1->0 retained=false seq=12250 delivered=500
+REC-024 seed=25 leader=0->1 retained=true seq=12596 delivered=500
+REC-024 seed=26 leader=1->0 retained=false seq=13214 delivered=500
+REC-024 seed=27 leader=0->1 retained=true seq=13720 delivered=500
+REC-024 seed=28 leader=1->0 retained=false seq=14216 delivered=500
+REC-024 seed=29 leader=0->1 retained=true seq=14839 delivered=500
+REC-024 seed=30 leader=1->0 retained=false seq=15075 delivered=500
+REC-024 seed=31 leader=0->1 retained=true seq=15928 delivered=500
+REC-024 seed=32 leader=1->0 retained=false seq=16358 delivered=500
+REC-024 seed=33 leader=0->1 retained=true seq=16846 delivered=500
+REC-024 seed=34 leader=1->0 retained=false seq=17179 delivered=500
+REC-024 seed=35 leader=0->1 retained=true seq=17744 delivered=500
+REC-024 seed=36 leader=1->0 retained=false seq=18152 delivered=500
+REC-024 seed=37 leader=0->1 retained=true seq=18800 delivered=500
+REC-024 seed=38 leader=1->0 retained=false seq=19174 delivered=500
+REC-024 seed=39 leader=0->1 retained=true seq=19592 delivered=500
+REC-024 seed=40 leader=1->0 retained=false seq=20317 delivered=500
+REC-024 seed=41 leader=0->1 retained=true seq=20646 delivered=500
+REC-024 seed=42 leader=1->0 retained=false seq=21357 delivered=500
+REC-024 seed=43 leader=0->1 retained=true seq=21626 delivered=500
+REC-024 seed=44 leader=1->0 retained=false seq=22219 delivered=500
+REC-024 seed=45 leader=0->1 retained=true seq=22600 delivered=500
+REC-024 seed=46 leader=1->0 retained=false seq=23432 delivered=500
+REC-024 seed=47 leader=0->1 retained=true seq=23928 delivered=500
+REC-024 seed=48 leader=1->0 retained=false seq=24189 delivered=500
+REC-024 seed=49 leader=0->1 retained=true seq=24662 delivered=500
+REC-024 seed=50 leader=1->0 retained=false seq=25154 delivered=500
+REC-024 seed=51 leader=0->1 retained=true seq=25681 delivered=500
+REC-024 seed=52 leader=1->0 retained=false seq=26075 delivered=500
+REC-024 seed=53 leader=0->1 retained=true seq=26713 delivered=500
+REC-024 seed=54 leader=1->0 retained=false seq=27464 delivered=500
+REC-024 seed=55 leader=0->1 retained=true seq=27891 delivered=500
+REC-024 seed=56 leader=1->0 retained=false seq=28145 delivered=500
+REC-024 seed=57 leader=0->1 retained=true seq=28849 delivered=500
+REC-024 seed=58 leader=1->0 retained=false seq=29337 delivered=500
+REC-024 seed=59 leader=0->1 retained=true seq=29850 delivered=500
+REC-024 seed=60 leader=1->0 retained=false seq=30427 delivered=500
+REC-024 seed=61 leader=0->1 retained=true seq=30740 delivered=500
+REC-024 seed=62 leader=1->0 retained=false seq=31356 delivered=500
+REC-024 seed=63 leader=0->1 retained=true seq=31889 delivered=500
+REC-024 seed=64 leader=1->0 retained=false seq=32339 delivered=500
+REC-024 seed=65 leader=0->1 retained=true seq=32729 delivered=500
+REC-024 seed=66 leader=1->0 retained=false seq=33194 delivered=500
+REC-024 seed=67 leader=0->1 retained=true seq=33622 delivered=500
+REC-024 seed=68 leader=1->0 retained=false seq=34405 delivered=500
+REC-024 seed=69 leader=0->1 retained=true seq=34618 delivered=500
+REC-024 seed=70 leader=1->0 retained=false seq=35194 delivered=500
+REC-024 seed=71 leader=0->1 retained=true seq=35761 delivered=500
+REC-024 seed=72 leader=1->0 retained=false seq=36142 delivered=500
+REC-024 seed=73 leader=0->1 retained=true seq=36948 delivered=500
+REC-024 seed=74 leader=1->0 retained=false seq=37410 delivered=500
+REC-024 seed=75 leader=0->1 retained=true seq=37755 delivered=500
+REC-024 seed=76 leader=1->0 retained=false seq=38424 delivered=500
+REC-024 seed=77 leader=0->1 retained=true seq=38811 delivered=500
+REC-024 seed=78 leader=1->0 retained=false seq=39446 delivered=500
+REC-024 seed=79 leader=0->1 retained=true seq=39807 delivered=500
+REC-024 seed=80 leader=1->0 retained=false seq=40279 delivered=500
+REC-024 seed=81 leader=0->1 retained=true seq=40901 delivered=500
+REC-024 seed=82 leader=1->0 retained=false seq=41237 delivered=500
+REC-024 seed=83 leader=0->1 retained=true seq=41581 delivered=500
+REC-024 seed=84 leader=1->0 retained=false seq=42200 delivered=500
+REC-024 seed=85 leader=0->1 retained=true seq=42773 delivered=500
+REC-024 seed=86 leader=1->0 retained=false seq=43443 delivered=500
+REC-024 seed=87 leader=0->1 retained=true seq=43638 delivered=500
+REC-024 seed=88 leader=1->0 retained=false seq=44129 delivered=500
+REC-024 seed=89 leader=0->1 retained=true seq=44575 delivered=500
+REC-024 seed=90 leader=1->0 retained=false seq=45331 delivered=500
+REC-024 seed=91 leader=0->1 retained=true seq=45712 delivered=500
+REC-024 seed=92 leader=1->0 retained=false seq=46268 delivered=500
+REC-024 seed=93 leader=0->1 retained=true seq=46621 delivered=500
+REC-024 seed=94 leader=1->0 retained=false seq=47126 delivered=500
+REC-024 seed=95 leader=0->1 retained=true seq=47822 delivered=500
+REC-024 seed=96 leader=1->0 retained=false seq=48173 delivered=500
+REC-024 seed=97 leader=0->1 retained=true seq=48624 delivered=500
+REC-024 seed=98 leader=1->0 retained=false seq=49270 delivered=500
+REC-024 seed=99 leader=0->1 retained=true seq=49826 delivered=500
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 4 filtered out; finished in 471.52s
