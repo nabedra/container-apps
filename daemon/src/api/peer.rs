@@ -175,9 +175,30 @@ async fn view(
         None => 0,
     };
     let (cluster, state) = voter(&ctx)?;
-    let mut delta =
-        crate::machine::view::build_delta(state, machine, cursor, ctx.cfg.view_poll_timeout)
-            .await?;
+    // G07_NoConcurrentStatefulWriter: a machine that has not had its view confirmed since its
+    // daemon started says so (`confirm=1`). Such a poll is answered only after a read barrier,
+    // so the answer reflects every entry committed before the poll (a removal included),
+    // never a lagging voter's applied state. Without a quorum the barrier fails
+    // `unavailable`: the machine stays unconfirmed and starts no stateful instance. It is
+    // answered at once (no long-poll hold), and ordinary polls are served from applied state.
+    let confirm = http::flag(&q, "confirm");
+    let hold = if confirm {
+        let raft = cluster
+            .raft
+            .as_ref()
+            .ok_or_else(|| Error::unavailable("this machine is not a voter"))?;
+        raft.read_barrier().await?;
+        let removed = state.machine_removed(machine)? || state.machine(machine)?.is_none();
+        if removed {
+            return Err(
+                Error::gone(format!("machine {machine} was removed from the cluster")).into(),
+            );
+        }
+        std::time::Duration::ZERO
+    } else {
+        ctx.cfg.view_poll_timeout
+    };
+    let mut delta = crate::machine::view::build_delta(state, machine, cursor, hold).await?;
     // The view carries the current voters, so plain members keep `local.db`'s voter list
     // (sync targets, SWIM seeds, admin relays) current (A1/D seam: "voters" in the view).
     if let (Some(full), Some(raft)) = (delta.full.as_mut(), cluster.raft.as_ref()) {
@@ -223,6 +244,13 @@ async fn raft(
         .raft
         .as_ref()
         .ok_or_else(|| Error::unavailable("this machine runs no Raft instance"))?;
+    // A machine this one's applied state lists as removed takes no part in Raft any more,
+    // whatever its certificate says. Only positive evidence counts (a record not applied
+    // here yet is no reason to refuse a new leader), and the lookup is local and in memory:
+    // Raft traffic never waits on a read barrier or on the shared SQLite read connection.
+    if raft.is_removed(from) {
+        return Err(Error::gone(format!("machine {from} was removed from the cluster")).into());
+    }
     let out = raft.handle_rpc(from, body).await?;
     let mut r = Response::new(Body::from(out));
     r.headers_mut().insert(

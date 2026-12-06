@@ -13,11 +13,13 @@
 
 use super::log::{META_SM_APPLIED, META_SM_MEMBERSHIP, META_SNAPSHOT, io_err};
 use super::{LogStore, StateMachine, TypeConfig};
+use crate::types::{Command, MachineId};
 use futures_util::{Stream, StreamExt};
 use openraft::entry::RaftEntry;
 use openraft::storage::{EntryResponder, RaftStateMachine};
 use openraft::type_config::alias::{LogIdOf, SnapshotMetaOf, SnapshotOf, StoredMembershipOf};
 use openraft::{EntryPayload, RaftSnapshotBuilder};
+use std::collections::HashSet;
 use std::io;
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -82,6 +84,7 @@ impl StateMachine {
                 );
             }
         }
+        let removed = read_removed(&store)?;
         Ok(StateMachine {
             store,
             log,
@@ -90,19 +93,62 @@ impl StateMachine {
                 applied,
                 membership,
             })),
+            removed: Arc::new(std::sync::RwLock::new(removed)),
         })
+    }
+
+    fn publish_removed(&self, set: Option<crate::Result<HashSet<MachineId>>>) {
+        match set {
+            None => {}
+            Some(Ok(set)) => {
+                if let Ok(mut w) = self.removed.write() {
+                    *w = set;
+                }
+            }
+            Some(Err(e)) => tracing::error!(error = %e, "reading the removed machines failed"),
+        }
     }
 
     fn snapshot_path(&self) -> PathBuf {
         self.dir.join("snapshot.db")
     }
 
+    /// Both records in one transaction: one disk sync per applied batch, not two.
     async fn persist_position(&self, inner: &SmInner) -> io::Result<()> {
-        self.log.put_meta(META_SM_APPLIED, &inner.applied).await?;
+        let applied = serde_json::to_vec(&inner.applied).map_err(io_err)?;
+        let membership = serde_json::to_vec(&inner.membership).map_err(io_err)?;
         self.log
-            .put_meta(META_SM_MEMBERSHIP, &inner.membership)
+            .with(move |c| {
+                let tx = c.transaction()?;
+                for (key, value) in [(META_SM_APPLIED, applied), (META_SM_MEMBERSHIP, membership)] {
+                    tx.execute(
+                        "INSERT INTO meta (key, value) VALUES (?1, ?2)
+                         ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+                        rusqlite::params![key, value],
+                    )?;
+                }
+                tx.commit()
+            })
             .await
     }
+}
+
+/// The machine ids `state.db` lists as removed (blocking: call on the blocking pool).
+fn read_removed(store: &crate::state::StateStore) -> crate::Result<HashSet<MachineId>> {
+    let reader = store.reader();
+    let conn = reader
+        .conn
+        .lock()
+        .map_err(|_| crate::Error::internal("state.db lock poisoned"))?;
+    let mut stmt = conn.prepare_cached("SELECT id FROM removed_machine")?;
+    let rows = stmt.query_map([], |r| r.get::<_, String>(0))?;
+    let mut out = HashSet::new();
+    for id in rows {
+        if let Ok(id) = id?.parse::<MachineId>() {
+            out.insert(id);
+        }
+    }
+    Ok(out)
 }
 
 /// Builds nothing itself: the image was cut under the apply lock.
@@ -138,6 +184,7 @@ impl RaftStateMachine<TypeConfig> for StateMachine {
         let already = self.store.reader().applied();
         let mut normal = Vec::new();
         let mut responders = Vec::new();
+        let mut removal = false;
         while let Some(item) = entries.next().await {
             let (entry, responder) = item?;
             let id = entry.log_id();
@@ -162,6 +209,7 @@ impl RaftStateMachine<TypeConfig> for StateMachine {
                             )));
                         }
                     } else {
+                        removal |= matches!(e.command, Command::RemoveMachine { .. });
                         normal.push((id.index, e));
                         responders.push(responder);
                     }
@@ -171,10 +219,15 @@ impl RaftStateMachine<TypeConfig> for StateMachine {
         }
         if !normal.is_empty() {
             let store = self.store.clone();
-            let responses = tokio::task::spawn_blocking(move || store.apply_entries(&normal))
-                .await
-                .map_err(io_err)?
-                .map_err(|e| io_err(format!("apply failed: {e}")))?;
+            let (responses, removed) = tokio::task::spawn_blocking(move || {
+                store
+                    .apply_entries(&normal)
+                    .map(|r| (r, removal.then(|| read_removed(&store))))
+            })
+            .await
+            .map_err(io_err)?
+            .map_err(|e| io_err(format!("apply failed: {e}")))?;
+            self.publish_removed(removed);
             // A failed SQLite write stops this node (OpenRaft treats it as fatal) rather
             // than diverge from the other replicas.
             for (resp, responder) in responses.into_iter().zip(responders) {
@@ -240,18 +293,19 @@ impl RaftStateMachine<TypeConfig> for StateMachine {
         let path = self.snapshot_path();
         let install = self.dir.join("install.db");
         let tmp = self.dir.join("snapshot.db.tmp");
-        tokio::task::spawn_blocking(move || -> crate::Result<()> {
+        let removed = tokio::task::spawn_blocking(move || -> crate::Result<_> {
             std::fs::write(&tmp, &snapshot.0)?;
             std::fs::File::open(&tmp)?.sync_all()?;
             std::fs::copy(&tmp, &install)?;
             std::fs::rename(&tmp, &path)?;
             store.install(&install)?;
             let _ = std::fs::remove_file(&install);
-            Ok(())
+            Ok(read_removed(&store))
         })
         .await
         .map_err(io_err)?
         .map_err(|e| io_err(format!("snapshot install failed: {e}")))?;
+        self.publish_removed(Some(removed));
         inner.applied = meta.last_log_id.clone();
         inner.membership = meta.last_membership.clone();
         self.log.put_meta(META_SNAPSHOT, meta).await?;

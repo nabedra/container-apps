@@ -282,6 +282,9 @@ pub enum Lifecycle {
     /// A voter answered `gone` and every `nca` container was removed (rule "Boot fencing"):
     /// the node has stopped its tasks; the machine must be reinstalled to join again.
     Gone,
+    /// The Raft core stopped on a fatal error (storage or apply): the node has stopped its
+    /// tasks; the process exits with an error so its supervisor restarts it from disk.
+    Failed,
 }
 
 /// The handles of an enrolled machine.
@@ -446,21 +449,21 @@ impl Node {
             raft::RaftHandle::start(cfg.clone(), me, tls.clone(), store.clone(), false).await?;
         let reader = store.reader();
         // The Raft core publishes the membership it loaded from `raft.db` shortly after it
-        // starts; a machine that never was in the group keeps an empty one (bounded wait).
-        let in_group = {
+        // starts; wait for it so group-only reads (`group_state`, events) answer from the first
+        // request. A machine that never was in the group keeps an empty one (bounded wait).
+        {
             let deadline = tokio::time::Instant::now() + Duration::from_secs(2);
             loop {
                 let m = raft.membership();
                 if m.voters.contains(&me) || m.learners.contains(&me) {
-                    break true;
+                    break;
                 }
                 if tokio::time::Instant::now() >= deadline {
-                    break false;
+                    break;
                 }
                 tokio::time::sleep(Duration::from_millis(25)).await;
             }
-        };
-        let state = in_group.then(|| reader.clone());
+        }
 
         let swim = swim::SwimHandle::start(
             cfg.clone(),
@@ -490,9 +493,11 @@ impl Node {
             }));
         }
 
+        // The reader is always handed over: `EventLog` checks the Raft membership on every
+        // call, so a member promoted later reads events without a restart.
         let events = events::EventLog {
             raft: Some(raft.clone()),
-            state: state.clone(),
+            state: Some(reader.clone()),
             local: local.clone(),
         };
         let view = machine::view::ViewCache::load(&local)?;
@@ -556,6 +561,28 @@ impl Node {
                     }
                     tokio::select! {
                         r = gone_rx.changed() => if r.is_err() { return; },
+                        _ = stop.changed() => return,
+                    }
+                }
+            }));
+        }
+
+        {
+            // A Raft core that died must not leave a node that looks alive.
+            let shutdown = shutdown.clone();
+            let lifecycle = lifecycle_tx.clone();
+            let mut failed = raft.failed();
+            let mut stop = shutdown_rx.clone();
+            tasks.push(tokio::spawn(async move {
+                loop {
+                    if *failed.borrow_and_update() {
+                        tracing::error!("the raft core stopped; the daemon stops");
+                        shutdown.send_replace(true);
+                        lifecycle.send_replace(Lifecycle::Failed);
+                        return;
+                    }
+                    tokio::select! {
+                        r = failed.changed() => if r.is_err() { return; },
                         _ = stop.changed() => return,
                     }
                 }

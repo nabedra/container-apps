@@ -114,9 +114,20 @@ pub struct EventLog {
 }
 
 impl EventLog {
+    /// The replicated state, while this machine is in the Raft group (checked on every call,
+    /// so a member promoted after its daemon started serves events without a restart).
     fn state(&self) -> Result<&crate::state::StateReader> {
+        let in_group = match &self.raft {
+            Some(raft) => {
+                let me = raft.me();
+                let m = raft.membership();
+                m.voters.contains(&me) || m.learners.contains(&me)
+            }
+            None => true,
+        };
         self.state
             .as_ref()
+            .filter(|_| in_group)
             .ok_or_else(|| Error::unavailable("cluster events are read on a voter"))
     }
 
@@ -181,7 +192,7 @@ impl EventLog {
         types: Vec<String>,
     ) -> tokio::sync::mpsc::Receiver<Result<Event>> {
         let (tx, rx) = tokio::sync::mpsc::channel(WATCH_BUFFER);
-        let Some(state) = self.state.clone() else {
+        let Ok(state) = self.state().cloned() else {
             let _ = tx.try_send(Err(Error::unavailable(
                 "cluster events are read on a voter",
             )));
