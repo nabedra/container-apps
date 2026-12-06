@@ -12,12 +12,13 @@ from __future__ import annotations
 
 import http.client
 import json
+import select
 import socket
 import ssl
 import threading
 import time
 import uuid
-from typing import Any, Callable, Dict, Generic, Iterator, List, Optional, Tuple, TypeVar
+from typing import Any, Callable, Dict, Generic, Iterator, List, Optional, Tuple, TypeVar, overload
 from urllib.parse import quote, urlencode, urlsplit
 
 from ._version import __version__ as _version
@@ -129,41 +130,44 @@ class Transport:
                   headers: Dict[str, str]) -> Tuple[int, bytes]:
         """Sends on endpoint ``i`` reusing the kept-alive connection. Raises ``OSError`` if
         nothing was sent, ``_Sent`` if the request went out and the answer was lost."""
-        reused = self._conn is not None and self._conn_index == i
-        for attempt in (0, 1):
-            if self._conn is None or self._conn_index != i:
+        if self._conn is not None and self._conn.sock is not None:
+            # There is no outstanding request. Readability means the peer closed,
+            # reset or sent unsolicited data on the idle connection.
+            if select.select([self._conn.sock], [], [], 0)[0]:
                 self._drop()
-                self._conn = self._new_conn(i, self.timeout)
-                self._conn_index = i
-            conn = self._conn
-            try:
-                conn.request(method, path, body=body, headers=headers)
-            except (OSError, http.client.HTTPException) as e:
-                self._drop()
-                if reused and attempt == 0:
-                    reused = False
-                    continue  # stale kept-alive connection: once more on a fresh one
-                raise OSError(str(e)) from None
-            try:
-                resp = conn.getresponse()
-                data = resp.read(MAX_BODY + 1)
-            except (OSError, http.client.HTTPException) as e:
-                self._drop()
-                if reused and attempt == 0 and isinstance(
-                    e, (http.client.RemoteDisconnected, ConnectionResetError, BrokenPipeError)
-                ):
-                    # The server closed an idle kept-alive connection. Sending again is safe
-                    # for a write too: it carries the same Idempotency-Key.
-                    reused = False
-                    continue
-                raise _Sent(str(e)) from None
+        if self._conn is None or self._conn_index != i:
+            self._drop()
+            self._conn = self._new_conn(i, self.timeout)
+            self._conn_index = i
+        conn = self._conn
+        try:
+            conn.request(method, path, body=body, headers=headers)
+            resp = conn.getresponse()
+            data = resp.read(MAX_BODY + 1)
             if len(data) > MAX_BODY:
                 self._drop()
                 raise TransportError("answer too large")
-            if resp.will_close:
-                self._drop()
-            return resp.status, data
-        raise OSError("unreachable")  # pragma: no cover
+            # Passing a size to HTTPResponse.read disables its short-read check.
+            if resp.length:
+                raise http.client.IncompleteRead(data, resp.length)
+        except (OSError, http.client.HTTPException) as e:
+            self._drop()
+            raise _Sent(str(e)) from None
+        if resp.will_close:
+            self._drop()
+        return resp.status, data
+
+    def _response_error(self, status: int, decoded: Any, secret_value: Any = None) -> ContainerAppsError:
+        # 3xx bodies convey no terminal API error or success.
+        err = error_from_response(status, decoded if status >= 400 else None)
+        for secret in (self.credentials.token, secret_value):
+            if secret and isinstance(secret, str):
+                err.message = err.message.replace(secret, "[redacted]")
+                err.code = err.code.replace(secret, "[redacted]")
+                if err.request_id:
+                    err.request_id = err.request_id.replace(secret, "[redacted]")
+        err.args = (err.message,)
+        return err
 
     @staticmethod
     def _decode(status: int, data: bytes) -> Any:
@@ -172,7 +176,7 @@ class Transport:
         try:
             return json.loads(data.decode("utf-8"))
         except (UnicodeDecodeError, ValueError):
-            if status >= 400:
+            if not 200 <= status < 300:
                 return None
             raise TransportError(f"answer is not JSON (HTTP {status})") from None
 
@@ -194,6 +198,8 @@ class Transport:
 
         sent = False
         last: Optional[BaseException] = None
+        unavailable: Optional[UnavailableError] = None
+        unknown: Optional[UnknownOutcomeError] = None
         unknown_retried = False
         with self._lock:
             if self._closed:
@@ -213,28 +219,34 @@ class Transport:
                     k += 1
                     continue
                 decoded = self._decode(status, data)
-                if status < 400:
+                if 200 <= status < 300:
                     self._preferred = i
                     return decoded
-                err = error_from_response(status, decoded)
-                if isinstance(err, UnavailableError) and k + 1 < len(order):
-                    last = err  # no leader reachable from that endpoint: try the next one
+                secret_value = body.get("value") if path.startswith("/v1/secrets/") and isinstance(body, dict) else None
+                err = self._response_error(status, decoded, secret_value)
+                if isinstance(err, UnavailableError):
+                    unavailable = err
                     k += 1
                     continue
-                if isinstance(err, UnknownOutcomeError) and key is not None and not unknown_retried:
-                    unknown_retried = True  # same key: applied once, or the stored answer
-                    time.sleep(0.2)
-                    continue
-                if isinstance(err, UnknownOutcomeError):
+                if isinstance(err, UnknownOutcomeError) and key is not None:
                     err.idempotency_key = key
+                    unknown = err
+                    if not unknown_retried:
+                        unknown_retried = True  # same key: applied once, or the stored answer
+                        time.sleep(0.2)
+                    else:
+                        k += 1
+                    continue
                 self._preferred = i
                 raise err
-        if isinstance(last, ContainerAppsError):
-            raise last
+        if unknown is not None:
+            raise unknown
         if sent and key is not None:
             raise UnknownOutcomeError(
                 f"{method} {path}: the request was sent and no answer came back ({last}); "
                 "retrying is safe", idempotency_key=key)
+        if unavailable is not None:
+            raise unavailable
         raise TransportError(f"no endpoint reachable ({', '.join(self.endpoints)}): {last}")
 
     def get(self, path: str, **params: Any) -> Any:
@@ -262,10 +274,10 @@ class Transport:
             except (OSError, ssl.SSLError, http.client.HTTPException) as e:
                 last = e
                 continue
-            if resp.status >= 400:
+            if not 200 <= resp.status < 300:
                 data = resp.read(MAX_BODY)
                 conn.close()
-                err = error_from_response(resp.status, self._decode(resp.status, data))
+                err = self._response_error(resp.status, self._decode(resp.status, data))
                 if isinstance(err, UnavailableError):
                     last = err
                     continue
@@ -290,9 +302,13 @@ def _lines(conn: http.client.HTTPSConnection, resp: http.client.HTTPResponse,
             except (OSError, http.client.HTTPException) as e:
                 raise TransportError(f"stream broken: {e}") from None
             if not line:
+                if resp.length:
+                    raise TransportError("stream ended before its declared length")
                 return
             if len(line) > MAX_LINE:
                 raise TransportError("stream line too long")
+            if not line.endswith(b"\n"):
+                raise TransportError("stream ended inside a line")
             line = line.rstrip(b"\r\n")
             if line:
                 yield line
@@ -331,7 +347,9 @@ class ListResult(Generic[T]):
         self._keep = keep
         self._items: List[T] = []
         self._token: Optional[str] = None
+        self._seen_tokens: set[str] = set()
         self._done = transport is None
+        self._lock = threading.Lock()
 
     @classmethod
     def of(cls, items: List[T]) -> "ListResult[T]":
@@ -355,43 +373,55 @@ class ListResult(Generic[T]):
             token = data.get("next_page_token")
         else:
             raw, token = [], None
-        for x in raw:
-            item = self._factory(x)
-            if self._keep is None or self._keep(item):
-                self._items.append(item)
-        if not token or token == self._token:
-            self._done = True
+        if token and (not isinstance(token, str) or token in self._seen_tokens):
+            raise TransportError("invalid or repeated page token")
+        page = (self._factory(x) for x in raw)
+        self._items.extend([item for item in page if self._keep is None or self._keep(item)])
+        if token:
+            self._seen_tokens.add(token)
+        self._done = not token
         self._token = token
 
     def __iter__(self) -> Iterator[T]:
         i = 0
         while True:
-            while i < len(self._items):
-                yield self._items[i]
-                i += 1
-            if self._done:
-                return
-            self._fetch()
+            with self._lock:
+                while i >= len(self._items) and not self._done:
+                    self._fetch()
+                if i == len(self._items):
+                    return
+                item = self._items[i]
+            yield item
+            i += 1
 
     def all(self) -> List[T]:
-        while not self._done:
-            self._fetch()
-        return list(self._items)
+        with self._lock:
+            while not self._done:
+                self._fetch()
+            return list(self._items)
 
     def __len__(self) -> int:
         return len(self.all())
 
-    def __getitem__(self, i: int) -> T:
+    @overload
+    def __getitem__(self, i: int) -> T: ...
+
+    @overload
+    def __getitem__(self, i: slice) -> List[T]: ...
+
+    def __getitem__(self, i: int | slice) -> T | List[T]:
         if isinstance(i, slice) or i < 0:
             return self.all()[i]
-        while i >= len(self._items) and not self._done:
-            self._fetch()
-        return self._items[i]
+        with self._lock:
+            while i >= len(self._items) and not self._done:
+                self._fetch()
+            return self._items[i]
 
     def __bool__(self) -> bool:
-        while not self._items and not self._done:
-            self._fetch()
-        return bool(self._items)
+        with self._lock:
+            while not self._items and not self._done:
+                self._fetch()
+            return bool(self._items)
 
     def first(self) -> Optional[T]:
         return self[0] if self else None

@@ -116,17 +116,6 @@ _BY_CODE: Dict[str, Type[ContainerAppsError]] = {
     "unknown_outcome": UnknownOutcomeError,
 }
 
-_BY_STATUS: Dict[int, str] = {
-    401: "unauthenticated",
-    403: "forbidden",
-    404: "not_found",
-    409: "conflict",
-    400: "invalid",
-    503: "unavailable",
-    504: "unknown_outcome",
-}
-
-
 def error_from_response(status: int, body: Any) -> ContainerAppsError:
     """Builds the exception for an error answer (``body`` is the decoded JSON, if any)."""
     code: Optional[str] = None
@@ -138,8 +127,6 @@ def error_from_response(status: int, body: Any) -> ContainerAppsError:
         message = str(err.get("message", ""))
         rid = err.get("request_id")
         request_id = str(rid) if rid is not None else None
-    if code is None:
-        code = _BY_STATUS.get(status)
     if not message:
         message = f"HTTP {status}"
     cls = _BY_CODE.get(code or "", ContainerAppsError)

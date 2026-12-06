@@ -9,6 +9,8 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional
 
+from .errors import TransportError
+
 __all__ = [
     "Quantity",
     "ClusterStatus",
@@ -46,6 +48,12 @@ def _first(d: Dict[str, Any], *keys: str, default: Any = None) -> Any:
         if k in d and d[k] is not None:
             return d[k]
     return default
+
+
+def _integer(value: Any, field: str) -> int:
+    if not isinstance(value, int) or isinstance(value, bool):
+        raise TransportError(f"invalid {field} in the server answer: expected an integer")
+    return value
 
 
 @dataclass(frozen=True)
@@ -89,7 +97,7 @@ class ClusterStatus:
         return cls(
             id=str(d.get("id", "")),
             name=str(d.get("name", "")),
-            revision=int(d.get("revision") or 0),
+            revision=_integer(d.get("revision", 0), "revision"),
             leader=d.get("leader"),
             voters=[str(x) for x in d.get("voters") or []],
             machines=int(d.get("machines") or 0),
@@ -194,7 +202,7 @@ class Revision:
         if isinstance(d.get("response"), dict):  # a replayed idempotent write
             d = d["response"]
         rev = _first(d, "revision", "id", default=0)
-        return cls(revision=int(rev), created_at=d.get("created_at"), raw=d)
+        return cls(revision=_integer(rev, "revision"), created_at=d.get("created_at"), raw=d)
 
 
 @dataclass(frozen=True)
@@ -264,7 +272,7 @@ class Token:
     raw: Dict[str, Any] = field(default_factory=dict, repr=False, compare=False)
 
     def __str__(self) -> str:
-        return self.token or self.id
+        return self.id
 
     @classmethod
     def from_dict(cls, v: Any) -> "Token":

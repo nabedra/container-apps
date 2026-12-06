@@ -897,8 +897,9 @@ class Blueprint:
         return cls.from_dict(data)
 
     def save(self, path: str) -> None:
+        data = self.to_dict()
         with open(path, "w", encoding="utf-8") as f:
-            json.dump(self.to_dict(), f, indent=2)
+            json.dump(data, f, indent=2)
             f.write("\n")
 
     def validate(self) -> "Blueprint":
@@ -1028,8 +1029,11 @@ class _Validator:
             self.name(f"registry {r.name!r}", r.name)
             if not r.url:
                 self.err(f"registry {r.name!r}", "needs a url")
-            if r.auth is not None and (not r.auth.username or r.auth.password is None):
-                self.err(f"registry {r.name!r}", "auth needs username and password=Secret(...)")
+            if r.auth is not None:
+                try:
+                    r.auth.to_dict()
+                except ValidationError as error:
+                    self.err(f"registry {r.name!r}", error.message)
         for w in bp.webhooks:
             self.webhook(f"webhook {w.name!r}", w)
         for m in bp.autoscaling:

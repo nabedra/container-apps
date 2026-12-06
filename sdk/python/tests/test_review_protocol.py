@@ -1,8 +1,13 @@
 """Code-review witnesses through normal SDK entry points, over real HTTPS."""
 
 import asyncio
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import ExitStack
 from itertools import product
 import json
+from pathlib import Path
+import select
+import socket
 import ssl
 import tempfile
 import time
@@ -220,6 +225,185 @@ class ProtocolReview(unittest.TestCase):
                             call(cluster)
                         self.assertEqual(len(requests) - before, 1)
                         emit("PYFT-004", code=code, method=requests[-1].method, path=requests[-1].path, count=1)
+
+    def test_PYCOR_004_shared_lazy_list_is_fetched_once(self):
+        def script(request):
+            parts = urlsplit(request.path)
+            if parts.path != "/v1/secrets":
+                return bootstrap(request)
+            cursor = int(parse_qs(parts.query).get("page_token", ["0"])[0])
+            end = min(cursor + 100, 250)
+            time.sleep(0.01)
+            return answer({"items": [{"name": f"secret-{i:03d}"} for i in range(cursor, end)],
+                           "next_page_token": str(end) if end < 250 else None})
+
+        with endpoint(self.cert, script) as (address, requests):
+            with nca.Cluster.connect(address, self.credentials) as cluster, ThreadPoolExecutor(16) as pool:
+                listing = cluster.secrets.list()
+                before = len(requests)
+                expected = [f"secret-{i:03d}" for i in range(250)]
+                outputs = list(pool.map(lambda _: [entry.name for entry in listing], range(16)))
+                self.assertEqual(outputs, [expected] * 16)
+                self.assertEqual(len(requests) - before, 3)
+                emit("PYCOR-004", threads=16, entries_per_thread=250, requests=len(requests) - before)
+
+    def test_PYFT_011_classification_across_27_endpoint_outcomes(self):
+        for pattern in product(("refuse", "unavailable", "cut"), repeat=3):
+            for write in (False, True):
+                with self.subTest(pattern=pattern, write=write), ExitStack() as stack:
+                    serving_bootstrap = True
+                    addresses = []
+                    logs = []
+                    for mode in pattern:
+                        if mode == "refuse":
+                            # Bound but not listening, so no unrelated process can claim this port.
+                            reserved = stack.enter_context(socket.socket())
+                            reserved.bind(("127.0.0.1", 0))
+                            addresses.append(f"127.0.0.1:{reserved.getsockname()[1]}")
+                            continue
+
+                        def script(request, mode=mode):
+                            if serving_bootstrap:
+                                return bootstrap(request)
+                            return error(503, "unavailable") if mode == "unavailable" else None
+
+                        address, events = stack.enter_context(endpoint(self.cert, script))
+                        addresses.append(address)
+                        logs.append(events)
+                    if all(mode == "refuse" for mode in pattern):
+                        with self.assertRaises(nca.TransportError):
+                            nca.Cluster.connect(addresses, self.credentials, timeout=1)
+                        emit("PYFT-011", pattern=pattern, write=write, outcome="TransportError",
+                             phase="connect")
+                        continue
+                    with nca.Cluster.connect(addresses, self.credentials, timeout=1) as cluster:
+                        starts = [len(log) for log in logs]
+                        serving_bootstrap = False
+                        expected = (nca.UnknownOutcomeError if write and "cut" in pattern
+                                    else nca.UnavailableError if "unavailable" in pattern
+                                    else nca.TransportError)
+                        with self.assertRaises(expected) as caught:
+                            cluster.apply(nca.Blueprint()) if write else cluster.status()
+                        self.assertIs(type(caught.exception), expected)
+                        observed = [request for log, start in zip(logs, starts) for request in log[start:]]
+                        self.assertEqual(len(observed), len(logs))
+                        if write:
+                            self.assertEqual(len({r.headers["Idempotency-Key"] for r in observed}), 1)
+                        emit("PYFT-011", pattern=pattern, write=write, outcome=expected.__name__,
+                             received=len(observed))
+
+    def test_PYFT_006_partial_response_and_PYFT_008_follow_completion(self):
+        route = "/v1/apps/app/pods/web/instances"
+        cut = False
+
+        def script(request):
+            path = urlsplit(request.path).path
+            if path == route:
+                return answer([{"name": "web-0", "id": "app/web/0"}])
+            if path == route + "/0/logs":
+                return Reply(body=b'{"line":"first"}\n', content_length=50 if cut else None, close=True)
+            if cut:
+                return Reply(body=b'{"revision":34}', content_length=30, close=True)
+            if path == "/v1/apps/app":
+                return answer({"name": "app"})
+            if path == "/v1/apps/app/pods/web":
+                return answer({"name": "web", "image": "busybox:stable"})
+            return bootstrap(request)
+
+        with endpoint(self.cert, script) as (address, _):
+            with nca.Cluster.connect(address, self.credentials) as cluster:
+                instance = cluster.apps.get("app").pods.get("web").instances()[0]
+                self.assertEqual(list(instance.logs(follow=True)), ["first"])
+                cut = True
+                with self.assertRaises(nca.TransportError):
+                    cluster.status()
+                with self.assertRaises(nca.UnknownOutcomeError):
+                    cluster.apply(nca.Blueprint())
+                lines = instance.logs(follow=True)
+                self.assertEqual(next(lines), "first")
+                with self.assertRaises(nca.TransportError):
+                    next(lines)
+                emit("PYFT-006", cut="before Content-Length", status="TransportError",
+                     apply="UnknownOutcomeError", logs="TransportError")
+                emit("PYFT-008", clean_lines=1, cut_delivered_lines=1, cut_error="TransportError")
+
+    def test_PYSEC_003_redirects_are_errors_for_calls_and_streams(self):
+        code = None
+        route = "/v1/apps/app/pods/web/instances"
+
+        def script(request):
+            path = urlsplit(request.path).path
+            if code is not None:
+                def redirect(handler):
+                    handler.send_response(code)
+                    handler.send_header("Location", f"https://127.0.0.2:{other.getsockname()[1]}")
+                    handler.send_header("Content-Length", "0")
+                    handler.end_headers()
+                return redirect
+            if path == "/v1/apps/app":
+                return answer({"name": "app"})
+            if path == "/v1/apps/app/pods/web":
+                return answer({"name": "web", "image": "busybox:stable"})
+            if path == route:
+                return answer([{"name": "web-0", "id": "app/web/0"}])
+            return bootstrap(request)
+
+        with socket.socket() as other, endpoint(self.cert, script) as (address, served):
+            other.bind(("127.0.0.2", 0))
+            other.listen()
+            with nca.Cluster.connect(address, self.credentials) as cluster:
+                instance = cluster.apps.get("app").pods.get("web").instances()[0]
+                calls = (cluster.status, lambda: cluster.apply(nca.Blueprint()),
+                         lambda: next(instance.logs()), lambda: next(cluster.watch()))
+                for code, call in product((301, 302, 303, 307, 308), calls):
+                    with self.subTest(code=code, call=calls.index(call)):
+                        with self.assertRaises(nca.ContainerAppsError) as caught:
+                            call()
+                        self.assertEqual(caught.exception.status, code)
+                        self.assertIn(str(code), str(caught.exception))
+                        self.assertFalse(select.select([other], [], [], 0)[0])
+                        emit("PYSEC-003", status=code, path=served[-1].path, second_listener_calls=0)
+
+    def test_PYSEC_004_echoed_auth_and_token_str(self):
+        def script(request):
+            if request.path == "/v1/tokens":
+                return answer({"id": "token-id", "token": "synthetic-created-token"})
+            if request.path == "/v1/metrics":
+                token = self.credentials.token
+                return answer({"error": {"code": "invalid", "message": f"Bearer {token}",
+                                         "request_id": token}}, 400)
+            return bootstrap(request)
+
+        with endpoint(self.cert, script) as (address, _):
+            with nca.Cluster.connect(address, self.credentials) as cluster:
+                token = cluster.tokens.create("read")
+                self.assertEqual(token.token, "synthetic-created-token")
+                self.assertNotIn(token.token, str(token))
+                self.assertNotIn(token.token, repr(token))
+                with self.assertRaises(nca.ValidationError) as caught:
+                    cluster.metrics()
+                self.assertNotIn(self.credentials.token, str(caught.exception))
+                self.assertNotIn(self.credentials.token, repr(caught.exception))
+                emit("PYSEC-004", synthetic_token_visible_in_str=False, echoed_tokens_visible=False)
+
+    def test_PYSEC_007_registry_requires_a_secret_before_writing(self):
+        with tempfile.TemporaryDirectory() as path, endpoint(self.cert, bootstrap) as (address, requests):
+            target = Path(path) / "blueprint.json"
+            with nca.Cluster.connect(address, self.credentials) as cluster:
+                before = len(requests)
+                for password in ("synthetic-password", b"fixture", 123, None):
+                    credentials = nca.Credentials(username="reader", password=password)
+                    bp = nca.Blueprint(registries=[nca.Registry("registry", "https://registry.test", auth=credentials)])
+                    calls = (bp.to_dict, bp.validate, lambda: bp.save(target),
+                             lambda: cluster.plan(bp), lambda: cluster.apply(bp))
+                    for call in calls:
+                        with self.subTest(password_type=type(password), call=calls.index(call)):
+                            with self.assertRaises(nca.ValidationError):
+                                call()
+                            self.assertFalse(target.exists())
+                            self.assertEqual(len(requests), before)
+                            emit("PYSEC-007", password_type=type(password).__name__,
+                                 case=calls.index(call), requests=0, files=0)
 
     def test_PYFT_010_trimmed_cursor(self):
         floor = 10

@@ -101,7 +101,7 @@ class Credentials:
     token: Optional[str] = field(default=None, repr=False)
     ca: Optional[str] = field(default=None, repr=False)
     username: Optional[str] = None
-    password: Optional[Union[Secret, str]] = None
+    password: Optional[Union[Secret, str]] = field(default=None, repr=False)
 
     @classmethod
     def from_token(cls, token: str, ca: Optional[str] = None) -> "Credentials":
@@ -134,12 +134,9 @@ class Credentials:
 
     # Registry form ------------------------------------------------------------------
     def to_dict(self) -> Dict[str, Any]:
-        if self.username is None or self.password is None:
+        if not self.username or not isinstance(self.password, Secret):
             raise ValidationError("registry credentials need username and password=Secret(...)")
-        pw = self.password
-        if isinstance(pw, str):
-            pw = Secret(pw)
-        return {"username": self.username, "password": pw.to_dict()}
+        return {"username": self.username, "password": self.password.to_dict()}
 
     @classmethod
     def from_dict(cls, data: Any) -> "Credentials":

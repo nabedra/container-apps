@@ -1,0 +1,99 @@
+"""Verify distribution metadata and imports from a fresh installed environment."""
+
+import hashlib
+import importlib.metadata
+import os
+from pathlib import Path
+import subprocess
+import sys
+import sysconfig
+import tarfile
+from venv import EnvBuilder
+from zipfile import ZipFile
+
+
+PACKAGE = "nabedra_container_apps"
+DISTRIBUTION = "nabedra-container-apps"
+
+
+def verify_artifacts(artifacts):
+    wheel, = artifacts.glob("*.whl")
+    sdist, = artifacts.glob("*.tar.gz")
+    assert wheel.name.endswith("-py3-none-any.whl"), wheel.name
+    with ZipFile(wheel) as archive:
+        wheel_files = set(archive.namelist())
+        assert f"{PACKAGE}/py.typed" in wheel_files
+        metadata, = (name for name in wheel_files if name.endswith(".dist-info/METADATA"))
+        raw = archive.read(metadata).decode("utf-8").splitlines()
+        assert "Requires-Python: >=3.11" in raw
+        assert not any(line.startswith("Requires-Dist:") for line in raw)
+        assert "Name: nabedra-container-apps" in raw
+        assert "Version: 1.0.0" in raw
+    with tarfile.open(sdist) as archive:
+        assert any(p.endswith(f"/src/{PACKAGE}/py.typed") for p in archive.getnames())
+    for path in (wheel, sdist):
+        with path.open("rb") as file:
+            digest = hashlib.file_digest(file, "sha256").hexdigest()
+        print(f"{digest}  {path.name}", flush=True)
+    return wheel, sdist
+
+
+def install_distributions(artifacts, wheelhouse, workspace):
+    wheel, sdist = verify_artifacts(artifacts)
+    script = Path(__file__).resolve()
+    env_builder = EnvBuilder(with_pip=True, clear=True)
+    installed = []
+    for variant, artifact in (("wheel", wheel), ("sdist", sdist)):
+        directory = workspace / variant
+        env_builder.create(directory)
+        executable = env_builder.ensure_directories(directory).env_exe
+
+        def run(*args, capture=False):
+            return subprocess.run([executable, *args], cwd=workspace, check=True, text=True,
+                                  timeout=180, capture_output=capture)
+
+        def pip(*args):
+            return run("-m", "pip", *args)
+
+        if variant == "sdist":
+            # The build backend is loaded from a local wheelhouse. No package index
+            # or dependency resolution is available when the sdist is built.
+            pip("install", "--no-index", "--find-links", str(wheelhouse), "setuptools", "wheel")
+        pip("install", "--no-index", "--no-deps", "--no-build-isolation", str(artifact))
+        pip("check")
+        pip("list")
+        files = run("-I", str(script), "--inspect", capture=True).stdout
+        installed.append(files)
+        print(f"{variant} installed inventory:\n{files}", end="", flush=True)
+    assert installed[0] == installed[1], "the wheel and sdist installed different SDK module files"
+    env = os.environ.copy()
+    env.pop("PYTHONPATH", None)
+    subprocess.run(
+        [env_builder.ensure_directories(workspace / "wheel").env_exe, "-m", "unittest", "discover",
+         "-s", str(script.parent), "-p", "test_review_*.py", "-v"],
+        cwd=workspace, env=env, check=True, timeout=480,
+    )
+
+
+def inspect_install():
+    distribution = importlib.metadata.distribution(DISTRIBUTION)
+    module = __import__(PACKAGE)
+    assert module.__version__ == distribution.version == "1.0.0"
+    assert not distribution.requires
+    prefix = Path(sysconfig.get_path("purelib"))
+    assert Path(module.__file__).is_relative_to(prefix), module.__file__
+    files = sorted(str(f) for f in distribution.files if str(f).startswith(PACKAGE)
+                   and not str(f).endswith(".pyc"))
+    assert f"{PACKAGE}/py.typed" in files
+    unexpected = {name.split(".")[0] for name in sys.modules} - sys.stdlib_module_names - {PACKAGE, "__main__"}
+    assert not unexpected, unexpected
+    print("\n".join(files))
+
+
+if __name__ == "__main__":
+    if sys.argv[1:] == ["--inspect"]:
+        inspect_install()
+    elif len(sys.argv) == 4:
+        install_distributions(*(Path(arg).resolve() for arg in sys.argv[1:]))
+    else:
+        raise SystemExit("usage: review_distribution.py DIST WHEELHOUSE WORKSPACE")

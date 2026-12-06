@@ -5,6 +5,7 @@ from __future__ import annotations
 import time
 from typing import Any, Dict, List, Optional, Union
 
+from ._version import __version__
 from .credentials import Credentials, context_endpoints, lookup_context, read_contexts, write_contexts
 from .errors import ContainerAppsError, TransportError, ValidationError
 from .handles import (
@@ -65,12 +66,19 @@ class Cluster:
     @classmethod
     def connect(cls, endpoints: Union[str, List[str]], credentials: Credentials,
                 timeout: float = DEFAULT_TIMEOUT) -> "Cluster":
-        """Connects and checks that one endpoint answers ``GET /v1/status``."""
+        """Connects to an authenticated endpoint and checks machine version compatibility."""
         if isinstance(endpoints, str):
             endpoints = [endpoints]
         cluster = cls(list(endpoints), credentials, timeout)
         try:
             cluster.status()
+            sdk_major = __version__.split(".", 1)[0]
+            for machine in cluster.machines.list():
+                version = machine.daemon_version
+                if not isinstance(version, str) or version.split(".", 1)[0] != sdk_major:
+                    raise ContainerAppsError(
+                        f"SDK {__version__} is incompatible with daemon {version} on machine {machine.id}"
+                    )
         except ContainerAppsError:
             cluster.disconnect()
             raise
