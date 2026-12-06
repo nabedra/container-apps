@@ -693,35 +693,50 @@ pub fn check_webhook(w: &mut Webhook) -> crate::Result<()> {
     Ok(())
 }
 
-/// An app with nested children is merged into the current blueprint and applied as one
-/// entry, conditional on the revision it read (G20).
+/// An app with nested children is written as one entry: the app row and each child row it
+/// carries (`PutResource` of an app flattens its children), nothing else. It never writes
+/// back the rest of a blueprint read before the commit (rule "Imperative changes": a scale
+/// of another pod committed in between stays), and it checks the app's version when the
+/// caller sent `If-Match`.
 async fn put_app_with_children(
     v: &Voter<'_>,
     app: App,
+    expected_version: Option<u64>,
     key: Option<IdempotencyKey>,
 ) -> crate::Result<Value> {
-    let (rev, mut bp) = v.state.blueprint()?;
-    match bp.apps.iter_mut().find(|a| a.name == app.name) {
-        Some(slot) => *slot = app,
-        None => bp.apps.push(app),
-    }
+    let name = app.name.clone();
+    let spec = serde_json::to_value(&app).map_err(Error::internal)?;
     propose(
         v,
-        Command::ApplyBlueprint {
-            blueprint: bp,
-            expected_revision: Some(rev),
-            prune: false,
+        Command::PutResource {
+            kind: Kind::App,
+            app: None,
+            name,
+            spec,
+            expected_version,
         },
         key,
     )
     .await
 }
 
+/// A resource as the API shows it. `version` is the row's `ETag`: the value a conditional
+/// write sends back in `If-Match` (rule "Imperative changes"); `generation` is the rollout
+/// counter and moves only when new containers are needed.
 fn row_json(r: &ResourceRow) -> Value {
     json!({
         "kind": r.kind, "app": r.app, "name": r.name,
-        "generation": r.generation, "spec": r.spec,
+        "generation": r.generation, "version": r.version, "spec": r.spec,
     })
+}
+
+/// One resource, with its version as the `ETag` header.
+fn row_response(r: &ResourceRow) -> ApiResult {
+    let mut resp = ok(&row_json(r))?;
+    if let Ok(v) = HeaderValue::from_str(&format!("\"{}\"", r.version)) {
+        resp.headers_mut().insert(header::ETAG, v);
+    }
+    Ok(resp)
 }
 
 // ───────────────────────────── cluster ─────────────────────────────
@@ -1102,7 +1117,7 @@ async fn top_get(
         .state
         .resource(kind, None, &name)?
         .ok_or_else(|| Error::not_found(format!("{} {name:?} not found", kind.as_str())))?;
-    ok(&row_json(&row))
+    row_response(&row)
 }
 
 async fn top_create(State(ctx): State<ApiContext>, kind: Kind, r: Req) -> ApiResult {
@@ -1149,7 +1164,12 @@ async fn write_resource(
                 apps: vec![full.clone()],
                 ..Default::default()
             })?;
-            let out = put_app_with_children(&v, full, r.key()?).await?;
+            let expected_version = if path_name.is_some() {
+                if_match(&r.headers)?
+            } else {
+                None
+            };
+            let out = put_app_with_children(&v, full, expected_version, r.key()?).await?;
             return ok(&out);
         }
     }
@@ -1159,7 +1179,7 @@ async fn write_resource(
         }
     }
     let (name, spec) = validate_spec(kind, app, path_name, body)?;
-    let expected_generation = if path_name.is_some() {
+    let expected_version = if path_name.is_some() {
         if_match(&r.headers)?
     } else {
         None
@@ -1172,7 +1192,7 @@ async fn write_resource(
             app: app.map(str::to_string),
             name: name.clone(),
             spec,
-            expected_generation,
+            expected_version,
         },
         key.clone(),
     )
@@ -1264,7 +1284,7 @@ async fn top_action(
                 app: None,
                 name: name.to_string(),
                 spec,
-                expected_generation: Some(row.generation),
+                expected_version: Some(row.version),
             }
         }
         (Kind::Registry, Some("test")) => {
@@ -1491,7 +1511,7 @@ async fn child_get(
         .state
         .resource(kind, Some(&app), &name)?
         .ok_or_else(|| Error::not_found(format!("{} {app}/{name} not found", kind.as_str())))?;
-    ok(&row_json(&row))
+    row_response(&row)
 }
 
 async fn child_create(
@@ -1647,7 +1667,7 @@ async fn child_action(
                 app: Some(app),
                 name: name.to_string(),
                 spec,
-                expected_generation: Some(row.generation),
+                expected_version: Some(row.version),
             }
         }
         _ => {
@@ -1727,7 +1747,7 @@ fn pod_rollback(
         app: Some(app.to_string()),
         name: pod.to_string(),
         spec: serde_json::to_value(&spec).map_err(Error::internal)?,
-        expected_generation: Some(row.generation),
+        expected_version: Some(row.version),
     })
 }
 
@@ -2326,7 +2346,7 @@ async fn write_value(
 ) -> ApiResult {
     let v = voter(ctx)?;
     let (name, spec) = validate_spec(kind, None, path_name, body)?;
-    let expected_generation = if path_name.is_some() {
+    let expected_version = if path_name.is_some() {
         if_match(&r.headers)?
     } else {
         None
@@ -2338,7 +2358,7 @@ async fn write_value(
             app: None,
             name,
             spec,
-            expected_generation,
+            expected_version,
         },
         r.key()?,
     )

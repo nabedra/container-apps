@@ -132,6 +132,9 @@ class ResourceHandle:
         self.name = name
         self.raw: Dict[str, Any] = {}
         self.generation: Optional[int] = None
+        # The row's version (its ETag): what a conditional write sends in ``If-Match``. Every
+        # committed change moves it, a scale included; ``generation`` is the rollout counter.
+        self.version: Optional[int] = None
         self.spec = spec
         if data is not None:
             self._load(data)
@@ -144,6 +147,8 @@ class ResourceHandle:
         spec, gen, raw = _split_spec(data)
         self.raw = raw
         self.generation = gen if isinstance(gen, int) else self.generation
+        ver = raw.get("version") if isinstance(raw, dict) else None
+        self.version = ver if isinstance(ver, int) else self.version
         if self.spec_cls is not None and spec:
             try:
                 self.spec = self.spec_cls.from_dict(spec)
@@ -166,15 +171,19 @@ class ResourceHandle:
         return self._t.request("POST", f"{self._path}:{verb}", body if body is not None else {})
 
     def _modify(self, change: Callable[[Any], None]) -> Any:
-        """Read, change, write back with the generation read (``If-Match``): ``conflict``
-        if someone else changed the resource in between (rule "Imperative changes")."""
+        """Read, change, write back with the version read (``If-Match``): ``conflict`` if
+        anything changed the resource in between, a scale included (rule "Imperative
+        changes")."""
         self.refresh()
         if self.spec is None:
             raise NotFoundError(f"{self._path}: no spec in the answer")
         change(self.spec)
-        data = self._t.request("PUT", self._path, self.spec.to_dict(), if_match=self.generation)
+        data = self._t.request("PUT", self._path, self.spec.to_dict(), if_match=self.version)
         if isinstance(data, dict) and isinstance(data.get("generation"), int):
             self.generation = data["generation"]
+        # The write moved the version; the next change reads it again.
+        self.version = data["version"] if isinstance(data, dict) and isinstance(
+            data.get("version"), int) else None
         return data
 
     def __repr__(self) -> str:
@@ -254,6 +263,8 @@ def _load_with(h: ResourceHandle, data: Any, spec_cls: Optional[Type[Any]]) -> N
         spec, gen, raw = _split_spec(data)
         h.raw = raw
         h.generation = gen if isinstance(gen, int) else None
+        ver = raw.get("version") if isinstance(raw, dict) else None
+        h.version = ver if isinstance(ver, int) else None
         try:
             h.spec = spec_cls.from_dict(spec) if spec else None
         except (ValidationError, TypeError, ValueError):
@@ -592,7 +603,7 @@ class PodHandle(ResourceHandle):
 
     def update(self, spec: Optional[Pod] = None, *, image: Union[None, str, Image] = None, **fields: Any) -> Any:
         """``pod.update(image="nginx:1.27")`` changes fields of the committed spec, checked
-        against the generation read; ``pod.update(spec)`` replaces the whole spec."""
+        against the version read; ``pod.update(spec)`` replaces the whole spec."""
         if spec is not None:
             return super().update(spec)
         if image is not None:

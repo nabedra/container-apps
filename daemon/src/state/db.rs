@@ -38,14 +38,21 @@ fn kind_from_str(s: &str) -> Result<Kind> {
         .map_err(|_| Error::internal(format!("bad kind {s:?} in state.db")))
 }
 
-type ResourceRaw = (String, String, String, String, i64);
+type ResourceRaw = (String, String, String, String, i64, i64);
 
 pub(crate) fn resource_from_row(r: &Row<'_>) -> rusqlite::Result<ResourceRaw> {
-    Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?))
+    Ok((
+        r.get(0)?,
+        r.get(1)?,
+        r.get(2)?,
+        r.get(3)?,
+        r.get(4)?,
+        r.get(5)?,
+    ))
 }
 
 pub(crate) fn to_resource(raw: ResourceRaw) -> Result<ResourceRow> {
-    let (kind, app, name, spec, generation) = raw;
+    let (kind, app, name, spec, generation, version) = raw;
     Ok(ResourceRow {
         kind: kind_from_str(&kind)?,
         app: if app.is_empty() { None } else { Some(app) },
@@ -53,10 +60,11 @@ pub(crate) fn to_resource(raw: ResourceRaw) -> Result<ResourceRow> {
         spec: serde_json::from_str(&spec)
             .map_err(|e| Error::internal(format!("bad resource spec in state.db: {e}")))?,
         generation: u(generation),
+        version: u(version),
     })
 }
 
-pub(crate) const RESOURCE_COLS: &str = "kind, app, name, spec, generation";
+pub(crate) const RESOURCE_COLS: &str = "kind, app, name, spec, generation, version";
 
 pub(crate) fn get_resource(
     c: &Connection,
@@ -109,12 +117,109 @@ pub(crate) fn write_resource(
     spec: &serde_json::Value,
     generation: u64,
 ) -> Result<()> {
+    let text = spec.to_string();
+    let old: Option<(String, i64)> = c
+        .query_row(
+            "SELECT spec, generation FROM resource WHERE kind = ?1 AND app = ?2 AND name = ?3",
+            params![kind.as_str(), app, name],
+            |r| Ok((r.get(0)?, r.get(1)?)),
+        )
+        .optional()?;
+    // A write that changes nothing is no change: the version stays.
+    if old.is_some_and(|(s, g)| s == text && g == i(generation)) {
+        return Ok(());
+    }
+    // Rule "Imperative changes": every committed change of a row (spec, generation, a scale,
+    // a pause) takes the next value of one cluster-wide counter as the row's `version`. It
+    // never goes backwards and is never reused, even by a row deleted and created again, so
+    // an `If-Match` read before any change, including a scale, is rejected after it.
+    let version = meta_get(c, "resource_version")?.saturating_add(1);
+    meta_set(c, "resource_version", version)?;
     c.execute(
-        "INSERT INTO resource (kind, app, name, spec, generation) VALUES (?1, ?2, ?3, ?4, ?5)
+        "INSERT INTO resource (kind, app, name, spec, generation, version)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6)
          ON CONFLICT(kind, app, name) DO UPDATE SET spec = excluded.spec,
-         generation = excluded.generation",
-        params![kind.as_str(), app, name, spec.to_string(), i(generation)],
+         generation = excluded.generation, version = excluded.version",
+        params![kind.as_str(), app, name, text, i(generation), version],
     )?;
+    Ok(())
+}
+
+/// G14: (instance, machine) of every `volume_home` row, one per instance.
+pub(crate) fn volume_homes(c: &Connection) -> Result<Vec<(InstanceId, MachineId)>> {
+    let mut st = c.prepare_cached(
+        "SELECT instance, MIN(machine) FROM volume_home GROUP BY instance ORDER BY instance",
+    )?;
+    let rows = st.query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?)))?;
+    let mut out = Vec::new();
+    for r in rows {
+        let (i, m) = r?;
+        let i = i
+            .parse()
+            .map_err(|_| Error::internal("bad instance in volume_home"))?;
+        let m = m
+            .parse()
+            .map_err(|_| Error::internal("bad machine id in volume_home"))?;
+        out.push((i, m));
+    }
+    Ok(out)
+}
+
+/// The highest generation a pod (app, pod) has ever had, kept after the pod is deleted so a
+/// pod created again under the same name starts above it: a generation number is never used
+/// twice, so a recreated pod never inherits the old digest or secret pins (G22).
+pub(crate) fn pod_generation_mark(c: &Connection, app: &str, pod: &str) -> Result<u64> {
+    Ok(u(meta_get(c, &format!("pod_generation/{app}/{pod}"))?))
+}
+
+pub(crate) fn raise_pod_generation_mark(
+    c: &Connection,
+    app: &str,
+    pod: &str,
+    generation: u64,
+) -> Result<()> {
+    if generation > pod_generation_mark(c, app, pod)? {
+        meta_set(c, &format!("pod_generation/{app}/{pod}"), i(generation))?;
+    }
+    Ok(())
+}
+
+/// Drops the `generation_digest` and `pinned_secret` rows of a pod that no allocation row
+/// holds any more: every generation of a deleted pod, and the generations below the current
+/// one of a live pod. A generation still held (a row still stopping) keeps its rows.
+pub(crate) fn gc_generation_rows(c: &Connection, app: &str, pod: &str) -> Result<()> {
+    let current: Option<i64> = c
+        .query_row(
+            "SELECT generation FROM resource WHERE kind = 'pod' AND app = ?1 AND name = ?2",
+            params![app, pod],
+            |r| r.get(0),
+        )
+        .optional()?;
+    let held: std::collections::BTreeSet<u64> = allocs_with_prefix(c, &format!("{app}/{pod}/"))?
+        .into_iter()
+        .map(|a| a.generation)
+        .collect();
+    let gens: Vec<i64> = {
+        let mut st = c.prepare_cached(
+            "SELECT generation FROM generation_digest WHERE app = ?1 AND pod = ?2
+             UNION SELECT generation FROM pinned_secret WHERE app = ?1 AND pod = ?2",
+        )?;
+        let rows = st.query_map(params![app, pod], |r| r.get(0))?;
+        rows.collect::<rusqlite::Result<Vec<i64>>>()?
+    };
+    for g in gens {
+        if held.contains(&u(g)) || current.is_some_and(|cur| g >= cur) {
+            continue;
+        }
+        c.execute(
+            "DELETE FROM generation_digest WHERE app = ?1 AND pod = ?2 AND generation = ?3",
+            params![app, pod, g],
+        )?;
+        c.execute(
+            "DELETE FROM pinned_secret WHERE app = ?1 AND pod = ?2 AND generation = ?3",
+            params![app, pod, g],
+        )?;
+    }
     Ok(())
 }
 
@@ -413,6 +518,11 @@ pub(crate) fn delete_alloc(c: &Connection, instance: &InstanceId, generation: u6
         "DELETE FROM allocation_extra WHERE instance = ?1 AND generation = ?2",
         params![k, i(generation)],
     )?;
+    // The last row of a generation gone: its digest and secret pins go too, unless it is
+    // still the pod's current generation (G22; a job attempt's pod name holds a `.`).
+    if !instance.pod.contains('.') {
+        gc_generation_rows(c, &instance.app, &instance.pod)?;
+    }
     Ok(())
 }
 

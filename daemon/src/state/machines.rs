@@ -244,6 +244,12 @@ pub(crate) fn remove(ctx: &Ctx<'_>, id: MachineId, force: bool) -> Response {
     )?;
     ctx.c
         .execute("DELETE FROM machine WHERE id = ?1", [id.to_string()])?;
+    // G14: the volume data that lived on this machine is gone with it; its instances may be
+    // placed anywhere again (with empty volumes).
+    ctx.c.execute(
+        "DELETE FROM volume_home WHERE machine = ?1",
+        [id.to_string()],
+    )?;
     ctx.event(
         event_type::MACHINE_LEFT,
         serde_json::json!({ "machine": id.to_string(), "hostname": m.info.hostname, "force": force }),

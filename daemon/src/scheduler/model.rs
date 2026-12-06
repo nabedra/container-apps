@@ -29,6 +29,8 @@ pub(crate) struct Model<'a> {
     /// Committed rows per instance, by generation.
     pub rows: BTreeMap<&'a InstanceId, Vec<&'a AllocationRecord>>,
     pub machines: BTreeMap<MachineId, &'a MachineRecord>,
+    /// G14: instance -> the machine its local persistent volume's data lives on.
+    homes: BTreeMap<&'a InstanceId, MachineId>,
 }
 
 /// Resolved requests of a pod: `requests` when given, else the simple form. A malformed size
@@ -94,11 +96,18 @@ impl<'a> Model<'a> {
             list.sort_by_key(|r| r.generation);
         }
         let machines = snap.machines.iter().map(|m| (m.id, m)).collect();
+        let homes = snap.volume_homes.iter().map(|(i, m)| (i, *m)).collect();
         Model {
             pods,
             rows,
             machines,
+            homes,
         }
+    }
+
+    /// G14: the machine an instance must be placed on, if its volume data lives on one.
+    pub fn home(&self, i: &InstanceId) -> Option<MachineId> {
+        self.homes.get(i).copied()
     }
 
     pub fn pod(&self, app: &str, pod: &str) -> Option<&PodModel<'a>> {

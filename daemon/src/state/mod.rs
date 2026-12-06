@@ -291,7 +291,11 @@ pub struct ResourceRow {
     pub app: Option<String>,
     pub name: String,
     pub spec: serde_json::Value,
+    /// The rollout counter (pods: bumps when new containers are needed).
     pub generation: u64,
+    /// Bumps on every committed change of the row, a scale or a pause included; the value an
+    /// `If-Match` on the resource is checked against (rule "Imperative changes").
+    pub version: u64,
 }
 
 #[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
@@ -380,6 +384,9 @@ pub struct ClusterSnapshot {
     pub machine_autoscaling: Vec<MachineAutoscaling>,
     /// Secret name -> version.
     pub secret_versions: BTreeMap<String, u64>,
+    /// G14: (instance, machine) for every instance whose local persistent volume holds data
+    /// on that machine; the instance is placed there only.
+    pub volume_homes: Vec<(InstanceId, MachineId)>,
     // C: extend here
 }
 

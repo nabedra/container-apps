@@ -59,8 +59,10 @@ pub fn reconcile(snap: &ClusterSnapshot, now: Millis) -> Vec<Command> {
             // Failure handling: a stateless instance on a machine committed unreachable is
             // deleted without the removal report and scheduled again
             // (ReallocateOnlyWhenCommittedUnreachable: the committed flag, never a hint).
+            // It goes down `apply`'s unconfirmed path (`confirmed: false`), the only one
+            // that deletes without a report; a confirmed `Release` is a machine's report.
             if !stateful && machine.is_some_and(|m| !m.reachable) {
-                out.push(release(r, true));
+                out.push(release(r, false));
                 continue;
             }
             // A stopping row waits for its machine's removal report (rule "Release").
@@ -233,15 +235,8 @@ impl LeaderTask for ReconcilerTask {
                 .propose(Command::RemoveMachine { id, force: false })
                 .await
             {
-                Ok(Ok(_)) => {
-                    let ev = crate::events::event(
-                        event_type::MACHINE_LEFT,
-                        serde_json::json!({ "machine": id }),
-                    );
-                    if let Err(e) = ctx.propose(ev).await {
-                        first_err.get_or_insert(e);
-                    }
-                }
+                // `machine.left` is emitted by `apply(RemoveMachine)` itself.
+                Ok(Ok(_)) => {}
                 Ok(Err(e)) => tracing::debug!(machine = %id, "remove rejected: {e}"),
                 Err(e) => {
                     first_err.get_or_insert(e);
@@ -301,17 +296,9 @@ impl LeaderTask for UnreachableTask {
                 _ => continue,
             };
             match ctx.propose(cmd).await {
+                // `machine.ready` / `machine.lost` are emitted by `apply(SetMachineState)`.
                 Ok(Ok(_)) => {
-                    let kind = if reachable {
-                        event_type::MACHINE_READY
-                    } else {
-                        event_type::MACHINE_LOST
-                    };
                     tracing::info!(machine = %id, reachable, "committed machine reachability");
-                    let ev = crate::events::event(kind, serde_json::json!({ "machine": id }));
-                    if let Err(e) = ctx.propose(ev).await {
-                        first_err.get_or_insert(e);
-                    }
                 }
                 Ok(Err(e)) => tracing::debug!(machine = %id, "reachability change rejected: {e}"),
                 Err(e) => {

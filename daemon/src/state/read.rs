@@ -47,6 +47,7 @@ impl StateReader {
                 machines: db::all_machines(c)?,
                 allocations: db::allocs_where(c, "ORDER BY instance, generation", &[])?,
                 secret_versions: db::secret_versions(c)?,
+                volume_homes: db::volume_homes(c)?,
                 ..Default::default()
             };
             for row in db::list_kind(c, Kind::Cell)? {

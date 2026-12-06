@@ -201,13 +201,15 @@ pub enum Command {
         expected_revision: Option<u64>,
         prune: bool,
     },
-    /// `conflict` if `expected_generation` is set and differs from the committed generation.
+    /// `conflict` if `expected_version` is set and differs from the row's committed
+    /// `version` (bumped by every change of the row, a scale or pause included; the
+    /// resource's `ETag`). Not the generation, which a scale does not move.
     PutResource {
         kind: Kind,
         app: Option<String>,
         name: String,
         spec: Value,
-        expected_generation: Option<u64>,
+        expected_version: Option<u64>,
     },
     DeleteResource {
         kind: Kind,

@@ -1573,7 +1573,8 @@ pub async fn webhook(g: &Global, c: WebhookCmd) -> Result<()> {
             let (cl, base) = target(g, scope).await?;
             let path = format!("{base}/{}", encode(&name));
             let mut current = get(&cl, &path).await?;
-            let generation = field(&current, "/generation")
+            // `If-Match` carries the row's version (its ETag), not the generation.
+            let generation = field(&current, "/version")
                 .and_then(Value::as_u64)
                 .map(|n| n.to_string());
             let spec = current.get_mut("spec").filter(|s| s.is_object());

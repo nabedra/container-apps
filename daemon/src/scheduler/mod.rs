@@ -165,6 +165,23 @@ impl<'a> Slot<'a> {
         true
     }
 
+    /// How many more copies of `q` the free capacity holds (hard constraints aside).
+    fn room(&self, q: &Quantity) -> u64 {
+        let a = &self.m.info.allocatable;
+        let per = |free: u64, need: u64| free.checked_div(need).unwrap_or(u64::MAX);
+        per(a.cpu_milli.saturating_sub(self.cpu), q.cpu_milli)
+            .min(per(
+                a.memory_bytes.saturating_sub(self.memory),
+                q.memory_bytes,
+            ))
+            .min(per(a.disk_bytes.saturating_sub(self.disk), q.disk_bytes))
+            .min(per(
+                u64::from(a.gpu).saturating_sub(self.gpu),
+                u64::from(q.gpu),
+            ))
+            .min(self.addresses.saturating_sub(self.rows))
+    }
+
     /// Fraction of CPU and memory reserved after placing `q` (0 for an unknown dimension).
     fn utilisation(&self, q: &Quantity) -> f64 {
         let a = &self.m.info.allocatable;
@@ -222,28 +239,41 @@ impl<'a> Index<'a> {
     }
 
     /// The best eligible machine for `i`, by the pod's strategy; ties go to the lower id.
-    fn best(&self, i: &InstanceId, p: &PodModel<'_>) -> Option<usize> {
+    /// `rest` is how many copies of the pod this pass still places, this one included.
+    fn best(&self, i: &InstanceId, p: &PodModel<'_>, rest: u64) -> Option<usize> {
         let key = (i.app.as_str(), i.pod.as_str());
-        let mut best: Option<(usize, u64, f64)> = None;
+        let mut best: Option<(usize, u64, bool, f64)> = None;
         for (n, s) in self.slots.iter().enumerate() {
             if !s.fits(i, p) {
                 continue;
             }
             let same = s.pods.get(&key).map_or(0, |o| o.len() as u64);
+            let holds_rest = s.room(&p.request) >= rest;
             let util = s.utilisation(&p.request);
             let better = match (&best, p.placement.strategy) {
                 (None, _) => true,
-                // Pack: the machine already holding most copies of this pod, then the
-                // fullest that still fits (a pod placed over several passes stays together).
-                (Some((_, bs, bu)), Strategy::Pack) => same > *bs || (same == *bs && util > *bu),
+                // Pack: the machine already holding most copies of this pod; then one that
+                // holds every copy still to place (the fullest machine with room for only
+                // some of them would split the pod); then the fullest that fits.
+                (Some((_, bs, bh, bu)), Strategy::Pack) => {
+                    (same, holds_rest) > (*bs, *bh)
+                        || ((same, holds_rest) == (*bs, *bh) && util > *bu)
+                }
                 // Spread: fewest copies of this pod, then the emptiest machine.
-                (Some((_, bs, bu)), Strategy::Spread) => same < *bs || (same == *bs && util < *bu),
+                (Some((_, bs, _, bu)), Strategy::Spread) => {
+                    same < *bs || (same == *bs && util < *bu)
+                }
             };
             if better {
-                best = Some((n, same, util));
+                best = Some((n, same, holds_rest, util));
             }
         }
-        best.map(|(n, _, _)| n)
+        best.map(|(n, ..)| n)
+    }
+
+    /// The slot of machine `id`, if it is eligible.
+    fn slot_of(&self, id: MachineId) -> Option<usize> {
+        self.slots.iter().position(|s| s.m.id == id)
     }
 }
 
@@ -265,7 +295,7 @@ fn capacity_event(i: &InstanceId, p: &PodModel<'_>) -> Command {
 /// `already_reported` holds instances whose `capacity.required` was emitted this term
 /// (leader memory); an instance leaves it once it is no longer waiting for a slot, so a
 /// later shortage is reported again (`OneCapacityEventPerShortage`). `pod.scheduled` is
-/// proposed by [`SchedulerTask`] once an `Allocate` commits, so a rejected proposal never
+/// emitted by `apply(Allocate)` in the committing entry, so a rejected proposal never
 /// produces one.
 pub fn schedule(
     snap: &ClusterSnapshot,
@@ -289,11 +319,17 @@ pub fn schedule(
         let digest = digests.get(&(app.to_string(), pod.to_string(), p.generation));
         // AtMostOneSurge: one instance of a stateless pod holds two generations at a time.
         let mut surging = model.surging(app, pod);
+        // Copies of this pod this pass may still place (pack keeps them together).
+        let mut rest = (0..p.replicas)
+            .filter(|n| model.needs_alloc_ignoring_surge(&InstanceId::new(app, pod, *n)))
+            .count() as u64;
         for ordinal in 0..p.replicas {
             let i = InstanceId::new(app, pod, ordinal);
             if !model.needs_alloc_ignoring_surge(&i) {
                 continue;
             }
+            let this_rest = rest;
+            rest = rest.saturating_sub(1);
             let replaces = !model.rows_of(&i).is_empty();
             if replaces && surging {
                 continue;
@@ -301,7 +337,17 @@ pub fn schedule(
             let Some(digest) = digest else {
                 continue; // not resolved yet: not a shortage, try next pass
             };
-            match index.best(&i, p) {
+            // G14: an ordinal whose local persistent volume holds data on a machine goes back
+            // to that machine only; while it cannot (not eligible, or full) it waits. That is
+            // not a shortage another machine could answer, so no capacity event.
+            let chosen = match model.home(&i) {
+                Some(home) => match index.slot_of(home) {
+                    Some(n) if index.slots.get(n).is_some_and(|s| s.fits(&i, p)) => Some(n),
+                    _ => continue,
+                },
+                None => index.best(&i, p, this_rest),
+            };
+            match chosen {
                 Some(n) => {
                     if let Some(slot) = index.slots.get_mut(n) {
                         // Reserve in the index so later instances of this pass see it.
@@ -494,29 +540,11 @@ impl LeaderTask for SchedulerTask {
             return Ok(());
         }
         let results = ctx.propose_each(commands.clone()).await;
-        let mut scheduled = Vec::new();
         let mut first_err = None;
         for (cmd, res) in commands.into_iter().zip(results) {
             match (cmd, res) {
-                (
-                    Command::Allocate {
-                        instance,
-                        machine,
-                        generation,
-                        ..
-                    },
-                    Ok(Ok(_)),
-                ) => scheduled.push(crate::events::event(
-                    event_type::POD_SCHEDULED,
-                    serde_json::json!({
-                        "instance": instance.to_string(),
-                        "app": instance.app,
-                        "pod": instance.pod,
-                        "name": instance.name(),
-                        "machine": machine,
-                        "generation": generation,
-                    }),
-                )),
+                // `pod.scheduled` is emitted by `apply(Allocate)` in the same entry.
+                (Command::Allocate { .. }, Ok(Ok(_))) => {}
                 (Command::Allocate { instance, .. }, Ok(Err(e))) => {
                     // Stale snapshot or lost race: reconsidered next pass.
                     tracing::debug!(%instance, "allocate rejected: {e}");
@@ -535,11 +563,6 @@ impl LeaderTask for SchedulerTask {
                     first_err.get_or_insert(e);
                 }
                 _ => {}
-            }
-        }
-        for res in ctx.propose_each(scheduled).await {
-            if let Err(e) = res {
-                first_err.get_or_insert(e);
             }
         }
         match first_err {

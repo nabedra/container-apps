@@ -95,8 +95,8 @@ fn dispatch(ctx: &Ctx<'_>, command: &Command) -> Response {
             app,
             name,
             spec,
-            expected_generation,
-        } => blueprint::put_resource(ctx, *kind, app.as_deref(), name, spec, *expected_generation),
+            expected_version,
+        } => blueprint::put_resource(ctx, *kind, app.as_deref(), name, spec, *expected_version),
         Command::DeleteResource { kind, app, name } => {
             blueprint::delete_resource(ctx, *kind, app.as_deref(), name)
         }

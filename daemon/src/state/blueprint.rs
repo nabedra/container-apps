@@ -439,6 +439,7 @@ fn bump_pod(ctx: &Ctx<'_>, app: &App, row: &ResourceRow) -> Result<u64> {
         &row.spec,
         generation,
     )?;
+    db::raise_pod_generation_mark(ctx.c, &app.name, &row.name, generation)?;
     pin_generation(ctx.c, app, &row.name, generation)?;
     Ok(generation)
 }
@@ -458,7 +459,9 @@ fn upsert(
             let app_spec = load_app(ctx.c, app)?
                 .ok_or_else(|| Error::invalid(format!("pod {name:?} names unknown app {app:?}")))?;
             let (generation, bumped) = match existing {
-                None => (1, true),
+                // G22: a pod created again under an old name starts above every generation
+                // the name ever had, so it never inherits that generation's digest or pins.
+                None => (db::pod_generation_mark(ctx.c, app, name)? + 1, true),
                 Some(old) => {
                     let old_pod: Pod = db::typed(old)?;
                     pod.stopped = old_pod.stopped;
@@ -477,6 +480,7 @@ fn upsert(
                 db::write_resource(ctx.c, *kind, app, name, &v, generation)?;
             }
             if bumped {
+                db::raise_pod_generation_mark(ctx.c, app, name, generation)?;
                 pin_generation(ctx.c, &app_spec, name, generation)?;
             }
             Ok((bumped, false))
@@ -565,8 +569,16 @@ fn created_side_effects(ctx: &Ctx<'_>, kind: Kind, app: &str, name: &str) -> Res
 
 fn delete_key(ctx: &Ctx<'_>, key: &Key) -> Result<()> {
     let (kind, app, name) = key;
+    if *kind == Kind::Pod {
+        if let Some(row) = db::get_resource(ctx.c, *kind, app, name)? {
+            db::raise_pod_generation_mark(ctx.c, app, name, row.generation)?;
+        }
+    }
     db::delete_resource_row(ctx.c, *kind, app, name)?;
     match kind {
+        // G22: the deleted pod's digests and secret pins go once no allocation row holds
+        // their generation; rows still stopping keep theirs (dropped with the last row).
+        Kind::Pod => db::gc_generation_rows(ctx.c, app, name)?,
         Kind::Cron => {
             ctx.c.execute(
                 "DELETE FROM cron_state WHERE cron = ?1",
@@ -587,6 +599,11 @@ fn delete_key(ctx: &Ctx<'_>, key: &Key) -> Result<()> {
             )?;
         }
         Kind::Volume => {
+            // G14: the data of a deleted volume no longer ties an instance to a machine.
+            ctx.c.execute(
+                "DELETE FROM volume_home WHERE scope = ?1 AND volume = ?2",
+                params![app, name],
+            )?;
             ctx.event(
                 event_type::VOLUME_DELETED,
                 serde_json::json!({ "app": app, "volume": name }),
@@ -698,7 +715,9 @@ pub(crate) fn rollback(ctx: &Ctx<'_>, revision: u64, expected_revision: Option<u
     let desired = flatten(&old)?;
     // HistoryAppendOnly: rollback commits a new revision with the old content.
     let new = add_revision(ctx, &old)?;
-    reconcile(ctx, &desired, false)?;
+    // The live resources become the old content: what it lacks is pruned, exactly like an
+    // apply with prune (NoVolumeDeleteWithoutFlag still keeps a retained volume).
+    reconcile(ctx, &desired, true)?;
     ctx.event(
         event_type::BLUEPRINT_APPLIED,
         serde_json::json!({ "revision": new, "rollback_of": revision }),
@@ -804,7 +823,7 @@ pub(crate) fn put_resource(
     app: Option<&str>,
     name: &str,
     spec: &Value,
-    expected_generation: Option<u64>,
+    expected_version: Option<u64>,
 ) -> Response {
     let app_key = if kind_is_child(kind) {
         app.unwrap_or("")
@@ -812,13 +831,15 @@ pub(crate) fn put_resource(
         ""
     };
     let existing = db::get_resource(ctx.c, kind, app_key, name)?;
-    // Rule "Imperative changes": a partial change carries the generation it read.
-    if let Some(g) = expected_generation {
-        let cur = existing.as_ref().map(|r| r.generation).unwrap_or(0);
-        if cur != g {
+    // Rule "Imperative changes": a partial change carries the version it read; any change
+    // committed since (a scale, a pause, an apply) moved the version, so it is rejected
+    // instead of writing back a spec read before that commit.
+    if let Some(want) = expected_version {
+        let cur = existing.as_ref().map(|r| r.version).unwrap_or(0);
+        if cur != want {
             return Err(violates(
                 "AppliedAtomically",
-                format!("{} {name:?} is at generation {cur}, not {g}", kind.as_str()),
+                format!("{} {name:?} is at version {cur}, not {want}", kind.as_str()),
             ));
         }
     }
@@ -872,6 +893,20 @@ pub(crate) fn put_resource(
                 }
             }
             reconcile(ctx, &rows, false)?;
+            // `paused` is a server-side flag a blueprint never carries (and `upsert` keeps);
+            // a put that names it (pause, resume) sets it.
+            if kind == Kind::Autoscaling {
+                if let Some(paused) = spec.get("paused").and_then(Value::as_bool) {
+                    if let Some(row) = db::get_resource(ctx.c, kind, "", name)? {
+                        let mut a: MachineAutoscaling = db::typed(&row)?;
+                        if a.paused != paused {
+                            a.paused = paused;
+                            let v = serde_json::to_value(&a)?;
+                            db::write_resource(ctx.c, kind, "", name, &v, row.generation)?;
+                        }
+                    }
+                }
+            }
             let revision = revision_after_change(ctx)?;
             Ok(Outcome::Revision { revision })
         }

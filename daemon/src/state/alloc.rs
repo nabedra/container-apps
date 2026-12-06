@@ -58,6 +58,27 @@ pub(crate) fn is_stateful(c: &Connection, app: &str, pod: &Pod) -> Result<bool> 
     Ok(false)
 }
 
+/// G14: the volumes a pod mounts whose data lives on one machine: `persistent`, pod-scoped,
+/// on the `local` driver (a `hostpath` share or a `shared` volume is reachable elsewhere).
+/// Returns (scope, name), scope being the app the volume row belongs to or `""`.
+fn machine_bound_volumes(c: &Connection, app: &str, pod: &Pod) -> Result<Vec<(String, String)>> {
+    let mut out = Vec::new();
+    for m in &pod.mounts {
+        for scope in [app, ""] {
+            if let Some((v, _)) = db::get_typed::<Volume>(c, Kind::Volume, scope, &m.volume)? {
+                if v.kind == VolumeType::Persistent
+                    && v.scope == VolumeScope::Pod
+                    && v.driver.name == "local"
+                {
+                    out.push((scope.to_string(), m.volume.clone()));
+                }
+                break;
+            }
+        }
+    }
+    Ok(out)
+}
+
 /// Who an allocation belongs to for isolation: (app, pod, isolation).
 fn owner(
     c: &Connection,
@@ -370,6 +391,27 @@ pub(crate) fn allocate(
         }
     }
 
+    // G14_PersistentStorageSurvivesReplacement: an instance whose local persistent volume
+    // already holds data on a machine is placed on that machine only, until the machine is
+    // removed or the volume deleted.
+    let bound = machine_bound_volumes(ctx.c, &instance.app, &pod)?;
+    for (scope, volume) in &bound {
+        let home: Option<String> = ctx
+            .c
+            .query_row(
+                "SELECT machine FROM volume_home WHERE instance = ?1 AND scope = ?2 AND volume = ?3",
+                params![instance.to_string(), scope, volume],
+                |r| r.get(0),
+            )
+            .optional()?;
+        if let Some(home) = home.filter(|h| *h != machine.to_string()) {
+            return Err(violates(
+                "G14_PersistentStorageSurvivesReplacement",
+                format!("{instance}: volume {volume:?} holds its data on machine {home}"),
+            ));
+        }
+    }
+
     let placement = pod
         .placement
         .clone()
@@ -377,10 +419,18 @@ pub(crate) fn allocate(
     let qty = resources_quantity(pod.resources.as_ref())?;
     let ip = check_fit(ctx.c, &m, instance, &placement, qty)?;
     insert_alloc(ctx, instance, machine, generation, &digest.0, qty, ip)?;
+    for (scope, volume) in &bound {
+        ctx.c.execute(
+            "INSERT OR IGNORE INTO volume_home (instance, scope, volume, machine)
+             VALUES (?1, ?2, ?3, ?4)",
+            params![instance.to_string(), scope, volume, machine.to_string()],
+        )?;
+    }
     ctx.event(
         event_type::POD_SCHEDULED,
         serde_json::json!({
-            "instance": instance.to_string(), "machine": machine.to_string(), "generation": generation
+            "instance": instance.to_string(), "app": instance.app, "pod": instance.pod,
+            "name": instance.name(), "machine": machine.to_string(), "generation": generation
         }),
     )?;
     Ok(Outcome::Done)
