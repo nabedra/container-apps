@@ -21,9 +21,10 @@
 //!   their refutations would swamp the piggyback budget). The suspector re-probes the member
 //!   once per period, direct and indirect, carrying the claim "you are suspect at incarnation
 //!   i"; the member refutes by raising its incarnation and acking, and any ack clears the
-//!   suspicion. After `suspicion_periods` periods without one the member is declared `dead` and
-//!   that is gossiped. A member that has heard nothing at all for a whole suspicion window
-//!   holds its suspicions instead of declaring (it is the isolated one).
+//!   suspicion. After `suspicion_periods` periods without one, and at least one failed
+//!   re-probe, the member is declared `dead` and that is gossiped. A member that has heard
+//!   nothing at all for a whole suspicion window holds its suspicions instead of declaring (it
+//!   is the isolated one), and re-probes them before declaring once it hears from others.
 //! - **Incarnations.** `alive` at a higher incarnation overrides anything (a refuted death, a
 //!   rejoin after leave); `dead` and `left` at an equal or higher incarnation override `alive`.
 //!   A member that hears it is suspect, dead or left at its own incarnation or above refutes
