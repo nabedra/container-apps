@@ -1,0 +1,276 @@
+//! OpenRaft state machine adapter over [`crate::state::StateStore`].
+//!
+//! `state.db` records the last applied *normal* entry (`applied.log_idx`, written by `apply`
+//! in the same transaction as the entry, plan "Writes"). OpenRaft also needs the full log id
+//! of the last applied entry of any kind and the last applied membership; those are kept in
+//! `raft.db` meta (`sm_applied`, `sm_membership`) after every batch. On open, if `state.db` is
+//! ahead of that record (a crash between the two writes), the gap is read back from the log.
+//! Re-applying a blank or membership entry is harmless; a normal entry at or below
+//! `applied.log_idx` is never handed to `apply` twice.
+//!
+//! Snapshots are `VACUUM INTO` copies of `state.db`, taken while applies are held, so the
+//! file and its meta describe the same log position.
+
+use super::log::{META_SM_APPLIED, META_SM_MEMBERSHIP, META_SNAPSHOT, io_err};
+use super::{LogStore, StateMachine, TypeConfig};
+use futures_util::{Stream, StreamExt};
+use openraft::entry::RaftEntry;
+use openraft::storage::{EntryResponder, RaftStateMachine};
+use openraft::type_config::alias::{LogIdOf, SnapshotMetaOf, SnapshotOf, StoredMembershipOf};
+use openraft::{EntryPayload, RaftSnapshotBuilder};
+use std::io;
+use std::path::PathBuf;
+use std::sync::Arc;
+
+type LogId = LogIdOf<TypeConfig>;
+type Meta = SnapshotMetaOf<TypeConfig>;
+pub type Snapshot = SnapshotOf<TypeConfig, SnapshotBytes>;
+type StoredMembership = StoredMembershipOf<TypeConfig>;
+
+/// A `state.db` image (`VACUUM INTO` output). Base64 on the wire.
+#[derive(Clone, Debug, Default, serde::Serialize, serde::Deserialize)]
+pub struct SnapshotBytes(#[serde(with = "b64_bytes")] pub Vec<u8>);
+
+mod b64_bytes {
+    use base64::Engine;
+    use serde::{Deserialize, Deserializer, Serializer};
+    pub fn serialize<S: Serializer>(v: &[u8], s: S) -> Result<S::Ok, S::Error> {
+        s.serialize_str(&base64::engine::general_purpose::STANDARD.encode(v))
+    }
+    pub fn deserialize<'de, D: Deserializer<'de>>(d: D) -> Result<Vec<u8>, D::Error> {
+        let s = String::deserialize(d)?;
+        base64::engine::general_purpose::STANDARD
+            .decode(s)
+            .map_err(serde::de::Error::custom)
+    }
+}
+
+pub(crate) struct SmInner {
+    pub applied: Option<LogId>,
+    pub membership: StoredMembership,
+}
+
+fn index(id: &Option<LogId>) -> Option<u64> {
+    id.as_ref().map(|l| l.index)
+}
+
+impl StateMachine {
+    /// Recovers the applied position from `state.db` and `raft.db`.
+    pub(crate) async fn open(
+        store: crate::state::StateStore,
+        log: LogStore,
+        dir: PathBuf,
+    ) -> crate::Result<StateMachine> {
+        let mut applied: Option<LogId> = log.get_meta(META_SM_APPLIED).await?.flatten();
+        let mut membership: StoredMembership =
+            log.get_meta(META_SM_MEMBERSHIP).await?.unwrap_or_default();
+        let state_idx = store.reader().applied();
+        let have = index(&applied).unwrap_or(0);
+        if state_idx > have {
+            // state.db is ahead: fold the gap from the log (it is never purged past applied).
+            let entries = log.range_inclusive(have + 1, state_idx).await?;
+            for e in &entries {
+                if let Some(m) = e.get_membership() {
+                    membership = StoredMembership::new(Some(e.log_id()), m.clone());
+                }
+                applied = Some(e.log_id());
+            }
+            if index(&applied) != Some(state_idx) {
+                tracing::warn!(
+                    state_idx,
+                    "state.db is ahead of the Raft log; relying on the stored snapshot"
+                );
+            }
+        }
+        Ok(StateMachine {
+            store,
+            log,
+            dir,
+            inner: Arc::new(tokio::sync::Mutex::new(SmInner {
+                applied,
+                membership,
+            })),
+        })
+    }
+
+    fn snapshot_path(&self) -> PathBuf {
+        self.dir.join("snapshot.db")
+    }
+
+    async fn persist_position(&self, inner: &SmInner) -> io::Result<()> {
+        self.log.put_meta(META_SM_APPLIED, &inner.applied).await?;
+        self.log
+            .put_meta(META_SM_MEMBERSHIP, &inner.membership)
+            .await
+    }
+}
+
+/// Builds nothing itself: the image was cut under the apply lock.
+pub struct SnapshotBuilder {
+    snapshot: Snapshot,
+}
+
+impl RaftSnapshotBuilder<TypeConfig> for SnapshotBuilder {
+    type SnapshotData = SnapshotBytes;
+
+    async fn build_snapshot(&mut self) -> io::Result<Snapshot> {
+        Ok(Snapshot {
+            meta: self.snapshot.meta.clone(),
+            snapshot: self.snapshot.snapshot.clone(),
+        })
+    }
+}
+
+impl RaftStateMachine<TypeConfig> for StateMachine {
+    type SnapshotData = SnapshotBytes;
+    type SnapshotBuilder = SnapshotBuilder;
+
+    async fn applied_state(&mut self) -> io::Result<(Option<LogId>, StoredMembership)> {
+        let inner = self.inner.lock().await;
+        Ok((inner.applied.clone(), inner.membership.clone()))
+    }
+
+    async fn apply<S>(&mut self, mut entries: S) -> io::Result<()>
+    where
+        S: Stream<Item = io::Result<EntryResponder<TypeConfig>>> + Unpin + Send,
+    {
+        let mut inner = self.inner.lock().await;
+        let already = self.store.reader().applied();
+        let mut normal = Vec::new();
+        let mut responders = Vec::new();
+        while let Some(item) = entries.next().await {
+            let (entry, responder) = item?;
+            let id = entry.log_id();
+            match entry.payload {
+                EntryPayload::Blank => {
+                    if let Some(r) = responder {
+                        r.send(Ok(crate::types::Outcome::Done));
+                    }
+                }
+                EntryPayload::Membership(m) => {
+                    inner.membership = StoredMembership::new(Some(id.clone()), m);
+                    if let Some(r) = responder {
+                        r.send(Ok(crate::types::Outcome::Done));
+                    }
+                }
+                EntryPayload::Normal(e) => {
+                    if id.index <= already {
+                        // Applied before a crash; never apply twice.
+                        if let Some(r) = responder {
+                            r.send(Err(crate::Error::unknown_outcome(
+                                "entry was already applied",
+                            )));
+                        }
+                    } else {
+                        normal.push((id.index, e));
+                        responders.push(responder);
+                    }
+                }
+            }
+            inner.applied = Some(id);
+        }
+        if !normal.is_empty() {
+            let store = self.store.clone();
+            let responses = tokio::task::spawn_blocking(move || store.apply_entries(&normal))
+                .await
+                .map_err(io_err)?
+                .map_err(|e| io_err(format!("apply failed: {e}")))?;
+            // A failed SQLite write stops this node (OpenRaft treats it as fatal) rather
+            // than diverge from the other replicas.
+            for (resp, responder) in responses.into_iter().zip(responders) {
+                if let Some(r) = responder {
+                    r.send(resp);
+                }
+            }
+        }
+        self.persist_position(&inner).await
+    }
+
+    async fn get_snapshot_builder(&mut self) -> SnapshotBuilder {
+        // Held across the copy so the image and the meta describe the same position.
+        let inner = self.inner.lock().await;
+        let meta = Meta {
+            last_log_id: inner.applied.clone(),
+            last_membership: inner.membership.clone(),
+        };
+        let store = self.store.clone();
+        let path = self.snapshot_path();
+        let tmp = self.dir.join("snapshot.db.tmp");
+        let bytes = tokio::task::spawn_blocking(move || -> crate::Result<Vec<u8>> {
+            let _ = std::fs::remove_file(&tmp);
+            store.vacuum_into(&tmp)?;
+            let bytes = std::fs::read(&tmp)?;
+            std::fs::rename(&tmp, &path)?;
+            Ok(bytes)
+        })
+        .await;
+        let bytes = match bytes {
+            Ok(Ok(b)) => b,
+            Ok(Err(e)) => {
+                tracing::error!(error = %e, "snapshot copy failed");
+                Vec::new()
+            }
+            Err(e) => {
+                tracing::error!(error = %e, "snapshot task failed");
+                Vec::new()
+            }
+        };
+        if !bytes.is_empty() {
+            if let Err(e) = self.log.put_meta(META_SNAPSHOT, &meta).await {
+                tracing::error!(error = %e, "snapshot meta not saved");
+            }
+        }
+        SnapshotBuilder {
+            snapshot: Snapshot {
+                meta,
+                snapshot: SnapshotBytes(bytes),
+            },
+        }
+    }
+
+    async fn install_snapshot(&mut self, meta: &Meta, snapshot: SnapshotBytes) -> io::Result<()> {
+        if snapshot.0.is_empty() {
+            return Err(io_err("empty snapshot"));
+        }
+        let mut inner = self.inner.lock().await;
+        if index(&inner.applied) > index(&meta.last_log_id) {
+            return Err(io_err("snapshot regresses the applied log"));
+        }
+        let store = self.store.clone();
+        let path = self.snapshot_path();
+        let install = self.dir.join("install.db");
+        let tmp = self.dir.join("snapshot.db.tmp");
+        tokio::task::spawn_blocking(move || -> crate::Result<()> {
+            std::fs::write(&tmp, &snapshot.0)?;
+            std::fs::File::open(&tmp)?.sync_all()?;
+            std::fs::copy(&tmp, &install)?;
+            std::fs::rename(&tmp, &path)?;
+            store.install(&install)?;
+            let _ = std::fs::remove_file(&install);
+            Ok(())
+        })
+        .await
+        .map_err(io_err)?
+        .map_err(|e| io_err(format!("snapshot install failed: {e}")))?;
+        inner.applied = meta.last_log_id.clone();
+        inner.membership = meta.last_membership.clone();
+        self.log.put_meta(META_SNAPSHOT, meta).await?;
+        self.persist_position(&inner).await
+    }
+
+    async fn get_current_snapshot(&mut self) -> io::Result<Option<Snapshot>> {
+        let meta: Option<Meta> = self.log.get_meta(META_SNAPSHOT).await?;
+        let Some(meta) = meta else { return Ok(None) };
+        let path = self.snapshot_path();
+        let bytes = tokio::task::spawn_blocking(move || std::fs::read(path))
+            .await
+            .map_err(io_err)?;
+        match bytes {
+            Ok(b) if !b.is_empty() => Ok(Some(Snapshot {
+                meta,
+                snapshot: SnapshotBytes(b),
+            })),
+            _ => Ok(None),
+        }
+    }
+}

@@ -79,6 +79,7 @@ pub trait LeaderTask: Send {
 pub fn leader_tasks(cfg: &crate::NodeConfig) -> Vec<Box<dyn LeaderTask>> {
     let mut tasks: Vec<Box<dyn LeaderTask>> = Vec::new();
     // A: extend here (voter management: crate::cluster::VoterTask)
+    tasks.push(Box::new(crate::cluster::VoterTask));
     // C: extend here (scheduler::SchedulerTask, reconciler::ReconcilerTask,
     //    reconciler::UnreachableTask, jobs::CronTask, jobs::JobTask,
     //    scaling::AutoscaleTask, scaling::CapacityTask)
