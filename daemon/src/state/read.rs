@@ -438,6 +438,26 @@ impl StateReader {
         })
     }
 
+    /// The machine an attempt of a run was placed on: `None` when the attempt does not
+    /// exist, `Some(None)` while it is not placed.
+    pub fn job_attempt_machine(
+        &self,
+        run: &str,
+        attempt: u32,
+    ) -> Result<Option<Option<MachineId>>> {
+        self.read(|c| {
+            let m: Option<Option<String>> = c
+                .query_row(
+                    "SELECT machine FROM job_attempt WHERE id = ?1 AND attempt = ?2",
+                    params![run, attempt],
+                    |r| r.get(0),
+                )
+                .optional()?;
+            m.map(|m| m.map(|s| s.parse::<MachineId>()).transpose())
+                .transpose()
+        })
+    }
+
     pub fn cron_occurrences(
         &self,
         cron: &str,

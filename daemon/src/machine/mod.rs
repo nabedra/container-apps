@@ -8,6 +8,7 @@
 //! logs / exec / metrics paths the API calls on the machine that hosts an instance.
 
 pub mod health;
+pub mod joblogs;
 pub mod reconciler;
 pub mod status;
 pub mod view;
