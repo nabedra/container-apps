@@ -6,44 +6,364 @@
 //! resync. Voter side: [`ingest`] turns a report into `RecordStatus` / `Release { confirmed }`
 //! commands (a non-leader voter forwards through `RaftHandle::propose`) and hands usage to
 //! the leader's metrics.
+//!
+//! Reports are kept per allocation, named by instance, generation and `allocated_at` (A16),
+//! so two generations of one instance on this machine are reported independently. The
+//! queue holds at most one report per allocation (the latest wins), so it is bounded by the
+//! number of allocations on the machine.
 
 use crate::Result;
 use crate::types::*;
-use tokio::sync::mpsc;
+use std::collections::{BTreeMap, BTreeSet};
+use std::sync::{Arc, Mutex};
+use std::time::Duration;
+use tokio::sync::Notify;
+
+/// Reports per request.
+const BATCH: usize = 500;
+
+/// Instance, generation, `allocated_at`.
+type Key = (InstanceId, u64, LogIndex);
+
+fn key(r: &InstanceReport) -> Key {
+    (r.instance.clone(), r.generation, r.allocated_at)
+}
+
+/// `pending_report.instance` is the table's primary key, so a row is stored under the full
+/// allocation key to keep two generations of one instance apart.
+fn row_key(r: &InstanceReport) -> String {
+    format!("{}#{}#{}", r.instance, r.generation, r.allocated_at)
+}
+
+#[derive(Default)]
+struct Pending {
+    /// Not yet acknowledged by a voter.
+    queue: BTreeMap<Key, InstanceReport>,
+    /// The last status reported per allocation, resent on the resync.
+    latest: BTreeMap<Key, InstanceReport>,
+    resync: bool,
+}
 
 #[derive(Clone)]
 pub struct StatusSender {
-    tx: mpsc::UnboundedSender<InstanceReport>,
+    inner: Arc<Mutex<Pending>>,
+    notify: Arc<Notify>,
 }
 
 impl StatusSender {
-    pub fn new(
-        local: crate::local::LocalHandle,
-    ) -> (StatusSender, mpsc::UnboundedReceiver<InstanceReport>) {
-        let (tx, rx) = mpsc::unbounded_channel();
-        (StatusSender { tx }, rx)
+    /// The queue starts with the reports `local.db` still holds unacknowledged.
+    pub fn new(local: crate::local::LocalHandle) -> StatusSender {
+        let mut pending = Pending::default();
+        if let Ok(conn) = local.conn.lock() {
+            let rows: Vec<String> = conn
+                .prepare("SELECT body FROM pending_report")
+                .and_then(|mut s| {
+                    s.query_map([], |r| r.get::<_, String>(0))
+                        .and_then(|it| it.collect())
+                })
+                .unwrap_or_default();
+            for body in rows {
+                // A report from before `allocated_at` existed does not parse and is dropped:
+                // it could not name its allocation (A16).
+                if let Ok(r) = serde_json::from_str::<InstanceReport>(&body) {
+                    pending.latest.insert(key(&r), r.clone());
+                    pending.queue.insert(key(&r), r);
+                }
+            }
+        }
+        StatusSender {
+            inner: Arc::new(Mutex::new(pending)),
+            notify: Arc::new(Notify::new()),
+        }
     }
+
     /// Queues a report; the send loop delivers it.
     pub fn report(&self, report: InstanceReport) {
-        let _ = self.tx.send(report);
+        let k = key(&report);
+        if let Ok(mut p) = self.inner.lock() {
+            if p.latest.get(&k) == Some(&report) && !p.queue.contains_key(&k) {
+                return;
+            }
+            p.latest.insert(k.clone(), report.clone());
+            p.queue.insert(k, report);
+        }
+        self.notify.notify_one();
     }
+
+    /// The last status reported for an allocation.
+    pub fn last(
+        &self,
+        instance: &InstanceId,
+        generation: u64,
+        allocated_at: LogIndex,
+    ) -> Option<InstanceReport> {
+        let k = (instance.clone(), generation, allocated_at);
+        self.inner
+            .lock()
+            .ok()
+            .and_then(|p| p.latest.get(&k).cloned())
+    }
+
+    /// Forgets allocations that are neither listed in `keep` nor waiting for an ack.
+    pub fn retain(&self, keep: &dyn Fn(&InstanceId, u64, LogIndex) -> bool) {
+        if let Ok(mut p) = self.inner.lock() {
+            let Pending { queue, latest, .. } = &mut *p;
+            latest.retain(|k, _| keep(&k.0, k.1, k.2) || queue.contains_key(k));
+        }
+    }
+
+    fn persist(&self, local: &crate::local::LocalHandle) {
+        let rows: Vec<(String, u64, String)> = match self.inner.lock() {
+            Ok(p) => p
+                .queue
+                .values()
+                .filter_map(|r| {
+                    serde_json::to_string(r)
+                        .ok()
+                        .map(|b| (row_key(r), r.generation, b))
+                })
+                .collect(),
+            Err(_) => return,
+        };
+        let Ok(mut conn) = local.conn.lock() else {
+            return;
+        };
+        let res = (|| -> rusqlite::Result<()> {
+            let tx = conn.transaction()?;
+            tx.execute("DELETE FROM pending_report", [])?;
+            for (i, g, b) in &rows {
+                tx.execute(
+                    "INSERT INTO pending_report (instance, generation, body) VALUES (?1, ?2, ?3)",
+                    rusqlite::params![i, *g as i64, b],
+                )?;
+            }
+            tx.commit()
+        })();
+        if let Err(e) = res {
+            tracing::warn!("persisting status reports failed: {e}");
+        }
+    }
+}
+
+/// `resync_interval` +-10 %.
+fn jittered(base: Duration) -> Duration {
+    let ms = base.as_millis() as u64;
+    let span = (ms / 5).max(1);
+    let r = (uuid::Uuid::new_v4().as_u128() as u64) % span;
+    Duration::from_millis(ms - ms / 10 + r)
 }
 
 /// Send loop: batches, posts to a voter, resends until acked, full resync every
 /// `cfg.resync_interval` +-10 %.
 pub async fn send_loop(
     ctx: super::MachineContext,
-    rx: mpsc::UnboundedReceiver<InstanceReport>,
-    shutdown: tokio::sync::watch::Receiver<bool>,
+    mut shutdown: tokio::sync::watch::Receiver<bool>,
 ) {
-    todo!("D")
+    let sender = ctx.status.clone();
+    let mut next_voter = 0usize;
+    let mut resync_at = tokio::time::Instant::now() + jittered(ctx.cfg.resync_interval);
+    loop {
+        if *shutdown.borrow() || *ctx.gone.borrow() {
+            return;
+        }
+        let has_pending = sender
+            .inner
+            .lock()
+            .map(|p| !p.queue.is_empty())
+            .unwrap_or(false);
+        let wait = if has_pending {
+            ctx.cfg.status_retry
+        } else {
+            resync_at.saturating_duration_since(tokio::time::Instant::now())
+        };
+        tokio::select! {
+            _ = sender.notify.notified() => {
+                // Let a burst of changes collect into one request.
+                tokio::time::sleep(Duration::from_millis(20)).await;
+            }
+            _ = tokio::time::sleep(wait) => {}
+            _ = shutdown.changed() => return,
+        }
+
+        if tokio::time::Instant::now() >= resync_at {
+            resync_at = tokio::time::Instant::now() + jittered(ctx.cfg.resync_interval);
+            let listed: BTreeSet<Key> = ctx
+                .view
+                .current()
+                .map(|v| {
+                    v.allocations
+                        .iter()
+                        .map(|a| {
+                            (
+                                a.record.instance.clone(),
+                                a.record.generation,
+                                a.record.allocated_at,
+                            )
+                        })
+                        .collect()
+                })
+                .unwrap_or_default();
+            sender.retain(&|i, g, at| listed.contains(&(i.clone(), g, at)));
+            // Usage is per container; with two generations listed it goes to the newer.
+            let usage: BTreeMap<InstanceId, Usage> = super::metrics(&ctx)
+                .await
+                .unwrap_or_default()
+                .into_iter()
+                .collect();
+            if let Ok(mut p) = sender.inner.lock() {
+                let all: Vec<InstanceReport> = p.latest.values().cloned().collect();
+                for mut r in all {
+                    r.usage = usage.get(&r.instance).copied();
+                    p.queue.insert(key(&r), r);
+                }
+                p.resync = true;
+            }
+        }
+
+        sender.persist(&ctx.local);
+        let (batch, resync): (Vec<InstanceReport>, bool) = match sender.inner.lock() {
+            Ok(p) => (p.queue.values().take(BATCH).cloned().collect(), p.resync),
+            Err(_) => return,
+        };
+        if batch.is_empty() {
+            continue;
+        }
+        let voters = super::voters(&ctx);
+        if voters.is_empty() {
+            continue;
+        }
+        let addr = voters[next_voter % voters.len()];
+        let body = StatusReport {
+            machine: ctx.me,
+            resync,
+            instances: batch.clone(),
+            machine_usage: None,
+        };
+        let Ok(body) = serde_json::to_value(&body) else {
+            continue;
+        };
+        let client = super::peer_client(&ctx, addr);
+        let call = client.request::<StatusAck>("POST", "/peer/v1/status", Some(&body), &[]);
+        match tokio::time::timeout(ctx.cfg.propose_timeout + Duration::from_secs(5), call).await {
+            Ok(Ok(ack)) => {
+                if let Ok(mut p) = sender.inner.lock() {
+                    let acked: BTreeSet<(InstanceId, u64)> = ack.committed.into_iter().collect();
+                    // The ack names (instance, generation); `ingest` withholds a pair while
+                    // any report for it in the request is unsettled, so every sent report
+                    // with an acked pair is final.
+                    for sent in batch
+                        .iter()
+                        .filter(|r| acked.contains(&(r.instance.clone(), r.generation)))
+                    {
+                        let k = key(sent);
+                        // Only drop what was sent: a newer report queued meanwhile stays.
+                        if p.queue.get(&k) == Some(sent) {
+                            p.queue.remove(&k);
+                        }
+                        if sent.removed {
+                            p.latest.remove(&k);
+                        }
+                    }
+                    if p.queue.is_empty() {
+                        p.resync = false;
+                    }
+                }
+                sender.persist(&ctx.local);
+            }
+            Ok(Err(e)) => {
+                next_voter += 1;
+                if e.code != crate::ErrorCode::Gone {
+                    tracing::debug!(voter = %addr, "status report failed: {e}");
+                }
+            }
+            Err(_) => {
+                next_voter += 1;
+                tracing::debug!(voter = %addr, "status report timed out");
+            }
+        }
+    }
 }
 
-/// Voter side of `POST /peer/v1/status`. `apply` ignores stale generations and repeats.
+/// Statuses that `apply` may commit (`scheduled`, `ready`, `failed`); the rest are
+/// machine-local and acknowledged without a proposal.
+fn committable(status: InstanceStatus) -> bool {
+    matches!(
+        status,
+        InstanceStatus::Scheduled
+            | InstanceStatus::PullingImage
+            | InstanceStatus::Starting
+            | InstanceStatus::Ready
+            | InstanceStatus::Running
+            | InstanceStatus::Failed
+    )
+}
+
+/// Voter side of `POST /peer/v1/status`. `apply` ignores a report whose allocation
+/// (instance, generation, machine, `allocated_at`) is not the current row, and repeats.
+/// The caller (the peer API) has checked that `report.machine` is the machine on the
+/// client certificate.
 pub async fn ingest(
     raft: &crate::raft::RaftHandle,
     metrics: &std::sync::Mutex<crate::scaling::Metrics>,
     report: StatusReport,
 ) -> Result<StatusAck> {
-    todo!("D")
+    let mut settled: Vec<(InstanceId, u64)> = Vec::new();
+    let mut unsettled: BTreeSet<(InstanceId, u64)> = BTreeSet::new();
+    let mut stopped: Option<crate::Error> = None;
+    for r in report.instances {
+        let pair = (r.instance.clone(), r.generation);
+        if stopped.is_some() {
+            unsettled.insert(pair);
+            continue;
+        }
+        if let Some(u) = r.usage {
+            if let Ok(mut m) = metrics.lock() {
+                m.usage.insert(r.instance.clone(), u);
+            }
+        }
+        let command = if r.removed {
+            Command::Release {
+                instance: r.instance.clone(),
+                generation: r.generation,
+                confirmed: true,
+                allocated_at: Some(r.allocated_at),
+            }
+        } else if committable(r.status) {
+            Command::RecordStatus {
+                instance: r.instance.clone(),
+                generation: r.generation,
+                machine: report.machine,
+                allocated_at: r.allocated_at,
+                status: r.status,
+            }
+        } else {
+            settled.push(pair);
+            continue;
+        };
+        match raft.propose(command, None).await {
+            // Committed, or rejected by apply (stale or repeated): either way final.
+            Ok(_) => settled.push(pair),
+            Err(e) => {
+                unsettled.insert(pair);
+                stopped = Some(e);
+            }
+        }
+    }
+    if settled.is_empty() {
+        if let Some(e) = stopped {
+            return Err(e);
+        }
+    } else if let Some(e) = &stopped {
+        // The machine resends what is not acknowledged.
+        tracing::debug!("status ingest stopped early: {e}");
+    }
+    // An ack names (instance, generation) only: withhold a pair while any report for it is
+    // unsettled, so the machine never drops an unsettled report of another allocation.
+    let mut ack = StatusAck::default();
+    for pair in settled {
+        if !unsettled.contains(&pair) && !ack.committed.contains(&pair) {
+            ack.committed.push(pair);
+        }
+    }
+    Ok(ack)
 }
