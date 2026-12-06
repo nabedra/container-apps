@@ -6,11 +6,12 @@ EXTENDS Blueprint, TLC
 CONSTANTS m1,m2,m3
 
 MCMachines == {m1,m2,m3}
-MCSymmetry == Permutations(MCMachines)
+MCSuccessor == [m \in MCMachines |-> IF m = m1 THEN m2 ELSE IF m = m2 THEN m3 ELSE m1]
 MCR == {"r1", "r2", "r3"}
 MCPods == {"r1", "r2"}
 MCVols == {"r3"}
 MCC == {"c1", "c2"}
+MCIngress == [c \in MCC |-> IF c = "c1" THEN m1 ELSE m2]
 MCSecretRefs == {"r1"}
 MCReps == {2}
 
@@ -30,6 +31,10 @@ MCBlueprints == {MCBP1, MCBPA, MCBPB}
 \* Workload: c1 plans and applies or rolls back; c2 applies, scales or rotates.
 MCKinds == [c \in MCC |-> IF c = "c1" THEN {"apply", "rollback"}
                           ELSE {"apply", "scale"}]
+MCReplayKinds == [c \in MCC |-> {"apply"}]
+MCReplayBlueprints == {MCBPA}
+MCRetentionKinds == [c \in MCC |-> IF c = "c1" THEN {"apply", "rollback"} ELSE {"apply"}]
+MCRetentionBlueprints == {MCBP1, MCBPA}
 MCRotations == [c \in MCC |-> {"secret"}]
 MCSecrets == [c \in MCC |-> IF c = "c1" THEN {"apply"} ELSE {"secret"}]
 =============================================================================

@@ -2,15 +2,23 @@ name: daemon-design
 
 on:
   push:
-    branches: [review/system-design-pr2]
+    branches: [impl/integration, review/system-design-pr2]
     paths:
-      - "docs/testing/daemon/helpers/shared/**"
+      - "daemon/**"
+      - "docs/testing/daemon/helpers/**"
+      - "docs/testing/daemon/rubrics/**"
       - "plans/**"
       - "scripts/testing/tla_*.py"
       - "specs/tools/**"
       - "specs/lib/**"
       - ".github/workflows/daemon-design.yml"
   workflow_dispatch:
+    inputs:
+      scope:
+        description: Design suites to verify
+        type: choice
+        options: [full, pr1]
+        default: full
 
 permissions:
   contents: read
@@ -18,8 +26,7 @@ permissions:
 # The TLC image tag hashes specs/tools/Dockerfile and versions.toml (specs/tools/tlc), and so does the
 # cache key of the saved image.
 jobs:
-  # Lists every docs/testing/daemon/helpers/shared/<family>/<protocol>/<Name>.cfg baseline that has a <Name>.tla beside it, so a new spec folder
-  # needs no change here, and builds or restores the pinned TLC image once for the matrix.
+  # Each matrix job runs every profile, mutant, control and witness of a suite.
   discover:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
@@ -27,23 +34,109 @@ jobs:
       specs: ${{ steps.list.outputs.specs }}
     steps:
       - uses: actions/checkout@v4
-      - name: List the specs
+        with:
+          fetch-depth: 0
+      - name: List complete design suites
         id: list
+        env:
+          SCOPE: ${{ inputs.scope || (github.ref == 'refs/heads/impl/integration' && 'pr1' || 'full') }}
+          BEFORE: ${{ github.event.before }}
         run: |
           specs=$(python3 - <<'EOF'
           import json
+          import os
+          import subprocess
+          import sys
           from pathlib import Path
-          found = []
-          for cfg in sorted(Path("docs/testing/daemon/helpers/shared").glob("*/*/*.cfg")):
-              module, name = cfg.parent.name, cfg.name[: -len(".cfg")]
-              if "." in name or not (cfg.parent / f"{name}.tla").is_file():
+
+          sys.path.insert(0, "scripts/testing")
+          from tla_check import Model
+
+          def git(*args):
+              return subprocess.check_output(["git", *args])
+
+          helpers = Path("docs/testing/daemon/helpers")
+          suites = {}
+          for cfg in sorted(helpers.rglob("*.cfg")):
+              if "." in cfg.stem or {"mutants", "witnesses"} & set(cfg.parts):
                   continue
-              found.append({"dir": cfg.parent.as_posix(), "family": cfg.parent.parent.name, "module": module, "name": name})
-          print(json.dumps(found))
+              if not (cfg.with_suffix(".tla").is_file() or cfg.with_name(f"MC{cfg.stem}.tla").is_file()):
+                  continue
+              parts = cfg.parent.relative_to(helpers).parts
+              artifact_path = parts[1:] if len(parts) == 3 and parts[0] == "shared" else parts
+              suites[cfg] = {
+                  "dir": cfg.parent.as_posix(),
+                  "name": cfg.stem,
+                  "artifact": "-".join((*artifact_path, cfg.stem)),
+              }
+
+          if os.environ["SCOPE"] == "pr1":
+              # PR 1 covers the blueprint contract and the cron and webhook
+              # changes. Include all profiles under their supplementary roots.
+              roots = [helpers / p for p in (
+                  "shared/services/blueprint",
+                  "shared/services/cron",
+                  "shared/services/webhook",
+                  "shared/services/daemon-webhook",
+                  "shared/services/events",
+                  "shared/supplement/webhook-edit",
+                  "shared/supplement/webhook-protocol",
+                  "fault_tolerance/FT-031",
+              )]
+              for root in roots:
+                  if not any(cfg.is_relative_to(root) for cfg in suites):
+                      raise SystemExit(f"required PR 1 suite missing under {root}")
+
+              base = git("merge-base", "origin/main", "HEAD").decode().strip()
+              changed = set()
+              before = os.environ.get("BEFORE")
+              comparisons = [base]
+              if before and set(before) != {"0"}:
+                  # A push that merges main can also include previously
+                  # published changes. Compare the old tip only if it already
+                  # includes the current merge base.
+                  if subprocess.call(["git", "merge-base", "--is-ancestor", base, before]) == 0:
+                      comparisons.append(before)
+              for comparison in comparisons:
+                  names = git("diff", "--name-only", "-z", "--no-renames", comparison, "HEAD")
+                  changed.update(Path(os.fsdecode(path)) for path in names.split(b"\0") if path)
+
+              selected = {
+                  cfg for cfg in suites
+                  if any(cfg.is_relative_to(root) for root in roots)
+                  or any(p.is_relative_to(cfg.parent) for p in changed)
+              }
+              # Use the same recursive EXTENDS and INSTANCE resolution as
+              # the design runner. Mentions in comments do not add suites.
+              libraries = Path("specs/lib")
+              modules = {p.stem for p in changed
+                         if p.suffix == ".tla" and (p.is_relative_to(helpers) or p.is_relative_to(libraries))}
+              modules.update(cfg.stem for cfg in selected)
+              refs = {}
+              for cfg in suites:
+                  mc = cfg.with_name(f"MC{cfg.stem}.tla")
+                  model = mc if mc.is_file() else cfg.with_suffix(".tla")
+                  refs[cfg] = set(Model(cfg.parent, model.name).texts)
+              while True:
+                  propagated = selected | {cfg for cfg in suites if refs[cfg] & modules}
+                  if propagated == selected:
+                      break
+                  modules.update(cfg.stem for cfg in propagated - selected)
+                  selected = propagated
+              uncovered = [
+                  path for path in changed
+                  if path.is_file() and path.suffix in {".cfg", ".tla"} and path.is_relative_to(helpers)
+                  and not any(path.is_relative_to(cfg.parent) or path.stem in refs[cfg] for cfg in selected)
+              ]
+              if uncovered:
+                  raise SystemExit(f"changed model files without a design suite: {sorted(map(str, uncovered))}")
+              suites = {cfg: suite for cfg, suite in suites.items() if cfg in selected}
+          print(json.dumps(list(suites.values())))
           EOF
-          )
+          ) || exit $?
           echo "specs=$specs" >> "$GITHUB_OUTPUT"
-          echo "Specs: \`$specs\`" >> "$GITHUB_STEP_SUMMARY"
+          echo "Scope: $SCOPE" >> "$GITHUB_STEP_SUMMARY"
+          echo "Specs: $specs" >> "$GITHUB_STEP_SUMMARY"
           if [ "$specs" = "[]" ]; then echo "no daemon design models found" >&2; exit 1; fi
       - name: Restore the pinned TLC image
         id: tlc-cache
@@ -123,7 +216,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: daemon-tla-${{ matrix.spec.family }}-${{ matrix.spec.module }}-${{ matrix.spec.name }}
+          name: daemon-tla-${{ matrix.spec.artifact }}
           path: target/tla
           if-no-files-found: warn
 
