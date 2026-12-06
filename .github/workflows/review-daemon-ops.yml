@@ -1,0 +1,96 @@
+name: daemon operations review
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  operations:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        suite: [faults, live, t5]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install pinned Rust
+        run: |
+          channel=$(sed -n 's/^channel *= *"\(.*\)"/\1/p' rust-toolchain.toml)
+          rustup toolchain install "$channel" --profile minimal
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: daemon
+      - name: Record environment
+        run: |
+          mkdir -p "$RUNNER_TEMP/daemon-ops"
+          {
+            git rev-parse HEAD
+            rustc --version
+            nproc
+            lscpu | awk -F: '$1 ~ /^(Architecture|CPU\(s\)|On-line CPU\(s\) list|Thread\(s\) per core|Core\(s\) per socket|Socket\(s\))$/'
+            awk '/^Cpus_allowed_list:/' /proc/self/status
+            for limit in cpu.max cpuset.cpus.effective memory.max; do
+              printf '%s: ' "$limit"
+              cat "/sys/fs/cgroup/$limit"
+            done
+            free -m
+            df -h .
+          } | tee "$RUNNER_TEMP/daemon-ops/environment.txt"
+      - name: Real daemon nodes with deterministic fault fixtures
+        if: matrix.suite == 'faults'
+        working-directory: daemon
+        run: |
+          set -o pipefail
+          cargo test --locked --features integration-faults --no-fail-fast \
+            --test t1_cluster_lifecycle --test t2_membership_faults \
+            --test t4_workload_lifecycle --test t6_jobs_crons_events_webhooks \
+            --test t7_auth_and_secrets --test cron_failure_replay --test peer_admission \
+            -- --nocapture --test-threads=1 2>&1 | tee "$RUNNER_TEMP/daemon-ops/faults.log"
+      - name: Webhook recovery acceptance
+        if: (success() || failure()) && matrix.suite == 'faults'
+        working-directory: daemon
+        run: |
+          set -o pipefail
+          cargo test --locked --features integration-faults --test webhook_protocol \
+            -- --ignored --nocapture --test-threads=1 2>&1 | tee "$RUNNER_TEMP/daemon-ops/webhook.log"
+      - name: Canonical T5 benchmark
+        if: matrix.suite == 't5'
+        working-directory: daemon
+        run: |
+          set -o pipefail
+          ulimit -n 65536
+          cpus=$(python3 -c 'import os; cpus=sorted(os.sched_getaffinity(0)); assert len(cpus)>=4; print(",".join(map(str,cpus[:4])))')
+          printf 'T5 allowed CPUs=%s\n' "$cpus" | tee "$RUNNER_TEMP/daemon-ops/t5.log"
+          /usr/bin/time -v taskset -c "$cpus" cargo test --locked --features integration-faults \
+            --test t5_load_and_churn -- --exact load_and_churn --nocapture --test-threads=1 \
+            2>&1 | tee -a "$RUNNER_TEMP/daemon-ops/t5.log"
+      - name: Build release daemon for isolated Docker fleet
+        if: matrix.suite == 'live'
+        working-directory: daemon
+        run: cargo build --locked --release
+      - name: Check release binary bytes
+        if: matrix.suite == 'live'
+        run: |
+          stat -c 'release_file_bytes=%s' daemon/target/release/nca | tee "$RUNNER_TEMP/daemon-ops/live.log"
+          sha256sum daemon/target/release/nca >> "$RUNNER_TEMP/daemon-ops/live.log"
+      - name: Live deployment, machine loss, policy and admin benchmark
+        if: matrix.suite == 'live'
+        env:
+          LIVE_PREFIX: nca-review-ops
+          LIVE_SUBNET_PREFIX: '172.31.246'
+        run: |
+          set -o pipefail
+          export NCA_BIN="$GITHUB_WORKSPACE/daemon/target/release/nca"
+          sudo modprobe -a vxlan br_netfilter
+          bash scripts/live/run.sh | tee -a "$RUNNER_TEMP/daemon-ops/live.log"
+      - name: Upload review results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: daemon-ops-${{ matrix.suite }}
+          path: ${{ runner.temp }}/daemon-ops/
+          if-no-files-found: error
