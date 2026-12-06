@@ -1,0 +1,274 @@
+//! Owner: A. Dispatch of every [`Command`], idempotency keys (rule "Idempotency keys"), and
+//! the event-log commands (rule "Events and webhooks").
+
+use super::db;
+use super::{alloc, blueprint, jobs, machines};
+use crate::error::{Error, ErrorCode, Result};
+use crate::types::*;
+use rusqlite::{Connection, OptionalExtension, params};
+
+/// What every handler gets: the transaction, the entry's log index (`changed_at`) and the
+/// leader-stamped time (rule "Time": the only clock `apply` sees).
+pub(crate) struct Ctx<'a> {
+    pub c: &'a Connection,
+    pub idx: LogIndex,
+    pub at: Millis,
+}
+
+impl Ctx<'_> {
+    pub fn event(&self, event_type: &str, data: serde_json::Value) -> Result<u64> {
+        db::append_event(self.c, self.at, event_type, data)
+    }
+}
+
+const DAY_MS: i64 = 86_400_000;
+
+pub(crate) fn run(c: &Connection, log_idx: LogIndex, entry: &Entry) -> Response {
+    // RetryAppliesOnce: a recorded key with the same request returns the stored response.
+    if let Some(k) = &entry.idempotency {
+        let stored: Option<(String, Vec<u8>, String)> = c
+            .query_row(
+                "SELECT token, request_hash, response FROM idempotency WHERE key = ?1",
+                [&k.key],
+                |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
+            )
+            .optional()?;
+        if let Some((token, hash, response)) = stored {
+            if token != k.token.0 || hash != k.request_hash {
+                return Err(Error::conflict(
+                    "Idempotency-Key was already used for a different request",
+                ));
+            }
+            let previous: Response = serde_json::from_str(&response)
+                .map_err(|e| Error::internal(format!("bad stored idempotent response: {e}")))?;
+            return match previous {
+                Ok(Outcome::Replayed { response }) => Ok(Outcome::Replayed { response }),
+                Ok(o) => Ok(Outcome::Replayed {
+                    response: serde_json::to_value(&o)?,
+                }),
+                Err(e) => Err(e),
+            };
+        }
+    }
+
+    let ctx = Ctx {
+        c,
+        idx: log_idx,
+        at: entry.at,
+    };
+    c.execute_batch("SAVEPOINT nca_cmd")?;
+    let response = dispatch(&ctx, &entry.command);
+    match &response {
+        Ok(_) => c.execute_batch("RELEASE nca_cmd")?,
+        // A rejected command changes nothing.
+        Err(_) => c.execute_batch("ROLLBACK TO nca_cmd; RELEASE nca_cmd")?,
+    }
+
+    if let Some(k) = &entry.idempotency {
+        let storable = !matches!(&response, Err(e) if e.code == ErrorCode::Unavailable);
+        if storable {
+            c.execute(
+                "INSERT INTO idempotency (key, token, request_hash, response, created_at)
+                 VALUES (?1, ?2, ?3, ?4, ?5)",
+                params![
+                    k.key,
+                    k.token.0,
+                    k.request_hash,
+                    serde_json::to_string(&response)?,
+                    entry.at
+                ],
+            )?;
+        }
+    }
+    response
+}
+
+fn dispatch(ctx: &Ctx<'_>, command: &Command) -> Response {
+    match command {
+        Command::ApplyBlueprint {
+            blueprint,
+            expected_revision,
+            prune,
+        } => blueprint::apply_blueprint(ctx, blueprint, *expected_revision, *prune),
+        Command::PutResource {
+            kind,
+            app,
+            name,
+            spec,
+            expected_generation,
+        } => blueprint::put_resource(ctx, *kind, app.as_deref(), name, spec, *expected_generation),
+        Command::DeleteResource { kind, app, name } => {
+            blueprint::delete_resource(ctx, *kind, app.as_deref(), name)
+        }
+        Command::Rollback {
+            revision,
+            expected_revision,
+        } => blueprint::rollback(ctx, *revision, *expected_revision),
+        Command::ScalePod { app, pod, replicas } => blueprint::scale(ctx, app, pod, *replicas),
+        Command::RegisterMachine {
+            install_id,
+            token,
+            info,
+        } => machines::register(ctx, *install_id, token, info),
+        Command::SetMachineState {
+            id,
+            state,
+            reachable,
+            joined,
+            labels,
+        } => machines::set_state(ctx, *id, *state, *reachable, *joined, labels.as_ref()),
+        Command::RemoveMachine { id, force } => machines::remove(ctx, *id, *force),
+        Command::Allocate {
+            instance,
+            machine,
+            generation,
+            digest,
+        } => alloc::allocate(ctx, instance, *machine, *generation, digest),
+        Command::Release {
+            instance,
+            generation,
+            confirmed,
+        } => alloc::release(ctx, instance, *generation, *confirmed),
+        Command::RecordStatus {
+            instance,
+            generation,
+            machine,
+            status,
+        } => alloc::record_status(ctx, instance, *generation, *machine, *status),
+        Command::RecordJobAttempt {
+            app,
+            job,
+            run,
+            attempt,
+            state,
+            machine,
+            cron,
+        } => jobs::record_attempt(
+            ctx,
+            app,
+            job,
+            run,
+            *attempt,
+            *state,
+            *machine,
+            cron.as_ref(),
+        ),
+        Command::RecordCronOccurrence {
+            cron,
+            scheduled_at,
+            skipped,
+        } => jobs::record_occurrence(ctx, cron, *scheduled_at, *skipped),
+        Command::SetCronPaused { cron, paused } => jobs::set_paused(ctx, cron, *paused),
+        Command::PutToken {
+            id,
+            hash,
+            role,
+            expires_at,
+            uses_left,
+        } => machines::put_token(ctx, id, hash, role, *expires_at, *uses_left),
+        Command::RevokeToken { id } => machines::revoke_token(ctx, id),
+        Command::PutSecret { name, ciphertext } => blueprint::put_secret(ctx, name, ciphertext),
+        Command::DeleteSecret { name } => blueprint::delete_secret(ctx, name),
+        Command::AppendEvent { event_type, data } => {
+            if event_type.is_empty() || event_type.len() > 128 {
+                return Err(Error::invalid("bad event type"));
+            }
+            let seq = ctx.event(event_type, data.clone())?;
+            Ok(Outcome::Event { seq })
+        }
+        Command::AckWebhook {
+            webhook,
+            cursor,
+            dead_letter,
+        } => ack_webhook(ctx, webhook, *cursor, dead_letter.as_ref()),
+        Command::TrimEvents { before } => trim_events(ctx, *before),
+        Command::ExpireIdempotency => {
+            ctx.c.execute(
+                "DELETE FROM idempotency WHERE created_at < ?1",
+                [ctx.at.saturating_sub(DAY_MS)],
+            )?;
+            Ok(Outcome::Done)
+        }
+        Command::SetStopped { app, pod, stopped } => {
+            blueprint::set_stopped(ctx, app, pod.as_deref(), *stopped)
+        }
+        Command::Restart { app, pod } => blueprint::restart(ctx, app, pod.as_deref()),
+    }
+}
+
+fn webhook_cursor(c: &Connection, webhook: &str) -> Result<u64> {
+    let v: Option<i64> = c
+        .query_row(
+            "SELECT seq FROM webhook_cursor WHERE webhook = ?1",
+            [webhook],
+            |r| r.get(0),
+        )
+        .optional()?;
+    Ok(v.map(db::u).unwrap_or(0))
+}
+
+/// Rule "Events and webhooks", with the Webhook spec's design fix: a dead letter commits in
+/// the same entry as the cursor that passes it.
+fn ack_webhook(
+    ctx: &Ctx<'_>,
+    webhook: &str,
+    cursor: u64,
+    dead_letter: Option<&DeadLetter>,
+) -> Response {
+    if db::get_resource(ctx.c, Kind::Webhook, "", webhook)?.is_none() {
+        return Err(Error::not_found(format!("webhook {webhook:?}")));
+    }
+    let current = webhook_cursor(ctx.c, webhook)?;
+    // CursorMonotonic: a stale or repeated acknowledgement is a no-op.
+    if cursor <= current {
+        return Ok(Outcome::Ignored);
+    }
+    let last = db::u(db::meta_get(ctx.c, "event_seq")?);
+    if cursor > last {
+        return Err(Error::invalid(format!(
+            "cursor {cursor} is past the last event {last}"
+        )));
+    }
+    // CursorNeverSkips: the dead letter, if any, is an event this entry passes.
+    if let Some(dl) = dead_letter {
+        if dl.seq <= current || dl.seq > cursor {
+            return Err(Error::invalid(
+                "dead letter is not an event this acknowledgement passes",
+            ));
+        }
+        ctx.c.execute(
+            "INSERT OR IGNORE INTO webhook_dead_letter (webhook, seq, attempts, error, at)
+             VALUES (?1, ?2, ?3, ?4, ?5)",
+            params![webhook, db::i(dl.seq), dl.attempts, dl.error, ctx.at],
+        )?;
+    }
+    ctx.c.execute(
+        "INSERT INTO webhook_cursor (webhook, seq) VALUES (?1, ?2)
+         ON CONFLICT(webhook) DO UPDATE SET seq = excluded.seq",
+        params![webhook, db::i(cursor)],
+    )?;
+    Ok(Outcome::Done)
+}
+
+/// Trims events with `seq < before`, never past the lowest cluster webhook cursor.
+fn trim_events(ctx: &Ctx<'_>, before: u64) -> Response {
+    let mut bound = before;
+    for row in db::list_kind(ctx.c, Kind::Webhook)? {
+        let cursor = webhook_cursor(ctx.c, &row.name)?;
+        // Events at or below the cursor are delivered; the next one must stay.
+        bound = bound.min(cursor.saturating_add(1));
+    }
+    let floor = db::u(db::meta_get(ctx.c, "event_floor")?);
+    if bound <= floor {
+        return Ok(Outcome::Done);
+    }
+    ctx.c
+        .execute("DELETE FROM event WHERE seq < ?1", [db::i(bound)])?;
+    db::meta_set(ctx.c, "event_floor", db::i(bound))?;
+    Ok(Outcome::Done)
+}
+
+/// Helper for handlers: `conflict` naming the property the check enforces.
+pub(crate) fn violates(property: &str, message: impl std::fmt::Display) -> Error {
+    Error::conflict(format!("{message} ({property})"))
+}
