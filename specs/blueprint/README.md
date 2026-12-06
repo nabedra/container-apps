@@ -6,7 +6,8 @@ imperative scale racing an apply, idempotency keys, and secret rotation (plans/1
 "Rollback", "Idempotency keys", "Secrets"). Register rows B01–B08. Faults: duplicate requests, retry after an
 unknown outcome, leader change.
 
-Branch `dr/blueprint`. Head SHA and the last `nabedra-tla-summary` verdict: see the lead's report.
+Branch `dr/blueprint`. Last `tla_check.py` verdict: `pass` (baseline, coverage, 8 mutants with their
+counterexamples, 1 witness), on commit `e9346a5` (spec, cfgs, mutants and witness unchanged since).
 
 ## Register rows
 
@@ -17,8 +18,8 @@ Branch `dr/blueprint`. Head SHA and the last `nabedra-tla-summary` verdict: see 
 | B03 | `AppliedAtomically` | S | `Blueprint.cfg` | pass | `prefix_scale_full_spec` (5 states) |
 | B04 | `RetryAppliesOnce` | S | `Blueprint.cfg` | pass | `prefix_key_only_on_create` (5 states) |
 | B05 | `IdenticalApplyAddsNoRevision` | S | `Blueprint.cfg` | pass | `always_new_revision` (3 states) |
-| B06 | `NoPruneWithoutFlag` | S | `Blueprint.cfg` | pass | `prune_ignores_flag` (4 states) |
-| B06 | `NoVolumeDeleteWithoutFlag` | S | `Blueprint.cfg` | pass | `prune_deletes_volumes` (4 states) |
+| B06 | `NoPruneWithoutFlag` | S | `Blueprint.cfg` | pass | `prune_ignores_flag` (3 states) |
+| B06 | `NoVolumeDeleteWithoutFlag` | S | `Blueprint.cfg` | pass | `prune_deletes_volumes` (3 states) |
 | B07 | `HistoryAppendOnly` (action property) | S | `Blueprint.cfg` | pass | `rollback_truncates` (3 states) |
 | B08 | `OneSecretVersionPerGeneration` | S | `Blueprint.cfg` | pass | `rotate_keeps_generation` (3 states) |
 | — | `TypeOK` | S | `Blueprint.cfg` | pass | no-mutant |
