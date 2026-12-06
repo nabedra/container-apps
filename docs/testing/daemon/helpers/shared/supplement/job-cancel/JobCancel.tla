@@ -12,14 +12,14 @@ TypeOK ==
     /\ row \in [phase:Phases,id:Attempt,owner:Actors,canceller:Clients \cup {None},cancelledAt:Attempt]
     /\ local \in [runtime:{"absent","alive","terminated"},ticket:Attempt,stopAge:0..2]
     /\ wire \in [target:Actors,reply:{"none","start","failed"},id:Attempt,seen:Phases]
-    /\ faults \in [loss:0..MaxLoss,partitions:0..MaxPartition,isolated:Actors]
+    /\ faults \in [loss:0..MaxLoss,partitions:0..MaxPartition,isolated:Actors,cancelledWhileIsolated:BOOLEAN]
     /\ violation \in BOOLEAN
 
 Init ==
     /\ row = [phase |-> "waiting",id |-> 0,owner |-> None,canceller |-> None,cancelledAt |-> 0]
     /\ local = [runtime |-> "absent",ticket |-> 0,stopAge |-> 0]
     /\ wire = [target |-> None,reply |-> "none",id |-> 0,seen |-> "waiting"]
-    /\ faults = [loss |-> 0,partitions |-> 0,isolated |-> None]
+    /\ faults = [loss |-> 0,partitions |-> 0,isolated |-> None,cancelledWhileIsolated |-> FALSE]
     /\ violation = FALSE
 
 ProposeAttempt(n) ==
@@ -77,7 +77,9 @@ CommitCancel(c) ==
     /\ row.canceller = None
     /\ row' = [row EXCEPT !.canceller = c, !.cancelledAt = row.id, !.phase = IF Mutant = "cancel_as_failure" /\ row.id > 0
              THEN "failed" ELSE "cancelled"]
-    /\ UNCHANGED <<local,wire,faults,violation>>
+    /\ faults' = [faults EXCEPT !.cancelledWhileIsolated = row.owner # None
+                  /\ row.owner = faults.isolated /\ local.runtime = "alive"]
+    /\ UNCHANGED <<local,wire,violation>>
 
 ReadRun(c) ==
     /\ c # row.canceller
@@ -121,14 +123,19 @@ Spec == Init /\ [][Next]_vars /\ WF_vars(RetryTerminate) /\ WF_vars(Tick) /\ WF_
 COR095_CancelIsFinal == row.canceller # None => row.phase = "cancelled" /\ ~violation
 COR095_NoNewAttempt == row.canceller # None => row.id = row.cancelledAt
 COR095_CancelStopsContainer ==
-    (row.phase = "cancelled" /\ faults.isolated = None) ~> (local.runtime = "absent" \/ faults.isolated # None)
+    (<>[](row.owner = None \/ row.owner # faults.isolated))
+       => (row.phase = "cancelled" ~> local.runtime = "absent")
 
 WaitingCancelReached == row.canceller # None /\ row.id = 0 /\ wire.seen = "cancelled"
 LateStartReplyReached == row.phase = "cancelled" /\ wire.reply = "start"
 GoneAfterLostReply == row.phase = "cancelled" /\ faults.loss > 0 /\ local.stopAge = 2 /\ local.runtime = "absent"
 RetryRacesCancel == row.id = 1 /\ wire.target # None /\ row.phase = "cancelled"
+CancelledContainerGoneAfterHeal ==
+    /\ faults.cancelledWhileIsolated /\ faults.isolated = None
+    /\ row.phase = "cancelled" /\ local.stopAge = 2 /\ local.runtime = "absent"
 NotWaitingCancelReached == ~WaitingCancelReached
 NotLateStartReplyReached == ~LateStartReplyReached
 NotGoneAfterLostReply == ~GoneAfterLostReply
 NotRetryRacesCancel == ~RetryRacesCancel
+NotCancelledContainerGoneAfterHeal == ~CancelledContainerGoneAfterHeal
 =======================================================================

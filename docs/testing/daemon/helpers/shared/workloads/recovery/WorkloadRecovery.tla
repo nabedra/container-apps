@@ -16,7 +16,7 @@ OtherNodes == Machines \ {db.origin}
 Init ==
   /\ \E m \in Machines, c \in Clients :
        db = [origin |-> m, client |-> c, owners |-> {m}, unreachable |-> FALSE,
-             requested |-> {}, forced |-> FALSE]
+             requested |-> {}, forced |-> FALSE, failedRecorded |-> FALSE]
   /\ runtime = [running |-> IF Mode="lost" THEN {} ELSE {db.origin}, down |-> {},
                  failed |-> FALSE, known |-> {db.origin}]
   /\ leader = [term |-> 0, hint |-> FALSE, elapsed |-> 0, expires |-> FALSE, valid |-> FALSE, wall |-> 1]
@@ -25,7 +25,7 @@ Init ==
   /\ bad = {}
 TypeOK ==
   /\ db \in [origin : Machines, client : Clients, owners : SUBSET Machines, unreachable : BOOLEAN,
-             requested : SUBSET StopCommands, forced : BOOLEAN]
+             requested : SUBSET StopCommands, forced : BOOLEAN, failedRecorded : BOOLEAN]
   /\ runtime \in [running : SUBSET Machines, down : SUBSET Machines, failed : BOOLEAN,
                    known : SUBSET Machines]
   /\ leader \in [term : 0..LeaderBudget, hint : BOOLEAN, elapsed : 0..1,
@@ -133,15 +133,17 @@ StartFailure ==
   /\ Spend("failure")
   /\ UNCHANGED <<db,leader,network,bad>>
 ApplyFailed(m) ==
-  /\ Mutant = "realloc_on_failed"
-  /\ runtime.failed /\ m \in OtherNodes /\ db.owners={db.origin}
-  /\ db' = [db EXCEPT !.owners = {m}]
+  /\ runtime.failed /\ ~db.failedRecorded /\ db.owners = {db.origin}
+  /\ Quorum /\ Connected(db.origin)
+  /\ IF Mutant = "realloc_on_failed" THEN m \in OtherNodes ELSE m = db.origin
+  /\ db' = [db EXCEPT !.failedRecorded = TRUE, !.owners = {m}]
   /\ UNCHANGED <<runtime,leader,network,used,bad>>
 ReconcileStart(m) ==
   /\ m \in db.owners /\ m \notin runtime.running /\ Connected(m)
   /\ (Mutant # "no_start_retry" \/ ~runtime.failed)
   /\ runtime' = [runtime EXCEPT !.running = @ \cup {m}, !.known = @ \cup {m}, !.failed = FALSE]
-  /\ UNCHANGED <<db,leader,network,used,bad>>
+  /\ db' = [db EXCEPT !.failedRecorded = FALSE]
+  /\ UNCHANGED <<leader,network,used,bad>>
 RemoveStale(m) ==
   /\ Quorum /\ Connected(m) /\ m \in runtime.known \ db.owners /\ Mutant # "keep_unlisted_containers"
   /\ runtime' = [runtime EXCEPT !.running = @ \ {m}, !.known = @ \ {m}]

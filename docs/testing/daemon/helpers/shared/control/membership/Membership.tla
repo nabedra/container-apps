@@ -590,13 +590,13 @@ TokenUsesBounded ==
 
 \* M05: a voter leaves the configuration only after an operator committed
 \* its leave (Leaving) or its forced removal (Removed); never on a hint.
-NoVoterChangeFromHintAlone ==
+COO015_NoVoterChangeFromHintAlone ==
     [][\A v \in voters \ voters' : ident[v] # 0 /\ table'[ident[v]].st \in {"Leaving", "Removed"}]_vars
 
 \* M06 (G09): no step that changes the committed voter configuration takes
 \* the cluster from having a quorum of live, caught-up voters to not having
 \* one. Crashes do not change the configuration, so they may take it away.
-G09_QuorumPreserved ==
+COO016_QuorumPreserved ==
     [][(voters' # voters /\ Quorum(voters)) => (Quorum(voters))']_vars
 
 \* M07: a machine removed by a (non-forced) leave holds no allocation.
@@ -636,8 +636,6 @@ NotClusterServesWithoutInitMachine == ~ClusterServesWithoutInitMachine
 CON002_LeaveOnlyWhenEmpty == LeaveOnlyWhenEmpty
 COO013_PromoteOnlyCaughtUp ==
     [][\A l \in voters' \ voters : CaughtUp(l)]_vars
-COO015_NoVoterChangeFromHintAlone == NoVoterChangeFromHintAlone
-COO016_QuorumPreserved == G09_QuorumPreserved
 REC010_NeverJoinedRemovable ==
     \A i \in forceRequested : table[i].st = "Removed" /\ table[i].m \notin JoinedActive
 

@@ -13,14 +13,16 @@
 (* reordered, and lost at a leader change; `apply` re-checks them.        *)
 (* Daemon-scope webhooks are out of scope (the plan says so).             *)
 (***************************************************************************)
-EXTENDS Naturals, FiniteSets
+EXTENDS Naturals, FiniteSets, Sequences
 
 CONSTANTS
     Machines,          \* machines that can lead (voters)
     NoLeader,          \* no machine leads
     Webhooks,          \* cluster webhooks, one receiver each
     Watchers,          \* clients watching GET /v1/events?cursor=&follow=1
-    NumEvents,         \* events the cluster commits in a run
+    NumEvents,
+    OmittedEvent,      \* representative non-matching event (0 means all match)
+    TrackReceipts,     \* retain receiver order and multiplicity for the success witness         \* events the cluster commits in a run
     Poison,            \* the event every receiver refuses forever, 0 for none
     RetryLimit,        \* failed attempts before an event is dead-lettered
     MaxLeaderCrashes,  \* fault budget: the leader crashes (volatile state lost)
@@ -55,6 +57,7 @@ VARIABLES
     tries,      \* machine -> webhook -> failed attempts on event `next`
     \* receivers and watchers
     up,         \* webhook -> its receiver is up
+    receiptOrder, \* ordered accepted deliveries (only tracked by the delivery witness)
     recv,       \* webhook -> deliveries the receiver accepted: <<seq, id>>
     wcur,       \* watcher -> the last event it got (its cursor)
     werr,       \* watcher -> it was answered not_found
@@ -65,7 +68,7 @@ VARIABLES
 
 committedVars == <<leader, nEvents, first, cursor, dead>>
 workerVars == <<believes, next, inflight, tries>>
-clientVars == <<up, recv, wcur, werr, wseen>>
+clientVars == <<up, recv, receiptOrder, wcur, werr, wseen>>
 faultVars == <<crashes, deposed, downs, lostAcks, resendDue, resent>>
 vars == <<committedVars, props, workerVars, clientVars, faultVars>>
 
@@ -89,6 +92,7 @@ TypeOK ==
     /\ inflight \in [Machines -> [Webhooks -> BOOLEAN]]
     /\ tries \in [Machines -> [Webhooks -> 0..RetryLimit]]
     /\ up \in [Webhooks -> BOOLEAN]
+    /\ receiptOrder \in [Webhooks -> Seq(Ids)]
     /\ recv \in [Webhooks -> SUBSET (Events \X Ids)]
     /\ wcur \in [Watchers -> 0..NumEvents]
     /\ werr \in [Watchers -> BOOLEAN]
@@ -114,6 +118,7 @@ Init ==
     /\ inflight = [m \in Machines |-> [h \in Webhooks |-> FALSE]]
     /\ tries = [m \in Machines |-> [h \in Webhooks |-> 0]]
     /\ up = [h \in Webhooks |-> TRUE]
+    /\ receiptOrder = [h \in Webhooks |-> <<>>]
     /\ recv = [h \in Webhooks |-> {}]
     /\ wcur = [w \in Watchers |-> 0]
     /\ werr = [w \in Watchers |-> FALSE]
@@ -220,6 +225,8 @@ CanSend(m, h) ==
     /\ believes[m]
     /\ ~inflight[m][h] \/ cursor[h] >= next[m][h] - 1
     /\ Target(m, h) <= nEvents
+    /\ ~ReplayBarrier \/ Mutant = "resume_from_sent" \/
+          \A e \in 1..(Target(m,h)-1) : <<h,e>> \notin resendDue \/ <<h,e>> \in resent
     /\ Mutant # "no_retry_after_failure" \/ Tried(m, h) = 0
 
 \* The receiver answered 2xx and the worker saw it.
@@ -248,12 +255,18 @@ Failed(m, h, e) ==
 SendDelivery(m, h) ==
     LET e == Target(m, h) IN
     /\ CanSend(m, h)
-    /\ IF up[h] /\ e # Poison
-       THEN /\ recv' = [recv EXCEPT ![h] = @ \cup {<<e, DeliveryId(m, h)>>}]
+    /\ IF e = OmittedEvent
+       THEN /\ UNCHANGED <<recv, receiptOrder>>
             /\ Accepted(m, h, e)
-       ELSE /\ recv' = recv
-            /\ Failed(m, h, e)
-    /\ resent' = IF m = leader /\ <<h,e>> \in resendDue /\ up[h] /\ e # Poison
+       ELSE IF up[h] /\ e # Poison
+            THEN /\ recv' = [recv EXCEPT ![h] = @ \cup {<<e, DeliveryId(m, h)>>}]
+                 /\ receiptOrder' = IF TrackReceipts
+                                    THEN [receiptOrder EXCEPT ![h] = Append(@, DeliveryId(m, h))]
+                                    ELSE receiptOrder
+                 /\ Accepted(m, h, e)
+            ELSE /\ UNCHANGED <<recv, receiptOrder>>
+                 /\ Failed(m, h, e)
+    /\ resent' = IF m = leader /\ <<h,e>> \in resendDue /\ up[h] /\ e # Poison /\ e # OmittedEvent
                  THEN resent \cup {<<h,e>>} ELSE resent
     /\ UNCHANGED <<committedVars, believes, up, wcur, werr, wseen, crashes, deposed, downs, lostAcks, resendDue>>
 
@@ -261,12 +274,16 @@ SendDelivery(m, h) ==
 SendLostAck(m, h) ==
     LET e == Target(m, h) IN
     /\ CanSend(m, h)
-    /\ up[h] /\ e # Poison
+    /\ up[h] /\ e # Poison /\ e # OmittedEvent
     /\ lostAcks < MaxLostAcks
     /\ lostAcks' = lostAcks + 1
     /\ recv' = [recv EXCEPT ![h] = @ \cup {<<e, DeliveryId(m, h)>>}]
+    /\ receiptOrder' = IF TrackReceipts
+                       THEN [receiptOrder EXCEPT ![h] = Append(@, DeliveryId(m, h))]
+                       ELSE receiptOrder
+    /\ resent' = IF m = leader /\ <<h,e>> \in resendDue THEN resent \cup {<<h,e>>} ELSE resent
     /\ Failed(m, h, e)
-    /\ UNCHANGED <<committedVars, believes, up, wcur, werr, wseen, crashes, deposed, downs, resendDue, resent>>
+    /\ UNCHANGED <<committedVars, believes, up, wcur, werr, wseen, crashes, deposed, downs, resendDue>>
 
 \* apply(AckWebhook): the cursor only moves forward; a dead letter is
 \* committed in the same entry as the cursor that passes it.
@@ -289,14 +306,14 @@ ReceiverDown(h) ==
     /\ downs < MaxReceiverDown
     /\ downs' = downs + 1
     /\ up' = [up EXCEPT ![h] = FALSE]
-    /\ UNCHANGED <<committedVars, props, workerVars, recv, wcur, werr, wseen,
+    /\ UNCHANGED <<committedVars, props, workerVars, recv, receiptOrder, wcur, werr, wseen,
                    crashes, deposed, lostAcks, resendDue, resent>>
 
 \* The receiver comes back. Healing: no fairness.
 ReceiverUp(h) ==
     /\ ~up[h]
     /\ up' = [up EXCEPT ![h] = TRUE]
-    /\ UNCHANGED <<committedVars, props, workerVars, recv, wcur, werr, wseen, faultVars>>
+    /\ UNCHANGED <<committedVars, props, workerVars, recv, receiptOrder, wcur, werr, wseen, faultVars>>
 
 \* GET /v1/events?cursor=: any voter serves the event after the watcher's
 \* cursor from committed state. A cursor older than the kept log is
@@ -316,7 +333,7 @@ ServeWatch(w) ==
                  /\ werr' = werr
             ELSE /\ werr' = [werr EXCEPT ![w] = TRUE]
                  /\ UNCHANGED <<wcur, wseen>>
-    /\ UNCHANGED <<committedVars, props, workerVars, up, recv, faultVars>>
+    /\ UNCHANGED <<committedVars, props, workerVars, up, recv, receiptOrder, faultVars>>
 
 \* Every event is committed and every cursor has passed it: the run is over
 \* (explicit terminal stuttering, so deadlock checking stays on).
@@ -364,12 +381,17 @@ RetentionLiveSpec == LiveSpec /\ WF_vars(TrimLog)
 (* Properties: the register rows W01-W06.                                 *)
 
 AcceptedBy(h, e) == \E i \in Ids : <<e, i>> \in recv[h]
-Resolved(h, e) == AcceptedBy(h, e) \/ \E d \in dead[h] : d[1] = e
+Resolved(h, e) == e = OmittedEvent \/ AcceptedBy(h, e) \/ \E d \in dead[h] : d[1] = e
 
 \* W01 (witness): every event is committed, accepted and passed by the cursor.
+SubscribedInOrder == SelectSeq([i \in Events |-> i], LAMBDA e : e # OmittedEvent)
 Delivered ==
+    /\ TrackReceipts
     /\ nEvents = NumEvents
-    /\ \A h \in Webhooks : cursor[h] = NumEvents /\ \A e \in Events : AcceptedBy(h, e)
+    /\ \A h \in Webhooks :
+          /\ cursor[h] = NumEvents
+          /\ receiptOrder[h] = SubscribedInOrder
+          /\ \A e \in Events \ {OmittedEvent} : AcceptedBy(h, e)
 NotDelivered == ~Delivered
 
 \* W03: the committed cursor never passes an event the receiver did not
@@ -387,7 +409,7 @@ CON021_CursorMonotonic ==
         /\ cursor'[h] >= cursor[h]
         /\ dead[h] \subseteq dead'[h]
         /\ \A e \in 1..cursor'[h] :
-             (\E i \in Ids : <<e,i>> \in recv'[h]) \/ (\E d \in dead'[h] : d[1] = e)]_vars
+             e = OmittedEvent \/ (\E i \in Ids : <<e,i>> \in recv'[h]) \/ (\E d \in dead'[h] : d[1] = e)]_vars
 
 \* W05: an event the receiver never accepts is recorded as a dead letter, and
 \* only after its full retry budget of failed attempts.
@@ -417,6 +439,11 @@ RES020_RetainedForAllSubscribers == first <= Max(1, MinCursor)
 REC024_ResendAfterCrashBeforeAck ==
     \A h \in Webhooks, e \in Events :
         (<<h,e>> \in resendDue /\ up[h]) ~> (<<h,e>> \in resent \/ ~up[h])
+
+ConcurrentReplay ==
+    /\ crashes > 0 /\ lostAcks > 0 /\ Cardinality(Webhooks) = 2
+    /\ \A h \in Webhooks : <<h,1>> \in resendDue \cap resent /\ cursor[h] = nEvents
+NotConcurrentReplay == ~ConcurrentReplay
 
 QuietTailRemoved == (\A h \in Webhooks : cursor[h] = nEvents) ~> (first = nEvents + 1)
 

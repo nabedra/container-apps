@@ -5,7 +5,9 @@ CONSTANTS Mode, Mutant, Machines, Clients, LeaderBudget, DelayBudget, DuplicateB
           SuspicionBudget, QuorumBudget, CrashBudget, StartFailureBudget, CordonBudget
 
 Rows == [node : Machines, uid : 1..6, stopping : BOOLEAN]
-Items == 1..3
+Pods == {"web", "worker"}
+PodInstances == [web |-> 1..2, worker |-> 3..5]
+Items == IF Mode = "app" THEN UNION {PodInstances[p] : p \in Pods} ELSE 1..3
 Phases == {"Active", "Cordoned", "Draining", "Leaving", "Unreachable", "Registered", "Removed"}
 None == [item |-> 0, node |-> 0, epoch |-> 0]
 Proposal == [item : Items, node : Machines, epoch : 1..2]
@@ -17,7 +19,7 @@ Load(rows, m) == Cardinality({x \in rows : x.node = m})
 Has(i) == db.rows[i] # {}
 Want(i) == db.exists /\ i <= db.replicas
 Active(i) == \E row \in db.rows[i] : ~row.stopping
-Capacity == CASE Mode = "quota" -> 4 [] Mode = "isolation" -> 2 [] OTHER -> 1
+Capacity == CASE Mode = "quota" -> 4 [] Mode \in {"isolation","app"} -> 2 [] OTHER -> 1
 Quota == 2
 AllRows == UNION {db.rows[i] : i \in Items}
 Isolated(i, j) == IF i = 1 \/ j = 1 THEN i # j ELSE (i = 2 \/ j = 2) /\ i # j
@@ -29,40 +31,55 @@ Fresh(i,m) == /\ db.phase[m] = "Active"
 \* The ordinal check uses one healthy home per ordinal. Node-capacity races are
 \* exercised by capacity mode. Two clients can still queue the same ordinal.
 OrdinalHome(i,m) == Cardinality({n \in Machines : n < m}) = i-1
+AppHome(i,m) == Cardinality({n \in Machines : n < m}) = (i-1) % Cardinality(Machines)
+AllocationBudget == CASE Mode = "app" -> Cardinality(Items)
+                         [] Mode \in {"reservation","delete","quota"} -> 4
+                         [] OTHER -> 3
 Spend(k) == used' = [used EXCEPT ![k] = @ + 1]
 
 Init ==
   /\ db = [rows |-> [i \in Items |-> {}], reserved |-> [m \in Machines |-> 0],
-           phase |-> [m \in Machines |-> IF Mode = "shortage" THEN "Cordoned" ELSE "Active"], replicas |-> IF Mode \in {"ordinals","quota"} THEN 3 ELSE IF Mode = "pending" THEN 1 ELSE 2,
-           exists |-> TRUE, epoch |-> 1, scaleVersion |-> 0, serial |-> 0,
+           phase |-> [m \in Machines |-> IF Mode = "shortage" THEN "Cordoned" ELSE "Active"],
+           replicas |-> CASE Mode = "app" -> 0 [] Mode \in {"ordinals","quota"} -> 3
+                            [] Mode = "pending" -> 1 [] OTHER -> 2,
+           exists |-> Mode # "app", epoch |-> 1, scaleVersion |-> 0, serial |-> 0,
            shortageEpoch |-> [i \in Items |-> IF Mode = "shortage" /\ i <= 2 THEN 1 ELSE 0],
            events |-> [i \in Items |-> [e \in 1..2 |-> 0]]]
   /\ leader = [term |-> 0, quorum |-> TRUE, blocked |-> FALSE]
   /\ channel = [queue |-> [c \in Clients |-> None], held |-> None, heldBy |-> 0,
-                 scale |-> {}, committedScales |-> 0, lastCommittedCount |-> 3, staleRejected |-> FALSE]
+                 scale |-> {}, committedScales |-> 0, lastCommittedCount |-> 3,
+                 staleRejected |-> FALSE, appConcurrent |-> FALSE]
   /\ runtime = [ready |-> {}, failed |-> {}, down |-> {}, receipts |-> {}, removed |-> {}]
   /\ used = [k \in Keys |-> 0]
   /\ bad = {}
 TypeOK ==
   /\ db \in [rows : [Items -> SUBSET Rows], reserved : [Machines -> 0..6],
-              phase : [Machines -> Phases], replicas : 0..3, exists : BOOLEAN, epoch : 1..2, scaleVersion : 0..2,
+              phase : [Machines -> Phases], replicas : 0..Cardinality(Items),
+              exists : BOOLEAN, epoch : 1..2, scaleVersion : 0..2,
               serial : 0..6, shortageEpoch : [Items -> 0..2], events : [Items -> [1..2 -> 0..2]]]
   /\ leader \in [term : 0..LeaderBudget, quorum : BOOLEAN, blocked : BOOLEAN]
   /\ channel \in [queue : [Clients -> Proposal \cup {None}], held : Proposal \cup {None},
                     heldBy : Clients \cup {0}, scale : SUBSET Clients, committedScales : 0..2,
-                    lastCommittedCount : 0..3, staleRejected : BOOLEAN]
+                    lastCommittedCount : 0..3, staleRejected : BOOLEAN, appConcurrent : BOOLEAN]
   /\ runtime \in [ready : SUBSET Items, failed : SUBSET Items, down : SUBSET Machines,
                     receipts : SUBSET (Items \X (1..6)), removed : SUBSET (Items \X (1..6))]
   /\ used \in [Keys -> Nat]
   /\ bad \subseteq {"ordinals","delete","eligibility","dependency"}
 
+CommitAppBlueprint(c) ==
+  /\ Mode = "app" /\ c \in Clients /\ ~db.exists /\ leader.quorum
+  /\ db' = [db EXCEPT !.exists = TRUE, !.replicas = Cardinality(Items)]
+  /\ UNCHANGED <<leader,channel,runtime,used,bad>>
+
 StageAllocate(c,i,m) ==
   /\ Want(i) /\ ~Has(i) /\ (Fresh(i,m) \/ (Mode="shortage" /\ m=1)) /\ channel.queue[c] = None
   /\ Mode = "ordinals" => OrdinalHome(i,m)
+  /\ Mode = "app" => AppHome(i,m)
   /\ (Mode = "owner" => i = 1)
-  /\ Mode = "ordinals" \/ db.serial < (IF Mode \in {"reservation","delete","quota"} THEN 4 ELSE 3)
+  /\ Mode = "ordinals" \/ db.serial < AllocationBudget
   /\ (Mode = "pending" => ~leader.blocked)
-  /\ channel' = [channel EXCEPT !.queue[c] = [item |-> i, node |-> m, epoch |-> db.epoch]]
+  /\ channel' = [channel EXCEPT !.queue[c] = [item |-> i, node |-> m, epoch |-> db.epoch],
+         !.appConcurrent = @ \/ (Mode = "app" /\ \E other \in Clients \ {c} : channel.queue[other] # None)]
   /\ UNCHANGED <<db, leader, runtime, used, bad>>
 
 ApplyAllocate(p, nextChannel) ==
@@ -79,10 +96,10 @@ ApplyAllocate(p, nextChannel) ==
         /\ (Mode # "quota" \/ Cardinality(AllRows) < Quota \/ Mutant = "quota_from_scheduler")
   IN
   /\ p # None /\ leader.quorum
-  /\ Mode = "ordinals" \/ db.serial < (IF Mode \in {"reservation","delete","quota"} THEN 4 ELSE 3)
+  /\ Mode = "ordinals" \/ db.serial < AllocationBudget
   /\ IF admissible
      THEN /\ channel' = nextChannel
-          /\ db' = [db EXCEPT !.rows[i] = @ \cup {[node |-> m, uid |-> IF Mode = "ordinals" THEN i ELSE db.serial+1,
+          /\ db' = [db EXCEPT !.rows[i] = @ \cup {[node |-> m, uid |-> IF Mode \in {"ordinals","app"} THEN i ELSE db.serial+1,
                                                   stopping |-> FALSE]},
                               !.reserved[m] = @+1, !.serial = IF Mode = "ordinals" THEN @ ELSE @+1]
           /\ bad' = bad \cup {k \in {"ordinals","delete","eligibility"} :
@@ -207,7 +224,7 @@ StartFailure(i) ==
 ReconcileStart(i) ==
   /\ Mode \in {"app","dependency","pending","reservation","ordinals"} /\ Active(i) /\ i \notin runtime.ready
   /\ \E r \in db.rows[i] : ~r.stopping /\ r.node \notin runtime.down
-  /\ (Mode \in {"app","dependency"} /\ i = 2) => (1 \in runtime.ready \/ Mutant = "ignore_depends_on")
+  /\ (Mode = "dependency" /\ i = 2) => (1 \in runtime.ready \/ Mutant = "ignore_depends_on")
   /\ Mutant # "never_start_listed"
   /\ runtime' = [runtime EXCEPT !.ready = @ \cup {i}, !.failed = @ \ {i}]
   /\ bad' = bad \cup {k \in {"dependency"} : i = 2 /\ 1 \notin runtime.ready}
@@ -240,6 +257,7 @@ RecordShortage(i) ==
 Next ==
   \/ \E c \in Clients :
        \/ \E i \in Items, m \in Machines : StageAllocate(c,i,m)
+       \/ CommitAppBlueprint(c)
        \/ CommitQueued(c) \/ DelayProposal(c) \/ DuplicateProposal(c)
        \/ AcknowledgeNoopScale(c)
        \/ \E n \in 0..3 : CommitScale(c,n)
@@ -279,9 +297,12 @@ CON010_NoAllocationOnIneligibleMachine == "eligibility" \notin bad
 CON011_IsolationHeld ==
   \A i,j \in Items, m \in Machines : Isolated(i,j) => Load(db.rows[i],m) = 0 \/ Load(db.rows[j],m) = 0
 CON012_SingleOwner == \A i \in Items : Cardinality(db.rows[i]) <= 1
-AllInstancesRunning == {1,2} \subseteq runtime.ready
+AllAppInstancesReady ==
+  /\ db.exists /\ runtime.ready = Items
+  /\ \A p \in Pods : \A i \in PodInstances[p] : Cardinality(db.rows[i]) = 1 /\ Active(i)
+AllInstancesRunning == AllAppInstancesReady /\ channel.appConcurrent
 NotAllInstancesRunning == ~AllInstancesRunning
-COR034_AllInstancesEventuallyRunning == TRUE ~> AllInstancesRunning
+COR034_AllInstancesEventuallyRunning == db.exists ~> AllAppInstancesReady
 COR042_DependsOnOrder == "dependency" \notin bad
 REC011_PendingEventuallyRuns ==
   (<>[](leader.quorum /\ (Active(1) \/ \E m \in Machines : Fresh(1,m))))

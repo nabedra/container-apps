@@ -2,7 +2,7 @@
 EXTENDS Integers, FiniteSets
 
 CONSTANTS Nodes, Clients, Policy, LastTick, MaxChanges, MaxCrashes, MaxDrift,
-          MaxDuplicates, MaxLoss, MaxQuorumLoss, MaxPause, Mutant
+          MaxDuplicates, MaxLoss, MaxQuorumLoss, MaxPause, ScheduleMode, Mutant
 
 Ticks == 1..LastTick
 NoNode == "none"
@@ -13,10 +13,10 @@ Proposal == [tick: 0..LastTick, client: Clients \cup {0}]
 States == {"absent","skipped","pending","running","unknown","cancelled","ended"}
 
 VARIABLES now, leader, stale, skew, changes, crashes, drifts, duplicates, losses,
-          outage, outages, paused, pauseCount, cursor, seen, run, stop, launched,
+          outage, outages, gapAdvanced, paused, pauseCount, cursor, seen, run, stop, launched,
           activeProposal, staleProposal, duplicateProposal, lastDuringOutage
 clock == <<now, skew, drifts>>
-election == <<leader, stale, changes, crashes, outage, outages>>
+election == <<leader, stale, changes, crashes, outage, outages, gapAdvanced>>
 records == <<paused, pauseCount, cursor, seen, run, stop, launched, lastDuringOutage>>
 channel == <<activeProposal, staleProposal, duplicateProposal, duplicates>>
 vars == <<clock, election, records, channel, losses>>
@@ -27,6 +27,7 @@ TypeOK ==
     /\ skew \in {-1,0,1} /\ drifts \in 0..MaxDrift
     /\ changes \in 0..MaxChanges /\ crashes \in 0..MaxCrashes
     /\ duplicates \in 0..MaxDuplicates /\ losses \in 0..MaxLoss
+    /\ gapAdvanced \in BOOLEAN
     /\ outage \in BOOLEAN /\ outages \in 0..MaxQuorumLoss
     /\ paused \in BOOLEAN /\ pauseCount \in 0..MaxPause
     /\ cursor \in 0..(LastTick+1) /\ lastDuringOutage \in 0..(LastTick+1)
@@ -38,6 +39,7 @@ TypeOK ==
 Init ==
     /\ now = 0 /\ skew = 0 /\ drifts = 0
     /\ leader \in Nodes /\ stale = NoNode /\ changes = 0 /\ crashes = 0
+    /\ gapAdvanced = FALSE
     /\ outage = FALSE /\ outages = 0 /\ losses = 0
     /\ paused = FALSE /\ pauseCount = 0 /\ cursor = 0 /\ lastDuringOutage = 0
     /\ seen = [i \in Ticks |-> 0] /\ run = [i \in Ticks |-> "absent"]
@@ -49,7 +51,13 @@ Max(a,b) == IF a >= b THEN a ELSE b
 Min(a,b) == IF a <= b THEN a ELSE b
 Reading == Min(LastTick+1, Max(0, now + skew))
 Latest(at) == Min(at, LastTick)
-NormalDue(i, at) == i = Latest(at) /\ i > cursor
+ShortGaps == ScheduleMode # "legacy"
+PreserveDue == ScheduleMode = "short-gap"
+EarlierUnrecorded(i) == \E j \in Ticks : lastDuringOutage <= j /\ j < i /\ seen[j] = 0
+NormalDue(i, at) ==
+    IF PreserveDue
+    THEN i <= Latest(at) /\ lastDuringOutage <= i /\ seen[i] = 0 /\ ~EarlierUnrecorded(i)
+    ELSE i = Latest(at) /\ i > cursor
 CanPropose(i, at) ==
     /\ ~paused /\ i \in Ticks
     /\ IF Mutant = "fire_on_exact_tick" THEN NormalDue(i,at) /\ i = at
@@ -59,8 +67,10 @@ CanPropose(i, at) ==
 
 Tick ==
     /\ now < LastTick+1
+    /\ ~ShortGaps \/ leader # NoNode \/ ~gapAdvanced
     /\ now' = now+1
-    /\ UNCHANGED <<skew, drifts, election, records, channel, losses>>
+    /\ gapAdvanced' = (ShortGaps /\ leader = NoNode)
+    /\ UNCHANGED <<skew, drifts, leader, stale, changes, crashes, outage, outages, records, channel, losses>>
 
 ClockDrift ==
     /\ drifts < MaxDrift
@@ -90,30 +100,31 @@ LeaderChange ==
     /\ changes < MaxChanges /\ leader # NoNode
     /\ changes' = changes+1 /\ leader' \in Nodes \ {leader}
     /\ stale' = leader /\ staleProposal' = activeProposal /\ activeProposal' = NoProposal
-    /\ UNCHANGED <<clock, crashes, outage, outages, records, duplicateProposal, duplicates, losses>>
+    /\ UNCHANGED <<clock, crashes, outage, outages, gapAdvanced, records, duplicateProposal, duplicates, losses>>
 
 LeaderCrash ==
     /\ crashes < MaxCrashes /\ leader # NoNode
     /\ crashes' = crashes+1 /\ leader' = NoNode
     /\ activeProposal' \in {activeProposal, NoProposal}
-    /\ UNCHANGED <<clock, stale, changes, outage, outages, records, staleProposal,
+    /\ UNCHANGED <<clock, stale, changes, outage, outages, gapAdvanced, records, staleProposal,
                    duplicateProposal, duplicates, losses>>
 
 Elect ==
     /\ leader = NoNode /\ ~outage
     /\ leader' \in Nodes
+    /\ gapAdvanced' = FALSE
     /\ UNCHANGED <<clock, stale, changes, crashes, outage, outages, records, channel, losses>>
 
 QuorumLoss ==
     /\ outages < MaxQuorumLoss /\ ~outage
     /\ outage' = TRUE /\ outages' = outages+1 /\ leader' = NoNode
     /\ activeProposal' = NoProposal /\ staleProposal' = NoProposal /\ duplicateProposal' = NoProposal
-    /\ UNCHANGED <<clock, stale, changes, crashes, records, duplicates, losses>>
+    /\ UNCHANGED <<clock, stale, changes, crashes, gapAdvanced, records, duplicates, losses>>
 
 QuorumRestored ==
     /\ outage
     /\ outage' = FALSE /\ lastDuringOutage' = Latest(now)
-    /\ UNCHANGED <<clock, leader, stale, changes, crashes, outages, paused, pauseCount,
+    /\ UNCHANGED <<clock, leader, stale, changes, crashes, outages, gapAdvanced, paused, pauseCount,
                    cursor, seen, run, stop, launched, channel, losses>>
 
 Outstanding(i) == run[i] \in {"pending","running","unknown"}
@@ -123,7 +134,8 @@ OlderOutstanding(i) == {j \in Ticks : j # i /\ Outstanding(j)}
 CanRecord(p) ==
     /\ ~paused
     /\ IF Mutant \in {"apply_no_recheck","ignore_newest_recorded"}
-       THEN p.tick \in Ticks ELSE p.tick > cursor
+       THEN p.tick \in Ticks
+       ELSE IF PreserveDue THEN NormalDue(p.tick, LastTick) ELSE p.tick > cursor
     /\ seen[p.tick] < 2+MaxChanges+MaxCrashes+MaxDuplicates
 
 ApplyOccurrence(p) ==
@@ -152,7 +164,7 @@ CommitOccurrence(slot) ==
     /\ UNCHANGED <<clock, election, paused, pauseCount, launched, duplicates, losses, lastDuringOutage>>
 
 StartRun(i) ==
-    /\ leader # NoNode /\ ~outage /\ run[i] = "pending"
+    /\ leader # NoNode /\ ~outage /\ run[i] = "pending" /\ now >= i
     /\ Mutant # "new_leader_ignores_unstarted" \/ changes+crashes = 0
     /\ Policy # "replace" \/ Mutant = "replace_no_wait" \/ OlderOutstanding(i) = {}
     /\ run' = [run EXCEPT ![i] = "running"]
@@ -206,7 +218,7 @@ LiveSpec == Spec /\ Fairness
 CON020_OneRunPerOccurrence == \A i \in Ticks : seen[i] <= 1
 FT030_OneRunPerOccurrence == \A i \in Ticks : seen[i] <= 1
 FT031_DueOccurrenceEventuallyRecorded ==
-    \A i \in Ticks : (now >= i /\ ~paused /\ ~outage) ~> (cursor >= i \/ outage \/ paused)
+    \A i \in Ticks : (now >= i /\ ~paused /\ ~outage) ~> (seen[i] > 0 \/ lastDuringOutage > i \/ paused)
 REC021_RecordedOccurrenceStarted ==
     \A i \in Ticks : (run[i] = "pending") ~> (i \in launched \/ run[i] = "cancelled")
 AliveCount == Cardinality({i \in Ticks : Alive(i)})
@@ -223,6 +235,10 @@ COR102_NoOccurrenceWhilePaused ==
         /\ paused /\ ~paused' => cursor' >= Latest(now)]_vars
 REC022_CatchUpAtMostOne ==
     [][\A i \in Ticks : (~outage /\ i < lastDuringOutage /\ seen[i] = 0) => seen'[i] = 0]_vars
+
+OccurrenceCompleted ==
+    \E i \in Ticks : seen[i] = 1 /\ i \in launched /\ run[i] = "ended" /\ now >= i
+NotOccurrenceCompleted == ~OccurrenceCompleted
 
 RecoveredOccurrence == crashes > 0 /\ \E i \in launched : run[i] = "ended"
 NotRecoveredOccurrence == ~RecoveredOccurrence
