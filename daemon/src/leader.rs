@@ -83,6 +83,8 @@ pub fn leader_tasks(cfg: &crate::NodeConfig) -> Vec<Box<dyn LeaderTask>> {
     //    reconciler::UnreachableTask, jobs::CronTask, jobs::JobTask,
     //    scaling::AutoscaleTask, scaling::CapacityTask)
     // F: extend here (webhooks::DeliveryTask, events::HousekeepingTask)
+    tasks.push(Box::new(crate::webhooks::DeliveryTask::new()));
+    tasks.push(Box::new(crate::events::HousekeepingTask));
     tasks
 }
 

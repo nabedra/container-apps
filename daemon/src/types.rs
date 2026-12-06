@@ -311,6 +311,7 @@ pub enum Command {
     AckWebhook {
         webhook: String,
         cursor: u64,
+        dead_letter: Option<DeadLetter>,
     },
     TrimEvents {
         before: u64,
@@ -331,6 +332,13 @@ pub enum Command {
     // A: extend here (backup/restore, cluster settings)
     // C: extend here (job cancel, autoscaling requests)
     // F: extend here
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct DeadLetter {
+    pub seq: u64,
+    pub attempts: u32,
+    pub error: String,
 }
 
 /// (M0) Which cron occurrence a job run belongs to.

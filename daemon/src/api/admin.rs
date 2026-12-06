@@ -1,0 +1,2573 @@
+//! Owner: F. The admin API, `/v1/...` (plan: Contracts). Auth on every route
+//! ([`admin_auth`]): the Unix socket is `Principal::Local`; TLS needs a bearer token checked
+//! by `auth::verify_bearer` and `auth::authorize` (a join token may only call
+//! `POST /v1/join`). Every write is one or more commands through `RaftHandle::propose`,
+//! with the request's `Idempotency-Key` in the entry. Secret values are sealed with the data
+//! key before they are proposed and are never echoed, logged or put in an event.
+
+use super::ApiContext;
+use super::http::{
+    self, ApiError, ApiResult, Caller, ConnInfo, derived_key, flag, if_match, ok, page_request,
+    parse_body, query_map,
+};
+use super::peer::PeerMachine;
+use crate::auth::{Access, Principal, Role as AuthRole};
+use crate::error::Error;
+use crate::state::{ResourceRow, StateReader};
+use crate::types::*;
+use axum::Router;
+use axum::body::{Body, Bytes};
+use axum::extract::{ConnectInfo, DefaultBodyLimit, FromRequest, Path, State};
+use axum::http::{HeaderMap, HeaderValue, Method, Request, Response, StatusCode, header};
+use axum::middleware::Next;
+use axum::response::IntoResponse;
+use axum::routing::{get, post};
+use serde_json::{Value, json};
+use std::collections::{BTreeMap, HashMap};
+use std::sync::atomic::{AtomicUsize, Ordering};
+
+// ───────────────────────────── routes ─────────────────────────────
+
+pub fn routes(ctx: ApiContext) -> Router {
+    let mut r: Router<ApiContext> = Router::new()
+        .route("/v1/status", get(status))
+        .route("/v1/resources", get(resources))
+        .route("/v1/metrics", get(metrics))
+        .route("/v1/join", post(join))
+        .route("/v1/blueprint", get(blueprint_get).put(blueprint_put))
+        .route("/v1/blueprint/plan", post(blueprint_plan))
+        .route("/v1/blueprint/rollback", post(blueprint_rollback))
+        .route("/v1/blueprint/history", get(blueprint_history))
+        .route("/v1/machines", get(machines_list).post(machines_create))
+        .route(
+            "/v1/machines/{id}",
+            get(machine_get).post(machine_action).delete(machine_delete),
+        )
+        .route("/v1/secrets", get(secrets_list).post(secrets_create))
+        .route(
+            "/v1/secrets/{name}",
+            get(secret_get).put(secret_put).delete(secret_delete),
+        )
+        .route("/v1/tokens", get(tokens_list).post(tokens_create))
+        .route("/v1/tokens/{id}", get(token_get).delete(token_delete))
+        .route("/v1/webhooks", get(webhooks_list).post(webhooks_create))
+        .route(
+            "/v1/webhooks/{name}",
+            get(webhook_get)
+                .put(webhook_put)
+                .delete(webhook_delete)
+                .post(webhook_action),
+        )
+        .route("/v1/webhooks/{name}/deliveries", get(webhook_deliveries))
+        .route("/v1/events", get(events))
+        .route("/v1/networks", get(networks).post(networks))
+        .route(
+            "/v1/networks/{name}",
+            get(networks).put(networks).delete(networks),
+        )
+        .route("/v1/apps/{app}/{kind}", get(child_list).post(child_create))
+        .route(
+            "/v1/apps/{app}/{kind}/{name}",
+            get(child_get)
+                .put(child_put)
+                .delete(child_delete)
+                .post(child_action),
+        )
+        .route("/v1/blueprint/history/{rev}", get(blueprint_revision))
+        .route("/v1/images:resolve", post(image_resolve))
+        .route(
+            "/v1/autoscaling/requests",
+            get(not_shipped).post(not_shipped),
+        )
+        .route(
+            "/v1/autoscaling/requests/{id}",
+            get(not_shipped).post(not_shipped),
+        )
+        .route(
+            "/v1/apps/{app}/{kind}/{name}/{sub}",
+            get(child_sub).post(child_sub_post),
+        )
+        .route(
+            "/v1/apps/{app}/{kind}/{name}/{sub}/{n}",
+            post(instance_action),
+        )
+        .route(
+            "/v1/apps/{app}/{kind}/{name}/{sub}/{n}/{op}",
+            get(instance_logs).post(instance_exec),
+        )
+        .route("/v1/local/status", get(local_status))
+        .route("/v1/local/init", post(local_init))
+        .route("/v1/local/join", post(local_join))
+        .route("/v1/local/backup", post(local_backup))
+        .route(
+            "/v1/local/webhooks",
+            get(webhooks_list).post(webhooks_create),
+        )
+        .route(
+            "/v1/local/webhooks/{name}",
+            get(webhook_get)
+                .put(webhook_put)
+                .delete(webhook_delete)
+                .post(webhook_action),
+        )
+        .route(
+            "/v1/local/webhooks/{name}/deliveries",
+            get(webhook_deliveries),
+        )
+        .route("/v1/backup", get(backup_download));
+
+    for (seg, kind) in TOP_KINDS {
+        let kind = *kind;
+        r = r
+            .route(
+                &format!("/v1/{seg}"),
+                get(move |s: State<ApiContext>, q: Req| top_list(s, kind, q))
+                    .post(move |s: State<ApiContext>, q: Req| top_create(s, kind, q)),
+            )
+            .route(
+                &format!("/v1/{seg}/{{name}}"),
+                get(move |s: State<ApiContext>, p: Path<String>, q: Req| top_get(s, kind, p, q))
+                    .put(move |s: State<ApiContext>, p: Path<String>, q: Req| {
+                        top_put(s, kind, p, q)
+                    })
+                    .delete(move |s: State<ApiContext>, p: Path<String>, q: Req| {
+                        top_delete(s, kind, p, q)
+                    })
+                    .post(move |s: State<ApiContext>, p: Path<String>, q: Req| {
+                        top_action(s, kind, p, q)
+                    }),
+            );
+    }
+
+    r.route_layer(axum::middleware::from_fn_with_state(
+        ctx.clone(),
+        admin_auth,
+    ))
+    .layer(DefaultBodyLimit::max(http::ADMIN_BODY_LIMIT))
+    .with_state(ctx)
+}
+
+/// Top-level resources served by the generic path. `webhooks` has its own handlers (daemon
+/// scope); `machines`, `secrets` and `tokens` are not blueprint resources.
+const TOP_KINDS: &[(&str, Kind)] = &[
+    ("cells", Kind::Cell),
+    ("apps", Kind::App),
+    ("registries", Kind::Registry),
+    ("connections", Kind::Connection),
+    ("autoscaling", Kind::Autoscaling),
+    ("roles", Kind::Role),
+];
+
+fn child_kind(seg: &str) -> crate::Result<Kind> {
+    Ok(match seg {
+        "pods" => Kind::Pod,
+        "jobs" => Kind::Job,
+        "crons" => Kind::Cron,
+        "routes" => Kind::Route,
+        "volumes" => Kind::Volume,
+        _ => return Err(Error::not_found(format!("no resource collection {seg:?}"))),
+    })
+}
+
+// ───────────────────────────── auth middleware ─────────────────────────────
+
+static NEXT_VOTER: AtomicUsize = AtomicUsize::new(0);
+const KEEPALIVE: std::time::Duration = std::time::Duration::from_secs(15);
+
+async fn admin_auth(
+    State(ctx): State<ApiContext>,
+    req: Request<Body>,
+    next: Next,
+) -> Response<Body> {
+    match authenticate(&ctx, req).await {
+        Ok(Ok(req)) => next.run(req).await,
+        Ok(Err(relayed)) => relayed,
+        Err(e) => ApiError(e).into_response(),
+    }
+}
+
+/// `Ok(Ok(req))`: serve here with a [`Caller`]; `Ok(Err(resp))`: relayed from a voter.
+async fn authenticate(
+    ctx: &ApiContext,
+    mut req: Request<Body>,
+) -> crate::Result<std::result::Result<Request<Body>, Response<Body>>> {
+    let conn = req
+        .extensions()
+        .get::<ConnectInfo<ConnInfo>>()
+        .map(|c| c.0.clone());
+    let forwarded = req.extensions().get::<PeerMachine>().is_some();
+    let local = !forwarded && conn.as_ref().is_some_and(|c| c.is_local_socket());
+    let path = req.uri().path().to_string();
+    let bearer = http::bearer(req.headers())?;
+
+    if path.starts_with("/v1/local/") {
+        if !local {
+            return Err(Error::forbidden("only on the local Unix socket"));
+        }
+        req.extensions_mut().insert(Caller(Principal::Local));
+        if path.starts_with("/v1/local/webhooks") {
+            req.extensions_mut().insert(DaemonScope);
+        }
+        return Ok(Ok(req));
+    }
+    // Daemon-scope webhooks live in this daemon's local.db: served here, never forwarded.
+    if local && path.starts_with("/v1/webhooks") {
+        let (parts, body) = req.into_parts();
+        let bytes = http::read_body(body, http::ADMIN_BODY_LIMIT).await?;
+        let q = query_map(parts.uri.query());
+        let daemon = q.get("scope").is_some_and(|s| s == "daemon")
+            || serde_json::from_slice::<Value>(&bytes)
+                .ok()
+                .and_then(|v| {
+                    v.get("scope")
+                        .and_then(|s| s.as_str())
+                        .map(|s| s == "daemon")
+                })
+                .unwrap_or(false)
+            || (parts.method != Method::POST || path != "/v1/webhooks")
+                && daemon_webhook_named(ctx, &path);
+        req = Request::from_parts(parts, Body::from(bytes));
+        if daemon || ctx.cluster.is_none() {
+            req.extensions_mut().insert(Caller(Principal::Local));
+            req.extensions_mut().insert(DaemonScope);
+            return Ok(Ok(req));
+        }
+    }
+    let Some(cluster) = &ctx.cluster else {
+        return Err(Error::unavailable(
+            "this daemon is not initialised: run `nca init` or `nca join`",
+        ));
+    };
+    if cluster.state.is_none() {
+        // A plain member holds no state: relay to a voter.
+        if forwarded {
+            return Err(Error::unavailable("this machine is not a voter"));
+        }
+        if !local && bearer.is_none() {
+            return Err(Error::unauthenticated("a bearer token is required"));
+        }
+        return Ok(Err(relay_to_voter(ctx, cluster, req).await?));
+    }
+    let state = cluster
+        .state
+        .as_ref()
+        .ok_or_else(|| Error::unavailable("no state"))?;
+    if path == "/v1/join" {
+        // The join handler checks and charges the token itself (rule "Join": a retry with
+        // an expired or used-up token still gets its identity back).
+        if bearer.is_none() {
+            return Err(Error::unauthenticated("a join token is required"));
+        }
+        req.extensions_mut().insert(Caller(Principal::Token {
+            id: TokenId("join".into()),
+            role: AuthRole::Join,
+        }));
+        return Ok(Ok(req));
+    }
+    let principal = match bearer {
+        Some(b) => crate::auth::verify_bearer(state, &b, now_ms())?,
+        None if local || forwarded => Principal::Local,
+        None => return Err(Error::unauthenticated("a bearer token is required")),
+    };
+    let read_only =
+        matches!(*req.method(), Method::GET | Method::HEAD) || path == "/v1/blueprint/plan";
+    let access = if read_only {
+        Access::Read
+    } else {
+        Access::Write
+    };
+    crate::auth::authorize(&principal, access)?;
+    req.extensions_mut().insert(Caller(principal));
+    Ok(Ok(req))
+}
+
+#[derive(Clone, Copy, Debug)]
+struct DaemonScope;
+
+fn daemon_webhook_named(ctx: &ApiContext, path: &str) -> bool {
+    let name = path
+        .trim_start_matches("/v1/webhooks/")
+        .split(['/', ':'])
+        .next()
+        .unwrap_or("");
+    !name.is_empty()
+        && path.starts_with("/v1/webhooks/")
+        && crate::webhooks::daemon_get(&ctx.local, name)
+            .ok()
+            .flatten()
+            .is_some()
+}
+
+/// Voters a member may relay to: `local.db` identity key `voters`, JSON list of addresses.
+fn voter_addrs(ctx: &ApiContext) -> Vec<std::net::SocketAddr> {
+    ctx.local
+        .get("voters")
+        .ok()
+        .flatten()
+        .and_then(|b| serde_json::from_slice(&b).ok())
+        .unwrap_or_default()
+}
+
+async fn relay_to_voter(
+    ctx: &ApiContext,
+    cluster: &crate::NodeCluster,
+    req: Request<Body>,
+) -> crate::Result<Response<Body>> {
+    let voters = voter_addrs(ctx);
+    if voters.is_empty() {
+        return Err(Error::unavailable("no voter known to relay to"));
+    }
+    let (parts, body) = req.into_parts();
+    let body = http::read_body(body, http::ADMIN_BODY_LIMIT).await?;
+    let start = NEXT_VOTER.fetch_add(1, Ordering::Relaxed);
+    // Reads may try every voter; a write goes to one, so it is never sent twice.
+    let tries = if parts.method == Method::GET {
+        voters.len()
+    } else {
+        1
+    };
+    let mut last = Error::unavailable("no voter reachable");
+    for i in 0..tries {
+        let addr = voters[(start + i) % voters.len()];
+        let pq = parts
+            .uri
+            .path_and_query()
+            .map(|p| p.as_str())
+            .unwrap_or("/");
+        match forward_to(
+            ctx,
+            cluster,
+            addr,
+            &parts.method,
+            pq,
+            &parts.headers,
+            body.clone(),
+        )
+        .await
+        {
+            Ok(r) => return Ok(r),
+            Err(e) => last = e,
+        }
+    }
+    Err(last)
+}
+
+/// Sends an admin request to another daemon's `/peer/v1/admin` and relays the answer.
+async fn forward_to(
+    ctx: &ApiContext,
+    cluster: &crate::NodeCluster,
+    addr: std::net::SocketAddr,
+    method: &Method,
+    path_and_query: &str,
+    headers: &HeaderMap,
+    body: Bytes,
+) -> crate::Result<Response<Body>> {
+    let uri = format!("/peer/v1/admin{path_and_query}");
+    let mut b = Request::builder()
+        .method(method.clone())
+        .uri(uri)
+        .header(header::HOST, addr.to_string());
+    for name in [
+        header::AUTHORIZATION,
+        header::IF_MATCH,
+        header::CONTENT_TYPE,
+        header::ACCEPT,
+    ] {
+        if let Some(v) = headers.get(&name) {
+            b = b.header(name, v.clone());
+        }
+    }
+    if let Some(v) = headers.get("idempotency-key") {
+        b = b.header("idempotency-key", v.clone());
+    }
+    let req = b
+        .body(http_body_util::Full::new(body))
+        .map_err(|e| Error::invalid(format!("request: {e}")))?;
+    let tls = http::peer_tls(cluster, addr)?;
+    let timeout = ctx.cfg.propose_timeout + ctx.cfg.view_poll_timeout;
+    let resp = http::send(addr, Some(tls), req, timeout).await?;
+    Ok(http::relay(resp))
+}
+
+// ───────────────────────────── request extractor ─────────────────────────────
+
+/// One admin request: caller, headers, query and the whole body (size-limited).
+pub struct Req {
+    pub caller: Caller,
+    pub method: Method,
+    pub path: String,
+    pub headers: HeaderMap,
+    pub q: HashMap<String, String>,
+    pub body: Bytes,
+    daemon_scope: bool,
+}
+
+impl FromRequest<ApiContext> for Req {
+    type Rejection = ApiError;
+    async fn from_request(req: Request<Body>, _s: &ApiContext) -> Result<Self, ApiError> {
+        let (parts, body) = req.into_parts();
+        let caller = parts
+            .extensions
+            .get::<Caller>()
+            .cloned()
+            .ok_or_else(|| Error::unauthenticated("no caller"))?;
+        let daemon_scope = parts.extensions.get::<DaemonScope>().is_some();
+        let body = http::read_body(body, http::ADMIN_BODY_LIMIT).await?;
+        Ok(Req {
+            caller,
+            method: parts.method,
+            path: parts.uri.path().to_string(),
+            q: query_map(parts.uri.query()),
+            headers: parts.headers,
+            body,
+            daemon_scope,
+        })
+    }
+}
+
+impl Req {
+    fn key(&self) -> crate::Result<Option<IdempotencyKey>> {
+        http::idempotency_key(
+            &self.headers,
+            &self.caller.token_id(),
+            &self.method,
+            &self.path,
+            &self.body,
+        )
+    }
+    fn json<T: serde::de::DeserializeOwned>(&self) -> crate::Result<T> {
+        parse_body(&self.body)
+    }
+    /// The body as JSON, or `{}` when empty.
+    fn json_or_empty(&self) -> crate::Result<Value> {
+        if self.body.iter().all(|b| b.is_ascii_whitespace()) {
+            Ok(json!({}))
+        } else {
+            parse_body(&self.body)
+        }
+    }
+}
+
+// ───────────────────────────── shared helpers ─────────────────────────────
+
+struct Voter<'a> {
+    cluster: &'a crate::NodeCluster,
+    state: &'a StateReader,
+    raft: &'a crate::raft::RaftHandle,
+}
+
+fn voter(ctx: &ApiContext) -> crate::Result<Voter<'_>> {
+    let cluster = ctx
+        .cluster
+        .as_ref()
+        .ok_or_else(|| Error::unavailable("this daemon is not initialised"))?;
+    match (&cluster.state, &cluster.raft) {
+        (Some(state), Some(raft)) => Ok(Voter {
+            cluster,
+            state,
+            raft,
+        }),
+        _ => Err(Error::unavailable("this machine is not a voter")),
+    }
+}
+
+/// Proposes one command; a command `apply` rejected comes back as its error.
+async fn propose(
+    v: &Voter<'_>,
+    command: Command,
+    key: Option<IdempotencyKey>,
+) -> crate::Result<Value> {
+    let outcome = v.raft.propose(command, key).await??;
+    outcome_json(outcome)
+}
+
+fn outcome_json(o: Outcome) -> crate::Result<Value> {
+    match o {
+        Outcome::Replayed { response } => {
+            // The stored response of the first commit of this key.
+            if let Some(e) = response.get("Err") {
+                let e: Error = serde_json::from_value(e.clone())
+                    .unwrap_or_else(|_| Error::conflict("replayed request failed"));
+                return Err(e);
+            }
+            if let Some(o) = response.get("Ok") {
+                return Ok(o.clone());
+            }
+            Ok(response)
+        }
+        o => Ok(serde_json::to_value(o).map_err(|e| Error::internal(e))?),
+    }
+}
+
+fn page_json<T: serde::Serialize>(page: &Page<T>) -> Value {
+    json!({ "items": page.items, "next_page_token": page.next_page_token })
+}
+
+fn split_action(seg: &str) -> (&str, Option<&str>) {
+    match seg.rsplit_once(':') {
+        Some((n, a)) => (n, Some(a)),
+        None => (seg, None),
+    }
+}
+
+fn check_dns_name(name: &str) -> crate::Result<()> {
+    let ok = !name.is_empty()
+        && name.len() <= 63
+        && name
+            .bytes()
+            .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-')
+        && !name.starts_with('-')
+        && !name.ends_with('-');
+    if ok {
+        Ok(())
+    } else {
+        Err(Error::invalid(format!(
+            "bad name {name:?}: lower-case letters, digits and '-', at most 63"
+        )))
+    }
+}
+
+fn check_name(name: &str) -> crate::Result<()> {
+    let ok = !name.is_empty()
+        && name.len() <= 128
+        && name
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_' | b'.'));
+    if ok {
+        Ok(())
+    } else {
+        Err(Error::invalid(format!(
+            "bad name {name:?}: letters, digits, '-', '_' and '.', at most 128"
+        )))
+    }
+}
+
+/// Validates a resource spec and normalises it into the stored form. Returns its name.
+fn validate_spec(
+    kind: Kind,
+    app: Option<&str>,
+    path_name: Option<&str>,
+    spec: Value,
+) -> crate::Result<(String, Value)> {
+    fn named(n: &mut String, path_name: Option<&str>) -> crate::Result<()> {
+        match path_name {
+            Some(p) if n.is_empty() => *n = p.to_string(),
+            Some(p) if n != p => {
+                return Err(Error::invalid(format!(
+                    "the body names {n:?} but the path names {p:?}"
+                )));
+            }
+            _ => {}
+        }
+        Ok(())
+    }
+    macro_rules! typed {
+        ($t:ty, $check:expr, $fix:expr) => {{
+            let mut s: $t = serde_json::from_value(spec)
+                .map_err(|e| Error::invalid(format!("{} spec: {e}", kind.as_str())))?;
+            named(&mut s.name, path_name)?;
+            $check(&s.name)?;
+            $fix(&mut s)?;
+            let name = s.name.clone();
+            (name, serde_json::to_value(&s).map_err(Error::internal)?)
+        }};
+    }
+    fn none<T>(_: &mut T) -> crate::Result<()> {
+        Ok(())
+    }
+    let out = match kind {
+        Kind::Cell => typed!(Cell, check_dns_name, none),
+        Kind::App => typed!(App, check_dns_name, |a: &mut App| -> crate::Result<()> {
+            a.stopped = false;
+            Ok(())
+        }),
+        Kind::Pod => typed!(Pod, check_dns_name, |p: &mut Pod| -> crate::Result<()> {
+            if p.image.trim().is_empty() {
+                return Err(Error::invalid("pod image is required"));
+            }
+            if p.replicas > 100_000 {
+                return Err(Error::invalid("replicas too large"));
+            }
+            p.stopped = false;
+            Ok(())
+        }),
+        Kind::Registry => typed!(
+            Registry,
+            check_name,
+            |r: &mut Registry| -> crate::Result<()> {
+                if r.url.trim().is_empty() {
+                    return Err(Error::invalid("registry url is required"));
+                }
+                Ok(())
+            }
+        ),
+        Kind::Route => typed!(Route, check_name, |r: &mut Route| -> crate::Result<()> {
+            r.app = None;
+            if r.domain.is_empty() || r.target.is_empty() {
+                return Err(Error::invalid("route domain and target are required"));
+            }
+            Ok(())
+        }),
+        Kind::Volume => typed!(Volume, check_name, |v: &mut Volume| -> crate::Result<()> {
+            v.app = None;
+            if let Some(s) = &v.size {
+                parse_bytes(s)?;
+            }
+            Ok(())
+        }),
+        Kind::Job => typed!(Job, check_name, |j: &mut Job| -> crate::Result<()> {
+            j.app = None;
+            if j.image.trim().is_empty() {
+                return Err(Error::invalid("job image is required"));
+            }
+            if let Some(t) = &j.timeout {
+                parse_duration(t)?;
+            }
+            Ok(())
+        }),
+        Kind::Cron => typed!(Cron, check_name, |c: &mut Cron| -> crate::Result<()> {
+            c.app = None;
+            if c.schedule.trim().is_empty() || c.job.is_empty() {
+                return Err(Error::invalid("cron schedule and job are required"));
+            }
+            Ok(())
+        }),
+        Kind::Webhook => typed!(
+            Webhook,
+            check_name,
+            |w: &mut Webhook| -> crate::Result<()> { check_webhook(w) }
+        ),
+        Kind::Autoscaling => typed!(MachineAutoscaling, check_name, none),
+        Kind::Role => typed!(AuthRoleSpec, check_name, none),
+        Kind::Connection => {
+            let mut c: Connection = serde_json::from_value(spec)
+                .map_err(|e| Error::invalid(format!("connection spec: {e}")))?;
+            if c.source.is_empty() || c.target.is_empty() {
+                return Err(Error::invalid("connection source and target are required"));
+            }
+            let name = c
+                .name
+                .clone()
+                .unwrap_or_else(|| format!("{}->{}", c.source, c.target));
+            if let Some(p) = path_name {
+                if p != name {
+                    return Err(Error::invalid(
+                        "the body and the path name different connections",
+                    ));
+                }
+            }
+            if name.len() > 300 || name.chars().any(|ch| ch.is_control() || ch.is_whitespace()) {
+                return Err(Error::invalid("bad connection name"));
+            }
+            c.name = Some(name.clone());
+            (name, serde_json::to_value(&c).map_err(Error::internal)?)
+        }
+        Kind::Cluster => return Err(Error::forbidden("cluster settings are written by nca init")),
+    };
+    let _ = app;
+    Ok(out)
+}
+
+type AuthRoleSpec = crate::types::Role;
+
+pub fn check_webhook(w: &mut Webhook) -> crate::Result<()> {
+    let uri: axum::http::Uri = w
+        .url
+        .parse()
+        .map_err(|_| Error::invalid("webhook url is not a URL"))?;
+    if !matches!(uri.scheme_str(), Some("http") | Some("https")) || uri.host().is_none() {
+        return Err(Error::invalid(
+            "webhook url must be http:// or https:// with a host",
+        ));
+    }
+    for e in &w.events {
+        let known = event_type::ALL.contains(&e.as_str())
+            || e.strip_suffix(".*").is_some_and(|s| {
+                event_type::ALL
+                    .iter()
+                    .any(|t| t.starts_with(&format!("{s}.")))
+            })
+            || e == "*";
+        if !known {
+            return Err(Error::invalid(format!("unknown event type {e:?}")));
+        }
+    }
+    Ok(())
+}
+
+/// An app with nested children is merged into the current blueprint and applied as one
+/// entry, conditional on the revision it read (G20).
+async fn put_app_with_children(
+    v: &Voter<'_>,
+    app: App,
+    key: Option<IdempotencyKey>,
+) -> crate::Result<Value> {
+    let (rev, mut bp) = v.state.blueprint()?;
+    match bp.apps.iter_mut().find(|a| a.name == app.name) {
+        Some(slot) => *slot = app,
+        None => bp.apps.push(app),
+    }
+    propose(
+        v,
+        Command::ApplyBlueprint {
+            blueprint: bp,
+            expected_revision: Some(rev),
+            prune: false,
+        },
+        key,
+    )
+    .await
+}
+
+fn row_json(r: &ResourceRow) -> Value {
+    json!({
+        "kind": r.kind, "app": r.app, "name": r.name,
+        "generation": r.generation, "spec": r.spec,
+    })
+}
+
+// ───────────────────────────── cluster ─────────────────────────────
+
+async fn status(State(ctx): State<ApiContext>, _r: Req) -> ApiResult {
+    let v = voter(&ctx)?;
+    let snap = v.state.snapshot()?;
+    let settings = snap
+        .settings
+        .clone()
+        .ok_or_else(|| Error::unavailable("cluster settings not committed yet"))?;
+    let body = super::ClusterStatus {
+        id: settings.id,
+        name: settings.name,
+        revision: snap.revision,
+        leader: v.raft.leader().map(|l| l.id),
+        voters: v.raft.membership().voters,
+        machines: snap.machines.len() as u64,
+        pods: snap.pods.len() as u64,
+        instances: snap.allocations.len() as u64,
+    };
+    ok(&body)
+}
+
+fn add(a: &mut Quantity, b: &Quantity) {
+    a.cpu_milli = a.cpu_milli.saturating_add(b.cpu_milli);
+    a.memory_bytes = a.memory_bytes.saturating_add(b.memory_bytes);
+    a.disk_bytes = a.disk_bytes.saturating_add(b.disk_bytes);
+    a.gpu = a.gpu.saturating_add(b.gpu);
+}
+
+async fn resources(State(ctx): State<ApiContext>, _r: Req) -> ApiResult {
+    let v = voter(&ctx)?;
+    let snap = v.state.snapshot()?;
+    let mut out = super::ClusterResources::default();
+    for m in &snap.machines {
+        add(&mut out.capacity, &m.info.capacity);
+        add(&mut out.allocatable, &m.info.allocatable);
+    }
+    for a in &snap.allocations {
+        add(
+            &mut out.allocated,
+            &Quantity {
+                cpu_milli: a.cpu_milli,
+                memory_bytes: a.memory_bytes,
+                disk_bytes: 0,
+                gpu: 0,
+            },
+        );
+    }
+    out.available = Quantity {
+        cpu_milli: out
+            .allocatable
+            .cpu_milli
+            .saturating_sub(out.allocated.cpu_milli),
+        memory_bytes: out
+            .allocatable
+            .memory_bytes
+            .saturating_sub(out.allocated.memory_bytes),
+        disk_bytes: out
+            .allocatable
+            .disk_bytes
+            .saturating_sub(out.allocated.disk_bytes),
+        gpu: out.allocatable.gpu.saturating_sub(out.allocated.gpu),
+    };
+    ok(&out)
+}
+
+async fn metrics(State(ctx): State<ApiContext>, _r: Req) -> ApiResult {
+    let v = voter(&ctx)?;
+    let (usage, custom) = {
+        let m = ctx
+            .metrics
+            .lock()
+            .map_err(|_| Error::internal("metrics lock poisoned"))?;
+        let usage: Vec<Value> = m
+            .usage
+            .iter()
+            .map(|(i, u)| json!({"instance": i, "usage": u}))
+            .collect();
+        let custom: Vec<Value> = m
+            .custom
+            .iter()
+            .map(|((a, p, n), (val, at))| json!({"app": a, "pod": p, "name": n, "value": val, "at": at}))
+            .collect();
+        (usage, custom)
+    };
+    ok(&json!({
+        "applied": v.state.applied(),
+        "leader": v.raft.leader().map(|l| l.id),
+        "instances": usage,
+        "custom": custom,
+    }))
+}
+
+async fn join(State(ctx): State<ApiContext>, r: Req) -> ApiResult {
+    let v = voter(&ctx)?;
+    let bearer = http::bearer(&r.headers)?
+        .ok_or_else(|| Error::unauthenticated("a join token is required"))?;
+    let req: crate::cluster::JoinRequest = r.json()?;
+    let resp = crate::cluster::handle_join(v.cluster, &bearer, req).await?;
+    ok(&resp)
+}
+
+// ───────────────────────────── blueprint ─────────────────────────────
+
+#[derive(serde::Deserialize)]
+struct ApplyWrapper {
+    blueprint: Blueprint,
+    #[serde(default)]
+    prune: bool,
+    #[serde(default)]
+    expected_revision: Option<u64>,
+}
+
+/// The body is the blueprint JSON itself (with `?prune=1`), or
+/// `{"blueprint": ..., "prune": bool, "expected_revision": n}`.
+fn parse_apply(r: &Req) -> crate::Result<(Blueprint, bool, Option<u64>)> {
+    let v: Value = r.json()?;
+    let (bp, prune, expected) = if v.get("blueprint").is_some() {
+        let w: ApplyWrapper =
+            serde_json::from_value(v).map_err(|e| Error::invalid(format!("blueprint: {e}")))?;
+        (w.blueprint, w.prune, w.expected_revision)
+    } else {
+        let bp: Blueprint =
+            serde_json::from_value(v).map_err(|e| Error::invalid(format!("blueprint: {e}")))?;
+        (bp, false, None)
+    };
+    let prune = prune || flag(&r.q, "prune");
+    let expected = if_match(&r.headers)?.or(expected);
+    validate_blueprint(&bp)?;
+    Ok((bp, prune, expected))
+}
+
+fn validate_blueprint(bp: &Blueprint) -> crate::Result<()> {
+    for c in &bp.cells {
+        check_dns_name(&c.name)?;
+    }
+    for a in &bp.apps {
+        check_dns_name(&a.name)?;
+        for p in &a.pods {
+            check_dns_name(&p.name)?;
+            if p.image.trim().is_empty() {
+                return Err(Error::invalid(format!(
+                    "pod {}/{}: image is required",
+                    a.name, p.name
+                )));
+            }
+        }
+        for n in a
+            .volumes
+            .iter()
+            .map(|x| &x.name)
+            .chain(a.routes.iter().map(|x| &x.name))
+            .chain(a.jobs.iter().map(|x| &x.name))
+            .chain(a.crons.iter().map(|x| &x.name))
+        {
+            check_name(n)?;
+        }
+    }
+    for w in &bp.webhooks {
+        check_webhook(&mut w.clone())?;
+    }
+    Ok(())
+}
+
+async fn blueprint_get(State(ctx): State<ApiContext>, _r: Req) -> ApiResult {
+    let v = voter(&ctx)?;
+    let (rev, bp) = v.state.blueprint()?;
+    let mut resp = http::json_response(StatusCode::OK, &bp);
+    if let Ok(h) = HeaderValue::from_str(&format!("\"{rev}\"")) {
+        resp.headers_mut().insert(header::ETAG, h);
+    }
+    if let Ok(h) = HeaderValue::from_str(&rev.to_string()) {
+        resp.headers_mut().insert("x-nca-revision", h);
+    }
+    Ok(resp)
+}
+
+async fn blueprint_put(State(ctx): State<ApiContext>, r: Req) -> ApiResult {
+    let v = voter(&ctx)?;
+    let (blueprint, prune, expected_revision) = parse_apply(&r)?;
+    let out = propose(
+        &v,
+        Command::ApplyBlueprint {
+            blueprint,
+            expected_revision,
+            prune,
+        },
+        r.key()?,
+    )
+    .await?;
+    ok(&out)
+}
+
+/// Every resource of a blueprint, keyed `(kind, app, name)`, in its stored form.
+fn flatten(bp: &Blueprint) -> BTreeMap<(Kind, String, String), Value> {
+    let mut m = BTreeMap::new();
+    let mut put = |k: Kind, app: &str, name: String, v: Value| {
+        m.insert((k, app.to_string(), name), v);
+    };
+    let val = |x: &dyn erased::Ser| x.value();
+    for c in &bp.cells {
+        put(Kind::Cell, "", c.name.clone(), val(c));
+    }
+    for a in &bp.apps {
+        let mut bare = a.clone();
+        bare.pods.clear();
+        bare.volumes.clear();
+        bare.connections.clear();
+        bare.routes.clear();
+        bare.jobs.clear();
+        bare.crons.clear();
+        put(Kind::App, "", a.name.clone(), val(&bare));
+        for p in &a.pods {
+            put(Kind::Pod, &a.name, p.name.clone(), val(p));
+        }
+        for x in &a.volumes {
+            put(Kind::Volume, &a.name, x.name.clone(), val(x));
+        }
+        for x in &a.routes {
+            put(Kind::Route, &a.name, x.name.clone(), val(x));
+        }
+        for x in &a.jobs {
+            put(Kind::Job, &a.name, x.name.clone(), val(x));
+        }
+        for x in &a.crons {
+            put(Kind::Cron, &a.name, x.name.clone(), val(x));
+        }
+        for c in &a.connections {
+            let n = c
+                .name
+                .clone()
+                .unwrap_or_else(|| format!("{}->{}", c.source, c.target));
+            put(Kind::Connection, "", n, val(c));
+        }
+    }
+    for c in &bp.connections {
+        let n = c
+            .name
+            .clone()
+            .unwrap_or_else(|| format!("{}->{}", c.source, c.target));
+        put(Kind::Connection, "", n, val(c));
+    }
+    let app_of = |a: &Option<String>| a.clone().unwrap_or_default();
+    for x in &bp.routes {
+        put(Kind::Route, &app_of(&x.app), x.name.clone(), val(x));
+    }
+    for x in &bp.volumes {
+        put(Kind::Volume, &app_of(&x.app), x.name.clone(), val(x));
+    }
+    for x in &bp.jobs {
+        put(Kind::Job, &app_of(&x.app), x.name.clone(), val(x));
+    }
+    for x in &bp.crons {
+        put(Kind::Cron, &app_of(&x.app), x.name.clone(), val(x));
+    }
+    for x in &bp.registries {
+        put(Kind::Registry, "", x.name.clone(), val(x));
+    }
+    for x in &bp.webhooks {
+        put(Kind::Webhook, "", x.name.clone(), val(x));
+    }
+    for x in &bp.autoscaling {
+        put(Kind::Autoscaling, "", x.name.clone(), val(x));
+    }
+    m
+}
+
+mod erased {
+    pub trait Ser {
+        fn value(&self) -> serde_json::Value;
+    }
+    impl<T: serde::Serialize> Ser for T {
+        fn value(&self) -> serde_json::Value {
+            serde_json::to_value(self).unwrap_or(serde_json::Value::Null)
+        }
+    }
+}
+
+async fn blueprint_plan(State(ctx): State<ApiContext>, r: Req) -> ApiResult {
+    let v = voter(&ctx)?;
+    let (bp, prune, _) = parse_apply(&r)?;
+    let (rev, current) = v.state.blueprint()?;
+    let old = flatten(&current);
+    let new = flatten(&bp);
+    let mut changes = Vec::new();
+    for (k, nv) in &new {
+        let name = if k.1.is_empty() {
+            k.2.clone()
+        } else {
+            format!("{}/{}", k.1, k.2)
+        };
+        match old.get(k) {
+            None => changes.push(json!({"action": "create", "kind": k.0, "name": name, "diff": {"after": nv}})),
+            Some(ov) if ov != nv => changes.push(
+                json!({"action": "update", "kind": k.0, "name": name, "diff": {"before": ov, "after": nv}}),
+            ),
+            Some(_) => {}
+        }
+    }
+    for (k, ov) in &old {
+        if new.contains_key(k) {
+            continue;
+        }
+        let name = if k.1.is_empty() {
+            k.2.clone()
+        } else {
+            format!("{}/{}", k.1, k.2)
+        };
+        let retained_volume =
+            k.0 == Kind::Volume && ov.get("retain").and_then(Value::as_bool).unwrap_or(true);
+        let action = if !prune {
+            "keep"
+        } else if retained_volume {
+            "retain"
+        } else {
+            "delete"
+        };
+        changes.push(json!({"action": action, "kind": k.0, "name": name, "diff": {"before": ov}}));
+    }
+    ok(&json!({"revision": rev, "prune": prune, "changes": changes}))
+}
+
+#[derive(serde::Deserialize)]
+struct RollbackBody {
+    revision: u64,
+    #[serde(default)]
+    expected_revision: Option<u64>,
+}
+
+async fn blueprint_rollback(State(ctx): State<ApiContext>, r: Req) -> ApiResult {
+    let v = voter(&ctx)?;
+    let b: RollbackBody = r.json()?;
+    let expected_revision = if_match(&r.headers)?.or(b.expected_revision);
+    let out = propose(
+        &v,
+        Command::Rollback {
+            revision: b.revision,
+            expected_revision,
+        },
+        r.key()?,
+    )
+    .await?;
+    ok(&out)
+}
+
+async fn blueprint_history(State(ctx): State<ApiContext>, r: Req) -> ApiResult {
+    let v = voter(&ctx)?;
+    let page = v.state.revisions(&page_request(&ctx.cfg, &r.q)?)?;
+    let items: Vec<Value> = page
+        .items
+        .iter()
+        .map(|x| json!({"revision": x.id, "created_at": x.created_at, "blueprint": x.blueprint}))
+        .collect();
+    ok(&json!({"items": items, "next_page_token": page.next_page_token}))
+}
+
+// ───────────────────────────── generic top-level resources ─────────────────────────────
+
+async fn top_list(State(ctx): State<ApiContext>, kind: Kind, r: Req) -> ApiResult {
+    let v = voter(&ctx)?;
+    let page = v
+        .state
+        .resources(kind, None, &page_request(&ctx.cfg, &r.q)?)?;
+    let items: Vec<Value> = page.items.iter().map(row_json).collect();
+    ok(&json!({"items": items, "next_page_token": page.next_page_token}))
+}
+
+async fn top_get(
+    State(ctx): State<ApiContext>,
+    kind: Kind,
+    Path(name): Path<String>,
+    _r: Req,
+) -> ApiResult {
+    let v = voter(&ctx)?;
+    let row = v
+        .state
+        .resource(kind, None, &name)?
+        .ok_or_else(|| Error::not_found(format!("{} {name:?} not found", kind.as_str())))?;
+    ok(&row_json(&row))
+}
+
+async fn top_create(State(ctx): State<ApiContext>, kind: Kind, r: Req) -> ApiResult {
+    write_resource(&ctx, kind, None, None, &r).await
+}
+
+async fn top_put(
+    State(ctx): State<ApiContext>,
+    kind: Kind,
+    Path(name): Path<String>,
+    r: Req,
+) -> ApiResult {
+    write_resource(&ctx, kind, None, Some(&name), &r).await
+}
+
+async fn write_resource(
+    ctx: &ApiContext,
+    kind: Kind,
+    app: Option<&str>,
+    path_name: Option<&str>,
+    r: &Req,
+) -> ApiResult {
+    let v = voter(ctx)?;
+    let body: Value = r.json()?;
+    if kind == Kind::App {
+        let full: App = serde_json::from_value(body.clone())
+            .map_err(|e| Error::invalid(format!("app spec: {e}")))?;
+        let has_children = !(full.pods.is_empty()
+            && full.volumes.is_empty()
+            && full.connections.is_empty()
+            && full.routes.is_empty()
+            && full.jobs.is_empty()
+            && full.crons.is_empty());
+        if has_children {
+            let mut full = full;
+            if let Some(p) = path_name {
+                if full.name.is_empty() {
+                    full.name = p.to_string();
+                } else if full.name != p {
+                    return Err(Error::invalid("the body and the path name different apps").into());
+                }
+            }
+            validate_blueprint(&Blueprint {
+                apps: vec![full.clone()],
+                ..Default::default()
+            })?;
+            let out = put_app_with_children(&v, full, r.key()?).await?;
+            return ok(&out);
+        }
+    }
+    if let Some(a) = app {
+        if v.state.resource(Kind::App, None, a)?.is_none() {
+            return Err(Error::not_found(format!("app {a:?} not found")).into());
+        }
+    }
+    let (name, spec) = validate_spec(kind, app, path_name, body)?;
+    let expected_generation = if path_name.is_some() {
+        if_match(&r.headers)?
+    } else {
+        None
+    };
+    let key = r.key()?;
+    let out = propose(
+        &v,
+        Command::PutResource {
+            kind,
+            app: app.map(str::to_string),
+            name: name.clone(),
+            spec,
+            expected_generation,
+        },
+        key.clone(),
+    )
+    .await?;
+    // `app.jobs.create(job)` defines the job and starts a run of it.
+    if kind == Kind::Job && r.method == Method::POST {
+        if let Some(a) = app {
+            let run = start_run(&v, a, &name, derived_key(&key, "run")).await?;
+            return ok(&json!({"id": run, "job": name, "state": "pending", "result": out}));
+        }
+    }
+    ok(&out)
+}
+
+async fn start_run(
+    v: &Voter<'_>,
+    app: &str,
+    job: &str,
+    key: Option<IdempotencyKey>,
+) -> crate::Result<String> {
+    let run = JobRunId(uuid::Uuid::new_v4().to_string());
+    propose(
+        v,
+        Command::RecordJobAttempt {
+            app: app.to_string(),
+            job: job.to_string(),
+            run: run.clone(),
+            attempt: 1,
+            state: JobRunState::Pending,
+            machine: None,
+            cron: None,
+        },
+        key,
+    )
+    .await?;
+    Ok(run.0)
+}
+
+async fn top_delete(
+    State(ctx): State<ApiContext>,
+    kind: Kind,
+    Path(name): Path<String>,
+    r: Req,
+) -> ApiResult {
+    let v = voter(&ctx)?;
+    let out = propose(
+        &v,
+        Command::DeleteResource {
+            kind,
+            app: None,
+            name,
+        },
+        r.key()?,
+    )
+    .await?;
+    ok(&out)
+}
+
+async fn top_action(
+    State(ctx): State<ApiContext>,
+    kind: Kind,
+    Path(seg): Path<String>,
+    r: Req,
+) -> ApiResult {
+    let v = voter(&ctx)?;
+    let (name, action) = split_action(&seg);
+    let key = r.key()?;
+    let cmd = match (kind, action) {
+        (Kind::App, Some(a @ ("start" | "stop"))) => Command::SetStopped {
+            app: name.to_string(),
+            pod: None,
+            stopped: a == "stop",
+        },
+        (Kind::App, Some("restart")) => Command::Restart {
+            app: name.to_string(),
+            pod: None,
+        },
+        (Kind::Autoscaling, Some(a @ ("pause" | "resume"))) => {
+            let row = v
+                .state
+                .resource(kind, None, name)?
+                .ok_or_else(|| Error::not_found(format!("autoscaling {name:?} not found")))?;
+            let mut spec = row.spec.clone();
+            if let Some(o) = spec.as_object_mut() {
+                o.insert("paused".into(), Value::Bool(a == "pause"));
+            }
+            Command::PutResource {
+                kind,
+                app: None,
+                name: name.to_string(),
+                spec,
+                expected_generation: Some(row.generation),
+            }
+        }
+        (Kind::Registry, Some("test")) => {
+            return Err(Error::unavailable("registry test is not shipped in 1.0.0").into());
+        }
+        (Kind::Cell, Some("drain")) => {
+            return Err(Error::unavailable("cell drain is not shipped in 1.0.0").into());
+        }
+        _ => {
+            return Err(Error::not_found(format!("no action {seg:?} on {}", kind.as_str())).into());
+        }
+    };
+    ok(&propose(&v, cmd, key).await?)
+}
+
+async fn not_shipped(_r: Req) -> ApiResult {
+    Err(Error::unavailable("machine autoscaling requests are not shipped in 1.0.0").into())
+}
+
+async fn blueprint_revision(
+    State(ctx): State<ApiContext>,
+    Path(rev): Path<u64>,
+    _r: Req,
+) -> ApiResult {
+    let v = voter(&ctx)?;
+    let row = v
+        .state
+        .revision(rev)?
+        .ok_or_else(|| Error::not_found(format!("revision {rev} not found")))?;
+    ok(&row.blueprint)
+}
+
+/// `cluster.images.resolve(image)`: pulls on this machine and returns the digest.
+async fn image_resolve(State(ctx): State<ApiContext>, r: Req) -> ApiResult {
+    #[derive(serde::Deserialize)]
+    struct ImageBody {
+        image: String,
+    }
+    let b: ImageBody = r.json()?;
+    if b.image.trim().is_empty()
+        || b.image.len() > 512
+        || b.image.chars().any(|c| c.is_whitespace() || c.is_control())
+    {
+        return Err(Error::invalid("bad image reference").into());
+    }
+    let m = ctx
+        .machine
+        .as_ref()
+        .ok_or_else(|| Error::unavailable("this daemon runs no container runtime"))?;
+    let digest = m.runtime.pull(&ImageRef(b.image.clone()), None).await?;
+    ok(&json!({"image": b.image, "digest": digest}))
+}
+
+/// `POST …/pods/{pod}/metrics` (`pod.metrics_push`).
+async fn child_sub_post(
+    State(ctx): State<ApiContext>,
+    Path((app, kind, name, sub)): Path<(String, String, String, String)>,
+    r: Req,
+) -> ApiResult {
+    if kind != "pods" || sub != "metrics" {
+        return Err(Error::not_found(format!("no route {kind}/{name}/{sub}")).into());
+    }
+    let v = voter(&ctx)?;
+    push_metric(&ctx, &v, &app, &name, &r).await
+}
+
+async fn push_metric(ctx: &ApiContext, v: &Voter<'_>, app: &str, pod: &str, r: &Req) -> ApiResult {
+    let b: MetricBody = r.json()?;
+    if !b.value.is_finite() || b.name.is_empty() || b.name.len() > 128 {
+        return Err(Error::invalid("metric needs a name and a finite value").into());
+    }
+    match v.raft.leader() {
+        Some(l) if l.is_self => {
+            let mut m = ctx
+                .metrics
+                .lock()
+                .map_err(|_| Error::internal("metrics lock poisoned"))?;
+            m.custom.insert(
+                (app.to_string(), pod.to_string(), b.name),
+                (b.value, now_ms()),
+            );
+            ok(&json!({"type": "done"}))
+        }
+        // The autoscaler reads leader memory: relay to the leader.
+        Some(l) => Ok(forward_to(
+            ctx,
+            v.cluster,
+            l.addr,
+            &r.method,
+            &r.path,
+            &r.headers,
+            r.body.clone(),
+        )
+        .await?),
+        None => Err(Error::unavailable("no leader").into()),
+    }
+}
+
+/// `…/instances/{n}:restart` and `:drain`: commits a stop intent on the allocation
+/// (rule "Release"); the scheduler places the ordinal again once the machine confirmed.
+async fn instance_action(
+    State(ctx): State<ApiContext>,
+    Path((app, kind, pod, sub, seg)): Path<(String, String, String, String, String)>,
+    r: Req,
+) -> ApiResult {
+    if kind != "pods" || sub != "instances" {
+        return Err(Error::not_found("no such route").into());
+    }
+    let (n, action) = split_action(&seg);
+    if !matches!(action, Some("restart") | Some("drain")) {
+        return Err(Error::not_found(format!("no instance action {seg:?}")).into());
+    }
+    let v = voter(&ctx)?;
+    let instance = InstanceId::new(&app, &pod, super::peer::parse_ordinal(&pod, n)?);
+    let (alloc, _) = host_of(&v, &instance)?;
+    let cmd = Command::Release {
+        instance,
+        generation: alloc.generation,
+        confirmed: false,
+    };
+    ok(&propose(&v, cmd, r.key()?).await?)
+}
+
+async fn networks(_r: Req) -> ApiResult {
+    Err(Error::unavailable(
+        "named networks are deferred past 1.0.0: the app is the network boundary",
+    )
+    .into())
+}
+
+// ───────────────────────────── per-app resources ─────────────────────────────
+
+async fn child_list(
+    State(ctx): State<ApiContext>,
+    Path((app, kind)): Path<(String, String)>,
+    r: Req,
+) -> ApiResult {
+    let kind = child_kind(&kind)?;
+    let v = voter(&ctx)?;
+    let page = v
+        .state
+        .resources(kind, Some(&app), &page_request(&ctx.cfg, &r.q)?)?;
+    let items: Vec<Value> = page.items.iter().map(row_json).collect();
+    ok(&json!({"items": items, "next_page_token": page.next_page_token}))
+}
+
+async fn child_get(
+    State(ctx): State<ApiContext>,
+    Path((app, kind, name)): Path<(String, String, String)>,
+    _r: Req,
+) -> ApiResult {
+    let kind = child_kind(&kind)?;
+    let v = voter(&ctx)?;
+    let row = v
+        .state
+        .resource(kind, Some(&app), &name)?
+        .ok_or_else(|| Error::not_found(format!("{} {app}/{name} not found", kind.as_str())))?;
+    ok(&row_json(&row))
+}
+
+async fn child_create(
+    State(ctx): State<ApiContext>,
+    Path((app, kind)): Path<(String, String)>,
+    r: Req,
+) -> ApiResult {
+    let kind = child_kind(&kind)?;
+    write_resource(&ctx, kind, Some(&app), None, &r).await
+}
+
+async fn child_put(
+    State(ctx): State<ApiContext>,
+    Path((app, kind, name)): Path<(String, String, String)>,
+    r: Req,
+) -> ApiResult {
+    let kind = child_kind(&kind)?;
+    write_resource(&ctx, kind, Some(&app), Some(&name), &r).await
+}
+
+async fn child_delete(
+    State(ctx): State<ApiContext>,
+    Path((app, kind, name)): Path<(String, String, String)>,
+    r: Req,
+) -> ApiResult {
+    let kind = child_kind(&kind)?;
+    let v = voter(&ctx)?;
+    let out = propose(
+        &v,
+        Command::DeleteResource {
+            kind,
+            app: Some(app),
+            name,
+        },
+        r.key()?,
+    )
+    .await?;
+    ok(&out)
+}
+
+#[derive(serde::Deserialize)]
+struct ScaleBody {
+    replicas: u32,
+}
+
+#[derive(serde::Deserialize, Default)]
+#[serde(default)]
+struct PodRollbackBody {
+    revision: Option<u64>,
+}
+
+#[derive(serde::Deserialize)]
+struct MetricBody {
+    name: String,
+    value: f64,
+}
+
+async fn child_action(
+    State(ctx): State<ApiContext>,
+    Path((app, kind, seg)): Path<(String, String, String)>,
+    r: Req,
+) -> ApiResult {
+    let kind = child_kind(&kind)?;
+    let v = voter(&ctx)?;
+    let (name, action) = split_action(&seg);
+    let Some(action) = action else {
+        return Err(Error::invalid(format!("POST needs an action: {seg}:<action>")).into());
+    };
+    let key = r.key()?;
+    let cmd = match (kind, action) {
+        (Kind::Pod, "scale") => {
+            let b: ScaleBody = r.json()?;
+            if b.replicas > 100_000 {
+                return Err(Error::invalid("replicas too large").into());
+            }
+            Command::ScalePod {
+                app,
+                pod: name.to_string(),
+                replicas: b.replicas,
+            }
+        }
+        (Kind::Pod, a @ ("start" | "stop")) => Command::SetStopped {
+            app,
+            pod: Some(name.to_string()),
+            stopped: a == "stop",
+        },
+        (Kind::Pod, "restart") => Command::Restart {
+            app,
+            pod: Some(name.to_string()),
+        },
+        (Kind::Pod, "rollback") => {
+            let b: PodRollbackBody = serde_json::from_value(r.json_or_empty()?)?;
+            pod_rollback(&v, &app, name, b.revision)?
+        }
+        (Kind::Pod, "metrics") => return push_metric(&ctx, &v, &app, name, &r).await,
+        (Kind::Cron, a @ ("pause" | "resume")) => Command::SetCronPaused {
+            cron: format!("{app}/{name}"),
+            paused: a == "pause",
+        },
+        (Kind::Cron, "run") => {
+            let row = v
+                .state
+                .resource(Kind::Cron, Some(&app), name)?
+                .ok_or_else(|| Error::not_found(format!("cron {app}/{name} not found")))?;
+            let cron: Cron = serde_json::from_value(row.spec)
+                .map_err(|e| Error::internal(format!("stored cron: {e}")))?;
+            let run = start_run(&v, &app, &cron.job, key).await?;
+            return ok(&json!({"id": run, "job": cron.job, "state": "pending"}));
+        }
+        (Kind::Job, "run") => {
+            if v.state.resource(Kind::Job, Some(&app), name)?.is_none() {
+                return Err(Error::not_found(format!("job {app}/{name} not found")).into());
+            }
+            let run = start_run(&v, &app, name, key).await?;
+            return ok(&json!({"id": run, "job": name, "state": "pending"}));
+        }
+        (Kind::Job, "cancel") => {
+            // `app.jobs.cancel(id)`: `{id}` is the run id.
+            let snap = v.state.snapshot()?;
+            let latest = snap
+                .active_runs
+                .iter()
+                .filter(|x| x.app == app && x.run.0 == name)
+                .max_by_key(|x| x.attempt)
+                .ok_or_else(|| Error::not_found(format!("no active run {name:?}")))?;
+            Command::RecordJobAttempt {
+                app,
+                job: latest.job.clone(),
+                run: latest.run.clone(),
+                attempt: latest.attempt,
+                state: JobRunState::Cancelled,
+                machine: None,
+                cron: None,
+            }
+        }
+        (Kind::Volume, "resize") => {
+            #[derive(serde::Deserialize)]
+            struct ResizeBody {
+                size: String,
+            }
+            let b: ResizeBody = r.json()?;
+            parse_bytes(&b.size)?;
+            let row = v
+                .state
+                .resource(Kind::Volume, Some(&app), name)?
+                .ok_or_else(|| Error::not_found(format!("volume {app}/{name} not found")))?;
+            let mut spec = row.spec.clone();
+            if let Some(o) = spec.as_object_mut() {
+                o.insert("size".into(), Value::String(b.size));
+            }
+            Command::PutResource {
+                kind,
+                app: Some(app),
+                name: name.to_string(),
+                spec,
+                expected_generation: Some(row.generation),
+            }
+        }
+        _ => {
+            return Err(
+                Error::not_found(format!("no action {action:?} on {}", kind.as_str())).into(),
+            );
+        }
+    };
+    ok(&propose(&v, cmd, key).await?)
+}
+
+/// `pod.rollback(revision=None)`: the pod's spec from `revision`, or from the newest earlier
+/// revision where it differs, committed conditional on the generation read (rule
+/// "Imperative changes"). The current replica count is kept.
+fn pod_rollback(
+    v: &Voter<'_>,
+    app: &str,
+    pod: &str,
+    revision: Option<u64>,
+) -> crate::Result<Command> {
+    let row = v
+        .state
+        .resource(Kind::Pod, Some(app), pod)?
+        .ok_or_else(|| Error::not_found(format!("pod {app}/{pod} not found")))?;
+    let current: Pod = serde_json::from_value(row.spec.clone())
+        .map_err(|e| Error::internal(format!("stored pod: {e}")))?;
+    let find = |bp: &Blueprint| -> Option<Pod> {
+        bp.apps
+            .iter()
+            .find(|a| a.name == app)
+            .and_then(|a| a.pods.iter().find(|p| p.name == pod))
+            .cloned()
+    };
+    let same = |a: &Pod, b: &Pod| {
+        let (mut a, mut b) = (a.clone(), b.clone());
+        a.replicas = 0;
+        b.replicas = 0;
+        a.stopped = false;
+        b.stopped = false;
+        a == b
+    };
+    let target = match revision {
+        Some(rev) => {
+            let r = v
+                .state
+                .revision(rev)?
+                .ok_or_else(|| Error::not_found(format!("revision {rev} not found")))?;
+            find(&r.blueprint).ok_or_else(|| {
+                Error::not_found(format!("pod {app}/{pod} is not in revision {rev}"))
+            })?
+        }
+        None => {
+            let (head, _) = v.state.blueprint()?;
+            let mut found = None;
+            let mut rev = head;
+            let floor = head.saturating_sub(100);
+            while rev > floor && rev > 1 {
+                rev -= 1;
+                if let Some(r) = v.state.revision(rev)? {
+                    if let Some(p) = find(&r.blueprint) {
+                        if !same(&p, &current) {
+                            found = Some(p);
+                            break;
+                        }
+                    }
+                }
+            }
+            found
+                .ok_or_else(|| Error::not_found(format!("no earlier version of pod {app}/{pod}")))?
+        }
+    };
+    let mut spec = target;
+    spec.replicas = current.replicas;
+    spec.stopped = current.stopped;
+    Ok(Command::PutResource {
+        kind: Kind::Pod,
+        app: Some(app.to_string()),
+        name: pod.to_string(),
+        spec: serde_json::to_value(&spec).map_err(Error::internal)?,
+        expected_generation: Some(row.generation),
+    })
+}
+
+async fn child_sub(
+    State(ctx): State<ApiContext>,
+    Path((app, kind, name, sub)): Path<(String, String, String, String)>,
+    r: Req,
+) -> ApiResult {
+    let v = voter(&ctx)?;
+    let page = page_request(&ctx.cfg, &r.q)?;
+    match (kind.as_str(), sub.as_str()) {
+        ("pods", "instances") => {
+            ok(&json!({"items": instances(&v, &app, &name)?, "next_page_token": null}))
+        }
+        ("crons", "history") => {
+            let p = v.state.cron_occurrences(&format!("{app}/{name}"), &page)?;
+            let items: Vec<Value> = p
+                .items
+                .iter()
+                .map(|(at, run)| json!({"scheduled_at": at, "run": run, "skipped": run.is_none()}))
+                .collect();
+            ok(&json!({"items": items, "next_page_token": p.next_page_token}))
+        }
+        ("jobs", "runs") => ok(&page_json(&v.state.job_runs(&app, Some(&name), &page)?)),
+        ("jobs", "logs") => Err(Error::unavailable("job run logs are not shipped in 1.0.0").into()),
+        _ => Err(Error::not_found(format!("no route {kind}/{name}/{sub}")).into()),
+    }
+}
+
+/// Instances of a pod: allocated ones with their committed status, plus `Pending` for each
+/// desired ordinal without an allocation.
+fn instances(v: &Voter<'_>, app: &str, pod: &str) -> crate::Result<Vec<Value>> {
+    let spec = v
+        .state
+        .resource(Kind::Pod, Some(app), pod)?
+        .ok_or_else(|| Error::not_found(format!("pod {app}/{pod} not found")))?;
+    let replicas = spec
+        .spec
+        .get("replicas")
+        .and_then(Value::as_u64)
+        .unwrap_or(0);
+    let allocs: Vec<AllocationRecord> = v
+        .state
+        .allocations_of_app(app)?
+        .into_iter()
+        .filter(|a| a.instance.pod == pod)
+        .collect();
+    let mut reach: HashMap<MachineId, (bool, Option<String>)> = HashMap::new();
+    let mut out = Vec::new();
+    for a in &allocs {
+        if !reach.contains_key(&a.machine) {
+            let rec = v.state.machine(a.machine)?;
+            reach.insert(
+                a.machine,
+                (
+                    rec.as_ref().is_some_and(|m| m.reachable),
+                    rec.and_then(|m| m.info.cell),
+                ),
+            );
+        }
+        let (reachable, cell) = reach.get(&a.machine).cloned().unwrap_or((false, None));
+        let status = if !reachable {
+            "Unknown"
+        } else if a.state == AllocationState::Stopping {
+            "Stopping"
+        } else {
+            match a.status {
+                CommittedStatus::Scheduled => "Scheduled",
+                CommittedStatus::Ready => "Ready",
+                CommittedStatus::Failed => "Failed",
+            }
+        };
+        out.push(json!({
+            "instance": a.instance, "id": a.instance, "name": a.instance.name(), "machine_id": a.machine, "cell": cell,
+            "ip": a.ip, "status": status, "generation": a.generation, "image_digest": a.digest,
+        }));
+    }
+    for n in 0..replicas.min(100_000) as u32 {
+        if !allocs.iter().any(|a| a.instance.ordinal == n) {
+            let id = InstanceId::new(app, pod, n);
+            out.push(json!({
+                "instance": id, "id": id, "name": id.name(), "machine_id": null, "cell": null, "ip": null,
+                "status": "Pending", "generation": spec.generation, "image_digest": null,
+            }));
+        }
+    }
+    Ok(out)
+}
+
+/// The allocation of `app/pod/n` and the address of the machine hosting it.
+fn host_of(
+    v: &Voter<'_>,
+    instance: &InstanceId,
+) -> crate::Result<(AllocationRecord, std::net::SocketAddr)> {
+    let alloc = v
+        .state
+        .allocations_of_app(&instance.app)?
+        .into_iter()
+        .find(|a| &a.instance == instance)
+        .ok_or_else(|| Error::not_found(format!("instance {instance} is not allocated")))?;
+    let rec = v
+        .state
+        .machine(alloc.machine)?
+        .ok_or_else(|| Error::not_found(format!("machine {} not found", alloc.machine)))?;
+    Ok((alloc, rec.info.advertise))
+}
+
+async fn instance_logs(
+    State(ctx): State<ApiContext>,
+    Path((app, kind, pod, sub, n, op)): Path<(String, String, String, String, String, String)>,
+    r: Req,
+) -> ApiResult {
+    if kind != "pods" || sub != "instances" || op != "logs" {
+        return Err(Error::not_found("no such route").into());
+    }
+    let v = voter(&ctx)?;
+    let instance = InstanceId::new(&app, &pod, super::peer::parse_ordinal(&pod, &n)?);
+    let follow = flag(&r.q, "follow");
+    let (alloc, addr) = host_of(&v, &instance)?;
+    if alloc.machine == v.cluster.identity.machine && ctx.machine.is_some() {
+        return super::peer::local_logs(&ctx, &instance, follow).await;
+    }
+    let path = format!(
+        "/peer/v1/instances/{app}/{pod}/{}/logs{}",
+        instance.ordinal,
+        if follow { "?follow=1" } else { "" }
+    );
+    peer_call(&ctx, &v, addr, Method::GET, &path, Bytes::new()).await
+}
+
+async fn instance_exec(
+    State(ctx): State<ApiContext>,
+    Path((app, kind, pod, sub, n, op)): Path<(String, String, String, String, String, String)>,
+    r: Req,
+) -> ApiResult {
+    if kind != "pods" || sub != "instances" || op != "exec" {
+        return Err(Error::not_found("no such route").into());
+    }
+    let v = voter(&ctx)?;
+    let instance = InstanceId::new(&app, &pod, super::peer::parse_ordinal(&pod, &n)?);
+    let body: super::peer::ExecBody = r.json()?;
+    let (alloc, addr) = host_of(&v, &instance)?;
+    if alloc.machine == v.cluster.identity.machine && ctx.machine.is_some() {
+        return super::peer::local_exec(&ctx, &instance, &body.command).await;
+    }
+    let path = format!("/peer/v1/instances/{app}/{pod}/{}/exec", instance.ordinal);
+    let bytes = serde_json::to_vec(&json!({"command": body.command})).map_err(Error::internal)?;
+    peer_call(&ctx, &v, addr, Method::POST, &path, Bytes::from(bytes)).await
+}
+
+async fn peer_call(
+    ctx: &ApiContext,
+    v: &Voter<'_>,
+    addr: std::net::SocketAddr,
+    method: Method,
+    path: &str,
+    body: Bytes,
+) -> ApiResult {
+    let req = Request::builder()
+        .method(method)
+        .uri(path)
+        .header(header::HOST, addr.to_string())
+        .header(header::CONTENT_TYPE, "application/json")
+        .body(http_body_util::Full::new(body))
+        .map_err(|e| Error::invalid(format!("request: {e}")))?;
+    let tls = http::peer_tls(v.cluster, addr)?;
+    let resp = http::send(
+        addr,
+        Some(tls),
+        req,
+        ctx.cfg
+            .webhook_timeout
+            .max(std::time::Duration::from_secs(30)),
+    )
+    .await?;
+    Ok(http::relay(resp))
+}
+
+// ───────────────────────────── machines ─────────────────────────────
+
+fn machine_status(m: &MachineRecord) -> &'static str {
+    if !m.joined {
+        "joining"
+    } else if !m.reachable {
+        "unreachable"
+    } else {
+        match m.state {
+            OperationalState::Active => "ready",
+            OperationalState::Cordoned => "cordoned",
+            OperationalState::Draining => "draining",
+            OperationalState::Leaving => "leaving",
+        }
+    }
+}
+
+fn machine_json(
+    ctx: &ApiContext,
+    v: &Voter<'_>,
+    m: &MachineRecord,
+    voters: &[MachineId],
+) -> crate::Result<Value> {
+    let mut out = serde_json::to_value(m).map_err(Error::internal)?;
+    let allocs = v.state.allocations_of_machine(m.id)?;
+    let mut allocated = Quantity::default();
+    for a in &allocs {
+        allocated.cpu_milli = allocated.cpu_milli.saturating_add(a.cpu_milli);
+        allocated.memory_bytes = allocated.memory_bytes.saturating_add(a.memory_bytes);
+    }
+    let al = &m.info.allocatable;
+    let available = Quantity {
+        cpu_milli: al.cpu_milli.saturating_sub(allocated.cpu_milli),
+        memory_bytes: al.memory_bytes.saturating_sub(allocated.memory_bytes),
+        disk_bytes: al.disk_bytes,
+        gpu: al.gpu,
+    };
+    if let Some(o) = out.as_object_mut() {
+        o.insert("status".into(), json!(machine_status(m)));
+        o.insert("voter".into(), Value::Bool(voters.contains(&m.id)));
+        o.insert("allocated".into(), json!(allocated));
+        o.insert("available".into(), json!(available));
+        o.insert("last_seen".into(), json!(ctx.contact.last(m.id)));
+        o.insert("cell".into(), json!(m.info.cell));
+        o.insert("labels".into(), json!(m.info.labels));
+        o.insert(
+            "instances".into(),
+            json!(
+                allocs
+                    .iter()
+                    .map(|a| a.instance.to_string())
+                    .collect::<Vec<_>>()
+            ),
+        );
+    }
+    Ok(out)
+}
+
+/// `labels=k=v,k2=v2`.
+fn label_filter(q: &HashMap<String, String>) -> Vec<(String, String)> {
+    q.get("labels")
+        .map(|s| {
+            s.split(',')
+                .filter_map(|kv| kv.split_once('='))
+                .map(|(k, v)| (k.trim().to_string(), v.trim().to_string()))
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
+async fn machines_list(State(ctx): State<ApiContext>, r: Req) -> ApiResult {
+    let v = voter(&ctx)?;
+    let page = v.state.machines(&page_request(&ctx.cfg, &r.q)?)?;
+    let voters = v.raft.membership().voters;
+    let labels = label_filter(&r.q);
+    let mut items = Vec::new();
+    for m in &page.items {
+        if let Some(cell) = r.q.get("cell") {
+            if m.info.cell.as_deref() != Some(cell.as_str()) {
+                continue;
+            }
+        }
+        if let Some(status) = r.q.get("status") {
+            if machine_status(m) != status {
+                continue;
+            }
+        }
+        if !labels
+            .iter()
+            .all(|(k, val)| m.info.labels.get(k) == Some(val))
+        {
+            continue;
+        }
+        items.push(machine_json(&ctx, &v, m, &voters)?);
+    }
+    ok(&json!({"items": items, "next_page_token": page.next_page_token}))
+}
+
+async fn machines_create(_r: Req) -> ApiResult {
+    Err(
+        Error::invalid("machines are enrolled with `nca join`, never created through the API")
+            .into(),
+    )
+}
+
+async fn machine_get(State(ctx): State<ApiContext>, Path(id): Path<String>, _r: Req) -> ApiResult {
+    let v = voter(&ctx)?;
+    let id: MachineId = id.parse()?;
+    let m = v
+        .state
+        .machine(id)?
+        .ok_or_else(|| Error::not_found(format!("machine {id} not found")))?;
+    ok(&machine_json(&ctx, &v, &m, &v.raft.membership().voters)?)
+}
+
+fn set_state(id: MachineId, state: OperationalState) -> Command {
+    Command::SetMachineState {
+        id,
+        state: Some(state),
+        reachable: None,
+        joined: None,
+        labels: None,
+    }
+}
+
+async fn machine_action(
+    State(ctx): State<ApiContext>,
+    Path(seg): Path<String>,
+    r: Req,
+) -> ApiResult {
+    let v = voter(&ctx)?;
+    let (id, action) = split_action(&seg);
+    let id: MachineId = id.parse()?;
+    let key = r.key()?;
+    let cmd = match action {
+        Some("cordon") => set_state(id, OperationalState::Cordoned),
+        Some("uncordon") => set_state(id, OperationalState::Active),
+        Some("drain") => set_state(id, OperationalState::Draining),
+        Some("leave") => {
+            let b = r.json_or_empty()?;
+            let force =
+                b.get("force").and_then(Value::as_bool).unwrap_or(false) || flag(&r.q, "force");
+            if force {
+                Command::RemoveMachine { id, force: true }
+            } else {
+                set_state(id, OperationalState::Leaving)
+            }
+        }
+        Some("label") => {
+            #[derive(serde::Deserialize)]
+            struct LabelBody {
+                labels: BTreeMap<String, Option<String>>,
+            }
+            let b: LabelBody = r.json()?;
+            let rec = v
+                .state
+                .machine(id)?
+                .ok_or_else(|| Error::not_found(format!("machine {id} not found")))?;
+            let mut labels = rec.info.labels.clone();
+            for (k, val) in b.labels {
+                if k.is_empty() || k.len() > 253 || k.chars().any(|c| c.is_control() || c == '=') {
+                    return Err(Error::invalid(format!("bad label key {k:?}")).into());
+                }
+                match val {
+                    Some(val) if val.len() <= 253 && !val.chars().any(char::is_control) => {
+                        labels.insert(k, val);
+                    }
+                    Some(_) => return Err(Error::invalid("bad label value").into()),
+                    None => {
+                        labels.remove(&k);
+                    }
+                }
+            }
+            Command::SetMachineState {
+                id,
+                state: None,
+                reachable: None,
+                joined: None,
+                labels: Some(labels),
+            }
+        }
+        _ => return Err(Error::not_found(format!("no machine action {seg:?}")).into()),
+    };
+    ok(&propose(&v, cmd, key).await?)
+}
+
+async fn machine_delete(
+    State(ctx): State<ApiContext>,
+    Path(id): Path<String>,
+    r: Req,
+) -> ApiResult {
+    let v = voter(&ctx)?;
+    let id: MachineId = id.parse()?;
+    let cmd = if flag(&r.q, "force") {
+        Command::RemoveMachine { id, force: true }
+    } else {
+        set_state(id, OperationalState::Leaving)
+    };
+    ok(&propose(&v, cmd, r.key()?).await?)
+}
+
+// ───────────────────────────── secrets ─────────────────────────────
+
+/// Never `Debug`: the value must not reach a log line.
+#[derive(serde::Deserialize)]
+struct SecretBody {
+    #[serde(default)]
+    name: String,
+    value: String,
+}
+
+const SECRET_MAX: usize = 1 << 20;
+
+async fn secret_write(ctx: &ApiContext, path_name: Option<&str>, r: &Req) -> ApiResult {
+    let v = voter(ctx)?;
+    let mut b: SecretBody = r.json()?;
+    if let Some(p) = path_name {
+        if b.name.is_empty() {
+            b.name = p.to_string();
+        } else if b.name != p {
+            return Err(Error::invalid("the body and the path name different secrets").into());
+        }
+    }
+    check_name(&b.name)?;
+    if b.value.len() > SECRET_MAX {
+        return Err(Error::invalid("secret value larger than 1 MiB").into());
+    }
+    let ciphertext = v.cluster.identity.keys.data_key.seal(b.value.as_bytes())?;
+    let out = propose(
+        &v,
+        Command::PutSecret {
+            name: b.name.clone(),
+            ciphertext,
+        },
+        r.key()?,
+    )
+    .await?;
+    let version = v.state.secret(&b.name)?.map(|s| s.version);
+    ok(&json!({"name": b.name, "version": version, "result": out}))
+}
+
+async fn secrets_create(State(ctx): State<ApiContext>, r: Req) -> ApiResult {
+    secret_write(&ctx, None, &r).await
+}
+
+async fn secret_put(State(ctx): State<ApiContext>, Path(name): Path<String>, r: Req) -> ApiResult {
+    secret_write(&ctx, Some(&name), &r).await
+}
+
+async fn secrets_list(State(ctx): State<ApiContext>, r: Req) -> ApiResult {
+    let v = voter(&ctx)?;
+    let page = v.state.secrets(&page_request(&ctx.cfg, &r.q)?)?;
+    let items: Vec<Value> = page
+        .items
+        .iter()
+        .map(|(n, ver)| json!({"name": n, "version": ver}))
+        .collect();
+    ok(&json!({"items": items, "next_page_token": page.next_page_token}))
+}
+
+async fn secret_get(State(ctx): State<ApiContext>, Path(name): Path<String>, _r: Req) -> ApiResult {
+    let v = voter(&ctx)?;
+    let s = v
+        .state
+        .secret(&name)?
+        .ok_or_else(|| Error::not_found(format!("secret {name:?} not found")))?;
+    ok(&json!({"name": s.name, "version": s.version}))
+}
+
+async fn secret_delete(
+    State(ctx): State<ApiContext>,
+    Path(name): Path<String>,
+    r: Req,
+) -> ApiResult {
+    let v = voter(&ctx)?;
+    ok(&propose(&v, Command::DeleteSecret { name }, r.key()?).await?)
+}
+
+// ───────────────────────────── tokens ─────────────────────────────
+
+#[derive(serde::Deserialize, Default)]
+#[serde(default)]
+struct TokenBody {
+    scope: Option<String>,
+    role: Option<String>,
+    ttl: Option<String>,
+    expires_in: Option<String>,
+    max_uses: Option<u32>,
+}
+
+async fn tokens_create(State(ctx): State<ApiContext>, r: Req) -> ApiResult {
+    let v = voter(&ctx)?;
+    let b: TokenBody = serde_json::from_value(r.json_or_empty()?)?;
+    let role = b.scope.or(b.role).unwrap_or_else(|| "read".into());
+    match role.as_str() {
+        "admin" | "read" | "join" => {}
+        custom => {
+            check_name(custom)?;
+            if v.state.resource(Kind::Role, None, custom)?.is_none() {
+                return Err(Error::invalid(format!("unknown role {custom:?}")).into());
+            }
+        }
+    }
+    let expires_at = match b.ttl.or(b.expires_in) {
+        Some(d) => {
+            let d = parse_duration(&d)?;
+            Some(now_ms().saturating_add(i64::try_from(d.as_millis()).unwrap_or(i64::MAX)))
+        }
+        None => None,
+    };
+    let t = crate::auth::generate_token();
+    let out = propose(
+        &v,
+        Command::PutToken {
+            id: t.id.clone(),
+            hash: t.hash.clone(),
+            role: role.clone(),
+            expires_at,
+            uses_left: b.max_uses,
+        },
+        r.key()?,
+    )
+    .await?;
+    let token = if role == "join" {
+        let snap_voters = v.raft.membership().voters;
+        let mut peers = Vec::new();
+        for id in snap_voters {
+            if let Some(m) = v.state.machine(id)? {
+                peers.push(m.info.advertise);
+            }
+        }
+        crate::auth::JoinToken {
+            bearer: t.bearer.clone(),
+            ca_fingerprint: v.cluster.identity.keys.ca.fingerprint(),
+            peers,
+        }
+        .encode()
+    } else {
+        t.bearer.clone()
+    };
+    // A replayed create returns the stored outcome only: the secret is shown once.
+    let replayed = out.get("type").and_then(Value::as_str) != Some("done");
+    ok(&json!({
+        "id": t.id, "token": if replayed { None } else { Some(token) }, "scope": role, "role": role,
+        "expires_at": expires_at, "uses_left": b.max_uses,
+    }))
+}
+
+fn token_json(t: &crate::state::TokenRow) -> Value {
+    json!({"id": t.id, "scope": t.role, "role": t.role, "expires_at": t.expires_at, "uses_left": t.uses_left})
+}
+
+async fn tokens_list(State(ctx): State<ApiContext>, r: Req) -> ApiResult {
+    let v = voter(&ctx)?;
+    let page = v.state.tokens(&page_request(&ctx.cfg, &r.q)?)?;
+    let items: Vec<Value> = page.items.iter().map(token_json).collect();
+    ok(&json!({"items": items, "next_page_token": page.next_page_token}))
+}
+
+async fn token_get(State(ctx): State<ApiContext>, Path(id): Path<String>, _r: Req) -> ApiResult {
+    let v = voter(&ctx)?;
+    let t = v
+        .state
+        .token(&TokenId(id.clone()))?
+        .ok_or_else(|| Error::not_found(format!("token {id:?} not found")))?;
+    ok(&token_json(&t))
+}
+
+async fn token_delete(State(ctx): State<ApiContext>, Path(id): Path<String>, r: Req) -> ApiResult {
+    let v = voter(&ctx)?;
+    ok(&propose(&v, Command::RevokeToken { id: TokenId(id) }, r.key()?).await?)
+}
+
+// ───────────────────────────── webhooks ─────────────────────────────
+
+async fn webhooks_list(State(ctx): State<ApiContext>, r: Req) -> ApiResult {
+    if r.daemon_scope {
+        let items: Vec<Value> = crate::webhooks::daemon_list(&ctx.local)?
+            .iter()
+            .map(crate::webhooks::public_json)
+            .collect();
+        return ok(&json!({"items": items, "next_page_token": null}));
+    }
+    top_list(State(ctx), Kind::Webhook, r).await
+}
+
+async fn webhooks_create(State(ctx): State<ApiContext>, r: Req) -> ApiResult {
+    if r.daemon_scope {
+        let mut w: Webhook = r.json()?;
+        w.scope = WebhookScope::Daemon;
+        check_name(&w.name)?;
+        check_webhook(&mut w)?;
+        crate::webhooks::daemon_put(&ctx.local, &w)?;
+        return ok(&crate::webhooks::public_json(&w));
+    }
+    let mut body: Value = r.json()?;
+    if let Some(o) = body.as_object_mut() {
+        o.insert("scope".into(), json!("cluster"));
+    }
+    write_value(&ctx, Kind::Webhook, None, body, &r).await
+}
+
+async fn write_value(
+    ctx: &ApiContext,
+    kind: Kind,
+    path_name: Option<&str>,
+    body: Value,
+    r: &Req,
+) -> ApiResult {
+    let v = voter(ctx)?;
+    let (name, spec) = validate_spec(kind, None, path_name, body)?;
+    let expected_generation = if path_name.is_some() {
+        if_match(&r.headers)?
+    } else {
+        None
+    };
+    let out = propose(
+        &v,
+        Command::PutResource {
+            kind,
+            app: None,
+            name,
+            spec,
+            expected_generation,
+        },
+        r.key()?,
+    )
+    .await?;
+    ok(&out)
+}
+
+async fn webhook_get(State(ctx): State<ApiContext>, Path(name): Path<String>, r: Req) -> ApiResult {
+    if r.daemon_scope {
+        let w = crate::webhooks::daemon_get(&ctx.local, &name)?
+            .ok_or_else(|| Error::not_found(format!("webhook {name:?} not found")))?;
+        return ok(&crate::webhooks::public_json(&w));
+    }
+    top_get(State(ctx), Kind::Webhook, Path(name), r).await
+}
+
+async fn webhook_put(State(ctx): State<ApiContext>, Path(name): Path<String>, r: Req) -> ApiResult {
+    if r.daemon_scope {
+        let mut w: Webhook = r.json()?;
+        if w.name.is_empty() {
+            w.name = name.clone();
+        }
+        if w.name != name {
+            return Err(Error::invalid("the body and the path name different webhooks").into());
+        }
+        w.scope = WebhookScope::Daemon;
+        check_webhook(&mut w)?;
+        crate::webhooks::daemon_put(&ctx.local, &w)?;
+        return ok(&crate::webhooks::public_json(&w));
+    }
+    let mut body: Value = r.json()?;
+    if let Some(o) = body.as_object_mut() {
+        o.insert("scope".into(), json!("cluster"));
+    }
+    write_value(&ctx, Kind::Webhook, Some(&name), body, &r).await
+}
+
+async fn webhook_delete(
+    State(ctx): State<ApiContext>,
+    Path(name): Path<String>,
+    r: Req,
+) -> ApiResult {
+    if r.daemon_scope {
+        crate::webhooks::daemon_delete(&ctx.local, &name)?;
+        return ok(&json!({"type": "done"}));
+    }
+    top_delete(State(ctx), Kind::Webhook, Path(name), r).await
+}
+
+async fn webhook_action(
+    State(ctx): State<ApiContext>,
+    Path(seg): Path<String>,
+    r: Req,
+) -> ApiResult {
+    let (name, action) = split_action(&seg);
+    if action != Some("test") {
+        return Err(Error::not_found(format!("no webhook action {seg:?}")).into());
+    }
+    let (w, secret) = if r.daemon_scope {
+        let w = crate::webhooks::daemon_get(&ctx.local, name)?
+            .ok_or_else(|| Error::not_found(format!("webhook {name:?} not found")))?;
+        let s = crate::webhooks::daemon_secret(&w);
+        (w, s)
+    } else {
+        let v = voter(&ctx)?;
+        let row = v
+            .state
+            .resource(Kind::Webhook, None, name)?
+            .ok_or_else(|| Error::not_found(format!("webhook {name:?} not found")))?;
+        let w: Webhook = serde_json::from_value(row.spec)
+            .map_err(|e| Error::internal(format!("stored webhook: {e}")))?;
+        let s = crate::webhooks::cluster_secret(v.state, &v.cluster.identity.keys.data_key, &w)?;
+        (w, s)
+    };
+    let event = Event {
+        seq: 0,
+        event_type: "webhook.test".into(),
+        ts: now_ms(),
+        data: json!({"webhook": w.name}),
+    };
+    let status =
+        crate::webhooks::deliver(&w.url, secret.as_deref(), &[event], ctx.cfg.webhook_timeout)
+            .await;
+    match status {
+        Ok(code) => ok(&json!({"status": code, "ok": (200..300).contains(&code)})),
+        Err(e) => ok(&json!({"status": null, "ok": false, "error": e.message})),
+    }
+}
+
+async fn webhook_deliveries(
+    State(ctx): State<ApiContext>,
+    Path(name): Path<String>,
+    r: Req,
+) -> ApiResult {
+    let page = page_request(&ctx.cfg, &r.q)?;
+    let items = crate::webhooks::deliveries(&ctx.local, &name, page.limit.unwrap_or(100))?;
+    ok(&json!({"items": items, "next_page_token": null}))
+}
+
+// ───────────────────────────── events ─────────────────────────────
+
+async fn events(State(ctx): State<ApiContext>, r: Req) -> ApiResult {
+    let types: Vec<String> =
+        r.q.get("types")
+            .map(|s| {
+                s.split(',')
+                    .map(|t| t.trim().to_string())
+                    .filter(|t| !t.is_empty())
+                    .collect()
+            })
+            .unwrap_or_default();
+    if types.len() > 64 {
+        return Err(Error::invalid("at most 64 event types").into());
+    }
+    let cursor: u64 = match r
+        .q
+        .get("cursor")
+        .or_else(|| r.q.get("page_token"))
+        .filter(|s| !s.is_empty())
+    {
+        Some(s) => s
+            .parse()
+            .map_err(|_| Error::invalid("cursor must be an event sequence number"))?,
+        None => 0,
+    };
+    let daemon = r.q.get("scope").is_some_and(|s| s == "daemon");
+    let (log, cluster_id) = match &ctx.cluster {
+        Some(c) => (c.events.clone(), Some(c.identity.cluster)),
+        None if daemon => (
+            crate::events::EventLog {
+                raft: None,
+                state: None,
+                local: ctx.local.clone(),
+            },
+            None,
+        ),
+        None => return Err(Error::unavailable("this daemon is not initialised").into()),
+    };
+    if daemon && !matches!(r.caller.0, Principal::Local) {
+        return Err(Error::forbidden("daemon events are read on the local socket").into());
+    }
+    let render = move |e: &Event| -> Value {
+        json!({
+            "id": e.seq, "seq": e.seq, "cursor": e.seq, "type": e.event_type,
+            "ts": e.ts, "timestamp": e.ts, "data": e.data,
+            "cluster_id": cluster_id, "cell": null,
+        })
+    };
+    if !flag(&r.q, "follow") || r.q.get("follow").is_none() {
+        let limit = page_request(&ctx.cfg, &r.q)?.limit.unwrap_or(100);
+        let list = if daemon {
+            log.list_local(cursor, &types, limit)?
+        } else {
+            log.list(cursor, &types, limit)?
+        };
+        let next = list.last().map(|e| e.seq.to_string());
+        let items: Vec<Value> = list.iter().map(&render).collect();
+        return ok(&json!({"items": items, "next_page_token": next}));
+    }
+    // Check the cursor up front so an old one is a 404, not a stream that ends at once.
+    if daemon {
+        log.list_local(cursor, &types, 1)?;
+    } else {
+        log.list(cursor, &types, 1)?;
+    }
+    let rx = if daemon {
+        log.watch_local(cursor, types)
+    } else {
+        log.watch(cursor, types)
+    };
+    let stream = futures_util::stream::unfold(rx, move |mut rx| {
+        let render = render.clone();
+        async move {
+            // An empty line every 15 s keeps idle connections and proxies open.
+            let item = match tokio::time::timeout(KEEPALIVE, rx.recv()).await {
+                Err(_) => return Some((Ok::<_, std::io::Error>(Bytes::from_static(b"\n")), rx)),
+                Ok(item) => item?,
+            };
+            let line = match item {
+                Ok(e) => render(&e),
+                Err(e) => serde_json::to_value(e.body("stream")).unwrap_or(Value::Null),
+            };
+            let mut bytes = serde_json::to_vec(&line).unwrap_or_default();
+            bytes.push(b'\n');
+            Some((Ok::<_, std::io::Error>(Bytes::from(bytes)), rx))
+        }
+    });
+    let mut resp = Response::new(Body::from_stream(stream));
+    resp.headers_mut().insert(
+        header::CONTENT_TYPE,
+        HeaderValue::from_static("application/x-ndjson"),
+    );
+    Ok(resp)
+}
+
+// ───────────────────────────── local socket only ─────────────────────────────
+
+async fn local_status(State(ctx): State<ApiContext>, _r: Req) -> ApiResult {
+    let body = match &ctx.cluster {
+        None => json!({"initialised": false, "version": crate::VERSION}),
+        Some(c) => {
+            let leader = c.raft.as_ref().and_then(|r| r.leader());
+            json!({
+                "initialised": true,
+                "version": crate::VERSION,
+                "machine": c.identity.machine,
+                "cluster_id": c.identity.cluster,
+                "voter": c.state.is_some(),
+                "leader": leader.map(|l| l.id),
+                "view_cursor": c.view.current().map(|v| v.cursor),
+            })
+        }
+    };
+    ok(&body)
+}
+
+async fn local_init(State(ctx): State<ApiContext>, r: Req) -> ApiResult {
+    if ctx.cluster.is_some() {
+        return Err(Error::conflict("this daemon is already initialised").into());
+    }
+    let enrol = ctx
+        .enrol
+        .as_ref()
+        .ok_or_else(|| Error::unavailable("enrolment is not available on this daemon"))?;
+    let opts: crate::cluster::InitOptions = r.json()?;
+    ok(&enrol.init(opts).await?)
+}
+
+async fn local_join(State(ctx): State<ApiContext>, r: Req) -> ApiResult {
+    if ctx.cluster.is_some() {
+        return Err(Error::conflict("this daemon is already enrolled").into());
+    }
+    let enrol = ctx
+        .enrol
+        .as_ref()
+        .ok_or_else(|| Error::unavailable("enrolment is not available on this daemon"))?;
+    let opts: crate::cluster::JoinOptions = r.json()?;
+    let id = enrol.join(opts).await?;
+    ok(&json!({"machine": id}))
+}
+
+/// `GET /v1/backup`: `cluster::backup` into a private temporary file, streamed back as raw
+/// bytes. The file is unlinked as soon as it is open.
+async fn backup_download(State(ctx): State<ApiContext>, r: Req) -> ApiResult {
+    if !matches!(
+        r.caller.0,
+        Principal::Local
+            | Principal::Token {
+                role: AuthRole::Admin,
+                ..
+            }
+    ) {
+        return Err(Error::forbidden("a backup needs an admin token").into());
+    }
+    let v = voter(&ctx)?;
+    let path = ctx
+        .cfg
+        .data_dir
+        .join(format!("backup-{}.tmp", uuid::Uuid::new_v4().simple()));
+    let res = crate::cluster::backup(v.cluster, &path).await;
+    let file = match res {
+        Ok(()) => tokio::fs::File::open(&path).await,
+        Err(e) => {
+            let _ = tokio::fs::remove_file(&path).await;
+            return Err(e.into());
+        }
+    };
+    let _ = tokio::fs::remove_file(&path).await;
+    let file = file.map_err(|e| Error::internal(format!("backup file: {e}")))?;
+    let stream = futures_util::stream::unfold(file, |mut f| async move {
+        use tokio::io::AsyncReadExt;
+        let mut buf = vec![0u8; 64 * 1024];
+        match f.read(&mut buf).await {
+            Ok(0) => None,
+            Ok(n) => {
+                buf.truncate(n);
+                Some((Ok::<_, std::io::Error>(Bytes::from(buf)), f))
+            }
+            Err(e) => Some((Err(e), f)),
+        }
+    });
+    let mut resp = Response::new(Body::from_stream(stream));
+    resp.headers_mut().insert(
+        header::CONTENT_TYPE,
+        HeaderValue::from_static("application/octet-stream"),
+    );
+    Ok(resp)
+}
+
+async fn local_backup(State(ctx): State<ApiContext>, r: Req) -> ApiResult {
+    #[derive(serde::Deserialize)]
+    struct BackupBody {
+        path: std::path::PathBuf,
+    }
+    let b: BackupBody = r.json()?;
+    if !b.path.is_absolute() {
+        return Err(Error::invalid("backup path must be absolute").into());
+    }
+    let cluster = ctx
+        .cluster
+        .as_ref()
+        .ok_or_else(|| Error::unavailable("this daemon is not initialised"))?;
+    if cluster.state.is_none() {
+        return Err(Error::unavailable("run the backup on a voter").into());
+    }
+    crate::cluster::backup(cluster, &b.path).await?;
+    ok(&json!({"path": b.path}))
+}
