@@ -7,12 +7,19 @@
 //! term ends, so each task starts every timer from zero in a new term (rule "Unreachable").
 //! Tasks decide with I/O-free cores (snapshot + clock in, commands out) and propose through
 //! [`LeaderContext::propose`], which stamps `Entry.at` and fails if the term moved on.
+//!
+//! A rejected proposal is normal (stale snapshot, lost race): `apply` re-checks everything,
+//! and the task reconsiders the instance on its next pass.
 
 use crate::Result;
 use crate::types::*;
 use async_trait::async_trait;
+use futures_util::StreamExt;
 use std::sync::Arc;
 use std::time::Duration;
+
+/// Proposals a task keeps in flight at once (OpenRaft batches them into few log writes).
+const PROPOSE_CONCURRENCY: usize = 64;
 
 /// Shared by every leader task during one term.
 #[derive(Clone)]
@@ -27,18 +34,39 @@ pub struct LeaderContext {
     /// The leader's own `local.db` (webhook delivery records).
     pub local: crate::local::LocalHandle,
     /// Last contact per machine, fed by SWIM and peer calls (status, view polls).
+    /// Cleared at the start of every term (rule "Unreachable").
     pub contact: Arc<ContactTracker>,
     /// Usage and custom metrics fed by status reports and `metrics_push` (autoscaler input).
     pub metrics: Arc<std::sync::Mutex<crate::scaling::Metrics>>,
+    /// (C) Tag-to-digest resolution for the scheduler (G22).
+    pub resolver: Arc<dyn crate::scheduler::DigestResolver>,
 }
 
 impl LeaderContext {
     /// Stamps `at = now_ms()` and proposes as leader of `self.term`.
     pub async fn propose(&self, command: Command) -> Result<Response> {
-        todo!("C")
+        let entry = Entry {
+            at: now_ms(),
+            idempotency: None,
+            command,
+        };
+        self.raft.propose_as_leader(self.term, entry).await
     }
+
+    /// Proposes every command, up to [`PROPOSE_CONCURRENCY`] in flight, and returns each
+    /// outcome in order. Commands in one batch must not depend on each other's outcome.
+    pub async fn propose_each(&self, commands: Vec<Command>) -> Vec<Result<Response>> {
+        futures_util::stream::iter(commands)
+            .map(|c| self.propose(c))
+            .buffered(PROPOSE_CONCURRENCY)
+            .collect()
+            .await
+    }
+
+    /// As [`Self::propose_each`]; fails with the first transport error (for example
+    /// `unavailable` once deposed). Rejections by `apply` are `Ok(Err(..))` entries.
     pub async fn propose_all(&self, commands: Vec<Command>) -> Result<Vec<Response>> {
-        todo!("C")
+        self.propose_each(commands).await.into_iter().collect()
     }
 }
 
@@ -50,14 +78,23 @@ pub struct ContactTracker {
 }
 
 impl ContactTracker {
+    fn map(&self) -> std::sync::MutexGuard<'_, std::collections::HashMap<MachineId, Millis>> {
+        self.inner.lock().unwrap_or_else(|e| e.into_inner())
+    }
+    /// Records a contact; never moves a machine's time backwards.
     pub fn touch(&self, machine: MachineId, now: Millis) {
-        todo!("C")
+        let mut map = self.map();
+        let slot = map.entry(machine).or_insert(now);
+        if *slot < now {
+            *slot = now;
+        }
     }
     pub fn last(&self, machine: MachineId) -> Option<Millis> {
-        todo!("C")
+        self.map().get(&machine).copied()
     }
+    /// Forgets every contact: a new term starts every timer from zero.
     pub fn clear(&self) {
-        todo!("C")
+        self.map().clear();
     }
 }
 
@@ -75,9 +112,20 @@ pub trait LeaderTask: Send {
     async fn tick(&mut self, ctx: &LeaderContext) -> Result<()>;
 }
 
-/// Every leader task. Owners add theirs inside their region.
+/// The cluster tasks owned by C1: unreachable timers, cluster reconciler, scheduler.
+fn c1_leader_tasks() -> Vec<Box<dyn LeaderTask>> {
+    vec![
+        Box::new(crate::reconciler::UnreachableTask::default()),
+        Box::new(crate::reconciler::ReconcilerTask::default()),
+        Box::new(crate::scheduler::SchedulerTask::default()),
+    ]
+}
+
+/// Every leader task. Owners add theirs inside their region. Called once per term, so every
+/// task starts with empty memory.
 pub fn leader_tasks(cfg: &crate::NodeConfig) -> Vec<Box<dyn LeaderTask>> {
     let mut tasks: Vec<Box<dyn LeaderTask>> = Vec::new();
+    tasks.extend(c1_leader_tasks());
     // A: extend here (voter management: crate::cluster::VoterTask)
     // C: extend here (scheduler::SchedulerTask, reconciler::ReconcilerTask,
     //    reconciler::UnreachableTask, jobs::CronTask, jobs::JobTask,
@@ -88,6 +136,9 @@ pub fn leader_tasks(cfg: &crate::NodeConfig) -> Vec<Box<dyn LeaderTask>> {
 
 /// Watches `raft.leader_watch()`; for each term this node leads, builds a [`LeaderContext`],
 /// calls `start_term` on every task and ticks each on its interval until the term ends.
+/// Everything a term owns (tasks, their memory, in-flight proposals) is dropped the moment
+/// this node is deposed or the term changes.
+#[allow(clippy::too_many_arguments)]
 pub async fn run(
     cfg: Arc<crate::NodeConfig>,
     raft: crate::raft::RaftHandle,
@@ -97,7 +148,86 @@ pub async fn run(
     local: crate::local::LocalHandle,
     contact: Arc<ContactTracker>,
     metrics: Arc<std::sync::Mutex<crate::scaling::Metrics>>,
-    shutdown: tokio::sync::watch::Receiver<bool>,
+    resolver: Arc<dyn crate::scheduler::DigestResolver>,
+    mut shutdown: tokio::sync::watch::Receiver<bool>,
 ) {
-    todo!("C")
+    let mut leader_rx = raft.leader_watch();
+    // (term, the term's supervisor) while this node leads.
+    let mut current: Option<(u64, tokio::task::JoinHandle<()>)> = None;
+    loop {
+        if *shutdown.borrow() {
+            break;
+        }
+        let info = leader_rx.borrow_and_update().clone();
+        let lead = info.as_ref().filter(|i| i.is_self).map(|i| (i.id, i.term));
+        let same_term = matches!((&lead, &current), (Some((_, t)), Some((r, _))) if t == r);
+        if !same_term {
+            if let Some((term, handle)) = current.take() {
+                handle.abort();
+                tracing::info!(term, "leader term ended; leader tasks stopped");
+            }
+            if let Some((me, term)) = lead {
+                // Rule "Unreachable": a new leader starts every timer from zero.
+                contact.clear();
+                let ctx = LeaderContext {
+                    cfg: cfg.clone(),
+                    term,
+                    me,
+                    raft: raft.clone(),
+                    state: state.clone(),
+                    swim: swim.clone(),
+                    events: events.clone(),
+                    local: local.clone(),
+                    contact: contact.clone(),
+                    metrics: metrics.clone(),
+                    resolver: resolver.clone(),
+                };
+                tracing::info!(term, "became leader; starting leader tasks");
+                current = Some((term, tokio::spawn(run_term(ctx))));
+            }
+        }
+        tokio::select! {
+            changed = leader_rx.changed() => {
+                if changed.is_err() {
+                    break; // Raft is gone.
+                }
+            }
+            _ = shutdown.changed() => {}
+        }
+    }
+    if let Some((_, handle)) = current.take() {
+        handle.abort();
+    }
+}
+
+/// Runs every task of one term, each on its own interval in its own Tokio task, so a slow
+/// pass never delays another task. Aborting this future drops the set, which aborts them all.
+async fn run_term(ctx: LeaderContext) {
+    let mut set = tokio::task::JoinSet::new();
+    for task in leader_tasks(&ctx.cfg) {
+        set.spawn(run_task(ctx.clone(), task));
+    }
+    while let Some(res) = set.join_next().await {
+        if let Err(e) = res {
+            if e.is_panic() {
+                tracing::error!(term = ctx.term, "a leader task panicked: {e}");
+            }
+        }
+    }
+}
+
+async fn run_task(ctx: LeaderContext, mut task: Box<dyn LeaderTask>) {
+    let name = task.name();
+    if let Err(e) = task.start_term(&ctx).await {
+        tracing::warn!(task = name, term = ctx.term, "start_term failed: {e}");
+    }
+    let period = task.interval(&ctx.cfg).max(Duration::from_millis(10));
+    let mut timer = tokio::time::interval(period);
+    timer.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
+    loop {
+        timer.tick().await;
+        if let Err(e) = task.tick(&ctx).await {
+            tracing::warn!(task = name, term = ctx.term, "leader task pass failed: {e}");
+        }
+    }
 }

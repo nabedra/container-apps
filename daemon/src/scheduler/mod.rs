@@ -6,32 +6,529 @@
 //! score by strategy (pack or spread). No eligible machine: the instance stays pending and
 //! one `capacity.required` event is emitted (once per instance until it is placed).
 //! `apply(Allocate)` re-checks everything, so a stale decision is rejected, never committed.
+//!
+//! Cost: one pass indexes the eligible machines once (usage, apps and pods present,
+//! isolation) and then checks each pending instance against each eligible machine with
+//! map lookups only: O(instances x machines x log n), no scan of the allocations per check.
+
+mod digest;
+pub(crate) mod model;
+
+pub use digest::{DigestResolver, RuntimeResolver, pinned_digest};
 
 use crate::leader::{LeaderContext, LeaderTask};
 use crate::state::ClusterSnapshot;
 use crate::types::*;
+use async_trait::async_trait;
+use futures_util::StreamExt;
+use model::{Model, PodModel};
+use std::collections::{BTreeMap, BTreeSet};
+use std::time::Duration;
 
 /// The digest each pending instance will run, resolved by the leader before scheduling
 /// (tag to digest via the registry). Keyed by (app, pod, generation).
 pub type DigestMap = std::collections::BTreeMap<(String, String, u64), ImageDigest>;
 
-/// Allocations to propose, plus `AppendEvent` commands for `capacity.required` and
-/// `pod.scheduled`. `already_reported` holds instances whose `capacity.required` was emitted
-/// this term (leader memory).
+/// A machine's pod addresses: the host addresses of its block minus the bridge gateway.
+fn address_capacity(block: &Ipv4Net) -> u64 {
+    let bits = 32u32.saturating_sub(u32::from(block.prefix_len()));
+    let size = 1u64 << bits.min(32);
+    let hosts = if bits >= 2 { size - 2 } else { size };
+    hosts.saturating_sub(1)
+}
+
+/// Labels a selector matches against: the machine's labels plus `ingress=true` on ingress
+/// machines.
+fn label_matches(m: &MachineRecord, key: &str, value: &str) -> bool {
+    match m.info.labels.get(key) {
+        Some(v) => v == value,
+        None => key == "ingress" && value == "true" && m.info.ingress,
+    }
+}
+
+/// One eligible machine and what is already reserved on it.
+struct Slot<'a> {
+    m: &'a MachineRecord,
+    cpu: u64,
+    memory: u64,
+    disk: u64,
+    gpu: u64,
+    rows: u64,
+    addresses: u64,
+    apps: BTreeSet<&'a str>,
+    /// (app, pod) -> ordinals present.
+    pods: BTreeMap<(&'a str, &'a str), BTreeSet<u32>>,
+    /// Apps with an `app`-isolated instance here.
+    app_iso: BTreeSet<&'a str>,
+    /// Pods with a `pod`-isolated instance here.
+    pod_iso: BTreeSet<(&'a str, &'a str)>,
+}
+
+impl<'a> Slot<'a> {
+    fn new(m: &'a MachineRecord) -> Slot<'a> {
+        Slot {
+            m,
+            cpu: 0,
+            memory: 0,
+            disk: 0,
+            gpu: 0,
+            rows: 0,
+            addresses: address_capacity(&m.block),
+            apps: BTreeSet::new(),
+            pods: BTreeMap::new(),
+            app_iso: BTreeSet::new(),
+            pod_iso: BTreeSet::new(),
+        }
+    }
+
+    fn add(
+        &mut self,
+        app: &'a str,
+        pod: &'a str,
+        ordinal: u32,
+        cpu: u64,
+        memory: u64,
+        q: Quantity,
+        iso: Isolation,
+    ) {
+        self.cpu = self.cpu.saturating_add(cpu);
+        self.memory = self.memory.saturating_add(memory);
+        self.disk = self.disk.saturating_add(q.disk_bytes);
+        self.gpu = self.gpu.saturating_add(u64::from(q.gpu));
+        self.rows += 1;
+        self.apps.insert(app);
+        self.pods.entry((app, pod)).or_default().insert(ordinal);
+        match iso {
+            Isolation::App => {
+                self.app_iso.insert(app);
+            }
+            Isolation::Pod => {
+                self.pod_iso.insert((app, pod));
+            }
+            Isolation::Shared => {}
+        }
+    }
+
+    /// Hard constraints and allocatable capacity (`FreshTarget`).
+    fn fits(&self, i: &InstanceId, p: &PodModel<'_>) -> bool {
+        let info = &self.m.info;
+        let a = &info.allocatable;
+        let q = &p.request;
+        // Capacity: CPU, memory, disk, GPU, pod addresses (G05).
+        if self.rows >= self.addresses
+            || self.cpu.saturating_add(q.cpu_milli) > a.cpu_milli
+            || self.memory.saturating_add(q.memory_bytes) > a.memory_bytes
+            || self.disk.saturating_add(q.disk_bytes) > a.disk_bytes
+            || self.gpu.saturating_add(u64::from(q.gpu)) > u64::from(a.gpu)
+        {
+            return false;
+        }
+        // Cells.
+        if let Some(cells) = &p.placement.cells {
+            if !cells.is_empty() && !info.cell.as_ref().is_some_and(|c| cells.contains(c)) {
+                return false;
+            }
+        }
+        // Selector.
+        if let Some(sel) = &p.placement.selector {
+            if sel
+                .architecture
+                .as_ref()
+                .is_some_and(|arch| arch != &info.architecture)
+            {
+                return false;
+            }
+            if !sel.labels.iter().all(|(k, v)| label_matches(self.m, k, v)) {
+                return false;
+            }
+        }
+        let app = i.app.as_str();
+        let pod = i.pod.as_str();
+        // Distinct machines: no other ordinal of this pod here.
+        if p.placement.distinct_machines
+            && self
+                .pods
+                .get(&(app, pod))
+                .is_some_and(|ords| ords.iter().any(|o| *o != i.ordinal))
+        {
+            return false;
+        }
+        // Isolation, both ways (`Compatible` in the spec; G06).
+        match p.placement.isolation {
+            Isolation::App if self.apps.iter().any(|x| *x != app) => return false,
+            Isolation::Pod if self.pods.keys().any(|k| *k != (app, pod)) => return false,
+            _ => {}
+        }
+        if self.app_iso.iter().any(|x| *x != app) || self.pod_iso.iter().any(|k| *k != (app, pod)) {
+            return false;
+        }
+        true
+    }
+
+    /// Fraction of CPU and memory reserved after placing `q` (0 for an unknown dimension).
+    fn utilisation(&self, q: &Quantity) -> f64 {
+        let a = &self.m.info.allocatable;
+        let mut u = 0.0;
+        if a.cpu_milli > 0 {
+            u += (self.cpu.saturating_add(q.cpu_milli)) as f64 / a.cpu_milli as f64;
+        }
+        if a.memory_bytes > 0 {
+            u += (self.memory.saturating_add(q.memory_bytes)) as f64 / a.memory_bytes as f64;
+        }
+        if self.addresses > 0 {
+            u += 0.01 * (self.rows + 1) as f64 / self.addresses as f64;
+        }
+        u
+    }
+}
+
+/// The eligible machines of one pass, in machine id order.
+struct Index<'a> {
+    slots: Vec<Slot<'a>>,
+}
+
+impl<'a> Index<'a> {
+    fn build(snap: &'a ClusterSnapshot, model: &Model<'a>) -> Index<'a> {
+        let mut slots: Vec<Slot<'a>> = snap
+            .machines
+            .iter()
+            .filter(|m| m.eligible()) // rule "Machine state"
+            .map(Slot::new)
+            .collect();
+        slots.sort_by_key(|s| s.m.id);
+        let pos: BTreeMap<MachineId, usize> =
+            slots.iter().enumerate().map(|(n, s)| (s.m.id, n)).collect();
+        for r in &snap.allocations {
+            let Some(&n) = pos.get(&r.machine) else {
+                continue;
+            };
+            let (q, iso) = model
+                .pod_of(&r.instance)
+                .map(|p| (p.request, p.placement.isolation))
+                .unwrap_or((Quantity::default(), Isolation::Shared));
+            if let Some(slot) = slots.get_mut(n) {
+                slot.add(
+                    &r.instance.app,
+                    &r.instance.pod,
+                    r.instance.ordinal,
+                    r.cpu_milli,
+                    r.memory_bytes,
+                    q,
+                    iso,
+                );
+            }
+        }
+        Index { slots }
+    }
+
+    /// The best eligible machine for `i`, by the pod's strategy; ties go to the lower id.
+    fn best(&self, i: &InstanceId, p: &PodModel<'_>) -> Option<usize> {
+        let key = (i.app.as_str(), i.pod.as_str());
+        let mut best: Option<(usize, u64, f64)> = None;
+        for (n, s) in self.slots.iter().enumerate() {
+            if !s.fits(i, p) {
+                continue;
+            }
+            let same = s.pods.get(&key).map_or(0, |o| o.len() as u64);
+            let util = s.utilisation(&p.request);
+            let better = match (&best, p.placement.strategy) {
+                (None, _) => true,
+                // Pack: the fullest machine that still fits.
+                (Some((_, _, bu)), Strategy::Pack) => util > *bu,
+                // Spread: fewest copies of this pod, then the emptiest machine.
+                (Some((_, bs, bu)), Strategy::Spread) => same < *bs || (same == *bs && util < *bu),
+            };
+            if better {
+                best = Some((n, same, util));
+            }
+        }
+        best.map(|(n, _, _)| n)
+    }
+}
+
+fn capacity_event(i: &InstanceId, p: &PodModel<'_>) -> Command {
+    crate::events::event(
+        event_type::CAPACITY_REQUIRED,
+        serde_json::json!({
+            "instance": i.to_string(),
+            "app": i.app,
+            "pod": i.pod,
+            "name": i.name(),
+            "generation": p.generation,
+            "request": p.request,
+        }),
+    )
+}
+
+/// Allocations to propose, plus `AppendEvent` commands for `capacity.required`.
+/// `already_reported` holds instances whose `capacity.required` was emitted this term
+/// (leader memory); an instance leaves it once it is no longer waiting for a slot, so a
+/// later shortage is reported again (`OneCapacityEventPerShortage`). `pod.scheduled` is
+/// proposed by [`SchedulerTask`] once an `Allocate` commits, so a rejected proposal never
+/// produces one.
 pub fn schedule(
     snap: &ClusterSnapshot,
     digests: &DigestMap,
     already_reported: &mut std::collections::BTreeSet<InstanceId>,
     now: Millis,
 ) -> Vec<Command> {
-    todo!("C")
+    let model = Model::build(snap);
+    let mut index = Index::build(snap, &model);
+    already_reported.retain(|i| model.needs_alloc_ignoring_surge(i));
+    let mut out = Vec::new();
+    for p in model.all_pods() {
+        let (app, pod) = (p.app, p.pod.name.as_str());
+        if p.replicas == 0 {
+            continue;
+        }
+        // DependsOnOrder: a dependent pod is placed only once its dependencies are ready.
+        if !model.deps_ready(p) {
+            continue;
+        }
+        let digest = digests.get(&(app.to_string(), pod.to_string(), p.generation));
+        // AtMostOneSurge: one instance of a stateless pod holds two generations at a time.
+        let mut surging = model.surging(app, pod);
+        for ordinal in 0..p.replicas {
+            let i = InstanceId::new(app, pod, ordinal);
+            if !model.needs_alloc_ignoring_surge(&i) {
+                continue;
+            }
+            let replaces = !model.rows_of(&i).is_empty();
+            if replaces && surging {
+                continue;
+            }
+            let Some(digest) = digest else {
+                continue; // not resolved yet: not a shortage, try next pass
+            };
+            match index.best(&i, p) {
+                Some(n) => {
+                    if let Some(slot) = index.slots.get_mut(n) {
+                        // Reserve in the index so later instances of this pass see it.
+                        slot.add(
+                            p.app,
+                            p.pod.name.as_str(),
+                            ordinal,
+                            p.request.cpu_milli,
+                            p.request.memory_bytes,
+                            p.request,
+                            p.placement.isolation,
+                        );
+                        out.push(Command::Allocate {
+                            instance: i,
+                            machine: slot.m.id,
+                            generation: p.generation,
+                            digest: digest.clone(),
+                        });
+                        surging |= replaces;
+                    }
+                }
+                None => {
+                    if already_reported.insert(i.clone()) {
+                        out.push(capacity_event(&i, p));
+                    }
+                }
+            }
+        }
+    }
+    out
 }
 
-/// Instances that should exist (desired) but have no allocation.
+/// Instances that should exist (desired) but have no allocation at their current
+/// generation and may get one now (`NeedsAlloc`: a stateful instance waits for its old copy
+/// to be gone, a stateless one waits while another instance of its pod is surging).
 pub fn pending(snap: &ClusterSnapshot) -> Vec<InstanceId> {
-    todo!("C")
+    let model = Model::build(snap);
+    let mut out = Vec::new();
+    for p in model.all_pods() {
+        let (app, pod) = (p.app, p.pod.name.as_str());
+        let surging = model.surging(app, pod);
+        for ordinal in 0..p.replicas {
+            let i = InstanceId::new(app, pod, ordinal);
+            if model.needs_alloc_ignoring_surge(&i) && !(surging && !model.rows_of(&i).is_empty()) {
+                out.push(i);
+            }
+        }
+    }
+    out
 }
 
-/// Leader task wrapping [`schedule`]; resolves digests through the leader's runtime-free
-/// registry client.
-pub struct SchedulerTask;
+/// How long one tag resolution may take, and how long a failed one waits before a retry.
+const RESOLVE_TIMEOUT: Duration = Duration::from_secs(120);
+const RESOLVE_RETRY_MS: i64 = 30_000;
+const RESOLVE_CONCURRENCY: usize = 4;
+
+/// Leader task wrapping [`schedule`]. Resolves digests through [`LeaderContext::resolver`]
+/// once per (app, pod, generation): the digest of an existing allocation of that generation
+/// first, then a pinned `@sha256:` reference, then the registry (G22).
+#[derive(Default)]
+pub struct SchedulerTask {
+    reported: BTreeSet<InstanceId>,
+    resolved: DigestMap,
+    /// (app, pod, generation) -> do not retry before.
+    failed: BTreeMap<(String, String, u64), Millis>,
+}
+
+impl SchedulerTask {
+    /// Seeds `reported` from the committed event log, so a new leader does not repeat a
+    /// `capacity.required` event for a shortage an earlier leader already reported.
+    fn seed_reported(&mut self, ctx: &LeaderContext) -> crate::Result<()> {
+        let snap = ctx.state.snapshot()?;
+        let waiting: BTreeSet<InstanceId> = pending(&snap).into_iter().collect();
+        let types = vec![event_type::CAPACITY_REQUIRED.to_string()];
+        let mut cursor = 0u64;
+        loop {
+            let batch = ctx.state.events(cursor, &types, 1_000)?;
+            let Some(last) = batch.last() else {
+                break;
+            };
+            cursor = last.seq;
+            for e in &batch {
+                let inst = e
+                    .data
+                    .get("instance")
+                    .and_then(|v| v.as_str())
+                    .and_then(|s| s.parse::<InstanceId>().ok());
+                if let Some(i) = inst.filter(|i| waiting.contains(i)) {
+                    self.reported.insert(i);
+                }
+            }
+        }
+        Ok(())
+    }
+
+    async fn digests(&mut self, ctx: &LeaderContext, snap: &ClusterSnapshot) -> DigestMap {
+        let now = now_ms();
+        let mut map = self.resolved.clone();
+        for r in &snap.allocations {
+            map.entry((r.instance.app.clone(), r.instance.pod.clone(), r.generation))
+                .or_insert_with(|| r.digest.clone());
+        }
+        let model = Model::build(snap);
+        let mut wanted: BTreeMap<(String, String, u64), String> = BTreeMap::new();
+        for i in pending(snap) {
+            let Some(p) = model.pod_of(&i) else {
+                continue;
+            };
+            let key = (i.app.clone(), i.pod.clone(), p.generation);
+            if map.contains_key(&key) || self.failed.get(&key).is_some_and(|t| *t > now) {
+                continue;
+            }
+            if let Some(d) = pinned_digest(&p.pod.image) {
+                map.insert(key.clone(), d.clone());
+                self.resolved.insert(key, d);
+                continue;
+            }
+            wanted.insert(key, p.pod.image.clone());
+        }
+        let resolver = ctx.resolver.clone();
+        let results: Vec<_> = futures_util::stream::iter(wanted)
+            .map(|(key, image)| {
+                let resolver = resolver.clone();
+                async move {
+                    let r = tokio::time::timeout(RESOLVE_TIMEOUT, resolver.resolve(&key.0, &image))
+                        .await
+                        .unwrap_or_else(|_| {
+                            Err(crate::Error::unavailable("digest resolution timed out"))
+                        });
+                    (key, image, r)
+                }
+            })
+            .buffer_unordered(RESOLVE_CONCURRENCY)
+            .collect()
+            .await;
+        for (key, image, r) in results {
+            match r {
+                Ok(d) => {
+                    self.failed.remove(&key);
+                    map.insert(key.clone(), d.clone());
+                    self.resolved.insert(key, d);
+                }
+                Err(e) => {
+                    tracing::warn!(app = %key.0, pod = %key.1, image = %image, "cannot resolve image digest: {e}");
+                    self.failed.insert(key, now + RESOLVE_RETRY_MS);
+                }
+            }
+        }
+        map
+    }
+}
+
+#[async_trait]
+impl LeaderTask for SchedulerTask {
+    fn name(&self) -> &'static str {
+        "scheduler"
+    }
+    fn interval(&self, cfg: &crate::NodeConfig) -> Duration {
+        cfg.scheduler_interval
+    }
+    async fn start_term(&mut self, ctx: &LeaderContext) -> crate::Result<()> {
+        self.reported.clear();
+        self.resolved.clear();
+        self.failed.clear();
+        if let Err(e) = self.seed_reported(ctx) {
+            tracing::warn!("cannot read earlier capacity events: {e}");
+        }
+        Ok(())
+    }
+    async fn tick(&mut self, ctx: &LeaderContext) -> crate::Result<()> {
+        let snap = ctx.state.snapshot()?;
+        let digests = self.digests(ctx, &snap).await;
+        let commands = schedule(&snap, &digests, &mut self.reported, now_ms());
+        if commands.is_empty() {
+            return Ok(());
+        }
+        let results = ctx.propose_each(commands.clone()).await;
+        let mut scheduled = Vec::new();
+        let mut first_err = None;
+        for (cmd, res) in commands.into_iter().zip(results) {
+            match (cmd, res) {
+                (
+                    Command::Allocate {
+                        instance,
+                        machine,
+                        generation,
+                        ..
+                    },
+                    Ok(Ok(_)),
+                ) => scheduled.push(crate::events::event(
+                    event_type::POD_SCHEDULED,
+                    serde_json::json!({
+                        "instance": instance.to_string(),
+                        "app": instance.app,
+                        "pod": instance.pod,
+                        "name": instance.name(),
+                        "machine": machine,
+                        "generation": generation,
+                    }),
+                )),
+                (Command::Allocate { instance, .. }, Ok(Err(e))) => {
+                    // Stale snapshot or lost race: reconsidered next pass.
+                    tracing::debug!(%instance, "allocate rejected: {e}");
+                }
+                (Command::AppendEvent { data, .. }, Ok(Err(e))) => {
+                    tracing::debug!("capacity event rejected: {e}");
+                    if let Some(i) = data
+                        .get("instance")
+                        .and_then(|v| v.as_str())
+                        .and_then(|s| s.parse::<InstanceId>().ok())
+                    {
+                        self.reported.remove(&i);
+                    }
+                }
+                (_, Err(e)) => {
+                    first_err.get_or_insert(e);
+                }
+                _ => {}
+            }
+        }
+        for res in ctx.propose_each(scheduled).await {
+            if let Err(e) = res {
+                first_err.get_or_insert(e);
+            }
+        }
+        match first_err {
+            Some(e) => Err(e),
+            None => Ok(()),
+        }
+    }
+}
