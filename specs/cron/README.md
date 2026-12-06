@@ -21,7 +21,7 @@ were made by hand through `tlc-slot`, two workers, default heap, with a 7-minute
 | `Cron.pause.cfg` | allow, Retries 0, one pause | leader change | crash, drift, loss, duplicate | 348,949 | 21 | 29 s | pass, exhaustive |
 | `Cron.leader.cfg` | forbid, Retries 0 | leader change, leader crash, duplicate | drift, loss | 7,419,407 after 420 s (3,860,527 left on the queue) | 21 so far | 420 s cap | not finished |
 | `Cron.cfg` | forbid, Retries 1 | all five | none | 24,800,666 after 16 min | 17 so far | stopped | not finished |
-| `Cron.live.cfg` | allow, Retries 0, no symmetry | leader change, crash, drift (rule 6: loss and duplicate at 0) | loss, duplicate | see the report | | | |
+| `Cron.live.cfg` | allow, Retries 0, no symmetry | leader change, crash, drift (rule 6: loss and duplicate at 0) | loss, duplicate | 1,330,013 after 420 s (784,298 left on the queue) | 15 so far | 420 s cap | not finished; TLC's periodic liveness checks on the partial graph found no violation |
 
 Mutants with a passing control (the control is the variant with the same constants, which passed):
 
