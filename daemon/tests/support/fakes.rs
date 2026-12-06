@@ -106,6 +106,8 @@ struct WorldState {
     exits: HashMap<String, (i64, Duration)>,
     /// Highest number of simultaneously running containers seen per `nca.alloc` label.
     max_running: HashMap<String, usize>,
+    /// The same per image reference (job containers).
+    max_running_image: HashMap<String, usize>,
     holds: Vec<Arc<StartHold>>,
     /// Machines whose runtime is down (every call fails).
     down: BTreeSet<usize>,
@@ -308,6 +310,20 @@ impl FakeWorld {
             .unwrap_or(0)
     }
 
+    /// Highest simultaneous running count ever seen for containers whose image reference
+    /// contains `pattern` (the product pins `repo@sha256:..`, so match on the repository).
+    pub fn max_running_image(&self, pattern: &str) -> usize {
+        self.st
+            .lock()
+            .unwrap()
+            .max_running_image
+            .iter()
+            .filter(|(k, _)| k.contains(pattern))
+            .map(|(_, v)| *v)
+            .max()
+            .unwrap_or(0)
+    }
+
     fn record(
         &self,
         st: &mut WorldState,
@@ -460,6 +476,14 @@ impl ContainerRuntime for FakeRuntime {
             }
             self.world
                 .record(&mut st, self.machine, Op::Start, Some(&c));
+            let image = c.spec.image.0.clone();
+            let by_image = st
+                .containers
+                .values()
+                .filter(|o| o.running() && o.spec.image.0 == image)
+                .count();
+            let e = st.max_running_image.entry(image).or_insert(0);
+            *e = (*e).max(by_image);
             if let Some(alloc) = c.alloc() {
                 let n = st
                     .containers
