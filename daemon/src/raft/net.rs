@@ -22,8 +22,8 @@ use openraft::BasicNode;
 use openraft::error::{RPCError, ReplicationClosed, StreamingError, Unreachable};
 use openraft::network::{RPCOption, RaftNetworkFactory, RaftNetworkV2};
 use openraft::raft::{
-    AppendEntriesRequest, AppendResult, SnapshotResponse, StreamAppendError, VoteRequest,
-    VoteResponse,
+    AppendEntriesRequest, AppendResult, SnapshotResponse, StreamAppendError, TransferLeaderRequest,
+    TransferLeaderResponse, VoteRequest, VoteResponse,
 };
 use openraft::type_config::alias::{LogIdOf, SnapshotMetaOf, VoteOf};
 use std::collections::HashMap;
@@ -68,6 +68,8 @@ pub(crate) enum RpcRequest {
     },
     /// A follower asks the leader for a linearizable read index (ReadIndex).
     ReadIndex,
+    /// A leader that is shutting down hands leadership to an up-to-date voter.
+    TransferLeader(TransferLeaderRequest<TypeConfig>),
 }
 
 #[derive(serde::Serialize, serde::Deserialize)]
@@ -76,6 +78,7 @@ pub(crate) enum RpcResponse {
     Vote(VoteResponse<TypeConfig>),
     Snapshot(SnapshotResponse<TypeConfig>),
     ReadIndex(u64),
+    TransferLeader(TransferLeaderResponse<TypeConfig>),
 }
 
 /// Body of `POST /peer/v1/propose`.
@@ -290,6 +293,27 @@ impl Pool {
         headers: &[(&str, &str)],
         body: Bytes,
     ) -> Result<Bytes, CallError> {
+        let (status, _, bytes) = self.exchange(addr, method, path, headers, body).await?;
+        if !status.is_success() {
+            return Err(CallError::Answered(crate::api::client::decode_error(
+                status.as_u16(),
+                &bytes,
+            )));
+        }
+        Ok(bytes)
+    }
+
+    /// One request on a pooled connection, answered whatever its status: the status, the
+    /// headers and the whole body (at most [`MAX_ANSWER`] bytes). For a relay that passes
+    /// the answer on as it is. Not bounded in time: the caller wraps it.
+    pub(crate) async fn exchange(
+        self: &Arc<Self>,
+        addr: SocketAddr,
+        method: hyper::Method,
+        path: &str,
+        headers: &[(&str, &str)],
+        body: Bytes,
+    ) -> Result<(hyper::StatusCode, hyper::HeaderMap, Bytes), CallError> {
         loop {
             let (mut sender, reused) = match self.take_idle(addr) {
                 Some(s) => (s, true),
@@ -325,8 +349,8 @@ impl Pool {
                 .map_err(|e| CallError::NotSent(crate::Error::internal(format!("request: {e}"))))?;
             match sender.try_send_request(req).await {
                 Ok(resp) => {
-                    let status = resp.status();
-                    let bytes = Limited::new(resp.into_body(), MAX_ANSWER)
+                    let (parts, body) = resp.into_parts();
+                    let bytes = Limited::new(body, MAX_ANSWER)
                         .collect()
                         .await
                         .map_err(|e| {
@@ -336,13 +360,7 @@ impl Pool {
                         })?
                         .to_bytes();
                     self.put(addr, sender);
-                    if !status.is_success() {
-                        return Err(CallError::Answered(crate::api::client::decode_error(
-                            status.as_u16(),
-                            &bytes,
-                        )));
-                    }
-                    return Ok(bytes);
+                    return Ok((parts.status, parts.headers, bytes));
                 }
                 Err(mut e) => {
                     if e.take_message().is_some() {
@@ -449,6 +467,21 @@ impl RaftNetworkV2<TypeConfig> for Peer {
             Ok(RpcResponse::Vote(result)) => Ok(result),
             Ok(_) => Err(RPCError::Unreachable(unreachable("vote", "bad reply"))),
             Err(e) => Err(RPCError::Unreachable(unreachable("vote", e))),
+        }
+    }
+
+    async fn transfer_leader(
+        &mut self,
+        req: TransferLeaderRequest<TypeConfig>,
+        option: RPCOption,
+    ) -> Result<TransferLeaderResponse<TypeConfig>, RPCError<TypeConfig>> {
+        match self.send(RpcRequest::TransferLeader(req), &option).await {
+            Ok(RpcResponse::TransferLeader(result)) => Ok(result),
+            Ok(_) => Err(RPCError::Unreachable(unreachable(
+                "transfer leader",
+                "bad reply",
+            ))),
+            Err(e) => Err(RPCError::Unreachable(unreachable("transfer leader", e))),
         }
     }
 

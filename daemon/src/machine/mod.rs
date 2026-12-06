@@ -91,6 +91,10 @@ pub async fn start(
 async fn feed(ctx: MachineContext, mut shutdown: tokio::sync::watch::Receiver<bool>) {
     let mut views = ctx.view.subscribe();
     let mut last_ok: Option<LogIndex> = None;
+    // The DNS table depends on the endpoints alone: rebuilt only when they change (count and
+    // content digest), not for every new view. A machine whose apps reach thousands of
+    // endpoints otherwise rebuilds thousands of names on a runtime worker per status change.
+    let mut dns_of: Option<(usize, u64)> = None;
     loop {
         let current = views.borrow_and_update().clone();
         if let Some(v) = current {
@@ -105,7 +109,11 @@ async fn feed(ctx: MachineContext, mut shutdown: tokio::sync::watch::Receiver<bo
                 }
             }
             if last_ok != Some(v.cursor) {
-                ctx.dns.update(crate::net::dns::table_from_view(&v));
+                let eps = (v.endpoints.len(), view::endpoints_digest(&v.endpoints));
+                if dns_of != Some(eps) {
+                    ctx.dns.update(crate::net::dns::table_from_view(&v));
+                    dns_of = Some(eps);
+                }
                 let mut ok = true;
                 if let Err(e) = ctx
                     .net

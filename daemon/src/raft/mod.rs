@@ -242,6 +242,11 @@ impl RaftHandle {
         MachineId(self.inner.me)
     }
 
+    /// This daemon's keep-alive peer connections (mutual TLS with its machine certificate).
+    pub(crate) fn peer_pool(&self) -> std::sync::Arc<net::Pool> {
+        self.inner.network.pool.clone()
+    }
+
     fn metrics(&self) -> Metrics {
         self.inner.raft.metrics().borrow_watched().clone()
     }
@@ -700,6 +705,53 @@ impl RaftHandle {
         }
     }
 
+    /// A leader that stops hands leadership to the voter whose log matches its own furthest,
+    /// and waits (at most one maximum election timeout) until that voter leads: the cluster
+    /// keeps a leader through a restart or upgrade instead of waiting out an election timeout
+    /// with no one to commit. Nothing is lost if it does not happen in time: the voters then
+    /// elect a leader as they would after a crash.
+    async fn hand_over_leadership(&self) {
+        let m = self.metrics();
+        if m.current_leader != Some(self.inner.me) {
+            return;
+        }
+        let voters: BTreeSet<u64> = m.membership_config.membership().voter_ids().collect();
+        let target = m.replication.as_ref().and_then(|r| {
+            r.iter()
+                .filter(|(id, _)| **id != self.inner.me && voters.contains(*id))
+                .max_by_key(|(_, matched)| matched.as_ref().map(|l| l.index()))
+                .map(|(id, _)| *id)
+        });
+        let Some(target) = target else {
+            return;
+        };
+        let mut rx = self.inner.leader_tx.subscribe();
+        if let Err(e) = self.inner.raft.trigger().transfer_leader(target).await {
+            tracing::debug!(target, "leadership hand-over not started: {e}");
+            return;
+        }
+        let moved = async {
+            loop {
+                if rx
+                    .borrow_and_update()
+                    .as_ref()
+                    .is_some_and(|l| l.id.0 == target)
+                {
+                    return;
+                }
+                if rx.changed().await.is_err() {
+                    return;
+                }
+            }
+        };
+        if tokio::time::timeout(self.inner.cfg.election_timeout_max, moved)
+            .await
+            .is_err()
+        {
+            tracing::debug!(target, "leadership hand-over did not finish in time");
+        }
+    }
+
     /// Inbound peer RPC (`POST /peer/v1/raft`), from an authenticated cluster certificate.
     /// The body is one JSON envelope (append, vote, snapshot), as in the sibling.
     pub async fn handle_rpc(&self, from: MachineId, body: bytes::Bytes) -> Result<bytes::Bytes> {
@@ -742,6 +794,15 @@ impl RaftHandle {
                 self.require_leader()?;
                 net::RpcResponse::ReadIndex(self.leader_read_index().await?)
             }
+            net::RpcRequest::TransferLeader(req)
+                if *req.from_leader().leader_id().node_id() == from.0 =>
+            {
+                net::RpcResponse::TransferLeader(
+                    raft.handle_transfer_leader(req)
+                        .await
+                        .map_err(|e| Error::unavailable(format!("raft: {e}")))?,
+                )
+            }
             _ => return Err(Error::forbidden("raft vote identity mismatch")),
         };
         Ok(bytes::Bytes::from(serde_json::to_vec(&resp)?))
@@ -766,6 +827,7 @@ impl RaftHandle {
     }
 
     pub async fn shutdown(&self) -> Result<()> {
+        self.hand_over_leadership().await;
         if let Ok(mut w) = self.inner.watcher.lock() {
             if let Some(h) = w.take() {
                 h.abort();

@@ -373,6 +373,12 @@ async fn forward_to(
     body: Bytes,
 ) -> crate::Result<Response<Body>> {
     let uri = format!("/peer/v1/admin{path_and_query}");
+    let timeout = ctx.cfg.propose_timeout + ctx.cfg.view_poll_timeout;
+    if !is_stream(path_and_query) {
+        if let Some(raft) = cluster.raft.as_ref() {
+            return relay_pooled(raft, addr, method, &uri, headers, body, timeout).await;
+        }
+    }
     let mut b = Request::builder()
         .method(method.clone())
         .uri(uri)
@@ -394,10 +400,81 @@ async fn forward_to(
         .body(http_body_util::Full::new(body))
         .map_err(|e| Error::invalid(format!("request: {e}")))?;
     let tls = http::peer_tls(cluster, addr)?;
-    let timeout = ctx.cfg.propose_timeout + ctx.cfg.view_poll_timeout;
     let bind = crate::api::client::listen_bind(ctx.cfg.listen);
     let resp = http::send_from(bind, addr, Some(tls), req, timeout).await?;
     Ok(http::relay(resp))
+}
+
+/// Answers that stream (instance and job logs, `follow` watches, backups) keep a connection
+/// of their own; every other relayed request is answered whole.
+fn is_stream(path_and_query: &str) -> bool {
+    let (path, query) = path_and_query
+        .split_once('?')
+        .unwrap_or((path_and_query, ""));
+    path.ends_with("/logs")
+        || path.starts_with("/v1/backup")
+        || query
+            .split('&')
+            .any(|kv| kv.split('=').next() == Some("follow"))
+}
+
+/// [`forward_to`] over this daemon's keep-alive peer connections: a member relaying admin
+/// requests does not pay a mutual-TLS handshake per request. The voter's answer (status,
+/// content type, entity tag, body) is passed on as it is. A request that was never sent is
+/// `unavailable` (the caller may try another voter); a write sent and not answered is
+/// `unknown_outcome`, never retried.
+async fn relay_pooled(
+    raft: &crate::raft::RaftHandle,
+    addr: std::net::SocketAddr,
+    method: &Method,
+    uri: &str,
+    headers: &HeaderMap,
+    body: Bytes,
+    timeout: std::time::Duration,
+) -> crate::Result<Response<Body>> {
+    use crate::raft::net::CallError;
+    // `Host` and `Accept` are set by the pool.
+    let mut hs: Vec<(&str, &str)> = Vec::new();
+    for name in ["authorization", "if-match", "content-type"] {
+        if let Some(v) = headers.get(name).and_then(|v| v.to_str().ok()) {
+            hs.push((name, v));
+        }
+    }
+    if let Some(v) = headers.get("idempotency-key").and_then(|v| v.to_str().ok()) {
+        hs.push(("idempotency-key", v));
+    }
+    let write = *method != Method::GET && *method != Method::HEAD;
+    let lost = |e: Error| {
+        if write {
+            Error::unknown_outcome(format!(
+                "{method} relayed to {addr}: {}; the write may or may not have happened",
+                e.message
+            ))
+        } else {
+            e
+        }
+    };
+    let pool = raft.peer_pool();
+    let call = pool.exchange(addr, method.clone(), uri, &hs, body);
+    let (status, rh, bytes) = match tokio::time::timeout(timeout, call).await {
+        Err(_) => {
+            return Err(lost(Error::unavailable(format!(
+                "request to {addr} timed out"
+            ))));
+        }
+        Ok(Err(CallError::NotSent(e) | CallError::Answered(e))) => return Err(e),
+        Ok(Err(CallError::Lost(e))) => return Err(lost(e)),
+        Ok(Ok(answer)) => answer,
+    };
+    let mut r = Response::new(Body::from(bytes));
+    *r.status_mut() = status;
+    for name in [header::CONTENT_TYPE, header::ETAG] {
+        if let Some(v) = rh.get(&name) {
+            r.headers_mut().insert(name, v.clone());
+        }
+    }
+    r.extensions_mut().insert(http::Relayed);
+    Ok(r)
 }
 
 // ───────────────────────────── request extractor ─────────────────────────────
