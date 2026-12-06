@@ -100,6 +100,42 @@ pub fn app(
     }
 }
 
+/// The one place tests build an `InstanceReport` by hand.
+///
+/// INTEGRATOR: the design review adds `allocated_at: LogIndex` to `InstanceReport`; set it
+/// here from the `allocated_at` argument (the scaffold this was compiled against has no such
+/// field, so the argument is unused until then).
+pub fn instance_report(
+    instance: &nabedra_container_apps::types::InstanceId,
+    generation: u64,
+    allocated_at: u64,
+    status: nabedra_container_apps::types::InstanceStatus,
+    removed: bool,
+) -> nabedra_container_apps::types::InstanceReport {
+    let _ = allocated_at;
+    nabedra_container_apps::types::InstanceReport {
+        instance: instance.clone(),
+        generation,
+        status,
+        message: Some("test report".into()),
+        removed,
+        usage: None,
+    }
+}
+
+/// A status report from `machine` carrying `instances`.
+pub fn status_report(
+    machine: nabedra_container_apps::types::MachineId,
+    instances: Vec<nabedra_container_apps::types::InstanceReport>,
+) -> nabedra_container_apps::types::StatusReport {
+    nabedra_container_apps::types::StatusReport {
+        machine,
+        resync: false,
+        instances,
+        machine_usage: None,
+    }
+}
+
 /// Asserts an invariant checker result, naming the property.
 #[track_caller]
 pub fn hold(name: &str, r: Result<(), String>) {

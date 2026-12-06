@@ -100,20 +100,24 @@ pub fn G05_NoOverCapacity(p: &Committed) -> Result<(), String> {
     Ok(())
 }
 
-/// G04: one authoritative owner per instance (no instance listed twice, on two machines).
+/// G04: one authoritative owner per allocation. Allocation rows are keyed by (instance,
+/// generation): one (instance, generation) has one owner, and an instance has at most two
+/// rows (old and new generation during a rolling update).
 pub fn G04_SingleOwner(p: &Committed) -> Result<(), String> {
     for ((app, pod), list) in &p.instances {
-        let mut seen: BTreeMap<&str, Option<MachineId>> = BTreeMap::new();
+        let mut seen: BTreeMap<(&str, u64), Option<MachineId>> = BTreeMap::new();
+        let mut rows: BTreeMap<&str, usize> = BTreeMap::new();
         for i in list {
-            if let Some(prev) = seen.insert(&i.name, i.machine) {
-                if prev != i.machine {
-                    return Err(format!(
-                        "{app}/{} owned by {prev:?} and {:?}",
-                        i.name, i.machine
-                    ));
-                }
-                return Err(format!("{app}/{pod}: {} listed twice", i.name));
+            if let Some(prev) = seen.insert((&i.name, i.generation), i.machine) {
+                return Err(format!(
+                    "{app}/{pod}: {} generation {} listed twice (owners {prev:?} and {:?})",
+                    i.name, i.generation, i.machine
+                ));
             }
+            *rows.entry(&i.name).or_default() += 1;
+        }
+        if let Some((name, n)) = rows.iter().find(|(_, n)| **n > 2) {
+            return Err(format!("{app}/{pod}: {name} has {n} allocation rows"));
         }
     }
     Ok(())
@@ -270,19 +274,34 @@ pub fn NoAllocationOnIneligibleMachine(
     Ok(())
 }
 
-/// A13: during a rolling update, at most one instance above the desired count exists.
+/// A13: during a rolling update the surge is one allocation: ordinals never exceed
+/// `replicas`, at most one instance of the pod has two rows (old and new generation) at a
+/// time, so the rows never exceed `replicas + 1`.
 pub fn AtMostOneSurge(p: &Committed, app: &str, pod: &str) -> Result<(), String> {
     let Some((_, spec)) = find_pod(&p.blueprint, app, pod) else {
         return Ok(());
     };
-    let n = p
+    let empty = Vec::new();
+    let list = p
         .instances
         .get(&(app.to_string(), pod.to_string()))
-        .map(|l| l.len())
-        .unwrap_or(0);
-    if n > spec.replicas as usize + 1 {
+        .unwrap_or(&empty);
+    let mut rows: BTreeMap<&str, usize> = BTreeMap::new();
+    for i in list {
+        *rows.entry(&i.name).or_default() += 1;
+    }
+    let ordinals = rows.len();
+    let doubled = rows.values().filter(|n| **n > 1).count();
+    if ordinals > spec.replicas as usize {
         return Err(format!(
-            "{app}/{pod} has {n} instances for {} replicas",
+            "{app}/{pod} has {ordinals} ordinals for {} replicas",
+            spec.replicas
+        ));
+    }
+    if doubled > 1 || list.len() > spec.replicas as usize + 1 {
+        return Err(format!(
+            "{app}/{pod} surges {doubled} instances ({} rows for {} replicas)",
+            list.len(),
             spec.replicas
         ));
     }

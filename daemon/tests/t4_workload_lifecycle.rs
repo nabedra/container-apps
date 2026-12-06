@@ -391,19 +391,22 @@ async fn workload_lifecycle() {
         .clone()
         .expect("leader holds raft");
     let metrics = std::sync::Mutex::new(Metrics::default());
-    let stale = StatusReport {
-        machine: front0.machine.expect("front-0 placed"),
-        resync: false,
-        instances: vec![InstanceReport {
-            instance: InstanceId::new("web", "front", 0),
-            generation: old_gen,
-            status: InstanceStatus::Failed,
-            message: Some("stale".into()),
-            removed: true,
-            usage: None,
-        }],
-        machine_usage: None,
-    };
+    let front0_id = InstanceId::new("web", "front", 0);
+    // (a) A released generation; (b) the current generation and machine, but an earlier
+    // allocation (`allocated_at` 0 is never the index of an `Allocate` entry).
+    let stale = status_report(
+        front0.machine.expect("front-0 placed"),
+        vec![
+            instance_report(&front0_id, old_gen, 0, InstanceStatus::Failed, true),
+            instance_report(
+                &front0_id,
+                front0.generation,
+                0,
+                InstanceStatus::Failed,
+                true,
+            ),
+        ],
+    );
     let ev_before = admin
         .events(0, &[event_type::POD_FAILED])
         .await
