@@ -27,6 +27,7 @@ CONSTANTS
     MaxCrashes,        \* fault: a leader daemon crashes (volatile state lost)
     MaxDrifts,         \* fault: a machine's clock moves within the drift bound
     MaxLosses,         \* fault: a machine is lost during a run
+    MaxDups,           \* fault: the channel delivers a proposal twice
     Mutant             \* "none" in the baselines
 
 None == "none"
@@ -58,13 +59,13 @@ VARIABLES
     up,         \* [Machines -> BOOLEAN]: the machine reaches a voter
     ctr,        \* containers that physically exist: [run, n, m]
     \* fault and workload counters
-    lchanges, crashes, drifts, losses, pauses
+    lchanges, crashes, drifts, losses, pauses, dups
 
 timeVars == <<now, skew>>
 raftVars == <<leader, term, lterm, occProps, attProps>>
 stateVars == <<occ, runs, atts, paused, resume, reachable>>
 machVars == <<up, ctr>>
-countVars == <<lchanges, crashes, drifts, losses, pauses>>
+countVars == <<lchanges, crashes, drifts, losses, pauses, dups>>
 vars == <<timeVars, raftVars, stateVars, machVars, countVars>>
 
 RunRec(c, t, tm) ==
@@ -95,6 +96,7 @@ TypeOK ==
     /\ \A x \in ctr : x.run \in DOMAIN runs /\ x.m \in Machines
     /\ lchanges \in 0..MaxLeaderChanges /\ crashes \in 0..MaxCrashes
     /\ drifts \in 0..MaxDrifts /\ losses \in 0..MaxLosses /\ pauses \in 0..MaxPauses
+    /\ dups \in 0..MaxDups
 
 Init ==
     /\ now = 0
@@ -112,7 +114,7 @@ Init ==
     /\ reachable = [m \in Machines |-> TRUE]
     /\ up = [m \in Machines |-> TRUE]
     /\ ctr = {}
-    /\ lchanges = 0 /\ crashes = 0 /\ drifts = 0 /\ losses = 0 /\ pauses = 0
+    /\ lchanges = 0 /\ crashes = 0 /\ drifts = 0 /\ losses = 0 /\ pauses = 0 /\ dups = 0
 
 -----------------------------------------------------------------------------
 (* Helpers over committed state. *)
@@ -181,12 +183,23 @@ DueTimes(l, c) ==
 PassTime(l, c) ==
     IF Mutant = "fire_oldest_missed" THEN Min(DueTimes(l, c)) ELSE Max(DueTimes(l, c))
 
+\* A leader task proposes one command at a time and waits for its outcome
+\* (plan, lead decision of 2026-12-06): the in-memory "proposed" marker is
+\* its own proposal still in the channel in its current belief. A crash
+\* loses it (lterm resets); a duplicate copy made by the channel is not it.
+OccInFlight(l, c) ==
+    \E p \in occProps : p.by = l /\ p.cron = c /\ p.term = lterm[l] /\ ~p.dup
+AttInFlight(l, i) ==
+    \E p \in attProps : p.by = l /\ p.run = i /\ p.term = lterm[l] /\ ~p.dup
+
 CronPass(l, c) ==
     /\ lterm[l] > 0
     /\ ~paused[c]
+    /\ ~OccInFlight(l, c)
     /\ DueTimes(l, c) # {}
     /\ occProps' = occProps \cup
-         {[cron |-> c, at |-> PassTime(l, c), clk |-> Stamp(l), term |-> lterm[l]]}
+         {[cron |-> c, at |-> PassTime(l, c), clk |-> Stamp(l), term |-> lterm[l],
+           by |-> l, dup |-> FALSE]}
     /\ UNCHANGED <<timeVars, leader, term, lterm, attProps, stateVars, machVars, countVars>>
 
 \* apply(RecordCronOccurrence): re-checks that the cron is not paused and that
@@ -229,10 +242,12 @@ ApplyRecordCronOccurrence(p) ==
 StartRun(l, i, m) ==
     /\ lterm[l] > 0
     /\ i \in DOMAIN runs
+    /\ ~AttInFlight(l, i)
     /\ NeedsAttempt(i)
     /\ Mutant = "new_leader_ignores_unstarted" => runs[i].term = lterm[l]
     /\ reachable[m]
-    /\ attProps' = attProps \cup {[run |-> i, n |-> runs[i].att + 1, m |-> m, term |-> lterm[l]]}
+    /\ attProps' = attProps \cup {[run |-> i, n |-> runs[i].att + 1, m |-> m, term |-> lterm[l],
+                                  by |-> l, dup |-> FALSE]}
     /\ UNCHANGED <<timeVars, leader, term, lterm, occProps, stateVars, machVars, countVars>>
 
 \* apply(RecordJobAttempt): re-checks that the run still needs an attempt,
@@ -333,7 +348,7 @@ Pause(c) ==
     /\ paused' = [paused EXCEPT ![c] = TRUE]
     /\ pauses' = pauses + 1
     /\ UNCHANGED <<timeVars, raftVars, occ, runs, atts, resume, reachable, machVars,
-                   lchanges, crashes, drifts, losses>>
+                   lchanges, crashes, drifts, losses, dups>>
 
 Resume(l, c) ==
     /\ lterm[l] > 0
@@ -376,7 +391,7 @@ LeaderChange ==
     /\ leader' = None
     /\ lchanges' = lchanges + 1
     /\ UNCHANGED <<timeVars, term, lterm, occProps, attProps, stateVars, machVars,
-                   crashes, drifts, losses, pauses>>
+                   crashes, drifts, losses, pauses, dups>>
 
 \* A leader daemon crashes, for instance between the commit of an occurrence
 \* and the start of its container. It loses its volatile state; containers
@@ -388,7 +403,25 @@ Crash(m) ==
     /\ leader' = IF leader = m THEN None ELSE leader
     /\ crashes' = crashes + 1
     /\ UNCHANGED <<timeVars, term, occProps, attProps, stateVars, machVars,
-                   lchanges, drifts, losses, pauses>>
+                   lchanges, drifts, losses, pauses, dups>>
+
+\* The channel delivers a proposal twice: a copy that apply may take again,
+\* before or after the original.
+DuplicateOcc(p) ==
+    /\ dups < MaxDups
+    /\ ~p.dup
+    /\ occProps' = occProps \cup {[p EXCEPT !.dup = TRUE]}
+    /\ dups' = dups + 1
+    /\ UNCHANGED <<timeVars, leader, term, lterm, attProps, stateVars, machVars,
+                   lchanges, crashes, drifts, losses, pauses>>
+
+DuplicateAtt(p) ==
+    /\ dups < MaxDups
+    /\ ~p.dup
+    /\ attProps' = attProps \cup {[p EXCEPT !.dup = TRUE]}
+    /\ dups' = dups + 1
+    /\ UNCHANGED <<timeVars, leader, term, lterm, occProps, stateVars, machVars,
+                   lchanges, crashes, drifts, losses, pauses>>
 
 \* A machine's clock moves, within the drift bound.
 ClockDrift(m, d) ==
@@ -396,7 +429,7 @@ ClockDrift(m, d) ==
     /\ d # skew[m]
     /\ skew' = [skew EXCEPT ![m] = d]
     /\ drifts' = drifts + 1
-    /\ UNCHANGED <<now, raftVars, stateVars, machVars, lchanges, crashes, losses, pauses>>
+    /\ UNCHANGED <<now, raftVars, stateVars, machVars, lchanges, crashes, losses, pauses, dups>>
 
 \* A machine is lost during a run: it stops reaching the voters. Its
 \* containers may keep running (partition) or end (ContainerExit).
@@ -406,7 +439,7 @@ MachineLoss(m) ==
     /\ up' = [up EXCEPT ![m] = FALSE]
     /\ losses' = losses + 1
     /\ UNCHANGED <<timeVars, raftVars, stateVars, ctr,
-                   lchanges, crashes, drifts, pauses>>
+                   lchanges, crashes, drifts, pauses, dups>>
 
 \* The lost machine comes back (healing: no fairness).
 MachineReturn(m) ==
@@ -439,6 +472,8 @@ Next ==
                            \/ MachineReturn(n)
     \/ \E m \in Machines, d \in -MaxDrift..MaxDrift : ClockDrift(m, d)
     \/ LeaderChange
+    \/ \E p \in occProps : DuplicateOcc(p)
+    \/ \E p \in attProps : DuplicateAtt(p)
     \/ Tick
     \/ Done
 
