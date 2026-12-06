@@ -475,7 +475,11 @@ impl SchedulerTask {
                 continue;
             };
             let key = (i.app.clone(), i.pod.clone(), p.generation);
-            if map.contains_key(&key) || self.failed.get(&key).is_some_and(|t| *t > now) {
+            // One lookup per (app, pod, generation), not one per pending instance.
+            if map.contains_key(&key)
+                || wanted.contains_key(&key)
+                || self.failed.get(&key).is_some_and(|t| *t > now)
+            {
                 continue;
             }
             // G22_OneDigestPerGeneration: a digest already committed for this generation
