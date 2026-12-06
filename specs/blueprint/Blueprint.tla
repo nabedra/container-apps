@@ -172,7 +172,8 @@ PostScale(c, srv) ==
 
 \* PutSecret { name, ciphertext }: a rotation.
 PostSecret(c, srv) ==
-    Send(c, NewReq(c, "secret", NoBp, FALSE, 0, 0, NoPod, 0, NoSpec), srv)
+    /\ "secret" \in Kinds[c]
+    /\ Send(c, NewReq(c, "secret", NoBp, FALSE, 0, 0, NoPod, 0, NoSpec), srv)
 
 \* Design-bug fix key_only_on_create: the key is honoured on every write.
 KeyHonoured(q) == Mutant # "prefix_key_only_on_create" \/ q.kind = "rollback"
@@ -376,13 +377,20 @@ Finished ==
     /\ \A c \in C : cst[c] = "idle" /\ cur[c] = MaxReq
     /\ UNCHANGED vars
 
+\* One named action per apply case, so coverage reports each.
+ApplyKnownKey == \E p \in props : CommitKnownKey(p)
+ApplyBlueprintCmd == \E p \in props : CommitApply(p)
+ApplyRollbackCmd == \E p \in props : CommitRollback(p)
+ApplyScaleCmd == \E p \in props : CommitScale(p)
+ApplySecretCmd == \E p \in props : CommitSecret(p)
+DuplicateAny == \E p \in props : DuplicateRequest(p)
+
 Next ==
     \/ \E c \in C, s \in Servers :
         Plan(c, s) \/ PutBlueprint(c, s) \/ PostRollback(c, s) \/ PostScale(c, s) \/ PostSecret(c, s)
     \/ \E c \in C : Retry(c) \/ ClientTimeout(c)
-    \/ \E p \in props :
-        CommitKnownKey(p) \/ CommitApply(p) \/ CommitRollback(p) \/ CommitScale(p)
-        \/ CommitSecret(p) \/ DuplicateRequest(p)
+    \/ ApplyKnownKey \/ ApplyBlueprintCmd \/ ApplyRollbackCmd \/ ApplyScaleCmd
+    \/ ApplySecretCmd \/ DuplicateAny
     \/ LeaderChange \/ NoticeDeposed
     \/ Finished
 
