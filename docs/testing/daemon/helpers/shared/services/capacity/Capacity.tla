@@ -27,7 +27,7 @@ EXTENDS Naturals, FiniteSets
 
 CONSTANTS
     InitAlloc, MaxMachines, MaxLateAlloc, MaxDuplicateProposals,
-    Machines,               \* the autoscaled pool (three machines)
+    Machines,               \* the autoscaled pool
     Voters,                 \* the pool's Raft voters; never a scale-down candidate
     InitActive,             \* machines joined and Active at the start
     Instances,              \* pod instances that create demand, one slot each
@@ -42,9 +42,9 @@ CONSTANTS
 VARIABLES
     \* Committed state (state.db), changed only by `apply`.
     desired,      \* [Instances -> BOOLEAN]: the instance is wanted (pod replicas)
-    alloc,        \* [Instances -> Machines \cup {None}]: its allocation
+    placement,    \* equal-size slot occupancy and the demand consuming it
     mstate,       \* [Machines -> MStates]: absent (not provisioned) .. removed
-    mreq,         \* [Machines -> 0..MaxRequests]: the request whose token the machine joined with
+    joinedCount,  \* joins committed under each single-use request token
     rst,          \* [Ids -> ReqStates]: capacity request state
     rfor,         \* [Ids -> Instances \cup {None}]: the shortage the request covers
     nextId,       \* next request id
@@ -56,7 +56,7 @@ VARIABLES
     \* Fault counters.
     leaderChanges, dupDeliveries, provFailures, lateAlloc, dupProposals, reasons
 
-vars == <<desired, alloc, mstate, mreq, rst, rfor, nextId, leaderUp, deposed,
+vars == <<desired, placement, mstate, joinedCount, rst, rfor, nextId, leaderUp, deposed,
           inbox, leaderChanges, dupDeliveries, provFailures, lateAlloc, dupProposals, reasons>>
 
 Ids == 1..MaxRequests
@@ -67,9 +67,10 @@ TypeOK ==
     /\ lateAlloc \in 0..MaxLateAlloc /\ dupProposals \in 0..MaxDuplicateProposals
     /\ reasons \in [Ids -> 0..2]
     /\ desired \in [Instances -> BOOLEAN]
-    /\ alloc \in [Instances -> Machines \cup {None}]
+    /\ placement \in [running : SUBSET Instances, busy : SUBSET Machines]
+    /\ Cardinality(placement.running) = Cardinality(placement.busy)
     /\ mstate \in [Machines -> MStates]
-    /\ mreq \in [Machines -> 0..MaxRequests]
+    /\ joinedCount \in [Ids -> 0..Cardinality(Machines)]
     /\ rst \in [Ids -> ReqStates]
     /\ rfor \in [Ids -> Instances \cup {None}]
     /\ nextId \in 1..(MaxRequests + 1)
@@ -82,10 +83,11 @@ TypeOK ==
 
 Init ==
     /\ desired = [d \in Instances |-> TRUE]
-    /\ alloc = InitAlloc
+    /\ placement = [running |-> {d \in Instances : InitAlloc[d] # None},
+                     busy |-> {InitAlloc[d] : d \in {i \in Instances : InitAlloc[i] # None}}]
     /\ lateAlloc = 0 /\ dupProposals = 0 /\ reasons = [r \in Ids |-> 0]
     /\ mstate = [m \in Machines |-> IF m \in InitActive THEN "active" ELSE "absent"]
-    /\ mreq = [m \in Machines |-> 0]
+    /\ joinedCount = [r \in Ids |-> 0]
     /\ rst = [r \in Ids |-> "none"]
     /\ rfor = [r \in Ids |-> None]
     /\ nextId = 1
@@ -101,10 +103,10 @@ Init ==
 (* "Machine state": only an Active machine is eligible). One instance per  *)
 (* machine.                                                                *)
 
-HostsNone(m) == \A d \in Instances : alloc[d] # m
+HostsNone(m) == m \notin placement.busy
 ActiveSet == {m \in Machines : mstate[m] = "active"}
 FreeActive == {m \in ActiveSet : HostsNone(m)}
-Pending(d) == desired[d] /\ alloc[d] = None
+Pending(d) == desired[d] /\ d \notin placement.running
 \* A shortage: a pending instance that no eligible machine can take.
 Short(d) == Pending(d) /\ FreeActive = {}
 ShortSet == {d \in Instances : Short(d)}
@@ -146,7 +148,7 @@ TerminateOK(m) ==
 
 (* apply(RegisterMachine) with the request's join token: single use.      *)
 \* Mutant join_reuses_token: the request's join token is not single use.
-JoinOK(r) == IF Mutant = "join_reuses_token" THEN TRUE ELSE \A m \in Machines : mreq[m] # r
+JoinOK(r) == Mutant = "join_reuses_token" \/ joinedCount[r] = 0
 
 (* apply(Acknowledge r): only a requested request becomes acknowledged.    *)
 \* Mutant ack_resurrects: apply(Acknowledge) does not check the request's state.
@@ -174,15 +176,18 @@ ApplyTerminate(m) ==
 ClientScaleUp(d) ==
     /\ ~desired[d]
     /\ desired' = [desired EXCEPT ![d] = TRUE]
-    /\ UNCHANGED <<alloc, mstate, mreq, rst, rfor, nextId, leaderUp, deposed,
+    /\ UNCHANGED <<placement, mstate, joinedCount, rst, rfor, nextId, leaderUp, deposed,
                    inbox, leaderChanges, dupDeliveries, provFailures, lateAlloc, dupProposals, reasons>>
 
 \* A client scales down: the instance is released (Release, abstracted to one step).
 ClientScaleDown(d) ==
     /\ desired[d]
     /\ desired' = [desired EXCEPT ![d] = FALSE]
-    /\ alloc' = [alloc EXCEPT ![d] = None]
-    /\ UNCHANGED <<mstate, mreq, rst, rfor, nextId, leaderUp, deposed,
+    /\ IF d \notin placement.running
+       THEN UNCHANGED placement
+       ELSE \E m \in placement.busy :
+            placement' = [running |-> placement.running \ {d}, busy |-> placement.busy \ {m}]
+    /\ UNCHANGED <<mstate, joinedCount, rst, rfor, nextId, leaderUp, deposed,
                    inbox, leaderChanges, dupDeliveries, provFailures, lateAlloc, dupProposals, reasons>>
 
 \* Scheduler pass: Allocate onto a free eligible machine.
@@ -190,8 +195,8 @@ Schedule(d, m) ==
     /\ leaderUp
     /\ Pending(d)
     /\ m \in FreeActive
-    /\ alloc' = [alloc EXCEPT ![d] = m]
-    /\ UNCHANGED <<desired, mstate, mreq, rst, rfor, nextId, leaderUp, deposed,
+    /\ placement' = [running |-> placement.running \cup {d}, busy |-> placement.busy \cup {m}]
+    /\ UNCHANGED <<desired, mstate, joinedCount, rst, rfor, nextId, leaderUp, deposed,
                    inbox, leaderChanges, dupDeliveries, provFailures, lateAlloc, dupProposals, reasons>>
 
 -----------------------------------------------------------------------------
@@ -202,7 +207,7 @@ CapacityPass(d) ==
     /\ leaderUp
     /\ RequestOK(d)
     /\ ApplyRequest(d)
-    /\ UNCHANGED <<desired, alloc, mstate, mreq, leaderUp, deposed,
+    /\ UNCHANGED <<desired, placement, mstate, joinedCount, leaderUp, deposed,
                    leaderChanges, dupDeliveries, provFailures, lateAlloc, dupProposals, reasons>>
 
 \* The request expiry timer: a request not fulfilled in time expires
@@ -211,7 +216,7 @@ ExpireRequest(r) ==
     /\ leaderUp
     /\ InFlight(r)
     /\ rst' = [rst EXCEPT ![r] = "expired"]                \* event capacity.failed
-    /\ UNCHANGED <<desired, alloc, mstate, mreq, rfor, nextId, leaderUp, deposed,
+    /\ UNCHANGED <<desired, placement, mstate, joinedCount, rfor, nextId, leaderUp, deposed,
                    inbox, leaderChanges, dupDeliveries, provFailures, lateAlloc, dupProposals, reasons>>
 
 -----------------------------------------------------------------------------
@@ -224,16 +229,17 @@ ShrinkPass(m) ==
     /\ \A d \in Instances : ~Pending(d)
     /\ ShrinkOK(m)
     /\ ApplyShrink(m)
-    /\ UNCHANGED <<desired, alloc, mreq, rst, rfor, nextId, leaderUp, deposed,
+    /\ UNCHANGED <<desired, placement, joinedCount, rst, rfor, nextId, leaderUp, deposed,
                    inbox, leaderChanges, dupDeliveries, provFailures, lateAlloc, dupProposals, reasons>>
 
 \* Drain: an allocation on a draining machine is released (and rescheduled).
 ReleaseForDrain(d) ==
     /\ leaderUp
-    /\ alloc[d] # None
-    /\ mstate[alloc[d]] = "draining"
-    /\ alloc' = [alloc EXCEPT ![d] = None]
-    /\ UNCHANGED <<desired, mstate, mreq, rst, rfor, nextId, leaderUp, deposed,
+    /\ d \in placement.running
+    /\ \E m \in placement.busy :
+         /\ mstate[m] = "draining"
+         /\ placement' = [running |-> placement.running \ {d}, busy |-> placement.busy \ {m}]
+    /\ UNCHANGED <<desired, mstate, joinedCount, rst, rfor, nextId, leaderUp, deposed,
                    inbox, leaderChanges, dupDeliveries, provFailures, lateAlloc, dupProposals, reasons>>
 
 \* The leader commits the terminate request once the machine is drained.
@@ -241,14 +247,14 @@ RequestTerminate(m) ==
     /\ leaderUp
     /\ TerminateOK(m)
     /\ ApplyTerminate(m)
-    /\ UNCHANGED <<desired, alloc, mreq, rst, rfor, nextId, leaderUp, deposed,
+    /\ UNCHANGED <<desired, placement, joinedCount, rst, rfor, nextId, leaderUp, deposed,
                    inbox, leaderChanges, dupDeliveries, provFailures, lateAlloc, dupProposals, reasons>>
 
 \* The provisioner terminates the VM (on_shrink); the machine is removed.
 ProvisionerTerminate(m) ==
     /\ mstate[m] = "terminating"
     /\ mstate' = [mstate EXCEPT ![m] = "removed"]
-    /\ UNCHANGED <<desired, alloc, mreq, rst, rfor, nextId, leaderUp, deposed,
+    /\ UNCHANGED <<desired, placement, joinedCount, rst, rfor, nextId, leaderUp, deposed,
                    inbox, leaderChanges, dupDeliveries, provFailures, lateAlloc, dupProposals, reasons>>
 
 -----------------------------------------------------------------------------
@@ -262,20 +268,23 @@ ProvisionerTerminate(m) ==
 
 DeposedRequest(d) ==
     /\ deposed
+    /\ RequestOK(d)
     /\ ApplyRequest(d)
-    /\ UNCHANGED <<desired, alloc, mstate, mreq, leaderUp, deposed,
+    /\ UNCHANGED <<desired, placement, mstate, joinedCount, leaderUp, deposed,
                    leaderChanges, dupDeliveries, provFailures, lateAlloc, dupProposals, reasons>>
 
 DeposedShrink(m) ==
     /\ deposed
+    /\ ShrinkOK(m)
     /\ ApplyShrink(m)
-    /\ UNCHANGED <<desired, alloc, mreq, rst, rfor, nextId, leaderUp, deposed,
+    /\ UNCHANGED <<desired, placement, joinedCount, rst, rfor, nextId, leaderUp, deposed,
                    inbox, leaderChanges, dupDeliveries, provFailures, lateAlloc, dupProposals, reasons>>
 
 DeposedTerminate(m) ==
     /\ deposed
+    /\ TerminateOK(m)
     /\ ApplyTerminate(m)
-    /\ UNCHANGED <<desired, alloc, mreq, rst, rfor, nextId, leaderUp, deposed,
+    /\ UNCHANGED <<desired, placement, joinedCount, rst, rfor, nextId, leaderUp, deposed,
                    inbox, leaderChanges, dupDeliveries, provFailures, lateAlloc, dupProposals, reasons>>
 
 \* Fault: the leader changes; the old one keeps evaluating until it notices.
@@ -285,21 +294,21 @@ LeaderChange ==
     /\ leaderUp' = FALSE
     /\ deposed' = TRUE
     /\ leaderChanges' = leaderChanges + 1
-    /\ UNCHANGED <<desired, alloc, mstate, mreq, rst, rfor, nextId,
+    /\ UNCHANGED <<desired, placement, mstate, joinedCount, rst, rfor, nextId,
                    inbox, dupDeliveries, provFailures, lateAlloc, dupProposals, reasons>>
 
 \* Election timer: a new leader, whose state is the committed state.
 Elect ==
     /\ ~leaderUp
     /\ leaderUp' = TRUE
-    /\ UNCHANGED <<desired, alloc, mstate, mreq, rst, rfor, nextId, deposed,
+    /\ UNCHANGED <<desired, placement, mstate, joinedCount, rst, rfor, nextId, deposed,
                    inbox, leaderChanges, dupDeliveries, provFailures, lateAlloc, dupProposals, reasons>>
 
 \* The deposed leader notices (heartbeat timeout) and stops evaluating.
 NoticeDeposed ==
     /\ deposed
     /\ deposed' = FALSE
-    /\ UNCHANGED <<desired, alloc, mstate, mreq, rst, rfor, nextId, leaderUp,
+    /\ UNCHANGED <<desired, placement, mstate, joinedCount, rst, rfor, nextId, leaderUp,
                    inbox, leaderChanges, dupDeliveries, provFailures, lateAlloc, dupProposals, reasons>>
 
 -----------------------------------------------------------------------------
@@ -315,15 +324,16 @@ DuplicateDelivery(r) ==
     /\ dupDeliveries < MaxDupDeliveries
     /\ inbox' = inbox \cup {r}
     /\ dupDeliveries' = dupDeliveries + 1
-    /\ UNCHANGED <<desired, alloc, mstate, mreq, rst, rfor, nextId, leaderUp, deposed,
+    /\ UNCHANGED <<desired, placement, mstate, joinedCount, rst, rfor, nextId, leaderUp, deposed,
                    leaderChanges, provFailures, lateAlloc, dupProposals, reasons>>
 
 \* The provisioner calls autoscaling.requests.acknowledge(id), possibly
 \* more than once (it keeps the message: a retry after an unknown outcome).
 ProvisionerAck(r) ==
     /\ r \in inbox
-    /\ rst' = IF AckOK(r) THEN [rst EXCEPT ![r] = "acknowledged"] ELSE rst
-    /\ UNCHANGED <<desired, alloc, mstate, mreq, rfor, nextId, leaderUp, deposed,
+    /\ AckOK(r) /\ rst[r] # "acknowledged"
+    /\ rst' = [rst EXCEPT ![r] = "acknowledged"]
+    /\ UNCHANGED <<desired, placement, mstate, joinedCount, rfor, nextId, leaderUp, deposed,
                    inbox, leaderChanges, dupDeliveries, provFailures, lateAlloc, dupProposals, reasons>>
 
 \* The provisioner creates a machine; it joins with the request's join token.
@@ -337,10 +347,10 @@ ProvisionerProvision(r, m) ==
     /\ IF JoinOK(r)
        /\ (InFlight(r) \/ Cardinality(Counted) + Cardinality(InFlightSet) < MaxMachines)
        THEN /\ mstate' = [mstate EXCEPT ![m] = "active"]
-            /\ mreq' = [mreq EXCEPT ![m] = r]
+            /\ joinedCount' = [joinedCount EXCEPT ![r] = @ + 1]
             /\ rst' = IF InFlight(r) THEN [rst EXCEPT ![r] = "fulfilled"] ELSE rst
-       ELSE UNCHANGED <<mstate, mreq, rst>>
-    /\ UNCHANGED <<desired, alloc, rfor, nextId, leaderUp, deposed,
+       ELSE UNCHANGED <<mstate, joinedCount, rst>>
+    /\ UNCHANGED <<desired, placement, rfor, nextId, leaderUp, deposed,
                    leaderChanges, dupDeliveries, provFailures, lateAlloc, dupProposals, reasons>>
 
 \* Fault: the provisioner answers autoscaling.requests.fail(id, reason).
@@ -352,7 +362,7 @@ ProvisionerFail(r, reason) ==
     /\ rst' = IF InFlight(r) THEN [rst EXCEPT ![r] = "failed"] ELSE rst
     /\ reasons' = IF InFlight(r) \/ (Mutant = "second_fail_overwrites" /\ rst[r] = "failed")
                   THEN [reasons EXCEPT ![r] = reason] ELSE reasons
-    /\ UNCHANGED <<desired, alloc, mstate, mreq, rfor, nextId, leaderUp, deposed,
+    /\ UNCHANGED <<desired, placement, mstate, joinedCount, rfor, nextId, leaderUp, deposed,
                    leaderChanges, dupDeliveries, lateAlloc, dupProposals>>
 
 ProvisionerSilent(r) ==
@@ -360,7 +370,7 @@ ProvisionerSilent(r) ==
     /\ provFailures < MaxProvisionerFailures
     /\ inbox' = inbox \ {r}
     /\ provFailures' = provFailures + 1
-    /\ UNCHANGED <<desired, alloc, mstate, mreq, rst, rfor, nextId, leaderUp, deposed,
+    /\ UNCHANGED <<desired, placement, mstate, joinedCount, rst, rfor, nextId, leaderUp, deposed,
                    leaderChanges, dupDeliveries, lateAlloc, dupProposals, reasons>>
 
 -----------------------------------------------------------------------------
@@ -371,15 +381,15 @@ ApplyDuplicateProposal(d) ==
     /\ \E r \in Ids : rfor[r] = d
     /\ dupProposals' = dupProposals+1
     /\ ApplyRequest(d)
-    /\ UNCHANGED <<desired,alloc,mstate,mreq,leaderUp,deposed,leaderChanges,
+    /\ UNCHANGED <<desired,placement,mstate,joinedCount,leaderUp,deposed,leaderChanges,
                    dupDeliveries,provFailures,lateAlloc,reasons>>
 
 ApplyLateAllocate(d,m) ==
     /\ lateAlloc < MaxLateAlloc /\ Pending(d)
     /\ mstate[m] = "draining" /\ HostsNone(m)
     /\ lateAlloc' = lateAlloc+1
-    /\ alloc' = [alloc EXCEPT ![d] = m]
-    /\ UNCHANGED <<desired,mstate,mreq,rst,rfor,nextId,leaderUp,deposed,inbox,
+    /\ placement' = [running |-> placement.running \cup {d}, busy |-> placement.busy \cup {m}]
+    /\ UNCHANGED <<desired,mstate,joinedCount,rst,rfor,nextId,leaderUp,deposed,inbox,
                    leaderChanges,dupDeliveries,provFailures,dupProposals,reasons>>
 
 Next ==
@@ -467,5 +477,5 @@ ShortageEventuallyReissued ==
 RES021_NoDuplicateShortageCoverage ==
     [][NoDuplicateRequest' /\ RequestOnlyForUncoveredDemand]_vars
 RES023_MaxMachines == Cardinality(Counted) + Cardinality(InFlightSet) <= MaxMachines
-IDM014_OneMachinePerRequest == \A r \in Ids : Cardinality({m \in Machines : mreq[m]=r}) <= 1
+IDM014_OneMachinePerRequest == \A r \in Ids : joinedCount[r] <= 1
 =============================================================================

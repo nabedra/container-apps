@@ -129,6 +129,10 @@
         'REC-024' = @('Webhook.proposed-resend.cfg')
         'FT-031' = @('Cron.live-allow.cfg', 'Cron.live-forbid.cfg', 'Cron.live-replace.cfg')
         'RES-020' = @('Webhook.proposed-quiet-tail.cfg')
+        'COO-014' = @('Membership.live.cfg')
+        'REC-027' = @('Restore.live.cfg')
+        'REC-028' = @('Restore.cfg')
+        'RES-023' = @('Capacity.cfg','Capacity.limit.cfg')
         'SEC-017' = @('WorkloadNetwork.cfg')
     }
 }

@@ -144,3 +144,12 @@ fault coverage, the expected-property negative control, and exhaustion at
 zero states left on queue. This directory supplies review inputs. GitHub
 Actions run URLs and supporting runtime evidence remain pending.
 
+
+
+### Reservation and deletion search projections
+
+The reservation safety profile uses three host model values and two concurrent client-queue model values. The symmetry group permutes hosts and clients separately. Reservation mode does not pick a preferred host or a preferred queue, and the accounting invariant quantifies over each host. Other profiles keep their original names and ordering.
+
+A confirmed release records that an old receipt exists. A duplicated receipt selects an already released allocation and reaches the no-effect path even when another allocation is now live for the same desired instance. Allocation IDs remain unique over the bounded search, and the check still compares the current reservation total to concrete live and stopping rows on each host. Keeping every historical receipt would only distinguish multiple ways to perform a duplicated no-effect transition. The resource-release mutation still removes the actual row and leaves its reservation behind. The leader, duplicate receipt, false suspicion, machine crash and start-failure budgets are unchanged.
+
+The deletion profile uses the same host and queue symmetry. It keeps one status receipt chosen at first capture, with its allocation ID and pod incarnation. The single replay budget can be exercised against any concrete prior receipt by choosing that receipt to retain. The receipt persists after row removal and same-name recreation. Applying a replay checks both the pod incarnation and allocation ID. A separate mutant ignores the incarnation check and must violate the same property as the late-placement mutant.

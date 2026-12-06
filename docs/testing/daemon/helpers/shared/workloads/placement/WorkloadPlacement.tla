@@ -1,5 +1,5 @@
 --------------------------- MODULE WorkloadPlacement ---------------------------
-EXTENDS Naturals, FiniteSets
+EXTENDS Naturals, FiniteSets, TLC
 
 CONSTANTS Mode, Mutant, Machines, Clients, LeaderBudget, DelayBudget, DuplicateBudget,
           SuspicionBudget, QuorumBudget, CrashBudget, StartFailureBudget, CordonBudget
@@ -13,7 +13,13 @@ None == [item |-> 0, node |-> 0, epoch |-> 0]
 Proposal == [item : Items, node : Machines, epoch : 1..2]
 VARIABLES db, leader, channel, runtime, used, bad
 vars == <<db, leader, channel, runtime, used, bad>>
+\* Reservation and deletion use indistinguishable host and client names.
+PlacementSymmetry ==
+    {[x \in Machines \cup Clients |-> IF x \in Machines THEN hosts[x] ELSE queues[x]] :
+        hosts \in Permutations(Machines), queues \in Permutations(Clients)}
 Keys == {"leader", "delay", "dup", "suspect", "quorum", "crash", "start", "cordon"}
+NoReceipt == [item |-> 0, uid |-> 0, epoch |-> 0]
+Receipt == [item : Items, uid : 1..6, epoch : 1..2]
 ReleasePaths == {"scale", "delete", "rollback", "job_done", "failed_delete", "drain", "unreachable", "force"}
 Load(rows, m) == Cardinality({x \in rows : x.node = m})
 Has(i) == db.rows[i] # {}
@@ -49,7 +55,7 @@ Init ==
   /\ channel = [queue |-> [c \in Clients |-> None], held |-> None, heldBy |-> 0,
                  scale |-> {}, committedScales |-> 0, lastCommittedCount |-> 3,
                  staleRejected |-> FALSE, appConcurrent |-> FALSE]
-  /\ runtime = [ready |-> {}, failed |-> {}, down |-> {}, receipts |-> {}, removed |-> {}]
+  /\ runtime = [ready |-> {}, failed |-> {}, down |-> {}, receipt |-> NoReceipt, hadConfirmedRelease |-> FALSE]
   /\ used = [k \in Keys |-> 0]
   /\ bad = {}
 TypeOK ==
@@ -62,7 +68,7 @@ TypeOK ==
                     heldBy : Clients \cup {0}, scale : SUBSET Clients, committedScales : 0..2,
                     lastCommittedCount : 0..3, staleRejected : BOOLEAN, appConcurrent : BOOLEAN]
   /\ runtime \in [ready : SUBSET Items, failed : SUBSET Items, down : SUBSET Machines,
-                    receipts : SUBSET (Items \X (1..6)), removed : SUBSET (Items \X (1..6))]
+                    receipt : Receipt \cup {NoReceipt}, hadConfirmedRelease : BOOLEAN]
   /\ used \in [Keys -> Nat]
   /\ bad \subseteq {"ordinals","delete","eligibility","dependency"}
 
@@ -209,7 +215,7 @@ ConfirmRelease(i,r) ==
   /\ db' = [db EXCEPT !.rows[i] = @ \ {r},
               !.reserved[r.node] = IF Mutant = "release_leaks_reservation" THEN @ ELSE @-1]
   /\ runtime' = [runtime EXCEPT !.ready = @ \ {i}, !.failed = @ \ {i},
-                               !.removed = IF Mode="reservation" THEN @ \cup {<<i,r.uid>>} ELSE @]
+                               !.hadConfirmedRelease = @ \/ Mode = "reservation"]
   /\ UNCHANGED <<leader,channel,used,bad>>
 CrashMachine(m) ==
   /\ used["crash"] < CrashBudget
@@ -231,18 +237,24 @@ ReconcileStart(i) ==
   /\ UNCHANGED <<db,leader,channel,used>>
 RecordStatus(i,r) ==
   /\ Mode = "delete" /\ leader.quorum /\ db.exists /\ ~r.stopping
-  /\ <<i,r.uid>> \notin runtime.receipts
-  /\ runtime' = [runtime EXCEPT !.receipts = @ \cup {<<i,r.uid>>}]
+  /\ runtime.receipt = NoReceipt
+  /\ runtime' = [runtime EXCEPT !.receipt = [item |-> i, uid |-> r.uid, epoch |-> db.epoch]]
   /\ UNCHANGED <<db,leader,channel,used,bad>>
-DuplicateRelease(i,uid) ==
-  /\ Mode="reservation" /\ leader.quorum /\ <<i,uid>> \in runtime.removed
+DuplicateRelease ==
+  /\ Mode="reservation" /\ leader.quorum /\ runtime.hadConfirmedRelease
   /\ used["dup"] < DuplicateBudget
   /\ Spend("dup")
   /\ UNCHANGED <<db,leader,channel,runtime,bad>>
-DuplicateStatus(i,r) ==
-  /\ Mode = "delete" /\ <<i,r.uid>> \in runtime.receipts /\ used["dup"] < DuplicateBudget
+DuplicateStatus ==
+  /\ Mode = "delete" /\ leader.quorum /\ runtime.receipt # NoReceipt
+  /\ used["dup"] < DuplicateBudget
+  /\ LET report == runtime.receipt
+         current == db.exists /\ report.epoch = db.epoch /\
+                    \E row \in db.rows[report.item] : row.uid = report.uid /\ ~row.stopping
+         applied == current \/ Mutant = "status_ignores_pod_incarnation"
+     IN bad' = IF applied /\ ~current THEN bad \cup {"delete"} ELSE bad
   /\ Spend("dup")
-  /\ UNCHANGED <<db,leader,channel,runtime,bad>>
+  /\ UNCHANGED <<db,leader,channel,runtime>>
 InShortage(i) ==
   Mode = "shortage" /\ Want(i) /\ ~Has(i) /\ (\A m \in Machines : ~Fresh(i,m))
 ReportedShortage(i) ==
@@ -262,13 +274,12 @@ Next ==
        \/ AcknowledgeNoopScale(c)
        \/ \E n \in 0..3 : CommitScale(c,n)
   \/ CommitHeld \/ ElectLeader \/ LoseQuorum \/ RecoverQuorum \/ CommitDelete \/ CommitApply
-  \/ CordonedDuringProposal
+  \/ CordonedDuringProposal \/ DuplicateRelease \/ DuplicateStatus
   \/ \E m \in Machines : (\E s \in Phases : ChangeMachine(m,s)) \/ FalseSuspicion(m) \/ CrashMachine(m) \/ Uncordon(m)
   \/ \E i \in Items :
        \/ ReconcileStart(i) \/ StartFailure(i) \/ RecordShortage(i)
-       \/ \E uid \in 1..6 : DuplicateRelease(i,uid)
        \/ \E r \in db.rows[i] :
-            \/ ConfirmRelease(i,r) \/ RecordStatus(i,r) \/ DuplicateStatus(i,r)
+            \/ ConfirmRelease(i,r) \/ RecordStatus(i,r)
             \/ \E path \in ReleasePaths : BeginRelease(i,r,path)
 
 Spec == Init /\ [][Next]_vars
