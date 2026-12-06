@@ -88,6 +88,19 @@ pub struct LeaderInfo {
     pub is_self: bool,
 }
 
+/// Observe a changed leader or term without the check-then-subscribe race. The receiver
+/// was subscribed before choosing the leader, and checks its current value on entry.
+async fn changed_from(rx: &mut watch::Receiver<Option<LeaderInfo>>, chosen: &LeaderInfo) {
+    loop {
+        if rx.borrow_and_update().as_ref() != Some(chosen) {
+            return;
+        }
+        if rx.changed().await.is_err() {
+            return;
+        }
+    }
+}
+
 /// Current Raft membership.
 #[derive(Clone, Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct Membership {
@@ -108,6 +121,8 @@ struct RaftInner {
     network: net::Network,
     store: crate::state::StateStore,
     leader_tx: watch::Sender<Option<LeaderInfo>>,
+    #[cfg(feature = "integration-faults")]
+    fixture_not_sent: std::sync::OnceLock<watch::Sender<u64>>,
     /// Set once when the Raft core stopped on its own (a fatal storage or apply error).
     failed_tx: watch::Sender<bool>,
     removed: Removed,
@@ -236,6 +251,8 @@ impl RaftHandle {
             network,
             store,
             leader_tx,
+            #[cfg(feature = "integration-faults")]
+            fixture_not_sent: Default::default(),
             failed_tx,
             removed,
             membership_lock: tokio::sync::Mutex::new(()),
@@ -423,6 +440,17 @@ impl RaftHandle {
         idempotency: Option<IdempotencyKey>,
         read_your_write: bool,
     ) -> Result<Response> {
+        self.propose_on_watch(self.leader_watch(), command, idempotency, read_your_write)
+            .await
+    }
+
+    async fn propose_on_watch(
+        &self,
+        mut leaders: watch::Receiver<Option<LeaderInfo>>,
+        command: Command,
+        idempotency: Option<IdempotencyKey>,
+        read_your_write: bool,
+    ) -> Result<Response> {
         // A proposal that arrives during an election waits for the new leader, within its
         // own budget, rather than failing at once. A retry happens only when nothing was
         // proposed: the node refused as not the leader (wait for the next one), or it could
@@ -431,8 +459,7 @@ impl RaftHandle {
         let deadline = tokio::time::Instant::now() + self.leader_wait();
         let mut refused: Option<(MachineId, u64)> = None;
         loop {
-            let leader = self
-                .wait_leader_until(deadline, refused)
+            let leader = Self::wait_on_leader(&mut leaders, deadline, refused)
                 .await
                 .ok_or_else(|| Error::unavailable("no leader"))?;
             let result = if leader.is_self {
@@ -444,10 +471,10 @@ impl RaftHandle {
                 self.write_entry(entry).await
             } else {
                 match self
-                    .forward(leader.addr, command.clone(), idempotency.clone())
+                    .forward(&leader, &mut leaders, command.clone(), idempotency.clone())
                     .await
                 {
-                    Ok(answer) => {
+                    Ok(Some(answer)) => {
                         // Rule "read your writes": the next read through this node sees it.
                         if read_your_write {
                             let until =
@@ -456,21 +483,79 @@ impl RaftHandle {
                         }
                         Ok(answer.response)
                     }
+                    // This attempt was canceled before handoff. A different leader can
+                    // only be selected within the original leader wait budget.
+                    Ok(None) if tokio::time::Instant::now() < deadline => continue,
+                    Ok(None) => return Err(Error::unavailable("no leader")),
                     Err(e) => Err(e),
                 }
             };
             match result {
                 Err(e) if is_not_leader(&e) => refused = Some((leader.id, leader.term)),
                 Err(e) if is_unreachable(&e) && tokio::time::Instant::now() < deadline => {
-                    tokio::time::sleep_until(
-                        deadline.min(tokio::time::Instant::now() + RETRY_PAUSE),
-                    )
-                    .await;
+                    #[cfg(feature = "integration-faults")]
+                    if let Some(attempts) = self.inner.fixture_not_sent.get() {
+                        attempts.send_modify(|attempts| *attempts += 1);
+                    }
+                    let retry = deadline.min(tokio::time::Instant::now() + RETRY_PAUSE);
+                    let _ =
+                        tokio::time::timeout_at(retry, changed_from(&mut leaders, &leader)).await;
                 }
                 Err(e) if is_unreachable(&e) => return Err(Error::unavailable("no leader")),
                 other => return other,
             }
         }
+    }
+
+    #[cfg(feature = "integration-faults")]
+    #[doc(hidden)]
+    pub async fn fixture_forward_watch(
+        &self,
+        leaders: watch::Receiver<Option<LeaderInfo>>,
+        command: Command,
+        idempotency: Option<IdempotencyKey>,
+    ) -> Result<Response> {
+        self.propose_on_watch(leaders, command, idempotency, true)
+            .await
+    }
+
+    #[cfg(feature = "integration-faults")]
+    #[doc(hidden)]
+    pub async fn fixture_forward_preselected(
+        &self,
+        leader: &LeaderInfo,
+        leaders: &mut watch::Receiver<Option<LeaderInfo>>,
+        command: Command,
+    ) -> Result<Option<ForwardAnswer>> {
+        self.forward(leader, leaders, command, None).await
+    }
+
+    #[cfg(feature = "integration-faults")]
+    #[doc(hidden)]
+    pub fn fixture_forward_not_sent_events(&self) -> watch::Receiver<u64> {
+        self.inner
+            .fixture_not_sent
+            .get_or_init(|| watch::channel(0).0)
+            .subscribe()
+    }
+
+    #[cfg(feature = "integration-faults")]
+    #[doc(hidden)]
+    pub fn fixture_forward_pool_counts(&self, addr: SocketAddr) -> (usize, usize) {
+        self.inner.network.pool.fixture_counts(addr)
+    }
+
+    #[cfg(feature = "integration-faults")]
+    #[doc(hidden)]
+    pub fn fixture_on_dial_handoff(
+        &self,
+        addr: SocketAddr,
+        change: impl FnOnce() + Send + 'static,
+    ) {
+        self.inner
+            .network
+            .pool
+            .fixture_on_handoff(addr, Box::new(change));
     }
 
     /// How long a request waits for a leader to be known: an election normally settles
@@ -491,7 +576,14 @@ impl RaftHandle {
         deadline: tokio::time::Instant,
         refused: Option<(MachineId, u64)>,
     ) -> Option<LeaderInfo> {
-        let mut rx = self.inner.leader_tx.subscribe();
+        Self::wait_on_leader(&mut self.leader_watch(), deadline, refused).await
+    }
+
+    async fn wait_on_leader(
+        rx: &mut watch::Receiver<Option<LeaderInfo>>,
+        deadline: tokio::time::Instant,
+        refused: Option<(MachineId, u64)>,
+    ) -> Option<LeaderInfo> {
         let wait = async {
             loop {
                 if let Some(l) = rx.borrow_and_update().clone() {
@@ -509,32 +601,45 @@ impl RaftHandle {
 
     async fn forward(
         &self,
-        addr: SocketAddr,
+        leader: &LeaderInfo,
+        leaders: &mut watch::Receiver<Option<LeaderInfo>>,
         command: Command,
         idempotency: Option<IdempotencyKey>,
-    ) -> Result<ForwardAnswer> {
+    ) -> Result<Option<ForwardAnswer>> {
         let body = bytes::Bytes::from(serde_json::to_vec(&net::ForwardRequest {
             command,
             idempotency,
         })?);
-        let call = self.inner.network.pool.post(addr, net::PROPOSE_PATH, body);
         // The leader bounds its own write by `propose_timeout`; allow one round trip more.
         let limit = self.inner.cfg.propose_timeout + self.inner.cfg.election_timeout_max;
-        match tokio::time::timeout(limit, call).await {
-            Err(_) => Err(Error::unknown_outcome("forwarded proposal timed out")),
-            Ok(Ok(bytes)) => serde_json::from_slice::<ForwardAnswer>(&bytes).map_err(|e| {
-                Error::unknown_outcome(format!("undecodable answer to a forwarded proposal: {e}"))
-            }),
+        let call = self
+            .inner
+            .network
+            .pool
+            .forward_to_leader(leader, leaders, body);
+        let reply = match tokio::time::timeout(limit, call).await {
+            Ok(reply) => reply,
+            Err(_) => return Err(Error::unknown_outcome("forwarded proposal timed out")),
+        };
+        match reply {
+            Ok(None) => Ok(None),
+            Ok(Some(bytes)) => serde_json::from_slice::<ForwardAnswer>(&bytes)
+                .map(Some)
+                .map_err(|e| {
+                    Error::unknown_outcome(format!(
+                        "undecodable answer to a forwarded proposal: {e}"
+                    ))
+                }),
             // Never written: nothing was proposed; the caller may wait for another leader.
-            Ok(Err(net::CallError::NotSent(e))) => Err(Error::unavailable(format!(
+            Err(net::CallError::NotSent(e)) => Err(Error::unavailable(format!(
                 "{LEADER_UNREACHABLE}: {}",
                 e.message
             ))),
-            Ok(Err(net::CallError::Answered(e))) if is_not_leader(&e) => Err(e),
-            Ok(Err(net::CallError::Answered(e))) if e.code != ErrorCode::Unavailable => Err(e),
+            Err(net::CallError::Answered(e)) if is_not_leader(&e) => Err(e),
+            Err(net::CallError::Answered(e)) if e.code != ErrorCode::Unavailable => Err(e),
             // Anything else may have happened after the leader received the proposal: the
             // outcome is unknown.
-            Ok(Err(net::CallError::Answered(e) | net::CallError::Lost(e))) => Err(
+            Err(net::CallError::Answered(e) | net::CallError::Lost(e)) => Err(
                 Error::unknown_outcome(format!("forwarding failed: {}", e.message)),
             ),
         }

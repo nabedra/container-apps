@@ -13,11 +13,12 @@
 //! task under [`crate::api::client::CONNECT_TIMEOUT`]; if the RPC that asked for it gives up
 //! first, the finished connection is kept for the next RPC instead of being thrown away.
 
-use super::TypeConfig;
 use super::sm::{Snapshot, SnapshotBytes};
+use super::{LeaderInfo, TypeConfig, changed_from};
 use bytes::Bytes;
 use http_body_util::{BodyExt, Full, Limited};
 use hyper::client::conn::http1::SendRequest;
+use hyper::{HeaderMap, Method, Request, StatusCode};
 use openraft::BasicNode;
 use openraft::error::{RPCError, ReplicationClosed, StreamingError, Unreachable};
 use openraft::network::{RPCOption, RaftNetworkFactory, RaftNetworkV2};
@@ -31,6 +32,7 @@ use std::future::Future;
 use std::net::SocketAddr;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
+use tokio::sync::watch;
 
 /// Idle connections kept per peer address. A peer sees at most a replication stream, a
 /// heartbeat, a vote and a read index at once, plus the proposals a member forwards.
@@ -127,6 +129,55 @@ impl CallError {
 }
 
 type Sender = SendRequest<Full<Bytes>>;
+type WireReply = (StatusCode, HeaderMap, Bytes);
+
+/// A checked-out connection has not seen the caller's request yet. Return it to the idle
+/// pool if readiness is canceled, including cancellation after a dial's oneshot succeeded.
+struct Checkout {
+    pool: Arc<Pool>,
+    addr: SocketAddr,
+    idle: Option<Sender>,
+    reused: bool,
+}
+
+impl Checkout {
+    fn new(pool: &Arc<Pool>, addr: SocketAddr, sender: Sender, reused: bool) -> Self {
+        Self {
+            pool: pool.clone(),
+            addr,
+            idle: Some(sender),
+            reused,
+        }
+    }
+
+    fn take(&mut self) -> Sender {
+        self.idle.take().expect("checkout still owns its sender")
+    }
+}
+
+impl Drop for Checkout {
+    fn drop(&mut self) {
+        if let Some(sender) = self.idle.take() {
+            self.pool.put(self.addr, sender);
+        }
+    }
+}
+
+struct ForwardGate<'a> {
+    chosen: &'a LeaderInfo,
+    leaders: &'a mut watch::Receiver<Option<LeaderInfo>>,
+}
+
+enum ExchangeError {
+    Call(CallError),
+    LeaderChanged,
+}
+
+impl From<CallError> for ExchangeError {
+    fn from(error: CallError) -> Self {
+        Self::Call(error)
+    }
+}
 
 #[derive(Default)]
 struct PoolState {
@@ -140,6 +191,8 @@ pub(crate) struct Pool {
     /// Source IP of outgoing peer sockets (`cfg.listen`'s IP when specific).
     bind: Option<std::net::IpAddr>,
     state: Mutex<PoolState>,
+    #[cfg(feature = "integration-faults")]
+    fixture_handoff: Mutex<Option<(SocketAddr, Box<dyn FnOnce() + Send>)>>,
 }
 
 /// The live pools of this process (one per running daemon; a test process runs many), by
@@ -174,6 +227,8 @@ impl Pool {
             tls,
             bind,
             state: Mutex::new(PoolState::default()),
+            #[cfg(feature = "integration-faults")]
+            fixture_handoff: Mutex::new(None),
         });
         if let Ok(mut r) = registry().lock() {
             r.retain(|_, w| w.strong_count() > 0);
@@ -214,7 +269,7 @@ impl Pool {
     /// Dials in a task of its own: a caller that gives up early leaves the connection to the
     /// pool, so the next RPC finds it ready. `Ok(None)`: enough dials to `addr` are in flight
     /// already; the caller waits for one of them (or an idle connection) instead.
-    async fn dial(self: &Arc<Self>, addr: SocketAddr) -> crate::Result<Option<Sender>> {
+    async fn dial(self: &Arc<Self>, addr: SocketAddr) -> crate::Result<Option<Checkout>> {
         {
             let mut st = self
                 .state
@@ -244,13 +299,36 @@ impl Pool {
                     }
                 }
             }
-            if let Err(Ok(s)) = tx.send(r) {
-                pool.put(addr, s);
+            // The loan travels through the channel. If either side loses the race with
+            // cancellation, dropping the unclaimed response returns its idle socket.
+            let delivered = tx.send(r.map(|sender| Checkout::new(&pool, addr, sender, false)));
+            #[cfg(feature = "integration-faults")]
+            if delivered.is_ok() {
+                let mut fixture = pool.fixture_handoff.lock().unwrap();
+                if fixture.as_ref().is_some_and(|(target, _)| *target == addr) {
+                    let (_, change) = fixture.take().unwrap();
+                    change();
+                }
             }
+            drop(delivered);
         });
         rx.await
             .unwrap_or_else(|_| Err(crate::Error::unavailable("dial task ended")))
             .map(Some)
+    }
+
+    #[cfg(feature = "integration-faults")]
+    pub(super) fn fixture_counts(&self, addr: SocketAddr) -> (usize, usize) {
+        let state = self.state.lock().unwrap();
+        (
+            state.idle.get(&addr).map_or(0, Vec::len),
+            state.dialing.get(&addr).copied().unwrap_or(0),
+        )
+    }
+
+    #[cfg(feature = "integration-faults")]
+    pub(super) fn fixture_on_handoff(&self, addr: SocketAddr, change: Box<dyn FnOnce() + Send>) {
+        *self.fixture_handoff.lock().unwrap() = Some((addr, change));
     }
 
     async fn connect(&self, addr: SocketAddr) -> crate::Result<Sender> {
@@ -321,73 +399,159 @@ impl Pool {
         path: &str,
         headers: &[(&str, &str)],
         body: Bytes,
-    ) -> Result<(hyper::StatusCode, hyper::HeaderMap, Bytes), CallError> {
+    ) -> Result<WireReply, CallError> {
+        let req = request_at(addr, method, path, headers, body)?;
+        match self.exchange_checked(addr, path, req, None).await {
+            Ok(reply) => Ok(reply),
+            Err(ExchangeError::Call(error)) => Err(error),
+            Err(ExchangeError::LeaderChanged) => {
+                unreachable!("an unguarded exchange has no leader or deadline to check")
+            }
+        }
+    }
+
+    /// Abort a forwarding checkout when our observed leader changes. After handing a
+    /// request to Hyper, only the original response deadline can stop waiting.
+    pub(super) async fn forward_to_leader(
+        self: &Arc<Self>,
+        chosen: &LeaderInfo,
+        leaders: &mut watch::Receiver<Option<LeaderInfo>>,
+        body: Bytes,
+    ) -> Result<Option<Bytes>, CallError> {
+        let headers = [(hyper::header::CONTENT_TYPE.as_str(), "application/json")];
+        let request = request_at(chosen.addr, Method::POST, PROPOSE_PATH, &headers, body)?;
+        let gate = ForwardGate { chosen, leaders };
+        match self
+            .exchange_checked(chosen.addr, PROPOSE_PATH, request, Some(gate))
+            .await
+        {
+            Ok((status, _, bytes)) if status.is_success() => Ok(Some(bytes)),
+            Ok((status, _, bytes)) => Err(CallError::Answered(crate::api::client::decode_error(
+                status.as_u16(),
+                &bytes,
+            ))),
+            Err(ExchangeError::Call(error)) => Err(error),
+            Err(ExchangeError::LeaderChanged) => Ok(None),
+        }
+    }
+
+    async fn checkout(self: &Arc<Self>, addr: SocketAddr) -> Result<Checkout, CallError> {
         loop {
-            let (mut sender, reused) = match self.take_idle(addr) {
-                Some(s) => (s, true),
+            let mut checkout = match self.take_idle(addr) {
+                Some(sender) => Checkout::new(self, addr, sender, true),
                 None => match self.dial(addr).await.map_err(CallError::NotSent)? {
-                    Some(s) => (s, false),
+                    Some(checkout) => checkout,
                     None => {
                         tokio::time::sleep(DIAL_WAIT).await;
                         continue;
                     }
                 },
             };
-            if let Err(e) = sender.ready().await {
-                if reused {
+            if let Err(e) = checkout
+                .idle
+                .as_mut()
+                .expect("checkout owns its sender")
+                .ready()
+                .await
+            {
+                drop(checkout.take());
+                if checkout.reused {
                     continue; // closed while idle: try the next one, then a fresh dial
                 }
                 return Err(CallError::NotSent(crate::Error::unavailable(format!(
                     "connection to {addr}: {e}"
                 ))));
             }
-            let mut b = hyper::Request::builder()
-                .method(method.clone())
-                .uri(path)
-                .header(
-                    hyper::header::HOST,
-                    format!("{}:{}", crate::auth::PEER_SERVER_NAME, addr.port()),
-                )
-                .header(hyper::header::ACCEPT, "application/json");
-            for (k, v) in headers {
-                b = b.header(*k, *v);
-            }
-            let req = b
-                .body(Full::new(body.clone()))
-                .map_err(|e| CallError::NotSent(crate::Error::internal(format!("request: {e}"))))?;
-            match sender.try_send_request(req).await {
-                Ok(resp) => {
-                    let (parts, body) = resp.into_parts();
-                    let bytes = Limited::new(body, MAX_ANSWER)
-                        .collect()
-                        .await
-                        .map_err(|e| {
-                            CallError::Lost(crate::Error::unavailable(format!(
-                                "{path} answer from {addr}: {e}"
-                            )))
-                        })?
-                        .to_bytes();
-                    self.put(addr, sender);
-                    return Ok((parts.status, parts.headers, bytes));
+            return Ok(checkout);
+        }
+    }
+
+    async fn exchange_checked(
+        self: &Arc<Self>,
+        addr: SocketAddr,
+        path: &str,
+        mut request: Request<Full<Bytes>>,
+        mut gate: Option<ForwardGate<'_>>,
+    ) -> Result<WireReply, ExchangeError> {
+        loop {
+            let mut checkout = if let Some(gate) = &mut gate {
+                tokio::select! {
+                    biased;
+                    _ = changed_from(gate.leaders, gate.chosen) => return Err(ExchangeError::LeaderChanged),
+                    checkout = self.checkout(addr) => checkout?,
                 }
-                Err(mut e) => {
-                    if e.take_message().is_some() {
-                        if reused {
-                            continue; // never written: retry on another connection
-                        }
-                        return Err(CallError::NotSent(crate::Error::unavailable(format!(
-                            "{path} to {addr}: {}",
-                            e.error()
-                        ))));
+            } else {
+                self.checkout(addr).await?
+            };
+
+            let mut sender;
+            let awaiting = {
+                // Hyper queues synchronously in `try_send_request`. Keep the last watch
+                // check ordered with that handoff, and drop the guard before awaiting I/O.
+                let observed = gate.as_ref().map(|gate| gate.leaders.borrow());
+                if let Some((gate, observed)) = gate.as_ref().zip(observed.as_deref()) {
+                    if observed.as_ref() != Some(gate.chosen) {
+                        return Err(ExchangeError::LeaderChanged);
                     }
-                    return Err(CallError::Lost(crate::Error::unavailable(format!(
-                        "{path} to {addr}: {}",
-                        e.error()
-                    ))));
+                }
+                sender = checkout.take();
+                sender.try_send_request(request)
+            };
+
+            let finish = async {
+                let response = match awaiting.await {
+                    Ok(response) => response,
+                    Err(mut error) => {
+                        let unsent = error.take_message();
+                        return Err((unsent, format!("{path} to {addr}: {}", error.error())));
+                    }
+                };
+                let (parts, body) = response.into_parts();
+                let bytes = Limited::new(body, MAX_ANSWER)
+                    .collect()
+                    .await
+                    .map_err(|error| (None, format!("{path} answer from {addr}: {error}")))?
+                    .to_bytes();
+                Ok((parts.status, parts.headers, bytes))
+            };
+            match finish.await {
+                Ok(reply) => {
+                    self.put(addr, sender);
+                    return Ok(reply);
+                }
+                Err((Some(returned), _)) if checkout.reused => request = returned,
+                Err((Some(_), error)) => {
+                    return Err(CallError::NotSent(crate::Error::unavailable(error)).into());
+                }
+                Err((None, error)) => {
+                    return Err(CallError::Lost(crate::Error::unavailable(error)).into());
                 }
             }
         }
     }
+}
+
+fn request_at(
+    addr: SocketAddr,
+    method: Method,
+    path: &str,
+    headers: &[(&str, &str)],
+    body: Bytes,
+) -> Result<Request<Full<Bytes>>, CallError> {
+    let mut request = Request::builder()
+        .method(method)
+        .uri(path)
+        .header(
+            hyper::header::HOST,
+            format!("{}:{}", crate::auth::PEER_SERVER_NAME, addr.port()),
+        )
+        .header(hyper::header::ACCEPT, "application/json");
+    for (name, value) in headers {
+        request = request.header(*name, *value);
+    }
+    request
+        .body(Full::new(body))
+        .map_err(|e| CallError::NotSent(crate::Error::internal(format!("request: {e}"))))
 }
 
 /// Sends one envelope and decodes the reply, bounded by `ttl`.
