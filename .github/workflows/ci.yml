@@ -47,13 +47,13 @@ jobs:
         run: |
           set -o pipefail
           # --no-fail-fast: a failing test file does not hide the results of the ones after it.
-          cargo test --locked --no-fail-fast 2>&1 | tee "$RUNNER_TEMP/cargo-test.log"
+          cargo test --locked --features integration-faults --no-fail-fast 2>&1 | tee "$RUNNER_TEMP/cargo-test.log"
       - name: Cluster webhook acceptance
         if: success() || failure()
         working-directory: daemon
         run: |
           set -o pipefail
-          cargo test --locked --test webhook_protocol -- --ignored --nocapture --test-threads=1 \
+          cargo test --locked --features integration-faults --test webhook_protocol -- --ignored --nocapture --test-threads=1 \
             2>&1 | tee "$RUNNER_TEMP/webhook-acceptance.log"
       - name: Upload the test output
         if: always()

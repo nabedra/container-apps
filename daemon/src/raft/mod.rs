@@ -182,6 +182,8 @@ impl RaftHandle {
             // followers stopped acknowledging, commits stalled). Heartbeats stay bounded by
             // OpenRaft's own timer, so this does not delay failure detection.
             rpc_floor: cfg.election_timeout_max,
+            #[cfg(feature = "integration-faults")]
+            lose_append_reply: Default::default(),
         };
         let config = openraft::Config {
             cluster_name: "nca".to_string(),
@@ -531,6 +533,23 @@ impl RaftHandle {
             return Err(Error::unavailable(NOT_LEADER));
         }
         self.write_entry(entry).await
+    }
+
+    /// Test-only transport fault after a follower successfully handles an append.
+    #[cfg(feature = "integration-faults")]
+    #[doc(hidden)]
+    pub fn inject_append_reply_loss(
+        &self,
+        lose: impl Fn(&openraft::raft::AppendEntriesRequest<TypeConfig>) -> bool + Send + Sync + 'static,
+    ) {
+        assert!(
+            self.inner
+                .network
+                .lose_append_reply
+                .set(Box::new(lose))
+                .is_ok(),
+            "append reply fault already installed for this Raft instance"
+        );
     }
 
     pub fn leader(&self) -> Option<LeaderInfo> {

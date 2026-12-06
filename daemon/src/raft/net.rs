@@ -90,6 +90,9 @@ pub(crate) struct ForwardRequest {
     pub idempotency: Option<crate::types::IdempotencyKey>,
 }
 
+#[cfg(feature = "integration-faults")]
+pub(crate) type AppendReplyLoss = dyn Fn(&AppendEntriesRequest<TypeConfig>) -> bool + Send + Sync;
+
 #[derive(Clone)]
 pub struct Network {
     pub(crate) me: u64,
@@ -100,6 +103,8 @@ pub struct Network {
     /// Lower bound of one RPC's own timeout (OpenRaft hands append RPCs a TTL equal to the
     /// heartbeat interval). Heartbeats stay bounded by OpenRaft's own timer.
     pub(crate) rpc_floor: Duration,
+    #[cfg(feature = "integration-faults")]
+    pub(crate) lose_append_reply: Arc<std::sync::OnceLock<Box<AppendReplyLoss>>>,
 }
 
 /// How a pooled call failed.
@@ -463,7 +468,16 @@ impl Peer {
             body,
         };
         let ttl = option.soft_ttl().max(self.network.rpc_floor);
-        call(
+        #[cfg(feature = "integration-faults")]
+        let lose_reply = if let RpcRequest::Append(request) = &envelope.body {
+            self.network
+                .lose_append_reply
+                .get()
+                .is_some_and(|lose| lose(request))
+        } else {
+            false
+        };
+        let result = call(
             &self.network.pool,
             addr,
             &envelope,
@@ -472,7 +486,12 @@ impl Peer {
             self.network.store.cron_replay_active(),
         )
         .await
-        .map_err(|e| e.to_string())
+        .map_err(|e| e.to_string())?;
+        #[cfg(feature = "integration-faults")]
+        if lose_reply && matches!(&result, RpcResponse::Append(Ok(_))) {
+            return Err("integration fault: append reply lost after successful RPC".into());
+        }
+        Ok(result)
     }
 }
 

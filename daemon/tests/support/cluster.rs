@@ -121,26 +121,12 @@ impl TestNode {
 #[derive(Default)]
 pub struct NetControl {
     isolated: Mutex<BTreeSet<usize>>,
-    paused_tcp_replies: Mutex<BTreeSet<usize>>,
     epoch: Mutex<Option<watch::Sender<u64>>>,
     /// listen IP -> node index.
     by_ip: Mutex<HashMap<IpAddr, usize>>,
 }
 
 impl NetControl {
-    fn replies_paused(&self, from_ip: IpAddr) -> bool {
-        let nodes = self.by_ip.lock().unwrap();
-        nodes
-            .get(&from_ip)
-            .is_some_and(|idx| self.paused_tcp_replies.lock().unwrap().contains(idx))
-    }
-
-    fn tcp_blocked(&self, to: usize, from_ip: IpAddr) -> bool {
-        self.blocked(to, from_ip)
-            || (self.by_ip.lock().unwrap().contains_key(&from_ip)
-                && self.paused_tcp_replies.lock().unwrap().contains(&to))
-    }
-
     fn blocked(&self, to: usize, from_ip: IpAddr) -> bool {
         let iso = self.isolated.lock().unwrap();
         if iso.contains(&to) {
@@ -461,18 +447,6 @@ impl Cluster {
         self.netctl.bump();
     }
 
-    /// Delay replies to this node and cut peer-initiated TCP connections to it.
-    /// Its own requests can still reach followers, but it cannot learn either
-    /// their acknowledgements or a new leader's commit until the pause is lifted.
-    pub fn pause_tcp_replies(&self, idx: usize, pause: bool) {
-        if pause {
-            self.netctl.paused_tcp_replies.lock().unwrap().insert(idx);
-        } else {
-            self.netctl.paused_tcp_replies.lock().unwrap().remove(&idx);
-        }
-        self.netctl.bump();
-    }
-
     /// Stops every node (end of test).
     pub async fn shutdown_all(&mut self) {
         for i in 0..self.nodes.len() {
@@ -496,52 +470,31 @@ async fn spawn_proxy(
     let ctl_t = ctl.clone();
     let t = tokio::spawn(async move {
         loop {
-            let Ok((inbound, from)) = tcp.accept().await else {
+            let Ok((mut inbound, from)) = tcp.accept().await else {
                 continue;
             };
-            if ctl_t.tcp_blocked(idx, from.ip()) {
+            if ctl_t.blocked(idx, from.ip()) {
                 drop(inbound);
                 continue;
             }
             let ctl_c = ctl_t.clone();
             tokio::spawn(async move {
-                let Ok(outbound) = TcpStream::connect(target).await else {
+                let Ok(mut outbound) = TcpStream::connect(target).await else {
                     return;
                 };
                 let mut epoch = ctl_c.subscribe();
-                let (mut ri, mut wi) = inbound.into_split();
-                let (mut ro, mut wo) = outbound.into_split();
-                let a = tokio::io::copy(&mut ri, &mut wo);
-                let mut reply_epoch = ctl_c.subscribe();
-                let b = async {
-                    use tokio::io::{AsyncReadExt, AsyncWriteExt};
-                    let mut buf = [0; 8192];
-                    loop {
-                        let n = ro.read(&mut buf).await?;
-                        if n == 0 {
-                            return Ok::<(), std::io::Error>(());
-                        }
-                        while ctl_c.replies_paused(from.ip()) {
-                            if reply_epoch.changed().await.is_err() {
-                                return Ok(());
-                            }
-                        }
-                        wi.write_all(&buf[..n]).await?;
-                    }
-                };
                 let cut = async {
                     loop {
                         if epoch.changed().await.is_err() {
                             std::future::pending::<()>().await;
                         }
-                        if ctl_c.tcp_blocked(idx, from.ip()) {
+                        if ctl_c.blocked(idx, from.ip()) {
                             return;
                         }
                     }
                 };
                 tokio::select! {
-                    _ = a => {}
-                    _ = b => {}
+                    _ = tokio::io::copy_bidirectional(&mut inbound, &mut outbound) => {}
                     _ = cut => {}
                 }
             });

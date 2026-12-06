@@ -281,6 +281,7 @@ fn read_cursor(cluster: &Cluster, node: usize, name: &str) -> Option<u64> {
         .and_then(|seq| u64::try_from(seq).ok())
 }
 
+#[cfg(feature = "integration-faults")]
 fn has_proposed_completion(cluster: &Cluster, node: usize, term: u64, seq: u64) -> bool {
     use nabedra_container_apps::raft::TypeConfig;
     use openraft::EntryPayload;
@@ -306,6 +307,7 @@ fn has_proposed_completion(cluster: &Cluster, node: usize, term: u64, seq: u64) 
         })
 }
 
+#[cfg(feature = "integration-faults")]
 async fn new_leader(cluster: &Cluster, former: usize) -> (usize, Instant) {
     wait_until(LONG, "surviving voters elect a replacement", || async {
         for node in cluster.nodes.iter().filter(|n| n.idx != former && n.up()) {
@@ -330,62 +332,123 @@ async fn wait_cursor(cluster: &Cluster, leader: usize, name: &str, expected: u64
     .await
 }
 
+#[cfg(feature = "integration-faults")]
+fn claim_term(cluster: &Cluster, node: usize, event: u64) -> Option<u64> {
+    db::open(&cluster.nodes[node].cfg.state_db())
+        .ok()?
+        .query_row(
+            "SELECT term FROM webhook_claim WHERE webhook = 'recovery' AND event = ?1",
+            [event as i64],
+            |row| row.get::<_, i64>(0),
+        )
+        .ok()
+        .and_then(|term| u64::try_from(term).ok())
+}
+
+#[cfg(feature = "integration-faults")]
+fn recovery_config(cfg: &mut NodeConfig) {
+    fast_webhook(cfg);
+    // The test intentionally pauses a receiver's response until the fault is armed.
+    cfg.webhook_timeout = Duration::from_secs(30);
+}
+
+#[cfg(feature = "integration-faults")]
 async fn run_recovery_cases(seeds: u64) {
-    let mut cluster = start_cluster(81, fast_webhook).await;
+    let mut cluster = start_cluster(81, recovery_config).await;
     let receiver = Receiver::start().await;
     put(&cluster, "recovery", &receiver, &[READY], true).await;
     for seed in 0..seeds {
-        let former = cluster.leader().await;
-        let old_leader = handle(&cluster, former).leader().unwrap();
-        assert!(old_leader.is_self);
+        let ingress = cluster.leader().await;
         let mut rng = Rng::new(seed);
         let held = 50 + rng.below(400);
         let retained = seed % 2 != 0;
         let release = receiver.hold(seed, held);
         let seqs = publish(
-            &handle(&cluster, former),
+            &handle(&cluster, ingress),
             seed,
             (0..500).map(|i| (i, READY)),
         )
         .await;
         let expected = seqs[held as usize];
-        wait_for(
+        let receipt = wait_until(
             LONG,
             "old receiver accepted event before cursor commit",
             || async {
                 receiver
                     .accepted(seed)
-                    .iter()
-                    .any(|receipt| receipt.seq == expected)
+                    .into_iter()
+                    .find(|receipt| receipt.seq == expected)
             },
         )
         .await;
+        let (former, term) = wait_until(
+            Duration::from_secs(2),
+            &format!("seed {seed} still has a leader holding the exact claim for event {expected}"),
+            || async {
+                cluster.nodes.iter().filter(|n| n.up()).find_map(|node| {
+                    let info = handle(&cluster, node.idx).leader()?;
+                    (info.is_self && claim_term(&cluster, node.idx, expected) == Some(info.term))
+                        .then_some((node.idx, info.term))
+                })
+            },
+        )
+        .await;
+        assert!(
+            receipt.at.elapsed() < cluster.nodes[former].cfg.webhook_timeout,
+            "seed {seed} receiver hold expired before the fault was armed"
+        );
+        assert_eq!(
+            receiver
+                .accepted(seed)
+                .iter()
+                .filter(|receipt| receipt.seq == expected)
+                .count(),
+            1,
+            "seed {seed} target was retried before the controlled failure"
+        );
         assert!(read_cursor(&cluster, former, "recovery").unwrap() < expected);
         if retained {
-            cluster.pause_tcp_replies(former, true);
+            use openraft::EntryPayload;
+            use std::sync::atomic::AtomicU64;
+            // Do not let a later empty append prove a matching prefix that
+            // already includes the held completion. Earlier heartbeats pass.
+            let completion_index = AtomicU64::new(u64::MAX);
+            handle(&cluster, former).inject_append_reply_loss(move |request| {
+                if let Some(entry) = request.entries.iter().find(|entry| {
+                    entry.log_id.committed_leader_id().term == term
+                        && matches!(&entry.payload,
+                            EntryPayload::Normal(Entry {
+                                command: Command::WebhookProtocol {
+                                    action: WebhookCommand::Complete { position, event, .. },
+                                },
+                                ..
+                            }) if *event == expected && position.term == term && position.webhook == "recovery"
+                        )
+                }) {
+                    completion_index.fetch_min(entry.log_id.index, Ordering::Relaxed);
+                    return true;
+                }
+                let index = completion_index.load(Ordering::Relaxed);
+                request.prev_log_id.as_ref().is_some_and(|id| id.index >= index)
+                    || request.entries.last().is_some_and(|entry| entry.log_id.index >= index)
+            });
             release.send_replace(true);
             wait_for(
-                LONG,
-                "old completion is durable on the former leader and a surviving voter",
+                Duration::from_secs(5),
+                &format!("seed {seed} term {term} completion for event {expected} becomes durable on a survivor"),
                 || async {
-                    has_proposed_completion(&cluster, former, old_leader.term, expected)
+                    has_proposed_completion(&cluster, former, term, expected)
                         && (0..3).filter(|idx| *idx != former).any(|idx| {
-                            has_proposed_completion(&cluster, idx, old_leader.term, expected)
+                            has_proposed_completion(&cluster, idx, term, expected)
                         })
                 },
             )
             .await;
             assert!(read_cursor(&cluster, former, "recovery").unwrap() < expected);
         } else {
-            assert!(!has_proposed_completion(
-                &cluster,
-                former,
-                old_leader.term,
-                expected
-            ));
+            assert!(!has_proposed_completion(&cluster, former, term, expected));
         }
         cluster.kill(former).await;
-        cluster.pause_tcp_replies(former, false);
         let (elected, election_seen) = new_leader(&cluster, former).await;
         drop(release);
 
@@ -445,11 +508,13 @@ async fn run_recovery_cases(seeds: u64) {
     cluster.shutdown_all().await;
 }
 
+#[cfg(feature = "integration-faults")]
 #[tokio::test(flavor = "multi_thread", worker_threads = 8)]
 async fn webhook_recovery_real_raft_smoke() {
     run_recovery_cases(2).await;
 }
 
+#[cfg(feature = "integration-faults")]
 #[tokio::test(flavor = "multi_thread", worker_threads = 8)]
 #[ignore = "100-seed cluster acceptance run"]
 async fn rec024_acceptance_100_seeds() {
