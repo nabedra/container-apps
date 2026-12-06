@@ -252,7 +252,9 @@ fn ack_webhook(
 
 /// Trims events with `seq < before`, never past the lowest cluster webhook cursor.
 fn trim_events(ctx: &Ctx<'_>, before: u64) -> Response {
-    let mut bound = before;
+    // Never past the end of the log either, so the floor stays a real event bound.
+    let last = db::u(db::meta_get(ctx.c, "event_seq")?);
+    let mut bound = before.min(last.saturating_add(1));
     for row in db::list_kind(ctx.c, Kind::Webhook)? {
         let cursor = webhook_cursor(ctx.c, &row.name)?;
         // Events at or below the cursor are delivered; the next one must stay.

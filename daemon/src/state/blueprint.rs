@@ -767,6 +767,9 @@ fn put_rows(
         Kind::Cron => {
             let mut c: Cron = serde_json::from_value(spec.clone())?;
             c.app = Some(need_app()?.to_string());
+            if c.name != name {
+                return Err(mismatch());
+            }
             // The job is checked against committed state by the caller.
             let mut m = BTreeMap::new();
             push_cron(&mut m, need_app()?, &c)?;
