@@ -627,13 +627,16 @@ RetryStart(m, i, g) ==
 (* Machine faults.                                                         *)
 
 \* A daemon crash leaves its containers running; a host crash stops them
-\* (restart policy `no`) and fences the next boot.
+\* (restart policy `no`). Boot fencing (plan, after the review): after ANY
+\* start of the daemon, a host boot or a daemon restart, it starts a stateful
+\* instance only after a voter has confirmed its allocation. The reverted rule
+\* (host boot only) is mutants/prefix_fence_on_host_boot_only.cfg.
 Crash(m, host) ==
     /\ up[m]
     /\ Can("crash", MaxCrashes)
     /\ up' = [up EXCEPT ![m] = FALSE]
     /\ pend' = [pend EXCEPT ![m] = {}]
-    /\ fenced' = [fenced EXCEPT ![m] = host]
+    /\ fenced' = [fenced EXCEPT ![m] = (host \/ Mutant # "prefix_fence_on_host_boot_only")]
     /\ ctr' = IF host THEN [ctr EXCEPT ![m] = {[c EXCEPT !.on = FALSE] : c \in @}] ELSE ctr
     /\ Spend("crash")
     /\ UNCHANGED <<cvars, lvars, chvars, part, gone, view, tag, gvars>>
