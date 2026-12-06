@@ -561,6 +561,17 @@ impl RaftHandle {
             };
             match r {
                 Ok(i) => break i,
+                // The leader answers `gone` to a ReadIndex only about the sender: this
+                // machine was removed. The read may serve another machine (a `confirm=1` view
+                // poll, a member check), and `gone` there means "you were removed" (rule "Boot
+                // fencing"): passed on, it would fence a machine that is still in the
+                // cluster. A removed voter serves no reads; the caller tries another voter.
+                Err(e) if e.code == ErrorCode::Gone => {
+                    return Err(Error::unavailable(format!(
+                        "this voter serves no reads: {}",
+                        e.message
+                    )));
+                }
                 Err(e) if is_not_leader(&e) && tokio::time::Instant::now() < deadline => {
                     refused = Some((leader.id, leader.term));
                 }
