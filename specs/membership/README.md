@@ -7,7 +7,7 @@ removal, and SWIM output as an unreliable hint. The plan (`plans/1.0.0.md`) wins
 ## Status
 
 Branch `dr/membership`. Full check: `python3 scripts/testing/tla_check.py specs/membership Membership`
-Last verdict:  **pass** (all four baselines, coverage, 11 mutants with controls, 2 witnesses).
+Last verdict: `nabedra-tla-summary` **pass** (all four baselines, coverage, 11 mutants with controls, 2 witnesses).
 Wall times below are from that run (two workers, shared machine).
 
 | Baseline | Constants | Distinct states | Depth | Wall time (tla_check) | Symmetry / limits | Verdict |
@@ -73,7 +73,7 @@ promotion is still wanted, a removal without replacement still leaves a quorum).
 same configuration therefore cannot both commit past the check; `voter_change_unchecked` (the check only at
 proposal) is the mutant for that.
 
-Accepted by the lead: this formalisation, and reading the commit-time check as OpenRaft's .
+Accepted by the lead: this formalisation, and reading the commit-time check as OpenRaft's `change_membership`.
 
 ## Fairness (M10, from the frozen table)
 
