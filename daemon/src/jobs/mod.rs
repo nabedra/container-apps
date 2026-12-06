@@ -489,7 +489,68 @@ impl LeaderTask for JobTask {
     }
     async fn tick(&mut self, ctx: &LeaderContext) -> Result<()> {
         let snap = snapshot(ctx).await?;
-        let commands = job_pass(&snap, now_ms());
+        let reader = ctx.state.clone();
+        let stopping: std::collections::BTreeSet<JobRunId> =
+            tokio::task::spawn_blocking(move || reader.runs_to_stop())
+                .await
+                .map_err(Error::internal)??
+                .into_iter()
+                .collect();
+        // Runs under a `replace` stop intent are stopped, never placed or retried.
+        let mut commands: Vec<Command> = job_pass(&snap, now_ms())
+            .into_iter()
+            .filter(|c| match c {
+                Command::RecordJobAttempt { run, .. } => !stopping.contains(run),
+                _ => true,
+            })
+            .collect();
+        commands.extend(stop_pass(&snap, &stopping));
         propose_each(ctx, "jobs", commands).await
     }
+}
+
+/// Stops the runs `apply` marked with a stop intent (`replace`, `ReplaceStopsBeforeStart`):
+/// first a stop intent on the attempt's allocation, then, once its machine confirmed the
+/// container removed (the row is gone), the attempt is recorded `Cancelled`. An attempt in
+/// `unknown` state, or on a machine committed unreachable, waits for its machine to report.
+pub fn stop_pass(
+    snap: &ClusterSnapshot,
+    stopping: &std::collections::BTreeSet<JobRunId>,
+) -> Vec<Command> {
+    let mut out = Vec::new();
+    for r in snap
+        .active_runs
+        .iter()
+        .filter(|r| stopping.contains(&r.run))
+    {
+        if matches!(r.state, JobRunState::Succeeded | JobRunState::Cancelled) {
+            continue;
+        }
+        let machine_lost = r.machine.is_some_and(|id| {
+            snap.machines
+                .iter()
+                .find(|m| m.id == id)
+                .is_none_or(|m| !m.reachable)
+        });
+        if r.state == JobRunState::Unknown || machine_lost {
+            continue;
+        }
+        let instance = InstanceId::new(r.app.clone(), format!("{}.{}", r.job, r.run.0), r.attempt);
+        match snap.allocations.iter().find(|a| a.instance == instance) {
+            Some(a) if a.state == AllocationState::Stopping => {}
+            Some(a) => out.push(Command::Release {
+                instance: a.instance.clone(),
+                generation: a.generation,
+                confirmed: false,
+                allocated_at: None,
+            }),
+            None => out.push(attempt_cmd(
+                r,
+                r.attempt.max(1),
+                JobRunState::Cancelled,
+                r.machine,
+            )),
+        }
+    }
+    out
 }

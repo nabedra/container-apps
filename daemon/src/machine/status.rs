@@ -298,6 +298,17 @@ fn committable(status: InstanceStatus) -> bool {
     )
 }
 
+/// A job attempt's state from its container's status: running, exited 0 (`Stopped`, see
+/// the machine reconciler) or exited non-zero (`Failed`). `None`: nothing to record.
+fn job_attempt_state(status: InstanceStatus) -> Option<JobRunState> {
+    match status {
+        InstanceStatus::Running | InstanceStatus::Ready => Some(JobRunState::Running),
+        InstanceStatus::Stopped => Some(JobRunState::Succeeded),
+        InstanceStatus::Failed => Some(JobRunState::Failed),
+        _ => None,
+    }
+}
+
 /// Voter side of `POST /peer/v1/status`. `apply` ignores a report whose allocation
 /// (instance, generation, machine, `allocated_at`) is not the current row, and repeats.
 /// The caller (the peer API) has checked that `report.machine` is the machine on the
@@ -321,7 +332,32 @@ pub async fn ingest(
                 m.usage.insert(r.instance.clone(), u);
             }
         }
-        let command = if r.removed {
+        // A job attempt runs as instance `app/<job>.<run>/<attempt>`: its container's outcome
+        // is the attempt's state (`RecordJobAttempt`; `apply` keeps attempts monotone and
+        // deletes the allocation on a terminal state). Integrator: nothing else recorded it.
+        let job_attempt = if r.removed {
+            None
+        } else {
+            job_attempt_state(r.status).and_then(|state| {
+                let (job, run) = r.instance.pod.split_once('.')?;
+                let attempt = r.instance.ordinal;
+                Some(Command::RecordJobAttempt {
+                    app: r.instance.app.clone(),
+                    job: job.to_string(),
+                    run: JobRunId(run.to_string()),
+                    attempt,
+                    state,
+                    machine: Some(report.machine),
+                    cron: None,
+                })
+            })
+        };
+        let command = if let Some(cmd) = job_attempt {
+            cmd
+        } else if r.instance.pod.contains('.') && !r.removed && !committable(r.status) {
+            settled.push(pair);
+            continue;
+        } else if r.removed {
             Command::Release {
                 instance: r.instance.clone(),
                 generation: r.generation,

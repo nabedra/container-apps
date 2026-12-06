@@ -413,6 +413,21 @@ impl SchedulerTask {
             if map.contains_key(&key) || self.failed.get(&key).is_some_and(|t| *t > now) {
                 continue;
             }
+            // G22_OneDigestPerGeneration: a digest already committed for this generation
+            // (state's `generation_digest`) wins over resolving the tag again, so every row of
+            // a generation runs the same image even after all its rows were deleted.
+            match ctx.state.generation_digest(&i.app, &i.pod, p.generation) {
+                Ok(Some(d)) => {
+                    map.insert(key.clone(), d.clone());
+                    self.resolved.insert(key, d);
+                    continue;
+                }
+                Ok(None) => {}
+                Err(e) => {
+                    tracing::debug!(app = %i.app, pod = %i.pod, "generation digest unreadable: {e}");
+                    continue;
+                }
+            }
             if let Some(d) = pinned_digest(&p.pod.image) {
                 map.insert(key.clone(), d.clone());
                 self.resolved.insert(key, d);
