@@ -90,7 +90,7 @@ fn get(c: &Connection, id: &str) -> Result<Option<CapacityRequestRow>> {
 
 /// Whether `instance` is desired, unallocated, and no eligible machine has room for it.
 fn is_shortage(c: &Connection, instance: &InstanceId, machines: &[MachineRecord]) -> Result<bool> {
-    if db::get_alloc(c, instance)?.is_some() {
+    if !db::allocs_of_instance(c, instance)?.is_empty() {
         return Ok(false);
     }
     let Some((app, _)) = db::get_typed::<App>(c, Kind::App, "", &instance.app)? else {

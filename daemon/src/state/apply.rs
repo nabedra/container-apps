@@ -128,13 +128,15 @@ fn dispatch(ctx: &Ctx<'_>, command: &Command) -> Response {
             instance,
             generation,
             confirmed,
-        } => alloc::release(ctx, instance, *generation, *confirmed),
+            allocated_at,
+        } => alloc::release(ctx, instance, *generation, *confirmed, *allocated_at),
         Command::RecordStatus {
             instance,
             generation,
             machine,
+            allocated_at,
             status,
-        } => alloc::record_status(ctx, instance, *generation, *machine, *status),
+        } => alloc::record_status(ctx, instance, *generation, *machine, *allocated_at, *status),
         Command::RecordJobAttempt {
             app,
             job,
@@ -173,7 +175,32 @@ fn dispatch(ctx: &Ctx<'_>, command: &Command) -> Response {
             if event_type.is_empty() || event_type.len() > 128 {
                 return Err(Error::invalid("bad event type"));
             }
+            // OneCapacityEventPerShortage (the spec's ApplyShortage): one capacity.required
+            // per instance since its last allocation, whichever leader proposes it.
+            let instance = (event_type == event_type::CAPACITY_REQUIRED)
+                .then(|| data.get("instance").and_then(|v| v.as_str()))
+                .flatten();
+            if let Some(i) = instance {
+                let seen = ctx
+                    .c
+                    .query_row(
+                        "SELECT 1 FROM capacity_required WHERE instance = ?1",
+                        [i],
+                        |_| Ok(()),
+                    )
+                    .optional()?
+                    .is_some();
+                if seen {
+                    return Ok(Outcome::Ignored);
+                }
+            }
             let seq = ctx.event(event_type, data.clone())?;
+            if let Some(i) = instance {
+                ctx.c.execute(
+                    "INSERT INTO capacity_required (instance, seq) VALUES (?1, ?2)",
+                    params![i, db::i(seq)],
+                )?;
+            }
             Ok(Outcome::Event { seq })
         }
         Command::AckWebhook {

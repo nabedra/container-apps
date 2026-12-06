@@ -271,8 +271,8 @@ pub(crate) fn update_machine(c: &Connection, m: &MachineRecord, log_idx: LogInde
 
 // ───────────── allocations ─────────────
 
-pub(crate) const ALLOC_COLS: &str =
-    "instance, machine, generation, state, status, cpu_milli, memory_bytes, digest, ip, changed_at";
+pub(crate) const ALLOC_COLS: &str = "instance, machine, generation, state, status, cpu_milli, \
+     memory_bytes, digest, ip, changed_at, allocated_at";
 
 type AllocRaw = (
     String,
@@ -284,6 +284,7 @@ type AllocRaw = (
     i64,
     String,
     String,
+    i64,
     i64,
 );
 
@@ -299,6 +300,7 @@ pub(crate) fn alloc_from_row(r: &Row<'_>) -> rusqlite::Result<AllocRaw> {
         r.get(7)?,
         r.get(8)?,
         r.get(9)?,
+        r.get(10)?,
     ))
 }
 
@@ -311,7 +313,7 @@ pub(crate) fn committed_status_str(s: CommittedStatus) -> &'static str {
 }
 
 pub(crate) fn to_alloc(raw: AllocRaw) -> Result<AllocationRecord> {
-    let (instance, machine, generation, state, status, cpu, mem, digest, ip, changed_at) = raw;
+    let (instance, machine, generation, state, status, cpu, mem, digest, ip, changed_at, at) = raw;
     Ok(AllocationRecord {
         instance: instance
             .parse()
@@ -336,18 +338,36 @@ pub(crate) fn to_alloc(raw: AllocRaw) -> Result<AllocationRecord> {
             .parse::<Ipv4Addr>()
             .map_err(|_| Error::internal("bad allocation ip in state.db"))?,
         changed_at: u(changed_at),
+        allocated_at: u(at),
     })
 }
 
-pub(crate) fn get_alloc(c: &Connection, instance: &InstanceId) -> Result<Option<AllocationRecord>> {
+/// The row of one allocation, keyed by (instance, generation).
+pub(crate) fn get_alloc(
+    c: &Connection,
+    instance: &InstanceId,
+    generation: u64,
+) -> Result<Option<AllocationRecord>> {
     let raw = c
         .query_row(
-            &format!("SELECT {ALLOC_COLS} FROM allocation WHERE instance = ?1"),
-            [instance.to_string()],
+            &format!("SELECT {ALLOC_COLS} FROM allocation WHERE instance = ?1 AND generation = ?2"),
+            params![instance.to_string(), i(generation)],
             alloc_from_row,
         )
         .optional()?;
     raw.map(to_alloc).transpose()
+}
+
+/// Every row of an instance (two during a stateless surge), oldest generation first.
+pub(crate) fn allocs_of_instance(
+    c: &Connection,
+    instance: &InstanceId,
+) -> Result<Vec<AllocationRecord>> {
+    allocs_where(
+        c,
+        "WHERE instance = ?1 ORDER BY generation",
+        &[&instance.to_string()],
+    )
 }
 
 pub(crate) fn allocs_where(
@@ -365,7 +385,11 @@ pub(crate) fn allocs_where(
 }
 
 pub(crate) fn allocs_of_machine(c: &Connection, m: MachineId) -> Result<Vec<AllocationRecord>> {
-    allocs_where(c, "WHERE machine = ?1 ORDER BY instance", &[&m.to_string()])
+    allocs_where(
+        c,
+        "WHERE machine = ?1 ORDER BY instance, generation",
+        &[&m.to_string()],
+    )
 }
 
 /// Allocations whose instance id starts with `prefix`, which ends in `/` (`"app/"` or
@@ -374,24 +398,30 @@ pub(crate) fn allocs_with_prefix(c: &Connection, prefix: &str) -> Result<Vec<All
     let end = format!("{}0", prefix.strip_suffix('/').unwrap_or(prefix));
     allocs_where(
         c,
-        "WHERE instance >= ?1 AND instance < ?2 ORDER BY instance",
+        "WHERE instance >= ?1 AND instance < ?2 ORDER BY instance, generation",
         &[&prefix, &end],
     )
 }
 
-pub(crate) fn delete_alloc(c: &Connection, instance: &InstanceId) -> Result<()> {
+pub(crate) fn delete_alloc(c: &Connection, instance: &InstanceId, generation: u64) -> Result<()> {
     let k = instance.to_string();
-    c.execute("DELETE FROM allocation WHERE instance = ?1", [&k])?;
-    c.execute("DELETE FROM allocation_extra WHERE instance = ?1", [&k])?;
+    c.execute(
+        "DELETE FROM allocation WHERE instance = ?1 AND generation = ?2",
+        params![k, i(generation)],
+    )?;
+    c.execute(
+        "DELETE FROM allocation_extra WHERE instance = ?1 AND generation = ?2",
+        params![k, i(generation)],
+    )?;
     Ok(())
 }
 
 /// (disk_bytes, gpu) reserved by an allocation.
-pub(crate) fn alloc_extra(c: &Connection, instance: &InstanceId) -> Result<(u64, u32)> {
+pub(crate) fn alloc_extra(c: &Connection, a: &AllocationRecord) -> Result<(u64, u32)> {
     let v: Option<(i64, i64)> = c
         .query_row(
-            "SELECT disk_bytes, gpu FROM allocation_extra WHERE instance = ?1",
-            [instance.to_string()],
+            "SELECT disk_bytes, gpu FROM allocation_extra WHERE instance = ?1 AND generation = ?2",
+            params![a.instance.to_string(), i(a.generation)],
             |r| Ok((r.get(0)?, r.get(1)?)),
         )
         .optional()?;

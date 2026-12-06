@@ -224,7 +224,7 @@ pub(crate) fn remove(ctx: &Ctx<'_>, id: MachineId, force: bool) -> Response {
     // Rule "Release", forced removal: the operator asserts the machine is stopped
     // (ForceOnlyWhenStopped); its rows go without confirmation.
     for a in &allocs {
-        db::delete_alloc(ctx.c, &a.instance)?;
+        db::delete_alloc(ctx.c, &a.instance, a.generation)?;
         ctx.event(
             event_type::POD_STOPPED,
             serde_json::json!({

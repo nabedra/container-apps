@@ -45,7 +45,7 @@ impl StateReader {
                 settings: db::settings(c)?,
                 revision: db::current_revision(c)?,
                 machines: db::all_machines(c)?,
-                allocations: db::allocs_where(c, "ORDER BY instance", &[])?,
+                allocations: db::allocs_where(c, "ORDER BY instance, generation", &[])?,
                 secret_versions: db::secret_versions(c)?,
                 ..Default::default()
             };
@@ -125,13 +125,24 @@ impl StateReader {
     pub fn allocations(&self, page: &PageRequest) -> Result<Page<AllocationRecord>> {
         let limit = db::limit(page);
         let after = db::after(page)?;
+        // Page key: "<instance>\n<generation>"; rows are ordered by (instance, generation).
+        let (after_instance, after_generation) = match after.split_once('\n') {
+            Some((i, g)) => (
+                i.to_string(),
+                g.parse::<i64>()
+                    .map_err(|_| Error::invalid("bad page_token"))?,
+            ),
+            None => (after, -1),
+        };
         self.read(|c| {
             let items = db::allocs_where(
                 c,
-                "WHERE instance > ?1 ORDER BY instance LIMIT ?2",
-                &[&after, &i64::from(limit + 1)],
+                "WHERE (instance, generation) > (?1, ?2) ORDER BY instance, generation LIMIT ?3",
+                &[&after_instance, &after_generation, &i64::from(limit + 1)],
             )?;
-            Ok(db::page(items, limit, |a| a.instance.to_string()))
+            Ok(db::page(items, limit, |a| {
+                format!("{}\n{}", a.instance, a.generation)
+            }))
         })
     }
 

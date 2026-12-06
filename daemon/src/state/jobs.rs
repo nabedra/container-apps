@@ -409,7 +409,7 @@ pub(crate) fn record_attempt(
                 .map(|(a, _)| a.placement)
                 .unwrap_or_default();
             let qty = alloc::resources_quantity(spec.resources.as_ref())?;
-            if db::get_alloc(ctx.c, &instance)?.is_none() {
+            if db::get_alloc(ctx.c, &instance, u64::from(attempt))?.is_none() {
                 let ip = alloc::check_fit(ctx.c, &rec, &instance, &placement, qty)?;
                 alloc::insert_alloc(ctx, &instance, m, u64::from(attempt), "", qty, ip)?;
             }
@@ -433,7 +433,7 @@ pub(crate) fn record_attempt(
         )?;
     }
     if terminal(state) {
-        db::delete_alloc(ctx.c, &instance)?;
+        db::delete_alloc(ctx.c, &instance, u64::from(attempt))?;
         let retries = job_spec.as_ref().map(|j| j.retries).unwrap_or(0);
         let last_try = u64::from(attempt) > u64::from(retries) || job_spec.is_none();
         let done = state != JobRunState::Failed || last_try;

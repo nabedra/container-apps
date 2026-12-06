@@ -97,7 +97,7 @@ pub(crate) fn check_fit(
     // G05_NoOverCapacity: a stopping allocation keeps its reservation until it is deleted.
     let mut used = Quantity::default();
     for a in &allocs {
-        let (disk, gpu) = db::alloc_extra(c, &a.instance)?;
+        let (disk, gpu) = db::alloc_extra(c, a)?;
         used.cpu_milli = used.cpu_milli.saturating_add(a.cpu_milli);
         used.memory_bytes = used.memory_bytes.saturating_add(a.memory_bytes);
         used.disk_bytes = used.disk_bytes.saturating_add(disk);
@@ -139,7 +139,8 @@ pub(crate) fn check_fit(
                 ),
             ));
         }
-        if placement.distinct_machines && same_pod {
+        // The older generation of the same instance (a surge) does not count.
+        if placement.distinct_machines && same_pod && &a.instance != instance {
             return Err(Error::conflict(format!(
                 "{instance}: machine {} already runs {} (distinct_machines)",
                 machine.id, a.instance
@@ -200,9 +201,13 @@ pub(crate) fn insert_alloc(
     qty: Quantity,
     ip: Ipv4Addr,
 ) -> Result<()> {
+    // `allocated_at` is this entry's log index and never changes: it names the allocation, so
+    // a report about an earlier allocation with the same instance, generation and machine
+    // cannot be applied to this one (A16).
     ctx.c.execute(
         "INSERT INTO allocation (instance, machine, generation, state, status, cpu_milli,
-         memory_bytes, digest, changed_at, ip) VALUES (?1, ?2, ?3, 'active', 'scheduled', ?4, ?5, ?6, ?7, ?8)",
+         memory_bytes, digest, changed_at, ip, allocated_at)
+         VALUES (?1, ?2, ?3, 'active', 'scheduled', ?4, ?5, ?6, ?7, ?8, ?7)",
         params![
             instance.to_string(),
             machine.to_string(),
@@ -215,8 +220,19 @@ pub(crate) fn insert_alloc(
         ],
     )?;
     ctx.c.execute(
-        "INSERT OR REPLACE INTO allocation_extra (instance, disk_bytes, gpu) VALUES (?1, ?2, ?3)",
-        params![instance.to_string(), db::i(qty.disk_bytes), qty.gpu],
+        "INSERT OR REPLACE INTO allocation_extra (instance, generation, disk_bytes, gpu)
+         VALUES (?1, ?2, ?3, ?4)",
+        params![
+            instance.to_string(),
+            db::i(generation),
+            db::i(qty.disk_bytes),
+            qty.gpu
+        ],
+    )?;
+    // capacity.required may be emitted again once this instance needs placing again.
+    ctx.c.execute(
+        "DELETE FROM capacity_required WHERE instance = ?1",
+        [instance.to_string()],
     )?;
     Ok(())
 }
@@ -278,29 +294,52 @@ pub(crate) fn allocate(
             "generation {generation} is not current {current}"
         )));
     }
-    let stateful = is_stateful(ctx.c, &instance.app, &pod)?;
     let prefix = format!("{}/{}/", instance.app, instance.pod);
-    let within = instance.ordinal < pod.replicas;
-    // AtMostOneSurge: one extra ordinal while a stateless rolling update is in progress.
-    let surge = !within
-        && instance.ordinal == pod.replicas
-        && !stateful
-        && db::allocs_with_prefix(ctx.c, &prefix)?
-            .iter()
-            .any(|a| a.generation < current);
-    if !within && !surge {
+    if instance.ordinal >= pod.replicas {
         return Err(not_desired(format!(
             "ordinal outside {} replicas",
             pod.replicas
         )));
     }
 
-    // G04_SingleOwner: one allocation per instance.
-    if let Some(a) = db::get_alloc(ctx.c, instance)? {
+    // G04_SingleOwner: at most one row per (instance, generation).
+    let rows = db::allocs_of_instance(ctx.c, instance)?;
+    if let Some(a) = rows.iter().find(|a| a.generation == generation) {
         return Err(violates(
             "G04_SingleOwner",
-            format!("{instance} is already allocated on machine {}", a.machine),
+            format!(
+                "{instance} generation {generation} is already allocated on machine {}",
+                a.machine
+            ),
         ));
+    }
+    if !rows.is_empty() {
+        // OneCopyPerStatefulOrdinal: a stateful instance never has two rows.
+        if is_stateful(ctx.c, &instance.app, &pod)? {
+            return Err(violates(
+                "OneCopyPerStatefulOrdinal",
+                format!("{instance} is stateful and still allocated"),
+            ));
+        }
+        // AtMostOneSurge (SurgeFree): the new row replaces exactly one older row, and no
+        // other instance of the pod is surging.
+        if rows.len() > 1 || rows.iter().any(|a| a.generation >= generation) {
+            return Err(violates(
+                "AtMostOneSurge",
+                format!("{instance} already has a newer or a second row"),
+            ));
+        }
+        let pod_rows = db::allocs_with_prefix(ctx.c, &prefix)?;
+        let mut per_instance: BTreeMap<&InstanceId, usize> = BTreeMap::new();
+        for a in &pod_rows {
+            *per_instance.entry(&a.instance).or_default() += 1;
+        }
+        if per_instance.iter().any(|(i, n)| *i != instance && *n > 1) {
+            return Err(violates(
+                "AtMostOneSurge",
+                format!("another instance of {prefix} is already surging"),
+            ));
+        }
     }
 
     // G22_OneDigestPerGeneration.
@@ -366,15 +405,17 @@ pub(crate) fn release(
     instance: &InstanceId,
     generation: u64,
     confirmed: bool,
+    allocated_at: Option<LogIndex>,
 ) -> Response {
-    let Some(a) = db::get_alloc(ctx.c, instance)? else {
+    let Some(a) = db::get_alloc(ctx.c, instance, generation)? else {
         return Ok(Outcome::Ignored);
     };
-    if a.generation != generation {
-        return Ok(Outcome::Ignored);
-    }
     if confirmed {
-        if a.state != AllocationState::Stopping {
+        // A16: a machine's confirmation names the allocation it saw removed; a late one for
+        // an earlier allocation of this instance and generation deletes nothing.
+        if a.state != AllocationState::Stopping
+            || allocated_at.map(|x| x != a.allocated_at).unwrap_or(false)
+        {
             return Ok(Outcome::Ignored);
         }
         delete_released(ctx, &a)?;
@@ -394,8 +435,9 @@ pub(crate) fn release(
         return Ok(Outcome::Ignored);
     }
     ctx.c.execute(
-        "UPDATE allocation SET state = 'stopping', changed_at = ?2 WHERE instance = ?1",
-        params![instance.to_string(), db::i(ctx.idx)],
+        "UPDATE allocation SET state = 'stopping', changed_at = ?2 WHERE instance = ?1
+         AND generation = ?3",
+        params![instance.to_string(), db::i(ctx.idx), db::i(generation)],
     )?;
     ctx.event(
         event_type::POD_DRAINING,
@@ -405,7 +447,7 @@ pub(crate) fn release(
 }
 
 fn delete_released(ctx: &Ctx<'_>, a: &AllocationRecord) -> Result<()> {
-    db::delete_alloc(ctx.c, &a.instance)?;
+    db::delete_alloc(ctx.c, &a.instance, a.generation)?;
     ctx.event(
         event_type::POD_STOPPED,
         serde_json::json!({
@@ -421,13 +463,15 @@ pub(crate) fn record_status(
     instance: &InstanceId,
     generation: u64,
     machine: MachineId,
+    allocated_at: LogIndex,
     status: InstanceStatus,
 ) -> Response {
-    let Some(a) = db::get_alloc(ctx.c, instance)? else {
+    let Some(a) = db::get_alloc(ctx.c, instance, generation)? else {
         return Ok(Outcome::Ignored);
     };
-    // StatusOnlyForCurrentAllocation: a report for another generation or machine is stale.
-    if a.generation != generation || a.machine != machine {
+    // StatusOnlyForCurrentAllocation: a report for another machine, or about an earlier
+    // allocation of this instance and generation (A16), is stale.
+    if a.machine != machine || a.allocated_at != allocated_at {
         return Ok(Outcome::Ignored);
     }
     let committed = match status {
@@ -447,11 +491,13 @@ pub(crate) fn record_status(
         return Ok(Outcome::Ignored);
     }
     ctx.c.execute(
-        "UPDATE allocation SET status = ?2, changed_at = ?3 WHERE instance = ?1",
+        "UPDATE allocation SET status = ?2, changed_at = ?3 WHERE instance = ?1
+         AND generation = ?4",
         params![
             instance.to_string(),
             db::committed_status_str(committed),
-            db::i(ctx.idx)
+            db::i(ctx.idx),
+            db::i(generation)
         ],
     )?;
     let data = serde_json::json!({

@@ -25,11 +25,13 @@ CREATE TABLE IF NOT EXISTS machine    (id TEXT PRIMARY KEY, install_id TEXT UNIQ
                          state TEXT NOT NULL, reachable INTEGER NOT NULL DEFAULT 1,
                          joined INTEGER NOT NULL DEFAULT 0, token TEXT,
                          block TEXT UNIQUE, changed_at INTEGER NOT NULL);
-CREATE TABLE IF NOT EXISTS allocation (instance TEXT PRIMARY KEY, machine TEXT NOT NULL, generation INTEGER NOT NULL,
+CREATE TABLE IF NOT EXISTS allocation (instance TEXT NOT NULL, machine TEXT NOT NULL, generation INTEGER NOT NULL,
                          state TEXT NOT NULL DEFAULT 'active', status TEXT NOT NULL DEFAULT 'scheduled',
                          cpu_milli INTEGER NOT NULL, memory_bytes INTEGER NOT NULL, digest TEXT NOT NULL,
                          changed_at INTEGER NOT NULL,
-                         ip TEXT NOT NULL);                                            -- (M0) pod address
+                         ip TEXT NOT NULL,                                             -- (M0) pod address
+                         allocated_at INTEGER NOT NULL,                                -- (A16) names the allocation
+                         PRIMARY KEY (instance, generation));
 CREATE INDEX IF NOT EXISTS allocation_by_machine ON allocation (machine, changed_at);
 CREATE TABLE IF NOT EXISTS job_run    (id TEXT, attempt INTEGER, state TEXT NOT NULL, PRIMARY KEY (id, attempt));
 CREATE TABLE IF NOT EXISTS cron_occurrence (cron TEXT, scheduled_at INTEGER, job_run TEXT,      -- job_run NULL: skipped
@@ -50,8 +52,10 @@ CREATE TABLE IF NOT EXISTS raft_meta (key TEXT PRIMARY KEY, value BLOB NOT NULL)
 -- (A2) Tombstones: a removed machine stays removed (RemovedStaysRemoved).
 CREATE TABLE IF NOT EXISTS removed_machine (id TEXT PRIMARY KEY, install_id TEXT UNIQUE);
 -- (A2) Reservation columns the allocation table lacks (disk, GPU).
-CREATE TABLE IF NOT EXISTS allocation_extra (instance TEXT PRIMARY KEY, disk_bytes INTEGER NOT NULL,
-                         gpu INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS allocation_extra (instance TEXT NOT NULL, generation INTEGER NOT NULL,
+                         disk_bytes INTEGER NOT NULL, gpu INTEGER NOT NULL, PRIMARY KEY (instance, generation));
+-- (A2) capacity.required de-duplication: one event per instance since its last allocation.
+CREATE TABLE IF NOT EXISTS capacity_required (instance TEXT PRIMARY KEY, seq INTEGER NOT NULL);
 -- (A2) One digest per generation (G22) and the secret versions a generation fixes (rule Secrets).
 CREATE TABLE IF NOT EXISTS generation_digest (app TEXT, pod TEXT, generation INTEGER, digest TEXT NOT NULL,
                          PRIMARY KEY (app, pod, generation));
