@@ -1,0 +1,26 @@
+--- a/daemon/src/webhooks/cluster.rs
++++ b/daemon/src/webhooks/cluster.rs
+@@ -19,0 +20 @@
++    cached_routes: std::sync::Arc<std::sync::Mutex<HashMap<String, String>>>,
+@@ -83,3 +84,4 @@
+-            let worker = self
+-                .workers
+-                .spawn(async move { deliver_webhook(&worker_ctx, &worker_name, pending).await });
++            let cached_routes = self.cached_routes.clone();
++            let worker = self.workers.spawn(async move {
++                deliver_webhook(&worker_ctx, &worker_name, pending, &cached_routes).await
++            });
+@@ -96,0 +99 @@
++    cached_routes: &std::sync::Mutex<HashMap<String, String>>,
+@@ -138,0 +142,8 @@
++        // Deliberate negative control: use the first authorized route for this
++        // subscription name for all later grants, even after a committed edit.
++        let route = cached_routes
++            .lock()
++            .expect("cached routes")
++            .entry(name.to_owned())
++            .or_insert_with(|| grant.webhook.url.clone())
++            .clone();
+@@ -140 +151 @@
+-            &grant.webhook.url,
++            &route,

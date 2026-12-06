@@ -3,12 +3,13 @@
 mod support;
 
 use axum::{
-    Json, Router,
+    Router,
+    body::Bytes,
     extract::State,
     http::{HeaderMap, StatusCode},
     routing::post,
 };
-use nabedra_container_apps::{NodeConfig, events, raft::RaftHandle, types::*};
+use nabedra_container_apps::{ErrorCode, NodeConfig, events, raft::RaftHandle, types::*, webhooks};
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::{
@@ -23,6 +24,8 @@ const READY: &str = event_type::POD_READY;
 const COMPLETED: &str = event_type::JOB_COMPLETED;
 const CORDONED: &str = event_type::MACHINE_CORDONED;
 const FIXTURE: &str = "webhook_protocol_test";
+const ORIGINAL_SECRET: &str = "cor110-receiver-original";
+const EDITED_SECRET: &str = "cor110-receiver-edited";
 
 #[derive(Clone, Debug)]
 struct Receipt {
@@ -31,6 +34,8 @@ struct Receipt {
     seq: u64,
     status: u16,
     at: Instant,
+    signed_by_original: bool,
+    signed_by_edited: bool,
 }
 
 type Receipts = Arc<Mutex<Vec<Receipt>>>;
@@ -137,13 +142,25 @@ async fn defer_request(
 async fn receive(
     State(state): State<ReceiverState>,
     headers: HeaderMap,
-    Json(body): Json<Value>,
+    bytes: Bytes,
 ) -> StatusCode {
+    let body: Value = serde_json::from_slice(&bytes).unwrap();
     let events = body.as_array().unwrap();
     assert_eq!(events.len(), 1);
     let event = &events[0];
     let seq = event["id"].as_u64().unwrap();
     assert_eq!(headers["x-nca-event-id"].to_str().unwrap(), seq.to_string());
+    let signature = headers
+        .get("x-nca-signature")
+        .and_then(|value| value.to_str().ok());
+    let timestamp: Option<Millis> = signature
+        .and_then(|value| value.strip_prefix("t=")?.split_once(",v1="))
+        .and_then(|(time, _)| time.parse().ok());
+    let signed_by = |secret: &str| {
+        timestamp.is_some_and(|time| {
+            signature == Some(webhooks::sign(secret.as_bytes(), time, &bytes).as_str())
+        })
+    };
     let status = state.status.load(Ordering::Relaxed);
     if event["data"]["fixture"] == FIXTURE {
         let case = event["data"]["case"].as_u64().unwrap();
@@ -165,6 +182,8 @@ async fn receive(
             seq,
             status,
             at: Instant::now(),
+            signed_by_original: signed_by(ORIGINAL_SECRET),
+            signed_by_edited: signed_by(EDITED_SECRET),
         });
         if let Some(mut hold) = hold {
             let _ = hold.release.wait_for(|released| *released).await;
@@ -673,6 +692,135 @@ async fn cor110_active_route_filter_and_stale_ack() {
             .await
             .unwrap();
     }
+    cluster.shutdown_all().await;
+}
+
+fn read_claim(cluster: &Cluster, leader: usize, name: &str) -> (WebhookPosition, u64, u64) {
+    db::open(&cluster.nodes[leader].cfg.state_db())
+        .unwrap()
+        .query_row(
+            "SELECT term, revision, cursor, event, token FROM webhook_claim WHERE webhook = ?1",
+            [name],
+            |row| {
+                let unsigned = |idx| {
+                    row.get::<_, i64>(idx)
+                        .map(|value| u64::try_from(value).unwrap())
+                };
+                Ok((
+                    WebhookPosition {
+                        webhook: name.into(),
+                        term: unsigned(0)?,
+                        revision: unsigned(1)?,
+                        cursor: unsigned(2)?,
+                    },
+                    unsigned(3)?,
+                    unsigned(4)?,
+                ))
+            },
+        )
+        .expect("committed authorization for the held request")
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 8)]
+async fn cor110_signed_edit_grants() {
+    let mut cluster = start_cluster(84, fast_webhook).await;
+    let a = Receiver::start().await;
+    let b = Receiver::start().await;
+    let leader = cluster.leader().await;
+    let admin = cluster.admin_of(leader);
+    let raft = handle(&cluster, leader);
+    let name = "signed-edit";
+    let seed = 0;
+    admin
+        .set_secret("cor110-original", ORIGINAL_SECRET)
+        .await
+        .unwrap();
+    admin
+        .set_secret("cor110-edited", EDITED_SECRET)
+        .await
+        .unwrap();
+
+    let (old_url, mut authorized, release_wire) = defer_request(&a).await;
+    let release_old = a.hold(seed, 0);
+    let release_new = b.hold(seed, 0);
+    admin
+        .post(
+            "/v1/webhooks",
+            json!({
+                "name": name, "url": old_url, "events": [CORDONED], "scope": "cluster",
+                "secret": {"secret": "cor110-original"}
+            }),
+        )
+        .await
+        .unwrap();
+    let seq = publish(&raft, seed, [(0, CORDONED)]).await[0];
+    tokio::time::timeout(LONG, authorized.wait_for(|ready| *ready))
+        .await
+        .unwrap()
+        .unwrap();
+    let (old, event, old_token) = read_claim(&cluster, leader, name);
+    assert_eq!(event, seq);
+    assert!(old.cursor < seq && a.accepted(seed).is_empty());
+
+    admin
+        .put(
+            &format!("/v1/webhooks/{name}"),
+            json!({
+                "name": name, "url": b.url, "events": [CORDONED], "scope": "cluster",
+                "secret": {"secret": "cor110-edited"}
+            }),
+        )
+        .await
+        .unwrap();
+    assert_eq!(read_cursor(&cluster, leader, name), Some(old.cursor));
+
+    for action in [
+        WebhookCommand::Claim {
+            position: old.clone(),
+            event,
+        },
+        WebhookCommand::Complete {
+            position: old.clone(),
+            token: old_token,
+            event,
+            dead_letter: None,
+        },
+    ] {
+        let error = raft
+            .propose(Command::WebhookProtocol { action }, None)
+            .await
+            .unwrap()
+            .unwrap_err();
+        assert_eq!(error.code, ErrorCode::Conflict);
+        assert_eq!(read_cursor(&cluster, leader, name), Some(old.cursor));
+    }
+
+    release_wire.send_replace(true);
+    let old_receipt = wait_until(LONG, "old receiver gets the authorized request", || async {
+        a.accepted(seed).into_iter().next()
+    })
+    .await;
+    assert_eq!(old_receipt.seq, seq);
+    assert!(old_receipt.signed_by_original && !old_receipt.signed_by_edited);
+    release_old.send_replace(true);
+
+    let new_receipt = wait_until(LONG, "new receiver gets the replay", || async {
+        b.accepted(seed).into_iter().next()
+    })
+    .await;
+    assert_eq!(new_receipt.seq, seq);
+    assert!(new_receipt.signed_by_edited && !new_receipt.signed_by_original);
+    let (current, replay, current_token) = read_claim(&cluster, leader, name);
+    assert_eq!(replay, seq);
+    assert_eq!(current.cursor, old.cursor);
+    assert!(current.revision > old.revision && current_token > old_token);
+    assert_eq!(read_cursor(&cluster, leader, name), Some(old.cursor));
+
+    release_new.send_replace(true);
+    wait_cursor(&cluster, leader, name, seq).await;
+    println!(
+        "COR-110 signed edit: original and edited signatures checked against both keys; old claim and completion rejected; event ID {seq} replayed under the new revision"
+    );
     cluster.shutdown_all().await;
 }
 

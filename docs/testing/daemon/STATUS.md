@@ -12,7 +12,7 @@
 
 | Guarantees | 🟢 PASS | 🔴 FAIL | 🟠 UNVERIFIED |
 |---:|---:|---:|---:|
-| 384 | 5 | 0 | 379 |
+| 384 | 6 | 0 | 378 |
 
 By type: 158 use-case, 182 invariant, 44 liveness.
 
@@ -45,19 +45,19 @@ By type: 158 use-case, 182 invariant, 44 liveness.
 | Jobs | 10 | 0 | 0 | 10 |
 | Crons | 15 | 2 | 0 | 13 |
 | Events | 9 | 1 | 0 | 8 |
-| Webhooks | 14 | 1 | 0 | 13 |
+| Webhooks | 14 | 2 | 0 | 12 |
 | Pod autoscaling | 5 | 0 | 0 | 5 |
 | Machine autoscaling | 10 | 0 | 0 | 10 |
 | Cells | 3 | 0 | 0 | 3 |
 | Backup and restore | 8 | 0 | 0 | 8 |
 | Observability | 7 | 0 | 0 | 7 |
-| **Total** | **384** | **5** | **0** | **379** |
+| **Total** | **384** | **6** | **0** | **378** |
 
 ## 3. Rubric coverage
 
 | Rubric | Total | Pass | Fail | Unverified |
 |---|---:|---:|---:|---:|
-| [Correctness](rubrics/correctness.csv) | 127 | 0 | 0 | 127 |
+| [Correctness](rubrics/correctness.csv) | 127 | 1 | 0 | 126 |
 | [Coordination](rubrics/coordination.csv) | 19 | 0 | 0 | 19 |
 | [Concurrency](rubrics/concurrency.csv) | 21 | 1 | 0 | 20 |
 | [Idempotency](rubrics/idempotency.csv) | 14 | 0 | 0 | 14 |
@@ -68,7 +68,7 @@ By type: 158 use-case, 182 invariant, 44 liveness.
 | [Scalability](rubrics/scalability.csv) | 17 | 0 | 0 | 17 |
 | [Performance](rubrics/performance.csv) | 24 | 0 | 0 | 24 |
 | [Edge cases](rubrics/edge_cases.csv) | 32 | 0 | 0 | 32 |
-| **Total** | **384** | **5** | **0** | **379** |
+| **Total** | **384** | **6** | **0** | **378** |
 
 ## 4. Guarantee status
 
@@ -187,7 +187,7 @@ Evidence links in the table identify the review and run for each recorded result
 | COR-107 | invariant | Events | Event order is commit order everywhere | 🟠 UNVERIFIED | [Design review](evidence/correctness/COR-107.md) |
 | COR-108 | liveness | Events | Watch streams every new event | 🟠 UNVERIFIED | [Design review](evidence/correctness/COR-108.md) |
 | COR-109 | liveness | Webhooks | Subscribed events reach the receiver in order | 🟠 UNVERIFIED | [Design review](evidence/correctness/COR-109.md) |
-| COR-110 | use-case | Webhooks | Delivery follows the current subscription | 🟠 UNVERIFIED | [PR1 evidence](evidence/correctness/COR-110.md#pr1-implementation-review) |
+| COR-110 | use-case | Webhooks | Delivery follows the current subscription | 🟢 PASS | [PR1 evidence](evidence/correctness/COR-110.md#pr1-implementation-review) |
 | COR-111 | use-case | Webhooks | Refused sends are retried with backoff | 🟠 UNVERIFIED | [Design review](evidence/correctness/COR-111.md) |
 | COR-112 | use-case | Webhooks | Test send makes one delivery | 🟠 UNVERIFIED | [Design review](evidence/correctness/COR-112.md) |
 | COR-113 | use-case | Webhooks | Daemon webhook delivers its machine's events | 🟠 UNVERIFIED | [Design review](evidence/correctness/COR-113.md) |
@@ -519,9 +519,8 @@ No current failures recorded in this review. [Original design findings](DESIGN-R
 
 ## 6. Unverified guarantees
 
-379 records remain UNVERIFIED. The PR1 records below have partial evidence.
+378 records remain UNVERIFIED. The PR1 records below have partial evidence.
 
-- [COR-110](evidence/correctness/COR-110.md) — The named mutation is established on the bounded design. An implementation negative control under the same cached-subscription replay scenario has not been recorded.
 
 ## 7. Acceptance
 

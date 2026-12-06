@@ -1,0 +1,18 @@
+COR-110 signed edit and active-grant evidence
+Date: 2026-12-06 UTC
+Baseline production commit: d28b8f0871a6d697f6d5a76d6342ab680e98b75c
+Fixture: daemon/tests/webhook_protocol.rs (Git blob 63e180909aa321d797ee1b860a8e8c0868426ce3)
+Environment: WSL2, locked default features, three loopback Raft voters, two HTTP receivers
+From an archived copy of that commit, with the recorded fixture installed, in daemon/:
+    taskset -c 4-15 cargo test --offline --locked --test webhook_protocol cor110_ -- --nocapture --test-threads=1
+Raw stdout and stderr log SHA-256 5e3c6aacdb9055a7668b9dbfcdb4215b1931613a9a0e672846e71062c2316e79; exit 0
+
+Both the 20-seed route/filter check and the signed-edit check passed. The old grant held the request before any bytes reached R1. The committed edit kept the cursor, old-position Claim and Complete returned Conflict, and R1 then received the original grant. R2 received the same event ID under a higher revision and new token. Each received body authenticated only under the key for its grant. The cursor advanced after the new receiver released its response.
+
+Retained signed case and final harness output
+test cor110_signed_edit_grants ... 2026-12-06T20:31:57.959035Z  WARN nabedra_container_apps::webhooks::cluster: webhook delivery pass failed webhook=signed-edit error=conflict: cluster webhook configuration or cursor changed
+COR-110 signed edit: original and edited signatures checked against both keys; old claim and completion rejected; event ID 8 replayed under the new revision
+ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 37.64s
+
