@@ -1,0 +1,13 @@
+{
+  "receipt": {
+    "cutoff": 1796587020000,
+    "fence": {
+      "floor": 1796586780000,
+      "resume_cursor": 1796586565496,
+      "version": 4
+    },
+    "run": "cron-ae8c72f6d0814cf3fd263afe5121cfda",
+    "scheduled_at": 1796587020000
+  },
+  "type": "cron_recovered"
+}

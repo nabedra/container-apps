@@ -1,0 +1,23 @@
+REC-022 pinned deterministic acceptance
+Source 807eceafa28d73e1cb54c6fbdb7eae13a0330e23 (clean git archive)
+From daemon/: cargo test --offline --locked --test cron_failure_replay -- --nocapture
+50 seeds cover both cutoff choices and both outage shapes (four cases per seed).
+The deterministic workload spans outages of 1–20 periods, with a leader change
+during recovery, exact replica occurrence rows and idempotent retry checks.
+Future and stale cutoff rejection also passed the adjacent negative test.
+
+    Blocking waiting for file lock on artifact directory
+   Compiling nabedra-container-apps v1.0.0 (/mnt/c/Users/mi autista/Documents/Nabedra/nabedra-container-apps/.worktrees/pr1-fixes/target/testing-records/rec022-807ecea/daemon)
+    Finished `test` profile [optimized + debuginfo] target(s) in 3m 46s
+     Running tests/cron_failure_replay.rs (/home/dev/.cache/nabedra-pr1-target/debug/deps/cron_failure_replay-3dad6470f8471574)
+
+running 6 tests
+test five_field_non_utc_schedule_uses_local_time_and_preserves_a_non_tick_cutoff ... ok
+test rejects_future_cutoffs_and_fences_old_incarnations_without_losing_receipts ... ok
+test legacy_cron_floor_survives_activation_and_old_proposals_are_rejected ... ok
+test ordered_sweeps_fence_old_work_and_advance_to_later_pages ... ok
+test rec022_fifty_seed_explicit_cutoffs_and_unannounced_outages ... ok
+50 seeds x 3 policies x 60 occurrences; 1908 unrecorded ticks crossed during gaps; worst observed lag 13750 ms (limit 20000 ms)
+test ft031_fifty_seed_short_elections_with_clock_drift ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 17.72s

@@ -27,7 +27,7 @@ By type: 158 use-case, 182 invariant, 44 liveness.
 | Machine management | 20 | 0 | 0 | 20 |
 | Admin API | 22 | 0 | 0 | 22 |
 | CLI | 4 | 0 | 0 | 4 |
-| Blueprint management | 19 | 1 | 0 | 18 |
+| Blueprint management | 19 | 0 | 0 | 19 |
 | App and pod lifecycle | 20 | 0 | 0 | 20 |
 | Scheduling and placement | 21 | 0 | 0 | 21 |
 | Rolling updates | 9 | 0 | 0 | 9 |
@@ -43,7 +43,7 @@ By type: 158 use-case, 182 invariant, 44 liveness.
 | Secrets | 8 | 0 | 0 | 8 |
 | Authentication and authorization | 12 | 0 | 0 | 12 |
 | Jobs | 10 | 0 | 0 | 10 |
-| Crons | 15 | 1 | 0 | 14 |
+| Crons | 15 | 2 | 0 | 13 |
 | Events | 9 | 1 | 0 | 8 |
 | Webhooks | 14 | 1 | 0 | 13 |
 | Pod autoscaling | 5 | 0 | 0 | 5 |
@@ -59,10 +59,10 @@ By type: 158 use-case, 182 invariant, 44 liveness.
 |---|---:|---:|---:|---:|
 | [Correctness](rubrics/correctness.csv) | 127 | 0 | 0 | 127 |
 | [Coordination](rubrics/coordination.csv) | 19 | 0 | 0 | 19 |
-| [Concurrency](rubrics/concurrency.csv) | 21 | 1 | 0 | 20 |
+| [Concurrency](rubrics/concurrency.csv) | 21 | 0 | 0 | 21 |
 | [Idempotency](rubrics/idempotency.csv) | 14 | 0 | 0 | 14 |
 | [Fault tolerance](rubrics/fault_tolerance.csv) | 36 | 1 | 0 | 35 |
-| [Recovery](rubrics/recovery.csv) | 28 | 1 | 0 | 27 |
+| [Recovery](rubrics/recovery.csv) | 28 | 2 | 0 | 26 |
 | [Security](rubrics/security.csv) | 43 | 0 | 0 | 43 |
 | [Resource management](rubrics/resource_management.csv) | 23 | 1 | 0 | 22 |
 | [Scalability](rubrics/scalability.csv) | 17 | 0 | 0 | 17 |
@@ -239,7 +239,7 @@ Evidence links in the table identify the review and run for each recorded result
 | CON-003 | liveness | Machine management | Concurrent drains finish without placing on drained machines | 🟠 UNVERIFIED | [Design review](evidence/concurrency/CON-003.md) |
 | CON-004 | invariant | Admin API | One winner among If-Match writes to a resource | 🟠 UNVERIFIED | [Design review](evidence/concurrency/CON-004.md) |
 | CON-005 | invariant | Admin API | Same-name creates leave exactly one resource | 🟠 UNVERIFIED | [Design review](evidence/concurrency/CON-005.md) |
-| CON-006 | invariant | Blueprint management | One revision-advancing conditional blueprint write per expected revision | 🟢 PASS | [PR1 evidence](evidence/concurrency/CON-006.md#pr1-implementation-review) |
+| CON-006 | invariant | Blueprint management | One revision-advancing conditional blueprint write per expected revision | 🟠 UNVERIFIED | [PR1 evidence](evidence/concurrency/CON-006.md#pr1-implementation-review) |
 | CON-007 | invariant | Blueprint management | An apply racing a scale never mixes writes | 🟠 UNVERIFIED | [Design review](evidence/concurrency/CON-007.md) |
 | CON-008 | invariant | App and pod lifecycle | Concurrent scales settle on the last commit | 🟠 UNVERIFIED | [Design review](evidence/concurrency/CON-008.md) |
 | CON-009 | invariant | App and pod lifecycle | Nothing of a deleted pod survives racing changes | 🟠 UNVERIFIED | [Design review](evidence/concurrency/CON-009.md) |
@@ -341,7 +341,7 @@ Evidence links in the table identify the review and run for each recorded result
 | REC-019 | liveness | Ingress and routes | Lost ingress proxy is reconfigured and serves | 🟠 UNVERIFIED | [Design review](evidence/recovery/REC-019.md) |
 | REC-020 | invariant | Storage and volumes | Volume data survives restarts on its home machine | 🟠 UNVERIFIED | [Design review](evidence/recovery/REC-020.md) |
 | REC-021 | liveness | Crons | Recorded occurrence starts once after leader crash | 🟠 UNVERIFIED | [Design review](evidence/recovery/REC-021.md) |
-| REC-022 | invariant | Crons | Explicit cutoff records at most one missed occurrence | 🟠 UNVERIFIED | [PR1 evidence](evidence/recovery/REC-022.md#pr1-implementation-review) |
+| REC-022 | invariant | Crons | Explicit cutoff records at most one missed occurrence | 🟢 PASS | [PR1 evidence](evidence/recovery/REC-022.md#pr1-implementation-review) |
 | REC-023 | invariant | Events | Event watch resumes without a gap | 🟠 UNVERIFIED | [Design review](evidence/recovery/REC-023.md) |
 | REC-024 | liveness | Webhooks | Webhook resumes from the committed cursor after leader loss | 🟢 PASS | [PR1 evidence](evidence/recovery/REC-024.md#pr1-implementation-review) |
 | REC-025 | liveness | Webhooks | Daemon webhook resumes after its daemon restarts | 🟠 UNVERIFIED | [Design review](evidence/recovery/REC-025.md) |
@@ -521,8 +521,8 @@ No current failures recorded in this review. [Original design findings](DESIGN-R
 
 380 records remain UNVERIFIED. The PR1 records below have partial evidence.
 
+- [CON-006](evidence/concurrency/CON-006.md) — Hosted seed 2 stopped at round 798 on an unavailable response and a missing command in the observed log. A full corrected rerun must resolve the same key against the confirmed committed log and still enforce the expected stale conflict and single revision advance.
 - [COR-110](evidence/correctness/COR-110.md) — The named mutation is established on the bounded design. An implementation negative control under the same cached-subscription replay scenario has not been recorded.
-- [REC-022](evidence/recovery/REC-022.md) — Full acceptance requires evidence for both seven-minute Docker recovery cases and the deterministic cutoff/no-cutoff workload.
 
 ## 7. Acceptance
 

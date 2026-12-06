@@ -3,9 +3,11 @@
     Branch = 'impl/integration'
     Records = @{
         'CON-006' = @{
-            Status = 'PASS'
+            Status = 'UNVERIFIED'
+            Missing = 'Hosted seed 2 stopped at round 798 on an unavailable response and a missing command in the observed log. A full corrected rerun must resolve the same key against the confirmed committed log and still enforce the expected stale conflict and single revision advance.'
             Evidence = @(
                 'The approved contract allows identical conditional applies to succeed at the current revision. Exactly one fresh revision-advancing write may consume a shared expected revision. Retained-key replay precedes the comparison.'
+                'A later hosted run on 807ecea failed seed 2, round 798. After the ordered rollback, apply con006-2-798-a with expected revision 858 returned Unavailable and the audit could not find its entry through applied index 1682. The audit pinned the leader for the seed and discarded the structured error detail. This is an unresolved acceptance failure. The reported observation establishes no lost successful write. [Failing hosted test](https://github.com/nabedra/container-apps/actions/runs/47692841911/job/146219040610)'
                 'The local implementation evidence covers 50,000 simulated rounds across 50 seeds and 100 CLI rounds on three Docker machines. Both apply/apply and apply/rollback races were exercised. [Simulation log](assets/CON-006/implementation-simulation.txt) · [Live log](assets/CON-006/implementation-live.txt) · [100-round transcript](assets/CON-006/implementation-live-rounds.ndjson)'
                 'All six initial-leader and retention partitions exhausted. Both named CON006 mutants violated the exact property in six states with matched controls. All required positive witnesses reached, including both identical-apply orders, transfer retry and fresh evaluation after expiry. [Hosted Blueprint on 938f21d](https://github.com/nabedra/container-apps/actions/runs/47691923221/job/146216251187)'
             )
@@ -19,12 +21,14 @@
             )
         }
         'REC-022' = @{
-            Status = 'UNVERIFIED'
+            Status = 'PASS'
             HistoricalStatus = 'UNVERIFIED'
-            Missing = 'Full acceptance requires evidence for both seven-minute Docker recovery cases and the deterministic cutoff/no-cutoff workload.'
             Evidence = @(
                 'The approved contract keeps unresolved times eligible after an outage unless an authenticated cutoff commits against its current fence.'
-                'The hosted catch-up and replay-without-cutoff profiles exhausted. The record_every_missed mutant violated REC022_CatchUpAtMostOne with a matched passing control. [Hosted Cron](https://github.com/nabedra/container-apps/actions/runs/47691443782/job/146214684886)'
+                'The live run on 807ecea stopped all three Docker voters for 421.512 seconds. Two one-minute crons shared this outage. The cutoff case kept only the latest unresolved tick, the no-cutoff case replayed all eligible ticks, and both recorded the next tick. All 15 rows matched on every voter and the receipt survived retry and read through different voters. [Live run](assets/REC-022/implementation-live.txt) · [Common rows](assets/REC-022/common-occurrences.txt) · [Receipt](assets/REC-022/implementation-receipt.json)'
+                'The independent ordinary-only repeat used a fresh three-voter fleet and ran no cutoff command. All seven missed ticks and the next scheduled tick matched across all voters after the 421.281-second complete outage. [Independent live run and command](assets/REC-022/ordinary-live.txt) · [Common rows](assets/REC-022/ordinary-occurrences.txt)'
+                'The hosted three-machine, two-client catch-up, recovery-fence and replay profiles exhausted with zero states queued (607,825, 2,578,135 and 58,809 distinct states). Each profile enabled one quorum loss and one leader change. The record_every_missed mutant violated only REC022_CatchUpAtMostOne in eight states with its matched control passing. The future and unfenced cutoff mutants each violated REC022_RecoveryCutoffFenced with their matched control passing. [Hosted Cron](https://github.com/nabedra/container-apps/actions/runs/47691443782/job/146214684886)'
+                'The pinned 807ecea seeded run passed all 50 seeds and four outage/cutoff combinations per seed. The suite also checked the stale and future cutoff paths and retry receipts. [Seeded suite log and command](assets/REC-022/implementation-simulation.txt)'
             )
         }
         'COR-110' = @{
@@ -48,7 +52,7 @@
         'RES-020' = @{
             Status = 'PASS'
             Evidence = @(
-                'Retention protects the first unread position of the slowest committed subscription and may expire a quiet tail that every subscription already acknowledged.'
+                'The logical committed cursor is the first unread sequence, one greater than the persisted last-resolved acknowledgement when representable. Retention uses the minimum over every committed subscription, protects that first unread position and may expire a quiet tail already resolved by every subscription.'
                 'The two-subscription trim control exhausted 48,600 states. Its required trim_to_acknowledged_webhook mutant failed RES020_RetainedForAllSubscribers with the control passing. The supplemental retention profile exhausted 402,636 states and checked the unread boundary and quiet tail with matched mutants. [Webhook](https://github.com/nabedra/container-apps/actions/runs/47691443782/job/146214684917) · [WebhookProtocol](https://github.com/nabedra/container-apps/actions/runs/47691443782/job/146214684967)'
                 'The local three-voter production-path workload published 10,000 protected IDs in 59.944 seconds. The down receiver returned 503 for 90.006 seconds. It caught up without a missing protected ID. All voter logs matched at a common applied index and the trim floor reached the expected boundary 423 ms after catch-up. The harness asserts the 32-second retained-event bound no later than 10 seconds after catch-up. [Exact invocation and local log](assets/RES-020/implementation-run.txt)'
             )

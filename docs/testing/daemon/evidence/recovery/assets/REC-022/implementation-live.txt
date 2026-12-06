@@ -1,0 +1,18 @@
+REC-022 live recovery
+Source 807eceafa28d73e1cb54c6fbdb7eae13a0330e23
+CLI and daemon binary SHA256 8bc7f700d14cef7d1f567c6bd807a0b29852e9f765c9a792d27bab5b39a5bd52
+Original live.log SHA256 6a196f8e6e5ae2efd296a90e3b59c5c220aaedca7016a52e98cc008fe18c96c2
+
+Three Docker voters were all stopped at epoch 1796586612736 ms; restart began
+at 1796587034248 ms (421512 ms later). A leader resumed ordinary replay within
+3 s. The assertions across all three voters completed after 61 s. The script
+exited zero. Two cron jobs ran as paired cutoff/no-cutoff cases through this
+shared seven-minute outage. No second physical outage was performed.
+
+The ordinary scheduler replayed both crons through 1796586780000. The explicit
+operator cutoff at 1796587020000 recorded just that latest remaining occurrence
+for batch/cutoff. The ordinary batch/ordinary job recorded every remaining
+minute through that time. Both recorded the next normal tick 1796587080000.
+The receipt from m1 was returned unchanged when retried through m2 and read
+through m3. All three voters returned the same 15 rows in common-occurrences.txt
+(SHA256 89a1a85d6c653c7a567ba9a2b0a4e12867994b965afd33df68d5b2364260e634).

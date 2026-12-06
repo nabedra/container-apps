@@ -6,6 +6,11 @@ HERE=$(cd "$(dirname "$0")" && pwd)
 ROOT=$(cd "$HERE/../.." && pwd)
 WORK=${REC022_WORK:-$ROOT/target/live/rec022}
 LOG=$WORK/live.log
+REC022_MODE=${REC022_MODE:-paired}
+case $REC022_MODE in
+    paired|ordinary) ;;
+    *) printf 'Invalid REC022_MODE: %s\n' "$REC022_MODE" >&2; exit 2 ;;
+esac
 LIVE_PREFIX=${LIVE_PREFIX:-nca-rec022}
 LIVE_SUBNET_PREFIX=${LIVE_SUBNET_PREFIX:-172.31.252}
 mkdir -p "$WORK"
@@ -93,6 +98,39 @@ docker start "${containers[@]}" >>"$LOG"
 restored=$(date +%s%3N)
 test "$((restored - down))" -ge 420000
 log "all three restarted at $restored"
+
+if [[ $REC022_MODE == ordinary ]]; then
+    last_missed=$(( ((restored - 1) / 60000) * 60000 ))
+    verify_ordinary_window() {
+        local machine
+        for machine in m1 m2 m3; do
+            mx "$machine" sqlite3 -batch -noheader /var/lib/nca/state.db \
+                "SELECT scheduled_at, job_run FROM cron_occurrence WHERE cron='batch/ordinary' ORDER BY scheduled_at" \
+                >"$WORK/$machine.occurrences" || return 1
+        done
+        python3 - "$WORK" "$last_missed" <<'PY'
+import json, pathlib, sys
+work = pathlib.Path(sys.argv[1])
+last_missed = int(sys.argv[2])
+floor = json.loads((work / "before-ordinary.json").read_text())["fence"]["floor"]
+next_tick = last_missed + 60000
+expected = list(range((floor // 60000 + 1) * 60000, next_tick + 1, 60000))
+assert len(expected) >= 8, expected
+common = None
+for node in ("m1", "m2", "m3"):
+    rows = (work / f"{node}.occurrences").read_text().splitlines()
+    window = [(int(at), run) for at, run in (row.split("|", 1) for row in rows)
+              if floor < int(at) <= next_tick]
+    assert [at for at, _ in window] == expected, (node, window, expected)
+    assert all(run for _, run in window)
+    assert common is None or common == window, (node, common, window)
+    common = window
+PY
+    }
+    wait_until 150 "all voters replayed every due tick and the successor without a cutoff" verify_ordinary_window
+    printf 'REC-022 ordinary-only live passed: 3 voters, independent seven-minute outage, no cutoff. Evidence in %s\n' "$WORK"
+    exit 0
+fi
 
 first_page_ready() {
     nca_on m1 crons recovery batch/cutoff >"$WORK/pre-cutoff.json" &&
