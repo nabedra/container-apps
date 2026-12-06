@@ -28,10 +28,11 @@ CONSTANTS
     MaxReceiverDown,   \* fault budget: a receiver goes down
     MaxLostAcks,       \* fault budget: the receiver accepted, the leader saw a failure
     Retention,         \* workload: the leader's retention pass trims the log
+    Watching,          \* workload: the watchers poll (FALSE: no watcher connects)
     Mutant             \* "none" in the baselines, a mutant name in mutants/*.cfg
 
 ASSUME RetryLimit >= 1 /\ Poison \in 0..NumEvents /\ NoLeader \notin Machines
-ASSUME Retention \in BOOLEAN
+ASSUME Retention \in BOOLEAN /\ Watching \in BOOLEAN
 
 Events == 1..NumEvents
 Ids == 0..RetryLimit   \* the event id a delivery carries (see StableEventId)
@@ -285,6 +286,7 @@ ReceiverUp(h) ==
 \* answered not_found (rule "Events and webhooks"), never a gap. Each poll
 \* or reconnect is this handler; the client chooses when: no fairness.
 ServeWatch(w) ==
+    /\ Watching
     /\ ~werr[w]
     /\ wcur[w] < nEvents
     /\ IF wcur[w] + 1 >= first

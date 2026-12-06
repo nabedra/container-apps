@@ -1,102 +1,102 @@
 # Webhook — cluster webhooks and watch cursors (W01–W06)
 
 Spec author's report. The plan (`plans/1.0.0.md`, rule "Events and webhooks") wins over this file.
-Status: PARTIAL. The 75-minute limit ran out with runs still waiting for a TLC slot; see "Not green".
+
+Verdict of `python3 scripts/testing/tla_check.py specs/webhook Webhook`: **pass** (exit 0), run once on 2026-12-06 with 2 workers.
 
 ## Register rows
 
-| Row | Property or goal | Kind | Baseline | Verdict | Mutant (expect) or witness |
+| Row | Property or goal | Kind | Baseline | Verdict | Mutant: counterexample, or witness trace |
 |---|---|---|---|---|---|
-| W01 | `Delivered` | W | `witnesses/delivered.cfg` (main design, `Poison = 0`) | green (single TLC runs) | witness |
-| W02 | `G16_EveryEventDelivered` | L | `Webhook.live.cfg` | not run (size, see below) | `no_retry_after_failure` |
-| W03 | `CursorNeverSkips` | S | `Webhook.cfg` | green (single TLC runs) | `advance_on_failure`, `trim_past_webhook`, `prefix_dead_letter_local` |
-| W03 | `StableEventId` | S | `Webhook.cfg` | green (single TLC runs) | `id_per_attempt` |
-| W04 | `CursorMonotonic` (action property) | S | `Webhook.cfg` | green (single TLC runs) | `ack_overwrites` |
-| W05 | `DeadLetterRecorded` | S | `Webhook.cfg` | green (single TLC runs) | `dead_letter_early` |
-| W05 | `LaterEventsEventuallyDelivered` | L | `Webhook.live-w05.cfg` | not run (size) | `retry_forever` |
-| W06 | `WatchNoGap` | S | `Webhook.cfg` | green (single TLC runs) | `watch_from_oldest_kept` |
-| — | `TypeOK` | S | every run | — | `no-mutant` |
+| W01 | `Delivered` | W | `witnesses/delivered.cfg` (main design, `Poison = 0`) | pass | witness trace 8 states |
+| W02 | `G16_EveryEventDelivered` | L | `Webhook.live.cfg` | pass | `no_retry_after_failure`: lasso, 5 states |
+| W03 | `CursorNeverSkips` | S | `Webhook.cfg` | pass | `advance_on_failure` 6; `trim_past_webhook` 5; `prefix_dead_letter_local` 6 |
+| W03 | `StableEventId` | S | `Webhook.cfg` | pass | `id_per_attempt` 4 |
+| W04 | `CursorMonotonic` (action property) | S | `Webhook.cfg` | pass | `ack_overwrites` 13 |
+| W05 | `DeadLetterRecorded` | S | `Webhook.cfg` | pass | `dead_letter_early` 4 |
+| W05 | `LaterEventsEventuallyDelivered` | L | `Webhook.live-w05.cfg` | pass | `retry_forever`: lasso, 11 states |
+| W06 | `WatchNoGap` | S | `Webhook.cfg` | pass | `watch_from_oldest_kept` 6 |
+| — | `TypeOK` | S | every run | pass | `no-mutant` |
 
-## Results (single TLC runs, 2 workers, not yet the full `tla_check.py`)
+## Baselines
 
-| Run | Result | Distinct states | Depth / trace | Wall |
-|---|---|---|---|---|
-| `Webhook.cfg` (symmetry on machines, no constraint) | no error, 0 left on queue | 167,194 | depth 26 | 12 s |
-| witness `delivered` | `NotDelivered` violated (goal reached) | 1,642 | 8 states | 1 s |
-| `advance_on_failure` | `CursorNeverSkips` violated | 357 | 6 states | <1 s |
-| `trim_past_webhook` | `CursorNeverSkips` violated | 218 | 5 states | <1 s |
-| `prefix_dead_letter_local` | `CursorNeverSkips` violated | 225 | 6 states | <1 s |
-| `id_per_attempt` | `StableEventId` violated | 78 | 4 states | <1 s |
-| `ack_overwrites` | `CursorMonotonic` violated | 15,656 | 13 states | 2 s |
-| `dead_letter_early` | `DeadLetterRecorded` violated | 61 | 4 states | <1 s |
-| `watch_from_oldest_kept` | `WatchNoGap` violated | 342 | 6 states | <1 s |
+Every baseline: machines `m1 m2 m3` (all can lead), 3 events committed in `Init`, one cluster webhook
+`h1`, `RetryLimit = 2`, `MaxLeaderCrashes = MaxDeposed = MaxReceiverDown = MaxLostAcks = 1`. No
+`CONSTRAINT` anywhere.
 
-Every action of `Next` had a nonzero count in the first baseline run (before pass 2 removed
-`AppendEvent`); coverage of the final run was not re-read.
+| Baseline | Workload | Symmetry | Distinct states | Depth | Wall (2 workers) |
+|---|---|---|---|---|---|
+| `Webhook.cfg` (safety) | watcher `w1` polls, retention trims, event 2 is poison | machines | 167,194 | 26 | 20 s |
+| `Webhook.live.cfg` (W02) | no watcher, no trim, no poison | none | 95,289 | 22 | 33 s |
+| `Webhook.live-w05.cfg` (W05) | no watcher, no trim, event 2 is poison | none | 50,153 | 22 | 20 s |
+
+Liveness workload (lead decision, 2026-12-06): the two liveness baselines have no watcher
+(`Watching = FALSE`: the watcher never polls) and no trim (`Retention = FALSE`), because neither is
+part of W02 or W05; `Webhook.cfg` keeps both. Every fault budget stays at one. Before that decision
+the liveness model with watcher and trim had 1,537,386 distinct states.
+
+## Fairness (`LiveSpec == Spec /\ Fairness`, weak fairness only)
+
+| Conjunct | Mechanism (frozen liveness table, W02 and W05) |
+|---|---|
+| `\A h : WF_vars(DeliverByLeader(h))` | the leader's delivery worker and its backoff timer |
+| `WF_vars(\E p \in props : ApplyAck(p))` | cursor commit: OpenRaft commits a proposed `AckWebhook` |
+| `WF_vars(\E m \in Machines : Elect(m))` | the election timer |
+
+None on faults, receiver healing, `NoticeDeposed`, trims or watchers.
 
 ## Model
 
-- Machines `m1 m2 m3` (all can lead), 3 events, one cluster webhook `h1` and one watcher `w1`
-  (the two concurrent consumers), `RetryLimit = 2`.
-- Faults, each budget 1 in every baseline: `LeaderCrash` (volatile state lost; uncommitted
+- Faults, each its own action with a budget: `LeaderCrash` (volatile state lost; uncommitted
   `AckWebhook` entries kept or lost), `LeaderDeposed` (keeps delivering from stale state until
   `NoticeDeposed`; two leaders deliver at once), `ReceiverDown` (heals by `ReceiverUp`, no fairness),
-  `SendLostAck` (receiver accepted, leader sees a failure). The receiver that refuses forever is the
-  constant `Poison` (event 2 in `Webhook.cfg` and `Webhook.live-w05.cfg`, none in `Webhook.live.cfg`).
-- Delivery is stop-and-wait per webhook: the leader's worker sends the event `max(next, cursor+1,
-  first)`, on 2xx proposes `AckWebhook(c)`, on failure backs off and retries, and after `RetryLimit`
-  failed attempts proposes `AckWebhook(c)` carrying the dead letter. It sends the next event only
-  once the committed cursor covers the last one. `apply(AckWebhook)` sets `cursor := max(cursor, c)`
+  `SendLostAck` (the receiver accepted, the leader sees a failure). A receiver that refuses one event
+  forever is the constant `Poison`.
+- Delivery is stop-and-wait per webhook: the leader's worker sends event `max(next, cursor+1, first)`;
+  on 2xx it proposes `AckWebhook(c)`; on failure it backs off and retries; after `RetryLimit` failed
+  attempts it proposes `AckWebhook(c)` carrying the dead letter. It sends the next event only once
+  the committed cursor covers the previous one. `apply(AckWebhook)` sets `cursor := max(cursor, c)`
   and commits the dead letter in the same entry.
 - `TrimLog` (leader-stamped): apply trims `1..upto` only for `upto <= min webhook cursor`.
-- `ServeWatch`: the event after the watcher's cursor, or `not_found` when the cursor is older than the
-  oldest kept event.
+- `ServeWatch`: the event after the watcher's cursor, or `not_found` when the cursor is older than
+  the oldest kept event.
 
-## Fairness (liveness specs only, `LiveSpec == Spec /\ Fairness`)
+## Design bugs
 
-| Conjunct | Mechanism (frozen table, W02/W05) |
-|---|---|
-| `WF_vars(DeliverByLeader(h))` | the leader's delivery worker and its backoff timer |
-| `WF_vars(\E p \in props : ApplyAck(p))` | cursor commit: OpenRaft commits a proposed `AckWebhook` |
-| `WF_vars(\E m : Elect(m))` | the election timer |
+1. **Dead letters must be committed with the cursor.** Lead accepted; the plan gains the sentence.
+   Property broken: `CursorNeverSkips`; reverted fix kept as `mutants/prefix_dead_letter_local.cfg`.
+   The plan said where the cursor lives but not the dead letter (`local.db` holds "delivery
+   attempts"). A dead letter kept only in the leader's `local.db` lets the committed cursor pass an
+   event that no committed record explains, and a leader change loses it. Shortest trace (6 states):
+   (1) receiver `h1` goes down; (2) `m1` is elected; (3) `m1` sends event 1, which fails; (4) `m1`
+   sends it again, it fails, and `m1` dead-letters it only locally and proposes cursor 1; (5) apply
+   sets cursor 1: event 1 is neither accepted nor dead-lettered in committed state.
+   Plan sentence: *"A cluster webhook's dead letter is committed in the same `AckWebhook` entry as
+   the cursor that passes it."* Public contract: `Command::AckWebhook { webhook, cursor, dead_letter }`
+   (needs the user's approval).
+2. **Stop-and-wait delivery.** Lead accepted; plan sentence: *"The delivery worker sends a webhook's
+   next event only after the cursor covering the previous one is committed."* Without it, with
+   proposals delayed and lost at a leader change, a dead letter for `e` can be lost while the ack of
+   `e+1` commits. Modelled as the design; no separate mutant.
 
-None on faults, healing, `NoticeDeposed`, trims or watchers.
+## Abstractions and interpretations
 
-## Design findings
+- The dead letter records its attempt count (`dead` holds `<<event, attempts>>`), and
+  `DeadLetterRecorded` reads it, instead of a ghost count of attempts.
+- The events are committed before the run (`nEvents = NumEvents` in `Init`; `AppendEvent` is not a
+  step; accepted by the lead). Delivery, trim and watch read only committed events; this leaves out
+  events committed while a delivery is in progress.
+- `LaterEventsEventuallyDelivered` counts a later event as delivered when it is accepted or
+  dead-lettered (an outage can dead-letter it; accepted by the lead).
+- Backoff is a delay, which interleaving covers; no time is modelled. Proposals are delayed and lost
+  at a leader change, not duplicated (apply takes the maximum, so a duplicate is a no-op).
+- Daemon-scope webhooks are out of scope, as the plan says.
 
-1. **Dead letters must be committed with the cursor** (mutant `prefix_dead_letter_local`, expects
-   `CursorNeverSkips`). The plan says where the cursor lives (`webhook_cursor`, `AckWebhook`) but not
-   the dead letter; `local.db` holds "delivery attempts". If the dead letter stays in the leader's
-   `local.db`, the committed cursor passes an event that no committed record explains, and a leader
-   change loses the record (G16: "durable webhook deliveries survive daemon failures"). Trace (6 states): (1) receiver `h1` goes down; (2) `m1` elected;
-   (3) `m1` sends event 1, fails; (4) sends it again, fails, dead-letters it only locally and proposes
-   cursor 1; (5) apply sets cursor 1: event 1 is neither accepted nor dead-lettered in committed state.
-   Proposed plan sentence, rule "Events and webhooks": *"A cluster webhook's dead letter is committed
-   in the same `AckWebhook` entry as the cursor that passes it."* This changes the `Command` contract
-   (`AckWebhook { webhook, cursor, dead_letter: Option<attempts> }`) and needs the user's approval.
-2. **Stop-and-wait delivery** is an interpretation: the plan does not say whether the worker may
-   pipeline acks. With a set channel and pipelined acks, a dead letter for `e` can be lost while the
-   ack of `e+1` commits; stop-and-wait (send `e+1` only once the cursor covers `e`) removes it.
-   Proposed sentence: *"The delivery worker sends a webhook's next event only after the cursor covering
-   the previous one is committed."*
+## Full check
 
-## Abstractions
+ verdict : three baselines exhaustive and clean, coverage 12 actions
+(minimum 11,106), seven properties each caught by its mutant with a passing control, witness
+ reached in 8 states. The first full run failed only on coverage: with 
+in the liveness baselines TLC reported the empty watcher quantifier as a zero-count action; the
+watcher is now switched off by the workload constant  instead. Nothing is open.
 
-- Pass 1: the ghost count of failed attempts per event was replaced by the attempt count the dead
-  letter records (`dead` holds `<<event, attempts>>`).
-- Pass 2: the events are committed before the run (`nEvents = NumEvents` in `Init`; `AppendEvent`
-  is not a step). Delivery, trim and watch read only committed events, so no property depends on
-  when an append interleaves; it leaves out events committed while a delivery is in progress.
-- Backoff is a delay, which interleaving covers; no time is modelled.
-- Proposals are delayed and lost at a leader change, not duplicated (apply takes the maximum, so a
-  duplicate is a no-op).
-
-## Not green
-
-- Liveness (`Webhook.live.cfg`, `Webhook.live-w05.cfg` and their mutants): not run to completion.
-  After two abstraction passes the liveness model (no symmetry, `Poison = 0`) has 1,537,386 distinct
-  states, depth 26 (BFS alone 86 s with 2 workers); the first attempt before the passes was killed at
-  over 2.3 million distinct states with the queue still growing. This is above the ~200,000 target for
-  a liveness baseline; the lead decides (options: a lower `MaxDeposed`/`MaxLostAcks` in the liveness
-  run only, which the frozen rules allow only for faults no L row names — all four are named by W02).
-- Full `tla_check.py`: not run.
