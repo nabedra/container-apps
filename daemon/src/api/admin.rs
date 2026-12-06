@@ -2473,11 +2473,13 @@ async fn events(State(ctx): State<ApiContext>, r: Req) -> ApiResult {
     if types.len() > 64 {
         return Err(Error::invalid("at most 64 event types").into());
     }
+    // A page token continues a listing that started at `cursor`, so it takes precedence (a
+    // client pages with `?cursor=c&page_token=t`).
     let cursor: u64 = match r
         .q
-        .get("cursor")
-        .or_else(|| r.q.get("page_token"))
+        .get("page_token")
         .filter(|s| !s.is_empty())
+        .or_else(|| r.q.get("cursor").filter(|s| !s.is_empty()))
     {
         Some(s) => s
             .parse()

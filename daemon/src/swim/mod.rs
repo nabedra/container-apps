@@ -14,9 +14,12 @@
 //! - **Probing.** Once per period a member pings the next member of a shuffled round-robin
 //!   order (SWIM's bounded-detection variant). Alive and dead members are probed, so a healed
 //!   partition reconnects; suspected members are re-probed separately (below). With no ack
-//!   after `probe_timeout_ms` it pings the target again and asks `indirect_probes` random alive
-//!   members to ping it (`PingReq`); an ack from any path counts.
-//! - **Suspicion is local.** A probe without an ack by the end of the period makes the target
+//!   after `probe_timeout_ms` it asks `indirect_probes` random alive members to ping it
+//!   (`PingReq`); the direct ping is not re-sent and its ack still counts, so a probe costs at
+//!   most `2 + 4k` messages in all, SWIM's own worst case. An ack from any path counts.
+//!   A probe stays open for [`PROBE_PERIODS`] periods, long enough for the indirect path (four
+//!   hops after the timeout) to come back; probes of consecutive periods overlap.
+//! - **Suspicion is local.** A probe without an ack when it closes makes the target
 //!   `suspect` here only; suspicion is never gossiped (at 20 % loss gossiped suspicions and
 //!   their refutations would swamp the piggyback budget). The suspector re-probes the member
 //!   once per period, direct and indirect, carrying the claim "you are suspect at incarnation
@@ -36,9 +39,11 @@
 //!   Packets never exceed [`MAX_PACKET`] bytes: updates that do not fit wait for the next one.
 //! - **Join.** A joiner pings its seeds, gossips its own `alive` and pulls the member list from a
 //!   seed in pages that fit one packet, at most [`SYNC_PAGES_PER_PERIOD`] pages per period. No
-//!   message ever carries the full member list.
-//! - **Bounded cost.** Per period a member sends at most `(2 + k)` messages for its probe,
-//!   `SUSPECT_PROBES * (2 + k)` for re-probes, `SYNC_PAGES_PER_PERIOD` sync requests and
+//!   message ever carries the full member list. The pull ends at the last page, or at the
+//!   first page that brings no member this node did not know (a member that already holds the
+//!   view's hints stops after one page instead of walking the whole list).
+//! - **Bounded cost.** Per period a member starts at most `(1 + k)` messages for its probe,
+//!   `SUSPECT_PROBES * (1 + k)` for re-probes, `SYNC_PAGES_PER_PERIOD` sync requests and
 //!   [`REPLY_BUDGET`] replies (acks, relayed pings and acks, sync pages), with
 //!   `k = min(indirect_probes, MAX_INDIRECT)`; [`Swim::message_bound`] returns that number.
 //!   None of it depends on cluster size. Join and leave add a one-off burst bounded by
@@ -81,6 +86,12 @@ pub const SYNC_PAGE_MAX: usize = 64;
 pub const MAX_MEMBERS: usize = 65_536;
 const SYNC_STALL_PERIODS: u64 = 3;
 const RETRANSMIT_MULT: u32 = 3;
+/// Periods a probe (and a relayed probe) waits for its ack before it counts as failed. The
+/// indirect path is four hops after the probe timeout, which on a slow network does not fit in
+/// one period; a probe that is resolved too early makes healthy members suspect and buys a
+/// re-probe for nothing. Overlapping probes cost nothing extra: each still sends at most
+/// `2 + 4k` messages in total, and one regular probe starts per period.
+const PROBE_PERIODS: u64 = 3;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -229,7 +240,8 @@ struct Probe {
     target: MachineId,
     addr: SocketAddr,
     sent_at: u64,
-    retried: bool,
+    /// Indirect probes were sent (once, at the probe timeout).
+    indirect: bool,
     acked: bool,
     kind: ProbeKind,
 }
@@ -354,7 +366,11 @@ impl Swim {
     /// bursts aside. Independent of cluster size.
     pub fn message_bound(&self) -> usize {
         let k = self.cfg.indirect_probes.min(MAX_INDIRECT);
-        (1 + SUSPECT_PROBES) * (2 + k) + SYNC_PAGES_PER_PERIOD as usize + REPLY_BUDGET
+        (1 + SUSPECT_PROBES) * (1 + k) + SYNC_PAGES_PER_PERIOD as usize + REPLY_BUDGET
+    }
+
+    fn probe_life_ms(&self) -> u64 {
+        PROBE_PERIODS.saturating_mul(self.period_ms())
     }
 
     // ───────────────────────────── time ─────────────────────────────
@@ -383,25 +399,19 @@ impl Swim {
         }
     }
 
-    /// At the probe timeout: ping again directly and through `k` random alive members.
+    /// At the probe timeout: ask `k` random alive members to ping the target. The direct ping
+    /// stays open and its ack still counts; it is not re-sent (SWIM's `2 + 4k` per probe).
     fn probe_timeouts(&mut self, now: u64, out: &mut Vec<Output>) {
         let timeout = self.cfg.probe_timeout_ms;
         let mut due = Vec::new();
         for p in self.probes.iter_mut() {
-            if !p.acked && !p.retried && now >= p.sent_at.saturating_add(timeout) {
-                p.retried = true;
-                due.push((p.seq, p.target, p.addr));
+            if !p.acked && !p.indirect && now >= p.sent_at.saturating_add(timeout) {
+                p.indirect = true;
+                due.push((p.seq, p.target));
             }
         }
         let k = self.cfg.indirect_probes.min(MAX_INDIRECT);
-        for (seq, target, addr) in due {
-            let ping = Message::Ping {
-                seq,
-                from: self.me.clone(),
-                target: Some(target),
-                updates: Vec::new(),
-            };
-            self.send(addr, ping, Some(target), out);
+        for (seq, target) in due {
             let Some(tm) = self.members.get(&target).cloned() else {
                 continue;
             };
@@ -455,11 +465,16 @@ impl Swim {
         }
     }
 
-    /// Period boundary: close the last probes, start the next ones, pull a sync page.
+    /// Period boundary: close the probes that were acked or ran out of time, start the next
+    /// ones, pull a sync page.
     fn period(&mut self, now: u64, out: &mut Vec<Output>) {
-        let probes = std::mem::take(&mut self.probes);
+        let life = self.probe_life_ms();
+        let (done, open): (Vec<Probe>, Vec<Probe>) = std::mem::take(&mut self.probes)
+            .into_iter()
+            .partition(|p| p.acked || now >= p.sent_at.saturating_add(life));
+        self.probes = open;
         let healthy = self.healthy(now);
-        for p in probes {
+        for p in done {
             if p.acked {
                 continue;
             }
@@ -545,7 +560,7 @@ impl Swim {
             target,
             addr,
             sent_at: now,
-            retried: false,
+            indirect: false,
             acked: false,
             kind,
         });
@@ -701,7 +716,7 @@ impl Swim {
                         requester: src,
                         requester_id: from.id,
                         seq,
-                        deadline: now.saturating_add(self.period_ms()),
+                        deadline: now.saturating_add(self.probe_life_ms()),
                     },
                 );
                 let ping = Message::Ping {
@@ -1061,12 +1076,14 @@ impl Swim {
             return;
         }
         // Pulled state, not news: learned without passing it on.
+        let mut learned = 0usize;
         for m in members {
             if m.id == self.me.id {
                 self.claim_about_me(m);
             } else if self.members.contains_key(&m.id) {
                 self.merge(now, m, false, out);
             } else if m.liveness == Liveness::Alive {
+                learned += 1;
                 self.add(now, m, false, true, out);
             }
         }
@@ -1076,6 +1093,10 @@ impl Swim {
         };
         match next {
             None => self.sync = None,
+            // A page of members all known already (from the view's hints, or an earlier pull)
+            // ends the pull: walking the rest would cost pages in proportion to the cluster for
+            // nothing. Members missed here announce themselves by gossip and direct contact.
+            Some(_) if learned == 0 => self.sync = None,
             Some(cursor) => {
                 s.after = Some(cursor);
                 s.last_progress = now;

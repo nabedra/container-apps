@@ -378,13 +378,15 @@ pub fn job_pass(snap: &ClusterSnapshot, now: Millis) -> Vec<Command> {
             continue;
         };
         let max_attempts = job.retries.saturating_add(1);
-        let machine_lost = r.machine.is_some_and(|id| {
-            snap.machines
-                .iter()
-                .find(|m| m.id == id)
-                .is_none_or(|m| !m.reachable)
-        });
-        // The next attempt on a fresh machine, or the run fails for good.
+        let machine_row = r
+            .machine
+            .map(|id| snap.machines.iter().find(|m| m.id == id));
+        let machine_lost = machine_row.is_some_and(|m| m.is_none_or(|m| !m.reachable));
+        let machine_removed = machine_row.is_some_and(|m| m.is_none());
+        // The next attempt on a fresh machine, or the run ends. The last attempt on a machine
+        // committed unreachable is `unknown`, not failed: its container may still run there,
+        // so the run stays busy (`ForbidNeverOverlaps`, `ReplaceStopsBeforeStart`) until the
+        // machine reports its end, or is removed.
         let retry = |out: &mut Vec<Command>| {
             if r.attempt < max_attempts {
                 if replace_must_wait(snap, r) {
@@ -392,6 +394,10 @@ pub fn job_pass(snap: &ClusterSnapshot, now: Millis) -> Vec<Command> {
                 }
                 if let Some(m) = place(snap, &r.app, job) {
                     out.push(attempt_cmd(r, r.attempt + 1, JobRunState::Pending, Some(m)));
+                }
+            } else if machine_lost && !machine_removed {
+                if !matches!(r.state, JobRunState::Unknown | JobRunState::Failed) {
+                    out.push(attempt_cmd(r, r.attempt, JobRunState::Unknown, r.machine));
                 }
             } else if r.state != JobRunState::Failed {
                 out.push(attempt_cmd(r, r.attempt, JobRunState::Failed, r.machine));
@@ -505,8 +511,37 @@ impl LeaderTask for JobTask {
             })
             .collect();
         commands.extend(stop_pass(&snap, &stopping));
+        commands.extend(release_pass(&snap));
         propose_each(ctx, "jobs", commands).await
     }
+}
+
+/// Stop intents on job attempt allocations that no longer belong to the latest attempt of an
+/// active run: an attempt left behind on a machine committed unreachable when the next
+/// attempt was placed (its container may still run there). The machine removes the
+/// container when it reports again, and its removal report deletes the row (rule "Release").
+/// The latest attempt's allocation ends with the attempt (`apply` deletes it on a terminal
+/// state); a `replace` stop goes through [`stop_pass`].
+pub fn release_pass(snap: &ClusterSnapshot) -> Vec<Command> {
+    let latest: BTreeMap<&str, u32> = snap
+        .active_runs
+        .iter()
+        .map(|r| (r.run.0.as_str(), r.attempt))
+        .collect();
+    snap.allocations
+        .iter()
+        .filter(|a| a.state == AllocationState::Active)
+        .filter_map(|a| {
+            let (_, run) = a.instance.pod.split_once('.')?;
+            let current = latest.get(run) == Some(&a.instance.ordinal);
+            (!current).then(|| Command::Release {
+                instance: a.instance.clone(),
+                generation: a.generation,
+                confirmed: false,
+                allocated_at: None,
+            })
+        })
+        .collect()
 }
 
 /// Stops the runs `apply` marked with a stop intent (`replace`, `ReplaceStopsBeforeStart`):
