@@ -48,7 +48,8 @@ jobs:
         working-directory: daemon
         run: |
           set -o pipefail
-          cargo test --locked 2>&1 | tee "$RUNNER_TEMP/cargo-test.log"
+          # --no-fail-fast: a failing test file does not hide the results of the ones after it.
+          cargo test --locked --no-fail-fast 2>&1 | tee "$RUNNER_TEMP/cargo-test.log"
       - name: Upload the test output
         if: always()
         uses: actions/upload-artifact@v4
