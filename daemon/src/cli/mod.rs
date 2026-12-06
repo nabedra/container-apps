@@ -73,6 +73,25 @@ async fn get(c: &Client, path: &str) -> Result<Value> {
     c.request("GET", path, None, &[]).await
 }
 
+/// After `nca init` / `nca join` the daemon restarts its node enrolled (same process):
+/// waits up to 60 s until the local socket answers as enrolled and, with `cluster`, until
+/// the cluster status is served, so the next command does not race the restart.
+async fn wait_enrolled(cluster: bool) {
+    let c = local_client();
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(60);
+    while std::time::Instant::now() < deadline {
+        let local_ok = matches!(
+            get(&c, "/v1/local/status").await,
+            Ok(v) if v.get("initialised").and_then(Value::as_bool) == Some(true)
+        );
+        if local_ok && (!cluster || get(&c, "/v1/status").await.is_ok()) {
+            return;
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(250)).await;
+    }
+    eprintln!("warning: the daemon did not report itself enrolled within 60 s");
+}
+
 /// A write with a fresh `Idempotency-Key` plus `extra` headers.
 async fn write(
     c: &Client,
@@ -591,6 +610,7 @@ pub async fn init(g: &Global, a: InitArgs) -> Result<()> {
     };
     let body = serde_json::to_value(&opts)?;
     let v = write(&local_client(), "POST", "/v1/local/init", Some(&body), &[]).await?;
+    wait_enrolled(true).await;
     if g.json {
         print_json(&v);
         return Ok(());
@@ -623,6 +643,7 @@ pub async fn join(g: &Global, a: JoinArgs) -> Result<()> {
     };
     let body = serde_json::to_value(&opts)?;
     let v = write(&local_client(), "POST", "/v1/local/join", Some(&body), &[]).await?;
+    wait_enrolled(false).await;
     let id = match &v {
         Value::String(s) => s.clone(),
         other => col(other, "/machine|/id"),
