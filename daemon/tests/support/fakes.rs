@@ -381,11 +381,19 @@ impl FakeRuntime {
         Ok(())
     }
 
+    /// The id range of this machine's containers (`fake-<machine>-<seq>`).
+    fn ids(&self) -> std::ops::Range<String> {
+        format!("fake-{}-", self.machine)..format!("fake-{}.", self.machine)
+    }
+
     /// Applies timed exits (job containers) before answering.
     fn settle(&self, st: &mut WorldState) {
         let now = nabedra_container_apps::types::now_ms();
+        if st.exits.is_empty() {
+            return;
+        }
         let exits = st.exits.clone();
-        for c in st.containers.values_mut() {
+        for (_, c) in st.containers.range_mut(self.ids()) {
             if !c.running() {
                 continue;
             }
@@ -423,8 +431,8 @@ impl ContainerRuntime for FakeRuntime {
         self.check_up(&st)?;
         if st
             .containers
-            .values()
-            .any(|c| c.live() && c.machine == self.machine && c.spec.name == spec.name)
+            .range(self.ids())
+            .any(|(_, c)| c.live() && c.spec.name == spec.name)
         {
             return Err(Error::conflict(format!(
                 "fake docker: name {} in use",
@@ -546,11 +554,12 @@ impl ContainerRuntime for FakeRuntime {
         let mut st = self.world.st.lock().unwrap();
         self.check_up(&st)?;
         self.settle(&mut st);
-        self.world.record(&mut st, self.machine, Op::List, None);
+        // `list` runs every reconcile pass on every machine: not recorded, to keep the log small.
         Ok(st
             .containers
-            .values()
-            .filter(|c| c.live() && c.machine == self.machine)
+            .range(self.ids())
+            .map(|(_, c)| c)
+            .filter(|c| c.live())
             .filter(|c| c.spec.labels.keys().any(|k| k.starts_with("nca.")))
             .map(|c| ContainerStatus {
                 id: ContainerId(c.id.clone()),

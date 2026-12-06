@@ -159,6 +159,8 @@ pub struct Cluster {
     pub world: Arc<FakeWorld>,
     pub netctl: Arc<NetControl>,
     pub admin_token: Option<String>,
+    /// Applied to every node config at creation (T5 slows the per-machine loops).
+    pub tweak: Option<fn(&mut NodeConfig)>,
     pub init_result: Option<InitResult>,
     proxy_tasks: Vec<tokio::task::JoinHandle<()>>,
 }
@@ -202,6 +204,7 @@ impl Cluster {
             world: FakeWorld::new(),
             netctl: Arc::new(NetControl::default()),
             admin_token: None,
+            tweak: None,
             init_result: None,
             proxy_tasks: Vec::new(),
         }
@@ -215,6 +218,9 @@ impl Cluster {
         let dir = self.tmp.path().join(format!("n{idx}"));
         std::fs::create_dir_all(&dir).unwrap();
         let mut cfg = fast_config(&dir, listen, advertise);
+        if let Some(t) = self.tweak {
+            t(&mut cfg);
+        }
         cfg.labels = opts.labels;
         cfg.cell = opts.cell;
         cfg.ingress = opts.ingress;
