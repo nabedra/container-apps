@@ -94,9 +94,9 @@ None on faults, receiver healing, `NoticeDeposed`, trims or watchers.
 
 ## Full check
 
- verdict : three baselines exhaustive and clean, coverage 12 actions
+`nabedra-tla-summary` verdict `pass`: three baselines exhaustive and clean, coverage 12 actions
 (minimum 11,106), seven properties each caught by its mutant with a passing control, witness
- reached in 8 states. The first full run failed only on coverage: with 
+`delivered` reached in 8 states. The first full run failed only on coverage: with `Watchers = {}`
 in the liveness baselines TLC reported the empty watcher quantifier as a zero-count action; the
-watcher is now switched off by the workload constant  instead. Nothing is open.
+watcher is now switched off by the workload constant `Watching = FALSE` instead. Nothing is open.
 
