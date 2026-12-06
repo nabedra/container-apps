@@ -1,0 +1,143 @@
+# Spec checks for nabedra/container-apps (plans/1.0.0.md, Tests, "CI"):
+# - `specs`: every design spec's full check with the pinned TLC (specs/README.md).
+# Runs only when the specs, the checking scripts or this workflow change: the matrix takes hours.
+name: specs
+
+on:
+  push:
+    branches: ["**"]
+    paths:
+      - "specs/**"
+      - "scripts/testing/**"
+      - ".github/workflows/specs.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# The TLC image tag hashes specs/tools/Dockerfile and versions.toml (specs/tools/tlc), and so does the
+# cache key of the saved image.
+jobs:
+  # Lists every specs/<module>/<Name>.cfg baseline that has a <Name>.tla beside it, so a new spec folder
+  # needs no change here, and builds or restores the pinned TLC image once for the matrix.
+  discover:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    outputs:
+      specs: ${{ steps.list.outputs.specs }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: List the specs
+        id: list
+        run: |
+          specs=$(python3 - <<'EOF'
+          import json
+          from pathlib import Path
+          found = []
+          for cfg in sorted(Path("specs").glob("*/*.cfg")):
+              module, name = cfg.parent.name, cfg.name[: -len(".cfg")]
+              if module == "tools" or "." in name or not (cfg.parent / f"{name}.tla").is_file():
+                  continue
+              found.append({"dir": cfg.parent.as_posix(), "module": module, "name": name})
+          print(json.dumps(found))
+          EOF
+          )
+          echo "specs=$specs" >> "$GITHUB_OUTPUT"
+          echo "Specs: \`$specs\`" >> "$GITHUB_STEP_SUMMARY"
+          if [ "$specs" = "[]" ]; then echo "no spec found under specs/" >&2; exit 1; fi
+      - name: Restore the pinned TLC image
+        id: tlc-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ runner.temp }}/tlc-image.tar
+          key: tlc-image-${{ hashFiles('specs/tools/Dockerfile', 'specs/tools/versions.toml') }}
+      - name: Build the pinned TLC image
+        if: steps.tlc-cache.outputs.cache-hit != 'true'
+        run: |
+          tag=$(specs/tools/tlc --tla-ensure)
+          docker save -o "$RUNNER_TEMP/tlc-image.tar" "$tag"
+          echo "TLC image: \`$tag\` (built)" >> "$GITHUB_STEP_SUMMARY"
+      - name: Save the pinned TLC image
+        if: steps.tlc-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ runner.temp }}/tlc-image.tar
+          key: tlc-image-${{ hashFiles('specs/tools/Dockerfile', 'specs/tools/versions.toml') }}
+
+  # One job per spec: baselines, coverage, the mutant rule, mutants with their controls, and witnesses.
+  # Each TLC run has the L2 budget of 15 minutes. 360 minutes is GitHub's limit for a hosted job; it holds
+  # a spec with about 25 mutants even when most runs take a large part of their budget.
+  check:
+    needs: discover
+    name: spec ${{ matrix.spec.dir }}/${{ matrix.spec.name }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    strategy:
+      fail-fast: false
+      matrix:
+        spec: ${{ fromJSON(needs.discover.outputs.specs) }}
+    env:
+      SPEC_DIR: ${{ matrix.spec.dir }}
+      SPEC_NAME: ${{ matrix.spec.name }}
+      NABEDRA_TLC_HEAP: 8g
+    steps:
+      - uses: actions/checkout@v4
+      - name: Restore the pinned TLC image
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ runner.temp }}/tlc-image.tar
+          key: tlc-image-${{ hashFiles('specs/tools/Dockerfile', 'specs/tools/versions.toml') }}
+      - name: Load or build the pinned TLC image
+        run: |
+          if [ -f "$RUNNER_TEMP/tlc-image.tar" ]; then docker load -i "$RUNNER_TEMP/tlc-image.tar"; fi
+          tag=$(specs/tools/tlc --tla-ensure)
+          echo "TLC image: \`$tag\`" >> "$GITHUB_STEP_SUMMARY"
+      # Exit status 0 is pass only; fail (1), not-run (2) and error (3) fail the job.
+      - name: Run tla_check.py
+        run: |
+          status=0
+          python3 scripts/testing/tla_check.py "$SPEC_DIR" "$SPEC_NAME" --workers auto --budget-s 900 \
+            > "$RUNNER_TEMP/tla.out" || status=$?
+          cat "$RUNNER_TEMP/tla.out"
+          python3 - "$RUNNER_TEMP/tla.out" >> "$GITHUB_STEP_SUMMARY" <<'EOF'
+          import json, sys
+          prefix = "nabedra-tla-summary: "
+          lines = [l for l in open(sys.argv[1], encoding="utf-8") if l.startswith(prefix)]
+          if not lines:
+              print("No `nabedra-tla-summary` line.")
+              sys.exit(0)
+          s = json.loads(lines[-1][len(prefix):])
+          t = s.get("tla", {})
+          print(f"`{t.get('spec')}`: **{s['verdict']}** (executed {s['executed']}, failed {s['failed']}), "
+                f"{t.get('distinct_states')} distinct states, depth {t.get('depth')}\n")
+          for m in t.get("mutants", []):
+              print(f"- mutant `{m['name']}` expects `{m['expect']}`: {'caught' if m['ok'] else 'NOT caught'}, "
+                    f"counterexample {m['cex_length']}")
+          for w in t.get("witnesses", []):
+              print(f"- witness `{w['name']}` ({w['goal']}): {w['verdict']}, trace length {w['trace_length']}")
+          for n in s.get("not_run", []):
+              print(f"- not-run/error `{n['id']}`: {n['reason']}")
+          EOF
+          exit "$status"
+      - name: Upload the logs, counterexamples and summary
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tla-${{ matrix.spec.module }}-${{ matrix.spec.name }}
+          path: target/tla
+          if-no-files-found: warn
+
+  # The gate: green only when discovery and every spec's job passed.
+  specs:
+    needs: [discover, check]
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Every spec passed
+        env:
+          DISCOVER: ${{ needs.discover.result }}
+          CHECK: ${{ needs.check.result }}
+        run: |
+          echo "discover: $DISCOVER, check: $CHECK"
+          [ "$DISCOVER" = success ] && [ "$CHECK" = success ]

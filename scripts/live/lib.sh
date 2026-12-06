@@ -11,8 +11,8 @@ LIVE_MEMORY=${LIVE_MEMORY:-3g}
 MACHINES=(m1 m2 m3)
 GATEWAY=${LIVE_SUBNET_PREFIX}.1
 # Small public images, pulled once on the host and loaded into each inner engine. CADDY_IMAGE
-# is the image the daemon's Caddy proxy runs; override it to match the daemon.
-CADDY_IMAGE=${CADDY_IMAGE:-caddy:2-alpine}
+# is the image the daemon's Caddy proxy runs (`proxy::CADDY_IMAGE`); keep the two equal.
+CADDY_IMAGE=${CADDY_IMAGE:-caddy:2.10.2}
 LIVE_IMAGES=(nginx:stable-alpine nginx:mainline-alpine busybox:stable "$CADDY_IMAGE")
 
 FAILED=0
