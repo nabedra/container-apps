@@ -3,13 +3,42 @@
 //! Our own resolver (no DNS crate: A/AAAA questions are parsed in-house, everything else is
 //! forwarded as raw packets to the host resolver). `<pod>.<app>.internal` answers ready
 //! instances, `<pod>-<n>.<app>.internal` one instance whether ready or not.
+//!
+//! Only names under `.internal` are answered here: A records from the table, `NXDOMAIN` for
+//! an unknown name, an empty `NOERROR` for another record type of a known name. Every other
+//! query is relayed unchanged to the host resolvers. A malformed packet is answered
+//! `FORMERR` when its header is readable and dropped otherwise; nothing here panics on
+//! input. Forwarding is bounded by a semaphore; local answers need no permit.
 
 use crate::Result;
 use crate::types::*;
 use std::collections::BTreeMap;
-use std::net::{Ipv4Addr, SocketAddr};
+use std::net::{IpAddr, Ipv4Addr, SocketAddr};
 use std::sync::Arc;
-use tokio::sync::watch;
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::time::Duration;
+use tokio::io::{AsyncReadExt, AsyncWriteExt};
+use tokio::net::{TcpListener, TcpStream, UdpSocket};
+use tokio::sync::{Semaphore, watch};
+
+/// The zone this resolver is authoritative for.
+pub const ZONE: &str = "internal";
+/// TTL of our answers: short, so readiness changes reach clients quickly.
+const TTL: u32 = 5;
+/// In-flight forwarded queries (UDP and TCP together) and open TCP connections.
+const MAX_FORWARDS: usize = 256;
+const MAX_TCP_CONNS: usize = 64;
+const UPSTREAM_TIMEOUT: Duration = Duration::from_secs(2);
+const TCP_IDLE: Duration = Duration::from_secs(10);
+/// Classic UDP payload limit; answers are cut to fit.
+const UDP_LIMIT: usize = 512;
+
+const TYPE_A: u16 = 1;
+const CLASS_IN: u16 = 1;
+const RCODE_FORMERR: u8 = 1;
+const RCODE_SERVFAIL: u8 = 2;
+const RCODE_NXDOMAIN: u8 = 3;
+const RCODE_NOTIMP: u8 = 4;
 
 /// Name (lower case, without trailing dot) -> addresses.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -18,8 +47,26 @@ pub struct DnsTable {
 }
 
 /// Builds the table from the view's endpoints.
+///
+/// `<pod>.<app>.internal` holds the ready instances (possibly none: the name exists, with
+/// no address), `<pod>-<n>.<app>.internal` the one instance whatever its readiness.
 pub fn table_from_view(view: &View) -> DnsTable {
-    todo!("E")
+    let mut records: BTreeMap<String, Vec<Ipv4Addr>> = BTreeMap::new();
+    for e in &view.endpoints {
+        let app = e.instance.app.to_ascii_lowercase();
+        let pod = e.instance.pod.to_ascii_lowercase();
+        let one = format!("{}-{}.{app}.{ZONE}", pod, e.instance.ordinal);
+        records.entry(one).or_default().push(e.ip);
+        let all = records.entry(format!("{pod}.{app}.{ZONE}")).or_default();
+        if e.ready {
+            all.push(e.ip);
+        }
+    }
+    for ips in records.values_mut() {
+        ips.sort();
+        ips.dedup();
+    }
+    DnsTable { records }
 }
 
 /// Feeds the resolver; cheap to clone.
@@ -34,11 +81,388 @@ impl DnsHandle {
     }
 }
 
+/// The host's resolvers from `/etc/resolv.conf`, without `skip` (our own address).
+/// Falls back to nothing: unknown names are then answered `SERVFAIL`.
+pub fn host_resolvers(skip: IpAddr) -> Vec<SocketAddr> {
+    let text = std::fs::read_to_string("/etc/resolv.conf").unwrap_or_default();
+    let mut out = Vec::new();
+    for line in text.lines() {
+        let mut words = line.split_whitespace();
+        if words.next() != Some("nameserver") {
+            continue;
+        }
+        let Some(ip) = words
+            .next()
+            .and_then(|w| w.split('%').next())
+            .and_then(|w| w.parse::<IpAddr>().ok())
+        else {
+            continue;
+        };
+        if ip == skip || ip.is_unspecified() {
+            continue;
+        }
+        let sa = SocketAddr::new(ip, 53);
+        if !out.contains(&sa) {
+            out.push(sa);
+        }
+    }
+    out
+}
+
+struct Server {
+    table: watch::Receiver<Arc<DnsTable>>,
+    upstream: Vec<SocketAddr>,
+    forwards: Semaphore,
+    rotate: AtomicUsize,
+}
+
 /// Binds UDP (and TCP) on `listen` and serves until shutdown.
 pub async fn serve(
     listen: SocketAddr,
     upstream: Vec<SocketAddr>,
     shutdown: watch::Receiver<bool>,
 ) -> Result<(DnsHandle, tokio::task::JoinHandle<()>)> {
-    todo!("E")
+    let udp = Arc::new(UdpSocket::bind(listen).await?);
+    let tcp = TcpListener::bind(listen).await?;
+    let upstream: Vec<SocketAddr> = upstream
+        .into_iter()
+        .filter(|u| u.ip() != listen.ip())
+        .collect();
+    let (tx, rx) = watch::channel(Arc::new(DnsTable::default()));
+    let server = Arc::new(Server {
+        table: rx,
+        upstream,
+        forwards: Semaphore::new(MAX_FORWARDS),
+        rotate: AtomicUsize::new(0),
+    });
+    tracing::info!(%listen, upstreams = server.upstream.len(), "pod DNS listening");
+
+    let task = tokio::spawn(async move {
+        let mut shutdown = shutdown;
+        let tcp_slots = Arc::new(Semaphore::new(MAX_TCP_CONNS));
+        let mut buf = vec![0u8; 4096];
+        loop {
+            if *shutdown.borrow() {
+                break;
+            }
+            tokio::select! {
+                r = shutdown.changed() => {
+                    // A dropped sender means the node is gone: stop as well.
+                    if r.is_err() || *shutdown.borrow() { break; }
+                }
+                r = udp.recv_from(&mut buf) => {
+                    let (n, peer) = match r {
+                        Ok(x) => x,
+                        Err(e) => {
+                            tracing::debug!(error = %e, "dns udp receive");
+                            continue;
+                        }
+                    };
+                    let query = buf.get(..n).unwrap_or_default().to_vec();
+                    server.clone().udp_query(udp.clone(), query, peer);
+                }
+                r = tcp.accept() => {
+                    let (stream, _) = match r {
+                        Ok(x) => x,
+                        Err(e) => {
+                            tracing::debug!(error = %e, "dns tcp accept");
+                            continue;
+                        }
+                    };
+                    let Ok(slot) = tcp_slots.clone().try_acquire_owned() else {
+                        continue; // over the limit: drop the connection
+                    };
+                    let server = server.clone();
+                    tokio::spawn(async move {
+                        let _slot = slot;
+                        server.tcp_conn(stream).await;
+                    });
+                }
+            }
+        }
+        tracing::info!("pod DNS stopped");
+    });
+    Ok((DnsHandle { tx: Arc::new(tx) }, task))
+}
+
+impl Server {
+    fn udp_query(self: Arc<Self>, sock: Arc<UdpSocket>, query: Vec<u8>, peer: SocketAddr) {
+        match self.local_answer(&query, UDP_LIMIT) {
+            Some(Some(resp)) => {
+                // A non-blocking best effort: a full socket buffer drops the answer.
+                let _ = sock.try_send_to(&resp, peer);
+            }
+            Some(None) => {}
+            None => {
+                let Ok(permit) = self.forwards.try_acquire() else {
+                    return; // overloaded: the client retries
+                };
+                permit.forget();
+                tokio::spawn(async move {
+                    let resp = self.forward_udp(&query).await;
+                    self.forwards.add_permits(1);
+                    let resp = resp.or_else(|| servfail(&query));
+                    if let Some(r) = resp {
+                        let _ = sock.send_to(&r, peer).await;
+                    }
+                });
+            }
+        }
+    }
+
+    async fn tcp_conn(&self, mut stream: TcpStream) {
+        loop {
+            let mut len = [0u8; 2];
+            match tokio::time::timeout(TCP_IDLE, stream.read_exact(&mut len)).await {
+                Ok(Ok(_)) => {}
+                _ => return,
+            }
+            let n = usize::from(u16::from_be_bytes(len));
+            let mut query = vec![0u8; n];
+            match tokio::time::timeout(TCP_IDLE, stream.read_exact(&mut query)).await {
+                Ok(Ok(_)) => {}
+                _ => return,
+            }
+            let resp = match self.local_answer(&query, usize::from(u16::MAX)) {
+                Some(Some(r)) => Some(r),
+                Some(None) => return,
+                None => match self.forwards.try_acquire() {
+                    Ok(_permit) => self.forward_tcp(&query).await.or_else(|| servfail(&query)),
+                    Err(_) => servfail(&query),
+                },
+            };
+            let Some(resp) = resp else { return };
+            let Ok(rlen) = u16::try_from(resp.len()) else {
+                return;
+            };
+            let mut framed = Vec::with_capacity(resp.len() + 2);
+            framed.extend_from_slice(&rlen.to_be_bytes());
+            framed.extend_from_slice(&resp);
+            match tokio::time::timeout(TCP_IDLE, stream.write_all(&framed)).await {
+                Ok(Ok(())) => {}
+                _ => return,
+            }
+        }
+    }
+
+    /// `None`: not ours, forward it. `Some(None)`: drop it. `Some(Some(r))`: answer `r`.
+    fn local_answer(&self, query: &[u8], limit: usize) -> Option<Option<Vec<u8>>> {
+        let Some(h) = Header::parse(query) else {
+            return Some(None); // not even a header: drop
+        };
+        if h.qr {
+            return Some(None); // a response sent to us: drop
+        }
+        let q = match Question::parse(query) {
+            Ok(q) => q,
+            Err(()) => return Some(Some(error_reply(query, &h, RCODE_FORMERR))),
+        };
+        if !in_zone(&q.name) {
+            return None;
+        }
+        if h.opcode != 0 {
+            return Some(Some(error_reply(query, &h, RCODE_NOTIMP)));
+        }
+        let table = self.table.borrow().clone();
+        let Some(ips) = table.records.get(&q.name) else {
+            return Some(Some(reply(query, &h, &q, RCODE_NXDOMAIN, &[], limit)));
+        };
+        if q.qtype != TYPE_A || q.qclass != CLASS_IN {
+            return Some(Some(reply(query, &h, &q, 0, &[], limit)));
+        }
+        // Rotate the order so clients that take the first address spread their load.
+        let mut ips = ips.clone();
+        if !ips.is_empty() {
+            let k = self.rotate.fetch_add(1, Ordering::Relaxed) % ips.len();
+            ips.rotate_left(k);
+        }
+        Some(Some(reply(query, &h, &q, 0, &ips, limit)))
+    }
+
+    async fn forward_udp(&self, query: &[u8]) -> Option<Vec<u8>> {
+        let id = query.get(..2)?;
+        for up in &self.upstream {
+            let bind: SocketAddr = if up.is_ipv4() {
+                (Ipv4Addr::UNSPECIFIED, 0).into()
+            } else {
+                (std::net::Ipv6Addr::UNSPECIFIED, 0).into()
+            };
+            let Ok(sock) = UdpSocket::bind(bind).await else {
+                continue;
+            };
+            if sock.connect(up).await.is_err() || sock.send(query).await.is_err() {
+                continue;
+            }
+            let mut buf = vec![0u8; 8192];
+            let deadline = tokio::time::Instant::now() + UPSTREAM_TIMEOUT;
+            loop {
+                match tokio::time::timeout_at(deadline, sock.recv(&mut buf)).await {
+                    Ok(Ok(n)) if n >= 12 && buf.get(..2) == Some(id) => {
+                        return buf.get(..n).map(<[u8]>::to_vec);
+                    }
+                    Ok(Ok(_)) => continue, // wrong id or runt: keep waiting
+                    _ => break,
+                }
+            }
+        }
+        None
+    }
+
+    async fn forward_tcp(&self, query: &[u8]) -> Option<Vec<u8>> {
+        let qlen = u16::try_from(query.len()).ok()?;
+        for up in &self.upstream {
+            let attempt = async {
+                let mut s = TcpStream::connect(up).await.ok()?;
+                let mut framed = Vec::with_capacity(query.len() + 2);
+                framed.extend_from_slice(&qlen.to_be_bytes());
+                framed.extend_from_slice(query);
+                s.write_all(&framed).await.ok()?;
+                let mut len = [0u8; 2];
+                s.read_exact(&mut len).await.ok()?;
+                let mut resp = vec![0u8; usize::from(u16::from_be_bytes(len))];
+                s.read_exact(&mut resp).await.ok()?;
+                Some(resp)
+            };
+            if let Ok(Some(r)) = tokio::time::timeout(UPSTREAM_TIMEOUT, attempt).await {
+                return Some(r);
+            }
+        }
+        None
+    }
+}
+
+fn in_zone(name: &str) -> bool {
+    name == ZONE || name.ends_with(".internal")
+}
+
+// ───────────────────────────── wire format ─────────────────────────────
+
+struct Header {
+    id: u16,
+    qr: bool,
+    opcode: u8,
+    rd: bool,
+}
+
+impl Header {
+    fn parse(b: &[u8]) -> Option<Header> {
+        let h = b.get(..12)?;
+        let flags = u16::from_be_bytes([h[2], h[3]]);
+        Some(Header {
+            id: u16::from_be_bytes([h[0], h[1]]),
+            qr: flags & 0x8000 != 0,
+            opcode: ((flags >> 11) & 0x0f) as u8,
+            rd: flags & 0x0100 != 0,
+        })
+    }
+}
+
+struct Question {
+    /// Lower case, no trailing dot.
+    name: String,
+    qtype: u16,
+    qclass: u16,
+    /// Byte range of the question in the query, copied into the answer.
+    end: usize,
+}
+
+impl Question {
+    /// Exactly one question with an uncompressed name, as every stub resolver sends.
+    fn parse(b: &[u8]) -> std::result::Result<Question, ()> {
+        let qd = u16::from_be_bytes([*b.get(4).ok_or(())?, *b.get(5).ok_or(())?]);
+        if qd != 1 {
+            return Err(());
+        }
+        let mut i = 12usize;
+        let mut name = String::new();
+        loop {
+            let len = usize::from(*b.get(i).ok_or(())?);
+            i += 1;
+            if len == 0 {
+                break;
+            }
+            if len > 63 {
+                return Err(()); // compression pointer or reserved label type
+            }
+            let label = b.get(i..i + len).ok_or(())?;
+            i += len;
+            if !name.is_empty() {
+                name.push('.');
+            }
+            for &c in label {
+                // Anything outside host-name characters (a dot inside a label included)
+                // becomes '?', which no table name contains: such a name is never matched.
+                if c.is_ascii_alphanumeric() || c == b'-' || c == b'_' {
+                    name.push(char::from(c.to_ascii_lowercase()));
+                } else {
+                    name.push('?');
+                }
+            }
+            if name.len() > 253 {
+                return Err(());
+            }
+        }
+        let t = b.get(i..i + 4).ok_or(())?;
+        Ok(Question {
+            name,
+            qtype: u16::from_be_bytes([t[0], t[1]]),
+            qclass: u16::from_be_bytes([t[2], t[3]]),
+            end: i + 4,
+        })
+    }
+}
+
+fn flags(h: &Header, rcode: u8, aa: bool) -> [u8; 2] {
+    let mut f: u16 = 0x8000 | (u16::from(h.opcode & 0x0f) << 11) | 0x0080; // QR, RA
+    if aa {
+        f |= 0x0400;
+    }
+    if h.rd {
+        f |= 0x0100;
+    }
+    f |= u16::from(rcode & 0x0f);
+    f.to_be_bytes()
+}
+
+/// Header-only error reply (no question echoed).
+fn error_reply(_query: &[u8], h: &Header, rcode: u8) -> Vec<u8> {
+    let mut out = Vec::with_capacity(12);
+    out.extend_from_slice(&h.id.to_be_bytes());
+    out.extend_from_slice(&flags(h, rcode, false));
+    out.extend_from_slice(&[0, 0, 0, 0, 0, 0, 0, 0]);
+    out
+}
+
+fn servfail(query: &[u8]) -> Option<Vec<u8>> {
+    let h = Header::parse(query)?;
+    Some(error_reply(query, &h, RCODE_SERVFAIL))
+}
+
+fn reply(
+    query: &[u8],
+    h: &Header,
+    q: &Question,
+    rcode: u8,
+    ips: &[Ipv4Addr],
+    limit: usize,
+) -> Vec<u8> {
+    let question = query.get(12..q.end).unwrap_or_default();
+    let room = limit.saturating_sub(12 + question.len()) / 16;
+    let n = ips.len().min(room).min(usize::from(u16::MAX));
+    let mut out = Vec::with_capacity(12 + question.len() + n * 16);
+    out.extend_from_slice(&h.id.to_be_bytes());
+    out.extend_from_slice(&flags(h, rcode, true));
+    out.extend_from_slice(&1u16.to_be_bytes()); // QDCOUNT
+    out.extend_from_slice(&(n as u16).to_be_bytes()); // ANCOUNT
+    out.extend_from_slice(&[0, 0, 0, 0]); // NSCOUNT, ARCOUNT
+    out.extend_from_slice(question);
+    for ip in ips.iter().take(n) {
+        out.extend_from_slice(&[0xc0, 0x0c]); // pointer to the question name
+        out.extend_from_slice(&TYPE_A.to_be_bytes());
+        out.extend_from_slice(&CLASS_IN.to_be_bytes());
+        out.extend_from_slice(&TTL.to_be_bytes());
+        out.extend_from_slice(&4u16.to_be_bytes());
+        out.extend_from_slice(&ip.octets());
+    }
+    out
 }
