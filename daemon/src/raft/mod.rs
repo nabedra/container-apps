@@ -279,6 +279,24 @@ impl RaftHandle {
     /// leader applied it, so this node's state already shows it.
     async fn write_entry_at(&self, entry: Entry) -> Result<(Response, u64)> {
         use std::sync::atomic::Ordering::Relaxed;
+        for command in proposal_commands(&entry.command)? {
+            match command {
+                Command::RecordNextCronOccurrence { .. }
+                | Command::RecoverCron { .. }
+                | Command::AdvanceCronSweep { .. }
+                    if !self.cron_replay_active() =>
+                {
+                    return Err(Error::conflict("cron replay is inactive"));
+                }
+                Command::WebhookProtocol { action }
+                    if !matches!(action, WebhookCommand::Activate { .. })
+                        && !self.webhook_protocol_active() =>
+                {
+                    return Err(Error::conflict("cluster webhook protocol is inactive"));
+                }
+                _ => {}
+            }
+        }
         let activation = match &entry.command {
             Command::ActivateCronReplay { membership_idx } if !self.cron_replay_active() => {
                 Some((*membership_idx, true))
@@ -904,22 +922,24 @@ impl RaftHandle {
         entry_command: Command,
         idempotency: Option<IdempotencyKey>,
     ) -> Result<ForwardAnswer> {
-        if let Command::WebhookProtocol { action } = &entry_command {
-            if !matches!(action, WebhookCommand::Activate { .. }) {
-                return Err(Error::forbidden(
-                    "webhook dispatch commands are internal to the leader",
-                ));
-            }
-        }
-        if matches!(
-            entry_command,
-            Command::RecordCronOccurrence { .. }
+        for command in proposal_commands(&entry_command)? {
+            match command {
+                Command::WebhookProtocol { action }
+                    if !matches!(action, WebhookCommand::Activate { .. }) =>
+                {
+                    return Err(Error::forbidden(
+                        "webhook dispatch commands are internal to the leader",
+                    ));
+                }
+                Command::RecordCronOccurrence { .. }
                 | Command::RecordNextCronOccurrence { .. }
-                | Command::AdvanceCronSweep { .. }
-        ) {
-            return Err(Error::forbidden(
-                "cron sweep commands are internal to the leader",
-            ));
+                | Command::AdvanceCronSweep { .. } => {
+                    return Err(Error::forbidden(
+                        "cron sweep commands are internal to the leader",
+                    ));
+                }
+                _ => {}
+            }
         }
         // Never forwards again: a proposal makes at most one hop.
         self.require_leader()?;
@@ -945,6 +965,28 @@ impl RaftHandle {
             .await
             .map_err(|e| Error::internal(format!("raft shutdown: {e}")))
     }
+}
+
+/// A nested command must pass format checks before serialization into Raft.
+fn proposal_commands(command: &Command) -> Result<&[Command]> {
+    let Command::Batch { commands } = command else {
+        return Ok(std::slice::from_ref(command));
+    };
+    for command in commands {
+        match command {
+            Command::Batch { .. } => return Err(Error::invalid("a batch cannot contain a batch")),
+            Command::ActivateCronReplay { .. }
+            | Command::WebhookProtocol {
+                action: WebhookCommand::Activate { .. },
+            } => {
+                return Err(Error::invalid(
+                    "protocol activation must be a standalone command",
+                ));
+            }
+            _ => {}
+        }
+    }
+    Ok(commands)
 }
 
 /// The leader this node knows could not be reached and nothing was sent to it.

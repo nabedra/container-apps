@@ -1,13 +1,151 @@
 mod support;
 
 use nabedra_container_apps::ErrorCode;
-use nabedra_container_apps::types::{App, Blueprint, Concurrency, Cron, Job, now_ms};
+use nabedra_container_apps::cluster::{InitOptions, backup};
+use nabedra_container_apps::types::{App, Blueprint, Command, Concurrency, Cron, Job, now_ms};
 use serde_json::json;
 use std::time::Duration;
 use support::{Admin, Cluster, NodeOpts, wait_until};
 
 const HISTORY: &str = "/v1/apps/batch/crons/clock/history";
 const RECOVERY: &str = "/v1/apps/batch/crons/clock/recovery";
+const RECOVER: &str = "/v1/apps/batch/crons/clock:recover";
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn recovery_api_keeps_new_commands_out_of_legacy_raft_logs() {
+    let mut source = Cluster::new(19).await;
+    source.add_node(NodeOpts::default()).await;
+    source.init(0).await;
+    source
+        .admin_of(0)
+        .apply(
+            &Blueprint {
+                apps: vec![App {
+                    name: "batch".into(),
+                    jobs: vec![Job {
+                        name: "tick".into(),
+                        image: "example/tick:1".into(),
+                        ..Job::default()
+                    }],
+                    crons: vec![Cron {
+                        name: "clock".into(),
+                        schedule: "0 0 0 1 1 * 2099".into(),
+                        job: "tick".into(),
+                        ..Cron::default()
+                    }],
+                    ..App::default()
+                }],
+                ..Blueprint::default()
+            },
+            None,
+            None,
+        )
+        .await
+        .unwrap();
+    let backup_path = source.tmp.path().join("legacy.nca");
+    backup(source.nodes[0].cluster(), &backup_path)
+        .await
+        .unwrap();
+    source.shutdown_all().await;
+
+    // Drop protocol-specific state from a stopped backup. Restore creates a fresh
+    // legacy Raft log and exercises startup against the pre-protocol schema.
+    let cursor = now_ms() - 60_000;
+    {
+        let legacy = rusqlite::Connection::open(&backup_path).unwrap();
+        legacy
+            .execute_batch(
+                "DROP TABLE cron_protocol; DROP TABLE cron_cutoff; DROP TABLE cron_recovery;
+             DROP TABLE webhook_claim;
+             DELETE FROM state_meta WHERE key IN ('webhook_protocol', 'webhook_term');
+             UPDATE machine SET joined = 0, reachable = 0;",
+            )
+            .unwrap();
+        legacy
+            .execute(
+                "UPDATE cron_state SET cursor = ?1 WHERE cron = 'batch/clock'",
+                [cursor],
+            )
+            .unwrap();
+    }
+
+    let mut cluster = Cluster::new(20).await;
+    cluster.tweak = Some(|cfg| cfg.housekeeping_interval = Duration::from_secs(3600));
+    cluster.add_node(NodeOpts::default()).await;
+    cluster
+        .init_with(
+            0,
+            InitOptions {
+                name: "legacy".into(),
+                advertise: cluster.nodes[0].advertise(),
+                pod_cidr: "100.64.0.0/10".parse().unwrap(),
+                machine_prefix: 24,
+                restore: Some(backup_path),
+            },
+        )
+        .await;
+    let admin = cluster.admin_of(0);
+    let status = admin.get("/v1/cluster/cron-replay").await.unwrap();
+    assert_eq!(status["active"], false);
+    let last_index = || {
+        support::db::open(&cluster.nodes[0].cfg.raft_db())
+            .unwrap()
+            .query_row("SELECT MAX(idx) FROM log", [], |row| row.get::<_, i64>(0))
+            .unwrap()
+    };
+    let cutoff = now_ms() - 10_000;
+    let version = support::db::open(&cluster.nodes[0].cfg.state_db())
+        .unwrap()
+        .query_row(
+            "SELECT version FROM resource WHERE kind = 'cron' AND app = 'batch' AND name = 'clock'",
+            [],
+            |row| row.get::<_, i64>(0),
+        )
+        .unwrap();
+    let body = json!({"cutoff": cutoff, "fence": {"version": version, "resume_cursor": cursor, "floor": cursor}});
+    let index = last_index();
+    let error = admin.post(RECOVER, body.clone()).await.unwrap_err();
+    assert_eq!(error.code, ErrorCode::Conflict);
+    assert!(error.message.starts_with("cron replay is inactive"));
+    assert_eq!(
+        last_index(),
+        index,
+        "inactive recover appended to a legacy Raft log"
+    );
+
+    // Call the leader adapter directly to exercise the final check as well as
+    // the API check, including a recovery embedded in a mixed command batch.
+    let raft = cluster.nodes[0].cluster().raft.as_ref().unwrap();
+    let command = Command::RecoverCron {
+        cron: "batch/clock".into(),
+        cutoff,
+        fence: serde_json::from_value(body["fence"].clone()).unwrap(),
+    };
+    for command in [
+        command.clone(),
+        Command::Batch {
+            commands: vec![command],
+        },
+    ] {
+        let error = raft.propose(command, None).await.unwrap_err();
+        assert_eq!(error.code, ErrorCode::Conflict);
+        assert_eq!(last_index(), index);
+    }
+
+    admin
+        .post(
+            "/v1/cluster/cron-replay:activate",
+            json!({"membership_idx": status["membership_idx"]}),
+        )
+        .await
+        .unwrap();
+    let fence = admin.get(RECOVERY).await.unwrap();
+    assert_eq!(fence["fence"], body["fence"]);
+    let admitted = last_index();
+    assert_eq!(admin.post(RECOVER, body).await.unwrap()["type"], "ignored");
+    assert!(last_index() > admitted);
+    cluster.shutdown_all().await;
+}
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn lost_real_leader_replays_tick_that_elapsed_without_quorum() {
@@ -54,7 +192,7 @@ async fn lost_real_leader_replays_tick_that_elapsed_without_quorum() {
     let state = read.get(RECOVERY).await.unwrap();
     let error = read
         .post(
-            "/v1/apps/batch/crons/clock:recover",
+            RECOVER,
             json!({"cutoff": now_ms(), "fence": state["fence"]}),
         )
         .await

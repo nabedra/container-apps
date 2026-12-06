@@ -1798,6 +1798,10 @@ async fn child_action(
         },
         (Kind::Cron, "recover") => {
             let b: CronRecoveryBody = r.json()?;
+            v.raft.read_barrier().await?;
+            if !v.state.cron_replay_active()? {
+                return Err(Error::conflict("cron replay is inactive").into());
+            }
             Command::RecoverCron {
                 cron: format!("{app}/{name}"),
                 cutoff: b.cutoff,
