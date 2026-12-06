@@ -220,6 +220,7 @@ fn dispatch(ctx: &Ctx<'_>, command: &Command) -> Response {
             blueprint::set_stopped(ctx, app, pod.as_deref(), *stopped)
         }
         Command::Restart { app, pod } => blueprint::restart(ctx, app, pod.as_deref()),
+        Command::Capacity { op } => super::capacity::apply(ctx, op),
     }
 }
 
