@@ -2,15 +2,55 @@
 //! (readiness gates DNS and routes, liveness restart).
 //!
 //! Startup, readiness and liveness probes per running instance: HTTP and TCP from the
-//! host to the pod address, exec through the runtime.
+//! host to the pod address, exec through the runtime. One watcher task per running
+//! container of a listed active allocation: the startup check runs first; then readiness
+//! gates the `Ready` status (no readiness check: ready once started) and a liveness failure
+//! (`retries` consecutive) restarts the container.
 
 use crate::types::*;
+use http_body_util::{BodyExt, Empty};
+use std::collections::HashMap;
+use std::time::Duration;
 
 /// One probe result.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ProbeResult {
     Success,
     Failure,
+}
+
+async fn http_probe(addr: std::net::SocketAddr, path: &str) -> bool {
+    let Ok(stream) = tokio::net::TcpStream::connect(addr).await else {
+        return false;
+    };
+    let Ok((mut sender, conn)) =
+        hyper::client::conn::http1::handshake(hyper_util::rt::TokioIo::new(stream)).await
+    else {
+        return false;
+    };
+    tokio::spawn(async move {
+        let _ = conn.await;
+    });
+    let path = if path.starts_with('/') { path } else { "/" };
+    let Ok(req) = hyper::Request::builder()
+        .method("GET")
+        .uri(path)
+        .header(hyper::header::HOST, addr.to_string())
+        .header(hyper::header::USER_AGENT, "nca-health")
+        .body(Empty::<bytes::Bytes>::new())
+    else {
+        return false;
+    };
+    match sender.send_request(req).await {
+        Ok(resp) => {
+            let ok = (200..400).contains(&resp.status().as_u16());
+            let _ = http_body_util::Limited::new(resp.into_body(), 64 * 1024)
+                .collect()
+                .await;
+            ok
+        }
+        Err(_) => false,
+    }
 }
 
 /// Runs one probe against an instance at `ip`.
@@ -20,7 +60,32 @@ pub async fn probe(
     ip: std::net::Ipv4Addr,
     check: &HealthCheck,
 ) -> ProbeResult {
-    todo!("D")
+    let timeout = parse_duration(&check.timeout).unwrap_or(Duration::from_secs(2));
+    let ok = match &check.probe {
+        Probe::Http { path, port } => {
+            let port = port.unwrap_or(80);
+            tokio::time::timeout(timeout, http_probe((ip, port).into(), path))
+                .await
+                .unwrap_or(false)
+        }
+        Probe::Tcp { port } => {
+            tokio::time::timeout(timeout, tokio::net::TcpStream::connect((ip, *port)))
+                .await
+                .map(|r| r.is_ok())
+                .unwrap_or(false)
+        }
+        Probe::Exec { command } => {
+            match tokio::time::timeout(timeout, runtime.exec(container, command)).await {
+                Ok(Ok(out)) => out.exit_code == 0,
+                _ => false,
+            }
+        }
+    };
+    if ok {
+        ProbeResult::Success
+    } else {
+        ProbeResult::Failure
+    }
 }
 
 /// Per-instance probe state: consecutive failures against `retries`.
@@ -29,4 +94,202 @@ pub struct ProbeState {
     pub started: bool,
     pub ready: bool,
     pub failures: u32,
+}
+
+/// A check with the pod's first port filled in for HTTP checks that name none.
+fn with_port(check: &HealthCheck, pod: &Pod) -> HealthCheck {
+    let mut c = check.clone();
+    if let Probe::Http { port, .. } = &mut c.probe {
+        if port.is_none() {
+            *port = pod.ports.first().copied();
+        }
+    }
+    c
+}
+
+fn interval(c: &HealthCheck) -> Duration {
+    parse_duration(&c.interval)
+        .unwrap_or(Duration::from_secs(10))
+        .max(Duration::from_millis(100))
+}
+
+fn report(
+    alloc: &ViewAllocation,
+    status: InstanceStatus,
+    message: Option<String>,
+) -> InstanceReport {
+    InstanceReport {
+        instance: alloc.record.instance.clone(),
+        generation: alloc.record.generation,
+        status,
+        message,
+        removed: false,
+        usage: None,
+    }
+}
+
+/// Restarts a container after a failed startup or liveness check.
+async fn restart(ctx: &super::MachineContext, alloc: &ViewAllocation, id: &ContainerId) {
+    let grace = alloc
+        .pod
+        .lifecycle
+        .as_ref()
+        .and_then(|l| parse_duration(&l.grace_period).ok())
+        .unwrap_or(ctx.cfg.stop_grace);
+    tracing::info!(instance = %alloc.record.instance, "health check failed: restarting");
+    if let Err(e) = ctx.runtime.stop(id, grace).await {
+        tracing::warn!(instance = %alloc.record.instance, "stop for restart failed: {e}");
+    }
+    if let Err(e) = ctx.runtime.start(id).await {
+        tracing::warn!(instance = %alloc.record.instance, "restart failed: {e}");
+    }
+}
+
+/// Watches one running container until aborted.
+async fn watch(ctx: super::MachineContext, alloc: ViewAllocation, id: ContainerId) {
+    let pod = &alloc.pod;
+    let ip = alloc.record.ip;
+    loop {
+        // Startup: nothing else runs until it passes.
+        if let Some(check) = pod.startup.as_ref().map(|c| with_port(c, pod)) {
+            let mut failures = 0;
+            loop {
+                match probe(ctx.runtime.as_ref(), &id, ip, &check).await {
+                    ProbeResult::Success => break,
+                    ProbeResult::Failure => failures += 1,
+                }
+                if failures > check.retries {
+                    restart(&ctx, &alloc, &id).await;
+                    failures = 0;
+                }
+                tokio::time::sleep(interval(&check)).await;
+            }
+        }
+        let readiness = pod.readiness.as_ref().map(|c| with_port(c, pod));
+        let liveness = pod.liveness.as_ref().map(|c| with_port(c, pod));
+        let mut ready = readiness.is_none();
+        if ready {
+            ctx.status
+                .report(report(&alloc, InstanceStatus::Ready, None));
+        }
+        let (mut ready_failures, mut live_failures) = (0u32, 0u32);
+        let start = tokio::time::Instant::now();
+        let mut next_ready = start;
+        let mut next_live = start + liveness.as_ref().map(interval).unwrap_or_default();
+        let restarted = loop {
+            let now = tokio::time::Instant::now();
+            if let Some(r) = &readiness {
+                if now >= next_ready {
+                    match probe(ctx.runtime.as_ref(), &id, ip, r).await {
+                        ProbeResult::Success => {
+                            ready_failures = 0;
+                            if !ready {
+                                ready = true;
+                                ctx.status
+                                    .report(report(&alloc, InstanceStatus::Ready, None));
+                            }
+                        }
+                        ProbeResult::Failure => {
+                            ready_failures += 1;
+                            if ready && ready_failures >= r.retries.max(1) {
+                                ready = false;
+                                ctx.status.report(report(
+                                    &alloc,
+                                    InstanceStatus::Starting,
+                                    Some("readiness check failing".into()),
+                                ));
+                            }
+                        }
+                    }
+                    next_ready = tokio::time::Instant::now() + interval(r);
+                }
+            }
+            if let Some(l) = &liveness {
+                if now >= next_live {
+                    match probe(ctx.runtime.as_ref(), &id, ip, l).await {
+                        ProbeResult::Success => live_failures = 0,
+                        ProbeResult::Failure => live_failures += 1,
+                    }
+                    if live_failures >= l.retries.max(1) {
+                        break true;
+                    }
+                    next_live = tokio::time::Instant::now() + interval(l);
+                }
+            }
+            let mut wake = start + Duration::from_secs(3600);
+            if readiness.is_some() {
+                wake = wake.min(next_ready);
+            }
+            if liveness.is_some() {
+                wake = wake.min(next_live);
+            }
+            if readiness.is_none() && liveness.is_none() {
+                // Nothing to probe: stay ready until aborted.
+                std::future::pending::<()>().await;
+            }
+            tokio::time::sleep_until(wake).await;
+        };
+        if restarted {
+            ctx.status.report(report(
+                &alloc,
+                InstanceStatus::Starting,
+                Some("liveness check failed".into()),
+            ));
+            restart(&ctx, &alloc, &id).await;
+        }
+    }
+}
+
+/// Supervises one watcher per running container of a listed active allocation.
+pub async fn run(ctx: super::MachineContext, mut shutdown: tokio::sync::watch::Receiver<bool>) {
+    let mut watchers: HashMap<(InstanceId, u64, ContainerId), tokio::task::JoinHandle<()>> =
+        HashMap::new();
+    let tick = ctx
+        .cfg
+        .machine_reconcile_interval
+        .min(Duration::from_secs(1));
+    loop {
+        if *shutdown.borrow() || *ctx.gone.borrow() {
+            break;
+        }
+        if let (Some(view), Ok(observed)) = (ctx.view.current(), ctx.runtime.list().await) {
+            let mut wanted = HashMap::new();
+            for c in observed
+                .iter()
+                .filter(|c| c.state == ContainerState::Running)
+            {
+                let (Some(i), Some(g)) = (c.alloc(), c.generation()) else {
+                    continue;
+                };
+                if let Some(a) = view.allocations.iter().find(|a| {
+                    a.record.instance == i
+                        && a.record.generation == g
+                        && a.record.state == AllocationState::Active
+                        && a.job.is_none()
+                }) {
+                    wanted.insert((i, g, c.id.clone()), a.clone());
+                }
+            }
+            watchers.retain(|k, h| {
+                let keep = wanted.contains_key(k) && !h.is_finished();
+                if !keep {
+                    h.abort();
+                }
+                keep
+            });
+            for (k, a) in wanted {
+                if !watchers.contains_key(&k) {
+                    let h = tokio::spawn(watch(ctx.clone(), a, k.2.clone()));
+                    watchers.insert(k, h);
+                }
+            }
+        }
+        tokio::select! {
+            _ = tokio::time::sleep(tick) => {}
+            _ = shutdown.changed() => {}
+        }
+    }
+    for (_, h) in watchers {
+        h.abort();
+    }
 }

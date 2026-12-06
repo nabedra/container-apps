@@ -14,8 +14,14 @@ pub mod view;
 pub mod volumes;
 
 use crate::types::*;
-use crate::{ContainerRuntime, HostNet, Proxy, Result};
+use crate::{ContainerRuntime, Error, HostNet, Proxy, Result};
+use std::net::SocketAddr;
 use std::sync::Arc;
+use std::time::Duration;
+
+/// `local.db` `identity` key holding the voters' peer endpoints, a JSON array of
+/// `"ip:port"` strings, written at init and join and refreshed by the cluster module.
+pub const VOTERS_KEY: &str = "voters";
 
 /// Everything the machine side needs; built by `Node::start` after enrolment.
 #[derive(Clone)]
@@ -31,6 +37,31 @@ pub struct MachineContext {
     pub data_key: crate::auth::DataKey,
     /// DNS table updates go to `net::dns`.
     pub dns: crate::net::dns::DnsHandle,
+    /// (D) Client TLS with this machine's certificate, for peer calls to voters.
+    pub peer_tls: Arc<rustls::ClientConfig>,
+    /// (D) Set to `true` when a voter answered `gone` and every `nca` container was removed
+    /// (rule "Boot fencing"); `Node` watches it and shuts the daemon down.
+    pub gone: Arc<tokio::sync::watch::Sender<bool>>,
+}
+
+/// The voters' peer endpoints from `local.db`.
+pub fn voters(ctx: &MachineContext) -> Vec<SocketAddr> {
+    match ctx.local.get(VOTERS_KEY) {
+        Ok(Some(bytes)) => serde_json::from_slice::<Vec<SocketAddr>>(&bytes).unwrap_or_default(),
+        _ => Vec::new(),
+    }
+}
+
+/// A peer API client for one voter.
+pub fn peer_client(ctx: &MachineContext, addr: SocketAddr) -> crate::api::client::Client {
+    crate::api::client::Client {
+        endpoint: crate::api::client::Endpoint::Tls {
+            addr,
+            server_name: addr.ip().to_string(),
+        },
+        token: None,
+        tls: Some(ctx.peer_tls.clone()),
+    }
 }
 
 /// Starts view sync, the reconciler loop, health checks and status sending.
@@ -38,12 +69,103 @@ pub async fn start(
     ctx: MachineContext,
     shutdown: tokio::sync::watch::Receiver<bool>,
 ) -> Result<Vec<tokio::task::JoinHandle<()>>> {
-    todo!("D")
+    if *ctx.gone.borrow() {
+        return Err(Error::gone("this machine was removed from the cluster"));
+    }
+    let mut tasks = Vec::new();
+    tasks.push(tokio::spawn(view::sync(ctx.clone(), shutdown.clone())));
+    tasks.push(tokio::spawn(reconciler::run(ctx.clone(), shutdown.clone())));
+    tasks.push(tokio::spawn(status::send_loop(
+        ctx.clone(),
+        shutdown.clone(),
+    )));
+    tasks.push(tokio::spawn(health::run(ctx.clone(), shutdown.clone())));
+    tasks.push(tokio::spawn(feed(ctx, shutdown)));
+    Ok(tasks)
+}
+
+/// Feeds DNS, the overlay and policy, and (on ingress machines) the proxy from each new
+/// view; retries a failed host call on the next change or every reconcile interval.
+async fn feed(ctx: MachineContext, mut shutdown: tokio::sync::watch::Receiver<bool>) {
+    let mut views = ctx.view.subscribe();
+    let mut last_ok: Option<LogIndex> = None;
+    loop {
+        let current = views.borrow_and_update().clone();
+        if let Some(v) = current {
+            if last_ok != Some(v.cursor) {
+                ctx.dns.update(crate::net::dns::table_from_view(&v));
+                let mut ok = true;
+                if let Err(e) = ctx
+                    .net
+                    .ensure(v.record.block, &crate::net::peers_from_view(&v))
+                    .await
+                {
+                    tracing::warn!("overlay update failed: {e}");
+                    ok = false;
+                }
+                if let Err(e) = ctx
+                    .net
+                    .apply_policy(&crate::net::policy_from_view(&v))
+                    .await
+                {
+                    tracing::warn!("policy update failed: {e}");
+                    ok = false;
+                }
+                if v.record.info.ingress
+                    || v.record.info.labels.get("ingress").map(String::as_str) == Some("true")
+                {
+                    if let Err(e) = ctx.proxy.load(&crate::net::routes_from_view(&v)).await {
+                        tracing::warn!("proxy load failed: {e}");
+                        ok = false;
+                    }
+                }
+                if ok {
+                    last_ok = Some(v.cursor);
+                }
+            }
+        }
+        tokio::select! {
+            r = views.changed() => if r.is_err() { return },
+            _ = tokio::time::sleep(ctx.cfg.machine_reconcile_interval) => {}
+            _ = shutdown.changed() => return,
+        }
+        if *shutdown.borrow() {
+            return;
+        }
+    }
+}
+
+/// The container of `instance` at its listed generation (else the newest one on its labels).
+async fn container_of(ctx: &MachineContext, instance: &InstanceId) -> Result<ContainerStatus> {
+    let listed = ctx.view.current().and_then(|v| {
+        v.allocations
+            .iter()
+            .find(|a| &a.record.instance == instance)
+            .map(|a| a.record.generation)
+    });
+    let mut matching: Vec<ContainerStatus> = ctx
+        .runtime
+        .list()
+        .await?
+        .into_iter()
+        .filter(|c| c.alloc().as_ref() == Some(instance))
+        .collect();
+    matching.sort_by_key(|c| {
+        (
+            listed.is_some() && c.generation() == listed,
+            c.state == ContainerState::Running,
+            c.generation(),
+        )
+    });
+    matching
+        .pop()
+        .ok_or_else(|| Error::not_found(format!("no container for {instance} on this machine")))
 }
 
 /// `GET .../instances/{n}/logs` on the hosting machine.
 pub async fn logs(ctx: &MachineContext, instance: &InstanceId, follow: bool) -> Result<LogStream> {
-    todo!("D")
+    let c = container_of(ctx, instance).await?;
+    ctx.runtime.logs(&c.id, follow).await
 }
 
 /// `POST .../instances/{n}/exec` on the hosting machine (should-ship).
@@ -52,10 +174,31 @@ pub async fn exec(
     instance: &InstanceId,
     cmd: &[String],
 ) -> Result<ExecOutput> {
-    todo!("D")
+    if cmd.is_empty() {
+        return Err(Error::invalid("exec needs a command"));
+    }
+    let c = container_of(ctx, instance).await?;
+    if c.state != ContainerState::Running {
+        return Err(Error::conflict(format!("{instance} is not running")));
+    }
+    tokio::time::timeout(Duration::from_secs(300), ctx.runtime.exec(&c.id, cmd))
+        .await
+        .map_err(|_| Error::unavailable("exec timed out"))?
 }
 
 /// Usage of this machine's instances (`/v1/metrics`, autoscaling input).
 pub async fn metrics(ctx: &MachineContext) -> Result<Vec<(InstanceId, Usage)>> {
-    todo!("D")
+    let mut out = Vec::new();
+    for c in ctx.runtime.list().await? {
+        if c.state != ContainerState::Running {
+            continue;
+        }
+        let Some(instance) = c.alloc() else { continue };
+        match tokio::time::timeout(Duration::from_secs(10), ctx.runtime.stats(&c.id)).await {
+            Ok(Ok(u)) => out.push((instance, u)),
+            Ok(Err(e)) => tracing::debug!(container = %c.name, "stats failed: {e}"),
+            Err(_) => tracing::debug!(container = %c.name, "stats timed out"),
+        }
+    }
+    Ok(out)
 }

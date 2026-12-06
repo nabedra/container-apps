@@ -4,11 +4,41 @@
 //! Both sides of the view: [`build_delta`] runs on a voter (the API mounts it), and
 //! [`ViewCache`] / [`sync`] run on every machine, caching the view in `local.db` so
 //! workloads keep running while voters are unreachable.
+//!
+//! Wire shape: a changed view is always answered as a `full` view (idempotent, so a delta
+//! that arrives late, twice or out of order is harmless), and the machine accepts a view
+//! only if it is not older than the one it holds (`ViewNeverRunsReleasedAllocation`). A
+//! voter remembers the content hash it last served each machine at each cursor, so an
+//! unrelated cluster write does not wake every member's long-poll.
 
-use crate::Result;
 use crate::types::*;
-use std::sync::Arc;
+use crate::{Error, ErrorCode, Result};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
+use std::hash::{Hash, Hasher};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex, OnceLock};
+use std::time::Duration;
 use tokio::sync::watch;
+
+// ───────────────────────────── voter side ─────────────────────────────
+
+/// Content hash of the view last served per (cluster, machine), at the cursor it carried.
+/// Log indexes mean the same state on every voter (apply is deterministic), so sharing the
+/// memory between voters in one process is sound.
+fn served() -> &'static Mutex<HashMap<(uuid::Uuid, MachineId), (LogIndex, u64)>> {
+    static SERVED: OnceLock<Mutex<HashMap<(uuid::Uuid, MachineId), (LogIndex, u64)>>> =
+        OnceLock::new();
+    SERVED.get_or_init(|| Mutex::new(HashMap::new()))
+}
+
+fn content_hash(view: &View) -> u64 {
+    let mut v = view.clone();
+    v.cursor = 0;
+    let bytes = serde_json::to_vec(&v).unwrap_or_default();
+    let mut h = std::collections::hash_map::DefaultHasher::new();
+    bytes.hash(&mut h);
+    h.finish()
+}
 
 /// Voter side: the delta for `machine` from `cursor` (0 or too old: a full view). Waits up
 /// to `timeout` for `state.changes()` to pass `cursor` before answering with an empty delta.
@@ -19,17 +49,398 @@ pub async fn build_delta(
     cursor: LogIndex,
     timeout: std::time::Duration,
 ) -> Result<ViewDelta> {
-    todo!("D")
+    let deadline = tokio::time::Instant::now() + timeout;
+    let mut changes = state.changes();
+    loop {
+        changes.borrow_and_update();
+        let view = build_view(state, machine)?;
+        let hash = content_hash(&view);
+        let key = (view.settings.id, machine);
+        let unchanged = cursor != 0
+            && served()
+                .lock()
+                .ok()
+                .and_then(|m| m.get(&key).copied())
+                .is_some_and(|(c, h)| c == cursor && h == hash);
+        if !unchanged {
+            if let Ok(mut m) = served().lock() {
+                m.insert(key, (view.cursor, hash));
+            }
+            return Ok(ViewDelta {
+                from: cursor,
+                to: view.cursor,
+                full: Some(Box::new(view)),
+                upsert_allocations: vec![],
+                removed_allocations: vec![],
+                upsert_secrets: vec![],
+                record: None,
+                registries: None,
+                endpoints: None,
+                connections: None,
+                routes: None,
+                peers: None,
+            });
+        }
+        match tokio::time::timeout_at(deadline, changes.changed()).await {
+            Ok(Ok(())) => {
+                // Let a burst of commits settle before rebuilding.
+                tokio::time::sleep(Duration::from_millis(20)).await;
+            }
+            Ok(Err(_)) => return Err(Error::unavailable("state machine closed")),
+            Err(_) => break,
+        }
+    }
+    Ok(ViewDelta {
+        from: cursor,
+        to: cursor,
+        full: None,
+        upsert_allocations: vec![],
+        removed_allocations: vec![],
+        upsert_secrets: vec![],
+        record: None,
+        registries: None,
+        endpoints: None,
+        connections: None,
+        routes: None,
+        peers: None,
+    })
+}
+
+fn all_rows(
+    state: &crate::state::StateReader,
+    kind: Kind,
+    app: Option<&str>,
+) -> Result<Vec<crate::state::ResourceRow>> {
+    let mut out = Vec::new();
+    let mut page = PageRequest {
+        limit: Some(1000),
+        page_token: None,
+    };
+    loop {
+        let p = state.resources(kind, app, &page)?;
+        out.extend(p.items);
+        match p.next_page_token {
+            Some(t) => page.page_token = Some(t),
+            None => return Ok(out),
+        }
+    }
+}
+
+fn row_spec<T: serde::de::DeserializeOwned>(row: &crate::state::ResourceRow) -> Option<T> {
+    serde_json::from_value(row.spec.clone()).ok()
+}
+
+/// The app a connection side (`"app"` or `"app/pod"`) names.
+fn side_app(side: &str) -> &str {
+    side.split('/').next().unwrap_or(side)
+}
+
+fn is_ingress(record: &MachineRecord) -> bool {
+    record.info.ingress || record.info.labels.get("ingress").map(String::as_str) == Some("true")
+}
+
+/// Pod spec for an allocation; a job attempt's allocation is described by its job.
+fn workload(
+    state: &crate::state::StateReader,
+    instance: &InstanceId,
+) -> Result<Option<(Pod, Option<ViewJob>)>> {
+    if let Some(row) = state.resource(Kind::Pod, Some(&instance.app), &instance.pod)? {
+        return Ok(row_spec::<Pod>(&row).map(|p| (p, None)));
+    }
+    let Some(row) = state.resource(Kind::Job, Some(&instance.app), &instance.pod)? else {
+        return Ok(None);
+    };
+    let Some(job) = row_spec::<Job>(&row) else {
+        return Ok(None);
+    };
+    let runs = state.job_runs(
+        &instance.app,
+        Some(&job.name),
+        &PageRequest {
+            limit: Some(100),
+            page_token: None,
+        },
+    )?;
+    let run = runs
+        .items
+        .iter()
+        .filter(|r| matches!(r.state, JobRunState::Pending | JobRunState::Running))
+        .max_by_key(|r| r.attempt)
+        .cloned();
+    let pod = Pod {
+        name: job.name.clone(),
+        image: job.image.clone(),
+        replicas: 1,
+        resources: job.resources.clone(),
+        command: job.command.clone(),
+        args: job.args.clone(),
+        env: job.env.clone(),
+        mounts: job.mounts.clone(),
+        ..Pod::default()
+    };
+    let view_job = run.map(|r| ViewJob {
+        job: job.clone(),
+        run: r.id,
+        attempt: r.attempt,
+    });
+    Ok(Some((pod, view_job)))
 }
 
 /// The full view for `machine` (also used by tests).
 pub fn build_view(state: &crate::state::StateReader, machine: MachineId) -> Result<View> {
-    todo!("D")
+    let cursor = state.applied();
+    let record = state
+        .machine(machine)?
+        .ok_or_else(|| Error::gone(format!("machine {machine} was removed")))?;
+    let settings = state
+        .settings()?
+        .ok_or_else(|| Error::unavailable("cluster not initialised"))?;
+
+    let mut apps: BTreeMap<String, Option<App>> = BTreeMap::new();
+    let mut pod_ports: BTreeMap<(String, String), Vec<u16>> = BTreeMap::new();
+    let mut secret_names: BTreeSet<String> = BTreeSet::new();
+    let mut allocations = Vec::new();
+
+    for rec in state.allocations_of_machine(machine)? {
+        let app_name = rec.instance.app.clone();
+        if !apps.contains_key(&app_name) {
+            let app = state
+                .resource(Kind::App, None, &app_name)?
+                .and_then(|r| row_spec::<App>(&r));
+            apps.insert(app_name.clone(), app);
+        }
+        let app = apps.get(&app_name).cloned().flatten().unwrap_or_default();
+        // A spec that is gone (deleted app or pod) still lists the allocation, with an empty
+        // spec, so the machine keeps its container until the stop intent arrives.
+        let (pod, job) = workload(state, &rec.instance)?.unwrap_or_else(|| {
+            (
+                Pod {
+                    name: rec.instance.pod.clone(),
+                    ..Pod::default()
+                },
+                None,
+            )
+        });
+        pod_ports.insert((app_name.clone(), pod.name.clone()), pod.ports.clone());
+        let mut volumes = Vec::new();
+        for m in &pod.mounts {
+            let v = match state.resource(Kind::Volume, Some(&app_name), &m.volume)? {
+                Some(r) => row_spec::<Volume>(&r),
+                None => state
+                    .resource(Kind::Volume, None, &m.volume)?
+                    .and_then(|r| row_spec::<Volume>(&r))
+                    .filter(|v| v.app.as_deref().is_none_or(|a| a == app_name)),
+            };
+            if let Some(v) = v {
+                if !volumes.iter().any(|x: &Volume| x.name == v.name) {
+                    volumes.push(v);
+                }
+            }
+        }
+        let mut secret_versions = BTreeMap::new();
+        for name in app.secrets.values() {
+            secret_names.insert(name.clone());
+            if let Some(s) = state.secret(name)? {
+                secret_versions.insert(name.clone(), s.version);
+            }
+        }
+        allocations.push(ViewAllocation {
+            record: rec,
+            app_env: app.env.clone(),
+            app_secrets: app.secrets.clone(),
+            pod,
+            volumes,
+            secret_versions,
+            job,
+        });
+    }
+
+    let registries: Vec<Registry> = all_rows(state, Kind::Registry, None)?
+        .iter()
+        .filter_map(row_spec::<Registry>)
+        .collect();
+    if !allocations.is_empty() {
+        for r in &registries {
+            if let Some(a) = &r.auth {
+                secret_names.insert(a.password.secret.clone());
+            }
+        }
+    }
+    let mut secrets = Vec::new();
+    for name in &secret_names {
+        if let Some(s) = state.secret(name)? {
+            secrets.push(SealedSecret {
+                name: s.name,
+                version: s.version,
+                ciphertext: s.ciphertext,
+            });
+        }
+    }
+
+    // Connections that touch this machine's apps, from the top level and from every app.
+    let own: BTreeSet<String> = apps.keys().cloned().collect();
+    let all_apps: Vec<String> = all_rows(state, Kind::App, None)?
+        .into_iter()
+        .map(|r| r.name)
+        .collect();
+    let mut connections: Vec<Connection> = Vec::new();
+    let mut candidates: Vec<Connection> = all_rows(state, Kind::Connection, None)?
+        .iter()
+        .filter_map(row_spec::<Connection>)
+        .collect();
+    for a in &all_apps {
+        candidates.extend(
+            all_rows(state, Kind::Connection, Some(a))?
+                .iter()
+                .filter_map(row_spec::<Connection>),
+        );
+    }
+    let mut reach: BTreeSet<String> = own.clone();
+    for c in candidates {
+        let (s, t) = (side_app(&c.source), side_app(&c.target));
+        if own.contains(s) || own.contains(t) {
+            reach.insert(s.to_string());
+            reach.insert(t.to_string());
+            if !connections.contains(&c) {
+                connections.push(c);
+            }
+        }
+    }
+
+    // Routes on ingress machines: every route, and the endpoints of their apps.
+    let mut routes = Vec::new();
+    if is_ingress(&record) {
+        for r in all_rows(state, Kind::Route, None)?
+            .iter()
+            .filter_map(row_spec::<Route>)
+        {
+            if let Some(a) = &r.app {
+                reach.insert(a.clone());
+            }
+            routes.push(r);
+        }
+        for a in &all_apps {
+            for mut r in all_rows(state, Kind::Route, Some(a))?
+                .iter()
+                .filter_map(row_spec::<Route>)
+            {
+                r.app = Some(a.clone());
+                reach.insert(a.clone());
+                routes.push(r);
+            }
+        }
+    }
+
+    let mut endpoints = Vec::new();
+    let mut peer_machines: BTreeSet<MachineId> = BTreeSet::new();
+    for app in &reach {
+        for rec in state.allocations_of_app(app)? {
+            if rec.state != AllocationState::Active {
+                continue;
+            }
+            let key = (rec.instance.app.clone(), rec.instance.pod.clone());
+            let ports = match pod_ports.get(&key) {
+                Some(p) => p.clone(),
+                None => {
+                    let p = state
+                        .resource(Kind::Pod, Some(&key.0), &key.1)?
+                        .and_then(|r| row_spec::<Pod>(&r))
+                        .map(|p| p.ports)
+                        .unwrap_or_default();
+                    pod_ports.insert(key, p.clone());
+                    p
+                }
+            };
+            if rec.machine != machine {
+                peer_machines.insert(rec.machine);
+            }
+            endpoints.push(Endpoint {
+                instance: rec.instance.clone(),
+                machine: rec.machine,
+                ip: rec.ip,
+                ready: rec.status == CommittedStatus::Ready,
+                ports,
+            });
+        }
+    }
+    let mut peers = Vec::new();
+    for m in peer_machines {
+        if let Some(r) = state.machine(m)? {
+            peers.push(PeerRoute {
+                machine: r.id,
+                block: r.block,
+                underlay: r.info.advertise.ip(),
+            });
+        }
+    }
+
+    Ok(View {
+        machine,
+        cursor,
+        settings,
+        record,
+        allocations,
+        secrets,
+        registries,
+        endpoints,
+        connections,
+        routes,
+        peers,
+        extra: BTreeMap::new(),
+    })
 }
 
-/// Applies a delta to a cached view.
+// ───────────────────────────── machine side ─────────────────────────────
+
+/// Applies a delta to a cached view. A `full` view replaces it; a patch applies only on
+/// top of the cursor it was cut from. Never moves the view backwards.
 pub fn merge(view: &mut View, delta: ViewDelta) {
-    todo!("D")
+    if let Some(full) = delta.full {
+        if full.cursor >= view.cursor {
+            *view = *full;
+        }
+        return;
+    }
+    if delta.to <= view.cursor || delta.from != view.cursor {
+        return;
+    }
+    for a in delta.upsert_allocations {
+        match view
+            .allocations
+            .iter_mut()
+            .find(|x| x.record.instance == a.record.instance)
+        {
+            Some(x) => *x = a,
+            None => view.allocations.push(a),
+        }
+    }
+    view.allocations
+        .retain(|a| !delta.removed_allocations.contains(&a.record.instance));
+    for s in delta.upsert_secrets {
+        match view.secrets.iter_mut().find(|x| x.name == s.name) {
+            Some(x) => *x = s,
+            None => view.secrets.push(s),
+        }
+    }
+    if let Some(r) = delta.record {
+        view.record = r;
+    }
+    if let Some(r) = delta.registries {
+        view.registries = r;
+    }
+    if let Some(e) = delta.endpoints {
+        view.endpoints = e;
+    }
+    if let Some(c) = delta.connections {
+        view.connections = c;
+    }
+    if let Some(r) = delta.routes {
+        view.routes = r;
+    }
+    if let Some(p) = delta.peers {
+        view.peers = p;
+    }
+    view.cursor = delta.to;
 }
 
 /// The current view, shared by the machine reconciler, DNS, policy and proxy feeders.
@@ -37,13 +448,47 @@ pub fn merge(view: &mut View, delta: ViewDelta) {
 pub struct ViewCache {
     rx: watch::Receiver<Option<Arc<View>>>,
     tx: Arc<watch::Sender<Option<Arc<View>>>>,
+    confirmed: Arc<AtomicBool>,
 }
 
 impl ViewCache {
     /// Loads the cached view from `local.db` (may be `None` on first boot).
     pub fn load(local: &crate::local::LocalHandle) -> Result<ViewCache> {
-        todo!("D")
+        let body: Option<String> = {
+            let conn = local
+                .conn
+                .lock()
+                .map_err(|_| Error::internal("local.db lock poisoned"))?;
+            let mut stmt = conn.prepare("SELECT body FROM view WHERE id = 1")?;
+            let mut rows = stmt.query([])?;
+            match rows.next()? {
+                Some(row) => Some(row.get(0)?),
+                None => None,
+            }
+        };
+        let view = match body {
+            Some(b) => match serde_json::from_str::<View>(&b) {
+                Ok(v) => Some(Arc::new(v)),
+                Err(e) => {
+                    tracing::warn!("cached view unreadable, waiting for a voter: {e}");
+                    None
+                }
+            },
+            None => None,
+        };
+        Ok(Self::new(view))
     }
+
+    /// A cache holding `view` (tests and `load`).
+    pub fn new(view: Option<Arc<View>>) -> ViewCache {
+        let (tx, rx) = watch::channel(view);
+        ViewCache {
+            rx,
+            tx: Arc::new(tx),
+            confirmed: Arc::new(AtomicBool::new(false)),
+        }
+    }
+
     pub fn current(&self) -> Option<Arc<View>> {
         self.rx.borrow().clone()
     }
@@ -52,13 +497,132 @@ impl ViewCache {
     }
     /// True once a voter answered since this boot (stateful starts wait for it).
     pub fn confirmed(&self) -> bool {
-        todo!("D")
+        self.confirmed.load(Ordering::SeqCst)
     }
+
+    /// Persists `view` in `local.db`, then publishes it.
+    pub fn store(&self, local: &crate::local::LocalHandle, view: View) -> Result<()> {
+        let body = serde_json::to_string(&view)?;
+        {
+            let conn = local
+                .conn
+                .lock()
+                .map_err(|_| Error::internal("local.db lock poisoned"))?;
+            conn.execute(
+                "INSERT INTO view (id, cursor, body, confirmed_at) VALUES (1, ?1, ?2, ?3)
+                 ON CONFLICT (id) DO UPDATE SET cursor = ?1, body = ?2, confirmed_at = ?3",
+                rusqlite::params![view.cursor as i64, body, now_ms()],
+            )?;
+        }
+        self.tx.send_replace(Some(Arc::new(view)));
+        Ok(())
+    }
+
+    fn confirm(&self) {
+        self.confirmed.store(true, Ordering::SeqCst);
+    }
+
+    fn clear(&self, local: &crate::local::LocalHandle) {
+        if let Ok(conn) = local.conn.lock() {
+            let _ = conn.execute("DELETE FROM view", []);
+        }
+        self.tx.send_replace(None);
+    }
+}
+
+/// Rule "Boot fencing": a removed machine removes all its `nca` containers and stops.
+pub async fn fence(ctx: &super::MachineContext) {
+    tracing::warn!("this machine was removed from the cluster: removing all nca containers");
+    loop {
+        match ctx.runtime.list().await {
+            Ok(list) => {
+                let mut failed = false;
+                for c in list {
+                    if let Err(e) = ctx.runtime.remove(&c.id).await {
+                        tracing::warn!(container = %c.name, "remove failed: {e}");
+                        failed = true;
+                    }
+                }
+                if !failed {
+                    break;
+                }
+            }
+            Err(e) => tracing::warn!("listing containers failed: {e}"),
+        }
+        tokio::time::sleep(Duration::from_secs(1)).await;
+    }
+    ctx.view.clear(&ctx.local);
+    ctx.gone.send_replace(true);
 }
 
 /// Long-poll loop against the voters listed in `local.db` (any voter, rotating on error).
 /// Persists each merged view, then publishes it. On `gone`: removes every `nca` container
 /// and stops the daemon (rule "Boot fencing").
-pub async fn sync(ctx: super::MachineContext, shutdown: watch::Receiver<bool>) {
-    todo!("D")
+pub async fn sync(ctx: super::MachineContext, mut shutdown: watch::Receiver<bool>) {
+    let mut next = 0usize;
+    let mut failures = 0u32;
+    loop {
+        if *shutdown.borrow() || *ctx.gone.borrow() {
+            return;
+        }
+        let voters = super::voters(&ctx);
+        if voters.is_empty() {
+            tracing::warn!("no voter address known; view sync waits");
+            tokio::select! {
+                _ = tokio::time::sleep(Duration::from_secs(5)) => {}
+                _ = shutdown.changed() => {}
+            }
+            continue;
+        }
+        let addr = voters[next % voters.len()];
+        let cursor = ctx.view.current().map(|v| v.cursor).unwrap_or(0);
+        let path = format!("/peer/v1/view?machine={}&cursor={}", ctx.me, cursor);
+        let client = super::peer_client(&ctx, addr);
+        let call = client.request::<ViewDelta>("GET", &path, None, &[]);
+        let limit = ctx.cfg.view_poll_timeout + Duration::from_secs(15);
+        let result = tokio::select! {
+            r = tokio::time::timeout(limit, call) => r
+                .unwrap_or_else(|_| Err(Error::unavailable("view poll timed out"))),
+            _ = shutdown.changed() => return,
+        };
+        match result {
+            Ok(delta) => {
+                failures = 0;
+                if delta.to < cursor {
+                    // A lagging voter: its answer is older than what we hold.
+                    next += 1;
+                    continue;
+                }
+                ctx.view.confirm();
+                if delta.full.is_none() && delta.to == cursor {
+                    continue;
+                }
+                let mut view = match ctx.view.current() {
+                    Some(v) => (*v).clone(),
+                    None => match delta.full.clone() {
+                        Some(full) => *full,
+                        None => continue,
+                    },
+                };
+                merge(&mut view, delta);
+                if let Err(e) = ctx.view.store(&ctx.local, view) {
+                    tracing::warn!("persisting the view failed: {e}");
+                }
+            }
+            Err(e) if e.code == ErrorCode::Gone => {
+                fence(&ctx).await;
+                return;
+            }
+            Err(e) => {
+                failures = failures.saturating_add(1);
+                next += 1;
+                tracing::debug!(voter = %addr, "view poll failed: {e}");
+                let backoff = Duration::from_millis(250u64 << failures.min(5));
+                tokio::select! {
+                    _ = tokio::time::sleep(backoff) => {}
+                    _ = shutdown.changed() => {}
+                }
+            }
+        }
+    }
 }
