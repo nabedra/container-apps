@@ -1,0 +1,5 @@
+# One compiler for local builds and CI. Cargo runs from daemon/, which finds this file at the root.
+[toolchain]
+channel = "1.94.1"
+components = ["clippy", "rustfmt"]
+profile = "minimal"
