@@ -21,3 +21,5 @@ The original two_conditional_noops trace reaches two successes that preserve the
 The operation cost is unchanged. Every keyed delivery can look up one key. An accepted apply flattens the desired and latest blueprints and reconciles the desired and live resources. It appends at most one revision. Rollback reads one historical blueprint, appends one revision and reconciles its content. A retained replay makes no revision or resource writes.
 
 The daemon-design workflow on impl/integration runs all Blueprint profiles, mutants, controls and witnesses. Review the Actions summary and retained trace at the plan commit, then review the simulated and live evidence defined by CON-006. The original failing design evidence remains available for comparison with the accepted contract.
+
+The three-voter simulation completed 50,000 rounds across 50 seeds. The three-machine Docker CLI workload completed 100 rounds and retained the round transcript. The formal per-initial-leader matrix and the current full status are linked from the record. [CON-006 evidence](../docs/testing/daemon/evidence/concurrency/CON-006.md)
