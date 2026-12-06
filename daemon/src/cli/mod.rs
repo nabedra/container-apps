@@ -934,8 +934,8 @@ async fn app_action(g: &Global, cl: &Client, app: &str, action: &str) -> Result<
 const POD_COLS: &[(&str, &str)] = &[
     ("APP", "/app"),
     ("NAME", "/name"),
-    ("IMAGE", "/image"),
-    ("REPLICAS", "/replicas"),
+    ("IMAGE", "/image|/spec/image"),
+    ("REPLICAS", "/replicas|/spec/replicas"),
     ("READY", "/ready"),
     ("GENERATION", "/generation"),
 ];
@@ -946,8 +946,24 @@ pub async fn pods(g: &Global, c: ListCmd) -> Result<()> {
     let mut rows = Vec::new();
     for app in app_names(&cl).await? {
         for mut p in list(&cl, &format!("/v1/apps/{}/pods", encode(&app))).await? {
+            // READY: instances the server reports Ready (the pod row carries the spec only).
+            let name = p
+                .get("name")
+                .and_then(Value::as_str)
+                .unwrap_or_default()
+                .to_string();
+            let ready = match list(&cl, &format!("{}/instances", pod_path(&app, &name))).await {
+                Ok(items) => json!(
+                    items
+                        .iter()
+                        .filter(|i| i.get("status").and_then(Value::as_str) == Some("Ready"))
+                        .count()
+                ),
+                Err(_) => Value::Null,
+            };
             if let Some(m) = p.as_object_mut() {
                 m.entry("app").or_insert_with(|| json!(app));
+                m.entry("ready").or_insert(ready);
             }
             rows.push(p);
         }

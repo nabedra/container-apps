@@ -427,9 +427,20 @@ impl Node {
         let raft =
             raft::RaftHandle::start(cfg.clone(), me, tls.clone(), store.clone(), false).await?;
         let reader = store.reader();
+        // The Raft core publishes the membership it loaded from `raft.db` shortly after it
+        // starts; a machine that never was in the group keeps an empty one (bounded wait).
         let in_group = {
-            let m = raft.membership();
-            m.voters.contains(&me) || m.learners.contains(&me)
+            let deadline = tokio::time::Instant::now() + Duration::from_secs(2);
+            loop {
+                let m = raft.membership();
+                if m.voters.contains(&me) || m.learners.contains(&me) {
+                    break true;
+                }
+                if tokio::time::Instant::now() >= deadline {
+                    break false;
+                }
+                tokio::time::sleep(Duration::from_millis(25)).await;
+            }
         };
         let state = in_group.then(|| reader.clone());
 
