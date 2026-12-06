@@ -1,6 +1,9 @@
-# CI for nabedra/container-apps. Phase 1 (plans/1.0.0.md, "Design review") has one check, `specs`:
-# every design spec's full check with the pinned TLC (specs/README.md). fmt, test and install-smoke
-# arrive with the code in phase 2.
+# CI for nabedra/container-apps (plans/1.0.0.md, Tests, "CI"):
+# - `specs`: every design spec's full check with the pinned TLC (specs/README.md).
+# - `fmt`: `cargo fmt --all -- --check` in daemon/.
+# - `test`: `cargo test --locked` in daemon/ (T1-T7), test output kept as an artifact.
+# - `install-smoke`: `sudo nca install` twice, `nca init`, one app, on the runner's real systemd.
+#   Reported in the pull request, never a gate (continue-on-error).
 name: ci
 
 on:
@@ -8,8 +11,11 @@ on:
     branches: ["**"]
     paths:
       - "specs/**"
-      - "scripts/testing/**"
+      - "scripts/**"
       - "plans/**"
+      - "daemon/**"
+      - "sdk/**"
+      - "rust-toolchain.toml"
       - ".github/workflows/ci.yml"
   workflow_dispatch:
 
@@ -142,3 +148,109 @@ jobs:
         run: |
           echo "discover: $DISCOVER, check: $CHECK"
           [ "$DISCOVER" = success ] && [ "$CHECK" = success ]
+
+  # ── phase 2: the code ──────────────────────────────────────────────────────────────────────
+  # The toolchain is the one pinned in rust-toolchain.toml (read here, so a bump needs no change).
+
+  fmt:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install the pinned toolchain
+        run: |
+          channel=$(sed -n 's/^channel *= *"\(.*\)"/\1/p' rust-toolchain.toml)
+          rustup toolchain install "$channel" --profile minimal --component rustfmt
+      - name: cargo fmt --check
+        working-directory: daemon
+        run: cargo fmt --all -- --check
+
+  test:
+    runs-on: ubuntu-24.04
+    # T1-T7 start real multi-node clusters in one process; T5 alone runs 200 machines.
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install the pinned toolchain
+        run: |
+          channel=$(sed -n 's/^channel *= *"\(.*\)"/\1/p' rust-toolchain.toml)
+          rustup toolchain install "$channel" --profile minimal
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: daemon
+      - name: cargo test --locked
+        working-directory: daemon
+        run: |
+          set -o pipefail
+          cargo test --locked 2>&1 | tee "$RUNNER_TEMP/cargo-test.log"
+      - name: Upload the test output
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cargo-test-output
+          path: ${{ runner.temp }}/cargo-test.log
+          if-no-files-found: warn
+
+  # Reported, never a gate: the job may fail without failing the workflow.
+  install-smoke:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install the pinned toolchain
+        run: |
+          channel=$(sed -n 's/^channel *= *"\(.*\)"/\1/p' rust-toolchain.toml)
+          rustup toolchain install "$channel" --profile minimal
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: daemon
+      - name: Build nca
+        working-directory: daemon
+        run: |
+          cargo build --release --locked
+          sudo install -m 0755 target/release/nca /usr/local/bin/nca
+          ls -l /usr/local/bin/nca
+      - name: Kernel modules the overlay and policy need
+        run: sudo modprobe -a vxlan br_netfilter
+      - name: nca install, twice (idempotent)
+        run: |
+          sudo nca install
+          sudo nca install
+          test "$(systemctl list-unit-files nca.service --no-legend | wc -l)" -eq 1
+          for i in $(seq 1 30); do sudo test -S /run/nca/nca.sock && break; sleep 2; done
+          systemctl is-active nca
+          sudo test -S /run/nca/nca.sock
+      - name: nca init
+        run: |
+          addr=$(ip -4 route get 1.1.1.1 | awk '{for (i = 1; i < NF; i++) if ($i == "src") print $(i + 1)}')
+          sudo nca --json init --name smoke --advertise "$addr:7400" > "$RUNNER_TEMP/init.json"
+          python3 -c 'import json, sys; assert json.load(open(sys.argv[1]))["admin_token"]' "$RUNNER_TEMP/init.json"
+          for i in $(seq 1 30); do sudo nca --json machines list && break; sleep 2; done
+      - name: Deploy one app
+        run: |
+          cat > "$RUNNER_TEMP/smoke.json" <<'EOF'
+          {"apps": [{"name": "smoke", "pods": [{"name": "web", "image": "nginx:stable-alpine", "replicas": 1,
+            "ports": [80], "readiness": {"type": "http", "path": "/", "port": 80, "interval": "2s"}}]}]}
+          EOF
+          sudo nca --json blueprint apply "$RUNNER_TEMP/smoke.json"
+          for i in $(seq 1 60); do
+            if sudo docker ps --filter label=nca.alloc=smoke/web/0 --format '{{.ID}}' | grep -q .; then
+              sudo docker ps --filter label=nca.alloc
+              sudo nca pods list
+              exit 0
+            fi
+            sleep 3
+          done
+          echo "smoke/web/0 not running after 180 s" >&2
+          exit 1
+      - name: Daemon journal
+        if: always()
+        run: sudo journalctl -u nca --no-pager -n 500 > "$RUNNER_TEMP/nca-journal.log" || true
+      - name: Upload the journal
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: install-smoke-journal
+          path: ${{ runner.temp }}/nca-journal.log
+          if-no-files-found: warn
