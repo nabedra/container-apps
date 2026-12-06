@@ -6,6 +6,9 @@ EXTENDS Blueprint, TLC
 CONSTANTS m1,m2,m3
 
 MCMachines == {m1,m2,m3}
+MCInitial1 == {m1}
+MCInitial2 == {m2}
+MCInitial3 == {m3}
 MCSuccessor == [m \in MCMachines |-> IF m = m1 THEN m2 ELSE IF m = m2 THEN m3 ELSE m1]
 MCR == {"r1", "r2", "r3"}
 MCPods == {"r1", "r2"}
