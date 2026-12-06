@@ -1,0 +1,655 @@
+//! Owner: A. The declared [`StateReader`] queries and [`StateReader::snapshot`].
+
+use super::capacity::{self, CapacityRequestRow};
+use super::jobs;
+use super::{
+    ActiveRun, ClusterSnapshot, CronRow, IdempotencyRow, JobRunRow, ResourceRow, RevisionRow,
+    SecretRow, StateReader, TokenRow, blueprint, db, lock,
+};
+use crate::Result;
+use crate::error::Error;
+use crate::types::*;
+use rusqlite::{Connection, OptionalExtension, params};
+use std::collections::BTreeMap;
+
+/// A webhook event that exhausted its retries (Webhook spec, `DeadLetterRecorded`).
+#[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct DeadLetterRow {
+    pub webhook: String,
+    pub seq: u64,
+    pub attempts: u32,
+    pub error: String,
+    pub at: Millis,
+}
+
+fn rev_key(id: u64) -> String {
+    format!("{id:020}")
+}
+
+impl StateReader {
+    /// Runs `f` inside one read transaction, so multi-table reads are consistent.
+    fn read<T>(&self, f: impl FnOnce(&Connection) -> Result<T>) -> Result<T> {
+        let conn = lock(&self.conn)?;
+        let tx = conn.unchecked_transaction()?;
+        let out = f(&tx)?;
+        tx.finish()?;
+        Ok(out)
+    }
+
+    /// Everything the I/O-free cores need, read in one transaction.
+    pub fn snapshot(&self) -> Result<ClusterSnapshot> {
+        self.read(|c| {
+            let applied = super::read_applied(c)?;
+            let mut s = ClusterSnapshot {
+                applied,
+                settings: db::settings(c)?,
+                revision: db::current_revision(c)?,
+                machines: db::all_machines(c)?,
+                allocations: db::allocs_where(c, "ORDER BY instance, generation", &[])?,
+                secret_versions: db::secret_versions(c)?,
+                ..Default::default()
+            };
+            for row in db::list_kind(c, Kind::Cell)? {
+                s.cells.push(db::typed(&row)?);
+            }
+            for row in db::list_kind(c, Kind::App)? {
+                s.apps.push(db::typed(&row)?);
+            }
+            for row in db::list_kind(c, Kind::Pod)? {
+                s.pods.push((
+                    row.app.clone().unwrap_or_default(),
+                    db::typed(&row)?,
+                    row.generation,
+                ));
+            }
+            for row in db::list_kind(c, Kind::Volume)? {
+                s.volumes
+                    .push((row.app.clone().unwrap_or_default(), db::typed(&row)?));
+            }
+            for row in db::list_kind(c, Kind::Connection)? {
+                s.connections.push(db::typed(&row)?);
+            }
+            for row in db::list_kind(c, Kind::Route)? {
+                s.routes
+                    .push((row.app.clone().unwrap_or_default(), db::typed(&row)?));
+            }
+            for row in db::list_kind(c, Kind::Job)? {
+                s.jobs
+                    .push((row.app.clone().unwrap_or_default(), db::typed(&row)?));
+            }
+            for row in db::list_kind(c, Kind::Cron)? {
+                let app = row.app.clone().unwrap_or_default();
+                let cron = format!("{app}/{}", row.name);
+                s.cron_state.push(cron_row(c, &cron)?);
+                s.crons.push((app, db::typed(&row)?));
+            }
+            for row in db::list_kind(c, Kind::Autoscaling)? {
+                s.machine_autoscaling.push(db::typed(&row)?);
+            }
+            s.active_runs = active_runs(c)?;
+            Ok(s)
+        })
+    }
+
+    pub fn settings(&self) -> Result<Option<ClusterSettings>> {
+        self.read(db::settings)
+    }
+
+    pub fn machines(&self, page: &PageRequest) -> Result<Page<MachineRecord>> {
+        let limit = db::limit(page);
+        let after = db::after(page)?;
+        self.read(|c| {
+            let items = db::machines_where(
+                c,
+                "WHERE id > ?1 ORDER BY id LIMIT ?2",
+                &[&after, &i64::from(limit + 1)],
+            )?;
+            Ok(db::page(items, limit, |m| m.id.to_string()))
+        })
+    }
+
+    pub fn machine(&self, id: MachineId) -> Result<Option<MachineRecord>> {
+        self.read(|c| db::get_machine(c, id))
+    }
+
+    pub fn machine_by_install_id(&self, install_id: uuid::Uuid) -> Result<Option<MachineRecord>> {
+        self.read(|c| {
+            Ok(
+                db::machines_where(c, "WHERE install_id = ?1", &[&install_id.to_string()])?
+                    .into_iter()
+                    .next(),
+            )
+        })
+    }
+
+    pub fn allocations(&self, page: &PageRequest) -> Result<Page<AllocationRecord>> {
+        let limit = db::limit(page);
+        let after = db::after(page)?;
+        // Page key: "<instance>\n<generation>"; rows are ordered by (instance, generation).
+        let (after_instance, after_generation) = match after.split_once('\n') {
+            Some((i, g)) => (
+                i.to_string(),
+                g.parse::<i64>()
+                    .map_err(|_| Error::invalid("bad page_token"))?,
+            ),
+            None => (after, -1),
+        };
+        self.read(|c| {
+            let items = db::allocs_where(
+                c,
+                "WHERE (instance, generation) > (?1, ?2) ORDER BY instance, generation LIMIT ?3",
+                &[&after_instance, &after_generation, &i64::from(limit + 1)],
+            )?;
+            Ok(db::page(items, limit, |a| {
+                format!("{}\n{}", a.instance, a.generation)
+            }))
+        })
+    }
+
+    pub fn allocations_of_machine(&self, id: MachineId) -> Result<Vec<AllocationRecord>> {
+        self.read(|c| db::allocs_of_machine(c, id))
+    }
+
+    /// Allocations changed after `cursor` (view deltas cut by `changed_at`).
+    pub fn allocations_changed_since(
+        &self,
+        id: MachineId,
+        cursor: LogIndex,
+    ) -> Result<Vec<AllocationRecord>> {
+        self.read(|c| {
+            db::allocs_where(
+                c,
+                "WHERE machine = ?1 AND changed_at > ?2 ORDER BY changed_at, instance",
+                &[&id.to_string(), &db::i(cursor)],
+            )
+        })
+    }
+
+    pub fn allocations_of_app(&self, app: &str) -> Result<Vec<AllocationRecord>> {
+        self.read(|c| db::allocs_with_prefix(c, &format!("{app}/")))
+    }
+
+    pub fn resource(
+        &self,
+        kind: Kind,
+        app: Option<&str>,
+        name: &str,
+    ) -> Result<Option<ResourceRow>> {
+        self.read(|c| db::get_resource(c, kind, app.unwrap_or(""), name))
+    }
+
+    /// `app: None` lists the kind across every app; the page key is `app/name`.
+    pub fn resources(
+        &self,
+        kind: Kind,
+        app: Option<&str>,
+        page: &PageRequest,
+    ) -> Result<Page<ResourceRow>> {
+        let limit = db::limit(page);
+        let after = db::after(page)?;
+        self.read(|c| {
+            let sql = match app {
+                Some(_) => format!(
+                    "SELECT {} FROM resource WHERE kind = ?1 AND app = ?2 AND name > ?3
+                     ORDER BY name LIMIT ?4",
+                    db::RESOURCE_COLS
+                ),
+                None => format!(
+                    "SELECT {} FROM resource WHERE kind = ?1 AND (app || '/' || name) > ?3
+                     AND ?2 = ?2 ORDER BY app || '/' || name LIMIT ?4",
+                    db::RESOURCE_COLS
+                ),
+            };
+            let mut st = c.prepare_cached(&sql)?;
+            let rows = st.query_map(
+                params![
+                    kind.as_str(),
+                    app.unwrap_or(""),
+                    after,
+                    i64::from(limit + 1)
+                ],
+                db::resource_from_row,
+            )?;
+            let mut items = Vec::new();
+            for r in rows {
+                items.push(db::to_resource(r?)?);
+            }
+            Ok(db::page(items, limit, |r: &ResourceRow| match app {
+                Some(_) => r.name.clone(),
+                None => format!("{}/{}", r.app.clone().unwrap_or_default(), r.name),
+            }))
+        })
+    }
+
+    /// The current blueprint, reassembled from the resource rows.
+    pub fn blueprint(&self) -> Result<(u64, Blueprint)> {
+        self.read(|c| Ok((db::current_revision(c)?, blueprint::assemble(c)?)))
+    }
+
+    pub fn revisions(&self, page: &PageRequest) -> Result<Page<RevisionRow>> {
+        let limit = db::limit(page);
+        let after = db::after(page)?;
+        let after: i64 = if after.is_empty() {
+            0
+        } else {
+            after
+                .parse()
+                .map_err(|_| Error::invalid("bad page_token"))?
+        };
+        self.read(|c| {
+            let mut st = c.prepare_cached(
+                "SELECT id, blueprint, created_at FROM revision WHERE id > ?1 ORDER BY id LIMIT ?2",
+            )?;
+            let rows = st.query_map(params![after, i64::from(limit + 1)], |r| {
+                Ok((
+                    r.get::<_, i64>(0)?,
+                    r.get::<_, String>(1)?,
+                    r.get::<_, i64>(2)?,
+                ))
+            })?;
+            let mut items = Vec::new();
+            for r in rows {
+                items.push(to_revision(r?)?);
+            }
+            Ok(db::page(items, limit, |r| rev_key(r.id)))
+        })
+    }
+
+    pub fn revision(&self, id: u64) -> Result<Option<RevisionRow>> {
+        self.read(|c| {
+            let raw = c
+                .query_row(
+                    "SELECT id, blueprint, created_at FROM revision WHERE id = ?1",
+                    [db::i(id)],
+                    |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
+                )
+                .optional()?;
+            raw.map(to_revision).transpose()
+        })
+    }
+
+    pub fn token(&self, id: &TokenId) -> Result<Option<TokenRow>> {
+        self.read(|c| db::get_token(c, id))
+    }
+
+    pub fn tokens(&self, page: &PageRequest) -> Result<Page<TokenRow>> {
+        let limit = db::limit(page);
+        let after = db::after(page)?;
+        self.read(|c| {
+            let mut st = c.prepare_cached(
+                "SELECT id, hash, role, expires_at, uses_left FROM token WHERE id > ?1
+                 ORDER BY id LIMIT ?2",
+            )?;
+            let rows = st.query_map(params![after, i64::from(limit + 1)], db::token_from_row)?;
+            let items = rows.collect::<rusqlite::Result<Vec<_>>>()?;
+            Ok(db::page(items, limit, |t| t.id.0.clone()))
+        })
+    }
+
+    pub fn secret(&self, name: &str) -> Result<Option<SecretRow>> {
+        self.read(|c| db::get_secret(c, name))
+    }
+
+    /// Names and versions only.
+    pub fn secrets(&self, page: &PageRequest) -> Result<Page<(String, u64)>> {
+        let limit = db::limit(page);
+        let after = db::after(page)?;
+        self.read(|c| {
+            let mut st = c.prepare_cached(
+                "SELECT name, version FROM secret WHERE name > ?1 ORDER BY name LIMIT ?2",
+            )?;
+            let rows = st.query_map(params![after, i64::from(limit + 1)], |r| {
+                Ok((r.get::<_, String>(0)?, db::u(r.get::<_, i64>(1)?)))
+            })?;
+            let items = rows.collect::<rusqlite::Result<Vec<_>>>()?;
+            Ok(db::page(items, limit, |s| s.0.clone()))
+        })
+    }
+
+    pub fn idempotency(&self, key: &str) -> Result<Option<IdempotencyRow>> {
+        self.read(|c| {
+            let raw: Option<(String, String, Vec<u8>, String, i64)> = c
+                .query_row(
+                    "SELECT key, token, request_hash, response, created_at FROM idempotency
+                     WHERE key = ?1",
+                    [key],
+                    |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?)),
+                )
+                .optional()?;
+            raw.map(|(key, token, request_hash, response, created_at)| {
+                Ok(IdempotencyRow {
+                    key,
+                    token: TokenId(token),
+                    request_hash,
+                    response: serde_json::from_str(&response)
+                        .map_err(|e| Error::internal(format!("bad stored response: {e}")))?,
+                    created_at,
+                })
+            })
+            .transpose()
+        })
+    }
+
+    /// Events with `seq > cursor`, filtered by type. `not_found` if `cursor` is older than
+    /// the oldest kept event (rule "Events and webhooks", WatchNoGap).
+    pub fn events(&self, cursor: u64, types: &[String], limit: u32) -> Result<Vec<Event>> {
+        let limit = limit.clamp(1, db::MAX_LIMIT);
+        self.read(|c| {
+            let floor = db::u(db::meta_get(c, "event_floor")?);
+            if cursor.saturating_add(1) < floor {
+                return Err(Error::not_found(format!(
+                    "cursor {cursor} is older than the oldest kept event {floor}"
+                )));
+            }
+            let mut sql = String::from("SELECT seq, type, ts, data FROM event WHERE seq > ?1");
+            let mut p: Vec<Box<dyn rusqlite::ToSql>> = vec![Box::new(db::i(cursor))];
+            if !types.is_empty() {
+                sql.push_str(" AND type IN (");
+                for (n, t) in types.iter().enumerate() {
+                    if n > 0 {
+                        sql.push(',');
+                    }
+                    sql.push_str(&format!("?{}", n + 2));
+                    p.push(Box::new(t.clone()));
+                }
+                sql.push(')');
+            }
+            sql.push_str(&format!(" ORDER BY seq LIMIT {limit}"));
+            let mut st = c.prepare(&sql)?;
+            let rows = st.query_map(rusqlite::params_from_iter(p.iter()), |r| {
+                Ok((
+                    r.get::<_, i64>(0)?,
+                    r.get::<_, String>(1)?,
+                    r.get::<_, i64>(2)?,
+                    r.get::<_, String>(3)?,
+                ))
+            })?;
+            let mut out = Vec::new();
+            for r in rows {
+                let (seq, t, ts, data) = r?;
+                out.push(Event {
+                    seq: db::u(seq),
+                    event_type: t,
+                    ts,
+                    data: serde_json::from_str(&data).unwrap_or(serde_json::Value::Null),
+                });
+            }
+            Ok(out)
+        })
+    }
+
+    pub fn webhook_cursors(&self) -> Result<BTreeMap<String, u64>> {
+        self.read(|c| {
+            let mut st = c.prepare_cached("SELECT webhook, seq FROM webhook_cursor")?;
+            let rows = st.query_map([], |r| Ok((r.get::<_, String>(0)?, db::u(r.get(1)?))))?;
+            Ok(rows.collect::<rusqlite::Result<BTreeMap<_, _>>>()?)
+        })
+    }
+
+    pub fn job_runs(
+        &self,
+        app: &str,
+        job: Option<&str>,
+        page: &PageRequest,
+    ) -> Result<Page<JobRunRow>> {
+        let limit = db::limit(page);
+        let after = db::after(page)?;
+        self.read(|c| {
+            let mut st = c.prepare_cached(
+                "SELECT j.id, j.attempt, j.state FROM job_run j JOIN run r ON r.id = j.id
+                 WHERE r.app = ?1 AND (?2 IS NULL OR r.job = ?2)
+                 AND (j.id || '/' || printf('%010d', j.attempt)) > ?3
+                 ORDER BY j.id, j.attempt LIMIT ?4",
+            )?;
+            let rows = st.query_map(params![app, job, after, i64::from(limit + 1)], |r| {
+                Ok(JobRunRow {
+                    id: JobRunId(r.get(0)?),
+                    attempt: u32::try_from(r.get::<_, i64>(1)?).unwrap_or(0),
+                    state: jobs::state_parse(&r.get::<_, String>(2)?),
+                })
+            })?;
+            let items = rows.collect::<rusqlite::Result<Vec<_>>>()?;
+            Ok(db::page(items, limit, |j| {
+                format!("{}/{:010}", j.id.0, j.attempt)
+            }))
+        })
+    }
+
+    pub fn cron_occurrences(
+        &self,
+        cron: &str,
+        page: &PageRequest,
+    ) -> Result<Page<(Millis, Option<JobRunId>)>> {
+        let limit = db::limit(page);
+        let after = db::after(page)?;
+        let after: i64 = if after.is_empty() {
+            i64::MIN
+        } else {
+            after
+                .parse()
+                .map_err(|_| Error::invalid("bad page_token"))?
+        };
+        self.read(|c| {
+            let mut st = c.prepare_cached(
+                "SELECT scheduled_at, job_run FROM cron_occurrence WHERE cron = ?1
+                 AND scheduled_at > ?2 ORDER BY scheduled_at LIMIT ?3",
+            )?;
+            let rows = st.query_map(params![cron, after, i64::from(limit + 1)], |r| {
+                Ok((
+                    r.get::<_, i64>(0)?,
+                    r.get::<_, Option<String>>(1)?.map(JobRunId),
+                ))
+            })?;
+            let items = rows.collect::<rusqlite::Result<Vec<_>>>()?;
+            Ok(db::page(items, limit, |o| o.0.to_string()))
+        })
+    }
+
+    // A: extend here
+
+    /// Dead letters of one cluster webhook, oldest first (page key: seq).
+    pub fn dead_letters(&self, webhook: &str, page: &PageRequest) -> Result<Page<DeadLetterRow>> {
+        let limit = db::limit(page);
+        let after = db::after(page)?;
+        let after: i64 = if after.is_empty() {
+            0
+        } else {
+            after
+                .parse()
+                .map_err(|_| Error::invalid("bad page_token"))?
+        };
+        self.read(|c| {
+            let mut st = c.prepare_cached(
+                "SELECT webhook, seq, attempts, error, at FROM webhook_dead_letter
+                 WHERE webhook = ?1 AND seq > ?2 ORDER BY seq LIMIT ?3",
+            )?;
+            let rows = st.query_map(params![webhook, after, i64::from(limit + 1)], |r| {
+                Ok(DeadLetterRow {
+                    webhook: r.get(0)?,
+                    seq: db::u(r.get(1)?),
+                    attempts: u32::try_from(r.get::<_, i64>(2)?).unwrap_or(0),
+                    error: r.get(3)?,
+                    at: r.get(4)?,
+                })
+            })?;
+            let items = rows.collect::<rusqlite::Result<Vec<_>>>()?;
+            Ok(db::page(items, limit, |d| d.seq.to_string()))
+        })
+    }
+
+    /// The secret versions a pod generation fixes (rule "Secrets"): name -> version.
+    pub fn pinned_secrets(
+        &self,
+        app: &str,
+        pod: &str,
+        generation: u64,
+    ) -> Result<BTreeMap<String, u64>> {
+        self.read(|c| {
+            let mut st = c.prepare_cached(
+                "SELECT secret, version FROM pinned_secret WHERE app = ?1 AND pod = ?2
+                 AND generation = ?3",
+            )?;
+            let rows = st.query_map(params![app, pod, db::i(generation)], |r| {
+                Ok((r.get::<_, String>(0)?, db::u(r.get(1)?)))
+            })?;
+            Ok(rows.collect::<rusqlite::Result<BTreeMap<_, _>>>()?)
+        })
+    }
+
+    /// The digest a pod generation is fixed to (G22), once its first instance is allocated.
+    pub fn generation_digest(
+        &self,
+        app: &str,
+        pod: &str,
+        generation: u64,
+    ) -> Result<Option<ImageDigest>> {
+        self.read(|c| {
+            Ok(c.query_row(
+                "SELECT digest FROM generation_digest WHERE app = ?1 AND pod = ?2 AND generation = ?3",
+                params![app, pod, db::i(generation)],
+                |r| r.get::<_, String>(0),
+            )
+            .optional()?
+            .map(ImageDigest))
+        })
+    }
+
+    /// Runs with a stop intent (cron `replace`) that are not done yet: the job pass cancels
+    /// them and records the attempt `Cancelled`.
+    pub fn runs_to_stop(&self) -> Result<Vec<JobRunId>> {
+        self.read(|c| {
+            let mut st =
+                c.prepare_cached("SELECT id FROM run WHERE stop = 1 AND done = 0 ORDER BY id")?;
+            let rows = st.query_map([], |r| Ok(JobRunId(r.get(0)?)))?;
+            Ok(rows.collect::<rusqlite::Result<Vec<_>>>()?)
+        })
+    }
+
+    /// The oldest kept event seq bound: every event below it was trimmed.
+    pub fn event_floor(&self) -> Result<u64> {
+        self.read(|c| Ok(db::u(db::meta_get(c, "event_floor")?)))
+    }
+
+    /// A value the Raft state machine stored with [`super::StateStore::apply_raft_entry`].
+    pub fn raft_meta(&self, key: &str) -> Result<Option<Vec<u8>>> {
+        self.read(|c| {
+            Ok(
+                c.query_row("SELECT value FROM raft_meta WHERE key = ?1", [key], |r| {
+                    r.get(0)
+                })
+                .optional()?,
+            )
+        })
+    }
+
+    /// Whether a machine id was removed (peer calls from it are answered `gone`).
+    pub fn machine_removed(&self, id: MachineId) -> Result<bool> {
+        self.read(|c| {
+            Ok(c.query_row(
+                "SELECT 1 FROM removed_machine WHERE id = ?1",
+                [id.to_string()],
+                |_| Ok(()),
+            )
+            .optional()?
+            .is_some())
+        })
+    }
+
+    pub fn capacity_requests(&self, page: &PageRequest) -> Result<Page<CapacityRequestRow>> {
+        let limit = db::limit(page);
+        let after = db::after(page)?;
+        self.read(|c| {
+            let mut st = c.prepare_cached(&format!(
+                "SELECT {} FROM capacity_request WHERE id > ?1 ORDER BY id LIMIT ?2",
+                capacity::ROW_COLS
+            ))?;
+            let rows = st.query_map(params![after, i64::from(limit + 1)], capacity::row)?;
+            let items = rows.collect::<rusqlite::Result<Vec<_>>>()?;
+            Ok(db::page(items, limit, |r| r.id.clone()))
+        })
+    }
+}
+
+fn to_revision(raw: (i64, String, i64)) -> Result<RevisionRow> {
+    Ok(RevisionRow {
+        id: db::u(raw.0),
+        blueprint: serde_json::from_str(&raw.1)
+            .map_err(|e| Error::internal(format!("bad stored revision: {e}")))?,
+        created_at: raw.2,
+    })
+}
+
+fn cron_row(c: &Connection, cron: &str) -> Result<CronRow> {
+    let (paused, cursor) = c
+        .query_row(
+            "SELECT paused, cursor FROM cron_state WHERE cron = ?1",
+            [cron],
+            |r| Ok((r.get::<_, i64>(0)? != 0, r.get::<_, i64>(1)?)),
+        )
+        .optional()?
+        .unwrap_or((false, 0));
+    let last = c
+        .query_row(
+            "SELECT scheduled_at, job_run FROM cron_occurrence WHERE cron = ?1
+             ORDER BY scheduled_at DESC LIMIT 1",
+            [cron],
+            |r| {
+                Ok((
+                    r.get::<_, i64>(0)?,
+                    r.get::<_, Option<String>>(1)?.map(JobRunId),
+                ))
+            },
+        )
+        .optional()?;
+    Ok(CronRow {
+        cron: cron.to_string(),
+        paused,
+        cursor,
+        last_occurrence: last,
+    })
+}
+
+fn active_runs(c: &Connection) -> Result<Vec<ActiveRun>> {
+    let mut st = c.prepare_cached(
+        "SELECT r.id, r.app, r.job, r.cron, r.scheduled_at, j.attempt, j.state, a.machine, a.started_at
+         FROM run r
+         LEFT JOIN job_run j ON j.id = r.id
+              AND j.attempt = (SELECT MAX(attempt) FROM job_run WHERE id = r.id)
+         LEFT JOIN job_attempt a ON a.id = j.id AND a.attempt = j.attempt
+         WHERE r.done = 0 ORDER BY r.id",
+    )?;
+    let rows = st.query_map([], |r| {
+        Ok((
+            r.get::<_, String>(0)?,
+            r.get::<_, String>(1)?,
+            r.get::<_, String>(2)?,
+            r.get::<_, Option<String>>(3)?,
+            r.get::<_, Option<i64>>(4)?,
+            r.get::<_, Option<i64>>(5)?,
+            r.get::<_, Option<String>>(6)?,
+            r.get::<_, Option<String>>(7)?,
+            r.get::<_, Option<i64>>(8)?,
+        ))
+    })?;
+    let mut out = Vec::new();
+    for r in rows {
+        let (id, app, job, cron, scheduled_at, attempt, state, machine, started_at) = r?;
+        out.push(ActiveRun {
+            app,
+            job,
+            run: JobRunId(id),
+            attempt: attempt.and_then(|a| u32::try_from(a).ok()).unwrap_or(0),
+            state: state
+                .as_deref()
+                .map(jobs::state_parse)
+                .unwrap_or(JobRunState::Pending),
+            machine: machine.and_then(|m| m.parse().ok()),
+            started_at,
+            cron: match (cron, scheduled_at) {
+                (Some(cron), Some(scheduled_at)) => Some(CronOccurrenceRef { cron, scheduled_at }),
+                _ => None,
+            },
+        });
+    }
+    Ok(out)
+}

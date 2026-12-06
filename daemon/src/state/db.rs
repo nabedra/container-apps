@@ -1,0 +1,536 @@
+//! Owner: A. Row helpers shared by `apply` (inside its transaction) and [`super::StateReader`].
+//! Every function takes a `&Connection` so it works on a transaction or a plain connection.
+
+use super::{ResourceRow, SecretRow, TokenRow};
+use crate::error::{Error, Result};
+use crate::types::*;
+use rusqlite::{Connection, OptionalExtension, Row, params};
+use std::net::Ipv4Addr;
+
+pub(crate) fn i(v: u64) -> i64 {
+    i64::try_from(v).unwrap_or(i64::MAX)
+}
+pub(crate) fn u(v: i64) -> u64 {
+    u64::try_from(v).unwrap_or(0)
+}
+
+/// `state_meta` counters.
+pub(crate) fn meta_get(c: &Connection, key: &str) -> Result<i64> {
+    Ok(
+        c.query_row("SELECT value FROM state_meta WHERE key = ?1", [key], |r| {
+            r.get(0)
+        })
+        .optional()?
+        .unwrap_or(0),
+    )
+}
+pub(crate) fn meta_set(c: &Connection, key: &str, value: i64) -> Result<()> {
+    c.execute(
+        "INSERT INTO state_meta (key, value) VALUES (?1, ?2)
+         ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+        params![key, value],
+    )?;
+    Ok(())
+}
+
+fn kind_from_str(s: &str) -> Result<Kind> {
+    serde_json::from_value(serde_json::Value::String(s.to_string()))
+        .map_err(|_| Error::internal(format!("bad kind {s:?} in state.db")))
+}
+
+type ResourceRaw = (String, String, String, String, i64);
+
+pub(crate) fn resource_from_row(r: &Row<'_>) -> rusqlite::Result<ResourceRaw> {
+    Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?))
+}
+
+pub(crate) fn to_resource(raw: ResourceRaw) -> Result<ResourceRow> {
+    let (kind, app, name, spec, generation) = raw;
+    Ok(ResourceRow {
+        kind: kind_from_str(&kind)?,
+        app: if app.is_empty() { None } else { Some(app) },
+        name,
+        spec: serde_json::from_str(&spec)
+            .map_err(|e| Error::internal(format!("bad resource spec in state.db: {e}")))?,
+        generation: u(generation),
+    })
+}
+
+pub(crate) const RESOURCE_COLS: &str = "kind, app, name, spec, generation";
+
+pub(crate) fn get_resource(
+    c: &Connection,
+    kind: Kind,
+    app: &str,
+    name: &str,
+) -> Result<Option<ResourceRow>> {
+    let raw = c
+        .query_row(
+            &format!(
+                "SELECT {RESOURCE_COLS} FROM resource WHERE kind = ?1 AND app = ?2 AND name = ?3"
+            ),
+            params![kind.as_str(), app, name],
+            resource_from_row,
+        )
+        .optional()?;
+    raw.map(to_resource).transpose()
+}
+
+/// Every row of `kind` (all apps), ordered by app and name.
+pub(crate) fn list_kind(c: &Connection, kind: Kind) -> Result<Vec<ResourceRow>> {
+    let mut st = c.prepare_cached(&format!(
+        "SELECT {RESOURCE_COLS} FROM resource WHERE kind = ?1 ORDER BY app, name"
+    ))?;
+    let rows = st.query_map([kind.as_str()], resource_from_row)?;
+    let mut out = Vec::new();
+    for r in rows {
+        out.push(to_resource(r?)?);
+    }
+    Ok(out)
+}
+
+pub(crate) fn list_kind_app(c: &Connection, kind: Kind, app: &str) -> Result<Vec<ResourceRow>> {
+    let mut st = c.prepare_cached(&format!(
+        "SELECT {RESOURCE_COLS} FROM resource WHERE kind = ?1 AND app = ?2 ORDER BY name"
+    ))?;
+    let rows = st.query_map(params![kind.as_str(), app], resource_from_row)?;
+    let mut out = Vec::new();
+    for r in rows {
+        out.push(to_resource(r?)?);
+    }
+    Ok(out)
+}
+
+pub(crate) fn write_resource(
+    c: &Connection,
+    kind: Kind,
+    app: &str,
+    name: &str,
+    spec: &serde_json::Value,
+    generation: u64,
+) -> Result<()> {
+    c.execute(
+        "INSERT INTO resource (kind, app, name, spec, generation) VALUES (?1, ?2, ?3, ?4, ?5)
+         ON CONFLICT(kind, app, name) DO UPDATE SET spec = excluded.spec,
+         generation = excluded.generation",
+        params![kind.as_str(), app, name, spec.to_string(), i(generation)],
+    )?;
+    Ok(())
+}
+
+pub(crate) fn delete_resource_row(c: &Connection, kind: Kind, app: &str, name: &str) -> Result<()> {
+    c.execute(
+        "DELETE FROM resource WHERE kind = ?1 AND app = ?2 AND name = ?3",
+        params![kind.as_str(), app, name],
+    )?;
+    Ok(())
+}
+
+pub(crate) fn typed<T: serde::de::DeserializeOwned>(row: &ResourceRow) -> Result<T> {
+    serde_json::from_value(row.spec.clone())
+        .map_err(|e| Error::internal(format!("bad stored {} spec: {e}", row.kind.as_str())))
+}
+
+pub(crate) fn get_typed<T: serde::de::DeserializeOwned>(
+    c: &Connection,
+    kind: Kind,
+    app: &str,
+    name: &str,
+) -> Result<Option<(T, u64)>> {
+    match get_resource(c, kind, app, name)? {
+        Some(row) => Ok(Some((typed(&row)?, row.generation))),
+        None => Ok(None),
+    }
+}
+
+pub(crate) fn settings(c: &Connection) -> Result<Option<ClusterSettings>> {
+    Ok(get_typed::<ClusterSettings>(c, Kind::Cluster, "", "cluster")?.map(|(s, _)| s))
+}
+
+pub(crate) fn current_revision(c: &Connection) -> Result<u64> {
+    let v: Option<i64> = c.query_row("SELECT MAX(id) FROM revision", [], |r| r.get(0))?;
+    Ok(v.map(u).unwrap_or(0))
+}
+
+// ───────────── machines ─────────────
+
+pub(crate) const MACHINE_COLS: &str =
+    "id, install_id, info, state, reachable, joined, token, block, changed_at";
+
+type MachineRaw = (
+    String,
+    String,
+    String,
+    String,
+    i64,
+    i64,
+    Option<String>,
+    String,
+    i64,
+);
+
+pub(crate) fn machine_from_row(r: &Row<'_>) -> rusqlite::Result<MachineRaw> {
+    Ok((
+        r.get(0)?,
+        r.get(1)?,
+        r.get(2)?,
+        r.get(3)?,
+        r.get(4)?,
+        r.get(5)?,
+        r.get(6)?,
+        r.get(7)?,
+        r.get(8)?,
+    ))
+}
+
+pub(crate) fn state_str(s: OperationalState) -> &'static str {
+    match s {
+        OperationalState::Active => "active",
+        OperationalState::Cordoned => "cordoned",
+        OperationalState::Draining => "draining",
+        OperationalState::Leaving => "leaving",
+    }
+}
+
+fn state_parse(s: &str) -> Result<OperationalState> {
+    Ok(match s {
+        "active" => OperationalState::Active,
+        "cordoned" => OperationalState::Cordoned,
+        "draining" => OperationalState::Draining,
+        "leaving" => OperationalState::Leaving,
+        _ => return Err(Error::internal(format!("bad machine state {s:?}"))),
+    })
+}
+
+pub(crate) fn to_machine(raw: MachineRaw) -> Result<MachineRecord> {
+    let (id, install_id, info, state, reachable, joined, token, block, changed_at) = raw;
+    Ok(MachineRecord {
+        id: id
+            .parse()
+            .map_err(|_| Error::internal("bad machine id in state.db"))?,
+        install_id: install_id
+            .parse()
+            .map_err(|_| Error::internal("bad install_id in state.db"))?,
+        info: serde_json::from_str(&info)
+            .map_err(|e| Error::internal(format!("bad machine info: {e}")))?,
+        state: state_parse(&state)?,
+        reachable: reachable != 0,
+        joined: joined != 0,
+        token: token.map(TokenId),
+        block: block
+            .parse()
+            .map_err(|_| Error::internal("bad block in state.db"))?,
+        changed_at: u(changed_at),
+    })
+}
+
+pub(crate) fn get_machine(c: &Connection, id: MachineId) -> Result<Option<MachineRecord>> {
+    let raw = c
+        .query_row(
+            &format!("SELECT {MACHINE_COLS} FROM machine WHERE id = ?1"),
+            [id.to_string()],
+            machine_from_row,
+        )
+        .optional()?;
+    raw.map(to_machine).transpose()
+}
+
+pub(crate) fn machines_where(
+    c: &Connection,
+    clause: &str,
+    p: &[&dyn rusqlite::ToSql],
+) -> Result<Vec<MachineRecord>> {
+    let mut st = c.prepare_cached(&format!("SELECT {MACHINE_COLS} FROM machine {clause}"))?;
+    let rows = st.query_map(p, machine_from_row)?;
+    let mut out = Vec::new();
+    for r in rows {
+        out.push(to_machine(r?)?);
+    }
+    Ok(out)
+}
+
+pub(crate) fn all_machines(c: &Connection) -> Result<Vec<MachineRecord>> {
+    machines_where(c, "ORDER BY id", &[])
+}
+
+pub(crate) fn update_machine(c: &Connection, m: &MachineRecord, log_idx: LogIndex) -> Result<()> {
+    c.execute(
+        "UPDATE machine SET info = ?2, state = ?3, reachable = ?4, joined = ?5, changed_at = ?6
+         WHERE id = ?1",
+        params![
+            m.id.to_string(),
+            serde_json::to_string(&m.info)?,
+            state_str(m.state),
+            m.reachable as i64,
+            m.joined as i64,
+            i(log_idx)
+        ],
+    )?;
+    Ok(())
+}
+
+// ───────────── allocations ─────────────
+
+pub(crate) const ALLOC_COLS: &str = "instance, machine, generation, state, status, cpu_milli, \
+     memory_bytes, digest, ip, changed_at, allocated_at";
+
+type AllocRaw = (
+    String,
+    String,
+    i64,
+    String,
+    String,
+    i64,
+    i64,
+    String,
+    String,
+    i64,
+    i64,
+);
+
+pub(crate) fn alloc_from_row(r: &Row<'_>) -> rusqlite::Result<AllocRaw> {
+    Ok((
+        r.get(0)?,
+        r.get(1)?,
+        r.get(2)?,
+        r.get(3)?,
+        r.get(4)?,
+        r.get(5)?,
+        r.get(6)?,
+        r.get(7)?,
+        r.get(8)?,
+        r.get(9)?,
+        r.get(10)?,
+    ))
+}
+
+pub(crate) fn committed_status_str(s: CommittedStatus) -> &'static str {
+    match s {
+        CommittedStatus::Scheduled => "scheduled",
+        CommittedStatus::Ready => "ready",
+        CommittedStatus::Failed => "failed",
+    }
+}
+
+pub(crate) fn to_alloc(raw: AllocRaw) -> Result<AllocationRecord> {
+    let (instance, machine, generation, state, status, cpu, mem, digest, ip, changed_at, at) = raw;
+    Ok(AllocationRecord {
+        instance: instance
+            .parse()
+            .map_err(|_| Error::internal("bad instance in state.db"))?,
+        machine: machine
+            .parse()
+            .map_err(|_| Error::internal("bad machine id in state.db"))?,
+        generation: u(generation),
+        state: match state.as_str() {
+            "stopping" => AllocationState::Stopping,
+            _ => AllocationState::Active,
+        },
+        status: match status.as_str() {
+            "ready" => CommittedStatus::Ready,
+            "failed" => CommittedStatus::Failed,
+            _ => CommittedStatus::Scheduled,
+        },
+        cpu_milli: u(cpu),
+        memory_bytes: u(mem),
+        digest: ImageDigest(digest),
+        ip: ip
+            .parse::<Ipv4Addr>()
+            .map_err(|_| Error::internal("bad allocation ip in state.db"))?,
+        changed_at: u(changed_at),
+        allocated_at: u(at),
+    })
+}
+
+/// The row of one allocation, keyed by (instance, generation).
+pub(crate) fn get_alloc(
+    c: &Connection,
+    instance: &InstanceId,
+    generation: u64,
+) -> Result<Option<AllocationRecord>> {
+    let raw = c
+        .query_row(
+            &format!("SELECT {ALLOC_COLS} FROM allocation WHERE instance = ?1 AND generation = ?2"),
+            params![instance.to_string(), i(generation)],
+            alloc_from_row,
+        )
+        .optional()?;
+    raw.map(to_alloc).transpose()
+}
+
+/// Every row of an instance (two during a stateless surge), oldest generation first.
+pub(crate) fn allocs_of_instance(
+    c: &Connection,
+    instance: &InstanceId,
+) -> Result<Vec<AllocationRecord>> {
+    allocs_where(
+        c,
+        "WHERE instance = ?1 ORDER BY generation",
+        &[&instance.to_string()],
+    )
+}
+
+pub(crate) fn allocs_where(
+    c: &Connection,
+    clause: &str,
+    p: &[&dyn rusqlite::ToSql],
+) -> Result<Vec<AllocationRecord>> {
+    let mut st = c.prepare_cached(&format!("SELECT {ALLOC_COLS} FROM allocation {clause}"))?;
+    let rows = st.query_map(p, alloc_from_row)?;
+    let mut out = Vec::new();
+    for r in rows {
+        out.push(to_alloc(r?)?);
+    }
+    Ok(out)
+}
+
+pub(crate) fn allocs_of_machine(c: &Connection, m: MachineId) -> Result<Vec<AllocationRecord>> {
+    allocs_where(
+        c,
+        "WHERE machine = ?1 ORDER BY instance, generation",
+        &[&m.to_string()],
+    )
+}
+
+/// Allocations whose instance id starts with `prefix`, which ends in `/` (`"app/"` or
+/// `"app/pod/"`). `'/' + 1` is `'0'`, so the range is exact without LIKE escaping.
+pub(crate) fn allocs_with_prefix(c: &Connection, prefix: &str) -> Result<Vec<AllocationRecord>> {
+    let end = format!("{}0", prefix.strip_suffix('/').unwrap_or(prefix));
+    allocs_where(
+        c,
+        "WHERE instance >= ?1 AND instance < ?2 ORDER BY instance, generation",
+        &[&prefix, &end],
+    )
+}
+
+pub(crate) fn delete_alloc(c: &Connection, instance: &InstanceId, generation: u64) -> Result<()> {
+    let k = instance.to_string();
+    c.execute(
+        "DELETE FROM allocation WHERE instance = ?1 AND generation = ?2",
+        params![k, i(generation)],
+    )?;
+    c.execute(
+        "DELETE FROM allocation_extra WHERE instance = ?1 AND generation = ?2",
+        params![k, i(generation)],
+    )?;
+    Ok(())
+}
+
+/// (disk_bytes, gpu) reserved by an allocation.
+pub(crate) fn alloc_extra(c: &Connection, a: &AllocationRecord) -> Result<(u64, u32)> {
+    let v: Option<(i64, i64)> = c
+        .query_row(
+            "SELECT disk_bytes, gpu FROM allocation_extra WHERE instance = ?1 AND generation = ?2",
+            params![a.instance.to_string(), i(a.generation)],
+            |r| Ok((r.get(0)?, r.get(1)?)),
+        )
+        .optional()?;
+    Ok(
+        v.map(|(d, g)| (u(d), u32::try_from(g.max(0)).unwrap_or(u32::MAX)))
+            .unwrap_or((0, 0)),
+    )
+}
+
+// ───────────── tokens, secrets ─────────────
+
+pub(crate) fn token_from_row(r: &Row<'_>) -> rusqlite::Result<TokenRow> {
+    let uses: Option<i64> = r.get(4)?;
+    Ok(TokenRow {
+        id: TokenId(r.get(0)?),
+        hash: r.get(1)?,
+        role: r.get(2)?,
+        expires_at: r.get(3)?,
+        uses_left: uses.map(|v| u32::try_from(v.max(0)).unwrap_or(u32::MAX)),
+    })
+}
+
+pub(crate) fn get_token(c: &Connection, id: &TokenId) -> Result<Option<TokenRow>> {
+    Ok(c.query_row(
+        "SELECT id, hash, role, expires_at, uses_left FROM token WHERE id = ?1",
+        [&id.0],
+        token_from_row,
+    )
+    .optional()?)
+}
+
+pub(crate) fn get_secret(c: &Connection, name: &str) -> Result<Option<SecretRow>> {
+    Ok(c.query_row(
+        "SELECT name, ciphertext, version FROM secret WHERE name = ?1",
+        [name],
+        |r| {
+            Ok(SecretRow {
+                name: r.get(0)?,
+                ciphertext: r.get(1)?,
+                version: u(r.get(2)?),
+            })
+        },
+    )
+    .optional()?)
+}
+
+pub(crate) fn secret_versions(c: &Connection) -> Result<std::collections::BTreeMap<String, u64>> {
+    let mut st = c.prepare_cached("SELECT name, version FROM secret")?;
+    let rows = st.query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, i64>(1)?)))?;
+    let mut out = std::collections::BTreeMap::new();
+    for r in rows {
+        let (n, v) = r?;
+        out.insert(n, u(v));
+    }
+    Ok(out)
+}
+
+// ───────────── events ─────────────
+
+/// Appends one event with the next sequence number (never reused, even after a trim).
+pub(crate) fn append_event(
+    c: &Connection,
+    at: Millis,
+    event_type: &str,
+    data: serde_json::Value,
+) -> Result<u64> {
+    let seq = meta_get(c, "event_seq")? + 1;
+    c.execute(
+        "INSERT INTO event (seq, type, ts, data) VALUES (?1, ?2, ?3, ?4)",
+        params![seq, event_type, at, data.to_string()],
+    )?;
+    meta_set(c, "event_seq", seq)?;
+    Ok(u(seq))
+}
+
+// ───────────── paging ─────────────
+
+pub(crate) const DEFAULT_LIMIT: u32 = 100;
+pub(crate) const MAX_LIMIT: u32 = 1000;
+
+pub(crate) fn limit(p: &PageRequest) -> u32 {
+    p.limit.unwrap_or(DEFAULT_LIMIT).clamp(1, MAX_LIMIT)
+}
+
+/// The key after which the page starts (`page_token` is the hex of the last key served).
+pub(crate) fn after(p: &PageRequest) -> Result<String> {
+    match &p.page_token {
+        None => Ok(String::new()),
+        Some(t) => hex::decode(t)
+            .ok()
+            .and_then(|b| String::from_utf8(b).ok())
+            .ok_or_else(|| Error::invalid("bad page_token")),
+    }
+}
+
+/// Builds a page from up to `limit + 1` fetched items.
+pub(crate) fn page<T>(mut items: Vec<T>, limit: u32, key: impl Fn(&T) -> String) -> Page<T> {
+    let limit = limit as usize;
+    if items.len() > limit {
+        items.truncate(limit);
+        let next = items.last().map(|t| hex::encode(key(t).as_bytes()));
+        Page {
+            items,
+            next_page_token: next,
+        }
+    } else {
+        Page {
+            items,
+            next_page_token: None,
+        }
+    }
+}

@@ -253,11 +253,14 @@ pub enum Command {
         instance: InstanceId,
         generation: u64,
         confirmed: bool,
+        /// Set on a release confirmed by a machine's report: the allocation it reported on.
+        allocated_at: Option<LogIndex>,
     },
     RecordStatus {
         instance: InstanceId,
         generation: u64,
         machine: MachineId,
+        allocated_at: LogIndex,
         status: InstanceStatus,
     },
     /// (M0) One attempt of a job run. `machine` is set once the attempt is placed.
@@ -311,6 +314,7 @@ pub enum Command {
     AckWebhook {
         webhook: String,
         cursor: u64,
+        dead_letter: Option<DeadLetter>,
     },
     TrimEvents {
         before: u64,
@@ -331,6 +335,13 @@ pub enum Command {
     // A: extend here (backup/restore, cluster settings)
     // C: extend here (job cancel, autoscaling requests)
     // F: extend here
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct DeadLetter {
+    pub seq: u64,
+    pub attempts: u32,
+    pub error: String,
 }
 
 /// (M0) Which cron occurrence a job run belongs to.
@@ -1037,6 +1048,8 @@ pub struct AllocationRecord {
     /// machine's block. Stored in the `allocation.ip` column (contract extension).
     pub ip: Ipv4Addr,
     pub changed_at: LogIndex,
+    /// Log index of the `Allocate` entry that created this row; names the allocation (A16).
+    pub allocated_at: LogIndex,
 }
 
 // ───────────────────────────── events ─────────────────────────────
@@ -1093,6 +1106,7 @@ pub mod event_type {
 pub mod labels {
     pub const ALLOC: &str = "nca.alloc";
     pub const GENERATION: &str = "nca.generation";
+    pub const ALLOCATED_AT: &str = "nca.allocated_at";
     /// `instance`, `job` or `hook`.
     pub const OP: &str = "nca.op";
 }
@@ -1334,6 +1348,8 @@ pub struct ViewDelta {
 pub struct InstanceReport {
     pub instance: InstanceId,
     pub generation: u64,
+    /// The `allocated_at` of the view row this report is about (A16).
+    pub allocated_at: LogIndex,
     pub status: InstanceStatus,
     pub message: Option<String>,
     /// The machine removed the container of a stopping allocation (`Release { confirmed }`).
