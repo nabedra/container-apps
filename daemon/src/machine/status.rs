@@ -7,12 +7,14 @@
 //! commands (a non-leader voter forwards through `RaftHandle::propose`) and hands usage to
 //! the leader's metrics.
 //!
-//! The queue holds at most one report per instance (the latest wins), so it is bounded by
-//! the number of instances on the machine.
+//! Reports are kept per allocation, named by instance, generation and `allocated_at` (A16),
+//! so two generations of one instance on this machine are reported independently. The
+//! queue holds at most one report per allocation (the latest wins), so it is bounded by the
+//! number of allocations on the machine.
 
+use crate::Result;
 use crate::types::*;
-use crate::{Error, ErrorCode, Result};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 use tokio::sync::Notify;
@@ -20,12 +22,25 @@ use tokio::sync::Notify;
 /// Reports per request.
 const BATCH: usize = 500;
 
+/// Instance, generation, `allocated_at`.
+type Key = (InstanceId, u64, LogIndex);
+
+fn key(r: &InstanceReport) -> Key {
+    (r.instance.clone(), r.generation, r.allocated_at)
+}
+
+/// `pending_report.instance` is the table's primary key, so a row is stored under the full
+/// allocation key to keep two generations of one instance apart.
+fn row_key(r: &InstanceReport) -> String {
+    format!("{}#{}#{}", r.instance, r.generation, r.allocated_at)
+}
+
 #[derive(Default)]
 struct Pending {
     /// Not yet acknowledged by a voter.
-    queue: BTreeMap<InstanceId, InstanceReport>,
-    /// The last status reported per instance, resent on the resync.
-    latest: BTreeMap<InstanceId, InstanceReport>,
+    queue: BTreeMap<Key, InstanceReport>,
+    /// The last status reported per allocation, resent on the resync.
+    latest: BTreeMap<Key, InstanceReport>,
     resync: bool,
 }
 
@@ -48,9 +63,11 @@ impl StatusSender {
                 })
                 .unwrap_or_default();
             for body in rows {
+                // A report from before `allocated_at` existed does not parse and is dropped:
+                // it could not name its allocation (A16).
                 if let Ok(r) = serde_json::from_str::<InstanceReport>(&body) {
-                    pending.latest.insert(r.instance.clone(), r.clone());
-                    pending.queue.insert(r.instance.clone(), r);
+                    pending.latest.insert(key(&r), r.clone());
+                    pending.queue.insert(key(&r), r);
                 }
             }
         }
@@ -62,31 +79,36 @@ impl StatusSender {
 
     /// Queues a report; the send loop delivers it.
     pub fn report(&self, report: InstanceReport) {
+        let k = key(&report);
         if let Ok(mut p) = self.inner.lock() {
-            if p.latest.get(&report.instance) == Some(&report)
-                && !p.queue.contains_key(&report.instance)
-            {
+            if p.latest.get(&k) == Some(&report) && !p.queue.contains_key(&k) {
                 return;
             }
-            p.latest.insert(report.instance.clone(), report.clone());
-            p.queue.insert(report.instance.clone(), report);
+            p.latest.insert(k.clone(), report.clone());
+            p.queue.insert(k, report);
         }
         self.notify.notify_one();
     }
 
-    /// The last status reported for an instance.
-    pub fn last(&self, instance: &InstanceId) -> Option<InstanceReport> {
+    /// The last status reported for an allocation.
+    pub fn last(
+        &self,
+        instance: &InstanceId,
+        generation: u64,
+        allocated_at: LogIndex,
+    ) -> Option<InstanceReport> {
+        let k = (instance.clone(), generation, allocated_at);
         self.inner
             .lock()
             .ok()
-            .and_then(|p| p.latest.get(instance).cloned())
+            .and_then(|p| p.latest.get(&k).cloned())
     }
 
-    /// Forgets instances that are neither listed in `keep` nor waiting for an ack.
-    pub fn retain(&self, keep: &dyn Fn(&InstanceId) -> bool) {
+    /// Forgets allocations that are neither listed in `keep` nor waiting for an ack.
+    pub fn retain(&self, keep: &dyn Fn(&InstanceId, u64, LogIndex) -> bool) {
         if let Ok(mut p) = self.inner.lock() {
             let Pending { queue, latest, .. } = &mut *p;
-            latest.retain(|i, _| keep(i) || queue.contains_key(i));
+            latest.retain(|k, _| keep(&k.0, k.1, k.2) || queue.contains_key(k));
         }
     }
 
@@ -98,7 +120,7 @@ impl StatusSender {
                 .filter_map(|r| {
                     serde_json::to_string(r)
                         .ok()
-                        .map(|b| (r.instance.to_string(), r.generation, b))
+                        .map(|b| (row_key(r), r.generation, b))
                 })
                 .collect(),
             Err(_) => return,
@@ -165,17 +187,24 @@ pub async fn send_loop(
 
         if tokio::time::Instant::now() >= resync_at {
             resync_at = tokio::time::Instant::now() + jittered(ctx.cfg.resync_interval);
-            let listed: Vec<InstanceId> = ctx
+            let listed: BTreeSet<Key> = ctx
                 .view
                 .current()
                 .map(|v| {
                     v.allocations
                         .iter()
-                        .map(|a| a.record.instance.clone())
+                        .map(|a| {
+                            (
+                                a.record.instance.clone(),
+                                a.record.generation,
+                                a.record.allocated_at,
+                            )
+                        })
                         .collect()
                 })
                 .unwrap_or_default();
-            sender.retain(&|i| listed.contains(i));
+            sender.retain(&|i, g, at| listed.contains(&(i.clone(), g, at)));
+            // Usage is per container; with two generations listed it goes to the newer.
             let usage: BTreeMap<InstanceId, Usage> = super::metrics(&ctx)
                 .await
                 .unwrap_or_default()
@@ -185,7 +214,7 @@ pub async fn send_loop(
                 let all: Vec<InstanceReport> = p.latest.values().cloned().collect();
                 for mut r in all {
                     r.usage = usage.get(&r.instance).copied();
-                    p.queue.insert(r.instance.clone(), r);
+                    p.queue.insert(key(&r), r);
                 }
                 p.resync = true;
             }
@@ -218,24 +247,21 @@ pub async fn send_loop(
         match tokio::time::timeout(ctx.cfg.propose_timeout + Duration::from_secs(5), call).await {
             Ok(Ok(ack)) => {
                 if let Ok(mut p) = sender.inner.lock() {
-                    for (instance, generation) in ack.committed {
-                        let Some(sent) = batch.iter().find(|r| r.instance == instance) else {
-                            continue;
-                        };
-                        if sent.generation != generation {
-                            continue;
-                        }
+                    let acked: BTreeSet<(InstanceId, u64)> = ack.committed.into_iter().collect();
+                    // The ack names (instance, generation); `ingest` withholds a pair while
+                    // any report for it in the request is unsettled, so every sent report
+                    // with an acked pair is final.
+                    for sent in batch
+                        .iter()
+                        .filter(|r| acked.contains(&(r.instance.clone(), r.generation)))
+                    {
+                        let k = key(sent);
                         // Only drop what was sent: a newer report queued meanwhile stays.
-                        let same = p.queue.get(&instance).is_some_and(|q| {
-                            q.status == sent.status
-                                && q.removed == sent.removed
-                                && q.generation == sent.generation
-                        });
-                        if same {
-                            p.queue.remove(&instance);
+                        if p.queue.get(&k) == Some(sent) {
+                            p.queue.remove(&k);
                         }
                         if sent.removed {
-                            p.latest.remove(&instance);
+                            p.latest.remove(&k);
                         }
                     }
                     if p.queue.is_empty() {
@@ -246,7 +272,7 @@ pub async fn send_loop(
             }
             Ok(Err(e)) => {
                 next_voter += 1;
-                if e.code != ErrorCode::Gone {
+                if e.code != crate::ErrorCode::Gone {
                     tracing::debug!(voter = %addr, "status report failed: {e}");
                 }
             }
@@ -272,7 +298,8 @@ fn committable(status: InstanceStatus) -> bool {
     )
 }
 
-/// Voter side of `POST /peer/v1/status`. `apply` ignores stale generations and repeats.
+/// Voter side of `POST /peer/v1/status`. `apply` ignores a report whose allocation
+/// (instance, generation, machine, `allocated_at`) is not the current row, and repeats.
 /// The caller (the peer API) has checked that `report.machine` is the machine on the
 /// client certificate.
 pub async fn ingest(
@@ -280,8 +307,15 @@ pub async fn ingest(
     metrics: &std::sync::Mutex<crate::scaling::Metrics>,
     report: StatusReport,
 ) -> Result<StatusAck> {
-    let mut ack = StatusAck::default();
+    let mut settled: Vec<(InstanceId, u64)> = Vec::new();
+    let mut unsettled: BTreeSet<(InstanceId, u64)> = BTreeSet::new();
+    let mut stopped: Option<crate::Error> = None;
     for r in report.instances {
+        let pair = (r.instance.clone(), r.generation);
+        if stopped.is_some() {
+            unsettled.insert(pair);
+            continue;
+        }
         if let Some(u) = r.usage {
             if let Ok(mut m) = metrics.lock() {
                 m.usage.insert(r.instance.clone(), u);
@@ -292,29 +326,43 @@ pub async fn ingest(
                 instance: r.instance.clone(),
                 generation: r.generation,
                 confirmed: true,
+                allocated_at: Some(r.allocated_at),
             }
         } else if committable(r.status) {
             Command::RecordStatus {
                 instance: r.instance.clone(),
                 generation: r.generation,
                 machine: report.machine,
+                allocated_at: r.allocated_at,
                 status: r.status,
             }
         } else {
-            ack.committed.push((r.instance, r.generation));
+            settled.push(pair);
             continue;
         };
         match raft.propose(command, None).await {
             // Committed, or rejected by apply (stale or repeated): either way final.
-            Ok(_) => ack.committed.push((r.instance, r.generation)),
+            Ok(_) => settled.push(pair),
             Err(e) => {
-                if ack.committed.is_empty() {
-                    return Err(e);
-                }
-                // The machine resends what is not acknowledged.
-                tracing::debug!("status ingest stopped early: {e}");
-                break;
+                unsettled.insert(pair);
+                stopped = Some(e);
             }
+        }
+    }
+    if settled.is_empty() {
+        if let Some(e) = stopped {
+            return Err(e);
+        }
+    } else if let Some(e) = &stopped {
+        // The machine resends what is not acknowledged.
+        tracing::debug!("status ingest stopped early: {e}");
+    }
+    // An ack names (instance, generation) only: withhold a pair while any report for it is
+    // unsettled, so the machine never drops an unsettled report of another allocation.
+    let mut ack = StatusAck::default();
+    for pair in settled {
+        if !unsettled.contains(&pair) && !ack.committed.contains(&pair) {
+            ack.committed.push(pair);
         }
     }
     Ok(ack)

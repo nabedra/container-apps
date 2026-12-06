@@ -121,6 +121,7 @@ fn report(
     InstanceReport {
         instance: alloc.record.instance.clone(),
         generation: alloc.record.generation,
+        allocated_at: alloc.record.allocated_at,
         status,
         message,
         removed: false,
@@ -240,9 +241,12 @@ async fn watch(ctx: super::MachineContext, alloc: ViewAllocation, id: ContainerI
     }
 }
 
-/// Supervises one watcher per running container of a listed active allocation.
+/// Supervises one watcher per running container of a listed active allocation. Watchers are
+/// keyed by the allocation (instance, generation, `allocated_at`, A16) and the container, so
+/// two generations of one instance on this machine are probed independently.
 pub async fn run(ctx: super::MachineContext, mut shutdown: tokio::sync::watch::Receiver<bool>) {
-    let mut watchers: HashMap<(InstanceId, u64, ContainerId), tokio::task::JoinHandle<()>> =
+    use super::reconciler::AllocKey;
+    let mut watchers: HashMap<(AllocKey, ContainerId), tokio::task::JoinHandle<()>> =
         HashMap::new();
     let tick = ctx
         .cfg
@@ -258,16 +262,13 @@ pub async fn run(ctx: super::MachineContext, mut shutdown: tokio::sync::watch::R
                 .iter()
                 .filter(|c| c.state == ContainerState::Running)
             {
-                let (Some(i), Some(g)) = (c.alloc(), c.generation()) else {
+                let Some(k) = AllocKey::of_container(c) else {
                     continue;
                 };
-                if let Some(a) = view.allocations.iter().find(|a| {
-                    a.record.instance == i
-                        && a.record.generation == g
-                        && a.record.state == AllocationState::Active
-                        && a.job.is_none()
-                }) {
-                    wanted.insert((i, g, c.id.clone()), a.clone());
+                if let Some(a) = super::reconciler::row(&view, &k)
+                    .filter(|a| a.record.state == AllocationState::Active && a.job.is_none())
+                {
+                    wanted.insert((k, c.id.clone()), a.clone());
                 }
             }
             watchers.retain(|k, h| {
@@ -279,7 +280,7 @@ pub async fn run(ctx: super::MachineContext, mut shutdown: tokio::sync::watch::R
             });
             for (k, a) in wanted {
                 if !watchers.contains_key(&k) {
-                    let h = tokio::spawn(watch(ctx.clone(), a, k.2.clone()));
+                    let h = tokio::spawn(watch(ctx.clone(), a, k.1.clone()));
                     watchers.insert(k, h);
                 }
             }

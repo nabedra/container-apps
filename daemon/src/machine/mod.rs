@@ -135,14 +135,23 @@ async fn feed(ctx: MachineContext, mut shutdown: tokio::sync::watch::Receiver<bo
     }
 }
 
-/// The container of `instance` at its listed generation (else the newest one on its labels).
+/// The container of `instance` for the API: during a rolling update two allocations of one
+/// instance may be listed here; prefer a container whose labels name a listed active
+/// allocation (exact key, A16), then a running one, then the newest generation.
 async fn container_of(ctx: &MachineContext, instance: &InstanceId) -> Result<ContainerStatus> {
-    let listed = ctx.view.current().and_then(|v| {
-        v.allocations
-            .iter()
-            .find(|a| &a.record.instance == instance)
-            .map(|a| a.record.generation)
-    });
+    let listed: std::collections::BTreeSet<reconciler::AllocKey> = ctx
+        .view
+        .current()
+        .map(|v| {
+            v.allocations
+                .iter()
+                .filter(|a| {
+                    &a.record.instance == instance && a.record.state == AllocationState::Active
+                })
+                .map(reconciler::AllocKey::of)
+                .collect()
+        })
+        .unwrap_or_default();
     let mut matching: Vec<ContainerStatus> = ctx
         .runtime
         .list()
@@ -152,7 +161,7 @@ async fn container_of(ctx: &MachineContext, instance: &InstanceId) -> Result<Con
         .collect();
     matching.sort_by_key(|c| {
         (
-            listed.is_some() && c.generation() == listed,
+            reconciler::AllocKey::of_container(c).is_some_and(|k| listed.contains(&k)),
             c.state == ContainerState::Running,
             c.generation(),
         )

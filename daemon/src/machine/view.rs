@@ -441,12 +441,15 @@ pub fn merge(view: &mut View, delta: ViewDelta) {
     if delta.to <= view.cursor || delta.from != view.cursor {
         return;
     }
+    // An allocation is named by instance, generation and `allocated_at` (A16); two
+    // generations of one instance may be listed at once. (Voters send full views only, so
+    // `removed_allocations`, which names instances, is not produced.)
     for a in delta.upsert_allocations {
-        match view
-            .allocations
-            .iter_mut()
-            .find(|x| x.record.instance == a.record.instance)
-        {
+        match view.allocations.iter_mut().find(|x| {
+            x.record.instance == a.record.instance
+                && x.record.generation == a.record.generation
+                && x.record.allocated_at == a.record.allocated_at
+        }) {
             Some(x) => *x = a,
             None => view.allocations.push(a),
         }
