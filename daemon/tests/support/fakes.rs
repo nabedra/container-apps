@@ -227,6 +227,17 @@ impl FakeWorld {
         }
         n
     }
+    /// The machine loses power: every container on it stops (they stay, exited, and are
+    /// not restarted: restart policy `no`).
+    pub fn power_off(&self, machine: usize) {
+        let mut st = self.st.lock().unwrap();
+        for c in st.containers.values_mut() {
+            if c.machine == machine && c.running() {
+                c.state = ContainerState::Exited;
+                c.exit_code = Some(137);
+            }
+        }
+    }
     /// Every runtime call on `machine` fails while down (Docker unreachable).
     pub fn set_down(&self, machine: usize, down: bool) {
         let mut st = self.st.lock().unwrap();
