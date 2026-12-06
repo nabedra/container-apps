@@ -16,6 +16,11 @@ PACKAGE = "nabedra_container_apps"
 DISTRIBUTION = "nabedra-container-apps"
 
 
+class InstallEnvironment(EnvBuilder):
+    def post_setup(self, context):
+        self.python = context.env_exe
+
+
 def verify_artifacts(artifacts):
     wheel, = artifacts.glob("*.whl")
     sdist, = artifacts.glob("*.tar.gz")
@@ -41,12 +46,12 @@ def verify_artifacts(artifacts):
 def install_distributions(artifacts, wheelhouse, workspace):
     wheel, sdist = verify_artifacts(artifacts)
     script = Path(__file__).resolve()
-    env_builder = EnvBuilder(with_pip=True, clear=True)
+    env_builder = InstallEnvironment(with_pip=True, clear=True)
     installed = []
     for variant, artifact in (("wheel", wheel), ("sdist", sdist)):
         directory = workspace / variant
         env_builder.create(directory)
-        executable = env_builder.ensure_directories(directory).env_exe
+        executable = env_builder.python
 
         def run(*args, capture=False):
             return subprocess.run([executable, *args], cwd=workspace, check=True, text=True,
@@ -64,12 +69,14 @@ def install_distributions(artifacts, wheelhouse, workspace):
         pip("list")
         files = run("-I", str(script), "--inspect", capture=True).stdout
         installed.append(files)
+        if variant == "wheel":
+            installed_wheel_python = executable
         print(f"{variant} installed inventory:\n{files}", end="", flush=True)
     assert installed[0] == installed[1], "the wheel and sdist installed different SDK module files"
     env = os.environ.copy()
     env.pop("PYTHONPATH", None)
     subprocess.run(
-        [env_builder.ensure_directories(workspace / "wheel").env_exe, "-m", "unittest", "discover",
+        [installed_wheel_python, "-m", "unittest", "discover",
          "-s", str(script.parent), "-p", "test_review_*.py", "-v"],
         cwd=workspace, env=env, check=True, timeout=480,
     )
