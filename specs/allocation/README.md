@@ -24,23 +24,23 @@ cfg (same settings as its baseline, every property listed).
 | A01 | `AllInstancesRunning` | W | stateless | reached | `witnesses/all_instances_running` (8) |
 | A02 | `G05_NoOverCapacity` | S | stateless | baseline not finished | `no_capacity_check_in_apply` (4) |
 | A03 | `NoAllocationOnIneligibleMachine` | S (action) | stateless | baseline not finished | `no_eligibility_check_in_apply` (4) |
-| A04 | `G06_IsolationHeld` | S | isolation | baseline not run | `no_isolation_check_in_apply` (BATCH2) |
+| A04 | `G06_IsolationHeld` | S | isolation | baseline not run | `no_isolation_check_in_apply` (4) |
 | A05 | `G04_SingleOwner` | S | stateless | baseline not finished | `no_owner_check_in_apply` (4) |
 | A06 | `G08_NoDuplicateContainer` | S | stateless | baseline not finished | `adopt_running_only` (6) |
 | A07 | `G04_SingleOwner` | S | stateless | as A05 | as A05 |
 | A07 | `StaleCopyEventuallyRemoved` | L | live-a07 | not run (size) | `keep_unlisted_containers` (not run) |
-| A08 | `G07_NoConcurrentStatefulWriter` | S | stateful | baseline not run | `force_while_running` (BATCH2) |
+| A08 | `G07_NoConcurrentStatefulWriter` | S | stateful | baseline not run | `force_while_running` (8) |
 | A09 | `ViewNeverRunsReleasedAllocation` | S (action) | stateless | baseline not finished | `no_cursor_check` (not reached in the time box) |
 | A10 | `NoStopWithoutCommit` | S (action) | stateless | baseline not finished | `clear_view_without_quorum` (6) |
 | A11 | `PendingEventuallyRuns` | L | live-a11 | not run (size) | `no_repropose_after_reject` (not run) |
 | A12 | `OneCapacityEventPerShortage` | S | stateless | baseline not finished | `no_shortage_dedupe` (5) |
-| A13 | `G22_OneDigestPerGeneration` | S | stateful | baseline not run | `pull_by_tag` (BATCH2) |
-| A13 | `AtMostOneSurge` | S | surge | baseline not run | `surge_all` (BATCH2) |
-| A13 | `OneCopyPerStatefulOrdinal` | S | stateful | baseline not run | `retry_without_reread` (BATCH2) |
+| A13 | `G22_OneDigestPerGeneration` | S | stateful | baseline not run | `pull_by_tag` (5) |
+| A13 | `AtMostOneSurge` | S | surge | baseline not run | `surge_all` (not reached in 80 s: 1,067,067 states, depth 9) |
+| A13 | `OneCopyPerStatefulOrdinal` | S | stateful | baseline not run | `retry_without_reread`: with every property listed it broke `ViewNeverRunsReleasedAllocation` first (8); with only its own property, not reached in 170 s (3,751,379 states, depth 9) |
 | A14 | `DependsOnOrder` | S (action) | stateless | baseline not finished | `ignore_depends_on` (4) |
-| A15 | `NoLeakedReservation` | S | stateful | baseline not run | `force_keeps_rows` (BATCH2) |
+| A15 | `NoLeakedReservation` | S | stateful | baseline not run | `force_keeps_rows` (4) |
 | A15 | `FailedStartEventuallyRetried` | L | live-a15 | not run (size) | `no_start_retry`, `reallocate_only_running` (not run) |
-| A16 | `StatusOnlyForCurrentAllocation` | S | stateless | **design bug found**, fix modelled; baseline not finished | `status_by_instance` (9); `prefix_report_names_allocation` (11, the baseline run before the fix) |
+| A16 | `StatusOnlyForCurrentAllocation` | S | stateless | **design bug found**, fix modelled; baseline not finished | `status_by_instance` (9); `prefix_report_names_allocation` (11 in the baseline run before the fix; its own cfg was not reached in 110 s) |
 | A17 | `ReallocateOnlyWhenCommittedUnreachable` | S (action) | stateless | baseline not finished | `realloc_on_hint` (4) |
 | A18 | `NoPhysicalOverCommit` | S | stateless | baseline not finished | `start_before_remove` (not reached in 110 s) |
 
@@ -56,8 +56,8 @@ baselines, none in liveness), every fault budget at 1 (`MaxLeaderChanges`, `MaxC
 |---|---|---|
 | `Allocation.cfg` | `web` depends_on `db`, one slot per machine, no update, no scale, no operator change | Not finished. First version: 2,924,074 distinct states at depth 9 after 4 min, queue 2.2 M and growing. After pass 1: 1,947,653 at depth 11 after 3 min, queue 1.18 M growing. After pass 2 (and the design-bug fix): 2,603,166 at depth 12 after 5 min, queue 1.48 M growing. Killed. |
 | `Allocation.isolation.cfg` | `x` (app `a`, `app` isolation), `y` (app `b`, `pod` isolation), two slots per machine | Not run (same fault set; expected the same size) |
-| `Allocation.stateful.cfg` | `s0`, `s1` stateful, update to gen 2, one tag push, `s1` scaled down then up, one operator change, one forced removal | Not run |
-| `Allocation.surge.cfg` | `w0`, `w1` stateless, update to gen 2, one tag push, `w1` scaled down then up | Not run |
+| `Allocation.stateful.cfg` | `s0`, `s1` stateful, update to gen 2, one tag push, `s1` scaled down then up, one operator change, one forced removal | Not run as a baseline. A mutant run at its settings reached 1,179,985 distinct states at depth 8 in one minute, queue 968,238 |
+| `Allocation.surge.cfg` | `w0`, `w1` stateless, update to gen 2, one tag push, `w1` scaled down then up | Not run as a baseline. A mutant run at its settings reached 1,067,067 distinct states at depth 9 in one minute, queue 823,635 |
 | `Allocation.live-a07/a11/a15.cfg` | stateless workload, no symmetry | Not run: the safety baseline with symmetry does not fit |
 
 The size comes from the product of eight one-shot faults (each one at any point, on any of three machines),
