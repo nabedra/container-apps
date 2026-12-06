@@ -115,6 +115,9 @@ struct RaftInner {
     /// configuration under this lock (Membership spec: commit-time re-check).
     membership_lock: tokio::sync::Mutex<()>,
     watcher: std::sync::Mutex<Option<tokio::task::JoinHandle<()>>>,
+    /// A fresh member's timer starts when it first receives log state. Once started,
+    /// the timer stays on through promotions and demotions.
+    ticker: std::sync::OnceLock<()>,
 }
 
 /// The leader's answer to `POST /peer/v1/propose`: the `Response` of `apply` and the log
@@ -168,6 +171,9 @@ impl RaftHandle {
     ) -> Result<RaftHandle> {
         std::fs::create_dir_all(&cfg.data_dir)?;
         let log = LogStore::open(&cfg.raft_db())?;
+        // Existing replicas can need to recover or campaign before receiving any RPC.
+        let initially_active =
+            initialize || store.reader().applied() != 0 || log.has_recovery_state().await?;
         let machine = StateMachine::open(store.clone(), log.clone(), cfg.data_dir.clone()).await?;
         let removed = machine.removed.clone();
         let network = net::Network {
@@ -188,6 +194,7 @@ impl RaftHandle {
         let config = openraft::Config {
             cluster_name: "nca".to_string(),
             heartbeat_interval: ms(cfg.raft_heartbeat),
+            enable_tick: initially_active,
             election_timeout_min: ms(cfg.election_timeout_min),
             election_timeout_max: ms(cfg.election_timeout_max),
             snapshot_policy: openraft::SnapshotPolicy::LogsSinceLast(
@@ -233,6 +240,11 @@ impl RaftHandle {
             removed,
             membership_lock: tokio::sync::Mutex::new(()),
             watcher: std::sync::Mutex::new(None),
+            ticker: if initially_active {
+                std::sync::OnceLock::from(())
+            } else {
+                std::sync::OnceLock::new()
+            },
         });
         let watcher = tokio::spawn(watch_metrics(Arc::downgrade(&inner)));
         if let Ok(mut w) = inner.watcher.lock() {
@@ -243,6 +255,12 @@ impl RaftHandle {
 
     pub fn me(&self) -> MachineId {
         MachineId(self.inner.me)
+    }
+
+    fn activate_ticker(&self) {
+        self.inner
+            .ticker
+            .get_or_init(|| self.inner.raft.runtime_config().tick(true));
     }
 
     /// This daemon's keep-alive peer connections (mutual TLS with its machine certificate).
@@ -883,6 +901,10 @@ impl RaftHandle {
         let fatal = |e: RaftError<TypeConfig>| Error::unavailable(format!("raft: {e}"));
         let resp = match env.body {
             net::RpcRequest::Append(req) if *req.vote.leader_id().node_id() == from.0 => {
+                // Start timing before OpenRaft can install membership from this log.
+                if !req.entries.is_empty() {
+                    self.activate_ticker();
+                }
                 let t = std::time::Instant::now();
                 let r = raft.append_entries(req).await.map_err(fatal)?;
                 crate::probe::RPC_APPEND_IN.since(t);
@@ -897,6 +919,7 @@ impl RaftHandle {
             net::RpcRequest::Snapshot { vote, meta, data }
                 if *vote.leader_id().node_id() == from.0 =>
             {
+                self.activate_ticker();
                 let snap = Snapshot {
                     meta,
                     snapshot: data,

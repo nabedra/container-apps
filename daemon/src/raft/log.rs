@@ -43,6 +43,26 @@ impl LogStore {
         })
     }
 
+    /// Persistent evidence that a Raft instance may already have taken part in the group.
+    pub(crate) async fn has_recovery_state(&self) -> io::Result<bool> {
+        self.with(|conn| {
+            conn.query_row(
+                "SELECT EXISTS(SELECT 1 FROM log)
+                     OR EXISTS(SELECT 1 FROM meta WHERE key IN (?1, ?2, ?3, ?4, ?5, ?6))",
+                rusqlite::params![
+                    META_VOTE,
+                    META_COMMITTED,
+                    META_PURGED,
+                    META_SNAPSHOT,
+                    META_SM_APPLIED,
+                    META_SM_MEMBERSHIP,
+                ],
+                |row| row.get(0),
+            )
+        })
+        .await
+    }
+
     /// Runs `f` on the connection on the blocking pool.
     pub(crate) async fn with<T: Send + 'static>(
         &self,
