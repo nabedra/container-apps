@@ -11,11 +11,25 @@
 
 pub mod schema;
 
+mod alloc;
+mod apply;
+mod blueprint;
+pub mod capacity;
+mod db;
+mod jobs;
+mod machines;
+mod read;
+
+pub use blueprint::{PlanChange, plan_blueprint};
+pub use capacity::{CapacityCommand, CapacityRequestRow};
+pub use read::DeadLetterRow;
+
 use crate::Result;
+use crate::error::{Error, ErrorCode};
 use crate::types::*;
 use std::collections::BTreeMap;
-use std::path::Path;
-use std::sync::{Arc, Mutex};
+use std::path::{Path, PathBuf};
+use std::sync::{Arc, Mutex, MutexGuard};
 use tokio::sync::watch;
 
 /// Validates and applies one committed entry inside `tx`, writes `applied.log_idx = log_idx`,
@@ -24,8 +38,43 @@ use tokio::sync::watch;
 /// `applied` update. Idempotency: if `entry.idempotency` names a stored key with the same
 /// request hash, returns `Outcome::Replayed`; a different hash is `conflict`; otherwise the
 /// response is stored with the key.
+///
+/// An `Err` with code `unavailable` is a local storage fault, never a rejection: the caller
+/// ([`StateStore::apply_entries`]) rolls the transaction back and fails the batch.
 pub fn apply(tx: &rusqlite::Transaction<'_>, log_idx: LogIndex, entry: &Entry) -> Response {
-    todo!("A: apply")
+    let response = apply::run(tx, log_idx, entry);
+    if let Err(e) = write_applied(tx, log_idx) {
+        return Err(e);
+    }
+    response
+}
+
+fn write_applied(c: &rusqlite::Connection, log_idx: LogIndex) -> Result<()> {
+    c.execute(
+        "INSERT INTO applied (id, log_idx) VALUES (1, ?1)
+         ON CONFLICT(id) DO UPDATE SET log_idx = excluded.log_idx",
+        [db::i(log_idx)],
+    )?;
+    Ok(())
+}
+
+fn read_applied(c: &rusqlite::Connection) -> Result<LogIndex> {
+    use rusqlite::OptionalExtension;
+    let v: Option<i64> = c
+        .query_row("SELECT log_idx FROM applied WHERE id = 1", [], |r| r.get(0))
+        .optional()?;
+    Ok(v.map(db::u).unwrap_or(0))
+}
+
+fn lock(m: &Mutex<rusqlite::Connection>) -> Result<MutexGuard<'_, rusqlite::Connection>> {
+    m.lock()
+        .map_err(|_| Error::internal("state.db connection lock poisoned"))
+}
+
+fn open_conn(path: &Path) -> Result<rusqlite::Connection> {
+    let conn = rusqlite::Connection::open(path)?;
+    conn.execute_batch(schema::PRAGMAS)?;
+    Ok(conn)
 }
 
 /// The state machine's store, owned by the Raft state machine (A). Opens `state.db` with
@@ -34,28 +83,197 @@ pub fn apply(tx: &rusqlite::Transaction<'_>, log_idx: LogIndex, entry: &Entry) -
 pub struct StateStore {
     pub(crate) conn: Arc<Mutex<rusqlite::Connection>>,
     applied: Arc<watch::Sender<LogIndex>>,
+    /// A second connection for readers, so WAL readers never wait on the writer.
+    read_conn: Arc<Mutex<rusqlite::Connection>>,
+    path: PathBuf,
 }
 
 impl StateStore {
     pub fn open(path: &Path) -> Result<StateStore> {
-        todo!("A")
+        let conn = open_conn(path)?;
+        conn.execute_batch(schema::STATE_DB)?;
+        let applied = read_applied(&conn)?;
+        let read_conn = open_conn(path)?;
+        let (tx, _rx) = watch::channel(applied);
+        Ok(StateStore {
+            conn: Arc::new(Mutex::new(conn)),
+            applied: Arc::new(tx),
+            read_conn: Arc::new(Mutex::new(read_conn)),
+            path: path.to_path_buf(),
+        })
     }
+
     /// Applies a batch of committed entries, one transaction each, and publishes the new
-    /// applied index to every [`StateReader::changes`] receiver.
+    /// applied index to every [`StateReader::changes`] receiver. An entry at or below the
+    /// applied index is skipped (answered `Ignored`). A storage fault stops the batch with
+    /// `Err`: the entries before it stay applied, the failing one is rolled back.
     pub fn apply_entries(&self, entries: &[(LogIndex, Entry)]) -> Result<Vec<Response>> {
-        todo!("A")
+        let mut out = Vec::with_capacity(entries.len());
+        let mut result = Ok(());
+        {
+            let mut conn = lock(&self.conn)?;
+            for (idx, entry) in entries {
+                match apply_one(&mut conn, *idx, Some(entry), &[]) {
+                    Ok(r) => out.push(r.unwrap_or(Ok(Outcome::Ignored))),
+                    Err(e) => {
+                        result = Err(e);
+                        break;
+                    }
+                }
+            }
+        }
+        self.publish()?;
+        result.map(|_| out)
     }
-    /// `VACUUM INTO path`: snapshots and `nca cluster backup`.
+
+    /// For the Raft state machine: applies `entry` (None for a blank or membership entry) and
+    /// writes `meta` (for example `last_applied`, `membership`) into `raft_meta` in the same
+    /// transaction as `applied.log_idx`, then publishes. Returns the entry's response.
+    pub fn apply_raft_entry(
+        &self,
+        log_idx: LogIndex,
+        entry: Option<&Entry>,
+        meta: &[(&str, Vec<u8>)],
+    ) -> Result<Option<Response>> {
+        let r = {
+            let mut conn = lock(&self.conn)?;
+            apply_one(&mut conn, log_idx, entry, meta)?
+        };
+        self.publish()?;
+        Ok(r)
+    }
+
+    /// Records the Raft voter set (machine ids) and OpenRaft's membership blob at `log_idx`.
+    /// The capacity rule reads the voters (a voter is never a scale-down candidate).
+    pub fn record_membership(
+        &self,
+        log_idx: LogIndex,
+        voters: &[MachineId],
+        blob: &[u8],
+    ) -> Result<()> {
+        let voters = serde_json::to_vec(voters)?;
+        self.apply_raft_entry(
+            log_idx,
+            None,
+            &[("voters", voters), ("membership", blob.to_vec())],
+        )?;
+        Ok(())
+    }
+
+    fn publish(&self) -> Result<()> {
+        let idx = {
+            let conn = lock(&self.conn)?;
+            read_applied(&conn)?
+        };
+        self.applied.send_replace(idx);
+        Ok(())
+    }
+
+    /// `VACUUM INTO path`: snapshots and `nca cluster backup`. An existing file at `path` is
+    /// replaced.
     pub fn vacuum_into(&self, path: &Path) -> Result<()> {
-        todo!("A")
+        let target = path
+            .to_str()
+            .ok_or_else(|| Error::invalid("snapshot path is not UTF-8"))?;
+        if path.exists() {
+            std::fs::remove_file(path)?;
+        }
+        let conn = lock(&self.conn)?;
+        conn.execute("VACUUM INTO ?1", [target])?;
+        Ok(())
     }
-    /// Replaces the database with a snapshot or a restore file.
+
+    /// Replaces the database content with a snapshot or a restore file, in one transaction,
+    /// then publishes the snapshot's applied index.
     pub fn install(&self, path: &Path) -> Result<()> {
-        todo!("A")
+        let source = path
+            .to_str()
+            .ok_or_else(|| Error::invalid("snapshot path is not UTF-8"))?;
+        if source == self.path.to_str().unwrap_or_default() {
+            return Err(Error::invalid("cannot install state.db onto itself"));
+        }
+        {
+            let mut conn = lock(&self.conn)?;
+            conn.execute("ATTACH DATABASE ?1 AS snap", [source])?;
+            let r = copy_from_snap(&mut conn);
+            let detach = conn.execute_batch("DETACH DATABASE snap");
+            r?;
+            detach?;
+        }
+        self.publish()
     }
+
     pub fn reader(&self) -> StateReader {
-        todo!("A")
+        StateReader {
+            conn: self.read_conn.clone(),
+            applied: self.applied.subscribe(),
+        }
     }
+}
+
+fn apply_one(
+    conn: &mut rusqlite::Connection,
+    log_idx: LogIndex,
+    entry: Option<&Entry>,
+    meta: &[(&str, Vec<u8>)],
+) -> Result<Option<Response>> {
+    let tx = conn.transaction()?;
+    if log_idx <= read_applied(&tx)? && log_idx != 0 {
+        return Ok(None);
+    }
+    let response = match entry {
+        Some(e) => Some(apply(&tx, log_idx, e)),
+        None => {
+            write_applied(&tx, log_idx)?;
+            None
+        }
+    };
+    if let Some(Err(e)) = &response {
+        if e.code == ErrorCode::Unavailable {
+            tracing::error!(log_idx, error = %e, "state.db fault while applying an entry");
+            return Err(e.clone());
+        }
+    }
+    for (k, v) in meta {
+        tx.execute(
+            "INSERT INTO raft_meta (key, value) VALUES (?1, ?2)
+             ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+            rusqlite::params![k, v],
+        )?;
+    }
+    tx.commit()?;
+    Ok(response)
+}
+
+fn copy_from_snap(conn: &mut rusqlite::Connection) -> Result<()> {
+    let tx = conn.transaction()?;
+    let tables: Vec<String> = {
+        let mut st = tx.prepare(
+            "SELECT name FROM main.sqlite_master WHERE type = 'table'
+             AND name NOT LIKE 'sqlite_%' AND name IN
+             (SELECT name FROM snap.sqlite_master WHERE type = 'table')",
+        )?;
+        let rows = st.query_map([], |r| r.get::<_, String>(0))?;
+        rows.collect::<rusqlite::Result<Vec<_>>>()?
+    };
+    let main_tables: Vec<String> = {
+        let mut st = tx.prepare(
+            "SELECT name FROM main.sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'",
+        )?;
+        let rows = st.query_map([], |r| r.get::<_, String>(0))?;
+        rows.collect::<rusqlite::Result<Vec<_>>>()?
+    };
+    for t in &main_tables {
+        // Table names come from sqlite_master, not from input; quoted anyway.
+        tx.execute_batch(&format!("DELETE FROM main.\"{t}\""))?;
+    }
+    for t in &tables {
+        tx.execute_batch(&format!(
+            "INSERT INTO main.\"{t}\" SELECT * FROM snap.\"{t}\""
+        ))?;
+    }
+    tx.commit()?;
+    Ok(())
 }
 
 /// Read-only handle to `state.db` on a voter or standby. Cheap to clone. Reads are of the
@@ -135,106 +353,6 @@ impl StateReader {
     pub fn changes(&self) -> watch::Receiver<LogIndex> {
         self.applied.clone()
     }
-    /// Everything the I/O-free cores need, read in one transaction.
-    pub fn snapshot(&self) -> Result<ClusterSnapshot> {
-        todo!("A")
-    }
-
-    pub fn settings(&self) -> Result<Option<ClusterSettings>> {
-        todo!("A")
-    }
-    pub fn machines(&self, page: &PageRequest) -> Result<Page<MachineRecord>> {
-        todo!("A")
-    }
-    pub fn machine(&self, id: MachineId) -> Result<Option<MachineRecord>> {
-        todo!("A")
-    }
-    pub fn machine_by_install_id(&self, install_id: uuid::Uuid) -> Result<Option<MachineRecord>> {
-        todo!("A")
-    }
-    pub fn allocations(&self, page: &PageRequest) -> Result<Page<AllocationRecord>> {
-        todo!("A")
-    }
-    pub fn allocations_of_machine(&self, id: MachineId) -> Result<Vec<AllocationRecord>> {
-        todo!("A")
-    }
-    /// Allocations changed after `cursor` (view deltas cut by `changed_at`).
-    pub fn allocations_changed_since(
-        &self,
-        id: MachineId,
-        cursor: LogIndex,
-    ) -> Result<Vec<AllocationRecord>> {
-        todo!("A")
-    }
-    pub fn allocations_of_app(&self, app: &str) -> Result<Vec<AllocationRecord>> {
-        todo!("A")
-    }
-    pub fn resource(
-        &self,
-        kind: Kind,
-        app: Option<&str>,
-        name: &str,
-    ) -> Result<Option<ResourceRow>> {
-        todo!("A")
-    }
-    pub fn resources(
-        &self,
-        kind: Kind,
-        app: Option<&str>,
-        page: &PageRequest,
-    ) -> Result<Page<ResourceRow>> {
-        todo!("A")
-    }
-    /// The current blueprint, reassembled from the resource rows.
-    pub fn blueprint(&self) -> Result<(u64, Blueprint)> {
-        todo!("A")
-    }
-    pub fn revisions(&self, page: &PageRequest) -> Result<Page<RevisionRow>> {
-        todo!("A")
-    }
-    pub fn revision(&self, id: u64) -> Result<Option<RevisionRow>> {
-        todo!("A")
-    }
-    pub fn token(&self, id: &TokenId) -> Result<Option<TokenRow>> {
-        todo!("A")
-    }
-    pub fn tokens(&self, page: &PageRequest) -> Result<Page<TokenRow>> {
-        todo!("A")
-    }
-    pub fn secret(&self, name: &str) -> Result<Option<SecretRow>> {
-        todo!("A")
-    }
-    /// Names and versions only.
-    pub fn secrets(&self, page: &PageRequest) -> Result<Page<(String, u64)>> {
-        todo!("A")
-    }
-    pub fn idempotency(&self, key: &str) -> Result<Option<IdempotencyRow>> {
-        todo!("A")
-    }
-    /// Events with `seq > cursor`, filtered by type. `not_found` if `cursor` is older than
-    /// the oldest kept event (rule "Events and webhooks").
-    pub fn events(&self, cursor: u64, types: &[String], limit: u32) -> Result<Vec<Event>> {
-        todo!("A")
-    }
-    pub fn webhook_cursors(&self) -> Result<BTreeMap<String, u64>> {
-        todo!("A")
-    }
-    pub fn job_runs(
-        &self,
-        app: &str,
-        job: Option<&str>,
-        page: &PageRequest,
-    ) -> Result<Page<JobRunRow>> {
-        todo!("A")
-    }
-    pub fn cron_occurrences(
-        &self,
-        cron: &str,
-        page: &PageRequest,
-    ) -> Result<Page<(Millis, Option<JobRunId>)>> {
-        todo!("A")
-    }
-    // A: extend here
 }
 
 /// A consistent copy of the state the leader-side cores decide on. Plain data; built by

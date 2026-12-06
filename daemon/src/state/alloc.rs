@@ -1,0 +1,516 @@
+//! Owner: A. `Allocate`, `Release`, `RecordStatus` and the placement checks `apply` makes
+//! itself (spec `specs/allocation`, rules "Machine state", "Release", "Status reports").
+
+use super::apply::{Ctx, violates};
+use super::db;
+use crate::error::{Error, Result};
+use crate::types::*;
+use rusqlite::{Connection, OptionalExtension, params};
+use std::collections::{BTreeMap, BTreeSet};
+use std::net::Ipv4Addr;
+
+/// Requests of a pod or job: `requests` wins over the simple form.
+pub(crate) fn resources_quantity(r: Option<&Resources>) -> Result<Quantity> {
+    let Some(r) = r else {
+        return Ok(Quantity::default());
+    };
+    let req = r.requests.as_ref();
+    let cpu = req.and_then(|q| q.cpu).or(r.cpu);
+    let memory = req
+        .and_then(|q| q.memory.clone())
+        .or_else(|| r.memory.clone());
+    let disk = req.and_then(|q| q.disk.clone()).or_else(|| r.disk.clone());
+    let gpu = req.map(|q| q.gpu).filter(|g| *g > 0).unwrap_or(r.gpu);
+    if let Some(c) = cpu {
+        if !(c >= 0.0) || !c.is_finite() {
+            return Err(Error::invalid("cpu must be a non-negative number"));
+        }
+    }
+    Ok(Quantity {
+        cpu_milli: cpu.map(cpu_milli).unwrap_or(0),
+        memory_bytes: memory.as_deref().map(parse_bytes).transpose()?.unwrap_or(0),
+        disk_bytes: disk.as_deref().map(parse_bytes).transpose()?.unwrap_or(0),
+        gpu,
+    })
+}
+
+/// The instance id a job attempt runs under: pod `"<job>.<run>"` (a `.` never appears in a
+/// pod name), ordinal = attempt.
+pub fn job_instance(app: &str, job: &str, run: &JobRunId, attempt: u32) -> InstanceId {
+    InstanceId::new(app, format!("{job}.{}", run.0), attempt)
+}
+
+fn is_job_instance(i: &InstanceId) -> bool {
+    i.pod.contains('.')
+}
+
+/// Whether the pod mounts a persistent or shared volume of its app (or a top-level one).
+pub(crate) fn is_stateful(c: &Connection, app: &str, pod: &Pod) -> Result<bool> {
+    for m in &pod.mounts {
+        for scope in [app, ""] {
+            if let Some((v, _)) = db::get_typed::<Volume>(c, Kind::Volume, scope, &m.volume)? {
+                if v.is_persistent() {
+                    return Ok(true);
+                }
+            }
+        }
+    }
+    Ok(false)
+}
+
+/// Who an allocation belongs to for isolation: (app, pod, isolation).
+fn owner(
+    c: &Connection,
+    cache: &mut BTreeMap<(String, String), Isolation>,
+    i: &InstanceId,
+) -> Result<Isolation> {
+    let key = (i.app.clone(), i.pod.clone());
+    if let Some(iso) = cache.get(&key) {
+        return Ok(*iso);
+    }
+    let app = db::get_typed::<App>(c, Kind::App, "", &i.app)?.map(|(a, _)| a);
+    let pod = if is_job_instance(i) {
+        None
+    } else {
+        db::get_typed::<Pod>(c, Kind::Pod, &i.app, &i.pod)?.map(|(p, _)| p)
+    };
+    let iso = pod
+        .and_then(|p| p.placement)
+        .or_else(|| app.map(|a| a.placement))
+        .map(|p| p.isolation)
+        .unwrap_or_default();
+    cache.insert(key, iso);
+    Ok(iso)
+}
+
+/// Re-checks a placement against committed state and returns the pod address to use.
+/// Eligibility is checked by the caller.
+pub(crate) fn check_fit(
+    c: &Connection,
+    machine: &MachineRecord,
+    instance: &InstanceId,
+    placement: &Placement,
+    qty: Quantity,
+) -> Result<Ipv4Addr> {
+    let allocs = db::allocs_of_machine(c, machine.id)?;
+
+    // G05_NoOverCapacity: a stopping allocation keeps its reservation until it is deleted.
+    let mut used = Quantity::default();
+    for a in &allocs {
+        let (disk, gpu) = db::alloc_extra(c, a)?;
+        used.cpu_milli = used.cpu_milli.saturating_add(a.cpu_milli);
+        used.memory_bytes = used.memory_bytes.saturating_add(a.memory_bytes);
+        used.disk_bytes = used.disk_bytes.saturating_add(disk);
+        used.gpu = used.gpu.saturating_add(gpu);
+    }
+    let cap = machine.info.allocatable;
+    if used.cpu_milli.saturating_add(qty.cpu_milli) > cap.cpu_milli
+        || used.memory_bytes.saturating_add(qty.memory_bytes) > cap.memory_bytes
+        || (qty.disk_bytes > 0 && used.disk_bytes.saturating_add(qty.disk_bytes) > cap.disk_bytes)
+        || used.gpu.saturating_add(qty.gpu) > cap.gpu
+    {
+        return Err(violates(
+            "G05_NoOverCapacity",
+            format!("machine {} has no room for {instance}", machine.id),
+        ));
+    }
+
+    // G06_IsolationHeld, in both directions.
+    let mut cache = BTreeMap::new();
+    for a in &allocs {
+        let same_app = a.instance.app == instance.app;
+        let same_pod = same_app && a.instance.pod == instance.pod;
+        let ok_new = match placement.isolation {
+            Isolation::Shared => true,
+            Isolation::App => same_app,
+            Isolation::Pod => same_pod,
+        };
+        let ok_old = match owner(c, &mut cache, &a.instance)? {
+            Isolation::Shared => true,
+            Isolation::App => same_app,
+            Isolation::Pod => same_pod,
+        };
+        if !ok_new || !ok_old {
+            return Err(violates(
+                "G06_IsolationHeld",
+                format!(
+                    "{instance} cannot share machine {} with {}",
+                    machine.id, a.instance
+                ),
+            ));
+        }
+        // The older generation of the same instance (a surge) does not count.
+        if placement.distinct_machines && same_pod && &a.instance != instance {
+            return Err(Error::conflict(format!(
+                "{instance}: machine {} already runs {} (distinct_machines)",
+                machine.id, a.instance
+            )));
+        }
+    }
+
+    // Hard constraints: selector, architecture, cells.
+    if let Some(sel) = &placement.selector {
+        let labels = &machine.info.labels;
+        if sel.labels.iter().any(|(k, v)| labels.get(k) != Some(v)) {
+            return Err(Error::conflict(format!(
+                "machine {} does not match the selector of {instance}",
+                machine.id
+            )));
+        }
+        if let Some(arch) = &sel.architecture {
+            if arch != &machine.info.architecture {
+                return Err(Error::conflict(format!(
+                    "machine {} is not {arch}",
+                    machine.id
+                )));
+            }
+        }
+    }
+    if let Some(cells) = &placement.cells {
+        let cell = machine.info.cell.as_deref().unwrap_or("");
+        if !cells.iter().any(|c| c == cell) {
+            return Err(Error::conflict(format!(
+                "machine {} is outside the cells of {instance}",
+                machine.id
+            )));
+        }
+    }
+
+    // Pod addresses: the lowest free host address of the block; the first host is the
+    // bridge gateway.
+    let taken: BTreeSet<Ipv4Addr> = allocs.iter().map(|a| a.ip).collect();
+    machine
+        .block
+        .hosts()
+        .skip(1)
+        .find(|ip| !taken.contains(ip))
+        .ok_or_else(|| {
+            violates(
+                "G05_NoOverCapacity",
+                format!("machine {} has no free pod address", machine.id),
+            )
+        })
+}
+
+pub(crate) fn insert_alloc(
+    ctx: &Ctx<'_>,
+    instance: &InstanceId,
+    machine: MachineId,
+    generation: u64,
+    digest: &str,
+    qty: Quantity,
+    ip: Ipv4Addr,
+) -> Result<()> {
+    // `allocated_at` is this entry's log index and never changes: it names the allocation, so
+    // a report about an earlier allocation with the same instance, generation and machine
+    // cannot be applied to this one (A16).
+    ctx.c.execute(
+        "INSERT INTO allocation (instance, machine, generation, state, status, cpu_milli,
+         memory_bytes, digest, changed_at, ip, allocated_at)
+         VALUES (?1, ?2, ?3, 'active', 'scheduled', ?4, ?5, ?6, ?7, ?8, ?7)",
+        params![
+            instance.to_string(),
+            machine.to_string(),
+            db::i(generation),
+            db::i(qty.cpu_milli),
+            db::i(qty.memory_bytes),
+            digest,
+            db::i(ctx.idx),
+            ip.to_string()
+        ],
+    )?;
+    ctx.c.execute(
+        "INSERT OR REPLACE INTO allocation_extra (instance, generation, disk_bytes, gpu)
+         VALUES (?1, ?2, ?3, ?4)",
+        params![
+            instance.to_string(),
+            db::i(generation),
+            db::i(qty.disk_bytes),
+            qty.gpu
+        ],
+    )?;
+    // capacity.required may be emitted again once this instance needs placing again.
+    ctx.c.execute(
+        "DELETE FROM capacity_required WHERE instance = ?1",
+        [instance.to_string()],
+    )?;
+    Ok(())
+}
+
+/// NoAllocationOnIneligibleMachine: only a joined, `Active`, reachable machine.
+pub(crate) fn eligible_machine(c: &Connection, id: MachineId) -> Result<MachineRecord> {
+    let m = db::get_machine(c, id)?.ok_or_else(|| {
+        violates(
+            "NoAllocationOnIneligibleMachine",
+            format!("machine {id} does not exist"),
+        )
+    })?;
+    if !m.eligible() {
+        return Err(violates(
+            "NoAllocationOnIneligibleMachine",
+            format!(
+                "machine {id} is not eligible (state {:?}, reachable {}, joined {})",
+                m.state, m.reachable, m.joined
+            ),
+        ));
+    }
+    Ok(m)
+}
+
+pub(crate) fn allocate(
+    ctx: &Ctx<'_>,
+    instance: &InstanceId,
+    machine: MachineId,
+    generation: u64,
+    digest: &ImageDigest,
+) -> Response {
+    let m = eligible_machine(ctx.c, machine)?;
+    if is_job_instance(instance) {
+        return Err(Error::invalid(
+            "job attempts are placed by RecordJobAttempt",
+        ));
+    }
+
+    // The instance must still be desired at this generation.
+    let not_desired = |why: String| {
+        violates(
+            "G04_SingleOwner",
+            format!("{instance} is not desired: {why}"),
+        )
+    };
+    let Some((app, _)) = db::get_typed::<App>(ctx.c, Kind::App, "", &instance.app)? else {
+        return Err(not_desired("no such app".into()));
+    };
+    let Some((pod, current)) =
+        db::get_typed::<Pod>(ctx.c, Kind::Pod, &instance.app, &instance.pod)?
+    else {
+        return Err(not_desired("no such pod".into()));
+    };
+    if app.stopped || pod.stopped {
+        return Err(not_desired("stopped".into()));
+    }
+    if generation != current {
+        return Err(not_desired(format!(
+            "generation {generation} is not current {current}"
+        )));
+    }
+    let prefix = format!("{}/{}/", instance.app, instance.pod);
+    if instance.ordinal >= pod.replicas {
+        return Err(not_desired(format!(
+            "ordinal outside {} replicas",
+            pod.replicas
+        )));
+    }
+
+    // G04_SingleOwner: at most one row per (instance, generation).
+    let rows = db::allocs_of_instance(ctx.c, instance)?;
+    if let Some(a) = rows.iter().find(|a| a.generation == generation) {
+        return Err(violates(
+            "G04_SingleOwner",
+            format!(
+                "{instance} generation {generation} is already allocated on machine {}",
+                a.machine
+            ),
+        ));
+    }
+    if !rows.is_empty() {
+        // OneCopyPerStatefulOrdinal: a stateful instance never has two rows.
+        if is_stateful(ctx.c, &instance.app, &pod)? {
+            return Err(violates(
+                "OneCopyPerStatefulOrdinal",
+                format!("{instance} is stateful and still allocated"),
+            ));
+        }
+        // AtMostOneSurge (SurgeFree): the new row replaces exactly one older row, and no
+        // other instance of the pod is surging.
+        if rows.len() > 1 || rows.iter().any(|a| a.generation >= generation) {
+            return Err(violates(
+                "AtMostOneSurge",
+                format!("{instance} already has a newer or a second row"),
+            ));
+        }
+        let pod_rows = db::allocs_with_prefix(ctx.c, &prefix)?;
+        let mut per_instance: BTreeMap<&InstanceId, usize> = BTreeMap::new();
+        for a in &pod_rows {
+            *per_instance.entry(&a.instance).or_default() += 1;
+        }
+        if per_instance.iter().any(|(i, n)| *i != instance && *n > 1) {
+            return Err(violates(
+                "AtMostOneSurge",
+                format!("another instance of {prefix} is already surging"),
+            ));
+        }
+    }
+
+    // G22_OneDigestPerGeneration.
+    if digest.0.is_empty() {
+        return Err(Error::invalid("an allocation needs an image digest"));
+    }
+    let fixed: Option<String> = ctx
+        .c
+        .query_row(
+            "SELECT digest FROM generation_digest WHERE app = ?1 AND pod = ?2 AND generation = ?3",
+            params![instance.app, instance.pod, db::i(generation)],
+            |r| r.get(0),
+        )
+        .optional()?;
+    match fixed {
+        Some(d) if d != digest.0 => {
+            return Err(violates(
+                "G22_OneDigestPerGeneration",
+                format!("generation {generation} of {prefix} runs {d}"),
+            ));
+        }
+        Some(_) => {}
+        None => {
+            ctx.c.execute(
+                "INSERT INTO generation_digest (app, pod, generation, digest) VALUES (?1, ?2, ?3, ?4)",
+                params![instance.app, instance.pod, db::i(generation), digest.0],
+            )?;
+        }
+    }
+
+    let placement = pod
+        .placement
+        .clone()
+        .unwrap_or_else(|| app.placement.clone());
+    let qty = resources_quantity(pod.resources.as_ref())?;
+    let ip = check_fit(ctx.c, &m, instance, &placement, qty)?;
+    insert_alloc(ctx, instance, machine, generation, &digest.0, qty, ip)?;
+    ctx.event(
+        event_type::POD_SCHEDULED,
+        serde_json::json!({
+            "instance": instance.to_string(), "machine": machine.to_string(), "generation": generation
+        }),
+    )?;
+    Ok(Outcome::Done)
+}
+
+/// Whether the instance counts as stateful for the "Release" rule. An instance whose pod is
+/// gone is treated as stateful (no shortcut) unless it is a job attempt.
+fn instance_stateful(c: &Connection, instance: &InstanceId) -> Result<bool> {
+    if is_job_instance(instance) {
+        return Ok(false);
+    }
+    match db::get_typed::<Pod>(c, Kind::Pod, &instance.app, &instance.pod)? {
+        Some((pod, _)) => is_stateful(c, &instance.app, &pod),
+        None => Ok(true),
+    }
+}
+
+/// Rule "Release": stop intent first; the row goes only when the machine confirms the
+/// container removed, except for a stateless instance on a machine committed unreachable.
+pub(crate) fn release(
+    ctx: &Ctx<'_>,
+    instance: &InstanceId,
+    generation: u64,
+    confirmed: bool,
+    allocated_at: Option<LogIndex>,
+) -> Response {
+    let Some(a) = db::get_alloc(ctx.c, instance, generation)? else {
+        return Ok(Outcome::Ignored);
+    };
+    if confirmed {
+        // A16: a machine's confirmation names the allocation it saw removed; a late one for
+        // an earlier allocation of this instance and generation deletes nothing.
+        if a.state != AllocationState::Stopping
+            || allocated_at.map(|x| x != a.allocated_at).unwrap_or(false)
+        {
+            return Ok(Outcome::Ignored);
+        }
+        delete_released(ctx, &a)?;
+        return Ok(Outcome::Done);
+    }
+    let machine = db::get_machine(ctx.c, a.machine)?;
+    // G07_NoConcurrentStatefulWriter: a stateful instance has no exception on any path; its
+    // row stays until the machine confirms or the machine is force-removed.
+    let stateful = instance_stateful(ctx.c, instance)?;
+    let unreachable = machine.as_ref().map(|m| !m.reachable).unwrap_or(true);
+    if !stateful && unreachable {
+        // ReallocateOnlyWhenCommittedUnreachable: the committed flag, never a hint.
+        delete_released(ctx, &a)?;
+        return Ok(Outcome::Done);
+    }
+    if a.state == AllocationState::Stopping {
+        return Ok(Outcome::Ignored);
+    }
+    ctx.c.execute(
+        "UPDATE allocation SET state = 'stopping', changed_at = ?2 WHERE instance = ?1
+         AND generation = ?3",
+        params![instance.to_string(), db::i(ctx.idx), db::i(generation)],
+    )?;
+    ctx.event(
+        event_type::POD_DRAINING,
+        serde_json::json!({ "instance": instance.to_string(), "generation": generation }),
+    )?;
+    Ok(Outcome::Done)
+}
+
+fn delete_released(ctx: &Ctx<'_>, a: &AllocationRecord) -> Result<()> {
+    db::delete_alloc(ctx.c, &a.instance, a.generation)?;
+    ctx.event(
+        event_type::POD_STOPPED,
+        serde_json::json!({
+            "instance": a.instance.to_string(), "machine": a.machine.to_string(), "generation": a.generation
+        }),
+    )?;
+    Ok(())
+}
+
+/// Rule "Status reports" (StatusOnlyForCurrentAllocation).
+pub(crate) fn record_status(
+    ctx: &Ctx<'_>,
+    instance: &InstanceId,
+    generation: u64,
+    machine: MachineId,
+    allocated_at: LogIndex,
+    status: InstanceStatus,
+) -> Response {
+    let Some(a) = db::get_alloc(ctx.c, instance, generation)? else {
+        return Ok(Outcome::Ignored);
+    };
+    // StatusOnlyForCurrentAllocation: a report for another machine, or about an earlier
+    // allocation of this instance and generation (A16), is stale.
+    if a.machine != machine || a.allocated_at != allocated_at {
+        return Ok(Outcome::Ignored);
+    }
+    let committed = match status {
+        InstanceStatus::Ready | InstanceStatus::Running => CommittedStatus::Ready,
+        InstanceStatus::Failed => CommittedStatus::Failed,
+        InstanceStatus::Pending
+        | InstanceStatus::Scheduled
+        | InstanceStatus::PullingImage
+        | InstanceStatus::Starting => CommittedStatus::Scheduled,
+        InstanceStatus::Draining
+        | InstanceStatus::Stopping
+        | InstanceStatus::Stopped
+        | InstanceStatus::Unknown => return Ok(Outcome::Ignored),
+    };
+    // A repeated report changes nothing.
+    if committed == a.status {
+        return Ok(Outcome::Ignored);
+    }
+    ctx.c.execute(
+        "UPDATE allocation SET status = ?2, changed_at = ?3 WHERE instance = ?1
+         AND generation = ?4",
+        params![
+            instance.to_string(),
+            db::committed_status_str(committed),
+            db::i(ctx.idx),
+            db::i(generation)
+        ],
+    )?;
+    let data = serde_json::json!({
+        "instance": instance.to_string(), "machine": machine.to_string(), "generation": generation
+    });
+    match committed {
+        CommittedStatus::Ready => {
+            ctx.event(event_type::POD_READY, data)?;
+        }
+        CommittedStatus::Failed => {
+            ctx.event(event_type::POD_FAILED, data)?;
+        }
+        CommittedStatus::Scheduled => {}
+    }
+    Ok(Outcome::Done)
+}

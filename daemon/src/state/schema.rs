@@ -25,11 +25,13 @@ CREATE TABLE IF NOT EXISTS machine    (id TEXT PRIMARY KEY, install_id TEXT UNIQ
                          state TEXT NOT NULL, reachable INTEGER NOT NULL DEFAULT 1,
                          joined INTEGER NOT NULL DEFAULT 0, token TEXT,
                          block TEXT UNIQUE, changed_at INTEGER NOT NULL);
-CREATE TABLE IF NOT EXISTS allocation (instance TEXT PRIMARY KEY, machine TEXT NOT NULL, generation INTEGER NOT NULL,
+CREATE TABLE IF NOT EXISTS allocation (instance TEXT NOT NULL, machine TEXT NOT NULL, generation INTEGER NOT NULL,
                          state TEXT NOT NULL DEFAULT 'active', status TEXT NOT NULL DEFAULT 'scheduled',
                          cpu_milli INTEGER NOT NULL, memory_bytes INTEGER NOT NULL, digest TEXT NOT NULL,
                          changed_at INTEGER NOT NULL,
-                         ip TEXT NOT NULL);                                            -- (M0) pod address
+                         ip TEXT NOT NULL,                                             -- (M0) pod address
+                         allocated_at INTEGER NOT NULL,                                -- (A16) names the allocation
+                         PRIMARY KEY (instance, generation));
 CREATE INDEX IF NOT EXISTS allocation_by_machine ON allocation (machine, changed_at);
 CREATE TABLE IF NOT EXISTS job_run    (id TEXT, attempt INTEGER, state TEXT NOT NULL, PRIMARY KEY (id, attempt));
 CREATE TABLE IF NOT EXISTS cron_occurrence (cron TEXT, scheduled_at INTEGER, job_run TEXT,      -- job_run NULL: skipped
@@ -43,6 +45,35 @@ CREATE TABLE IF NOT EXISTS event      (seq INTEGER PRIMARY KEY, type TEXT NOT NU
 CREATE TABLE IF NOT EXISTS webhook_cursor (webhook TEXT PRIMARY KEY, seq INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS applied    (id INTEGER PRIMARY KEY CHECK (id = 1), log_idx INTEGER NOT NULL);
 -- A: extend here (job_run detail columns, membership blob for snapshots)
+-- (A2) Counters that must never go backwards: next event seq, next machine id, oldest kept event.
+CREATE TABLE IF NOT EXISTS state_meta (key TEXT PRIMARY KEY, value INTEGER NOT NULL);
+-- (A2) Raft state-machine metadata written with the applied index (last applied log id, membership).
+CREATE TABLE IF NOT EXISTS raft_meta (key TEXT PRIMARY KEY, value BLOB NOT NULL);
+-- (A2) Tombstones: a removed machine stays removed (RemovedStaysRemoved).
+CREATE TABLE IF NOT EXISTS removed_machine (id TEXT PRIMARY KEY, install_id TEXT UNIQUE);
+-- (A2) Reservation columns the allocation table lacks (disk, GPU).
+CREATE TABLE IF NOT EXISTS allocation_extra (instance TEXT NOT NULL, generation INTEGER NOT NULL,
+                         disk_bytes INTEGER NOT NULL, gpu INTEGER NOT NULL, PRIMARY KEY (instance, generation));
+-- (A2) capacity.required de-duplication: one event per instance since its last allocation.
+CREATE TABLE IF NOT EXISTS capacity_required (instance TEXT PRIMARY KEY, seq INTEGER NOT NULL);
+-- (A2) One digest per generation (G22) and the secret versions a generation fixes (rule Secrets).
+CREATE TABLE IF NOT EXISTS generation_digest (app TEXT, pod TEXT, generation INTEGER, digest TEXT NOT NULL,
+                         PRIMARY KEY (app, pod, generation));
+CREATE TABLE IF NOT EXISTS pinned_secret (app TEXT, pod TEXT, generation INTEGER, secret TEXT,
+                         version INTEGER NOT NULL, PRIMARY KEY (app, pod, generation, secret));
+-- (A2) Job runs (job_run holds one row per attempt) and attempt placement.
+CREATE TABLE IF NOT EXISTS run (id TEXT PRIMARY KEY, app TEXT NOT NULL, job TEXT NOT NULL, cron TEXT,
+                         scheduled_at INTEGER, created_at INTEGER NOT NULL,
+                         stop INTEGER NOT NULL DEFAULT 0, done INTEGER NOT NULL DEFAULT 0);
+CREATE INDEX IF NOT EXISTS run_by_cron ON run (cron, done);
+CREATE TABLE IF NOT EXISTS job_attempt (id TEXT, attempt INTEGER, machine TEXT, started_at INTEGER,
+                         PRIMARY KEY (id, attempt));
+-- (A2) Capacity requests (rule Capacity requests). kind: expand or shrink.
+CREATE TABLE IF NOT EXISTS capacity_request (id TEXT PRIMARY KEY, autoscaling TEXT NOT NULL, kind TEXT NOT NULL,
+                         instance TEXT, machine TEXT, state TEXT NOT NULL, token TEXT,
+                         deadline INTEGER NOT NULL, created_at INTEGER NOT NULL, reason TEXT);
+-- (A2, Webhook spec design bug) A dead letter commits in the AckWebhook entry whose cursor passes it.
+CREATE TABLE IF NOT EXISTS webhook_dead_letter (webhook TEXT, seq INTEGER, attempts INTEGER NOT NULL, error TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (webhook, seq));
 ";
 
 /// Every machine, never replicated: identity, cached view, daemon-local events and
