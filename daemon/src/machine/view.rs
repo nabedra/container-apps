@@ -147,26 +147,18 @@ fn workload(
     if let Some(row) = state.resource(Kind::Pod, Some(&instance.app), &instance.pod)? {
         return Ok(row_spec::<Pod>(&row).map(|p| (p, None)));
     }
-    let Some(row) = state.resource(Kind::Job, Some(&instance.app), &instance.pod)? else {
+    // A job attempt's instance is `app/<job>.<run>/<attempt>` (`state::alloc::job_instance`):
+    // the job spec is found by the job's name, and the run and attempt come from the instance
+    // itself (two runs of one job may be placed at once).
+    let Some((job_name, run)) = instance.pod.split_once('.') else {
+        return Ok(None);
+    };
+    let Some(row) = state.resource(Kind::Job, Some(&instance.app), job_name)? else {
         return Ok(None);
     };
     let Some(job) = row_spec::<Job>(&row) else {
         return Ok(None);
     };
-    let runs = state.job_runs(
-        &instance.app,
-        Some(&job.name),
-        &PageRequest {
-            limit: Some(100),
-            page_token: None,
-        },
-    )?;
-    let run = runs
-        .items
-        .iter()
-        .filter(|r| matches!(r.state, JobRunState::Pending | JobRunState::Running))
-        .max_by_key(|r| r.attempt)
-        .cloned();
     let pod = Pod {
         name: job.name.clone(),
         image: job.image.clone(),
@@ -178,12 +170,12 @@ fn workload(
         mounts: job.mounts.clone(),
         ..Pod::default()
     };
-    let view_job = run.map(|r| ViewJob {
+    let view_job = ViewJob {
         job: job.clone(),
-        run: r.id,
-        attempt: r.attempt,
-    });
-    Ok(Some((pod, view_job)))
+        run: JobRunId(run.to_string()),
+        attempt: instance.ordinal,
+    };
+    Ok(Some((pod, Some(view_job))))
 }
 
 /// The full view for `machine` (also used by tests).
