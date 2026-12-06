@@ -232,7 +232,7 @@ step2() {
 }
 
 step3() {
-	local wm sm w
+	local wm sm w n
 	sm=$(machine_of olap seed 0)
 	w=""
 	for n in 0 1; do
@@ -302,9 +302,16 @@ step6() {
 step7() {
 	docker kill "$(ctr m3)" >>"$LOG" 2>&1 || { DETAIL="docker kill m3 failed"; return 1; }
 	route_ok "$(ip_of m1)" || route_ok "$(ip_of m2)" || log "route briefly down right after the kill"
-	wait_until 300 "web x2 on m1+m2" pod_count_is web nginx 2 || { DETAIL="web not rescheduled off m3 in 300s"; return 1; }
-	wait_until 300 "worker x2 on m1+m2" pod_count_is olap worker 2 || { DETAIL="workers not rescheduled off m3 in 300s"; return 1; }
-	{ route_ok "$(ip_of m1)" && route_ok "$(ip_of m2)"; } || { DETAIL="route not answering with m3 down"; return 1; }
+	# A failure while m3 is down still restarts it, so later steps run against three machines.
+	restart_m3_and_fail() {
+		docker start "$(ctr m3)" >>"$LOG" 2>&1
+		wait_until 180 "inner docker on m3 (after a failed check)" inner_docker_up m3
+		wait_until 300 "m3 rejoined (after a failed check)" machines_ready 3
+		return 1
+	}
+	wait_until 300 "web x2 on m1+m2" pod_count_is web nginx 2 || { DETAIL="web not rescheduled off m3 in 300s"; restart_m3_and_fail; return 1; }
+	wait_until 300 "worker x2 on m1+m2" pod_count_is olap worker 2 || { DETAIL="workers not rescheduled off m3 in 300s"; restart_m3_and_fail; return 1; }
+	{ route_ok "$(ip_of m1)" && route_ok "$(ip_of m2)"; } || { DETAIL="route not answering with m3 down"; restart_m3_and_fail; return 1; }
 	docker start "$(ctr m3)" >>"$LOG" 2>&1 || { DETAIL="docker start m3 failed"; return 1; }
 	wait_until 180 "inner docker on m3" inner_docker_up m3 || { DETAIL="m3 inner Docker not back"; return 1; }
 	wait_until 300 "m3 rejoined" machines_ready 3 || { DETAIL="m3 not ready again in 300s"; return 1; }

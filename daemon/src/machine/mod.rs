@@ -93,6 +93,16 @@ async fn feed(ctx: MachineContext, mut shutdown: tokio::sync::watch::Receiver<bo
     loop {
         let current = views.borrow_and_update().clone();
         if let Some(v) = current {
+            let ingress = v.record.info.ingress
+                || v.record.info.labels.get("ingress").map(String::as_str) == Some("true");
+            if last_ok == Some(v.cursor) && ingress {
+                // Nothing changed, but Caddy may have exited since the last load: a load
+                // (skipped by Caddy when the config is the same) restarts it when it is down,
+                // so an ingress machine serves its routes again within one interval.
+                if let Err(e) = ctx.proxy.load(&crate::net::routes_from_view(&v)).await {
+                    tracing::warn!("proxy load failed: {e}");
+                }
+            }
             if last_ok != Some(v.cursor) {
                 ctx.dns.update(crate::net::dns::table_from_view(&v));
                 let mut ok = true;
@@ -112,9 +122,7 @@ async fn feed(ctx: MachineContext, mut shutdown: tokio::sync::watch::Receiver<bo
                     tracing::warn!("policy update failed: {e}");
                     ok = false;
                 }
-                if v.record.info.ingress
-                    || v.record.info.labels.get("ingress").map(String::as_str) == Some("true")
-                {
+                if ingress {
                     if let Err(e) = ctx.proxy.load(&crate::net::routes_from_view(&v)).await {
                         tracing::warn!("proxy load failed: {e}");
                         ok = false;

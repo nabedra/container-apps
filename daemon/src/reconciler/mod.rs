@@ -48,6 +48,13 @@ pub fn reconcile(snap: &ClusterSnapshot, now: Millis) -> Vec<Command> {
         }
     }
     for (&instance, rows) in &model.rows {
+        // A job attempt's row (pod `"<job>.<run>"`, `state::alloc::job_instance`) has no pod
+        // to be desired by: the job pass places it, `stop_pass` releases it, and its terminal
+        // `RecordJobAttempt` deletes it. Releasing it here as "not desired" stopped every job
+        // attempt a second after it was placed, and the run stayed pending for good.
+        if instance.pod.contains('.') {
+            continue;
+        }
         let p = model.pod_of(instance);
         let desired = model.desired(instance);
         // A row whose pod is gone has an unknown volume layout: treat it as stateful, so it

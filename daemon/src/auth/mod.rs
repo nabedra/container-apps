@@ -353,6 +353,11 @@ impl Ca {
         serial.copy_from_slice(&random_bytes::<16>());
         serial[0] &= 0x7f;
         params.serial_number = Some(rcgen::SerialNumber::from_slice(&serial));
+        // RFC 5280 4.2.1.1: a certificate not self-signed carries the Authority Key Identifier.
+        // Strict verifiers (Python 3.13+ sets VERIFY_X509_STRICT by default) reject a leaf
+        // without it, so the SDK and any `ssl.create_default_context()` client could not
+        // talk to the admin API on port 7400.
+        params.use_authority_key_identifier_extension = true;
         let cert = params.signed_by(&key, &issuer).map_err(rcgen_err)?;
         Ok(MachineCert {
             cert_pem: cert.pem(),
