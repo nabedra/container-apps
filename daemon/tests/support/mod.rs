@@ -1,68 +1,109 @@
-// owner: TA
-//! Behavioural fakes for the three host traits (plan: Tests, "Only Docker, host networking
-//! and Caddy are replaced by behavioural fakes in daemon/tests/support/"). TA fills them;
-//! each fake keeps its state in memory and can be inspected and faulted by the tests.
+//! Owner: TA. Plan: Tests ("Only Docker, host networking and Caddy are replaced by behavioural
+//! fakes in `daemon/tests/support/`").
+//!
+//! Shared by T1–T7. Each test file does `mod support;` and uses what it needs.
+//! - [`fakes`]: `FakeRuntime` (Docker), `FakeNet` (bridge, overlay, nftables), `FakeProxy`
+//!   (Caddy), all recording every call into one shared [`fakes::FakeWorld`].
+//! - [`cluster`]: N real `Node`s in one process over loopback, each behind a harness proxy
+//!   so a node can be partitioned; init, join, kill, restart.
+//! - [`api`]: the admin API calls the tests make, in one place (request shapes the plan's
+//!   Contracts leave open are fixed here and nowhere else).
+//! - [`invariants`]: checkers named exactly as the spec properties, reading committed state
+//!   through the admin API.
+//! - [`wait_until`]: polling with a deadline and a message, never a fixed sleep.
 
-#![allow(dead_code, unused)]
+#![allow(dead_code, non_snake_case, clippy::all)]
 
-use async_trait::async_trait;
-use nabedra_container_apps::types::*;
-use nabedra_container_apps::{ContainerRuntime, HostNet, Proxy, Result};
-use std::time::Duration;
+pub mod api;
+pub mod cluster;
+pub mod db;
+pub mod fakes;
+pub mod invariants;
+pub mod rng;
 
-#[derive(Default)]
-pub struct FakeRuntime {}
+pub use api::*;
+pub use cluster::*;
+pub use fakes::*;
+pub use invariants::*;
+pub use rng::Rng;
 
-#[async_trait]
-impl ContainerRuntime for FakeRuntime {
-    async fn pull(&self, image: &ImageRef, auth: Option<&RegistryAuth>) -> Result<ImageDigest> {
-        todo!("TA")
-    }
-    async fn create(&self, spec: &ContainerSpec) -> Result<ContainerId> {
-        todo!("TA")
-    }
-    async fn start(&self, id: &ContainerId) -> Result<()> {
-        todo!("TA")
-    }
-    async fn stop(&self, id: &ContainerId, grace: Duration) -> Result<()> {
-        todo!("TA")
-    }
-    async fn remove(&self, id: &ContainerId) -> Result<()> {
-        todo!("TA")
-    }
-    async fn list(&self) -> Result<Vec<ContainerStatus>> {
-        todo!("TA")
-    }
-    async fn exec(&self, id: &ContainerId, cmd: &[String]) -> Result<ExecOutput> {
-        todo!("TA")
-    }
-    async fn logs(&self, id: &ContainerId, follow: bool) -> Result<LogStream> {
-        todo!("TA")
-    }
-    async fn stats(&self, id: &ContainerId) -> Result<Usage> {
-        todo!("TA")
+use std::future::Future;
+use std::time::{Duration, Instant};
+
+/// Polls `cond` every 50 ms until it returns `Some`, or panics after `deadline` with `what`.
+pub async fn wait_until<T, F, Fut>(deadline: Duration, what: &str, mut cond: F) -> T
+where
+    F: FnMut() -> Fut,
+    Fut: Future<Output = Option<T>>,
+{
+    let start = Instant::now();
+    loop {
+        if let Some(v) = cond().await {
+            return v;
+        }
+        if start.elapsed() > deadline {
+            panic!("timed out after {deadline:?} waiting for: {what}");
+        }
+        tokio::time::sleep(Duration::from_millis(50)).await;
     }
 }
 
-#[derive(Default)]
-pub struct FakeNet {}
+/// Like [`wait_until`] for a boolean condition.
+pub async fn wait_for<F, Fut>(deadline: Duration, what: &str, mut cond: F)
+where
+    F: FnMut() -> Fut,
+    Fut: Future<Output = bool>,
+{
+    wait_until(deadline, what, || {
+        let f = cond();
+        async move { if f.await { Some(()) } else { None } }
+    })
+    .await
+}
 
-#[async_trait]
-impl HostNet for FakeNet {
-    async fn ensure(&self, block: Ipv4Net, peers: &[PeerRoute]) -> Result<()> {
-        todo!("TA")
-    }
-    async fn apply_policy(&self, rules: &PolicySet) -> Result<()> {
-        todo!("TA")
+/// Installs a `tracing` subscriber once (RUST_LOG-free: warnings and errors only), so a
+/// failing test shows the daemon's own complaints.
+pub fn init_tracing() {
+    use std::sync::Once;
+    static ONCE: Once = Once::new();
+    ONCE.call_once(|| {
+        let _ = tracing_subscriber::fmt()
+            .with_max_level(tracing::Level::WARN)
+            .with_test_writer()
+            .try_init();
+    });
+}
+
+/// A small app: `pods` = (name, image, replicas, cpu cores, memory).
+pub fn app(
+    name: &str,
+    pods: &[(&str, &str, u32, f64, &str)],
+) -> nabedra_container_apps::types::App {
+    use nabedra_container_apps::types::*;
+    App {
+        name: name.into(),
+        pods: pods
+            .iter()
+            .map(|(p, image, replicas, cpu, mem)| Pod {
+                name: (*p).into(),
+                image: (*image).into(),
+                replicas: *replicas,
+                resources: Some(Resources {
+                    cpu: Some(*cpu),
+                    memory: Some((*mem).into()),
+                    ..Default::default()
+                }),
+                ..Default::default()
+            })
+            .collect(),
+        ..Default::default()
     }
 }
 
-#[derive(Default)]
-pub struct FakeProxy {}
-
-#[async_trait]
-impl Proxy for FakeProxy {
-    async fn load(&self, routes: &[ResolvedRoute]) -> Result<()> {
-        todo!("TA")
+/// Asserts an invariant checker result, naming the property.
+#[track_caller]
+pub fn hold(name: &str, r: Result<(), String>) {
+    if let Err(e) = r {
+        panic!("{name} violated: {e}");
     }
 }

@@ -1,0 +1,652 @@
+//! Behavioural fakes for the three host traits. One [`FakeWorld`] is shared by every machine
+//! of a test cluster, so a test can ask cluster-wide questions ("was any stateful ordinal
+//! ever running on two machines at once?", "was anything stopped while quorum was lost?").
+//! Every call is recorded in order with the machine that made it.
+
+use async_trait::async_trait;
+use nabedra_container_apps::types::*;
+use nabedra_container_apps::{ContainerRuntime, Error, HostNet, Proxy, Result};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
+use std::sync::{Arc, Mutex};
+use std::time::{Duration, Instant};
+use tokio::sync::Notify;
+
+/// What a runtime call was.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Op {
+    Pull(String),
+    Create,
+    Start,
+    StartFailed,
+    Stop,
+    Remove,
+    Exec(Vec<String>),
+    Logs,
+    Stats,
+    List,
+}
+
+/// One recorded runtime call.
+#[derive(Clone, Debug)]
+pub struct Call {
+    pub seq: u64,
+    pub at: Instant,
+    pub machine: usize,
+    pub op: Op,
+    pub container: Option<String>,
+    /// `nca.alloc` label of the container, when there is one.
+    pub alloc: Option<String>,
+    pub generation: Option<u64>,
+}
+
+#[derive(Clone, Debug)]
+pub struct FakeContainer {
+    pub id: String,
+    pub machine: usize,
+    pub spec: ContainerSpec,
+    pub state: ContainerState,
+    pub exit_code: Option<i64>,
+    pub started_at: Option<Millis>,
+    pub digest: Option<ImageDigest>,
+    /// Every container ever created stays here; `removed` marks the ones Docker forgot.
+    pub removed: bool,
+}
+
+impl FakeContainer {
+    pub fn alloc(&self) -> Option<String> {
+        self.spec.labels.get(labels::ALLOC).cloned()
+    }
+    pub fn generation(&self) -> Option<u64> {
+        self.spec
+            .labels
+            .get(labels::GENERATION)
+            .and_then(|g| g.parse().ok())
+    }
+    pub fn op(&self) -> Option<String> {
+        self.spec.labels.get(labels::OP).cloned()
+    }
+    pub fn running(&self) -> bool {
+        !self.removed && self.state == ContainerState::Running
+    }
+    pub fn live(&self) -> bool {
+        !self.removed
+    }
+}
+
+/// A start that blocks until the test releases it (crash between start and persist).
+pub struct StartHold {
+    /// Substring of the container name to hold.
+    pub pattern: String,
+    /// Fired when a matching start is reached.
+    pub reached: Arc<Notify>,
+    /// The held start waits on this; it then fails with `unavailable`.
+    pub release: Arc<Notify>,
+}
+
+#[derive(Default)]
+struct WorldState {
+    seq: u64,
+    calls: Vec<Call>,
+    containers: BTreeMap<String, FakeContainer>,
+    /// Image tag -> digest. Missing tags resolve to a digest derived from the reference.
+    tags: HashMap<String, String>,
+    /// Image substring -> remaining pull failures (`u32::MAX`: forever).
+    pull_failures: HashMap<String, u32>,
+    /// Image substring -> remaining start failures (`u32::MAX`: forever).
+    start_failures: HashMap<String, u32>,
+    /// `nca.alloc` label (or job container name substring) -> exec exit code.
+    exec_exit: HashMap<String, i64>,
+    /// Command (joined by space) -> exit code, applies to every container.
+    exec_cmd_exit: HashMap<String, i64>,
+    /// `nca.alloc` label -> cpu millicores reported by `stats`.
+    cpu: HashMap<String, u64>,
+    /// Default cpu millicores for every container.
+    cpu_default: u64,
+    /// Image substring -> (exit code, run for): job containers exit by themselves.
+    exits: HashMap<String, (i64, Duration)>,
+    /// Highest number of simultaneously running containers seen per `nca.alloc` label.
+    max_running: HashMap<String, usize>,
+    holds: Vec<Arc<StartHold>>,
+    /// Machines whose runtime is down (every call fails).
+    down: BTreeSet<usize>,
+    /// Log lines served for every container.
+    log_lines: Vec<String>,
+}
+
+/// State shared by every fake of one test cluster.
+#[derive(Default)]
+pub struct FakeWorld {
+    st: Mutex<WorldState>,
+}
+
+pub fn digest_of(s: &str) -> String {
+    use std::hash::{Hash, Hasher};
+    let mut out = String::from("sha256:");
+    for i in 0..4u64 {
+        let mut h = std::collections::hash_map::DefaultHasher::new();
+        (i, s).hash(&mut h);
+        out.push_str(&format!("{:016x}", h.finish()));
+    }
+    out
+}
+
+impl FakeWorld {
+    pub fn new() -> Arc<FakeWorld> {
+        let w = FakeWorld::default();
+        w.st.lock().unwrap().log_lines = vec!["fake log line\n".into()];
+        Arc::new(w)
+    }
+
+    pub fn runtime(self: &Arc<Self>, machine: usize) -> Arc<FakeRuntime> {
+        Arc::new(FakeRuntime {
+            world: self.clone(),
+            machine,
+        })
+    }
+
+    // ── test controls ──
+
+    /// Points `image` (a tag reference) at `digest`; the registry "moved the tag".
+    pub fn set_tag(&self, image: &str, digest: &str) {
+        self.st
+            .lock()
+            .unwrap()
+            .tags
+            .insert(image.into(), digest.into());
+    }
+    /// What `pull(image)` resolves to now.
+    pub fn resolve(&self, image: &str) -> String {
+        let st = self.st.lock().unwrap();
+        resolve_locked(&st, image)
+    }
+    pub fn fail_pulls(&self, image_substring: &str, times: u32) {
+        self.st
+            .lock()
+            .unwrap()
+            .pull_failures
+            .insert(image_substring.into(), times);
+    }
+    pub fn fail_starts(&self, image_substring: &str, times: u32) {
+        self.st
+            .lock()
+            .unwrap()
+            .start_failures
+            .insert(image_substring.into(), times);
+    }
+    pub fn clear_failures(&self) {
+        let mut st = self.st.lock().unwrap();
+        st.pull_failures.clear();
+        st.start_failures.clear();
+    }
+    /// Exit code of every exec in containers of `alloc` (an `app/pod/n` label).
+    pub fn set_exec_exit(&self, alloc: &str, code: i64) {
+        self.st.lock().unwrap().exec_exit.insert(alloc.into(), code);
+    }
+    /// Exit code of an exec of exactly `cmd` in any container (health checks, hooks).
+    pub fn set_cmd_exit(&self, cmd: &[&str], code: i64) {
+        self.st
+            .lock()
+            .unwrap()
+            .exec_cmd_exit
+            .insert(cmd.join(" "), code);
+    }
+    pub fn set_cpu(&self, alloc: &str, milli: u64) {
+        self.st.lock().unwrap().cpu.insert(alloc.into(), milli);
+    }
+    pub fn set_cpu_default(&self, milli: u64) {
+        self.st.lock().unwrap().cpu_default = milli;
+    }
+    /// Containers whose image contains `image_substring` exit with `code` after `after`.
+    pub fn exit_after(&self, image_substring: &str, code: i64, after: Duration) {
+        self.st
+            .lock()
+            .unwrap()
+            .exits
+            .insert(image_substring.into(), (code, after));
+    }
+    /// Holds the next start whose container name contains `pattern`.
+    pub fn hold_start(&self, pattern: &str) -> Arc<StartHold> {
+        let h = Arc::new(StartHold {
+            pattern: pattern.into(),
+            reached: Arc::new(Notify::new()),
+            release: Arc::new(Notify::new()),
+        });
+        self.st.lock().unwrap().holds.push(h.clone());
+        h
+    }
+    /// The container of `alloc` on any machine dies (exit 137), as if the process crashed.
+    pub fn crash(&self, alloc: &str) -> usize {
+        let mut st = self.st.lock().unwrap();
+        let mut n = 0;
+        for c in st.containers.values_mut() {
+            if c.running() && c.alloc().as_deref() == Some(alloc) {
+                c.state = ContainerState::Exited;
+                c.exit_code = Some(137);
+                n += 1;
+            }
+        }
+        n
+    }
+    /// Every runtime call on `machine` fails while down (Docker unreachable).
+    pub fn set_down(&self, machine: usize, down: bool) {
+        let mut st = self.st.lock().unwrap();
+        if down {
+            st.down.insert(machine);
+        } else {
+            st.down.remove(&machine);
+        }
+    }
+
+    // ── observations ──
+
+    pub fn calls(&self) -> Vec<Call> {
+        self.st.lock().unwrap().calls.clone()
+    }
+    pub fn calls_since(&self, seq: u64) -> Vec<Call> {
+        self.st
+            .lock()
+            .unwrap()
+            .calls
+            .iter()
+            .filter(|c| c.seq > seq)
+            .cloned()
+            .collect()
+    }
+    pub fn last_seq(&self) -> u64 {
+        self.st.lock().unwrap().seq
+    }
+    pub fn containers(&self) -> Vec<FakeContainer> {
+        self.st
+            .lock()
+            .unwrap()
+            .containers
+            .values()
+            .cloned()
+            .collect()
+    }
+    pub fn live_containers(&self) -> Vec<FakeContainer> {
+        self.containers().into_iter().filter(|c| c.live()).collect()
+    }
+    pub fn running(&self) -> Vec<FakeContainer> {
+        self.containers()
+            .into_iter()
+            .filter(|c| c.running())
+            .collect()
+    }
+    pub fn running_on(&self, machine: usize) -> Vec<FakeContainer> {
+        self.running()
+            .into_iter()
+            .filter(|c| c.machine == machine)
+            .collect()
+    }
+    /// Running containers whose `nca.alloc` label starts with `prefix` (`"app/pod/"`).
+    pub fn running_of(&self, prefix: &str) -> Vec<FakeContainer> {
+        self.running()
+            .into_iter()
+            .filter(|c| c.alloc().is_some_and(|a| a.starts_with(prefix)))
+            .collect()
+    }
+    /// Highest simultaneous running count ever seen for `alloc`, across all machines.
+    pub fn max_running(&self, alloc: &str) -> usize {
+        self.st
+            .lock()
+            .unwrap()
+            .max_running
+            .get(alloc)
+            .copied()
+            .unwrap_or(0)
+    }
+
+    fn record(
+        &self,
+        st: &mut WorldState,
+        machine: usize,
+        op: Op,
+        container: Option<&FakeContainer>,
+    ) {
+        st.seq += 1;
+        let seq = st.seq;
+        st.calls.push(Call {
+            seq,
+            at: Instant::now(),
+            machine,
+            op,
+            container: container.map(|c| c.spec.name.clone()),
+            alloc: container.and_then(|c| c.alloc()),
+            generation: container.and_then(|c| c.generation()),
+        });
+    }
+}
+
+fn resolve_locked(st: &WorldState, image: &str) -> String {
+    if let Some((_, d)) = image.split_once('@') {
+        return d.to_string();
+    }
+    st.tags
+        .get(image)
+        .cloned()
+        .unwrap_or_else(|| digest_of(image))
+}
+
+fn take_failure(map: &mut HashMap<String, u32>, image: &str) -> bool {
+    for (k, left) in map.iter_mut() {
+        if image.contains(k.as_str()) && *left > 0 {
+            if *left != u32::MAX {
+                *left -= 1;
+            }
+            return true;
+        }
+    }
+    false
+}
+
+/// `trait ContainerRuntime` for one machine.
+pub struct FakeRuntime {
+    pub world: Arc<FakeWorld>,
+    pub machine: usize,
+}
+
+impl FakeRuntime {
+    fn check_up(&self, st: &WorldState) -> Result<()> {
+        if st.down.contains(&self.machine) {
+            return Err(Error::unavailable("fake docker: daemon unreachable"));
+        }
+        Ok(())
+    }
+
+    /// Applies timed exits (job containers) before answering.
+    fn settle(&self, st: &mut WorldState) {
+        let now = nabedra_container_apps::types::now_ms();
+        let exits = st.exits.clone();
+        for c in st.containers.values_mut() {
+            if !c.running() {
+                continue;
+            }
+            for (pat, (code, after)) in &exits {
+                if c.spec.image.0.contains(pat.as_str())
+                    && c.started_at
+                        .is_some_and(|s| now - s >= after.as_millis() as i64)
+                {
+                    c.state = ContainerState::Exited;
+                    c.exit_code = Some(*code);
+                }
+            }
+        }
+    }
+}
+
+#[async_trait]
+impl ContainerRuntime for FakeRuntime {
+    async fn pull(&self, image: &ImageRef, _auth: Option<&RegistryAuth>) -> Result<ImageDigest> {
+        let mut st = self.world.st.lock().unwrap();
+        self.check_up(&st)?;
+        self.world
+            .record(&mut st, self.machine, Op::Pull(image.0.clone()), None);
+        if take_failure(&mut st.pull_failures, &image.0) {
+            return Err(Error::unavailable(format!(
+                "fake docker: pull {} failed",
+                image.0
+            )));
+        }
+        Ok(ImageDigest(resolve_locked(&st, &image.0)))
+    }
+
+    async fn create(&self, spec: &ContainerSpec) -> Result<ContainerId> {
+        let mut st = self.world.st.lock().unwrap();
+        self.check_up(&st)?;
+        if st
+            .containers
+            .values()
+            .any(|c| c.live() && c.machine == self.machine && c.spec.name == spec.name)
+        {
+            return Err(Error::conflict(format!(
+                "fake docker: name {} in use",
+                spec.name
+            )));
+        }
+        st.seq += 1;
+        let id = format!("fake-{}-{}", self.machine, st.seq);
+        let digest = Some(ImageDigest(resolve_locked(&st, &spec.image.0)));
+        let c = FakeContainer {
+            id: id.clone(),
+            machine: self.machine,
+            spec: spec.clone(),
+            state: ContainerState::Created,
+            exit_code: None,
+            started_at: None,
+            digest,
+            removed: false,
+        };
+        self.world
+            .record(&mut st, self.machine, Op::Create, Some(&c));
+        st.containers.insert(id.clone(), c);
+        Ok(ContainerId(id))
+    }
+
+    async fn start(&self, id: &ContainerId) -> Result<()> {
+        let hold = {
+            let mut st = self.world.st.lock().unwrap();
+            self.check_up(&st)?;
+            let Some(c) = st.containers.get(&id.0).cloned() else {
+                return Err(Error::not_found("fake docker: no such container"));
+            };
+            if c.removed {
+                return Err(Error::not_found("fake docker: no such container"));
+            }
+            if take_failure(&mut st.start_failures, &c.spec.image.0) {
+                self.world
+                    .record(&mut st, self.machine, Op::StartFailed, Some(&c));
+                if let Some(cm) = st.containers.get_mut(&id.0) {
+                    cm.state = ContainerState::Exited;
+                    cm.exit_code = Some(127);
+                }
+                return Err(Error::unavailable("fake docker: container failed to start"));
+            }
+            if let Some(cm) = st.containers.get_mut(&id.0) {
+                cm.state = ContainerState::Running;
+                cm.exit_code = None;
+                cm.started_at = Some(nabedra_container_apps::types::now_ms());
+            }
+            self.world
+                .record(&mut st, self.machine, Op::Start, Some(&c));
+            if let Some(alloc) = c.alloc() {
+                let n = st
+                    .containers
+                    .values()
+                    .filter(|o| o.running() && o.alloc().as_deref() == Some(alloc.as_str()))
+                    .count();
+                let e = st.max_running.entry(alloc).or_insert(0);
+                *e = (*e).max(n);
+            }
+            let pos = st
+                .holds
+                .iter()
+                .position(|h| c.spec.name.contains(h.pattern.as_str()));
+            pos.map(|p| st.holds.remove(p))
+        };
+        if let Some(h) = hold {
+            // The container runs; the daemon never hears back (killed before it persists).
+            h.reached.notify_one();
+            h.release.notified().await;
+            return Err(Error::unavailable("fake docker: daemon killed mid-start"));
+        }
+        Ok(())
+    }
+
+    async fn stop(&self, id: &ContainerId, _grace: Duration) -> Result<()> {
+        let mut st = self.world.st.lock().unwrap();
+        self.check_up(&st)?;
+        let Some(c) = st.containers.get(&id.0).cloned() else {
+            return Err(Error::not_found("fake docker: no such container"));
+        };
+        self.world.record(&mut st, self.machine, Op::Stop, Some(&c));
+        if let Some(cm) = st.containers.get_mut(&id.0) {
+            if cm.state == ContainerState::Running {
+                cm.state = ContainerState::Exited;
+                cm.exit_code = Some(0);
+            }
+        }
+        Ok(())
+    }
+
+    async fn remove(&self, id: &ContainerId) -> Result<()> {
+        let mut st = self.world.st.lock().unwrap();
+        self.check_up(&st)?;
+        let Some(c) = st.containers.get(&id.0).cloned() else {
+            return Err(Error::not_found("fake docker: no such container"));
+        };
+        if c.removed {
+            return Err(Error::not_found("fake docker: no such container"));
+        }
+        self.world
+            .record(&mut st, self.machine, Op::Remove, Some(&c));
+        if let Some(cm) = st.containers.get_mut(&id.0) {
+            cm.removed = true;
+            cm.state = ContainerState::Exited;
+        }
+        Ok(())
+    }
+
+    async fn list(&self) -> Result<Vec<ContainerStatus>> {
+        let mut st = self.world.st.lock().unwrap();
+        self.check_up(&st)?;
+        self.settle(&mut st);
+        self.world.record(&mut st, self.machine, Op::List, None);
+        Ok(st
+            .containers
+            .values()
+            .filter(|c| c.live() && c.machine == self.machine)
+            .filter(|c| c.spec.labels.keys().any(|k| k.starts_with("nca.")))
+            .map(|c| ContainerStatus {
+                id: ContainerId(c.id.clone()),
+                name: c.spec.name.clone(),
+                labels: c.spec.labels.clone(),
+                state: c.state,
+                exit_code: c.exit_code,
+                started_at: c.started_at,
+                ip: c.spec.ip,
+                image_digest: c.digest.clone(),
+            })
+            .collect())
+    }
+
+    async fn exec(&self, id: &ContainerId, cmd: &[String]) -> Result<ExecOutput> {
+        let mut st = self.world.st.lock().unwrap();
+        self.check_up(&st)?;
+        self.settle(&mut st);
+        let Some(c) = st.containers.get(&id.0).cloned() else {
+            return Err(Error::not_found("fake docker: no such container"));
+        };
+        self.world
+            .record(&mut st, self.machine, Op::Exec(cmd.to_vec()), Some(&c));
+        if !c.running() {
+            return Err(Error::conflict("fake docker: container is not running"));
+        }
+        let by_alloc = c.alloc().and_then(|a| st.exec_exit.get(&a).copied());
+        let by_cmd = st.exec_cmd_exit.get(&cmd.join(" ")).copied();
+        let exit_code = by_alloc.or(by_cmd).unwrap_or(0);
+        Ok(ExecOutput {
+            exit_code,
+            stdout: format!("ran {}\n", cmd.join(" ")).into_bytes(),
+            stderr: Vec::new(),
+        })
+    }
+
+    async fn logs(&self, id: &ContainerId, _follow: bool) -> Result<LogStream> {
+        let mut st = self.world.st.lock().unwrap();
+        self.check_up(&st)?;
+        let Some(c) = st.containers.get(&id.0).cloned() else {
+            return Err(Error::not_found("fake docker: no such container"));
+        };
+        self.world.record(&mut st, self.machine, Op::Logs, Some(&c));
+        let lines: Vec<Result<bytes::Bytes>> = st
+            .log_lines
+            .iter()
+            .map(|l| Ok(bytes::Bytes::from(format!("{}: {l}", c.spec.name))))
+            .collect();
+        Ok(Box::pin(futures_util::stream::iter(lines)))
+    }
+
+    async fn stats(&self, id: &ContainerId) -> Result<Usage> {
+        let mut st = self.world.st.lock().unwrap();
+        self.check_up(&st)?;
+        let Some(c) = st.containers.get(&id.0).cloned() else {
+            return Err(Error::not_found("fake docker: no such container"));
+        };
+        self.world
+            .record(&mut st, self.machine, Op::Stats, Some(&c));
+        let cpu = c
+            .alloc()
+            .and_then(|a| st.cpu.get(&a).copied())
+            .unwrap_or(st.cpu_default);
+        Ok(Usage {
+            at: nabedra_container_apps::types::now_ms(),
+            cpu_milli: if c.running() { cpu } else { 0 },
+            memory_bytes: 16 << 20,
+            rx_bytes: 0,
+            tx_bytes: 0,
+        })
+    }
+}
+
+/// `trait HostNet`: records the block, the overlay peers and the policy each time.
+#[derive(Default)]
+pub struct FakeNet {
+    pub ensures: Mutex<Vec<(Ipv4Net, Vec<PeerRoute>)>>,
+    pub policies: Mutex<Vec<PolicySet>>,
+}
+
+impl FakeNet {
+    pub fn new() -> Arc<FakeNet> {
+        Arc::new(FakeNet::default())
+    }
+    pub fn last_peers(&self) -> Option<(Ipv4Net, Vec<PeerRoute>)> {
+        self.ensures.lock().unwrap().last().cloned()
+    }
+    pub fn last_policy(&self) -> Option<PolicySet> {
+        self.policies.lock().unwrap().last().cloned()
+    }
+}
+
+#[async_trait]
+impl HostNet for FakeNet {
+    async fn ensure(&self, block: Ipv4Net, peers: &[PeerRoute]) -> Result<()> {
+        self.ensures.lock().unwrap().push((block, peers.to_vec()));
+        Ok(())
+    }
+    async fn apply_policy(&self, rules: &PolicySet) -> Result<()> {
+        self.policies.lock().unwrap().push(rules.clone());
+        Ok(())
+    }
+}
+
+/// `trait Proxy`: records every full route set loaded.
+#[derive(Default)]
+pub struct FakeProxy {
+    pub loads: Mutex<Vec<Vec<ResolvedRoute>>>,
+}
+
+impl FakeProxy {
+    pub fn new() -> Arc<FakeProxy> {
+        Arc::new(FakeProxy::default())
+    }
+    pub fn last_routes(&self) -> Vec<ResolvedRoute> {
+        self.loads
+            .lock()
+            .unwrap()
+            .last()
+            .cloned()
+            .unwrap_or_default()
+    }
+    pub fn route(&self, name: &str) -> Option<ResolvedRoute> {
+        self.last_routes().into_iter().find(|r| r.name == name)
+    }
+}
+
+#[async_trait]
+impl Proxy for FakeProxy {
+    async fn load(&self, routes: &[ResolvedRoute]) -> Result<()> {
+        self.loads.lock().unwrap().push(routes.to_vec());
+        Ok(())
+    }
+}
