@@ -8,6 +8,16 @@ name: ci
 
 on:
   workflow_dispatch:
+    inputs:
+      suite:
+        description: Checks to run
+        type: choice
+        default: standard
+        options:
+          - standard
+          - review-daemon-core
+          - review-daemon-ops
+          - review-sdk
 
 permissions:
   contents: read
@@ -17,6 +27,7 @@ jobs:
   # The toolchain is the one pinned in rust-toolchain.toml (read here, so a bump needs no change).
 
   fmt:
+    if: inputs.suite == 'standard' || inputs.suite == ''
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -30,6 +41,7 @@ jobs:
         run: cargo fmt --all -- --check
 
   test:
+    if: inputs.suite == 'standard' || inputs.suite == ''
     runs-on: ubuntu-24.04
     # T1-T7 start real multi-node clusters in one process; T5 alone runs 200 machines.
     timeout-minutes: 120
@@ -87,6 +99,7 @@ jobs:
 
   # Reported, never a gate: the job may fail without failing the workflow.
   install-smoke:
+    if: inputs.suite == 'standard' || inputs.suite == ''
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     continue-on-error: true
@@ -150,3 +163,15 @@ jobs:
           name: install-smoke-journal
           path: ${{ runner.temp }}/nca-journal.log
           if-no-files-found: warn
+
+  review-daemon-core:
+    if: inputs.suite == 'review-daemon-core'
+    uses: ./.github/workflows/review-daemon-core.yml
+
+  review-daemon-ops:
+    if: inputs.suite == 'review-daemon-ops'
+    uses: ./.github/workflows/review-daemon-ops.yml
+
+  review-sdk:
+    if: inputs.suite == 'review-sdk'
+    uses: ./.github/workflows/review-sdk.yml

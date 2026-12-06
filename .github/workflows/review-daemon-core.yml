@@ -1,0 +1,52 @@
+name: daemon core review
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  code-acceptance:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install the pinned toolchain
+        run: |
+          channel=$(sed -n 's/^channel *= *"\(.*\)"/\1/p' rust-toolchain.toml)
+          rustup toolchain install "$channel" --profile minimal --component rustfmt
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: daemon
+      - name: Record revision and toolchain
+        run: |
+          {
+            git rev-parse HEAD
+            rustc --version
+            cargo --version
+            nproc
+          } | tee "$RUNNER_TEMP/daemon-core-environment.log"
+      - name: Check formatting
+        working-directory: daemon
+        run: cargo fmt --all -- --check
+      - name: Run core integration tests
+        if: success() || failure()
+        working-directory: daemon
+        run: |
+          set -o pipefail
+          cargo test --locked --features integration-faults --no-fail-fast \
+            --test t1_cluster_lifecycle --test t2_membership_faults \
+            --test t3_blueprint_and_scheduling --test t4_workload_lifecycle \
+            --test t6_jobs_crons_events_webhooks --test t7_auth_and_secrets \
+            --test con006_blueprint_cas --test cron_failure_replay --test cron_real_failover \
+            --test forward_watch --test peer_admission --test peer_view_source \
+            --test policy_materialization -- --nocapture --test-threads=1 \
+            2>&1 | tee "$RUNNER_TEMP/daemon-core-tests.log"
+      - name: Upload core acceptance logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: daemon-core-acceptance
+          path: ${{ runner.temp }}/daemon-core-*.log
+          if-no-files-found: warn
