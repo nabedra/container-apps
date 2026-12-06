@@ -5,7 +5,8 @@ These models cover rubric races outside the plan’s 115 explicit design-check c
 | Rubric | Module | Checked property |
 | --- | --- | --- |
 | COR-095 | [JobCancel](job-cancel/JobCancel.tla) | `COR095_CancelIsFinal`, `COR095_NoNewAttempt`, `COR095_CancelStopsContainer` |
-| COR-110 | [WebhookEdit](webhook-edit/WebhookEdit.tla) | `COR110_DeliveryFollowsSubscription`, conditional on the cooperative receipt and admission contract below |
+| COR-110 | [WebhookEdit](webhook-edit/WebhookEdit.tla) | `COR110_DeliveryFollowsSubscription` |
+| REC-024, COR-110, RES-020 | [WebhookProtocol](webhook-protocol/README.md) | Recovery fence, subscription revisions, and stamped retention |
 | SEC-029 | [AuthorizationChange](authorization-change/AuthorizationChange.tla) | `SEC029_RevocationFencesRequests`, `SEC029_RevocationClosesStreams` |
 | SEC-030 | [AuthorizationChange](authorization-change/AuthorizationChange.tla) | `SEC030_RoleChangesFenceRelay` |
 
@@ -17,19 +18,11 @@ The replay cases are a proposal committed after cancellation, a worker launching
 
 ## Subscription changes
 
-Three potential leaders, an event publisher and subscription administrator, two receiver URLs, two representative event types, an exact/empty filter, and one outstanding event. The model permits one edit, deletion, one election, one lost acknowledgement, and one receiver outage. It checks request dispatch and receiver acceptance separately, along with cursor acknowledgement and delete visibility. Its one-event projection does not cover log trimming, multi-event cursor order, dead-letter retry policy, receiver implementation, or real delivery timings.
+Three potential leaders, an event publisher and subscription administrator, two receiver URLs, two representative event types, an exact or empty filter, and one outstanding event. The model permits one edit, deletion and recreation, one election, one lost response, and one receiver outage. It checks request authorization, receiver acceptance, cursor completion, and the subscription listing. The multi-event recovery and retention cases are in [WebhookProtocol](webhook-protocol/README.md).
 
-Under ordinary HTTP, the current plan permits this trace.
+The dispatcher authorizes requests against the current subscription revision. An already authorized request can reach its original destination after an edit or deletion. The state machine rejects the old response when its revision or worker epoch is stale. After a lost response and term change, the new worker can authorize the unread event again. The receiver uses ordinary HTTP, and receipt observations remain model history.
 
-1. The leader dispatches a matching event to R1 and R1 accepts it.
-2. The HTTP acknowledgement is lost or the leader loses leadership before committing the cursor.
-3. The subscription edit commits, switching to R2 while the committed cursor still precedes the event.
-4. The next leader sees the same state it would see if R1 had never accepted. Sending to R2 can resend an already accepted event, which COR-110 forbids. Suppressing the send can drop an unaccepted matching event. REC-024 explicitly requires the receiver to receive a second copy after acceptance without cursor commit.
-
-The baseline models a candidate with a cooperative admission service shared across both receiver URLs. That service serializes request acceptance against subscription generation changes and stores an authoritative receipt keyed by stable subscription and event ID atomically with receiver acceptance. Dispatch also uses the current committed generation and receipt before sending. Edits and deletions fence stale packets already in flight, a failed stale response cannot advance the cursor, and a confirmed receipt can advance the cursor after election or a lost reply without a second HTTP send. The model uses a durable receipt and atomic transitions for these operations. Ordinary arbitrary HTTP receivers lack this contract. The candidate would require an explicit plan and REC-024 decision before COR-110 could be treated as a current-design pass.
-
-The `forget_receiver_receipt` mutant supplies the ordinary-HTTP ambiguity and produces the first duplicate dispatch after a lost acknowledgement. The other mutants cover a stale worker send or list, stale packet acceptance, and cursor advancement on a stale failed reply. Witnesses cover a receiver outage and delivery under an edit, filter exclusion, rejection of an in-flight packet after delete, and receipt recovery after a lost acknowledgement and election. Per delivery the candidate adds a generation/receipt look-up to dispatch, a transactional generation check and receipt write at acceptance, and keeps the existing cursor commit. Those steps impose coordination and receiver integration costs.
-
+The mutants cover authorization and listing from cached settings, a stale cursor completion, and using an unavailable receiver receipt to advance the cursor. Witnesses cover backlogged delivery under an edit, filter exclusion, a delayed arrival after delete, and an actual repeat delivery after a lost response and election.
 ## Token revocation and role changes
 
 Three voters, two members, two clients, one token or one custom role, one dropped refresh, and one endpoint partition are in scope. The model quantifies over each focusing endpoint, answering endpoint, and voter relay. It projects onto a single ingress and request/stream because authorization state for each ingress is independent in this design. A versioned role follows grant, reduce, re-grant, and deletion. The revocation is irreversible. The modeled permission is the scale write. Other authorization paths, quorum loss, storage restart, and physical propagation are outside this model.
@@ -41,4 +34,4 @@ Mutants cover answering before installing the token fence, an overlong token or 
 
 ## Adoption boundary
 
-These candidates describe steady-state protocol changes. A mixed-version deployment is outside the checked state spaces. Activation needs an explicit compatibility plan for launch workers, webhook workers and receivers, and authorization endpoints. Old participants must be fenced or upgraded before enabling a guarantee that depends on their enforcement.
+The job and authorization models describe steady-state protocol changes. Their adoption requires compatible launch workers and authorization endpoints. The webhook protocol includes a guarded offline activation profile for daemon versions. Receivers continue to use ordinary HTTP.

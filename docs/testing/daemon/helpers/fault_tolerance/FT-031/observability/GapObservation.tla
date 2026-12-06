@@ -18,23 +18,40 @@ View(w) == [checkpoint |-> w.endOfService + w.oldOffset,
             electedTerm |-> 8]
 RequiredAction(w) == IF w.needsEarlier THEN "preserve" ELSE "supersede"
 
-\* A synthetic witness demonstrates the contract that a future producer must
-\* establish. The no-witness variant is the production observation today.
-Input(w) == IF Mutant = "omit_boundary_evidence" THEN View(w)
-            ELSE [view |-> View(w), boundary |-> RequiredAction(w)]
+\* The historical requirements differ on the same production observations.
+\* The control records a synthetic boundary witness. The omitted witness
+\* leaves exactly the scheduler-visible fields, so the two worlds collide.
+NoBoundary == "none"
+KnownBoundaries == {NoBoundary, "preserve", "supersede"}
+VARIABLES observed, recorded
+vars == <<observed, recorded>>
 
-VARIABLE world
-Init == world \in Worlds
-Next == world' \in Worlds \ {world}
-Spec == Init /\ [][Next]_world
+Init ==
+    /\ observed = {}
+    /\ recorded = [history \in Worlds |-> [view |-> View(history), boundary |-> NoBoundary]]
+
+ObserveRecovery(history) ==
+    /\ history \in Worlds \ observed
+    /\ observed' = observed \cup {history}
+    /\ recorded' = [recorded EXCEPT ![history].boundary =
+           IF Mutant = "omit_boundary_evidence" THEN NoBoundary ELSE RequiredAction(history)]
+
+Next ==
+    \/ \E history \in Worlds : ObserveRecovery(history)
+    \/ UNCHANGED vars
+Spec == Init /\ [][Next]_vars
+
 ConcreteFixture ==
     /\ View(Short) = View(Long)
     /\ Short.recovery - Short.endOfService < 10
     /\ Short.endOfService > 10 /\ Short.recovery < 20
     /\ Long.endOfService < 10 /\ Long.recovery > 20
     /\ \A w \in Worlds : w.oldOffset \in {-5,0,5} /\ w.newOffset \in {-5,0,5} /\ w.oldOffset # w.newOffset
-    /\ View(world).firstReading >= 20
-TypeOK == world \in Worlds /\ ConcreteFixture
+    /\ \A history \in Worlds : View(history).firstReading >= 20
+TypeOK ==
+    /\ observed \subseteq Worlds /\ ConcreteFixture
+    /\ recorded \in [Worlds -> [view: {View(history) : history \in Worlds}, boundary: KnownBoundaries]]
 FT031_And_REC022_Decidable ==
-    \A w \in Worlds : Input(w) = Input(world) => RequiredAction(w) = RequiredAction(world)
+    \A left, right \in observed :
+        recorded[left] = recorded[right] => RequiredAction(left) = RequiredAction(right)
 =============================================================================
