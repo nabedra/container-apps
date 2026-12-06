@@ -363,6 +363,43 @@ pub fn build_view(state: &crate::state::StateReader, machine: MachineId) -> Resu
             });
         }
     }
+    // Ingress machines proxying to this machine's pods need a route back: if a route
+    // targets one of this machine's apps, every ingress machine is a peer.
+    let mut routed_here = false;
+    for a in &own {
+        if !all_rows(state, Kind::Route, Some(a))?.is_empty() {
+            routed_here = true;
+            break;
+        }
+    }
+    if !routed_here {
+        routed_here = all_rows(state, Kind::Route, None)?
+            .iter()
+            .filter_map(row_spec::<Route>)
+            .any(|r| r.app.as_ref().is_some_and(|a| own.contains(a)));
+    }
+    if routed_here {
+        let mut page = PageRequest {
+            limit: Some(1000),
+            page_token: None,
+        };
+        loop {
+            let p = state.machines(&page)?;
+            for m in &p.items {
+                if m.id != machine && is_ingress(m) {
+                    peer_machines.insert(m.id);
+                }
+            }
+            match p.next_page_token {
+                Some(t) => page.page_token = Some(t),
+                None => break,
+            }
+        }
+    }
+
+    // Peers: machines hosting endpoints this machine reaches or is reached from (both ends
+    // of every connection touching its apps, and its own apps' other machines, so replies
+    // have a route back), plus the ingress machines above.
     let mut peers = Vec::new();
     for m in peer_machines {
         if let Some(r) = state.machine(m)? {

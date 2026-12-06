@@ -107,7 +107,14 @@ pub fn plan(
 
     // 1. Remove every container the view does not list as active (NoStopWithoutCommit:
     //    the view is committed state), and duplicates of a listed pair (G08).
-    let mut ordered: Vec<&ContainerStatus> = observed.iter().collect();
+    //    Only workload containers (those with `nca.alloc`) are the reconciler's: the proxy
+    //    (`nca.op=proxy`) and any other `nca.*` container without it are never touched here;
+    //    boot fencing (`view::fence`) still removes everything.
+    let mut ordered: Vec<&ContainerStatus> = observed
+        .iter()
+        .filter(|c| c.labels.contains_key(labels::ALLOC))
+        .filter(|c| c.labels.get(labels::OP).map(String::as_str) != Some("proxy"))
+        .collect();
     ordered.sort_by_key(|c| (c.state != ContainerState::Running, c.id.0.clone()));
     let mut kept: BTreeMap<(InstanceId, u64), &ContainerStatus> = BTreeMap::new();
     let mut actions = Vec::new();

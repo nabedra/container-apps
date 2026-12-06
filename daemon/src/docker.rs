@@ -267,6 +267,10 @@ impl Docker {
                     "Options": {
                         "com.docker.network.bridge.name": bridge,
                         "com.docker.network.bridge.enable_ip_masquerade": "false",
+                        // Docker 28 otherwise drops traffic arriving from the overlay.
+                        "com.docker.network.bridge.gateway_mode_ipv4": "nat-unprotected",
+                        // VXLAN adds 50 bytes; keep pod packets from fragmenting.
+                        "com.docker.network.driver.mtu": "1450",
                     },
                 });
                 match self.call("POST", "/networks/create", Some(body), &[]).await {
@@ -496,31 +500,41 @@ impl ContainerRuntime for Docker {
             }
             tmpfs.insert(path.clone(), Value::String(format!("size={size}")));
         }
+        // Host networking (the Caddy proxy): Docker rejects a hostname, DNS servers or an
+        // endpoint config together with it.
+        let host_network = network == "host";
         let mut host = json!({
             "RestartPolicy": {"Name": "no"},
             "NetworkMode": network,
             "Binds": binds,
             "Tmpfs": tmpfs,
-            "Dns": spec.dns.iter().map(|d| d.to_string()).collect::<Vec<_>>(),
         });
+        if !host_network && !spec.dns.is_empty() {
+            host["Dns"] = json!(spec.dns.iter().map(|d| d.to_string()).collect::<Vec<_>>());
+        }
+        // 0 means unlimited.
         if spec.cpu_milli > 0 {
             host["NanoCpus"] = json!(spec.cpu_milli.saturating_mul(1_000_000));
         }
         if spec.memory_bytes > 0 {
             host["Memory"] = json!(spec.memory_bytes);
         }
-        let mut endpoint = json!({});
-        if let Some(ip) = spec.ip {
-            endpoint["IPAMConfig"] = json!({"IPv4Address": ip.to_string()});
-        }
         let mut body = json!({
             "Image": spec.image.0,
             "Env": env,
             "Labels": spec.labels,
-            "Hostname": spec.hostname,
             "HostConfig": host,
-            "NetworkingConfig": {"EndpointsConfig": {network: endpoint}},
         });
+        if !host_network {
+            let mut endpoint = json!({});
+            if let Some(ip) = spec.ip {
+                endpoint["IPAMConfig"] = json!({"IPv4Address": ip.to_string()});
+            }
+            body["NetworkingConfig"] = json!({"EndpointsConfig": {network: endpoint}});
+            if !spec.hostname.is_empty() {
+                body["Hostname"] = json!(spec.hostname);
+            }
+        }
         if !spec.command.is_empty() {
             body["Entrypoint"] = json!(spec.command);
             body["Cmd"] = json!(spec.args);
@@ -592,13 +606,10 @@ impl ContainerRuntime for Docker {
     }
 
     async fn list(&self) -> Result<Vec<ContainerStatus>> {
-        let filters = json!({"label": [labels::ALLOC]}).to_string();
+        // Docker ANDs label filters and has no prefix match: list all, keep `nca.*` below
+        // (workloads carry `nca.alloc`, the proxy only `nca.op=proxy`).
         let v = self
-            .call_json(
-                "GET",
-                &format!("/containers/json?all=true&filters={}", encode(&filters)),
-                None,
-            )
+            .call_json("GET", "/containers/json?all=true", None)
             .await?;
         let mut out = Vec::new();
         for c in v.as_array().cloned().unwrap_or_default() {
