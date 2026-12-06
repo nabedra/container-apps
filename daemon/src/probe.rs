@@ -75,6 +75,11 @@ pub static READ_PERMIT: Stat = Stat::new();
 /// Member: parsing a view answer (us), and merging and storing it (us).
 pub static VIEW_PARSE: Stat = Stat::new();
 pub static VIEW_STORE: Stat = Stat::new();
+/// Member-side view feed preparation and delay waiting to start it (us).
+pub static FEED_PREP: Stat = Stat::new();
+pub static FEED_QUEUE: Stat = Stat::new();
+/// Endpoints supplied to the member-side feed.
+pub static FEED_ENDPOINTS: Stat = Stat::new();
 /// Leader: `client_write` round (us); outcome counts.
 pub static PROPOSE: Stat = Stat::new();
 pub static PROPOSE_TIMEOUT: AtomicU64 = AtomicU64::new(0);
@@ -177,6 +182,8 @@ pub fn start() {
                 ("permit", &READ_PERMIT),
                 ("vparse", &VIEW_PARSE),
                 ("vstore", &VIEW_STORE),
+                ("fedprep", &FEED_PREP),
+                ("fedqueue", &FEED_QUEUE),
             ] {
                 line.push_str(&fmt(name, s));
             }
@@ -184,6 +191,7 @@ pub fn start() {
                 ("logn", &LOG_ENTRIES),
                 ("applyn", &APPLY_ENTRIES),
                 ("vbytes", &VIEW_BYTES),
+                ("fedend", &FEED_ENDPOINTS),
             ] {
                 line.push_str(&fmt_units(name, s));
             }

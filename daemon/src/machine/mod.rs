@@ -86,6 +86,50 @@ pub async fn start(
     Ok(tasks)
 }
 
+struct FeedInputs {
+    endpoint_stamp: (usize, u64),
+    dns: Option<crate::net::dns::DnsTable>,
+    peers: Vec<PeerRoute>,
+    policy: PolicySet,
+    routes: Option<Vec<ResolvedRoute>>,
+}
+
+async fn prepare_feed(
+    view: Arc<View>,
+    dns_of: Option<(usize, u64)>,
+    ingress: bool,
+) -> Result<FeedInputs> {
+    // View preparation on many members must leave executor threads available for peer traffic.
+    static PREPARING: tokio::sync::Semaphore = tokio::sync::Semaphore::const_new(2);
+    let queued = std::time::Instant::now();
+    let permit = PREPARING
+        .acquire()
+        .await
+        .map_err(|e| Error::internal(format!("network feed queue: {e}")))?;
+    crate::probe::blocking(move || {
+        let _permit = permit;
+        crate::probe::FEED_QUEUE.since(queued);
+        let preparing = std::time::Instant::now();
+        let endpoint_stamp = (
+            view.endpoints.len(),
+            view::endpoints_digest(&view.endpoints),
+        );
+        let dns = (dns_of != Some(endpoint_stamp)).then(|| crate::net::dns::table_from_view(&view));
+        let inputs = FeedInputs {
+            endpoint_stamp,
+            dns,
+            peers: crate::net::peers_from_view(&view),
+            policy: crate::net::policy_from_view(&view),
+            routes: ingress.then(|| crate::net::routes_from_view(&view)),
+        };
+        crate::probe::FEED_ENDPOINTS.add(endpoint_stamp.0 as u64);
+        crate::probe::FEED_PREP.since(preparing);
+        inputs
+    })
+    .await
+    .map_err(Error::internal)
+}
+
 /// Feeds DNS, the overlay and policy, and (on ingress machines) the proxy from each new
 /// view; retries a failed host call on the next change or every reconcile interval.
 async fn feed(ctx: MachineContext, mut shutdown: tokio::sync::watch::Receiver<bool>) {
@@ -109,36 +153,34 @@ async fn feed(ctx: MachineContext, mut shutdown: tokio::sync::watch::Receiver<bo
                 }
             }
             if last_ok != Some(v.cursor) {
-                let eps = (v.endpoints.len(), view::endpoints_digest(&v.endpoints));
-                if dns_of != Some(eps) {
-                    ctx.dns.update(crate::net::dns::table_from_view(&v));
-                    dns_of = Some(eps);
-                }
-                let mut ok = true;
-                if let Err(e) = ctx
-                    .net
-                    .ensure(v.record.block, &crate::net::peers_from_view(&v))
-                    .await
-                {
-                    tracing::warn!("overlay update failed: {e}");
-                    ok = false;
-                }
-                if let Err(e) = ctx
-                    .net
-                    .apply_policy(&crate::net::policy_from_view(&v))
-                    .await
-                {
-                    tracing::warn!("policy update failed: {e}");
-                    ok = false;
-                }
-                if ingress {
-                    if let Err(e) = ctx.proxy.load(&crate::net::routes_from_view(&v)).await {
-                        tracing::warn!("proxy load failed: {e}");
-                        ok = false;
+                let cursor = v.cursor;
+                let block = v.record.block;
+                match prepare_feed(v, dns_of, ingress).await {
+                    Ok(inputs) => {
+                        if let Some(table) = inputs.dns {
+                            ctx.dns.update(table);
+                            dns_of = Some(inputs.endpoint_stamp);
+                        }
+                        let mut ok = true;
+                        if let Err(e) = ctx.net.ensure(block, &inputs.peers).await {
+                            tracing::warn!("overlay update failed: {e}");
+                            ok = false;
+                        }
+                        if let Err(e) = ctx.net.apply_policy(&inputs.policy).await {
+                            tracing::warn!("policy update failed: {e}");
+                            ok = false;
+                        }
+                        if let Some(routes) = inputs.routes {
+                            if let Err(e) = ctx.proxy.load(&routes).await {
+                                tracing::warn!("proxy load failed: {e}");
+                                ok = false;
+                            }
+                        }
+                        if ok {
+                            last_ok = Some(cursor);
+                        }
                     }
-                }
-                if ok {
-                    last_ok = Some(v.cursor);
+                    Err(e) => tracing::warn!("network feed preparation failed: {e}"),
                 }
             }
         }

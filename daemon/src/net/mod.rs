@@ -16,7 +16,7 @@ pub mod policy;
 use crate::types::*;
 use crate::{Error, HostNet, Result};
 use async_trait::async_trait;
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::net::{IpAddr, Ipv4Addr, SocketAddr};
 use std::time::Duration;
 use tokio::io::AsyncWriteExt;
@@ -151,8 +151,38 @@ fn selector(s: &str) -> Option<(&str, Option<&str>)> {
     }
 }
 
-fn matches(sel: (&str, Option<&str>), i: &InstanceId) -> bool {
-    sel.0 == i.app && sel.1.is_none_or(|p| p == i.pod)
+#[derive(Default)]
+struct AppAddresses<'a> {
+    all: Vec<Ipv4Addr>,
+    pods: HashMap<&'a str, Vec<Ipv4Addr>>,
+}
+
+type Addresses<'a> = BTreeMap<&'a str, AppAddresses<'a>>;
+
+fn group_addresses(instances: HashMap<&InstanceId, Ipv4Addr>) -> Addresses<'_> {
+    let mut groups = Addresses::new();
+    for (instance, ip) in instances {
+        let app = groups.entry(instance.app.as_str()).or_default();
+        app.all.push(ip);
+        app.pods.entry(instance.pod.as_str()).or_default().push(ip);
+    }
+    for app in groups.values_mut() {
+        for addresses in std::iter::once(&mut app.all).chain(app.pods.values_mut()) {
+            addresses.sort_unstable();
+            addresses.dedup();
+        }
+    }
+    groups
+}
+
+fn pick<'a>(groups: &'a Addresses<'_>, selector: (&str, Option<&str>)) -> &'a [Ipv4Addr] {
+    let Some(app) = groups.get(selector.0) else {
+        return &[];
+    };
+    match selector.1 {
+        Some(pod) => app.pods.get(pod).map_or(&[], Vec::as_slice),
+        None => &app.all,
+    }
 }
 
 /// The policy set for this machine: same-app allowed, cross-app only through `Connection`s.
@@ -162,39 +192,33 @@ fn matches(sel: (&str, Option<&str>), i: &InstanceId) -> bool {
 /// the pods that may reach them). A rule's `from` is always local pod addresses.
 pub fn policy_from_view(view: &View) -> PolicySet {
     let block = view.record.block.trunc();
-    // Local instances (allocations, including jobs) and every endpoint in the view.
-    let mut local: BTreeMap<InstanceId, Ipv4Addr> = BTreeMap::new();
+    // The last address for an instance wins independently in the local and reachable sets.
+    // Keep that choice before grouping addresses: two surge generations can have different IPs.
+    let mut local = HashMap::new();
     for a in &view.allocations {
         if a.record.machine == view.machine && block.contains(&a.record.ip) {
-            local.insert(a.record.instance.clone(), a.record.ip);
+            local.insert(&a.record.instance, a.record.ip);
         }
     }
-    let mut all: BTreeMap<InstanceId, Ipv4Addr> = local.clone();
+    let mut all = local.clone();
     for e in &view.endpoints {
         if e.machine == view.machine && block.contains(&e.ip) {
-            local.insert(e.instance.clone(), e.ip);
+            local.insert(&e.instance, e.ip);
         }
-        all.insert(e.instance.clone(), e.ip);
+        all.insert(&e.instance, e.ip);
     }
-
-    let pick = |set: &BTreeMap<InstanceId, Ipv4Addr>, sel: (&str, Option<&str>)| -> Vec<Ipv4Addr> {
-        let s: BTreeSet<Ipv4Addr> = set
-            .iter()
-            .filter(|(i, _)| matches(sel, i))
-            .map(|(_, ip)| *ip)
-            .collect();
-        s.into_iter().collect()
-    };
+    let local = group_addresses(local);
+    let all = group_addresses(all);
 
     let mut allow: Vec<PolicyRule> = Vec::new();
-    let mut push = |from: Vec<Ipv4Addr>, to: Vec<Ipv4Addr>, ports: &[u16], protocol: Protocol| {
+    let mut push = |from: &[Ipv4Addr], to: &[Ipv4Addr], ports: &[u16], protocol: Protocol| {
         if from.is_empty() || to.is_empty() {
             return;
         }
         let ports: BTreeSet<u16> = ports.iter().copied().filter(|p| *p != 0).collect();
         let rule = PolicyRule {
-            from,
-            to,
+            from: from.to_vec(),
+            to: to.to_vec(),
             ports: ports.into_iter().collect(),
             protocol,
         };
@@ -204,11 +228,10 @@ pub fn policy_from_view(view: &View) -> PolicySet {
     };
 
     // Same app: every protocol, every port.
-    let apps: BTreeSet<&str> = local.keys().map(|i| i.app.as_str()).collect();
-    for app in apps {
+    for app in local.keys() {
         let from = pick(&local, (app, None));
         let to = pick(&all, (app, None));
-        push(from.clone(), to.clone(), &[], Protocol::Tcp);
+        push(from, to, &[], Protocol::Tcp);
         push(from, to, &[], Protocol::Udp);
     }
 
