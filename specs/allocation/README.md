@@ -10,7 +10,9 @@ The split variants `Allocation.machine.cfg` and `Allocation.consensus.cfg` show 
 ## 1. Branch and verdict
 
 - Branch `dr/allocation`; the head is the last commit of the branch (see the lead's report).
-- `tla_check.py`: not run. Its first step runs every baseline exhaustively, and none finishes in budget.
+- `tla_check.py`: not run. Its first step runs every baseline exhaustively (eight baselines at up to 900 s
+  each); none finishes in budget, so it would end `not-run` or `fail` after hours. Per-variant TLC results
+  are given instead.
 - All numbers below are single TLC runs, `-workers 2`, pinned image, through `~/nca/bin/tlc-slot`.
 
 ## 2. Variants (all safety variants: three machines as model values, symmetry set, no `CONSTRAINT`)
@@ -58,19 +60,19 @@ before the split; its cfg now points at a split variant and was not rerun.
 | A06 | `G08_NoDuplicateContainer` | S | machine | not finished | `adopt_running_only` (earlier: 6) |
 | A07 | `StaleCopyEventuallyRemoved` | L | live-a07 | not run | `keep_unlisted_containers` (not run) |
 | A08 | `G07_NoConcurrentStatefulWriter` | S | stateful | not run | `force_while_running` (earlier: 8); `prefix_fence_on_host_boot_only` (10; control not run) |
-| A09 | `ViewNeverRunsReleasedAllocation` | S | consensus | not finished (no violation to depth 18) | `no_cursor_check` (not reached earlier) |
+| A09 | `ViewNeverRunsReleasedAllocation` | S | consensus | not finished (no violation to depth 18) | `no_cursor_check` at consensus settings: broke `NoStopWithoutCommit` first (8 states: the stale view drops a live allocation and the reconciler stops it), so it does not count for A09 yet; it needs a cfg listing only its property (not rerun, time) |
 | A10 | `NoStopWithoutCommit` | S | consensus | not finished (no violation to depth 18) | `clear_view_without_quorum` (earlier: 6) |
 | A11 | `PendingEventuallyRuns` | L | live-a11 | not run | `no_repropose_after_reject` (not run) |
 | A12 | `OneCapacityEventPerShortage` | S | consensus | not finished (no violation to depth 18) | `no_shortage_dedupe` (earlier: 5) |
 | A13 | `G22_OneDigestPerGeneration` | S | stateful | not run | `pull_by_tag` (earlier: 5) |
-| A13 | `AtMostOneSurge` | S | surge | not run | `surge_all` (not reached earlier in 80 s) |
+| A13 | `AtMostOneSurge` | S | surge | not run | `surge_all` not reached at surge settings in 230 s (2,515,780 states, depth 13) |
 | A13 | `OneCopyPerStatefulOrdinal` | S | stateful | not run | `retry_without_reread` (not reached earlier in 170 s with only its property listed) |
 | A14 | `DependsOnOrder` | S | consensus | not finished (no violation to depth 18) | `ignore_depends_on` (earlier: 4) |
 | A15 | `NoLeakedReservation` | S | stateful | not run | `force_keeps_rows` (earlier: 4) |
 | A15 | `FailedStartEventuallyRetried` | L | live-a15 | not run | `no_start_retry`, `reallocate_only_running` (not run) |
 | A16 | `StatusOnlyForCurrentAllocation` | S | machine | not finished; design bug fixed | `status_by_instance` (earlier: 9); `prefix_report_names_allocation` (11, the all-faults baseline before the fix) |
 | A17 | `ReallocateOnlyWhenCommittedUnreachable` | S | machine | not finished | `realloc_on_hint` (earlier: 4) |
-| A18 | `NoPhysicalOverCommit` | S | machine | not finished | `start_before_remove` (not reached earlier in 110 s) |
+| A18 | `NoPhysicalOverCommit` | S | machine | not finished | `start_before_remove` not reached at machine settings in 230 s (2,184,142 states, depth 17) |
 
 `TypeOK` (no mutant, listed with `\* no-mutant`) has held in every run.
 
