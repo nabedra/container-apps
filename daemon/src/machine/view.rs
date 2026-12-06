@@ -45,9 +45,22 @@ fn content_hash(view: &View) -> u64 {
 /// intent may also wait at most. Each polling machine costs a voter at most one view build
 /// per bound while the cluster changes, however fast it commits.
 pub const VIEW_COALESCE: Duration = Duration::from_secs(1);
+/// Upper bound of the coalescing interval of a large view (see [`coalesce_for`]): the most
+/// a stop intent ever waits for its machine's next view.
+pub const VIEW_COALESCE_MAX: Duration = Duration::from_secs(5);
+
+/// The coalescing interval after answering a view with `endpoints` endpoints: one second per
+/// started thousand, between [`VIEW_COALESCE`] and [`VIEW_COALESCE_MAX`]. A view lists the
+/// endpoints of every instance of its apps, so its size follows the cluster; spacing its
+/// answers by its size keeps what a voter serializes per machine per second, and what the
+/// machine parses and stores, roughly constant as the cluster grows.
+fn coalesce_for(endpoints: usize) -> Duration {
+    let thousands = u32::try_from(endpoints / 1000).unwrap_or(u32::MAX);
+    (VIEW_COALESCE * thousands.saturating_add(1)).min(VIEW_COALESCE_MAX)
+}
 
 /// When `machine` was last answered with a changed view by the voter whose state reader is
-/// the first key (coalescing, see [`VIEW_COALESCE`]).
+/// the first key, and the earliest time its view is built again (coalescing).
 fn last_answer() -> &'static Mutex<HashMap<(usize, MachineId), tokio::time::Instant>> {
     static LAST: OnceLock<Mutex<HashMap<(usize, MachineId), tokio::time::Instant>>> =
         OnceLock::new();
@@ -169,18 +182,18 @@ pub async fn build_delta(
 ) -> Result<ViewDelta> {
     let deadline = tokio::time::Instant::now() + timeout;
     let mut changes = state.changes();
-    // Coalescing: a machine answered with a changed view less than `VIEW_COALESCE` ago waits
-    // out the rest of it before its view is built again, so a voter builds at most one view
-    // per machine per bound while the cluster commits. A first poll (cursor 0) and a boot
-    // confirmation (no hold) are never delayed.
+    // Coalescing: a machine answered with a changed view waits out its coalescing interval
+    // (`coalesce_for`, at most `VIEW_COALESCE_MAX`) before its view is built again, so a
+    // voter builds at most one view per machine per interval while the cluster commits. A
+    // first poll (cursor 0) and a boot confirmation (no hold) are never delayed.
     let coalesce_key = (Arc::as_ptr(&state.conn) as usize, machine);
     if cursor != 0 && !timeout.is_zero() {
-        let last = last_answer()
+        let next = last_answer()
             .lock()
             .ok()
             .and_then(|m| m.get(&coalesce_key).copied());
-        if let Some(at) = last {
-            tokio::time::sleep_until((at + VIEW_COALESCE).min(deadline)).await;
+        if let Some(at) = next {
+            tokio::time::sleep_until(at.min(deadline)).await;
         }
     }
     loop {
@@ -206,7 +219,8 @@ pub async fn build_delta(
                 m.insert(key, (view.cursor, hash));
             }
             if let Ok(mut m) = last_answer().lock() {
-                m.insert(coalesce_key, tokio::time::Instant::now());
+                let next = tokio::time::Instant::now() + coalesce_for(view.endpoints.len());
+                m.insert(coalesce_key, next);
             }
             return Ok(ViewDelta {
                 from: cursor,
@@ -225,14 +239,14 @@ pub async fn build_delta(
         }
         match tokio::time::timeout_at(deadline, changes.changed()).await {
             Ok(Ok(())) => {
-                // Let a burst of commits settle before rebuilding: at least 20 ms, and up to
-                // `VIEW_COALESCE` after this machine's last changed answer.
-                let last = last_answer()
+                // Let a burst of commits settle before rebuilding: at least 20 ms, and until
+                // this machine's coalescing interval since its last changed answer is over.
+                let next = last_answer()
                     .lock()
                     .ok()
                     .and_then(|m| m.get(&coalesce_key).copied());
                 let soon = tokio::time::Instant::now() + Duration::from_millis(20);
-                let at = last.map_or(soon, |l| (l + VIEW_COALESCE).max(soon));
+                let at = next.map_or(soon, |n| n.max(soon));
                 tokio::time::sleep_until(at).await;
             }
             Ok(Err(_)) => return Err(Error::unavailable("state machine closed")),

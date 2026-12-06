@@ -176,7 +176,11 @@ impl RaftHandle {
                 tls.client.clone(),
                 crate::api::client::listen_bind(cfg.listen),
             ),
-            rpc_floor: cfg.election_timeout_min,
+            // An append that carries entries may take longer than one election timeout under
+            // load; cut off at the minimum it was retried whole and never landed (T5: the
+            // followers stopped acknowledging, commits stalled). Heartbeats stay bounded by
+            // OpenRaft's own timer, so this does not delay failure detection.
+            rpc_floor: cfg.election_timeout_max,
         };
         let config = openraft::Config {
             cluster_name: "nca".to_string(),
@@ -187,6 +191,10 @@ impl RaftHandle {
                 cfg.snapshot_logs_since_last.max(1),
             ),
             max_in_snapshot_log_to_keep: 1_000,
+            // Small appends: a burst of proposals (5,000 placements) is replicated in pieces
+            // that each finish well inside the RPC timeout, instead of one large batch that
+            // keeps timing out and being sent again.
+            max_payload_entries: 64,
             ..openraft::Config::default()
         }
         .validate()
