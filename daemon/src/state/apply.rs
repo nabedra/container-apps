@@ -15,12 +15,10 @@ pub(crate) struct Ctx<'a> {
     pub term: u64,
     pub membership_idx: Option<LogIndex>,
     pub at: Millis,
-    /// App and pod specs, and the isolation of each (app, pod), read by the placements of
-    /// this entry: an entry of 64 placements reads and parses each spec once instead of once
-    /// per placement. It lives for one entry and is emptied before any command that is not an
-    /// `Allocate`, so it never holds a value the entry's own writes have changed (`Allocate`
-    /// writes no app or pod spec): every voter reads exactly what an uncached check would.
-    pub iso: std::cell::RefCell<super::alloc::EntryCache>,
+    /// Specs, eligibility and reservations reused by placements within this entry.
+    /// Each successful allocation adds its reservation. Any other command clears the
+    /// cache before it can change those inputs.
+    pub allocations: std::cell::RefCell<super::alloc::EntryCache>,
 }
 
 impl Ctx<'_> {
@@ -71,7 +69,7 @@ pub(crate) fn run(
         term,
         membership_idx,
         at: entry.at,
-        iso: Default::default(),
+        allocations: Default::default(),
     };
     c.execute_batch("SAVEPOINT nca_cmd")?;
     let response = dispatch(&ctx, &entry.command);
@@ -310,7 +308,7 @@ fn batch(ctx: &Ctx<'_>, commands: &[Command]) -> Response {
             }
         }
         if !matches!(command, Command::Allocate { .. }) {
-            ctx.iso.borrow_mut().clear();
+            ctx.allocations.borrow_mut().clear();
         }
         ctx.c.execute_batch("SAVEPOINT nca_batch_cmd")?;
         let response = dispatch(ctx, command);

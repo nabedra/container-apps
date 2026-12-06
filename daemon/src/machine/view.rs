@@ -507,17 +507,8 @@ pub fn is_empty(d: &ViewDelta) -> bool {
 }
 
 fn sections_hash(view: &View) -> Result<u64> {
-    // Everything but the endpoint section and the indexes, which change with every commit.
-    let mut v = View {
-        endpoints: Vec::new(),
-        ..view.clone()
-    };
-    v.cursor = 0;
-    v.endpoints_at = 0;
-    v.endpoints_digest = 0;
-    v.sections_hash = 0;
-    v.reach_hash = 0;
-    let bytes = serde_json::to_vec(&v)?;
+    // Hash the sections before attaching endpoints and filling in the indexes and digests.
+    let bytes = serde_json::to_vec(view)?;
     crate::probe::VIEW_BYTES.add(bytes.len() as u64);
     Ok(fnv(&bytes))
 }
@@ -559,14 +550,12 @@ fn answer(
         .iter()
         .filter_map(|m| b.routes.get(m).cloned())
         .collect();
-    sec.cursor = applied.max(at);
-    sec.endpoints_at = at;
-    sec.endpoints_digest = reach
+    let to = applied.max(at);
+    let digest = reach
         .iter()
         .filter_map(|a| b.apps.get(a))
         .fold(0u64, |s, a| s.wrapping_add(a.digest));
-    sec.reach_hash = reach_hash(&reach);
-    sec.sections_hash = sections_hash(&sec)?;
+    let reach_hash = reach_hash(&reach);
 
     let all_endpoints = |b: &Book| -> Vec<Endpoint> {
         let mut eps = Vec::new();
@@ -575,7 +564,6 @@ fn answer(
                 eps.extend(a.eps.values().cloned());
             }
         }
-        eps.sort_by(cmp_ep);
         eps
     };
 
@@ -584,41 +572,50 @@ fn answer(
     } else {
         b.diff(poll.base)
     };
-    let Some(diff) = diff else {
-        sec.endpoints = all_endpoints(&*b);
-        let mut d = empty_delta(poll.cursor, sec.cursor);
-        d.endpoints_at = at;
-        d.endpoints_digest = Some(sec.endpoints_digest);
-        d.full = Some(Box::new(sec));
-        return Ok(Some(d));
-    };
-
-    let mut d = empty_delta(poll.cursor, sec.cursor);
+    let mut d = empty_delta(poll.cursor, to);
     d.endpoints_at = at;
-    d.endpoints_digest = Some(sec.endpoints_digest);
-    let mut changed = false;
-    if sec.reach_hash != poll.reach {
-        d.endpoints = Some(all_endpoints(&*b));
-        changed = true;
-    } else {
-        for app in &reach {
-            if let Some(x) = diff.get(app) {
-                d.upsert_endpoints.extend(x.upserts.iter().cloned());
-                d.removed_endpoints.extend(x.removed.iter().cloned());
+    d.endpoints_digest = Some(digest);
+    let mut full = None;
+    match diff {
+        None => full = Some(all_endpoints(&b)),
+        Some(_) if reach_hash != poll.reach => d.endpoints = Some(all_endpoints(&b)),
+        Some(diff) => {
+            for app in &reach {
+                if let Some(x) = diff.get(app) {
+                    d.upsert_endpoints.extend(x.upserts.iter().cloned());
+                    d.removed_endpoints.extend(x.removed.iter().cloned());
+                }
             }
         }
-        changed |= !d.upsert_endpoints.is_empty() || !d.removed_endpoints.is_empty();
     }
-    if sec.sections_hash != poll.sections {
+    let advance = b.behind(poll.base) >= JOURNAL_MAX / 4;
+    drop(b);
+
+    // These sections and endpoints belong to this answer. Hash and sort them off the book lock.
+    sec.sections_hash = sections_hash(&sec)?;
+    sec.cursor = to;
+    sec.endpoints_at = at;
+    sec.endpoints_digest = digest;
+    sec.reach_hash = reach_hash;
+    if let Some(mut endpoints) = full {
+        endpoints.sort_by(cmp_ep);
+        sec.endpoints = endpoints;
+        d.full = Some(Box::new(sec));
+    } else if sec.sections_hash != poll.sections {
         d.sections = Some(Box::new(sec));
-        changed = true;
+    }
+    if let Some(endpoints) = &mut d.endpoints {
+        endpoints.sort_by(cmp_ep);
     }
     // A machine nothing changed for still moves its base forward before the book forgets it,
     // so a quiet machine in a busy cluster is not sent full views.
-    if !changed && b.behind(poll.base) < JOURNAL_MAX / 4 {
-        return Ok(None);
-    }
-    Ok(Some(d))
+    Ok((advance
+        || d.full.is_some()
+        || d.sections.is_some()
+        || d.endpoints.is_some()
+        || !d.upsert_endpoints.is_empty()
+        || !d.removed_endpoints.is_empty())
+    .then_some(d))
 }
 
 /// When `machine` was last answered (or its view last built) by the voter whose state
@@ -777,7 +774,6 @@ fn build_sections(
     state: &crate::state::StateReader,
     machine: MachineId,
 ) -> Result<(View, BTreeSet<String>, BTreeSet<MachineId>)> {
-    let cursor = state.applied();
     let record = state
         .machine(machine)?
         .ok_or_else(|| Error::gone(format!("machine {machine} was removed")))?;
@@ -864,24 +860,15 @@ fn build_sections(
 
     // Connections that touch this machine's apps, from the top level and from every app.
     let own: BTreeSet<String> = apps.keys().cloned().collect();
-    let all_apps: Vec<String> = all_rows(state, Kind::App, None)?
-        .into_iter()
-        .map(|r| r.name)
-        .collect();
     let mut connections: Vec<Connection> = Vec::new();
-    let mut candidates: Vec<Connection> = all_rows(state, Kind::Connection, None)?
-        .iter()
-        .filter_map(row_spec::<Connection>)
-        .collect();
-    for a in &all_apps {
-        candidates.extend(
-            all_rows(state, Kind::Connection, Some(a))?
-                .iter()
-                .filter_map(row_spec::<Connection>),
-        );
-    }
     let mut reach: BTreeSet<String> = own.clone();
-    for c in candidates {
+    // Unscoped reads already include all app-scoped rows, in the order used by views.
+    let connection_rows = if own.is_empty() {
+        Vec::new()
+    } else {
+        all_rows(state, Kind::Connection, None)?
+    };
+    for c in connection_rows.iter().filter_map(row_spec::<Connection>) {
         let (s, t) = (side_app(&c.source), side_app(&c.target));
         if own.contains(s) || own.contains(t) {
             reach.insert(s.to_string());
@@ -894,30 +881,45 @@ fn build_sections(
 
     // Routes on ingress machines: every route, and the endpoints of their apps.
     let mut routes = Vec::new();
-    if is_ingress(&record) {
-        for r in all_rows(state, Kind::Route, None)?
-            .iter()
-            .filter_map(row_spec::<Route>)
-        {
+    let ingress = is_ingress(&record);
+    let route_rows = if ingress || !own.is_empty() {
+        all_rows(state, Kind::Route, None)?
+    } else {
+        Vec::new()
+    };
+    let route_specs: Vec<_> = route_rows
+        .iter()
+        .filter_map(|row| row_spec::<Route>(row).map(|route| (row.app.as_deref(), route)))
+        .collect();
+    if ingress {
+        for (_, r) in &route_specs {
             // Top-level routes carry their app; a route nested in an app is added (with its
             // app set) by the loop below, so a row without one is not listed twice.
             let Some(a) = r.app.clone().filter(|a| !a.is_empty()) else {
                 continue;
             };
             reach.insert(a);
-            if !routes.contains(&r) {
-                routes.push(r);
+            if !routes.contains(r) {
+                routes.push(r.clone());
             }
         }
-        for a in &all_apps {
-            for mut r in all_rows(state, Kind::Route, Some(a))?
-                .iter()
-                .filter_map(row_spec::<Route>)
-            {
-                r.app = Some(a.clone());
-                reach.insert(a.clone());
-                if !routes.contains(&r) {
-                    routes.push(r);
+        let mut nested = BTreeMap::<_, Vec<_>>::new();
+        for (app, route) in &route_specs {
+            if let Some(app) = app {
+                nested.entry(*app).or_default().push(route);
+            }
+        }
+        // Keep the original app-then-name order when assigning a nested route its app.
+        if !nested.is_empty() {
+            for app in all_rows(state, Kind::App, None)? {
+                let a = app.name;
+                for r in nested.remove(a.as_str()).into_iter().flatten() {
+                    let mut r = (*r).clone();
+                    r.app = Some(a.clone());
+                    reach.insert(a.clone());
+                    if !routes.contains(&r) {
+                        routes.push(r);
+                    }
                 }
             }
         }
@@ -926,19 +928,12 @@ fn build_sections(
     // Ingress machines proxying to this machine's pods need a route back: if a route
     // targets one of this machine's apps, every ingress machine is a peer.
     let mut peer_machines: BTreeSet<MachineId> = BTreeSet::new();
-    let mut routed_here = false;
-    for a in &own {
-        if !all_rows(state, Kind::Route, Some(a))?.is_empty() {
-            routed_here = true;
-            break;
-        }
-    }
-    if !routed_here {
-        routed_here = all_rows(state, Kind::Route, None)?
+    let routed_here = route_rows
+        .iter()
+        .any(|row| row.app.as_ref().is_some_and(|app| own.contains(app)))
+        || route_specs
             .iter()
-            .filter_map(row_spec::<Route>)
-            .any(|r| r.app.as_ref().is_some_and(|a| own.contains(a)));
-    }
+            .any(|(_, route)| route.app.as_ref().is_some_and(|app| own.contains(app)));
     if routed_here {
         let mut page = PageRequest {
             limit: Some(1000),
@@ -960,7 +955,7 @@ fn build_sections(
 
     let view = View {
         machine,
-        cursor,
+        cursor: 0,
         settings,
         record,
         allocations,
