@@ -42,6 +42,25 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: daemon
+      - name: Record test runner CPU limits
+        run: |
+          {
+            printf 'nproc=%s nproc_all=%s\n' "$(nproc)" "$(nproc --all)"
+            LC_ALL=C lscpu | awk -F: '$1 ~ /^(Architecture|CPU\(s\)|On-line CPU\(s\) list|Thread\(s\) per core|Core\(s\) per socket|Socket\(s\))$/'
+            awk '/^Cpus_allowed_list:/' /proc/self/status
+            cgroup=$(awk -F: '$1 == "0" && $2 == "" {print $3; exit}' /proc/self/cgroup)
+            directory="/sys/fs/cgroup${cgroup%/}"
+            if [ ! -d "$directory" ]; then directory=/sys/fs/cgroup; fi
+            while :; do
+              for limit in cpu.max cpuset.cpus.effective; do
+                if [ -r "$directory/$limit" ]; then
+                  printf '%s: %s\n' "$directory/$limit" "$(cat "$directory/$limit")"
+                fi
+              done
+              [ "$directory" != /sys/fs/cgroup ] || break
+              directory=${directory%/*}
+            done
+          } | tee "$RUNNER_TEMP/runner-cpu.log"
       - name: cargo test --locked
         working-directory: daemon
         run: |
@@ -61,6 +80,7 @@ jobs:
         with:
           name: cargo-test-output
           path: |
+            ${{ runner.temp }}/runner-cpu.log
             ${{ runner.temp }}/cargo-test.log
             ${{ runner.temp }}/webhook-acceptance.log
           if-no-files-found: warn
