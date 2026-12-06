@@ -122,6 +122,8 @@ class Credentials:
         """The CA as PEM text (reads the file when ``ca`` is a path)."""
         if self.ca is None:
             return None
+        if isinstance(self.ca, (bytes, bytearray)):
+            return bytes(self.ca).decode("ascii", "replace")
         if "-----BEGIN" in self.ca:
             return self.ca
         try:
