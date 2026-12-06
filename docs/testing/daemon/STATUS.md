@@ -12,7 +12,7 @@
 
 | Guarantees | 🟢 PASS | 🔴 FAIL | 🟠 UNVERIFIED |
 |---:|---:|---:|---:|
-| 384 | 3 | 0 | 381 |
+| 384 | 4 | 0 | 380 |
 
 By type: 158 use-case, 182 invariant, 44 liveness.
 
@@ -45,13 +45,13 @@ By type: 158 use-case, 182 invariant, 44 liveness.
 | Jobs | 10 | 0 | 0 | 10 |
 | Crons | 15 | 1 | 0 | 14 |
 | Events | 9 | 1 | 0 | 8 |
-| Webhooks | 14 | 0 | 0 | 14 |
+| Webhooks | 14 | 1 | 0 | 13 |
 | Pod autoscaling | 5 | 0 | 0 | 5 |
 | Machine autoscaling | 10 | 0 | 0 | 10 |
 | Cells | 3 | 0 | 0 | 3 |
 | Backup and restore | 8 | 0 | 0 | 8 |
 | Observability | 7 | 0 | 0 | 7 |
-| **Total** | **384** | **3** | **0** | **381** |
+| **Total** | **384** | **4** | **0** | **380** |
 
 ## 3. Rubric coverage
 
@@ -62,13 +62,13 @@ By type: 158 use-case, 182 invariant, 44 liveness.
 | [Concurrency](rubrics/concurrency.csv) | 21 | 1 | 0 | 20 |
 | [Idempotency](rubrics/idempotency.csv) | 14 | 0 | 0 | 14 |
 | [Fault tolerance](rubrics/fault_tolerance.csv) | 36 | 1 | 0 | 35 |
-| [Recovery](rubrics/recovery.csv) | 28 | 0 | 0 | 28 |
+| [Recovery](rubrics/recovery.csv) | 28 | 1 | 0 | 27 |
 | [Security](rubrics/security.csv) | 43 | 0 | 0 | 43 |
 | [Resource management](rubrics/resource_management.csv) | 23 | 1 | 0 | 22 |
 | [Scalability](rubrics/scalability.csv) | 17 | 0 | 0 | 17 |
 | [Performance](rubrics/performance.csv) | 24 | 0 | 0 | 24 |
 | [Edge cases](rubrics/edge_cases.csv) | 32 | 0 | 0 | 32 |
-| **Total** | **384** | **3** | **0** | **381** |
+| **Total** | **384** | **4** | **0** | **380** |
 
 ## 4. Guarantee status
 
@@ -187,7 +187,7 @@ Evidence links in the table identify the review and run for each recorded result
 | COR-107 | invariant | Events | Event order is commit order everywhere | 🟠 UNVERIFIED | [Design review](evidence/correctness/COR-107.md) |
 | COR-108 | liveness | Events | Watch streams every new event | 🟠 UNVERIFIED | [Design review](evidence/correctness/COR-108.md) |
 | COR-109 | liveness | Webhooks | Subscribed events reach the receiver in order | 🟠 UNVERIFIED | [Design review](evidence/correctness/COR-109.md) |
-| COR-110 | use-case | Webhooks | Delivery follows the current subscription | 🟠 UNVERIFIED | [Design review](evidence/correctness/COR-110.md) |
+| COR-110 | use-case | Webhooks | Delivery follows the current subscription | 🟠 UNVERIFIED | [PR1 evidence](evidence/correctness/COR-110.md#pr1-implementation-review) |
 | COR-111 | use-case | Webhooks | Refused sends are retried with backoff | 🟠 UNVERIFIED | [Design review](evidence/correctness/COR-111.md) |
 | COR-112 | use-case | Webhooks | Test send makes one delivery | 🟠 UNVERIFIED | [Design review](evidence/correctness/COR-112.md) |
 | COR-113 | use-case | Webhooks | Daemon webhook delivers its machine's events | 🟠 UNVERIFIED | [Design review](evidence/correctness/COR-113.md) |
@@ -341,9 +341,9 @@ Evidence links in the table identify the review and run for each recorded result
 | REC-019 | liveness | Ingress and routes | Lost ingress proxy is reconfigured and serves | 🟠 UNVERIFIED | [Design review](evidence/recovery/REC-019.md) |
 | REC-020 | invariant | Storage and volumes | Volume data survives restarts on its home machine | 🟠 UNVERIFIED | [Design review](evidence/recovery/REC-020.md) |
 | REC-021 | liveness | Crons | Recorded occurrence starts once after leader crash | 🟠 UNVERIFIED | [Design review](evidence/recovery/REC-021.md) |
-| REC-022 | invariant | Crons | Catch-up runs at most one missed occurrence | 🟠 UNVERIFIED | [Design review](evidence/recovery/REC-022.md) |
+| REC-022 | invariant | Crons | Explicit cutoff records at most one missed occurrence | 🟠 UNVERIFIED | [PR1 evidence](evidence/recovery/REC-022.md#pr1-implementation-review) |
 | REC-023 | invariant | Events | Event watch resumes without a gap | 🟠 UNVERIFIED | [Design review](evidence/recovery/REC-023.md) |
-| REC-024 | liveness | Webhooks | Webhook resumes from the committed cursor after leader loss | 🟠 UNVERIFIED | [PR1 evidence](evidence/recovery/REC-024.md#pr1-implementation-review) |
+| REC-024 | liveness | Webhooks | Webhook resumes from the committed cursor after leader loss | 🟢 PASS | [PR1 evidence](evidence/recovery/REC-024.md#pr1-implementation-review) |
 | REC-025 | liveness | Webhooks | Daemon webhook resumes after its daemon restarts | 🟠 UNVERIFIED | [Design review](evidence/recovery/REC-025.md) |
 | REC-026 | use-case | Backup and restore | Backup then restore reproduces control state | 🟠 UNVERIFIED | [Design review](evidence/recovery/REC-026.md) |
 | REC-027 | liveness | Backup and restore | Restore after quorum loss runs workloads again | 🟠 UNVERIFIED | [Design review](evidence/recovery/REC-027.md) |
@@ -519,9 +519,10 @@ No current failures recorded in this review. [Original design findings](DESIGN-R
 
 ## 6. Unverified guarantees
 
-381 records remain UNVERIFIED. The PR1 records below have partial evidence.
+380 records remain UNVERIFIED. The PR1 records below have partial evidence.
 
-- [REC-024](evidence/recovery/REC-024.md) — The real-quorum retained/overwritten acknowledgement replay workload must finish with complete per-seed evidence.
+- [COR-110](evidence/correctness/COR-110.md) — The named mutation is established on the bounded design. An implementation negative control under the same cached-subscription replay scenario has not been recorded.
+- [REC-022](evidence/recovery/REC-022.md) — Full acceptance requires evidence for both seven-minute Docker recovery cases and the deterministic cutoff/no-cutoff workload.
 
 ## 7. Acceptance
 

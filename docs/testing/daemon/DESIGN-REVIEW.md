@@ -1,5 +1,7 @@
 # PR2 system design review
 
+Archived 2026-12-06 design snapshot for commit 446bc92 and the original rubric interpretations. See [current PR1 implementation status](STATUS.md) for the later owner-approved decisions and implementation evidence.
+
 Design is not accepted. Implementation approval is pending. Static validation maps 115 explicit daemon design records to runnable properties or witnesses in 21 protocol directories. The SDK has no explicit formal design criteria. The two rubric inventories classify all 446 records, including rows that name interleavings without a TLC requirement and rows that expressly waive a design check. Four daemon records are **FAIL** where current design contradicts a mandatory criterion. Other daemon and SDK records remain **UNVERIFIED** because mandatory evidence is outstanding.
 
 - [Per-record design verdicts](DESIGN-RESULTS.md), [daemon rubric classification](DESIGN-SCOPE.md), and [daemon status](STATUS.md)

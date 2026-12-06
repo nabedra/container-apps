@@ -18,13 +18,31 @@
                 'The deterministic three-voter harness recorded all 9,000 required occurrences across seeds 0–49 with max virtual lateness 13,750 ms against 20,000 ms. The real OpenRaft loopback test observed one successor record 361 ms after its due time. The seven-minute Docker recovery scenario belongs to REC-022 and is separate. [Implementation evidence and command](FT-031-implementation.md)'
             )
         }
-        'REC-024' = @{
+        'REC-022' = @{
             Status = 'UNVERIFIED'
-            Missing = 'The real-quorum retained/overwritten acknowledgement replay workload must finish with complete per-seed evidence.'
+            HistoricalStatus = 'UNVERIFIED'
+            Missing = 'Full acceptance requires evidence for both seven-minute Docker recovery cases and the deterministic cutoff/no-cutoff workload.'
+            Evidence = @(
+                'The approved contract keeps unresolved times eligible after an outage unless an authenticated cutoff commits against its current fence.'
+                'The hosted catch-up and replay-without-cutoff profiles exhausted. The record_every_missed mutant violated REC022_CatchUpAtMostOne with a matched passing control. [Hosted Cron](https://github.com/nabedra/container-apps/actions/runs/47691443782/job/146214684886)'
+            )
+        }
+        'COR-110' = @{
+            Status = 'UNVERIFIED'
+            HistoricalStatus = 'UNVERIFIED'
+            Missing = 'The named mutation is established on the bounded design. An implementation negative control under the same cached-subscription replay scenario has not been recorded.'
+            Evidence = @(
+                'The ordinary default-feature integration completed 20 seeds with real HTTP routes, including accepted and failed data across edits, a delayed request crossing delete and recreate, and rejection of a stale acknowledgement.'
+                'The hosted WebhookEdit control exhausted and caught send_worker_snapshot on COR110_DeliveryFollowsSubscription. This is the bounded model result. [Hosted WebhookEdit](https://github.com/nabedra/container-apps/actions/runs/47691443782/job/146214684922)'
+            )
+        }
+        'REC-024' = @{
+            Status = 'PASS'
             Evidence = @(
                 'The approved at-least-once contract applies while the subscription remains active and still matches the event. An inherited completion that settles before dispatch can suppress replay. A still-unread event retries with the stable ID after takeover.'
                 'Hosted verification passed the surviving-prefix and overwritten-prefix profiles, witnesses and named resume_from_sent negative controls. [Webhook](https://github.com/nabedra/container-apps/actions/runs/47691443782/job/146214684917) · [WebhookProtocol](https://github.com/nabedra/container-apps/actions/runs/47691443782/job/146214684967)'
-                'The earlier test completed 70 cases before seed 71 timed out waiting for the old completion on two disks. Pausing all replication replies before releasing HTTP could stall an unrelated in-flight heartbeat and let the term change during test setup. The corrected fixture observes the actual claim term and loses only successful Raft replies covering the exact completion index. It independently checks both logs and the former leader still unread before the kill. The original observation did not establish a delivery failure. [Earlier implementation workflow](https://github.com/nabedra/container-apps/actions/runs/47691988569)'
+                'The earlier test timed out at seed 71 waiting for the old completion on two disks. Pausing all replication replies before releasing HTTP could stall an unrelated in-flight heartbeat and let the term change during test setup. The corrected fixture observes the actual claim term and loses only successful Raft replies covering the exact completion index. It independently checks both logs and the former leader still unread before the kill. The original observation did not establish a delivery failure. [Earlier implementation workflow](https://github.com/nabedra/container-apps/actions/runs/47691988569) · [Corrected implementation workflow](https://github.com/nabedra/container-apps/actions/runs/47693945029)'
+                'The corrected local source completed seeds 0–99 in 471.52 s. Fifty inherited completions required no replay and fifty absent completions required the same-ID retry within the bound. All 500 IDs were received in each seed. [Exact invocation, checksums and all seed outcomes](assets/REC-024/implementation-run.txt)'
             )
         }
         'RES-020' = @{

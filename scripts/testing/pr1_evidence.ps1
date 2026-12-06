@@ -29,7 +29,10 @@ try {
         $evidencePath[$id] = $path
         $docPath = "$project/$path"
         $doc = (Get-Content $docPath -Raw).Replace([string][char]13,'')
-        $historical = $doc -replace '(?m)^\*\*Full rubric status\*\* (PASS|FAIL|UNVERIFIED)$','**Status in the original design snapshot** $1'
+        $doc = [regex]::Replace($doc, "(?m)^# $id .+$", "# $id $($row.name)")
+        $prior = if ($decision.HistoricalStatus) { $decision.HistoricalStatus } else { 'FAIL' }
+        $historical = [regex]::new('(?m)^\*\*(?:Full rubric status|Status in the original design snapshot|Status in the PR2 design review)\*\* (PASS|FAIL|UNVERIFIED)$').Replace(
+            $doc, "**Status in the PR2 design review** $prior", 1)
         $historical = [regex]::Replace($historical, '(?m)^\[Local three-voter implementation run\]\(assets/RES-020/implementation-run\.txt\)\n?', '')
         $block = @($begin, '', '## PR1 implementation review', '', "**Full rubric status** $($decision.Status)", '')
         foreach ($line in $decision.Evidence) { $block += @($line,'') }
