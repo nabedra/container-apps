@@ -148,6 +148,16 @@ impl Unreachable {
         delay_ms: i64,
         now: Millis,
     ) -> Vec<Command> {
+        self.due_for_machines(&snap.machines, last_contact, delay_ms, now)
+    }
+
+    fn due_for_machines(
+        &self,
+        machines: &[MachineRecord],
+        last_contact: &dyn Fn(MachineId) -> Option<Millis>,
+        delay_ms: i64,
+        now: Millis,
+    ) -> Vec<Command> {
         let set = |id: MachineId, reachable: bool| Command::SetMachineState {
             id,
             state: None,
@@ -156,7 +166,7 @@ impl Unreachable {
             labels: None,
         };
         let mut out = Vec::new();
-        for m in &snap.machines {
+        for m in machines {
             // A contact from an earlier term does not count: this leader did not see it.
             let last = last_contact(m.id).filter(|t| *t >= self.term_start);
             if m.reachable {
@@ -194,8 +204,14 @@ impl LeaderTask for ReconcilerTask {
         Ok(())
     }
     async fn tick(&mut self, ctx: &LeaderContext) -> crate::Result<()> {
-        let snap = crate::jobs::snapshot(ctx).await?;
-        let commands = reconcile(&snap, now_ms());
+        let state = ctx.state.clone();
+        let (commands, empty, leaving) = crate::scheduler::placement_work(move || {
+            let snap = state.snapshot()?;
+            let commands = reconcile(&snap, now_ms());
+            let empty = drained(&snap).into_iter().collect::<BTreeSet<_>>();
+            Ok::<_, crate::Error>((commands, empty, leavable(&snap)))
+        })
+        .await??;
         let mut first_err = None;
         for (cmd, res) in commands
             .iter()
@@ -211,7 +227,6 @@ impl LeaderTask for ReconcilerTask {
         }
 
         // Drain completion: one `machine.drained` per machine and term.
-        let empty: BTreeSet<MachineId> = drained(&snap).into_iter().collect();
         self.drained_reported.retain(|m| empty.contains(m));
         for id in empty {
             if self.drained_reported.contains(&id) {
@@ -233,7 +248,7 @@ impl LeaderTask for ReconcilerTask {
 
         // Leave: an empty leaving machine that holds no Raft seat is removed.
         let membership = ctx.raft.membership();
-        for id in leavable(&snap) {
+        for id in leaving {
             if membership.voters.contains(&id) || membership.learners.contains(&id) {
                 continue;
             }
@@ -287,10 +302,15 @@ impl LeaderTask for UnreachableTask {
     async fn tick(&mut self, ctx: &LeaderContext) -> crate::Result<()> {
         let now = now_ms();
         touch_alive(ctx, &ctx.contact, now);
-        let snap = crate::jobs::snapshot(ctx).await?;
+        let state = ctx.state.clone();
+        let machines = crate::probe::blocking(move || state.machine_records())
+            .await
+            .map_err(crate::Error::internal)??;
         let delay = i64::try_from(ctx.cfg.reschedule_delay.as_millis()).unwrap_or(i64::MAX);
         let contact = ctx.contact.clone();
-        let commands = self.timers.due(&snap, &|id| contact.last(id), delay, now);
+        let commands = self
+            .timers
+            .due_for_machines(&machines, &|id| contact.last(id), delay, now);
         let mut first_err = None;
         for cmd in commands {
             let (id, reachable) = match &cmd {

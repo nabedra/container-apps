@@ -543,16 +543,6 @@ async fn propose_each(ctx: &LeaderContext, task: &str, commands: Vec<Command>) -
     Ok(())
 }
 
-/// A full snapshot read on the blocking pool: leader tasks tick every few hundred ms, and a
-/// read of thousands of rows (behind the read connection a view build may hold) must not
-/// park a runtime worker that Raft, SWIM and the peer API need.
-pub(crate) async fn snapshot(ctx: &LeaderContext) -> Result<ClusterSnapshot> {
-    let reader = ctx.state.clone();
-    tokio::task::spawn_blocking(move || reader.snapshot())
-        .await
-        .map_err(Error::internal)?
-}
-
 /// Leader task running [`cron_pass`] every `cron_interval`.
 pub struct CronTask;
 
@@ -582,7 +572,10 @@ impl LeaderTask for CronTask {
             }
             return Ok(());
         }
-        let snap = snapshot(ctx).await?;
+        let reader = ctx.state.clone();
+        let snap = crate::probe::blocking(move || reader.legacy_cron_inputs())
+            .await
+            .map_err(Error::internal)??;
         let commands = cron_pass(&snap, now_ms());
         propose_each(ctx, "cron", commands).await
     }
@@ -600,14 +593,11 @@ impl LeaderTask for JobTask {
         cfg.cron_interval
     }
     async fn tick(&mut self, ctx: &LeaderContext) -> Result<()> {
-        let snap = snapshot(ctx).await?;
         let reader = ctx.state.clone();
-        let stopping: std::collections::BTreeSet<JobRunId> =
-            tokio::task::spawn_blocking(move || reader.runs_to_stop())
-                .await
-                .map_err(Error::internal)??
-                .into_iter()
-                .collect();
+        let (snap, stopping) = crate::probe::blocking(move || reader.job_inputs())
+            .await
+            .map_err(Error::internal)??;
+        let stopping: std::collections::BTreeSet<_> = stopping.into_iter().collect();
         // Runs under a `replace` stop intent are stopped, never placed or retried.
         let mut commands: Vec<Command> = job_pass(&snap, now_ms())
             .into_iter()

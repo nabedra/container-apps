@@ -44,57 +44,114 @@ impl StateReader {
 
     /// Everything the I/O-free cores need, read in one transaction.
     pub fn snapshot(&self) -> Result<ClusterSnapshot> {
+        self.read(Self::snapshot_from)
+    }
+
+    fn snapshot_from(c: &Connection) -> Result<ClusterSnapshot> {
+        let applied = super::read_applied(c)?;
+        let mut s = ClusterSnapshot {
+            applied,
+            settings: db::settings(c)?,
+            revision: db::current_revision(c)?,
+            machines: db::all_machines(c)?,
+            allocations: db::allocs_where(c, "ORDER BY instance, generation", &[])?,
+            secret_versions: db::secret_versions(c)?,
+            volume_homes: db::volume_homes(c)?,
+            ..Default::default()
+        };
+        for row in db::list_kind(c, Kind::Cell)? {
+            s.cells.push(db::typed(&row)?);
+        }
+        for row in db::list_kind(c, Kind::App)? {
+            s.apps.push(db::typed(&row)?);
+        }
+        for row in db::list_kind(c, Kind::Pod)? {
+            s.pods.push((
+                row.app.clone().unwrap_or_default(),
+                db::typed(&row)?,
+                row.generation,
+            ));
+        }
+        for row in db::list_kind(c, Kind::Volume)? {
+            s.volumes
+                .push((row.app.clone().unwrap_or_default(), db::typed(&row)?));
+        }
+        for row in db::list_kind(c, Kind::Connection)? {
+            s.connections.push(db::typed(&row)?);
+        }
+        for row in db::list_kind(c, Kind::Route)? {
+            s.routes
+                .push((row.app.clone().unwrap_or_default(), db::typed(&row)?));
+        }
+        for row in db::list_kind(c, Kind::Job)? {
+            s.jobs
+                .push((row.app.clone().unwrap_or_default(), db::typed(&row)?));
+        }
+        Self::read_crons(c, &mut s)?;
+        for row in db::list_kind(c, Kind::Autoscaling)? {
+            s.machine_autoscaling.push(db::typed(&row)?);
+        }
+        s.active_runs = active_runs(c)?;
+        Ok(s)
+    }
+
+    fn read_crons(c: &Connection, snapshot: &mut ClusterSnapshot) -> Result<()> {
+        for row in db::list_kind(c, Kind::Cron)? {
+            let app = row.app.clone().unwrap_or_default();
+            let cron = format!("{app}/{}", row.name);
+            snapshot.cron_state.push(cron_row(c, &cron)?);
+            snapshot.crons.push((app, db::typed(&row)?));
+        }
+        Ok(())
+    }
+
+    /// The legacy cron pass uses schedules, their state, and their app and job specs.
+    pub(crate) fn legacy_cron_inputs(&self) -> Result<ClusterSnapshot> {
         self.read(|c| {
-            let applied = super::read_applied(c)?;
-            let mut s = ClusterSnapshot {
-                applied,
-                settings: db::settings(c)?,
-                revision: db::current_revision(c)?,
-                machines: db::all_machines(c)?,
-                allocations: db::allocs_where(c, "ORDER BY instance, generation", &[])?,
-                secret_versions: db::secret_versions(c)?,
-                volume_homes: db::volume_homes(c)?,
-                ..Default::default()
-            };
-            for row in db::list_kind(c, Kind::Cell)? {
-                s.cells.push(db::typed(&row)?);
+            if jobs::cron_protocol(c)?.is_some() {
+                return Ok(ClusterSnapshot::default());
             }
-            for row in db::list_kind(c, Kind::App)? {
-                s.apps.push(db::typed(&row)?);
+            let mut snapshot = ClusterSnapshot::default();
+            Self::read_crons(c, &mut snapshot)?;
+            if !snapshot.crons.is_empty() {
+                for row in db::list_kind(c, Kind::App)? {
+                    snapshot.apps.push(db::typed(&row)?);
+                }
+                for row in db::list_kind(c, Kind::Job)? {
+                    snapshot
+                        .jobs
+                        .push((row.app.clone().unwrap_or_default(), db::typed(&row)?));
+                }
             }
-            for row in db::list_kind(c, Kind::Pod)? {
-                s.pods.push((
-                    row.app.clone().unwrap_or_default(),
-                    db::typed(&row)?,
-                    row.generation,
-                ));
+            Ok(snapshot)
+        })
+    }
+
+    /// Active runs need every allocation for capacity checks. Without active runs,
+    /// only the release pass can act, on leftover active job-attempt allocations.
+    pub(crate) fn job_inputs(&self) -> Result<(ClusterSnapshot, Vec<JobRunId>)> {
+        self.read(|c| {
+            let active: bool = c
+                .prepare_cached("SELECT EXISTS(SELECT 1 FROM run WHERE done = 0)")?
+                .query_row([], |r| r.get(0))?;
+            if active {
+                return Ok((Self::snapshot_from(c)?, job_stop_ids(c)?));
             }
-            for row in db::list_kind(c, Kind::Volume)? {
-                s.volumes
-                    .push((row.app.clone().unwrap_or_default(), db::typed(&row)?));
-            }
-            for row in db::list_kind(c, Kind::Connection)? {
-                s.connections.push(db::typed(&row)?);
-            }
-            for row in db::list_kind(c, Kind::Route)? {
-                s.routes
-                    .push((row.app.clone().unwrap_or_default(), db::typed(&row)?));
-            }
-            for row in db::list_kind(c, Kind::Job)? {
-                s.jobs
-                    .push((row.app.clone().unwrap_or_default(), db::typed(&row)?));
-            }
-            for row in db::list_kind(c, Kind::Cron)? {
-                let app = row.app.clone().unwrap_or_default();
-                let cron = format!("{app}/{}", row.name);
-                s.cron_state.push(cron_row(c, &cron)?);
-                s.crons.push((app, db::typed(&row)?));
-            }
-            for row in db::list_kind(c, Kind::Autoscaling)? {
-                s.machine_autoscaling.push(db::typed(&row)?);
-            }
-            s.active_runs = active_runs(c)?;
-            Ok(s)
+            // Job attempts are app/job.run/attempt. The pattern includes every
+            // instance whose pod component contains a dot, as in release_pass.
+            let allocations = db::allocs_where(
+                c,
+                "WHERE state != 'stopping' AND instance GLOB '*/*.*/*'
+                 ORDER BY instance, generation",
+                &[],
+            )?;
+            Ok((
+                ClusterSnapshot {
+                    allocations,
+                    ..ClusterSnapshot::default()
+                },
+                Vec::new(),
+            ))
         })
     }
 
@@ -209,6 +266,10 @@ impl StateReader {
 
     pub fn machine(&self, id: MachineId) -> Result<Option<MachineRecord>> {
         self.read(|c| db::get_machine(c, id))
+    }
+
+    pub(crate) fn machine_records(&self) -> Result<Vec<MachineRecord>> {
+        self.read(db::all_machines)
     }
 
     /// The joined flag, or absence, from the latest locally applied state.
@@ -770,12 +831,7 @@ impl StateReader {
     /// Runs with a stop intent (cron `replace`) that are not done yet: the job pass cancels
     /// them and records the attempt `Cancelled`.
     pub fn runs_to_stop(&self) -> Result<Vec<JobRunId>> {
-        self.read(|c| {
-            let mut st =
-                c.prepare_cached("SELECT id FROM run WHERE stop = 1 AND done = 0 ORDER BY id")?;
-            let rows = st.query_map([], |r| Ok(JobRunId(r.get(0)?)))?;
-            Ok(rows.collect::<rusqlite::Result<Vec<_>>>()?)
-        })
+        self.read(job_stop_ids)
     }
 
     /// The oldest kept event seq bound: every event below it was trimmed.
@@ -860,6 +916,12 @@ fn cron_row(c: &Connection, cron: &str) -> Result<CronRow> {
         cursor,
         last_occurrence: last,
     })
+}
+
+fn job_stop_ids(c: &Connection) -> Result<Vec<JobRunId>> {
+    let mut st = c.prepare_cached("SELECT id FROM run WHERE stop = 1 AND done = 0 ORDER BY id")?;
+    let rows = st.query_map([], |r| Ok(JobRunId(r.get(0)?)))?;
+    Ok(rows.collect::<rusqlite::Result<Vec<_>>>()?)
 }
 
 fn active_runs(c: &Connection) -> Result<Vec<ActiveRun>> {

@@ -411,6 +411,10 @@ pub fn schedule(
 /// to be gone, a stateless one waits while another instance of its pod is surging).
 pub fn pending(snap: &ClusterSnapshot) -> Vec<InstanceId> {
     let model = Model::build(snap);
+    pending_in(&model)
+}
+
+fn pending_in(model: &Model<'_>) -> Vec<InstanceId> {
     let mut out = Vec::new();
     for p in model.all_pods() {
         let (app, pod) = (p.app, p.pod.name.as_str());
@@ -430,6 +434,24 @@ const RESOLVE_TIMEOUT: Duration = Duration::from_secs(120);
 const RESOLVE_RETRY_MS: i64 = 30_000;
 const RESOLVE_CONCURRENCY: usize = 4;
 
+/// Bound the CPU work across leader terms. An old term may be cancelled while a
+/// blocking job is running. Keeping its permit with the job also bounds that overlap.
+pub(crate) async fn placement_work<T: Send + 'static>(
+    work: impl FnOnce() -> T + Send + 'static,
+) -> crate::Result<T> {
+    static RUNNING: tokio::sync::Semaphore = tokio::sync::Semaphore::const_new(1);
+    let permit = RUNNING.acquire().await.map_err(crate::Error::internal)?;
+    crate::probe::blocking(move || {
+        let _permit = permit;
+        let started = std::time::Instant::now();
+        let result = work();
+        crate::probe::PLACEMENT_WORK.since(started);
+        result
+    })
+    .await
+    .map_err(crate::Error::internal)
+}
+
 /// Leader task wrapping [`schedule`]. Resolves digests through [`LeaderContext::resolver`]
 /// once per (app, pod, generation): the digest of an existing allocation of that generation
 /// first, then a pinned `@sha256:` reference, then the registry (G22).
@@ -444,13 +466,14 @@ pub struct SchedulerTask {
 impl SchedulerTask {
     /// Seeds `reported` from the committed event log, so a new leader does not repeat a
     /// `capacity.required` event for a shortage an earlier leader already reported.
-    fn seed_reported(&mut self, ctx: &LeaderContext) -> crate::Result<()> {
-        let snap = ctx.state.snapshot()?;
+    fn seed_reported(state: &crate::state::StateReader) -> crate::Result<BTreeSet<InstanceId>> {
+        let snap = state.snapshot()?;
         let waiting: BTreeSet<InstanceId> = pending(&snap).into_iter().collect();
+        let mut reported = BTreeSet::new();
         let types = vec![event_type::CAPACITY_REQUIRED.to_string()];
         let mut cursor = 0u64;
         loop {
-            let batch = ctx.state.events(cursor, &types, 1_000)?;
+            let batch = state.events(cursor, &types, 1_000)?;
             let Some(last) = batch.last() else {
                 break;
             };
@@ -462,56 +485,67 @@ impl SchedulerTask {
                     .and_then(|v| v.as_str())
                     .and_then(|s| s.parse::<InstanceId>().ok());
                 if let Some(i) = inst.filter(|i| waiting.contains(i)) {
-                    self.reported.insert(i);
+                    reported.insert(i);
                 }
             }
         }
-        Ok(())
+        Ok(reported)
     }
 
-    async fn digests(&mut self, ctx: &LeaderContext, snap: &ClusterSnapshot) -> DigestMap {
-        let now = now_ms();
-        let mut map = self.resolved.clone();
-        for r in &snap.allocations {
-            map.entry((r.instance.app.clone(), r.instance.pod.clone(), r.generation))
-                .or_insert_with(|| r.digest.clone());
-        }
-        let model = Model::build(snap);
-        let mut wanted: BTreeMap<(String, String, u64), String> = BTreeMap::new();
-        for i in pending(snap) {
-            let Some(p) = model.pod_of(&i) else {
-                continue;
-            };
-            let key = (i.app.clone(), i.pod.clone(), p.generation);
-            // One lookup per (app, pod, generation), not one per pending instance.
-            if map.contains_key(&key)
-                || wanted.contains_key(&key)
-                || self.failed.get(&key).is_some_and(|t| *t > now)
-            {
-                continue;
+    async fn digests(
+        &mut self,
+        ctx: &LeaderContext,
+    ) -> crate::Result<(ClusterSnapshot, DigestMap)> {
+        let state = ctx.state.clone();
+        let mut resolved = self.resolved.clone();
+        let failed = self.failed.clone();
+        let (snap, mut map, wanted, resolved, now) = placement_work(move || {
+            let snap = state.snapshot()?;
+            let now = now_ms();
+            let mut map = resolved.clone();
+            for r in &snap.allocations {
+                map.entry((r.instance.app.clone(), r.instance.pod.clone(), r.generation))
+                    .or_insert_with(|| r.digest.clone());
             }
-            // G22_OneDigestPerGeneration: a digest already committed for this generation
-            // (state's `generation_digest`) wins over resolving the tag again, so every row of
-            // a generation runs the same image even after all its rows were deleted.
-            match ctx.state.generation_digest(&i.app, &i.pod, p.generation) {
-                Ok(Some(d)) => {
+            let model = Model::build(&snap);
+            let mut wanted = BTreeMap::new();
+            for i in pending_in(&model) {
+                let Some(p) = model.pod_of(&i) else {
+                    continue;
+                };
+                let key = (i.app.clone(), i.pod.clone(), p.generation);
+                // One lookup per (app, pod, generation), not one per pending instance.
+                if map.contains_key(&key)
+                    || wanted.contains_key(&key)
+                    || failed.get(&key).is_some_and(|t| *t > now)
+                {
+                    continue;
+                }
+                // G22: a committed digest wins over a fresh resolution even after its
+                // generation's allocation rows have all been deleted.
+                match state.generation_digest(&i.app, &i.pod, p.generation) {
+                    Ok(Some(d)) => {
+                        map.insert(key.clone(), d.clone());
+                        resolved.insert(key, d);
+                        continue;
+                    }
+                    Ok(None) => {}
+                    Err(e) => {
+                        tracing::debug!(app = %i.app, pod = %i.pod, "generation digest unreadable: {e}");
+                        continue;
+                    }
+                }
+                if let Some(d) = pinned_digest(&p.pod.image) {
                     map.insert(key.clone(), d.clone());
-                    self.resolved.insert(key, d);
+                    resolved.insert(key, d);
                     continue;
                 }
-                Ok(None) => {}
-                Err(e) => {
-                    tracing::debug!(app = %i.app, pod = %i.pod, "generation digest unreadable: {e}");
-                    continue;
-                }
+                wanted.insert(key, p.pod.image.clone());
             }
-            if let Some(d) = pinned_digest(&p.pod.image) {
-                map.insert(key.clone(), d.clone());
-                self.resolved.insert(key, d);
-                continue;
-            }
-            wanted.insert(key, p.pod.image.clone());
-        }
+            Ok::<_, crate::Error>((snap, map, wanted, resolved, now))
+        })
+        .await??;
+        self.resolved = resolved;
         let resolver = ctx.resolver.clone();
         let results: Vec<_> = futures_util::stream::iter(wanted)
             .map(|(key, image)| {
@@ -541,7 +575,7 @@ impl SchedulerTask {
                 }
             }
         }
-        map
+        Ok((snap, map))
     }
 }
 
@@ -557,15 +591,23 @@ impl LeaderTask for SchedulerTask {
         self.reported.clear();
         self.resolved.clear();
         self.failed.clear();
-        if let Err(e) = self.seed_reported(ctx) {
-            tracing::warn!("cannot read earlier capacity events: {e}");
+        let state = ctx.state.clone();
+        match placement_work(move || Self::seed_reported(&state)).await? {
+            Ok(reported) => self.reported = reported,
+            Err(e) => tracing::warn!("cannot read earlier capacity events: {e}"),
         }
         Ok(())
     }
     async fn tick(&mut self, ctx: &LeaderContext) -> crate::Result<()> {
-        let snap = crate::jobs::snapshot(ctx).await?;
-        let digests = self.digests(ctx, &snap).await;
-        let commands = schedule(&snap, &digests, &mut self.reported, now_ms());
+        let (snap, digests) = self.digests(ctx).await?;
+        let mut reported = self.reported.clone();
+        let now = now_ms();
+        let (commands, reported) = placement_work(move || {
+            let commands = schedule(&snap, &digests, &mut reported, now);
+            (commands, reported)
+        })
+        .await?;
+        self.reported = reported;
         if commands.is_empty() {
             return Ok(());
         }
