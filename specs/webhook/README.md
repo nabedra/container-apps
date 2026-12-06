@@ -68,8 +68,8 @@ None on faults, healing, `NoticeDeposed`, trims or watchers.
    `CursorNeverSkips`). The plan says where the cursor lives (`webhook_cursor`, `AckWebhook`) but not
    the dead letter; `local.db` holds "delivery attempts". If the dead letter stays in the leader's
    `local.db`, the committed cursor passes an event that no committed record explains, and a leader
-   change loses the record (G16: "durable webhook deliveries survive daemon failures"). Trace (6 states): (1) receiver  goes down; (2)  elected;
-   (3)  sends event 1, fails; (4) sends it again, fails, dead-letters it only locally and proposes
+   change loses the record (G16: "durable webhook deliveries survive daemon failures"). Trace (6 states): (1) receiver `h1` goes down; (2) `m1` elected;
+   (3) `m1` sends event 1, fails; (4) sends it again, fails, dead-letters it only locally and proposes
    cursor 1; (5) apply sets cursor 1: event 1 is neither accepted nor dead-lettered in committed state.
    Proposed plan sentence, rule "Events and webhooks": *"A cluster webhook's dead letter is committed
    in the same `AckWebhook` entry as the cursor that passes it."* This changes the `Command` contract
