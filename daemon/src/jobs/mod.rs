@@ -561,13 +561,27 @@ pub fn stop_pass(
         if matches!(r.state, JobRunState::Succeeded | JobRunState::Cancelled) {
             continue;
         }
-        let machine_lost = r.machine.is_some_and(|id| {
-            snap.machines
-                .iter()
-                .find(|m| m.id == id)
-                .is_none_or(|m| !m.reachable)
-        });
-        if r.state == JobRunState::Unknown || machine_lost {
+        let machine_row = r
+            .machine
+            .map(|id| snap.machines.iter().find(|m| m.id == id));
+        // ReplaceStopsBeforeStart: a removed machine took its rows with it (forced removal
+        // asserts it is stopped, ForceOnlyWhenStopped), so the attempt ends here. A machine
+        // committed unreachable is waited for: `apply` keeps a job attempt's row until the
+        // machine reports its removal. An `unknown` attempt on a machine that is reachable
+        // again is stopped like a running one.
+        // A failed attempt with retries left already ended: the run is cancelled as its next
+        // attempt (`apply` accepts a `Cancelled` attempt under a stop intent), since a
+        // terminal state never changes.
+        let cancel = if r.state == JobRunState::Failed {
+            attempt_cmd(r, r.attempt + 1, JobRunState::Cancelled, None)
+        } else {
+            attempt_cmd(r, r.attempt.max(1), JobRunState::Cancelled, r.machine)
+        };
+        if machine_row.is_some_and(|m| m.is_none()) {
+            out.push(cancel);
+            continue;
+        }
+        if machine_row.is_some_and(|m| m.is_some_and(|m| !m.reachable)) {
             continue;
         }
         let instance = InstanceId::new(r.app.clone(), format!("{}.{}", r.job, r.run.0), r.attempt);
@@ -579,12 +593,7 @@ pub fn stop_pass(
                 confirmed: false,
                 allocated_at: None,
             }),
-            None => out.push(attempt_cmd(
-                r,
-                r.attempt.max(1),
-                JobRunState::Cancelled,
-                r.machine,
-            )),
+            None => out.push(cancel),
         }
     }
     out

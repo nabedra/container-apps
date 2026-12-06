@@ -449,7 +449,8 @@ fn instance_stateful(c: &Connection, instance: &InstanceId) -> Result<bool> {
 }
 
 /// Rule "Release": stop intent first; the row goes only when the machine confirms the
-/// container removed, except for a stateless instance on a machine committed unreachable.
+/// container removed, except for a stateless pod instance (never a job attempt) on a machine
+/// committed unreachable.
 pub(crate) fn release(
     ctx: &Ctx<'_>,
     instance: &InstanceId,
@@ -476,7 +477,12 @@ pub(crate) fn release(
     // row stays until the machine confirms or the machine is force-removed.
     let stateful = instance_stateful(ctx.c, instance)?;
     let unreachable = machine.as_ref().map(|m| !m.reachable).unwrap_or(true);
-    if !stateful && unreachable {
+    // ReplaceStopsBeforeStart, ForbidNeverOverlaps: a job attempt's container may still run
+    // on a machine committed unreachable, and its run counts as running until that is
+    // confirmed. Its row goes only with the machine's removal report or the machine's
+    // removal (`machines::remove`), never by this shortcut.
+    let job_attempt = is_job_instance(instance);
+    if !stateful && !job_attempt && unreachable {
         // ReallocateOnlyWhenCommittedUnreachable: the committed flag, never a hint.
         delete_released(ctx, &a)?;
         return Ok(Outcome::Done);
