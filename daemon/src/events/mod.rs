@@ -8,8 +8,8 @@
 //!
 //! Cursor semantics (`WatchNoGap`): a cursor `c` means "every event up to `c` was seen".
 //! Reading from `c > 0` when event `c + 1` was trimmed is `not_found`, never a silent gap;
-//! `c = 0` reads from the oldest kept event. Housekeeping never trims the newest event, so
-//! the table always shows how far the log has gone.
+//! `c = 0` reads from the oldest kept event. The persisted floor detects stale cursors
+//! even when housekeeping has trimmed every cluster event.
 
 use crate::Result;
 use crate::error::Error;
@@ -43,7 +43,7 @@ pub fn type_matches(types: &[String], t: &str) -> bool {
 }
 
 /// Reads up to `limit` matching events after `cursor` from `table` (`event` or
-/// `local_event`), and how far it scanned. One lock, so the gap check and the read agree.
+/// `local_event`), and how far it scanned in one SQLite read snapshot.
 fn scan(
     conn: &std::sync::Mutex<rusqlite::Connection>,
     table: &str,
@@ -51,12 +51,26 @@ fn scan(
     types: &[String],
     limit: u32,
 ) -> Result<(Vec<Event>, u64)> {
+    scan_after_cursor_check(conn, table, cursor, types, limit, || {})
+}
+
+fn scan_after_cursor_check(
+    conn: &std::sync::Mutex<rusqlite::Connection>,
+    table: &str,
+    cursor: u64,
+    types: &[String],
+    limit: u32,
+    after_cursor_check: impl FnOnce(),
+) -> Result<(Vec<Event>, u64)> {
     let conn = conn
         .lock()
         .map_err(|_| Error::internal("database lock poisoned"))?;
+    // The writer uses a separate WAL connection. The reader mutex does not
+    // stop it from committing a trim between the floor check and event reads.
+    let snapshot = conn.unchecked_transaction()?;
     if cursor > 0 {
         let oldest: Option<i64> = if table == "event" {
-            conn.query_row(
+            snapshot.query_row(
                 "SELECT MAX(
                     COALESCE((SELECT value FROM state_meta WHERE key = 'event_floor'), 0),
                     COALESCE((SELECT MIN(seq) FROM event), 0))",
@@ -64,7 +78,7 @@ fn scan(
                 |r| r.get(0),
             )?
         } else {
-            conn.query_row("SELECT MIN(seq) FROM local_event", [], |r| r.get(0))?
+            snapshot.query_row("SELECT MIN(seq) FROM local_event", [], |r| r.get(0))?
         };
         if let Some(o) = oldest {
             if cursor.saturating_add(1) < o as u64 {
@@ -74,10 +88,11 @@ fn scan(
             }
         }
     }
+    after_cursor_check();
     let limit = limit.max(1);
     let mut out = Vec::new();
     let mut scanned = cursor;
-    let mut stmt = conn.prepare_cached(&format!(
+    let mut stmt = snapshot.prepare_cached(&format!(
         "SELECT seq, type, ts, data FROM {table} WHERE seq > ?1 ORDER BY seq LIMIT ?2"
     ))?;
     // Bounded work per call: a few batches, then the caller continues from `scanned`.
@@ -112,6 +127,71 @@ fn scan(
         }
     }
     Ok((out, scanned))
+}
+
+#[cfg(test)]
+mod wal_integration {
+    use super::*;
+    use crate::error::ErrorCode;
+    use crate::state::{RaftApplyEntry, StateStore};
+
+    #[test]
+    fn a_concurrent_trim_cannot_make_a_valid_event_page_skip_rows() {
+        let directory = tempfile::tempdir().unwrap();
+        let store = StateStore::open(&directory.path().join("state.db")).unwrap();
+        let reader = store.reader();
+        let apply = |idx, at, command| {
+            let mut replies = store
+                .apply_raft_entries(&[RaftApplyEntry {
+                    idx,
+                    term: 1,
+                    membership_idx: Some(1),
+                    entry: Entry {
+                        at,
+                        command,
+                        idempotency: None,
+                    },
+                }])
+                .unwrap();
+            replies.pop().unwrap().unwrap()
+        };
+        apply(
+            2,
+            1,
+            Command::WebhookProtocol {
+                action: WebhookCommand::Activate { membership_idx: 1 },
+            },
+        );
+        for idx in 3..=5 {
+            apply(idx, 2, event("pod.ready", serde_json::Value::Null));
+        }
+
+        let (page, cursor) = scan_after_cursor_check(&reader.conn, "event", 1, &[], 10, || {
+            apply(
+                6,
+                4,
+                Command::WebhookProtocol {
+                    action: WebhookCommand::Trim { cutoff: 3 },
+                },
+            );
+        })
+        .unwrap();
+        assert_eq!(
+            page.iter().map(|event| event.seq).collect::<Vec<_>>(),
+            [2, 3]
+        );
+        assert_eq!(cursor, 3);
+        assert_eq!(
+            scan(&reader.conn, "event", 1, &[], 10).unwrap_err().code,
+            ErrorCode::NotFound
+        );
+        assert!(
+            scan(&reader.conn, "event", 0, &[], 10)
+                .unwrap()
+                .0
+                .is_empty()
+        );
+    }
 }
 
 /// Append, read and stream events. Cheap to clone.

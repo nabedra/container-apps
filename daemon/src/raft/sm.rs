@@ -304,15 +304,17 @@ impl RaftStateMachine<TypeConfig> for StateMachine {
         }
         let store = self.store.clone();
         let path = self.snapshot_path();
-        let install = self.dir.join("install.db");
         let tmp = self.dir.join("snapshot.db.tmp");
         let removed = tokio::task::spawn_blocking(move || -> crate::Result<_> {
             std::fs::write(&tmp, &snapshot.0)?;
             std::fs::File::open(&tmp)?.sync_all()?;
-            std::fs::copy(&tmp, &install)?;
+            // Validate and install from the staged image. A rejected snapshot must
+            // leave the bytes associated with the existing Raft metadata intact.
+            if let Err(error) = store.install(&tmp) {
+                let _ = std::fs::remove_file(&tmp);
+                return Err(error);
+            }
             std::fs::rename(&tmp, &path)?;
-            store.install(&install)?;
-            let _ = std::fs::remove_file(&install);
             Ok(read_removed(&store))
         })
         .await
@@ -339,5 +341,104 @@ impl RaftStateMachine<TypeConfig> for StateMachine {
             })),
             _ => Ok(None),
         }
+    }
+}
+
+#[cfg(test)]
+mod snapshot_integration {
+    use super::*;
+    use crate::state::{RaftApplyEntry, StateStore};
+    use crate::types::{Entry, WebhookCommand};
+    use openraft::type_config::alias::VoteOf;
+
+    #[tokio::test]
+    async fn incompatible_snapshot_keeps_the_previous_raft_cache_after_reopen() {
+        let directory = tempfile::tempdir().unwrap();
+        let dir = directory.path();
+        let state_path = dir.join("state.db");
+        let log_path = dir.join("raft.db");
+        let store = StateStore::open(&state_path).unwrap();
+        let log = LogStore::open(&log_path).unwrap();
+        let leader = VoteOf::<TypeConfig>::new_committed(1, 1);
+        let log_id = |idx| LogId::new(leader.leader_id().to_committed(), idx);
+        let previous_position = Some(log_id(3));
+
+        for (idx, command) in [
+            (2, Command::ActivateCronReplay { membership_idx: 1 }),
+            (
+                3,
+                Command::WebhookProtocol {
+                    action: WebhookCommand::Activate { membership_idx: 1 },
+                },
+            ),
+        ] {
+            assert!(
+                store
+                    .apply_raft_entries(&[RaftApplyEntry {
+                        idx,
+                        term: 1,
+                        membership_idx: Some(1),
+                        entry: Entry {
+                            at: 1,
+                            command,
+                            idempotency: None
+                        },
+                    }])
+                    .unwrap()[0]
+                    .is_ok()
+            );
+        }
+        log.put_meta(META_SM_APPLIED, &previous_position)
+            .await
+            .unwrap();
+        let mut machine = StateMachine::open(store, log, dir.to_owned())
+            .await
+            .unwrap();
+        let cached = machine
+            .get_snapshot_builder()
+            .await
+            .build_snapshot()
+            .await
+            .unwrap();
+        let incoming = Meta {
+            last_log_id: Some(log_id(4)),
+            ..cached.meta.clone()
+        };
+
+        for (sql, expected) in [
+            (
+                "DELETE FROM cron_protocol",
+                "snapshot predates active cron replay protocol",
+            ),
+            (
+                "UPDATE state_meta SET value = 2 WHERE key = 'webhook_protocol'",
+                "incompatible snapshot webhook protocol 2",
+            ),
+        ] {
+            let fixture = dir.join("incompatible.db");
+            std::fs::write(&fixture, &cached.snapshot.0).unwrap();
+            let conn = rusqlite::Connection::open(&fixture).unwrap();
+            conn.execute_batch(sql).unwrap();
+            drop(conn);
+            let bytes = SnapshotBytes(std::fs::read(&fixture).unwrap());
+            let error = machine
+                .install_snapshot(&incoming, bytes)
+                .await
+                .unwrap_err();
+            assert!(error.to_string().contains(expected), "{error}");
+        }
+        drop(machine);
+
+        let store = StateStore::open(&state_path).unwrap();
+        let log = LogStore::open(&log_path).unwrap();
+        let mut reopened = StateMachine::open(store, log, dir.to_owned())
+            .await
+            .unwrap();
+        let recovered = reopened.get_current_snapshot().await.unwrap().unwrap();
+        assert_eq!(recovered.meta, cached.meta);
+        assert_eq!(recovered.snapshot.0, cached.snapshot.0);
+        assert_eq!(reopened.applied_state().await.unwrap().0, previous_position);
+        assert!(reopened.store.cron_replay_active());
+        assert!(reopened.store.webhook_protocol_active());
     }
 }
