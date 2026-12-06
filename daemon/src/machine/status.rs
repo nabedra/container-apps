@@ -376,7 +376,8 @@ pub async fn ingest(
             settled.push(pair);
             continue;
         };
-        match raft.propose(command, None).await {
+        // Nothing reads a report back through this voter: no read-your-writes wait.
+        match raft.propose_no_read(command, None).await {
             // Committed, or rejected by apply (stale or repeated): either way final.
             Ok(_) => settled.push(pair),
             Err(e) => {

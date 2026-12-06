@@ -301,6 +301,26 @@ impl RaftHandle {
         command: Command,
         idempotency: Option<IdempotencyKey>,
     ) -> Result<Response> {
+        self.propose_with(command, idempotency, true).await
+    }
+
+    /// [`Self::propose`] for a caller that never reads its write back through this node
+    /// (status reports, the joined mark): answered as soon as the leader applied it,
+    /// without waiting for this node to apply it too.
+    pub async fn propose_no_read(
+        &self,
+        command: Command,
+        idempotency: Option<IdempotencyKey>,
+    ) -> Result<Response> {
+        self.propose_with(command, idempotency, false).await
+    }
+
+    async fn propose_with(
+        &self,
+        command: Command,
+        idempotency: Option<IdempotencyKey>,
+        read_your_write: bool,
+    ) -> Result<Response> {
         // A proposal that arrives during an election waits for the new leader, within its
         // own budget, rather than failing at once. A retry happens only when nothing was
         // proposed: the node refused as not the leader (wait for the next one), or it could
@@ -327,8 +347,11 @@ impl RaftHandle {
                 {
                     Ok(answer) => {
                         // Rule "read your writes": the next read through this node sees it.
-                        let until = tokio::time::Instant::now() + self.inner.cfg.propose_timeout;
-                        self.wait_applied(answer.index, until).await;
+                        if read_your_write {
+                            let until =
+                                tokio::time::Instant::now() + self.inner.cfg.propose_timeout;
+                            self.wait_applied(answer.index, until).await;
+                        }
                         Ok(answer.response)
                     }
                     Err(e) => Err(e),
