@@ -166,3 +166,56 @@ jobs:
           name: sca007-${{ matrix.seed }}-${{ matrix.mode }}
           path: ${{ runner.temp }}/sca007/
           if-no-files-found: warn
+
+  targeted:
+    if: inputs.wave == 'targeted'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        suite: [footprint, boundaries]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install pinned Rust
+        run: |
+          channel=$(sed -n 's/^channel *= *"\(.*\)"/\1/p' rust-toolchain.toml)
+          rustup toolchain install "$channel" --profile minimal
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: daemon
+      - name: Record environment and build release
+        working-directory: daemon
+        run: |
+          mkdir -p "$RUNNER_TEMP/ops-targeted"
+          {
+            git rev-parse HEAD
+            uname -srm
+            rustc --version
+            nproc
+            awk '/^Cpus_allowed_list:/' /proc/self/status
+            cat /sys/fs/cgroup/cpu.max
+            free -m
+            docker --version
+          } | tee "$RUNNER_TEMP/ops-targeted/runner.log"
+          cargo build --locked --release
+          sudo modprobe -a vxlan br_netfilter
+          echo "NCA_BIN=$PWD/target/release/nca" >> "$GITHUB_ENV"
+      - name: Measure PERF-001 with pinned release comparators
+        if: matrix.suite == 'footprint'
+        run: |
+          set -o pipefail
+          bash scripts/live/perf001.sh 2>&1 | tee "$RUNNER_TEMP/ops-targeted/perf001.log"
+      - name: Exercise documented TLS and socket boundaries and daemon restart
+        if: matrix.suite == 'boundaries'
+        run: |
+          set -o pipefail
+          bash scripts/live/ops_boundaries.sh 2>&1 | tee "$RUNNER_TEMP/ops-targeted/boundaries.log"
+      - name: Upload targeted operations evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: daemon-ops-targeted-${{ matrix.suite }}
+          path: ${{ runner.temp }}/ops-targeted/
+          if-no-files-found: warn

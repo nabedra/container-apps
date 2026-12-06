@@ -18,6 +18,7 @@ on:
           - review-daemon-core
           - review-daemon-ops
           - review-daemon-scale
+          - review-daemon-targeted
           - review-sdk
 
 permissions:
@@ -178,6 +179,12 @@ jobs:
     uses: ./.github/workflows/review-daemon-ops.yml
     with:
       wave: scale
+
+  review-daemon-targeted:
+    if: inputs.suite == 'review-daemon-targeted'
+    uses: ./.github/workflows/review-daemon-ops.yml
+    with:
+      wave: targeted
 
   review-sdk:
     if: inputs.suite == 'review-sdk'
