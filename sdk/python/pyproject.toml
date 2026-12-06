@@ -22,3 +22,6 @@ Homepage = "https://github.com/nabedra/container-apps"
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.package-data]
+nabedra_container_apps = ["py.typed"]
