@@ -1,0 +1,134 @@
+"""HTTPS fixtures for the public SDK acceptance tests."""
+
+import contextlib
+from dataclasses import dataclass
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+import json
+import os
+from pathlib import Path
+import socket
+import ssl
+import subprocess
+import threading
+
+
+@dataclass(frozen=True)
+class Request:
+    method: str
+    path: str
+    body: bytes
+    headers: dict
+
+    def json(self):
+        return json.loads(self.body)
+
+
+@dataclass(frozen=True)
+class Reply:
+    status: int = 200
+    body: bytes = b""
+    content_length: int | None = None
+    close: bool = False
+
+
+def answer(data, status=200):
+    return Reply(status, json.dumps(data, ensure_ascii=False).encode("utf-8"))
+
+
+def error(status, code, request_id="fixture-request"):
+    return answer({"error": {"code": code, "message": f"scripted {code}", "request_id": request_id}}, status)
+
+
+def certificates(directory, *, san="IP:127.0.0.1", authority_id=True):
+    """Create an independent CA and leaf in the hosted runner's temp directory."""
+    directory = Path(directory)
+    ca, ca_key = directory / "ca.pem", directory / "ca.key"
+    leaf, leaf_key, csr = directory / "leaf.pem", directory / "leaf.key", directory / "leaf.csr"
+    extensions = directory / "extensions.cnf"
+    extensions.write_text(
+        "basicConstraints=critical,CA:FALSE\nkeyUsage=critical,digitalSignature,keyEncipherment\n"
+        f"extendedKeyUsage=serverAuth\nsubjectAltName={san}\n"
+        "subjectKeyIdentifier=hash\n"
+        f"authorityKeyIdentifier={'keyid,issuer' if authority_id else 'none'}\n",
+        encoding="ascii",
+    )
+
+    def openssl(*args):
+        subprocess.run(["openssl", *map(str, args)], check=True, capture_output=True, timeout=30)
+
+    openssl("req", "-x509", "-newkey", "rsa:2048", "-nodes", "-days", "2",
+            "-subj", "/CN=SDK review CA", "-keyout", ca_key, "-out", ca,
+            "-addext", "basicConstraints=critical,CA:TRUE", "-addext",
+            "keyUsage=critical,keyCertSign,cRLSign", "-addext", "subjectKeyIdentifier=hash")
+    openssl("req", "-newkey", "rsa:2048", "-nodes", "-subj", "/CN=SDK review endpoint",
+            "-keyout", leaf_key, "-out", csr)
+    openssl("x509", "-req", "-in", csr, "-CA", ca, "-CAkey", ca_key, "-set_serial", "1",
+            "-days", "2", "-extfile", extensions, "-out", leaf)
+    return ca, leaf, leaf_key
+
+
+class _Server(ThreadingHTTPServer):
+    daemon_threads = True
+
+    def handle_error(self, request, client_address):
+        # Client-side closure is an intentional part of timeout and stream cases.
+        import sys
+
+        exc = sys.exc_info()[1]
+        if not isinstance(exc, OSError):
+            super().handle_error(request, client_address)
+
+
+@contextlib.contextmanager
+def endpoint(cert_paths, script):
+    events = []
+    lock = threading.Lock()
+
+    class Handler(BaseHTTPRequestHandler):
+        protocol_version = "HTTP/1.1"
+
+        def log_message(self, fmt, *values):
+            pass
+
+        def exchange(self):
+            size = int(self.headers.get("Content-Length", "0"))
+            request = Request(self.command, self.path, self.rfile.read(size), dict(self.headers.items()))
+            with lock:
+                events.append(request)
+            reply = script(request)
+            if callable(reply):
+                reply(self)
+            elif reply is None:
+                self.close_connection = True
+                self.connection.shutdown(socket.SHUT_RDWR)
+            else:
+                self.send_response(reply.status)
+                length = len(reply.body) if reply.content_length is None else reply.content_length
+                self.send_header("Content-Length", str(length))
+                if reply.close:
+                    self.send_header("Connection", "close")
+                    self.close_connection = True
+                self.end_headers()
+                self.wfile.write(reply.body)
+
+        do_GET = do_POST = do_PUT = do_DELETE = do_PATCH = exchange
+
+    with _Server(("127.0.0.1", 0), Handler) as server:
+        context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+        context.load_cert_chain(cert_paths[1], cert_paths[2])
+        server.socket = context.wrap_socket(server.socket, server_side=True)
+        thread = threading.Thread(target=server.serve_forever, kwargs={"poll_interval": 0.02}, daemon=True)
+        thread.start()
+        try:
+            yield (f"127.0.0.1:{server.server_port}", events)
+        finally:
+            server.shutdown()
+            thread.join(2)
+
+
+def emit(record, **values):
+    """Write observed fixture measurements without recording credentials or real data."""
+    path = os.environ.get("SDK_REVIEW_REPORT")
+    if path:
+        with open(path, "a", encoding="utf-8") as file:
+            print(json.dumps({"record": record, **values}, ensure_ascii=False), file=file)
