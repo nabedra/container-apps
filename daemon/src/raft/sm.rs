@@ -18,6 +18,7 @@ use futures_util::{Stream, StreamExt};
 use openraft::entry::RaftEntry;
 use openraft::storage::{EntryResponder, RaftStateMachine};
 use openraft::type_config::alias::{LogIdOf, SnapshotMetaOf, SnapshotOf, StoredMembershipOf};
+use openraft::vote::RaftLeaderId;
 use openraft::{EntryPayload, RaftSnapshotBuilder};
 use std::collections::HashSet;
 use std::io;
@@ -210,7 +211,12 @@ impl RaftStateMachine<TypeConfig> for StateMachine {
                         }
                     } else {
                         removal |= matches!(e.command, Command::RemoveMachine { .. });
-                        normal.push((id.index, e));
+                        normal.push(crate::state::RaftApplyEntry {
+                            idx: id.index,
+                            term: id.committed_leader_id().term(),
+                            membership_idx: inner.membership.log_id().as_ref().map(|id| id.index),
+                            entry: e,
+                        });
                         responders.push(responder);
                     }
                 }
@@ -223,7 +229,7 @@ impl RaftStateMachine<TypeConfig> for StateMachine {
                 let t = std::time::Instant::now();
                 crate::probe::APPLY_ENTRIES.add(normal.len() as u64);
                 let r = store
-                    .apply_entries(&normal)
+                    .apply_raft_entries(&normal)
                     .map(|r| (r, removal.then(|| read_removed(&store))));
                 crate::probe::APPLY.since(t);
                 r

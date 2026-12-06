@@ -12,6 +12,8 @@ use rusqlite::{Connection, OptionalExtension, params};
 pub(crate) struct Ctx<'a> {
     pub c: &'a Connection,
     pub idx: LogIndex,
+    pub term: u64,
+    pub membership_idx: Option<LogIndex>,
     pub at: Millis,
     /// App and pod specs, and the isolation of each (app, pod), read by the placements of
     /// this entry: an entry of 64 placements reads and parses each spec once instead of once
@@ -29,7 +31,13 @@ impl Ctx<'_> {
 
 const DAY_MS: i64 = 86_400_000;
 
-pub(crate) fn run(c: &Connection, log_idx: LogIndex, entry: &Entry) -> Response {
+pub(crate) fn run(
+    c: &Connection,
+    log_idx: LogIndex,
+    term: u64,
+    membership_idx: Option<LogIndex>,
+    entry: &Entry,
+) -> Response {
     // RetryAppliesOnce: a recorded key with the same request returns the stored response.
     if let Some(k) = &entry.idempotency {
         let stored: Option<(String, Vec<u8>, String)> = c
@@ -60,6 +68,8 @@ pub(crate) fn run(c: &Connection, log_idx: LogIndex, entry: &Entry) -> Response 
     let ctx = Ctx {
         c,
         idx: log_idx,
+        term,
+        membership_idx,
         at: entry.at,
         iso: Default::default(),
     };
@@ -172,6 +182,23 @@ fn dispatch(ctx: &Ctx<'_>, command: &Command) -> Response {
             scheduled_at,
             skipped,
         } => jobs::record_occurrence(ctx, cron, *scheduled_at, *skipped),
+        Command::ActivateCronReplay { membership_idx } => {
+            jobs::activate_cron_replay(ctx, *membership_idx)
+        }
+        Command::RecordNextCronOccurrence {
+            cron,
+            scheduled_at,
+            fence,
+        } => jobs::record_next_occurrence(ctx, cron, *scheduled_at, *fence),
+        Command::RecoverCron {
+            cron,
+            cutoff,
+            fence,
+        } => jobs::recover_cron(ctx, cron, *cutoff, *fence),
+        Command::AdvanceCronSweep {
+            expected_after,
+            after,
+        } => jobs::advance_cron_sweep(ctx, expected_after.as_ref(), after.as_ref()),
         Command::SetCronPaused { cron, paused } => jobs::set_paused(ctx, cron, *paused),
         Command::PutToken {
             id,
@@ -221,6 +248,7 @@ fn dispatch(ctx: &Ctx<'_>, command: &Command) -> Response {
             dead_letter,
         } => ack_webhook(ctx, webhook, *cursor, dead_letter.as_ref()),
         Command::TrimEvents { before } => trim_events(ctx, *before),
+        Command::WebhookProtocol { action } => super::webhook::apply(ctx, action),
         Command::ExpireIdempotency => {
             ctx.c.execute(
                 "DELETE FROM idempotency WHERE created_at < ?1",
@@ -249,11 +277,30 @@ fn batch(ctx: &Ctx<'_>, commands: &[Command]) -> Response {
     if commands.iter().any(|c| matches!(c, Command::Batch { .. })) {
         return Err(Error::invalid("a batch cannot contain a batch"));
     }
+    if commands.iter().any(|command| {
+        matches!(
+            command,
+            Command::ActivateCronReplay { .. }
+                | Command::WebhookProtocol {
+                    action: WebhookCommand::Activate { .. }
+                }
+        )
+    }) {
+        return Err(Error::invalid(
+            "protocol activation must be a standalone command",
+        ));
+    }
     let mut results = Vec::with_capacity(commands.len());
     // A16: `allocated_at` (the entry's index) names an allocation, so one entry never
     // creates two allocations of the same instance.
     let mut allocated = std::collections::HashSet::new();
     for command in commands {
+        if matches!(command, Command::WebhookProtocol { .. }) {
+            results.push(Err(Error::invalid(
+                "webhook protocol commands cannot be batched",
+            )));
+            continue;
+        }
         if let Command::Allocate { instance, .. } = command {
             if !allocated.insert(instance) {
                 results.push(Err(Error::conflict(format!(
@@ -302,6 +349,7 @@ fn ack_webhook(
     cursor: u64,
     dead_letter: Option<&DeadLetter>,
 ) -> Response {
+    super::webhook::require_legacy(ctx.c)?;
     if db::get_resource(ctx.c, Kind::Webhook, "", webhook)?.is_none() {
         return Err(Error::not_found(format!("webhook {webhook:?}")));
     }
@@ -339,6 +387,7 @@ fn ack_webhook(
 
 /// Trims events with `seq < before`, never past the lowest cluster webhook cursor.
 fn trim_events(ctx: &Ctx<'_>, before: u64) -> Response {
+    super::webhook::require_legacy(ctx.c)?;
     // Never past the end of the log either, so the floor stays a real event bound.
     let last = db::u(db::meta_get(ctx.c, "event_seq")?);
     let mut bound = before.min(last.saturating_add(1));

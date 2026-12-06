@@ -172,6 +172,7 @@ impl RaftHandle {
         let removed = machine.removed.clone();
         let network = net::Network {
             me: id.0,
+            store: store.clone(),
             pool: net::Pool::new(
                 tls.client.clone(),
                 crate::api::client::listen_bind(cfg.listen),
@@ -276,6 +277,44 @@ impl RaftHandle {
     /// leader applied it, so this node's state already shows it.
     async fn write_entry_at(&self, entry: Entry) -> Result<(Response, u64)> {
         use std::sync::atomic::Ordering::Relaxed;
+        let activation = match &entry.command {
+            Command::ActivateCronReplay { membership_idx } if !self.cron_replay_active() => {
+                Some((*membership_idx, true))
+            }
+            Command::WebhookProtocol {
+                action: WebhookCommand::Activate { membership_idx },
+            } if !self.webhook_protocol_active() => Some((*membership_idx, false)),
+            _ => None,
+        };
+        let _membership = if let Some((expected, cron)) = activation {
+            let guard = self.inner.membership_lock.lock().await;
+            let metrics = self.require_leader()?;
+            if metrics
+                .membership_config
+                .log_id()
+                .as_ref()
+                .map(|id| id.index)
+                != Some(expected)
+            {
+                return Err(Error::conflict("Raft membership changed before activation"));
+            }
+            let membership = membership_from(&metrics);
+            for id in membership.voters.into_iter().chain(membership.learners) {
+                if id.0 != self.inner.me {
+                    let addr = self
+                        .node_addr(id)
+                        .ok_or_else(|| Error::unavailable("Raft member has no address"))?;
+                    if cron {
+                        self.require_cron_peer(addr).await?;
+                    } else {
+                        self.require_webhook_peer(addr).await?;
+                    }
+                }
+            }
+            Some(guard)
+        } else {
+            None
+        };
         let fut = self.inner.raft.client_write(entry);
         let t = std::time::Instant::now();
         crate::probe::IN_FLIGHT.fetch_add(1, Relaxed);
@@ -551,6 +590,8 @@ impl RaftHandle {
                     leader.addr,
                     &env,
                     self.inner.cfg.propose_timeout,
+                    self.webhook_protocol_active(),
+                    self.cron_replay_active(),
                 )
                 .await
                 {
@@ -609,6 +650,64 @@ impl RaftHandle {
         membership_from(&self.metrics())
     }
 
+    /// Membership log index to include in a coordinated format activation.
+    pub fn membership_index(&self) -> Option<LogIndex> {
+        self.metrics()
+            .membership_config
+            .log_id()
+            .as_ref()
+            .map(|id| id.index)
+    }
+
+    pub(crate) fn webhook_protocol_active(&self) -> bool {
+        self.inner.store.webhook_protocol_active()
+    }
+
+    pub(crate) fn cron_replay_active(&self) -> bool {
+        self.inner.store.cron_replay_active()
+    }
+
+    pub(crate) async fn require_webhook_peer(&self, addr: SocketAddr) -> Result<()> {
+        self.require_protocol_peer(
+            addr,
+            net::WEBHOOK_PROTOCOL_HEADER,
+            net::WEBHOOK_PROTOCOL_VERSION,
+        )
+        .await
+    }
+
+    async fn require_cron_peer(&self, addr: SocketAddr) -> Result<()> {
+        self.require_protocol_peer(addr, net::CRON_REPLAY_HEADER, net::CRON_REPLAY_VERSION)
+            .await
+    }
+
+    async fn require_protocol_peer(
+        &self,
+        addr: SocketAddr,
+        header: &str,
+        version: &str,
+    ) -> Result<()> {
+        let pool = self.peer_pool();
+        let call = pool.exchange(
+            addr,
+            hyper::Method::GET,
+            net::WEBHOOK_PROTOCOL_PATH,
+            &[],
+            bytes::Bytes::new(),
+        );
+        match tokio::time::timeout(self.inner.cfg.propose_timeout, call).await {
+            Ok(Ok((status, headers, _)))
+                if status.is_success()
+                    && headers.get(header).and_then(|v| v.to_str().ok()) == Some(version) =>
+            {
+                Ok(())
+            }
+            _ => Err(Error::unavailable(format!(
+                "peer {addr} has not verified {header} support"
+            ))),
+        }
+    }
+
     /// The advertise address Raft holds for a member.
     pub fn node_addr(&self, id: MachineId) -> Option<SocketAddr> {
         let m = self.metrics();
@@ -643,6 +742,12 @@ impl RaftHandle {
         if current.voters.contains(&id) || current.learners.contains(&id) {
             return Ok(());
         }
+        if self.webhook_protocol_active() {
+            self.require_webhook_peer(addr).await?;
+        }
+        if self.cron_replay_active() {
+            self.require_cron_peer(addr).await?;
+        }
         let fut = self
             .inner
             .raft
@@ -674,6 +779,17 @@ impl RaftHandle {
         }
         if !caught_up(&m, self.inner.me, id.0, &self.inner.cfg) {
             return Err(Error::conflict(format!("standby {id} has not caught up")));
+        }
+        if self.webhook_protocol_active() || self.cron_replay_active() {
+            let addr = self
+                .node_addr(id)
+                .ok_or_else(|| Error::unavailable("standby has no address"))?;
+            if self.webhook_protocol_active() {
+                self.require_webhook_peer(addr).await?;
+            }
+            if self.cron_replay_active() {
+                self.require_cron_peer(addr).await?;
+            }
         }
         self.change(ChangeMembers::AddVoterIds(BTreeSet::from([id.0])))
             .await
@@ -769,6 +885,23 @@ impl RaftHandle {
         entry_command: Command,
         idempotency: Option<IdempotencyKey>,
     ) -> Result<ForwardAnswer> {
+        if let Command::WebhookProtocol { action } = &entry_command {
+            if !matches!(action, WebhookCommand::Activate { .. }) {
+                return Err(Error::forbidden(
+                    "webhook dispatch commands are internal to the leader",
+                ));
+            }
+        }
+        if matches!(
+            entry_command,
+            Command::RecordCronOccurrence { .. }
+                | Command::RecordNextCronOccurrence { .. }
+                | Command::AdvanceCronSweep { .. }
+        ) {
+            return Err(Error::forbidden(
+                "cron sweep commands are internal to the leader",
+            ));
+        }
         // Never forwards again: a proposal makes at most one hop.
         self.require_leader()?;
         let (response, index) = self

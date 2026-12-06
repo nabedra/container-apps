@@ -47,7 +47,7 @@ async fn main() {
         Command::Connections(c) => cli::resource(&g, ResourceKind::Connections, c).await,
         Command::Routes(c) => cli::resource(&g, ResourceKind::Routes, c).await,
         Command::Jobs(c) => cli::resource(&g, ResourceKind::Jobs, c).await,
-        Command::Crons(c) => cli::resource(&g, ResourceKind::Crons, c).await,
+        Command::Crons(c) => cli::cron(&g, c).await,
         Command::Autoscaling(c) => cli::resource(&g, ResourceKind::Autoscaling, c).await,
     };
     if let Err(e) = result {

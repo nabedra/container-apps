@@ -9,6 +9,8 @@
 # reported FAIL without running; independent steps still run. Diagnostics: target/live/live.log.
 #
 #   scripts/live/run.sh               build nca (unless NCA_BIN is set) and run steps 1-9 and P4
+#   scripts/live/run.sh --con006              only setup, join and the 100-round blueprint CLI check
+#   scripts/live/run.sh --con006-preflight    preflight under the isolated CON-006 names
 #   scripts/live/run.sh --preflight   only the machines: inner Docker runs busybox, VXLAN between
 #                                     machines, nft inet family, br_netfilter; then tear down
 #
@@ -21,14 +23,19 @@ set -uo pipefail
 
 HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 ROOT=$(cd "$HERE/../.." && pwd)
+MODE=${1:-full}
 WORK=$ROOT/target/live
+if [ "$MODE" = --con006 ] || [ "$MODE" = --con006-preflight ]; then
+	WORK=$WORK/con006
+	LIVE_PREFIX=${LIVE_PREFIX:-nca-con006}
+	LIVE_SUBNET_PREFIX=${LIVE_SUBNET_PREFIX:-172.31.251}
+fi
 LOG=$WORK/live.log
 mkdir -p "$WORK"
 : >"$LOG"
 # shellcheck source=scripts/live/lib.sh
 source "$HERE/lib.sh"
 
-MODE=${1:-full}
 HOOK_PORT=${HOOK_PORT:-18089}
 HOOK_PID=""
 SLOT=${TLC_SLOT:-$HOME/nca/bin/tlc-slot}
@@ -59,9 +66,15 @@ build_nca() {
 }
 
 step_setup() {
+	local pinned
 	teardown
-	if [ "$MODE" != --preflight ]; then
+	if [ "$MODE" != --preflight ] && [ "$MODE" != --con006-preflight ]; then
 		build_nca || { DETAIL="cargo build --release failed"; return 1; }
+		if [ "$MODE" = --con006 ]; then
+			pinned=$(mktemp "$WORK/nca.XXXXXX") || { DETAIL="cannot reserve pinned nca path"; return 1; }
+			install -m 0555 "$NCA_BIN" "$pinned" || { DETAIL="cannot pin nca binary"; return 1; }
+			NCA_BIN=$pinned
+		fi
 	fi
 	build_machine_image || { DETAIL="docker build of Dockerfile.machine failed"; return 1; }
 	pull_and_save_images || { DETAIL="pulling ${LIVE_IMAGES[*]} failed"; return 1; }
@@ -391,11 +404,38 @@ stepP4() {
 	return "$status"
 }
 
+step_con006() {
+	local expected actual m
+	expected=$(sha256sum "$NCA_BIN") || { DETAIL="cannot hash pinned nca"; return 1; }
+	expected=${expected%% *}
+	printf '%s  %s\n' "$expected" "$NCA_BIN" >"$WORK/binary.sha256"
+	for m in "${MACHINES[@]}"; do
+		actual=$(mx "$m" sha256sum /usr/local/bin/nca) || {
+			DETAIL="cannot hash nca on $m"; return 1;
+		}
+		actual=${actual%% *}
+		printf '%s  %s:/usr/local/bin/nca\n' "$actual" "$m" >>"$WORK/binary.sha256"
+		[ "$actual" = "$expected" ] || { DETAIL="binary digest differs on $m"; return 1; }
+	done
+	if ! python3 -E "$ROOT/docs/testing/daemon/helpers/concurrency/CON-006/live.py" \
+		--prefix "$LIVE_PREFIX" >"$WORK/rounds.ndjson" 2>>"$LOG"; then
+		DETAIL="CLI round failed; see $LOG and $WORK/rounds.ndjson"
+		return 1
+	fi
+	DETAIL="100 conditional and unconditional CLI rounds on 3 voters; $WORK/rounds.ndjson"
+}
+
 # ── main ───────────────────────────────────────────────────────────────────────────────────
 
 run_step 0 setup "" step_setup
-if [ "$MODE" = --preflight ]; then
+if [ "$MODE" = --preflight ] || [ "$MODE" = --con006-preflight ]; then
 	run_step pre preflight 0 step_preflight
+	exit "$FAILED"
+fi
+
+if [ "$MODE" = --con006 ]; then
+	run_step 1 init-and-join 0 step1
+	run_step CON006 blueprint-cas 1 step_con006
 	exit "$FAILED"
 fi
 

@@ -24,6 +24,8 @@ use std::collections::HashMap;
 use std::sync::{Arc, OnceLock};
 use std::time::{Duration, Instant};
 
+mod cluster;
+
 /// Attempts per event before it is dead-lettered (W05: one poison event never blocks the
 /// webhook).
 pub const MAX_ATTEMPTS: u32 = 8;
@@ -281,6 +283,7 @@ struct Pending {
 #[derive(Default)]
 pub struct DeliveryTask {
     pending: HashMap<String, Pending>,
+    cluster: cluster::ClusterDelivery,
 }
 
 impl DeliveryTask {
@@ -295,8 +298,7 @@ fn cluster_webhooks(state: &crate::state::StateReader) -> Result<Vec<Webhook>> {
         limit: Some(1_000),
         page_token: None,
     };
-    // Bounded: at most 100 pages of webhooks.
-    for _ in 0..100 {
+    loop {
         let p = state.resources(Kind::Webhook, None, &page)?;
         for row in p.items {
             match serde_json::from_value::<Webhook>(row.spec) {
@@ -321,7 +323,7 @@ impl crate::leader::LeaderTask for DeliveryTask {
 
     fn interval(&self, cfg: &crate::NodeConfig) -> Duration {
         cfg.webhook_backoff_min
-            .clamp(Duration::from_millis(50), Duration::from_secs(1))
+            .clamp(Duration::from_millis(50), Duration::from_millis(100))
     }
 
     async fn start_term(&mut self, _ctx: &crate::leader::LeaderContext) -> Result<()> {
@@ -330,6 +332,9 @@ impl crate::leader::LeaderTask for DeliveryTask {
     }
 
     async fn tick(&mut self, ctx: &crate::leader::LeaderContext) -> Result<()> {
+        if ctx.state.webhook_protocol_active()? {
+            return self.cluster.tick(ctx).await;
+        }
         let hooks = cluster_webhooks(&ctx.state)?;
         if hooks.is_empty() {
             self.pending.clear();

@@ -39,12 +39,22 @@ CREATE TABLE IF NOT EXISTS job_run    (id TEXT, attempt INTEGER, state TEXT NOT 
 CREATE TABLE IF NOT EXISTS cron_occurrence (cron TEXT, scheduled_at INTEGER, job_run TEXT,      -- job_run NULL: skipped
                          PRIMARY KEY (cron, scheduled_at));
 CREATE TABLE IF NOT EXISTS cron_state (cron TEXT PRIMARY KEY, paused INTEGER NOT NULL, cursor INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS cron_protocol (id INTEGER PRIMARY KEY CHECK (id = 1), activated_at INTEGER NOT NULL,
+                         sweep_app TEXT, sweep_name TEXT);
+CREATE TABLE IF NOT EXISTS cron_cutoff (cron TEXT PRIMARY KEY, cutoff INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS cron_recovery (cron TEXT, version INTEGER, cutoff INTEGER, resume_cursor INTEGER NOT NULL,
+                         floor INTEGER NOT NULL, scheduled_at INTEGER NOT NULL, job_run TEXT,
+                         PRIMARY KEY (cron, version, cutoff));
 CREATE TABLE IF NOT EXISTS idempotency (key TEXT PRIMARY KEY, token TEXT NOT NULL, request_hash BLOB NOT NULL,
                          response TEXT NOT NULL, created_at INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS token      (id TEXT PRIMARY KEY, hash BLOB NOT NULL, role TEXT NOT NULL, expires_at INTEGER, uses_left INTEGER);
 CREATE TABLE IF NOT EXISTS secret     (name TEXT PRIMARY KEY, ciphertext BLOB NOT NULL, version INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS event      (seq INTEGER PRIMARY KEY, type TEXT NOT NULL, ts INTEGER NOT NULL, data TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS webhook_cursor (webhook TEXT PRIMARY KEY, seq INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS webhook_claim (
+    webhook TEXT PRIMARY KEY, term INTEGER NOT NULL, revision INTEGER NOT NULL,
+    cursor INTEGER NOT NULL, event INTEGER NOT NULL, token INTEGER NOT NULL
+);
 CREATE TABLE IF NOT EXISTS applied    (id INTEGER PRIMARY KEY CHECK (id = 1), log_idx INTEGER NOT NULL);
 -- A: extend here (job_run detail columns, membership blob for snapshots)
 -- (A2) Counters that must never go backwards: next event seq, next machine id, oldest kept event.

@@ -28,7 +28,7 @@ fn rev_key(id: u64) -> String {
 
 impl StateReader {
     /// Runs `f` inside one read transaction, so multi-table reads are consistent.
-    fn read<T>(&self, f: impl FnOnce(&Connection) -> Result<T>) -> Result<T> {
+    pub(super) fn read<T>(&self, f: impl FnOnce(&Connection) -> Result<T>) -> Result<T> {
         let conn = lock(&self.conn)?;
         let tx = conn.unchecked_transaction()?;
         let out = f(&tx)?;
@@ -89,6 +89,98 @@ impl StateReader {
             }
             s.active_runs = active_runs(c)?;
             Ok(s)
+        })
+    }
+
+    /// A bounded page from the committed sweep position. None selects legacy scheduling.
+    pub fn cron_sweep_page(&self) -> Result<Option<super::CronSweepPage>> {
+        self.read(|c| {
+            let Some((activated_at, after)) = jobs::cron_protocol(c)? else {
+                return Ok(None);
+            };
+            let (app, name) = after
+                .as_ref()
+                .map_or(("", ""), |key| (key.app.as_str(), key.name.as_str()));
+            let mut query = c.prepare_cached(&format!(
+                "SELECT {} FROM resource WHERE kind = ?1 AND (app, name) > (?2, ?3)
+                 ORDER BY app, name LIMIT ?4",
+                db::RESOURCE_COLS
+            ))?;
+            let limit = crate::jobs::CRON_SWEEP_PAGE_SIZE;
+            let rows = query.query_map(
+                params![Kind::Cron.as_str(), app, name, (limit + 1) as i64],
+                db::resource_from_row,
+            )?;
+            let rows = rows.collect::<rusqlite::Result<Vec<_>>>()?;
+            let has_more = rows.len() > limit;
+            let mut crons = Vec::with_capacity(rows.len().min(limit));
+            for raw in rows.into_iter().take(limit) {
+                let row = db::to_resource(raw)?;
+                let key = CronSweepKey {
+                    app: row.app.clone().unwrap_or_default(),
+                    name: row.name.clone(),
+                };
+                let cron = db::typed::<Cron>(&row)?;
+                let (paused, fence) = jobs::cron_fence(
+                    c,
+                    &format!("{}/{}", key.app, key.name),
+                    row.version,
+                    activated_at,
+                )?;
+                let eligible = !paused && jobs::cron_eligible(c, &key.app, &cron)?;
+                crons.push(super::CronSweepItem {
+                    key,
+                    cron,
+                    fence,
+                    eligible,
+                });
+            }
+            let next_after = if has_more {
+                crons.last().map(|item| item.key.clone())
+            } else {
+                None
+            };
+            Ok(Some(super::CronSweepPage {
+                after,
+                next_after,
+                crons,
+            }))
+        })
+    }
+
+    pub fn cron_replay_active(&self) -> Result<bool> {
+        self.read(|c| Ok(jobs::cron_protocol(c)?.is_some()))
+    }
+
+    /// The current recovery fence and optionally a previously committed cutoff receipt.
+    pub fn cron_recovery(
+        &self,
+        app: &str,
+        name: &str,
+        lookup: Option<(u64, Millis)>,
+    ) -> Result<serde_json::Value> {
+        self.read(|c| {
+            let key = format!("{app}/{name}");
+            let Some((activated_at, _)) = jobs::cron_protocol(c)? else {
+                return Err(Error::conflict("cron replay is inactive"));
+            };
+            let resource = db::get_resource(c, Kind::Cron, app, name)?;
+            let receipt = lookup
+                .map(|(version, cutoff)| jobs::cron_recovery_receipt(c, &key, version, cutoff))
+                .transpose()?
+                .flatten();
+            let current = resource
+                .as_ref()
+                .map(|resource| jobs::cron_fence(c, &key, resource.version, activated_at))
+                .transpose()?;
+            if current.is_none() && receipt.is_none() {
+                return Err(Error::not_found(format!("cron {key:?}")));
+            }
+            Ok(serde_json::json!({
+                "fence": current.map(|(_, fence)| fence),
+                "paused": current.map(|(paused, _)| paused),
+                "receipt": receipt,
+            }))
         })
     }
 

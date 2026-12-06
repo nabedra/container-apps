@@ -163,14 +163,14 @@ async fn load_and_churn() {
     assert!(p2 < Duration::from_secs(60), "P2: placement took {p2:?}");
 
     // ── churn: 8 clients x ~63 mutations over 20 s, leader killed, 20 machines restart ──
-    let latencies: Arc<Mutex<Vec<Duration>>> = Default::default();
+    let timings = Arc::new(Mutex::new(Vec::with_capacity(500)));
     let violations: Arc<Mutex<Vec<String>>> = Default::default();
     let stop = Arc::new(std::sync::atomic::AtomicBool::new(false));
     // Clients and the sampler talk to members 3..11, which are never restarted.
     let mut tasks = Vec::new();
     for k in 0..8usize {
         let a = c.admin_of(3 + k);
-        let lat = latencies.clone();
+        let timings = timings.clone();
         let ids: Vec<MachineId> = (100..120).map(|i| c.nodes[i].id()).collect();
         tasks.push(tokio::spawn(async move {
             let mut rng = Rng::new(0xC0FFEE + k as u64);
@@ -180,8 +180,11 @@ async fn load_and_churn() {
                 let pod_i = rng.below(PODS_PER_APP as u64);
                 let (app, pod) = (format!("a{app_i}"), format!("p{pod_i}"));
                 let t = Instant::now();
-                let r = match n % 4 {
-                    0 | 1 => a.scale(&app, &pod, 90 + rng.below(11) as u32).await,
+                let (route, r) = match n % 4 {
+                    0 | 1 => (
+                        "scale",
+                        a.scale(&app, &pod, 90 + rng.below(11) as u32).await,
+                    ),
                     2 => {
                         let m = ids[rng.below(ids.len() as u64) as usize];
                         let act = if rng.chance(0.5) {
@@ -189,22 +192,24 @@ async fn load_and_churn() {
                         } else {
                             "uncordon"
                         };
-                        a.machine_action(m, act, serde_json::json!({})).await
+                        (act, a.machine_action(m, act, serde_json::json!({})).await)
                     }
                     _ => {
                         let m = ids[rng.below(ids.len() as u64) as usize];
-                        a.machine_action(
-                            m,
+                        (
                             "label",
-                            serde_json::json!({ "labels": { "churn": n.to_string() } }),
+                            a.machine_action(
+                                m,
+                                "label",
+                                serde_json::json!({ "labels": { "churn": n.to_string() } }),
+                            )
+                            .await,
                         )
-                        .await
                     }
                 };
                 let took = t.elapsed();
-                if !matches!(r, Err(ref e) if e.code == ErrorCode::Unavailable) {
-                    lat.lock().unwrap().push(took);
-                }
+                let code = r.as_ref().err().map(|e| e.code);
+                timings.lock().unwrap().push((t, took, k + 3, route, code));
                 tokio::time::sleep(Duration::from_millis(320).saturating_sub(took)).await;
             }
         }));
@@ -228,8 +233,13 @@ async fn load_and_churn() {
         })
     };
     let churn_start = Instant::now();
+    println!("bench: P1 churn_started");
     tokio::time::sleep(Duration::from_secs(5)).await;
     let leader = c.leader().await;
+    println!(
+        "bench: P1 leader_kill_ms={} voter={leader}",
+        churn_start.elapsed().as_millis()
+    );
     c.kill(leader).await;
     for i in 180..200 {
         c.kill(i).await;
@@ -239,6 +249,10 @@ async fn load_and_churn() {
         c.start(i).await;
     }
     c.start(leader).await;
+    println!(
+        "bench: P1 all_restarts_finished_ms={}",
+        churn_start.elapsed().as_millis()
+    );
     for t in tasks {
         t.await.expect("client task");
     }
@@ -291,14 +305,28 @@ async fn load_and_churn() {
         "invariant violations at sampled commits: {v:?}"
     );
     assert!(samples >= 5, "only {samples} samples taken");
-    let lat = latencies.lock().unwrap().clone();
-    let api_p99 = p99(lat.clone());
+    let timings = timings.lock().unwrap();
+    let lat: Vec<_> = timings
+        .iter()
+        .filter(|(_, _, _, _, code)| *code != Some(ErrorCode::Unavailable))
+        .map(|(_, took, _, _, _)| *took)
+        .collect();
+    let requests = lat.len();
+    let api_p99 = p99(lat);
+    for (started, took, member, route, code) in timings.iter() {
+        println!(
+            "bench: P1 request_start_ms={} member={member} route={route} result={code:?} latency_ms={}",
+            started.saturating_duration_since(churn_start).as_millis(),
+            took.as_millis()
+        );
+    }
     println!(
         "bench: P1 api_p99_ms={} requests={} settled_after_last_mutation_seconds={:.1} samples={samples}",
         api_p99.as_millis(),
-        lat.len(),
+        requests,
         settled.as_secs_f64()
     );
+    drop(timings);
     assert!(
         api_p99 < Duration::from_secs(1),
         "P1: admin API p99 {api_p99:?}"

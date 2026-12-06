@@ -362,7 +362,7 @@ fn add_revision(ctx: &Ctx<'_>, bp: &Blueprint) -> Result<u64> {
 
 /// After a single-resource change: a new revision holding the reassembled blueprint, unless
 /// its content equals the latest revision's.
-fn revision_after_change(ctx: &Ctx<'_>) -> Result<u64> {
+pub(super) fn revision_after_change(ctx: &Ctx<'_>) -> Result<u64> {
     let cur = db::current_revision(ctx.c)?;
     let now = assemble(ctx.c)?;
     if cur > 0 {
@@ -453,6 +453,9 @@ fn upsert(
     existing: Option<&ResourceRow>,
 ) -> Result<(bool, bool)> {
     let (kind, app, name) = key;
+    if *kind == Kind::Webhook {
+        super::webhook::validate_subscription(ctx.c, &serde_json::from_value(spec.clone())?)?;
+    }
     match kind {
         Kind::Pod => {
             let mut pod: Pod = serde_json::from_value(spec.clone())?;
@@ -584,10 +587,16 @@ fn delete_key(ctx: &Ctx<'_>, key: &Key) -> Result<()> {
                 "DELETE FROM cron_state WHERE cron = ?1",
                 [format!("{app}/{name}")],
             )?;
+            ctx.c.execute(
+                "DELETE FROM cron_cutoff WHERE cron = ?1",
+                [format!("{app}/{name}")],
+            )?;
         }
         Kind::Webhook => {
             ctx.c
                 .execute("DELETE FROM webhook_cursor WHERE webhook = ?1", [name])?;
+            ctx.c
+                .execute("DELETE FROM webhook_claim WHERE webhook = ?1", [name])?;
         }
         Kind::App => {
             ctx.event(event_type::APP_DELETED, serde_json::json!({ "app": name }))?;
@@ -710,8 +719,9 @@ pub(crate) fn apply_blueprint(
 
 pub(crate) fn rollback(ctx: &Ctx<'_>, revision: u64, expected_revision: Option<u64>) -> Response {
     check_expected_revision(ctx.c, expected_revision)?;
-    let old = revision_blueprint(ctx.c, revision)?
+    let mut old = revision_blueprint(ctx.c, revision)?
         .ok_or_else(|| Error::not_found(format!("revision {revision}")))?;
+    super::webhook::normalize_rollback(ctx.c, &mut old)?;
     let desired = flatten(&old)?;
     // HistoryAppendOnly: rollback commits a new revision with the old content.
     let new = add_revision(ctx, &old)?;

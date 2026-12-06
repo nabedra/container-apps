@@ -1,14 +1,14 @@
 //! Owner: C. Plan: Protocol rules ("Cron pass"), SDK reference (jobs), Tests T6.
 //! Spec: `specs/cron/README.md` (rows C01-C09, liveness C04).
 //!
-//! Jobs and crons, I/O-free: the cron pass (latest due occurrence after the newest recorded
-//! one and after the resume cursor; `forbid` records a skip when the previous run is running
+//! Jobs and crons, I/O-free: the cron sweep (ordered due occurrences after the committed
+//! scheduling floor; `forbid` records a skip when the previous run is running
 //! or unknown; `replace` cancels it), and the job pass (place attempts, retries with distinct
 //! attempt numbers, timeouts). Job attempts run as allocations with `nca.op=job` on the
 //! chosen machine through the machine's view (`ViewAllocation.job`).
 //!
 //! Division of work with `apply` (as in the spec):
-//! - The cron pass only proposes `RecordCronOccurrence { skipped: false }`. `apply` re-checks
+//! - Before replay activates, the legacy cron pass proposes `RecordCronOccurrence { skipped: false }`. `apply` re-checks
 //!   pause, the cursor and the newest recorded occurrence (`G17_OneRunPerOccurrence`,
 //!   `CatchUpAtMostOne`, `NoOccurrenceWhilePaused`), decides `forbid` (records the occurrence
 //!   as skipped when the previous run is running or unknown, `ForbidNeverOverlaps`) and
@@ -157,6 +157,53 @@ pub fn latest_at_or_before(
 /// `"app/name"`, the cron's key in `cron_state` and in commands.
 pub fn cron_key(app: &str, name: &str) -> String {
     format!("{app}/{name}")
+}
+
+pub const CRON_SWEEP_PAGE_SIZE: usize = 15;
+pub const CRON_OCCURRENCES_PER_PAGE_ITEM: usize = 4;
+const _: () = assert!(CRON_SWEEP_PAGE_SIZE * CRON_OCCURRENCES_PER_PAGE_ITEM < MAX_BATCH);
+
+fn due_prefix(cron: &Cron, floor: Millis, now: Millis) -> Result<Vec<Millis>> {
+    let schedule = parse_schedule(&cron.schedule)?;
+    let timezone = parse_tz(&cron.timezone)?;
+    let start = to_utc(floor)?.with_timezone(&timezone);
+    Ok(schedule
+        .after(&start)
+        .map(|tick| tick.timestamp_millis())
+        .filter(|&tick| tick > floor)
+        .take_while(|&tick| tick <= now)
+        .take(CRON_OCCURRENCES_PER_PAGE_ITEM)
+        .collect())
+}
+
+/// Builds the entry for one committed sweep page. Repeated passes use the committed
+/// floor, and each cron may contribute only a bounded prefix.
+pub fn cron_sweep(page: crate::state::CronSweepPage, now: Millis) -> Option<Command> {
+    let mut commands = Vec::new();
+    for item in page.crons.into_iter().filter(|item| item.eligible) {
+        let key = cron_key(&item.key.app, &item.key.name);
+        match due_prefix(&item.cron, item.fence.floor, now) {
+            Ok(times) => {
+                let mut fence = item.fence;
+                for scheduled_at in times {
+                    commands.push(Command::RecordNextCronOccurrence {
+                        cron: key.clone(),
+                        scheduled_at,
+                        fence,
+                    });
+                    fence.floor = scheduled_at;
+                }
+            }
+            Err(error) => tracing::warn!(cron = %key, %error, "cron schedule cannot be evaluated"),
+        }
+    }
+    if page.after != page.next_after {
+        commands.push(Command::AdvanceCronSweep {
+            expected_after: page.after,
+            after: page.next_after,
+        });
+    }
+    (!commands.is_empty()).then_some(Command::Batch { commands })
 }
 
 /// Rule "Cron pass": for each cron that is not paused, the latest scheduled time at or
@@ -518,6 +565,23 @@ impl LeaderTask for CronTask {
         cfg.cron_interval
     }
     async fn tick(&mut self, ctx: &LeaderContext) -> Result<()> {
+        let state = ctx.state.clone();
+        let page = tokio::task::spawn_blocking(move || state.cron_sweep_page())
+            .await
+            .map_err(Error::internal)??;
+        if let Some(page) = page {
+            if let Some(batch) = cron_sweep(page, now_ms()) {
+                match ctx.propose(batch).await?? {
+                    Outcome::Batch { results } => {
+                        for error in results.into_iter().filter_map(std::result::Result::err) {
+                            tracing::debug!(%error, "cron sweep command rejected by apply");
+                        }
+                    }
+                    _ => return Err(Error::internal("unexpected cron sweep response")),
+                }
+            }
+            return Ok(());
+        }
         let snap = snapshot(ctx).await?;
         let commands = cron_pass(&snap, now_ms());
         propose_each(ctx, "cron", commands).await

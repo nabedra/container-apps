@@ -338,6 +338,20 @@ pub async fn init(node: &crate::Node, opts: InitOptions) -> Result<InitResult> {
             )
             .await?;
         }
+        if let Some(membership_idx) = raft.membership_index() {
+            if settings.is_some() {
+                commit(&raft, Command::ActivateCronReplay { membership_idx }).await?;
+                commit(
+                    &raft,
+                    Command::WebhookProtocol {
+                        action: WebhookCommand::Activate { membership_idx },
+                    },
+                )
+                .await?;
+            }
+        } else if settings.is_some() {
+            return Err(Error::unavailable("new Raft group has no membership index"));
+        }
         // This machine enrols with a single-use join token like any other.
         let join = auth::generate_token();
         let at = now_ms();
@@ -994,6 +1008,7 @@ fn restore_into(file: &std::path::Path, state_db: &std::path::Path) -> Result<Re
          UPDATE machine SET changed_at = 0;
          UPDATE allocation SET changed_at = 0;"
     ))?;
+    crate::state::webhook::reset_for_new_group(&c)?;
     Ok(Restored {
         keys,
         cluster_id,

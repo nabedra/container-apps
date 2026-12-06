@@ -46,6 +46,11 @@ const IDLE_FOR: Duration = Duration::from_secs(60);
 const MAX_ANSWER: usize = crate::api::client::MAX_BODY;
 
 pub(crate) const RAFT_PATH: &str = "/peer/v1/raft";
+pub(crate) const CRON_REPLAY_HEADER: &str = "x-nca-cron-replay";
+pub(crate) const CRON_REPLAY_VERSION: &str = "1";
+pub(crate) const WEBHOOK_PROTOCOL_HEADER: &str = "x-nca-webhook-protocol";
+pub(crate) const WEBHOOK_PROTOCOL_VERSION: &str = "1";
+pub(crate) const WEBHOOK_PROTOCOL_PATH: &str = "/peer/v1/webhook-protocol";
 pub(crate) const PROPOSE_PATH: &str = "/peer/v1/propose";
 /// Instance usage a voter received, handed to the leader's autoscaler.
 pub(crate) const USAGE_PATH: &str = "/peer/v1/usage";
@@ -88,6 +93,7 @@ pub(crate) struct ForwardRequest {
 #[derive(Clone)]
 pub struct Network {
     pub(crate) me: u64,
+    pub(crate) store: crate::state::StateStore,
     /// Persistent connections to the other group members (and to the leader for forwards
     /// and read indexes). Shared by every client OpenRaft creates.
     pub(crate) pool: Arc<Pool>,
@@ -385,11 +391,44 @@ pub(crate) async fn call(
     addr: SocketAddr,
     envelope: &Envelope,
     ttl: Duration,
+    require_webhook_protocol: bool,
+    require_cron_replay: bool,
 ) -> crate::Result<RpcResponse> {
     let body = Bytes::from(serde_json::to_vec(envelope)?);
-    match tokio::time::timeout(ttl, pool.post(addr, RAFT_PATH, body)).await {
-        Ok(Ok(bytes)) => serde_json::from_slice(&bytes)
-            .map_err(|e| crate::Error::unavailable(format!("undecodable raft answer: {e}"))),
+    let headers = [
+        ("content-type", "application/json"),
+        (WEBHOOK_PROTOCOL_HEADER, WEBHOOK_PROTOCOL_VERSION),
+        (CRON_REPLAY_HEADER, CRON_REPLAY_VERSION),
+    ];
+    let call = pool.exchange(addr, hyper::Method::POST, RAFT_PATH, &headers, body);
+    match tokio::time::timeout(ttl, call).await {
+        Ok(Ok((status, headers, bytes))) if status.is_success() => {
+            if require_webhook_protocol
+                && headers
+                    .get(WEBHOOK_PROTOCOL_HEADER)
+                    .and_then(|v| v.to_str().ok())
+                    != Some(WEBHOOK_PROTOCOL_VERSION)
+            {
+                return Err(crate::Error::unavailable(
+                    "Raft peer lacks active webhook protocol",
+                ));
+            }
+            if require_cron_replay
+                && headers
+                    .get(CRON_REPLAY_HEADER)
+                    .and_then(|v| v.to_str().ok())
+                    != Some(CRON_REPLAY_VERSION)
+            {
+                return Err(crate::Error::unavailable(
+                    "Raft peer lacks active cron replay protocol",
+                ));
+            }
+            serde_json::from_slice(&bytes)
+                .map_err(|e| crate::Error::unavailable(format!("undecodable raft answer: {e}")))
+        }
+        Ok(Ok((status, _, bytes))) => {
+            Err(crate::api::client::decode_error(status.as_u16(), &bytes))
+        }
         Ok(Err(e)) => Err(e.into_error()),
         Err(_) => Err(crate::Error::unavailable("raft rpc timed out")),
     }
@@ -424,9 +463,16 @@ impl Peer {
             body,
         };
         let ttl = option.soft_ttl().max(self.network.rpc_floor);
-        call(&self.network.pool, addr, &envelope, ttl)
-            .await
-            .map_err(|e| e.to_string())
+        call(
+            &self.network.pool,
+            addr,
+            &envelope,
+            ttl,
+            self.network.store.webhook_protocol_active(),
+            self.network.store.cron_replay_active(),
+        )
+        .await
+        .map_err(|e| e.to_string())
     }
 }
 

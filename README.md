@@ -106,6 +106,32 @@ nca token create --scope read --ttl 24h
 
 Every command accepts `--json`. The daemon commands (`install`, `init`, `join`, `status`, `logs`) talk to the local daemon over `/run/nca/nca.sock`. All the others use the admin API, locally or through a context (`nca context add NAME --endpoint ADDR`). The SDK reads the same contexts (`Cluster.load_profile(name)`).
 
+## Cron recovery after an outage
+
+Crons normally replay unresolved scheduled times in order. If an operator wants to coalesce a backlog, a recovery cutoff records only the latest unresolved scheduled time through that cutoff and applies the cron's concurrency policy. Already committed occurrences and runs stay in place.
+
+Read the current fence and choose a Unix-millisecond cutoff at least 5 seconds behind the leader's time. Use the same values when retrying after an unknown result.
+
+```sh
+nca --json crons recovery web/nightly-cleanup
+nca --json crons recover web/nightly-cleanup --cutoff 1796585040000 \
+  --version 17 --resume-cursor 1796584800000 --floor 1796584800000
+nca --json crons recovery web/nightly-cleanup --version 17 --cutoff 1796585040000
+```
+
+The numeric fence values above are examples. Copy the current version, resume cursor and floor from the first command. If normal replay wins the race, the stale write conflicts. Refresh the fence and decide whether to cover the remaining window.
+
+The equivalent API reads are `GET /v1/apps/web/crons/nightly-cleanup/recovery` and the same route with `?version=17&cutoff=1796585040000` for a saved receipt. To write, send the following JSON to `POST /v1/apps/web/crons/nightly-cleanup:recover`. Use an `Idempotency-Key` when retrying an HTTP request.
+
+```json
+{
+  "cutoff": 1796585040000,
+  "fence": { "version": 17, "resume_cursor": 1796584800000, "floor": 1796584800000 }
+}
+```
+
+Read tokens can inspect fences and receipts. Recovery and activation require an admin token or local administrator access on the Unix socket. Fresh clusters enable ordered replay during initialization. For an existing cluster, upgrade every admitted voter and learner and prevent old binaries from rejoining. Then read `nca crons replay-status` and run `nca crons activate-replay --membership-idx INDEX` with the returned index.
+
 ## What 1.0.0 includes
 
 - Machine install, init, join and leave. SWIM membership, Raft-replicated state (OpenRaft on SQLite), and control-plane backup and restore (`nca cluster backup FILE`, `nca init --restore FILE`).

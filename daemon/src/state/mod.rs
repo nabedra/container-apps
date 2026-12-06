@@ -19,6 +19,7 @@ mod db;
 mod jobs;
 mod machines;
 mod read;
+pub(crate) mod webhook;
 
 pub use blueprint::{PlanChange, plan_blueprint};
 pub use capacity::{CapacityCommand, CapacityRequestRow};
@@ -29,6 +30,7 @@ use crate::error::{Error, ErrorCode};
 use crate::types::*;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard};
 use tokio::sync::watch;
 
@@ -42,11 +44,30 @@ use tokio::sync::watch;
 /// An `Err` with code `unavailable` is a local storage fault, never a rejection: the caller
 /// ([`StateStore::apply_entries`]) rolls the transaction back and fails the batch.
 pub fn apply(tx: &rusqlite::Transaction<'_>, log_idx: LogIndex, entry: &Entry) -> Response {
-    let response = apply::run(tx, log_idx, entry);
+    apply_with_raft_position(tx, log_idx, 0, None, entry)
+}
+
+fn apply_with_raft_position(
+    tx: &rusqlite::Transaction<'_>,
+    log_idx: LogIndex,
+    term: u64,
+    membership_idx: Option<LogIndex>,
+    entry: &Entry,
+) -> Response {
+    let response = apply::run(tx, log_idx, term, membership_idx, entry);
     if let Err(e) = write_applied(tx, log_idx) {
         return Err(e);
     }
     response
+}
+
+/// A committed application entry and the Raft context at that index.
+#[derive(Clone)]
+pub struct RaftApplyEntry {
+    pub idx: LogIndex,
+    pub term: u64,
+    pub membership_idx: Option<LogIndex>,
+    pub entry: Entry,
 }
 
 fn write_applied(c: &rusqlite::Connection, log_idx: LogIndex) -> Result<()> {
@@ -85,6 +106,8 @@ pub struct StateStore {
     applied: Arc<watch::Sender<LogIndex>>,
     /// A second connection for readers, so WAL readers never wait on the writer.
     read_conn: Arc<Mutex<rusqlite::Connection>>,
+    webhook_protocol: Arc<AtomicBool>,
+    cron_replay: Arc<AtomicBool>,
     path: PathBuf,
 }
 
@@ -93,12 +116,16 @@ impl StateStore {
         let conn = open_conn(path)?;
         conn.execute_batch(schema::STATE_DB)?;
         let applied = read_applied(&conn)?;
+        let webhook_protocol = webhook::protocol_active(&conn)?;
+        let cron_replay = jobs::cron_protocol(&conn)?.is_some();
         let read_conn = open_conn(path)?;
         let (tx, _rx) = watch::channel(applied);
         Ok(StateStore {
             conn: Arc::new(Mutex::new(conn)),
             applied: Arc::new(tx),
             read_conn: Arc::new(Mutex::new(read_conn)),
+            webhook_protocol: Arc::new(AtomicBool::new(webhook_protocol)),
+            cron_replay: Arc::new(AtomicBool::new(cron_replay)),
             path: path.to_path_buf(),
         })
     }
@@ -108,12 +135,28 @@ impl StateStore {
     /// applied index is skipped (answered `Ignored`). A storage fault stops the batch with
     /// `Err`: the entries before it stay applied, the failing one is rolled back.
     pub fn apply_entries(&self, entries: &[(LogIndex, Entry)]) -> Result<Vec<Response>> {
+        self.apply_batch(entries.iter().map(|(idx, entry)| (*idx, 0, None, entry)))
+    }
+
+    /// Apply committed entries using their original Raft positions.
+    pub fn apply_raft_entries(&self, entries: &[RaftApplyEntry]) -> Result<Vec<Response>> {
+        self.apply_batch(
+            entries
+                .iter()
+                .map(|entry| (entry.idx, entry.term, entry.membership_idx, &entry.entry)),
+        )
+    }
+
+    fn apply_batch<'a>(
+        &self,
+        entries: impl ExactSizeIterator<Item = (LogIndex, u64, Option<LogIndex>, &'a Entry)>,
+    ) -> Result<Vec<Response>> {
         let mut out = Vec::with_capacity(entries.len());
         let mut result = Ok(());
         {
             let mut conn = lock(&self.conn)?;
-            for (idx, entry) in entries {
-                match apply_one(&mut conn, *idx, Some(entry), &[]) {
+            for (idx, term, membership_idx, entry) in entries {
+                match apply_one(&mut conn, idx, term, membership_idx, Some(entry), &[]) {
                     Ok(r) => out.push(r.unwrap_or(Ok(Outcome::Ignored))),
                     Err(e) => {
                         result = Err(e);
@@ -137,7 +180,7 @@ impl StateStore {
     ) -> Result<Option<Response>> {
         let r = {
             let mut conn = lock(&self.conn)?;
-            apply_one(&mut conn, log_idx, entry, meta)?
+            apply_one(&mut conn, log_idx, 0, None, entry, meta)?
         };
         self.publish()?;
         Ok(r)
@@ -163,10 +206,24 @@ impl StateStore {
     fn publish(&self) -> Result<()> {
         let idx = {
             let conn = lock(&self.conn)?;
+            self.webhook_protocol
+                .store(webhook::protocol_active(&conn)?, Ordering::Release);
+            if !self.cron_replay_active() {
+                self.cron_replay
+                    .store(jobs::cron_protocol(&conn)?.is_some(), Ordering::Release);
+            }
             read_applied(&conn)?
         };
         self.applied.send_replace(idx);
         Ok(())
+    }
+
+    pub(crate) fn cron_replay_active(&self) -> bool {
+        self.cron_replay.load(Ordering::Acquire)
+    }
+
+    pub(crate) fn webhook_protocol_active(&self) -> bool {
+        self.webhook_protocol.load(Ordering::Acquire)
     }
 
     /// `VACUUM INTO path`: snapshots and `nca cluster backup`. An existing file at `path` is
@@ -214,6 +271,8 @@ impl StateStore {
 fn apply_one(
     conn: &mut rusqlite::Connection,
     log_idx: LogIndex,
+    term: u64,
+    membership_idx: Option<LogIndex>,
     entry: Option<&Entry>,
     meta: &[(&str, Vec<u8>)],
 ) -> Result<Option<Response>> {
@@ -222,7 +281,13 @@ fn apply_one(
         return Ok(None);
     }
     let response = match entry {
-        Some(e) => Some(apply(&tx, log_idx, e)),
+        Some(e) => Some(apply_with_raft_position(
+            &tx,
+            log_idx,
+            term,
+            membership_idx,
+            e,
+        )),
         None => {
             write_applied(&tx, log_idx)?;
             None
@@ -247,6 +312,33 @@ fn apply_one(
 
 fn copy_from_snap(conn: &mut rusqlite::Connection) -> Result<()> {
     let tx = conn.transaction()?;
+    let version = tx.query_row(
+        "SELECT COALESCE((SELECT value FROM snap.state_meta WHERE key = 'webhook_protocol'), 0)",
+        [],
+        |r| r.get::<_, i64>(0),
+    )?;
+    if !matches!(version, 0 | 1) || (version == 0 && webhook::protocol_active(&tx)?) {
+        return Err(Error::unavailable(format!(
+            "incompatible snapshot webhook protocol {version}"
+        )));
+    }
+    if jobs::cron_protocol(&tx)?.is_some() {
+        let has_protocol: bool = tx.query_row(
+            "SELECT EXISTS(SELECT 1 FROM snap.sqlite_master WHERE type = 'table' AND name = 'cron_protocol')",
+            [], |r| r.get(0),
+        )?;
+        let active = has_protocol
+            && tx.query_row(
+                "SELECT EXISTS(SELECT 1 FROM snap.cron_protocol WHERE id = 1)",
+                [],
+                |r| r.get(0),
+            )?;
+        if !active {
+            return Err(Error::unavailable(
+                "snapshot predates active cron replay protocol",
+            ));
+        }
+    }
     let tables: Vec<String> = {
         let mut st = tx.prepare(
             "SELECT name FROM main.sqlite_master WHERE type = 'table'
@@ -282,6 +374,22 @@ fn copy_from_snap(conn: &mut rusqlite::Connection) -> Result<()> {
 pub struct StateReader {
     pub(crate) conn: Arc<Mutex<rusqlite::Connection>>,
     applied: watch::Receiver<LogIndex>,
+}
+
+/// One keyset page of inputs for the leader's ordered cron sweep.
+#[derive(Clone, Debug)]
+pub struct CronSweepPage {
+    pub after: Option<CronSweepKey>,
+    pub next_after: Option<CronSweepKey>,
+    pub crons: Vec<CronSweepItem>,
+}
+
+#[derive(Clone, Debug)]
+pub struct CronSweepItem {
+    pub key: CronSweepKey,
+    pub cron: Cron,
+    pub fence: CronFence,
+    pub eligible: bool,
 }
 
 /// A stored resource row.

@@ -282,6 +282,23 @@ pub enum Command {
         scheduled_at: Millis,
         skipped: bool,
     },
+    ActivateCronReplay {
+        membership_idx: LogIndex,
+    },
+    RecordNextCronOccurrence {
+        cron: String,
+        scheduled_at: Millis,
+        fence: CronFence,
+    },
+    RecoverCron {
+        cron: String,
+        cutoff: Millis,
+        fence: CronFence,
+    },
+    AdvanceCronSweep {
+        expected_after: Option<CronSweepKey>,
+        after: Option<CronSweepKey>,
+    },
     /// Resume stores `Entry.at` as the cron's cursor.
     SetCronPaused {
         cron: String,
@@ -321,6 +338,9 @@ pub enum Command {
     TrimEvents {
         before: u64,
     },
+    WebhookProtocol {
+        action: WebhookCommand,
+    },
     /// Drops idempotency rows older than `Entry.at - 24h`.
     ExpireIdempotency,
     /// (M0) `:start` / `:stop` of an app or one pod: sets the stored spec's `stopped` flag.
@@ -354,6 +374,51 @@ pub enum Command {
 /// and apply well inside a heartbeat-sized budget.
 pub const MAX_BATCH: usize = 64;
 
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "type", rename_all = "snake_case")]
+pub enum WebhookCommand {
+    Activate {
+        membership_idx: LogIndex,
+    },
+    Fence {
+        term: u64,
+    },
+    Claim {
+        position: WebhookPosition,
+        event: u64,
+    },
+    Skip {
+        position: WebhookPosition,
+        through: u64,
+    },
+    Complete {
+        position: WebhookPosition,
+        token: LogIndex,
+        event: u64,
+        dead_letter: Option<DeadLetter>,
+    },
+    Trim {
+        cutoff: Millis,
+    },
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct WebhookPosition {
+    pub webhook: String,
+    pub revision: u64,
+    pub cursor: u64,
+    pub term: u64,
+}
+
+/// Private leader-task outcome. The signing secret stays encrypted until the HTTP attempt.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct WebhookGrant {
+    pub token: LogIndex,
+    pub webhook: Webhook,
+    pub event: Event,
+    pub encrypted_secret: Option<Vec<u8>>,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct DeadLetter {
     pub seq: u64,
@@ -372,11 +437,37 @@ pub struct CronOccurrenceRef {
 /// command commits as `Err` and changes nothing.
 pub type Response = std::result::Result<Outcome, Error>;
 
+/// Compare-and-set inputs for changes to a cron's scheduling prefix.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CronFence {
+    pub version: u64,
+    pub resume_cursor: Millis,
+    pub floor: Millis,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CronSweepKey {
+    pub app: String,
+    pub name: String,
+}
+
+/// Durable result of one authenticated recovery request.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CronRecoveryReceipt {
+    pub fence: CronFence,
+    pub cutoff: Millis,
+    pub scheduled_at: Millis,
+    pub run: Option<JobRunId>,
+}
+
 /// (M0) Successful results of `apply`.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "type", rename_all = "snake_case")]
 pub enum Outcome {
     Done,
+    CronRecovered {
+        receipt: CronRecoveryReceipt,
+    },
     /// A blueprint apply, put/delete of a blueprint resource, or rollback committed this revision.
     Revision {
         revision: u64,
@@ -389,6 +480,9 @@ pub enum Outcome {
     /// `AppendEvent`.
     Event {
         seq: u64,
+    },
+    WebhookGranted {
+        grant: Box<WebhookGrant>,
     },
     /// `RecordStatus` or `Release` whose generation/machine is stale: ignored, nothing changed.
     Ignored,

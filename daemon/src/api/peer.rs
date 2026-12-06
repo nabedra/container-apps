@@ -10,7 +10,7 @@ use crate::types::*;
 use axum::Router;
 use axum::body::{Body, Bytes};
 use axum::extract::{ConnectInfo, DefaultBodyLimit, Path, RawQuery, State};
-use axum::http::{HeaderValue, Request, Response, header};
+use axum::http::{HeaderMap, HeaderValue, Request, Response, header};
 use axum::middleware::Next;
 use axum::response::IntoResponse;
 use axum::routing::{get, post};
@@ -25,6 +25,10 @@ pub fn routes(ctx: ApiContext) -> Router {
     Router::new()
         .route("/peer/v1/view", get(view))
         .route("/peer/v1/status", post(status))
+        .route(
+            crate::raft::net::WEBHOOK_PROTOCOL_PATH,
+            get(webhook_protocol),
+        )
         .route(
             "/peer/v1/raft",
             post(raft).layer(DefaultBodyLimit::max(http::RAFT_BODY_LIMIT)),
@@ -256,6 +260,7 @@ async fn status(
 async fn raft(
     State(ctx): State<ApiContext>,
     me: Option<axum::Extension<PeerMachine>>,
+    headers: HeaderMap,
     body: Bytes,
 ) -> ApiResult {
     let from = caller(me)?;
@@ -273,13 +278,54 @@ async fn raft(
     if raft.is_removed(from) {
         return Err(Error::gone(format!("machine {from} was removed from the cluster")).into());
     }
+    use crate::raft::net::{WEBHOOK_PROTOCOL_HEADER, WEBHOOK_PROTOCOL_VERSION};
+    if raft.webhook_protocol_active()
+        && headers
+            .get(WEBHOOK_PROTOCOL_HEADER)
+            .and_then(|v| v.to_str().ok())
+            != Some(WEBHOOK_PROTOCOL_VERSION)
+    {
+        return Err(Error::unavailable("Raft peer lacks active webhook protocol").into());
+    }
+    use crate::raft::net::{CRON_REPLAY_HEADER, CRON_REPLAY_VERSION};
+    if raft.cron_replay_active()
+        && headers
+            .get(CRON_REPLAY_HEADER)
+            .and_then(|v| v.to_str().ok())
+            != Some(CRON_REPLAY_VERSION)
+    {
+        return Err(Error::unavailable("Raft peer lacks active cron replay protocol").into());
+    }
     let out = raft.handle_rpc(from, body).await?;
     let mut r = Response::new(Body::from(out));
     r.headers_mut().insert(
         header::CONTENT_TYPE,
         HeaderValue::from_static("application/json"),
     );
+    r.headers_mut().insert(
+        WEBHOOK_PROTOCOL_HEADER,
+        HeaderValue::from_static(WEBHOOK_PROTOCOL_VERSION),
+    );
+    r.headers_mut().insert(
+        CRON_REPLAY_HEADER,
+        HeaderValue::from_static(CRON_REPLAY_VERSION),
+    );
     Ok(r)
+}
+
+async fn webhook_protocol() -> ApiResult {
+    use crate::raft::net::{CRON_REPLAY_HEADER, CRON_REPLAY_VERSION};
+    use crate::raft::net::{WEBHOOK_PROTOCOL_HEADER, WEBHOOK_PROTOCOL_VERSION};
+    let mut response = Response::new(Body::empty());
+    response.headers_mut().insert(
+        CRON_REPLAY_HEADER,
+        HeaderValue::from_static(CRON_REPLAY_VERSION),
+    );
+    response.headers_mut().insert(
+        WEBHOOK_PROTOCOL_HEADER,
+        HeaderValue::from_static(WEBHOOK_PROTOCOL_VERSION),
+    );
+    Ok(response)
 }
 
 async fn propose(

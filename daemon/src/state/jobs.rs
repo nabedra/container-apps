@@ -72,12 +72,236 @@ fn busy_runs(c: &Connection, cron: &str) -> Result<Vec<String>> {
     Ok(rows.collect::<rusqlite::Result<_>>()?)
 }
 
+/// The committed activation boundary and durable sweep position.
+pub(crate) fn cron_protocol(c: &Connection) -> Result<Option<(Millis, Option<CronSweepKey>)>> {
+    Ok(c.query_row(
+        "SELECT activated_at, sweep_app, sweep_name FROM cron_protocol WHERE id = 1",
+        [],
+        |row| {
+            let at = row.get(0)?;
+            let app: Option<String> = row.get(1)?;
+            let name: Option<String> = row.get(2)?;
+            Ok((
+                at,
+                app.zip(name).map(|(app, name)| CronSweepKey { app, name }),
+            ))
+        },
+    )
+    .optional()?)
+}
+
+pub(crate) fn activate_cron_replay(ctx: &Ctx<'_>, membership_idx: LogIndex) -> Response {
+    if cron_protocol(ctx.c)?.is_some() {
+        return Ok(Outcome::Ignored);
+    }
+    if ctx.membership_idx != Some(membership_idx) {
+        return Err(Error::conflict(
+            "Raft membership changed before cron replay activation",
+        ));
+    }
+    ctx.c.execute(
+        "INSERT INTO cron_protocol (id, activated_at) VALUES (1, ?1)",
+        [ctx.at],
+    )?;
+    Ok(Outcome::Done)
+}
+
+pub(crate) fn advance_cron_sweep(
+    ctx: &Ctx<'_>,
+    expected_after: Option<&CronSweepKey>,
+    after: Option<&CronSweepKey>,
+) -> Response {
+    let Some((_, current)) = cron_protocol(ctx.c)? else {
+        return Err(Error::conflict("cron replay is inactive"));
+    };
+    if current.as_ref() != expected_after {
+        return Ok(Outcome::Ignored);
+    }
+    if let Some(after) = after {
+        split_cron(&format!("{}/{}", after.app, after.name))?;
+    }
+    ctx.c.execute(
+        "UPDATE cron_protocol SET sweep_app = ?1, sweep_name = ?2 WHERE id = 1",
+        params![after.map(|key| &key.app), after.map(|key| &key.name)],
+    )?;
+    Ok(Outcome::Done)
+}
+
+pub(crate) fn cron_fence(
+    c: &Connection,
+    cron: &str,
+    version: u64,
+    activated_at: Millis,
+) -> Result<(bool, CronFence)> {
+    let state: Option<(bool, Millis)> = c
+        .query_row(
+            "SELECT paused, cursor FROM cron_state WHERE cron = ?1",
+            [cron],
+            |r| Ok((r.get(0)?, r.get(1)?)),
+        )
+        .optional()?;
+    let newest: Option<Millis> = c.query_row(
+        "SELECT MAX(scheduled_at) FROM cron_occurrence WHERE cron = ?1",
+        [cron],
+        |r| r.get(0),
+    )?;
+    let cutoff: Option<Millis> = c
+        .query_row(
+            "SELECT cutoff FROM cron_cutoff WHERE cron = ?1",
+            [cron],
+            |r| r.get(0),
+        )
+        .optional()?;
+    let (paused, resume_cursor) = state.unwrap_or((false, 0));
+    let floor = state
+        .map(|(_, cursor)| cursor)
+        .into_iter()
+        .chain(newest)
+        .chain(cutoff)
+        .max()
+        .unwrap_or(activated_at);
+    Ok((
+        paused,
+        CronFence {
+            version,
+            resume_cursor,
+            floor,
+        },
+    ))
+}
+
+pub(crate) fn cron_recovery_receipt(
+    c: &Connection,
+    cron: &str,
+    version: u64,
+    cutoff: Millis,
+) -> Result<Option<CronRecoveryReceipt>> {
+    Ok(c.query_row(
+        "SELECT resume_cursor, floor, scheduled_at, job_run
+         FROM cron_recovery WHERE cron = ?1 AND version = ?2 AND cutoff = ?3",
+        params![cron, db::i(version), cutoff],
+        |r| {
+            Ok(CronRecoveryReceipt {
+                fence: CronFence {
+                    version,
+                    resume_cursor: r.get(0)?,
+                    floor: r.get(1)?,
+                },
+                cutoff,
+                scheduled_at: r.get(2)?,
+                run: r.get::<_, Option<String>>(3)?.map(JobRunId),
+            })
+        },
+    )
+    .optional()?)
+}
+
+pub(crate) fn cron_eligible(c: &Connection, app: &str, cron: &Cron) -> Result<bool> {
+    let active = db::get_typed::<App>(c, Kind::App, "", app)?.is_some_and(|(app, _)| !app.stopped);
+    Ok(active && db::get_resource(c, Kind::Job, app, &cron.job)?.is_some())
+}
+
+fn active_cron(ctx: &Ctx<'_>, cron: &str) -> Result<(String, Cron, bool, CronFence)> {
+    let (app, name) = split_cron(cron)?;
+    let Some((activated_at, _)) = cron_protocol(ctx.c)? else {
+        return Err(Error::conflict("cron replay is inactive"));
+    };
+    let row = db::get_resource(ctx.c, Kind::Cron, app, name)?
+        .ok_or_else(|| Error::not_found(format!("cron {cron:?}")))?;
+    let (paused, fence) = cron_fence(ctx.c, cron, row.version, activated_at)?;
+    Ok((app.to_owned(), db::typed(&row)?, paused, fence))
+}
+
+pub(crate) fn record_next_occurrence(
+    ctx: &Ctx<'_>,
+    cron: &str,
+    scheduled_at: Millis,
+    expected: CronFence,
+) -> Response {
+    let (app, spec, paused, fence) = match active_cron(ctx, cron) {
+        Err(err) if err.code == crate::error::ErrorCode::NotFound => return Ok(Outcome::Ignored),
+        result => result?,
+    };
+    if paused
+        || expected != fence
+        || scheduled_at > ctx.at
+        || !cron_eligible(ctx.c, &app, &spec)?
+        || crate::jobs::next_after(&spec.schedule, &spec.timezone, fence.floor)?
+            != Some(scheduled_at)
+    {
+        return Ok(Outcome::Ignored);
+    }
+    write_occurrence(ctx, &app, &spec, cron, scheduled_at, false)?;
+    Ok(Outcome::Done)
+}
+
+pub(crate) fn recover_cron(
+    ctx: &Ctx<'_>,
+    cron: &str,
+    cutoff: Millis,
+    expected: CronFence,
+) -> Response {
+    if let Some(receipt) = cron_recovery_receipt(ctx.c, cron, expected.version, cutoff)? {
+        return if receipt.fence == expected {
+            Ok(Outcome::CronRecovered { receipt })
+        } else {
+            Err(Error::conflict(
+                "recovery cutoff already has a receipt with a different fence",
+            ))
+        };
+    }
+    let (app, spec, paused, fence) = active_cron(ctx, cron)?;
+    if expected != fence || paused {
+        return Err(Error::conflict(format!(
+            "cron {cron:?} fence changed or cron paused; current version {}, resume_cursor {}, floor {}",
+            fence.version, fence.resume_cursor, fence.floor,
+        )));
+    }
+    if cutoff <= fence.floor || cutoff > ctx.at.saturating_sub(5_000) {
+        return Err(Error::invalid(
+            "cutoff must be after the scheduling floor and at least 5 seconds behind the leader timestamp",
+        ));
+    }
+    if !cron_eligible(ctx.c, &app, &spec)? {
+        return Err(Error::conflict("the cron's app or job is unavailable"));
+    }
+    let Some(scheduled_at) =
+        crate::jobs::latest_at_or_before(&spec.schedule, &spec.timezone, cutoff)?
+            .filter(|&at| at > fence.floor)
+    else {
+        return Ok(Outcome::Ignored);
+    };
+    let run = write_occurrence(ctx, &app, &spec, cron, scheduled_at, false)?;
+    ctx.c.execute(
+        "INSERT INTO cron_recovery (cron, version, cutoff, resume_cursor, floor, scheduled_at, job_run)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
+        params![cron, db::i(fence.version), cutoff, fence.resume_cursor, fence.floor, scheduled_at,
+                run.as_ref().map(|run| &run.0)],
+    )?;
+    ctx.c.execute(
+        "INSERT INTO cron_cutoff (cron, cutoff) VALUES (?1, ?2)
+         ON CONFLICT(cron) DO UPDATE SET cutoff = excluded.cutoff",
+        params![cron, cutoff],
+    )?;
+    Ok(Outcome::CronRecovered {
+        receipt: CronRecoveryReceipt {
+            fence,
+            cutoff,
+            scheduled_at,
+            run,
+        },
+    })
+}
+
 pub(crate) fn record_occurrence(
     ctx: &Ctx<'_>,
     cron: &str,
     scheduled_at: Millis,
     skipped: bool,
 ) -> Response {
+    if cron_protocol(ctx.c)?.is_some() {
+        return Err(Error::conflict("legacy cron scheduling is inactive"));
+    }
     let (app, name) = split_cron(cron)?;
     let Some((spec, _)) = db::get_typed::<Cron>(ctx.c, Kind::Cron, app, name)? else {
         return Err(Error::not_found(format!("cron {cron:?}")));
@@ -122,6 +346,18 @@ pub(crate) fn record_occurrence(
             "{cron} at {scheduled_at} is not due"
         )));
     }
+    write_occurrence(ctx, app, &spec, cron, scheduled_at, skipped)?;
+    Ok(Outcome::Done)
+}
+
+fn write_occurrence(
+    ctx: &Ctx<'_>,
+    app: &str,
+    spec: &Cron,
+    cron: &str,
+    scheduled_at: Millis,
+    skipped: bool,
+) -> Result<Option<JobRunId>> {
     let busy = busy_runs(ctx.c, cron)?;
     // ForbidNeverOverlaps: under forbid, a running or unknown run turns this into a skip.
     let skip = skipped || (spec.concurrency == Concurrency::Forbid && !busy.is_empty());
@@ -130,7 +366,7 @@ pub(crate) fn record_occurrence(
             "INSERT INTO cron_occurrence (cron, scheduled_at, job_run) VALUES (?1, ?2, NULL)",
             params![cron, scheduled_at],
         )?;
-        return Ok(Outcome::Done);
+        return Ok(None);
     }
     if db::get_resource(ctx.c, Kind::Job, app, &spec.job)?.is_none() {
         return Err(Error::invalid(format!(
@@ -155,7 +391,7 @@ pub(crate) fn record_occurrence(
         "INSERT INTO cron_occurrence (cron, scheduled_at, job_run) VALUES (?1, ?2, ?3)",
         params![cron, scheduled_at, run.0],
     )?;
-    Ok(Outcome::Done)
+    Ok(Some(run))
 }
 
 /// Resume records the resume time as the cursor, so nothing before it fires (no backfill).
@@ -174,6 +410,16 @@ pub(crate) fn set_paused(ctx: &Ctx<'_>, cron: &str, paused: bool) -> Response {
          ON CONFLICT(cron) DO UPDATE SET paused = excluded.paused, cursor = excluded.cursor",
         params![cron, paused as i64, cursor],
     )?;
+    if cron_protocol(ctx.c)?.is_some() {
+        let version = db::meta_get(ctx.c, "resource_version")?
+            .checked_add(1)
+            .ok_or_else(|| Error::internal("resource version exhausted"))?;
+        db::meta_set(ctx.c, "resource_version", version)?;
+        ctx.c.execute(
+            "UPDATE resource SET version = ?1 WHERE kind = 'cron' AND app = ?2 AND name = ?3",
+            params![version, app, name],
+        )?;
+    }
     Ok(Outcome::Done)
 }
 

@@ -54,9 +54,18 @@ fn scan(
     let conn = conn
         .lock()
         .map_err(|_| Error::internal("database lock poisoned"))?;
-    let oldest: Option<i64> =
-        conn.query_row(&format!("SELECT MIN(seq) FROM {table}"), [], |r| r.get(0))?;
     if cursor > 0 {
+        let oldest: Option<i64> = if table == "event" {
+            conn.query_row(
+                "SELECT MAX(
+                    COALESCE((SELECT value FROM state_meta WHERE key = 'event_floor'), 0),
+                    COALESCE((SELECT MIN(seq) FROM event), 0))",
+                [],
+                |r| r.get(0),
+            )?
+        } else {
+            conn.query_row("SELECT MIN(seq) FROM local_event", [], |r| r.get(0))?
+        };
         if let Some(o) = oldest {
             if cursor.saturating_add(1) < o as u64 {
                 return Err(Error::not_found(format!(
@@ -338,7 +347,14 @@ impl crate::leader::LeaderTask for HousekeepingTask {
         if let Err(e) = ctx.propose(Command::ExpireIdempotency).await? {
             tracing::warn!(error = %e, "ExpireIdempotency rejected");
         }
-        if let Some(before) = trim_point(&ctx.state, now_ms(), ctx.cfg.event_retention)? {
+        if ctx.state.webhook_protocol_active()? {
+            let retention = i64::try_from(ctx.cfg.event_retention.as_millis()).unwrap_or(i64::MAX);
+            let cutoff = now_ms().saturating_sub(retention);
+            ctx.propose(Command::WebhookProtocol {
+                action: WebhookCommand::Trim { cutoff },
+            })
+            .await??;
+        } else if let Some(before) = trim_point(&ctx.state, now_ms(), ctx.cfg.event_retention)? {
             if let Err(e) = ctx.propose(Command::TrimEvents { before }).await? {
                 tracing::warn!(error = %e, "TrimEvents rejected");
             }

@@ -101,7 +101,7 @@ pub enum Command {
     #[command(subcommand)]
     Jobs(ResourceCmd),
     #[command(subcommand)]
-    Crons(ResourceCmd),
+    Crons(CronCmd),
     #[command(subcommand)]
     Autoscaling(ResourceCmd),
 }
@@ -391,6 +391,40 @@ pub enum WebhookCmd {
         name: String,
         #[arg(long, value_enum)]
         scope: Option<WebhookScopeArg>,
+    },
+}
+
+#[derive(Subcommand, Debug)]
+pub enum CronCmd {
+    #[command(flatten)]
+    Resource(ResourceCmd),
+    /// Read the current fence or a prior recovery receipt for APP/NAME.
+    Recovery {
+        name: String,
+        #[arg(long, requires = "cutoff")]
+        version: Option<u64>,
+        #[arg(long, requires = "version")]
+        cutoff: Option<i64>,
+    },
+    /// Coalesce the unresolved window through an explicit Unix-millisecond cutoff.
+    Recover {
+        /// APP/NAME
+        name: String,
+        #[arg(long)]
+        cutoff: i64,
+        #[arg(long)]
+        version: u64,
+        #[arg(long)]
+        resume_cursor: i64,
+        #[arg(long)]
+        floor: i64,
+    },
+    /// Read the committed mode and current Raft membership before activation.
+    ReplayStatus,
+    /// Activate after upgrading every admitted applier and fencing old processes.
+    ActivateReplay {
+        #[arg(long)]
+        membership_idx: u64,
     },
 }
 

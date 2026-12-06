@@ -31,6 +31,16 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 pub fn routes(ctx: ApiContext) -> Router {
     let mut r: Router<ApiContext> = Router::new()
         .route("/v1/status", get(status))
+        .route("/v1/cluster/cron-replay", get(cron_replay_status))
+        .route(
+            "/v1/cluster/cron-replay:activate",
+            post(cron_replay_activate),
+        )
+        .route("/v1/cluster/webhook-protocol", get(webhook_protocol_status))
+        .route(
+            "/v1/cluster/webhook-protocol:activate",
+            post(webhook_protocol_activate),
+        )
         .route("/v1/resources", get(resources))
         .route("/v1/metrics", get(metrics))
         .route("/v1/join", post(join))
@@ -1666,6 +1676,73 @@ struct MetricBody {
     value: f64,
 }
 
+#[derive(serde::Deserialize)]
+struct CronRecoveryBody {
+    cutoff: Millis,
+    fence: CronFence,
+}
+
+#[derive(serde::Deserialize)]
+struct CronReplayActivation {
+    membership_idx: LogIndex,
+}
+
+async fn cron_replay_status(State(ctx): State<ApiContext>) -> ApiResult {
+    let v = voter(&ctx)?;
+    v.raft.read_barrier().await?;
+    ok(&json!({
+        "membership_idx": v.raft.membership_index(),
+        "membership": v.raft.membership(),
+        "active": v.state.cron_replay_active()?,
+    }))
+}
+
+async fn cron_replay_activate(State(ctx): State<ApiContext>, r: Req) -> ApiResult {
+    let v = voter(&ctx)?;
+    let b: CronReplayActivation = r.json()?;
+    let result = propose(
+        &v,
+        Command::ActivateCronReplay {
+            membership_idx: b.membership_idx,
+        },
+        r.key()?,
+    )
+    .await?;
+    ok(&result)
+}
+
+#[derive(serde::Deserialize)]
+struct WebhookProtocolActivation {
+    membership_idx: LogIndex,
+}
+
+async fn webhook_protocol_status(State(ctx): State<ApiContext>) -> ApiResult {
+    let v = voter(&ctx)?;
+    v.raft.read_barrier().await?;
+    ok(&json!({
+        "membership_idx": v.raft.membership_index(),
+        "membership": v.raft.membership(),
+        "active": v.state.webhook_protocol_active()?,
+        "filter_migrations": v.state.webhook_filter_migrations()?,
+    }))
+}
+
+async fn webhook_protocol_activate(State(ctx): State<ApiContext>, r: Req) -> ApiResult {
+    let v = voter(&ctx)?;
+    let request: WebhookProtocolActivation = r.json()?;
+    let result = propose(
+        &v,
+        Command::WebhookProtocol {
+            action: WebhookCommand::Activate {
+                membership_idx: request.membership_idx,
+            },
+        },
+        r.key()?,
+    )
+    .await?;
+    ok(&result)
+}
+
 async fn child_action(
     State(ctx): State<ApiContext>,
     Path((app, kind, seg)): Path<(String, String, String)>,
@@ -1708,6 +1785,14 @@ async fn child_action(
             cron: format!("{app}/{name}"),
             paused: a == "pause",
         },
+        (Kind::Cron, "recover") => {
+            let b: CronRecoveryBody = r.json()?;
+            Command::RecoverCron {
+                cron: format!("{app}/{name}"),
+                cutoff: b.cutoff,
+                fence: b.fence,
+            }
+        }
         (Kind::Cron, "run") => {
             let row = v
                 .state
@@ -1858,6 +1943,24 @@ async fn child_sub(
     match (kind.as_str(), sub.as_str()) {
         ("pods", "instances") => {
             ok(&json!({"items": instances(&v, &app, &name)?, "next_page_token": null}))
+        }
+        ("crons", "recovery") => {
+            let lookup = match (r.q.get("version"), r.q.get("cutoff")) {
+                (Some(version), Some(cutoff)) => Some((
+                    version
+                        .parse()
+                        .map_err(|_| Error::invalid("invalid recovery version"))?,
+                    cutoff
+                        .parse()
+                        .map_err(|_| Error::invalid("invalid recovery cutoff"))?,
+                )),
+                (None, None) => None,
+                _ => {
+                    return Err(Error::invalid("receipt lookup requires version and cutoff").into());
+                }
+            };
+            v.raft.read_barrier().await?;
+            ok(&v.state.cron_recovery(&app, &name, lookup)?)
         }
         ("crons", "history") => {
             let p = v.state.cron_occurrences(&format!("{app}/{name}"), &page)?;
@@ -2458,6 +2561,7 @@ async fn webhooks_list(State(ctx): State<ApiContext>, r: Req) -> ApiResult {
             .collect();
         return ok(&json!({"items": items, "next_page_token": null}));
     }
+    voter(&ctx)?.raft.read_barrier().await?;
     top_list(State(ctx), Kind::Webhook, r).await
 }
 

@@ -50,12 +50,21 @@ jobs:
           set -o pipefail
           # --no-fail-fast: a failing test file does not hide the results of the ones after it.
           cargo test --locked --no-fail-fast 2>&1 | tee "$RUNNER_TEMP/cargo-test.log"
+      - name: Cluster webhook acceptance
+        if: success() || failure()
+        working-directory: daemon
+        run: |
+          set -o pipefail
+          cargo test --locked --test webhook_protocol -- --ignored --nocapture --test-threads=1 \
+            2>&1 | tee "$RUNNER_TEMP/webhook-acceptance.log"
       - name: Upload the test output
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: cargo-test-output
-          path: ${{ runner.temp }}/cargo-test.log
+          path: |
+            ${{ runner.temp }}/cargo-test.log
+            ${{ runner.temp }}/webhook-acceptance.log
           if-no-files-found: warn
 
   # Reported, never a gate: the job may fail without failing the workflow.
