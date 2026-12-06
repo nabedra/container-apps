@@ -1386,6 +1386,7 @@ async fn instance_action(
         instance,
         generation: alloc.generation,
         confirmed: false,
+        allocated_at: None,
     };
     ok(&propose(&v, cmd, r.key()?).await?)
 }
@@ -1702,12 +1703,16 @@ fn instances(v: &Voter<'_>, app: &str, pod: &str) -> crate::Result<Vec<Value>> {
         .get("replicas")
         .and_then(Value::as_u64)
         .unwrap_or(0);
-    let allocs: Vec<AllocationRecord> = v
+    // Rows are keyed by (instance, generation): a rolling update shows both.
+    let mut allocs: Vec<AllocationRecord> = v
         .state
         .allocations_of_app(app)?
         .into_iter()
         .filter(|a| a.instance.pod == pod)
         .collect();
+    allocs.sort_by(|a, b| {
+        (a.instance.ordinal, a.generation).cmp(&(b.instance.ordinal, b.generation))
+    });
     let mut reach: HashMap<MachineId, (bool, Option<String>)> = HashMap::new();
     let mut out = Vec::new();
     for a in &allocs {
@@ -1759,7 +1764,9 @@ fn host_of(
         .state
         .allocations_of_app(&instance.app)?
         .into_iter()
-        .find(|a| &a.instance == instance)
+        .filter(|a| &a.instance == instance)
+        // During a rolling update: the active row of the newest generation.
+        .max_by_key(|a| (a.state == AllocationState::Active, a.generation))
         .ok_or_else(|| Error::not_found(format!("instance {instance} is not allocated")))?;
     let rec = v
         .state
