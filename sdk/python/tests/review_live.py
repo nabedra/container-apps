@@ -1,0 +1,246 @@
+"""Focused SDK rubric checks against the provisioned three-voter fleet."""
+
+import json
+import os
+from pathlib import Path
+import random
+import socket
+import ssl
+import subprocess
+import sys
+import tempfile
+import time
+import tracemalloc
+import unittest
+from unittest.mock import patch
+from urllib.parse import urlsplit
+
+import nabedra_container_apps as nca
+
+from .review_wire import emit
+
+
+ENDPOINTS = os.environ.get("NCA_ENDPOINTS", "").split(",")
+TOKEN = os.environ.get("NCA_TOKEN")
+CA = os.environ.get("NCA_CA")
+PREFIX = os.environ.get("NCA_REVIEW_PREFIX")
+
+
+@unittest.skipUnless(PREFIX and TOKEN and CA and len(ENDPOINTS) == 3, "requires the isolated live fleet")
+class LiveReview(unittest.TestCase):
+    def setUp(self):
+        self.credentials = nca.Credentials.from_token(TOKEN, ca=CA)
+        self.cluster = self.connect(ENDPOINTS)
+
+    def connect(self, endpoints):
+        cluster = nca.Cluster.connect(endpoints, self.credentials, timeout=5)
+        self.addCleanup(cluster.disconnect)
+        return cluster
+
+    def machine_command(self, machine, *command):
+        result = subprocess.run(["docker", "exec", f"{PREFIX}-m{machine}", *command],
+                                check=True, capture_output=True, text=True, timeout=65)
+        return result.stdout
+
+    def machine_json(self, machine, *command):
+        return json.loads(self.machine_command(machine, "nca", "--json", *command))
+
+    def test_PYCMP_001_daemon_versions_match_cli(self):
+        machines = list(self.cluster.machines.list())
+        self.assertEqual(len(machines), 3)
+        for expected, endpoint in enumerate(ENDPOINTS, 1):
+            with self.subTest(machine=expected):
+                ip = urlsplit(endpoint).hostname
+                matches = [machine for machine in machines
+                           if any(str(address).split(":", 1)[0] == ip for address in machine.addresses)]
+                self.assertEqual(len(matches), 1)
+                self.assertEqual(matches[0].daemon_version, self.machine_json(expected, "version")["version"])
+                emit("PYCMP-001", daemon=expected, version=matches[0].daemon_version, source="nca version")
+        if sys.version_info >= (3, 13):
+            flags = self.cluster._transport._ctx.verify_flags
+            self.assertTrue(flags & ssl.VERIFY_X509_STRICT)
+            emit("PYCMP-005", python=sys.version.split()[0], strict_tls=True, machine_count=3)
+
+    def test_PYCOR_001_each_reachable_endpoint_position(self):
+        cluster_id = self.machine_json(1, "cluster", "status")["id"]
+        with socket.socket() as stopped:
+            stopped.bind(("127.0.0.1", 0))
+            unreachable = f"127.0.0.1:{stopped.getsockname()[1]}"
+            for position in range(3):
+                candidates = [unreachable, "sdk-review-does-not-exist.invalid:7400"]
+                candidates.insert(position, ENDPOINTS[position])
+                with self.subTest(position=position):
+                    started = time.monotonic()
+                    self.assertEqual(self.connect(candidates).status().id, cluster_id)
+                    emit("PYCOR-001", position=position + 1, elapsed_s=time.monotonic() - started)
+            started = time.monotonic()
+            with self.assertRaises(nca.TransportError):
+                self.connect([unreachable] * 3)
+            elapsed = time.monotonic() - started
+            self.assertLess(elapsed, 95)
+            emit("PYCOR-001", unreachable_endpoints=3, elapsed_s=elapsed)
+
+    def test_PYCOR_003_profile_reopens_in_fresh_process(self):
+        with tempfile.TemporaryDirectory() as home, patch.dict(os.environ, {"XDG_CONFIG_HOME": home}):
+            self.cluster.save_profile("primary")
+            self.cluster.save_profile("secondary")
+            path = Path(home) / "nca" / "contexts.json"
+            original = json.loads(path.read_text(encoding="utf-8"))["contexts"]
+            with self.connect(ENDPOINTS[1:] + ENDPOINTS[:1]) as reordered:
+                reordered.save_profile("primary")
+            saved = json.loads(path.read_text(encoding="utf-8"))["contexts"]
+            self.assertEqual(saved["secondary"], original["secondary"])
+            self.assertEqual(saved["primary"]["endpoints"], ENDPOINTS[1:] + ENDPOINTS[:1])
+            self.machine_command(2, "systemctl", "stop", "nca")
+            try:
+                code = (
+                    "from nabedra_container_apps import Cluster; "
+                    "with_cluster = Cluster.load_profile('primary'); "
+                    "print(with_cluster.status().id); with_cluster.disconnect()"
+                )
+                result = subprocess.run([sys.executable, "-I", "-c", code], check=True, capture_output=True,
+                                        text=True, timeout=95, env={"XDG_CONFIG_HOME": home})
+                self.assertEqual(result.stdout.strip(), self.cluster.status().id)
+                self.assertTrue(nca.Credentials.load("primary") == self.credentials.__class__.from_token(
+                    TOKEN, ca=Path(CA).read_text(encoding="utf-8")))
+                emit("PYCOR-003", processes=2, profiles=2, saved_endpoints=3, first_endpoint_stopped=True)
+            finally:
+                self.machine_command(2, "systemctl", "start", "nca")
+
+    @staticmethod
+    def template(name, marker):
+        return nca.Blueprint(apps=[nca.App(name, pods=[
+            nca.Pod("web", "busybox:stable", replicas=0, env={"REVIEW_MARKER": str(marker)})
+        ])])
+
+    def test_PYCOR_009_thirty_plans_are_read_only(self):
+        before = self.cluster.blueprint.get()
+        revision = self.cluster.status().revision
+
+        def lists():
+            return [[repr(value) for value in collection.list()] for collection in
+                    (self.cluster.apps, self.cluster.pods, self.cluster.routes,
+                     self.cluster.volumes, self.cluster.secrets)]
+
+        resources = lists()
+        for marker in range(30):
+            self.cluster.plan(self.template(f"review-plan-{marker % 10}", marker))
+        self.assertTrue(before == self.cluster.blueprint.get())
+        self.assertEqual(lists(), resources)
+        self.assertEqual(self.cluster.status().revision, revision)
+        emit("PYCOR-009", plans=30, blueprints=10, collection_lists=5, changed_revision=False)
+
+    def test_PYCOR_010_PYCOR_011_revisions_and_rollback(self):
+        current = self.cluster.status().revision
+        revisions = []
+        for marker in range(20):
+            result = self.cluster.apply(self.template("review-revisions", marker))
+            self.assertEqual(result.revision, current + 1)
+            self.assertEqual(self.cluster.status().revision, result.revision)
+            self.assertEqual([entry.revision for entry in self.cluster.blueprint.history()][-1], result.revision)
+            current = result.revision
+            revisions.append(result.revision)
+        bp = self.cluster.blueprint.get()
+        self.assertIn("review-revisions", [app.name for app in bp.apps])
+        first_five = revisions[:5]
+        self.assertEqual([entry.revision for entry in self.cluster.blueprint.history()
+                          if entry.revision in first_five], first_five)
+        rollback = self.cluster.blueprint.rollback(revisions[1])
+        self.assertEqual(rollback.revision, current + 1)
+        app, = [app for app in self.cluster.blueprint.get().apps if app.name == "review-revisions"]
+        self.assertEqual(app.pods[0].env["REVIEW_MARKER"], "1")
+        with self.assertRaises(nca.NotFoundError):
+            self.cluster.blueprint.rollback(current + 100)
+        emit("PYCOR-010", revisions=revisions, applies=20)
+        emit("PYCOR-011", ordered_revisions=first_five, rolled_back_to=revisions[1],
+             new_revision=rollback.revision)
+
+    def test_PYEDGE_005_stale_revision_conflicts(self):
+        other = self.connect(ENDPOINTS[1:] + ENDPOINTS[:1])
+        for marker in range(10):
+            stale = self.cluster.status().revision
+            revision = other.apply(self.template("review-stale", marker)).revision
+            revisions = [entry.revision for entry in other.blueprint.history()]
+            with self.assertRaises(nca.ConflictError) as caught:
+                self.cluster.apply(self.template("review-stale", -1), expected_revision=stale)
+            self.assertTrue(caught.exception.request_id)
+            self.assertEqual(self.cluster.status().revision, revision)
+            self.assertEqual([entry.revision for entry in self.cluster.blueprint.history()], revisions)
+            with self.assertRaises(nca.ConflictError):
+                self.cluster.blueprint.rollback(stale, expected_revision=stale)
+            self.assertEqual(self.cluster.status().revision, revision)
+            emit("PYEDGE-005", repeat=marker, stale=stale, revision=revision, operations=["apply", "rollback"])
+
+    def test_PYEDGE_006_blueprint_body_limit(self):
+        values = random.Random(1)
+
+        def blueprint(size):
+            bp = self.template("review-size", 1)
+            data = bp.apps[0].pods[0].env
+            alphabet = "abcdefghijklmnopqrstuvwxyz0123456789"
+            while len(json.dumps(bp.to_dict(), separators=(",", ":")).encode("utf-8")) < size:
+                count = len(json.dumps(bp.to_dict(), separators=(",", ":")).encode("utf-8"))
+                chunk = min(128_000, size - count)
+                data[f"PAYLOAD_{len(data)}"] = "".join(values.choices(alphabet, k=chunk))
+            return bp, count + chunk
+
+        bp, _ = blueprint(int(3.9 * (1 << 20)))
+        size = len(json.dumps(bp.to_dict(), separators=(",", ":")).encode("utf-8"))
+        start = time.monotonic()
+        bp.validate()
+        validation = time.monotonic() - start
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "blueprint.json"
+            bp.save(path)
+            self.assertTrue(nca.Blueprint.load(path) == bp)
+        start = time.monotonic()
+        self.cluster.plan(bp)
+        plan = time.monotonic() - start
+        tracemalloc.start()
+        try:
+            start = time.monotonic()
+            revision = self.cluster.apply(bp).revision
+            apply = time.monotonic() - start
+            _, peak = tracemalloc.get_traced_memory()
+        finally:
+            tracemalloc.stop()
+        emit("PYEDGE-006", bytes=size, validation_s=validation, plan_s=plan, apply_s=apply,
+             apply_peak_bytes=peak, revision=revision)
+        self.assertLess(validation, 10)
+        self.assertLess(plan, 60)
+        self.assertLess(apply, 60)
+        self.assertLess(peak, 10 * size)
+        self.assertTrue(self.cluster.blueprint.get() == bp)
+        over, _ = blueprint(int(4.1 * (1 << 20)))
+        start = time.monotonic()
+        with self.assertRaises(nca.ContainerAppsError):
+            self.cluster.apply(over)
+        rejection = time.monotonic() - start
+        self.assertLess(rejection, 35)
+        self.assertEqual(self.cluster.status().revision, revision)
+        emit("PYEDGE-006", oversized_rejection_s=rejection, revision_preserved=True)
+
+    def test_PYFT_001_failover_after_idle_daemon_stop(self):
+        other = self.connect(ENDPOINTS)
+        self.cluster.apply(self.template("review-failover", 1))
+        pod = other.apps.get("review-failover").pods.get("web")
+        before = other.status().id
+        self.machine_command(1, "systemctl", "stop", "nca")
+        try:
+            start = time.monotonic()
+            self.assertEqual(other.status().id, before)
+            first = time.monotonic() - start
+            pod.scale(0)
+            write = time.monotonic() - start
+            subsequent = []
+            for _ in range(10):
+                start = time.monotonic()
+                self.assertEqual(other.status().id, before)
+                subsequent.append(time.monotonic() - start)
+            emit("PYFT-001", fault="daemon_stop", first_read_s=first, write_s=write,
+                 following_calls_s=subsequent)
+            self.assertLess(first, 35)
+            self.assertLess(write, 35)
+            self.assertLess(max(subsequent), 2)
+        finally:
+            self.machine_command(1, "systemctl", "start", "nca")

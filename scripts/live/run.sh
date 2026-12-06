@@ -11,6 +11,7 @@
 #   scripts/live/run.sh               build nca (unless NCA_BIN is set) and run steps 1-9 and P4
 #   scripts/live/run.sh --con006              only setup, join and the 100-round blueprint CLI check
 #   scripts/live/run.sh --con006-preflight    preflight under the isolated CON-006 names
+#   scripts/live/run.sh --sdk-provision       isolate the SDK review cluster and run its driver
 #   scripts/live/run.sh --preflight   only the machines: inner Docker runs busybox, VXLAN between
 #                                     machines, nft inet family, br_netfilter; then tear down
 #
@@ -30,6 +31,11 @@ if [ "$MODE" = --con006 ] || [ "$MODE" = --con006-preflight ]; then
 	LIVE_PREFIX=${LIVE_PREFIX:-nca-con006}
 	LIVE_SUBNET_PREFIX=${LIVE_SUBNET_PREFIX:-172.31.251}
 fi
+if [ "$MODE" = --sdk-provision ]; then
+	WORK=$WORK/sdk-review
+	LIVE_PREFIX=${LIVE_PREFIX:-nca-sdk-review}
+	LIVE_SUBNET_PREFIX=${LIVE_SUBNET_PREFIX:-172.31.252}
+fi
 LOG=$WORK/live.log
 mkdir -p "$WORK"
 : >"$LOG"
@@ -42,7 +48,7 @@ SLOT=${TLC_SLOT:-$HOME/nca/bin/tlc-slot}
 
 cleanup() {
 	[ -n "$HOOK_PID" ] && kill "$HOOK_PID" 2>/dev/null
-	if [ "${LIVE_KEEP:-0}" = 1 ]; then
+	if [ "$MODE" != --sdk-provision ] && [ "${LIVE_KEEP:-0}" = 1 ]; then
 		log "LIVE_KEEP=1: machines left running"
 	else
 		teardown
@@ -384,6 +390,21 @@ step9() {
 	return "$status"
 }
 
+step_sdk_review() {
+	fetch_ca || { DETAIL="could not obtain the cluster CA"; return 1; }
+	local status
+	(cd "$ROOT/sdk/python" &&
+		NCA_ENDPOINTS="https://$(ip_of m1):7400,https://$(ip_of m2):7400,https://$(ip_of m3):7400" \
+			NCA_TOKEN="$ADMIN_TOKEN" NCA_CA="$WORK/ca.pem" \
+			NCA_ROUTE_HOSTS="$(ip_of m1),$(ip_of m2)" NCA_REVIEW_PREFIX="$LIVE_PREFIX" \
+			SDK_REVIEW_REPORT="$WORK/evidence.jsonl" env -u PYTHONPATH \
+			timeout 1500 "${SDK_PYTHON:-python3}" -m unittest -v tests.test_sdk_end_to_end tests.review_live
+	) >>"$LOG" 2>&1
+	status=$?
+	DETAIL="installed SDK end-to-end and rubric scenarios (see redacted log)"
+	return "$status"
+}
+
 stepP4() {
 	local pid rss size lines status
 	sleep 10
@@ -436,6 +457,13 @@ fi
 if [ "$MODE" = --con006 ]; then
 	run_step 1 init-and-join 0 step1
 	run_step CON006 blueprint-cas 1 step_con006
+	exit "$FAILED"
+fi
+
+if [ "$MODE" = --sdk-provision ]; then
+	run_step pre preflight 0 step_preflight
+	run_step 1 init-and-join pre step1
+	run_step SDK sdk-review 1 step_sdk_review
 	exit "$FAILED"
 fi
 

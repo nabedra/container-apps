@@ -125,3 +125,124 @@ jobs:
         with:
           name: sdk-older-python
           path: ${{ runner.temp }}/sdk-older-python.log
+
+  typing:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          name: sdk-distributions
+          path: ${{ runner.temp }}/sdk-review
+      - name: Install checkers and distribution
+        run: |
+          python -m pip install mypy pyright
+          python -m pip install --no-index --no-deps "$RUNNER_TEMP"/sdk-review/sdk-dist/*.whl
+      - name: Compare installed types with the reference client
+        run: |
+          set -o pipefail
+          mkdir "$RUNNER_TEMP/sdk-typing"
+          cp sdk/python/tests/review_type_client.py "$RUNNER_TEMP/sdk-typing/client.py"
+          cd "$RUNNER_TEMP/sdk-typing"
+          printf '%s\n' '{"typeCheckingMode":"strict","include":["client.py"]}' > pyrightconfig.json
+          {
+            python -m mypy --version
+            python -m pyright --version
+            result=0
+            python -m mypy --strict -p nabedra_container_apps || result=1
+            python -m mypy --strict client.py || result=1
+            python -m pyright --project pyrightconfig.json || result=1
+            exit "$result"
+          } 2>&1 | tee "$RUNNER_TEMP/sdk-typing.log"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sdk-typing
+          path: ${{ runner.temp }}/sdk-typing.log
+
+  live-binary:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install the pinned toolchain
+        run: |
+          channel=$(sed -n 's/^channel *= *"\(.*\)"/\1/p' rust-toolchain.toml)
+          rustup toolchain install "$channel" --profile minimal
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: daemon
+      - name: Compile the real daemon
+        working-directory: daemon
+        run: cargo build --release --locked -j 2
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sdk-live-daemon
+          path: daemon/target/release/nca
+          if-no-files-found: error
+
+  live:
+    needs: [build, live-binary]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ['3.11', '3.12', '3.13', '3.14']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: sdk-live-daemon
+          path: ${{ runner.temp }}/sdk-daemon
+      - uses: actions/download-artifact@v4
+        with:
+          name: sdk-distributions
+          path: ${{ runner.temp }}/sdk-review
+      - name: Prepare the fleet and install only the SDK wheel
+        run: |
+          set -e
+          chmod 0755 "$RUNNER_TEMP/sdk-daemon/nca"
+          sudo modprobe -a vxlan br_netfilter
+          bash scripts/live/install-smoke-images.sh
+          python -m venv "$RUNNER_TEMP/sdk-live-venv"
+          "$RUNNER_TEMP/sdk-live-venv/bin/python" -m pip install --no-index --no-deps \
+            "$RUNNER_TEMP"/sdk-review/sdk-dist/*.whl
+          "$RUNNER_TEMP/sdk-live-venv/bin/python" -m pip check
+          "$RUNNER_TEMP/sdk-live-venv/bin/python" -m pip list
+      - name: Run T8 and focused checks on three voters
+        env:
+          NCA_BIN: ${{ runner.temp }}/sdk-daemon/nca
+          SDK_PYTHON: ${{ runner.temp }}/sdk-live-venv/bin/python
+          LIVE_MEMORY: 2g
+          LIVE_CPUS: '2'
+        run: |
+          set -o pipefail
+          git rev-parse HEAD
+          "$SDK_PYTHON" --version
+          sha256sum "$NCA_BIN"
+          bash scripts/live/run.sh --sdk-provision | tee "$RUNNER_TEMP/sdk-live-steps.log"
+      - name: Redact the live diagnostic log
+        if: always()
+        run: |
+          path=target/live/sdk-review/live.log
+          if [ -f "$path" ]; then
+            sed -E 's/nca_tok_[A-Fa-f0-9]+_[A-Za-z0-9_-]+/[redacted-token]/g;
+                    s/t8-value-[0-9]+/[redacted-secret]/g' "$path" > "$RUNNER_TEMP/sdk-live.log"
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sdk-live-py${{ matrix.python }}
+          path: |
+            ${{ runner.temp }}/sdk-live-steps.log
+            ${{ runner.temp }}/sdk-live.log
+            target/live/sdk-review/evidence.jsonl
