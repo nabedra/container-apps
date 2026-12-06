@@ -122,13 +122,23 @@ pub fn token_id(bearer: &str) -> Result<TokenId> {
     let rest = bearer
         .strip_prefix("nca_")
         .ok_or_else(|| Error::unauthenticated("malformed token"))?;
-    let (id, secret) = rest
-        .rsplit_once('_')
+    // `nca_tok_<hex>_<secret>`: the secret is base64url and may itself contain `_`, so the
+    // id ends at the first `_` after `tok_` (the hex part never contains one).
+    let hex_and_secret = rest
+        .strip_prefix("tok_")
         .ok_or_else(|| Error::unauthenticated("malformed token"))?;
-    if !id.starts_with("tok_") || id.len() > 64 || secret.is_empty() || secret.len() > 128 {
+    let (hex, secret) = hex_and_secret
+        .split_once('_')
+        .ok_or_else(|| Error::unauthenticated("malformed token"))?;
+    if hex.is_empty()
+        || hex.len() > 60
+        || !hex.bytes().all(|b| b.is_ascii_hexdigit())
+        || secret.is_empty()
+        || secret.len() > 128
+    {
         return Err(Error::unauthenticated("malformed token"));
     }
-    Ok(TokenId(id.to_string()))
+    Ok(TokenId(format!("tok_{hex}")))
 }
 
 /// Constant-time equality.

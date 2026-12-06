@@ -75,13 +75,10 @@ pub fn routes(ctx: ApiContext) -> Router {
         )
         .route("/v1/blueprint/history/{rev}", get(blueprint_revision))
         .route("/v1/images:resolve", post(image_resolve))
-        .route(
-            "/v1/autoscaling/requests",
-            get(not_shipped).post(not_shipped),
-        )
+        .route("/v1/autoscaling/requests", get(capacity_requests_list))
         .route(
             "/v1/autoscaling/requests/{id}",
-            get(not_shipped).post(not_shipped),
+            get(capacity_request_get).post(capacity_request_action),
         )
         .route(
             "/v1/apps/{app}/{kind}/{name}/{sub}",
@@ -1283,8 +1280,76 @@ async fn top_action(
     ok(&propose(&v, cmd, key).await?)
 }
 
-async fn not_shipped(_r: Req) -> ApiResult {
-    Err(Error::unavailable("machine autoscaling requests are not shipped in 1.0.0").into())
+// Machine autoscaling requests (C2's capacity pass, A2's `capacity_request` table).
+
+async fn capacity_requests_list(State(ctx): State<ApiContext>, r: Req) -> ApiResult {
+    let v = voter(&ctx)?;
+    let page = v.state.capacity_requests(&page_request(&ctx.cfg, &r.q)?)?;
+    ok(&json!({"items": page.items, "next_page_token": page.next_page_token}))
+}
+
+fn find_capacity_request(
+    state: &crate::state::StateReader,
+    id: &str,
+) -> crate::Result<crate::state::CapacityRequestRow> {
+    let mut page = PageRequest {
+        limit: Some(1000),
+        page_token: None,
+    };
+    loop {
+        let p = state.capacity_requests(&page)?;
+        if let Some(row) = p.items.into_iter().find(|x| x.id == id) {
+            return Ok(row);
+        }
+        match p.next_page_token {
+            Some(t) if !t.is_empty() => page.page_token = Some(t),
+            _ => {
+                return Err(Error::not_found(format!(
+                    "autoscaling request {id:?} not found"
+                )));
+            }
+        }
+    }
+}
+
+async fn capacity_request_get(
+    State(ctx): State<ApiContext>,
+    Path(id): Path<String>,
+    _r: Req,
+) -> ApiResult {
+    let v = voter(&ctx)?;
+    ok(&find_capacity_request(&v.state, &id)?)
+}
+
+/// `POST /v1/autoscaling/requests/{id}:acknowledge` and `{id}:fail` (`{"reason"}`).
+async fn capacity_request_action(
+    State(ctx): State<ApiContext>,
+    Path(seg): Path<String>,
+    r: Req,
+) -> ApiResult {
+    let v = voter(&ctx)?;
+    let (id, action) = split_action(&seg);
+    let op = match action {
+        Some("acknowledge") => crate::state::CapacityCommand::Acknowledge { id: id.to_string() },
+        Some("fail") => {
+            let reason = r
+                .json::<Value>()
+                .ok()
+                .and_then(|b| b.get("reason").and_then(Value::as_str).map(str::to_string))
+                .unwrap_or_else(|| "failed by the provisioner".to_string());
+            crate::state::CapacityCommand::Fail {
+                id: id.to_string(),
+                reason,
+            }
+        }
+        _ => {
+            return Err(
+                Error::not_found(format!("no action {seg:?} on an autoscaling request")).into(),
+            );
+        }
+    };
+    let key = r.key()?;
+    ok(&propose(&v, Command::Capacity { op }, key).await?)
 }
 
 async fn blueprint_revision(
