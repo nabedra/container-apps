@@ -387,76 +387,6 @@ fn read_routes(state: &crate::state::StateReader) -> Result<HashMap<MachineId, P
     }
 }
 
-type SpecCache<T> = HashMap<(uuid::Uuid, String, String), (u64, Arc<T>)>;
-
-/// An app or pod spec, parsed once per resource version and shared by every view build:
-/// a view lists each allocation with its pod and app spec, and parsing them again for every
-/// build of every machine's view was most of a build. Versions are never reused, so a
-/// cached spec at the row's current version is the row's spec. One entry per resource.
-fn cached_spec<T: serde::de::DeserializeOwned>(
-    cache: &Mutex<SpecCache<T>>,
-    state: &crate::state::StateReader,
-    cluster: uuid::Uuid,
-    kind: Kind,
-    app: Option<&str>,
-    name: &str,
-) -> Result<Option<Arc<T>>> {
-    let Some(version) = state.resource_version(kind, app, name)? else {
-        return Ok(None);
-    };
-    let key = (cluster, app.unwrap_or("").to_string(), name.to_string());
-    if let Some((v, t)) = lock(cache).get(&key) {
-        if *v == version {
-            return Ok(Some(t.clone()));
-        }
-    }
-    let Some(row) = state.resource(kind, app, name)? else {
-        return Ok(None);
-    };
-    let Some(t) = row_spec::<T>(&row) else {
-        return Ok(None);
-    };
-    let t = Arc::new(t);
-    let mut c = lock(cache);
-    if c.get(&key).is_none_or(|(v, _)| *v < row.version) {
-        c.insert(key, (row.version, t.clone()));
-    }
-    Ok(Some(t))
-}
-
-fn app_spec(
-    state: &crate::state::StateReader,
-    cluster: uuid::Uuid,
-    app: &str,
-) -> Result<Option<Arc<App>>> {
-    static CACHE: OnceLock<Mutex<SpecCache<App>>> = OnceLock::new();
-    cached_spec(
-        CACHE.get_or_init(Default::default),
-        state,
-        cluster,
-        Kind::App,
-        None,
-        app,
-    )
-}
-
-fn pod_spec(
-    state: &crate::state::StateReader,
-    cluster: uuid::Uuid,
-    app: &str,
-    pod: &str,
-) -> Result<Option<Arc<Pod>>> {
-    static CACHE: OnceLock<Mutex<SpecCache<Pod>>> = OnceLock::new();
-    cached_spec(
-        CACHE.get_or_init(Default::default),
-        state,
-        cluster,
-        Kind::Pod,
-        Some(app),
-        pod,
-    )
-}
-
 /// What a polling machine holds (query `cursor`, `base`, `sections`, `reach`).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Poll {
@@ -730,6 +660,20 @@ fn row_spec<T: serde::de::DeserializeOwned>(row: &crate::state::ResourceRow) -> 
     serde_json::from_value(row.spec.clone()).ok()
 }
 
+fn view_specs<K: Ord, T: serde::de::DeserializeOwned>(
+    source: BTreeMap<K, String>,
+) -> Result<BTreeMap<K, T>> {
+    let mut specs = BTreeMap::new();
+    for (key, raw) in source {
+        let value = serde_json::from_str(&raw)
+            .map_err(|e| Error::internal(format!("bad resource spec in state.db: {e}")))?;
+        if let Ok(spec) = serde_json::from_value(value) {
+            specs.insert(key, spec);
+        }
+    }
+    Ok(specs)
+}
+
 /// The app a connection side (`"app"` or `"app/pod"`) names.
 fn side_app(side: &str) -> &str {
     side.split('/').next().unwrap_or(side)
@@ -739,15 +683,11 @@ fn is_ingress(record: &MachineRecord) -> bool {
     record.info.ingress || record.info.labels.get("ingress").map(String::as_str) == Some("true")
 }
 
-/// Pod spec for an allocation; a job attempt's allocation is described by its job.
-fn workload(
+/// A job attempt's allocation is described by its job.
+fn job_workload(
     state: &crate::state::StateReader,
-    cluster: uuid::Uuid,
     instance: &InstanceId,
 ) -> Result<Option<(Pod, Option<ViewJob>)>> {
-    if let Some(pod) = pod_spec(state, cluster, &instance.app, &instance.pod)? {
-        return Ok(Some(((*pod).clone(), None)));
-    }
     // A job attempt's instance is `app/<job>.<run>/<attempt>` (`state::alloc::job_instance`):
     // the job spec is found by the job's name, and the run and attempt come from the instance
     // itself (two runs of one job may be placed at once).
@@ -786,27 +726,25 @@ fn build_sections(
     state: &crate::state::StateReader,
     machine: MachineId,
 ) -> Result<(View, BTreeSet<String>, BTreeSet<MachineId>)> {
-    let record = state
-        .machine(machine)?
-        .ok_or_else(|| Error::gone(format!("machine {machine} was removed")))?;
-    let settings = state
-        .settings()?
-        .ok_or_else(|| Error::unavailable("cluster not initialised"))?;
-
-    let mut apps: BTreeMap<String, Option<App>> = BTreeMap::new();
+    let source = state.view_core_source(machine)?;
+    let apps = view_specs::<_, App>(source.apps)?;
+    let pods = view_specs::<_, Pod>(source.pods)?;
+    let default_app = App::default();
+    let mut own = BTreeSet::new();
     let mut secret_names: BTreeSet<String> = BTreeSet::new();
     let mut allocations = Vec::new();
 
-    for rec in state.allocations_of_machine(machine)? {
+    for rec in source.allocations {
         let app_name = rec.instance.app.clone();
-        if !apps.contains_key(&app_name) {
-            let app = app_spec(state, settings.id, &app_name)?.map(|a| (*a).clone());
-            apps.insert(app_name.clone(), app);
-        }
-        let app = apps.get(&app_name).cloned().flatten().unwrap_or_default();
+        own.insert(app_name.clone());
+        let app = apps.get(&app_name).unwrap_or(&default_app);
         // A spec that is gone (deleted app or pod) still lists the allocation, with an empty
         // spec, so the machine keeps its container until the stop intent arrives.
-        let (pod, job) = workload(state, settings.id, &rec.instance)?.unwrap_or_else(|| {
+        let spec = match pods.get(&(app_name.clone(), rec.instance.pod.clone())) {
+            Some(pod) => Some((pod.clone(), None)),
+            None => job_workload(state, &rec.instance)?,
+        };
+        let (pod, job) = spec.unwrap_or_else(|| {
             (
                 Pod {
                     name: rec.instance.pod.clone(),
@@ -871,7 +809,6 @@ fn build_sections(
     }
 
     // Connections that touch this machine's apps, from the top level and from every app.
-    let own: BTreeSet<String> = apps.keys().cloned().collect();
     let mut connections: Vec<Connection> = Vec::new();
     let mut reach: BTreeSet<String> = own.clone();
     // Unscoped reads already include all app-scoped rows, in the order used by views.
@@ -893,7 +830,7 @@ fn build_sections(
 
     // Routes on ingress machines: every route, and the endpoints of their apps.
     let mut routes = Vec::new();
-    let ingress = is_ingress(&record);
+    let ingress = is_ingress(&source.record);
     let route_rows = if ingress || !own.is_empty() {
         all_rows(state, Kind::Route, None)?
     } else {
@@ -968,8 +905,8 @@ fn build_sections(
     let view = View {
         machine,
         cursor: 0,
-        settings,
-        record,
+        settings: source.settings,
+        record: source.record,
         allocations,
         secrets,
         registries,

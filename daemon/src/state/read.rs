@@ -10,7 +10,7 @@ use crate::Result;
 use crate::error::Error;
 use crate::types::*;
 use rusqlite::{Connection, OptionalExtension, params};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 /// A webhook event that exhausted its retries (Webhook spec, `DeadLetterRecorded`).
 #[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
@@ -26,6 +26,14 @@ pub(crate) struct PodAllocation {
     pub allocation: AllocationRecord,
     pub reachable: bool,
     pub cell: Option<String>,
+}
+
+pub(crate) struct ViewCoreSource {
+    pub record: MachineRecord,
+    pub settings: ClusterSettings,
+    pub allocations: Vec<AllocationRecord>,
+    pub apps: BTreeMap<String, String>,
+    pub pods: BTreeMap<(String, String), String>,
 }
 
 fn rev_key(id: u64) -> String {
@@ -328,6 +336,54 @@ impl StateReader {
 
     pub fn allocations_of_machine(&self, id: MachineId) -> Result<Vec<AllocationRecord>> {
         self.read(|c| db::allocs_of_machine(c, id))
+    }
+
+    /// Reads the machine and the specs its allocations reference at one SQLite snapshot.
+    /// Keep the specs as JSON text so decoding does not occupy the shared reader.
+    pub(crate) fn view_core_source(&self, machine: MachineId) -> Result<ViewCoreSource> {
+        self.read(|c| {
+            let record = db::get_machine(c, machine)?
+                .ok_or_else(|| Error::gone(format!("machine {machine} was removed")))?;
+            let settings =
+                db::settings(c)?.ok_or_else(|| Error::unavailable("cluster not initialised"))?;
+            let allocations = db::allocs_of_machine(c, machine)?;
+            let apps = allocations
+                .iter()
+                .map(|r| r.instance.app.as_str())
+                .collect::<BTreeSet<_>>();
+            let pods = allocations
+                .iter()
+                .map(|r| (r.instance.app.as_str(), r.instance.pod.as_str()))
+                .collect::<BTreeSet<_>>();
+            let mut query = c.prepare_cached(
+                "SELECT spec FROM resource WHERE kind = ?1 AND app = ?2 AND name = ?3",
+            )?;
+            let mut app_specs = BTreeMap::new();
+            for name in apps {
+                if let Some(raw) = query
+                    .query_row(params![Kind::App.as_str(), "", name], |row| row.get(0))
+                    .optional()?
+                {
+                    app_specs.insert(name.to_owned(), raw);
+                }
+            }
+            let mut pod_specs = BTreeMap::new();
+            for (app, name) in pods {
+                if let Some(raw) = query
+                    .query_row(params![Kind::Pod.as_str(), app, name], |row| row.get(0))
+                    .optional()?
+                {
+                    pod_specs.insert((app.to_owned(), name.to_owned()), raw);
+                }
+            }
+            Ok(ViewCoreSource {
+                record,
+                settings,
+                allocations,
+                apps: app_specs,
+                pods: pod_specs,
+            })
+        })
     }
 
     /// Allocations changed after `cursor` (view deltas cut by `changed_at`).
