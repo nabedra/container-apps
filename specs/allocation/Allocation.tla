@@ -52,7 +52,7 @@ VRows == [i : Inst, g : Gens, st : {"active", "stopping"}]
 Views == [rows : SUBSET VRows, ready : SUBSET DepTargets]
 EmptyView == [rows |-> {}, ready |-> {}]
 Ctrs == [i : Inst, g : Gens, d : Digests, on : BOOLEAN]
-Reports == [i : Inst, g : Gens, m : Machines, s : {"running", "failed", "removed"}]
+Reports == [i : Inst, g : Gens, m : Machines, s : {"running", "failed", "removed"}, old : BOOLEAN]
 Props == [i : Inst, m : Machines, g : Gens]
 AnyM == CHOOSE m \in Machines : TRUE
 NoLV == [m |-> AnyM, v |-> EmptyView, newer |-> FALSE, full |-> FALSE]
@@ -71,7 +71,6 @@ VARIABLES
     \* leader volatile state
     stale,      \* a deposed leader is still acting on its stale index
     proposed,   \* instances the current leader has a proposal in flight for
-    suspect,    \* the leader's timer (or a SWIM hint) for a machine has fired
     quorum,     \* a quorum of voters exists
     \* channels
     late,       \* delayed (and possibly duplicated) Allocate proposals, at most one
@@ -93,7 +92,7 @@ VARIABLES
     everReady   \* instances ever committed Running
 
 cvars == <<alloc, reach, mst, desired, gen, gdig, capEv>>
-lvars == <<stale, proposed, suspect, quorum>>
+lvars == <<stale, proposed, quorum>>
 chvars == <<late, rep, lateView>>
 mvars == <<up, part, gone, fenced, view, ctr, pend>>
 evars == <<tag, used>>
@@ -113,7 +112,6 @@ TypeOK ==
     /\ capEv \in [Inst -> 0..2]
     /\ stale \in BOOLEAN
     /\ proposed \subseteq Inst
-    /\ suspect \in [Machines -> BOOLEAN]
     /\ quorum \in BOOLEAN
     /\ late \subseteq Props /\ Cardinality(late) <= 1
     /\ rep \subseteq Reports
@@ -140,7 +138,6 @@ Init ==
     /\ capEv = [i \in Inst |-> 0]
     /\ stale = FALSE
     /\ proposed = {}
-    /\ suspect = [m \in Machines |-> FALSE]
     /\ quorum = TRUE
     /\ late = {}
     /\ rep = {}
@@ -187,8 +184,13 @@ Valid(i, m, g) ==
     /\ Mutant = "no_capacity_check_in_apply" \/ Load(m) < Cap[m]
     /\ Mutant = "no_isolation_check_in_apply" \/ IsoOK(i, m)
 
+\* Design fix (prefix_report_names_allocation): a status report carries the
+\* cursor of the view it was made from, and apply ignores a report made
+\* before the allocation it would match was committed. In the model, the
+\* reports in flight for (i, g, m) when Allocate(i, m, g) commits are marked old.
 AddRow(i, m, g) ==
     /\ alloc' = alloc \cup {[i |-> i, g |-> g, m |-> m, st |-> "active", rs |-> "none"]}
+    /\ rep' = {IF x.i = i /\ x.g = g /\ x.m = m THEN [x EXCEPT !.old = TRUE] ELSE x : x \in rep}
     /\ capEv' = [capEv EXCEPT ![i] = 0]
     /\ relSeen' = [relSeen EXCEPT ![m] = @ \ {<<i, g>>}]
 
@@ -220,7 +222,7 @@ Schedule(i, m) ==
     /\ FreshTarget(i, m)
     /\ Valid(i, m, gen[Pod[i]])
     /\ AddRow(i, m, gen[Pod[i]])
-    /\ UNCHANGED <<reach, mst, desired, gen, gdig, lvars, chvars, mvars, evars, everReady>>
+    /\ UNCHANGED <<reach, mst, desired, gen, gdig, lvars, late, lateView, mvars, evars, everReady>>
 
 \* The same proposal, delayed in the log pipeline (fault).
 ScheduleDelayed(i, m) ==
@@ -232,7 +234,7 @@ ScheduleDelayed(i, m) ==
     /\ late' = {[i |-> i, m |-> m, g |-> gen[Pod[i]]]}
     /\ proposed' = proposed \cup {i}
     /\ Spend("delay")
-    /\ UNCHANGED <<cvars, stale, suspect, quorum, rep, lateView, mvars, tag, gvars>>
+    /\ UNCHANGED <<cvars, stale, quorum, rep, lateView, mvars, tag, gvars>>
 
 \* No eligible machine: the instance stays Pending, one capacity.required event.
 Shortage(i) ==
@@ -254,16 +256,7 @@ StalePropose(i, m, g) ==
     /\ g \in 1..gen[Pod[i]]
     /\ Valid(i, m, g)
     /\ AddRow(i, m, g)
-    /\ UNCHANGED <<reach, mst, desired, gen, gdig, lvars, chvars, mvars, evars, everReady>>
-
-StaleProposeDelayed(i, m, g) ==
-    /\ stale
-    /\ g \in 1..gen[Pod[i]]
-    /\ late = {}
-    /\ Can("delay", MaxDelays)
-    /\ late' = {[i |-> i, m |-> m, g |-> g]}
-    /\ Spend("delay")
-    /\ UNCHANGED <<cvars, lvars, rep, lateView, mvars, tag, gvars>>
+    /\ UNCHANGED <<reach, mst, desired, gen, gdig, lvars, late, lateView, mvars, evars, everReady>>
 
 StaleShortage(i) ==
     /\ stale
@@ -282,11 +275,11 @@ DeliverLate ==
         /\ used' = IF keep THEN [used EXCEPT !["dup"] = @ + 1] ELSE used
         /\ IF Valid(p.i, p.m, p.g)
              THEN AddRow(p.i, p.m, p.g)
-             ELSE UNCHANGED <<alloc, capEv, relSeen>>
+             ELSE UNCHANGED <<alloc, capEv, relSeen, rep>>
         \* The leader learns the outcome and may propose again after a reject.
         /\ proposed' = IF Valid(p.i, p.m, p.g) \/ Mutant # "no_repropose_after_reject"
                        THEN proposed \ {p.i} ELSE proposed
-    /\ UNCHANGED <<reach, mst, desired, gen, gdig, stale, suspect, quorum, rep, lateView,
+    /\ UNCHANGED <<reach, mst, desired, gen, gdig, stale, quorum, lateView,
                    mvars, tag, everReady>>
 
 -----------------------------------------------------------------------------
@@ -321,7 +314,7 @@ Reallocate(r) ==
     /\ quorum
     /\ r \in alloc
     /\ ~Stateful[r.i]
-    /\ IF Mutant = "realloc_on_hint" THEN suspect[r.m] ELSE ~reach[r.m]
+    /\ IF Mutant = "realloc_on_hint" THEN ~Contactable(r.m) ELSE ~reach[r.m]
     /\ Mutant = "reallocate_only_running" => r.rs = "running"
     /\ alloc' = alloc \ {r}
     /\ UNCHANGED <<reach, mst, desired, gen, gdig, capEv, lvars, chvars, mvars, evars, gvars>>
@@ -332,7 +325,8 @@ Reallocate(r) ==
 Matches(r, p) ==
     IF Mutant = "status_by_instance" /\ p.s # "removed"
     THEN r.i = p.i /\ r.st = "active"
-    ELSE r.i = p.i /\ r.g = p.g /\ r.m = p.m
+    ELSE /\ r.i = p.i /\ r.g = p.g /\ r.m = p.m
+         /\ ~p.old \/ Mutant = "prefix_report_names_allocation"
 
 ApplyReport(p) ==
     /\ quorum
@@ -352,39 +346,36 @@ ApplyReport(p) ==
 (* Unreachable rule: timers in the leader's memory, measured within its     *)
 (* term; failure handling acts only on the committed flag (A17).           *)
 
-\* The leader's 60 s timer for a silent machine fires.
-TimerExpire(m) ==
-    /\ ~suspect[m]
-    /\ ~Contactable(m)
-    /\ suspect' = [suspect EXCEPT ![m] = TRUE]
-    /\ UNCHANGED <<cvars, stale, proposed, quorum, chvars, mvars, evars, gvars>>
-
-\* Fault: the timer (or a SWIM hint) fires for a machine that is alive.
-FalseSuspect(m) ==
-    /\ ~suspect[m]
-    /\ Contactable(m)
-    /\ Can("fs", MaxFalseSuspicions)
-    /\ suspect' = [suspect EXCEPT ![m] = TRUE]
-    /\ Spend("fs")
-    /\ UNCHANGED <<cvars, stale, proposed, quorum, chvars, mvars, tag, gvars>>
-
+\* The leader's 60 s timer for a silent machine fires and it commits
+\* reachable = false. The timer runs within one leader's term, so a leader
+\* change only restarts it; the timer and its commit are one step here.
 CommitUnreachable(m) ==
     /\ quorum
-    /\ suspect[m]
     /\ reach[m]
     /\ mst[m] # "removed"
+    /\ ~Contactable(m)
     /\ reach' = [reach EXCEPT ![m] = FALSE]
     /\ UNCHANGED <<alloc, mst, desired, gen, gdig, capEv, lvars, chvars, mvars, evars, gvars>>
 
-\* The next contact clears the hint and commits reachable = true.
+\* Fault: the timer (or a SWIM hint) fires for a machine that is alive.
+FalseSuspect(m) ==
+    /\ quorum
+    /\ reach[m]
+    /\ mst[m] # "removed"
+    /\ Contactable(m)
+    /\ Can("fs", MaxFalseSuspicions)
+    /\ reach' = [reach EXCEPT ![m] = FALSE]
+    /\ Spend("fs")
+    /\ UNCHANGED <<alloc, mst, desired, gen, gdig, capEv, lvars, chvars, mvars, tag, gvars>>
+
+\* The next contact commits reachable = true.
 HearFrom(m) ==
     /\ quorum
     /\ Contactable(m)
-    /\ suspect[m] \/ ~reach[m]
-    /\ suspect' = [suspect EXCEPT ![m] = FALSE]
+    /\ ~reach[m]
+    /\ mst[m] # "removed"
     /\ reach' = [reach EXCEPT ![m] = TRUE]
-    /\ UNCHANGED <<alloc, mst, desired, gen, gdig, capEv, stale, proposed, quorum, chvars,
-                   mvars, evars, gvars>>
+    /\ UNCHANGED <<alloc, mst, desired, gen, gdig, capEv, lvars, chvars, mvars, evars, gvars>>
 
 \* Fault: leader change. The old leader keeps acting on its stale index; the
 \* new one starts every timer from zero and has nothing in flight.
@@ -392,7 +383,6 @@ LeaderChange ==
     /\ Can("lc", MaxLeaderChanges)
     /\ stale' = TRUE
     /\ proposed' = {}
-    /\ suspect' = [m \in Machines |-> FALSE]
     /\ Spend("lc")
     /\ UNCHANGED <<cvars, quorum, chvars, mvars, tag, gvars>>
 
@@ -400,19 +390,19 @@ LeaderChange ==
 NoticeDeposed ==
     /\ stale
     /\ stale' = FALSE
-    /\ UNCHANGED <<cvars, proposed, suspect, quorum, chvars, mvars, evars, gvars>>
+    /\ UNCHANGED <<cvars, proposed, quorum, chvars, mvars, evars, gvars>>
 
 LoseQuorum ==
     /\ quorum
     /\ Can("ql", MaxQuorumLosses)
     /\ quorum' = FALSE
     /\ Spend("ql")
-    /\ UNCHANGED <<cvars, stale, proposed, suspect, chvars, mvars, tag, gvars>>
+    /\ UNCHANGED <<cvars, stale, proposed, chvars, mvars, tag, gvars>>
 
 RegainQuorum ==
     /\ ~quorum
     /\ quorum' = TRUE
-    /\ UNCHANGED <<cvars, stale, proposed, suspect, chvars, mvars, evars, gvars>>
+    /\ UNCHANGED <<cvars, stale, proposed, chvars, mvars, evars, gvars>>
 
 -----------------------------------------------------------------------------
 (* Clients and the operator (rolling update, scale, Machine state, forced  *)
@@ -486,20 +476,39 @@ Slice(m) ==
 \* What the voter's answer makes the view.
 NewView(m) == IF Mutant = "clear_view_without_quorum" /\ ~quorum THEN EmptyView ELSE Slice(m)
 
+\* Machine reconciler order: each pass first removes every nca container its
+\* view v does not list.
+ToRemoveV(m, v) ==
+    {c \in ctr[m] :
+        /\ [i |-> c.i, g |-> c.g, st |-> "active"] \notin v.rows
+        /\ Mutant = "keep_unlisted_containers" => [i |-> c.i, g |-> c.g, st |-> "stopping"] \in v.rows}
+ToRemove(m) == ToRemoveV(m, view[m])
+
+\* Stopping allocations of view v with no container left: reported removed
+\* (resent until a voter acknowledges it committed).
+RemovedReports(m, v, left) ==
+    {[i |-> x.i, g |-> x.g, m |-> m, s |-> "removed", old |-> FALSE] :
+        x \in {y \in v.rows : y.st = "stopping" /\ ~\E c \in left : c.i = y.i /\ c.g = y.g}}
+
 ActivePairs(v) == {<<r.i, r.g>> : r \in {x \in v.rows : x.st = "active"}}
 
-\* Long-poll answered with the delta up to the voter's committed index. A
-\* voter confirms the view, which ends boot fencing.
+\* Long-poll answered with the delta up to the voter's committed index, and
+\* the removal half of the reconcile pass it wakes, in one step. A voter
+\* confirms the view, which ends boot fencing.
 ServeView(m) ==
     /\ Contactable(m)
     /\ mst[m] # "removed"
     /\ view[m] # NewView(m) \/ fenced[m]
-    /\ view' = [view EXCEPT ![m] = NewView(m)]
+    /\ LET v == NewView(m)
+           left == ctr[m] \ ToRemoveV(m, v) IN
+        /\ view' = [view EXCEPT ![m] = v]
+        /\ ctr' = [ctr EXCEPT ![m] = left]
+        /\ rep' = rep \cup RemovedReports(m, v, left)
     /\ fenced' = [fenced EXCEPT ![m] = FALSE]
     /\ relSeen' = [relSeen EXCEPT ![m] =
                      (@ \ ActivePairs(Slice(m))) \cup (ActivePairs(view[m]) \ ActivePairs(Slice(m)))]
     /\ lateView' = IF lateView.m = m THEN [lateView EXCEPT !.newer = FALSE] ELSE lateView
-    /\ UNCHANGED <<cvars, lvars, late, rep, up, part, gone, ctr, pend, evars, everReady>>
+    /\ UNCHANGED <<cvars, lvars, late, up, part, gone, pend, evars, everReady>>
 
 \* Boot fencing: a removed machine is answered `gone`, removes all its nca
 \* containers and stops.
@@ -538,10 +547,6 @@ DeliverLateView ==
 ListedActive(m, i, g) == [i |-> i, g |-> g, st |-> "active"] \in view[m].rows
 ListedStopping(m, i, g) == [i |-> i, g |-> g, st |-> "stopping"] \in view[m].rows
 
-\* Each pass first removes every nca container its view does not list.
-ToRemove(m) ==
-    {c \in ctr[m] : /\ ~ListedActive(m, c.i, c.g)
-                    /\ Mutant = "keep_unlisted_containers" => ListedStopping(m, c.i, c.g)}
 
 \* Removal half of a reconcile pass (atomic): remove every container to
 \* remove, then report each stopping allocation with no container left as
@@ -549,9 +554,7 @@ ToRemove(m) ==
 ReconcileRemove(m) ==
     /\ up[m] /\ ~gone[m]
     /\ LET left == ctr[m] \ ToRemove(m)
-           reps == {[i |-> v.i, g |-> v.g, m |-> m, s |-> "removed"] :
-                      v \in {x \in view[m].rows : x.st = "stopping" /\
-                                ~\E c \in left : c.i = x.i /\ c.g = x.g}} IN
+           reps == RemovedReports(m, view[m], left) IN
         /\ ToRemove(m) # {} \/ ~(reps \subseteq rep)
         /\ ctr' = [ctr EXCEPT ![m] = left]
         /\ rep' = rep \cup reps
@@ -561,7 +564,7 @@ ReconcileRemove(m) ==
 \* resends that would change something are modelled: apply ignores repeats).
 Resync(m) ==
     /\ up[m] /\ ~gone[m]
-    /\ LET rs == {[i |-> c.i, g |-> c.g, m |-> m, s |-> "running"] :
+    /\ LET rs == {[i |-> c.i, g |-> c.g, m |-> m, s |-> "running", old |-> FALSE] :
                     c \in {x \in ctr[m] : x.on /\ \E r \in alloc :
                              r.i = x.i /\ r.g = x.g /\ r.m = m /\ r.st = "active" /\ r.rs # "running"}} IN
         /\ ~(rs \subseteq rep)
@@ -602,7 +605,7 @@ ReconcileStart(m) ==
         /\ used["sf"] + Cardinality(fail) <= MaxStartFailures
         /\ AttemptAll(m, Startable(m), fail)
         /\ rep' = rep \cup {[i |-> p[1], g |-> p[2], m |-> m,
-                             s |-> IF p \in fail THEN "failed" ELSE "running"] : p \in Startable(m)}
+                             s |-> IF p \in fail THEN "failed" ELSE "running", old |-> FALSE] : p \in Startable(m)}
         /\ pend' = [pend EXCEPT ![m] = @ \cup fail]
         /\ used' = [used EXCEPT !["sf"] = @ + Cardinality(fail)]
     /\ UNCHANGED <<cvars, lvars, late, lateView, up, part, gone, fenced, view, tag, gvars>>
@@ -616,7 +619,7 @@ RetryStart(m, i, g) ==
     /\ pend' = [pend EXCEPT ![m] = @ \ {<<i, g>>}]
     /\ IF Mutant = "retry_without_reread" /\ ~\E c \in ctr[m] : c.i = i /\ c.g = g /\ c.on
          THEN /\ AttemptAll(m, {<<i, g>>}, {})
-              /\ rep' = rep \cup {[i |-> i, g |-> g, m |-> m, s |-> "running"]}
+              /\ rep' = rep \cup {[i |-> i, g |-> g, m |-> m, s |-> "running", old |-> FALSE]}
          ELSE UNCHANGED <<ctr, rep>>
     /\ UNCHANGED <<cvars, lvars, late, lateView, up, part, gone, fenced, view, evars, gvars>>
 
@@ -665,12 +668,11 @@ Done ==
 Next ==
     \/ \E i \in Inst, m \in Machines : Schedule(i, m) \/ ScheduleDelayed(i, m)
     \/ \E i \in Inst : Shortage(i) \/ StaleShortage(i)
-    \/ \E i \in Inst, m \in Machines :
-          StalePropose(i, m, gen[Pod[i]]) \/ StaleProposeDelayed(i, m, gen[Pod[i]])
+    \/ \E i \in Inst, m \in Machines : StalePropose(i, m, gen[Pod[i]])
     \/ DeliverLate
     \/ \E r \in alloc : ReleaseInstance(r) \/ Reallocate(r)
     \/ \E p \in rep : ApplyReport(p)
-    \/ \E m \in Machines : TimerExpire(m) \/ FalseSuspect(m) \/ CommitUnreachable(m) \/ HearFrom(m)
+    \/ \E m \in Machines : CommitUnreachable(m) \/ FalseSuspect(m) \/ HearFrom(m)
     \/ LeaderChange \/ NoticeDeposed \/ LoseQuorum \/ RegainQuorum
     \/ \E i \in Inst : ScaleDown(i) \/ ScaleUp(i)
     \/ \E p \in Pods : Update(p) \/ PushTag(p)
@@ -697,7 +699,7 @@ Spec == Init /\ [][Next]_vars
 \*    timer, and the adoption pass at daemon start);
 \*  - RetryStart: the start backoff timer;
 \*  - Resync: the 60 s status resync;
-\*  - TimerExpire, CommitUnreachable: the 60 s unreachable timer;
+\*  - CommitUnreachable: the 60 s unreachable timer and its commit;
 \*  - ReleaseInstance, Reallocate: the cluster reconciler loop.
 \* No fairness on faults (LeaderChange, Crash, Partition, FalseSuspect,
 \* LoseQuorum, the delayed and stale proposals, DelayView), on healing or
@@ -715,7 +717,6 @@ Fairness ==
         /\ WF_vars(ReconcileStart(m))
         /\ WF_vars(\E i \in Inst, g \in Gens : RetryStart(m, i, g))
         /\ WF_vars(Resync(m))
-        /\ WF_vars(TimerExpire(m))
         /\ WF_vars(CommitUnreachable(m))
     /\ WF_vars(\E r \in alloc : ReleaseInstance(r))
     /\ WF_vars(\E r \in alloc : Reallocate(r))
