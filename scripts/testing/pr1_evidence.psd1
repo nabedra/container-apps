@@ -1,14 +1,14 @@
 @{
-    Commit = '15e0b60c2881e73491b5a976dd953fbdf8e2cfa1'
+    Commit = 'd28b8f0871a6d697f6d5a76d6342ab680e98b75c'
     Branch = 'impl/integration'
     Records = @{
         'CON-006' = @{
-            Status = 'UNVERIFIED'
-            Missing = 'Hosted seed 2 stopped at round 798 on an unavailable response and a missing command in the observed log. A full corrected rerun must resolve the same key against the confirmed committed log and still enforce the expected stale conflict and single revision advance.'
+            Status = 'PASS'
             Evidence = @(
                 'The approved contract allows identical conditional applies to succeed at the current revision. Exactly one fresh revision-advancing write may consume a shared expected revision. Retained-key replay precedes the comparison.'
-                'A later hosted run on 807ecea failed seed 2, round 798. After the ordered rollback, apply con006-2-798-a with expected revision 858 returned Unavailable and the audit could not find its entry through applied index 1682. The audit pinned the leader for the seed and discarded the structured error detail. This is an unresolved acceptance failure. The reported observation establishes no lost successful write. [Failing hosted test](https://github.com/nabedra/container-apps/actions/runs/47692841911/job/146219040610)'
-                'The local implementation evidence covers 50,000 simulated rounds across 50 seeds and 100 CLI rounds on three Docker machines. Both apply/apply and apply/rollback races were exercised. [Simulation log](assets/CON-006/implementation-simulation.txt) · [Live log](assets/CON-006/implementation-live.txt) · [100-round transcript](assets/CON-006/implementation-live-rounds.ndjson)'
+                'A later hosted run on 807ecea failed seed 2, round 798. After the ordered rollback, apply con006-2-798-a with expected revision 858 returned Unavailable and the audit could not find its entry through applied index 1682. The audit pinned the leader for the seed and discarded the structured error detail. The trace left that attempt unresolved. [Failing hosted test](https://github.com/nabedra/container-apps/actions/runs/47692841911/job/146219040610)'
+                'The revised checker ran all 50,000 rounds across seeds 0–49 and independently evaluated 100,200 committed deliveries. It resolved ambiguous responses by retrying the identical key and command, then read the current leader after a quorum read and compared definitive replies, retained outcomes, live rows and revision history to the committed log. Fifty dropped successful replies replayed across leader transfer, and fifty unavailable stale attempts were verified absent before their identical retries conflicted without advancing the revision. The complete rerun passed, including seed 2 and a spontaneous no-leader response in seed 11. [Corrected simulation and exact invocation](assets/CON-006/settled-simulation.txt)'
+                'The previous implementation evidence includes 50,000 simulated rounds and 100 CLI rounds on three Docker machines. Both apply/apply and apply/rollback races were exercised. [Original simulation log](assets/CON-006/implementation-simulation.txt) · [Live log](assets/CON-006/implementation-live.txt) · [100-round transcript](assets/CON-006/implementation-live-rounds.ndjson)'
                 'All six initial-leader and retention partitions exhausted. Both named CON006 mutants violated the exact property in six states with matched controls. All required positive witnesses reached, including both identical-apply orders, transfer retry and fresh evaluation after expiry. [Hosted Blueprint on 938f21d](https://github.com/nabedra/container-apps/actions/runs/47691923221/job/146216251187)'
             )
         }

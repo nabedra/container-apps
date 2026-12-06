@@ -3,7 +3,7 @@
 | Metadata | Value |
 |---|---|
 | Repository | nabedra/container-apps |
-| Commit | 15e0b60c2881e73491b5a976dd953fbdf8e2cfa1 (PR1 implementation evidence baseline) |
+| Commit | d28b8f0871a6d697f6d5a76d6342ab680e98b75c (PR1 implementation evidence baseline) |
 | Branch | impl/integration |
 | Reviewed at | 2026-12-06, PR1 implementation review |
 | Verdict | NOT ACCEPTED |
@@ -12,7 +12,7 @@
 
 | Guarantees | 🟢 PASS | 🔴 FAIL | 🟠 UNVERIFIED |
 |---:|---:|---:|---:|
-| 384 | 4 | 0 | 380 |
+| 384 | 5 | 0 | 379 |
 
 By type: 158 use-case, 182 invariant, 44 liveness.
 
@@ -27,7 +27,7 @@ By type: 158 use-case, 182 invariant, 44 liveness.
 | Machine management | 20 | 0 | 0 | 20 |
 | Admin API | 22 | 0 | 0 | 22 |
 | CLI | 4 | 0 | 0 | 4 |
-| Blueprint management | 19 | 0 | 0 | 19 |
+| Blueprint management | 19 | 1 | 0 | 18 |
 | App and pod lifecycle | 20 | 0 | 0 | 20 |
 | Scheduling and placement | 21 | 0 | 0 | 21 |
 | Rolling updates | 9 | 0 | 0 | 9 |
@@ -51,7 +51,7 @@ By type: 158 use-case, 182 invariant, 44 liveness.
 | Cells | 3 | 0 | 0 | 3 |
 | Backup and restore | 8 | 0 | 0 | 8 |
 | Observability | 7 | 0 | 0 | 7 |
-| **Total** | **384** | **4** | **0** | **380** |
+| **Total** | **384** | **5** | **0** | **379** |
 
 ## 3. Rubric coverage
 
@@ -59,7 +59,7 @@ By type: 158 use-case, 182 invariant, 44 liveness.
 |---|---:|---:|---:|---:|
 | [Correctness](rubrics/correctness.csv) | 127 | 0 | 0 | 127 |
 | [Coordination](rubrics/coordination.csv) | 19 | 0 | 0 | 19 |
-| [Concurrency](rubrics/concurrency.csv) | 21 | 0 | 0 | 21 |
+| [Concurrency](rubrics/concurrency.csv) | 21 | 1 | 0 | 20 |
 | [Idempotency](rubrics/idempotency.csv) | 14 | 0 | 0 | 14 |
 | [Fault tolerance](rubrics/fault_tolerance.csv) | 36 | 1 | 0 | 35 |
 | [Recovery](rubrics/recovery.csv) | 28 | 2 | 0 | 26 |
@@ -68,7 +68,7 @@ By type: 158 use-case, 182 invariant, 44 liveness.
 | [Scalability](rubrics/scalability.csv) | 17 | 0 | 0 | 17 |
 | [Performance](rubrics/performance.csv) | 24 | 0 | 0 | 24 |
 | [Edge cases](rubrics/edge_cases.csv) | 32 | 0 | 0 | 32 |
-| **Total** | **384** | **4** | **0** | **380** |
+| **Total** | **384** | **5** | **0** | **379** |
 
 ## 4. Guarantee status
 
@@ -239,7 +239,7 @@ Evidence links in the table identify the review and run for each recorded result
 | CON-003 | liveness | Machine management | Concurrent drains finish without placing on drained machines | 🟠 UNVERIFIED | [Design review](evidence/concurrency/CON-003.md) |
 | CON-004 | invariant | Admin API | One winner among If-Match writes to a resource | 🟠 UNVERIFIED | [Design review](evidence/concurrency/CON-004.md) |
 | CON-005 | invariant | Admin API | Same-name creates leave exactly one resource | 🟠 UNVERIFIED | [Design review](evidence/concurrency/CON-005.md) |
-| CON-006 | invariant | Blueprint management | One revision-advancing conditional blueprint write per expected revision | 🟠 UNVERIFIED | [PR1 evidence](evidence/concurrency/CON-006.md#pr1-implementation-review) |
+| CON-006 | invariant | Blueprint management | One revision-advancing conditional blueprint write per expected revision | 🟢 PASS | [PR1 evidence](evidence/concurrency/CON-006.md#pr1-implementation-review) |
 | CON-007 | invariant | Blueprint management | An apply racing a scale never mixes writes | 🟠 UNVERIFIED | [Design review](evidence/concurrency/CON-007.md) |
 | CON-008 | invariant | App and pod lifecycle | Concurrent scales settle on the last commit | 🟠 UNVERIFIED | [Design review](evidence/concurrency/CON-008.md) |
 | CON-009 | invariant | App and pod lifecycle | Nothing of a deleted pod survives racing changes | 🟠 UNVERIFIED | [Design review](evidence/concurrency/CON-009.md) |
@@ -519,9 +519,8 @@ No current failures recorded in this review. [Original design findings](DESIGN-R
 
 ## 6. Unverified guarantees
 
-380 records remain UNVERIFIED. The PR1 records below have partial evidence.
+379 records remain UNVERIFIED. The PR1 records below have partial evidence.
 
-- [CON-006](evidence/concurrency/CON-006.md) — Hosted seed 2 stopped at round 798 on an unavailable response and a missing command in the observed log. A full corrected rerun must resolve the same key against the confirmed committed log and still enforce the expected stale conflict and single revision advance.
 - [COR-110](evidence/correctness/COR-110.md) — The named mutation is established on the bounded design. An implementation negative control under the same cached-subscription replay scenario has not been recorded.
 
 ## 7. Acceptance

@@ -1,10 +1,13 @@
 mod support;
 
-use nabedra_container_apps::{ErrorCode, raft::TypeConfig, types::*};
+use nabedra_container_apps::{
+    Error, ErrorCode, api::http::idempotency_key, raft::TypeConfig, types::*,
+};
 use openraft::{EntryPayload, type_config::alias::EntryOf};
 use rusqlite::{Connection, params};
-use std::collections::{BTreeMap, HashMap};
+use std::collections::HashMap;
 use support::*;
+use tokio::time::Instant;
 
 const SEEDS: u64 = 50;
 const ROUNDS: usize = 1_000;
@@ -12,6 +15,7 @@ const LANES: u64 = 4;
 const APP: &str = "con006";
 
 type Outcome = Result<u64, ErrorCode>;
+type Reply = Result<u64, Error>;
 
 fn blueprint(marker: &str, reverse: bool) -> Blueprint {
     let mut primary = app(APP, &[]);
@@ -50,52 +54,131 @@ impl Call {
         }
     }
 
-    async fn send(&self, admin: &Admin) -> Outcome {
-        let response = match &self.command {
+    fn request(&self) -> (&str, &str, serde_json::Value, Option<u64>) {
+        match &self.command {
             Command::ApplyBlueprint {
                 blueprint,
                 expected_revision,
                 prune,
             } => {
-                admin
-                    .apply_prune(blueprint, *expected_revision, Some(&self.key), *prune)
-                    .await
+                let path = if *prune {
+                    "/v1/blueprint?prune=true"
+                } else {
+                    "/v1/blueprint"
+                };
+                (
+                    "PUT",
+                    path,
+                    serde_json::to_value(blueprint).unwrap(),
+                    *expected_revision,
+                )
             }
             Command::Rollback {
                 revision,
                 expected_revision,
-            } => {
-                let rev = expected_revision.map(|r| r.to_string());
-                let mut headers = vec![("Idempotency-Key", self.key.as_str())];
-                if let Some(rev) = &rev {
-                    headers.push(("If-Match", rev));
-                }
-                admin
-                    .call(
-                        "POST",
-                        "/v1/blueprint/rollback",
-                        Some(serde_json::json!({ "revision": revision })),
-                        &headers,
-                    )
-                    .await
-                    .and_then(|v| revision_of(&v))
-            }
+            } => (
+                "POST",
+                "/v1/blueprint/rollback",
+                serde_json::json!({ "revision": revision }),
+                *expected_revision,
+            ),
             other => panic!("unexpected test command: {other:?}"),
-        };
-        response.map_err(|e| e.code)
+        }
     }
+
+    fn identity(&self) -> IdempotencyKey {
+        use axum::http::{HeaderMap, Method};
+        let (method, path, body, _) = self.request();
+        let mut headers = HeaderMap::new();
+        headers.insert("Idempotency-Key", self.key.parse().unwrap());
+        idempotency_key(
+            &headers,
+            &TokenId("local".into()),
+            &Method::from_bytes(method.as_bytes()).unwrap(),
+            path.split('?').next().unwrap(),
+            &serde_json::to_vec(&body).unwrap(),
+        )
+        .unwrap()
+        .unwrap()
+    }
+
+    async fn send(&self, admin: &Admin) -> Reply {
+        let (method, path, body, expected) = self.request();
+        let rev = expected.map(|r| r.to_string());
+        let mut headers = vec![("Idempotency-Key", self.key.as_str())];
+        if let Some(rev) = &rev {
+            headers.push(("If-Match", rev));
+        }
+        let response = admin.call(method, path, Some(body), &headers).await?;
+        revision_of(&response)
+    }
+}
+
+fn ambiguous(err: &Error) -> bool {
+    matches!(err.code, ErrorCode::Unavailable | ErrorCode::UnknownOutcome)
+}
+
+#[derive(Debug)]
+struct Attempt {
+    ingress: usize,
+    reply: Reply,
+}
+
+#[derive(Debug)]
+struct RequestLedger {
+    command: Command,
+    identity: IdempotencyKey,
+    attempts: Vec<Attempt>,
+    committed: Vec<(i64, Outcome)>,
 }
 
 #[derive(Default)]
 struct Oracle {
     history: Vec<Blueprint>,
     retained: HashMap<String, (IdempotencyKey, Outcome)>,
+    requests: HashMap<String, Vec<RequestLedger>>,
     latest_log: i64,
+    anchor: Vec<u8>,
+    confirmed_term: Option<u64>,
+    ambiguous_attempts: usize,
+    audited_deliveries: usize,
 }
 
 impl Oracle {
     fn revision(&self) -> u64 {
         self.history.len() as u64
+    }
+
+    fn record_attempt(&mut self, call: &Call, ingress: usize, reply: Reply, context: &str) {
+        if let Err(err) = &reply {
+            if ambiguous(err) {
+                self.ambiguous_attempts += 1;
+                eprintln!(
+                    "{context}: key={} ingress={ingress} ambiguous={err}",
+                    call.key
+                );
+            }
+        }
+        let requests = self.requests.entry(call.key.clone()).or_default();
+        let slot = requests
+            .iter()
+            .position(|request| request.command == call.command);
+        match slot {
+            Some(i) => requests[i].attempts.push(Attempt { ingress, reply }),
+            None => requests.push(RequestLedger {
+                command: call.command.clone(),
+                identity: call.identity(),
+                attempts: vec![Attempt { ingress, reply }],
+                committed: Vec::new(),
+            }),
+        }
+    }
+
+    fn tracked(&self, call: &Call) -> &RequestLedger {
+        self.requests[&call.key]
+            .iter()
+            .find(|r| r.command == call.command)
+            .unwrap()
     }
 
     fn evaluate(&mut self, entry: &Entry) -> Outcome {
@@ -150,25 +233,38 @@ impl Oracle {
         &mut self,
         node: &TestNode,
         log: &Connection,
-        calls: &[(&Call, Outcome)],
+        state_db: &Connection,
+        term: u64,
+        calls: &[&Call],
         context: &str,
     ) {
-        let state = node.cluster().group_state().expect("voter state");
+        let state = node
+            .cluster()
+            .group_state()
+            .expect("confirmed leader state");
         let applied: i64 = state
             .applied()
             .try_into()
             .expect("applied index fits SQLite");
         let from = self.latest_log;
-        let old_rev = self.history.len();
-        let mut pending: BTreeMap<_, _> = calls
-            .iter()
-            .map(|(call, out)| (&call.key, (&call.command, *out)))
-            .collect();
-        assert_eq!(
-            pending.len(),
-            calls.len(),
-            "{context}: duplicate delivery expected separately"
+        assert!(
+            applied >= from,
+            "{context}: term {term} regressed applied index {from} -> {applied}"
         );
+        let verify_prefix = self.confirmed_term != Some(term);
+        if verify_prefix && from > 0 {
+            let committed: Vec<u8> = log
+                .query_row("SELECT entry FROM log WHERE idx = ?1", [from], |row| {
+                    row.get(0)
+                })
+                .expect("new leader retained the previous committed log boundary");
+            assert_eq!(
+                committed, self.anchor,
+                "{context}: prior committed log anchor changed"
+            );
+        }
+        let old_rev = self.history.len();
+        let mut cursor = from;
         let mut command_rows = log
             .prepare_cached("SELECT idx, entry FROM log WHERE idx > ?1 AND idx <= ?2 ORDER BY idx")
             .expect("read Raft log");
@@ -179,39 +275,112 @@ impl Oracle {
             .expect("read committed Raft entries");
         for row in rows {
             let (idx, bytes) = row.expect("decode log row");
+            assert_eq!(idx, cursor + 1, "{context}: committed log gap");
+            cursor = idx;
+            if idx == applied {
+                self.anchor.clone_from(&bytes);
+            }
             let log_entry: EntryOf<TypeConfig> =
                 serde_json::from_slice(&bytes).expect("decode Raft entry");
             let EntryPayload::Normal(entry) = log_entry.payload else {
                 continue;
             };
-            let Some(key) = &entry.idempotency else {
-                continue;
-            };
-            if !key.key.starts_with("con006-") {
+            if !matches!(
+                entry.command,
+                Command::ApplyBlueprint { .. } | Command::Rollback { .. }
+            ) {
                 continue;
             }
-            let (sent, received) = pending.remove(&key.key).unwrap_or_else(|| {
-                panic!(
-                    "{context}: unaccounted blueprint delivery {} at {idx}",
-                    key.key
-                )
-            });
+            let key = entry
+                .idempotency
+                .as_ref()
+                .expect("every fixture write has a key");
+            let outcome = self.evaluate(&entry);
+            let request = self
+                .requests
+                .get_mut(&key.key)
+                .and_then(|r| r.iter_mut().find(|r| r.command == entry.command))
+                .unwrap_or_else(|| {
+                    panic!("{context}: unsubmitted blueprint delivery at {idx}: {entry:?}")
+                });
             assert_eq!(
-                sent, &entry.command,
-                "{context}: request changed before commit at {idx}"
+                key, &request.identity,
+                "{context}: changed request identity at {idx}"
             );
-            assert_eq!(
-                received,
-                self.evaluate(&entry),
-                "{context}: wrong response for {} at {idx}",
-                key.key
+            request.committed.push((idx, outcome));
+            self.audited_deliveries += 1;
+            assert!(
+                request.committed.len() <= request.attempts.len(),
+                "{context}: more commits than physical client attempts: {request:?}"
             );
         }
-        assert!(
-            pending.is_empty(),
-            "{context}: missing committed commands: {pending:?} after {from}, applied through {applied}"
-        );
+        assert_eq!(cursor, applied, "{context}: missing tail of committed log");
         self.latest_log = applied;
+        self.confirmed_term = Some(term);
+
+        let mut stored = state_db
+            .prepare_cached("SELECT token, request_hash, response FROM idempotency WHERE key = ?1")
+            .expect("read persisted replies");
+        for call in calls {
+            let tracked = self.tracked(call);
+            let definitive: Vec<_> = tracked
+                .attempts
+                .iter()
+                .filter(|attempt| !matches!(&attempt.reply, Err(err) if ambiguous(err)))
+                .collect();
+            assert!(
+                tracked.committed.len() >= definitive.len(),
+                "{context}: definitive reply without committed delivery: {tracked:?}"
+            );
+            for attempt in definitive {
+                let actual = attempt.reply.as_ref().copied().map_err(|err| err.code);
+                assert!(
+                    tracked
+                        .committed
+                        .iter()
+                        .all(|(_, outcome)| outcome == &actual),
+                    "{context}: outcome at ingress {} disagrees with committed log: {tracked:?}",
+                    attempt.ingress
+                );
+            }
+        }
+        let verify_cached = |stored: &mut rusqlite::Statement<'_>,
+                             key: &str,
+                             identity: &IdempotencyKey,
+                             expected: Outcome| {
+            let (token, hash, response): (String, Vec<u8>, String) = stored
+                .query_row([key], |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)))
+                .unwrap_or_else(|err| panic!("{context}: retained key {key} missing: {err}"));
+            assert_eq!(token, identity.token.0, "{context}: cached token for {key}");
+            assert_eq!(
+                hash, identity.request_hash,
+                "{context}: cached hash for {key}"
+            );
+            let response: Response =
+                serde_json::from_str(&response).expect("decode persisted outcome");
+            let actual = response
+                .map(|outcome| match outcome {
+                    nabedra_container_apps::types::Outcome::Revision { revision } => revision,
+                    other => panic!("{context}: unexpected persisted result {other:?}"),
+                })
+                .map_err(|err| err.code);
+            assert_eq!(
+                actual, expected,
+                "{context}: cached logical outcome for {key}"
+            );
+        };
+        if verify_prefix {
+            for (key, (identity, expected)) in &self.retained {
+                verify_cached(&mut stored, key, identity, *expected);
+            }
+        } else {
+            for call in calls {
+                if let Some((identity, expected)) = self.retained.get(&call.key) {
+                    verify_cached(&mut stored, &call.key, identity, *expected);
+                }
+            }
+        }
+
         let (revision, live) = state.blueprint().expect("read applied blueprint");
         assert_eq!(
             revision,
@@ -223,7 +392,7 @@ impl Oracle {
             canonical(self.history.last().unwrap()),
             "{context}: live resources"
         );
-        for i in old_rev..self.history.len() {
+        for i in (if verify_prefix { 0 } else { old_rev })..self.history.len() {
             let committed = state
                 .revision(i as u64 + 1)
                 .expect("read history")
@@ -238,17 +407,80 @@ impl Oracle {
     }
 }
 
-async fn ordered_pair(
-    first: &Call,
-    on_first: &Admin,
-    second: &Call,
-    on_second: &Admin,
-) -> (Outcome, Outcome) {
-    (first.send(on_first).await, second.send(on_second).await)
+async fn confirmed_leader(cluster: &Cluster) -> (usize, u64) {
+    wait_until(
+        LONG,
+        "current leader confirmed by a quorum read",
+        || async {
+            for node in cluster.nodes.iter().filter(|node| node.up()) {
+                let Some(raft) = node.cluster().raft.as_ref() else {
+                    continue;
+                };
+                let Some(leader) = raft.leader().filter(|leader| leader.is_self) else {
+                    continue;
+                };
+                if raft.read_barrier().await.is_ok() && raft.leader().as_ref() == Some(&leader) {
+                    return Some((node.idx, leader.term));
+                }
+            }
+            None
+        },
+    )
+    .await
+}
+
+async fn settle(
+    cluster: &Cluster,
+    admins: &[Admin],
+    oracle: &mut Oracle,
+    call: &Call,
+    mut ingress: usize,
+    mut reply: Reply,
+    context: &str,
+) -> Outcome {
+    let deadline = Instant::now() + LONG;
+    loop {
+        let retry = matches!(&reply, Err(err) if ambiguous(err));
+        let outcome = reply.as_ref().copied().map_err(|err| err.code);
+        oracle.record_attempt(call, ingress, reply, context);
+        if !retry {
+            return outcome;
+        }
+        assert!(
+            Instant::now() < deadline,
+            "{context}: could not settle {}",
+            call.key
+        );
+        (ingress, _) = confirmed_leader(cluster).await;
+        reply = call.send(&admins[ingress]).await;
+    }
+}
+
+async fn audit_current(
+    cluster: &Cluster,
+    logs: &mut [Connection],
+    states: &mut [Connection],
+    oracle: &mut Oracle,
+    calls: &[&Call],
+    context: &str,
+) -> usize {
+    let (leader, term) = confirmed_leader(cluster).await;
+    oracle.audit(
+        &cluster.nodes[leader],
+        &logs[leader],
+        &states[leader],
+        term,
+        calls,
+        context,
+    );
+    leader
 }
 
 async fn lane(lane: u64) {
     let mut cluster = Cluster::new(31 + lane as u8).await;
+    // Audit every physical entry even when a new leader takes over. Keep the
+    // raw log available throughout this test; snapshots are covered separately.
+    cluster.tweak = Some(|config| config.snapshot_logs_since_last = 1_000_000);
     for _ in 0..3 {
         cluster.add_node(NodeOpts::default()).await;
     }
@@ -257,29 +489,50 @@ async fn lane(lane: u64) {
     cluster.join(2).await;
     assert_eq!(cluster.wait_voters(3).await.len(), 3);
     let admins: Vec<_> = (0..3).map(|i| cluster.admin_of(i)).collect();
-    let logs: Vec<_> = cluster
+    let mut logs: Vec<_> = cluster
         .nodes
         .iter()
         .map(|node| db::open(&node.cfg.raft_db()).expect("open voter log"))
         .collect();
-    let mut leader = cluster.leader().await;
+    let mut states: Vec<_> = cluster
+        .nodes
+        .iter()
+        .map(|node| db::open(&node.cfg.state_db()).expect("open voter state"))
+        .collect();
+    let (initial, _) = confirmed_leader(&cluster).await;
     let mut oracle = Oracle::default();
     let start = Call::apply(
         format!("con006-lane-{lane}-start"),
         blueprint("start", false),
         None,
     );
-    let result = start.send(&admins[leader]).await;
-    oracle.audit(
-        &cluster.nodes[leader],
-        &logs[leader],
-        &[(&start, result)],
+    let initial_reply = start.send(&admins[initial]).await;
+    let revision = settle(
+        &cluster,
+        &admins,
+        &mut oracle,
+        &start,
+        initial,
+        initial_reply,
         "initial revision",
-    );
+    )
+    .await;
+    assert_eq!(revision, Ok(1));
+    audit_current(
+        &cluster,
+        &mut logs,
+        &mut states,
+        &mut oracle,
+        &[&start],
+        "initial revision",
+    )
+    .await;
 
     for seed in (lane..SEEDS).step_by(LANES as usize) {
         let mut rng = Rng::new(seed);
         let mut counts = [0; 10];
+        let start_ambiguous = oracle.ambiguous_attempts;
+        let start_deliveries = oracle.audited_deliveries;
         for round in 0..ROUNDS {
             let variant = round % 5;
             let rollback = round >= ROUNDS / 2;
@@ -320,26 +573,64 @@ async fn lane(lane: u64) {
             let a = rng.below(3) as usize;
             let b = (a + 1 + rng.below(2) as usize) % 3;
             let (left, right) = match variant {
-                2 => ordered_pair(&first, &admins[a], &second, &admins[b]).await,
-                3 => {
-                    let (right, left) = ordered_pair(&second, &admins[b], &first, &admins[a]).await;
-                    (left, right)
-                }
-                _ if rng.chance(0.5) => {
-                    tokio::join!(first.send(&admins[a]), second.send(&admins[b]))
+                2 | 3 => {
+                    let ((before, ingress), (after, other)) = if variant == 2 {
+                        ((&first, a), (&second, b))
+                    } else {
+                        ((&second, b), (&first, a))
+                    };
+                    let result = before.send(&admins[ingress]).await;
+                    let early = settle(
+                        &cluster,
+                        &admins,
+                        &mut oracle,
+                        before,
+                        ingress,
+                        result,
+                        &context,
+                    )
+                    .await;
+                    let result = after.send(&admins[other]).await;
+                    let late = settle(
+                        &cluster,
+                        &admins,
+                        &mut oracle,
+                        after,
+                        other,
+                        result,
+                        &context,
+                    )
+                    .await;
+                    if variant == 2 {
+                        (early, late)
+                    } else {
+                        (late, early)
+                    }
                 }
                 _ => {
-                    let (right, left) =
-                        tokio::join!(second.send(&admins[b]), first.send(&admins[a]));
+                    let (left, right) = if rng.chance(0.5) {
+                        tokio::join!(first.send(&admins[a]), second.send(&admins[b]))
+                    } else {
+                        let (right, left) =
+                            tokio::join!(second.send(&admins[b]), first.send(&admins[a]));
+                        (left, right)
+                    };
+                    let left =
+                        settle(&cluster, &admins, &mut oracle, &first, a, left, &context).await;
+                    let right =
+                        settle(&cluster, &admins, &mut oracle, &second, b, right, &context).await;
                     (left, right)
                 }
             };
-            oracle.audit(
-                &cluster.nodes[leader],
-                &logs[leader],
-                &[(&first, left), (&second, right)],
+            audit_current(
+                &cluster,
+                &mut logs,
+                &mut states,
+                &mut oracle,
+                &[&first, &second],
                 &context,
-            );
+            )
+            .await;
             let delta = oracle.revision() - current;
             match variant {
                 0 => {
@@ -391,56 +682,133 @@ async fn lane(lane: u64) {
         }
         assert_eq!(counts, [100; 10], "seed {seed}: incomplete schedule");
 
-        // Deliberately discard the first response at the client boundary. The harness
-        // inspects the commit, stops its leader, then retries the same key in the new term.
+        // Commit a changing request, then lose its successful reply at the
+        // client boundary. Its identical retry must survive a real transfer.
         let key = format!("con006-{seed}-transfer");
         let expected = oracle.revision();
         let original = Call::apply(key.clone(), blueprint(&key, false), Some(expected));
-        let discarded = original.send(&admins[leader]).await;
+        let (old, _) = confirmed_leader(&cluster).await;
+        let reply = original.send(&admins[old]).await;
         assert_eq!(
-            discarded,
+            reply,
             Ok(expected + 1),
             "seed {seed}: first delivery did not commit"
         );
-        oracle.audit(
-            &cluster.nodes[leader],
-            &logs[leader],
-            &[(&original, discarded)],
+        oracle.record_attempt(
+            &original,
+            old,
+            Err(Error::unknown_outcome(format!("fixture dropped {reply:?}"))),
             "lost response",
         );
-        let old = leader;
+        let old = audit_current(
+            &cluster,
+            &mut logs,
+            &mut states,
+            &mut oracle,
+            &[&original],
+            "lost response",
+        )
+        .await;
+        assert_eq!(oracle.tracked(&original).committed.len(), 1);
         cluster.kill(old).await;
-        leader = cluster.leader().await;
+
+        // A fresh stale request first reaches the stopped node. Keep that
+        // attempt, prove it is absent from the committed log, and retry it
+        // through a current voter. This is the hosted failure's other case.
+        let stale = Call::apply(
+            format!("con006-{seed}-stale-at-election"),
+            blueprint("stale-at-election", false),
+            Some(expected),
+        );
+        let unavailable = stale.send(&admins[old]).await;
+        assert_eq!(
+            unavailable.as_ref().err().map(|err| err.code),
+            Some(ErrorCode::Unavailable)
+        );
+        oracle.record_attempt(&stale, old, unavailable, "unavailable before proposal");
+        let leader = audit_current(
+            &cluster,
+            &mut logs,
+            &mut states,
+            &mut oracle,
+            &[&original, &stale],
+            "confirmed new leader",
+        )
+        .await;
         assert_ne!(leader, old, "seed {seed}: no leader transfer");
+        assert!(
+            oracle.tracked(&stale).committed.is_empty(),
+            "unavailable attempt was not absent"
+        );
+
         let retry_node = (0..3).find(|&i| i != old && i != leader).unwrap();
-        let recovered = original.send(&admins[retry_node]).await;
+        let result = original.send(&admins[retry_node]).await;
+        let recovered = settle(
+            &cluster,
+            &admins,
+            &mut oracle,
+            &original,
+            retry_node,
+            result,
+            "replay on new term",
+        )
+        .await;
         assert_eq!(
             recovered,
             Ok(expected + 1),
             "seed {seed}: stale compare masked retained result"
         );
-        oracle.audit(
-            &cluster.nodes[leader],
-            &logs[leader],
-            &[(&original, recovered)],
-            "replay on new term",
+        let result = stale.send(&admins[retry_node]).await;
+        let rejected = settle(
+            &cluster,
+            &admins,
+            &mut oracle,
+            &stale,
+            retry_node,
+            result,
+            "retry stale request",
+        )
+        .await;
+        assert_eq!(
+            rejected,
+            Err(ErrorCode::Conflict),
+            "seed {seed}: stale request did not conflict after transfer"
         );
+
         let reused = Call::apply(
             key,
             blueprint("different-request", false),
             Some(expected + 1),
         );
-        let collision = reused.send(&admins[retry_node]).await;
+        let result = reused.send(&admins[retry_node]).await;
+        let collision = settle(
+            &cluster,
+            &admins,
+            &mut oracle,
+            &reused,
+            retry_node,
+            result,
+            "mismatched request hash",
+        )
+        .await;
         assert_eq!(
             collision,
             Err(ErrorCode::Conflict),
             "seed {seed}: reused key accepted a different request"
         );
-        oracle.audit(
-            &cluster.nodes[leader],
-            &logs[leader],
-            &[(&reused, collision)],
-            "mismatched request hash",
+        audit_current(
+            &cluster,
+            &mut logs,
+            &mut states,
+            &mut oracle,
+            &[&original, &stale, &reused],
+            "settled after transfer",
+        )
+        .await;
+        assert_eq!(
+            oracle.revision(),
+            expected + 1,
+            "seed {seed}: replay or stale request grew history"
         );
         cluster.start(old).await;
         let expected = oracle.revision();
@@ -452,7 +820,9 @@ async fn lane(lane: u64) {
         }
         assert_eq!(cluster.voters().await.len(), 3);
         eprintln!(
-            "CON-006 PASS seed={seed} apply_apply=500 apply_rollback=500 term_transfer=1 replay=1 hash_conflict=1 history_end={expected}"
+            "CON-006 PASS seed={seed} apply_apply=500 apply_rollback=500 term_transfer=1 replay=1 hash_conflict=1 absent_attempt=1 stale_after_transfer=1 ambiguous={} deliveries={} history_end={expected}",
+            oracle.ambiguous_attempts - start_ambiguous,
+            oracle.audited_deliveries - start_deliveries,
         );
     }
     cluster.shutdown_all().await;
