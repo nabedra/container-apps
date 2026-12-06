@@ -2,7 +2,7 @@
 EXTENDS Naturals, FiniteSets
 
 CONSTANTS Mode, Mutant, Machines, Clients, LeaderBudget, DelayBudget, DuplicateBudget,
-          SuspicionBudget, QuorumBudget, CrashBudget, StartFailureBudget
+          SuspicionBudget, QuorumBudget, CrashBudget, StartFailureBudget, CordonBudget
 
 Rows == [node : Machines, uid : 1..6, stopping : BOOLEAN]
 Items == 1..3
@@ -11,7 +11,7 @@ None == [item |-> 0, node |-> 0, epoch |-> 0]
 Proposal == [item : Items, node : Machines, epoch : 1..2]
 VARIABLES db, leader, channel, runtime, used, bad
 vars == <<db, leader, channel, runtime, used, bad>>
-Keys == {"leader", "delay", "dup", "suspect", "quorum", "crash", "start"}
+Keys == {"leader", "delay", "dup", "suspect", "quorum", "crash", "start", "cordon"}
 ReleasePaths == {"scale", "delete", "rollback", "job_done", "failed_delete", "drain", "unreachable", "force"}
 Load(rows, m) == Cardinality({x \in rows : x.node = m})
 Has(i) == db.rows[i] # {}
@@ -26,33 +26,41 @@ Fresh(i,m) == /\ db.phase[m] = "Active"
               /\ Load(AllRows,m) < Capacity
               /\ (Mode = "isolation" => IsolationOK(i,m))
               /\ (Mode = "quota" => Cardinality(AllRows) < Quota)
+\* The ordinal check uses one healthy home per ordinal. Node-capacity races are
+\* exercised by capacity mode. Two clients can still queue the same ordinal.
+OrdinalHome(i,m) == Cardinality({n \in Machines : n < m}) = i-1
 Spend(k) == used' = [used EXCEPT ![k] = @ + 1]
 
 Init ==
   /\ db = [rows |-> [i \in Items |-> {}], reserved |-> [m \in Machines |-> 0],
            phase |-> [m \in Machines |-> IF Mode = "shortage" THEN "Cordoned" ELSE "Active"], replicas |-> IF Mode \in {"ordinals","quota"} THEN 3 ELSE IF Mode = "pending" THEN 1 ELSE 2,
-           exists |-> TRUE, epoch |-> 1, scaleVersion |-> 0, serial |-> 0, shortages |-> 0, events |-> 0]
+           exists |-> TRUE, epoch |-> 1, scaleVersion |-> 0, serial |-> 0,
+           shortageEpoch |-> [i \in Items |-> IF Mode = "shortage" /\ i <= 2 THEN 1 ELSE 0],
+           events |-> [i \in Items |-> [e \in 1..2 |-> 0]]]
   /\ leader = [term |-> 0, quorum |-> TRUE, blocked |-> FALSE]
-  /\ channel = [queue |-> [c \in Clients |-> None], held |-> None, scale |-> {}]
+  /\ channel = [queue |-> [c \in Clients |-> None], held |-> None, heldBy |-> 0,
+                 scale |-> {}, committedScales |-> 0, lastCommittedCount |-> 3, staleRejected |-> FALSE]
   /\ runtime = [ready |-> {}, failed |-> {}, down |-> {}, receipts |-> {}, removed |-> {}]
   /\ used = [k \in Keys |-> 0]
   /\ bad = {}
 TypeOK ==
   /\ db \in [rows : [Items -> SUBSET Rows], reserved : [Machines -> 0..6],
               phase : [Machines -> Phases], replicas : 0..3, exists : BOOLEAN, epoch : 1..2, scaleVersion : 0..2,
-              serial : 0..6, shortages : 0..1, events : 0..2]
+              serial : 0..6, shortageEpoch : [Items -> 0..2], events : [Items -> [1..2 -> 0..2]]]
   /\ leader \in [term : 0..LeaderBudget, quorum : BOOLEAN, blocked : BOOLEAN]
   /\ channel \in [queue : [Clients -> Proposal \cup {None}], held : Proposal \cup {None},
-                    scale : SUBSET Clients]
+                    heldBy : Clients \cup {0}, scale : SUBSET Clients, committedScales : 0..2,
+                    lastCommittedCount : 0..3, staleRejected : BOOLEAN]
   /\ runtime \in [ready : SUBSET Items, failed : SUBSET Items, down : SUBSET Machines,
                     receipts : SUBSET (Items \X (1..6)), removed : SUBSET (Items \X (1..6))]
   /\ used \in [Keys -> Nat]
   /\ bad \subseteq {"ordinals","delete","eligibility","dependency"}
 
 StageAllocate(c,i,m) ==
-  /\ Want(i) /\ ~Has(i) /\ (Fresh(i,m) \/ (Mode="shortage" /\ i=1 /\ m=1)) /\ channel.queue[c] = None
+  /\ Want(i) /\ ~Has(i) /\ (Fresh(i,m) \/ (Mode="shortage" /\ m=1)) /\ channel.queue[c] = None
+  /\ Mode = "ordinals" => OrdinalHome(i,m)
   /\ (Mode = "owner" => i = 1)
-  /\ db.serial < (IF Mode \in {"reservation","delete","ordinals","quota"} THEN 4 ELSE 3)
+  /\ Mode = "ordinals" \/ db.serial < (IF Mode \in {"reservation","delete","quota"} THEN 4 ELSE 3)
   /\ (Mode = "pending" => ~leader.blocked)
   /\ channel' = [channel EXCEPT !.queue[c] = [item |-> i, node |-> m, epoch |-> db.epoch]]
   /\ UNCHANGED <<db, leader, runtime, used, bad>>
@@ -70,29 +78,34 @@ ApplyAllocate(p, nextChannel) ==
         /\ (Mode # "isolation" \/ IsolationOK(i,m) \/ Mutant = "no_isolation_check_in_apply")
         /\ (Mode # "quota" \/ Cardinality(AllRows) < Quota \/ Mutant = "quota_from_scheduler")
   IN
-  /\ p # None /\ leader.quorum /\ db.serial < (IF Mode \in {"reservation","delete","ordinals","quota"} THEN 4 ELSE 3)
-  /\ channel' = nextChannel
+  /\ p # None /\ leader.quorum
+  /\ Mode = "ordinals" \/ db.serial < (IF Mode \in {"reservation","delete","quota"} THEN 4 ELSE 3)
   /\ IF admissible
-     THEN /\ db' = [db EXCEPT !.rows[i] = @ \cup {[node |-> m, uid |-> db.serial+1, stopping |-> FALSE]},
-                              !.reserved[m] = @+1, !.serial = @+1]
+     THEN /\ channel' = nextChannel
+          /\ db' = [db EXCEPT !.rows[i] = @ \cup {[node |-> m, uid |-> IF Mode = "ordinals" THEN i ELSE db.serial+1,
+                                                  stopping |-> FALSE]},
+                              !.reserved[m] = @+1, !.serial = IF Mode = "ordinals" THEN @ ELSE @+1]
           /\ bad' = bad \cup {k \in {"ordinals","delete","eligibility"} :
                      (k = "ordinals" /\ i > db.replicas) \/
                      (k = "delete" /\ (~db.exists \/ p.epoch # db.epoch)) \/
                      (k = "eligibility" /\ db.phase[m] # "Active")}
           /\ UNCHANGED leader
-     ELSE /\ leader' = [leader EXCEPT !.blocked = Mutant = "no_repropose_after_reject"]
-          /\ db' = IF Mode="shortage" /\ db.events<2
-                     THEN [db EXCEPT !.shortages=1, !.events=IF @=0 \/ Mutant="no_shortage_dedupe" THEN @+1 ELSE @]
-                     ELSE db
+     ELSE /\ channel' = [nextChannel EXCEPT !.staleRejected = @ \/
+                    (Mode = "pending" /\ channel.held # None /\ nextChannel.held = None
+                     /\ ~Has(i) /\ db.phase[m] = "Cordoned"
+                     /\ \E c \in Clients \ {channel.heldBy} : channel.queue[c] # None)]
+          /\ leader' = [leader EXCEPT !.blocked = Mutant = "no_repropose_after_reject"]
+          /\ UNCHANGED db
           /\ UNCHANGED bad
   /\ UNCHANGED <<runtime,used>>
 
 CommitQueued(c) == ApplyAllocate(channel.queue[c], [channel EXCEPT !.queue[c] = None])
-CommitHeld == ApplyAllocate(channel.held, [channel EXCEPT !.held = None])
+CommitHeld == ApplyAllocate(channel.held, [channel EXCEPT !.held = None, !.heldBy = 0])
 
 DelayProposal(c) ==
   /\ channel.queue[c] # None /\ channel.held = None /\ used["delay"] < DelayBudget
-  /\ channel' = [channel EXCEPT !.held = channel.queue[c], !.queue[c] = None]
+  /\ channel' = [channel EXCEPT !.held = channel.queue[c], !.queue[c] = None,
+                                !.heldBy = IF Mode = "pending" THEN c ELSE 0]
   /\ Spend("delay")
   /\ UNCHANGED <<db,leader,runtime,bad>>
 DuplicateProposal(c) ==
@@ -115,12 +128,23 @@ RecoverQuorum ==
   /\ leader' = [leader EXCEPT !.quorum = TRUE]
   /\ UNCHANGED <<db,channel,runtime,used,bad>>
 ChangeMachine(m,s) ==
-  /\ Mode \in {"eligibility","pending"}
-  /\ IF Mode = "eligibility" THEN m=1 /\ db.phase[m]="Active" ELSE used["delay"]>0
+  /\ Mode = "eligibility"
+  /\ m=1 /\ db.phase[m]="Active"
   /\ leader.quorum /\ s # db.phase[m]
-  /\ (Mode = "pending" => (s \in {"Active","Cordoned"} /\ m = 1))
   /\ s # "Unreachable"
   /\ db' = [db EXCEPT !.phase[m] = s]
+  /\ UNCHANGED <<leader,channel,runtime,used,bad>>
+CordonedDuringProposal ==
+  /\ Mode = "pending" /\ leader.quorum /\ channel.held # None
+  /\ used["cordon"] < CordonBudget
+  /\ LET m == channel.held.node IN
+       /\ db.phase[m] = "Active"
+       /\ db' = [db EXCEPT !.phase[m] = "Cordoned"]
+  /\ Spend("cordon")
+  /\ UNCHANGED <<leader,channel,runtime,bad>>
+Uncordon(m) ==
+  /\ Mode = "pending" /\ leader.quorum /\ db.phase[m] = "Cordoned"
+  /\ db' = [db EXCEPT !.phase[m] = "Active"]
   /\ UNCHANGED <<leader,channel,runtime,used,bad>>
 FalseSuspicion(m) ==
   /\ leader.quorum /\ used["suspect"] < SuspicionBudget /\ db.phase[m] = "Active" /\ (Mode = "eligibility" => m=1)
@@ -128,11 +152,23 @@ FalseSuspicion(m) ==
   /\ Spend("suspect")
   /\ UNCHANGED <<leader,channel,runtime,bad>>
 MarkStopping(rows) == {[r EXCEPT !.stopping = TRUE] : r \in rows}
+CanScale(c,n) ==
+  /\ Mode \in {"ordinals","quota","delete","shortage"} /\ c \notin channel.scale /\ leader.quorum /\ db.exists
+  /\ Mode = "shortage" => n \in 1..2
 CommitScale(c,n) ==
-  /\ Mode \in {"ordinals","quota","delete"} /\ c \notin channel.scale /\ leader.quorum /\ db.exists
+  /\ CanScale(c,n) /\ n # db.replicas
+  /\ channel' = [channel EXCEPT !.scale = @ \cup {c},
+          !.committedScales = IF Mode = "ordinals" THEN @+1 ELSE @,
+          !.lastCommittedCount = IF Mode = "ordinals" THEN n ELSE @]
+  /\ db' = [db EXCEPT !.replicas = n, !.scaleVersion = @+1,
+                         !.rows = [i \in Items |-> IF i > n THEN MarkStopping(db.rows[i]) ELSE db.rows[i]],
+                         !.shortageEpoch = [i \in Items |->
+                           IF Mode = "shortage" /\ db.replicas < i /\ i <= n THEN @[i] + 1 ELSE @[i]]]
+  /\ UNCHANGED <<leader,runtime,used,bad>>
+AcknowledgeNoopScale(c) ==
+  /\ CanScale(c,db.replicas)
   /\ channel' = [channel EXCEPT !.scale = @ \cup {c}]
-  /\ db' = [db EXCEPT !.replicas = n, !.scaleVersion = IF n=db.replicas THEN @ ELSE @+1,
-                         !.rows = [i \in Items |-> IF i > n THEN MarkStopping(db.rows[i]) ELSE db.rows[i]]]
+  /\ db' = IF Mutant = "commit_noop_scale" THEN [db EXCEPT !.scaleVersion = @+1] ELSE db
   /\ UNCHANGED <<leader,runtime,used,bad>>
 CommitDelete ==
   /\ Mode = "delete" /\ db.exists /\ db.epoch = 1 /\ leader.quorum
@@ -152,6 +188,7 @@ BeginRelease(i,r,path) ==
 ConfirmRelease(i,r) ==
   /\ (Mode \in {"reservation","owner","ordinals","delete","quota","isolation"})
   /\ leader.quorum /\ (r.stopping \/ Mode = "owner")
+  /\ Mutant # "leave_scaled_down_ordinals"
   /\ db' = [db EXCEPT !.rows[i] = @ \ {r},
               !.reserved[r.node] = IF Mutant = "release_leaks_reservation" THEN @ ELSE @-1]
   /\ runtime' = [runtime EXCEPT !.ready = @ \ {i}, !.failed = @ \ {i},
@@ -168,7 +205,7 @@ StartFailure(i) ==
   /\ Spend("start")
   /\ UNCHANGED <<db,leader,channel,bad>>
 ReconcileStart(i) ==
-  /\ Mode \in {"app","dependency","pending","reservation"} /\ Active(i) /\ i \notin runtime.ready
+  /\ Mode \in {"app","dependency","pending","reservation","ordinals"} /\ Active(i) /\ i \notin runtime.ready
   /\ \E r \in db.rows[i] : ~r.stopping /\ r.node \notin runtime.down
   /\ (Mode \in {"app","dependency"} /\ i = 2) => (1 \in runtime.ready \/ Mutant = "ignore_depends_on")
   /\ Mutant # "never_start_listed"
@@ -189,22 +226,28 @@ DuplicateStatus(i,r) ==
   /\ Mode = "delete" /\ <<i,r.uid>> \in runtime.receipts /\ used["dup"] < DuplicateBudget
   /\ Spend("dup")
   /\ UNCHANGED <<db,leader,channel,runtime,bad>>
-RecordShortage ==
-  /\ Mode = "shortage" /\ leader.quorum /\ db.events < 2
-  /\ (\A m \in Machines : ~Fresh(1,m))
-  /\ db' = [db EXCEPT !.shortages = 1,
-                         !.events = IF @ = 0 \/ Mutant = "no_shortage_dedupe" THEN @+1 ELSE @]
+InShortage(i) ==
+  Mode = "shortage" /\ Want(i) /\ ~Has(i) /\ (\A m \in Machines : ~Fresh(i,m))
+ReportedShortage(i) ==
+  db.shortageEpoch[i] # 0 /\ db.events[i][db.shortageEpoch[i]] > 0
+RecordShortage(i) ==
+  /\ InShortage(i) /\ leader.quorum /\ Mutant # "skip_shortage_event"
+  /\ LET count == db.events[i][db.shortageEpoch[i]] IN
+       count = 0 \/ (Mutant = "no_shortage_dedupe" /\ count = 1)
+  /\ db' = [db EXCEPT !.events[i][db.shortageEpoch[i]] = @+1]
   /\ UNCHANGED <<leader,channel,runtime,used,bad>>
 
 Next ==
   \/ \E c \in Clients :
        \/ \E i \in Items, m \in Machines : StageAllocate(c,i,m)
        \/ CommitQueued(c) \/ DelayProposal(c) \/ DuplicateProposal(c)
+       \/ AcknowledgeNoopScale(c)
        \/ \E n \in 0..3 : CommitScale(c,n)
-  \/ CommitHeld \/ ElectLeader \/ LoseQuorum \/ RecoverQuorum \/ CommitDelete \/ CommitApply \/ RecordShortage
-  \/ \E m \in Machines : (\E s \in Phases : ChangeMachine(m,s)) \/ FalseSuspicion(m) \/ CrashMachine(m)
+  \/ CommitHeld \/ ElectLeader \/ LoseQuorum \/ RecoverQuorum \/ CommitDelete \/ CommitApply
+  \/ CordonedDuringProposal
+  \/ \E m \in Machines : (\E s \in Phases : ChangeMachine(m,s)) \/ FalseSuspicion(m) \/ CrashMachine(m) \/ Uncordon(m)
   \/ \E i \in Items :
-       \/ ReconcileStart(i) \/ StartFailure(i)
+       \/ ReconcileStart(i) \/ StartFailure(i) \/ RecordShortage(i)
        \/ \E uid \in 1..6 : DuplicateRelease(i,uid)
        \/ \E r \in db.rows[i] :
             \/ ConfirmRelease(i,r) \/ RecordStatus(i,r) \/ DuplicateStatus(i,r)
@@ -215,8 +258,22 @@ Retry(i) == \E c \in Clients, m \in Machines : StageAllocate(c,i,m)
 LiveSpec == Spec /\ WF_vars(RecoverQuorum) /\ WF_vars(CommitHeld)
             /\ (\A c \in Clients : WF_vars(CommitQueued(c)))
             /\ (\A i \in Items : WF_vars(Retry(i)) /\ WF_vars(ReconcileStart(i)))
+ShortageSpec == Spec /\ (\A i \in Items : WF_vars(RecordShortage(i)))
+ReleaseStopping(i) == \E r \in db.rows[i] : ConfirmRelease(i,r)
+OrdinalSpec == LiveSpec /\ (\A i \in Items : WF_vars(ReleaseStopping(i)))
 
-CON008_OrdinalsWithinReplicas == "ordinals" \notin bad
+CON008_OrdinalsWithinReplicas ==
+  /\ "ordinals" \notin bad
+  /\ db.scaleVersion = channel.committedScales
+  /\ db.replicas = channel.lastCommittedCount
+OrdinalsConverged ==
+  /\ runtime.ready = 1..db.replicas
+  /\ \A i \in Items : IF Want(i) THEN Active(i) ELSE ~Has(i)
+CON008_OrdinalsEventuallyConverge == <>[]OrdinalsConverged
+RacingScalesConverge ==
+  /\ channel.committedScales = 2 /\ db.replicas = 2 /\ OrdinalsConverged
+  /\ used["leader"] > 0 /\ used["delay"] > 0
+NotRacingScalesConverge == ~RacingScalesConverge
 CON009_NothingAfterDelete == "delete" \notin bad
 CON010_NoAllocationOnIneligibleMachine == "eligibility" \notin bad
 CON011_IsolationHeld ==
@@ -227,9 +284,22 @@ NotAllInstancesRunning == ~AllInstancesRunning
 COR034_AllInstancesEventuallyRunning == TRUE ~> AllInstancesRunning
 COR042_DependsOnOrder == "dependency" \notin bad
 REC011_PendingEventuallyRuns ==
-  (<>[](\E m \in Machines : db.phase[m]="Active")) => (Want(1) ~> (1 \in runtime.ready))
+  (<>[](leader.quorum /\ (Active(1) \/ \E m \in Machines : Fresh(1,m))))
+     => (Want(1) ~> (1 \in runtime.ready))
+PendingRecoveredAfterStaleReject ==
+  /\ channel.staleRejected /\ 1 \in runtime.ready
+  /\ used["leader"] > 0 /\ used["quorum"] > 0 /\ leader.quorum
+  /\ \A m \in Machines : db.phase[m] = "Active"
+NotPendingRecoveredAfterStaleReject == ~PendingRecoveredAfterStaleReject
 RES006_NoLeakedReservation == \A m \in Machines : db.reserved[m] = Load(AllRows,m)
 RES008_AppQuotaHeld == Cardinality(AllRows) <= Quota
 RES009_NoOverCapacity == \A m \in Machines : Load(AllRows,m) <= Capacity
-RES011_OneCapacityEventPerShortage == db.events <= db.shortages
+RES011_OneCapacityEventPerShortage ==
+  \A i \in Items, e \in 1..2 : db.events[i][e] <= IF e <= db.shortageEpoch[i] THEN 1 ELSE 0
+RES011_PersistentShortageEmitsEvent ==
+  \A i \in Items : InShortage(i) ~> (~InShortage(i) \/ ReportedShortage(i))
+ShortagesRecurAfterScale ==
+  /\ db.events[1][1] = 1 /\ db.events[2][1] = 1 /\ db.events[2][2] = 1
+  /\ used["leader"] > 0 /\ used["dup"] > 0
+NotShortagesRecurAfterScale == ~ShortagesRecurAfterScale
 =============================================================================

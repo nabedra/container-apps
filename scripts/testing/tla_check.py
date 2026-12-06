@@ -892,7 +892,10 @@ class Controls:
             raise tc.TlaError(f"cannot write the control of {cfg.name}")
 
         def same(other: tc.Cfg) -> bool:
-            return settings(other.path) == settings(control) and check_of(other, mutant.expect) == check_of(parsed, mutant.expect) \
+            return settings(other.path) == settings(control) \
+                and other.check_deadlock == parsed.check_deadlock \
+                and set(parsed.invariants).issubset(other.invariants) \
+                and set(parsed.properties).issubset(other.properties) \
                 and all(set(other.sections.get(k, [])) == set(parsed.sections.get(k, [])) for k in ("CONSTRAINT", "SYMMETRY"))
 
         found = [(i, run, why) for i, (ran, run, why) in enumerate(self.ran) if same(tc.parse_cfg(ran))]
@@ -964,10 +967,12 @@ def run_mutant(rep: Report, spec_dir: Path, model: str, cfg: Path, out: Path, bu
         fact["detail"] = describe(res)
         if fact["observed"] != parsed.expect:
             fact["detail"] = f"expected {parsed.expect}, got: {describe(res)}"
-        elif res.exit_code == 0:
-            fact["detail"] += ", but TLC exited with status 0"
+        elif res.exit_code in (None, 0):
+            fact["detail"] += ", but TLC did not exit with a failure status"
         elif liveness:
             fact["detail"] += f", but it does not count: {liveness}"
+        elif not res.cex_states:
+            fact["detail"] += ", but TLC printed no counterexample states"
         elif kind == "invariant" and res.cex_states < 2:
             fact["detail"] += ": false in an initial state, so no step of the mutant breaks it"
         else:
@@ -1053,8 +1058,8 @@ def run_witness(rep: Report, spec_dir: Path, model: str, cfg: Path, out: Path, b
         fact["trace_length"] = res.cex_states
         if (kind, prop) != ("invariant", target):
             fact["detail"] = f"expected a violation of {target}, got: {describe(res)}"
-        elif res.exit_code == 0:
-            fact["detail"] = f"{describe(res)}, but TLC exited with status 0"
+        elif res.exit_code in (None, 0):
+            fact["detail"] = f"{describe(res)}, but TLC did not exit with a failure status"
         elif res.cex_states < 2:
             fact["detail"] = f"{goal} holds in an initial state, so the trace shows no journey"
         elif not (out / f"{stem}.cex.json").is_file():

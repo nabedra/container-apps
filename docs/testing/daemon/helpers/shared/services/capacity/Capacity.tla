@@ -427,9 +427,9 @@ NoDuplicateRequest ==
 \* in flight: demand growth requests the growth, not the covered part.
 NewRequest(r) == rst[r] = "none" /\ rst'[r] # "none"
 RequestOnlyForUncoveredDemand ==
-    [][\A r \in Ids : NewRequest(r) =>
-          /\ Short(rfor'[r])
-          /\ Cardinality(ShortSet) > Cardinality(InFlightSet)]_vars
+    \A r \in Ids : NewRequest(r) =>
+        /\ Short(rfor'[r])
+        /\ Cardinality(ShortSet) > Cardinality(InFlightSet)
 
 \* K03: acknowledge, fail and redelivery are idempotent: a request's state
 \* only moves forward (requested, acknowledged, then one terminal state that
@@ -464,7 +464,8 @@ ShortageEventuallyReissued ==
         (UncoveredShortage /\ nextId = n /\ Healthy) ~> (~UncoveredShortage \/ nextId > n \/ ~Healthy)
 
 
-RES021_NoDuplicateShortageCoverage == []NoDuplicateRequest /\ RequestOnlyForUncoveredDemand
+RES021_NoDuplicateShortageCoverage ==
+    [][NoDuplicateRequest' /\ RequestOnlyForUncoveredDemand]_vars
 RES023_MaxMachines == Cardinality(Counted) + Cardinality(InFlightSet) <= MaxMachines
 IDM014_OneMachinePerRequest == \A r \in Ids : Cardinality({m \in Machines : mreq[m]=r}) <= 1
 =============================================================================

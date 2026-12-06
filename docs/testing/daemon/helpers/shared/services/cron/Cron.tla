@@ -6,17 +6,18 @@ CONSTANTS Nodes, Clients, Policy, LastTick, MaxChanges, MaxCrashes, MaxDrift,
 
 Ticks == 1..LastTick
 NoNode == "none"
-NoProposal == [tick |-> 0, at |-> 0, source |-> NoNode, client |-> 0]
-Proposal == [tick: 0..LastTick, at: 0..(LastTick+1),
-             source: Nodes \cup {NoNode}, client: Clients \cup {0}]
+\* The slot distinguishes current, deposed and duplicate submissions. Apply
+\* uses the requested tick, and the worker guards distinguish the two clients.
+NoProposal == [tick |-> 0, client |-> 0]
+Proposal == [tick: 0..LastTick, client: Clients \cup {0}]
 States == {"absent","skipped","pending","running","unknown","cancelled","ended"}
 
 VARIABLES now, leader, stale, skew, changes, crashes, drifts, duplicates, losses,
-          outage, outages, paused, pauseCount, cursor, seen, run, stop, owner, launched,
+          outage, outages, paused, pauseCount, cursor, seen, run, stop, launched,
           activeProposal, staleProposal, duplicateProposal, lastDuringOutage
 clock == <<now, skew, drifts>>
 election == <<leader, stale, changes, crashes, outage, outages>>
-records == <<paused, pauseCount, cursor, seen, run, stop, owner, launched, lastDuringOutage>>
+records == <<paused, pauseCount, cursor, seen, run, stop, launched, lastDuringOutage>>
 channel == <<activeProposal, staleProposal, duplicateProposal, duplicates>>
 vars == <<clock, election, records, channel, losses>>
 
@@ -31,7 +32,7 @@ TypeOK ==
     /\ cursor \in 0..(LastTick+1) /\ lastDuringOutage \in 0..(LastTick+1)
     /\ seen \in [Ticks -> 0..(2+MaxChanges+MaxCrashes+MaxDuplicates)]
     /\ run \in [Ticks -> States] /\ stop \subseteq Ticks
-    /\ owner \in [Ticks -> Nodes \cup {NoNode}] /\ launched \subseteq Ticks
+    /\ launched \subseteq Ticks
     /\ activeProposal \in Proposal /\ staleProposal \in Proposal /\ duplicateProposal \in Proposal
 
 Init ==
@@ -40,7 +41,7 @@ Init ==
     /\ outage = FALSE /\ outages = 0 /\ losses = 0
     /\ paused = FALSE /\ pauseCount = 0 /\ cursor = 0 /\ lastDuringOutage = 0
     /\ seen = [i \in Ticks |-> 0] /\ run = [i \in Ticks |-> "absent"]
-    /\ owner = [i \in Ticks |-> NoNode] /\ launched = {} /\ stop = {}
+    /\ launched = {} /\ stop = {}
     /\ activeProposal = NoProposal /\ staleProposal = NoProposal
     /\ duplicateProposal = NoProposal /\ duplicates = 0
 
@@ -69,15 +70,14 @@ ClockDrift ==
 CronPass(c,i) ==
     /\ leader # NoNode /\ ~outage /\ activeProposal = NoProposal
     /\ CanPropose(i, Reading)
-    /\ activeProposal' = [tick |-> i, at |-> Reading, source |-> leader, client |-> c]
+    /\ activeProposal' = [tick |-> i, client |-> c]
     /\ UNCHANGED <<clock, election, records, staleProposal, duplicateProposal, duplicates, losses>>
 
 \* The deposed worker gets a stale proposal for a tick it could have read.
-\* A monotone cursor already rejected by apply is irrelevant until the next tick.
 DeposedCronPass(c,i) ==
     /\ stale # NoNode /\ staleProposal = NoProposal /\ i = Latest(Reading) /\ i \in Ticks
     /\ activeProposal # NoProposal /\ activeProposal.client # c
-    /\ staleProposal' = [tick |-> i, at |-> Reading, source |-> stale, client |-> c]
+    /\ staleProposal' = [tick |-> i, client |-> c]
     /\ UNCHANGED <<clock, election, records, activeProposal, duplicateProposal, duplicates, losses>>
 
 DuplicateProposal ==
@@ -114,7 +114,7 @@ QuorumRestored ==
     /\ outage
     /\ outage' = FALSE /\ lastDuringOutage' = Latest(now)
     /\ UNCHANGED <<clock, leader, stale, changes, crashes, outages, paused, pauseCount,
-                   cursor, seen, run, stop, owner, launched, channel, losses>>
+                   cursor, seen, run, stop, launched, channel, losses>>
 
 Outstanding(i) == run[i] \in {"pending","running","unknown"}
 Reported(i) == run[i] \in {"cancelled","ended"}
@@ -149,45 +149,46 @@ CommitOccurrence(slot) ==
     /\ staleProposal' = IF slot = 2 THEN NoProposal ELSE staleProposal
     /\ duplicateProposal' = IF slot = 3 THEN NoProposal ELSE duplicateProposal
     /\ ApplyOccurrence(p)
-    /\ UNCHANGED <<clock, election, paused, pauseCount, owner, launched, duplicates, losses, lastDuringOutage>>
+    /\ UNCHANGED <<clock, election, paused, pauseCount, launched, duplicates, losses, lastDuringOutage>>
 
-StartRun(i,m) ==
+StartRun(i) ==
     /\ leader # NoNode /\ ~outage /\ run[i] = "pending"
     /\ Mutant # "new_leader_ignores_unstarted" \/ changes+crashes = 0
     /\ Policy # "replace" \/ Mutant = "replace_no_wait" \/ OlderOutstanding(i) = {}
     /\ run' = [run EXCEPT ![i] = "running"]
-    /\ owner' = [owner EXCEPT ![i] = m]
     /\ launched' = launched \cup {i}
     /\ UNCHANGED <<clock, election, paused, pauseCount, cursor, seen, stop, channel, losses, lastDuringOutage>>
 
+\* The affected attempt is the loss observable in this model. Host identity
+\* does not enter the concurrency policy or the attempt-end confirmation.
 MachineLoss(i) ==
     /\ losses < MaxLoss /\ run[i] = "running"
     /\ run' = [run EXCEPT ![i] = "unknown"]
     /\ losses' = losses+1
-    /\ UNCHANGED <<clock, election, paused, pauseCount, cursor, seen, stop, owner, launched, channel, lastDuringOutage>>
+    /\ UNCHANGED <<clock, election, paused, pauseCount, cursor, seen, stop, launched, channel, lastDuringOutage>>
 
 ReportAttemptEnd(i) ==
     /\ Alive(i)
     /\ run' = [run EXCEPT ![i] = IF i \in stop THEN "cancelled" ELSE "ended"]
-    /\ UNCHANGED <<clock, election, paused, pauseCount, cursor, seen, stop, owner, launched, channel, losses, lastDuringOutage>>
+    /\ UNCHANGED <<clock, election, paused, pauseCount, cursor, seen, stop, launched, channel, losses, lastDuringOutage>>
 
 SetCronPaused ==
     /\ pauseCount < MaxPause /\ ~paused
     /\ paused' = TRUE /\ pauseCount' = pauseCount+1
-    /\ UNCHANGED <<clock, election, cursor, seen, run, stop, owner, launched, channel, losses, lastDuringOutage>>
+    /\ UNCHANGED <<clock, election, cursor, seen, run, stop, launched, channel, losses, lastDuringOutage>>
 
 SetCronResumed ==
     /\ paused
     /\ paused' = FALSE
     /\ cursor' = IF Mutant = "resume_keeps_cursor" THEN cursor ELSE Max(cursor,Latest(now))
-    /\ UNCHANGED <<clock, election, pauseCount, seen, run, stop, owner, launched, channel, losses, lastDuringOutage>>
+    /\ UNCHANGED <<clock, election, pauseCount, seen, run, stop, launched, channel, losses, lastDuringOutage>>
 
 Next ==
     \/ Tick \/ ClockDrift \/ LeaderChange \/ LeaderCrash \/ Elect \/ QuorumLoss \/ QuorumRestored
     \/ SetCronPaused \/ SetCronResumed \/ DuplicateProposal
     \/ \E c \in Clients, i \in Ticks : CronPass(c,i) \/ DeposedCronPass(c,i)
     \/ \E s \in 1..3 : CommitOccurrence(s)
-    \/ \E i \in Ticks : MachineLoss(i) \/ ReportAttemptEnd(i) \/ \E m \in Nodes : StartRun(i,m)
+    \/ \E i \in Ticks : MachineLoss(i) \/ ReportAttemptEnd(i) \/ StartRun(i)
     \/ UNCHANGED vars
 
 Spec == Init /\ [][Next]_vars
@@ -197,7 +198,7 @@ Fairness ==
     /\ WF_vars(Elect)
     /\ WF_vars(\E c \in Clients, i \in Ticks : CronPass(c,i))
     /\ \A s \in 1..3 : WF_vars(CommitOccurrence(s))
-    /\ \A i \in Ticks : WF_vars(\E m \in Nodes : StartRun(i,m))
+    /\ \A i \in Ticks : WF_vars(StartRun(i))
     /\ \A i \in Ticks : WF_vars(ReportAttemptEnd(i))
 
 LiveSpec == Spec /\ Fairness
@@ -208,12 +209,15 @@ FT031_DueOccurrenceEventuallyRecorded ==
     \A i \in Ticks : (now >= i /\ ~paused /\ ~outage) ~> (cursor >= i \/ outage \/ paused)
 REC021_RecordedOccurrenceStarted ==
     \A i \in Ticks : (run[i] = "pending") ~> (i \in launched \/ run[i] = "cancelled")
+AliveCount == Cardinality({i \in Ticks : Alive(i)})
 FT032_ForbidNeverOverlaps ==
-    /\ Cardinality({i \in Ticks : Alive(i)}) <= 1
-    /\ [][\A i,j \in Ticks : (run[i] = "unknown" /\ i # j /\ seen'[j] > seen[j]) => run'[j] = "skipped"]_vars
+    [][ /\ AliveCount' <= 1
+        /\ \A i,j \in Ticks : (run[i] = "unknown" /\ i # j /\ seen'[j] > seen[j]) => run'[j] = "skipped"
+      ]_vars
 COR100_ReplaceStopsBeforeStart ==
-    /\ Cardinality({i \in Ticks : Alive(i)}) <= 1
-    /\ [][\A i \in launched' \ launched : \A j \in stop : Reported(j)]_vars
+    [][ /\ AliveCount' <= 1
+        /\ \A i \in launched' \ launched : \A j \in stop : Reported(j)
+      ]_vars
 COR102_NoOccurrenceWhilePaused ==
     [][ /\ paused => seen' = seen
         /\ paused /\ ~paused' => cursor' >= Latest(now)]_vars

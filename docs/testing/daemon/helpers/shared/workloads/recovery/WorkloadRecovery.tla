@@ -32,7 +32,7 @@ TypeOK ==
                   expires : BOOLEAN, valid : BOOLEAN, wall : 0..2]
   /\ network \in [cut : SUBSET Machines, quorum : BOOLEAN]
   /\ used \in [Keys -> Nat]
-  /\ bad \subseteq {"early","clock","move"}
+  /\ bad \subseteq {"early","clock"}
 
 CrashMachine ==
   /\ db.origin \notin runtime.down /\ used["crash"] < CrashBudget
@@ -133,10 +133,10 @@ StartFailure ==
   /\ Spend("failure")
   /\ UNCHANGED <<db,leader,network,bad>>
 ApplyFailed(m) ==
+  /\ Mutant = "realloc_on_failed"
   /\ runtime.failed /\ m \in OtherNodes /\ db.owners={db.origin}
   /\ db' = [db EXCEPT !.owners = {m}]
-  /\ bad' = bad \cup {"move"}
-  /\ UNCHANGED <<runtime,leader,network,used>>
+  /\ UNCHANGED <<runtime,leader,network,used,bad>>
 ReconcileStart(m) ==
   /\ m \in db.owners /\ m \notin runtime.running /\ Connected(m)
   /\ (Mutant # "no_start_retry" \/ ~runtime.failed)
@@ -160,7 +160,7 @@ LiveSpec == Spec /\ WF_vars(NoticeStillUnreachable) /\ WF_vars(TickUnreachableTi
                  /\ WF_vars(ExpireUnreachableTimer) /\ WF_vars(ApplyUnreachable) /\ WF_vars(ReallocateOne)
                  /\ (\A m \in Machines : WF_vars(ReconcileStart(m)) /\ WF_vars(RemoveStale(m)))
 FT010_FailedStartEventuallyRetried == runtime.failed ~> (db.origin \in runtime.running)
-FT011_FailureNeverMovesAllocation == "move" \notin bad
+FT011_FailureNeverMovesAllocation == db.owners = {db.origin}
 FT018_ReallocateOnlyWhenCommittedUnreachable == "early" \notin bad /\ (db.owners \cap OtherNodes # {} => db.unreachable)
 FT019_LostStatelessReallocated ==
   (<>[](db.origin \in runtime.down /\ Quorum)) => ((used["crash"]>0) ~> (runtime.running \cap OtherNodes # {}))
