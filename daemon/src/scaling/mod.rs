@@ -21,10 +21,11 @@
 //! from the start of its term before its first change, so a leader change never shortens it.
 //! `idle_timeout` is not acted on (wake from zero is deferred past 1.0.0).
 //!
-//! Machine autoscaling requests (NOT SHIPPED in this module): [`capacity_pass`] proposes
-//! nothing. The plan's rule "Capacity requests" needs committed request records (state,
-//! deadline, the shortage each names, a single-use join token) and their checks in `apply`,
-//! which no `Command` or table carries yet. It is first in the cut order.
+//! Machine autoscaling requests: [`capacity`] (rule "Capacity requests", spec
+//! `specs/capacity`).
+
+pub mod capacity;
+pub use capacity::{CapacityTask, capacity_pass};
 
 use crate::leader::{LeaderContext, LeaderTask};
 use crate::state::ClusterSnapshot;
@@ -167,19 +168,6 @@ pub fn autoscale(
     out
 }
 
-/// Capacity events for machine autoscaling groups. NOT SHIPPED: proposes nothing (see the
-/// module header); `capacity.required` is still emitted by the scheduler.
-pub fn capacity_pass(snap: &ClusterSnapshot, now: Millis) -> Vec<Command> {
-    let _ = (snap, now);
-    Vec::new()
-}
-
-/// The error the API returns for machine autoscaling requests while they are not shipped
-/// (`cluster.autoscaling.requests.*`).
-pub fn capacity_unavailable() -> Error {
-    Error::unavailable("machine autoscaling requests are not shipped in this release")
-}
-
 /// Leader task running [`autoscale`] every `autoscale_interval`.
 #[derive(Default)]
 pub struct AutoscaleTask {
@@ -227,23 +215,6 @@ impl LeaderTask for AutoscaleTask {
                 tracing::debug!(error = %e, "autoscale proposal rejected by apply");
             }
         }
-        Ok(())
-    }
-}
-
-/// Leader task for machine autoscaling. NOT SHIPPED: ticks [`capacity_pass`], which
-/// proposes nothing.
-pub struct CapacityTask;
-
-#[async_trait]
-impl LeaderTask for CapacityTask {
-    fn name(&self) -> &'static str {
-        "capacity"
-    }
-    fn interval(&self, cfg: &crate::NodeConfig) -> Duration {
-        cfg.capacity_interval
-    }
-    async fn tick(&mut self, _ctx: &LeaderContext) -> Result<()> {
         Ok(())
     }
 }

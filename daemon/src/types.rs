@@ -334,6 +334,9 @@ pub enum Command {
     },
     // A: extend here (backup/restore, cluster settings)
     // C: extend here (job cancel, autoscaling requests)
+    Capacity {
+        op: crate::state::CapacityCommand,
+    },
     // F: extend here
 }
 

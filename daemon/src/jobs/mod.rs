@@ -220,7 +220,12 @@ pub fn cron_pass(snap: &ClusterSnapshot, now: Millis) -> Vec<Command> {
 
 /// CPU millicores and memory bytes a job asks for (requests, else the simple form).
 fn job_request(job: &Job) -> (u64, u64) {
-    let Some(r) = &job.resources else {
+    resources_request(job.resources.as_ref())
+}
+
+/// CPU millicores and memory bytes of a `Resources` (requests, else the simple form).
+pub(crate) fn resources_request(r: Option<&Resources>) -> (u64, u64) {
+    let Some(r) = r else {
         return (0, 0);
     };
     let cpu = r
@@ -256,6 +261,18 @@ fn place(snap: &ClusterSnapshot, app: &str, job: &Job) -> Option<MachineId> {
         .find(|a| a.name == app)
         .map(|a| a.placement.clone())
         .unwrap_or_default();
+    best_machine(snap, app, &placement, cpu, mem)
+}
+
+/// The eligible machine with the most free CPU that has room for `cpu`/`mem` under
+/// `placement` (cells, selector, isolation, pod addresses). Shared with the capacity pass.
+pub(crate) fn best_machine(
+    snap: &ClusterSnapshot,
+    app: &str,
+    placement: &Placement,
+    cpu: u64,
+    mem: u64,
+) -> Option<MachineId> {
     let isolated_apps: Vec<&str> = snap
         .apps
         .iter()
