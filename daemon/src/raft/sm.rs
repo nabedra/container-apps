@@ -97,10 +97,22 @@ impl StateMachine {
         self.dir.join("snapshot.db")
     }
 
+    /// Both records in one transaction: one disk sync per applied batch, not two.
     async fn persist_position(&self, inner: &SmInner) -> io::Result<()> {
-        self.log.put_meta(META_SM_APPLIED, &inner.applied).await?;
+        let applied = serde_json::to_vec(&inner.applied).map_err(io_err)?;
+        let membership = serde_json::to_vec(&inner.membership).map_err(io_err)?;
         self.log
-            .put_meta(META_SM_MEMBERSHIP, &inner.membership)
+            .with(move |c| {
+                let tx = c.transaction()?;
+                for (key, value) in [(META_SM_APPLIED, applied), (META_SM_MEMBERSHIP, membership)] {
+                    tx.execute(
+                        "INSERT INTO meta (key, value) VALUES (?1, ?2)
+                         ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+                        rusqlite::params![key, value],
+                    )?;
+                }
+                tx.commit()
+            })
             .await
     }
 }

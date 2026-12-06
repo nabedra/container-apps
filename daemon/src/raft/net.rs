@@ -1,11 +1,23 @@
 //! Raft RPC over the peer API: one JSON envelope per call, `POST /peer/v1/raft`, sent with
-//! the machine certificate through [`crate::api::client::Client`]. The receiving side is
-//! [`super::RaftHandle::handle_rpc`], which the peer router calls after verifying the cluster
-//! certificate; it accepts a message only when the authenticated caller is the sender the
-//! message names (the leader or candidate in its vote).
+//! the machine certificate over a [`Pool`] of persistent HTTP/1.1 connections. The receiving
+//! side is [`super::RaftHandle::handle_rpc`], which the peer router calls after verifying the
+//! cluster certificate; it accepts a message only when the authenticated caller is the sender
+//! the message names (the leader or candidate in its vote).
+//!
+//! Why a pool: OpenRaft bounds every heartbeat by the heartbeat interval itself. A fresh TCP
+//! and TLS handshake per RPC does not fit in that budget under load, so heartbeats failed,
+//! followers heard nothing while the log was idle, and the cluster kept electing new
+//! leaders. Connections are now reused; each RPC holds one connection exclusively (HTTP/1.1
+//! has one request in flight per connection), so a heartbeat never waits behind a snapshot
+//! or a large append: it takes another idle connection or dials one. A dial runs in its own
+//! task under [`crate::api::client::CONNECT_TIMEOUT`]; if the RPC that asked for it gives up
+//! first, the finished connection is kept for the next RPC instead of being thrown away.
 
 use super::TypeConfig;
 use super::sm::{Snapshot, SnapshotBytes};
+use bytes::Bytes;
+use http_body_util::{BodyExt, Full, Limited};
+use hyper::client::conn::http1::SendRequest;
 use openraft::BasicNode;
 use openraft::error::{RPCError, ReplicationClosed, StreamingError, Unreachable};
 use openraft::network::{RPCOption, RaftNetworkFactory, RaftNetworkV2};
@@ -14,9 +26,24 @@ use openraft::raft::{
     VoteResponse,
 };
 use openraft::type_config::alias::{LogIdOf, SnapshotMetaOf, VoteOf};
+use std::collections::HashMap;
 use std::future::Future;
 use std::net::SocketAddr;
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
+use std::time::{Duration, Instant};
+
+/// Idle connections kept per peer address. A peer sees at most a replication stream, a
+/// heartbeat, a vote and a read index at once, plus the proposals a member forwards.
+const MAX_IDLE_PER_PEER: usize = 8;
+/// Dials in flight per peer address; a further RPC waits for one of them (or for an idle
+/// connection), within its own timeout, rather than opening yet another socket.
+const MAX_DIALS_PER_PEER: usize = 2;
+/// How often an RPC waiting for a connection looks again.
+const DIAL_WAIT: Duration = Duration::from_millis(5);
+/// An idle connection older than this is closed rather than reused.
+const IDLE_FOR: Duration = Duration::from_secs(60);
+/// Largest Raft or forward answer read back (answers are small; snapshots go the other way).
+const MAX_ANSWER: usize = 16 << 20;
 
 pub(crate) const RAFT_PATH: &str = "/peer/v1/raft";
 pub(crate) const PROPOSE_PATH: &str = "/peer/v1/propose";
@@ -59,51 +86,244 @@ pub(crate) struct ForwardRequest {
 #[derive(Clone)]
 pub struct Network {
     pub(crate) me: u64,
-    pub(crate) tls: Arc<rustls::ClientConfig>,
-    /// Source IP of outgoing peer sockets (`cfg.listen`'s IP when specific).
-    pub(crate) bind: Option<std::net::IpAddr>,
-    /// Lower bound of one RPC's own timeout. Openraft hands append RPCs a TTL equal to the
-    /// heartbeat interval, which is shorter than a fresh TLS connection takes to set up (each
-    /// RPC dials anew); heartbeats stay bounded by openraft's own timer.
-    pub(crate) rpc_floor: std::time::Duration,
+    /// Persistent connections to the other group members (and to the leader for forwards
+    /// and read indexes). Shared by every client OpenRaft creates.
+    pub(crate) pool: Arc<Pool>,
+    /// Lower bound of one RPC's own timeout (OpenRaft hands append RPCs a TTL equal to the
+    /// heartbeat interval). Heartbeats stay bounded by OpenRaft's own timer.
+    pub(crate) rpc_floor: Duration,
 }
 
-impl Network {
-    pub(crate) fn client(&self, addr: SocketAddr) -> crate::api::client::Client {
-        peer_client(&self.tls, addr, self.bind)
+/// How a pooled call failed.
+pub(crate) enum CallError {
+    /// The request never left this machine (the dial failed, or every reusable connection
+    /// was closed before the request was written): nothing happened on the peer.
+    NotSent(crate::Error),
+    /// The request was written; the answer was lost.
+    Lost(crate::Error),
+    /// The peer answered with an error body.
+    Answered(crate::Error),
+}
+
+impl CallError {
+    pub(crate) fn into_error(self) -> crate::Error {
+        match self {
+            CallError::NotSent(e) | CallError::Lost(e) | CallError::Answered(e) => e,
+        }
     }
 }
 
-pub(crate) fn peer_client(
-    tls: &Arc<rustls::ClientConfig>,
-    addr: SocketAddr,
+type Sender = SendRequest<Full<Bytes>>;
+
+#[derive(Default)]
+struct PoolState {
+    idle: HashMap<SocketAddr, Vec<(Sender, Instant)>>,
+    dialing: HashMap<SocketAddr, usize>,
+}
+
+/// Keep-alive HTTP/1.1 connections over mutual TLS to peer daemons, a few per address.
+pub(crate) struct Pool {
+    tls: Arc<rustls::ClientConfig>,
+    /// Source IP of outgoing peer sockets (`cfg.listen`'s IP when specific).
     bind: Option<std::net::IpAddr>,
-) -> crate::api::client::Client {
-    crate::api::client::Client {
-        endpoint: crate::api::client::Endpoint::Tls {
-            addr,
-            server_name: crate::auth::PEER_SERVER_NAME.to_string(),
-        },
-        token: None,
-        tls: Some(tls.clone()),
-        bind,
+    state: Mutex<PoolState>,
+}
+
+impl Pool {
+    pub(crate) fn new(tls: Arc<rustls::ClientConfig>, bind: Option<std::net::IpAddr>) -> Arc<Pool> {
+        Arc::new(Pool {
+            tls,
+            bind,
+            state: Mutex::new(PoolState::default()),
+        })
+    }
+
+    fn take_idle(&self, addr: SocketAddr) -> Option<Sender> {
+        let mut st = self.state.lock().ok()?;
+        let list = st.idle.get_mut(&addr)?;
+        let mut found = None;
+        while let Some((s, since)) = list.pop() {
+            if !s.is_closed() && since.elapsed() < IDLE_FOR {
+                found = Some(s);
+                break;
+            }
+        }
+        if list.is_empty() {
+            st.idle.remove(&addr);
+        }
+        found
+    }
+
+    fn put(&self, addr: SocketAddr, s: Sender) {
+        if s.is_closed() {
+            return;
+        }
+        if let Ok(mut st) = self.state.lock() {
+            let list = st.idle.entry(addr).or_default();
+            list.retain(|(s, at)| !s.is_closed() && at.elapsed() < IDLE_FOR);
+            if list.len() < MAX_IDLE_PER_PEER {
+                list.push((s, Instant::now()));
+            }
+        }
+    }
+
+    /// Dials in a task of its own: a caller that gives up early leaves the connection to the
+    /// pool, so the next RPC finds it ready. `Ok(None)`: enough dials to `addr` are in flight
+    /// already; the caller waits for one of them (or an idle connection) instead.
+    async fn dial(self: &Arc<Self>, addr: SocketAddr) -> crate::Result<Option<Sender>> {
+        {
+            let mut st = self
+                .state
+                .lock()
+                .map_err(|_| crate::Error::internal("raft pool lock poisoned"))?;
+            let n = st.dialing.entry(addr).or_insert(0);
+            if *n >= MAX_DIALS_PER_PEER {
+                return Ok(None);
+            }
+            *n += 1;
+        }
+        let (tx, rx) = tokio::sync::oneshot::channel();
+        let pool = self.clone();
+        tokio::spawn(async move {
+            let r = tokio::time::timeout(crate::api::client::CONNECT_TIMEOUT, pool.connect(addr))
+                .await
+                .unwrap_or_else(|_| {
+                    Err(crate::Error::unavailable(format!(
+                        "connecting to {addr}: timed out"
+                    )))
+                });
+            if let Ok(mut st) = pool.state.lock() {
+                if let Some(n) = st.dialing.get_mut(&addr) {
+                    *n = n.saturating_sub(1);
+                    if *n == 0 {
+                        st.dialing.remove(&addr);
+                    }
+                }
+            }
+            if let Err(Ok(s)) = tx.send(r) {
+                pool.put(addr, s);
+            }
+        });
+        rx.await
+            .unwrap_or_else(|_| Err(crate::Error::unavailable("dial task ended")))
+            .map(Some)
+    }
+
+    async fn connect(&self, addr: SocketAddr) -> crate::Result<Sender> {
+        let tcp = crate::api::client::connect_tcp(self.bind, addr)
+            .await
+            .map_err(|e| crate::Error::unavailable(format!("connecting to {addr}: {e}")))?;
+        let _ = tcp.set_nodelay(true);
+        let name =
+            rustls::pki_types::ServerName::try_from(crate::auth::PEER_SERVER_NAME.to_string())
+                .map_err(|_| crate::Error::internal("bad peer server name"))?;
+        let tls = tokio_rustls::TlsConnector::from(self.tls.clone())
+            .connect(name, tcp)
+            .await
+            .map_err(|e| crate::Error::unavailable(format!("connecting to {addr}: {e}")))?;
+        let (sender, conn) =
+            hyper::client::conn::http1::handshake(hyper_util::rt::TokioIo::new(tls))
+                .await
+                .map_err(|e| crate::Error::unavailable(format!("http handshake: {e}")))?;
+        tokio::spawn(async move {
+            if let Err(e) = conn.await {
+                tracing::debug!(error = %e, "raft peer connection closed");
+            }
+        });
+        Ok(sender)
+    }
+
+    /// `POST path` with a JSON body; the answer's bytes on success. Not bounded in time: the
+    /// caller wraps it (an abandoned call drops its connection, never reuses it).
+    pub(crate) async fn post(
+        self: &Arc<Self>,
+        addr: SocketAddr,
+        path: &'static str,
+        body: Bytes,
+    ) -> Result<Bytes, CallError> {
+        loop {
+            let (mut sender, reused) = match self.take_idle(addr) {
+                Some(s) => (s, true),
+                None => match self.dial(addr).await.map_err(CallError::NotSent)? {
+                    Some(s) => (s, false),
+                    None => {
+                        tokio::time::sleep(DIAL_WAIT).await;
+                        continue;
+                    }
+                },
+            };
+            if let Err(e) = sender.ready().await {
+                if reused {
+                    continue; // closed while idle: try the next one, then a fresh dial
+                }
+                return Err(CallError::NotSent(crate::Error::unavailable(format!(
+                    "connection to {addr}: {e}"
+                ))));
+            }
+            let req = hyper::Request::builder()
+                .method(hyper::Method::POST)
+                .uri(path)
+                .header(
+                    hyper::header::HOST,
+                    format!("{}:{}", crate::auth::PEER_SERVER_NAME, addr.port()),
+                )
+                .header(hyper::header::CONTENT_TYPE, "application/json")
+                .header(hyper::header::ACCEPT, "application/json")
+                .body(Full::new(body.clone()))
+                .map_err(|e| CallError::NotSent(crate::Error::internal(format!("request: {e}"))))?;
+            match sender.try_send_request(req).await {
+                Ok(resp) => {
+                    let status = resp.status();
+                    let bytes = Limited::new(resp.into_body(), MAX_ANSWER)
+                        .collect()
+                        .await
+                        .map_err(|e| {
+                            CallError::Lost(crate::Error::unavailable(format!(
+                                "{path} answer from {addr}: {e}"
+                            )))
+                        })?
+                        .to_bytes();
+                    self.put(addr, sender);
+                    if !status.is_success() {
+                        return Err(CallError::Answered(crate::api::client::decode_error(
+                            status.as_u16(),
+                            &bytes,
+                        )));
+                    }
+                    return Ok(bytes);
+                }
+                Err(mut e) => {
+                    if e.take_message().is_some() {
+                        if reused {
+                            continue; // never written: retry on another connection
+                        }
+                        return Err(CallError::NotSent(crate::Error::unavailable(format!(
+                            "{path} to {addr}: {}",
+                            e.error()
+                        ))));
+                    }
+                    return Err(CallError::Lost(crate::Error::unavailable(format!(
+                        "{path} to {addr}: {}",
+                        e.error()
+                    ))));
+                }
+            }
+        }
     }
 }
 
 /// Sends one envelope and decodes the reply, bounded by `ttl`.
 pub(crate) async fn call(
-    client: &crate::api::client::Client,
+    pool: &Arc<Pool>,
+    addr: SocketAddr,
     envelope: &Envelope,
-    ttl: std::time::Duration,
+    ttl: Duration,
 ) -> crate::Result<RpcResponse> {
-    let body = serde_json::to_value(envelope)?;
-    match tokio::time::timeout(
-        ttl,
-        client.request::<RpcResponse>("POST", RAFT_PATH, Some(&body), &[]),
-    )
-    .await
-    {
-        Ok(r) => r,
+    let body = Bytes::from(serde_json::to_vec(envelope)?);
+    match tokio::time::timeout(ttl, pool.post(addr, RAFT_PATH, body)).await {
+        Ok(Ok(bytes)) => serde_json::from_slice(&bytes)
+            .map_err(|e| crate::Error::unavailable(format!("undecodable raft answer: {e}"))),
+        Ok(Err(e)) => Err(e.into_error()),
         Err(_) => Err(crate::Error::unavailable("raft rpc timed out")),
     }
 }
@@ -137,7 +357,7 @@ impl Peer {
             body,
         };
         let ttl = option.soft_ttl().max(self.network.rpc_floor);
-        call(&self.network.client(addr), &envelope, ttl)
+        call(&self.network.pool, addr, &envelope, ttl)
             .await
             .map_err(|e| e.to_string())
     }

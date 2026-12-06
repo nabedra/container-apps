@@ -562,6 +562,13 @@ pub async fn daemon(_g: &Global, config: Option<std::path::PathBuf>) -> Result<(
                 }
                 return Ok(());
             }
+            Some(crate::Lifecycle::Failed) => {
+                // The Raft core died: exit non-zero so systemd restarts the daemon from disk.
+                node.shutdown().await;
+                return Err(crate::Error::internal(
+                    "the raft core stopped on a fatal error; exiting for a restart",
+                ));
+            }
             Some(crate::Lifecycle::Running) => {}
         }
     }

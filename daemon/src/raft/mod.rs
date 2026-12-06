@@ -102,6 +102,8 @@ struct RaftInner {
     network: net::Network,
     store: crate::state::StateStore,
     leader_tx: watch::Sender<Option<LeaderInfo>>,
+    /// Set once when the Raft core stopped on its own (a fatal storage or apply error).
+    failed_tx: watch::Sender<bool>,
     /// Membership changes run one at a time and are re-checked against the effective
     /// configuration under this lock (Membership spec: commit-time re-check).
     membership_lock: tokio::sync::Mutex<()>,
@@ -153,8 +155,10 @@ impl RaftHandle {
         let machine = StateMachine::open(store.clone(), log.clone(), cfg.data_dir.clone()).await?;
         let network = net::Network {
             me: id.0,
-            tls: tls.client.clone(),
-            bind: crate::api::client::listen_bind(cfg.listen),
+            pool: net::Pool::new(
+                tls.client.clone(),
+                crate::api::client::listen_bind(cfg.listen),
+            ),
             rpc_floor: cfg.election_timeout_min,
         };
         let config = openraft::Config {
@@ -189,6 +193,7 @@ impl RaftHandle {
                 .map_err(|e| Error::internal(format!("raft initialize: {e}")))?;
         }
         let (leader_tx, _) = watch::channel(None);
+        let (failed_tx, _) = watch::channel(false);
         let inner = Arc::new(RaftInner {
             raft,
             cfg,
@@ -196,6 +201,7 @@ impl RaftHandle {
             network,
             store,
             leader_tx,
+            failed_tx,
             membership_lock: tokio::sync::Mutex::new(()),
             watcher: std::sync::Mutex::new(None),
         });
@@ -250,30 +256,75 @@ impl RaftHandle {
         command: Command,
         idempotency: Option<IdempotencyKey>,
     ) -> Result<Response> {
-        let wait = self.inner.cfg.election_timeout_max * 2;
-        let leader = self
-            .wait_leader(wait)
-            .await
-            .ok_or_else(|| Error::unavailable("no leader"))?;
-        if leader.is_self {
-            let entry = Entry {
-                at: now_ms(),
-                idempotency: idempotency.clone(),
-                command: command.clone(),
+        // A proposal that arrives during an election waits for the new leader, within its
+        // own budget, rather than failing at once. A retry happens only when nothing was
+        // proposed: the node refused as not the leader (wait for the next one), or it could
+        // not be reached at all (try again shortly; this node's view of the leader changes
+        // once an election ran).
+        let deadline = tokio::time::Instant::now() + self.leader_wait();
+        let mut refused: Option<(MachineId, u64)> = None;
+        loop {
+            let leader = self
+                .wait_leader_until(deadline, refused)
+                .await
+                .ok_or_else(|| Error::unavailable("no leader"))?;
+            let result = if leader.is_self {
+                let entry = Entry {
+                    at: now_ms(),
+                    idempotency: idempotency.clone(),
+                    command: command.clone(),
+                };
+                self.write_entry(entry).await
+            } else {
+                self.forward(leader.addr, command.clone(), idempotency.clone())
+                    .await
             };
-            match self.write_entry(entry).await {
-                Err(e) if is_not_leader(&e) => {}
+            match result {
+                Err(e) if is_not_leader(&e) => refused = Some((leader.id, leader.term)),
+                Err(e) if is_unreachable(&e) && tokio::time::Instant::now() < deadline => {
+                    tokio::time::sleep_until(
+                        deadline.min(tokio::time::Instant::now() + RETRY_PAUSE),
+                    )
+                    .await;
+                }
+                Err(e) if is_unreachable(&e) => return Err(Error::unavailable("no leader")),
                 other => return other,
             }
-            // Lost leadership before appending: forward to whoever leads now.
-            let leader = self
-                .wait_leader(wait)
-                .await
-                .filter(|l| !l.is_self)
-                .ok_or_else(|| Error::unavailable("no leader"))?;
-            return self.forward(leader.addr, command, idempotency).await;
         }
-        self.forward(leader.addr, command, idempotency).await
+    }
+
+    /// How long a request waits for a leader to be known: an election normally settles
+    /// within two election timeouts; a busy cluster may need a few rounds, bounded by the
+    /// proposal budget.
+    fn leader_wait(&self) -> Duration {
+        self.inner
+            .cfg
+            .propose_timeout
+            .max(self.inner.cfg.election_timeout_max * 2)
+    }
+
+    /// The leader as this node sees it, waiting until `deadline` for one. `refused` (id and
+    /// term) is skipped, so a leader that just refused or could not be reached is tried again
+    /// only after the leadership changed.
+    async fn wait_leader_until(
+        &self,
+        deadline: tokio::time::Instant,
+        refused: Option<(MachineId, u64)>,
+    ) -> Option<LeaderInfo> {
+        let mut rx = self.inner.leader_tx.subscribe();
+        let wait = async {
+            loop {
+                if let Some(l) = rx.borrow_and_update().clone() {
+                    if refused != Some((l.id, l.term)) {
+                        return Some(l);
+                    }
+                }
+                if rx.changed().await.is_err() {
+                    return None;
+                }
+            }
+        };
+        tokio::time::timeout_at(deadline, wait).await.ok().flatten()
     }
 
     async fn forward(
@@ -282,25 +333,30 @@ impl RaftHandle {
         command: Command,
         idempotency: Option<IdempotencyKey>,
     ) -> Result<Response> {
-        let body = serde_json::to_value(net::ForwardRequest {
+        let body = bytes::Bytes::from(serde_json::to_vec(&net::ForwardRequest {
             command,
             idempotency,
-        })?;
-        let client = self.inner.network.client(addr);
-        let call = client.request::<Response>("POST", net::PROPOSE_PATH, Some(&body), &[]);
+        })?);
+        let call = self.inner.network.pool.post(addr, net::PROPOSE_PATH, body);
         // The leader bounds its own write by `propose_timeout`; allow one round trip more.
         let limit = self.inner.cfg.propose_timeout + self.inner.cfg.election_timeout_max;
         match tokio::time::timeout(limit, call).await {
             Err(_) => Err(Error::unknown_outcome("forwarded proposal timed out")),
-            Ok(Ok(resp)) => Ok(resp),
-            Ok(Err(e)) if is_not_leader(&e) => Err(e),
-            // Anything else from the transport may have happened after the leader received
-            // the proposal: the outcome is unknown.
-            Ok(Err(e)) if e.code == ErrorCode::Unavailable => Err(Error::unknown_outcome(format!(
-                "forwarding failed: {}",
+            Ok(Ok(bytes)) => serde_json::from_slice::<Response>(&bytes).map_err(|e| {
+                Error::unknown_outcome(format!("undecodable answer to a forwarded proposal: {e}"))
+            }),
+            // Never written: nothing was proposed; the caller may wait for another leader.
+            Ok(Err(net::CallError::NotSent(e))) => Err(Error::unavailable(format!(
+                "{LEADER_UNREACHABLE}: {}",
                 e.message
             ))),
-            Ok(Err(e)) => Err(e),
+            Ok(Err(net::CallError::Answered(e))) if is_not_leader(&e) => Err(e),
+            Ok(Err(net::CallError::Answered(e))) if e.code != ErrorCode::Unavailable => Err(e),
+            // Anything else may have happened after the leader received the proposal: the
+            // outcome is unknown.
+            Ok(Err(net::CallError::Answered(e) | net::CallError::Lost(e))) => Err(
+                Error::unknown_outcome(format!("forwarding failed: {}", e.message)),
+            ),
         }
     }
 
@@ -323,6 +379,11 @@ impl RaftHandle {
         self.inner.leader_tx.subscribe()
     }
 
+    /// Turns true when the Raft core stopped on its own (fatal storage or apply error).
+    pub fn failed(&self) -> watch::Receiver<bool> {
+        self.inner.failed_tx.subscribe()
+    }
+
     async fn leader_read_index(&self) -> Result<u64> {
         let fut = self.inner.raft.ensure_linearizable(ReadPolicy::ReadIndex);
         match tokio::time::timeout(self.inner.cfg.propose_timeout, fut).await {
@@ -334,27 +395,53 @@ impl RaftHandle {
 
     /// Linearizable read barrier (ReadIndex) before serving a read from `StateReader`.
     pub async fn read_barrier(&self) -> Result<()> {
-        let leader = self
-            .wait_leader(self.inner.cfg.election_timeout_max * 2)
-            .await
-            .ok_or_else(|| Error::unavailable("no leader"))?;
-        let index = if leader.is_self {
-            self.leader_read_index().await?
-        } else {
-            let env = net::Envelope {
-                from: self.inner.me,
-                to: leader.id.0,
-                body: net::RpcRequest::ReadIndex,
+        // Like `propose`: a read during an election waits for the new leader within its
+        // budget. Retrying a read index is always safe.
+        let deadline = tokio::time::Instant::now() + self.leader_wait();
+        let mut refused: Option<(MachineId, u64)> = None;
+        let index = loop {
+            let leader = self
+                .wait_leader_until(deadline, refused)
+                .await
+                .ok_or_else(|| Error::unavailable("no leader"))?;
+            let r = if leader.is_self {
+                self.leader_read_index().await
+            } else {
+                let env = net::Envelope {
+                    from: self.inner.me,
+                    to: leader.id.0,
+                    body: net::RpcRequest::ReadIndex,
+                };
+                match net::call(
+                    &self.inner.network.pool,
+                    leader.addr,
+                    &env,
+                    self.inner.cfg.propose_timeout,
+                )
+                .await
+                {
+                    Ok(net::RpcResponse::ReadIndex(i)) => Ok(i),
+                    Ok(_) => Err(Error::unavailable("bad read index reply")),
+                    Err(e) => Err(e),
+                }
             };
-            match net::call(
-                &self.inner.network.client(leader.addr),
-                &env,
-                self.inner.cfg.propose_timeout,
-            )
-            .await?
-            {
-                net::RpcResponse::ReadIndex(i) => i,
-                _ => return Err(Error::unavailable("bad read index reply")),
+            match r {
+                Ok(i) => break i,
+                Err(e) if is_not_leader(&e) && tokio::time::Instant::now() < deadline => {
+                    refused = Some((leader.id, leader.term));
+                }
+                // Transport trouble or a slow quorum: ask again shortly (the leader as this
+                // node sees it changes once an election ran).
+                Err(e)
+                    if e.code == ErrorCode::Unavailable
+                        && tokio::time::Instant::now() < deadline =>
+                {
+                    tokio::time::sleep_until(
+                        deadline.min(tokio::time::Instant::now() + RETRY_PAUSE),
+                    )
+                    .await;
+                }
+                Err(e) => return Err(e),
             }
         };
         // Wait until this node has applied up to the read index.
@@ -556,6 +643,15 @@ impl RaftHandle {
     }
 }
 
+/// The leader this node knows could not be reached and nothing was sent to it.
+const LEADER_UNREACHABLE: &str = "leader unreachable";
+/// Pause before asking an unreachable leader again.
+const RETRY_PAUSE: Duration = Duration::from_millis(100);
+
+fn is_unreachable(e: &Error) -> bool {
+    e.code == ErrorCode::Unavailable && e.message.starts_with(LEADER_UNREACHABLE)
+}
+
 fn is_not_leader(e: &Error) -> bool {
     e.code == ErrorCode::Unavailable && e.message.starts_with(NOT_LEADER)
 }
@@ -604,24 +700,44 @@ async fn watch_metrics(inner: std::sync::Weak<RaftInner>) {
         None => return,
     };
     loop {
-        let info = leader_from(&rx.borrow_watched(), me);
-        match inner.upgrade() {
-            Some(i) => {
-                i.leader_tx.send_if_modified(|cur| {
-                    if *cur != info {
-                        *cur = info;
-                        true
-                    } else {
-                        false
-                    }
-                });
-            }
-            None => return,
+        let (info, fatal) = {
+            let m = rx.borrow_watched();
+            (
+                leader_from(&m, me),
+                m.running_state.as_ref().err().map(|e| e.to_string()),
+            )
+        };
+        let Some(i) = inner.upgrade() else { return };
+        if let Some(e) = fatal {
+            core_stopped(&i, &e);
+            return;
         }
+        i.leader_tx.send_if_modified(|cur| {
+            if *cur != info {
+                *cur = info;
+                true
+            } else {
+                false
+            }
+        });
+        drop(i);
         if rx.changed().await.is_err() {
+            // The core is gone without our shutdown (which stops this watcher first).
+            if let Some(i) = inner.upgrade() {
+                core_stopped(&i, "the raft core stopped");
+            }
             return;
         }
     }
+}
+
+/// A Raft core that died must not leave a node that looks alive: nobody is leader as far as
+/// this node knows (proposals answer `unavailable`), and [`RaftHandle::failed`] tells the
+/// node to stop so the process can be restarted from disk.
+fn core_stopped(i: &RaftInner, why: &str) {
+    tracing::error!(error = %why, "the raft core stopped; this node stops");
+    i.leader_tx.send_replace(None);
+    i.failed_tx.send_replace(true);
 }
 
 #[allow(unused)]

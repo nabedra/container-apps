@@ -59,8 +59,10 @@ pub fn reconcile(snap: &ClusterSnapshot, now: Millis) -> Vec<Command> {
             // Failure handling: a stateless instance on a machine committed unreachable is
             // deleted without the removal report and scheduled again
             // (ReallocateOnlyWhenCommittedUnreachable: the committed flag, never a hint).
+            // It goes down `apply`'s unconfirmed path (`confirmed: false`), the only one
+            // that deletes without a report; a confirmed `Release` is a machine's report.
             if !stateful && machine.is_some_and(|m| !m.reachable) {
-                out.push(release(r, true));
+                out.push(release(r, false));
                 continue;
             }
             // A stopping row waits for its machine's removal report (rule "Release").

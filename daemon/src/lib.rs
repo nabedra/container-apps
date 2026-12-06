@@ -282,6 +282,9 @@ pub enum Lifecycle {
     /// A voter answered `gone` and every `nca` container was removed (rule "Boot fencing"):
     /// the node has stopped its tasks; the machine must be reinstalled to join again.
     Gone,
+    /// The Raft core stopped on a fatal error (storage or apply): the node has stopped its
+    /// tasks; the process exits with an error so its supervisor restarts it from disk.
+    Failed,
 }
 
 /// The handles of an enrolled machine.
@@ -556,6 +559,28 @@ impl Node {
                     }
                     tokio::select! {
                         r = gone_rx.changed() => if r.is_err() { return; },
+                        _ = stop.changed() => return,
+                    }
+                }
+            }));
+        }
+
+        {
+            // A Raft core that died must not leave a node that looks alive.
+            let shutdown = shutdown.clone();
+            let lifecycle = lifecycle_tx.clone();
+            let mut failed = raft.failed();
+            let mut stop = shutdown_rx.clone();
+            tasks.push(tokio::spawn(async move {
+                loop {
+                    if *failed.borrow_and_update() {
+                        tracing::error!("the raft core stopped; the daemon stops");
+                        shutdown.send_replace(true);
+                        lifecycle.send_replace(Lifecycle::Failed);
+                        return;
+                    }
+                    tokio::select! {
+                        r = failed.changed() => if r.is_err() { return; },
                         _ = stop.changed() => return,
                     }
                 }

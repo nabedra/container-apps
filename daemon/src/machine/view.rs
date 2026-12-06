@@ -623,7 +623,16 @@ pub async fn sync(ctx: super::MachineContext, mut shutdown: watch::Receiver<bool
         }
         let addr = voters[next % voters.len()];
         let cursor = ctx.view.current().map(|v| v.cursor).unwrap_or(0);
-        let path = format!("/peer/v1/view?machine={}&cursor={}", ctx.me, cursor);
+        // G07_NoConcurrentStatefulWriter: until the view has been confirmed once in this run,
+        // every poll asks for confirmation; the voter answers it only after a read barrier.
+        let path = if ctx.view.confirmed() {
+            format!("/peer/v1/view?machine={}&cursor={}", ctx.me, cursor)
+        } else {
+            format!(
+                "/peer/v1/view?machine={}&cursor={}&confirm=1",
+                ctx.me, cursor
+            )
+        };
         let client = super::peer_client(&ctx, addr);
         let call = client.request::<ViewDelta>("GET", &path, None, &[]);
         let limit = ctx.cfg.view_poll_timeout + Duration::from_secs(15);
