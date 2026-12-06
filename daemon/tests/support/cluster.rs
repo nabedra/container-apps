@@ -121,12 +121,17 @@ impl TestNode {
 #[derive(Default)]
 pub struct NetControl {
     isolated: Mutex<BTreeSet<usize>>,
+    inbound_tcp_blocked: Mutex<BTreeSet<usize>>,
     epoch: Mutex<Option<watch::Sender<u64>>>,
     /// listen IP -> node index.
     by_ip: Mutex<HashMap<IpAddr, usize>>,
 }
 
 impl NetControl {
+    fn tcp_blocked(&self, to: usize, from_ip: IpAddr) -> bool {
+        self.inbound_tcp_blocked.lock().unwrap().contains(&to) || self.blocked(to, from_ip)
+    }
+
     fn blocked(&self, to: usize, from_ip: IpAddr) -> bool {
         let iso = self.isolated.lock().unwrap();
         if iso.contains(&to) {
@@ -447,6 +452,17 @@ impl Cluster {
         self.netctl.bump();
     }
 
+    /// Blocks inbound advertised TCP while leaving SWIM and outbound TCP alone.
+    pub fn block_inbound_tcp(&self, idx: usize) {
+        self.netctl.inbound_tcp_blocked.lock().unwrap().insert(idx);
+        self.netctl.bump();
+    }
+
+    pub fn heal_inbound_tcp(&self, idx: usize) {
+        self.netctl.inbound_tcp_blocked.lock().unwrap().remove(&idx);
+        self.netctl.bump();
+    }
+
     /// Stops every node (end of test).
     pub async fn shutdown_all(&mut self) {
         for i in 0..self.nodes.len() {
@@ -473,7 +489,7 @@ async fn spawn_proxy(
             let Ok((mut inbound, from)) = tcp.accept().await else {
                 continue;
             };
-            if ctl_t.blocked(idx, from.ip()) {
+            if ctl_t.tcp_blocked(idx, from.ip()) {
                 drop(inbound);
                 continue;
             }
@@ -488,7 +504,7 @@ async fn spawn_proxy(
                         if epoch.changed().await.is_err() {
                             std::future::pending::<()>().await;
                         }
-                        if ctl_c.blocked(idx, from.ip()) {
+                        if ctl_c.tcp_blocked(idx, from.ip()) {
                             return;
                         }
                     }

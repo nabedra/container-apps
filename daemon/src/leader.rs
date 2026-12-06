@@ -157,7 +157,7 @@ pub fn leader_tasks(cfg: &crate::NodeConfig) -> Vec<Box<dyn LeaderTask>> {
     let mut tasks: Vec<Box<dyn LeaderTask>> = Vec::new();
     tasks.extend(c1_leader_tasks());
     // A: extend here (voter management: crate::cluster::VoterTask)
-    tasks.push(Box::new(crate::cluster::VoterTask));
+    tasks.push(Box::new(crate::cluster::VoterTask::default()));
     // C: extend here (scheduler::SchedulerTask, reconciler::ReconcilerTask,
     //    reconciler::UnreachableTask, jobs::CronTask, jobs::JobTask,
     //    scaling::AutoscaleTask, scaling::CapacityTask)

@@ -780,7 +780,9 @@ const MAX_LEARNERS: usize = 2;
 /// configuration when it runs. Never acts on a SWIM hint: an unreachable voter is never
 /// removed here (`nca machine leave --force` does that).
 #[derive(Default)]
-pub struct VoterTask;
+pub struct VoterTask {
+    last_learner_candidate: Option<MachineId>,
+}
 
 fn all_machines(state: &crate::state::StateReader, limit: u32) -> Result<Vec<MachineRecord>> {
     let mut out = Vec::new();
@@ -813,6 +815,15 @@ pub fn decide(
     membership: &crate::raft::Membership,
     machines: &[MachineRecord],
     caught_up: &dyn Fn(MachineId) -> bool,
+) -> VoterAction {
+    decide_after(membership, machines, caught_up, None)
+}
+
+fn decide_after(
+    membership: &crate::raft::Membership,
+    machines: &[MachineRecord],
+    caught_up: &dyn Fn(MachineId) -> bool,
+    last_learner_candidate: Option<MachineId>,
 ) -> VoterAction {
     let rec = |id: MachineId| machines.iter().find(|m| m.id == id);
     let staying = |id: MachineId| {
@@ -855,11 +866,20 @@ pub fn decide(
     }
     // 4. Keep up to two warm standbys.
     if membership.learners.len() < MAX_LEARNERS {
-        if let Some(c) = machines.iter().find(|m| {
-            m.eligible()
-                && !membership.voters.contains(&m.id)
-                && !membership.learners.contains(&m.id)
-        }) {
+        let start = last_learner_candidate
+            .and_then(|id| machines.iter().position(|m| m.id == id))
+            .map_or(0, |index| index + 1);
+        if let Some(c) = machines
+            .iter()
+            .cycle()
+            .skip(start)
+            .take(machines.len())
+            .find(|m| {
+                m.eligible()
+                    && !membership.voters.contains(&m.id)
+                    && !membership.learners.contains(&m.id)
+            })
+        {
             return VoterAction::AddLearner(c.id, c.info.advertise);
         }
     }
@@ -878,14 +898,24 @@ impl crate::leader::LeaderTask for VoterTask {
         let machines = all_machines(&ctx.state, ctx.cfg.page_limit_max)?;
         let membership = ctx.raft.membership();
         let raft = ctx.raft.clone();
-        let action = decide(&membership, &machines, &|id| raft.is_caught_up(id));
+        let action = decide_after(
+            &membership,
+            &machines,
+            &|id| raft.is_caught_up(id),
+            self.last_learner_candidate,
+        );
         let r = match &action {
             VoterAction::Nothing => Ok(()),
             VoterAction::RemoveLearner(id) | VoterAction::RemoveVoter(id) => {
                 ctx.raft.remove(*id).await
             }
             VoterAction::Promote(id) => ctx.raft.promote(*id).await,
-            VoterAction::AddLearner(id, addr) => ctx.raft.add_learner(*id, *addr).await,
+            VoterAction::AddLearner(id, addr) => {
+                // A failed TCP capability probe must not pin the next pass to
+                // this candidate. Continue around the list, including retries.
+                self.last_learner_candidate = Some(*id);
+                ctx.raft.add_learner(*id, *addr).await
+            }
         };
         if action != VoterAction::Nothing {
             tracing::info!(?action, ok = r.is_ok(), "voter management");
