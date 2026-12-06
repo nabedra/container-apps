@@ -2150,18 +2150,22 @@ async fn tokens_create(State(ctx): State<ApiContext>, r: Req) -> ApiResult {
         None => None,
     };
     let t = crate::auth::generate_token();
-    let out = propose(
-        &v,
-        Command::PutToken {
-            id: t.id.clone(),
-            hash: t.hash.clone(),
-            role: role.clone(),
-            expires_at,
-            uses_left: b.max_uses,
-        },
-        r.key()?,
-    )
-    .await?;
+    let outcome = v
+        .raft
+        .propose(
+            Command::PutToken {
+                id: t.id.clone(),
+                hash: t.hash.clone(),
+                role: role.clone(),
+                expires_at,
+                uses_left: b.max_uses,
+            },
+            r.key()?,
+        )
+        .await??;
+    // A replayed create committed a different secret earlier: it cannot be shown again.
+    let replayed = matches!(outcome, Outcome::Replayed { .. });
+    outcome_json(outcome)?;
     let token = if role == "join" {
         let snap_voters = v.raft.membership().voters;
         let mut peers = Vec::new();
@@ -2179,10 +2183,8 @@ async fn tokens_create(State(ctx): State<ApiContext>, r: Req) -> ApiResult {
     } else {
         t.bearer.clone()
     };
-    // A replayed create returns the stored outcome only: the secret is shown once.
-    let replayed = out.get("type").and_then(Value::as_str) != Some("done");
     ok(&json!({
-        "id": t.id, "token": if replayed { None } else { Some(token) }, "scope": role, "role": role,
+        "id": if replayed { None } else { Some(&t.id) }, "replayed": replayed, "token": if replayed { None } else { Some(token) }, "scope": role, "role": role,
         "expires_at": expires_at, "uses_left": b.max_uses,
     }))
 }
