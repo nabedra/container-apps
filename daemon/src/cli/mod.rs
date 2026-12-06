@@ -46,6 +46,9 @@ fn local_client() -> Client {
 async fn admin_client(g: &Global) -> Result<Client> {
     let wanted = match &g.context {
         Some(name) => Some(name.clone()),
+        // No HOME (a bare service environment): no contexts, so the local socket. A
+        // contexts file that exists but does not parse is still an error.
+        None if Contexts::path().is_err() => None,
         None => Contexts::load()?.current,
     };
     match wanted {
@@ -250,7 +253,8 @@ fn show(g: &Global, v: &Value, human: impl FnOnce(&Value)) {
 
 fn show_list(g: &Global, rows: Vec<Value>, cols: &[(&str, &str)]) {
     if g.json {
-        print_json(&Value::Array(rows));
+        // The API's list shape, with every page gathered.
+        print_json(&json!({ "items": rows, "next_page_token": null }));
     } else {
         table(&rows, cols);
     }
@@ -792,7 +796,8 @@ async fn backup(cl: &Client, file: &Path) -> Result<u64> {
 const MACHINE_COLS: &[(&str, &str)] = &[
     ("ID", "/id"),
     ("HOSTNAME", "/info/hostname|/hostname"),
-    ("STATE", "/state|/status"),
+    ("STATUS", "/status"),
+    ("STATE", "/state"),
     ("REACHABLE", "/reachable"),
     ("JOINED", "/joined"),
     ("BLOCK", "/block"),
@@ -1078,7 +1083,7 @@ pub async fn blueprint(g: &Global, c: BlueprintCmd) -> Result<()> {
         } => {
             let bp = read_json_file(&file)?;
             let path = if prune {
-                "/v1/blueprint?prune=true"
+                "/v1/blueprint?prune=1"
             } else {
                 "/v1/blueprint"
             };
@@ -1742,6 +1747,17 @@ pub async fn resource(g: &Global, kind: ResourceKind, c: ResourceCmd) -> Result<
             let app = app.or_else(|| body.get("app").and_then(Value::as_str).map(str::to_string));
             let path = kind.collection(app.as_deref())?;
             let v = write(&cl, "POST", &path, Some(&body), &[]).await?;
+            if kind == ResourceKind::Jobs {
+                // Creating a job runs it: the answer is the run `{id, job, state}`.
+                let msg = format!(
+                    "job run {} started for {} ({})",
+                    col(&v, "/id"),
+                    col(&v, "/job|/name"),
+                    col(&v, "/state")
+                );
+                done(g, msg, &v);
+                return Ok(());
+            }
             let name = field(&body, "/name")
                 .or_else(|| field(&v, "/name|/id"))
                 .map(|n| short(n, 100))
