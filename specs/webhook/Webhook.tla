@@ -1,0 +1,383 @@
+------------------------------ MODULE Webhook ------------------------------
+(***************************************************************************)
+(* Cluster webhooks and watch cursors of Nabedra Container Apps.          *)
+(* Plan: plans/1.0.0.md, "Protocol rules" / "Events and webhooks", the    *)
+(* Command `AckWebhook`, the tables `event` and `webhook_cursor`, and the *)
+(* register rows W01-W06 (guarantee G16).                                  *)
+(*                                                                         *)
+(* Raft is not re-modelled: the committed state (event log, oldest kept    *)
+(* event, webhook cursors, dead letters) is one linearizable store, and   *)
+(* `apply` is atomic. The leader can change at any step; a deposed leader *)
+(* keeps delivering from its stale in-memory state until it notices.      *)
+(* `AckWebhook` proposals travel in a set channel, so they are delayed,   *)
+(* reordered, and lost at a leader change; `apply` re-checks them.        *)
+(* Daemon-scope webhooks are out of scope (the plan says so).             *)
+(***************************************************************************)
+EXTENDS Naturals, FiniteSets
+
+CONSTANTS
+    Machines,          \* machines that can lead (voters)
+    NoLeader,          \* no machine leads
+    Webhooks,          \* cluster webhooks, one receiver each
+    Watchers,          \* clients watching GET /v1/events?cursor=&follow=1
+    NumEvents,         \* events the cluster commits in a run
+    Poison,            \* the event every receiver refuses forever, 0 for none
+    RetryLimit,        \* failed attempts before an event is dead-lettered
+    MaxLeaderCrashes,  \* fault budget: the leader crashes (volatile state lost)
+    MaxDeposed,        \* fault budget: the leader is deposed and has not noticed
+    MaxReceiverDown,   \* fault budget: a receiver goes down
+    MaxLostAcks,       \* fault budget: the receiver accepted, the leader saw a failure
+    Mutant             \* "none" in the baselines, a mutant name in mutants/*.cfg
+
+ASSUME RetryLimit >= 1 /\ Poison \in 0..NumEvents /\ NoLeader \notin Machines
+
+Events == 1..NumEvents
+Ids == 0..RetryLimit   \* the event id a delivery carries (see StableEventId)
+
+VARIABLES
+    \* committed state (state.db), changed only by apply
+    leader,     \* the Raft leader, or NoLeader during an election
+    nEvents,    \* events 1..nEvents are committed (table `event`)
+    first,      \* the oldest kept event: 1..first-1 are trimmed
+    cursor,     \* webhook -> committed cursor (table `webhook_cursor`)
+    dead,       \* webhook -> dead-lettered events (committed with the cursor)
+    \* the proposal channel: AckWebhook entries not yet applied
+    props,
+    \* volatile state of each machine's delivery worker
+    believes,   \* the machine thinks it leads
+    next,       \* machine -> webhook -> the next event it delivers
+    inflight,   \* machine -> webhook -> its AckWebhook for next-1 awaits commit
+    tries,      \* machine -> webhook -> failed attempts on event `next`
+    \* receivers and watchers
+    up,         \* webhook -> its receiver is up
+    recv,       \* webhook -> deliveries the receiver accepted: <<seq, id>>
+    wcur,       \* watcher -> the last event it got (its cursor)
+    werr,       \* watcher -> it was answered not_found
+    wseen,      \* watcher -> every event it got (ghost)
+    \* ghost and fault counters
+    fails,      \* webhook -> event -> failed attempts, capped at RetryLimit
+    crashes, deposed, downs, lostAcks
+
+committedVars == <<leader, nEvents, first, cursor, dead>>
+workerVars == <<believes, next, inflight, tries>>
+clientVars == <<up, recv, wcur, werr, wseen>>
+faultVars == <<crashes, deposed, downs, lostAcks>>
+vars == <<committedVars, props, workerVars, clientVars, fails, faultVars>>
+
+Ack == [h : Webhooks, c : Events, dl : BOOLEAN]
+
+Max(a, b) == IF a >= b THEN a ELSE b
+Min(a, b) == IF a <= b THEN a ELSE b
+MinCursor == CHOOSE c \in {cursor[h] : h \in Webhooks} :
+                 \A h \in Webhooks : c <= cursor[h]
+
+TypeOK ==
+    /\ leader \in Machines \cup {NoLeader}
+    /\ nEvents \in 0..NumEvents
+    /\ first \in 1..NumEvents + 1
+    /\ cursor \in [Webhooks -> 0..NumEvents]
+    /\ dead \in [Webhooks -> SUBSET Events]
+    /\ props \subseteq Ack
+    /\ believes \in [Machines -> BOOLEAN]
+    /\ next \in [Machines -> [Webhooks -> 1..NumEvents + 1]]
+    /\ inflight \in [Machines -> [Webhooks -> BOOLEAN]]
+    /\ tries \in [Machines -> [Webhooks -> 0..RetryLimit]]
+    /\ up \in [Webhooks -> BOOLEAN]
+    /\ recv \in [Webhooks -> SUBSET (Events \X Ids)]
+    /\ wcur \in [Watchers -> 0..NumEvents]
+    /\ werr \in [Watchers -> BOOLEAN]
+    /\ wseen \in [Watchers -> SUBSET Events]
+    /\ fails \in [Webhooks -> [Events -> 0..RetryLimit]]
+    /\ crashes \in 0..MaxLeaderCrashes
+    /\ deposed \in 0..MaxDeposed
+    /\ downs \in 0..MaxReceiverDown
+    /\ lostAcks \in 0..MaxLostAcks
+
+IdleWorker == [h \in Webhooks |-> 1]
+
+Init ==
+    /\ leader = NoLeader
+    /\ nEvents = 0
+    /\ first = 1
+    /\ cursor = [h \in Webhooks |-> 0]
+    /\ dead = [h \in Webhooks |-> {}]
+    /\ props = {}
+    /\ believes = [m \in Machines |-> FALSE]
+    /\ next = [m \in Machines |-> IdleWorker]
+    /\ inflight = [m \in Machines |-> [h \in Webhooks |-> FALSE]]
+    /\ tries = [m \in Machines |-> [h \in Webhooks |-> 0]]
+    /\ up = [h \in Webhooks |-> TRUE]
+    /\ recv = [h \in Webhooks |-> {}]
+    /\ wcur = [w \in Watchers |-> 0]
+    /\ werr = [w \in Watchers |-> FALSE]
+    /\ wseen = [w \in Watchers |-> {}]
+    /\ fails = [h \in Webhooks |-> [e \in Events |-> 0]]
+    /\ crashes = 0 /\ deposed = 0 /\ downs = 0 /\ lostAcks = 0
+
+ResetWorker(m) ==
+    /\ believes' = [believes EXCEPT ![m] = FALSE]
+    /\ next' = [next EXCEPT ![m] = IdleWorker]
+    /\ inflight' = [inflight EXCEPT ![m] = [h \in Webhooks |-> FALSE]]
+    /\ tries' = [tries EXCEPT ![m] = [h \in Webhooks |-> 0]]
+
+-----------------------------------------------------------------------------
+(* Leadership (OpenRaft, abstracted). The election timer elects a leader; *)
+(* the leader may crash, or be deposed without noticing, which lets two   *)
+(* machines deliver at once (W04). Uncommitted proposals may be lost.     *)
+
+\* The election timer fires and m wins. Its delivery worker starts from the
+\* committed cursors (plan: "one committed cursor ... the leader delivers it").
+Elect(m) ==
+    /\ leader = NoLeader
+    /\ leader' = m
+    /\ believes' = [believes EXCEPT ![m] = TRUE]
+    /\ next' = [next EXCEPT ![m] = [h \in Webhooks |-> cursor[h] + 1]]
+    /\ inflight' = [inflight EXCEPT ![m] = [h \in Webhooks |-> FALSE]]
+    /\ tries' = [tries EXCEPT ![m] = [h \in Webhooks |-> 0]]
+    /\ UNCHANGED <<nEvents, first, cursor, dead, props, clientVars, fails, faultVars>>
+
+\* Fault: the leader crashes; its volatile state is gone. Its uncommitted
+\* AckWebhook entries are kept or lost.
+LeaderCrash ==
+    /\ leader # NoLeader
+    /\ crashes < MaxLeaderCrashes
+    /\ crashes' = crashes + 1
+    /\ leader' = NoLeader
+    /\ ResetWorker(leader)
+    /\ \E drop \in BOOLEAN : props' = IF drop THEN {} ELSE props
+    /\ UNCHANGED <<nEvents, first, cursor, dead, clientVars, fails, deposed, downs, lostAcks>>
+
+\* Fault: the leader is deposed and keeps delivering from its stale state.
+LeaderDeposed ==
+    /\ leader # NoLeader
+    /\ deposed < MaxDeposed
+    /\ deposed' = deposed + 1
+    /\ leader' = NoLeader
+    /\ \E drop \in BOOLEAN : props' = IF drop THEN {} ELSE props
+    /\ UNCHANGED <<nEvents, first, cursor, dead, workerVars, clientVars, fails,
+                   crashes, downs, lostAcks>>
+
+\* The deposed leader notices (heartbeat timeout) and stops its worker.
+NoticeDeposed(m) ==
+    /\ believes[m]
+    /\ leader # m
+    /\ ResetWorker(m)
+    /\ UNCHANGED <<committedVars, props, clientVars, fails, faultVars>>
+
+-----------------------------------------------------------------------------
+(* The event log: AppendEvent and the leader-stamped trim.                *)
+(* Rule: "trimmed ... never past the lowest webhook cursor" (W06, G16).   *)
+
+\* The leader commits an event (AppendEvent). Not a timer: no fairness.
+AppendEvent ==
+    /\ leader # NoLeader
+    /\ nEvents < NumEvents
+    /\ nEvents' = nEvents + 1
+    /\ UNCHANGED <<leader, first, cursor, dead, props, workerVars, clientVars, fails, faultVars>>
+
+\* The highest event a trim may remove, as apply re-checks it.
+TrimBound ==
+    IF Mutant = "trim_past_webhook" THEN nEvents ELSE Min(MinCursor, nEvents)
+
+\* The leader's retention pass commits a trim; apply removes 1..upto.
+TrimLog ==
+    /\ leader # NoLeader
+    /\ \E upto \in first..TrimBound : first' = upto + 1
+    /\ UNCHANGED <<leader, nEvents, cursor, dead, props, workerVars, clientVars, fails, faultVars>>
+
+-----------------------------------------------------------------------------
+(* Delivery by the leader's worker (G16, W02-W05). Stop and wait: the     *)
+(* worker proposes AckWebhook for an event (accepted, or dead-lettered    *)
+(* after RetryLimit failed attempts) and moves to the next event only     *)
+(* once the committed cursor covers it. It reads the committed cursor and *)
+(* the kept log, so it never resends what another leader acked.           *)
+
+Max3(a, b, c) == Max(a, Max(b, c))
+Target(m, h) == Max3(next[m][h], cursor[h] + 1, first)
+\* failed attempts on the target event so far
+Tried(m, h) == IF Target(m, h) = next[m][h] THEN tries[m][h] ELSE 0
+\* the id a delivery carries
+DeliveryId(m, h) == IF Mutant = "id_per_attempt" THEN Tried(m, h) ELSE 0
+\* dead-letter after this many failed attempts
+DeadLetterAt(t) ==
+    CASE Mutant = "retry_forever"      -> FALSE
+      [] Mutant = "dead_letter_early" -> t >= 1
+      [] OTHER                        -> t >= RetryLimit
+
+CanSend(m, h) ==
+    /\ believes[m]
+    /\ ~inflight[m][h] \/ cursor[h] >= next[m][h] - 1
+    /\ Target(m, h) <= nEvents
+    /\ Mutant # "no_retry_after_failure" \/ Tried(m, h) = 0
+
+\* The receiver answered 2xx and the worker saw it.
+Accepted(m, h, e) ==
+    /\ props' = props \cup {[h |-> h, c |-> e, dl |-> FALSE]}
+    /\ next' = [next EXCEPT ![m][h] = e + 1]
+    /\ inflight' = [inflight EXCEPT ![m][h] = TRUE]
+    /\ tries' = [tries EXCEPT ![m][h] = 0]
+    /\ UNCHANGED fails
+
+\* The worker saw a failure: back off and retry, or dead-letter.
+Failed(m, h, e) ==
+    LET t == Tried(m, h) + 1 IN
+    /\ fails' = [fails EXCEPT ![h][e] = Min(@ + 1, RetryLimit)]
+    /\ IF DeadLetterAt(t)
+       THEN /\ props' = props \cup {[h |-> h, c |-> e, dl |-> TRUE]}
+            /\ next' = [next EXCEPT ![m][h] = e + 1]
+            /\ inflight' = [inflight EXCEPT ![m][h] = TRUE]
+            /\ tries' = [tries EXCEPT ![m][h] = 0]
+       ELSE /\ props' = props
+            /\ next' = [next EXCEPT ![m][h] =
+                          IF Mutant = "advance_on_failure" THEN e + 1 ELSE e]
+            /\ inflight' = [inflight EXCEPT ![m][h] = FALSE]
+            /\ tries' = [tries EXCEPT ![m][h] = Min(t, RetryLimit)]
+
+\* One delivery attempt (delivery worker, after its backoff timer). The
+\* receiver accepts unless it is down or the event is the poison one.
+SendDelivery(m, h) ==
+    LET e == Target(m, h) IN
+    /\ CanSend(m, h)
+    /\ IF up[h] /\ e # Poison
+       THEN /\ recv' = [recv EXCEPT ![h] = @ \cup {<<e, DeliveryId(m, h)>>}]
+            /\ Accepted(m, h, e)
+       ELSE /\ recv' = recv
+            /\ Failed(m, h, e)
+    /\ UNCHANGED <<committedVars, believes, up, wcur, werr, wseen, faultVars>>
+
+\* Fault: the receiver accepted but the answer was lost (timeout).
+SendLostAck(m, h) ==
+    LET e == Target(m, h) IN
+    /\ CanSend(m, h)
+    /\ up[h] /\ e # Poison
+    /\ lostAcks < MaxLostAcks
+    /\ lostAcks' = lostAcks + 1
+    /\ recv' = [recv EXCEPT ![h] = @ \cup {<<e, DeliveryId(m, h)>>}]
+    /\ Failed(m, h, e)
+    /\ UNCHANGED <<committedVars, believes, up, wcur, werr, wseen, crashes, deposed, downs>>
+
+\* apply(AckWebhook): the cursor only moves forward; a dead letter is
+\* committed in the same entry as the cursor that passes it.
+ApplyAck(p) ==
+    /\ props' = props \ {p}
+    /\ cursor' = [cursor EXCEPT ![p.h] =
+                    IF Mutant = "ack_overwrites" THEN p.c ELSE Max(@, p.c)]
+    /\ dead' = IF p.dl /\ Mutant # "prefix_dead_letter_local"
+               THEN [dead EXCEPT ![p.h] = @ \cup {p.c}]
+               ELSE dead
+    /\ UNCHANGED <<leader, nEvents, first, workerVars, clientVars, fails, faultVars>>
+
+-----------------------------------------------------------------------------
+(* Receivers (faults: down, refusing) and watchers (W06).                 *)
+
+ReceiverDown(h) ==
+    /\ up[h]
+    /\ downs < MaxReceiverDown
+    /\ downs' = downs + 1
+    /\ up' = [up EXCEPT ![h] = FALSE]
+    /\ UNCHANGED <<committedVars, props, workerVars, recv, wcur, werr, wseen, fails,
+                   crashes, deposed, lostAcks>>
+
+\* The receiver comes back. Healing: no fairness.
+ReceiverUp(h) ==
+    /\ ~up[h]
+    /\ up' = [up EXCEPT ![h] = TRUE]
+    /\ UNCHANGED <<committedVars, props, workerVars, recv, wcur, werr, wseen, fails, faultVars>>
+
+\* GET /v1/events?cursor=: any voter serves the event after the watcher's
+\* cursor from committed state. A cursor older than the kept log is
+\* answered not_found (rule "Events and webhooks"), never a gap. Each poll
+\* or reconnect is this handler; the client chooses when: no fairness.
+ServeWatch(w) ==
+    /\ ~werr[w]
+    /\ wcur[w] < nEvents
+    /\ IF wcur[w] + 1 >= first
+       THEN /\ wcur' = [wcur EXCEPT ![w] = @ + 1]
+            /\ wseen' = [wseen EXCEPT ![w] = @ \cup {wcur[w] + 1}]
+            /\ werr' = werr
+       ELSE IF Mutant = "watch_from_oldest_kept"
+            THEN /\ wcur' = [wcur EXCEPT ![w] = first]
+                 /\ wseen' = [wseen EXCEPT ![w] = @ \cup {first}]
+                 /\ werr' = werr
+            ELSE /\ werr' = [werr EXCEPT ![w] = TRUE]
+                 /\ UNCHANGED <<wcur, wseen>>
+    /\ UNCHANGED <<committedVars, props, workerVars, up, recv, fails, faultVars>>
+
+\* Every event is committed and every cursor has passed it: the run is over
+\* (explicit terminal stuttering, so deadlock checking stays on).
+Done ==
+    /\ nEvents = NumEvents
+    /\ \A h \in Webhooks : cursor[h] = NumEvents
+    /\ UNCHANGED vars
+
+Next ==
+    \/ \E m \in Machines : Elect(m) \/ NoticeDeposed(m)
+    \/ LeaderCrash \/ LeaderDeposed
+    \/ AppendEvent \/ TrimLog
+    \/ \E m \in Machines, h \in Webhooks : SendDelivery(m, h) \/ SendLostAck(m, h)
+    \/ \E p \in props : ApplyAck(p)
+    \/ \E h \in Webhooks : ReceiverDown(h) \/ ReceiverUp(h)
+    \/ \E w \in Watchers : ServeWatch(w)
+    \/ Done
+
+Spec == Init /\ [][Next]_vars
+
+\* The current leader's delivery worker on webhook h.
+DeliverByLeader(h) == leader # NoLeader /\ SendDelivery(leader, h)
+
+\* Fairness, weak only, one mechanism per conjunct (plan, liveness table, W02 and W05):
+Fairness ==
+    \* the delivery worker and its backoff timer: an attempt by the leader
+    /\ \A h \in Webhooks : WF_vars(DeliverByLeader(h))
+    \* the cursor commit: OpenRaft commits a proposed AckWebhook
+    /\ WF_vars(\E p \in props : ApplyAck(p))
+    \* the election timer
+    /\ WF_vars(\E m \in Machines : Elect(m))
+
+LiveSpec == Spec /\ Fairness
+
+-----------------------------------------------------------------------------
+(* Properties: the register rows W01-W06.                                 *)
+
+AcceptedBy(h, e) == \E i \in Ids : <<e, i>> \in recv[h]
+Resolved(h, e) == AcceptedBy(h, e) \/ e \in dead[h]
+
+\* W01 (witness): every event is committed, accepted and passed by the cursor.
+Delivered ==
+    /\ nEvents = NumEvents
+    /\ \A h \in Webhooks : cursor[h] = NumEvents /\ \A e \in Events : AcceptedBy(h, e)
+NotDelivered == ~Delivered
+
+\* W03: the committed cursor never passes an event the receiver did not
+\* accept and that was not dead-lettered (G16).
+CursorNeverSkips ==
+    \A h \in Webhooks : \A e \in 1..cursor[h] : Resolved(h, e)
+
+\* W03: a redelivery carries the same event id as the first delivery.
+StableEventId ==
+    \A h \in Webhooks : \A d1, d2 \in recv[h] : d1[1] = d2[1] => d1[2] = d2[2]
+
+\* W04: two leaders delivering at once never move a cursor backwards.
+CursorMonotonic == [][\A h \in Webhooks : cursor'[h] >= cursor[h]]_vars
+
+\* W05: an event is dead-lettered only after its full retry budget.
+DeadLetterRecorded ==
+    \A h \in Webhooks : \A e \in dead[h] : fails[h][e] >= RetryLimit
+
+\* W06: a watcher gets every event after its cursor, in order, or an
+\* explicit not_found; never a silent gap.
+WatchNoGap == \A w \in Watchers : wseen[w] = 1..wcur[w]
+
+\* W02 (G16): a committed event is accepted at least once or dead-lettered,
+\* while its receiver is up (Healthy). Leader changes, lost answers and
+\* outages delay it; the budgets are finite.
+G16_EveryEventDelivered ==
+    \A h \in Webhooks, e \in Events :
+        (e <= nEvents /\ up[h]) ~> (Resolved(h, e) \/ ~up[h])
+
+\* W05: when the receiver never accepts the poison event, the events after
+\* it are still resolved (accepted, or dead-lettered by an outage).
+LaterEventsEventuallyDelivered ==
+    \A h \in Webhooks, e \in Events :
+        (Poison > 0 /\ e > Poison /\ e <= nEvents /\ up[h]) ~> (Resolved(h, e) \/ ~up[h])
+=============================================================================
