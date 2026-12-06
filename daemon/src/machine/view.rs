@@ -653,10 +653,21 @@ pub async fn sync(ctx: super::MachineContext, mut shutdown: watch::Receiver<bool
                     },
                 };
                 merge(&mut view, delta);
+                let voters: Vec<std::net::SocketAddr> = view
+                    .extra
+                    .get(super::VOTERS_KEY)
+                    .and_then(|v| serde_json::from_value(v.clone()).ok())
+                    .unwrap_or_default();
                 if let Err(e) = ctx.view.store(&ctx.local, view) {
                     tracing::warn!("persisting the view failed: {e}");
                 } else {
                     ctx.view.confirm();
+                    // Keep the voter list current on every machine (sync, status, relays).
+                    if !voters.is_empty() {
+                        if let Err(e) = crate::cluster::store_voters(&ctx.local, &voters) {
+                            tracing::warn!("storing the voter list failed: {e}");
+                        }
+                    }
                 }
             }
             Err(e) if e.code == ErrorCode::Gone => {

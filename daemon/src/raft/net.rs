@@ -62,6 +62,10 @@ pub struct Network {
     pub(crate) tls: Arc<rustls::ClientConfig>,
     /// Source IP of outgoing peer sockets (`cfg.listen`'s IP when specific).
     pub(crate) bind: Option<std::net::IpAddr>,
+    /// Lower bound of one RPC's own timeout. Openraft hands append RPCs a TTL equal to the
+    /// heartbeat interval, which is shorter than a fresh TLS connection takes to set up (each
+    /// RPC dials anew); heartbeats stay bounded by openraft's own timer.
+    pub(crate) rpc_floor: std::time::Duration,
 }
 
 impl Network {
@@ -132,7 +136,8 @@ impl Peer {
             to: self.target,
             body,
         };
-        call(&self.network.client(addr), &envelope, option.soft_ttl())
+        let ttl = option.soft_ttl().max(self.network.rpc_floor);
+        call(&self.network.client(addr), &envelope, ttl)
             .await
             .map_err(|e| e.to_string())
     }

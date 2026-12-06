@@ -155,6 +155,7 @@ impl RaftHandle {
             me: id.0,
             tls: tls.client.clone(),
             bind: crate::api::client::listen_bind(cfg.listen),
+            rpc_floor: cfg.election_timeout_min,
         };
         let config = openraft::Config {
             cluster_name: "nca".to_string(),

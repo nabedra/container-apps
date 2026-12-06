@@ -53,8 +53,13 @@ async fn peer_auth(
         ))
         .into_response();
     };
-    if let Err(e) = check_member(&ctx, machine).await {
-        return ApiError(e).into_response();
+    // Raft traffic is never gated on this machine's state: a standby that is still catching
+    // up would answer it with a read barrier that itself waits for Raft (and time the
+    // leader's RPC out). Membership and `gone` are checked on every other peer call.
+    if req.uri().path() != "/peer/v1/raft" {
+        if let Err(e) = check_member(&ctx, machine).await {
+            return ApiError(e).into_response();
+        }
     }
     ctx.contact.touch(machine, now_ms());
     req.extensions_mut().insert(PeerMachine(machine));
@@ -169,10 +174,20 @@ async fn view(
             .map_err(|_| Error::invalid("cursor must be a log index"))?,
         None => 0,
     };
-    let (_, state) = voter(&ctx)?;
-    let delta =
+    let (cluster, state) = voter(&ctx)?;
+    let mut delta =
         crate::machine::view::build_delta(state, machine, cursor, ctx.cfg.view_poll_timeout)
             .await?;
+    // The view carries the current voters, so plain members keep `local.db`'s voter list
+    // (sync targets, SWIM seeds, admin relays) current (A1/D seam: "voters" in the view).
+    if let (Some(full), Some(raft)) = (delta.full.as_mut(), cluster.raft.as_ref()) {
+        if let Ok(v) = crate::cluster::voter_addrs(raft, state) {
+            if !v.is_empty() {
+                full.extra
+                    .insert(crate::machine::VOTERS_KEY.into(), serde_json::json!(v));
+            }
+        }
+    }
     ok(&delta)
 }
 
