@@ -22,28 +22,43 @@ not depend on size.
 
 ## P1
 
-Commit: `3f2573f`. CI run: 47639763322. Not measured: T5 fails before it reaches these criteria.
+T5 fails. The numbers below are from three local runs after the three attempts at T5 (commits
+`5f6fb0c` plus the scheduler fix, `443d7a8`, `4d98002`), each pinned to four cores with
+`taskset -c 0-3` to match the CI machine, with the test profile optimised (`[profile.test]
+opt-level = 2`). They are not CI numbers. At gate run 2 (commit `3f2573f`, CI run 47639763322,
+unoptimised) T5 did not get past its first wait and measured nothing.
 
-T5 stops at its first wait, `timed out after 120s waiting for: 5,003 instances placed`
-(`tests/support/mod.rs:45`), after 646 s. The 203 nodes start and join; when the 5,000 instances
-are applied the three voters lose their leader again and again (the log ends at term 155), so the
-scheduler never finishes a pass.
+```text
+bench: P1 churn_seconds=52.5 mutations=500
+bench: P1 api_p99_ms=1720 requests=499 settled_after_last_mutation_seconds=1.9 samples=8
+bench: P1 churn_seconds=56.2 mutations=500
+bench: P1 api_p99_ms=3905 requests=496 settled_after_last_mutation_seconds=2.2 samples=11
+bench: P1 churn_seconds=54.6 mutations=500
+bench: P1 api_p99_ms=1859 requests=494 settled_after_last_mutation_seconds=2.0 samples=11
+```
 
-| Criterion | Result | Verdict |
+| Criterion | Result (three runs) | Verdict |
 |---|---|---|
-| No invariant violation at any sampled commit | Not reached | Not measured |
-| Observed equals desired within 60 s of the last mutation | Not reached | Not measured |
-| Admin API p99 under 1 s (excluding `unavailable` during an election) | Not reached | Not measured |
-| Autoscaler inside `min_replicas..max_replicas`, at most one change per cooldown | Not reached | Not measured |
+| No invariant violation at any sampled commit | None in 8, 11 and 11 samples during churn | Pass |
+| Observed equals desired within 60 s of the last mutation | 1.9 s, 2.2 s, 2.0 s | Pass |
+| Admin API p99 under 1 s (excluding `unavailable` during an election) | 1.72 s, 3.91 s, 1.86 s | Fail |
+| Autoscaler inside `min_replicas..max_replicas`, at most one change per cooldown | Never reached: the test stops at the p99 assertion | Not measured |
 
 ## P2
 
-Commit: `3f2573f`. CI run: 47639763322. Not measured: T5 prints this number only after the
-placement wait succeeds, and it did not.
+From the same three local runs.
+
+```text
+bench: P2 place_5000_instances_on_200_machines_seconds=7.87
+bench: P2 place_5000_instances_on_200_machines_seconds=7.82
+bench: P2 place_5000_instances_on_200_machines_seconds=7.50
+```
 
 | Measure | Result | Criterion | Verdict |
 |---|---|---|---|
-| Time to place 5,000 instances on 200 machines | More than 120 s (the wait timed out) | Under 60 s | Fail |
+| Time to place 5,000 instances on 200 machines | 7.87 s, 7.82 s, 7.50 s | Under 60 s | Pass |
+
+At gate run 2 the same wait timed out after 120 s.
 
 ## P3
 
