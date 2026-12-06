@@ -3,7 +3,7 @@
 | Metadata | Value |
 |---|---|
 | Repository | nabedra/container-apps |
-| Commit | 3ba02ae1b2011beba3bfb771720f2ee3ef5dcff1 (PR2 design evidence) |
+| Commit | 446bc924e7d5782ffbd127256f3cc50ed5e3f14a (PR2 design evidence) |
 | Branch | review/system-design-pr2 |
 | Reviewed at | 2026-12-06, design review |
 | Verdict | NOT ACCEPTED |
@@ -12,7 +12,7 @@
 
 | Guarantees | 🟢 PASS | 🔴 FAIL | 🟠 UNVERIFIED |
 |---:|---:|---:|---:|
-| 384 | 0 | 3 | 381 |
+| 384 | 0 | 4 | 380 |
 
 By type: 158 use-case, 182 invariant, 44 liveness.
 
@@ -43,7 +43,7 @@ By type: 158 use-case, 182 invariant, 44 liveness.
 | Secrets | 8 | 0 | 0 | 8 |
 | Authentication and authorization | 12 | 0 | 0 | 12 |
 | Jobs | 10 | 0 | 0 | 10 |
-| Crons | 15 | 0 | 0 | 15 |
+| Crons | 15 | 0 | 1 | 14 |
 | Events | 9 | 0 | 1 | 8 |
 | Webhooks | 14 | 0 | 1 | 13 |
 | Pod autoscaling | 5 | 0 | 0 | 5 |
@@ -51,7 +51,7 @@ By type: 158 use-case, 182 invariant, 44 liveness.
 | Cells | 3 | 0 | 0 | 3 |
 | Backup and restore | 8 | 0 | 0 | 8 |
 | Observability | 7 | 0 | 0 | 7 |
-| **Total** | **384** | **0** | **3** | **381** |
+| **Total** | **384** | **0** | **4** | **380** |
 
 ## 3. Rubric coverage
 
@@ -61,14 +61,14 @@ By type: 158 use-case, 182 invariant, 44 liveness.
 | [Coordination](rubrics/coordination.csv) | 19 | 0 | 0 | 19 |
 | [Concurrency](rubrics/concurrency.csv) | 21 | 0 | 1 | 20 |
 | [Idempotency](rubrics/idempotency.csv) | 14 | 0 | 0 | 14 |
-| [Fault tolerance](rubrics/fault_tolerance.csv) | 36 | 0 | 0 | 36 |
+| [Fault tolerance](rubrics/fault_tolerance.csv) | 36 | 0 | 1 | 35 |
 | [Recovery](rubrics/recovery.csv) | 28 | 0 | 1 | 27 |
 | [Security](rubrics/security.csv) | 43 | 0 | 0 | 43 |
 | [Resource management](rubrics/resource_management.csv) | 23 | 0 | 1 | 22 |
 | [Scalability](rubrics/scalability.csv) | 17 | 0 | 0 | 17 |
 | [Performance](rubrics/performance.csv) | 24 | 0 | 0 | 24 |
 | [Edge cases](rubrics/edge_cases.csv) | 32 | 0 | 0 | 32 |
-| **Total** | **384** | **0** | **3** | **381** |
+| **Total** | **384** | **0** | **4** | **380** |
 
 ## 4. Guarantee status
 
@@ -309,7 +309,7 @@ Evidence for a guarantee goes in `evidence/<rubric>/<ID>.md`. None exists yet.
 | FT-028 | liveness | Ingress and routes | Route survives losing one backend machine | 🟠 UNVERIFIED | [Design review](evidence/fault_tolerance/FT-028.md) |
 | FT-029 | invariant | Jobs | Job attempt on an unreachable machine is unknown | 🟠 UNVERIFIED | [Design review](evidence/fault_tolerance/FT-029.md) |
 | FT-030 | invariant | Crons | No double fire under leader change and drift | 🟠 UNVERIFIED | [Design review](evidence/fault_tolerance/FT-030.md) |
-| FT-031 | liveness | Crons | Due occurrences survive leader change and drift | 🟠 UNVERIFIED | [Design review](evidence/fault_tolerance/FT-031.md) |
+| FT-031 | liveness | Crons | Due occurrences survive leader change and drift | 🔴 FAIL | [Design review](evidence/fault_tolerance/FT-031.md) |
 | FT-032 | invariant | Crons | Forbid never overlaps a lost machine's run | 🟠 UNVERIFIED | [Design review](evidence/fault_tolerance/FT-032.md) |
 | FT-033 | liveness | Webhooks | Receiver outage delays events and loses none | 🟠 UNVERIFIED | [Design review](evidence/fault_tolerance/FT-033.md) |
 | FT-034 | liveness | Webhooks | A poison event never blocks later events | 🟠 UNVERIFIED | [Design review](evidence/fault_tolerance/FT-034.md) |
@@ -518,12 +518,13 @@ Evidence for a guarantee goes in `evidence/<rubric>/<ID>.md`. None exists yet.
 | Record | Reason |
 | --- | --- |
 | [CON-006](evidence/concurrency/CON-006.md) | Two conditional identical writes at one revision both succeed without changing the revision. |
+| [FT-031](evidence/fault_tolerance/FT-031.md) | A short gap in leadership lets the current plan record a newer occurrence and skip an older due one. |
 | [REC-024](evidence/recovery/REC-024.md) | A surviving acknowledgement applies before the takeover worker sends, violating the required resend. |
 | [RES-020](evidence/resource_management/RES-020.md) | The current last-acknowledged cursor interpretation retains a delivered quiet tail forever, violating its age bound. |
 
 ## 6. Unverified guarantees
 
-381 records in section 4 are UNVERIFIED. See the [design scope](DESIGN-SCOPE.md) and each rubric for its missing evidence.
+380 records in section 4 are UNVERIFIED. See the [design scope](DESIGN-SCOPE.md) and each rubric for its missing evidence.
 
 ## 7. Acceptance
 

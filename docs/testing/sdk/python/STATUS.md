@@ -3,7 +3,7 @@
 | Metadata | Value |
 |---|---|
 | Repository | nabedra/container-apps |
-| Commit | 3ba02ae1b2011beba3bfb771720f2ee3ef5dcff1 (PR2 design evidence) |
+| Commit | 446bc924e7d5782ffbd127256f3cc50ed5e3f14a (PR2 design evidence) |
 | Branch | review/system-design-pr2 |
 | Reviewed at | 2026-12-06, design review |
 | Verdict | NOT ACCEPTED |

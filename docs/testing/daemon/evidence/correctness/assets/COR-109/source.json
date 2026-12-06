@@ -1,0 +1,7 @@
+{
+  "observation": "The receiver acceptance order is [1,3]. Event 2 is omitted by the subscription.",
+  "file": "witness-delivered.cex.json",
+  "jobUrl": "https://github.com/nabedra/container-apps/actions/runs/47676608649/job/146167810001",
+  "commit": "446bc924e7d5782ffbd127256f3cc50ed5e3f14a",
+  "sha256": "2fda843610998e0dfc781824fac132c4626cb4c38fb30422b27eb7ff851f2079"
+}

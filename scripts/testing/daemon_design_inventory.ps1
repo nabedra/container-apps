@@ -350,6 +350,7 @@ try {
                     }
                     $designLines += "- $extra in [$([IO.Path]::GetFileName($extraPath[0]))](../../$($extraPath[0].Substring($scopeRoot.Length + 1)))"
                 }
+                if (!$file.BaseName) { throw "Missing rubric directory for $id." }
                 $evidencePath = "evidence/$($file.BaseName)/$id.md"
                 if ($class -in 'Explicit','Supplemental') {
                     $map += @{
@@ -409,6 +410,21 @@ try {
                         $lines += "[Retained Actions counterexample](assets/$id/$trace)"
                         $jobId = if ($id -eq 'CON-006') { '146155584896' } else { '146155584973' }
                         $lines += "Source commit c590d76806469be418988a37c50a995a3c5fd7b0. [Original Actions job](https://github.com/nabedra/container-apps/actions/runs/47672757853/job/$jobId)"
+                    }
+                    if ($id -eq 'REC-024' -and (Test-Path "$scopeRoot/evidence/recovery/assets/REC-024/final-source.json")) {
+                        $lines += @('[Final current-design counterexample](assets/REC-024/Webhook.final-resend.cex.json)',
+                                    '[Final overlap witness under the proposal](assets/REC-024/witness-concurrent_replay.cex.json)',
+                                    '[Final Actions source and checksums](assets/REC-024/final-source.json)')
+                    }
+                    $positiveSource = "$scopeRoot/evidence/correctness/assets/$id/source.json"
+                    if ($id -in 'COR-034','COR-097','COR-109' -and (Test-Path $positiveSource)) {
+                        $positive = Get-Content $positiveSource -Raw | ConvertFrom-Json
+                        $witnessFile = "$scopeRoot/evidence/correctness/assets/$id/$($positive.file)"
+                        if ((Get-FileHash $witnessFile -Algorithm SHA256).Hash -ne $positive.sha256) {
+                            throw "Witness checksum mismatch for $id."
+                        }
+                        $lines += @("[Retained final witness](assets/$id/$($positive.file))",
+                                    "[Final Actions source and checksum](assets/$id/source.json)")
                     }
                     if ($id -eq 'FT-031' -and $cronFinding) {
                         $lines += @('[Retained Actions counterexample](assets/FT-031/Cron.short-gap-current.cex.json)',

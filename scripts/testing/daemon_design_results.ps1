@@ -146,7 +146,7 @@ foreach ($module in $missing) {
     $lines += @('', "## $module", '', "Summary unavailable. [Actions]($link)")
 }
 [IO.File]::WriteAllLines([IO.Path]::GetFullPath($OutputPath), [string[]]$lines)
-Write-Output "Rendered $($available.Count) module summaries. Missing: $($missing -join ', ')."
+if ($missing.Count) { Write-Output "Rendered $($available.Count) module summaries. Missing: $($missing -join ', ')." } else { Write-Output "Rendered all $($available.Count) module summaries." }
 
 if ($RecordMapping -or $RecordOutputPath) {
     if (!$RecordMapping -or !$RecordOutputPath) { throw 'Supply both -RecordMapping and -RecordOutputPath.' }
@@ -189,7 +189,8 @@ if ($RecordMapping -or $RecordOutputPath) {
         $description = if ($ok) {
             "$mutantName caught by $($mutant.observed) ($($mutant.cex_length) states), control $($mutant.control) passed"
         } else {
-            "$mutantName expected $($inputCheck.property), observed $($mutant.observed), control $($mutant.control)"
+            $observed = if ($mutant.observed) { $mutant.observed } else { 'no counted violation' }
+            "$mutantName expected $($inputCheck.property), observed $observed, control $($mutant.control). $($mutant.detail)".TrimEnd()
         }
         return @{ ok = $ok; evidence = $description }
     }
@@ -219,6 +220,10 @@ if ($RecordMapping -or $RecordOutputPath) {
         '| --- | --- | --- | --- | --- | --- |'
     )
     $counts = @{ PASS = 0; FAIL = 0; UNVERIFIED = 0 }
+    $byClass = @{
+        Explicit = @{ PASS = 0; FAIL = 0; UNVERIFIED = 0; proposalPass = 0; proposalUnverified = 0 }
+        Supplemental = @{ PASS = 0; FAIL = 0; UNVERIFIED = 0; proposalPass = 0; proposalUnverified = 0 }
+    }
     $body = foreach ($record in $records) {
         $id = $record.id
         $fit = $criteria.Fit[$id]
@@ -264,6 +269,10 @@ if ($RecordMapping -or $RecordOutputPath) {
             }
         }
         $counts[$current]++
+        $group = $byClass[$record.class]
+        $group[$current]++
+        if ($proposed -eq 'PASS (bounded profile)') { $group.proposalPass++ }
+        if ($proposed -eq 'UNVERIFIED') { $group.proposalUnverified++ }
         $summary = (@($baselineResults.evidence) + @($witnessResults.evidence) | Where-Object { $_ }) -join '<br>'
         $mutations = @($mutationResults.evidence) -join '<br>'
         $jobLinks = @($models | ForEach-Object {
@@ -272,5 +281,13 @@ if ($RecordMapping -or $RecordOutputPath) {
         "| <a id=""$($id.ToLowerInvariant())""></a>[$id]($($record.evidence)) | $current | $proposed | $(Cell $summary)<br>$jobLinks | $(Cell $mutations) | $(Cell $decision) |"
     }
     $totals = "$($counts.PASS) PASS, $($counts.FAIL) FAIL and $($counts.UNVERIFIED) UNVERIFIED design clauses or supplemental obligations."
-    [IO.File]::WriteAllLines([IO.Path]::GetFullPath($RecordOutputPath), [string[]](@($title[0..7]) + @($totals,'') + @($title[8..($title.Count-1)]) + $body))
+    $classSummary = @(
+        '| Scope | Current PASS | Current FAIL | Current UNVERIFIED | Proposed bounded PASS | Proposed UNVERIFIED |',
+        '| --- | ---: | ---: | ---: | ---: | ---: |'
+    )
+    foreach ($class in 'Explicit','Supplemental') {
+        $group = $byClass[$class]
+        $classSummary += "| $class | $($group.PASS) | $($group.FAIL) | $($group.UNVERIFIED) | $($group.proposalPass) | $($group.proposalUnverified) |"
+    }
+    [IO.File]::WriteAllLines([IO.Path]::GetFullPath($RecordOutputPath), [string[]](@($title[0..7]) + @($totals,'') + $classSummary + @('') + @($title[8..($title.Count-1)]) + $body))
 }
