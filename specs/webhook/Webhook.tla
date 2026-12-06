@@ -27,9 +27,11 @@ CONSTANTS
     MaxDeposed,        \* fault budget: the leader is deposed and has not noticed
     MaxReceiverDown,   \* fault budget: a receiver goes down
     MaxLostAcks,       \* fault budget: the receiver accepted, the leader saw a failure
+    Retention,         \* workload: the leader's retention pass trims the log
     Mutant             \* "none" in the baselines, a mutant name in mutants/*.cfg
 
 ASSUME RetryLimit >= 1 /\ Poison \in 0..NumEvents /\ NoLeader \notin Machines
+ASSUME Retention \in BOOLEAN
 
 Events == 1..NumEvents
 Ids == 0..RetryLimit   \* the event id a delivery carries (see StableEventId)
@@ -176,6 +178,7 @@ TrimBound ==
 
 \* The leader's retention pass commits a trim; apply removes 1..upto.
 TrimLog ==
+    /\ Retention
     /\ leader # NoLeader
     /\ \E upto \in first..TrimBound : first' = upto + 1
     /\ UNCHANGED <<leader, nEvents, cursor, dead, props, workerVars, clientVars, faultVars>>
