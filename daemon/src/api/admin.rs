@@ -1487,10 +1487,17 @@ async fn child_get(
 ) -> ApiResult {
     let kind = child_kind(&kind)?;
     let v = voter(&ctx)?;
-    let row = v
-        .state
-        .resource(kind, Some(&app), &name)?
-        .ok_or_else(|| Error::not_found(format!("{} {app}/{name} not found", kind.as_str())))?;
+    let row = v.state.resource(kind, Some(&app), &name)?;
+    if let (None, Kind::Job) = (&row, kind) {
+        // `app.jobs.get(id)` / `run.status()`: `{name}` is a run id, as for `:cancel`.
+        if let Some((job, run)) = v.state.job_run(&app, &name)? {
+            return ok(&json!({
+                "id": run.id, "job": job, "attempt": run.attempt, "state": run.state,
+            }));
+        }
+    }
+    let row =
+        row.ok_or_else(|| Error::not_found(format!("{} {app}/{name} not found", kind.as_str())))?;
     ok(&row_json(&row))
 }
 

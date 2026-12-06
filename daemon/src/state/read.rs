@@ -415,6 +415,28 @@ impl StateReader {
         })
     }
 
+    /// One run of `app` by its id, at its latest attempt, with the job it runs.
+    pub fn job_run(&self, app: &str, id: &str) -> Result<Option<(String, JobRunRow)>> {
+        self.read(|c| {
+            Ok(c.query_row(
+                "SELECT r.job, j.attempt, j.state FROM run r JOIN job_run j ON j.id = r.id
+                 WHERE r.app = ?1 AND r.id = ?2 ORDER BY j.attempt DESC LIMIT 1",
+                params![app, id],
+                |r| {
+                    Ok((
+                        r.get::<_, String>(0)?,
+                        JobRunRow {
+                            id: JobRunId(id.to_string()),
+                            attempt: u32::try_from(r.get::<_, i64>(1)?).unwrap_or(0),
+                            state: jobs::state_parse(&r.get::<_, String>(2)?),
+                        },
+                    ))
+                },
+            )
+            .optional()?)
+        })
+    }
+
     pub fn cron_occurrences(
         &self,
         cron: &str,
