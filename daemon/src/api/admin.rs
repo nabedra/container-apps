@@ -235,7 +235,7 @@ async fn authenticate(
             "this daemon is not initialised: run `nca init` or `nca join`",
         ));
     };
-    if cluster.state.is_none() {
+    if cluster.group_state().is_none() {
         // A plain member holds no state: relay to a voter.
         if forwarded {
             return Err(Error::unavailable("this machine is not a voter"));
@@ -459,7 +459,7 @@ fn voter(ctx: &ApiContext) -> crate::Result<Voter<'_>> {
         .cluster
         .as_ref()
         .ok_or_else(|| Error::unavailable("this daemon is not initialised"))?;
-    match (&cluster.state, &cluster.raft) {
+    match (cluster.group_state(), &cluster.raft) {
         (Some(state), Some(raft)) => Ok(Voter {
             cluster,
             state,
@@ -2546,7 +2546,7 @@ async fn local_status(State(ctx): State<ApiContext>, _r: Req) -> ApiResult {
                 "version": crate::VERSION,
                 "machine": c.identity.machine,
                 "cluster_id": c.identity.cluster,
-                "voter": c.state.is_some(),
+                "voter": c.group_state().is_some(),
                 "leader": leader.map(|l| l.id),
                 "view_cursor": c.view.current().map(|v| v.cursor),
             })
@@ -2641,7 +2641,7 @@ async fn local_backup(State(ctx): State<ApiContext>, r: Req) -> ApiResult {
         .cluster
         .as_ref()
         .ok_or_else(|| Error::unavailable("this daemon is not initialised"))?;
-    if cluster.state.is_none() {
+    if cluster.group_state().is_none() {
         return Err(Error::unavailable("run the backup on a voter").into());
     }
     crate::cluster::backup(cluster, &b.path).await?;

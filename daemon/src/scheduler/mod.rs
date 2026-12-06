@@ -233,8 +233,9 @@ impl<'a> Index<'a> {
             let util = s.utilisation(&p.request);
             let better = match (&best, p.placement.strategy) {
                 (None, _) => true,
-                // Pack: the fullest machine that still fits.
-                (Some((_, _, bu)), Strategy::Pack) => util > *bu,
+                // Pack: the machine already holding most copies of this pod, then the
+                // fullest that still fits (a pod placed over several passes stays together).
+                (Some((_, bs, bu)), Strategy::Pack) => same > *bs || (same == *bs && util > *bu),
                 // Spread: fewest copies of this pod, then the emptiest machine.
                 (Some((_, bs, bu)), Strategy::Spread) => same < *bs || (same == *bs && util < *bu),
             };

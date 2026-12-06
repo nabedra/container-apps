@@ -609,8 +609,7 @@ pub async fn handle_join(
         .as_ref()
         .ok_or_else(|| Error::unavailable("this machine holds no Raft state; try a voter"))?;
     let state = cluster
-        .state
-        .as_ref()
+        .group_state()
         .ok_or_else(|| Error::unavailable("this machine holds no Raft state; try a voter"))?;
     validate_info(&req.info)?;
     raft.read_barrier().await?;
@@ -724,7 +723,7 @@ pub fn voter_addrs(
 /// an enrolled but not yet joined machine commits `joined = true`. Voters only; elsewhere a
 /// no-op.
 pub async fn on_peer_call(cluster: &crate::NodeCluster, from: MachineId) -> Result<()> {
-    let (Some(raft), Some(state)) = (cluster.raft.as_ref(), cluster.state.as_ref()) else {
+    let (Some(raft), Some(state)) = (cluster.raft.as_ref(), cluster.group_state()) else {
         return Ok(());
     };
     match state.machine(from)? {
@@ -893,8 +892,7 @@ const BACKUP_KEYS_TABLE: &str = "nca_backup_keys";
 /// sealed in the same file (so `init --restore` keeps secrets readable).
 pub async fn backup(cluster: &crate::NodeCluster, path: &std::path::Path) -> Result<()> {
     let state = cluster
-        .state
-        .as_ref()
+        .group_state()
         .ok_or_else(|| Error::unavailable("backup runs on a voter"))?;
     if let Some(raft) = &cluster.raft {
         raft.read_barrier().await?;

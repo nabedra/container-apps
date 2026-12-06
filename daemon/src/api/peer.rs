@@ -66,7 +66,7 @@ async fn check_member(ctx: &ApiContext, machine: MachineId) -> crate::Result<()>
     let Some(cluster) = &ctx.cluster else {
         return Err(Error::unavailable("this daemon is not initialised"));
     };
-    let Some(state) = &cluster.state else {
+    let Some(state) = cluster.group_state() else {
         return Ok(());
     };
     let record = match state.machine(machine)? {
@@ -132,14 +132,19 @@ fn caller(req_machine: Option<axum::Extension<PeerMachine>>) -> crate::Result<Ma
         .ok_or_else(|| Error::unauthenticated("no peer machine"))
 }
 
+fn enrolled(ctx: &ApiContext) -> crate::Result<&crate::NodeCluster> {
+    ctx.cluster
+        .as_ref()
+        .ok_or_else(|| Error::unavailable("not initialised"))
+}
+
 fn voter(ctx: &ApiContext) -> crate::Result<(&crate::NodeCluster, &crate::state::StateReader)> {
     let cluster = ctx
         .cluster
         .as_ref()
         .ok_or_else(|| Error::unavailable("not initialised"))?;
     let state = cluster
-        .state
-        .as_ref()
+        .group_state()
         .ok_or_else(|| Error::unavailable("this machine is not a voter"))?;
     Ok((cluster, state))
 }
@@ -196,11 +201,13 @@ async fn raft(
     body: Bytes,
 ) -> ApiResult {
     let from = caller(me)?;
-    let (cluster, _) = voter(&ctx)?;
+    // Raft RPCs reach every enrolled machine: one added to the group after its daemon
+    // started holds a Raft instance but no exposed state reader yet.
+    let cluster = enrolled(&ctx)?;
     let raft = cluster
         .raft
         .as_ref()
-        .ok_or_else(|| Error::unavailable("this machine is not a voter"))?;
+        .ok_or_else(|| Error::unavailable("this machine runs no Raft instance"))?;
     let out = raft.handle_rpc(from, body).await?;
     let mut r = Response::new(Body::from(out));
     r.headers_mut().insert(
@@ -217,7 +224,7 @@ async fn propose(
 ) -> ApiResult {
     caller(me)?;
     let req: ForwardBody = parse_body(&body)?;
-    let (cluster, _) = voter(&ctx)?;
+    let cluster = enrolled(&ctx)?;
     let raft = cluster
         .raft
         .as_ref()

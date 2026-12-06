@@ -290,11 +290,29 @@ pub struct NodeCluster {
     pub identity: auth::Identity,
     /// `Some` on voters and standbys only.
     pub raft: Option<raft::RaftHandle>,
-    /// `Some` on voters and standbys only.
+    /// This machine's `state.db` reader (`Some` on every enrolled machine started by
+    /// `Node::start`). It holds replicated state only while the machine is in the Raft group:
+    /// read it through [`NodeCluster::group_state`].
     pub state: Option<state::StateReader>,
     pub swim: swim::SwimHandle,
     pub events: events::EventLog,
     pub view: machine::view::ViewCache,
+}
+
+impl NodeCluster {
+    /// The replicated state while this machine is a voter or standby, `None` on a plain
+    /// member. Checked on every call, so a machine promoted after its daemon started serves
+    /// as a voter (views, status, admin reads, join) without a restart.
+    pub fn group_state(&self) -> Option<&state::StateReader> {
+        let raft = self.raft.as_ref()?;
+        let me = raft.me();
+        let m = raft.membership();
+        if m.voters.contains(&me) || m.learners.contains(&me) {
+            self.state.as_ref()
+        } else {
+            None
+        }
+    }
 }
 
 /// `api::Enrol` for an uninitialised daemon: runs `cluster::init` / `cluster::join` against
@@ -481,7 +499,7 @@ impl Node {
         let node_cluster = NodeCluster {
             identity: identity.clone(),
             raft: Some(raft.clone()),
-            state: state.clone(),
+            state: Some(reader.clone()),
             swim: swim.clone(),
             events: events.clone(),
             view: view.clone(),
