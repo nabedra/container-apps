@@ -281,17 +281,19 @@ fn read_cursor(cluster: &Cluster, node: usize, name: &str) -> Option<u64> {
         .and_then(|seq| u64::try_from(seq).ok())
 }
 
-fn has_proposed_completion(cluster: &Cluster, node: usize, seq: u64) -> bool {
+fn has_proposed_completion(cluster: &Cluster, node: usize, term: u64, seq: u64) -> bool {
     use nabedra_container_apps::raft::TypeConfig;
     use openraft::EntryPayload;
     use openraft::type_config::alias::EntryOf;
     let Ok(db) = db::open(&cluster.nodes[node].cfg.raft_db()) else {
         return false;
     };
-    let Ok(mut stmt) = db.prepare("SELECT entry FROM log ORDER BY idx DESC LIMIT 300") else {
+    let Ok(mut stmt) =
+        db.prepare("SELECT entry FROM log WHERE term = ?1 ORDER BY idx DESC LIMIT 300")
+    else {
         return false;
     };
-    let Ok(entries) = stmt.query_map([], |r| r.get::<_, Vec<u8>>(0)) else {
+    let Ok(entries) = stmt.query_map([term as i64], |r| r.get::<_, Vec<u8>>(0)) else {
         return false;
     };
     entries
@@ -334,6 +336,8 @@ async fn run_recovery_cases(seeds: u64) {
     put(&cluster, "recovery", &receiver, &[READY], true).await;
     for seed in 0..seeds {
         let former = cluster.leader().await;
+        let old_leader = handle(&cluster, former).leader().unwrap();
+        assert!(old_leader.is_self);
         let mut rng = Rng::new(seed);
         let held = 50 + rng.below(400);
         let retained = seed % 2 != 0;
@@ -362,17 +366,23 @@ async fn run_recovery_cases(seeds: u64) {
             release.send_replace(true);
             wait_for(
                 LONG,
-                "old completion is durable on surviving voters",
+                "old completion is durable on the former leader and a surviving voter",
                 || async {
-                    (0..3)
-                        .filter(|idx| *idx != former)
-                        .all(|idx| has_proposed_completion(&cluster, idx, expected))
+                    has_proposed_completion(&cluster, former, old_leader.term, expected)
+                        && (0..3).filter(|idx| *idx != former).any(|idx| {
+                            has_proposed_completion(&cluster, idx, old_leader.term, expected)
+                        })
                 },
             )
             .await;
             assert!(read_cursor(&cluster, former, "recovery").unwrap() < expected);
         } else {
-            assert!(!has_proposed_completion(&cluster, former, expected));
+            assert!(!has_proposed_completion(
+                &cluster,
+                former,
+                old_leader.term,
+                expected
+            ));
         }
         cluster.kill(former).await;
         cluster.pause_tcp_replies(former, false);
@@ -453,6 +463,16 @@ async fn cor110_active_route_filter_and_stale_ack() {
     let b = Receiver::start().await;
     let leader = cluster.leader().await;
     let raft = handle(&cluster, leader);
+    let active = cluster.admin_of(leader);
+    let invalid = active
+        .post(
+            "/v1/webhooks",
+            json!({
+                "name":"legacy-wildcard","events":["pod.*"],"url":a.url,"scope":"cluster"
+            }),
+        )
+        .await;
+    assert!(invalid.is_err(), "active mode accepted a legacy wildcard");
 
     for seed in 0..20 {
         let name = format!("edit{seed}");

@@ -135,6 +135,12 @@ impl NetControl {
             .is_some_and(|idx| self.paused_tcp_replies.lock().unwrap().contains(idx))
     }
 
+    fn tcp_blocked(&self, to: usize, from_ip: IpAddr) -> bool {
+        self.blocked(to, from_ip)
+            || (self.by_ip.lock().unwrap().contains_key(&from_ip)
+                && self.paused_tcp_replies.lock().unwrap().contains(&to))
+    }
+
     fn blocked(&self, to: usize, from_ip: IpAddr) -> bool {
         let iso = self.isolated.lock().unwrap();
         if iso.contains(&to) {
@@ -455,8 +461,9 @@ impl Cluster {
         self.netctl.bump();
     }
 
-    /// Delay bytes from upstream TLS peers while continuing to send requests
-    /// from this node. A follower can durably append before its TCP reply arrives.
+    /// Delay replies to this node and cut peer-initiated TCP connections to it.
+    /// Its own requests can still reach followers, but it cannot learn either
+    /// their acknowledgements or a new leader's commit until the pause is lifted.
     pub fn pause_tcp_replies(&self, idx: usize, pause: bool) {
         if pause {
             self.netctl.paused_tcp_replies.lock().unwrap().insert(idx);
@@ -492,7 +499,7 @@ async fn spawn_proxy(
             let Ok((inbound, from)) = tcp.accept().await else {
                 continue;
             };
-            if ctl_t.blocked(idx, from.ip()) {
+            if ctl_t.tcp_blocked(idx, from.ip()) {
                 drop(inbound);
                 continue;
             }
@@ -527,7 +534,7 @@ async fn spawn_proxy(
                         if epoch.changed().await.is_err() {
                             std::future::pending::<()>().await;
                         }
-                        if ctl_c.blocked(idx, from.ip()) {
+                        if ctl_c.tcp_blocked(idx, from.ip()) {
                             return;
                         }
                     }

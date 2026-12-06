@@ -779,13 +779,24 @@ pub fn check_webhook(w: &mut Webhook) -> crate::Result<()> {
         ));
     }
     for e in &w.events {
+        // A retained legacy event can have a type outside this build's
+        // catalog. Its migrated exact filter must remain editable.
+        let exact_cluster_type = w.scope == WebhookScope::Cluster
+            && e.contains('.')
+            && e.split('.').all(|part| {
+                !part.is_empty()
+                    && part
+                        .bytes()
+                        .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b'-'))
+            });
         let known = event_type::ALL.contains(&e.as_str())
             || e.strip_suffix(".*").is_some_and(|s| {
                 event_type::ALL
                     .iter()
                     .any(|t| t.starts_with(&format!("{s}.")))
             })
-            || e == "*";
+            || e == "*"
+            || exact_cluster_type;
         if !known {
             return Err(Error::invalid(format!("unknown event type {e:?}")));
         }
