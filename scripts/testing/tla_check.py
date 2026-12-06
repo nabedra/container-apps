@@ -20,7 +20,8 @@ It checks, in order:
      SPECIFICATION of a baseline and the value of Mutant of `<Name>.cfg`. It obeys the search rule of a baseline.
      It passes only when TLC reports a violation of exactly Not<Goal> after at least one step; the counterexample
      is the journey and is kept. No violation is "goal unreachable"; a deadlock, a TLC error, another invariant or
-     a stop at the budget does not count. A witness invariant needs no mutant.
+     a stop at the budget does not count. With a `\\* blocked-by: <mutant name>` line, the runner also checks that
+     Not<Goal> holds exhaustively at the same bounds after substituting that mutant's value.
 
 The search rule. TLC reports an exhaustive search whatever a cfg cuts away, so:
   - a module of the model, and its cfg, may not read or set TLC's search state, the trace, the clock, the
@@ -892,7 +893,10 @@ class Controls:
             raise tc.TlaError(f"cannot write the control of {cfg.name}")
 
         def same(other: tc.Cfg) -> bool:
-            return settings(other.path) == settings(control) and check_of(other, mutant.expect) == check_of(parsed, mutant.expect) \
+            return settings(other.path) == settings(control) \
+                and other.check_deadlock == parsed.check_deadlock \
+                and set(parsed.invariants).issubset(other.invariants) \
+                and set(parsed.properties).issubset(other.properties) \
                 and all(set(other.sections.get(k, [])) == set(parsed.sections.get(k, [])) for k in ("CONSTRAINT", "SYMMETRY"))
 
         found = [(i, run, why) for i, (ran, run, why) in enumerate(self.ran) if same(tc.parse_cfg(ran))]
@@ -964,10 +968,12 @@ def run_mutant(rep: Report, spec_dir: Path, model: str, cfg: Path, out: Path, bu
         fact["detail"] = describe(res)
         if fact["observed"] != parsed.expect:
             fact["detail"] = f"expected {parsed.expect}, got: {describe(res)}"
-        elif res.exit_code == 0:
-            fact["detail"] += ", but TLC exited with status 0"
+        elif res.exit_code in (None, 0):
+            fact["detail"] += ", but TLC did not exit with a failure status"
         elif liveness:
             fact["detail"] += f", but it does not count: {liveness}"
+        elif not res.cex_states:
+            fact["detail"] += ", but TLC printed no counterexample states"
         elif kind == "invariant" and res.cex_states < 2:
             fact["detail"] += ": false in an initial state, so no step of the mutant breaks it"
         else:
@@ -1016,6 +1022,35 @@ def witness_problems(model: Model, cfg: Path, baselines: list[Path]) -> list[str
     return problems
 
 
+def run_blocked_witness(rep: Report, spec_dir: Path, model: str, cfg: Path, out: Path, budget: int,
+                        workers: str, stem: str, target: str, markers: list[str]) -> dict:
+    """Confirm that a registered mutant makes the same witness goal unreachable."""
+    label = f"{stem} blocked by mutant"
+    fact = {"mutant": "", "invariant": target, "verdict": "fail", "detail": ""}
+    if len(markers) != 1 or not re.fullmatch(r"[A-Za-z0-9_-]+", markers[0]):
+        fact["detail"] = "expected one `\\* blocked-by: <mutant name>` line"
+    else:
+        mutant_name = markers[0]
+        fact["mutant"] = mutant_name
+        mutant = spec_dir / "mutants" / f"{mutant_name}.cfg"
+        if not mutant.is_file():
+            fact["detail"] = f"{mutant.relative_to(spec_dir)} does not exist"
+        else:
+            normal_settings, normal_value = _split(cfg)
+            mutant_settings, mutant_value = _split(mutant)
+            if mutant_settings != normal_settings or mutant_value in (None, normal_value):
+                fact["detail"] = f"{mutant.name} must use the witness settings with a different Mutant"
+            else:
+                blocked = out / f"{stem}-blocked.cfg"
+                blocked.write_text(control_text(cfg, mutant_value), encoding="utf-8")
+                args = ["-workers", workers, "-dumpTrace", "json", f"/out/{stem}-blocked.cex.json"]
+                _, run, detail = run_cfg(spec_dir, model, blocked, f"/out/{blocked.name}", out, budget, args)
+                fact.update(run)
+                fact["detail"] = detail or f"{target} held across {run['distinct_states']} distinct states"
+    rep.check(fact["verdict"] == "pass", label, fact["detail"])
+    return fact
+
+
 def run_witness(rep: Report, spec_dir: Path, model: str, cfg: Path, out: Path, budget: int,
                 workers: str, modules: Model, baselines: list[Path]) -> dict:
     parsed = tc.parse_cfg(cfg)
@@ -1053,8 +1088,8 @@ def run_witness(rep: Report, spec_dir: Path, model: str, cfg: Path, out: Path, b
         fact["trace_length"] = res.cex_states
         if (kind, prop) != ("invariant", target):
             fact["detail"] = f"expected a violation of {target}, got: {describe(res)}"
-        elif res.exit_code == 0:
-            fact["detail"] = f"{describe(res)}, but TLC exited with status 0"
+        elif res.exit_code in (None, 0):
+            fact["detail"] = f"{describe(res)}, but TLC did not exit with a failure status"
         elif res.cex_states < 2:
             fact["detail"] = f"{goal} holds in an initial state, so the trace shows no journey"
         elif not (out / f"{stem}.cex.json").is_file():
@@ -1063,6 +1098,10 @@ def run_witness(rep: Report, spec_dir: Path, model: str, cfg: Path, out: Path, b
             fact.update({"verdict": "pass", "trace": f"{stem}.cex.json",
                          "detail": f"{goal} reached in a trace of {res.cex_states} states"})
     rep.check(fact["verdict"] == "pass", label, fact["detail"])
+    markers = re.findall(r"^\\\*\s*blocked-by:[ \t]*(.*)$", cfg.read_text(encoding="utf-8"), re.M)
+    if markers:
+        fact["negative_control"] = run_blocked_witness(rep, spec_dir, model, cfg, out, budget,
+                                                       workers, stem, target, markers)
     return fact
 
 
