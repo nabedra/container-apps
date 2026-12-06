@@ -317,13 +317,21 @@ pub fn schedule(
     already_reported.retain(|i| model.needs_alloc_ignoring_surge(i));
     // Most constrained first: a pod that only a few machines admit (selector, cells) is
     // placed before pods that may go anywhere, so a pod free to choose never takes the last
-    // room on the only machines a constrained pod can use. Ties keep app, pod order.
-    let mut pods: Vec<(usize, &PodModel<'_>)> = model
+    // room on the only machines a constrained pod can use. Among pods that admit as many
+    // machines, an `app`- or `pod`-isolated one goes first: it needs a machine free of every
+    // other app (or pod), and once shared pods have spread over every machine none is left,
+    // while a shared pod can still use any machine an isolated one did not take (G06). Ties
+    // keep app, pod order.
+    let mut pods: Vec<((usize, bool), &PodModel<'_>)> = model
         .all_pods()
         .filter(|p| p.replicas > 0)
-        .map(|p| (index.slots.iter().filter(|s| s.admits(p)).count(), p))
+        .map(|p| {
+            let admitted = index.slots.iter().filter(|s| s.admits(p)).count();
+            let shared = p.placement.isolation == Isolation::Shared;
+            ((admitted, shared), p)
+        })
         .collect();
-    pods.sort_by_key(|(n, _)| *n);
+    pods.sort_by_key(|(k, _)| *k);
     let mut out = Vec::new();
     for (_, p) in pods {
         let (app, pod) = (p.app, p.pod.name.as_str());
@@ -563,7 +571,21 @@ impl LeaderTask for SchedulerTask {
         }
         let results = ctx.propose_each(commands.clone()).await;
         let mut first_err = None;
+        // One summary per pass that proposed something: placements accepted and rejected
+        // (with the first reason), capacity events, transport errors.
+        let (mut placed, mut rejected, mut events, mut lost) = (0u32, 0u32, 0u32, 0u32);
+        let mut first_rejection: Option<String> = None;
         for (cmd, res) in commands.into_iter().zip(results) {
+            match (&cmd, &res) {
+                (Command::Allocate { .. }, Ok(Ok(_))) => placed += 1,
+                (Command::Allocate { instance, .. }, Ok(Err(e))) => {
+                    rejected += 1;
+                    first_rejection.get_or_insert_with(|| format!("{instance}: {e}"));
+                }
+                (Command::AppendEvent { .. }, _) => events += 1,
+                (_, Err(_)) => lost += 1,
+                _ => {}
+            }
             match (cmd, res) {
                 // `pod.scheduled` is emitted by `apply(Allocate)` in the same entry.
                 (Command::Allocate { .. }, Ok(Ok(_))) => {}
@@ -587,6 +609,14 @@ impl LeaderTask for SchedulerTask {
                 _ => {}
             }
         }
+        let line = format!(
+            "SCHED pass: placed={placed} rejected={rejected} capacity_events={events} \
+             lost={lost} first_rejection={first_rejection:?}"
+        );
+        if crate::probe::loud() {
+            eprintln!("{line}");
+        }
+        tracing::debug!("{line}");
         match first_err {
             Some(e) => Err(e),
             None => Ok(()),

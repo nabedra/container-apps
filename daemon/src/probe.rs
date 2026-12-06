@@ -84,6 +84,12 @@ pub static RPC_VOTE_IN: Stat = Stat::new();
 pub static RPC_APPEND_OUT: Stat = Stat::new();
 pub static RPC_OUT_FAIL: AtomicU64 = AtomicU64::new(0);
 
+/// Whether probe lines go to stderr (`NCA_PROBE` is set).
+pub fn loud() -> bool {
+    static LOUD: OnceLock<bool> = OnceLock::new();
+    *LOUD.get_or_init(|| std::env::var_os("NCA_PROBE").is_some())
+}
+
 /// Runs `f` on the blocking pool, recording how long it waited for a thread.
 pub async fn blocking<T: Send + 'static>(
     f: impl FnOnce() -> T + Send + 'static,
