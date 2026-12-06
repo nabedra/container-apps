@@ -1785,15 +1785,27 @@ pub async fn cron(g: &Global, command: CronCmd) -> Result<()> {
     let cl = admin_client(g).await?;
     let result = match command {
         CronCmd::Resource(_) => unreachable!(),
-        CronCmd::Recovery { name, version, cutoff } => {
+        CronCmd::Recovery {
+            name,
+            version,
+            cutoff,
+        } => {
             let path = format!("{}/recovery", ResourceKind::Crons.item(&name)?);
             let path = match (version, cutoff) {
-                (Some(version), Some(cutoff)) => format!("{path}?version={version}&cutoff={cutoff}"),
+                (Some(version), Some(cutoff)) => {
+                    format!("{path}?version={version}&cutoff={cutoff}")
+                }
                 _ => path,
             };
             get(&cl, &path).await?
         }
-        CronCmd::Recover { name, cutoff, version, resume_cursor, floor } => {
+        CronCmd::Recover {
+            name,
+            cutoff,
+            version,
+            resume_cursor,
+            floor,
+        } => {
             let path = format!("{}:recover", ResourceKind::Crons.item(&name)?);
             let body = json!({ "cutoff": cutoff, "fence": { "version": version, "resume_cursor": resume_cursor, "floor": floor } });
             write(&cl, "POST", &path, Some(&body), &[]).await?
@@ -1801,7 +1813,14 @@ pub async fn cron(g: &Global, command: CronCmd) -> Result<()> {
         CronCmd::ReplayStatus => get(&cl, "/v1/cluster/cron-replay").await?,
         CronCmd::ActivateReplay { membership_idx } => {
             let body = json!({ "membership_idx": membership_idx });
-            write(&cl, "POST", "/v1/cluster/cron-replay:activate", Some(&body), &[]).await?
+            write(
+                &cl,
+                "POST",
+                "/v1/cluster/cron-replay:activate",
+                Some(&body),
+                &[],
+            )
+            .await?
         }
     };
     show(g, &result, kv);

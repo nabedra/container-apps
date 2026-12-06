@@ -1,16 +1,11 @@
 # Spec checks for nabedra/container-apps (plans/1.0.0.md, Tests, "CI"):
 # - `specs`: every design spec's full check with the pinned TLC (specs/README.md).
-# Runs only when the specs, the checking scripts or this workflow change: the matrix takes hours.
+# Run manually. Before this workflow is published on main, use the legacy scope of daemon-design.
 name: specs
 
 on:
-  push:
-    branches: ["**"]
-    paths:
-      - "specs/**"
-      - "scripts/testing/**"
-      - ".github/workflows/specs.yml"
   workflow_dispatch:
+  workflow_call:
 
 permissions:
   contents: read

@@ -1,23 +1,12 @@
 name: daemon-design
 
 on:
-  push:
-    branches: [impl/integration, review/system-design-pr2]
-    paths:
-      - "daemon/**"
-      - "docs/testing/daemon/helpers/**"
-      - "docs/testing/daemon/rubrics/**"
-      - "plans/**"
-      - "scripts/testing/tla_*.py"
-      - "specs/tools/**"
-      - "specs/lib/**"
-      - ".github/workflows/daemon-design.yml"
   workflow_dispatch:
     inputs:
       scope:
         description: Design suites to verify
         type: choice
-        options: [full, pr1]
+        options: [full, pr1, legacy]
         default: full
 
 permissions:
@@ -26,8 +15,13 @@ permissions:
 # The TLC image tag hashes specs/tools/Dockerfile and versions.toml (specs/tools/tlc), and so does the
 # cache key of the saved image.
 jobs:
+  legacy:
+    if: inputs.scope == 'legacy'
+    uses: ./.github/workflows/specs.yml
+
   # Each matrix job runs every profile, mutant, control and witness of a suite.
   discover:
+    if: inputs.scope != 'legacy'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     outputs:
@@ -39,8 +33,7 @@ jobs:
       - name: List complete design suites
         id: list
         env:
-          SCOPE: ${{ inputs.scope || (github.ref == 'refs/heads/impl/integration' && 'pr1' || 'full') }}
-          BEFORE: ${{ github.event.before }}
+          SCOPE: ${{ inputs.scope }}
         run: |
           specs=$(python3 - <<'EOF'
           import json
@@ -88,18 +81,8 @@ jobs:
                       raise SystemExit(f"required PR 1 suite missing under {root}")
 
               base = git("merge-base", "origin/main", "HEAD").decode().strip()
-              changed = set()
-              before = os.environ.get("BEFORE")
-              comparisons = [base]
-              if before and set(before) != {"0"}:
-                  # A push that merges main can also include previously
-                  # published changes. Compare the old tip only if it already
-                  # includes the current merge base.
-                  if subprocess.call(["git", "merge-base", "--is-ancestor", base, before]) == 0:
-                      comparisons.append(before)
-              for comparison in comparisons:
-                  names = git("diff", "--name-only", "-z", "--no-renames", comparison, "HEAD")
-                  changed.update(Path(os.fsdecode(path)) for path in names.split(b"\0") if path)
+              names = git("diff", "--name-only", "-z", "--no-renames", base, "HEAD")
+              changed = {Path(os.fsdecode(path)) for path in names.split(b"\0") if path}
 
               selected = {
                   cfg for cfg in suites
@@ -223,7 +206,7 @@ jobs:
   # The gate: green only when discovery and every spec's job passed.
   specs:
     needs: [discover, check]
-    if: always()
+    if: always() && inputs.scope != 'legacy'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:

@@ -3,12 +3,10 @@
 # - `test`: `cargo test --locked` in daemon/ (T1-T7), test output kept as an artifact.
 # - `install-smoke`: `sudo nca install` twice, `nca init`, one app, on the runner's real systemd.
 #   Reported in the pull request, never a gate (continue-on-error).
-# The spec checks live in specs.yml (path-filtered).
+# The design and legacy spec checks run through the manual daemon-design workflow.
 name: ci
 
 on:
-  push:
-    branches: ["impl/**", "main"]
   workflow_dispatch:
 
 permissions:
