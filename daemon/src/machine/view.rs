@@ -40,6 +40,137 @@ fn content_hash(view: &View) -> u64 {
     h.finish()
 }
 
+/// Longest a changed view waits before it is answered, so a burst of commits is served as
+/// one view instead of one per commit: the staleness bound of a long-poll, which a stop
+/// intent may also wait at most. Each polling machine costs a voter at most one view build
+/// per bound while the cluster changes, however fast it commits.
+pub const VIEW_COALESCE: Duration = Duration::from_secs(1);
+/// Upper bound of the coalescing interval of a large view (see [`coalesce_for`]): the most
+/// a stop intent ever waits for its machine's next view.
+pub const VIEW_COALESCE_MAX: Duration = Duration::from_secs(5);
+
+/// The coalescing interval after answering a view with `endpoints` endpoints: one second per
+/// started thousand, between [`VIEW_COALESCE`] and [`VIEW_COALESCE_MAX`]. A view lists the
+/// endpoints of every instance of its apps, so its size follows the cluster; spacing its
+/// answers by its size keeps what a voter serializes per machine per second, and what the
+/// machine parses and stores, roughly constant as the cluster grows.
+fn coalesce_for(endpoints: usize) -> Duration {
+    let thousands = u32::try_from(endpoints / 1000).unwrap_or(u32::MAX);
+    (VIEW_COALESCE * thousands.saturating_add(1)).min(VIEW_COALESCE_MAX)
+}
+
+/// When `machine` was last answered with a changed view by the voter whose state reader is
+/// the first key, and the earliest time its view is built again (coalescing).
+fn last_answer() -> &'static Mutex<HashMap<(usize, MachineId), tokio::time::Instant>> {
+    static LAST: OnceLock<Mutex<HashMap<(usize, MachineId), tokio::time::Instant>>> =
+        OnceLock::new();
+    LAST.get_or_init(|| Mutex::new(HashMap::new()))
+}
+
+type EndpointCache = HashMap<(uuid::Uuid, String), (LogIndex, Arc<Vec<Endpoint>>)>;
+
+/// The endpoints of one app (its active allocations with their pod ports), computed once per
+/// log index and shared by every machine's view: 200 views of an app with 5,000 instances do
+/// not each read and decode 5,000 rows. An entry at least as new as `index` is reused (a
+/// view never needs older data); one entry per app.
+fn app_endpoints(
+    state: &crate::state::StateReader,
+    cluster: uuid::Uuid,
+    app: &str,
+    index: LogIndex,
+) -> Result<Arc<Vec<Endpoint>>> {
+    static CACHE: OnceLock<Mutex<EndpointCache>> = OnceLock::new();
+    let cache = CACHE.get_or_init(|| Mutex::new(HashMap::new()));
+    let key = (cluster, app.to_string());
+    if let Some((at, v)) = cache.lock().ok().and_then(|c| c.get(&key).cloned()) {
+        if at >= index {
+            return Ok(v);
+        }
+    }
+    let mut ports: BTreeMap<String, Vec<u16>> = BTreeMap::new();
+    let mut out = Vec::new();
+    for rec in state.allocations_of_app(app)? {
+        if rec.state != AllocationState::Active {
+            continue;
+        }
+        let p = match ports.get(&rec.instance.pod) {
+            Some(p) => p.clone(),
+            None => {
+                let p = state
+                    .resource(Kind::Pod, Some(app), &rec.instance.pod)?
+                    .and_then(|r| row_spec::<Pod>(&r))
+                    .map(|p| p.ports)
+                    .unwrap_or_default();
+                ports.insert(rec.instance.pod.clone(), p.clone());
+                p
+            }
+        };
+        out.push(Endpoint {
+            instance: rec.instance.clone(),
+            machine: rec.machine,
+            ip: rec.ip,
+            ready: rec.status == CommittedStatus::Ready,
+            ports: p,
+        });
+    }
+    let v = Arc::new(out);
+    if let Ok(mut c) = cache.lock() {
+        let newer = c.get(&key).is_some_and(|(at, _)| *at > index);
+        if !newer {
+            c.insert(key, (index, v.clone()));
+        }
+    }
+    Ok(v)
+}
+
+type PeerCache = HashMap<uuid::Uuid, (LogIndex, Arc<HashMap<MachineId, PeerRoute>>)>;
+
+/// Every machine's overlay route, read once per log index and shared by every view (instead
+/// of one record read per peer per view).
+fn peer_routes(
+    state: &crate::state::StateReader,
+    cluster: uuid::Uuid,
+    index: LogIndex,
+) -> Result<Arc<HashMap<MachineId, PeerRoute>>> {
+    static CACHE: OnceLock<Mutex<PeerCache>> = OnceLock::new();
+    let cache = CACHE.get_or_init(|| Mutex::new(HashMap::new()));
+    if let Some((at, v)) = cache.lock().ok().and_then(|c| c.get(&cluster).cloned()) {
+        if at >= index {
+            return Ok(v);
+        }
+    }
+    let mut out = HashMap::new();
+    let mut page = PageRequest {
+        limit: Some(1000),
+        page_token: None,
+    };
+    loop {
+        let p = state.machines(&page)?;
+        for r in &p.items {
+            out.insert(
+                r.id,
+                PeerRoute {
+                    machine: r.id,
+                    block: r.block,
+                    underlay: r.info.advertise.ip(),
+                },
+            );
+        }
+        match p.next_page_token {
+            Some(t) => page.page_token = Some(t),
+            None => break,
+        }
+    }
+    let v = Arc::new(out);
+    if let Ok(mut c) = cache.lock() {
+        let newer = c.get(&cluster).is_some_and(|(at, _)| *at > index);
+        if !newer {
+            c.insert(cluster, (index, v.clone()));
+        }
+    }
+    Ok(v)
+}
+
 /// Voter side: the delta for `machine` from `cursor` (0 or too old: a full view). Waits up
 /// to `timeout` for `state.changes()` to pass `cursor` before answering with an empty delta.
 /// A removed machine gets `gone`.
@@ -51,6 +182,20 @@ pub async fn build_delta(
 ) -> Result<ViewDelta> {
     let deadline = tokio::time::Instant::now() + timeout;
     let mut changes = state.changes();
+    // Coalescing: a machine answered with a changed view waits out its coalescing interval
+    // (`coalesce_for`, at most `VIEW_COALESCE_MAX`) before its view is built again, so a
+    // voter builds at most one view per machine per interval while the cluster commits. A
+    // first poll (cursor 0) and a boot confirmation (no hold) are never delayed.
+    let coalesce_key = (Arc::as_ptr(&state.conn) as usize, machine);
+    if cursor != 0 && !timeout.is_zero() {
+        let next = last_answer()
+            .lock()
+            .ok()
+            .and_then(|m| m.get(&coalesce_key).copied());
+        if let Some(at) = next {
+            tokio::time::sleep_until(at.min(deadline)).await;
+        }
+    }
     loop {
         changes.borrow_and_update();
         // Built on the blocking pool (many reads and a serialisation): a large view or a
@@ -73,6 +218,10 @@ pub async fn build_delta(
             if let Ok(mut m) = served().lock() {
                 m.insert(key, (view.cursor, hash));
             }
+            if let Ok(mut m) = last_answer().lock() {
+                let next = tokio::time::Instant::now() + coalesce_for(view.endpoints.len());
+                m.insert(coalesce_key, next);
+            }
             return Ok(ViewDelta {
                 from: cursor,
                 to: view.cursor,
@@ -90,8 +239,15 @@ pub async fn build_delta(
         }
         match tokio::time::timeout_at(deadline, changes.changed()).await {
             Ok(Ok(())) => {
-                // Let a burst of commits settle before rebuilding.
-                tokio::time::sleep(Duration::from_millis(20)).await;
+                // Let a burst of commits settle before rebuilding: at least 20 ms, and until
+                // this machine's coalescing interval since its last changed answer is over.
+                let next = last_answer()
+                    .lock()
+                    .ok()
+                    .and_then(|m| m.get(&coalesce_key).copied());
+                let soon = tokio::time::Instant::now() + Duration::from_millis(20);
+                let at = next.map_or(soon, |n| n.max(soon));
+                tokio::time::sleep_until(at).await;
             }
             Ok(Err(_)) => return Err(Error::unavailable("state machine closed")),
             Err(_) => break,
@@ -196,7 +352,6 @@ pub fn build_view(state: &crate::state::StateReader, machine: MachineId) -> Resu
         .ok_or_else(|| Error::unavailable("cluster not initialised"))?;
 
     let mut apps: BTreeMap<String, Option<App>> = BTreeMap::new();
-    let mut pod_ports: BTreeMap<(String, String), Vec<u16>> = BTreeMap::new();
     let mut secret_names: BTreeSet<String> = BTreeSet::new();
     let mut allocations = Vec::new();
 
@@ -220,7 +375,6 @@ pub fn build_view(state: &crate::state::StateReader, machine: MachineId) -> Resu
                 None,
             )
         });
-        pod_ports.insert((app_name.clone(), pod.name.clone()), pod.ports.clone());
         let mut volumes = Vec::new();
         for m in &pod.mounts {
             let v = match state.resource(Kind::Volume, Some(&app_name), &m.volume)? {
@@ -340,33 +494,12 @@ pub fn build_view(state: &crate::state::StateReader, machine: MachineId) -> Resu
     let mut endpoints = Vec::new();
     let mut peer_machines: BTreeSet<MachineId> = BTreeSet::new();
     for app in &reach {
-        for rec in state.allocations_of_app(app)? {
-            if rec.state != AllocationState::Active {
-                continue;
+        // Shared by every machine's view at this log index (see `app_endpoints`).
+        for e in app_endpoints(state, settings.id, app, cursor)?.iter() {
+            if e.machine != machine {
+                peer_machines.insert(e.machine);
             }
-            let key = (rec.instance.app.clone(), rec.instance.pod.clone());
-            let ports = match pod_ports.get(&key) {
-                Some(p) => p.clone(),
-                None => {
-                    let p = state
-                        .resource(Kind::Pod, Some(&key.0), &key.1)?
-                        .and_then(|r| row_spec::<Pod>(&r))
-                        .map(|p| p.ports)
-                        .unwrap_or_default();
-                    pod_ports.insert(key, p.clone());
-                    p
-                }
-            };
-            if rec.machine != machine {
-                peer_machines.insert(rec.machine);
-            }
-            endpoints.push(Endpoint {
-                instance: rec.instance.clone(),
-                machine: rec.machine,
-                ip: rec.ip,
-                ready: rec.status == CommittedStatus::Ready,
-                ports,
-            });
+            endpoints.push(e.clone());
         }
     }
     // Ingress machines proxying to this machine's pods need a route back: if a route
@@ -407,13 +540,10 @@ pub fn build_view(state: &crate::state::StateReader, machine: MachineId) -> Resu
     // of every connection touching its apps, and its own apps' other machines, so replies
     // have a route back), plus the ingress machines above.
     let mut peers = Vec::new();
+    let routes_by_machine = peer_routes(state, settings.id, cursor)?;
     for m in peer_machines {
-        if let Some(r) = state.machine(m)? {
-            peers.push(PeerRoute {
-                machine: r.id,
-                block: r.block,
-                underlay: r.info.advertise.ip(),
-            });
+        if let Some(r) = routes_by_machine.get(&m) {
+            peers.push(r.clone());
         }
     }
 
