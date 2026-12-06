@@ -3,9 +3,9 @@
 | Metadata | Value |
 |---|---|
 | Repository | nabedra/container-apps |
-| Commit | none: the rubrics exist, no review has been run against any commit |
-| Branch | none |
-| Reviewed at | not reviewed |
+| Commit | 446bc924e7d5782ffbd127256f3cc50ed5e3f14a (PR2 design evidence) |
+| Branch | review/system-design-pr2 |
+| Reviewed at | 2026-12-06, design review |
 | Verdict | NOT ACCEPTED |
 
 ## 1. Summary
@@ -57,8 +57,8 @@ Evidence for a guarantee goes in `evidence/<rubric>/<ID>.md`. None exists yet.
 | PYCOR-006 | use-case | Blueprint and specs | validate agrees with the server | 🟠 UNVERIFIED | none |
 | PYCOR-007 | invariant | Blueprint and specs | Specs are local plain dataclasses | 🟠 UNVERIFIED | none |
 | PYCOR-008 | use-case | Blueprint and specs | Units pass through unconverted | 🟠 UNVERIFIED | none |
-| PYCOR-009 | use-case | Blueprint and specs | plan sends no write | 🟠 UNVERIFIED | none |
-| PYCOR-010 | use-case | Blueprint and specs | apply returns the committed revision | 🟠 UNVERIFIED | none |
+| PYCOR-009 | use-case | Blueprint and specs | plan sends no write | 🟠 UNVERIFIED | [Design review](evidence/correctness/PYCOR-009.md) |
+| PYCOR-010 | use-case | Blueprint and specs | apply returns the committed revision | 🟠 UNVERIFIED | [Design review](evidence/correctness/PYCOR-010.md) |
 | PYCOR-011 | use-case | Blueprint and specs | History diff and rollback from Python | 🟠 UNVERIFIED | none |
 | PYCOR-012 | use-case | Resource collections | Every collection offers its reference methods | 🟠 UNVERIFIED | none |
 | PYCOR-013 | use-case | Resource collections | list pages lazily | 🟠 UNVERIFIED | none |
@@ -66,7 +66,7 @@ Evidence for a guarantee goes in `evidence/<rubric>/<ID>.md`. None exists yet.
 | PYCOR-015 | use-case | Resource collections | Image references and resolve in Python | 🟠 UNVERIFIED | none |
 | PYCOR-016 | use-case | Workload handles | Each method makes one call to its route | 🟠 UNVERIFIED | none |
 | PYCOR-017 | use-case | Workload handles | Returned objects carry the answer's values | 🟠 UNVERIFIED | none |
-| PYCOR-018 | invariant | Workload handles | Scale and update send only their change | 🟠 UNVERIFIED | none |
+| PYCOR-018 | invariant | Workload handles | Scale and update send only their change | 🟠 UNVERIFIED | [Design review](evidence/correctness/PYCOR-018.md) |
 | PYCOR-019 | use-case | Workload handles | Instance logs yield the stream's lines | 🟠 UNVERIFIED | none |
 | PYCOR-020 | use-case | Events and watches | Watch yields events after its cursor | 🟠 UNVERIFIED | none |
 | PYCOR-021 | use-case | Jobs and crons | Job and cron calls return run handles | 🟠 UNVERIFIED | none |
@@ -77,17 +77,17 @@ Evidence for a guarantee goes in `evidence/<rubric>/<ID>.md`. None exists yet.
 
 | ID | Type | Functionality | Name | Status | Evidence |
 |---|---|---|---|---|---|
-| PYFT-001 | liveness | Connection and credentials | Failover when an endpoint fails mid-session | 🟠 UNVERIFIED | none |
+| PYFT-001 | liveness | Connection and credentials | Failover when an endpoint fails mid-session | 🟠 UNVERIFIED | [Design review](evidence/fault_tolerance/PYFT-001.md) |
 | PYFT-002 | invariant | Connection and credentials | Every call ends within its timeout | 🟠 UNVERIFIED | none |
-| PYFT-003 | invariant | Connection and credentials | Resends of a write keep its key | 🟠 UNVERIFIED | none |
-| PYFT-004 | invariant | Connection and credentials | Writes are resent only when safe | 🟠 UNVERIFIED | none |
+| PYFT-003 | invariant | Connection and credentials | Resends of a write keep its key | 🟠 UNVERIFIED | [Design review](evidence/fault_tolerance/PYFT-003.md) |
+| PYFT-004 | invariant | Connection and credentials | Writes are resent only when safe | 🟠 UNVERIFIED | [Design review](evidence/fault_tolerance/PYFT-004.md) |
 | PYFT-005 | use-case | Connection and credentials | A closed idle connection is replaced unseen | 🟠 UNVERIFIED | none |
-| PYFT-006 | invariant | Connection and credentials | A cut response never hangs or passes | 🟠 UNVERIFIED | none |
+| PYFT-006 | invariant | Connection and credentials | A cut response never hangs or passes | 🟠 UNVERIFIED | [Design review](evidence/fault_tolerance/PYFT-006.md) |
 | PYFT-007 | liveness | Workload handles | Waits end at their timeout | 🟠 UNVERIFIED | none |
 | PYFT-008 | use-case | Workload handles | Log follow ends only on a clean close | 🟠 UNVERIFIED | none |
-| PYFT-009 | invariant | Events and watches | Watch reconnects with no gap or repeat | 🟠 UNVERIFIED | none |
-| PYFT-010 | invariant | Events and watches | Watch raises on a trimmed cursor | 🟠 UNVERIFIED | none |
-| PYFT-011 | invariant | Errors | Error class follows what is known | 🟠 UNVERIFIED | none |
+| PYFT-009 | invariant | Events and watches | Watch reconnects with no gap or repeat | 🟠 UNVERIFIED | [Design review](evidence/fault_tolerance/PYFT-009.md) |
+| PYFT-010 | invariant | Events and watches | Watch raises on a trimmed cursor | 🟠 UNVERIFIED | [Design review](evidence/fault_tolerance/PYFT-010.md) |
+| PYFT-011 | invariant | Errors | Error class follows what is known | 🟠 UNVERIFIED | [Design review](evidence/fault_tolerance/PYFT-011.md) |
 
 ### Security
 
@@ -110,7 +110,7 @@ Evidence for a guarantee goes in `evidence/<rubric>/<ID>.md`. None exists yet.
 | PYEDGE-002 | use-case | Connection and credentials | Missing or damaged profiles raise SDK errors | 🟠 UNVERIFIED | none |
 | PYEDGE-003 | invariant | Connection and credentials | save_profile never destroys a damaged file | 🟠 UNVERIFIED | none |
 | PYEDGE-004 | use-case | Blueprint and specs | Invalid input raises ValidationError locally first | 🟠 UNVERIFIED | none |
-| PYEDGE-005 | invariant | Blueprint and specs | Stale expected_revision raises ConflictError | 🟠 UNVERIFIED | none |
+| PYEDGE-005 | invariant | Blueprint and specs | Stale expected_revision raises ConflictError | 🟠 UNVERIFIED | [Design review](evidence/edge_cases/PYEDGE-005.md) |
 | PYEDGE-006 | use-case | Blueprint and specs | Blueprints near the 4 MiB body limit | 🟠 UNVERIFIED | none |
 | PYEDGE-007 | use-case | Blueprint and specs | Unicode values reach the API unchanged | 🟠 UNVERIFIED | none |
 | PYEDGE-008 | use-case | Resource collections | Empty lists and page boundaries | 🟠 UNVERIFIED | none |
@@ -134,13 +134,11 @@ Evidence for a guarantee goes in `evidence/<rubric>/<ID>.md`. None exists yet.
 
 ## 5. Failed guarantees
 
-None recorded: no review has been run.
+No decisive SDK design or implementation failures recorded in this review.
 
 ## 6. Unverified guarantees
 
-| ID | Name | Reason | Missing evidence |
-|---|---|---|---|
-| all 62 | every guarantee in section 4 | No review has been run since the rubrics were written | Everything each record's `pass_criteria` requires |
+62 records in section 4 are UNVERIFIED. See the [design scope](DESIGN-SCOPE.md) and each rubric for its missing evidence.
 
 ## 7. Acceptance
 
