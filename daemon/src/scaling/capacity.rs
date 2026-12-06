@@ -320,15 +320,9 @@ fn signing_secret(ctx: &LeaderContext, webhook: &Webhook) -> Result<Option<Vec<u
         .state
         .secret(&r.secret)?
         .ok_or_else(|| Error::not_found(format!("secret {:?}", r.secret)))?;
-    let key = ctx
-        .local
-        .get("data_key")?
-        .ok_or_else(|| Error::unavailable("data key not in local.db"))?;
-    let key: [u8; 32] = key
-        .as_slice()
-        .try_into()
-        .map_err(|_| Error::internal("bad data key length"))?;
-    Ok(Some(crate::auth::DataKey(key).open(&row.ciphertext)?))
+    // `cluster::store_identity` writes the key base64-encoded; this reader accepts both.
+    let key = crate::webhooks::local_data_key(&ctx.local)?;
+    Ok(Some(key.open(&row.ciphertext)?))
 }
 
 impl CapacityTask {

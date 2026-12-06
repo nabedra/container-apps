@@ -266,7 +266,22 @@ pub struct Node {
     /// `None` until the machine is initialised or joined.
     pub cluster: Option<NodeCluster>,
     tasks: Vec<tokio::task::JoinHandle<()>>,
-    shutdown: tokio::sync::watch::Sender<bool>,
+    shutdown: Arc<tokio::sync::watch::Sender<bool>>,
+    lifecycle_tx: Arc<tokio::sync::watch::Sender<Lifecycle>>,
+    lifecycle: tokio::sync::watch::Receiver<Lifecycle>,
+}
+
+/// What the process running a [`Node`] must do next (see [`Node::wait_lifecycle`]).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Lifecycle {
+    /// Keep running.
+    Running,
+    /// `nca init` or `nca join` completed through the Unix socket: shut this node down and
+    /// start it again, now enrolled (same process).
+    Enrolled,
+    /// A voter answered `gone` and every `nca` container was removed (rule "Boot fencing"):
+    /// the node has stopped its tasks; the machine must be reinstalled to join again.
+    Gone,
 }
 
 /// The handles of an enrolled machine.
@@ -282,10 +297,64 @@ pub struct NodeCluster {
     pub view: machine::view::ViewCache,
 }
 
+/// `api::Enrol` for an uninitialised daemon: runs `cluster::init` / `cluster::join` against
+/// this node's config and `local.db`, then tells the process to restart the node enrolled.
+struct NodeEnrol {
+    cfg: Arc<NodeConfig>,
+    local: local::LocalHandle,
+    lifecycle: Arc<tokio::sync::watch::Sender<Lifecycle>>,
+    /// One enrolment at a time.
+    busy: tokio::sync::Mutex<()>,
+}
+
+impl NodeEnrol {
+    /// A `Node` value carrying only what `cluster::init` / `join` read (config, `local.db`).
+    fn view(&self) -> Node {
+        let (shutdown, _) = tokio::sync::watch::channel(false);
+        Node {
+            cfg: self.cfg.clone(),
+            local: self.local.clone(),
+            cluster: None,
+            tasks: Vec::new(),
+            shutdown: Arc::new(shutdown),
+            lifecycle_tx: self.lifecycle.clone(),
+            lifecycle: self.lifecycle.subscribe(),
+        }
+    }
+
+    fn enrolled(&self) {
+        let tx = self.lifecycle.clone();
+        // Let the HTTP answer leave before the API server is shut down (it drains in-flight
+        // requests, this only orders the restart after the response is written).
+        tokio::spawn(async move {
+            tokio::time::sleep(Duration::from_millis(200)).await;
+            tx.send_replace(Lifecycle::Enrolled);
+        });
+    }
+}
+
+#[async_trait]
+impl api::Enrol for NodeEnrol {
+    async fn init(&self, opts: cluster::InitOptions) -> Result<cluster::InitResult> {
+        let _g = self.busy.lock().await;
+        let r = cluster::init(&self.view(), opts).await?;
+        self.enrolled();
+        Ok(r)
+    }
+    async fn join(&self, opts: cluster::JoinOptions) -> Result<MachineId> {
+        let _g = self.busy.lock().await;
+        let id = cluster::join(&self.view(), opts).await?;
+        self.enrolled();
+        Ok(id)
+    }
+}
+
 impl Node {
     /// Opens `local.db`, then, if enrolled, starts Raft (voters/standbys), SWIM, the peer
     /// and admin APIs, the leader tasks runner, view sync and the machine reconciler.
-    /// Uninitialised, it serves only the Unix socket for `nca init` / `nca join`.
+    /// Uninitialised, it serves only the Unix socket for `nca init` / `nca join`; when one
+    /// of them completes, [`Node::wait_lifecycle`] answers [`Lifecycle::Enrolled`] and the
+    /// caller restarts the node (`shutdown` then `start`) in the same process.
     /// Owner: A (start order), I (final wiring).
     pub async fn start(
         cfg: NodeConfig,
@@ -293,23 +362,10 @@ impl Node {
         net: Arc<dyn HostNet>,
         proxy: Arc<dyn Proxy>,
     ) -> Result<Node> {
-        // Start order (A): local.db and identity, then Raft over state.db, SWIM, the machine
-        // side (view sync, reconciler, status, DNS), the leader tasks runner, and last the
+        // Start order: local.db and identity, Raft over state.db, SWIM, events, the view
+        // cache, the network (bridge, DNS), the machine side (view sync, reconciler, status,
+        // health, DNS/overlay/policy/proxy feeder), the leader tasks runner, and last the
         // APIs, so no request arrives before the handles it needs exist.
-        //
-        // Seams the integrator still has to adjust after the merge (not wireable against the
-        // scaffold as declared):
-        // - `machine::MachineContext` gains `peer_tls: Arc<rustls::ClientConfig>` (set it to
-        //   `tls.client`) and `gone: Arc<watch::Sender<bool>>`; a task here must watch `gone`
-        //   and send `shutdown` when it turns true (rule "Boot fencing").
-        // - `machine::status::StatusSender::new(local)` returns only the sender and
-        //   `machine::start(ctx, shutdown)` spawns `send_loop` itself: drop the explicit
-        //   `send_loop` spawn below.
-        // - The `nca` voter list in `local.db` (`machine::VOTERS_KEY`) is refreshed here only on
-        //   machines in the Raft group; a plain member keeps the list it got at join until a
-        //   voter hands it a new one (the view would be the natural carrier).
-        // - `init` / `join` do not mutate a running `Node`: after either, restart the node
-        //   (`shutdown` + `start`) to come up enrolled.
         let mut cfg = cfg;
         std::fs::create_dir_all(&cfg.data_dir)?;
         let local = local::LocalHandle::open(&cfg.local_db())?;
@@ -318,12 +374,28 @@ impl Node {
         }
         let cfg = Arc::new(cfg);
         let (shutdown, shutdown_rx) = tokio::sync::watch::channel(false);
+        let shutdown = Arc::new(shutdown);
+        let (lifecycle_tx, lifecycle) = tokio::sync::watch::channel(Lifecycle::Running);
+        let lifecycle_tx = Arc::new(lifecycle_tx);
         let contact = Arc::new(leader::ContactTracker::default());
         let metrics = Arc::new(std::sync::Mutex::new(scaling::Metrics::default()));
         let mut tasks = Vec::new();
 
+        // Daemon-scope webhooks run on every daemon, enrolled or not.
+        tasks.push(tokio::spawn(webhooks::run_daemon_webhooks(
+            local.clone(),
+            cfg.clone(),
+            shutdown_rx.clone(),
+        )));
+
         let Some(identity) = cluster::load_identity(&local)? else {
             // Uninitialised: only the Unix socket matters (`nca init` / `nca join`).
+            let enrol: Arc<dyn api::Enrol> = Arc::new(NodeEnrol {
+                cfg: cfg.clone(),
+                local: local.clone(),
+                lifecycle: lifecycle_tx.clone(),
+                busy: tokio::sync::Mutex::new(()),
+            });
             let ctx = api::ApiContext {
                 cfg: cfg.clone(),
                 local: local.clone(),
@@ -331,6 +403,7 @@ impl Node {
                 machine: None,
                 contact,
                 metrics,
+                enrol: Some(enrol),
             };
             tasks.extend(api::serve(ctx, shutdown_rx).await?);
             tracing::info!("daemon started uninitialised");
@@ -340,6 +413,8 @@ impl Node {
                 cluster: None,
                 tasks,
                 shutdown,
+                lifecycle_tx,
+                lifecycle,
             });
         };
         let me = identity.machine;
@@ -401,46 +476,68 @@ impl Node {
             view: view.clone(),
         };
 
-        // DNS on the bridge gateway of this machine's block.
+        // Network: the bridge for this machine's block, then DNS on its gateway. A machine
+        // whose bridge cannot be made yet (or a test node with `dns_port: 0`) still starts:
+        // the feeder retries `ensure` on every view, and DNS binds once the gateway exists.
         let block = cluster::load_block(&local)?
             .ok_or_else(|| Error::internal("local.db lacks this machine's block"))?;
-        let gateway = block
-            .hosts()
-            .next()
-            .ok_or_else(|| Error::internal("machine block has no host address"))?;
-        // The bridge must exist before DNS binds its gateway; `ensure` is idempotent and the
-        // machine reconciler installs the overlay entries on its first pass.
         if let Err(e) = net.ensure(block, &[]).await {
             tracing::warn!(error = %e, "bridge setup failed; the machine reconciler retries");
         }
-        let (dns, dns_task) = net::dns::serve(
-            SocketAddr::new(std::net::IpAddr::V4(gateway), cfg.dns_port),
-            host_resolvers(),
-            shutdown_rx.clone(),
-        )
-        .await?;
-        tasks.push(dns_task);
+        let (dns, dns_tables) = net::dns::DnsHandle::unbound();
+        if cfg.dns_port != 0 {
+            tasks.push(tokio::spawn(serve_dns(
+                SocketAddr::new(net::gateway(block).into(), cfg.dns_port),
+                dns_tables,
+                shutdown_rx.clone(),
+            )));
+        }
 
-        let (status, status_rx) = machine::status::StatusSender::new(local.clone());
+        let (gone_tx, mut gone_rx) = tokio::sync::watch::channel(false);
         let mctx = machine::MachineContext {
             cfg: cfg.clone(),
             me,
-            runtime: rt,
+            runtime: rt.clone(),
             net,
             proxy,
             local: local.clone(),
             view,
-            status,
+            status: machine::status::StatusSender::new(local.clone()),
             data_key: identity.keys.data_key.clone(),
             dns,
+            peer_tls: tls.client.clone(),
+            gone: Arc::new(gone_tx),
         };
         tasks.extend(machine::start(mctx.clone(), shutdown_rx.clone()).await?);
-        tasks.push(tokio::spawn(machine::status::send_loop(
-            mctx.clone(),
-            status_rx,
-            shutdown_rx.clone(),
-        )));
+        {
+            // Rule "Boot fencing": once the machine side has removed every container after a
+            // `gone`, the whole node stops.
+            let shutdown = shutdown.clone();
+            let lifecycle = lifecycle_tx.clone();
+            let mut stop = shutdown_rx.clone();
+            tasks.push(tokio::spawn(async move {
+                loop {
+                    if *gone_rx.borrow_and_update() {
+                        tracing::error!(
+                            "this machine was removed from the cluster; its containers are gone and the daemon stops"
+                        );
+                        shutdown.send_replace(true);
+                        lifecycle.send_replace(Lifecycle::Gone);
+                        return;
+                    }
+                    tokio::select! {
+                        r = gone_rx.changed() => if r.is_err() { return; },
+                        _ = stop.changed() => return,
+                    }
+                }
+            }));
+        }
 
+        let resolver: Arc<dyn scheduler::DigestResolver> = Arc::new(scheduler::RuntimeResolver {
+            rt,
+            state: reader.clone(),
+            data_key: identity.keys.data_key.clone(),
+        });
         tasks.push(tokio::spawn(leader::run(
             cfg.clone(),
             raft.clone(),
@@ -450,6 +547,7 @@ impl Node {
             local.clone(),
             contact.clone(),
             metrics.clone(),
+            resolver,
             shutdown_rx.clone(),
         )));
         tasks.push(tokio::spawn(refresh_voters(
@@ -466,6 +564,7 @@ impl Node {
             machine: Some(mctx),
             contact,
             metrics,
+            enrol: None,
         };
         tasks.extend(api::serve(ctx, shutdown_rx).await?);
         tracing::info!(machine = %me, "daemon started");
@@ -475,7 +574,23 @@ impl Node {
             cluster: Some(node_cluster),
             tasks,
             shutdown,
+            lifecycle_tx,
+            lifecycle,
         })
+    }
+
+    /// Resolves when the process must act: [`Lifecycle::Enrolled`] (restart the node) or
+    /// [`Lifecycle::Gone`] (the node stopped itself). Pending while the node just runs.
+    pub async fn wait_lifecycle(&mut self) -> Lifecycle {
+        loop {
+            let v = *self.lifecycle.borrow_and_update();
+            if v != Lifecycle::Running {
+                return v;
+            }
+            if self.lifecycle.changed().await.is_err() {
+                std::future::pending::<()>().await;
+            }
+        }
     }
 
     /// Stops the tasks, closes the databases. Containers keep running.
@@ -498,7 +613,49 @@ impl Node {
             }
         }
         // Dropping the handles closes the SQLite connections.
+        drop(self.lifecycle_tx);
     }
+}
+
+/// Serves DNS on the bridge gateway once it can be bound (the bridge may not exist yet),
+/// relaying the tables the machine side publishes on its [`net::dns::DnsHandle`].
+async fn serve_dns(
+    listen: SocketAddr,
+    mut tables: tokio::sync::watch::Receiver<Arc<net::dns::DnsTable>>,
+    mut shutdown: tokio::sync::watch::Receiver<bool>,
+) {
+    let mut warned = false;
+    let (server, task) = loop {
+        match net::dns::serve(
+            listen,
+            net::dns::host_resolvers(listen.ip()),
+            shutdown.clone(),
+        )
+        .await
+        {
+            Ok(s) => break s,
+            Err(e) => {
+                if !warned {
+                    tracing::warn!(%listen, error = %e, "DNS not served yet; retrying");
+                    warned = true;
+                }
+                tokio::select! {
+                    _ = tokio::time::sleep(Duration::from_secs(5)) => {}
+                    _ = shutdown.changed() => return,
+                }
+            }
+        }
+    };
+    tracing::info!(%listen, "DNS serving");
+    loop {
+        let t = tables.borrow_and_update().clone();
+        server.update_shared(t);
+        tokio::select! {
+            r = tables.changed() => if r.is_err() { break; },
+            _ = shutdown.changed() => break,
+        }
+    }
+    let _ = tokio::time::timeout(Duration::from_secs(5), task).await;
 }
 
 /// Nameservers from `/etc/resolv.conf` (port 53), for names outside `.internal`.

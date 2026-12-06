@@ -511,23 +511,43 @@ pub async fn daemon(_g: &Global, config: Option<std::path::PathBuf>) -> Result<(
         cfg: shared,
         runtime: rt.clone(),
     });
-    tracing::info!(version = crate::VERSION, "nca daemon starting");
-    let node = crate::Node::start(cfg, rt, net, proxy).await?;
-    tracing::info!("nca daemon started");
-    wait_for_signal().await?;
-    tracing::info!("nca daemon stopping; containers keep running");
-    node.shutdown().await;
-    Ok(())
-}
-
-async fn wait_for_signal() -> Result<()> {
     use tokio::signal::unix::{SignalKind, signal};
     let mut term = signal(SignalKind::terminate())?;
     let mut int = signal(SignalKind::interrupt())?;
-    tokio::select! {
-        _ = term.recv() => {}
-        _ = int.recv() => {}
+    tracing::info!(version = crate::VERSION, "nca daemon starting");
+    let mut node = crate::Node::start(cfg.clone(), rt.clone(), net.clone(), proxy.clone()).await?;
+    tracing::info!("nca daemon started");
+    loop {
+        let next = tokio::select! {
+            _ = term.recv() => None,
+            _ = int.recv() => None,
+            l = node.wait_lifecycle() => Some(l),
+        };
+        match next {
+            None => break,
+            Some(crate::Lifecycle::Enrolled) => {
+                // `nca init` / `nca join` completed: come up enrolled in the same process.
+                tracing::info!("enrolled; restarting the node");
+                node.shutdown().await;
+                node =
+                    crate::Node::start(cfg.clone(), rt.clone(), net.clone(), proxy.clone()).await?;
+                tracing::info!("nca daemon started (enrolled)");
+            }
+            Some(crate::Lifecycle::Gone) => {
+                // The node already stopped its tasks; stay idle (systemd would otherwise
+                // restart into the same fence) until stopped or reinstalled.
+                node.shutdown().await;
+                tokio::select! {
+                    _ = term.recv() => {}
+                    _ = int.recv() => {}
+                }
+                return Ok(());
+            }
+            Some(crate::Lifecycle::Running) => {}
+        }
     }
+    tracing::info!("nca daemon stopping; containers keep running");
+    node.shutdown().await;
     Ok(())
 }
 

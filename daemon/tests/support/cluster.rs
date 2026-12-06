@@ -332,6 +332,7 @@ impl Cluster {
             peer: self.nodes[peer].advertise(),
             token: token.to_string(),
             cell: self.nodes[idx].cfg.cell.clone(),
+            advertise: self.nodes[idx].cfg.advertise,
             ingress: self.nodes[idx].cfg.ingress,
         };
         let id =

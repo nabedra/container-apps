@@ -77,7 +77,20 @@ pub struct DnsHandle {
 
 impl DnsHandle {
     pub fn update(&self, table: DnsTable) {
-        let _ = self.tx.send(Arc::new(table));
+        self.tx.send_replace(Arc::new(table));
+    }
+
+    /// A handle with no server behind it yet, and the receiver of its tables: the daemon
+    /// keeps running when the bridge gateway cannot be bound (no bridge yet, or
+    /// `dns_port: 0` in tests) and relays the tables once a server is up.
+    pub fn unbound() -> (DnsHandle, watch::Receiver<Arc<DnsTable>>) {
+        let (tx, rx) = watch::channel(Arc::new(DnsTable::default()));
+        (DnsHandle { tx: Arc::new(tx) }, rx)
+    }
+
+    /// Publishes an already shared table (relaying from an [`DnsHandle::unbound`] handle).
+    pub fn update_shared(&self, table: Arc<DnsTable>) {
+        self.tx.send_replace(table);
     }
 }
 
