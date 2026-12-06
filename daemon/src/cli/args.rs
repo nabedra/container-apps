@@ -141,8 +141,15 @@ pub struct JoinArgs {
 pub enum ContextCmd {
     Add {
         name: String,
+        /// host:port of any member's admin API (TLS, port 7400 by default).
         #[arg(long)]
         endpoint: String,
+        /// Read the bearer token from stdin (tokens never go on the command line).
+        #[arg(long)]
+        token_stdin: bool,
+        /// PEM file of the cluster CA to pin (default: the operating system's roots).
+        #[arg(long)]
+        ca: Option<PathBuf>,
     },
     Use {
         name: String,
@@ -245,6 +252,8 @@ pub enum BlueprintCmd {
     History,
     Rollback {
         revision: u64,
+        #[arg(long)]
+        expected_revision: Option<u64>,
     },
 }
 
@@ -361,6 +370,8 @@ pub enum WebhookCmd {
     },
     Update {
         name: String,
+        #[arg(long, value_enum)]
+        scope: Option<WebhookScopeArg>,
         #[arg(long)]
         url: Option<String>,
         #[arg(long, value_delimiter = ',')]
@@ -368,12 +379,18 @@ pub enum WebhookCmd {
     },
     Delete {
         name: String,
+        #[arg(long, value_enum)]
+        scope: Option<WebhookScopeArg>,
     },
     Test {
         name: String,
+        #[arg(long, value_enum)]
+        scope: Option<WebhookScopeArg>,
     },
     Deliveries {
         name: String,
+        #[arg(long, value_enum)]
+        scope: Option<WebhookScopeArg>,
     },
 }
 
@@ -392,6 +409,9 @@ pub enum ResourceCmd {
     /// From a JSON file in the blueprint format.
     Create {
         file: PathBuf,
+        /// App of an app-scoped kind, when the file does not name it.
+        #[arg(long)]
+        app: Option<String>,
     },
     Delete {
         name: String,

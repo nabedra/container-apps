@@ -1,4 +1,8 @@
 //! Owner: F. Plan: CLI reference. The `nca` binary: daemon and CLI in one.
+//!
+//! Exit code 0 on success, 1 on any error (or the remote command's code for `pod exec`, and
+//! journalctl's for `logs`). Errors go to stderr as `error: <code>: <message>`, or as the
+//! API's error body with `--json`.
 
 use clap::Parser;
 use nabedra_container_apps::cli::{self, Global, ResourceKind, args::*};
@@ -47,7 +51,12 @@ async fn main() {
         Command::Autoscaling(c) => cli::resource(&g, ResourceKind::Autoscaling, c).await,
     };
     if let Err(e) = result {
-        eprintln!("error: {e}");
+        if g.json {
+            let body = serde_json::json!({ "error": { "code": e.code, "message": e.message } });
+            eprintln!("{body}");
+        } else {
+            eprintln!("error: {e}");
+        }
         std::process::exit(1);
     }
 }
