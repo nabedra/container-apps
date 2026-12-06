@@ -12,7 +12,7 @@ Proposals == [client: Clients, endpoint: Nodes, stamp: 0..1, token: Tokens, hadU
 Init ==
     s = [phase |-> [c \in Clients |-> "idle"], known |-> {}, removed |-> {},
          up |-> Clients, proposal |-> {}, reply |-> [c \in Clients |-> "none"],
-         used |-> 0, invalid |-> {}, revokedRetry |-> {}, leaked |-> {},
+         used |-> 0, invalid |-> {}, revokedRetry |-> {},
          leader |-> CHOOSE n \in Nodes : TRUE, time |-> 0, revoked |-> FALSE,
          faults |-> [f \in Faults |-> 0]]
 TypeOK ==
@@ -20,7 +20,7 @@ TypeOK ==
     /\ s.removed \subseteq s.known /\ s.up \subseteq Clients
     /\ s.proposal \subseteq Proposals /\ s.reply \in [Clients -> Replies]
     /\ s.used \in 0..(MaxUses + FaultBudget) /\ s.invalid \subseteq Clients
-    /\ s.revokedRetry \subseteq Clients /\ s.leaked \subseteq Clients
+    /\ s.revokedRetry \subseteq Clients
     /\ s.leader \in Nodes /\ s.time \in 0..1 /\ s.revoked \in BOOLEAN
     /\ s.faults \in [Faults -> 0..FaultBudget]
 
@@ -33,8 +33,7 @@ JoinHandler(c, endpoint, token) ==
     /\ s' = [s EXCEPT !.phase[c] = "sending",
                !.proposal = @ \cup {[client |-> c, endpoint |-> endpoint,
                                      stamp |-> s.time, token |-> token, hadUse |-> s.used < MaxUses]},
-               !.reply[c] = IF Mutant = "keys_before_register_commit" THEN "keys" ELSE @,
-               !.leaked = IF Mutant = "keys_before_register_commit" /\ c \notin s.known THEN @ \cup {c} ELSE @]
+               !.reply[c] = IF Mutant = "keys_before_register_commit" THEN "keys" ELSE @]
 ApplyRegisterMachine(p, keep) ==
     /\ keep => Available("duplicate")
     /\ LET c == p.client
@@ -105,7 +104,8 @@ LiveSpec == Spec /\ \A c \in Clients :
 CON001_TokenUsesBounded == Cardinality(s.known) <= MaxUses
 SEC002_NoJoinWithoutValidToken == s.invalid = {}
 SEC003_RevokedJoinRejectsRetries == s.revokedRetry = {}
-SEC005_KeysOnlyToRegistered == s.leaked = {}
+SEC005_KeysOnlyToRegistered ==
+    \A c \in Clients : s.reply[c] = "keys" => c \in s.known
 IDM002_JoinRetrySpendsOnce == s.used = Cardinality(s.known)
 REC003_JoinCompletesAfterCrash ==
     \A c \in Clients : (s.phase[c] \in {"sending", "ready"})
