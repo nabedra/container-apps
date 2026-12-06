@@ -87,6 +87,8 @@ jobs:
           ls -l /usr/local/bin/nca
       - name: Kernel modules the overlay and policy need
         run: sudo modprobe -a vxlan br_netfilter
+      - name: Preflight the official smoke images
+        run: bash scripts/live/install-smoke-images.sh
       - name: nca install, twice (idempotent)
         run: |
           sudo nca install
