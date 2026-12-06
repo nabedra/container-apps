@@ -496,7 +496,10 @@ async fn propose_each(ctx: &LeaderContext, task: &str, commands: Vec<Command>) -
     Ok(())
 }
 
-async fn snapshot(ctx: &LeaderContext) -> Result<ClusterSnapshot> {
+/// A full snapshot read on the blocking pool: leader tasks tick every few hundred ms, and a
+/// read of thousands of rows (behind the read connection a view build may hold) must not
+/// park a runtime worker that Raft, SWIM and the peer API need.
+pub(crate) async fn snapshot(ctx: &LeaderContext) -> Result<ClusterSnapshot> {
     let reader = ctx.state.clone();
     tokio::task::spawn_blocking(move || reader.snapshot())
         .await

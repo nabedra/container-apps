@@ -194,7 +194,7 @@ impl LeaderTask for ReconcilerTask {
         Ok(())
     }
     async fn tick(&mut self, ctx: &LeaderContext) -> crate::Result<()> {
-        let snap = ctx.state.snapshot()?;
+        let snap = crate::jobs::snapshot(ctx).await?;
         let commands = reconcile(&snap, now_ms());
         let mut first_err = None;
         for (cmd, res) in commands
@@ -287,7 +287,7 @@ impl LeaderTask for UnreachableTask {
     async fn tick(&mut self, ctx: &LeaderContext) -> crate::Result<()> {
         let now = now_ms();
         touch_alive(ctx, &ctx.contact, now);
-        let snap = ctx.state.snapshot()?;
+        let snap = crate::jobs::snapshot(ctx).await?;
         let delay = i64::try_from(ctx.cfg.reschedule_delay.as_millis()).unwrap_or(i64::MAX);
         let contact = ctx.contact.clone();
         let commands = self.timers.due(&snap, &|id| contact.last(id), delay, now);

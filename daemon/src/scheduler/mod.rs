@@ -555,7 +555,7 @@ impl LeaderTask for SchedulerTask {
         Ok(())
     }
     async fn tick(&mut self, ctx: &LeaderContext) -> crate::Result<()> {
-        let snap = ctx.state.snapshot()?;
+        let snap = crate::jobs::snapshot(ctx).await?;
         let digests = self.digests(ctx, &snap).await;
         let commands = schedule(&snap, &digests, &mut self.reported, now_ms());
         if commands.is_empty() {

@@ -116,13 +116,18 @@ fn fmt_units(name: &str, s: &Stat) -> String {
     format!(" {name}={n}/{}/{}", sum / n, max)
 }
 
-/// Starts the sampler and the reporter once per process (the first node to start).
+/// Starts the sampler and the reporter once per process (the first node to start), only
+/// when someone reads them: `NCA_PROBE` is set or `debug` logging is on. The counters
+/// themselves always count.
 pub fn start() {
     static STARTED: OnceLock<()> = OnceLock::new();
+    let loud = std::env::var_os("NCA_PROBE").is_some();
+    if !loud && !tracing::enabled!(tracing::Level::DEBUG) {
+        return;
+    }
     if STARTED.set(()).is_err() {
         return;
     }
-    let loud = std::env::var_os("NCA_PROBE").is_some();
     tokio::spawn(async {
         let tick = Duration::from_millis(10);
         loop {
