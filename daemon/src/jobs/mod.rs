@@ -1,30 +1,478 @@
 //! Owner: C. Plan: Protocol rules ("Cron pass"), SDK reference (jobs), Tests T6.
+//! Spec: `specs/cron/README.md` (rows C01-C09, liveness C04).
 //!
 //! Jobs and crons, I/O-free: the cron pass (latest due occurrence after the newest recorded
 //! one and after the resume cursor; `forbid` records a skip when the previous run is running
 //! or unknown; `replace` cancels it), and the job pass (place attempts, retries with distinct
 //! attempt numbers, timeouts). Job attempts run as allocations with `nca.op=job` on the
 //! chosen machine through the machine's view (`ViewAllocation.job`).
+//!
+//! Division of work with `apply` (as in the spec):
+//! - The cron pass only proposes `RecordCronOccurrence { skipped: false }`. `apply` re-checks
+//!   pause, the cursor and the newest recorded occurrence (`G17_OneRunPerOccurrence`,
+//!   `CatchUpAtMostOne`, `NoOccurrenceWhilePaused`), decides `forbid` (records the occurrence
+//!   as skipped when the previous run is running or unknown, `ForbidNeverOverlaps`) and
+//!   `replace` (stop intent on the cron's other runs, `ReplaceStopsBeforeStart`), and creates
+//!   the occurrence's run.
+//! - The job pass drives every active run, whichever leader recorded it
+//!   (`new_leader_ignores_unstarted` is the bug it avoids): it places a run that has no
+//!   placed attempt, retries a failed or lost attempt with the next attempt number while
+//!   attempts remain (`AttemptIdsDistinct`, `AttemptsBounded`), and fails an attempt that
+//!   ran past its `timeout`. Attempt numbers start at 1; a run allows `1 + retries` attempts.
 
 use crate::leader::{LeaderContext, LeaderTask};
-use crate::state::ClusterSnapshot;
+use crate::state::{ActiveRun, ClusterSnapshot};
 use crate::types::*;
+use crate::{Error, Result};
+use async_trait::async_trait;
+use chrono::{DateTime, TimeZone, Utc};
+use std::collections::BTreeMap;
+use std::str::FromStr;
+use std::time::Duration;
+
+/// Parses a schedule. Six or seven fields (`sec min hour dom month dow [year]`, day of week
+/// 1-7 from Sunday) are the `cron` crate's own syntax. Five fields are classic crontab
+/// (`min hour dom month dow`, day of week 0-7 with 0 and 7 Sunday): seconds are set to 0
+/// and numeric days of week are translated.
+fn parse_schedule(schedule: &str) -> Result<cron::Schedule> {
+    let fields: Vec<&str> = schedule.split_whitespace().collect();
+    let expr = match fields.len() {
+        5 => {
+            let dow = crontab_dow(fields[4])
+                .ok_or_else(|| Error::invalid(format!("bad cron schedule {schedule:?}")))?;
+            format!(
+                "0 {} {} {} {} {}",
+                fields[0], fields[1], fields[2], fields[3], dow
+            )
+        }
+        6 | 7 => fields.join(" "),
+        _ => {
+            return Err(Error::invalid(format!(
+                "bad cron schedule {schedule:?}: expected 5, 6 or 7 fields"
+            )));
+        }
+    };
+    cron::Schedule::from_str(&expr)
+        .map_err(|e| Error::invalid(format!("bad cron schedule {schedule:?}: {e}")))
+}
+
+/// Classic crontab day of week (0-7, 0 and 7 Sunday) to the `cron` crate's (1-7, 1 Sunday).
+/// Names, `*` and `?` pass through. `None` for a value out of range.
+fn crontab_dow(field: &str) -> Option<String> {
+    fn day(s: &str) -> Option<Option<u8>> {
+        if s.chars().all(|c| c.is_ascii_digit()) && !s.is_empty() {
+            let n: u8 = s.parse().ok()?;
+            if n > 7 {
+                return None;
+            }
+            Some(Some(n % 7 + 1))
+        } else {
+            Some(None) // a name such as MON: unchanged
+        }
+    }
+    let mut out = Vec::new();
+    for item in field.split(',') {
+        let (base, step) = match item.split_once('/') {
+            Some((b, s)) => (b, Some(s)),
+            None => (item, None),
+        };
+        let suffix = step.map(|s| format!("/{s}")).unwrap_or_default();
+        if base == "*" || base == "?" {
+            out.push(format!("{base}{suffix}"));
+            continue;
+        }
+        match base.split_once('-') {
+            Some((a, b)) => match (day(a)?, day(b)?) {
+                (Some(x), Some(y)) => {
+                    // `5-7` (Fri..Sun) becomes `6-7` plus Sunday (1); a step stays on the
+                    // first part, which covers the common forms.
+                    if y < x {
+                        out.push(format!("{x}-7{suffix}"));
+                        out.push("1".to_string());
+                    } else {
+                        out.push(format!("{x}-{y}{suffix}"));
+                    }
+                }
+                (None, None) => out.push(item.to_string()),
+                _ => return None,
+            },
+            None => match day(base)? {
+                Some(x) => out.push(format!("{x}{suffix}")),
+                None => out.push(item.to_string()),
+            },
+        }
+    }
+    Some(out.join(","))
+}
+
+fn parse_tz(timezone: &str) -> Result<chrono_tz::Tz> {
+    let tz = if timezone.is_empty() { "UTC" } else { timezone };
+    tz.parse::<chrono_tz::Tz>()
+        .map_err(|_| Error::invalid(format!("bad time zone {timezone:?}")))
+}
+
+fn to_utc(ms: Millis) -> Result<DateTime<Utc>> {
+    Utc.timestamp_millis_opt(ms)
+        .single()
+        .ok_or_else(|| Error::invalid(format!("time out of range: {ms}")))
+}
+
+/// Checks a schedule and a time zone (for the API's validation of `Cron`).
+pub fn validate(schedule: &str, timezone: &str) -> Result<()> {
+    parse_schedule(schedule)?;
+    parse_tz(timezone)?;
+    Ok(())
+}
 
 /// Next scheduled time of `schedule` in `timezone` strictly after `after`, as Unix ms
 /// (`cron` + `chrono-tz`). `invalid` for a bad expression or zone.
 pub fn next_after(schedule: &str, timezone: &str, after: Millis) -> crate::Result<Option<Millis>> {
-    todo!("C")
+    let sched = parse_schedule(schedule)?;
+    let tz = parse_tz(timezone)?;
+    let start = to_utc(after)?.with_timezone(&tz);
+    Ok(sched
+        .after(&start)
+        .map(|t| t.timestamp_millis())
+        .find(|&t| t > after))
 }
 
-/// `RecordCronOccurrence` (+ `RecordJobAttempt` for the run) commands due at `now`.
+/// Latest scheduled time of `schedule` in `timezone` at or before `at`, as Unix ms.
+pub fn latest_at_or_before(
+    schedule: &str,
+    timezone: &str,
+    at: Millis,
+) -> crate::Result<Option<Millis>> {
+    let sched = parse_schedule(schedule)?;
+    let tz = parse_tz(timezone)?;
+    // Scheduled times are whole seconds; search backwards from just after `at`.
+    let start = to_utc(at.saturating_add(1))?.with_timezone(&tz);
+    Ok(sched
+        .after(&start)
+        .rev()
+        .map(|t| t.timestamp_millis())
+        .take(3)
+        .find(|&t| t <= at))
+}
+
+/// `"app/name"`, the cron's key in `cron_state` and in commands.
+pub fn cron_key(app: &str, name: &str) -> String {
+    format!("{app}/{name}")
+}
+
+/// Rule "Cron pass": for each cron that is not paused, the latest scheduled time at or
+/// before `now` (the leader's clock) and after both the cron's newest recorded occurrence
+/// and its resume cursor, proposed as `RecordCronOccurrence { skipped: false }`. Earlier
+/// unrecorded times are skipped by that choice (`CatchUpAtMostOne`); it never waits for the
+/// clock to equal a tick (`fire_on_exact_tick` is the bug it avoids). `forbid` and `replace`
+/// are decided in `apply` from committed state; the run is created there and started by
+/// [`job_pass`].
 pub fn cron_pass(snap: &ClusterSnapshot, now: Millis) -> Vec<Command> {
-    todo!("C")
+    let states: BTreeMap<&str, &crate::state::CronRow> = snap
+        .cron_state
+        .iter()
+        .map(|row| (row.cron.as_str(), row))
+        .collect();
+    let mut out = Vec::new();
+    for (app, cron) in &snap.crons {
+        if snap.apps.iter().any(|a| &a.name == app && a.stopped) {
+            continue;
+        }
+        if !snap
+            .jobs
+            .iter()
+            .any(|(a, j)| a == app && j.name == cron.job)
+        {
+            tracing::debug!(app = %app, cron = %cron.name, job = %cron.job, "cron names no job; not fired");
+            continue;
+        }
+        let key = cron_key(app, &cron.name);
+        // A cron with no state row is not paused and has no cursor and no occurrence.
+        let (paused, cursor, newest) = match states.get(key.as_str()) {
+            Some(row) => (
+                row.paused,
+                row.cursor,
+                row.last_occurrence.as_ref().map(|(t, _)| *t),
+            ),
+            None => (false, 0, None),
+        };
+        if paused {
+            continue; // NoOccurrenceWhilePaused
+        }
+        let due = match latest_at_or_before(&cron.schedule, &cron.timezone, now) {
+            Ok(Some(t)) => t,
+            Ok(None) => continue,
+            Err(e) => {
+                tracing::warn!(cron = %key, error = %e, "cron schedule cannot be evaluated");
+                continue;
+            }
+        };
+        let floor = newest.map_or(cursor, |n| n.max(cursor));
+        if due > floor {
+            out.push(Command::RecordCronOccurrence {
+                cron: key,
+                scheduled_at: due,
+                skipped: false,
+            });
+        }
+    }
+    out
 }
 
-/// Placement, retries and timeouts of active runs.
+/// CPU millicores and memory bytes a job asks for (requests, else the simple form).
+fn job_request(job: &Job) -> (u64, u64) {
+    let Some(r) = &job.resources else {
+        return (0, 0);
+    };
+    let cpu = r
+        .requests
+        .as_ref()
+        .and_then(|c| c.cpu)
+        .or(r.cpu)
+        .map(cpu_milli)
+        .unwrap_or(0);
+    let mem = r
+        .requests
+        .as_ref()
+        .and_then(|c| c.memory.clone())
+        .or_else(|| r.memory.clone())
+        .and_then(|m| parse_bytes(&m).ok())
+        .unwrap_or(0);
+    (cpu, mem)
+}
+
+/// Pod addresses a machine block offers: all hosts but the gateway.
+fn block_capacity(block: &Ipv4Net) -> u64 {
+    let hosts = 1u64 << (32 - u32::from(block.prefix_len()).min(32));
+    hosts.saturating_sub(3)
+}
+
+/// The eligible machine with the most free CPU that fits the job, honouring the app's
+/// placement (cells, selector, isolation). `apply` re-checks capacity and eligibility.
+fn place(snap: &ClusterSnapshot, app: &str, job: &Job) -> Option<MachineId> {
+    let (cpu, mem) = job_request(job);
+    let placement = snap
+        .apps
+        .iter()
+        .find(|a| a.name == app)
+        .map(|a| a.placement.clone())
+        .unwrap_or_default();
+    let isolated_apps: Vec<&str> = snap
+        .apps
+        .iter()
+        .filter(|a| a.placement.isolation != Isolation::Shared)
+        .map(|a| a.name.as_str())
+        .collect();
+    let mut best: Option<(u64, MachineId)> = None;
+    for m in snap.machines.iter().filter(|m| m.eligible()) {
+        if let Some(cells) = &placement.cells {
+            if !m.info.cell.as_ref().is_some_and(|c| cells.contains(c)) {
+                continue;
+            }
+        }
+        if let Some(sel) = &placement.selector {
+            if !sel
+                .labels
+                .iter()
+                .all(|(k, v)| m.info.labels.get(k) == Some(v))
+            {
+                continue;
+            }
+            if sel
+                .architecture
+                .as_ref()
+                .is_some_and(|a| a != &m.info.architecture)
+            {
+                continue;
+            }
+        }
+        let mut used_cpu = 0u64;
+        let mut used_mem = 0u64;
+        let mut count = 0u64;
+        let mut conflict = false;
+        for a in snap.allocations.iter().filter(|a| a.machine == m.id) {
+            used_cpu = used_cpu.saturating_add(a.cpu_milli);
+            used_mem = used_mem.saturating_add(a.memory_bytes);
+            count += 1;
+            if a.instance.app != app
+                && (placement.isolation != Isolation::Shared
+                    || isolated_apps.contains(&a.instance.app.as_str()))
+            {
+                conflict = true;
+            }
+        }
+        if conflict || count >= block_capacity(&m.block) {
+            continue;
+        }
+        let free_cpu = m.info.allocatable.cpu_milli.saturating_sub(used_cpu);
+        let free_mem = m.info.allocatable.memory_bytes.saturating_sub(used_mem);
+        if free_cpu < cpu || free_mem < mem {
+            continue;
+        }
+        if best.is_none_or(|(c, _)| free_cpu > c) {
+            best = Some((free_cpu, m.id));
+        }
+    }
+    best.map(|(_, id)| id)
+}
+
+fn attempt_cmd(
+    r: &ActiveRun,
+    attempt: u32,
+    state: JobRunState,
+    machine: Option<MachineId>,
+) -> Command {
+    Command::RecordJobAttempt {
+        app: r.app.clone(),
+        job: r.job.clone(),
+        run: r.run.clone(),
+        attempt,
+        state,
+        machine,
+        cron: r.cron.clone(),
+    }
+}
+
+/// True while another run of the same cron is still active (running or unknown): a
+/// `replace` run waits for it to be confirmed stopped (`ReplaceStopsBeforeStart`; `apply`
+/// re-checks).
+fn replace_must_wait(snap: &ClusterSnapshot, r: &ActiveRun) -> bool {
+    let Some(occ) = &r.cron else { return false };
+    let is_replace = snap.crons.iter().any(|(app, c)| {
+        cron_key(app, &c.name) == occ.cron && c.concurrency == Concurrency::Replace
+    });
+    is_replace
+        && snap
+            .active_runs
+            .iter()
+            .any(|o| o.run != r.run && o.cron.as_ref().is_some_and(|c| c.cron == occ.cron))
+}
+
+/// Placement, retries and timeouts of active runs. One step per run per pass; the next
+/// pass sees the committed result.
 pub fn job_pass(snap: &ClusterSnapshot, now: Millis) -> Vec<Command> {
-    todo!("C")
+    let mut out = Vec::new();
+    for r in &snap.active_runs {
+        let Some((_, job)) = snap
+            .jobs
+            .iter()
+            .find(|(app, j)| app == &r.app && j.name == r.job)
+        else {
+            tracing::debug!(app = %r.app, job = %r.job, run = %r.run, "active run names no job spec");
+            continue;
+        };
+        let max_attempts = job.retries.saturating_add(1);
+        let machine_lost = r.machine.is_some_and(|id| {
+            snap.machines
+                .iter()
+                .find(|m| m.id == id)
+                .is_none_or(|m| !m.reachable)
+        });
+        // The next attempt on a fresh machine, or the run fails for good.
+        let retry = |out: &mut Vec<Command>| {
+            if r.attempt < max_attempts {
+                if replace_must_wait(snap, r) {
+                    return;
+                }
+                if let Some(m) = place(snap, &r.app, job) {
+                    out.push(attempt_cmd(r, r.attempt + 1, JobRunState::Pending, Some(m)));
+                }
+            } else if r.state != JobRunState::Failed {
+                out.push(attempt_cmd(r, r.attempt, JobRunState::Failed, r.machine));
+            }
+        };
+        match (r.state, r.machine) {
+            (JobRunState::Succeeded | JobRunState::Cancelled, _) => {}
+            // A recorded run without a placed attempt: place it, whichever leader recorded it.
+            (JobRunState::Pending | JobRunState::Running | JobRunState::Unknown, None) => {
+                if replace_must_wait(snap, r) {
+                    continue;
+                }
+                if let Some(m) = place(snap, &r.app, job) {
+                    out.push(attempt_cmd(
+                        r,
+                        r.attempt.max(1),
+                        JobRunState::Pending,
+                        Some(m),
+                    ));
+                }
+            }
+            // A failed attempt (non-zero exit, timeout, lost machine) with attempts left.
+            (JobRunState::Failed, _) => retry(&mut out),
+            // Machine loss during a run counts as a failed attempt.
+            (JobRunState::Pending | JobRunState::Running | JobRunState::Unknown, Some(_))
+                if machine_lost =>
+            {
+                retry(&mut out)
+            }
+            (JobRunState::Pending | JobRunState::Running, Some(m)) => {
+                let timeout = job
+                    .timeout
+                    .as_deref()
+                    .and_then(|t| parse_duration(t).ok())
+                    .map(|d| i64::try_from(d.as_millis()).unwrap_or(i64::MAX));
+                if let (Some(limit), Some(started)) = (timeout, r.started_at) {
+                    if now.saturating_sub(started) >= limit {
+                        out.push(attempt_cmd(r, r.attempt, JobRunState::Failed, Some(m)));
+                    }
+                }
+            }
+            (JobRunState::Unknown, Some(_)) => {}
+        }
+    }
+    out
 }
 
+/// Proposes `commands` one by one; a rejected command is logged and the rest go on. A
+/// proposal error (term ended, no quorum) ends the pass.
+async fn propose_each(ctx: &LeaderContext, task: &str, commands: Vec<Command>) -> Result<()> {
+    for cmd in commands {
+        match ctx.propose(cmd).await? {
+            Ok(_) => {}
+            Err(e) => tracing::debug!(task, error = %e, "proposal rejected by apply"),
+        }
+    }
+    Ok(())
+}
+
+async fn snapshot(ctx: &LeaderContext) -> Result<ClusterSnapshot> {
+    let reader = ctx.state.clone();
+    tokio::task::spawn_blocking(move || reader.snapshot())
+        .await
+        .map_err(Error::internal)?
+}
+
+/// Leader task running [`cron_pass`] every `cron_interval`.
 pub struct CronTask;
+
+#[async_trait]
+impl LeaderTask for CronTask {
+    fn name(&self) -> &'static str {
+        "cron"
+    }
+    fn interval(&self, cfg: &crate::NodeConfig) -> Duration {
+        cfg.cron_interval
+    }
+    async fn tick(&mut self, ctx: &LeaderContext) -> Result<()> {
+        let snap = snapshot(ctx).await?;
+        let commands = cron_pass(&snap, now_ms());
+        propose_each(ctx, "cron", commands).await
+    }
+}
+
+/// Leader task running [`job_pass`] every `cron_interval`.
 pub struct JobTask;
+
+#[async_trait]
+impl LeaderTask for JobTask {
+    fn name(&self) -> &'static str {
+        "jobs"
+    }
+    fn interval(&self, cfg: &crate::NodeConfig) -> Duration {
+        cfg.cron_interval
+    }
+    async fn tick(&mut self, ctx: &LeaderContext) -> Result<()> {
+        let snap = snapshot(ctx).await?;
+        let commands = job_pass(&snap, now_ms());
+        propose_each(ctx, "jobs", commands).await
+    }
+}
