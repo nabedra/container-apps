@@ -3,6 +3,55 @@
 `Cron.tla` models crons and jobs (plan `plans/1.0.0.md`, Protocol rules "Time" and "Cron pass", register rows
 C01–C09, liveness row C04). Status: NOT GREEN. After three rounds (one cron per baseline, the approved
 abstractions, one proposal in flight per leader task) the safety baseline `Cron.cfg` still does not finish.
+It stays in the tree unchanged as the all-faults baseline that does not finish (24,800,666 distinct states at
+16 minutes is the record). The result is PARTIAL: exhaustive evidence comes from fault-split variants.
+
+## Final round: fault-split variants (lead decision, a recorded deviation)
+
+The lead allowed workload variants that split the fault budgets, with no `CONSTRAINT` (as decided for Allocation).
+`Cron.tla` is unchanged; the variants only set the existing budget constants. All variants have one cron, three
+machines, scheduled times `{1, 2}`, symmetry on machines, every invariant and `NoOccurrenceWhilePaused`. Runs
+were made by hand through `tlc-slot`, two workers, default heap, with a 7-minute cap.
+
+| Variant | Policy, retries | Faults at 1 | Faults at 0 | Distinct states | Depth | Wall time | Verdict |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `Cron.loss.cfg` | forbid, Retries 1 | machine loss, leader crash | leader change, drift (MaxDrift 0), duplicate | 1,446,876 | 29 | 94 s | pass, exhaustive |
+| `Cron.clock.cfg` | allow, Retries 0 | drift (MaxDrift 1), leader change | crash, loss, duplicate | 1,017,159 | 21 | 84 s | pass, exhaustive |
+| `Cron.replace.cfg` | replace, Retries 0 | leader change, machine loss | crash, drift, duplicate | 2,044,018 | 24 | 157 s | pass, exhaustive |
+| `Cron.pause.cfg` | allow, Retries 0, one pause | leader change | crash, drift, loss, duplicate | 348,949 | 21 | 29 s | pass, exhaustive |
+| `Cron.leader.cfg` | forbid, Retries 0 | leader change, leader crash, duplicate | drift, loss | 7,419,407 after 420 s (3,860,527 left on the queue) | 21 so far | 420 s cap | not finished |
+| `Cron.cfg` | forbid, Retries 1 | all five | none | 24,800,666 after 16 min | 17 so far | stopped | not finished |
+| `Cron.live.cfg` | allow, Retries 0, no symmetry | leader change, crash, drift (rule 6: loss and duplicate at 0) | loss, duplicate | see the report | | | |
+
+Mutants with a passing control (the control is the variant with the same constants, which passed):
+
+| Mutant | Property | Variant | Counterexample |
+| --- | --- | --- | --- |
+| `apply_no_recheck` | `G17_OneRunPerOccurrence` | `Cron.clock.cfg` | 9 states |
+| `forbid_unknown_not_running` | `ForbidNeverOverlaps` | `Cron.loss.cfg` | 14 states |
+| `replace_no_wait` | `ReplaceStopsBeforeStart` | `Cron.replace.cfg` | 12 states |
+| `attempt_id_unchecked` | `AttemptIdsDistinct` | `Cron.loss.cfg` | 12 states |
+| `retry_off_by_one` | `AttemptsBounded` | `Cron.loss.cfg` | 13 states |
+| `fire_oldest_missed` | `CatchUpAtMostOne` | `Cron.clock.cfg` | 6 states |
+| `apply_ignores_pause` | `NoOccurrenceWhilePaused` | `Cron.pause.cfg` | 6 states |
+
+The liveness mutants `fire_on_exact_tick` and `new_leader_ignores_unstarted` are on `Cron.live.cfg`. They have a
+passing control only if that run finishes.
+
+The five faults are leader change, leader crash, clock drift, machine loss and duplicate delivery. These fault
+PAIRS are explored in no finished variant:
+- leader change + leader crash;
+- leader change + duplicate;
+- leader crash + drift;
+- leader crash + duplicate;
+- drift + machine loss;
+- drift + duplicate;
+- machine loss + duplicate.
+
+Duplicate delivery at 1 is in no finished variant at all: `Cron.leader.cfg` holds it and does not finish. In the
+finished variants, duplicates arise only from a stale and a new leader proposing the same entry.
+
+The earlier tables below describe the runs before this round.
 
 ## Status (branch `dr/cron`, 2026-12-06, last round)
 
