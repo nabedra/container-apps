@@ -240,9 +240,14 @@ pub fn page_request(
     q: &HashMap<String, String>,
 ) -> crate::Result<PageRequest> {
     let limit = match q.get("limit") {
-        Some(s) => s
-            .parse::<u32>()
-            .map_err(|_| Error::invalid("limit must be a positive integer"))?,
+        Some(s) if !s.is_empty() && s.bytes().all(|byte| byte.is_ascii_digit()) => {
+            let limit = s.parse::<u32>().unwrap_or(u32::MAX);
+            if limit == 0 {
+                return Err(Error::invalid("limit must be a positive integer"));
+            }
+            limit
+        }
+        Some(_) => return Err(Error::invalid("limit must be a positive integer")),
         None => cfg.page_limit_default,
     };
     let limit = limit.clamp(1, cfg.page_limit_max.max(1));

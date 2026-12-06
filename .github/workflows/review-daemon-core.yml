@@ -27,7 +27,32 @@ jobs:
             cargo --version
             nproc
           } | tee "$RUNNER_TEMP/daemon-core-environment.log"
+      - name: Run scoped admin regressions
+        working-directory: daemon
+        run: |
+          set -o pipefail
+          cargo test --locked --features integration-faults --test review_admin_boundaries \
+            -- --nocapture --test-threads=1 2>&1 | tee "$RUNNER_TEMP/daemon-core-boundaries.log"
+      - name: Confirm the boundary regressions on their original handlers
+        if: success()
+        env:
+          BASELINE: d24d577ad95341f0e2cdf196b9c6908dfb830001
+        run: |
+          set -o pipefail
+          baseline_log="$RUNNER_TEMP/daemon-core-boundary-baseline.log"
+          git fetch --depth=1 origin "$BASELINE"
+          sources=(daemon/src/api/admin.rs daemon/src/api/http.rs)
+          trap 'git restore --source=HEAD --worktree -- "${sources[@]}"' EXIT
+          git restore --source="$BASELINE" --worktree -- "${sources[@]}"
+          status=0
+          cargo test --manifest-path daemon/Cargo.toml --locked --features integration-faults \
+            --test review_admin_boundaries -- --nocapture --test-threads=1 \
+            2>&1 | tee "$baseline_log" || status=$?
+          test "$status" -eq 101
+          grep -F 'EDGE-008 limit=0' "$baseline_log"
+          grep -F 'EDGE-025 accepted max_uses=0' "$baseline_log"
       - name: Check formatting
+        if: success() || failure()
         working-directory: daemon
         run: cargo fmt --all -- --check
       - name: Run core integration tests

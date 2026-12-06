@@ -1597,14 +1597,17 @@ pub fn parse_duration(s: &str) -> Result<Duration> {
     let n: u64 = num
         .parse()
         .map_err(|_| Error::invalid(format!("bad duration {s:?}")))?;
-    let ms = match unit {
-        "ms" => n,
-        "s" | "" => n * 1_000,
-        "m" => n * 60_000,
-        "h" => n * 3_600_000,
-        "d" => n * 86_400_000,
+    let scale = match unit {
+        "ms" => 1,
+        "s" | "" => 1_000,
+        "m" => 60_000,
+        "h" => 3_600_000,
+        "d" => 86_400_000,
         _ => return Err(Error::invalid(format!("bad duration {s:?}"))),
     };
+    let ms = n
+        .checked_mul(scale)
+        .ok_or_else(|| Error::invalid(format!("bad duration {s:?}")))?;
     Ok(Duration::from_millis(ms))
 }
 

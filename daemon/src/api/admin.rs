@@ -181,6 +181,29 @@ fn child_kind(seg: &str) -> crate::Result<Kind> {
 static NEXT_VOTER: AtomicUsize = AtomicUsize::new(0);
 const KEEPALIVE: std::time::Duration = std::time::Duration::from_secs(15);
 
+#[cfg(feature = "integration-faults")]
+static RELAY_DELAY_TARGET: std::sync::Mutex<Option<std::net::SocketAddr>> =
+    std::sync::Mutex::new(None);
+#[cfg(feature = "integration-faults")]
+static DELAYED_RELAYS: AtomicUsize = AtomicUsize::new(0);
+
+/// Arm the SCA-007 negative control on the current sticky destination for one member.
+#[cfg(feature = "integration-faults")]
+pub fn fixture_delay_voter_relay(
+    voters: &[std::net::SocketAddr],
+) -> std::net::SocketAddr {
+    let target = voters[NEXT_VOTER.load(Ordering::Relaxed) % voters.len()];
+    *RELAY_DELAY_TARGET.lock().unwrap() = Some(target);
+    DELAYED_RELAYS.store(0, Ordering::Relaxed);
+    target
+}
+
+#[cfg(feature = "integration-faults")]
+pub fn fixture_end_voter_relay_delay() -> usize {
+    *RELAY_DELAY_TARGET.lock().unwrap() = None;
+    DELAYED_RELAYS.load(Ordering::Relaxed)
+}
+
 async fn admin_auth(
     State(ctx): State<ApiContext>,
     req: Request<Body>,
@@ -339,6 +362,14 @@ async fn relay_to_voter(
     let mut last = Error::unavailable("no voter reachable");
     for i in 0..tries {
         let addr = voters[(start + i) % voters.len()];
+        #[cfg(feature = "integration-faults")]
+        {
+            let delay = *RELAY_DELAY_TARGET.lock().unwrap() == Some(addr);
+            if delay {
+                DELAYED_RELAYS.fetch_add(1, Ordering::Relaxed);
+                tokio::time::sleep(std::time::Duration::from_secs(2)).await;
+            }
+        }
         let pq = parts
             .uri
             .path_and_query()
@@ -2469,12 +2500,21 @@ struct TokenBody {
     role: Option<String>,
     ttl: Option<String>,
     expires_in: Option<String>,
-    max_uses: Option<u32>,
+    max_uses: Option<Value>,
 }
 
 async fn tokens_create(State(ctx): State<ApiContext>, r: Req) -> ApiResult {
     let v = voter(&ctx)?;
     let b: TokenBody = serde_json::from_value(r.json_or_empty()?)?;
+    let max_uses = b
+        .max_uses
+        .map(|value| {
+            serde_json::from_value::<u32>(value)
+                .ok()
+                .filter(|uses| *uses > 0)
+                .ok_or_else(|| Error::invalid("max_uses must be a positive integer"))
+        })
+        .transpose()?;
     let role = b.scope.or(b.role).unwrap_or_else(|| "read".into());
     match role.as_str() {
         "admin" | "read" | "join" => {}
@@ -2486,9 +2526,17 @@ async fn tokens_create(State(ctx): State<ApiContext>, r: Req) -> ApiResult {
         }
     }
     let expires_at = match b.ttl.or(b.expires_in) {
-        Some(d) => {
-            let d = parse_duration(&d)?;
-            Some(now_ms().saturating_add(i64::try_from(d.as_millis()).unwrap_or(i64::MAX)))
+        Some(duration) => {
+            let invalid_ttl = || Error::invalid("ttl must be a positive duration with a unit");
+            let duration = duration.trim();
+            if duration.as_bytes().last().is_some_and(u8::is_ascii_digit) {
+                return Err(invalid_ttl().into());
+            }
+            let ttl = parse_duration(duration).map_err(|_| invalid_ttl())?;
+            if ttl.is_zero() {
+                return Err(invalid_ttl().into());
+            }
+            Some(now_ms().saturating_add(i64::try_from(ttl.as_millis()).unwrap_or(i64::MAX)))
         }
         None => None,
     };
@@ -2501,7 +2549,7 @@ async fn tokens_create(State(ctx): State<ApiContext>, r: Req) -> ApiResult {
                 hash: t.hash.clone(),
                 role: role.clone(),
                 expires_at,
-                uses_left: b.max_uses,
+                uses_left: max_uses,
             },
             r.key()?,
         )
@@ -2528,7 +2576,7 @@ async fn tokens_create(State(ctx): State<ApiContext>, r: Req) -> ApiResult {
     };
     ok(&json!({
         "id": if replayed { None } else { Some(&t.id) }, "replayed": replayed, "token": if replayed { None } else { Some(token) }, "scope": role, "role": role,
-        "expires_at": expires_at, "uses_left": b.max_uses,
+        "expires_at": expires_at, "uses_left": max_uses,
     }))
 }
 
