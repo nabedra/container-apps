@@ -13,7 +13,7 @@ Branch `dr/membership`. The full `tla_check.py` has **not** been run yet. Single
 | `Membership.cfg` | m1 inits, m2 and m3 join on one token, `MaxUses = 2`, 3 blocks, no leave and no Allocate, `ForceSet = {m2, m3}`, every fault budget 1 | 954,927 | 30 | 54 s | `Permutations({m2, m3})`, no constraint | pass |
 | `Membership.voters.cfg` | 4 enrolled, voters m1 m2 m3, lagging standby m4, `LeaveSet = {m1, m2}`, `ForceSet = {m3}`, one Allocate, every fault budget 1 | 611,652 | 24 | 44 s | none | pass |
 | `Membership.token.cfg` | as `Membership.cfg` with `MaxUses = 1` | not run | | | `Permutations({m2, m3})` | not run |
-| `Membership.live.cfg` | as `Membership.cfg`, `LiveSpec` | see report | | | none | see report |
+| `Membership.live.cfg` | as `Membership.cfg`, `LiveSpec`, `JoinEventuallyCompletes` | 1,909,134 | 30 | 8 min 39 s (over the 6-minute target; far over the ~200k liveness target) | none | pass |
 
 Mutants and witnesses have not been run.
 
