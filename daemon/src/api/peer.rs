@@ -246,12 +246,10 @@ async fn raft(
         .ok_or_else(|| Error::unavailable("this machine runs no Raft instance"))?;
     // A machine this one's applied state lists as removed takes no part in Raft any more,
     // whatever its certificate says. Only positive evidence counts (a record not applied
-    // here yet is no reason to refuse a new leader), and the lookup is local: Raft traffic
-    // never waits on a read barrier.
-    if let Some(state) = cluster.state.as_ref() {
-        if state.machine_removed(from)? {
-            return Err(Error::gone(format!("machine {from} was removed from the cluster")).into());
-        }
+    // here yet is no reason to refuse a new leader), and the lookup is local and in memory:
+    // Raft traffic never waits on a read barrier or on the shared SQLite read connection.
+    if raft.is_removed(from) {
+        return Err(Error::gone(format!("machine {from} was removed from the cluster")).into());
     }
     let out = raft.handle_rpc(from, body).await?;
     let mut r = Response::new(Body::from(out));

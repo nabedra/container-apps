@@ -62,7 +62,13 @@ pub struct StateMachine {
     pub(crate) log: LogStore,
     pub(crate) dir: std::path::PathBuf,
     pub(crate) inner: Arc<tokio::sync::Mutex<sm::SmInner>>,
+    /// The machines `state.db` lists as removed, refreshed by the state machine whenever an
+    /// applied entry or an installed snapshot can change it. Raft RPCs are checked against it
+    /// without touching SQLite.
+    pub(crate) removed: Removed,
 }
+
+pub(crate) type Removed = Arc<std::sync::RwLock<std::collections::HashSet<MachineId>>>;
 
 /// OpenRaft log store over `raft.db` (`log`, `meta`). Implements `RaftLogStorage` and
 /// `RaftLogReader`; `append` calls `IOFlushed::io_completed` on every path.
@@ -104,6 +110,7 @@ struct RaftInner {
     leader_tx: watch::Sender<Option<LeaderInfo>>,
     /// Set once when the Raft core stopped on its own (a fatal storage or apply error).
     failed_tx: watch::Sender<bool>,
+    removed: Removed,
     /// Membership changes run one at a time and are re-checked against the effective
     /// configuration under this lock (Membership spec: commit-time re-check).
     membership_lock: tokio::sync::Mutex<()>,
@@ -153,6 +160,7 @@ impl RaftHandle {
         std::fs::create_dir_all(&cfg.data_dir)?;
         let log = LogStore::open(&cfg.raft_db())?;
         let machine = StateMachine::open(store.clone(), log.clone(), cfg.data_dir.clone()).await?;
+        let removed = machine.removed.clone();
         let network = net::Network {
             me: id.0,
             pool: net::Pool::new(
@@ -202,6 +210,7 @@ impl RaftHandle {
             store,
             leader_tx,
             failed_tx,
+            removed,
             membership_lock: tokio::sync::Mutex::new(()),
             watcher: std::sync::Mutex::new(None),
         });
@@ -377,6 +386,16 @@ impl RaftHandle {
     /// Changes on every leader or term change. The leader tasks runner watches it.
     pub fn leader_watch(&self) -> watch::Receiver<Option<LeaderInfo>> {
         self.inner.leader_tx.subscribe()
+    }
+
+    /// Whether this node's applied state lists `id` as removed from the cluster. Memory only:
+    /// the Raft RPC path checks it without waiting on SQLite or on a read barrier.
+    pub fn is_removed(&self, id: MachineId) -> bool {
+        self.inner
+            .removed
+            .read()
+            .map(|s| s.contains(&id))
+            .unwrap_or(false)
     }
 
     /// Turns true when the Raft core stopped on its own (fatal storage or apply error).
