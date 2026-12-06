@@ -138,11 +138,37 @@ async fn restart(ctx: &super::MachineContext, alloc: &ViewAllocation, id: &Conta
         .and_then(|l| parse_duration(&l.grace_period).ok())
         .unwrap_or(ctx.cfg.stop_grace);
     tracing::info!(instance = %alloc.record.instance, "health check failed: restarting");
+    // A restart stops the container like any other stop: `on_stop` first (bounded by the
+    // grace period), `on_start` once it runs again (rule "Lifecycle hooks").
+    let lifecycle = alloc.pod.lifecycle.as_ref();
+    if let Some(cmd) = lifecycle
+        .and_then(|l| l.on_stop.as_ref())
+        .filter(|c| !c.is_empty())
+    {
+        match tokio::time::timeout(grace, ctx.runtime.exec(id, cmd)).await {
+            Ok(Ok(out)) if out.exit_code == 0 => {}
+            Ok(Ok(out)) => tracing::warn!(hook = "on_stop", exit = out.exit_code, "hook failed"),
+            Ok(Err(e)) => tracing::warn!(hook = "on_stop", "hook failed: {e}"),
+            Err(_) => tracing::warn!(hook = "on_stop", "hook timed out"),
+        }
+    }
     if let Err(e) = ctx.runtime.stop(id, grace).await {
         tracing::warn!(instance = %alloc.record.instance, "stop for restart failed: {e}");
     }
     if let Err(e) = ctx.runtime.start(id).await {
         tracing::warn!(instance = %alloc.record.instance, "restart failed: {e}");
+        return;
+    }
+    if let Some(cmd) = lifecycle
+        .and_then(|l| l.on_start.as_ref())
+        .filter(|c| !c.is_empty())
+    {
+        match tokio::time::timeout(grace, ctx.runtime.exec(id, cmd)).await {
+            Ok(Ok(out)) if out.exit_code == 0 => {}
+            Ok(Ok(out)) => tracing::warn!(hook = "on_start", exit = out.exit_code, "hook failed"),
+            Ok(Err(e)) => tracing::warn!(hook = "on_start", "hook failed: {e}"),
+            Err(_) => tracing::warn!(hook = "on_start", "hook timed out"),
+        }
     }
 }
 

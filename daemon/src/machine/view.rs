@@ -314,10 +314,15 @@ pub fn build_view(state: &crate::state::StateReader, machine: MachineId) -> Resu
             .iter()
             .filter_map(row_spec::<Route>)
         {
-            if let Some(a) = &r.app {
-                reach.insert(a.clone());
+            // Top-level routes carry their app; a route nested in an app is added (with its
+            // app set) by the loop below, so a row without one is not listed twice.
+            let Some(a) = r.app.clone().filter(|a| !a.is_empty()) else {
+                continue;
+            };
+            reach.insert(a);
+            if !routes.contains(&r) {
+                routes.push(r);
             }
-            routes.push(r);
         }
         for a in &all_apps {
             for mut r in all_rows(state, Kind::Route, Some(a))?
@@ -326,7 +331,9 @@ pub fn build_view(state: &crate::state::StateReader, machine: MachineId) -> Resu
             {
                 r.app = Some(a.clone());
                 reach.insert(a.clone());
-                routes.push(r);
+                if !routes.contains(&r) {
+                    routes.push(r);
+                }
             }
         }
     }
