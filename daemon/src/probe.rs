@@ -70,6 +70,10 @@ pub static PERSIST: Stat = Stat::new();
 /// Voter: view build plus hash (us); view size in bytes.
 pub static VIEW_BUILD: Stat = Stat::new();
 pub static VIEW_BYTES: Stat = Stat::new();
+/// Serializing a view reply on the voter (us).
+pub static VIEW_ENCODE: Stat = Stat::new();
+/// Large JSON response sizes, as observed by the receiving client.
+pub static VIEW_WIRE_BYTES: Stat = Stat::new();
 /// Wait for a peer-read permit (us).
 pub static READ_PERMIT: Stat = Stat::new();
 /// Member: parsing a view answer (us), and merging and storing it (us).
@@ -179,6 +183,7 @@ pub fn start() {
                 ("votein", &RPC_VOTE_IN),
                 ("appout", &RPC_APPEND_OUT),
                 ("vbuild", &VIEW_BUILD),
+                ("vencode", &VIEW_ENCODE),
                 ("permit", &READ_PERMIT),
                 ("vparse", &VIEW_PARSE),
                 ("vstore", &VIEW_STORE),
@@ -191,6 +196,7 @@ pub fn start() {
                 ("logn", &LOG_ENTRIES),
                 ("applyn", &APPLY_ENTRIES),
                 ("vbytes", &VIEW_BYTES),
+                ("vwire", &VIEW_WIRE_BYTES),
                 ("fedend", &FEED_ENDPOINTS),
             ] {
                 line.push_str(&fmt_units(name, s));

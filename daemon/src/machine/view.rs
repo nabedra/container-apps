@@ -637,6 +637,18 @@ pub async fn build_delta(
     timeout: std::time::Duration,
     extra: BTreeMap<String, serde_json::Value>,
 ) -> Result<ViewDelta> {
+    build_delta_with(state, machine, poll, timeout, extra, |delta| delta).await
+}
+
+/// Produces the response on the same bounded blocking worker that builds the view.
+pub(crate) async fn build_delta_with<T: Send + 'static>(
+    state: &crate::state::StateReader,
+    machine: MachineId,
+    poll: Poll,
+    timeout: std::time::Duration,
+    extra: BTreeMap<String, serde_json::Value>,
+    respond: impl Fn(ViewDelta) -> T + Copy + Send + 'static,
+) -> Result<T> {
     let deadline = tokio::time::Instant::now() + timeout;
     let mut changes = state.changes();
     // Coalescing: a machine whose view was built waits out `VIEW_COALESCE` before it is
@@ -661,7 +673,7 @@ pub async fn build_delta(
             let t = std::time::Instant::now();
             let out = answer(&st, machine, poll, &ex);
             crate::probe::VIEW_BUILD.since(t);
-            out
+            out.map(|delta| delta.map(respond))
         })
         .await?;
         lock(last_answer()).insert(coalesce_key, tokio::time::Instant::now() + VIEW_COALESCE);
@@ -681,7 +693,7 @@ pub async fn build_delta(
             Err(_) => break,
         }
     }
-    Ok(empty_delta(poll.cursor, poll.cursor))
+    Ok(respond(empty_delta(poll.cursor, poll.cursor)))
 }
 
 /// The full view for `machine` (also used by tests).
@@ -1354,7 +1366,7 @@ pub async fn sync(ctx: super::MachineContext, mut shutdown: watch::Receiver<bool
             format!("/peer/v1/view?{query}&confirm=1")
         };
         let client = super::peer_client(&ctx, addr);
-        let call = client.request::<ViewDelta>("GET", &path, None, &[]);
+        let call = client.request_view(&path);
         let limit = ctx.cfg.view_poll_timeout + Duration::from_secs(15);
         let result = tokio::select! {
             r = tokio::time::timeout(limit, call) => r
@@ -1397,18 +1409,18 @@ pub async fn sync(ctx: super::MachineContext, mut shutdown: watch::Receiver<bool
                             removed: delta.removed_endpoints.clone(),
                         }
                     };
-                    let mut view = match (delta.full.is_some(), held) {
-                        (false, Some(v)) => (*v).clone(),
-                        _ => match delta.full.clone() {
-                            Some(full) => *full,
-                            None => return Ok(true),
-                        },
+                    let view = if let Some(full) = delta.full {
+                        *full
+                    } else if let Some(held) = held {
+                        let mut view = (*held).clone();
+                        match merge(&mut view, delta) {
+                            Merged::Applied => view,
+                            Merged::Ignored => return Ok(true),
+                            Merged::Drifted => return Ok(false),
+                        }
+                    } else {
+                        return Ok(true);
                     };
-                    match merge(&mut view, delta) {
-                        Merged::Applied => {}
-                        Merged::Ignored => return Ok(true),
-                        Merged::Drifted => return Ok(false),
-                    }
                     let voters: Vec<std::net::SocketAddr> = view
                         .extra
                         .get(super::VOTERS_KEY)

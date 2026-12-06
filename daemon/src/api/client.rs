@@ -12,7 +12,7 @@
 //! outcome the client cannot know (sent, then no answer) is reported as `unknown_outcome`.
 
 use crate::error::{ErrorBody, ErrorCode};
-use crate::types::{LogStream, Page};
+use crate::types::{LogStream, Page, ViewDelta};
 use crate::{Error, Result};
 use bytes::Bytes;
 use http_body_util::{BodyExt, Full, Limited};
@@ -33,6 +33,9 @@ pub const REQUEST_TIMEOUT: Duration = Duration::from_secs(120);
 pub const MAX_BODY: usize = 64 * 1024 * 1024;
 /// Largest single line [`ndjson`] buffers before it gives up on the stream.
 pub const MAX_LINE: usize = 4 * 1024 * 1024;
+/// Larger peer views are decoded on the blocking pool.
+const INLINE_VIEW_BYTES: usize = 64 * 1024;
+static VIEW_DECODERS: tokio::sync::Semaphore = tokio::sync::Semaphore::const_new(2);
 
 /// The local daemon's socket.
 pub const LOCAL_SOCKET: &str = "/run/nca/nca.sock";
@@ -141,6 +144,39 @@ impl Client {
         body: Option<&serde_json::Value>,
         headers: &[(&str, &str)],
     ) -> Result<T> {
+        self.request_decoded(method, path, body, headers, |bytes| async move {
+            decode_response(method, path, &bytes)
+        })
+        .await
+    }
+
+    pub(crate) async fn request_view(&self, path: &str) -> Result<ViewDelta> {
+        // A process may host several nodes. Limit concurrent decoding work while its
+        // runtime continues driving peer I/O. A timed-out job keeps its permit until it ends.
+        self.request_decoded("GET", path, None, &[], |bytes| async move {
+            if bytes.len() <= INLINE_VIEW_BYTES {
+                return decode_response("GET", path, &bytes);
+            }
+            let permit = VIEW_DECODERS.acquire().await.map_err(Error::internal)?;
+            let path = path.to_owned();
+            crate::probe::blocking(move || {
+                let _permit = permit;
+                decode_response("GET", &path, &bytes)
+            })
+            .await
+            .map_err(Error::internal)?
+        })
+        .await
+    }
+
+    async fn request_decoded<T, F: Future<Output = Result<T>>>(
+        &self,
+        method: &str,
+        path: &str,
+        body: Option<&serde_json::Value>,
+        headers: &[(&str, &str)],
+        decode: impl FnOnce(Bytes) -> F,
+    ) -> Result<T> {
         let is_read = method.eq_ignore_ascii_case("GET") || method.eq_ignore_ascii_case("HEAD");
         let work = async {
             let bytes = match self.pool() {
@@ -158,19 +194,7 @@ impl Client {
                     bytes
                 }
             };
-            let text: &[u8] = if bytes.iter().all(|b| b.is_ascii_whitespace()) {
-                b"null"
-            } else {
-                &bytes
-            };
-            let parsing = std::time::Instant::now();
-            let r = serde_json::from_slice(text).map_err(|e| {
-                Error::unavailable(format!("{method} {path}: undecodable response: {e}"))
-            });
-            if text.len() > 65_536 {
-                crate::probe::VIEW_PARSE.since(parsing);
-            }
-            r
+            decode(bytes).await
         };
         match tokio::time::timeout(REQUEST_TIMEOUT, work).await {
             Ok(r) => r,
@@ -432,6 +456,26 @@ async fn read_limited(body: Incoming, limit: usize) -> Result<Bytes> {
         .await
         .map(|c| c.to_bytes())
         .map_err(|e| Error::unavailable(format!("reading response: {e}")))
+}
+
+fn decode_response<T: serde::de::DeserializeOwned>(
+    method: &str,
+    path: &str,
+    bytes: &[u8],
+) -> Result<T> {
+    let text = if bytes.iter().all(|b| b.is_ascii_whitespace()) {
+        b"null"
+    } else {
+        bytes
+    };
+    let parsing = std::time::Instant::now();
+    let decoded = serde_json::from_slice(text)
+        .map_err(|e| Error::unavailable(format!("{method} {path}: undecodable response: {e}")));
+    if text.len() > INLINE_VIEW_BYTES {
+        crate::probe::VIEW_PARSE.since(parsing);
+        crate::probe::VIEW_WIRE_BYTES.add(text.len() as u64);
+    }
+    decoded
 }
 
 /// Decodes `{"error": {...}}`; anything else is mapped from the HTTP status.

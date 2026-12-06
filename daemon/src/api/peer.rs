@@ -236,8 +236,15 @@ async fn view(
             }
         }
     }
-    let delta = crate::machine::view::build_delta(state, machine, poll, hold, extra).await?;
-    ok(&delta)
+    let response =
+        crate::machine::view::build_delta_with(state, machine, poll, hold, extra, |delta| {
+            let started = std::time::Instant::now();
+            let response = http::json_response(axum::http::StatusCode::OK, &delta);
+            crate::probe::VIEW_ENCODE.since(started);
+            response
+        })
+        .await?;
+    Ok(response)
 }
 
 async fn status(
