@@ -131,6 +131,7 @@ pub fn status_report(
         resync: false,
         instances,
         machine_usage: None,
+        usage: Vec::new(),
     }
 }
 

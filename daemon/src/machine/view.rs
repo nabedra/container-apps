@@ -212,7 +212,18 @@ impl Voter {
     /// Brings the book up to the voter's applied state: at most once per [`BOOK_REFRESH`],
     /// or now when `force` (a machine holds a newer base than the book).
     fn refresh(&self, state: &crate::state::StateReader, force: bool) -> Result<()> {
-        let _one = lock(&self.refreshing);
+        // One refresh at a time. A poll that can answer from the current book (it is loaded
+        // and the poll's base is not newer) does not queue behind a running refresh.
+        let _one = match self.refreshing.try_lock() {
+            Ok(g) => g,
+            Err(std::sync::TryLockError::Poisoned(e)) => e.into_inner(),
+            Err(std::sync::TryLockError::WouldBlock) => {
+                if lock(&self.book).ready && !force {
+                    return Ok(());
+                }
+                lock(&self.refreshing)
+            }
+        };
         let known: HashMap<(String, String), u64> = {
             let b = lock(&self.book);
             if b.ready && state.applied() <= b.at {
@@ -374,6 +385,76 @@ fn read_routes(state: &crate::state::StateReader) -> Result<HashMap<MachineId, P
             None => return Ok(out),
         }
     }
+}
+
+type SpecCache<T> = HashMap<(uuid::Uuid, String, String), (u64, Arc<T>)>;
+
+/// An app or pod spec, parsed once per resource version and shared by every view build:
+/// a view lists each allocation with its pod and app spec, and parsing them again for every
+/// build of every machine's view was most of a build. Versions are never reused, so a
+/// cached spec at the row's current version is the row's spec. One entry per resource.
+fn cached_spec<T: serde::de::DeserializeOwned>(
+    cache: &Mutex<SpecCache<T>>,
+    state: &crate::state::StateReader,
+    cluster: uuid::Uuid,
+    kind: Kind,
+    app: Option<&str>,
+    name: &str,
+) -> Result<Option<Arc<T>>> {
+    let Some(version) = state.resource_version(kind, app, name)? else {
+        return Ok(None);
+    };
+    let key = (cluster, app.unwrap_or("").to_string(), name.to_string());
+    if let Some((v, t)) = lock(cache).get(&key) {
+        if *v == version {
+            return Ok(Some(t.clone()));
+        }
+    }
+    let Some(row) = state.resource(kind, app, name)? else {
+        return Ok(None);
+    };
+    let Some(t) = row_spec::<T>(&row) else {
+        return Ok(None);
+    };
+    let t = Arc::new(t);
+    let mut c = lock(cache);
+    if c.get(&key).is_none_or(|(v, _)| *v < row.version) {
+        c.insert(key, (row.version, t.clone()));
+    }
+    Ok(Some(t))
+}
+
+fn app_spec(
+    state: &crate::state::StateReader,
+    cluster: uuid::Uuid,
+    app: &str,
+) -> Result<Option<Arc<App>>> {
+    static CACHE: OnceLock<Mutex<SpecCache<App>>> = OnceLock::new();
+    cached_spec(
+        CACHE.get_or_init(Default::default),
+        state,
+        cluster,
+        Kind::App,
+        None,
+        app,
+    )
+}
+
+fn pod_spec(
+    state: &crate::state::StateReader,
+    cluster: uuid::Uuid,
+    app: &str,
+    pod: &str,
+) -> Result<Option<Arc<Pod>>> {
+    static CACHE: OnceLock<Mutex<SpecCache<Pod>>> = OnceLock::new();
+    cached_spec(
+        CACHE.get_or_init(Default::default),
+        state,
+        cluster,
+        Kind::Pod,
+        Some(app),
+        pod,
+    )
 }
 
 /// What a polling machine holds (query `cursor`, `base`, `sections`, `reach`).
@@ -652,10 +733,11 @@ fn is_ingress(record: &MachineRecord) -> bool {
 /// Pod spec for an allocation; a job attempt's allocation is described by its job.
 fn workload(
     state: &crate::state::StateReader,
+    cluster: uuid::Uuid,
     instance: &InstanceId,
 ) -> Result<Option<(Pod, Option<ViewJob>)>> {
-    if let Some(row) = state.resource(Kind::Pod, Some(&instance.app), &instance.pod)? {
-        return Ok(row_spec::<Pod>(&row).map(|p| (p, None)));
+    if let Some(pod) = pod_spec(state, cluster, &instance.app, &instance.pod)? {
+        return Ok(Some(((*pod).clone(), None)));
     }
     // A job attempt's instance is `app/<job>.<run>/<attempt>` (`state::alloc::job_instance`):
     // the job spec is found by the job's name, and the run and attempt come from the instance
@@ -710,15 +792,13 @@ fn build_sections(
     for rec in state.allocations_of_machine(machine)? {
         let app_name = rec.instance.app.clone();
         if !apps.contains_key(&app_name) {
-            let app = state
-                .resource(Kind::App, None, &app_name)?
-                .and_then(|r| row_spec::<App>(&r));
+            let app = app_spec(state, settings.id, &app_name)?.map(|a| (*a).clone());
             apps.insert(app_name.clone(), app);
         }
         let app = apps.get(&app_name).cloned().flatten().unwrap_or_default();
         // A spec that is gone (deleted app or pod) still lists the allocation, with an empty
         // spec, so the machine keeps its container until the stop intent arrives.
-        let (pod, job) = workload(state, &rec.instance)?.unwrap_or_else(|| {
+        let (pod, job) = workload(state, settings.id, &rec.instance)?.unwrap_or_else(|| {
             (
                 Pod {
                     name: rec.instance.pod.clone(),

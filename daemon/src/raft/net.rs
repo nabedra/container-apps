@@ -47,6 +47,8 @@ const MAX_ANSWER: usize = crate::api::client::MAX_BODY;
 
 pub(crate) const RAFT_PATH: &str = "/peer/v1/raft";
 pub(crate) const PROPOSE_PATH: &str = "/peer/v1/propose";
+/// Instance usage a voter received, handed to the leader's autoscaler.
+pub(crate) const USAGE_PATH: &str = "/peer/v1/usage";
 
 #[derive(serde::Serialize, serde::Deserialize)]
 pub(crate) struct Envelope {

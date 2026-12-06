@@ -1466,6 +1466,10 @@ pub struct StatusReport {
     pub resync: bool,
     pub instances: Vec<InstanceReport>,
     pub machine_usage: Option<Usage>,
+    /// (D) Usage of instances of autoscaled pods, sent every `autoscale_interval` without a
+    /// status change (the autoscaler's input; nothing is proposed for it).
+    #[serde(default)]
+    pub usage: Vec<(InstanceId, Usage)>,
 }
 
 /// A voter's acknowledgement: these (instance, generation) pairs are committed or ignored

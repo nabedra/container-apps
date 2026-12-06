@@ -458,6 +458,27 @@ impl RaftHandle {
         }
     }
 
+    /// Hands instance usage received by this voter to the leader, whose autoscaler reads it
+    /// (`POST /peer/v1/usage`). Best effort: a lost sample is replaced by the next one.
+    pub async fn forward_usage(&self, usage: &[(InstanceId, Usage)]) -> Result<()> {
+        let Some(leader) = self.leader().filter(|l| !l.is_self) else {
+            return Ok(());
+        };
+        let body = bytes::Bytes::from(serde_json::to_vec(usage)?);
+        let call = self
+            .inner
+            .network
+            .pool
+            .post(leader.addr, net::USAGE_PATH, body);
+        match tokio::time::timeout(self.inner.cfg.election_timeout_max * 2, call).await {
+            Ok(Ok(_)) => Ok(()),
+            Ok(Err(
+                net::CallError::NotSent(e) | net::CallError::Answered(e) | net::CallError::Lost(e),
+            )) => Err(e),
+            Err(_) => Err(Error::unavailable("forwarding usage timed out")),
+        }
+    }
+
     /// Leader-only: proposes an entry whose `at` the caller (a leader task) already stamped.
     /// Fails `unavailable` if this node is not the leader of `term`.
     pub async fn propose_as_leader(&self, term: u64, entry: Entry) -> Result<Response> {

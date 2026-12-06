@@ -162,6 +162,8 @@ pub async fn send_loop(
     let sender = ctx.status.clone();
     let mut next_voter = 0usize;
     let mut resync_at = tokio::time::Instant::now() + jittered(ctx.cfg.resync_interval);
+    let usage_every = ctx.cfg.autoscale_interval.max(Duration::from_millis(100));
+    let mut usage_at = tokio::time::Instant::now() + usage_every;
     loop {
         if *shutdown.borrow() || *ctx.gone.borrow() {
             return;
@@ -175,7 +177,8 @@ pub async fn send_loop(
             ctx.cfg.status_retry
         } else {
             resync_at.saturating_duration_since(tokio::time::Instant::now())
-        };
+        }
+        .min(usage_at.saturating_duration_since(tokio::time::Instant::now()));
         tokio::select! {
             _ = sender.notify.notified() => {
                 // Let a burst of changes collect into one request.
@@ -185,6 +188,10 @@ pub async fn send_loop(
             _ = shutdown.changed() => return,
         }
 
+        if tokio::time::Instant::now() >= usage_at {
+            usage_at = tokio::time::Instant::now() + usage_every;
+            send_usage(&ctx, next_voter).await;
+        }
         if tokio::time::Instant::now() >= resync_at {
             resync_at = tokio::time::Instant::now() + jittered(ctx.cfg.resync_interval);
             let listed: BTreeSet<Key> = ctx
@@ -238,6 +245,7 @@ pub async fn send_loop(
             resync,
             instances: batch.clone(),
             machine_usage: None,
+            usage: Vec::new(),
         };
         let Ok(body) = serde_json::to_value(&body) else {
             continue;
@@ -284,6 +292,62 @@ pub async fn send_loop(
     }
 }
 
+/// The autoscaler's input: every `autoscale_interval` (the pace at which the leader decides),
+/// the usage of this machine's instances of autoscaled pods goes to a voter, which hands it
+/// to the leader. Only machines running such instances send anything, and only those
+/// instances are measured; a lost sample is replaced by the next.
+async fn send_usage(ctx: &super::MachineContext, next_voter: usize) {
+    let Some(view) = ctx.view.current() else {
+        return;
+    };
+    let scaled: BTreeSet<InstanceId> = view
+        .allocations
+        .iter()
+        .filter(|a| a.pod.autoscaling.is_some() && a.record.state == AllocationState::Active)
+        .map(|a| a.record.instance.clone())
+        .collect();
+    if scaled.is_empty() {
+        return;
+    }
+    let Ok(list) = ctx.runtime.list().await else {
+        return;
+    };
+    let mut usage = Vec::new();
+    for c in list {
+        if c.state != ContainerState::Running {
+            continue;
+        }
+        let Some(instance) = c.alloc().filter(|i| scaled.contains(i)) else {
+            continue;
+        };
+        if let Ok(Ok(u)) =
+            tokio::time::timeout(Duration::from_secs(10), ctx.runtime.stats(&c.id)).await
+        {
+            usage.push((instance, u));
+        }
+    }
+    let voters = super::voters(ctx);
+    if usage.is_empty() || voters.is_empty() {
+        return;
+    }
+    let addr = voters[next_voter % voters.len()];
+    let body = StatusReport {
+        machine: ctx.me,
+        resync: false,
+        instances: Vec::new(),
+        machine_usage: None,
+        usage,
+    };
+    let Ok(body) = serde_json::to_value(&body) else {
+        return;
+    };
+    let client = super::peer_client(ctx, addr);
+    let call = client.request::<StatusAck>("POST", "/peer/v1/status", Some(&body), &[]);
+    if let Ok(Err(e)) = tokio::time::timeout(ctx.cfg.propose_timeout, call).await {
+        tracing::debug!(voter = %addr, "usage report failed: {e}");
+    }
+}
+
 /// Statuses that `apply` may commit (`scheduled`, `ready`, `failed`); the rest are
 /// machine-local and acknowledged without a proposal.
 fn committable(status: InstanceStatus) -> bool {
@@ -323,13 +387,32 @@ pub async fn ingest(
     let mut stopped: Option<crate::Error> = None;
     // The commands this report needs, in report order, each with the pair it settles.
     let mut pending: Vec<((InstanceId, u64), Command)> = Vec::new();
-    for r in report.instances {
-        let pair = (r.instance.clone(), r.generation);
-        if let Some(u) = r.usage {
-            if let Ok(mut m) = metrics.lock() {
-                m.usage.insert(r.instance.clone(), u);
+    // Usage feeds the autoscaler, which runs on the leader: a voter that is not the leader
+    // hands what it received on (in the background; the report is not held up by it).
+    let mut usage: Vec<(InstanceId, Usage)> = report.usage;
+    usage.extend(
+        report
+            .instances
+            .iter()
+            .filter_map(|r| r.usage.map(|u| (r.instance.clone(), u))),
+    );
+    if !usage.is_empty() {
+        if let Ok(mut m) = metrics.lock() {
+            for (i, u) in &usage {
+                m.usage.insert(i.clone(), *u);
             }
         }
+        if raft.leader().is_some_and(|l| !l.is_self) {
+            let raft = raft.clone();
+            tokio::spawn(async move {
+                if let Err(e) = raft.forward_usage(&usage).await {
+                    tracing::debug!("forwarding usage to the leader failed: {e}");
+                }
+            });
+        }
+    }
+    for r in report.instances {
+        let pair = (r.instance.clone(), r.generation);
         // A job attempt runs as instance `app/<job>.<run>/<attempt>`: its container's outcome
         // is the attempt's state (`RecordJobAttempt`; `apply` keeps attempts monotone and
         // deletes the allocation on a terminal state). Integrator: nothing else recorded it.

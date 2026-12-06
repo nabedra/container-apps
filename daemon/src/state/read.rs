@@ -214,6 +214,28 @@ impl StateReader {
         self.read(|c| db::get_resource(c, kind, app.unwrap_or(""), name))
     }
 
+    /// (D) The `version` of a resource row, without reading its spec (versions are never
+    /// reused, so a reader may keep a parsed spec per version).
+    pub fn resource_version(
+        &self,
+        kind: Kind,
+        app: Option<&str>,
+        name: &str,
+    ) -> Result<Option<u64>> {
+        self.read(|c| {
+            let v: Option<i64> = c
+                .prepare_cached(
+                    "SELECT version FROM resource WHERE kind = ?1 AND app = ?2 AND name = ?3",
+                )?
+                .query_row(
+                    rusqlite::params![kind.as_str(), app.unwrap_or(""), name],
+                    |r| r.get(0),
+                )
+                .optional()?;
+            Ok(v.map(db::u))
+        })
+    }
+
     /// `app: None` lists the kind across every app; the page key is `app/name`.
     pub fn resources(
         &self,

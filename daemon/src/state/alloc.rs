@@ -82,6 +82,45 @@ fn machine_bound_volumes(c: &Connection, app: &str, pod: &Pod) -> Result<Vec<(St
 /// Isolation of (app, pod), as [`owner`] reads it.
 pub(crate) type IsolationCache = BTreeMap<(String, String), Isolation>;
 
+/// Specs read by the placements of one entry (see `Ctx::iso`).
+#[derive(Default)]
+pub(crate) struct EntryCache {
+    pub iso: IsolationCache,
+    apps: BTreeMap<String, Option<(std::rc::Rc<App>, u64)>>,
+    pods: BTreeMap<(String, String), Option<(std::rc::Rc<Pod>, u64)>>,
+}
+
+impl EntryCache {
+    pub fn clear(&mut self) {
+        *self = EntryCache::default();
+    }
+
+    fn app(&mut self, c: &Connection, app: &str) -> Result<Option<(std::rc::Rc<App>, u64)>> {
+        if let Some(v) = self.apps.get(app) {
+            return Ok(v.clone());
+        }
+        let v = db::get_typed::<App>(c, Kind::App, "", app)?.map(|(a, g)| (std::rc::Rc::new(a), g));
+        self.apps.insert(app.to_string(), v.clone());
+        Ok(v)
+    }
+
+    fn pod(
+        &mut self,
+        c: &Connection,
+        app: &str,
+        pod: &str,
+    ) -> Result<Option<(std::rc::Rc<Pod>, u64)>> {
+        let key = (app.to_string(), pod.to_string());
+        if let Some(v) = self.pods.get(&key) {
+            return Ok(v.clone());
+        }
+        let v =
+            db::get_typed::<Pod>(c, Kind::Pod, app, pod)?.map(|(p, g)| (std::rc::Rc::new(p), g));
+        self.pods.insert(key, v.clone());
+        Ok(v)
+    }
+}
+
 /// Who an allocation belongs to for isolation: (app, pod, isolation).
 fn owner(c: &Connection, cache: &mut IsolationCache, i: &InstanceId) -> Result<Isolation> {
     let key = (i.app.clone(), i.pod.clone());
@@ -345,12 +384,16 @@ pub(crate) fn allocate(
             format!("{instance} is not desired: {why}"),
         )
     };
-    let Some((app, _)) = db::get_typed::<App>(ctx.c, Kind::App, "", &instance.app)? else {
+    let specs = {
+        let mut cache = ctx.iso.borrow_mut();
+        let app = cache.app(ctx.c, &instance.app)?;
+        let pod = cache.pod(ctx.c, &instance.app, &instance.pod)?;
+        (app, pod)
+    };
+    let Some((app, _)) = specs.0 else {
         return Err(not_desired("no such app".into()));
     };
-    let Some((pod, current)) =
-        db::get_typed::<Pod>(ctx.c, Kind::Pod, &instance.app, &instance.pod)?
-    else {
+    let Some((pod, current)) = specs.1 else {
         return Err(not_desired("no such pod".into()));
     };
     if app.stopped || pod.stopped {
@@ -465,7 +508,7 @@ pub(crate) fn allocate(
     let qty = resources_quantity(pod.resources.as_ref())?;
     let ip = check_fit_cached(
         ctx.c,
-        &mut ctx.iso.borrow_mut(),
+        &mut ctx.iso.borrow_mut().iso,
         &m,
         instance,
         &placement,

@@ -13,12 +13,12 @@ pub(crate) struct Ctx<'a> {
     pub c: &'a Connection,
     pub idx: LogIndex,
     pub at: Millis,
-    /// Isolation of each (app, pod) read by the placement checks of this entry (G06): an
-    /// entry of 64 placements reads each owner's specs once instead of once per placement.
-    /// It lives for one entry and is emptied before any command that is not an `Allocate`,
-    /// so it never holds a value the entry's own writes have changed (`Allocate` writes no
-    /// app or pod spec): every voter reads exactly what an uncached check would.
-    pub iso: std::cell::RefCell<super::alloc::IsolationCache>,
+    /// App and pod specs, and the isolation of each (app, pod), read by the placements of
+    /// this entry: an entry of 64 placements reads and parses each spec once instead of once
+    /// per placement. It lives for one entry and is emptied before any command that is not an
+    /// `Allocate`, so it never holds a value the entry's own writes have changed (`Allocate`
+    /// writes no app or pod spec): every voter reads exactly what an uncached check would.
+    pub iso: std::cell::RefCell<super::alloc::EntryCache>,
 }
 
 impl Ctx<'_> {
