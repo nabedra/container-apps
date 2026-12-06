@@ -101,3 +101,13 @@ bench: P4 criterion p99<1000ms worst_p99_ms=14.2 errors=0 PASS
 bench: P4 daemon_idle_rss_kib=56304 machine=m1
 bench: P4 binary_size_bytes=26591312
 ```
+
+### 2026-12-06T14:18Z, commit 216e6ef
+
+```text
+bench: P4 get_status n=200 p50_ms=0.3 p99_ms=1.1 errors=0
+bench: P4 put_blueprint n=200 p50_ms=10.8 p99_ms=14.9 errors=0
+bench: P4 criterion p99<1000ms worst_p99_ms=14.9 errors=0 PASS
+bench: P4 daemon_idle_rss_kib=57352 machine=m1
+bench: P4 binary_size_bytes=27150176
+```
