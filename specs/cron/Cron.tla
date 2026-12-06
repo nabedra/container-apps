@@ -250,9 +250,13 @@ ApplyRecordJobAttempt(p) ==
           /\ ReplaceClear(i)
        THEN /\ runs' = [runs EXCEPT ![i].st = "active", ![i].att = p.n, ![i].m = p.m]
             /\ atts' = atts \cup {[run |-> i, n |-> p.n, m |-> p.m, fin |-> FALSE]}
-       ELSE UNCHANGED <<runs, atts>>   \* rejected: the entry commits as a no-op
+            \* Abstraction (approved): the machine's start of the container is
+            \* the same step when the machine reaches a voter; otherwise
+            \* StartContainer starts it once the machine is back.
+            /\ ctr' = IF up[p.m] THEN ctr \cup {[run |-> i, n |-> p.n, m |-> p.m]} ELSE ctr
+       ELSE UNCHANGED <<runs, atts, ctr>>   \* rejected: the entry commits as a no-op
     /\ UNCHANGED <<timeVars, leader, term, lterm, occProps, occ, paused, resume, reachable,
-                   machVars, countVars>>
+                   up, countVars>>
 
 -----------------------------------------------------------------------------
 (* Machine reconciler and status reports (Machine reconciler order, Status  *)
@@ -351,12 +355,9 @@ Elect(n) ==
     /\ lterm' = [lterm EXCEPT ![n] = term + 1]
     /\ UNCHANGED <<timeVars, occProps, attProps, stateVars, machVars, countVars>>
 
-\* A deposed leader notices (heartbeat timeout).
-NoticeDeposed(m) ==
-    /\ lterm[m] > 0
-    /\ (leader # m \/ lterm[m] # term)
-    /\ lterm' = [lterm EXCEPT ![m] = 0]
-    /\ UNCHANGED <<timeVars, leader, term, occProps, attProps, stateVars, machVars, countVars>>
+\* Abstraction (approved by the lead): no "notices it was deposed" step. A
+\* deposed leader keeps acting on its stale state until it crashes; for
+\* safety that is a superset, and the step had no fairness.
 
 \* The model clock advances.
 Tick ==
@@ -434,7 +435,7 @@ Next ==
     \/ \E x \in ctr : StopContainer(x)
     \/ \E m \in Machines : MarkUnreachable(m) \/ MarkReachable(m)
     \/ \E c \in Crons : Pause(c)
-    \/ \E n \in Machines : Elect(n) \/ NoticeDeposed(n) \/ Crash(n) \/ MachineLoss(n)
+    \/ \E n \in Machines : Elect(n) \/ Crash(n) \/ MachineLoss(n)
                            \/ MachineReturn(n)
     \/ \E m \in Machines, d \in -MaxDrift..MaxDrift : ClockDrift(m, d)
     \/ LeaderChange
