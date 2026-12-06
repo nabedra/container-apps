@@ -276,6 +276,8 @@ pub async fn init(node: &crate::Node, opts: InitOptions) -> Result<InitResult> {
     let cfg = {
         let mut c = (*node.cfg).clone();
         c.advertise = Some(opts.advertise);
+        // Plan, Networking: `nca init` labels the first machine `ingress=true`.
+        c.ingress = true;
         Arc::new(c)
     };
     std::fs::create_dir_all(&cfg.data_dir)?;

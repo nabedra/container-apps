@@ -104,15 +104,19 @@ pub fn report(key: &AllocKey, status: InstanceStatus) -> InstanceReport {
     }
 }
 
-/// The image a generation runs: the pod's repository pinned to the allocation's digest.
+/// The image a generation runs: the pod's image pinned to the allocation's digest. The tag
+/// stays in the reference (`repo:tag@sha256:..`): Docker resolves it by the digest alone,
+/// and `docker ps` and the container's `Config.Image` still show which tag the generation
+/// runs (with `repo@sha256:..` both show only `repo`, so two generations look the same).
 pub fn pinned_image(alloc: &ViewAllocation) -> ImageRef {
     let digest = &alloc.record.digest.0;
     if digest.starts_with("sha256:") {
-        ImageRef(format!(
-            "{}@{}",
-            crate::docker::repository(&alloc.pod.image),
-            digest
-        ))
+        let named = alloc
+            .pod
+            .image
+            .split_once('@')
+            .map_or(alloc.pod.image.as_str(), |(named, _)| named);
+        ImageRef(format!("{named}@{digest}"))
     } else {
         ImageRef(alloc.pod.image.clone())
     }
