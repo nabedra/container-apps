@@ -109,20 +109,10 @@ impl<'a> Slot<'a> {
         }
     }
 
-    /// Hard constraints and allocatable capacity (`FreshTarget`).
-    fn fits(&self, i: &InstanceId, p: &PodModel<'_>) -> bool {
+    /// The constraints that depend on the machine alone (cells, selector), not on what runs
+    /// there: the machines a pod may ever use.
+    fn admits(&self, p: &PodModel<'_>) -> bool {
         let info = &self.m.info;
-        let a = &info.allocatable;
-        let q = &p.request;
-        // Capacity: CPU, memory, disk, GPU, pod addresses (G05).
-        if self.rows >= self.addresses
-            || self.cpu.saturating_add(q.cpu_milli) > a.cpu_milli
-            || self.memory.saturating_add(q.memory_bytes) > a.memory_bytes
-            || self.disk.saturating_add(q.disk_bytes) > a.disk_bytes
-            || self.gpu.saturating_add(u64::from(q.gpu)) > u64::from(a.gpu)
-        {
-            return false;
-        }
         // Cells.
         if let Some(cells) = &p.placement.cells {
             if !cells.is_empty() && !info.cell.as_ref().is_some_and(|c| cells.contains(c)) {
@@ -141,6 +131,25 @@ impl<'a> Slot<'a> {
             if !sel.labels.iter().all(|(k, v)| label_matches(self.m, k, v)) {
                 return false;
             }
+        }
+        true
+    }
+
+    /// Hard constraints and allocatable capacity (`FreshTarget`).
+    fn fits(&self, i: &InstanceId, p: &PodModel<'_>) -> bool {
+        let a = &self.m.info.allocatable;
+        let q = &p.request;
+        // Capacity: CPU, memory, disk, GPU, pod addresses (G05).
+        if self.rows >= self.addresses
+            || self.cpu.saturating_add(q.cpu_milli) > a.cpu_milli
+            || self.memory.saturating_add(q.memory_bytes) > a.memory_bytes
+            || self.disk.saturating_add(q.disk_bytes) > a.disk_bytes
+            || self.gpu.saturating_add(u64::from(q.gpu)) > u64::from(a.gpu)
+        {
+            return false;
+        }
+        if !self.admits(p) {
+            return false;
         }
         let app = i.app.as_str();
         let pod = i.pod.as_str();
@@ -306,8 +315,17 @@ pub fn schedule(
     let model = Model::build(snap);
     let mut index = Index::build(snap, &model);
     already_reported.retain(|i| model.needs_alloc_ignoring_surge(i));
+    // Most constrained first: a pod that only a few machines admit (selector, cells) is
+    // placed before pods that may go anywhere, so a pod free to choose never takes the last
+    // room on the only machines a constrained pod can use. Ties keep app, pod order.
+    let mut pods: Vec<(usize, &PodModel<'_>)> = model
+        .all_pods()
+        .filter(|p| p.replicas > 0)
+        .map(|p| (index.slots.iter().filter(|s| s.admits(p)).count(), p))
+        .collect();
+    pods.sort_by_key(|(n, _)| *n);
     let mut out = Vec::new();
-    for p in model.all_pods() {
+    for (_, p) in pods {
         let (app, pod) = (p.app, p.pod.name.as_str());
         if p.replicas == 0 {
             continue;
