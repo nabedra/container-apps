@@ -18,8 +18,8 @@ use futures_util::StreamExt;
 use std::sync::Arc;
 use std::time::Duration;
 
-/// Proposals a task keeps in flight at once (OpenRaft batches them into few log writes).
-const PROPOSE_CONCURRENCY: usize = 64;
+/// Entries a task keeps in flight at once (OpenRaft batches them into few log writes).
+const PROPOSE_CONCURRENCY: usize = 8;
 
 /// Shared by every leader task during one term.
 #[derive(Clone)]
@@ -53,14 +53,44 @@ impl LeaderContext {
         self.raft.propose_as_leader(self.term, entry).await
     }
 
-    /// Proposes every command, up to [`PROPOSE_CONCURRENCY`] in flight, and returns each
-    /// outcome in order. Commands in one batch must not depend on each other's outcome.
+    /// Proposes every command and returns each outcome in order. Commands in one call must
+    /// not depend on each other's outcome. They are carried [`MAX_BATCH`] to a log entry
+    /// ([`Command::Batch`], each still checked by `apply` on its own), up to
+    /// [`PROPOSE_CONCURRENCY`] entries in flight: a pass that places 5,000 instances is ~80
+    /// entries, not 5,000 transactions and disk syncs on every voter.
     pub async fn propose_each(&self, commands: Vec<Command>) -> Vec<Result<Response>> {
-        futures_util::stream::iter(commands)
-            .map(|c| self.propose(c))
+        let mut chunks: Vec<Vec<Command>> = Vec::new();
+        let mut commands = commands.into_iter().peekable();
+        while commands.peek().is_some() {
+            chunks.push(commands.by_ref().take(MAX_BATCH).collect());
+        }
+        let answers: Vec<Vec<Result<Response>>> = futures_util::stream::iter(chunks)
+            .map(|chunk| self.propose_chunk(chunk))
             .buffered(PROPOSE_CONCURRENCY)
             .collect()
-            .await
+            .await;
+        answers.into_iter().flatten().collect()
+    }
+
+    async fn propose_chunk(&self, mut chunk: Vec<Command>) -> Vec<Result<Response>> {
+        let n = chunk.len();
+        if n == 1 {
+            if let Some(c) = chunk.pop() {
+                return vec![self.propose(c).await];
+            }
+        }
+        match self.propose(Command::Batch { commands: chunk }).await {
+            Ok(Ok(Outcome::Batch { results })) if results.len() == n => {
+                results.into_iter().map(Ok).collect()
+            }
+            Ok(Ok(other)) => {
+                let e = crate::Error::internal(format!("unexpected answer to a batch: {other:?}"));
+                vec![Err(e); n]
+            }
+            // The whole entry was rejected (for example malformed): so was every command.
+            Ok(Err(e)) => vec![Ok(Err(e)); n],
+            Err(e) => vec![Err(e); n],
+        }
     }
 
     /// As [`Self::propose_each`]; fails with the first transport error (for example

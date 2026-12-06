@@ -270,11 +270,23 @@ impl RaftHandle {
     /// [`Self::write_entry`], with the log index of the entry. OpenRaft answers once the
     /// leader applied it, so this node's state already shows it.
     async fn write_entry_at(&self, entry: Entry) -> Result<(Response, u64)> {
+        use std::sync::atomic::Ordering::Relaxed;
         let fut = self.inner.raft.client_write(entry);
-        match tokio::time::timeout(self.inner.cfg.propose_timeout, fut).await {
-            Err(_) => Err(Error::unknown_outcome("proposal timed out")),
+        let t = std::time::Instant::now();
+        crate::probe::IN_FLIGHT.fetch_add(1, Relaxed);
+        let r = tokio::time::timeout(self.inner.cfg.propose_timeout, fut).await;
+        crate::probe::IN_FLIGHT.fetch_sub(1, Relaxed);
+        crate::probe::PROPOSE.since(t);
+        match r {
+            Err(_) => {
+                crate::probe::PROPOSE_TIMEOUT.fetch_add(1, Relaxed);
+                Err(Error::unknown_outcome("proposal timed out"))
+            }
             Ok(Ok(resp)) => Ok((resp.data, resp.log_id.index)),
-            Ok(Err(e)) => Err(map_write_err(e)),
+            Ok(Err(e)) => {
+                crate::probe::PROPOSE_ERR.fetch_add(1, Relaxed);
+                Err(map_write_err(e))
+            }
         }
     }
 
@@ -681,11 +693,16 @@ impl RaftHandle {
         let fatal = |e: RaftError<TypeConfig>| Error::unavailable(format!("raft: {e}"));
         let resp = match env.body {
             net::RpcRequest::Append(req) if *req.vote.leader_id().node_id() == from.0 => {
+                let t = std::time::Instant::now();
                 let r = raft.append_entries(req).await.map_err(fatal)?;
+                crate::probe::RPC_APPEND_IN.since(t);
                 net::RpcResponse::Append(r.map_err(Into::into))
             }
             net::RpcRequest::Vote(req) if *req.vote.leader_id().node_id() == from.0 => {
-                net::RpcResponse::Vote(raft.vote(req).await.map_err(fatal)?)
+                let t = std::time::Instant::now();
+                let r = raft.vote(req).await.map_err(fatal)?;
+                crate::probe::RPC_VOTE_IN.since(t);
+                net::RpcResponse::Vote(r)
             }
             net::RpcRequest::Snapshot { vote, meta, data }
                 if *vote.leader_id().node_id() == from.0 =>

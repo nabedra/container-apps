@@ -35,6 +35,7 @@ fn content_hash(view: &View) -> u64 {
     let mut v = view.clone();
     v.cursor = 0;
     let bytes = serde_json::to_vec(&v).unwrap_or_default();
+    crate::probe::VIEW_BYTES.add(bytes.len() as u64);
     let mut h = std::collections::hash_map::DefaultHasher::new();
     bytes.hash(&mut h);
     h.finish()
@@ -202,8 +203,10 @@ pub async fn build_delta(
         // busy read connection never stalls a runtime worker and its Raft heartbeats.
         let st = state.clone();
         let (view, hash) = crate::api::http::blocking_read(move || {
+            let t = std::time::Instant::now();
             let view = build_view(&st, machine)?;
             let hash = content_hash(&view);
+            crate::probe::VIEW_BUILD.since(t);
             Ok((view, hash))
         })
         .await?;
@@ -214,13 +217,16 @@ pub async fn build_delta(
                 .ok()
                 .and_then(|m| m.get(&key).copied())
                 .is_some_and(|(c, h)| c == cursor && h == hash);
+        // The coalescing interval starts at every build, not only at a changed answer: a
+        // commit that does not touch this machine's view must not buy a rebuild per commit
+        // (200 machines x every commit kept the voters' CPUs busy on an idle cluster).
+        if let Ok(mut m) = last_answer().lock() {
+            let next = tokio::time::Instant::now() + coalesce_for(view.endpoints.len());
+            m.insert(coalesce_key, next);
+        }
         if !unchanged {
             if let Ok(mut m) = served().lock() {
                 m.insert(key, (view.cursor, hash));
-            }
-            if let Ok(mut m) = last_answer().lock() {
-                let next = tokio::time::Instant::now() + coalesce_for(view.endpoints.len());
-                m.insert(coalesce_key, next);
             }
             return Ok(ViewDelta {
                 from: cursor,
@@ -790,29 +796,43 @@ pub async fn sync(ctx: super::MachineContext, mut shutdown: watch::Receiver<bool
                     }
                     continue;
                 }
-                let mut view = match ctx.view.current() {
-                    Some(v) => (*v).clone(),
-                    None => match delta.full.clone() {
-                        Some(full) => *full,
-                        None => continue,
-                    },
-                };
-                merge(&mut view, delta);
-                let voters: Vec<std::net::SocketAddr> = view
-                    .extra
-                    .get(super::VOTERS_KEY)
-                    .and_then(|v| serde_json::from_value(v.clone()).ok())
-                    .unwrap_or_default();
-                if let Err(e) = ctx.view.store(&ctx.local, view) {
-                    tracing::warn!("persisting the view failed: {e}");
-                } else {
-                    ctx.view.confirm();
+                // Merging, serialising and the `local.db` write (a disk sync) run on the
+                // blocking pool: a view of thousands of endpoints must not hold a runtime
+                // worker that this daemon's Raft and SWIM tasks need.
+                let cache = ctx.view.clone();
+                let local = ctx.local.clone();
+                let stored = crate::probe::blocking(move || -> Result<()> {
+                    let t = std::time::Instant::now();
+                    let mut view = match (delta.full.is_some(), cache.current()) {
+                        (false, Some(v)) => (*v).clone(),
+                        _ => match delta.full.clone() {
+                            Some(full) => *full,
+                            None => return Ok(()),
+                        },
+                    };
+                    merge(&mut view, delta);
+                    let voters: Vec<std::net::SocketAddr> = view
+                        .extra
+                        .get(super::VOTERS_KEY)
+                        .and_then(|v| serde_json::from_value(v.clone()).ok())
+                        .unwrap_or_default();
+                    let r = cache.store(&local, view);
+                    crate::probe::VIEW_STORE.since(t);
+                    r?;
+                    cache.confirm();
                     // Keep the voter list current on every machine (sync, status, relays).
                     if !voters.is_empty() {
-                        if let Err(e) = crate::cluster::store_voters(&ctx.local, &voters) {
+                        if let Err(e) = crate::cluster::store_voters(&local, &voters) {
                             tracing::warn!("storing the voter list failed: {e}");
                         }
                     }
+                    Ok(())
+                })
+                .await;
+                match stored {
+                    Ok(Ok(())) => {}
+                    Ok(Err(e)) => tracing::warn!("persisting the view failed: {e}"),
+                    Err(e) => tracing::warn!("persisting the view failed: {e}"),
                 }
             }
             Err(e) if e.code == ErrorCode::Gone => {

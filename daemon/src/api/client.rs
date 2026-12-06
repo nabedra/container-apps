@@ -163,9 +163,14 @@ impl Client {
             } else {
                 &bytes
             };
-            serde_json::from_slice(text).map_err(|e| {
+            let parsing = std::time::Instant::now();
+            let r = serde_json::from_slice(text).map_err(|e| {
                 Error::unavailable(format!("{method} {path}: undecodable response: {e}"))
-            })
+            });
+            if text.len() > 65_536 {
+                crate::probe::VIEW_PARSE.since(parsing);
+            }
+            r
         };
         match tokio::time::timeout(REQUEST_TIMEOUT, work).await {
             Ok(r) => r,

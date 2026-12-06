@@ -39,12 +39,14 @@ pub async fn blocking_read<T: Send + 'static>(
     f: impl FnOnce() -> crate::Result<T> + Send + 'static,
 ) -> crate::Result<T> {
     static PERMITS: tokio::sync::Semaphore = tokio::sync::Semaphore::const_new(PEER_READS);
+    let waited = std::time::Instant::now();
     let permit = PERMITS
         .acquire()
         .await
         .map_err(|_| Error::internal("peer read permits closed"))?;
+    crate::probe::READ_PERMIT.since(waited);
     // The permit goes with the read: a caller that gives up does not free it early.
-    tokio::task::spawn_blocking(move || {
+    crate::probe::blocking(move || {
         let _permit = permit;
         f()
     })

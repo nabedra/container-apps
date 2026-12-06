@@ -425,7 +425,13 @@ impl RaftNetworkV2<TypeConfig> for Peer {
         rpc: AppendEntriesRequest<TypeConfig>,
         option: RPCOption,
     ) -> Result<AppendResult<TypeConfig>, RPCError<TypeConfig>> {
-        match self.send(RpcRequest::Append(rpc), &option).await {
+        let t = std::time::Instant::now();
+        let sent = self.send(RpcRequest::Append(rpc), &option).await;
+        crate::probe::RPC_APPEND_OUT.since(t);
+        if sent.is_err() {
+            crate::probe::RPC_OUT_FAIL.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        }
+        match sent {
             Ok(RpcResponse::Append(result)) => Ok(result.map_err(Into::into)),
             Ok(_) => Err(RPCError::Unreachable(unreachable("append", "bad reply"))),
             Err(e) => Err(RPCError::Unreachable(unreachable("append", e))),

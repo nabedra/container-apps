@@ -340,7 +340,19 @@ pub enum Command {
         op: crate::state::CapacityCommand,
     },
     // F: extend here
+    /// Several independent commands in one log entry (a scheduler pass's placements, one
+    /// status report): `apply` runs and checks each exactly as if it were its own entry, in
+    /// order, and a rejected one changes nothing while the others still apply. Answers
+    /// [`Outcome::Batch`], one response per command. Never nested; at most
+    /// [`MAX_BATCH`] commands.
+    Batch {
+        commands: Vec<Command>,
+    },
 }
+
+/// Most commands one [`Command::Batch`] carries: an entry stays small enough to replicate
+/// and apply well inside a heartbeat-sized budget.
+pub const MAX_BATCH: usize = 64;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct DeadLetter {
@@ -385,6 +397,10 @@ pub enum Outcome {
     /// changes nothing and returns what the first one returned.
     Replayed {
         response: Value,
+    },
+    /// `Batch`: the response of each command, in order.
+    Batch {
+        results: Vec<Response>,
     },
 }
 

@@ -29,6 +29,7 @@ pub mod jobs;
 pub mod leader;
 pub mod machine;
 pub mod net;
+pub mod probe;
 pub mod proxy;
 pub mod raft;
 pub mod reconciler;
@@ -387,6 +388,7 @@ impl Node {
         // cache, the network (bridge, DNS), the machine side (view sync, reconciler, status,
         // health, DNS/overlay/policy/proxy feeder), the leader tasks runner, and last the
         // APIs, so no request arrives before the handles it needs exist.
+        crate::probe::start();
         let mut cfg = cfg;
         std::fs::create_dir_all(&cfg.data_dir)?;
         let local = local::LocalHandle::open(&cfg.local_db())?;

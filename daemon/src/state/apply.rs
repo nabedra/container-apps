@@ -123,7 +123,12 @@ fn dispatch(ctx: &Ctx<'_>, command: &Command) -> Response {
             machine,
             generation,
             digest,
-        } => alloc::allocate(ctx, instance, *machine, *generation, digest),
+        } => {
+            let t = std::time::Instant::now();
+            let r = alloc::allocate(ctx, instance, *machine, *generation, digest);
+            crate::probe::ALLOCATE.since(t);
+            r
+        }
         Command::Release {
             instance,
             generation,
@@ -221,7 +226,51 @@ fn dispatch(ctx: &Ctx<'_>, command: &Command) -> Response {
         }
         Command::Restart { app, pod } => blueprint::restart(ctx, app, pod.as_deref()),
         Command::Capacity { op } => super::capacity::apply(ctx, op),
+        Command::Batch { commands } => batch(ctx, commands),
     }
+}
+
+/// `Batch`: each command runs under its own savepoint with every check it has as an entry of
+/// its own; a rejection rolls back that command only. A storage fault (`unavailable`) fails
+/// the whole entry, as it would fail a single command's entry.
+fn batch(ctx: &Ctx<'_>, commands: &[Command]) -> Response {
+    if commands.len() > MAX_BATCH {
+        return Err(Error::invalid(format!(
+            "a batch carries at most {MAX_BATCH} commands"
+        )));
+    }
+    if commands.iter().any(|c| matches!(c, Command::Batch { .. })) {
+        return Err(Error::invalid("a batch cannot contain a batch"));
+    }
+    let mut results = Vec::with_capacity(commands.len());
+    // A16: `allocated_at` (the entry's index) names an allocation, so one entry never
+    // creates two allocations of the same instance.
+    let mut allocated = std::collections::HashSet::new();
+    for command in commands {
+        if let Command::Allocate { instance, .. } = command {
+            if !allocated.insert(instance) {
+                results.push(Err(Error::conflict(format!(
+                    "{instance} is allocated earlier in this batch"
+                ))));
+                continue;
+            }
+        }
+        ctx.c.execute_batch("SAVEPOINT nca_batch_cmd")?;
+        let response = dispatch(ctx, command);
+        match &response {
+            Ok(_) => ctx.c.execute_batch("RELEASE nca_batch_cmd")?,
+            Err(_) => ctx
+                .c
+                .execute_batch("ROLLBACK TO nca_batch_cmd; RELEASE nca_batch_cmd")?,
+        }
+        if let Err(e) = &response {
+            if e.code == ErrorCode::Unavailable {
+                return Err(e.clone());
+            }
+        }
+        results.push(response);
+    }
+    Ok(Outcome::Batch { results })
 }
 
 fn webhook_cursor(c: &Connection, webhook: &str) -> Result<u64> {

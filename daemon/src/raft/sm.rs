@@ -219,10 +219,14 @@ impl RaftStateMachine<TypeConfig> for StateMachine {
         }
         if !normal.is_empty() {
             let store = self.store.clone();
-            let (responses, removed) = tokio::task::spawn_blocking(move || {
-                store
+            let (responses, removed) = crate::probe::blocking(move || {
+                let t = std::time::Instant::now();
+                crate::probe::APPLY_ENTRIES.add(normal.len() as u64);
+                let r = store
                     .apply_entries(&normal)
-                    .map(|r| (r, removal.then(|| read_removed(&store))))
+                    .map(|r| (r, removal.then(|| read_removed(&store))));
+                crate::probe::APPLY.since(t);
+                r
             })
             .await
             .map_err(io_err)?
@@ -236,7 +240,10 @@ impl RaftStateMachine<TypeConfig> for StateMachine {
                 }
             }
         }
-        self.persist_position(&inner).await
+        let t = std::time::Instant::now();
+        let r = self.persist_position(&inner).await;
+        crate::probe::PERSIST.since(t);
+        r
     }
 
     async fn get_snapshot_builder(&mut self) -> SnapshotBuilder {

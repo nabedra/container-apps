@@ -321,12 +321,10 @@ pub async fn ingest(
     let mut settled: Vec<(InstanceId, u64)> = Vec::new();
     let mut unsettled: BTreeSet<(InstanceId, u64)> = BTreeSet::new();
     let mut stopped: Option<crate::Error> = None;
+    // The commands this report needs, in report order, each with the pair it settles.
+    let mut pending: Vec<((InstanceId, u64), Command)> = Vec::new();
     for r in report.instances {
         let pair = (r.instance.clone(), r.generation);
-        if stopped.is_some() {
-            unsettled.insert(pair);
-            continue;
-        }
         if let Some(u) = r.usage {
             if let Ok(mut m) = metrics.lock() {
                 m.usage.insert(r.instance.clone(), u);
@@ -376,12 +374,33 @@ pub async fn ingest(
             settled.push(pair);
             continue;
         };
+        pending.push((pair, command));
+    }
+    // One log entry per `MAX_BATCH` reports (each command still checked on its own by
+    // `apply`, in report order), proposed one after the other: a report of hundreds of
+    // instances is a few entries, not hundreds of transactions on every voter.
+    let mut pending = pending.into_iter().peekable();
+    while pending.peek().is_some() {
+        let chunk: Vec<((InstanceId, u64), Command)> = pending.by_ref().take(MAX_BATCH).collect();
+        if stopped.is_some() {
+            unsettled.extend(chunk.into_iter().map(|(pair, _)| pair));
+            continue;
+        }
+        let (pairs, mut commands): (Vec<_>, Vec<_>) = chunk.into_iter().unzip();
+        let command = if commands.len() == 1 {
+            match commands.pop() {
+                Some(c) => c,
+                None => continue,
+            }
+        } else {
+            Command::Batch { commands }
+        };
         // Nothing reads a report back through this voter: no read-your-writes wait.
         match raft.propose_no_read(command, None).await {
             // Committed, or rejected by apply (stale or repeated): either way final.
-            Ok(_) => settled.push(pair),
+            Ok(_) => settled.extend(pairs),
             Err(e) => {
-                unsettled.insert(pair);
+                unsettled.extend(pairs);
                 stopped = Some(e);
             }
         }

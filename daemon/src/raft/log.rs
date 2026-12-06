@@ -48,10 +48,21 @@ impl LogStore {
         &self,
         f: impl FnOnce(&mut rusqlite::Connection) -> rusqlite::Result<T> + Send + 'static,
     ) -> io::Result<T> {
+        self.with_stat(&crate::probe::LOG_OTHER, f).await
+    }
+
+    async fn with_stat<T: Send + 'static>(
+        &self,
+        stat: &'static crate::probe::Stat,
+        f: impl FnOnce(&mut rusqlite::Connection) -> rusqlite::Result<T> + Send + 'static,
+    ) -> io::Result<T> {
         let conn = self.conn.clone();
-        tokio::task::spawn_blocking(move || {
+        crate::probe::blocking(move || {
+            let t = std::time::Instant::now();
             let mut guard = conn.lock().map_err(|_| io_err("raft.db lock poisoned"))?;
-            f(&mut guard).map_err(io_err)
+            let r = f(&mut guard).map_err(io_err);
+            stat.since(t);
+            r
         })
         .await
         .map_err(io_err)?
@@ -195,6 +206,7 @@ impl RaftLogStorage<TypeConfig> for LogStore {
     where
         I::IntoIter: Send,
     {
+        let started = std::time::Instant::now();
         let mut rows = Vec::new();
         let mut encode_err = None;
         for e in entries {
@@ -209,7 +221,8 @@ impl RaftLogStorage<TypeConfig> for LogStore {
         let result = match encode_err {
             Some(e) => Err(e),
             None => {
-                self.with(move |c| {
+                crate::probe::LOG_ENTRIES.add(rows.len() as u64);
+                self.with_stat(&crate::probe::LOG_APPEND, move |c| {
                     let tx = c.transaction()?;
                     {
                         let mut stmt = tx.prepare_cached(
@@ -224,6 +237,7 @@ impl RaftLogStorage<TypeConfig> for LogStore {
                 .await
             }
         };
+        crate::probe::LOG_CORE.since(started);
         // OpenRaft waits on this callback on every path.
         callback.io_completed(
             result

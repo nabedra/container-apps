@@ -95,11 +95,20 @@ fn pending(snap: &ClusterSnapshot) -> Vec<(InstanceId, &Pod, Placement)> {
 
 /// The shortages: pending instances that no eligible machine has room for.
 fn shortages(snap: &ClusterSnapshot) -> Vec<(InstanceId, Placement)> {
+    // Machine usage is read once per pass, and the answer is the same for every pending
+    // instance of one pod (same app, placement and request): asked once per pod.
+    let usage = crate::jobs::MachineUsage::of(snap);
+    let mut short_pods: BTreeMap<(String, String), bool> = BTreeMap::new();
     pending(snap)
         .into_iter()
         .filter(|(id, pod, placement)| {
-            let (cpu, mem) = crate::jobs::resources_request(pod.resources.as_ref());
-            crate::jobs::best_machine(snap, &id.app, placement, cpu, mem).is_none()
+            *short_pods
+                .entry((id.app.clone(), id.pod.clone()))
+                .or_insert_with(|| {
+                    let (cpu, mem) = crate::jobs::resources_request(pod.resources.as_ref());
+                    crate::jobs::best_machine_in(snap, &usage, &id.app, placement, cpu, mem)
+                        .is_none()
+                })
         })
         .map(|(id, _, p)| (id, p))
         .collect()

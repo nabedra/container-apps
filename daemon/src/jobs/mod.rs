@@ -264,6 +264,46 @@ fn place(snap: &ClusterSnapshot, app: &str, job: &Job) -> Option<MachineId> {
     best_machine(snap, app, &placement, cpu, mem)
 }
 
+/// What [`best_machine`] needs of each machine's allocations, read from a snapshot once:
+/// the capacity pass asks about every pending instance, and a scan of every allocation per
+/// machine per instance is quadratic in the cluster size (seconds on the leader's runtime
+/// with 5,000 pending instances on 200 machines).
+pub(crate) struct MachineUsage<'a> {
+    by_machine: std::collections::HashMap<MachineId, Usage<'a>>,
+    isolated_apps: Vec<&'a str>,
+}
+
+#[derive(Default)]
+struct Usage<'a> {
+    cpu: u64,
+    mem: u64,
+    count: u64,
+    apps: std::collections::BTreeSet<&'a str>,
+}
+
+impl<'a> MachineUsage<'a> {
+    pub(crate) fn of(snap: &'a ClusterSnapshot) -> MachineUsage<'a> {
+        let mut by_machine: std::collections::HashMap<MachineId, Usage<'a>> =
+            std::collections::HashMap::new();
+        for a in &snap.allocations {
+            let u = by_machine.entry(a.machine).or_default();
+            u.cpu = u.cpu.saturating_add(a.cpu_milli);
+            u.mem = u.mem.saturating_add(a.memory_bytes);
+            u.count += 1;
+            u.apps.insert(a.instance.app.as_str());
+        }
+        MachineUsage {
+            by_machine,
+            isolated_apps: snap
+                .apps
+                .iter()
+                .filter(|a| a.placement.isolation != Isolation::Shared)
+                .map(|a| a.name.as_str())
+                .collect(),
+        }
+    }
+}
+
 /// The eligible machine with the most free CPU that has room for `cpu`/`mem` under
 /// `placement` (cells, selector, isolation, pod addresses). Shared with the capacity pass.
 pub(crate) fn best_machine(
@@ -273,12 +313,19 @@ pub(crate) fn best_machine(
     cpu: u64,
     mem: u64,
 ) -> Option<MachineId> {
-    let isolated_apps: Vec<&str> = snap
-        .apps
-        .iter()
-        .filter(|a| a.placement.isolation != Isolation::Shared)
-        .map(|a| a.name.as_str())
-        .collect();
+    best_machine_in(snap, &MachineUsage::of(snap), app, placement, cpu, mem)
+}
+
+/// [`best_machine`] over a [`MachineUsage`] of the same snapshot.
+pub(crate) fn best_machine_in(
+    snap: &ClusterSnapshot,
+    usage: &MachineUsage<'_>,
+    app: &str,
+    placement: &Placement,
+    cpu: u64,
+    mem: u64,
+) -> Option<MachineId> {
+    let empty = Usage::default();
     let mut best: Option<(u64, MachineId)> = None;
     for m in snap.machines.iter().filter(|m| m.eligible()) {
         if let Some(cells) = &placement.cells {
@@ -302,21 +349,13 @@ pub(crate) fn best_machine(
                 continue;
             }
         }
-        let mut used_cpu = 0u64;
-        let mut used_mem = 0u64;
-        let mut count = 0u64;
-        let mut conflict = false;
-        for a in snap.allocations.iter().filter(|a| a.machine == m.id) {
-            used_cpu = used_cpu.saturating_add(a.cpu_milli);
-            used_mem = used_mem.saturating_add(a.memory_bytes);
-            count += 1;
-            if a.instance.app != app
-                && (placement.isolation != Isolation::Shared
-                    || isolated_apps.contains(&a.instance.app.as_str()))
-            {
-                conflict = true;
-            }
-        }
+        let u = usage.by_machine.get(&m.id).unwrap_or(&empty);
+        let (used_cpu, used_mem, count) = (u.cpu, u.mem, u.count);
+        // G06: another app on the machine conflicts when either side is isolated.
+        let conflict = u.apps.iter().any(|other| {
+            *other != app
+                && (placement.isolation != Isolation::Shared || usage.isolated_apps.contains(other))
+        });
         if conflict || count >= block_capacity(&m.block) {
             continue;
         }
