@@ -79,12 +79,11 @@ fn machine_bound_volumes(c: &Connection, app: &str, pod: &Pod) -> Result<Vec<(St
     Ok(out)
 }
 
+/// Isolation of (app, pod), as [`owner`] reads it.
+pub(crate) type IsolationCache = BTreeMap<(String, String), Isolation>;
+
 /// Who an allocation belongs to for isolation: (app, pod, isolation).
-fn owner(
-    c: &Connection,
-    cache: &mut BTreeMap<(String, String), Isolation>,
-    i: &InstanceId,
-) -> Result<Isolation> {
+fn owner(c: &Connection, cache: &mut IsolationCache, i: &InstanceId) -> Result<Isolation> {
     let key = (i.app.clone(), i.pod.clone());
     if let Some(iso) = cache.get(&key) {
         return Ok(*iso);
@@ -113,16 +112,64 @@ pub(crate) fn check_fit(
     placement: &Placement,
     qty: Quantity,
 ) -> Result<Ipv4Addr> {
-    let allocs = db::allocs_of_machine(c, machine.id)?;
+    check_fit_cached(
+        c,
+        &mut IsolationCache::new(),
+        machine,
+        instance,
+        placement,
+        qty,
+    )
+}
 
+/// [`check_fit`] reading owners' isolation through `iso`, which holds only values read from
+/// this connection's current state (see `Ctx::iso`).
+pub(crate) fn check_fit_cached(
+    c: &Connection,
+    iso: &mut IsolationCache,
+    machine: &MachineRecord,
+    instance: &InstanceId,
+    placement: &Placement,
+    qty: Quantity,
+) -> Result<Ipv4Addr> {
+    // Every row on the machine with its whole reservation in one query (disk and GPU live in
+    // `allocation_extra`), instead of one more query per row.
+    struct Held {
+        instance: InstanceId,
+        ip: Ipv4Addr,
+    }
+    let mut allocs: Vec<Held> = Vec::new();
     // G05_NoOverCapacity: a stopping allocation keeps its reservation until it is deleted.
     let mut used = Quantity::default();
-    for a in &allocs {
-        let (disk, gpu) = db::alloc_extra(c, a)?;
-        used.cpu_milli = used.cpu_milli.saturating_add(a.cpu_milli);
-        used.memory_bytes = used.memory_bytes.saturating_add(a.memory_bytes);
-        used.disk_bytes = used.disk_bytes.saturating_add(disk);
-        used.gpu = used.gpu.saturating_add(gpu);
+    {
+        let mut st = c.prepare_cached(
+            "SELECT a.instance, a.ip, a.cpu_milli, a.memory_bytes,
+                    COALESCE(e.disk_bytes, 0), COALESCE(e.gpu, 0)
+             FROM allocation a LEFT JOIN allocation_extra e
+               ON e.instance = a.instance AND e.generation = a.generation
+             WHERE a.machine = ?1 ORDER BY a.instance, a.generation",
+        )?;
+        let mut rows = st.query([machine.id.to_string()])?;
+        while let Some(r) = rows.next()? {
+            let inst: String = r.get(0)?;
+            let ip: String = r.get(1)?;
+            let (cpu, mem, disk, gpu): (i64, i64, i64, i64) =
+                (r.get(2)?, r.get(3)?, r.get(4)?, r.get(5)?);
+            used.cpu_milli = used.cpu_milli.saturating_add(db::u(cpu));
+            used.memory_bytes = used.memory_bytes.saturating_add(db::u(mem));
+            used.disk_bytes = used.disk_bytes.saturating_add(db::u(disk));
+            used.gpu = used
+                .gpu
+                .saturating_add(u32::try_from(gpu.max(0)).unwrap_or(u32::MAX));
+            allocs.push(Held {
+                instance: inst
+                    .parse()
+                    .map_err(|_| Error::internal("bad instance in state.db"))?,
+                ip: ip
+                    .parse()
+                    .map_err(|_| Error::internal("bad pod address in state.db"))?,
+            });
+        }
     }
     let cap = machine.info.allocatable;
     if used.cpu_milli.saturating_add(qty.cpu_milli) > cap.cpu_milli
@@ -137,7 +184,6 @@ pub(crate) fn check_fit(
     }
 
     // G06_IsolationHeld, in both directions.
-    let mut cache = BTreeMap::new();
     for a in &allocs {
         let same_app = a.instance.app == instance.app;
         let same_pod = same_app && a.instance.pod == instance.pod;
@@ -146,7 +192,7 @@ pub(crate) fn check_fit(
             Isolation::App => same_app,
             Isolation::Pod => same_pod,
         };
-        let ok_old = match owner(c, &mut cache, &a.instance)? {
+        let ok_old = match owner(c, iso, &a.instance)? {
             Isolation::Shared => true,
             Isolation::App => same_app,
             Isolation::Pod => same_pod,
@@ -417,7 +463,14 @@ pub(crate) fn allocate(
         .clone()
         .unwrap_or_else(|| app.placement.clone());
     let qty = resources_quantity(pod.resources.as_ref())?;
-    let ip = check_fit(ctx.c, &m, instance, &placement, qty)?;
+    let ip = check_fit_cached(
+        ctx.c,
+        &mut ctx.iso.borrow_mut(),
+        &m,
+        instance,
+        &placement,
+        qty,
+    )?;
     insert_alloc(ctx, instance, machine, generation, &digest.0, qty, ip)?;
     for (scope, volume) in &bound {
         ctx.c.execute(

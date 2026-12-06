@@ -92,6 +92,9 @@ CREATE TABLE IF NOT EXISTS identity (key TEXT PRIMARY KEY, value BLOB NOT NULL);
 -- D: the cached view (one row), with the time a voter last confirmed it (boot fencing)
 CREATE TABLE IF NOT EXISTS view (id INTEGER PRIMARY KEY CHECK (id = 1), cursor INTEGER NOT NULL,
                          body TEXT NOT NULL, confirmed_at INTEGER);
+-- D: the cached view's endpoints, one row each (`body` of `view` then lists none), written in the
+-- same transaction as the `view` row, so a delta rewrites only the endpoints it changes
+CREATE TABLE IF NOT EXISTS view_endpoint (key TEXT PRIMARY KEY, body TEXT NOT NULL);
 -- D: status reports not yet acknowledged by a voter, resent until committed
 CREATE TABLE IF NOT EXISTS pending_report (instance TEXT PRIMARY KEY, generation INTEGER NOT NULL,
                          body TEXT NOT NULL);

@@ -13,6 +13,12 @@ pub(crate) struct Ctx<'a> {
     pub c: &'a Connection,
     pub idx: LogIndex,
     pub at: Millis,
+    /// Isolation of each (app, pod) read by the placement checks of this entry (G06): an
+    /// entry of 64 placements reads each owner's specs once instead of once per placement.
+    /// It lives for one entry and is emptied before any command that is not an `Allocate`,
+    /// so it never holds a value the entry's own writes have changed (`Allocate` writes no
+    /// app or pod spec): every voter reads exactly what an uncached check would.
+    pub iso: std::cell::RefCell<super::alloc::IsolationCache>,
 }
 
 impl Ctx<'_> {
@@ -55,6 +61,7 @@ pub(crate) fn run(c: &Connection, log_idx: LogIndex, entry: &Entry) -> Response 
         c,
         idx: log_idx,
         at: entry.at,
+        iso: Default::default(),
     };
     c.execute_batch("SAVEPOINT nca_cmd")?;
     let response = dispatch(&ctx, &entry.command);
@@ -254,6 +261,9 @@ fn batch(ctx: &Ctx<'_>, commands: &[Command]) -> Response {
                 ))));
                 continue;
             }
+        }
+        if !matches!(command, Command::Allocate { .. }) {
+            ctx.iso.borrow_mut().clear();
         }
         ctx.c.execute_batch("SAVEPOINT nca_batch_cmd")?;
         let response = dispatch(ctx, command);

@@ -174,11 +174,21 @@ async fn view(
     if machine != from {
         return Err(Error::forbidden("a machine may only read its own view").into());
     }
-    let cursor: LogIndex = match q.get("cursor").filter(|s| !s.is_empty()) {
-        Some(s) => s
-            .parse()
-            .map_err(|_| Error::invalid("cursor must be a log index"))?,
-        None => 0,
+    let number = |name: &str| -> crate::Result<u64> {
+        match q.get(name).filter(|s| !s.is_empty()) {
+            Some(s) => s
+                .parse()
+                .map_err(|_| Error::invalid(format!("{name} must be a non-negative integer"))),
+            None => Ok(0),
+        }
+    };
+    // What the machine holds (see `machine::view`): its view's index, the index its endpoint
+    // section is exact at, and the hashes of its sections and reached apps.
+    let poll = crate::machine::view::Poll {
+        cursor: number("cursor")?,
+        base: number("base")?,
+        sections: number("sections")?,
+        reach: number("reach")?,
     };
     let (cluster, state) = voter(&ctx)?;
     // G07_NoConcurrentStatefulWriter: a machine that has not had its view confirmed since its
@@ -208,17 +218,18 @@ async fn view(
     } else {
         ctx.cfg.view_poll_timeout
     };
-    let mut delta = crate::machine::view::build_delta(state, machine, cursor, hold).await?;
     // The view carries the current voters, so plain members keep `local.db`'s voter list
     // (sync targets, SWIM seeds, admin relays) current (A1/D seam: "voters" in the view).
-    if let (Some(full), Some(raft)) = (delta.full.as_mut(), cluster.raft.as_ref()) {
+    // They are part of the view's sections, so a change of voters is sent as one.
+    let mut extra = std::collections::BTreeMap::new();
+    if let Some(raft) = cluster.raft.as_ref() {
         if let Ok(v) = crate::cluster::voter_addrs(raft, state) {
             if !v.is_empty() {
-                full.extra
-                    .insert(crate::machine::VOTERS_KEY.into(), serde_json::json!(v));
+                extra.insert(crate::machine::VOTERS_KEY.into(), serde_json::json!(v));
             }
         }
     }
+    let delta = crate::machine::view::build_delta(state, machine, poll, hold, extra).await?;
     ok(&delta)
 }
 

@@ -1322,6 +1322,54 @@ pub struct Endpoint {
     pub ports: Vec<u16>,
 }
 
+/// (D) Names one endpoint in a view: one allocation's address on one machine. A view lists
+/// its endpoints sorted by this key, and a view delta removes endpoints by it.
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+pub struct EndpointKey {
+    pub instance: InstanceId,
+    pub machine: MachineId,
+    pub ip: Ipv4Addr,
+}
+
+impl Endpoint {
+    pub fn key(&self) -> EndpointKey {
+        EndpointKey {
+            instance: self.instance.clone(),
+            machine: self.machine,
+            ip: self.ip,
+        }
+    }
+
+    /// Stable 64-bit hash of the endpoint (FNV-1a over a fixed encoding). A view's endpoint
+    /// digest is the wrapping sum over its endpoints, so a delta updates it in O(changes)
+    /// and voters and machines of any build agree on it.
+    pub fn digest(&self) -> u64 {
+        let mut h: u64 = 0xcbf2_9ce4_8422_2325;
+        let mut eat = |bytes: &[u8]| {
+            for b in bytes {
+                h ^= u64::from(*b);
+                h = h.wrapping_mul(0x0100_0000_01b3);
+            }
+        };
+        eat(self.instance.app.as_bytes());
+        eat(&[0]);
+        eat(self.instance.pod.as_bytes());
+        eat(&[0]);
+        eat(&self.instance.ordinal.to_le_bytes());
+        eat(&self.machine.0.to_le_bytes());
+        eat(&self.ip.octets());
+        eat(&[u8::from(self.ready)]);
+        for p in &self.ports {
+            eat(&p.to_le_bytes());
+        }
+        // Spread the sum: two endpoints differing in one bit must not cancel out.
+        h ^= h >> 33;
+        h = h.wrapping_mul(0xff51_afd7_ed55_8ccd);
+        h ^= h >> 33;
+        h
+    }
+}
+
 /// The slice of state a machine needs (plan: Architecture, "Every other machine").
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct View {
@@ -1343,6 +1391,22 @@ pub struct View {
     // D: extend here
     #[serde(default)]
     pub extra: BTreeMap<String, Value>,
+    /// (D) Log index the endpoint section is exact at; endpoint deltas are cut from it.
+    #[serde(default)]
+    pub endpoints_at: LogIndex,
+    /// (D) Wrapping sum of [`Endpoint::digest`] over `endpoints`: a machine checks every
+    /// endpoint delta it applies against the voter's digest and asks for a full view when
+    /// they differ.
+    #[serde(default)]
+    pub endpoints_digest: u64,
+    /// (D) Content hash of every section but `endpoints` (echoed in polls: a voter resends
+    /// the sections only when they changed).
+    #[serde(default)]
+    pub sections_hash: u64,
+    /// (D) Hash of the set of apps whose endpoints the view lists (echoed in polls: when
+    /// it changes, the endpoint section is resent whole).
+    #[serde(default)]
+    pub reach_hash: u64,
 }
 
 /// Answer to `GET /peer/v1/view?machine=&cursor=`. `full` replaces the cached view (first
@@ -1362,6 +1426,22 @@ pub struct ViewDelta {
     pub connections: Option<Vec<Connection>>,
     pub routes: Option<Vec<Route>>,
     pub peers: Option<Vec<PeerRoute>>,
+    /// (D) Every section but `endpoints`, replacing the cached ones (with the hashes and
+    /// `extra`); its own `endpoints` is empty. Sent only when they changed.
+    #[serde(default)]
+    pub sections: Option<Box<View>>,
+    /// (D) The endpoint section after this delta is exact at this index.
+    #[serde(default)]
+    pub endpoints_at: LogIndex,
+    /// (D) Endpoints added or changed since the poll's `base`, sorted by key.
+    #[serde(default)]
+    pub upsert_endpoints: Vec<Endpoint>,
+    /// (D) Endpoints released since the poll's `base`: the machine stops serving them.
+    #[serde(default)]
+    pub removed_endpoints: Vec<EndpointKey>,
+    /// (D) The voter's [`View::endpoints_digest`] after this delta.
+    #[serde(default)]
+    pub endpoints_digest: Option<u64>,
 }
 
 /// One changed instance in a status report.
