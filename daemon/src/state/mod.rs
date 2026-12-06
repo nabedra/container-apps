@@ -106,6 +106,8 @@ pub struct StateStore {
     applied: Arc<watch::Sender<LogIndex>>,
     /// A second connection for readers, so WAL readers never wait on the writer.
     read_conn: Arc<Mutex<rusqlite::Connection>>,
+    /// Peer membership checks must not queue behind building member views or snapshots.
+    membership_conn: Arc<Mutex<rusqlite::Connection>>,
     webhook_protocol: Arc<AtomicBool>,
     cron_replay: Arc<AtomicBool>,
     path: PathBuf,
@@ -119,11 +121,13 @@ impl StateStore {
         let webhook_protocol = webhook::protocol_active(&conn)?;
         let cron_replay = jobs::cron_protocol(&conn)?.is_some();
         let read_conn = open_conn(path)?;
+        let membership_conn = open_conn(path)?;
         let (tx, _rx) = watch::channel(applied);
         Ok(StateStore {
             conn: Arc::new(Mutex::new(conn)),
             applied: Arc::new(tx),
             read_conn: Arc::new(Mutex::new(read_conn)),
+            membership_conn: Arc::new(Mutex::new(membership_conn)),
             webhook_protocol: Arc::new(AtomicBool::new(webhook_protocol)),
             cron_replay: Arc::new(AtomicBool::new(cron_replay)),
             path: path.to_path_buf(),
@@ -263,6 +267,7 @@ impl StateStore {
     pub fn reader(&self) -> StateReader {
         StateReader {
             conn: self.read_conn.clone(),
+            membership_conn: self.membership_conn.clone(),
             applied: self.applied.subscribe(),
         }
     }
@@ -373,6 +378,7 @@ fn copy_from_snap(conn: &mut rusqlite::Connection) -> Result<()> {
 #[derive(Clone)]
 pub struct StateReader {
     pub(crate) conn: Arc<Mutex<rusqlite::Connection>>,
+    membership_conn: Arc<Mutex<rusqlite::Connection>>,
     applied: watch::Receiver<LogIndex>,
 }
 

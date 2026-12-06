@@ -660,7 +660,7 @@ pub async fn build_delta(
         // never stalls a runtime worker and its Raft heartbeats.
         let st = state.clone();
         let ex = extra.clone();
-        let out = crate::api::http::blocking_read(move || {
+        let out = crate::api::http::blocking_read(&crate::api::http::PEER_VIEW_READS, move || {
             let t = std::time::Instant::now();
             let out = answer(&st, machine, poll, &ex);
             crate::probe::VIEW_BUILD.since(t);

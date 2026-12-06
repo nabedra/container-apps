@@ -83,7 +83,9 @@ async fn check_member(ctx: &ApiContext, machine: MachineId) -> crate::Result<()>
     // Reads run on the blocking pool: a busy read connection never stalls a runtime worker.
     let lookup = |state: &crate::state::StateReader| {
         let state = state.clone();
-        http::blocking_read(move || state.machine(machine))
+        http::blocking_read(&http::PEER_MEMBERSHIP_READS, move || {
+            state.peer_joined(machine)
+        })
     };
     let record = match lookup(state).await? {
         Some(r) => Some(r),
@@ -99,11 +101,11 @@ async fn check_member(ctx: &ApiContext, machine: MachineId) -> crate::Result<()>
         None => Err(Error::gone(format!(
             "machine {machine} was removed from the cluster"
         ))),
-        Some(r) if !r.joined => {
+        Some(false) => {
             mark_joined(cluster, machine);
             Ok(())
         }
-        Some(_) => Ok(()),
+        Some(true) => Ok(()),
     }
 }
 
@@ -210,11 +212,11 @@ async fn view(
             .ok_or_else(|| Error::unavailable("this machine is not a voter"))?;
         raft.read_barrier().await?;
         let st = state.clone();
-        let removed = http::blocking_read(move || {
-            Ok(st.machine_removed(machine)? || st.machine(machine)?.is_none())
+        let present = http::blocking_read(&http::PEER_MEMBERSHIP_READS, move || {
+            st.peer_present(machine)
         })
         .await?;
-        if removed {
+        if !present {
             return Err(
                 Error::gone(format!("machine {machine} was removed from the cluster")).into(),
             );

@@ -1953,7 +1953,17 @@ async fn child_sub(
     let page = page_request(&ctx.cfg, &r.q)?;
     match (kind.as_str(), sub.as_str()) {
         ("pods", "instances") => {
-            ok(&json!({"items": instances(&v, &app, &name)?, "next_page_token": null}))
+            static READS: tokio::sync::Semaphore = tokio::sync::Semaphore::const_new(1);
+            let state = v.state.clone();
+            http::blocking_read(&READS, move || {
+                let items = instances(&state, &app, &name)?;
+                Ok(http::json_response(
+                    StatusCode::OK,
+                    &json!({"items": items, "next_page_token": null}),
+                ))
+            })
+            .await
+            .map_err(Into::into)
         }
         ("crons", "recovery") => {
             let lookup = match (r.q.get("version"), r.q.get("cutoff")) {
@@ -1990,41 +2000,19 @@ async fn child_sub(
 
 /// Instances of a pod: allocated ones with their committed status, plus `Pending` for each
 /// desired ordinal without an allocation.
-fn instances(v: &Voter<'_>, app: &str, pod: &str) -> crate::Result<Vec<Value>> {
-    let spec = v
-        .state
-        .resource(Kind::Pod, Some(app), pod)?
-        .ok_or_else(|| Error::not_found(format!("pod {app}/{pod} not found")))?;
+fn instances(state: &StateReader, app: &str, pod: &str) -> crate::Result<Vec<Value>> {
+    let (spec, mut allocs) = state.pod_instances(app, pod)?;
     let replicas = spec
         .spec
         .get("replicas")
         .and_then(Value::as_u64)
         .unwrap_or(0);
     // Rows are keyed by (instance, generation): a rolling update shows both.
-    let mut allocs: Vec<AllocationRecord> = v
-        .state
-        .allocations_of_app(app)?
-        .into_iter()
-        .filter(|a| a.instance.pod == pod)
-        .collect();
-    allocs.sort_by(|a, b| {
-        (a.instance.ordinal, a.generation).cmp(&(b.instance.ordinal, b.generation))
-    });
-    let mut reach: HashMap<MachineId, (bool, Option<String>)> = HashMap::new();
+    allocs.sort_by_key(|row| (row.allocation.instance.ordinal, row.allocation.generation));
     let mut out = Vec::new();
-    for a in &allocs {
-        if !reach.contains_key(&a.machine) {
-            let rec = v.state.machine(a.machine)?;
-            reach.insert(
-                a.machine,
-                (
-                    rec.as_ref().is_some_and(|m| m.reachable),
-                    rec.and_then(|m| m.info.cell),
-                ),
-            );
-        }
-        let (reachable, cell) = reach.get(&a.machine).cloned().unwrap_or((false, None));
-        let status = if !reachable {
+    for row in &allocs {
+        let a = &row.allocation;
+        let status = if !row.reachable {
             "Unknown"
         } else if a.state == AllocationState::Stopping {
             "Stopping"
@@ -2036,12 +2024,15 @@ fn instances(v: &Voter<'_>, app: &str, pod: &str) -> crate::Result<Vec<Value>> {
             }
         };
         out.push(json!({
-            "instance": a.instance, "id": a.instance, "name": a.instance.name(), "machine_id": a.machine, "cell": cell,
+            "instance": a.instance, "id": a.instance, "name": a.instance.name(), "machine_id": a.machine, "cell": row.cell,
             "ip": a.ip, "status": status, "generation": a.generation, "image_digest": a.digest,
         }));
     }
     for n in 0..replicas.min(100_000) as u32 {
-        if !allocs.iter().any(|a| a.instance.ordinal == n) {
+        if allocs
+            .binary_search_by_key(&n, |row| row.allocation.instance.ordinal)
+            .is_err()
+        {
             let id = InstanceId::new(app, pod, n);
             out.push(json!({
                 "instance": id, "id": id, "name": id.name(), "machine_id": null, "cell": null, "ip": null,

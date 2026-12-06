@@ -473,9 +473,9 @@ async fn workload_lifecycle() {
         Some(db_machine),
         "a stateful instance was reallocated automatically"
     );
-    assert!(
-        !db_now[0].is_ready(),
-        "the unreachable stateful instance is not Ready"
+    assert_eq!(
+        db_now[0].status, "Unknown",
+        "the list keeps an unreachable stateful allocation without exposing a stale Ready status"
     );
     hold(
         "G07_NoConcurrentStatefulWriter",

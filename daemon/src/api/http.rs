@@ -27,23 +27,23 @@ pub const RESPONSE_LIMIT: usize = 16 << 20;
 const HANDSHAKE_TIMEOUT: Duration = Duration::from_secs(10);
 const MAX_PENDING_HANDSHAKES: usize = 1024;
 pub const CONNECT_TIMEOUT: Duration = Duration::from_secs(5);
-/// `state.db` reads of the peer API running at once on the blocking pool. They serialize
-/// on the one read connection anyway; the bound keeps the thread count independent of
-/// how many machines poll (the waiting requests are futures, not threads).
-const PEER_READS: usize = 4;
+/// The queues mirror the separate SQLite read connections. Membership lookups must
+/// make progress when member views fill their queue. Both queues bound the number of
+/// synchronous operations sent to the blocking pool.
+pub(crate) static PEER_MEMBERSHIP_READS: tokio::sync::Semaphore =
+    tokio::sync::Semaphore::const_new(1);
+pub(crate) static PEER_VIEW_READS: tokio::sync::Semaphore = tokio::sync::Semaphore::const_new(4);
 
-/// Runs a synchronous `state.db` read of a peer handler on the blocking pool, so a slow
-/// read (a large view, a busy read connection) never stalls a runtime worker, and with it
-/// the Raft heartbeats this process sends and answers.
-pub async fn blocking_read<T: Send + 'static>(
+/// Run a synchronous state read off the runtime workers that also handle Raft heartbeats.
+pub(crate) async fn blocking_read<T: Send + 'static>(
+    permits: &'static tokio::sync::Semaphore,
     f: impl FnOnce() -> crate::Result<T> + Send + 'static,
 ) -> crate::Result<T> {
-    static PERMITS: tokio::sync::Semaphore = tokio::sync::Semaphore::const_new(PEER_READS);
     let waited = std::time::Instant::now();
-    let permit = PERMITS
+    let permit = permits
         .acquire()
         .await
-        .map_err(|_| Error::internal("peer read permits closed"))?;
+        .map_err(|_| Error::internal("state read permits closed"))?;
     crate::probe::READ_PERMIT.since(waited);
     // The permit goes with the read: a caller that gives up does not free it early.
     crate::probe::blocking(move || {
@@ -51,7 +51,7 @@ pub async fn blocking_read<T: Send + 'static>(
         f()
     })
     .await
-    .map_err(|e| Error::internal(format!("peer read task: {e}")))?
+    .map_err(|e| Error::internal(format!("state read task: {e}")))?
 }
 
 // ───────────────────────────── errors ─────────────────────────────

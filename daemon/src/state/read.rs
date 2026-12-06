@@ -22,6 +22,12 @@ pub struct DeadLetterRow {
     pub at: Millis,
 }
 
+pub(crate) struct PodAllocation {
+    pub allocation: AllocationRecord,
+    pub reachable: bool,
+    pub cell: Option<String>,
+}
+
 fn rev_key(id: u64) -> String {
     format!("{id:020}")
 }
@@ -205,6 +211,26 @@ impl StateReader {
         self.read(|c| db::get_machine(c, id))
     }
 
+    /// The joined flag, or absence, from the latest locally applied state.
+    pub(crate) fn peer_joined(&self, id: MachineId) -> Result<Option<bool>> {
+        let conn = lock(&self.membership_conn)?;
+        Ok(conn
+            .prepare_cached("SELECT joined FROM machine WHERE id = ?1")?
+            .query_row([id.to_string()], |r| r.get(0))
+            .optional()?)
+    }
+
+    /// Boot confirmation after a read barrier: verify presence and fencing in one read.
+    pub(crate) fn peer_present(&self, id: MachineId) -> Result<bool> {
+        let conn = lock(&self.membership_conn)?;
+        Ok(conn
+            .prepare_cached(
+                "SELECT EXISTS(SELECT 1 FROM machine WHERE id = ?1)
+                    AND NOT EXISTS(SELECT 1 FROM removed_machine WHERE id = ?1)",
+            )?
+            .query_row([id.to_string()], |r| r.get(0))?)
+    }
+
     pub fn machine_by_install_id(&self, install_id: uuid::Uuid) -> Result<Option<MachineRecord>> {
         self.read(|c| {
             Ok(
@@ -295,6 +321,41 @@ impl StateReader {
 
     pub fn allocations_of_app(&self, app: &str) -> Result<Vec<AllocationRecord>> {
         self.read(|c| db::allocs_with_prefix(c, &format!("{app}/")))
+    }
+
+    /// Fetch the pod and the status of its allocated instances at one SQLite snapshot.
+    pub(crate) fn pod_instances(
+        &self,
+        app: &str,
+        pod: &str,
+    ) -> Result<(ResourceRow, Vec<PodAllocation>)> {
+        self.read(|c| {
+            let spec = db::get_resource(c, Kind::Pod, app, pod)?
+                .ok_or_else(|| Error::not_found(format!("pod {app}/{pod} not found")))?;
+            // '/' to '0' is the exact lexicographic range for the app/pod/ prefix.
+            let mut query = c.prepare_cached(&format!(
+                "SELECT {}, COALESCE(host.reachable, 0), json_extract(host.info, '$.cell')
+                 FROM allocation
+                 LEFT JOIN (SELECT id, reachable, info FROM machine) AS host
+                   ON allocation.machine = host.id
+                 WHERE instance >= ?1 AND instance < ?2",
+                db::ALLOC_COLS
+            ))?;
+            let rows = query.query_map(
+                params![format!("{app}/{pod}/"), format!("{app}/{pod}0")],
+                |row| Ok((db::alloc_from_row(row)?, row.get(11)?, row.get(12)?)),
+            )?;
+            let mut allocations = Vec::new();
+            for row in rows {
+                let (raw, reachable, cell) = row?;
+                allocations.push(PodAllocation {
+                    allocation: db::to_alloc(raw)?,
+                    reachable,
+                    cell,
+                });
+            }
+            Ok((spec, allocations))
+        })
     }
 
     pub fn resource(
