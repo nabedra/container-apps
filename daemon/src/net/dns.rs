@@ -146,8 +146,9 @@ pub async fn serve(
                 break;
             }
             tokio::select! {
-                _ = shutdown.changed() => {
-                    if *shutdown.borrow() { break; }
+                r = shutdown.changed() => {
+                    // A dropped sender means the node is gone: stop as well.
+                    if r.is_err() || *shutdown.borrow() { break; }
                 }
                 r = udp.recv_from(&mut buf) => {
                     let (n, peer) = match r {
