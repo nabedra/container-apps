@@ -5,15 +5,157 @@
 //! connection over a `tokio::net::UnixStream`, `hyper_util::rt::TokioIo`). No `bollard`:
 //! the handful of endpoints used (images/create, containers create/start/stop/delete/json,
 //! exec, logs, stats, networks) are cheaper to call directly than to adapt.
+//!
+//! Every name that reaches the API is validated ([`valid_name`], [`valid_image`]) and every
+//! query value is percent-encoded. Secret values (registry passwords, env) never reach a log
+//! line: only the container name and status codes are logged.
 
 use crate::types::*;
-use crate::{ContainerRuntime, Result};
+use crate::{ContainerRuntime, Error, Result};
 use async_trait::async_trait;
+use base64::Engine;
+use bytes::{Buf, Bytes, BytesMut};
+use http_body_util::{BodyExt, Full};
+use hyper::body::Incoming;
+use hyper::{Request, Response, StatusCode};
+use hyper_util::rt::TokioIo;
+use serde_json::{Value, json};
 use std::path::PathBuf;
 use std::time::Duration;
 
+/// Upper bound of a plain API call.
+const CALL_TIMEOUT: Duration = Duration::from_secs(60);
+/// Upper bound of an image pull.
+const PULL_TIMEOUT: Duration = Duration::from_secs(30 * 60);
+/// Upper bound of a non-interactive exec (hooks and probes pass their own, shorter).
+const EXEC_TIMEOUT: Duration = Duration::from_secs(10 * 60);
+/// Captured output of an exec, per stream.
+const EXEC_OUTPUT_MAX: usize = 1 << 20;
+/// Largest JSON response body read into memory.
+const BODY_MAX: usize = 64 << 20;
+
 pub struct Docker {
     pub socket: PathBuf,
+}
+
+/// Container ids and names, network and bridge names: `[A-Za-z0-9][A-Za-z0-9_.-]*`, at most
+/// 128 bytes.
+pub fn valid_name(s: &str) -> bool {
+    !s.is_empty()
+        && s.len() <= 128
+        && s.as_bytes()[0].is_ascii_alphanumeric()
+        && s.bytes()
+            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b'.' | b'-'))
+}
+
+/// Image references: registry, path, tag and digest characters only.
+pub fn valid_image(s: &str) -> bool {
+    !s.is_empty()
+        && s.len() <= 512
+        && !s.starts_with('-')
+        && s.bytes().all(|b| {
+            b.is_ascii_alphanumeric() || matches!(b, b'_' | b'.' | b'-' | b'/' | b':' | b'@')
+        })
+}
+
+fn check_name(s: &str) -> Result<&str> {
+    if valid_name(s) {
+        Ok(s)
+    } else {
+        Err(Error::invalid(format!("invalid docker name {s:?}")))
+    }
+}
+
+/// Percent-encodes a query value (RFC 3986 unreserved characters pass through).
+pub fn encode(s: &str) -> String {
+    let mut out = String::with_capacity(s.len());
+    for b in s.bytes() {
+        if b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_' | b'.' | b'~') {
+            out.push(b as char);
+        } else {
+            out.push_str(&format!("%{b:02X}"));
+        }
+    }
+    out
+}
+
+/// Splits `reg.io/a/b:tag@sha256:..` into the repository and the tag or digest.
+pub fn split_image(image: &str) -> (String, Option<String>) {
+    if let Some((repo, digest)) = image.split_once('@') {
+        return (repo.to_string(), Some(digest.to_string()));
+    }
+    let last_slash = image.rfind('/').map(|i| i + 1).unwrap_or(0);
+    match image[last_slash..].rfind(':') {
+        Some(i) => (
+            image[..last_slash + i].to_string(),
+            Some(image[last_slash + i + 1..].to_string()),
+        ),
+        None => (image.to_string(), None),
+    }
+}
+
+/// Repository without its tag or digest.
+pub fn repository(image: &str) -> String {
+    let (repo, _) = split_image(image);
+    match repo.rsplit_once(':') {
+        // `repo:tag@digest`: strip the tag as well.
+        Some((r, t)) if !t.contains('/') => r.to_string(),
+        _ => repo,
+    }
+}
+
+fn map_status(status: StatusCode, body: &[u8]) -> Error {
+    let message = serde_json::from_slice::<Value>(body)
+        .ok()
+        .and_then(|v| {
+            v.get("message")
+                .and_then(|m| m.as_str())
+                .map(str::to_string)
+        })
+        .unwrap_or_else(|| String::from_utf8_lossy(&body[..body.len().min(512)]).into_owned());
+    let message = format!("docker: {} {}", status.as_u16(), message);
+    match status.as_u16() {
+        400 => Error::invalid(message),
+        404 => Error::not_found(message),
+        409 => Error::conflict(message),
+        _ => Error::unavailable(message),
+    }
+}
+
+async fn read_body(body: Incoming, max: usize) -> Result<Bytes> {
+    let limited = http_body_util::Limited::new(body, max);
+    match limited.collect().await {
+        Ok(c) => Ok(c.to_bytes()),
+        Err(e) => Err(Error::internal(format!("docker: body: {e}"))),
+    }
+}
+
+/// Splits Docker's multiplexed stream (8-byte headers: stream, 0, 0, 0, size u32 BE).
+#[derive(Default)]
+struct Demux {
+    buf: BytesMut,
+}
+
+impl Demux {
+    /// Feeds bytes and returns the complete frames as (stream, payload).
+    fn feed(&mut self, data: &[u8]) -> Vec<(u8, Bytes)> {
+        self.buf.extend_from_slice(data);
+        let mut out = Vec::new();
+        loop {
+            if self.buf.len() < 8 {
+                break;
+            }
+            let stream = self.buf[0];
+            let size =
+                u32::from_be_bytes([self.buf[4], self.buf[5], self.buf[6], self.buf[7]]) as usize;
+            if self.buf.len() < 8 + size {
+                break;
+            }
+            self.buf.advance(8);
+            out.push((stream, self.buf.split_to(size).freeze()));
+        }
+        out
+    }
 }
 
 impl Docker {
@@ -21,40 +163,582 @@ impl Docker {
         Docker { socket }
     }
 
+    async fn send(
+        &self,
+        method: &str,
+        path: &str,
+        body: Option<Value>,
+        headers: &[(&str, String)],
+    ) -> Result<Response<Incoming>> {
+        let stream = tokio::net::UnixStream::connect(&self.socket)
+            .await
+            .map_err(|e| Error::unavailable(format!("docker socket: {e}")))?;
+        let (mut sender, conn) = hyper::client::conn::http1::handshake(TokioIo::new(stream))
+            .await
+            .map_err(Error::from)?;
+        tokio::spawn(async move {
+            if let Err(e) = conn.await {
+                tracing::debug!("docker connection closed: {e}");
+            }
+        });
+        let mut req = Request::builder()
+            .method(method)
+            .uri(path)
+            .header(hyper::header::HOST, "docker");
+        for (k, v) in headers {
+            req = req.header(*k, v.as_str());
+        }
+        let bytes = match body {
+            Some(v) => {
+                req = req.header(hyper::header::CONTENT_TYPE, "application/json");
+                Bytes::from(serde_json::to_vec(&v)?)
+            }
+            None => Bytes::new(),
+        };
+        let req = req
+            .body(Full::new(bytes))
+            .map_err(|e| Error::internal(format!("docker request: {e}")))?;
+        sender.send_request(req).await.map_err(Error::from)
+    }
+
+    /// One call with the default timeout; returns the status and the body, mapping errors.
+    async fn call(
+        &self,
+        method: &str,
+        path: &str,
+        body: Option<Value>,
+        ok: &[u16],
+    ) -> Result<(StatusCode, Bytes)> {
+        let fut = async {
+            let resp = self.send(method, path, body, &[]).await?;
+            let status = resp.status();
+            let bytes = read_body(resp.into_body(), BODY_MAX).await?;
+            if status.is_success() || ok.contains(&status.as_u16()) {
+                Ok((status, bytes))
+            } else {
+                Err(map_status(status, &bytes))
+            }
+        };
+        tokio::time::timeout(CALL_TIMEOUT, fut)
+            .await
+            .map_err(|_| Error::unavailable(format!("docker: {method} timed out")))?
+    }
+
+    async fn call_json(&self, method: &str, path: &str, body: Option<Value>) -> Result<Value> {
+        let (_, bytes) = self.call(method, path, body, &[]).await?;
+        if bytes.is_empty() {
+            return Ok(Value::Null);
+        }
+        serde_json::from_slice(&bytes).map_err(|e| Error::internal(format!("docker json: {e}")))
+    }
+
     /// Creates the `nca` bridge network for this machine's block (bridge `nca0`, gateway
     /// `.1`, masquerade off) if missing. Called by `net` before `HostNet::ensure` routes.
     pub async fn ensure_network(&self, name: &str, bridge: &str, block: Ipv4Net) -> Result<()> {
-        todo!("D")
+        let name = check_name(name)?;
+        let bridge = check_name(bridge)?;
+        let subnet = block.trunc();
+        let gateway = subnet
+            .hosts()
+            .next()
+            .ok_or_else(|| Error::invalid(format!("block {block} has no host address")))?;
+        match self
+            .call_json("GET", &format!("/networks/{name}"), None)
+            .await
+        {
+            Ok(v) => {
+                let existing = v
+                    .pointer("/IPAM/Config/0/Subnet")
+                    .and_then(|s| s.as_str())
+                    .unwrap_or_default();
+                if existing != subnet.to_string() {
+                    return Err(Error::conflict(format!(
+                        "docker network {name} has subnet {existing:?}, want {subnet}"
+                    )));
+                }
+                Ok(())
+            }
+            Err(e) if e.code == crate::ErrorCode::NotFound => {
+                let body = json!({
+                    "Name": name,
+                    "Driver": "bridge",
+                    "CheckDuplicate": true,
+                    "IPAM": {"Config": [{"Subnet": subnet.to_string(), "Gateway": gateway.to_string()}]},
+                    "Options": {
+                        "com.docker.network.bridge.name": bridge,
+                        "com.docker.network.bridge.enable_ip_masquerade": "false",
+                    },
+                });
+                match self.call("POST", "/networks/create", Some(body), &[]).await {
+                    Ok(_) => Ok(()),
+                    Err(e) if e.code == crate::ErrorCode::Conflict => Ok(()),
+                    Err(e) => Err(e),
+                }
+            }
+            Err(e) => Err(e),
+        }
     }
+
+    /// Reads a streaming body to its end, invoking `on_chunk` for each data frame.
+    async fn drain(
+        mut body: Incoming,
+        mut on_chunk: impl FnMut(&[u8]) -> Result<()>,
+    ) -> Result<()> {
+        while let Some(frame) = body.frame().await {
+            let frame = frame.map_err(Error::from)?;
+            if let Some(data) = frame.data_ref() {
+                on_chunk(data)?;
+            }
+        }
+        Ok(())
+    }
+
+    async fn pull_inner(&self, image: &str, auth: Option<&RegistryAuth>) -> Result<ImageDigest> {
+        // A `repo:tag@digest` reference pulls the digest; a bare repository pulls `latest`.
+        let from_image_repo = repository(image);
+        let tag = Some(split_image(image).1.unwrap_or_else(|| "latest".to_string()));
+        let mut path = format!("/images/create?fromImage={}", encode(&from_image_repo));
+        if let Some(t) = &tag {
+            path.push_str(&format!("&tag={}", encode(t)));
+        }
+        let mut headers = Vec::new();
+        if let Some(a) = auth {
+            let cred = json!({
+                "username": a.username,
+                "password": a.password,
+                "serveraddress": a.server,
+            });
+            let encoded = base64::engine::general_purpose::URL_SAFE
+                .encode(serde_json::to_vec(&cred).map_err(Error::from)?);
+            headers.push(("X-Registry-Auth", encoded));
+        }
+        let resp = self.send("POST", &path, None, &headers).await?;
+        let status = resp.status();
+        if !status.is_success() {
+            let bytes = read_body(resp.into_body(), BODY_MAX).await?;
+            return Err(map_status(status, &bytes));
+        }
+        // The progress stream reports failures as `{"error": ...}` lines.
+        let mut line = Vec::new();
+        let mut failure: Option<String> = None;
+        Self::drain(resp.into_body(), |chunk| {
+            for &b in chunk {
+                if b == b'\n' {
+                    if let Ok(v) = serde_json::from_slice::<Value>(&line) {
+                        if let Some(e) = v.get("error").and_then(|e| e.as_str()) {
+                            failure = Some(e.to_string());
+                        }
+                    }
+                    line.clear();
+                } else if line.len() < 64 * 1024 {
+                    line.push(b);
+                }
+            }
+            Ok(())
+        })
+        .await?;
+        if let Ok(v) = serde_json::from_slice::<Value>(&line) {
+            if let Some(e) = v.get("error").and_then(|e| e.as_str()) {
+                failure = Some(e.to_string());
+            }
+        }
+        if let Some(e) = failure {
+            return Err(Error::unavailable(format!("pull {image}: {e}")));
+        }
+        if let Some(d) = tag.as_deref().filter(|t| t.starts_with("sha256:")) {
+            return Ok(ImageDigest(d.to_string()));
+        }
+        // Resolve the tag to the repository digest.
+        let reference = match &tag {
+            Some(t) => format!("{from_image_repo}:{t}"),
+            None => from_image_repo.clone(),
+        };
+        let v = self
+            .call_json("GET", &format!("/images/{}/json", encode(&reference)), None)
+            .await?;
+        let digests = v
+            .get("RepoDigests")
+            .and_then(|d| d.as_array())
+            .cloned()
+            .unwrap_or_default();
+        let mut first = None;
+        for d in digests.iter().filter_map(|d| d.as_str()) {
+            if let Some((r, digest)) = d.split_once('@') {
+                if r == from_image_repo || r.ends_with(&format!("/{from_image_repo}")) {
+                    return Ok(ImageDigest(digest.to_string()));
+                }
+                first.get_or_insert_with(|| digest.to_string());
+            }
+        }
+        if let Some(d) = first {
+            return Ok(ImageDigest(d));
+        }
+        v.get("Id")
+            .and_then(|i| i.as_str())
+            .map(|s| ImageDigest(s.to_string()))
+            .ok_or_else(|| Error::unavailable(format!("pull {image}: no digest")))
+    }
+
+    async fn exec_inner(&self, id: &str, cmd: &[String]) -> Result<ExecOutput> {
+        let v = self
+            .call_json(
+                "POST",
+                &format!("/containers/{id}/exec"),
+                Some(json!({"AttachStdout": true, "AttachStderr": true, "Tty": false, "Cmd": cmd})),
+            )
+            .await?;
+        let exec_id = v
+            .get("Id")
+            .and_then(|i| i.as_str())
+            .filter(|i| valid_name(i))
+            .ok_or_else(|| Error::unavailable("docker exec: no id"))?
+            .to_string();
+        let resp = self
+            .send(
+                "POST",
+                &format!("/exec/{exec_id}/start"),
+                Some(json!({"Detach": false, "Tty": false})),
+                &[],
+            )
+            .await?;
+        let status = resp.status();
+        if !status.is_success() {
+            let bytes = read_body(resp.into_body(), BODY_MAX).await?;
+            return Err(map_status(status, &bytes));
+        }
+        let mut demux = Demux::default();
+        let mut stdout = Vec::new();
+        let mut stderr = Vec::new();
+        Self::drain(resp.into_body(), |chunk| {
+            for (stream, data) in demux.feed(chunk) {
+                let out = if stream == 2 {
+                    &mut stderr
+                } else {
+                    &mut stdout
+                };
+                let room = EXEC_OUTPUT_MAX.saturating_sub(out.len());
+                out.extend_from_slice(&data[..data.len().min(room)]);
+            }
+            Ok(())
+        })
+        .await?;
+        let v = self
+            .call_json("GET", &format!("/exec/{exec_id}/json"), None)
+            .await?;
+        let exit_code = v.get("ExitCode").and_then(|c| c.as_i64()).unwrap_or(-1);
+        Ok(ExecOutput {
+            exit_code,
+            stdout,
+            stderr,
+        })
+    }
+}
+
+fn container_state(s: &str) -> ContainerState {
+    match s {
+        "created" => ContainerState::Created,
+        "running" => ContainerState::Running,
+        "paused" => ContainerState::Paused,
+        "restarting" => ContainerState::Restarting,
+        "removing" => ContainerState::Removing,
+        "dead" => ContainerState::Dead,
+        _ => ContainerState::Exited,
+    }
+}
+
+/// `"Exited (137) 2 minutes ago"` -> 137.
+fn exit_code_of(status: &str) -> Option<i64> {
+    let rest = status.strip_prefix("Exited (")?;
+    rest.split(')').next()?.parse().ok()
 }
 
 #[async_trait]
 impl ContainerRuntime for Docker {
     async fn pull(&self, image: &ImageRef, auth: Option<&RegistryAuth>) -> Result<ImageDigest> {
-        todo!("D")
+        if !valid_image(&image.0) {
+            return Err(Error::invalid(format!("invalid image {:?}", image.0)));
+        }
+        tokio::time::timeout(PULL_TIMEOUT, self.pull_inner(&image.0, auth))
+            .await
+            .map_err(|_| Error::unavailable(format!("pull {} timed out", image.0)))?
     }
+
     async fn create(&self, spec: &ContainerSpec) -> Result<ContainerId> {
-        todo!("D")
+        let name = check_name(&spec.name)?;
+        if !valid_image(&spec.image.0) {
+            return Err(Error::invalid(format!("invalid image {:?}", spec.image.0)));
+        }
+        let network = check_name(&spec.network)?;
+        let mut env = Vec::with_capacity(spec.env.len());
+        for (k, v) in &spec.env {
+            if k.is_empty() || k.contains('=') || k.contains('\0') || v.contains('\0') {
+                return Err(Error::invalid(format!("invalid env name {k:?}")));
+            }
+            env.push(format!("{k}={v}"));
+        }
+        let mut binds = Vec::with_capacity(spec.binds.len());
+        for b in &spec.binds {
+            for p in [&b.source, &b.target] {
+                if !p.starts_with('/') || p.contains(':') || p.split('/').any(|c| c == "..") {
+                    return Err(Error::invalid(format!("invalid mount path {p:?}")));
+                }
+            }
+            binds.push(if b.read_only {
+                format!("{}:{}:ro", b.source, b.target)
+            } else {
+                format!("{}:{}", b.source, b.target)
+            });
+        }
+        let mut tmpfs = serde_json::Map::new();
+        for (path, size) in &spec.tmpfs {
+            if !path.starts_with('/') || path.contains(':') || path.contains(',') {
+                return Err(Error::invalid(format!("invalid tmpfs path {path:?}")));
+            }
+            tmpfs.insert(path.clone(), Value::String(format!("size={size}")));
+        }
+        let mut host = json!({
+            "RestartPolicy": {"Name": "no"},
+            "NetworkMode": network,
+            "Binds": binds,
+            "Tmpfs": tmpfs,
+            "Dns": spec.dns.iter().map(|d| d.to_string()).collect::<Vec<_>>(),
+        });
+        if spec.cpu_milli > 0 {
+            host["NanoCpus"] = json!(spec.cpu_milli.saturating_mul(1_000_000));
+        }
+        if spec.memory_bytes > 0 {
+            host["Memory"] = json!(spec.memory_bytes);
+        }
+        let mut endpoint = json!({});
+        if let Some(ip) = spec.ip {
+            endpoint["IPAMConfig"] = json!({"IPv4Address": ip.to_string()});
+        }
+        let mut body = json!({
+            "Image": spec.image.0,
+            "Env": env,
+            "Labels": spec.labels,
+            "Hostname": spec.hostname,
+            "HostConfig": host,
+            "NetworkingConfig": {"EndpointsConfig": {network: endpoint}},
+        });
+        if !spec.command.is_empty() {
+            body["Entrypoint"] = json!(spec.command);
+            body["Cmd"] = json!(spec.args);
+        } else if !spec.args.is_empty() {
+            body["Cmd"] = json!(spec.args);
+        }
+        let v = self
+            .call_json(
+                "POST",
+                &format!("/containers/create?name={}", encode(name)),
+                Some(body),
+            )
+            .await?;
+        v.get("Id")
+            .and_then(|i| i.as_str())
+            .filter(|i| valid_name(i))
+            .map(|i| ContainerId(i.to_string()))
+            .ok_or_else(|| Error::unavailable("docker create: no id"))
     }
+
     async fn start(&self, id: &ContainerId) -> Result<()> {
-        todo!("D")
+        let id = check_name(&id.0)?;
+        self.call("POST", &format!("/containers/{id}/start"), None, &[304])
+            .await
+            .map(|_| ())
     }
+
     async fn stop(&self, id: &ContainerId, grace: Duration) -> Result<()> {
-        todo!("D")
+        let id = check_name(&id.0)?;
+        let secs = grace.as_secs().max(1);
+        let fut = async {
+            let resp = self
+                .send(
+                    "POST",
+                    &format!("/containers/{id}/stop?t={secs}"),
+                    None,
+                    &[],
+                )
+                .await?;
+            let status = resp.status();
+            let bytes = read_body(resp.into_body(), BODY_MAX).await?;
+            if status.is_success() || status.as_u16() == 304 {
+                Ok(())
+            } else {
+                Err(map_status(status, &bytes))
+            }
+        };
+        tokio::time::timeout(grace + CALL_TIMEOUT, fut)
+            .await
+            .map_err(|_| Error::unavailable("docker: stop timed out"))?
     }
+
     async fn remove(&self, id: &ContainerId) -> Result<()> {
-        todo!("D")
+        let id = check_name(&id.0)?;
+        match self
+            .call(
+                "DELETE",
+                &format!("/containers/{id}?force=true&v=true"),
+                None,
+                &[],
+            )
+            .await
+        {
+            Ok(_) => Ok(()),
+            // Already gone: removal is idempotent.
+            Err(e) if e.code == crate::ErrorCode::NotFound => Ok(()),
+            Err(e) => Err(e),
+        }
     }
+
     async fn list(&self) -> Result<Vec<ContainerStatus>> {
-        todo!("D")
+        let filters = json!({"label": [labels::ALLOC]}).to_string();
+        let v = self
+            .call_json(
+                "GET",
+                &format!("/containers/json?all=true&filters={}", encode(&filters)),
+                None,
+            )
+            .await?;
+        let mut out = Vec::new();
+        for c in v.as_array().cloned().unwrap_or_default() {
+            let Some(id) = c.get("Id").and_then(|i| i.as_str()) else {
+                continue;
+            };
+            let labels: Labels = c
+                .get("Labels")
+                .and_then(|l| serde_json::from_value(l.clone()).ok())
+                .unwrap_or_default();
+            if !labels.keys().any(|k| k.starts_with("nca.")) {
+                continue;
+            }
+            let name = c
+                .get("Names")
+                .and_then(|n| n.get(0))
+                .and_then(|n| n.as_str())
+                .unwrap_or_default()
+                .trim_start_matches('/')
+                .to_string();
+            let state = container_state(c.get("State").and_then(|s| s.as_str()).unwrap_or(""));
+            let exit_code = c
+                .get("Status")
+                .and_then(|s| s.as_str())
+                .and_then(exit_code_of);
+            let ip = c
+                .pointer("/NetworkSettings/Networks")
+                .and_then(|n| n.as_object())
+                .and_then(|n| {
+                    n.values()
+                        .filter_map(|e| e.get("IPAddress").and_then(|a| a.as_str()))
+                        .find_map(|a| a.parse().ok())
+                });
+            let image_digest = c
+                .get("Image")
+                .and_then(|i| i.as_str())
+                .and_then(|i| i.split_once('@'))
+                .map(|(_, d)| ImageDigest(d.to_string()));
+            let started_at = c.get("Created").and_then(|t| t.as_i64()).map(|t| t * 1000);
+            out.push(ContainerStatus {
+                id: ContainerId(id.to_string()),
+                name,
+                labels,
+                state,
+                exit_code,
+                started_at,
+                ip,
+                image_digest,
+            });
+        }
+        Ok(out)
     }
+
     async fn exec(&self, id: &ContainerId, cmd: &[String]) -> Result<ExecOutput> {
-        todo!("D")
+        let id = check_name(&id.0)?.to_string();
+        if cmd.is_empty() {
+            return Err(Error::invalid("exec: empty command"));
+        }
+        tokio::time::timeout(EXEC_TIMEOUT, self.exec_inner(&id, cmd))
+            .await
+            .map_err(|_| Error::unavailable("docker: exec timed out"))?
     }
+
     async fn logs(&self, id: &ContainerId, follow: bool) -> Result<LogStream> {
-        todo!("D")
+        let id = check_name(&id.0)?;
+        let path = format!(
+            "/containers/{id}/logs?stdout=1&stderr=1&tail=all&follow={}",
+            if follow { 1 } else { 0 }
+        );
+        let resp = tokio::time::timeout(CALL_TIMEOUT, self.send("GET", &path, None, &[]))
+            .await
+            .map_err(|_| Error::unavailable("docker: logs timed out"))??;
+        let status = resp.status();
+        if !status.is_success() {
+            let bytes = read_body(resp.into_body(), BODY_MAX).await?;
+            return Err(map_status(status, &bytes));
+        }
+        let (tx, rx) = tokio::sync::mpsc::channel::<Result<Bytes>>(64);
+        let mut body = resp.into_body();
+        tokio::spawn(async move {
+            let mut demux = Demux::default();
+            while let Some(frame) = body.frame().await {
+                match frame {
+                    Ok(f) => {
+                        if let Some(data) = f.data_ref() {
+                            for (_, payload) in demux.feed(data) {
+                                if tx.send(Ok(payload)).await.is_err() {
+                                    return;
+                                }
+                            }
+                        }
+                    }
+                    Err(e) => {
+                        let _ = tx.send(Err(Error::from(e))).await;
+                        return;
+                    }
+                }
+            }
+        });
+        let stream = futures_util::stream::unfold(rx, |mut rx| async move {
+            rx.recv().await.map(|item| (item, rx))
+        });
+        Ok(Box::pin(stream))
     }
+
     async fn stats(&self, id: &ContainerId) -> Result<Usage> {
-        todo!("D")
+        let id = check_name(&id.0)?;
+        let v = self
+            .call_json("GET", &format!("/containers/{id}/stats?stream=false"), None)
+            .await?;
+        let u = |p: &str| v.pointer(p).and_then(|x| x.as_u64()).unwrap_or(0);
+        let cpu_delta = u("/cpu_stats/cpu_usage/total_usage")
+            .saturating_sub(u("/precpu_stats/cpu_usage/total_usage"));
+        let sys_delta =
+            u("/cpu_stats/system_cpu_usage").saturating_sub(u("/precpu_stats/system_cpu_usage"));
+        let cpus = u("/cpu_stats/online_cpus").max(1);
+        let cpu_milli = if sys_delta > 0 {
+            ((cpu_delta as f64 / sys_delta as f64) * cpus as f64 * 1000.0).round() as u64
+        } else {
+            0
+        };
+        let cache = v
+            .pointer("/memory_stats/stats/inactive_file")
+            .or_else(|| v.pointer("/memory_stats/stats/total_inactive_file"))
+            .and_then(|x| x.as_u64())
+            .unwrap_or(0);
+        let memory_bytes = u("/memory_stats/usage").saturating_sub(cache);
+        let (mut rx, mut tx) = (0u64, 0u64);
+        if let Some(nets) = v.get("networks").and_then(|n| n.as_object()) {
+            for n in nets.values() {
+                rx += n.get("rx_bytes").and_then(|x| x.as_u64()).unwrap_or(0);
+                tx += n.get("tx_bytes").and_then(|x| x.as_u64()).unwrap_or(0);
+            }
+        }
+        Ok(Usage {
+            at: now_ms(),
+            cpu_milli,
+            memory_bytes,
+            rx_bytes: rx,
+            tx_bytes: tx,
+        })
     }
 }
