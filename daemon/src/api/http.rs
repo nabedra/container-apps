@@ -1,0 +1,651 @@
+//! Owner: F. Shared HTTP plumbing of the admin and peer APIs: the error shape with its
+//! request id, request parsing helpers (body limits, pagination, `If-Match`,
+//! `Idempotency-Key`), the listeners, and the small outbound HTTP/1.1 client used to forward
+//! to voters, to reach the machine hosting an instance, and to deliver webhooks.
+
+use crate::error::{Error, ErrorCode};
+use crate::types::*;
+use axum::body::{Body, Bytes};
+use axum::extract::FromRequestParts;
+use axum::http::{HeaderMap, HeaderValue, Method, Request, Response, StatusCode, header};
+use axum::middleware::Next;
+use axum::response::IntoResponse;
+use http_body_util::{BodyExt, Full, Limited};
+use std::collections::HashMap;
+use std::net::SocketAddr;
+use std::sync::Arc;
+use std::time::Duration;
+use tokio::io::{AsyncRead, AsyncWrite};
+use tokio::sync::mpsc;
+
+/// Admin request bodies (blueprints included).
+pub const ADMIN_BODY_LIMIT: usize = 8 << 20;
+/// Raft RPC bodies (snapshots travel here).
+pub const RAFT_BODY_LIMIT: usize = 256 << 20;
+/// Bodies read back from a peer or a webhook receiver.
+pub const RESPONSE_LIMIT: usize = 16 << 20;
+const HANDSHAKE_TIMEOUT: Duration = Duration::from_secs(10);
+const MAX_PENDING_HANDSHAKES: usize = 1024;
+pub const CONNECT_TIMEOUT: Duration = Duration::from_secs(5);
+
+// ───────────────────────────── errors ─────────────────────────────
+
+/// A handler error; rendered with the request id by [`request_id`].
+#[derive(Debug)]
+pub struct ApiError(pub Error);
+
+impl From<Error> for ApiError {
+    fn from(e: Error) -> Self {
+        ApiError(e)
+    }
+}
+
+impl From<serde_json::Error> for ApiError {
+    fn from(e: serde_json::Error) -> Self {
+        ApiError(Error::invalid(format!("json: {e}")))
+    }
+}
+
+impl IntoResponse for ApiError {
+    fn into_response(self) -> Response<Body> {
+        let status = StatusCode::from_u16(self.0.code.http_status())
+            .unwrap_or(StatusCode::SERVICE_UNAVAILABLE);
+        let mut r = Response::new(Body::empty());
+        *r.status_mut() = status;
+        r.extensions_mut().insert(self.0);
+        r
+    }
+}
+
+pub type ApiResult<T = Response<Body>> = std::result::Result<T, ApiError>;
+
+/// The id of one admin or peer request, echoed in errors and `X-Request-Id`.
+#[derive(Clone, Debug)]
+pub struct RequestId(pub String);
+
+/// Marks a response relayed from another daemon: it already carries its own error body.
+#[derive(Clone, Copy, Debug)]
+pub struct Relayed;
+
+/// Outermost middleware: assigns the request id and renders every error, including axum's
+/// own rejections (bad path, wrong method, body too large), as
+/// `{"error": {"code", "message", "request_id"}}`.
+pub async fn request_id(mut req: Request<Body>, next: Next) -> Response<Body> {
+    let id = format!("req_{}", uuid::Uuid::new_v4().simple());
+    req.extensions_mut().insert(RequestId(id.clone()));
+    let method = req.method().clone();
+    let path = req.uri().path().to_string();
+    let mut resp = next.run(req).await;
+    let relayed = resp.extensions().get::<Relayed>().is_some();
+    let err = match resp.extensions_mut().remove::<Error>() {
+        Some(e) => Some(e),
+        None if !relayed
+            && (resp.status().is_client_error() || resp.status().is_server_error()) =>
+        {
+            let status = resp.status();
+            let body = std::mem::replace(resp.body_mut(), Body::empty());
+            let text = axum::body::to_bytes(body, 4096).await.unwrap_or_default();
+            let text = String::from_utf8_lossy(&text).trim().to_string();
+            Some(from_status(status, text))
+        }
+        None => None,
+    };
+    if let Some(e) = err {
+        tracing::debug!(%method, %path, code = e.code.as_str(), request_id = %id, "request failed");
+        let status = resp.status();
+        let body = serde_json::to_vec(&e.body(&id)).unwrap_or_default();
+        let mut r = Response::new(Body::from(body));
+        *r.status_mut() = status;
+        r.headers_mut().insert(
+            header::CONTENT_TYPE,
+            HeaderValue::from_static("application/json"),
+        );
+        resp = r;
+    }
+    if let Ok(v) = HeaderValue::from_str(&id) {
+        resp.headers_mut().insert("x-request-id", v);
+    }
+    resp
+}
+
+fn from_status(status: StatusCode, text: String) -> Error {
+    let msg = if text.is_empty() {
+        status.canonical_reason().unwrap_or("error").to_string()
+    } else {
+        text
+    };
+    match status.as_u16() {
+        401 => Error::unauthenticated(msg),
+        403 => Error::forbidden(msg),
+        404 => Error::not_found(msg),
+        405 => Error::invalid(format!("method not allowed: {msg}")),
+        409 => Error::conflict(msg),
+        410 => Error::gone(msg),
+        413 => Error::invalid(format!("request body too large: {msg}")),
+        504 => Error::unknown_outcome(msg),
+        400..=499 => Error::invalid(msg),
+        _ => Error::unavailable(msg),
+    }
+}
+
+pub async fn fallback() -> ApiError {
+    ApiError(Error::not_found("no such route"))
+}
+
+// ───────────────────────────── request helpers ─────────────────────────────
+
+pub fn json_response<T: serde::Serialize>(status: StatusCode, body: &T) -> Response<Body> {
+    match serde_json::to_vec(body) {
+        Ok(b) => {
+            let mut r = Response::new(Body::from(b));
+            *r.status_mut() = status;
+            r.headers_mut().insert(
+                header::CONTENT_TYPE,
+                HeaderValue::from_static("application/json"),
+            );
+            r
+        }
+        Err(e) => ApiError(Error::internal(format!("encode: {e}"))).into_response(),
+    }
+}
+
+pub fn ok<T: serde::Serialize>(body: &T) -> ApiResult {
+    Ok(json_response(StatusCode::OK, body))
+}
+
+/// Parses a JSON body; an empty or malformed body is `invalid`.
+pub fn parse_body<T: serde::de::DeserializeOwned>(body: &[u8]) -> crate::Result<T> {
+    if body.iter().all(|b| b.is_ascii_whitespace()) {
+        return Err(Error::invalid("a JSON body is required"));
+    }
+    serde_json::from_slice(body).map_err(|e| Error::invalid(format!("json: {e}")))
+}
+
+/// Query string as a map (`axum::extract::Query` with our error shape).
+pub fn query_map(query: Option<&str>) -> HashMap<String, String> {
+    let mut m = HashMap::new();
+    for pair in query.unwrap_or("").split('&') {
+        if pair.is_empty() {
+            continue;
+        }
+        let (k, v) = pair.split_once('=').unwrap_or((pair, ""));
+        m.insert(percent_decode(k), percent_decode(v));
+    }
+    m
+}
+
+fn percent_decode(s: &str) -> String {
+    let b = s.as_bytes();
+    let mut out = Vec::with_capacity(b.len());
+    let mut i = 0;
+    while i < b.len() {
+        match b[i] {
+            b'+' => out.push(b' '),
+            b'%' if i + 2 < b.len() => {
+                let hex = b
+                    .get(i + 1..i + 3)
+                    .and_then(|h| std::str::from_utf8(h).ok());
+                match hex.and_then(|h| u8::from_str_radix(h, 16).ok()) {
+                    Some(v) => {
+                        out.push(v);
+                        i += 3;
+                        continue;
+                    }
+                    None => out.push(b'%'),
+                }
+            }
+            c => out.push(c),
+        }
+        i += 1;
+    }
+    String::from_utf8_lossy(&out).into_owned()
+}
+
+pub fn flag(q: &HashMap<String, String>, name: &str) -> bool {
+    matches!(
+        q.get(name).map(String::as_str),
+        Some("1") | Some("true") | Some("yes") | Some("")
+    )
+}
+
+/// `limit` and `page_token`, clamped to the configured maximum.
+pub fn page_request(
+    cfg: &crate::NodeConfig,
+    q: &HashMap<String, String>,
+) -> crate::Result<PageRequest> {
+    let limit = match q.get("limit") {
+        Some(s) => s
+            .parse::<u32>()
+            .map_err(|_| Error::invalid("limit must be a positive integer"))?,
+        None => cfg.page_limit_default,
+    };
+    let limit = limit.clamp(1, cfg.page_limit_max.max(1));
+    let page_token = q.get("page_token").filter(|s| !s.is_empty()).cloned();
+    if let Some(t) = &page_token {
+        if t.len() > 1024 {
+            return Err(Error::invalid("page_token too long"));
+        }
+    }
+    Ok(PageRequest {
+        limit: Some(limit),
+        page_token,
+    })
+}
+
+/// `If-Match: <n>` (quotes and `W/` tolerated).
+pub fn if_match(headers: &HeaderMap) -> crate::Result<Option<u64>> {
+    let Some(v) = headers.get(header::IF_MATCH) else {
+        return Ok(None);
+    };
+    let s = v
+        .to_str()
+        .map_err(|_| Error::invalid("If-Match is not text"))?
+        .trim()
+        .trim_start_matches("W/")
+        .trim_matches('"');
+    s.parse::<u64>()
+        .map(Some)
+        .map_err(|_| Error::invalid("If-Match must be a revision number"))
+}
+
+pub fn bearer(headers: &HeaderMap) -> crate::Result<Option<String>> {
+    let Some(v) = headers.get(header::AUTHORIZATION) else {
+        return Ok(None);
+    };
+    let s = v
+        .to_str()
+        .map_err(|_| Error::unauthenticated("malformed Authorization header"))?;
+    let token = s
+        .strip_prefix("Bearer ")
+        .or_else(|| s.strip_prefix("bearer "))
+        .ok_or_else(|| Error::unauthenticated("Authorization must be a Bearer token"))?
+        .trim();
+    if token.is_empty() || token.len() > 4096 {
+        return Err(Error::unauthenticated("malformed bearer token"));
+    }
+    Ok(Some(token.to_string()))
+}
+
+/// `Idempotency-Key` as replicated in the entry: key, the caller's token id, and SHA-256 of
+/// method, path and body.
+pub fn idempotency_key(
+    headers: &HeaderMap,
+    token: &TokenId,
+    method: &Method,
+    path: &str,
+    body: &[u8],
+) -> crate::Result<Option<IdempotencyKey>> {
+    let Some(v) = headers.get("idempotency-key") else {
+        return Ok(None);
+    };
+    let key = v
+        .to_str()
+        .map_err(|_| Error::invalid("Idempotency-Key is not text"))?
+        .trim();
+    if key.is_empty() || key.len() > 256 || key.chars().any(|c| c.is_control()) {
+        return Err(Error::invalid(
+            "Idempotency-Key must be 1 to 256 printable characters",
+        ));
+    }
+    let mut ctx = ring::digest::Context::new(&ring::digest::SHA256);
+    ctx.update(method.as_str().as_bytes());
+    ctx.update(b"\n");
+    ctx.update(path.as_bytes());
+    ctx.update(b"\n");
+    ctx.update(body);
+    Ok(Some(IdempotencyKey {
+        key: key.to_string(),
+        token: token.clone(),
+        request_hash: ctx.finish().as_ref().to_vec(),
+    }))
+}
+
+/// A second command of one write gets a key derived from the first, so a retry replays both.
+pub fn derived_key(k: &Option<IdempotencyKey>, suffix: &str) -> Option<IdempotencyKey> {
+    k.as_ref().map(|k| IdempotencyKey {
+        key: format!("{}#{suffix}", k.key),
+        token: k.token.clone(),
+        request_hash: k.request_hash.clone(),
+    })
+}
+
+/// Body of a request, read with a limit.
+pub async fn read_body(body: Body, limit: usize) -> crate::Result<Bytes> {
+    match Limited::new(body, limit).collect().await {
+        Ok(c) => Ok(c.to_bytes()),
+        Err(e) => Err(Error::invalid(format!(
+            "request body unreadable or too large: {e}"
+        ))),
+    }
+}
+
+/// Waits until the shutdown flag is set (or its sender is gone).
+pub async fn wait_shutdown(mut rx: tokio::sync::watch::Receiver<bool>) {
+    loop {
+        if *rx.borrow() {
+            return;
+        }
+        if rx.changed().await.is_err() {
+            return;
+        }
+    }
+}
+
+// ───────────────────────────── listeners ─────────────────────────────
+
+/// What the API knows about the connection a request arrived on.
+#[derive(Clone, Debug)]
+pub struct ConnInfo {
+    /// `None` on the Unix socket.
+    pub remote: Option<SocketAddr>,
+    /// The machine named by a verified cluster client certificate.
+    pub peer: Option<MachineId>,
+}
+
+impl ConnInfo {
+    pub fn is_local_socket(&self) -> bool {
+        self.remote.is_none()
+    }
+}
+
+impl<'a> axum::extract::connect_info::Connected<axum::serve::IncomingStream<'a, UnixSocketListener>>
+    for ConnInfo
+{
+    fn connect_info(stream: axum::serve::IncomingStream<'a, UnixSocketListener>) -> Self {
+        stream.remote_addr().clone()
+    }
+}
+
+impl<'a> axum::extract::connect_info::Connected<axum::serve::IncomingStream<'a, TlsListener>>
+    for ConnInfo
+{
+    fn connect_info(stream: axum::serve::IncomingStream<'a, TlsListener>) -> Self {
+        stream.remote_addr().clone()
+    }
+}
+
+/// `/run/nca/nca.sock`, mode `0600`.
+pub struct UnixSocketListener {
+    inner: tokio::net::UnixListener,
+}
+
+impl UnixSocketListener {
+    pub fn bind(path: &std::path::Path) -> crate::Result<UnixSocketListener> {
+        use std::os::unix::fs::PermissionsExt;
+        if let Some(dir) = path.parent() {
+            std::fs::create_dir_all(dir)?;
+        }
+        match std::fs::remove_file(path) {
+            Ok(()) => {}
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+            Err(e) => return Err(e.into()),
+        }
+        let inner = tokio::net::UnixListener::bind(path)?;
+        std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o600))?;
+        Ok(UnixSocketListener { inner })
+    }
+}
+
+impl axum::serve::Listener for UnixSocketListener {
+    type Io = tokio::net::UnixStream;
+    type Addr = ConnInfo;
+
+    async fn accept(&mut self) -> (Self::Io, Self::Addr) {
+        loop {
+            match self.inner.accept().await {
+                Ok((s, _)) => {
+                    return (
+                        s,
+                        ConnInfo {
+                            remote: None,
+                            peer: None,
+                        },
+                    );
+                }
+                Err(e) => {
+                    tracing::warn!(error = %e, "unix socket accept failed");
+                    tokio::time::sleep(Duration::from_millis(100)).await;
+                }
+            }
+        }
+    }
+
+    fn local_addr(&self) -> std::io::Result<Self::Addr> {
+        Ok(ConnInfo {
+            remote: None,
+            peer: None,
+        })
+    }
+}
+
+/// TLS 7400/tcp. Handshakes run in their own tasks (bounded), so a slow client never holds
+/// up the accept loop; the verified client certificate names the peer machine.
+pub struct TlsListener {
+    rx: mpsc::Receiver<(
+        tokio_rustls::server::TlsStream<tokio::net::TcpStream>,
+        ConnInfo,
+    )>,
+    local: SocketAddr,
+}
+
+impl TlsListener {
+    pub async fn bind(
+        addr: SocketAddr,
+        server: Arc<rustls::ServerConfig>,
+        shutdown: tokio::sync::watch::Receiver<bool>,
+    ) -> crate::Result<TlsListener> {
+        let tcp = tokio::net::TcpListener::bind(addr).await?;
+        let local = tcp.local_addr()?;
+        let (tx, rx) = mpsc::channel(256);
+        let acceptor = tokio_rustls::TlsAcceptor::from(server);
+        let permits = Arc::new(tokio::sync::Semaphore::new(MAX_PENDING_HANDSHAKES));
+        tokio::spawn(async move {
+            let stop = wait_shutdown(shutdown);
+            tokio::pin!(stop);
+            loop {
+                let accepted = tokio::select! {
+                    _ = &mut stop => return,
+                    a = tcp.accept() => a,
+                };
+                let (sock, remote) = match accepted {
+                    Ok(x) => x,
+                    Err(e) => {
+                        tracing::warn!(error = %e, "tcp accept failed");
+                        tokio::time::sleep(Duration::from_millis(100)).await;
+                        continue;
+                    }
+                };
+                let Ok(permit) = permits.clone().try_acquire_owned() else {
+                    continue; // too many handshakes in flight: drop the connection
+                };
+                let _ = sock.set_nodelay(true);
+                let acceptor = acceptor.clone();
+                let tx = tx.clone();
+                tokio::spawn(async move {
+                    let _permit = permit;
+                    let stream = match tokio::time::timeout(
+                        HANDSHAKE_TIMEOUT,
+                        acceptor.accept(sock),
+                    )
+                    .await
+                    {
+                        Ok(Ok(s)) => s,
+                        _ => return,
+                    };
+                    let peer = stream
+                        .get_ref()
+                        .1
+                        .peer_certificates()
+                        .and_then(|c| c.first())
+                        .and_then(|der| crate::auth::PeerTls::peer_machine(der.as_ref()).ok());
+                    let info = ConnInfo {
+                        remote: Some(remote),
+                        peer,
+                    };
+                    let _ = tx.send((stream, info)).await;
+                });
+            }
+        });
+        Ok(TlsListener { rx, local })
+    }
+}
+
+impl axum::serve::Listener for TlsListener {
+    type Io = tokio_rustls::server::TlsStream<tokio::net::TcpStream>;
+    type Addr = ConnInfo;
+
+    async fn accept(&mut self) -> (Self::Io, Self::Addr) {
+        match self.rx.recv().await {
+            Some(x) => x,
+            // The accept loop stopped (shutdown): never yield another connection.
+            None => std::future::pending().await,
+        }
+    }
+
+    fn local_addr(&self) -> std::io::Result<Self::Addr> {
+        Ok(ConnInfo {
+            remote: Some(self.local),
+            peer: None,
+        })
+    }
+}
+
+// ───────────────────────────── outbound HTTP/1.1 ─────────────────────────────
+
+/// TLS for an outbound call: the config and the name to verify.
+pub type ClientTls = (
+    Arc<rustls::ClientConfig>,
+    rustls::pki_types::ServerName<'static>,
+);
+
+/// One HTTP/1.1 request on a fresh connection; returns once the response head arrived.
+/// `timeout` bounds connect, handshake and the wait for the head; the body is the caller's.
+pub async fn send(
+    addr: SocketAddr,
+    tls: Option<ClientTls>,
+    req: Request<Full<Bytes>>,
+    timeout: Duration,
+) -> crate::Result<Response<hyper::body::Incoming>> {
+    let fut = async move {
+        let tcp = tokio::time::timeout(
+            CONNECT_TIMEOUT.min(timeout),
+            tokio::net::TcpStream::connect(addr),
+        )
+        .await
+        .map_err(|_| Error::unavailable(format!("connect to {addr} timed out")))?
+        .map_err(|e| Error::unavailable(format!("connect to {addr}: {e}")))?;
+        let _ = tcp.set_nodelay(true);
+        match tls {
+            Some((cfg, name)) => {
+                let s = tokio_rustls::TlsConnector::from(cfg)
+                    .connect(name, tcp)
+                    .await
+                    .map_err(|e| Error::unavailable(format!("tls to {addr}: {e}")))?;
+                over(s, req).await
+            }
+            None => over(tcp, req).await,
+        }
+    };
+    tokio::time::timeout(timeout, fut)
+        .await
+        .map_err(|_| Error::unavailable(format!("request to {addr} timed out")))?
+}
+
+async fn over<I>(io: I, req: Request<Full<Bytes>>) -> crate::Result<Response<hyper::body::Incoming>>
+where
+    I: AsyncRead + AsyncWrite + Unpin + Send + 'static,
+{
+    let (mut sender, conn) =
+        hyper::client::conn::http1::handshake(hyper_util::rt::TokioIo::new(io)).await?;
+    tokio::spawn(async move {
+        let _ = conn.await;
+    });
+    Ok(sender.send_request(req).await?)
+}
+
+/// Reads a whole response body with a limit and a timeout.
+pub async fn collect(
+    resp: Response<hyper::body::Incoming>,
+    timeout: Duration,
+) -> crate::Result<(StatusCode, Bytes)> {
+    let status = resp.status();
+    let body = tokio::time::timeout(
+        timeout,
+        Limited::new(resp.into_body(), RESPONSE_LIMIT).collect(),
+    )
+    .await
+    .map_err(|_| Error::unavailable("response body timed out"))?
+    .map_err(|e| Error::unavailable(format!("response body: {e}")))?;
+    Ok((status, body.to_bytes()))
+}
+
+/// Decodes a peer's JSON answer, turning its error body back into an [`Error`].
+pub fn decode_peer<T: serde::de::DeserializeOwned>(
+    status: StatusCode,
+    body: &[u8],
+) -> crate::Result<T> {
+    if status.is_success() {
+        return serde_json::from_slice(body)
+            .map_err(|e| Error::unavailable(format!("peer answer: {e}")));
+    }
+    match serde_json::from_slice::<crate::error::ErrorBody>(body) {
+        Ok(b) => Err(Error::new(b.error.code, b.error.message)),
+        Err(_) => Err(from_status(status, String::new())),
+    }
+}
+
+/// Client TLS to a peer machine: its certificate names its advertise IP.
+pub fn peer_tls(cluster: &crate::NodeCluster, addr: SocketAddr) -> crate::Result<ClientTls> {
+    let tls = crate::auth::PeerTls::new(&cluster.identity)?;
+    Ok((
+        tls.client,
+        rustls::pki_types::ServerName::IpAddress(addr.ip().into()),
+    ))
+}
+
+/// Relays a peer's response (status, headers that matter, streaming body).
+pub fn relay(resp: Response<hyper::body::Incoming>) -> Response<Body> {
+    let (parts, body) = resp.into_parts();
+    let mut r = Response::new(Body::new(body));
+    *r.status_mut() = parts.status;
+    for name in [header::CONTENT_TYPE, header::ETAG] {
+        if let Some(v) = parts.headers.get(&name) {
+            r.headers_mut().insert(name, v.clone());
+        }
+    }
+    r.extensions_mut().insert(Relayed);
+    r
+}
+
+/// Who is calling, set by the admin middleware.
+#[derive(Clone, Debug)]
+pub struct Caller(pub crate::auth::Principal);
+
+impl Caller {
+    /// The token id recorded with idempotency keys (`local` for the Unix socket).
+    pub fn token_id(&self) -> TokenId {
+        match &self.0 {
+            crate::auth::Principal::Token { id, .. } => id.clone(),
+            crate::auth::Principal::Local => TokenId("local".into()),
+            crate::auth::Principal::Machine(m) => TokenId(format!("machine:{m}")),
+        }
+    }
+}
+
+impl<S: Send + Sync> FromRequestParts<S> for Caller {
+    type Rejection = ApiError;
+    async fn from_request_parts(
+        parts: &mut axum::http::request::Parts,
+        _state: &S,
+    ) -> Result<Self, Self::Rejection> {
+        parts
+            .extensions
+            .get::<Caller>()
+            .cloned()
+            .ok_or_else(|| ApiError(Error::unauthenticated("no caller")))
+    }
+}
+
+pub fn code_status(code: ErrorCode) -> StatusCode {
+    StatusCode::from_u16(code.http_status()).unwrap_or(StatusCode::SERVICE_UNAVAILABLE)
+}
