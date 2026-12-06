@@ -2,12 +2,17 @@ name: daemon operations review
 
 on:
   workflow_call:
+    inputs:
+      wave:
+        type: string
+        default: baseline
 
 permissions:
   contents: read
 
 jobs:
   operations:
+    if: inputs.wave == 'baseline'
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     strategy:
@@ -94,3 +99,70 @@ jobs:
           name: daemon-ops-${{ matrix.suite }}
           path: ${{ runner.temp }}/daemon-ops/
           if-no-files-found: error
+
+  scale-admin:
+    if: inputs.wave == 'scale'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        include:
+          - seed: 1201
+            mode: candidate
+          - seed: 1307
+            mode: candidate
+          - seed: 1723
+            mode: candidate
+          - seed: 1201
+            mode: delay
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install pinned Rust
+        run: |
+          channel=$(sed -n 's/^channel *= *"\(.*\)"/\1/p' rust-toolchain.toml)
+          rustup toolchain install "$channel" --profile minimal
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: daemon
+      - name: Build optimized SCA-007 test
+        working-directory: daemon
+        run: |
+          set -o pipefail
+          mkdir -p "$RUNNER_TEMP/sca007"
+          executable=$(cargo test --locked --features integration-faults --test sca007_admin_churn \
+            --no-run --message-format=json-render-diagnostics |
+            jq -r 'select(.reason == "compiler-artifact" and .target.name == "sca007_admin_churn" and .executable != null) | .executable')
+          test -x "$executable"
+          printf 'SCA007_EXECUTABLE=%s\n' "$executable" >> "$GITHUB_ENV"
+      - name: Run SCA-007 on four pinned CPUs
+        env:
+          NCA_SCA007_SEED: ${{ matrix.seed }}
+          NCA_SCA007_MODE: ${{ matrix.mode }}
+        run: |
+          set -o pipefail
+          ulimit -n 65536
+          cpus=$(python3 -c 'import os; cpus=sorted(os.sched_getaffinity(0)); assert len(cpus)>=4; print(",".join(map(str,cpus[:4])))')
+          {
+            git rev-parse HEAD
+            rustc --version
+            lscpu | awk -F: '$1 ~ /^(Architecture|CPU\(s\)|On-line CPU\(s\) list|Thread\(s\) per core|Core\(s\) per socket|Socket\(s\))$/'
+            printf 'cpus=%s\n' "$cpus"
+            for limit in cpu.max cpuset.cpus.effective memory.max; do
+              printf '%s: ' "$limit"
+              cat "/sys/fs/cgroup/$limit"
+            done
+            sha256sum "$SCA007_EXECUTABLE"
+            printf 'seed=%s mode=%s command=timeout 1800 taskset -c %s sca007_admin_churn --ignored --exact sca007 --nocapture --test-threads=1\n' "$NCA_SCA007_SEED" "$NCA_SCA007_MODE" "$cpus"
+          } | tee "$RUNNER_TEMP/sca007/runner.log"
+          /usr/bin/time -v timeout 1800 taskset -c "$cpus" "$SCA007_EXECUTABLE" \
+            --ignored --exact sca007 --nocapture --test-threads=1 \
+            2>&1 | tee "$RUNNER_TEMP/sca007/sca007.log"
+      - name: Upload SCA-007 timings
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sca007-${{ matrix.seed }}-${{ matrix.mode }}
+          path: ${{ runner.temp }}/sca007/
+          if-no-files-found: warn
