@@ -1792,7 +1792,7 @@ async fn child_sub(
             ok(&json!({"items": items, "next_page_token": p.next_page_token}))
         }
         ("jobs", "runs") => ok(&page_json(&v.state.job_runs(&app, Some(&name), &page)?)),
-        ("jobs", "logs") => Err(Error::unavailable("job run logs are not shipped in 1.0.0").into()),
+        ("jobs", "logs") => job_run_logs(&ctx, &v, &app, &name, &r).await,
         _ => Err(Error::not_found(format!("no route {kind}/{name}/{sub}")).into()),
     }
 }
@@ -1922,6 +1922,49 @@ async fn instance_exec(
     let path = format!("/peer/v1/instances/{app}/{pod}/{}/exec", instance.ordinal);
     let bytes = serde_json::to_vec(&json!({"command": body.command})).map_err(Error::internal)?;
     peer_call(&ctx, &v, addr, Method::POST, &path, Bytes::from(bytes)).await
+}
+
+/// `GET /v1/apps/{app}/jobs/{run}/logs[?attempt=N][&follow=1]` (`run.logs()`): proxied to the
+/// machine of the attempt (the latest unless named), which answers from the container or
+/// from the end of the log it kept when the container was removed.
+async fn job_run_logs(ctx: &ApiContext, v: &Voter<'_>, app: &str, run: &str, r: &Req) -> ApiResult {
+    let (job, latest) = v
+        .state
+        .job_run(app, run)?
+        .ok_or_else(|| Error::not_found(format!("job run {app}/{run} not found")))?;
+    let attempt = match r.q.get("attempt") {
+        Some(a) => a
+            .parse::<u32>()
+            .map_err(|_| Error::invalid(format!("bad attempt {a:?}")))?,
+        None => latest.attempt,
+    };
+    let machine = v
+        .state
+        .job_attempt_machine(run, attempt)?
+        .ok_or_else(|| Error::not_found(format!("run {run} has no attempt {attempt}")))?
+        .ok_or_else(|| Error::not_found(format!("attempt {attempt} of {run} was never placed")))?;
+    let rec = v.state.machine(machine)?.ok_or_else(|| {
+        Error::not_found(format!(
+            "machine {machine} was removed: the logs of attempt {attempt} of {run} went with it"
+        ))
+    })?;
+    // The attempt's instance, named as `state::alloc::job_instance` names it.
+    let instance = InstanceId::new(app, format!("{job}.{run}"), attempt);
+    let follow = flag(&r.q, "follow");
+    if machine == v.cluster.identity.machine && ctx.machine.is_some() {
+        return super::peer::local_job_logs(ctx, &instance, follow).await;
+    }
+    if !rec.reachable {
+        return Err(Error::unavailable(format!("machine {machine} is unreachable")).into());
+    }
+    let path = format!(
+        "/peer/v1/jobs/{}/{}/{}/logs{}",
+        instance.app,
+        instance.pod,
+        instance.ordinal,
+        if follow { "?follow=1" } else { "" }
+    );
+    peer_call(ctx, v, rec.info.advertise, Method::GET, &path, Bytes::new()).await
 }
 
 async fn peer_call(

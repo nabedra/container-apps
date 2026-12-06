@@ -503,6 +503,11 @@ async fn execute(
                         }
                     }
                 }
+                // A job attempt's log outlives its container (bounded; best effort, and its
+                // status was reported before the allocation was released).
+                if let Some(k) = key.as_ref().filter(|k| super::joblogs::is_job(&k.instance)) {
+                    super::joblogs::capture(ctx.runtime.as_ref(), &ctx.cfg, &id, &k.instance).await;
+                }
                 match ctx.runtime.remove(&id).await {
                     Ok(()) => {
                         removed_any = true;

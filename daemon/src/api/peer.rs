@@ -32,6 +32,7 @@ pub fn routes(ctx: ApiContext) -> Router {
         .route("/peer/v1/propose", post(propose))
         .route("/peer/v1/instances/{app}/{pod}/{n}/logs", get(logs))
         .route("/peer/v1/instances/{app}/{pod}/{n}/exec", post(exec))
+        .route("/peer/v1/jobs/{app}/{pod}/{n}/logs", get(job_logs))
         .nest_service("/peer/v1/admin", super::admin::routes(ctx.clone()))
         .route_layer(axum::middleware::from_fn_with_state(ctx.clone(), peer_auth))
         .layer(DefaultBodyLimit::max(http::ADMIN_BODY_LIMIT))
@@ -323,6 +324,37 @@ pub async fn local_logs(ctx: &ApiContext, instance: &InstanceId, follow: bool) -
         .as_ref()
         .ok_or_else(|| Error::unavailable("this daemon runs no workloads"))?;
     let stream = crate::machine::logs(m, instance, follow).await?;
+    let mut r = Response::new(Body::from_stream(stream));
+    r.headers_mut().insert(
+        header::CONTENT_TYPE,
+        HeaderValue::from_static("text/plain; charset=utf-8"),
+    );
+    Ok(r)
+}
+
+/// `GET /peer/v1/jobs/{app}/{job}.{run}/{attempt}/logs`: a job attempt's log on this machine,
+/// from its container while it exists, else the end kept when it was removed.
+async fn job_logs(
+    State(ctx): State<ApiContext>,
+    me: Option<axum::Extension<PeerMachine>>,
+    Path((app, pod, n)): Path<(String, String, String)>,
+    RawQuery(q): RawQuery,
+) -> ApiResult {
+    caller(me)?;
+    let attempt = n
+        .parse::<u32>()
+        .map_err(|_| Error::invalid(format!("bad attempt {n:?}")))?;
+    let follow = http::flag(&query_map(q.as_deref()), "follow");
+    local_job_logs(&ctx, &InstanceId::new(&app, &pod, attempt), follow).await
+}
+
+/// A job attempt's log on this machine (see [`crate::machine::joblogs::stream`]).
+pub async fn local_job_logs(ctx: &ApiContext, instance: &InstanceId, follow: bool) -> ApiResult {
+    let m = ctx
+        .machine
+        .as_ref()
+        .ok_or_else(|| Error::unavailable("this daemon runs no workloads"))?;
+    let stream = crate::machine::joblogs::stream(m, instance, follow).await?;
     let mut r = Response::new(Body::from_stream(stream));
     r.headers_mut().insert(
         header::CONTENT_TYPE,
