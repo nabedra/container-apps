@@ -11,10 +11,10 @@ schema = "nabedra.tla-tools/1"
 image = "eclipse-temurin:21-jre@sha256:d77e090ae1f6970c047b443c6f0a6c1358b0426d44432bb5a7753408cd43de0d"
 
 [tlc]
-# v1.8.0 "The Clarke release", a pre-release published 2026-11-19. v1.7.4 has no -dumpTrace.
+# v1.8.0 "The Clarke release", pinned to one release asset ID because the prerelease download can roll.
 version = "1.8.0"
-url = "https://github.com/tlaplus/tlaplus/releases/download/v1.8.0/tla2tools.jar"
-sha256 = "05d7411488abe0abaa2a9f6c8cbb2a1cfa5003e25775b3b8e4c80999bb32f63e"
+url = "https://api.github.com/repos/tlaplus/tlaplus/releases/assets/839645666"
+sha256 = "28db9aefb82351b746c3d87cfab58a9c82ae704ebcc9ee7544b79e68462d6f1b"
 
 [community_modules]
 # Json (ndJsonDeserialize) and IOUtils (IOEnv) for trace validation.

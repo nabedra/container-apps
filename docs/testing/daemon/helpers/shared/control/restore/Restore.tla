@@ -6,11 +6,11 @@ VARIABLE s
 vars == <<s>>
 OldVoters == {oldLeader,lostVoterA,lostVoterB}
 OldNodes == OldVoters \cup {oldMember}
-Faults == {"quorumLoss", "restore", "damagedBackup", "forcedRemoval"}
+Faults == {"quorumLoss", "restore", "damagedBackup", "forcedRemoval", "diskFull"}
 Available(f) == s.faults[f] < FaultBudget
 
 Init ==
-    s = [logIndex |-> 1, dbIndex |-> 1, inTransaction |-> FALSE, backupIndex |-> 0,
+    s = [logIndex |-> 1, dbIndex |-> 1, inTransaction |-> FALSE, backupIndex |-> 0, backupLogIndex |-> 0, diskBlocked |-> FALSE,
          fileKind |-> "missing", epoch |-> 1, voters |-> OldVoters, alive |-> OldNodes,
          enrolled |-> OldNodes, reachable |-> OldNodes, removed |-> {}, electionVotes |-> {},
          cachedEpoch |-> [n \in Nodes |-> 1], acceptedOld |-> {}, rejectedOld |-> {},
@@ -21,6 +21,7 @@ Init ==
 TypeOK ==
     /\ s.logIndex \in 1..3 /\ s.dbIndex \in 1..3 /\ s.backupIndex \in 0..3 /\ s.restoredFrom \in 0..3
     /\ s.epoch \in 1..2 /\ s.fileKind \in {"missing","valid","damaged"}
+    /\ s.backupLogIndex \in 0..3 /\ s.diskBlocked \in BOOLEAN
     /\ s.inTransaction \in BOOLEAN /\ s.voters \subseteq Nodes /\ s.alive \subseteq Nodes
     /\ s.enrolled \subseteq Nodes /\ s.reachable \subseteq Nodes /\ s.removed \subseteq Nodes
     /\ s.electionVotes \subseteq Nodes /\ s.cachedEpoch \in [Nodes -> 1..2]
@@ -34,14 +35,20 @@ CommitWrite(c) ==
     /\ IF s.epoch = 1 THEN Cardinality(s.alive \cap s.voters) >= 2 ELSE s.serving
     /\ s' = [s EXCEPT !.logIndex = @ + 1]
 BeginApply ==
-    /\ ~s.inTransaction /\ s.dbIndex < s.logIndex
+    /\ ~s.inTransaction /\ ~s.diskBlocked /\ s.dbIndex < s.logIndex
     /\ s' = [s EXCEPT !.inTransaction = TRUE]
 ApplyTransaction ==
     /\ s.inTransaction
     /\ s' = [s EXCEPT !.dbIndex = @ + 1, !.inTransaction = FALSE]
 Backup(c) ==
     /\ c = operator /\ s.epoch = 1 /\ s.fileKind = "missing"
-    /\ s' = [s EXCEPT !.backupIndex = s.dbIndex, !.fileKind = "valid"]
+    /\ s' = [s EXCEPT !.backupIndex = s.dbIndex, !.backupLogIndex = s.logIndex, !.fileKind = "valid"]
+DiskFullDuringApply ==
+    /\ s.epoch = 1 /\ s.inTransaction /\ Available("diskFull")
+    /\ s' = [s EXCEPT !.inTransaction = FALSE, !.diskBlocked = TRUE, !.faults["diskFull"] = @ + 1]
+RecoverDisk ==
+    /\ s.diskBlocked
+    /\ s' = [s EXCEPT !.diskBlocked = FALSE]
 CorruptBackup ==
     /\ s.fileKind = "valid" /\ Available("damagedBackup")
     /\ s' = [s EXCEPT !.fileKind = "damaged", !.faults["damagedBackup"] = @ + 1]
@@ -53,7 +60,7 @@ InitRestore(c) ==
     /\ c = operator /\ Available("restore") /\ s.epoch = 1
     /\ Cardinality(s.alive \cap s.voters) < 2 /\ s.fileKind = "valid"
     /\ s' = [s EXCEPT !.logIndex = s.backupIndex, !.dbIndex = s.backupIndex,
-         !.inTransaction = FALSE, !.epoch = 2, !.voters = {fresh}, !.enrolled = {fresh},
+         !.inTransaction = FALSE, !.diskBlocked = FALSE, !.epoch = 2, !.voters = {fresh}, !.enrolled = {fresh},
          !.alive = @ \cup {fresh}, !.cachedEpoch[fresh] = 2, !.restoredFrom = s.backupIndex,
          !.reachable = IF Mutant = "restore_keeps_old_reachable" THEN @ \cup {fresh} ELSE {fresh},
          !.timeout = FALSE, !.faults["restore"] = @ + 1]
@@ -71,7 +78,7 @@ StartStateless ==
     /\ s' = [s EXCEPT !.ready = TRUE]
 ApplyForceRemove(c,n) ==
     /\ c = operator /\ Available("forcedRemoval") /\ n \in OldNodes
-    /\ n \notin s.removed /\ (n \notin s.alive \/ (s.epoch = 2 /\ n \notin s.enrolled))
+    /\ n \notin s.removed /\ s.serving /\ n \notin s.enrolled
     /\ s' = [s EXCEPT !.removed = @ \cup {n}, !.voters = @ \ {n},
                 !.oldContainer = IF n = oldMember THEN FALSE ELSE @,
                 !.faults["forcedRemoval"] = @ + 1]
@@ -100,6 +107,7 @@ Next ==
     \/ \E n \in Nodes : Reenrol(n) \/ ApplyPeerView(n)
                     \/ \E k \in {"vote","append"} : HandleConsensus(n,k)
     \/ BeginApply \/ ApplyTransaction \/ CorruptBackup \/ LoseVoterQuorum
+    \/ DiskFullDuringApply \/ RecoverDisk
     \/ ElectRestoredVoter \/ RescheduleTimeout \/ AllocateStateless \/ StartStateless
     \/ StartStatefulElsewhere \/ UNCHANGED vars
 Spec == Init /\ [][Next]_vars
@@ -112,7 +120,8 @@ REC028_RestoreFencesOldCluster ==
     /\ s.acceptedOld = {} /\ s.electionVotes = {} /\ ~(s.oldContainer /\ s.newContainer)
     /\ \A n \in OldNodes \ s.enrolled : s.cachedEpoch[n] = 1
 RestoreToOlderCommittedIndex ==
-    s.epoch = 2 /\ s.restoredFrom = 1 /\ s.serving /\ s.ready /\
+    s.epoch = 2 /\ s.restoredFrom < s.backupLogIndex /\ s.serving /\ s.ready /\
+    s.faults["diskFull"] = 1 /\
     s.faults["quorumLoss"] = 1 /\ s.faults["forcedRemoval"] = 1 /\ {"vote","append","view"} \subseteq s.rejectedOld
 NotRestoreToOlderCommittedIndex == ~RestoreToOlderCommittedIndex
 =============================================================================

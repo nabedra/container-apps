@@ -1,6 +1,6 @@
 ------------------------------- MODULE Admin -------------------------------
 EXTENDS Naturals, FiniteSets, Sequences
-CONSTANTS n1, n2, n3, c1, c2, Nodes, Clients, Mode, FaultBudget, Mutant
+CONSTANTS n1, n2, n3, c1, c2, Nodes, Clients, Mode, Profile, FaultBudget, Mutant
 VARIABLE s
 vars == <<s>>
 Faults == {"duplicate", "leaderChange", "leaderCrash", "lost", "relayDelay", "partition", "quorumLoss"}
@@ -21,7 +21,7 @@ Init ==
          leader |-> n1, online |-> TRUE, quorum |-> TRUE, mem |-> Absent, stored |-> Absent,
          historical |-> <<>>, heldApply |-> {}, before |-> [r \in Clients |-> 0], seen |-> [n \in Nodes |-> 0],
          reads |-> [r \in Clients |-> FALSE], staleRead |-> FALSE, dedupFailure |-> FALSE,
-         everProposed |-> {}, earlySuccess |-> FALSE, faults |-> [f \in Faults |-> 0]]
+         everProposed |-> {}, faults |-> [f \in Faults |-> 0]]
 
 TypeOK ==
     /\ Mode \in ValidModes /\ s.phase \in [Clients -> Phases] /\ s.pending \subseteq Request
@@ -31,7 +31,7 @@ TypeOK ==
     /\ s.version \in 0..6 /\ s.revision \in 0..5 /\ s.generation \in 0..1
     /\ s.value \in Clients /\ s.online \in BOOLEAN /\ s.quorum \in BOOLEAN
     /\ s.everProposed \subseteq Clients /\ s.heldApply \subseteq Nodes /\ s.seen \in [Nodes -> 0..5]
-    /\ s.staleRead \in BOOLEAN /\ s.earlySuccess \in BOOLEAN /\ s.dedupFailure \in BOOLEAN
+    /\ s.staleRead \in BOOLEAN /\ s.dedupFailure \in BOOLEAN
     /\ s.faults \in [Faults -> 0..FaultBudget]
 
 Available(f) == s.faults[f] < FaultBudget
@@ -54,7 +54,7 @@ ApplyScale ==
     /\ s' = [s EXCEPT !.version = @ + 1, !.generation = 1]
 ApplyAdminCommand(p, keep) ==
     /\ s.quorum /\ s.online /\ s.revision < 5
-    /\ keep => Available("duplicate")
+    /\ keep => (Mode # "write" /\ Available("duplicate"))
     /\ LET r == p.r
            table == IF Mutant = "keys_in_leader_memory" THEN s.mem ELSE s.stored
            keyCheck == IF Mutant = "key_checked_in_handler" THEN ~p.prechecked
@@ -84,39 +84,40 @@ ApplyOnEndpoint(n) ==
     /\ s.seen[n] < s.revision /\ n \notin s.heldApply
     /\ s' = [s EXCEPT !.seen[n] = @ + 1]
 RelayReply(r) ==
-    /\ s.phase[r] = "submitted" /\ s.replies[r].reply # "none"
-    /\ s.replies[r].reply = "success" =>
-           (s.seen[s.endpoint[r]] >= s.replies[r].revision \/ Mutant = "relay_answers_before_local_apply")
-    /\ s' = [s EXCEPT !.phase[r] = "answered"]
-AcknowledgeAppended(p) ==
-    /\ Mutant = "success_before_commit" /\ s.phase[p.r] = "submitted"
-    /\ s.replies[p.r].reply = "none"
-    /\ s' = [s EXCEPT !.phase[p.r] = "answered", !.earlySuccess = TRUE]
+    /\ s.phase[r] = "submitted"
+    /\ LET early == Mutant = "success_before_commit" /\ s.replies[r].reply = "none"
+                    /\ \E p \in s.pending : p.r = r
+           reply == IF early THEN [reply |-> "success", id |-> r, revision |-> s.revision + 1]
+                    ELSE s.replies[r]
+       IN /\ reply.reply # "none"
+          /\ reply.reply = "success" =>
+               (early \/ s.seen[s.endpoint[r]] >= reply.revision \/ Mutant = "relay_answers_before_local_apply")
+          /\ s' = [s EXCEPT !.phase[r] = "answered", !.replies[r] = reply]
 ReadSameEndpoint(r) ==
     /\ s.phase[r] = "answered" /\ s.replies[r].reply = "success" /\ ~s.reads[r]
     /\ s' = [s EXCEPT !.reads[r] = TRUE,
                 !.staleRead = @ \/ s.seen[s.endpoint[r]] < s.replies[r].revision]
 DelayLocalApply(n) ==
-    /\ Mode = "write" /\ s.seen[n] < s.revision /\ Available("relayDelay")
+    /\ Profile = "relay" /\ s.seen[n] < s.revision /\ Available("relayDelay")
     /\ s' = [s EXCEPT !.heldApply = {n}, !.faults["relayDelay"] = @ + 1]
 ResumeLocalApply ==
     /\ s.heldApply # {} /\ s' = [s EXCEPT !.heldApply = {}]
 LoseReplyOrTimeout(r) ==
-    /\ s.phase[r] = "submitted" /\ Available("lost")
+    /\ s.phase[r] = "submitted" /\ Profile # "relay" /\ Available("lost")
     /\ s' = [s EXCEPT !.phase[r] = "answered", !.faults["lost"] = @ + 1,
                 !.replies[r] = [Absent EXCEPT !.reply =
                     IF Mutant = "unavailable_on_propose_timeout" THEN "unavailable" ELSE "unknown"]]
 ChangeLeader(n) ==
-    /\ n # s.leader /\ Available("leaderChange")
+    /\ n # s.leader /\ Profile # "relay" /\ Available("leaderChange")
     /\ s' = [s EXCEPT !.leader = n, !.faults["leaderChange"] = @ + 1,
                 !.mem = Absent, !.online = TRUE]
 CrashLeader ==
-    /\ Mode = "write" /\ s.online /\ Available("leaderCrash")
+    /\ Profile = "timeout" /\ s.online /\ Available("leaderCrash")
     /\ s' = [s EXCEPT !.online = FALSE, !.mem = Absent, !.faults["leaderCrash"] = @ + 1]
 Partition ==
-    /\ Mode = "write" /\ Available("partition") /\ s' = [s EXCEPT !.online = FALSE, !.faults["partition"] = @ + 1]
+    /\ Profile = "timeout" /\ Available("partition") /\ s' = [s EXCEPT !.online = FALSE, !.faults["partition"] = @ + 1]
 LoseQuorum ==
-    /\ Mode = "write" /\ Available("quorumLoss") /\ s' = [s EXCEPT !.quorum = FALSE, !.faults["quorumLoss"] = @ + 1]
+    /\ Profile = "timeout" /\ Available("quorumLoss") /\ s' = [s EXCEPT !.quorum = FALSE, !.faults["quorumLoss"] = @ + 1]
 Heal ==
     /\ ~s.online \/ ~s.quorum
     /\ s' = [s EXCEPT !.online = TRUE, !.quorum = TRUE]
@@ -124,7 +125,7 @@ Heal ==
 Next ==
     \/ \E r \in Clients : (\E n \in Nodes : ReadETagThenSend(r,n)) \/ RejectBeforeForward(r)
                         \/ RelayReply(r) \/ ReadSameEndpoint(r) \/ LoseReplyOrTimeout(r)
-    \/ \E p \in s.pending : (\E keep \in BOOLEAN : ApplyAdminCommand(p,keep)) \/ AcknowledgeAppended(p)
+    \/ \E p \in s.pending : (\E keep \in BOOLEAN : ApplyAdminCommand(p,keep))
     \/ \E n \in Nodes : ApplyOnEndpoint(n) \/ ChangeLeader(n) \/ DelayLocalApply(n)
     \/ ApplyScale \/ CrashLeader \/ Partition \/ LoseQuorum \/ Heal \/ ResumeLocalApply \/ UNCHANGED vars
 Spec == Init /\ [][Next]_vars
@@ -133,7 +134,6 @@ CON004_OneWinnerPerVersion == Len(s.historical) <= 1
 CON005_OneCreatePerName ==
     Len(s.historical) <= 1 /\ (Len(s.historical) = 1 => s.value = s.historical[1])
 COO004_WritesLinearizable ==
-    /\ ~s.earlySuccess
     /\ \A r \in Clients : Cardinality({i \in DOMAIN s.historical : s.historical[i] = r}) <= 1
     /\ \A r \in Clients : s.phase[r] = "answered" /\ s.replies[r].reply = "success" =>
          LET index == s.replies[r].revision IN

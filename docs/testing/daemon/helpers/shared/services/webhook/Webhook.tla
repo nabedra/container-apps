@@ -27,6 +27,7 @@ CONSTANTS
     MaxDeposed,        \* fault budget: the leader is deposed and has not noticed
     MaxReceiverDown,   \* fault budget: a receiver goes down
     MaxLostAcks,       \* fault budget: the receiver accepted, the leader saw a failure
+    ReplayBarrier,     \* proposed: require new-leader replay before accepting a surviving AckWebhook
     KeepBoundary,      \* treat the event at the lowest cursor as retained
     Retention,         \* workload: the leader's retention pass trims the log
     Watching,          \* workload: the watchers poll (FALSE: no watcher connects)
@@ -154,7 +155,7 @@ LeaderCrash ==
         /\ props' = IF drop THEN {} ELSE props
         /\ resendDue' = resendDue \cup
              {<<h,cursor[h]+1>> : h \in {k \in Webhooks :
-                drop /\ cursor[k] < nEvents /\ \E i \in Ids : <<cursor[k]+1,i>> \in recv[k]}}
+                cursor[k] < nEvents /\ \E i \in Ids : <<cursor[k]+1,i>> \in recv[k]}}
     /\ UNCHANGED <<nEvents, first, cursor, dead, clientVars, deposed, downs, lostAcks, resent>>
 
 \* Fault: the leader is deposed and keeps delivering from its stale state.
@@ -191,7 +192,7 @@ TrimBound ==
 
 \* The leader's retention pass commits a trim; apply removes 1..upto.
 TrimLog ==
-    /\ Retention
+    /\ Retention /\ Mutant # "retention_never_trims"
     /\ leader # NoLeader
     /\ \E upto \in first..TrimBound : first' = upto + 1
     /\ UNCHANGED <<leader, nEvents, cursor, dead, props, workerVars, clientVars, faultVars>>
@@ -270,6 +271,8 @@ SendLostAck(m, h) ==
 \* apply(AckWebhook): the cursor only moves forward; a dead letter is
 \* committed in the same entry as the cursor that passes it.
 ApplyAck(p) ==
+    /\ leader # NoLeader
+    /\ ~ReplayBarrier \/ <<p.h,p.c>> \notin resendDue \/ <<p.h,p.c>> \in resent
     /\ props' = props \ {p}
     /\ cursor' = [cursor EXCEPT ![p.h] =
                     IF Mutant = "ack_overwrites" THEN p.c ELSE Max(@, p.c)]
@@ -322,6 +325,13 @@ Done ==
     /\ \A h \in Webhooks : cursor[h] = NumEvents
     /\ UNCHANGED vars
 
+\* A polling worker can wait when no send or eligible acknowledgement is ready.
+WaitForAckOrDelivery ==
+    /\ leader # NoLeader
+    /\ \A m \in Machines, h \in Webhooks : ~CanSend(m,h)
+    /\ \A p \in props : ReplayBarrier /\ <<p.h,p.c>> \in resendDue /\ <<p.h,p.c>> \notin resent
+    /\ UNCHANGED vars
+
 Next ==
     \/ \E m \in Machines : Elect(m) \/ NoticeDeposed(m)
     \/ LeaderCrash \/ LeaderDeposed
@@ -331,6 +341,7 @@ Next ==
     \/ \E h \in Webhooks : ReceiverDown(h) \/ ReceiverUp(h)
     \/ \E w \in Watchers : ServeWatch(w)
     \/ Done
+    \/ WaitForAckOrDelivery
 
 Spec == Init /\ [][Next]_vars
 
@@ -347,6 +358,7 @@ Fairness ==
     /\ WF_vars(\E m \in Machines : Elect(m))
 
 LiveSpec == Spec /\ Fairness
+RetentionLiveSpec == LiveSpec /\ WF_vars(TrimLog)
 
 -----------------------------------------------------------------------------
 (* Properties: the register rows W01-W06.                                 *)
@@ -405,6 +417,8 @@ RES020_RetainedForAllSubscribers == first <= Max(1, MinCursor)
 REC024_ResendAfterCrashBeforeAck ==
     \A h \in Webhooks, e \in Events :
         (<<h,e>> \in resendDue /\ up[h]) ~> (<<h,e>> \in resent \/ ~up[h])
+
+QuietTailRemoved == (\A h \in Webhooks : cursor[h] = nEvents) ~> (first = nEvents + 1)
 
 BothSubscribersProtected ==
     /\ Cardinality(Webhooks) = 2

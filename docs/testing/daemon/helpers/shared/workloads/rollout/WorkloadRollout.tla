@@ -116,8 +116,9 @@ Start(r) ==
   /\ UNCHANGED <<db,wire,used>>
 RequestStop(r) ==
   /\ r.g < db.g /\ ~r.stopping
-  /\ IF Mode = "stateful"
-      THEN \A q \in db.rows : q.i # r.i => ~q.stopping \/ q.i > db.want
+  /\ IF IsStateful
+      THEN /\ \A q \in db.rows : q.i # r.i => ~q.stopping \/ q.i > db.want
+           /\ \A i \in 1..(r.i-1) : i <= db.want => \E q \in On(i) : q.g=db.g /\ Ready(q)
       ELSE (\E q \in On(r.i) : q.g > r.g /\ Ready(q)) \/ (~Ready(r) /\ r.g < local.view) \/ (Copies(r.i)>1 /\ \E q \in On(r.i) : r.g > q.g /\ r.g < db.g)
   /\ db' = [db EXCEPT !.rows = (@ \ {r}) \cup {Stop(r)}]
   /\ UNCHANGED <<local,wire,used,bad>>

@@ -27,9 +27,9 @@ Init ==
   /\ \E m \in Machines, c \in Clients :
        db = [node |-> m, client |-> c, pos |-> 0, status |-> "pending", events |-> 0]
   /\ cache = [pos |-> 0, row |-> 1, high |-> 0, full |-> FALSE, corrupt |-> FALSE]
-  /\ docker = [pulled |-> {}, probed |-> {}, created |-> IF InitiallyRunning THEN {1} ELSE {},
+  /\ docker = [pulled |-> {}, probed |-> {}, stopping |-> {}, created |-> IF InitiallyRunning THEN {1} ELSE {},
                 running |-> IF InitiallyRunning THEN {1} ELSE {}]
-  /\ daemon = [up |-> TRUE, confirmed |-> TRUE, known |-> docker.created]
+  /\ daemon = [up |-> TRUE, confirmed |-> TRUE, attested |-> TRUE, known |-> docker.created]
   /\ wire = [held |-> None, copy |-> None, report |-> {}, sent |-> {}]
   /\ env = [quorum |-> TRUE, partition |-> FALSE, runtime |-> TRUE, term |-> 0]
   /\ used = [k \in Keys |-> 0]
@@ -38,8 +38,8 @@ TypeOK ==
   /\ db \in [node : Machines, client : Clients, pos : Versions,
               status : Statuses \cup {"pending"}, events : 0..2]
   /\ cache \in [pos : Versions, row : 0..2, high : Versions, full : BOOLEAN, corrupt : BOOLEAN]
-  /\ docker \in [pulled : SUBSET Ids, probed : SUBSET Ids, created : SUBSET Ids, running : SUBSET Ids]
-  /\ daemon \in [up : BOOLEAN, confirmed : BOOLEAN, known : SUBSET Ids]
+  /\ docker \in [pulled : SUBSET Ids, probed : SUBSET Ids, stopping : SUBSET Ids, created : SUBSET Ids, running : SUBSET Ids]
+  /\ daemon \in [up : BOOLEAN, confirmed : BOOLEAN, attested : BOOLEAN, known : SUBSET Ids]
   /\ wire \in [held : Snap \cup {None}, copy : Snap \cup {None}, report : SUBSET Reports, sent : SUBSET Reports]
   /\ env \in [quorum : BOOLEAN, partition : BOOLEAN, runtime : BOOLEAN, term : 0..LeaderBudget]
   /\ used \in [Keys -> Nat]
@@ -69,7 +69,8 @@ ApplyAnswer(a,full) ==
            THEN /\ cache' = [pos |-> a.pos, row |-> RowAt(a.pos),
                               high |-> IF a.pos > cache.high THEN a.pos ELSE cache.high,
                               full |-> FALSE, corrupt |-> FALSE]
-                /\ daemon' = [daemon EXCEPT !.confirmed = @ \/ (Connected /\ a.pos=db.pos)]
+                /\ daemon' = [daemon EXCEPT !.confirmed = @ \/ (Connected /\ a.pos=db.pos),
+                                  !.attested = @ \/ (Connected /\ a.pos=db.pos)]
                 /\ bad' = bad \cup {k \in {"cursor","resurrect"} :
                         (k="cursor" /\ a.pos < cache.high) \/ (k="resurrect" /\ RowAt(a.pos)=1 /\ cache.high>=1)}
            ELSE /\ cache' = [cache EXCEPT !.full = TRUE]
@@ -112,7 +113,7 @@ DropDelta ==
   /\ UNCHANGED <<db,docker,daemon,wire,env,bad>>
 MachineDaemonCrash ==
   /\ daemon.up /\ used["crash"] < CrashBudget
-  /\ daemon' = [up |-> FALSE, confirmed |-> FALSE, known |-> {}]
+  /\ daemon' = [up |-> FALSE, confirmed |-> FALSE, attested |-> FALSE, known |-> {}]
   /\ Spend("crash")
   /\ UNCHANGED <<db,cache,docker,wire,env,bad>>
 MachineDaemonRestart ==
@@ -122,8 +123,8 @@ MachineDaemonRestart ==
   /\ UNCHANGED <<db,cache,docker,wire,env,used,bad>>
 HostReboot ==
   /\ used["reboot"] < RebootBudget
-  /\ daemon' = [up |-> TRUE, confirmed |-> FALSE, known |-> {}]
-  /\ docker' = [docker EXCEPT !.running = {}, !.created = {}]
+  /\ daemon' = [up |-> TRUE, confirmed |-> FALSE, attested |-> FALSE, known |-> {}]
+  /\ docker' = [docker EXCEPT !.running = {}, !.created = {}, !.stopping = {}]
   /\ Spend("reboot")
   /\ UNCHANGED <<db,cache,wire,env,bad>>
 PollFailure ==
@@ -169,12 +170,26 @@ AdoptContainer ==
   /\ daemon' = [daemon EXCEPT !.known = @ \cup {cache.row}]
   /\ bad' = bad \cup (IF Mutant = "recreate_on_adopt" THEN {"adopt"} ELSE {})
   /\ UNCHANGED <<db,cache,docker,wire,env,used>>
+PullDigest ==
+  /\ Mode="duplicate" /\ daemon.up /\ env.runtime /\ cache.row # 0 /\ cache.row \notin docker.pulled
+  /\ docker' = [docker EXCEPT !.pulled = @ \cup {cache.row}]
+  /\ UNCHANGED <<db,cache,daemon,wire,env,used,bad>>
+CreateContainer ==
+  /\ Mode="duplicate" /\ daemon.up /\ env.runtime
+  /\ cache.row \in docker.pulled \ docker.created
+  /\ docker' = [docker EXCEPT !.created = @ \cup {cache.row}]
+  /\ UNCHANGED <<db,cache,daemon,wire,env,used,bad>>
+ReadinessProbe ==
+  /\ Mode="duplicate" /\ daemon.up /\ env.runtime
+  /\ cache.row \in docker.running \ docker.probed
+  /\ docker' = [docker EXCEPT !.probed = @ \cup {cache.row}]
+  /\ UNCHANGED <<db,cache,daemon,wire,env,used,bad>>
 RecordContainer ==
   /\ daemon.up /\ env.runtime /\ cache.row \in docker.created \ daemon.known
   /\ daemon' = [daemon EXCEPT !.known = @ \cup {cache.row}]
   /\ UNCHANGED <<db,cache,docker,wire,env,used,bad>>
 ReconcileStart ==
-  /\ cache.row # 0 /\ daemon.up /\ env.runtime
+  /\ cache.row # 0 /\ daemon.up /\ env.runtime /\ (Mode="duplicate" => cache.row \in docker.created)
   /\ cache.row \notin docker.running \/
        (Mutant = "adopt_only_recorded" /\ used["crash"]>0 /\ cache.row \notin daemon.known)
   /\ ~Stateful \/ daemon.confirmed
@@ -183,13 +198,19 @@ ReconcileStart ==
   /\ docker' = [docker EXCEPT !.created = @ \cup {cache.row}, !.running = @ \cup {cache.row}]
   /\ bad' = bad \cup {k \in {"duplicate","fence","capacity"} :
         (k="duplicate" /\ cache.row \in docker.running) \/
-        (k="fence" /\ Stateful /\ (~daemon.confirmed \/ ~Owns(cache.row))) \/
+        (k="fence" /\ Stateful /\ (~daemon.attested \/ ~Owns(cache.row))) \/
         (k="capacity" /\ Mode = "capacity" /\ docker.running \ {cache.row} # {})}
   /\ UNCHANGED <<db,cache,daemon,wire,env,used>>
+RequestUnlistedStop(uid) ==
+  /\ Mode="capacity" /\ daemon.up /\ env.runtime
+  /\ uid \in docker.created \ docker.stopping /\ uid # cache.row
+  /\ docker' = [docker EXCEPT !.stopping = @ \cup {uid}]
+  /\ UNCHANGED <<db,cache,daemon,wire,env,used,bad>>
 StopUnlisted(uid) ==
+  /\ (Mode="capacity" => uid \in docker.stopping)
   /\ daemon.up /\ env.runtime /\ uid \in docker.created /\ uid # cache.row
-  /\ docker' = [docker EXCEPT !.created = @ \ {uid}, !.running = @ \ {uid}]
-  /\ bad' = bad \cup {k \in {"stop"} : (uid=1 /\ cache.high=0) \/ (uid=2 /\ cache.high<2)}
+  /\ docker' = [docker EXCEPT !.created = @ \ {uid}, !.running = @ \ {uid}, !.stopping = @ \ {uid}]
+  /\ bad' = bad \cup {k \in {"stop"} : (uid=1 /\ cache.high=0) \/ uid=2}
   /\ UNCHANGED <<db,cache,daemon,wire,env,used>>
 QueueReport(uid,s) ==
   LET p == [uid |-> uid, status |-> s] IN
@@ -232,7 +253,7 @@ Next ==
   \/ MachineDaemonCrash \/ MachineDaemonRestart \/ HostReboot \/ PollFailure \/ LoseQuorum \/ Partition \/ Heal
   \/ ElectLeader \/ ContainerExit \/ RuntimeOutage \/ RecoverRuntime
   \/ PullDigest \/ CreateContainer \/ ReadinessProbe \/ AdoptContainer \/ RecordContainer \/ ReconcileStart \/ FalseSuspicion
-  \/ \E uid \in Ids : StopUnlisted(uid) \/ \E s \in Statuses : QueueReport(uid,s)
+  \/ \E uid \in Ids : RequestUnlistedStop(uid) \/ StopUnlisted(uid) \/ \E s \in Statuses : QueueReport(uid,s)
   \/ \E p \in Reports : ApplyStatus(p) \/ DuplicateReport(p) \/ DelayReport(p)
 Spec == Init /\ [][Next]_vars
 LiveSpec == Spec /\ WF_vars(MachineDaemonRestart) /\ WF_vars(ServeView)

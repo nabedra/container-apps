@@ -21,7 +21,7 @@ SHELL ["/bin/bash", "-eo", "pipefail", "-c"]
 
 RUN test -n "$TLC_SHA256" && test -n "$CM_SHA256" && test -n "$APALACHE_SHA256" \
  && mkdir -p /opt/tla /tmp/dl && cd /tmp/dl \
- && curl --fail --silent --show-error --location --retry 3 -o tla2tools.jar "$TLC_URL" \
+ && curl --fail --silent --show-error --location --retry 3 -H "Accept: application/octet-stream" -o tla2tools.jar "$TLC_URL" \
  && curl --fail --silent --show-error --location --retry 3 -o CommunityModules-deps.jar "$CM_URL" \
  && curl --fail --silent --show-error --location --retry 3 -o apalache.tgz "$APALACHE_URL" \
  && printf '%s  %s\n' "$TLC_SHA256" tla2tools.jar "$CM_SHA256" CommunityModules-deps.jar \

@@ -430,7 +430,8 @@ VoterChangeOk(p) ==
        /\ p.in \subseteq learners
        /\ \A l \in p.in : St(l) = "Active" /\ (CaughtUp(l) \/ Mutant = "promote_lagging")
        /\ p.out = {} => Cardinality(voters) < Desired
-       /\ p.in = {} => Quorum(new)
+       /\ p.in = {} => (Quorum(new)
+                         /\ (Standbys = {} \/ Mutant = "prefix_remove_skips_new_standby"))
 
 CommitVoterChange(p) ==
     /\ p \in vprop

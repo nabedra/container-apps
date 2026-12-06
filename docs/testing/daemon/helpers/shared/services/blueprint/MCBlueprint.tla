@@ -1,9 +1,12 @@
 ---------------------------- MODULE MCBlueprint ----------------------------
 (* Model values for TLC. Resources and clients are strings so traces name  *)
 (* them. r1 and r2 are pods (r1 references the secret), r3 a volume.       *)
-EXTENDS Blueprint
+EXTENDS Blueprint, TLC
 
-MCMachines == {"m1", "m2", "m3"}
+CONSTANTS m1,m2,m3
+
+MCMachines == {m1,m2,m3}
+MCSymmetry == Permutations(MCMachines)
 MCR == {"r1", "r2", "r3"}
 MCPods == {"r1", "r2"}
 MCVols == {"r3"}
@@ -26,7 +29,7 @@ MCBlueprints == {MCBP1, MCBPA, MCBPB}
 
 \* Workload: c1 plans and applies or rolls back; c2 applies, scales or rotates.
 MCKinds == [c \in MCC |-> IF c = "c1" THEN {"apply", "rollback"}
-                          ELSE {"apply", "scale", "secret"}]
+                          ELSE {"apply", "scale"}]
 MCRotations == [c \in MCC |-> {"secret"}]
 MCSecrets == [c \in MCC |-> IF c = "c1" THEN {"apply"} ELSE {"secret"}]
 =============================================================================

@@ -54,6 +54,7 @@ ReplySuccess(i) ==
     /\ IF Mutant = "ack_before_commit" THEN s.prepared[s.leader] >= i ELSE s.committed >= i
     /\ s' = [s EXCEPT !.ack = @ \cup {i}]
 ApplyOneCommand(n) ==
+    /\ Batched
     /\ n \in AvailablePeers \ s.bridge /\ s.applied[n] < s.committed
     /\ s.durable[n] > s.applied[n]
     /\ LET entry == s.applied[n] + 1
@@ -66,9 +67,14 @@ ApplyOneCommand(n) ==
              IN s' = [s EXCEPT !.cursor[n] = j, !.working[n] = value,
                          !.visible[n] = IF Mutant = "commit_per_command" THEN value ELSE @]
 CommitApplyTransaction(n) ==
+    /\ Batched
     /\ n \in AvailablePeers \ s.bridge /\ s.applied[n] < s.committed
     /\ s.cursor[n] = Size(s.applied[n] + 1)
     /\ s' = [s EXCEPT !.visible[n] = s.working[n], !.applied[n] = @ + 1, !.cursor[n] = 0]
+ApplyReplicatedEntry(n) ==
+    /\ ~Batched /\ n \in AvailablePeers \ s.bridge
+    /\ s.applied[n] < s.committed /\ s.applied[n] < s.durable[n]
+    /\ s' = [s EXCEPT !.visible[n] = Value(s.applied[n] + 1), !.applied[n] = @ + 1]
 ApplyIOError(n) ==
     /\ Batched /\ n \in AvailablePeers /\ s.cursor[n] > 0 /\ Available("ioError")
     /\ s' = [s EXCEPT !.faults["ioError"] = @ + 1,
@@ -106,7 +112,7 @@ WipeVoter(n) ==
 ElectNewLeader(n) ==
     /\ Replicated /\ n \in (Voters \ {s.leader}) \cap AvailablePeers
     /\ Available("leaderChange") /\ s.durable[n] >= s.committed /\ n \notin s.bridge
-    /\ 2 * Cardinality({v \in Voters \cap AvailablePeers \ s.bridge : s.durable[v] >= s.committed})
+    /\ 2 * Cardinality({v \in (Voters \cap AvailablePeers) \ s.bridge : s.durable[v] >= s.committed})
           > Cardinality(Voters)
     /\ s' = [s EXCEPT !.leader = n, !.faults["leaderChange"] = @ + 1]
 ViewPoll(n) ==
@@ -125,7 +131,7 @@ Next ==
     \/ \E c \in Clients : Propose(c)
     \/ \E i \in Entries : Commit(i) \/ ReplySuccess(i)
     \/ \E n \in Nodes : AppendEntries(n) \/ PersistLog(n) \/ ApplyOneCommand(n)
-         \/ CommitApplyTransaction(n) \/ ApplyIOError(n)
+         \/ CommitApplyTransaction(n) \/ ApplyIOError(n) \/ ApplyReplicatedEntry(n)
          \/ (\E f \in {"applyCrash", "leaderCrash", "learnerCrash"} : Crash(n,f))
          \/ StopCore(n) \/ DiskFull(n) \/ Restart(n) \/ Partition(n) \/ WipeVoter(n)
          \/ ElectNewLeader(n) \/ ViewPoll(n) \/ InstallSnapshot(n)
@@ -133,8 +139,7 @@ Next ==
 Spec == Init /\ [][Next]_vars
 LiveSpec == Spec /\ WF_vars(Restart(Learner))
                  /\ WF_vars(InstallSnapshot(Learner)) /\ WF_vars(AppendEntries(Learner))
-                 /\ WF_vars(PersistLog(Learner)) /\ WF_vars(ApplyOneCommand(Learner))
-                 /\ WF_vars(CommitApplyTransaction(Learner))
+                 /\ WF_vars(PersistLog(Learner)) /\ WF_vars(ApplyReplicatedEntry(Learner))
 
 COO008_BatchEqualsSequence == \A n \in Nodes : s.visible[n] = Value(s.applied[n])
 COO009_EntryAtomic ==
@@ -147,5 +152,5 @@ FT005_NoAckWithoutPersist == s.ack \subseteq s.durableAtCommit
 REC005_NoAckedWriteLost ==
     \A i \in s.ack : i <= s.committed /\ \E n \in Voters : s.durable[n] >= i
 REC007_StandbyCatchesUp ==
-    \A i \in Entries : (i <= s.purged /\ i > s.applied[Learner]) ~> i <= s.applied[Learner]
+    \A i \in Entries : (i <= s.committed /\ i > s.applied[Learner]) ~> i <= s.applied[Learner]
 =============================================================================

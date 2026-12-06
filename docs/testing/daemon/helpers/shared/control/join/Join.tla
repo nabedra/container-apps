@@ -1,7 +1,7 @@
 ------------------------------- MODULE Join --------------------------------
 EXTENDS Naturals, FiniteSets
 
-CONSTANTS n1, n2, n3, c1, c2, Nodes, Clients, MaxUses, FaultBudget, EnableRevoke, Mutant
+CONSTANTS n1, n2, n3, c1, c2, Nodes, Clients, MaxUses, FaultBudget, EnableRevoke, EnableElection, EnableFailedCommit, Mutant
 VARIABLE s
 vars == <<s>>
 Faults == {"duplicate", "lost", "crash", "election", "failedCommit"}
@@ -55,6 +55,7 @@ ApplyRegisterMachine(p, keep) ==
                    !.proposal = IF keep THEN @ ELSE @ \ {p},
                    !.faults["duplicate"] = IF keep THEN @ + 1 ELSE @]
 FailedCommit(p) ==
+    /\ EnableFailedCommit
     /\ Available("failedCommit")
     /\ s' = [s EXCEPT !.proposal = @ \ {p}, !.faults["failedCommit"] = @ + 1]
 LoseReply(c) ==
@@ -78,6 +79,7 @@ JoinerRestart(c) ==
     /\ s' = [s EXCEPT !.up = @ \cup {c},
                 !.phase[c] = IF Mutant = "no_resume_after_crash" THEN "idle" ELSE @]
 ChangeLeader(n) ==
+    /\ EnableElection
     /\ n # s.leader /\ Available("election")
     /\ s' = [s EXCEPT !.leader = n, !.faults["election"] = @ + 1]
 ApplyRevoke ==

@@ -12,7 +12,7 @@ Proposal == [item : Items, node : Machines, epoch : 1..2]
 VARIABLES db, leader, channel, runtime, used, bad
 vars == <<db, leader, channel, runtime, used, bad>>
 Keys == {"leader", "delay", "dup", "suspect", "quorum", "crash", "start"}
-ReleasePaths == {"scale", "delete", "rollout", "drain", "unreachable", "force"}
+ReleasePaths == {"scale", "delete", "rollback", "job_done", "failed_delete", "drain", "unreachable", "force"}
 Load(rows, m) == Cardinality({x \in rows : x.node = m})
 Has(i) == db.rows[i] # {}
 Want(i) == db.exists /\ i <= db.replicas
@@ -31,21 +31,21 @@ Spend(k) == used' = [used EXCEPT ![k] = @ + 1]
 Init ==
   /\ db = [rows |-> [i \in Items |-> {}], reserved |-> [m \in Machines |-> 0],
            phase |-> [m \in Machines |-> IF Mode = "shortage" THEN "Cordoned" ELSE "Active"], replicas |-> IF Mode \in {"ordinals","quota"} THEN 3 ELSE IF Mode = "pending" THEN 1 ELSE 2,
-           exists |-> TRUE, epoch |-> 1, serial |-> 0, shortages |-> 0, events |-> 0]
+           exists |-> TRUE, epoch |-> 1, scaleVersion |-> 0, serial |-> 0, shortages |-> 0, events |-> 0]
   /\ leader = [term |-> 0, quorum |-> TRUE, blocked |-> FALSE]
   /\ channel = [queue |-> [c \in Clients |-> None], held |-> None, scale |-> {}]
-  /\ runtime = [ready |-> {}, failed |-> {}, down |-> {}, receipts |-> {}]
+  /\ runtime = [ready |-> {}, failed |-> {}, down |-> {}, receipts |-> {}, removed |-> {}]
   /\ used = [k \in Keys |-> 0]
   /\ bad = {}
 TypeOK ==
   /\ db \in [rows : [Items -> SUBSET Rows], reserved : [Machines -> 0..6],
-              phase : [Machines -> Phases], replicas : 0..3, exists : BOOLEAN, epoch : 1..2,
+              phase : [Machines -> Phases], replicas : 0..3, exists : BOOLEAN, epoch : 1..2, scaleVersion : 0..2,
               serial : 0..6, shortages : 0..1, events : 0..2]
   /\ leader \in [term : 0..LeaderBudget, quorum : BOOLEAN, blocked : BOOLEAN]
   /\ channel \in [queue : [Clients -> Proposal \cup {None}], held : Proposal \cup {None},
                     scale : SUBSET Clients]
   /\ runtime \in [ready : SUBSET Items, failed : SUBSET Items, down : SUBSET Machines,
-                    receipts : SUBSET (Items \X (1..6))]
+                    receipts : SUBSET (Items \X (1..6)), removed : SUBSET (Items \X (1..6))]
   /\ used \in [Keys -> Nat]
   /\ bad \subseteq {"ordinals","delete","eligibility","dependency"}
 
@@ -70,7 +70,7 @@ ApplyAllocate(p, nextChannel) ==
         /\ (Mode # "isolation" \/ IsolationOK(i,m) \/ Mutant = "no_isolation_check_in_apply")
         /\ (Mode # "quota" \/ Cardinality(AllRows) < Quota \/ Mutant = "quota_from_scheduler")
   IN
-  /\ p # None /\ leader.quorum /\ (Mode \in {"owner","reservation","delete","ordinals","quota","isolation"} \/ db.serial < 3) /\ db.serial < 6
+  /\ p # None /\ leader.quorum /\ db.serial < (IF Mode \in {"reservation","delete","ordinals","quota"} THEN 4 ELSE 3)
   /\ channel' = nextChannel
   /\ IF admissible
      THEN /\ db' = [db EXCEPT !.rows[i] = @ \cup {[node |-> m, uid |-> db.serial+1, stopping |-> FALSE]},
@@ -131,7 +131,7 @@ MarkStopping(rows) == {[r EXCEPT !.stopping = TRUE] : r \in rows}
 CommitScale(c,n) ==
   /\ Mode \in {"ordinals","quota","delete"} /\ c \notin channel.scale /\ leader.quorum /\ db.exists
   /\ channel' = [channel EXCEPT !.scale = @ \cup {c}]
-  /\ db' = [db EXCEPT !.replicas = n,
+  /\ db' = [db EXCEPT !.replicas = n, !.scaleVersion = IF n=db.replicas THEN @ ELSE @+1,
                          !.rows = [i \in Items |-> IF i > n THEN MarkStopping(db.rows[i]) ELSE db.rows[i]]]
   /\ UNCHANGED <<leader,runtime,used,bad>>
 CommitDelete ==
@@ -146,6 +146,7 @@ BeginRelease(i,r,path) ==
   /\ Mode = "reservation" /\ leader.quorum /\ ~r.stopping /\ path \in ReleasePaths
   /\ (path = "unreachable" => db.phase[r.node] = "Unreachable" \/ r.node \in runtime.down)
   /\ (path = "force" => r.node \in runtime.down)
+  /\ (path = "failed_delete" => i \in runtime.failed)
   /\ db' = [db EXCEPT !.rows[i] = (@ \ {r}) \cup MarkStopping({r})]
   /\ UNCHANGED <<leader,channel,runtime,used,bad>>
 ConfirmRelease(i,r) ==
@@ -153,7 +154,8 @@ ConfirmRelease(i,r) ==
   /\ leader.quorum /\ (r.stopping \/ Mode = "owner")
   /\ db' = [db EXCEPT !.rows[i] = @ \ {r},
               !.reserved[r.node] = IF Mutant = "release_leaks_reservation" THEN @ ELSE @-1]
-  /\ runtime' = [runtime EXCEPT !.ready = @ \ {i}, !.failed = @ \ {i}]
+  /\ runtime' = [runtime EXCEPT !.ready = @ \ {i}, !.failed = @ \ {i},
+                               !.removed = IF Mode="reservation" THEN @ \cup {<<i,r.uid>>} ELSE @]
   /\ UNCHANGED <<leader,channel,used,bad>>
 CrashMachine(m) ==
   /\ used["crash"] < CrashBudget
@@ -178,6 +180,11 @@ RecordStatus(i,r) ==
   /\ <<i,r.uid>> \notin runtime.receipts
   /\ runtime' = [runtime EXCEPT !.receipts = @ \cup {<<i,r.uid>>}]
   /\ UNCHANGED <<db,leader,channel,used,bad>>
+DuplicateRelease(i,uid) ==
+  /\ Mode="reservation" /\ leader.quorum /\ <<i,uid>> \in runtime.removed
+  /\ used["dup"] < DuplicateBudget
+  /\ Spend("dup")
+  /\ UNCHANGED <<db,leader,channel,runtime,bad>>
 DuplicateStatus(i,r) ==
   /\ Mode = "delete" /\ <<i,r.uid>> \in runtime.receipts /\ used["dup"] < DuplicateBudget
   /\ Spend("dup")
@@ -198,6 +205,7 @@ Next ==
   \/ \E m \in Machines : (\E s \in Phases : ChangeMachine(m,s)) \/ FalseSuspicion(m) \/ CrashMachine(m)
   \/ \E i \in Items :
        \/ ReconcileStart(i) \/ StartFailure(i)
+       \/ \E uid \in 1..6 : DuplicateRelease(i,uid)
        \/ \E r \in db.rows[i] :
             \/ ConfirmRelease(i,r) \/ RecordStatus(i,r) \/ DuplicateStatus(i,r)
             \/ \E path \in ReleasePaths : BeginRelease(i,r,path)

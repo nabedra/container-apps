@@ -161,7 +161,8 @@ Servers == Machines
 Plan(c, srv) ==
     /\ cst[c] = "idle" /\ cur[c] < MaxReq /\ planned[c] = 0
     /\ planned' = [planned EXCEPT ![c] = IF srv # deposed \/ ~stale THEN Latest ELSE staleRev]
-    /\ UNCHANGED <<committed, leaderv, props, cst, cur, creq, timeouts, dups, ghostv, startv>>
+    /\ hist' = IF Mutant = "plan_writes_revision" THEN Append(hist, hist[Latest]) ELSE hist
+    /\ UNCHANGED <<res, gen, sver, secret, keys, leaderv, props, cst, cur, creq, timeouts, dups, ghostv, startv>>
 
 \* ApplyBlueprint { blueprint, expected_revision (If-Match), prune }
 PutBlueprint(c, srv) ==
@@ -474,8 +475,18 @@ CON019_LastRotationWins ==
 -----------------------------------------------------------------------------
 (* Witness goal (B01): a client plans, then applies with If-Match on the   *)
 (* planned revision, and that apply commits a new revision.               *)
+ConditionalNoOpAtSameRevision ==
+    \E a,b \in answers :
+        /\ a.id # b.id /\ a.kind = "apply" /\ b.kind = "apply"
+        /\ a.exp = b.exp /\ a.exp > 0
+        /\ a.out = "success" /\ b.out = "success"
+        /\ ~a.created /\ ~b.created
+
+NotConditionalNoOpAtSameRevision == ~ConditionalNoOpAtSameRevision
+
+COR028_PlanReadOnly == [][planned' # planned => UNCHANGED committed]_vars
+
 RevisionAdvanced ==
     \E a \in answers : a.kind = "apply" /\ a.out = "success" /\ a.exp > 0 /\ a.created
 NotRevisionAdvanced == ~RevisionAdvanced
-
 =============================================================================
