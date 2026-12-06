@@ -15,12 +15,12 @@
 //!
 //! Wire contract with `api` (F): `POST /peer/v1/raft` passes the raw body to
 //! [`RaftHandle::handle_rpc`] and returns its bytes as `application/json`; `POST
-//! /peer/v1/propose` decodes `{command, idempotency}` and returns the `Response` of
-//! [`RaftHandle::handle_forward`] serialised as is (`{"Ok": ..}` / `{"Err": ..}`), and an
-//! `Err` of the call itself as the usual error body.
+//! /peer/v1/propose` decodes `{command, idempotency}` and returns the [`ForwardAnswer`] of
+//! [`RaftHandle::handle_forward`] (`{"response": {"Ok": ..} | {"Err": ..}, "index": n}`),
+//! and an `Err` of the call itself as the usual error body.
 
 mod log;
-mod net;
+pub(crate) mod net;
 mod sm;
 
 use crate::types::*;
@@ -115,6 +115,15 @@ struct RaftInner {
     /// configuration under this lock (Membership spec: commit-time re-check).
     membership_lock: tokio::sync::Mutex<()>,
     watcher: std::sync::Mutex<Option<tokio::task::JoinHandle<()>>>,
+}
+
+/// The leader's answer to `POST /peer/v1/propose`: the `Response` of `apply` and the log
+/// index of the entry, which the forwarding node waits to apply before it answers its
+/// own caller (rule "read your writes").
+#[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
+pub struct ForwardAnswer {
+    pub response: Response,
+    pub index: u64,
 }
 
 /// Message of the `unavailable` error that means "nothing was proposed: not the leader".
@@ -247,11 +256,38 @@ impl RaftHandle {
 
     /// Writes one entry through the local Raft (must be leader).
     async fn write_entry(&self, entry: Entry) -> Result<Response> {
+        self.write_entry_at(entry).await.map(|(r, _)| r)
+    }
+
+    /// [`Self::write_entry`], with the log index of the entry. OpenRaft answers once the
+    /// leader applied it, so this node's state already shows it.
+    async fn write_entry_at(&self, entry: Entry) -> Result<(Response, u64)> {
         let fut = self.inner.raft.client_write(entry);
         match tokio::time::timeout(self.inner.cfg.propose_timeout, fut).await {
             Err(_) => Err(Error::unknown_outcome("proposal timed out")),
-            Ok(Ok(resp)) => Ok(resp.data),
+            Ok(Ok(resp)) => Ok((resp.data, resp.log_id.index)),
             Ok(Err(e)) => Err(map_write_err(e)),
+        }
+    }
+
+    /// Waits until this node's `state.db` has applied `index`, at most until `deadline`.
+    /// Read-your-writes: a write forwarded to the leader is answered only once a read on
+    /// this node sees it. Past the deadline the write is still reported (it is committed).
+    async fn wait_applied(&self, index: u64, deadline: tokio::time::Instant) {
+        let reader = self.inner.store.reader();
+        let mut changes = reader.changes();
+        loop {
+            changes.borrow_and_update();
+            if reader.applied() >= index {
+                return;
+            }
+            if tokio::time::timeout_at(deadline, changes.changed())
+                .await
+                .map_or(true, |r| r.is_err())
+            {
+                tracing::debug!(index, "a forwarded write is not applied here yet");
+                return;
+            }
         }
     }
 
@@ -285,8 +321,18 @@ impl RaftHandle {
                 };
                 self.write_entry(entry).await
             } else {
-                self.forward(leader.addr, command.clone(), idempotency.clone())
+                match self
+                    .forward(leader.addr, command.clone(), idempotency.clone())
                     .await
+                {
+                    Ok(answer) => {
+                        // Rule "read your writes": the next read through this node sees it.
+                        let until = tokio::time::Instant::now() + self.inner.cfg.propose_timeout;
+                        self.wait_applied(answer.index, until).await;
+                        Ok(answer.response)
+                    }
+                    Err(e) => Err(e),
+                }
             };
             match result {
                 Err(e) if is_not_leader(&e) => refused = Some((leader.id, leader.term)),
@@ -341,7 +387,7 @@ impl RaftHandle {
         addr: SocketAddr,
         command: Command,
         idempotency: Option<IdempotencyKey>,
-    ) -> Result<Response> {
+    ) -> Result<ForwardAnswer> {
         let body = bytes::Bytes::from(serde_json::to_vec(&net::ForwardRequest {
             command,
             idempotency,
@@ -351,7 +397,7 @@ impl RaftHandle {
         let limit = self.inner.cfg.propose_timeout + self.inner.cfg.election_timeout_max;
         match tokio::time::timeout(limit, call).await {
             Err(_) => Err(Error::unknown_outcome("forwarded proposal timed out")),
-            Ok(Ok(bytes)) => serde_json::from_slice::<Response>(&bytes).map_err(|e| {
+            Ok(Ok(bytes)) => serde_json::from_slice::<ForwardAnswer>(&bytes).map_err(|e| {
                 Error::unknown_outcome(format!("undecodable answer to a forwarded proposal: {e}"))
             }),
             // Never written: nothing was proposed; the caller may wait for another leader.
@@ -637,15 +683,17 @@ impl RaftHandle {
         &self,
         entry_command: Command,
         idempotency: Option<IdempotencyKey>,
-    ) -> Result<Response> {
+    ) -> Result<ForwardAnswer> {
         // Never forwards again: a proposal makes at most one hop.
         self.require_leader()?;
-        self.write_entry(Entry {
-            at: now_ms(),
-            idempotency,
-            command: entry_command,
-        })
-        .await
+        let (response, index) = self
+            .write_entry_at(Entry {
+                at: now_ms(),
+                idempotency,
+                command: entry_command,
+            })
+            .await?;
+        Ok(ForwardAnswer { response, index })
     }
 
     pub async fn shutdown(&self) -> Result<()> {

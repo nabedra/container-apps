@@ -42,8 +42,8 @@ const MAX_DIALS_PER_PEER: usize = 2;
 const DIAL_WAIT: Duration = Duration::from_millis(5);
 /// An idle connection older than this is closed rather than reused.
 const IDLE_FOR: Duration = Duration::from_secs(60);
-/// Largest Raft or forward answer read back (answers are small; snapshots go the other way).
-const MAX_ANSWER: usize = 16 << 20;
+/// Largest answer read back (Raft answers are small; a machine's full view is the largest).
+const MAX_ANSWER: usize = crate::api::client::MAX_BODY;
 
 pub(crate) const RAFT_PATH: &str = "/peer/v1/raft";
 pub(crate) const PROPOSE_PATH: &str = "/peer/v1/propose";
@@ -129,13 +129,44 @@ pub(crate) struct Pool {
     state: Mutex<PoolState>,
 }
 
+/// The live pools of this process (one per running daemon; a test process runs many), by
+/// the address of their TLS config. An entry whose pool was dropped is pruned on the next
+/// registration and never upgraded.
+fn registry() -> &'static Mutex<HashMap<usize, std::sync::Weak<Pool>>> {
+    static R: std::sync::OnceLock<Mutex<HashMap<usize, std::sync::Weak<Pool>>>> =
+        std::sync::OnceLock::new();
+    R.get_or_init(|| Mutex::new(HashMap::new()))
+}
+
+/// The pool of the running daemon whose peer TLS config is `tls` (the same `Arc`) and whose
+/// sockets bind to `bind`; `None` for any other client (CLI, joins, tests).
+pub(crate) fn pool_for(
+    tls: &Arc<rustls::ClientConfig>,
+    bind: Option<std::net::IpAddr>,
+) -> Option<Arc<Pool>> {
+    let pool = registry()
+        .lock()
+        .ok()?
+        .get(&(Arc::as_ptr(tls) as usize))?
+        .upgrade()?;
+    (Arc::ptr_eq(&pool.tls, tls) && pool.bind == bind).then_some(pool)
+}
+
 impl Pool {
+    /// A pool for the daemon whose peer TLS config is `tls`, registered so that the same
+    /// daemon's peer API client ([`crate::api::client::Client`], view polls and status
+    /// reports to voters) reuses its connections too ([`pool_for`]).
     pub(crate) fn new(tls: Arc<rustls::ClientConfig>, bind: Option<std::net::IpAddr>) -> Arc<Pool> {
-        Arc::new(Pool {
+        let pool = Arc::new(Pool {
             tls,
             bind,
             state: Mutex::new(PoolState::default()),
-        })
+        });
+        if let Ok(mut r) = registry().lock() {
+            r.retain(|_, w| w.strong_count() > 0);
+            r.insert(Arc::as_ptr(&pool.tls) as usize, Arc::downgrade(&pool));
+        }
+        pool
     }
 
     fn take_idle(&self, addr: SocketAddr) -> Option<Sender> {
@@ -241,6 +272,22 @@ impl Pool {
         path: &'static str,
         body: Bytes,
     ) -> Result<Bytes, CallError> {
+        let json = [(hyper::header::CONTENT_TYPE.as_str(), "application/json")];
+        self.request(addr, hyper::Method::POST, path, &json, body)
+            .await
+    }
+
+    /// One request on a pooled connection (any method; `headers` beyond `Host` and `Accept`).
+    /// The answer's bytes on success; an error status is decoded into `Answered`. Not
+    /// bounded in time: the caller wraps it.
+    pub(crate) async fn request(
+        self: &Arc<Self>,
+        addr: SocketAddr,
+        method: hyper::Method,
+        path: &str,
+        headers: &[(&str, &str)],
+        body: Bytes,
+    ) -> Result<Bytes, CallError> {
         loop {
             let (mut sender, reused) = match self.take_idle(addr) {
                 Some(s) => (s, true),
@@ -260,15 +307,18 @@ impl Pool {
                     "connection to {addr}: {e}"
                 ))));
             }
-            let req = hyper::Request::builder()
-                .method(hyper::Method::POST)
+            let mut b = hyper::Request::builder()
+                .method(method.clone())
                 .uri(path)
                 .header(
                     hyper::header::HOST,
                     format!("{}:{}", crate::auth::PEER_SERVER_NAME, addr.port()),
                 )
-                .header(hyper::header::CONTENT_TYPE, "application/json")
-                .header(hyper::header::ACCEPT, "application/json")
+                .header(hyper::header::ACCEPT, "application/json");
+            for (k, v) in headers {
+                b = b.header(*k, *v);
+            }
+            let req = b
                 .body(Full::new(body.clone()))
                 .map_err(|e| CallError::NotSent(crate::Error::internal(format!("request: {e}"))))?;
             match sender.try_send_request(req).await {

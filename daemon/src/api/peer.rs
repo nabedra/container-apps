@@ -74,14 +74,19 @@ async fn check_member(ctx: &ApiContext, machine: MachineId) -> crate::Result<()>
     let Some(state) = cluster.group_state() else {
         return Ok(());
     };
-    let record = match state.machine(machine)? {
+    // Reads run on the blocking pool: a busy read connection never stalls a runtime worker.
+    let lookup = |state: &crate::state::StateReader| {
+        let state = state.clone();
+        http::blocking_read(move || state.machine(machine))
+    };
+    let record = match lookup(state).await? {
         Some(r) => Some(r),
         None => {
             // A record committed but not yet applied here must not be answered `gone`.
             if let Some(raft) = &cluster.raft {
                 raft.read_barrier().await?;
             }
-            state.machine(machine)?
+            lookup(state).await?
         }
     };
     match record {
@@ -188,7 +193,11 @@ async fn view(
             .as_ref()
             .ok_or_else(|| Error::unavailable("this machine is not a voter"))?;
         raft.read_barrier().await?;
-        let removed = state.machine_removed(machine)? || state.machine(machine)?.is_none();
+        let st = state.clone();
+        let removed = http::blocking_read(move || {
+            Ok(st.machine_removed(machine)? || st.machine(machine)?.is_none())
+        })
+        .await?;
         if removed {
             return Err(
                 Error::gone(format!("machine {machine} was removed from the cluster")).into(),
@@ -272,7 +281,8 @@ async fn propose(
         .raft
         .as_ref()
         .ok_or_else(|| Error::unavailable("this machine is not a voter"))?;
-    let resp: crate::types::Response = raft.handle_forward(req.command, req.idempotency).await?;
+    let resp: crate::raft::ForwardAnswer =
+        raft.handle_forward(req.command, req.idempotency).await?;
     ok(&resp)
 }
 

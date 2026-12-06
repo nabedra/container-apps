@@ -5,8 +5,10 @@
 //! Raft RPC and forwarding, join). `hyper` HTTP/1.1 over a Unix socket or over
 //! `tokio-rustls`; errors decode [`crate::error::ErrorBody`] back into [`crate::Error`].
 //!
-//! One connection per request: the CLI is one-shot and the peer callers are few and
-//! bounded. Every call has a connect timeout and a response-head timeout; a write whose
+//! One connection per request for the CLI, contexts and joins. A daemon's own peer API
+//! client (view polls, status reports) reuses the keep-alive connections of that daemon's
+//! [`crate::raft::net::Pool`], a few per voter, so 200 members do not each pay a TLS
+//! handshake per poll on the voters. Every call has a connect timeout and a response-head timeout; a write whose
 //! outcome the client cannot know (sent, then no answer) is reported as `unknown_outcome`.
 
 use crate::error::{ErrorBody, ErrorCode};
@@ -141,12 +143,21 @@ impl Client {
     ) -> Result<T> {
         let is_read = method.eq_ignore_ascii_case("GET") || method.eq_ignore_ascii_case("HEAD");
         let work = async {
-            let resp = self.send(method, path, body, headers).await?;
-            let status = resp.status();
-            let bytes = read_limited(resp.into_body(), MAX_BODY).await?;
-            if !status.is_success() {
-                return Err(decode_error(status.as_u16(), &bytes));
-            }
+            let bytes = match self.pool() {
+                Some((pool, addr)) => {
+                    self.pooled(&pool, addr, method, path, body, headers, is_read)
+                        .await?
+                }
+                None => {
+                    let resp = self.send(method, path, body, headers).await?;
+                    let status = resp.status();
+                    let bytes = read_limited(resp.into_body(), MAX_BODY).await?;
+                    if !status.is_success() {
+                        return Err(decode_error(status.as_u16(), &bytes));
+                    }
+                    bytes
+                }
+            };
             let text: &[u8] = if bytes.iter().all(|b| b.is_ascii_whitespace()) {
                 b"null"
             } else {
@@ -249,6 +260,56 @@ impl Client {
                 }
                 _ => return Ok(out),
             }
+        }
+    }
+
+    /// The keep-alive pool of the daemon this client speaks for, when it is a peer API client
+    /// of a running daemon (its TLS config is that daemon's machine certificate config).
+    /// The CLI, contexts, joins and tests use one connection per request as before.
+    fn pool(&self) -> Option<(Arc<crate::raft::net::Pool>, SocketAddr)> {
+        let Endpoint::Tls { addr, .. } = &self.endpoint else {
+            return None;
+        };
+        if self.token.is_some() {
+            return None;
+        }
+        let pool = crate::raft::net::pool_for(self.tls.as_ref()?, self.bind)?;
+        Some((pool, *addr))
+    }
+
+    /// [`Client::request`] over a pooled connection: the answer's bytes on success.
+    #[allow(clippy::too_many_arguments)]
+    async fn pooled(
+        &self,
+        pool: &Arc<crate::raft::net::Pool>,
+        addr: SocketAddr,
+        method: &str,
+        path: &str,
+        body: Option<&serde_json::Value>,
+        headers: &[(&str, &str)],
+        is_read: bool,
+    ) -> Result<Bytes> {
+        use crate::raft::net::CallError;
+        let m = hyper::Method::from_bytes(method.as_bytes())
+            .map_err(|_| Error::invalid(format!("bad method {method:?}")))?;
+        let mut hs: Vec<(&str, &str)> = headers.to_vec();
+        let payload = match body {
+            Some(v) => {
+                hs.push(("content-type", "application/json"));
+                Bytes::from(serde_json::to_vec(v)?)
+            }
+            None => Bytes::new(),
+        };
+        let ua = concat!("nca/", env!("CARGO_PKG_VERSION"));
+        hs.push(("user-agent", ua));
+        match pool.request(addr, m, path, &hs, payload).await {
+            Ok(bytes) => Ok(bytes),
+            Err(CallError::NotSent(e) | CallError::Answered(e)) => Err(e),
+            Err(CallError::Lost(e)) if is_read => Err(e),
+            Err(CallError::Lost(e)) => Err(Error::unknown_outcome(format!(
+                "{method} {path}: {}; the write may or may not have happened",
+                e.message
+            ))),
         }
     }
 

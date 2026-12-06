@@ -316,7 +316,10 @@ async fn relay_to_voter(
     }
     let (parts, body) = req.into_parts();
     let body = http::read_body(body, http::ADMIN_BODY_LIMIT).await?;
-    let start = NEXT_VOTER.fetch_add(1, Ordering::Relaxed);
+    // Sticky: every request goes to the same voter until it fails, so a read relayed after
+    // a write reaches the voter that answered the write (rule "read your writes": that voter
+    // answered only once its own state showed the write).
+    let start = NEXT_VOTER.load(Ordering::Relaxed);
     // Reads may try every voter; a write goes to one, so it is never sent twice.
     let tries = if parts.method == Method::GET {
         voters.len()
@@ -342,8 +345,18 @@ async fn relay_to_voter(
         )
         .await
         {
-            Ok(r) => return Ok(r),
-            Err(e) => last = e,
+            Ok(r) => {
+                if r.status() == axum::http::StatusCode::SERVICE_UNAVAILABLE {
+                    // This voter cannot serve now (no quorum, lagging): the next request
+                    // tries another one.
+                    NEXT_VOTER.store(start.wrapping_add(i + 1), Ordering::Relaxed);
+                }
+                return Ok(r);
+            }
+            Err(e) => {
+                NEXT_VOTER.store(start.wrapping_add(i + 1), Ordering::Relaxed);
+                last = e;
+            }
         }
     }
     Err(last)

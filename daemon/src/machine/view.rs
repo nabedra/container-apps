@@ -53,8 +53,15 @@ pub async fn build_delta(
     let mut changes = state.changes();
     loop {
         changes.borrow_and_update();
-        let view = build_view(state, machine)?;
-        let hash = content_hash(&view);
+        // Built on the blocking pool (many reads and a serialisation): a large view or a
+        // busy read connection never stalls a runtime worker and its Raft heartbeats.
+        let st = state.clone();
+        let (view, hash) = crate::api::http::blocking_read(move || {
+            let view = build_view(&st, machine)?;
+            let hash = content_hash(&view);
+            Ok((view, hash))
+        })
+        .await?;
         let key = (view.settings.id, machine);
         let unchanged = cursor != 0
             && served()
