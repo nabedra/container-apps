@@ -456,6 +456,20 @@ impl RaftHandle {
             if current.voters.len() <= 1 {
                 return Err(Error::conflict("cannot remove the last voter"));
             }
+            // G09_QuorumPreserved: the remaining voters that are up and caught up (the leader
+            // counts itself) must still be a majority of the remaining configuration.
+            let remaining: Vec<&MachineId> = current.voters.iter().filter(|v| **v != id).collect();
+            let healthy = remaining
+                .iter()
+                .filter(|v| {
+                    v.0 == self.inner.me || caught_up(&m, self.inner.me, v.0, &self.inner.cfg)
+                })
+                .count();
+            if 2 * healthy <= remaining.len() {
+                return Err(Error::conflict(
+                    "removing this voter would leave no healthy quorum",
+                ));
+            }
             self.change(ChangeMembers::RemoveVoters(BTreeSet::from([id.0])))
                 .await?;
             // RemoveVoters with retain=false drops the node entirely.
