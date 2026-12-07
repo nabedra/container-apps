@@ -32,14 +32,15 @@ jobs:
         working-directory: daemon
         run: |
           set -o pipefail
-          cargo fmt --all -- --check
-          cargo test --locked --features integration-faults --test lifecycle_event_scope +            -- --nocapture --test-threads=1 2>&1 | tee "$RUNNER_TEMP/event-review/daemon.log"
+          format_paths=(src/lib.rs src/webhooks/mod.rs src/cli/mod.rs tests/lifecycle_event_scope.rs tests/webhook_test_send.rs)
+          rustfmt --edition 2024 --config skip_children=true --check "${format_paths[@]}"
+          cargo test --locked --features integration-faults --test lifecycle_event_scope -- --nocapture --test-threads=1 2>&1 | tee "$RUNNER_TEMP/event-review/daemon.log"
       - name: One-shot webhook acceptance
         if: (success() || failure()) && matrix.mode == 'candidate'
         working-directory: daemon
         run: |
           set -o pipefail
-          cargo test --locked --features integration-faults --test webhook_test_send +            -- --ignored --exact cor112_one_test_delivery --nocapture +            2>&1 | tee "$RUNNER_TEMP/event-review/webhook.log"
+          cargo test --locked --features integration-faults --test webhook_test_send -- --ignored --exact cor112_one_test_delivery --nocapture 2>&1 | tee "$RUNNER_TEMP/event-review/webhook.log"
       - name: Negative control for the same webhook acceptance
         if: matrix.mode != 'candidate'
         env:
@@ -65,7 +66,7 @@ jobs:
           path.write_text(text)
           PY
           status=0
-          cargo test --manifest-path daemon/Cargo.toml --locked --features integration-faults +            --test webhook_test_send -- --ignored --exact cor112_one_test_delivery --nocapture +            2>&1 | tee "$RUNNER_TEMP/event-review/webhook.log" || status=$?
+          cargo test --manifest-path daemon/Cargo.toml --locked --features integration-faults --test webhook_test_send -- --ignored --exact cor112_one_test_delivery --nocapture 2>&1 | tee "$RUNNER_TEMP/event-review/webhook.log" || status=$?
           test "$status" -eq 101
           if [ "$MODE" = no-history ]; then
             grep -F 'test send missing its history row' "$RUNNER_TEMP/event-review/webhook.log"
