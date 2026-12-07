@@ -1234,8 +1234,8 @@ class _Validator:
             where = f"autoscaling {m.name!r}"
             self.name(where, m.name)
             self.duration(where + ".idle_timeout", m.idle_timeout, optional=False)
-            if m.min_machines < 0 or m.max_machines < m.min_machines:
-                self.err(where, "needs 0 <= min_machines <= max_machines")
+            if m.min_machines < 0 or m.max_machines < 0 or (m.max_machines and m.max_machines < m.min_machines):
+                self.err(where, "needs 0 <= min_machines <= max_machines (max_machines 0: no upper bound)")
             for hook in (m.on_expand, m.on_shrink):
                 if hook is not None:
                     self.webhook(where, hook)

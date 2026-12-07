@@ -48,6 +48,7 @@ pub fn routes(ctx: ApiContext) -> Router {
         .route("/peer/v1/instances/{app}/{pod}/{n}/logs", get(logs))
         .route("/peer/v1/instances/{app}/{pod}/{n}/exec", post(exec))
         .route("/peer/v1/jobs/{app}/{pod}/{n}/logs", get(job_logs))
+        .route("/peer/v1/volumes/usage", get(volume_usage))
         .nest_service("/peer/v1/admin", super::admin::routes(ctx.clone()))
         .route_layer(axum::middleware::from_fn_with_state(ctx.clone(), peer_auth))
         .layer(DefaultBodyLimit::max(PEER_BODY_LIMIT))
@@ -832,6 +833,45 @@ pub async fn local_logs(ctx: &ApiContext, instance: &InstanceId, follow: bool) -
         HeaderValue::from_static("text/plain; charset=utf-8"),
     );
     Ok(r)
+}
+
+/// `GET /peer/v1/volumes/usage?app=&name=&scope=`: what this machine holds of a `local`
+/// persistent volume and its free disk (EDGE-024 resize admission). Old daemons answer 404.
+async fn volume_usage(
+    State(ctx): State<ApiContext>,
+    me: Option<axum::Extension<PeerMachine>>,
+    RawQuery(q): RawQuery,
+) -> ApiResult {
+    caller(me)?;
+    let q = query_map(q.as_deref());
+    let app = q.get("app").cloned().unwrap_or_default();
+    let name = q
+        .get("name")
+        .cloned()
+        .ok_or_else(|| Error::invalid("name is required"))?;
+    let scope: VolumeScope = serde_json::from_value(serde_json::Value::String(
+        q.get("scope").cloned().unwrap_or_default(),
+    ))
+    .map_err(|e| Error::invalid(format!("scope: {e}")))?;
+    ok(&local_volume_usage(&ctx, app, name, scope).await?)
+}
+
+/// [`volume_usage`] on this machine, off the async workers (it walks the volume).
+pub async fn local_volume_usage(
+    ctx: &ApiContext,
+    app: String,
+    name: String,
+    scope: VolumeScope,
+) -> crate::Result<crate::machine::volumes::VolumeUsage> {
+    if ctx.machine.is_none() {
+        return Err(Error::unavailable("this daemon runs no workloads"));
+    }
+    let cfg = ctx.cfg.clone();
+    tokio::task::spawn_blocking(move || {
+        crate::machine::volumes::local_usage(&cfg, &app, &name, scope)
+    })
+    .await
+    .map_err(|e| Error::internal(format!("volume usage: {e}")))?
 }
 
 /// `GET /peer/v1/jobs/{app}/{job}.{run}/{attempt}/logs`: a job attempt's log on this machine,

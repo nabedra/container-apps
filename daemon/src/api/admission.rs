@@ -542,7 +542,8 @@ fn webhook(p: &mut Problems, path: &str, w: &Webhook) {
 
 fn machine_autoscaling(p: &mut Problems, path: &str, a: &MachineAutoscaling) {
     name(p, &field(path, "name"), &a.name);
-    if a.min_machines > a.max_machines {
+    // `max_machines: 0` (the default) sets no upper bound (`state::capacity`).
+    if a.max_machines > 0 && a.min_machines > a.max_machines {
         p.err(
             &field(path, "min_machines"),
             format!(

@@ -134,6 +134,116 @@ pub fn host_path(
     Ok(path)
 }
 
+/// What one machine holds of a `local` persistent volume and the free space of the filesystem
+/// holding it (EDGE-024: a resize below the bytes held, or beyond the free disk, is refused).
+/// Answered by `GET /peer/v1/volumes/usage`; every field is additive.
+#[derive(Clone, Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct VolumeUsage {
+    /// This machine has a directory for the volume.
+    #[serde(default)]
+    pub present: bool,
+    /// Free bytes of the filesystem holding the volume; `None` when it could not be measured.
+    #[serde(default)]
+    pub free_bytes: Option<u64>,
+    /// Copies on this machine: one per pod instance (pod scope), else one.
+    #[serde(default)]
+    pub copies: u64,
+    /// Bytes held by the largest copy.
+    #[serde(default)]
+    pub largest_bytes: u64,
+    /// Bytes held by every copy together.
+    #[serde(default)]
+    pub total_bytes: u64,
+    /// The measurement stopped at its entry bound: the byte counts are lower bounds.
+    #[serde(default)]
+    pub partial: bool,
+}
+
+/// Entries one measurement visits at most; past it the counts are lower bounds.
+const USAGE_ENTRY_BOUND: u64 = 4_000_000;
+
+/// Bytes allocated under `dir` (what `du` counts), not following symlinks.
+fn held_bytes(dir: &Path, budget: &mut u64) -> (u64, bool) {
+    use std::os::unix::fs::MetadataExt;
+    let mut total = 0u64;
+    let mut stack = vec![dir.to_path_buf()];
+    while let Some(d) = stack.pop() {
+        let Ok(entries) = std::fs::read_dir(&d) else {
+            continue;
+        };
+        for entry in entries.flatten() {
+            if *budget == 0 {
+                return (total, true);
+            }
+            *budget -= 1;
+            let Ok(meta) = entry.path().symlink_metadata() else {
+                continue;
+            };
+            total = total.saturating_add(meta.blocks().saturating_mul(512));
+            if meta.is_dir() {
+                stack.push(entry.path());
+            }
+        }
+    }
+    (total, false)
+}
+
+/// Measures the `local` persistent volume `name` of `app` (empty for a top-level volume) on
+/// this machine. A top-level volume of app or pod scope lives under each mounting app, so only
+/// the free space is measured for it.
+pub fn local_usage(
+    cfg: &crate::NodeConfig,
+    app: &str,
+    name: &str,
+    scope: VolumeScope,
+) -> Result<VolumeUsage> {
+    let name = component(name)?;
+    let base = match (scope, app) {
+        (VolumeScope::Cluster, _) => Some(cfg.volumes_dir().join("_cluster").join(name)),
+        (_, "") => None,
+        (_, app) => Some(cfg.volumes_dir().join(component(app)?).join(name)),
+    };
+    let mut usage = VolumeUsage::default();
+    let measured_at = [
+        base.clone(),
+        Some(cfg.volumes_dir()),
+        Some(cfg.data_dir.clone()),
+    ]
+    .into_iter()
+    .flatten()
+    .find(|p| p.is_dir());
+    usage.free_bytes = measured_at.and_then(|p| crate::cluster::filesystem_free(&p).ok());
+    let Some(base) = base.filter(|b| b.is_dir()) else {
+        return Ok(usage);
+    };
+    usage.present = true;
+    let mut budget = USAGE_ENTRY_BOUND;
+    let copies: Vec<PathBuf> = if scope == VolumeScope::Pod {
+        let mut out = Vec::new();
+        for pod in std::fs::read_dir(&base)?.flatten() {
+            if !pod.path().is_dir() {
+                continue;
+            }
+            for ordinal in std::fs::read_dir(pod.path())?.flatten() {
+                if ordinal.path().is_dir() {
+                    out.push(ordinal.path());
+                }
+            }
+        }
+        out
+    } else {
+        vec![base]
+    };
+    for copy in &copies {
+        let (bytes, partial) = held_bytes(copy, &mut budget);
+        usage.copies += 1;
+        usage.largest_bytes = usage.largest_bytes.max(bytes);
+        usage.total_bytes = usage.total_bytes.saturating_add(bytes);
+        usage.partial |= partial;
+    }
+    Ok(usage)
+}
+
 /// Create only the daemon-managed child. If an operator removes or unmounts the configured
 /// base between validation and creation, this call cannot recreate the base itself.
 fn ensure_child_directory(path: &Path) -> Result<()> {
