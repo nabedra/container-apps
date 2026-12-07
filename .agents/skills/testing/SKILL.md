@@ -63,7 +63,6 @@ As rules:
 - Specifications must describe behaviour, not implementation.
 - Rubrics should have a good amount of required guarantees, and each record of each rubric should represent a very valuable test/claim/guarantee for the system for it to work and be used in production settings.
 - `PASS` criteria must be demanding but finite.
-- Missing evidence for any mandatory criterion results in `UNVERIFIED`, not `PASS`.
 
 ## Test types
 Every record on every rubric can be of either of these three types:
@@ -72,7 +71,15 @@ Every record on every rubric can be of either of these three types:
 3. `liveness`. Measures what must eventually happen. E.g., `SCHED-G03` says that "an eligible request is granted within the allowed number of rounds".
 
 ## Templates
-There is a `STATUS.md` template file at `./assets/STATUS.md`. Use it to keep track of the status of all the criteria in the rubrics. Give each a status of `PASS`, `FAIL`, or `UNVERIFIED` depending on the tests run, the evidence gathered and the acceptance criteria in the rubrics.
+Use the [STATUS.md template](assets/STATUS.md) to record exactly one status per rubric guarantee. Replace legacy `UNVERIFIED` entries with the applicable status.
+
+- `PASS` when evidence satisfies every mandatory pass criterion.
+- `FAIL` when qualifying evidence shows that a mandatory pass criterion was violated.
+- `PENDING` when no verification attempt is recorded.
+- `BLOCKED` when an obstacle or inconclusive result prevents a rubric verdict, such as a failed fixture or an inconclusive failed assertion.
+- `PARTIAL_PASS` when some required assertions passed and the remaining work is to cover missing criteria, scenarios, or controls.
+
+For each open guarantee, record the missing evidence or next check and describe any blocker.
 
 ## Fixing loop
 When you are asked by the user to fix a bug or review or test an implementation, you shall do the following:
