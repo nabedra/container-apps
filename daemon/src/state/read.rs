@@ -912,7 +912,7 @@ impl StateReader {
         let after = db::after(page)?;
         self.read(|c| {
             let mut st = c.prepare_cached(
-                "SELECT r.id, r.job, j.attempt, j.state
+                "SELECT r.id, r.job, j.attempt, CASE WHEN r.done = 0 AND j.state = 'cancelled' THEN 'pending' ELSE j.state END
                  FROM run r JOIN job_run j ON j.id = r.id
                    AND j.attempt = (SELECT MAX(attempt) FROM job_run WHERE id = r.id)
                  WHERE r.app = ?1 AND r.id > ?2
@@ -966,7 +966,7 @@ impl StateReader {
     pub fn job_run(&self, app: &str, id: &str) -> Result<Option<(String, JobRunRow)>> {
         self.read(|c| {
             Ok(c.query_row(
-                "SELECT r.job, j.attempt, j.state FROM run r JOIN job_run j ON j.id = r.id
+                "SELECT r.job, j.attempt, CASE WHEN r.done = 0 AND j.state = 'cancelled' THEN 'pending' ELSE j.state END FROM run r JOIN job_run j ON j.id = r.id
                  WHERE r.app = ?1 AND r.id = ?2 ORDER BY j.attempt DESC LIMIT 1",
                 params![app, id],
                 |r| {
@@ -1004,6 +1004,7 @@ impl StateReader {
         })
     }
 
+    /// A cron's recorded occurrences, oldest first (page key: `scheduled_at`).
     pub fn cron_occurrences(
         &self,
         cron: &str,
@@ -1031,6 +1032,78 @@ impl StateReader {
             })?;
             let items = rows.collect::<rusqlite::Result<Vec<_>>>()?;
             Ok(db::page(items, limit, |o| o.0.to_string()))
+        })
+    }
+
+    /// A cron's history: its recorded occurrences (keyed by `scheduled_at`) merged with its
+    /// manual runs (keyed by `created_at`, then run id), oldest first. Items are
+    /// `(time, run, manual)`; the page key is `time` for an occurrence and `time:run` for a
+    /// manual run, so a bare-integer token from an older daemon still resumes correctly.
+    pub fn cron_history(
+        &self,
+        cron: &str,
+        page: &PageRequest,
+    ) -> Result<Page<(Millis, Option<JobRunId>, bool)>> {
+        let limit = db::limit(page);
+        let after = db::after(page)?;
+        let (after, after_run): (i64, String) = if after.is_empty() {
+            (i64::MIN, String::new())
+        } else {
+            let (at, run) = after.split_once(':').unwrap_or((after.as_str(), ""));
+            (
+                at.parse().map_err(|_| Error::invalid("bad page_token"))?,
+                run.to_owned(),
+            )
+        };
+        let app = cron.split_once('/').map(|(app, _)| app).unwrap_or("");
+        let prefix = super::jobs::manual_run_prefix(cron);
+        // Every manual run id is `prefix` + hex, so it sorts strictly below `prefix` + "~".
+        let upper = format!("{prefix}~");
+        self.read(|c| {
+            let mut st = c.prepare_cached(
+                "SELECT scheduled_at, job_run FROM cron_occurrence WHERE cron = ?1
+                 AND scheduled_at > ?2 ORDER BY scheduled_at LIMIT ?3",
+            )?;
+            let rows = st.query_map(params![cron, after, i64::from(limit + 1)], |r| {
+                Ok((
+                    r.get::<_, i64>(0)?,
+                    r.get::<_, Option<String>>(1)?.map(JobRunId),
+                    false,
+                ))
+            })?;
+            let mut items = rows.collect::<rusqlite::Result<Vec<_>>>()?;
+            let mut st = c.prepare_cached(
+                "SELECT created_at, id FROM run WHERE id > ?1 AND id < ?2 AND app = ?3
+                 AND (created_at > ?4 OR (created_at = ?4 AND id > ?5))
+                 ORDER BY created_at, id LIMIT ?6",
+            )?;
+            let rows = st.query_map(
+                params![prefix, upper, app, after, after_run, i64::from(limit + 1)],
+                |r| {
+                    Ok((
+                        r.get::<_, i64>(0)?,
+                        Some(JobRunId(r.get::<_, String>(1)?)),
+                        true,
+                    ))
+                },
+            )?;
+            items.extend(rows.collect::<rusqlite::Result<Vec<_>>>()?);
+            // An occurrence sorts before a manual run created at the same millisecond.
+            items.sort_by(|a, b| {
+                let key = |o: &(Millis, Option<JobRunId>, bool)| {
+                    (
+                        o.0,
+                        o.2,
+                        o.1.as_ref().map(|r| r.0.clone()).unwrap_or_default(),
+                    )
+                };
+                key(a).cmp(&key(b))
+            });
+            items.truncate(limit as usize + 1);
+            Ok(db::page(items, limit, |o| match (&o.1, o.2) {
+                (Some(run), true) => format!("{}:{}", o.0, run.0),
+                _ => o.0.to_string(),
+            }))
         })
     }
 
@@ -1201,7 +1274,9 @@ fn job_stop_ids(c: &Connection) -> Result<Vec<JobRunId>> {
 
 fn active_runs(c: &Connection) -> Result<Vec<ActiveRun>> {
     let mut st = c.prepare_cached(
-        "SELECT r.id, r.app, r.job, r.cron, r.scheduled_at, j.attempt, j.state, a.machine, a.started_at
+        "SELECT r.id, r.app, r.job, r.cron, r.scheduled_at, j.attempt, j.state, a.machine, a.started_at,
+                (SELECT COUNT(*) FROM job_run p WHERE p.id = r.id AND p.attempt < j.attempt
+                   AND p.state = 'cancelled')
          FROM run r
          LEFT JOIN job_run j ON j.id = r.id
               AND j.attempt = (SELECT MAX(attempt) FROM job_run WHERE id = r.id)
@@ -1219,11 +1294,12 @@ fn active_runs(c: &Connection) -> Result<Vec<ActiveRun>> {
             r.get::<_, Option<String>>(6)?,
             r.get::<_, Option<String>>(7)?,
             r.get::<_, Option<i64>>(8)?,
+            r.get::<_, Option<i64>>(9)?,
         ))
     })?;
     let mut out = Vec::new();
     for r in rows {
-        let (id, app, job, cron, scheduled_at, attempt, state, machine, started_at) = r?;
+        let (id, app, job, cron, scheduled_at, attempt, state, machine, started_at, preempted) = r?;
         out.push(ActiveRun {
             app,
             job,
@@ -1239,6 +1315,7 @@ fn active_runs(c: &Connection) -> Result<Vec<ActiveRun>> {
                 (Some(cron), Some(scheduled_at)) => Some(CronOccurrenceRef { cron, scheduled_at }),
                 _ => None,
             },
+            preempted: preempted.and_then(|n| u32::try_from(n).ok()).unwrap_or(0),
         });
     }
     Ok(out)

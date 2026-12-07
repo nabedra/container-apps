@@ -37,6 +37,7 @@ pub use capacity::{CapacityCommand, CapacityRequestRow};
 pub use dispatch::DispatchWake;
 use dispatch::{AllocationViewWake, DispatchChanges, DispatchWatches};
 pub use idle_episodes::IdleObservation;
+pub use jobs::{manual_run_id, manual_run_prefix};
 pub(crate) use read::CellView;
 pub use read::DeadLetterRow;
 
@@ -828,4 +829,8 @@ pub struct ActiveRun {
     pub machine: Option<MachineId>,
     pub started_at: Option<Millis>,
     pub cron: Option<CronOccurrenceRef>,
+    /// Earlier attempts preempted by a drain or leave of their machine (COR-019): they do
+    /// not count against the job's retries.
+    #[serde(default)]
+    pub preempted: u32,
 }

@@ -797,6 +797,10 @@ async fn sample_usage(
     let mut timer = tokio::time::interval_at(tokio::time::Instant::now() + every, every);
     timer.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
     let mut next_voter = 0usize;
+    // Every running instance is sampled at least every ORDINARY_USAGE_EVERY (COR-127); the
+    // ticks in between sample only autoscaled pods.
+    let all_every = (ORDINARY_USAGE_EVERY.as_millis() / every.as_millis().max(1)).max(1) as u64;
+    let mut ticks = 0u64;
     loop {
         if *shutdown.borrow() || *ctx.gone.borrow() {
             return;
@@ -811,8 +815,10 @@ async fn sample_usage(
             } => {}
             _ = shutdown.changed() => return,
         }
+        let all = ticks % all_every == 0;
+        ticks = ticks.wrapping_add(1);
         tokio::select! {
-            reported = send_usage(ctx, next_voter, resync.is_some()) => {
+            reported = send_usage(ctx, next_voter, resync.is_some(), all) => {
                 if !reported {
                     next_voter = next_voter.wrapping_add(1);
                 }
@@ -822,37 +828,54 @@ async fn sample_usage(
     }
 }
 
-async fn autoscaled_usage(ctx: &super::MachineContext) -> Vec<(InstanceId, Usage)> {
+/// How often every running instance's usage is sampled (COR-127: metrics no older than
+/// 60 s); an autoscaled pod's instances are sampled every `autoscale_interval`.
+const ORDINARY_USAGE_EVERY: Duration = Duration::from_secs(30);
+/// Container stats calls in flight at once (each takes about a second in Docker).
+const USAGE_STATS_CONCURRENCY: usize = 8;
+/// Usage entries per report: a machine's report stays small however many instances it runs.
+const USAGE_PER_REPORT: usize = 256;
+
+/// Usage of the instances of autoscaled pods, and with `all` of every active instance
+/// (COR-127).
+async fn periodic_usage(ctx: &super::MachineContext, all: bool) -> Vec<(InstanceId, Usage)> {
+    use futures_util::StreamExt;
     let Some(view) = ctx.view.current() else {
         return Vec::new();
     };
-    let scaled: BTreeSet<InstanceId> = view
+    let wanted: BTreeSet<InstanceId> = view
         .allocations
         .iter()
-        .filter(|a| a.pod.autoscaling.is_some() && a.record.state == AllocationState::Active)
+        .filter(|a| {
+            (all || a.pod.autoscaling.is_some()) && a.record.state == AllocationState::Active
+        })
         .map(|a| a.record.instance.clone())
         .collect();
-    if scaled.is_empty() {
+    if wanted.is_empty() {
         return Vec::new();
     }
     let Ok(list) = ctx.runtime.list().await else {
         return Vec::new();
     };
-    let mut usage = Vec::new();
-    for c in list {
-        if c.state != ContainerState::Running {
-            continue;
-        }
-        let Some(instance) = c.alloc().filter(|i| scaled.contains(i)) else {
-            continue;
-        };
-        if let Ok(Ok(u)) =
-            tokio::time::timeout(Duration::from_secs(10), ctx.runtime.stats(&c.id)).await
-        {
-            usage.push((instance, u));
-        }
-    }
-    usage
+    let targets: Vec<(InstanceId, ContainerId)> = list
+        .into_iter()
+        .filter(|c| c.state == ContainerState::Running)
+        .filter_map(|c| {
+            let instance = c.alloc().filter(|i| wanted.contains(i))?;
+            Some((instance, c.id))
+        })
+        .collect();
+    futures_util::stream::iter(targets)
+        .map(|(instance, id)| async move {
+            match tokio::time::timeout(Duration::from_secs(10), ctx.runtime.stats(&id)).await {
+                Ok(Ok(u)) => Some((instance, u)),
+                _ => None,
+            }
+        })
+        .buffer_unordered(USAGE_STATS_CONCURRENCY)
+        .filter_map(|x| async move { x })
+        .collect()
+        .await
 }
 
 async fn resync_usage(ctx: &super::MachineContext) -> Vec<(InstanceId, Usage)> {
@@ -874,37 +897,40 @@ async fn resync_usage(ctx: &super::MachineContext) -> Vec<(InstanceId, Usage)> {
         .collect()
 }
 
-async fn send_usage(ctx: &super::MachineContext, next_voter: usize, full: bool) -> bool {
+async fn send_usage(ctx: &super::MachineContext, next_voter: usize, full: bool, all: bool) -> bool {
     let usage = if full {
         resync_usage(ctx).await
     } else {
-        autoscaled_usage(ctx).await
+        periodic_usage(ctx, all).await
     };
     let voters = super::voters(ctx);
     if usage.is_empty() || voters.is_empty() {
         return true;
     }
     let addr = voters[next_voter % voters.len()];
-    let body = StatusReport {
-        machine: ctx.me,
-        resync: false,
-        instances: Vec::new(),
-        machine_usage: None,
-        usage,
-    };
-    let Ok(body) = serde_json::to_value(&body) else {
-        return true;
-    };
     let client = super::peer_client(ctx, addr);
-    let call = client.request::<StatusAck>("POST", "/peer/v1/status", Some(&body), &[]);
-    match tokio::time::timeout(ctx.cfg.propose_timeout, call).await {
-        Ok(Ok(_)) => true,
-        Ok(Err(e)) => {
-            tracing::debug!(voter = %addr, "usage report failed: {e}");
-            false
+    for chunk in usage.chunks(USAGE_PER_REPORT) {
+        let body = StatusReport {
+            machine: ctx.me,
+            resync: false,
+            instances: Vec::new(),
+            machine_usage: None,
+            usage: chunk.to_vec(),
+        };
+        let Ok(body) = serde_json::to_value(&body) else {
+            return true;
+        };
+        let call = client.request::<StatusAck>("POST", "/peer/v1/status", Some(&body), &[]);
+        match tokio::time::timeout(ctx.cfg.propose_timeout, call).await {
+            Ok(Ok(_)) => {}
+            Ok(Err(e)) => {
+                tracing::debug!(voter = %addr, "usage report failed: {e}");
+                return false;
+            }
+            Err(_) => return false,
         }
-        Err(_) => false,
     }
+    true
 }
 
 /// Statuses that `apply` may commit (`scheduled`, `ready`, `failed`); the rest are

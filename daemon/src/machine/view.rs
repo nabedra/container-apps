@@ -29,7 +29,7 @@ use crate::types::*;
 use crate::{Error, ErrorCode, Result};
 use std::cmp::Ordering as Cmp;
 use std::collections::{BTreeMap, BTreeSet, HashMap, VecDeque};
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicI64, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock, Weak};
 use std::time::Duration;
 use tokio::sync::watch;
@@ -1163,27 +1163,30 @@ pub struct ViewCache {
     rx: watch::Receiver<Option<Arc<View>>>,
     tx: Arc<watch::Sender<Option<Arc<View>>>>,
     confirmed: Arc<AtomicBool>,
+    /// When a voter last answered this machine's view poll (Unix ms, 0: never known);
+    /// local status reports the cached view's age from it (FT-036).
+    answered_at: Arc<AtomicI64>,
 }
 
 impl ViewCache {
     /// Loads the cached view from `local.db` (may be `None` on first boot).
     pub fn load(local: &crate::local::LocalHandle) -> Result<ViewCache> {
-        let (body, rows): (Option<String>, Vec<String>) = {
+        let (body, stored_at, rows): (Option<String>, Option<i64>, Vec<String>) = {
             let conn = local
                 .conn
                 .lock()
                 .map_err(|_| Error::internal("local.db lock poisoned"))?;
-            let mut stmt = conn.prepare("SELECT body FROM view WHERE id = 1")?;
+            let mut stmt = conn.prepare("SELECT body, confirmed_at FROM view WHERE id = 1")?;
             let mut q = stmt.query([])?;
-            let body = match q.next()? {
-                Some(row) => Some(row.get(0)?),
-                None => None,
+            let (body, stored_at) = match q.next()? {
+                Some(row) => (Some(row.get(0)?), row.get(1)?),
+                None => (None, None),
             };
             let mut stmt = conn.prepare("SELECT body FROM view_endpoint")?;
             let rows = stmt
                 .query_map([], |r| r.get::<_, String>(0))?
                 .collect::<rusqlite::Result<Vec<String>>>()?;
-            (body, rows)
+            (body, stored_at, rows)
         };
         let view = match body {
             Some(b) => match serde_json::from_str::<View>(&b) {
@@ -1230,7 +1233,13 @@ impl ViewCache {
             },
             None => None,
         };
-        Ok(Self::new(view))
+        let cache = Self::new(view);
+        if cache.current().is_some()
+            && let Some(at) = stored_at
+        {
+            cache.answered_at.store(at, Ordering::SeqCst);
+        }
+        Ok(cache)
     }
 
     /// A cache holding `view` (tests and `load`).
@@ -1240,7 +1249,21 @@ impl ViewCache {
             rx,
             tx: Arc::new(tx),
             confirmed: Arc::new(AtomicBool::new(false)),
+            answered_at: Arc::new(AtomicI64::new(0)),
         }
+    }
+
+    /// Records that a voter answered a view poll now.
+    fn answered(&self) {
+        self.answered_at.store(now_ms(), Ordering::SeqCst);
+    }
+
+    /// Milliseconds since a voter last answered this machine's view poll (FT-036), or
+    /// since the cached view was last stored when no voter answered since this boot.
+    /// `None` when neither is known.
+    pub fn age_ms(&self) -> Option<Millis> {
+        let at = self.answered_at.load(Ordering::SeqCst);
+        (at > 0).then(|| now_ms().saturating_sub(at).max(0))
     }
 
     pub fn current(&self) -> Option<Arc<View>> {
@@ -1419,6 +1442,7 @@ pub async fn sync(ctx: super::MachineContext, mut shutdown: watch::Receiver<bool
         match result {
             Ok(delta) => {
                 failures = 0;
+                ctx.view.answered();
                 if delta.to < cursor {
                     // A lagging voter: its answer is older than what we hold.
                     next += 1;

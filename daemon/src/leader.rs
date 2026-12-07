@@ -182,7 +182,7 @@ pub fn leader_tasks(cfg: &crate::NodeConfig) -> Vec<Box<dyn LeaderTask>> {
     //    scaling::AutoscaleTask, scaling::CapacityTask)
     // C (c2): jobs and scaling
     tasks.push(Box::new(crate::jobs::CronTask));
-    tasks.push(Box::new(crate::jobs::JobTask));
+    tasks.push(Box::new(crate::jobs::JobTask::default()));
     tasks.push(Box::new(crate::scaling::AutoscaleTask::default()));
     tasks.push(Box::new(crate::scaling::CapacityTask::default()));
     // F: extend here (webhooks::DeliveryTask, events::HousekeepingTask)
