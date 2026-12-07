@@ -63,13 +63,53 @@ class LiveReview(unittest.TestCase):
         self.addCleanup(cluster.disconnect)
         return cluster
 
-    def machine_command(self, machine, *command):
+    def machine_command(self, machine, *command, timeout=65):
         result = subprocess.run(["docker", "exec", f"{PREFIX}-m{machine}", *command],
-                                check=True, capture_output=True, text=True, timeout=65)
+                                check=True, capture_output=True, text=True, timeout=timeout)
         return result.stdout
 
     def machine_json(self, machine, *command):
         return json.loads(self.machine_command(machine, "nca", "--json", *command))
+
+    def report_cell_readiness(self, phase, pods):
+        # Project only placement and runtime state. CLI specs and daemon journals
+        # may contain credentials, environment variables, or workload output.
+        def capture(read):
+            try:
+                return read()
+            except (nca.ContainerAppsError, subprocess.SubprocessError, OSError, ValueError, TypeError, KeyError) as error:
+                return {"error": type(error).__name__}
+
+        def pod_state(app, pod):
+            state = json.loads(self.machine_command(1, "nca", "--json", "pod", "get", f"{app}/{pod}", timeout=10))
+            spec = state["pod"]["spec"]
+            return {"replicas": spec.get("replicas"),
+                    "instances": [{key: row.get(key) for key in ("name", "machine_id", "status", "generation")}
+                                  for row in state["instances"]]}
+
+        def nodes():
+            return [{"machine": machine.id, "cell": machine.cell, "state": str(machine.status)}
+                    for machine in self.cluster.machines.list()]
+
+        journal_markers = (
+            "leader task pass failed", "could not read volume retirement journal",
+            "persisting volume receipts failed", "listing containers failed",
+            "pull failed", "mount failed", "no such table", "database is locked",
+            "report rejected", "status report", "view poll",
+        )
+
+        def runtime(machine):
+            containers = self.machine_command(machine, "docker", "ps", "-a", "--filter", "label=nca.alloc",
+                                              "--format", "{{.Names}}\t{{.State}}", timeout=10)
+            journal = self.machine_command(machine, "journalctl", "-u", "nca", "-n", "160", "--no-pager",
+                                           "--output", "cat", timeout=10).lower()
+            return {"containers": [line for line in containers.splitlines() if line.startswith("nca-review-")],
+                    "journal_counts": {marker: journal.count(marker) for marker in journal_markers}}
+
+        emit("PYCOR-012", operation="cell_readiness_precondition", phase=phase,
+             machines=capture(nodes),
+             pods={f"{app}/{pod}": capture(lambda: pod_state(app, pod)) for app, pod in pods},
+             runtime={node: capture(lambda: runtime(node)) for node in range(1, 4)})
 
     @contextmanager
     def transport_variant(self, source, replacement):
@@ -404,6 +444,8 @@ class LiveReview(unittest.TestCase):
         def wait_until(condition, seconds, description):
             deadline = time.monotonic() + seconds
             while not condition():
+                if time.monotonic() >= deadline:
+                    self.report_cell_readiness(description, ((app_name, movable.name), (app_name, pinned.name)))
                 self.assertLess(time.monotonic(), deadline, description)
                 time.sleep(0.25)
 
@@ -490,6 +532,9 @@ class LiveReview(unittest.TestCase):
             for placed in spec.pods:
                 handle = self.cluster.apps.get(spec.name).pods.get(placed.name)
                 while not any(str(entry.status).lower() in ("ready", "running") for entry in handle.instances()):
+                    if time.monotonic() >= deadline:
+                        self.report_cell_readiness("pre-scope placement",
+                                                   [(app.name, pod.name) for app in specs for pod in app.pods])
                     self.assertLess(time.monotonic(), deadline, f"{spec.name}/{placed.name} did not become ready")
                     time.sleep(0.2)
 
