@@ -477,6 +477,9 @@ pub enum Outcome {
     /// A blueprint apply, put/delete of a blueprint resource, or rollback committed this revision.
     Revision {
         revision: u64,
+        /// Resource ETag captured in the same apply transaction, absent for blueprint writes.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        resource_version: Option<u64>,
     },
     /// `RegisterMachine`: the identity (same on retry, rule "Join").
     Machine {

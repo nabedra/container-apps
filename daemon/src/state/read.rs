@@ -566,6 +566,15 @@ impl StateReader {
         self.read(|c| Ok((db::current_revision(c)?, blueprint::assemble(c)?)))
     }
 
+    /// The current blueprint and one historical revision from the same read snapshot.
+    pub(crate) fn blueprints_for_diff(&self, target: u64) -> Result<(u64, Blueprint, Blueprint)> {
+        self.read(|c| {
+            let historical = blueprint::revision_blueprint(c, target)?
+                .ok_or_else(|| Error::not_found(format!("revision {target} not found")))?;
+            Ok((db::current_revision(c)?, blueprint::assemble(c)?, historical))
+        })
+    }
+
     pub fn revisions(&self, page: &PageRequest) -> Result<Page<RevisionRow>> {
         let limit = db::limit(page);
         let after = db::after(page)?;

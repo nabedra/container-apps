@@ -336,7 +336,7 @@ pub(crate) fn assemble(c: &Connection) -> Result<Blueprint> {
     Ok(bp)
 }
 
-fn revision_blueprint(c: &Connection, id: u64) -> Result<Option<Blueprint>> {
+pub(super) fn revision_blueprint(c: &Connection, id: u64) -> Result<Option<Blueprint>> {
     use rusqlite::OptionalExtension;
     let raw: Option<String> = c
         .query_row(
@@ -720,7 +720,10 @@ pub(crate) fn apply_blueprint(
         event_type::BLUEPRINT_APPLIED,
         serde_json::json!({ "revision": revision }),
     )?;
-    Ok(Outcome::Revision { revision })
+    Ok(Outcome::Revision {
+        revision,
+        resource_version: None,
+    })
 }
 
 pub(crate) fn rollback(ctx: &Ctx<'_>, revision: u64, expected_revision: Option<u64>) -> Response {
@@ -738,7 +741,10 @@ pub(crate) fn rollback(ctx: &Ctx<'_>, revision: u64, expected_revision: Option<u
         event_type::BLUEPRINT_APPLIED,
         serde_json::json!({ "revision": new, "rollback_of": revision }),
     )?;
-    Ok(Outcome::Revision { revision: new })
+    Ok(Outcome::Revision {
+        revision: new,
+        resource_version: None,
+    })
 }
 
 /// The canonical rows one `PutResource` writes (an app may carry nested children).
@@ -924,7 +930,12 @@ pub(crate) fn put_resource(
                 }
             }
             let revision = revision_after_change(ctx)?;
-            Ok(Outcome::Revision { revision })
+            let resource_version =
+                db::get_resource(ctx.c, kind, app_key, name)?.map(|row| row.version);
+            Ok(Outcome::Revision {
+                revision,
+                resource_version,
+            })
         }
     }
 }
@@ -972,7 +983,10 @@ pub(crate) fn delete_resource(
             }
             delete_key(ctx, &(kind, app_key.to_string(), row.name.clone()))?;
             let revision = revision_after_change(ctx)?;
-            Ok(Outcome::Revision { revision })
+            Ok(Outcome::Revision {
+                revision,
+                resource_version: None,
+            })
         }
     }
 }

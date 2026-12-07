@@ -360,7 +360,7 @@ impl Oracle {
                 serde_json::from_str(&response).expect("decode persisted outcome");
             let actual = response
                 .map(|outcome| match outcome {
-                    nabedra_container_apps::types::Outcome::Revision { revision } => revision,
+                    nabedra_container_apps::types::Outcome::Revision { revision, .. } => revision,
                     other => panic!("{context}: unexpected persisted result {other:?}"),
                 })
                 .map_err(|err| err.code);

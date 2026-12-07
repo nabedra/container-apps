@@ -169,7 +169,7 @@ fn keyed(label: &str) -> IdempotencyKey {
 
 fn commit_revision(response: Response) -> u64 {
     match response.unwrap() {
-        Outcome::Revision { revision } => revision,
+        Outcome::Revision { revision, .. } => revision,
         other => panic!("expected a revision, got {other:?}"),
     }
 }

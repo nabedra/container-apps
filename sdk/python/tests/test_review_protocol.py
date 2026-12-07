@@ -792,6 +792,92 @@ class ProtocolReview(unittest.TestCase):
                 emit("PYCOR-018", scale_fields=list(requests[before].json()), if_match=19,
                      server_version=20, update_requests=1, stale_conflict=True)
 
+    def test_PYCOR_016_diff_uses_one_request_and_only_falls_back_when_route_is_absent(self):
+        state = "available"
+        blueprint = nca.Blueprint(apps=[nca.App("review")])
+        selected = "/v1/blueprint/diff/17"
+
+        def script(request):
+            route = urlsplit(request.path).path
+            if route == selected:
+                if state == "older daemon":
+                    return answer({"error": {"code": "not_found", "message": "no such route"}}, 404)
+                if state == "missing revision":
+                    return answer({"error": {"code": "not_found", "message": "revision 17 not found"}}, 404)
+                return answer({"changes": [{"action": "create", "kind": "app", "name": "review"}]})
+            if route == "/v1/blueprint/history":
+                return answer({"items": [{"revision": 17, "blueprint": blueprint.to_dict()}]})
+            if route == "/v1/blueprint/plan":
+                return answer({"changes": []})
+            return bootstrap(request)
+
+        with endpoint(self.cert, script) as (address, requests):
+            with nca.Cluster.connect(address, self.credentials) as cluster:
+                before = len(requests)
+                self.assertEqual(cluster.blueprint.diff(nca.Revision(17)).changes[0].name, "review")
+                self.assertEqual([(r.method, r.path) for r in requests[before:]], [("GET", selected)])
+                before = len(requests)
+                state = "missing revision"
+                with self.assertRaises(nca.NotFoundError):
+                    cluster.blueprint.diff(17)
+                self.assertEqual([(r.method, r.path) for r in requests[before:]], [("GET", selected)])
+                before = len(requests)
+                state = "older daemon"
+                self.assertTrue(cluster.blueprint.diff(17).empty)
+                attempted = [(r.method, urlsplit(r.path).path) for r in requests[before:]]
+                self.assertEqual(attempted, [("GET", selected), ("GET", "/v1/blueprint/history"),
+                                             ("POST", "/v1/blueprint/plan")])
+                emit("PYCOR-016", route=selected, current_daemon_requests=1,
+                     current_missing_revision_requests=1, legacy_attempts=attempted)
+
+    def test_PYCOR_016_committed_etag_keeps_sequential_updates_at_one_request(self):
+        version = 18
+        image = "busybox:stable"
+        legacy = False
+        base = "/v1/apps/app/pods"
+        route = f"{base}/web"
+
+        def script(request):
+            nonlocal version, image
+            if request.path == "/v1/apps/app":
+                return answer({"name": "app"})
+            if request.method == "GET" and request.path == route:
+                return answer({"spec": {"name": "web", "image": image}, "version": version})
+            if request.path in {base, route} and request.method in {"POST", "PUT"}:
+                if request.method == "PUT" and request.headers.get("If-Match") != str(version):
+                    return error(409, "conflict")
+                version += 1
+                image = request.json()["image"]
+                revision = json.dumps({"type": "revision", "revision": 20}).encode()
+                return Reply(body=revision, headers=None if legacy else {"ETag": f'"{version}"'})
+            return bootstrap(request)
+
+        with endpoint(self.cert, script) as (address, requests):
+            with nca.Cluster.connect(address, self.credentials) as cluster:
+                pods = cluster.apps.get("app").pods
+                pod = pods.create(nca.Pod("web", "busybox:stable"))
+                before = len(requests)
+                self.assertEqual(cluster.pods.get("app/web").name, "web")
+                self.assertEqual([r.path for r in requests[before:]], [route])
+                for expected, tag in ((19, "latest"), (20, "1.37")):
+                    before = len(requests)
+                    pod.update(image=f"busybox:{tag}")
+                    self.assertEqual(len(requests) - before, 1)
+                    self.assertEqual(requests[-1].headers.get("If-Match"), str(expected))
+                stale = pods.get("web")
+                pod.update(image="busybox:v4")
+                before = len(requests)
+                with self.assertRaises(nca.ConflictError):
+                    stale.update(image="busybox:v5")
+                self.assertEqual(len(requests) - before, 1)
+                legacy = True
+                pod.update(image="busybox:v6")
+                before = len(requests)
+                pod.update(image="busybox:v7")
+                self.assertEqual([r.method for r in requests[before:]], ["GET", "PUT"])
+                emit("PYCOR-016", case="versioned partial writes", new_api_writes=2,
+                     requests_per_write=1, stale_conflict_requests=1, legacy_requests=2)
+
     def test_PYCOR_019_preserves_ten_thousand_log_lines(self):
         route = "/v1/apps/app/pods/web/instances"
         sample = [(b"first\n", "first"), (b"\n", ""), (b"alpha\r\n", "alpha"),

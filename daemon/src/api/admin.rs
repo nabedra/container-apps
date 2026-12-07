@@ -47,6 +47,7 @@ pub fn routes(ctx: ApiContext) -> Router {
         .route("/v1/join", post(join))
         .route("/v1/blueprint", get(blueprint_get).put(blueprint_put))
         .route("/v1/blueprint/plan", post(blueprint_plan))
+        .route("/v1/blueprint/diff/{rev}", get(blueprint_diff))
         .route("/v1/blueprint/rollback", post(blueprint_rollback))
         .route("/v1/blueprint/history", get(blueprint_history))
         .route("/v1/machines", get(machines_list).post(machines_create))
@@ -622,7 +623,11 @@ async fn propose(
 }
 
 fn outcome_json(o: Outcome) -> crate::Result<Value> {
-    match o {
+    Ok(outcome_parts(o)?.0)
+}
+
+fn outcome_parts(o: Outcome) -> crate::Result<(Value, Option<u64>)> {
+    let mut body = match o {
         Outcome::Replayed { response } => {
             // The stored response of the first commit of this key.
             if let Some(e) = response.get("Err") {
@@ -631,12 +636,39 @@ fn outcome_json(o: Outcome) -> crate::Result<Value> {
                 return Err(e);
             }
             if let Some(o) = response.get("Ok") {
-                return Ok(o.clone());
+                o.clone()
+            } else {
+                response
             }
-            Ok(response)
         }
-        o => Ok(serde_json::to_value(o).map_err(|e| Error::internal(e))?),
+        o => serde_json::to_value(o).map_err(Error::internal)?,
+    };
+    let resource_version = if body.get("type").and_then(Value::as_str) == Some("revision") {
+        body.as_object_mut()
+            .and_then(|object| object.remove("resource_version"))
+            .and_then(|version| version.as_u64())
+    } else {
+        None
+    };
+    Ok((body, resource_version))
+}
+
+async fn propose_resource_write(
+    v: &Voter<'_>,
+    command: Command,
+    key: Option<IdempotencyKey>,
+) -> crate::Result<(Value, Option<u64>)> {
+    outcome_parts(v.raft.propose(command, key).await??)
+}
+
+fn resource_write_response(body: &Value, version: Option<u64>) -> ApiResult {
+    let mut response = ok(body)?;
+    if let Some(value) =
+        version.and_then(|version| HeaderValue::from_str(&format!("\"{version}\"")).ok())
+    {
+        response.headers_mut().insert(header::ETAG, value);
     }
+    Ok(response)
 }
 
 fn page_json<T: serde::Serialize>(page: &Page<T>) -> Value {
@@ -861,10 +893,10 @@ async fn put_app_with_children(
     app: App,
     expected_version: Option<u64>,
     key: Option<IdempotencyKey>,
-) -> crate::Result<Value> {
+) -> crate::Result<(Value, Option<u64>)> {
     let name = app.name.clone();
     let spec = serde_json::to_value(&app).map_err(Error::internal)?;
-    propose(
+    propose_resource_write(
         v,
         Command::PutResource {
             kind: Kind::App,
@@ -1207,8 +1239,22 @@ async fn blueprint_plan(State(ctx): State<ApiContext>, r: Req) -> ApiResult {
     let v = voter(&ctx)?;
     let (bp, prune, _) = parse_apply(&r)?;
     let (rev, current) = v.state.blueprint()?;
-    let old = flatten(&current)?;
-    let new = flatten(&bp)?;
+    blueprint_changes(rev, &current, &bp, prune)
+}
+
+async fn blueprint_diff(
+    State(ctx): State<ApiContext>,
+    Path(target): Path<u64>,
+    _r: Req,
+) -> ApiResult {
+    let v = voter(&ctx)?;
+    let (revision, current, historical) = v.state.blueprints_for_diff(target)?;
+    blueprint_changes(revision, &current, &historical, false)
+}
+
+fn blueprint_changes(rev: u64, current: &Blueprint, target: &Blueprint, prune: bool) -> ApiResult {
+    let old = flatten(current)?;
+    let new = flatten(target)?;
     let mut changes = Vec::new();
     for (k, nv) in &new {
         let name = if k.1.is_empty() {
@@ -1355,8 +1401,8 @@ async fn write_resource(
             } else {
                 None
             };
-            let out = put_app_with_children(&v, full, expected_version, r.key()?).await?;
-            return ok(&out);
+            let (out, version) = put_app_with_children(&v, full, expected_version, r.key()?).await?;
+            return resource_write_response(&out, version);
         }
     }
     if let Some(a) = app {
@@ -1371,7 +1417,7 @@ async fn write_resource(
         None
     };
     let key = r.key()?;
-    let out = propose(
+    let (out, version) = propose_resource_write(
         &v,
         Command::PutResource {
             kind,
@@ -1387,10 +1433,13 @@ async fn write_resource(
     if kind == Kind::Job && r.method == Method::POST {
         if let Some(a) = app {
             let run = start_run(&v, a, &name, derived_key(&key, "run")).await?;
-            return ok(&json!({"id": run, "job": name, "state": "pending", "result": out}));
+            return resource_write_response(
+                &json!({"id": run, "job": name, "state": "pending", "result": out}),
+                version,
+            );
         }
     }
-    ok(&out)
+    resource_write_response(&out, version)
 }
 
 async fn start_run(

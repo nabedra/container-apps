@@ -29,6 +29,7 @@ class Reply:
     body: bytes = b""
     content_length: int | None = None
     close: bool = False
+    headers: dict | None = None
 
 
 def answer(data, status=200):
@@ -115,6 +116,8 @@ def endpoint(cert_paths, script):
                 self.send_response(reply.status)
                 length = len(reply.body) if reply.content_length is None else reply.content_length
                 self.send_header("Content-Length", str(length))
+                for name, value in (reply.headers or {}).items():
+                    self.send_header(name, value)
                 if reply.close:
                     self.send_header("Connection", "close")
                     self.close_connection = True

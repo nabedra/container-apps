@@ -128,6 +128,13 @@ def _split_spec(data: Any) -> tuple[Dict[str, Any], Optional[int], Dict[str, Any
     return {}, None, {}
 
 
+def _written_version(data: Any, etag: Optional[int]) -> Optional[int]:
+    if etag is not None:
+        return etag
+    version = data.get("version") if isinstance(data, dict) else None
+    return version if isinstance(version, int) and not isinstance(version, bool) else None
+
+
 class StrStatus(str, Generic[StatusT]):
     """A status word that is also callable: ``machine.status == "ready"`` and
     ``machine.status()`` (a fresh remote snapshot) both work."""
@@ -186,8 +193,9 @@ class ResourceHandle:
         return self
 
     def update(self, spec: Any) -> Any:
-        data = self._t.request("PUT", self._path, _wire_spec(spec))
+        data, etag = self._t.request_with_etag("PUT", self._path, _wire_spec(spec))
         self.spec = spec
+        self.version = _written_version(data, etag)
         return Revision.from_dict(data) if isinstance(data, dict) and "revision" in data else None
 
     def delete(self) -> None:
@@ -212,13 +220,12 @@ class ResourceHandle:
             spec = copy(self.spec)
             change(spec)
             payload = _wire_spec(spec)
-        data = self._t.request("PUT", self._path, payload, if_match=self.version)
+        data, etag = self._t.request_with_etag("PUT", self._path, payload, if_match=self.version)
         self.spec = spec
         if isinstance(data, dict) and isinstance(data.get("generation"), int):
             self.generation = data["generation"]
-        # The write moved the version; the next change reads it again.
-        self.version = data["version"] if isinstance(data, dict) and isinstance(
-            data.get("version"), int) else None
+        # Older daemons require a refresh only when they omitted the new version.
+        self.version = _written_version(data, etag)
         return data
 
     def __repr__(self) -> str:
@@ -259,13 +266,14 @@ class Collection(Generic[H]):
     def create(self, spec: Any) -> H:
         if self._spec_cls is not None and not isinstance(spec, self._spec_cls):
             raise ValidationError(f"expected a {self._spec_cls.__name__}, got {type(spec).__name__}")
-        data = self._t.request("POST", self._base, _wire_spec(spec))
+        data, etag = self._t.request_with_etag("POST", self._base, _wire_spec(spec))
         name = self._name_of(spec)
         h = self._handle_cls(self._cluster, self._path(name), name, spec=spec)
         if isinstance(data, dict) and isinstance(data.get("generation"), int):
             h.generation = data["generation"]
         if isinstance(data, dict):
             h.raw = data
+        h.version = _written_version(data, etag)
         return h
 
     def list(self, **filters: Any) -> ListResult[H]:
@@ -280,10 +288,11 @@ class Collection(Generic[H]):
         return h
 
     def update(self, name: str, spec: Any) -> H:
-        data = self._t.request("PUT", self._path(name), _wire_spec(spec))
+        data, etag = self._t.request_with_etag("PUT", self._path(name), _wire_spec(spec))
         h = self._handle_cls(self._cluster, self._path(name), str(name), spec=spec)
         if isinstance(data, dict):
             h.raw = data
+        h.version = _written_version(data, etag)
         return h
 
     def delete(self, name: str) -> None:
@@ -357,7 +366,13 @@ class BlueprintCollection:
 
     def diff(self, revision: Union[int, Revision]) -> Plan:
         """What rolling back to ``revision`` would change (a plan of its blueprint)."""
-        return self.plan(self._revision_blueprint(int(revision)))
+        number = int(revision)
+        try:
+            return Plan.from_dict(self._t.get(f"/v1/blueprint/diff/{number}"))
+        except NotFoundError as error:
+            if error.message != "no such route":
+                raise
+        return self.plan(self._revision_blueprint(number))
 
     def rollback(self, revision: Union[int, Revision], expected_revision: Optional[int] = None) -> Revision:
         data = self._t.request("POST", "/v1/blueprint/rollback", {"revision": int(revision)},
@@ -726,7 +741,7 @@ class _PodSpan:
         app, sep, pod = ref.partition("/")
         if not sep:
             raise ValidationError("cluster.pods.get takes 'app/pod'")
-        return self._cluster.apps.get(app).pods.get(pod)
+        return PodCollection(self._cluster, app).get(pod)
 
     def __iter__(self) -> Iterator[PodHandle]:
         return iter(self.list())

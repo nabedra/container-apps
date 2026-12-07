@@ -1,6 +1,7 @@
 """Focused SDK rubric checks against the provisioned three-voter fleet."""
 
 import base64
+import http.client
 import json
 import os
 from pathlib import Path
@@ -14,6 +15,7 @@ import tempfile
 import time
 import tracemalloc
 import unittest
+import uuid
 from unittest.mock import patch
 from urllib.parse import urlsplit
 
@@ -177,6 +179,60 @@ class LiveReview(unittest.TestCase):
         emit("PYCOR-010", revisions=revisions, applies=20)
         emit("PYCOR-011", ordered_revisions=first_five, rolled_back_to=revisions[1],
              new_revision=rollback.revision)
+
+    def test_PYCOR_016_blueprint_diff_and_committed_etag_replay(self):
+        baseline = self.cluster.apply(self.template("review-etag", "baseline"), prune=True).revision
+        route = "/v1/apps/review-etag/pods/web"
+        parsed = urlsplit(ENDPOINTS[0])
+        context = ssl.create_default_context(cafile=CA)
+        connection = http.client.HTTPSConnection(parsed.hostname, parsed.port, context=context, timeout=5)
+        self.addCleanup(connection.close)
+
+        def request(method, path, body=None, *, bearer=TOKEN, **headers):
+            headers["Content-Type"] = "application/json"
+            if bearer is not None:
+                headers["Authorization"] = f"Bearer {bearer}"
+            encoded = json.dumps(body).encode() if body is not None else None
+            connection.request(method, path, body=encoded, headers=headers)
+            reply = connection.getresponse()
+            return reply.status, json.loads(reply.read()), reply.getheader("ETag")
+
+        code, current, starting_tag = request("GET", route)
+        self.assertEqual(code, 200)
+        self.assertTrue(starting_tag)
+        seed = str(uuid.uuid4())
+        first_spec = {**current["spec"], "env": {"REVIEW_MARKER": "first"}}
+        first_headers = {"Idempotency-Key": seed, "If-Match": starting_tag}
+        code, first, first_tag = request("PUT", route, first_spec, **first_headers)
+        self.assertEqual(code, 200)
+        self.assertEqual(set(first), {"revision", "type"})
+        self.assertTrue(first_tag)
+        self.assertNotEqual(first_tag, starting_tag)
+        code, second, second_tag = request("PUT", route, {**first_spec, "env": {"REVIEW_MARKER": "second"}},
+                                          **{"If-Match": first_tag})
+        self.assertEqual(code, 200)
+        self.assertTrue(second_tag)
+        self.assertNotEqual(second_tag, first_tag)
+        self.assertEqual(request("PUT", route, first_spec, **first_headers), (200, first, first_tag))
+        code, plan, _ = request("GET", f"/v1/blueprint/diff/{baseline}")
+        self.assertEqual(code, 200)
+        self.assertEqual(plan["revision"], second["revision"])
+        self.assertTrue(any(change["name"] == "review-etag/web" for change in plan["changes"]))
+        self.assertEqual(self.cluster.status().revision, second["revision"])
+        fresh = self.cluster.apps.get("review-etag").pods.get("web")
+        self.assertEqual(fresh.spec.env["REVIEW_MARKER"], "second")
+        self.assertEqual(fresh.version, int(second_tag.strip('"')))
+        reader = self.cluster.tokens.create("read")
+        try:
+            self.assertEqual(request("GET", f"/v1/blueprint/diff/{baseline}", bearer=reader.token)[0], 200)
+            self.assertEqual(request("PUT", route, first_spec, bearer=reader.token)[0], 403)
+        finally:
+            self.cluster.tokens.revoke(reader.id)
+        self.assertEqual(request("GET", f"/v1/blueprint/diff/{baseline}", bearer=reader.token)[0], 401)
+        self.assertEqual(request("GET", f"/v1/blueprint/diff/{baseline}", bearer=None)[0], 401)
+        emit("PYCOR-016", exact_write_etags=[starting_tag, first_tag, second_tag],
+             replay_returned_original_etag=True, diff_revision=plan["revision"], revision_unchanged=True,
+             read_roles_checked=True)
 
     def test_PYEDGE_005_stale_revision_conflicts(self):
         other = self.connect(ENDPOINTS[1:] + ENDPOINTS[:1])

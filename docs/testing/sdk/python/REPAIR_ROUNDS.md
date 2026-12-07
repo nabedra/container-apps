@@ -43,5 +43,7 @@ The initial hosted comparison ran the baseline SDK at `d24d577` with the first p
 | PYFT-007 wait failure and timeout behavior | 2 | Share one caller deadline across authentication, pages, all endpoints and transport lock acquisition. Waits retry transient errors, propagate permanent responses and honor disconnection. New short scripted cases cover all four wait entry points and exact terminal outcomes. |
 | PYCMP-003 malformed status payloads | 2 | Detect malformed machine address and label fields and instance ordinals, and wrap public blueprint-path file errors. Broader independent corpus remains open. |
 | PYCMP-007 typed composite and callable handles | 2 | Type callable machine/instance status and the spanned collections. Corrected seven strict package diagnostics introduced by the validator and resolver changes. |
+| PYCOR-016 additional network requests for supported diff and lookups | 1 | Add an authenticated GET diff route using a consistent state snapshot, remove the extra app lookup from the SDK cross-app pod lookup and preserve fallback on the legacy route error. |
+| PYCOR-016 missing committed ETag after replacement | 1 | Capture the resource version inside the applied write transaction, retain it on replay and expose it as an additive strong header. The legacy body and old daemon compatibility fallback stay unchanged. |
 
 Each row counts repair attempts for an individual defect. Test harness correction and additional test execution do not reset product repair counters.

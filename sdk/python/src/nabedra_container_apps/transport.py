@@ -332,7 +332,7 @@ class Transport:
 
     # ── one exchange ─────────────────────────────────────────────────────────────────
     def _exchange(self, i: int, method: str, path: str, body: Optional[bytes],
-                  headers: Dict[str, str]) -> Tuple[int, bytes]:
+                  headers: Dict[str, str]) -> Tuple[int, bytes, Optional[str]]:
         """Sends on endpoint ``i`` reusing the kept-alive connection. Raises ``OSError`` if
         nothing was sent, ``_Sent`` if the request went out and the answer was lost."""
         deadline = time.monotonic() + self.timeout
@@ -373,7 +373,7 @@ class Transport:
             raise _Sent(str(e)) from None
         if resp.will_close:
             self._drop()
-        return resp.status, data
+        return resp.status, data, resp.getheader("ETag")
 
     def _response_error(self, status: int, decoded: Any, secret_value: Any = None) -> ContainerAppsError:
         # 3xx bodies convey no terminal API error or success.
@@ -402,6 +402,22 @@ class Transport:
     def request(self, method: str, path: str, body: Any = None, *, params: Optional[Dict[str, Any]] = None,
                 if_match: Optional[int] = None, idempotency_key: Optional[str] = None) -> Any:
         """One API call with failover. Returns the decoded JSON (``None`` for an empty answer)."""
+        value, _ = self._request(method, path, body, params=params, if_match=if_match,
+                                 idempotency_key=idempotency_key)
+        return value
+
+    def request_with_etag(self, method: str, path: str, body: Any,
+                          if_match: Optional[int] = None) -> Tuple[Any, Optional[int]]:
+        value, etag = self._request(method, path, body, if_match=if_match)
+        if etag and len(etag) > 2 and etag[0] == '"' and etag[-1] == '"':
+            version = etag[1:-1]
+            if len(version) <= 20 and version.isascii() and version.isdecimal():
+                return value, int(version)
+        return value, None
+
+    def _request(self, method: str, path: str, body: Any, *, params: Optional[Dict[str, Any]] = None,
+                 if_match: Optional[int] = None, idempotency_key: Optional[str] = None
+                 ) -> Tuple[Any, Optional[str]]:
         method = method.upper()
         url = path + _query(params)
         try:
@@ -434,7 +450,7 @@ class Transport:
             while k < len(order):
                 i = order[k]
                 try:
-                    status, data = self._exchange(i, method, url, payload, headers)
+                    status, data, etag = self._exchange(i, method, url, payload, headers)
                 except _Sent as e:
                     sent, last = True, e
                     k += 1
@@ -446,7 +462,7 @@ class Transport:
                 decoded = self._decode(status, data)
                 if 200 <= status < 300:
                     self._preferred = i
-                    return decoded
+                    return decoded, etag
                 secret_value = body.get("value") if path.startswith("/v1/secrets/") and isinstance(body, dict) else None
                 err = self._response_error(status, decoded, secret_value)
                 if isinstance(err, UnavailableError):

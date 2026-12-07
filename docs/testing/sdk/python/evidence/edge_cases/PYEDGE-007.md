@@ -2,8 +2,8 @@
 
 ## Code and performance review
 
-- Verdict: UNVERIFIED
+- Verdict: PASS
 - Source: `specs.py#Pod.to_dict and transport.py#Transport.request`. Python source paths are relative to `sdk/python/src/nabedra_container_apps` unless another directory is shown.
-- Verification: Original live wording required the identical 131,072-byte env value used by the mock. The daemon EDGE-014 limit is 131,072 bytes for NAME=value plus trailing NUL, so a named entry containing that value cannot pass. The approved criterion now distinguishes the 131,072-byte value mock from the largest valid multibyte process entry. The new tests exercise 30 values, NUL and oversize locally, exact wire value preservation, live export/exec and one-byte-over unchanged state.
-- Outstanding: Run the wire, Latin-1 mutation and live process checks on the same review source.
-- Performance: 128 KiB exact/over-one boundaries unmeasured.
+- Verification: Original live wording required the identical 131,072-byte env value used by the mock. The EDGE-014 limit is 131,072 bytes for NAME=value plus trailing NUL. The revised criterion verifies each distinct boundary. Real HTTPS passed all 30 Unicode values and a mock-accepted 131,072-byte value across the relevant fields, with NUL and oversize locally rejected. The Latin-1 scratch mutation failed. On the real fleet a 131,055-byte multibyte value was recovered from the running container and blueprint export, and the 30 small label/env values matched. A 131,073-byte total entry was refused with a server request ID and no revision or blueprint change. [Live boundary](https://github.com/nabedra/container-apps/actions/runs/47724004551/job/146318964447), [wire and control](https://github.com/nabedra/container-apps/actions/runs/47724538353/job/146319617495).
+- Outstanding: none
+- Performance: Accepted value was 131,055 bytes and the complete entry was 131,072 bytes. The mock preserved a separate 131,072-byte value. Exactly one excess encoded byte triggered rejection before commit.
