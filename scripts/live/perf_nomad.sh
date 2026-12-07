@@ -3,6 +3,7 @@
 
 start_nomad() {
     local mode=$1 version=1.10.5 machine address enabled server_count clients seed source archive
+    local cni_version=v1.6.2 cni_archive="" cni_source=""
     case "$mode" in
         resources-member|jobs) server_count=1 ;;
         *) server_count=3 ;;
@@ -19,6 +20,13 @@ start_nomad() {
         awk -v file="$archive" '$2 == file' SHA256SUMS | sha256sum --strict -c -
         unzip -oq "$archive" nomad
         ./nomad version
+        if [[ $mode != suspicion ]]; then
+            cni_archive="cni-plugins-linux-amd64-$cni_version.tgz"
+            cni_source="https://github.com/containernetworking/plugins/releases/download/$cni_version"
+            curl -fsSL --retry 3 --max-time 120 "$cni_source/$cni_archive" -o "$cni_archive"
+            curl -fsSL --retry 3 --max-time 120 "$cni_source/$cni_archive.sha256" -o cni.sha256
+            awk -v file="$cni_archive" 'NR == 1 {print $1 "  " file}' cni.sha256 | sha256sum --strict -c -
+        fi
     )
     printf 'Nomad topology mode=%s servers=%d clients=%d machines=%d\n' \
         "$mode" "$server_count" "$clients" "${#MACHINES[@]}"
@@ -34,6 +42,14 @@ start_nomad() {
         fi
         docker cp "$WORK/nomad-release/nomad" "$(ctr "$machine"):/usr/local/bin/nomad"
         mx "$machine" install -d -m 0700 /var/lib/nomad /etc/nomad.d
+        if [[ $enabled == true && $mode != suspicion ]]; then
+            mx "$machine" install -d /opt/cni/bin
+            mx "$machine" tar -xzf - -C /opt/cni/bin <"$WORK/nomad-release/cni-plugins-linux-amd64-$cni_version.tgz"
+            for plugin in bridge host-local loopback portmap firewall; do
+                mx "$machine" test -x "/opt/cni/bin/$plugin"
+            done
+            printf 'Nomad client=%s cni=%s bridge_prerequisites=true\n' "$machine" "$cni_version"
+        fi
         {
             cat <<EOF
 name = "$machine"

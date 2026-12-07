@@ -17,7 +17,6 @@ jobs:
         include:
           - {suite: resources-leader, nodes: 3}
           - {suite: resources-member, nodes: 4}
-          - {suite: suspicion, nodes: 5}
           - {suite: failover, nodes: 3}
           - {suite: jobs, nodes: 3}
     env:

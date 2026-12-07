@@ -8,6 +8,7 @@ import subprocess
 import sys
 import threading
 import time
+from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -79,7 +80,8 @@ class Fleet:
                 "command": command[0], "args": command[1:], "force_pull": False,
                 "labels": {JOB_LABEL: name}},
                 "Resources": {"CPU": 50, "MemoryMB": 32}}
-        group = {"Name": "measured", "Count": replicas, "Tasks": [task]}
+        group = {"Name": "measured", "Count": replicas, "Tasks": [task],
+                 "Networks": [{"Mode": "bridge"}]}
         if on is not None:
             group["Constraints"] = [{"LTarget": "${node.unique.name}", "RTarget": on, "Operand": "="}]
         if batch:
@@ -96,7 +98,11 @@ class Fleet:
 
     def start_ready(self, image, on=None):
         self.submit("perf-idle", image, IDLE_COMMAND, replicas=10, on=on)
-        wait_for(lambda: self.running("perf-idle", 10), "10 running Nomad tasks", timeout=100)
+        try:
+            wait_for(lambda: self.running("perf-idle", 10), "10 running Nomad tasks", timeout=100)
+        except RuntimeError:
+            self.task_diagnostics("perf-idle")
+            raise
         if on:
             assert len(self.runtime(on, "perf-idle")) == 10
 
@@ -106,6 +112,29 @@ class Fleet:
 
     def runtime(self, machine, name):
         return self.exec(machine, "docker", "ps", "-aq", "--filter", f"label={JOB_LABEL}={name}").splitlines()
+
+    def task_diagnostics(self, name):
+        tasks = self.tasks(name)
+        kinds = ("cni", "network", "docker", "permission denied", "constraint", "insufficient",
+                 "mount", "image", "privilege", "capability", "not found", "address")
+        counts = Counter(task["ClientStatus"] for task in tasks)
+        print(f"Nomad job={name} allocations={len(tasks)} "
+              f"status_counts={dict(counts)}",
+              flush=True)
+        for alloc in tasks[:3]:
+            detail = self.api.get(f"/v1/allocation/{alloc['ID']}") or {}
+            for state in (detail.get("TaskStates") or {}).values():
+                for event in state.get("Events", []):
+                    message = (event.get("DisplayMessage") or "").lower()
+                    matched = [word for word in kinds if word in message]
+                    print(f"Nomad task_event={event.get('Type')} categories={','.join(matched)}", flush=True)
+        for evaluation in (self.api.get(f"/v1/job/{name}/evaluations") or [])[:3]:
+            failed = evaluation.get("FailedTGAllocs") or {}
+            reasons = set()
+            for placement in failed.values():
+                reasons.update(word for word in kinds if word in json.dumps(placement).lower())
+            print(f"Nomad eval_status={evaluation.get('Status')} placement_failure={bool(failed)} "
+                  f"categories={','.join(sorted(reasons))}", flush=True)
 
 
 def store_variable(api, path, marker):
@@ -359,6 +388,15 @@ def measure_batch(fleet, image):
             name = f"perf-batch-{i:03d}"
             fleet.submit(name, image, ["sh", "-c", "exit 0"], batch=True)
             arrival[name] = time.time_ns()
+            if i == 0:
+                # The first warmup proves the task can start and exit before starting the timer.
+                try:
+                    wait_for(lambda: any(t["ClientStatus"] == "complete" for t in fleet.tasks(name)),
+                             "first Nomad warm-up job completes", timeout=60)
+                except RuntimeError:
+                    fleet.task_diagnostics(name)
+                    raise
+                start = time.monotonic()
 
         def all_complete():
             rows = fleet.api.get("/v1/allocations") or []
@@ -372,7 +410,11 @@ def measure_batch(fleet, image):
                 return None
             return {row["ID"]: row["JobID"] for row in rows}
 
-        expected = wait_for(all_complete, "210 Nomad batch jobs each complete once", timeout=45)
+        try:
+            expected = wait_for(all_complete, "210 Nomad batch jobs each complete once", timeout=45)
+        except RuntimeError:
+            fleet.task_diagnostics("perf-batch-000")
+            raise
     finally:
         runtime.close()
     assert runtime.starts.keys() == expected.keys() == runtime.exits.keys()
