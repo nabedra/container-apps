@@ -323,6 +323,28 @@ def measure_failover(fleet, image):
 
 
 class JobRuntime:
+    # Inspect inside the VM as soon as its engine reports the start. A one-shot task can
+    # exit and be collected before a second outer docker exec reaches the nested engine.
+    OBSERVE = r"""
+set -euo pipefail
+docker events --filter type=container --filter type=image \
+    --filter event=start --filter event=die --filter event=pull \
+    --format '{{.Type}}|{{.Action}}|{{.Actor.ID}}|{{index .Actor.Attributes "review.nomad.job"}}|{{index .Actor.Attributes "com.hashicorp.nomad.alloc_id"}}|{{index .Actor.Attributes "exitCode"}}' |
+while IFS='|' read -r type action container job alloc code; do
+    if [[ $type == image && $action == pull ]]; then
+        printf 'pull|||\n'
+    elif [[ $job == perf-batch-* && $action == start ]]; then
+        if ! stamp=$(docker inspect --format '{{.State.StartedAt}}' "$container"); then
+            printf 'inspect-failed|%s|%s|%s\n' "$alloc" "$container" "$job"
+            exit 3
+        fi
+        printf 'start|%s|%s|%s\n' "$alloc" "$container" "$stamp"
+    elif [[ $job == perf-batch-* && $action == die ]]; then
+        printf 'die|%s|%s|%s\n' "$alloc" "$container" "$code"
+    fi
+done
+"""
+
     def __init__(self, fleet):
         self.fleet = fleet
         self.starts = {}
@@ -331,10 +353,7 @@ class JobRuntime:
         self.errors = []
         self.watches = []
         for machine in fleet.hosts:
-            watch = subprocess.Popen(["docker", "exec", fleet.container(machine), "docker", "events",
-                                      "--filter", "type=container", "--filter", "type=image",
-                                      "--filter", "event=start", "--filter", "event=die",
-                                      "--filter", "event=pull", "--format", "{{json .}}"],
+            watch = subprocess.Popen(["docker", "exec", fleet.container(machine), "bash", "-c", self.OBSERVE],
                                      stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
             reader = threading.Thread(target=self.read, args=(machine, watch))
             self.watches.append((watch, reader))
@@ -345,22 +364,17 @@ class JobRuntime:
 
         try:
             for text in watch.stdout:
-                row = json.loads(text)
-                action, attrs = row["Action"], row["Actor"]["Attributes"]
-                if row["Type"] == "image" and action == "pull":
+                action, alloc, container, value = text.rstrip("\n").split("|")
+                if action == "pull":
                     self.pulls += 1
-                    continue
-                if not attrs.get(JOB_LABEL, "").startswith("perf-batch-"):
-                    continue
-                alloc, container = attrs[ALLOC_LABEL], row["Actor"]["ID"]
-                if action == "start":
-                    started = self.fleet.exec(machine, "docker", "inspect", "--format",
-                                              "{{.State.StartedAt}}", container)
+                elif action == "start":
                     assert alloc not in self.starts, "duplicate batch task start"
-                    self.starts[alloc] = (machine, docker_ns(started), container)
+                    self.starts[alloc] = (machine, docker_ns(value), container)
                 elif action == "die":
                     assert alloc not in self.exits, "duplicate batch task exit"
-                    self.exits[alloc] = (int(attrs["exitCode"]), container)
+                    self.exits[alloc] = (int(value), container)
+                else:
+                    raise RuntimeError(f"Nomad Docker inspect lost {value} on {machine}")
         except Exception as error:
             self.errors.append(error)
 
