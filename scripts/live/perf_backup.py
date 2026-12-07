@@ -100,7 +100,11 @@ def restore(fleet, run, archive, images, source, source_machine):
         docker("exec", name, "nca", "install")
         wait_for(lambda: docker("exec", name, "test", "-S", "/run/nca/nca.sock",
                                check=False).returncode == 0, "fresh nca socket")
-        docker("cp", str(archive), f"{name}:/tmp/restore.db")
+        # /tmp is a runtime tmpfs. Stream directly into the container namespace.
+        with archive.open("rb") as source_file:
+            subprocess.run(["docker", "exec", "-i", name, "sh", "-ec",
+                            "umask 077; cat >/tmp/restore.db"], stdin=source_file,
+                           check=True, timeout=120)
         assert docker("exec", name, "test", "!", "-f", "/var/lib/nca/raft.db").returncode == 0
         started = time.monotonic()
         init = docker("exec", name, "nca", "--json", "init", "--name", "perf-restored",
@@ -159,7 +163,9 @@ def main():
                 backup_time = time.monotonic() - started
                 archive_bytes = int(fleet.exec(target, "stat", "-c", "%s", remote).stdout)
                 archive = Path(work) / "backup.db"
-                docker("cp", f"{fleet.container(target)}:{remote}", str(archive))
+                with archive.open("wb") as file_bytes:
+                    subprocess.run(["docker", "exec", fleet.container(target), "cat", remote],
+                                   stdout=file_bytes, check=True, timeout=120)
                 assert archive.stat().st_size == archive_bytes
                 restore_time, after = restore(fleet, run, archive, Path(image_tar), counts, owner)
                 archive.unlink()
