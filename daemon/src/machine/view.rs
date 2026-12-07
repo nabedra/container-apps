@@ -1177,6 +1177,19 @@ pub struct ViewCache {
     /// When a voter last answered this machine's view poll (Unix ms, 0: never known);
     /// local status reports the cached view's age from it (FT-036).
     answered_at: Arc<AtomicI64>,
+    /// The last leader this machine knew of (FT-036): local status answers with it while
+    /// no leader is known now. Kept in `local.db` (identity key [`LAST_LEADER_KEY`]).
+    last_leader: Arc<Mutex<Option<KnownLeader>>>,
+}
+
+/// `local.db` identity key holding the last known leader (JSON [`KnownLeader`]).
+pub const LAST_LEADER_KEY: &str = "last_leader";
+
+/// A leader this machine knew of: its address, and its id when known.
+#[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct KnownLeader {
+    pub id: Option<MachineId>,
+    pub addr: serde_json::Value,
 }
 
 impl ViewCache {
@@ -1245,6 +1258,16 @@ impl ViewCache {
             None => None,
         };
         let cache = Self::new(view);
+        // The last known leader: as last recorded, else the one the stored view names.
+        let recorded = local
+            .get(LAST_LEADER_KEY)
+            .ok()
+            .flatten()
+            .and_then(|b| serde_json::from_slice::<KnownLeader>(&b).ok());
+        let named = cache.current().and_then(|v| view_leader(&v));
+        if let Ok(mut l) = cache.last_leader.lock() {
+            *l = recorded.or(named.map(|addr| KnownLeader { id: None, addr }));
+        }
         if cache.current().is_some()
             && let Some(at) = stored_at
         {
@@ -1261,6 +1284,7 @@ impl ViewCache {
             tx: Arc::new(tx),
             confirmed: Arc::new(AtomicBool::new(false)),
             answered_at: Arc::new(AtomicI64::new(0)),
+            last_leader: Arc::new(Mutex::new(None)),
         }
     }
 
@@ -1275,6 +1299,37 @@ impl ViewCache {
     pub fn age_ms(&self) -> Option<Millis> {
         let at = self.answered_at.load(Ordering::SeqCst);
         (at > 0).then(|| now_ms().saturating_sub(at).max(0))
+    }
+
+    /// The last leader this machine knew of (FT-036).
+    pub fn last_leader(&self) -> Option<KnownLeader> {
+        self.last_leader.lock().ok().and_then(|l| l.clone())
+    }
+
+    /// Records `leader` as the last known leader (kept in `local.db` when it changed). An
+    /// address without an id keeps the id already known for that address.
+    pub fn note_leader(&self, local: &crate::local::LocalHandle, mut leader: KnownLeader) {
+        if leader.addr.is_null() {
+            return;
+        }
+        let Ok(mut last) = self.last_leader.lock() else {
+            return;
+        };
+        if leader.id.is_none()
+            && let Some(old) = last.as_ref().filter(|old| old.addr == leader.addr)
+        {
+            leader.id = old.id;
+        }
+        if last.as_ref() == Some(&leader) {
+            return;
+        }
+        *last = Some(leader.clone());
+        drop(last);
+        if let Ok(body) = serde_json::to_vec(&leader)
+            && let Err(e) = local.put(LAST_LEADER_KEY, &body)
+        {
+            tracing::debug!("recording the last known leader failed: {e}");
+        }
     }
 
     pub fn current(&self) -> Option<Arc<View>> {
@@ -1343,7 +1398,11 @@ impl ViewCache {
             }
             tx.commit()?;
         }
+        let leader = view_leader(&view);
         self.tx.send_replace(Some(Arc::new(view)));
+        if let Some(addr) = leader {
+            self.note_leader(local, KnownLeader { id: None, addr });
+        }
         Ok(())
     }
 
@@ -1545,4 +1604,12 @@ pub async fn sync(ctx: super::MachineContext, mut shutdown: watch::Receiver<bool
             }
         }
     }
+}
+
+/// The leader address a voter put in `view` (`None` when it named none).
+fn view_leader(view: &View) -> Option<serde_json::Value> {
+    view.extra
+        .get(crate::machine::status::WORKER_RECEIPT_LEADER_KEY)
+        .filter(|v| !v.is_null())
+        .cloned()
 }
