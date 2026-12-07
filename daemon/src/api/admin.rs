@@ -1784,7 +1784,17 @@ async fn start_run(
     job: &str,
     key: Option<IdempotencyKey>,
 ) -> crate::Result<(String, String)> {
-    let run = JobRunId(uuid::Uuid::new_v4().to_string());
+    start_run_as(v, app, job, JobRunId(uuid::Uuid::new_v4().to_string()), key).await
+}
+
+/// Starts run `run` of `app/job` now: attempt 1, pending.
+async fn start_run_as(
+    v: &Voter<'_>,
+    app: &str,
+    job: &str,
+    run: JobRunId,
+    key: Option<IdempotencyKey>,
+) -> crate::Result<(String, String)> {
     let response = v
         .raft
         .propose(
@@ -2348,7 +2358,10 @@ async fn child_action(
                 .ok_or_else(|| Error::not_found(format!("cron {app}/{name} not found")))?;
             let cron: Cron = serde_json::from_value(row.spec)
                 .map_err(|e| Error::internal(format!("stored cron: {e}")))?;
-            let (run, job) = start_run(&v, &app, &cron.job, key).await?;
+            // COR-101: an ordinary run of the cron's job (no occurrence, the schedule is
+            // untouched) whose id ties it to the cron, so `history` lists it.
+            let run = crate::state::manual_run_id(&format!("{app}/{name}"));
+            let (run, job) = start_run_as(&v, &app, &cron.job, run, key).await?;
             return ok(&json!({"id": run, "job": job, "state": "pending"}));
         }
         (Kind::Job, "run") => {
@@ -2525,11 +2538,18 @@ async fn child_sub(
             let paging = pagination(&ctx, &v, &r, ("cron_history", &app, &name))?;
             let p = v
                 .state
-                .cron_occurrences(&format!("{app}/{name}"), &paging.request)?;
+                .cron_history(&format!("{app}/{name}"), &paging.request)?;
             let items: Vec<Value> = p
                 .items
                 .iter()
-                .map(|(at, run)| json!({"scheduled_at": at, "run": run, "skipped": run.is_none()}))
+                .map(|(at, run, manual)| {
+                    if *manual {
+                        // A manual run: `scheduled_at` is when it was started.
+                        json!({"scheduled_at": at, "run": run, "skipped": false, "manual": true})
+                    } else {
+                        json!({"scheduled_at": at, "run": run, "skipped": run.is_none()})
+                    }
+                })
                 .collect();
             page_response(&paging, items, p.next_page_token)
         }
@@ -3468,14 +3488,41 @@ async fn local_status(State(ctx): State<ApiContext>, _r: Req) -> ApiResult {
         None => json!({"initialised": false, "version": crate::VERSION}),
         Some(c) => {
             let leader = c.raft.as_ref().and_then(|r| r.leader());
+            // FT-036: answered from this daemon's memory only, never through the log or
+            // another machine. `view_age_ms`: time since a voter last answered this
+            // machine's view poll.
+            let role = match &c.raft {
+                Some(raft) => {
+                    let m = raft.membership();
+                    if m.voters.contains(&raft.me()) {
+                        "voter"
+                    } else if m.learners.contains(&raft.me()) {
+                        "standby"
+                    } else {
+                        "member"
+                    }
+                }
+                None => "member",
+            };
             json!({
                 "initialised": true,
                 "version": crate::VERSION,
                 "machine": c.identity.machine,
                 "cluster_id": c.identity.cluster,
                 "voter": c.group_state().is_some(),
-                "leader": leader.map(|l| l.id),
+                "role": role,
+                "leader": leader.as_ref().map(|l| l.id),
+                // The last leader this machine knows of: its own Raft's, else the one its
+                // cached view names.
+                "leader_addr": leader.as_ref().map(|l| json!(l.addr)).or_else(|| {
+                    c.view.current().and_then(|v| {
+                        v.extra
+                            .get(crate::machine::status::WORKER_RECEIPT_LEADER_KEY)
+                            .cloned()
+                    })
+                }),
                 "view_cursor": c.view.current().map(|v| v.cursor),
+                "view_age_ms": c.view.age_ms(),
             })
         }
     };

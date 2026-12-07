@@ -627,6 +627,10 @@ pub(crate) fn release(
             return Ok(Outcome::Ignored);
         }
         delete_released(ctx, &a)?;
+        if is_job_instance(instance) {
+            // COR-019: a job attempt stopped this way (drain, leave) is preempted.
+            super::jobs::allocation_released(ctx, instance)?;
+        }
         return Ok(Outcome::Done);
     }
     let machine = db::get_machine(ctx.c, a.machine)?;

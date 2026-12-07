@@ -507,6 +507,15 @@ fn upsert(
             let v = serde_json::to_value(&a)?;
             db::write_resource(ctx.c, *kind, app, name, &v, generation)?;
             if existing.is_none() {
+                // EDGE-019: an app created again under an old name shows no finished run of
+                // the deleted one (a run still being cancelled keeps its rows until it ends).
+                for sql in [
+                    "DELETE FROM job_run WHERE id IN (SELECT id FROM run WHERE app = ?1 AND done = 1)",
+                    "DELETE FROM job_attempt WHERE id IN (SELECT id FROM run WHERE app = ?1 AND done = 1)",
+                    "DELETE FROM run WHERE app = ?1 AND done = 1",
+                ] {
+                    ctx.c.execute(sql, [name])?;
+                }
                 ctx.event(event_type::APP_CREATED, serde_json::json!({ "app": name }))?;
             } else if existing.map(|o| o.generation) != Some(generation) {
                 ctx.event(event_type::APP_UPDATED, serde_json::json!({ "app": name }))?;
@@ -613,7 +622,21 @@ fn delete_key(ctx: &Ctx<'_>, key: &Key) -> Result<()> {
             ctx.c
                 .execute("DELETE FROM webhook_claim WHERE webhook = ?1", [name])?;
         }
+        // EDGE-019: a run of a deleted job (its app deleted, or the job itself) is stopped
+        // like a `replace` stop: the job task puts a stop intent on its attempt's
+        // allocation, the machine removes the container, and the run ends `cancelled`.
+        // No attempt starts under a stop intent (`ReplaceStopsBeforeStart` in `apply`).
+        Kind::Job => {
+            ctx.c.execute(
+                "UPDATE run SET stop = 1 WHERE app = ?1 AND job = ?2 AND done = 0",
+                params![app, name],
+            )?;
+        }
         Kind::App => {
+            ctx.c.execute(
+                "UPDATE run SET stop = 1 WHERE app = ?1 AND done = 0",
+                [name],
+            )?;
             ctx.event(event_type::APP_DELETED, serde_json::json!({ "app": name }))?;
         }
         Kind::Route => {
