@@ -1,0 +1,18 @@
+     Running tests/cron_real_failover.rs (target/debug/deps/cron_real_failover-926164326635e425)
+test recovery_api_keeps_new_commands_out_of_legacy_raft_logs ... ok
+test lost_real_leader_replays_tick_that_elapsed_without_quorum ... ok
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 19.76s
+     Running tests/review_admission.rs (target/debug/deps/review_admission-acd184edc2f21e4d)
+test edge016_delete_referenced ... ok
+CORPUS EDGE-013 conflicts=10 neighbours=3
+test edge013_conflicts ... ok
+test edge005_only_voter ... ok
+CORPUS EDGE-012 cases=18
+test edge012_dangling_and_cycles ... ok
+test edge010_malformed_blueprints has been running for over 60 seconds
+test res008_app_quota has been running for over 60 seconds
+CORPUS EDGE-010 cases=52
+test edge010_malformed_blueprints ... ok
+test res008_app_quota ... ok
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 739.87s
+EXIT 0

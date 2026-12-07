@@ -16,6 +16,9 @@ import time
 
 PREFIX = os.environ.get("LIVE_PREFIX", "bbt-gap")
 SUB = os.environ.get("LIVE_SUBNET_PREFIX", "172.31.248")
+# SURVIVOR: the voter that stays up in phase 1 (default m1). The counterexample needs a survivor that is NOT the leader the
+# cluster had before (the stopped voters include the leader), so the survivor must be chosen from `nca status` beforehand.
+SURVIVOR = os.environ.get("SURVIVOR", "m1")
 IP = {f"m{i}": f"{SUB}.{10 + i}" for i in range(1, 6)}
 T0 = time.monotonic()
 LOCK = threading.Lock()
@@ -91,13 +94,14 @@ def main():
     mode = sys.argv[2] if len(sys.argv) > 2 else "phase1"
     rounds = int(sys.argv[3]) if len(sys.argv) > 3 else 30
     if mode == "phase1":
-        emit(kind="event", what="stop voters m2 m3")
-        for m in ("m2", "m3"):
+        stopped = [m for m in ("m1", "m2", "m3") if m != SURVIVOR]
+        emit(kind="event", what=f"stop voters {' '.join(stopped)} (survivor {SURVIVOR})")
+        for m in stopped:
             dx(m, "systemctl", "stop", "nca")
         time.sleep(12)
-        emit(kind="event", what="phase 1 sampling starts", running=["m1", "m4", "m5"])
-        run_rounds("phase1", ["m1", "m4", "m5"], rounds)
-        for m in ("m2", "m3"):
+        emit(kind="event", what="phase 1 sampling starts", running=[SURVIVOR, "m4", "m5"])
+        run_rounds("phase1", [SURVIVOR, "m4", "m5"], rounds)
+        for m in stopped:
             dx(m, "systemctl", "start", "nca")
         emit(kind="event", what="voters restarted", healthy=wait_healthy())
     elif mode == "phase2":

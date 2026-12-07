@@ -1,0 +1,9 @@
+samples: 126 last sample elapsed: 677.2
+attempt 1 container no longer running on target (first sample, s after command): 660.9
+run attempt>=2 first seen: 660.9
+a running container on m1-m3 first seen: 666.3
+target instances empty first seen: 660.9
+last sample: run {'attempt': 2, 'id': '2851bb83-b03f-43cb-817c-9459e48bd69d', 'job': 'forever', 'state': 'running'} instances [] machine draining
+containers at end: {'m1': [('running', 'cor019live/forever.2851bb83-b03f-43cb-817c-9459e48bd69d/2')], 'm2': [], 'm3': [], 'm4': []}
+end {"step": "end", "drained_and_second_attempt_at": 660.4976333750092, "t": 680.23, "wall": 1796677186.6565497}
+job_runs {"step": "job_runs", "rows": {"items": [{"attempt": 2, "id": "2851bb83-b03f-43cb-817c-9459e48bd69d", "job": "forever", "state": "running"}], "next_page_token": null}, "t": 680.33, "wall": 1796677186.7482722}

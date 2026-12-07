@@ -1,0 +1,20 @@
+phase1 m1: calls=30 rc!=0=0 over2s=0 missing_field=0 max_ms=23 roles=['voter']
+phase1 m4: calls=30 rc!=0=0 over2s=0 missing_field=0 max_ms=22 roles=['standby']
+phase1 m5: calls=30 rc!=0=0 over2s=0 missing_field=0 max_ms=22 roles=['standby']
+phase2 m1: calls=30 rc!=0=0 over2s=0 missing_field=0 max_ms=26 roles=['voter']
+phase2 m2: calls=30 rc!=0=0 over2s=0 missing_field=0 max_ms=24 roles=['voter']
+phase2 m3: calls=30 rc!=0=0 over2s=0 missing_field=0 max_ms=24 roles=['voter']
+phase2 m4: calls=30 rc!=0=0 over2s=0 missing_field=0 max_ms=23 roles=['standby']
+phase2 m5: calls=30 rc!=0=0 over2s=0 missing_field=0 max_ms=23 roles=['standby']
+phase2 m5 view_age growth per call (s): n=29 within 10+-2 s: 29; min=9.97 max=10.03
+  deltas: [9.99, 10.02, 10.01, 9.98, 10.03, 9.97, 10.01, 9.99, 10.02, 9.98, 10.0, 10.03, 9.99, 9.98, 10.0, 10.0, 10.01, 9.99, 9.99, 10.01, 9.99, 9.99, 10.02, 9.99, 9.99, 10.01, 10.0, 10.0, 10.0]
+  first/last view_age_ms: 34886 324887
+phase2 m4 view_age growth per call (s): n=29 within 10+-2 s: 20; min=-20.03 max=10.03
+phase2 m1 view_age growth per call (s): n=29 within 10+-2 s: 19; min=-20.02 max=10.03
+event 0.0 stop voters m2 m3 {}
+event 17.21 phase 1 sampling starts {'running': ['m1', 'm4', 'm5']}
+event 307.59 voters restarted {'healthy': True}
+event 0.31 m5 cut off from every voter {}
+event 12.31 phase 2 sampling starts {'running': ['m1', 'm2', 'm3', 'm4', 'm5']}
+event 302.97 m5 reconnected {}
+FTDONE
