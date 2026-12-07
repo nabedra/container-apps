@@ -6,7 +6,7 @@ on:
       scope:
         description: Design suites to verify
         type: choice
-        options: [full, pr1, legacy, swim, swim-join, swim-probe, lifecycle]
+        options: [full, pr1, legacy, swim, swim-join, swim-probe, lifecycle, swim-suspicion]
         default: full
       witness:
         description: Run one uniquely named witness and its blocked control
@@ -133,6 +133,11 @@ jobs:
                       raise SystemExit(f"required lifecycle suite missing under {root}")
               suites = {cfg: suite for cfg, suite in suites.items()
                         if any(cfg.is_relative_to(root) for root in roots)}
+          if os.environ["SCOPE"] == "swim-suspicion":
+              root = helpers / "correctness/COR-105/suspicion-authority"
+              suites = {cfg: suite for cfg, suite in suites.items() if cfg.is_relative_to(root)}
+              if len(suites) != 1:
+                  raise SystemExit("required suspicion authority suite missing or ambiguous")
           witness = os.environ.get("FOCUS_WITNESS", "")
           if witness:
               if Path(witness).name != witness or witness in {".", ".."}:
