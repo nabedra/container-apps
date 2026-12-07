@@ -10,7 +10,61 @@
 use crate::types::*;
 use http_body_util::{BodyExt, Empty};
 use std::collections::HashMap;
+use std::sync::{Arc, Mutex};
 use std::time::Duration;
+
+/// Health restarts per container on this machine: how many ran back to back and when the
+/// last one ran. The first restart after a quiet spell runs at once; repeats back off.
+type Restarts = Arc<Mutex<HashMap<ContainerId, (u32, tokio::time::Instant)>>>;
+
+/// A restart this long after the previous one starts the count over.
+const RESTART_QUIET: Duration = Duration::from_secs(60);
+
+/// The wait before a health restart: none for the first, then the start backoff doubling up
+/// to its maximum while restarts keep following each other (a crash loop).
+fn restart_delay(ctx: &super::MachineContext, restarts: &Restarts, id: &ContainerId) -> Duration {
+    let now = tokio::time::Instant::now();
+    let Ok(mut map) = restarts.lock() else {
+        return Duration::ZERO;
+    };
+    let forget = ctx.cfg.start_backoff_max.max(RESTART_QUIET) * 2;
+    map.retain(|_, (_, at)| now.saturating_duration_since(*at) < forget);
+    let entry = map.entry(id.clone()).or_insert((0, now));
+    if now.saturating_duration_since(entry.1) >= RESTART_QUIET {
+        entry.0 = 0;
+    }
+    let n = entry.0;
+    let delay = if n == 0 {
+        Duration::ZERO
+    } else {
+        let factor = 1u32 << n.saturating_sub(1).min(16);
+        ctx.cfg
+            .start_backoff_min
+            .saturating_mul(factor)
+            .min(ctx.cfg.start_backoff_max)
+    };
+    // Measured from when the restart runs, so a long backoff does not read as a quiet spell.
+    *entry = (n.saturating_add(1), now + delay);
+    delay
+}
+
+/// Runs a restart in its own task and waits for it. The supervisor aborts a watcher as soon
+/// as its container stops running, which the restart itself causes; the detached task keeps
+/// that abort from cancelling the restart between its stop and its start.
+async fn restart_detached(
+    ctx: &super::MachineContext,
+    restarts: &Restarts,
+    alloc: &ViewAllocation,
+    id: &ContainerId,
+) {
+    let delay = restart_delay(ctx, restarts, id);
+    if !delay.is_zero() {
+        tracing::info!(instance = %alloc.record.instance, ?delay, "health restart backing off");
+        tokio::time::sleep(delay).await;
+    }
+    let (ctx, alloc, id) = (ctx.clone(), alloc.clone(), id.clone());
+    let _ = tokio::spawn(async move { restart(&ctx, &alloc, &id).await }).await;
+}
 
 /// One probe result.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -182,7 +236,12 @@ async fn restart(ctx: &super::MachineContext, alloc: &ViewAllocation, id: &Conta
 }
 
 /// Watches one running container until aborted.
-async fn watch(ctx: super::MachineContext, alloc: ViewAllocation, id: ContainerId) {
+async fn watch(
+    ctx: super::MachineContext,
+    restarts: Restarts,
+    alloc: ViewAllocation,
+    id: ContainerId,
+) {
     let pod = &alloc.pod;
     let ip = alloc.record.ip;
     loop {
@@ -195,7 +254,7 @@ async fn watch(ctx: super::MachineContext, alloc: ViewAllocation, id: ContainerI
                     ProbeResult::Failure => failures += 1,
                 }
                 if failures > check.retries {
-                    restart(&ctx, &alloc, &id).await;
+                    restart_detached(&ctx, &restarts, &alloc, &id).await;
                     failures = 0;
                 }
                 tokio::time::sleep(interval(&check)).await;
@@ -271,7 +330,7 @@ async fn watch(ctx: super::MachineContext, alloc: ViewAllocation, id: ContainerI
                 InstanceStatus::Starting,
                 Some("liveness check failed".into()),
             ));
-            restart(&ctx, &alloc, &id).await;
+            restart_detached(&ctx, &restarts, &alloc, &id).await;
         }
     }
 }
@@ -283,6 +342,7 @@ pub async fn run(ctx: super::MachineContext, mut shutdown: tokio::sync::watch::R
     use super::reconciler::AllocKey;
     let mut watchers: HashMap<(AllocKey, ContainerId), tokio::task::JoinHandle<()>> =
         HashMap::new();
+    let restarts: Restarts = Arc::default();
     let tick = ctx
         .cfg
         .machine_reconcile_interval
@@ -315,7 +375,7 @@ pub async fn run(ctx: super::MachineContext, mut shutdown: tokio::sync::watch::R
             });
             for (k, a) in wanted {
                 if !watchers.contains_key(&k) {
-                    let h = tokio::spawn(watch(ctx.clone(), a, k.1.clone()));
+                    let h = tokio::spawn(watch(ctx.clone(), restarts.clone(), a, k.1.clone()));
                     watchers.insert(k, h);
                 }
             }

@@ -1344,14 +1344,49 @@ fn parse_apply(r: &Req) -> crate::Result<(Blueprint, bool, Option<u64>)> {
 
 /// Refuses a write whose result, merged into the committed state, holds a dangling
 /// reference, a `depends_on` cycle or a conflicting route claim (EDGE-012, EDGE-013).
-fn admit_rows(v: &Voter<'_>, desired: &admission::Rows, prune: bool) -> crate::Result<()> {
+async fn admit_rows(
+    ctx: &ApiContext,
+    v: &Voter<'_>,
+    desired: &admission::Rows,
+    prune: bool,
+) -> crate::Result<()> {
     let (committed, secrets) = v.state.admission_rows()?;
     let after = admission::merged(&committed, desired, prune);
-    admission::references(&committed, &after, &secrets)
+    admission::references(&committed, &after, &secrets)?;
+    // EDGE-024: every write that changes a committed volume's size is a resize.
+    for ((kind, app, name), spec) in desired {
+        if *kind != Kind::Volume {
+            continue;
+        }
+        let Some(before) = committed.get(&(*kind, app.clone(), name.clone())) else {
+            continue;
+        };
+        let size = |spec: &Value| {
+            spec.get("size")
+                .and_then(Value::as_str)
+                .and_then(|s| parse_bytes(s).ok())
+        };
+        let (Some(new), old) = (size(spec), size(before)) else {
+            continue;
+        };
+        if old == Some(new) {
+            continue;
+        }
+        let Ok(volume) = serde_json::from_value::<Volume>(spec.clone()) else {
+            continue;
+        };
+        volume_fits(ctx, v, app, name, &volume, new).await?;
+    }
+    Ok(())
 }
 
-fn admit_blueprint(v: &Voter<'_>, bp: &Blueprint, prune: bool) -> crate::Result<()> {
-    admit_rows(v, &crate::state::flatten_blueprint(bp)?, prune)
+async fn admit_blueprint(
+    ctx: &ApiContext,
+    v: &Voter<'_>,
+    bp: &Blueprint,
+    prune: bool,
+) -> crate::Result<()> {
+    admit_rows(ctx, v, &crate::state::flatten_blueprint(bp)?, prune).await
 }
 
 async fn blueprint_get(State(ctx): State<ApiContext>, _r: Req) -> ApiResult {
@@ -1370,7 +1405,7 @@ async fn blueprint_get(State(ctx): State<ApiContext>, _r: Req) -> ApiResult {
 async fn blueprint_put(State(ctx): State<ApiContext>, r: Req) -> ApiResult {
     let v = voter(&ctx)?;
     let (blueprint, prune, expected_revision) = parse_apply(&r)?;
-    admit_blueprint(&v, &blueprint, prune)?;
+    admit_blueprint(&ctx, &v, &blueprint, prune).await?;
     let out = propose(
         &v,
         Command::ApplyBlueprint {
@@ -1481,7 +1516,7 @@ mod erased {
 async fn blueprint_plan(State(ctx): State<ApiContext>, r: Req) -> ApiResult {
     let v = voter(&ctx)?;
     let (bp, prune, _) = parse_apply(&r)?;
-    admit_blueprint(&v, &bp, prune)?;
+    admit_blueprint(&ctx, &v, &bp, prune).await?;
     let (rev, current) = v.state.blueprint()?;
     blueprint_changes(rev, &current, &bp, prune)
 }
@@ -1667,7 +1702,7 @@ async fn write_resource(
             };
             admission::resource(Kind::App, path_name, &body)?;
             admission::blueprint(&doc, "")?;
-            admit_rows(&v, &crate::state::flatten_blueprint(&doc)?, false)?;
+            admit_rows(ctx, &v, &crate::state::flatten_blueprint(&doc)?, false).await?;
             let expected_version = if scoped_app_version.is_some() {
                 scoped_app_version
             } else {
@@ -1690,7 +1725,13 @@ async fn write_resource(
     }
     let (name, spec) = validate_spec(kind, app, path_name, body)?;
     if !matches!(kind, Kind::Role | Kind::Cluster) {
-        admit_rows(&v, &crate::state::put_rows(kind, app, &name, &spec)?, false)?;
+        admit_rows(
+            ctx,
+            &v,
+            &crate::state::put_rows(kind, app, &name, &spec)?,
+            false,
+        )
+        .await?;
     }
     let expected_version = if scoped_app_version.is_some() {
         scoped_app_version
@@ -2436,11 +2477,13 @@ async fn child_action(
                 .state
                 .resource(Kind::Volume, Some(&app), name)?
                 .ok_or_else(|| Error::not_found(format!("volume {app}/{name} not found")))?;
-            resize_fits(&v, &app, name, size)?;
             let mut spec = row.spec.clone();
             if let Some(o) = spec.as_object_mut() {
                 o.insert("size".into(), Value::String(b.size));
             }
+            let volume: Volume = serde_json::from_value(spec.clone())
+                .map_err(|e| Error::internal(format!("volume {app}/{name}: {e}")))?;
+            volume_fits(&ctx, &v, &app, name, &volume, size).await?;
             Command::PutResource {
                 kind,
                 app: Some(app),
@@ -2491,6 +2534,160 @@ fn resize_fits(v: &Voter<'_>, app: &str, name: &str, size: u64) -> crate::Result
         )));
     }
     Ok(())
+}
+
+/// EDGE-024: asks machine `m` what it holds of a `local` persistent volume and how much disk
+/// is free there. `None` when it cannot tell: an older daemon (no such route), a daemon that
+/// runs no workloads, or an unreachable machine.
+async fn measure_volume(
+    ctx: &ApiContext,
+    v: &Voter<'_>,
+    m: &MachineRecord,
+    app: &str,
+    name: &str,
+    scope: VolumeScope,
+) -> Option<crate::machine::volumes::VolumeUsage> {
+    if m.id == v.cluster.identity.machine && ctx.machine.is_some() {
+        return super::peer::local_volume_usage(ctx, app.into(), name.into(), scope)
+            .await
+            .ok();
+    }
+    if !m.joined || !m.reachable {
+        return None;
+    }
+    let scope = serde_json::to_value(scope).ok()?;
+    let path = format!(
+        "/peer/v1/volumes/usage?app={app}&name={name}&scope={}",
+        scope.as_str()?
+    );
+    let addr = m.info.advertise;
+    let req = Request::builder()
+        .method(Method::GET)
+        .uri(path)
+        .header(header::HOST, addr.to_string())
+        .body(http_body_util::Full::new(Bytes::new()))
+        .ok()?;
+    let tls = http::peer_tls(v.cluster, addr).ok()?;
+    let resp = http::send_from(
+        crate::api::client::listen_bind(ctx.cfg.listen),
+        addr,
+        Some(tls),
+        req,
+        std::time::Duration::from_secs(15),
+    )
+    .await
+    .ok()?;
+    if !resp.status().is_success() {
+        return None;
+    }
+    use http_body_util::BodyExt;
+    let body = http_body_util::Limited::new(resp.into_body(), 64 * 1024)
+        .collect()
+        .await
+        .ok()?
+        .to_bytes();
+    serde_json::from_slice(&body).ok()
+}
+
+/// EDGE-024: a resize of a `local` persistent volume is refused with `conflict` when the size
+/// is below the bytes a copy already holds, or when the copies on a machine would need more
+/// than that machine's current free disk. Each machine is asked at the time of the request:
+/// the homes of a pod-scoped volume, else every joined machine (an app-scoped volume scaled
+/// to 0 keeps its data where it ran). A storing machine that cannot answer is bounded by its
+/// allocatable disk only. Other volumes keep the allocatable bound of [`resize_fits`].
+async fn volume_fits(
+    ctx: &ApiContext,
+    v: &Voter<'_>,
+    app: &str,
+    name: &str,
+    volume: &Volume,
+    size: u64,
+) -> crate::Result<()> {
+    if volume.kind != VolumeType::Persistent || volume.driver.name != "local" {
+        return resize_fits(v, app, name, size);
+    }
+    let stores = v.state.volume_machines(app, name)?;
+    let stored: std::collections::BTreeSet<MachineId> = stores.iter().map(|m| m.id).collect();
+    let candidates = if volume.scope == VolumeScope::Pod && !stores.is_empty() {
+        stores
+    } else {
+        v.state
+            .all_machines()?
+            .into_iter()
+            .filter(|m| m.joined || stored.contains(&m.id))
+            .collect()
+    };
+    // Asked 32 machines at a time.
+    let mut measured = Vec::with_capacity(candidates.len());
+    for chunk in candidates.chunks(32) {
+        let mut asks = Vec::with_capacity(chunk.len());
+        for m in chunk {
+            asks.push(measure_volume(ctx, v, m, app, name, volume.scope));
+        }
+        let answers = futures_util::future::join_all(asks).await;
+        measured.extend(chunk.iter().zip(answers));
+    }
+    let mut problems = Vec::new();
+    let mut holders = 0usize;
+    for (m, usage) in &measured {
+        match usage {
+            Some(u) if u.present => {
+                holders += 1;
+                if size < u.largest_bytes {
+                    problems.push(format!(
+                        "machine {} holds {} bytes of it, more than {size}",
+                        m.id, u.largest_bytes
+                    ));
+                } else if let Some(free) = u.free_bytes {
+                    let need = (u128::from(size) * u128::from(u.copies.max(1)))
+                        .saturating_sub(u128::from(u.total_bytes));
+                    if need > u128::from(free) {
+                        problems.push(format!(
+                            "machine {} needs {need} more bytes for it but has {free} bytes free",
+                            m.id
+                        ));
+                    }
+                }
+            }
+            Some(_) => {}
+            None if stored.contains(&m.id) => {
+                holders += 1;
+                let disk = m.info.allocatable.disk_bytes;
+                if disk > 0 && disk < size {
+                    problems.push(format!("machine {} has {disk} bytes of disk", m.id));
+                }
+            }
+            None => {}
+        }
+    }
+    if holders == 0 {
+        let bounds: Vec<u64> = measured
+            .iter()
+            .filter_map(|(m, u)| match u {
+                Some(u) => u.free_bytes,
+                None => Some(m.info.allocatable.disk_bytes).filter(|d| *d > 0),
+            })
+            .collect();
+        if !bounds.is_empty() && bounds.iter().all(|b| *b < size) {
+            problems.push(format!(
+                "no machine has that much free disk (at most {} bytes)",
+                bounds.iter().max().copied().unwrap_or(0)
+            ));
+        }
+    }
+    if problems.is_empty() {
+        Ok(())
+    } else {
+        Err(Error::conflict(format!(
+            "volume {}{name}: a size of {size} bytes does not fit: {}",
+            if app.is_empty() {
+                String::new()
+            } else {
+                format!("{app}/")
+            },
+            problems.join("; ")
+        )))
+    }
 }
 
 /// EDGE-005: a leave that would take the cluster's last voter is refused. A forced leave
@@ -3364,10 +3561,12 @@ async fn write_value(
     let v = voter(ctx)?;
     let (name, spec) = validate_spec(kind, None, path_name, body)?;
     admit_rows(
+        ctx,
         &v,
         &crate::state::put_rows(kind, None, &name, &spec)?,
         false,
-    )?;
+    )
+    .await?;
     let expected_version = resource_write_guard(kind, path_name, r)?;
     let out = propose(
         &v,

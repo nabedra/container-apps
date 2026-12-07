@@ -542,7 +542,8 @@ fn webhook(p: &mut Problems, path: &str, w: &Webhook) {
 
 fn machine_autoscaling(p: &mut Problems, path: &str, a: &MachineAutoscaling) {
     name(p, &field(path, "name"), &a.name);
-    if a.min_machines > a.max_machines {
+    // `max_machines: 0` (the default) sets no upper bound (`state::capacity`).
+    if a.max_machines > 0 && a.min_machines > a.max_machines {
         p.err(
             &field(path, "min_machines"),
             format!(
@@ -859,13 +860,11 @@ fn reference_problems(rows: &Rows, secrets: &BTreeSet<String>) -> Vec<String> {
                         None => out.push(format!(
                             "{at} target: pod {pod:?} does not exist in app {app:?}"
                         )),
-                        Some(target) if !target.ports.is_empty() && !target.ports.contains(&n) => {
-                            out.push(format!(
-                                "{at} target: pod {:?} does not declare port {n} (ports {:?})",
-                                format!("{app}/{pod}"),
-                                target.ports
-                            ))
-                        }
+                        Some(target) if !target.ports.contains(&n) => out.push(format!(
+                            "{at} target: pod {:?} does not declare port {n} (ports {:?})",
+                            format!("{app}/{pod}"),
+                            target.ports
+                        )),
                         Some(_) => {}
                     }
                 }

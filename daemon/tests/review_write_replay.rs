@@ -874,8 +874,8 @@ async fn cor022_if_match_delete_guards_the_committed_resource() {
         for (resource, initial, changed) in [
             (
                 "pods/pod",
-                json!({"image": initial_image, "replicas": 0}),
-                json!({"image": "fixtures/cas:2", "replicas": 0}),
+                json!({"image": initial_image, "replicas": 0, "ports": [80]}),
+                json!({"image": "fixtures/cas:2", "replicas": 0, "ports": [80]}),
             ),
             (
                 "volumes/vol",
