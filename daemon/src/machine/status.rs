@@ -105,8 +105,8 @@ impl StatusSender {
                     s.query_map([], |r| {
                         Ok((
                             r.get::<_, String>(0)?,
-                            r.get::<_, u64>(1)?,
-                            r.get::<_, u64>(2)?,
+                            r.get::<_, i64>(1)?,
+                            r.get::<_, i64>(2)?,
                         ))
                     })
                     .and_then(|rows| rows.collect::<rusqlite::Result<Vec<_>>>())
@@ -116,8 +116,8 @@ impl StatusSender {
                     |(instance, generation, allocated_at)| {
                         Some(PodStartReceipt {
                             instance: instance.parse().ok()?,
-                            generation,
-                            allocated_at,
+                            generation: u64::try_from(generation).ok()?,
+                            allocated_at: u64::try_from(allocated_at).ok()?,
                         })
                     },
                 )),
@@ -251,8 +251,10 @@ impl StatusSender {
             for start in starts {
                 statement.execute(rusqlite::params![
                     start.instance.to_string(),
-                    start.generation,
-                    start.allocated_at
+                    i64::try_from(start.generation)
+                        .map_err(|_| Error::invalid("invalid receipt generation"))?,
+                    i64::try_from(start.allocated_at)
+                        .map_err(|_| Error::invalid("invalid receipt allocation index"))?,
                 ])?;
             }
         }
