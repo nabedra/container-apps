@@ -1,0 +1,86 @@
+name: review suspicion authority
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  suspicion:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [candidate, no-producer, retention-dedupe]
+    env:
+      MODE: ${{ matrix.mode }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install pinned Rust
+        run: |
+          channel=$(sed -n 's/^channel *= *"\(.*\)"/\1/p' rust-toolchain.toml)
+          rustup toolchain install "$channel" --profile minimal --component rustfmt
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: daemon
+      - name: Record revision and apply the scoped control
+        run: |
+          mkdir -p "$RUNNER_TEMP/suspicion-review"
+          git rev-parse HEAD | tee "$RUNNER_TEMP/suspicion-review/revision.txt"
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          mode = os.environ["MODE"]
+          mutations = {
+              "no-producer": (
+                  "leader.rs",
+                  "    tasks.push(Box::new(crate::state::suspicion::ObservationTask::default()));\n",
+                  "",
+              ),
+              "retention-dedupe": (
+                  "state/suspicion.rs",
+                  "WHERE excluded.incarnation > machine_suspicion.incarnation",
+                  "WHERE excluded.incarnation > machine_suspicion.incarnation OR NOT EXISTS "
+                  "(SELECT 1 FROM event WHERE type = 'machine.suspected' AND json_extract(data, '$.machine') = ?1)",
+              ),
+          }
+          if mode in mutations:
+              file, old, new = mutations[mode]
+              p = Path("daemon/src") / file
+              text = p.read_text()
+              assert text.count(old) == 1
+              p.write_text(text.replace(old, new))
+          PY
+      - name: Check committed membership events
+        working-directory: daemon
+        run: |
+          set -o pipefail
+          runner=(cargo test --locked --features integration-faults --test machine_suspicion_events)
+          out="$RUNNER_TEMP/suspicion-review/runtime.log"
+          case "$MODE" in
+            candidate)
+              rustfmt --edition 2024 --config skip_children=true --check src/state/suspicion.rs tests/machine_suspicion_events.rs
+              "${runner[@]}" -- --nocapture --test-threads=1 2>&1 | tee "$out"
+              exit
+              ;;
+            no-producer)
+              scenario=leader_commits_real_swim_suspicion_without_early_loss
+              witness='missing committed SWIM suspicion'
+              ;;
+            retention-dedupe)
+              scenario=committed_suspicion_is_fenced_and_survives_retention
+              witness='replayed suspicion after trim and restart'
+              ;;
+          esac
+          status=0
+          "${runner[@]}" "$scenario" -- --exact --nocapture 2>&1 | tee "$out" || status=$?
+          test "$status" -eq 101
+          grep -F "$witness" "$out"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: suspicion-${{ matrix.mode }}
+          path: ${{ runner.temp }}/suspicion-review/
+          if-no-files-found: warn

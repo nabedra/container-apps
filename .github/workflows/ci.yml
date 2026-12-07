@@ -50,6 +50,7 @@ on:
           - review-daemon-perf-rechecks
           - review-daemon-contracts
           - review-event-deliveries
+          - review-suspicion-authority
           - review-sdk
           - review-sdk-wire
           - review-sdk-distribution
@@ -391,6 +392,10 @@ jobs:
   review-event-deliveries:
     if: inputs.suite == 'review-event-deliveries'
     uses: ./.github/workflows/review-event-deliveries.yml
+
+  review-suspicion-authority:
+    if: inputs.suite == 'review-suspicion-authority'
+    uses: ./.github/workflows/review-suspicion-authority.yml
 
   review-sdk:
     if: inputs.suite == 'review-sdk'
