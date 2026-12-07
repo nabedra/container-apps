@@ -1669,7 +1669,9 @@ async fn write_resource(
         }
     }
     let (name, spec) = validate_spec(kind, app, path_name, body)?;
-    admit_rows(&v, &crate::state::put_rows(kind, app, &name, &spec)?, false)?;
+    if !matches!(kind, Kind::Role | Kind::Cluster) {
+        admit_rows(&v, &crate::state::put_rows(kind, app, &name, &spec)?, false)?;
+    }
     let expected_version = if scoped_app_version.is_some() {
         scoped_app_version
     } else {
