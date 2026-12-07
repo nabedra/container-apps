@@ -129,6 +129,8 @@ struct RaftInner {
     /// Membership changes run one at a time and are re-checked against the effective
     /// configuration under this lock (Membership spec: commit-time re-check).
     membership_lock: tokio::sync::Mutex<()>,
+    /// The voter this local member last selected for relayed admin requests.
+    admin_voter: std::sync::Mutex<Option<SocketAddr>>,
     watcher: std::sync::Mutex<Option<tokio::task::JoinHandle<()>>>,
     /// A fresh member's timer starts when it first receives log state. Once started,
     /// the timer stays on through promotions and demotions.
@@ -256,6 +258,7 @@ impl RaftHandle {
             failed_tx,
             removed,
             membership_lock: tokio::sync::Mutex::new(()),
+            admin_voter: std::sync::Mutex::new(None),
             watcher: std::sync::Mutex::new(None),
             ticker: if initially_active {
                 std::sync::OnceLock::from(())
@@ -283,6 +286,38 @@ impl RaftHandle {
     /// This daemon's keep-alive peer connections (mutual TLS with its machine certificate).
     pub(crate) fn peer_pool(&self) -> std::sync::Arc<net::Pool> {
         self.inner.network.pool.clone()
+    }
+
+    pub(crate) fn admin_relays(&self, mut voters: Vec<SocketAddr>) -> Result<Vec<SocketAddr>> {
+        voters.sort_unstable();
+        voters.dedup();
+        if voters.is_empty() {
+            return Err(Error::unavailable("no voter known to relay to"));
+        }
+        let mut preferred = self
+            .inner
+            .admin_voter
+            .lock()
+            .map_err(|_| Error::internal("admin relay lock poisoned"))?;
+        let start = preferred
+            .and_then(|current| voters.binary_search(&current).ok())
+            .unwrap_or_else(|| (self.inner.me % voters.len() as u64) as usize);
+        *preferred = Some(voters[start]);
+        voters.rotate_left(start);
+        Ok(voters)
+    }
+
+    pub(crate) fn admin_relay_failed(&self, failed: SocketAddr, next: SocketAddr) -> Result<()> {
+        let mut preferred = self
+            .inner
+            .admin_voter
+            .lock()
+            .map_err(|_| Error::internal("admin relay lock poisoned"))?;
+        // A late failure from a concurrent request cannot displace a newer preference.
+        if *preferred == Some(failed) {
+            *preferred = Some(next);
+        }
+        Ok(())
     }
 
     fn metrics(&self) -> Metrics {
@@ -408,7 +443,9 @@ impl RaftHandle {
             let guard = self.inner.membership_lock.lock().await;
             let metrics = self.require_leader()?;
             let supported = self.guarded_scale_active()
-                || self.guarded_scale_cohort_supports(&membership_from(&metrics)).await;
+                || self
+                    .guarded_scale_cohort_supports(&membership_from(&metrics))
+                    .await;
             (supported, Some(guard))
         };
         if supported {
@@ -420,7 +457,12 @@ impl RaftHandle {
         } else {
             // Legacy readers cannot apply the new command. Preserve the existing
             // wire operation and clamp against the current leader's best observation.
-            if let Some(row) = self.inner.store.reader().resource(Kind::Pod, Some(app), pod)? {
+            if let Some(row) = self
+                .inner
+                .store
+                .reader()
+                .resource(Kind::Pod, Some(app), pod)?
+            {
                 let spec: Pod = serde_json::from_value(row.spec).map_err(Error::internal)?;
                 if let Some(policy) = spec.autoscaling {
                     *replicas = policy.clamp_replicas(*replicas);
@@ -914,12 +956,8 @@ impl RaftHandle {
     }
 
     async fn require_guarded_scale_peer(&self, addr: SocketAddr) -> Result<()> {
-        self.require_protocol_peer(
-            addr,
-            net::GUARDED_SCALE_HEADER,
-            net::GUARDED_SCALE_VERSION,
-        )
-        .await
+        self.require_protocol_peer(addr, net::GUARDED_SCALE_HEADER, net::GUARDED_SCALE_VERSION)
+            .await
     }
 
     async fn require_protocol_peer(

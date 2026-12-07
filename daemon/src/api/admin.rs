@@ -24,6 +24,7 @@ use axum::response::IntoResponse;
 use axum::routing::{get, post};
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, HashMap};
+#[cfg(feature = "integration-faults")]
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 // ───────────────────────────── routes ─────────────────────────────
@@ -178,7 +179,6 @@ fn child_kind(seg: &str) -> crate::Result<Kind> {
 
 // ───────────────────────────── auth middleware ─────────────────────────────
 
-static NEXT_VOTER: AtomicUsize = AtomicUsize::new(0);
 const KEEPALIVE: std::time::Duration = std::time::Duration::from_secs(15);
 
 #[cfg(feature = "integration-faults")]
@@ -189,11 +189,22 @@ static DELAYED_RELAYS: AtomicUsize = AtomicUsize::new(0);
 
 /// Arm the SCA-007 negative control on the current sticky destination for one member.
 #[cfg(feature = "integration-faults")]
-pub fn fixture_delay_voter_relay(voters: &[std::net::SocketAddr]) -> std::net::SocketAddr {
-    let target = voters[NEXT_VOTER.load(Ordering::Relaxed) % voters.len()];
+pub fn fixture_delay_voter_relay(
+    raft: &crate::raft::RaftHandle,
+    voters: &[std::net::SocketAddr],
+) -> std::net::SocketAddr {
+    let target = fixture_voter_relay_target(raft, voters);
     *RELAY_DELAY_TARGET.lock().unwrap() = Some(target);
     DELAYED_RELAYS.store(0, Ordering::Relaxed);
     target
+}
+
+#[cfg(feature = "integration-faults")]
+pub fn fixture_voter_relay_target(
+    raft: &crate::raft::RaftHandle,
+    voters: &[std::net::SocketAddr],
+) -> std::net::SocketAddr {
+    raft.admin_relays(voters.to_vec()).unwrap()[0]
 }
 
 #[cfg(feature = "integration-faults")]
@@ -341,16 +352,16 @@ async fn relay_to_voter(
     cluster: &crate::NodeCluster,
     req: Request<Body>,
 ) -> crate::Result<Response<Body>> {
-    let voters = voter_addrs(ctx);
-    if voters.is_empty() {
-        return Err(Error::unavailable("no voter known to relay to"));
-    }
+    let relay = cluster
+        .raft
+        .as_ref()
+        .ok_or_else(|| Error::unavailable("this machine runs no Raft instance"))?;
+    let voters = relay.admin_relays(voter_addrs(ctx))?;
     let (parts, body) = req.into_parts();
     let body = http::read_body(body, http::ADMIN_BODY_LIMIT).await?;
     // Sticky: every request goes to the same voter until it fails, so a read relayed after
     // a write reaches the voter that answered the write (rule "read your writes": that voter
     // answered only once its own state showed the write).
-    let start = NEXT_VOTER.load(Ordering::Relaxed);
     // Reads may try every voter; a write goes to one, so it is never sent twice.
     let tries = if parts.method == Method::GET {
         voters.len()
@@ -358,8 +369,8 @@ async fn relay_to_voter(
         1
     };
     let mut last = Error::unavailable("no voter reachable");
-    for i in 0..tries {
-        let addr = voters[(start + i) % voters.len()];
+    for (i, &addr) in voters.iter().take(tries).enumerate() {
+        let next = voters[(i + 1) % voters.len()];
         #[cfg(feature = "integration-faults")]
         {
             let delay = *RELAY_DELAY_TARGET.lock().unwrap() == Some(addr);
@@ -388,12 +399,12 @@ async fn relay_to_voter(
                 if r.status() == axum::http::StatusCode::SERVICE_UNAVAILABLE {
                     // This voter cannot serve now (no quorum, lagging): the next request
                     // tries another one.
-                    NEXT_VOTER.store(start.wrapping_add(i + 1), Ordering::Relaxed);
+                    relay.admin_relay_failed(addr, next)?;
                 }
                 return Ok(r);
             }
             Err(e) => {
-                NEXT_VOTER.store(start.wrapping_add(i + 1), Ordering::Relaxed);
+                relay.admin_relay_failed(addr, next)?;
                 last = e;
             }
         }

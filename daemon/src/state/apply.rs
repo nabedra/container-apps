@@ -134,7 +134,9 @@ fn dispatch(ctx: &Ctx<'_>, command: &Command) -> Response {
             revision,
             expected_revision,
         } => blueprint::rollback(ctx, *revision, *expected_revision),
-        Command::ScalePod { app, pod, replicas } => blueprint::scale(ctx, app, pod, *replicas, false),
+        Command::ScalePod { app, pod, replicas } => {
+            blueprint::scale(ctx, app, pod, *replicas, false)
+        }
         Command::ScalePodBounded { app, pod, replicas } => {
             blueprint::scale(ctx, app, pod, *replicas, true)
         }

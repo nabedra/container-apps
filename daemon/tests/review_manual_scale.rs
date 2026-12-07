@@ -66,11 +66,7 @@ async fn decision_at(cluster: &Cluster, leader: usize, delta_ms: Millis) -> Vec<
         .iter()
         .find_map(|(app, pod, at)| (app == APP && pod == POD).then_some(*at))
         .expect("manual scale time persisted");
-    let reply = cluster
-        .admin_of(leader)
-        .get("/v1/metrics")
-        .await
-        .unwrap();
+    let reply = cluster.admin_of(leader).get("/v1/metrics").await.unwrap();
     let q = reply["custom"]
         .as_array()
         .unwrap()

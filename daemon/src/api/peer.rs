@@ -5,8 +5,8 @@
 
 use super::ApiContext;
 use super::http::{self, ApiError, ApiResult, ConnInfo, ok, parse_body, query_map};
-use crate::raft::net::{GUARDED_SCALE_HEADER, GUARDED_SCALE_VERSION};
 use crate::error::Error;
+use crate::raft::net::{GUARDED_SCALE_HEADER, GUARDED_SCALE_VERSION};
 use crate::types::*;
 use axum::Router;
 use axum::body::{Body, Bytes};
@@ -365,7 +365,10 @@ async fn webhook_protocol(State(_ctx): State<ApiContext>) -> ApiResult {
     {
         return Ok(response);
     }
-    response.headers_mut().insert(GUARDED_SCALE_HEADER, HeaderValue::from_static(GUARDED_SCALE_VERSION));
+    response.headers_mut().insert(
+        GUARDED_SCALE_HEADER,
+        HeaderValue::from_static(GUARDED_SCALE_VERSION),
+    );
     Ok(response)
 }
 

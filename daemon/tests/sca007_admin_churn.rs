@@ -313,11 +313,15 @@ fn observed_effect(current: &Blueprint, mutation: &Mutation) -> Option<bool> {
             let name = mutation.body.as_ref()?["apps"][0]["name"].as_str()?;
             Some(current.apps.iter().any(|app| app.name == name))
         }
-        "rolling_update" => current.apps.iter().find(|app| app.name == "roll").map(|app| {
-            app.pods
-                .iter()
-                .any(|candidate| candidate.name == pod && candidate.image == "load/rolling:2")
-        }),
+        "rolling_update" => current
+            .apps
+            .iter()
+            .find(|app| app.name == "roll")
+            .map(|app| {
+                app.pods
+                    .iter()
+                    .any(|candidate| candidate.name == pod && candidate.image == "load/rolling:2")
+            }),
         "delete" => current
             .apps
             .iter()
@@ -441,7 +445,8 @@ async fn sca007() {
         let known: Vec<SocketAddr> =
             serde_json::from_slice(&member.local.get("voters").unwrap().expect("known voters"))
                 .unwrap();
-        let target = fixture_delay_voter_relay(&known);
+        let raft = member.cluster.as_ref().unwrap().raft.as_ref().unwrap();
+        let target = fixture_delay_voter_relay(raft, &known);
         let target_node = cluster
             .nodes
             .iter()
@@ -470,7 +475,10 @@ async fn sca007() {
         let mut transitions = observed.clone();
         tokio::spawn(async move {
             let until = begin + Duration::from_secs(30);
-            while matches!(tokio::time::timeout_at(until, transitions.changed()).await, Ok(Ok(()))) {
+            while matches!(
+                tokio::time::timeout_at(until, transitions.changed()).await,
+                Ok(Ok(()))
+            ) {
                 let leader = transitions.borrow_and_update().clone();
                 println!(
                     "SCA-007 watch_update_fixture_us={} leader={leader:?}",
@@ -641,9 +649,10 @@ async fn sca007() {
     );
     println!("SCA-007 successful operation effects confirmed in committed blueprint");
     if profile {
-        for sample in samples.iter().filter(|sample| {
-            matches!(sample.code.as_str(), "unavailable" | "unknown_outcome")
-        }) {
+        for sample in samples
+            .iter()
+            .filter(|sample| matches!(sample.code.as_str(), "unavailable" | "unknown_outcome"))
+        {
             println!(
                 "SCA-007 ambiguous_effect route={} start_us={} outcome={} reason={} unique_effect_seen={:?}",
                 sample.mutation.path,

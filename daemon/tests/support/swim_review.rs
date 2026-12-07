@@ -56,7 +56,10 @@ impl Observation {
         }
         if self.measure_probes {
             if let Some(tag) = tag {
-                if self.record_new_probes && matches!(message, Message::Ping { .. }) && tag.0 == from {
+                if self.record_new_probes
+                    && matches!(message, Message::Ping { .. })
+                    && tag.0 == from
+                {
                     if let std::collections::hash_map::Entry::Vacant(entry) =
                         self.probe_messages.entry(tag)
                     {
@@ -81,14 +84,16 @@ impl Observation {
 
     pub(super) fn on_receive(&mut self, tick: u64, to: usize, node: &Swim, message: &Message) {
         let Some(join) = &mut self.join else { return };
-        let Message::SyncPage { after, members, .. } = message else { return };
+        let Message::SyncPage { after, members, .. } = message else {
+            return;
+        };
         if to != join.node || *after != join.cursor {
             return;
         }
         join.largest_page = join.largest_page.max(members.len());
-        let teaches_member = members.iter().any(|member| {
-            member.liveness == Liveness::Alive && node.liveness(member.id).is_none()
-        });
+        let teaches_member = members
+            .iter()
+            .any(|member| member.liveness == Liveness::Alive && node.liveness(member.id).is_none());
         if !teaches_member {
             join.no_news.get_or_insert(tick);
         }
@@ -140,7 +145,10 @@ fn traffic(
     let mut sim = Sim::with_config(
         size,
         seed,
-        SwimConfig { indirect_probes: helpers, ..sim_cfg() },
+        SwimConfig {
+            indirect_probes: helpers,
+            ..sim_cfg()
+        },
     );
     configure(&mut sim, fixture);
     sim.loss = loss;
@@ -197,22 +205,40 @@ fn sca001_membership_traffic() {
         if helpers == 3 {
             let ratio = totals[&2000] / totals[&200];
             println!("SCA-001 loss={loss} ratio={ratio:.5}");
-            fail(&mut failures, ratio <= 1.05, format!("candidate ratio loss={loss}"));
+            fail(
+                &mut failures,
+                ratio <= 1.05,
+                format!("candidate ratio loss={loss}"),
+            );
         }
     }
     println!("SCA-001 control=duplicate-direct-at-timeout");
-    let duplicate = MembershipFixture { duplicate_direct_ping: true, ..Default::default() };
+    let duplicate = MembershipFixture {
+        duplicate_direct_ping: true,
+        ..Default::default()
+    };
     let (_, maximum, _) = traffic(2000, SEEDS.start, 0.0, 3, duplicate);
-    fail(&mut failures, maximum >= 15, "negative duplicate direct ping".to_string());
+    fail(
+        &mut failures,
+        maximum >= 15,
+        "negative duplicate direct ping".to_string(),
+    );
     println!("SCA-001 control=logarithmic-probe-width");
     let volume = |size: usize| {
         let width = size.next_power_of_two().ilog2() as usize;
-        let fixture = MembershipFixture { extra_regular_probes: width - 1, ..Default::default() };
+        let fixture = MembershipFixture {
+            extra_regular_probes: width - 1,
+            ..Default::default()
+        };
         traffic(size, SEEDS.start, 0.0, 3, fixture).0
     };
     let ratio = volume(2000) / volume(200);
     println!("SCA-001 control_width_ratio={ratio:.5}");
-    fail(&mut failures, ratio > 1.05, "negative logarithmic width".to_string());
+    fail(
+        &mut failures,
+        ratio > 1.05,
+        "negative logarithmic width".to_string(),
+    );
     assert!(failures.is_empty(), "SCA-001 failures: {failures:?}");
 }
 
@@ -272,7 +298,11 @@ fn sca002_crash_detection() {
         }
     }
     let (precondition, detected) = crash_detection(2000, 0.0, SEEDS.start, true);
-    fail(&mut failures, precondition && detected.is_none(), "negative no death gossip".into());
+    fail(
+        &mut failures,
+        precondition && detected.is_none(),
+        "negative no death gossip".into(),
+    );
     assert!(failures.is_empty(), "SCA-002 failures: {failures:?}");
 }
 
@@ -281,7 +311,10 @@ fn lossy_window(seed: u64, disable_refutation: bool) -> Observation {
     let mut sim = Sim::new(2000, seed);
     configure(
         &mut sim,
-        MembershipFixture { disable_refutation, ..Default::default() },
+        MembershipFixture {
+            disable_refutation,
+            ..Default::default()
+        },
     );
     sim.review = Some(Observation::default());
     sim.periods(10);
@@ -321,7 +354,11 @@ fn sca003_live_members_under_loss() {
             break;
         }
     }
-    fail(&mut failures, control_removals > 0, "negative no refutation".into());
+    fail(
+        &mut failures,
+        control_removals > 0,
+        "negative no refutation".into(),
+    );
     assert!(failures.is_empty(), "SCA-003 failures: {failures:?}");
 }
 
@@ -357,13 +394,21 @@ fn member_pull(n: usize, seed: u64, loss: f64, restart_pull_each_period: bool) -
     sim.views.push(BTreeMap::new());
     sim.by_addr.insert(sim_addr(n), n);
     sim.review = Some(Observation {
-        join: Some(JoinObservation { node: n, started: began, ..Default::default() }),
+        join: Some(JoinObservation {
+            node: n,
+            started: began,
+            ..Default::default()
+        }),
         ..Default::default()
     });
     sim.handle(n, out, None);
     let mut full = None;
     let clean_bound = n.div_ceil(256) + 3;
-    let limit = if loss > 0.0 { clean_bound * 2 } else { clean_bound };
+    let limit = if loss > 0.0 {
+        clean_bound * 2
+    } else {
+        clean_bound
+    };
     for _ in 0..TICKS_PER_PERIOD * (clean_bound * 2) as u64 {
         sim.step();
         if full.is_none() && sim.views[n].len() == n {

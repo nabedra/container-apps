@@ -45,7 +45,7 @@ jobs:
         run: |
           set -o pipefail
           cargo test --locked --features integration-faults \
-            --test review_admin_boundaries --test review_manual_scale \
+            --test review_admin_boundaries --test review_manual_scale --test review_member_relays \
             -- --nocapture --test-threads=1 2>&1 | tee "$RUNNER_TEMP/daemon-core-boundaries.log"
       - name: Confirm the boundary regressions on their original handlers
         if: success()
@@ -90,6 +90,31 @@ jobs:
             2>&1 | tee "$log" || status=$?
           test "$status" -eq 101
           grep -F 'EDGE-029 guarded scale bypassed min/max' "$log"
+      - name: Confirm the index-based relay control
+        if: success()
+        run: |
+          set -o pipefail
+          source=daemon/src/raft/mod.rs
+          trap 'git restore --source=HEAD --worktree -- "$source"' EXIT
+          python3 - "$source" <<'PY'
+          import sys
+          from pathlib import Path
+          source = Path(sys.argv[1])
+          text = source.read_text()
+          original = "        voters.sort_unstable();\n        voters.dedup();"
+          assert text.count(original) == 1
+          text = text.replace(original, "")
+          first = text.index("        let start = preferred\n")
+          last = text.index("        *preferred = Some(voters[start]);", first)
+          source.write_text(text[:first] + "        let start = (self.inner.me % voters.len() as u64) as usize;\n" + text[last:])
+          PY
+          log="$RUNNER_TEMP/daemon-core-relay-index.log"
+          status=0
+          cargo test --manifest-path daemon/Cargo.toml --locked --features integration-faults \
+            --test review_member_relays -- --nocapture --test-threads=1 \
+            2>&1 | tee "$log" || status=$?
+          test "$status" -eq 101
+          grep -F 'COO-005 healthy voter selection changed when only address order changed' "$log"
       - name: Run core integration tests
         if: success() || failure()
         working-directory: daemon

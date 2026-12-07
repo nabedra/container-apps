@@ -109,7 +109,10 @@ pub static ADMIN_RELAY_CALL: Stat = Stat::new();
 /// Count a staged wait even when its caller hits a deadline or cancels an unsent call.
 #[cfg(feature = "integration-faults")]
 pub(crate) fn observe(stat: &'static Stat) -> Option<StageTimer> {
-    loud().then(|| StageTimer { stat, start: Instant::now() })
+    loud().then(|| StageTimer {
+        stat,
+        start: Instant::now(),
+    })
 }
 
 #[cfg(feature = "integration-faults")]

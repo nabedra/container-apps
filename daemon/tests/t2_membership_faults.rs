@@ -126,7 +126,9 @@ impl Sim {
                         continue;
                     };
                     let probe = parent.or_else(|| match &message {
-                        Message::Ping { seq, .. } | Message::PingReq { seq, .. } => Some((from, *seq)),
+                        Message::Ping { seq, .. } | Message::PingReq { seq, .. } => {
+                            Some((from, *seq))
+                        }
                         _ => None,
                     });
                     #[cfg(feature = "integration-faults")]
