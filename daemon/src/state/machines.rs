@@ -244,6 +244,10 @@ pub(crate) fn remove(ctx: &Ctx<'_>, id: MachineId, force: bool) -> Response {
     )?;
     ctx.c
         .execute("DELETE FROM machine WHERE id = ?1", [id.to_string()])?;
+    ctx.c.execute(
+        "DELETE FROM machine_suspicion WHERE machine = ?1",
+        [id.to_string()],
+    )?;
     // G14: the volume data that lived on this machine is gone with it; its instances may be
     // placed anywhere again (with empty volumes).
     ctx.c.execute(

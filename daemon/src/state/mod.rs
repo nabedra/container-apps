@@ -20,6 +20,7 @@ mod jobs;
 pub(crate) mod lifecycle;
 mod machines;
 mod read;
+pub(crate) mod suspicion;
 pub(crate) mod webhook;
 
 pub use blueprint::{PlanChange, plan_blueprint};
@@ -121,6 +122,7 @@ pub struct StateStore {
     cron_replay: Arc<AtomicBool>,
     guarded_scale: Arc<AtomicBool>,
     lifecycle_events: Arc<AtomicBool>,
+    machine_suspicion: Arc<AtomicBool>,
     pagination_epoch: Arc<AtomicI64>,
     path: PathBuf,
 }
@@ -134,6 +136,7 @@ impl StateStore {
         let cron_replay = jobs::cron_protocol(&conn)?.is_some();
         let guarded_scale = guarded_scale_active(&conn)?;
         let lifecycle_events = lifecycle::active(&conn)?;
+        let machine_suspicion = suspicion::active(&conn)?;
         let pagination_epoch = db::meta_get(&conn, "admin_pagination_epoch")?;
         let read_conn = open_conn(path)?;
         let membership_conn = open_conn(path)?;
@@ -147,6 +150,7 @@ impl StateStore {
             cron_replay: Arc::new(AtomicBool::new(cron_replay)),
             guarded_scale: Arc::new(AtomicBool::new(guarded_scale)),
             lifecycle_events: Arc::new(AtomicBool::new(lifecycle_events)),
+            machine_suspicion: Arc::new(AtomicBool::new(machine_suspicion)),
             pagination_epoch: Arc::new(AtomicI64::new(pagination_epoch)),
             path: path.to_path_buf(),
         })
@@ -242,6 +246,10 @@ impl StateStore {
                 self.lifecycle_events
                     .store(lifecycle::active(&conn)?, Ordering::Release);
             }
+            if !self.machine_suspicion_active() {
+                self.machine_suspicion
+                    .store(suspicion::active(&conn)?, Ordering::Release);
+            }
             read_applied(&conn)?
         };
         self.applied.send_replace(idx);
@@ -258,6 +266,10 @@ impl StateStore {
 
     pub(crate) fn lifecycle_events_active(&self) -> bool {
         self.lifecycle_events.load(Ordering::Acquire)
+    }
+
+    pub(crate) fn machine_suspicion_active(&self) -> bool {
+        self.machine_suspicion.load(Ordering::Acquire)
     }
 
     pub(crate) fn pagination_epoch(&self) -> i64 {
@@ -406,6 +418,7 @@ fn copy_from_snap(conn: &mut rusqlite::Connection) -> Result<()> {
             "snapshot lacks active lifecycle event state",
         ));
     }
+    suspicion::validate_snapshot(&tx)?;
     let version = tx.query_row(
         "SELECT COALESCE((SELECT value FROM snap.state_meta WHERE key = 'webhook_protocol'), 0)",
         [],

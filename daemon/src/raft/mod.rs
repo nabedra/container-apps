@@ -393,6 +393,15 @@ impl RaftHandle {
                     net::LIFECYCLE_EVENTS_VERSION,
                 ))
             }
+            Command::ActivateMachineSuspicion { membership_idx }
+                if !self.machine_suspicion_active() =>
+            {
+                Some((
+                    *membership_idx,
+                    net::MACHINE_SUSPICION_HEADER,
+                    net::MACHINE_SUSPICION_VERSION,
+                ))
+            }
             _ => None,
         };
         let _membership = if let Some((expected, header, version)) = activation {
@@ -874,6 +883,7 @@ impl RaftHandle {
                     self.cron_replay_active(),
                     self.guarded_scale_active(),
                     self.lifecycle_events_active(),
+                    self.machine_suspicion_active(),
                 )
                 .await
                 {
@@ -955,6 +965,19 @@ impl RaftHandle {
 
     pub(crate) fn lifecycle_events_active(&self) -> bool {
         self.inner.store.lifecycle_events_active()
+    }
+
+    pub(crate) fn machine_suspicion_active(&self) -> bool {
+        self.inner.store.machine_suspicion_active()
+    }
+
+    async fn require_suspicion_peer(&self, addr: SocketAddr) -> Result<()> {
+        self.require_protocol_peer(
+            addr,
+            net::MACHINE_SUSPICION_HEADER,
+            net::MACHINE_SUSPICION_VERSION,
+        )
+        .await
     }
 
     async fn require_lifecycle_peer(&self, addr: SocketAddr) -> Result<()> {
@@ -1052,7 +1075,10 @@ impl RaftHandle {
         }
         // A newly elected leader may not have applied the first bounded entry when
         // membership control starts. Check the serving position before admitting a learner.
-        if !self.guarded_scale_active() || !self.lifecycle_events_active() {
+        if !self.guarded_scale_active()
+            || !self.lifecycle_events_active()
+            || !self.machine_suspicion_active()
+        {
             self.read_barrier().await?;
         }
         if self.webhook_protocol_active() {
@@ -1066,6 +1092,9 @@ impl RaftHandle {
         }
         if self.lifecycle_events_active() {
             self.require_lifecycle_peer(addr).await?;
+        }
+        if self.machine_suspicion_active() {
+            self.require_suspicion_peer(addr).await?;
         }
         let fut = self
             .inner
@@ -1099,13 +1128,17 @@ impl RaftHandle {
         if !caught_up(&m, self.inner.me, id.0, &self.inner.cfg) {
             return Err(Error::conflict(format!("standby {id} has not caught up")));
         }
-        if !self.guarded_scale_active() || !self.lifecycle_events_active() {
+        if !self.guarded_scale_active()
+            || !self.lifecycle_events_active()
+            || !self.machine_suspicion_active()
+        {
             self.read_barrier().await?;
         }
         if self.webhook_protocol_active()
             || self.cron_replay_active()
             || self.guarded_scale_active()
             || self.lifecycle_events_active()
+            || self.machine_suspicion_active()
         {
             let addr = self
                 .node_addr(id)
@@ -1121,6 +1154,9 @@ impl RaftHandle {
             }
             if self.lifecycle_events_active() {
                 self.require_lifecycle_peer(addr).await?;
+            }
+            if self.machine_suspicion_active() {
+                self.require_suspicion_peer(addr).await?;
             }
         }
         self.change(ChangeMembers::AddVoterIds(BTreeSet::from([id.0])))
@@ -1229,6 +1265,19 @@ impl RaftHandle {
                         "lifecycle activation is internal to the leader",
                     ));
                 }
+                Command::ActivateMachineSuspicion { .. }
+                | Command::ObserveMachineSuspicion { .. } => {
+                    return Err(Error::forbidden(
+                        "suspicion requires a local leader observation",
+                    ));
+                }
+                Command::AppendEvent { event_type, .. }
+                    if event_type == event_type::MACHINE_SUSPECTED =>
+                {
+                    return Err(Error::forbidden(
+                        "suspicion requires a local leader observation",
+                    ));
+                }
                 Command::ScalePodBounded { .. } => {
                     return Err(Error::forbidden("guarded scale is selected by the leader"));
                 }
@@ -1284,6 +1333,7 @@ fn proposal_commands(command: &Command) -> Result<&[Command]> {
         match command {
             Command::Batch { .. } => return Err(Error::invalid("a batch cannot contain a batch")),
             Command::ActivateCronReplay { .. }
+            | Command::ActivateMachineSuspicion { .. }
             | Command::ScalePodBounded { .. }
             | Command::WebhookProtocol {
                 action: WebhookCommand::Activate { .. },

@@ -200,6 +200,15 @@ pub enum Command {
     ActivateLifecycleEvents {
         membership_idx: LogIndex,
     },
+    ActivateMachineSuspicion {
+        membership_idx: LogIndex,
+    },
+    ObserveMachineSuspicion {
+        machine: MachineId,
+        incarnation: u64,
+        machine_changed_at: LogIndex,
+        term: u64,
+    },
     ApplyBlueprint {
         blueprint: Blueprint,
         expected_revision: Option<u64>,

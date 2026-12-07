@@ -121,6 +121,15 @@ fn dispatch(ctx: &Ctx<'_>, command: &Command) -> Response {
         Command::ActivateLifecycleEvents { membership_idx } => {
             super::lifecycle::activate(ctx, *membership_idx)
         }
+        Command::ActivateMachineSuspicion { membership_idx } => {
+            super::suspicion::activate(ctx, *membership_idx)
+        }
+        Command::ObserveMachineSuspicion {
+            machine,
+            incarnation,
+            machine_changed_at,
+            term,
+        } => super::suspicion::observe(ctx, *machine, *incarnation, *machine_changed_at, *term),
         Command::ApplyBlueprint {
             blueprint,
             expected_revision,
@@ -235,6 +244,11 @@ fn dispatch(ctx: &Ctx<'_>, command: &Command) -> Response {
         Command::PutSecret { name, ciphertext } => blueprint::put_secret(ctx, name, ciphertext),
         Command::DeleteSecret { name } => blueprint::delete_secret(ctx, name),
         Command::AppendEvent { event_type, data } => {
+            if event_type == event_type::MACHINE_SUSPECTED {
+                return Err(Error::forbidden(
+                    "suspicion events require a membership observation",
+                ));
+            }
             if event_type.is_empty() || event_type.len() > 128 {
                 return Err(Error::invalid("bad event type"));
             }
@@ -306,6 +320,7 @@ fn batch(ctx: &Ctx<'_>, commands: &[Command]) -> Response {
             command,
             Command::ActivateCronReplay { .. }
                 | Command::ActivateLifecycleEvents { .. }
+                | Command::ActivateMachineSuspicion { .. }
                 | Command::WebhookProtocol {
                     action: WebhookCommand::Activate { .. }
                 }

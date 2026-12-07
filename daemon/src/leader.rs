@@ -170,6 +170,8 @@ pub fn leader_tasks(cfg: &crate::NodeConfig) -> Vec<Box<dyn LeaderTask>> {
     tasks.push(Box::new(crate::webhooks::DeliveryTask::new()));
     tasks.push(Box::new(crate::events::HousekeepingTask));
     tasks.push(Box::new(crate::state::lifecycle::ActivationTask));
+    tasks.push(Box::new(crate::state::suspicion::ActivationTask));
+    tasks.push(Box::new(crate::state::suspicion::ObservationTask::default()));
     tasks
 }
 

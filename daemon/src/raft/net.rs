@@ -54,6 +54,8 @@ pub(crate) const GUARDED_SCALE_HEADER: &str = "x-nca-guarded-scale";
 pub(crate) const GUARDED_SCALE_VERSION: &str = "1";
 pub(crate) const LIFECYCLE_EVENTS_HEADER: &str = "x-nca-lifecycle-events";
 pub(crate) const LIFECYCLE_EVENTS_VERSION: &str = "1";
+pub(crate) const MACHINE_SUSPICION_HEADER: &str = "x-nca-machine-suspicion";
+pub(crate) const MACHINE_SUSPICION_VERSION: &str = "1";
 pub(crate) const WEBHOOK_PROTOCOL_HEADER: &str = "x-nca-webhook-protocol";
 pub(crate) const WEBHOOK_PROTOCOL_VERSION: &str = "1";
 pub(crate) const WEBHOOK_PROTOCOL_PATH: &str = "/peer/v1/webhook-protocol";
@@ -578,6 +580,7 @@ pub(crate) async fn call(
     require_cron_replay: bool,
     require_guarded_scale: bool,
     require_lifecycle_events: bool,
+    require_machine_suspicion: bool,
 ) -> crate::Result<RpcResponse> {
     let body = Bytes::from(serde_json::to_vec(envelope)?);
     let headers = [
@@ -586,6 +589,7 @@ pub(crate) async fn call(
         (CRON_REPLAY_HEADER, CRON_REPLAY_VERSION),
         (GUARDED_SCALE_HEADER, GUARDED_SCALE_VERSION),
         (LIFECYCLE_EVENTS_HEADER, LIFECYCLE_EVENTS_VERSION),
+        (MACHINE_SUSPICION_HEADER, MACHINE_SUSPICION_VERSION),
     ];
     let call = pool.exchange(addr, hyper::Method::POST, RAFT_PATH, &headers, body);
     match tokio::time::timeout(ttl, call).await {
@@ -628,6 +632,16 @@ pub(crate) async fn call(
             {
                 return Err(crate::Error::unavailable(
                     "Raft peer lacks active lifecycle events",
+                ));
+            }
+            if require_machine_suspicion
+                && headers
+                    .get(MACHINE_SUSPICION_HEADER)
+                    .and_then(|v| v.to_str().ok())
+                    != Some(MACHINE_SUSPICION_VERSION)
+            {
+                return Err(crate::Error::unavailable(
+                    "Raft peer lacks active machine suspicion",
                 ));
             }
             serde_json::from_slice(&bytes)
@@ -688,6 +702,7 @@ impl Peer {
             self.network.store.cron_replay_active(),
             self.network.store.guarded_scale_active(),
             self.network.store.lifecycle_events_active(),
+            self.network.store.machine_suspicion_active(),
         )
         .await
         .map_err(|e| e.to_string())?;

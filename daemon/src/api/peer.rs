@@ -319,6 +319,7 @@ async fn raft(
         return Err(Error::unavailable("Raft peer lacks active guarded scale").into());
     }
     use crate::raft::net::{LIFECYCLE_EVENTS_HEADER, LIFECYCLE_EVENTS_VERSION};
+    use crate::raft::net::{MACHINE_SUSPICION_HEADER, MACHINE_SUSPICION_VERSION};
     if raft.lifecycle_events_active()
         && headers
             .get(LIFECYCLE_EVENTS_HEADER)
@@ -326,6 +327,14 @@ async fn raft(
             != Some(LIFECYCLE_EVENTS_VERSION)
     {
         return Err(Error::unavailable("Raft peer lacks active lifecycle events").into());
+    }
+    if raft.machine_suspicion_active()
+        && headers
+            .get(MACHINE_SUSPICION_HEADER)
+            .and_then(|v| v.to_str().ok())
+            != Some(MACHINE_SUSPICION_VERSION)
+    {
+        return Err(Error::unavailable("Raft peer lacks active machine suspicion").into());
     }
     let out = raft.handle_rpc(from, body).await?;
     let mut r = Response::new(Body::from(out));
@@ -349,6 +358,10 @@ async fn raft(
         LIFECYCLE_EVENTS_HEADER,
         HeaderValue::from_static(LIFECYCLE_EVENTS_VERSION),
     );
+    r.headers_mut().insert(
+        MACHINE_SUSPICION_HEADER,
+        HeaderValue::from_static(MACHINE_SUSPICION_VERSION),
+    );
     Ok(r)
 }
 
@@ -357,6 +370,9 @@ static LEGACY_SCALE_PEER: Mutex<Option<std::net::SocketAddr>> = Mutex::new(None)
 
 #[cfg(feature = "integration-faults")]
 static LEGACY_LIFECYCLE_PEER: Mutex<Option<std::net::SocketAddr>> = Mutex::new(None);
+
+#[cfg(feature = "integration-faults")]
+static LEGACY_SUSPICION_PEER: Mutex<Option<std::net::SocketAddr>> = Mutex::new(None);
 
 #[cfg(feature = "integration-faults")]
 pub fn fixture_legacy_scale_peer(addr: Option<std::net::SocketAddr>) {
@@ -373,11 +389,35 @@ pub(crate) fn fixture_lifecycle_activation_deferred() -> bool {
     LEGACY_LIFECYCLE_PEER.lock().unwrap().is_some()
 }
 
+#[cfg(feature = "integration-faults")]
+pub fn fixture_legacy_suspicion_peer(addr: Option<std::net::SocketAddr>) {
+    *LEGACY_SUSPICION_PEER.lock().unwrap() = addr;
+}
+
+#[cfg(feature = "integration-faults")]
+pub(crate) fn fixture_suspicion_activation_deferred() -> bool {
+    LEGACY_SUSPICION_PEER.lock().unwrap().is_some()
+}
+
 async fn webhook_protocol(State(_ctx): State<ApiContext>) -> ApiResult {
     use crate::raft::net::{CRON_REPLAY_HEADER, CRON_REPLAY_VERSION};
     use crate::raft::net::{LIFECYCLE_EVENTS_HEADER, LIFECYCLE_EVENTS_VERSION};
+    use crate::raft::net::{MACHINE_SUSPICION_HEADER, MACHINE_SUSPICION_VERSION};
     use crate::raft::net::{WEBHOOK_PROTOCOL_HEADER, WEBHOOK_PROTOCOL_VERSION};
     let mut response = Response::new(Body::empty());
+    #[cfg(feature = "integration-faults")]
+    let legacy_suspicion = LEGACY_SUSPICION_PEER
+        .lock()
+        .unwrap()
+        .is_some_and(|addr| Some(addr) == _ctx.cfg.advertise);
+    #[cfg(not(feature = "integration-faults"))]
+    let legacy_suspicion = false;
+    if !legacy_suspicion {
+        response.headers_mut().insert(
+            MACHINE_SUSPICION_HEADER,
+            HeaderValue::from_static(MACHINE_SUSPICION_VERSION),
+        );
+    }
     response.headers_mut().insert(
         CRON_REPLAY_HEADER,
         HeaderValue::from_static(CRON_REPLAY_VERSION),
