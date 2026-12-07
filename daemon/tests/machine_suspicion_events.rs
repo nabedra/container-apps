@@ -10,15 +10,21 @@ use nabedra_container_apps::api::{
     peer::fixture_legacy_suspicion_peer,
 };
 use nabedra_container_apps::state::{RaftApplyEntry, StateReader, StateStore};
+use nabedra_container_apps::swim::Liveness;
 use nabedra_container_apps::types::*;
 use std::path::Path;
 use std::time::{Duration, Instant};
 use support::{Cluster, NodeOpts, wait_until};
 
 const TYPES: &[&str] = &[event_type::MACHINE_SUSPECTED, event_type::MACHINE_LOST];
+static FIXTURE: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
 
 fn events(state: &StateReader, machine: MachineId) -> Vec<Event> {
-    let cursor = state.event_floor().unwrap().saturating_sub(1);
+    events_after(state, machine, 0)
+}
+
+fn events_after(state: &StateReader, machine: MachineId, cursor: u64) -> Vec<Event> {
+    let cursor = cursor.max(state.event_floor().unwrap().saturating_sub(1));
     state
         .events(
             cursor,
@@ -60,6 +66,23 @@ fn observation(row: &MachineRecord, incarnation: u64, term: u64) -> Command {
 fn check_retained_receipt(snapshot: &Path, path: &Path, machine: MachineId, seed: u64) {
     std::fs::copy(snapshot, path).unwrap();
     let store = StateStore::open(path).unwrap();
+    assert!(
+        apply(
+            &store,
+            1,
+            Command::SetMachineState {
+                id: machine,
+                reachable: Some(true),
+                state: None,
+                joined: None,
+                labels: None,
+            }
+        )
+        .is_ok()
+    );
+    let cursor = events(&store.reader(), machine)
+        .last()
+        .map_or(0, |event| event.seq);
     let row = store.reader().machine(machine).unwrap().unwrap();
     let incarnation = u64::MAX - 2 * seed - 3;
     let command = observation(&row, incarnation, 1);
@@ -67,10 +90,10 @@ fn check_retained_receipt(snapshot: &Path, path: &Path, machine: MachineId, seed
         apply(&store, 2, command.clone()),
         Ok(Outcome::Ignored)
     ));
-    assert!(events(&store.reader(), machine).is_empty());
+    assert!(events_after(&store.reader(), machine, cursor).is_empty());
     assert!(matches!(apply(&store, 1, command), Ok(Outcome::Done)));
     assert!(store.reader().machine(machine).unwrap().unwrap().reachable);
-    assert_eq!(events(&store.reader(), machine).len(), 1);
+    assert_eq!(events_after(&store.reader(), machine, cursor).len(), 1);
 
     let trim = Command::WebhookProtocol {
         action: WebhookCommand::Trim { cutoff: i64::MAX },
@@ -124,6 +147,7 @@ fn check_retained_receipt(snapshot: &Path, path: &Path, machine: MachineId, seed
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn committed_suspicion_is_fenced_and_survives_retention() {
+    let _fixture = FIXTURE.lock().await;
     let mut cluster = Cluster::new(47).await;
     for _ in 0..3 {
         cluster.add_node(NodeOpts::default()).await;
@@ -183,10 +207,13 @@ async fn committed_suspicion_is_fenced_and_survives_retention() {
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn leader_commits_real_swim_suspicion_without_early_loss() {
+    let _fixture = FIXTURE.lock().await;
     let mut cluster = Cluster::new(48).await;
     for _ in 0..5 {
         cluster.add_node(NodeOpts::default()).await;
     }
+    // Let join traffic settle before activating replicated suspicion observations.
+    fixture_legacy_suspicion_peer(Some(cluster.nodes[1].advertise()));
     cluster.init(0).await;
     for node in 1..5 {
         cluster.join(node).await;
@@ -199,12 +226,6 @@ async fn leader_commits_real_swim_suspicion_without_early_loss() {
     let machine = cluster.nodes[target].id();
     let leader_cluster = cluster.nodes[leader].cluster();
     let raft = leader_cluster.raft.as_ref().unwrap();
-    let command = Command::ActivateMachineSuspicion {
-        membership_idx: raft.membership_index().unwrap(),
-    };
-    raft.propose(command, None).await.unwrap().unwrap();
-    tokio::time::sleep(Duration::from_millis(250)).await;
-
     let addr = cluster.nodes[leader].advertise();
     let (tls, _) = peer_tls(cluster.nodes[target].cluster(), addr).unwrap();
     let peer = Client {
@@ -236,7 +257,38 @@ async fn leader_commits_real_swim_suspicion_without_early_loss() {
             .expect_err("reserved leader command was allowed from an enrolled peer");
         assert_eq!(error.code, ErrorCode::Forbidden);
     }
-    assert!(events(state, machine).is_empty());
+    fixture_legacy_suspicion_peer(None);
+    let command = Command::ActivateMachineSuspicion {
+        membership_idx: raft.membership_index().unwrap(),
+    };
+    raft.propose(command, None).await.unwrap().unwrap();
+    wait_until(
+        Duration::from_secs(8),
+        "joined reachable partition target",
+        || async {
+            let current = state.machine(machine).ok()??;
+            (current.joined
+                && current.reachable
+                && leader_cluster.swim.liveness(machine) == Some(Liveness::Alive))
+            .then_some(())
+        },
+    )
+    .await;
+    let historical = events(state, machine);
+    let current = leader_cluster
+        .swim
+        .members()
+        .into_iter()
+        .find(|member| member.id == machine)
+        .unwrap();
+    assert!(
+        !historical
+            .iter()
+            .any(|e| e.event_type == event_type::MACHINE_SUSPECTED
+                && e.data["incarnation"] == current.incarnation),
+        "fixture already observed this candidate incarnation"
+    );
+    let cursor = historical.last().map_or(0, |event| event.seq);
 
     let partitioned = Instant::now();
     cluster.partition(target);
@@ -244,7 +296,7 @@ async fn leader_commits_real_swim_suspicion_without_early_loss() {
         Duration::from_secs(8),
         "missing committed SWIM suspicion",
         || async {
-            events(state, machine)
+            events_after(state, machine, cursor)
                 .into_iter()
                 .find(|event| event.event_type == event_type::MACHINE_SUSPECTED)
         },
@@ -258,7 +310,7 @@ async fn leader_commits_real_swim_suspicion_without_early_loss() {
         Duration::from_secs(20),
         "separate committed unreachable edge",
         || async {
-            events(state, machine)
+            events_after(state, machine, cursor)
                 .into_iter()
                 .find(|event| event.event_type == event_type::MACHINE_LOST)
         },
@@ -268,6 +320,6 @@ async fn leader_commits_real_swim_suspicion_without_early_loss() {
         lost.seq > suspected.seq,
         "loss was recorded before suspicion"
     );
-    assert_eq!(events(state, machine).len(), 2);
+    assert_eq!(events_after(state, machine, cursor).len(), 2);
     cluster.shutdown_all().await;
 }
