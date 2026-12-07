@@ -62,6 +62,11 @@ CREATE TABLE IF NOT EXISTS lifecycle_target (app TEXT PRIMARY KEY, pods TEXT NOT
                          complete INTEGER NOT NULL DEFAULT 0);
 CREATE INDEX IF NOT EXISTS lifecycle_incomplete ON lifecycle_target (app) WHERE complete = 0;
 CREATE TABLE IF NOT EXISTS machine_suspicion (machine TEXT PRIMARY KEY, incarnation BLOB NOT NULL);
+CREATE TABLE IF NOT EXISTS pod_start_receipt (
+    instance TEXT NOT NULL, generation INTEGER NOT NULL, allocated_at INTEGER NOT NULL,
+    PRIMARY KEY (instance, generation, allocated_at),
+    FOREIGN KEY (instance, generation) REFERENCES allocation (instance, generation) ON DELETE CASCADE
+);
 CREATE TABLE IF NOT EXISTS cell_drain (cell TEXT PRIMARY KEY, started_at INTEGER NOT NULL, completed_at INTEGER);
 CREATE TABLE IF NOT EXISTS webhook_cursor (webhook TEXT PRIMARY KEY, seq INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS webhook_claim (
@@ -121,6 +126,10 @@ CREATE TABLE IF NOT EXISTS view_endpoint (key TEXT PRIMARY KEY, body TEXT NOT NU
 -- D: status reports not yet acknowledged by a voter, resent until committed
 CREATE TABLE IF NOT EXISTS pending_report (instance TEXT PRIMARY KEY, generation INTEGER NOT NULL,
                          body TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS pending_pod_start (
+    instance TEXT NOT NULL, generation INTEGER NOT NULL, allocated_at INTEGER NOT NULL,
+    PRIMARY KEY (instance, generation, allocated_at)
+);
 -- F: daemon-scope events (daemon.*) and webhooks; cursor is over local_event.seq
 CREATE TABLE IF NOT EXISTS local_event (seq INTEGER PRIMARY KEY, type TEXT NOT NULL, ts INTEGER NOT NULL,
                          data TEXT NOT NULL);

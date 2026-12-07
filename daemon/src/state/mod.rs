@@ -24,6 +24,7 @@ mod machines;
 mod read;
 pub(crate) mod suspicion;
 pub(crate) mod webhook;
+pub(crate) mod worker_receipts;
 
 pub use blueprint::{PlanChange, plan_blueprint};
 pub use capacity::{CapacityCommand, CapacityRequestRow};
@@ -125,6 +126,7 @@ pub struct StateStore {
     guarded_scale: Arc<AtomicBool>,
     lifecycle_events: Arc<AtomicBool>,
     machine_suspicion: Arc<AtomicBool>,
+    worker_receipts: Arc<AtomicBool>,
     cell_drain: Arc<AtomicBool>,
     scoped_roles: Arc<AtomicBool>,
     pagination_epoch: Arc<AtomicI64>,
@@ -141,6 +143,7 @@ impl StateStore {
         let guarded_scale = guarded_scale_active(&conn)?;
         let lifecycle_events = lifecycle::active(&conn)?;
         let machine_suspicion = suspicion::active(&conn)?;
+        let worker_receipts = worker_receipts::active(&conn)?;
         let cell_drain = cells::active(&conn)?;
         let scoped_roles = db::scoped_roles_active(&conn)?;
         let pagination_epoch = db::meta_get(&conn, "admin_pagination_epoch")?;
@@ -157,6 +160,7 @@ impl StateStore {
             guarded_scale: Arc::new(AtomicBool::new(guarded_scale)),
             lifecycle_events: Arc::new(AtomicBool::new(lifecycle_events)),
             machine_suspicion: Arc::new(AtomicBool::new(machine_suspicion)),
+            worker_receipts: Arc::new(AtomicBool::new(worker_receipts)),
             cell_drain: Arc::new(AtomicBool::new(cell_drain)),
             scoped_roles: Arc::new(AtomicBool::new(scoped_roles)),
             pagination_epoch: Arc::new(AtomicI64::new(pagination_epoch)),
@@ -266,6 +270,10 @@ impl StateStore {
                 self.machine_suspicion
                     .store(suspicion::active(&conn)?, Ordering::Release);
             }
+            if !self.worker_receipts_active() {
+                self.worker_receipts
+                    .store(worker_receipts::active(&conn)?, Ordering::Release);
+            }
             if !self.cell_drain_active() {
                 self.cell_drain.store(cells::active(&conn)?, Ordering::Release);
             }
@@ -289,6 +297,10 @@ impl StateStore {
 
     pub(crate) fn machine_suspicion_active(&self) -> bool {
         self.machine_suspicion.load(Ordering::Acquire)
+    }
+
+    pub(crate) fn worker_receipts_active(&self) -> bool {
+        self.worker_receipts.load(Ordering::Acquire)
     }
 
     pub(crate) fn cell_drain_active(&self) -> bool {
@@ -405,6 +417,9 @@ fn apply_one(
 
 fn copy_from_snap(conn: &mut rusqlite::Connection) -> Result<()> {
     let tx = conn.transaction()?;
+    // Installation copies complete tables. Check worker-receipt allocation references at
+    // commit, independent of sqlite_master enumeration order.
+    tx.pragma_update(None, "defer_foreign_keys", true)?;
     let epoch = db::meta_get(&tx, "admin_pagination_epoch")?;
     if epoch != 0
         && epoch != tx.query_row(
@@ -447,6 +462,7 @@ fn copy_from_snap(conn: &mut rusqlite::Connection) -> Result<()> {
         ));
     }
     suspicion::validate_snapshot(&tx)?;
+    worker_receipts::validate_snapshot(&tx)?;
     cells::validate_snapshot(&tx)?;
     let scoped_roles = tx.query_row(
         "SELECT COALESCE((SELECT value FROM snap.state_meta WHERE key = ?1), 0)",

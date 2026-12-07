@@ -696,7 +696,9 @@ pub(crate) fn record_attempt(
             JobRunState::Cancelled => event_type::JOB_CANCELLED,
             _ => event_type::JOB_FAILED,
         };
-        ctx.event(t, data)?;
+        if done || !super::worker_receipts::active(ctx.c)? {
+            ctx.event(t, data)?;
+        }
         if let Some(allocation) = allocation {
             super::cell_events::allocation_removed(ctx, allocation.machine)?;
         }

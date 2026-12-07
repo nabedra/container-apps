@@ -759,6 +759,27 @@ impl ContainerRuntime for Docker {
         Ok(out)
     }
 
+    async fn container_started(&self, container: &ContainerStatus) -> Result<bool> {
+        match container.state {
+            ContainerState::Running | ContainerState::Paused | ContainerState::Restarting => {
+                Ok(true)
+            }
+            ContainerState::Exited => {
+                let id = check_name(&container.id.0)?;
+                let info = self
+                    .call_json("GET", &format!("/containers/{id}/json"), None)
+                    .await?;
+                // Docker's list Created timestamp does not prove a container started.
+                Ok(info
+                    .pointer("/State/StartedAt")
+                    .and_then(Value::as_str)
+                    .and_then(|at| chrono::DateTime::parse_from_rfc3339(at).ok())
+                    .is_some_and(|at| at.timestamp() > 0))
+            }
+            _ => Ok(false),
+        }
+    }
+
     async fn exec(&self, id: &ContainerId, cmd: &[String]) -> Result<ExecOutput> {
         let id = check_name(&id.0)?.to_string();
         if cmd.is_empty() {

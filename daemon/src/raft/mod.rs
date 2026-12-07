@@ -422,6 +422,9 @@ impl RaftHandle {
                     net::MACHINE_SUSPICION_VERSION,
                 ))
             }
+            Command::ActivateWorkerReceipts { membership_idx } if !self.worker_receipts_active() => {
+                Some((*membership_idx, net::WORKER_RECEIPTS_HEADER, net::WORKER_RECEIPTS_VERSION))
+            }
             _ => None,
         };
         let _membership = if let Some((expected, header, version)) = activation {
@@ -904,6 +907,7 @@ impl RaftHandle {
                     self.guarded_scale_active(),
                     self.lifecycle_events_active(),
                     self.machine_suspicion_active(),
+                    self.worker_receipts_active(),
                     self.cell_drain_active(),
                     self.scoped_roles_active(),
                 )
@@ -991,6 +995,15 @@ impl RaftHandle {
 
     pub(crate) fn machine_suspicion_active(&self) -> bool {
         self.inner.store.machine_suspicion_active()
+    }
+
+    pub(crate) fn worker_receipts_active(&self) -> bool {
+        self.inner.store.worker_receipts_active()
+    }
+
+    async fn require_worker_receipts_peer(&self, addr: SocketAddr) -> Result<()> {
+        self.require_protocol_peer(addr, net::WORKER_RECEIPTS_HEADER, net::WORKER_RECEIPTS_VERSION)
+            .await
     }
 
     pub(crate) fn cell_drain_active(&self) -> bool {
@@ -1116,6 +1129,7 @@ impl RaftHandle {
         if !self.guarded_scale_active()
             || !self.lifecycle_events_active()
             || !self.machine_suspicion_active()
+            || !self.worker_receipts_active()
             || !self.cell_drain_active()
             || !self.scoped_roles_active()
         {
@@ -1135,6 +1149,9 @@ impl RaftHandle {
         }
         if self.machine_suspicion_active() {
             self.require_suspicion_peer(addr).await?;
+        }
+        if self.worker_receipts_active() {
+            self.require_worker_receipts_peer(addr).await?;
         }
         if self.cell_drain_active() {
             self.require_cell_drain_peer(addr).await?;
@@ -1177,6 +1194,7 @@ impl RaftHandle {
         if !self.guarded_scale_active()
             || !self.lifecycle_events_active()
             || !self.machine_suspicion_active()
+            || !self.worker_receipts_active()
             || !self.cell_drain_active()
             || !self.scoped_roles_active()
         {
@@ -1187,6 +1205,7 @@ impl RaftHandle {
             || self.guarded_scale_active()
             || self.lifecycle_events_active()
             || self.machine_suspicion_active()
+            || self.worker_receipts_active()
             || self.cell_drain_active()
             || self.scoped_roles_active()
         {
@@ -1207,6 +1226,9 @@ impl RaftHandle {
             }
             if self.machine_suspicion_active() {
                 self.require_suspicion_peer(addr).await?;
+            }
+            if self.worker_receipts_active() {
+                self.require_worker_receipts_peer(addr).await?;
             }
             if self.cell_drain_active() {
                 self.require_cell_drain_peer(addr).await?;
@@ -1327,6 +1349,9 @@ impl RaftHandle {
                         "suspicion requires a local leader observation",
                     ));
                 }
+                Command::ActivateWorkerReceipts { .. } | Command::RecordPodStart { .. } => {
+                    return Err(Error::forbidden("worker receipts require the original enrolled peer"));
+                }
                 Command::AppendEvent { event_type, .. }
                     if event_type == event_type::MACHINE_SUSPECTED =>
                 {
@@ -1391,6 +1416,7 @@ fn proposal_commands(command: &Command) -> Result<&[Command]> {
             Command::ActivateCronReplay { .. }
             | Command::ActivateMachineSuspicion { .. }
             | Command::ActivateCellLifecycle { .. }
+            | Command::ActivateWorkerReceipts { .. }
             | Command::ScalePodBounded { .. }
             | Command::WebhookProtocol {
                 action: WebhookCommand::Activate { .. },

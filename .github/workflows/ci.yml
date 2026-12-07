@@ -54,6 +54,7 @@ on:
           - review-event-deliveries
           - review-suspicion-authority
           - review-cell-events
+          - review-worker-start-receipts
           - review-sdk
           - review-sdk-wire
           - review-sdk-distribution
@@ -413,6 +414,10 @@ jobs:
   review-cell-events:
     if: inputs.suite == 'review-cell-events'
     uses: ./.github/workflows/review-cell-events.yml
+
+  review-worker-start-receipts:
+    if: inputs.suite == 'review-worker-start-receipts'
+    uses: ./.github/workflows/review-worker-start-receipts.yml
 
   review-sdk:
     if: inputs.suite == 'review-sdk'

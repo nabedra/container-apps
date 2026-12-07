@@ -173,6 +173,7 @@ pub fn leader_tasks(cfg: &crate::NodeConfig) -> Vec<Box<dyn LeaderTask>> {
     tasks.push(Box::new(crate::state::suspicion::ActivationTask));
     tasks.push(Box::new(crate::state::suspicion::ObservationTask::default()));
     tasks.push(Box::new(crate::state::cell_events::ActivationTask));
+    tasks.push(Box::new(crate::state::worker_receipts::ActivationTask));
     tasks
 }
 

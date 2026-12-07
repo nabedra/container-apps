@@ -127,6 +127,12 @@ fn dispatch(ctx: &Ctx<'_>, command: &Command) -> Response {
         Command::ActivateCellLifecycle { membership_idx } => {
             super::cells::activate(ctx, *membership_idx)
         }
+        Command::ActivateWorkerReceipts { membership_idx } => {
+            super::worker_receipts::activate(ctx, *membership_idx)
+        }
+        Command::RecordPodStart { machine, start } => {
+            super::worker_receipts::record_pod_start(ctx, *machine, start)
+        }
         Command::DrainCell {
             name,
             membership_idx,
@@ -339,6 +345,7 @@ fn batch(ctx: &Ctx<'_>, commands: &[Command]) -> Response {
                 | Command::ActivateMachineSuspicion { .. }
                 | Command::DrainCell { .. }
                 | Command::ActivateCellLifecycle { .. }
+                | Command::ActivateWorkerReceipts { .. }
                 | Command::WebhookProtocol {
                     action: WebhookCommand::Activate { .. }
                 }

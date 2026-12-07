@@ -12,8 +12,8 @@
 //! queue holds at most one report per allocation (the latest wins), so it is bounded by the
 //! number of allocations on the machine.
 
-use crate::Result;
 use crate::types::*;
+use crate::{Error, Result};
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
@@ -21,6 +21,33 @@ use tokio::sync::Notify;
 
 /// Reports per request.
 const BATCH: usize = 500;
+const MAX_PENDING_STARTS: usize = 16_384;
+pub(crate) const WORKER_RECEIPTS_VIEW_KEY: &str = "worker_receipts_v1";
+pub(crate) const WORKER_RECEIPT_LEADER_KEY: &str = "worker_receipt_leader";
+
+pub(crate) fn observes_starts(view: &View) -> bool {
+    view.extra
+        .get(WORKER_RECEIPTS_VIEW_KEY)
+        .and_then(serde_json::Value::as_bool)
+        == Some(true)
+}
+
+/// Older peers consume the original report fields and acknowledge only status.
+#[derive(serde::Serialize, serde::Deserialize)]
+pub(crate) struct WorkerStatus {
+    #[serde(flatten)]
+    pub report: StatusReport,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub starts: Vec<PodStartReceipt>,
+}
+
+#[derive(serde::Serialize, serde::Deserialize)]
+pub(crate) struct WorkerAck {
+    #[serde(flatten)]
+    pub status: StatusAck,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub starts: Vec<PodStartReceipt>,
+}
 
 /// Instance, generation, `allocated_at`.
 type Key = (InstanceId, u64, LogIndex);
@@ -41,6 +68,8 @@ struct Pending {
     queue: BTreeMap<Key, InstanceReport>,
     /// The last status reported per allocation, resent on the resync.
     latest: BTreeMap<Key, InstanceReport>,
+    starts: BTreeSet<PodStartReceipt>,
+    start_inventory_complete: bool,
     resync: bool,
 }
 
@@ -70,6 +99,30 @@ impl StatusSender {
                     pending.queue.insert(key(&r), r);
                 }
             }
+            let starts = conn
+                .prepare("SELECT instance, generation, allocated_at FROM pending_pod_start")
+                .and_then(|mut s| {
+                    s.query_map([], |r| {
+                        Ok((
+                            r.get::<_, String>(0)?,
+                            r.get::<_, u64>(1)?,
+                            r.get::<_, u64>(2)?,
+                        ))
+                    })
+                    .and_then(|rows| rows.collect::<rusqlite::Result<Vec<_>>>())
+                });
+            match starts {
+                Ok(starts) => pending.starts.extend(starts.into_iter().filter_map(
+                    |(instance, generation, allocated_at)| {
+                        Some(PodStartReceipt {
+                            instance: instance.parse().ok()?,
+                            generation,
+                            allocated_at,
+                        })
+                    },
+                )),
+                Err(e) => tracing::error!("could not reload pending pod-start receipts: {e}"),
+            }
         }
         StatusSender {
             inner: Arc::new(Mutex::new(pending)),
@@ -88,6 +141,36 @@ impl StatusSender {
             p.queue.insert(k, report);
         }
         self.notify.notify_one();
+    }
+
+    pub(crate) fn has_start_room(&self) -> bool {
+        self.inner
+            .lock()
+            .is_ok_and(|p| p.starts.len() < MAX_PENDING_STARTS)
+    }
+
+    pub(crate) fn pod_started(&self, start: PodStartReceipt) -> bool {
+        let Ok(mut pending) = self.inner.lock() else {
+            return false;
+        };
+        if pending.starts.contains(&start) {
+            return true;
+        }
+        if pending.starts.len() >= MAX_PENDING_STARTS {
+            return false;
+        }
+        pending.starts.insert(start);
+        self.notify.notify_one();
+        true
+    }
+
+    pub(crate) fn inspected_starts(&self) {
+        if let Ok(mut pending) = self.inner.lock() {
+            if !pending.start_inventory_complete {
+                pending.start_inventory_complete = true;
+                self.notify.notify_one();
+            }
+        }
     }
 
     /// The last status reported for an allocation.
@@ -143,6 +226,39 @@ impl StatusSender {
             tracing::warn!("persisting status reports failed: {e}");
         }
     }
+
+    fn persist_starts(
+        &self,
+        local: &crate::local::LocalHandle,
+        starts: &[PodStartReceipt],
+        acknowledged: bool,
+    ) -> Result<()> {
+        if starts.is_empty() {
+            return Ok(());
+        }
+        let mut conn = local
+            .conn
+            .lock()
+            .map_err(|_| Error::internal("local state lock poisoned"))?;
+        let tx = conn.transaction()?;
+        let sql = if acknowledged {
+            "DELETE FROM pending_pod_start WHERE instance = ?1 AND generation = ?2 AND allocated_at = ?3"
+        } else {
+            "INSERT OR IGNORE INTO pending_pod_start (instance, generation, allocated_at) VALUES (?1, ?2, ?3)"
+        };
+        {
+            let mut statement = tx.prepare_cached(sql)?;
+            for start in starts {
+                statement.execute(rusqlite::params![
+                    start.instance.to_string(),
+                    start.generation,
+                    start.allocated_at
+                ])?;
+            }
+        }
+        tx.commit()?;
+        Ok(())
+    }
 }
 
 /// `resync_interval` +-10 %.
@@ -171,7 +287,7 @@ pub async fn send_loop(
         let has_pending = sender
             .inner
             .lock()
-            .map(|p| !p.queue.is_empty())
+            .map(|p| !p.queue.is_empty() || !p.starts.is_empty())
             .unwrap_or(false);
         let wait = if has_pending {
             ctx.cfg.status_retry
@@ -228,34 +344,96 @@ pub async fn send_loop(
         }
 
         sender.persist(&ctx.local);
-        let (batch, resync): (Vec<InstanceReport>, bool) = match sender.inner.lock() {
-            Ok(p) => (p.queue.values().take(BATCH).cloned().collect(), p.resync),
+        let view = ctx.view.current();
+        let active = view.as_deref().is_some_and(observes_starts);
+        let (batch, starts, resync) = match sender.inner.lock() {
+            Ok(p) => {
+                let selected: BTreeSet<_> = p.starts.iter().take(BATCH).cloned().collect();
+                let batch: Vec<_> = p
+                    .queue
+                    .values()
+                    .filter(|r| {
+                        if active
+                            && !p.start_inventory_complete
+                            && r.status == InstanceStatus::Ready
+                        {
+                            return false;
+                        }
+                        if p.starts.is_empty() {
+                            return true;
+                        }
+                        let start = PodStartReceipt {
+                            instance: r.instance.clone(),
+                            generation: r.generation,
+                            allocated_at: r.allocated_at,
+                        };
+                        !p.starts.contains(&start) || selected.contains(&start)
+                    })
+                    .take(BATCH)
+                    .cloned()
+                    .collect();
+                (batch, selected.into_iter().collect::<Vec<_>>(), p.resync)
+            }
             Err(_) => return,
         };
-        if batch.is_empty() {
+        if batch.is_empty() && starts.is_empty() {
+            continue;
+        }
+        if let Err(e) = sender.persist_starts(&ctx.local, &starts, false) {
+            tracing::warn!("persisting pod-start receipts failed: {e}");
             continue;
         }
         let voters = super::voters(&ctx);
         if voters.is_empty() {
             continue;
         }
-        let addr = voters[next_voter % voters.len()];
-        let body = StatusReport {
-            machine: ctx.me,
-            resync,
-            instances: batch.clone(),
-            machine_usage: None,
-            usage: Vec::new(),
+        let receipt_leader = if !starts.is_empty() && next_voter == 0 {
+            view.as_ref()
+                .and_then(|view| view.extra.get(WORKER_RECEIPT_LEADER_KEY))
+                .and_then(serde_json::Value::as_str)
+                .and_then(|addr| addr.parse().ok())
+                .filter(|addr| voters.contains(addr))
+        } else {
+            None
+        };
+        let addr = receipt_leader.unwrap_or(voters[next_voter % voters.len()]);
+        let body = WorkerStatus {
+            report: StatusReport {
+                machine: ctx.me,
+                resync,
+                instances: batch.clone(),
+                machine_usage: None,
+                usage: Vec::new(),
+            },
+            starts: starts.clone(),
         };
         let Ok(body) = serde_json::to_value(&body) else {
             continue;
         };
         let client = super::peer_client(&ctx, addr);
-        let call = client.request::<StatusAck>("POST", "/peer/v1/status", Some(&body), &[]);
+        let call = client.request::<WorkerAck>("POST", "/peer/v1/status", Some(&body), &[]);
         match tokio::time::timeout(ctx.cfg.propose_timeout + Duration::from_secs(5), call).await {
             Ok(Ok(ack)) => {
+                if !ack.starts.is_empty() {
+                    next_voter = 0;
+                }
+                let acknowledged: Vec<_> = ack
+                    .starts
+                    .into_iter()
+                    .filter(|start| starts.binary_search(start).is_ok())
+                    .collect();
+                let start_ack = sender.persist_starts(&ctx.local, &acknowledged, true);
+                if let Err(e) = &start_ack {
+                    tracing::warn!("acknowledging pod-start receipts failed: {e}");
+                }
                 if let Ok(mut p) = sender.inner.lock() {
-                    let acked: BTreeSet<(InstanceId, u64)> = ack.committed.into_iter().collect();
+                    if start_ack.is_ok() {
+                        for receipt in acknowledged {
+                            p.starts.remove(&receipt);
+                        }
+                    }
+                    let acked: BTreeSet<(InstanceId, u64)> =
+                        ack.status.committed.into_iter().collect();
                     // The ack names (instance, generation); `ingest` withholds a pair while
                     // any report for it in the request is unsettled, so every sent report
                     // with an acked pair is final.
@@ -505,4 +683,56 @@ pub async fn ingest(
         }
     }
     Ok(ack)
+}
+
+/// The authenticated status endpoint may submit facts to the current leader directly.
+/// A follower cannot attest the original certificate to another voter through a generic
+/// forwarded proposal. Callers rotate their normal voter targets after this response.
+pub(crate) async fn ingest_starts(
+    raft: &crate::raft::RaftHandle,
+    machine: MachineId,
+    starts: &[PodStartReceipt],
+) -> Result<Vec<PodStartReceipt>> {
+    if starts.len() > BATCH {
+        return Err(Error::invalid("too many worker receipts in one report"));
+    }
+    if starts.is_empty() {
+        return Ok(Vec::new());
+    }
+    if !raft.worker_receipts_active() {
+        return Err(Error::unavailable("worker receipts are inactive here"));
+    }
+    let leader = raft
+        .leader()
+        .filter(|info| info.is_self)
+        .ok_or_else(|| Error::unavailable("worker receipts require the leader"))?;
+    let mut accepted = Vec::new();
+    for batch in starts.chunks(MAX_BATCH) {
+        let commands = batch
+            .iter()
+            .map(|start| Command::RecordPodStart {
+                machine,
+                start: start.clone(),
+            })
+            .collect();
+        let entry = Entry {
+            at: now_ms(),
+            idempotency: None,
+            command: Command::Batch { commands },
+        };
+        let result = raft.propose_as_leader(leader.term, entry).await??;
+        let Outcome::Batch { results } = result else {
+            return Err(Error::internal("unexpected worker receipt outcome"));
+        };
+        if results.len() != batch.len() {
+            return Err(Error::internal("incomplete worker receipt outcome"));
+        }
+        for (start, result) in batch.iter().zip(results) {
+            match result? {
+                Outcome::Done | Outcome::Ignored => accepted.push(start.clone()),
+                _ => return Err(Error::internal("unexpected worker receipt result")),
+            }
+        }
+    }
+    Ok(accepted)
 }

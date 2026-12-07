@@ -68,6 +68,13 @@ pub trait ContainerRuntime: Send + Sync + 'static {
     async fn remove(&self, id: &ContainerId) -> Result<()>;
     /// Only containers labelled `nca.*`.
     async fn list(&self) -> Result<Vec<ContainerStatus>>;
+    /// Recover a confirmed runtime start after the daemon lost its in-memory report.
+    async fn container_started(&self, container: &ContainerStatus) -> Result<bool> {
+        Ok(matches!(
+            container.state,
+            ContainerState::Running | ContainerState::Paused | ContainerState::Restarting
+        ))
+    }
     async fn exec(&self, id: &ContainerId, cmd: &[String]) -> Result<ExecOutput>;
     async fn logs(&self, id: &ContainerId, follow: bool) -> Result<LogStream>;
     async fn stats(&self, id: &ContainerId) -> Result<Usage>;

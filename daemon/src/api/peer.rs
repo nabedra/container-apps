@@ -236,6 +236,12 @@ async fn view(
     // They are part of the view's sections, so a change of voters is sent as one.
     let mut extra = std::collections::BTreeMap::new();
     if let Some(raft) = cluster.raft.as_ref() {
+        if raft.worker_receipts_active() {
+            extra.insert(crate::machine::status::WORKER_RECEIPTS_VIEW_KEY.into(), serde_json::Value::Bool(true));
+            if let Some(leader) = raft.leader() {
+                extra.insert(crate::machine::status::WORKER_RECEIPT_LEADER_KEY.into(), serde_json::json!(leader.addr));
+            }
+        }
         if let Ok(v) = crate::cluster::voter_addrs(raft, state) {
             if !v.is_empty() {
                 extra.insert(crate::machine::VOTERS_KEY.into(), serde_json::json!(v));
@@ -259,7 +265,7 @@ async fn status(
     body: Bytes,
 ) -> ApiResult {
     let from = caller(me)?;
-    let report: StatusReport = parse_body(&body)?;
+    let crate::machine::status::WorkerStatus { report, starts } = parse_body(&body)?;
     if report.machine != from {
         return Err(Error::forbidden("a machine may only report its own instances").into());
     }
@@ -268,8 +274,9 @@ async fn status(
         .raft
         .as_ref()
         .ok_or_else(|| Error::unavailable("this machine is not a voter"))?;
-    let ack = crate::machine::status::ingest(raft, &ctx.metrics, report).await?;
-    ok(&ack)
+    let starts = crate::machine::status::ingest_starts(raft, from, &starts).await?;
+    let status = crate::machine::status::ingest(raft, &ctx.metrics, report).await?;
+    ok(&crate::machine::status::WorkerAck { status, starts })
 }
 
 async fn raft(
@@ -321,6 +328,7 @@ async fn raft(
     }
     use crate::raft::net::{LIFECYCLE_EVENTS_HEADER, LIFECYCLE_EVENTS_VERSION};
     use crate::raft::net::{MACHINE_SUSPICION_HEADER, MACHINE_SUSPICION_VERSION};
+    use crate::raft::net::{WORKER_RECEIPTS_HEADER, WORKER_RECEIPTS_VERSION};
     use crate::raft::net::{CELL_DRAIN_HEADER, CELL_DRAIN_VERSION};
     if raft.lifecycle_events_active()
         && headers
@@ -350,6 +358,12 @@ async fn raft(
     {
         return Err(Error::unavailable("Raft peer lacks active scoped roles").into());
     }
+    if raft.worker_receipts_active()
+        && headers.get(WORKER_RECEIPTS_HEADER).and_then(|value| value.to_str().ok())
+            != Some(WORKER_RECEIPTS_VERSION)
+    {
+        return Err(Error::unavailable("Raft peer lacks active worker receipts").into());
+    }
     let out = raft.handle_rpc(from, body).await?;
     let mut r = Response::new(Body::from(out));
     r.headers_mut().insert(
@@ -375,6 +389,10 @@ async fn raft(
     r.headers_mut().insert(
         MACHINE_SUSPICION_HEADER,
         HeaderValue::from_static(MACHINE_SUSPICION_VERSION),
+    );
+    r.headers_mut().insert(
+        WORKER_RECEIPTS_HEADER,
+        HeaderValue::from_static(WORKER_RECEIPTS_VERSION),
     );
     r.headers_mut().insert(CELL_DRAIN_HEADER, HeaderValue::from_static(CELL_DRAIN_VERSION));
     r.headers_mut().insert(SCOPED_ROLE_HEADER, HeaderValue::from_static(SCOPED_ROLE_VERSION));
@@ -441,8 +459,13 @@ async fn webhook_protocol(State(_ctx): State<ApiContext>) -> ApiResult {
     use crate::raft::net::{CRON_REPLAY_HEADER, CRON_REPLAY_VERSION};
     use crate::raft::net::{LIFECYCLE_EVENTS_HEADER, LIFECYCLE_EVENTS_VERSION};
     use crate::raft::net::{MACHINE_SUSPICION_HEADER, MACHINE_SUSPICION_VERSION};
+    use crate::raft::net::{WORKER_RECEIPTS_HEADER, WORKER_RECEIPTS_VERSION};
     use crate::raft::net::{WEBHOOK_PROTOCOL_HEADER, WEBHOOK_PROTOCOL_VERSION};
     let mut response = Response::new(Body::empty());
+    response.headers_mut().insert(
+        WORKER_RECEIPTS_HEADER,
+        HeaderValue::from_static(WORKER_RECEIPTS_VERSION),
+    );
     #[cfg(feature = "integration-faults")]
     let legacy_scope = LEGACY_SCOPED_ROLE_PEER.lock().unwrap()
         .is_some_and(|addr| Some(addr) == _ctx.cfg.advertise);

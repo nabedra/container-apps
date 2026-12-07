@@ -217,6 +217,13 @@ pub enum Command {
         machine_changed_at: LogIndex,
         term: u64,
     },
+    ActivateWorkerReceipts {
+        membership_idx: LogIndex,
+    },
+    RecordPodStart {
+        machine: MachineId,
+        start: PodStartReceipt,
+    },
     ApplyBlueprint {
         blueprint: Blueprint,
         expected_revision: Option<u64>,
@@ -1607,6 +1614,14 @@ pub struct InstanceReport {
     /// The machine removed the container of a stopping allocation (`Release { confirmed }`).
     pub removed: bool,
     pub usage: Option<Usage>,
+}
+
+/// One confirmed first start of the actual allocation, independent of status replacement.
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+pub struct PodStartReceipt {
+    pub instance: InstanceId,
+    pub generation: u64,
+    pub allocated_at: LogIndex,
 }
 
 /// `POST /peer/v1/status`. Names the machine (rule "Status reports"). `resync` marks the

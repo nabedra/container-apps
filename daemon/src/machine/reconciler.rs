@@ -73,6 +73,7 @@ pub struct LocalMemory {
     pub reported: BTreeMap<AllocKey, InstanceStatus>,
     /// Just-prepared images, consumed at the next start of their exact allocation.
     prepared: BTreeMap<AllocKey, ImageRef>,
+    observed_starts: BTreeSet<AllocKey>,
 }
 
 /// One step for the executor.
@@ -645,7 +646,11 @@ fn attempt_status(
     }
 }
 
-fn current_start<'a>(view: &'a View, key: &AllocKey, image: &ImageRef) -> Option<&'a ViewAllocation> {
+fn current_start<'a>(
+    view: &'a View,
+    key: &AllocKey,
+    image: &ImageRef,
+) -> Option<&'a ViewAllocation> {
     row(view, key).filter(|alloc| {
         alloc.record.state == AllocationState::Active && pinned_image(alloc) == *image
     })
@@ -654,15 +659,11 @@ fn current_start<'a>(view: &'a View, key: &AllocKey, image: &ImageRef) -> Option
 fn independent_start(view: &View, alloc: &ViewAllocation) -> bool {
     alloc.job.is_none()
         && !is_stateful(alloc)
-        && alloc
-            .pod
-            .lifecycle
-            .as_ref()
-            .is_none_or(|lc| {
-                [&lc.on_start, &lc.on_drain, &lc.on_stop]
-                    .into_iter()
-                    .all(|hook| hook.as_ref().is_none_or(Vec::is_empty))
-            })
+        && alloc.pod.lifecycle.as_ref().is_none_or(|lc| {
+            [&lc.on_start, &lc.on_drain, &lc.on_stop]
+                .into_iter()
+                .all(|hook| hook.as_ref().is_none_or(Vec::is_empty))
+        })
         && !view.allocations.iter().any(|other| {
             other.record.instance == alloc.record.instance
                 && (other.record.generation != alloc.record.generation
@@ -688,6 +689,10 @@ async fn create_and_start(
     else {
         return Ok(None);
     };
+    let receipt_enabled = alloc.job.is_none() && super::status::observes_starts(&view);
+    if receipt_enabled && !ctx.status.has_start_room() {
+        return Ok(None);
+    }
     let id = match existing {
         Some(id) => id,
         None => {
@@ -715,7 +720,61 @@ async fn create_and_start(
         return Ok(None);
     }
     ctx.runtime.start(&id).await?;
+    if receipt_enabled {
+        queue_start(ctx, key);
+    }
     Ok(Some(id))
+}
+
+fn queue_start(ctx: &super::MachineContext, key: &AllocKey) -> bool {
+    ctx.status.pod_started(PodStartReceipt {
+        instance: key.instance.clone(),
+        generation: key.generation,
+        allocated_at: key.allocated_at,
+    })
+}
+
+/// Recover a start that succeeded before its receipt reached the local outbox. Only
+/// containers with the exact current labels and their own runtime evidence qualify.
+async fn recover_starts(
+    ctx: &super::MachineContext,
+    view: &View,
+    memory: &mut LocalMemory,
+    observed: &[ContainerStatus],
+    listed: &BTreeMap<AllocKey, &ViewAllocation>,
+) {
+    if !super::status::observes_starts(view) {
+        return;
+    }
+    memory
+        .observed_starts
+        .retain(|key| listed.contains_key(key));
+    let mut complete = true;
+    for container in observed {
+        let Some(key) = AllocKey::of_container(container) else {
+            continue;
+        };
+        if memory.observed_starts.contains(&key) || container.state == ContainerState::Created {
+            continue;
+        }
+        let Some(alloc) = listed.get(&key) else {
+            continue;
+        };
+        if alloc.job.is_some() || alloc.record.status == CommittedStatus::Ready {
+            memory.observed_starts.insert(key);
+            continue;
+        }
+        match ctx.runtime.container_started(container).await {
+            Ok(true) if queue_start(ctx, &key) => {
+                memory.observed_starts.insert(key);
+            }
+            Ok(false) => {}
+            Ok(true) | Err(_) => complete = false,
+        }
+    }
+    if complete {
+        ctx.status.inspected_starts();
+    }
 }
 
 fn record_start_error(
@@ -746,8 +805,8 @@ async fn start_cached_wave(
     };
     let mut starts = Vec::with_capacity(pending.len());
     for (key, image) in pending.drain(..) {
-        if let Some(alloc) = current_start(&view, &key, &image)
-            .filter(|alloc| independent_start(&view, alloc))
+        if let Some(alloc) =
+            current_start(&view, &key, &image).filter(|alloc| independent_start(&view, alloc))
         {
             attempt_status(ctx, memory, alloc, &key, InstanceStatus::Starting);
             starts.push(async move {
@@ -958,11 +1017,15 @@ pub async fn run(ctx: super::MachineContext, mut shutdown: tokio::sync::watch::R
                             }
                         }
                     }
-                    let listed: BTreeSet<AllocKey> =
-                        view.allocations.iter().map(AllocKey::of).collect();
-                    memory.backoff.retain(|k, _| listed.contains(k));
-                    memory.reported.retain(|k, _| listed.contains(k));
-                    memory.prepared.retain(|k, _| listed.contains(k));
+                    let listed = view
+                        .allocations
+                        .iter()
+                        .map(|a| (AllocKey::of(a), a))
+                        .collect();
+                    recover_starts(&ctx, &view, &mut memory, &observed, &listed).await;
+                    memory.backoff.retain(|k, _| listed.contains_key(k));
+                    memory.reported.retain(|k, _| listed.contains_key(k));
+                    memory.prepared.retain(|k, _| listed.contains_key(k));
                     let actions = plan(&view, &observed, &memory, ctx.view.confirmed(), now);
                     again = execute(&ctx, &mut memory, &mut pulls, &observed, actions).await;
                     if !again {
