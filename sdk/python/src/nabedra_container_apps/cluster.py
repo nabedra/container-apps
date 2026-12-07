@@ -2,32 +2,34 @@
 
 from __future__ import annotations
 
-import time
 from typing import Any, Dict, List, Optional, Union
 
 from ._version import __version__
 from .credentials import Credentials, context_endpoints, lookup_context, read_contexts, write_contexts
-from .errors import ContainerAppsError, TransportError, UnavailableError
+from .errors import ContainerAppsError, ValidationError
 from .handles import (
     AppCollection,
     AutoscalingCollection,
     BlueprintCollection,
     CellHandle,
     Collection,
+    CronHandle,
     EventCollection,
     ImageCollection,
+    JobRun,
     MachineCollection,
     RegistryCollection,
     ResourceHandle,
     SecretCollection,
     TokenCollection,
+    VolumeHandle,
     Watch,
     WebhookCollection,
     _ChildSpan,
     _PodSpan,
     _READY_STATES,
     _deadline,
-    _expired,
+    _wait,
 )
 from .specs import Blueprint, Cell, Connection, Role
 from .status import ClusterResources, ClusterStatus, Plan, Revision
@@ -52,10 +54,10 @@ class Cluster:
         self.registries = RegistryCollection(self)
         self.images = ImageCollection(self)
         self.connections = Collection[ResourceHandle](self, "/v1/connections", Connection, name_of=lambda c: c.id)
-        self.routes = _ChildSpan(self, "routes")
-        self.volumes = _ChildSpan(self, "volumes")
-        self.jobs = _ChildSpan(self, "jobs")
-        self.crons = _ChildSpan(self, "crons")
+        self.routes = _ChildSpan[ResourceHandle](self, "routes")
+        self.volumes = _ChildSpan[VolumeHandle](self, "volumes")
+        self.jobs = _ChildSpan[JobRun](self, "jobs")
+        self.crons = _ChildSpan[CronHandle](self, "crons")
         self.events = EventCollection(self)
         self.webhooks = WebhookCollection(self)
         self.autoscaling = AutoscalingCollection(self)
@@ -68,18 +70,28 @@ class Cluster:
     def connect(cls, endpoints: Union[str, List[str]], credentials: Credentials,
                 timeout: float = DEFAULT_TIMEOUT) -> "Cluster":
         """Connects to an authenticated endpoint and checks machine version compatibility."""
-        if isinstance(endpoints, str):
-            endpoints = [endpoints]
-        cluster = cls(list(endpoints), credentials, timeout)
+        return cls._connect(endpoints, credentials, timeout)
+
+    @classmethod
+    def _connect(cls, endpoints: Union[str, List[str]], credentials: Credentials, timeout: float,
+                 deadline: Optional[float] = None) -> "Cluster":
         try:
-            cluster.status()
-            sdk_major = __version__.split(".", 1)[0]
-            for machine in cluster.machines.list():
-                version = machine.daemon_version
-                if not isinstance(version, str) or version.split(".", 1)[0] != sdk_major:
-                    raise ContainerAppsError(
-                        f"SDK {__version__} is incompatible with daemon {version} on machine {machine.id}"
-                    )
+            addresses = [endpoints] if isinstance(endpoints, str) else list(endpoints)
+        except TypeError:
+            raise ValidationError("endpoints must be a string or an iterable of addresses") from None
+        if not isinstance(credentials, Credentials):
+            raise ValidationError("credentials must be a Credentials object")
+        cluster = cls(addresses, credentials, timeout)
+        try:
+            with cluster._transport._before(deadline):
+                cluster.status()
+                sdk_major = __version__.split(".", 1)[0]
+                for machine in cluster.machines.list():
+                    version = machine.daemon_version
+                    if not isinstance(version, str) or version.split(".", 1)[0] != sdk_major:
+                        raise ContainerAppsError(
+                            f"SDK {__version__} is incompatible with daemon {version} on machine {machine.id}"
+                        )
         except ContainerAppsError:
             cluster.disconnect()
             raise
@@ -90,20 +102,8 @@ class Cluster:
                  timeout: Union[str, int, float, None] = "5m") -> "Cluster":
         """Retries :meth:`connect` until the cluster answers (for scripts that start it)."""
         deadline = _deadline(timeout)
-        delay = 0.5
-        while True:
-            remaining = None if deadline is None else max(0.0, deadline - time.monotonic())
-            call_timeout = DEFAULT_TIMEOUT if remaining is None else min(DEFAULT_TIMEOUT, remaining)
-            if call_timeout == 0:
-                raise ContainerAppsError(f"timed out waiting for endpoints {endpoints!r}")
-            try:
-                return cls.connect(endpoints, credentials, timeout=call_timeout)
-            except (TransportError, UnavailableError):
-                if _expired(deadline):
-                    raise ContainerAppsError(f"timed out waiting for endpoints {endpoints!r}") from None
-            pause = delay if deadline is None else min(delay, max(0.0, deadline - time.monotonic()))
-            time.sleep(pause)
-            delay = min(delay * 1.5, 5.0)
+        return _wait(lambda: cls._connect(endpoints, credentials, DEFAULT_TIMEOUT, deadline), deadline,
+                     lambda: f"timed out waiting for endpoints {endpoints!r}", delay=0.5, growth=1.5)
 
     @classmethod
     def load_profile(cls, name: Optional[str] = None) -> "Cluster":
@@ -158,13 +158,16 @@ class Cluster:
     def wait_ready(self, timeout: Union[str, int, float, None] = None) -> None:
         """Waits until every pod that is not stopped has all its replicas ``Ready``/``Running``."""
         deadline = _deadline(timeout)
-        while True:
-            pending = self._not_ready()
-            if not pending:
-                return
-            if _expired(deadline):
-                raise ContainerAppsError(f"not ready after {timeout}: {', '.join(pending[:10])}")
-            time.sleep(1.0)
+        pending: List[str] = []
+
+        def ready() -> Optional[bool]:
+            nonlocal pending
+            with self._transport._before(deadline):
+                pending = self._not_ready()
+            return True if not pending else None
+
+        _wait(ready, deadline, lambda: f"not ready after {timeout}: {', '.join(pending[:10])}", delay=1.0,
+              is_closed=lambda: self._transport.closed)
 
     def _not_ready(self) -> List[str]:
         pending: List[str] = []

@@ -21,9 +21,9 @@ import ssl
 import threading
 import time
 import uuid
-from contextlib import suppress
+from contextlib import contextmanager, suppress
 from functools import partial
-from typing import Any, Callable, Dict, Generic, Iterator, List, Optional, Tuple, TypeVar, cast, overload
+from typing import Any, Callable, Dict, Generic, Iterator, List, Optional, Sequence, Tuple, TypeVar, cast, overload
 from urllib.parse import quote, urlencode, urlsplit
 
 from ._version import __version__ as _version
@@ -85,13 +85,13 @@ def _remaining(deadline: float) -> float:
 _SocketAddress = tuple[int, int, int, str, Any]
 
 
-def _resolve(address: Tuple[str, int], deadline: float) -> list[_SocketAddress]:
+def _resolve(address: Tuple[str, int], deadline: float) -> Sequence[_SocketAddress]:
     try:
         return socket.getaddrinfo(*address, type=socket.SOCK_STREAM, flags=socket.AI_NUMERICHOST)
     except socket.gaierror:
         pass
 
-    replies: queue.Queue[list[_SocketAddress] | OSError] = queue.Queue(1)
+    replies: queue.Queue[Sequence[_SocketAddress] | OSError] = queue.Queue(1)
     if not _DNS_SLOTS.acquire(timeout=_remaining(deadline)):
         raise TimeoutError("endpoint resolution deadline exceeded")
 
@@ -244,6 +244,7 @@ class Transport:
             raise TransportError("invalid cluster CA") from None
         self._preferred = 0
         self._lock = threading.Lock()
+        self._call_budget = threading.local()
         self._conn: Optional[_DeadlineConnection] = None
         self._conn_index = -1
         self._streams: dict[http.client.HTTPSConnection, _StreamReader] = {}
@@ -277,6 +278,28 @@ class Transport:
                 pass
         self._conn = None
         self._conn_index = -1
+
+    @contextmanager
+    def _before(self, deadline: Optional[float]) -> Iterator[None]:
+        previous = getattr(self._call_budget, "deadline", None)
+        if deadline is not None:
+            self._call_budget.deadline = deadline if previous is None else min(deadline, previous)
+        try:
+            yield
+        finally:
+            self._call_budget.deadline = previous
+
+    @contextmanager
+    def _request_lock(self) -> Iterator[None]:
+        deadline = getattr(self._call_budget, "deadline", None)
+        locked = (self._lock.acquire() if deadline is None
+                  else self._lock.acquire(timeout=max(0.0, deadline - time.monotonic())))
+        if not locked:
+            raise TransportError("request deadline exceeded while waiting for the connection")
+        try:
+            yield
+        finally:
+            self._lock.release()
 
     def _new_conn(self, i: int, timeout: Optional[float], deadline: Optional[float] = None) -> _DeadlineConnection:
         host, port = self._addrs[i]
@@ -313,6 +336,10 @@ class Transport:
         """Sends on endpoint ``i`` reusing the kept-alive connection. Raises ``OSError`` if
         nothing was sent, ``_Sent`` if the request went out and the answer was lost."""
         deadline = time.monotonic() + self.timeout
+        call_deadline = getattr(self._call_budget, "deadline", None)
+        if call_deadline is not None:
+            deadline = min(deadline, call_deadline)
+        _remaining(deadline)
         if self._conn is not None and self._conn.sock is not None:
             # There is no outstanding request. Readability means the peer closed,
             # reset or sent unsolicited data on the idle connection.
@@ -399,7 +426,7 @@ class Transport:
         unavailable: Optional[UnavailableError] = None
         unknown: Optional[UnknownOutcomeError] = None
         unknown_retried = False
-        with self._lock:
+        with self._request_lock():
             if self._closed:
                 raise TransportError("the cluster connection is closed")
             order = self._order()

@@ -12,7 +12,7 @@ import time
 from typing import TYPE_CHECKING, Any, Callable, Dict, Generic, Iterator, List, Optional, Type, TypeVar, Union, cast
 
 from .credentials import Secret
-from .errors import ContainerAppsError, NotFoundError, TransportError, ValidationError
+from .errors import ContainerAppsError, NotFoundError, TransportError, UnavailableError, UnknownOutcomeError, ValidationError
 from .specs import (
     App,
     Autoscaling,
@@ -47,6 +47,8 @@ from .status import (
     Revision,
     Token,
     VolumeStatus,
+    _array,
+    _integer,
     machine_status_of,
 )
 from .transport import ListResult, Transport, filtered, seg
@@ -71,6 +73,8 @@ __all__ = [
 ]
 
 H = TypeVar("H", bound="ResourceHandle")
+R = TypeVar("R")
+StatusT = TypeVar("StatusT")
 
 _READY_STATES = {"Ready", "Running"}
 _TERMINAL_RUN = {"succeeded", "failed", "cancelled"}
@@ -94,6 +98,26 @@ def _expired(deadline: Optional[float]) -> bool:
     return deadline is not None and time.monotonic() >= deadline
 
 
+def _wait(check: Callable[[], Optional[R]], deadline: Optional[float],
+          message: Callable[[], str], delay: float, growth: float = 1.0,
+          is_closed: Optional[Callable[[], bool]] = None) -> R:
+    if is_closed is not None and is_closed():
+        raise TransportError("the cluster connection is closed")
+    while not _expired(deadline):
+        try:
+            result = check()
+        except (TransportError, UnavailableError, UnknownOutcomeError):
+            if is_closed is not None and is_closed():
+                raise
+            result = None
+        if result is not None:
+            return result
+        pause = delay if deadline is None else min(delay, max(0.0, deadline - time.monotonic()))
+        time.sleep(pause)
+        delay = min(delay * growth, 5.0)
+    raise ContainerAppsError(message())
+
+
 def _split_spec(data: Any) -> tuple[Dict[str, Any], Optional[int], Dict[str, Any]]:
     """(spec dict, generation, raw) from a resource answer, which is the spec itself or
     ``{"spec": ..., "generation": ..., ...}``."""
@@ -104,18 +128,18 @@ def _split_spec(data: Any) -> tuple[Dict[str, Any], Optional[int], Dict[str, Any
     return {}, None, {}
 
 
-class StrStatus(str):
+class StrStatus(str, Generic[StatusT]):
     """A status word that is also callable: ``machine.status == "ready"`` and
     ``machine.status()`` (a fresh remote snapshot) both work."""
 
-    _fetch: Callable[[], Any]
+    _fetch: Callable[[], StatusT]
 
-    def __new__(cls, value: str, fetch: Callable[[], Any]) -> "StrStatus":
+    def __new__(cls, value: str, fetch: Callable[[], StatusT]) -> "StrStatus[StatusT]":
         s = super().__new__(cls, value)
         s._fetch = fetch
         return s
 
-    def __call__(self) -> Any:
+    def __call__(self) -> StatusT:
         return self._fetch()
 
 
@@ -359,9 +383,12 @@ class MachineHandle(ResourceHandle):
         self.id = str(d.get("id", self.name))
         self.name = self.id
         self.hostname = pick("hostname")
-        self.addresses = list(pick("addresses", []) or [])
+        self.addresses = [str(address) for address in _array(pick("addresses"), "machine addresses")]
         self.cell = pick("cell")
-        self.labels = dict(pick("labels", {}) or {})
+        labels = pick("labels", {})
+        if not isinstance(labels, dict):
+            raise TransportError("invalid machine labels in the server answer: expected an object")
+        self.labels = dict(labels)
         self.architecture = pick("architecture")
         self.operating_system = pick("operating_system")
         self.daemon_version = pick("daemon_version")
@@ -462,18 +489,24 @@ class MachineCollection:
                  timeout: Union[None, str, int, float] = None) -> List[MachineHandle]:
         """Waits until ``count`` machines (all known machines when ``None``) have ``status``."""
         deadline = _deadline(timeout)
-        while True:
-            machines = self.list().all()
+        received = 0
+        ready = 0
+
+        def find_machines() -> Optional[List[MachineHandle]]:
+            nonlocal received, ready
+            with self._t._before(deadline):
+                machines = self.list().all()
             matching = [m for m in machines if str(m.status) == status]
+            received, ready = len(machines), len(matching)
             if (count is None and machines and len(matching) == len(machines)) or (
                 count is not None and len(matching) >= count
             ):
                 return matching
-            if _expired(deadline):
-                raise ContainerAppsError(
-                    f"timed out waiting for {count if count is not None else 'all'} machines {status!r}: "
-                    f"{len(matching)} of {len(machines)}")
-            time.sleep(1.0)
+            return None
+
+        return _wait(find_machines, deadline,
+                     lambda: f"timed out waiting for {count if count is not None else 'all'} machines {status!r}: "
+                             f"{ready} of {received}", delay=1.0, is_closed=lambda: self._t.closed)
 
     def __iter__(self) -> Iterator[MachineHandle]:
         return iter(self.list())
@@ -529,7 +562,7 @@ class PodInstance:
             ordinal = int(tail) if tail.isdigit() else 0
         self.app = app
         self.pod = pod
-        self.ordinal = int(ordinal)
+        self.ordinal = _integer(ordinal, "pod instance ordinal")
         self.id = f"{app}/{pod}/{self.ordinal}"
         self.name = str(data.get("name") or f"{pod}-{self.ordinal}")
         mid = data.get("machine_id", data.get("machine"))
@@ -766,14 +799,13 @@ class JobRun:
     def wait(self, timeout: Union[None, str, int, float] = None) -> "JobRun":
         """Polls until the run succeeded, failed or was cancelled."""
         deadline = _deadline(timeout)
-        delay = 0.5
-        while True:
-            if self.status().state in _TERMINAL_RUN:
-                return self
-            if _expired(deadline):
-                raise ContainerAppsError(f"job run {self.id} still {self.state} after {timeout}")
-            time.sleep(delay)
-            delay = min(delay * 1.5, 5.0)
+
+        def completed() -> Optional[JobRun]:
+            with self._cluster._transport._before(deadline):
+                return self if self.status().state in _TERMINAL_RUN else None
+
+        return _wait(completed, deadline, lambda: f"job run {self.id} still {self.state} after {timeout}",
+                     delay=0.5, growth=1.5, is_closed=lambda: self._cluster._transport.closed)
 
     def __repr__(self) -> str:
         return f"JobRun({self.id!r}, state={self.state!r})"
@@ -931,7 +963,7 @@ class AppCollection(Collection[AppHandle]):
         return super().list(**filters)
 
 
-class _ChildSpan:
+class _ChildSpan(Generic[R]):
     """``cluster.routes`` / ``cluster.volumes``: one kind of app child across apps."""
 
     def __init__(self, cluster: "Cluster", kind: str) -> None:
@@ -941,10 +973,10 @@ class _ChildSpan:
     def _coll(self, app: str) -> Any:
         return getattr(self._cluster.apps._handle_at(app, {"name": app}), self._kind)
 
-    def list(self) -> ListResult[Any]:
-        def gen() -> Iterator[Any]:
+    def list(self) -> ListResult[R]:
+        def gen() -> Iterator[R]:
             for app in self._cluster.apps.list():
-                yield from self._coll(app.name).list()
+                yield from cast(ListResult[R], self._coll(app.name).list())
 
         return filtered(gen(), lambda _: True)
 
@@ -954,21 +986,24 @@ class _ChildSpan:
             raise ValidationError(f"cluster.{self._kind} takes 'app/name'")
         return app, name
 
-    def get(self, ref: str) -> Any:
+    def get(self, ref: str) -> R:
         app, name = self._split(ref)
-        return self._coll(app).get(name)
+        return cast(R, self._coll(app).get(name))
 
-    def create(self, spec: Any) -> Any:
+    def create(self, spec: Any) -> R:
         app = getattr(spec, "app", None)
         if not app:
             raise ValidationError(f"cluster.{self._kind}.create needs spec.app (or use app.{self._kind})")
-        return self._coll(app).create(spec)
+        return cast(R, self._coll(app).create(spec))
 
     def delete(self, ref: str) -> None:
         app, name = self._split(ref)
-        self._coll(app).delete(name)
+        delete = getattr(self._coll(app), "delete", None)
+        if not callable(delete):
+            raise ValidationError(f"cluster.{self._kind} does not support deletion")
+        delete(name)
 
-    def __iter__(self) -> Iterator[Any]:
+    def __iter__(self) -> Iterator[R]:
         return iter(self.list())
 
 

@@ -920,15 +920,18 @@ class Blueprint:
         try:
             with open(path, "r", encoding="utf-8") as f:
                 data = json.load(f)
-        except ValueError as e:
+        except (OSError, ValueError) as e:
             raise ValidationError(f"{path}: not JSON: {e}") from None
         return cls.from_dict(data)
 
     def save(self, path: str) -> None:
         data = self.to_dict()
-        with open(path, "w", encoding="utf-8") as f:
-            json.dump(data, f, indent=2)
-            f.write("\n")
+        try:
+            with open(path, "w", encoding="utf-8") as f:
+                json.dump(data, f, indent=2)
+                f.write("\n")
+        except (OSError, ValueError, TypeError) as e:
+            raise ValidationError(f"{path}: could not save blueprint: {e}") from None
 
     def validate(self) -> "Blueprint":
         """Checks what can be checked without the server; raises :class:`ValidationError`
@@ -982,8 +985,8 @@ def _wire_spec(spec: Any) -> Dict[str, Any]:
                 Blueprint(apps=[app])._validate(complete=False)
                 break
         else:
-            for kind, field_name in root_fields:
-                if isinstance(spec, kind):
+            for root_kind, field_name in root_fields:
+                if isinstance(spec, root_kind):
                     blueprint = Blueprint()
                     setattr(blueprint, field_name, [spec])
                     blueprint._validate(complete=False)

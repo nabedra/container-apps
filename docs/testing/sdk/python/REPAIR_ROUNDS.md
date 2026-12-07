@@ -40,5 +40,8 @@ The initial hosted comparison ran the baseline SDK at `d24d577` with the first p
 | PYCOR-014 mutable held snapshot contents | 2 | Keep public dict/list types but detach their nested contents on access. Attribute deletion had already been blocked in the prior round. |
 | PYEDGE-004 sender bypass of local validation | 1 | Check local specs across blueprint and collection sends without assuming partial sends contain all previously committed resources. The hosted corpus tests 60 values across four payload sends plus scale and token checks. |
 | PYSEC-005 owner-only profile file creation | 2 | Assign a protected owner/SYSTEM/Administrators Windows DACL at creation using the Win32 file API. The prior POSIX private creation remains covered by the new 100-save witness. |
+| PYFT-007 wait failure and timeout behavior | 2 | Share one caller deadline across authentication, pages, all endpoints and transport lock acquisition. Waits retry transient errors, propagate permanent responses and honor disconnection. New short scripted cases cover all four wait entry points and exact terminal outcomes. |
+| PYCMP-003 malformed status payloads | 2 | Detect malformed machine address and label fields and instance ordinals, and wrap public blueprint-path file errors. Broader independent corpus remains open. |
+| PYCMP-007 typed composite and callable handles | 2 | Type callable machine/instance status and the spanned collections. Corrected seven strict package diagnostics introduced by the validator and resolver changes. |
 
 Each row counts repair attempts for an individual defect. Test harness correction and additional test execution do not reset product repair counters.

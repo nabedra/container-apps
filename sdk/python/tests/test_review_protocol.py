@@ -424,6 +424,31 @@ class ProtocolReview(unittest.TestCase):
                 finally:
                     slow = False
 
+    def test_PYFT_002_stalled_resolution_obeys_endpoint_deadline(self):
+        release = threading.Event()
+        attempted = threading.Event()
+        original = socket.getaddrinfo
+
+        def resolver(host, port, *args, **kwargs):
+            if host == "sdk-review-stalled.invalid" and not kwargs.get("flags"):
+                attempted.set()
+                release.wait(5)
+                raise socket.gaierror(socket.EAI_NONAME, "synthetic stalled resolver")
+            return original(host, port, *args, **kwargs)
+
+        try:
+            with patch.object(socket, "getaddrinfo", resolver):
+                start = time.monotonic()
+                with self.assertRaises(nca.TransportError):
+                    nca.Cluster.connect("sdk-review-stalled.invalid:7400", self.credentials, "0.25")
+                elapsed = time.monotonic() - start
+                self.assertTrue(attempted.is_set())
+                self.assertGreaterEqual(elapsed, 0.25)
+                self.assertLess(elapsed, 1)
+                emit("PYFT-002", fault="stalled DNS", endpoint_budget_s=0.25, elapsed_s=elapsed)
+        finally:
+            release.set()
+
     def test_PYCOR_004_shared_lazy_list_is_fetched_once(self):
         def script(request):
             parts = urlsplit(request.path)
@@ -848,9 +873,8 @@ class ProtocolReview(unittest.TestCase):
             if request.path == "/v1/apps/app":
                 return answer({"name": "app"})
             if request.path == "/v1/apps/app/pods/web":
-                return answer({"name": "web", "image": "busybox:stable"})
-            if request.path == "/v1/apps/app/pods/web/status":
-                return answer({"state": state, "instances": [{"name": "web-0"}]})
+                return answer({"name": "web", "image": "busybox:stable",
+                               "state": state, "instances": [{"name": "web-0"}]})
             return bootstrap(request)
 
         with endpoint(self.cert, script) as (address, requests):
@@ -1009,6 +1033,68 @@ class ProtocolReview(unittest.TestCase):
             self.assertGreaterEqual(elapsed, 0.5)
             self.assertLess(elapsed, 2.0)
             emit("PYFT-007", wait="Cluster.wait_for", deadline_s=0.5, elapsed_s=elapsed)
+
+    def test_PYFT_007_all_waits_share_bounds_and_transient_handling(self):
+        unavailable_status = False
+        job_state = "pending"
+        temporary_job_failure = False
+
+        def script(request):
+            nonlocal temporary_job_failure
+            path = urlsplit(request.path).path
+            if path == "/v1/status" and unavailable_status:
+                return error(503, "unavailable")
+            if path in {"/v1/apps", "/v1/apps/app"}:
+                return answer({"items": [{"name": "app"}]} if path == "/v1/apps" else {"name": "app"})
+            if path == "/v1/apps/app/pods":
+                return answer({"items": [{"name": "web", "image": "busybox:stable", "replicas": 1}]})
+            if path == "/v1/apps/app/pods/web/instances":
+                return answer([{"name": "web-0", "status": "Pending"}])
+            if path == "/v1/apps/app/jobs":
+                return answer({"id": "run", "state": "pending"})
+            if path == "/v1/apps/app/jobs/run":
+                if temporary_job_failure:
+                    temporary_job_failure = False
+                    return error(503, "unavailable")
+                if job_state == "deleted":
+                    return error(404, "not_found")
+                return answer({"id": "run", "state": job_state})
+            return bootstrap(request)
+
+        with endpoint(self.cert, script) as (address, requests):
+            with nca.Cluster.connect(address, self.credentials) as cluster:
+                run = cluster.apps.get("app").jobs.create(nca.Job("task", "busybox:stable"))
+                unavailable_status = True
+                cases = {
+                    "connect": lambda: nca.Cluster.wait_for(address, self.credentials, "200ms"),
+                    "ready": lambda: cluster.wait_ready("200ms"),
+                    "machines": lambda: cluster.machines.wait_for(count=4, timeout="200ms"),
+                    "job": lambda: run.wait("200ms"),
+                }
+                for name, wait in cases.items():
+                    with self.subTest(wait=name):
+                        start = time.monotonic()
+                        with self.assertRaises(nca.ContainerAppsError) as caught:
+                            wait()
+                        self.assertIs(type(caught.exception), nca.ContainerAppsError)
+                        elapsed = time.monotonic() - start
+                        self.assertGreaterEqual(elapsed, 0.2)
+                        self.assertLess(elapsed, 1)
+                        emit("PYFT-007", operation=name, deadline_s=0.2, elapsed_s=elapsed)
+                temporary_job_failure = True
+                job_state = "succeeded"
+                before = len(requests)
+                self.assertIs(run.wait("2s"), run)
+                self.assertEqual(len(requests) - before, 2)
+                job_state = "deleted"
+                before = len(requests)
+                with self.assertRaises(nca.NotFoundError):
+                    run.wait("2s")
+                self.assertEqual(len(requests) - before, 1)
+                cluster.disconnect()
+                for wait in (cluster.wait_ready, cluster.machines.wait_for, run.wait):
+                    with self.assertRaises(nca.TransportError):
+                        wait()
 
     def test_PYFT_010_trimmed_cursor(self):
         floor = 10
