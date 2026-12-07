@@ -60,6 +60,7 @@ on:
           - review-daemon-perf-kwok
           - review-daemon-perf-rechecks
           - review-daemon-contracts
+          - review-daemon-join-contract
           - review-event-deliveries
           - review-suspicion-authority
           - review-cell-events
@@ -474,6 +475,12 @@ jobs:
     uses: ./.github/workflows/review-daemon-ops.yml
     with:
       wave: contracts
+
+  review-daemon-join-contract:
+    if: inputs.suite == 'review-daemon-join-contract'
+    uses: ./.github/workflows/review-daemon-ops.yml
+    with:
+      wave: join-contract
 
   review-event-deliveries:
     if: inputs.suite == 'review-event-deliveries'

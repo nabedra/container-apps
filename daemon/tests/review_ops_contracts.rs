@@ -7,6 +7,7 @@ use serde_json::json;
 use std::process::Command;
 use std::time::Duration;
 use support::*;
+use tokio::time::Instant;
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn join_credentials_are_recognized_but_restricted() {
@@ -36,9 +37,82 @@ async fn join_credentials_are_recognized_but_restricted() {
             .create_token("join", Some("1h"), Some(1))
             .await
             .unwrap();
-        let (_, expired) = voter.create_token("join", Some("1ms"), None).await.unwrap();
+        let (expired_id, expired) = voter.create_token("join", Some("1ms"), None).await.unwrap();
+        let expiry = voter.get(&format!("/v1/tokens/{expired_id}")).await.unwrap();
+        let expires_at = expiry["expires_at"].as_i64().unwrap();
+        wait_for(
+            LONG,
+            &format!("SEC-031 seed {seed}, the expired fixture has passed its stamped expiry"),
+            || async { now_ms() >= expires_at },
+        )
+        .await;
         let (revoked_id, revoked) = voter.create_token("join", Some("1h"), None).await.unwrap();
+        for (index, node) in cluster.nodes[..3].iter().enumerate() {
+            let client = Admin::tls(node.listen(), Some(&revoked));
+            wait_for(
+                LONG,
+                &format!("SEC-031 seed {seed}, voter {index}, join envelope visible before revoke"),
+                || async { code(&client.get("/v1/status").await) == Some(ErrorCode::Forbidden) },
+            )
+            .await;
+        }
+        // Start before sending DELETE so the deadline also bounds the interval from commit.
+        let revoke_requested = Instant::now();
         voter.revoke_token(&revoked_id).await.unwrap();
+        let revoke_returned = Instant::now();
+        let deadline = revoke_requested + Duration::from_secs(5);
+        let answering = Admin::tls(cluster.nodes[0].listen(), Some(&revoked));
+        assert_eq!(
+            code(&answering.get("/v1/status").await),
+            Some(ErrorCode::Unauthenticated),
+            "SEC-031 seed {seed}, answering voter 0, revoked join envelope"
+        );
+        // SEC-029 permits up to five seconds for other endpoints to observe the revoke.
+        let checks = cluster.nodes[1..3].iter().enumerate().map(|(index, node)| {
+            let client = Admin::tls(node.listen(), Some(&revoked));
+            async move {
+                tokio::time::timeout_at(deadline, async {
+                    loop {
+                        let response = client.get("/v1/status").await;
+                        match code(&response) {
+                            Some(ErrorCode::Unauthenticated) => {
+                                let observed = Instant::now();
+                                assert!(
+                                    observed <= deadline,
+                                    "SEC-031 seed {seed}, voter {}, revoked join envelope: 401 arrived after 5s",
+                                    index + 1
+                                );
+                                break observed;
+                            }
+                            Some(ErrorCode::Forbidden) => {
+                                tokio::time::sleep(Duration::from_millis(50)).await;
+                            }
+                            other => panic!(
+                                "SEC-031 seed {seed}, voter {}, revoked join envelope: unexpected {other:?}",
+                                index + 1
+                            ),
+                        }
+                    }
+                })
+                .await
+                .unwrap_or_else(|_| {
+                    panic!(
+                        "SEC-031 seed {seed}, voter {}, revoked join envelope: no 401 within 5s",
+                        index + 1
+                    )
+                })
+            }
+        });
+        let last_observed = futures_util::future::join_all(checks)
+            .await
+            .into_iter()
+            .max()
+            .expect("both remote voters observed revocation");
+        println!(
+            "SEC-031 seed={seed} remote_revocations_observed_ms={} revoke_request_to_remote_ms={}",
+            (last_observed - revoke_returned).as_millis(),
+            (last_observed - revoke_requested).as_millis()
+        );
         let (_, admin_bearer) = voter.create_token("admin", None, None).await.unwrap();
         let (_, read) = voter.create_token("read", None, None).await.unwrap();
         let mut restricted_envelope = JoinToken::decode(&join).unwrap();
@@ -55,11 +129,15 @@ async fn join_credentials_are_recognized_but_restricted() {
                     "seed {seed}, voter {index}, route {path}"
                 );
             }
-            for invalid in [&expired, &revoked, &wrong_scope] {
+            for (case, invalid) in [
+                ("expired join envelope", &expired),
+                ("wrapped admin", &wrong_scope),
+            ] {
                 let client = Admin::tls(node.listen(), Some(invalid));
                 assert_eq!(
                     code(&client.get("/v1/status").await),
-                    Some(ErrorCode::Unauthenticated)
+                    Some(ErrorCode::Unauthenticated),
+                    "SEC-031 seed {seed}, voter {index}, {case}"
                 );
             }
             let join_request = JoinRequest {
