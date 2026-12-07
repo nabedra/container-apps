@@ -1,5 +1,10 @@
 # Certify SWIM join roster coverage
 
+The compact protocol in this plan was an experiment at `6db68ce`. It passed
+74 of 80 seeded joins and failed the canonical T2 convergence gate. Commit
+`446229c` restored the released SWIM source and closed this repair round.
+[Final SCA-004 evidence](../docs/testing/daemon/evidence/scalability/SCA-004.md)
+
 The legacy UDP response fits at most 14 fixture members in the authenticated 1,400-byte datagram. A strictly sequential cursor also needs an entire round trip before the next request. The hosted SCA-004 baseline failed all 80 seeds, including every loss-free case. The compact join path needs both filled logical pages and independent requests for page slots. [Baseline membership run](https://github.com/nabedra/container-apps/actions/runs/47721547050)
 
 ## Proposed protocol
@@ -84,4 +89,4 @@ or shutdown. Certification closes the requester immediately and requires no
 extra close packet. Upgraded and released peers retain the existing authenticated
 JSON fallback when the compact offer is absent or unanswered by a released peer.
 [Passing proof](https://github.com/nabedra/container-apps/actions/runs/47732878730/job/146346127457)
-[Hosted product verification](https://github.com/nabedra/container-apps/actions/runs/47737511714)
+[Hosted experimental verification](https://github.com/nabedra/container-apps/actions/runs/47737511714)
