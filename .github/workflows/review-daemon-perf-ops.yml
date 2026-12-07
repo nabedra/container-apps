@@ -49,7 +49,7 @@ jobs:
             && '[{"suite":"route-roll","nodes":3}]'
             || inputs.wave == 'batch'
             && '[{"suite":"jobs","nodes":3},{"suite":"cron","nodes":3}]'
-            || inputs.wave == 'placement'
+            || (inputs.wave == 'placement' || inputs.wave == 'placement-compare')
             && '[{"suite":"placement","nodes":103}]'
             || inputs.wave == 'recoverable-rechecks'
             && '[{"suite":"failover","nodes":3},{"suite":"reschedule","nodes":4},{"suite":"reschedule","nodes":6},{"suite":"autoscale","nodes":3},{"suite":"mutations","nodes":3}]'
@@ -63,6 +63,7 @@ jobs:
       PERF_COMPARE_KUBE_BACKUP: ${{ inputs.wave == 'kube-backup' && '1' || '0' }}
       PERF_COMPARE_SWARM_SUSPICION: ${{ inputs.wave == 'suspicion' && '1' || '0' }}
       PERF_COMPARE_KUBE_EDGE: ${{ inputs.wave == 'kube-edge' && '1' || '0' }}
+      PERF_COMPARE_KWOK: ${{ inputs.wave == 'placement-compare' && '1' || '0' }}
     steps:
       - uses: actions/checkout@v4
       - name: Install pinned Rust
@@ -96,10 +97,14 @@ jobs:
           elif [[ $PERF_SUITE == placement ]]; then
             ulimit -n 65536
             cpus=$(python3 -c 'import os; cpus=sorted(os.sched_getaffinity(0)); assert len(cpus)>=4; print(",".join(map(str,cpus[:4])))')
-            cd daemon
+            pushd daemon >/dev/null
             cargo test --locked --features integration-faults --test perf013_placement --no-run
-            timeout 1800 taskset -c "$cpus" cargo test --locked --features integration-faults \
-              --test perf013_placement -- --ignored --nocapture --test-threads=1
+            timeout 900 taskset -c "$cpus" cargo test --locked --features integration-faults \
+              --test perf013_placement -- --ignored --nocapture --test-threads=1 | tee "$PERF_ARTIFACTS/perf013-nca.log"
+            popd >/dev/null
+            if [[ $PERF_COMPARE_KWOK == 1 ]]; then
+              timeout 900 taskset -c "$cpus" bash scripts/live/perf_kwok.sh "$PERF_ARTIFACTS/perf013-nca.log"
+            fi
           else
             timeout 1800 bash scripts/live/perf_fleet.sh "$PERF_SUITE"
           fi 2>&1 | tee "$PERF_ARTIFACTS/performance.log"

@@ -146,7 +146,7 @@ async fn perf013_committed_placement() {
         },
     )
     .await;
-    let cpu = admin
+    let workers: Vec<_> = admin
         .machines()
         .await
         .unwrap()
@@ -157,10 +157,26 @@ async fn perf013_committed_placement() {
                 .get("role")
                 .is_some_and(|role| role == "worker")
         })
-        .map(|m| m.info.allocatable.cpu_milli)
+        .map(|m| m.info.allocatable)
+        .collect();
+    let min_cpu = workers
+        .iter()
+        .map(|capacity| capacity.cpu_milli)
         .min()
-        .unwrap() as f64
-        / 40_000.0;
+        .unwrap();
+    let min_memory = workers
+        .iter()
+        .map(|capacity| capacity.memory_bytes)
+        .min()
+        .unwrap();
+    assert_eq!(workers.len(), WORKERS);
+    assert!(
+        workers
+            .iter()
+            .all(|capacity| capacity.cpu_milli == min_cpu && capacity.memory_bytes == min_memory)
+    );
+    println!("PERF-013 worker_cpu_milli={min_cpu} worker_memory_bytes={min_memory}");
+    let cpu = min_cpu as f64 / 40_000.0;
     let mut rate_floors = Vec::new();
     for (run, seed) in SEEDS.into_iter().enumerate() {
         let leader = cluster.leader().await;
