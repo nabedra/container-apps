@@ -55,6 +55,12 @@ use std::collections::{BTreeMap, HashMap};
 use std::net::SocketAddr;
 use std::ops::Bound;
 use std::sync::Arc;
+
+mod roster;
+mod roster_transfer;
+
+pub use roster::{RosterBody, RosterLease, RosterOffer, RosterRange};
+use roster_transfer::{Incoming, PullBudget, Snapshots};
 use std::time::Duration;
 use tokio::sync::{broadcast, mpsc, oneshot};
 
@@ -142,7 +148,7 @@ impl SwimConfig {
     }
 }
 
-/// Decoded wire message. Encoded as JSON, then tagged with the HMAC.
+/// Decoded wire message, authenticated by the gossip HMAC.
 ///
 /// Every message names its sender (`from`, the sender's own view of itself), which is direct
 /// evidence that the sender is alive.
@@ -173,6 +179,9 @@ pub enum Message {
     SyncReq {
         from: Member,
         after: Option<MachineId>,
+        /// A legacy seed ignores the offer and answers with its regular SyncPage.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        roster: Option<RosterOffer>,
     },
     /// One page; `next` is the cursor for the following page, `None` on the last one.
     SyncPage {
@@ -180,6 +189,13 @@ pub enum Message {
         after: Option<MachineId>,
         members: Vec<Member>,
         next: Option<MachineId>,
+    },
+    /// Compact transfer messages use the versioned binary codec after negotiation.
+    #[serde(skip)]
+    Roster {
+        from: Member,
+        lease: RosterLease,
+        body: RosterBody,
     },
 }
 
@@ -191,7 +207,8 @@ impl Message {
             | Message::Ack { from, .. }
             | Message::PingReq { from, .. }
             | Message::SyncReq { from, .. }
-            | Message::SyncPage { from, .. } => from,
+            | Message::SyncPage { from, .. }
+            | Message::Roster { from, .. } => from,
         }
     }
 
@@ -200,7 +217,7 @@ impl Message {
             Message::Ping { updates, .. }
             | Message::Ack { updates, .. }
             | Message::PingReq { updates, .. } => Some(updates),
-            Message::SyncReq { .. } | Message::SyncPage { .. } => None,
+            Message::SyncReq { .. } | Message::SyncPage { .. } | Message::Roster { .. } => None,
         }
     }
 }
@@ -271,6 +288,9 @@ struct SyncState {
     after: Option<MachineId>,
     last_progress: u64,
     pages: u32,
+    offer: Option<RosterOffer>,
+    open_sent: u64,
+    incoming: Option<Incoming>,
 }
 
 /// Independent negative controls for the hosted membership performance fixture.
@@ -281,6 +301,7 @@ pub struct MembershipFixture {
     pub extra_regular_probes: usize,
     pub disable_refutation: bool,
     pub restart_pull_each_period: bool,
+    pub legacy_roster: bool,
 }
 
 /// The I/O-free SWIM state machine.
@@ -300,6 +321,8 @@ pub struct Swim {
     relays: HashMap<u64, Relay>,
     queue: Vec<Broadcast>,
     sync: Option<SyncState>,
+    rosters: Snapshots,
+    pulls: PullBudget,
     seq: u64,
     next_period: Option<u64>,
     replies_left: usize,
@@ -327,6 +350,8 @@ impl Swim {
             relays: HashMap::new(),
             queue: Vec::new(),
             sync: None,
+            rosters: Snapshots::default(),
+            pulls: PullBudget::default(),
             seq: 0,
             next_period: None,
             replies_left: REPLY_BUDGET,
@@ -380,6 +405,11 @@ impl Swim {
     #[cfg(feature = "integration-faults")]
     pub fn set_membership_fixture(&mut self, fixture: MembershipFixture) {
         self.fixture = fixture;
+    }
+
+    #[cfg(feature = "integration-faults")]
+    pub fn join_pull_pending(&self) -> bool {
+        self.sync.is_some()
     }
 
     /// Hard upper bound on the messages this member sends in one period, join and leave
@@ -535,6 +565,7 @@ impl Swim {
             }
         }
         self.replies_left = REPLY_BUDGET;
+        self.rosters.expire(now, self.period_ms());
         self.relays.retain(|_, r| r.deadline > now);
         if self.me.liveness == Liveness::Left {
             return;
@@ -688,8 +719,32 @@ impl Swim {
     // ───────────────────────────── messages ─────────────────────────────
 
     fn receive(&mut self, now: u64, src: SocketAddr, message: Message, out: &mut Vec<Output>) {
+        if let Message::Roster { from, lease, body } = message {
+            self.receive_roster(now, src, from, lease, body, out);
+            return;
+        }
         let from = message.from().clone();
         if from.id == self.me.id {
+            return;
+        }
+        let support_compact = true;
+        #[cfg(feature = "integration-faults")]
+        let support_compact = support_compact && !self.fixture.legacy_roster;
+        if support_compact
+            && let Message::SyncReq {
+                after: None,
+                roster: Some(offer),
+                ..
+            } = &message
+        {
+            self.open_roster(now, src, from, offer.clone(), out);
+            return;
+        }
+        if let Message::SyncPage { after, .. } = &message
+            && self.sync.as_ref().is_none_or(|sync| {
+                sync.seeds[sync.idx] != src || sync.after != *after || sync.incoming.is_some()
+            })
+        {
             return;
         }
         self.last_heard = Some(now);
@@ -792,6 +847,7 @@ impl Swim {
                 next,
                 ..
             } => self.on_page(now, src, after, members, next, out),
+            Message::Roster { .. } => unreachable!("compact join receives through its own handler"),
         }
     }
 
@@ -1069,27 +1125,28 @@ impl Swim {
             self.send(*s, ping, None, out);
         }
         let first = list.first().copied();
+        let offer = self.new_roster_offer();
         self.sync = Some(SyncState {
             seeds: list,
             idx: 0,
             after: None,
             last_progress: now,
             pages: 1,
+            offer: offer.clone(),
+            open_sent: now,
+            incoming: None,
         });
         if let Some(seed) = first {
-            out.push(Output::Send {
-                to: seed,
-                message: Message::SyncReq {
-                    from: self.me.clone(),
-                    after: None,
-                },
-            });
+            self.send_sync_request(now, seed, None, offer, out);
         }
     }
 
     fn sync_period(&mut self, now: u64, out: &mut Vec<Output>) {
+        if self.sync.as_ref().is_some_and(|sync| sync.offer.is_some()) {
+            self.roster_period(now, out);
+            return;
+        }
         let stall = SYNC_STALL_PERIODS.saturating_mul(self.period_ms());
-        let me = self.me.clone();
         let Some(s) = self.sync.as_mut() else {
             return;
         };
@@ -1109,13 +1166,8 @@ impl Swim {
             s.after = None;
         }
         s.pages = 1;
-        out.push(Output::Send {
-            to,
-            message: Message::SyncReq {
-                from: me,
-                after: s.after,
-            },
-        });
+        let after = s.after;
+        self.send_sync_request(now, to, after, None, out);
     }
 
     fn on_page(
@@ -1145,10 +1197,11 @@ impl Swim {
                 self.add(now, m, false, true, out);
             }
         }
-        let me = self.me.clone();
         let Some(s) = self.sync.as_mut() else {
             return;
         };
+        // Once the selected seed responds in legacy mode, late compact offers are inert.
+        s.offer = None;
         let stop_without_news = true;
         #[cfg(feature = "integration-faults")]
         let stop_without_news = stop_without_news && !self.fixture.restart_pull_each_period;
@@ -1168,13 +1221,7 @@ impl Swim {
                 s.last_progress = now;
                 if s.pages < SYNC_PAGES_PER_PERIOD {
                     s.pages += 1;
-                    out.push(Output::Send {
-                        to: src,
-                        message: Message::SyncReq {
-                            from: me,
-                            after: Some(cursor),
-                        },
-                    });
+                    self.send_sync_request(now, src, Some(cursor), None, out);
                 }
             }
         }
@@ -1242,6 +1289,7 @@ impl Swim {
         self.version += 1;
         self.probes.clear();
         self.sync = None;
+        self.rosters = Snapshots::default();
         self.enqueue(self.me.clone());
         let k = self.cfg.indirect_probes.min(MAX_INDIRECT) + 1;
         for id in self.random_alive(k, self.me.id) {
@@ -1332,7 +1380,10 @@ fn json_len<T: serde::Serialize + ?Sized>(value: &T) -> usize {
 
 /// Wire framing: `[tag 32 bytes][payload]`, tag = HMAC-SHA256(gossip key, payload).
 pub fn encode(key: &crate::auth::GossipKey, message: &Message) -> Vec<u8> {
-    let payload = serde_json::to_vec(message).unwrap_or_default();
+    let payload = match message {
+        Message::Roster { from, lease, body } => roster::encode(from, *lease, body),
+        legacy => serde_json::to_vec(legacy).unwrap_or_default(),
+    };
     let tag = key.sign(&payload);
     let mut packet = Vec::with_capacity(TAG_LEN + payload.len());
     packet.extend_from_slice(&tag);
@@ -1348,6 +1399,11 @@ pub fn decode(key: &crate::auth::GossipKey, packet: &[u8]) -> Result<Message> {
     let (tag, payload) = packet.split_at(TAG_LEN);
     if !key.verify(payload, tag) {
         return Err(Error::unauthenticated("gossip packet tag does not verify"));
+    }
+    if roster::is_compact(payload) {
+        let (from, lease, body) = roster::decode(payload)
+            .ok_or_else(|| Error::invalid("malformed gossip roster packet"))?;
+        return Ok(Message::Roster { from, lease, body });
     }
     serde_json::from_slice(payload).map_err(|_| Error::invalid("malformed gossip packet"))
 }

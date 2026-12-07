@@ -134,6 +134,7 @@ impl Sim {
                     #[cfg(feature = "integration-faults")]
                     if let Some(review) = self.review.as_mut() {
                         review.on_send(self.tick, from, dst, &self.alive, probe, &mut message);
+                        message = review.wire(dst, message);
                     }
                     if self.rng.chance(self.loss) {
                         continue;
@@ -173,6 +174,11 @@ impl Sim {
                 if let Some(review) = self.review.as_mut() {
                     review.on_receive(self.tick, to, &self.nodes[to], &packet.message);
                 }
+                #[cfg(feature = "integration-faults")]
+                let join_response = matches!(
+                    &packet.message,
+                    Message::SyncPage { .. } | Message::Roster { .. }
+                );
                 let out = self.nodes[to].step(
                     now,
                     Input::Receive {
@@ -180,6 +186,10 @@ impl Sim {
                         message: packet.message,
                     },
                 );
+                #[cfg(feature = "integration-faults")]
+                if join_response && let Some(review) = self.review.as_mut() {
+                    review.on_join_completion(self.tick, to, &self.nodes[to]);
+                }
                 self.handle(to, out, packet.probe);
             }
         }

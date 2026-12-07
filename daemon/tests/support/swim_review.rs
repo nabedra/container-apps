@@ -1,7 +1,7 @@
 //! Manual membership rubric fixtures driven by the T2 simulated wire and real core.
 
 use super::*;
-use nabedra_container_apps::swim::{MembershipFixture, SYNC_PAGE_MAX};
+use nabedra_container_apps::swim::{MembershipFixture, RosterBody, SYNC_PAGE_MAX};
 use std::collections::HashMap;
 use std::time::Instant;
 
@@ -17,6 +17,10 @@ struct JoinObservation {
     largest_page: usize,
     no_news: Option<u64>,
     late_pulls: usize,
+    datagrams_from_seed: usize,
+    bytes_from_seed: usize,
+    max_packet: usize,
+    pieces: HashMap<(u128, u16), [usize; 3]>,
 }
 
 #[derive(Default)]
@@ -52,7 +56,11 @@ impl Observation {
                 | Message::Ack { updates, .. }
                 | Message::PingReq { updates, .. } => updates,
                 Message::SyncPage { members, .. } => members,
-                Message::SyncReq { .. } => return,
+                Message::Roster {
+                    body: RosterBody::Part { members, .. },
+                    ..
+                } => members,
+                Message::SyncReq { .. } | Message::Roster { .. } => return,
             };
             events.retain(|member| member.liveness != Liveness::Dead);
         }
@@ -64,6 +72,11 @@ impl Observation {
                     Message::PingReq { .. } => 2,
                     Message::SyncReq { .. } => 3,
                     Message::SyncPage { .. } => 4,
+                    Message::Roster {
+                        body: RosterBody::Pull { .. },
+                        ..
+                    } => 3,
+                    Message::Roster { .. } => 4,
                 };
                 self.message_kinds[kind] += 1;
             }
@@ -84,22 +97,81 @@ impl Observation {
                 }
             }
         }
-        if let (Some(join), Message::SyncReq { after, .. }) = (&mut self.join, message) {
-            if join.node == from {
+        let Some(join) = &mut self.join else { return };
+        if join.node == from
+            && matches!(
+                message,
+                Message::SyncReq { .. }
+                    | Message::Roster {
+                        body: RosterBody::Pull { .. },
+                        ..
+                    }
+            )
+        {
+            if let Message::SyncReq { after, .. } = message {
                 join.cursor = *after;
-                let period = (tick - join.started).div_ceil(TICKS_PER_PERIOD);
-                *join.pulls.entry(period).or_default() += 1;
-                join.late_pulls += usize::from(join.no_news.is_some());
             }
+            let period = (tick - join.started).div_ceil(TICKS_PER_PERIOD);
+            *join.pulls.entry(period).or_default() += 1;
+            join.late_pulls += usize::from(join.no_news.is_some());
         }
+    }
+
+    pub(super) fn wire(&mut self, to: usize, message: Message) -> Message {
+        let Some(join) = &mut self.join else {
+            return message;
+        };
+        if !matches!(
+            message,
+            Message::SyncReq { .. } | Message::SyncPage { .. } | Message::Roster { .. }
+        ) {
+            return message;
+        }
+        use nabedra_container_apps::{
+            auth::GossipKey,
+            swim::{MAX_PACKET, decode, encode},
+        };
+        let key = GossipKey([0xa3; 32]);
+        let packet = encode(&key, &message);
+        assert!(packet.len() <= MAX_PACKET, "oversize join datagram");
+        join.max_packet = join.max_packet.max(packet.len());
+        if to == join.node {
+            join.datagrams_from_seed += 1;
+            join.bytes_from_seed += packet.len();
+        }
+        decode(&key, &packet).expect("exact production join wire")
     }
 
     pub(super) fn on_receive(&mut self, tick: u64, to: usize, node: &Swim, message: &Message) {
         let Some(join) = &mut self.join else { return };
+        if to != join.node {
+            return;
+        }
+        if let Message::Roster {
+            lease,
+            body:
+                RosterBody::Part {
+                    slot,
+                    piece,
+                    pieces,
+                    members,
+                },
+            ..
+        } = message
+        {
+            let lengths = join.pieces.entry((lease.lease, *slot)).or_default();
+            lengths[usize::from(*piece)] = members.len();
+            if lengths[..usize::from(*pieces)]
+                .iter()
+                .all(|length| *length > 0)
+            {
+                join.largest_page = join.largest_page.max(lengths.iter().sum());
+            }
+        }
         let Message::SyncPage { after, members, .. } = message else {
             return;
         };
-        if to != join.node || *after != join.cursor {
+        if *after != join.cursor {
             return;
         }
         join.largest_page = join.largest_page.max(members.len());
@@ -107,6 +179,15 @@ impl Observation {
             .iter()
             .any(|member| member.liveness == Liveness::Alive && node.liveness(member.id).is_none());
         if !teaches_member {
+            join.no_news.get_or_insert(tick);
+        }
+    }
+
+    pub(super) fn on_join_completion(&mut self, tick: u64, to: usize, node: &Swim) {
+        if let Some(join) = &mut self.join
+            && to == join.node
+            && !node.join_pull_pending()
+        {
             join.no_news.get_or_insert(tick);
         }
     }
@@ -442,7 +523,7 @@ fn delayed_death_after_heal(seed: u64, disable_refutation: bool) -> bool {
             Message::Ping { updates, .. }
             | Message::Ack { updates, .. }
             | Message::PingReq { updates, .. } => updates.as_slice(),
-            Message::SyncReq { .. } | Message::SyncPage { .. } => &[],
+            Message::SyncReq { .. } | Message::SyncPage { .. } | Message::Roster { .. } => &[],
         };
         updates
             .iter()
@@ -607,7 +688,8 @@ fn member_pull(n: usize, seed: u64, loss: f64, restart_pull_each_period: bool) -
     } else {
         clean_bound
     };
-    for _ in 0..TICKS_PER_PERIOD * (clean_bound * 2) as u64 {
+    let observe_periods = clean_bound * 2 + if restart_pull_each_period { 0 } else { 3 };
+    for _ in 0..TICKS_PER_PERIOD * observe_periods as u64 {
         sim.step();
         if full.is_none() && sim.views[n].len() == n {
             full = Some((sim.tick - began).div_ceil(TICKS_PER_PERIOD));
@@ -619,9 +701,12 @@ fn member_pull(n: usize, seed: u64, loss: f64, restart_pull_each_period: bool) -
     let peak = review.pulls.values().copied().max().unwrap_or(0);
     let request_bound = n.div_ceil(64) + 1;
     println!(
-        "SCA-004 n={n} seed={seed} loss={loss:.2} repeated_pull={restart_pull_each_period} requests={requests} max_per_period={peak} largest_page={} complete_period={full:?} missing={remaining} after_no_news={} wall_ms={}",
+        "SCA-004 n={n} seed={seed} loss={loss:.2} repeated_pull={restart_pull_each_period} requests={requests} max_per_period={peak} largest_page={} complete_period={full:?} missing={remaining} after_no_news={} seed_datagrams={} seed_bytes={} max_packet={} wall_ms={}",
         review.largest_page,
         review.late_pulls,
+        review.datagrams_from_seed,
+        review.bytes_from_seed,
+        review.max_packet,
         start.elapsed().as_millis()
     );
     if restart_pull_each_period {
@@ -630,16 +715,296 @@ fn member_pull(n: usize, seed: u64, loss: f64, restart_pull_each_period: bool) -
     full.is_some_and(|period| period <= limit as u64)
         && review.largest_page <= SYNC_PAGE_MAX
         && peak <= 4
-        && if loss > 0.0 {
-            review.late_pulls == 0
-        } else {
-            requests <= request_bound
+        && !sim.nodes[n].join_pull_pending()
+        && review.no_news.is_some()
+        && review.late_pulls == 0
+        && (loss > 0.0 || requests <= request_bound)
+}
+
+fn join_datagrams(out: Vec<Output>) -> Vec<Message> {
+    packets(out)
+        .map(|(_, message)| message)
+        .filter(|message| {
+            matches!(
+                message,
+                Message::SyncReq { .. } | Message::SyncPage { .. } | Message::Roster { .. }
+            )
+        })
+        .collect()
+}
+
+fn roster_wire_contract() {
+    use nabedra_container_apps::{
+        auth::GossipKey,
+        swim::{MAX_PACKET, TAG_LEN, decode, encode},
+    };
+    use std::net::{Ipv6Addr, SocketAddrV6, UdpSocket};
+    use std::time::Duration;
+
+    fn node(id: u64, addr: SocketAddr) -> Member {
+        Member {
+            id: MachineId(id),
+            addr,
+            incarnation: 0,
+            liveness: Liveness::Alive,
         }
+    }
+
+    fn receive(core: &mut Swim, at: u64, from: SocketAddr, message: Message) -> Vec<Message> {
+        join_datagrams(core.step(at, Input::Receive { from, message }))
+    }
+
+    fn open(core: &mut Swim, at: u64, seed: SocketAddr) -> Message {
+        let out = core.step(at, Input::Join { seeds: vec![seed] });
+        join_datagrams(out).pop().expect("initial roster request")
+    }
+
+    // Frozen released wire shape, with no compact messages or negotiation fields.
+    #[derive(serde::Serialize, serde::Deserialize)]
+    enum Released {
+        SyncReq {
+            from: Member,
+            after: Option<MachineId>,
+        },
+        SyncPage {
+            from: Member,
+            after: Option<MachineId>,
+            members: Vec<Member>,
+            next: Option<MachineId>,
+        },
+    }
+    let key = GossipKey([0xa3; 32]);
+    let seed_socket = UdpSocket::bind("[::1]:0").expect("IPv6 seed socket");
+    let join_socket = UdpSocket::bind("[::1]:0").expect("IPv6 join socket");
+    for socket in [&seed_socket, &join_socket] {
+        socket
+            .set_read_timeout(Some(Duration::from_secs(2)))
+            .unwrap();
+    }
+    let seed_addr = seed_socket.local_addr().unwrap();
+    let join_addr = join_socket.local_addr().unwrap();
+    let seed_member = node(1, seed_addr);
+    let join_member = node(500, join_addr);
+    let mut max_packet = 0;
+    let mut udp_datagrams = 0;
+    let mut wire = |from: &UdpSocket, to: &UdpSocket, message: &Message| -> Message {
+        let encoded = encode(&key, message);
+        assert!(encoded.len() <= MAX_PACKET);
+        max_packet = max_packet.max(encoded.len());
+        udp_datagrams += 1;
+        from.send_to(&encoded, to.local_addr().unwrap()).unwrap();
+        let mut buf = [0; MAX_PACKET + 1];
+        let (len, observed) = to.recv_from(&mut buf).unwrap();
+        assert_eq!(observed, from.local_addr().unwrap());
+        assert_eq!(encoded, buf[..len]);
+        let decoded = decode(&key, &buf[..len]).unwrap();
+        assert_eq!(&decoded, message);
+        decoded
+    };
+
+    let mut old_seed = Swim::new(sim_cfg(), seed_member.clone(), 42);
+    old_seed.set_membership_fixture(MembershipFixture {
+        legacy_roster: true,
+        ..Default::default()
+    });
+    let mut modern_joiner = Swim::new(sim_cfg(), join_member.clone(), 43);
+    let modern_open = open(&mut modern_joiner, 0, seed_addr);
+    let old_parse: Released =
+        serde_json::from_slice(&encode(&key, &modern_open)[TAG_LEN..]).unwrap();
+    assert!(matches!(old_parse, Released::SyncReq { after: None, .. }));
+    let old_page = receive(&mut old_seed, 20, join_addr, modern_open)
+        .pop()
+        .unwrap();
+    assert!(matches!(old_page, Message::SyncPage { .. }));
+    receive(&mut modern_joiner, 40, seed_addr, old_page);
+    assert!(!modern_joiner.join_pull_pending());
+
+    let mut modern_seed = Swim::new(sim_cfg(), seed_member.clone(), 44);
+    let mut old_joiner = Swim::new(sim_cfg(), join_member.clone(), 45);
+    old_joiner.set_membership_fixture(MembershipFixture {
+        legacy_roster: true,
+        ..Default::default()
+    });
+    let old_open = open(&mut old_joiner, 0, seed_addr);
+    let old_json = serde_json::to_vec(&Released::SyncReq {
+        from: join_member.clone(),
+        after: None,
+    })
+    .unwrap();
+    assert_eq!(old_json, encode(&key, &old_open)[TAG_LEN..]);
+    let backward = receive(&mut modern_seed, 20, join_addr, old_open)
+        .pop()
+        .unwrap();
+    assert!(matches!(
+        serde_json::from_slice(&encode(&key, &backward)[TAG_LEN..]).unwrap(),
+        Released::SyncPage { .. }
+    ));
+
+    let mut modern_seed = Swim::new(sim_cfg(), seed_member.clone(), 44);
+    let roster: Vec<_> = (2..=130)
+        .map(|id| Member {
+            id: MachineId(id),
+            addr: SocketAddr::V6(SocketAddrV6::new(
+                Ipv6Addr::from(u128::MAX - u128::from(id)),
+                u16::MAX,
+                u32::MAX,
+                u32::MAX,
+            )),
+            incarnation: u64::MAX - 1,
+            liveness: Liveness::Alive,
+        })
+        .collect();
+    for row in &roster {
+        modern_seed.step(
+            30,
+            Input::Hint {
+                member: row.clone(),
+            },
+        );
+    }
+    let mut preloaded = Swim::new(sim_cfg(), node(501, join_addr), 46);
+    for row in std::iter::once(&seed_member).chain(&roster) {
+        preloaded.step(
+            0,
+            Input::Hint {
+                member: row.clone(),
+            },
+        );
+    }
+    let known_open = open(&mut preloaded, 100, seed_addr);
+    let known_answer = receive(&mut modern_seed, 120, join_addr, known_open)
+        .pop()
+        .unwrap();
+    assert!(matches!(
+        known_answer,
+        Message::Roster {
+            body: RosterBody::Offer { .. },
+            ..
+        }
+    ));
+    receive(&mut preloaded, 140, seed_addr, known_answer);
+    assert!(!preloaded.join_pull_pending());
+
+    // A held middle page is certified without skipping the unknown first or last slots.
+    let mut joiner = Swim::new(sim_cfg(), join_member.clone(), 47);
+    for row in &roster[63..127] {
+        joiner.step(
+            0,
+            Input::Hint {
+                member: row.clone(),
+            },
+        );
+    }
+    let request = wire(
+        &join_socket,
+        &seed_socket,
+        &open(&mut joiner, 200, seed_addr),
+    );
+    let offer = receive(&mut modern_seed, 220, join_addr, request)
+        .pop()
+        .unwrap();
+    let answer = wire(&seed_socket, &join_socket, &offer);
+    let Message::Roster { lease, .. } = offer else {
+        panic!("compact answer")
+    };
+    assert!(
+        decode(&key, &{
+            let mut forged = encode(&key, &answer);
+            forged[0] ^= 1;
+            forged
+        })
+        .is_err()
+    );
+    receive(&mut joiner, 240, sim_addr(3), answer.clone());
+    assert!(join_datagrams(joiner.step(260, Input::Tick)).is_empty());
+    receive(&mut joiner, 270, seed_addr, answer);
+    let requests = join_datagrams(joiner.step(360, Input::Tick));
+    let slots: Vec<_> = requests
+        .iter()
+        .map(|message| match message {
+            Message::Roster {
+                body: RosterBody::Pull { slot, missing: 0 },
+                ..
+            } => *slot,
+            other => panic!("unexpected pull: {other:?}"),
+        })
+        .collect();
+    assert_eq!(slots, [0, 2]);
+    let mut newest = roster[0].clone();
+    newest.incarnation += 1;
+    newest.addr.set_port(5);
+    modern_seed.step(
+        370,
+        Input::Hint {
+            member: newest.clone(),
+        },
+    );
+    joiner.step(
+        370,
+        Input::Hint {
+            member: newest.clone(),
+        },
+    );
+    let mut pages = Vec::new();
+    for request in &requests {
+        let request = wire(&join_socket, &seed_socket, request);
+        pages.extend(receive(&mut modern_seed, 380, join_addr, request));
+    }
+    assert_eq!(pages.len(), 4, "three worst-case IPv6 parts and one tail");
+    let replay = pages[0].clone();
+    let mut stale = replay.clone();
+    let Message::Roster {
+        lease: stale_lease, ..
+    } = &mut stale
+    else {
+        unreachable!()
+    };
+    stale_lease.lease ^= 1;
+    receive(&mut joiner, 390, seed_addr, stale);
+    assert!(joiner.liveness(MachineId(3)).is_none());
+    let Message::Roster {
+        body: RosterBody::Part { members, .. },
+        ..
+    } = &replay
+    else {
+        unreachable!()
+    };
+    assert_eq!(
+        members[1], roster[0],
+        "the seed cannot serve a changing roster mid-transfer"
+    );
+    // Confirm one of the three pieces twice before accepting the others.
+    for i in [3, 2, 2, 1, 0] {
+        let part = wire(&seed_socket, &join_socket, &pages[i]);
+        receive(&mut joiner, 400, seed_addr, part);
+        if i != 0 {
+            assert!(joiner.join_pull_pending());
+            assert!(joiner.liveness(MachineId(3)).is_none());
+        }
+    }
+    assert!(!joiner.join_pull_pending());
+    assert_eq!(joiner.members().len(), 131);
+    assert_eq!(
+        joiner.members().into_iter().find(|row| row.id == newest.id),
+        Some(newest)
+    );
+    for at in [500, 600, 700] {
+        assert!(receive(&mut joiner, at, seed_addr, replay.clone()).is_empty());
+        assert!(join_datagrams(joiner.step(at, Input::Tick)).is_empty());
+    }
+    let mut restarted_seed = Swim::new(sim_cfg(), seed_member, 48);
+    assert!(receive(&mut restarted_seed, 800, join_addr, requests[0].clone()).is_empty());
+    assert!(receive(&mut modern_seed, 2_000, join_addr, requests[0].clone()).is_empty());
+    assert!(lease.lease != 0);
+    println!(
+        "SCA-004 wire ipv6_udp_datagrams={udp_datagrams} max_packet={max_packet} parts=3 released_both_ways=true preload_requests=1 skipped_interior_slot=true stale_lease_inert=true"
+    );
 }
 
 #[test]
 #[ignore = "manual four-CPU membership review"]
 fn sca004_member_pull() {
+    roster_wire_contract();
     let mut failures = Vec::new();
     for n in [200, 2000] {
         for loss in [0.0, 0.20] {
