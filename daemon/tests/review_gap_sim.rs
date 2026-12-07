@@ -74,9 +74,7 @@ fn q1(path: &std::path::Path, sql: &str) -> Option<String> {
 }
 
 fn qn(path: &std::path::Path, sql: &str) -> i64 {
-    q1(path, sql)
-        .and_then(|s| s.parse().ok())
-        .unwrap_or(-1)
+    q1(path, sql).and_then(|s| s.parse().ok()).unwrap_or(-1)
 }
 
 /// Proposes `cmd` through node `node`'s Raft handle. Returns (description, effective) where
@@ -88,7 +86,10 @@ async fn deliver(c: &Cluster, node: usize, cmd: Command) -> (String, bool) {
     match tokio::time::timeout(Duration::from_secs(10), raft.propose(cmd, None)).await {
         Err(_) => ("timeout".into(), false),
         Ok(Err(e)) => (format!("rejected({:?})", e.code), false),
-        Ok(Ok(Err(e))) => (format!("rejected({:?}: {})", e.code, short(&e.message)), false),
+        Ok(Ok(Err(e))) => (
+            format!("rejected({:?}: {})", e.code, short(&e.message)),
+            false,
+        ),
         Ok(Ok(Ok(Outcome::Ignored))) => ("ignored".into(), false),
         Ok(Ok(Ok(o))) => (format!("EFFECTIVE({o:?})"), true),
     }
@@ -126,10 +127,7 @@ where
         for (x, t) in tasks {
             match t.await {
                 Ok((seed, v, info)) => {
-                    eprintln!(
-                        "{name} seed={seed} violations={} {info}",
-                        v.len()
-                    );
+                    eprintln!("{name} seed={seed} violations={} {info}", v.len());
                     if v.is_empty() {
                         ok += 1;
                     }
@@ -297,7 +295,11 @@ async fn trial009(seed: u64) -> Trial {
         }
         tokio::time::sleep(Duration::from_millis(5)).await;
     }
-    chk!(v, stop_intent_ms >= 0, "an allocation of the deleted pod had no stop intent 5 s after the delete");
+    chk!(
+        v,
+        stop_intent_ms >= 0,
+        "an allocation of the deleted pod had no stop intent 5 s after the delete"
+    );
     // Late entries after the delete.
     let (o1, e1) = deliver(&c, (leader + 1) % 3, held1).await;
     let (os1, es1) = deliver(&c, (leader + 2) % 3, late_status.clone()).await;
@@ -310,7 +312,11 @@ async fn trial009(seed: u64) -> Trial {
         .admin_of(leader)
         .post("/v1/apps/d/pods/p:scale", json!({"replicas": 6}))
         .await;
-    chk!(v, !e1, "held placement 1 took effect after the delete: {o1}");
+    chk!(
+        v,
+        !e1,
+        "held placement 1 took effect after the delete: {o1}"
+    );
     // A report about a row that is still held (stopping) may update that row; it never
     // creates or revives one. Once the rows are gone a late report is ignored (checked below).
     for (what, r) in [
@@ -339,7 +345,10 @@ async fn trial009(seed: u64) -> Trial {
     let mut gone = None;
     while t_gone.elapsed() < Duration::from_secs(45) {
         if live_of(&world, "d/p/").is_empty()
-            && qn(&dbp, "SELECT count(*) FROM allocation WHERE instance LIKE 'd/p/%'") == 0
+            && qn(
+                &dbp,
+                "SELECT count(*) FROM allocation WHERE instance LIKE 'd/p/%'",
+            ) == 0
         {
             gone = Some(del_ack + t_gone.elapsed());
             break;
@@ -364,12 +373,24 @@ async fn trial009(seed: u64) -> Trial {
             (0..3).map(|i| db::applied(&c.nodes[i].cfg.state_db())).collect::<Vec<_>>()
         ));
     }
-    chk!(v, gone.is_some(), "containers or rows left 45 s after the delete");
+    chk!(
+        v,
+        gone.is_some(),
+        "containers or rows left 45 s after the delete"
+    );
     if let Some(g) = gone {
-        chk!(v, g < Duration::from_secs(31), "gone after {g:?} (bound 31 s)");
+        chk!(
+            v,
+            g < Duration::from_secs(31),
+            "gone after {g:?} (bound 31 s)"
+        );
     }
     let (os1b, es1b) = deliver(&c, (leader + 2) % 3, late_status.clone()).await;
-    chk!(v, !es1b, "late status took effect after the rows were gone: {os1b}");
+    chk!(
+        v,
+        !es1b,
+        "late status took effect after the rows were gone: {os1b}"
+    );
     // Create again; the second held placement and a late report arrive right after.
     let t_re = Instant::now();
     a0.apply(
@@ -403,13 +424,18 @@ async fn trial009(seed: u64) -> Trial {
         v,
         qn(
             &ldb,
-            &format!("SELECT count(*) FROM allocation WHERE instance LIKE 'd/p/%' AND (generation != {cur} OR allocated_at <= {del_idx})")
+            &format!(
+                "SELECT count(*) FROM allocation WHERE instance LIKE 'd/p/%' AND (generation != {cur} OR allocated_at <= {del_idx})"
+            )
         ) == 0,
         "a row of the old pod or an old generation exists on the new pod"
     );
     chk!(
         v,
-        qn(&ldb, "SELECT count(*) FROM allocation WHERE instance LIKE 'd/p/%' AND state='active'") == 1,
+        qn(
+            &ldb,
+            "SELECT count(*) FROM allocation WHERE instance LIKE 'd/p/%' AND state='active'"
+        ) == 1,
         "new pod does not hold exactly one active row"
     );
     let live = live_of(&world, "d/p/");
@@ -425,8 +451,16 @@ async fn trial009(seed: u64) -> Trial {
         del_ack.as_millis(),
         gone.map(|g| g.as_secs_f32()).unwrap_or(-1.0),
         t_re.elapsed().as_secs_f32(),
-        if r_scale.is_ok() { "ok".into() } else { format!("{:?}", code(&r_scale)) },
-        if r_restart.is_ok() { "ok".into() } else { format!("{:?}", code(&r_restart)) },
+        if r_scale.is_ok() {
+            "ok".into()
+        } else {
+            format!("{:?}", code(&r_scale))
+        },
+        if r_restart.is_ok() {
+            "ok".into()
+        } else {
+            format!("{:?}", code(&r_restart))
+        },
         format!("{:?}", code(&r_late_scale)),
         format!("{:?}", code(&r_late_restart)),
     );
@@ -498,7 +532,11 @@ async fn trial014(seed: u64) -> Trial {
     let admin = c.admin_of(0);
     admin
         .apply(
-            &blueprint("roll", pod_json("web", "fixture/web:1", 5, "gate-old"), None),
+            &blueprint(
+                "roll",
+                pod_json("web", "fixture/web:1", 5, "gate-old"),
+                None,
+            ),
             None,
             None,
         )
@@ -525,7 +563,11 @@ async fn trial014(seed: u64) -> Trial {
     world.fail_starts("web:2", 2);
     admin
         .apply(
-            &blueprint("roll", pod_json("web", "fixture/web:2", 5, "gate-new"), None),
+            &blueprint(
+                "roll",
+                pod_json("web", "fixture/web:2", 5, "gate-new"),
+                None,
+            ),
             None,
             None,
         )
@@ -613,7 +655,11 @@ async fn trial014(seed: u64) -> Trial {
         }
         tokio::time::sleep(Duration::from_millis(100)).await;
     }
-    chk!(v, scaled, "scale to 6 never accepted after the leader was cut off");
+    chk!(
+        v,
+        scaled,
+        "scale to 6 never accepted after the leader was cut off"
+    );
     tokio::time::sleep(Duration::from_millis(rng.below(400))).await;
     c.heal(leader);
     // Late delivery of the stale placements through the healed, formerly deposed leader.
@@ -627,7 +673,10 @@ async fn trial014(seed: u64) -> Trial {
     // with the scale-up that followed (ordinals >= 2 of the old row set).
     let converge = Instant::now();
     loop {
-        let all = admin_other.instances("roll", "web").await.unwrap_or_default();
+        let all = admin_other
+            .instances("roll", "web")
+            .await
+            .unwrap_or_default();
         let ready = all.iter().filter(|i| i.is_ready()).count();
         let running = world.running_of("roll/web/");
         if ready == 6
@@ -640,7 +689,9 @@ async fn trial014(seed: u64) -> Trial {
         if converge.elapsed() > Duration::from_secs(120) {
             v.push(format!(
                 "no convergence in 120 s: instances={:?} running={}",
-                all.iter().map(|i| (i.name.clone(), i.status.clone())).collect::<Vec<_>>(),
+                all.iter()
+                    .map(|i| (i.name.clone(), i.status.clone()))
+                    .collect::<Vec<_>>(),
                 running.len()
             ));
             break;
@@ -650,8 +701,16 @@ async fn trial014(seed: u64) -> Trial {
     let _ = t_ack;
     stop.store(true, Ordering::Relaxed);
     let s = sampler.join().unwrap();
-    chk!(v, s.violations.is_empty(), "bound violated: {:?}", s.violations);
-    let eff = stale_results.iter().filter(|r| r.contains("EFFECTIVE")).count();
+    chk!(
+        v,
+        s.violations.is_empty(),
+        "bound violated: {:?}",
+        s.violations
+    );
+    let eff = stale_results
+        .iter()
+        .filter(|r| r.contains("EFFECTIVE"))
+        .count();
     let info = format!(
         "samples={} max_rows={} max_doubled={} stale_injected={} stale_effective={eff} stale={:?} surging_ordinal={surging}",
         s.samples,
@@ -691,7 +750,10 @@ async fn trial019(seed: u64) -> Trial {
     let mut c = boot(209 + (seed % par) as u8, 5).await;
     let world = c.world.clone();
     let admin = c.admin_of(0);
-    admin.set_secret("rot-key", &format!("s{seed}-initial")).await.unwrap();
+    admin
+        .set_secret("rot-key", &format!("s{seed}-initial"))
+        .await
+        .unwrap();
     admin
         .apply(
             &blueprint(
@@ -742,11 +804,15 @@ async fn trial019(seed: u64) -> Trial {
                             )
                             .await
                         {
-                            Ok(v) => return (v["version"].as_u64().expect("version in reply"), tries),
+                            Ok(v) => {
+                                return (v["version"].as_u64().expect("version in reply"), tries);
+                            }
                             Err(_) if tries < 600 => {
                                 tokio::time::sleep(Duration::from_millis(20)).await
                             }
-                            Err(e) => panic!("seed {seed}: rotation failed after {tries} tries: {e}"),
+                            Err(e) => {
+                                panic!("seed {seed}: rotation failed after {tries} tries: {e}")
+                            }
                         }
                     }
                 };
@@ -757,10 +823,20 @@ async fn trial019(seed: u64) -> Trial {
                         send(endpoint.clone(), value.clone(), key.clone()),
                         send(endpoint2.clone(), value.clone(), key.clone())
                     );
-                    got.push(Rot { value, versions: vec![v1, v2], first_attempt_ok: t1 == 1 && t2 == 1, dup: true });
+                    got.push(Rot {
+                        value,
+                        versions: vec![v1, v2],
+                        first_attempt_ok: t1 == 1 && t2 == 1,
+                        dup: true,
+                    });
                 } else {
                     let (v1, t1) = send(endpoint.clone(), value.clone(), key.clone()).await;
-                    got.push(Rot { value, versions: vec![v1], first_attempt_ok: t1 == 1, dup: false });
+                    got.push(Rot {
+                        value,
+                        versions: vec![v1],
+                        first_attempt_ok: t1 == 1,
+                        dup: false,
+                    });
                 }
             }
             got
@@ -785,7 +861,11 @@ async fn trial019(seed: u64) -> Trial {
     }
     tokio::time::sleep(Duration::from_millis(rng.below(1500))).await;
     c.heal(old_leader);
-    chk!(v, changed, "no new leader observed after cutting the leader off");
+    chk!(
+        v,
+        changed,
+        "no new leader observed after cutting the leader off"
+    );
     let mut rots: Vec<Rot> = Vec::new();
     for t in tasks {
         match t.await {
@@ -795,7 +875,12 @@ async fn trial019(seed: u64) -> Trial {
     }
     let acked = Instant::now();
     let total = (CLIENTS * ROTATIONS) as u64;
-    chk!(v, rots.len() as u64 == total, "{} rotations answered of {total}", rots.len());
+    chk!(
+        v,
+        rots.len() as u64 == total,
+        "{} rotations answered of {total}",
+        rots.len()
+    );
     // Committed state, on every voter, once they have caught up: the version is base plus one
     // per distinct key (a duplicate or a retry never commits twice, none is lost).
     let mut stored = Vec::new();
@@ -804,14 +889,24 @@ async fn trial019(seed: u64) -> Trial {
         stored.clear();
         for i in 0..3 {
             let a = c.admin_of(i);
-            stored.push(a.get("/v1/secrets/rot-key").await.map(|x| x["version"].as_u64().unwrap_or(0)).unwrap_or(0));
+            stored.push(
+                a.get("/v1/secrets/rot-key")
+                    .await
+                    .map(|x| x["version"].as_u64().unwrap_or(0))
+                    .unwrap_or(0),
+            );
         }
         if stored.iter().all(|s| *s == base + total) {
             break;
         }
         tokio::time::sleep(Duration::from_millis(100)).await;
     }
-    chk!(v, stored.iter().all(|s| *s == base + total), "stored versions on the voters {stored:?}, expected {}", base + total);
+    chk!(
+        v,
+        stored.iter().all(|s| *s == base + total),
+        "stored versions on the voters {stored:?}, expected {}",
+        base + total
+    );
     // Answers of calls that were the only call of their rotation (no duplicate, no retry)
     // are the committed versions: distinct, contiguous with nothing else claiming them.
     let firsts: Vec<(u64, &str)> = rots
@@ -822,21 +917,32 @@ async fn trial019(seed: u64) -> Trial {
     let mut seen = std::collections::BTreeMap::new();
     for (ver, val) in &firsts {
         if let Some(prev) = seen.insert(*ver, *val) {
-            v.push(format!("two single-call rotations answered version {ver}: {prev} and {val}"));
+            v.push(format!(
+                "two single-call rotations answered version {ver}: {prev} and {val}"
+            ));
         }
     }
     chk!(
         v,
-        firsts.iter().all(|(ver, _)| *ver > base && *ver <= base + total),
+        firsts
+            .iter()
+            .all(|(ver, _)| *ver > base && *ver <= base + total),
         "a single-call rotation answered a version outside the committed range"
     );
     // Anomalies of the answers to duplicated or retried calls (observation).
     let dup_pairs = rots.iter().filter(|r| r.dup).count();
-    let dup_differ = rots.iter().filter(|r| r.dup && r.versions[0] != r.versions[1]).count();
+    let dup_differ = rots
+        .iter()
+        .filter(|r| r.dup && r.versions[0] != r.versions[1])
+        .count();
     let retried = rots.iter().filter(|r| !r.first_attempt_ok).count();
     let mut all_answers: std::collections::BTreeMap<u64, u32> = Default::default();
     for r in &rots {
-        let ver = if r.dup { *r.versions.iter().min().unwrap() } else { r.versions[0] };
+        let ver = if r.dup {
+            *r.versions.iter().min().unwrap()
+        } else {
+            r.versions[0]
+        };
         *all_answers.entry(ver).or_default() += 1;
     }
     let shared = all_answers.values().filter(|n| **n > 1).count();
@@ -854,16 +960,30 @@ async fn trial019(seed: u64) -> Trial {
     let mut final_seen = String::new();
     while start.elapsed() < bound {
         let running = world.running_of("rot/web/");
-        let ready = admin.ready_instances("rot", "web").await.unwrap_or_default();
-        let envs: Vec<_> = running.iter().map(|x| x.spec.env.get("ROT").cloned().unwrap_or_default()).collect();
-        if running.len() == 3 && ready.len() == 3 && envs.iter().all(|e| *e == envs[0]) && candidates.contains(&envs[0]) {
+        let ready = admin
+            .ready_instances("rot", "web")
+            .await
+            .unwrap_or_default();
+        let envs: Vec<_> = running
+            .iter()
+            .map(|x| x.spec.env.get("ROT").cloned().unwrap_or_default())
+            .collect();
+        if running.len() == 3
+            && ready.len() == 3
+            && envs.iter().all(|e| *e == envs[0])
+            && candidates.contains(&envs[0])
+        {
             conv = Some(acked.elapsed());
             final_seen = envs[0].clone();
             break;
         }
         tokio::time::sleep(Duration::from_millis(100)).await;
     }
-    chk!(v, conv.is_some(), "instances not all on the highest version's value within {bound:?} (candidates {candidates:?})");
+    chk!(
+        v,
+        conv.is_some(),
+        "instances not all on the highest version's value within {bound:?} (candidates {candidates:?})"
+    );
     let info = format!(
         "rotations={total} stored={stored:?} single_call_distinct={} dup_pairs={dup_pairs} dup_pairs_answers_differ={dup_differ} retried_after_error={retried} answered_versions_distinct={distinct} answered_versions_shared={shared} leader_changed={changed} final_value={final_seen} converged_after_last_ack_ms={}",
         firsts.len(),
@@ -901,7 +1021,10 @@ where
     Err(format!("{what}: gave up: {last}"))
 }
 
-fn quota_sample(paths: Vec<std::path::PathBuf>, stop: Arc<AtomicBool>) -> (u64, i64, i64, Vec<String>) {
+fn quota_sample(
+    paths: Vec<std::path::PathBuf>,
+    stop: Arc<AtomicBool>,
+) -> (u64, i64, i64, Vec<String>) {
     let conns: Vec<_> = paths.iter().filter_map(|p| db::open(p).ok()).collect();
     let (mut n, mut max_cpu, mut max_rows, mut viol) = (0u64, 0i64, 0i64, Vec::new());
     while !stop.load(Ordering::Relaxed) {
@@ -970,7 +1093,10 @@ async fn trial008(seed: u64) -> Trial {
         let a = admins[(lead + 2) % 3].clone();
         let d = doc("img/p:2", 6);
         tokio::spawn(async move {
-            retry_write("roll", || a.call("PUT", "/v1/blueprint", Some(d.clone()), &[])).await
+            retry_write("roll", || {
+                a.call("PUT", "/v1/blueprint", Some(d.clone()), &[])
+            })
+            .await
         })
     };
     tokio::time::sleep(Duration::from_millis(200 + rng.below(200))).await;
@@ -1036,10 +1162,18 @@ async fn trial008(seed: u64) -> Trial {
     tokio::time::sleep(Duration::from_secs(2)).await;
     stop.store(true, Ordering::Relaxed);
     let (n, max_cpu, max_rows, viol) = sampler.join().unwrap();
-    chk!(v, viol.is_empty(), "quota exceeded in committed rows: {viol:?}");
+    chk!(
+        v,
+        viol.is_empty(),
+        "quota exceeded in committed rows: {viol:?}"
+    );
     let l = a.instances("q", "p").await.unwrap_or_default();
     let pending2 = l.iter().filter(|i| i.status == "Pending").count();
-    chk!(v, held == 4 && pending == 2 && pending2 == 2, "final held={held} pending={pending}/{pending2}");
+    chk!(
+        v,
+        held == 4 && pending == 2 && pending2 == 2,
+        "final held={held} pending={pending}/{pending2}"
+    );
     let caps: Vec<_> = a
         .events(0, &["capacity.required"])
         .await
@@ -1047,7 +1181,12 @@ async fn trial008(seed: u64) -> Trial {
         .into_iter()
         .filter(|e| e.data.to_string().contains("q/p"))
         .collect();
-    chk!(v, caps.is_empty(), "{} capacity.required events name q/p", caps.len());
+    chk!(
+        v,
+        caps.is_empty(),
+        "{} capacity.required events name q/p",
+        caps.len()
+    );
     let reqs = a
         .list_all("/v1/autoscaling/requests")
         .await
@@ -1087,7 +1226,10 @@ async fn trial029(seed: u64) -> Trial {
     for i in 0..5 {
         if !members.contains(&i) {
             admin
-                .post(&format!("/v1/machines/{}:cordon", c.nodes[i].id()), Value::Null)
+                .post(
+                    &format!("/v1/machines/{}:cordon", c.nodes[i].id()),
+                    Value::Null,
+                )
                 .await
                 .unwrap();
         }
@@ -1135,14 +1277,23 @@ async fn trial029(seed: u64) -> Trial {
         .iter()
         .find(|x| x.alloc().is_some_and(|a| a.contains(&id)))
         .map(|x| x.machine);
-    chk!(v, host.is_some_and(|h| members.contains(&h)), "attempt not on a member: {host:?}");
+    chk!(
+        v,
+        host.is_some_and(|h| members.contains(&h)),
+        "attempt not on a member: {host:?}"
+    );
     let host = host.unwrap_or(members[0]);
     let hid = c.nodes[host].id();
     let ldb = c.nodes[leader].cfg.state_db();
     let like = format!("ft/slow.{id}%");
     chk!(
         v,
-        qn(&ldb, &format!("SELECT count(*) FROM allocation WHERE instance LIKE '{like}' AND state='active'")) == 1,
+        qn(
+            &ldb,
+            &format!(
+                "SELECT count(*) FROM allocation WHERE instance LIKE '{like}' AND state='active'"
+            )
+        ) == 1,
         "precondition: the attempt has no allocation row ({run0})"
     );
     let alloc_name = world
@@ -1170,9 +1321,17 @@ async fn trial029(seed: u64) -> Trial {
         if !reach && flag_at.is_none() {
             flag_at = Some(t);
         }
-        let run = admin.get(&format!("{base}/{id}")).await.unwrap_or(Value::Null);
+        let run = admin
+            .get(&format!("{base}/{id}"))
+            .await
+            .unwrap_or(Value::Null);
         let state = run["state"].as_str().unwrap_or("").to_string();
-        let listed = qn(&ldb, &format!("SELECT count(*) FROM allocation WHERE instance LIKE '{like}' AND generation >= 0 AND state='active'")) >= 1;
+        let listed = qn(
+            &ldb,
+            &format!(
+                "SELECT count(*) FROM allocation WHERE instance LIKE '{like}' AND generation >= 0 AND state='active'"
+            ),
+        ) >= 1;
         if flag_at.is_some() && healed_at.is_none() {
             // The attempt is recorded `unknown` by the leader's job pass in the entry after the
             // flag's commit; samples before the first `unknown` measure that lag.
@@ -1218,15 +1377,38 @@ async fn trial029(seed: u64) -> Trial {
         tokio::time::sleep(Duration::from_millis(100)).await;
     }
     let started_to_flag = t_run.elapsed(); // coarse
-    let final_run = admin.get(&format!("{base}/{id}")).await.unwrap_or(Value::Null);
-    chk!(v, flag_at.is_some(), "the machine was never committed unreachable");
+    let final_run = admin
+        .get(&format!("{base}/{id}"))
+        .await
+        .unwrap_or(Value::Null);
+    chk!(
+        v,
+        flag_at.is_some(),
+        "the machine was never committed unreachable"
+    );
     let lag = first_unknown.zip(flag_at).map(|(u, f)| u.saturating_sub(f));
-    chk!(v, lag.is_some_and(|l| l <= Duration::from_secs(1)), "attempt recorded unknown {lag:?} after the flag (limit 1 s)");
-    chk!(v, unlisted == 0, "the attempt's allocation row was missing in {unlisted} samples: {bad_samples:?}");
-    chk!(v, samples > 0 && unknown_samples == samples, "unknown for {unknown_samples} of {samples} samples between the flag and the heal: {bad_samples:?}");
+    chk!(
+        v,
+        lag.is_some_and(|l| l <= Duration::from_secs(1)),
+        "attempt recorded unknown {lag:?} after the flag (limit 1 s)"
+    );
+    chk!(
+        v,
+        unlisted == 0,
+        "the attempt's allocation row was missing in {unlisted} samples: {bad_samples:?}"
+    );
+    chk!(
+        v,
+        samples > 0 && unknown_samples == samples,
+        "unknown for {unknown_samples} of {samples} samples between the flag and the heal: {bad_samples:?}"
+    );
     let gap = t_cut.duration_since(t_run);
     let expiry_rel_cut = timeout.saturating_sub(gap);
-    chk!(v, healed_at.is_some() && expiry_rel_cut < heal_at, "the timeout did not expire during the outage (expiry at cut+{expiry_rel_cut:?}, heal at cut+{heal_at:?})");
+    chk!(
+        v,
+        healed_at.is_some() && expiry_rel_cut < heal_at,
+        "the timeout did not expire during the outage (expiry at cut+{expiry_rel_cut:?}, heal at cut+{heal_at:?})"
+    );
     chk!(
         v,
         final_run["attempt"].as_u64() == Some(2) || final_run["state"] == "failed",
@@ -1337,7 +1519,10 @@ async fn capacity_cluster(id: u8) -> (Cluster, tokio::task::JoinHandle<()>, Sink
         }],
         apps: vec![App {
             name: "idm013".into(),
-            pods: vec![pod_for("fulfilled", "fulfilled"), pod_for("failed", "unavailable")],
+            pods: vec![
+                pod_for("fulfilled", "fulfilled"),
+                pod_for("failed", "unavailable"),
+            ],
             ..Default::default()
         }],
         ..Default::default()
@@ -1377,20 +1562,44 @@ async fn trial013(seed: u64) -> Trial {
     let leader = c.leader().await;
     let admin = c.admin_of(leader);
     let (ful, fai, token) = two_requests(&deliveries).await;
-    admin.post("/v1/autoscaling/pool:pause", Value::Null).await.unwrap();
+    admin
+        .post("/v1/autoscaling/pool:pause", Value::Null)
+        .await
+        .unwrap();
     let a0 = c.admin_of((leader + 1) % 3);
     let get = |a: &Admin, id: &str| {
         let (a, id) = (a.clone(), id.to_string());
-        async move { a.get(&format!("/v1/autoscaling/requests/{id}")).await.unwrap() }
+        async move {
+            a.get(&format!("/v1/autoscaling/requests/{id}"))
+                .await
+                .unwrap()
+        }
     };
-    let n_req0 = admin.list_all("/v1/autoscaling/requests").await.unwrap().len();
+    let n_req0 = admin
+        .list_all("/v1/autoscaling/requests")
+        .await
+        .unwrap()
+        .len();
     // Request A: ack twice (second through another machine).
     let r1 = admin.post(&route(&fai, "acknowledge"), Value::Null).await;
     let ev_a1 = capacity_events(&admin).await.len();
     let r2 = a0.post(&route(&fai, "acknowledge"), Value::Null).await;
     chk!(v, r1.is_ok() && r2.is_ok(), "ack answers {r1:?} {r2:?}");
-    chk!(v, capacity_events(&admin).await.len() == ev_a1, "the repeated acknowledge committed an event");
-    chk!(v, admin.list_all("/v1/autoscaling/requests").await.unwrap().len() == n_req0, "the repeated acknowledge changed the requests in flight");
+    chk!(
+        v,
+        capacity_events(&admin).await.len() == ev_a1,
+        "the repeated acknowledge committed an event"
+    );
+    chk!(
+        v,
+        admin
+            .list_all("/v1/autoscaling/requests")
+            .await
+            .unwrap()
+            .len()
+            == n_req0,
+        "the repeated acknowledge changed the requests in flight"
+    );
     let s_ack = get(&admin, &fai).await;
     chk!(v, s_ack["state"] == "acknowledged", "after ack: {s_ack}");
     let ev_ack = capacity_events(&admin).await.len();
@@ -1404,12 +1613,27 @@ async fn trial013(seed: u64) -> Trial {
         a0.call("POST", &fail_route, Some(body.clone()), &hdr)
     );
     let dup_ok = f1.is_ok() as u8 + f2.is_ok() as u8;
-    let dup_conflict = (code(&f1) == Some(ErrorCode::Conflict)) as u8 + (code(&f2) == Some(ErrorCode::Conflict)) as u8;
-    chk!(v, dup_ok >= 1 && dup_ok + dup_conflict == 2, "duplicated fail answers: {f1:?} / {f2:?}");
+    let dup_conflict = (code(&f1) == Some(ErrorCode::Conflict)) as u8
+        + (code(&f2) == Some(ErrorCode::Conflict)) as u8;
+    chk!(
+        v,
+        dup_ok >= 1 && dup_ok + dup_conflict == 2,
+        "duplicated fail answers: {f1:?} / {f2:?}"
+    );
     let s_fail = get(&admin, &fai).await;
-    chk!(v, s_fail["state"] == "failed" && s_fail["reason"] == "first reason", "after fail: {s_fail}");
+    chk!(
+        v,
+        s_fail["state"] == "failed" && s_fail["reason"] == "first reason",
+        "after fail: {s_fail}"
+    );
     let ev_fail = capacity_events(&admin).await;
-    chk!(v, ev_fail.len() == ev_ack + 1, "capacity events {} -> {}", ev_ack, ev_fail.len());
+    chk!(
+        v,
+        ev_fail.len() == ev_ack + 1,
+        "capacity events {} -> {}",
+        ev_ack,
+        ev_fail.len()
+    );
     // Leader change between the two calls; repeats through the new leader and a third machine.
     c.kill(leader).await;
     let nl = c.leader().await;
@@ -1418,8 +1642,14 @@ async fn trial013(seed: u64) -> Trial {
     let other = (0..3).find(|i| *i != leader && *i != nl).unwrap();
     let oadmin = c.admin_of(other);
     // The duplicated call again (same key) after the failover: replay or conflict, never a change.
-    let dup3 = nadmin.call("POST", &fail_route, Some(body.clone()), &hdr).await;
-    chk!(v, dup3.is_ok() || code(&dup3) == Some(ErrorCode::Conflict), "duplicate after failover: {dup3:?}");
+    let dup3 = nadmin
+        .call("POST", &fail_route, Some(body.clone()), &hdr)
+        .await;
+    chk!(
+        v,
+        dup3.is_ok() || code(&dup3) == Some(ErrorCode::Conflict),
+        "duplicate after failover: {dup3:?}"
+    );
     for (who, act, b) in [
         (&nadmin, "fail", json!({"reason":"second reason"})),
         (&oadmin, "fail", json!({"reason":"third reason"})),
@@ -1427,39 +1657,90 @@ async fn trial013(seed: u64) -> Trial {
         (&nadmin, "acknowledge", Value::Null),
     ] {
         let res = who.post(&route(&fai, act), b).await;
-        chk!(v, code(&res) == Some(ErrorCode::Conflict), "{act} on failed: {res:?}");
+        chk!(
+            v,
+            code(&res) == Some(ErrorCode::Conflict),
+            "{act} on failed: {res:?}"
+        );
     }
-    chk!(v, capacity_events(&nadmin).await.len() == ev_fail.len(), "repeats on the failed request committed capacity events");
-    chk!(v, nadmin.list_all("/v1/autoscaling/requests").await.unwrap().len() == n_req0, "repeats on the failed request changed the requests in flight");
+    chk!(
+        v,
+        capacity_events(&nadmin).await.len() == ev_fail.len(),
+        "repeats on the failed request committed capacity events"
+    );
+    chk!(
+        v,
+        nadmin
+            .list_all("/v1/autoscaling/requests")
+            .await
+            .unwrap()
+            .len()
+            == n_req0,
+        "repeats on the failed request changed the requests in flight"
+    );
     let still = get(&nadmin, &fai).await;
-    chk!(v, still["state"] == "failed" && still["reason"] == "first reason", "failed request changed: {still}");
+    chk!(
+        v,
+        still["state"] == "failed" && still["reason"] == "first reason",
+        "failed request changed: {still}"
+    );
     // Request B: acknowledge, fulfilled by a join, then ack and fail repeats conflict.
-    nadmin.post(&route(&ful, "acknowledge"), Value::Null).await.unwrap();
+    nadmin
+        .post(&route(&ful, "acknowledge"), Value::Null)
+        .await
+        .unwrap();
     let machine = c.try_join(3, nl, &token).await.unwrap();
     c.restart(3).await;
     c.wait_joined(machine).await;
     wait_until(LONG, "request fulfilled", || async {
-        let r = nadmin.get(&format!("/v1/autoscaling/requests/{ful}")).await.ok()?;
+        let r = nadmin
+            .get(&format!("/v1/autoscaling/requests/{ful}"))
+            .await
+            .ok()?;
         (r["state"] == "fulfilled").then_some(r)
     })
     .await;
     let fulfilled = get(&nadmin, &ful).await;
     let ev0 = capacity_events(&nadmin).await.len();
     let list0 = nadmin.list_all("/v1/autoscaling/requests").await.unwrap();
-    for (act, b) in [("acknowledge", Value::Null), ("fail", json!({"reason":"late"}))] {
+    for (act, b) in [
+        ("acknowledge", Value::Null),
+        ("fail", json!({"reason":"late"})),
+    ] {
         for who in [&nadmin, &oadmin] {
             let res = who.post(&route(&ful, act), b.clone()).await;
-            chk!(v, code(&res) == Some(ErrorCode::Conflict), "{act} on fulfilled: {res:?}");
+            chk!(
+                v,
+                code(&res) == Some(ErrorCode::Conflict),
+                "{act} on fulfilled: {res:?}"
+            );
         }
     }
-    chk!(v, get(&nadmin, &ful).await == fulfilled, "fulfilled request changed");
-    chk!(v, capacity_events(&nadmin).await.len() == ev0, "events grew on repeats after fulfilled");
+    chk!(
+        v,
+        get(&nadmin, &ful).await == fulfilled,
+        "fulfilled request changed"
+    );
+    chk!(
+        v,
+        capacity_events(&nadmin).await.len() == ev0,
+        "events grew on repeats after fulfilled"
+    );
     let list1 = nadmin.list_all("/v1/autoscaling/requests").await.unwrap();
     chk!(v, list1 == list0, "requests.list changed by the repeats");
-    chk!(v, n_req0 == 2 && list1.len() == 2, "requests in flight {n_req0} -> {}", list1.len());
+    chk!(
+        v,
+        n_req0 == 2 && list1.len() == 2,
+        "requests in flight {n_req0} -> {}",
+        list1.len()
+    );
     let info = format!(
         "dup_fail_ok={dup_ok} dup_fail_conflict={dup_conflict} dup_after_failover={} events_total={}",
-        if dup3.is_ok() { "replayed".to_string() } else { format!("{:?}", code(&dup3)) },
+        if dup3.is_ok() {
+            "replayed".to_string()
+        } else {
+            format!("{:?}", code(&dup3))
+        },
         ev0
     );
     handler.abort();
@@ -1481,22 +1762,35 @@ async fn trial013_expired(seed: u64) -> Trial {
     let leader = c.leader().await;
     let admin = c.admin_of(leader);
     let (ful, fai, _token) = two_requests(&deliveries).await;
-    admin.post("/v1/autoscaling/pool:pause", Value::Null).await.unwrap();
+    admin
+        .post("/v1/autoscaling/pool:pause", Value::Null)
+        .await
+        .unwrap();
     let t0 = Instant::now();
     // Not touched until both pass their deadline (the pod machines never join).
     let state = |a: Admin, id: String| async move {
-        a.get(&format!("/v1/autoscaling/requests/{id}")).await.ok().map(|r| r["state"].as_str().unwrap_or("").to_string())
+        a.get(&format!("/v1/autoscaling/requests/{id}"))
+            .await
+            .ok()
+            .map(|r| r["state"].as_str().unwrap_or("").to_string())
     };
     let mut expired_at = None;
     while t0.elapsed() < Duration::from_secs(12 * 60) {
-        let (a, b) = (state(admin.clone(), ful.clone()).await, state(admin.clone(), fai.clone()).await);
+        let (a, b) = (
+            state(admin.clone(), ful.clone()).await,
+            state(admin.clone(), fai.clone()).await,
+        );
         if a.as_deref() == Some("expired") && b.as_deref() == Some("expired") {
             expired_at = Some(t0.elapsed());
             break;
         }
         tokio::time::sleep(Duration::from_secs(2)).await;
     }
-    chk!(v, expired_at.is_some(), "requests not `expired` within 12 min");
+    chk!(
+        v,
+        expired_at.is_some(),
+        "requests not `expired` within 12 min"
+    );
     let a1 = c.admin_of((leader + 1) % 3);
     let a2 = c.admin_of((leader + 2) % 3);
     let ev0 = capacity_events(&admin).await.len();
@@ -1509,22 +1803,46 @@ async fn trial013_expired(seed: u64) -> Trial {
             (&a2, "acknowledge", Value::Null),
         ] {
             let res = who.post(&route(id, act), b).await;
-            chk!(v, code(&res) == Some(ErrorCode::Conflict), "{act} on expired {id}: {res:?}");
+            chk!(
+                v,
+                code(&res) == Some(ErrorCode::Conflict),
+                "{act} on expired {id}: {res:?}"
+            );
         }
-        let r = admin.get(&format!("/v1/autoscaling/requests/{id}")).await.unwrap();
+        let r = admin
+            .get(&format!("/v1/autoscaling/requests/{id}"))
+            .await
+            .unwrap();
         chk!(v, r["state"] == "expired", "expired request changed: {r}");
     }
-    chk!(v, capacity_events(&admin).await.len() == ev0, "events grew on repeats after expired");
-    chk!(v, admin.list_all("/v1/autoscaling/requests").await.unwrap() == list0, "requests.list changed");
+    chk!(
+        v,
+        capacity_events(&admin).await.len() == ev0,
+        "events grew on repeats after expired"
+    );
+    chk!(
+        v,
+        admin.list_all("/v1/autoscaling/requests").await.unwrap() == list0,
+        "requests.list changed"
+    );
     // And a leader change between the calls.
     c.kill(leader).await;
     let nl = c.leader().await;
     let n = c.admin_of(nl);
     for act in ["acknowledge", "fail"] {
-        let res = n.post(&route(&ful, act), json!({"reason": "after failover"})).await;
-        chk!(v, code(&res) == Some(ErrorCode::Conflict), "{act} on expired after failover: {res:?}");
+        let res = n
+            .post(&route(&ful, act), json!({"reason": "after failover"}))
+            .await;
+        chk!(
+            v,
+            code(&res) == Some(ErrorCode::Conflict),
+            "{act} on expired after failover: {res:?}"
+        );
     }
-    let info = format!("expired_at_s={:.0}", expired_at.map(|d| d.as_secs_f32()).unwrap_or(-1.0));
+    let info = format!(
+        "expired_at_s={:.0}",
+        expired_at.map(|d| d.as_secs_f32()).unwrap_or(-1.0)
+    );
     handler.abort();
     c.shutdown_all().await;
     (seed, v, info)
@@ -1545,7 +1863,8 @@ async fn trial101(seed: u64) -> Trial {
     let mut c = boot(230 + (seed % par) as u8, 3).await;
     let leader = c.leader().await;
     let admin = c.admin_of(leader);
-    c.world.exit_after("fixtures/quick", 0, Duration::from_millis(100));
+    c.world
+        .exit_after("fixtures/quick", 0, Duration::from_millis(100));
     admin
         .apply(
             &Blueprint {
@@ -1581,7 +1900,9 @@ async fn trial101(seed: u64) -> Trial {
         .unwrap();
     let base = "/v1/apps/c101";
     let t = Instant::now();
-    let r = admin.post(&format!("{base}/crons/annual:run"), json!({})).await;
+    let r = admin
+        .post(&format!("{base}/crons/annual:run"), json!({}))
+        .await;
     let ms = t.elapsed().as_millis();
     chk!(v, r.is_ok() && ms < 1000, "annual run: {r:?} in {ms} ms");
     if let Ok(r) = &r {
@@ -1592,8 +1913,15 @@ async fn trial101(seed: u64) -> Trial {
         })
         .await;
         let _ = done;
-        let hist = admin.list_all(&format!("{base}/crons/annual/history")).await.unwrap_or_default();
-        chk!(v, hist.len() == 1 && hist[0]["run"] == id, "annual history {hist:?}");
+        let hist = admin
+            .list_all(&format!("{base}/crons/annual/history"))
+            .await
+            .unwrap_or_default();
+        chk!(
+            v,
+            hist.len() == 1 && hist[0]["run"] == id,
+            "annual history {hist:?}"
+        );
     }
     // Minute cron: run at second 30.
     wait_until(Duration::from_secs(80), "second 30", || async {
@@ -1602,14 +1930,28 @@ async fn trial101(seed: u64) -> Trial {
     .await;
     let minute_start = now_ms() / 60_000 * 60_000;
     let t = Instant::now();
-    let r = admin.post(&format!("{base}/crons/minute:run"), json!({})).await;
+    let r = admin
+        .post(&format!("{base}/crons/minute:run"), json!({}))
+        .await;
     let run_ms = t.elapsed().as_millis();
-    chk!(v, r.is_ok() && run_ms < 1000, "minute run: {r:?} in {run_ms} ms");
-    let mid = r.as_ref().ok().and_then(|r| r["id"].as_str()).unwrap_or("").to_string();
+    chk!(
+        v,
+        r.is_ok() && run_ms < 1000,
+        "minute run: {r:?} in {run_ms} ms"
+    );
+    let mid = r
+        .as_ref()
+        .ok()
+        .and_then(|r| r["id"].as_str())
+        .unwrap_or("")
+        .to_string();
     let next = minute_start + 60_000;
     let wait = (next + 5_000 + 100 - now_ms()).max(0) as u64;
     tokio::time::sleep(Duration::from_millis(wait)).await;
-    let hist = admin.list_all(&format!("{base}/crons/minute/history")).await.unwrap_or_default();
+    let hist = admin
+        .list_all(&format!("{base}/crons/minute/history"))
+        .await
+        .unwrap_or_default();
     let in_minute: Vec<_> = hist
         .iter()
         .filter(|h| {
@@ -1620,13 +1962,20 @@ async fn trial101(seed: u64) -> Trial {
     chk!(v, in_minute.len() == 2, "history in the minute: {hist:?}");
     let manual: Vec<_> = in_minute.iter().filter(|h| h["manual"] == true).collect();
     let occ: Vec<_> = in_minute.iter().filter(|h| h["manual"] != true).collect();
-    chk!(v, manual.len() == 1 && manual[0]["run"] == mid.as_str(), "manual entry {manual:?}");
+    chk!(
+        v,
+        manual.len() == 1 && manual[0]["run"] == mid.as_str(),
+        "manual entry {manual:?}"
+    );
     chk!(
         v,
         occ.len() == 1 && occ[0]["scheduled_at"] == next && occ[0]["run"].is_string(),
         "next occurrence not started: {occ:?}"
     );
-    let info = format!("annual_run_ms={ms} minute_run_ms={run_ms} history_in_minute={}", in_minute.len());
+    let info = format!(
+        "annual_run_ms={ms} minute_run_ms={run_ms} history_in_minute={}",
+        in_minute.len()
+    );
     c.shutdown_all().await;
     (seed, v, info)
 }
@@ -1646,11 +1995,19 @@ async fn trial019_leave(seed: u64) -> Trial {
     let leader = c.leader().await;
     let admin = c.admin_of(leader);
     let voters = c.voters().await;
-    let member = (0..4).find(|i| !voters.contains(&c.nodes[*i].id())).unwrap();
+    let member = (0..4)
+        .find(|i| !voters.contains(&c.nodes[*i].id()))
+        .unwrap();
     let mid = c.nodes[member].id();
     for i in 0..4 {
         if i != member {
-            admin.post(&format!("/v1/machines/{}:cordon", c.nodes[i].id()), Value::Null).await.unwrap();
+            admin
+                .post(
+                    &format!("/v1/machines/{}:cordon", c.nodes[i].id()),
+                    Value::Null,
+                )
+                .await
+                .unwrap();
         }
     }
     admin
@@ -1685,7 +2042,13 @@ async fn trial019_leave(seed: u64) -> Trial {
     .await;
     for i in 0..4 {
         if i != member {
-            admin.post(&format!("/v1/machines/{}:uncordon", c.nodes[i].id()), Value::Null).await.unwrap();
+            admin
+                .post(
+                    &format!("/v1/machines/{}:uncordon", c.nodes[i].id()),
+                    Value::Null,
+                )
+                .await
+                .unwrap();
         }
     }
     let on = c
@@ -1694,17 +2057,31 @@ async fn trial019_leave(seed: u64) -> Trial {
         .iter()
         .find(|x| x.alloc().is_some_and(|a| a.contains(&id)))
         .map(|x| x.machine);
-    chk!(v, on == Some(member), "attempt 1 on {on:?}, member {member}");
+    chk!(
+        v,
+        on == Some(member),
+        "attempt 1 on {on:?}, member {member}"
+    );
     let t0 = Instant::now();
-    admin.post(&format!("/v1/machines/{mid}:leave"), json!({})).await.unwrap();
+    admin
+        .post(&format!("/v1/machines/{mid}:leave"), json!({}))
+        .await
+        .unwrap();
     let (mut stop_at, mut second_at, mut removed_at) = (None, None, None);
     let mut second_on = None;
     let mut second_state = String::new();
     while t0.elapsed() < Duration::from_secs(12 * 60 + 30) {
         let t = t0.elapsed();
-        let run = admin.get(&format!("{base}/{id}")).await.unwrap_or(Value::Null);
+        let run = admin
+            .get(&format!("{base}/{id}"))
+            .await
+            .unwrap_or(Value::Null);
         if stop_at.is_none()
-            && !c.world.running().iter().any(|x| x.machine == member && x.alloc().is_some_and(|a| a.contains(&id)))
+            && !c
+                .world
+                .running()
+                .iter()
+                .any(|x| x.machine == member && x.alloc().is_some_and(|a| a.contains(&id)))
         {
             stop_at = Some(t);
         }
@@ -1727,15 +2104,33 @@ async fn trial019_leave(seed: u64) -> Trial {
         tokio::time::sleep(Duration::from_secs(1)).await;
     }
     let (lo, hi) = (Duration::from_secs(600), Duration::from_secs(690));
-    chk!(v, stop_at.is_some_and(|s| s >= lo && s <= hi), "attempt 1 stopped at {stop_at:?}, window 10m..11m30s");
     chk!(
         v,
-        second_at.zip(stop_at).is_some_and(|(s, st)| s <= st + Duration::from_secs(60)),
+        stop_at.is_some_and(|s| s >= lo && s <= hi),
+        "attempt 1 stopped at {stop_at:?}, window 10m..11m30s"
+    );
+    chk!(
+        v,
+        second_at
+            .zip(stop_at)
+            .is_some_and(|(s, st)| s <= st + Duration::from_secs(60)),
         "second attempt at {second_at:?} (stop {stop_at:?})"
     );
-    chk!(v, second_on.is_some_and(|m| m != member), "second attempt on {second_on:?}");
-    chk!(v, second_state.contains("\"attempt\":2") && !second_state.contains("failed"), "second attempt state {second_state}");
-    chk!(v, removed_at.is_some_and(|r| r <= Duration::from_secs(12 * 60)), "member removed at {removed_at:?}");
+    chk!(
+        v,
+        second_on.is_some_and(|m| m != member),
+        "second attempt on {second_on:?}"
+    );
+    chk!(
+        v,
+        second_state.contains("\"attempt\":2") && !second_state.contains("failed"),
+        "second attempt state {second_state}"
+    );
+    chk!(
+        v,
+        removed_at.is_some_and(|r| r <= Duration::from_secs(12 * 60)),
+        "member removed at {removed_at:?}"
+    );
     let info = format!(
         "stop_s={:.1} second_attempt_s={:.1} second_on_node={second_on:?} removed_s={:.1}",
         stop_at.map(|d| d.as_secs_f32()).unwrap_or(-1.0),
