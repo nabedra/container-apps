@@ -16,7 +16,7 @@ mod apply;
 mod blueprint;
 pub mod capacity;
 pub(crate) mod cell_events;
-mod cells;
+pub(crate) mod cells;
 mod db;
 mod dispatch;
 pub(crate) mod idle_episodes;
@@ -147,6 +147,7 @@ pub struct StateStore {
     job_volume_receipts: Arc<AtomicBool>,
     pod_restarts: Arc<AtomicBool>,
     cell_drain: Arc<AtomicBool>,
+    cell_transitions: Arc<AtomicBool>,
     scoped_roles: Arc<AtomicBool>,
     pagination_epoch: Arc<AtomicI64>,
     path: PathBuf,
@@ -170,6 +171,7 @@ impl StateStore {
         let job_volume_receipts = job_mounts::active(&conn)?;
         let pod_restarts = restart_receipts::active(&conn)?;
         let cell_drain = cells::active(&conn)?;
+        let cell_transitions = cells::transitions_active(&conn)?;
         let scoped_roles = db::scoped_roles_active(&conn)?;
         let pagination_epoch = db::meta_get(&conn, "admin_pagination_epoch")?;
         let read_conn = open_conn(path)?;
@@ -194,6 +196,7 @@ impl StateStore {
             job_volume_receipts: Arc::new(AtomicBool::new(job_volume_receipts)),
             pod_restarts: Arc::new(AtomicBool::new(pod_restarts)),
             cell_drain: Arc::new(AtomicBool::new(cell_drain)),
+            cell_transitions: Arc::new(AtomicBool::new(cell_transitions)),
             scoped_roles: Arc::new(AtomicBool::new(scoped_roles)),
             pagination_epoch: Arc::new(AtomicI64::new(pagination_epoch)),
             path: path.to_path_buf(),
@@ -353,6 +356,10 @@ impl StateStore {
                 self.cell_drain
                     .store(cells::active(&conn)?, Ordering::Release);
             }
+            if !self.cell_transitions_active() {
+                self.cell_transitions
+                    .store(cells::transitions_active(&conn)?, Ordering::Release);
+            }
             read_applied(&conn)?
         };
         self.applied.send_replace(idx);
@@ -405,6 +412,10 @@ impl StateStore {
 
     pub(crate) fn cell_drain_active(&self) -> bool {
         self.cell_drain.load(Ordering::Acquire)
+    }
+
+    pub(crate) fn cell_transitions_active(&self) -> bool {
+        self.cell_transitions.load(Ordering::Acquire)
     }
 
     pub(crate) fn scoped_roles_active(&self) -> bool {

@@ -486,6 +486,15 @@ impl RaftHandle {
                     net::POD_RESTARTS_VERSION,
                 ))
             }
+            Command::ActivateCellTransitions { membership_idx }
+                if !self.cell_transitions_active() =>
+            {
+                Some((
+                    *membership_idx,
+                    net::CELL_TRANSITIONS_HEADER,
+                    net::CELL_TRANSITIONS_VERSION,
+                ))
+            }
             _ => None,
         };
         let _membership = if let Some((expected, header, version)) = activation {
@@ -1029,6 +1038,7 @@ impl RaftHandle {
                     self.job_volume_receipts_active(),
                     self.pod_restarts_active(),
                     self.cell_drain_active(),
+                    self.cell_transitions_active(),
                     self.scoped_roles_active(),
                 )
                 .await
@@ -1195,6 +1205,19 @@ impl RaftHandle {
         self.inner.store.cell_drain_active()
     }
 
+    pub(crate) fn cell_transitions_active(&self) -> bool {
+        self.inner.store.cell_transitions_active()
+    }
+
+    async fn require_cell_transitions_peer(&self, addr: SocketAddr) -> Result<()> {
+        self.require_protocol_peer(
+            addr,
+            net::CELL_TRANSITIONS_HEADER,
+            net::CELL_TRANSITIONS_VERSION,
+        )
+        .await
+    }
+
     pub(crate) fn scoped_roles_active(&self) -> bool {
         self.inner.store.scoped_roles_active()
     }
@@ -1333,6 +1356,7 @@ impl RaftHandle {
             || !self.job_volume_receipts_active()
             || !self.pod_restarts_active()
             || !self.cell_drain_active()
+            || !self.cell_transitions_active()
             || !self.scoped_roles_active()
         {
             self.read_barrier().await?;
@@ -1375,6 +1399,9 @@ impl RaftHandle {
         }
         if self.cell_drain_active() {
             self.require_cell_drain_peer(addr).await?;
+        }
+        if self.cell_transitions_active() {
+            self.require_cell_transitions_peer(addr).await?;
         }
         if self.scoped_roles_active() {
             self.require_scoped_role_peer(addr).await?;
@@ -1422,6 +1449,7 @@ impl RaftHandle {
             || !self.job_volume_receipts_active()
             || !self.pod_restarts_active()
             || !self.cell_drain_active()
+            || !self.cell_transitions_active()
             || !self.scoped_roles_active()
         {
             self.read_barrier().await?;
@@ -1439,6 +1467,7 @@ impl RaftHandle {
             || self.job_volume_receipts_active()
             || self.pod_restarts_active()
             || self.cell_drain_active()
+            || self.cell_transitions_active()
             || self.scoped_roles_active()
         {
             let addr = self
@@ -1482,6 +1511,9 @@ impl RaftHandle {
             }
             if self.cell_drain_active() {
                 self.require_cell_drain_peer(addr).await?;
+            }
+            if self.cell_transitions_active() {
+                self.require_cell_transitions_peer(addr).await?;
             }
             if self.scoped_roles_active() {
                 self.require_scoped_role_peer(addr).await?;
@@ -1617,6 +1649,7 @@ impl RaftHandle {
                 | Command::ActivateVolumeReceipts { .. }
                 | Command::ActivateJobVolumeReceipts { .. }
                 | Command::ActivatePodRestarts { .. }
+                | Command::ActivateCellTransitions { .. }
                 | Command::RecordVolumeReceipt { .. } => {
                     return Err(Error::forbidden(
                         "worker receipts require the original enrolled peer",
@@ -1708,6 +1741,7 @@ fn proposal_commands(command: &Command) -> Result<&[Command]> {
             | Command::ActivateMachineIdle { .. }
             | Command::ActivateJobVolumeReceipts { .. }
             | Command::ActivatePodRestarts { .. }
+            | Command::ActivateCellTransitions { .. }
             | Command::ScalePodBounded { .. }
             | Command::DeleteResourceIfMatch { .. }
             | Command::WebhookProtocol {

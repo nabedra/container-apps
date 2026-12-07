@@ -168,6 +168,9 @@ fn dispatch(ctx: &Ctx<'_>, command: &Command) -> Response {
         Command::ActivatePodRestarts { membership_idx } => {
             super::restart_receipts::activate(ctx, *membership_idx)
         }
+        Command::ActivateCellTransitions { membership_idx } => {
+            super::cells::activate_transitions(ctx, *membership_idx)
+        }
         Command::RecordVolumeReceipt { machine, receipt } => {
             super::volume_receipts::record(ctx, *machine, receipt)
         }
@@ -408,6 +411,7 @@ fn batch(ctx: &Ctx<'_>, commands: &[Command]) -> Response {
                 | Command::ActivateMachineIdle { .. }
                 | Command::ActivateJobVolumeReceipts { .. }
                 | Command::ActivatePodRestarts { .. }
+                | Command::ActivateCellTransitions { .. }
                 | Command::WebhookProtocol {
                     action: WebhookCommand::Activate { .. }
                 }

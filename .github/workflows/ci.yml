@@ -68,6 +68,7 @@ on:
           - review-pod-restart-receipts
           - review-event-storage-live
           - review-app-event-multiset
+          - review-machine-event-multiset
           - review-suspicion-authority
           - review-cell-events
           - review-worker-start-receipts
@@ -518,6 +519,10 @@ jobs:
   review-app-event-multiset:
     if: inputs.suite == 'review-app-event-multiset'
     uses: ./.github/workflows/review-app-event-multiset.yml
+
+  review-machine-event-multiset:
+    if: inputs.suite == 'review-machine-event-multiset'
+    uses: ./.github/workflows/review-machine-event-multiset.yml
 
   review-suspicion-authority:
     if: inputs.suite == 'review-suspicion-authority'

@@ -6,6 +6,7 @@
 use super::ApiContext;
 use super::http::{self, ApiError, ApiResult, ConnInfo, ok, parse_body, query_map};
 use crate::error::Error;
+use crate::raft::net::{CELL_TRANSITIONS_HEADER, CELL_TRANSITIONS_VERSION};
 use crate::raft::net::{CONDITIONAL_DELETE_HEADER, CONDITIONAL_DELETE_VERSION};
 use crate::raft::net::{GUARDED_SCALE_HEADER, GUARDED_SCALE_VERSION};
 use crate::raft::net::{
@@ -474,6 +475,14 @@ async fn raft(
     {
         return Err(Error::unavailable("Raft peer lacks active pod restart receipts").into());
     }
+    if raft.cell_transitions_active()
+        && headers
+            .get(CELL_TRANSITIONS_HEADER)
+            .and_then(|v| v.to_str().ok())
+            != Some(CELL_TRANSITIONS_VERSION)
+    {
+        return Err(Error::unavailable("Raft peer lacks active cell transitions").into());
+    }
     let out = raft.handle_rpc(from, body).await?;
     let mut r = Response::new(Body::from(out));
     r.headers_mut().insert(
@@ -531,6 +540,10 @@ async fn raft(
     r.headers_mut().insert(
         CELL_DRAIN_HEADER,
         HeaderValue::from_static(CELL_DRAIN_VERSION),
+    );
+    r.headers_mut().insert(
+        CELL_TRANSITIONS_HEADER,
+        HeaderValue::from_static(CELL_TRANSITIONS_VERSION),
     );
     r.headers_mut().insert(
         SCOPED_ROLE_HEADER,
@@ -660,6 +673,10 @@ async fn webhook_protocol(State(_ctx): State<ApiContext>) -> ApiResult {
         response.headers_mut().insert(
             CELL_DRAIN_HEADER,
             HeaderValue::from_static(CELL_DRAIN_VERSION),
+        );
+        response.headers_mut().insert(
+            CELL_TRANSITIONS_HEADER,
+            HeaderValue::from_static(CELL_TRANSITIONS_VERSION),
         );
     }
     #[cfg(feature = "integration-faults")]

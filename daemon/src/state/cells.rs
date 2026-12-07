@@ -1,9 +1,13 @@
 //! Durable cell drain intent and protection against new allocation during drain.
 
 use super::{apply::Ctx, db};
-use crate::error::{Error, Result};
+use crate::error::{Error, ErrorCode, Result};
+use crate::leader::{LeaderContext, LeaderTask};
 use crate::types::*;
 use rusqlite::{Connection, OptionalExtension, params};
+use std::time::Duration;
+
+const TRANSITIONS: &str = "cell_transition_activation";
 
 pub(super) fn active(c: &Connection) -> Result<bool> {
     match db::meta_get(c, "cell_drain")? {
@@ -22,6 +26,26 @@ pub(super) fn activate(ctx: &Ctx<'_>, membership_idx: LogIndex) -> Response {
     }
     super::cell_events::seed_machine_drains(ctx)?;
     db::meta_set(ctx.c, "cell_drain", 1)?;
+    Ok(Outcome::Done)
+}
+
+pub(super) fn transitions_active(c: &Connection) -> Result<bool> {
+    match db::meta_get(c, TRANSITIONS)? {
+        0 => Ok(false),
+        1 if active(c)? => Ok(true),
+        _ => Err(Error::unavailable("unsupported cell transition activation")),
+    }
+}
+
+pub(super) fn activate_transitions(ctx: &Ctx<'_>, membership_idx: LogIndex) -> Response {
+    if transitions_active(ctx.c)? {
+        return Ok(Outcome::Ignored);
+    }
+    if ctx.membership_idx != Some(membership_idx) {
+        return Err(Error::conflict("Raft membership changed before activation"));
+    }
+    activate(ctx, membership_idx)?;
+    db::meta_set(ctx.c, TRANSITIONS, 1)?;
     Ok(Outcome::Done)
 }
 
@@ -118,6 +142,19 @@ pub(super) fn validate_snapshot(c: &Connection) -> Result<()> {
             "incompatible snapshot cell drain protocol",
         ));
     }
+    let transitions = c.query_row(
+        "SELECT COALESCE((SELECT value FROM snap.state_meta WHERE key = ?1), 0)",
+        [TRANSITIONS],
+        |r| r.get::<_, i64>(0),
+    )?;
+    if !matches!(transitions, 0 | 1)
+        || transitions == 1 && version != 1
+        || transitions == 0 && transitions_active(c)?
+    {
+        return Err(Error::unavailable(
+            "incompatible snapshot cell transition activation",
+        ));
+    }
     if version == 1
         && c.query_row(
             "SELECT COUNT(*) FROM snap.sqlite_master WHERE type = 'table'
@@ -129,4 +166,39 @@ pub(super) fn validate_snapshot(c: &Connection) -> Result<()> {
         return Err(Error::unavailable("snapshot lacks active cell drain state"));
     }
     Ok(())
+}
+
+pub(crate) struct ActivationTask;
+
+#[async_trait::async_trait]
+impl LeaderTask for ActivationTask {
+    fn name(&self) -> &'static str {
+        "cell-transition-activation"
+    }
+
+    fn interval(&self, _cfg: &crate::NodeConfig) -> Duration {
+        Duration::from_secs(3)
+    }
+
+    async fn tick(&mut self, ctx: &LeaderContext) -> Result<()> {
+        if ctx.raft.cell_transitions_active() {
+            return Ok(());
+        }
+        let Some(membership_idx) = ctx.raft.membership_index() else {
+            return Ok(());
+        };
+        match ctx
+            .propose(Command::ActivateCellTransitions { membership_idx })
+            .await
+        {
+            Ok(Ok(_)) => Ok(()),
+            Ok(Err(e)) | Err(e)
+                if matches!(e.code, ErrorCode::Conflict | ErrorCode::Unavailable) =>
+            {
+                tracing::debug!(error = %e, "cell transition activation deferred");
+                Ok(())
+            }
+            Ok(Err(e)) | Err(e) => Err(e),
+        }
+    }
 }

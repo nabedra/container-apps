@@ -374,6 +374,7 @@ pub async fn init(node: &crate::Node, opts: InitOptions) -> Result<InitResult> {
                 )
                 .await?;
             }
+            commit(&raft, Command::ActivateCellTransitions { membership_idx }).await?;
         } else if settings.is_some() {
             return Err(Error::unavailable("new Raft group has no membership index"));
         }

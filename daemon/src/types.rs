@@ -247,6 +247,9 @@ pub enum Command {
     ActivatePodRestarts {
         membership_idx: LogIndex,
     },
+    ActivateCellTransitions {
+        membership_idx: LogIndex,
+    },
     RecordVolumeReceipt {
         machine: MachineId,
         receipt: VolumeReceipt,
