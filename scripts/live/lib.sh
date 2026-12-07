@@ -26,6 +26,8 @@ ip_of() {
 	m3) printf '%s.13' "$LIVE_SUBNET_PREFIX" ;;
 	m4) printf '%s.14' "$LIVE_SUBNET_PREFIX" ;;
 	m5) printf '%s.15' "$LIVE_SUBNET_PREFIX" ;;
+	m6) printf '%s.16' "$LIVE_SUBNET_PREFIX" ;;
+	m7) printf '%s.17' "$LIVE_SUBNET_PREFIX" ;;
 	*) return 1 ;;
 	esac
 }

@@ -20,7 +20,7 @@ PORT = 7400
 
 
 class Daemon:
-    def __init__(self, host, ca):
+    def __init__(self, host, ca, event_types="pod.ready"):
         self.host = host
         self.context = ssl.create_default_context(cafile=ca)
         self.token = os.environ["NCA_PERF_ADMIN"]
@@ -29,9 +29,10 @@ class Daemon:
         self.events = queue.Queue()
         self.closing = threading.Event()
         self.connected = threading.Event()
-        self.watcher = threading.Thread(target=self.read_events, daemon=True)
-        self.watcher.start()
-        assert self.connected.wait(8), "event watch request was not opened"
+        if event_types:
+            self.watcher = threading.Thread(target=self.read_events, args=(event_types,), daemon=True)
+            self.watcher.start()
+            assert self.connected.wait(8), "event watch request was not accepted"
 
     def close(self):
         self.closing.set()
@@ -46,14 +47,14 @@ class Daemon:
             raise RuntimeError(f"{method} {route}: status={reply.status}")
         return json.loads(data)
 
-    def read_events(self):
+    def read_events(self, event_types):
         try:
             with closing(http.client.HTTPSConnection(self.host, PORT, context=self.context, timeout=25)) as conn:
-                conn.request("GET", "/v1/events?follow=1&cursor=0&types=pod.ready", headers=self.headers)
-                self.connected.set()
+                conn.request("GET", "/v1/events?follow=1&cursor=0&types=" + event_types, headers=self.headers)
                 response = conn.getresponse()
                 if response.status != 200:
                     raise RuntimeError(f"event watch: HTTP {response.status}")
+                self.connected.set()
                 while not self.closing.is_set():
                     line = response.readline()
                     received_at = time.monotonic()

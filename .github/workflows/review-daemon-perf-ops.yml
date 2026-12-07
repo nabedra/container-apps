@@ -1,0 +1,69 @@
+name: daemon performance operations
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  performance:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        include:
+          - {suite: bootstrap, nodes: 3}
+          - {suite: resources-leader, nodes: 3}
+          - {suite: resources-member, nodes: 4}
+          - {suite: resources-member, nodes: 6}
+          - {suite: wire, nodes: 5}
+          - {suite: wire, nodes: 7}
+          - {suite: suspicion, nodes: 5}
+          - {suite: suspicion, nodes: 7}
+          - {suite: reschedule, nodes: 4}
+          - {suite: reschedule, nodes: 6}
+    env:
+      PERF_NODES: ${{ matrix.nodes }}
+      PERF_SUITE: ${{ matrix.suite }}
+      PERF_ARTIFACTS: ${{ runner.temp }}/review-perf
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install pinned Rust
+        run: |
+          channel=$(sed -n 's/^channel *= *"\(.*\)"/\1/p' rust-toolchain.toml)
+          rustup toolchain install "$channel" --profile minimal
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: daemon
+      - name: Record environment and build release
+        working-directory: daemon
+        run: |
+          mkdir -p "$PERF_ARTIFACTS"
+          {
+            git rev-parse HEAD
+            rustc --version
+            bash ../scripts/testing/runner_resources.sh
+            docker --version
+            uname -r
+          } | tee "$PERF_ARTIFACTS/runner.log"
+          cargo build --locked --release
+          sudo modprobe -a vxlan br_netfilter
+          echo "NCA_BIN=$PWD/target/release/nca" >> "$GITHUB_ENV"
+      - name: Run isolated measurement
+        run: |
+          set -o pipefail
+          if [[ $PERF_SUITE == bootstrap ]]; then
+            timeout 1800 bash scripts/live/perf_bootstrap.sh
+          else
+            timeout 1800 bash scripts/live/perf_fleet.sh "$PERF_SUITE"
+          fi 2>&1 | tee "$PERF_ARTIFACTS/performance.log"
+      - name: Upload measurements
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: daemon-perf-${{ matrix.suite }}-${{ matrix.nodes }}
+          path: ${{ env.PERF_ARTIFACTS }}/
+          if-no-files-found: warn

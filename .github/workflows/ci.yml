@@ -26,6 +26,7 @@ on:
           - review-daemon-performance
           - review-daemon-perf-compare
           - review-daemon-perf-workloads
+          - review-daemon-perf-ops
           - review-daemon-contracts
           - review-event-deliveries
           - review-sdk
@@ -240,6 +241,10 @@ jobs:
     uses: ./.github/workflows/review-daemon-ops.yml
     with:
       wave: perf-workloads
+
+  review-daemon-perf-ops:
+    if: inputs.suite == 'review-daemon-perf-ops'
+    uses: ./.github/workflows/review-daemon-perf-ops.yml
 
   review-daemon-contracts:
     if: inputs.suite == 'review-daemon-contracts'

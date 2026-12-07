@@ -5,12 +5,20 @@ set -euo pipefail
 HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 WORK="$(cd "$HERE/../.." && pwd)/target/live/perf"
 MODE=${1:?supply api or webhook}
-case "$MODE" in api|webhook|api-compare|startup|scale|rollout) ;; *) exit 2 ;; esac
+case "$MODE" in
+    api|webhook|api-compare|startup|scale|rollout|resources-leader|resources-member|wire|suspicion|reschedule) ;;
+    *) exit 2 ;;
+esac
 LOG="$WORK/setup.log"
 mkdir -p "$WORK"
 : >"$LOG"
 export LIVE_PREFIX=nca-review-perf-"$MODE" LIVE_SUBNET_PREFIX=172.31.243 LIVE_CPUS=4 LIVE_MEMORY=4g
 source "$HERE/lib.sh"
+if [[ -n ${PERF_NODES:-} ]]; then
+    [[ $PERF_NODES =~ ^[3-7]$ ]] || exit 2
+    MACHINES=()
+    for ((i=1; i<=PERF_NODES; i++)); do MACHINES+=("m$i"); done
+fi
 TOOL_IMAGE=python:3.13.5-slim-bookworm
 TOOL_CONTAINER="$LIVE_PREFIX-tool"
 TOOL_IP="$LIVE_SUBNET_PREFIX.21"
@@ -33,32 +41,47 @@ if ! timeout 90 docker pull "docker.io/library/$TOOL_IMAGE"; then
     docker tag "mirror.gcr.io/library/$TOOL_IMAGE" "$TOOL_IMAGE"
 fi
 docker image inspect "$TOOL_IMAGE" --format 'fixture_runner={{json .RepoDigests}}'
-printf 'PERF environment Docker=%s containers=3 cpus_per_machine=%s memory_per_machine=%s\n' \
-    "$(docker version --format '{{.Server.Version}}')" "$LIVE_CPUS" "$LIVE_MEMORY"
+printf 'PERF environment Docker=%s containers=%s cpus_per_machine=%s memory_per_machine=%s\n' \
+    "$(docker version --format '{{.Server.Version}}')" "${#MACHINES[@]}" "$LIVE_CPUS" "$LIVE_MEMORY"
 for machine in "${MACHINES[@]}"; do
     mx "$machine" nca install >>"$LOG" 2>&1
     wait_until 60 "socket on $machine" mx "$machine" test -S /run/nca/nca.sock
 done
 admin=$(nca_on m1 init --name perf --advertise "$(ip_of m1):7400" |
     python3 "$HERE/lj.py" get admin_token)
-join=$(nca_on m1 token create --scope join --ttl 15m --max-uses 2 |
+join=$(nca_on m1 token create --scope join --ttl 15m --max-uses "$((${#MACHINES[@]} - 1))" |
     python3 "$HERE/lj.py" get token)
-for machine in m2 m3; do
+join_machine() {
+    local machine=$1
     printf '%s' "$join" | nca_on "$machine" join --peer "$(ip_of m1):7400" \
         --token-stdin --advertise "$(ip_of "$machine"):7400" >>"$LOG"
-done
-unset join
+}
+for machine in m2 m3; do join_machine "$machine"; done
 voters_ready() {
     nca_on m1 cluster status | python3 -c 'import json,sys; v=json.load(sys.stdin); assert v["leader"] and len(v["voters"]) == 3'
 }
 wait_until 180 "three voters and leader" voters_ready
+for machine in "${MACHINES[@]:3}"; do join_machine "$machine"; done
+unset join
 mx m1 sqlite3 -readonly /var/lib/nca/local.db \
     "SELECT CAST(value AS TEXT) FROM identity WHERE key = 'ca.pem'" >"$WORK/ca.pem"
 grep -q 'BEGIN CERTIFICATE' "$WORK/ca.pem"
 export NCA_PERF_ADMIN="$admin"
 unset admin
 
-if [[ $MODE == startup || $MODE == scale || $MODE == rollout ]]; then
+if [[ $MODE == resources-* || $MODE == wire || $MODE == suspicion || $MODE == reschedule ]]; then
+    export PERF_ARTIFACTS="${PERF_ARTIFACTS:-$WORK}"
+    hosts=()
+    for machine in "${MACHINES[@]}"; do hosts+=("$(ip_of "$machine")"); done
+    result=0
+    python3 "$HERE/perf_cluster.py" "$MODE" "$WORK/ca.pem" "${hosts[@]}" || result=$?
+    if [[ $MODE == wire ]]; then
+        # Replace the first workload while keeping the platform/configuration fixed.
+        nca_on m1 app delete perf >>"$LOG"
+        python3 "$HERE/perf_cluster.py" wire-fast "$WORK/ca.pem" "${hosts[@]}" || result=$?
+    fi
+    exit "$result"
+elif [[ $MODE == startup || $MODE == scale || $MODE == rollout ]]; then
     for machine in "${MACHINES[@]}"; do
         mx "$machine" docker image inspect nginx:stable-alpine nginx:mainline-alpine \
             --format 'cached_image={{.Id}} repo_digests={{json .RepoDigests}}'
