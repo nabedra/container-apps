@@ -150,6 +150,35 @@ class ProtocolReview(unittest.TestCase):
                 with self.assertRaises(nca.TransportError):
                     cluster.status()
 
+    def test_PYCMP_003_tls_errors_never_escape_connect(self):
+        wrong_ca = nca.Credentials.from_token("synthetic-fixture-token")
+        with endpoint(self.cert, bootstrap) as (address, requests):
+            try:
+                with self.assertRaises(nca.TransportError):
+                    nca.Cluster.connect(address, wrong_ca)
+            except ssl.SSLError:
+                self.fail("a raw TLS exception escaped Cluster.connect")
+            self.assertFalse(requests)
+            emit("PYCMP-003", fault="untrusted fixture certificate", class_name="TransportError",
+                 received_http_requests=0)
+
+    def test_PYCOR_016_denied_write_does_not_reuse_the_connection(self):
+        def script(request):
+            if request.method == "PUT":
+                return error(403, "forbidden")
+            return bootstrap(request)
+
+        with endpoint(self.cert, script) as (address, requests):
+            with nca.Cluster.connect(address, self.credentials) as cluster:
+                before = len(requests)
+                with self.assertRaises(nca.ForbiddenError):
+                    cluster.apply(nca.Blueprint())
+                self.assertEqual(cluster.status().id, STATUS["id"])
+                refused, read = requests[before:]
+                self.assertEqual((refused.method, read.method), ("PUT", "GET"))
+                self.assertNotEqual(refused.peer_port, read.peer_port)
+                emit("PYCOR-016", case="read after a denied write", requests=2, new_connection=True)
+
     def test_PYCOR_009_PYCOR_010_plan_and_apply_wire(self):
         document = nca.Blueprint(apps=[nca.App("review", pods=[nca.Pod("web", "busybox:stable", replicas=0)])])
         planned = {"changes": [{"action": "create", "kind": "app", "name": "review"}]}
@@ -246,12 +275,18 @@ class ProtocolReview(unittest.TestCase):
             {"strategy": "spread-all"}, {"strategy": "Spread"}, {"strategy": ""},
             {"strategy": ["pack"]}, {"strategy": -1},
         ]
+
+        def malformed_field(spec, key, value, field):
+            # Mutable dataclasses can acquire invalid state after valid construction.
+            setattr(spec, key, value)
+            return nca.Pod("web", "busybox:stable", **{field: spec})
+
         malformed = (
             [nca.Pod(name, "busybox:stable") for name in names]
-            + [nca.Pod("web", "busybox:stable", lifecycle=nca.Lifecycle(drain_timeout=duration))
+            + [malformed_field(nca.Lifecycle(), "drain_timeout", duration, "lifecycle")
                for duration in durations]
-            + [nca.Pod("web", "busybox:stable", resources=nca.Resources(memory=size)) for size in sizes]
-            + [nca.Pod("web", "busybox:stable", resources=nca.Resources(cpu=cpu)) for cpu in cpus]
+            + [malformed_field(nca.Resources(), "memory", size, "resources") for size in sizes]
+            + [malformed_field(nca.Resources(), "cpu", cpu, "resources") for cpu in cpus]
             + [nca.Pod("web", "busybox:stable", replicas=count) for count in replicas]
             + [nca.Pod("web", "busybox:stable", placement=nca.Placement(**fields)) for fields in placements]
         )

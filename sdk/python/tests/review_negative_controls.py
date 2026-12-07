@@ -36,6 +36,14 @@ def detect_mutation(case, module, original, mutated):
 
 if __name__ == "__main__":
     detect_mutation(
+        "test_PYCMP_003_tls_errors_never_escape_connect", "transport.py",
+        "                except (OSError, ssl.SSLError, http.client.HTTPException) as e:\n                    last = e",
+        "                except (OSError, ssl.SSLError, http.client.HTTPException) as e:\n"
+        "                    if isinstance(e, ssl.SSLError):\n"
+        "                        raise\n"
+        "                    last = e",
+    )
+    detect_mutation(
         "test_PYEDGE_004_invalid_specs_rejected_before_public_sends", "specs.py",
         "    def name(self, where: str, n: Any) -> None:\n        if not is_valid_name(n):",
         "    def name(self, where: str, n: Any) -> None:\n        if False:",

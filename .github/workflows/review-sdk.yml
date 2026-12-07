@@ -11,7 +11,7 @@ on:
       mode:
         description: SDK checks to run
         type: choice
-        options: [full, wire, distribution, platform, live]
+        options: [full, wire, distribution, platform, live, faults]
         default: full
 
 permissions:
@@ -56,7 +56,7 @@ jobs:
             ${{ runner.temp }}/sdk-STATUS.md
 
   build:
-    if: inputs.mode != 'wire'
+    if: inputs.mode != 'wire' && inputs.mode != 'faults'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -292,3 +292,28 @@ jobs:
             ${{ runner.temp }}/sdk-live-steps.log
             ${{ runner.temp }}/sdk-live.log
             target/live/sdk-review/evidence.jsonl
+
+  exception-matrix:
+    if: inputs.mode == 'faults'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Run 40 protocol faults against 30 SDK entry points
+        working-directory: sdk/python
+        env:
+          PYTHONPATH: src
+          SDK_REVIEW_REPORT: ${{ runner.temp }}/sdk-exception-matrix.jsonl
+        run: |
+          set -o pipefail
+          python -m unittest -v tests.review_fault_matrix 2>&1 | tee "$RUNNER_TEMP/sdk-exception-matrix.log"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sdk-exception-matrix
+          path: |
+            ${{ runner.temp }}/sdk-exception-matrix.log
+            ${{ runner.temp }}/sdk-exception-matrix.jsonl

@@ -463,6 +463,10 @@ class Transport:
                 if 200 <= status < 300:
                     self._preferred = i
                     return decoded, etag
+                if payload is not None:
+                    # The server may reject a body before consuming it. In that case
+                    # HTTP/1.1 cannot safely use this connection for another request.
+                    self._drop()
                 secret_value = body.get("value") if path.startswith("/v1/secrets/") and isinstance(body, dict) else None
                 err = self._response_error(status, decoded, secret_value)
                 if isinstance(err, UnavailableError):

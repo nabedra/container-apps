@@ -87,6 +87,15 @@ def _cpu(v: Any) -> Optional[float]:
     return v
 
 
+def _check_unit(value: Any, parse: Callable[[Any], object], field_name: str, *, optional: bool) -> None:
+    if value is None and optional:
+        return
+    try:
+        parse(value)
+    except (ValueError, TypeError, OverflowError):
+        raise ValidationError(f"invalid {field_name} unit") from None
+
+
 def _name_of(v: Any) -> str:
     return v if isinstance(v, str) else str(getattr(v, "name", v))
 
@@ -142,6 +151,11 @@ class Capacity:
     gpu: int = 0
     disk: Optional[str] = None
 
+    def __post_init__(self) -> None:
+        _cpu(self.cpu)
+        _check_unit(self.memory, parse_size, "memory", optional=True)
+        _check_unit(self.disk, parse_size, "disk", optional=True)
+
     def to_dict(self) -> Dict[str, Any]:
         return {"cpu": _cpu(self.cpu), "memory": self.memory, "gpu": int(self.gpu), "disk": self.disk}
 
@@ -160,6 +174,11 @@ class Resources:
     disk: Optional[str] = None
     requests: Optional[Capacity] = None
     limits: Optional[Capacity] = None
+
+    def __post_init__(self) -> None:
+        _cpu(self.cpu)
+        _check_unit(self.memory, parse_size, "memory", optional=True)
+        _check_unit(self.disk, parse_size, "disk", optional=True)
 
     def to_dict(self) -> Dict[str, Any]:
         return {
@@ -197,6 +216,10 @@ class HealthCheck:
     interval: str = "10s"
     timeout: str = "2s"
     retries: int = 3
+
+    def __post_init__(self) -> None:
+        _check_unit(self.interval, parse_duration, "health interval", optional=False)
+        _check_unit(self.timeout, parse_duration, "health timeout", optional=False)
 
     @classmethod
     def http(cls, path: str, port: Optional[int] = None, interval: str = "10s", timeout: str = "2s",
@@ -246,6 +269,10 @@ class Lifecycle:
     on_stop: Command = None
     grace_period: str = "60s"
     drain_timeout: str = "10m"
+
+    def __post_init__(self) -> None:
+        _check_unit(self.grace_period, parse_duration, "grace_period", optional=False)
+        _check_unit(self.drain_timeout, parse_duration, "drain_timeout", optional=False)
 
     def __eq__(self, other: object) -> bool:
         return isinstance(other, Lifecycle) and self.to_dict() == other.to_dict()
@@ -382,6 +409,9 @@ class Volume:
     driver: StorageDriver = field(default_factory=StorageDriver)
     retain: bool = True
     app: Optional[str] = None  # set on top-level blueprint volumes only
+
+    def __post_init__(self) -> None:
+        _check_unit(self.size, parse_size, "volume size", optional=True)
 
     def to_dict(self) -> Dict[str, Any]:
         d: Dict[str, Any] = {"name": self.name}

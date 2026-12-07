@@ -18,6 +18,7 @@ class Request:
     path: str
     body: bytes
     headers: dict
+    peer_port: int
 
     def json(self):
         return json.loads(self.body)
@@ -40,10 +41,12 @@ def error(status, code, request_id="fixture-request"):
     return answer({"error": {"code": code, "message": f"scripted {code}", "request_id": request_id}}, status)
 
 
-def certificates(directory, *, san="IP:127.0.0.1", authority_id=True):
+def certificates(directory, *, san="IP:127.0.0.1", authority_id=True, issuer=None):
     """Create an independent CA and leaf in the hosted runner's temp directory."""
     directory = Path(directory)
     ca, ca_key = directory / "ca.pem", directory / "ca.key"
+    if issuer is not None:
+        ca, ca_key = issuer, issuer.with_suffix(".key")
     leaf, leaf_key, csr = directory / "leaf.pem", directory / "leaf.key", directory / "leaf.csr"
     root_config = directory / "root.cnf"
     root_config.write_text(
@@ -67,8 +70,9 @@ def certificates(directory, *, san="IP:127.0.0.1", authority_id=True):
         if invocation.returncode:
             raise RuntimeError(f"OpenSSL {args[0]} failed: {invocation.stderr.strip()}")
 
-    openssl("req", "-x509", "-newkey", "rsa:2048", "-nodes", "-days", "2",
-            "-config", root_config, "-keyout", ca_key, "-out", ca)
+    if issuer is None:
+        openssl("req", "-x509", "-newkey", "rsa:2048", "-nodes", "-days", "2",
+                "-config", root_config, "-keyout", ca_key, "-out", ca)
     openssl("req", "-newkey", "rsa:2048", "-nodes", "-subj", "/CN=SDK review endpoint",
             "-keyout", leaf_key, "-out", csr)
     openssl("x509", "-req", "-in", csr, "-CA", ca, "-CAkey", ca_key, "-set_serial", "1",
@@ -103,7 +107,8 @@ def endpoint(cert_paths, script):
 
         def exchange(self):
             size = int(self.headers.get("Content-Length", "0"))
-            request = Request(self.command, self.path, self.rfile.read(size), dict(self.headers.items()))
+            request = Request(self.command, self.path, self.rfile.read(size), dict(self.headers.items()),
+                              self.client_address[1])
             with lock:
                 events.append(request)
             reply = script(request)
@@ -127,9 +132,10 @@ def endpoint(cert_paths, script):
         do_GET = do_POST = do_PUT = do_DELETE = do_PATCH = exchange
 
     with _Server(("127.0.0.1", 0), Handler) as server:
-        context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
-        context.load_cert_chain(cert_paths[1], cert_paths[2])
-        server.socket = context.wrap_socket(server.socket, server_side=True)
+        if cert_paths is not None:
+            context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+            context.load_cert_chain(cert_paths[1], cert_paths[2])
+            server.socket = context.wrap_socket(server.socket, server_side=True)
         thread = threading.Thread(target=server.serve_forever, kwargs={"poll_interval": 0.02}, daemon=True)
         thread.start()
         try:

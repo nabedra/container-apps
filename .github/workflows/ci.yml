@@ -41,6 +41,7 @@ on:
           - review-sdk-distribution
           - review-sdk-platform
           - review-sdk-live
+          - review-sdk-faults
 
 permissions:
   contents: read
@@ -326,3 +327,9 @@ jobs:
     uses: ./.github/workflows/review-sdk.yml
     with:
       mode: live
+
+  review-sdk-faults:
+    if: inputs.suite == 'review-sdk-faults'
+    uses: ./.github/workflows/review-sdk.yml
+    with:
+      mode: faults

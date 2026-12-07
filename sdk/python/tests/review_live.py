@@ -185,17 +185,20 @@ class LiveReview(unittest.TestCase):
         route = "/v1/apps/review-etag/pods/web"
         parsed = urlsplit(ENDPOINTS[0])
         context = ssl.create_default_context(cafile=CA)
-        connection = http.client.HTTPSConnection(parsed.hostname, parsed.port, context=context, timeout=5)
-        self.addCleanup(connection.close)
-
         def request(method, path, body=None, *, bearer=TOKEN, **headers):
             headers["Content-Type"] = "application/json"
             if bearer is not None:
                 headers["Authorization"] = f"Bearer {bearer}"
             encoded = json.dumps(body).encode() if body is not None else None
-            connection.request(method, path, body=encoded, headers=headers)
-            reply = connection.getresponse()
-            return reply.status, json.loads(reply.read()), reply.getheader("ETag")
+            connection = http.client.HTTPSConnection(parsed.hostname, parsed.port, context=context, timeout=5)
+            try:
+                # The raw probes exercise distinct principals. A denied request can
+                # end its connection before the daemon consumes the request body.
+                connection.request(method, path, body=encoded, headers=headers)
+                reply = connection.getresponse()
+                return reply.status, json.loads(reply.read()), reply.getheader("ETag")
+            finally:
+                connection.close()
 
         code, current, starting_tag = request("GET", route)
         self.assertEqual(code, 200)
@@ -226,6 +229,10 @@ class LiveReview(unittest.TestCase):
         try:
             self.assertEqual(request("GET", f"/v1/blueprint/diff/{baseline}", bearer=reader.token)[0], 200)
             self.assertEqual(request("PUT", route, first_spec, bearer=reader.token)[0], 403)
+            with nca.Cluster.connect(ENDPOINTS, nca.Credentials.from_token(reader.token, ca=CA)) as read_client:
+                with self.assertRaises(nca.ForbiddenError):
+                    read_client.apply(self.template("review-etag", "denied"))
+                self.assertEqual(read_client.status().revision, second["revision"])
         finally:
             self.cluster.tokens.revoke(reader.id)
         self.assertEqual(request("GET", f"/v1/blueprint/diff/{baseline}", bearer=reader.token)[0], 401)
