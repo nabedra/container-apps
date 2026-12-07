@@ -4,7 +4,7 @@ mod support;
 
 use nabedra_container_apps::{
     ErrorCode,
-    types::{Command, MAX_BATCH, Outcome},
+    types::{Command, Entry, MAX_BATCH, Outcome, WebhookCommand, now_ms},
 };
 use serde_json::{Value, json};
 use support::*;
@@ -32,6 +32,18 @@ fn sequence(page: &Value) -> Vec<u64> {
         .collect()
 }
 
+async fn trim(raft: &nabedra_container_apps::raft::RaftHandle, cutoff: i64) {
+    raft.propose(
+        Command::WebhookProtocol {
+            action: WebhookCommand::Trim { cutoff },
+        },
+        None,
+    )
+    .await
+    .unwrap()
+    .unwrap();
+}
+
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn event_ranges_continue_only_as_far_as_they_read() {
     let mut cluster = Cluster::new(45).await;
@@ -46,23 +58,39 @@ async fn event_ranges_continue_only_as_far_as_they_read() {
     let leader = cluster.leader().await;
     let raft = cluster.nodes[leader].cluster().raft.as_ref().unwrap();
     let prefix = "review.dense";
-    let first = event_id(raft.propose(append(prefix, 0), None).await.unwrap().unwrap());
-    let mut ids = vec![first];
-    let dense: Vec<Command> = (1..500).map(|n| append(prefix, n)).collect();
-    for chunk in dense.chunks(MAX_BATCH) {
-        let response = raft.propose(Command::Batch { commands: chunk.to_vec() }, None)
-            .await
-            .unwrap()
-            .unwrap();
-        let Outcome::Batch { results } = response else {
-            panic!("expected committed event batch");
-        };
-        ids.extend(results.into_iter().map(|result| event_id(result.unwrap())));
+    let mut ids = Vec::new();
+    let clock = now_ms() + 120_000;
+    for (time, range) in [(clock, 0..100), (clock + 1, 100..300), (clock + 2, 300..500)] {
+        let dense: Vec<Command> = range.map(|n| append(prefix, n)).collect();
+        for chunk in dense.chunks(MAX_BATCH) {
+            let response = raft
+                .propose_as_leader(
+                    raft.leader().unwrap().term,
+                    Entry {
+                        at: time,
+                        idempotency: None,
+                        command: Command::Batch {
+                            commands: chunk.to_vec(),
+                        },
+                    },
+                )
+                .await
+                .unwrap()
+                .unwrap();
+            let Outcome::Batch { results } = response else {
+                panic!("expected committed event batch");
+            };
+            ids.extend(results.into_iter().map(|result| event_id(result.unwrap())));
+        }
     }
-    raft.propose(Command::TrimEvents { before: ids[100] }, None)
-        .await
-        .unwrap()
-        .unwrap();
+    let legacy = raft
+        .propose(Command::TrimEvents { before: ids[100] }, None)
+        .await;
+    assert!(
+        matches!(legacy, Ok(Err(ref error)) | Err(ref error) if error.code == ErrorCode::Conflict),
+        "legacy trim unexpectedly accepted: {legacy:?}"
+    );
+    trim(raft, clock + 1).await;
     for index in 0..3 {
         cluster.nodes[index]
             .cluster()
@@ -109,10 +137,7 @@ async fn event_ranges_continue_only_as_far_as_they_read() {
         page["next_page_token"].is_null(),
         "COR-106 full terminal page advertised another page"
     );
-    raft.propose(Command::TrimEvents { before: ids[300] }, None)
-        .await
-        .unwrap()
-        .unwrap();
+    trim(raft, clock + 2).await;
     let trimmed = cluster.admin_of(leader).get(&continuation).await;
     assert_eq!(code(&trimmed), Some(ErrorCode::NotFound));
 

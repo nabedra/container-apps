@@ -284,6 +284,33 @@ impl StateReader {
         })
     }
 
+    pub(crate) fn machines_matching(
+        &self,
+        page: &PageRequest,
+        matches: impl Fn(&MachineRecord) -> bool,
+    ) -> Result<Page<MachineRecord>> {
+        let limit = db::limit(page);
+        let after = db::after(page)?;
+        self.read(|c| {
+            let mut query = c.prepare_cached(&format!(
+                "SELECT {} FROM machine WHERE id > ?1 ORDER BY id",
+                db::MACHINE_COLS,
+            ))?;
+            let rows = query.query_map([after], db::machine_from_row)?;
+            let mut items = Vec::new();
+            for row in rows {
+                let machine = db::to_machine(row?)?;
+                if matches(&machine) {
+                    items.push(machine);
+                    if items.len() > limit as usize {
+                        break;
+                    }
+                }
+            }
+            Ok(db::page(items, limit, |m| m.id.to_string()))
+        })
+    }
+
     pub fn machine(&self, id: MachineId) -> Result<Option<MachineRecord>> {
         self.read(|c| db::get_machine(c, id))
     }

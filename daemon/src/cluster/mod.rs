@@ -1064,6 +1064,12 @@ fn restore_into(file: &std::path::Path, state_db: &std::path::Path) -> Result<Re
          UPDATE allocation SET changed_at = 0;"
     ))?;
     crate::state::webhook::reset_for_new_group(&c)?;
+    let pagination_epoch = (uuid::Uuid::new_v4().as_u128() % i64::MAX as u128) as i64 + 1;
+    c.execute(
+        "INSERT INTO state_meta (key, value) VALUES ('admin_pagination_epoch', ?1)
+         ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+        [pagination_epoch],
+    )?;
     Ok(Restored {
         keys,
         cluster_id,

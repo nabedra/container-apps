@@ -941,6 +941,10 @@ impl RaftHandle {
         self.inner.store.guarded_scale_active()
     }
 
+    pub(crate) fn pagination_epoch(&self) -> i64 {
+        self.inner.store.pagination_epoch()
+    }
+
     pub(crate) async fn require_webhook_peer(&self, addr: SocketAddr) -> Result<()> {
         self.require_protocol_peer(
             addr,

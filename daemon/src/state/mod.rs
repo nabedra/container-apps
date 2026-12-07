@@ -30,7 +30,7 @@ use crate::error::{Error, ErrorCode};
 use crate::types::*;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicI64, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard};
 use tokio::sync::watch;
 
@@ -119,6 +119,7 @@ pub struct StateStore {
     webhook_protocol: Arc<AtomicBool>,
     cron_replay: Arc<AtomicBool>,
     guarded_scale: Arc<AtomicBool>,
+    pagination_epoch: Arc<AtomicI64>,
     path: PathBuf,
 }
 
@@ -130,6 +131,7 @@ impl StateStore {
         let webhook_protocol = webhook::protocol_active(&conn)?;
         let cron_replay = jobs::cron_protocol(&conn)?.is_some();
         let guarded_scale = guarded_scale_active(&conn)?;
+        let pagination_epoch = db::meta_get(&conn, "admin_pagination_epoch")?;
         let read_conn = open_conn(path)?;
         let membership_conn = open_conn(path)?;
         let (tx, _rx) = watch::channel(applied);
@@ -141,6 +143,7 @@ impl StateStore {
             webhook_protocol: Arc::new(AtomicBool::new(webhook_protocol)),
             cron_replay: Arc::new(AtomicBool::new(cron_replay)),
             guarded_scale: Arc::new(AtomicBool::new(guarded_scale)),
+            pagination_epoch: Arc::new(AtomicI64::new(pagination_epoch)),
             path: path.to_path_buf(),
         })
     }
@@ -245,6 +248,10 @@ impl StateStore {
         self.guarded_scale.load(Ordering::Acquire)
     }
 
+    pub(crate) fn pagination_epoch(&self) -> i64 {
+        self.pagination_epoch.load(Ordering::Acquire)
+    }
+
     pub(crate) fn webhook_protocol_active(&self) -> bool {
         self.webhook_protocol.load(Ordering::Acquire)
     }
@@ -279,6 +286,8 @@ impl StateStore {
             let detach = conn.execute_batch("DETACH DATABASE snap");
             r?;
             detach?;
+            self.pagination_epoch
+                .store(db::meta_get(&conn, "admin_pagination_epoch")?, Ordering::Release);
         }
         self.publish()
     }
@@ -342,6 +351,16 @@ fn apply_one(
 
 fn copy_from_snap(conn: &mut rusqlite::Connection) -> Result<()> {
     let tx = conn.transaction()?;
+    let epoch = db::meta_get(&tx, "admin_pagination_epoch")?;
+    if epoch != 0
+        && epoch != tx.query_row(
+            "SELECT COALESCE((SELECT value FROM snap.state_meta WHERE key = 'admin_pagination_epoch'), 0)",
+            [],
+            |r| r.get::<_, i64>(0),
+        )?
+    {
+        return Err(Error::unavailable("snapshot belongs to another pagination epoch"));
+    }
     if guarded_scale_active(&tx)?
         && !tx.query_row(
             "SELECT EXISTS(SELECT 1 FROM snap.state_meta WHERE key = 'guarded_scale')",

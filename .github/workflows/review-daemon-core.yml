@@ -41,15 +41,16 @@ jobs:
             nproc
           } | tee "$RUNNER_TEMP/daemon-core-environment.log"
       - name: Run scoped admin regressions
+        id: scoped
         working-directory: daemon
         run: |
           set -o pipefail
-          cargo test --locked --features integration-faults \
+          cargo test --locked --features integration-faults --no-fail-fast \
             --test review_admin_boundaries --test review_event_ranges \
-            --test review_manual_scale --test review_member_relays \
+            --test review_manual_scale --test review_member_relays --test review_pagination \
             -- --nocapture --test-threads=1 2>&1 | tee "$RUNNER_TEMP/daemon-core-boundaries.log"
       - name: Confirm the boundary regressions on their original handlers
-        if: success()
+        if: success() || failure()
         env:
           BASELINE: d24d577ad95341f0e2cdf196b9c6908dfb830001
         run: |
@@ -70,7 +71,7 @@ jobs:
           grep -F 'EDGE-011 invalid name accepted' "$baseline_log"
           grep -F 'EDGE-014 accepted oversized blueprint body' "$baseline_log"
       - name: Confirm the unclamped scale control
-        if: success()
+        if: always() && steps.scoped.outcome == 'success'
         run: |
           set -o pipefail
           source=daemon/src/state/blueprint.rs
@@ -92,7 +93,7 @@ jobs:
           test "$status" -eq 101
           grep -F 'EDGE-029 guarded scale bypassed min/max' "$log"
       - name: Confirm the index-based relay control
-        if: success()
+        if: always() && steps.scoped.outcome == 'success'
         run: |
           set -o pipefail
           source=daemon/src/raft/mod.rs
@@ -117,7 +118,7 @@ jobs:
           test "$status" -eq 101
           grep -F 'COO-005 healthy voter selection changed when only address order changed' "$log"
       - name: Confirm the sparse event scan control
-        if: success()
+        if: always() && steps.scoped.outcome == 'success'
         run: |
           set -o pipefail
           source=daemon/src/events/mod.rs
@@ -138,6 +139,28 @@ jobs:
             2>&1 | tee "$log" || status=$?
           test "$status" -eq 101
           grep -F 'COR-106 sparse page lost continuation' "$log"
+      - name: Confirm the unbound cursor scope control
+        if: always() && steps.scoped.outcome == 'success'
+        run: |
+          set -o pipefail
+          source=daemon/src/api/pagination.rs
+          trap 'git restore --source=HEAD --worktree -- "$source"' EXIT
+          python3 - "$source" <<'PY'
+          import sys
+          from pathlib import Path
+          source = Path(sys.argv[1])
+          text = source.read_text()
+          original = "        let mut message = self.context.clone();"
+          assert text.count(original) == 1
+          source.write_text(text.replace(original, "        let mut message = MESSAGE_DOMAIN.to_vec();"))
+          PY
+          log="$RUNNER_TEMP/daemon-core-unscoped-token.log"
+          status=0
+          cargo test --manifest-path daemon/Cargo.toml --locked --features integration-faults \
+            --test review_pagination -- --nocapture --test-threads=1 \
+            2>&1 | tee "$log" || status=$?
+          test "$status" -eq 101
+          grep -F 'EDGE-008 accepted a foreign or malformed cursor' "$log"
       - name: Run core integration tests
         if: success() || failure()
         working-directory: daemon

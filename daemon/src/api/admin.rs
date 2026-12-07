@@ -10,6 +10,7 @@ use super::http::{
     self, ApiError, ApiResult, Caller, ConnInfo, derived_key, flag, if_match, ok, page_request,
     parse_body, query_map,
 };
+use super::pagination::Pagination;
 use super::peer::PeerMachine;
 use crate::auth::{Access, Principal, Role as AuthRole};
 use crate::error::Error;
@@ -248,6 +249,17 @@ async fn authenticate(
         if path.starts_with("/v1/local/webhooks") {
             req.extensions_mut().insert(DaemonScope);
         }
+        return Ok(Ok(req));
+    }
+    if path == "/v1/events"
+        && query_map(req.uri().query())
+            .get("scope")
+            .is_some_and(|scope| scope == "daemon")
+    {
+        if !local {
+            return Err(Error::forbidden("daemon events are read on the local socket"));
+        }
+        req.extensions_mut().insert(Caller(Principal::Local));
         return Ok(Ok(req));
     }
     // Daemon-scope webhooks live in this daemon's local.db: served here, never forwarded.
@@ -671,8 +683,66 @@ fn resource_write_response(body: &Value, version: Option<u64>) -> ApiResult {
     Ok(response)
 }
 
-fn page_json<T: serde::Serialize>(page: &Page<T>) -> Value {
-    json!({ "items": page.items, "next_page_token": page.next_page_token })
+fn pagination(
+    ctx: &ApiContext,
+    v: &Voter<'_>,
+    r: &Req,
+    scope: impl serde::Serialize,
+) -> crate::Result<Pagination> {
+    Pagination::new(
+        &v.cluster.identity.keys.data_key,
+        "cluster",
+        v.cluster.identity.cluster,
+        v.raft.pagination_epoch(),
+        scope,
+        page_request(&ctx.cfg, &r.q)?,
+    )
+}
+
+fn local_pagination(
+    ctx: &ApiContext,
+    r: &Req,
+    scope: impl serde::Serialize,
+) -> crate::Result<Pagination> {
+    let request = page_request(&ctx.cfg, &r.q)?;
+    let identity = crate::cluster::install_id(&ctx.local)?;
+    let key = {
+        use rusqlite::OptionalExtension;
+        const KEY: &str = "admin_pagination_local_key";
+        let conn = ctx
+            .local
+            .conn
+            .lock()
+            .map_err(|_| Error::internal("local.db lock poisoned"))?;
+        let existing: Option<Vec<u8>> = conn.query_row(
+            "SELECT value FROM identity WHERE key = ?1",
+            [KEY],
+            |r| r.get(0),
+        ).optional()?;
+        match existing {
+            Some(bytes) => crate::auth::DataKey(bytes.try_into().map_err(|_| {
+                Error::internal("invalid local pagination key")
+            })?),
+            None => {
+                let key = crate::auth::DataKey::generate();
+                conn.execute(
+                    "INSERT INTO identity (key, value) VALUES (?1, ?2)",
+                    rusqlite::params![KEY, &key.0[..]],
+                )?;
+                key
+            }
+        }
+    };
+    Pagination::new(&key, "daemon", identity, 0, scope, request)
+}
+
+fn page_response<T: serde::Serialize>(
+    pagination: &Pagination,
+    items: T,
+    next_page_token: Option<String>,
+) -> ApiResult {
+    let next = pagination.next_token(next_page_token)?;
+    ok(&json!({"items": items, "next_page_token": next}))
 }
 
 fn split_action(seg: &str) -> (&str, Option<&str>) {
@@ -1318,24 +1388,24 @@ async fn blueprint_rollback(State(ctx): State<ApiContext>, r: Req) -> ApiResult 
 
 async fn blueprint_history(State(ctx): State<ApiContext>, r: Req) -> ApiResult {
     let v = voter(&ctx)?;
-    let page = v.state.revisions(&page_request(&ctx.cfg, &r.q)?)?;
+    let paging = pagination(&ctx, &v, &r, "blueprint_history")?;
+    let page = v.state.revisions(&paging.request)?;
     let items: Vec<Value> = page
         .items
         .iter()
         .map(|x| json!({"revision": x.id, "created_at": x.created_at, "blueprint": x.blueprint}))
         .collect();
-    ok(&json!({"items": items, "next_page_token": page.next_page_token}))
+    page_response(&paging, items, page.next_page_token)
 }
 
 // ───────────────────────────── generic top-level resources ─────────────────────────────
 
 async fn top_list(State(ctx): State<ApiContext>, kind: Kind, r: Req) -> ApiResult {
     let v = voter(&ctx)?;
-    let page = v
-        .state
-        .resources(kind, None, &page_request(&ctx.cfg, &r.q)?)?;
+    let paging = pagination(&ctx, &v, &r, ("resource", kind.as_str(), ""))?;
+    let page = v.state.resources(kind, None, &paging.request)?;
     let items: Vec<Value> = page.items.iter().map(row_json).collect();
-    ok(&json!({"items": items, "next_page_token": page.next_page_token}))
+    page_response(&paging, items, page.next_page_token)
 }
 
 async fn top_get(
@@ -1539,8 +1609,9 @@ async fn top_action(
 
 async fn capacity_requests_list(State(ctx): State<ApiContext>, r: Req) -> ApiResult {
     let v = voter(&ctx)?;
-    let page = v.state.capacity_requests(&page_request(&ctx.cfg, &r.q)?)?;
-    ok(&json!({"items": page.items, "next_page_token": page.next_page_token}))
+    let paging = pagination(&ctx, &v, &r, "capacity_requests")?;
+    let page = v.state.capacity_requests(&paging.request)?;
+    page_response(&paging, page.items, page.next_page_token)
 }
 
 fn find_capacity_request(
@@ -1728,11 +1799,10 @@ async fn child_list(
 ) -> ApiResult {
     let kind = child_kind(&kind)?;
     let v = voter(&ctx)?;
-    let page = v
-        .state
-        .resources(kind, Some(&app), &page_request(&ctx.cfg, &r.q)?)?;
+    let paging = pagination(&ctx, &v, &r, ("resource", kind.as_str(), &app))?;
+    let page = v.state.resources(kind, Some(&app), &paging.request)?;
     let items: Vec<Value> = page.items.iter().map(row_json).collect();
-    ok(&json!({"items": items, "next_page_token": page.next_page_token}))
+    page_response(&paging, items, page.next_page_token)
 }
 
 async fn child_get(
@@ -2089,16 +2159,17 @@ async fn child_sub(
     r: Req,
 ) -> ApiResult {
     let v = voter(&ctx)?;
-    let page = page_request(&ctx.cfg, &r.q)?;
     match (kind.as_str(), sub.as_str()) {
         ("pods", "instances") => {
             static READS: tokio::sync::Semaphore = tokio::sync::Semaphore::const_new(1);
+            let paging = pagination(&ctx, &v, &r, ("instances", &app, &name))?;
             let state = v.state.clone();
             http::blocking_read(&READS, move || {
-                let items = instances(&state, &app, &name)?;
+                let page = instances(&state, &app, &name, &paging.request)?;
+                let next = paging.next_token(page.next_page_token)?;
                 Ok(http::json_response(
                     StatusCode::OK,
-                    &json!({"items": items, "next_page_token": null}),
+                    &json!({"items": page.items, "next_page_token": next}),
                 ))
             })
             .await
@@ -2123,15 +2194,20 @@ async fn child_sub(
             ok(&v.state.cron_recovery(&app, &name, lookup)?)
         }
         ("crons", "history") => {
-            let p = v.state.cron_occurrences(&format!("{app}/{name}"), &page)?;
+            let paging = pagination(&ctx, &v, &r, ("cron_history", &app, &name))?;
+            let p = v.state.cron_occurrences(&format!("{app}/{name}"), &paging.request)?;
             let items: Vec<Value> = p
                 .items
                 .iter()
                 .map(|(at, run)| json!({"scheduled_at": at, "run": run, "skipped": run.is_none()}))
                 .collect();
-            ok(&json!({"items": items, "next_page_token": p.next_page_token}))
+            page_response(&paging, items, p.next_page_token)
         }
-        ("jobs", "runs") => ok(&page_json(&v.state.job_runs(&app, Some(&name), &page)?)),
+        ("jobs", "runs") => {
+            let paging = pagination(&ctx, &v, &r, ("job_runs", &app, &name))?;
+            let page = v.state.job_runs(&app, Some(&name), &paging.request)?;
+            page_response(&paging, page.items, page.next_page_token)
+        }
         ("jobs", "logs") => job_run_logs(&ctx, &v, &app, &name, &r).await,
         _ => Err(Error::not_found(format!("no route {kind}/{name}/{sub}")).into()),
     }
@@ -2139,7 +2215,19 @@ async fn child_sub(
 
 /// Instances of a pod: allocated ones with their committed status, plus `Pending` for each
 /// desired ordinal without an allocation.
-fn instances(state: &StateReader, app: &str, pod: &str) -> crate::Result<Vec<Value>> {
+fn instances(
+    state: &StateReader,
+    app: &str,
+    pod: &str,
+    page: &PageRequest,
+) -> crate::Result<Page<Value>> {
+    let after = page.page_token.as_deref().map(|cursor| {
+        let (ordinal, generation) = cursor.split_once(':').ok_or_else(|| Error::invalid("bad instance page_token"))?;
+        let ordinal = ordinal.parse::<u32>().map_err(|_| Error::invalid("bad instance page_token"))?;
+        let generation = generation.parse::<u64>().map_err(|_| Error::invalid("bad instance page_token"))?;
+        Ok::<_, Error>((ordinal, generation))
+    }).transpose()?;
+    let limit = page.limit.unwrap_or(100) as usize;
     let (spec, mut allocs) = state.pod_instances(app, pod)?;
     let replicas = spec
         .spec
@@ -2148,8 +2236,28 @@ fn instances(state: &StateReader, app: &str, pod: &str) -> crate::Result<Vec<Val
         .unwrap_or(0);
     // Rows are keyed by (instance, generation): a rolling update shows both.
     allocs.sort_by_key(|row| (row.allocation.instance.ordinal, row.allocation.generation));
-    let mut out = Vec::new();
+    let mut keys = Vec::with_capacity(allocs.len());
     for row in &allocs {
+        keys.push(((row.allocation.instance.ordinal, row.allocation.generation), Some(row)));
+    }
+    for ordinal in 0..replicas.min(100_000) as u32 {
+        if allocs.binary_search_by_key(&ordinal, |row| row.allocation.instance.ordinal).is_err() {
+            keys.push(((ordinal, spec.generation), None));
+        }
+    }
+    keys.sort_unstable_by_key(|(key, _)| *key);
+    let start = keys.partition_point(|(key, _)| after.is_some_and(|after| *key <= after));
+    let end = (start + limit).min(keys.len());
+    let mut out = Vec::with_capacity(end - start);
+    for &((ordinal, generation), row) in &keys[start..end] {
+        let Some(row) = row else {
+            let id = InstanceId::new(app, pod, ordinal);
+            out.push(json!({
+                "instance": id, "id": id, "name": id.name(), "machine_id": null, "cell": null, "ip": null,
+                "status": "Pending", "generation": generation, "image_digest": null,
+            }));
+            continue;
+        };
         let a = &row.allocation;
         let status = if !row.reachable {
             "Unknown"
@@ -2167,19 +2275,11 @@ fn instances(state: &StateReader, app: &str, pod: &str) -> crate::Result<Vec<Val
             "ip": a.ip, "status": status, "generation": a.generation, "image_digest": a.digest,
         }));
     }
-    for n in 0..replicas.min(100_000) as u32 {
-        if allocs
-            .binary_search_by_key(&n, |row| row.allocation.instance.ordinal)
-            .is_err()
-        {
-            let id = InstanceId::new(app, pod, n);
-            out.push(json!({
-                "instance": id, "id": id, "name": id.name(), "machine_id": null, "cell": null, "ip": null,
-                "status": "Pending", "generation": spec.generation, "image_digest": null,
-            }));
-        }
-    }
-    Ok(out)
+    let next_page_token = (end < keys.len() && end > start).then(|| {
+        let (ordinal, generation) = keys[end - 1].0;
+        format!("{ordinal}:{generation}")
+    });
+    Ok(Page { items: out, next_page_token })
 }
 
 /// The allocation of `app/pod/n` and the address of the machine hosting it.
@@ -2389,30 +2489,27 @@ fn label_filter(q: &HashMap<String, String>) -> Vec<(String, String)> {
 
 async fn machines_list(State(ctx): State<ApiContext>, r: Req) -> ApiResult {
     let v = voter(&ctx)?;
-    let page = v.state.machines(&page_request(&ctx.cfg, &r.q)?)?;
     let voters = v.raft.membership().voters;
-    let labels = label_filter(&r.q);
+    let mut labels = label_filter(&r.q);
+    labels.sort_unstable();
+    labels.dedup();
+    let cell = r.q.get("cell");
+    let status = r.q.get("status");
+    let paging = pagination(&ctx, &v, &r, ("machines", cell, status, &labels))?;
+    let page = if cell.is_none() && status.is_none() && labels.is_empty() {
+        v.state.machines(&paging.request)?
+    } else {
+        v.state.machines_matching(&paging.request, |m| {
+            cell.is_none_or(|cell| m.info.cell.as_ref() == Some(cell))
+                && status.is_none_or(|status| machine_status(m) == status.as_str())
+                && labels.iter().all(|(k, val)| m.info.labels.get(k) == Some(val))
+        })?
+    };
     let mut items = Vec::new();
     for m in &page.items {
-        if let Some(cell) = r.q.get("cell") {
-            if m.info.cell.as_deref() != Some(cell.as_str()) {
-                continue;
-            }
-        }
-        if let Some(status) = r.q.get("status") {
-            if machine_status(m) != status {
-                continue;
-            }
-        }
-        if !labels
-            .iter()
-            .all(|(k, val)| m.info.labels.get(k) == Some(val))
-        {
-            continue;
-        }
         items.push(machine_json(&ctx, &v, m, &voters)?);
     }
-    ok(&json!({"items": items, "next_page_token": page.next_page_token}))
+    page_response(&paging, items, page.next_page_token)
 }
 
 async fn machines_create(_r: Req) -> ApiResult {
@@ -2568,13 +2665,14 @@ async fn secret_put(State(ctx): State<ApiContext>, Path(name): Path<String>, r: 
 
 async fn secrets_list(State(ctx): State<ApiContext>, r: Req) -> ApiResult {
     let v = voter(&ctx)?;
-    let page = v.state.secrets(&page_request(&ctx.cfg, &r.q)?)?;
+    let paging = pagination(&ctx, &v, &r, "secrets")?;
+    let page = v.state.secrets(&paging.request)?;
     let items: Vec<Value> = page
         .items
         .iter()
         .map(|(n, ver)| json!({"name": n, "version": ver}))
         .collect();
-    ok(&json!({"items": items, "next_page_token": page.next_page_token}))
+    page_response(&paging, items, page.next_page_token)
 }
 
 async fn secret_get(State(ctx): State<ApiContext>, Path(name): Path<String>, _r: Req) -> ApiResult {
@@ -2701,9 +2799,10 @@ fn token_json(t: &crate::state::TokenRow) -> Value {
 
 async fn tokens_list(State(ctx): State<ApiContext>, r: Req) -> ApiResult {
     let v = voter(&ctx)?;
-    let page = v.state.tokens(&page_request(&ctx.cfg, &r.q)?)?;
+    let paging = pagination(&ctx, &v, &r, "tokens")?;
+    let page = v.state.tokens(&paging.request)?;
     let items: Vec<Value> = page.items.iter().map(token_json).collect();
-    ok(&json!({"items": items, "next_page_token": page.next_page_token}))
+    page_response(&paging, items, page.next_page_token)
 }
 
 async fn token_get(State(ctx): State<ApiContext>, Path(id): Path<String>, _r: Req) -> ApiResult {
@@ -2724,11 +2823,22 @@ async fn token_delete(State(ctx): State<ApiContext>, Path(id): Path<String>, r: 
 
 async fn webhooks_list(State(ctx): State<ApiContext>, r: Req) -> ApiResult {
     if r.daemon_scope {
-        let items: Vec<Value> = crate::webhooks::daemon_list(&ctx.local)?
-            .iter()
-            .map(crate::webhooks::public_json)
+        let paging = local_pagination(&ctx, &r, "webhooks")?;
+        let limit = paging.request.limit.unwrap_or(100) as usize;
+        let after = paging.request.page_token.as_deref();
+        let mut rows: Vec<_> = crate::webhooks::daemon_list(&ctx.local)?
+            .into_iter()
+            .filter(|w| after.is_none_or(|name| w.name.as_str() > name))
+            .take(limit + 1)
             .collect();
-        return ok(&json!({"items": items, "next_page_token": null}));
+        let next = if rows.len() > limit {
+            rows.truncate(limit);
+            rows.last().map(|w| w.name.clone())
+        } else {
+            None
+        };
+        let items: Vec<_> = rows.iter().map(crate::webhooks::public_json).collect();
+        return page_response(&paging, items, next);
     }
     voter(&ctx)?.raft.read_barrier().await?;
     top_list(State(ctx), Kind::Webhook, r).await
@@ -2869,15 +2979,15 @@ async fn webhook_deliveries(
     Path(name): Path<String>,
     r: Req,
 ) -> ApiResult {
-    let page = page_request(&ctx.cfg, &r.q)?;
-    let items = crate::webhooks::deliveries(&ctx.local, &name, page.limit.unwrap_or(100))?;
-    ok(&json!({"items": items, "next_page_token": null}))
+    let paging = local_pagination(&ctx, &r, ("webhook_deliveries", r.daemon_scope, &name))?;
+    let page = crate::webhooks::delivery_page(&ctx.local, &name, &paging.request)?;
+    page_response(&paging, page.items, page.next_page_token)
 }
 
 // ───────────────────────────── events ─────────────────────────────
 
 async fn events(State(ctx): State<ApiContext>, r: Req) -> ApiResult {
-    let types: Vec<String> =
+    let mut types: Vec<String> =
         r.q.get("types")
             .map(|s| {
                 s.split(',')
@@ -2889,12 +2999,24 @@ async fn events(State(ctx): State<ApiContext>, r: Req) -> ApiResult {
     if types.len() > 64 {
         return Err(Error::invalid("at most 64 event types").into());
     }
-    // A page token continues a listing that started at `cursor`, so it takes precedence (a
-    // client pages with `?cursor=c&page_token=t`).
-    let cursor: u64 = match r
-        .q
-        .get("page_token")
-        .filter(|s| !s.is_empty())
+    types.sort_unstable();
+    types.dedup();
+    let daemon = r.q.get("scope").is_some_and(|s| s == "daemon");
+    let follow = flag(&r.q, "follow") && r.q.contains_key("follow");
+    let paging = if !follow || r.q.contains_key("page_token") {
+        let scope = ("events", &types);
+        Some(if daemon {
+            local_pagination(&ctx, &r, scope)?
+        } else {
+            pagination(&ctx, &voter(&ctx)?, &r, scope)?
+        })
+    } else {
+        None
+    };
+    // Authenticate continuation before considering the alternate explicit cursor.
+    let cursor: u64 = match paging
+        .as_ref()
+        .and_then(|page| page.request.page_token.as_ref())
         .or_else(|| r.q.get("cursor").filter(|s| !s.is_empty()))
     {
         Some(s) => s
@@ -2902,7 +3024,6 @@ async fn events(State(ctx): State<ApiContext>, r: Req) -> ApiResult {
             .map_err(|_| Error::invalid("cursor must be an event sequence number"))?,
         None => 0,
     };
-    let daemon = r.q.get("scope").is_some_and(|s| s == "daemon");
     let (log, cluster_id) = match &ctx.cluster {
         Some(c) => (c.events.clone(), Some(c.identity.cluster)),
         None if daemon => (
@@ -2925,11 +3046,12 @@ async fn events(State(ctx): State<ApiContext>, r: Req) -> ApiResult {
             "cluster_id": cluster_id, "cell": null,
         })
     };
-    if !flag(&r.q, "follow") || r.q.get("follow").is_none() {
-        let limit = page_request(&ctx.cfg, &r.q)?.limit.unwrap_or(100);
+    if !follow {
+        let paging = paging.as_ref().expect("list always initializes pagination");
+        let limit = paging.request.limit.unwrap_or(100);
         let page = log.page(cursor, &types, limit, daemon)?;
         let items: Vec<Value> = page.items.iter().map(&render).collect();
-        return ok(&json!({"items": items, "next_page_token": page.next_page_token}));
+        return page_response(paging, items, page.next_page_token);
     }
     // Check the cursor up front so an old one is a 404, not a stream that ends at once.
     if daemon {

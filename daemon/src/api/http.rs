@@ -250,9 +250,12 @@ pub fn page_request(
         Some(_) => return Err(Error::invalid("limit must be a positive integer")),
         None => cfg.page_limit_default,
     };
-    let limit = limit.clamp(1, cfg.page_limit_max.max(1));
-    let page_token = q.get("page_token").filter(|s| !s.is_empty()).cloned();
+    let limit = limit.clamp(1, cfg.page_limit_max.clamp(1, 1000));
+    let page_token = q.get("page_token").cloned();
     if let Some(t) = &page_token {
+        if t.is_empty() {
+            return Err(Error::invalid("page_token must not be empty"));
+        }
         if t.len() > 1024 {
             return Err(Error::invalid("page_token too long"));
         }

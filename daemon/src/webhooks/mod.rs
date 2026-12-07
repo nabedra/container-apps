@@ -293,15 +293,45 @@ pub fn deliveries(
     webhook: &str,
     limit: u32,
 ) -> Result<Vec<serde_json::Value>> {
+    read_deliveries(local, webhook, limit, None)
+}
+
+pub(crate) fn delivery_page(
+    local: &crate::local::LocalHandle,
+    webhook: &str,
+    request: &PageRequest,
+) -> Result<Page<serde_json::Value>> {
+    let limit = request.limit.unwrap_or(100).clamp(1, 1000);
+    let before = request
+        .page_token
+        .as_ref()
+        .map(|cursor| cursor.parse::<i64>().map_err(|_| Error::invalid("bad delivery page_token")))
+        .transpose()?;
+    let mut items = read_deliveries(local, webhook, limit + 1, before)?;
+    let next_page_token = if items.len() > limit as usize {
+        items.truncate(limit as usize);
+        items.last().and_then(|row| row["id"].as_i64()).map(|id| id.to_string())
+    } else {
+        None
+    };
+    Ok(Page { items, next_page_token })
+}
+
+fn read_deliveries(
+    local: &crate::local::LocalHandle,
+    webhook: &str,
+    limit: u32,
+    before: Option<i64>,
+) -> Result<Vec<serde_json::Value>> {
     let c = local
         .conn
         .lock()
         .map_err(|_| Error::internal("local.db lock poisoned"))?;
     let mut stmt = c.prepare_cached(
         "SELECT id, scope, event_seq, attempt, status, error, at FROM delivery
-         WHERE webhook = ?1 ORDER BY id DESC LIMIT ?2",
+         WHERE webhook = ?1 AND (?2 IS NULL OR id < ?2) ORDER BY id DESC LIMIT ?3",
     )?;
-    let rows = stmt.query_map(rusqlite::params![webhook, limit.max(1) as i64], |r| {
+    let rows = stmt.query_map(rusqlite::params![webhook, before, limit.max(1) as i64], |r| {
         Ok(serde_json::json!({
             "id": r.get::<_, i64>(0)?,
             "scope": r.get::<_, String>(1)?,

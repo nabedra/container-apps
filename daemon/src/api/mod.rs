@@ -20,6 +20,7 @@
 pub mod admin;
 pub mod client;
 pub mod http;
+mod pagination;
 pub mod peer;
 
 use crate::Result;
