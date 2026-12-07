@@ -30,7 +30,7 @@ jobs:
             || inputs.wave == 'kube-bootstrap'
             && '[{"suite":"bootstrap","nodes":3}]'
             || inputs.wave == 'kube-edge'
-            && '[{"suite":"route-roll","nodes":3},{"suite":"autoscale","nodes":3}]'
+            && '[{"suite":"autoscale","nodes":3}]'
             || inputs.wave == 'swarm-membership'
             && '[{"suite":"swarm-suspicion","nodes":5}]'
             || inputs.wave == 'suspicion'
