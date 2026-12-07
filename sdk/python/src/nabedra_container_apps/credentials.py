@@ -149,7 +149,7 @@ class Credentials:
         try:
             with open(self.ca, "r", encoding="utf-8") as f:
                 return f.read()
-        except OSError as e:
+        except (OSError, UnicodeError) as e:
             raise ValidationError(f"cannot read CA file {self.ca!r}: {e}") from None
 
     # Registry form ------------------------------------------------------------------

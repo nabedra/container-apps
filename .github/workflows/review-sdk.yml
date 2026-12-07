@@ -35,6 +35,10 @@ jobs:
           { git rev-parse HEAD; python --version; openssl version;
             python -m unittest discover -s sdk/python/tests -p 'test_review_*.py' -v;
           } 2>&1 | tee "$RUNNER_TEMP/sdk-wire.log"
+      - name: Run deliberate SDK regressions in scratch builds
+        run: |
+          set -o pipefail
+          python sdk/python/tests/review_negative_controls.py 2>&1 | tee "$RUNNER_TEMP/sdk-negative-controls.log"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -42,6 +46,7 @@ jobs:
           path: |
             ${{ runner.temp }}/sdk-wire.log
             ${{ runner.temp }}/sdk-wire.jsonl
+            ${{ runner.temp }}/sdk-negative-controls.log
 
   build:
     if: inputs.mode != 'wire'
@@ -159,6 +164,7 @@ jobs:
           set -o pipefail
           mkdir "$RUNNER_TEMP/sdk-typing"
           cp sdk/python/tests/review_type_client.py "$RUNNER_TEMP/sdk-typing/client.py"
+          cp sdk/python/tests/review_type_negative.py "$RUNNER_TEMP/sdk-typing/negative.py"
           cd "$RUNNER_TEMP/sdk-typing"
           printf '%s\n' '{"typeCheckingMode":"strict","include":["client.py"]}' > pyrightconfig.json
           {
@@ -168,6 +174,19 @@ jobs:
             python -m mypy --strict -p nabedra_container_apps || result=1
             python -m mypy --strict client.py || result=1
             python -m pyright --project pyrightconfig.json || result=1
+            if python -m mypy --strict negative.py > mypy-negative.log 2>&1; then result=1; fi
+            cat mypy-negative.log
+            test "$(grep -c '^negative.py:.*: error:' mypy-negative.log)" = 10 || result=1
+            printf '%s\n' '{"typeCheckingMode":"strict","include":["negative.py"]}' > negativeconfig.json
+            if python -m pyright --project negativeconfig.json > pyright-negative.log 2>&1; then result=1; fi
+            cat pyright-negative.log
+            grep -q '^10 errors, 0 warnings' pyright-negative.log || result=1
+            marker=$(python -c 'from pathlib import Path; import nabedra_container_apps as nca; print(Path(nca.__file__).with_name("py.typed"))')
+            mv "$marker" ./py.typed
+            trap 'mv ./py.typed "$marker"' EXIT
+            if python -m mypy --strict --no-incremental client.py > marker-negative.log 2>&1; then result=1; fi
+            cat marker-negative.log
+            grep -q 'missing library stubs or py.typed marker' marker-negative.log || result=1
             exit "$result"
           } 2>&1 | tee "$RUNNER_TEMP/sdk-typing.log"
       - uses: actions/upload-artifact@v4

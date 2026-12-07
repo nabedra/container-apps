@@ -11,7 +11,9 @@
 from __future__ import annotations
 
 import http.client
+import io
 import json
+import math
 import select
 import socket
 import ssl
@@ -20,7 +22,7 @@ import time
 import uuid
 from contextlib import suppress
 from functools import partial
-from typing import Any, Callable, Dict, Generic, Iterator, List, Optional, Tuple, TypeVar, overload
+from typing import Any, Callable, Dict, Generic, Iterator, List, Optional, Tuple, TypeVar, cast, overload
 from urllib.parse import quote, urlencode, urlsplit
 
 from ._version import __version__ as _version
@@ -30,6 +32,7 @@ from .errors import (
     TransportError,
     UnavailableError,
     UnknownOutcomeError,
+    ValidationError,
     error_from_response,
 )
 
@@ -54,20 +57,67 @@ def _parse_endpoint(ep: str) -> Tuple[str, int]:
     s = ep.strip()
     if "://" not in s:
         s = "https://" + s
-    u = urlsplit(s)
+    try:
+        u = urlsplit(s)
+        port = u.port or DEFAULT_PORT
+    except ValueError:
+        raise TransportError("bad HTTPS endpoint") from None
     if u.scheme != "https":
         raise TransportError(f"endpoint {ep!r}: only https is supported")
     if not u.hostname:
         raise TransportError(f"bad endpoint {ep!r}")
-    try:
-        port = u.port or DEFAULT_PORT
-    except ValueError:
-        raise TransportError(f"bad endpoint {ep!r}") from None
     return u.hostname, port
 
 
 class _Sent(Exception):
     """The request left this process and no answer came back."""
+
+
+def _remaining(deadline: float) -> float:
+    remaining = deadline - time.monotonic()
+    if remaining <= 0:
+        raise TimeoutError("endpoint deadline exceeded")
+    return remaining
+
+
+class _DeadlineReader(io.RawIOBase):
+    """Rebudget before every socket read beneath HTTPResponse's buffered parser."""
+
+    def __init__(self, sock: socket.socket, deadline: float) -> None:
+        self._sock = sock
+        self._deadline = deadline
+        self._source = cast(io.RawIOBase, sock.makefile("rb", buffering=0))
+
+    def readable(self) -> bool:
+        return True
+
+    def readinto(self, buffer: Any) -> Optional[int]:
+        self._sock.settimeout(_remaining(self._deadline))
+        return self._source.readinto(buffer)
+
+    def close(self) -> None:
+        self._source.close()
+        super().close()
+
+
+class _ResponseSocket:
+    """The socket interface HTTPResponse uses to open its response file."""
+
+    def __init__(self, sock: socket.socket, deadline: float) -> None:
+        self._sock = sock
+        self._deadline = deadline
+
+    def makefile(self, mode: str) -> io.BufferedReader:
+        return io.BufferedReader(_DeadlineReader(self._sock, self._deadline))
+
+
+class _DeadlineConnection(http.client.HTTPSConnection):
+    deadline: Optional[float] = None
+
+    def send(self, data: Any) -> None:
+        if self.sock is not None and self.deadline is not None:
+            self.sock.settimeout(_remaining(self.deadline))
+        super().send(data)
 
 
 class Transport:
@@ -79,14 +129,24 @@ class Transport:
         self.endpoints = [str(e) for e in endpoints]
         self._addrs = [_parse_endpoint(e) for e in self.endpoints]
         self.credentials = credentials
-        self.timeout = float(timeout)
-        self._ctx = ssl.create_default_context()
+        token = credentials.token
+        if token is not None and (not isinstance(token, str) or not token.isascii()
+                                  or any(ord(char) <= 32 or ord(char) == 127 for char in token)):
+            raise ValidationError("bearer token must be an ASCII string without spaces or control characters")
+        try:
+            self.timeout = float(timeout)
+        except (TypeError, ValueError, OverflowError):
+            raise ValidationError("timeout must be a positive number of seconds") from None
+        if not math.isfinite(self.timeout) or self.timeout <= 0:
+            raise ValidationError("timeout must be a positive number of seconds")
         pem = credentials.ca_pem()
-        if pem:
-            self._ctx = ssl.create_default_context(cadata=pem)
+        try:
+            self._ctx = ssl.create_default_context(cadata=pem or None)
+        except (ValueError, ssl.SSLError):
+            raise TransportError("invalid cluster CA") from None
         self._preferred = 0
         self._lock = threading.Lock()
-        self._conn: Optional[http.client.HTTPSConnection] = None
+        self._conn: Optional[_DeadlineConnection] = None
         self._conn_index = -1
         self._streams: dict[http.client.HTTPSConnection, socket.socket] = {}
         self._closed = False
@@ -119,9 +179,22 @@ class Transport:
         self._conn = None
         self._conn_index = -1
 
-    def _new_conn(self, i: int, timeout: Optional[float]) -> http.client.HTTPSConnection:
+    def _new_conn(self, i: int, timeout: Optional[float], deadline: Optional[float] = None) -> _DeadlineConnection:
         host, port = self._addrs[i]
-        conn = http.client.HTTPSConnection(host, port, context=self._ctx, timeout=timeout)
+        conn = _DeadlineConnection(host, port, context=self._ctx, timeout=timeout)
+        if deadline is not None:
+            budget = deadline
+
+            def dial(address: Tuple[str, int], timeout: Any, source_address: Optional[Tuple[str, int]]) -> socket.socket:
+                sock = socket.create_connection(address, _remaining(budget), source_address)
+                try:
+                    sock.settimeout(_remaining(budget))
+                except OSError:
+                    sock.close()
+                    raise
+                return sock
+
+            setattr(conn, "_create_connection", dial)  # HTTPConnection's dial hook, before TLS.
         conn.connect()  # raises OSError / ssl.SSLError
         return conn
 
@@ -146,6 +219,7 @@ class Transport:
                   headers: Dict[str, str]) -> Tuple[int, bytes]:
         """Sends on endpoint ``i`` reusing the kept-alive connection. Raises ``OSError`` if
         nothing was sent, ``_Sent`` if the request went out and the answer was lost."""
+        deadline = time.monotonic() + self.timeout
         if self._conn is not None and self._conn.sock is not None:
             # There is no outstanding request. Readability means the peer closed,
             # reset or sent unsolicited data on the idle connection.
@@ -153,9 +227,17 @@ class Transport:
                 self._drop()
         if self._conn is None or self._conn_index != i:
             self._drop()
-            self._conn = self._new_conn(i, self.timeout)
+            self._conn = self._new_conn(i, self.timeout, deadline)
             self._conn_index = i
         conn = self._conn
+        conn.deadline = deadline
+
+        def response(sock: socket.socket, debuglevel: int = 0, method: Optional[str] = None) -> http.client.HTTPResponse:
+            peer = cast(socket.socket, _ResponseSocket(sock, deadline))
+            return http.client.HTTPResponse(peer, debuglevel=debuglevel, method=method)
+
+        # getresponse calls this factory synchronously; the reader retains its deadline.
+        conn.response_class = cast(type[http.client.HTTPResponse], response)
         try:
             conn.request(method, path, body=body, headers=headers)
             resp = conn.getresponse()
@@ -202,10 +284,17 @@ class Transport:
         """One API call with failover. Returns the decoded JSON (``None`` for an empty answer)."""
         method = method.upper()
         url = path + _query(params)
-        payload = None if body is None else json.dumps(body, separators=(",", ":")).encode("utf-8")
+        try:
+            payload = None if body is None else json.dumps(
+                body, separators=(",", ":"), allow_nan=False).encode("utf-8")
+        except (TypeError, ValueError):
+            raise ValidationError("request body is not valid JSON") from None
         extra: Dict[str, str] = {}
         if if_match is not None:
-            extra["If-Match"] = str(int(if_match))
+            try:
+                extra["If-Match"] = str(int(if_match))
+            except (TypeError, ValueError, OverflowError):
+                raise ValidationError("expected revision must be an integer") from None
         key: Optional[str] = None
         if method in _WRITE:
             key = idempotency_key or str(uuid.uuid4())

@@ -200,6 +200,58 @@ class ProtocolReview(unittest.TestCase):
                                  routes=[r.path for r in requests[before:]])
                         self.assertEqual(len(requests) - before, 2)
 
+    def test_PYEDGE_012_unknown_events_round_trip_sync_async_list(self):
+        unknown = ("machine.hibernated", "x.y", "x" * 200, "優先.électrique", "empty.data")
+        events = []
+        for index in range(1, 101):
+            slot = index // 5
+            kind = unknown[(slot - 1) % len(unknown)] if index % 5 == 0 else "pod.ready"
+            events.append({"seq": index, "type": kind, "data": {} if kind == "empty.data" else {"index": index}})
+        wants = [(event["seq"], event["type"].encode(), event["data"]) for event in events]
+
+        def contents(records):
+            return b"\n".join(json.dumps(obj, ensure_ascii=False).encode() + b"\n" for obj in records)
+
+        def script(request):
+            parts = urlsplit(request.path)
+            if parts.path != "/v1/events":
+                return bootstrap(request)
+            args = parse_qs(parts.query)
+            cursor = int(args["cursor"][0])
+            if "follow" not in args:
+                return answer({"items": events})
+            if cursor >= len(events):
+                return error(404, "not_found")
+            end = 50 if cursor == 0 else 100
+            body = contents(events[cursor:end])
+            return Reply(body=body, content_length=len(body) + 10 if cursor == 0 else None, close=True)
+
+        async def async_watch(cluster):
+            with cluster.watch(cursor=0) as watch:
+                seen = [await anext(watch) for _ in range(100)]
+                return seen, watch.cursor
+
+        def event_values(stream):
+            return [(entry.id, entry.type.encode(), entry.data) for entry in stream]
+
+        with endpoint(self.cert, script) as (address, requests):
+            with nca.Cluster.connect(address, self.credentials) as cluster:
+                before = len(requests)
+                try:
+                    with cluster.watch(cursor=0) as watch:
+                        sync = [next(watch) for _ in range(100)]
+                        self.assertEqual(watch.cursor, 100)
+                    asynchronous, cursor = asyncio.run(async_watch(cluster))
+                except nca.ContainerAppsError:
+                    self.fail("watch stopped before delivering all 100 events")
+                self.assertEqual(cursor, 100)
+                for stream in (sync, asynchronous, cluster.events.list(cursor=0)):
+                    self.assertEqual(event_values(stream), wants)
+                opened = [parse_qs(urlsplit(r.path).query)["cursor"][0] for r in requests[before:]]
+                self.assertEqual(opened, ["0", "50", "0", "50", "0"])
+                emit("PYEDGE-012", events=100, unknown=20, sync=100, asynchronous=100, listed=100,
+                     final_cursor=cursor, request_cursors=opened)
+
     def test_PYFT_004_nonretryable_status_and_single_success(self):
         codes = [("unauthenticated", 401), ("forbidden", 403), ("not_found", 404),
                  ("conflict", 409), ("invalid", 400), (None, 200)]
@@ -231,6 +283,56 @@ class ProtocolReview(unittest.TestCase):
                             call(cluster)
                         self.assertEqual(len(requests) - before, 1)
                         emit("PYFT-004", code=code, method=requests[-1].method, path=requests[-1].path, count=1)
+
+    def test_PYFT_002_drip_body_has_an_absolute_deadline(self):
+        slow = False
+        deadline = 0.25
+        delay = 0.06
+        body = b'{"revision":34,"state":"pending","data":"' + b"x" * 24 + b'"}'
+
+        def drip(handler):
+            handler.send_response(200)
+            handler.send_header("Content-Length", str(len(body)))
+            handler.end_headers()
+            for byte in body:
+                handler.wfile.write(bytes([byte]))
+                handler.wfile.flush()
+                time.sleep(delay)
+
+        def script(request):
+            if request.path == "/v1/apps/app":
+                return answer({"name": "app"})
+            if slow:
+                return drip
+            return bootstrap(request)
+
+        for count in (1, 3):
+            with ExitStack() as stack:
+                servers = [stack.enter_context(endpoint(self.cert, script)) for _ in range(count)]
+                addresses = [address for address, _ in servers]
+                cluster = stack.enter_context(nca.Cluster.connect(addresses, self.credentials, deadline))
+                app = cluster.apps.get("app")
+                cases = (
+                    ("status", cluster.status, nca.TransportError),
+                    ("apps.list", lambda: list(cluster.apps.list()), nca.TransportError),
+                    ("apply", lambda: cluster.apply(nca.Blueprint()), nca.UnknownOutcomeError),
+                    ("jobs.create", lambda: app.jobs.create(nca.Job("test", "busybox:stable")),
+                     nca.UnknownOutcomeError),
+                )
+                slow = True
+                try:
+                    for name, call, exc in cases:
+                        with self.subTest(endpoints=count, method=name):
+                            start = time.monotonic()
+                            with self.assertRaises(exc):
+                                call()
+                            elapsed = time.monotonic() - start
+                            bound = count * deadline + 0.5
+                            self.assertLess(elapsed, bound)
+                            emit("PYFT-002", method=name, endpoints=count, endpoint_budget_s=deadline,
+                                 byte_delay_s=delay, elapsed_s=elapsed, max_s=bound, exception=exc.__name__)
+                finally:
+                    slow = False
 
     def test_PYCOR_004_shared_lazy_list_is_fetched_once(self):
         def script(request):
@@ -591,6 +693,48 @@ class ProtocolReview(unittest.TestCase):
                 self.assertEqual(len(requests) - before, 1)
                 emit("PYCOR-019", lines=len(actual), empty_lines=actual.count(""),
                      maximum_line_bytes=16 * 1024, requests=1)
+
+    def test_PYCOR_015_image_reference_and_registry_wire(self):
+        digest = "sha256:" + "ab" * 32
+        alt_digest = "sha256:" + "01" * 32
+        repositories = ((None, "busybox"), (None, "owner/image"), ("localhost", "app"),
+                        ("registry.test", "team/app"), ("reg:5000", "deep/team/app"))
+        suffixes = ((None, None), ("v1", None), ("v1.2", None),
+                    (None, digest), ("v1", digest), ("test-release", alt_digest))
+        for (registry, repository), (tag, content_hash) in product(repositories, suffixes):
+            prefix = f"{registry}/{repository}" if registry else repository
+            ref = prefix + (f":{tag}" if tag else "") + (f"@{content_hash}" if content_hash else "")
+            with self.subTest(reference=ref):
+                image = nca.Image(ref)
+                self.assertEqual((image.registry, image.repository, image.tag, image.digest),
+                                 (registry, repository, tag, content_hash))
+                self.assertEqual(str(image), ref)
+                self.assertEqual(str(image.with_tag("latest")), f"{prefix}:latest")
+                self.assertEqual(str(image.with_digest(alt_digest)),
+                                 prefix + (f":{tag}" if tag else "") + f"@{alt_digest}")
+                self.assertEqual(str(image), ref)
+                emit("PYCOR-015", reference=ref, registry=registry, repository=repository,
+                     tag=tag, digest=content_hash)
+        deny = False
+
+        def script(request):
+            if request.path == "/v1/images:resolve":
+                return answer({"digest": digest})
+            if request.path == "/v1/registries/review:test":
+                return error(401, "unauthenticated") if deny else answer({"ok": True})
+            return bootstrap(request)
+
+        with endpoint(self.cert, script) as (address, requests):
+            with nca.Cluster.connect(address, self.credentials) as cluster:
+                before = len(requests)
+                self.assertEqual(str(cluster.images.resolve(nca.Image("reg:5000/app:v1"))),
+                                 f"reg:5000/app:v1@{digest}")
+                self.assertEqual(requests[-1].json(), {"image": "reg:5000/app:v1"})
+                self.assertEqual(cluster.registries.test("review"), {"ok": True})
+                deny = True
+                with self.assertRaises(nca.AuthenticationError):
+                    cluster.registries.test("review")
+                emit("PYCOR-015", routes=[request.path for request in requests[before:]], authentication_failure=True)
 
     def test_PYEDGE_002_PYEDGE_003_damaged_profiles(self):
         valid = {"contexts": {"profile": {"endpoint": "localhost:7400", "token": "synthetic"}}}
