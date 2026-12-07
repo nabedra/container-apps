@@ -143,6 +143,16 @@ pub trait LeaderTask: Send {
     fn wake_on_commit(&self) -> Option<DispatchWake> {
         None
     }
+    fn wake_updates(&self, ctx: &LeaderContext) -> Option<tokio::sync::watch::Receiver<()>> {
+        self.wake_on_commit()
+            .map(|wake| ctx.state.dispatch_changes(wake))
+    }
+    fn wake_spacing(&self) -> Duration {
+        COMMITTED_WAKE_SPACING
+    }
+    async fn tick_on_wake(&mut self, ctx: &LeaderContext) -> Result<()> {
+        self.tick(ctx).await
+    }
     /// Called once when a term starts, before the first tick. Reset in-memory timers here.
     async fn start_term(&mut self, ctx: &LeaderContext) -> Result<()> {
         Ok(())
@@ -276,9 +286,7 @@ async fn run_term(ctx: LeaderContext) {
 
 async fn run_task(ctx: LeaderContext, mut task: Box<dyn LeaderTask>) {
     let name = task.name();
-    let mut changes = task
-        .wake_on_commit()
-        .map(|wake| ctx.state.dispatch_changes(wake));
+    let mut changes = task.wake_updates(&ctx);
     if let Err(e) = task.start_term(&ctx).await {
         tracing::warn!(task = name, term = ctx.term, "start_term failed: {e}");
     }
@@ -287,25 +295,32 @@ async fn run_task(ctx: LeaderContext, mut task: Box<dyn LeaderTask>) {
     timer.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
     let mut eligible = tokio::time::Instant::now();
     loop {
-        if let Some(changes) = &mut changes {
-            tokio::select! {
-                _ = timer.tick() => {}
-                _ = committed_wake(changes, eligible) => {}
-            }
-            // A commit seen here is already durable when the task takes its snapshot. A
-            // later commit remains pending, including one made while the pass is running.
+        let early = if let Some(changes) = &mut changes {
+            let early = tokio::select! {
+                _ = timer.tick() => false,
+                _ = wait_for_update(changes, eligible) => true,
+            };
+            // Updates observed here are already available to the pass. An update made
+            // while the pass is running remains pending.
             changes.borrow_and_update();
+            early
         } else {
             timer.tick().await;
-        }
-        if let Err(e) = task.tick(&ctx).await {
+            false
+        };
+        let result = if early {
+            task.tick_on_wake(&ctx).await
+        } else {
+            task.tick(&ctx).await
+        };
+        if let Err(e) = result {
             tracing::warn!(task = name, term = ctx.term, "leader task pass failed: {e}");
         }
-        eligible = tokio::time::Instant::now() + COMMITTED_WAKE_SPACING;
+        eligible = tokio::time::Instant::now() + task.wake_spacing();
     }
 }
 
-async fn committed_wake(
+async fn wait_for_update(
     changes: &mut tokio::sync::watch::Receiver<()>,
     eligible: tokio::time::Instant,
 ) {

@@ -32,8 +32,9 @@ use crate::state::ClusterSnapshot;
 use crate::types::*;
 use crate::{Error, Result};
 use async_trait::async_trait;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::time::Duration;
+use tokio::sync::watch;
 
 /// A usage sample or custom value older than this is not used.
 pub const STALE_MS: Millis = 5 * 60 * 1000;
@@ -48,22 +49,139 @@ pub struct Metrics {
     pub usage_machines: BTreeMap<InstanceId, MachineId>,
     /// (app, pod, metric) -> (value, at).
     pub custom: BTreeMap<(String, String, String), (f64, Millis)>,
+    usage_wave: UsageWave,
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+struct UsageOwner {
+    machine: MachineId,
+    allocated_at: LogIndex,
+}
+
+/// Missing telemetry leaves the ordinary evaluation timer in charge.
+#[derive(Debug)]
+struct UsageWave {
+    changes: watch::Sender<()>,
+    cohort: BTreeMap<InstanceId, UsageOwner>,
+    after: BTreeMap<InstanceId, Millis>,
+    waiting: BTreeSet<InstanceId>,
+}
+
+impl Default for UsageWave {
+    fn default() -> Self {
+        Self {
+            changes: watch::channel(()).0,
+            cohort: BTreeMap::new(),
+            after: BTreeMap::new(),
+            waiting: BTreeSet::new(),
+        }
+    }
 }
 
 impl Metrics {
+    fn track_usage_wave(&mut self, cohort: BTreeMap<InstanceId, UsageOwner>) {
+        self.usage_wave.after = cohort
+            .keys()
+            .filter_map(|id| self.usage.get(id).map(|usage| (id.clone(), usage.at)))
+            .collect();
+        self.usage_wave.waiting = cohort.keys().cloned().collect();
+        self.usage_wave.cohort = cohort;
+    }
+
+    fn from_current_wave(&self, id: &InstanceId, at: Millis, machine: Option<MachineId>) -> bool {
+        self.usage_wave
+            .cohort
+            .get(id)
+            .is_some_and(|owner| Some(owner.machine) == machine)
+            && self
+                .usage_wave
+                .after
+                .get(id)
+                .is_none_or(|&after| at > after)
+    }
+
+    fn complete_wave(&self, cohort: &BTreeMap<InstanceId, UsageOwner>, now: Millis) -> bool {
+        !cohort.is_empty()
+            && self.usage_wave.waiting.is_empty()
+            && self.usage_wave.cohort == *cohort
+            && cohort.keys().all(|id| {
+                self.usage.get(id).is_some_and(|sample| {
+                    now.saturating_sub(sample.at) <= STALE_MS
+                        && self.from_current_wave(
+                            id,
+                            sample.at,
+                            self.usage_machines.get(id).copied(),
+                        )
+                })
+            })
+    }
+
     pub(crate) fn record_usage(
         &mut self,
         instance: InstanceId,
         usage: Usage,
         machine: Option<MachineId>,
     ) {
+        let reported = self.from_current_wave(&instance, usage.at, machine);
         self.usage.insert(instance.clone(), usage);
         if let Some(machine) = machine {
-            self.usage_machines.insert(instance, machine);
+            self.usage_machines.insert(instance.clone(), machine);
         } else {
             self.usage_machines.remove(&instance);
         }
+        if reported
+            && self.usage_wave.waiting.remove(&instance)
+            && self.usage_wave.waiting.is_empty()
+        {
+            self.usage_wave.changes.send_replace(());
+        }
     }
+}
+
+fn usage_cohort(snap: &ClusterSnapshot) -> BTreeMap<InstanceId, UsageOwner> {
+    let stopped_apps: BTreeSet<_> = snap
+        .apps
+        .iter()
+        .filter(|app| app.stopped)
+        .map(|app| app.name.as_str())
+        .collect();
+    let pods: BTreeSet<_> = snap
+        .pods
+        .iter()
+        .filter(|(app, pod, _)| {
+            !pod.stopped
+                && !stopped_apps.contains(app.as_str())
+                && pod.autoscaling.as_ref().is_some_and(|policy| {
+                    !policy.paused
+                        && policy.metrics.iter().any(|metric| {
+                            matches!(metric, Metric::Cpu { .. } | Metric::Memory { .. })
+                        })
+                })
+        })
+        .map(|(app, pod, _)| (app.as_str(), pod.name.as_str()))
+        .collect();
+    let mut cohort = BTreeMap::new();
+    if pods.is_empty() {
+        return cohort;
+    }
+    for allocation in &snap.allocations {
+        let subject = (
+            allocation.instance.app.as_str(),
+            allocation.instance.pod.as_str(),
+        );
+        if allocation.state == AllocationState::Active && pods.contains(&subject) {
+            let owner = UsageOwner {
+                machine: allocation.machine,
+                allocated_at: allocation.allocated_at,
+            };
+            if cohort.insert(allocation.instance.clone(), owner).is_some() {
+                // During a surge an instance can have multiple active generations. The
+                // telemetry keys cannot distinguish them, so use the ordinary timer.
+                return BTreeMap::new();
+            }
+        }
+    }
+    cohort
 }
 
 /// Autoscaler memory: last change per pod.
@@ -138,8 +256,22 @@ pub fn autoscale(
     memory: &mut AutoscaleMemory,
     now: Millis,
 ) -> Vec<Command> {
+    evaluate_pods(snap, metrics, memory, now, None)
+}
+
+fn evaluate_pods(
+    snap: &ClusterSnapshot,
+    metrics: &Metrics,
+    memory: &mut AutoscaleMemory,
+    now: Millis,
+    sampled_pods: Option<&BTreeSet<(&str, &str)>>,
+) -> Vec<Command> {
     let mut out = Vec::new();
     for (app, pod, _generation) in &snap.pods {
+        if sampled_pods.is_some_and(|sampled| !sampled.contains(&(app.as_str(), pod.name.as_str())))
+        {
+            continue;
+        }
         let Some(policy) = &pod.autoscaling else {
             continue;
         };
@@ -195,7 +327,7 @@ pub fn autoscale(
     out
 }
 
-/// Leader task running [`autoscale`] every `autoscale_interval`.
+/// Leader task running [`autoscale`] periodically and when a complete sample wave arrives.
 #[derive(Default)]
 pub struct AutoscaleTask {
     memory: AutoscaleMemory,
@@ -210,12 +342,31 @@ impl LeaderTask for AutoscaleTask {
     fn interval(&self, cfg: &crate::NodeConfig) -> Duration {
         cfg.autoscale_interval
     }
-    async fn start_term(&mut self, _ctx: &LeaderContext) -> Result<()> {
+    fn wake_updates(&self, ctx: &LeaderContext) -> Option<watch::Receiver<()>> {
+        Some(ctx.metrics.lock().ok()?.usage_wave.changes.subscribe())
+    }
+    fn wake_spacing(&self) -> Duration {
+        Duration::from_secs(1)
+    }
+    async fn start_term(&mut self, ctx: &LeaderContext) -> Result<()> {
+        ctx.metrics
+            .lock()
+            .map_err(|_| Error::internal("autoscaler metrics lock poisoned"))?
+            .track_usage_wave(BTreeMap::new());
         self.memory.last_change.clear();
         self.term_start = now_ms();
         Ok(())
     }
     async fn tick(&mut self, ctx: &LeaderContext) -> Result<()> {
+        self.evaluate(ctx, false).await
+    }
+    async fn tick_on_wake(&mut self, ctx: &LeaderContext) -> Result<()> {
+        self.evaluate(ctx, true).await
+    }
+}
+
+impl AutoscaleTask {
+    async fn evaluate(&mut self, ctx: &LeaderContext, need_complete_wave: bool) -> Result<()> {
         let reader = ctx.state.clone();
         let (snap, times) = tokio::task::spawn_blocking(move || reader.autoscaling_inputs())
             .await
@@ -231,12 +382,27 @@ impl LeaderTask for AutoscaleTask {
             }
         }
         self.memory.observe_committed(times);
+        let cohort = usage_cohort(&snap);
         let commands = {
-            let metrics = ctx
+            let mut metrics = ctx
                 .metrics
                 .lock()
                 .map_err(|_| Error::internal("autoscaler metrics lock poisoned"))?;
-            autoscale(&snap, &metrics, &mut self.memory, now_ms())
+            let now = now_ms();
+            let commands = if need_complete_wave {
+                if !metrics.complete_wave(&cohort, now) {
+                    return Ok(());
+                }
+                let sampled_pods = cohort
+                    .keys()
+                    .map(|id| (id.app.as_str(), id.pod.as_str()))
+                    .collect();
+                evaluate_pods(&snap, &metrics, &mut self.memory, now, Some(&sampled_pods))
+            } else {
+                autoscale(&snap, &metrics, &mut self.memory, now)
+            };
+            metrics.track_usage_wave(cohort);
+            commands
         };
         for cmd in commands {
             if let Err(e) = ctx.propose(cmd).await? {
@@ -244,5 +410,54 @@ impl LeaderTask for AutoscaleTask {
             }
         }
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn complete_wave_demands_current_owners_new_samples_and_the_same_allocations() {
+        let a = InstanceId::new("web", "backend", 0);
+        let b = InstanceId::new("web", "backend", 1);
+        let ma = MachineId(1);
+        let mb = MachineId(2);
+        let owner = |machine| UsageOwner {
+            machine,
+            allocated_at: 4,
+        };
+        let cohort = BTreeMap::from([(a.clone(), owner(ma)), (b.clone(), owner(mb))]);
+        let sample = |at| Usage {
+            at,
+            cpu_milli: 200,
+            ..Default::default()
+        };
+        let mut m = Metrics::default();
+        let mut changes = m.usage_wave.changes.subscribe();
+        m.record_usage(a.clone(), sample(10), Some(ma));
+        m.record_usage(b.clone(), sample(10), Some(mb));
+        m.track_usage_wave(cohort.clone());
+        m.record_usage(a.clone(), sample(11), Some(ma));
+        m.record_usage(b.clone(), sample(11), Some(ma));
+        m.record_usage(b.clone(), sample(10), Some(mb));
+        assert!(!changes.has_changed().unwrap());
+        assert!(!m.complete_wave(&cohort, 11));
+
+        m.record_usage(b.clone(), sample(12), Some(mb));
+        assert!(changes.has_changed().unwrap());
+        changes.borrow_and_update();
+        assert!(m.complete_wave(&cohort, 12));
+        let mut replacement = cohort.clone();
+        replacement.get_mut(&b).unwrap().allocated_at += 1;
+        assert!(!m.complete_wave(&replacement, 12));
+        assert!(!m.complete_wave(&cohort, 12 + STALE_MS + 1));
+
+        m.record_usage(b.clone(), sample(9), Some(ma));
+        assert!(!m.complete_wave(&cohort, 12));
+        assert!(!changes.has_changed().unwrap());
+        m.track_usage_wave(cohort.clone());
+        m.record_usage(b, sample(13), Some(mb));
+        assert!(!m.complete_wave(&cohort, 13));
     }
 }
