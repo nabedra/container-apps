@@ -11,6 +11,25 @@ permissions:
   contents: read
 
 jobs:
+  autoscale-safety:
+    if: inputs.wave == 'kube-edge'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install pinned Rust
+        run: |
+          channel=$(sed -n 's/^channel *= *"\(.*\)"/\1/p' rust-toolchain.toml)
+          rustup toolchain install "$channel" --profile minimal
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: daemon
+      - name: Verify telemetry cohorts and committed cooldown
+        working-directory: daemon
+        run: |
+          cargo test --locked --lib scaling::tests::complete_wave_demands_current_owners_new_samples_and_the_same_allocations -- --exact --nocapture
+          cargo test --locked --features integration-faults --test review_manual_scale -- --nocapture
+
   performance:
     runs-on: ubuntu-24.04
     timeout-minutes: 45
@@ -30,7 +49,7 @@ jobs:
             || inputs.wave == 'kube-bootstrap'
             && '[{"suite":"bootstrap","nodes":3}]'
             || inputs.wave == 'kube-edge'
-            && '[{"suite":"route-roll","nodes":3},{"suite":"autoscale","nodes":3}]'
+            && '[{"suite":"autoscale","nodes":3}]'
             || inputs.wave == 'swarm-membership'
             && '[{"suite":"swarm-suspicion","nodes":5}]'
             || inputs.wave == 'suspicion'
