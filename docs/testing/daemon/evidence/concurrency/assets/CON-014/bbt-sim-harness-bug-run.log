@@ -1,0 +1,5 @@
+thread 'tokio-rt-worker' (367366) panicked at tests/review_status_rollout.rs:176:13:
+thread 'tokio-rt-worker' (367370) panicked at tests/review_status_rollout.rs:176:13:
+thread 'con014_surge_scale_race' (367364) panicked at tests/review_status_rollout.rs:197:43:
+called `Result::unwrap()` on an `Err` value: JoinError::Panic(Id(13), "seed 0: no convergence in 120 s. last=instances=[(\"web-0\", \"Ready\", 2), (\"web-1\", \"Ready\", 2), (\"web-2\", \"Ready\", 2), (\"web-3\", \"Ready\", 2), (\"web-4\", \"Ready\", 2), (\"web-5\", \"Ready\", 2)] running=[(Some(\"r
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 1 filtered out; finished in 124.91s
