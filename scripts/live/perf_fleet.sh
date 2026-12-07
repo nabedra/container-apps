@@ -5,7 +5,7 @@ set -euo pipefail
 HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 WORK="$(cd "$HERE/../.." && pwd)/target/live/perf"
 MODE=${1:?supply api or webhook}
-case "$MODE" in api|webhook) ;; *) exit 2 ;; esac
+case "$MODE" in api|webhook|api-compare) ;; *) exit 2 ;; esac
 LOG="$WORK/setup.log"
 mkdir -p "$WORK"
 : >"$LOG"
@@ -64,8 +64,27 @@ if [[ $MODE == webhook ]]; then
     docker exec "$TOOL_CONTAINER" python --version
     python3 "$HERE/perf_webhook.py" client "$(ip_of m1)" "$WORK/ca.pem" "$TOOL_IP:8444"
 else
+    nca_result=0
     docker run --rm --name "$TOOL_CONTAINER" --network "$LIVE_NET" --ip "$TOOL_IP" \
         --cpus 1 --memory 256m -e NCA_PERF_ADMIN -v "$HERE:/suite:ro" \
         -v "$WORK/ca.pem:/fixture-ca.pem:ro" "$TOOL_IMAGE" \
-        python /suite/perf_http.py /fixture-ca.pem "$(ip_of m1)" "$(ip_of m2)" "$(ip_of m3)"
+        python /suite/perf_http.py /fixture-ca.pem "$(ip_of m1)" "$(ip_of m2)" "$(ip_of m3)" |
+        tee "$WORK/nca-perf.log" || nca_result=$?
+    if [[ $MODE == api ]]; then exit "$nca_result"; fi
+    unset NCA_PERF_ADMIN
+    # A fresh three-server fleet on the same runner, using the same limits and client.
+    teardown
+    source "$HERE/perf_k3s.sh"
+    start_k3s
+    first=$(etcd_leader)
+    if [[ $first == m1 ]]; then second=m2; else second=m1; fi
+    printf 'PERF-008 etcd_leader=%s follower=%s\n' "$first" "$second"
+    docker run --rm --name "$TOOL_CONTAINER" --network "$LIVE_NET" --ip "$TOOL_IP" \
+        --cpus 1 --memory 256m -v "$HERE:/suite:ro" -v "$K3S_CLIENT:/fixture:ro" "$TOOL_IMAGE" \
+        python /suite/perf_http.py k3s /fixture/certificate-authority.pem \
+        /fixture/client-certificate.pem /fixture/client-key.pem "$(ip_of "$first")" "$(ip_of "$second")" |
+        tee "$WORK/k3s-perf.log"
+    test "$(etcd_leader)" = "$first"
+    python3 "$HERE/perf_http.py" compare "$WORK/nca-perf.log" "$WORK/k3s-perf.log"
+    exit "$nca_result"
 fi

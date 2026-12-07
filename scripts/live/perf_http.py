@@ -5,13 +5,14 @@ import json
 import os
 import ssl
 import sys
+from functools import partial
 
 from bench import pct
 
 
 RATE = 20
 PORT = 7400
-TOKEN = os.environ["NCA_PERF_ADMIN"]
+TOKEN = os.environ.get("NCA_PERF_ADMIN")
 APP = "/v1/apps/perf-probe"
 BLUEPRINT = "/v1/blueprint"
 STATUS = "/v1/status"
@@ -29,11 +30,12 @@ def spec(marker):
     }
 
 
-def request(host, method, route, body):
+def request(host, method, route, body, port, token):
     payload = b"" if body is None else json.dumps(body, separators=(",", ":")).encode()
     header = (
-        f"{method} {route} HTTP/1.1\r\nHost: {host}:{PORT}\r\n"
-        f"Authorization: Bearer {TOKEN}\r\nAccept: application/json\r\n"
+        f"{method} {route} HTTP/1.1\r\nHost: {host}:{port}\r\n"
+        + (f"Authorization: Bearer {token}\r\n" if token else "")
+        + "Accept: application/json\r\n"
         f"Content-Type: application/json\r\nContent-Length: {len(payload)}\r\n\r\n"
     )
     return header.encode() + payload
@@ -49,8 +51,12 @@ async def response(reader):
         while True:
             length = int((await reader.readline()).split(b";", 1)[0].strip(), 16)
             if not length:
-                while await reader.readline() != b"\r\n":
-                    pass
+                while True:
+                    trailer = await reader.readline()
+                    if trailer == b"\r\n":
+                        break
+                    if not trailer:
+                        raise EOFError("connection closed before the end of the last chunk")
                 break
             chunks.append(await reader.readexactly(length))
             assert await reader.readexactly(2) == b"\r\n"
@@ -60,10 +66,10 @@ async def response(reader):
     return code, json.loads(body)
 
 
-async def single(context, host, method, path, body=None):
-    reader, writer = await asyncio.open_connection(host, PORT, ssl=context)
+async def single(context, host, method, path, body=None, *, port=PORT, token=TOKEN):
+    reader, writer = await asyncio.open_connection(host, port, ssl=context)
     try:
-        writer.write(request(host, method, path, body))
+        writer.write(request(host, method, path, body, port, token))
         await writer.drain()
         code, result = await asyncio.wait_for(response(reader), 8)
         assert 200 <= code < 300, f"{method} {path}: HTTP {code}"
@@ -73,8 +79,8 @@ async def single(context, host, method, path, body=None):
         await writer.wait_closed()
 
 
-async def transfer(context, host, method, path, bodies):
-    reader, writer = await asyncio.open_connection(host, PORT, ssl=context)
+async def transfer(context, host, method, path, bodies, *, port=PORT, token=TOKEN):
+    reader, writer = await asyncio.open_connection(host, port, ssl=context)
     queue = asyncio.Queue()
     loop = asyncio.get_running_loop()
     start = loop.time()
@@ -84,7 +90,7 @@ async def transfer(context, host, method, path, bodies):
             scheduled = start + index / RATE
             await asyncio.sleep(max(0, scheduled - loop.time()))
             sent_at = loop.time()
-            writer.write(request(host, method, path, body))
+            writer.write(request(host, method, path, body, port, token))
             await writer.drain()
             queue.put_nowait((scheduled, sent_at))
 
@@ -117,8 +123,8 @@ async def find_voters(context, machines):
     return leader, next(machine for machine in machines if machine != leader), status["leader"]
 
 
-async def main():
-    filename, *machines = sys.argv[1:]
+async def nca_main(filename, *machines):
+    assert TOKEN, "the nca comparator requires its own generated administrator credential"
     ctx = ssl.create_default_context(cafile=filename)
     leader, follower, identity = await find_voters(ctx, machines)
     print(f"PERF-008 leader={leader} follower={follower} request_rate={RATE} tls_verify=true")
@@ -163,7 +169,7 @@ async def main():
             p50, p99 = pct(samples, .50), pct(samples, .99)
             admission_max_ms = max(jitter * 1000 for _, _, _, jitter in rows[warmup:])
             print(
-                f"PERF-008 role={role} kind={label} n={count} p50_ms={p50:.3f} p99_ms={p99:.3f} "
+                f"PERF-008 product=nca role={role} kind={label} n={count} p50_ms={p50:.3f} p99_ms={p99:.3f} "
                 f"admission_max_ms={admission_max_ms:.3f}"
             )
             if admission_max_ms >= 1000 / RATE:
@@ -181,5 +187,87 @@ async def main():
     print("PERF-008 nca absolute latency observations meet their bounds")
 
 
+def config_map(marker):
+    return {
+        "apiVersion": "v1",
+        "kind": "ConfigMap",
+        "metadata": {"name": "perf-probe", "namespace": "default"},
+        "data": {"fixture": marker},
+    }
+
+
+async def k3s_main(ca, cert, key, leader, follower):
+    context = ssl.create_default_context(cafile=ca)
+    context.load_cert_chain(cert, key)
+    call = partial(single, context, port=6443, token=None)
+    run = partial(transfer, context, port=6443, token=None)
+    collection = "/api/v1/namespaces/default/configmaps"
+    route = collection + "/perf-probe"
+    initial = await call(leader, "POST", collection, config_map("initial"))
+    revision = int(initial["metadata"]["resourceVersion"])
+    failures = []
+    for role, host in [("leader", leader), ("follower", follower)]:
+        for label, method, count in [("read", "GET", 1000), ("changing", "PUT", 600)]:
+            bodies = (
+                [None] * (count + 100) if method == "GET"
+                else [config_map(f"{role}-{i % 2}") for i in range(count + 100)]
+            )
+            rows = await run(host, method, route, bodies)
+            for idx, (status_code, value, elapsed, jitter) in enumerate(rows):
+                if not 200 <= status_code < 300 or "resourceVersion" not in value.get("metadata", {}):
+                    failures.append(f"{role} {label}: HTTP {status_code} or invalid response")
+                    continue
+                if method == "PUT":
+                    next_revision = int(value["metadata"]["resourceVersion"])
+                    if next_revision <= revision or value.get("data") != bodies[idx]["data"]:
+                        failures.append(f"{role}: ConfigMap update did not persist a fresh version")
+                    revision = next_revision
+                if idx >= 100:
+                    print(
+                        f"PERF-008 sample product=k3s role={role} kind={label} status={status_code} "
+                        f"elapsed_ms={elapsed * 1000:.3f} admission_ms={jitter * 1000:.3f}"
+                    )
+            samples = [elapsed * 1000 for _, _, elapsed, _ in rows[100:]]
+            lag = max(jitter * 1000 for _, _, _, jitter in rows[100:])
+            print(
+                f"PERF-008 product=k3s role={role} kind={label} n={count} "
+                f"p50_ms={pct(samples, .50):.3f} p99_ms={pct(samples, .99):.3f} "
+                f"admission_max_ms={lag:.3f}"
+            )
+            if lag >= 1000 / RATE:
+                failures.append(f"{role} {label}: open-loop admission exceeded one request interval")
+    if failures:
+        raise SystemExit("PERF-008 k3s observations failed: " + "; ".join(sorted(set(failures))))
+
+
+def compare(nca, k3s):
+    def series(path):
+        samples = {}
+        with open(path, encoding="utf-8") as file:
+            for line in file:
+                if not line.startswith("PERF-008 product="):
+                    continue
+                row = dict(part.split("=", 1) for part in line.split()[1:])
+                samples[(row["role"], row["kind"])] = float(row["p99_ms"])
+        return samples
+
+    nca_series, k3s_series = series(nca), series(k3s)
+    failures = []
+    for role in ("leader", "follower"):
+        for kind in ("status", "app", "changing"):
+            comparison = kind if kind == "changing" else "read"
+            ratio = nca_series[role, kind] / k3s_series[role, comparison]
+            print(f"PERF-008 role={role} kind={kind} p99_nca_over_k3s={ratio:.5f}")
+            if ratio > 1:
+                failures.append(f"{role} {kind}")
+    if failures:
+        raise SystemExit("PERF-008 k3s ratio exceeded for " + ", ".join(failures))
+
+
 if __name__ == "__main__":
-    asyncio.run(main())
+    if sys.argv[1] == "k3s":
+        asyncio.run(k3s_main(*sys.argv[2:]))
+    elif sys.argv[1] == "compare":
+        compare(*sys.argv[2:])
+    else:
+        asyncio.run(nca_main(*sys.argv[1:]))

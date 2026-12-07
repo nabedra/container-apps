@@ -23,6 +23,7 @@ on:
           - review-daemon-boundaries
           - review-daemon-membership
           - review-daemon-performance
+          - review-daemon-perf-compare
           - review-event-deliveries
           - review-sdk
           - review-sdk-wire
@@ -218,6 +219,12 @@ jobs:
     uses: ./.github/workflows/review-daemon-ops.yml
     with:
       wave: performance
+
+  review-daemon-perf-compare:
+    if: inputs.suite == 'review-daemon-perf-compare'
+    uses: ./.github/workflows/review-daemon-ops.yml
+    with:
+      wave: perf-compare
 
   review-event-deliveries:
     if: inputs.suite == 'review-event-deliveries'
