@@ -581,3 +581,81 @@ async fn ft029b_report_and_removal() {
     }
     cluster.shutdown_all().await;
 }
+
+// COR-019 with leader changes during the drain (round 2 retest).
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn cor019b_leave_with_leader_changes() {
+    let mut cluster = Cluster::new(77).await;
+    for _ in 0..4 {
+        cluster.add_node(NodeOpts::default()).await;
+    }
+    cluster.init(0).await;
+    for i in 1..4 {
+        cluster.join(i).await;
+    }
+    cluster.wait_voters(3).await;
+    let leader = cluster.leader().await;
+    let admin = cluster.admin_of(leader);
+    let voters = cluster.voters().await;
+    let member = (0..4).find(|i| !voters.contains(&cluster.nodes[*i].id())).unwrap();
+    let mid = cluster.nodes[member].id();
+    for i in 0..4 {
+        if i != member {
+            admin.post(&format!("/v1/machines/{}:cordon", cluster.nodes[i].id()), Value::Null).await.unwrap();
+        }
+    }
+    let job = Job { name: "forever".into(), image: "fixtures/forever:1".into(), ..Default::default() };
+    admin.apply(&Blueprint { apps: vec![App { name: "cor019b".into(), jobs: vec![job], ..Default::default() }], ..Default::default() }, None, None).await.unwrap();
+    let base = "/v1/apps/cor019b/jobs";
+    let r = admin.post(base, json!({"name":"forever","image":"fixtures/forever:1"})).await.unwrap();
+    let id = r["id"].as_str().unwrap().to_string();
+    wait_until(LONG, "running", || async { (admin.get(&format!("{base}/{id}")).await.ok()?["state"] == "running").then_some(()) }).await;
+    for i in 0..4 {
+        if i != member {
+            admin.post(&format!("/v1/machines/{}:uncordon", cluster.nodes[i].id()), Value::Null).await.unwrap();
+        }
+    }
+    assert!(cluster.world.running().iter().any(|c| c.machine == member && c.alloc().is_some_and(|a| a.contains(&id))));
+    let t0 = Instant::now();
+    admin.post(&format!("/v1/machines/{mid}:leave"), json!({})).await.unwrap();
+    eprintln!("COR019b leave issued");
+    let mut changes = vec![120u64, 240, 360, 480];
+    let mut stop_at = None;
+    let mut second_at = None;
+    let mut removed_at = None;
+    let mut terms = 0;
+    while t0.elapsed() < Duration::from_secs(12 * 60 + 30) {
+        let t = t0.elapsed();
+        if changes.first().is_some_and(|c| t.as_secs() >= *c) {
+            changes.remove(0);
+            let cur = cluster.leader().await;
+            eprintln!("COR019b t={t:?} killing leader node {cur}");
+            cluster.kill(cur).await;
+            let new = cluster.leader().await;
+            eprintln!("COR019b t={:?} new leader node {new}", t0.elapsed());
+            cluster.restart(cur).await;
+            terms += 1;
+        }
+        let a = cluster.admin().await;
+        if let Ok(run) = a.get(&format!("{base}/{id}")).await {
+            if stop_at.is_none() && !cluster.world.running().iter().any(|c| c.machine == member && c.alloc().is_some_and(|x| x.contains(&id))) {
+                stop_at = Some(t);
+                eprintln!("COR019b t={t:?} attempt 1 container no longer running on member");
+            }
+            if second_at.is_none() && run["attempt"].as_u64() == Some(2) && run["state"] == "running" {
+                second_at = Some(t);
+                eprintln!("COR019b t={t:?} attempt 2 running {run}");
+            }
+        }
+        if removed_at.is_none() && a.machine(mid).await.is_err() {
+            removed_at = Some(t);
+            eprintln!("COR019b t={t:?} member removed");
+        }
+        if removed_at.is_some() && second_at.is_some() {
+            break;
+        }
+        tokio::time::sleep(Duration::from_secs(1)).await;
+    }
+    eprintln!("COR019b summary leader_kills={terms} stop={stop_at:?} second={second_at:?} removed={removed_at:?}");
+    cluster.shutdown_all().await;
+}

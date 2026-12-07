@@ -31,3 +31,11 @@ Verdict: FAIL
 - Everything else held: both runs read `cancelled`, the event log holds exactly 2 `job.cancelled` events (final: true), 0 `job.started` events for the app in the following 190 s, recreating the app shows an empty run list.
 - Defect: with N non-TERM-handling job containers of one deleted app on a machine the machine needs N x 60 s; the stops should be issued concurrently (or the fixture with 2 runs passes only if each stops within 60 s of the delete).
 - Missing besides: negative control (build that deletes only pods).
+
+### Round 2 retest (2026-12-07, daemon `d4cb877d54cb214bf974f249f62c020c30118d00`, merged into bbt/jobs-crons)
+
+Verdict: PARTIAL_PASS (round 1 FAIL fixed)
+
+- Live, 3 VMs, same driver and fixture as round 1 (immediate `sleep 600` run plus every-minute cron run of `sleep 300`, both `running` on m1 before the delete). Host `uptime` at start: `17:39:01 up 1 day,  7:44,  1 user,  load average: 9.12, 10.57, 15.99`. Trace: [round2-edge019.jsonl](assets/EDGE-019/round2-edge019.jsonl).
+- Observed: both containers gone between 63.6 and 68.8 s after `nca app delete` (round 1: 125.8 s). Both runs `cancelled`, exactly 2 `job.cancelled` events, 0 `job.started` in the next 190 s, recreated app shows an empty run list. The stops now run together (one 60 s grace).
+- Missing for PASS: the negative control (a build that deletes only pods).
