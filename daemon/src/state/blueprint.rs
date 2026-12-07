@@ -339,11 +339,8 @@ pub(crate) fn assemble(c: &Connection) -> Result<Blueprint> {
 pub(super) fn revision_blueprint(c: &Connection, id: u64) -> Result<Option<Blueprint>> {
     use rusqlite::OptionalExtension;
     let raw: Option<String> = c
-        .query_row(
-            "SELECT blueprint FROM revision WHERE id = ?1",
-            [db::i(id)],
-            |r| r.get(0),
-        )
+        .prepare_cached("SELECT blueprint FROM revision WHERE id = ?1")?
+        .query_row([db::i(id)], |r| r.get(0))
         .optional()?;
     raw.map(|s| {
         serde_json::from_str(&s).map_err(|e| Error::internal(format!("bad stored revision: {e}")))
@@ -353,10 +350,9 @@ pub(super) fn revision_blueprint(c: &Connection, id: u64) -> Result<Option<Bluep
 
 fn add_revision(ctx: &Ctx<'_>, bp: &Blueprint) -> Result<u64> {
     let id = db::current_revision(ctx.c)? + 1;
-    ctx.c.execute(
-        "INSERT INTO revision (id, blueprint, created_at) VALUES (?1, ?2, ?3)",
-        params![db::i(id), serde_json::to_string(bp)?, ctx.at],
-    )?;
+    ctx.c
+        .prepare_cached("INSERT INTO revision (id, blueprint, created_at) VALUES (?1, ?2, ?3)")?
+        .execute(params![db::i(id), serde_json::to_string(bp)?, ctx.at])?;
     Ok(id)
 }
 
@@ -658,7 +654,20 @@ fn retained_volume(row: &ResourceRow) -> bool {
 /// Writes `desired` over the committed rows. Prune deletes omitted rows only with the flag,
 /// and never a retained volume.
 fn reconcile(ctx: &Ctx<'_>, desired: &BTreeMap<Key, Value>, prune: bool) -> Result<()> {
-    let existing = committed_map(ctx.c)?;
+    // A small merge needs the preimage of only the named rows. A prune still needs
+    // the entire committed map, which also costs fewer lookups for a large blueprint.
+    let existing = if !prune && desired.len() < BLUEPRINT_KINDS.len() {
+        let mut rows = BTreeMap::new();
+        for key in desired.keys() {
+            let (kind, app, name) = key;
+            if let Some(row) = db::get_resource(ctx.c, *kind, app, name)? {
+                rows.insert(key.clone(), row);
+            }
+        }
+        rows
+    } else {
+        committed_map(ctx.c)?
+    };
     let mut bumped: BTreeSet<(String, String)> = BTreeSet::new();
     let mut env_changed: BTreeSet<String> = BTreeSet::new();
     // Key order puts apps before their pods (Kind::App < Kind::Pod).

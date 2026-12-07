@@ -17,19 +17,18 @@ pub(crate) fn u(v: i64) -> u64 {
 /// `state_meta` counters.
 pub(crate) fn meta_get(c: &Connection, key: &str) -> Result<i64> {
     Ok(
-        c.query_row("SELECT value FROM state_meta WHERE key = ?1", [key], |r| {
-            r.get(0)
-        })
-        .optional()?
-        .unwrap_or(0),
+        c.prepare_cached("SELECT value FROM state_meta WHERE key = ?1")?
+            .query_row([key], |r| r.get(0))
+            .optional()?
+            .unwrap_or(0),
     )
 }
 pub(crate) fn meta_set(c: &Connection, key: &str, value: i64) -> Result<()> {
-    c.execute(
+    c.prepare_cached(
         "INSERT INTO state_meta (key, value) VALUES (?1, ?2)
          ON CONFLICT(key) DO UPDATE SET value = excluded.value",
-        params![key, value],
-    )?;
+    )?
+    .execute(params![key, value])?;
     Ok(())
 }
 
@@ -115,13 +114,10 @@ pub(crate) fn get_resource(
     name: &str,
 ) -> Result<Option<ResourceRow>> {
     let raw = c
-        .query_row(
-            &format!(
-                "SELECT {RESOURCE_COLS} FROM resource WHERE kind = ?1 AND app = ?2 AND name = ?3"
-            ),
-            params![kind.as_str(), app, name],
-            resource_from_row,
-        )
+        .prepare_cached(&format!(
+            "SELECT {RESOURCE_COLS} FROM resource WHERE kind = ?1 AND app = ?2 AND name = ?3"
+        ))?
+        .query_row(params![kind.as_str(), app, name], resource_from_row)
         .optional()?;
     raw.map(to_resource).transpose()
 }
@@ -161,11 +157,12 @@ pub(crate) fn write_resource(
 ) -> Result<()> {
     let text = spec.to_string();
     let old: Option<(String, i64)> = c
-        .query_row(
+        .prepare_cached(
             "SELECT spec, generation FROM resource WHERE kind = ?1 AND app = ?2 AND name = ?3",
-            params![kind.as_str(), app, name],
-            |r| Ok((r.get(0)?, r.get(1)?)),
-        )
+        )?
+        .query_row(params![kind.as_str(), app, name], |r| {
+            Ok((r.get(0)?, r.get(1)?))
+        })
         .optional()?;
     // A write that changes nothing is no change: the version stays.
     if old.is_some_and(|(s, g)| s == text && g == i(generation)) {
@@ -176,13 +173,20 @@ pub(crate) fn write_resource(
     // never goes backwards and is never reused, even by a row deleted and created again, so
     // an `If-Match` read before any change, including a scale, is rejected after it.
     let version = next_resource_version(c)?;
-    c.execute(
+    c.prepare_cached(
         "INSERT INTO resource (kind, app, name, spec, generation, version)
          VALUES (?1, ?2, ?3, ?4, ?5, ?6)
          ON CONFLICT(kind, app, name) DO UPDATE SET spec = excluded.spec,
          generation = excluded.generation, version = excluded.version",
-        params![kind.as_str(), app, name, text, i(generation), version],
-    )?;
+    )?
+    .execute(params![
+        kind.as_str(),
+        app,
+        name,
+        text,
+        i(generation),
+        version
+    ])?;
     Ok(())
 }
 
@@ -302,7 +306,9 @@ pub(crate) fn settings(c: &Connection) -> Result<Option<ClusterSettings>> {
 }
 
 pub(crate) fn current_revision(c: &Connection) -> Result<u64> {
-    let v: Option<i64> = c.query_row("SELECT MAX(id) FROM revision", [], |r| r.get(0))?;
+    let v: Option<i64> = c
+        .prepare_cached("SELECT MAX(id) FROM revision")?
+        .query_row([], |r| r.get(0))?;
     Ok(v.map(u).unwrap_or(0))
 }
 
@@ -648,10 +654,8 @@ pub(crate) fn append_event(
     data: serde_json::Value,
 ) -> Result<u64> {
     let seq = meta_get(c, "event_seq")? + 1;
-    c.execute(
-        "INSERT INTO event (seq, type, ts, data) VALUES (?1, ?2, ?3, ?4)",
-        params![seq, event_type, at, data.to_string()],
-    )?;
+    c.prepare_cached("INSERT INTO event (seq, type, ts, data) VALUES (?1, ?2, ?3, ?4)")?
+        .execute(params![seq, event_type, at, data.to_string()])?;
     meta_set(c, "event_seq", seq)?;
     Ok(u(seq))
 }
