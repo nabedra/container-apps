@@ -1,0 +1,141 @@
+{
+  "items": [
+    {
+      "app": "e86",
+      "generation": 1,
+      "homes": [],
+      "kind": "volume",
+      "name": "mem",
+      "spec": {
+        "driver": {
+          "name": "local"
+        },
+        "name": "mem",
+        "retain": true,
+        "scope": "pod",
+        "size": "64Mi",
+        "type": "memory"
+      },
+      "version": 16
+    },
+    {
+      "app": "e86",
+      "generation": 1,
+      "homes": [],
+      "kind": "volume",
+      "name": "scr",
+      "spec": {
+        "driver": {
+          "name": "local"
+        },
+        "name": "scr",
+        "retain": true,
+        "scope": "pod",
+        "size": null,
+        "type": "ephemeral"
+      },
+      "version": 17
+    },
+    {
+      "app": "r18a",
+      "generation": 1,
+      "homes": [
+        {
+          "instance": "r18a/w/0",
+          "machine": "0000000000000001"
+        }
+      ],
+      "kind": "volume",
+      "name": "data",
+      "spec": {
+        "driver": {
+          "name": "local"
+        },
+        "name": "data",
+        "retain": true,
+        "scope": "pod",
+        "size": "10Mi",
+        "type": "persistent"
+      },
+      "version": 21
+    },
+    {
+      "app": "r18b",
+      "generation": 1,
+      "homes": [
+        {
+          "instance": "r18b/w/0",
+          "machine": "0000000000000001"
+        }
+      ],
+      "kind": "volume",
+      "name": "data",
+      "spec": {
+        "driver": {
+          "name": "local"
+        },
+        "name": "data",
+        "retain": true,
+        "scope": "pod",
+        "size": "10Mi",
+        "type": "persistent"
+      },
+      "version": 24
+    },
+    {
+      "app": "r90",
+      "generation": 1,
+      "homes": [],
+      "kind": "volume",
+      "name": "drop",
+      "spec": {
+        "driver": {
+          "name": "local"
+        },
+        "name": "drop",
+        "retain": false,
+        "scope": "app",
+        "size": null,
+        "type": "persistent"
+      },
+      "version": 13
+    },
+    {
+      "app": "r90",
+      "generation": 1,
+      "homes": [],
+      "kind": "volume",
+      "name": "keep",
+      "spec": {
+        "driver": {
+          "name": "local"
+        },
+        "name": "keep",
+        "retain": true,
+        "scope": "app",
+        "size": null,
+        "type": "persistent"
+      },
+      "version": 5
+    },
+    {
+      "app": "r90",
+      "generation": 1,
+      "homes": [],
+      "kind": "volume",
+      "name": "other",
+      "spec": {
+        "driver": {
+          "name": "local"
+        },
+        "name": "other",
+        "retain": true,
+        "scope": "app",
+        "size": null,
+        "type": "persistent"
+      },
+      "version": 6
+    }
+  ],
+  "next_page_token": null
+}
