@@ -6,7 +6,7 @@ HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 WORK="$(cd "$HERE/../.." && pwd)/target/live/perf"
 MODE=${1:?supply api or webhook}
 case "$MODE" in
-    api|webhook|api-compare|startup|scale|rollout|resources-leader|resources-member|wire|suspicion|reschedule|overlay|dns|ingress|backup|failover|mutations|autoscale) ;;
+    api|webhook|api-compare|startup|scale|rollout|resources-leader|resources-member|wire|suspicion|reschedule|overlay|dns|ingress|backup|failover|mutations|autoscale|route-roll) ;;
     *) exit 2 ;;
 esac
 LOG="$WORK/setup.log"
@@ -37,7 +37,7 @@ build_machine_image
 pull_and_save_images
 start_machines
 prepare_machines
-if [[ $MODE == overlay || $MODE == dns || $MODE == ingress || $MODE == autoscale ]]; then
+if [[ $MODE == overlay || $MODE == dns || $MODE == ingress || $MODE == autoscale || $MODE == route-roll ]]; then
     source "$HERE/perf_net_registry.sh"
     start_perf_registry
 fi
@@ -85,12 +85,22 @@ if [[ $MODE == backup || $MODE == failover || $MODE == mutations ]]; then
     else
         python3 "$HERE/perf_mutations.py" "$WORK/ca.pem" "${hosts[@]}"
     fi
-elif [[ $MODE == overlay || $MODE == dns || $MODE == ingress || $MODE == autoscale ]]; then
+elif [[ $MODE == overlay || $MODE == dns || $MODE == ingress || $MODE == autoscale || $MODE == route-roll ]]; then
     export PERF_ARTIFACTS="${PERF_ARTIFACTS:-$WORK}" CADDY_IMAGE
     export PERF_CLIENT_CONTAINER="$TOOL_CONTAINER"
     docker run -d --name "$TOOL_CONTAINER" --network "$LIVE_NET" --ip "$TOOL_IP" \
         --cpus 4 --memory 4g "$NCA_PERF_TOOL_IMAGE" sleep infinity
-    python3 "$HERE/perf_network.py" "$MODE" "$WORK/ca.pem" "$(ip_of m1)" "$(ip_of m2)" "$(ip_of m3)"
+    if [[ $MODE == route-roll ]]; then
+        docker cp "$WORK/ca.pem" "$TOOL_CONTAINER:/fixture/perf-ca.pem"
+        result=0
+        docker exec -e NCA_PERF_ADMIN "$TOOL_CONTAINER" python3 /fixture/route-roll.py \
+            "$(ip_of m1)" "$(ip_of m1)" /fixture/perf-ca.pem \
+            "$NCA_PERF_NET_IMAGE" "$NCA_PERF_NET_ALT_IMAGE" || result=$?
+        docker exec "$TOOL_CONTAINER" cat /tmp/perf019.csv >"$PERF_ARTIFACTS/perf019.csv" || result=$?
+        exit "$result"
+    else
+        python3 "$HERE/perf_network.py" "$MODE" "$WORK/ca.pem" "$(ip_of m1)" "$(ip_of m2)" "$(ip_of m3)"
+    fi
 elif [[ $MODE == resources-* || $MODE == wire || $MODE == suspicion || $MODE == reschedule ]]; then
     export PERF_ARTIFACTS="${PERF_ARTIFACTS:-$WORK}"
     hosts=()
