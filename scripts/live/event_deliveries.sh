@@ -78,13 +78,19 @@ import sys
 directory = pathlib.Path(sys.argv[1])
 
 class Receiver(http.server.BaseHTTPRequestHandler):
+    def do_GET(self):
+        self.send_response(204 if self.path == "/health" else 404)
+        self.end_headers()
+
     def do_POST(self):
         body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
         assert len(body) == 1 and body[0]["type"] == "webhook.test"
         assert body[0]["id"] == 0 and self.headers["X-NCA-Event-ID"] == "0"
+        assert self.path[1:] in {"event-fixture-json", "event-fixture-text"}
+        assert body[0]["data"]["webhook"] == self.path[1:]
         assert "X-NCA-Signature" not in self.headers
         with (directory / "requests").open("a") as out:
-            print("one synthetic event", file=out)
+            print(self.path[1:], file=out)
         self.send_response(200)
         self.end_headers()
 
@@ -101,11 +107,34 @@ PY
 receiver_pid=$!
 wait_until 15 'HTTPS receiver listening outside the cluster' test -s "$receiver_dir/ready"
 port=$(cat "$receiver_dir/ready")
-stage=verify-https-test-delivery
-nca_on m1 webhook create --scope cluster --name event-fixture --url "https://$GATEWAY:$port/test" --events app.degraded >/dev/null
-out=$(mx m1 nca webhook test event-fixture --scope cluster)
-grep -F 'HTTP 200' <<<"$out"
-nca_on m1 webhook deliveries event-fixture --scope cluster |
-    jq -e '.items | map(select(.event == 0)) | length == 1 and .[0].status == 200 and .[0].attempt == 1' >/dev/null
-test "$(wc -l <"$receiver_dir/requests")" = 1
-printf 'COR-112 live HTTPS status=200 attempts=1\n'
+stage=verify-daemon-side-tls
+mx m1 curl --fail --silent --max-time 10 "https://$GATEWAY:$port/health"
+printf 'COR-112 container trust and receiver reachability verified with strict HTTPS\n'
+
+check_receipt() {
+    local name=$1
+    nca_on m1 webhook deliveries "$name" --scope cluster |
+        jq -e '.items | map(select(.event == 0)) | length == 1 and .[0].status == 200 and .[0].attempt == 1' >/dev/null
+    test "$(grep -cx "$name" "$receiver_dir/requests")" = 1
+}
+
+stage=verify-https-json-test-delivery
+nca_on m1 webhook create --scope cluster --name event-fixture-json --url "https://$GATEWAY:$port/event-fixture-json" --events app.degraded >/dev/null
+reply=$(nca_on m1 webhook test event-fixture-json --scope cluster)
+jq -c '{status: (if (.status | type) == "number" then .status else null end),
+        ok: (.ok == true),
+        error_class: (if (.error | type) != "string" then "none"
+        elif (.error | test("tls|certificate"; "i")) then "tls"
+        elif (.error | test("refused"; "i")) then "connection_refused"
+        elif (.error | test("timed out|timeout"; "i")) then "timeout"
+        elif (.error | test("response body"; "i")) then "response_body"
+        else "other" end)}' <<<"$reply"
+jq -e '.status == 200 and .ok == true' <<<"$reply" >/dev/null
+check_receipt event-fixture-json
+
+stage=verify-https-text-test-delivery
+nca_on m1 webhook create --scope cluster --name event-fixture-text --url "https://$GATEWAY:$port/event-fixture-text" --events app.degraded >/dev/null
+out=$(mx m1 nca webhook test event-fixture-text --scope cluster)
+grep -Fx 'webhook event-fixture-text received HTTP 200' <<<"$out"
+check_receipt event-fixture-text
+printf 'COR-112 live HTTPS JSON and text showed status=200 with one attempt each\n'
