@@ -1,5 +1,5 @@
 //! Owner: A. Machines and tokens: `RegisterMachine`, `SetMachineState`, `RemoveMachine`,
-//! `PutToken`, `RevokeToken`. Spec `specs/membership` (M02–M08), rules "Join",
+//! `PutToken`, `RevokeToken`. Spec `archive/design-review-2026-12-07:specs/membership` (M02–M08), rules "Join",
 //! "Machine state", "Unreachable".
 
 use super::apply::{Ctx, violates};

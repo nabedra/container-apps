@@ -1,7 +1,7 @@
 //! Owner: A. Blueprint storage (one `resource` row per resource), revisions, the plan diff,
 //! and the commands that change desired state: `ApplyBlueprint`, `PutResource`,
 //! `DeleteResource`, `Rollback`, `ScalePod`, `PutSecret`, `DeleteSecret`, `SetStopped`,
-//! `Restart`. Spec: `specs/blueprint` (B01–B08).
+//! `Restart`. Spec: `archive/design-review-2026-12-07:specs/blueprint` (B01–B08).
 //!
 //! Generations: a pod's generation bumps only when something that needs new containers
 //! changes: its spec other than `replicas`, `autoscaling` and `stopped`, its app's `env` or

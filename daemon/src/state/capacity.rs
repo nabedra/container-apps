@@ -1,5 +1,5 @@
 //! Owner: A. Machine autoscaling requests (should-ship), rule "Capacity requests", spec
-//! `specs/capacity` (K01–K05). The commands are carried by `Command::Capacity { op }` once
+//! `archive/design-review-2026-12-07:specs/capacity` (K01–K05). The commands are carried by `Command::Capacity { op }` once
 //! the integrator adds that variant (seam request); [`apply`] is the handler for it.
 
 use super::apply::{Ctx, violates};

@@ -22,7 +22,7 @@
 //! `idle_timeout` is not acted on (wake from zero is deferred past 1.0.0).
 //!
 //! Machine autoscaling requests: [`capacity`] (rule "Capacity requests", spec
-//! `specs/capacity`).
+//! `archive/design-review-2026-12-07:specs/capacity`).
 
 pub mod capacity;
 pub use capacity::{CapacityTask, capacity_pass};

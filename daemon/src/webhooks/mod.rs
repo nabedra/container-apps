@@ -1,6 +1,6 @@
 //! Owner: F. Plan: Protocol rules ("Events and webhooks"), Scope (should-ship: cluster
 //! webhooks), Tests T6 (signed, retried with backoff, at least once across a leader kill).
-//! Spec: `specs/webhook/` (W01–W06).
+//! Spec: `archive/design-review-2026-12-07:specs/webhook/` (W01–W06).
 //!
 //! Cluster webhooks: one committed cursor each (`AckWebhook`), delivered by the leader's
 //! [`DeliveryTask`]. Daemon webhooks: cursor in `local.db`, delivered by their own daemon.

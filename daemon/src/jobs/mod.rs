@@ -1,5 +1,5 @@
 //! Owner: C. Plan: Protocol rules ("Cron pass"), SDK reference (jobs), Tests T6.
-//! Spec: `specs/cron/README.md` (rows C01-C09, liveness C04).
+//! Spec: `archive/design-review-2026-12-07:specs/cron/README.md` (rows C01-C09, liveness C04).
 //!
 //! Jobs and crons, I/O-free: the cron sweep (ordered due occurrences after the committed
 //! scheduling floor; `forbid` records a skip when the previous run is running

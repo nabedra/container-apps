@@ -1,5 +1,5 @@
 //! Owner: A. `Allocate`, `Release`, `RecordStatus` and the placement checks `apply` makes
-//! itself (spec `specs/allocation`, rules "Machine state", "Release", "Status reports").
+//! itself (spec `archive/design-review-2026-12-07:specs/allocation`, rules "Machine state", "Release", "Status reports").
 
 use super::apply::{Ctx, violates};
 use super::db;

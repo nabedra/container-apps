@@ -1,5 +1,5 @@
 //! Owner: A. Crons and job runs: `RecordCronOccurrence`, `SetCronPaused`,
-//! `RecordJobAttempt`. Spec `specs/cron` (C02–C09), rule "Cron pass".
+//! `RecordJobAttempt`. Spec `archive/design-review-2026-12-07:specs/cron` (C02–C09), rule "Cron pass".
 //!
 //! A run is busy (running or unknown, for `forbid` and `replace`) until it is done: an
 //! attempt succeeded or was cancelled, or the last allowed attempt failed.

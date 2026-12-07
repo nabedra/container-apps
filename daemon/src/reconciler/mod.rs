@@ -7,7 +7,7 @@
 //! `depends_on`), drain, release (stop intent first), reallocation of stateless instances
 //! on machines committed unreachable, `Unknown` for stateful ones.
 //!
-//! The rules follow `specs/allocation/Allocation.tla` (`NeedsRelease`, `ReleaseInstance`,
+//! The rules follow `archive/design-review-2026-12-07:specs/allocation/Allocation.tla` (`NeedsRelease`, `ReleaseInstance`,
 //! `Reallocate`, `TimerExpire`, `CommitUnreachable`, `HearFrom`). Placing the replacement of a
 //! released instance is the scheduler's job (`NeedsAlloc`).
 //!

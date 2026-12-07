@@ -13,7 +13,7 @@
 //! and is adopted only by the row whose key matches them exactly; a container of an older
 //! allocation (or one made before the `nca.allocated_at` label existed) is unlisted.
 //!
-//! Properties carried from `specs/allocation` (names as in the spec):
+//! Properties carried from `archive/design-review-2026-12-07:specs/allocation` (names as in the spec):
 //! - `NoStopWithoutCommit`: only the view (committed state) removes a container; with no
 //!   view, or voters unreachable, nothing is stopped.
 //! - `G08_NoDuplicateContainer`: a container is adopted only for the allocation on its

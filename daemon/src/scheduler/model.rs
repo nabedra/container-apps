@@ -1,7 +1,7 @@
 //! Owner: C. The desired workload, read from a [`ClusterSnapshot`] once per pass and shared
 //! by the scheduler and the cluster reconciler. Plain lookups, no I/O.
 //!
-//! Spec names (`specs/allocation/Allocation.tla`): `desired`, `gen`, `Stateful`, `RowsOf`,
+//! Spec names (`archive/design-review-2026-12-07:specs/allocation/Allocation.tla`): `desired`, `gen`, `Stateful`, `RowsOf`,
 //! `RunningAt` (here: an active row whose committed status is `ready`), `NeedsAlloc`,
 //! `InTransition`.
 
