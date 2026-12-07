@@ -36,6 +36,7 @@ on:
           - review-daemon-perf-ingress-autoscale
           - review-daemon-perf-route-roll
           - review-daemon-perf-batch
+          - review-daemon-perf-placement
           - review-daemon-contracts
           - review-event-deliveries
           - review-sdk
@@ -303,6 +304,12 @@ jobs:
     uses: ./.github/workflows/review-daemon-perf-ops.yml
     with:
       wave: batch
+
+  review-daemon-perf-placement:
+    if: inputs.suite == 'review-daemon-perf-placement'
+    uses: ./.github/workflows/review-daemon-perf-ops.yml
+    with:
+      wave: placement
 
   review-daemon-contracts:
     if: inputs.suite == 'review-daemon-contracts'

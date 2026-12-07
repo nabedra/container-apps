@@ -33,6 +33,8 @@ jobs:
             && '[{"suite":"route-roll","nodes":3}]'
             || inputs.wave == 'batch'
             && '[{"suite":"jobs","nodes":3},{"suite":"cron","nodes":3}]'
+            || inputs.wave == 'placement'
+            && '[{"suite":"placement","nodes":103}]'
             || '[{"suite":"bootstrap","nodes":3},{"suite":"resources-leader","nodes":3},{"suite":"resources-member","nodes":4},{"suite":"resources-member","nodes":6},{"suite":"wire","nodes":5},{"suite":"wire","nodes":7},{"suite":"suspicion","nodes":5},{"suite":"suspicion","nodes":7},{"suite":"reschedule","nodes":4},{"suite":"reschedule","nodes":6}]') }}
     env:
       PERF_NODES: ${{ matrix.nodes }}
@@ -59,7 +61,7 @@ jobs:
             docker --version
             uname -r
           } | tee "$PERF_ARTIFACTS/runner.log"
-          cargo build --locked --release
+          if [[ $PERF_SUITE != placement ]]; then cargo build --locked --release; fi
           sudo modprobe -a vxlan br_netfilter
           echo "NCA_BIN=$PWD/target/release/nca" >> "$GITHUB_ENV"
       - name: Run isolated measurement
@@ -67,6 +69,13 @@ jobs:
           set -o pipefail
           if [[ $PERF_SUITE == bootstrap ]]; then
             timeout 1800 bash scripts/live/perf_bootstrap.sh
+          elif [[ $PERF_SUITE == placement ]]; then
+            ulimit -n 65536
+            cpus=$(python3 -c 'import os; cpus=sorted(os.sched_getaffinity(0)); assert len(cpus)>=4; print(",".join(map(str,cpus[:4])))')
+            cd daemon
+            cargo test --locked --features integration-faults --test perf013_placement --no-run
+            timeout 1800 taskset -c "$cpus" cargo test --locked --features integration-faults \
+              --test perf013_placement -- --ignored --nocapture --test-threads=1
           else
             timeout 1800 bash scripts/live/perf_fleet.sh "$PERF_SUITE"
           fi 2>&1 | tee "$PERF_ARTIFACTS/performance.log"
