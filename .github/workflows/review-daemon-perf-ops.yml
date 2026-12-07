@@ -31,6 +31,8 @@ jobs:
             && '[{"suite":"bootstrap","nodes":3}]'
             || inputs.wave == 'swarm-membership'
             && '[{"suite":"swarm-suspicion","nodes":5}]'
+            || inputs.wave == 'suspicion'
+            && '[{"suite":"suspicion","nodes":5},{"suite":"suspicion","nodes":7}]'
             || inputs.wave == 'kube-backup'
             && '[{"suite":"backup","nodes":4},{"suite":"backup","nodes":6}]'
             || inputs.wave == 'backup'
@@ -57,6 +59,7 @@ jobs:
       PERF_COMPARE_KUBE_RESOURCES: ${{ inputs.wave == 'kube-resources' && '1' || '0' }}
       PERF_COMPARE_KUBE_BOOTSTRAP: ${{ inputs.wave == 'kube-bootstrap' && '1' || '0' }}
       PERF_COMPARE_KUBE_BACKUP: ${{ inputs.wave == 'kube-backup' && '1' || '0' }}
+      PERF_COMPARE_SWARM_SUSPICION: ${{ inputs.wave == 'suspicion' && '1' || '0' }}
     steps:
       - uses: actions/checkout@v4
       - name: Install pinned Rust

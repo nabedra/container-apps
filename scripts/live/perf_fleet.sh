@@ -33,21 +33,24 @@ finish() {
 }
 trap finish EXIT
 
-if [[ $MODE == swarm-suspicion || ${PERF_COMPARE_NETWORK:-0} == 1 ]]; then
+if [[ $MODE == swarm-suspicion || ${PERF_COMPARE_NETWORK:-0} == 1 || ${PERF_COMPARE_SWARM_SUSPICION:-0} == 1 ]]; then
     LIVE_DOCKER_ENGINE_PACKAGE=docker.io=26.1.5+dfsg1-9+deb13u1+b1
 fi
 build_machine_image
 if [[ $MODE != swarm-suspicion ]]; then pull_and_save_images; fi
 start_machines
-if [[ $MODE == swarm-suspicion ]]; then
+compare_swarm_suspicion() {
+    local machine hosts=()
     export PERF_ARTIFACTS="${PERF_ARTIFACTS:-$WORK}"
-    hosts=()
     for machine in "${MACHINES[@]}"; do
         wait_until 90 "inner Docker on $machine" inner_docker_up "$machine"
         hosts+=("$(ip_of "$machine")")
     done
     mx m1 dpkg-query -W docker.io docker-cli
     python3 "$HERE/perf_swarm_membership.py" "${hosts[@]}"
+}
+if [[ $MODE == swarm-suspicion ]]; then
+    compare_swarm_suspicion
     exit
 fi
 prepare_machines
@@ -227,6 +230,25 @@ elif [[ $MODE == resources-* || $MODE == wire || $MODE == suspicion || $MODE == 
     if [[ ${PERF_COMPARE_NOMAD:-0} == 1 ]]; then
         run_nomad_comparison "$result"
         exit $?
+    fi
+    if [[ $MODE == suspicion && ${PERF_COMPARE_SWARM_SUSPICION:-0} == 1 ]]; then
+        unset NCA_PERF_ADMIN
+        teardown
+        MACHINES=(m1 m2 m3 m4 m5)
+        start_machines
+        compare_swarm_suspicion
+        python3 - "$PERF_ARTIFACTS" <<'PY'
+import csv, statistics, sys
+from pathlib import Path
+artifacts = Path(sys.argv[1])
+with (artifacts / "perf005.csv").open() as f:
+    nca = [float(r["suspected_delivery_s"]) for r in csv.DictReader(f) if r["suspected_delivery_s"]]
+with (artifacts / "perf005-swarm.csv").open() as f:
+    swarm = [float(r["first_down_s"]) for r in csv.DictReader(f) if int(r["run"]) > 0]
+if len(nca) == len(swarm) == 7:
+    value = statistics.median(nca) / statistics.median(swarm)
+    print(f"PERF-005 nca_over_swarm={value:.6f} diagnostic_topology=True")
+PY
     fi
     if [[ $MODE == wire ]]; then
         # Replace the first workload while keeping the platform/configuration fixed.

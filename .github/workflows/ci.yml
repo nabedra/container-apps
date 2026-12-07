@@ -41,6 +41,7 @@ on:
           - review-daemon-perf-kube-resources
           - review-daemon-perf-kube-bootstrap
           - review-daemon-perf-swarm-membership
+          - review-daemon-perf-suspicion
           - review-daemon-perf-backup
           - review-daemon-perf-kube-backup
           - review-daemon-perf-failover
@@ -342,6 +343,12 @@ jobs:
     uses: ./.github/workflows/review-daemon-perf-ops.yml
     with:
       wave: swarm-membership
+
+  review-daemon-perf-suspicion:
+    if: inputs.suite == 'review-daemon-perf-suspicion'
+    uses: ./.github/workflows/review-daemon-perf-ops.yml
+    with:
+      wave: suspicion
 
   review-daemon-perf-backup:
     if: inputs.suite == 'review-daemon-perf-backup'
