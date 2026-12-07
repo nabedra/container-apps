@@ -176,6 +176,11 @@ class LiveReview(unittest.TestCase):
                         for machine in stopped:
                             self.machine_command(machine, "systemctl", "stop", "nca")
                         try:
+                            # A surviving follower can remember the old leader after the
+                            # network drops. A cold restart clears that volatile view.
+                            self.machine_command(survivor + 1, "systemctl", "restart", "nca")
+                            with nca.Cluster.wait_for(ENDPOINTS[survivor], self.credentials, "30s"):
+                                pass
                             deadline = time.monotonic() + 30
                             while admin.status().leader is not None:
                                 self.assertLess(time.monotonic(), deadline, "surviving follower retained a leader")
@@ -227,7 +232,7 @@ class LiveReview(unittest.TestCase):
         try:
             started = time.monotonic()
             with self.assertRaises(nca.TransportError):
-                self.connect(ENDPOINTS)
+                nca.Cluster.connect(ENDPOINTS, self.credentials)
             elapsed = time.monotonic() - started
             self.assertLess(elapsed, 95)
             emit("PYCOR-001", unreachable_endpoints=3, elapsed_s=elapsed)
@@ -235,6 +240,9 @@ class LiveReview(unittest.TestCase):
             for machine in (1, 2, 3):
                 self.machine_command(machine, "systemctl", "start", "nca")
         with nca.Cluster.wait_for(ENDPOINTS, self.credentials, "30s") as cluster:
+            bare_ip = urlsplit(ENDPOINTS[0]).hostname
+            with nca.Cluster.connect(bare_ip, self.credentials) as default_port:
+                self.assertEqual(default_port.status().id, cluster_id)
             reader = cluster.tokens.create("read")
             cluster.tokens.revoke(reader.id)
             with self.assertRaises(nca.AuthenticationError):

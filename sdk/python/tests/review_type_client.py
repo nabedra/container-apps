@@ -1,6 +1,6 @@
 """Static PYCMP-007 client for the installed SDK definitions."""
 
-from typing import assert_type
+from typing import assert_type, reveal_type
 
 from nabedra_container_apps import (
     App, AppHandle, AppStatus, Autoscaling, Blueprint, Capacity, Cell, CellHandle, CellStatus,
@@ -83,7 +83,7 @@ def reference_calls(cluster: Cluster, instance: PodInstance) -> None:
 
     placement = Placement(selector=MachineSelector(labels={"zone": "test"}))
     resources = Resources(requests=Capacity(cpu=0.25), limits=Capacity(memory="64Mi"))
-    app_spec = App("apps", placement=placement, resources=resources)
+    app_spec = App("apps", placement=placement, resources=Capacity(cpu=1, memory="256Mi"))
     app = cluster.apps.create(app_spec)
     cluster.apps.list()
     cluster.apps.update("apps", app_spec)
@@ -96,7 +96,7 @@ def reference_calls(cluster: Cluster, instance: PodInstance) -> None:
     app.restart()
     app.machines.list()
 
-    pod_spec = Pod("web", "busybox:stable", startup=HealthCheck.http("/"), readiness=HealthCheck.tcp(80),
+    pod_spec = Pod("web", "busybox:stable", resources=resources, startup=HealthCheck.http("/"), readiness=HealthCheck.tcp(80),
                    liveness=HealthCheck.exec(["true"]), lifecycle=Lifecycle(on_start=["true"]),
                    mounts=[Mount("data", "/data")])
     pod = app.pods.create(pod_spec)
@@ -202,3 +202,27 @@ def reference_calls(cluster: Cluster, instance: PodInstance) -> None:
     cluster.roles.get("reader")
     cluster.roles.update("reader", role)
     cluster.roles.delete("reader")
+
+
+def reference_return_types(cluster: Cluster, instance: PodInstance) -> None:
+    app = cluster.apps.get("app")
+    reveal_type(Cluster.connect("machine:7400", Credentials.from_token("static-check")))
+    reveal_type(cluster.status())
+    reveal_type(cluster.resources())
+    reveal_type(cluster.apply(Blueprint()))
+    reveal_type(cluster.plan(Blueprint()))
+    reveal_type(next(cluster.watch()))
+    reveal_type(cluster.blueprint.get())
+    reveal_type(cluster.blueprint.history())
+    reveal_type(cluster.apps.get("app"))
+    reveal_type(app.pods.get("web"))
+    reveal_type(app.pods.get("web").status())
+    reveal_type(app.pods.get("web").instances())
+    reveal_type(cluster.machines.get("m1").status())
+    reveal_type(instance.status())
+    reveal_type(instance.exec(["echo", "static-check"]))
+    reveal_type(app.jobs.create(Job("check", "busybox:stable")))
+    reveal_type(app.jobs.get("run").wait())
+    reveal_type(app.volumes.get("data").status())
+    reveal_type(cluster.tokens.create("read"))
+    reveal_type(cluster.images.resolve("busybox:stable"))

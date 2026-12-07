@@ -2,8 +2,8 @@
 
 ## Code and performance review
 
-- Verdict: UNVERIFIED
+- Verdict: PASS
 - Source: `transport.py#_parse_endpoint and Transport.request; cluster.py#Cluster.connect`. Python source paths are relative to `sdk/python/src/nabedra_container_apps` unless another directory is shown.
-- Verification: HTTPS normalization applies the default port and authenticated bootstrap iterates endpoints. Hosted live test exercises each position with a bound refusing address and a DNS-negative name, and records the all-refused bound. [Baseline wire](https://github.com/nabedra/container-apps/actions/runs/47717959026), [repaired wire and build](https://github.com/nabedra/container-apps/actions/runs/47718474090), [installed and live matrix](https://github.com/nabedra/container-apps/actions/runs/47718921540).
-- Outstanding: Observed live position statuses, actual stopped daemon scenario, revoked token and first-only mutation.
-- Performance: Required all-unreachable deadline of 95 s. Live driver records elapsed times.
+- Verification: The installed SDK at `5520195` returned the `nca cluster status` ID with the live voter first, second or third, a stopped voter and a deliberately unresolvable name. Three stopped voters gave `TransportError`, and a revoked token gave `AuthenticationError` during connect. In a separate scratch build that only attempts the first candidate, position one worked and positions two and three failed. TLS rejection before connect is also verified by PYSEC-001. [Three-voter run and exact measurements](https://github.com/nabedra/container-apps/actions/runs/47735960649).
+- Outstanding: none
+- Performance: The live success cases took 5.83 ms, 5.54 ms and 12.60 ms. Three stopped daemons refused the connection in 1.15 ms, under the 95-second bound.

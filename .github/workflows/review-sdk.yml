@@ -187,7 +187,10 @@ jobs:
             python -m pyright --version
             result=0
             python -m mypy --strict -p nabedra_container_apps || result=1
-            python -m mypy --strict client.py || result=1
+            python -m mypy --strict client.py > mypy-client.log 2>&1 || result=1
+            cat mypy-client.log
+            test "$(grep -c 'Revealed type is' mypy-client.log)" = 20 || result=1
+            if grep 'Revealed type is' mypy-client.log | grep -qw 'Any'; then result=1; fi
             python -m pyright --project pyrightconfig.json || result=1
             if python -m mypy --strict negative.py > mypy-negative.log 2>&1; then result=1; fi
             cat mypy-negative.log
