@@ -16,12 +16,13 @@ jobs:
         workload: [failover, jobs, cron]
     env:
       WORKLOAD: ${{ matrix.workload }}
-      PERF_ARTIFACTS: ${{ runner.temp }}/perf-kube
     steps:
       - uses: actions/checkout@v4
       - name: Record environment
         run: |
           set -o pipefail
+          PERF_ARTIFACTS="$RUNNER_TEMP/perf-kube"
+          printf "PERF_ARTIFACTS=%s\n" "$PERF_ARTIFACTS" >> "$GITHUB_ENV"
           mkdir -p "$PERF_ARTIFACTS"
           {
             git rev-parse HEAD
