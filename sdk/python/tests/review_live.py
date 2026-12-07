@@ -26,6 +26,27 @@ CA = os.environ.get("NCA_CA")
 PREFIX = os.environ.get("NCA_REVIEW_PREFIX")
 
 
+def describe_difference(expected, actual, path="$"):
+    """Localize the first JSON difference without including field values."""
+    if type(expected) is not type(actual):
+        return f"{path}: {type(expected).__name__} and {type(actual).__name__}"
+    if isinstance(expected, dict):
+        if expected.keys() != actual.keys():
+            return f"{path}: field counts {len(expected)} and {len(actual)}"
+        for key in expected:
+            if expected[key] != actual[key]:
+                return describe_difference(expected[key], actual[key], f"{path}.{key}")
+    elif isinstance(expected, list):
+        if len(expected) != len(actual):
+            return f"{path}: list lengths {len(expected)} and {len(actual)}"
+        for index, (left, right) in enumerate(zip(expected, actual)):
+            if left != right:
+                return describe_difference(left, right, f"{path}[{index}]")
+    elif isinstance(expected, (str, bytes)):
+        return f"{path}: differing {type(expected).__name__} of lengths {len(expected)} and {len(actual)}"
+    return f"{path}: differing {type(expected).__name__}"
+
+
 @unittest.skipUnless(PREFIX and TOKEN and CA and len(ENDPOINTS) == 3, "requires the isolated live fleet")
 class LiveReview(unittest.TestCase):
     def setUp(self):
@@ -178,13 +199,21 @@ class LiveReview(unittest.TestCase):
             bp = self.template("review-size", 1)
             data = bp.apps[0].pods[0].env
             alphabet = "abcdefghijklmnopqrstuvwxyz0123456789"
-            while len(json.dumps(bp.to_dict(), separators=(",", ":")).encode("utf-8")) < size:
-                count = len(json.dumps(bp.to_dict(), separators=(",", ":")).encode("utf-8"))
-                chunk = min(128_000, size - count)
-                data[f"PAYLOAD_{len(data)}"] = "".join(values.choices(alphabet, k=chunk))
-            return bp, count + chunk
+            remaining = size - len(json.dumps(bp.to_dict(), separators=(",", ":")).encode("utf-8"))
+            while remaining:
+                # Account for comma, quoted key, colon and quoted empty value.
+                name = f"PAYLOAD_{len(data)}"
+                overhead = len(name) + 6
+                chunk = min(127_800, remaining - overhead)
+                self.assertGreaterEqual(chunk, 0)
+                if 0 < remaining - overhead - chunk < overhead + 2:
+                    chunk -= overhead + 2
+                data[name] = "".join(values.choices(alphabet, k=chunk))
+                remaining -= overhead + chunk
+            self.assertEqual(len(json.dumps(bp.to_dict(), separators=(",", ":")).encode("utf-8")), size)
+            return bp
 
-        bp, _ = blueprint(int(3.9 * (1 << 20)))
+        bp = blueprint(int(3.9 * (1 << 20)))
         size = len(json.dumps(bp.to_dict(), separators=(",", ":")).encode("utf-8"))
         start = time.monotonic()
         bp.validate()
@@ -199,7 +228,7 @@ class LiveReview(unittest.TestCase):
         tracemalloc.start()
         try:
             start = time.monotonic()
-            revision = self.cluster.apply(bp).revision
+            revision = self.cluster.apply(bp, prune=True).revision
             apply = time.monotonic() - start
             _, peak = tracemalloc.get_traced_memory()
         finally:
@@ -210,15 +239,27 @@ class LiveReview(unittest.TestCase):
         self.assertLess(plan, 60)
         self.assertLess(apply, 60)
         self.assertLess(peak, 10 * size)
-        self.assertTrue(self.cluster.blueprint.get() == bp)
-        over, _ = blueprint(int(4.1 * (1 << 20)))
+        exported = self.cluster.blueprint.get()
+        if exported != bp:
+            difference = describe_difference(bp.to_dict(), exported.to_dict())
+            emit("PYEDGE-006", blueprint_difference=difference)
+            self.fail(f"exported blueprint differs at {difference}")
+        limit = 4 << 20
+        at_limit = blueprint(limit)
         start = time.monotonic()
-        with self.assertRaises(nca.ContainerAppsError):
-            self.cluster.apply(over)
-        rejection = time.monotonic() - start
-        self.assertLess(rejection, 35)
-        self.assertEqual(self.cluster.status().revision, revision)
-        emit("PYEDGE-006", oversized_rejection_s=rejection, revision_preserved=True)
+        revision = self.cluster.apply(at_limit, prune=True).revision
+        emit("PYEDGE-006", accepted_bytes=limit, apply_s=time.monotonic() - start, revision=revision)
+        self.assertTrue(self.cluster.blueprint.get() == at_limit)
+        for size in (limit + 1, int(4.1 * (1 << 20))):
+            over = blueprint(size)
+            start = time.monotonic()
+            with self.assertRaises(nca.ContainerAppsError) as caught:
+                self.cluster.apply(over)
+            rejection = time.monotonic() - start
+            self.assertLess(rejection, 35)
+            self.assertEqual(self.cluster.status().revision, revision)
+            emit("PYEDGE-006", rejected_bytes=size, oversized_rejection_s=rejection,
+                 revision_preserved=True, exception=type(caught.exception).__name__)
 
     def test_PYFT_001_failover_after_idle_daemon_stop(self):
         other = self.connect(ENDPOINTS)

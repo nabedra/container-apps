@@ -21,6 +21,7 @@ on:
           - review-daemon-targeted
           - review-sdk
           - review-sdk-wire
+          - review-sdk-distribution
 
 permissions:
   contents: read
@@ -196,3 +197,9 @@ jobs:
     uses: ./.github/workflows/review-sdk.yml
     with:
       mode: wire
+
+  review-sdk-distribution:
+    if: inputs.suite == 'review-sdk-distribution'
+    uses: ./.github/workflows/review-sdk.yml
+    with:
+      mode: distribution

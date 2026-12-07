@@ -11,7 +11,7 @@ on:
       mode:
         description: SDK checks to run
         type: choice
-        options: [full, wire]
+        options: [full, wire, distribution]
         default: full
 
 permissions:
@@ -177,7 +177,7 @@ jobs:
           path: ${{ runner.temp }}/sdk-typing.log
 
   live-binary:
-    if: inputs.mode != 'wire'
+    if: inputs.mode == 'full'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:

@@ -54,8 +54,14 @@ def install_distributions(artifacts, wheelhouse, workspace):
         executable = env_builder.python
 
         def run(*args, capture=False):
-            return subprocess.run([executable, *args], cwd=workspace, check=True, text=True,
-                                  timeout=180, capture_output=capture)
+            try:
+                return subprocess.run([executable, *args], cwd=workspace, check=True, text=True,
+                                      timeout=180, capture_output=capture)
+            except subprocess.CalledProcessError as error:
+                if capture:
+                    print(error.stdout or "", end="", flush=True)
+                    print(error.stderr or "", end="", file=sys.stderr, flush=True)
+                raise
 
         def pip(*args):
             return run("-m", "pip", *args)
@@ -64,7 +70,12 @@ def install_distributions(artifacts, wheelhouse, workspace):
             # The build backend is loaded from a local wheelhouse. No package index
             # or dependency resolution is available when the sdist is built.
             pip("install", "--no-index", "--find-links", str(wheelhouse), "setuptools", "wheel")
+        else:
+            # CPython 3.11 ensurepip can install setuptools alongside pip.
+            pip("uninstall", "--yes", "setuptools", "wheel")
         pip("install", "--no-index", "--no-deps", "--no-build-isolation", str(artifact))
+        if variant == "sdist":
+            pip("uninstall", "--yes", "setuptools", "wheel")
         pip("check")
         pip("list")
         files = run("-I", str(script), "--inspect", capture=True).stdout
@@ -84,15 +95,20 @@ def install_distributions(artifacts, wheelhouse, workspace):
 
 def inspect_install():
     distribution = importlib.metadata.distribution(DISTRIBUTION)
+    before_import = set(sys.modules)
     module = __import__(PACKAGE)
-    assert module.__version__ == distribution.version == "1.0.0"
-    assert not distribution.requires
-    prefix = Path(sysconfig.get_path("purelib"))
-    assert Path(module.__file__).is_relative_to(prefix), module.__file__
+    assert module.__version__ == distribution.version == "1.0.0", (module.__version__, distribution.version)
+    assert not distribution.requires, distribution.requires
+    installed = {item.metadata["Name"].lower().replace("_", "-") for item in importlib.metadata.distributions()}
+    assert installed == {"pip", DISTRIBUTION}, sorted(installed)
+    prefix = Path(sysconfig.get_path("purelib")).resolve()
+    module_path = Path(module.__file__).resolve()
+    assert module_path.is_relative_to(prefix), (str(module_path), str(prefix))
     files = sorted(str(f) for f in distribution.files if str(f).startswith(PACKAGE)
                    and not str(f).endswith(".pyc"))
-    assert f"{PACKAGE}/py.typed" in files
-    unexpected = {name.split(".")[0] for name in sys.modules} - sys.stdlib_module_names - {PACKAGE, "__main__"}
+    assert f"{PACKAGE}/py.typed" in files, files
+    imported = set(sys.modules) - before_import
+    unexpected = {name.split(".")[0] for name in imported} - sys.stdlib_module_names - {PACKAGE}
     assert not unexpected, unexpected
     print("\n".join(files))
 
