@@ -23,6 +23,8 @@ jobs:
             && '[{"suite":"overlay","nodes":3},{"suite":"dns","nodes":3},{"suite":"ingress","nodes":3}]'
             || inputs.wave == 'network-compare'
             && '[{"suite":"overlay","nodes":3},{"suite":"dns","nodes":3}]'
+            || inputs.wave == 'sdk-apply'
+            && '[{"suite":"sdk-apply","nodes":4},{"suite":"sdk-apply","nodes":6}]'
             || inputs.wave == 'backup'
             && '[{"suite":"backup","nodes":4},{"suite":"backup","nodes":6}]'
             || inputs.wave == 'failover'

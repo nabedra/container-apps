@@ -33,6 +33,7 @@ on:
           - review-daemon-perf-ops
           - review-daemon-perf-network
           - review-daemon-perf-network-compare
+          - review-daemon-perf-sdk-apply
           - review-daemon-perf-backup
           - review-daemon-perf-failover
           - review-daemon-perf-mutations
@@ -288,6 +289,12 @@ jobs:
     uses: ./.github/workflows/review-daemon-perf-ops.yml
     with:
       wave: network-compare
+
+  review-daemon-perf-sdk-apply:
+    if: inputs.suite == 'review-daemon-perf-sdk-apply'
+    uses: ./.github/workflows/review-daemon-perf-ops.yml
+    with:
+      wave: sdk-apply
 
   review-daemon-perf-backup:
     if: inputs.suite == 'review-daemon-perf-backup'

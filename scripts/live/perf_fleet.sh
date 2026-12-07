@@ -6,7 +6,7 @@ HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 WORK="$(cd "$HERE/../.." && pwd)/target/live/perf"
 MODE=${1:?supply api or webhook}
 case "$MODE" in
-    api|webhook|api-compare|startup|scale|rollout|resources-leader|resources-member|wire|suspicion|reschedule|overlay|dns|ingress|backup|failover|mutations|autoscale|route-roll|jobs|cron) ;;
+    api|webhook|api-compare|startup|scale|rollout|resources-leader|resources-member|wire|suspicion|reschedule|overlay|dns|ingress|backup|failover|mutations|autoscale|route-roll|jobs|cron|sdk-apply) ;;
     *) exit 2 ;;
 esac
 LOG="$WORK/setup.log"
@@ -234,6 +234,23 @@ elif [[ $MODE == startup || $MODE == scale || $MODE == rollout ]]; then
             "$WORK/k3s-workload.log" || workload_result=$?
     fi
     exit "$workload_result"
+elif [[ $MODE == sdk-apply ]]; then
+    export PERF_ARTIFACTS="${PERF_ARTIFACTS:-$WORK}"
+    hosts=()
+    for machine in "${MACHINES[@]}"; do hosts+=("$(ip_of "$machine")"); done
+    target=$(python3 "$HERE/perf_sdk_apply.py" select "$WORK/ca.pem" "${hosts[@]}")
+    printf 'PERF-010 topology=%s\n' "$target"
+    result=0
+    docker run --rm --name "$TOOL_CONTAINER" --network "$LIVE_NET" --ip "$TOOL_IP" \
+        --cpus 1 --memory 256m -e NCA_PERF_ADMIN -e PYTHONPATH=/sdk:/suite \
+        -v "$HERE:/suite:ro" -v "$HERE/../../sdk/python/src:/sdk:ro" \
+        -v "$WORK/ca.pem:/fixture-ca.pem:ro" -v "$PERF_ARTIFACTS:/output" "$TOOL_IMAGE" \
+        python /suite/perf_sdk_apply.py measure "$(python3 "$HERE/lj.py" get host <<<"$target")" \
+        /fixture-ca.pem /output/perf010.csv || result=$?
+    after=$(python3 "$HERE/perf_sdk_apply.py" select "$WORK/ca.pem" "${hosts[@]}")
+    printf 'PERF-010 final_topology=%s\n' "$after"
+    test "$target" = "$after"
+    exit "$result"
 elif [[ $MODE == webhook ]]; then
     docker run -d --name "$TOOL_CONTAINER" --network "$LIVE_NET" --ip "$TOOL_IP" \
         --cpus 1 --memory 256m -v "$HERE:/suite:ro" "$TOOL_IMAGE" \
