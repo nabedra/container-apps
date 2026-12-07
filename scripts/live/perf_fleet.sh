@@ -33,7 +33,7 @@ finish() {
 }
 trap finish EXIT
 
-if [[ $MODE == swarm-suspicion ]]; then
+if [[ $MODE == swarm-suspicion || ${PERF_COMPARE_NETWORK:-0} == 1 ]]; then
     LIVE_DOCKER_ENGINE_PACKAGE=docker.io=26.1.5+dfsg1-9+deb13u1+b1
 fi
 build_machine_image

@@ -5,7 +5,8 @@ import os
 import sys
 
 from perf_cluster import Fleet, docker
-from perf_network import ARTIFACTS, IMAGE, measure_dns, measure_transport
+from perf_network import (ARTIFACTS, ENDPOINT_CPUS, ENDPOINT_MEMORY, IMAGE,
+                          endpoint_cgroup, link_from, measure_dns, measure_transport)
 from perf_workloads import wait_for
 
 
@@ -18,7 +19,8 @@ def engine(machine, *args, data=None, check=True):
 
 def service(name, machine=None, global_service=False, *command):
     args = ["service", "create", "--detach", "--name", name,
-            "--network", NETWORK, "--endpoint-mode", "dnsrr"]
+            "--network", NETWORK, "--endpoint-mode", "dnsrr",
+            "--limit-cpu", ENDPOINT_CPUS, "--limit-memory", ENDPOINT_MEMORY]
     if global_service:
         args += ["--mode", "global"]
     elif machine:
@@ -51,7 +53,15 @@ def swarm_overlay():
     for command in [("iperf3", "-s"), ("python3", "/fixture/pingpong.py", "serve")]:
         engine("m2", "exec", "-d", server, *command)
     wait_for(lambda: ":5202" in engine("m2", "exec", server, "ss", "-ltn"), "Swarm echo server")
-    measured = measure_transport("swarm", lambda *args: engine("m1", "exec", client, *args), addr)
+    def endpoint_run(machine, identifier):
+        return lambda *args: engine(machine, "exec", identifier, *args)
+
+    tx, rx = endpoint_run("m1", client), endpoint_run("m2", server)
+    for label, runner, peer in (("tx", tx, addr), ("rx", rx, endpoint("m1", client))):
+        device = json.loads(runner("ip", "-j", "route", "get", peer))[0]["dev"]
+        print(f"PERF-016 swarm {label}_mtu={link_from(runner, device)[0]}")
+        (ARTIFACTS / f"perf016-swarm-{label}-offload.log").write_text(runner("ethtool", "-k", device))
+    measured = measure_transport("swarm", tx, addr, exec_server=rx)
     ours = json.loads((ARTIFACTS / "perf016-nca-summary.json").read_text())["overlay"]
     print(f"PERF-016 single_nca_over_swarm={ours[0]['1'] / measured[0][1]:.5f} "
           f"four_nca_over_swarm={ours[0]['4'] / measured[0][4]:.5f} "
@@ -66,6 +76,8 @@ def swarm_dns():
     client = tasks_on("perf-query", ("m1",))[0]
     group = tasks_on("perf-dns", machines)
     ordinal = tasks_on("perf-ordinal", ("m2",))[0]
+    for machine, instance in [*zip(machines, group), ("m2", ordinal)]:
+        endpoint_cgroup(lambda *args: engine(machine, "exec", instance, *args))
     expected = {"perf-dns": {endpoint(machine, identifier) for machine, identifier in zip(machines, group)},
                 "perf-ordinal": {endpoint("m2", ordinal)}}
     assert len(expected["perf-dns"]) == 3

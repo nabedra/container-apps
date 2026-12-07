@@ -20,6 +20,9 @@ ARTIFACTS = Path(os.environ["PERF_ARTIFACTS"])
 CLIENT = os.environ["PERF_CLIENT_CONTAINER"]
 APP = "netperf"
 DOMAIN = "perf-net.live.test"
+ENDPOINT_CPUS = "1"
+ENDPOINT_MEMORY = "256m"
+ENDPOINT_BYTES = 256 * 1024**2
 NGINX = """worker_processes 1;
 events { worker_connections 1024; }
 http {
@@ -43,6 +46,27 @@ def pod(name, count=1, on=None, http=False):
                             + "CONF\nexec nginx -c /tmp/perf.nginx -g 'daemon off;'"],
                    ports=[8080], readiness={"type": "http", "path": "/", "port": 8080, "interval": "1s"})
     return row
+
+
+def performance_pod(name, count=1, on=None):
+    workload = pod(name, count, on)
+    workload["resources"]["limits"] = {"cpu": float(ENDPOINT_CPUS), "memory": "256Mi"}
+    return workload
+
+
+def endpoint_cgroup(runner):
+    quota, period = runner("cat", "/sys/fs/cgroup/cpu.max").split()
+    limit = runner("cat", "/sys/fs/cgroup/memory.max").strip()
+    assert quota == period and int(limit) == ENDPOINT_BYTES, (quota, period, limit)
+    return {key: int(value) for key, value in (line.split() for line in
+            runner("cat", "/sys/fs/cgroup/cpu.stat").splitlines())}
+
+
+def link_from(runner, device):
+    link = json.loads(runner("ip", "-j", "-s", "link", "show", "dev", device))[0]
+    stats = link.get("stats64", link.get("stats"))
+    assert stats, link.keys()
+    return link["mtu"], stats["tx"]["packets"], stats["rx"]["packets"]
 
 
 def setup(fleet, pods, ingress=False, distinct=True):
@@ -77,19 +101,23 @@ def run_in(fleet, instance, *args, data=None, detached=False):
 
 
 def nic_sample(fleet, machine, device):
-    link = json.loads(fleet.exec(machine, "ip", "-j", "-s", "link", "show", "dev", device).stdout)[0]
-    stats = link.get("stats64", link.get("stats"))
-    assert stats, link.keys()
-    return link["mtu"], stats["tx"]["packets"], stats["rx"]["packets"]
+    return link_from(lambda *args: fleet.exec(machine, *args).stdout, device)
 
 
-def measure_transport(label, exec_client, ip, counters=None):
+def measure_transport(label, exec_client, ip, counters=None, exec_server=None, sender_device="eth0"):
     series = {}
+    if exec_server:
+        print(f"PERF-016 {label} sender_cgroup={endpoint_cgroup(exec_client)} "
+              f"receiver_cgroup={endpoint_cgroup(exec_server)} endpoint_cpus={ENDPOINT_CPUS} "
+              f"endpoint_memory_bytes={ENDPOINT_BYTES}")
     for streams in (1, 4):
         exec_client("iperf3", "-c", ip, "-P", str(streams), "-t", "5")
         rates = []
         for repetition in range(5):
             before = counters() if counters else None
+            sender = link_from(exec_client, sender_device) if counters else None
+            received = endpoint_cgroup(exec_server) if exec_server else None
+            submitted = endpoint_cgroup(exec_client) if exec_server else None
             result = exec_client("iperf3", "-c", ip, "-P", str(streams), "-t", "30", "-J")
             (ARTIFACTS / f"{label}-iperf-{streams}-{repetition}.json").write_text(result)
             rate = json.loads(result)["end"]["sum_received"]["bits_per_second"]
@@ -97,8 +125,15 @@ def measure_transport(label, exec_client, ip, counters=None):
             if before:
                 after = counters()
                 assert after[0][1] > before[0][1] and after[1][2] > before[1][2]
+                source_packets = link_from(exec_client, sender_device)[1] - sender[1]
+                tx, rx = after[0][1] - before[0][1], after[1][2] - before[1][2]
+                print(f"PERF-016 {label} streams={streams} run={repetition} pod_tx_delta={source_packets} "
+                      f"vx_tx_delta={tx} vx_rx_delta={rx} packet_floor={min(tx, rx) >= source_packets > 0}")
+            if exec_server:
+                sender_after, receiver_after = endpoint_cgroup(exec_client), endpoint_cgroup(exec_server)
                 print(f"PERF-016 {label} streams={streams} run={repetition} "
-                      f"tx_delta={after[0][1] - before[0][1]} rx_delta={after[1][2] - before[1][2]}")
+                      f"sender_throttled_us={sender_after['throttled_usec'] - submitted['throttled_usec']} "
+                      f"receiver_throttled_us={receiver_after['throttled_usec'] - received['throttled_usec']}")
         series[streams] = pct(rates, .50)
         print(f"PERF-016 {label} streams={streams} min_bps={min(rates):.0f} "
               f"median_bps={series[streams]:.0f} max_bps={max(rates):.0f}")
@@ -116,7 +151,7 @@ def measure_transport(label, exec_client, ip, counters=None):
 
 
 def overlay(fleet):
-    rows = setup(fleet, [pod("tx", on="m1"), pod("rx", on="m2")])
+    rows = setup(fleet, [performance_pod("tx", on="m1"), performance_pod("rx", on="m2")])
     tx, rx = rows["tx"][0], rows["rx"][0]
     assert tx["machine_id"] != rx["machine_id"]
     for command in (("iperf3", "-s"), ("python3", "/fixture/pingpong.py", "serve")):
@@ -126,16 +161,25 @@ def overlay(fleet):
               f"overlay_mtu={nic_sample(fleet, machine, 'nca-vx')[0]}")
     port_ready = lambda run: tuple(run("ss", "-ltn").count(f":{port}") for port in (5201, 5202)) == (1, 1)
     wait_for(lambda: port_ready(lambda *args: run_in(fleet, rx, *args)), "overlay probes listening")
-    prod = measure_transport("overlay", lambda *args: run_in(fleet, tx, *args), rx["ip"],
-                             lambda: [nic_sample(fleet, m, "nca-vx") for m in ("m1", "m2")])
-    fleet.exec("m1", "docker", "run", "-d", "--network", "host", "--name", "perf-host-client",
+    client = lambda *args: run_in(fleet, tx, *args)
+    server = lambda *args: run_in(fleet, rx, *args)
+    print(f"PERF-016 pod_sender_mtu={link_from(client, 'eth0')[0]} pod_receiver_mtu={link_from(server, 'eth0')[0]}")
+    for ident, execute in (("tx", client), ("rx", server)):
+        (ARTIFACTS / f"perf016-nca-{ident}-offload.log").write_text(execute("ethtool", "-k", "eth0"))
+    prod = measure_transport("overlay", client, rx["ip"],
+                             lambda: [nic_sample(fleet, m, "nca-vx") for m in ("m1", "m2")], server)
+    host_limits = ("--cpus", ENDPOINT_CPUS, "--memory", ENDPOINT_MEMORY)
+    fleet.exec("m1", "docker", "run", "-d", "--network", "host", *host_limits, "--name", "perf-host-client",
                IMAGE, "sleep", "infinity")
-    fleet.exec("m2", "docker", "run", "-d", "--network", "host", "--name", "perf-host-server",
+    fleet.exec("m2", "docker", "run", "-d", "--network", "host", *host_limits, "--name", "perf-host-server",
                IMAGE, "sh", "-ec", "iperf3 -s & exec python3 /fixture/pingpong.py serve")
     wait_for(lambda: port_ready(lambda *args: fleet.exec(
         "m2", "docker", "exec", "perf-host-server", *args).stdout), "host probes listening")
-    host = measure_transport("host", lambda *args: fleet.exec(
-        "m1", "docker", "exec", "perf-host-client", *args).stdout, fleet.hosts["m2"])
+    host_client = lambda *args: fleet.exec("m1", "docker", "exec", "perf-host-client", *args).stdout
+    host_server = lambda *args: fleet.exec("m2", "docker", "exec", "perf-host-server", *args).stdout
+    (ARTIFACTS / "perf016-host-tx-offload.log").write_text(host_client("ethtool", "-k", "eth0"))
+    (ARTIFACTS / "perf016-host-rx-offload.log").write_text(host_server("ethtool", "-k", "eth0"))
+    host = measure_transport("host", host_client, fleet.hosts["m2"], exec_server=host_server)
     sane = (prod[0][1] >= .6 * host[0][1] and prod[0][4] >= .7 * host[0][4]
             and prod[1] <= host[1] + 50 and prod[2] <= host[2] + 150)
     (ARTIFACTS / "perf016-nca-summary.json").write_text(json.dumps({"overlay": prod, "host": host}))
@@ -145,10 +189,12 @@ def overlay(fleet):
 
 
 def dns(fleet):
-    rows = setup(fleet, [pod("tx", on="m1"), pod("dns", count=3)])
+    rows = setup(fleet, [performance_pod("tx", on="m1"), performance_pod("dns", count=3)])
     sender = rows["tx"][0]
     targets = rows["dns"]
     assert len({target["machine_id"] for target in targets}) == 3
+    for node in targets:
+        endpoint_cgroup(lambda *args: run_in(fleet, node, *args))
     expected = {"dns.netperf.internal": {r["ip"] for r in targets},
                 "dns-0.netperf.internal": {next(r["ip"] for r in targets if r["id"].endswith("/0"))}}
     resolver = run_in(fleet, sender, "awk", '$1=="nameserver" { print $2; exit }',
@@ -161,6 +207,7 @@ def dns(fleet):
 
 def measure_dns(product, execute, resolver, expected):
     results = []
+    before = endpoint_cgroup(execute)
     for name, addresses in expected.items():
         def verify():
             answer = execute("dig", "+short", "+tries=1", "+time=1", "@" + resolver, name, "A")
@@ -183,6 +230,9 @@ def measure_dns(product, execute, resolver, expected):
         print(f"PERF-017 product={product} name={name} resolver={resolver} n={len(latencies)} p50_ms={p50:.5f} "
               f"p99_ms={p99:.5f} max_ms={max(latencies):.5f} "
               f"absolute_pass={p50 <= .5 and p99 <= 2}")
+    after = endpoint_cgroup(execute)
+    print(f"PERF-017 product={product} endpoint_cpus={ENDPOINT_CPUS} endpoint_memory_bytes={ENDPOINT_BYTES} "
+          f"query_container_throttled_us={after['throttled_usec'] - before['throttled_usec']}")
     return results
 
 

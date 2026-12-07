@@ -3,7 +3,7 @@
 import json
 
 from perf_cluster import Fleet, docker
-from perf_network import ARTIFACTS, IMAGE, measure_dns
+from perf_network import ARTIFACTS, IMAGE, endpoint_cgroup, measure_dns
 from perf_workloads import wait_for
 
 
@@ -30,7 +30,9 @@ def main():
     kubectl("create", "namespace", NAMESPACE)
     labels = {"fixture": STATEFUL}
     container = {"name": "toolbox", "image": IMAGE, "imagePullPolicy": "Never",
-                 "command": ["sleep", "infinity"], "ports": [{"containerPort": 8080}]}
+                 "command": ["sleep", "infinity"], "ports": [{"containerPort": 8080}],
+                 "resources": {"limits": {"cpu": "1", "memory": "256Mi"},
+                               "requests": {"cpu": "50m", "memory": "32Mi"}}}
     apply(manifest("Service", STATEFUL, {"clusterIP": "None", "selector": labels,
                                        "ports": [{"name": "fixture", "port": 8080}]}))
     spread = {"requiredDuringSchedulingIgnoredDuringExecution": [{
@@ -53,6 +55,8 @@ def main():
     ready_rows = wait_for(ready, "CoreDNS comparison pods Ready", timeout=120)
     targets = [row for row in ready_rows if row["metadata"]["name"].startswith(STATEFUL + "-")]
     assert len({row["spec"]["nodeName"] for row in targets}) == 3
+    for row in targets:
+        endpoint_cgroup(lambda *args: kubectl("-n", NAMESPACE, "exec", row["metadata"]["name"], "--", *args))
     expected = {DOMAIN: {r["status"]["podIP"] for r in targets},
                 f"{STATEFUL}-0.{DOMAIN}": {next(r["status"]["podIP"] for r in targets
                                                if r["metadata"]["name"] == STATEFUL + "-0")}}
