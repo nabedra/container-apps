@@ -13,8 +13,8 @@ Manual scale must linearize with the policy and respect its current bounds. Rela
 
 ## Code and performance review
 
-- Verdict: FAIL
+- Verdict: UNVERIFIED
 - Source: [`scale` in blueprint.rs](../../../../../daemon/src/state/blueprint.rs#L976), [`autoscale` in mod.rs](../../../../../daemon/src/scaling/mod.rs#L106), [`push_metric` in admin.rs](../../../../../daemon/src/api/admin.rs#L1564).
-- Verification: The manual scale action only checks the request-wide maximum and DNS label length before sending the requested count. The replicated scale handler writes that supplied count directly. The periodic autoscaler clamps its own separate commands, which does not satisfy the required immediate bounds for manual requests.
-- Performance: The 60–120-second return-to-demand window needs simulated time evidence.
-- Outstanding: Run the exact metric-demand fixture under 20 seeds, confirm 10→5, 0→2 and 3→3 immediately, then 3→4 within cooldown window and unchanged policy.
+- Verification: A capable Raft cohort now clamps requested replicas against the policy at the applied log position and persists the cooldown for changed replicas. The scoped 20-seed step passed 10→5, 0→2 and 3→3, 3→4 at the first eligible simulated decision, and checks for unchanged policy and revision history, a concurrent policy replacement and leader failover. The older cohort retains wire-compatible scaling with a best-effort clamp on patched leaders until negotiation completes. [Hosted positive run](https://github.com/nabedra/container-apps/actions/runs/47724021731/job/146317994756)
+- Performance: The simulated production decision remained idle at 59,999 ms and allowed the demand change at 60,000 ms. Time is relative to the committed scale timestamp.
+- Outstanding: Read the hosted unclamped-control result and verify real old/new binary rolling compatibility. Deliberate direct rollback to a legacy process after activation is unsupported.
