@@ -580,6 +580,22 @@ impl StateReader {
         self.read(|c| db::allocs_with_prefix(c, &format!("{app}/")))
     }
 
+    /// The home machine of each instance's data of volume `name` of `app` ('' for a
+    /// top-level volume), by instance (G14). Kept while the volume row exists, also after
+    /// its app and pods are deleted.
+    pub fn volume_homes_of(&self, app: &str, name: &str) -> Result<Vec<(String, String)>> {
+        self.read(|c| {
+            let mut st = c.prepare_cached(
+                "SELECT instance, machine FROM volume_home WHERE scope = ?1 AND volume = ?2
+                 ORDER BY instance",
+            )?;
+            let rows = st.query_map(params![app, name], |r| {
+                Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?))
+            })?;
+            Ok(rows.collect::<rusqlite::Result<Vec<_>>>()?)
+        })
+    }
+
     /// Fetch the pod, whether it or its app is stopped (`:stop`), and the status of its
     /// allocated instances at one SQLite snapshot.
     pub(crate) fn pod_instances(

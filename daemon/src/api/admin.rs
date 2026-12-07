@@ -78,6 +78,7 @@ pub fn routes(ctx: ApiContext) -> Router {
         .route("/v1/webhooks/{name}/deliveries", get(webhook_deliveries))
         .route("/v1/events", get(events))
         .route("/v1/apps/{app}/job-runs", get(app_job_runs))
+        .route("/v1/volumes", get(volumes_list))
         .route("/v1/networks", get(networks).post(networks))
         .route(
             "/v1/networks/{name}",
@@ -2123,8 +2124,43 @@ async fn child_list(
     let v = voter(&ctx)?;
     let paging = pagination(&ctx, &v, &r, ("resource", kind.as_str(), &app))?;
     let page = v.state.resources(kind, Some(&app), &paging.request)?;
-    let items: Vec<Value> = page.items.iter().map(row_json).collect();
+    let items = page
+        .items
+        .iter()
+        .map(|row| child_json(&v, row))
+        .collect::<crate::Result<Vec<Value>>>()?;
     page_response(&paging, items, page.next_page_token)
+}
+
+/// `GET /v1/volumes`: every committed volume of every app, in `app/name` order, also the
+/// retained volumes of deleted apps, each with its `app` and `homes` as in an app's list.
+async fn volumes_list(State(ctx): State<ApiContext>, r: Req) -> ApiResult {
+    let v = voter(&ctx)?;
+    let paging = pagination(&ctx, &v, &r, ("volumes", "all"))?;
+    let page = v.state.resources(Kind::Volume, None, &paging.request)?;
+    let items = page
+        .items
+        .iter()
+        .map(|row| child_json(&v, row))
+        .collect::<crate::Result<Vec<Value>>>()?;
+    page_response(&paging, items, page.next_page_token)
+}
+
+/// A child resource as the API shows it. A volume also lists `homes`: the machine that
+/// holds each instance's pod-scoped `local` data. A retained volume that outlived its app
+/// is found with its home machine and reclaimed with an explicit delete.
+fn child_json(v: &Voter<'_>, row: &ResourceRow) -> crate::Result<Value> {
+    let mut out = row_json(row);
+    if row.kind == Kind::Volume {
+        let homes: Vec<Value> = v
+            .state
+            .volume_homes_of(row.app.as_deref().unwrap_or(""), &row.name)?
+            .into_iter()
+            .map(|(instance, machine)| json!({ "instance": instance, "machine": machine }))
+            .collect();
+        out["homes"] = json!(homes);
+    }
+    Ok(out)
 }
 
 async fn child_get(
@@ -2145,6 +2181,13 @@ async fn child_get(
     }
     let row =
         row.ok_or_else(|| Error::not_found(format!("{} {app}/{name} not found", kind.as_str())))?;
+    if kind == Kind::Volume {
+        let mut resp = ok(&child_json(&v, &row)?)?;
+        if let Ok(etag) = HeaderValue::from_str(&format!("\"{}\"", row.version)) {
+            resp.headers_mut().insert(header::ETAG, etag);
+        }
+        return Ok(resp);
+    }
     row_response(&row)
 }
 
