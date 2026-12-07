@@ -1,17 +1,18 @@
 # Python SDK code and performance review
 
-The review is **not accepted**. All 62 rubric records have individual evidence. The current dispositions include hosted HTTPS, installed-wheel typing and real three-voter fleet results. The latest distribution checks are still running.
+The review is **not accepted**. All 62 rubric records have individual evidence. The current dispositions include hosted HTTPS, installed-wheel typing and real three-voter fleet results.
 
 | Category | Total | PASS | FAIL | UNVERIFIED |
 |---|---:|---:|---:|---:|
-| Compatibility | 8 | 1 | 2 | 5 |
-| Correctness | 23 | 1 | 1 | 21 |
+| Compatibility | 8 | 3 | 1 | 4 |
+| Correctness | 23 | 2 | 1 | 20 |
 | Edge cases | 12 | 3 | 0 | 9 |
 | Fault tolerance | 11 | 0 | 0 | 11 |
-| Security | 8 | 0 | 0 | 8 |
-| Total | 62 | 5 | 3 | 54 |
+| Security | 8 | 1 | 0 | 7 |
+| Total | 62 | 9 | 2 | 51 |
 
-- The 45d2a75 hosted run passed the wire checks and the installed SDK strict typing job. Mypy reported no issues in ten package modules or the 21-expression client. Strict pyright reported zero errors. Some callable handles still expose Any, and the complete client coverage requirement remains. [Typing](https://github.com/nabedra/container-apps/actions/runs/47720770054/job/146307779267), [wire](https://github.com/nabedra/container-apps/actions/runs/47720770054/job/146307668260).
+- The final typing candidate passed both checkers on the expanded reference client and revealed 20 concrete types. The strict installed-package check still has one mypy overload error in `ConnectionCollection.delete`. Three typing repair rounds are exhausted. [Typing](https://github.com/nabedra/container-apps/actions/runs/47739763591/job/146368127544).
+- The live SDK passed all six deployed curl error equivalence cases, the first-only connect negative, registry authentication, and 15 endpoint-fault cases. The HTTPS matrix checked five leaf types under four SSL process settings on connect, failover and watch reconnect, and detected the hostname-disable mutation. Live cell drain admission and recovery are awaiting a run against the completion hooks. [Live and wire](https://github.com/nabedra/container-apps/actions/runs/47738765590).
 - The installed wheel passed T8 and the focused 25-test review on four independently provisioned three-voter fleets across Python 3.11–3.14. Python 3.11 planned 4,089,446 bytes in 35.2 ms and applied it in 134.1 ms with 8,189,451 B peak traced apply memory. The daemon accepted exactly 4 MiB and rejected 4 MiB plus one byte in 14.4 ms without advancing the revision. The lowered-client-cap negative control remains. [Python 3.11 live](https://github.com/nabedra/container-apps/actions/runs/47720770054/job/146308762900), [all live jobs](https://github.com/nabedra/container-apps/actions/runs/47720770054).
 - The third installer harness round verified wheel and offline sdist inventories in all nine hosted environments. The subsequent runtime tests passed on all four Ubuntu legs. The Windows blocked-read defect and macOS certificate fixture defect independently failed their runtimes and then passed focused Python 3.14 reruns. [Distribution verification](https://github.com/nabedra/container-apps/actions/runs/47721439398), [Windows and macOS verification](https://github.com/nabedra/container-apps/actions/runs/47722653977).
 - The 30-reference image corpus and 100-event sync, async and list corpus both passed, including their tag-dropping and unknown-event-filtering negatives. [Image and event witnesses](https://github.com/nabedra/container-apps/actions/runs/47722653977/job/146313647332).

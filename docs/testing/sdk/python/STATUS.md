@@ -3,7 +3,7 @@
 | Metadata | Value |
 | --- | --- |
 | Repository | nabedra/container-apps |
-| Commit | e339e2bb474717b4f01f4f273242e8c9eccd2c16 |
+| Commit | 9ca9c5599f4b51b660682807b5bbc0515ac677f3 |
 | Branch | review/system-code-performance |
 | Review | Code and performance |
 | Verdict | NOT ACCEPTED |
@@ -12,7 +12,7 @@
 
 | Guarantees | 🟢 PASS | 🔴 FAIL | 🟠 UNVERIFIED |
 | ---: | ---: | ---: | ---: |
-| 62 | 8 | 2 | 52 |
+| 62 | 9 | 2 | 51 |
 
 Evidence reviewed for 62 of 62 guarantees.
 By type: 35 use-case, 25 invariant, 2 liveness.
@@ -22,25 +22,25 @@ By type: 35 use-case, 25 invariant, 2 liveness.
 | Functionality | Total | Pass | Fail | Unverified |
 | --- | ---: | ---: | ---: | ---: |
 | Connection and credentials | 19 | 3 | 0 | 16 |
-| Errors | 3 | 1 | 0 | 2 |
+| Errors | 3 | 2 | 0 | 1 |
 | Packaging and compatibility | 8 | 0 | 1 | 7 |
 | Blueprint and specs | 13 | 2 | 0 | 11 |
 | Resource collections | 7 | 1 | 1 | 5 |
 | Workload handles | 7 | 0 | 0 | 7 |
 | Events and watches | 4 | 1 | 0 | 3 |
 | Jobs and crons | 1 | 0 | 0 | 1 |
-| **Total** | **62** | **8** | **2** | **52** |
+| **Total** | **62** | **9** | **2** | **51** |
 
 ## 3. Rubric coverage
 
 | Rubric | Total | Pass | Fail | Unverified |
 | --- | ---: | ---: | ---: | ---: |
-| [Compatibility](rubrics/compatibility.csv) | 8 | 2 | 1 | 5 |
+| [Compatibility](rubrics/compatibility.csv) | 8 | 3 | 1 | 4 |
 | [Correctness](rubrics/correctness.csv) | 23 | 2 | 1 | 20 |
 | [Edge cases](rubrics/edge_cases.csv) | 12 | 3 | 0 | 9 |
 | [Fault tolerance](rubrics/fault_tolerance.csv) | 11 | 0 | 0 | 11 |
 | [Security](rubrics/security.csv) | 8 | 1 | 0 | 7 |
-| **Total** | **62** | **8** | **2** | **52** |
+| **Total** | **62** | **9** | **2** | **51** |
 
 ## 4. Guarantee status
 
@@ -51,7 +51,7 @@ Historical design evidence remains linked where implementation evidence is pendi
 | ID | Type | Functionality | Name | Status | Evidence |
 | --- | --- | --- | --- | --- | --- |
 | PYCMP-001 | use-case | Connection and credentials | SDK and daemon major versions must match | 🟢 PASS | [Code and performance review](evidence/compatibility/PYCMP-001.md#code-and-performance-review) |
-| PYCMP-002 | invariant | Errors | Each API error code maps to one class | 🟠 UNVERIFIED | [Code and performance review](evidence/compatibility/PYCMP-002.md#code-and-performance-review) |
+| PYCMP-002 | invariant | Errors | Each API error code maps to one class | 🟢 PASS | [Code and performance review](evidence/compatibility/PYCMP-002.md#code-and-performance-review) |
 | PYCMP-003 | invariant | Errors | Exception hierarchy as the reference draws it | 🟢 PASS | [Code and performance review](evidence/compatibility/PYCMP-003.md#code-and-performance-review) |
 | PYCMP-004 | invariant | Packaging and compatibility | Standard library only proven in isolation | 🟠 UNVERIFIED | [Code and performance review](evidence/compatibility/PYCMP-004.md#code-and-performance-review) |
 | PYCMP-005 | use-case | Packaging and compatibility | Python 3.11 to 3.14 are each exercised | 🟠 UNVERIFIED | [Code and performance review](evidence/compatibility/PYCMP-005.md#code-and-performance-review) |
@@ -140,7 +140,7 @@ Historical design evidence remains linked where implementation evidence is pendi
 
 ## 6. Unverified guarantees
 
-52 guarantees remain unverified. Each reviewed guarantee's evidence file lists its outstanding criteria.
+51 guarantees remain unverified. Each reviewed guarantee's evidence file lists its outstanding criteria.
 
 ## 7. Acceptance
 
