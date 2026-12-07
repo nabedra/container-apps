@@ -5,7 +5,7 @@ from typing import assert_type, reveal_type
 from nabedra_container_apps import (
     App, AppHandle, AppStatus, Autoscaling, Blueprint, Capacity, Cell, CellHandle, CellStatus,
     Cluster, ClusterResources, ClusterStatus, Connection, Credentials, Cron, CronHandle, Event,
-    ExecResult, HealthCheck, Image, InstanceStatus, Job, JobRun, Lifecycle, ListResult, MachineHandle,
+    ExecResult, HealthCheck, Image, InstanceStatus, Job, JobRun, Lifecycle, ListResult, MachineAutoscaling, MachineHandle,
     MachineSelector, MachineStatus, Metric, Mount, Plan, Placement, Pod, PodHandle, PodInstance,
     PodStatus, Registry, Resources, Revision, Role, Route, Secret, StorageDriver, Token, Volume,
     VolumeHandle, VolumeStatus, Webhook,
@@ -156,6 +156,12 @@ def reference_calls(cluster: Cluster, instance: PodInstance) -> None:
     assert_type(volume.status(), VolumeStatus)
     volume.resize("128Mi")
 
+    capacity_policy = MachineAutoscaling("capacity", min_machines=1, max_machines=3)
+    cluster.autoscaling.create(capacity_policy)
+    cluster.autoscaling.list()
+    cluster.autoscaling.get("capacity")
+    cluster.autoscaling.update("capacity", capacity_policy)
+    cluster.autoscaling.delete("capacity")
     cluster.autoscaling.pause("capacity")
     cluster.autoscaling.resume("capacity")
     cluster.autoscaling.requests.list()
