@@ -312,8 +312,12 @@ impl RaftHandle {
 
     /// [`Self::write_entry`], with the log index of the entry. OpenRaft answers once the
     /// leader applied it, so this node's state already shows it.
-    async fn write_entry_at(&self, entry: Entry) -> Result<(Response, u64)> {
+    async fn write_entry_at(&self, mut entry: Entry) -> Result<(Response, u64)> {
         use std::sync::atomic::Ordering::Relaxed;
+        if matches!(entry.command, Command::ScalePodBounded { .. }) {
+            return Err(Error::invalid("guarded scale is selected by the leader"));
+        }
+        let _scale_membership = self.prepare_guarded_scale(&mut entry).await?;
         for command in proposal_commands(&entry.command)? {
             match command {
                 Command::RecordNextCronOccurrence { .. }
@@ -387,6 +391,63 @@ impl RaftHandle {
                 Err(map_write_err(e))
             }
         }
+    }
+
+    /// Scale remains a legacy command on the forwarding wire. The leader alone selects
+    /// bounded apply under the membership lock for the first compatible log entry.
+    async fn prepare_guarded_scale(
+        &self,
+        entry: &mut Entry,
+    ) -> Result<Option<tokio::sync::MutexGuard<'_, ()>>> {
+        let Command::ScalePod { app, pod, replicas } = &mut entry.command else {
+            return Ok(None);
+        };
+        let (supported, guard) = if self.guarded_scale_active() {
+            (true, None)
+        } else {
+            let guard = self.inner.membership_lock.lock().await;
+            let metrics = self.require_leader()?;
+            let supported = self.guarded_scale_active()
+                || self.guarded_scale_cohort_supports(&membership_from(&metrics)).await;
+            (supported, Some(guard))
+        };
+        if supported {
+            entry.command = Command::ScalePodBounded {
+                app: std::mem::take(app),
+                pod: std::mem::take(pod),
+                replicas: *replicas,
+            };
+        } else {
+            // Legacy readers cannot apply the new command. Preserve the existing
+            // wire operation and clamp against the current leader's best observation.
+            if let Some(row) = self.inner.store.reader().resource(Kind::Pod, Some(app), pod)? {
+                let spec: Pod = serde_json::from_value(row.spec).map_err(Error::internal)?;
+                if let Some(policy) = spec.autoscaling {
+                    *replicas = policy.clamp_replicas(*replicas);
+                }
+            }
+            check_replica_names(pod, *replicas)?;
+        }
+        Ok(guard)
+    }
+
+    async fn guarded_scale_cohort_supports(&self, membership: &Membership) -> bool {
+        use futures_util::stream::{FuturesUnordered, StreamExt};
+        let mut probes = FuturesUnordered::new();
+        for id in membership.voters.iter().chain(&membership.learners) {
+            if id.0 != self.inner.me {
+                let Some(addr) = self.node_addr(*id) else {
+                    return false;
+                };
+                probes.push(self.require_guarded_scale_peer(addr));
+            }
+        }
+        while let Some(result) = probes.next().await {
+            if result.is_err() {
+                return false;
+            }
+        }
+        true
     }
 
     /// Waits until this node's `state.db` has applied `index`, at most until `deadline`.
@@ -758,6 +819,7 @@ impl RaftHandle {
                     self.inner.cfg.propose_timeout,
                     self.webhook_protocol_active(),
                     self.cron_replay_active(),
+                    self.guarded_scale_active(),
                 )
                 .await
                 {
@@ -833,6 +895,10 @@ impl RaftHandle {
         self.inner.store.cron_replay_active()
     }
 
+    pub(crate) fn guarded_scale_active(&self) -> bool {
+        self.inner.store.guarded_scale_active()
+    }
+
     pub(crate) async fn require_webhook_peer(&self, addr: SocketAddr) -> Result<()> {
         self.require_protocol_peer(
             addr,
@@ -845,6 +911,15 @@ impl RaftHandle {
     async fn require_cron_peer(&self, addr: SocketAddr) -> Result<()> {
         self.require_protocol_peer(addr, net::CRON_REPLAY_HEADER, net::CRON_REPLAY_VERSION)
             .await
+    }
+
+    async fn require_guarded_scale_peer(&self, addr: SocketAddr) -> Result<()> {
+        self.require_protocol_peer(
+            addr,
+            net::GUARDED_SCALE_HEADER,
+            net::GUARDED_SCALE_VERSION,
+        )
+        .await
     }
 
     async fn require_protocol_peer(
@@ -908,11 +983,19 @@ impl RaftHandle {
         if current.voters.contains(&id) || current.learners.contains(&id) {
             return Ok(());
         }
+        // A newly elected leader may not have applied the first bounded entry when
+        // membership control starts. Check the serving position before admitting a learner.
+        if !self.guarded_scale_active() {
+            self.read_barrier().await?;
+        }
         if self.webhook_protocol_active() {
             self.require_webhook_peer(addr).await?;
         }
         if self.cron_replay_active() {
             self.require_cron_peer(addr).await?;
+        }
+        if self.guarded_scale_active() {
+            self.require_guarded_scale_peer(addr).await?;
         }
         let fut = self
             .inner
@@ -946,7 +1029,13 @@ impl RaftHandle {
         if !caught_up(&m, self.inner.me, id.0, &self.inner.cfg) {
             return Err(Error::conflict(format!("standby {id} has not caught up")));
         }
-        if self.webhook_protocol_active() || self.cron_replay_active() {
+        if !self.guarded_scale_active() {
+            self.read_barrier().await?;
+        }
+        if self.webhook_protocol_active()
+            || self.cron_replay_active()
+            || self.guarded_scale_active()
+        {
             let addr = self
                 .node_addr(id)
                 .ok_or_else(|| Error::unavailable("standby has no address"))?;
@@ -955,6 +1044,9 @@ impl RaftHandle {
             }
             if self.cron_replay_active() {
                 self.require_cron_peer(addr).await?;
+            }
+            if self.guarded_scale_active() {
+                self.require_guarded_scale_peer(addr).await?;
             }
         }
         self.change(ChangeMembers::AddVoterIds(BTreeSet::from([id.0])))
@@ -1058,6 +1150,9 @@ impl RaftHandle {
     ) -> Result<ForwardAnswer> {
         for command in proposal_commands(&entry_command)? {
             match command {
+                Command::ScalePodBounded { .. } => {
+                    return Err(Error::forbidden("guarded scale is selected by the leader"));
+                }
                 Command::WebhookProtocol { action }
                     if !matches!(action, WebhookCommand::Activate { .. }) =>
                 {
@@ -1110,6 +1205,7 @@ fn proposal_commands(command: &Command) -> Result<&[Command]> {
         match command {
             Command::Batch { .. } => return Err(Error::invalid("a batch cannot contain a batch")),
             Command::ActivateCronReplay { .. }
+            | Command::ScalePodBounded { .. }
             | Command::WebhookProtocol {
                 action: WebhookCommand::Activate { .. },
             } => {

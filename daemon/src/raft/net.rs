@@ -50,6 +50,8 @@ const MAX_ANSWER: usize = crate::api::client::MAX_BODY;
 pub(crate) const RAFT_PATH: &str = "/peer/v1/raft";
 pub(crate) const CRON_REPLAY_HEADER: &str = "x-nca-cron-replay";
 pub(crate) const CRON_REPLAY_VERSION: &str = "1";
+pub(crate) const GUARDED_SCALE_HEADER: &str = "x-nca-guarded-scale";
+pub(crate) const GUARDED_SCALE_VERSION: &str = "1";
 pub(crate) const WEBHOOK_PROTOCOL_HEADER: &str = "x-nca-webhook-protocol";
 pub(crate) const WEBHOOK_PROTOCOL_VERSION: &str = "1";
 pub(crate) const WEBHOOK_PROTOCOL_PATH: &str = "/peer/v1/webhook-protocol";
@@ -572,12 +574,14 @@ pub(crate) async fn call(
     ttl: Duration,
     require_webhook_protocol: bool,
     require_cron_replay: bool,
+    require_guarded_scale: bool,
 ) -> crate::Result<RpcResponse> {
     let body = Bytes::from(serde_json::to_vec(envelope)?);
     let headers = [
         ("content-type", "application/json"),
         (WEBHOOK_PROTOCOL_HEADER, WEBHOOK_PROTOCOL_VERSION),
         (CRON_REPLAY_HEADER, CRON_REPLAY_VERSION),
+        (GUARDED_SCALE_HEADER, GUARDED_SCALE_VERSION),
     ];
     let call = pool.exchange(addr, hyper::Method::POST, RAFT_PATH, &headers, body);
     match tokio::time::timeout(ttl, call).await {
@@ -600,6 +604,16 @@ pub(crate) async fn call(
             {
                 return Err(crate::Error::unavailable(
                     "Raft peer lacks active cron replay protocol",
+                ));
+            }
+            if require_guarded_scale
+                && headers
+                    .get(GUARDED_SCALE_HEADER)
+                    .and_then(|v| v.to_str().ok())
+                    != Some(GUARDED_SCALE_VERSION)
+            {
+                return Err(crate::Error::unavailable(
+                    "Raft peer lacks active guarded scale",
                 ));
             }
             serde_json::from_slice(&bytes)
@@ -658,6 +672,7 @@ impl Peer {
             ttl,
             self.network.store.webhook_protocol_active(),
             self.network.store.cron_replay_active(),
+            self.network.store.guarded_scale_active(),
         )
         .await
         .map_err(|e| e.to_string())?;

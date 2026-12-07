@@ -227,6 +227,12 @@ pub enum Command {
         pod: String,
         replicas: u32,
     },
+    /// Scale using the policy at this log position. Negotiated by the leader before use.
+    ScalePodBounded {
+        app: String,
+        pod: String,
+        replicas: u32,
+    },
     /// Charges the token once per install_id and assigns the address block.
     RegisterMachine {
         install_id: Uuid,
@@ -1067,6 +1073,24 @@ impl Default for Autoscaling {
             paused: false,
         }
     }
+}
+
+impl Autoscaling {
+    pub(crate) fn clamp_replicas(&self, replicas: u32) -> u32 {
+        replicas.clamp(self.min_replicas, self.max_replicas.max(self.min_replicas))
+    }
+}
+
+pub(crate) fn check_replica_names(name: &str, replicas: u32) -> Result<()> {
+    if let Some(ordinal) = replicas.checked_sub(1) {
+        let label_bytes = name.len() + 1 + ordinal.to_string().len();
+        if label_bytes > 63 {
+            return Err(Error::invalid(format!(
+                "pod {name:?} with {replicas} replicas exceeds the 63-character DNS label limit"
+            )));
+        }
+    }
+    Ok(())
 }
 
 /// `Blueprint.autoscaling` entries.

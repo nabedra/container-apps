@@ -54,6 +54,17 @@ pub struct AutoscaleMemory {
     pub last_change: BTreeMap<(String, String), Millis>,
 }
 
+impl AutoscaleMemory {
+    pub fn observe_committed(&mut self, times: Vec<(String, String, Millis)>) {
+        for (app, pod, at) in times {
+            self.last_change
+                .entry((app, pod))
+                .and_modify(|previous| *previous = (*previous).max(at))
+                .or_insert(at);
+        }
+    }
+}
+
 fn fraction(target: f64) -> f64 {
     if target > 1.0 { target / 100.0 } else { target }
 }
@@ -128,8 +139,6 @@ pub fn autoscale(
         {
             continue;
         }
-        let lo = policy.min_replicas;
-        let hi = policy.max_replicas.max(lo);
         let current = pod.replicas;
         let base = f64::from(current.max(1));
         let wanted = policy
@@ -150,7 +159,7 @@ pub fn autoscale(
             })
             .max()
             .unwrap_or(current);
-        let desired = wanted.clamp(lo, hi);
+        let desired = policy.clamp_replicas(wanted);
         if desired != current {
             tracing::info!(app = %app, pod = %pod.name, from = current, to = desired, "autoscale");
             out.push(Command::ScalePod {
@@ -190,7 +199,7 @@ impl LeaderTask for AutoscaleTask {
     }
     async fn tick(&mut self, ctx: &LeaderContext) -> Result<()> {
         let reader = ctx.state.clone();
-        let snap = tokio::task::spawn_blocking(move || reader.snapshot())
+        let (snap, times) = tokio::task::spawn_blocking(move || reader.autoscaling_inputs())
             .await
             .map_err(Error::internal)??;
         // A new leader counts its term start as the last change of every pod it has not
@@ -203,6 +212,7 @@ impl LeaderTask for AutoscaleTask {
                     .or_insert(self.term_start);
             }
         }
+        self.memory.observe_committed(times);
         let commands = {
             let metrics = ctx
                 .metrics

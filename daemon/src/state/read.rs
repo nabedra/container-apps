@@ -55,6 +55,18 @@ impl StateReader {
         self.read(Self::snapshot_from)
     }
 
+    /// State and the last committed manual or automatic scale time in one snapshot.
+    pub fn autoscaling_inputs(&self) -> Result<(ClusterSnapshot, Vec<(String, String, Millis)>)> {
+        self.read(|c| {
+            let snapshot = Self::snapshot_from(c)?;
+            let mut query = c.prepare_cached("SELECT app, pod, changed_at FROM pod_scale_clock")?;
+            let rows = query
+                .query_map([], |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)))?
+                .collect::<rusqlite::Result<_>>()?;
+            Ok((snapshot, rows))
+        })
+    }
+
     fn snapshot_from(c: &Connection) -> Result<ClusterSnapshot> {
         let applied = super::read_applied(c)?;
         let mut s = ClusterSnapshot {

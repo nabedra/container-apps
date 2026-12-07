@@ -581,7 +581,13 @@ fn delete_key(ctx: &Ctx<'_>, key: &Key) -> Result<()> {
     match kind {
         // G22: the deleted pod's digests and secret pins go once no allocation row holds
         // their generation; rows still stopping keep theirs (dropped with the last row).
-        Kind::Pod => db::gc_generation_rows(ctx.c, app, name)?,
+        Kind::Pod => {
+            db::gc_generation_rows(ctx.c, app, name)?;
+            ctx.c.execute(
+                "DELETE FROM pod_scale_clock WHERE app = ?1 AND pod = ?2",
+                params![app, name],
+            )?;
+        }
         Kind::Cron => {
             ctx.c.execute(
                 "DELETE FROM cron_state WHERE cron = ?1",
@@ -973,11 +979,21 @@ pub(crate) fn delete_resource(
 
 /// Rule "Imperative changes": the replica count is merged into the committed spec here, so
 /// a concurrent apply is never partly undone (AppliedAtomically).
-pub(crate) fn scale(ctx: &Ctx<'_>, app: &str, pod: &str, replicas: u32) -> Response {
+pub(crate) fn scale(ctx: &Ctx<'_>, app: &str, pod: &str, replicas: u32, bounded: bool) -> Response {
     let Some(row) = db::get_resource(ctx.c, Kind::Pod, app, pod)? else {
         return Err(Error::not_found(format!("pod {app}/{pod}")));
     };
     let mut p: Pod = db::typed(&row)?;
+    let replicas = if bounded {
+        let effective = p
+            .autoscaling
+            .as_ref()
+            .map_or(replicas, |policy| policy.clamp_replicas(replicas));
+        check_replica_names(pod, effective)?;
+        effective
+    } else {
+        replicas
+    };
     if p.replicas == replicas {
         return Ok(Outcome::Done);
     }
@@ -990,6 +1006,13 @@ pub(crate) fn scale(ctx: &Ctx<'_>, app: &str, pod: &str, replicas: u32) -> Respo
         &serde_json::to_value(&p)?,
         row.generation,
     )?;
+    if bounded && p.autoscaling.is_some() {
+        ctx.c.execute(
+            "INSERT INTO pod_scale_clock (app, pod, changed_at) VALUES (?1, ?2, ?3)
+             ON CONFLICT(app, pod) DO UPDATE SET changed_at = excluded.changed_at",
+            params![app, pod, ctx.at],
+        )?;
+    }
     Ok(Outcome::Done)
 }
 

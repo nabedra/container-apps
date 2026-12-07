@@ -23,6 +23,8 @@ CREATE TABLE IF NOT EXISTS resource   (kind TEXT, app TEXT NOT NULL DEFAULT '', 
                          version INTEGER NOT NULL DEFAULT 0,                           -- (B3) If-Match of the row
                          PRIMARY KEY (kind, app, name));
 CREATE TABLE IF NOT EXISTS revision   (id INTEGER PRIMARY KEY, blueprint TEXT NOT NULL, created_at INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS pod_scale_clock (app TEXT NOT NULL, pod TEXT NOT NULL,
+                         changed_at INTEGER NOT NULL, PRIMARY KEY (app, pod));
 CREATE TABLE IF NOT EXISTS machine    (id TEXT PRIMARY KEY, install_id TEXT UNIQUE, info TEXT NOT NULL,
                          state TEXT NOT NULL, reachable INTEGER NOT NULL DEFAULT 1,
                          joined INTEGER NOT NULL DEFAULT 0, token TEXT,

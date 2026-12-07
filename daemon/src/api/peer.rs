@@ -5,6 +5,7 @@
 
 use super::ApiContext;
 use super::http::{self, ApiError, ApiResult, ConnInfo, ok, parse_body, query_map};
+use crate::raft::net::{GUARDED_SCALE_HEADER, GUARDED_SCALE_VERSION};
 use crate::error::Error;
 use crate::types::*;
 use axum::Router;
@@ -307,6 +308,14 @@ async fn raft(
     {
         return Err(Error::unavailable("Raft peer lacks active cron replay protocol").into());
     }
+    if raft.guarded_scale_active()
+        && headers
+            .get(GUARDED_SCALE_HEADER)
+            .and_then(|value| value.to_str().ok())
+            != Some(GUARDED_SCALE_VERSION)
+    {
+        return Err(Error::unavailable("Raft peer lacks active guarded scale").into());
+    }
     let out = raft.handle_rpc(from, body).await?;
     let mut r = Response::new(Body::from(out));
     r.headers_mut().insert(
@@ -321,10 +330,22 @@ async fn raft(
         CRON_REPLAY_HEADER,
         HeaderValue::from_static(CRON_REPLAY_VERSION),
     );
+    r.headers_mut().insert(
+        GUARDED_SCALE_HEADER,
+        HeaderValue::from_static(GUARDED_SCALE_VERSION),
+    );
     Ok(r)
 }
 
-async fn webhook_protocol() -> ApiResult {
+#[cfg(feature = "integration-faults")]
+static LEGACY_SCALE_PEER: Mutex<Option<std::net::SocketAddr>> = Mutex::new(None);
+
+#[cfg(feature = "integration-faults")]
+pub fn fixture_legacy_scale_peer(addr: Option<std::net::SocketAddr>) {
+    *LEGACY_SCALE_PEER.lock().unwrap() = addr;
+}
+
+async fn webhook_protocol(State(_ctx): State<ApiContext>) -> ApiResult {
     use crate::raft::net::{CRON_REPLAY_HEADER, CRON_REPLAY_VERSION};
     use crate::raft::net::{WEBHOOK_PROTOCOL_HEADER, WEBHOOK_PROTOCOL_VERSION};
     let mut response = Response::new(Body::empty());
@@ -336,6 +357,15 @@ async fn webhook_protocol() -> ApiResult {
         WEBHOOK_PROTOCOL_HEADER,
         HeaderValue::from_static(WEBHOOK_PROTOCOL_VERSION),
     );
+    #[cfg(feature = "integration-faults")]
+    if LEGACY_SCALE_PEER
+        .lock()
+        .unwrap()
+        .is_some_and(|addr| Some(addr) == _ctx.cfg.advertise)
+    {
+        return Ok(response);
+    }
+    response.headers_mut().insert(GUARDED_SCALE_HEADER, HeaderValue::from_static(GUARDED_SCALE_VERSION));
     Ok(response)
 }
 

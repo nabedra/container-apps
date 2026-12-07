@@ -87,6 +87,14 @@ fn read_applied(c: &rusqlite::Connection) -> Result<LogIndex> {
     Ok(v.map(db::u).unwrap_or(0))
 }
 
+fn guarded_scale_active(c: &rusqlite::Connection) -> Result<bool> {
+    Ok(c.query_row(
+        "SELECT EXISTS(SELECT 1 FROM state_meta WHERE key = 'guarded_scale')",
+        [],
+        |r| r.get(0),
+    )?)
+}
+
 fn lock(m: &Mutex<rusqlite::Connection>) -> Result<MutexGuard<'_, rusqlite::Connection>> {
     m.lock()
         .map_err(|_| Error::internal("state.db connection lock poisoned"))
@@ -110,6 +118,7 @@ pub struct StateStore {
     membership_conn: Arc<Mutex<rusqlite::Connection>>,
     webhook_protocol: Arc<AtomicBool>,
     cron_replay: Arc<AtomicBool>,
+    guarded_scale: Arc<AtomicBool>,
     path: PathBuf,
 }
 
@@ -120,6 +129,7 @@ impl StateStore {
         let applied = read_applied(&conn)?;
         let webhook_protocol = webhook::protocol_active(&conn)?;
         let cron_replay = jobs::cron_protocol(&conn)?.is_some();
+        let guarded_scale = guarded_scale_active(&conn)?;
         let read_conn = open_conn(path)?;
         let membership_conn = open_conn(path)?;
         let (tx, _rx) = watch::channel(applied);
@@ -130,6 +140,7 @@ impl StateStore {
             membership_conn: Arc::new(Mutex::new(membership_conn)),
             webhook_protocol: Arc::new(AtomicBool::new(webhook_protocol)),
             cron_replay: Arc::new(AtomicBool::new(cron_replay)),
+            guarded_scale: Arc::new(AtomicBool::new(guarded_scale)),
             path: path.to_path_buf(),
         })
     }
@@ -216,6 +227,10 @@ impl StateStore {
                 self.cron_replay
                     .store(jobs::cron_protocol(&conn)?.is_some(), Ordering::Release);
             }
+            if !self.guarded_scale_active() {
+                self.guarded_scale
+                    .store(guarded_scale_active(&conn)?, Ordering::Release);
+            }
             read_applied(&conn)?
         };
         self.applied.send_replace(idx);
@@ -224,6 +239,10 @@ impl StateStore {
 
     pub(crate) fn cron_replay_active(&self) -> bool {
         self.cron_replay.load(Ordering::Acquire)
+    }
+
+    pub(crate) fn guarded_scale_active(&self) -> bool {
+        self.guarded_scale.load(Ordering::Acquire)
     }
 
     pub(crate) fn webhook_protocol_active(&self) -> bool {
@@ -304,6 +323,12 @@ fn apply_one(
             return Err(e.clone());
         }
     }
+    if entry.is_some_and(|entry| matches!(entry.command, Command::ScalePodBounded { .. })) {
+        tx.execute(
+            "INSERT OR IGNORE INTO state_meta (key, value) VALUES ('guarded_scale', 1)",
+            [],
+        )?;
+    }
     for (k, v) in meta {
         tx.execute(
             "INSERT INTO raft_meta (key, value) VALUES (?1, ?2)
@@ -317,6 +342,15 @@ fn apply_one(
 
 fn copy_from_snap(conn: &mut rusqlite::Connection) -> Result<()> {
     let tx = conn.transaction()?;
+    if guarded_scale_active(&tx)?
+        && !tx.query_row(
+            "SELECT EXISTS(SELECT 1 FROM snap.state_meta WHERE key = 'guarded_scale')",
+            [],
+            |r| r.get::<_, bool>(0),
+        )?
+    {
+        return Err(Error::unavailable("snapshot predates active guarded scale"));
+    }
     let version = tx.query_row(
         "SELECT COALESCE((SELECT value FROM snap.state_meta WHERE key = 'webhook_protocol'), 0)",
         [],

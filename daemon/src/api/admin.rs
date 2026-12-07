@@ -657,18 +657,6 @@ fn check_name(name: &str) -> crate::Result<()> {
     }
 }
 
-fn check_replica_names(name: &str, replicas: u32) -> crate::Result<()> {
-    if let Some(ordinal) = replicas.checked_sub(1) {
-        let label_bytes = name.len() + 1 + ordinal.to_string().len();
-        if label_bytes > 63 {
-            return Err(Error::invalid(format!(
-                "pod {name:?} with {replicas} replicas exceeds the 63-character DNS label limit"
-            )));
-        }
-    }
-    Ok(())
-}
-
 fn check_env_lengths(env: &Env) -> crate::Result<()> {
     // Linux limits each execve string. The separator and terminating NUL count.
     const ENTRY_BYTES: usize = 131_072;
@@ -1848,7 +1836,17 @@ async fn child_action(
             if b.replicas > 100_000 {
                 return Err(Error::invalid("replicas too large").into());
             }
-            check_replica_names(name, b.replicas)?;
+            // An older leader may still receive a legacy scale during rollout.
+            if check_replica_names(name, b.replicas).is_err() {
+                let row = v.state.resource(Kind::Pod, Some(&app), name)?;
+                let admitted = row
+                    .map(|r| serde_json::from_value::<Pod>(r.spec))
+                    .transpose()
+                    .map_err(Error::internal)?
+                    .and_then(|pod| pod.autoscaling)
+                    .map_or(b.replicas, |policy| policy.clamp_replicas(b.replicas));
+                check_replica_names(name, admitted)?;
+            }
             Command::ScalePod {
                 app,
                 pod: name.to_string(),
