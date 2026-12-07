@@ -171,7 +171,36 @@ elif [[ $MODE == resources-* || $MODE == wire || $MODE == suspicion || $MODE == 
     hosts=()
     for machine in "${MACHINES[@]}"; do hosts+=("$(ip_of "$machine")"); done
     result=0
-    python3 "$HERE/perf_cluster.py" "$MODE" "$WORK/ca.pem" "${hosts[@]}" || result=$?
+    if [[ ${PERF_COMPARE_KUBE_RESOURCES:-0} == 1 ]]; then
+        NCA_PERF_RESOURCE_IMAGE=$(docker image inspect busybox:stable --format '{{index .RepoDigests 0}}')
+        [[ $NCA_PERF_RESOURCE_IMAGE =~ @sha256:[a-f0-9]{64}$ ]]
+        export NCA_PERF_RESOURCE_IMAGE
+        for machine in "${MACHINES[@]}"; do
+            mx "$machine" docker pull "$NCA_PERF_RESOURCE_IMAGE"
+            mx "$machine" docker image inspect "$NCA_PERF_RESOURCE_IMAGE" --format 'pinned_image={{.Id}}'
+        done
+    fi
+    python3 "$HERE/perf_cluster.py" "$MODE" "$WORK/ca.pem" "${hosts[@]}" |
+        tee "$WORK/nca-resources.log" || result=$?
+    if [[ ${PERF_COMPARE_KUBE_RESOURCES:-0} == 1 ]]; then
+        unset NCA_PERF_ADMIN
+        teardown
+        source "$HERE/perf_k3s.sh"
+        shape=etcd
+        if [[ $MODE == resources-member ]]; then
+            MACHINES=(m1 m2 m3 m4)
+            shape=agents
+        fi
+        start_k3s "$shape"
+        hosts=()
+        for machine in "${MACHINES[@]}"; do
+            hosts+=("$(ip_of "$machine")")
+            mx "$machine" k3s crictl pull "$NCA_PERF_RESOURCE_IMAGE"
+            mx "$machine" k3s crictl inspecti "$NCA_PERF_RESOURCE_IMAGE" | python3 -c \
+                'import json,sys; print("k3s cached_image=" + json.load(sys.stdin)["status"]["id"])'
+        done
+        python3 "$HERE/perf_kube_resources.py" "$MODE" "$K3S_CLIENT" "$WORK/nca-resources.log" "${hosts[@]}" || result=$?
+    fi
     if [[ ${PERF_COMPARE_NOMAD:-0} == 1 ]]; then
         run_nomad_comparison "$result"
         exit $?

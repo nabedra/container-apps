@@ -36,6 +36,7 @@ on:
           - review-daemon-perf-network
           - review-daemon-perf-network-compare
           - review-daemon-perf-sdk-apply
+          - review-daemon-perf-kube-resources
           - review-daemon-perf-backup
           - review-daemon-perf-failover
           - review-daemon-perf-mutations
@@ -305,6 +306,12 @@ jobs:
     uses: ./.github/workflows/review-daemon-perf-ops.yml
     with:
       wave: sdk-apply
+
+  review-daemon-perf-kube-resources:
+    if: inputs.suite == 'review-daemon-perf-kube-resources'
+    uses: ./.github/workflows/review-daemon-perf-ops.yml
+    with:
+      wave: kube-resources
 
   review-daemon-perf-backup:
     if: inputs.suite == 'review-daemon-perf-backup'

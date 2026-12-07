@@ -59,7 +59,7 @@ class Fleet:
                 conn.close()
 
     def start_pods(self, count, on=None):
-        pod = {"name": "web", "image": "busybox:stable", "replicas": count,
+        pod = {"name": "web", "image": os.environ.get("NCA_PERF_RESOURCE_IMAGE", "busybox:stable"), "replicas": count,
                "command": ["sh", "-c", "trap 'exit 0' TERM; while :; do sleep 1; done"],
                "resources": {"cpu": .05, "memory": "32Mi"}}
         app = {"name": "perf", "pods": [pod], "placement": {"strategy": "spread"}}

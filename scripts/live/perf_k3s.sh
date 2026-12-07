@@ -22,11 +22,11 @@ k3s_ready() {
     mx m1 k3s kubectl --request-timeout=5s get nodes -o json | python3 -c '
 import json, sys
 nodes = json.load(sys.stdin)["items"]
-assert len(nodes) == 3
+assert len(nodes) == int(sys.argv[2])
 assert all(any(c["type"] == "Ready" and c["status"] == "True" for c in node["status"]["conditions"]) for node in nodes)
 key = "node-role.kubernetes.io/" + ("etcd" if sys.argv[1] == "etcd" else "control-plane")
 assert sum(key in node["metadata"]["labels"] for node in nodes) == (3 if sys.argv[1] == "etcd" else 1)
-' "$shape"
+' "$shape" "${#MACHINES[@]}"
 }
 
 k3s_diagnostics() {
@@ -85,7 +85,7 @@ start_k3s() {
         k3s_diagnostics m1
         return 1
     fi
-    for machine in m2 m3; do
+    for machine in "${MACHINES[@]:1}"; do
         mx "$machine" install -m 0600 /dev/null /run/k3s-perf-token
         mx m1 cat /var/lib/rancher/k3s/server/token |
             mx "$machine" tee /run/k3s-perf-token >/dev/null
@@ -96,7 +96,7 @@ start_k3s() {
             --server "https://$(ip_of m1):6443" --token-file /run/k3s-perf-token \
             "${peer_flags[@]}"
     done
-    if ! wait_until 240 "three ready k3s nodes ($shape)" k3s_ready "$shape"; then
+    if ! wait_until 240 "${#MACHINES[@]} ready k3s nodes ($shape)" k3s_ready "$shape"; then
         for machine in "${MACHINES[@]}"; do k3s_diagnostics "$machine"; done
         return 1
     fi
