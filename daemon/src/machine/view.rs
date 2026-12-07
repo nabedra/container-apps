@@ -1263,6 +1263,8 @@ pub async fn fence(ctx: &super::MachineContext) {
 pub async fn sync(ctx: super::MachineContext, mut shutdown: watch::Receiver<bool>) {
     let mut next = 0usize;
     let mut failures = 0u32;
+    #[cfg(feature = "integration-faults")]
+    let spread = std::env::var_os("NCA_FIXTURE_SPREAD_VIEW_POLLS").is_some();
     // Set when a delta did not reproduce the voter's endpoint digest: the next poll asks
     // for a full view (cursor 0), and the view held meanwhile stays the last good one.
     let mut need_full = false;
@@ -1279,7 +1281,15 @@ pub async fn sync(ctx: super::MachineContext, mut shutdown: watch::Receiver<bool
             }
             continue;
         }
-        let addr = voters[next % voters.len()];
+        let position = next % voters.len();
+        #[cfg(feature = "integration-faults")]
+        let position = if spread {
+            let offset = (ctx.me.0 % voters.len() as u64) as usize;
+            (position + offset) % voters.len()
+        } else {
+            position
+        };
+        let addr = voters[position];
         let held = ctx.view.current();
         let poll = match (&held, need_full) {
             (Some(v), false) => Poll {
@@ -1303,6 +1313,8 @@ pub async fn sync(ctx: super::MachineContext, mut shutdown: watch::Receiver<bool
             format!("/peer/v1/view?{query}&confirm=1")
         };
         let client = super::peer_client(&ctx, addr);
+        #[cfg(feature = "integration-faults")]
+        crate::probe::view_voter(addr, false);
         let call = client.request_view(&path);
         let limit = ctx.cfg.view_poll_timeout + Duration::from_secs(15);
         let result = tokio::select! {

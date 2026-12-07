@@ -19,6 +19,7 @@ on:
           - review-daemon-ops
           - review-daemon-scale
           - review-daemon-scale-profile
+          - review-daemon-scale-views
           - review-daemon-targeted
           - review-daemon-boundaries
           - review-daemon-membership
@@ -195,6 +196,12 @@ jobs:
     uses: ./.github/workflows/review-daemon-ops.yml
     with:
       wave: scale-profile
+
+  review-daemon-scale-views:
+    if: inputs.suite == 'review-daemon-scale-views'
+    uses: ./.github/workflows/review-daemon-ops.yml
+    with:
+      wave: scale-views
 
   review-daemon-targeted:
     if: inputs.suite == 'review-daemon-targeted'

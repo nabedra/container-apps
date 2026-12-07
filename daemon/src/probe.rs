@@ -106,6 +106,25 @@ pub static FORWARD_READ_APPLIED: Stat = Stat::new();
 #[cfg(feature = "integration-faults")]
 pub static ADMIN_RELAY_CALL: Stat = Stat::new();
 
+#[cfg(feature = "integration-faults")]
+static VIEW_VOTERS: std::sync::LazyLock<
+    std::sync::Mutex<std::collections::BTreeMap<std::net::SocketAddr, (u64, u64)>>,
+> = std::sync::LazyLock::new(Default::default);
+
+/// Per-voter member view arrivals, collected only during the hosted diagnostic.
+#[cfg(feature = "integration-faults")]
+pub(crate) fn view_voter(addr: std::net::SocketAddr, received: bool) {
+    if loud() {
+        let mut voters = VIEW_VOTERS.lock().unwrap();
+        let counts = voters.entry(addr).or_default();
+        if received {
+            counts.1 += 1;
+        } else {
+            counts.0 += 1;
+        }
+    }
+}
+
 /// Count a staged wait even when its caller hits a deadline or cancels an unsent call.
 #[cfg(feature = "integration-faults")]
 pub(crate) fn observe(stat: &'static Stat) -> Option<StageTimer> {
@@ -235,6 +254,10 @@ pub fn start() {
                     ("admin_relay", &ADMIN_RELAY_CALL),
                 ] {
                     line.push_str(&fmt(name, stat));
+                }
+                let mut voters = VIEW_VOTERS.lock().unwrap();
+                for (address, (attempted, entered)) in std::mem::take(&mut *voters) {
+                    line.push_str(&format!(" view_voter_{address}={attempted}/{entered}"));
                 }
             }
             for (name, s) in [

@@ -93,14 +93,14 @@ jobs:
           if-no-files-found: error
 
   scale-admin:
-    if: inputs.wave == 'scale' || inputs.wave == 'scale-profile'
+    if: inputs.wave == 'scale' || inputs.wave == 'scale-profile' || inputs.wave == 'scale-views'
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     strategy:
       fail-fast: false
       max-parallel: 2
       matrix:
-        include: ${{ fromJSON(inputs.wave == 'scale-profile' && '[{"seed":1307,"mode":"candidate"}]' || '[{"seed":1201,"mode":"candidate"},{"seed":1307,"mode":"candidate"},{"seed":1723,"mode":"candidate"},{"seed":1201,"mode":"delay"}]') }}
+        include: ${{ fromJSON(inputs.wave == 'scale-profile' && '[{"seed":1307,"mode":"candidate"}]' || inputs.wave == 'scale-views' && '[{"seed":1307,"mode":"candidate","polls":"original"},{"seed":1307,"mode":"candidate","polls":"distributed"}]' || '[{"seed":1201,"mode":"candidate"},{"seed":1307,"mode":"candidate"},{"seed":1723,"mode":"candidate"},{"seed":1201,"mode":"delay"}]') }}
     steps:
       - uses: actions/checkout@v4
       - name: Install pinned Rust
@@ -125,6 +125,7 @@ jobs:
           NCA_SCA007_SEED: ${{ matrix.seed }}
           NCA_SCA007_MODE: ${{ matrix.mode }}
           OPS_WAVE: ${{ inputs.wave }}
+          VIEW_POLLS: ${{ matrix.polls }}
         run: |
           set -o pipefail
           ulimit -n 65536
@@ -135,9 +136,10 @@ jobs:
             bash scripts/testing/runner_resources.sh
             printf 'cpus=%s\n' "$cpus"
             sha256sum "$SCA007_EXECUTABLE"
-            printf 'seed=%s mode=%s command=timeout 1800 taskset -c %s sca007_admin_churn --ignored --exact sca007 --nocapture --test-threads=1\n' "$NCA_SCA007_SEED" "$NCA_SCA007_MODE" "$cpus"
+            printf 'seed=%s mode=%s poll_selection=%s command=timeout 1800 taskset -c %s sca007_admin_churn --ignored --exact sca007 --nocapture --test-threads=1\n' "$NCA_SCA007_SEED" "$NCA_SCA007_MODE" "${VIEW_POLLS:-default}" "$cpus"
           } | tee "$RUNNER_TEMP/sca007/runner.log"
-          if [[ $OPS_WAVE == scale-profile ]]; then export NCA_PROBE=1; fi
+          if [[ $OPS_WAVE != scale ]]; then export NCA_PROBE=1; fi
+          if [[ $VIEW_POLLS == distributed ]]; then export NCA_FIXTURE_SPREAD_VIEW_POLLS=1; fi
           /usr/bin/time -v timeout 1800 taskset -c "$cpus" "$SCA007_EXECUTABLE" \
             --ignored --exact sca007 --nocapture --test-threads=1 \
             2>&1 | tee "$RUNNER_TEMP/sca007/sca007.log"
@@ -145,7 +147,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: sca007-${{ matrix.seed }}-${{ matrix.mode }}
+          name: sca007-${{ matrix.seed }}-${{ matrix.mode }}${{ matrix.polls && format('-{0}', matrix.polls) || '' }}
           path: ${{ runner.temp }}/sca007/
           if-no-files-found: warn
 

@@ -176,6 +176,8 @@ async fn view(
     RawQuery(q): RawQuery,
 ) -> ApiResult {
     let from = caller(me)?;
+    #[cfg(feature = "integration-faults")]
+    crate::probe::view_voter(ctx.cfg.advertise.unwrap_or(ctx.cfg.listen), true);
     let q = query_map(q.as_deref());
     let machine: MachineId = match q.get("machine") {
         Some(s) => s.parse()?,
