@@ -28,6 +28,7 @@ on:
           - review-daemon-targeted
           - review-daemon-boundaries
           - review-daemon-stock-auth
+          - review-daemon-security-matrix
           - review-daemon-membership
           - review-daemon-membership-runtime
           - review-daemon-performance
@@ -294,6 +295,12 @@ jobs:
   review-daemon-stock-auth:
     if: inputs.suite == 'review-daemon-stock-auth'
     uses: ./.github/workflows/review-daemon-stock-auth.yml
+
+  review-daemon-security-matrix:
+    if: inputs.suite == 'review-daemon-security-matrix'
+    uses: ./.github/workflows/review-daemon-stock-auth.yml
+    with:
+      matrix_only: true
 
   review-daemon-membership:
     if: inputs.suite == 'review-daemon-membership' || inputs.suite == 'review-daemon-membership-runtime'

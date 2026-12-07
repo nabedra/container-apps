@@ -2,6 +2,10 @@ name: daemon stock authorization
 
 on:
   workflow_call:
+    inputs:
+      matrix_only:
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -13,7 +17,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        topology: [stock, live, roles]
+        topology: ${{ fromJSON(inputs.matrix_only && '["matrix"]' || '["stock","live","roles"]') }}
     env:
       TOPOLOGY: ${{ matrix.topology }}
       PYTHONUNBUFFERED: '1'
@@ -41,7 +45,7 @@ jobs:
             docker --version
             uname -r
           } | tee "$output/runner.log"
-          if [[ $TOPOLOGY != roles ]]; then
+          if [[ $TOPOLOGY == stock || $TOPOLOGY == live ]]; then
             cargo build --locked --release
             sudo modprobe -a vxlan br_netfilter
           fi
@@ -55,12 +59,19 @@ jobs:
           cargo test --locked --features integration-faults --test review_custom_roles -- --test-threads=1 --nocapture 2>&1 |
             tee "$AUTH_EVIDENCE/scoped-roles.log"
       - name: Check stock listeners, token scope and socket ownership
-        if: matrix.topology != 'roles'
+        if: matrix.topology == 'stock' || matrix.topology == 'live'
         run: |
           set -o pipefail
           export PYTHONPATH="$PWD/sdk/python/src"
           timeout 1100 bash scripts/live/ops_stock_auth.sh "$TOPOLOGY" 2>&1 |
             tee "$AUTH_EVIDENCE/measurements.log"
+      - name: Exercise documented role and join route methods
+        if: matrix.topology == 'matrix'
+        working-directory: daemon
+        run: |
+          set -o pipefail
+          cargo test --locked --test review_security_matrix -- --ignored --nocapture 2>&1 |
+            tee "$AUTH_EVIDENCE/route-matrix.log"
       - name: Upload record-level outcomes
         if: always()
         uses: actions/upload-artifact@v4
