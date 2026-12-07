@@ -10,7 +10,7 @@
 
 | Round | Scope | Observed result |
 | --- | --- | --- |
-| 1 | COR-112 final HTTP status discarded during response body collection | The previous live error class identified failure after receipt of the response head. The one-shot sender now returns the final HTTP status immediately and records it in the attempt row. The focused run compares the body-dependent control against a deterministic incomplete response and repeats the unchanged native HTTPS receiver. Results pending. |
+| 1 | COR-112 final HTTP status discarded during response body collection | On `7eac1a4`, the 20 seeded checks and the incomplete-body and no-head cases passed. The body-dependent control lost the expected 200, and the unchanged native HTTPS receiver returned 200 to both CLI formats with one attempt each. This resolves the historical body-collection failure. [Focused run](https://github.com/nabedra/container-apps/actions/runs/47778081014) |
 
 ## Committed machine suspicion runtime
 
