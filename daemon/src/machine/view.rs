@@ -929,6 +929,17 @@ fn build_sections(
     }
 
     let mut extra = BTreeMap::new();
+    // Every committed volume by name, on every machine: a machine deletes the local data of
+    // a volume it saw here once the volume is gone (deleted with `retain = false`, or an
+    // explicit delete), also on machines that no longer host the app.
+    let volume_names: Vec<String> = all_rows(state, Kind::Volume, None)?
+        .into_iter()
+        .map(|row| format!("{}/{}", row.app.unwrap_or_default(), row.name))
+        .collect();
+    extra.insert(
+        super::volumes::VOLUME_NAMES_KEY.into(),
+        serde_json::json!(volume_names),
+    );
     if !volume_versions.is_empty() {
         extra.insert(
             super::status::VOLUME_VERSIONS_KEY.into(),

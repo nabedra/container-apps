@@ -1329,6 +1329,9 @@ pub mod labels {
     pub const ALLOCATED_AT: &str = "nca.allocated_at";
     /// `instance`, `job` or `hook`.
     pub const OP: &str = "nca.op";
+    /// The pod's `lifecycle` (JSON) the container was created with: hooks and grace stay
+    /// known after the pod spec is deleted.
+    pub const LIFECYCLE: &str = "nca.lifecycle";
 }
 
 /// Registry credentials after the secret is opened with the data key.

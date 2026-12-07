@@ -1796,6 +1796,7 @@ impl ResourceKind {
                 ("TYPE", "/type"),
                 ("SCOPE", "/scope"),
                 ("SIZE", "/size"),
+                ("HOME", "/homes/0/machine"),
             ],
             ResourceKind::Registries => &[("NAME", "/name"), ("URL", "/url")],
             ResourceKind::Connections => &[
