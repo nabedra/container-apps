@@ -3,7 +3,7 @@
 | Metadata | Value |
 | --- | --- |
 | Repository | nabedra/container-apps |
-| Commit | 6e325b4 |
+| Commit | 60bb1de7cbc4aa510af946211c4dc8ebb85d1672 |
 | Branch | review/system-code-performance |
 | Review | Code and performance |
 | Verdict | NOT ACCEPTED |
@@ -12,7 +12,7 @@
 
 | Guarantees | 🟢 PASS | 🔴 FAIL | 🟠 UNVERIFIED |
 | ---: | ---: | ---: | ---: |
-| 384 | 13 | 15 | 356 |
+| 384 | 13 | 17 | 354 |
 
 Evidence reviewed for 384 of 384 guarantees.
 By type: 158 use-case, 182 invariant, 44 liveness.
@@ -41,18 +41,18 @@ By type: 158 use-case, 182 invariant, 44 liveness.
 | Pod networking | 10 | 0 | 0 | 10 |
 | Service discovery | 5 | 0 | 0 | 5 |
 | Network policy | 8 | 0 | 0 | 8 |
-| Ingress and routes | 12 | 0 | 0 | 12 |
+| Ingress and routes | 12 | 0 | 1 | 11 |
 | Storage and volumes | 11 | 0 | 0 | 11 |
-| Jobs | 10 | 0 | 0 | 10 |
+| Jobs | 10 | 0 | 1 | 9 |
 | Events | 9 | 1 | 3 | 5 |
-| Pod autoscaling | 5 | 0 | 0 | 5 |
+| Pod autoscaling | 5 | 0 | 1 | 4 |
 | Machine autoscaling | 10 | 0 | 0 | 10 |
 | Cells | 3 | 0 | 0 | 3 |
 | Backup and restore | 8 | 0 | 0 | 8 |
 | Observability | 7 | 0 | 0 | 7 |
-| Authentication and authorization | 12 | 1 | 1 | 10 |
+| Authentication and authorization | 12 | 1 | 0 | 11 |
 | Failure handling and rescheduling | 8 | 0 | 0 | 8 |
-| **Total** | **384** | **13** | **15** | **356** |
+| **Total** | **384** | **13** | **17** | **354** |
 
 ## 3. Rubric coverage
 
@@ -64,12 +64,12 @@ By type: 158 use-case, 182 invariant, 44 liveness.
 | [Edge cases](rubrics/edge_cases.csv) | 32 | 0 | 0 | 32 |
 | [Fault tolerance](rubrics/fault_tolerance.csv) | 36 | 3 | 1 | 32 |
 | [Idempotency](rubrics/idempotency.csv) | 14 | 0 | 0 | 14 |
-| [Performance](rubrics/performance.csv) | 24 | 2 | 5 | 17 |
+| [Performance](rubrics/performance.csv) | 24 | 2 | 8 | 14 |
 | [Recovery](rubrics/recovery.csv) | 28 | 2 | 0 | 26 |
 | [Resource management](rubrics/resource_management.csv) | 23 | 1 | 0 | 22 |
 | [Scalability](rubrics/scalability.csv) | 17 | 0 | 4 | 13 |
-| [Security](rubrics/security.csv) | 43 | 1 | 1 | 41 |
-| **Total** | **384** | **13** | **15** | **356** |
+| [Security](rubrics/security.csv) | 43 | 1 | 0 | 42 |
+| **Total** | **384** | **13** | **17** | **354** |
 
 ## 4. Guarantee status
 
@@ -376,11 +376,11 @@ Historical design evidence remains linked where implementation evidence is pendi
 | PERF-016 | use-case | Pod networking | Overlay throughput and latency versus host | 🟠 UNVERIFIED | [Code and performance review](evidence/performance/PERF-016.md#code-and-performance-review) |
 | PERF-017 | use-case | Service discovery | Pod DNS lookup latency | 🟠 UNVERIFIED | [Code and performance review](evidence/performance/PERF-017.md#code-and-performance-review) |
 | PERF-018 | use-case | Ingress and routes | Ingress overhead against the proxy alone | 🟠 UNVERIFIED | [Code and performance review](evidence/performance/PERF-018.md#code-and-performance-review) |
-| PERF-019 | use-case | Ingress and routes | Route serves a new image after update | 🟠 UNVERIFIED | [Code and performance review](evidence/performance/PERF-019.md#code-and-performance-review) |
-| PERF-020 | use-case | Jobs | Job start latency versus k3s and Nomad | 🟠 UNVERIFIED | [Code and performance review](evidence/performance/PERF-020.md#code-and-performance-review) |
+| PERF-019 | use-case | Ingress and routes | Route serves a new image after update | 🔴 FAIL | [Code and performance review](evidence/performance/PERF-019.md#code-and-performance-review) |
+| PERF-020 | use-case | Jobs | Job start latency versus k3s and Nomad | 🔴 FAIL | [Code and performance review](evidence/performance/PERF-020.md#code-and-performance-review) |
 | PERF-021 | use-case | Crons | Cron firing delay with twenty crons | 🟠 UNVERIFIED | [Code and performance review](evidence/performance/PERF-021.md#code-and-performance-review) |
 | PERF-022 | use-case | Webhooks | Event to webhook delivery latency | 🟢 PASS | [Code and performance review](evidence/performance/PERF-022.md#code-and-performance-review) |
-| PERF-023 | use-case | Pod autoscaling | Autoscaler reaction to a CPU spike | 🟠 UNVERIFIED | [Code and performance review](evidence/performance/PERF-023.md#code-and-performance-review) |
+| PERF-023 | use-case | Pod autoscaling | Autoscaler reaction to a CPU spike | 🔴 FAIL | [Code and performance review](evidence/performance/PERF-023.md#code-and-performance-review) |
 | PERF-024 | use-case | Backup and restore | Backup and restore time for a fixed state | 🟠 UNVERIFIED | [Code and performance review](evidence/performance/PERF-024.md#code-and-performance-review) |
 
 ### Recovery
@@ -503,7 +503,7 @@ Historical design evidence remains linked where implementation evidence is pendi
 | SEC-031 | invariant | Authentication and authorization | Join token refused outside enrolment | 🟠 UNVERIFIED | [Code and performance review](evidence/security/SEC-031.md#code-and-performance-review) |
 | SEC-032 | invariant | Authentication and authorization | Token secret shown once and stored hashed | 🟠 UNVERIFIED | [Code and performance review](evidence/security/SEC-032.md#code-and-performance-review) |
 | SEC-033 | invariant | Authentication and authorization | Read role cannot change state | 🟠 UNVERIFIED | [Code and performance review](evidence/security/SEC-033.md#code-and-performance-review) |
-| SEC-034 | use-case | Authentication and authorization | Custom roles grant only listed permissions | 🔴 FAIL | [Code and performance review](evidence/security/SEC-034.md#code-and-performance-review) |
+| SEC-034 | use-case | Authentication and authorization | Custom roles grant only listed permissions | 🟠 UNVERIFIED | [Code and performance review](evidence/security/SEC-034.md#code-and-performance-review) |
 | SEC-035 | invariant | Authentication and authorization | Local socket restricted to root | 🟢 PASS | [Code and performance review](evidence/security/SEC-035.md#code-and-performance-review) |
 | SEC-036 | invariant | Authentication and authorization | Peer API admits only cluster certificates | 🟠 UNVERIFIED | [Code and performance review](evidence/security/SEC-036.md#code-and-performance-review) |
 | SEC-037 | use-case | Authentication and authorization | Issued certificates pass strict X.509 verification | 🟠 UNVERIFIED | [Code and performance review](evidence/security/SEC-037.md#code-and-performance-review) |
@@ -526,15 +526,17 @@ Historical design evidence remains linked where implementation evidence is pendi
 - PERF-008 Admin API read and write latency. [Code and performance review](evidence/performance/PERF-008.md#code-and-performance-review)
 - PERF-012 Scale from 1 to 50 replicas. [Code and performance review](evidence/performance/PERF-012.md#code-and-performance-review)
 - PERF-014 Rolling update duration for six replicas. [Code and performance review](evidence/performance/PERF-014.md#code-and-performance-review)
+- PERF-019 Route serves a new image after update. [Code and performance review](evidence/performance/PERF-019.md#code-and-performance-review)
+- PERF-020 Job start latency versus k3s and Nomad. [Code and performance review](evidence/performance/PERF-020.md#code-and-performance-review)
+- PERF-023 Autoscaler reaction to a CPU spike. [Code and performance review](evidence/performance/PERF-023.md#code-and-performance-review)
 - SCA-001 Membership traffic per probe bounded at any size. [Code and performance review](evidence/scalability/SCA-001.md#code-and-performance-review)
 - SCA-002 Crash detected everywhere within logarithmic periods. [Code and performance review](evidence/scalability/SCA-002.md#code-and-performance-review)
 - SCA-004 Join member-list pull bounded. [Code and performance review](evidence/scalability/SCA-004.md#code-and-performance-review)
 - SCA-007 Admin API p99 under 1 s at size. [Code and performance review](evidence/scalability/SCA-007.md#code-and-performance-review)
-- SEC-034 Custom roles grant only listed permissions. [Code and performance review](evidence/security/SEC-034.md#code-and-performance-review)
 
 ## 6. Unverified guarantees
 
-356 guarantees remain unverified. Each reviewed guarantee's evidence file lists its outstanding criteria.
+354 guarantees remain unverified. Each reviewed guarantee's evidence file lists its outstanding criteria.
 
 ## 7. Acceptance
 
