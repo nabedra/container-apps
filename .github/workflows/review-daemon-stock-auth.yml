@@ -1,0 +1,58 @@
+name: daemon stock authorization
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  authorization:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        topology: [stock, live]
+    env:
+      TOPOLOGY: ${{ matrix.topology }}
+      PYTHONUNBUFFERED: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install pinned Rust
+        run: |
+          channel=$(sed -n 's/^channel *= *"\(.*\)"/\1/p' rust-toolchain.toml)
+          rustup toolchain install "$channel" --profile minimal
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: daemon
+      - name: Record environment and build release
+        working-directory: daemon
+        run: |
+          output="$RUNNER_TEMP/stock-auth-evidence"
+          mkdir -p "$output"
+          echo "AUTH_EVIDENCE=$output" >> "$GITHUB_ENV"
+          echo "NCA_BIN=$PWD/target/release/nca" >> "$GITHUB_ENV"
+          {
+            git rev-parse HEAD
+            rustc --version
+            python3 --version
+            openssl version
+            docker --version
+            uname -r
+          } | tee "$output/runner.log"
+          cargo build --locked --release
+          sudo modprobe -a vxlan br_netfilter
+      - name: Check stock listeners, token scope and socket ownership
+        run: |
+          set -o pipefail
+          export PYTHONPATH="$PWD/sdk/python/src"
+          timeout 1100 bash scripts/live/ops_stock_auth.sh "$TOPOLOGY" 2>&1 |
+            tee "$AUTH_EVIDENCE/measurements.log"
+      - name: Upload record-level outcomes
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: daemon-stock-auth-${{ matrix.topology }}
+          path: ${{ env.AUTH_EVIDENCE }}/
+          if-no-files-found: warn

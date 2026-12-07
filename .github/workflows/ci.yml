@@ -24,6 +24,7 @@ on:
           - review-daemon-scale-views
           - review-daemon-targeted
           - review-daemon-boundaries
+          - review-daemon-stock-auth
           - review-daemon-membership
           - review-daemon-membership-runtime
           - review-daemon-performance
@@ -244,6 +245,10 @@ jobs:
     uses: ./.github/workflows/review-daemon-ops.yml
     with:
       wave: boundaries
+
+  review-daemon-stock-auth:
+    if: inputs.suite == 'review-daemon-stock-auth'
+    uses: ./.github/workflows/review-daemon-stock-auth.yml
 
   review-daemon-membership:
     if: inputs.suite == 'review-daemon-membership' || inputs.suite == 'review-daemon-membership-runtime'
