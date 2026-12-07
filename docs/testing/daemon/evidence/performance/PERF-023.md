@@ -17,3 +17,5 @@
 ## Matched HPA follow-up
 
 The paired run at `1d1da6a` issued the k3s CPU step from its server, which has the authenticated kubeconfig. Both systems completed six trials including warm-up. Nca minimum/median/maximum were 11.04586/25.26288/25.75998 s. K3s measured 28.205859/28.342854/43.291766 s, giving a median ratio of 0.891332× against ≤1.0×. The nca median remained above its 25 s absolute limit. [Full matched HPA timing and cgroup trace](https://github.com/nabedra/container-apps/actions/runs/47788133719/job/146523385364)
+
+The isolated physical-start readiness candidate at product revision `d269ac1` returned a median/max of 26.62680/26.75748 s against k3s 28.567909/43.561939 s. It still missed the nca median gate. The worker's CPU sampling timer and the leader's evaluation timer run independently at 15 s by default. Delays before a scaling decision can therefore consume most of the latency budget before a new container's readiness probe starts. [Readiness-wake comparison](https://github.com/nabedra/container-apps/actions/runs/47793781062/job/146542330420)
