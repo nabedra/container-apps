@@ -1,9 +1,13 @@
 """Use the same digest and machine limits for hosted network measurements."""
 
+import csv
 import json
 import os
+import queue
 import re
 import sys
+import time
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from bench import pct
@@ -41,13 +45,13 @@ def pod(name, count=1, on=None, http=False):
     return row
 
 
-def setup(fleet, pods, ingress=False):
+def setup(fleet, pods, ingress=False, distinct=True):
     members = fleet.members()
     fleet.machine_names = {r["id"]: m for m, r in members.items()}
     for machine, row in members.items():
         fleet.driver.request("POST", f"/v1/machines/{row['id']}:label",
                              {"labels": {"perf-net-host": machine}})
-    app = {"name": APP, "placement": {"strategy": "spread", "distinct_machines": True}, "pods": pods}
+    app = {"name": APP, "placement": {"strategy": "spread", "distinct_machines": distinct}, "pods": pods}
     if ingress:
         app["routes"] = [{"name": "perf", "target": "web:8080", "domain": DOMAIN, "https": False}]
     fleet.driver.request("PUT", "/v1/blueprint", {"apps": [app]})
@@ -183,9 +187,10 @@ def ingress(fleet):
         fleet.driver.request("POST", f"/v1/machines/{member['id']}:label",
                              {"labels": {"perf-backend": "yes" if machine != proxy else "no"}})
     web = pod("web", 2, http=True)
-    web["placement"] = {"selector": {"labels": {"perf-backend": "yes"}}}
+    web["placement"] = {"selector": {"labels": {"perf-backend": "yes"}}, "strategy": "spread",
+                        "distinct_machines": True}
     backends = setup(fleet, [web], ingress=True)["web"]
-    assert {row["machine_id"] for row in backends} == others
+    assert {row["machine_id"] for row in backends} == others, (backends, sorted(others))
     location = f"http://{fleet.hosts[proxy]}/"
     host_header = f"Host: {DOMAIN}"
 
@@ -242,12 +247,88 @@ def ingress(fleet):
           f"relative_pass={ratio >= .95 and inflation <= 1.1}")
 
 
+def autoscale(fleet):
+    results = []
+    with (ARTIFACTS / "perf023-cpu.csv").open("w") as file, ThreadPoolExecutor(max_workers=2) as pool:
+        table = csv.writer(file)
+        table.writerow(("repeat", "elapsed_s", "replica0_mcpu", "replica1_mcpu", "phase"))
+        for repetition in range(6):
+            workload = pod("web", 2)
+            workload.update(command=["python3", "/fixture/cpu-step.py"],
+                            resources={"cpu": .2, "memory": "32Mi"},
+                            autoscaling={"min_replicas": 2, "max_replicas": 6,
+                                         "metrics": [{"type": "cpu", "target": .5}]})
+            original = setup(fleet, [workload], distinct=False)["web"]
+            original_ids = {row["id"] for row in original}
+            for row in original:
+                assert run_in(fleet, row, "cat", "/proc/self/cgroup").strip() == "0::/"
+
+            def sample(row):
+                stats = dict(line.split() for line in run_in(
+                    fleet, row, "cat", "/sys/fs/cgroup/cpu.stat").splitlines())
+                return time.monotonic(), int(stats["usage_usec"])
+
+            start = time.monotonic()
+            previous = list(pool.map(sample, original))
+            triggered = False
+            reached = None
+            added = None
+            for second in range(1, 125):
+                time.sleep(max(0, start + second - time.monotonic()))
+                current = list(pool.map(sample, original))
+                millicores = [(cpu - old_cpu) / (at - old_at) / 1000
+                              for (at, cpu), (old_at, old_cpu) in zip(current, previous)]
+                previous = current
+                observed = max(at for at, _ in current)
+                table.writerow((repetition, observed - start, *millicores, "high" if triggered else "low"))
+                if not triggered:
+                    assert max(millicores) < 100, f"warm-up above target: {millicores}"
+                    if second == 60:
+                        assert len(fleet.driver.instances(APP)) == 2
+                        list(pool.map(lambda row: run_in(fleet, row, "touch", "/tmp/perf-load"), original))
+                        triggered = True
+                    continue
+                if reached is None and sum(millicores) / 2 > 100:
+                    reached = observed
+                while True:
+                    try:
+                        item = fleet.driver.events.get_nowait()
+                    except queue.Empty:
+                        break
+                    if isinstance(item, Exception):
+                        raise item
+                    when, event = item
+                    identity = (event.get("data") or {}).get("instance", "")
+                    if when >= start and identity.startswith(f"{APP}/web/") and identity not in original_ids:
+                        added = when
+                        break
+                if added is not None and reached is not None:
+                    break
+            file.flush()
+            assert reached is not None and added is not None, (reached, added)
+            elapsed = max(0, added - reached)
+            if repetition:
+                results.append(elapsed)
+            print(f"PERF-023 run={repetition} crossing_s={reached-start:.6f} "
+                  f"first_added_ready_s={elapsed:.6f}", flush=True)
+            fleet.driver.delete(APP)
+
+            def removed():
+                return all(not any(row.startswith(f"{APP}/web/") for row in fleet.exec(
+                    m, "docker", "ps", "-a", "--filter", "label=nca.alloc",
+                    "--format", '{{.Label "nca.alloc"}}').stdout.splitlines()) for m in fleet.hosts)
+            wait_for(removed, "previous autoscaling workload removed")
+    assert len(results) == 5
+    print(f"PERF-023 n=5 min_s={min(results):.5f} median_s={pct(results, .5):.5f} max_s={max(results):.5f} "
+          f"absolute_pass={pct(results, .5) <= 25 and max(results) <= 40}")
+
+
 def main():
     mode, ca, *hosts = sys.argv[1:]
-    fleet = Fleet(ca, hosts)
+    fleet = Fleet(ca, hosts, "pod.ready" if mode == "autoscale" else None)
     try:
         wait_for(fleet.all_ready, "three Ready network fixture machines")
-        {"overlay": overlay, "dns": dns, "ingress": ingress}[mode](fleet)
+        {"overlay": overlay, "dns": dns, "ingress": ingress, "autoscale": autoscale}[mode](fleet)
     finally:
         fleet.driver.close()
 

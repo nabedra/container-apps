@@ -12,3 +12,4 @@ RUN apt-get update \
  && head -c 1024 /dev/zero | tr '\000' x > /fixture/body
 
 COPY perf_pingpong.py /fixture/pingpong.py
+COPY perf_cpu_step.py /fixture/cpu-step.py

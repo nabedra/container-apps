@@ -6,7 +6,7 @@ HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 WORK="$(cd "$HERE/../.." && pwd)/target/live/perf"
 MODE=${1:?supply api or webhook}
 case "$MODE" in
-    api|webhook|api-compare|startup|scale|rollout|resources-leader|resources-member|wire|suspicion|reschedule|overlay|dns|ingress|backup|failover|mutations) ;;
+    api|webhook|api-compare|startup|scale|rollout|resources-leader|resources-member|wire|suspicion|reschedule|overlay|dns|ingress|backup|failover|mutations|autoscale) ;;
     *) exit 2 ;;
 esac
 LOG="$WORK/setup.log"
@@ -37,7 +37,7 @@ build_machine_image
 pull_and_save_images
 start_machines
 prepare_machines
-if [[ $MODE == overlay || $MODE == dns || $MODE == ingress ]]; then
+if [[ $MODE == overlay || $MODE == dns || $MODE == ingress || $MODE == autoscale ]]; then
     source "$HERE/perf_net_registry.sh"
     start_perf_registry
 fi
@@ -85,7 +85,7 @@ if [[ $MODE == backup || $MODE == failover || $MODE == mutations ]]; then
     else
         python3 "$HERE/perf_mutations.py" "$WORK/ca.pem" "${hosts[@]}"
     fi
-elif [[ $MODE == overlay || $MODE == dns || $MODE == ingress ]]; then
+elif [[ $MODE == overlay || $MODE == dns || $MODE == ingress || $MODE == autoscale ]]; then
     export PERF_ARTIFACTS="${PERF_ARTIFACTS:-$WORK}" CADDY_IMAGE
     export PERF_CLIENT_CONTAINER="$TOOL_CONTAINER"
     docker run -d --name "$TOOL_CONTAINER" --network "$LIVE_NET" --ip "$TOOL_IP" \
