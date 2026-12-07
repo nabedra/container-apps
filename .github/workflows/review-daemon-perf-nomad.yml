@@ -23,6 +23,7 @@ jobs:
       PERF_NODES: ${{ matrix.nodes }}
       PERF_SUITE: ${{ matrix.suite }}
       PERF_COMPARE_NOMAD: '1'
+      PERF_COMPARE_KUBE_BATCH: ${{ matrix.suite == 'jobs' && '1' || '0' }}
       PYTHONUNBUFFERED: '1'
     steps:
       - uses: actions/checkout@v4
@@ -50,7 +51,7 @@ jobs:
           } | tee "$results/runner.log"
           cargo build --locked --release
           sudo modprobe -a vxlan br_netfilter
-      - name: Measure nca and then pinned Nomad on fresh fleets
+      - name: Measure nca and its pinned comparators on fresh fleets
         run: |
           set -o pipefail
           timeout 1800 bash scripts/live/perf_fleet.sh "$PERF_SUITE" 2>&1 |

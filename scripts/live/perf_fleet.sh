@@ -103,7 +103,16 @@ run_nomad_comparison() (
     fi
     NOMAD_PERF_IMAGE_ID=$(docker image inspect "${NCA_PERF_BATCH_IMAGE:-busybox:stable}" --format '{{.Id}}')
     export NOMAD_PERF_IMAGE_ID
-    python3 "$HERE/perf_nomad.py" "$MODE" "${hosts[@]}" || nomad_result=$?
+    if [[ $MODE == jobs && ${PERF_COMPARE_KUBE_BATCH:-0} == 1 ]]; then
+        python3 "$HERE/perf_nomad.py" "$MODE" "${hosts[@]}" |
+            tee "$PERF_ARTIFACTS/jobs-nomad.log" || nomad_result=$?
+        if (( nomad_result == 0 )); then
+            python3 "$HERE/perf_kube_batch.py" compare-jobs \
+                "$PERF_ARTIFACTS/jobs-nca.log" "$PERF_ARTIFACTS/jobs-nomad.log" nomad || nomad_result=$?
+        fi
+    else
+        python3 "$HERE/perf_nomad.py" "$MODE" "${hosts[@]}" || nomad_result=$?
+    fi
     if (( nomad_result == 0 )); then trap - EXIT; fi
     printf 'Nomad paired driver source_exit=%d comparator_exit=%d\n' "$nca_result" "$nomad_result"
     (( nca_result == 0 && nomad_result == 0 ))
@@ -155,8 +164,24 @@ if [[ $MODE == backup || $MODE == failover || $MODE == mutations || $MODE == job
             mx "$machine" docker image inspect "$NCA_PERF_BATCH_IMAGE" --format '{{.Id}}'
         done
         result=0
-        python3 "$HERE/perf_batch.py" "$MODE" "$WORK/ca.pem" "${hosts[@]}" || result=$?
-        if [[ ${PERF_COMPARE_NOMAD:-0} == 1 && $MODE == jobs ]]; then
+        python3 "$HERE/perf_batch.py" "$MODE" "$WORK/ca.pem" "${hosts[@]}" |
+            tee "$PERF_ARTIFACTS/jobs-nca.log" || result=$?
+        if [[ $MODE == jobs && ${PERF_COMPARE_KUBE_BATCH:-0} == 1 ]]; then
+            unset NCA_PERF_ADMIN
+            teardown
+            source "$HERE/perf_k3s.sh"
+            start_k3s agents
+            for machine in m1 m2 m3; do
+                mx "$machine" k3s crictl pull "$NCA_PERF_BATCH_IMAGE"
+                mx "$machine" k3s crictl inspecti "$NCA_PERF_BATCH_IMAGE" | python3 -c \
+                    'import json,sys; print("k3s cached_image=" + json.load(sys.stdin)["status"]["id"])'
+            done
+            python3 "$HERE/perf_kube_batch.py" jobs "$(ip_of m1)" "$K3S_CLIENT" "$NCA_PERF_BATCH_IMAGE" |
+                tee "$PERF_ARTIFACTS/jobs-k3s.log" || result=$?
+            python3 "$HERE/perf_kube_batch.py" compare-jobs \
+                "$PERF_ARTIFACTS/jobs-nca.log" "$PERF_ARTIFACTS/jobs-k3s.log" || result=$?
+        fi
+        if [[ $MODE == jobs && ${PERF_COMPARE_NOMAD:-0} == 1 ]]; then
             run_nomad_comparison "$result"
         else
             exit "$result"
