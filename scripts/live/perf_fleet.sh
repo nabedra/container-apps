@@ -6,7 +6,7 @@ HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 WORK="$(cd "$HERE/../.." && pwd)/target/live/perf"
 MODE=${1:?supply api or webhook}
 case "$MODE" in
-    api|webhook|api-compare|startup|scale|rollout|resources-leader|resources-member|wire|suspicion|reschedule|overlay|dns|ingress|backup|failover|mutations|autoscale|route-roll) ;;
+    api|webhook|api-compare|startup|scale|rollout|resources-leader|resources-member|wire|suspicion|reschedule|overlay|dns|ingress|backup|failover|mutations|autoscale|route-roll|jobs|cron) ;;
     *) exit 2 ;;
 esac
 LOG="$WORK/setup.log"
@@ -74,7 +74,7 @@ grep -q 'BEGIN CERTIFICATE' "$WORK/ca.pem"
 export NCA_PERF_ADMIN="$admin"
 unset admin
 
-if [[ $MODE == backup || $MODE == failover || $MODE == mutations ]]; then
+if [[ $MODE == backup || $MODE == failover || $MODE == mutations || $MODE == jobs || $MODE == cron ]]; then
     export PERF_ARTIFACTS="${PERF_ARTIFACTS:-$WORK}"
     hosts=()
     for machine in "${MACHINES[@]}"; do hosts+=("$(ip_of "$machine")"); done
@@ -82,8 +82,17 @@ if [[ $MODE == backup || $MODE == failover || $MODE == mutations ]]; then
         python3 "$HERE/perf_backup.py" "$WORK/ca.pem" "$WORK/images.tar" "${hosts[@]}"
     elif [[ $MODE == failover ]]; then
         python3 "$HERE/perf_failover.py" "$WORK/ca.pem" "${hosts[@]}"
-    else
+    elif [[ $MODE == mutations ]]; then
         python3 "$HERE/perf_mutations.py" "$WORK/ca.pem" "${hosts[@]}"
+    else
+        NCA_PERF_BATCH_IMAGE=$(docker image inspect busybox:stable --format '{{index .RepoDigests 0}}')
+        [[ $NCA_PERF_BATCH_IMAGE =~ @sha256:[a-f0-9]{64}$ ]]
+        export NCA_PERF_BATCH_IMAGE
+        for machine in "${MACHINES[@]}"; do
+            mx "$machine" docker pull "$NCA_PERF_BATCH_IMAGE"
+            mx "$machine" docker image inspect "$NCA_PERF_BATCH_IMAGE" --format '{{.Id}}'
+        done
+        python3 "$HERE/perf_batch.py" "$MODE" "$WORK/ca.pem" "${hosts[@]}"
     fi
 elif [[ $MODE == overlay || $MODE == dns || $MODE == ingress || $MODE == autoscale || $MODE == route-roll ]]; then
     export PERF_ARTIFACTS="${PERF_ARTIFACTS:-$WORK}" CADDY_IMAGE
