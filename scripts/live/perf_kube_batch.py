@@ -154,7 +154,7 @@ def main(mode, host, client_dir, image):
           f"p99_s={pct(delays, .99):.6f} max_s={max(delays):.6f} image_pull_policy=Never", flush=True)
 
 
-def compare_jobs(nca_file, kube_file):
+def compare_jobs(nca_file, comparator_file, comparator="k3s"):
     import re
     from decimal import Decimal
 
@@ -163,11 +163,17 @@ def compare_jobs(nca_file, kube_file):
                 for line in Path(path).read_text().splitlines() if line.startswith("PERF-020 ") and " n=200 " in line]
         return row
 
-    nca, kube = summary(nca_file), summary(kube_file)
-    assert nca["image_pulls"] == "0" and kube["image_pull_policy"] == "Never"
-    ratio = Decimal(nca["p99_s"]) / Decimal(kube["p99_s"])
-    passed = nca["absolute_pass"] == "True" and ratio <= 1
-    print(f"PERF-020 comparator=k3s p99_ratio={ratio:.6f} limit=1.0 pass={passed}", flush=True)
+    nca, other = summary(nca_file), summary(comparator_file)
+    assert nca["image_pulls"] == "0"
+    if comparator == "k3s":
+        assert other["product"] == "k3s" and other["image_pull_policy"] == "Never"
+        limit = Decimal("1.0")
+    else:
+        assert comparator == "nomad" and other["engine"] == "nomad" and other["image_pulls"] == "0"
+        limit = Decimal("1.5")
+    ratio = Decimal(nca["p99_s"]) / Decimal(other["p99_s"])
+    passed = nca["absolute_pass"] == "True" and ratio <= limit
+    print(f"PERF-020 comparator={comparator} p99_ratio={ratio:.6f} limit={limit} pass={passed}", flush=True)
     return passed
 
 

@@ -1,4 +1,4 @@
-name: daemon batch performance against k3s
+name: daemon batch performance against k3s and Nomad
 
 on:
   workflow_call:
@@ -7,6 +7,24 @@ permissions:
   contents: read
 
 jobs:
+  job-assignment-safety:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install pinned Rust
+        run: |
+          channel=$(sed -n 's/^channel *= *"\(.*\)"/\1/p' rust-toolchain.toml)
+          rustup toolchain install "$channel" --profile minimal
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: daemon
+      - name: Verify the assigned machine wake and ordinary dispatch safety
+        working-directory: daemon
+        run: |
+          cargo test --locked --lib state::dispatch::tests::job_placement_expediting_stays_on_its_machine_and_is_consumed_once -- --exact --nocapture
+          cargo test --locked --features integration-faults --test review_committed_dispatch -- --nocapture
+
   compare:
     runs-on: ubuntu-24.04
     timeout-minutes: 45
@@ -20,6 +38,7 @@ jobs:
       PERF_NODES: ${{ matrix.nodes }}
       PERF_SUITE: ${{ matrix.suite }}
       PERF_COMPARE_KUBE_BATCH: '1'
+      PERF_COMPARE_NOMAD: '1'
       PYTHONUNBUFFERED: '1'
     steps:
       - uses: actions/checkout@v4
@@ -47,7 +66,7 @@ jobs:
           } | tee "$results/runner.log"
           cargo build --locked --release
           sudo modprobe -a vxlan br_netfilter
-      - name: Measure nca and then pinned k3s on fresh fleets
+      - name: Measure nca and both pinned comparators on fresh fleets
         run: |
           set -o pipefail
           timeout 1800 bash scripts/live/perf_fleet.sh "$PERF_SUITE" 2>&1 |
