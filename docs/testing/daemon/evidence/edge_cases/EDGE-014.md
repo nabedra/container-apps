@@ -10,3 +10,11 @@ Related to the blueprint management protocol. This criterion still needs its own
 [Read the design review](../../DESIGN-REVIEW.md)
 
 <!-- End generated inventory. -->
+
+## Code and performance review
+
+- Verdict: UNVERIFIED
+- Source: [`read_body` in http.rs](../../../../../daemon/src/api/http.rs#L344), [`ADMIN_BODY_LIMIT` in http.rs](../../../../../daemon/src/api/http.rs#L22), [`container_spec` in reconciler.rs](../../../../../daemon/src/machine/reconciler.rs#L275).
+- Verification: The shared body reader applies a configured byte limit. Environment strings follow the container spec path, whose runtime limit and admission behavior need a separate boundary check.
+- Performance: The exact 4,194,304-body and 131,072-environment boundaries are unmeasured.
+- Outstanding: Construct exact-byte requests and run the live environment comparison above and at the threshold. Linux per-string capacity includes the key, equals sign and terminating byte, so confirm the literal criterion with real runtime evidence.

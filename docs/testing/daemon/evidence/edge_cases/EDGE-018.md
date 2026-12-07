@@ -10,3 +10,11 @@ Scale through zero removes occupants and addresses before new generations use th
 [Read the design review](../../DESIGN-REVIEW.md)
 
 <!-- End generated inventory. -->
+
+## Code and performance review
+
+- Verdict: UNVERIFIED
+- Source: [`scale` in blueprint.rs](../../../../../daemon/src/state/blueprint.rs#L976), [`reconcile` in mod.rs](../../../../../daemon/src/reconciler/mod.rs#L37), [`is_stateful` in alloc.rs](../../../../../daemon/src/state/alloc.rs#L48), [`table_from_view` in dns.rs](../../../../../daemon/src/net/dns.rs#L53).
+- Verification: Zero replica scale changes desired slots without deleting the resource and stops its allocated work through reconciliation. Stateful home and DNS records follow different observed state. Existing lifecycle and storage cases provide partial context. [t4_workload_lifecycle.rs](../../../../../daemon/tests/t4_workload_lifecycle.rs), [run.sh](../../../../../scripts/live/run.sh). [Hosted daemon core run](https://github.com/nabedra/container-apps/actions/runs/47717957435). [Hosted daemon operations run](https://github.com/nabedra/container-apps/actions/runs/47717958660).
+- Performance: The grace plus 30-second removal and restoration completion need live data.
+- Outstanding: Execute zero and rescale with ordinal marker volumes, verify resources, DNS, HTTP 503, retained Connection and both marker restorations.

@@ -10,3 +10,11 @@ Unsatisfied resize must preserve backing data, allocation and requested size. Re
 [Read the design review](../../DESIGN-REVIEW.md)
 
 <!-- End generated inventory. -->
+
+## Code and performance review
+
+- Verdict: UNVERIFIED
+- Source: [`child_action` in admin.rs](../../../../../daemon/src/api/admin.rs#L1788), [`resources_quantity` in alloc.rs](../../../../../daemon/src/state/alloc.rs#L13), [`host_path` in volumes.rs](../../../../../daemon/src/machine/volumes.rs#L40).
+- Verification: Resize updates the spec and relies on local mounts and reservations for data. There is no live disk/contents comparison in the current core fixtures.
+- Performance: The current disk capacity and occupied data thresholds have not been measured.
+- Outstanding: Try both invalid target sizes and the valid one at both scopes while running and scaled to zero. Verify persisted size, SHA and container identity.

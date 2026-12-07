@@ -10,3 +10,11 @@ Oversized demand stays pending without a reservation against capacity. Related c
 [Read the design review](../../DESIGN-REVIEW.md)
 
 <!-- End generated inventory. -->
+
+## Code and performance review
+
+- Verdict: UNVERIFIED
+- Source: [`apply_blueprint` in blueprint.rs](../../../../../daemon/src/state/blueprint.rs#L695), [`schedule` in mod.rs](../../../../../daemon/src/scheduler/mod.rs#L309), [`capacity_event` in mod.rs](../../../../../daemon/src/scheduler/mod.rs#L289).
+- Verification: Blueprint syntax/semantic checks are separated from fit checks, so a valid large pod may persist as Pending until suitable capacity appears. T3 covers one unschedulable workload and a capacity request. [t3_blueprint_and_scheduling.rs](../../../../../daemon/tests/t3_blueprint_and_scheduling.rs). [Hosted daemon core run](https://github.com/nabedra/container-apps/actions/runs/47717957435).
+- Performance: The 30-second placement deadline on a sufficiently large joined node is unmeasured.
+- Outstanding: Run exact CPU/memory large/small sizes in all 50 seeds plus live oversized acceptance, verify small starts unchanged and reject-oversize mutant.

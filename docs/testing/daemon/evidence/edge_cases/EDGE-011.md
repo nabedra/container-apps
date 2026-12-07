@@ -10,3 +10,11 @@ Related to the blueprint management protocol. This criterion still needs its own
 [Read the design review](../../DESIGN-REVIEW.md)
 
 <!-- End generated inventory. -->
+
+## Code and performance review
+
+- Verdict: UNVERIFIED
+- Source: [`check_name` in admin.rs](../../../../../daemon/src/api/admin.rs#L659), [`valid_name` in blueprint.rs](../../../../../daemon/src/state/blueprint.rs#L38), [`check_pod` in blueprint.rs](../../../../../daemon/src/state/blueprint.rs#L88).
+- Verification: Names are validated before or during state construction, and pod name length is checked with replica-derived ordinal space. Existing blueprint tests cover selected invalid and duplicate cases. [t3_blueprint_and_scheduling.rs](../../../../../daemon/tests/t3_blueprint_and_scheduling.rs). [Hosted daemon core run](https://github.com/nabedra/container-apps/actions/runs/47717957435).
+- Performance: N/A. The byte/name bounds are input conditions.
+- Outstanding: Run full kind/corpus and boundary scale checks, then resolve the maximum legal ordinal name across live DNS with duplicate-name control.

@@ -10,3 +10,11 @@ Deletion observes current references at commit, including competing creates or u
 [Read the design review](../../DESIGN-REVIEW.md)
 
 <!-- End generated inventory. -->
+
+## Code and performance review
+
+- Verdict: UNVERIFIED
+- Source: [`delete_resource` in blueprint.rs](../../../../../daemon/src/state/blueprint.rs#L926), [`delete_secret` in blueprint.rs](../../../../../daemon/src/state/blueprint.rs#L1029), [`apps_referencing` in blueprint.rs](../../../../../daemon/src/state/blueprint.rs#L996).
+- Verification: Delete paths consider references against committed specifications. Replica count changes do not inherently remove the referring pod declaration. T7 covers protected secret and pod paths. [t7_auth_and_secrets.rs](../../../../../daemon/tests/t7_auth_and_secrets.rs). [Hosted daemon core run](https://github.com/nabedra/container-apps/actions/runs/47717957435).
+- Performance: N/A. The requirement concerns retained references and workload state.
+- Outstanding: Exercise every dependency in both active and zero-replica states and after removing the referrer, including live secret rotation and restart control.

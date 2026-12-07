@@ -10,3 +10,11 @@ Zero retries has a precise one-attempt bound, included in the Jobs abstraction. 
 [Read the design review](../../DESIGN-REVIEW.md)
 
 <!-- End generated inventory. -->
+
+## Code and performance review
+
+- Verdict: UNVERIFIED
+- Source: [`job_pass` in mod.rs](../../../../../daemon/src/jobs/mod.rs#L455), [`record_attempt` in jobs.rs](../../../../../daemon/src/state/jobs.rs#L474), [`start_run` in admin.rs](../../../../../daemon/src/api/admin.rs#L1352).
+- Verification: The job pass compares failed attempt number with retries and handles its timeout branch. Explicit zero and default retry values should yield the same maximum. T6 exercises selected retry and timeout cases. [t6_jobs_crons_events_webhooks.rs](../../../../../daemon/tests/t6_jobs_crons_events_webhooks.rs). [Hosted daemon core run](https://github.com/nabedra/container-apps/actions/runs/47717957435).
+- Performance: The 30-minute simulated absence-of-second-attempt window is pending.
+- Outstanding: Run all six manual create/cron combinations against 20 seeds and the live early-exit case, then execute the treats-zero-as-one mutant.

@@ -10,3 +10,11 @@ An existing local identity must bar enrolment before any remote token charge. Re
 [Read the design review](../../DESIGN-REVIEW.md)
 
 <!-- End generated inventory. -->
+
+## Code and performance review
+
+- Verdict: UNVERIFIED
+- Source: [`init` in mod.rs](../../../../../daemon/src/cluster/mod.rs#L259), [`join` in mod.rs](../../../../../daemon/src/cluster/mod.rs#L493), [`load_identity` in mod.rs](../../../../../daemon/src/cluster/mod.rs#L86).
+- Verification: Init and join inspect existing enrollment before building a new identity. The same guard is used before the fresh local configuration is committed. T1 exercises repeated membership operations. [t1_cluster_lifecycle.rs](../../../../../daemon/tests/t1_cluster_lifecycle.rs). [Hosted daemon core run](https://github.com/nabedra/container-apps/actions/runs/47717957435).
+- Performance: N/A. This is preservation of existing enrollment.
+- Outstanding: Run both clusters and all requested flags/token cases, compare file hashes, token use, machine id, running workloads and existing log.

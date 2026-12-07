@@ -10,3 +10,11 @@ No timeout cannot be conflated with a zero-valued finite timeout. Related checks
 [Read the design review](../../DESIGN-REVIEW.md)
 
 <!-- End generated inventory. -->
+
+## Code and performance review
+
+- Verdict: UNVERIFIED
+- Source: [`job_pass` in mod.rs](../../../../../daemon/src/jobs/mod.rs#L455), [`stop_pass` in mod.rs](../../../../../daemon/src/jobs/mod.rs#L647), [`record_attempt` in jobs.rs](../../../../../daemon/src/state/jobs.rs#L474).
+- Verification: A job attempt's timeout check is conditional on a configured timeout. The stop loop has separate cancellation and placement causes. T6 includes selected jobs with and without timeout. [t6_jobs_crons_events_webhooks.rs](../../../../../daemon/tests/t6_jobs_crons_events_webhooks.rs). [Hosted daemon core run](https://github.com/nabedra/container-apps/actions/runs/47717957435).
+- Performance: No 72-hour simulated advance with a 48-hour run nor the 20-minute real job trace.
+- Outstanding: Run prescribed clocks and live event stream, verify one completion and no stop or kill, and detect the ten-minute default mutant.

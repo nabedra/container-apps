@@ -10,3 +10,11 @@ Related to the blueprint management protocol. This criterion still needs its own
 [Read the design review](../../DESIGN-REVIEW.md)
 
 <!-- End generated inventory. -->
+
+## Code and performance review
+
+- Verdict: UNVERIFIED
+- Source: [`flatten` in blueprint.rs](../../../../../daemon/src/state/blueprint.rs#L104), [`reconcile` in blueprint.rs](../../../../../daemon/src/state/blueprint.rs#L638), [`validate_spec` in admin.rs](../../../../../daemon/src/api/admin.rs#L675).
+- Verification: Duplicate keys are rejected during blueprint construction and request validation handles resource details. Conflict detection must be verified against both incoming and already committed routes. Existing blueprint tests exercise selected validation cases. [t3_blueprint_and_scheduling.rs](../../../../../daemon/tests/t3_blueprint_and_scheduling.rs). [Hosted daemon core run](https://github.com/nabedra/container-apps/actions/runs/47717957435).
+- Performance: N/A. The declaration corpus is functional.
+- Outstanding: Run every required conflicting case and three neighboring valid declarations, checking both names, unchanged ingress config and permissive-route mutant.

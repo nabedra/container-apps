@@ -10,3 +10,11 @@ Expiry and exhausted uses are checked at apply; previous registration retry is a
 [Read the design review](../../DESIGN-REVIEW.md)
 
 <!-- End generated inventory. -->
+
+## Code and performance review
+
+- Verdict: UNVERIFIED
+- Source: [`tokens_create` in admin.rs](../../../../../daemon/src/api/admin.rs#L2506), [`parse_duration` in types.rs](../../../../../daemon/src/types.rs#L1593), [`token` in mod.rs](../../../../../daemon/src/cli/mod.rs#L1274).
+- Verification: Round one validates positive use count and TTL with a unit before generating a token. Duration arithmetic rejects overflow instead of wrapping. The hosted paired check covers the raw inputs and verifies a one-use token remains visible. [review_admin_boundaries.rs](../../../../../daemon/tests/review_admin_boundaries.rs). [Hosted boundary repair run](https://github.com/nabedra/container-apps/actions/runs/47718284815).
+- Performance: N/A. The one-second token TTL is an input boundary.
+- Outstanding: Confirm three-voter controls and add the real-system one-VM CLI rejection evidence for the same commit.

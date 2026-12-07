@@ -10,3 +10,11 @@ Exhausted isolation slots leave excess replicas pending without co-location. Rel
 [Read the design review](../../DESIGN-REVIEW.md)
 
 <!-- End generated inventory. -->
+
+## Code and performance review
+
+- Verdict: UNVERIFIED
+- Source: [`schedule` in mod.rs](../../../../../daemon/src/scheduler/mod.rs#L309), [`allocate` in alloc.rs](../../../../../daemon/src/state/alloc.rs#L405), [`pending_in` in mod.rs](../../../../../daemon/src/scheduler/mod.rs#L417).
+- Verification: The distinct-machine constraint is checked during candidate evaluation and again when applying an allocation. Pending ordinals remain represented when no candidate fits. Existing distinct-machine test covers normal placement. [t3_blueprint_and_scheduling.rs](../../../../../daemon/tests/t3_blueprint_and_scheduling.rs). [Hosted daemon core run](https://github.com/nabedra/container-apps/actions/runs/47717957435).
+- Performance: The post-uncordon and fifth-node 30-second deadlines have not been measured.
+- Outstanding: Run the full 100-seed transitions across scale down/up, cordon/uncordon and join, plus live fourth replica and dropped-flag control.

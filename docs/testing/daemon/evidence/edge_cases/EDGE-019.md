@@ -10,3 +10,11 @@ App deletion must cancel running attempts and prevent a late retry. Related chec
 [Read the design review](../../DESIGN-REVIEW.md)
 
 <!-- End generated inventory. -->
+
+## Code and performance review
+
+- Verdict: UNVERIFIED
+- Source: [`delete_key` in blueprint.rs](../../../../../daemon/src/state/blueprint.rs#L573), [jobs.rs](../../../../../daemon/src/state/jobs.rs), [`stop_pass` in mod.rs](../../../../../daemon/src/jobs/mod.rs#L647).
+- Verification: App removal reaches child state, while running attempt cancellation and container stop have independent job paths. The combined delete case needs a direct trace. T6 exercises live-like job and cron lifecycle without this exact deletion. [t6_jobs_crons_events_webhooks.rs](../../../../../daemon/tests/t6_jobs_crons_events_webhooks.rs). [Hosted daemon core run](https://github.com/nabedra/container-apps/actions/runs/47717957435).
+- Performance: No 120-second cleanup or three-minute no-late-start observation.
+- Outstanding: Run both long-running job kinds before deletion, inspect container absence, both cancelled outcomes/events and empty history after recreation.

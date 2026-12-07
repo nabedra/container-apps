@@ -10,3 +10,11 @@ A two-node topology composes member placement and relay visibility. Related chec
 [Read the design review](../../DESIGN-REVIEW.md)
 
 <!-- End generated inventory. -->
+
+## Code and performance review
+
+- Verdict: UNVERIFIED
+- Source: [`decide_after` in mod.rs](../../../../../daemon/src/cluster/mod.rs#L822), [`relay_to_voter` in admin.rs](../../../../../daemon/src/api/admin.rs#L341), [`schedule` in mod.rs](../../../../../daemon/src/scheduler/mod.rs#L309).
+- Verification: The membership planner can leave the second machine outside the voting set; its changes relay to a voter, and scheduling uses eligible workload capacity independently. Existing tests exercise earlier enrollment and placement on nonvoters. [t1_cluster_lifecycle.rs](../../../../../daemon/tests/t1_cluster_lifecycle.rs), [t3_blueprint_and_scheduling.rs](../../../../../daemon/tests/t3_blueprint_and_scheduling.rs). [Hosted daemon core run](https://github.com/nabedra/container-apps/actions/runs/47717957435).
+- Performance: No live 120-second Ready and relayed write-to-read measurements in exactly two VMs.
+- Outstanding: Run both requested pods, all second-node write kinds through each transport and compare next reads with voter responses.

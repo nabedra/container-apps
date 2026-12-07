@@ -10,3 +10,11 @@ Both leave paths must preserve the only voter and running allocations. Related c
 [Read the design review](../../DESIGN-REVIEW.md)
 
 <!-- End generated inventory. -->
+
+## Code and performance review
+
+- Verdict: UNVERIFIED
+- Source: [`machine_action` in admin.rs](../../../../../daemon/src/api/admin.rs#L2341), [`decide_after` in mod.rs](../../../../../daemon/src/cluster/mod.rs#L822), [`remove` in mod.rs](../../../../../daemon/src/raft/mod.rs#L960).
+- Verification: Machine leave checks remaining voter feasibility and membership removal has a one-voter guard. The forced-workload path must still preserve live Raft quorum. Existing membership lifecycle exercises leave in a richer topology. [t1_cluster_lifecycle.rs](../../../../../daemon/tests/t1_cluster_lifecycle.rs). [Hosted daemon core run](https://github.com/nabedra/container-apps/actions/runs/47717957435).
+- Performance: N/A. This is a refusal and no-state-change check.
+- Outstanding: Run force/nonforce through both transports on one machine in all seeds and the live case, check exact conflict, unchanged allocation and ongoing successful writes.

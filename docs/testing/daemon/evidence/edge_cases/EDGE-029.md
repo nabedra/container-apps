@@ -10,3 +10,11 @@ Manual scale must linearize with the policy and respect its current bounds. Rela
 [Read the design review](../../DESIGN-REVIEW.md)
 
 <!-- End generated inventory. -->
+
+## Code and performance review
+
+- Verdict: UNVERIFIED
+- Source: [`scale` in blueprint.rs](../../../../../daemon/src/state/blueprint.rs#L976), [`autoscale` in mod.rs](../../../../../daemon/src/scaling/mod.rs#L106), [`push_metric` in admin.rs](../../../../../daemon/src/api/admin.rs#L1564).
+- Verification: Manual scale applies the pod's min/max bounds and autoscale separately evaluates observed custom demand with cooldown.
+- Performance: The 60–120-second return-to-demand window needs simulated time evidence.
+- Outstanding: Run the exact metric-demand fixture under 20 seeds, confirm 10→5, 0→2 and 3→3 immediately, then 3→4 within cooldown window and unchanged policy.

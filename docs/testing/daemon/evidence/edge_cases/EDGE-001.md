@@ -10,3 +10,11 @@ All protocols are composed at quorum size one with no second machine. Related ch
 [Read the design review](../../DESIGN-REVIEW.md)
 
 <!-- End generated inventory. -->
+
+## Code and performance review
+
+- Verdict: UNVERIFIED
+- Source: [`init` in mod.rs](../../../../../daemon/src/cluster/mod.rs#L259), [`membership` in mod.rs](../../../../../daemon/src/raft/mod.rs#L809), [`status` in admin.rs](../../../../../daemon/src/api/admin.rs#L886).
+- Verification: Bootstrap starts a Raft group with the initial machine as its only voter. API writes still use the same propose path and service modules. Existing init scenarios begin on a single node before more joins. [t1_cluster_lifecycle.rs](../../../../../daemon/tests/t1_cluster_lifecycle.rs), [run.sh](../../../../../scripts/live/run.sh). [Hosted daemon core run](https://github.com/nabedra/container-apps/actions/runs/47717957435). [Hosted daemon operations run](https://github.com/nabedra/container-apps/actions/runs/47717958660).
+- Performance: The two-second request and 120-second Live Ready deadlines need the exact one-VM run.
+- Outstanding: Execute the complete requested operation list without any join, including surge, job, cron, webhook and backup, and record no quorum-only errors.
