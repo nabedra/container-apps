@@ -23,6 +23,7 @@ on:
           - review-daemon-targeted
           - review-daemon-boundaries
           - review-daemon-membership
+          - review-daemon-membership-runtime
           - review-daemon-performance
           - review-daemon-perf-compare
           - review-daemon-perf-workloads
@@ -219,10 +220,10 @@ jobs:
       wave: boundaries
 
   review-daemon-membership:
-    if: inputs.suite == 'review-daemon-membership'
+    if: inputs.suite == 'review-daemon-membership' || inputs.suite == 'review-daemon-membership-runtime'
     uses: ./.github/workflows/review-daemon-ops.yml
     with:
-      wave: membership
+      wave: ${{ inputs.suite == 'review-daemon-membership-runtime' && 'membership-runtime' || 'membership' }}
 
   review-daemon-performance:
     if: inputs.suite == 'review-daemon-performance'

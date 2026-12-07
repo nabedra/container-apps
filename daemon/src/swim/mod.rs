@@ -501,11 +501,22 @@ impl Swim {
         // while we were hearing from others, so a member back from isolation re-checks first.
         let healthy = self.healthy(now);
         for id in expired {
-            let confirmed = self.suspects.get(&id).is_some_and(|s| s.failed > 0);
-            if healthy && confirmed {
+            let failed = self.suspects.get(&id).map_or(0, |s| s.failed);
+            if healthy && failed > 0 {
                 self.suspects.remove(&id);
                 if let Some(m) = self.members.get_mut(&id) {
                     if m.liveness == Liveness::Suspect {
+                        #[cfg(feature = "integration-faults")]
+                        if std::env::var("NCA_SWIM_TRACE_SUBJECT")
+                            .ok()
+                            .and_then(|value| value.parse::<u64>().ok())
+                            == Some(id.0)
+                        {
+                            eprintln!(
+                                "swim-check subject={} observer={} time_ms={now} incarnation={} failed_rechecks={failed}",
+                                id.0, self.me.id.0, m.incarnation,
+                            );
+                        }
                         m.liveness = Liveness::Dead;
                         let m = m.clone();
                         self.version += 1;

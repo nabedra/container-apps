@@ -209,22 +209,20 @@ jobs:
           if-no-files-found: warn
 
   membership:
-    if: inputs.wave == 'membership'
+    if: inputs.wave == 'membership' || inputs.wave == 'membership-runtime'
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     strategy:
       fail-fast: false
       max-parallel: 2
       matrix:
-        include:
-          - id: SCA-001
-            test: sca001_membership_traffic
-          - id: SCA-002
-            test: sca002_crash_detection
-          - id: SCA-003
-            test: sca003_live_members_under_loss
-          - id: SCA-004
-            test: sca004_member_pull
+        include: >-
+          ${{ fromJSON(inputs.wave == 'membership-runtime' &&
+            '[{"id":"SCA-002"}]' ||
+            '[{"id":"SCA-001","test":"sca001_membership_traffic"},
+              {"id":"SCA-002","test":"sca002_crash_detection"},
+              {"id":"SCA-003","test":"sca003_live_members_under_loss"},
+              {"id":"SCA-004","test":"sca004_member_pull"}]') }}
     steps:
       - uses: actions/checkout@v4
       - name: Install pinned Rust
@@ -245,6 +243,7 @@ jobs:
           test -x "$executable"
           printf 'MEMBERSHIP_EXECUTABLE=%s\n' "$executable" >> "$GITHUB_ENV"
       - name: Measure seeded SWIM state and message delivery
+        if: inputs.wave == 'membership'
         env:
           CASE: ${{ matrix.test }}
           RECORD: ${{ matrix.id }}
@@ -262,6 +261,8 @@ jobs:
             2>&1 | tee "$RUNNER_TEMP/ops-membership/membership.log"
       - name: Verify the usual T2 runtime and scale path
         if: always() && matrix.id == 'SCA-002' && env.MEMBERSHIP_EXECUTABLE != ''
+        env:
+          NCA_SWIM_TRACE_SUBJECT: ${{ inputs.wave == 'membership-runtime' && '1020' || '' }}
         run: |
           set -o pipefail
           cpus=$(python3 -c 'import os; cpus=sorted(os.sched_getaffinity(0)); assert len(cpus)>=4; print(",".join(map(str,cpus[:4])))')
