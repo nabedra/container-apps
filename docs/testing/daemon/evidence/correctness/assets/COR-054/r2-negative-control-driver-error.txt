@@ -1,0 +1,12 @@
+    f.exec(app, "web", 1, "rm", "-f", "/tmp/flag")
+    ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/dev/wt/bbt-status/docs/testing/daemon/helpers/correctness/COR-054/readiness.py", line 38, in exec
+    return self.api("POST", f"/v1/apps/{app}/pods/{pod}/instances/{ordinal}/exec", {"command": list(cmd)})
+           ~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/dev/wt/bbt-status/docs/testing/daemon/helpers/correctness/COR-054/readiness.py", line 23, in api
+    return self.request(1, method, path, body).require(200, 201)
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^
+  File "/home/dev/wt/bbt-status/docs/testing/daemon/helpers/shared/laptop_review/concurrency_live.py", line 26, in require
+    assert self.status in statuses, (self.status, self.body)
+           ^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: (409, {'error': {'code': 'conflict', 'message': 'review-cor-054-0b22ff/web/1 is not running', 'request_id': 'req_62b420c03f1a471f8354cd7caf89a439'}})

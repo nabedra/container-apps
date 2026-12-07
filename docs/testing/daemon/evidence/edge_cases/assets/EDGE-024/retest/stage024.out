@@ -1,0 +1,91 @@
+label=pod-running machine=m1 container=5fb8893dd683 free_bytes=470505635840 big=471579377664
+sha0 399964d4b79960a4fe38cae9e1c281c817fd3d4cef39f20a1557252a75fd690a  /data/blob
+size0 100Mi
+--- pod-running: action 50Mi
+HTTP 409 etag=None
+{"error":{"code":"conflict","message":"volume vpod/disk: a size of 52428800 bytes does not fit: machine 0000000000000001 holds 62918656 bytes of it, more than 52428800","request_id":"req_cabf9bc87a004f6f97529b0f6326f62e"}}
+size_after 100Mi
+container_same=yes sha=399964d4b79960a4fe38cae9e1c281c817fd3d4cef39f20a1557252a75fd690a  /dat
+--- pod-running: action 471579377664
+HTTP 409 etag=None
+{"error":{"code":"conflict","message":"volume vpod/disk: a size of 471579377664 bytes does not fit: machine 0000000000000001 needs 471516459008 more bytes for it but has 470498340864 bytes free","request_id":"req_722eac7047784c1ca74e9e1f5046b157"}}
+size_after 100Mi
+container_same=yes sha=399964d4b79960a4fe38cae9e1c281c817fd3d4cef39f20a1557252a75fd690a  /dat
+--- pod-running: put 50Mi
+HTTP 409 etag=None
+{"error":{"code":"conflict","message":"volume vpod/disk: a size of 52428800 bytes does not fit: machine 0000000000000001 holds 62918656 bytes of it, more than 52428800","request_id":"req_a3cbf628d5c44b16a55105170476a12e"}}
+size_after 100Mi
+container_same=yes sha=399964d4b79960a4fe38cae9e1c281c817fd3d4cef39f20a1557252a75fd690a  /dat
+--- pod-running: put 471579377664
+HTTP 409 etag=None
+{"error":{"code":"conflict","message":"volume vpod/disk: a size of 471579377664 bytes does not fit: machine 0000000000000001 needs 471516459008 more bytes for it but has 470490857472 bytes free","request_id":"req_6d9db618aa5f45f7ad3730bef3e1fd2b"}}
+size_after 100Mi
+container_same=yes sha=399964d4b79960a4fe38cae9e1c281c817fd3d4cef39f20a1557252a75fd690a  /dat
+--- pod-running: action 200Mi
+HTTP 200 etag=None
+{"revision":3,"type":"revision"}
+size_after 200Mi
+container_same=yes sha=399964d4b79960a4fe38cae9e1c281c817fd3d4cef39f20a1557252a75fd690a  /dat
+--- pod-running: put 300Mi
+HTTP 200 etag="10"
+{"revision":4,"type":"revision"}
+size_after 300Mi
+container_same=yes sha=399964d4b79960a4fe38cae9e1c281c817fd3d4cef39f20a1557252a75fd690a  /dat
+label=app-running machine=m1 container=231e0f13bd0c free_bytes=470399746048 big=471473487872
+sha0 9e54513a160bf12522fa565f2aa294179c2584bb008b3296197b7a711ed10a97  /data/blob
+size0 100Mi
+--- app-running: action 50Mi
+HTTP 409 etag=None
+{"error":{"code":"conflict","message":"volume vapp/disk: a size of 52428800 bytes does not fit: machine 0000000000000001 holds 62914560 bytes of it, more than 52428800","request_id":"req_e0151dd49ac847d280cb6c01031fb457"}}
+size_after 100Mi
+container_same=yes sha=9e54513a160bf12522fa565f2aa294179c2584bb008b3296197b7a711ed10a97  /dat
+--- app-running: action 471473487872
+HTTP 409 etag=None
+{"error":{"code":"conflict","message":"volume vapp/disk: a size of 471473487872 bytes does not fit: machine 0000000000000001 needs 471410573312 more bytes for it but has 470393311232 bytes free","request_id":"req_3545870876a3490daffd0b61971237ec"}}
+size_after 100Mi
+container_same=yes sha=9e54513a160bf12522fa565f2aa294179c2584bb008b3296197b7a711ed10a97  /dat
+--- app-running: put 50Mi
+HTTP 409 etag=None
+{"error":{"code":"conflict","message":"volume vapp/disk: a size of 52428800 bytes does not fit: machine 0000000000000001 holds 62914560 bytes of it, more than 52428800","request_id":"req_5109fbffa35b44e792e84100985a3356"}}
+size_after 100Mi
+container_same=yes sha=9e54513a160bf12522fa565f2aa294179c2584bb008b3296197b7a711ed10a97  /dat
+--- app-running: put 471473487872
+HTTP 409 etag=None
+{"error":{"code":"conflict","message":"volume vapp/disk: a size of 471473487872 bytes does not fit: machine 0000000000000001 needs 471410573312 more bytes for it but has 470368636928 bytes free","request_id":"req_06fa67d2565a494abd5083c4f9d5e716"}}
+size_after 100Mi
+container_same=yes sha=9e54513a160bf12522fa565f2aa294179c2584bb008b3296197b7a711ed10a97  /dat
+--- app-running: action 200Mi
+HTTP 200 etag=None
+{"revision":6,"type":"revision"}
+size_after 200Mi
+container_same=yes sha=9e54513a160bf12522fa565f2aa294179c2584bb008b3296197b7a711ed10a97  /dat
+--- app-running: put 300Mi
+HTTP 200 etag="15"
+{"revision":7,"type":"revision"}
+size_after 300Mi
+container_same=yes sha=9e54513a160bf12522fa565f2aa294179c2584bb008b3296197b7a711ed10a97  /dat
+=== scaled to 0
+HTTP 200 etag=None
+{"type":"done"}
+files: /var/lib/nca/volumes/vapp/disk/blob /var/lib/nca/volumes/vpod/disk/v/0/blob 
+size now 100Mi
+--- scaled0: action 50Mi
+HTTP 409 etag=None
+{"error":{"code":"conflict","message":"volume vpod/disk: a size of 52428800 bytes does not fit: machine 0000000000000001 holds 62918656 bytes of it, more than 52428800","request_id":"req_5310198d71b34d2a8e295ddd59fc9972"}}
+size_after 300Mi
+blob_sha 9e54513a160bf12522fa565f2aa294179c2584bb008b3296197b7a711ed10a97  /var
+--- scaled0: action 471180382208
+HTTP 409 etag=None
+{"error":{"code":"conflict","message":"volume vpod/disk: a size of 471180382208 bytes does not fit: machine 0000000000000001 needs 471117463552 more bytes for it but has 470098788352 bytes free","request_id":"req_bf8bdb4b2aa045feb8fdbd04762c7f3e"}}
+size_after 300Mi
+blob_sha 9e54513a160bf12522fa565f2aa294179c2584bb008b3296197b7a711ed10a97  /var
+--- scaled0: put 50Mi
+HTTP 409 etag=None
+{"error":{"code":"conflict","message":"volume vpod/disk: a size of 52428800 bytes does not fit: machine 0000000000000001 holds 62918656 bytes of it, more than 52428800","request_id":"req_2dde0d4ea0b44475b233822f6e62191b"}}
+size_after 300Mi
+blob_sha 9e54513a160bf12522fa565f2aa294179c2584bb008b3296197b7a711ed10a97  /var
+--- scaled0: put 471180382208
+HTTP 409 etag=None
+{"error":{"code":"conflict","message":"volume vpod/disk: a size of 471180382208 bytes does not fit: machine 0000000000000001 needs 471117463552 more bytes for it but has 470075027456 bytes free","request_id":"req_4fed06091c5947028c685f1ae9aeea9e"}}
+size_after 300Mi
+blob_sha 9e54513a160bf12522fa565f2aa294179c2584bb008b3296197b7a711ed10a97  /var

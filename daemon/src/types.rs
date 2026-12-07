@@ -573,6 +573,10 @@ pub enum Outcome {
     },
     /// `RecordStatus` or `Release` whose generation/machine is stale: ignored, nothing changed.
     Ignored,
+    /// `PutSecret`: the version this entry committed (CON-019), not one read afterwards.
+    SecretVersion {
+        version: u64,
+    },
     /// Replay of an idempotent write (any PUT, POST or DELETE with `Idempotency-Key`): the
     /// stored response for this key, checked inside `apply`, so a duplicated proposal
     /// changes nothing and returns what the first one returned.
@@ -1329,6 +1333,9 @@ pub mod labels {
     pub const ALLOCATED_AT: &str = "nca.allocated_at";
     /// `instance`, `job` or `hook`.
     pub const OP: &str = "nca.op";
+    /// The pod's `lifecycle` (JSON) the container was created with: hooks and grace stay
+    /// known after the pod spec is deleted.
+    pub const LIFECYCLE: &str = "nca.lifecycle";
 }
 
 /// Registry credentials after the secret is opened with the data key.

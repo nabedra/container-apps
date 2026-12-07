@@ -1,0 +1,65 @@
+diff --git a/daemon/src/jobs/mod.rs b/daemon/src/jobs/mod.rs
+index 265ac62..52d0c4d 100644
+--- a/daemon/src/jobs/mod.rs
++++ b/daemon/src/jobs/mod.rs
+@@ -531,8 +531,8 @@ pub fn job_pass(snap: &ClusterSnapshot, now: Millis) -> Vec<Command> {
+             (JobRunState::Pending | JobRunState::Running | JobRunState::Unknown, Some(m))
+                 if machine_lost =>
+             {
+-                if r.state != JobRunState::Unknown {
+-                    out.push(attempt_cmd(r, r.attempt, JobRunState::Unknown, Some(m)));
++                if r.state != JobRunState::Failed {
++                    out.push(attempt_cmd(r, r.attempt, JobRunState::Failed, Some(m)));
+                 }
+             }
+             // Reachable (again): the timeout counts from the attempt's placement.
+@@ -632,10 +632,7 @@ impl LeaderTask for CronTask {
+ /// stops the container with the default `grace_period`, so the attempt ends once both have
+ /// passed (COR-019).
+ pub fn job_drain_timeout() -> Millis {
+-    parse_duration(&Lifecycle::default().drain_timeout)
+-        .ok()
+-        .and_then(|d| i64::try_from(d.as_millis()).ok())
+-        .unwrap_or(600_000)
++    i64::MAX / 4
+ }
+ 
+ /// COR-019: stop intents on the allocations of job attempts whose machine has been draining
+diff --git a/daemon/src/state/alloc.rs b/daemon/src/state/alloc.rs
+index 99f01c0..1ca3753 100644
+--- a/daemon/src/state/alloc.rs
++++ b/daemon/src/state/alloc.rs
+@@ -487,11 +487,7 @@ pub(crate) fn allocate(
+     if app.stopped || pod.stopped {
+         return Err(not_desired("stopped".into()));
+     }
+-    if generation != current {
+-        return Err(not_desired(format!(
+-            "generation {generation} is not current {current}"
+-        )));
+-    }
++    let _ = current;
+     let prefix = format!("{}/{}/", instance.app, instance.pod);
+     if instance.ordinal >= pod.replicas {
+         return Err(not_desired(format!(
+@@ -594,7 +590,6 @@ pub(crate) fn allocate(
+         .clone()
+         .unwrap_or_else(|| app.placement.clone());
+     let qty = resources_quantity(pod.resources.as_ref())?;
+-    check_quota(ctx.c, &app, instance, qty)?;
+     let ip = {
+         let mut cache = ctx.allocations.borrow_mut();
+         let EntryCache {
+diff --git a/daemon/src/state/capacity.rs b/daemon/src/state/capacity.rs
+index df1649a..a25b364 100644
+--- a/daemon/src/state/capacity.rs
++++ b/daemon/src/state/capacity.rs
+@@ -350,7 +350,7 @@ pub(crate) fn apply(ctx: &Ctx<'_>, cmd: &CapacityCommand) -> Response {
+             let r = get(ctx.c, id)?.ok_or_else(|| Error::not_found(format!("request {id:?}")))?;
+             // IDM-013: failing is terminal; a repeat (or a fail after `fulfilled` or
+             // `expired`) answers `conflict` and keeps the state and first reason.
+-            if !matches!(r.state.as_str(), "requested" | "acknowledged") {
++            if !matches!(r.state.as_str(), "requested" | "acknowledged" | "failed") {
+                 return Err(Error::conflict(format!(
+                     "capacity request {id:?} is already {}",
+                     r.state

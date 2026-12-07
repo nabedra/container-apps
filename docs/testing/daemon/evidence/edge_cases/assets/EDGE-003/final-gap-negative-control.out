@@ -1,0 +1,9 @@
+B id before: d8ae4933-b676-4061-89c5-1216fb53331f
+files before: 0d12d1ec 9decd989 
+neg init rc=0 :: warning: the daemon did not report itself enrolled within 60 s { "admin_token": "nca_tok_REDACTED", "ca_fingerprint": "cb1aa36073d5b14eebe1ded0a79a3bdd8f8f64e4454d6ea50b1e01886b29ffb8", "cluster_id": "8f92c35c-24fd-40e6-9bdf-66134738f150", "machine": "
+B id after: Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+    import sys,json; d=json.load(sys.stdin); print(d['id'])
+                                                   ~^^^^^^
+KeyErro
+files after: 0d12d1ec f9f895b1 

@@ -1,0 +1,25 @@
+Dec 07 14:20:20 m1 nca[320]: 2026-12-07T14:20:20.393466Z  INFO nabedra_container_apps::cluster: voter management action=Promote(MachineId(2)) ok=true
+Dec 07 14:20:21 m1 nca[320]: 2026-12-07T14:20:21.412609Z  INFO nabedra_container_apps::cluster: voter management action=AddLearner(MachineId(3), 172.31.246.13:7400) ok=true
+Dec 07 14:20:22 m1 nca[320]: 2026-12-07T14:20:22.370317Z  INFO nabedra_container_apps::cluster: voter management action=Promote(MachineId(3)) ok=true
+Dec 07 14:25:00 m1 nca[320]: 2026-12-07T14:25:00.679116Z  INFO nabedra_container_apps::leader: leader term ended; leader tasks stopped term=2
+Dec 07 14:25:02 m1 nca[320]: 2026-12-07T14:25:02.080253Z  INFO nabedra_container_apps::leader: became leader; starting leader tasks term=4
+Dec 07 14:25:30 m1 nca[320]: 2026-12-07T14:25:30.181613Z  INFO nabedra_container_apps::leader: leader term ended; leader tasks stopped term=4
+Dec 07 14:25:37 m1 nca[320]: 2026-12-07T14:25:37.527409Z  INFO nabedra_container_apps::leader: became leader; starting leader tasks term=6
+Dec 07 14:25:46 m1 nca[320]: 2026-12-07T14:25:46.391344Z  INFO nabedra_container_apps::leader: leader term ended; leader tasks stopped term=6
+Dec 07 14:26:24 m1 nca[320]: 2026-12-07T14:26:24.052520Z  INFO nabedra_container_apps::leader: became leader; starting leader tasks term=20
+Dec 07 14:26:50 m1 nca[320]: 2026-12-07T14:26:50.278036Z  INFO nabedra_container_apps::leader: leader term ended; leader tasks stopped term=20
+Dec 07 14:31:03 m1 systemd[1]: Stopping nca.service - Nabedra Container Apps daemon...
+Dec 07 14:31:03 m1 nca[320]: 2026-12-07T14:31:03.596225Z  INFO nabedra_container_apps::cli: nca daemon stopping; containers keep running
+Dec 07 14:31:03 m1 nca[320]: 2026-12-07T14:31:03.596433Z  INFO nabedra_container_apps::net::dns: pod DNS stopped
+Dec 07 14:31:03 m1 nca[320]: 2026-12-07T14:31:03.663982Z  INFO nabedra_container_apps::swim: swim: stopped
+Dec 07 14:31:12 m1 systemd[1]: nca.service: Deactivated successfully.
+Dec 07 14:31:12 m1 systemd[1]: Stopped nca.service - Nabedra Container Apps daemon.
+Dec 07 14:31:12 m1 systemd[1]: nca.service: Consumed 1min 9.038s CPU time, 53.8M memory peak.
+Dec 07 14:31:12 m1 systemd[1]: Started nca.service - Nabedra Container Apps daemon.
+Dec 07 14:31:12 m1 nca[12255]: 2026-12-07T14:31:12.594223Z  INFO nabedra_container_apps::cli: nca daemon starting version="1.0.0"
+Dec 07 14:31:13 m1 nca[12255]: 2026-12-07T14:31:13.504059Z  INFO nabedra_container_apps::swim: swim: started listen=0.0.0.0:7400
+Dec 07 14:31:13 m1 nca[12255]: 2026-12-07T14:31:13.754151Z  INFO nabedra_container_apps::net::dns: pod DNS listening listen=100.64.0.1:53 upstreams=1
+Dec 07 14:31:13 m1 nca[12255]: 2026-12-07T14:31:13.754258Z  INFO nabedra_container_apps: DNS serving listen=100.64.0.1:53
+Dec 07 14:31:13 m1 nca[12255]: 2026-12-07T14:31:13.786226Z  INFO nabedra_container_apps: daemon started machine=0000000000000001
+Dec 07 14:31:13 m1 nca[12255]: 2026-12-07T14:31:13.786370Z  INFO nabedra_container_apps::cli: nca daemon started
+Dec 07 14:33:17 m1 nca[12255]: 2026-12-07T14:33:17.098639Z  WARN nabedra_container_apps::machine::reconciler: stop failed: unavailable: docker: stop timed out container=99ef359cbd71afe7ad7325325c9e24726407d90821694fa008933bce2fa9b087

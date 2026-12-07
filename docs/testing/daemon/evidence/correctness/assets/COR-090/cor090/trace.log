@@ -1,0 +1,21 @@
+14:59:31.261 uptime: load average: 5.11, 15.40, 18.57
+14:59:31.268 apply
+14:59:44.359 delete app
+14:59:44.466 delete acked after .097280719s
+14:59:47.071 drop gone from all machines at 2.595355792s after delete ack
+14:59:52.739 volumes after delete: [('r90', 'keep'), ('r90', 'other')]
+14:59:52.746 recreate app
+15:00:22.967 uptime: load average: 3.17, 13.30, 17.69
+15:00:22.979 apply
+15:00:32.137 delete app
+15:00:32.313 delete acked after .154714777s
+15:00:34.918 drop gone from all machines at 2.591301861s after delete ack
+15:00:40.837 volumes after delete: [('r90', 'keep'), ('r90', 'other')]
+15:00:40.842 recreate app
+15:16:46.055 uptime: load average: 6.28, 4.76, 8.67
+15:16:46.068 apply
+15:17:02.765 delete app
+15:17:03.177 delete acked after .346615000s
+15:17:07.238 drop gone from all machines at 3.999640498s after delete ack
+15:17:14.363 volumes after delete: [('e86', 'mem'), ('e86', 'scr'), ('r18b', 'data')]
+15:17:14.389 recreate app

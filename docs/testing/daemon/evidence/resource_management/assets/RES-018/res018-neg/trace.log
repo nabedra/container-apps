@@ -1,0 +1,32 @@
+15:20:50.521 uptime: load average: 2.56, 5.48, 8.30
+15:20:59.805 homes: r18a on m1, r18b on m1
+15:21:00.026 sizes: 1048576 1048576; sha A=399fb2daf8826cad B=d2bb188a69913233
+15:21:00.431 leader=0000000000000001 machine=m1
+15:21:00.436 reader=m2
+15:21:00.536 list before delete: [('r18a', 'data', [{'instance': 'r18a/w/0', 'machine': '0000000000000001'}]), ('r18b', 'data', [{'instance': 'r18b/w/0', 'machine': '0000000000000001'}])]
+15:21:00.763 both apps deleted
+15:21:01.009 t=s list: A=MISSING B=MISSING | file-ok file-ok
+15:21:06.243 t=5s list: A=MISSING B=MISSING | file-ok file-ok
+15:21:11.269 ACTION stop leader daemon on m1
+15:21:16.631 t=10s list: A=MISSING B=MISSING | file-ok file-ok
+15:21:22.090 t=20s list: A=MISSING B=MISSING | file-ok file-ok
+15:21:27.596 t=26s list: A=MISSING B=MISSING | file-ok file-ok
+15:21:32.635 ACTION restart daemon on home m1
+15:21:33.400 t=31s list: A=MISSING B=MISSING | file-ok file-ok
+15:21:38.864 t=37s list: A=MISSING B=MISSING | file-ok file-ok
+15:21:44.197 t=43s list: A=MISSING B=MISSING | file-ok file-ok
+15:21:49.519 t=48s list: A=MISSING B=MISSING | file-ok file-ok
+15:21:54.838 t=53s list: A=MISSING B=MISSING | file-ok file-ok
+15:22:00.189 t=59s list: A=MISSING B=MISSING | file-ok file-ok
+15:22:05.441 t=64s list: A=MISSING B=MISSING | file-ok file-ok
+15:22:11.923 t=69s list: A=MISSING B=MISSING | file-ok file-ok
+15:22:18.558 t=76s list: A=MISSING B=MISSING | file-ok file-ok
+15:22:23.999 ACTION start leader daemon m1
+15:22:29.414 t=83s list: A=MISSING B=MISSING | file-ok file-ok
+15:23:08.382 t=96s list: LISTERR Expecting value: line 2 column 1 (char 1) | file-ok file-ok
+15:23:15.392 polls=16 bad_polls=16
+15:23:18.967 sha after: A=399fb2daf8826cad B=d2bb188a69913233
+15:23:21.071 -- explicit delete of r18a/data
+15:23:33.064 delete returned after 11.952932823s
+15:25:02.962 r18a unlisted after 13.072562578s; data dir gone after NEVERs
+15:25:03.152 r18b still listed: []; file: ok

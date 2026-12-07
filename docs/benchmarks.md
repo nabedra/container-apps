@@ -369,3 +369,23 @@ bench: P4 criterion p99<1000ms worst_p99_ms=14.9 errors=0 PASS
 bench: P4 daemon_idle_rss_kib=57352 machine=m1
 bench: P4 binary_size_bytes=27150176
 ```
+
+### 2026-12-07T21:04Z, commit caa64ba
+
+```text
+bench: P4 get_status n=200 p50_ms=1.1 p99_ms=3.3 errors=0
+bench: P4 put_blueprint n=200 p50_ms=20.1 p99_ms=24.2 errors=0
+bench: P4 criterion p99<1000ms worst_p99_ms=24.2 errors=0 PASS
+bench: P4 daemon_idle_rss_kib=84912 machine=m1
+bench: P4 binary_size_bytes=301691536
+```
+
+### 2026-12-07T21:14Z, commit d3b78f4
+
+```text
+bench: P4 get_status n=200 p50_ms=1.1 p99_ms=2.7 errors=0
+bench: P4 put_blueprint n=200 p50_ms=19.6 p99_ms=24.5 errors=0
+bench: P4 criterion p99<1000ms worst_p99_ms=24.5 errors=0 PASS
+bench: P4 daemon_idle_rss_kib=84576 machine=m1
+bench: P4 binary_size_bytes=301691544
+```

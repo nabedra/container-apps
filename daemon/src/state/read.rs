@@ -250,6 +250,39 @@ impl StateReader {
 
     /// Active runs need every allocation for capacity checks. Without active runs,
     /// only the release pass can act, on leftover active job-attempt allocations.
+    /// COR-019: the committed time each Draining or Leaving machine entered that state.
+    pub(crate) fn vacating_since(&self) -> Result<BTreeMap<MachineId, Millis>> {
+        self.read(|c| {
+            let mut st = c.prepare_cached("SELECT machine, since FROM machine_vacate")?;
+            let rows = st.query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, i64>(1)?)))?;
+            let mut out = BTreeMap::new();
+            for row in rows {
+                let (machine, since) = row?;
+                if let Ok(id) = machine.parse::<MachineId>() {
+                    out.insert(id, since);
+                }
+            }
+            Ok(out)
+        })
+    }
+
+    /// COR-127: the instances that hold an active (not stopping) allocation.
+    pub(crate) fn active_instances(&self) -> Result<std::collections::BTreeSet<InstanceId>> {
+        self.read(|c| {
+            let mut st = c.prepare_cached(
+                "SELECT DISTINCT instance FROM allocation WHERE state = 'active'",
+            )?;
+            let rows = st.query_map([], |r| r.get::<_, String>(0))?;
+            let mut out = std::collections::BTreeSet::new();
+            for row in rows {
+                if let Ok(instance) = row?.parse::<InstanceId>() {
+                    out.insert(instance);
+                }
+            }
+            Ok(out)
+        })
+    }
+
     pub(crate) fn job_inputs(&self) -> Result<(ClusterSnapshot, Vec<JobRunId>)> {
         self.read(|c| {
             let active: bool = c
@@ -580,15 +613,42 @@ impl StateReader {
         self.read(|c| db::allocs_with_prefix(c, &format!("{app}/")))
     }
 
-    /// Fetch the pod and the status of its allocated instances at one SQLite snapshot.
+    /// The home machine of each instance's data of volume `name` of `app` ('' for a
+    /// top-level volume), by instance (G14). Kept while the volume row exists, also after
+    /// its app and pods are deleted.
+    pub fn volume_homes_of(&self, app: &str, name: &str) -> Result<Vec<(String, String)>> {
+        self.read(|c| {
+            let mut st = c.prepare_cached(
+                "SELECT instance, machine FROM volume_home WHERE scope = ?1 AND volume = ?2
+                 ORDER BY instance",
+            )?;
+            let rows = st.query_map(params![app, name], |r| {
+                Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?))
+            })?;
+            Ok(rows.collect::<rusqlite::Result<Vec<_>>>()?)
+        })
+    }
+
+    /// Fetch the pod, whether it or its app is stopped (`:stop`), and the status of its
+    /// allocated instances at one SQLite snapshot.
     pub(crate) fn pod_instances(
         &self,
         app: &str,
         pod: &str,
-    ) -> Result<(ResourceRow, Vec<PodAllocation>)> {
+    ) -> Result<(ResourceRow, bool, Vec<PodAllocation>)> {
         self.read(|c| {
             let spec = db::get_resource(c, Kind::Pod, app, pod)?
                 .ok_or_else(|| Error::not_found(format!("pod {app}/{pod} not found")))?;
+            let flag = |row: &ResourceRow| {
+                row.spec
+                    .get("stopped")
+                    .and_then(serde_json::Value::as_bool)
+                    .unwrap_or(false)
+            };
+            let stopped = flag(&spec)
+                || db::get_resource(c, Kind::App, "", app)?
+                    .as_ref()
+                    .is_some_and(flag);
             // '/' to '0' is the exact lexicographic range for the app/pod/ prefix.
             let mut query = c.prepare_cached(&format!(
                 "SELECT {}, COALESCE(host.reachable, 0), json_extract(host.info, '$.cell')
@@ -611,7 +671,7 @@ impl StateReader {
                     cell,
                 });
             }
-            Ok((spec, allocations))
+            Ok((spec, stopped, allocations))
         })
     }
 
@@ -692,6 +752,62 @@ impl StateReader {
     /// The current blueprint, reassembled from the resource rows.
     pub fn blueprint(&self) -> Result<(u64, Blueprint)> {
         self.read(|c| Ok((db::current_revision(c)?, blueprint::assemble(c)?)))
+    }
+
+    /// Admission input from one read snapshot: every committed blueprint row's spec by
+    /// `(kind, app, name)`, and the names of the secrets that are set.
+    #[allow(clippy::type_complexity)]
+    pub(crate) fn admission_rows(
+        &self,
+    ) -> Result<(
+        BTreeMap<(Kind, String, String), serde_json::Value>,
+        BTreeSet<String>,
+    )> {
+        self.read(|c| {
+            let rows = blueprint::committed_map(c)?
+                .into_iter()
+                .map(|(k, row)| (k, row.spec))
+                .collect();
+            let mut st = c.prepare_cached("SELECT name FROM secret")?;
+            let names = st
+                .query_map([], |r| r.get::<_, String>(0))?
+                .collect::<rusqlite::Result<BTreeSet<String>>>()?;
+            Ok((rows, names))
+        })
+    }
+
+    /// Every machine record (admission checks that need the whole membership).
+    pub(crate) fn all_machines(&self) -> Result<Vec<MachineRecord>> {
+        self.read(db::all_machines)
+    }
+
+    /// The machines that store volume `app/volume` (EDGE-024): its committed homes, and the
+    /// machines holding an allocation of a pod of `app` that mounts it.
+    pub(crate) fn volume_machines(&self, app: &str, volume: &str) -> Result<Vec<MachineRecord>> {
+        self.read(|c| {
+            let mut ids = BTreeSet::new();
+            let mut st = c.prepare_cached(
+                "SELECT DISTINCT machine FROM volume_home WHERE scope = ?1 AND volume = ?2",
+            )?;
+            for m in st.query_map(params![app, volume], |r| r.get::<_, String>(0))? {
+                ids.insert(m?);
+            }
+            for row in db::list_kind_app(c, Kind::Pod, app)? {
+                let pod: Pod = db::typed(&row)?;
+                if pod.mounts.iter().any(|m| m.volume == volume) {
+                    for a in db::allocs_with_prefix(c, &format!("{app}/{}/", row.name))? {
+                        ids.insert(a.machine.to_string());
+                    }
+                }
+            }
+            let mut out = Vec::new();
+            for id in ids {
+                if let Some(m) = db::get_machine(c, id.parse()?)? {
+                    out.push(m);
+                }
+            }
+            Ok(out)
+        })
     }
 
     /// The current blueprint and one historical revision from the same read snapshot.
@@ -912,7 +1028,7 @@ impl StateReader {
         let after = db::after(page)?;
         self.read(|c| {
             let mut st = c.prepare_cached(
-                "SELECT r.id, r.job, j.attempt, j.state
+                "SELECT r.id, r.job, j.attempt, CASE WHEN r.done = 0 AND j.state = 'cancelled' THEN 'pending' ELSE j.state END
                  FROM run r JOIN job_run j ON j.id = r.id
                    AND j.attempt = (SELECT MAX(attempt) FROM job_run WHERE id = r.id)
                  WHERE r.app = ?1 AND r.id > ?2
@@ -966,7 +1082,7 @@ impl StateReader {
     pub fn job_run(&self, app: &str, id: &str) -> Result<Option<(String, JobRunRow)>> {
         self.read(|c| {
             Ok(c.query_row(
-                "SELECT r.job, j.attempt, j.state FROM run r JOIN job_run j ON j.id = r.id
+                "SELECT r.job, j.attempt, CASE WHEN r.done = 0 AND j.state = 'cancelled' THEN 'pending' ELSE j.state END FROM run r JOIN job_run j ON j.id = r.id
                  WHERE r.app = ?1 AND r.id = ?2 ORDER BY j.attempt DESC LIMIT 1",
                 params![app, id],
                 |r| {
@@ -1004,6 +1120,7 @@ impl StateReader {
         })
     }
 
+    /// A cron's recorded occurrences, oldest first (page key: `scheduled_at`).
     pub fn cron_occurrences(
         &self,
         cron: &str,
@@ -1031,6 +1148,78 @@ impl StateReader {
             })?;
             let items = rows.collect::<rusqlite::Result<Vec<_>>>()?;
             Ok(db::page(items, limit, |o| o.0.to_string()))
+        })
+    }
+
+    /// A cron's history: its recorded occurrences (keyed by `scheduled_at`) merged with its
+    /// manual runs (keyed by `created_at`, then run id), oldest first. Items are
+    /// `(time, run, manual)`; the page key is `time` for an occurrence and `time:run` for a
+    /// manual run, so a bare-integer token from an older daemon still resumes correctly.
+    pub fn cron_history(
+        &self,
+        cron: &str,
+        page: &PageRequest,
+    ) -> Result<Page<(Millis, Option<JobRunId>, bool)>> {
+        let limit = db::limit(page);
+        let after = db::after(page)?;
+        let (after, after_run): (i64, String) = if after.is_empty() {
+            (i64::MIN, String::new())
+        } else {
+            let (at, run) = after.split_once(':').unwrap_or((after.as_str(), ""));
+            (
+                at.parse().map_err(|_| Error::invalid("bad page_token"))?,
+                run.to_owned(),
+            )
+        };
+        let app = cron.split_once('/').map(|(app, _)| app).unwrap_or("");
+        let prefix = super::jobs::manual_run_prefix(cron);
+        // Every manual run id is `prefix` + hex, so it sorts strictly below `prefix` + "~".
+        let upper = format!("{prefix}~");
+        self.read(|c| {
+            let mut st = c.prepare_cached(
+                "SELECT scheduled_at, job_run FROM cron_occurrence WHERE cron = ?1
+                 AND scheduled_at > ?2 ORDER BY scheduled_at LIMIT ?3",
+            )?;
+            let rows = st.query_map(params![cron, after, i64::from(limit + 1)], |r| {
+                Ok((
+                    r.get::<_, i64>(0)?,
+                    r.get::<_, Option<String>>(1)?.map(JobRunId),
+                    false,
+                ))
+            })?;
+            let mut items = rows.collect::<rusqlite::Result<Vec<_>>>()?;
+            let mut st = c.prepare_cached(
+                "SELECT created_at, id FROM run WHERE id > ?1 AND id < ?2 AND app = ?3
+                 AND (created_at > ?4 OR (created_at = ?4 AND id > ?5))
+                 ORDER BY created_at, id LIMIT ?6",
+            )?;
+            let rows = st.query_map(
+                params![prefix, upper, app, after, after_run, i64::from(limit + 1)],
+                |r| {
+                    Ok((
+                        r.get::<_, i64>(0)?,
+                        Some(JobRunId(r.get::<_, String>(1)?)),
+                        true,
+                    ))
+                },
+            )?;
+            items.extend(rows.collect::<rusqlite::Result<Vec<_>>>()?);
+            // An occurrence sorts before a manual run created at the same millisecond.
+            items.sort_by(|a, b| {
+                let key = |o: &(Millis, Option<JobRunId>, bool)| {
+                    (
+                        o.0,
+                        o.2,
+                        o.1.as_ref().map(|r| r.0.clone()).unwrap_or_default(),
+                    )
+                };
+                key(a).cmp(&key(b))
+            });
+            items.truncate(limit as usize + 1);
+            Ok(db::page(items, limit, |o| match (&o.1, o.2) {
+                (Some(run), true) => format!("{}:{}", o.0, run.0),
+                _ => o.0.to_string(),
+            }))
         })
     }
 
@@ -1201,7 +1390,9 @@ fn job_stop_ids(c: &Connection) -> Result<Vec<JobRunId>> {
 
 fn active_runs(c: &Connection) -> Result<Vec<ActiveRun>> {
     let mut st = c.prepare_cached(
-        "SELECT r.id, r.app, r.job, r.cron, r.scheduled_at, j.attempt, j.state, a.machine, a.started_at
+        "SELECT r.id, r.app, r.job, r.cron, r.scheduled_at, j.attempt, j.state, a.machine, a.started_at,
+                (SELECT COUNT(*) FROM job_run p WHERE p.id = r.id AND p.attempt < j.attempt
+                   AND p.state = 'cancelled')
          FROM run r
          LEFT JOIN job_run j ON j.id = r.id
               AND j.attempt = (SELECT MAX(attempt) FROM job_run WHERE id = r.id)
@@ -1219,11 +1410,12 @@ fn active_runs(c: &Connection) -> Result<Vec<ActiveRun>> {
             r.get::<_, Option<String>>(6)?,
             r.get::<_, Option<String>>(7)?,
             r.get::<_, Option<i64>>(8)?,
+            r.get::<_, Option<i64>>(9)?,
         ))
     })?;
     let mut out = Vec::new();
     for r in rows {
-        let (id, app, job, cron, scheduled_at, attempt, state, machine, started_at) = r?;
+        let (id, app, job, cron, scheduled_at, attempt, state, machine, started_at, preempted) = r?;
         out.push(ActiveRun {
             app,
             job,
@@ -1239,6 +1431,7 @@ fn active_runs(c: &Connection) -> Result<Vec<ActiveRun>> {
                 (Some(cron), Some(scheduled_at)) => Some(CronOccurrenceRef { cron, scheduled_at }),
                 _ => None,
             },
+            preempted: preempted.and_then(|n| u32::try_from(n).ok()).unwrap_or(0),
         });
     }
     Ok(out)

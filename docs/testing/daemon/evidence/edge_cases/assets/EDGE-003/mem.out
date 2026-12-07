@@ -1,0 +1,54 @@
+machines: 0000000000000001=172.31.243.11 0000000000000002=172.31.243.12 0000000000000003=172.31.243.13
+id2=0000000000000002 id3=0000000000000003
+=== m3 leaves A, becomes cluster B
+{
+  "type": "done"
+}
+leave m3 exit=0
+{
+  "cluster": {
+    "id": "ecd5b806-cbc0-470d-a38e-224d578fe8db",
+    "instances": 5,
+    "leader": "0000000000000001",
+    "machines": 3,
+    "name": "live",
+    "pods": 6,
+    "revision": 30,
+    "voters": [
+      "0000000000000001",
+      "0000000000000002",
+      "0000000000000003"
+    ]
+  },
+  "daemon": "running",
+  "unit": "active"
+}
+
+init B exit=1
+{"error":{"code":"conflict","message":"this machine already belongs to cluster \"live\" (id ecd5b806-cbc0-470d-a38e-224d578fe8db); nca init does not start another cluster here (request req_f0875edf978b4add90f13f8fe21a0b14)"}}
+B token len 317
+cluster A=ecd5b806-cbc0-470d-a38e-224d578fe8db B=ecd5b806-cbc0-470d-a38e-224d578fe8db
+=== EDGE-003
+[m1] 6ddb1f7d3117da5ec7e7c265c485955c1ec5fa4985faeba5aa475635a092036d  -
+[m2] 6ddb1f7d3117da5ec7e7c265c485955c1ec5fa4985faeba5aa475635a092036d  -
+[m3] 6ddb1f7d3117da5ec7e7c265c485955c1ec5fa4985faeba5aa475635a092036d  -
+A status: 62144e7d40eefa6d9a872844d16a77f20d5bbfa5a25636e8b9069209303b35e2  -  machines: [('0000000000000001', True), ('0000000000000002', True), ('0000000000000003', True)]
+tokens: [('tok_06311daa5652', None), ('tok_1ad4f533e430', 5), ('tok_4b95a2c6a858', None), ('tok_84d0fcbb5b44', 1), ('tok_b3322634c085', None), ('tok_c05ef1a8b071', 5), ('tok_d7eab1b454e6', 0)] B: [('tok_06311daa5652', None), ('tok_1ad4f533e430', 5), ('tok_4b95a2c6a858', None), ('tok_84d0fcbb5b44', 1), ('tok_b3322634c085', None), ('tok_c05ef1a8b071', 5), ('tok_d7eab1b454e6', 0)]
+containers: 35947e952ee4,43a07d58c2e4,4b474df6c735,6cac6d6cc17d,8bb6c350cfd3,d6d24f18ae2f,
+6163901d44ea,
+--- init on m1
+{"error":{"code":"conflict","message":"this machine already belongs to cluster \"live\" (id ecd5b806-cbc0-470d-a38e-224d578fe8db); nca init does not start another cluster here (request req_0477632ed4f34bbba8dcced503ba159e)"}}
+exit=1
+--- join m2 with A token
+{"error":{"code":"conflict","message":"this machine is already enrolled in cluster \"live\" (id ecd5b806-cbc0-470d-a38e-224d578fe8db) (request req_dd076e6504ed4fb0a5c252d946aa8f24)"}}
+exit=1
+--- join m2 with B token
+{"error":{"code":"conflict","message":"this machine is already enrolled in cluster \"live\" (id ecd5b806-cbc0-470d-a38e-224d578fe8db) (request req_d5de70bc0d7a48cd829618c5d880a11b)"}}
+exit=1
+--- join m1 with B token + flags
+{"error":{"code":"conflict","message":"this machine is already enrolled in cluster \"live\" (id ecd5b806-cbc0-470d-a38e-224d578fe8db) (request req_1efdd9b5f13548cfb790f29a0a1f035a)"}}
+exit=1
+--- init on m3 (B)
+{"error":{"code":"conflict","message":"this machine already belongs to cluster \"live\" (id ecd5b806-cbc0-470d-a38e-224d578fe8db); nca init does not start another cluster here (request req_c8959fbd5b624b9ab47d22b6833b3a97)"}}
+exit=1
+STATE IDENTICAL before/after

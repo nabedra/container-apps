@@ -1,0 +1,21 @@
+{
+  "admin_token": "nca_tok_REDACTED",
+  "ca_fingerprint": "7102c46996bd7d65bebbec72376c1150e52183b74f18863053e2afee68a92e4e",
+  "cluster_id": "d8ae4933
+{   "revision": 1,   "type": "revision" } 
+B machine id 0000000000000001, instance state: {   "items": [     {       "app": "solo",       "generation": 1,       "kind": "pod",       "name": "p",       "ready": 1,       "spec": {         "args": [],         "autoscaling": null,         "command": [           "sh",           "-c",           "trap 'exit 0' TERM; while true; do sleep 1; done
+machine: ('0000000000000001', 'active', 'ready', True)
+voters: ['0000000000000001']
+containers: 2aff0ab7f076,
+events machine.left: 0 total events: 9
+--- socket CLI leave  rc=1 :: {"error":{"code":"conflict","message":"machine 0000000000000001 is the only voter: the cluster would lose its last voter (request req_8c5e3a168d2d4808977c12ee92adad4e)"}}
+--- socket CLI leave --force rc=1 :: {"error":{"code":"conflict","message":"machine 0000000000000001 is the only voter: the cluster would lose its last voter (request req_b92fc0cc43894ba3bc8d8892ae4c60a4)"}}
+--- https POST :leave force=false :: HTTP 409 etag=None {"error":{"code":"conflict","message":"machine 0000000000000001 is the only voter: the cluster would lose its last voter","request_id":"req_860a1f557c304e85b262762b149284ad"}} 
+--- https POST :leave force=true :: HTTP 409 etag=None {"error":{"code":"conflict","message":"machine 0000000000000001 is the only voter: the cluster would lose its last voter","request_id":"req_641daa34b01646249219a694947bc33b"}} 
+--- https DELETE  :: HTTP 409 etag=None {"error":{"code":"conflict","message":"machine 0000000000000001 is the only voter: the cluster would lose its last voter","request_id":"req_769496e11ab7476d9ebb289a75f7d0e6"}} 
+--- https DELETE ?force=true :: HTTP 409 etag=None {"error":{"code":"conflict","message":"machine 0000000000000001 is the only voter: the cluster would lose its last voter","request_id":"req_5758bf6f7565460eb3a50e79e71aa2e5"}} 
+--- socket DELETE  :: {"error":{"code":"conflict","message":"machine 0000000000000001 is the only voter: the cluster would lose its last voter","request_id":"req_c0c50ae65a764e3a8a7d8689e47b55f9"}} HTTP 409 
+--- socket DELETE ?force=true :: {"error":{"code":"conflict","message":"machine 0000000000000001 is the only voter: the cluster would lose its last voter","request_id":"req_b18a67ef1af145ba9628ca17f2ecacb9"}} HTTP 409 
+STATE IDENTICAL before/after
+write after: {   "name": "after-refusal",   "result": {     "type": "done"   },   "version": 1 } 
+secret list: {   "items": [     {       "name": "after-refusal",       "version": 1     }   ],   "next_page_token": null } 

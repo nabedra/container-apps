@@ -179,12 +179,24 @@ pub fn ok<T: serde::Serialize>(body: &T) -> ApiResult {
     Ok(json_response(StatusCode::OK, body))
 }
 
-/// Parses a JSON body; an empty or malformed body is `invalid`.
+/// Parses a JSON body; an empty or malformed body is `invalid`, naming the field path where
+/// the body fails inside an object (a number out of range, a wrong type).
 pub fn parse_body<T: serde::de::DeserializeOwned>(body: &[u8]) -> crate::Result<T> {
     if body.iter().all(|b| b.is_ascii_whitespace()) {
         return Err(Error::invalid("a JSON body is required"));
     }
-    serde_json::from_slice(body).map_err(|e| Error::invalid(format!("json: {e}")))
+    let mut de = serde_json::Deserializer::from_slice(body);
+    let value = serde_path_to_error::deserialize(&mut de).map_err(|e| {
+        let path = e.path().to_string();
+        let inner = e.into_inner();
+        if path == "." || path.is_empty() {
+            Error::invalid(format!("json: {inner}"))
+        } else {
+            Error::invalid(format!("json: {path}: {inner}"))
+        }
+    })?;
+    de.end().map_err(|e| Error::invalid(format!("json: {e}")))?;
+    Ok(value)
 }
 
 /// Query string as a map (`axum::extract::Query` with our error shape).

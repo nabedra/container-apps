@@ -1,7 +1,0 @@
-{
-  "observation": "Both pods reached their requested Ready replicas with concurrent operations. The matched no-start control exhausted 1094 states with this goal unreachable.",
-  "file": "witness-all_instances_running.cex.json",
-  "jobUrl": "https://github.com/nabedra/container-apps/actions/runs/47676608649/job/146167810139",
-  "commit": "446bc924e7d5782ffbd127256f3cc50ed5e3f14a",
-  "sha256": "3198b4bae8030801463f6dddc82e9d18c1aaf9b2493f185275882eb03e69798c"
-}

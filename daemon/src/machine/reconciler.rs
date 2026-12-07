@@ -13,7 +13,7 @@
 //! and is adopted only by the row whose key matches them exactly; a container of an older
 //! allocation (or one made before the `nca.allocated_at` label existed) is unlisted.
 //!
-//! Properties carried from `specs/allocation` (names as in the spec):
+//! Properties carried from `archive/design-review-2026-12-07:specs/allocation` (names as in the spec):
 //! - `NoStopWithoutCommit`: only the view (committed state) removes a container; with no
 //!   view, or voters unreachable, nothing is stopped.
 //! - `G08_NoDuplicateContainer`: a container is adopted only for the allocation on its
@@ -313,6 +313,9 @@ fn container_spec_with(
         }
         .into(),
     );
+    if let Some(lc) = &pod.lifecycle {
+        labels.insert(labels::LIFECYCLE.into(), serde_json::to_string(lc)?);
+    }
     let bindings = super::volume_observer::bindings(view, alloc);
     if !bindings.is_empty() {
         labels.insert(
@@ -338,12 +341,19 @@ fn container_spec_with(
             tmpfs.insert(m.path.clone(), size);
             continue;
         }
-        let source = super::volumes::host_path(cfg, &rec.instance.app, vol, &rec.instance)
-            .inspect_err(|_| {
-                if let Some(binding) = bindings.get(&m.volume) {
-                    on_mount_failure(binding);
-                }
-            })?;
+        let source = super::volumes::host_path(
+            cfg,
+            &rec.instance.app,
+            vol,
+            &rec.instance,
+            rec.generation,
+            rec.allocated_at,
+        )
+        .inspect_err(|_| {
+            if let Some(binding) = bindings.get(&m.volume) {
+                on_mount_failure(binding);
+            }
+        })?;
         binds.push(BindMount {
             source: source.to_string_lossy().into_owned(),
             target: m.path.clone(),
@@ -606,10 +616,21 @@ async fn hook(
     }
 }
 
-fn lifecycle_of(alloc: Option<&ViewAllocation>) -> (Lifecycle, Duration, Duration) {
-    let lc = alloc
-        .and_then(|a| a.pod.lifecycle.clone())
-        .unwrap_or_default();
+/// The lifecycle of an allocation's container. A deleted pod's row lists an empty spec (and
+/// an unlisted container has no row): its hooks and grace period then come from the label
+/// the container was created with, so a deleted pod stops within its own grace period.
+fn lifecycle_of(
+    alloc: Option<&ViewAllocation>,
+    container: Option<&ContainerStatus>,
+) -> (Lifecycle, Duration, Duration) {
+    let spec = alloc.filter(|a| !a.pod.image.is_empty() || a.job.is_some());
+    let lc = match spec {
+        Some(a) => a.pod.lifecycle.clone(),
+        None => container
+            .and_then(|c| c.labels.get(labels::LIFECYCLE))
+            .and_then(|raw| serde_json::from_str(raw).ok()),
+    }
+    .unwrap_or_default();
     let grace = parse_duration(&lc.grace_period).unwrap_or(Duration::from_secs(60));
     let drain = parse_duration(&lc.drain_timeout).unwrap_or(Duration::from_secs(600));
     (lc, grace, drain)
@@ -852,6 +873,134 @@ async fn start_cached_wave(
     }
 }
 
+/// One container on its way out: what its stop needs, and the guard that keeps a restart
+/// from racing the removal.
+struct Removal {
+    id: ContainerId,
+    key: Option<AllocKey>,
+    graceful: bool,
+    running: bool,
+    lifecycle: (Lifecycle, Duration, Duration),
+    listed_stopping: Option<AllocKey>,
+    /// The pod address, for dropping its neighbour entry once the container is gone.
+    ip: Option<std::net::Ipv4Addr>,
+    _guard: super::status::RestartLock,
+}
+
+/// Removes the containers of one pass. Journals, guards and reports stay serial; hooks,
+/// stops and removals run concurrently, so a pass takes as long as its slowest container's
+/// hooks and grace period, not their sum (a deleted pod's containers are all gone within
+/// its grace period).
+async fn remove_all(
+    ctx: &super::MachineContext,
+    memory: &mut LocalMemory,
+    volumes: &mut super::volume_observer::Observer,
+    observed: &[ContainerStatus],
+    actions: Vec<Action>,
+) -> bool {
+    let mut removals = Vec::with_capacity(actions.len());
+    for action in actions {
+        let Action::Remove { id, key, graceful } = action else {
+            continue;
+        };
+        let guard = match super::start_occurrences::before_removal(ctx, &id).await {
+            Ok(Some(guard)) => guard,
+            Ok(None) => continue,
+            Err(error) => {
+                tracing::warn!(%error, "could not inspect restart before container removal");
+                continue;
+            }
+        };
+        let container = observed.iter().find(|c| c.id == id);
+        if let Some(container) = container {
+            if let Err(e) = volumes.before_removal(ctx, container).await {
+                tracing::warn!(error = %e, "could not start volume removal journal");
+                continue;
+            }
+        }
+        let view = ctx.view.current();
+        // The row on the container's own labels: hooks and grace come from it (or from the
+        // container's label once the pod spec is gone), and a removal report names exactly
+        // that allocation.
+        let alloc = key
+            .as_ref()
+            .and_then(|k| view.as_ref().and_then(|v| row(v, k)).cloned());
+        let running = container.is_some_and(|c| c.state == ContainerState::Running);
+        let lifecycle = lifecycle_of(alloc.as_ref(), container);
+        let listed_stopping = alloc
+            .as_ref()
+            .filter(|a| a.record.state == AllocationState::Stopping)
+            .map(AllocKey::of);
+        if graceful && running {
+            if let Some(k) = &listed_stopping {
+                send(ctx, memory, report(k, InstanceStatus::Draining));
+            }
+        }
+        let ip = container
+            .and_then(|c| c.ip)
+            .or(alloc.as_ref().map(|a| a.record.ip));
+        removals.push(Removal {
+            id,
+            key,
+            graceful,
+            running,
+            lifecycle,
+            listed_stopping,
+            ip,
+            _guard: guard,
+        });
+    }
+    let results = futures_util::future::join_all(removals.iter().map(|r| async move {
+        let (lc, grace, drain) = &r.lifecycle;
+        if r.graceful && r.running {
+            hook(ctx, &r.id, "on_drain", &lc.on_drain, *drain).await;
+            hook(ctx, &r.id, "on_stop", &lc.on_stop, *grace).await;
+        }
+        if r.running {
+            if let Err(e) = ctx.runtime.stop(&r.id, *grace).await {
+                if e.code != ErrorCode::NotFound {
+                    tracing::warn!(container = %r.id, "stop failed: {e}");
+                }
+            }
+        }
+        // A job attempt's log outlives its container (bounded; best effort, and its status
+        // was reported before the allocation was released).
+        if let Some(k) = r
+            .key
+            .as_ref()
+            .filter(|k| super::joblogs::is_job(&k.instance))
+        {
+            super::joblogs::capture(ctx.runtime.as_ref(), &ctx.cfg, &r.id, &k.instance).await;
+        }
+        ctx.runtime.remove(&r.id).await
+    }))
+    .await;
+    let mut removed_any = false;
+    let mut forget = Vec::new();
+    for (r, result) in removals.iter().zip(results) {
+        match result {
+            Ok(()) => {
+                volumes.removed(ctx, &r.id.0);
+                removed_any = true;
+                forget.extend(r.ip);
+                if let Some(k) = &r.listed_stopping {
+                    let mut stopped = report(k, InstanceStatus::Stopped);
+                    stopped.removed = true;
+                    send(ctx, memory, stopped);
+                }
+            }
+            Err(e) => tracing::warn!(container = %r.id, "remove failed: {e}"),
+        }
+    }
+    // A removed pod leaves no neighbour entry for its address on the pod bridge (RES-007).
+    if !forget.is_empty() {
+        if let Err(e) = ctx.net.forget_pod_addresses(&forget).await {
+            tracing::warn!("could not drop neighbour entries of removed pods: {e}");
+        }
+    }
+    removed_any
+}
+
 /// Executes one pass. Returns true when a container was removed (the caller runs the start
 /// half on a fresh listing right away).
 async fn execute(
@@ -871,70 +1020,16 @@ async fn execute(
         Action::Start { key } if pulls.last_admitted.as_ref().is_some_and(|last| key <= last) => 2,
         Action::Start { .. } => 1,
     });
+    let (removals, actions): (Vec<_>, Vec<_>) = actions
+        .into_iter()
+        .partition(|action| matches!(action, Action::Remove { .. }));
+    if !removals.is_empty() {
+        removed_any = remove_all(ctx, memory, volumes, observed, removals).await;
+    }
     for action in actions {
         match action {
-            Action::Remove { id, key, graceful } => {
-                let _restart_guard = match super::start_occurrences::before_removal(ctx, &id).await
-                {
-                    Ok(Some(guard)) => guard,
-                    Ok(None) => continue,
-                    Err(error) => {
-                        tracing::warn!(%error, "could not inspect restart before container removal");
-                        continue;
-                    }
-                };
-                if let Some(container) = observed.iter().find(|c| c.id == id) {
-                    if let Err(e) = volumes.before_removal(ctx, container).await {
-                        tracing::warn!(error = %e, "could not start volume removal journal");
-                        continue;
-                    }
-                }
-                let view = ctx.view.current();
-                // The row on the container's own labels: hooks and grace come from it, and
-                // a removal report names exactly that allocation.
-                let alloc = key
-                    .as_ref()
-                    .and_then(|k| view.as_ref().and_then(|v| row(v, k)).cloned());
-                let running = observed
-                    .iter()
-                    .any(|c| c.id == id && c.state == ContainerState::Running);
-                let (lc, grace, drain) = lifecycle_of(alloc.as_ref());
-                let listed_stopping = alloc
-                    .as_ref()
-                    .filter(|a| a.record.state == AllocationState::Stopping)
-                    .map(AllocKey::of);
-                if graceful && running {
-                    if let Some(k) = &listed_stopping {
-                        send(ctx, memory, report(k, InstanceStatus::Draining));
-                    }
-                    hook(ctx, &id, "on_drain", &lc.on_drain, drain).await;
-                    hook(ctx, &id, "on_stop", &lc.on_stop, grace).await;
-                }
-                if running {
-                    if let Err(e) = ctx.runtime.stop(&id, grace).await {
-                        if e.code != ErrorCode::NotFound {
-                            tracing::warn!(container = %id, "stop failed: {e}");
-                        }
-                    }
-                }
-                // A job attempt's log outlives its container (bounded; best effort, and its
-                // status was reported before the allocation was released).
-                if let Some(k) = key.as_ref().filter(|k| super::joblogs::is_job(&k.instance)) {
-                    super::joblogs::capture(ctx.runtime.as_ref(), &ctx.cfg, &id, &k.instance).await;
-                }
-                match ctx.runtime.remove(&id).await {
-                    Ok(()) => {
-                        volumes.removed(ctx, &id.0);
-                        removed_any = true;
-                        if let Some(k) = &listed_stopping {
-                            let mut r = report(k, InstanceStatus::Stopped);
-                            r.removed = true;
-                            send(ctx, memory, r);
-                        }
-                    }
-                    Err(e) => tracing::warn!(container = %id, "remove failed: {e}"),
-                }
-            }
+            // Removals ran above, before any report or start of this pass.
+            Action::Remove { .. } => {}
             Action::Report(r) => send(ctx, memory, r),
             Action::Start { key } => {
                 // Adopt the container on exactly these labels if one exists (G08, A16).
@@ -1018,7 +1113,7 @@ async fn execute(
                         if restarting {
                             set_backoff(ctx, memory, &key);
                         }
-                        let (lc, _, _) = lifecycle_of(Some(alloc));
+                        let (lc, _, _) = lifecycle_of(Some(alloc), None);
                         hook(ctx, &id, "on_start", &lc.on_start, Duration::from_secs(60)).await;
                         if alloc.job.is_some() {
                             send(ctx, memory, report(&key, InstanceStatus::Running));
@@ -1049,6 +1144,8 @@ pub async fn run(ctx: super::MachineContext, mut shutdown: tokio::sync::watch::R
         }
     };
     let mut views = ctx.view.subscribe();
+    // Committed volume names of the views seen so far (persistent data collection).
+    let mut seen_volumes = std::collections::BTreeSet::new();
     loop {
         if *shutdown.borrow() || *ctx.gone.borrow() {
             return;
@@ -1098,8 +1195,26 @@ pub async fn run(ctx: super::MachineContext, mut shutdown: tokio::sync::watch::R
                     )
                     .await;
                     if !again {
-                        if let Err(e) = super::volumes::collect(&ctx.cfg, &view) {
-                            tracing::warn!("volume collection failed: {e}");
+                        // The newest view: a start in this pass may have used a newer one
+                        // than the pass began with, and its directories must not be taken
+                        // for leftovers. Deleting data runs off the async workers.
+                        let latest = ctx.view.current().unwrap_or(view);
+                        let cfg = ctx.cfg.clone();
+                        let mut names = std::mem::take(&mut seen_volumes);
+                        match tokio::task::spawn_blocking(move || {
+                            let result =
+                                super::volumes::collect(&cfg, &latest, &observed, &mut names);
+                            (result, names)
+                        })
+                        .await
+                        {
+                            Ok((result, names)) => {
+                                seen_volumes = names;
+                                if let Err(e) = result {
+                                    tracing::warn!("volume collection failed: {e}");
+                                }
+                            }
+                            Err(e) => tracing::warn!("volume collection stopped: {e}"),
                         }
                     }
                 }

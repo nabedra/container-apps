@@ -1,6 +1,6 @@
 # Daemon core review checks
 
-The core scope covers 213 guarantees in correctness, coordination, concurrency, idempotency and edge cases. Each record links its code paths, related verification and specific outstanding acceptance conditions. Independent historical design evidence remains attached to its record.
+The core scope covers 213 guarantees in correctness, coordination, concurrency, idempotency and edge cases. Each record links its code paths, related verification and specific outstanding acceptance conditions.
 
 The hosted baseline ran T1–T4, T6–T7 and focused CAS, cron replay, forwarding, peer view/admission and network policy tests. Its result gives partial implementation evidence for individual rows where assertions match. [Daemon core baseline](https://github.com/nabedra/container-apps/actions/runs/47717957435)
 
@@ -8,7 +8,7 @@ The boundary suite targets numeric pagination and token admission. The same test
 
 The scoped token replay test and original-handler control passed for admin, read and join tokens. The name, ordinal, payload and environment checks extend the same harness. [Token replay control](https://github.com/nabedra/container-apps/actions/runs/47719868232) [Extended admin boundary run](https://github.com/nabedra/container-apps/actions/runs/47720390243)
 
-The scoped pagination run passed fixed cross-ingress continuation and sparse filtering. Its unbound-token and early-end controls failed at the expected assertions. The accepted formal scope exhausted its state space and the corrected witnesses passed. Unpatched listeners still use their original cursor format. [Hosted API and controls](https://github.com/nabedra/container-apps/actions/runs/47729432029/job/146335175510) [Formal witnesses](https://github.com/nabedra/container-apps/actions/runs/47726298889/job/146325348429) [Pagination plan](../../../plans/review-admin-pagination.md)
+The scoped pagination run passed fixed cross-ingress continuation and sparse filtering. Its unbound-token and early-end controls failed at the expected assertions. Unpatched listeners still use their original cursor format. [Hosted API and controls](https://github.com/nabedra/container-apps/actions/runs/47729432029/job/146335175510) [Pagination plan](../../../plans/review-admin-pagination.md)
 
 The fresh Ubuntu install verified active and enabled systemd service, uninitialized CLI and zero managed containers within 607 ms. The disabled-unit control reached the enable check. The installed daemon also initialized one voter, applied a blueprint, scaled, wrote a backup and returned the expected local socket errors. [Native acceptance](https://github.com/nabedra/container-apps/actions/runs/47742190093/job/146375698582) [Native control](https://github.com/nabedra/container-apps/actions/runs/47742190093/job/146375698623)
 

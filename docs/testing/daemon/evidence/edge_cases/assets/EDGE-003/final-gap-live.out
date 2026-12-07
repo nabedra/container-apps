@@ -1,0 +1,61 @@
+{
+  "bytes": 503808,
+  "file": "/var/lib/nca/gapA.backup"
+}
+
+{
+  "admin_token": "nca_tok_REDACTED",
+  "ca_fingerprint": "7552b11617153ced48a1c61b45acf7d1de1abef0c863cbd064c6be6e8b9132b8",
+  "cluster_id": "93fe5bcc-7d4c-4f62-98ff-100424cfc0e2",
+  "machine": "0000000000000004"
+}
+
+workloads: m1=1 m2=1 m3=1 m4=0 m5=1
+[m1] files: c4ba769c2cf19527 0d12d1ec f92b778e 
+[m1] cluster: ('93fe5bcc-7d4c-4f62-98ff-100424cfc0e2', 'gapA', 22, ['0000000000000001', '0000000000000002', '0000000000000003'])
+[m1] machines: ['0000000000000001', '0000000000000002', '0000000000000003']
+[m1] tokens: [('tok_1e75e903383d', 9), ('tok_c47f365d4939', 4), ('tok_d6a02c5688c9', 1)]
+[m1] events: 118
+[m1] containers: 7a88ff65fd70,e74447a59581,
+[m2] files: c4ba769c2cf19527 0d12d1ec f92b778e 
+[m2] cluster: ('93fe5bcc-7d4c-4f62-98ff-100424cfc0e2', 'gapA', 22, ['0000000000000001', '0000000000000002', '0000000000000003'])
+[m2] machines: ['0000000000000001', '0000000000000002', '0000000000000003']
+[m2] tokens: [('tok_1e75e903383d', 9), ('tok_c47f365d4939', 4), ('tok_d6a02c5688c9', 1)]
+[m2] events: 118
+[m2] containers: 257c8dd7a7b5,440d90f3eadf,
+[m3] files: c4ba769c2cf19527 0d12d1ec f92b778e 
+[m3] cluster: ('93fe5bcc-7d4c-4f62-98ff-100424cfc0e2', 'gapA', 22, ['0000000000000001', '0000000000000002', '0000000000000003'])
+[m3] machines: ['0000000000000001', '0000000000000002', '0000000000000003']
+[m3] tokens: [('tok_1e75e903383d', 9), ('tok_c47f365d4939', 4), ('tok_d6a02c5688c9', 1)]
+[m3] events: 118
+[m3] containers: 5a375d6f5130,
+[m4] files: c4ba769c2cf19527 0d12d1ec f92b778e 
+[m4] cluster: ('93fe5bcc-7d4c-4f62-98ff-100424cfc0e2', 'gapA', 22, ['0000000000000004'])
+[m4] machines: ['0000000000000001', '0000000000000002', '0000000000000003', '0000000000000004']
+[m4] tokens: [('tok_570870b06727', 0), ('tok_9dbca57b3820', 9), ('tok_c47f365d4939', 4), ('tok_d6a02c5688c9', 1)]
+[m4] events: 120
+[m4] containers: e0bb4397eafd,
+[m5] files: a277dcc02286906d 0d12d1ec 9decd989 
+[m5] cluster: ('d8ae4933-b676-4061-89c5-1216fb53331f', 'gapB', 1, ['0000000000000001'])
+[m5] machines: ['0000000000000001']
+[m5] tokens: [('tok_ce9537f9d743', 9), ('tok_fe75f02e6168', 1)]
+[m5] events: 9
+[m5] containers: 2aff0ab7f076,7dd196e71cbf,
+--- [m1] init (voter of A) rc=1 :: {"error":{"code":"conflict","message":"this machine already belongs to cluster \"gapA\" (id 93fe5bcc-7d4c-4f62-98ff-100424cfc0e2); nca init does not start another cluster here (request req_871d1d6251854218a0c1739e3499a179)"}}
+--- [m1] init --pod-cidr (voter of A) rc=1 :: {"error":{"code":"conflict","message":"this machine already belongs to cluster \"gapA\" (id 93fe5bcc-7d4c-4f62-98ff-100424cfc0e2); nca init does not start another cluster here (request req_ccc3491fd9924fb1affa0e5191602162)"}}
+--- [m1] join B token --ingress (voter of A) rc=1 :: {"error":{"code":"conflict","message":"this machine is already enrolled in cluster \"gapA\" (id 93fe5bcc-7d4c-4f62-98ff-100424cfc0e2) (request req_ab58ea3a46c84ed8bf81538931477d8b)"}}
+--- [m1] join fresh A token (voter of A) rc=1 :: {"error":{"code":"conflict","message":"this machine is already enrolled in cluster \"gapA\" (id 93fe5bcc-7d4c-4f62-98ff-100424cfc0e2) (request req_2207b410fcfe42619e2c2e91cf2ec9cf)"}}
+--- [m2] init (member of A) rc=1 :: {"error":{"code":"conflict","message":"this machine already belongs to cluster \"gapA\" (id 93fe5bcc-7d4c-4f62-98ff-100424cfc0e2); nca init does not start another cluster here (request req_ab20115445924e5986b8a0eeb6f63209)"}}
+--- [m2] join fresh A token (own cluster) rc=1 :: {"error":{"code":"conflict","message":"this machine is already enrolled in cluster \"gapA\" (id 93fe5bcc-7d4c-4f62-98ff-100424cfc0e2) (request req_41955d5c11694feeb061ff7584f86c52)"}}
+--- [m2] join B token rc=1 :: {"error":{"code":"conflict","message":"this machine is already enrolled in cluster \"gapA\" (id 93fe5bcc-7d4c-4f62-98ff-100424cfc0e2) (request req_75c85185aab04bf69fa9c40d7166124b)"}}
+--- [m3] join B token rc=1 :: {"error":{"code":"conflict","message":"this machine is already enrolled in cluster \"gapA\" (id 93fe5bcc-7d4c-4f62-98ff-100424cfc0e2) (request req_5437a1396049471aad6cacfd4fb4fc07)"}}
+--- [m5] init (machine of B) rc=1 :: {"error":{"code":"conflict","message":"this machine already belongs to cluster \"gapB\" (id d8ae4933-b676-4061-89c5-1216fb53331f); nca init does not start another cluster here (request req_08b8f61ee5ac4424aa0e8a2aadad869e)"}}
+--- [m5] join A token (machine of B) rc=1 :: {"error":{"code":"conflict","message":"this machine is already enrolled in cluster \"gapB\" (id d8ae4933-b676-4061-89c5-1216fb53331f) (request req_ea6bed0040e14c48912f6dd3072a0643)"}}
+--- [m5] join fresh B token (own cluster) rc=1 :: {"error":{"code":"conflict","message":"this machine is already enrolled in cluster \"gapB\" (id d8ae4933-b676-4061-89c5-1216fb53331f) (request req_018c4fadd5ba4eae89bac6606c040779)"}}
+--- [m4] init (restored machine) rc=1 :: {"error":{"code":"conflict","message":"this machine already belongs to cluster \"gapA\" (id 93fe5bcc-7d4c-4f62-98ff-100424cfc0e2); nca init does not start another cluster here (request req_eefb3a0b2b8a4709a7bd9c40a31a618b)"}}
+--- [m4] init --restore (restored machine) rc=1 :: {"error":{"code":"conflict","message":"this machine already belongs to cluster \"gapA\" (id 93fe5bcc-7d4c-4f62-98ff-100424cfc0e2); nca init does not start another cluster here (request req_83851a97da064b118e3df55f51eeb777)"}}
+--- [m4] join fresh token of its own (restored) cluster rc=1 :: {"error":{"code":"conflict","message":"this machine is already enrolled in cluster \"gapA\" (id 93fe5bcc-7d4c-4f62-98ff-100424cfc0e2) (request req_fb359a6ea0594d0a93a3eda821edc099)"}}
+--- [m4] join A token rc=1 :: {"error":{"code":"conflict","message":"this machine is already enrolled in cluster \"gapA\" (id 93fe5bcc-7d4c-4f62-98ff-100424cfc0e2) (request req_91d5dcfe02d8432c9d1c84a349ec46c3)"}}
+--- [m4] join B token rc=1 :: {"error":{"code":"conflict","message":"this machine is already enrolled in cluster \"gapA\" (id 93fe5bcc-7d4c-4f62-98ff-100424cfc0e2) (request req_b82d0d2324284fb99e6a20d684eeaebb)"}}
+=== diff before/after
+STATE IDENTICAL before/after (all 5 machines)

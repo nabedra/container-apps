@@ -1,11 +1,11 @@
 ---
 name: testing
-description: Use when finding or having to fix a bug, improve or benchmark performance, do a code review or testing or design review
+description: Use when finding or having to fix a bug, improve or benchmark performance, do a code review or testing
 ---
 
 # Testing
 
-Here we define our testing protocol. It consists of three parts: a design review, a code review, and a performance/benchmarking review. Each review must have a rubric that specifies what conditions must be met by the system, organized by category and functionality. These rubrics shall be created if the codebase has none, and reused if the server has. The folder structure to hold them is the following:
+Here we define our testing protocol. It consists of two parts: a code review and a performance/benchmarking review. Each review must have a rubric that specifies what conditions must be met by the system, organized by category and functionality. These rubrics shall be created if the codebase has none, and reused if the server has. The folder structure to hold them is the following:
 ```text
 docs/testing/<sub-project>/           # <sub-project> is a project from the repo; e.g., "olap", "oltp", "orm/python", etc.    
   STATUS.md                           # a Markdown file representing the status of each test case  
@@ -39,8 +39,6 @@ docs/testing/<sub-project>/           # <sub-project> is a project from the repo
         ...
       ...
     ...
-
-specs/<module>/                       TLA+ properties linked to guarantee IDs
 ```
 
 Each rubric CSV must have exactly these six columns: 
@@ -92,12 +90,11 @@ When you are asked by the user to fix a bug or review or test an implementation,
 When you get to fix an issue make sure that all pass criteria and what counts as "done" is decided and fixed upfront. Otherwise you might fall into an infinite loop in which you keep fixing other unrelated stuff that you were not asked for or that are not related to the task at hand.
 
 ## Levels of testing
-There are three phases or levels of testing:
-1. [Design review](references/design-review.md). Here you use TLA+ to model the behaviour of the system and find safety and liveness checks upfront, in the design itself, prior to doing code or performance review. This might help us not implement a method that is buggy or incorrectly designed in the first place.
-2. [Code review](references/code-review.md). Here we make end-to-end tests of the implementation or fix made. The goal is to claim the guarantees specified in the rubrics, by making any change necessary to the code. 
-3. [Performance review](references/performance-review.md). We measure the speed and latency of the system to make sure it falls under the desired thresholds, usually X times faster than an alternative similar project or software on Y features.
+There are two phases or levels of testing:
+1. [Code review](references/code-review.md). Here we make end-to-end tests of the implementation or fix made. The goal is to claim the guarantees specified in the rubrics, by making any change necessary to the code. 
+2. [Performance review](references/performance-review.md). We measure the speed and latency of the system to make sure it falls under the desired thresholds, usually X times faster than an alternative similar project or software on Y features.
 
-It is important to have guarantees at each of these three levels of review. Read the linked reference of a level before running it. Take a look at the references to know more details on how to do each review level/phase.
+It is important to have guarantees at both levels of review. The former TLA+ design review was retired on 2026-12-07; its specs, models and evidence are archived at the git tag `archive/design-review-2026-12-07`. Read the linked reference of a level before running it. Take a look at the references to know more details on how to do each review level/phase.
 
 ## DOs
 - Try to batch tests in manual CI (Github Actions) runs for parallelism and discharge load from the local laptop.

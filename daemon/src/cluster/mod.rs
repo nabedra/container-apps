@@ -214,6 +214,21 @@ fn filesystem_size(path: &Path) -> std::io::Result<u64> {
     Ok(u64::try_from(size).unwrap_or(u64::MAX))
 }
 
+/// Bytes an unprivileged writer can still use on the filesystem holding `path` (EDGE-024).
+pub(crate) fn filesystem_free(path: &Path) -> std::io::Result<u64> {
+    use std::os::unix::ffi::OsStrExt;
+    let c_path = std::ffi::CString::new(path.as_os_str().as_bytes())?;
+    let mut buffer = std::mem::MaybeUninit::<libc::statvfs>::uninit();
+    // SAFETY: the path is NUL-terminated and the buffer has space for one statvfs.
+    if unsafe { libc::statvfs(c_path.as_ptr(), buffer.as_mut_ptr()) } != 0 {
+        return Err(std::io::Error::last_os_error());
+    }
+    // SAFETY: statvfs succeeded and initialized the buffer.
+    let stat = unsafe { buffer.assume_init() };
+    let free = u128::from(stat.f_bavail) * u128::from(stat.f_frsize);
+    Ok(u64::try_from(free).unwrap_or(u64::MAX))
+}
+
 /// What this machine says about itself at enrolment.
 pub fn machine_info(cfg: &crate::NodeConfig, advertise: SocketAddr) -> MachineInfo {
     let cpus = std::thread::available_parallelism()
@@ -284,7 +299,10 @@ async fn commit(raft: &crate::raft::RaftHandle, command: Command) -> Result<Outc
 pub async fn init(node: &crate::Node, opts: InitOptions) -> Result<InitResult> {
     let local = &node.local;
     if get_str(local, keys::MACHINE_ID)?.is_some() {
-        return Err(Error::conflict("this machine is already enrolled"));
+        let cluster = get_str(local, keys::CLUSTER_ID)?.unwrap_or_else(|| "unknown".into());
+        return Err(Error::conflict(format!(
+            "this machine is already enrolled in cluster {cluster}"
+        )));
     }
     if opts.name.trim().is_empty() || opts.name.len() > 128 {
         return Err(Error::invalid("cluster name must be 1 to 128 characters"));

@@ -1,7 +1,7 @@
 //! Owner: A. Blueprint storage (one `resource` row per resource), revisions, the plan diff,
 //! and the commands that change desired state: `ApplyBlueprint`, `PutResource`,
 //! `DeleteResource`, `Rollback`, `ScalePod`, `PutSecret`, `DeleteSecret`, `SetStopped`,
-//! `Restart`. Spec: `specs/blueprint` (B01–B08).
+//! `Restart`. Spec: `archive/design-review-2026-12-07:specs/blueprint` (B01–B08).
 //!
 //! Generations: a pod's generation bumps only when something that needs new containers
 //! changes: its spec other than `replicas`, `autoscaling` and `stopped`, its app's `env` or
@@ -244,7 +244,7 @@ fn push_cron(m: &mut BTreeMap<Key, Value>, app: &str, c: &Cron) -> Result<()> {
 }
 
 /// The blueprint-kind rows as a canonical map (server-side flags stripped).
-fn committed_map(c: &Connection) -> Result<BTreeMap<Key, ResourceRow>> {
+pub(super) fn committed_map(c: &Connection) -> Result<BTreeMap<Key, ResourceRow>> {
     let mut out = BTreeMap::new();
     for k in BLUEPRINT_KINDS {
         for row in db::list_kind(c, *k)? {
@@ -507,6 +507,15 @@ fn upsert(
             let v = serde_json::to_value(&a)?;
             db::write_resource(ctx.c, *kind, app, name, &v, generation)?;
             if existing.is_none() {
+                // EDGE-019: an app created again under an old name shows no finished run of
+                // the deleted one (a run still being cancelled keeps its rows until it ends).
+                for sql in [
+                    "DELETE FROM job_run WHERE id IN (SELECT id FROM run WHERE app = ?1 AND done = 1)",
+                    "DELETE FROM job_attempt WHERE id IN (SELECT id FROM run WHERE app = ?1 AND done = 1)",
+                    "DELETE FROM run WHERE app = ?1 AND done = 1",
+                ] {
+                    ctx.c.execute(sql, [name])?;
+                }
                 ctx.event(event_type::APP_CREATED, serde_json::json!({ "app": name }))?;
             } else if existing.map(|o| o.generation) != Some(generation) {
                 ctx.event(event_type::APP_UPDATED, serde_json::json!({ "app": name }))?;
@@ -613,7 +622,21 @@ fn delete_key(ctx: &Ctx<'_>, key: &Key) -> Result<()> {
             ctx.c
                 .execute("DELETE FROM webhook_claim WHERE webhook = ?1", [name])?;
         }
+        // EDGE-019: a run of a deleted job (its app deleted, or the job itself) is stopped
+        // like a `replace` stop: the job task puts a stop intent on its attempt's
+        // allocation, the machine removes the container, and the run ends `cancelled`.
+        // No attempt starts under a stop intent (`ReplaceStopsBeforeStart` in `apply`).
+        Kind::Job => {
+            ctx.c.execute(
+                "UPDATE run SET stop = 1 WHERE app = ?1 AND job = ?2 AND done = 0",
+                params![app, name],
+            )?;
+        }
         Kind::App => {
+            ctx.c.execute(
+                "UPDATE run SET stop = 1 WHERE app = ?1 AND done = 0",
+                [name],
+            )?;
             ctx.event(event_type::APP_DELETED, serde_json::json!({ "app": name }))?;
         }
         Kind::Route => {
@@ -770,7 +793,7 @@ pub(crate) fn rollback(ctx: &Ctx<'_>, revision: u64, expected_revision: Option<u
 }
 
 /// The canonical rows one `PutResource` writes (an app may carry nested children).
-fn put_rows(
+pub(crate) fn put_rows(
     kind: Kind,
     app: Option<&str>,
     name: &str,
@@ -999,6 +1022,19 @@ pub(crate) fn delete_resource(
             Ok(Outcome::Done)
         }
         _ => {
+            let users = referrers(ctx.c, kind, app_key, name)?;
+            if !users.is_empty() {
+                return Err(Error::conflict(format!(
+                    "{} {:?} is still used by {}",
+                    kind.as_str(),
+                    if app_key.is_empty() {
+                        name.to_string()
+                    } else {
+                        format!("{app_key}/{name}")
+                    },
+                    users.join(", ")
+                )));
+            }
             if kind == Kind::App {
                 for k in [Kind::Pod, Kind::Route, Kind::Cron, Kind::Job, Kind::Volume] {
                     for child in db::list_kind_app(ctx.c, k, name)? {
@@ -1041,6 +1077,114 @@ pub(crate) fn delete_resource(
     })
 }
 
+/// EDGE-016: the committed resources that still use the resource a delete names, whether
+/// they run, are stopped or are scaled to 0. Deleting an app takes its own children with it,
+/// so only references from outside count there (none are listed for an app).
+fn referrers(c: &Connection, kind: Kind, app: &str, name: &str) -> Result<Vec<String>> {
+    let mut users = Vec::new();
+    let label = |k: Kind, a: &str, n: &str| {
+        if a.is_empty() {
+            format!("{} {n:?}", k.as_str())
+        } else {
+            format!("{} {:?}", k.as_str(), format!("{a}/{n}"))
+        }
+    };
+    match kind {
+        Kind::Volume => {
+            // A pod-level mount resolves to its app's volume first, then a top-level one.
+            for k in [Kind::Pod, Kind::Job] {
+                for row in db::list_kind(c, k)? {
+                    let owner = row.app.clone().unwrap_or_default();
+                    if !app.is_empty() && owner != app {
+                        continue;
+                    }
+                    if app.is_empty() && db::get_resource(c, Kind::Volume, &owner, name)?.is_some()
+                    {
+                        continue;
+                    }
+                    let mounts: Vec<Mount> = match k {
+                        Kind::Pod => db::typed::<Pod>(&row)?.mounts,
+                        _ => db::typed::<Job>(&row)?.mounts,
+                    };
+                    if mounts.iter().any(|m| m.volume == name) {
+                        users.push(label(k, &owner, &row.name));
+                    }
+                }
+            }
+        }
+        Kind::Registry => {
+            let Some(row) = db::get_resource(c, Kind::Registry, "", name)? else {
+                return Ok(users);
+            };
+            let registry: Registry = db::typed(&row)?;
+            for k in [Kind::Pod, Kind::Job] {
+                for row in db::list_kind(c, k)? {
+                    let image = match k {
+                        Kind::Pod => db::typed::<Pod>(&row)?.image,
+                        _ => db::typed::<Job>(&row)?.image,
+                    };
+                    if crate::scheduler::digest::image_uses_registry(&image, &registry.url) {
+                        users.push(label(k, &row.app.clone().unwrap_or_default(), &row.name));
+                    }
+                }
+            }
+        }
+        Kind::Cell => {
+            for m in db::all_machines(c)? {
+                if m.info.cell.as_deref() == Some(name) {
+                    users.push(format!("machine {}", m.id));
+                }
+            }
+            let names = |p: Option<&Placement>| {
+                p.and_then(|p| p.cells.as_ref())
+                    .is_some_and(|cells| cells.iter().any(|x| x == name))
+            };
+            for row in db::list_kind(c, Kind::App)? {
+                if names(Some(&db::typed::<App>(&row)?.placement)) {
+                    users.push(label(Kind::App, "", &row.name));
+                }
+            }
+            for row in db::list_kind(c, Kind::Pod)? {
+                if names(db::typed::<Pod>(&row)?.placement.as_ref()) {
+                    users.push(label(
+                        Kind::Pod,
+                        &row.app.clone().unwrap_or_default(),
+                        &row.name,
+                    ));
+                }
+            }
+            for row in db::list_kind(c, Kind::Autoscaling)? {
+                if db::typed::<MachineAutoscaling>(&row)?.cell.as_deref() == Some(name) {
+                    users.push(label(Kind::Autoscaling, "", &row.name));
+                }
+            }
+        }
+        Kind::Pod => {
+            for row in db::list_kind_app(c, Kind::Pod, app)? {
+                if row.name != name && db::typed::<Pod>(&row)?.depends_on.iter().any(|d| d == name)
+                {
+                    users.push(label(Kind::Pod, app, &row.name));
+                }
+            }
+            for row in db::list_kind_app(c, Kind::Route, app)? {
+                let route: Route = db::typed(&row)?;
+                if route.target.rsplit_once(':').map(|(p, _)| p) == Some(name) {
+                    users.push(label(Kind::Route, app, &row.name));
+                }
+            }
+            let end = format!("{app}/{name}");
+            for row in db::list_kind(c, Kind::Connection)? {
+                let x: Connection_ = db::typed(&row)?;
+                if x.source == end || x.target == end {
+                    users.push(label(Kind::Connection, "", &row.name));
+                }
+            }
+        }
+        _ => {}
+    }
+    Ok(users)
+}
+
 /// Rule "Imperative changes": the replica count is merged into the committed spec here, so
 /// a concurrent apply is never partly undone (AppliedAtomically).
 pub(crate) fn scale(ctx: &Ctx<'_>, app: &str, pod: &str, replicas: u32, bounded: bool) -> Response {
@@ -1070,6 +1214,14 @@ pub(crate) fn scale(ctx: &Ctx<'_>, app: &str, pod: &str, replicas: u32, bounded:
         &serde_json::to_value(&p)?,
         row.generation,
     )?;
+    // CON014_AtMostOneSurge (WorkloadRollout `CommitScale`): the commit that lowers the count
+    // also gives every copy of an ordinal it drops, old or new generation, its stop intent,
+    // so no extra copy (a surge included) outlives the scale until the next reconciler pass.
+    for a in db::allocs_with_prefix(ctx.c, &format!("{app}/{pod}/"))? {
+        if a.instance.ordinal >= replicas && a.state == AllocationState::Active {
+            super::alloc::release(ctx, &a.instance, a.generation, false, None)?;
+        }
+    }
     if bounded && p.autoscaling.is_some() {
         ctx.c.execute(
             "INSERT INTO pod_scale_clock (app, pod, changed_at) VALUES (?1, ?2, ?3)
@@ -1110,16 +1262,31 @@ pub(crate) fn put_secret(ctx: &Ctx<'_>, name: &str, ciphertext: &[u8]) -> Respon
             bump_pod(ctx, &app, &row)?;
         }
     }
-    Ok(Outcome::Done)
+    Ok(Outcome::SecretVersion { version })
 }
 
 pub(crate) fn delete_secret(ctx: &Ctx<'_>, name: &str) -> Response {
     if db::get_secret(ctx.c, name)?.is_none() {
         return Err(Error::not_found(format!("secret {name:?}")));
     }
-    if !apps_referencing(ctx.c, name)?.is_empty() {
+    let apps = apps_referencing(ctx.c, name)?;
+    if !apps.is_empty() {
+        let mut users = Vec::new();
+        for a in &apps {
+            users.push(format!("app {:?}", a.name));
+            for k in [Kind::Pod, Kind::Job] {
+                for row in db::list_kind_app(ctx.c, k, &a.name)? {
+                    users.push(format!(
+                        "{} {:?}",
+                        k.as_str(),
+                        format!("{}/{}", a.name, row.name)
+                    ));
+                }
+            }
+        }
         return Err(Error::conflict(format!(
-            "secret {name:?} is referenced by an app"
+            "secret {name:?} is referenced by an app: {}",
+            users.join(", ")
         )));
     }
     for row in db::list_kind(ctx.c, Kind::Registry)? {

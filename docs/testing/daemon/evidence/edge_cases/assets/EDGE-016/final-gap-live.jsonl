@@ -1,0 +1,41 @@
+{"step": "apply", "rc": 0, "out": "{   \"revision\": 1,   \"type\": \"revision\" }", "t": 0.3}
+{"step": "precondition", "running": 2, "ids": {"m1": ["4aee80c49525", "97617fe10c5c"], "m2": [], "m3": []}, "t": 17.0}
+{"step": "cli_delete", "round": "running", "what": "secret apitoken (app web)", "rc": 1, "out": "{\"error\":{\"code\":\"conflict\",\"message\":\"secret \\\"apitoken\\\" is referenced by an app: app \\\"web\\\", pod \\\"web/be\\\", pod \\\"web/cellpod\\\", pod \\\"web/fe\\\", pod \\\"web/regpod\\\" (request req_56271585ffba4b53a4eef8561d9187cb)\"}}", "ok": true, "t": 17.6}
+{"step": "sdk_delete", "round": "running", "what": "secret apitoken (app web)", "exc": "ConflictError", "msg": "secret \"apitoken\" is referenced by an app: app \"web\", pod \"web/be\", pod \"web/cellpod\", pod \"web/fe\", pod \"web/regpod\"", "ok": true, "t": 17.6}
+{"step": "cli_delete", "round": "running", "what": "secret regpw (registry reg)", "rc": 1, "out": "{\"error\":{\"code\":\"conflict\",\"message\":\"secret \\\"regpw\\\" is used by registry \\\"reg\\\" (request req_e83e09e0bb264553964680e49871201d)\"}}", "ok": true, "t": 17.7}
+{"step": "sdk_delete", "round": "running", "what": "secret regpw (registry reg)", "exc": "ConflictError", "msg": "secret \"regpw\" is used by registry \"reg\"", "ok": true, "t": 17.7}
+{"step": "cli_delete", "round": "running", "what": "volume web/data (pod be)", "rc": 1, "out": "{\"error\":{\"code\":\"conflict\",\"message\":\"volume \\\"web/data\\\" is still used by pod \\\"web/be\\\" (request req_a3a8bc4144324341b6db5a4a3a022446)\"}}", "ok": true, "t": 17.8}
+{"step": "sdk_delete", "round": "running", "what": "volume web/data (pod be)", "exc": "ConflictError", "msg": "volume \"web/data\" is still used by pod \"web/be\"", "ok": true, "t": 17.8}
+{"step": "cli_delete", "round": "running", "what": "registry reg (image of regpod)", "rc": 1, "out": "{\"error\":{\"code\":\"conflict\",\"message\":\"registry \\\"reg\\\" is still used by pod \\\"web/regpod\\\" (request req_068f71eda6104cf38a21ccd0f48f53cc)\"}}", "ok": true, "t": 17.9}
+{"step": "sdk_delete", "round": "running", "what": "registry reg (image of regpod)", "exc": "ConflictError", "msg": "registry \"reg\" is still used by pod \"web/regpod\"", "ok": true, "t": 17.9}
+{"step": "cli_delete", "round": "running", "what": "cell edge (pod cellpod)", "rc": 1, "out": "{\"error\":{\"code\":\"conflict\",\"message\":\"cell \\\"edge\\\" is still used by pod \\\"web/cellpod\\\" (request req_61243fb2a87b4afb980fed55e61a212e)\"}}", "ok": true, "t": 18.0}
+{"step": "sdk_delete", "round": "running", "what": "cell edge (pod cellpod)", "exc": "ConflictError", "msg": "cell \"edge\" is still used by pod \"web/cellpod\"", "ok": true, "t": 18.0}
+{"step": "sdk_delete", "round": "running", "what": "pod web/be (depends_on of fe)", "exc": "ConflictError", "msg": "pod \"web/be\" is still used by pod \"web/fe\"", "ok": true, "t": 18.1}
+{"step": "sdk_delete", "round": "running", "what": "pod web/fe (route r1, connection c-api-fe)", "exc": "ConflictError", "msg": "pod \"web/fe\" is still used by route \"web/r1\", connection \"c-api-fe\"", "ok": true, "t": 18.1}
+{"step": "state_after_refusals", "round": "running", "state_unchanged": true, "container_ids_unchanged": true, "t": 18.5}
+{"step": "cli_delete", "round": "scaled-to-zero", "what": "secret apitoken (app web)", "rc": 1, "out": "{\"error\":{\"code\":\"conflict\",\"message\":\"secret \\\"apitoken\\\" is referenced by an app: app \\\"web\\\", pod \\\"web/be\\\", pod \\\"web/cellpod\\\", pod \\\"web/fe\\\", pod \\\"web/regpod\\\" (request req_68b4513437d749568ec397273818c9b5)\"}}", "ok": true, "t": 22.9}
+{"step": "sdk_delete", "round": "scaled-to-zero", "what": "secret apitoken (app web)", "exc": "ConflictError", "msg": "secret \"apitoken\" is referenced by an app: app \"web\", pod \"web/be\", pod \"web/cellpod\", pod \"web/fe\", pod \"web/regpod\"", "ok": true, "t": 22.9}
+{"step": "cli_delete", "round": "scaled-to-zero", "what": "secret regpw (registry reg)", "rc": 1, "out": "{\"error\":{\"code\":\"conflict\",\"message\":\"secret \\\"regpw\\\" is used by registry \\\"reg\\\" (request req_05f5501411bc422aa2643a0c75ca301f)\"}}", "ok": true, "t": 23.0}
+{"step": "sdk_delete", "round": "scaled-to-zero", "what": "secret regpw (registry reg)", "exc": "ConflictError", "msg": "secret \"regpw\" is used by registry \"reg\"", "ok": true, "t": 23.0}
+{"step": "cli_delete", "round": "scaled-to-zero", "what": "volume web/data (pod be)", "rc": 1, "out": "{\"error\":{\"code\":\"conflict\",\"message\":\"volume \\\"web/data\\\" is still used by pod \\\"web/be\\\" (request req_c501d539a47d4d4c92b6ca3086f7b46c)\"}}", "ok": true, "t": 23.1}
+{"step": "sdk_delete", "round": "scaled-to-zero", "what": "volume web/data (pod be)", "exc": "ConflictError", "msg": "volume \"web/data\" is still used by pod \"web/be\"", "ok": true, "t": 23.1}
+{"step": "cli_delete", "round": "scaled-to-zero", "what": "registry reg (image of regpod)", "rc": 1, "out": "{\"error\":{\"code\":\"conflict\",\"message\":\"registry \\\"reg\\\" is still used by pod \\\"web/regpod\\\" (request req_d3b9f0e9dcfe407585261d60a6feab1a)\"}}", "ok": true, "t": 23.2}
+{"step": "sdk_delete", "round": "scaled-to-zero", "what": "registry reg (image of regpod)", "exc": "ConflictError", "msg": "registry \"reg\" is still used by pod \"web/regpod\"", "ok": true, "t": 23.2}
+{"step": "cli_delete", "round": "scaled-to-zero", "what": "cell edge (pod cellpod)", "rc": 1, "out": "{\"error\":{\"code\":\"conflict\",\"message\":\"cell \\\"edge\\\" is still used by pod \\\"web/cellpod\\\" (request req_e46971ea16014c2284b20fed1bb7f3f8)\"}}", "ok": true, "t": 23.3}
+{"step": "sdk_delete", "round": "scaled-to-zero", "what": "cell edge (pod cellpod)", "exc": "ConflictError", "msg": "cell \"edge\" is still used by pod \"web/cellpod\"", "ok": true, "t": 23.4}
+{"step": "sdk_delete", "round": "scaled-to-zero", "what": "pod web/be (depends_on of fe)", "exc": "ConflictError", "msg": "pod \"web/be\" is still used by pod \"web/fe\"", "ok": true, "t": 23.4}
+{"step": "sdk_delete", "round": "scaled-to-zero", "what": "pod web/fe (route r1, connection c-api-fe)", "exc": "ConflictError", "msg": "pod \"web/fe\" is still used by route \"web/r1\", connection \"c-api-fe\"", "ok": true, "t": 23.4}
+{"step": "state_after_refusals", "round": "scaled-to-zero", "state_unchanged": true, "container_ids_unchanged": true, "t": 23.9}
+{"step": "ordered_cli", "what": "route web/r1", "rc": 0, "out": "{   \"revision\": 2,   \"type\": \"revision\" }", "ok": true, "t": 24.0}
+{"step": "ordered_sdk", "what": "connection c-api-fe", "exc": "ok", "msg": "", "ok": true, "t": 24.0}
+{"step": "ordered_sdk", "what": "pod web/fe", "exc": "ok", "msg": "", "ok": true, "t": 24.0}
+{"step": "ordered_sdk", "what": "pod web/be", "exc": "ok", "msg": "", "ok": true, "t": 24.0}
+{"step": "ordered_cli", "what": "volume web/data", "rc": 0, "out": "{   \"revision\": 6,   \"type\": \"revision\" }", "ok": true, "t": 24.1}
+{"step": "ordered_sdk", "what": "pod web/regpod", "exc": "ok", "msg": "", "ok": true, "t": 24.2}
+{"step": "ordered_sdk", "what": "pod web/cellpod", "exc": "ok", "msg": "", "ok": true, "t": 24.2}
+{"step": "ordered_sdk", "what": "cell edge", "exc": "ok", "msg": "", "ok": true, "t": 24.2}
+{"step": "ordered_cli", "what": "registry reg", "rc": 0, "out": "{   \"revision\": 10,   \"type\": \"revision\" }", "ok": true, "t": 24.3}
+{"step": "ordered_sdk", "what": "secret regpw", "exc": "ok", "msg": "", "ok": true, "t": 24.3}
+{"step": "ordered_cli", "what": "app web", "rc": 0, "out": "{   \"revision\": 11,   \"type\": \"revision\" }", "ok": true, "t": 24.4}
+{"step": "ordered_sdk", "what": "secret apitoken", "exc": "ok", "msg": "", "ok": true, "t": 24.5}
+{"step": "summary", "bad": [], "passed": true, "t": 24.5}

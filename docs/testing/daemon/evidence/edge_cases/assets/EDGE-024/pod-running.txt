@@ -1,0 +1,35 @@
+label=pod-running machine=m1 container=1c4e9c4e1864 free_bytes=461115662336 big=462189404160
+sha0 80f3d663c92874966595cf7a46e4b30a7aa7f0c6ce6e49944fac129d11c0e125  /data/blob
+size0 100Mi
+--- pod-running: action 50Mi
+HTTP 200 etag=None
+{"revision":3,"type":"revision"}
+size_after 50Mi
+container_same=yes sha=80f3d663c92874966595cf7a46e4b30a7aa7f0c6ce6e49944fac129d11c0e125  /dat
+--- pod-running: action 462189404160
+HTTP 200 etag=None
+{"revision":4,"type":"revision"}
+size_after 462189404160
+container_same=yes sha=80f3d663c92874966595cf7a46e4b30a7aa7f0c6ce6e49944fac129d11c0e125  /dat
+--- pod-running: put 50Mi
+HTTP 200 etag="11"
+{"revision":5,"type":"revision"}
+size_after 50Mi
+container_same=yes sha=80f3d663c92874966595cf7a46e4b30a7aa7f0c6ce6e49944fac129d11c0e125  /dat
+(reset to 100Mi: 100Mi)
+--- pod-running: put 462189404160
+HTTP 200 etag="13"
+{"revision":7,"type":"revision"}
+size_after 462189404160
+container_same=yes sha=80f3d663c92874966595cf7a46e4b30a7aa7f0c6ce6e49944fac129d11c0e125  /dat
+(reset to 100Mi: 100Mi)
+--- pod-running: action 200Mi
+HTTP 200 etag=None
+{"revision":9,"type":"revision"}
+size_after 200Mi
+container_same=yes sha=80f3d663c92874966595cf7a46e4b30a7aa7f0c6ce6e49944fac129d11c0e125  /dat
+--- pod-running: put 300Mi
+HTTP 200 etag="16"
+{"revision":10,"type":"revision"}
+size_after 300Mi
+container_same=yes sha=80f3d663c92874966595cf7a46e4b30a7aa7f0c6ce6e49944fac129d11c0e125  /dat

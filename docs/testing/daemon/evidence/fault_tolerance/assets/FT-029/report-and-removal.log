@@ -1,0 +1,37 @@
+
+running 1 test
+FT029b A t=7.785µs state="running" attempt=1 container_exited=false
+FT029b A t=501.401899ms state="running" attempt=1 container_exited=false
+FT029b A t=1.004115398s state="running" attempt=1 container_exited=false
+FT029b A t=1.505206614s state="running" attempt=1 container_exited=false
+FT029b A t=2.010120886s state="running" attempt=1 container_exited=false
+FT029b A t=2.512266583s state="unknown" attempt=1 container_exited=false
+FT029b A t=3.016341478s state="unknown" attempt=1 container_exited=false
+FT029b A t=3.518923639s state="unknown" attempt=1 container_exited=false
+FT029b A t=4.022365709s state="unknown" attempt=1 container_exited=false
+FT029b A t=4.523747232s state="unknown" attempt=1 container_exited=false
+FT029b A t=5.032383862s state="unknown" attempt=1 container_exited=false
+FT029b A t=5.534717089s state="unknown" attempt=1 container_exited=false
+FT029b A t=6.037770359s state="unknown" attempt=1 container_exited=true
+FT029b A t=6.539474294s state="unknown" attempt=1 container_exited=true
+FT029b A t=7.041115906s state="unknown" attempt=1 container_exited=true
+FT029b A t=7.542142551s state="unknown" attempt=1 container_exited=true
+FT029b A t=8.043085965s state="unknown" attempt=1 container_exited=true
+FT029b A t=8.545020403s state="unknown" attempt=1 container_exited=true
+FT029b A t=9.04718912s state="unknown" attempt=1 container_exited=true
+FT029b A t=9.549835774s state="unknown" attempt=1 container_exited=true
+FT029b A t=10.051982628s state="unknown" attempt=1 container_exited=true
+FT029b A t=10.554090819s state="unknown" attempt=1 container_exited=true
+FT029b A t=11.055566528s state="unknown" attempt=1 container_exited=true
+FT029b A t=11.557836549s state="unknown" attempt=1 container_exited=true
+FT029b A t=12.059713958s state="unknown" attempt=1 container_exited=true
+FT029b A t=12.059713958s HEAL
+FT029b A t=12.561674772s state="succeeded" attempt=1 container_exited=true
+FT029b A final {"attempt":1,"id":"3716e2f1-b980-4ada-bd9e-9f41d9d0e01c","job":"exits","state":"succeeded"}
+FT029b B unknown on node 3; removing it
+FT029b B t=405.421µs state="unknown" attempt=1 machine_known=false
+FT029b B t=502.49125ms state="running" attempt=2 machine_known=false
+test ft029b_report_and_removal ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out; finished in 20.35s
+

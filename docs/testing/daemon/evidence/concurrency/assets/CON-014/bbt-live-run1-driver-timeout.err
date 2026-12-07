@@ -1,0 +1,31 @@
+Traceback (most recent call last):
+  File "/home/dev/wt/bbt-status/docs/testing/daemon/helpers/concurrency/CON-014/surge_scale.py", line 124, in <module>
+    main()
+    ~~~~^^
+  File "/home/dev/wt/bbt-status/docs/testing/daemon/helpers/concurrency/CON-014/surge_scale.py", line 82, in main
+    f.scale(6)
+    ~~~~~~~^^^
+  File "/home/dev/wt/bbt-status/docs/testing/daemon/helpers/shared/laptop_review/workload_live.py", line 48, in scale
+    return self.request(1, "POST", self.path + ":scale", {"replicas": count}).require(200)
+           ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/dev/wt/bbt-status/docs/testing/daemon/helpers/shared/laptop_review/concurrency_live.py", line 64, in request
+    response = client.getresponse()
+  File "/usr/lib/python3.14/http/client.py", line 1459, in getresponse
+    response.begin()
+    ~~~~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/client.py", line 336, in begin
+    version, status, reason = self._read_status()
+                              ~~~~~~~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/client.py", line 297, in _read_status
+    line = str(self.fp.readline(_MAXLINE + 1), "iso-8859-1")
+               ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socket.py", line 725, in readinto
+    return self._sock.recv_into(b)
+           ~~~~~~~~~~~~~~~~~~~~^^^
+  File "/usr/lib/python3.14/ssl.py", line 1304, in recv_into
+    return self.read(nbytes, buffer)
+           ~~~~~~~~~^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/ssl.py", line 1138, in read
+    return self._sslobj.read(len, buffer)
+           ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^
+TimeoutError: The read operation timed out

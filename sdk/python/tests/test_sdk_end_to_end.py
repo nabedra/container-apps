@@ -331,10 +331,10 @@ class SdkEndToEnd(unittest.TestCase):
         self.assertTrue(issubclass(nca.ConflictError, nca.ContainerAppsError))
 
     def test_16_volumes_connections(self):
-        self.cluster.connections.create(nca.Connection(APP, "web", ports=[80]))
+        self.cluster.connections.create(nca.Connection(APP, f"{APP}/web", ports=[80]))
         ids = [getattr(c, "name", None) or getattr(c, "id", None) for c in self.cluster.connections.list()]
-        self.assertIn("t8->web", ids)
-        self.cluster.connections.delete("t8->web")
+        self.assertIn("t8->t8/web", ids)
+        self.cluster.connections.delete("t8->t8/web")
         self.assertIsNotNone(list(self.app().volumes.list()))
 
 

@@ -6,6 +6,7 @@
 //! key before they are proposed and are never echoed, logged or put in an event.
 
 use super::ApiContext;
+use super::admission;
 use super::http::{
     self, ApiError, ApiResult, Caller, ConnInfo, derived_key, flag, if_match, ok, page_request,
     parse_body, query_map,
@@ -77,6 +78,7 @@ pub fn routes(ctx: ApiContext) -> Router {
         .route("/v1/webhooks/{name}/deliveries", get(webhook_deliveries))
         .route("/v1/events", get(events))
         .route("/v1/apps/{app}/job-runs", get(app_job_runs))
+        .route("/v1/volumes", get(volumes_list))
         .route("/v1/networks", get(networks).post(networks))
         .route(
             "/v1/networks/{name}",
@@ -867,6 +869,7 @@ fn validate_spec(
     fn none<T>(_: &mut T) -> crate::Result<()> {
         Ok(())
     }
+    admission::resource(kind, path_name, &spec)?;
     let out = match kind {
         Kind::Cell => typed!(Cell, none),
         Kind::App => typed!(App, |a: &mut App| -> crate::Result<()> {
@@ -1126,6 +1129,7 @@ fn cell_metrics(ctx: &ApiContext, view: &CellView) -> ApiResult {
         for allocation in allocations {
             let instance = &allocation.instance;
             if !instance.pod.contains('.')
+                && allocation.state == AllocationState::Active
                 && metric_state.usage_machines.get(instance) == Some(machine)
                 && let Some(sample) = metric_state.usage.get(instance)
             {
@@ -1254,14 +1258,32 @@ async fn metrics(State(ctx): State<ApiContext>, r: Req) -> ApiResult {
         require_cell_reads(&r, &[Collection::Machines, Collection::Pods])?;
         return cell_metrics(&ctx, &v.state.cell_view(cell)?);
     }
+    // COR-127: only instances with an active allocation in this voter's committed state are
+    // reported, so a stopped instance (scaled down, a finished or cancelled job attempt) is
+    // gone as soon as its stop intent applies here. The entry itself is dropped once it is
+    // also older than a sampling period, so a follower that has not applied an allocation
+    // yet never loses the fresh sample of a live instance.
+    let active = v.state.active_instances()?;
     let (usage, custom) = {
-        let m = ctx
+        let mut m = ctx
             .metrics
             .lock()
             .map_err(|_| Error::internal("metrics lock poisoned"))?;
+        let stale_before = now_ms().saturating_sub(60_000);
+        let gone: Vec<InstanceId> = m
+            .usage
+            .iter()
+            .filter(|(i, u)| !active.contains(*i) && u.at < stale_before)
+            .map(|(i, _)| i.clone())
+            .collect();
+        for i in &gone {
+            m.usage.remove(i);
+            m.usage_machines.remove(i);
+        }
         let usage: Vec<Value> = m
             .usage
             .iter()
+            .filter(|(i, _)| active.contains(*i))
             .map(|(i, u)| json!({"instance": i, "usage": u}))
             .collect();
         let custom: Vec<Value> = m
@@ -1300,73 +1322,71 @@ struct ApplyWrapper {
 }
 
 /// The body is the blueprint JSON itself (with `?prune=1`), or
-/// `{"blueprint": ..., "prune": bool, "expected_revision": n}`.
+/// `{"blueprint": ..., "prune": bool, "expected_revision": n}`. The blueprint passes every
+/// document check of [`admission`] (EDGE-010).
 fn parse_apply(r: &Req) -> crate::Result<(Blueprint, bool, Option<u64>)> {
     let v: Value = r.json()?;
-    let (bp, prune, expected) = if v.get("blueprint").is_some() {
+    let (bp, prune, expected) = if let Some(raw) = v.get("blueprint") {
         let w: ApplyWrapper =
-            serde_json::from_value(v).map_err(|e| Error::invalid(format!("blueprint: {e}")))?;
-        (w.blueprint, w.prune, w.expected_revision)
+            serde_json::from_value(v.clone()).map_err(|e| Error::invalid(format!("body: {e}")))?;
+        let bp: Blueprint = admission::parse(raw, "blueprint")?;
+        admission::blueprint(&bp, "blueprint")?;
+        (bp, w.prune, w.expected_revision)
     } else {
-        let bp: Blueprint =
-            serde_json::from_value(v).map_err(|e| Error::invalid(format!("blueprint: {e}")))?;
+        let bp: Blueprint = admission::parse(&v, "")?;
+        admission::blueprint(&bp, "")?;
         (bp, false, None)
     };
     let prune = prune || flag(&r.q, "prune");
     let expected = if_match(&r.headers)?.or(expected);
-    validate_blueprint(&bp)?;
     Ok((bp, prune, expected))
 }
 
-fn validate_blueprint(bp: &Blueprint) -> crate::Result<()> {
-    for name in bp
-        .cells
-        .iter()
-        .map(|x| &x.name)
-        .chain(bp.registries.iter().map(|x| &x.name))
-        .chain(bp.routes.iter().map(|x| &x.name))
-        .chain(bp.volumes.iter().map(|x| &x.name))
-        .chain(bp.jobs.iter().map(|x| &x.name))
-        .chain(bp.crons.iter().map(|x| &x.name))
-        .chain(bp.autoscaling.iter().map(|x| &x.name))
-    {
-        check_name(name)?;
-    }
-    for job in &bp.jobs {
-        check_env_lengths(&job.env)?;
-    }
-    for a in &bp.apps {
-        check_name(&a.name)?;
-        check_env_lengths(&a.env)?;
-        for p in &a.pods {
-            check_name(&p.name)?;
-            check_pod_spec_bounds(p)?;
-            if p.image.trim().is_empty() {
-                return Err(Error::invalid(format!(
-                    "pod {}/{}: image is required",
-                    a.name, p.name
-                )));
-            }
+/// Refuses a write whose result, merged into the committed state, holds a dangling
+/// reference, a `depends_on` cycle or a conflicting route claim (EDGE-012, EDGE-013).
+async fn admit_rows(
+    ctx: &ApiContext,
+    v: &Voter<'_>,
+    desired: &admission::Rows,
+    prune: bool,
+) -> crate::Result<()> {
+    let (committed, secrets) = v.state.admission_rows()?;
+    let after = admission::merged(&committed, desired, prune);
+    admission::references(&committed, &after, &secrets)?;
+    // EDGE-024: every write that changes a committed volume's size is a resize.
+    for ((kind, app, name), spec) in desired {
+        if *kind != Kind::Volume {
+            continue;
         }
-        for n in a
-            .volumes
-            .iter()
-            .map(|x| &x.name)
-            .chain(a.routes.iter().map(|x| &x.name))
-            .chain(a.jobs.iter().map(|x| &x.name))
-            .chain(a.crons.iter().map(|x| &x.name))
-        {
-            check_name(n)?;
+        let Some(before) = committed.get(&(*kind, app.clone(), name.clone())) else {
+            continue;
+        };
+        let size = |spec: &Value| {
+            spec.get("size")
+                .and_then(Value::as_str)
+                .and_then(|s| parse_bytes(s).ok())
+        };
+        let (Some(new), old) = (size(spec), size(before)) else {
+            continue;
+        };
+        if old == Some(new) {
+            continue;
         }
-        for job in &a.jobs {
-            check_env_lengths(&job.env)?;
-        }
-    }
-    for w in &bp.webhooks {
-        check_name(&w.name)?;
-        check_webhook(&mut w.clone())?;
+        let Ok(volume) = serde_json::from_value::<Volume>(spec.clone()) else {
+            continue;
+        };
+        volume_fits(ctx, v, app, name, &volume, new).await?;
     }
     Ok(())
+}
+
+async fn admit_blueprint(
+    ctx: &ApiContext,
+    v: &Voter<'_>,
+    bp: &Blueprint,
+    prune: bool,
+) -> crate::Result<()> {
+    admit_rows(ctx, v, &crate::state::flatten_blueprint(bp)?, prune).await
 }
 
 async fn blueprint_get(State(ctx): State<ApiContext>, _r: Req) -> ApiResult {
@@ -1385,6 +1405,7 @@ async fn blueprint_get(State(ctx): State<ApiContext>, _r: Req) -> ApiResult {
 async fn blueprint_put(State(ctx): State<ApiContext>, r: Req) -> ApiResult {
     let v = voter(&ctx)?;
     let (blueprint, prune, expected_revision) = parse_apply(&r)?;
+    admit_blueprint(&ctx, &v, &blueprint, prune).await?;
     let out = propose(
         &v,
         Command::ApplyBlueprint {
@@ -1495,6 +1516,7 @@ mod erased {
 async fn blueprint_plan(State(ctx): State<ApiContext>, r: Req) -> ApiResult {
     let v = voter(&ctx)?;
     let (bp, prune, _) = parse_apply(&r)?;
+    admit_blueprint(&ctx, &v, &bp, prune).await?;
     let (rev, current) = v.state.blueprint()?;
     blueprint_changes(rev, &current, &bp, prune)
 }
@@ -1674,10 +1696,13 @@ async fn write_resource(
                     return Err(Error::invalid("the body and the path name different apps").into());
                 }
             }
-            validate_blueprint(&Blueprint {
+            let doc = Blueprint {
                 apps: vec![full.clone()],
                 ..Default::default()
-            })?;
+            };
+            admission::resource(Kind::App, path_name, &body)?;
+            admission::blueprint(&doc, "")?;
+            admit_rows(ctx, &v, &crate::state::flatten_blueprint(&doc)?, false).await?;
             let expected_version = if scoped_app_version.is_some() {
                 scoped_app_version
             } else {
@@ -1699,6 +1724,15 @@ async fn write_resource(
         }
     }
     let (name, spec) = validate_spec(kind, app, path_name, body)?;
+    if !matches!(kind, Kind::Role | Kind::Cluster) {
+        admit_rows(
+            ctx,
+            &v,
+            &crate::state::put_rows(kind, app, &name, &spec)?,
+            false,
+        )
+        .await?;
+    }
     let expected_version = if scoped_app_version.is_some() {
         scoped_app_version
     } else {
@@ -1784,7 +1818,17 @@ async fn start_run(
     job: &str,
     key: Option<IdempotencyKey>,
 ) -> crate::Result<(String, String)> {
-    let run = JobRunId(uuid::Uuid::new_v4().to_string());
+    start_run_as(v, app, job, JobRunId(uuid::Uuid::new_v4().to_string()), key).await
+}
+
+/// Starts run `run` of `app/job` now: attempt 1, pending.
+async fn start_run_as(
+    v: &Voter<'_>,
+    app: &str,
+    job: &str,
+    run: JobRunId,
+    key: Option<IdempotencyKey>,
+) -> crate::Result<(String, String)> {
     let response = v
         .raft
         .propose(
@@ -2062,32 +2106,33 @@ async fn push_metric(ctx: &ApiContext, v: &Voter<'_>, app: &str, pod: &str, r: &
     if !b.value.is_finite() || b.name.is_empty() || b.name.len() > 128 {
         return Err(Error::invalid("metric needs a name and a finite value").into());
     }
-    match v.raft.leader() {
-        Some(l) if l.is_self => {
-            let mut m = ctx
-                .metrics
-                .lock()
-                .map_err(|_| Error::internal("metrics lock poisoned"))?;
-            m.custom.insert(
-                (app.to_string(), pod.to_string(), b.name),
-                (b.value, now_ms()),
-            );
-            ok(&json!({"type": "done"}))
-        }
-        // The autoscaler reads leader memory: relay to the leader.
-        Some(l) => Ok(forward_to(
-            ctx,
-            v.cluster,
-            l.addr,
-            &r.method,
-            &r.path,
-            &r.headers,
-            r.body.clone(),
-        )
-        .await?),
-        None => Err(Error::unavailable("no leader").into()),
+    if v.raft.leader().is_none() {
+        return Err(Error::unavailable("no leader").into());
     }
+    // COR-127: every voter's metrics hold every push, and so does whichever voter leads
+    // next (its autoscaler reads its own memory). The receiving voter stamps the push time,
+    // keeps it, and hands it to every other voter (memory only, no log entry). The answer
+    // waits a bounded time for that, so a read right after the push finds it on any
+    // reachable voter; a slower voter still gets it in the background.
+    let metric = crate::scaling::CustomMetric {
+        app: app.to_string(),
+        pod: pod.to_string(),
+        name: b.name,
+        value: b.value,
+        at: now_ms(),
+    };
+    ctx.metrics
+        .lock()
+        .map_err(|_| Error::internal("metrics lock poisoned"))?
+        .record_custom(metric.clone());
+    let raft = v.raft.clone();
+    let share = tokio::spawn(async move { raft.share_metric(&metric).await });
+    let _ = tokio::time::timeout(SHARE_METRIC_WAIT, share).await;
+    ok(&json!({"type": "done"}))
 }
+
+/// How long a custom metric push waits for the other voters to hold it before answering.
+const SHARE_METRIC_WAIT: std::time::Duration = std::time::Duration::from_secs(2);
 
 /// `…/instances/{n}:restart` and `:drain`: commits a stop intent on the allocation
 /// (rule "Release"); the scheduler places the ordinal again once the machine confirmed.
@@ -2140,8 +2185,43 @@ async fn child_list(
     let v = voter(&ctx)?;
     let paging = pagination(&ctx, &v, &r, ("resource", kind.as_str(), &app))?;
     let page = v.state.resources(kind, Some(&app), &paging.request)?;
-    let items: Vec<Value> = page.items.iter().map(row_json).collect();
+    let items = page
+        .items
+        .iter()
+        .map(|row| child_json(&v, row))
+        .collect::<crate::Result<Vec<Value>>>()?;
     page_response(&paging, items, page.next_page_token)
+}
+
+/// `GET /v1/volumes`: every committed volume of every app, in `app/name` order, also the
+/// retained volumes of deleted apps, each with its `app` and `homes` as in an app's list.
+async fn volumes_list(State(ctx): State<ApiContext>, r: Req) -> ApiResult {
+    let v = voter(&ctx)?;
+    let paging = pagination(&ctx, &v, &r, ("volumes", "all"))?;
+    let page = v.state.resources(Kind::Volume, None, &paging.request)?;
+    let items = page
+        .items
+        .iter()
+        .map(|row| child_json(&v, row))
+        .collect::<crate::Result<Vec<Value>>>()?;
+    page_response(&paging, items, page.next_page_token)
+}
+
+/// A child resource as the API shows it. A volume also lists `homes`: the machine that
+/// holds each instance's pod-scoped `local` data. A retained volume that outlived its app
+/// is found with its home machine and reclaimed with an explicit delete.
+fn child_json(v: &Voter<'_>, row: &ResourceRow) -> crate::Result<Value> {
+    let mut out = row_json(row);
+    if row.kind == Kind::Volume {
+        let homes: Vec<Value> = v
+            .state
+            .volume_homes_of(row.app.as_deref().unwrap_or(""), &row.name)?
+            .into_iter()
+            .map(|(instance, machine)| json!({ "instance": instance, "machine": machine }))
+            .collect();
+        out["homes"] = json!(homes);
+    }
+    Ok(out)
 }
 
 async fn child_get(
@@ -2162,6 +2242,13 @@ async fn child_get(
     }
     let row =
         row.ok_or_else(|| Error::not_found(format!("{} {app}/{name} not found", kind.as_str())))?;
+    if kind == Kind::Volume {
+        let mut resp = ok(&child_json(&v, &row)?)?;
+        if let Ok(etag) = HeaderValue::from_str(&format!("\"{}\"", row.version)) {
+            resp.headers_mut().insert(header::ETAG, etag);
+        }
+        return Ok(resp);
+    }
     row_response(&row)
 }
 
@@ -2348,7 +2435,10 @@ async fn child_action(
                 .ok_or_else(|| Error::not_found(format!("cron {app}/{name} not found")))?;
             let cron: Cron = serde_json::from_value(row.spec)
                 .map_err(|e| Error::internal(format!("stored cron: {e}")))?;
-            let (run, job) = start_run(&v, &app, &cron.job, key).await?;
+            // COR-101: an ordinary run of the cron's job (no occurrence, the schedule is
+            // untouched) whose id ties it to the cron, so `history` lists it.
+            let run = crate::state::manual_run_id(&format!("{app}/{name}"));
+            let (run, job) = start_run_as(&v, &app, &cron.job, run, key).await?;
             return ok(&json!({"id": run, "job": job, "state": "pending"}));
         }
         (Kind::Job, "run") => {
@@ -2383,7 +2473,7 @@ async fn child_action(
                 size: String,
             }
             let b: ResizeBody = r.json()?;
-            parse_bytes(&b.size)?;
+            let size = parse_bytes(&b.size)?;
             let row = v
                 .state
                 .resource(Kind::Volume, Some(&app), name)?
@@ -2392,6 +2482,9 @@ async fn child_action(
             if let Some(o) = spec.as_object_mut() {
                 o.insert("size".into(), Value::String(b.size));
             }
+            let volume: Volume = serde_json::from_value(spec.clone())
+                .map_err(|e| Error::internal(format!("volume {app}/{name}: {e}")))?;
+            volume_fits(&ctx, &v, &app, name, &volume, size).await?;
             Command::PutResource {
                 kind,
                 app: Some(app),
@@ -2407,6 +2500,219 @@ async fn child_action(
         }
     };
     ok(&propose(&v, cmd, key).await?)
+}
+
+/// EDGE-024: a resize larger than the disk of a machine that stores the volume is refused
+/// with `conflict`. A volume no machine stores yet must fit on some joined machine. A machine
+/// that could not measure its disk (0 bytes) does not bound the size.
+fn resize_fits(v: &Voter<'_>, app: &str, name: &str, size: u64) -> crate::Result<()> {
+    let stores = v.state.volume_machines(app, name)?;
+    let (machines, every) = if stores.is_empty() {
+        let joined = v.state.all_machines()?.into_iter().filter(|m| m.joined);
+        (joined.collect::<Vec<_>>(), false)
+    } else {
+        (stores, true)
+    };
+    let disk = |m: &MachineRecord| m.info.allocatable.disk_bytes;
+    let measured: Vec<&MachineRecord> = machines.iter().filter(|m| disk(m) > 0).collect();
+    if measured.is_empty() {
+        return Ok(());
+    }
+    let too_small: Vec<String> = measured
+        .iter()
+        .filter(|m| disk(m) < size)
+        .map(|m| format!("machine {} ({} bytes of disk)", m.id, disk(m)))
+        .collect();
+    let refused = if every {
+        !too_small.is_empty()
+    } else {
+        too_small.len() == measured.len()
+    };
+    if refused {
+        return Err(Error::conflict(format!(
+            "volume {app}/{name}: {size} bytes do not fit on {}",
+            too_small.join(", ")
+        )));
+    }
+    Ok(())
+}
+
+/// EDGE-024: asks machine `m` what it holds of a `local` persistent volume and how much disk
+/// is free there. `None` when it cannot tell: an older daemon (no such route), a daemon that
+/// runs no workloads, or an unreachable machine.
+async fn measure_volume(
+    ctx: &ApiContext,
+    v: &Voter<'_>,
+    m: &MachineRecord,
+    app: &str,
+    name: &str,
+    scope: VolumeScope,
+) -> Option<crate::machine::volumes::VolumeUsage> {
+    if m.id == v.cluster.identity.machine && ctx.machine.is_some() {
+        return super::peer::local_volume_usage(ctx, app.into(), name.into(), scope)
+            .await
+            .ok();
+    }
+    if !m.joined || !m.reachable {
+        return None;
+    }
+    let scope = serde_json::to_value(scope).ok()?;
+    let path = format!(
+        "/peer/v1/volumes/usage?app={app}&name={name}&scope={}",
+        scope.as_str()?
+    );
+    let addr = m.info.advertise;
+    let req = Request::builder()
+        .method(Method::GET)
+        .uri(path)
+        .header(header::HOST, addr.to_string())
+        .body(http_body_util::Full::new(Bytes::new()))
+        .ok()?;
+    let tls = http::peer_tls(v.cluster, addr).ok()?;
+    let resp = http::send_from(
+        crate::api::client::listen_bind(ctx.cfg.listen),
+        addr,
+        Some(tls),
+        req,
+        std::time::Duration::from_secs(15),
+    )
+    .await
+    .ok()?;
+    if !resp.status().is_success() {
+        return None;
+    }
+    use http_body_util::BodyExt;
+    let body = http_body_util::Limited::new(resp.into_body(), 64 * 1024)
+        .collect()
+        .await
+        .ok()?
+        .to_bytes();
+    serde_json::from_slice(&body).ok()
+}
+
+/// EDGE-024: a resize of a `local` persistent volume is refused with `conflict` when the size
+/// is below the bytes a copy already holds, or when the copies on a machine would need more
+/// than that machine's current free disk. Each machine is asked at the time of the request:
+/// the homes of a pod-scoped volume, else every joined machine (an app-scoped volume scaled
+/// to 0 keeps its data where it ran). A storing machine that cannot answer is bounded by its
+/// allocatable disk only. Other volumes keep the allocatable bound of [`resize_fits`].
+async fn volume_fits(
+    ctx: &ApiContext,
+    v: &Voter<'_>,
+    app: &str,
+    name: &str,
+    volume: &Volume,
+    size: u64,
+) -> crate::Result<()> {
+    if volume.kind != VolumeType::Persistent || volume.driver.name != "local" {
+        return resize_fits(v, app, name, size);
+    }
+    let stores = v.state.volume_machines(app, name)?;
+    let stored: std::collections::BTreeSet<MachineId> = stores.iter().map(|m| m.id).collect();
+    let candidates = if volume.scope == VolumeScope::Pod && !stores.is_empty() {
+        stores
+    } else {
+        v.state
+            .all_machines()?
+            .into_iter()
+            .filter(|m| m.joined || stored.contains(&m.id))
+            .collect()
+    };
+    // Asked 32 machines at a time.
+    let mut measured = Vec::with_capacity(candidates.len());
+    for chunk in candidates.chunks(32) {
+        let mut asks = Vec::with_capacity(chunk.len());
+        for m in chunk {
+            asks.push(measure_volume(ctx, v, m, app, name, volume.scope));
+        }
+        let answers = futures_util::future::join_all(asks).await;
+        measured.extend(chunk.iter().zip(answers));
+    }
+    let mut problems = Vec::new();
+    let mut holders = 0usize;
+    for (m, usage) in &measured {
+        match usage {
+            Some(u) if u.present => {
+                holders += 1;
+                if size < u.largest_bytes {
+                    problems.push(format!(
+                        "machine {} holds {} bytes of it, more than {size}",
+                        m.id, u.largest_bytes
+                    ));
+                } else if let Some(free) = u.free_bytes {
+                    let need = (u128::from(size) * u128::from(u.copies.max(1)))
+                        .saturating_sub(u128::from(u.total_bytes));
+                    if need > u128::from(free) {
+                        problems.push(format!(
+                            "machine {} needs {need} more bytes for it but has {free} bytes free",
+                            m.id
+                        ));
+                    }
+                }
+            }
+            Some(_) => {}
+            None if stored.contains(&m.id) => {
+                holders += 1;
+                let disk = m.info.allocatable.disk_bytes;
+                if disk > 0 && disk < size {
+                    problems.push(format!("machine {} has {disk} bytes of disk", m.id));
+                }
+            }
+            None => {}
+        }
+    }
+    if holders == 0 {
+        let bounds: Vec<u64> = measured
+            .iter()
+            .filter_map(|(m, u)| match u {
+                Some(u) => u.free_bytes,
+                None => Some(m.info.allocatable.disk_bytes).filter(|d| *d > 0),
+            })
+            .collect();
+        if !bounds.is_empty() && bounds.iter().all(|b| *b < size) {
+            problems.push(format!(
+                "no machine has that much free disk (at most {} bytes)",
+                bounds.iter().max().copied().unwrap_or(0)
+            ));
+        }
+    }
+    if problems.is_empty() {
+        Ok(())
+    } else {
+        Err(Error::conflict(format!(
+            "volume {}{name}: a size of {size} bytes does not fit: {}",
+            if app.is_empty() {
+                String::new()
+            } else {
+                format!("{app}/")
+            },
+            problems.join("; ")
+        )))
+    }
+}
+
+/// EDGE-005: a leave that would take the cluster's last voter is refused. A forced leave
+/// removes the machine at once, so no remaining voter could commit it; a plain leave of the
+/// only voter is refused unless another enrolled machine can be promoted first.
+fn guard_last_voter(v: &Voter<'_>, id: MachineId, force: bool) -> crate::Result<()> {
+    if v.raft.membership().voters.as_slice() != [id] {
+        return Ok(());
+    }
+    let successor = !force
+        && v.state.all_machines()?.iter().any(|m| {
+            m.id != id
+                && m.joined
+                && matches!(
+                    m.state,
+                    OperationalState::Active | OperationalState::Cordoned
+                )
+        });
+    if successor {
+        return Ok(());
+    }
+    Err(Error::conflict(format!(
+        "machine {id} is the only voter: the cluster would lose its last voter"
+    )))
 }
 
 /// `pod.rollback(revision=None)`: the pod's spec from `revision`, or from the newest earlier
@@ -2525,11 +2831,18 @@ async fn child_sub(
             let paging = pagination(&ctx, &v, &r, ("cron_history", &app, &name))?;
             let p = v
                 .state
-                .cron_occurrences(&format!("{app}/{name}"), &paging.request)?;
+                .cron_history(&format!("{app}/{name}"), &paging.request)?;
             let items: Vec<Value> = p
                 .items
                 .iter()
-                .map(|(at, run)| json!({"scheduled_at": at, "run": run, "skipped": run.is_none()}))
+                .map(|(at, run, manual)| {
+                    if *manual {
+                        // A manual run: `scheduled_at` is when it was started.
+                        json!({"scheduled_at": at, "run": run, "skipped": false, "manual": true})
+                    } else {
+                        json!({"scheduled_at": at, "run": run, "skipped": run.is_none()})
+                    }
+                })
                 .collect();
             page_response(&paging, items, p.next_page_token)
         }
@@ -2543,8 +2856,9 @@ async fn child_sub(
     }
 }
 
-/// Instances of a pod: allocated ones with their committed status, plus `Pending` for each
-/// desired ordinal without an allocation.
+/// Instances of a pod: allocated ones with their committed status, plus, for each desired
+/// ordinal without an allocation, `Stopped` while the pod or its app is stopped (`:stop`
+/// keeps the replica count) and `Pending` otherwise.
 fn instances(
     state: &StateReader,
     app: &str,
@@ -2568,7 +2882,8 @@ fn instances(
         })
         .transpose()?;
     let limit = page.limit.unwrap_or(100) as usize;
-    let (spec, mut allocs) = state.pod_instances(app, pod)?;
+    let (spec, stopped, mut allocs) = state.pod_instances(app, pod)?;
+    let unallocated = if stopped { "Stopped" } else { "Pending" };
     let replicas = spec
         .spec
         .get("replicas")
@@ -2600,7 +2915,7 @@ fn instances(
             let id = InstanceId::new(app, pod, ordinal);
             out.push(json!({
                 "instance": id, "id": id, "name": id.name(), "machine_id": null, "cell": null, "ip": null,
-                "status": "Pending", "generation": generation, "image_digest": null,
+                "status": unallocated, "generation": generation, "image_digest": null,
             }));
             continue;
         };
@@ -2611,6 +2926,12 @@ fn instances(
             "Stopping"
         } else {
             match a.status {
+                // `apply` commits `Starting` as `scheduled` (machine/health.rs reports it when
+                // the readiness check fails `retries` times, or on a restart), and a status
+                // change is the only write that moves `changed_at` of an active row past
+                // `allocated_at`: back at `scheduled` after that, the machine runs the
+                // container and it is not Ready (COR-054).
+                CommittedStatus::Scheduled if a.changed_at > a.allocated_at => "Starting",
                 CommittedStatus::Scheduled => "Scheduled",
                 CommittedStatus::Ready => "Ready",
                 CommittedStatus::Failed => "Failed",
@@ -2897,6 +3218,7 @@ async fn machine_action(
             let b = r.json_or_empty()?;
             let force =
                 b.get("force").and_then(Value::as_bool).unwrap_or(false) || flag(&r.q, "force");
+            guard_last_voter(&v, id, force)?;
             if force {
                 Command::RemoveMachine { id, force: true }
             } else {
@@ -2948,6 +3270,7 @@ async fn machine_delete(
 ) -> ApiResult {
     let v = voter(&ctx)?;
     let id: MachineId = id.parse()?;
+    guard_last_voter(&v, id, flag(&r.q, "force"))?;
     let cmd = if flag(&r.q, "force") {
         Command::RemoveMachine { id, force: true }
     } else {
@@ -2992,8 +3315,14 @@ async fn secret_write(ctx: &ApiContext, path_name: Option<&str>, r: &Req) -> Api
         r.key()?,
     )
     .await?;
-    let version = v.state.secret(&b.name)?.map(|s| s.version);
-    ok(&json!({"name": b.name, "version": version, "result": out}))
+    // CON-019: the version this request committed, never a later rotation's read after the
+    // proposal. A replay's retained answer is `done` without a version (apply.rs), so it
+    // reads the stored one. The `result` stays `done` either way.
+    let version = match out.get("type").and_then(Value::as_str) {
+        Some("secret_version") => out.get("version").and_then(Value::as_u64),
+        _ => v.state.secret(&b.name)?.map(|s| s.version),
+    };
+    ok(&json!({"name": b.name, "version": version, "result": {"type": "done"}}))
 }
 
 async fn secrets_create(State(ctx): State<ApiContext>, r: Req) -> ApiResult {
@@ -3232,6 +3561,13 @@ async fn write_value(
 ) -> ApiResult {
     let v = voter(ctx)?;
     let (name, spec) = validate_spec(kind, None, path_name, body)?;
+    admit_rows(
+        ctx,
+        &v,
+        &crate::state::put_rows(kind, None, &name, &spec)?,
+        false,
+    )
+    .await?;
     let expected_version = resource_write_guard(kind, path_name, r)?;
     let out = propose(
         &v,
@@ -3455,23 +3791,101 @@ async fn local_status(State(ctx): State<ApiContext>, _r: Req) -> ApiResult {
         None => json!({"initialised": false, "version": crate::VERSION}),
         Some(c) => {
             let leader = c.raft.as_ref().and_then(|r| r.leader());
+            // FT-036: answered from this daemon's memory only, never through the log or
+            // another machine. `view_age_ms`: time since a voter last answered this
+            // machine's view poll.
+            let role = match &c.raft {
+                Some(raft) => {
+                    let m = raft.membership();
+                    if m.voters.contains(&raft.me()) {
+                        "voter"
+                    } else if m.learners.contains(&raft.me()) {
+                        "standby"
+                    } else {
+                        "member"
+                    }
+                }
+                None => "member",
+            };
+            // FT-036: the last leader this machine knew of, on every call: its own Raft's
+            // now, else the one its cached view names, else the last one recorded (a view a
+            // leaderless voter builds names none).
+            use crate::machine::view::KnownLeader;
+            if let Some(l) = &leader {
+                c.view.note_leader(
+                    &ctx.local,
+                    KnownLeader {
+                        id: Some(l.id),
+                        addr: json!(l.addr),
+                    },
+                );
+            }
+            let known = c.view.last_leader();
+            let known_id = known.as_ref().and_then(|k| {
+                k.id.or_else(|| {
+                    let addr: std::net::SocketAddr = k.addr.as_str()?.parse().ok()?;
+                    leader_at(c, addr)
+                })
+            });
             json!({
                 "initialised": true,
                 "version": crate::VERSION,
                 "machine": c.identity.machine,
                 "cluster_id": c.identity.cluster,
                 "voter": c.group_state().is_some(),
-                "leader": leader.map(|l| l.id),
+                "role": role,
+                "leader": leader.as_ref().map(|l| l.id).or(known_id),
+                "leader_addr": leader
+                    .as_ref()
+                    .map(|l| json!(l.addr))
+                    .or_else(|| known.map(|k| k.addr)),
                 "view_cursor": c.view.current().map(|v| v.cursor),
+                "view_age_ms": c.view.age_ms(),
             })
         }
     };
     ok(&body)
 }
 
+/// The machine advertising `addr`, for a last known leader recorded without its id: a Raft
+/// member's address or this machine's own. (A peer route carries a host IP only, which
+/// several machines may share, so it names no leader.)
+fn leader_at(c: &crate::NodeCluster, addr: std::net::SocketAddr) -> Option<MachineId> {
+    if let Some(raft) = &c.raft {
+        let m = raft.membership();
+        if let Some(id) = m
+            .voters
+            .iter()
+            .chain(m.learners.iter())
+            .find(|id| raft.node_addr(**id) == Some(addr))
+        {
+            return Some(*id);
+        }
+    }
+    let view = c.view.current()?;
+    (view.record.info.advertise == addr).then_some(view.record.id)
+}
+
+/// EDGE-003: the cluster this daemon is enrolled in, by name when known, always by id.
+fn enrolled_cluster(c: &crate::NodeCluster) -> String {
+    let name = c
+        .group_state()
+        .and_then(|s| s.settings().ok().flatten())
+        .map(|s| s.name)
+        .or_else(|| c.view.current().map(|v| v.settings.name.clone()));
+    match name {
+        Some(n) => format!("cluster {n:?} (id {})", c.identity.cluster),
+        None => format!("cluster {}", c.identity.cluster),
+    }
+}
+
 async fn local_init(State(ctx): State<ApiContext>, r: Req) -> ApiResult {
-    if ctx.cluster.is_some() {
-        return Err(Error::conflict("this daemon is already initialised").into());
+    if let Some(c) = &ctx.cluster {
+        return Err(Error::conflict(format!(
+            "this machine already belongs to {}; nca init does not start another cluster here",
+            enrolled_cluster(c)
+        ))
+        .into());
     }
     let enrol = ctx
         .enrol
@@ -3482,8 +3896,12 @@ async fn local_init(State(ctx): State<ApiContext>, r: Req) -> ApiResult {
 }
 
 async fn local_join(State(ctx): State<ApiContext>, r: Req) -> ApiResult {
-    if ctx.cluster.is_some() {
-        return Err(Error::conflict("this daemon is already enrolled").into());
+    if let Some(c) = &ctx.cluster {
+        return Err(Error::conflict(format!(
+            "this machine is already enrolled in {}",
+            enrolled_cluster(c)
+        ))
+        .into());
     }
     let enrol = ctx
         .enrol

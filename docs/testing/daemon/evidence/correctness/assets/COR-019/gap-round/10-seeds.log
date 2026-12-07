@@ -1,0 +1,11 @@
+COR-019 seed=0 violations=0 stop_s=600.9 second_attempt_s=600.9 second_on_node=Some(0) removed_s=600.9
+COR-019 seed=1 violations=0 stop_s=601.6 second_attempt_s=601.6 second_on_node=Some(0) removed_s=601.6
+COR-019 seed=2 violations=0 stop_s=601.2 second_attempt_s=601.2 second_on_node=Some(0) removed_s=601.2
+COR-019 seed=3 violations=0 stop_s=600.9 second_attempt_s=600.9 second_on_node=Some(0) removed_s=600.9
+COR-019 seed=4 violations=0 stop_s=601.0 second_attempt_s=601.0 second_on_node=Some(0) removed_s=601.0
+COR-019 seed=5 violations=0 stop_s=600.3 second_attempt_s=601.3 second_on_node=Some(0) removed_s=600.3
+COR-019 seed=6 violations=0 stop_s=601.1 second_attempt_s=601.1 second_on_node=Some(0) removed_s=601.1
+COR-019 seed=7 violations=0 stop_s=600.6 second_attempt_s=600.6 second_on_node=Some(0) removed_s=600.6
+COR-019 seed=8 violations=0 stop_s=601.1 second_attempt_s=601.1 second_on_node=Some(0) removed_s=601.1
+COR-019 seed=9 violations=0 stop_s=600.7 second_attempt_s=600.7 second_on_node=Some(0) removed_s=600.7
+COR-019 TOTAL seeds=10 clean_seeds=10 violations=0 wall_s=604

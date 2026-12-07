@@ -211,6 +211,7 @@ fn matched_operation(template: &str, seg: &[&str], method: &Method) -> Option<Op
             _ => None,
         },
         ("/v1/machines", ["machines"], _) if access == Read => basic(Machines),
+        ("/v1/volumes", ["volumes"], _) if access == Read => basic(Volumes),
         ("/v1/machines/{id}", ["machines", id], _) => match *method {
             Method::GET | Method::HEAD if name(id) => basic(Machines),
             Method::POST

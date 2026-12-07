@@ -8,6 +8,10 @@
 
 from __future__ import annotations
 
+import calendar
+import contextvars
+import datetime
+import functools
 import json
 import math
 from dataclasses import dataclass, field
@@ -49,6 +53,11 @@ __all__ = [
 T = TypeVar("T")
 P = ParamSpec("P")
 Command = Union[str, List[str], None]
+
+
+# Set while ``Blueprint.from_dict`` decodes: value checks of the specs wait for ``validate()``,
+# which reports every problem with its field path.
+_LENIENT: contextvars.ContextVar[bool] = contextvars.ContextVar("nca_lenient_decode", default=False)
 
 
 def _validate_decoded_spec(read: Callable[P, T]) -> Callable[P, T]:
@@ -172,6 +181,8 @@ class Capacity:
     disk: Optional[str] = None
 
     def __post_init__(self) -> None:
+        if _LENIENT.get():
+            return
         _cpu(self.cpu)
         _check_unit(self.memory, parse_size, "memory", optional=True)
         _check_unit(self.disk, parse_size, "disk", optional=True)
@@ -197,6 +208,8 @@ class Resources:
     limits: Optional[Capacity] = None
 
     def __post_init__(self) -> None:
+        if _LENIENT.get():
+            return
         _cpu(self.cpu)
         _check_unit(self.memory, parse_size, "memory", optional=True)
         _check_unit(self.disk, parse_size, "disk", optional=True)
@@ -240,6 +253,8 @@ class HealthCheck:
     retries: int = 3
 
     def __post_init__(self) -> None:
+        if _LENIENT.get():
+            return
         _check_unit(self.interval, parse_duration, "health interval", optional=False)
         _check_unit(self.timeout, parse_duration, "health timeout", optional=False)
 
@@ -294,6 +309,8 @@ class Lifecycle:
     drain_timeout: str = "10m"
 
     def __post_init__(self) -> None:
+        if _LENIENT.get():
+            return
         _check_unit(self.grace_period, parse_duration, "grace_period", optional=False)
         _check_unit(self.drain_timeout, parse_duration, "drain_timeout", optional=False)
 
@@ -438,6 +455,8 @@ class Volume:
     app: Optional[str] = None  # set on top-level blueprint volumes only
 
     def __post_init__(self) -> None:
+        if _LENIENT.get():
+            return
         _check_unit(self.size, parse_size, "volume size", optional=True)
 
     def to_dict(self) -> Dict[str, Any]:
@@ -970,20 +989,32 @@ class Blueprint:
     @classmethod
     @_validate_decoded_spec
     def from_dict(cls, data: Dict[str, Any]) -> "Blueprint":
+        """Reads blueprint JSON. Unknown fields and values of the wrong JSON type are refused
+        here, every one named by its field path; value problems (units, ranges, references)
+        are left to :meth:`validate`, which reports them all together."""
         if not isinstance(data, dict):
             raise ValidationError("a blueprint is a JSON object")
-        known = {name for name, _ in _BP_FIELDS}
-        unknown = sorted(k for k in data if k not in known)
-        if unknown:
-            raise ValidationError(f"unknown blueprint field(s): {', '.join(unknown)}")
+        problems: List[str] = []
+        _shape("Blueprint", data, "", problems)
+        if problems:
+            raise ValidationError(_problems_message(problems), errors=problems)
+        return cls._decode(data)
+
+    @classmethod
+    def _decode(cls, data: Dict[str, Any]) -> "Blueprint":
+        token = _LENIENT.set(True)
         try:
             return cls(**{name: _list(data.get(name), kind.from_dict) for name, kind in _BP_FIELDS})
         except (TypeError, ValueError, AttributeError) as e:
             raise ValidationError(f"bad blueprint: {e}") from None
+        finally:
+            _LENIENT.reset(token)
 
     @classmethod
+    @_validate_decoded_spec
     def _from_response(cls, data: Dict[str, Any]) -> "Blueprint":
-        return cls.from_dict({name: data[name] for name, _ in _BP_FIELDS if name in data})
+        # A newer server may send fields this SDK does not know: read what it knows.
+        return cls._decode({name: data[name] for name, _ in _BP_FIELDS if name in data})
 
     @classmethod
     def load(cls, path: str) -> "Blueprint":
@@ -1016,8 +1047,276 @@ class Blueprint:
         except (AttributeError, TypeError, ValueError, OverflowError):
             raise ValidationError("invalid blueprint fields") from None
         if errors:
-            head = errors[0] if len(errors) == 1 else f"{len(errors)} problems: " + "; ".join(errors)
-            raise ValidationError(head, errors=errors)
+            raise ValidationError(_problems_message(errors), errors=errors)
+
+
+def _problems_message(errors: List[str]) -> str:
+    return errors[0] if len(errors) == 1 else f"{len(errors)} problems: " + "; ".join(errors)
+
+
+def _at(path: str, key: str) -> str:
+    return f"{path}.{key}" if path else key
+
+
+# The JSON shape of each spec, as the daemon's ``types.rs`` reads it: the fields it knows and
+# their JSON types. ``null`` is accepted for every field (the SDK reads it as the default).
+_STR, _U32, _U16, _NUM, _BOOL, _ANY = "string", "u32", "u16", "number", "bool", "any"
+_STRS, _PORTS, _STRMAP = ("list", _STR), ("list", _U16), "strmap"
+
+
+def _of(kind: str) -> Tuple[str, str]:
+    return ("obj", kind)
+
+
+def _many(kind: str) -> Tuple[str, Tuple[str, str]]:
+    return ("list", ("obj", kind))
+
+
+_CAPACITY = {"cpu": _NUM, "memory": _STR, "gpu": _U32, "disk": _STR}
+_SHAPES: Dict[str, Dict[str, Any]] = {
+    "Blueprint": {name: _many(kind.__name__) for name, kind in _BP_FIELDS},
+    "Cell": {"name": _STR, "labels": _STRMAP},
+    "App": {"name": _STR, "pods": _many("Pod"), "volumes": _many("Volume"),
+            "connections": _many("Connection"), "routes": _many("Route"), "jobs": _many("Job"),
+            "crons": _many("Cron"), "env": _STRMAP, "secrets": _STRMAP, "placement": _of("Placement"),
+            "resources": _of("Capacity"), "stopped": _BOOL},
+    "Pod": {"name": _STR, "image": _STR, "replicas": _U32, "resources": _of("Resources"),
+            "placement": _of("Placement"), "command": _STRS, "args": _STRS, "env": _STRMAP,
+            "ports": _PORTS, "mounts": _many("Mount"), "depends_on": _STRS,
+            "startup": _of("HealthCheck"), "readiness": _of("HealthCheck"),
+            "liveness": _of("HealthCheck"), "lifecycle": _of("Lifecycle"),
+            "autoscaling": _of("Autoscaling"), "stopped": _BOOL},
+    "Capacity": dict(_CAPACITY),
+    "Resources": dict(_CAPACITY, requests=_of("Capacity"), limits=_of("Capacity")),
+    "Placement": {"isolation": _STR, "strategy": _STR, "distinct_machines": _BOOL, "cells": _STRS,
+                  "selector": _of("MachineSelector")},
+    "MachineSelector": {"labels": _STRMAP, "architecture": _STR},
+    "Lifecycle": {"on_start": _STRS, "on_drain": _STRS, "on_stop": _STRS, "grace_period": _STR,
+                  "drain_timeout": _STR},
+    "Autoscaling": {"min_replicas": _U32, "max_replicas": _U32, "metrics": _many("Metric"),
+                    "cooldown": _STR, "idle_timeout": _STR, "paused": _BOOL},
+    "Volume": {"name": _STR, "app": _STR, "type": _STR, "scope": _STR, "size": _STR,
+               "driver": _of("StorageDriver"), "retain": _BOOL},
+    "Mount": {"volume": _STR, "path": _STR, "read_only": _BOOL},
+    "Connection": {"name": _STR, "source": _STR, "target": _STR, "ports": _PORTS, "protocol": _STR,
+                   "bidirectional": _BOOL},
+    "Route": {"name": _STR, "app": _STR, "domain": _STR, "target": _STR, "https": "https", "path": _STR},
+    "Job": {"name": _STR, "app": _STR, "image": _STR, "command": _STRS, "args": _STRS, "env": _STRMAP,
+            "resources": _of("Resources"), "mounts": _many("Mount"), "retries": _U32, "timeout": _STR},
+    "Cron": {"name": _STR, "app": _STR, "schedule": _STR, "job": _STR, "timezone": _STR,
+             "concurrency": _STR},
+    "Registry": {"name": _STR, "url": _STR, "auth": _ANY},
+    "Webhook": {"name": _STR, "url": _STR, "events": _STRS, "secret": _ANY, "scope": _STR},
+    "MachineAutoscaling": {"name": _STR, "cell": _STR, "min_machines": _U32, "max_machines": _U32,
+                           "idle_timeout": _STR, "on_expand": _of("Webhook"), "on_shrink": _of("Webhook"),
+                           "paused": _BOOL},
+}
+# Fields that depend on a tag: a health check by its type, a metric by its type.
+_PROBE_FIELDS = {"http": {"path": _STR, "port": _U16}, "tcp": {"port": _U16}, "exec": {"command": _STRS}}
+_PROBE_BASE = {"type": _STR, "interval": _STR, "timeout": _STR, "retries": _U32}
+_METRIC_FIELDS = {"cpu": {}, "memory": {}, "custom": {"name": _STR}}
+_METRIC_BASE = {"type": _STR, "target": _NUM}
+
+
+def _type_problem(kind: Any, value: Any) -> Optional[str]:
+    if value is None or kind == _ANY:
+        return None
+    integer = isinstance(value, int) and not isinstance(value, bool)
+    if kind == _STR:
+        ok = isinstance(value, str)
+    elif kind == _BOOL:
+        ok = isinstance(value, bool)
+    elif kind == _NUM:
+        ok = integer or isinstance(value, float)
+    elif kind == _U32:
+        if integer and not 0 <= value <= 2**32 - 1:
+            return f"{value} is out of range (0 to {2**32 - 1})"
+        ok = integer
+    elif kind == _U16:
+        if integer and not 0 <= value <= 65535:
+            return f"{value} is out of range (0 to 65535)"
+        ok = integer
+    elif kind == "https":
+        ok = isinstance(value, (bool, str))
+    elif kind == _STRMAP:
+        ok = isinstance(value, dict)
+    elif isinstance(kind, tuple) and kind[0] == "list":
+        ok = isinstance(value, list)
+    elif isinstance(kind, tuple) and kind[0] == "obj":
+        ok = isinstance(value, dict)
+    else:
+        ok = True
+    if ok:
+        return None
+    expected = {_STR: "a string", _BOOL: "a boolean", _NUM: "a number", _U32: "a non-negative integer",
+                _U16: "an integer port", "https": "a boolean or a string", _STRMAP: "an object of strings"}
+    what = expected.get(kind) if isinstance(kind, str) else ("a list" if kind[0] == "list" else "an object")
+    return f"expected {what}, got {type(value).__name__}"
+
+
+def _shape(kind_name: str, data: Dict[str, Any], path: str, out: List[str]) -> None:
+    """Appends every unknown field and wrong JSON type under ``data`` to ``out``."""
+    if kind_name == "HealthCheck":
+        tag = data.get("type")
+        extra = _PROBE_FIELDS.get(tag) if isinstance(tag, str) else None
+        fields = dict(_PROBE_BASE, **(extra if extra is not None else
+                                      {k: v for x in _PROBE_FIELDS.values() for k, v in x.items()}))
+    elif kind_name == "Metric":
+        tag = data.get("type")
+        extra = _METRIC_FIELDS.get(tag) if isinstance(tag, str) else None
+        fields = dict(_METRIC_BASE, **(extra if extra is not None else {"name": _STR}))
+    elif kind_name == "StorageDriver":
+        fields = {k: _STR for k in data}
+    else:
+        fields = _SHAPES[kind_name]
+    for key, value in data.items():
+        at = _at(path, str(key))
+        if key not in fields:
+            out.append(f"{at}: unknown field")
+            continue
+        _value_shape(fields[key], value, at, out)
+
+
+def _value_shape(kind: Any, value: Any, at: str, out: List[str]) -> None:
+    problem = _type_problem(kind, value)
+    if problem is not None:
+        out.append(f"{at}: {problem}")
+        return
+    if value is None:
+        return
+    if kind == _STRMAP:
+        for k, v in value.items():
+            if v is not None and not isinstance(v, str):
+                out.append(f"{at}.{k}: expected a string, got {type(v).__name__}")
+    elif isinstance(kind, tuple) and kind[0] == "list":
+        for i, item in enumerate(value):
+            if item is None:
+                out.append(f"{at}[{i}]: expected a value, got null")
+            else:
+                _value_shape(kind[1], item, f"{at}[{i}]", out)
+    elif isinstance(kind, tuple) and kind[0] == "obj":
+        _shape(kind[1], value, at, out)
+
+
+# ── cron schedules, as the daemon reads them (the ``cron`` crate, 5, 6 or 7 fields) ──
+
+_MONTHS = {m: i for i, m in enumerate(
+    ("JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"), 1)}
+_DAYS = {d: i for i, d in enumerate(("SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"), 1)}
+_CRON_YEARS = (1970, 2100)
+
+
+def _crontab_dow(text: str) -> Optional[str]:
+    """Classic crontab day of week (0-7, 0 and 7 Sunday) to the cron crate's (1-7, 1 Sunday)."""
+    def day(t: str) -> Tuple[bool, Optional[int]]:
+        if t and t.isascii() and t.isdigit():
+            n = int(t)
+            return (n <= 7, n % 7 + 1)
+        return (True, None)
+
+    out: List[str] = []
+    for item in text.split(","):
+        base, slash, step = item.partition("/")
+        suffix = f"/{step}" if slash else ""
+        if base in ("*", "?"):
+            out.append(base + suffix)
+            continue
+        if "-" in base:
+            a, _, b = base.partition("-")
+            (ok_a, x), (ok_b, y) = day(a), day(b)
+            if not (ok_a and ok_b):
+                return None
+            if x is not None and y is not None:
+                if y < x:
+                    out += [f"{x}-7{suffix}", "1"]
+                else:
+                    out.append(f"{x}-{y}{suffix}")
+            elif x is None and y is None:
+                out.append(item)
+            else:
+                return None
+        else:
+            ok, x = day(base)
+            if not ok:
+                return None
+            out.append(item if x is None else f"{x}{suffix}")
+    return ",".join(out)
+
+
+def _cron_field(text: str, low: int, high: int, names: Dict[str, int]) -> Optional[Set[int]]:
+    def value(t: str) -> Optional[int]:
+        if t.isascii() and t.isdigit():
+            return int(t)
+        return names.get(t.upper())
+
+    out: Set[int] = set()
+    for item in text.split(","):
+        base, slash, step_text = item.partition("/")
+        step = 1
+        if slash:
+            if not (step_text.isascii() and step_text.isdigit()) or int(step_text) == 0:
+                return None
+            step = int(step_text)
+        if base in ("*", "?"):
+            first, last = low, high
+        elif "-" in base:
+            a, _, b = base.partition("-")
+            first, last = value(a), value(b)  # type: ignore[assignment]
+            if first is None or last is None or first > last:
+                return None
+        else:
+            first = value(base)  # type: ignore[assignment]
+            if first is None:
+                return None
+            last = high if slash else first
+        if not (low <= first <= high and low <= last <= high):
+            return None
+        out.update(range(first, last + 1, step))
+    return out
+
+
+def _cron_problem(schedule: Any, today: Optional[datetime.date] = None) -> Optional[str]:
+    """Why the daemon would refuse ``schedule``: not a cron expression, or it never occurs."""
+    if not isinstance(schedule, str):
+        return f"schedule {schedule!r} is not a cron expression"
+    fields = schedule.split()
+    if len(fields) == 5:
+        dow = _crontab_dow(fields[4])
+        if dow is None:
+            return f"schedule {schedule!r} is not a cron expression"
+        fields = ["0"] + fields[:4] + [dow]
+    if len(fields) not in (6, 7):
+        return f"schedule {schedule!r} is not a cron expression (5, 6 or 7 fields)"
+    limits = ((0, 59, {}), (0, 59, {}), (0, 23, {}), (1, 31, {}), (1, 12, _MONTHS), (1, 7, _DAYS),
+              (_CRON_YEARS[0], _CRON_YEARS[1], {}))
+    sets = [_cron_field(f, lo, hi, names) for f, (lo, hi, names) in zip(fields, limits)]
+    if any(x is None for x in sets):
+        return f"schedule {schedule!r} is not a cron expression"
+    years = sets[6] if len(sets) == 7 else set(range(*_CRON_YEARS)) | {_CRON_YEARS[1]}
+    today = today or datetime.datetime.now(datetime.timezone.utc).date()
+    days, months, weekdays = sorted(sets[3]), sorted(sets[4]), sets[5]  # type: ignore[arg-type]
+    for year in sorted(y for y in years if y >= today.year):  # type: ignore[union-attr]
+        for month in months:
+            if (year, month) < (today.year, today.month):
+                continue
+            last = calendar.monthrange(year, month)[1]
+            for day in days:
+                if day > last:
+                    break
+                date = datetime.date(year, month, day)
+                if date >= today and date.isoweekday() % 7 + 1 in weekdays:  # type: ignore[operator]
+                    return None
+    return f"schedule {schedule!r} never occurs"
+
+
+@functools.lru_cache(maxsize=1)
+def _time_zones() -> frozenset:
+    try:
+        import zoneinfo
+
+        return frozenset(zoneinfo.available_timezones())
+    except Exception:  # no time zone database: the server decides
+        return frozenset()
 
 
 # ── validation ──────────────────────────────────────────────────────────────────────────
@@ -1075,10 +1374,14 @@ def _wire_spec(spec: Any) -> Dict[str, Any]:
 
 
 class _Validator:
+    """Every problem a blueprint shows without the server, each named by its JSON field path
+    (``apps[0].pods[1].readiness.interval``) as the daemon names it."""
+
     def __init__(self, bp: Blueprint, complete: bool) -> None:
         self.bp = bp
         self.complete = complete
         self.errors: List[str] = []
+        self.claims: Dict[Tuple[str, str], str] = {}
 
     def err(self, where: str, msg: str) -> None:
         self.errors.append(f"{where}: {msg}")
@@ -1087,24 +1390,31 @@ class _Validator:
         if not is_valid_name(n):
             self.err(where, f"bad name {n!r} (lower-case letters, digits and '-', at most 63)")
 
-    def unique(self, where: str, names: Iterable[str]) -> None:
-        seen: Set[str] = set()
-        for n in names:
+    def unique(self, entries: Iterable[Tuple[str, Any]]) -> None:
+        seen: Dict[str, str] = {}
+        for path, x in entries:
+            n = getattr(x, "name", None)
+            if not isinstance(n, str):
+                continue
             if n in seen:
-                self.err(where, f"duplicate name {n!r}")
-            seen.add(n)
+                self.err(path + ".name", f"duplicate name {n!r} (also {seen[n]})")
+            else:
+                seen[n] = path
 
     def enum(self, where: str, what: str, v: Any) -> None:
         if not isinstance(v, str) or v not in _ENUMS[what]:
             self.err(where, f"bad {what} {v!r} (one of {', '.join(sorted(_ENUMS[what]))})")
 
-    def duration(self, where: str, v: Any, optional: bool = True) -> None:
+    def duration(self, where: str, v: Any, optional: bool = True, positive: bool = False) -> None:
         if v is None and optional:
             return
         try:
-            parse_duration(v)
+            seconds = parse_duration(v)
         except ValidationError:
             self.err(where, f"bad duration {v!r}")
+            return
+        if positive and seconds <= 0:
+            self.err(where, f"duration {v!r} must be greater than zero")
 
     def size(self, where: str, v: Any) -> None:
         if v is None:
@@ -1129,10 +1439,29 @@ class _Validator:
         self.size(where + ".memory", c.memory)
         self.size(where + ".disk", c.disk)
         if not isinstance(c.gpu, int) or isinstance(c.gpu, bool) or c.gpu < 0:
-            self.err(where, f"gpu must be a non-negative integer, got {c.gpu!r}")
+            self.err(where + ".gpu", f"gpu must be a non-negative integer, got {c.gpu!r}")
         if isinstance(c, Resources):
             self.capacity(where + ".requests", c.requests)
             self.capacity(where + ".limits", c.limits)
+            self.requests_within_limits(where, c)
+
+    def requests_within_limits(self, where: str, r: Resources) -> None:
+        # The daemon refuses a request above its limit (the simple form sets both).
+        def pick(side: Optional[Capacity], field: str, parse: Callable[[Any], float]) -> Optional[float]:
+            for value in (getattr(side, field, None) if side else None, getattr(r, field)):
+                if value is None:
+                    continue
+                try:
+                    return parse(value)
+                except (ValidationError, TypeError, ValueError):
+                    return None
+            return None
+
+        for field, parse in (("cpu", lambda v: float(_cpu(v))), ("memory", lambda v: float(parse_size(v)))):
+            request = pick(r.requests, field, parse)
+            limit = pick(r.limits, field, parse)
+            if request is not None and limit is not None and request > limit:
+                self.err(f"{where}.requests.{field}", f"{field} requests are above limits at {where}.limits.{field}")
 
     def port(self, where: str, p: Any) -> None:
         if isinstance(p, bool) or not isinstance(p, int) or not 1 <= p <= 65535:
@@ -1141,29 +1470,32 @@ class _Validator:
     def placement(self, where: str, p: Optional[Placement]) -> None:
         if p is None:
             return
-        self.enum(where, "isolation", p.isolation)
-        self.enum(where, "strategy", p.strategy)
+        self.enum(where + ".isolation", "isolation", p.isolation)
+        self.enum(where + ".strategy", "strategy", p.strategy)
 
     def health(self, where: str, h: Optional[HealthCheck]) -> None:
         if h is None:
             return
-        self.enum(where, "health check type", h.type)
+        self.enum(where + ".type", "health check type", h.type)
         if h.type == "http" and not (isinstance(h.path, str) and h.path.startswith("/")):
-            self.err(where, f"http check path must start with '/', got {h.path!r}")
+            self.err(where + ".path", f"http check path must start with '/', got {h.path!r}")
         if h.type == "tcp" or (h.type == "http" and h.port is not None):
-            self.port(where, h.port)
+            self.port(where + ".port", h.port)
         if h.type == "exec" and not h.command:
-            self.err(where, "exec check needs a command")
-        self.duration(where + ".interval", h.interval, optional=False)
-        self.duration(where + ".timeout", h.timeout, optional=False)
+            self.err(where + ".command", "exec check needs a command")
+        self.duration(where + ".interval", h.interval, optional=False, positive=True)
+        self.duration(where + ".timeout", h.timeout, optional=False, positive=True)
+        if isinstance(h.retries, bool) or not isinstance(h.retries, int) or h.retries < 1:
+            self.err(where + ".retries", f"retries must be an integer of at least 1, got {h.retries!r}")
 
     def mounts(self, where: str, mounts: List[Mount], volumes: Set[str]) -> None:
-        for m in mounts:
+        for k, m in enumerate(mounts):
+            mw = f"{where}.mounts[{k}]"
             v = _name_of(m.volume)
             if self.complete and v not in volumes:
-                self.err(where, f"mount of unknown volume {v!r}")
+                self.err(mw + ".volume", f"mount of unknown volume {v!r}")
             if not (isinstance(m.path, str) and m.path.startswith("/")):
-                self.err(where, f"mount path must be absolute, got {m.path!r}")
+                self.err(mw + ".path", f"mount path must be absolute, got {m.path!r}")
 
     def environment(self, where: str, env: Dict[str, str]) -> None:
         for key, value in env.items():
@@ -1185,129 +1517,154 @@ class _Validator:
 
     def run(self) -> List[str]:
         bp = self.bp
-        apps = {a.name: a for a in bp.apps}
-        self.unique("apps", [a.name for a in bp.apps])
-        self.unique("cells", [c.name for c in bp.cells])
-        self.unique("registries", [r.name for r in bp.registries])
-        self.unique("webhooks", [w.name for w in bp.webhooks])
-        self.unique("autoscaling", [a.name for a in bp.autoscaling])
-        for c in bp.cells:
-            self.name(f"cell {c.name!r}", c.name)
-        for r in bp.registries:
-            self.name(f"registry {r.name!r}", r.name)
+        apps: Dict[str, App] = {}
+        for a in bp.apps:
+            if isinstance(a.name, str):
+                apps.setdefault(a.name, a)
+        self.unique((f"apps[{i}]", a) for i, a in enumerate(bp.apps))
+        self.unique((f"cells[{i}]", c) for i, c in enumerate(bp.cells))
+        self.unique((f"registries[{i}]", r) for i, r in enumerate(bp.registries))
+        self.unique((f"webhooks[{i}]", w) for i, w in enumerate(bp.webhooks))
+        self.unique((f"autoscaling[{i}]", a) for i, a in enumerate(bp.autoscaling))
+        for i, c in enumerate(bp.cells):
+            self.name(f"cells[{i}].name", c.name)
+        for i, r in enumerate(bp.registries):
+            rw = f"registries[{i}]"
+            self.name(rw + ".name", r.name)
             if not r.url:
-                self.err(f"registry {r.name!r}", "needs a url")
+                self.err(rw + ".url", "needs a url")
             if r.auth is not None:
                 try:
                     r.auth.to_dict()
                 except ValidationError as error:
-                    self.err(f"registry {r.name!r}", error.message)
-        for w in bp.webhooks:
-            self.webhook(f"webhook {w.name!r}", w)
-        for m in bp.autoscaling:
-            where = f"autoscaling {m.name!r}"
-            self.name(where, m.name)
+                    self.err(rw + ".auth", error.message)
+        for i, w in enumerate(bp.webhooks):
+            self.webhook(f"webhooks[{i}]", w)
+        for i, m in enumerate(bp.autoscaling):
+            where = f"autoscaling[{i}]"
+            self.name(where + ".name", m.name)
             self.duration(where + ".idle_timeout", m.idle_timeout, optional=False)
-            if m.min_machines < 0 or m.max_machines < m.min_machines:
-                self.err(where, "needs 0 <= min_machines <= max_machines")
-            for hook in (m.on_expand, m.on_shrink):
+            if m.min_machines < 0:
+                self.err(where + ".min_machines", f"min_machines must be >= 0, got {m.min_machines!r}")
+            if m.max_machines < 0:
+                self.err(where + ".max_machines", f"max_machines must be >= 0, got {m.max_machines!r}")
+            elif m.max_machines and m.max_machines < m.min_machines:
+                # max_machines 0 sets no upper bound.
+                self.err(where + ".min_machines",
+                         f"min_machines {m.min_machines} is above {where}.max_machines {m.max_machines}")
+            for hook_name in ("on_expand", "on_shrink"):
+                hook = getattr(m, hook_name)
                 if hook is not None:
-                    self.webhook(where, hook)
+                    self.webhook(f"{where}.{hook_name}", hook)
 
         # top-level children name their app
-        top: Dict[str, Dict[str, List[Any]]] = {}
+        top: Dict[str, Dict[str, List[Tuple[str, Any]]]] = {}
         for kind in ("volumes", "routes", "jobs", "crons"):
-            for x in getattr(bp, kind):
-                where = f"{kind[:-1]} {x.name!r}"
+            for k, x in enumerate(getattr(bp, kind)):
+                where = f"{kind}[{k}]"
                 if x.app is None:
-                    self.err(where, "a top-level entry must name its app")
+                    self.err(where + ".app", "a top-level entry must name its app")
+                elif not isinstance(x.app, str):
+                    self.err(where + ".app", f"bad app name {x.app!r}")
                 else:
                     if self.complete and x.app not in apps:
-                        self.err(where, f"unknown app {x.app!r}")
-                    top.setdefault(x.app, {}).setdefault(kind, []).append(x)
+                        self.err(where + ".app", f"unknown app {x.app!r}")
+                    top.setdefault(x.app, {}).setdefault(kind, []).append((where, x))
 
-        for a in bp.apps:
-            self.app(a, top.get(a.name, {}), apps)
-        for app_name in top.keys() - apps.keys():
-            self.app(App(app_name), top[app_name], apps)
-        for connection in bp.connections:
-            self.connection("connection", connection, apps)
+        for i, a in enumerate(bp.apps):
+            self.app(f"apps[{i}]", a, top.get(a.name, {}) if isinstance(a.name, str) else {}, apps)
+        for app_name in sorted(top.keys() - apps.keys()):
+            entries = top[app_name]
+            first = min(path for found in entries.values() for path, _ in found)
+            self.app(None, App(app_name), entries, apps, name_at=first + ".app")
+        for i, connection in enumerate(bp.connections):
+            self.connection(f"connections[{i}]", connection, apps)
         return self.errors
 
     def webhook(self, where: str, w: Webhook) -> None:
-        self.name(where, w.name)
+        self.name(where + ".name", w.name)
         if not (isinstance(w.url, str) and w.url.startswith(("http://", "https://"))):
-            self.err(where, f"url must be http(s), got {w.url!r}")
-        self.enum(where, "webhook scope", w.scope)
+            self.err(where + ".url", f"url must be http(s), got {w.url!r}")
+        self.enum(where + ".scope", "webhook scope", w.scope)
 
     def connection(self, where: str, c: Connection, apps: Dict[str, App]) -> None:
-        where = f"{where} {c.id!r}"
-        for end in (c.source, c.target):
+        for side, end in (("source", c.source), ("target", c.target)):
+            at = f"{where}.{side}"
             app, _, pod = str(end).partition("/")
-            self.name(where, app)
+            self.name(at, app)
             if pod:
-                self.name(where, pod)
+                self.name(at, pod)
             if app not in apps:
                 if self.complete:
-                    self.err(where, f"unknown app {app!r}")
+                    self.err(at, f"unknown app {app!r}")
             elif self.complete and pod and pod not in {p.name for p in apps[app].pods}:
-                self.err(where, f"unknown pod {end!r}")
-        for p in c.ports:
-            self.port(where, p)
-        self.enum(where, "protocol", c.protocol)
+                self.err(at, f"unknown pod {end!r}")
+        for k, p in enumerate(c.ports):
+            self.port(f"{where}.ports[{k}]", p)
+        self.enum(where + ".protocol", "protocol", c.protocol)
 
-    def app(self, a: App, extra: Dict[str, List[Any]], apps: Dict[str, App]) -> None:
-        w = f"app {a.name!r}"
-        self.name(w, a.name)
-        self.placement(w + ".placement", a.placement)
-        self.capacity(w + ".resources", a.resources)
-        self.environment(w, a.env)
-        for env in a.secrets:
-            if not env or "=" in env:
-                self.err(w, f"bad environment variable name {env!r}")
-        volumes = list(a.volumes) + extra.get("volumes", [])
-        routes = list(a.routes) + extra.get("routes", [])
-        jobs = list(a.jobs) + extra.get("jobs", [])
-        crons = list(a.crons) + extra.get("crons", [])
-        self.unique(w + " pods", [p.name for p in a.pods])
-        self.unique(w + " volumes", [v.name for v in volumes])
-        self.unique(w + " routes", [r.name for r in routes])
-        self.unique(w + " jobs", [j.name for j in jobs])
-        self.unique(w + " crons", [c.name for c in crons])
-        vol_names = {v.name for v in volumes}
-        pod_names = {p.name for p in a.pods}
-        job_names = {j.name for j in jobs}
+    def app(self, w: Optional[str], a: App, extra: Dict[str, List[Tuple[str, Any]]], apps: Dict[str, App],
+            name_at: Optional[str] = None) -> None:
+        def own(kind: str) -> List[Tuple[str, Any]]:
+            if w is None:
+                return []
+            return [(f"{w}.{kind}[{i}]", x) for i, x in enumerate(getattr(a, kind))]
 
-        for v in volumes:
-            vw = f"{w} volume {v.name!r}"
-            self.name(vw, v.name)
-            self.enum(vw, "volume type", v.type)
-            self.enum(vw, "volume scope", v.scope)
+        if w is not None:
+            self.name(w + ".name", a.name)
+            self.placement(w + ".placement", a.placement)
+            self.capacity(w + ".resources", a.resources)
+            self.environment(w, a.env)
+            for env in a.secrets:
+                if not env or "=" in env:
+                    self.err(f"{w}.secrets[{env!r}]", f"bad environment variable name {env!r}")
+        else:
+            self.name(name_at or "app", a.name)
+        volumes = own("volumes") + extra.get("volumes", [])
+        routes = own("routes") + extra.get("routes", [])
+        jobs = own("jobs") + extra.get("jobs", [])
+        crons = own("crons") + extra.get("crons", [])
+        pods = own("pods")
+        for entries in (pods, volumes, routes, jobs, crons):
+            self.unique(entries)
+        vol_names = {v.name for _, v in volumes if isinstance(v.name, str)}
+        pod_map: Dict[str, Pod] = {}
+        for _, p in pods:
+            if isinstance(p.name, str):
+                pod_map.setdefault(p.name, p)
+        job_names = {j.name for _, j in jobs if isinstance(j.name, str)}
+
+        for vw, v in volumes:
+            self.name(vw + ".name", v.name)
+            self.enum(vw + ".type", "volume type", v.type)
+            self.enum(vw + ".scope", "volume scope", v.scope)
             self.size(vw + ".size", v.size)
             if v.driver.name == "hostpath" and not v.driver.config.get("path", "").startswith("/"):
-                self.err(vw, "hostpath driver needs an absolute path=")
-        pods = {p.name: p for p in a.pods}
-        for p in a.pods:
-            pw = f"{w} pod {p.name!r}"
-            self.name(pw, p.name)
+                self.err(vw + ".driver.path", "hostpath driver needs an absolute path=")
+        for pw, p in pods:
+            self.name(pw + ".name", p.name)
             if not str(p.image).strip():
-                self.err(pw, "needs an image")
+                self.err(pw + ".image", "needs an image")
             if isinstance(p.replicas, bool) or not isinstance(p.replicas, int) or not 0 <= p.replicas <= 2**32 - 1:
-                self.err(pw, f"replicas must be a non-negative integer, got {p.replicas!r}")
+                self.err(pw + ".replicas", f"replicas must be a non-negative integer, got {p.replicas!r}")
             elif p.replicas and is_valid_name(p.name) and len(f"{p.name}-{p.replicas - 1}") > 63:
                 self.err(pw + ".replicas", "pod name and replica ordinal exceed 63 characters")
             self.environment(pw, p.env)
             self.capacity(pw + ".resources", p.resources)
             self.placement(pw + ".placement", p.placement)
-            for port in p.ports:
-                self.port(pw, port)
+            seen_ports: Set[Any] = set()
+            for k, port in enumerate(p.ports):
+                self.port(f"{pw}.ports[{k}]", port)
+                if port in seen_ports:
+                    self.err(f"{pw}.ports[{k}]", f"port {port!r} is declared twice")
+                seen_ports.add(port)
             self.mounts(pw, p.mounts, vol_names)
-            for dep in p.depends_on:
+            for k, dep in enumerate(p.depends_on):
                 d = _name_of(dep)
                 if d == p.name:
-                    self.err(pw, "depends on itself")
-                elif self.complete and d not in pod_names:
-                    self.err(pw, f"depends on unknown pod {d!r}")
+                    self.err(f"{pw}.depends_on[{k}]", "depends on itself")
+                elif self.complete and d not in pod_map:
+                    self.err(f"{pw}.depends_on[{k}]", f"depends on unknown pod {d!r}")
             for kind in ("startup", "readiness", "liveness"):
                 self.health(f"{pw}.{kind}", getattr(p, kind))
             if p.lifecycle is not None:
@@ -1315,52 +1672,65 @@ class _Validator:
                 self.duration(pw + ".lifecycle.drain_timeout", p.lifecycle.drain_timeout, optional=False)
             if p.autoscaling is not None:
                 s = p.autoscaling
+                aw = pw + ".autoscaling"
                 if s.min_replicas < 0 or s.max_replicas < s.min_replicas:
-                    self.err(pw + ".autoscaling", "needs 0 <= min_replicas <= max_replicas")
-                self.duration(pw + ".autoscaling.cooldown", s.cooldown, optional=False)
-                self.duration(pw + ".autoscaling.idle_timeout", s.idle_timeout)
-                for m in s.metrics:
-                    self.enum(pw + ".autoscaling", "metric type", m.type)
+                    self.err(aw + ".min_replicas", "needs 0 <= min_replicas <= max_replicas")
+                self.duration(aw + ".cooldown", s.cooldown, optional=False)
+                self.duration(aw + ".idle_timeout", s.idle_timeout)
+                for k, m in enumerate(s.metrics):
+                    self.enum(f"{aw}.metrics[{k}].type", "metric type", m.type)
                     if m.type == "custom" and not m.name:
-                        self.err(pw + ".autoscaling", "a custom metric needs a name")
-        self.cycles(w, pods)
-        for r in routes:
-            rw = f"{w} route {r.name!r}"
-            self.name(rw, r.name)
+                        self.err(f"{aw}.metrics[{k}].name", "a custom metric needs a name")
+        if w is not None:
+            self.cycles(w + ".pods", pod_map)
+        for rw, r in routes:
+            self.name(rw + ".name", r.name)
             if not r.domain:
-                self.err(rw, "needs a domain")
+                self.err(rw + ".domain", "needs a domain")
             pod, sep, port_text = str(r.target).rpartition(":")
-            if not sep or not is_valid_name(pod) or (self.complete and pod not in pod_names):
-                self.err(rw, f"target {r.target!r} is not 'pod:port' of a pod in this app")
+            if not sep or not is_valid_name(pod) or (self.complete and pod not in pod_map):
+                self.err(rw + ".target", f"target {r.target!r} is not 'pod:port' of a pod in this app")
             elif not port_text.isascii() or not port_text.isdigit() or len(port_text) > 5:
-                self.err(rw, f"target {r.target!r} has a bad port")
+                self.err(rw + ".target", f"target {r.target!r} has a bad port")
             else:
-                self.port(rw, int(port_text))
+                self.port(rw + ".target", int(port_text))
+                if self.complete and int(port_text) not in pod_map[pod].ports:
+                    self.err(rw + ".target", f"pod {pod!r} does not declare port {port_text}")
+            claim = (str(r.domain).lower(), str(r.path))
+            if claim in self.claims:
+                self.err(rw + ".domain", f"{self.claims[claim]} already claims domain {claim[0]!r} path {claim[1]!r}")
+            else:
+                self.claims[claim] = rw
             if r.https not in (True, False, "internal"):
-                self.err(rw, f"https must be True, False or 'internal', got {r.https!r}")
+                self.err(rw + ".https", f"https must be True, False or 'internal', got {r.https!r}")
             if not str(r.path).startswith("/"):
-                self.err(rw, f"path must start with '/', got {r.path!r}")
-        for j in jobs:
-            jw = f"{w} job {j.name!r}"
-            self.name(jw, j.name)
+                self.err(rw + ".path", f"path must start with '/', got {r.path!r}")
+        for jw, j in jobs:
+            self.name(jw + ".name", j.name)
             if not str(j.image).strip():
-                self.err(jw, "needs an image")
-            if j.retries < 0:
-                self.err(jw, "retries must be >= 0")
-            self.duration(jw + ".timeout", j.timeout)
+                self.err(jw + ".image", "needs an image")
+            if isinstance(j.retries, bool) or not isinstance(j.retries, int) or j.retries < 0:
+                self.err(jw + ".retries", f"retries must be a non-negative integer, got {j.retries!r}")
+            self.duration(jw + ".timeout", j.timeout, positive=True)
             self.capacity(jw + ".resources", j.resources)
             self.environment(jw, j.env)
             self.mounts(jw, j.mounts, vol_names)
-        for c in crons:
-            cw = f"{w} cron {c.name!r}"
-            self.name(cw, c.name)
-            if len(str(c.schedule).split()) not in (5, 6):
-                self.err(cw, f"schedule {c.schedule!r} is not a cron expression")
+        for cw, c in crons:
+            self.name(cw + ".name", c.name)
+            problem = _cron_problem(c.schedule)
+            if problem is not None:
+                self.err(cw + ".schedule", problem)
+            zones = _time_zones()
+            if c.timezone not in ("", None) and (
+                not isinstance(c.timezone, str) or (zones and c.timezone not in zones and c.timezone != "UTC")
+            ):
+                self.err(cw + ".timezone", f"unknown time zone {c.timezone!r}")
             if self.complete and _name_of(c.job) not in job_names:
-                self.err(cw, f"unknown job {_name_of(c.job)!r}")
-            self.enum(cw, "concurrency", c.concurrency)
-        for c in a.connections:
-            self.connection(f"{w} connection", c, apps)
+                self.err(cw + ".job", f"unknown job {_name_of(c.job)!r}")
+            self.enum(cw + ".concurrency", "concurrency", c.concurrency)
+        if w is not None:
+            for k, c in enumerate(a.connections):
+                self.connection(f"{w}.connections[{k}]", c, apps)
 
     def cycles(self, where: str, pods: Dict[str, Pod]) -> None:
         state: Dict[str, int] = {}

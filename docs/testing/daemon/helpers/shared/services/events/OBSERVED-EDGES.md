@@ -36,10 +36,6 @@ Daemon start, listener readiness, graceful shutdown, and startup or fatal Raft f
 
 A webhook test persists an admitted one-shot record on the delivering node, uses the existing HTTP path, and updates the record with the resulting status or transport error. Its reserved event sequence is zero and neither event log allocates sequence zero. A process lost before finalizing can leave an unknown outcome in history. Normal delivery workers only read subscribed events and have no reason to resend the test row.
 
-## Design review obligations
-
-Keep the existing COR-105 [Events model](Events.tla) and its suspicion mutant. The [app and revision suite](../../../correctness/COR-103/AppLifecycleEdges.cfg) checks active-revision edges, readiness episodes, retirement of old allocations, exact status identity, and mixed-version activation. The [worker suite](../worker-event-receipts/WorkerEventReceipts.cfg), with separate pod and route profiles, checks durable observation receipts across leader change, worker restart, ACK loss, latest-status replacement, event trim and retries. The [cell suite](../../../correctness/COR-105/CellLifecycleEdges.cfg) checks two joined members with overlapping partitions, leave of the last unreachable member, drain intent and allocation release, and join event order. Run these profiles on the hosted `daemon-design` workflow with `scope=lifecycle`.
-
-Each profile uses three nodes, two callers, an exhaustive 900-second per-configuration budget and no search constraints. The suites abstract consensus, authenticated identity, external runtime completion and observation storage. At `3f147de`, all three suites passed with their matched controls and witnesses. The runtime evidence for the complete event taxonomy remains in the rubric records. [App and revision model](https://github.com/nabedra/container-apps/actions/runs/47730319608/job/146338048906) · [Worker receipts model](https://github.com/nabedra/container-apps/actions/runs/47730319608/job/146338048811) · [Cell aggregate model](https://github.com/nabedra/container-apps/actions/runs/47730319608/job/146338048814)
+## Verification
 
 The local changes are exercised with real SQLite, Raft failure, restart, and HTTPS fixtures. Full rubric verdicts for the replicated scopes are independent from these local results.

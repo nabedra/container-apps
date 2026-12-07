@@ -29,7 +29,7 @@ use crate::types::*;
 use crate::{Error, ErrorCode, Result};
 use std::cmp::Ordering as Cmp;
 use std::collections::{BTreeMap, BTreeSet, HashMap, VecDeque};
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicI64, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock, Weak};
 use std::time::Duration;
 use tokio::sync::watch;
@@ -929,6 +929,17 @@ fn build_sections(
     }
 
     let mut extra = BTreeMap::new();
+    // Every committed volume by name, on every machine: a machine deletes the local data of
+    // a volume it saw here once the volume is gone (deleted with `retain = false`, or an
+    // explicit delete), also on machines that no longer host the app.
+    let volume_names: Vec<String> = all_rows(state, Kind::Volume, None)?
+        .into_iter()
+        .map(|row| format!("{}/{}", row.app.unwrap_or_default(), row.name))
+        .collect();
+    extra.insert(
+        super::volumes::VOLUME_NAMES_KEY.into(),
+        serde_json::json!(volume_names),
+    );
     if !volume_versions.is_empty() {
         extra.insert(
             super::status::VOLUME_VERSIONS_KEY.into(),
@@ -1163,27 +1174,43 @@ pub struct ViewCache {
     rx: watch::Receiver<Option<Arc<View>>>,
     tx: Arc<watch::Sender<Option<Arc<View>>>>,
     confirmed: Arc<AtomicBool>,
+    /// When a voter last answered this machine's view poll (Unix ms, 0: never known);
+    /// local status reports the cached view's age from it (FT-036).
+    answered_at: Arc<AtomicI64>,
+    /// The last leader this machine knew of (FT-036): local status answers with it while
+    /// no leader is known now. Kept in `local.db` (identity key [`LAST_LEADER_KEY`]).
+    last_leader: Arc<Mutex<Option<KnownLeader>>>,
+}
+
+/// `local.db` identity key holding the last known leader (JSON [`KnownLeader`]).
+pub const LAST_LEADER_KEY: &str = "last_leader";
+
+/// A leader this machine knew of: its address, and its id when known.
+#[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct KnownLeader {
+    pub id: Option<MachineId>,
+    pub addr: serde_json::Value,
 }
 
 impl ViewCache {
     /// Loads the cached view from `local.db` (may be `None` on first boot).
     pub fn load(local: &crate::local::LocalHandle) -> Result<ViewCache> {
-        let (body, rows): (Option<String>, Vec<String>) = {
+        let (body, stored_at, rows): (Option<String>, Option<i64>, Vec<String>) = {
             let conn = local
                 .conn
                 .lock()
                 .map_err(|_| Error::internal("local.db lock poisoned"))?;
-            let mut stmt = conn.prepare("SELECT body FROM view WHERE id = 1")?;
+            let mut stmt = conn.prepare("SELECT body, confirmed_at FROM view WHERE id = 1")?;
             let mut q = stmt.query([])?;
-            let body = match q.next()? {
-                Some(row) => Some(row.get(0)?),
-                None => None,
+            let (body, stored_at) = match q.next()? {
+                Some(row) => (Some(row.get(0)?), row.get(1)?),
+                None => (None, None),
             };
             let mut stmt = conn.prepare("SELECT body FROM view_endpoint")?;
             let rows = stmt
                 .query_map([], |r| r.get::<_, String>(0))?
                 .collect::<rusqlite::Result<Vec<String>>>()?;
-            (body, rows)
+            (body, stored_at, rows)
         };
         let view = match body {
             Some(b) => match serde_json::from_str::<View>(&b) {
@@ -1230,7 +1257,23 @@ impl ViewCache {
             },
             None => None,
         };
-        Ok(Self::new(view))
+        let cache = Self::new(view);
+        // The last known leader: as last recorded, else the one the stored view names.
+        let recorded = local
+            .get(LAST_LEADER_KEY)
+            .ok()
+            .flatten()
+            .and_then(|b| serde_json::from_slice::<KnownLeader>(&b).ok());
+        let named = cache.current().and_then(|v| view_leader(&v));
+        if let Ok(mut l) = cache.last_leader.lock() {
+            *l = recorded.or(named.map(|addr| KnownLeader { id: None, addr }));
+        }
+        if cache.current().is_some()
+            && let Some(at) = stored_at
+        {
+            cache.answered_at.store(at, Ordering::SeqCst);
+        }
+        Ok(cache)
     }
 
     /// A cache holding `view` (tests and `load`).
@@ -1240,6 +1283,52 @@ impl ViewCache {
             rx,
             tx: Arc::new(tx),
             confirmed: Arc::new(AtomicBool::new(false)),
+            answered_at: Arc::new(AtomicI64::new(0)),
+            last_leader: Arc::new(Mutex::new(None)),
+        }
+    }
+
+    /// Records that a voter answered a view poll now.
+    fn answered(&self) {
+        self.answered_at.store(now_ms(), Ordering::SeqCst);
+    }
+
+    /// Milliseconds since a voter last answered this machine's view poll (FT-036), or
+    /// since the cached view was last stored when no voter answered since this boot.
+    /// `None` when neither is known.
+    pub fn age_ms(&self) -> Option<Millis> {
+        let at = self.answered_at.load(Ordering::SeqCst);
+        (at > 0).then(|| now_ms().saturating_sub(at).max(0))
+    }
+
+    /// The last leader this machine knew of (FT-036).
+    pub fn last_leader(&self) -> Option<KnownLeader> {
+        self.last_leader.lock().ok().and_then(|l| l.clone())
+    }
+
+    /// Records `leader` as the last known leader (kept in `local.db` when it changed). An
+    /// address without an id keeps the id already known for that address.
+    pub fn note_leader(&self, local: &crate::local::LocalHandle, mut leader: KnownLeader) {
+        if leader.addr.is_null() {
+            return;
+        }
+        let Ok(mut last) = self.last_leader.lock() else {
+            return;
+        };
+        if leader.id.is_none()
+            && let Some(old) = last.as_ref().filter(|old| old.addr == leader.addr)
+        {
+            leader.id = old.id;
+        }
+        if last.as_ref() == Some(&leader) {
+            return;
+        }
+        *last = Some(leader.clone());
+        drop(last);
+        if let Ok(body) = serde_json::to_vec(&leader)
+            && let Err(e) = local.put(LAST_LEADER_KEY, &body)
+        {
+            tracing::debug!("recording the last known leader failed: {e}");
         }
     }
 
@@ -1309,7 +1398,11 @@ impl ViewCache {
             }
             tx.commit()?;
         }
+        let leader = view_leader(&view);
         self.tx.send_replace(Some(Arc::new(view)));
+        if let Some(addr) = leader {
+            self.note_leader(local, KnownLeader { id: None, addr });
+        }
         Ok(())
     }
 
@@ -1419,6 +1512,7 @@ pub async fn sync(ctx: super::MachineContext, mut shutdown: watch::Receiver<bool
         match result {
             Ok(delta) => {
                 failures = 0;
+                ctx.view.answered();
                 if delta.to < cursor {
                     // A lagging voter: its answer is older than what we hold.
                     next += 1;
@@ -1510,4 +1604,12 @@ pub async fn sync(ctx: super::MachineContext, mut shutdown: watch::Receiver<bool
             }
         }
     }
+}
+
+/// The leader address a voter put in `view` (`None` when it named none).
+fn view_leader(view: &View) -> Option<serde_json::Value> {
+    view.extra
+        .get(crate::machine::status::WORKER_RECEIPT_LEADER_KEY)
+        .filter(|v| !v.is_null())
+        .cloned()
 }

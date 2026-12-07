@@ -166,7 +166,7 @@ async fn edge_011_resource_names_and_ordinal_limits() {
         .put(
             "/v1/blueprint",
             json!({"apps": [{"name": "names", "pods": [
-                {"name": "web", "image": "test/web:1", "replicas": 0}
+                {"name": "web", "image": "test/web:1", "replicas": 0, "ports": [80]}
             ], "jobs": [{"name": "sample", "image": "test/job:1"}]}]}),
         )
         .await

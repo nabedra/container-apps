@@ -1,5 +1,5 @@
 //! Owner: C. Plan: Protocol rules ("Capacity requests"), Scope (should-ship: machine
-//! autoscaling requests), SDK reference (`MachineAutoscaling`). Spec: `specs/capacity`
+//! autoscaling requests), SDK reference (`MachineAutoscaling`). Spec: `archive/design-review-2026-12-07:specs/capacity`
 //! (K01-K05, G18).
 //!
 //! [`capacity_pass`] is I/O-free: committed state, the request rows, the voter set and the

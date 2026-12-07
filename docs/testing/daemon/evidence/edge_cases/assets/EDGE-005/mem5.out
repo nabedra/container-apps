@@ -1,0 +1,15 @@
+{
+  "type": "done"
+}
+m2 forced out exit=0
+machines now: 1
+machine: ('0000000000000001', 'active', 'ready', True)
+voters: ['0000000000000001', '0000000000000002']
+containers: 35947e952ee4,4b474df6c735,6cac6d6cc17d,8bb6c350cfd3,d6d24f18ae2f,
+events machine.left: 2
+--- socket leave  rc=1 :: 
+--- socket leave --force rc=1 :: 
+--- https leave  rc=https :: HTTP 503 etag=None {"error":{"code":"unavailable","message":"no leader","request_id":"req_0ee27011d6ae4821b69c3b179debb64f"}}
+--- https leave --force rc=https :: HTTP 503 etag=None {"error":{"code":"unavailable","message":"no leader","request_id":"req_358cbe2e8b00457693dd1cf5eacc88f8"}}
+STATE IDENTICAL
+write after: 

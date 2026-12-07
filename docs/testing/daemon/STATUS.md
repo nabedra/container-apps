@@ -3,8 +3,8 @@
 | Metadata | Value |
 | --- | --- |
 | Repository | nabedra/container-apps |
-| Commit | d17420f424efe5dc2f2fa6a01ee19994b7a1a2af + December 7 laptop follow-up evidence (working tree) |
-| Branch | review/system-code-performance |
+| Commit | d3b78f4 |
+| Branch | beta/launch-blockers |
 | Review | Code and performance |
 | Verdict | NOT ACCEPTED |
 
@@ -12,7 +12,7 @@
 
 | Guarantees | 🟢 PASS | 🔴 FAIL | 🕓 PENDING | ⛔ BLOCKED | 🟡 PARTIAL_PASS |
 | ---: | ---: | ---: | ---: | ---: | ---: |
-| **384** | **29** | **36** | **0** | **34** | **285** |
+| **384** | **52** | **14** | **0** | **32** | **286** |
 
 Evidence reviewed for 384 of 384 guarantees.
 By type: 158 use-case, 182 invariant, 44 liveness.
@@ -21,62 +21,62 @@ By type: 158 use-case, 182 invariant, 44 liveness.
 
 | Functionality | Total | Pass | Fail | Pending | Blocked | Partial pass |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Cluster bootstrap and enrolment | 17 | 2 | 1 | 0 | 0 | 14 |
-| Machine management | 20 | 0 | 2 | 0 | 9 | 9 |
+| Cluster bootstrap and enrolment | 17 | 3 | 0 | 0 | 0 | 14 |
+| Machine management | 20 | 2 | 1 | 0 | 8 | 9 |
 | Admin API | 22 | 1 | 2 | 0 | 1 | 18 |
-| Blueprint management | 19 | 1 | 4 | 0 | 1 | 13 |
-| App and pod lifecycle | 20 | 2 | 6 | 0 | 0 | 12 |
+| Blueprint management | 19 | 5 | 0 | 0 | 1 | 13 |
+| App and pod lifecycle | 20 | 6 | 1 | 0 | 0 | 13 |
 | Scheduling and placement | 21 | 0 | 1 | 0 | 2 | 18 |
-| Rolling updates | 9 | 1 | 1 | 0 | 0 | 7 |
+| Rolling updates | 9 | 2 | 0 | 0 | 0 | 7 |
 | Machine reconciliation | 20 | 0 | 0 | 0 | 1 | 19 |
-| Secrets | 8 | 0 | 1 | 0 | 0 | 7 |
-| Crons | 15 | 2 | 1 | 0 | 0 | 12 |
+| Secrets | 8 | 1 | 0 | 0 | 0 | 7 |
+| Crons | 15 | 2 | 0 | 0 | 0 | 13 |
 | Webhooks | 14 | 4 | 0 | 0 | 0 | 10 |
 | Membership and failure detection | 10 | 0 | 3 | 0 | 0 | 7 |
 | Consensus and replicated state | 27 | 0 | 1 | 0 | 1 | 25 |
 | Installation and daemon lifecycle | 16 | 2 | 0 | 0 | 1 | 13 |
 | CLI | 4 | 0 | 0 | 0 | 1 | 3 |
-| Health checks and lifecycle hooks | 6 | 1 | 2 | 0 | 0 | 3 |
-| Container runtime and images | 18 | 2 | 1 | 0 | 2 | 13 |
+| Health checks and lifecycle hooks | 6 | 3 | 0 | 0 | 0 | 3 |
+| Container runtime and images | 18 | 3 | 1 | 0 | 1 | 13 |
 | Pod networking | 10 | 0 | 0 | 0 | 4 | 6 |
 | Service discovery | 5 | 0 | 1 | 0 | 1 | 3 |
 | Network policy | 8 | 0 | 0 | 0 | 5 | 3 |
 | Ingress and routes | 12 | 2 | 0 | 0 | 1 | 9 |
-| Storage and volumes | 11 | 0 | 3 | 0 | 0 | 8 |
-| Jobs | 10 | 1 | 1 | 0 | 0 | 8 |
+| Storage and volumes | 11 | 4 | 0 | 0 | 0 | 7 |
+| Jobs | 10 | 2 | 0 | 0 | 0 | 8 |
 | Events | 9 | 4 | 0 | 0 | 0 | 5 |
 | Pod autoscaling | 5 | 2 | 0 | 0 | 0 | 3 |
-| Machine autoscaling | 10 | 0 | 1 | 0 | 1 | 8 |
+| Machine autoscaling | 10 | 1 | 0 | 0 | 1 | 8 |
 | Cells | 3 | 0 | 0 | 0 | 1 | 2 |
 | Backup and restore | 8 | 0 | 0 | 0 | 2 | 6 |
-| Observability | 7 | 0 | 3 | 0 | 0 | 4 |
+| Observability | 7 | 1 | 2 | 0 | 0 | 4 |
 | Authentication and authorization | 12 | 2 | 1 | 0 | 0 | 9 |
 | Failure handling and rescheduling | 8 | 0 | 0 | 0 | 0 | 8 |
-| **Total** | **384** | **29** | **36** | **0** | **34** | **285** |
+| **Total** | **384** | **52** | **14** | **0** | **32** | **286** |
 
 ## 3. Rubric coverage
 
 | Rubric | Total | Pass | Fail | Pending | Blocked | Partial pass |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| [Concurrency](rubrics/concurrency.csv) | 21 | 2 | 3 | 0 | 1 | 15 |
+| [Concurrency](rubrics/concurrency.csv) | 21 | 4 | 0 | 0 | 1 | 16 |
 | [Coordination](rubrics/coordination.csv) | 19 | 0 | 0 | 0 | 0 | 19 |
-| [Correctness](rubrics/correctness.csv) | 127 | 8 | 5 | 0 | 15 | 99 |
-| [Edge cases](rubrics/edge_cases.csv) | 32 | 3 | 9 | 0 | 4 | 16 |
-| [Fault tolerance](rubrics/fault_tolerance.csv) | 36 | 3 | 3 | 0 | 2 | 28 |
-| [Idempotency](rubrics/idempotency.csv) | 14 | 0 | 1 | 0 | 0 | 13 |
+| [Correctness](rubrics/correctness.csv) | 127 | 14 | 1 | 0 | 13 | 99 |
+| [Edge cases](rubrics/edge_cases.csv) | 32 | 12 | 0 | 0 | 4 | 16 |
+| [Fault tolerance](rubrics/fault_tolerance.csv) | 36 | 5 | 1 | 0 | 2 | 28 |
+| [Idempotency](rubrics/idempotency.csv) | 14 | 1 | 0 | 0 | 0 | 13 |
 | [Performance](rubrics/performance.csv) | 24 | 9 | 4 | 0 | 2 | 9 |
 | [Recovery](rubrics/recovery.csv) | 28 | 2 | 0 | 0 | 1 | 25 |
-| [Resource management](rubrics/resource_management.csv) | 23 | 1 | 5 | 0 | 1 | 16 |
+| [Resource management](rubrics/resource_management.csv) | 23 | 4 | 2 | 0 | 1 | 16 |
 | [Scalability](rubrics/scalability.csv) | 17 | 0 | 4 | 0 | 0 | 13 |
 | [Security](rubrics/security.csv) | 43 | 1 | 2 | 0 | 8 | 32 |
-| **Total** | **384** | **29** | **36** | **0** | **34** | **285** |
+| **Total** | **384** | **52** | **14** | **0** | **32** | **286** |
 
 ## 4. Guarantee triage
 
 The status labels below classify the former UNVERIFIED rows. They are triage dispositions, not final rubric verdicts: PARTIAL_PASS records a positive subset only, BLOCKED records an inconclusive or obstructed full check, and PENDING means no attempt is recorded. PASS and FAIL remain the existing evidence-backed rubric verdicts. The original observation, current verdict, and trace remain in the [execution ledger](../EXECUTION-LEDGER.csv); each triaged row is also listed in the [unverified triage catalog](../UNVERIFIED-TRIAGE.csv).
 
 
-Historical design evidence remains linked where implementation evidence is pending. Evidence for a guarantee is stored under its rubric category.
+Historical evidence remains linked where implementation evidence is pending. Evidence for a guarantee is stored under its rubric category.
 
 ### Concurrency
 
@@ -90,17 +90,17 @@ Historical design evidence remains linked where implementation evidence is pendi
 | CON-006 | invariant | Blueprint management | One revision-advancing conditional blueprint write per expected revision | 🟢 PASS | [Code and performance review](evidence/concurrency/CON-006.md#code-and-performance-review) |
 | CON-007 | invariant | Blueprint management | An apply racing a scale never mixes writes | 🟡 PARTIAL_PASS | [Code and performance review](evidence/concurrency/CON-007.md#code-and-performance-review) |
 | CON-008 | invariant | App and pod lifecycle | Concurrent scales settle on the last commit | 🟡 PARTIAL_PASS | [Code and performance review](evidence/concurrency/CON-008.md#code-and-performance-review) |
-| CON-009 | invariant | App and pod lifecycle | Nothing of a deleted pod survives racing changes | 🔴 FAIL | [Code and performance review](evidence/concurrency/CON-009.md#code-and-performance-review) |
+| CON-009 | invariant | App and pod lifecycle | Nothing of a deleted pod survives racing changes | 🟡 PARTIAL_PASS | [Code and performance review](evidence/concurrency/CON-009.md#code-and-performance-review) |
 | CON-010 | invariant | Scheduling and placement | Stale placements never land on ineligible machines | 🟡 PARTIAL_PASS | [Code and performance review](evidence/concurrency/CON-010.md#code-and-performance-review) |
 | CON-011 | invariant | Scheduling and placement | Isolation holds under concurrent placements | 🟡 PARTIAL_PASS | [Code and performance review](evidence/concurrency/CON-011.md#code-and-performance-review) |
 | CON-012 | invariant | Scheduling and placement | Late or repeated placements never add an owner | 🟡 PARTIAL_PASS | [Code and performance review](evidence/concurrency/CON-012.md#code-and-performance-review) |
 | CON-013 | invariant | Rolling updates | Only the current generation starts at its digest | 🟡 PARTIAL_PASS | [Code and performance review](evidence/concurrency/CON-013.md#code-and-performance-review) |
-| CON-014 | invariant | Rolling updates | One surge at most when scales race rollouts | 🔴 FAIL | [Code and performance review](evidence/concurrency/CON-014.md#code-and-performance-review) |
+| CON-014 | invariant | Rolling updates | One surge at most when scales race rollouts | 🟢 PASS | [Code and performance review](evidence/concurrency/CON-014.md#code-and-performance-review) |
 | CON-015 | invariant | Rolling updates | A stateful ordinal never has two copies | 🟡 PARTIAL_PASS | [Code and performance review](evidence/concurrency/CON-015.md#code-and-performance-review) |
 | CON-016 | invariant | Machine reconciliation | Late or reordered view deltas never revive releases | 🟡 PARTIAL_PASS | [Code and performance review](evidence/concurrency/CON-016.md#code-and-performance-review) |
 | CON-017 | invariant | Machine reconciliation | Stale status reports never touch the current allocation | 🟡 PARTIAL_PASS | [Code and performance review](evidence/concurrency/CON-017.md#code-and-performance-review) |
 | CON-018 | invariant | Secrets | One secret version per pod generation | 🟡 PARTIAL_PASS | [Code and performance review](evidence/concurrency/CON-018.md#code-and-performance-review) |
-| CON-019 | invariant | Secrets | Concurrent rotations: the last commit wins | 🔴 FAIL | [Code and performance review](evidence/concurrency/CON-019.md#code-and-performance-review) |
+| CON-019 | invariant | Secrets | Concurrent rotations: the last commit wins | 🟢 PASS | [Code and performance review](evidence/concurrency/CON-019.md#code-and-performance-review) |
 | CON-020 | invariant | Crons | Two leaders record one run per occurrence | 🟡 PARTIAL_PASS | [Code and performance review](evidence/concurrency/CON-020.md#code-and-performance-review) |
 | CON-021 | invariant | Webhooks | Two delivering leaders never move a cursor back | 🟡 PARTIAL_PASS | [Code and performance review](evidence/concurrency/CON-021.md#code-and-performance-review) |
 
@@ -150,7 +150,7 @@ Historical design evidence remains linked where implementation evidence is pendi
 | COR-016 | use-case | Machine management | Drain moves every stateless instance off | ⛔ BLOCKED | [Code and performance review](evidence/correctness/COR-016.md#code-and-performance-review) |
 | COR-017 | use-case | Machine management | Drain keeps an instance bound to its volume | ⛔ BLOCKED | [Code and performance review](evidence/correctness/COR-017.md#code-and-performance-review) |
 | COR-018 | use-case | Machine management | Leave removes a machine for good | 🟡 PARTIAL_PASS | [Code and performance review](evidence/correctness/COR-018.md#code-and-performance-review) |
-| COR-019 | liveness | Machine management | Drain and leave finish despite a running job | ⛔ BLOCKED | [Code and performance review](evidence/correctness/COR-019.md#code-and-performance-review) |
+| COR-019 | liveness | Machine management | Drain and leave finish despite a running job | 🟢 PASS | [Code and performance review](evidence/correctness/COR-019.md#code-and-performance-review) |
 | COR-020 | use-case | Admin API | Errors share one body and code set | 🟢 PASS | [Code and performance review](evidence/correctness/COR-020.md#code-and-performance-review) |
 | COR-021 | use-case | Admin API | Lists page with limit and page_token | 🟡 PARTIAL_PASS | [Code and performance review](evidence/correctness/COR-021.md#code-and-performance-review) |
 | COR-022 | use-case | Admin API | ETag and If-Match guard each resource | 🟡 PARTIAL_PASS | [Code and performance review](evidence/correctness/COR-022.md#code-and-performance-review) |
@@ -166,7 +166,7 @@ Historical design evidence remains linked where implementation evidence is pendi
 | COR-032 | invariant | Blueprint management | Nothing is pruned without the flag | 🟡 PARTIAL_PASS | [Code and performance review](evidence/correctness/COR-032.md#code-and-performance-review) |
 | COR-033 | invariant | Blueprint management | Prune never deletes a retained volume | 🟡 PARTIAL_PASS | [Code and performance review](evidence/correctness/COR-033.md#code-and-performance-review) |
 | COR-034 | use-case | App and pod lifecycle | Two-pod app runs on three machines | 🟡 PARTIAL_PASS | [Code and performance review](evidence/correctness/COR-034.md#code-and-performance-review) |
-| COR-035 | use-case | App and pod lifecycle | Stop keeps the spec, start restores it | 🔴 FAIL | [Code and performance review](evidence/correctness/COR-035.md#code-and-performance-review) |
+| COR-035 | use-case | App and pod lifecycle | Stop keeps the spec, start restores it | 🟢 PASS | [Code and performance review](evidence/correctness/COR-035.md#code-and-performance-review) |
 | COR-036 | use-case | App and pod lifecycle | Restart replaces every instance once | 🟡 PARTIAL_PASS | [Code and performance review](evidence/correctness/COR-036.md#code-and-performance-review) |
 | COR-037 | use-case | App and pod lifecycle | Delete removes every container of the target | 🟡 PARTIAL_PASS | [Code and performance review](evidence/correctness/COR-037.md#code-and-performance-review) |
 | COR-038 | use-case | App and pod lifecycle | Scale keeps ordinals contiguous and stable | 🟡 PARTIAL_PASS | [Code and performance review](evidence/correctness/COR-038.md#code-and-performance-review) |
@@ -185,13 +185,13 @@ Historical design evidence remains linked where implementation evidence is pendi
 | COR-051 | use-case | Rolling updates | Stateless update surges by one | 🟡 PARTIAL_PASS | [Code and performance review](evidence/correctness/COR-051.md#code-and-performance-review) |
 | COR-052 | use-case | Rolling updates | Stateful update replaces one ordinal at a time | 🟡 PARTIAL_PASS | [Code and performance review](evidence/correctness/COR-052.md#code-and-performance-review) |
 | COR-053 | invariant | Rolling updates | Failing new generation keeps old serving | 🟡 PARTIAL_PASS | [Code and performance review](evidence/correctness/COR-053.md#code-and-performance-review) |
-| COR-054 | use-case | Health checks and lifecycle hooks | Readiness check sets the Ready status | 🔴 FAIL | [Code and performance review](evidence/correctness/COR-054.md#code-and-performance-review) |
+| COR-054 | use-case | Health checks and lifecycle hooks | Readiness check sets the Ready status | 🟢 PASS | [Code and performance review](evidence/correctness/COR-054.md#code-and-performance-review) |
 | COR-055 | use-case | Health checks and lifecycle hooks | Liveness failures restart the container | 🟡 PARTIAL_PASS | [Code and performance review](evidence/correctness/COR-055.md#code-and-performance-review) |
 | COR-056 | use-case | Health checks and lifecycle hooks | Startup check holds off other checks | 🟡 PARTIAL_PASS | [Code and performance review](evidence/correctness/COR-056.md#code-and-performance-review) |
 | COR-057 | use-case | Health checks and lifecycle hooks | Probe kinds decide pass and fail | 🟢 PASS | [Code and performance review](evidence/correctness/COR-057.md#code-and-performance-review) |
 | COR-058 | use-case | Health checks and lifecycle hooks | Hooks run in order within their timers | 🟡 PARTIAL_PASS | [Code and performance review](evidence/correctness/COR-058.md#code-and-performance-review) |
 | COR-059 | invariant | Container runtime and images | Image tag pinned to one digest per generation | 🟡 PARTIAL_PASS | [Code and performance review](evidence/correctness/COR-059.md#code-and-performance-review) |
-| COR-060 | use-case | Container runtime and images | Image resolve reports the current digest | ⛔ BLOCKED | [Code and performance review](evidence/correctness/COR-060.md#code-and-performance-review) |
+| COR-060 | use-case | Container runtime and images | Image resolve reports the current digest | 🟢 PASS | [Code and performance review](evidence/correctness/COR-060.md#code-and-performance-review) |
 | COR-061 | use-case | Container runtime and images | Private registry credentials authenticate pulls | 🟡 PARTIAL_PASS | [Code and performance review](evidence/correctness/COR-061.md#code-and-performance-review) |
 | COR-062 | use-case | Container runtime and images | Instance logs read and follow | 🟡 PARTIAL_PASS | [Code and performance review](evidence/correctness/COR-062.md#code-and-performance-review) |
 | COR-063 | use-case | Container runtime and images | Replaced container's last output stays readable | 🟡 PARTIAL_PASS | [Code and performance review](evidence/correctness/COR-063.md#code-and-performance-review) |
@@ -217,11 +217,11 @@ Historical design evidence remains linked where implementation evidence is pendi
 | COR-083 | use-case | Ingress and routes | Ingress passes the client address | 🟡 PARTIAL_PASS | [Code and performance review](evidence/correctness/COR-083.md#code-and-performance-review) |
 | COR-084 | use-case | Ingress and routes | WebSocket and streamed responses pass through | 🟡 PARTIAL_PASS | [Code and performance review](evidence/correctness/COR-084.md#code-and-performance-review) |
 | COR-085 | use-case | Storage and volumes | Persistent volume survives instance replacement | 🟡 PARTIAL_PASS | [Code and performance review](evidence/correctness/COR-085.md#code-and-performance-review) |
-| COR-086 | use-case | Storage and volumes | Ephemeral and memory volumes start empty | 🔴 FAIL | [Code and performance review](evidence/correctness/COR-086.md#code-and-performance-review) |
+| COR-086 | use-case | Storage and volumes | Ephemeral and memory volumes start empty | 🟢 PASS | [Code and performance review](evidence/correctness/COR-086.md#code-and-performance-review) |
 | COR-087 | use-case | Storage and volumes | Volume scope decides who shares data | 🟡 PARTIAL_PASS | [Code and performance review](evidence/correctness/COR-087.md#code-and-performance-review) |
 | COR-088 | use-case | Storage and volumes | Hostpath driver mounts an operator path | 🟡 PARTIAL_PASS | [Code and performance review](evidence/correctness/COR-088.md#code-and-performance-review) |
 | COR-089 | use-case | Storage and volumes | Mounts honour path and read_only | 🟡 PARTIAL_PASS | [Code and performance review](evidence/correctness/COR-089.md#code-and-performance-review) |
-| COR-090 | use-case | Storage and volumes | Retain decides whether data outlives deletion | 🟡 PARTIAL_PASS | [Code and performance review](evidence/correctness/COR-090.md#code-and-performance-review) |
+| COR-090 | use-case | Storage and volumes | Retain decides whether data outlives deletion | 🟢 PASS | [Code and performance review](evidence/correctness/COR-090.md#code-and-performance-review) |
 | COR-091 | use-case | Storage and volumes | Resize keeps data and running instances | 🟡 PARTIAL_PASS | [Code and performance review](evidence/correctness/COR-091.md#code-and-performance-review) |
 | COR-092 | use-case | Jobs | Job runs to completion | 🟡 PARTIAL_PASS | [Code and performance review](evidence/correctness/COR-092.md#code-and-performance-review) |
 | COR-093 | invariant | Jobs | Job attempts are distinct and bounded | 🟡 PARTIAL_PASS | [Code and performance review](evidence/correctness/COR-093.md#code-and-performance-review) |
@@ -232,7 +232,7 @@ Historical design evidence remains linked where implementation evidence is pendi
 | COR-098 | use-case | Crons | Allow policy lets runs overlap | 🟡 PARTIAL_PASS | [Code and performance review](evidence/correctness/COR-098.md#code-and-performance-review) |
 | COR-099 | invariant | Crons | Forbid skips while a run is active | 🟡 PARTIAL_PASS | [Code and performance review](evidence/correctness/COR-099.md#code-and-performance-review) |
 | COR-100 | invariant | Crons | Replace stops the old run before starting | 🟡 PARTIAL_PASS | [Code and performance review](evidence/correctness/COR-100.md#code-and-performance-review) |
-| COR-101 | use-case | Crons | Manual run starts one run now | 🔴 FAIL | [Code and performance review](evidence/correctness/COR-101.md#code-and-performance-review) |
+| COR-101 | use-case | Crons | Manual run starts one run now | 🟡 PARTIAL_PASS | [Code and performance review](evidence/correctness/COR-101.md#code-and-performance-review) |
 | COR-102 | invariant | Crons | Paused cron fires nothing and never backfills | 🟡 PARTIAL_PASS | [Code and performance review](evidence/correctness/COR-102.md#code-and-performance-review) |
 | COR-103 | use-case | Events | App pod and blueprint events follow causes | 🟢 PASS | [Code and performance review](evidence/correctness/COR-103.md#code-and-performance-review) |
 | COR-104 | use-case | Events | Volume route job and capacity events follow causes | 🟢 PASS | [Code and performance review](evidence/correctness/COR-104.md#code-and-performance-review) |
@@ -266,28 +266,28 @@ Historical design evidence remains linked where implementation evidence is pendi
 | --- | --- | --- | --- | --- | --- |
 | EDGE-001 | use-case | Cluster bootstrap and enrolment | One-machine cluster needs no second machine | 🟡 PARTIAL_PASS | [Code and performance review](evidence/edge_cases/EDGE-001.md#code-and-performance-review) |
 | EDGE-002 | use-case | Cluster bootstrap and enrolment | Two-machine cluster uses both machines | 🟡 PARTIAL_PASS | [Code and performance review](evidence/edge_cases/EDGE-002.md#code-and-performance-review) |
-| EDGE-003 | invariant | Cluster bootstrap and enrolment | Init or join on enrolled machine refused | 🔴 FAIL | [Code and performance review](evidence/edge_cases/EDGE-003.md#code-and-performance-review) |
+| EDGE-003 | invariant | Cluster bootstrap and enrolment | Init or join on enrolled machine refused | 🟢 PASS | [Code and performance review](evidence/edge_cases/EDGE-003.md#code-and-performance-review) |
 | EDGE-004 | invariant | Cluster bootstrap and enrolment | Exhausted pod CIDR refuses new joins | 🟡 PARTIAL_PASS | [Code and performance review](evidence/edge_cases/EDGE-004.md#code-and-performance-review) |
-| EDGE-005 | invariant | Machine management | Leaving the only voter refused | 🔴 FAIL | [Code and performance review](evidence/edge_cases/EDGE-005.md#code-and-performance-review) |
+| EDGE-005 | invariant | Machine management | Leaving the only voter refused | 🟢 PASS | [Code and performance review](evidence/edge_cases/EDGE-005.md#code-and-performance-review) |
 | EDGE-006 | use-case | Machine management | Leaving the machine serving the request | ⛔ BLOCKED | [Code and performance review](evidence/edge_cases/EDGE-006.md#code-and-performance-review) |
 | EDGE-007 | use-case | Machine management | Cordoning every machine | ⛔ BLOCKED | [Code and performance review](evidence/edge_cases/EDGE-007.md#code-and-performance-review) |
 | EDGE-008 | invariant | Admin API | Out-of-range pagination parameters handled | 🟡 PARTIAL_PASS | [Code and performance review](evidence/edge_cases/EDGE-008.md#code-and-performance-review) |
 | EDGE-009 | use-case | Admin API | page_token wins over cursor | 🟡 PARTIAL_PASS | [Code and performance review](evidence/edge_cases/EDGE-009.md#code-and-performance-review) |
-| EDGE-010 | invariant | Blueprint management | Malformed blueprint rejected whole | 🔴 FAIL | [Code and performance review](evidence/edge_cases/EDGE-010.md#code-and-performance-review) |
+| EDGE-010 | invariant | Blueprint management | Malformed blueprint rejected whole | 🟢 PASS | [Code and performance review](evidence/edge_cases/EDGE-010.md#code-and-performance-review) |
 | EDGE-011 | invariant | Blueprint management | Names outside allowed alphabet or length refused | 🟡 PARTIAL_PASS | [Code and performance review](evidence/edge_cases/EDGE-011.md#code-and-performance-review) |
-| EDGE-012 | invariant | Blueprint management | Dangling references and dependency cycles refused | 🔴 FAIL | [Code and performance review](evidence/edge_cases/EDGE-012.md#code-and-performance-review) |
-| EDGE-013 | invariant | Blueprint management | Conflicting declarations refused | 🔴 FAIL | [Code and performance review](evidence/edge_cases/EDGE-013.md#code-and-performance-review) |
+| EDGE-012 | invariant | Blueprint management | Dangling references and dependency cycles refused | 🟢 PASS | [Code and performance review](evidence/edge_cases/EDGE-012.md#code-and-performance-review) |
+| EDGE-013 | invariant | Blueprint management | Conflicting declarations refused | 🟢 PASS | [Code and performance review](evidence/edge_cases/EDGE-013.md#code-and-performance-review) |
 | EDGE-014 | invariant | Blueprint management | Size limits enforced at the boundary | 🟡 PARTIAL_PASS | [Code and performance review](evidence/edge_cases/EDGE-014.md#code-and-performance-review) |
 | EDGE-015 | use-case | Blueprint management | Empty blueprint and empty lists accepted | 🟡 PARTIAL_PASS | [Code and performance review](evidence/edge_cases/EDGE-015.md#code-and-performance-review) |
-| EDGE-016 | invariant | Blueprint management | Deleting a referenced resource refused | 🔴 FAIL | [Code and performance review](evidence/edge_cases/EDGE-016.md#code-and-performance-review) |
+| EDGE-016 | invariant | Blueprint management | Deleting a referenced resource refused | 🟢 PASS | [Code and performance review](evidence/edge_cases/EDGE-016.md#code-and-performance-review) |
 | EDGE-017 | use-case | Blueprint management | Rollback to a missing revision | 🟡 PARTIAL_PASS | [Code and performance review](evidence/edge_cases/EDGE-017.md#code-and-performance-review) |
 | EDGE-018 | use-case | App and pod lifecycle | Zero replicas and back | 🟢 PASS | [Code and performance review](evidence/edge_cases/EDGE-018.md#code-and-performance-review) |
-| EDGE-019 | use-case | App and pod lifecycle | Deleting an app with running jobs | 🔴 FAIL | [Code and performance review](evidence/edge_cases/EDGE-019.md#code-and-performance-review) |
+| EDGE-019 | use-case | App and pod lifecycle | Deleting an app with running jobs | 🟢 PASS | [Code and performance review](evidence/edge_cases/EDGE-019.md#code-and-performance-review) |
 | EDGE-020 | use-case | Scheduling and placement | Pod larger than every machine accepted | 🟡 PARTIAL_PASS | [Code and performance review](evidence/edge_cases/EDGE-020.md#code-and-performance-review) |
 | EDGE-021 | use-case | Scheduling and placement | More distinct replicas than machines | 🟡 PARTIAL_PASS | [Code and performance review](evidence/edge_cases/EDGE-021.md#code-and-performance-review) |
 | EDGE-022 | invariant | Scheduling and placement | Machine without free pod address ineligible | ⛔ BLOCKED | [Code and performance review](evidence/edge_cases/EDGE-022.md#code-and-performance-review) |
-| EDGE-023 | use-case | Health checks and lifecycle hooks | Single-retry check with long timeout | 🔴 FAIL | [Code and performance review](evidence/edge_cases/EDGE-023.md#code-and-performance-review) |
-| EDGE-024 | use-case | Storage and volumes | Unsatisfiable volume resize refused | 🔴 FAIL | [Code and performance review](evidence/edge_cases/EDGE-024.md#code-and-performance-review) |
+| EDGE-023 | use-case | Health checks and lifecycle hooks | Single-retry check with long timeout | 🟢 PASS | [Code and performance review](evidence/edge_cases/EDGE-023.md#code-and-performance-review) |
+| EDGE-024 | use-case | Storage and volumes | Unsatisfiable volume resize refused | 🟢 PASS | [Code and performance review](evidence/edge_cases/EDGE-024.md#code-and-performance-review) |
 | EDGE-025 | use-case | Authentication and authorization | Token with zero uses or past expiry refused | 🟢 PASS | [Code and performance review](evidence/edge_cases/EDGE-025.md#code-and-performance-review) |
 | EDGE-026 | use-case | Jobs | Job with retries 0 runs one attempt | 🟡 PARTIAL_PASS | [Code and performance review](evidence/edge_cases/EDGE-026.md#code-and-performance-review) |
 | EDGE-027 | use-case | Jobs | Job without timeout is never stopped | 🟡 PARTIAL_PASS | [Code and performance review](evidence/edge_cases/EDGE-027.md#code-and-performance-review) |
@@ -329,14 +329,14 @@ Historical design evidence remains linked where implementation evidence is pendi
 | FT-026 | invariant | Ingress and routes | Routes keep answering without voters | 🟡 PARTIAL_PASS | [Code and performance review](evidence/fault_tolerance/FT-026.md#code-and-performance-review) |
 | FT-027 | invariant | Ingress and routes | Surviving ingress machine keeps serving routes | 🟡 PARTIAL_PASS | [Code and performance review](evidence/fault_tolerance/FT-027.md#code-and-performance-review) |
 | FT-028 | liveness | Ingress and routes | Route survives losing one backend machine | 🟡 PARTIAL_PASS | [Code and performance review](evidence/fault_tolerance/FT-028.md#code-and-performance-review) |
-| FT-029 | invariant | Jobs | Job attempt on an unreachable machine is unknown | 🔴 FAIL | [Code and performance review](evidence/fault_tolerance/FT-029.md#code-and-performance-review) |
+| FT-029 | invariant | Jobs | Job attempt on an unreachable machine is unknown | 🟢 PASS | [Code and performance review](evidence/fault_tolerance/FT-029.md#code-and-performance-review) |
 | FT-030 | invariant | Crons | No double fire under leader change and drift | 🟡 PARTIAL_PASS | [Code and performance review](evidence/fault_tolerance/FT-030.md#code-and-performance-review) |
 | FT-031 | liveness | Crons | Due occurrences survive leader change and drift | 🟢 PASS | [Code and performance review](evidence/fault_tolerance/FT-031.md#code-and-performance-review) |
 | FT-032 | invariant | Crons | Forbid never overlaps a lost machine's run | 🟡 PARTIAL_PASS | [Code and performance review](evidence/fault_tolerance/FT-032.md#code-and-performance-review) |
 | FT-033 | liveness | Webhooks | Receiver outage delays events and loses none | 🟡 PARTIAL_PASS | [Code and performance review](evidence/fault_tolerance/FT-033.md#code-and-performance-review) |
 | FT-034 | liveness | Webhooks | A poison event never blocks later events | 🟡 PARTIAL_PASS | [Code and performance review](evidence/fault_tolerance/FT-034.md#code-and-performance-review) |
 | FT-035 | liveness | Machine autoscaling | Failed capacity request is reissued | 🟡 PARTIAL_PASS | [Code and performance review](evidence/fault_tolerance/FT-035.md#code-and-performance-review) |
-| FT-036 | use-case | Observability | Local status answers without a quorum | 🔴 FAIL | [Code and performance review](evidence/fault_tolerance/FT-036.md#code-and-performance-review) |
+| FT-036 | use-case | Observability | Local status answers without a quorum | 🟢 PASS | [Code and performance review](evidence/fault_tolerance/FT-036.md#code-and-performance-review) |
 
 ### Idempotency
 
@@ -354,7 +354,7 @@ Historical design evidence remains linked where implementation evidence is pendi
 | IDM-010 | invariant | Machine reconciliation | Repeated status report changes nothing | 🟡 PARTIAL_PASS | [Code and performance review](evidence/idempotency/IDM-010.md#code-and-performance-review) |
 | IDM-011 | invariant | Crons | Repeated pause or resume loses no occurrence | 🟡 PARTIAL_PASS | [Code and performance review](evidence/idempotency/IDM-011.md#code-and-performance-review) |
 | IDM-012 | invariant | Webhooks | Redelivered event keeps its event id | 🟡 PARTIAL_PASS | [Code and performance review](evidence/idempotency/IDM-012.md#code-and-performance-review) |
-| IDM-013 | invariant | Machine autoscaling | Repeated acknowledge or fail changes nothing | 🔴 FAIL | [Code and performance review](evidence/idempotency/IDM-013.md#code-and-performance-review) |
+| IDM-013 | invariant | Machine autoscaling | Repeated acknowledge or fail changes nothing | 🟢 PASS | [Code and performance review](evidence/idempotency/IDM-013.md#code-and-performance-review) |
 | IDM-014 | invariant | Machine autoscaling | Duplicate on_expand delivery yields one machine | 🟡 PARTIAL_PASS | [Code and performance review](evidence/idempotency/IDM-014.md#code-and-performance-review) |
 
 ### Performance
@@ -429,8 +429,8 @@ Historical design evidence remains linked where implementation evidence is pendi
 | RES-004 | invariant | Machine management | Leave and uninstall leave no network residue | 🔴 FAIL | [Code and performance review](evidence/resource_management/RES-004.md#code-and-performance-review) |
 | RES-005 | invariant | Admin API | Idempotency keys expire after 24 hours | 🟡 PARTIAL_PASS | [Code and performance review](evidence/resource_management/RES-005.md#code-and-performance-review) |
 | RES-006 | invariant | App and pod lifecycle | No leaked reservation after any release path | 🟡 PARTIAL_PASS | [Code and performance review](evidence/resource_management/RES-006.md#code-and-performance-review) |
-| RES-007 | liveness | App and pod lifecycle | App delete leaves no network or volume orphans | 🔴 FAIL | [Code and performance review](evidence/resource_management/RES-007.md#code-and-performance-review) |
-| RES-008 | invariant | App and pod lifecycle | App quota is never exceeded | 🔴 FAIL | [Code and performance review](evidence/resource_management/RES-008.md#code-and-performance-review) |
+| RES-007 | liveness | App and pod lifecycle | App delete leaves no network or volume orphans | 🟢 PASS | [Code and performance review](evidence/resource_management/RES-007.md#code-and-performance-review) |
+| RES-008 | invariant | App and pod lifecycle | App quota is never exceeded | 🟢 PASS | [Code and performance review](evidence/resource_management/RES-008.md#code-and-performance-review) |
 | RES-009 | invariant | Scheduling and placement | Reservations never exceed allocatable even from stale leaders | 🟡 PARTIAL_PASS | [Code and performance review](evidence/resource_management/RES-009.md#code-and-performance-review) |
 | RES-010 | invariant | Scheduling and placement | CPU requests rounded up to whole millicores | 🔴 FAIL | [Code and performance review](evidence/resource_management/RES-010.md#code-and-performance-review) |
 | RES-011 | invariant | Scheduling and placement | Exactly one capacity event per shortage | 🟡 PARTIAL_PASS | [Code and performance review](evidence/resource_management/RES-011.md#code-and-performance-review) |
@@ -440,7 +440,7 @@ Historical design evidence remains linked where implementation evidence is pendi
 | RES-015 | invariant | Container runtime and images | Container log storage is capped per container | 🟡 PARTIAL_PASS | [Code and performance review](evidence/resource_management/RES-015.md#code-and-performance-review) |
 | RES-016 | invariant | Machine reconciliation | No physical overcommit from stale copies on rejoin | 🟡 PARTIAL_PASS | [Code and performance review](evidence/resource_management/RES-016.md#code-and-performance-review) |
 | RES-017 | invariant | Pod networking | Address blocks and instance addresses never collide | 🟡 PARTIAL_PASS | [Code and performance review](evidence/resource_management/RES-017.md#code-and-performance-review) |
-| RES-018 | invariant | Storage and volumes | Retained volumes stay listed until deleted | 🔴 FAIL | [Code and performance review](evidence/resource_management/RES-018.md#code-and-performance-review) |
+| RES-018 | invariant | Storage and volumes | Retained volumes stay listed until deleted | 🟢 PASS | [Code and performance review](evidence/resource_management/RES-018.md#code-and-performance-review) |
 | RES-019 | invariant | Jobs | Job run logs bounded in size and age | 🟡 PARTIAL_PASS | [Code and performance review](evidence/resource_management/RES-019.md#code-and-performance-review) |
 | RES-020 | invariant | Events | Event log trimmed never past webhook cursors | 🟢 PASS | [Code and performance review](evidence/resource_management/RES-020.md#code-and-performance-review) |
 | RES-021 | invariant | Machine autoscaling | Capacity requests cover each shortage at most once | 🟡 PARTIAL_PASS | [Code and performance review](evidence/resource_management/RES-021.md#code-and-performance-review) |
@@ -519,36 +519,14 @@ Historical design evidence remains linked where implementation evidence is pendi
 
 ## 5. Failed guarantees
 
-- CON-009 Nothing of a deleted pod survives racing changes. [Code and performance review](evidence/concurrency/CON-009.md#code-and-performance-review)
-- CON-014 One surge at most when scales race rollouts. [Code and performance review](evidence/concurrency/CON-014.md#code-and-performance-review)
-- CON-019 Concurrent rotations: the last commit wins. [Code and performance review](evidence/concurrency/CON-019.md#code-and-performance-review)
-- COR-035 Stop keeps the spec, start restores it. [Code and performance review](evidence/correctness/COR-035.md#code-and-performance-review)
-- COR-054 Readiness check sets the Ready status. [Code and performance review](evidence/correctness/COR-054.md#code-and-performance-review)
-- COR-086 Ephemeral and memory volumes start empty. [Code and performance review](evidence/correctness/COR-086.md#code-and-performance-review)
-- COR-101 Manual run starts one run now. [Code and performance review](evidence/correctness/COR-101.md#code-and-performance-review)
 - COR-127 Metrics report usage per instance. [Code and performance review](evidence/correctness/COR-127.md#code-and-performance-review)
-- EDGE-003 Init or join on enrolled machine refused. [Code and performance review](evidence/edge_cases/EDGE-003.md#code-and-performance-review)
-- EDGE-005 Leaving the only voter refused. [Code and performance review](evidence/edge_cases/EDGE-005.md#code-and-performance-review)
-- EDGE-010 Malformed blueprint rejected whole. [Code and performance review](evidence/edge_cases/EDGE-010.md#code-and-performance-review)
-- EDGE-012 Dangling references and dependency cycles refused. [Code and performance review](evidence/edge_cases/EDGE-012.md#code-and-performance-review)
-- EDGE-013 Conflicting declarations refused. [Code and performance review](evidence/edge_cases/EDGE-013.md#code-and-performance-review)
-- EDGE-016 Deleting a referenced resource refused. [Code and performance review](evidence/edge_cases/EDGE-016.md#code-and-performance-review)
-- EDGE-019 Deleting an app with running jobs. [Code and performance review](evidence/edge_cases/EDGE-019.md#code-and-performance-review)
-- EDGE-023 Single-retry check with long timeout. [Code and performance review](evidence/edge_cases/EDGE-023.md#code-and-performance-review)
-- EDGE-024 Unsatisfiable volume resize refused. [Code and performance review](evidence/edge_cases/EDGE-024.md#code-and-performance-review)
 - FT-014 A stalled image pull never blocks its machine. [Code and performance review](evidence/fault_tolerance/FT-014.md#code-and-performance-review)
-- FT-029 Job attempt on an unreachable machine is unknown. [Code and performance review](evidence/fault_tolerance/FT-029.md#code-and-performance-review)
-- FT-036 Local status answers without a quorum. [Code and performance review](evidence/fault_tolerance/FT-036.md#code-and-performance-review)
-- IDM-013 Repeated acknowledge or fail changes nothing. [Code and performance review](evidence/idempotency/IDM-013.md#code-and-performance-review)
 - PERF-007 Leader failover gap seen by a client. [Code and performance review](evidence/performance/PERF-007.md#code-and-performance-review)
 - PERF-008 Admin API read and write latency. [Code and performance review](evidence/performance/PERF-008.md#code-and-performance-review)
 - PERF-011 Pod startup latency with a cached image. [Code and performance review](evidence/performance/PERF-011.md#code-and-performance-review)
 - PERF-017 Pod DNS lookup latency. [Code and performance review](evidence/performance/PERF-017.md#code-and-performance-review)
 - RES-004 Leave and uninstall leave no network residue. [Code and performance review](evidence/resource_management/RES-004.md#code-and-performance-review)
-- RES-007 App delete leaves no network or volume orphans. [Code and performance review](evidence/resource_management/RES-007.md#code-and-performance-review)
-- RES-008 App quota is never exceeded. [Code and performance review](evidence/resource_management/RES-008.md#code-and-performance-review)
 - RES-010 CPU requests rounded up to whole millicores. [Code and performance review](evidence/resource_management/RES-010.md#code-and-performance-review)
-- RES-018 Retained volumes stay listed until deleted. [Code and performance review](evidence/resource_management/RES-018.md#code-and-performance-review)
 - SCA-001 Membership traffic per probe bounded at any size. [Code and performance review](evidence/scalability/SCA-001.md#code-and-performance-review)
 - SCA-002 Crash detected everywhere within logarithmic periods. [Code and performance review](evidence/scalability/SCA-002.md#code-and-performance-review)
 - SCA-004 Join member-list pull bounded. [Code and performance review](evidence/scalability/SCA-004.md#code-and-performance-review)
@@ -556,9 +534,9 @@ Historical design evidence remains linked where implementation evidence is pendi
 - SEC-038 Cluster certificates never lapse in service. [Code and performance review](evidence/security/SEC-038.md#code-and-performance-review)
 - SEC-042 Security actions leave an audit trail. [Code and performance review](evidence/security/SEC-042.md#code-and-performance-review)
 
-## 6. Unverified guarantees
+## 6. Open guarantees
 
-319 guarantees remain unverified. Each reviewed guarantee's evidence file lists its outstanding criteria.
+318 guarantees are open: 286 PARTIAL_PASS, 32 BLOCKED and 0 PENDING. Each evidence file lists the outstanding criteria.
 
 ## 7. Acceptance
 

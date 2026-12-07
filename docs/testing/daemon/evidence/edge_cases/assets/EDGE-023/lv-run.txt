@@ -1,0 +1,41 @@
+touch at 1796657240.271419399
+1796657240.761054490 8bb6c350cfd3 nca-hc-lv-0-g1 Up About a minute
+1796657241.529614473 8bb6c350cfd3 nca-hc-lv-0-g1 Up About a minute
+1796657242.285820540 8bb6c350cfd3 nca-hc-lv-0-g1 Up About a minute
+1796657243.069709518 8bb6c350cfd3 nca-hc-lv-0-g1 Up About a minute
+1796657243.860054832 8bb6c350cfd3 nca-hc-lv-0-g1 Up About a minute
+1796657244.568028801 8bb6c350cfd3 nca-hc-lv-0-g1 Up About a minute
+1796657245.320772094 8bb6c350cfd3 nca-hc-lv-0-g1 Up About a minute
+1796657246.213253662 8bb6c350cfd3 nca-hc-lv-0-g1 Up About a minute
+1796657247.056991812 8bb6c350cfd3 nca-hc-lv-0-g1 Up About a minute
+1796657247.835036777 8bb6c350cfd3 nca-hc-lv-0-g1 Up About a minute
+1796657248.645606964 8bb6c350cfd3 nca-hc-lv-0-g1 Exited (128) 7 seconds ago
+1796657249.754889099 8bb6c350cfd3 nca-hc-lv-0-g1 Exited (128) 8 seconds ago
+1796657250.515414157 8bb6c350cfd3 nca-hc-lv-0-g1 Exited (128) 8 seconds ago
+1796657251.256274944 8bb6c350cfd3 nca-hc-lv-0-g1 Exited (128) 9 seconds ago
+1796657252.033462421 8bb6c350cfd3 nca-hc-lv-0-g1 Exited (128) 10 seconds ago
+1796657252.912049076 8bb6c350cfd3 nca-hc-lv-0-g1 Up Less than a second
+1796657253.790010176 8bb6c350cfd3 nca-hc-lv-0-g1 Up 1 second
+1796657254.544755774 8bb6c350cfd3 nca-hc-lv-0-g1 Up 2 seconds
+1796657255.268866657 8bb6c350cfd3 nca-hc-lv-0-g1 Up 2 seconds
+1796657256.085790742 8bb6c350cfd3 nca-hc-lv-0-g1 Up 3 seconds
+1796657256.829333351 8bb6c350cfd3 nca-hc-lv-0-g1 Up 4 seconds
+1796657257.539316704 8bb6c350cfd3 nca-hc-lv-0-g1 Up 5 seconds
+1796657258.340925450 8bb6c350cfd3 nca-hc-lv-0-g1 Up 5 seconds
+1796657259.039090986 8bb6c350cfd3 nca-hc-lv-0-g1 Up 6 seconds
+1796657259.789489855 8bb6c350cfd3 nca-hc-lv-0-g1 Up 7 seconds
+1796657260.506341573 8bb6c350cfd3 nca-hc-lv-0-g1 Up 8 seconds
+1796657261.244370998 8bb6c350cfd3 nca-hc-lv-0-g1 Up 8 seconds
+1796657262.028042235 8bb6c350cfd3 nca-hc-lv-0-g1 Up 9 seconds
+1796657262.786706788 8bb6c350cfd3 nca-hc-lv-0-g1 Up 10 seconds
+1796657263.414903618 8bb6c350cfd3 nca-hc-lv-0-g1 Up 10 seconds
+1796657264.026909637 8bb6c350cfd3 nca-hc-lv-0-g1 Up 11 seconds
+1796657264.618045835 8bb6c350cfd3 nca-hc-lv-0-g1 Up 12 seconds
+1796657265.201200675 8bb6c350cfd3 nca-hc-lv-0-g1 Up 12 seconds
+1796657265.807123028 8bb6c350cfd3 nca-hc-lv-0-g1 Up 13 seconds
+1796657266.409992391 8bb6c350cfd3 nca-hc-lv-0-g1 Up 13 seconds
+1796657267.033052462 8bb6c350cfd3 nca-hc-lv-0-g1 Up 14 seconds
+1796657267.665392512 8bb6c350cfd3 nca-hc-lv-0-g1 Up 15 seconds
+1796657268.274295173 8bb6c350cfd3 nca-hc-lv-0-g1 Up 15 seconds
+1796657268.869371394 8bb6c350cfd3 nca-hc-lv-0-g1 Up 16 seconds
+1796657269.458166346 8bb6c350cfd3 nca-hc-lv-0-g1 Up 16 seconds
