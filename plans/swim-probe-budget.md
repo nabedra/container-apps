@@ -73,3 +73,29 @@ Hosted TLC exhausted the 49-state budget profile and 3,444-state repair profile 
 zero states left on either queue. All six mutant/control pairs matched and both the live
 newer-incarnation and verified-failure witnesses were reached, with no uncovered actions.
 [Design result for `2d5b0df`](https://github.com/nabedra/container-apps/actions/runs/47727699458/job/146329730318)
+
+## Follow-up to the shared-slot runtime check
+
+The first runtime build passed all seeded crash cases. Seed 1301 reached every survivor
+in 22 of 88 periods. The supplemental unchanged T2 exposed a false removal of machine
+1020 during its separate fixed-seed 20% loss window. The previous T2 baseline on the
+same seed passed. A single completed failed recheck satisfies the first implementation's
+declaration guard even when a probe slot is shared among more classes.
+[Seeded pass and normal T2 regression](https://github.com/nabedra/container-apps/actions/runs/47728360739/job/146331766834)
+· [Matched earlier T2](https://github.com/nabedra/container-apps/actions/runs/47717958660/job/146298621397)
+
+Require two independently completed failed rechecks before declaration. Each recheck
+carries the target incarnation and suspicion start that were current when it started.
+An authentic acknowledgment or newer live evidence clears that episode. A later
+suspicion starts with zero confirmations even at the same target incarnation. The
+configured suspicion deadline stays the same. The existing wait for insufficient evidence
+continues after expiry. This can delay declarations under sparse evidence. The original
+T2 and all unchanged crash bounds are the acceptance checks.
+
+The added epoch profile checks an authentic acknowledgment from a separate live exchange
+while an earlier recheck is outstanding. A new missed probe raises suspicion again, and
+the earlier recheck completes afterwards. The two witnesses cover both an unchanged and
+an advanced target incarnation. `SEC006_NoEarlierRecheckCounts` rejects the mutant which
+counts that earlier completion. `SCA003_TwoCompletedRechecks` rejects a declaration after
+one failed recheck. The repair witness requires both confirmations before the newer death
+can reach the second observer.
