@@ -9,7 +9,7 @@ from __future__ import annotations
 from copy import copy
 import json
 import time
-from typing import TYPE_CHECKING, Any, Callable, Dict, Generic, Iterator, List, Optional, Type, TypeVar, Union, cast
+from typing import TYPE_CHECKING, Any, Callable, Dict, Generic, Iterator, List, Optional, Type, TypeVar, Union, cast, overload
 
 from .credentials import Secret
 from .errors import ContainerAppsError, NotFoundError, TransportError, UnavailableError, UnknownOutcomeError, ValidationError
@@ -880,6 +880,12 @@ class CronCollection(Collection[CronHandle]):
 class ConnectionCollection(Collection[ResourceHandle]):
     def __init__(self, cluster: "Cluster") -> None:
         super().__init__(cluster, "/v1/connections", Connection, name_of=lambda connection: connection.id)
+
+    @overload
+    def delete(self, name: str) -> None: ...
+
+    @overload
+    def delete(self, *, id: str) -> None: ...
 
     def delete(self, id: Optional[str] = None, *, name: Optional[str] = None) -> None:
         # Retain the generic collection's original keyword for existing clients.
