@@ -3117,8 +3117,9 @@ async fn secret_write(ctx: &ApiContext, path_name: Option<&str>, r: &Req) -> Api
         r.key()?,
     )
     .await?;
-    // CON-019: the version this request committed (a replay returns the first commit's),
-    // never a later rotation's read after the proposal. The `result` stays `done`.
+    // CON-019: the version this request committed, never a later rotation's read after the
+    // proposal. A replay's retained answer is `done` without a version (apply.rs), so it
+    // reads the stored one. The `result` stays `done` either way.
     let version = match out.get("type").and_then(Value::as_str) {
         Some("secret_version") => out.get("version").and_then(Value::as_u64),
         _ => v.state.secret(&b.name)?.map(|s| s.version),

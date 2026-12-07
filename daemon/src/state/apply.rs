@@ -118,6 +118,11 @@ pub(crate) fn run(
                 ) => serde_json::to_string(&Ok::<_, Error>(Outcome::Replayed {
                     response: serde_json::json!({"type": "done", "run_id": run, "job": job}),
                 }))?,
+                // The committed version goes to the proposer only (CON-019): the retained
+                // answer, and so the wire `result` of a replay, stays the `done` it always was.
+                (Command::PutSecret { .. }, Ok(Outcome::SecretVersion { .. })) => {
+                    serde_json::to_string(&Ok::<_, Error>(Outcome::Done))?
+                }
                 _ => serde_json::to_string(&response)?,
             };
             c.execute(
