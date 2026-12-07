@@ -2,7 +2,17 @@ name: Python SDK review
 
 on:
   workflow_call:
+    inputs:
+      mode:
+        type: string
+        default: full
   workflow_dispatch:
+    inputs:
+      mode:
+        description: SDK checks to run
+        type: choice
+        options: [full, wire]
+        default: full
 
 permissions:
   contents: read
@@ -34,6 +44,7 @@ jobs:
             ${{ runner.temp }}/sdk-wire.jsonl
 
   build:
+    if: inputs.mode != 'wire'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -166,6 +177,7 @@ jobs:
           path: ${{ runner.temp }}/sdk-typing.log
 
   live-binary:
+    if: inputs.mode != 'wire'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:

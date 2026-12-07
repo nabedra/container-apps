@@ -20,6 +20,7 @@ on:
           - review-daemon-scale
           - review-daemon-targeted
           - review-sdk
+          - review-sdk-wire
 
 permissions:
   contents: read
@@ -189,3 +190,9 @@ jobs:
   review-sdk:
     if: inputs.suite == 'review-sdk'
     uses: ./.github/workflows/review-sdk.yml
+
+  review-sdk-wire:
+    if: inputs.suite == 'review-sdk-wire'
+    uses: ./.github/workflows/review-sdk.yml
+    with:
+      mode: wire
