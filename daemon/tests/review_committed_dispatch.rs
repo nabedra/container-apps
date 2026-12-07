@@ -10,6 +10,59 @@ use support::*;
 const PASSES: Duration = Duration::from_secs(30);
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn ready_reports_progress_while_the_full_usage_sample_is_held() {
+    let mut cluster = Cluster::new(96).await;
+    cluster.tweak = Some(|cfg| cfg.resync_interval = Duration::from_millis(250));
+    cluster.add_node(NodeOpts::default()).await;
+    cluster.init(0).await;
+    let admin = cluster.admin().await;
+    let image = format!("telemetry/sample@{}", digest_of("telemetry sample"));
+    admin
+        .apply(
+            &Blueprint {
+                apps: vec![app("telemetry", &[("web", &image, 1, 0.01, "8Mi")])],
+                ..Default::default()
+            },
+            None,
+            None,
+        )
+        .await
+        .unwrap();
+    wait_for(
+        PASSES,
+        "one committed Ready replica before full resync",
+        || async {
+            admin
+                .instances("telemetry", "web")
+                .await
+                .is_ok_and(|instances| instances.len() == 1 && instances[0].is_ready())
+        },
+    )
+    .await;
+
+    let stats = cluster.world.hold_stats("nca-telemetry-web-0-");
+    tokio::time::timeout(PASSES, stats.reached.notified())
+        .await
+        .expect("full resync started a Docker stats sample");
+    admin.scale("telemetry", "web", 2).await.unwrap();
+    // Docker stats has a 10 s timeout. Require completion while the same sample is blocked.
+    wait_for(
+        Duration::from_secs(4),
+        "second committed Ready replica while resync stats are blocked",
+        || async {
+            admin
+                .instances("telemetry", "web")
+                .await
+                .is_ok_and(|instances| {
+                    instances.len() == 2 && instances.iter().all(InstanceView::is_ready)
+                })
+        },
+    )
+    .await;
+    stats.release.notify_one();
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn committed_rollout_and_jobs_cross_a_leader_change() {
     let mut cluster = Cluster::new(89).await;
     cluster.tweak = Some(|cfg| {

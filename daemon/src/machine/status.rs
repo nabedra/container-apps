@@ -412,15 +412,25 @@ fn jittered(base: Duration) -> Duration {
 
 /// Send loop: batches, posts to a voter, resends until acked, full resync every
 /// `cfg.resync_interval` +-10 %.
-pub async fn send_loop(
-    ctx: super::MachineContext,
+pub async fn send_loop(ctx: super::MachineContext, shutdown: tokio::sync::watch::Receiver<bool>) {
+    let resync = Notify::new();
+    // Docker stats can block for seconds per container. Neither telemetry cadence may
+    // hold the reliable lifecycle reports, or each other's samples.
+    tokio::join!(
+        send_reports(&ctx, shutdown.clone(), &resync),
+        sample_usage(&ctx, shutdown.clone(), None),
+        sample_usage(&ctx, shutdown, Some(&resync)),
+    );
+}
+
+async fn send_reports(
+    ctx: &super::MachineContext,
     mut shutdown: tokio::sync::watch::Receiver<bool>,
+    resync: &Notify,
 ) {
     let sender = ctx.status.clone();
     let mut next_voter = 0usize;
     let mut resync_at = tokio::time::Instant::now() + jittered(ctx.cfg.resync_interval);
-    let usage_every = ctx.cfg.autoscale_interval.max(Duration::from_millis(100));
-    let mut usage_at = tokio::time::Instant::now() + usage_every;
     loop {
         if *shutdown.borrow() || *ctx.gone.borrow() {
             return;
@@ -439,8 +449,7 @@ pub async fn send_loop(
             ctx.cfg.status_retry
         } else {
             resync_at.saturating_duration_since(tokio::time::Instant::now())
-        }
-        .min(usage_at.saturating_duration_since(tokio::time::Instant::now()));
+        };
         tokio::select! {
             _ = sender.notify.notified() => {
                 // Let a burst of changes collect into one request.
@@ -450,10 +459,6 @@ pub async fn send_loop(
             _ = shutdown.changed() => return,
         }
 
-        if tokio::time::Instant::now() >= usage_at {
-            usage_at = tokio::time::Instant::now() + usage_every;
-            send_usage(&ctx, next_voter).await;
-        }
         if tokio::time::Instant::now() >= resync_at {
             resync_at = tokio::time::Instant::now() + jittered(ctx.cfg.resync_interval);
             let listed: BTreeSet<Key> = ctx
@@ -473,20 +478,14 @@ pub async fn send_loop(
                 })
                 .unwrap_or_default();
             sender.retain(&|i, g, at| listed.contains(&(i.clone(), g, at)));
-            // Usage is per container; with two generations listed it goes to the newer.
-            let usage: BTreeMap<InstanceId, Usage> = super::metrics(&ctx)
-                .await
-                .unwrap_or_default()
-                .into_iter()
-                .collect();
             if let Ok(mut p) = sender.inner.lock() {
                 let all: Vec<InstanceReport> = p.latest.values().cloned().collect();
-                for mut r in all {
-                    r.usage = usage.get(&r.instance).copied();
+                for r in all {
                     p.queue.insert(key(&r), r);
                 }
                 p.resync = true;
             }
+            resync.notify_one();
         }
 
         sender.persist(&ctx.local);
@@ -552,7 +551,7 @@ pub async fn send_loop(
             tracing::warn!("persisting volume receipts failed: {e}");
             continue;
         }
-        let voters = super::voters(&ctx);
+        let voters = super::voters(ctx);
         if voters.is_empty() {
             continue;
         }
@@ -583,7 +582,7 @@ pub async fn send_loop(
         let Ok(body) = serde_json::to_value(&body) else {
             continue;
         };
-        let client = super::peer_client(&ctx, addr);
+        let client = super::peer_client(ctx, addr);
         let call = client.request::<WorkerAck>("POST", "/peer/v1/status", Some(&body), &[]);
         match tokio::time::timeout(ctx.cfg.propose_timeout + Duration::from_secs(5), call).await {
             Ok(Ok(ack)) => {
@@ -672,13 +671,45 @@ pub async fn send_loop(
     }
 }
 
-/// The autoscaler's input: every `autoscale_interval` (the pace at which the leader decides),
-/// the usage of this machine's instances of autoscaled pods goes to a voter, which hands it
-/// to the leader. Only machines running such instances send anything, and only those
-/// instances are measured; a lost sample is replaced by the next.
-async fn send_usage(ctx: &super::MachineContext, next_voter: usize) {
+/// Best-effort telemetry. A slow full resync coalesces later requests, while the autoscaler
+/// retains a separate sampler for its configured period.
+async fn sample_usage(
+    ctx: &super::MachineContext,
+    mut shutdown: tokio::sync::watch::Receiver<bool>,
+    resync: Option<&Notify>,
+) {
+    let every = ctx.cfg.autoscale_interval.max(Duration::from_millis(100));
+    let mut timer = tokio::time::interval_at(tokio::time::Instant::now() + every, every);
+    timer.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
+    let mut next_voter = 0usize;
+    loop {
+        if *shutdown.borrow() || *ctx.gone.borrow() {
+            return;
+        }
+        tokio::select! {
+            _ = async {
+                if let Some(resync) = resync {
+                    resync.notified().await;
+                } else {
+                    timer.tick().await;
+                }
+            } => {}
+            _ = shutdown.changed() => return,
+        }
+        tokio::select! {
+            reported = send_usage(ctx, next_voter, resync.is_some()) => {
+                if !reported {
+                    next_voter = next_voter.wrapping_add(1);
+                }
+            }
+            _ = shutdown.changed() => return,
+        }
+    }
+}
+
+async fn autoscaled_usage(ctx: &super::MachineContext) -> Vec<(InstanceId, Usage)> {
     let Some(view) = ctx.view.current() else {
-        return;
+        return Vec::new();
     };
     let scaled: BTreeSet<InstanceId> = view
         .allocations
@@ -687,10 +718,10 @@ async fn send_usage(ctx: &super::MachineContext, next_voter: usize) {
         .map(|a| a.record.instance.clone())
         .collect();
     if scaled.is_empty() {
-        return;
+        return Vec::new();
     }
     let Ok(list) = ctx.runtime.list().await else {
-        return;
+        return Vec::new();
     };
     let mut usage = Vec::new();
     for c in list {
@@ -706,9 +737,37 @@ async fn send_usage(ctx: &super::MachineContext, next_voter: usize) {
             usage.push((instance, u));
         }
     }
+    usage
+}
+
+async fn resync_usage(ctx: &super::MachineContext) -> Vec<(InstanceId, Usage)> {
+    // A resync contributes usage once per reported instance, including during a surge.
+    let usage: BTreeMap<_, _> = super::metrics(ctx)
+        .await
+        .unwrap_or_default()
+        .into_iter()
+        .collect();
+    let reported: BTreeSet<InstanceId> = ctx
+        .status
+        .inner
+        .lock()
+        .map(|p| p.latest.values().map(|r| r.instance.clone()).collect())
+        .unwrap_or_default();
+    usage
+        .into_iter()
+        .filter(|(id, _)| reported.contains(id))
+        .collect()
+}
+
+async fn send_usage(ctx: &super::MachineContext, next_voter: usize, full: bool) -> bool {
+    let usage = if full {
+        resync_usage(ctx).await
+    } else {
+        autoscaled_usage(ctx).await
+    };
     let voters = super::voters(ctx);
     if usage.is_empty() || voters.is_empty() {
-        return;
+        return true;
     }
     let addr = voters[next_voter % voters.len()];
     let body = StatusReport {
@@ -719,12 +778,17 @@ async fn send_usage(ctx: &super::MachineContext, next_voter: usize) {
         usage,
     };
     let Ok(body) = serde_json::to_value(&body) else {
-        return;
+        return true;
     };
     let client = super::peer_client(ctx, addr);
     let call = client.request::<StatusAck>("POST", "/peer/v1/status", Some(&body), &[]);
-    if let Ok(Err(e)) = tokio::time::timeout(ctx.cfg.propose_timeout, call).await {
-        tracing::debug!(voter = %addr, "usage report failed: {e}");
+    match tokio::time::timeout(ctx.cfg.propose_timeout, call).await {
+        Ok(Ok(_)) => true,
+        Ok(Err(e)) => {
+            tracing::debug!(voter = %addr, "usage report failed: {e}");
+            false
+        }
+        Err(_) => false,
     }
 }
 

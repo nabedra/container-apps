@@ -112,6 +112,7 @@ struct WorldState {
     max_running_image: HashMap<String, usize>,
     start_holds: Vec<Arc<CallHold>>,
     create_holds: Vec<Arc<CallHold>>,
+    stats_holds: Vec<Arc<CallHold>>,
     /// Machines whose runtime is down (every call fails).
     down: BTreeSet<usize>,
     /// Log lines served for every container.
@@ -220,6 +221,13 @@ impl FakeWorld {
     pub fn hold_create(&self, pattern: &str) -> Arc<CallHold> {
         let hold = Self::new_hold(pattern);
         self.st.lock().unwrap().create_holds.push(hold.clone());
+        hold
+    }
+
+    /// Holds the next stats response for a matching container.
+    pub fn hold_stats(&self, pattern: &str) -> Arc<CallHold> {
+        let hold = Self::new_hold(pattern);
+        self.st.lock().unwrap().stats_holds.push(hold.clone());
         hold
     }
 
@@ -648,20 +656,34 @@ impl ContainerRuntime for FakeRuntime {
     }
 
     async fn stats(&self, id: &ContainerId) -> Result<Usage> {
-        let mut st = self.world.st.lock().unwrap();
-        self.check_up(&st)?;
-        let Some(c) = st.containers.get(&id.0).cloned() else {
-            return Err(Error::not_found("fake docker: no such container"));
+        let (cpu, hold) = {
+            let mut st = self.world.st.lock().unwrap();
+            self.check_up(&st)?;
+            let Some(c) = st.containers.get(&id.0).cloned() else {
+                return Err(Error::not_found("fake docker: no such container"));
+            };
+            self.world
+                .record(&mut st, self.machine, Op::Stats, Some(&c));
+            let cpu = c
+                .alloc()
+                .and_then(|a| st.cpu.get(&a).copied())
+                .unwrap_or(st.cpu_default);
+            let pos = st
+                .stats_holds
+                .iter()
+                .position(|h| c.spec.name.contains(h.pattern.as_str()));
+            (
+                if c.running() { cpu } else { 0 },
+                pos.map(|p| st.stats_holds.remove(p)),
+            )
         };
-        self.world
-            .record(&mut st, self.machine, Op::Stats, Some(&c));
-        let cpu = c
-            .alloc()
-            .and_then(|a| st.cpu.get(&a).copied())
-            .unwrap_or(st.cpu_default);
+        if let Some(hold) = hold {
+            hold.reached.notify_one();
+            hold.release.notified().await;
+        }
         Ok(Usage {
             at: nabedra_container_apps::types::now_ms(),
-            cpu_milli: if c.running() { cpu } else { 0 },
+            cpu_milli: cpu,
             memory_bytes: 16 << 20,
             rx_bytes: 0,
             tx_bytes: 0,
