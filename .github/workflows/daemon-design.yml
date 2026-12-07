@@ -6,7 +6,7 @@ on:
       scope:
         description: Design suites to verify
         type: choice
-        options: [full, pr1, legacy, swim]
+        options: [full, pr1, legacy, swim, lifecycle]
         default: full
       witness:
         description: Run one uniquely named witness and its blocked control
@@ -121,6 +121,14 @@ jobs:
               suites = {cfg: suite for cfg, suite in suites.items() if cfg in selected}
           if os.environ["SCOPE"] == "swim":
               roots = [helpers / "shared/control" / name for name in ("swim-join", "swim-probe")]
+              suites = {cfg: suite for cfg, suite in suites.items()
+                        if any(cfg.is_relative_to(root) for root in roots)}
+          if os.environ["SCOPE"] == "lifecycle":
+              roots = [helpers / path for path in ("correctness/COR-103", "correctness/COR-105",
+                                                    "shared/services/worker-event-receipts")]
+              for root in roots:
+                  if not any(cfg.is_relative_to(root) for cfg in suites):
+                      raise SystemExit(f"required lifecycle suite missing under {root}")
               suites = {cfg: suite for cfg, suite in suites.items()
                         if any(cfg.is_relative_to(root) for root in roots)}
           witness = os.environ.get("FOCUS_WITNESS", "")
