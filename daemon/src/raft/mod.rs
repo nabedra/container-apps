@@ -459,9 +459,13 @@ impl RaftHandle {
         let deadline = tokio::time::Instant::now() + self.leader_wait();
         let mut refused: Option<(MachineId, u64)> = None;
         loop {
-            let leader = Self::wait_on_leader(&mut leaders, deadline, refused)
-                .await
-                .ok_or_else(|| Error::unavailable("no leader"))?;
+            let leader = {
+                #[cfg(feature = "integration-faults")]
+                let _time = crate::probe::observe(&crate::probe::LEADER_SELECTION);
+                Self::wait_on_leader(&mut leaders, deadline, refused)
+                    .await
+                    .ok_or_else(|| Error::unavailable("no leader"))?
+            };
             let result = if leader.is_self {
                 let entry = Entry {
                     at: now_ms(),
@@ -477,6 +481,8 @@ impl RaftHandle {
                     Ok(Some(answer)) => {
                         // Rule "read your writes": the next read through this node sees it.
                         if read_your_write {
+                            #[cfg(feature = "integration-faults")]
+                            let _time = crate::probe::observe(&crate::probe::FORWARD_READ_APPLIED);
                             let until =
                                 tokio::time::Instant::now() + self.inner.cfg.propose_timeout;
                             self.wait_applied(answer.index, until).await;

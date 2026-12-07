@@ -95,6 +95,36 @@ pub static RPC_VOTE_IN: Stat = Stat::new();
 pub static RPC_APPEND_OUT: Stat = Stat::new();
 pub static RPC_OUT_FAIL: AtomicU64 = AtomicU64::new(0);
 
+#[cfg(feature = "integration-faults")]
+pub static LEADER_SELECTION: Stat = Stat::new();
+#[cfg(feature = "integration-faults")]
+pub static PROPOSAL_CHECKOUT: Stat = Stat::new();
+#[cfg(feature = "integration-faults")]
+pub static PROPOSAL_HANDOFF: Stat = Stat::new();
+#[cfg(feature = "integration-faults")]
+pub static FORWARD_READ_APPLIED: Stat = Stat::new();
+#[cfg(feature = "integration-faults")]
+pub static ADMIN_RELAY_CALL: Stat = Stat::new();
+
+/// Count a staged wait even when its caller hits a deadline or cancels an unsent call.
+#[cfg(feature = "integration-faults")]
+pub(crate) fn observe(stat: &'static Stat) -> Option<StageTimer> {
+    loud().then(|| StageTimer { stat, start: Instant::now() })
+}
+
+#[cfg(feature = "integration-faults")]
+pub(crate) struct StageTimer {
+    stat: &'static Stat,
+    start: Instant,
+}
+
+#[cfg(feature = "integration-faults")]
+impl Drop for StageTimer {
+    fn drop(&mut self) {
+        self.stat.since(self.start);
+    }
+}
+
 /// Whether probe lines go to stderr (`NCA_PROBE` is set).
 pub fn loud() -> bool {
     static LOUD: OnceLock<bool> = OnceLock::new();
@@ -191,6 +221,18 @@ pub fn start() {
                 ("fedqueue", &FEED_QUEUE),
             ] {
                 line.push_str(&fmt(name, s));
+            }
+            #[cfg(feature = "integration-faults")]
+            if loud {
+                for (name, stat) in [
+                    ("leader_select", &LEADER_SELECTION),
+                    ("propose_checkout", &PROPOSAL_CHECKOUT),
+                    ("propose_handoff", &PROPOSAL_HANDOFF),
+                    ("applied_read_wait", &FORWARD_READ_APPLIED),
+                    ("admin_relay", &ADMIN_RELAY_CALL),
+                ] {
+                    line.push_str(&fmt(name, stat));
+                }
             }
             for (name, s) in [
                 ("logn", &LOG_ENTRIES),

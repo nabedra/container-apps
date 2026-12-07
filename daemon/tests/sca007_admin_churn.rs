@@ -147,12 +147,23 @@ fn mutation(id: usize, cpu: f64, rng: &mut Rng) -> Mutation {
 }
 
 // Keep a real HTTP status separate from any client-side disconnect or timeout.
+#[derive(Default)]
+struct TransportTiming {
+    connected_us: Option<u128>,
+    handshake_us: Option<u128>,
+    response_head_us: Option<u128>,
+}
+
 async fn send(
     endpoint: &Path,
     mutation: &Mutation,
-) -> Result<(u16, String), Box<dyn std::error::Error + Send + Sync>> {
+    timing: &mut TransportTiming,
+    start: Instant,
+) -> Result<(u16, String, &'static str), Box<dyn std::error::Error + Send + Sync>> {
     let stream = UnixStream::connect(endpoint).await?;
+    timing.connected_us = Some(start.elapsed().as_micros());
     let (mut client, connection) = handshake(TokioIo::new(stream)).await?;
+    timing.handshake_us = Some(start.elapsed().as_micros());
     tokio::spawn(connection);
     let request = hyper::Request::builder()
         .method(mutation.method)
@@ -167,29 +178,46 @@ async fn send(
                 .unwrap_or_default(),
         )))?;
     let response = client.send_request(request).await?;
+    timing.response_head_us = Some(start.elapsed().as_micros());
     let status = response.status();
     let body = response.into_body().collect().await?.to_bytes();
-    let code = if status.is_success() {
-        "ok".to_string()
+    let (code, reason) = if status.is_success() {
+        ("ok".to_string(), "acknowledged")
     } else {
         let payload: Value = serde_json::from_slice(&body).unwrap_or(Value::Null);
-        payload["error"]["code"]
-            .as_str()
-            .unwrap_or("malformed_error")
-            .to_string()
+        let error = &payload["error"];
+        let code = error["code"].as_str().unwrap_or("malformed_error");
+        let reason = error["message"].as_str().unwrap_or_default();
+        let category = match reason {
+            "no leader" => "no_leader",
+            "proposal timed out" => "proposal_timeout",
+            "forwarded proposal timed out" => "forward_timeout",
+            "entry discarded on a leader change" => "discarded_on_term_change",
+            _ if reason.starts_with("not the leader") => "not_leader",
+            _ if reason.starts_with("forwarding failed:") => "forward_lost",
+            _ if reason.contains("relayed to") => "relay_lost",
+            _ if reason.contains("connecting to") => "unable_to_connect",
+            _ if reason.contains("raft stopped") => "raft_stopped",
+            _ if reason.contains("timed out") => "other_timeout",
+            _ => "other_error",
+        };
+        (code.to_string(), category)
     };
-    Ok((status.as_u16(), code))
+    Ok((status.as_u16(), code, reason))
 }
 
 struct Sample {
     lane: usize,
     node: usize,
     endpoint: PathBuf,
+    scheduled: Instant,
     start: Instant,
     end: Instant,
     mutation: Mutation,
     status: Option<u16>,
     code: String,
+    reason: &'static str,
+    transport: TransportTiming,
 }
 
 async fn sample(
@@ -201,20 +229,29 @@ async fn sample(
 ) -> Sample {
     sleep_until(scheduled).await;
     let start = Instant::now();
-    let (status, code) = match timeout(Duration::from_secs(12), send(&endpoint, &mutation)).await {
-        Ok(Ok((status, code))) => (Some(status), code),
-        Ok(Err(_)) => (None, "transport_error".to_string()),
-        Err(_) => (None, "transport_timeout".to_string()),
+    let mut transport = TransportTiming::default();
+    let wire = timeout(
+        Duration::from_secs(12),
+        send(&endpoint, &mutation, &mut transport, start),
+    )
+    .await;
+    let (status, code, reason) = match wire {
+        Ok(Ok((status, code, reason))) => (Some(status), code, reason),
+        Ok(Err(_)) => (None, "transport_error".to_string(), "transport_error"),
+        Err(_) => (None, "transport_timeout".to_string(), "transport_timeout"),
     };
     Sample {
         lane,
         node,
         endpoint,
+        scheduled,
         start,
         end: Instant::now(),
         mutation,
         status,
         code,
+        reason,
+        transport,
     }
 }
 
@@ -253,15 +290,43 @@ fn describe_sample(
         "node": sample.node,
         "endpoint": sample.endpoint,
         "request_start_us": (sample.start - begin).as_micros(),
+        "admission_delay_us": (sample.start - sample.scheduled).as_micros(),
+        "socket_connected_us": sample.transport.connected_us,
+        "http_handshake_us": sample.transport.handshake_us,
+        "response_head_us": sample.transport.response_head_us,
         "response_end_us": (sample.end - begin).as_micros(),
         "operation": sample.mutation.operation,
         "method": sample.mutation.method,
         "route": sample.mutation.path,
         "status": sample.status,
         "answer": sample.code,
+        "reason": sample.reason,
         "latency_us": (sample.end - sample.start).as_micros(),
         "election_excluded": excluded,
     })
+}
+
+fn observed_effect(current: &Blueprint, mutation: &Mutation) -> Option<bool> {
+    let pod = mutation.path.rsplit('/').next().unwrap();
+    match mutation.operation {
+        "apply" => {
+            let name = mutation.body.as_ref()?["apps"][0]["name"].as_str()?;
+            Some(current.apps.iter().any(|app| app.name == name))
+        }
+        "rolling_update" => current.apps.iter().find(|app| app.name == "roll").map(|app| {
+            app.pods
+                .iter()
+                .any(|candidate| candidate.name == pod && candidate.image == "load/rolling:2")
+        }),
+        "delete" => current
+            .apps
+            .iter()
+            .find(|app| app.name == "delete")
+            .map(|app| app.pods.iter().all(|candidate| candidate.name != pod)),
+        // Different calls can scale the same pod. A final replica count cannot attribute
+        // an ambiguous write to one particular request.
+        _ => None,
+    }
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
@@ -270,6 +335,8 @@ async fn sca007() {
     let seed: u64 = std::env::var("NCA_SCA007_SEED").unwrap().parse().unwrap();
     let mode = std::env::var("NCA_SCA007_MODE").unwrap_or_else(|_| "candidate".into());
     assert!(matches!(mode.as_str(), "candidate" | "delay"));
+    let profile = std::env::var_os("NCA_PROBE").is_some();
+    let fixture_start = Instant::now();
     println!("SCA-007 start seed={seed} mode={mode}");
     let mut rng = Rng::new(seed);
     let mut cluster = Cluster::new(73).await;
@@ -395,6 +462,23 @@ async fn sca007() {
     let first_restart = 110 + rng.below(70) as usize;
     let mut tasks = Vec::with_capacity(MUTATIONS);
     let begin = Instant::now() + Duration::from_millis(300);
+    println!(
+        "SCA-007 phase_begin_fixture_us={}",
+        (begin - fixture_start).as_micros()
+    );
+    if profile {
+        let mut transitions = observed.clone();
+        tokio::spawn(async move {
+            let until = begin + Duration::from_secs(30);
+            while matches!(tokio::time::timeout_at(until, transitions.changed()).await, Ok(Ok(()))) {
+                let leader = transitions.borrow_and_update().clone();
+                println!(
+                    "SCA-007 watch_update_fixture_us={} leader={leader:?}",
+                    fixture_start.elapsed().as_micros()
+                );
+            }
+        });
+    }
     for (index, id) in order.into_iter().enumerate() {
         let lane = index % LANES;
         let (node, endpoint) = endpoints[lane].clone();
@@ -556,6 +640,20 @@ async fn sca007() {
         "an image update must change the committed blueprint"
     );
     println!("SCA-007 successful operation effects confirmed in committed blueprint");
+    if profile {
+        for sample in samples.iter().filter(|sample| {
+            matches!(sample.code.as_str(), "unavailable" | "unknown_outcome")
+        }) {
+            println!(
+                "SCA-007 ambiguous_effect route={} start_us={} outcome={} reason={} unique_effect_seen={:?}",
+                sample.mutation.path,
+                (sample.start - begin).as_micros(),
+                sample.code,
+                sample.reason,
+                observed_effect(&after, &sample.mutation)
+            );
+        }
+    }
 
     cluster.shutdown_all().await;
     if mode == "delay" {

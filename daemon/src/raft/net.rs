@@ -475,6 +475,8 @@ impl Pool {
     ) -> Result<WireReply, ExchangeError> {
         loop {
             let mut checkout = if let Some(gate) = &mut gate {
+                #[cfg(feature = "integration-faults")]
+                let _time = crate::probe::observe(&crate::probe::PROPOSAL_CHECKOUT);
                 tokio::select! {
                     biased;
                     _ = changed_from(gate.leaders, gate.chosen) => return Err(ExchangeError::LeaderChanged),
@@ -514,7 +516,15 @@ impl Pool {
                     .to_bytes();
                 Ok((parts.status, parts.headers, bytes))
             };
-            match finish.await {
+            let finished = {
+                #[cfg(feature = "integration-faults")]
+                let _time = gate
+                    .is_some()
+                    .then(|| crate::probe::observe(&crate::probe::PROPOSAL_HANDOFF))
+                    .flatten();
+                finish.await
+            };
+            match finished {
                 Ok(reply) => {
                     self.put(addr, sender);
                     return Ok(reply);

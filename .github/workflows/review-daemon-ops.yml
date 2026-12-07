@@ -93,22 +93,14 @@ jobs:
           if-no-files-found: error
 
   scale-admin:
-    if: inputs.wave == 'scale'
+    if: inputs.wave == 'scale' || inputs.wave == 'scale-profile'
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     strategy:
       fail-fast: false
       max-parallel: 2
       matrix:
-        include:
-          - seed: 1201
-            mode: candidate
-          - seed: 1307
-            mode: candidate
-          - seed: 1723
-            mode: candidate
-          - seed: 1201
-            mode: delay
+        include: ${{ fromJSON(inputs.wave == 'scale-profile' && '[{"seed":1307,"mode":"candidate"}]' || '[{"seed":1201,"mode":"candidate"},{"seed":1307,"mode":"candidate"},{"seed":1723,"mode":"candidate"},{"seed":1201,"mode":"delay"}]') }}
     steps:
       - uses: actions/checkout@v4
       - name: Install pinned Rust
@@ -132,6 +124,7 @@ jobs:
         env:
           NCA_SCA007_SEED: ${{ matrix.seed }}
           NCA_SCA007_MODE: ${{ matrix.mode }}
+          OPS_WAVE: ${{ inputs.wave }}
         run: |
           set -o pipefail
           ulimit -n 65536
@@ -144,6 +137,7 @@ jobs:
             sha256sum "$SCA007_EXECUTABLE"
             printf 'seed=%s mode=%s command=timeout 1800 taskset -c %s sca007_admin_churn --ignored --exact sca007 --nocapture --test-threads=1\n' "$NCA_SCA007_SEED" "$NCA_SCA007_MODE" "$cpus"
           } | tee "$RUNNER_TEMP/sca007/runner.log"
+          if [[ $OPS_WAVE == scale-profile ]]; then export NCA_PROBE=1; fi
           /usr/bin/time -v timeout 1800 taskset -c "$cpus" "$SCA007_EXECUTABLE" \
             --ignored --exact sca007 --nocapture --test-threads=1 \
             2>&1 | tee "$RUNNER_TEMP/sca007/sca007.log"

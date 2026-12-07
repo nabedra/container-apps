@@ -472,6 +472,8 @@ async fn relay_pooled(
     timeout: std::time::Duration,
 ) -> crate::Result<Response<Body>> {
     use crate::raft::net::CallError;
+    #[cfg(feature = "integration-faults")]
+    let _time = crate::probe::observe(&crate::probe::ADMIN_RELAY_CALL);
     // `Host` and `Accept` are set by the pool.
     let mut hs: Vec<(&str, &str)> = Vec::new();
     for name in ["authorization", "if-match", "content-type"] {
