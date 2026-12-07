@@ -1,4 +1,4 @@
-"""Loopback test proxy for a disposable Distribution registry on the hosted runner."""
+"""Test proxy for a disposable Distribution registry on the hosted runner."""
 
 import http.client
 import json
@@ -16,19 +16,16 @@ class RegistryProxy(BaseHTTPRequestHandler):
     def log_message(self, *_):
         pass
 
-    def record(self, action):
+    def record(self, action, status=None):
         print(json.dumps({"ts": time.monotonic(), "source": self.client_address[0],
-                          "method": self.command, "path": self.path, "action": action}), flush=True)
+                          "method": self.command, "path": self.path, "action": action,
+                          "status": status}), flush=True)
 
     def handle_pull(self):
         mode = mode_file.read_text().strip()
-        if mode == "outage":
-            self.record("unavailable")
+        if mode == "outage" or (mode == "manifest-outage" and self.path != "/v2/"):
+            self.record("unavailable", 503)
             self.send_error(503)
-            return
-        if mode == "missing" and self.path.startswith("/v2/stall/"):
-            self.record("missing")
-            self.send_error(404)
             return
         backend = http.client.HTTPConnection(upstream, timeout=20)
         try:
@@ -41,13 +38,13 @@ class RegistryProxy(BaseHTTPRequestHandler):
                     self.send_header(name, value)
             self.end_headers()
             if self.command == "HEAD":
-                self.record("forward")
+                self.record("forward", response.status)
                 return
             if (mode == "stall" and response.status == 200 and
                     self.path.startswith("/v2/stall/blobs/")):
                 # The manifest and the blob response headers arrive. No bytes of the blob
                 # follow, so Docker's own header handshake timeout cannot end this fault.
-                self.record("stall")
+                self.record("stall", response.status)
                 self.wfile.flush()
                 self.connection.settimeout(370)
                 self.close_connection = True
@@ -58,7 +55,7 @@ class RegistryProxy(BaseHTTPRequestHandler):
                 else:
                     self.record("client-closed")
                 return
-            self.record("forward")
+            self.record("forward", response.status)
             while chunk := response.read(64 * 1024):
                 self.wfile.write(chunk)
         except (BrokenPipeError, ConnectionResetError):

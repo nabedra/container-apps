@@ -78,7 +78,10 @@ impl PullProgress {
             return Ok(false);
         }
         let phase = (layer.to_string(), status.to_string());
-        let current = value.pointer("/progressDetail/current").and_then(Value::as_u64).unwrap_or(0);
+        let current = value
+            .pointer("/progressDetail/current")
+            .and_then(Value::as_u64)
+            .unwrap_or(0);
         if let Some(high) = self.high_water.get_mut(&phase) {
             let advanced = current > *high;
             *high = (*high).max(current);
@@ -242,7 +245,9 @@ impl Docker {
         body: Option<Value>,
         headers: &[(&str, String)],
     ) -> Result<Response<Incoming>> {
-        let (response, mut connection) = self.send_with_connection(method, path, body, headers).await?;
+        let (response, mut connection) = self
+            .send_with_connection(method, path, body, headers)
+            .await?;
         drop(connection.0.take());
         Ok(response)
     }

@@ -458,7 +458,9 @@ impl Pulls {
     }
 
     fn contains(&self, key: &AllocKey) -> bool {
-        self.pending.values().any(|pull| pull.requests.contains_key(key))
+        self.pending
+            .values()
+            .any(|pull| pull.requests.contains_key(key))
     }
 
     fn request(
@@ -471,7 +473,11 @@ impl Pulls {
         image: ImageRef,
     ) -> crate::Result<()> {
         let scope = registry_scope(view, &image.0)?;
-        let pull = PullKey { app: key.instance.app.clone(), image, scope };
+        let pull = PullKey {
+            app: key.instance.app.clone(),
+            image,
+            scope,
+        };
         let digest = alloc.record.digest.clone();
         if let Some(pending) = self.pending.get_mut(&pull) {
             pending.requests.insert(key.clone(), digest);
@@ -480,38 +486,61 @@ impl Pulls {
                 // The next view, completion or periodic pass reconsiders this allocation.
                 return Ok(());
             }
-            let auth = pull.scope.as_ref().map(|scope| {
-                Ok::<_, Error>(RegistryAuth {
-                    server: scope.server.clone(),
-                    username: scope.username.clone(),
-                    password: open_secret(view, &scope.secret, &ctx.data_key)?,
+            let auth = pull
+                .scope
+                .as_ref()
+                .map(|scope| {
+                    Ok::<_, Error>(RegistryAuth {
+                        server: scope.server.clone(),
+                        username: scope.username.clone(),
+                        password: open_secret(view, &scope.secret, &ctx.data_key)?,
+                    })
                 })
-            }).transpose()?;
+                .transpose()?;
             let runtime = ctx.runtime.clone();
             let image = pull.image.clone();
-            let task = self.workers.spawn(async move {
-                runtime.pull(&image, auth.as_ref()).await
-            });
-            self.pending.insert(pull, PendingPull {
-                task,
-                requests: BTreeMap::from([(key.clone(), digest)]),
-            });
+            let task = self
+                .workers
+                .spawn(async move { runtime.pull(&image, auth.as_ref()).await });
+            self.pending.insert(
+                pull,
+                PendingPull {
+                    task,
+                    requests: BTreeMap::from([(key.clone(), digest)]),
+                },
+            );
             self.last_admitted = Some(key.clone());
         }
         attempt_status(ctx, memory, alloc, key, InstanceStatus::PullingImage);
         Ok(())
     }
 
-    fn complete(&mut self, ctx: &super::MachineContext, memory: &mut LocalMemory, outcome: PullOutcome) {
+    fn complete(
+        &mut self,
+        ctx: &super::MachineContext,
+        memory: &mut LocalMemory,
+        outcome: PullOutcome,
+    ) {
         let (id, result) = match outcome {
             Ok((id, result)) => (id, result),
-            Err(error) => (error.id(), Err(Error::unavailable(format!("image pull worker stopped: {error}")))),
+            Err(error) => (
+                error.id(),
+                Err(Error::unavailable(format!(
+                    "image pull worker stopped: {error}"
+                ))),
+            ),
         };
         // Only a few workers can be active. A cancelled request has already been removed.
-        let Some(pull) = self.pending.extract_if(.., |_, pending| pending.task.id() == id).next() else {
+        let Some(pull) = self
+            .pending
+            .extract_if(.., |_, pending| pending.task.id() == id)
+            .next()
+        else {
             return;
         };
-        let Some(view) = ctx.view.current() else { return };
+        let Some(view) = ctx.view.current() else {
+            return;
+        };
         let (image, pending) = pull;
         for (key, digest) in pending.requests {
             if !image.wanted(&view, &key) {
@@ -521,7 +550,12 @@ impl Pulls {
                 Ok(d) if !digest.0.starts_with("sha256:") || *d == digest => {
                     memory.prepared.insert(key, image.image.clone());
                 }
-                Ok(d) => start_failed(ctx, memory, &key, format!("pulled digest {d} differs from {digest}")),
+                Ok(d) => start_failed(
+                    ctx,
+                    memory,
+                    &key,
+                    format!("pulled digest {d} differs from {digest}"),
+                ),
                 Err(e) => start_failed(ctx, memory, &key, format!("pull failed: {}", e.message)),
             }
         }
@@ -578,7 +612,12 @@ fn send(ctx: &super::MachineContext, memory: &mut LocalMemory, r: InstanceReport
     ctx.status.report(r);
 }
 
-fn start_failed(ctx: &super::MachineContext, memory: &mut LocalMemory, key: &AllocKey, message: String) {
+fn start_failed(
+    ctx: &super::MachineContext,
+    memory: &mut LocalMemory,
+    key: &AllocKey,
+    message: String,
+) {
     set_backoff(ctx, memory, key);
     let mut r = report(key, InstanceStatus::Failed);
     r.message = Some(message);
@@ -596,7 +635,9 @@ fn attempt_status(
     // retrying so a continued failure does not create another pod.failed event. Health or
     // the job runner reports a successful start independently.
     if alloc.record.status != CommittedStatus::Failed
-        && ctx.status.last(&key.instance, key.generation, key.allocated_at)
+        && ctx
+            .status
+            .last(&key.instance, key.generation, key.allocated_at)
             .is_none_or(|last| last.status != InstanceStatus::Failed)
     {
         send(ctx, memory, report(key, status));
@@ -678,8 +719,8 @@ async fn execute(
                 let Some(view) = ctx.view.current() else {
                     continue;
                 };
-                let Some(alloc) = row(&view, &key)
-                    .filter(|a| a.record.state == AllocationState::Active)
+                let Some(alloc) =
+                    row(&view, &key).filter(|a| a.record.state == AllocationState::Active)
                 else {
                     continue;
                 };
@@ -694,17 +735,30 @@ async fn execute(
                             // Credentials and allocation identity may have changed during inspect.
                             if let Some(view) = ctx.view.current() {
                                 if let Some(alloc) = row(&view, &key).filter(|a| {
-                                    a.record.state == AllocationState::Active && pinned_image(a) == image
+                                    a.record.state == AllocationState::Active
+                                        && pinned_image(a) == image
                                 }) {
-                                    if let Err(e) = pulls.request(ctx, memory, &view, alloc, &key, image) {
-                                        start_failed(ctx, memory, &key, format!("pull failed: {}", e.message));
+                                    if let Err(e) =
+                                        pulls.request(ctx, memory, &view, alloc, &key, image)
+                                    {
+                                        start_failed(
+                                            ctx,
+                                            memory,
+                                            &key,
+                                            format!("pull failed: {}", e.message),
+                                        );
                                     }
                                 }
                             }
                             continue;
                         }
                         Err(e) => {
-                            start_failed(ctx, memory, &key, format!("image inspect failed: {}", e.message));
+                            start_failed(
+                                ctx,
+                                memory,
+                                &key,
+                                format!("image inspect failed: {}", e.message),
+                            );
                             continue;
                         }
                     }
@@ -831,7 +885,9 @@ pub async fn run(ctx: super::MachineContext, mut shutdown: tokio::sync::watch::R
             continue;
         }
         let now = now_ms();
-        let wait = memory.backoff.values()
+        let wait = memory
+            .backoff
+            .values()
             .filter_map(|(_, at)| (*at > now).then(|| Duration::from_millis((*at - now) as u64)))
             .min()
             .unwrap_or(ctx.cfg.machine_reconcile_interval)

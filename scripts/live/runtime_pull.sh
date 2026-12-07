@@ -35,7 +35,8 @@ if ! docker pull -q "$registry_image"; then
     docker pull -q "mirror.gcr.io/library/$registry_image"
     docker tag "mirror.gcr.io/library/$registry_image" "$registry_image"
 fi
-docker run -d --name "$REGISTRY" -p 127.0.0.1::5000 "$registry_image"
+docker run -d --name "$REGISTRY" -p 127.0.0.1::5000 \
+    -e REGISTRY_STORAGE_DELETE_ENABLED=true "$registry_image"
 backend=$(docker port "$REGISTRY" 5000/tcp)
 wait_until 30 'backing registry' curl -fsS "http://$backend/v2/"
 
@@ -72,8 +73,22 @@ for machine in "${MACHINES[@]}"; do
     wait_until 90 "inner Docker on $machine" inner_docker_up "$machine"
     mx "$machine" docker pull "$cached_image"
     mx "$machine" docker image inspect "$cached_image" --format 'pinned_image={{.Id}}'
+    if [[ $MODE == cached-outage ]]; then
+        mx "$machine" docker pull "$stall_image"
+    fi
 done
+if [[ $MODE == failed-retry ]]; then
+    config=$(mx m2 cat /etc/nca/config.json)
+    config=$(python3 -c 'import json,sys; c=json.load(sys.stdin); c["start_backoff_max"]={"secs":20,"nanos":0}; c["machine_reconcile_interval"]={"secs":1,"nanos":0}; print(json.dumps(c))' <<<"$config")
+    printf '%s\n' "$config" | mx m2 tee /etc/nca/config.json >/dev/null
+    mx m2 systemctl restart nca
+    wait_until 45 'm2 API restarted with 20s retry cap' nca_on m2 machines list
+fi
 reconcile_secs=$(mx m2 cat /etc/nca/config.json |
     python3 -c 'import json,sys; d=json.load(sys.stdin)["machine_reconcile_interval"]; print(d["secs"]+d["nanos"]/1e9)')
-python3 "$HERE/runtime_pull.py" "$MODE" "$LIVE_PREFIX" "$cached_image" "$stall_image" \
-    "$mode_file" "$ARTIFACTS/registry.jsonl" "$reconcile_secs"
+driver=runtime_pull.py
+case "$MODE" in
+    cached-outage|failed-retry|runtime-outage) driver=runtime_contracts.py ;;
+esac
+python3 "$HERE/$driver" "$MODE" "$LIVE_PREFIX" "$cached_image" "$stall_image" \
+    "$mode_file" "$ARTIFACTS/registry.jsonl" "$reconcile_secs" "$backend"

@@ -2,6 +2,10 @@ name: daemon runtime review
 
 on:
   workflow_call:
+    inputs:
+      wave:
+        type: string
+        default: pull
 
 permissions:
   contents: read
@@ -13,7 +17,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        mode: [candidate, blocked]
+        mode: ${{ fromJSON(inputs.wave == 'contracts' && '["failed-retry","cached-outage","runtime-outage"]' || '["candidate","blocked"]') }}
     steps:
       - uses: actions/checkout@v4
       - name: Install pinned Rust
@@ -41,7 +45,7 @@ jobs:
           fi
           cargo build --manifest-path daemon/Cargo.toml --locked --release
           sha256sum daemon/target/release/nca | tee -a "$RUNNER_TEMP/runtime/environment.log"
-      - name: Exercise FT-014 against real registry and engine sockets
+      - name: Exercise the fault against real registry and engine sockets
         env:
           MODE: ${{ matrix.mode }}
         run: |
@@ -66,6 +70,7 @@ jobs:
           if-no-files-found: warn
 
   runtime-regressions:
+    if: inputs.wave == 'pull'
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
