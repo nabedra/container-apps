@@ -859,13 +859,11 @@ fn reference_problems(rows: &Rows, secrets: &BTreeSet<String>) -> Vec<String> {
                         None => out.push(format!(
                             "{at} target: pod {pod:?} does not exist in app {app:?}"
                         )),
-                        Some(target) if !target.ports.is_empty() && !target.ports.contains(&n) => {
-                            out.push(format!(
-                                "{at} target: pod {:?} does not declare port {n} (ports {:?})",
-                                format!("{app}/{pod}"),
-                                target.ports
-                            ))
-                        }
+                        Some(target) if !target.ports.contains(&n) => out.push(format!(
+                            "{at} target: pod {:?} does not declare port {n} (ports {:?})",
+                            format!("{app}/{pod}"),
+                            target.ports
+                        )),
                         Some(_) => {}
                     }
                 }

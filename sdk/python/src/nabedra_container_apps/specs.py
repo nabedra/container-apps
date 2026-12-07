@@ -1366,7 +1366,7 @@ class _Validator:
                 self.err(rw, f"target {r.target!r} has a bad port")
             else:
                 self.port(rw, int(port_text))
-                if self.complete and pods[pod].ports and int(port_text) not in pods[pod].ports:
+                if self.complete and int(port_text) not in pods[pod].ports:
                     self.err(rw, f"target {r.target!r}: pod {pod!r} does not declare port {port_text}")
             claim = (str(r.domain).lower(), str(r.path))
             if claim in self.claims:
