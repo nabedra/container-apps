@@ -144,6 +144,27 @@ pub(crate) fn register(
     Ok(Outcome::Machine { id, block })
 }
 
+/// COR-019: records when (`Entry.at`) a machine entered Draining or Leaving, kept from the
+/// first of the two (a drained machine asked to leave keeps its drain start), and cleared
+/// when it is neither any more. Called after every committed change of a machine's state.
+pub(crate) fn track_vacate(ctx: &Ctx<'_>, m: &MachineRecord) -> Result<()> {
+    if matches!(
+        m.state,
+        OperationalState::Draining | OperationalState::Leaving
+    ) {
+        ctx.c.execute(
+            "INSERT OR IGNORE INTO machine_vacate (machine, since) VALUES (?1, ?2)",
+            params![m.id.to_string(), ctx.at],
+        )?;
+    } else {
+        ctx.c.execute(
+            "DELETE FROM machine_vacate WHERE machine = ?1",
+            [m.id.to_string()],
+        )?;
+    }
+    Ok(())
+}
+
 pub(crate) fn set_state(
     ctx: &Ctx<'_>,
     id: MachineId,
@@ -208,6 +229,7 @@ pub(crate) fn set_state(
         return Ok(Outcome::Ignored);
     }
     db::update_machine(ctx.c, &m, ctx.idx)?;
+    track_vacate(ctx, &m)?;
     super::idle_episodes::eligibility_changed(ctx, &before, &m)?;
     if m.state == OperationalState::Draining
         && (before.state != m.state || !before.joined && m.joined)
@@ -273,6 +295,10 @@ pub(crate) fn remove(ctx: &Ctx<'_>, id: MachineId, force: bool) -> Response {
     ctx.c
         .execute("DELETE FROM machine WHERE id = ?1", [id.to_string()])?;
     super::idle_episodes::end(ctx, id)?;
+    ctx.c.execute(
+        "DELETE FROM machine_vacate WHERE machine = ?1",
+        [id.to_string()],
+    )?;
     ctx.c.execute(
         "DELETE FROM machine_suspicion WHERE machine = ?1",
         [id.to_string()],

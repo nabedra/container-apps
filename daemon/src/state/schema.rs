@@ -92,6 +92,9 @@ CREATE TABLE IF NOT EXISTS job_mount_configuration (
 CREATE TABLE IF NOT EXISTS cell_drain (cell TEXT PRIMARY KEY, started_at INTEGER NOT NULL, completed_at INTEGER);
 CREATE TABLE IF NOT EXISTS machine_drain_receipt (machine TEXT PRIMARY KEY,
                          started_at INTEGER NOT NULL, completed_at INTEGER);
+-- COR-019: the leader-stamped time (Entry.at, Unix ms) a machine entered Draining or Leaving;
+-- a job attempt there is stopped once the drain timeout has passed since then.
+CREATE TABLE IF NOT EXISTS machine_vacate (machine TEXT PRIMARY KEY, since INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS machine_idle_episode (
     machine TEXT PRIMARY KEY, episode INTEGER NOT NULL, since INTEGER NOT NULL, emitted INTEGER NOT NULL
 );

@@ -1129,6 +1129,7 @@ fn cell_metrics(ctx: &ApiContext, view: &CellView) -> ApiResult {
         for allocation in allocations {
             let instance = &allocation.instance;
             if !instance.pod.contains('.')
+                && allocation.state == AllocationState::Active
                 && metric_state.usage_machines.get(instance) == Some(machine)
                 && let Some(sample) = metric_state.usage.get(instance)
             {
@@ -1257,14 +1258,32 @@ async fn metrics(State(ctx): State<ApiContext>, r: Req) -> ApiResult {
         require_cell_reads(&r, &[Collection::Machines, Collection::Pods])?;
         return cell_metrics(&ctx, &v.state.cell_view(cell)?);
     }
+    // COR-127: only instances with an active allocation in this voter's committed state are
+    // reported, so a stopped instance (scaled down, a finished or cancelled job attempt) is
+    // gone as soon as its stop intent applies here. The entry itself is dropped once it is
+    // also older than a sampling period, so a follower that has not applied an allocation
+    // yet never loses the fresh sample of a live instance.
+    let active = v.state.active_instances()?;
     let (usage, custom) = {
-        let m = ctx
+        let mut m = ctx
             .metrics
             .lock()
             .map_err(|_| Error::internal("metrics lock poisoned"))?;
+        let stale_before = now_ms().saturating_sub(60_000);
+        let gone: Vec<InstanceId> = m
+            .usage
+            .iter()
+            .filter(|(i, u)| !active.contains(*i) && u.at < stale_before)
+            .map(|(i, _)| i.clone())
+            .collect();
+        for i in &gone {
+            m.usage.remove(i);
+            m.usage_machines.remove(i);
+        }
         let usage: Vec<Value> = m
             .usage
             .iter()
+            .filter(|(i, _)| active.contains(*i))
             .map(|(i, u)| json!({"instance": i, "usage": u}))
             .collect();
         let custom: Vec<Value> = m
