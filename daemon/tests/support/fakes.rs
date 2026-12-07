@@ -47,6 +47,7 @@ pub struct FakeContainer {
     pub state: ContainerState,
     pub exit_code: Option<i64>,
     pub started_at: Option<Millis>,
+    last_start_identity: Option<i64>,
     pub digest: Option<ImageDigest>,
     /// Every container ever created stays here; `removed` marks the ones Docker forgot.
     pub removed: bool,
@@ -483,6 +484,7 @@ impl ContainerRuntime for FakeRuntime {
                 state: ContainerState::Created,
                 exit_code: None,
                 started_at: None,
+                last_start_identity: None,
                 digest,
                 removed: false,
             };
@@ -521,13 +523,15 @@ impl ContainerRuntime for FakeRuntime {
                 }
                 return Err(Error::unavailable("fake docker: container failed to start"));
             }
+            self.world
+                .record(&mut st, self.machine, Op::Start, Some(&c));
+            let identity = i64::try_from(st.seq).unwrap();
             if let Some(cm) = st.containers.get_mut(&id.0) {
                 cm.state = ContainerState::Running;
                 cm.exit_code = None;
                 cm.started_at = Some(nabedra_container_apps::types::now_ms());
+                cm.last_start_identity = Some(identity);
             }
-            self.world
-                .record(&mut st, self.machine, Op::Start, Some(&c));
             let image = c.spec.image.0.clone();
             let by_image = st
                 .containers
@@ -567,19 +571,12 @@ impl ContainerRuntime for FakeRuntime {
     async fn last_start_identity(&self, id: &ContainerId) -> Result<Option<i64>> {
         let state = self.world.st.lock().unwrap();
         self.check_up(&state)?;
-        if !state.containers.get(&id.0).is_some_and(FakeContainer::live) {
-            return Err(Error::not_found("fake docker: no such container"));
-        }
         Ok(state
-            .calls
-            .iter()
-            .rev()
-            .find(|call| {
-                call.machine == self.machine
-                    && call.op == Op::Start
-                    && call.container.as_deref() == Some(id.0.as_str())
-            })
-            .map(|call| i64::try_from(call.seq).unwrap()))
+            .containers
+            .get(&id.0)
+            .filter(|container| container.machine == self.machine && container.live())
+            .ok_or_else(|| Error::not_found("fake docker: no such container"))?
+            .last_start_identity)
     }
 
     async fn stop(&self, id: &ContainerId, _grace: Duration) -> Result<()> {

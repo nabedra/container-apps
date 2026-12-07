@@ -5,7 +5,7 @@
 mod support;
 
 use nabedra_container_apps::{
-    NodeConfig,
+    ContainerRuntime, NodeConfig,
     state::{RaftApplyEntry, StateStore},
     types::*,
 };
@@ -150,6 +150,13 @@ async fn cor103_recovers_a_second_start_on_the_same_container_and_allocation() {
     )
     .await;
     let allocation = first.spec.labels[labels::ALLOCATED_AT].clone();
+    let runtime = cluster.nodes[first.machine].rt.clone();
+    let id = ContainerId(first.id.clone());
+    let first_start = runtime
+        .last_start_identity(&id)
+        .await
+        .unwrap()
+        .expect("runtime inspected the exact first start");
     let hold = world.hold_start(&first.spec.name);
     world.set_cmd_exit(PROBE, 1);
     tokio::time::timeout(LONG, hold.reached.notified())
@@ -160,6 +167,15 @@ async fn cor103_recovers_a_second_start_on_the_same_container_and_allocation() {
     assert_eq!(second.id, first.id);
     assert_eq!(second.spec.labels[labels::ALLOCATED_AT], allocation);
     assert_eq!(second.generation(), first.generation());
+    let second_start = runtime
+        .last_start_identity(&id)
+        .await
+        .unwrap()
+        .expect("runtime inspected the exact second start");
+    assert!(second_start > first_start);
+    eprintln!(
+        "COR-103 runtime kept container {id} and changed inspected start {first_start} to {second_start} before returning"
+    );
     cluster.kill(first.machine).await;
     hold.release.notify_one();
     cluster.restart(first.machine).await;

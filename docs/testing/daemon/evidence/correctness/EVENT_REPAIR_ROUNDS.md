@@ -27,6 +27,12 @@
 | 1 | On e43710d, the build stopped on the unsupported unsigned SQLite field type before runtime cases. [Hosted run](https://github.com/nabedra/container-apps/actions/runs/47742313874) |
 | 2 | On 5f6ea8d, the receipt database uses SQLite's signed integer fields and checks conversions at the boundary. The runtime-start ordering, 20 terminal job cases, hostpath filesystem checks and all three matched controls passed. [Hosted run](https://github.com/nabedra/container-apps/actions/runs/47742689367) |
 
+## Repeated start of an existing pod container
+
+| Round | Observed result |
+| --- | --- |
+| 1 | On b1ba2c5, the candidate compiled and reached the held physical restart. The worker did not report it after restart. The fake inspect compared a container ID with the name recorded in the operation history, so it produced no start identity. [Hosted run](https://github.com/nabedra/container-apps/actions/runs/47788215462) |
+
 ## Cell, drain and resource observations
 
 | Scope | Observed result |
