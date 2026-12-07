@@ -1,0 +1,56 @@
+t=.06885 route=200 200 000 
+m1 dns=6 proxycfg=1 nft=5 overlay=0 neigh=0 vol=0
+m2 dns=6 proxycfg=1 nft=5 overlay=0 neigh=1 vol=1
+m3 dns=6 proxycfg=0 nft=5 overlay=0 neigh=1 vol=1
+t=5.4946 route=000 000 000 
+m1 dns=0 proxycfg=1 nft=0 overlay=0 neigh=0 vol=0
+m2 dns=0 proxycfg=1 nft=0 overlay=0 neigh=0 vol=0
+m3 dns=0 proxycfg=0 nft=0 overlay=0 neigh=0 vol=0
+t=10.786 route=000 000 000 
+m1 dns=0 proxycfg=1 nft=0 overlay=0 neigh=0 vol=0
+m2 dns=0 proxycfg=1 nft=0 overlay=0 neigh=1 vol=0
+m3 dns=0 proxycfg=0 nft=0 overlay=0 neigh=0 vol=0
+t=15.990 route=000 000 000 
+m1 dns=0 proxycfg=1 nft=0 overlay=0 neigh=0 vol=0
+m2 dns=0 proxycfg=1 nft=0 overlay=0 neigh=1 vol=0
+m3 dns=0 proxycfg=0 nft=0 overlay=0 neigh=0 vol=0
+t=21.030 route=000 000 000 
+m1 dns=0 proxycfg=1 nft=0 overlay=0 neigh=0 vol=0
+m2 dns=0 proxycfg=1 nft=0 overlay=0 neigh=1 vol=0
+m3 dns=0 proxycfg=0 nft=0 overlay=0 neigh=0 vol=0
+t=26.306 route=000 000 000 
+m1 dns=0 proxycfg=1 nft=0 overlay=0 neigh=0 vol=0
+m2 dns=0 proxycfg=1 nft=0 overlay=0 neigh=1 vol=0
+m3 dns=0 proxycfg=0 nft=0 overlay=0 neigh=0 vol=0
+t=31.280 route=000 000 000 
+m1 dns=0 proxycfg=1 nft=0 overlay=0 neigh=0 vol=0
+m2 dns=0 proxycfg=1 nft=0 overlay=0 neigh=1 vol=0
+m3 dns=0 proxycfg=0 nft=0 overlay=0 neigh=0 vol=0
+t=36.350 route=000 000 000 
+m1 dns=0 proxycfg=1 nft=0 overlay=0 neigh=0 vol=0
+m2 dns=0 proxycfg=1 nft=0 overlay=0 neigh=1 vol=0
+m3 dns=0 proxycfg=0 nft=0 overlay=0 neigh=0 vol=0
+t=41.603 route=000 000 000 
+m1 dns=0 proxycfg=1 nft=0 overlay=0 neigh=0 vol=0
+m2 dns=0 proxycfg=1 nft=0 overlay=0 neigh=1 vol=0
+m3 dns=0 proxycfg=0 nft=0 overlay=0 neigh=0 vol=0
+t=47.127 route=000 000 000 
+m1 dns=0 proxycfg=1 nft=0 overlay=0 neigh=0 vol=0
+m2 dns=0 proxycfg=1 nft=0 overlay=0 neigh=1 vol=0
+m3 dns=0 proxycfg=0 nft=0 overlay=0 neigh=0 vol=0
+t=52.261 route=000 000 000 
+m1 dns=0 proxycfg=1 nft=0 overlay=0 neigh=0 vol=0
+m2 dns=0 proxycfg=1 nft=0 overlay=0 neigh=1 vol=0
+m3 dns=0 proxycfg=0 nft=0 overlay=0 neigh=0 vol=0
+t=57.605 route=000 000 000 
+m1 dns=0 proxycfg=1 nft=0 overlay=0 neigh=0 vol=0
+m2 dns=0 proxycfg=1 nft=0 overlay=0 neigh=1 vol=0
+m3 dns=0 proxycfg=0 nft=0 overlay=0 neigh=0 vol=0
+t=63.006 route=000 000 000 
+m1 dns=0 proxycfg=1 nft=0 overlay=0 neigh=0 vol=0
+m2 dns=0 proxycfg=1 nft=0 overlay=0 neigh=1 vol=0
+m3 dns=0 proxycfg=0 nft=0 overlay=0 neigh=0 vol=0
+t=69.908 route=000 000 000 
+m1 dns=0 proxycfg=1 nft=0 overlay=0 neigh=0 vol=0
+m2 dns=0 proxycfg=1 nft=0 overlay=0 neigh=1 vol=0
+m3 dns=0 proxycfg=0 nft=0 overlay=0 neigh=0 vol=0

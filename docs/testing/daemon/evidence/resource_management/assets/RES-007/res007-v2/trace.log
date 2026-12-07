@@ -1,0 +1,15 @@
+15:58:13.017 uptime: load average: 6.70, 4.89, 6.83
+15:58:34.029 r7 pod IPs: 100.64.0.3 100.64.1.2 100.64.1.3 100.64.2.2 
+15:58:34.044 machines hosting r7: m1 m2 m3 ; peer on: m1
+15:58:34.078 BEFORE: route codes 200 200 000 
+15:58:34.961 delete app r7
+15:58:35.092 ack after .121168557s
+15:59:51.051 first poll where all machines show dns=0: 
+route not 200 (stable) from: 0.98956
+dns all zero (stable) from t= 0.98956
+proxycfg all zero (stable) from t= 0.05069
+nft all zero (stable) from t= 1.8665
+overlay all zero (stable) from t= 0.05069
+neigh all zero (stable) from t= 0.05069
+vol all zero (stable) from t= 0.05069
+last poll: {'t': 74.976, 'route': '404 404 000', 'm': [{'dns': '0', 'proxycfg': '0', 'nft': '0', 'overlay': '0', 'neigh': '0', 'vol': '0'}, {'dns': '0', 'proxycfg': '0', 'nft': '0', 'overlay': '0', 'neigh': '0', 'vol': '0'}, {'dns': '0', 'proxycfg': '0', 'nft': '0', 'overlay': '0', 'neigh': '0', 'vol': '0'}]}

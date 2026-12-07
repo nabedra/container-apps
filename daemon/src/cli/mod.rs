@@ -1830,9 +1830,10 @@ impl ResourceKind {
             ResourceKind::Volumes => &[
                 ("APP", "/app"),
                 ("NAME", "/name"),
-                ("TYPE", "/type"),
-                ("SCOPE", "/scope"),
-                ("SIZE", "/size"),
+                // A list answers resource rows; the volume's fields are under `spec`.
+                ("TYPE", "/spec/type|/type"),
+                ("SCOPE", "/spec/scope|/scope"),
+                ("SIZE", "/spec/size|/size"),
                 ("HOME", "/homes/0/machine"),
             ],
             ResourceKind::Registries => &[("NAME", "/name"), ("URL", "/url")],

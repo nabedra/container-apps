@@ -882,6 +882,8 @@ struct Removal {
     running: bool,
     lifecycle: (Lifecycle, Duration, Duration),
     listed_stopping: Option<AllocKey>,
+    /// The pod address, for dropping its neighbour entry once the container is gone.
+    ip: Option<std::net::Ipv4Addr>,
     _guard: super::status::RestartLock,
 }
 
@@ -934,6 +936,9 @@ async fn remove_all(
                 send(ctx, memory, report(k, InstanceStatus::Draining));
             }
         }
+        let ip = container
+            .and_then(|c| c.ip)
+            .or(alloc.as_ref().map(|a| a.record.ip));
         removals.push(Removal {
             id,
             key,
@@ -941,6 +946,7 @@ async fn remove_all(
             running,
             lifecycle,
             listed_stopping,
+            ip,
             _guard: guard,
         });
     }
@@ -970,11 +976,13 @@ async fn remove_all(
     }))
     .await;
     let mut removed_any = false;
+    let mut forget = Vec::new();
     for (r, result) in removals.iter().zip(results) {
         match result {
             Ok(()) => {
                 volumes.removed(ctx, &r.id.0);
                 removed_any = true;
+                forget.extend(r.ip);
                 if let Some(k) = &r.listed_stopping {
                     let mut stopped = report(k, InstanceStatus::Stopped);
                     stopped.removed = true;
@@ -982,6 +990,12 @@ async fn remove_all(
                 }
             }
             Err(e) => tracing::warn!(container = %r.id, "remove failed: {e}"),
+        }
+    }
+    // A removed pod leaves no neighbour entry for its address on the pod bridge (RES-007).
+    if !forget.is_empty() {
+        if let Err(e) = ctx.net.forget_pod_addresses(&forget).await {
+            tracing::warn!("could not drop neighbour entries of removed pods: {e}");
         }
     }
     removed_any
