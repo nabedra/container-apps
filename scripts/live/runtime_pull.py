@@ -91,7 +91,8 @@ def registry_trace():
 
 
 def stalled_requests():
-    return [r for r in registry_trace() if r["action"] == "stall" and r["source"].endswith(".12")]
+    action = "silent" if mode.startswith("silent") else "stall"
+    return [r for r in registry_trace() if r["action"] == action and r["source"].endswith(".12")]
 
 
 def spec(name, image, replicas):
@@ -101,7 +102,7 @@ def spec(name, image, replicas):
 
 
 def stalled_pull():
-    if mode not in ("candidate", "blocked"):
+    if mode not in ("candidate", "blocked", "silent", "silent-blocked"):
         raise SystemExit(f"unknown runtime pull case {mode}")
 
     machine_id = label_m2()
@@ -116,7 +117,7 @@ def stalled_pull():
     assert rows("c-stop")[0]["machine_id"] == machine_id
     emit("fixture-ready", machine_id=machine_id, reconcile_seconds=reconcile)
 
-    mode_file.write_text("stall\n")
+    mode_file.write_text("silent\n" if mode.startswith("silent") else "stall\n")
     issued_pull = time.monotonic()
     cli("m1", "pod", "scale", f"{app}/a-stall", "--replicas", "1")
     first = assert_within(60, stalled_requests, "m2 never requested a stalled blob")[0]
@@ -151,7 +152,7 @@ def stalled_pull():
     assert len(items(cli("m2", "machines", "list"))) == 3, "m2 must serve a voter API during the stall"
     assert state("a-stall", 1, machine_id) is False
     assert not events("pod.failed", f"{app}/a-stall/0")
-    if mode == "blocked":
+    if mode.endswith("blocked"):
         assert ready_at is None and removed_at is None, (ready_at, removed_at)
         assert container("c-stop", 0) == previous
         emit("blocking-control-detected", ready_at=ready_at, removed_at=removed_at)

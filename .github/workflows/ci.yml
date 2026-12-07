@@ -18,6 +18,7 @@ on:
           - review-daemon-core
           - review-daemon-ops
           - review-daemon-runtime
+          - review-daemon-runtime-silent
           - review-daemon-runtime-contracts
           - review-daemon-scale
           - review-daemon-scale-profile
@@ -215,6 +216,12 @@ jobs:
   review-daemon-runtime:
     if: inputs.suite == 'review-daemon-runtime'
     uses: ./.github/workflows/review-daemon-runtime.yml
+
+  review-daemon-runtime-silent:
+    if: inputs.suite == 'review-daemon-runtime-silent'
+    uses: ./.github/workflows/review-daemon-runtime.yml
+    with:
+      wave: silent
 
   review-daemon-runtime-contracts:
     if: inputs.suite == 'review-daemon-runtime-contracts'

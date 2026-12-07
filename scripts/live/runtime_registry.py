@@ -21,8 +21,22 @@ class RegistryProxy(BaseHTTPRequestHandler):
                           "method": self.command, "path": self.path, "action": action,
                           "status": status}), flush=True)
 
+    def wait_for_disconnect(self, action):
+        self.record(action)
+        self.connection.settimeout(370)
+        self.close_connection = True
+        try:
+            self.connection.recv(1)
+        except TimeoutError:
+            self.record("stub-deadline")
+        else:
+            self.record("client-closed")
+
     def handle_pull(self):
         mode = mode_file.read_text().strip()
+        if mode == "silent" and self.client_address[0].endswith(".12"):
+            self.wait_for_disconnect("silent")
+            return
         if mode == "outage" or (mode == "manifest-outage" and self.path != "/v2/"):
             self.record("unavailable", 503)
             self.send_error(503)
@@ -44,16 +58,8 @@ class RegistryProxy(BaseHTTPRequestHandler):
                     self.path.startswith("/v2/stall/blobs/")):
                 # The manifest and the blob response headers arrive. No bytes of the blob
                 # follow, so Docker's own header handshake timeout cannot end this fault.
-                self.record("stall", response.status)
                 self.wfile.flush()
-                self.connection.settimeout(370)
-                self.close_connection = True
-                try:
-                    self.connection.recv(1)
-                except TimeoutError:
-                    self.record("stub-deadline")
-                else:
-                    self.record("client-closed")
+                self.wait_for_disconnect("stall")
                 return
             self.record("forward", response.status)
             while chunk := response.read(64 * 1024):

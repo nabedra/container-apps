@@ -17,7 +17,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        mode: ${{ fromJSON(inputs.wave == 'contracts' && '["failed-retry","cached-outage","runtime-outage"]' || '["candidate","blocked"]') }}
+        mode: ${{ fromJSON(inputs.wave == 'contracts' && '["failed-retry","cached-outage","runtime-outage"]' || inputs.wave == 'silent' && '["silent","silent-blocked"]' || '["candidate","blocked"]') }}
     steps:
       - uses: actions/checkout@v4
       - name: Install pinned Rust
@@ -39,7 +39,7 @@ jobs:
             docker --version
             bash scripts/testing/runner_resources.sh
           } | tee "$RUNNER_TEMP/runtime/environment.log"
-          if [[ $MODE == blocked ]]; then
+          if [[ $MODE == *blocked ]]; then
             python3 scripts/testing/mutate_blocking_pull.py
             git diff -- daemon/src >"$RUNNER_TEMP/runtime/control.patch"
           fi
