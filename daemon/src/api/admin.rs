@@ -6,6 +6,7 @@
 //! key before they are proposed and are never echoed, logged or put in an event.
 
 use super::ApiContext;
+use super::admission;
 use super::http::{
     self, ApiError, ApiResult, Caller, ConnInfo, derived_key, flag, if_match, ok, page_request,
     parse_body, query_map,
@@ -867,6 +868,7 @@ fn validate_spec(
     fn none<T>(_: &mut T) -> crate::Result<()> {
         Ok(())
     }
+    admission::resource(kind, path_name, &spec)?;
     let out = match kind {
         Kind::Cell => typed!(Cell, none),
         Kind::App => typed!(App, |a: &mut App| -> crate::Result<()> {
@@ -1300,73 +1302,36 @@ struct ApplyWrapper {
 }
 
 /// The body is the blueprint JSON itself (with `?prune=1`), or
-/// `{"blueprint": ..., "prune": bool, "expected_revision": n}`.
+/// `{"blueprint": ..., "prune": bool, "expected_revision": n}`. The blueprint passes every
+/// document check of [`admission`] (EDGE-010).
 fn parse_apply(r: &Req) -> crate::Result<(Blueprint, bool, Option<u64>)> {
     let v: Value = r.json()?;
-    let (bp, prune, expected) = if v.get("blueprint").is_some() {
+    let (bp, prune, expected) = if let Some(raw) = v.get("blueprint") {
         let w: ApplyWrapper =
-            serde_json::from_value(v).map_err(|e| Error::invalid(format!("blueprint: {e}")))?;
-        (w.blueprint, w.prune, w.expected_revision)
+            serde_json::from_value(v.clone()).map_err(|e| Error::invalid(format!("body: {e}")))?;
+        let bp: Blueprint = admission::parse(raw, "blueprint")?;
+        admission::blueprint(&bp, "blueprint")?;
+        (bp, w.prune, w.expected_revision)
     } else {
-        let bp: Blueprint =
-            serde_json::from_value(v).map_err(|e| Error::invalid(format!("blueprint: {e}")))?;
+        let bp: Blueprint = admission::parse(&v, "")?;
+        admission::blueprint(&bp, "")?;
         (bp, false, None)
     };
     let prune = prune || flag(&r.q, "prune");
     let expected = if_match(&r.headers)?.or(expected);
-    validate_blueprint(&bp)?;
     Ok((bp, prune, expected))
 }
 
-fn validate_blueprint(bp: &Blueprint) -> crate::Result<()> {
-    for name in bp
-        .cells
-        .iter()
-        .map(|x| &x.name)
-        .chain(bp.registries.iter().map(|x| &x.name))
-        .chain(bp.routes.iter().map(|x| &x.name))
-        .chain(bp.volumes.iter().map(|x| &x.name))
-        .chain(bp.jobs.iter().map(|x| &x.name))
-        .chain(bp.crons.iter().map(|x| &x.name))
-        .chain(bp.autoscaling.iter().map(|x| &x.name))
-    {
-        check_name(name)?;
-    }
-    for job in &bp.jobs {
-        check_env_lengths(&job.env)?;
-    }
-    for a in &bp.apps {
-        check_name(&a.name)?;
-        check_env_lengths(&a.env)?;
-        for p in &a.pods {
-            check_name(&p.name)?;
-            check_pod_spec_bounds(p)?;
-            if p.image.trim().is_empty() {
-                return Err(Error::invalid(format!(
-                    "pod {}/{}: image is required",
-                    a.name, p.name
-                )));
-            }
-        }
-        for n in a
-            .volumes
-            .iter()
-            .map(|x| &x.name)
-            .chain(a.routes.iter().map(|x| &x.name))
-            .chain(a.jobs.iter().map(|x| &x.name))
-            .chain(a.crons.iter().map(|x| &x.name))
-        {
-            check_name(n)?;
-        }
-        for job in &a.jobs {
-            check_env_lengths(&job.env)?;
-        }
-    }
-    for w in &bp.webhooks {
-        check_name(&w.name)?;
-        check_webhook(&mut w.clone())?;
-    }
-    Ok(())
+/// Refuses a write whose result, merged into the committed state, holds a dangling
+/// reference, a `depends_on` cycle or a conflicting route claim (EDGE-012, EDGE-013).
+fn admit_rows(v: &Voter<'_>, desired: &admission::Rows, prune: bool) -> crate::Result<()> {
+    let (committed, secrets) = v.state.admission_rows()?;
+    let after = admission::merged(&committed, desired, prune);
+    admission::references(&committed, &after, &secrets)
+}
+
+fn admit_blueprint(v: &Voter<'_>, bp: &Blueprint, prune: bool) -> crate::Result<()> {
+    admit_rows(v, &crate::state::flatten_blueprint(bp)?, prune)
 }
 
 async fn blueprint_get(State(ctx): State<ApiContext>, _r: Req) -> ApiResult {
@@ -1385,6 +1350,7 @@ async fn blueprint_get(State(ctx): State<ApiContext>, _r: Req) -> ApiResult {
 async fn blueprint_put(State(ctx): State<ApiContext>, r: Req) -> ApiResult {
     let v = voter(&ctx)?;
     let (blueprint, prune, expected_revision) = parse_apply(&r)?;
+    admit_blueprint(&v, &blueprint, prune)?;
     let out = propose(
         &v,
         Command::ApplyBlueprint {
@@ -1495,6 +1461,7 @@ mod erased {
 async fn blueprint_plan(State(ctx): State<ApiContext>, r: Req) -> ApiResult {
     let v = voter(&ctx)?;
     let (bp, prune, _) = parse_apply(&r)?;
+    admit_blueprint(&v, &bp, prune)?;
     let (rev, current) = v.state.blueprint()?;
     blueprint_changes(rev, &current, &bp, prune)
 }
@@ -1674,10 +1641,13 @@ async fn write_resource(
                     return Err(Error::invalid("the body and the path name different apps").into());
                 }
             }
-            validate_blueprint(&Blueprint {
+            let doc = Blueprint {
                 apps: vec![full.clone()],
                 ..Default::default()
-            })?;
+            };
+            admission::resource(Kind::App, path_name, &body)?;
+            admission::blueprint(&doc, "")?;
+            admit_rows(&v, &crate::state::flatten_blueprint(&doc)?, false)?;
             let expected_version = if scoped_app_version.is_some() {
                 scoped_app_version
             } else {
@@ -1699,6 +1669,9 @@ async fn write_resource(
         }
     }
     let (name, spec) = validate_spec(kind, app, path_name, body)?;
+    if !matches!(kind, Kind::Role | Kind::Cluster) {
+        admit_rows(&v, &crate::state::put_rows(kind, app, &name, &spec)?, false)?;
+    }
     let expected_version = if scoped_app_version.is_some() {
         scoped_app_version
     } else {
@@ -2396,11 +2369,12 @@ async fn child_action(
                 size: String,
             }
             let b: ResizeBody = r.json()?;
-            parse_bytes(&b.size)?;
+            let size = parse_bytes(&b.size)?;
             let row = v
                 .state
                 .resource(Kind::Volume, Some(&app), name)?
                 .ok_or_else(|| Error::not_found(format!("volume {app}/{name} not found")))?;
+            resize_fits(&v, &app, name, size)?;
             let mut spec = row.spec.clone();
             if let Some(o) = spec.as_object_mut() {
                 o.insert("size".into(), Value::String(b.size));
@@ -2420,6 +2394,65 @@ async fn child_action(
         }
     };
     ok(&propose(&v, cmd, key).await?)
+}
+
+/// EDGE-024: a resize larger than the disk of a machine that stores the volume is refused
+/// with `conflict`. A volume no machine stores yet must fit on some joined machine. A machine
+/// that could not measure its disk (0 bytes) does not bound the size.
+fn resize_fits(v: &Voter<'_>, app: &str, name: &str, size: u64) -> crate::Result<()> {
+    let stores = v.state.volume_machines(app, name)?;
+    let (machines, every) = if stores.is_empty() {
+        let joined = v.state.all_machines()?.into_iter().filter(|m| m.joined);
+        (joined.collect::<Vec<_>>(), false)
+    } else {
+        (stores, true)
+    };
+    let disk = |m: &MachineRecord| m.info.allocatable.disk_bytes;
+    let measured: Vec<&MachineRecord> = machines.iter().filter(|m| disk(m) > 0).collect();
+    if measured.is_empty() {
+        return Ok(());
+    }
+    let too_small: Vec<String> = measured
+        .iter()
+        .filter(|m| disk(m) < size)
+        .map(|m| format!("machine {} ({} bytes of disk)", m.id, disk(m)))
+        .collect();
+    let refused = if every {
+        !too_small.is_empty()
+    } else {
+        too_small.len() == measured.len()
+    };
+    if refused {
+        return Err(Error::conflict(format!(
+            "volume {app}/{name}: {size} bytes do not fit on {}",
+            too_small.join(", ")
+        )));
+    }
+    Ok(())
+}
+
+/// EDGE-005: a leave that would take the cluster's last voter is refused. A forced leave
+/// removes the machine at once, so no remaining voter could commit it; a plain leave of the
+/// only voter is refused unless another enrolled machine can be promoted first.
+fn guard_last_voter(v: &Voter<'_>, id: MachineId, force: bool) -> crate::Result<()> {
+    if v.raft.membership().voters.as_slice() != [id] {
+        return Ok(());
+    }
+    let successor = !force
+        && v.state.all_machines()?.iter().any(|m| {
+            m.id != id
+                && m.joined
+                && matches!(
+                    m.state,
+                    OperationalState::Active | OperationalState::Cordoned
+                )
+        });
+    if successor {
+        return Ok(());
+    }
+    Err(Error::conflict(format!(
+        "machine {id} is the only voter: the cluster would lose its last voter"
+    )))
 }
 
 /// `pod.rollback(revision=None)`: the pod's spec from `revision`, or from the newest earlier
@@ -2925,6 +2958,7 @@ async fn machine_action(
             let b = r.json_or_empty()?;
             let force =
                 b.get("force").and_then(Value::as_bool).unwrap_or(false) || flag(&r.q, "force");
+            guard_last_voter(&v, id, force)?;
             if force {
                 Command::RemoveMachine { id, force: true }
             } else {
@@ -2976,6 +3010,7 @@ async fn machine_delete(
 ) -> ApiResult {
     let v = voter(&ctx)?;
     let id: MachineId = id.parse()?;
+    guard_last_voter(&v, id, flag(&r.q, "force"))?;
     let cmd = if flag(&r.q, "force") {
         Command::RemoveMachine { id, force: true }
     } else {
@@ -3265,6 +3300,11 @@ async fn write_value(
 ) -> ApiResult {
     let v = voter(ctx)?;
     let (name, spec) = validate_spec(kind, None, path_name, body)?;
+    admit_rows(
+        &v,
+        &crate::state::put_rows(kind, None, &name, &spec)?,
+        false,
+    )?;
     let expected_version = resource_write_guard(kind, path_name, r)?;
     let out = propose(
         &v,
@@ -3529,9 +3569,26 @@ async fn local_status(State(ctx): State<ApiContext>, _r: Req) -> ApiResult {
     ok(&body)
 }
 
+/// EDGE-003: the cluster this daemon is enrolled in, by name when known, always by id.
+fn enrolled_cluster(c: &crate::NodeCluster) -> String {
+    let name = c
+        .group_state()
+        .and_then(|s| s.settings().ok().flatten())
+        .map(|s| s.name)
+        .or_else(|| c.view.current().map(|v| v.settings.name.clone()));
+    match name {
+        Some(n) => format!("cluster {n:?} (id {})", c.identity.cluster),
+        None => format!("cluster {}", c.identity.cluster),
+    }
+}
+
 async fn local_init(State(ctx): State<ApiContext>, r: Req) -> ApiResult {
-    if ctx.cluster.is_some() {
-        return Err(Error::conflict("this daemon is already initialised").into());
+    if let Some(c) = &ctx.cluster {
+        return Err(Error::conflict(format!(
+            "this machine already belongs to {}; nca init does not start another cluster here",
+            enrolled_cluster(c)
+        ))
+        .into());
     }
     let enrol = ctx
         .enrol
@@ -3542,8 +3599,12 @@ async fn local_init(State(ctx): State<ApiContext>, r: Req) -> ApiResult {
 }
 
 async fn local_join(State(ctx): State<ApiContext>, r: Req) -> ApiResult {
-    if ctx.cluster.is_some() {
-        return Err(Error::conflict("this daemon is already enrolled").into());
+    if let Some(c) = &ctx.cluster {
+        return Err(Error::conflict(format!(
+            "this machine is already enrolled in {}",
+            enrolled_cluster(c)
+        ))
+        .into());
     }
     let enrol = ctx
         .enrol

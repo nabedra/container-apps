@@ -18,6 +18,7 @@
 //! (`/peer/v1/admin/...`, authenticated by its machine certificate, bearer passed through).
 
 pub mod admin;
+pub(crate) mod admission;
 pub mod client;
 pub mod http;
 mod pagination;

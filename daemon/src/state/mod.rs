@@ -32,7 +32,9 @@ pub(crate) mod volume_receipts;
 pub(crate) mod webhook;
 pub(crate) mod worker_receipts;
 
+pub(crate) use alloc::quota_limits;
 pub use blueprint::{PlanChange, plan_blueprint};
+pub(crate) use blueprint::{flatten as flatten_blueprint, put_rows};
 pub use capacity::{CapacityCommand, CapacityRequestRow};
 pub use dispatch::DispatchWake;
 use dispatch::{AllocationViewWake, DispatchChanges, DispatchWatches};

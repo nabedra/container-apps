@@ -705,6 +705,62 @@ impl StateReader {
         self.read(|c| Ok((db::current_revision(c)?, blueprint::assemble(c)?)))
     }
 
+    /// Admission input from one read snapshot: every committed blueprint row's spec by
+    /// `(kind, app, name)`, and the names of the secrets that are set.
+    #[allow(clippy::type_complexity)]
+    pub(crate) fn admission_rows(
+        &self,
+    ) -> Result<(
+        BTreeMap<(Kind, String, String), serde_json::Value>,
+        BTreeSet<String>,
+    )> {
+        self.read(|c| {
+            let rows = blueprint::committed_map(c)?
+                .into_iter()
+                .map(|(k, row)| (k, row.spec))
+                .collect();
+            let mut st = c.prepare_cached("SELECT name FROM secret")?;
+            let names = st
+                .query_map([], |r| r.get::<_, String>(0))?
+                .collect::<rusqlite::Result<BTreeSet<String>>>()?;
+            Ok((rows, names))
+        })
+    }
+
+    /// Every machine record (admission checks that need the whole membership).
+    pub(crate) fn all_machines(&self) -> Result<Vec<MachineRecord>> {
+        self.read(db::all_machines)
+    }
+
+    /// The machines that store volume `app/volume` (EDGE-024): its committed homes, and the
+    /// machines holding an allocation of a pod of `app` that mounts it.
+    pub(crate) fn volume_machines(&self, app: &str, volume: &str) -> Result<Vec<MachineRecord>> {
+        self.read(|c| {
+            let mut ids = BTreeSet::new();
+            let mut st = c.prepare_cached(
+                "SELECT DISTINCT machine FROM volume_home WHERE scope = ?1 AND volume = ?2",
+            )?;
+            for m in st.query_map(params![app, volume], |r| r.get::<_, String>(0))? {
+                ids.insert(m?);
+            }
+            for row in db::list_kind_app(c, Kind::Pod, app)? {
+                let pod: Pod = db::typed(&row)?;
+                if pod.mounts.iter().any(|m| m.volume == volume) {
+                    for a in db::allocs_with_prefix(c, &format!("{app}/{}/", row.name))? {
+                        ids.insert(a.machine.to_string());
+                    }
+                }
+            }
+            let mut out = Vec::new();
+            for id in ids {
+                if let Some(m) = db::get_machine(c, id.parse()?)? {
+                    out.push(m);
+                }
+            }
+            Ok(out)
+        })
+    }
+
     /// The current blueprint and one historical revision from the same read snapshot.
     pub(crate) fn blueprints_for_diff(&self, target: u64) -> Result<(u64, Blueprint, Blueprint)> {
         self.read(|c| {

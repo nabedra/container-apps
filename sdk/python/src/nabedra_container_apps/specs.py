@@ -1079,6 +1079,7 @@ class _Validator:
         self.bp = bp
         self.complete = complete
         self.errors: List[str] = []
+        self.claims: Dict[Tuple[str, str], str] = {}
 
     def err(self, where: str, msg: str) -> None:
         self.errors.append(f"{where}: {msg}")
@@ -1098,13 +1099,16 @@ class _Validator:
         if not isinstance(v, str) or v not in _ENUMS[what]:
             self.err(where, f"bad {what} {v!r} (one of {', '.join(sorted(_ENUMS[what]))})")
 
-    def duration(self, where: str, v: Any, optional: bool = True) -> None:
+    def duration(self, where: str, v: Any, optional: bool = True, positive: bool = False) -> None:
         if v is None and optional:
             return
         try:
-            parse_duration(v)
+            seconds = parse_duration(v)
         except ValidationError:
             self.err(where, f"bad duration {v!r}")
+            return
+        if positive and seconds <= 0:
+            self.err(where, f"duration {v!r} must be greater than zero")
 
     def size(self, where: str, v: Any) -> None:
         if v is None:
@@ -1133,6 +1137,26 @@ class _Validator:
         if isinstance(c, Resources):
             self.capacity(where + ".requests", c.requests)
             self.capacity(where + ".limits", c.limits)
+            self.requests_within_limits(where, c)
+
+    def requests_within_limits(self, where: str, r: Resources) -> None:
+        # The daemon refuses a request above its limit (the simple form sets both).
+        def pick(side: Optional[Capacity], field: str, parse: Callable[[Any], float]) -> Optional[Tuple[float, str]]:
+            for value, at in ((getattr(side, field, None) if side else None, f"{field}"),
+                              (getattr(r, field), field)):
+                if value is None:
+                    continue
+                try:
+                    return parse(value), at
+                except (ValidationError, TypeError, ValueError):
+                    return None
+            return None
+
+        for field, parse in (("cpu", lambda v: float(_cpu(v))), ("memory", lambda v: float(parse_size(v)))):
+            request = pick(r.requests, field, parse)
+            limit = pick(r.limits, field, parse)
+            if request is not None and limit is not None and request[0] > limit[0]:
+                self.err(f"{where}.requests.{field}", f"{field} requests are above limits at {where}.limits.{field}")
 
     def port(self, where: str, p: Any) -> None:
         if isinstance(p, bool) or not isinstance(p, int) or not 1 <= p <= 65535:
@@ -1154,8 +1178,10 @@ class _Validator:
             self.port(where, h.port)
         if h.type == "exec" and not h.command:
             self.err(where, "exec check needs a command")
-        self.duration(where + ".interval", h.interval, optional=False)
-        self.duration(where + ".timeout", h.timeout, optional=False)
+        self.duration(where + ".interval", h.interval, optional=False, positive=True)
+        self.duration(where + ".timeout", h.timeout, optional=False, positive=True)
+        if isinstance(h.retries, bool) or not isinstance(h.retries, int) or h.retries < 1:
+            self.err(where + ".retries", f"retries must be an integer of at least 1, got {h.retries!r}")
 
     def mounts(self, where: str, mounts: List[Mount], volumes: Set[str]) -> None:
         for m in mounts:
@@ -1299,8 +1325,12 @@ class _Validator:
             self.environment(pw, p.env)
             self.capacity(pw + ".resources", p.resources)
             self.placement(pw + ".placement", p.placement)
+            seen_ports: Set[Any] = set()
             for port in p.ports:
                 self.port(pw, port)
+                if port in seen_ports:
+                    self.err(pw + ".ports", f"port {port!r} is declared twice")
+                seen_ports.add(port)
             self.mounts(pw, p.mounts, vol_names)
             for dep in p.depends_on:
                 d = _name_of(dep)
@@ -1336,6 +1366,13 @@ class _Validator:
                 self.err(rw, f"target {r.target!r} has a bad port")
             else:
                 self.port(rw, int(port_text))
+                if self.complete and pods[pod].ports and int(port_text) not in pods[pod].ports:
+                    self.err(rw, f"target {r.target!r}: pod {pod!r} does not declare port {port_text}")
+            claim = (str(r.domain).lower(), str(r.path))
+            if claim in self.claims:
+                self.err(rw, f"{self.claims[claim]} already claims domain {claim[0]!r} path {claim[1]!r}")
+            else:
+                self.claims[claim] = rw
             if r.https not in (True, False, "internal"):
                 self.err(rw, f"https must be True, False or 'internal', got {r.https!r}")
             if not str(r.path).startswith("/"):
@@ -1347,7 +1384,7 @@ class _Validator:
                 self.err(jw, "needs an image")
             if j.retries < 0:
                 self.err(jw, "retries must be >= 0")
-            self.duration(jw + ".timeout", j.timeout)
+            self.duration(jw + ".timeout", j.timeout, positive=True)
             self.capacity(jw + ".resources", j.resources)
             self.environment(jw, j.env)
             self.mounts(jw, j.mounts, vol_names)

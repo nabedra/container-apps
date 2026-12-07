@@ -710,11 +710,16 @@ pub(crate) fn record_attempt(
                 .as_ref()
                 .ok_or_else(|| Error::not_found(format!("job {app}/{job}")))?;
             let rec = alloc::eligible_machine(ctx.c, m)?;
-            let placement = db::get_typed::<App>(ctx.c, Kind::App, "", app)?
-                .map(|(a, _)| a.placement)
+            let app_spec = db::get_typed::<App>(ctx.c, Kind::App, "", app)?.map(|(a, _)| a);
+            let placement = app_spec
+                .as_ref()
+                .map(|a| a.placement.clone())
                 .unwrap_or_default();
             let qty = alloc::resources_quantity(spec.resources.as_ref())?;
             if db::get_alloc(ctx.c, &instance, u64::from(attempt))?.is_none() {
+                if let Some(a) = &app_spec {
+                    alloc::check_quota(ctx.c, a, &instance, qty)?;
+                }
                 let ip = alloc::check_fit(ctx.c, &rec, &instance, &placement, qty)?;
                 alloc::insert_alloc(ctx, &instance, m, u64::from(attempt), "", qty, ip)?;
                 super::job_mounts::configure(ctx, m, &instance, spec)?;

@@ -284,7 +284,10 @@ async fn commit(raft: &crate::raft::RaftHandle, command: Command) -> Result<Outc
 pub async fn init(node: &crate::Node, opts: InitOptions) -> Result<InitResult> {
     let local = &node.local;
     if get_str(local, keys::MACHINE_ID)?.is_some() {
-        return Err(Error::conflict("this machine is already enrolled"));
+        let cluster = get_str(local, keys::CLUSTER_ID)?.unwrap_or_else(|| "unknown".into());
+        return Err(Error::conflict(format!(
+            "this machine is already enrolled in cluster {cluster}"
+        )));
     }
     if opts.name.trim().is_empty() || opts.name.len() > 128 {
         return Err(Error::invalid("cluster name must be 1 to 128 characters"));
