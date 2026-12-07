@@ -180,14 +180,19 @@ async fn cached_starts_are_bounded_and_fenced() {
     wait_for(
         Duration::from_secs(5),
         "cached sibling starts while the first start is held",
-        || async { starts_of(&world, "speed/cache/2") == 1 && starts_of(&world, "speed/cache/3") == 1 },
+        || async {
+            starts_of(&world, "speed/cache/2") == 1 && starts_of(&world, "speed/cache/3") == 1
+        },
     )
     .await;
     tokio::time::timeout(SHORT, fourth.reached.notified())
         .await
         .expect("fourth cached create reached before any response from the first");
     assert!(
-        world.containers().iter().all(|c| c.alloc().as_deref() != Some("speed/cache/5")),
+        world
+            .containers()
+            .iter()
+            .all(|c| c.alloc().as_deref() != Some("speed/cache/5")),
         "the fifth create must wait for the four-operation wave"
     );
     let started: std::collections::BTreeSet<_> = world
@@ -198,18 +203,22 @@ async fn cached_starts_are_bounded_and_fenced() {
     assert_eq!(started.len(), 4);
 
     admin.scale("speed", "cache", 4).await.unwrap();
-    wait_for(LONG, "the fourth create's stop intent reaches the worker", || async {
-        cluster.nodes[3]
-            .cluster()
-            .view
-            .current()
-            .is_some_and(|view| {
-                view.allocations.iter().any(|a| {
-                    a.record.instance == InstanceId::new("speed", "cache", 4)
-                        && a.record.state == AllocationState::Stopping
+    wait_for(
+        LONG,
+        "the fourth create's stop intent reaches the worker",
+        || async {
+            cluster.nodes[3]
+                .cluster()
+                .view
+                .current()
+                .is_some_and(|view| {
+                    view.allocations.iter().any(|a| {
+                        a.record.instance == InstanceId::new("speed", "cache", 4)
+                            && a.record.state == AllocationState::Stopping
+                    })
                 })
-            })
-    })
+        },
+    )
     .await;
     fourth.release.notify_one();
     let release = first.release.clone();
@@ -218,22 +227,32 @@ async fn cached_starts_are_bounded_and_fenced() {
         release.notify_one();
     });
     cluster.restart(3).await;
-    wait_for(LONG, "current replicas adopted and stale creates cleaned up", || async {
-        admin
-            .ready_instances("speed", "cache")
-            .await
-            .is_ok_and(|ready| ready.len() == 4)
-            && world.live_containers().iter().all(|c| {
-                !matches!(c.alloc().as_deref(), Some("speed/cache/4" | "speed/cache/5"))
-            })
-    })
+    wait_for(
+        LONG,
+        "current replicas adopted and stale creates cleaned up",
+        || async {
+            admin
+                .ready_instances("speed", "cache")
+                .await
+                .is_ok_and(|ready| ready.len() == 4)
+                && world.live_containers().iter().all(|c| {
+                    !matches!(
+                        c.alloc().as_deref(),
+                        Some("speed/cache/4" | "speed/cache/5")
+                    )
+                })
+        },
+    )
     .await;
     let adopted: std::collections::BTreeSet<_> = world
         .running_of("speed/cache/")
         .into_iter()
         .map(|c| c.id)
         .collect();
-    assert_eq!(started, adopted, "the restart must adopt all four containers");
+    assert_eq!(
+        started, adopted,
+        "the restart must adopt all four containers"
+    );
     for ordinal in 0..4 {
         let allocation = format!("speed/cache/{ordinal}");
         assert_eq!(starts_of(&world, &allocation), 1, "{allocation}");

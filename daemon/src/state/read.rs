@@ -67,7 +67,9 @@ impl StateReader {
 
     fn cell_view_from(c: &Connection, row: ResourceRow) -> Result<CellView> {
         let machines = db::machines_where(
-            c, "WHERE json_extract(info, '$.cell') = ?1 ORDER BY id", &[&row.name],
+            c,
+            "WHERE json_extract(info, '$.cell') = ?1 ORDER BY id",
+            &[&row.name],
         )?;
         let mut allocations = BTreeMap::new();
         let mut apps = BTreeSet::new();
@@ -84,7 +86,14 @@ impl StateReader {
             }
             allocations.insert(machine.id, placed);
         }
-        Ok(CellView { cell: row, machines, allocations, apps, pods, applied: super::read_applied(c)? })
+        Ok(CellView {
+            cell: row,
+            machines,
+            allocations,
+            apps,
+            pods,
+            applied: super::read_applied(c)?,
+        })
     }
 
     pub(crate) fn cell_view(&self, cell: &str) -> Result<CellView> {
@@ -111,11 +120,21 @@ impl StateReader {
             let limit = db::limit(&request);
             let view = Self::cell_view_from(c, row)?;
             let keys = match kind {
-                Kind::App => view.apps.into_iter().map(|name| (String::new(), name)).collect(),
+                Kind::App => view
+                    .apps
+                    .into_iter()
+                    .map(|name| (String::new(), name))
+                    .collect(),
                 Kind::Pod => view.pods,
                 _ => return Err(Error::invalid("unsupported cell resource collection")),
             };
-            let key = |app: &str, name: &str| if app.is_empty() { name.to_owned() } else { format!("{app}\0{name}") };
+            let key = |app: &str, name: &str| {
+                if app.is_empty() {
+                    name.to_owned()
+                } else {
+                    format!("{app}\0{name}")
+                }
+            };
             let mut rows = Vec::new();
             for (app, name) in keys {
                 if key(&app, &name) <= after {
@@ -128,7 +147,12 @@ impl StateReader {
                     }
                 }
             }
-            Ok((response, db::page(rows, limit, |row| key(row.app.as_deref().unwrap_or(""), &row.name))))
+            Ok((
+                response,
+                db::page(rows, limit, |row| {
+                    key(row.app.as_deref().unwrap_or(""), &row.name)
+                }),
+            ))
         })
     }
 

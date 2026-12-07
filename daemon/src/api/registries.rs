@@ -35,7 +35,11 @@ struct Peer {
 }
 
 impl Peer {
-    async fn get(&self, path: &str, auth: Option<&HeaderValue>) -> Result<hyper::Response<Incoming>> {
+    async fn get(
+        &self,
+        path: &str,
+        auth: Option<&HeaderValue>,
+    ) -> Result<hyper::Response<Incoming>> {
         let mut request = Request::builder()
             .method("GET")
             .uri(path)
@@ -58,11 +62,15 @@ impl Peer {
             return if credentials.is_none() {
                 Ok(())
             } else {
-                Err(Error::invalid("registry did not request authentication for this probe"))
+                Err(Error::invalid(
+                    "registry did not request authentication for this probe",
+                ))
             };
         }
         if first.status() != StatusCode::UNAUTHORIZED {
-            return Err(Error::unavailable("registry did not accept the HTTPS probe"));
+            return Err(Error::unavailable(
+                "registry did not accept the HTTPS probe",
+            ));
         }
         let basic = credentials
             .map(|(username, password)| {
@@ -79,7 +87,9 @@ impl Peer {
         let mut bearer = None;
         for value in first.headers().get_all(header::WWW_AUTHENTICATE) {
             if value.as_bytes().len() > MAX_CHALLENGE {
-                return Err(Error::invalid("registry authentication challenge is too large"));
+                return Err(Error::invalid(
+                    "registry authentication challenge is too large",
+                ));
             }
             let Ok(value) = value.to_str() else { continue };
             let (scheme, parameters) = value.split_once(' ').unwrap_or((value, ""));
@@ -90,8 +100,8 @@ impl Peer {
                 bearer = Some(parameters);
             }
         }
-        let parameters =
-            bearer.ok_or_else(|| Error::invalid("registry has no supported authentication challenge"))?;
+        let parameters = bearer
+            .ok_or_else(|| Error::invalid("registry has no supported authentication challenge"))?;
         let token = self.registry_token(parameters, basic.as_ref()).await?;
         validate_status(self.get("/v2/", Some(&token)).await?.status())
     }
@@ -113,9 +123,14 @@ impl Peer {
         if !host(target).eq_ignore_ascii_case(host(&self.authority))
             || port(target) != port(&self.authority)
         {
-            return Err(Error::invalid("registry bearer realm is outside the configured authority"));
+            return Err(Error::invalid(
+                "registry bearer realm is outside the configured authority",
+            ));
         }
-        let mut path = realm.path_and_query().map_or("/", |path| path.as_str()).to_string();
+        let mut path = realm
+            .path_and_query()
+            .map_or("/", |path| path.as_str())
+            .to_string();
         let mut has_query = realm.query().is_some();
         for (key, value) in parameters {
             if matches!(key, "service" | "scope") {
@@ -176,9 +191,13 @@ fn validate_status(status: StatusCode) -> Result<()> {
     if status.is_success() {
         Ok(())
     } else if matches!(status, StatusCode::UNAUTHORIZED | StatusCode::FORBIDDEN) {
-        Err(Error::invalid("the registry rejected the configured credentials"))
+        Err(Error::invalid(
+            "the registry rejected the configured credentials",
+        ))
     } else {
-        Err(Error::unavailable("the registry authentication check failed"))
+        Err(Error::unavailable(
+            "the registry authentication check failed",
+        ))
     }
 }
 
@@ -188,7 +207,9 @@ pub(super) async fn verify(url: &str, credentials: Option<(&str, &[u8])>) -> Res
         .map_err(|_| Error::invalid("registry test requires a valid HTTPS registry URL"))?;
     let authority = authority(&uri)?.clone();
     if uri.query().is_some() || !matches!(uri.path(), "/" | "/v2/" | "/v2") {
-        return Err(Error::invalid("registry test requires a registry origin URL"));
+        return Err(Error::invalid(
+            "registry test requires a registry origin URL",
+        ));
     }
     tokio::time::timeout(TIMEOUT, async {
         let host = host(&authority);

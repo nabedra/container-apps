@@ -13,8 +13,8 @@ use super::http::{
 use super::pagination::Pagination;
 use super::peer::PeerMachine;
 use super::role_route;
-use crate::auth::{Access, Principal, Role as AuthRole};
 use crate::auth::roles::{Collection, Grants};
+use crate::auth::{Access, Principal, Role as AuthRole};
 use crate::error::Error;
 use crate::state::{CellView, ResourceRow, StateReader};
 use crate::types::*;
@@ -326,7 +326,13 @@ async fn authenticate(
         None if local || forwarded => Principal::Local,
         None => return Err(Error::unauthenticated("a bearer token is required")),
     };
-    if matches!(&principal, Principal::Token { role: AuthRole::Custom(_), .. }) {
+    if matches!(
+        &principal,
+        Principal::Token {
+            role: AuthRole::Custom(_),
+            ..
+        }
+    ) {
         static ROLE_READS: tokio::sync::Semaphore = tokio::sync::Semaphore::const_new(8);
         let current = voter(ctx)?;
         current.raft.read_barrier().await?;
@@ -1067,7 +1073,9 @@ fn add(a: &mut Quantity, b: &Quantity) {
 fn available(allocatable: &Quantity, allocated: &Quantity) -> Quantity {
     Quantity {
         cpu_milli: allocatable.cpu_milli.saturating_sub(allocated.cpu_milli),
-        memory_bytes: allocatable.memory_bytes.saturating_sub(allocated.memory_bytes),
+        memory_bytes: allocatable
+            .memory_bytes
+            .saturating_sub(allocated.memory_bytes),
         disk_bytes: allocatable.disk_bytes.saturating_sub(allocated.disk_bytes),
         gpu: allocatable.gpu.saturating_sub(allocated.gpu),
     }
@@ -1089,7 +1097,10 @@ fn cell_resources(view: &CellView) -> super::ClusterResources {
         add(&mut total.capacity, &machine.info.capacity);
         add(&mut total.allocatable, &machine.info.allocatable);
         add(&mut total.allocated, &held);
-        add(&mut total.available, &available(&machine.info.allocatable, &held));
+        add(
+            &mut total.available,
+            &available(&machine.info.allocatable, &held),
+        );
     }
     total
 }
@@ -1105,7 +1116,10 @@ fn require_cell_reads(r: &Req, collections: &[Collection]) -> crate::Result<()> 
 }
 
 fn cell_metrics(ctx: &ApiContext, view: &CellView) -> ApiResult {
-    let metric_state = ctx.metrics.lock().map_err(|_| Error::internal("metrics lock poisoned"))?;
+    let metric_state = ctx
+        .metrics
+        .lock()
+        .map_err(|_| Error::internal("metrics lock poisoned"))?;
     let mut instances = BTreeMap::new();
     for (machine, allocations) in &view.allocations {
         for allocation in allocations {
@@ -1119,17 +1133,30 @@ fn cell_metrics(ctx: &ApiContext, view: &CellView) -> ApiResult {
         }
     }
     // Custom metrics describe an entire app/pod and carry no machine identity.
-    let usage: Vec<_> = instances.into_iter().map(|(instance, sample)| json!({"instance": instance, "usage": sample})).collect();
+    let usage: Vec<_> = instances
+        .into_iter()
+        .map(|(instance, sample)| json!({"instance": instance, "usage": sample}))
+        .collect();
     ok(&json!({"applied": view.applied, "instances": usage, "custom": []}))
 }
 
-fn cell_resource_list(ctx: &ApiContext, v: &Voter<'_>, r: &Req, name: &str, kind: Kind) -> ApiResult {
+fn cell_resource_list(
+    ctx: &ApiContext,
+    v: &Voter<'_>,
+    r: &Req,
+    name: &str,
+    kind: Kind,
+) -> ApiResult {
     let (page, result) = v.state.cell_resource_page(name, kind, |version| {
         let page = pagination(ctx, v, r, ("cell", name, version, kind))?;
         let request = page.request.clone();
         Ok((page, request))
     })?;
-    page_response(&page, result.items.iter().map(row_json).collect::<Vec<_>>(), result.next_page_token)
+    page_response(
+        &page,
+        result.items.iter().map(row_json).collect::<Vec<_>>(),
+        result.next_page_token,
+    )
 }
 
 async fn cell_read(
@@ -1150,12 +1177,30 @@ async fn cell_read(
         "metrics" => cell_metrics(&ctx, &snapshot),
         _ => {
             let mut status = row_json(&snapshot.cell);
-            let resources = serde_json::to_value(cell_resources(&snapshot)).map_err(Error::internal)?;
+            let resources =
+                serde_json::to_value(cell_resources(&snapshot)).map_err(Error::internal)?;
             let object = status.as_object_mut().expect("resource row is an object");
-            object.extend(resources.as_object().expect("resource totals are an object").clone());
-            object.insert("machines".into(), json!(snapshot.machines.iter().map(|m| m.id).collect::<Vec<_>>()));
+            object.extend(
+                resources
+                    .as_object()
+                    .expect("resource totals are an object")
+                    .clone(),
+            );
+            object.insert(
+                "machines".into(),
+                json!(snapshot.machines.iter().map(|m| m.id).collect::<Vec<_>>()),
+            );
             object.insert("apps".into(), json!(snapshot.apps));
-            object.insert("pods".into(), json!(snapshot.pods.iter().map(|(app, name)| json!({"app":app,"name":name})).collect::<Vec<_>>()));
+            object.insert(
+                "pods".into(),
+                json!(
+                    snapshot
+                        .pods
+                        .iter()
+                        .map(|(app, name)| json!({"app":app,"name":name}))
+                        .collect::<Vec<_>>()
+                ),
+            );
             ok(&status)
         }
     }
@@ -1543,7 +1588,9 @@ async fn blueprint_history(State(ctx): State<ApiContext>, r: Req) -> ApiResult {
 
 async fn top_list(State(ctx): State<ApiContext>, kind: Kind, r: Req) -> ApiResult {
     let v = voter(&ctx)?;
-    if kind == Kind::App && let Some(cell) = r.q.get("cell") {
+    if kind == Kind::App
+        && let Some(cell) = r.q.get("cell")
+    {
         require_cell_reads(&r, &[Collection::Apps])?;
         return cell_resource_list(&ctx, &v, &r, cell, kind);
     }
@@ -1678,7 +1725,10 @@ fn authorize_app_write(
         (!app.volumes.is_empty(), Collection::Volumes),
         (!app.connections.is_empty(), Collection::Connections),
         (!app.routes.is_empty(), Collection::Routes),
-        (!(app.jobs.is_empty() && app.crons.is_empty()), Collection::Jobs),
+        (
+            !(app.jobs.is_empty() && app.crons.is_empty()),
+            Collection::Jobs,
+        ),
         (!app.crons.is_empty(), Collection::Crons),
     ] {
         if has_children {
@@ -1829,7 +1879,9 @@ async fn top_action(
         }
         (Kind::Cell, Some("drain")) => Command::DrainCell {
             name: name.to_string(),
-            membership_idx: v.raft.membership_index()
+            membership_idx: v
+                .raft
+                .membership_index()
                 .ok_or_else(|| Error::unavailable("Raft membership is not available"))?,
         },
         _ => {
@@ -2973,13 +3025,18 @@ async fn tokens_create(State(ctx): State<ApiContext>, r: Req) -> ApiResult {
         "admin" | "read" | "join" => None,
         custom => {
             v.raft.read_barrier().await?;
-            let role_row = v.state.resource(Kind::Role, None, custom)?
+            let role_row = v
+                .state
+                .resource(Kind::Role, None, custom)?
                 .ok_or_else(|| Error::invalid(format!("unknown role {custom:?}")))?;
-            let spec: AuthRoleSpec = serde_json::from_value(role_row.spec).map_err(Error::internal)?;
+            let spec: AuthRoleSpec =
+                serde_json::from_value(role_row.spec).map_err(Error::internal)?;
             Grants::parse(&spec.permissions)?;
             Some(ScopedRoleBinding {
                 role_version: role_row.version,
-                membership_idx: v.raft.membership_index()
+                membership_idx: v
+                    .raft
+                    .membership_index()
                     .ok_or_else(|| Error::unavailable("Raft membership is unavailable"))?,
             })
         }
@@ -3029,9 +3086,13 @@ async fn tokens_create(State(ctx): State<ApiContext>, r: Req) -> ApiResult {
         }));
     }
     if scoped_role.is_some()
-        && v.state.token_with_role(&t.id)?.is_none_or(|(_, role)| role.is_none())
+        && v.state
+            .token_with_role(&t.id)?
+            .is_none_or(|(_, role)| role.is_none())
     {
-        return Err(Error::unavailable("token binding is unavailable at the current role version").into());
+        return Err(
+            Error::unavailable("token binding is unavailable at the current role version").into(),
+        );
     }
     outcome_json(outcome)?;
     let token = if role == "join" {

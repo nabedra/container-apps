@@ -872,7 +872,11 @@ impl RaftHandle {
 
     /// Hands instance usage received by this voter to the leader, whose autoscaler reads it
     /// (`POST /peer/v1/usage`). Best effort: a lost sample is replaced by the next one.
-    pub async fn forward_usage(&self, machine: MachineId, usage: &[(InstanceId, Usage)]) -> Result<()> {
+    pub async fn forward_usage(
+        &self,
+        machine: MachineId,
+        usage: &[(InstanceId, Usage)],
+    ) -> Result<()> {
         let Some(leader) = self.leader().filter(|l| !l.is_self) else {
             return Ok(());
         };
@@ -880,11 +884,17 @@ impl RaftHandle {
         let origin = machine.to_string();
         let headers = [("x-nca-usage-machine", origin.as_str())];
         let call = self.inner.network.pool.exchange(
-            leader.addr, hyper::Method::POST, net::USAGE_PATH, &headers, body,
+            leader.addr,
+            hyper::Method::POST,
+            net::USAGE_PATH,
+            &headers,
+            body,
         );
         match tokio::time::timeout(self.inner.cfg.election_timeout_max * 2, call).await {
             Ok(Ok((status, _, _))) if status.is_success() => Ok(()),
-            Ok(Ok((status, _, body))) => Err(crate::api::client::decode_error(status.as_u16(), &body)),
+            Ok(Ok((status, _, body))) => {
+                Err(crate::api::client::decode_error(status.as_u16(), &body))
+            }
             Ok(Err(
                 net::CallError::NotSent(e) | net::CallError::Answered(e) | net::CallError::Lost(e),
             )) => Err(e),

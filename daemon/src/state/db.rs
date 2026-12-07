@@ -63,7 +63,10 @@ pub(crate) fn track_role_version(
 pub(crate) fn untrack_role(c: &Connection, name: &str) -> Result<()> {
     c.execute(
         "DELETE FROM state_meta WHERE key IN (?1, ?2)",
-        params![format!("scoped_role_epoch:{name}"), format!("scoped_role_version:{name}")],
+        params![
+            format!("scoped_role_epoch:{name}"),
+            format!("scoped_role_version:{name}")
+        ],
     )?;
     Ok(())
 }

@@ -694,8 +694,10 @@ async fn usage(
     if !raft.membership().voters.contains(&from) {
         return Err(Error::forbidden("only a voter hands usage to the leader").into());
     }
-    let machine = headers.get("x-nca-usage-machine")
-        .and_then(|value| value.to_str().ok()).and_then(|value| value.parse::<MachineId>().ok());
+    let machine = headers
+        .get("x-nca-usage-machine")
+        .and_then(|value| value.to_str().ok())
+        .and_then(|value| value.parse::<MachineId>().ok());
     let usage: Vec<(InstanceId, Usage)> = parse_body(&body)?;
     if let Ok(mut m) = ctx.metrics.lock() {
         for (i, u) in usage {

@@ -51,7 +51,12 @@ pub struct Metrics {
 }
 
 impl Metrics {
-    pub(crate) fn record_usage(&mut self, instance: InstanceId, usage: Usage, machine: Option<MachineId>) {
+    pub(crate) fn record_usage(
+        &mut self,
+        instance: InstanceId,
+        usage: Usage,
+        machine: Option<MachineId>,
+    ) {
         self.usage.insert(instance.clone(), usage);
         if let Some(machine) = machine {
             self.usage_machines.insert(instance, machine);
