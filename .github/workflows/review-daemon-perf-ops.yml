@@ -28,7 +28,6 @@ jobs:
     env:
       PERF_NODES: ${{ matrix.nodes }}
       PERF_SUITE: ${{ matrix.suite }}
-      PERF_ARTIFACTS: ${{ runner.temp }}/review-perf
     steps:
       - uses: actions/checkout@v4
       - name: Install pinned Rust
@@ -41,6 +40,8 @@ jobs:
       - name: Record environment and build release
         working-directory: daemon
         run: |
+          PERF_ARTIFACTS="$RUNNER_TEMP/review-perf"
+          echo "PERF_ARTIFACTS=$PERF_ARTIFACTS" >> "$GITHUB_ENV"
           mkdir -p "$PERF_ARTIFACTS"
           {
             git rev-parse HEAD
