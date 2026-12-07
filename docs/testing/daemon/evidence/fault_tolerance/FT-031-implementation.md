@@ -15,4 +15,4 @@ cargo test --offline --test cron_failure_replay --test cron_real_failover \
   --test t6_jobs_crons_events_webhooks -- --nocapture
 ```
 
-The observed local runs used the PR 1 implementation working tree over design commit `63e96b6`. The simulated timing figures are specific to its event dispatcher and clock model.
+The observed local runs used the PR 1 implementation working tree over commit `63e96b6`. The simulated timing figures are specific to its event dispatcher and clock model.

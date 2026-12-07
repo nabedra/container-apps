@@ -150,16 +150,15 @@ Read tokens can inspect fences and receipts. Recovery and activation require an 
 - **Failure handling.** Instances without persistent volumes are rescheduled after a machine has been unreachable for 60 s. Instances with a persistent volume are never moved automatically. They show `Unknown` until the operator runs `nca machine leave --force`.
 - **Deferred past 1.0.0.** Independent Raft groups per cell, cross-cell routing and quotas. WireGuard encryption of pod traffic. Volume snapshots, named networks and cloud block-storage drivers. GPU scheduling and interactive `exec`. Registry credential providers (ECR, ACR, GAR). Wake from zero replicas on request. Shared certificate storage across ingress machines. Rolling daemon upgrades with mixed versions. A remote CLI on macOS and Windows; until then, the SDK handles remote administration from any OS.
 
-## Design assurance
+## Guarantees
 
-Every protocol (allocation, membership, blueprint, cron, webhook, capacity) is modelled in TLA+ and checked with TLC before it is implemented. The specs are in [`specs/`](specs/). The guarantees are in [`docs/guarantees.md`](docs/guarantees.md), and the plan is [`plans/1.0.0.md`](plans/1.0.0.md).
+The guarantees and the tests that check them are in [`docs/guarantees.md`](docs/guarantees.md), the test rubrics and their evidence are under [`docs/testing/`](docs/testing/), and the plan is [`plans/1.0.0.md`](plans/1.0.0.md).
 
 ## Repository layout
 
 ```text
 daemon/        Rust daemon and CLI (crate nabedra-container-apps, binary nca)
 sdk/python/    Python SDK (nabedra-container-apps on PyPI)
-specs/         TLA+ specifications and the pinned TLC tooling
 scripts/live/  Three-machine live check
 plans/         Design plans
 ```

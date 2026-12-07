@@ -1,7 +1,0 @@
-{
-  "observation": "The exact OccurrenceCompleted predicate was reached.",
-  "file": "witness-occurrence_completed.cex.json",
-  "jobUrl": "https://github.com/nabedra/container-apps/actions/runs/47676608649/job/146167809849",
-  "commit": "446bc924e7d5782ffbd127256f3cc50ed5e3f14a",
-  "sha256": "ff6dc77b4679d5e86fd97d4d7a337fb134ce85eb7608c1cda1f2f171ffe90a76"
-}

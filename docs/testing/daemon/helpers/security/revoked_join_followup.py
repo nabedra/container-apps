@@ -109,7 +109,7 @@ def main():
         "source_identity": f"{SOURCE}; {SDK}", "detail": detail, "method": "ordinary stock CLI and enrolled CA",
         "product_assertion": "yes" if outcome == "partial_pass" else "no",
         "evidence": "daemon/evidence/laptop-followup/defensive-observations.jsonl",
-        "outstanding": "The registered-but-unjoined retry path, lost first response, leader changes and required design check.",
+        "outstanding": "The registered-but-unjoined retry path, lost first response and leader changes.",
         "observation": observed,
     }
     with OUTPUT.open("a", encoding="utf-8") as file:

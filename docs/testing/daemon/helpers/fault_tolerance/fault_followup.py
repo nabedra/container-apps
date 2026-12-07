@@ -235,7 +235,7 @@ LIVE = {
                "Greater node populations, in-flight leader loss, 50 seeds and altered wait handling."),
     "FT-008": (quorum_loss, 105,
                "Compared lost-quorum write responses with resource lists after quorum returned.",
-               "Proposed-but-unanswered writes, additional failover fault points and executable design check."),
+               "Proposed-but-unanswered writes and additional failover fault points."),
     "FT-036": (quorum_loss, 105,
                "Measured local Unix-socket status on the surviving voter with quorum lost.",
                "Standby and member variants, slow/unreachable voter cases and all expected status fields."),

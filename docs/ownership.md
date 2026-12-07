@@ -48,7 +48,7 @@ are; if a seam is wrong, report it.
 | `README.md` | G | |
 | `daemon/tests/` (T1–T7, `support/`) | TA | Integration tests and behavioural fakes |
 | `scripts/live/`, `sdk/python/tests/` (T8), `.github/workflows/ci.yml` | TB | Live check, SDK end-to-end, CI |
-| `specs/`, `docs/guarantees.md`, `plans/` | Lead | Design review artefacts and the plan |
+| `docs/guarantees.md`, `plans/` | Lead | Guarantees and the plan |
 | `docs/ownership.md` | I | This file |
 
 ## Seams in one place

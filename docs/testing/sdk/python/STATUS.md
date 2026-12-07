@@ -47,7 +47,7 @@ By type: 35 use-case, 25 invariant, 2 liveness.
 The status labels below classify the former UNVERIFIED rows. They are triage dispositions, not final rubric verdicts: PARTIAL_PASS records a positive subset only, BLOCKED records an inconclusive or obstructed full check, and PENDING means no attempt is recorded. PASS and FAIL remain the existing evidence-backed rubric verdicts. The original observation, current verdict, and trace remain in the [execution ledger](../../EXECUTION-LEDGER.csv); each triaged row is also listed in the [unverified triage catalog](../../UNVERIFIED-TRIAGE.csv).
 
 
-Historical design evidence remains linked where implementation evidence is pending. Evidence for a guarantee is stored under its rubric category.
+Historical evidence remains linked where implementation evidence is pending. Evidence for a guarantee is stored under its rubric category.
 
 ### Compatibility
 

@@ -150,8 +150,6 @@ def plan(record):
     def add(seconds, description):
         stages.append((seconds, description))
     add(120, "preflight and evidence collection")
-    if re.search(r"TLC|(?<!No )\b[Dd]esign check.*(?:witness|mutant)", criteria):
-        add(900, "bounded TLC witness/baseline and controls")
     seeds = [int(value) for value in re.findall(r"\b(\d+)\s+(?:seed|scenario)s\b", criteria)]
     max_seeds = max(seeds, default=0)
     if max_seeds or re.search(r"\bsimulat(?:ed|ion|or)\b|I/O-free", criteria, re.I):

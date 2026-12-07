@@ -46,7 +46,7 @@ def read_evidence(path):
     if not heading:
         if historical_pass:
             return "PASS", f"[PR1 evidence]({relative}#pr1-implementation-review)", True
-        return "UNVERIFIED", f"[Historical design evidence]({relative})", False
+        return "UNVERIFIED", f"[Historical evidence]({relative})", False
 
     section = review.split("\n## ", maxsplit=1)[0]
     fields = {}
@@ -155,7 +155,7 @@ def render_status(title, guarantees, commit, branch):
         yield row("**Total**", *(f"**{total}**" for total in totals))
 
     yield "\n## 4. Guarantee status\n"
-    yield ("Historical design evidence remains linked where implementation evidence is pending. "
+    yield ("Historical evidence remains linked where implementation evidence is pending. "
            "Evidence for a guarantee is stored under its rubric category.")
     for value, guarantees_in_group in categories.items():
         yield f"\n### {category_name(value)}\n"

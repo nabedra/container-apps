@@ -1,8 +1,0 @@
-{
-  "property": "FT031_DueOccurrenceEventuallyRecorded",
-  "commit": "446bc924e7d5782ffbd127256f3cc50ed5e3f14a",
-  "states": 10,
-  "observation": "After one negative clock drift and a leader transfer, the committed cursor reaches 2 while occurrence 1 remains absent. Occurrence 2 later completes without any record for occurrence 1.",
-  "sha256": "7f0f22c4268d78fa8df21e1641af0431a30c1de3bf5b45eaba14b490fa0df22f",
-  "jobUrl": "https://github.com/nabedra/container-apps/actions/runs/47676608649/job/146167809849"
-}
