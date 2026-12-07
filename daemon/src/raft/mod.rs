@@ -372,6 +372,11 @@ impl RaftHandle {
             }
         }
         let activation = match &entry.command {
+            Command::DrainCell { membership_idx, .. } if !self.cell_drain_active() => Some((
+                *membership_idx,
+                net::CELL_DRAIN_HEADER,
+                net::CELL_DRAIN_VERSION,
+            )),
             Command::ActivateCronReplay { membership_idx } if !self.cron_replay_active() => Some((
                 *membership_idx,
                 net::CRON_REPLAY_HEADER,
@@ -884,6 +889,7 @@ impl RaftHandle {
                     self.guarded_scale_active(),
                     self.lifecycle_events_active(),
                     self.machine_suspicion_active(),
+                    self.cell_drain_active(),
                 )
                 .await
                 {
@@ -969,6 +975,14 @@ impl RaftHandle {
 
     pub(crate) fn machine_suspicion_active(&self) -> bool {
         self.inner.store.machine_suspicion_active()
+    }
+
+    pub(crate) fn cell_drain_active(&self) -> bool {
+        self.inner.store.cell_drain_active()
+    }
+
+    async fn require_cell_drain_peer(&self, addr: SocketAddr) -> Result<()> {
+        self.require_protocol_peer(addr, net::CELL_DRAIN_HEADER, net::CELL_DRAIN_VERSION).await
     }
 
     async fn require_suspicion_peer(&self, addr: SocketAddr) -> Result<()> {
@@ -1078,6 +1092,7 @@ impl RaftHandle {
         if !self.guarded_scale_active()
             || !self.lifecycle_events_active()
             || !self.machine_suspicion_active()
+            || !self.cell_drain_active()
         {
             self.read_barrier().await?;
         }
@@ -1095,6 +1110,9 @@ impl RaftHandle {
         }
         if self.machine_suspicion_active() {
             self.require_suspicion_peer(addr).await?;
+        }
+        if self.cell_drain_active() {
+            self.require_cell_drain_peer(addr).await?;
         }
         let fut = self
             .inner
@@ -1131,6 +1149,7 @@ impl RaftHandle {
         if !self.guarded_scale_active()
             || !self.lifecycle_events_active()
             || !self.machine_suspicion_active()
+            || !self.cell_drain_active()
         {
             self.read_barrier().await?;
         }
@@ -1139,6 +1158,7 @@ impl RaftHandle {
             || self.guarded_scale_active()
             || self.lifecycle_events_active()
             || self.machine_suspicion_active()
+            || self.cell_drain_active()
         {
             let addr = self
                 .node_addr(id)
@@ -1157,6 +1177,9 @@ impl RaftHandle {
             }
             if self.machine_suspicion_active() {
                 self.require_suspicion_peer(addr).await?;
+            }
+            if self.cell_drain_active() {
+                self.require_cell_drain_peer(addr).await?;
             }
         }
         self.change(ChangeMembers::AddVoterIds(BTreeSet::from([id.0])))

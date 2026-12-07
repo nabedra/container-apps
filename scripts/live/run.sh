@@ -217,18 +217,25 @@ ADMIN_TOKEN=""
 
 step1() {
 	local m out join
+	local -a m2_cell=() m3_cell=()
 	for m in "${MACHINES[@]}"; do
 		mx "$m" nca install >>"$LOG" 2>&1 || { DETAIL="nca install on $m"; return 1; }
 		wait_until 60 "socket on $m" mx "$m" test -S /run/nca/nca.sock || { DETAIL="no /run/nca/nca.sock on $m"; return 1; }
 	done
 	out=$(nca_on m1 init --name live --advertise "$(ip_of m1):7400") || { DETAIL="nca init failed"; return 1; }
 	ADMIN_TOKEN=$(printf '%s' "$out" | python3 "$HERE/lj.py" get admin_token) || { DETAIL="no admin_token in init output"; return 1; }
+	if [ "$MODE" = --sdk-provision ]; then
+		nca_on m1 cell create review-outside >>"$LOG" || { DETAIL="create SDK outside cell"; return 1; }
+		nca_on m1 cell create review-drain >>"$LOG" || { DETAIL="create SDK drain cell"; return 1; }
+		m2_cell=(--cell review-outside)
+		m3_cell=(--cell review-drain)
+	fi
 	out=$(nca_on m1 token create --scope join --ttl 15m --max-uses 2) || { DETAIL="token create failed"; return 1; }
 	join=$(printf '%s' "$out" | python3 "$HERE/lj.py" get token secret value join_token) || { DETAIL="no token in token create output"; return 1; }
 	printf '%s' "$join" | nca_on m2 join --peer "$(ip_of m1):7400" --token-stdin --ingress \
-		--advertise "$(ip_of m2):7400" >>"$LOG" || { DETAIL="join m2 failed"; return 1; }
+		--advertise "$(ip_of m2):7400" "${m2_cell[@]}" >>"$LOG" || { DETAIL="join m2 failed"; return 1; }
 	printf '%s' "$join" | nca_on m3 join --peer "$(ip_of m1):7400" --token-stdin \
-		--advertise "$(ip_of m3):7400" >>"$LOG" || { DETAIL="join m3 failed"; return 1; }
+		--advertise "$(ip_of m3):7400" "${m3_cell[@]}" >>"$LOG" || { DETAIL="join m3 failed"; return 1; }
 	wait_until 180 "three machines ready" machines_ready 3 || { DETAIL="machines list did not show 3 ready in 180s"; return 1; }
 	DETAIL="init m1, joined m2 (ingress) and m3; 3 ready"
 }

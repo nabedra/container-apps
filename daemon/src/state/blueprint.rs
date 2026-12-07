@@ -625,6 +625,7 @@ fn delete_key(ctx: &Ctx<'_>, key: &Key) -> Result<()> {
             )?;
         }
         Kind::Cell => {
+            ctx.c.execute("DELETE FROM cell_drain WHERE cell = ?1", [name])?;
             ctx.event(
                 event_type::CELL_DELETED,
                 serde_json::json!({ "cell": name }),

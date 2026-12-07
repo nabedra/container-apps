@@ -385,6 +385,76 @@ class LiveReview(unittest.TestCase):
              replay_returned_original_etag=True, diff_revision=plan["revision"], revision_unchanged=True,
              read_roles_checked=True)
 
+    def test_PYCOR_012_cell_drain_relocates_eligible_pods_and_allows_explicit_recovery(self):
+        cell_name = "review-drain"
+        app_name = "review-cell-workloads"
+        cell = self.cluster.cells.get(cell_name)
+        (target,) = list(cell.machines.list())
+        others = [machine for machine in self.cluster.machines.list() if machine.id != target.id]
+        self.assertEqual(len(others), 2)
+        lifecycle = nca.Lifecycle(grace_period="10s")
+        movable = nca.Pod("movable", "busybox:stable", replicas=2, lifecycle=lifecycle,
+                          command=["sh", "-c", "sleep 240"])
+        pinned = nca.Pod("pinned", "busybox:stable", lifecycle=lifecycle,
+                         placement=nca.Placement(cells=[cell_name]), command=["sh", "-c", "sleep 240"])
+
+        def wait_until(condition, seconds, description):
+            deadline = time.monotonic() + seconds
+            while not condition():
+                self.assertLess(time.monotonic(), deadline, description)
+                time.sleep(0.25)
+
+        def ready(handle):
+            return [instance for instance in handle.instances() if str(instance.status).lower() in ("ready", "running")]
+
+        try:
+            for machine in others:
+                machine.cordon()
+            self.cluster.apply(nca.Blueprint(apps=[nca.App(app_name, pods=[movable, pinned])]))
+            self.addCleanup(self.cluster.apps.delete, app_name)
+            app = self.cluster.apps.get(app_name)
+            mobile_handle = app.pods.get(movable.name)
+            pinned_handle = app.pods.get(pinned.name)
+            wait_until(lambda: len(ready(mobile_handle)) == 2 and len(ready(pinned_handle)) == 1,
+                       90, "placement did not put three Ready instances in the target cell")
+            self.assertEqual({instance.machine_id for instance in ready(mobile_handle) + ready(pinned_handle)},
+                             {target.id})
+        finally:
+            for machine in others:
+                machine.uncordon()
+
+        reader = self.cluster.tokens.create("read")
+        self.addCleanup(self.cluster.tokens.revoke, reader.id)
+        with nca.Cluster.connect(ENDPOINTS, nca.Credentials.from_token(reader.token, ca=CA)) as client:
+            with self.assertRaises(nca.ForbiddenError):
+                client.cells.get(cell_name).drain()
+        started = time.monotonic()
+        cell.drain()
+        cell.drain()
+        wait_until(lambda: len(instances := ready(mobile_handle)) == 2 and
+                   all(instance.machine_id != target.id for instance in instances),
+                   90, "portable instances did not relocate out of the cell")
+        wait_until(lambda: [str(instance.status).lower() for instance in pinned_handle.instances()] == ["pending"],
+                   90, "cell-only instance was not Pending")
+        wait_until(lambda: not self.machine_command(3, "docker", "ps", "-q", "--filter", "label=nca.alloc").strip(),
+                   90, "the drained machine still holds an nca workload container")
+        elapsed = time.monotonic() - started
+        self.assertLess(elapsed, 90)
+        self.assertEqual(self.cluster.machines.get(target.id).status().status, "draining")
+        self.assertIn(cell_name, {found.name for found in self.cluster.cells.list()})
+
+        def events():
+            return [event for event in self.cluster.events.list(types=[nca.EventType.CELL_DRAINED])
+                    if event.data.get("cell") == cell_name]
+
+        wait_until(lambda: len(events()) == 1, 15, "drain did not commit exactly one completion")
+        target.uncordon()
+        wait_until(lambda: any(instance.machine_id == target.id for instance in ready(pinned_handle)),
+                   90, "explicit machine uncordon did not recover cell placement")
+        self.assertEqual(len(events()), 1)
+        emit("PYCOR-012", operation="cells.drain", evacuated=2, pinned_pending=1, elapsed_s=elapsed,
+             completion_events=1, read_role_denied=True, enrollment_preserved=True, uncordon_recovery=True)
+
     def test_PYCOR_012_registry_test_authenticates_without_returning_registry_credentials(self):
         first_ip = urlsplit(ENDPOINTS[0]).hostname
         gateway = f"{first_ip.rsplit('.', 1)[0]}.1"

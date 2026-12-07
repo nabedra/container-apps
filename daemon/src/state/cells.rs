@@ -1,0 +1,107 @@
+//! Durable cell drain intent and protection against new allocation during drain.
+
+use super::{apply::Ctx, db};
+use crate::error::{Error, Result};
+use crate::types::*;
+use rusqlite::{Connection, OptionalExtension, params};
+
+pub(super) fn active(c: &Connection) -> Result<bool> {
+    match db::meta_get(c, "cell_drain")? {
+        0 => Ok(false),
+        1 => Ok(true),
+        _ => Err(Error::unavailable("unsupported cell drain protocol")),
+    }
+}
+
+pub(super) fn draining(c: &Connection, cell: Option<&str>) -> Result<bool> {
+    let Some(cell) = cell else {
+        return Ok(false);
+    };
+    Ok(c.prepare_cached("SELECT 1 FROM cell_drain WHERE cell = ?1")?
+        .query_row([cell], |_| Ok(()))
+        .optional()?
+        .is_some())
+}
+
+/// A completed cell drain can be resumed by the existing machine uncordon operation.
+/// The protocol capability persists independently of the per-cell drain episode.
+pub(super) fn reopen_for_machine(c: &Connection, cell: &str, state: OperationalState) -> Result<()> {
+    let completed = c.prepare_cached("SELECT completed_at FROM cell_drain WHERE cell = ?1")?
+        .query_row([cell], |row| row.get::<_, Option<i64>>(0))
+        .optional()?;
+    match (completed, state) {
+        (Some(None), OperationalState::Active | OperationalState::Cordoned) => {
+            Err(Error::conflict(format!("drain of cell {cell:?} is still in progress")))
+        }
+        (Some(Some(_)), OperationalState::Active) => {
+            c.execute("DELETE FROM cell_drain WHERE cell = ?1", [cell])?;
+            Ok(())
+        }
+        _ => Ok(()),
+    }
+}
+
+pub(super) fn drain(ctx: &Ctx<'_>, name: &str, membership_idx: LogIndex) -> Response {
+    if db::get_resource(ctx.c, Kind::Cell, "", name)?.is_none() {
+        return Err(Error::not_found(format!("cell {name:?}")));
+    }
+    let active = active(ctx.c)?;
+    if !active && ctx.membership_idx != Some(membership_idx) {
+        return Err(Error::conflict("Raft membership changed before activation"));
+    }
+    let inserted = ctx.c.execute(
+        "INSERT OR IGNORE INTO cell_drain (cell, started_at) VALUES (?1, ?2)",
+        params![name, db::i(ctx.idx)],
+    )?;
+    if inserted == 0 {
+        return Ok(Outcome::Ignored);
+    }
+    for mut machine in db::machines_where(ctx.c, "WHERE json_extract(info, '$.cell') = ?1", &[&name])? {
+        if matches!(machine.state, OperationalState::Draining | OperationalState::Leaving) {
+            continue;
+        }
+        machine.state = OperationalState::Draining;
+        db::update_machine(ctx.c, &machine, ctx.idx)?;
+    }
+    if !active {
+        db::meta_set(ctx.c, "cell_drain", 1)?;
+    }
+    complete(ctx, name)?;
+    Ok(Outcome::Done)
+}
+
+/// Only an active drain with no remaining allocation can emit completion. The
+/// marker and event roll back together on a failed write.
+pub(super) fn complete(ctx: &Ctx<'_>, name: &str) -> Result<()> {
+    let updated = ctx.c.execute(
+        "UPDATE cell_drain SET completed_at = ?2 WHERE cell = ?1 AND completed_at IS NULL
+         AND NOT EXISTS (
+           SELECT 1 FROM machine m JOIN allocation a ON a.machine = m.id
+           WHERE json_extract(m.info, '$.cell') = ?1
+         )",
+        params![name, db::i(ctx.idx)],
+    )?;
+    if updated != 0 {
+        ctx.event(event_type::CELL_DRAINED, serde_json::json!({"cell": name}))?;
+    }
+    Ok(())
+}
+
+pub(super) fn validate_snapshot(c: &Connection) -> Result<()> {
+    let version = c.query_row(
+        "SELECT COALESCE((SELECT value FROM snap.state_meta WHERE key = 'cell_drain'), 0)",
+        [],
+        |r| r.get::<_, i64>(0),
+    )?;
+    if !matches!(version, 0 | 1) || version == 0 && active(c)? {
+        return Err(Error::unavailable("incompatible snapshot cell drain protocol"));
+    }
+    if version == 1 && !c.query_row(
+        "SELECT EXISTS(SELECT 1 FROM snap.sqlite_master WHERE type = 'table' AND name = 'cell_drain')",
+        [],
+        |r| r.get::<_, bool>(0),
+    )? {
+        return Err(Error::unavailable("snapshot lacks active cell drain state"));
+    }
+    Ok(())
+}

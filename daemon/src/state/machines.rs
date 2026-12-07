@@ -111,13 +111,19 @@ pub(crate) fn register(
     if info.ingress {
         info.labels.insert("ingress".into(), "true".into());
     }
+    let state = if super::cells::draining(ctx.c, info.cell.as_deref())? {
+        "draining"
+    } else {
+        "active"
+    };
     ctx.c.execute(
         "INSERT INTO machine (id, install_id, info, state, reachable, joined, token, block, changed_at)
-         VALUES (?1, ?2, ?3, 'active', 1, ?4, ?5, ?6, ?7)",
+         VALUES (?1, ?2, ?3, ?4, 1, ?5, ?6, ?7, ?8)",
         params![
             id.to_string(),
             install_id.to_string(),
             serde_json::to_string(&info)?,
+            state,
             first as i64,
             token.0,
             block.to_string(),
@@ -153,6 +159,11 @@ pub(crate) fn set_state(
     if let Some(s) = state {
         if m.state == OperationalState::Leaving && s != OperationalState::Leaving {
             return Err(Error::conflict(format!("machine {id} is leaving")));
+        }
+        if matches!(s, OperationalState::Active | OperationalState::Cordoned)
+            && let Some(cell) = m.info.cell.as_deref()
+        {
+            super::cells::reopen_for_machine(ctx.c, cell, s)?;
         }
         if s != m.state && s == OperationalState::Cordoned {
             ctx.event(event_type::MACHINE_CORDONED, data.clone())?;

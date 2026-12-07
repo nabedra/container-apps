@@ -203,6 +203,11 @@ pub enum Command {
     ActivateMachineSuspicion {
         membership_idx: LogIndex,
     },
+    /// Commits the cell intent and drains its machines in one apply transaction.
+    DrainCell {
+        name: String,
+        membership_idx: LogIndex,
+    },
     ObserveMachineSuspicion {
         machine: MachineId,
         incarnation: u64,

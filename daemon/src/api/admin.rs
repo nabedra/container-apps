@@ -1676,9 +1676,11 @@ async fn top_action(
         (Kind::Registry, Some("test")) => {
             return registry_test(&v, name).await;
         }
-        (Kind::Cell, Some("drain")) => {
-            return Err(Error::unavailable("cell drain is not shipped in 1.0.0").into());
-        }
+        (Kind::Cell, Some("drain")) => Command::DrainCell {
+            name: name.to_string(),
+            membership_idx: v.raft.membership_index()
+                .ok_or_else(|| Error::unavailable("Raft membership is not available"))?,
+        },
         _ => {
             return Err(Error::not_found(format!("no action {seg:?} on {}", kind.as_str())).into());
         }

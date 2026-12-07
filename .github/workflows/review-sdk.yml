@@ -226,6 +226,9 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: daemon
+      - name: Verify the cell drain compatibility boundary
+        working-directory: daemon
+        run: cargo test --release --locked -j 2 --features integration-faults --test sdk_cell_drain -- --nocapture
       - name: Compile the real daemon
         working-directory: daemon
         run: cargo build --release --locked -j 2

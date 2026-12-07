@@ -124,6 +124,7 @@ fn dispatch(ctx: &Ctx<'_>, command: &Command) -> Response {
         Command::ActivateMachineSuspicion { membership_idx } => {
             super::suspicion::activate(ctx, *membership_idx)
         }
+        Command::DrainCell { name, membership_idx } => super::cells::drain(ctx, name, *membership_idx),
         Command::ObserveMachineSuspicion {
             machine,
             incarnation,
@@ -321,6 +322,7 @@ fn batch(ctx: &Ctx<'_>, commands: &[Command]) -> Response {
             Command::ActivateCronReplay { .. }
                 | Command::ActivateLifecycleEvents { .. }
                 | Command::ActivateMachineSuspicion { .. }
+                | Command::DrainCell { .. }
                 | Command::WebhookProtocol {
                     action: WebhookCommand::Activate { .. }
                 }
