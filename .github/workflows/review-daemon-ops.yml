@@ -300,7 +300,7 @@ jobs:
             exit 1
           fi
           cat "$RUNNER_TEMP/ops-contracts/no-reservation.log"
-          rg -q 'assertion .* failed: RES-003 filesystem reservation' "$RUNNER_TEMP/ops-contracts/no-reservation.log"
+          grep -Eq 'assertion .* failed: RES-003 filesystem reservation' "$RUNNER_TEMP/ops-contracts/no-reservation.log"
       - name: Upload focused daemon contract results
         if: always()
         uses: actions/upload-artifact@v4
