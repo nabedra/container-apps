@@ -305,7 +305,7 @@ async fn authenticate(
         return Ok(Ok(req));
     }
     let principal = match bearer {
-        Some(b) => crate::auth::verify_bearer(state, &b, now_ms())?,
+        Some(b) => crate::auth::verify_admin_bearer(state, &cluster.identity.keys.ca, &b, now_ms())?,
         None if local || forwarded => Principal::Local,
         None => return Err(Error::unauthenticated("a bearer token is required")),
     };

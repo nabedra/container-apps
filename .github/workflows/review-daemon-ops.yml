@@ -266,3 +266,45 @@ jobs:
           name: daemon-membership-${{ matrix.id }}
           path: ${{ runner.temp }}/ops-membership/
           if-no-files-found: warn
+
+  operations-contracts:
+    if: inputs.wave == 'contracts'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install pinned Rust
+        run: |
+          channel=$(sed -n 's/^channel *= *"\(.*\)"/\1/p' rust-toolchain.toml)
+          rustup toolchain install "$channel" --profile minimal
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: daemon
+      - name: Verify ordinary join scope and measured host capacity
+        working-directory: daemon
+        run: |
+          set -o pipefail
+          mkdir -p "$RUNNER_TEMP/ops-contracts"
+          git rev-parse HEAD | tee "$RUNNER_TEMP/ops-contracts/commit.txt"
+          cargo test --locked --features integration-faults --test review_ops_contracts -- --nocapture --test-threads=1 \
+            2>&1 | tee "$RUNNER_TEMP/ops-contracts/acceptance.log"
+      - name: Reject the no-reservation resource control
+        if: success() || failure()
+        working-directory: daemon
+        run: |
+          mkdir -p "$RUNNER_TEMP/ops-contracts"
+          if NCA_FIXTURE_NO_MACHINE_RESERVE=1 cargo test --locked --features integration-faults \
+            --test review_ops_contracts -- --exact fresh_machines_publish_and_enforce_host_capacity --nocapture \
+            > "$RUNNER_TEMP/ops-contracts/no-reservation.log" 2>&1; then
+            echo 'RES-003 no-reservation control unexpectedly passed'
+            exit 1
+          fi
+          cat "$RUNNER_TEMP/ops-contracts/no-reservation.log"
+          rg -q 'assertion .* failed: RES-003 filesystem reservation' "$RUNNER_TEMP/ops-contracts/no-reservation.log"
+      - name: Upload focused daemon contract results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: daemon-ops-contracts
+          path: ${{ runner.temp }}/ops-contracts/
+          if-no-files-found: warn

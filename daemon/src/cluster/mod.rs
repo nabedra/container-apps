@@ -15,7 +15,7 @@ use crate::types::*;
 use crate::{Error, ErrorCode, Result};
 use async_trait::async_trait;
 use std::net::SocketAddr;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -200,22 +200,47 @@ fn hostname() -> String {
         .unwrap_or_else(|| "unknown".to_string())
 }
 
+fn filesystem_size(path: &Path) -> std::io::Result<u64> {
+    use std::os::unix::ffi::OsStrExt;
+    let c_path = std::ffi::CString::new(path.as_os_str().as_bytes())?;
+    let mut buffer = std::mem::MaybeUninit::<libc::statvfs>::uninit();
+    // SAFETY: the path is NUL-terminated and the buffer has space for one statvfs.
+    if unsafe { libc::statvfs(c_path.as_ptr(), buffer.as_mut_ptr()) } != 0 {
+        return Err(std::io::Error::last_os_error());
+    }
+    // SAFETY: statvfs succeeded and initialized the buffer.
+    let stat = unsafe { buffer.assume_init() };
+    let size = u128::from(stat.f_blocks) * u128::from(stat.f_frsize);
+    Ok(u64::try_from(size).unwrap_or(u64::MAX))
+}
+
 /// What this machine says about itself at enrolment.
 pub fn machine_info(cfg: &crate::NodeConfig, advertise: SocketAddr) -> MachineInfo {
     let cpus = std::thread::available_parallelism()
         .map(|n| n.get() as u64)
         .unwrap_or(1);
+    let disk_bytes = filesystem_size(&cfg.data_dir).unwrap_or_else(|error| {
+        tracing::warn!(path = %cfg.data_dir.display(), %error, "could not measure machine disk capacity");
+        0
+    });
     let capacity = Quantity {
         cpu_milli: cpus * 1000,
         memory_bytes: read_meminfo_total(),
-        disk_bytes: 0,
+        disk_bytes,
         gpu: 0,
     };
-    // The daemon's own reservation: 100 millicores and 256 MiB.
+    // Reserve 100 millicores, 256 MiB of memory and one tenth of the data filesystem.
     let allocatable = Quantity {
         cpu_milli: capacity.cpu_milli.saturating_sub(100),
         memory_bytes: capacity.memory_bytes.saturating_sub(256 << 20),
+        disk_bytes: capacity.disk_bytes - capacity.disk_bytes.div_ceil(10),
         ..capacity
+    };
+    #[cfg(feature = "integration-faults")]
+    let allocatable = if std::env::var_os("NCA_FIXTURE_NO_MACHINE_RESERVE").is_some() {
+        capacity
+    } else {
+        allocatable
     };
     let mut labels = cfg.labels.clone();
     if cfg.ingress {

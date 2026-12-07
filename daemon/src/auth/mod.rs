@@ -190,6 +190,36 @@ pub fn verify_bearer(
     Ok(Principal::Token { id, role })
 }
 
+/// Authenticate an ordinary admin request. A join envelope can establish only the
+/// restricted join principal, so authorization rejects it on non-enrollment routes.
+pub(crate) fn verify_admin_bearer(
+    state: &crate::state::StateReader,
+    ca: &Ca,
+    bearer: &str,
+    now: Millis,
+) -> Result<Principal> {
+    let envelope = bearer
+        .starts_with(JOIN_PREFIX)
+        .then(|| JoinToken::decode(bearer))
+        .transpose()
+        .map_err(|_| Error::unauthenticated("malformed join token"))?;
+    let raw = envelope.as_ref().map_or(bearer, |token| token.bearer.as_str());
+    let (id, row) = lookup_bearer(state, raw)?;
+    let role = Role::parse(&row.role);
+    if let Some(token) = envelope {
+        if role != Role::Join || !token.ca_fingerprint.eq_ignore_ascii_case(&ca.fingerprint()) {
+            return Err(Error::unauthenticated("invalid join token"));
+        }
+    }
+    if row.expires_at.is_some_and(|at| at <= now) {
+        return Err(Error::unauthenticated("token expired"));
+    }
+    if row.uses_left == Some(0) {
+        return Err(Error::unauthenticated("token has no uses left"));
+    }
+    Ok(Principal::Token { id, role })
+}
+
 /// `forbidden` unless the principal may do `access` (a join token only `Access::Join`).
 pub fn authorize(principal: &Principal, access: Access) -> Result<()> {
     let ok = match principal {
