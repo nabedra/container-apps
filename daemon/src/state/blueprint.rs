@@ -559,6 +559,12 @@ fn created_side_effects(ctx: &Ctx<'_>, kind: Kind, app: &str, name: &str) -> Res
                 serde_json::json!({ "app": app, "route": name }),
             )?;
         }
+        Kind::Volume if super::volume_receipts::active(ctx.c)? => {
+            ctx.event(
+                event_type::VOLUME_CREATED,
+                serde_json::json!({ "app": app, "volume": name }),
+            )?;
+        }
         Kind::Cell => {
             ctx.event(
                 event_type::CELL_CREATED,

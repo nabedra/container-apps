@@ -198,17 +198,11 @@ async fn volume_events_require_installed_mount_and_confirmed_removal() {
         });
     }
     let admin = cluster.admin().await;
-    admin
-        .apply(
-            &Blueprint {
-                apps: vec![app],
-                ..Default::default()
-            },
-            None,
-            None,
-        )
-        .await
-        .unwrap();
+    let blueprint = Blueprint {
+        apps: vec![app],
+        ..Default::default()
+    };
+    admin.apply(&blueprint, None, None).await.unwrap();
     let read = |volume: &'static str| {
         let admin = &admin;
         async move {
@@ -223,6 +217,42 @@ async fn volume_events_require_installed_mount_and_confirmed_removal() {
             })
         }
     };
+    wait_until(
+        Duration::from_secs(10),
+        "missing committed volume.created before runtime observation",
+        || async {
+            let good = read("good").await?;
+            let bad = read("bad").await?;
+            (good
+                .first()
+                .is_some_and(|kind| kind == event_type::VOLUME_CREATED)
+                && bad
+                    .first()
+                    .is_some_and(|kind| kind == event_type::VOLUME_CREATED))
+            .then_some(())
+        },
+    )
+    .await;
+    wait_until(
+        Duration::from_secs(20),
+        "positive control did not start a container with the requested bind and mount identity",
+        || async {
+            cluster
+                .world
+                .running_of("volume-receipt/good/0")
+                .iter()
+                .any(|container| {
+                    container.spec.labels.contains_key("nca.volume_refs")
+                        && container
+                            .spec
+                            .binds
+                            .iter()
+                            .any(|bind| bind.target == "/observed")
+                })
+                .then_some(())
+        },
+    )
+    .await;
     wait_until(
         Duration::from_secs(20),
         "missing volume.attached after successful mounted start",
@@ -242,6 +272,15 @@ async fn volume_events_require_installed_mount_and_confirmed_removal() {
     )
     .await;
     assert!(!missing.exists());
+    admin.apply(&blueprint, None, None).await.unwrap();
+    assert_eq!(
+        read("good").await.unwrap(),
+        [event_type::VOLUME_CREATED, event_type::VOLUME_ATTACHED]
+    );
+    assert_eq!(
+        read("bad").await.unwrap(),
+        [event_type::VOLUME_CREATED, event_type::VOLUME_FAILED]
+    );
     let snapshot = evidence.path().join("attached.db");
     let leader = cluster.leader().await;
     let conn = rusqlite::Connection::open(cluster.nodes[leader].cfg.state_db()).unwrap();
