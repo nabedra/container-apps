@@ -90,6 +90,8 @@ struct WorldState {
     containers: BTreeMap<String, FakeContainer>,
     /// Image tag -> digest. Missing tags resolve to a digest derived from the reference.
     tags: HashMap<String, String>,
+    /// Images in each machine's local runtime, indexed by repository and digest.
+    images: BTreeSet<(usize, String, String)>,
     /// Image substring -> remaining pull failures (`u32::MAX`: forever).
     pull_failures: HashMap<String, u32>,
     /// Image substring -> remaining start failures (`u32::MAX`: forever).
@@ -412,6 +414,14 @@ impl FakeRuntime {
 
 #[async_trait]
 impl ContainerRuntime for FakeRuntime {
+    async fn image_present(&self, image: &ImageRef) -> Result<bool> {
+        let st = self.world.st.lock().unwrap();
+        self.check_up(&st)?;
+        let repo = nabedra_container_apps::docker::repository(&image.0);
+        let digest = resolve_locked(&st, &image.0);
+        Ok(st.images.contains(&(self.machine, repo, digest)))
+    }
+
     async fn pull(&self, image: &ImageRef, _auth: Option<&RegistryAuth>) -> Result<ImageDigest> {
         let mut st = self.world.st.lock().unwrap();
         self.check_up(&st)?;
@@ -423,7 +433,10 @@ impl ContainerRuntime for FakeRuntime {
                 image.0
             )));
         }
-        Ok(ImageDigest(resolve_locked(&st, &image.0)))
+        let repo = nabedra_container_apps::docker::repository(&image.0);
+        let digest = resolve_locked(&st, &image.0);
+        st.images.insert((self.machine, repo, digest.clone()));
+        Ok(ImageDigest(digest))
     }
 
     async fn create(&self, spec: &ContainerSpec) -> Result<ContainerId> {

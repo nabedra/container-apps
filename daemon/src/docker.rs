@@ -20,19 +20,91 @@ use hyper::body::Incoming;
 use hyper::{Request, Response, StatusCode};
 use hyper_util::rt::TokioIo;
 use serde_json::{Value, json};
+use std::collections::BTreeMap;
 use std::path::PathBuf;
 use std::time::Duration;
+use tokio::time::{Instant, timeout_at};
 
 /// Upper bound of a plain API call.
 const CALL_TIMEOUT: Duration = Duration::from_secs(60);
 /// Upper bound of an image pull.
 const PULL_TIMEOUT: Duration = Duration::from_secs(30 * 60);
+/// Maximum time between substantive updates in the Docker pull stream.
+const PULL_IDLE_TIMEOUT: Duration = Duration::from_secs(5 * 60);
 /// Upper bound of a non-interactive exec (hooks and probes pass their own, shorter).
 const EXEC_TIMEOUT: Duration = Duration::from_secs(10 * 60);
 /// Captured output of an exec, per stream.
 const EXEC_OUTPUT_MAX: usize = 1 << 20;
 /// Largest JSON response body read into memory.
 const BODY_MAX: usize = 64 << 20;
+
+/// A pull closes its Engine connection on cancellation, including while waiting for
+/// response headers. Other operations retain Hyper's usual detached driver.
+struct ConnectionTask(Option<tokio::task::JoinHandle<()>>);
+
+impl Drop for ConnectionTask {
+    fn drop(&mut self) {
+        if let Some(task) = &self.0 {
+            task.abort();
+        }
+    }
+}
+
+#[derive(Default)]
+struct PullProgress {
+    line: Vec<u8>,
+    oversized: bool,
+    /// High-water byte count per layer and phase. A repeated status or blank keepalive
+    /// does not advance the deadline. The limit bounds memory for malformed streams.
+    high_water: BTreeMap<(String, String), u64>,
+}
+
+impl PullProgress {
+    fn event(&mut self, image: &str) -> Result<bool> {
+        let value = (!self.oversized)
+            .then(|| serde_json::from_slice::<Value>(&self.line).ok())
+            .flatten();
+        self.line.clear();
+        self.oversized = false;
+        let Some(value) = value else { return Ok(false) };
+        if let Some(error) = value.get("error").and_then(Value::as_str) {
+            return Err(Error::unavailable(format!("pull {image}: {error}")));
+        }
+        let Some(status) = value.get("status").and_then(Value::as_str) else {
+            return Ok(false);
+        };
+        let layer = value.get("id").and_then(Value::as_str).unwrap_or("");
+        if status.is_empty() || status.len() > 256 || layer.len() > 256 {
+            return Ok(false);
+        }
+        let phase = (layer.to_string(), status.to_string());
+        let current = value.pointer("/progressDetail/current").and_then(Value::as_u64).unwrap_or(0);
+        if let Some(high) = self.high_water.get_mut(&phase) {
+            let advanced = current > *high;
+            *high = (*high).max(current);
+            return Ok(advanced);
+        }
+        if self.high_water.len() >= 4096 {
+            return Ok(false);
+        }
+        self.high_water.insert(phase, current);
+        Ok(true)
+    }
+
+    fn update(&mut self, image: &str, data: &[u8]) -> Result<bool> {
+        let mut advanced = false;
+        for &byte in data {
+            if byte == b'\n' {
+                advanced |= self.event(image)?;
+            } else if self.line.len() < 64 * 1024 {
+                self.line.push(byte);
+            } else {
+                self.oversized = true;
+            }
+        }
+        Ok(advanced)
+    }
+}
 
 pub struct Docker {
     pub socket: PathBuf,
@@ -170,17 +242,29 @@ impl Docker {
         body: Option<Value>,
         headers: &[(&str, String)],
     ) -> Result<Response<Incoming>> {
+        let (response, mut connection) = self.send_with_connection(method, path, body, headers).await?;
+        drop(connection.0.take());
+        Ok(response)
+    }
+
+    async fn send_with_connection(
+        &self,
+        method: &str,
+        path: &str,
+        body: Option<Value>,
+        headers: &[(&str, String)],
+    ) -> Result<(Response<Incoming>, ConnectionTask)> {
         let stream = tokio::net::UnixStream::connect(&self.socket)
             .await
             .map_err(|e| Error::unavailable(format!("docker socket: {e}")))?;
         let (mut sender, conn) = hyper::client::conn::http1::handshake(TokioIo::new(stream))
             .await
             .map_err(Error::from)?;
-        tokio::spawn(async move {
+        let connection = ConnectionTask(Some(tokio::spawn(async move {
             if let Err(e) = conn.await {
                 tracing::debug!("docker connection closed: {e}");
             }
-        });
+        })));
         let mut req = Request::builder()
             .method(method)
             .uri(path)
@@ -198,7 +282,8 @@ impl Docker {
         let req = req
             .body(Full::new(bytes))
             .map_err(|e| Error::internal(format!("docker request: {e}")))?;
-        sender.send_request(req).await.map_err(Error::from)
+        let response = sender.send_request(req).await.map_err(Error::from)?;
+        Ok((response, connection))
     }
 
     /// One call with the default timeout; returns the status and the body, mapping errors.
@@ -316,39 +401,34 @@ impl Docker {
                 .encode(serde_json::to_vec(&cred).map_err(Error::from)?);
             headers.push(("X-Registry-Auth", encoded));
         }
-        let resp = self.send("POST", &path, None, &headers).await?;
+        let mut deadline = Instant::now() + PULL_IDLE_TIMEOUT;
+        let idle = |_| Error::unavailable(format!("pull {image}: no progress for 5 minutes"));
+        let (resp, connection) = timeout_at(
+            deadline,
+            self.send_with_connection("POST", &path, None, &headers),
+        )
+        .await
+        .map_err(idle)??;
         let status = resp.status();
         if !status.is_success() {
-            let bytes = read_body(resp.into_body(), BODY_MAX).await?;
+            let bytes = timeout_at(deadline, read_body(resp.into_body(), BODY_MAX))
+                .await
+                .map_err(idle)??;
             return Err(map_status(status, &bytes));
         }
         // The progress stream reports failures as `{"error": ...}` lines.
-        let mut line = Vec::new();
-        let mut failure: Option<String> = None;
-        Self::drain(resp.into_body(), |chunk| {
-            for &b in chunk {
-                if b == b'\n' {
-                    if let Ok(v) = serde_json::from_slice::<Value>(&line) {
-                        if let Some(e) = v.get("error").and_then(|e| e.as_str()) {
-                            failure = Some(e.to_string());
-                        }
-                    }
-                    line.clear();
-                } else if line.len() < 64 * 1024 {
-                    line.push(b);
+        let mut body = resp.into_body();
+        let mut progress = PullProgress::default();
+        while let Some(frame) = timeout_at(deadline, body.frame()).await.map_err(idle)? {
+            let frame = frame.map_err(Error::from)?;
+            if let Some(chunk) = frame.data_ref() {
+                if progress.update(image, chunk)? {
+                    deadline = Instant::now() + PULL_IDLE_TIMEOUT;
                 }
             }
-            Ok(())
-        })
-        .await?;
-        if let Ok(v) = serde_json::from_slice::<Value>(&line) {
-            if let Some(e) = v.get("error").and_then(|e| e.as_str()) {
-                failure = Some(e.to_string());
-            }
         }
-        if let Some(e) = failure {
-            return Err(Error::unavailable(format!("pull {image}: {e}")));
-        }
+        progress.event(image)?;
+        drop(connection);
         if let Some(d) = tag.as_deref().filter(|t| t.starts_with("sha256:")) {
             return Ok(ImageDigest(d.to_string()));
         }
@@ -458,6 +538,17 @@ fn exit_code_of(status: &str) -> Option<i64> {
 
 #[async_trait]
 impl ContainerRuntime for Docker {
+    async fn image_present(&self, image: &ImageRef) -> Result<bool> {
+        if !valid_image(&image.0) {
+            return Err(Error::invalid(format!("invalid image {:?}", image.0)));
+        }
+        let path = format!("/images/{}/json", encode(&image.0));
+        match self.call("GET", &path, None, &[404]).await? {
+            (StatusCode::NOT_FOUND, _) => Ok(false),
+            _ => Ok(true),
+        }
+    }
+
     async fn pull(&self, image: &ImageRef, auth: Option<&RegistryAuth>) -> Result<ImageDigest> {
         if !valid_image(&image.0) {
             return Err(Error::invalid(format!("invalid image {:?}", image.0)));

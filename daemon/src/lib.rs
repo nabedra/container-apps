@@ -57,6 +57,10 @@ pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 /// Docker Engine in the product (`docker.rs`), a behavioural fake in tests.
 #[async_trait]
 pub trait ContainerRuntime: Send + Sync + 'static {
+    /// Checks the local image store without contacting a registry.
+    async fn image_present(&self, _image: &ImageRef) -> Result<bool> {
+        Ok(false)
+    }
     async fn pull(&self, image: &ImageRef, auth: Option<&RegistryAuth>) -> Result<ImageDigest>;
     async fn create(&self, spec: &ContainerSpec) -> Result<ContainerId>;
     async fn start(&self, id: &ContainerId) -> Result<()>;

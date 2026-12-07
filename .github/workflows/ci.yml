@@ -17,6 +17,7 @@ on:
           - standard
           - review-daemon-core
           - review-daemon-ops
+          - review-daemon-runtime
           - review-daemon-scale
           - review-daemon-scale-profile
           - review-daemon-scale-views
@@ -199,6 +200,10 @@ jobs:
   review-daemon-ops:
     if: inputs.suite == 'review-daemon-ops'
     uses: ./.github/workflows/review-daemon-ops.yml
+
+  review-daemon-runtime:
+    if: inputs.suite == 'review-daemon-runtime'
+    uses: ./.github/workflows/review-daemon-runtime.yml
 
   review-daemon-scale:
     if: inputs.suite == 'review-daemon-scale'
