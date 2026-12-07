@@ -44,8 +44,21 @@ const TOLERANCE: f64 = 0.1;
 #[derive(Debug, Default)]
 pub struct Metrics {
     pub usage: BTreeMap<InstanceId, Usage>,
+    /// Origin of the corresponding usage sample, where the producer supplied one.
+    pub usage_machines: BTreeMap<InstanceId, MachineId>,
     /// (app, pod, metric) -> (value, at).
     pub custom: BTreeMap<(String, String, String), (f64, Millis)>,
+}
+
+impl Metrics {
+    pub(crate) fn record_usage(&mut self, instance: InstanceId, usage: Usage, machine: Option<MachineId>) {
+        self.usage.insert(instance.clone(), usage);
+        if let Some(machine) = machine {
+            self.usage_machines.insert(instance, machine);
+        } else {
+            self.usage_machines.remove(&instance);
+        }
+    }
 }
 
 /// Autoscaler memory: last change per pod.
