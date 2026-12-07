@@ -22,6 +22,7 @@ on:
           - review-daemon-targeted
           - review-daemon-boundaries
           - review-daemon-membership
+          - review-daemon-performance
           - review-event-deliveries
           - review-sdk
           - review-sdk-wire
@@ -211,6 +212,12 @@ jobs:
     uses: ./.github/workflows/review-daemon-ops.yml
     with:
       wave: membership
+
+  review-daemon-performance:
+    if: inputs.suite == 'review-daemon-performance'
+    uses: ./.github/workflows/review-daemon-ops.yml
+    with:
+      wave: performance
 
   review-event-deliveries:
     if: inputs.suite == 'review-event-deliveries'

@@ -150,14 +150,14 @@ jobs:
           if-no-files-found: warn
 
   targeted:
-    if: inputs.wave == 'targeted' || inputs.wave == 'boundaries'
+    if: inputs.wave == 'targeted' || inputs.wave == 'boundaries' || inputs.wave == 'performance'
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     strategy:
       fail-fast: false
       max-parallel: 2
       matrix:
-        suite: ${{ fromJSON(inputs.wave == 'boundaries' && '["boundaries"]' || '["footprint","boundaries"]') }}
+        suite: ${{ fromJSON(inputs.wave == 'boundaries' && '["boundaries"]' || inputs.wave == 'performance' && '["api","webhook"]' || '["footprint","boundaries"]') }}
     steps:
       - uses: actions/checkout@v4
       - name: Install pinned Rust
@@ -190,6 +190,13 @@ jobs:
         run: |
           set -o pipefail
           bash scripts/live/ops_boundaries.sh 2>&1 | tee "$RUNNER_TEMP/ops-targeted/boundaries.log"
+      - name: Benchmark the isolated daemon API or webhook fleet
+        if: inputs.wave == 'performance'
+        env:
+          PERF_SUITE: ${{ matrix.suite }}
+        run: |
+          set -o pipefail
+          bash scripts/live/perf_fleet.sh "$PERF_SUITE" 2>&1 | tee "$RUNNER_TEMP/ops-targeted/performance.log"
       - name: Upload targeted operations evidence
         if: always()
         uses: actions/upload-artifact@v4
