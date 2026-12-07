@@ -581,7 +581,7 @@ impl LeaderTask for CronTask {
     }
 }
 
-/// Leader task running [`job_pass`] every `cron_interval`.
+/// Leader task running [`job_pass`] on committed work and every `cron_interval`.
 pub struct JobTask;
 
 #[async_trait]
@@ -591,6 +591,9 @@ impl LeaderTask for JobTask {
     }
     fn interval(&self, cfg: &crate::NodeConfig) -> Duration {
         cfg.cron_interval
+    }
+    fn wake_on_commit(&self) -> Option<crate::state::DispatchWake> {
+        Some(crate::state::DispatchWake::Jobs)
     }
     async fn tick(&mut self, ctx: &LeaderContext) -> Result<()> {
         let reader = ctx.state.clone();

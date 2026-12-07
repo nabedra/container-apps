@@ -12,6 +12,7 @@
 //! and the task reconsiders the instance on its next pass.
 
 use crate::Result;
+use crate::state::DispatchWake;
 use crate::types::*;
 use async_trait::async_trait;
 use futures_util::StreamExt;
@@ -20,6 +21,10 @@ use std::time::Duration;
 
 /// Entries a task keeps in flight at once (OpenRaft batches them into few log writes).
 const PROPOSE_CONCURRENCY: usize = 8;
+
+/// Bound the extra work from bursts of status and allocation changes. A task may still
+/// wake on its ordinary timer even while another committed wake is being coalesced.
+const COMMITTED_WAKE_SPACING: Duration = Duration::from_millis(50);
 
 /// Shared by every leader task during one term.
 #[derive(Clone)]
@@ -134,6 +139,10 @@ pub trait LeaderTask: Send {
     fn name(&self) -> &'static str;
     /// Tick period.
     fn interval(&self, cfg: &crate::NodeConfig) -> Duration;
+    /// State changes that may justify an early pass between ordinary ticks.
+    fn wake_on_commit(&self) -> Option<DispatchWake> {
+        None
+    }
     /// Called once when a term starts, before the first tick. Reset in-memory timers here.
     async fn start_term(&mut self, ctx: &LeaderContext) -> Result<()> {
         Ok(())
@@ -265,15 +274,40 @@ async fn run_term(ctx: LeaderContext) {
 async fn run_task(ctx: LeaderContext, mut task: Box<dyn LeaderTask>) {
     let name = task.name();
     if let Err(e) = task.start_term(&ctx).await {
+    let mut changes = task
+        .wake_on_commit()
+        .map(|wake| ctx.state.dispatch_changes(wake));
         tracing::warn!(task = name, term = ctx.term, "start_term failed: {e}");
     }
     let period = task.interval(&ctx.cfg).max(Duration::from_millis(10));
     let mut timer = tokio::time::interval(period);
     timer.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
     loop {
-        timer.tick().await;
+    let mut eligible = tokio::time::Instant::now();
+        if let Some(changes) = &mut changes {
+            tokio::select! {
+                _ = timer.tick() => {}
+                _ = committed_wake(changes, eligible) => {}
+            }
+            // A commit seen here is already durable when the task takes its snapshot. A
+            // later commit remains pending, including one made while the pass is running.
+            changes.borrow_and_update();
+        } else {
+            timer.tick().await;
+        }
         if let Err(e) = task.tick(&ctx).await {
             tracing::warn!(task = name, term = ctx.term, "leader task pass failed: {e}");
         }
     }
+        eligible = tokio::time::Instant::now() + COMMITTED_WAKE_SPACING;
+    }
+}
+
+async fn committed_wake(
+    changes: &mut tokio::sync::watch::Receiver<()>,
+    eligible: tokio::time::Instant,
+) {
+    tokio::time::sleep_until(eligible).await;
+    if changes.changed().await.is_err() {
+        std::future::pending::<()>().await;
 }

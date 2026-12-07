@@ -18,6 +18,7 @@ pub mod capacity;
 pub(crate) mod cell_events;
 mod cells;
 mod db;
+mod dispatch;
 pub(crate) mod idle_episodes;
 mod jobs;
 pub(crate) mod lifecycle;
@@ -33,6 +34,8 @@ pub use blueprint::{PlanChange, plan_blueprint};
 pub use capacity::{CapacityCommand, CapacityRequestRow};
 pub use idle_episodes::IdleObservation;
 pub(crate) use read::CellView;
+pub use dispatch::DispatchWake;
+use dispatch::{DispatchChanges, DispatchWatches};
 pub use read::DeadLetterRow;
 
 use crate::Result;
@@ -125,6 +128,7 @@ pub struct StateStore {
     pub(crate) conn: Arc<Mutex<rusqlite::Connection>>,
     applied: Arc<watch::Sender<LogIndex>>,
     /// A second connection for readers, so WAL readers never wait on the writer.
+    dispatch: Arc<DispatchWatches>,
     read_conn: Arc<Mutex<rusqlite::Connection>>,
     /// Peer membership checks must not queue behind building member views or snapshots.
     membership_conn: Arc<Mutex<rusqlite::Connection>>,
@@ -171,6 +175,7 @@ impl StateStore {
             read_conn: Arc::new(Mutex::new(read_conn)),
             membership_conn: Arc::new(Mutex::new(membership_conn)),
             webhook_protocol: Arc::new(AtomicBool::new(webhook_protocol)),
+            dispatch: Arc::new(DispatchWatches::default()),
             cron_replay: Arc::new(AtomicBool::new(cron_replay)),
             guarded_scale: Arc::new(AtomicBool::new(guarded_scale)),
             conditional_delete: Arc::new(AtomicBool::new(conditional_delete)),
@@ -214,11 +219,15 @@ impl StateStore {
             let mut conn = lock(&self.conn)?;
             for (idx, term, membership_idx, entry) in entries {
                 match apply_one(&mut conn, idx, term, membership_idx, Some(entry), &[]) {
+        let mut changes = DispatchChanges::default();
                     Ok(r) => {
                         if !self.scoped_roles_active()
                             && matches!(
                                 &entry.command,
                                 Command::PutToken {
+                        if let Some(response) = &r {
+                            changes.include(&entry.command, response);
+                        }
                                     scoped_role: Some(_),
                                     ..
                                 }
@@ -242,6 +251,7 @@ impl StateStore {
     }
 
     /// For the Raft state machine: applies `entry` (None for a blank or membership entry) and
+        self.dispatch.notify(changes);
     /// writes `meta` (for example `last_applied`, `membership`) into `raft_meta` in the same
     /// transaction as `applied.log_idx`, then publishes. Returns the entry's response.
     pub fn apply_raft_entry(
@@ -259,6 +269,11 @@ impl StateStore {
     }
 
     /// Records the Raft voter set (machine ids) and OpenRaft's membership blob at `log_idx`.
+        if let (Some(entry), Some(response)) = (entry, &r) {
+            let mut changes = DispatchChanges::default();
+            changes.include(&entry.command, response);
+            self.dispatch.notify(changes);
+        }
     /// The capacity rule reads the voters (a voter is never a scale-down candidate).
     pub fn record_membership(
         &self,
@@ -417,7 +432,9 @@ impl StateStore {
             self.scoped_roles
                 .store(db::scoped_roles_active(&conn)?, Ordering::Release);
         }
-        self.publish()
+        self.publish()?;
+        self.dispatch.notify(DispatchChanges::ALL);
+        Ok(())
     }
 
     pub fn reader(&self) -> StateReader {
@@ -437,6 +454,7 @@ fn apply_one(
     entry: Option<&Entry>,
     meta: &[(&str, Vec<u8>)],
 ) -> Result<Option<Response>> {
+            dispatch: self.dispatch.clone(),
     let tx = conn.transaction()?;
     if log_idx <= read_applied(&tx)? && log_idx != 0 {
         return Ok(None);
@@ -633,6 +651,7 @@ pub struct CronSweepPage {
 #[derive(Clone, Debug)]
 pub struct CronSweepItem {
     pub key: CronSweepKey,
+    dispatch: Arc<DispatchWatches>,
     pub cron: Cron,
     pub fence: CronFence,
     pub eligible: bool,
@@ -731,6 +750,10 @@ pub struct ClusterSnapshot {
     pub connections: Vec<Connection>,
     pub routes: Vec<(String, Route)>,
     pub jobs: Vec<(String, Job)>,
+
+    pub(crate) fn dispatch_changes(&self, wake: DispatchWake) -> watch::Receiver<()> {
+        self.dispatch.subscribe(wake)
+    }
     pub crons: Vec<(String, Cron)>,
     pub cron_state: Vec<CronRow>,
     /// Job runs not in a terminal state, with their latest attempt.

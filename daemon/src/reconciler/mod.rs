@@ -199,6 +199,9 @@ impl LeaderTask for ReconcilerTask {
     fn interval(&self, cfg: &crate::NodeConfig) -> Duration {
         cfg.reconcile_interval
     }
+    fn wake_on_commit(&self) -> Option<crate::state::DispatchWake> {
+        Some(crate::state::DispatchWake::Reconciliation)
+    }
     async fn start_term(&mut self, _ctx: &LeaderContext) -> crate::Result<()> {
         self.drained_reported.clear();
         Ok(())

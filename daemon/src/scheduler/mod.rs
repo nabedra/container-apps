@@ -587,6 +587,9 @@ impl LeaderTask for SchedulerTask {
     fn interval(&self, cfg: &crate::NodeConfig) -> Duration {
         cfg.scheduler_interval
     }
+    fn wake_on_commit(&self) -> Option<crate::state::DispatchWake> {
+        Some(crate::state::DispatchWake::Placement)
+    }
     async fn start_term(&mut self, ctx: &LeaderContext) -> crate::Result<()> {
         self.reported.clear();
         self.resolved.clear();
