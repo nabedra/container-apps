@@ -155,9 +155,23 @@ if [[ $MODE == backup || $MODE == failover || $MODE == mutations || $MODE == job
             mx "$machine" docker image inspect "$NCA_PERF_BATCH_IMAGE" --format '{{.Id}}'
         done
         result=0
-        python3 "$HERE/perf_batch.py" "$MODE" "$WORK/ca.pem" "${hosts[@]}" || result=$?
-        if [[ ${PERF_COMPARE_NOMAD:-0} == 1 && $MODE == jobs ]]; then
-            run_nomad_comparison "$result"
+        python3 "$HERE/perf_batch.py" "$MODE" "$WORK/ca.pem" "${hosts[@]}" |
+            tee "$PERF_ARTIFACTS/jobs-nca.log" || result=$?
+        if [[ $MODE == jobs && $PERF_COMPARE_KUBE_BATCH == 1 ]]; then
+            unset NCA_PERF_ADMIN
+            teardown
+            source "$HERE/perf_k3s.sh"
+            start_k3s agents
+            for machine in m1 m2 m3; do
+                mx "$machine" k3s crictl pull "$NCA_PERF_BATCH_IMAGE"
+                mx "$machine" k3s crictl inspecti "$NCA_PERF_BATCH_IMAGE" | python3 -c \
+                    'import json,sys; print("k3s cached_image=" + json.load(sys.stdin)["status"]["id"])'
+            done
+            python3 "$HERE/perf_kube_batch.py" jobs "$(ip_of m1)" "$K3S_CLIENT" "$NCA_PERF_BATCH_IMAGE" |
+                tee "$PERF_ARTIFACTS/jobs-k3s.log" || result=$?
+            python3 "$HERE/perf_kube_batch.py" compare-jobs \
+                "$PERF_ARTIFACTS/jobs-nca.log" "$PERF_ARTIFACTS/jobs-k3s.log" || result=$?
+            exit "$result"
         else
             exit "$result"
         fi
