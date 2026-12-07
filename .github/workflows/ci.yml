@@ -41,6 +41,7 @@ on:
           - review-daemon-perf-kube-resources
           - review-daemon-perf-kube-bootstrap
           - review-daemon-perf-kube-companions
+          - review-daemon-perf-kube-edge
           - review-daemon-perf-swarm-membership
           - review-daemon-perf-suspicion
           - review-daemon-perf-backup
@@ -342,6 +343,12 @@ jobs:
   review-daemon-perf-kube-companions:
     if: inputs.suite == 'review-daemon-perf-kube-companions'
     uses: ./.github/workflows/review-daemon-perf-kube-companions.yml
+
+  review-daemon-perf-kube-edge:
+    if: inputs.suite == 'review-daemon-perf-kube-edge'
+    uses: ./.github/workflows/review-daemon-perf-ops.yml
+    with:
+      wave: kube-edge
 
   review-daemon-perf-swarm-membership:
     if: inputs.suite == 'review-daemon-perf-swarm-membership'

@@ -15,4 +15,5 @@ COPY perf_pingpong.py /fixture/pingpong.py
 COPY perf_cpu_step.py /fixture/cpu-step.py
 COPY perf_route_roll.py /fixture/route-roll.py
 ARG FIXTURE_FLAVOR=1
+RUN printf "%s\n" "$FIXTURE_FLAVOR" >/fixture/flavor
 LABEL org.nabedra.perf.flavor=$FIXTURE_FLAVOR

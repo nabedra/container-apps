@@ -158,7 +158,7 @@ elif [[ $MODE == overlay || $MODE == dns || $MODE == ingress || $MODE == autosca
             "$(ip_of m1)" "$(ip_of m1)" /fixture/perf-ca.pem \
             "$NCA_PERF_NET_IMAGE" "$NCA_PERF_NET_ALT_IMAGE" || result=$?
         docker exec "$TOOL_CONTAINER" cat /tmp/perf019.csv >"$PERF_ARTIFACTS/perf019.csv" || result=$?
-        exit "$result"
+        if [[ $result != 0 || ${PERF_COMPARE_KUBE_EDGE:-0} != 1 ]]; then exit "$result"; fi
     else
         python3 "$HERE/perf_network.py" "$MODE" "$WORK/ca.pem" "$(ip_of m1)" "$(ip_of m2)" "$(ip_of m3)"
         if [[ ${PERF_COMPARE_NETWORK:-0} == 1 ]]; then
@@ -191,6 +191,37 @@ elif [[ $MODE == overlay || $MODE == dns || $MODE == ingress || $MODE == autosca
                 python3 "$HERE/perf_kube_dns.py"
             fi
         fi
+    fi
+    if [[ ${PERF_COMPARE_KUBE_EDGE:-0} == 1 ]]; then
+        unset NCA_PERF_ADMIN
+        teardown
+        source "$HERE/perf_k3s.sh"
+        export K3S_PERF_REGISTRY_ENDPOINT="${NCA_PERF_NET_IMAGE%%/*}"
+        start_k3s agents
+        references=("$NCA_PERF_NET_IMAGE")
+        if [[ $MODE == route-roll ]]; then references+=("$NCA_PERF_NET_ALT_IMAGE"); fi
+        for machine in "${MACHINES[@]}"; do
+            for image in "${references[@]}"; do
+                mx "$machine" k3s crictl pull "$image"
+                mx "$machine" k3s crictl inspecti "$image" | python3 -c \
+                    'import json,sys; print("k3s cached_image=" + json.load(sys.stdin)["status"]["id"])'
+            done
+        done
+        if [[ $MODE == route-roll ]]; then
+            docker cp "$WORK/k3s" "$TOOL_CONTAINER:/fixture/k3s"
+            for script in perf_route_roll.py perf_kube_route_roll.py; do
+                docker cp "$HERE/$script" "$TOOL_CONTAINER:/fixture/$script"
+            done
+            mx m1 cat /etc/rancher/k3s/k3s.yaml |
+                sed "s@server: https://127.0.0.1:6443@server: https://$(ip_of m1):6443@" |
+                docker exec -i "$TOOL_CONTAINER" sh -ec 'umask 077; cat >/fixture/kubeconfig.yaml'
+            result=0
+            docker exec "$TOOL_CONTAINER" python3 /fixture/perf_kube_route_roll.py \
+                "$(ip_of m1)" "${references[@]}" || result=$?
+            docker exec "$TOOL_CONTAINER" cat /tmp/perf019-k3s.csv >"$PERF_ARTIFACTS/perf019-k3s.csv" || result=$?
+            exit "$result"
+        fi
+        python3 "$HERE/perf_kube_hpa.py" "$(ip_of m1)" "$K3S_CLIENT" "$NCA_PERF_NET_IMAGE"
     fi
 elif [[ $MODE == resources-* || $MODE == wire || $MODE == suspicion || $MODE == reschedule ]]; then
     export PERF_ARTIFACTS="${PERF_ARTIFACTS:-$WORK}"

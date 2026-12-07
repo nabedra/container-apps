@@ -320,22 +320,29 @@ def autoscale(fleet):
                                          "metrics": [{"type": "cpu", "target": .5}]})
             original = setup(fleet, [workload], distinct=False)["web"]
             original_ids = {row["id"] for row in original}
+            cgroups = []
             for row in original:
-                assert run_in(fleet, row, "cat", "/proc/self/cgroup").strip() == "0::/"
+                machine = fleet.machine_names[row["machine_id"]]
+                [cid] = fleet.exec(machine, "docker", "ps", "--no-trunc", "-q", "--filter",
+                                   f"label=nca.alloc={row['id']}").stdout.split()
+                pid = int(fleet.exec(machine, "docker", "inspect", "--format", "{{.State.Pid}}", cid).stdout)
+                group = fleet.exec(machine, "cat", f"/proc/{pid}/cgroup").stdout.strip().split("0::", 1)[1]
+                assert group.startswith("/") and cid in group
+                cgroups.append((machine, f"/sys/fs/cgroup{group}/cpu.stat"))
 
-            def sample(row):
-                stats = dict(line.split() for line in run_in(
-                    fleet, row, "cat", "/sys/fs/cgroup/cpu.stat").splitlines())
+            def sample(scope):
+                machine, path = scope
+                stats = dict(line.split() for line in fleet.exec(machine, "cat", path).stdout.splitlines())
                 return time.monotonic(), int(stats["usage_usec"])
 
             start = time.monotonic()
-            previous = list(pool.map(sample, original))
+            previous = list(pool.map(sample, cgroups))
             triggered = False
             reached = None
             added = None
             for second in range(1, 125):
                 time.sleep(max(0, start + second - time.monotonic()))
-                current = list(pool.map(sample, original))
+                current = list(pool.map(sample, cgroups))
                 millicores = [(cpu - old_cpu) / (at - old_at) / 1000
                               for (at, cpu), (old_at, old_cpu) in zip(current, previous)]
                 previous = current
