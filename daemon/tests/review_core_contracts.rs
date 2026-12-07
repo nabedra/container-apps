@@ -87,10 +87,7 @@ async fn error_exchange(
     )
     .await
     .unwrap();
-    assert_eq!(
-        response.headers()[header::CONTENT_TYPE],
-        "application/json"
-    );
+    assert_eq!(response.headers()[header::CONTENT_TYPE], "application/json");
     let (status, body) = collect(response, LONG).await.unwrap();
     (status.as_u16(), serde_json::from_slice(&body).unwrap())
 }
@@ -103,33 +100,59 @@ async fn cor020_five_tls_error_shapes_agree_on_all_voters() {
     let admin_bearer = cluster.admin_token.as_ref().unwrap();
     let (_, reader_bearer) = admin.create_token("read", Some("10m"), None).await.unwrap();
     let blueprint = Blueprint {
-        apps: vec![app("error-review", &[("web", "test/web:1", 0, 0.1, "16Mi")])],
+        apps: vec![app(
+            "error-review",
+            &[("web", "test/web:1", 0, 0.1, "16Mi")],
+        )],
         ..Default::default()
     };
     admin.apply(&blueprint, None, None).await.unwrap();
     applied_everywhere(&cluster).await;
     let cases = [
         Failure {
-            name: "unauthenticated", status: 401, method: "GET", path: "/v1/status",
-            request: None, if_match: None, bearer: None,
+            name: "unauthenticated",
+            status: 401,
+            method: "GET",
+            path: "/v1/status",
+            request: None,
+            if_match: None,
+            bearer: None,
         },
         Failure {
-            name: "forbidden", status: 403, method: "POST", path: "/v1/apps",
-            request: Some(json!({"name":"blocked"})), if_match: None, bearer: Some("reader"),
+            name: "forbidden",
+            status: 403,
+            method: "POST",
+            path: "/v1/apps",
+            request: Some(json!({"name":"blocked"})),
+            if_match: None,
+            bearer: Some("reader"),
         },
         Failure {
-            name: "not_found", status: 404, method: "GET", path: "/v1/apps/missing",
-            request: None, if_match: None, bearer: Some("admin"),
+            name: "not_found",
+            status: 404,
+            method: "GET",
+            path: "/v1/apps/missing",
+            request: None,
+            if_match: None,
+            bearer: Some("admin"),
         },
         Failure {
-            name: "conflict", status: 409, method: "PUT", path: "/v1/apps/error-review/pods/web",
+            name: "conflict",
+            status: 409,
+            method: "PUT",
+            path: "/v1/apps/error-review/pods/web",
             request: Some(json!({"name":"web","image":"test/web:2","replicas":0})),
-            if_match: Some("0"), bearer: Some("admin"),
+            if_match: Some("0"),
+            bearer: Some("admin"),
         },
         Failure {
-            name: "invalid", status: 400, method: "POST", path: "/v1/apps/error-review/pods",
+            name: "invalid",
+            status: 400,
+            method: "POST",
+            path: "/v1/apps/error-review/pods",
             request: Some(json!({"name":"Upper","image":"test/web:1","replicas":0})),
-            if_match: None, bearer: Some("admin"),
+            if_match: None,
+            bearer: Some("admin"),
         },
     ];
     let tls = tls::client_config(None);
@@ -159,8 +182,13 @@ async fn cor020_five_tls_error_shapes_agree_on_all_voters() {
                 let message = error["message"].as_str().unwrap();
                 assert!(!message.is_empty());
                 assert!(request_ids.insert(error["request_id"].as_str().unwrap().to_string()));
-                let previous = messages.entry(expected.name).or_insert_with(|| message.to_string());
-                assert_eq!(previous, message, "COR-020 leader and follower messages differ");
+                let previous = messages
+                    .entry(expected.name)
+                    .or_insert_with(|| message.to_string());
+                assert_eq!(
+                    previous, message,
+                    "COR-020 leader and follower messages differ"
+                );
             }
         }
         eprintln!("COR-020 seed={seed} leader={lead} follower={follower} five_codes=500");
@@ -202,7 +230,7 @@ async fn con001_concurrent_joins_spend_only_committed_uses() {
                 let endpoint = Admin::tls(cluster.nodes[voter].listen(), Some(&token.bearer));
                 let request = JoinRequest {
                     install_id: uuid::Uuid::from_u128(
-                        (seed as u128 + 1) << 32 | (limit as u128) << 16 | slot as u128
+                        (seed as u128 + 1) << 32 | (limit as u128) << 16 | slot as u128,
                     ),
                     info: join_info(&base, seed, limit as u8, slot as u8),
                 };
@@ -229,13 +257,24 @@ async fn con001_concurrent_joins_spend_only_committed_uses() {
                 match answer {
                     Ok(joined) => successes.push((request, joined)),
                     Err(error) => {
-                        assert_ne!(error.code, ErrorCode::UnknownOutcome, "ambiguous enrollment");
+                        assert_ne!(
+                            error.code,
+                            ErrorCode::UnknownOutcome,
+                            "ambiguous enrollment"
+                        );
                         denied.push(request.install_id);
                     }
                 }
             }
-            let spread = sent.iter().max().unwrap().duration_since(*sent.iter().min().unwrap());
-            assert!(spread <= Duration::from_millis(5), "join fixture release span {spread:?}");
+            let spread = sent
+                .iter()
+                .max()
+                .unwrap()
+                .duration_since(*sent.iter().min().unwrap());
+            assert!(
+                spread <= Duration::from_millis(5),
+                "join fixture release span {spread:?}"
+            );
             assert_eq!(successes.len(), limit as usize, "CON-001 seed {seed}");
             let state = cluster.nodes[lead].cluster().group_state().unwrap();
             for id in denied {
@@ -243,11 +282,16 @@ async fn con001_concurrent_joins_spend_only_committed_uses() {
             }
             for (request, reply) in successes {
                 assert!(unique_blocks.insert(reply.block));
-                let stored = state.machine_by_install_id(request.install_id).unwrap().unwrap();
+                let stored = state
+                    .machine_by_install_id(request.install_id)
+                    .unwrap()
+                    .unwrap();
                 assert_eq!(stored.block, reply.block);
-                let replay = Admin::tls(cluster.nodes[(lead + 1) % 3].listen(), Some(&token.bearer));
+                let replay =
+                    Admin::tls(cluster.nodes[(lead + 1) % 3].listen(), Some(&token.bearer));
                 let body = serde_json::to_value(request).unwrap();
-                let prior: JoinResponse = replay.client
+                let prior: JoinResponse = replay
+                    .client
                     .request("POST", "/v1/join", Some(&body), &[])
                     .await
                     .unwrap();
@@ -255,7 +299,10 @@ async fn con001_concurrent_joins_spend_only_committed_uses() {
             }
             let remaining = admin.get(&format!("/v1/tokens/{id}")).await.unwrap();
             assert_eq!(remaining["uses_left"], 0);
-            eprintln!("CON-001 seed={seed} limit={limit} contenders={competitors} release_us={}", spread.as_micros());
+            eprintln!(
+                "CON-001 seed={seed} limit={limit} contenders={competitors} release_us={}",
+                spread.as_micros()
+            );
         }
     }
     assert_eq!(unique_blocks.len(), 300);

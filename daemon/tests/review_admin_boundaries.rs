@@ -87,13 +87,15 @@ async fn edge_025_only_issues_usable_tokens() {
         for value in values {
             let mut request = json!({"scope": "join"});
             request[field] = value.clone();
-            let error = admin
-                .post("/v1/tokens", request)
-                .await
-                .expect_err(&format!("EDGE-025 accepted {field}={value}"));
+            let result = admin.post("/v1/tokens", request).await;
+            assert!(
+                admin.list_all("/v1/tokens").await.unwrap() == tokens,
+                "EDGE-025 accepted {field}={value}: token list changed"
+            );
+            assert!(result.is_err(), "EDGE-025 accepted {field}={value}");
+            let error = result.err().unwrap();
             assert_eq!(error.code, ErrorCode::Invalid, "{field}={value}: {error}");
             assert!(error.message.contains(field), "{field}={value}: {error}");
-            assert_eq!(admin.list_all("/v1/tokens").await.unwrap(), tokens);
             assert_eq!(admin.events(0, &[]).await.unwrap(), events);
         }
     }

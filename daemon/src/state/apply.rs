@@ -104,6 +104,20 @@ pub(crate) fn run(
                         "uses_left": uses_left,
                     }),
                 }))?,
+                (
+                    Command::RecordJobAttempt {
+                        job,
+                        run,
+                        attempt: 1,
+                        state: JobRunState::Pending,
+                        machine: None,
+                        cron: None,
+                        ..
+                    },
+                    Ok(Outcome::Done),
+                ) => serde_json::to_string(&Ok::<_, Error>(Outcome::Replayed {
+                    response: serde_json::json!({"type": "done", "run_id": run, "job": job}),
+                }))?,
                 _ => serde_json::to_string(&response)?,
             };
             c.execute(

@@ -15,6 +15,6 @@ Expiry and exhausted uses are checked at apply; previous registration retry is a
 
 - Verdict: UNVERIFIED
 - Source: [`tokens_create` in admin.rs](../../../../../daemon/src/api/admin.rs#L2506), [`parse_duration` in types.rs](../../../../../daemon/src/types.rs#L1593), [`token` in mod.rs](../../../../../daemon/src/cli/mod.rs#L1274).
-- Verification: Round one validates positive use count and TTL with a unit before generating a token. Duration arithmetic rejects overflow instead of wrapping. The hosted paired check covers the raw inputs and verifies a one-use token remains visible. [review_admin_boundaries.rs](../../../../../daemon/tests/review_admin_boundaries.rs). [Hosted boundary repair run](https://github.com/nabedra/container-apps/actions/runs/47718284815).
+- Verification: Round one validates positive use count and TTL with a unit before generating a token. The three-voter hosted check verified the invalid input messages, unchanged token list and event stream, and a visible one-use token issued with a 1s TTL. The original handler accepted zero. The native one-machine CLI rejected `nca token create --scope join --max-uses 0` without returning a credential. [Hosted API and original handler](https://github.com/nabedra/container-apps/actions/runs/47729432029/job/146335175510) [Native CLI](https://github.com/nabedra/container-apps/actions/runs/47742190093/job/146375698582)
 - Performance: N/A. The one-second token TTL is an input boundary.
-- Outstanding: Confirm three-voter controls and add the real-system one-VM CLI rejection evidence for the same commit.
+- Outstanding: Confirm the updated control checking the token list immediately after the permitted-zero mutation.

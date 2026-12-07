@@ -93,6 +93,7 @@ jobs:
           cargo test --locked --features integration-faults --no-fail-fast \
             --test review_admin_boundaries --test review_core_contracts --test review_event_ranges \
             --test review_manual_scale --test review_member_relays --test review_pagination \
+            --test review_write_replay \
             -- --nocapture --test-threads=1 2>&1 | tee "$RUNNER_TEMP/daemon-core-boundaries.log"
       - name: Confirm the boundary regressions on their original handlers
         if: success() || failure()
@@ -206,6 +207,38 @@ jobs:
             2>&1 | tee "$log" || status=$?
           test "$status" -eq 101
           grep -F 'EDGE-008 accepted a foreign or malformed cursor' "$log"
+      - name: Confirm write replay controls
+        if: always() && steps.scoped.outcome == 'success'
+        run: |
+          set -o pipefail
+          source=daemon/src/state/apply.rs
+          trap 'git restore --source=HEAD --worktree -- "$source"' EXIT
+
+          replay_control() {
+            local label=$1 needle=$2 replacement=$3 case=$4 expected=$5
+            local log="$RUNNER_TEMP/daemon-core-replay-$label.log"
+            git restore --source=HEAD --worktree -- "$source"
+            python3 - "$source" "$needle" "$replacement" <<'PY'
+          import sys
+          from pathlib import Path
+          source = Path(sys.argv[1])
+          text = source.read_text()
+          assert text.count(sys.argv[2]) == 1
+          source.write_text(text.replace(sys.argv[2], sys.argv[3]))
+          PY
+            local status=0
+            cargo test --manifest-path daemon/Cargo.toml --locked --features integration-faults \
+              --test review_write_replay "$case" -- --nocapture --test-threads=1 \
+              2>&1 | tee "$log" || status=$?
+            test "$status" -eq 101
+            grep -F "$expected" "$log"
+          }
+          replay_control missing-run-id \
+            '{"type": "done", "run_id": run, "job": job}' '{"type": "done"}' \
+            idm004_job 'did not replay its result'
+          replay_control ignore-request-hash \
+            'token != k.token.0 || hash != k.request_hash' 'token != k.token.0' \
+            idm005_key 'IDM-005 reused key accepted a different request'
       - name: Run core integration tests
         if: success() || failure()
         working-directory: daemon

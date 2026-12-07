@@ -1537,9 +1537,9 @@ async fn write_resource(
     // `app.jobs.create(job)` defines the job and starts a run of it.
     if kind == Kind::Job && r.method == Method::POST {
         if let Some(a) = app {
-            let run = start_run(&v, a, &name, derived_key(&key, "run")).await?;
+            let (run, job) = start_run(&v, a, &name, derived_key(&key, "run")).await?;
             return resource_write_response(
-                &json!({"id": run, "job": name, "state": "pending", "result": out}),
+                &json!({"id": run, "job": job, "state": "pending", "result": out}),
                 version,
             );
         }
@@ -1597,23 +1597,33 @@ async fn start_run(
     app: &str,
     job: &str,
     key: Option<IdempotencyKey>,
-) -> crate::Result<String> {
+) -> crate::Result<(String, String)> {
     let run = JobRunId(uuid::Uuid::new_v4().to_string());
-    propose(
-        v,
-        Command::RecordJobAttempt {
-            app: app.to_string(),
-            job: job.to_string(),
-            run: run.clone(),
-            attempt: 1,
-            state: JobRunState::Pending,
-            machine: None,
-            cron: None,
-        },
-        key,
-    )
-    .await?;
-    Ok(run.0)
+    let response = v
+        .raft
+        .propose(
+            Command::RecordJobAttempt {
+                app: app.to_string(),
+                job: job.to_string(),
+                run: run.clone(),
+                attempt: 1,
+                state: JobRunState::Pending,
+                machine: None,
+                cron: None,
+            },
+            key,
+        )
+        .await??;
+    if let Outcome::Replayed { response } = response {
+        let run = response.get("run_id").and_then(Value::as_str);
+        let job = response.get("job").and_then(Value::as_str);
+        return run.zip(job).map(|(run, job)| (run.into(), job.into())).ok_or_else(|| {
+            Error::unknown_outcome(
+                "the prior request created a run but did not retain its identifier",
+            )
+        });
+    }
+    Ok((run.0, job.to_string()))
 }
 
 async fn top_delete(
@@ -2117,15 +2127,15 @@ async fn child_action(
                 .ok_or_else(|| Error::not_found(format!("cron {app}/{name} not found")))?;
             let cron: Cron = serde_json::from_value(row.spec)
                 .map_err(|e| Error::internal(format!("stored cron: {e}")))?;
-            let run = start_run(&v, &app, &cron.job, key).await?;
-            return ok(&json!({"id": run, "job": cron.job, "state": "pending"}));
+            let (run, job) = start_run(&v, &app, &cron.job, key).await?;
+            return ok(&json!({"id": run, "job": job, "state": "pending"}));
         }
         (Kind::Job, "run") => {
             if v.state.resource(Kind::Job, Some(&app), name)?.is_none() {
                 return Err(Error::not_found(format!("job {app}/{name} not found")).into());
             }
-            let run = start_run(&v, &app, name, key).await?;
-            return ok(&json!({"id": run, "job": name, "state": "pending"}));
+            let (run, job) = start_run(&v, &app, name, key).await?;
+            return ok(&json!({"id": run, "job": job, "state": "pending"}));
         }
         (Kind::Job, "cancel") => {
             // `app.jobs.cancel(id)`: `{id}` is the run id.
