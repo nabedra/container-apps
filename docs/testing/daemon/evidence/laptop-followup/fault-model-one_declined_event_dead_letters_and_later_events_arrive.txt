@@ -1,0 +1,13 @@
+start=2026-12-07T11:33:21Z
+a1530191ad1bb1977accea701540e9c445cee20ca25dce047be4f8879ce226d8  /home/dev/.cache/nabedra-pr1-target/debug/deps/followup_fault_models-4ccf44e74903631e
+test=one_declined_event_dead_letters_and_later_events_arrive
+cap_seconds=75
+running 1 test
+FT034 leader_changed=true rejected=11 fixed_sequence={10} dead_letter=(10, 8, 1) tail=[5, 6, 7, 8, 9, 10, 11, 12] first_later_after_last_rejection_ms=3
+thread 'one_declined_event_dead_letters_and_later_events_arrive' (87772) panicked at tests/followup_fault_models.rs:379:5:
+assertion `left == right` failed
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 3 filtered out; finished in 4.54s
+real 4.55
+user 0.52
+sys 0.36
+exit=101

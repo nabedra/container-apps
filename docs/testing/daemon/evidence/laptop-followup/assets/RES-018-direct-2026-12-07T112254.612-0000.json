@@ -1,0 +1,83 @@
+{
+  "id": "RES-018",
+  "scenario": "two durable retained files across app removal",
+  "oracle": "Both volumes are listed, and explicit deletion removes only the named volume",
+  "elapsed_s": 48.73597901999892,
+  "outcome": "partial_observed",
+  "detail": "RuntimeError: deadline elapsed waiting for explicitly deleted data gone",
+  "trace": [
+    {
+      "at": "2026-12-07T11:23:00.902+00:00",
+      "preconditions": {
+        "two_retained_volumes": {
+          "fu-retained-0": [
+            "m2",
+            "/var/lib/nca/volumes/fu-retained-0/data/web/0",
+            "30e14955ebf1352266dc2ff8067e68104607e750abb9d3b36582b8af909fcb58"
+          ],
+          "fu-retained-1": [
+            "m3",
+            "/var/lib/nca/volumes/fu-retained-1/data/web/0",
+            "30e14955ebf1352266dc2ff8067e68104607e750abb9d3b36582b8af909fcb58"
+          ]
+        }
+      }
+    },
+    {
+      "at": "2026-12-07T11:23:02.540+00:00",
+      "app": "fu-retained-0",
+      "home": "m2",
+      "volumes": {
+        "items": [
+          {
+            "app": "fu-retained-0",
+            "generation": 1,
+            "kind": "volume",
+            "name": "data",
+            "spec": {
+              "driver": {
+                "name": "local"
+              },
+              "name": "data",
+              "retain": true,
+              "scope": "pod",
+              "size": null,
+              "type": "persistent"
+            },
+            "version": 524
+          }
+        ],
+        "next_page_token": null
+      },
+      "payload_matches": true
+    },
+    {
+      "at": "2026-12-07T11:23:02.651+00:00",
+      "app": "fu-retained-1",
+      "home": "m3",
+      "volumes": {
+        "items": [
+          {
+            "app": "fu-retained-1",
+            "generation": 1,
+            "kind": "volume",
+            "name": "data",
+            "spec": {
+              "driver": {
+                "name": "local"
+              },
+              "name": "data",
+              "retain": true,
+              "scope": "pod",
+              "size": null,
+              "type": "persistent"
+            },
+            "version": 527
+          }
+        ],
+        "next_page_token": null
+      },
+      "payload_matches": true
+    }
+  ]
+}

@@ -6,7 +6,7 @@
 
 - Verdict: PASS
 - Source: Autoscaling uses observed utilization and configured cooldown before committed replica changes; Ready follows separately at runtime. [scaling/mod.rs](../../../../../daemon/src/scaling/mod.rs)
-- Verification: T5 uses a fake square wave and shortened autoscale cooldown. It asserts bounds, not real cgroup usage-to-Ready latency. [Canonical T5 at d24d577](https://github.com/nabedra/container-apps/actions/runs/47717958660/job/146298621590)
+- Verification: T5 uses a fake square wave and shortened autoscale cooldown. It asserts bounds, not real cgroup usage-to-Ready latency. [Canonical T5 at d24d577](https://github.com/nabedra/container-apps/actions/runs/47717958660/job/146298621590) Laptop follow-up: Both actual pod cgroups crossed the configured utilization target under the ordinary CPU stimulus. Ready replicas advanced to 4. The exact soak, six stimulus repetitions and matching comparator remain open. [Measured trace](../laptop-followup/assets/PERF-023-direct-2026-12-07T110020.531-0000.json)
 - Performance: First added Ready ≤25 s median/40 s max and median ≤k3s.
 - All five repetitions used the preloaded digest, two original Ready replicas and 60 one-second observations below 100 mCPU. The load generator targeted 20 and 200 mCPU. Measured cgroup means were 35.2–35.6 mCPU (17.6–17.8% of the 200 mCPU request) in the low phase and near 200 mCPU in the high phase. First added Ready min/median/max were 11.577638/25.022216/26.078528 s. The measured median exceeded 25 s without rounding. [Hosted cgroup samples](https://github.com/nabedra/container-apps/actions/runs/47733142168/job/146346927096)
 - Outstanding: none

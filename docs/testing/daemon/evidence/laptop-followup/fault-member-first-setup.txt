@@ -1,0 +1,5 @@
+start=2026-12-07T11:23:27Z
+cap_seconds=600
+case_exit=1
+The nested image import exited 1 before an enrolled member was available.
+raw_log_sha256=eaef4771abeeac24bfd4ecadbc7cd146cdb99a1902e68ce656130c8da7a1919f

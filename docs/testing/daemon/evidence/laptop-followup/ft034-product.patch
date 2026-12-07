@@ -1,0 +1,32 @@
+--- a/daemon/src/webhooks/mod.rs
++++ b/daemon/src/webhooks/mod.rs
+@@ -28,7 +28,7 @@
+ 
+ /// Attempts per event before it is dead-lettered (W05: one poison event never blocks the
+ /// webhook).
+-pub const MAX_ATTEMPTS: u32 = 8;
++pub const MAX_ATTEMPTS: u32 = 10;
+ /// Events one webhook may advance per tick (keeps one busy webhook from starving others).
+ const EVENTS_PER_TICK: usize = 64;
+ 
+--- a/daemon/src/state/webhook.rs
++++ b/daemon/src/state/webhook.rs
+@@ -9,6 +9,9 @@
+ const PROTOCOL_KEY: &str = "webhook_protocol";
+ const FENCE_KEY: &str = "webhook_term";
+ const SCAN_LIMIT: i64 = 256;
++// Old leaders committed a dead letter after eight attempts. Applying those
++// entries must keep producing the same result during replay or an upgrade.
++const LEGACY_DEAD_LETTER_ATTEMPTS: u32 = 8;
+ 
+ pub(super) fn protocol_active(conn: &Connection) -> Result<bool> {
+     match db::meta_get(conn, PROTOCOL_KEY)? {
+@@ -331,7 +334,7 @@
+         return Err(Error::conflict("cluster webhook claim was superseded"));
+     }
+     if let Some(dead_letter) = dead_letter {
+-        if dead_letter.seq != event || dead_letter.attempts < crate::webhooks::MAX_ATTEMPTS {
++        if dead_letter.seq != event || dead_letter.attempts < LEGACY_DEAD_LETTER_ATTEMPTS {
+             return Err(Error::invalid("invalid cluster webhook dead letter"));
+         }
+         ctx.c.execute(

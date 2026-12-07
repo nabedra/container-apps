@@ -1,0 +1,4 @@
+{"setup": true, "platform": "Linux-6.18.58.1-microsoft-standard-WSL2-x86_64-with-glibc2.43", "python": "3.14.4", "SDK": "1.0.0", "source": "installed", "started_utc": "2026-12-07T09:26:22.282987+00:00", "cases": 2}
+{"test": "tests.test_review_protocol.ProtocolReview.test_PYFT_008_chunked_follow_requires_terminating_chunk", "outcome": "ok", "started_utc": "2026-12-07T09:26:22.488027+00:00", "elapsed_s": 0.2643, "python": "3.14.4", "platform": "Linux", "suite": "wire"}
+{"test": "tests.test_review_protocol.ProtocolReview.test_PYFT_011_classification_across_27_endpoint_outcomes", "outcome": "ok", "started_utc": "2026-12-07T09:26:22.752853+00:00", "elapsed_s": 10.5233, "python": "3.14.4", "platform": "Linux", "suite": "wire"}
+{"finished": true, "passed": true, "elapsed_s": 10.9938, "executed": 2, "failures": 0, "errors": 0, "skipped": 0, "unexpected_import_roots": []}

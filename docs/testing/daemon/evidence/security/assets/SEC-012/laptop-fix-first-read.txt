@@ -1,0 +1,10 @@
+start=2026-12-07T09:23:24Z fixture=nca-dec07-con005fix expected_sha256=166c562204a0ac58ac1a49bd73db75b6bb778da67bfdc8c38245952b2d68b8b4
+m1 executable_sha256=166c562204a0ac58ac1a49bd73db75b6bb778da67bfdc8c38245952b2d68b8b4
+m2 executable_sha256=166c562204a0ac58ac1a49bd73db75b6bb778da67bfdc8c38245952b2d68b8b4
+m3 executable_sha256=166c562204a0ac58ac1a49bd73db75b6bb778da67bfdc8c38245952b2d68b8b4
+m1 op=job allocation=limitmeta-392995/probe-job.a733bc82-c40d-45b4-9708-57d2d66d4cc0/1 HostConfig.PidsLimit=4096 pids.max=4096
+m1 caddy control HostConfig.PidsLimit=null
+2026-12-07T09:23:31Z
+real 7.01
+user 0.58
+sys 1.14

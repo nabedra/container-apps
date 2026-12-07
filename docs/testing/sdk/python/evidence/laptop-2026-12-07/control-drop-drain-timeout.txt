@@ -1,0 +1,12 @@
+2026-12-07T09:09:28Z
+Traceback (most recent call last):
+  File "/mnt/c/Users/<user>/Documents/Nabedra/nabedra-container-apps/.worktrees/system-code-performance/docs/testing/sdk/python/helpers/laptop/specs.py", line 265, in <module>
+    {"local": local_specs, "roundtrip": roundtrips, "validation": compare_validation}[sys.argv[2]]()
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/mnt/c/Users/<user>/Documents/Nabedra/nabedra-container-apps/.worktrees/system-code-performance/docs/testing/sdk/python/helpers/laptop/specs.py", line 219, in roundtrips
+    assert active["apps"][0]["pods"][1]["lifecycle"]["drain_timeout"] == "17s"
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+KeyError: 'drain_timeout'
+Command exited with non-zero status 1
+elapsed_s=0.79
+case_exit=1

@@ -1,0 +1,11 @@
+started=2026-12-07T11:12:21.735+00:00
+source=f510c3d5a2e4 + request rounding patch
+binary_sha256=2d33f7c67a729007e5dac858829e9530739147bb6b81d65dc32a9bf8af0d92e3
+rubric=REC-017
+
+thread 'main' (193335) panicked at /home/dev/nca-review-dec07/followup/state-checks/state-checks-rounding.rs:376:5:
+assertion failed: final_view.endpoints.len() > before.endpoints.len()
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+real_s=0.021911
+exit=101

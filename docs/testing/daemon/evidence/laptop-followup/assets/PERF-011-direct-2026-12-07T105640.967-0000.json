@@ -1,0 +1,55 @@
+{
+  "id": "PERF-011",
+  "scenario": "cached deployment subset",
+  "oracle": "Nine Ready events, zero pulls and complete teardown",
+  "elapsed_s": 57.09410384399234,
+  "outcome": "partial_pass",
+  "detail": "Three cached creates captured nine real Ready events and returned to zero Docker allocations. All three engines recorded zero image-pull events. Full 210-sample cohorts and k3s remain open.",
+  "trace": [
+    {
+      "at": "2026-12-07T10:56:40.984+00:00",
+      "preconditions": {
+        "repetitions": 3,
+        "image": "172.31.234.29:5000/nginx@sha256:0616b208d25086f7a903e993626c56193787307fec4423bf7d3ce77194d2b1c5"
+      }
+    },
+    {
+      "at": "2026-12-07T10:56:51.999+00:00",
+      "iteration": 0,
+      "ready_s": [
+        4.390269037990947,
+        4.544537409994518,
+        5.706612965994282
+      ],
+      "native_teardown": true
+    },
+    {
+      "at": "2026-12-07T10:57:03.772+00:00",
+      "iteration": 1,
+      "ready_s": [
+        4.830861559996265,
+        4.888491899997462,
+        5.2574974710005336
+      ],
+      "native_teardown": true
+    },
+    {
+      "at": "2026-12-07T10:57:32.310+00:00",
+      "iteration": 2,
+      "ready_s": [
+        9.244366266997531,
+        10.30185461799556,
+        10.610503549993155
+      ],
+      "native_teardown": true
+    },
+    {
+      "at": "2026-12-07T10:57:33.571+00:00",
+      "image_pulls": {
+        "m1": [],
+        "m2": [],
+        "m3": []
+      }
+    }
+  ]
+}

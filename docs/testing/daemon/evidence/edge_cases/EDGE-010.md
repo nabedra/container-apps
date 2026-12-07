@@ -2,7 +2,7 @@
 
 # EDGE-010 Malformed blueprint rejected whole
 
-**Full rubric status** UNVERIFIED
+**Status in the original design snapshot** UNVERIFIED
 
 Related to the blueprint management protocol. This criterion still needs its own concrete scenario and observations.
 
@@ -13,8 +13,8 @@ Related to the blueprint management protocol. This criterion still needs its own
 
 ## Code and performance review
 
-- Verdict: UNVERIFIED
+- Verdict: FAIL
 - Source: [`parse_apply` in admin.rs](../../../../../daemon/src/api/admin.rs#L999), [`validate_blueprint` in admin.rs](../../../../../daemon/src/api/admin.rs#L1016), [`Blueprint` in types.rs](../../../../../daemon/src/types.rs#L618), [`validate` in mod.rs](../../../../../daemon/src/jobs/mod.rs#L121).
-- Verification: Blueprint input goes through serde and validation before proposal. Cron validation currently checks parsing and timezone without checking whether a parsed impossible schedule has any occurrence. T3 covers selected rejected blueprints. [t3_blueprint_and_scheduling.rs](../../../../../daemon/tests/t3_blueprint_and_scheduling.rs). [Hosted daemon core run](https://github.com/nabedra/container-apps/actions/runs/47717957435).
+- Verification: Blueprint input goes through serde and validation before proposal. Cron validation currently checks parsing and timezone without checking whether a parsed impossible schedule has any occurrence. T3 covers selected rejected blueprints. [t3_blueprint_and_scheduling.rs](../../../../../daemon/tests/t3_blueprint_and_scheduling.rs). [Hosted daemon core run](https://github.com/nabedra/container-apps/actions/runs/47717957435). On the stock three-voter fleet, HTTPS `POST /v1/blueprint/plan` returned 200 and local `nca blueprint plan` exited 0 for each of a nested unknown field, February 30 and a negative job timeout. [Laptop programs and replies](../laptop-2026-12-07/edge-plans.jsonl).
 - Performance: N/A. Forty documents define the invalid corpus.
-- Outstanding: Execute valid twin and invalid cases for every class through API and both CLI modes, verify no side effects and exact paths, and observe impossible schedules and ignored-field control.
+- Outstanding: Reject the three inputs on plan, then complete the 40-case corpus, apply-state invariance, valid twins and altered-build control.

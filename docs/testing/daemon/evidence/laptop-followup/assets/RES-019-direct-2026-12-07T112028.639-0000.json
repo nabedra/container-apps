@@ -1,0 +1,9 @@
+{
+  "id": "RES-019",
+  "scenario": "one live 3 MiB job's retained log through another voter",
+  "oracle": "One MiB text tail includes terminal marker after container removal",
+  "elapsed_s": 3.080849758000113,
+  "outcome": "blocked_before_test",
+  "detail": "AssertionError: docker events disconnected before the window closed",
+  "trace": []
+}

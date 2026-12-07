@@ -1,0 +1,1 @@
+{"elapsed_s": 1.9249212730064755, "id": "EDGE-032", "observation": "TestedCondition({'observed_length': 0, 'exit': 0})", "outcome": "partial_fail", "started_utc": "2026-12-07T11:35:34.582780+00:00"}

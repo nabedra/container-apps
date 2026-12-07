@@ -1,0 +1,36 @@
+start=2026-12-07T08:43:58Z cap_s=180 test=lost_real_leader_replays_tick_that_elapsed_without_quorum
+ebcc6c35116a0255781ae286102ea41ce20b86635ed761460b87ca62f97b6c97  /home/dev/.cache/nabedra-pr1-target/debug/deps/cron_real_failover-44f11feec17d3226
+
+running 1 test
+test lost_real_leader_replays_tick_that_elapsed_without_quorum ... 2026-12-07T08:44:18.401386Z  WARN openraft::core::raft_core: while requesting vote, error: Unreachable node: raft vote: unavailable: connecting to 127.18.2.1:40421: tls handshake eof, target: 1
+2026-12-07T08:44:18.401396Z  WARN openraft::core::raft_core: while requesting vote, error: Unreachable node: raft vote: unavailable: connecting to 127.18.2.3:40421: tls handshake eof, target: 3
+2026-12-07T08:44:18.474506Z  WARN openraft::core::raft_core: while requesting vote, error: Unreachable node: raft vote: unavailable: connecting to 127.18.2.1:40421: Connection reset by peer (os error 104), target: 1
+2026-12-07T08:44:18.474577Z  WARN openraft::core::raft_core: while requesting vote, error: Unreachable node: raft vote: unavailable: connecting to 127.18.2.2:40421: tls handshake eof, target: 2
+2026-12-07T08:44:18.890866Z  WARN openraft::core::raft_core: while requesting vote, error: Unreachable node: raft vote: unavailable: connecting to 127.18.2.3:40421: tls handshake eof, target: 3
+2026-12-07T08:44:18.890911Z  WARN openraft::core::raft_core: while requesting vote, error: Unreachable node: raft vote: unavailable: connecting to 127.18.2.1:40421: tls handshake eof, target: 1
+2026-12-07T08:44:19.014580Z  WARN openraft::core::raft_core: while requesting vote, error: Unreachable node: raft vote: unavailable: connecting to 127.18.2.2:40421: tls handshake eof, target: 2
+2026-12-07T08:44:19.014621Z  WARN openraft::core::raft_core: while requesting vote, error: Unreachable node: raft vote: unavailable: connecting to 127.18.2.1:40421: Connection reset by peer (os error 104), target: 1
+2026-12-07T08:44:19.301074Z  WARN openraft::core::raft_core: while requesting vote, error: Unreachable node: raft vote: unavailable: connecting to 127.18.2.1:40421: tls handshake eof, target: 1
+2026-12-07T08:44:19.301082Z  WARN openraft::core::raft_core: while requesting vote, error: Unreachable node: raft vote: unavailable: connecting to 127.18.2.3:40421: tls handshake eof, target: 3
+2026-12-07T08:44:19.415402Z  WARN openraft::core::raft_core: while requesting vote, error: Unreachable node: raft vote: unavailable: connecting to 127.18.2.2:40421: tls handshake eof, target: 2
+2026-12-07T08:44:19.415474Z  WARN openraft::core::raft_core: while requesting vote, error: Unreachable node: raft vote: unavailable: connecting to 127.18.2.1:40421: Connection reset by peer (os error 104), target: 1
+2026-12-07T08:44:19.661395Z  WARN openraft::core::raft_core: while requesting vote, error: Unreachable node: raft vote: unavailable: connecting to 127.18.2.1:40421: tls handshake eof, target: 1
+2026-12-07T08:44:19.661392Z  WARN openraft::core::raft_core: while requesting vote, error: Unreachable node: raft vote: unavailable: connecting to 127.18.2.3:40421: tls handshake eof, target: 3
+2026-12-07T08:44:19.874954Z  WARN openraft::core::raft_core: while requesting vote, error: Unreachable node: raft vote: unavailable: connecting to 127.18.2.2:40421: tls handshake eof, target: 2
+2026-12-07T08:44:19.874954Z  WARN openraft::core::raft_core: while requesting vote, error: Unreachable node: raft vote: unavailable: connecting to 127.18.2.1:40421: Connection reset by peer (os error 104), target: 1
+2026-12-07T08:44:19.970462Z  WARN openraft::core::raft_core: while requesting vote, error: Unreachable node: raft vote: unavailable: connecting to 127.18.2.1:40421: tls handshake eof, target: 1
+2026-12-07T08:44:19.970467Z  WARN openraft::core::raft_core: while requesting vote, error: Unreachable node: raft vote: unavailable: connecting to 127.18.2.3:40421: tls handshake eof, target: 3
+2026-12-07T08:44:20.236954Z  WARN openraft::core::raft_core: while requesting vote, error: Unreachable node: raft vote: unavailable: connecting to 127.18.2.1:40421: Connection reset by peer (os error 104), target: 1
+2026-12-07T08:44:20.286084Z  WARN nabedra_container_apps::leader: leader task pass failed: unavailable: not the leader task="housekeeping" term=7
+2026-12-07T08:44:20.286342Z  WARN openraft::replication: ReplicationCore recv RPCError: Unreachable node: raft append: unavailable: connecting to 127.18.2.1:40421: Connection reset by peer (os error 104), when:(stream-replication); sending error to RaftCore
+2026-12-07T08:44:20.286378Z  WARN openraft::engine::handler::replication_handler: update progress error: Unreachable node: raft append: unavailable: connecting to 127.18.2.1:40421: Connection reset by peer (os error 104)
+2026-12-07T08:44:20.294636Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=3, target=1) failed to send a heartbeat: Ok(Err(Unreachable(Unreachable { source: BoxedErrorSource { inner: raft append: unavailable: connecting to 127.18.2.1:40421: Connection reset by peer (os error 104) } })))
+real Raft successor recorded missed cron tick after 309 ms
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 18.35s
+
+real 18.43
+user 1.90
+sys 0.62
+end=2026-12-07T08:44:20Z exit=0

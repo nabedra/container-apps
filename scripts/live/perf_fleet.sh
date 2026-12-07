@@ -3,7 +3,7 @@
 set -euo pipefail
 
 HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
-WORK="$(cd "$HERE/../.." && pwd)/target/live/perf"
+WORK=${PERF_WORK:-"$(cd "$HERE/../.." && pwd)/target/live/perf"}
 MODE=${1:?supply api or webhook}
 case "$MODE" in
     api|webhook|api-compare|startup|scale|rollout|resources-leader|resources-member|wire|suspicion|reschedule|overlay|dns|ingress|backup|failover|mutations|autoscale|route-roll|jobs|cron|sdk-apply|swarm-suspicion) ;;
@@ -12,7 +12,8 @@ esac
 LOG="$WORK/setup.log"
 mkdir -p "$WORK"
 : >"$LOG"
-export LIVE_PREFIX=nca-review-perf-"$MODE" LIVE_SUBNET_PREFIX=172.31.243 LIVE_CPUS=4 LIVE_MEMORY=4g
+export LIVE_PREFIX=${LIVE_PREFIX:-nca-review-perf-"$MODE"}
+export LIVE_SUBNET_PREFIX=${LIVE_SUBNET_PREFIX:-172.31.243} LIVE_CPUS=4 LIVE_MEMORY=4g
 source "$HERE/lib.sh"
 if [[ -n ${PERF_NODES:-} ]]; then
     [[ $PERF_NODES =~ ^[3-7]$ ]] || exit 2
@@ -33,12 +34,22 @@ finish() {
 }
 trap finish EXIT
 
+verify_machine_limits() {
+    local product=$1 machine actual
+    for machine in "${MACHINES[@]}"; do
+        actual=$(docker inspect --format '{{.HostConfig.NanoCpus}} {{.HostConfig.Memory}}' "$(ctr "$machine")")
+        printf 'PERF machine_limits product=%s machine=%s nano_cpus_bytes=%s\n' "$product" "$machine" "$actual"
+        [[ $actual == '4000000000 4294967296' ]] || return 1
+    done
+}
+
 if [[ $MODE == swarm-suspicion || ${PERF_COMPARE_NETWORK:-0} == 1 || ${PERF_COMPARE_SWARM_SUSPICION:-0} == 1 ]]; then
     LIVE_DOCKER_ENGINE_PACKAGE=docker.io=26.1.5+dfsg1-9+deb13u1+b1
 fi
 build_machine_image
 if [[ $MODE != swarm-suspicion ]]; then pull_and_save_images; fi
 start_machines
+if [[ $MODE == startup || $MODE == dns ]]; then verify_machine_limits nca; fi
 compare_swarm_suspicion() {
     local machine hosts=()
     export PERF_ARTIFACTS="${PERF_ARTIFACTS:-$WORK}"
@@ -58,7 +69,8 @@ if [[ $MODE == overlay || $MODE == dns || $MODE == ingress || $MODE == autoscale
     source "$HERE/perf_net_registry.sh"
     start_perf_registry
 fi
-if ! timeout 90 docker pull "docker.io/library/$TOOL_IMAGE"; then
+if ! docker image inspect "$TOOL_IMAGE" >/dev/null 2>&1 &&
+   ! timeout 90 docker pull "docker.io/library/$TOOL_IMAGE"; then
     timeout 90 docker pull "mirror.gcr.io/library/$TOOL_IMAGE"
     docker tag "mirror.gcr.io/library/$TOOL_IMAGE" "$TOOL_IMAGE"
 fi
@@ -192,6 +204,15 @@ elif [[ $MODE == overlay || $MODE == dns || $MODE == ingress || $MODE == autosca
     export PERF_CLIENT_CONTAINER="$TOOL_CONTAINER"
     docker run -d --name "$TOOL_CONTAINER" --network "$LIVE_NET" --ip "$TOOL_IP" \
         --cpus 4 --memory 4g "$NCA_PERF_TOOL_IMAGE" sleep infinity
+    if [[ $MODE == ingress ]]; then
+        docker exec "$TOOL_CONTAINER" oha --version
+        docker image inspect "$CADDY_IMAGE" --format 'caddy_image={{json .RepoDigests}}'
+    fi
+    if [[ $MODE == dns ]]; then
+        docker image inspect "$NCA_PERF_TOOL_IMAGE" --format 'dns_fixture={{.Id}}'
+        docker exec "$TOOL_CONTAINER" dpkg-query -W dnsperf
+        mx m1 docker version --format 'engine={{.Server.Version}}'
+    fi
     if [[ $MODE == route-roll ]]; then
         docker cp "$WORK/ca.pem" "$TOOL_CONTAINER:/fixture/perf-ca.pem"
         result=0
@@ -213,6 +234,7 @@ elif [[ $MODE == overlay || $MODE == dns || $MODE == ingress || $MODE == autosca
             unset NCA_PERF_ADMIN
             teardown
             start_machines
+            if [[ $MODE == dns ]]; then verify_machine_limits swarm; fi
             prepare_machines
             prime_perf_registry "$NCA_PERF_NET_IMAGE"
             mx m1 docker swarm init --advertise-addr "$(ip_of m1)" >/dev/null
@@ -225,6 +247,8 @@ elif [[ $MODE == overlay || $MODE == dns || $MODE == ingress || $MODE == autosca
             unset swarm_join
             wait_until 60 "three Swarm nodes Ready" mx m1 sh -ec \
                 'test "$(docker node ls --format "{{.Status}}" | grep -c "^Ready$")" = 3'
+            mx m1 docker version --format 'swarm_engine={{.Server.Version}}'
+            mx m1 dpkg-query -W docker.io docker-cli
             mx m1 docker network create --driver overlay --attachable perf-swarm
             python3 "$HERE/perf_swarm.py" "$MODE"
             if [[ $MODE == dns ]]; then
@@ -232,6 +256,7 @@ elif [[ $MODE == overlay || $MODE == dns || $MODE == ingress || $MODE == autosca
                 source "$HERE/perf_k3s.sh"
                 export K3S_PERF_REGISTRY_ENDPOINT="${NCA_PERF_NET_IMAGE%%/*}"
                 start_k3s agents
+                verify_machine_limits coredns
                 for machine in "${MACHINES[@]}"; do
                     mx "$machine" k3s crictl pull "$NCA_PERF_NET_IMAGE"
                 done
@@ -340,18 +365,31 @@ PY
     fi
     exit "$result"
 elif [[ $MODE == startup || $MODE == scale || $MODE == rollout ]]; then
-    if [[ ${PERF_COMPARE_WORKLOADS:-0} == 1 ]]; then
+    if [[ ( $MODE == scale || $MODE == startup ) && ${PERF_LOCAL_WORKLOAD_REGISTRY:-0} == 1 ]]; then
+        source "$HERE/perf_net_registry.sh"
+        start_perf_registry_host
+        export K3S_PERF_REGISTRY_ENDPOINT="$PERF_REGISTRY_HOST:5000"
+        digest=$(push_perf_fixture nginx:stable-alpine "$PERF_REGISTRY_BIND/nginx:$MODE")
+        image_refs=("$K3S_PERF_REGISTRY_ENDPOINT/nginx@$digest")
+        prime_perf_registry "${image_refs[@]}"
+        docker stop "$PERF_REGISTRY" >/dev/null
+    elif [[ ${PERF_COMPARE_WORKLOADS:-0} == 1 ]]; then
         image_refs=()
         for tag in nginx:stable-alpine nginx:mainline-alpine; do
-            reference=$(docker image inspect "$tag" --format '{{index .RepoDigests 0}}')
+            reference=$(docker image inspect "$tag" --format '{{range .RepoDigests}}{{println .}}{{end}}' |
+                awk '/^(docker\.io\/library\/)?nginx@sha256:/ {print; exit}')
             [[ $reference =~ @sha256:[a-f0-9]{64}$ ]]
             selected=$reference
             if [[ $MODE == rollout ]]; then selected=$tag; fi
             image_refs+=("$selected")
             for machine in "${MACHINES[@]}"; do
-                mx "$machine" docker pull "$selected"
+                if ! mx "$machine" docker image inspect "$selected" >/dev/null; then
+                    mx "$machine" docker pull "$selected"
+                fi
             done
         done
+    fi
+    if [[ ${PERF_COMPARE_WORKLOADS:-0} == 1 ]]; then
         export NCA_PERF_WORKLOAD_IMAGES="${image_refs[*]}"
         printf 'PERF workload=%s refs=%s\n' "$MODE" "$NCA_PERF_WORKLOAD_IMAGES"
         python3 "$HERE/perf_workloads.py" prepare "$(ip_of m1)" "$WORK/ca.pem"
@@ -406,9 +444,15 @@ elif [[ $MODE == startup || $MODE == scale || $MODE == rollout ]]; then
     fi
     if [[ ${PERF_COMPARE_WORKLOADS:-0} == 1 && ${PERF_SKIP_WORKLOAD_COMPARATOR:-0} != 1 ]]; then
         unset NCA_PERF_ADMIN
+        if [[ ( $MODE == scale || $MODE == startup ) && ${PERF_LOCAL_WORKLOAD_REGISTRY:-0} == 1 ]]; then
+            docker start "$PERF_REGISTRY" >/dev/null
+            PERF_REGISTRY_BIND=$(docker port "$PERF_REGISTRY" 5000/tcp)
+            wait_until 30 "fixture registry ready" curl -fsS "http://$PERF_REGISTRY_BIND/v2/"
+        fi
         teardown
         source "$HERE/perf_k3s.sh"
         start_k3s agents
+        if [[ $MODE == startup ]]; then verify_machine_limits k3s; fi
         for machine in "${MACHINES[@]}"; do
             for reference in "${image_refs[@]}"; do
                 mx "$machine" k3s crictl pull "$reference"
@@ -416,6 +460,12 @@ elif [[ $MODE == startup || $MODE == scale || $MODE == rollout ]]; then
                     'import json,sys; v=json.load(sys.stdin)["status"]; print("k3s cached_image=" + v["id"])'
             done
         done
+        if [[ ( $MODE == scale || $MODE == startup ) && ${PERF_LOCAL_WORKLOAD_REGISTRY:-0} == 1 ]]; then
+            docker stop "$PERF_REGISTRY" >/dev/null
+            if [[ $MODE == startup ]]; then
+                export NCA_PERF_STARTUP_K3S_PREFIX="$LIVE_PREFIX"
+            fi
+        fi
         python3 "$HERE/perf_kube_workloads.py" "$MODE" "$(ip_of m1)" "$K3S_CLIENT" "${image_refs[@]}" |
             tee "$WORK/k3s-workload.log" || workload_result=$?
         python3 "$HERE/perf_kube_workloads.py" compare "$MODE" "$WORK/nca-workload.log" \

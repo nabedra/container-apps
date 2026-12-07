@@ -1,0 +1,41 @@
+2026-12-07T08:35:47Z
+OpenSSL 3.5.5 27 Jan 2026 (Library: OpenSSL 3.5.5 27 Jan 2026)
+Python 3.14.4
+test_PYCMP_001_all_daemon_versions_before_return (tests.test_review_protocol.ProtocolReview.test_PYCMP_001_all_daemon_versions_before_return) ... ok
+test_PYCMP_003_hierarchy_and_invalid_response_type (tests.test_review_protocol.ProtocolReview.test_PYCMP_003_hierarchy_and_invalid_response_type) ... ok
+test_PYCOR_004_shared_lazy_list_is_fetched_once (tests.test_review_protocol.ProtocolReview.test_PYCOR_004_shared_lazy_list_is_fetched_once) ... ok
+test_PYCOR_005_round_trip_preserves_lifecycle_command_semantics (tests.test_review_protocol.ProtocolReview.test_PYCOR_005_round_trip_preserves_lifecycle_command_semantics) ... ok
+test_PYCOR_007_storage_driver_dataclass (tests.test_review_protocol.ProtocolReview.test_PYCOR_007_storage_driver_dataclass) ... ok
+test_PYCOR_008_cpu_type_is_preserved_in_apply (tests.test_review_protocol.ProtocolReview.test_PYCOR_008_cpu_type_is_preserved_in_apply) ... ok
+test_PYCOR_009_PYCOR_010_plan_and_apply_wire (tests.test_review_protocol.ProtocolReview.test_PYCOR_009_PYCOR_010_plan_and_apply_wire) ... ok
+test_PYCOR_012_connection_id_keyword_keeps_the_legacy_name_alias (tests.test_review_protocol.ProtocolReview.test_PYCOR_012_connection_id_keyword_keeps_the_legacy_name_alias) ... ok
+test_PYCOR_012_reference_signatures_and_registry_removal_control (tests.test_review_protocol.ProtocolReview.test_PYCOR_012_reference_signatures_and_registry_removal_control) ... ok
+test_PYCOR_014_status_values_are_held_and_detached (tests.test_review_protocol.ProtocolReview.test_PYCOR_014_status_values_are_held_and_detached) ... ok
+test_PYCOR_015_image_reference_and_registry_wire (tests.test_review_protocol.ProtocolReview.test_PYCOR_015_image_reference_and_registry_wire) ... ok
+test_PYCOR_016_committed_etag_keeps_sequential_updates_at_one_request (tests.test_review_protocol.ProtocolReview.test_PYCOR_016_committed_etag_keeps_sequential_updates_at_one_request) ... ok
+test_PYCOR_016_diff_uses_one_request_and_only_falls_back_when_route_is_absent (tests.test_review_protocol.ProtocolReview.test_PYCOR_016_diff_uses_one_request_and_only_falls_back_when_route_is_absent) ... ok
+test_PYCOR_018_scale_patch_and_partial_update_cas (tests.test_review_protocol.ProtocolReview.test_PYCOR_018_scale_patch_and_partial_update_cas) ... ok
+test_PYCOR_019_preserves_ten_thousand_log_lines (tests.test_review_protocol.ProtocolReview.test_PYCOR_019_preserves_ten_thousand_log_lines) ... ok
+test_PYEDGE_001_disconnect_interrupts_logs_and_watch (tests.test_review_protocol.ProtocolReview.test_PYEDGE_001_disconnect_interrupts_logs_and_watch) ... ok
+test_PYEDGE_002_PYEDGE_003_damaged_profiles (tests.test_review_protocol.ProtocolReview.test_PYEDGE_002_PYEDGE_003_damaged_profiles) ... ok
+test_PYEDGE_002_truncated_json_never_escapes (tests.test_review_protocol.ProtocolReview.test_PYEDGE_002_truncated_json_never_escapes) ... ok
+test_PYEDGE_004_invalid_specs_rejected_before_public_sends (tests.test_review_protocol.ProtocolReview.test_PYEDGE_004_invalid_specs_rejected_before_public_sends) ... ok
+test_PYEDGE_007_unicode_and_full_value_on_sdk_wire (tests.test_review_protocol.ProtocolReview.test_PYEDGE_007_unicode_and_full_value_on_sdk_wire) ... ok
+test_PYEDGE_008_empty_intermediate_page_and_repeated_token (tests.test_review_protocol.ProtocolReview.test_PYEDGE_008_empty_intermediate_page_and_repeated_token) ... ok
+test_PYEDGE_010_unknown_blueprint_response_field (tests.test_review_protocol.ProtocolReview.test_PYEDGE_010_unknown_blueprint_response_field) ... ok
+test_PYEDGE_012_unknown_events_round_trip_sync_async_list (tests.test_review_protocol.ProtocolReview.test_PYEDGE_012_unknown_events_round_trip_sync_async_list) ... ok
+test_PYFT_002_drip_body_has_an_absolute_deadline (tests.test_review_protocol.ProtocolReview.test_PYFT_002_drip_body_has_an_absolute_deadline) ... ok
+test_PYFT_002_stalled_resolution_obeys_endpoint_deadline (tests.test_review_protocol.ProtocolReview.test_PYFT_002_stalled_resolution_obeys_endpoint_deadline) ... ok
+test_PYFT_004_nonretryable_status_and_single_success (tests.test_review_protocol.ProtocolReview.test_PYFT_004_nonretryable_status_and_single_success) ... ok
+test_PYFT_006_partial_response_and_PYFT_008_follow_completion (tests.test_review_protocol.ProtocolReview.test_PYFT_006_partial_response_and_PYFT_008_follow_completion) ... ok
+test_PYFT_007_all_waits_share_bounds_and_transient_handling (tests.test_review_protocol.ProtocolReview.test_PYFT_007_all_waits_share_bounds_and_transient_handling) ... ok
+test_PYFT_007_wait_deadline_uses_exact_base_error (tests.test_review_protocol.ProtocolReview.test_PYFT_007_wait_deadline_uses_exact_base_error) ... ok
+test_PYFT_010_trimmed_cursor (tests.test_review_protocol.ProtocolReview.test_PYFT_010_trimmed_cursor) ... ok
+test_PYFT_011_classification_across_27_endpoint_outcomes (tests.test_review_protocol.ProtocolReview.test_PYFT_011_classification_across_27_endpoint_outcomes) ... ok
+
+----------------------------------------------------------------------
+Ran 31 tests in 37.399s
+
+OK
+elapsed_s=38.11
+suite_exit=0

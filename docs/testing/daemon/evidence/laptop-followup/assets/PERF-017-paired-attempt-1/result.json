@@ -1,0 +1,155 @@
+{
+  "record": "PERF-017",
+  "source": "f510c3d5a2e4df1d01f15fb0187b384de0ebb18e",
+  "nca_sha256": "31c4377c5d4c91ae6e182e7d9016002774dc7f31e4e8fe617c719270679c5d90",
+  "strict": "FAIL",
+  "provisional": "FAIL",
+  "qualified": true,
+  "product_assertion": true,
+  "measurements": {
+    "nca:dns-0.netperf.internal": {
+      "samples": 12000,
+      "minimum": "0.406000",
+      "p50": "0.606000",
+      "p99": "1.167000",
+      "maximum": "6.086000",
+      "sent": 12000,
+      "completed": 12000,
+      "lost": 0
+    },
+    "nca:dns.netperf.internal": {
+      "samples": 12000,
+      "minimum": "0.397000",
+      "p50": "0.613000",
+      "p99": "1.193000",
+      "maximum": "4.702000",
+      "sent": 12000,
+      "completed": 12000,
+      "lost": 0
+    },
+    "swarm:perf-ordinal": {
+      "samples": 12000,
+      "minimum": "0.146000",
+      "p50": "0.255000",
+      "p99": "0.539000",
+      "maximum": "1.762000",
+      "sent": 12000,
+      "completed": 12000,
+      "lost": 0
+    },
+    "swarm:perf-dns": {
+      "samples": 12000,
+      "minimum": "0.161000",
+      "p50": "0.273000",
+      "p99": "0.568000",
+      "maximum": "1.796000",
+      "sent": 12000,
+      "completed": 12000,
+      "lost": 0
+    },
+    "coredns:backend-0.backend.perf-dns.svc.cluster.local": {
+      "samples": 12000,
+      "minimum": "0.161000",
+      "p50": "0.227000",
+      "p99": "0.494000",
+      "maximum": "1.709000",
+      "sent": 12000,
+      "completed": 12000,
+      "lost": 0
+    },
+    "coredns:backend.perf-dns.svc.cluster.local": {
+      "samples": 12000,
+      "minimum": "0.158000",
+      "p50": "0.232000",
+      "p99": "0.505000",
+      "maximum": "5.739000",
+      "sent": 12000,
+      "completed": 12000,
+      "lost": 0
+    }
+  },
+  "eligibility_checks": {
+    "pinned_dnsperf": true,
+    "pinned_swarm": true,
+    "pinned_k3s": true,
+    "matched_machine_limits": true,
+    "nca_two_equal_endpoint_limits": true,
+    "nca:dns-0.netperf.internal_answers": true,
+    "nca:dns.netperf.internal_answers": true,
+    "nca_two_complete_windows": true,
+    "swarm_two_equal_endpoint_limits": true,
+    "swarm:perf-ordinal_answers": true,
+    "swarm:perf-dns_answers": true,
+    "swarm_two_complete_windows": true,
+    "coredns_two_equal_endpoint_limits": true,
+    "coredns:backend-0.backend.perf-dns.svc.cluster.local_answers": true,
+    "coredns:backend.perf-dns.svc.cluster.local_answers": true,
+    "coredns_two_complete_windows": true,
+    "isolated": true,
+    "inside_wall_cap": true,
+    "runtime_identity": true,
+    "driver_exit_explained": true
+  },
+  "gates": [
+    {
+      "metric": "A query p50",
+      "unit": "ms",
+      "operator": "<=",
+      "strict": 0.5,
+      "provisional": 1,
+      "acceptance": 1.05
+    },
+    {
+      "metric": "A query p99",
+      "unit": "ms",
+      "operator": "<=",
+      "strict": 2,
+      "provisional": 4,
+      "acceptance": 4.2
+    },
+    {
+      "metric": "A query p99 / CoreDNS",
+      "unit": "ratio",
+      "operator": "<=",
+      "strict": 1,
+      "provisional": 2.0,
+      "acceptance": 2.1
+    },
+    {
+      "metric": "A query p99 / Swarm DNS",
+      "unit": "ratio",
+      "operator": "<=",
+      "strict": 1,
+      "provisional": 2.0,
+      "acceptance": 2.1
+    }
+  ],
+  "misses": {
+    "strict": [
+      "A query p50 0.613000 exceeds 0.5 ms",
+      "A query p99 / CoreDNS 2.362376 exceeds 1 ratio",
+      "A query p99 / Swarm DNS 2.100352 exceeds 1 ratio",
+      "A query p50 0.606000 exceeds 0.5 ms",
+      "A query p99 / CoreDNS 2.362348 exceeds 1 ratio",
+      "A query p99 / Swarm DNS 2.165121 exceeds 1 ratio"
+    ],
+    "acceptance": [
+      "A query p99 / CoreDNS 2.362376 exceeds 2.1 ratio",
+      "A query p99 / Swarm DNS 2.100352 exceeds 2.1 ratio",
+      "A query p99 / CoreDNS 2.362348 exceeds 2.1 ratio",
+      "A query p99 / Swarm DNS 2.165121 exceeds 2.1 ratio"
+    ]
+  },
+  "driver": {
+    "started_utc": "2026-12-07T11:58:58.722+00:00",
+    "outcome": "exited",
+    "driver_exit": 0,
+    "elapsed_s": 711.079723,
+    "enforced_cap_s": 1795.0,
+    "termination_grace_s": 15,
+    "record": "PERF-017",
+    "planned_full_cap_s": 1800
+  },
+  "total_attempt_s": 715.731125,
+  "detail": "Full parity-matched DNS comparison failed both profiles. Nca p99 was 2.362376 times CoreDNS for the service and 2.362348 times for the ordinal, exceeding the provisional 2.1 ratio ceiling for both."
+}

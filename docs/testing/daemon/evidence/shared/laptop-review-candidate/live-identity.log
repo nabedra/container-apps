@@ -1,0 +1,9 @@
+166c562204a0ac58ac1a49bd73db75b6bb778da67bfdc8c38245952b2d68b8b4  /usr/local/bin/nca
+active
+166c562204a0ac58ac1a49bd73db75b6bb778da67bfdc8c38245952b2d68b8b4  /usr/local/bin/nca
+active
+166c562204a0ac58ac1a49bd73db75b6bb778da67bfdc8c38245952b2d68b8b4  /usr/local/bin/nca
+active
+{"prefix": "nca-dec07-con005fix", "row": "health"}
+{"result": "observed", "status": [{"id": "81adeda4-2923-4a85-90c0-2127740a3cc8", "instances": 0, "leader": "0000000000000001", "machines": 3, "name": "dec07-con005fix", "pods": 0, "revision": 105, "voters": ["0000000000000001", "0000000000000002", "0000000000000003"]}, {"id": "81adeda4-2923-4a85-90c0-2127740a3cc8", "instances": 0, "leader": "0000000000000001", "machines": 3, "name": "dec07-con005fix", "pods": 0, "revision": 105, "voters": ["0000000000000001", "0000000000000002", "0000000000000003"]}, {"id": "81adeda4-2923-4a85-90c0-2127740a3cc8", "instances": 0, "leader": "0000000000000001", "machines": 3, "name": "dec07-con005fix", "pods": 0, "revision": 105, "voters": ["0000000000000001", "0000000000000002", "0000000000000003"]}]}
+{"total_elapsed_s": 0.01974290500220377}

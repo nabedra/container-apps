@@ -61,6 +61,17 @@ pub trait ContainerRuntime: Send + Sync + 'static {
     async fn image_present(&self, _image: &ImageRef) -> Result<bool> {
         Ok(false)
     }
+    /// Resolves a registry reference without modifying the local image store.
+    /// Runtimes without metadata inspection return an unavailable error.
+    async fn resolve_image(
+        &self,
+        _image: &ImageRef,
+        _auth: Option<&RegistryAuth>,
+    ) -> Result<ImageDigest> {
+        Err(Error::unavailable(
+            "this container runtime cannot resolve image metadata",
+        ))
+    }
     async fn pull(&self, image: &ImageRef, auth: Option<&RegistryAuth>) -> Result<ImageDigest>;
     async fn create(&self, spec: &ContainerSpec) -> Result<ContainerId>;
     async fn start(&self, id: &ContainerId) -> Result<()>;

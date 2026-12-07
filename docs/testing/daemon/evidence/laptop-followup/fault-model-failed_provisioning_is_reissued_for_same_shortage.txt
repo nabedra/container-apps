@@ -1,0 +1,73 @@
+start=2026-12-07T11:33:26Z
+a1530191ad1bb1977accea701540e9c445cee20ca25dce047be4f8879ce226d8  /home/dev/.cache/nabedra-pr1-target/debug/deps/followup_fault_models-4ccf44e74903631e
+test=failed_provisioning_is_reissued_for_same_shortage
+cap_seconds=75
+running 1 test
+thread 'tokio-rt-worker' (88102) panicked at tests/followup_fault_models.rs:258:66:
+thread 'tokio-rt-worker' (88101) panicked at tests/followup_fault_models.rs:258:66:
+thread 'tokio-rt-worker' (88100) panicked at tests/followup_fault_models.rs:258:66:
+thread 'tokio-rt-worker' (88102) panicked at tests/followup_fault_models.rs:258:66:
+thread 'tokio-rt-worker' (88101) panicked at tests/followup_fault_models.rs:258:66:
+thread 'tokio-rt-worker' (88100) panicked at tests/followup_fault_models.rs:258:66:
+thread 'tokio-rt-worker' (88100) panicked at tests/followup_fault_models.rs:258:66:
+thread 'tokio-rt-worker' (88101) panicked at tests/followup_fault_models.rs:258:66:
+thread 'tokio-rt-worker' (88100) panicked at tests/followup_fault_models.rs:258:66:
+thread 'tokio-rt-worker' (88101) panicked at tests/followup_fault_models.rs:258:66:
+thread 'tokio-rt-worker' (88101) panicked at tests/followup_fault_models.rs:258:66:
+thread 'tokio-rt-worker' (88102) panicked at tests/followup_fault_models.rs:258:66:
+thread 'tokio-rt-worker' (88102) panicked at tests/followup_fault_models.rs:258:66:
+thread 'tokio-rt-worker' (88103) panicked at tests/followup_fault_models.rs:258:66:
+thread 'tokio-rt-worker' (88102) panicked at tests/followup_fault_models.rs:258:66:
+thread 'tokio-rt-worker' (88101) panicked at tests/followup_fault_models.rs:258:66:
+thread 'tokio-rt-worker' (88102) panicked at tests/followup_fault_models.rs:258:66:
+thread 'tokio-rt-worker' (88100) panicked at tests/followup_fault_models.rs:258:66:
+thread 'tokio-rt-worker' (88100) panicked at tests/followup_fault_models.rs:258:66:
+thread 'tokio-rt-worker' (88102) panicked at tests/followup_fault_models.rs:258:66:
+thread 'tokio-rt-worker' (88103) panicked at tests/followup_fault_models.rs:258:66:
+thread 'tokio-rt-worker' (88102) panicked at tests/followup_fault_models.rs:258:66:
+thread 'tokio-rt-worker' (88103) panicked at tests/followup_fault_models.rs:258:66:
+thread 'tokio-rt-worker' (88103) panicked at tests/followup_fault_models.rs:258:66:
+thread 'tokio-rt-worker' (88101) panicked at tests/followup_fault_models.rs:258:66:
+thread 'tokio-rt-worker' (88101) panicked at tests/followup_fault_models.rs:258:66:
+thread 'tokio-rt-worker' (88102) panicked at tests/followup_fault_models.rs:258:66:
+thread 'tokio-rt-worker' (88102) panicked at tests/followup_fault_models.rs:258:66:
+thread 'tokio-rt-worker' (88100) panicked at tests/followup_fault_models.rs:258:66:
+thread 'tokio-rt-worker' (88102) panicked at tests/followup_fault_models.rs:258:66:
+thread 'tokio-rt-worker' (88103) panicked at tests/followup_fault_models.rs:258:66:
+thread 'tokio-rt-worker' (88102) panicked at tests/followup_fault_models.rs:258:66:
+thread 'tokio-rt-worker' (88100) panicked at tests/followup_fault_models.rs:258:66:
+thread 'tokio-rt-worker' (88101) panicked at tests/followup_fault_models.rs:258:66:
+thread 'tokio-rt-worker' (88103) panicked at tests/followup_fault_models.rs:258:66:
+thread 'tokio-rt-worker' (88102) panicked at tests/followup_fault_models.rs:258:66:
+thread 'tokio-rt-worker' (88100) panicked at tests/followup_fault_models.rs:258:66:
+thread 'tokio-rt-worker' (88101) panicked at tests/followup_fault_models.rs:258:66:
+thread 'tokio-rt-worker' (88100) panicked at tests/followup_fault_models.rs:258:66:
+thread 'tokio-rt-worker' (88103) panicked at tests/followup_fault_models.rs:258:66:
+thread 'tokio-rt-worker' (88101) panicked at tests/followup_fault_models.rs:258:66:
+thread 'tokio-rt-worker' (88100) panicked at tests/followup_fault_models.rs:258:66:
+thread 'tokio-rt-worker' (88103) panicked at tests/followup_fault_models.rs:258:66:
+thread 'tokio-rt-worker' (88103) panicked at tests/followup_fault_models.rs:258:66:
+thread 'tokio-rt-worker' (88102) panicked at tests/followup_fault_models.rs:258:66:
+thread 'tokio-rt-worker' (88100) panicked at tests/followup_fault_models.rs:258:66:
+thread 'tokio-rt-worker' (88103) panicked at tests/followup_fault_models.rs:258:66:
+thread 'tokio-rt-worker' (88100) panicked at tests/followup_fault_models.rs:258:66:
+thread 'tokio-rt-worker' (88103) panicked at tests/followup_fault_models.rs:258:66:
+thread 'tokio-rt-worker' (88101) panicked at tests/followup_fault_models.rs:258:66:
+thread 'tokio-rt-worker' (88102) panicked at tests/followup_fault_models.rs:258:66:
+thread 'tokio-rt-worker' (88101) panicked at tests/followup_fault_models.rs:258:66:
+thread 'tokio-rt-worker' (88101) panicked at tests/followup_fault_models.rs:258:66:
+thread 'tokio-rt-worker' (88102) panicked at tests/followup_fault_models.rs:258:66:
+thread 'tokio-rt-worker' (88100) panicked at tests/followup_fault_models.rs:258:66:
+thread 'tokio-rt-worker' (88103) panicked at tests/followup_fault_models.rs:258:66:
+thread 'tokio-rt-worker' (88102) panicked at tests/followup_fault_models.rs:258:66:
+thread 'tokio-rt-worker' (88101) panicked at tests/followup_fault_models.rs:258:66:
+thread 'tokio-rt-worker' (88103) panicked at tests/followup_fault_models.rs:258:66:
+thread 'tokio-rt-worker' (88103) panicked at tests/followup_fault_models.rs:258:66:
+thread 'tokio-rt-worker' (88102) panicked at tests/followup_fault_models.rs:258:66:
+thread 'tokio-rt-worker' (88101) panicked at tests/followup_fault_models.rs:258:66:
+thread 'failed_provisioning_is_reissued_for_same_shortage' (88099) panicked at tests/support/mod.rs:45:13:
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 3 filtered out; finished in 60.94s
+real 60.94
+user 6.14
+sys 2.31
+exit=101

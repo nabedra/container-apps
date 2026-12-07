@@ -1,0 +1,9 @@
+start=2026-12-07T11:11:11Z
+cap_seconds=55
+2c7a96aa9e8ae58d24ed31cf41989e44ac4f1204fbebb08a56d25cdc9b0f4ac3  /home/dev/.cache/nabedra-pr1-target/release/deps/libnabedra_container_apps-85392a74ee7f4b07.rlib
+9528926b52524848619bbdb3f09b8b9cc70f9797030f76e4715574faef7ed714  /mnt/c/Users/mi autista/Documents/Nabedra/nabedra-container-apps/.worktrees/system-code-performance/docs/testing/daemon/helpers/shared/laptop_review/followup_schedule.rs
+10,000 seeds x two tight capacity scenarios x original/renamed ordering: 40,000 complete placements
+real 3.21
+user 8.50
+sys 1.10
+exit=0

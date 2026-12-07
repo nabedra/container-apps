@@ -1,0 +1,10 @@
+2026-12-07T10:02:55Z
+test_02_plan_changes_nothing_then_apply (tests.test_sdk_end_to_end.SdkEndToEnd.test_02_plan_changes_nothing_then_apply) ... ok
+test_09_job (tests.test_sdk_end_to_end.SdkEndToEnd.test_09_job) ... ok
+
+----------------------------------------------------------------------
+Ran 2 tests in 1.376s
+
+OK
+elapsed_s=1.77
+case_exit=0

@@ -740,6 +740,13 @@ pub struct JobRunRow {
     pub state: JobRunState,
 }
 
+#[derive(serde::Serialize)]
+pub(crate) struct LatestJobRun {
+    #[serde(flatten)]
+    pub run: JobRunRow,
+    pub job: String,
+}
+
 #[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct CronRow {
     /// `"app/name"`.

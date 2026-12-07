@@ -38,7 +38,10 @@ async fn join_credentials_are_recognized_but_restricted() {
             .await
             .unwrap();
         let (expired_id, expired) = voter.create_token("join", Some("1ms"), None).await.unwrap();
-        let expiry = voter.get(&format!("/v1/tokens/{expired_id}")).await.unwrap();
+        let expiry = voter
+            .get(&format!("/v1/tokens/{expired_id}"))
+            .await
+            .unwrap();
         let expires_at = expiry["expires_at"].as_i64().unwrap();
         wait_for(
             LONG,

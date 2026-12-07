@@ -1,0 +1,1 @@
+{"elapsed_s": 4.289068398997188, "id": "COR-076", "observation": "NameError(\"name 'emit' is not defined\")", "outcome": "incomplete", "started_utc": "2026-12-07T11:31:04.142898+00:00"}

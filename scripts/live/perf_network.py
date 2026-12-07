@@ -48,8 +48,8 @@ def pod(name, count=1, on=None, http=False):
     return row
 
 
-def performance_pod(name, count=1, on=None):
-    workload = pod(name, count, on)
+def performance_pod(name, count=1, on=None, *, http=False):
+    workload = pod(name, count, on, http)
     workload["resources"]["limits"] = {"cpu": float(ENDPOINT_CPUS), "memory": "256Mi"}
     return workload
 
@@ -216,20 +216,28 @@ def measure_dns(product, execute, resolver, expected):
         wait_for(verify, f"{name} matches committed Ready addresses")
         for _ in range(100):
             assert verify()
+        print(f"PERF-017 product={product} name={name} precondition_samples=100 "
+              f"expected_addresses={','.join(sorted(addresses))}", flush=True)
         args = ("dnsperf", "-s", resolver, "-Q", "200", "-t", "1")
-        execute(*args, data=f"{name} A\n" * 2000)
+        warmup = execute(*args, data=f"{name} A\n" * 2000)
+        warm_wall = float(re.search(r"Run time \(s\):\s+([0-9.]+)", warmup)[1])
+        assert 9 <= warm_wall <= 12, f"DNS warm-up wall time={warm_wall}"
         result = execute(*args, "-v", data=f"{name} A\n" * 12_000)
         (ARTIFACTS / f"perf017-{product}-{name}.log").write_text(result)
         replies = [line.split() for line in result.splitlines() if line.startswith("> ")]
         latencies = [float(row[-1]) * 1000 for row in replies if row[1] == "NOERROR"]
-        assert len(latencies) == 12_000, f"NOERROR={len(latencies)} replies={len(replies)}"
+        def count(statistic):
+            return int(re.search(rf"Queries {statistic}:\s+(\d+)", result)[1])
+
+        assert count("sent") == count("completed") == len(replies) == len(latencies) == 12_000
+        assert count("lost") == 0
         p50, p99 = (pct(latencies, q) for q in (.50, .99))
         wall = float(re.search(r"Run time \(s\):\s+([0-9.]+)", result)[1])
         assert 59 <= wall <= 62, f"actual DNS measurement wall time={wall}"
         results.append(p99)
         print(f"PERF-017 product={product} name={name} resolver={resolver} n={len(latencies)} p50_ms={p50:.5f} "
-              f"p99_ms={p99:.5f} max_ms={max(latencies):.5f} "
-              f"absolute_pass={p50 <= .5 and p99 <= 2}")
+              f"p99_ms={p99:.5f} max_ms={max(latencies):.5f} warmup_s={warm_wall:.6f} "
+              f"wall_s={wall:.6f} lost=0 non_noerror=0 absolute_pass={p50 <= .5 and p99 <= 2}", flush=True)
     after = endpoint_cgroup(execute)
     print(f"PERF-017 product={product} endpoint_cpus={ENDPOINT_CPUS} endpoint_memory_bytes={ENDPOINT_BYTES} "
           f"query_container_throttled_us={after['throttled_usec'] - before['throttled_usec']}")
@@ -245,7 +253,7 @@ def ingress(fleet):
     for machine, member in members.items():
         fleet.driver.request("POST", f"/v1/machines/{member['id']}:label",
                              {"labels": {"perf-backend": "yes" if machine != proxy else "no"}})
-    web = pod("web", 2, http=True)
+    web = performance_pod("web", 2, http=True)
     web["placement"] = {"selector": {"labels": {"perf-backend": "yes"}}, "strategy": "spread",
                         "distinct_machines": True}
     backends = setup(fleet, [web], ingress=True)["web"]
@@ -256,21 +264,28 @@ def ingress(fleet):
     def request_body():
         reply = docker("exec", CLIENT, "curl", "-fsS", "--max-time", "2", "-H",
                        host_header, location, check=False)
-        return reply.returncode == 0 and reply.stdout == "x" * 1024
+        if reply.returncode == 0 and reply.stdout == "x" * 1024:
+            return len(reply.stdout.encode())
 
     def measure(mode):
-        wait_for(request_body, f"{mode} static response")
+        body_bytes = wait_for(request_body, f"{mode} static response")
+        print(f"PERF-018 mode={mode} static_body_bytes={body_bytes}", flush=True)
+        for row in backends:
+            state = endpoint_cgroup(lambda *args: run_in(fleet, row, *args))
+            print(f"PERF-018 mode={mode} backend={row['machine_id']} cpu_quota_cores={ENDPOINT_CPUS} "
+                  f"memory_bytes={ENDPOINT_BYTES} cpu_stat={state}", flush=True)
         measurements = {}
         for load in ("max", "fixed"):
-            pace = [] if load == "max" else ["-q", "2000"]
             argv = ["exec", CLIENT, "oha", "--no-tui", "--output-format", "json", "-c", "64",
-                    "-H", host_header, *pace]
-            docker(*argv, "-z", "10s", location)
+                    "-H", host_header, "--wait-ongoing-requests-after-deadline"]
+            pace = [] if load == "max" else ["-q", "2000"]
+            docker(*argv, *pace, "-z", "10s", location, timeout=20)
+            population = ["-z", "30s"] if load == "max" else ["-n", "60000"]
             values = []
             for repetition in range(5):
                 before = [int(run_in(fleet, row, "wc", "-l", "/tmp/perf-access").split()[0])
                           for row in backends]
-                result = docker(*argv, "-z", "30s", location).stdout
+                result = docker(*argv, *pace, *population, location, timeout=40).stdout
                 (ARTIFACTS / f"perf018-{mode}-{load}-{repetition}.json").write_text(result)
                 report = json.loads(result)
                 after = [int(run_in(fleet, row, "wc", "-l", "/tmp/perf-access").split()[0])
@@ -279,14 +294,24 @@ def ingress(fleet):
                 requested = sum(report["statusCodeDistribution"].values())
                 assert report["statusCodeDistribution"] == {"200": requested}
                 assert requested > 0 and not report["errorDistribution"]
+                assert report["summary"]["totalData"] == body_bytes * requested
+                if load == "fixed":
+                    assert requested == 60000
+                    assert 29.5 <= report["summary"]["total"] <= 31.0, report["summary"]
                 assert requested <= sum(seen) <= requested + 128
                 assert min(seen) >= .4 * sum(seen)
                 rps = report["summary"]["requestsPerSec"]
                 p99 = report["latencyPercentiles"]["p99"] * 1000
                 values.append((rps, p99))
                 print(f"PERF-018 mode={mode} load={load} run={repetition} requests={requested} "
-                      f"backend_counts={seen} rps={rps:.2f} p99_ms={p99:.4f}")
-            measurements[load] = tuple(pct([value[i] for value in values], .50) for i in (0, 1))
+                      f"backend_counts={seen} rps={rps:.2f} p99_ms={p99:.4f}", flush=True)
+            rates, latencies = zip(*values)
+            rate, latency = pct(rates, .50), pct(latencies, .50)
+            print(f"PERF-018 mode={mode} load={load} n={len(values)} "
+                  f"min_rps={min(rates):.2f} median_rps={rate:.2f} max_rps={max(rates):.2f} "
+                  f"min_p99_ms={min(latencies):.4f} median_p99_ms={latency:.4f} max_p99_ms={max(latencies):.4f}",
+                  flush=True)
+            measurements[load] = rate, latency
         return measurements
 
     prod = measure("daemon")
@@ -302,9 +327,11 @@ def ingress(fleet):
     baseline = measure("standalone")
     throughput, latency = prod["max"][0], prod["fixed"][1]
     ratio, inflation = throughput / baseline["max"][0], latency / baseline["fixed"][1]
+    absolute_pass = throughput >= 5000 and latency <= 10
+    relative_pass = ratio >= .95 and inflation <= 1.1
     print(f"PERF-018 rps={throughput:.2f} p99_ms={latency:.4f} ratio={ratio:.5f} "
-          f"inflation={inflation:.5f} absolute_pass={throughput >= 5000 and latency <= 10} "
-          f"relative_pass={ratio >= .95 and inflation <= 1.1}")
+          f"inflation={inflation:.5f} absolute_pass={absolute_pass} relative_pass={relative_pass}", flush=True)
+    assert absolute_pass and relative_pass, "PERF-018 ingress latency or throughput gate missed"
 
 
 def autoscale(fleet):

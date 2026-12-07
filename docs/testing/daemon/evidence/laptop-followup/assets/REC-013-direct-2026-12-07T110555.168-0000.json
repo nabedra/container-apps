@@ -1,0 +1,75 @@
+{
+  "id": "REC-013",
+  "scenario": "three real stateless allocations across nested Docker restart",
+  "oracle": "Each allocation returns once while daemon PID is stable",
+  "elapsed_s": 42.241480329001206,
+  "outcome": "partial_pass",
+  "detail": "Three stateless allocations were Ready again after one nested Docker engine restart with the daemon PID unchanged. The exact five-role, stateful or down-window cohorts and the independent control remain open.",
+  "trace": [
+    {
+      "at": "2026-12-07T11:05:59.388+00:00",
+      "preconditions": {
+        "machine": "m3",
+        "allocations": {
+          "fu-runtime/web/1": [
+            "m3",
+            "75b7b52dd25f",
+            "2026-12-07T11:05:57.784936928Z"
+          ],
+          "fu-runtime/web/0": [
+            "m3",
+            "c22bf30e0e7c",
+            "2026-12-07T11:05:57.656927666Z"
+          ],
+          "fu-runtime/web/2": [
+            "m3",
+            "f695cd53fbce",
+            "2026-12-07T11:05:57.506453442Z"
+          ]
+        },
+        "initial_pid": "6627"
+      }
+    },
+    {
+      "at": "2026-12-07T11:06:21.403+00:00",
+      "ready_count": 3,
+      "elapsed_s": 21.575623117008945,
+      "runtime": {
+        "fu-runtime/web/1": [
+          "m3",
+          "75b7b52dd25f",
+          "2026-12-07T11:06:19.292377143Z"
+        ],
+        "fu-runtime/web/0": [
+          "m3",
+          "c22bf30e0e7c",
+          "2026-12-07T11:06:18.322458138Z"
+        ],
+        "fu-runtime/web/2": [
+          "m3",
+          "f695cd53fbce",
+          "2026-12-07T11:06:19.902589393Z"
+        ]
+      }
+    },
+    {
+      "at": "2026-12-07T11:06:36.681+00:00",
+      "cleanup_app": "fu-runtime",
+      "runtime_residual_before_manual_cleanup": {
+        "fu-runtime/web/1": [
+          "m3",
+          "75b7b52dd25f"
+        ],
+        "fu-runtime/web/0": [
+          "m3",
+          "c22bf30e0e7c"
+        ],
+        "fu-runtime/web/2": [
+          "m3",
+          "f695cd53fbce"
+        ]
+      },
+      "native_cleanup_wait_s": 15
+    }
+  ]
+}

@@ -1,0 +1,377 @@
+{
+  "id": "RES-007",
+  "scenario": "ordinary route and non-retained app deletion",
+  "oracle": "Route, runtime container and mounted data are removed within bounds",
+  "elapsed_s": 70.15833666799881,
+  "outcome": "partial_fail",
+  "detail": "AssertionError: ",
+  "trace": [
+    {
+      "at": "2026-12-07T11:21:29.184+00:00",
+      "preconditions": {
+        "route": "cleanup-followup.live.test",
+        "http_status": 200,
+        "instance": "fu-clean-app/web/0",
+        "machine": "m2",
+        "mount": "/var/lib/nca/volumes/fu-clean-app/data/web/0"
+      }
+    },
+    {
+      "at": "2026-12-07T11:21:29.410+00:00",
+      "after_ack_s": 2.4049950297921896e-06,
+      "route_status": 200,
+      "container_removed": null,
+      "volume_removed": null
+    },
+    {
+      "at": "2026-12-07T11:21:30.654+00:00",
+      "after_ack_s": 1.2117153849976603,
+      "route_status": 404,
+      "container_removed": null,
+      "volume_removed": null
+    },
+    {
+      "at": "2026-12-07T11:21:31.897+00:00",
+      "after_ack_s": 2.4552671080018627,
+      "route_status": 404,
+      "container_removed": 2.4552671080018627,
+      "volume_removed": null
+    },
+    {
+      "at": "2026-12-07T11:21:33.196+00:00",
+      "after_ack_s": 3.698710452998057,
+      "route_status": 404,
+      "container_removed": 2.4552671080018627,
+      "volume_removed": null
+    },
+    {
+      "at": "2026-12-07T11:21:34.461+00:00",
+      "after_ack_s": 4.997032885992667,
+      "route_status": 404,
+      "container_removed": 2.4552671080018627,
+      "volume_removed": null
+    },
+    {
+      "at": "2026-12-07T11:21:35.732+00:00",
+      "after_ack_s": 6.262515986993094,
+      "route_status": 404,
+      "container_removed": 2.4552671080018627,
+      "volume_removed": null
+    },
+    {
+      "at": "2026-12-07T11:21:36.994+00:00",
+      "after_ack_s": 7.532940756995231,
+      "route_status": 404,
+      "container_removed": 2.4552671080018627,
+      "volume_removed": null
+    },
+    {
+      "at": "2026-12-07T11:21:38.280+00:00",
+      "after_ack_s": 8.795326391991694,
+      "route_status": 404,
+      "container_removed": 2.4552671080018627,
+      "volume_removed": null
+    },
+    {
+      "at": "2026-12-07T11:21:39.519+00:00",
+      "after_ack_s": 10.081325555001968,
+      "route_status": 404,
+      "container_removed": 2.4552671080018627,
+      "volume_removed": null
+    },
+    {
+      "at": "2026-12-07T11:21:40.759+00:00",
+      "after_ack_s": 11.320340177000617,
+      "route_status": 404,
+      "container_removed": 2.4552671080018627,
+      "volume_removed": null
+    },
+    {
+      "at": "2026-12-07T11:21:42.605+00:00",
+      "after_ack_s": 12.56022626000049,
+      "route_status": 404,
+      "container_removed": 2.4552671080018627,
+      "volume_removed": null
+    },
+    {
+      "at": "2026-12-07T11:21:44.364+00:00",
+      "after_ack_s": 14.40879951500392,
+      "route_status": 404,
+      "container_removed": 2.4552671080018627,
+      "volume_removed": null
+    },
+    {
+      "at": "2026-12-07T11:21:45.925+00:00",
+      "after_ack_s": 16.165144529993995,
+      "route_status": 404,
+      "container_removed": 2.4552671080018627,
+      "volume_removed": null
+    },
+    {
+      "at": "2026-12-07T11:21:47.611+00:00",
+      "after_ack_s": 17.728790665991255,
+      "route_status": 404,
+      "container_removed": 2.4552671080018627,
+      "volume_removed": null
+    },
+    {
+      "at": "2026-12-07T11:21:49.030+00:00",
+      "after_ack_s": 19.412048119003884,
+      "route_status": 404,
+      "container_removed": 2.4552671080018627,
+      "volume_removed": null
+    },
+    {
+      "at": "2026-12-07T11:21:50.438+00:00",
+      "after_ack_s": 20.830990479997126,
+      "route_status": 404,
+      "container_removed": 2.4552671080018627,
+      "volume_removed": null
+    },
+    {
+      "at": "2026-12-07T11:21:51.786+00:00",
+      "after_ack_s": 22.239115103002405,
+      "route_status": 404,
+      "container_removed": 2.4552671080018627,
+      "volume_removed": null
+    },
+    {
+      "at": "2026-12-07T11:21:53.119+00:00",
+      "after_ack_s": 23.5874363299954,
+      "route_status": 404,
+      "container_removed": 2.4552671080018627,
+      "volume_removed": null
+    },
+    {
+      "at": "2026-12-07T11:21:54.455+00:00",
+      "after_ack_s": 24.92024041399418,
+      "route_status": 404,
+      "container_removed": 2.4552671080018627,
+      "volume_removed": null
+    },
+    {
+      "at": "2026-12-07T11:21:55.726+00:00",
+      "after_ack_s": 26.256348908995278,
+      "route_status": 404,
+      "container_removed": 2.4552671080018627,
+      "volume_removed": null
+    },
+    {
+      "at": "2026-12-07T11:21:57.003+00:00",
+      "after_ack_s": 27.527098514998215,
+      "route_status": 404,
+      "container_removed": 2.4552671080018627,
+      "volume_removed": null
+    },
+    {
+      "at": "2026-12-07T11:21:58.301+00:00",
+      "after_ack_s": 28.804125306996866,
+      "route_status": 404,
+      "container_removed": 2.4552671080018627,
+      "volume_removed": null
+    },
+    {
+      "at": "2026-12-07T11:21:59.561+00:00",
+      "after_ack_s": 30.10260488599306,
+      "route_status": 404,
+      "container_removed": 2.4552671080018627,
+      "volume_removed": null
+    },
+    {
+      "at": "2026-12-07T11:22:00.820+00:00",
+      "after_ack_s": 31.362812324994593,
+      "route_status": 404,
+      "container_removed": 2.4552671080018627,
+      "volume_removed": null
+    },
+    {
+      "at": "2026-12-07T11:22:02.105+00:00",
+      "after_ack_s": 32.6210586399975,
+      "route_status": 404,
+      "container_removed": 2.4552671080018627,
+      "volume_removed": null
+    },
+    {
+      "at": "2026-12-07T11:22:03.364+00:00",
+      "after_ack_s": 33.90668318999815,
+      "route_status": 404,
+      "container_removed": 2.4552671080018627,
+      "volume_removed": null
+    },
+    {
+      "at": "2026-12-07T11:22:04.648+00:00",
+      "after_ack_s": 35.16575203300454,
+      "route_status": 404,
+      "container_removed": 2.4552671080018627,
+      "volume_removed": null
+    },
+    {
+      "at": "2026-12-07T11:22:05.935+00:00",
+      "after_ack_s": 36.448846504004905,
+      "route_status": 404,
+      "container_removed": 2.4552671080018627,
+      "volume_removed": null
+    },
+    {
+      "at": "2026-12-07T11:22:07.167+00:00",
+      "after_ack_s": 37.73632638799609,
+      "route_status": 404,
+      "container_removed": 2.4552671080018627,
+      "volume_removed": null
+    },
+    {
+      "at": "2026-12-07T11:22:08.454+00:00",
+      "after_ack_s": 38.96834082399437,
+      "route_status": 404,
+      "container_removed": 2.4552671080018627,
+      "volume_removed": null
+    },
+    {
+      "at": "2026-12-07T11:22:09.720+00:00",
+      "after_ack_s": 40.25528764400224,
+      "route_status": 404,
+      "container_removed": 2.4552671080018627,
+      "volume_removed": null
+    },
+    {
+      "at": "2026-12-07T11:22:10.965+00:00",
+      "after_ack_s": 41.52136438299203,
+      "route_status": 404,
+      "container_removed": 2.4552671080018627,
+      "volume_removed": null
+    },
+    {
+      "at": "2026-12-07T11:22:12.246+00:00",
+      "after_ack_s": 42.766431707001175,
+      "route_status": 404,
+      "container_removed": 2.4552671080018627,
+      "volume_removed": null
+    },
+    {
+      "at": "2026-12-07T11:22:13.540+00:00",
+      "after_ack_s": 44.04778803400404,
+      "route_status": 404,
+      "container_removed": 2.4552671080018627,
+      "volume_removed": null
+    },
+    {
+      "at": "2026-12-07T11:22:14.774+00:00",
+      "after_ack_s": 45.34161874599522,
+      "route_status": 404,
+      "container_removed": 2.4552671080018627,
+      "volume_removed": null
+    },
+    {
+      "at": "2026-12-07T11:22:16.029+00:00",
+      "after_ack_s": 46.575726533992565,
+      "route_status": 404,
+      "container_removed": 2.4552671080018627,
+      "volume_removed": null
+    },
+    {
+      "at": "2026-12-07T11:22:17.265+00:00",
+      "after_ack_s": 47.830273523999495,
+      "route_status": 404,
+      "container_removed": 2.4552671080018627,
+      "volume_removed": null
+    },
+    {
+      "at": "2026-12-07T11:22:18.521+00:00",
+      "after_ack_s": 49.06678980900324,
+      "route_status": 404,
+      "container_removed": 2.4552671080018627,
+      "volume_removed": null
+    },
+    {
+      "at": "2026-12-07T11:22:19.751+00:00",
+      "after_ack_s": 50.32199641800253,
+      "route_status": 404,
+      "container_removed": 2.4552671080018627,
+      "volume_removed": null
+    },
+    {
+      "at": "2026-12-07T11:22:21.020+00:00",
+      "after_ack_s": 51.55385419999948,
+      "route_status": 404,
+      "container_removed": 2.4552671080018627,
+      "volume_removed": null
+    },
+    {
+      "at": "2026-12-07T11:22:22.230+00:00",
+      "after_ack_s": 52.82115718899877,
+      "route_status": 404,
+      "container_removed": 2.4552671080018627,
+      "volume_removed": null
+    },
+    {
+      "at": "2026-12-07T11:22:23.481+00:00",
+      "after_ack_s": 54.03086388899828,
+      "route_status": 404,
+      "container_removed": 2.4552671080018627,
+      "volume_removed": null
+    },
+    {
+      "at": "2026-12-07T11:22:24.741+00:00",
+      "after_ack_s": 55.28237354000157,
+      "route_status": 404,
+      "container_removed": 2.4552671080018627,
+      "volume_removed": null
+    },
+    {
+      "at": "2026-12-07T11:22:25.985+00:00",
+      "after_ack_s": 56.54207026999211,
+      "route_status": 404,
+      "container_removed": 2.4552671080018627,
+      "volume_removed": null
+    },
+    {
+      "at": "2026-12-07T11:22:27.243+00:00",
+      "after_ack_s": 57.78619465600059,
+      "route_status": 404,
+      "container_removed": 2.4552671080018627,
+      "volume_removed": null
+    },
+    {
+      "at": "2026-12-07T11:22:28.466+00:00",
+      "after_ack_s": 59.0442253670044,
+      "route_status": 404,
+      "container_removed": 2.4552671080018627,
+      "volume_removed": null
+    },
+    {
+      "at": "2026-12-07T11:22:29.716+00:00",
+      "after_ack_s": 60.267263307003304,
+      "route_status": 404,
+      "container_removed": 2.4552671080018627,
+      "volume_removed": null
+    },
+    {
+      "at": "2026-12-07T11:22:30.976+00:00",
+      "after_ack_s": 61.51699334300065,
+      "route_status": 404,
+      "container_removed": 2.4552671080018627,
+      "volume_removed": null
+    },
+    {
+      "at": "2026-12-07T11:22:32.218+00:00",
+      "after_ack_s": 62.77703371499956,
+      "route_status": 404,
+      "container_removed": 2.4552671080018627,
+      "volume_removed": null
+    },
+    {
+      "at": "2026-12-07T11:22:33.486+00:00",
+      "after_ack_s": 64.01975209399825,
+      "route_status": 404,
+      "container_removed": 2.4552671080018627,
+      "volume_removed": null
+    },
+    {
+      "at": "2026-12-07T11:22:34.733+00:00",
+      "after_ack_s": 65.28737515899411,
+      "route_status": 404,
+      "container_removed": 2.4552671080018627,
+      "volume_removed": null
+    }
+  ]
+}

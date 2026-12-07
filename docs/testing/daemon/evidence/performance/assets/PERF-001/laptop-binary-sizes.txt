@@ -1,0 +1,17 @@
+Pinned official k3s and Nomad assets verified against their release checksums.
+Base Git commit 9b4cbb4 with local dispatch candidate nca release binary.
+Command: timeout -k 15 300 bash footprint.sh; stat Linux amd64 executable sizes.
+
+2026-12-07T08:45:57Z
+nomad_1.10.5_linux_amd64.zip: OK
+b07d01847a3d7997d8404a22a2cb138c7156f84190c94a73c30b593cf178b410  /home/dev/nca-review-dec07/nca-dispatch-release
+86945269160fdd1bbd06283ea5b3bafd6c0ec0d1df3ac68ad3686656632081a5  /home/dev/nca-review-dec07/perf-prime/k3s/k3s
+91baaea25c6e4ca27f37f95e061b8adde28ef717bcc2cbae5f9d0aa222c01a5b  nomad
+nca_bytes=29854856 k3s_bytes=74305720 nomad_bytes=135620816
+nca_mib=28.471809 nca_over_k3s=0.401784 nca_over_nomad=0.220135
+k3s version v1.33.6+k3s1 (b5847677)
+Nomad v1.10.5
+2026-12-07T08:46:03Z
+real 6.18
+user 1.05
+sys 0.41

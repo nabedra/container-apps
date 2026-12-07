@@ -1,0 +1,27 @@
+2026-12-07T08:49:46Z
+bc1c4ee32194b2cffd721514f3c9cd859c3efa6b
+1486bac633a174b6d5d044b63295947c52b5dcd31bc1fe89f2d49c162063103d  -
+c24c3ac041245505368bc6043b229361539131ded9e09f9415cd26b80c1fa357  -
+e536d282e3f1ed5b468ebe9316d2d2cb582e1ea5696ec7a4f22d26c1382014f2  /home/dev/nca-review-dec07/sdk-run-list.YRGeOH/nca-job-runs
+b2eab44b34bd39d0c7a9718451a140075755b522036f5d75aae0261651f9376d  /home/dev/nca-review-dec07/sdk-run-list.YRGeOH/dist/nabedra_container_apps-1.0.0-py3-none-any.whl
+olderDaemonList=NotFoundError: route unavailable
+active
+e536d282e3f1ed5b468ebe9316d2d2cb582e1ea5696ec7a4f22d26c1382014f2  /usr/local/bin/nca
+active
+e536d282e3f1ed5b468ebe9316d2d2cb582e1ea5696ec7a4f22d26c1382014f2  /usr/local/bin/nca
+active
+e536d282e3f1ed5b468ebe9316d2d2cb582e1ea5696ec7a4f22d26c1382014f2  /usr/local/bin/nca
+{
+  "id": "7eccdf87-86bf-4243-a780-f19c7c59b7bc",
+  "instances": 1,
+  "leader": "0000000000000002",
+  "machines": 3,
+  "name": "dec07-sdk-cells",
+  "pods": 0,
+  "revision": 302,
+  "voters": [
+    "0000000000000001",
+    "0000000000000002",
+    "0000000000000003"
+  ]
+}

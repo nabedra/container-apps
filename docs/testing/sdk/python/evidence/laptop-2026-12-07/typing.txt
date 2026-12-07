@@ -1,0 +1,85 @@
+2026-12-07T08:35:47Z
+Python 3.11.18
+mypy 2.4.1 (compiled: yes)
+pyright 1.1.414
+No broken requirements found.
+Success: no issues found in 11 source files
+client.py:217: note: Revealed type is "nabedra_container_apps.cluster.Cluster"
+client.py:218: note: Revealed type is "nabedra_container_apps.status.ClusterStatus"
+client.py:219: note: Revealed type is "nabedra_container_apps.status.ClusterResources"
+client.py:220: note: Revealed type is "nabedra_container_apps.status.Revision"
+client.py:221: note: Revealed type is "nabedra_container_apps.status.Plan"
+client.py:222: note: Revealed type is "nabedra_container_apps.status.Event"
+client.py:223: note: Revealed type is "nabedra_container_apps.specs.Blueprint"
+client.py:224: note: Revealed type is "nabedra_container_apps.transport.ListResult[nabedra_container_apps.status.Revision]"
+client.py:225: note: Revealed type is "nabedra_container_apps.handles.AppHandle"
+client.py:226: note: Revealed type is "nabedra_container_apps.handles.PodHandle"
+client.py:227: note: Revealed type is "nabedra_container_apps.status.PodStatus"
+client.py:228: note: Revealed type is "list[nabedra_container_apps.handles.PodInstance]"
+client.py:229: note: Revealed type is "nabedra_container_apps.status.MachineStatus"
+client.py:230: note: Revealed type is "nabedra_container_apps.status.InstanceStatus"
+client.py:231: note: Revealed type is "nabedra_container_apps.status.ExecResult"
+client.py:232: note: Revealed type is "nabedra_container_apps.handles.JobRun"
+client.py:233: note: Revealed type is "nabedra_container_apps.handles.JobRun"
+client.py:234: note: Revealed type is "nabedra_container_apps.status.VolumeStatus"
+client.py:235: note: Revealed type is "nabedra_container_apps.status.Token"
+client.py:236: note: Revealed type is "nabedra_container_apps.specs.Image"
+Success: no issues found in 1 source file
+/home/dev/nca-review-dec07/sdk/typing/client.py
+  /home/dev/nca-review-dec07/sdk/typing/client.py:217:17 - information: Type of "Cluster.connect("machine:7400", Credentials.from_token("static-check"))" is "Cluster"
+  /home/dev/nca-review-dec07/sdk/typing/client.py:218:17 - information: Type of "cluster.status()" is "ClusterStatus"
+  /home/dev/nca-review-dec07/sdk/typing/client.py:219:17 - information: Type of "cluster.resources()" is "ClusterResources"
+  /home/dev/nca-review-dec07/sdk/typing/client.py:220:17 - information: Type of "cluster.apply(Blueprint())" is "Revision"
+  /home/dev/nca-review-dec07/sdk/typing/client.py:221:17 - information: Type of "cluster.plan(Blueprint())" is "Plan"
+  /home/dev/nca-review-dec07/sdk/typing/client.py:222:17 - information: Type of "next(cluster.watch())" is "Event"
+  /home/dev/nca-review-dec07/sdk/typing/client.py:223:17 - information: Type of "cluster.blueprint.get()" is "Blueprint"
+  /home/dev/nca-review-dec07/sdk/typing/client.py:224:17 - information: Type of "cluster.blueprint.history()" is "ListResult[Revision]"
+  /home/dev/nca-review-dec07/sdk/typing/client.py:225:17 - information: Type of "cluster.apps.get("app")" is "AppHandle"
+  /home/dev/nca-review-dec07/sdk/typing/client.py:226:17 - information: Type of "app.pods.get("web")" is "PodHandle"
+  /home/dev/nca-review-dec07/sdk/typing/client.py:227:17 - information: Type of "app.pods.get("web").status()" is "PodStatus"
+  /home/dev/nca-review-dec07/sdk/typing/client.py:228:17 - information: Type of "app.pods.get("web").instances()" is "List[PodInstance]"
+  /home/dev/nca-review-dec07/sdk/typing/client.py:229:17 - information: Type of "cluster.machines.get("m1").status()" is "MachineStatus"
+  /home/dev/nca-review-dec07/sdk/typing/client.py:230:17 - information: Type of "instance.status()" is "InstanceStatus"
+  /home/dev/nca-review-dec07/sdk/typing/client.py:231:17 - information: Type of "instance.exec(["echo", "static-check"])" is "ExecResult"
+  /home/dev/nca-review-dec07/sdk/typing/client.py:232:17 - information: Type of "app.jobs.create(Job("check", "busybox:stable"))" is "JobRun"
+  /home/dev/nca-review-dec07/sdk/typing/client.py:233:17 - information: Type of "app.jobs.get("run").wait()" is "JobRun"
+  /home/dev/nca-review-dec07/sdk/typing/client.py:234:17 - information: Type of "app.volumes.get("data").status()" is "VolumeStatus"
+  /home/dev/nca-review-dec07/sdk/typing/client.py:235:17 - information: Type of "cluster.tokens.create("read")" is "Token"
+  /home/dev/nca-review-dec07/sdk/typing/client.py:236:17 - information: Type of "cluster.images.resolve("busybox:stable")" is "Image"
+0 errors, 0 warnings, 20 informations
+negative.py:10: error: Too many arguments for "status" of "Cluster"  [call-arg]
+negative.py:11: error: Argument 1 to "apply" of "Cluster" has incompatible type "str"; expected "Blueprint"  [arg-type]
+negative.py:12: error: Argument 1 to "plan" of "Cluster" has incompatible type "int"; expected "Blueprint"  [arg-type]
+negative.py:13: error: Argument "cursor" to "watch" of "Cluster" has incompatible type "str"; expected "int | None"  [arg-type]
+negative.py:14: error: Argument 1 to "get" of "Collection" has incompatible type "int"; expected "str"  [arg-type]
+negative.py:15: error: Argument 1 to "get" of "MachineCollection" has incompatible type "int"; expected "str"  [arg-type]
+negative.py:16: error: Argument 1 to "scale" of "PodHandle" has incompatible type "str"; expected "int"  [arg-type]
+negative.py:17: error: Argument 1 to "create" of "JobCollection" has incompatible type "Blueprint"; expected "Job"  [arg-type]
+negative.py:18: error: Argument 1 to "history" of "CronCollection" has incompatible type "bool"; expected "str"  [arg-type]
+negative.py:19: error: Argument 2 to "set" of "SecretCollection" has incompatible type "int"; expected "str"  [arg-type]
+Found 10 errors in 1 file (checked 1 source file)
+/home/dev/nca-review-dec07/sdk/typing/negative.py
+  /home/dev/nca-review-dec07/sdk/typing/negative.py:10:20 - error: Expected 0 positional arguments (reportCallIssue)
+  /home/dev/nca-review-dec07/sdk/typing/negative.py:11:19 - error: Argument of type "Literal['blueprint']" cannot be assigned to parameter "blueprint" of type "Blueprint" in function "apply"
+    "Literal['blueprint']" is not assignable to "Blueprint" (reportArgumentType)
+  /home/dev/nca-review-dec07/sdk/typing/negative.py:12:18 - error: Argument of type "Literal[3]" cannot be assigned to parameter "blueprint" of type "Blueprint" in function "plan"
+    "Literal[3]" is not assignable to "Blueprint" (reportArgumentType)
+  /home/dev/nca-review-dec07/sdk/typing/negative.py:13:26 - error: Argument of type "Literal['bad']" cannot be assigned to parameter "cursor" of type "int | None" in function "watch"
+    Type "Literal['bad']" is not assignable to type "int | None"
+      "Literal['bad']" is not assignable to "int"
+      "Literal['bad']" is not assignable to "None" (reportArgumentType)
+  /home/dev/nca-review-dec07/sdk/typing/negative.py:14:23 - error: Argument of type "Literal[1]" cannot be assigned to parameter "name" of type "str" in function "get"
+    "Literal[1]" is not assignable to "str" (reportArgumentType)
+  /home/dev/nca-review-dec07/sdk/typing/negative.py:15:26 - error: Argument of type "Literal[1]" cannot be assigned to parameter "id" of type "str" in function "get"
+    "Literal[1]" is not assignable to "str" (reportArgumentType)
+  /home/dev/nca-review-dec07/sdk/typing/negative.py:16:15 - error: Argument of type "Literal['four']" cannot be assigned to parameter "replicas" of type "int" in function "scale"
+    "Literal['four']" is not assignable to "int" (reportArgumentType)
+  /home/dev/nca-review-dec07/sdk/typing/negative.py:17:21 - error: Argument of type "Blueprint" cannot be assigned to parameter "job" of type "Job" in function "create"
+    "Blueprint" is not assignable to "Job" (reportArgumentType)
+  /home/dev/nca-review-dec07/sdk/typing/negative.py:18:23 - error: Argument of type "Literal[False]" cannot be assigned to parameter "name" of type "str" in function "history"
+    "Literal[False]" is not assignable to "str" (reportArgumentType)
+  /home/dev/nca-review-dec07/sdk/typing/negative.py:19:38 - error: Argument of type "Literal[1]" cannot be assigned to parameter "value" of type "str" in function "set"
+    "Literal[1]" is not assignable to "str" (reportArgumentType)
+10 errors, 0 warnings, 0 informations
+10 errors, 0 warnings, 0 informations
+client.py:5: error: Skipping analyzing "nabedra_container_apps": module is installed, but missing library stubs or py.typed marker  [import-untyped]

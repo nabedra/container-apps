@@ -1,0 +1,3 @@
+{"setup": true, "platform": "Linux-6.18.58.1-microsoft-standard-WSL2-x86_64-with-glibc2.43", "python": "3.14.4", "SDK": "1.0.0", "source": "installed", "started_utc": "2026-12-07T08:40:46.885899+00:00", "cases": 1}
+{"test": "tests.review_live.LiveReview.test_PYFT_001_failover_after_idle_daemon_stop", "outcome": "ok", "started_utc": "2026-12-07T08:40:46.886258+00:00", "elapsed_s": 69.3545, "python": "3.14.4", "platform": "Linux", "suite": "restart"}
+{"finished": true, "passed": true, "elapsed_s": 69.3552, "executed": 1, "failures": 0, "errors": 0, "skipped": 0, "unexpected_import_roots": []}

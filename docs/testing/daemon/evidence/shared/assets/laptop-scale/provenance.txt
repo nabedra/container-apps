@@ -1,0 +1,6 @@
+Integration-test source base e78e7e978d44079e46018d1bd123b5d18e76f6a3 plus local staged runtime and test changes. Binary and runtime source baselines are inventoried separately in ../../laptop-review-results/runtime-inputs.json.
+Source identity hashes normalized daemon/src, daemon/tests, Cargo.toml and Cargo.lock.
+Staged code and tests SHA-256 47dd9ad7170a38d5c89531eb7149b9365da9b23b72a9205149be000e37641148
+Tests were built with Rust 1.94.1, Cargo --locked --offline, optimized test profile and integration-faults.
+Executed on AMD Ryzen 9 8945HS, WSL2 6.18.58.1, four logical CPUs per test. Targeted integration tests pinned 4,5,6,7. T1/T3/T4/T6 and the cached-start safety test pinned 5,7,9,11. The canonical T5 open-file-limit retry pinned 0,2,4,6 without a host-wide limit change. The final PERF-013 retry pinned 8,10,12,14 inside a fresh loopback network namespace.
+The test invocation was timeout -k 15 CAP taskset -c CPU_LIST BINARY --exact TEST --nocapture --test-threads=1. The PERF-013 fixture additionally uses --ignored. Each log records the selected binary, target, watchdog and the observed elapsed time where available.

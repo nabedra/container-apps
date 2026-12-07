@@ -1,0 +1,7 @@
+start=2026-12-07T11:27:38Z
+cap_seconds=55
+{
+  "bytes": 4116480,
+  "file": "/tmp/fup-intact-backup.nca"
+}
+Error response from daemon: Could not find the file /tmp/fup-intact-backup.nca in container nca-dec07-shared-m1

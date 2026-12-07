@@ -1,0 +1,22 @@
+m2 NanoCpus=50000000 memory=33554432
+5000 100000
+usage_usec 4285533
+user_usec 730208
+system_usec 3555324
+nice_usec 0
+nr_periods 870
+nr_throttled 845
+throttled_usec 81400567
+nr_bursts 0
+burst_usec 0
+m3 NanoCpus=50000000 memory=33554432
+5000 100000
+usage_usec 4329905
+user_usec 859260
+system_usec 3470644
+nice_usec 0
+nr_periods 879
+nr_throttled 852
+throttled_usec 71737941
+nr_bursts 0
+burst_usec 0

@@ -1,0 +1,9 @@
+{
+  "id": "RES-012",
+  "scenario": "one lab-capped ordinary allocation workload",
+  "oracle": "64 MiB cgroup produces OOM and exit 137 while colocated idle work survives",
+  "elapsed_s": 0.0006487709906650707,
+  "outcome": "blocked_before_test",
+  "detail": "Prerequisite: local Python fixture digest has not been warmed",
+  "trace": []
+}

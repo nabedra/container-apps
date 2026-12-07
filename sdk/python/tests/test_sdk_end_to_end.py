@@ -232,11 +232,13 @@ class SdkEndToEnd(unittest.TestCase):
             self.cluster.secrets.delete("t8-no-such-secret")
 
     def test_09_job(self):
-        run = self.app().jobs.create(nca.Job("once", "busybox:stable", command=["sh", "-c", "echo t8-job"]))
+        jobs = self.app().jobs
+        run = jobs.create(nca.Job("once", "busybox:stable", command=["sh", "-c", "echo t8-job"]))
         run.wait(timeout="3m")
         self.assertIn(state_name(run.status()), ("completed", "succeeded"))
         self.assertIn("t8-job", "".join(run.logs()))
-        self.assertTrue(list(self.app().jobs.list()))
+        self.assertEqual([entry.id for entry in jobs.list()].count(run.id), 1)
+        self.assertEqual(state_name(jobs.get(run.id)), state_name(run))
 
     def test_10_cron(self):
         crons = self.app().crons

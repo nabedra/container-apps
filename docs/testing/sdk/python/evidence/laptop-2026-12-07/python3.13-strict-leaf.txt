@@ -1,0 +1,9 @@
+2026-12-07T08:55:07Z
+Python 3.13.18
+test_PYCMP_005_strict_mode_refuses_leaf_without_aki (test_review_protocol.ProtocolReview.test_PYCMP_005_strict_mode_refuses_leaf_without_aki) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 0.377s
+
+OK
+elapsed_s=1.01

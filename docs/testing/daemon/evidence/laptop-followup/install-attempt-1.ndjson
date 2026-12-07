@@ -1,0 +1,4 @@
+{"elapsed_s": 4.314265920009348, "id": "COR-004", "named_docker": false, "recovery_exit": 0, "refusal_exit": 0, "refusal_stderr": "", "stage": "docker_unavailable", "unit_after_refusal": "loaded"}
+{"cluster": "b8466f9e-dbf1-419b-90b2-eed677bf115a", "host": "172.31.229.16", "id": "COR-009", "ingress": true, "ingress_label": "true", "stage": "init_metadata"}
+{"elapsed_s": 7.024785950998194, "error": "CalledProcessError(1, ['docker', 'exec', '-i', 'nca-dec07-shared-standalone', 'nca', '--json', 'blueprint', 'apply', '/dev/stdin'], '', '{\"error\":{\"code\":\"invalid\",\"message\":\"blueprint: invalid type: map, expected u16 (request req_e0930de0f0fa4aa0a76ac1dea3a8ec3a)\"}}\\n')", "id": "COR-009", "stage": "ingress_incomplete"}
+{"elapsed_s": 7.744850533999852, "error": "AssertionError()", "id": "COR-002", "stage": "uninstall_incomplete"}

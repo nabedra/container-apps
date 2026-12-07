@@ -901,6 +901,38 @@ impl StateReader {
         })
     }
 
+    /// One row per run for the SDK collection. A retry changes the row's
+    /// attempt without changing its position in the walk.
+    pub(crate) fn latest_job_runs(
+        &self,
+        app: &str,
+        page: &PageRequest,
+    ) -> Result<Page<super::LatestJobRun>> {
+        let limit = db::limit(page);
+        let after = db::after(page)?;
+        self.read(|c| {
+            let mut st = c.prepare_cached(
+                "SELECT r.id, r.job, j.attempt, j.state
+                 FROM run r JOIN job_run j ON j.id = r.id
+                   AND j.attempt = (SELECT MAX(attempt) FROM job_run WHERE id = r.id)
+                 WHERE r.app = ?1 AND r.id > ?2
+                 ORDER BY r.id LIMIT ?3",
+            )?;
+            let rows = st.query_map(params![app, after, i64::from(limit + 1)], |r| {
+                Ok(super::LatestJobRun {
+                    run: JobRunRow {
+                        id: JobRunId(r.get(0)?),
+                        attempt: u32::try_from(r.get::<_, i64>(2)?).unwrap_or(0),
+                        state: jobs::state_parse(&r.get::<_, String>(3)?),
+                    },
+                    job: r.get(1)?,
+                })
+            })?;
+            let items = rows.collect::<rusqlite::Result<Vec<_>>>()?;
+            Ok(db::page(items, limit, |j| j.run.id.0.clone()))
+        })
+    }
+
     pub fn job_runs(
         &self,
         app: &str,

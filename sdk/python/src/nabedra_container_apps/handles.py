@@ -849,7 +849,23 @@ class JobCollection:
         return JobRun(self._cluster, self._app, data)
 
     def list(self) -> ListResult[JobRun]:
-        return self._cluster._transport.paginate(self._base, lambda d: JobRun(self._cluster, self._app, d))
+        """List retained runs. Older daemons only enumerate runs by a known job name,
+        so they cannot list the full history once a job definition has been deleted."""
+        path = f"/v1/apps/{seg(self._app)}/job-runs"
+
+        def runs() -> Iterator[JobRun]:
+            try:
+                yield from self._cluster._transport.paginate(path, lambda d: JobRun(self._cluster, self._app, d))
+            except NotFoundError as error:
+                if error.status != 404 or error.message != 'no resource collection "job-runs"':
+                    raise
+                raise UnavailableError(
+                    "listing all job runs requires a daemon with the app job-runs collection",
+                    request_id=error.request_id,
+                    status=error.status,
+                ) from None
+
+        return filtered(runs(), lambda _: True)
 
     def get(self, id: str) -> JobRun:
         return JobRun(self._cluster, self._app, self._cluster._transport.get(f"{self._base}/{seg(id)}"))

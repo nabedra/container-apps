@@ -1,0 +1,1 @@
+{"elapsed_s": 0.6038265940005658, "id": "COR-076", "observation": "ConnectionRefusedError(111, 'Connection refused')", "outcome": "incomplete", "started_utc": "2026-12-07T11:29:35.045085+00:00"}

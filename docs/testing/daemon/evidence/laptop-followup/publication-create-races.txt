@@ -1,0 +1,8 @@
+Initial combined-source integration test
+assertion `left == right` failed: 0/0/crons: not_found: app "con005" not found
+
+Final publication snapshot with a Raft read barrier for an apparent parent miss
+test con005_create_races ... CON-005 seed=0 rounds=1 kinds=5 winner_containers=1 max_release_us=115
+test con005_create_races_full_rubric ... ignored, Full CON-005 timing matrix: 20 seeds, 200 rounds, and a 5 ms release bound
+test result: ok. 1 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 2.54s
+6665fc8e66973afa5a1ba89b550a8cf27c1e1b3c22008963f61d41253caa1bbc  product-source.sha256

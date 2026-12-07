@@ -1,0 +1,15 @@
+2026-12-07T09:17:58Z
+Traceback (most recent call last):
+  File "/mnt/c/Users/<user>/Documents/Nabedra/nabedra-container-apps/.worktrees/system-code-performance/docs/testing/sdk/python/helpers/laptop/logs.py", line 254, in <module>
+    main()
+    ~~~~^^
+  File "/mnt/c/Users/<user>/Documents/Nabedra/nabedra-container-apps/.worktrees/system-code-performance/docs/testing/sdk/python/helpers/laptop/logs.py", line 248, in main
+    follow_cases()
+    ~~~~~~~~~~~~^^
+  File "/mnt/c/Users/<user>/Documents/Nabedra/nabedra-container-apps/.worktrees/system-code-performance/docs/testing/sdk/python/helpers/laptop/logs.py", line 236, in follow_cases
+    assert clean, f"case {index} ended without the terminating chunk"
+           ^^^^^
+AssertionError: case 0 ended without the terminating chunk
+Command exited with non-zero status 1
+elapsed_s=1.75
+case_exit=1

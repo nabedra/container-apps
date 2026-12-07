@@ -1,0 +1,47 @@
+Simulation attempt 1 (test-signature compilation)
+start=2026-12-07T09:22:03Z
+outer_cap_seconds=818
+error[E0061]: this method takes 3 arguments but 1 argument was supplied
+error[E0308]: mismatched types
+error: could not compile `nabedra-container-apps` (test "con005_create_races") due to 2 previous errors; 4 warnings emitted
+Simulation attempt 2 (fixture visibility across ingress)
+start=2026-12-07T09:24:51Z
+outer_cap_seconds=795
+assertion `left == right` failed: 3/0/volumes: not_found: app "con005" not found (request req_e8e386cb9b7b4003b2855722e620cd5c)
+CON-005 seed=1 through_round=25 max_release_us=1374
+CON-005 seed=0 through_round=25 max_release_us=411
+CON-005 seed=2 through_round=25 max_release_us=926
+CON-005 seed=1 through_round=50 max_release_us=1374
+CON-005 seed=0 through_round=50 max_release_us=1050
+CON-005 seed=2 through_round=50 max_release_us=4970
+CON-005 seed=1 through_round=75 max_release_us=1374
+CON-005 seed=0 through_round=75 max_release_us=1050
+CON-005 seed=2 through_round=75 max_release_us=4970
+CON-005 seed=1 through_round=100 max_release_us=1374
+CON-005 seed=0 through_round=100 max_release_us=1101
+CON-005 seed=2 through_round=100 max_release_us=4970
+CON-005 seed=1 through_round=125 max_release_us=1374
+CON-005 seed=0 through_round=125 max_release_us=1101
+CON-005 seed=2 through_round=125 max_release_us=4970
+CON-005 seed=1 through_round=150 max_release_us=1374
+CON-005 seed=0 through_round=150 max_release_us=2361
+CON-005 seed=2 through_round=150 max_release_us=4970
+CON-005 seed=1 through_round=175 max_release_us=3603
+CON-005 seed=0 through_round=175 max_release_us=2361
+CON-005 seed=1 through_round=200 max_release_us=3603
+CON-005 seed=1 rounds=200 kinds=5 winner_containers=200 max_release_us=3603
+CON-005 seed=0 through_round=200 max_release_us=2361
+CON-005 seed=0 rounds=200 kinds=5 winner_containers=200 max_release_us=2361
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 77.45s
+real 230.86
+Simulation attempt 3 (strict release span)
+start=2026-12-07T09:28:19Z
+outer_cap_seconds=520
+CON-005 seed=0 through_round=25 max_release_us=503
+CON-005 seed=2 through_round=25 max_release_us=573
+CON-005 seed=1 through_round=25 max_release_us=1245
+CON-005 seed=3 through_round=25 max_release_us=590
+0/47/apps: 5.107326ms
+called `Result::unwrap()` on an `Err` value: JoinError::Panic(Id(13), "0/47/apps: 5.107326ms", ...)
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 14.47s
+real 105.94

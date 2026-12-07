@@ -1,0 +1,66 @@
+{
+  "before": [
+    {
+      "machine": "0000000000000001",
+      "advertise": "172.31.226.11:7400",
+      "block": "100.64.0.0/24"
+    },
+    {
+      "machine": "0000000000000002",
+      "advertise": "172.31.226.12:7400",
+      "block": "100.64.1.0/24"
+    },
+    {
+      "machine": "0000000000000003",
+      "advertise": "172.31.226.13:7400",
+      "block": "100.64.2.0/24"
+    }
+  ],
+  "after": [
+    {
+      "machine": "0000000000000001",
+      "advertise": "172.31.226.11:7400",
+      "block": "100.64.0.0/24"
+    },
+    {
+      "machine": "0000000000000002",
+      "advertise": "172.31.226.12:7400",
+      "block": "100.64.1.0/24"
+    },
+    {
+      "machine": "0000000000000003",
+      "advertise": "172.31.226.13:7400",
+      "block": "100.64.2.0/24"
+    },
+    {
+      "machine": "0000000000000004",
+      "advertise": "172.31.226.14:7400",
+      "block": "100.64.3.0/24"
+    }
+  ],
+  "contenders": [
+    {
+      "node": 4,
+      "ingress": 1,
+      "code": 0,
+      "error_code": null,
+      "launch_relative_ns": 426649979,
+      "elapsed_ms": 3808.456812
+    },
+    {
+      "node": 5,
+      "ingress": 2,
+      "code": 1,
+      "error_code": "unauthenticated",
+      "launch_relative_ns": 426174014,
+      "elapsed_ms": 231.299093
+    }
+  ],
+  "release_span_ms": 0.475965,
+  "elapsed_ms": 4393.021658,
+  "binary_sha256": "b07d01847a3d7997d8404a22a2cb138c7156f84190c94a73c30b593cf178b410",
+  "normalized_source_sha256": "614599ef8388798f347096668782827da871a7089196c9e997459a121617544b",
+  "base": "773aa1b6068120b966e78ffa87f97745f909cc19",
+  "outer_cap_s": 190,
+  "normalized_runtime_source_sha256": "0f9470a0068a4af602fcfd520a8cfc9bcdbd32fc3c11258c95553c3da1df5465"
+}

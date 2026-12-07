@@ -147,6 +147,11 @@ fn matched_operation(template: &str, seg: &[&str], method: &Method) -> Option<Op
             }
             _ => None,
         },
+        ("/v1/apps/{app}/job-runs", ["apps", app, "job-runs"], _)
+            if access == Read && name(app) =>
+        {
+            basic(Jobs)
+        }
         ("/v1/apps/{app}/{kind}", ["apps", app, kind], _) if name(app) => {
             let collection = child_collection(kind)?;
             match *method {

@@ -8,8 +8,12 @@ get_k3s() {
     local url="https://github.com/k3s-io/k3s/releases/download/${K3S_VERSION/+/%2B}"
     pushd "$WORK" >/dev/null
     for asset in k3s "$K3S_BUNDLE" sha256sum-amd64.txt; do
-        curl --fail --silent --show-error --location --retry 3 --max-time 180 \
-            "$url/$asset" -o "$asset"
+        if [[ -n ${PERF_K3S_ASSETS:-} ]]; then
+            cp -- "$PERF_K3S_ASSETS/$asset" "$asset"
+        else
+            curl --fail --silent --show-error --location --retry 3 --max-time 180 \
+                "$url/$asset" -o "$asset"
+        fi
     done
     awk -v bundle="$K3S_BUNDLE" '$2 == "k3s" || $2 == bundle {print}' sha256sum-amd64.txt |
         sha256sum --strict -c -
@@ -66,7 +70,7 @@ start_k3s() {
     for machine in "${MACHINES[@]}"; do
         container=$(ctr "$machine")
         wait_until 90 "systemd bus inside $machine" mx "$machine" systemctl show -p SystemState --value
-        mx "$machine" systemctl stop docker containerd
+        mx "$machine" systemctl stop docker.service docker.socket containerd.service
         mx "$machine" install -d -m 0755 /var/lib/rancher/k3s/agent/images
         if [[ -n ${K3S_PERF_REGISTRY_ENDPOINT:-} ]]; then
             mx "$machine" install -d -m 0755 /etc/rancher/k3s

@@ -168,10 +168,11 @@ start_machines() {
 			--tmpfs /run --tmpfs /run/lock --tmpfs /tmp \
 			-v "$(ctr "$m")-docker:/var/lib/docker" "${mods[@]}" "${data[@]}" \
 			"$LIVE_IMAGE" >>"$LOG" 2>&1 || return 1
+		wait_until 45 "systemd boot on $m" mx "$m" systemctl is-active --quiet multi-user.target || return 1
 	done
 }
 
-inner_docker_up() { mx "$1" docker info --format '{{.ServerVersion}}'; }
+inner_docker_up() { mx "$1" docker version --format '{{.Server.Version}}'; }
 
 # Wait for each inner engine, load the images, copy the binary (if given).
 prepare_machines() {

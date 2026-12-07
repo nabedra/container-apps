@@ -1,0 +1,12 @@
+start=2026-12-07T08:57:49Z cap_s=1200 test=perf013_committed_placement
+network=isolated loopback namespace cpus=8,10,12,14 soft_nofile=65536
+PERF-013 worker_cpu_milli=3900 worker_memory_bytes=24932896768
+PERF-013 run=0 seed=240130 placed=2500 commit_elapsed_min_s=1.383530 commit_elapsed_max_s=1.395614 placements_s_floor=1791.3265
+PERF-013 run=1 seed=240131 placed=2500 commit_elapsed_min_s=2.039428 commit_elapsed_max_s=2.051020 placements_s_floor=1218.9055
+PERF-013 run=2 seed=240132 placed=2500 commit_elapsed_min_s=2.419683 commit_elapsed_max_s=2.430561 placements_s_floor=1028.5690
+PERF-013 run=3 seed=240133 placed=2500 commit_elapsed_min_s=1.273053 commit_elapsed_max_s=1.283499 placements_s_floor=1947.8007
+thread 'perf013_committed_placement' (250951) panicked at tests/perf013_placement.rs:220:18:
+called `Result::unwrap()` on an `Err` value: Error { code: Unavailable, message: "no leader (request req_acbca9ef683d4819b2b36ec441295f96)" }
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 254.95s
+real 255.16
+end=2026-12-07T09:02:04Z exit=101

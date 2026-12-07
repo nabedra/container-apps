@@ -1,0 +1,65 @@
+{
+  "id": "PERF-003",
+  "scenario": "ready leader cgroup samples",
+  "oracle": "Ten Ready colocated allocations and nonzero process measurements",
+  "elapsed_s": 9.640871021998464,
+  "outcome": "partial_pass",
+  "detail": "Ten Ready allocations on one leader and seven one-second daemon cgroup samples. Mixed-host-load diagnostic. Full soak and matched comparators remain open.",
+  "trace": [
+    {
+      "at": "2026-12-07T10:49:31.131+00:00",
+      "preconditions": {
+        "ten_ready": 10,
+        "measured_machine": "m1",
+        "measured_role": "voter"
+      }
+    },
+    {
+      "at": "2026-12-07T10:49:37.355+00:00",
+      "samples": [
+        [
+          0.07348078799259383,
+          59944,
+          3106392
+        ],
+        [
+          1.0705953599972418,
+          60064,
+          3134520
+        ],
+        [
+          2.067084417998558,
+          60104,
+          3145888
+        ],
+        [
+          3.070958686992526,
+          60104,
+          3157108
+        ],
+        [
+          4.079688946003444,
+          60112,
+          3171257
+        ],
+        [
+          5.082942098000785,
+          60128,
+          3185808
+        ],
+        [
+          6.08778882700426,
+          60128,
+          3200135
+        ]
+      ],
+      "cpus": 4,
+      "memory_bytes": 4294967296,
+      "final_roles": {
+        "m1": "voter",
+        "m2": "voter",
+        "m3": "voter"
+      }
+    }
+  ]
+}

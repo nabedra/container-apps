@@ -1,0 +1,37 @@
+{
+  "id": "REC-020",
+  "scenario": "stateful checksum across daemon and ordinary pod restart",
+  "oracle": "Same data and ordinal on same machine",
+  "elapsed_s": 65.08749672900012,
+  "outcome": "partial_observed",
+  "detail": "RuntimeError: deadline elapsed waiting for fu-volume/web 1 Ready",
+  "trace": [
+    {
+      "at": "2026-12-07T11:09:23.972+00:00",
+      "preconditions": {
+        "placement": "0000000000000003",
+        "allocation": "fu-volume/web/0",
+        "payload_sha256": "f3d56df94ceecf2498a49e5781eef99c9b173848f2fa553064aa9021242c3e95",
+        "payload_bytes": 24576
+      }
+    },
+    {
+      "at": "2026-12-07T11:10:25.075+00:00",
+      "waiting_for": "fu-volume/web",
+      "expected_count": 1,
+      "last_instance_status": [
+        [
+          "fu-volume/web/0",
+          "0000000000000003",
+          "Stopping"
+        ]
+      ],
+      "runtime": {
+        "fu-volume/web/0": [
+          "m3",
+          "466cd7c01058"
+        ]
+      }
+    }
+  ]
+}

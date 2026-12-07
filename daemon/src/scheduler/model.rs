@@ -39,12 +39,17 @@ pub(crate) fn pod_request(pod: &Pod) -> Quantity {
     let Some(res) = &pod.resources else {
         return Quantity::default();
     };
-    let (cpu, memory, disk, gpu) = match &res.requests {
-        Some(c) => (c.cpu, c.memory.as_deref(), c.disk.as_deref(), c.gpu),
-        None => (res.cpu, res.memory.as_deref(), res.disk.as_deref(), res.gpu),
+    let cpu = res
+        .requests
+        .as_ref()
+        .and_then(|request| request.cpu)
+        .or(res.cpu);
+    let (memory, disk, gpu) = match &res.requests {
+        Some(c) => (c.memory.as_deref(), c.disk.as_deref(), c.gpu),
+        None => (res.memory.as_deref(), res.disk.as_deref(), res.gpu),
     };
     Quantity {
-        cpu_milli: cpu.map(cpu_milli).unwrap_or(0),
+        cpu_milli: cpu.map(cpu_request_milli).unwrap_or(0),
         memory_bytes: memory.and_then(|s| parse_bytes(s).ok()).unwrap_or(0),
         disk_bytes: disk.and_then(|s| parse_bytes(s).ok()).unwrap_or(0),
         gpu,

@@ -1,0 +1,8 @@
+started=2026-12-07T11:04:40.012+00:00
+source=f510c3d5a2e4df1d01f15fb0187b384de0ebb18e
+binary_sha256=99c25738bc9cae56f454194269edfa76d404aa2d15b436e64bd38f9b1c92f843
+rubric=RES-005
+voter_stores=3 distinct_keys=1000 replay_before_boundary=true accepted_reuse_after_boundary=true applied_equal=3004 event_count=1000
+
+real_s=10.716135
+exit=0

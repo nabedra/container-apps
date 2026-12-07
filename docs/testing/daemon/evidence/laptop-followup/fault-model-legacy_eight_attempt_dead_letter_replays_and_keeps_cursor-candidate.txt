@@ -1,0 +1,12 @@
+start=2026-12-07T12:14:39Z
+3836f76a35bfdd5736c0135f92ba65ed1e3c2a6c5d10e03ea82abaee09a1f7d2  /home/dev/.cache/nabedra-pr1-target/debug/deps/followup_fault_models-4ccf44e74903631e
+test=legacy_eight_attempt_dead_letter_replays_and_keeps_cursor
+cap_seconds=75
+product_source_sha256=207fcc544dcee6a524ba3de880f0d33e4b677eb4588177cfc6d55f1817e2c0c2
+running 1 test
+FT034 legacy_committed_attempts=8 persisted_cursor=2 persisted_row=true
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 6 filtered out; finished in 0.01s
+real 0.01
+user 0.01
+sys 0.00
+exit=0

@@ -1,0 +1,8 @@
+started=2026-12-07T11:04:39.245+00:00
+source=f510c3d5a2e4df1d01f15fb0187b384de0ebb18e
+binary_sha256=99c25738bc9cae56f454194269edfa76d404aa2d15b436e64bd38f9b1c92f843
+rubric=REC-003
+same_install=4 same_id=0000000000000004 block=10.88.3.0/24 uses_charged=1 joined_and_eligible=true
+
+real_s=0.099155
+exit=0

@@ -1,0 +1,2161 @@
+2026-12-07T09:03:20Z
+Python 3.14.4
+test_PYCMP_003_1200_public_call_exception_matrix (tests.review_fault_matrix.ExceptionMatrix.test_PYCMP_003_1200_public_call_exception_matrix) ... /usr/lib/python3.14/socket.py:316: ResourceWarning: unclosed <ssl.SSLSocket [closed] fd=4, family=2, type=1, proto=6>
+  if not set(mode) <= {"r", "w", "b"}:
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9de8cc10>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+/usr/lib/python3.14/socket.py:316: ResourceWarning: unclosed <ssl.SSLSocket [closed] fd=5, family=2, type=1, proto=6>
+  if not set(mode) <= {"r", "w", "b"}:
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9c77c3a0>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+/usr/lib/python3.14/socket.py:316: ResourceWarning: unclosed <ssl.SSLSocket [closed] fd=6, family=2, type=1, proto=6>
+  if not set(mode) <= {"r", "w", "b"}:
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9c77eb30>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+/usr/lib/python3.14/socket.py:316: ResourceWarning: unclosed <ssl.SSLSocket [closed] fd=8, family=2, type=1, proto=6>
+  if not set(mode) <= {"r", "w", "b"}:
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9c77edd0>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+/usr/lib/python3.14/email/feedparser.py:476: ResourceWarning: unclosed <ssl.SSLSocket [closed] fd=4, family=2, type=1, proto=6>
+  for lineno, line in enumerate(lines):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9df12dd0>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+/usr/lib/python3.14/email/feedparser.py:476: ResourceWarning: unclosed <ssl.SSLSocket [closed] fd=5, family=2, type=1, proto=6>
+  for lineno, line in enumerate(lines):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9df10fd0>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+/usr/lib/python3.14/email/feedparser.py:476: ResourceWarning: unclosed <ssl.SSLSocket [closed] fd=6, family=2, type=1, proto=6>
+  for lineno, line in enumerate(lines):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9df10a00>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+/usr/lib/python3.14/email/feedparser.py:476: ResourceWarning: unclosed <ssl.SSLSocket [closed] fd=8, family=2, type=1, proto=6>
+  for lineno, line in enumerate(lines):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9df116f0>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+/usr/lib/python3.14/email/feedparser.py:476: ResourceWarning: unclosed <ssl.SSLSocket [closed] fd=10, family=2, type=1, proto=6>
+  for lineno, line in enumerate(lines):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9df10c10>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+/usr/lib/python3.14/email/feedparser.py:476: ResourceWarning: unclosed <ssl.SSLSocket [closed] fd=11, family=2, type=1, proto=6>
+  for lineno, line in enumerate(lines):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9df12bf0>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+/usr/lib/python3.14/email/feedparser.py:476: ResourceWarning: unclosed <ssl.SSLSocket [closed] fd=12, family=2, type=1, proto=6>
+  for lineno, line in enumerate(lines):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9df12560>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+/usr/lib/python3.14/email/feedparser.py:476: ResourceWarning: unclosed <ssl.SSLSocket [closed] fd=13, family=2, type=1, proto=6>
+  for lineno, line in enumerate(lines):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9df12440>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+/usr/lib/python3.14/email/feedparser.py:476: ResourceWarning: unclosed <ssl.SSLSocket [closed] fd=14, family=2, type=1, proto=6>
+  for lineno, line in enumerate(lines):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9df13640>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+/usr/lib/python3.14/email/feedparser.py:476: ResourceWarning: unclosed <ssl.SSLSocket [closed] fd=15, family=2, type=1, proto=6>
+  for lineno, line in enumerate(lines):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9e12cdf0>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+/usr/lib/python3.14/email/feedparser.py:476: ResourceWarning: unclosed <ssl.SSLSocket [closed] fd=16, family=2, type=1, proto=6>
+  for lineno, line in enumerate(lines):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9e0f4340>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+/usr/lib/python3.14/email/feedparser.py:476: ResourceWarning: unclosed <ssl.SSLSocket [closed] fd=17, family=2, type=1, proto=6>
+  for lineno, line in enumerate(lines):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9de620e0>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+/usr/lib/python3.14/email/feedparser.py:476: ResourceWarning: unclosed <ssl.SSLSocket [closed] fd=18, family=2, type=1, proto=6>
+  for lineno, line in enumerate(lines):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9de63c10>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+/usr/lib/python3.14/email/feedparser.py:476: ResourceWarning: unclosed <ssl.SSLSocket [closed] fd=19, family=2, type=1, proto=6>
+  for lineno, line in enumerate(lines):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9de63b80>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+/usr/lib/python3.14/email/feedparser.py:476: ResourceWarning: unclosed <ssl.SSLSocket [closed] fd=20, family=2, type=1, proto=6>
+  for lineno, line in enumerate(lines):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9c7323b0>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+/usr/lib/python3.14/email/feedparser.py:476: ResourceWarning: unclosed <ssl.SSLSocket [closed] fd=21, family=2, type=1, proto=6>
+  for lineno, line in enumerate(lines):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9c7301c0>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+/usr/lib/python3.14/email/feedparser.py:476: ResourceWarning: unclosed <ssl.SSLSocket [closed] fd=22, family=2, type=1, proto=6>
+  for lineno, line in enumerate(lines):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9c732200>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+/usr/lib/python3.14/email/feedparser.py:476: ResourceWarning: unclosed <ssl.SSLSocket [closed] fd=23, family=2, type=1, proto=6>
+  for lineno, line in enumerate(lines):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9c732e30>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+/usr/lib/python3.14/email/feedparser.py:476: ResourceWarning: unclosed <ssl.SSLSocket [closed] fd=24, family=2, type=1, proto=6>
+  for lineno, line in enumerate(lines):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9c733130>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+/usr/lib/python3.14/email/feedparser.py:476: ResourceWarning: unclosed <ssl.SSLSocket [closed] fd=25, family=2, type=1, proto=6>
+  for lineno, line in enumerate(lines):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9c730280>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+/usr/lib/python3.14/email/feedparser.py:476: ResourceWarning: unclosed <ssl.SSLSocket [closed] fd=26, family=2, type=1, proto=6>
+  for lineno, line in enumerate(lines):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9c730250>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+/usr/lib/python3.14/email/feedparser.py:476: ResourceWarning: unclosed <ssl.SSLSocket [closed] fd=27, family=2, type=1, proto=6>
+  for lineno, line in enumerate(lines):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9c730af0>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+/usr/lib/python3.14/email/feedparser.py:476: ResourceWarning: unclosed <ssl.SSLSocket [closed] fd=28, family=2, type=1, proto=6>
+  for lineno, line in enumerate(lines):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9c733a90>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+/usr/lib/python3.14/email/feedparser.py:476: ResourceWarning: unclosed <ssl.SSLSocket [closed] fd=29, family=2, type=1, proto=6>
+  for lineno, line in enumerate(lines):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9c7322f0>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+/usr/lib/python3.14/email/feedparser.py:476: ResourceWarning: unclosed <ssl.SSLSocket [closed] fd=30, family=2, type=1, proto=6>
+  for lineno, line in enumerate(lines):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9c75b910>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+/usr/lib/python3.14/email/feedparser.py:476: ResourceWarning: unclosed <ssl.SSLSocket [closed] fd=31, family=2, type=1, proto=6>
+  for lineno, line in enumerate(lines):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9c75b1c0>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+/usr/lib/python3.14/email/feedparser.py:476: ResourceWarning: unclosed <ssl.SSLSocket [closed] fd=32, family=2, type=1, proto=6>
+  for lineno, line in enumerate(lines):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9c75b1f0>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+/usr/lib/python3.14/email/feedparser.py:476: ResourceWarning: unclosed <ssl.SSLSocket [closed] fd=33, family=2, type=1, proto=6>
+  for lineno, line in enumerate(lines):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9c75aef0>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+/usr/lib/python3.14/email/feedparser.py:476: ResourceWarning: unclosed <ssl.SSLSocket [closed] fd=34, family=2, type=1, proto=6>
+  for lineno, line in enumerate(lines):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9c758ac0>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+/usr/lib/python3.14/email/feedparser.py:476: ResourceWarning: unclosed <ssl.SSLSocket [closed] fd=35, family=2, type=1, proto=6>
+  for lineno, line in enumerate(lines):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9c759d80>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+/usr/lib/python3.14/email/feedparser.py:476: ResourceWarning: unclosed <ssl.SSLSocket [closed] fd=36, family=2, type=1, proto=6>
+  for lineno, line in enumerate(lines):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9c716980>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+/usr/lib/python3.14/email/feedparser.py:476: ResourceWarning: unclosed <ssl.SSLSocket [closed] fd=37, family=2, type=1, proto=6>
+  for lineno, line in enumerate(lines):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9c714b50>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+/usr/lib/python3.14/email/feedparser.py:476: ResourceWarning: unclosed <ssl.SSLSocket [closed] fd=38, family=2, type=1, proto=6>
+  for lineno, line in enumerate(lines):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9c716e30>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+/usr/lib/python3.14/email/feedparser.py:476: ResourceWarning: unclosed <ssl.SSLSocket [closed] fd=39, family=2, type=1, proto=6>
+  for lineno, line in enumerate(lines):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9c7178e0>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+/usr/lib/python3.14/email/feedparser.py:476: ResourceWarning: unclosed <ssl.SSLSocket [closed] fd=40, family=2, type=1, proto=6>
+  for lineno, line in enumerate(lines):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9c717b50>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+/usr/lib/python3.14/email/feedparser.py:476: ResourceWarning: unclosed <ssl.SSLSocket [closed] fd=41, family=2, type=1, proto=6>
+  for lineno, line in enumerate(lines):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9c717ac0>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+/usr/lib/python3.14/email/feedparser.py:476: ResourceWarning: unclosed <ssl.SSLSocket [closed] fd=42, family=2, type=1, proto=6>
+  for lineno, line in enumerate(lines):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9c717cd0>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+/usr/lib/python3.14/email/feedparser.py:476: ResourceWarning: unclosed <ssl.SSLSocket [closed] fd=43, family=2, type=1, proto=6>
+  for lineno, line in enumerate(lines):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9c716620>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+/usr/lib/python3.14/email/feedparser.py:476: ResourceWarning: unclosed <ssl.SSLSocket [closed] fd=44, family=2, type=1, proto=6>
+  for lineno, line in enumerate(lines):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9c714fa0>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9de8da20>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+/usr/lib/python3.14/email/_policybase.py:319: ResourceWarning: unclosed <ssl.SSLSocket [closed] fd=4, family=2, type=1, proto=6>
+  value = ''.join((value, *sourcelines[1:])).lstrip(' \t\r\n')
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9c7168f0>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+/usr/lib/python3.14/email/_policybase.py:319: ResourceWarning: unclosed <ssl.SSLSocket [closed] fd=5, family=2, type=1, proto=6>
+  value = ''.join((value, *sourcelines[1:])).lstrip(' \t\r\n')
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9c7159f0>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+/usr/lib/python3.14/email/_policybase.py:319: ResourceWarning: unclosed <ssl.SSLSocket [closed] fd=6, family=2, type=1, proto=6>
+  value = ''.join((value, *sourcelines[1:])).lstrip(' \t\r\n')
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9c717250>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+/usr/lib/python3.14/email/_policybase.py:319: ResourceWarning: unclosed <ssl.SSLSocket [closed] fd=8, family=2, type=1, proto=6>
+  value = ''.join((value, *sourcelines[1:])).lstrip(' \t\r\n')
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9c7169e0>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+/usr/lib/python3.14/email/_policybase.py:319: ResourceWarning: unclosed <ssl.SSLSocket [closed] fd=9, family=2, type=1, proto=6>
+  value = ''.join((value, *sourcelines[1:])).lstrip(' \t\r\n')
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9c715ff0>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+/usr/lib/python3.14/email/_policybase.py:319: ResourceWarning: unclosed <ssl.SSLSocket [closed] fd=10, family=2, type=1, proto=6>
+  value = ''.join((value, *sourcelines[1:])).lstrip(' \t\r\n')
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9c7162c0>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+/usr/lib/python3.14/email/_policybase.py:319: ResourceWarning: unclosed <ssl.SSLSocket [closed] fd=11, family=2, type=1, proto=6>
+  value = ''.join((value, *sourcelines[1:])).lstrip(' \t\r\n')
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9c716890>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+/usr/lib/python3.14/email/_policybase.py:319: ResourceWarning: unclosed <ssl.SSLSocket [closed] fd=12, family=2, type=1, proto=6>
+  value = ''.join((value, *sourcelines[1:])).lstrip(' \t\r\n')
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9c714100>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+/usr/lib/python3.14/email/_policybase.py:319: ResourceWarning: unclosed <ssl.SSLSocket [closed] fd=13, family=2, type=1, proto=6>
+  value = ''.join((value, *sourcelines[1:])).lstrip(' \t\r\n')
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9c731e40>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+/usr/lib/python3.14/email/_policybase.py:319: ResourceWarning: unclosed <ssl.SSLSocket [closed] fd=14, family=2, type=1, proto=6>
+  value = ''.join((value, *sourcelines[1:])).lstrip(' \t\r\n')
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9c733a90>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+/usr/lib/python3.14/email/_policybase.py:319: ResourceWarning: unclosed <ssl.SSLSocket [closed] fd=15, family=2, type=1, proto=6>
+  value = ''.join((value, *sourcelines[1:])).lstrip(' \t\r\n')
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9c730550>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+/usr/lib/python3.14/email/_policybase.py:319: ResourceWarning: unclosed <ssl.SSLSocket [closed] fd=16, family=2, type=1, proto=6>
+  value = ''.join((value, *sourcelines[1:])).lstrip(' \t\r\n')
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9c730100>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+/usr/lib/python3.14/email/_policybase.py:319: ResourceWarning: unclosed <ssl.SSLSocket [closed] fd=17, family=2, type=1, proto=6>
+  value = ''.join((value, *sourcelines[1:])).lstrip(' \t\r\n')
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9c7329e0>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+/usr/lib/python3.14/email/_policybase.py:319: ResourceWarning: unclosed <ssl.SSLSocket [closed] fd=18, family=2, type=1, proto=6>
+  value = ''.join((value, *sourcelines[1:])).lstrip(' \t\r\n')
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9c731750>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+/usr/lib/python3.14/email/_policybase.py:319: ResourceWarning: unclosed <ssl.SSLSocket [closed] fd=19, family=2, type=1, proto=6>
+  value = ''.join((value, *sourcelines[1:])).lstrip(' \t\r\n')
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9de636a0>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+/usr/lib/python3.14/email/_policybase.py:319: ResourceWarning: unclosed <ssl.SSLSocket [closed] fd=20, family=2, type=1, proto=6>
+  value = ''.join((value, *sourcelines[1:])).lstrip(' \t\r\n')
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9e12cd60>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+/usr/lib/python3.14/email/_policybase.py:319: ResourceWarning: unclosed <ssl.SSLSocket [closed] fd=21, family=2, type=1, proto=6>
+  value = ''.join((value, *sourcelines[1:])).lstrip(' \t\r\n')
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9c75b550>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+/usr/lib/python3.14/email/_policybase.py:319: ResourceWarning: unclosed <ssl.SSLSocket [closed] fd=22, family=2, type=1, proto=6>
+  value = ''.join((value, *sourcelines[1:])).lstrip(' \t\r\n')
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9c758760>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+/usr/lib/python3.14/email/_policybase.py:319: ResourceWarning: unclosed <ssl.SSLSocket [closed] fd=23, family=2, type=1, proto=6>
+  value = ''.join((value, *sourcelines[1:])).lstrip(' \t\r\n')
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9c75b460>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+/usr/lib/python3.14/email/_policybase.py:319: ResourceWarning: unclosed <ssl.SSLSocket [closed] fd=24, family=2, type=1, proto=6>
+  value = ''.join((value, *sourcelines[1:])).lstrip(' \t\r\n')
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9c758940>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+/usr/lib/python3.14/email/_policybase.py:319: ResourceWarning: unclosed <ssl.SSLSocket [closed] fd=25, family=2, type=1, proto=6>
+  value = ''.join((value, *sourcelines[1:])).lstrip(' \t\r\n')
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9df12530>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+/usr/lib/python3.14/email/_policybase.py:319: ResourceWarning: unclosed <ssl.SSLSocket [closed] fd=26, family=2, type=1, proto=6>
+  value = ''.join((value, *sourcelines[1:])).lstrip(' \t\r\n')
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9df12560>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+/usr/lib/python3.14/email/_policybase.py:319: ResourceWarning: unclosed <ssl.SSLSocket [closed] fd=27, family=2, type=1, proto=6>
+  value = ''.join((value, *sourcelines[1:])).lstrip(' \t\r\n')
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9df13160>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+/usr/lib/python3.14/email/_policybase.py:319: ResourceWarning: unclosed <ssl.SSLSocket [closed] fd=28, family=2, type=1, proto=6>
+  value = ''.join((value, *sourcelines[1:])).lstrip(' \t\r\n')
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9df10400>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+/usr/lib/python3.14/email/_policybase.py:319: ResourceWarning: unclosed <ssl.SSLSocket [closed] fd=29, family=2, type=1, proto=6>
+  value = ''.join((value, *sourcelines[1:])).lstrip(' \t\r\n')
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9df10e20>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+/usr/lib/python3.14/email/_policybase.py:319: ResourceWarning: unclosed <ssl.SSLSocket [closed] fd=30, family=2, type=1, proto=6>
+  value = ''.join((value, *sourcelines[1:])).lstrip(' \t\r\n')
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9df11300>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+/usr/lib/python3.14/email/_policybase.py:319: ResourceWarning: unclosed <ssl.SSLSocket [closed] fd=31, family=2, type=1, proto=6>
+  value = ''.join((value, *sourcelines[1:])).lstrip(' \t\r\n')
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9df13760>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+/usr/lib/python3.14/email/_policybase.py:319: ResourceWarning: unclosed <ssl.SSLSocket [closed] fd=32, family=2, type=1, proto=6>
+  value = ''.join((value, *sourcelines[1:])).lstrip(' \t\r\n')
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9df11ff0>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+/usr/lib/python3.14/email/_policybase.py:319: ResourceWarning: unclosed <ssl.SSLSocket [closed] fd=33, family=2, type=1, proto=6>
+  value = ''.join((value, *sourcelines[1:])).lstrip(' \t\r\n')
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9df11d80>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+/usr/lib/python3.14/email/_policybase.py:319: ResourceWarning: unclosed <ssl.SSLSocket [closed] fd=34, family=2, type=1, proto=6>
+  value = ''.join((value, *sourcelines[1:])).lstrip(' \t\r\n')
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9de8f280>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+/usr/lib/python3.14/email/_policybase.py:319: ResourceWarning: unclosed <ssl.SSLSocket [closed] fd=35, family=2, type=1, proto=6>
+  value = ''.join((value, *sourcelines[1:])).lstrip(' \t\r\n')
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9de8f9a0>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+/usr/lib/python3.14/email/_policybase.py:319: ResourceWarning: unclosed <ssl.SSLSocket [closed] fd=36, family=2, type=1, proto=6>
+  value = ''.join((value, *sourcelines[1:])).lstrip(' \t\r\n')
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9de8dae0>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+/usr/lib/python3.14/email/_policybase.py:319: ResourceWarning: unclosed <ssl.SSLSocket [closed] fd=37, family=2, type=1, proto=6>
+  value = ''.join((value, *sourcelines[1:])).lstrip(' \t\r\n')
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9de8d150>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+/usr/lib/python3.14/email/_policybase.py:319: ResourceWarning: unclosed <ssl.SSLSocket [closed] fd=38, family=2, type=1, proto=6>
+  value = ''.join((value, *sourcelines[1:])).lstrip(' \t\r\n')
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9de8cd00>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+/usr/lib/python3.14/email/_policybase.py:319: ResourceWarning: unclosed <ssl.SSLSocket [closed] fd=39, family=2, type=1, proto=6>
+  value = ''.join((value, *sourcelines[1:])).lstrip(' \t\r\n')
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9de8e3e0>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+/usr/lib/python3.14/email/_policybase.py:319: ResourceWarning: unclosed <ssl.SSLSocket [closed] fd=40, family=2, type=1, proto=6>
+  value = ''.join((value, *sourcelines[1:])).lstrip(' \t\r\n')
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9de8e740>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+/usr/lib/python3.14/email/_policybase.py:319: ResourceWarning: unclosed <ssl.SSLSocket [closed] fd=41, family=2, type=1, proto=6>
+  value = ''.join((value, *sourcelines[1:])).lstrip(' \t\r\n')
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9de8f880>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+/usr/lib/python3.14/email/_policybase.py:319: ResourceWarning: unclosed <ssl.SSLSocket [closed] fd=42, family=2, type=1, proto=6>
+  value = ''.join((value, *sourcelines[1:])).lstrip(' \t\r\n')
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9de8f0a0>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+/usr/lib/python3.14/email/_policybase.py:319: ResourceWarning: unclosed <ssl.SSLSocket [closed] fd=43, family=2, type=1, proto=6>
+  value = ''.join((value, *sourcelines[1:])).lstrip(' \t\r\n')
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9de8ca00>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+/usr/lib/python3.14/_weakrefset.py:46: ResourceWarning: unclosed <ssl.SSLSocket [closed] fd=4, family=2, type=1, proto=6>
+  self.data.add(ref(item, self._remove))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9df11e10>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+/usr/lib/python3.14/_weakrefset.py:46: ResourceWarning: unclosed <ssl.SSLSocket [closed] fd=5, family=2, type=1, proto=6>
+  self.data.add(ref(item, self._remove))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9df13df0>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+/usr/lib/python3.14/_weakrefset.py:46: ResourceWarning: unclosed <ssl.SSLSocket [closed] fd=6, family=2, type=1, proto=6>
+  self.data.add(ref(item, self._remove))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9df10d30>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+/usr/lib/python3.14/_weakrefset.py:46: ResourceWarning: unclosed <ssl.SSLSocket [closed] fd=8, family=2, type=1, proto=6>
+  self.data.add(ref(item, self._remove))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9c758940>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+/usr/lib/python3.14/_weakrefset.py:46: ResourceWarning: unclosed <ssl.SSLSocket [closed] fd=9, family=2, type=1, proto=6>
+  self.data.add(ref(item, self._remove))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9c7584c0>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+/usr/lib/python3.14/_weakrefset.py:46: ResourceWarning: unclosed <ssl.SSLSocket [closed] fd=10, family=2, type=1, proto=6>
+  self.data.add(ref(item, self._remove))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9c75a950>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+/usr/lib/python3.14/_weakrefset.py:46: ResourceWarning: unclosed <ssl.SSLSocket [closed] fd=11, family=2, type=1, proto=6>
+  self.data.add(ref(item, self._remove))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9c75a7a0>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+/usr/lib/python3.14/_weakrefset.py:46: ResourceWarning: unclosed <ssl.SSLSocket [closed] fd=12, family=2, type=1, proto=6>
+  self.data.add(ref(item, self._remove))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9de636a0>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+/usr/lib/python3.14/_weakrefset.py:46: ResourceWarning: unclosed <ssl.SSLSocket [closed] fd=13, family=2, type=1, proto=6>
+  self.data.add(ref(item, self._remove))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9c733940>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+/usr/lib/python3.14/_weakrefset.py:46: ResourceWarning: unclosed <ssl.SSLSocket [closed] fd=14, family=2, type=1, proto=6>
+  self.data.add(ref(item, self._remove))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9c730580>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+/usr/lib/python3.14/_weakrefset.py:46: ResourceWarning: unclosed <ssl.SSLSocket [closed] fd=15, family=2, type=1, proto=6>
+  self.data.add(ref(item, self._remove))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9c7301c0>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+/usr/lib/python3.14/_weakrefset.py:46: ResourceWarning: unclosed <ssl.SSLSocket [closed] fd=16, family=2, type=1, proto=6>
+  self.data.add(ref(item, self._remove))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9c732c50>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+/usr/lib/python3.14/_weakrefset.py:46: ResourceWarning: unclosed <ssl.SSLSocket [closed] fd=17, family=2, type=1, proto=6>
+  self.data.add(ref(item, self._remove))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9c731630>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+/usr/lib/python3.14/_weakrefset.py:46: ResourceWarning: unclosed <ssl.SSLSocket [closed] fd=18, family=2, type=1, proto=6>
+  self.data.add(ref(item, self._remove))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9c730610>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+/usr/lib/python3.14/_weakrefset.py:46: ResourceWarning: unclosed <ssl.SSLSocket [closed] fd=19, family=2, type=1, proto=6>
+  self.data.add(ref(item, self._remove))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9c7178b0>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+/usr/lib/python3.14/_weakrefset.py:46: ResourceWarning: unclosed <ssl.SSLSocket [closed] fd=20, family=2, type=1, proto=6>
+  self.data.add(ref(item, self._remove))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9c7162c0>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+/usr/lib/python3.14/_weakrefset.py:46: ResourceWarning: unclosed <ssl.SSLSocket [closed] fd=21, family=2, type=1, proto=6>
+  self.data.add(ref(item, self._remove))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9c716950>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+/usr/lib/python3.14/_weakrefset.py:46: ResourceWarning: unclosed <ssl.SSLSocket [closed] fd=22, family=2, type=1, proto=6>
+  self.data.add(ref(item, self._remove))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9c7149d0>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+/usr/lib/python3.14/_weakrefset.py:46: ResourceWarning: unclosed <ssl.SSLSocket [closed] fd=23, family=2, type=1, proto=6>
+  self.data.add(ref(item, self._remove))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9c7165f0>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+/usr/lib/python3.14/_weakrefset.py:46: ResourceWarning: unclosed <ssl.SSLSocket [closed] fd=24, family=2, type=1, proto=6>
+  self.data.add(ref(item, self._remove))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9c716380>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+/usr/lib/python3.14/_weakrefset.py:46: ResourceWarning: unclosed <ssl.SSLSocket [closed] fd=25, family=2, type=1, proto=6>
+  self.data.add(ref(item, self._remove))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9de8c280>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+/usr/lib/python3.14/_weakrefset.py:46: ResourceWarning: unclosed <ssl.SSLSocket [closed] fd=26, family=2, type=1, proto=6>
+  self.data.add(ref(item, self._remove))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9de8d6f0>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+/usr/lib/python3.14/_weakrefset.py:46: ResourceWarning: unclosed <ssl.SSLSocket [closed] fd=27, family=2, type=1, proto=6>
+  self.data.add(ref(item, self._remove))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9de8f190>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+/usr/lib/python3.14/_weakrefset.py:46: ResourceWarning: unclosed <ssl.SSLSocket [closed] fd=28, family=2, type=1, proto=6>
+  self.data.add(ref(item, self._remove))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9de8e020>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+/usr/lib/python3.14/_weakrefset.py:46: ResourceWarning: unclosed <ssl.SSLSocket [closed] fd=29, family=2, type=1, proto=6>
+  self.data.add(ref(item, self._remove))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9de8e200>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+/usr/lib/python3.14/_weakrefset.py:46: ResourceWarning: unclosed <ssl.SSLSocket [closed] fd=30, family=2, type=1, proto=6>
+  self.data.add(ref(item, self._remove))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9de8ca60>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+/usr/lib/python3.14/_weakrefset.py:46: ResourceWarning: unclosed <ssl.SSLSocket [closed] fd=31, family=2, type=1, proto=6>
+  self.data.add(ref(item, self._remove))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9de8e4a0>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+/usr/lib/python3.14/_weakrefset.py:46: ResourceWarning: unclosed <ssl.SSLSocket [closed] fd=32, family=2, type=1, proto=6>
+  self.data.add(ref(item, self._remove))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9de8dea0>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+/usr/lib/python3.14/_weakrefset.py:46: ResourceWarning: unclosed <ssl.SSLSocket [closed] fd=33, family=2, type=1, proto=6>
+  self.data.add(ref(item, self._remove))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9de8ff70>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+/usr/lib/python3.14/_weakrefset.py:46: ResourceWarning: unclosed <ssl.SSLSocket [closed] fd=34, family=2, type=1, proto=6>
+  self.data.add(ref(item, self._remove))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9de8ec50>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+/usr/lib/python3.14/_weakrefset.py:46: ResourceWarning: unclosed <ssl.SSLSocket [closed] fd=35, family=2, type=1, proto=6>
+  self.data.add(ref(item, self._remove))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9c77dcc0>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+/usr/lib/python3.14/_weakrefset.py:46: ResourceWarning: unclosed <ssl.SSLSocket [closed] fd=36, family=2, type=1, proto=6>
+  self.data.add(ref(item, self._remove))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9c77d2a0>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+/usr/lib/python3.14/_weakrefset.py:46: ResourceWarning: unclosed <ssl.SSLSocket [closed] fd=37, family=2, type=1, proto=6>
+  self.data.add(ref(item, self._remove))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9c77eaa0>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+/usr/lib/python3.14/_weakrefset.py:46: ResourceWarning: unclosed <ssl.SSLSocket [closed] fd=38, family=2, type=1, proto=6>
+  self.data.add(ref(item, self._remove))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9c77c1f0>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+/usr/lib/python3.14/_weakrefset.py:46: ResourceWarning: unclosed <ssl.SSLSocket [closed] fd=39, family=2, type=1, proto=6>
+  self.data.add(ref(item, self._remove))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9c77c5e0>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+/usr/lib/python3.14/email/parser.py:49: ResourceWarning: unclosed <ssl.SSLSocket [closed] fd=4, family=2, type=1, proto=6>
+  feedparser = FeedParser(self._class, policy=self.policy)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9e61c9d0>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+/usr/lib/python3.14/email/parser.py:49: ResourceWarning: unclosed <ssl.SSLSocket [closed] fd=5, family=2, type=1, proto=6>
+  feedparser = FeedParser(self._class, policy=self.policy)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9c7165f0>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+/usr/lib/python3.14/email/parser.py:49: ResourceWarning: unclosed <ssl.SSLSocket [closed] fd=6, family=2, type=1, proto=6>
+  feedparser = FeedParser(self._class, policy=self.policy)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9c715150>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+/usr/lib/python3.14/email/parser.py:49: ResourceWarning: unclosed <ssl.SSLSocket [closed] fd=8, family=2, type=1, proto=6>
+  feedparser = FeedParser(self._class, policy=self.policy)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9c716230>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+/usr/lib/python3.14/email/parser.py:49: ResourceWarning: unclosed <ssl.SSLSocket [closed] fd=9, family=2, type=1, proto=6>
+  feedparser = FeedParser(self._class, policy=self.policy)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9c7169e0>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+/usr/lib/python3.14/email/parser.py:49: ResourceWarning: unclosed <ssl.SSLSocket [closed] fd=10, family=2, type=1, proto=6>
+  feedparser = FeedParser(self._class, policy=self.policy)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9c717700>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+/usr/lib/python3.14/email/parser.py:49: ResourceWarning: unclosed <ssl.SSLSocket [closed] fd=11, family=2, type=1, proto=6>
+  feedparser = FeedParser(self._class, policy=self.policy)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9de636a0>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+/usr/lib/python3.14/email/parser.py:49: ResourceWarning: unclosed <ssl.SSLSocket [closed] fd=12, family=2, type=1, proto=6>
+  feedparser = FeedParser(self._class, policy=self.policy)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9de63790>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+/usr/lib/python3.14/email/parser.py:49: ResourceWarning: unclosed <ssl.SSLSocket [closed] fd=13, family=2, type=1, proto=6>
+  feedparser = FeedParser(self._class, policy=self.policy)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9c733100>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+/usr/lib/python3.14/email/parser.py:49: ResourceWarning: unclosed <ssl.SSLSocket [closed] fd=14, family=2, type=1, proto=6>
+  feedparser = FeedParser(self._class, policy=self.policy)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9c732170>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+/usr/lib/python3.14/email/parser.py:49: ResourceWarning: unclosed <ssl.SSLSocket [closed] fd=15, family=2, type=1, proto=6>
+  feedparser = FeedParser(self._class, policy=self.policy)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9c730100>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+/usr/lib/python3.14/email/parser.py:49: ResourceWarning: unclosed <ssl.SSLSocket [closed] fd=16, family=2, type=1, proto=6>
+  feedparser = FeedParser(self._class, policy=self.policy)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9c733460>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+/usr/lib/python3.14/email/parser.py:49: ResourceWarning: unclosed <ssl.SSLSocket [closed] fd=17, family=2, type=1, proto=6>
+  feedparser = FeedParser(self._class, policy=self.policy)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9c732bc0>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+/usr/lib/python3.14/email/parser.py:49: ResourceWarning: unclosed <ssl.SSLSocket [closed] fd=18, family=2, type=1, proto=6>
+  feedparser = FeedParser(self._class, policy=self.policy)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9c759c30>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+/usr/lib/python3.14/email/parser.py:49: ResourceWarning: unclosed <ssl.SSLSocket [closed] fd=19, family=2, type=1, proto=6>
+  feedparser = FeedParser(self._class, policy=self.policy)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9c75b5e0>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+/usr/lib/python3.14/email/parser.py:49: ResourceWarning: unclosed <ssl.SSLSocket [closed] fd=20, family=2, type=1, proto=6>
+  feedparser = FeedParser(self._class, policy=self.policy)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9c758d60>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+/usr/lib/python3.14/email/parser.py:49: ResourceWarning: unclosed <ssl.SSLSocket [closed] fd=21, family=2, type=1, proto=6>
+  feedparser = FeedParser(self._class, policy=self.policy)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9c758700>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+/usr/lib/python3.14/email/parser.py:49: ResourceWarning: unclosed <ssl.SSLSocket [closed] fd=22, family=2, type=1, proto=6>
+  feedparser = FeedParser(self._class, policy=self.policy)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9de8d720>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+/usr/lib/python3.14/email/parser.py:49: ResourceWarning: unclosed <ssl.SSLSocket [closed] fd=23, family=2, type=1, proto=6>
+  feedparser = FeedParser(self._class, policy=self.policy)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9de8ed70>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+/usr/lib/python3.14/email/parser.py:49: ResourceWarning: unclosed <ssl.SSLSocket [closed] fd=24, family=2, type=1, proto=6>
+  feedparser = FeedParser(self._class, policy=self.policy)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9de8f970>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+/usr/lib/python3.14/email/parser.py:49: ResourceWarning: unclosed <ssl.SSLSocket [closed] fd=25, family=2, type=1, proto=6>
+  feedparser = FeedParser(self._class, policy=self.policy)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9de8c550>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+/usr/lib/python3.14/email/parser.py:49: ResourceWarning: unclosed <ssl.SSLSocket [closed] fd=26, family=2, type=1, proto=6>
+  feedparser = FeedParser(self._class, policy=self.policy)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9de8e020>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+/usr/lib/python3.14/email/parser.py:49: ResourceWarning: unclosed <ssl.SSLSocket [closed] fd=27, family=2, type=1, proto=6>
+  feedparser = FeedParser(self._class, policy=self.policy)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9de8cb50>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+/usr/lib/python3.14/email/parser.py:49: ResourceWarning: unclosed <ssl.SSLSocket [closed] fd=28, family=2, type=1, proto=6>
+  feedparser = FeedParser(self._class, policy=self.policy)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9de8f700>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+/usr/lib/python3.14/email/parser.py:49: ResourceWarning: unclosed <ssl.SSLSocket [closed] fd=29, family=2, type=1, proto=6>
+  feedparser = FeedParser(self._class, policy=self.policy)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9de8e1a0>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+/usr/lib/python3.14/email/parser.py:49: ResourceWarning: unclosed <ssl.SSLSocket [closed] fd=30, family=2, type=1, proto=6>
+  feedparser = FeedParser(self._class, policy=self.policy)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9df12920>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+/usr/lib/python3.14/email/parser.py:49: ResourceWarning: unclosed <ssl.SSLSocket [closed] fd=31, family=2, type=1, proto=6>
+  feedparser = FeedParser(self._class, policy=self.policy)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9df12a40>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+/usr/lib/python3.14/email/parser.py:49: ResourceWarning: unclosed <ssl.SSLSocket [closed] fd=32, family=2, type=1, proto=6>
+  feedparser = FeedParser(self._class, policy=self.policy)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9df12a70>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+/usr/lib/python3.14/email/parser.py:49: ResourceWarning: unclosed <ssl.SSLSocket [closed] fd=33, family=2, type=1, proto=6>
+  feedparser = FeedParser(self._class, policy=self.policy)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9df10640>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+/usr/lib/python3.14/email/parser.py:49: ResourceWarning: unclosed <ssl.SSLSocket [closed] fd=34, family=2, type=1, proto=6>
+  feedparser = FeedParser(self._class, policy=self.policy)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9df10580>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+/usr/lib/python3.14/email/parser.py:49: ResourceWarning: unclosed <ssl.SSLSocket [closed] fd=35, family=2, type=1, proto=6>
+  feedparser = FeedParser(self._class, policy=self.policy)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9c77c970>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+/usr/lib/python3.14/email/parser.py:49: ResourceWarning: unclosed <ssl.SSLSocket [closed] fd=36, family=2, type=1, proto=6>
+  feedparser = FeedParser(self._class, policy=self.policy)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9c77d6c0>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+/usr/lib/python3.14/email/parser.py:49: ResourceWarning: unclosed <ssl.SSLSocket [closed] fd=37, family=2, type=1, proto=6>
+  feedparser = FeedParser(self._class, policy=self.policy)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9c77c100>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+/usr/lib/python3.14/email/parser.py:49: ResourceWarning: unclosed <ssl.SSLSocket [closed] fd=38, family=2, type=1, proto=6>
+  feedparser = FeedParser(self._class, policy=self.policy)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9c77f010>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+/usr/lib/python3.14/email/parser.py:49: ResourceWarning: unclosed <ssl.SSLSocket [closed] fd=39, family=2, type=1, proto=6>
+  feedparser = FeedParser(self._class, policy=self.policy)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9c77c910>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+/usr/lib/python3.14/email/parser.py:49: ResourceWarning: unclosed <ssl.SSLSocket [closed] fd=41, family=2, type=1, proto=6>
+  feedparser = FeedParser(self._class, policy=self.policy)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9c77dfc0>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+/usr/lib/python3.14/email/parser.py:49: ResourceWarning: unclosed <ssl.SSLSocket [closed] fd=42, family=2, type=1, proto=6>
+  feedparser = FeedParser(self._class, policy=self.policy)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9c77eda0>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+/usr/lib/python3.14/email/parser.py:49: ResourceWarning: unclosed <ssl.SSLSocket [closed] fd=43, family=2, type=1, proto=6>
+  feedparser = FeedParser(self._class, policy=self.policy)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9c738820>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+/usr/lib/python3.14/email/parser.py:49: ResourceWarning: unclosed <ssl.SSLSocket [closed] fd=44, family=2, type=1, proto=6>
+  feedparser = FeedParser(self._class, policy=self.policy)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9dedbee0>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9df12bc0>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9df10580>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9df11ea0>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9df12ec0>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9df10b80>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9c75a500>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9c759c90>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9c758760>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9c77dc00>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9c77c040>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9c77c100>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9c77ead0>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9c7303a0>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9c733a90>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9de63b50>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9de8d900>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9de8ee60>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9de8c310>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9de8f4f0>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9de8ff10>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9de8c880>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9de8e200>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9c715f30>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9c715ed0>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9c715cc0>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9c7146d0>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9c716620>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9c714d30>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9dedbfd0>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9deda350>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9deda830>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9dedab00>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9ded8bb0>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9dedbc10>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9deda1a0>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9ded9c90>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9dedbeb0>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9ded8160>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9dedac50>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+/usr/lib/python3.14/email/message.py:156: ResourceWarning: unclosed <ssl.SSLSocket [closed] fd=4, family=2, type=1, proto=6>
+  def __init__(self, policy=compat32):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9de8d7b0>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+/usr/lib/python3.14/email/message.py:156: ResourceWarning: unclosed <ssl.SSLSocket [closed] fd=5, family=2, type=1, proto=6>
+  def __init__(self, policy=compat32):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9de8c250>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+/usr/lib/python3.14/email/message.py:156: ResourceWarning: unclosed <ssl.SSLSocket [closed] fd=6, family=2, type=1, proto=6>
+  def __init__(self, policy=compat32):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9de8e950>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+/usr/lib/python3.14/email/message.py:156: ResourceWarning: unclosed <ssl.SSLSocket [closed] fd=8, family=2, type=1, proto=6>
+  def __init__(self, policy=compat32):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9de63b80>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+/usr/lib/python3.14/email/message.py:156: ResourceWarning: unclosed <ssl.SSLSocket [closed] fd=9, family=2, type=1, proto=6>
+  def __init__(self, policy=compat32):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9c733a90>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+/usr/lib/python3.14/email/message.py:156: ResourceWarning: unclosed <ssl.SSLSocket [closed] fd=10, family=2, type=1, proto=6>
+  def __init__(self, policy=compat32):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9c77ccd0>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+/usr/lib/python3.14/email/message.py:156: ResourceWarning: unclosed <ssl.SSLSocket [closed] fd=11, family=2, type=1, proto=6>
+  def __init__(self, policy=compat32):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9c77c370>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+/usr/lib/python3.14/email/message.py:156: ResourceWarning: unclosed <ssl.SSLSocket [closed] fd=12, family=2, type=1, proto=6>
+  def __init__(self, policy=compat32):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9c77c6d0>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+/usr/lib/python3.14/email/message.py:156: ResourceWarning: unclosed <ssl.SSLSocket [closed] fd=13, family=2, type=1, proto=6>
+  def __init__(self, policy=compat32):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9c77de70>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+/usr/lib/python3.14/email/message.py:156: ResourceWarning: unclosed <ssl.SSLSocket [closed] fd=14, family=2, type=1, proto=6>
+  def __init__(self, policy=compat32):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9c77ff40>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+/usr/lib/python3.14/email/message.py:156: ResourceWarning: unclosed <ssl.SSLSocket [closed] fd=15, family=2, type=1, proto=6>
+  def __init__(self, policy=compat32):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9c717e20>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+/usr/lib/python3.14/email/message.py:156: ResourceWarning: unclosed <ssl.SSLSocket [closed] fd=16, family=2, type=1, proto=6>
+  def __init__(self, policy=compat32):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9c715780>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+/usr/lib/python3.14/email/message.py:156: ResourceWarning: unclosed <ssl.SSLSocket [closed] fd=17, family=2, type=1, proto=6>
+  def __init__(self, policy=compat32):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9c714a30>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+/usr/lib/python3.14/email/message.py:156: ResourceWarning: unclosed <ssl.SSLSocket [closed] fd=18, family=2, type=1, proto=6>
+  def __init__(self, policy=compat32):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9c714400>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+/usr/lib/python3.14/email/message.py:156: ResourceWarning: unclosed <ssl.SSLSocket [closed] fd=19, family=2, type=1, proto=6>
+  def __init__(self, policy=compat32):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9c738910>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+/usr/lib/python3.14/email/message.py:156: ResourceWarning: unclosed <ssl.SSLSocket [closed] fd=20, family=2, type=1, proto=6>
+  def __init__(self, policy=compat32):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9c7593f0>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+/usr/lib/python3.14/email/message.py:156: ResourceWarning: unclosed <ssl.SSLSocket [closed] fd=21, family=2, type=1, proto=6>
+  def __init__(self, policy=compat32):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9c75a290>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+/usr/lib/python3.14/email/message.py:156: ResourceWarning: unclosed <ssl.SSLSocket [closed] fd=22, family=2, type=1, proto=6>
+  def __init__(self, policy=compat32):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9df10b80>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+/usr/lib/python3.14/email/message.py:156: ResourceWarning: unclosed <ssl.SSLSocket [closed] fd=23, family=2, type=1, proto=6>
+  def __init__(self, policy=compat32):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9df11cc0>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+/usr/lib/python3.14/email/message.py:156: ResourceWarning: unclosed <ssl.SSLSocket [closed] fd=24, family=2, type=1, proto=6>
+  def __init__(self, policy=compat32):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9df11ff0>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+/usr/lib/python3.14/email/message.py:156: ResourceWarning: unclosed <ssl.SSLSocket [closed] fd=25, family=2, type=1, proto=6>
+  def __init__(self, policy=compat32):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9dedb0a0>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+/usr/lib/python3.14/email/message.py:156: ResourceWarning: unclosed <ssl.SSLSocket [closed] fd=26, family=2, type=1, proto=6>
+  def __init__(self, policy=compat32):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9ded93c0>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+/usr/lib/python3.14/email/message.py:156: ResourceWarning: unclosed <ssl.SSLSocket [closed] fd=27, family=2, type=1, proto=6>
+  def __init__(self, policy=compat32):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9dedab90>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+/usr/lib/python3.14/email/message.py:156: ResourceWarning: unclosed <ssl.SSLSocket [closed] fd=28, family=2, type=1, proto=6>
+  def __init__(self, policy=compat32):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9dedbe80>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+/usr/lib/python3.14/email/message.py:156: ResourceWarning: unclosed <ssl.SSLSocket [closed] fd=29, family=2, type=1, proto=6>
+  def __init__(self, policy=compat32):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9dedbaf0>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+/usr/lib/python3.14/email/message.py:156: ResourceWarning: unclosed <ssl.SSLSocket [closed] fd=30, family=2, type=1, proto=6>
+  def __init__(self, policy=compat32):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9deda020>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+/usr/lib/python3.14/email/message.py:156: ResourceWarning: unclosed <ssl.SSLSocket [closed] fd=31, family=2, type=1, proto=6>
+  def __init__(self, policy=compat32):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9deda3e0>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+/usr/lib/python3.14/email/message.py:156: ResourceWarning: unclosed <ssl.SSLSocket [closed] fd=32, family=2, type=1, proto=6>
+  def __init__(self, policy=compat32):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9dedad40>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+/usr/lib/python3.14/email/message.py:156: ResourceWarning: unclosed <ssl.SSLSocket [closed] fd=33, family=2, type=1, proto=6>
+  def __init__(self, policy=compat32):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9ded83a0>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+/usr/lib/python3.14/email/message.py:156: ResourceWarning: unclosed <ssl.SSLSocket [closed] fd=34, family=2, type=1, proto=6>
+  def __init__(self, policy=compat32):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9ded9660>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+/usr/lib/python3.14/email/message.py:156: ResourceWarning: unclosed <ssl.SSLSocket [closed] fd=35, family=2, type=1, proto=6>
+  def __init__(self, policy=compat32):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Exception ignored while finalizing file <http.client.HTTPResponse object at 0x781d9dedbb80>:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/client.py", line 437, in close
+    super().close() # set "closed" flag
+  File "/usr/lib/python3.14/http/client.py", line 450, in flush
+    self.fp.flush()
+ValueError: I/O operation on closed file.
+ok
+test_PYCMP_003_direct_spec_decoders_and_unit_parsers_return_typed_errors (tests.review_fault_matrix.ExceptionMatrix.test_PYCMP_003_direct_spec_decoders_and_unit_parsers_return_typed_errors) ... ok
+test_PYCMP_003_rejects_50_invalid_spec_constructions (tests.review_fault_matrix.ExceptionMatrix.test_PYCMP_003_rejects_50_invalid_spec_constructions) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 36.744s
+
+OK
+elapsed_s=36.87

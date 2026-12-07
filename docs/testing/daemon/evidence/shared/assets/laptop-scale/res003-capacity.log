@@ -1,0 +1,17 @@
+start=2026-12-07T08:35:25Z cap_s=180 test=fresh_machines_publish_and_enforce_host_capacity
+669c174424fdc2ed1427de8401cc6f6f328097f634e55daa0c08d9b8b18c9d4d  /home/dev/.cache/nabedra-pr1-target/debug/deps/review_ops_contracts-38215aab47d1d627
+
+running 1 test
+test fresh_machines_publish_and_enforce_host_capacity ... RES-003 machine=0000000000000001 capacity_disk_bytes=12600668160 allocatable_disk_bytes=11340601344
+RES-003 machine=0000000000000002 capacity_disk_bytes=12600668160 allocatable_disk_bytes=11340601344
+RES-003 machine=0000000000000003 capacity_disk_bytes=12600668160 allocatable_disk_bytes=11340601344
+RES-003 exact_cpu_fill_ready=true one_extra_pending=true revision=1
+RES-003 exact_memory_fill_ready=true one_extra_pending=true revision=5
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 9.40s
+
+real 9.42
+user 1.23
+sys 0.56
+end=2026-12-07T08:35:34Z exit=0

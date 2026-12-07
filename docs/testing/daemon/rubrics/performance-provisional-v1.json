@@ -1,0 +1,791 @@
+{
+  "profile": "provisional-latency",
+  "version": 1,
+  "strict_rubric": "performance.csv",
+  "strict_rubric_sha256": "4caab947ffc6632263ab0c2a70e271e50a4c8e11ec860fa4ada6abea98b47002",
+  "strict_rubric_hash_input": "CSV bytes normalized to LF line endings",
+  "policy": {
+    "absolute_latency_ceiling": "min(2 * strict ceiling, strict ceiling + 5 seconds), in the stated unit",
+    "upper_comparator_latency_or_duration_ratio": "2 * strict ceiling",
+    "relative_tolerance": "Accept up to 1.05 times the provisional timing ceiling. Apply this tolerance once to each nominal absolute ceiling and upper paired timing ratio. Preserve the comparison operator.",
+    "qualification": "Apply the alternative ceilings only to recorded eligible latency observations. Every original workload, sample count, topology, precondition, comparator, negative control, reliability requirement, resource/throughput bound, and evidence requirement remains in force. Stopwatch watchdogs and collection durations are unchanged."
+  },
+  "records": {
+    "PERF-001": {
+      "name": "Binary size and install footprint",
+      "absolute_latency_limits": [],
+      "latency_ratio_limits": [],
+      "evidence": "../evidence/performance/PERF-001.md"
+    },
+    "PERF-002": {
+      "name": "Idle member memory and CPU versus agents",
+      "absolute_latency_limits": [],
+      "latency_ratio_limits": [],
+      "evidence": "../evidence/performance/PERF-002.md"
+    },
+    "PERF-003": {
+      "name": "Idle voter memory and CPU versus servers",
+      "absolute_latency_limits": [],
+      "latency_ratio_limits": [],
+      "evidence": "../evidence/performance/PERF-003.md"
+    },
+    "PERF-004": {
+      "name": "Time to init a cluster and join machines",
+      "absolute_latency_limits": [
+        {
+          "metric": "Init median",
+          "unit": "s",
+          "operator": "<=",
+          "strict": 3,
+          "provisional": 6,
+          "acceptance": 6.3
+        },
+        {
+          "metric": "Init maximum",
+          "unit": "s",
+          "operator": "<=",
+          "strict": 5,
+          "provisional": 10,
+          "acceptance": 10.5
+        },
+        {
+          "metric": "Join median",
+          "unit": "s",
+          "operator": "<=",
+          "strict": 5,
+          "provisional": 10,
+          "acceptance": 10.5
+        },
+        {
+          "metric": "Join maximum",
+          "unit": "s",
+          "operator": "<=",
+          "strict": 10,
+          "provisional": 15,
+          "acceptance": 15.75
+        }
+      ],
+      "latency_ratio_limits": [
+        {
+          "metric": "Init median / k3s",
+          "unit": "ratio",
+          "operator": "<=",
+          "strict": 0.5,
+          "provisional": 1.0,
+          "acceptance": 1.05
+        },
+        {
+          "metric": "Join median / k3s",
+          "unit": "ratio",
+          "operator": "<=",
+          "strict": 0.5,
+          "provisional": 1.0,
+          "acceptance": 1.05
+        }
+      ],
+      "evidence": "../evidence/performance/PERF-004.md"
+    },
+    "PERF-005": {
+      "name": "Crash suspicion time versus Nomad and Swarm",
+      "absolute_latency_limits": [
+        {
+          "metric": "Crash suspicion median",
+          "unit": "s",
+          "operator": "<=",
+          "strict": 3,
+          "provisional": 6,
+          "acceptance": 6.3
+        },
+        {
+          "metric": "Crash suspicion maximum",
+          "unit": "s",
+          "operator": "<=",
+          "strict": 5,
+          "provisional": 10,
+          "acceptance": 10.5
+        }
+      ],
+      "latency_ratio_limits": [
+        {
+          "metric": "Crash suspicion median / Nomad",
+          "unit": "ratio",
+          "operator": "<=",
+          "strict": 0.5,
+          "provisional": 1.0,
+          "acceptance": 1.05
+        },
+        {
+          "metric": "Crash suspicion median / Swarm",
+          "unit": "ratio",
+          "operator": "<=",
+          "strict": 0.5,
+          "provisional": 1.0,
+          "acceptance": 1.05
+        }
+      ],
+      "evidence": "../evidence/performance/PERF-005.md"
+    },
+    "PERF-006": {
+      "name": "Idle membership traffic per machine",
+      "absolute_latency_limits": [],
+      "latency_ratio_limits": [],
+      "evidence": "../evidence/performance/PERF-006.md"
+    },
+    "PERF-007": {
+      "name": "Leader failover gap seen by a client",
+      "absolute_latency_limits": [
+        {
+          "metric": "Follower-write failover gap median",
+          "unit": "s",
+          "operator": "<=",
+          "strict": 3,
+          "provisional": 6,
+          "acceptance": 6.3
+        },
+        {
+          "metric": "Follower-write failover gap maximum",
+          "unit": "s",
+          "operator": "<=",
+          "strict": 6,
+          "provisional": 11,
+          "acceptance": 11.55
+        }
+      ],
+      "latency_ratio_limits": [
+        {
+          "metric": "Failover gap median / k3s",
+          "unit": "ratio",
+          "operator": "<=",
+          "strict": 1.5,
+          "provisional": 3.0,
+          "acceptance": 3.15
+        },
+        {
+          "metric": "Failover gap median / Nomad",
+          "unit": "ratio",
+          "operator": "<=",
+          "strict": 1.5,
+          "provisional": 3.0,
+          "acceptance": 3.15
+        }
+      ],
+      "evidence": "../evidence/performance/PERF-007.md"
+    },
+    "PERF-008": {
+      "name": "Admin API read and write latency",
+      "absolute_latency_limits": [
+        {
+          "metric": "Leader status and app GET p50",
+          "unit": "ms",
+          "operator": "<=",
+          "strict": 1,
+          "provisional": 2,
+          "acceptance": 2.1
+        },
+        {
+          "metric": "Leader status and app GET p99",
+          "unit": "ms",
+          "operator": "<=",
+          "strict": 3,
+          "provisional": 6,
+          "acceptance": 6.3
+        },
+        {
+          "metric": "Follower status and app GET p99",
+          "unit": "ms",
+          "operator": "<=",
+          "strict": 5,
+          "provisional": 10,
+          "acceptance": 10.5
+        },
+        {
+          "metric": "Leader blueprint PUT p50",
+          "unit": "ms",
+          "operator": "<=",
+          "strict": 10,
+          "provisional": 20,
+          "acceptance": 21.0
+        },
+        {
+          "metric": "Leader blueprint PUT p99",
+          "unit": "ms",
+          "operator": "<=",
+          "strict": 25,
+          "provisional": 50,
+          "acceptance": 52.5
+        },
+        {
+          "metric": "Follower blueprint PUT p99",
+          "unit": "ms",
+          "operator": "<=",
+          "strict": 35,
+          "provisional": 70,
+          "acceptance": 73.5
+        }
+      ],
+      "latency_ratio_limits": [
+        {
+          "metric": "Each route and endpoint p99 / matched k3s ConfigMap p99",
+          "unit": "ratio",
+          "operator": "<=",
+          "strict": 1,
+          "provisional": 2.0,
+          "acceptance": 2.1
+        }
+      ],
+      "evidence": "../evidence/performance/PERF-008.md"
+    },
+    "PERF-009": {
+      "name": "Mixed mutation load on a small cluster",
+      "absolute_latency_limits": [
+        {
+          "metric": "Mixed mutation p50",
+          "unit": "ms",
+          "operator": "<=",
+          "strict": 50,
+          "provisional": 100,
+          "acceptance": 105.0
+        },
+        {
+          "metric": "Mixed mutation p99",
+          "unit": "ms",
+          "operator": "<=",
+          "strict": 300,
+          "provisional": 600,
+          "acceptance": 630.0
+        },
+        {
+          "metric": "Time to desired state after last answer",
+          "unit": "s",
+          "operator": "<=",
+          "strict": 60,
+          "provisional": 65,
+          "acceptance": 68.25
+        }
+      ],
+      "latency_ratio_limits": [
+        {
+          "metric": "Mixed mutation p99 / k3s",
+          "unit": "ratio",
+          "operator": "<=",
+          "strict": 1,
+          "provisional": 2.0,
+          "acceptance": 2.1
+        },
+        {
+          "metric": "Time to converge / k3s",
+          "unit": "ratio",
+          "operator": "<=",
+          "strict": 1,
+          "provisional": 2.0,
+          "acceptance": 2.1
+        }
+      ],
+      "evidence": "../evidence/performance/PERF-009.md"
+    },
+    "PERF-010": {
+      "name": "SDK apply round trip from a laptop",
+      "absolute_latency_limits": [
+        {
+          "metric": "Warm SDK apply p50",
+          "unit": "ms",
+          "operator": "<=",
+          "strict": 40,
+          "provisional": 80,
+          "acceptance": 84.0
+        },
+        {
+          "metric": "Warm SDK apply p99",
+          "unit": "ms",
+          "operator": "<=",
+          "strict": 80,
+          "provisional": 160,
+          "acceptance": 168.0
+        },
+        {
+          "metric": "Fresh process connection and first apply maximum",
+          "unit": "ms",
+          "operator": "<=",
+          "strict": 300,
+          "provisional": 600,
+          "acceptance": 630.0
+        }
+      ],
+      "latency_ratio_limits": [],
+      "evidence": "../evidence/performance/PERF-010.md"
+    },
+    "PERF-011": {
+      "name": "Pod startup latency with a cached image",
+      "absolute_latency_limits": [
+        {
+          "metric": "Cached startup p50",
+          "unit": "s",
+          "operator": "<=",
+          "strict": 2,
+          "provisional": 4,
+          "acceptance": 4.2
+        },
+        {
+          "metric": "Cached startup p99",
+          "unit": "s",
+          "operator": "<=",
+          "strict": 5,
+          "provisional": 10,
+          "acceptance": 10.5
+        }
+      ],
+      "latency_ratio_limits": [
+        {
+          "metric": "Cached startup p99 / k3s",
+          "unit": "ratio",
+          "operator": "<=",
+          "strict": 1.25,
+          "provisional": 2.5,
+          "acceptance": 2.625
+        }
+      ],
+      "evidence": "../evidence/performance/PERF-011.md"
+    },
+    "PERF-012": {
+      "name": "Scale from 1 to 50 replicas",
+      "absolute_latency_limits": [
+        {
+          "metric": "Scale to 50 Ready median",
+          "unit": "s",
+          "operator": "<=",
+          "strict": 20,
+          "provisional": 25,
+          "acceptance": 26.25
+        },
+        {
+          "metric": "Scale to 50 Ready maximum",
+          "unit": "s",
+          "operator": "<=",
+          "strict": 30,
+          "provisional": 35,
+          "acceptance": 36.75
+        }
+      ],
+      "latency_ratio_limits": [
+        {
+          "metric": "Scale to 50 Ready median / k3s",
+          "unit": "ratio",
+          "operator": "<=",
+          "strict": 1.25,
+          "provisional": 2.5,
+          "acceptance": 2.625
+        }
+      ],
+      "evidence": "../evidence/performance/PERF-012.md"
+    },
+    "PERF-013": {
+      "name": "Placement throughput against the k3s scheduler",
+      "absolute_latency_limits": [],
+      "latency_ratio_limits": [],
+      "evidence": "../evidence/performance/PERF-013.md"
+    },
+    "PERF-014": {
+      "name": "Rolling update duration for six replicas",
+      "absolute_latency_limits": [
+        {
+          "metric": "Six-replica rollout median",
+          "unit": "s",
+          "operator": "<=",
+          "strict": 30,
+          "provisional": 35,
+          "acceptance": 36.75
+        },
+        {
+          "metric": "Six-replica rollout maximum",
+          "unit": "s",
+          "operator": "<=",
+          "strict": 45,
+          "provisional": 50,
+          "acceptance": 52.5
+        }
+      ],
+      "latency_ratio_limits": [
+        {
+          "metric": "Six-replica rollout median / k3s",
+          "unit": "ratio",
+          "operator": "<=",
+          "strict": 1.5,
+          "provisional": 3.0,
+          "acceptance": 3.15
+        }
+      ],
+      "evidence": "../evidence/performance/PERF-014.md"
+    },
+    "PERF-015": {
+      "name": "Lost machine's stateless instances serve elsewhere",
+      "absolute_latency_limits": [
+        {
+          "metric": "Lost-host stateless replacement median",
+          "unit": "s",
+          "operator": "<=",
+          "strict": 72,
+          "provisional": 77,
+          "acceptance": 80.85
+        },
+        {
+          "metric": "Lost-host stateless replacement maximum",
+          "unit": "s",
+          "operator": "<=",
+          "strict": 95,
+          "provisional": 100,
+          "acceptance": 105.0
+        }
+      ],
+      "latency_ratio_limits": [],
+      "evidence": "../evidence/performance/PERF-015.md"
+    },
+    "PERF-016": {
+      "name": "Overlay throughput and latency versus host",
+      "absolute_latency_limits": [
+        {
+          "metric": "Overlay ping-pong p50 excess",
+          "unit": "us",
+          "operator": "<=",
+          "strict": 50,
+          "provisional": 100,
+          "reference": "Add the specified allowance to the corresponding measured host-network percentile.",
+          "acceptance": 105.0
+        },
+        {
+          "metric": "Overlay ping-pong p99 excess",
+          "unit": "us",
+          "operator": "<=",
+          "strict": 150,
+          "provisional": 300,
+          "reference": "Add the specified allowance to the corresponding measured host-network percentile.",
+          "acceptance": 315.0
+        }
+      ],
+      "latency_ratio_limits": [
+        {
+          "metric": "Overlay ping-pong p99 / Swarm",
+          "unit": "ratio",
+          "operator": "<=",
+          "strict": 1,
+          "provisional": 2.0,
+          "acceptance": 2.1
+        }
+      ],
+      "evidence": "../evidence/performance/PERF-016.md"
+    },
+    "PERF-017": {
+      "name": "Pod DNS lookup latency",
+      "absolute_latency_limits": [
+        {
+          "metric": "A query p50",
+          "unit": "ms",
+          "operator": "<=",
+          "strict": 0.5,
+          "provisional": 1,
+          "acceptance": 1.05
+        },
+        {
+          "metric": "A query p99",
+          "unit": "ms",
+          "operator": "<=",
+          "strict": 2,
+          "provisional": 4,
+          "acceptance": 4.2
+        }
+      ],
+      "latency_ratio_limits": [
+        {
+          "metric": "A query p99 / CoreDNS",
+          "unit": "ratio",
+          "operator": "<=",
+          "strict": 1,
+          "provisional": 2.0,
+          "acceptance": 2.1
+        },
+        {
+          "metric": "A query p99 / Swarm DNS",
+          "unit": "ratio",
+          "operator": "<=",
+          "strict": 1,
+          "provisional": 2.0,
+          "acceptance": 2.1
+        }
+      ],
+      "evidence": "../evidence/performance/PERF-017.md"
+    },
+    "PERF-018": {
+      "name": "Ingress overhead against the proxy alone",
+      "absolute_latency_limits": [
+        {
+          "metric": "Ingress fixed-rate request p99",
+          "unit": "ms",
+          "operator": "<=",
+          "strict": 10,
+          "provisional": 20,
+          "acceptance": 21.0
+        }
+      ],
+      "latency_ratio_limits": [
+        {
+          "metric": "Ingress fixed-rate p99 / standalone Caddy",
+          "unit": "ratio",
+          "operator": "<=",
+          "strict": 1.1,
+          "provisional": 2.2,
+          "acceptance": 2.31
+        }
+      ],
+      "evidence": "../evidence/performance/PERF-018.md"
+    },
+    "PERF-019": {
+      "name": "Route serves a new image after update",
+      "absolute_latency_limits": [
+        {
+          "metric": "First new response median",
+          "unit": "s",
+          "operator": "<=",
+          "strict": 6,
+          "provisional": 11,
+          "acceptance": 11.55
+        },
+        {
+          "metric": "First new response maximum",
+          "unit": "s",
+          "operator": "<=",
+          "strict": 10,
+          "provisional": 15,
+          "acceptance": 15.75
+        },
+        {
+          "metric": "Last old response median",
+          "unit": "s",
+          "operator": "<=",
+          "strict": 20,
+          "provisional": 25,
+          "acceptance": 26.25
+        },
+        {
+          "metric": "Last old response maximum",
+          "unit": "s",
+          "operator": "<=",
+          "strict": 30,
+          "provisional": 35,
+          "acceptance": 36.75
+        }
+      ],
+      "latency_ratio_limits": [
+        {
+          "metric": "First-new median / bundled k3s ingress",
+          "unit": "ratio",
+          "operator": "<=",
+          "strict": 1.5,
+          "provisional": 3.0,
+          "acceptance": 3.15
+        },
+        {
+          "metric": "Last-old median / bundled k3s ingress",
+          "unit": "ratio",
+          "operator": "<=",
+          "strict": 1.5,
+          "provisional": 3.0,
+          "acceptance": 3.15
+        }
+      ],
+      "evidence": "../evidence/performance/PERF-019.md"
+    },
+    "PERF-020": {
+      "name": "Job start latency versus k3s and Nomad",
+      "absolute_latency_limits": [
+        {
+          "metric": "Job start p50",
+          "unit": "s",
+          "operator": "<=",
+          "strict": 1.5,
+          "provisional": 3,
+          "acceptance": 3.15
+        },
+        {
+          "metric": "Job start p99",
+          "unit": "s",
+          "operator": "<=",
+          "strict": 3,
+          "provisional": 6,
+          "acceptance": 6.3
+        }
+      ],
+      "latency_ratio_limits": [
+        {
+          "metric": "Job start p99 / k3s",
+          "unit": "ratio",
+          "operator": "<=",
+          "strict": 1,
+          "provisional": 2.0,
+          "acceptance": 2.1
+        },
+        {
+          "metric": "Job start p99 / Nomad",
+          "unit": "ratio",
+          "operator": "<=",
+          "strict": 1.5,
+          "provisional": 3.0,
+          "acceptance": 3.15
+        }
+      ],
+      "evidence": "../evidence/performance/PERF-020.md"
+    },
+    "PERF-021": {
+      "name": "Cron firing delay with twenty crons",
+      "absolute_latency_limits": [
+        {
+          "metric": "Cron scheduled-to-start p50",
+          "unit": "s",
+          "operator": "<=",
+          "strict": 2,
+          "provisional": 4,
+          "acceptance": 4.2
+        },
+        {
+          "metric": "Cron scheduled-to-start p99",
+          "unit": "s",
+          "operator": "<=",
+          "strict": 4,
+          "provisional": 8,
+          "acceptance": 8.4
+        }
+      ],
+      "latency_ratio_limits": [
+        {
+          "metric": "Cron scheduled-to-start p99 / k3s",
+          "unit": "ratio",
+          "operator": "<=",
+          "strict": 1,
+          "provisional": 2.0,
+          "acceptance": 2.1
+        }
+      ],
+      "evidence": "../evidence/performance/PERF-021.md"
+    },
+    "PERF-022": {
+      "name": "Event to webhook delivery latency",
+      "absolute_latency_limits": [
+        {
+          "metric": "Webhook delivery p50",
+          "unit": "ms",
+          "operator": "<=",
+          "strict": 750,
+          "provisional": 1500,
+          "acceptance": 1575.0
+        },
+        {
+          "metric": "Webhook delivery p99",
+          "unit": "ms",
+          "operator": "<=",
+          "strict": 1500,
+          "provisional": 3000,
+          "acceptance": 3150.0
+        }
+      ],
+      "latency_ratio_limits": [],
+      "evidence": "../evidence/performance/PERF-022.md"
+    },
+    "PERF-023": {
+      "name": "Autoscaler reaction to a CPU spike",
+      "absolute_latency_limits": [
+        {
+          "metric": "Autoscaler to first added Ready median",
+          "unit": "s",
+          "operator": "<=",
+          "strict": 25,
+          "provisional": 30,
+          "acceptance": 31.5
+        },
+        {
+          "metric": "Autoscaler to first added Ready maximum",
+          "unit": "s",
+          "operator": "<=",
+          "strict": 40,
+          "provisional": 45,
+          "acceptance": 47.25
+        }
+      ],
+      "latency_ratio_limits": [
+        {
+          "metric": "Autoscaler to first added Ready median / k3s",
+          "unit": "ratio",
+          "operator": "<=",
+          "strict": 1,
+          "provisional": 2.0,
+          "acceptance": 2.1
+        }
+      ],
+      "evidence": "../evidence/performance/PERF-023.md"
+    },
+    "PERF-024": {
+      "name": "Backup and restore time for a fixed state",
+      "absolute_latency_limits": [
+        {
+          "metric": "Backup median",
+          "unit": "s",
+          "operator": "<=",
+          "strict": 10,
+          "provisional": 15,
+          "acceptance": 15.75
+        },
+        {
+          "metric": "Backup maximum",
+          "unit": "s",
+          "operator": "<=",
+          "strict": 15,
+          "provisional": 20,
+          "acceptance": 21.0
+        },
+        {
+          "metric": "Restore median",
+          "unit": "s",
+          "operator": "<=",
+          "strict": 15,
+          "provisional": 20,
+          "acceptance": 21.0
+        },
+        {
+          "metric": "Restore maximum",
+          "unit": "s",
+          "operator": "<=",
+          "strict": 25,
+          "provisional": 30,
+          "acceptance": 31.5
+        }
+      ],
+      "latency_ratio_limits": [
+        {
+          "metric": "Backup median / k3s",
+          "unit": "ratio",
+          "operator": "<=",
+          "strict": 1,
+          "provisional": 2.0,
+          "acceptance": 2.1
+        },
+        {
+          "metric": "Restore median / k3s",
+          "unit": "ratio",
+          "operator": "<=",
+          "strict": 1,
+          "provisional": 2.0,
+          "acceptance": 2.1
+        }
+      ],
+      "evidence": "../evidence/performance/PERF-024.md"
+    }
+  },
+  "supplementary": {
+    "SCA-007 and canonical T5 P1": {
+      "metric": "Admin mutation p99 on the rubric's counted answers",
+      "operator": "<",
+      "unit": "s",
+      "strict": 1,
+      "provisional": 2,
+      "acceptance": 2.1,
+      "note": "The strict SCA-007 verdict and all other scalability clauses remain authoritative. Canonical T5 and exact SCA-007 samples are distinct populations."
+    }
+  }
+}

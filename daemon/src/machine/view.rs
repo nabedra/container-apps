@@ -1190,7 +1190,8 @@ impl ViewCache {
                 Ok(mut v) => {
                     // A view stored by endpoint rows lists none in its body.
                     let mut unreadable = None;
-                    if v.endpoints.is_empty() {
+                    let inline_endpoints = !v.endpoints.is_empty();
+                    if !inline_endpoints {
                         for r in &rows {
                             match serde_json::from_str::<Endpoint>(r) {
                                 Ok(e) => v.endpoints.push(e),
@@ -1200,7 +1201,22 @@ impl ViewCache {
                         v.endpoints.sort_by(cmp_ep);
                     }
                     match unreadable {
-                        None => Some(Arc::new(v)),
+                        None => {
+                            let digest = endpoints_digest(&v.endpoints);
+                            // Old inline views could omit the digest. Normalized rows must match
+                            // the digest stored in the same transaction, even if none remain.
+                            if inline_endpoints && v.endpoints_digest == 0 {
+                                v.endpoints_digest = digest;
+                            }
+                            if digest == v.endpoints_digest {
+                                Some(Arc::new(v))
+                            } else {
+                                tracing::warn!(
+                                    "cached endpoints do not match their digest, waiting for a full view"
+                                );
+                                None
+                            }
+                        }
                         Some(e) => {
                             tracing::warn!("cached view unreadable, waiting for a voter: {e}");
                             None

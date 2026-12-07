@@ -2,7 +2,7 @@
 
 # EDGE-005 Leaving the only voter refused
 
-**Full rubric status** UNVERIFIED
+**Status in the original design snapshot** UNVERIFIED
 
 Both leave paths must preserve the only voter and running allocations. Related checks: COO-014, COO-016.
 
@@ -13,8 +13,8 @@ Both leave paths must preserve the only voter and running allocations. Related c
 
 ## Code and performance review
 
-- Verdict: UNVERIFIED
+- Verdict: FAIL
 - Source: [`machine_action` in admin.rs](../../../../../daemon/src/api/admin.rs#L2341), [`decide_after` in mod.rs](../../../../../daemon/src/cluster/mod.rs#L822), [`remove` in mod.rs](../../../../../daemon/src/raft/mod.rs#L960).
-- Verification: Machine leave checks remaining voter feasibility and membership removal has a one-voter guard. The forced-workload path must still preserve live Raft quorum. Existing membership lifecycle exercises leave in a richer topology. [t1_cluster_lifecycle.rs](../../../../../daemon/tests/t1_cluster_lifecycle.rs). [Hosted daemon core run](https://github.com/nabedra/container-apps/actions/runs/47717957435).
+- Verification: Machine leave checks remaining voter feasibility and membership removal has a one-voter guard. The forced-workload path must still preserve live Raft quorum. Existing membership lifecycle exercises leave in a richer topology. [t1_cluster_lifecycle.rs](../../../../../daemon/tests/t1_cluster_lifecycle.rs). [Hosted daemon core run](https://github.com/nabedra/container-apps/actions/runs/47717957435). On one initialized machine with one voter and running workloads, the stock daemon accepted non-forced leave from its own Unix socket. The CLI returned 0, contradicting the required conflict. The harness also issued the forced request before comparing its recorded replies. That left the fixture unsuitable for the subsequent two-machine case. [Laptop run](../laptop-2026-12-07/edge-stock.jsonl).
 - Performance: N/A. This is a refusal and no-state-change check.
-- Outstanding: Run force/nonforce through both transports on one machine in all seeds and the live case, check exact conflict, unchanged allocation and ongoing successful writes.
+- Outstanding: Restore the final-voter guard and rerun Unix and HTTPS force/nonforce cases, state/runtime equality, subsequent write and the altered-build control.

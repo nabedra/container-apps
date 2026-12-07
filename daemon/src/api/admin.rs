@@ -76,6 +76,7 @@ pub fn routes(ctx: ApiContext) -> Router {
         )
         .route("/v1/webhooks/{name}/deliveries", get(webhook_deliveries))
         .route("/v1/events", get(events))
+        .route("/v1/apps/{app}/job-runs", get(app_job_runs))
         .route("/v1/networks", get(networks).post(networks))
         .route(
             "/v1/networks/{name}",
@@ -1627,6 +1628,21 @@ async fn top_put(
     write_resource(&ctx, kind, None, Some(&name), &r).await
 }
 
+fn resource_write_guard(
+    kind: Kind,
+    path_name: Option<&str>,
+    r: &Req,
+) -> crate::Result<Option<u64>> {
+    match (path_name, kind) {
+        (Some(_), _) => if_match(&r.headers),
+        // A job collection POST can start another run under an existing definition.
+        (None, Kind::Job) => Ok(None),
+        // Committed resources start at version 1. Guard against the absent version at
+        // apply time so two collection POSTs cannot both create the same name.
+        (None, _) => Ok(Some(0)),
+    }
+}
+
 async fn write_resource(
     ctx: &ApiContext,
     kind: Kind,
@@ -1664,17 +1680,20 @@ async fn write_resource(
             })?;
             let expected_version = if scoped_app_version.is_some() {
                 scoped_app_version
-            } else if path_name.is_some() {
-                if_match(&r.headers)?
             } else {
-                None
+                resource_write_guard(kind, path_name, r)?
             };
             let (out, version) =
                 put_app_with_children(&v, full, expected_version, r.key()?).await?;
             return resource_write_response(&out, version);
         }
     }
-    if let Some(a) = app {
+    if let Some(a) = app
+        && v.state.resource(Kind::App, None, a)?.is_none()
+    {
+        // A standby or newly elected voter can be catching up with a prior
+        // create. Resolve an apparent miss against the committed state.
+        v.raft.read_barrier().await?;
         if v.state.resource(Kind::App, None, a)?.is_none() {
             return Err(Error::not_found(format!("app {a:?} not found")).into());
         }
@@ -1682,10 +1701,8 @@ async fn write_resource(
     let (name, spec) = validate_spec(kind, app, path_name, body)?;
     let expected_version = if scoped_app_version.is_some() {
         scoped_app_version
-    } else if path_name.is_some() {
-        if_match(&r.headers)?
     } else {
-        None
+        resource_write_guard(kind, path_name, r)?
     };
     let key = r.key()?;
     let (out, version) = propose_resource_write(
@@ -2009,7 +2026,21 @@ async fn image_resolve(State(ctx): State<ApiContext>, r: Req) -> ApiResult {
         .machine
         .as_ref()
         .ok_or_else(|| Error::unavailable("this daemon runs no container runtime"))?;
-    let digest = m.runtime.pull(&ImageRef(b.image.clone()), None).await?;
+    let v = voter(&ctx)?;
+    let resolver = crate::scheduler::RuntimeResolver {
+        rt: m.runtime.clone(),
+        state: v.state.clone(),
+        data_key: v.cluster.identity.keys.data_key.clone(),
+    };
+    let digest = if let Some(digest) = crate::scheduler::pinned_digest(&b.image) {
+        digest
+    } else {
+        let auth = resolver.auth_for(&b.image)?;
+        resolver
+            .rt
+            .resolve_image(&ImageRef(b.image.clone()), auth.as_ref())
+            .await?
+    };
     ok(&json!({"image": b.image, "digest": digest}))
 }
 
@@ -2092,6 +2123,13 @@ async fn networks(_r: Req) -> ApiResult {
 }
 
 // ───────────────────────────── per-app resources ─────────────────────────────
+
+async fn app_job_runs(State(ctx): State<ApiContext>, Path(app): Path<String>, r: Req) -> ApiResult {
+    let v = voter(&ctx)?;
+    let paging = pagination(&ctx, &v, &r, ("app_job_runs", &app))?;
+    let page = v.state.latest_job_runs(&app, &paging.request)?;
+    page_response(&paging, page.items, page.next_page_token)
+}
 
 async fn child_list(
     State(ctx): State<ApiContext>,
@@ -3194,11 +3232,7 @@ async fn write_value(
 ) -> ApiResult {
     let v = voter(ctx)?;
     let (name, spec) = validate_spec(kind, None, path_name, body)?;
-    let expected_version = if path_name.is_some() {
-        if_match(&r.headers)?
-    } else {
-        None
-    };
+    let expected_version = resource_write_guard(kind, path_name, r)?;
     let out = propose(
         &v,
         Command::PutResource {

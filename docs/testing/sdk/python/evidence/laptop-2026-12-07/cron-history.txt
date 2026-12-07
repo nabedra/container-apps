@@ -1,0 +1,15 @@
+2026-12-07T08:45:35Z
+Traceback (most recent call last):
+  File "/mnt/c/Users/<user>/Documents/Nabedra/nabedra-container-apps/.worktrees/system-code-performance/docs/testing/sdk/python/helpers/laptop/conformance.py", line 261, in <module>
+    main()
+    ~~~~^^
+  File "/mnt/c/Users/<user>/Documents/Nabedra/nabedra-container-apps/.worktrees/system-code-performance/docs/testing/sdk/python/helpers/laptop/conformance.py", line 257, in main
+    cases[sys.argv[2]]()
+    ~~~~~~~~~~~~~~~~~~^^
+  File "/mnt/c/Users/<user>/Documents/Nabedra/nabedra-container-apps/.worktrees/system-code-performance/docs/testing/sdk/python/helpers/laptop/conformance.py", line 250, in cron_history
+    assert run.id in from_sdk, "completed manual cron run absent from history"
+           ^^^^^^^^^^^^^^^^^^
+AssertionError: completed manual cron run absent from history
+Command exited with non-zero status 1
+elapsed_s=11.24
+case_exit=1

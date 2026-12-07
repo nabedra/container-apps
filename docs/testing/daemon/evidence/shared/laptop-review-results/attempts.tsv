@@ -1,0 +1,109 @@
+id	local_outcome	attempt	started_utc	elapsed_s	enforced_cap_s	evidence	detail
+CON-001	PASS	1	2026-12-07T08:25:06+00:00	4.393	190	con001/run.json	Exactly one of two joins admitted, 0.476 ms launch skew, exact prior formal and simulated evidence. Driver clock only; setup covered by the 190 s outer cap.
+CON-003	INCOMPLETE	1	2026-12-07T09:08:15+00:00	72.062961	175	bulk/drains.ndjson	Two concurrent ordinary drains with a 12-replica cohort and one eligible voter remaining
+CON-004	OBSERVED	1	2026-12-07T08:28:52+00:00	54.63	165	concurrency/CON-004-attempt-1.ndjson	200 live groups x4, one success and three conflicts each, p99 417.257 ms (800 writes). Exact seeded CAS and intervening-scale campaign pending.
+CON-005	FAIL	1	2026-12-07T08:29:49+00:00	3.69	280	concurrency/CON-005-attempt-1.ndjson	Baseline all four same-name pod POSTs returned HTTP 200 in round zero.
+CON-005	SETUP_BLOCKED	2	2026-12-07T08:37:09+00:00	0.10	280	concurrency/CON-005-attempt-2.ndjson	Candidate helper path incorrectly substituted; no requests reached the daemon.
+CON-005	OBSERVED	3	2026-12-07T08:38:20+00:00	41.24	280	concurrency/CON-005-attempt-3.ndjson	Candidate 2946b7ec: 50 live groups captured exactly one winner and winner-only Docker images. 200-write p99 2508.222 ms. Exact five-kind simulation pending.
+CON-006	PASS	1	2026-12-07T08:27:02+00:00	108.53	660	con006/rounds.ndjson	100 CLI rounds passed at revision 111, and the unchanged complete prior formal/simulation evidence remains applicable.
+CON-007	OBSERVED	1	2026-12-07T08:36:14Z	94.89	255	concurrency/CON-007-attempt-1.ndjson	8 live apply/scale races, final spec and Docker digest coherent; remaining 42 live rounds and seeded commit histories outstanding.
+CON-008	OBSERVED	1	2026-12-07T08:37:49Z	27.75	195	concurrency/CON-008-attempt-1.ndjson	8 live concurrent bursts settled to legal counts/digests; remaining 22 live bursts and seeded commit histories pending.
+CON-009	OBSERVED_FAILURE	1	2026-12-07T08:38:17Z	35.10	115	concurrency/CON-009-attempt-1.ndjson	Dispatch candidate still showed two old containers at the end of the deadline polling window.
+CON-009	FAIL	2	2026-12-07T08:41:06Z	36.25	115	concurrency/CON-009-attempt-2.ndjson	Clean baseline still running old container at 31.426 s after delete reply with 1 s grace.
+CON-011	OBSERVED	1	2026-12-07T08:38:52Z	2.43	95	concurrency/CON-011-attempt-1.ndjson	Two real concurrently applied app-isolated pods on separate machines. 100 seeded stale-leader/isolation rejections still needed.
+CON-014	SETUP_BLOCKED	1	2026-12-07T08:38:54Z	38.80	120	concurrency/CON-014-attempt-1.ndjson	Dispatch candidate did not reach five Ready before the test diagnostic cutoff.
+CON-014	FAIL	2	2026-12-07T08:41:42Z	39.43	120	concurrency/CON-014-attempt-2.ndjson	Clean baseline scale from 5 to 2 during an active rollout left six running at immediate Docker sample versus ceiling of three.
+CON-015	OBSERVED	1	2026-12-07T08:39:33Z	38.81	135	concurrency/CON-015-attempt-1.ndjson	Caught no duplicate stateful ordinal in the sampled 3-to-1-to-3 rollout; exact delayed removal and seeded trials outstanding.
+CON-018	SETUP_BLOCKED	1	2026-12-07T08:40:12Z	38.84	160	concurrency/CON-018-attempt-1.ndjson	Could not form initial Ready cohort inside the 38 s diagnostic cap.
+CON-019	OBSERVED_INCOMPLETE	1	2026-12-07T08:40:51Z	121.88	160	concurrency/CON-019-attempt-1.ndjson	40 rotations advanced actual secret to version 41, but latest container generation did not settle by the 90 s diagnostic cutoff. The rubric allows 91 s from the final rotation.
+COO-001	SETUP_BLOCKED	1	2026-12-07T08:52:51Z	35.52	95	coordination/COO-001-attempt-1.ndjson	Restarted four-machine lab exited before reaching voter readiness.
+COO-003	OBSERVED	1	2026-12-07T08:45:35Z	37.99	95	coordination/COO-003-attempt-1.ndjson	10 real-daemon process pauses and agreement after successor election; mandated simulated delays and voter changes remain.
+COO-004	SETUP_BLOCKED	1	2026-12-07T09:04:29Z	19.18	110	coordination/COO-004-attempt-1.ndjson	See attempt transcript for the scenario, escrowed criterion and simulator or negative-control gaps.
+COO-004	OBSERVED	2	2026-12-07T09:06:28Z	18.93	110	coordination/COO-004-attempt-2.ndjson	200 of 200 acknowledged over three planned leader pauses. History and real-time ordering agreed.
+COO-005	OBSERVED	1	2026-12-07T08:39:15+00:00	10.26	220	coordination/COO-005-attempt-1.ndjson	900 exact same-endpoint app write/get and list pairs with zero stale, p99 49.109/53.030/52.675 ms each over 300 pairs. Wider seed and route coverage remain.
+COO-007	OBSERVED	1	2026-12-07T08:40:53+00:00	0.66	220	coordination/COO-007-attempt-1.ndjson	39-table logical fingerprints matched at one equal applied index; clock-skew and mixed 50-seed histories outstanding.
+COO-010	OBSERVED	1	2026-12-07T09:16:53Z	31.07	137	coordination/COO-010-attempt-1.ndjson	500 exact 256KiB admitted during 40 binary backup streams; 71 polls and no leader change in the 31s scope.
+COR-011	OBSERVED	1	2026-12-07T09:03:00Z	0.513635	35	bulk/inventory.ndjson	Three-voter status, stock machine inventory and field arithmetic, runtime version, unknown-id result
+COR-012	OBSERVED	1	2026-12-07T09:03:00Z	0.513747	35	bulk/inventory.ndjson	Three-voter status, stock machine inventory and field arithmetic, runtime version, unknown-id result
+COR-013	INCOMPLETE	1	2026-12-07T09:25:05+00:00	55.091351	180	bulk/operator.ndjson	Add one machine label while three spread containers retain their IDs
+COR-014	INCOMPLETE	1	2026-12-07T09:25:05+00:00	55.091492	180	bulk/operator.ndjson	Add one machine label while three spread containers retain their IDs
+COR-015	INCOMPLETE	1	2026-12-07T09:25:05+00:00	8e-06	180	bulk/operator.ndjson	Cordon one populated machine and observe a new constrained pod Pending
+COR-016	INCOMPLETE	1	2026-12-07T09:08:15+00:00	72.063068	175	bulk/drains.ndjson	Two concurrent ordinary drains with a 12-replica cohort and one eligible voter remaining
+COR-016	INCOMPLETE	1	2026-12-07T09:25:05+00:00	4e-06	180	bulk/operator.ndjson	Drain a machine with one ordinary stateless replica
+COR-020	OBSERVED	1	2026-12-07T09:03:01Z	0.097392	50	bulk/admin.ndjson	API not-found/conflict envelopes, single-item paging and committed pod CAS
+COR-021	OBSERVED	1	2026-12-07T09:03:01Z	0.097454	50	bulk/admin.ndjson	API not-found/conflict envelopes, single-item paging and committed pod CAS
+COR-022	OBSERVED	1	2026-12-07T09:03:01Z	0.097469	50	bulk/admin.ndjson	API not-found/conflict envelopes, single-item paging and committed pod CAS
+COR-023	OBSERVED	1	2026-12-07T09:03:05Z	1.241834	65	bulk/blueprints.ndjson	Canonical CLI/API JSON, dry-run unchanged snapshot, revision/no-op and append-only prefix, omitted row
+COR-024	OBSERVED	1	2026-12-07T09:03:01Z	2.988077	80	bulk/transport.ndjson	Quiescent sampled GET comparisons across Unix socket and verified TLS
+COR-025	FAIL	1	2026-12-07T08:51:05Z	15.16	150	correctness/COR-025-026-attempt-1.ndjson	Ordinary pod logs plain text despite JSON flag, with and without follow.
+COR-025	SETUP_BLOCKED	2	2026-12-07T08:59:17+00:00	4.79	150	correctness/COR-025-026-attempt-2.ndjson	Scratch CLI copy in noexec tmpfs could not be invoked.
+COR-025	OBSERVED	3	2026-12-07T09:05:38+00:00	15.76	150	correctness/COR-025-026-attempt-3.ndjson	Repaired CLI finite JSON and all 11 follow records parsed. Complete matrix outstanding.
+COR-026	FAIL	1	2026-12-07T08:51:05Z	15.16	150	correctness/COR-025-026-attempt-1.ndjson	Remote exit 7 mapped to CLI exit 0 only in JSON mode.
+COR-026	SETUP_BLOCKED	2	2026-12-07T08:59:17+00:00	4.79	150	correctness/COR-025-026-attempt-2.ndjson	Scratch CLI copy in noexec tmpfs could not be invoked.
+COR-026	OBSERVED	3	2026-12-07T09:05:38+00:00	15.76	150	correctness/COR-025-026-attempt-3.ndjson	Repaired CLI returned remote exit 7 in text and JSON. Complete matrix outstanding.
+COR-027	SETUP_BLOCKED	1	2026-12-07T08:51:41+00:00		370	fixture boot diagnostic	Stopped-container reuse exited before the independent one-voter init.
+COR-027	SETUP_BLOCKED	2	2026-12-07T08:56:52+00:00			correctness/COR-027-attempt-2.ndjson	Fresh container on the reused subnet exited during its boot.
+COR-028	OBSERVED	1	2026-12-07T09:03:05Z	1.241979	65	bulk/blueprints.ndjson	Canonical CLI/API JSON, dry-run unchanged snapshot, revision/no-op and append-only prefix, omitted row
+COR-029	OBSERVED	1	2026-12-07T09:03:05Z	1.242035	65	bulk/blueprints.ndjson	Canonical CLI/API JSON, dry-run unchanged snapshot, revision/no-op and append-only prefix, omitted row
+COR-031	OBSERVED	1	2026-12-07T09:03:05Z	1.242068	65	bulk/blueprints.ndjson	Canonical CLI/API JSON, dry-run unchanged snapshot, revision/no-op and append-only prefix, omitted row
+COR-032	OBSERVED	1	2026-12-07T09:03:05Z	1.242099	65	bulk/blueprints.ndjson	Canonical CLI/API JSON, dry-run unchanged snapshot, revision/no-op and append-only prefix, omitted row
+COR-034	OBSERVED	1	2026-12-07T09:03:01Z	9.150434	460	bulk/workloads.ndjson	Stock two-pod 2+3 launch, declared dependency, Docker labels and placement, harmless in-container exec
+COR-035	FAIL	1	2026-12-07T09:03:01Z	35.403319	460	bulk/workloads.ndjson	Released stopped ordinals remained Pending at 35 s.
+COR-037	OBSERVED	1	2026-12-07T09:03:01Z	0.592886	460	bulk/workloads.ndjson	Delete one pod and retain sibling Docker IDs
+COR-038	OBSERVED	1	2026-12-07T09:03:01Z	12.822811	460	bulk/workloads.ndjson	Live scale 2→5→1→0→3, ordinal sequence and retained generation
+COR-040	OBSERVED	1	2026-12-07T09:03:01Z	9.150541	460	bulk/workloads.ndjson	Stock two-pod 2+3 launch, declared dependency, Docker labels and placement, harmless in-container exec
+COR-041	OBSERVED	1	2026-12-07T09:03:01Z	9.150604	460	bulk/workloads.ndjson	Stock two-pod 2+3 launch, declared dependency, Docker labels and placement, harmless in-container exec
+COR-042	OBSERVED	1	2026-12-07T09:03:01Z	9.150652	460	bulk/workloads.ndjson	Stock two-pod 2+3 launch, declared dependency, Docker labels and placement, harmless in-container exec
+COR-043	OBSERVED	1	2026-12-07T09:03:01Z	12.82294	460	bulk/workloads.ndjson	Live scale 2→5→1→0→3, ordinal sequence and retained generation
+COR-044	OBSERVED	1	2026-12-07T09:03:01Z	9.150703	460	bulk/workloads.ndjson	Stock two-pod 2+3 launch, declared dependency, Docker labels and placement, harmless in-container exec
+COR-045	OBSERVED	1	2026-12-07T09:03:01Z	9.150746	460	bulk/workloads.ndjson	Stock two-pod 2+3 launch, declared dependency, Docker labels and placement, harmless in-container exec
+COR-047	OBSERVED	1	2026-12-07T09:03:06Z	0.077081	50	bulk/resources.ndjson	Unmatched ordinary placement selector leaves the instance Pending
+COR-048	OBSERVED	1	2026-12-07T09:03:01Z	9.150788	460	bulk/workloads.ndjson	Stock two-pod 2+3 launch, declared dependency, Docker labels and placement, harmless in-container exec
+COR-050	OBSERVED	1	2026-12-07T09:03:06Z	0.077148	50	bulk/resources.ndjson	Unmatched ordinary placement selector leaves the instance Pending
+COR-052	INCOMPLETE	2	2026-12-07T09:27:18Z	15.0352	180	bulk/volumes-attempt-2.ndjson	Persistent, ephemeral, memory and read-only mounts through one pod restart
+COR-052	OBSERVED	3	2026-12-07T09:31:10Z	11.476671	175	bulk/volumes-attempt-3.ndjson	Persistent, ephemeral, memory and read-only mounts through one pod restart
+COR-054	FAIL	1	2026-12-07T09:30:03Z	189.07	315	network/COR-081-attempt-1.ndjson	Failed readiness read returned Scheduled with the same Docker ID.
+COR-064	OBSERVED	1	2026-12-07T09:03:01Z	9.150814	460	bulk/workloads.ndjson	Stock two-pod 2+3 launch, declared dependency, Docker labels and placement, harmless in-container exec
+COR-065	OBSERVED	1	2026-12-07T09:03:01Z	9.150832	460	bulk/workloads.ndjson	Stock two-pod 2+3 launch, declared dependency, Docker labels and placement, harmless in-container exec
+COR-066	OBSERVED	1	2026-12-07T09:03:01Z	9.150869	460	bulk/workloads.ndjson	Stock two-pod 2+3 launch, declared dependency, Docker labels and placement, harmless in-container exec
+COR-068	INCOMPLETE	2	2026-12-07T09:27:34Z	52.117471	95	bulk/runtime-restart-attempt-2.ndjson	Stop the dedicated test container in Docker and observe the listed allocation restart
+COR-070	OBSERVED	1	2026-12-07T08:49:43Z	28.50	140	network/COR-070-attempt-1.ndjson	Default CIDR 9 of 9 allocation/interface/block and bridge checks. Custom CIDR, repeat stability and negative control remain.
+COR-071	SETUP_BLOCKED	1	2026-12-07T08:50:12Z	100.81	140	network/COR-071-attempt-1.ndjson	The echo and client six-container stock workload did not reach the full Ready cohort within the diagnostic limit.
+COR-071	OBSERVED_INCOMPLETE	2	2026-12-07T09:07:28Z	19.49	140	network/COR-071-attempt-2.ndjson	17 source-IP/return callbacks matched, one TCP timeout.
+COR-071	SETUP_BLOCKED	3	2026-12-07T09:15:49Z	19.88	135	network/COR-071-attempt-3.ndjson	Running-container listener precheck did not complete.
+COR-072	OBSERVED	1	2026-12-07T08:51:53Z	97.58	140	network/COR-072-attempt-1.ndjson	30 HTTP and 30 UDP exchanges returned the correct machine source NAT through all three active machines. Negative control remains.
+COR-073	OBSERVED	1	2026-12-07T08:53:30Z	100.14	180	network/COR-073-attempt-1.ndjson	All three 256 MiB streams matched SHA-256, 100 max-MTU UDP replies per pair, oversize sent message-too-long. Negative control remains.
+COR-074	OBSERVED_INCOMPLETE	1	2026-12-07T08:55:10Z	207.36	320	network/COR-074-attempt-1.ndjson	All-ready and one-unready lookup phases ran. Harness incorrectly retained distinct placement beyond available nodes at scale-to-five.
+COR-074	SETUP_BLOCKED	2	2026-12-07T09:07:47Z	100.93	335	network/COR-074-attempt-2.ndjson	Corrected spread case failed to establish an initial Ready cohort.
+COR-075	SETUP_BLOCKED	1	2026-12-07T08:58:38Z	101.03	150	network/COR-075-attempt-1.ndjson	Initial three query pods did not meet the Ready precondition.
+COR-075	OBSERVED	2	2026-12-07T09:09:28Z	36.75	150	network/COR-075-attempt-2.ndjson	90 qualified ordinal answers and 30 empty service lookups, exact expected addresses. Short-name path and matched control remain.
+COR-077	OBSERVED_INCOMPLETE	1	2026-12-07T09:00:19Z	146.68	240	network/COR-077-attempt-1.ndjson	Shared-isolation traffic matrix ran; isolated phase did not establish its Ready prerequisite.
+COR-077	SETUP_BLOCKED	2	2026-12-07T09:10:05Z	100.93	240	network/COR-077-attempt-2.ndjson	The real Docker cohort did not become present.
+COR-078	OBSERVED_INCOMPLETE	1	2026-12-07T09:02:45Z	86.54	150	network/COR-078-attempt-1.ndjson	All 20 exchanges eventually worked. TCP-unidirectional 4.068s, UDP 3.385s, bidirectional first complete batch observed at 6.011s.
+COR-078	OBSERVED_INCOMPLETE	2	2026-12-07T09:11:46Z	38.66	150	network/COR-078-attempt-2.ndjson	Timestamped successful reply arrived beyond 5s, with dispatch delay around Docker exec. Exact activation time not established.
+COR-079	SETUP_BLOCKED	1	2026-12-07T09:04:12Z	100.73	180	network/COR-079-attempt-1.ndjson	The four initial route backends remained Scheduled.
+COR-079	SETUP_BLOCKED	2	2026-12-07T09:12:25Z	100.98	200	network/COR-079-attempt-2.ndjson	Precached Caddy, but the four route backends did not reach Ready.
+COR-079	SETUP_BLOCKED	3	2026-12-07T09:16:09Z	100.83	180	network/COR-079-attempt-3.ndjson	With one instance per backend and routes staged after Ready, the two-backend Ready precondition still failed.
+COR-080	OBSERVED	1	2026-12-07T09:26:48Z	23.87	245	network/COR-080-attempt-1.ndjson	Ordinary HTTP and separately trusted internal HTTPS on two integrated nodes, matching SAN and forwarded scheme. Other clauses pending.
+COR-081	OBSERVED	1	2026-12-07T09:30:03Z	189.07	315	network/COR-081-attempt-1.ndjson	4,000 successful requests across four cohorts on two integrated ingress nodes. First-reply bound and mutant remain outstanding.
+COR-083	OBSERVED	1	2026-12-07T09:26:48Z	23.87	245	network/COR-080-attempt-1.ndjson	Expected proxy headers from one ordinary WSL client through both ingress nodes.
+COR-084	SETUP_BLOCKED	1	2026-12-07T09:29:01Z	26.52	420	network/COR-084-attempt-1.ndjson	Helper unset row attribute prevented stream stage.
+COR-084	OBSERVED_INCOMPLETE	2	2026-12-07T09:30:03Z	83.52	420	network/COR-084-attempt-2.ndjson	All 60 events in each of four SSE combinations arrived within 1s; concurrent route changes contaminated WebSocket run.
+COR-085	INCOMPLETE	2	2026-12-07T09:27:18Z	15.035326	180	bulk/volumes-attempt-2.ndjson	Persistent, ephemeral, memory and read-only mounts through one pod restart
+COR-085	OBSERVED	3	2026-12-07T09:31:10Z	11.476777	175	bulk/volumes-attempt-3.ndjson	Persistent, ephemeral, memory and read-only mounts through one pod restart
+COR-086	INCOMPLETE	2	2026-12-07T09:27:18Z	15.035364	180	bulk/volumes-attempt-2.ndjson	Persistent, ephemeral, memory and read-only mounts through one pod restart
+COR-086	FAIL	3	2026-12-07T09:31:10Z	11.476811	175	bulk/volumes-attempt-3.ndjson	After a new generation and Docker ID, the old ephemeral marker persisted.
+COR-089	INCOMPLETE	2	2026-12-07T09:27:18Z	15.035386	180	bulk/volumes-attempt-2.ndjson	Persistent, ephemeral, memory and read-only mounts through one pod restart
+COR-089	OBSERVED	3	2026-12-07T09:31:10Z	11.476834	175	bulk/volumes-attempt-3.ndjson	Persistent, ephemeral, memory and read-only mounts through one pod restart
+COR-092	OBSERVED	1	2026-12-07T09:09:16Z	7.66578	225	bulk/jobs.ndjson	One successful job attempt and retained completed log from all three endpoints
+COR-093	OBSERVED	1	2026-12-07T09:09:16Z	22.41793	225	bulk/jobs.ndjson	Real timed-out job with one retry reaches failed attempt two
+COR-094	OBSERVED	1	2026-12-07T09:09:16Z	22.418008	225	bulk/jobs.ndjson	Real timed-out job with one retry reaches failed attempt two
+COR-095	INCOMPLETE	1	2026-12-07T09:09:16Z	40.271486	225	bulk/jobs.ndjson	Cancel a real running attempt with retries remaining
+COR-096	OBSERVED	1	2026-12-07T09:09:16Z	7.665855	225	bulk/jobs.ndjson	One successful job attempt and retained completed log from all three endpoints
+COR-101	FAIL	1	2026-12-07T09:09:16Z	6.928085	225	bulk/jobs.ndjson	Completed manual run ID was absent from raw cron history.
+COR-103	OBSERVED	1	2026-12-07T09:03:06Z	0.089825	50	bulk/resources.ndjson	Same scoped app.created event on all endpoints, type and cursor filters
+COR-106	OBSERVED	1	2026-12-07T09:03:06Z	0.089891	50	bulk/resources.ndjson	Same scoped app.created event on all endpoints, type and cursor filters
+COR-107	OBSERVED	1	2026-12-07T09:03:06Z	0.089908	50	bulk/resources.ndjson	Same scoped app.created event on all endpoints, type and cursor filters
+COR-125	OBSERVED	1	2026-12-07T09:03:00Z	0.513791	35	bulk/inventory.ndjson	Three-voter status, stock machine inventory and field arithmetic, runtime version, unknown-id result
+COR-126	OBSERVED	1	2026-12-07T09:03:00Z	0.513815	35	bulk/inventory.ndjson	Three-voter status, stock machine inventory and field arithmetic, runtime version, unknown-id result
+COR-127	FAIL	1	2026-12-07T09:23:49+00:00	94.351667	250	bulk/metrics.ndjson	All three fixtures Ready, yet no ordinary pod metrics appeared within 90 s.

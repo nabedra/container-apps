@@ -48,8 +48,8 @@ async fn reply_then_close(receiver: TcpListener, status: Option<u16>, expected_h
         assert!(n != 0, "webhook request closed before its body");
         request.extend_from_slice(&block[..n]);
     }
-    let events: Vec<Value> =
-        serde_json::from_slice(&request[body_start..body_start + length]).expect("synthetic webhook body");
+    let events: Vec<Value> = serde_json::from_slice(&request[body_start..body_start + length])
+        .expect("synthetic webhook body");
     assert_eq!(events.len(), 1);
     assert_eq!(events[0]["id"], 0);
     assert_eq!(events[0]["type"], "webhook.test");

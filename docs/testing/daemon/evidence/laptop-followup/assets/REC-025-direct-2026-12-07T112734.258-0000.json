@@ -1,0 +1,93 @@
+{
+  "id": "REC-025",
+  "scenario": "daemon webhook pending events across live restart",
+  "oracle": "Pre-restart local event IDs delivered in order to the restored local receiver",
+  "elapsed_s": 6.2570826610026415,
+  "outcome": "partial_pass",
+  "detail": "The local receiver recovered the persisted daemon lifecycle backlog in order. Active pod events were absent from the daemon-scope local event stream. The precise 20-event/five-crash and control matrix remains open.",
+  "trace": [
+    {
+      "at": "2026-12-07T11:27:37.460+00:00",
+      "preconditions": {
+        "daemon": "m2",
+        "pre_restart_database_events": [
+          [
+            22,
+            "daemon.stopping"
+          ],
+          [
+            23,
+            "daemon.started"
+          ],
+          [
+            24,
+            "daemon.ready"
+          ]
+        ],
+        "requested_pod_ready": 3,
+        "receiver_serving": false,
+        "subscription": [
+          "daemon.started",
+          "daemon.ready",
+          "daemon.stopping",
+          "pod.ready"
+        ]
+      }
+    },
+    {
+      "at": "2026-12-07T11:27:38.927+00:00",
+      "received_events": [
+        [
+          22,
+          "daemon.stopping"
+        ],
+        [
+          23,
+          "daemon.started"
+        ],
+        [
+          24,
+          "daemon.ready"
+        ],
+        [
+          25,
+          "daemon.stopping"
+        ],
+        [
+          26,
+          "daemon.started"
+        ],
+        [
+          27,
+          "daemon.ready"
+        ]
+      ],
+      "latest_local_events": [
+        [
+          22,
+          "daemon.stopping"
+        ],
+        [
+          23,
+          "daemon.started"
+        ],
+        [
+          24,
+          "daemon.ready"
+        ],
+        [
+          25,
+          "daemon.stopping"
+        ],
+        [
+          26,
+          "daemon.started"
+        ],
+        [
+          27,
+          "daemon.ready"
+        ]
+      ]
+    }
+  ]
+}

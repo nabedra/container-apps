@@ -1,0 +1,11 @@
+started=2026-12-07T11:04:59.487+00:00
+source=f510c3d5a2e4df1d01f15fb0187b384de0ebb18e
+binary_sha256=99c25738bc9cae56f454194269edfa76d404aa2d15b436e64bd38f9b1c92f843
+rubric=SCA-011
+machines=24 pending=125 scheduled=125 schedule_ns=234796 capacity_ns=117930
+machines=24 pending=250 scheduled=250 schedule_ns=385739 capacity_ns=8214172
+machines=24 pending=500 scheduled=500 schedule_ns=762672 capacity_ns=225999
+machines=24 pending=1000 scheduled=1000 schedule_ns=1406745 capacity_ns=538476
+
+real_s=0.176791
+exit=0

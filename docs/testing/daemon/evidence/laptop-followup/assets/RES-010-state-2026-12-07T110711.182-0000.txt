@@ -1,0 +1,12 @@
+started=2026-12-07T11:07:11.182+00:00
+source=f510c3d5a2e4df1d01f15fb0187b384de0ebb18e
+binary_sha256=44cd83968efb36dd7ce326b64590f4c7bfaa0fb4546592b66ce140d1a3eddc05
+rubric=RES-010
+second_tiny_proposal_response=Ok(Done)
+
+thread 'main' (135740) panicked at /home/dev/nca-review-dec07/followup/state-checks/state-checks.rs:165:9:
+assertion failed: f.rows().iter().all(|row| row.instance != InstanceId::new("tiny", "web", 1))
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+real_s=0.019503
+exit=101

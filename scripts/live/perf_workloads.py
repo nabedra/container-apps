@@ -187,6 +187,7 @@ def cached_starts(driver):
         driver.delete(name)
         wait_for(lambda: not driver.runtime(name), f"{name} deleted")
     assert len(samples) == 210
+    print("PERF-011 product=nca warmup_repetitions=5 tested_repetitions=70 final_fixture=removed", flush=True)
     p50, p99 = pct(samples, .50), pct(samples, .99)
     print(f"PERF-011 n={len(samples)} p50_s={p50:.6f} p99_s={p99:.6f} min_s={min(samples):.6f} max_s={max(samples):.6f}")
     assert p50 <= 2 and p99 <= 5, "PERF-011 nca absolute bound"
@@ -213,6 +214,7 @@ def scale(driver):
         driver.scale(name, 1)
     wait_for(lambda: ready(driver, name, 1) and len(driver.runtime(name)) == 1,
              "last scale returned to one Ready replica")
+    print("PERF-012 product=nca final_boundary=one_ready", flush=True)
     driver.delete(name)
     median = pct(results, .50)
     print(f"PERF-012 n={len(results)} median_s={median:.6f} min_s={min(results):.6f} max_s={max(results):.6f}")

@@ -1,0 +1,5 @@
+{"record": "PYCOR-009", "request_count": 10, "plan_sizes": [0, 1, 50, 1, 1, 1, 50, 0, 50, 50], "decoded_actions": ["create", "update", "delete", "keep"], "matching_changes": 204}
+{"record": "PYCOR-010", "combinations": [{"prune": false, "if_match": null, "returned_revision": 17}, {"prune": true, "if_match": null, "returned_revision": 17}, {"prune": false, "if_match": "12", "returned_revision": 17}, {"prune": true, "if_match": "12", "returned_revision": 17}]}
+{"record": "PYCOR-011", "wire_request_count": 3, "rollback_headers": [null, "12"], "requested_revision": 4, "returned_revision": 23, "diff_request": "GET"}
+{"record": "PYCOR-010", "unready_apply_s": 0.02868580399081111, "committed_revision": 76, "following_replica_states": ["Pending"]}
+{"record": "PYCOR-011", "ordered_revisions": [78, 79, 80, 81, 82], "rolled_back_to": 79, "returned_revision": 83, "full_blueprint_equal": true, "unknown_revision_not_found": true}

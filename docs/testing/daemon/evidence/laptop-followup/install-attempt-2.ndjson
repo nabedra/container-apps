@@ -1,0 +1,3 @@
+{"cluster": null, "host": "172.31.229.16", "id": "COR-009", "ingress": true, "ingress_label": "true", "stage": "init_metadata"}
+{"elapsed_s": 0.9451004110014765, "error": "CalledProcessError(2, ['docker', 'exec', '-i', 'nca-dec07-shared-standalone', 'nca', '--json', 'pod', 'instances', 'fup-uninstall/web'], '', \"error: unrecognized subcommand 'instances'\\n\\nUsage: nca pod [OPTIONS] <COMMAND>\\n\\nFor more information, try '--help'.\\n\")", "id": "COR-009", "stage": "ingress_incomplete"}
+{"elapsed_s": 1.3436119760008296, "error": "AssertionError()", "id": "COR-002", "stage": "uninstall_incomplete"}

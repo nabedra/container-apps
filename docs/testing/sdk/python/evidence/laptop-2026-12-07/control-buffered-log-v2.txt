@@ -1,0 +1,15 @@
+2026-12-07T08:59:06Z
+747394a6c024d49f8569298d4ef82874241e202c1ca506b1cb2abacb9c34d1f7  nabedra_container_apps-1.0.0-py3-none-any.whl
+Processing /home/dev/nca-review-dec07/sdk/controls/buffered-log-v2/dist/nabedra_container_apps-1.0.0-py3-none-any.whl
+Traceback (most recent call last):
+  File "/mnt/c/Users/<user>/Documents/Nabedra/nabedra-container-apps/.worktrees/system-code-performance/docs/testing/sdk/python/helpers/laptop/logs.py", line 195, in <module>
+    main()
+    ~~~~^^
+  File "/mnt/c/Users/<user>/Documents/Nabedra/nabedra-container-apps/.worktrees/system-code-performance/docs/testing/sdk/python/helpers/laptop/logs.py", line 189, in main
+    scripted()
+    ~~~~~~~~^^
+  File "/mnt/c/Users/<user>/Documents/Nabedra/nabedra-container-apps/.worktrees/system-code-performance/docs/testing/sdk/python/helpers/laptop/logs.py", line 183, in scripted
+    assert peak < 40 * 1024 * 1024, peak
+           ^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 100937935
+case_exit=1

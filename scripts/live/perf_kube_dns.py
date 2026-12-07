@@ -27,6 +27,8 @@ def apply(resource):
 
 
 def main():
+    coredns = json.loads(kubectl("-n", "kube-system", "get", "deployment", "coredns", "-o", "json"))
+    print("PERF-017 coredns_image=" + coredns["spec"]["template"]["spec"]["containers"][0]["image"], flush=True)
     kubectl("create", "namespace", NAMESPACE)
     labels = {"fixture": STATEFUL}
     container = {"name": "toolbox", "image": IMAGE, "imagePullPolicy": "Never",

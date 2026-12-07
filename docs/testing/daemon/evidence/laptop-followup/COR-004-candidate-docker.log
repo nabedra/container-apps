@@ -1,0 +1,16 @@
+start=2026-12-07T11:10:04Z
+cap_seconds=75
+uninstalled: unit removed; /etc/nca and /var/lib/nca kept (use --purge to delete)
+c7e7a3af75ab71e546f89a8b18cd3d95361d5154319234253b4b90908f8d1364  /usr/local/bin/nca
+docker_info_before=unavailable
+error: unavailable: Docker Engine is unavailable: unavailable: docker socket: Connection refused (os error 111)
+missing_docker_install_exit=1
+LoadState=not-found
+ActiveState=inactive
+run_directory_created=false
+installed: nca.service is enabled and running (uninitialised until `nca init` or `nca join`)
+{"daemon":"running","unit":"active","cluster_id":"b8466f9e-dbf1-419b-90b2-eed677bf115a"}
+real 12.80
+user 0.11
+sys 0.24
+exit=0

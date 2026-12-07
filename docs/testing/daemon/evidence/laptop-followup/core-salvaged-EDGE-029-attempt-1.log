@@ -1,0 +1,44 @@
+start=2026-12-07T12:11:21Z
+6d7a2605c3ac46fb1be1b19bdf8d8dc33cb595020c8ad891607919462cb2dddf  /home/dev/.cache/nabedra-pr1-target/debug/deps/review_manual_scale-82e3e5446303c457
+test=edge_029_bounds_cooldown_and_policy_replacement
+cap_seconds=90
+product_source_sha256=b1435fcaabe6018cc6a041311f25e1789627ed989f9cfb170e546e41c94960d0
+
+running 1 test
+test edge_029_bounds_cooldown_and_policy_replacement ... EDGE-029 legacy capability absence preserves legacy wire apply
+2026-12-07T12:11:24.430597Z  WARN openraft::core::raft_core: while requesting vote, error: Unreachable node: raft vote: unavailable: connecting to 127.43.2.1:35153: Connection reset by peer (os error 104), target: 1
+2026-12-07T12:11:24.477481Z  WARN nabedra_container_apps::leader: leader task pass failed: unavailable: not the leader task="housekeeping" term=3
+2026-12-07T12:11:24.477847Z  WARN openraft::replication: ReplicationCore recv RPCError: Unreachable node: raft append: unavailable: connecting to 127.43.2.1:35153: Connection reset by peer (os error 104), when:(stream-replication); sending error to RaftCore
+2026-12-07T12:11:24.477870Z  WARN openraft::engine::handler::replication_handler: update progress error: Unreachable node: raft append: unavailable: connecting to 127.43.2.1:35153: Connection reset by peer (os error 104)
+2026-12-07T12:11:24.479440Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=3, target=1) failed to send a heartbeat: Ok(Err(Unreachable(Unreachable { source: BoxedErrorSource { inner: raft append: unavailable: connecting to 127.43.2.1:35153: Connection reset by peer (os error 104) } })))
+2026-12-07T12:11:24.530289Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=3, target=1) failed to send a heartbeat: Ok(Err(Unreachable(Unreachable { source: BoxedErrorSource { inner: raft append: unavailable: connecting to 127.43.2.1:35153: Connection reset by peer (os error 104) } })))
+2026-12-07T12:11:24.640310Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=3, target=1) failed to send a heartbeat: Err(Elapsed(()))
+EDGE-029 seed=0 simulated_early=59999 simulated_due=60000 final_after_policy_race=3
+EDGE-029 seed=1 simulated_early=59999 simulated_due=60000 final_after_policy_race=3
+EDGE-029 seed=2 simulated_early=59999 simulated_due=60000 final_after_policy_race=3
+EDGE-029 seed=3 simulated_early=59999 simulated_due=60000 final_after_policy_race=3
+EDGE-029 seed=4 simulated_early=59999 simulated_due=60000 final_after_policy_race=3
+EDGE-029 seed=5 simulated_early=59999 simulated_due=60000 final_after_policy_race=3
+EDGE-029 seed=6 simulated_early=59999 simulated_due=60000 final_after_policy_race=3
+EDGE-029 seed=7 simulated_early=59999 simulated_due=60000 final_after_policy_race=3
+EDGE-029 seed=8 simulated_early=59999 simulated_due=60000 final_after_policy_race=3
+EDGE-029 seed=9 simulated_early=59999 simulated_due=60000 final_after_policy_race=3
+EDGE-029 seed=10 simulated_early=59999 simulated_due=60000 final_after_policy_race=3
+EDGE-029 seed=11 simulated_early=59999 simulated_due=60000 final_after_policy_race=3
+EDGE-029 seed=12 simulated_early=59999 simulated_due=60000 final_after_policy_race=3
+EDGE-029 seed=13 simulated_early=59999 simulated_due=60000 final_after_policy_race=3
+EDGE-029 seed=14 simulated_early=59999 simulated_due=60000 final_after_policy_race=3
+EDGE-029 seed=15 simulated_early=59999 simulated_due=60000 final_after_policy_race=3
+EDGE-029 seed=16 simulated_early=59999 simulated_due=60000 final_after_policy_race=3
+EDGE-029 seed=17 simulated_early=59999 simulated_due=60000 final_after_policy_race=3
+EDGE-029 seed=18 simulated_early=59999 simulated_due=60000 final_after_policy_race=3
+EDGE-029 seed=19 simulated_early=59999 simulated_due=60000 final_after_policy_race=3
+2026-12-07T12:11:25.219839Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=3, target=1) failed to send a heartbeat: Ok(Err(Unreachable(Unreachable { source: BoxedErrorSource { inner: raft append: unavailable: /peer/v1/raft to 127.43.2.1:35153: connection closed before message completed } })))
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.67s
+
+real 2.68
+user 0.86
+sys 0.64
+exit=0

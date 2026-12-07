@@ -1,0 +1,10 @@
+2026-12-07T09:27:07Z
+test_00_status_and_resources (tests.test_sdk_end_to_end.SdkEndToEnd.test_00_status_and_resources) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 0.100s
+
+OK
+Command exited with non-zero status 1
+elapsed_s=0.93
+case_exit=1

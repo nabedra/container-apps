@@ -1,0 +1,13 @@
+started=2026-12-07T10:56:07.706+00:00
+source=f510c3d5a2e4df1d01f15fb0187b384de0ebb18e
+binary_sha256=ad9ffa86661d6b08ff5d6bb766ff50afc2b19d56863eeaf0a7dd8ba3613c13f7
+command=["timeout", "-k", "15", "140", "taskset", "-c", "2,6,10,14", "/home/dev/.cache/nabedra-pr1-target/release/deps/policy_materialization-0f10838d91b9ea4a", "--exact", "materializes_stable_default_deny_policy_at_fleet_size", "--nocapture", "--test-threads=1"]
+
+running 1 test
+test materializes_stable_default_deny_policy_at_fleet_size ... policy fixture SHA-256=a85028b0f6522a7e545c53170f968f08feb52427e16fd8ed2dd47e99cfc5fa80
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.05s
+
+real_s=0.083623
+exit=0

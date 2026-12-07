@@ -1,0 +1,4 @@
+{"record": "PYEDGE-008", "repeated_token": false, "routes": ["/v1/secrets?limit=100"]}
+{"record": "PYEDGE-008", "repeated_token": true, "routes": ["/v1/secrets?limit=100", "/v1/secrets?limit=100&page_token=next"]}
+{"record": "PYCOR-019", "scripted_follow_lag_s": [0.04488993500126526, 0.00023511701147072017, 0.00018313599866814911, 0.0001892220025183633, 0.00014281499898061156, 0.0001845439983299002, 0.00015609200636390597, 0.00022459900355897844, 0.000220007001189515, 0.0002437939983792603], "follow_query": true}
+{"record": "PYEDGE-011", "scripted_long_line_bytes": 16384, "scripted_unterminated_body_bytes": 67108864, "scripted_peak_bytes": 100937935}

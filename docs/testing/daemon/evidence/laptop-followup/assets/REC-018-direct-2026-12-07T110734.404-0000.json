@@ -1,0 +1,28 @@
+{
+  "id": "REC-018",
+  "scenario": "stale container cleanup across own daemon reconnection",
+  "oracle": "Old live Docker ID disappears when released view is received",
+  "elapsed_s": 68.04781967699819,
+  "outcome": "partial_pass",
+  "detail": "An old Docker allocation remained while its own daemon was disconnected, then disappeared after its daemon rejoined with the changed desired state. The independent DNS/ingress and still-current control remain open.",
+  "trace": [
+    {
+      "at": "2026-12-07T11:07:37.310+00:00",
+      "preconditions": {
+        "stopped_daemon": "m2",
+        "container_ids": {
+          "fu-stale/web/0": [
+            "m2",
+            "0e322c0012a5",
+            "2026-12-07T11:07:36.016381Z"
+          ]
+        }
+      }
+    },
+    {
+      "at": "2026-12-07T11:08:41.771+00:00",
+      "copies_removed": 1,
+      "reconnect_to_cleanup_s": 60.49456228299823
+    }
+  ]
+}

@@ -1,0 +1,248 @@
+//! The planner may reserve conservatively while existing Raft entries retain their charge.
+
+use nabedra_container_apps::{
+    scheduler::{DigestMap, schedule},
+    state::{RaftApplyEntry, StateStore},
+    types::*,
+};
+use std::collections::{BTreeMap, BTreeSet};
+
+const AT: Millis = 1_800_000_000_000;
+const DIGEST: &str = "sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
+const MACHINE: MachineId = MachineId(1);
+
+fn resources(cpu: f64) -> Resources {
+    Resources {
+        cpu: Some(cpu),
+        ..Resources::default()
+    }
+}
+
+fn pod(name: &str, replicas: u32, cpu: f64) -> Pod {
+    Pod {
+        name: name.into(),
+        image: format!("fixture/web@{DIGEST}"),
+        replicas,
+        resources: Some(resources(cpu)),
+        ..Pod::default()
+    }
+}
+
+fn allocate(pod: &str, ordinal: u32) -> Command {
+    Command::Allocate {
+        instance: InstanceId::new("fixture", pod, ordinal),
+        machine: MACHINE,
+        generation: 1,
+        digest: DIGEST.into(),
+    }
+}
+
+fn legacy_commands() -> Vec<Command> {
+    let token = TokenId("fixture-enrollment".into());
+    let capacity = Quantity {
+        cpu_milli: 256,
+        memory_bytes: 32 * 1024 * 1024,
+        ..Quantity::default()
+    };
+    let settings = ClusterSettings {
+        id: uuid::Uuid::from_u128(1),
+        name: "fixture".into(),
+        pod_cidr: "10.80.0.0/16".parse().unwrap(),
+        machine_prefix: 24,
+    };
+    vec![
+        Command::PutResource {
+            kind: Kind::Cluster,
+            app: None,
+            name: "cluster".into(),
+            spec: serde_json::to_value(settings).unwrap(),
+            expected_version: None,
+        },
+        Command::PutToken {
+            id: token.clone(),
+            hash: vec![1; 32],
+            role: "join".into(),
+            expires_at: None,
+            uses_left: Some(1),
+            scoped_role: None,
+        },
+        Command::RegisterMachine {
+            install_id: uuid::Uuid::from_u128(2),
+            token,
+            info: MachineInfo {
+                hostname: "fixture".into(),
+                addresses: vec![],
+                advertise: "127.0.0.1:7400".parse().unwrap(),
+                architecture: "amd64".into(),
+                operating_system: "linux".into(),
+                daemon_version: "fixture".into(),
+                capacity,
+                allocatable: capacity,
+                labels: BTreeMap::new(),
+                cell: None,
+                ingress: false,
+            },
+        },
+        Command::SetMachineState {
+            id: MACHINE,
+            state: Some(OperationalState::Active),
+            reachable: Some(true),
+            joined: Some(true),
+            labels: None,
+        },
+        Command::ApplyBlueprint {
+            blueprint: Blueprint {
+                apps: vec![App {
+                    name: "fixture".into(),
+                    pods: vec![
+                        pod("half", 3, 0.0005),
+                        pod("fraction", 1, 0.0011),
+                        pod("quarter", 1, 0.25),
+                        pod("tiny", 2, 0.0001),
+                    ],
+                    jobs: vec![Job {
+                        name: "batch".into(),
+                        image: format!("fixture/web@{DIGEST}"),
+                        resources: Some(resources(0.0001)),
+                        ..Job::default()
+                    }],
+                    ..App::default()
+                }],
+                ..Blueprint::default()
+            },
+            expected_revision: None,
+            prune: false,
+        },
+        allocate("half", 0),
+        allocate("half", 1),
+        allocate("half", 2),
+        allocate("fraction", 0),
+        allocate("quarter", 0),
+        Command::RecordJobAttempt {
+            app: "fixture".into(),
+            job: "batch".into(),
+            run: JobRunId("fixed-run".into()),
+            attempt: 1,
+            state: JobRunState::Pending,
+            machine: Some(MACHINE),
+            cron: None,
+        },
+    ]
+}
+
+fn serialized(commands: impl IntoIterator<Item = Command>) -> Vec<Vec<u8>> {
+    commands
+        .into_iter()
+        .map(|command| {
+            serde_json::to_vec(&Entry {
+                at: AT,
+                idempotency: None,
+                command,
+            })
+            .unwrap()
+        })
+        .collect()
+}
+
+fn apply(store: &StateStore, entries: &[Vec<u8>]) {
+    let initial = store.reader().applied();
+    let entries: Vec<_> = entries
+        .iter()
+        .enumerate()
+        .map(|(i, data)| RaftApplyEntry {
+            idx: initial + i as u64 + 1,
+            term: 1,
+            membership_idx: None,
+            entry: serde_json::from_slice(data).unwrap(),
+        })
+        .collect();
+    let results = store.apply_raft_entries(&entries).unwrap();
+    assert_eq!(results.len(), entries.len());
+    for (entry, reply) in entries.iter().zip(results) {
+        assert!(reply.is_ok(), "{:?}: {reply:?}", entry.entry.command);
+    }
+}
+
+#[test]
+fn legacy_serialized_allocations_and_jobs_replay_with_original_charges() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut commands = legacy_commands();
+    commands.extend([allocate("tiny", 0), allocate("tiny", 1)]);
+    let entries = serialized(commands);
+    let log_digest = ring::digest::digest(&ring::digest::SHA256, &entries.concat());
+    let mut previous = None;
+    for name in ["first.db", "replay.db"] {
+        let store = StateStore::open(&dir.path().join(name)).unwrap();
+        apply(&store, &entries);
+        assert_eq!(store.reader().applied(), entries.len() as u64);
+        let rows = store.reader().snapshot().unwrap().allocations;
+        let snapshot: Vec<_> = rows
+            .iter()
+            .map(|row| (&row.instance, row.machine, row.cpu_milli, row.ip))
+            .collect();
+        let snapshot = serde_json::to_vec(&snapshot).unwrap();
+        if let Some(previous) = &previous {
+            assert_eq!(&snapshot, previous);
+        } else {
+            previous = Some(snapshot);
+        }
+        let charges: BTreeMap<_, _> = rows
+            .iter()
+            .map(|row| (row.instance.to_string(), row.cpu_milli))
+            .collect();
+        assert_eq!(charges["fixture/fraction/0"], 1);
+        assert_eq!(charges["fixture/tiny/0"], 0);
+        assert_eq!(charges["fixture/tiny/1"], 0);
+        assert_eq!(charges["fixture/batch.fixed-run/1"], 0);
+        assert_eq!(charges.values().sum::<u64>(), 254);
+    }
+    let applied_digest = ring::digest::digest(&ring::digest::SHA256, &previous.unwrap());
+    eprintln!(
+        "entries={} log_sha256={} outcome_sha256={} cpu_charged=254",
+        entries.len(),
+        hex::encode(log_digest),
+        hex::encode(applied_digest),
+    );
+}
+
+#[test]
+fn planner_admits_the_last_millicore_once_across_successive_passes() {
+    let dir = tempfile::tempdir().unwrap();
+    let store = StateStore::open(&dir.path().join("planner.db")).unwrap();
+    apply(&store, &serialized(legacy_commands()));
+    let snapshot = store.reader().snapshot().unwrap();
+    let digests: DigestMap = snapshot
+        .pods
+        .iter()
+        .map(|(app, pod, generation)| ((app.clone(), pod.name.clone(), *generation), DIGEST.into()))
+        .collect();
+    let first = schedule(&snapshot, &digests, &mut BTreeSet::new(), AT);
+    let placements: Vec<_> = first
+        .iter()
+        .filter(|command| matches!(command, Command::Allocate { .. }))
+        .collect();
+    assert_eq!(placements, vec![&allocate("tiny", 0)]);
+    assert!(first.iter().any(|command| matches!(
+        command, Command::AppendEvent { event_type, data }
+            if event_type == "capacity.required"
+                && data["instance"] == "fixture/tiny/1"
+                && data["request"]["cpu_milli"] == 1
+    )));
+    apply(&store, &serialized(first));
+    let snapshot = store.reader().snapshot().unwrap();
+    assert_eq!(
+        snapshot
+            .allocations
+            .iter()
+            .find(|row| row.instance == InstanceId::new("fixture", "tiny", 0))
+            .unwrap()
+            .cpu_milli,
+        0,
+    );
+    let next = schedule(&snapshot, &digests, &mut BTreeSet::new(), AT);
+    assert!(
+        !next
+            .iter()
+            .any(|command| matches!(command, Command::Allocate { .. }))
+    );
+}

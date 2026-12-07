@@ -1,0 +1,30 @@
+# Laptop Python SDK verification
+
+The first campaign used SDK source at `e78e7e978d44079e46018d1bd123b5d18e76f6a3`. The accompanying stock daemon binary was built from `773aa1b6068120b966e78ffa87f97745f909cc19` with six dispatch source files changed. Its SHA-256 starts with `b07d01847`. The machine containers ran systemd and independent Docker engines on the laptop's WSL 2 kernel. The SDK ran directly under WSL CPython and native Windows CPython. Its package was installed from built distributions in clean virtual environments using pip without an index or runtime dependency resolution. [Daemon fixture provenance](../../../../daemon/evidence/laptop-2026-12-07/README.md), [runtime input manifest](../../../../daemon/evidence/shared/laptop-review-results/runtime-inputs.json).
+
+| Artifact | SHA-256 |
+| --- | --- |
+| `nabedra_container_apps-1.0.0-py3-none-any.whl` | `d48057dd38a1a32edffc0d7fc5d6ac18e3e40f4f2a47bc2c06a87c814a3499e9` |
+| `nabedra_container_apps-1.0.0.tar.gz` | `d0c75e1b3dfce101b38b35d40d93504c767338883c33326ba423eeaaaa3ccfe2` |
+
+| CPython | WSL 17-case T8 | WSL wheel and offline sdist | Native Windows |
+| --- | ---: | --- | --- |
+| 3.11.18 | [11.63 s](t8-wsl-3.11.jsonl) | [Both connected](distribution-python3.11.txt) | [Installed; TLS setup blocked](windows-python3.11.txt) |
+| 3.12.16 | [10.57 s](t8-wsl-3.12.jsonl) | [Both connected](distribution-python3.12.txt) | [Installed; TLS setup blocked](windows-python3.12.txt) |
+| 3.13.18 | [15.11 s](t8-wsl-3.13.jsonl) | [Both connected](distribution-python3.13.txt) | [Installed; TLS setup blocked](windows-python3.13.txt) |
+| 3.14.4 WSL / 3.14.10 Windows | [8.25 s](t8-wsl-3.14.jsonl) | [Both connected](distribution-python3.14.txt) | [Installed; TLS setup blocked](windows-python3.14.txt) |
+
+The four WSL T8 runs reported empty unexpected-import censuses after excluding unittest fixture modules and runner baseline imports. Each Windows installation passed the inventory check and saved a byte-identical [blueprint](windows-blueprint.json) that loaded correctly in WSL. Native Windows reached the isolated loopback listener and received a replacement certificate from `Avast Web/Mail Shield Untrusted Root`. The WSL TLS client received and verified the fixture certificate. The native run stopped in setup at certificate verification.
+
+The [scripted HTTPS protocol suite](wire.txt) passed 31 selected cases on WSL CPython 3.14.4 in 37.40 s. The [live feature suite](live.txt) passed nine cases in 155.67 s. It skipped the built-in 1 MiB mutation replay by design at Python 3.14. See the [per-test outcomes](live-results.jsonl) and the [boundary measurements](live-observations.jsonl). The separate [failover run](restart.txt) performed stopped-daemon, paused-container and isolated-endpoint cases in 69.36 s.
+
+The [job-run listing repair](../correctness/PYCOR-021.md) used a pinned source snapshot with base `bc1c4ee`, daemon digest `1486bac633a174b6d5d044b63295947c52b5dcd31bc1fe89f2d49c162063103d`, and SDK source digest `c24c3ac041245505368bc6043b229361539131ded9e09f9415cd26b80c1fa357`. The production binary SHA-256 was `e536d282e3f1ed5b468ebe9316d2d2cb582e1ea5696ec7a4f22d26c1382014f2` and the wheel SHA-256 was `b2eab44b34bd39d0c7a9718451a140075755b522036f5d75aae0261651f9376d`. The [rolling upgrade log](jobs-upgrade.txt) pins the old-daemon boundary, exact installed binary and final voter set. The [test trace](job-runs-after-observations.jsonl) covers IDs, pagination, latest attempts and preservation of the old job-definition collection.
+
+The follow-up artifact includes the [chunked-stream repair](../fault_tolerance/PYFT-008.md). It was built from SDK source digest `e0698deff9b6ea71224cf3cbb03c4dbcfcb1ceb4ab633e7d18e81a0985446722`. The wheel SHA-256 was `615c89e1259a9e76c138cf1491b144d260ec7d5dbcaeb064cfab84a556a985d7` and sdist SHA-256 was `a36d4fe72a6633276af6be837c89ee15f2be624ac7d20a87d1c8a2fac3e026b7`. Installed-wheel stream checks passed on [3.11](chunk-fixed-python3.11.txt), [3.12](chunk-fixed-python3.12.txt), [3.13](chunk-fixed-python3.13.txt) and [3.14](chunk-fixed-python3.14.txt). The narrower [old-wheel control](chunk-regression-before.txt) reproduced the missing-terminator failure through the same public API.
+
+For live verification of that wheel, three named-cell machine containers used the integrated daemon SHA-256 `166c562204a0ac58ac1a49bd73db75b6bb778da67bfdc8c38245952b2d68b8b4` from runtime source digest `7f643e47807bd6622515b7e0ce22d47e3e85a2ab8caf37011f7a664b6641736c`. The [integrated fleet log](chunk-fixed-integrated-fleet.txt) pins each installed binary and voter readiness. The repaired wheel matched [job listing and statuses](final-jobs-observations.jsonl), [complete blueprint fixture records](codec-entire-observations.jsonl), [live log stop and socket cleanup](live-break-observations.jsonl), and [512 MiB of ordered live logs](large-clean-observations.jsonl). The [17-case T8 audit](audit-inventory-results.jsonl) records the suite's explicit blueprint output and identical before/after inventories in three dedicated directories.
+
+The [per-record attempt ledger](attempts.jsonl) distinguishes fresh laptop evidence from historical project verdicts. A paired run log contains timings for a multi-step fixture; where the harness emitted its own timestamps, the ledger retains per-case durations and the enclosing command cap.
+
+To rerun the installed candidate, build the wheel and sdist with `python -m build --no-isolation sdk/python`, install the chosen artifact in a clean venv with `pip install --no-index --no-deps`, and set the disposable fixture's `NCA_ENDPOINTS`, `NCA_CA`, `NCA_TOKEN` and `NCA_REVIEW_PREFIX`. The bearer stays in the test process environment. The [matrix driver](../../helpers/laptop/matrix.py) accepts `t8`, `wire`, `live` and `restart`, followed by the `sdk/python` path and a JSONL output path. The [directed driver](../../helpers/laptop/conformance.py) handles cases that need live proxy counts, raw CLI/curl comparisons or separate negative controls. The [capture helper](../../helpers/laptop/capture.py) selects sanitized witness files and omits fixture credentials.
+

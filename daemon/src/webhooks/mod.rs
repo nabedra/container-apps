@@ -28,7 +28,7 @@ mod cluster;
 
 /// Attempts per event before it is dead-lettered (W05: one poison event never blocks the
 /// webhook).
-pub const MAX_ATTEMPTS: u32 = 8;
+pub const MAX_ATTEMPTS: u32 = 10;
 /// Events one webhook may advance per tick (keeps one busy webhook from starving others).
 const EVENTS_PER_TICK: usize = 64;
 

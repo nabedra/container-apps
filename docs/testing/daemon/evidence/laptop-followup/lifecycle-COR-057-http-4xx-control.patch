@@ -1,0 +1,11 @@
+--- stock/daemon/src/machine/health.rs
++++ control/daemon/src/machine/health.rs
+@@ -43,7 +43,7 @@
+     };
+     match sender.send_request(req).await {
+         Ok(resp) => {
+-            let ok = (200..400).contains(&resp.status().as_u16());
++            let ok = (200..500).contains(&resp.status().as_u16());
+             let _ = http_body_util::Limited::new(resp.into_body(), 64 * 1024)
+                 .collect()
+                 .await;

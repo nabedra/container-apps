@@ -2,9 +2,11 @@
 
 import http.client
 import json
+import os
 import queue
 import re
 import ssl
+import subprocess
 import sys
 import threading
 import time
@@ -112,19 +114,53 @@ class Kube:
 
 def startup(kube, images):
     samples = []
+    prefix = os.environ.get("NCA_PERF_STARTUP_K3S_PREFIX")
+    cache_trace = []
     for repetition in range(75):
         name = f"startup-{repetition}"
         assert not kube.current(name)
+        if prefix:
+            cache_ids = startup_cache_ids(prefix, images[0])
         sent = time.monotonic()
         kube.apply(name, images[0], 3, False)
-        latencies = kube.await_pods(name, sent, time.monotonic(), 3, False, set(), images[0])
+        answered = time.monotonic()
+        latencies = kube.await_pods(name, sent, answered, 3, False, set(), images[0])
+        if prefix:
+            rows = kube.current(name)
+            assert len(rows) == 3 and all(
+                row["spec"]["containers"][0]["imagePullPolicy"] == "IfNotPresent"
+                for row in rows
+            )
+            assert startup_cache_ids(prefix, images[0]) == cache_ids
+            cache_trace.append((repetition, cache_ids, {row["metadata"]["uid"] for row in rows}))
         if repetition >= 5:
             samples.extend(latencies)
             for value in latencies:
                 print(f"PERF-011 product=k3s run={repetition - 5} ready_s={value:.6f}", flush=True)
         kube.delete(name)
+    if prefix:
+        uids = set().union(*(row[2] for row in cache_trace))
+        events = kube.request("GET", "/api/v1/namespaces/default/events")["items"]
+        pulls = [item for item in events if item["involvedObject"].get("uid") in uids
+                 and item.get("reason") in ("Pulling", "FailedToPullImage", "ErrImagePull")]
+        print(f"PERF-011 k3s_cache_repetitions={len(cache_trace)} "
+              f"container_uids={len(uids)} pulling_events={len(pulls)} "
+              f"image_ids={','.join(cache_trace[-1][1])}", flush=True)
+        assert len(uids) == 225 and not pulls
     assert len(samples) == 210
     summary("PERF-011", samples)
+
+
+def startup_cache_ids(prefix, reference):
+    identities = []
+    for machine in ("m1", "m2", "m3"):
+        result = subprocess.run(
+            ["docker", "exec", f"{prefix}-{machine}", "k3s", "crictl", "inspecti", reference],
+            check=True, capture_output=True, timeout=10,
+        )
+        identities.append(json.loads(result.stdout)["status"]["id"])
+    assert len(set(identities)) == 1
+    return identities
 
 
 def healthy(kube, name, count):
@@ -170,6 +206,24 @@ def scale_capacity(kube):
             assert free >= 25 * requested, (name, resource, free)
 
 
+def scale_runtime(name, images):
+    prefix = os.environ.get("NCA_PERF_SCALE_K3S_PREFIX")
+    if not prefix:
+        return True
+    count = 0
+    for machine in ("m1", "m2", "m3"):
+        command = ["docker", "exec", f"{prefix}-{machine}", "k3s", "crictl"]
+        for image in images:
+            subprocess.run([*command, "inspecti", image], check=True, timeout=10,
+                           stdout=subprocess.DEVNULL)
+        result = subprocess.run([*command, "ps", "--output", "json"], check=True, timeout=10,
+                                stdout=subprocess.PIPE, text=True)
+        count += sum(row.get("labels", {}).get("io.kubernetes.pod.name", "").startswith(name + "-")
+                     and row["metadata"]["name"] == "web"
+                     for row in json.loads(result.stdout)["containers"])
+    return count == 1
+
+
 def rollout_or_scale(kube, images, rollout=False):
     name = "perf-rollout" if rollout else "perf-scale"
     initial = 6 if rollout else 1
@@ -179,6 +233,7 @@ def rollout_or_scale(kube, images, rollout=False):
     for repetition in range(8):
         previous = wait_for(lambda: healthy(kube, name, initial), f"{initial} Ready before mutation")
         if not rollout:
+            wait_for(lambda: scale_runtime(name, images), "one live cached runtime container")
             scale_capacity(kube)
         excluded = {p["metadata"]["uid"] for p in previous}
         image = images[(repetition + 1) % 2] if rollout else images[0]
@@ -204,13 +259,16 @@ def rollout_or_scale(kube, images, rollout=False):
             kube.request("PATCH", DEPLOYMENTS + "/" + name, {"spec": {"replicas": 1}})
     if not rollout:
         wait_for(lambda: healthy(kube, name, 1), "last scale returned to one Ready pod")
+        wait_for(lambda: scale_runtime(name, images), "one live cached runtime container after final scale down")
+        print("PERF-012 product=k3s final_boundary=one_ready", flush=True)
     kube.delete(name)
     summary(record, samples)
 
 
 def summary(record, samples):
+    p99 = f" p99_s={pct(samples, .99):.6f}" if record == "PERF-011" else ""
     print(f"{record} product=k3s n={len(samples)} min_s={min(samples):.6f} "
-          f"median_s={pct(samples, .50):.6f} p99_s={pct(samples, .99):.6f} max_s={max(samples):.6f}")
+          f"median_s={pct(samples, .50):.6f}{p99} max_s={max(samples):.6f}")
 
 
 def compare(mode, nca_log, kube_log):

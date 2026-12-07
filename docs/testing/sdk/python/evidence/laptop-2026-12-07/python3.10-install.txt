@@ -1,0 +1,2 @@
+Processing /home/dev/nca-review-dec07/sdk/dist/nabedra_container_apps-1.0.0-py3-none-any.whl
+ERROR: Package 'nabedra-container-apps' requires a different Python: 3.10.22 not in '>=3.11'

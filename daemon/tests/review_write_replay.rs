@@ -360,7 +360,11 @@ async fn wire_condition(
 type ReplayState = BTreeMap<&'static str, Vec<Vec<String>>>;
 
 async fn replay_state(cluster: &Cluster, leader: usize) -> ReplayState {
-    assert_eq!(cluster.leader().await, leader, "replay fixture leader changed");
+    assert_eq!(
+        cluster.leader().await,
+        leader,
+        "replay fixture leader changed"
+    );
     let node = cluster.nodes[leader].cluster();
     node.raft.as_ref().unwrap().read_barrier().await.unwrap();
     let state = cluster.nodes[leader].cfg.state_db();
@@ -368,14 +372,32 @@ async fn replay_state(cluster: &Cluster, leader: usize) -> ReplayState {
     let transaction = connection.transaction().unwrap();
     [
         ("revision", "SELECT * FROM revision ORDER BY id"),
-        ("resource", "SELECT * FROM resource ORDER BY kind, app, name"),
-        ("allocation", "SELECT * FROM allocation ORDER BY instance, generation"),
+        (
+            "resource",
+            "SELECT * FROM resource ORDER BY kind, app, name",
+        ),
+        (
+            "allocation",
+            "SELECT * FROM allocation ORDER BY instance, generation",
+        ),
         ("job_run", "SELECT * FROM job_run ORDER BY id, attempt"),
-        ("machine", "SELECT id, state, joined, block FROM machine ORDER BY id"),
-        ("token", "SELECT id, role, expires_at, uses_left FROM token ORDER BY id"),
+        (
+            "machine",
+            "SELECT id, state, joined, block FROM machine ORDER BY id",
+        ),
+        (
+            "token",
+            "SELECT id, role, expires_at, uses_left FROM token ORDER BY id",
+        ),
         ("secret", "SELECT name, version FROM secret ORDER BY name"),
-        ("event", "SELECT seq, type, ts, data FROM event ORDER BY seq"),
-        ("retained", "SELECT key, response FROM idempotency ORDER BY key"),
+        (
+            "event",
+            "SELECT seq, type, ts, data FROM event ORDER BY seq",
+        ),
+        (
+            "retained",
+            "SELECT key, response FROM idempotency ORDER BY key",
+        ),
     ]
     .into_iter()
     .map(|(table, sql)| (table, db::rows_on(&transaction, sql).unwrap()))
@@ -383,33 +405,60 @@ async fn replay_state(cluster: &Cluster, leader: usize) -> ReplayState {
 }
 
 fn state_difference(before: &ReplayState, after: &ReplayState) -> Vec<String> {
-    before.iter().filter_map(|(table, old)| {
-        let new = &after[table];
-        if old == new {
-            return None;
-        }
-        let first = old.iter().zip(new).position(|(a, b)| a != b).unwrap_or(old.len().min(new.len()));
-        // The fixture uses synthetic specs and values. Token hashes and ciphertext
-        // are excluded from the SQL projections used in diagnostic output.
-        Some(format!("{table}: {} -> {} rows; first difference {first}: {:?} -> {:?}",
-            old.len(), new.len(), old.get(first), new.get(first)))
-    }).collect()
+    before
+        .iter()
+        .filter_map(|(table, old)| {
+            let new = &after[table];
+            if old == new {
+                return None;
+            }
+            let first = old
+                .iter()
+                .zip(new)
+                .position(|(a, b)| a != b)
+                .unwrap_or(old.len().min(new.len()));
+            // The fixture uses synthetic specs and values. Token hashes and ciphertext
+            // are excluded from the SQL projections used in diagnostic output.
+            Some(format!(
+                "{table}: {} -> {} rows; first difference {first}: {:?} -> {:?}",
+                old.len(),
+                new.len(),
+                old.get(first),
+                new.get(first)
+            ))
+        })
+        .collect()
 }
 
 fn retained_response(state: &ReplayState, key: &str) -> Value {
-    let row = state["retained"].iter().find(|row| row[0] == format!("'{key}'"))
+    let row = state["retained"]
+        .iter()
+        .find(|row| row[0] == format!("'{key}'"))
         .unwrap_or_else(|| panic!("IDM-004 missing retained result for {key}"));
     let result: Value = serde_json::from_str(row[1].trim_matches('\'')).unwrap();
     let outcome = &result["Ok"];
-    assert!(outcome.is_object(), "IDM-004 stored result for {key} was {result}");
+    assert!(
+        outcome.is_object(),
+        "IDM-004 stored result for {key} was {result}"
+    );
     outcome.get("response").unwrap_or(outcome).clone()
 }
 
-fn assert_retained_answer(state: &ReplayState, key: &str, write: &Write, reply: &(u16, Option<String>, Value)) {
+fn assert_retained_answer(
+    state: &ReplayState,
+    key: &str,
+    write: &Write,
+    reply: &(u16, Option<String>, Value),
+) {
     let mut expected = retained_response(state, key);
     if let Some(fields) = expected.as_object_mut() {
         let version = fields.remove("resource_version").and_then(|v| v.as_u64());
-        assert_eq!(reply.1, version.map(|v| format!("\"{v}\"")), "{} retained ETag", write.name);
+        assert_eq!(
+            reply.1,
+            version.map(|v| format!("\"{v}\"")),
+            "{} retained ETag",
+            write.name
+        );
     }
     match write.name {
         "job-create" => {
@@ -428,7 +477,11 @@ fn assert_retained_answer(state: &ReplayState, key: &str, write: &Write, reply: 
             assert_eq!(reply.2["result"], expected);
             let secret = format!("'{}'", reply.2["name"].as_str().unwrap());
             let version = reply.2["version"].as_u64().unwrap().to_string();
-            assert!(state["secret"].iter().any(|row| row[0] == secret && row[1] == version));
+            assert!(
+                state["secret"]
+                    .iter()
+                    .any(|row| row[0] == secret && row[1] == version)
+            );
         }
         _ => assert_eq!(reply.2, expected, "{} retained body", write.name),
     }
@@ -441,18 +494,28 @@ fn assert_first_effect(
     app: &str,
     reply: &Value,
 ) {
-    let revision_added = matches!(write.name,
+    let revision_added = matches!(
+        write.name,
         // The job definition write also snapshots the preceding imperative scale.
-        "apply" | "rollback" | "resource-create" | "resource-update" | "resource-delete" | "job-create"
+        "apply"
+            | "rollback"
+            | "resource-create"
+            | "resource-update"
+            | "resource-delete"
+            | "job-create"
     );
     assert_eq!(
-        after["revision"].len(), before["revision"].len() + usize::from(revision_added),
-        "{} added an unexpected number of revisions", write.name
+        after["revision"].len(),
+        before["revision"].len() + usize::from(revision_added),
+        "{} added an unexpected number of revisions",
+        write.name
     );
     let scoped_app = format!("'{app}'");
     let pod = |pod: &str| {
         let name = format!("'{pod}'");
-        after["resource"].iter().find(|row| row[0] == "'pod'" && row[1] == scoped_app && row[2] == name)
+        after["resource"]
+            .iter()
+            .find(|row| row[0] == "'pod'" && row[1] == scoped_app && row[2] == name)
     };
     match write.name {
         "resource-create" | "resource-update" => {
@@ -467,9 +530,18 @@ fn assert_first_effect(
             assert_eq!(spec["replicas"], 1);
         }
         "machine-cordon" => {
-            let target = write.path.rsplit('/').next().unwrap().trim_end_matches(":cordon");
+            let target = write
+                .path
+                .rsplit('/')
+                .next()
+                .unwrap()
+                .trim_end_matches(":cordon");
             let target = format!("'{target}'");
-            assert!(after["machine"].iter().any(|row| row[0] == target && row[1] == "'cordoned'"));
+            assert!(
+                after["machine"]
+                    .iter()
+                    .any(|row| row[0] == target && row[1] == "'cordoned'")
+            );
         }
         "token-revoke" => {
             let token = format!("'{}'", write.path.rsplit('/').next().unwrap());
@@ -478,7 +550,10 @@ fn assert_first_effect(
         }
         "job-create" | "cron-run" => {
             let run = format!("'{}'", reply["id"].as_str().unwrap());
-            let attempts: Vec<_> = after["job_run"].iter().filter(|row| row[0] == run).collect();
+            let attempts: Vec<_> = after["job_run"]
+                .iter()
+                .filter(|row| row[0] == run)
+                .collect();
             assert_eq!(attempts.len(), 1);
             assert_eq!(attempts[0][1], "1");
             assert_eq!(attempts[0][2], "'succeeded'");
@@ -486,7 +561,10 @@ fn assert_first_effect(
         }
         "app-restart" => {
             let current = pod("web").unwrap();
-            let previous = before["resource"].iter().find(|row| row[..3] == current[..3]).unwrap();
+            let previous = before["resource"]
+                .iter()
+                .find(|row| row[..3] == current[..3])
+                .unwrap();
             assert!(current[4].parse::<u64>().unwrap() > previous[4].parse::<u64>().unwrap());
         }
         _ => {}
@@ -517,7 +595,9 @@ async fn idm004_twelve_write_routes_replay_the_same_wire_response() {
         // Isolate each seed from unfinished allocation and container retirement in
         // earlier fixtures while keeping normal workers active for the write under test.
         let mut cluster = cluster(55).await;
-        cluster.world.exit_after("fixtures/matrix-job", 0, Duration::from_millis(100));
+        cluster
+            .world
+            .exit_after("fixtures/matrix-job", 0, Duration::from_millis(100));
         let leader = cluster.leader().await;
         let leader_admin = cluster.admin_of(leader);
         let cordon_id = cluster.nodes[(leader + 1) % 3].id();
@@ -652,7 +732,10 @@ async fn idm004_twelve_write_routes_replay_the_same_wire_response() {
                 let first_retry = wire_write(&cluster, retry, &tls, &write, &key).await;
                 let after_retry = replay_state(&cluster, leader).await;
                 let changes = state_difference(&after, &after_retry);
-                assert!(changes.is_empty(), "IDM-004 lost-reply apply seed {seed}: {changes:?}");
+                assert!(
+                    changes.is_empty(),
+                    "IDM-004 lost-reply apply seed {seed}: {changes:?}"
+                );
                 first_retry
             } else {
                 wire_write(&cluster, initial, &tls, &write, &key).await
@@ -705,7 +788,8 @@ async fn idm004_twelve_write_routes_replay_the_same_wire_response() {
                 let changes = state_difference(&committed, &state);
                 if !changes.is_empty() {
                     blocked.push(format!(
-                        "{} ingress={ingress} durable state changed: {changes:?}", write.name
+                        "{} ingress={ingress} durable state changed: {changes:?}",
+                        write.name
                     ));
                 }
             }

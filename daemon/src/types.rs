@@ -1796,6 +1796,18 @@ pub fn cpu_milli(cores: f64) -> u64 {
     (cores * 1000.0).round().max(0.0) as u64
 }
 
+/// Round up a request for conservative placement. Unversioned log apply uses `cpu_milli`.
+pub fn cpu_request_milli(cores: f64) -> u64 {
+    let milli = cores * 1000.0;
+    let whole = milli.floor();
+    // Multiplication can land just above an integer for a whole-millicore input.
+    if cores == whole / 1000.0 {
+        whole.max(0.0) as u64
+    } else {
+        milli.ceil().max(0.0) as u64
+    }
+}
+
 /// Wall clock in Unix milliseconds. Only leaders (to stamp entries) and machines (for their
 /// own timers) call this; `apply` never does.
 pub fn now_ms() -> Millis {

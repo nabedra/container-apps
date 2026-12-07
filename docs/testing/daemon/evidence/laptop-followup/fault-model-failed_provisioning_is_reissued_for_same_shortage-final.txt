@@ -1,0 +1,13 @@
+start=2026-12-07T11:39:35Z
+cf4e96ac3e025361ac1d7e08d467a32f6075edc170f3e6facd19e50fd23df1a3  /home/dev/.cache/nabedra-pr1-target/debug/deps/followup_fault_models-4ccf44e74903631e
+test=failed_provisioning_is_reissued_for_same_shortage
+cap_seconds=75
+running 1 test
+IDM013 repeated_ack_success=true identical_acknowledged_row=true late_fail_error=None late_ack_error=None original_reason_unchanged=true
+FT035 replacement_ms=216 distinct_requests=true distinct_tokens=true same_shortage=true first_state="failed" second_state="requested"
+IDM014 deliveries=2 identical_callback=true stored_uses_before_join=1 machines_before=3 machines_after=4 state="fulfilled"
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 2.71s
+real 2.71
+user 0.45
+sys 0.28
+exit=0

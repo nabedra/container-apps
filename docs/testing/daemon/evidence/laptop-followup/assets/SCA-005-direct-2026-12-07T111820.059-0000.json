@@ -1,0 +1,40 @@
+{
+  "id": "SCA-005",
+  "scenario": "live voter replication files",
+  "oracle": "Each voter holds an actual local replicated-log file",
+  "elapsed_s": 0.5206450910045533,
+  "outcome": "partial_pass",
+  "detail": "Confirmed the actual Raft files on all three voters before the full plain/standby population. The protected member-side no-log and all 20/100/203 cohorts remain open.",
+  "trace": [
+    {
+      "at": "2026-12-07T11:18:20.418+00:00",
+      "preconditions": {
+        "roles": {
+          "m1": "voter",
+          "m2": "voter",
+          "m3": "voter"
+        }
+      }
+    },
+    {
+      "at": "2026-12-07T11:18:20.579+00:00",
+      "replication_files": {
+        "m1": [
+          "raft.db-shm 32768",
+          "raft.db 585728",
+          "raft.db-wal 4120032"
+        ],
+        "m2": [
+          "raft.db-shm 32768",
+          "raft.db 634880",
+          "raft.db-wal 164832"
+        ],
+        "m3": [
+          "raft.db-shm 32768",
+          "raft.db 516096",
+          "raft.db-wal 2987032"
+        ]
+      }
+    }
+  ]
+}

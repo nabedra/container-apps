@@ -1,0 +1,20 @@
+{"record": "PYCOR-022", "elapsed_s": 294.238, "scale_calls": 400, "processes": [{"pod": "process-0", "scales": 50, "all_reads_match": true, "elapsed_s": 294.046}, {"pod": "process-1", "scales": 50, "all_reads_match": true, "elapsed_s": 294.047}, {"pod": "process-2", "scales": 50, "all_reads_match": true, "elapsed_s": 294.047}, {"pod": "process-3", "scales": 50, "all_reads_match": true, "elapsed_s": 294.047}, {"pod": "process-4", "scales": 50, "all_reads_match": true, "elapsed_s": 294.048}, {"pod": "process-5", "scales": 50, "all_reads_match": true, "elapsed_s": 294.047}, {"pod": "process-6", "scales": 50, "all_reads_match": true, "elapsed_s": 294.048}, {"pod": "process-7", "scales": 50, "all_reads_match": true, "elapsed_s": 294.048}]}
+{"record": "PYCOR-004", "daemon_restart_epoch_s": 60, "observed_elapsed_s": 61.966}
+{"record": "PYCOR-004", "daemon_restart_epoch_s": 180, "observed_elapsed_s": 185.102}
+{"record": "PYCOR-004", "worker": 0, "operations": 125, "scale_and_read_pairs": 31}
+{"record": "PYCOR-004", "worker": 1, "operations": 125, "scale_and_read_pairs": 31}
+{"record": "PYCOR-004", "worker": 2, "operations": 125, "scale_and_read_pairs": 31}
+{"record": "PYCOR-004", "worker": 3, "operations": 125, "scale_and_read_pairs": 31}
+{"record": "PYCOR-004", "worker": 4, "operations": 125, "scale_and_read_pairs": 31}
+{"record": "PYCOR-004", "worker": 5, "operations": 125, "scale_and_read_pairs": 31}
+{"record": "PYCOR-004", "worker": 6, "operations": 125, "scale_and_read_pairs": 31}
+{"record": "PYCOR-004", "worker": 7, "operations": 125, "scale_and_read_pairs": 31}
+{"record": "PYCOR-004", "worker": 8, "operations": 125, "scale_and_read_pairs": 31}
+{"record": "PYCOR-004", "worker": 9, "operations": 125, "scale_and_read_pairs": 31}
+{"record": "PYCOR-004", "worker": 10, "operations": 125, "scale_and_read_pairs": 31}
+{"record": "PYCOR-004", "worker": 11, "operations": 125, "scale_and_read_pairs": 31}
+{"record": "PYCOR-004", "worker": 12, "operations": 125, "scale_and_read_pairs": 31}
+{"record": "PYCOR-004", "worker": 13, "operations": 125, "scale_and_read_pairs": 31}
+{"record": "PYCOR-004", "worker": 14, "operations": 125, "scale_and_read_pairs": 31}
+{"record": "PYCOR-004", "worker": 15, "operations": 125, "scale_and_read_pairs": 31}
+{"record": "PYCOR-004", "threads": 16, "scheduled_operations": 2000, "elapsed_s": 297.642, "exceptions": 0}

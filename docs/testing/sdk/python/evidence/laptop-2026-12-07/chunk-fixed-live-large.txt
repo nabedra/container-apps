@@ -1,0 +1,23 @@
+2026-12-07T09:22:54Z
+Traceback (most recent call last):
+  File "/mnt/c/Users/<user>/Documents/Nabedra/nabedra-container-apps/.worktrees/system-code-performance/docs/testing/sdk/python/helpers/laptop/logs.py", line 415, in <module>
+    if count == 10:
+    
+  File "/mnt/c/Users/<user>/Documents/Nabedra/nabedra-container-apps/.worktrees/system-code-performance/docs/testing/sdk/python/helpers/laptop/logs.py", line 411, in main
+  File "/mnt/c/Users/<user>/Documents/Nabedra/nabedra-container-apps/.worktrees/system-code-performance/docs/testing/sdk/python/helpers/laptop/logs.py", line 107, in live
+    cluster.apps.delete(app)
+    ~~~~~~~~~~~~~~~~~~~^^^^^
+  File "/home/dev/nca-review-dec07/sdk/chunk-fixed/venvs/3.14/wheel/lib/python3.14/site-packages/nabedra_container_apps/handles.py", line 299, in delete
+    self._t.request("DELETE", self._path(name))
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/dev/nca-review-dec07/sdk/chunk-fixed/venvs/3.14/wheel/lib/python3.14/site-packages/nabedra_container_apps/transport.py", line 405, in request
+    value, _ = self._request(method, path, body, params=params, if_match=if_match,
+               ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                             idempotency_key=idempotency_key)
+                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/dev/nca-review-dec07/sdk/chunk-fixed/venvs/3.14/wheel/lib/python3.14/site-packages/nabedra_container_apps/transport.py", line 486, in _request
+    raise err
+nabedra_container_apps.errors.NotFoundError: not_found: app "log-review-361044" (request req_806946c9de79466ca311f91bca858e23)
+Command exited with non-zero status 1
+elapsed_s=266.87
+case_exit=1

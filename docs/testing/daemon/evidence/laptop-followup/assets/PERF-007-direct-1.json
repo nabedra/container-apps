@@ -1,0 +1,9 @@
+{
+  "id": "PERF-007",
+  "scenario": "one live follower stream during leader SIGKILL",
+  "oracle": "Recent replies before kill and new writes after successor election",
+  "elapsed_s": 60.463553848996526,
+  "outcome": "blocked_before_test",
+  "detail": "RuntimeError: DELETE /v1/apps/probe: status=404",
+  "trace": []
+}

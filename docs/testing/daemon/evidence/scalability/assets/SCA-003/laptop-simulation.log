@@ -1,0 +1,60 @@
+Base 9b4cbb4 + staged dirty review snapshot
+Staged daemon source SHA-256 47dd9ad7170a38d5c89531eb7149b9365da9b23b72a9205149be000e37641148
+6.18.58.1-microsoft-standard-WSL2
+c43f2c05f4666c861a8c46b644b9e3078ae46e1bb694e5e37f5c6a8c2d3826be  /home/dev/.cache/nabedra-pr1-target/debug/deps/t2_membership_faults-ea14c5140bcf2754
+cpus=8,10,12,14
+rustc 1.94.1 (e408947bf 2026-03-25)
+Command: timeout -k 15 1800 taskset -c 8,10,12,14 TEST_BINARY --ignored --exact swim_review::sca003_live_members_under_loss --nocapture --test-threads=1
+
+start=2026-12-07T08:42:54Z cap_s=1800 test=swim_review::sca003_live_members_under_loss
+
+running 1 test
+test swim_review::sca003_live_members_under_loss ... SCA-003 seed=1301 no_refutation=false raised=3869 refuted_with_higher_incarnation=3072 refuted_after_timeout=0 removals_of_live=0 wall_ms=8847
+SCA-003 seed=1302 no_refutation=false raised=4041 refuted_with_higher_incarnation=3130 refuted_after_timeout=0 removals_of_live=0 wall_ms=14300
+SCA-003 seed=1303 no_refutation=false raised=4006 refuted_with_higher_incarnation=3102 refuted_after_timeout=0 removals_of_live=0 wall_ms=7909
+SCA-003 seed=1304 no_refutation=false raised=4012 refuted_with_higher_incarnation=3175 refuted_after_timeout=0 removals_of_live=0 wall_ms=11617
+SCA-003 seed=1305 no_refutation=false raised=3999 refuted_with_higher_incarnation=3165 refuted_after_timeout=0 removals_of_live=0 wall_ms=21916
+SCA-003 seed=1306 no_refutation=false raised=4001 refuted_with_higher_incarnation=3163 refuted_after_timeout=0 removals_of_live=0 wall_ms=14583
+SCA-003 seed=1307 no_refutation=false raised=3995 refuted_with_higher_incarnation=3130 refuted_after_timeout=0 removals_of_live=0 wall_ms=4549
+SCA-003 seed=1308 no_refutation=false raised=4058 refuted_with_higher_incarnation=3188 refuted_after_timeout=0 removals_of_live=0 wall_ms=4439
+SCA-003 seed=1309 no_refutation=false raised=3928 refuted_with_higher_incarnation=3063 refuted_after_timeout=0 removals_of_live=0 wall_ms=4593
+SCA-003 seed=1310 no_refutation=false raised=3964 refuted_with_higher_incarnation=3063 refuted_after_timeout=0 removals_of_live=0 wall_ms=4774
+SCA-003 seed=1311 no_refutation=false raised=3902 refuted_with_higher_incarnation=3082 refuted_after_timeout=0 removals_of_live=0 wall_ms=5734
+SCA-003 seed=1312 no_refutation=false raised=4036 refuted_with_higher_incarnation=3178 refuted_after_timeout=0 removals_of_live=0 wall_ms=7679
+SCA-003 seed=1313 no_refutation=false raised=4045 refuted_with_higher_incarnation=3134 refuted_after_timeout=0 removals_of_live=0 wall_ms=6007
+SCA-003 seed=1314 no_refutation=false raised=4058 refuted_with_higher_incarnation=3161 refuted_after_timeout=0 removals_of_live=0 wall_ms=4845
+SCA-003 seed=1315 no_refutation=false raised=3959 refuted_with_higher_incarnation=3077 refuted_after_timeout=0 removals_of_live=0 wall_ms=4856
+SCA-003 seed=1316 no_refutation=false raised=3930 refuted_with_higher_incarnation=3093 refuted_after_timeout=0 removals_of_live=0 wall_ms=4502
+SCA-003 seed=1317 no_refutation=false raised=3920 refuted_with_higher_incarnation=3074 refuted_after_timeout=0 removals_of_live=0 wall_ms=4461
+SCA-003 seed=1318 no_refutation=false raised=3847 refuted_with_higher_incarnation=3006 refuted_after_timeout=0 removals_of_live=0 wall_ms=4587
+SCA-003 seed=1319 no_refutation=false raised=3944 refuted_with_higher_incarnation=3084 refuted_after_timeout=0 removals_of_live=0 wall_ms=4646
+SCA-003 seed=1320 no_refutation=false raised=3958 refuted_with_higher_incarnation=3095 refuted_after_timeout=0 removals_of_live=0 wall_ms=4609
+SCA-003 seed=1301 no_refutation=true raised=3869 refuted_with_higher_incarnation=0 refuted_after_timeout=0 removals_of_live=0 wall_ms=4663
+SCA-003 seed=1302 no_refutation=true raised=4041 refuted_with_higher_incarnation=0 refuted_after_timeout=0 removals_of_live=0 wall_ms=4861
+SCA-003 seed=1303 no_refutation=true raised=4006 refuted_with_higher_incarnation=0 refuted_after_timeout=0 removals_of_live=0 wall_ms=4580
+SCA-003 seed=1304 no_refutation=true raised=4012 refuted_with_higher_incarnation=0 refuted_after_timeout=0 removals_of_live=0 wall_ms=3983
+SCA-003 seed=1305 no_refutation=true raised=3999 refuted_with_higher_incarnation=0 refuted_after_timeout=0 removals_of_live=0 wall_ms=3749
+SCA-003 seed=1306 no_refutation=true raised=4001 refuted_with_higher_incarnation=0 refuted_after_timeout=0 removals_of_live=0 wall_ms=3757
+SCA-003 seed=1307 no_refutation=true raised=3995 refuted_with_higher_incarnation=0 refuted_after_timeout=0 removals_of_live=0 wall_ms=3817
+SCA-003 seed=1308 no_refutation=true raised=4058 refuted_with_higher_incarnation=0 refuted_after_timeout=0 removals_of_live=0 wall_ms=3857
+SCA-003 seed=1309 no_refutation=true raised=3928 refuted_with_higher_incarnation=0 refuted_after_timeout=0 removals_of_live=0 wall_ms=4441
+SCA-003 seed=1310 no_refutation=true raised=3964 refuted_with_higher_incarnation=0 refuted_after_timeout=0 removals_of_live=0 wall_ms=4406
+SCA-003 seed=1311 no_refutation=true raised=3902 refuted_with_higher_incarnation=0 refuted_after_timeout=0 removals_of_live=0 wall_ms=4522
+SCA-003 seed=1312 no_refutation=true raised=4036 refuted_with_higher_incarnation=0 refuted_after_timeout=0 removals_of_live=0 wall_ms=4443
+SCA-003 seed=1313 no_refutation=true raised=4045 refuted_with_higher_incarnation=0 refuted_after_timeout=0 removals_of_live=0 wall_ms=4441
+SCA-003 seed=1314 no_refutation=true raised=4058 refuted_with_higher_incarnation=0 refuted_after_timeout=0 removals_of_live=0 wall_ms=4473
+SCA-003 seed=1315 no_refutation=true raised=3959 refuted_with_higher_incarnation=0 refuted_after_timeout=0 removals_of_live=0 wall_ms=4887
+SCA-003 seed=1316 no_refutation=true raised=3930 refuted_with_higher_incarnation=0 refuted_after_timeout=0 removals_of_live=0 wall_ms=4582
+SCA-003 seed=1317 no_refutation=true raised=3920 refuted_with_higher_incarnation=0 refuted_after_timeout=0 removals_of_live=0 wall_ms=5448
+SCA-003 seed=1318 no_refutation=true raised=3847 refuted_with_higher_incarnation=0 refuted_after_timeout=0 removals_of_live=0 wall_ms=4996
+SCA-003 seed=1319 no_refutation=true raised=3944 refuted_with_higher_incarnation=0 refuted_after_timeout=0 removals_of_live=0 wall_ms=4466
+SCA-003 seed=1320 no_refutation=true raised=3958 refuted_with_higher_incarnation=0 refuted_after_timeout=0 removals_of_live=0 wall_ms=4068
+SCA-003 uniform_no_refutation_removals=0 delayed_death_control_removed_live=true delayed_death_candidate_removed_live=false
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out; finished in 243.07s
+
+real 243.07
+user 197.05
+sys 4.22
+end=2026-12-07T08:46:57Z exit=0

@@ -1,0 +1,11 @@
+started=2026-12-07T11:10:11.993+00:00
+source=f510c3d5a2e4df1d01f15fb0187b384de0ebb18e
+binary_sha256=21c8267d5a57495b7ab488818bfa5ae57d58c97f4ff1e48e647a29f86d3edc9e
+rubric=REC-017
+
+thread 'main' (171880) panicked at /home/dev/nca-review-dec07/followup/state-checks/state-checks-extra.rs:370:5:
+assertion failed: final_view.endpoints.len() > before.endpoints.len()
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+real_s=0.016510
+exit=101

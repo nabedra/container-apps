@@ -1,0 +1,2 @@
+{"id": "COR-063", "new_current_marker": true, "old_final_marker": true, "old_numbered_lines": 28000, "old_tail_bytes": 1987999, "sha256": "51554d8c1266c9d8e8e3f958f311f786a0e901f4ba81e20751082a03a5090a23", "stage": "cross_machine_restart_log"}
+{"elapsed_s": 13.193299377991934, "id": "COR-063", "new_current_marker": true, "old_final_marker": true, "old_numbered_lines": 28000, "old_tail_bytes": 1987999, "outcome": "observed", "sha256": "51554d8c1266c9d8e8e3f958f311f786a0e901f4ba81e20751082a03a5090a23", "started_utc": "2026-12-07T11:15:43.657362+00:00"}

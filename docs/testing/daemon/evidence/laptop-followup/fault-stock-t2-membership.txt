@@ -1,0 +1,26 @@
+start=2026-12-07T11:14:54Z
+cap_seconds=130
+2d4110c4fb4e7d184b6cd078850b3a3ddd3b9db2b011dc9cc4fedc7d4bb90ed0  /home/dev/.cache/nabedra-pr1-target/debug/deps/t2_membership_faults-ea14c5140bcf2754
+
+running 1 test
+test membership_faults ... 2026-12-07T11:14:56.272999Z  WARN nabedra_container_apps::leader: leader task pass failed: unavailable: peer 127.2.2.4:36149 has not verified x-nca-webhook-protocol support task="voters" term=2
+2026-12-07T11:14:56.672736Z  WARN nabedra_container_apps::leader: leader task pass failed: unavailable: peer 127.2.2.4:36149 has not verified x-nca-webhook-protocol support task="voters" term=2
+2026-12-07T11:14:56.872774Z  WARN nabedra_container_apps::leader: leader task pass failed: unavailable: peer 127.2.2.4:36149 has not verified x-nca-webhook-protocol support task="voters" term=2
+2026-12-07T11:14:57.072686Z  WARN nabedra_container_apps::leader: leader task pass failed: unavailable: peer 127.2.2.4:36149 has not verified x-nca-webhook-protocol support task="voters" term=2
+2026-12-07T11:14:57.273785Z  WARN nabedra_container_apps::leader: leader task pass failed: unavailable: peer 127.2.2.4:36149 has not verified x-nca-webhook-protocol support task="voters" term=2
+2026-12-07T11:14:57.473266Z  WARN nabedra_container_apps::leader: leader task pass failed: unavailable: peer 127.2.2.4:36149 has not verified x-nca-webhook-protocol support task="voters" term=2
+2026-12-07T11:14:57.673418Z  WARN nabedra_container_apps::leader: leader task pass failed: unavailable: peer 127.2.2.4:36149 has not verified x-nca-webhook-protocol support task="voters" term=2
+2026-12-07T11:14:57.873436Z  WARN nabedra_container_apps::leader: leader task pass failed: unavailable: peer 127.2.2.4:36149 has not verified x-nca-webhook-protocol support task="voters" term=2
+2026-12-07T11:14:58.073590Z  WARN nabedra_container_apps::leader: leader task pass failed: unavailable: peer 127.2.2.4:36149 has not verified x-nca-webhook-protocol support task="voters" term=2
+2026-12-07T11:14:58.278808Z  WARN nabedra_container_apps::leader: leader task pass failed: unavailable: peer 127.2.2.4:36149 has not verified x-nca-webhook-protocol support task="voters" term=2
+2026-12-07T11:14:58.473472Z  WARN nabedra_container_apps::leader: leader task pass failed: unavailable: peer 127.2.2.4:36149 has not verified x-nca-webhook-protocol support task="voters" term=2
+bench: P3 swim members=2000 crash_detected_everywhere_periods=22 bound=44
+bench: P3 swim messages_per_member_per_period n=200:12.60 n=2000:12.65 bound=14
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out; finished in 14.92s
+
+real 14.93
+user 9.68
+sys 1.79
+exit=0

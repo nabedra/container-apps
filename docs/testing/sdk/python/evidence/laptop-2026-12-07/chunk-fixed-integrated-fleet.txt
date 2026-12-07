@@ -1,0 +1,24 @@
+2026-12-07T09:22:36Z
+e0698deff9b6ea71224cf3cbb03c4dbcfcb1ceb4ab633e7d18e81a0985446722  -
+615c89e1259a9e76c138cf1491b144d260ec7d5dbcaeb064cfab84a556a985d7  /home/dev/nca-review-dec07/sdk/chunk-fixed/dist/nabedra_container_apps-1.0.0-py3-none-any.whl
+a36d4fe72a6633276af6be837c89ee15f2be624ac7d20a87d1c8a2fac3e026b7  /home/dev/nca-review-dec07/sdk/chunk-fixed/dist/nabedra_container_apps-1.0.0.tar.gz
+active
+166c562204a0ac58ac1a49bd73db75b6bb778da67bfdc8c38245952b2d68b8b4  /usr/local/bin/nca
+active
+166c562204a0ac58ac1a49bd73db75b6bb778da67bfdc8c38245952b2d68b8b4  /usr/local/bin/nca
+active
+166c562204a0ac58ac1a49bd73db75b6bb778da67bfdc8c38245952b2d68b8b4  /usr/local/bin/nca
+{
+  "id": "7eccdf87-86bf-4243-a780-f19c7c59b7bc",
+  "instances": 57,
+  "leader": "0000000000000003",
+  "machines": 3,
+  "name": "dec07-sdk-cells",
+  "pods": 0,
+  "revision": 376,
+  "voters": [
+    "0000000000000001",
+    "0000000000000002",
+    "0000000000000003"
+  ]
+}

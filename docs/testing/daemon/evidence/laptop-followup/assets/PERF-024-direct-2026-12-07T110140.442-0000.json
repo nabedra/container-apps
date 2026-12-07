@@ -1,0 +1,40 @@
+{
+  "id": "PERF-024",
+  "scenario": "small archive integrity",
+  "oracle": "Readable SQLite archive preserves current revision and reports actual sizes",
+  "elapsed_s": 22.640393263995065,
+  "outcome": "partial_pass",
+  "detail": "Generated and opened a real protected archive with SQLite integrity OK and no source blueprint change. This single voter-side diagnostic does not establish exact topology, restore, or comparator populations.",
+  "trace": [
+    {
+      "at": "2026-12-07T11:01:43.736+00:00",
+      "preconditions": {
+        "source": "m3",
+        "source_revision": 306,
+        "ready": 2
+      }
+    },
+    {
+      "at": "2026-12-07T11:01:45.074+00:00",
+      "state_bytes": 720896,
+      "backup_bytes": 733184,
+      "sqlite_integrity": "ok",
+      "command_wall_s": 0.6121076479903422
+    },
+    {
+      "at": "2026-12-07T11:02:01.292+00:00",
+      "cleanup_app": "fu-archive",
+      "runtime_residual_before_manual_cleanup": {
+        "fu-archive/web/1": [
+          "m1",
+          "da16bd9ceb17"
+        ],
+        "fu-archive/web/0": [
+          "m3",
+          "c8a76aee666e"
+        ]
+      },
+      "native_cleanup_wait_s": 15
+    }
+  ]
+}

@@ -1,0 +1,1 @@
+{"elapsed_s": 41.86482172300748, "id": "COR-017", "observation": "TimeoutExpired(['docker', 'exec', 'nca-dec07-shared-m1', 'nca', 'machine', 'label', '0000000000000004', 'volume-fixture-'], 10)", "outcome": "incomplete", "started_utc": "2026-12-07T11:07:42.336308+00:00"}

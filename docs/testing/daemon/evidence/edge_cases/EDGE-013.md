@@ -2,7 +2,7 @@
 
 # EDGE-013 Conflicting declarations refused
 
-**Full rubric status** UNVERIFIED
+**Status in the original design snapshot** UNVERIFIED
 
 Related to the blueprint management protocol. This criterion still needs its own concrete scenario and observations.
 
@@ -13,8 +13,8 @@ Related to the blueprint management protocol. This criterion still needs its own
 
 ## Code and performance review
 
-- Verdict: UNVERIFIED
+- Verdict: FAIL
 - Source: [`flatten` in blueprint.rs](../../../../../daemon/src/state/blueprint.rs#L104), [`reconcile` in blueprint.rs](../../../../../daemon/src/state/blueprint.rs#L638), [`validate_spec` in admin.rs](../../../../../daemon/src/api/admin.rs#L675).
-- Verification: Duplicate keys are rejected during blueprint construction and request validation handles resource details. Conflict detection must be verified against both incoming and already committed routes. Existing blueprint tests exercise selected validation cases. [t3_blueprint_and_scheduling.rs](../../../../../daemon/tests/t3_blueprint_and_scheduling.rs). [Hosted daemon core run](https://github.com/nabedra/container-apps/actions/runs/47717957435).
+- Verification: Duplicate keys are rejected during blueprint construction and request validation handles resource details. Conflict detection must be verified against both incoming and already committed routes. Existing blueprint tests exercise selected validation cases. [t3_blueprint_and_scheduling.rs](../../../../../daemon/tests/t3_blueprint_and_scheduling.rs). [Hosted daemon core run](https://github.com/nabedra/container-apps/actions/runs/47717957435). The stock plan route and CLI accepted duplicate ports, CPU requests above limits, inverted autoscaler replica bounds and a route to an undeclared port. Each returned HTTP 200 or CLI exit 0. [Laptop programs and replies](../laptop-2026-12-07/edge-plans.jsonl).
 - Performance: N/A. The declaration corpus is functional.
-- Outstanding: Run every required conflicting case and three neighboring valid declarations, checking both names, unchanged ingress config and permissive-route mutant.
+- Outstanding: Check the actual apply path, the remaining conflict cases, legal neighbours and authoritative ingress configuration, and verify the altered-build control.

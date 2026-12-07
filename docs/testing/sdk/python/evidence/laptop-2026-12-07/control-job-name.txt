@@ -1,0 +1,17 @@
+2026-12-07T08:56:56Z
+c0db9e4c3b74cc3760bbb85b59c168be7a6ed65ea759e43449d72165fc3d122c  nabedra_container_apps-1.0.0-py3-none-any.whl
+Processing /home/dev/nca-review-dec07/sdk/controls/job-name/dist/nabedra_container_apps-1.0.0-py3-none-any.whl
+Traceback (most recent call last):
+  File "/mnt/c/Users/<user>/Documents/Nabedra/nabedra-container-apps/.worktrees/system-code-performance/docs/testing/sdk/python/helpers/laptop/conformance.py", line 586, in <module>
+    main()
+    ~~~~^^
+  File "/mnt/c/Users/<user>/Documents/Nabedra/nabedra-container-apps/.worktrees/system-code-performance/docs/testing/sdk/python/helpers/laptop/conformance.py", line 582, in main
+    cases[sys.argv[2]]()
+    ~~~~~~~~~~~~~~~~~~^^
+  File "/mnt/c/Users/<user>/Documents/Nabedra/nabedra-container-apps/.worktrees/system-code-performance/docs/testing/sdk/python/helpers/laptop/conformance.py", line 247, in job_handle_case
+    assert run.id == "r-42"
+           ^^^^^^^^^^^^^^^^
+AssertionError
+Command exited with non-zero status 1
+elapsed_s=0.77
+case_exit=1

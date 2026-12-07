@@ -1,0 +1,25 @@
+2026-12-07T09:26:51Z
+test_00_status_and_resources (tests.test_sdk_end_to_end.SdkEndToEnd.test_00_status_and_resources) ... ok
+test_01_blueprint_round_trip (tests.test_sdk_end_to_end.SdkEndToEnd.test_01_blueprint_round_trip) ... ok
+test_02_plan_changes_nothing_then_apply (tests.test_sdk_end_to_end.SdkEndToEnd.test_02_plan_changes_nothing_then_apply) ... ok
+test_03_wait_ready (tests.test_sdk_end_to_end.SdkEndToEnd.test_03_wait_ready) ... ok
+test_04_scale (tests.test_sdk_end_to_end.SdkEndToEnd.test_04_scale) ... ok
+test_05_logs (tests.test_sdk_end_to_end.SdkEndToEnd.test_05_logs) ... ok
+test_06_exec_and_secret_in_env (tests.test_sdk_end_to_end.SdkEndToEnd.test_06_exec_and_secret_in_env) ... ok
+test_07_route (tests.test_sdk_end_to_end.SdkEndToEnd.test_07_route) ... ok
+test_08_secrets (tests.test_sdk_end_to_end.SdkEndToEnd.test_08_secrets) ... ok
+test_09_job (tests.test_sdk_end_to_end.SdkEndToEnd.test_09_job) ... ok
+test_10_cron (tests.test_sdk_end_to_end.SdkEndToEnd.test_10_cron) ... ok
+test_11_watch (tests.test_sdk_end_to_end.SdkEndToEnd.test_11_watch) ... ok
+test_12_history_and_rollback (tests.test_sdk_end_to_end.SdkEndToEnd.test_12_history_and_rollback) ... ok
+test_13_every_collection_lists (tests.test_sdk_end_to_end.SdkEndToEnd.test_13_every_collection_lists) ... ok
+test_14_should_ship_collections (tests.test_sdk_end_to_end.SdkEndToEnd.test_14_should_ship_collections) ... ok
+test_15_tokens_and_errors (tests.test_sdk_end_to_end.SdkEndToEnd.test_15_tokens_and_errors) ... ok
+test_16_volumes_connections (tests.test_sdk_end_to_end.SdkEndToEnd.test_16_volumes_connections) ... ok
+
+----------------------------------------------------------------------
+Ran 17 tests in 14.832s
+
+OK
+elapsed_s=15.75
+case_exit=0

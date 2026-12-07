@@ -1,0 +1,9 @@
+{
+  "id": "PERF-006",
+  "scenario": "ordinary membership counters",
+  "oracle": "Bidirectional UDP/7400 counters rise in every voter",
+  "elapsed_s": 60.32578027898853,
+  "outcome": "blocked_before_test",
+  "detail": "RuntimeError: deadline elapsed waiting for fu-wire/web 10 Ready",
+  "trace": []
+}

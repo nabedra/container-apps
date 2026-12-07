@@ -2,7 +2,7 @@
 
 # EDGE-003 Init or join on enrolled machine refused
 
-**Full rubric status** UNVERIFIED
+**Status in the original design snapshot** UNVERIFIED
 
 An existing local identity must bar enrolment before any remote token charge. Related checks: SEC-002, SEC-003.
 
@@ -13,8 +13,9 @@ An existing local identity must bar enrolment before any remote token charge. Re
 
 ## Code and performance review
 
-- Verdict: UNVERIFIED
+- Verdict: FAIL
 - Source: [`init` in mod.rs](../../../../../daemon/src/cluster/mod.rs#L259), [`join` in mod.rs](../../../../../daemon/src/cluster/mod.rs#L493), [`load_identity` in mod.rs](../../../../../daemon/src/cluster/mod.rs#L86).
 - Verification: Init and join inspect existing enrollment before building a new identity. The same guard is used before the fresh local configuration is committed. T1 exercises repeated membership operations. [t1_cluster_lifecycle.rs](../../../../../daemon/tests/t1_cluster_lifecycle.rs). [Hosted daemon core run](https://github.com/nabedra/container-apps/actions/runs/47717957435).
 - Performance: N/A. This is preservation of existing enrollment.
+- Verification (2026-12-07 final core follow-up): Reinitializing the voter and joining the enrolled member again each exited 1 with conflict. Cluster information, config/TLS hashes and available join-token uses stayed unchanged. Neither diagnostic included its actual cluster name, followup-small. Measured scope 0.410 s. Other-cluster enrollment, restored state, in-flight workloads and negative control. [Saved local witness](../laptop-followup/core-salvaged-EDGE-003-attempt-1.ndjson)
 - Outstanding: Run both clusters and all requested flags/token cases, compare file hashes, token use, machine id, running workloads and existing log.

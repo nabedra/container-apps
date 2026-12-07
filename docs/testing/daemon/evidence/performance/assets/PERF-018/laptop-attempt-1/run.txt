@@ -1,0 +1,102 @@
+started=2026-12-07T09:35:36Z
+sha256:ff7d0a7b6b95efef8ea511fc8956a01db455e027d42c49fc131cf10aca614d9b
+7e47289141427f25137be3c10ab17fc499daf89a538d11460be3b2952fb4f2e6
+PERF network image=172.31.238.29:5000/fixture@sha256:ff7d0a7b6b95efef8ea511fc8956a01db455e027d42c49fc131cf10aca614d9b
+172.31.238.29:5000/fixture@sha256:ff7d0a7b6b95efef8ea511fc8956a01db455e027d42c49fc131cf10aca614d9b: Pulling from fixture
+40748add9f4f: Pulling fs layer
+8605487ae27e: Pulling fs layer
+bba7c2e61184: Pulling fs layer
+ff3fcc04cde8: Pulling fs layer
+103709c83e78: Pulling fs layer
+cd11a1efed34: Pulling fs layer
+103709c83e78: Waiting
+ff3fcc04cde8: Waiting
+cd11a1efed34: Waiting
+bba7c2e61184: Verifying Checksum
+bba7c2e61184: Download complete
+ff3fcc04cde8: Download complete
+103709c83e78: Download complete
+cd11a1efed34: Download complete
+40748add9f4f: Verifying Checksum
+8605487ae27e: Download complete
+40748add9f4f: Pull complete
+8605487ae27e: Pull complete
+bba7c2e61184: Pull complete
+ff3fcc04cde8: Pull complete
+103709c83e78: Pull complete
+cd11a1efed34: Pull complete
+Digest: sha256:ff7d0a7b6b95efef8ea511fc8956a01db455e027d42c49fc131cf10aca614d9b
+Status: Downloaded newer image for 172.31.238.29:5000/fixture@sha256:ff7d0a7b6b95efef8ea511fc8956a01db455e027d42c49fc131cf10aca614d9b
+172.31.238.29:5000/fixture@sha256:ff7d0a7b6b95efef8ea511fc8956a01db455e027d42c49fc131cf10aca614d9b
+pinned_image=sha256:62d71355a3a8072628373e61c3a07df3f4b6089008515e857c9205701d4f4f74
+172.31.238.29:5000/fixture@sha256:ff7d0a7b6b95efef8ea511fc8956a01db455e027d42c49fc131cf10aca614d9b: Pulling from fixture
+40748add9f4f: Pulling fs layer
+8605487ae27e: Pulling fs layer
+bba7c2e61184: Pulling fs layer
+ff3fcc04cde8: Pulling fs layer
+103709c83e78: Pulling fs layer
+cd11a1efed34: Pulling fs layer
+ff3fcc04cde8: Waiting
+103709c83e78: Waiting
+cd11a1efed34: Waiting
+bba7c2e61184: Download complete
+ff3fcc04cde8: Verifying Checksum
+ff3fcc04cde8: Download complete
+103709c83e78: Verifying Checksum
+103709c83e78: Download complete
+cd11a1efed34: Download complete
+40748add9f4f: Verifying Checksum
+40748add9f4f: Download complete
+8605487ae27e: Download complete
+40748add9f4f: Pull complete
+8605487ae27e: Pull complete
+bba7c2e61184: Pull complete
+ff3fcc04cde8: Pull complete
+103709c83e78: Pull complete
+cd11a1efed34: Pull complete
+Digest: sha256:ff7d0a7b6b95efef8ea511fc8956a01db455e027d42c49fc131cf10aca614d9b
+Status: Downloaded newer image for 172.31.238.29:5000/fixture@sha256:ff7d0a7b6b95efef8ea511fc8956a01db455e027d42c49fc131cf10aca614d9b
+172.31.238.29:5000/fixture@sha256:ff7d0a7b6b95efef8ea511fc8956a01db455e027d42c49fc131cf10aca614d9b
+pinned_image=sha256:62d71355a3a8072628373e61c3a07df3f4b6089008515e857c9205701d4f4f74
+172.31.238.29:5000/fixture@sha256:ff7d0a7b6b95efef8ea511fc8956a01db455e027d42c49fc131cf10aca614d9b: Pulling from fixture
+40748add9f4f: Pulling fs layer
+8605487ae27e: Pulling fs layer
+bba7c2e61184: Pulling fs layer
+ff3fcc04cde8: Pulling fs layer
+103709c83e78: Pulling fs layer
+cd11a1efed34: Pulling fs layer
+ff3fcc04cde8: Waiting
+cd11a1efed34: Waiting
+bba7c2e61184: Verifying Checksum
+bba7c2e61184: Download complete
+ff3fcc04cde8: Download complete
+103709c83e78: Verifying Checksum
+103709c83e78: Download complete
+cd11a1efed34: Verifying Checksum
+cd11a1efed34: Download complete
+40748add9f4f: Verifying Checksum
+40748add9f4f: Download complete
+8605487ae27e: Download complete
+40748add9f4f: Pull complete
+8605487ae27e: Pull complete
+bba7c2e61184: Pull complete
+ff3fcc04cde8: Pull complete
+103709c83e78: Pull complete
+cd11a1efed34: Pull complete
+Digest: sha256:ff7d0a7b6b95efef8ea511fc8956a01db455e027d42c49fc131cf10aca614d9b
+Status: Downloaded newer image for 172.31.238.29:5000/fixture@sha256:ff7d0a7b6b95efef8ea511fc8956a01db455e027d42c49fc131cf10aca614d9b
+172.31.238.29:5000/fixture@sha256:ff7d0a7b6b95efef8ea511fc8956a01db455e027d42c49fc131cf10aca614d9b
+pinned_image=sha256:62d71355a3a8072628373e61c3a07df3f4b6089008515e857c9205701d4f4f74
+fixture_runner=["python@sha256:4c2cf9917bd1cbacc5e9b07320025bdb7cdf2df7b0ceaccb55e9dd7e30987419"]
+PERF environment Docker=29.1.3 containers=3 cpus_per_machine=4 memory_per_machine=4g
+43040f3913506fef93b0261f002bfde710dfe45b111766835fa83ca04c632db8
+oha 1.9.0
+caddy_image=["caddy@sha256:c3d7ee5d2b11f9dc54f947f68a734c84e9c9666c92c88a7f30b9cba5da182adb"]
+PERF-018 mode=daemon load=max run=0 requests=19508 backend_counts=[9777, 9785] rps=647.10 p99_ms=295.5014
+PERF-018 mode=daemon load=max run=1 requests=19498 backend_counts=[9773, 9777] rps=646.53 p99_ms=296.4856
+PERF-018 mode=daemon load=max run=2 requests=18842 backend_counts=[9444, 9448] rps=624.93 p99_ms=499.8905
+Terminated                 python3 "$HERE/perf_network.py" "$MODE" "$WORK/ca.pem" "$(ip_of m1)" "$(ip_of m2)" "$(ip_of m3)"
+real 202.94
+user 2.19
+sys 4.11
+end=2026-12-07T09:38:59Z exit=124

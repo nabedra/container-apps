@@ -1,0 +1,7 @@
+Tested executable SHA-256
+b07d01847a3d7997d8404a22a2cb138c7156f84190c94a73c30b593cf178b410  /home/dev/nca-review-dec07/nca-dispatch-release
+
+start=2026-12-07T09:00:26Z fixture=nca-dec07-shared
+admin_scratch_backup mode=600 uid=0 gid=0 size=2945024
+end=2026-12-07T09:00:26Z exit=0
+

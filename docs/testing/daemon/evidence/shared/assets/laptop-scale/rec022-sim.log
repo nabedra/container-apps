@@ -1,0 +1,12 @@
+start=2026-12-07T08:34:59Z cap_s=240 test=rec022_fifty_seed_explicit_cutoffs_and_unannounced_outages
+ca6944740ec6d00b5acb27df0a3d03366737977cf312aeb17c0b62fff7d36b91  /home/dev/.cache/nabedra-pr1-target/debug/deps/cron_failure_replay-8fcdfe6c03c7c0b7
+
+running 1 test
+test rec022_fifty_seed_explicit_cutoffs_and_unannounced_outages ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out; finished in 4.48s
+
+real 4.48
+user 3.01
+sys 1.46
+end=2026-12-07T08:35:04Z exit=0

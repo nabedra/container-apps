@@ -1,0 +1,24 @@
+{
+  "id": "REC-019",
+  "scenario": "regeneration after removing the live Caddy container",
+  "oracle": "Same HTTP200 body from a new proxy container",
+  "elapsed_s": 38.18165288900491,
+  "outcome": "partial_pass",
+  "detail": "Ordinary product route returned the same 200 body through a new Caddy container after explicit removal. Offline, failed configuration post, and every ingress-peer case remain open.",
+  "trace": [
+    {
+      "at": "2026-12-07T11:09:13.327+00:00",
+      "preconditions": {
+        "proxy": "m1",
+        "previous_container": "e636fb413add224a3fc0d189fee24d087129b554c0074fad38330ca78968c8a0",
+        "response_sha256": "201cd1bf3d32e7f5fd8aa22c6de5370852fe03fb654ee22d345dd82f16a246a0"
+      }
+    },
+    {
+      "at": "2026-12-07T11:09:19.569+00:00",
+      "proxy_recreated": true,
+      "container": "ed5c775b6111e14e35197003a46b38e64ad5e656041ecbb7018bf199290392ae",
+      "elapsed_s": 6.103456943004858
+    }
+  ]
+}

@@ -1,0 +1,7 @@
+start=2026-12-07T10:58:46Z
+cap_seconds=175
+Loaded image: caddy:2.10.2
+real 5.32
+user 0.39
+sys 0.48
+exit=0

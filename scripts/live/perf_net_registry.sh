@@ -10,20 +10,25 @@ push_perf_fixture() {
     printf '%s\n' "$digest"
 }
 
-start_perf_registry() {
-    local registry_image=registry:2.8.3 gateway address digest
-    gateway=${LIVE_SUBNET_PREFIX}.29
+start_perf_registry_host() {
+    local registry_image=registry:2.8.3
+    PERF_REGISTRY_HOST=${LIVE_SUBNET_PREFIX}.29
     PERF_REGISTRY="$LIVE_PREFIX-registry"
-    local fixture=nca-perf-network:1
-    docker build -q -t "$fixture" -f "$HERE/Dockerfile.perf-network" "$HERE"
-    if ! docker pull -q "$registry_image"; then
+    if ! docker image inspect "$registry_image" >/dev/null 2>&1 && ! docker pull -q "$registry_image"; then
         docker pull -q "mirror.gcr.io/library/$registry_image"
         docker tag "mirror.gcr.io/library/$registry_image" "$registry_image"
     fi
-    docker run -d --name "$PERF_REGISTRY" --network "$LIVE_NET" --ip "$gateway" \
+    docker run -d --name "$PERF_REGISTRY" --network "$LIVE_NET" --ip "$PERF_REGISTRY_HOST" \
         -p 127.0.0.1::5000 "$registry_image"
-    address=$(docker port "$PERF_REGISTRY" 5000/tcp)
-    wait_until 30 "fixture registry ready" curl -fsS "http://$address/v2/"
+    PERF_REGISTRY_BIND=$(docker port "$PERF_REGISTRY" 5000/tcp)
+    wait_until 30 "fixture registry ready" curl -fsS "http://$PERF_REGISTRY_BIND/v2/"
+}
+
+start_perf_registry() {
+    local digest fixture=nca-perf-network:1
+    docker build -q -t "$fixture" -f "$HERE/Dockerfile.perf-network" "$HERE"
+    start_perf_registry_host
+    local address=$PERF_REGISTRY_BIND gateway=$PERF_REGISTRY_HOST
     digest=$(push_perf_fixture "$fixture" "$address/fixture:1")
     export NCA_PERF_NET_IMAGE="$gateway:5000/fixture@$digest"
     export NCA_PERF_TOOL_IMAGE="$fixture"

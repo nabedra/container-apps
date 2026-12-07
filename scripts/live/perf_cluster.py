@@ -19,9 +19,9 @@ FIXTURE = Path(os.environ["PERF_ARTIFACTS"])
 COUNTERS = ("udp_in", "udp_out", "tcp_in", "tcp_out")
 
 
-def docker(*args, data=None, check=True):
+def docker(*args, data=None, check=True, timeout=120):
     return subprocess.run(
-        ["docker", *args], input=data, capture_output=True, text=True, timeout=120, check=check,
+        ["docker", *args], input=data, capture_output=True, text=True, timeout=timeout, check=check,
     )
 
 

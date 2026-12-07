@@ -1,0 +1,28 @@
+start=2026-12-07T11:26:03Z
+cap_seconds=55
+installed: nca.service is enabled and running (uninitialised until `nca init` or `nca join`)
+installed: nca.service is enabled and running (uninitialised until `nca init` or `nca join`)
+before
+MainPID=591
+LoadState=loaded
+ActiveState=active
+0d12d1ecdfe13a124fef0a90f7a21cf24e420de5369e0a589120f9fce7ae42e4  /etc/nca/config.json
+4937b04917eb8ca99bf1821946ff07b9c63acf1aafdd9fd0dbdba2182ed86ef9  /etc/systemd/system/nca.service
+nca.service enabled enabled
+{"id":"b8466f9e-dbf1-419b-90b2-eed677bf115a","leader":"0000000000000001","voters":["0000000000000001"],"machines":1,"revision":2}
+c508fcdd33f91862ee2f085cea9dcd5088f8ba62e110bc3436c5562dff93a001 fup-uninstall/web/0
+8e66febd03308187965128fe5d1670ab33a54afea1dd1db3e922caa50827e4f6 fup-uninstall/web/1
+after
+MainPID=591
+LoadState=loaded
+ActiveState=active
+0d12d1ecdfe13a124fef0a90f7a21cf24e420de5369e0a589120f9fce7ae42e4  /etc/nca/config.json
+4937b04917eb8ca99bf1821946ff07b9c63acf1aafdd9fd0dbdba2182ed86ef9  /etc/systemd/system/nca.service
+nca.service enabled enabled
+{"id":"b8466f9e-dbf1-419b-90b2-eed677bf115a","leader":"0000000000000001","voters":["0000000000000001"],"machines":1,"revision":2}
+c508fcdd33f91862ee2f085cea9dcd5088f8ba62e110bc3436c5562dff93a001 fup-uninstall/web/0
+8e66febd03308187965128fe5d1670ab33a54afea1dd1db3e922caa50827e4f6 fup-uninstall/web/1
+real 1.21
+user 0.12
+sys 0.14
+exit=0

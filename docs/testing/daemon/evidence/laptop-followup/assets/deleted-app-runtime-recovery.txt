@@ -1,0 +1,24 @@
+2026-12-07T10:51:46Z
+['fu-mixed']
+m1
+nca-fu-reslead-web-9-g1 Up 2 minutes
+nca-fu-reslead-web-8-g1 Up 2 minutes
+nca-fu-reslead-web-6-g1 Up 2 minutes
+nca-fu-reslead-web-5-g1 Up 2 minutes
+nca-fu-reslead-web-4-g1 Up 2 minutes
+nca-fu-reslead-web-1-g1 Up 2 minutes
+nca-fu-reslead-web-3-g1 Up 2 minutes
+nca-fu-reslead-web-0-g1 Up 2 minutes
+m2
+nca-fu-resmember-web-9-g1 Up 2 minutes
+nca-fu-resmember-web-7-g1 Up 2 minutes
+nca-fu-resmember-web-6-g1 Up 2 minutes
+nca-fu-resmember-web-5-g1 Up 2 minutes
+nca-fu-resmember-web-4-g1 Up 2 minutes
+nca-fu-resmember-web-3-g1 Up 2 minutes
+nca-fu-resmember-web-1-g1 Up 2 minutes
+nca-fu-resmember-web-0-g1 Up 2 minutes
+m3
+nca-fu-wire-web-0-g1 Up 2 minutes
+nca-fu-wire-web-9-g1 Up 2 minutes
+nca-fu-wire-web-3-g1 Up 2 minutes

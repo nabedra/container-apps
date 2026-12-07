@@ -17,7 +17,7 @@
 
 Fresh members no longer wait for a local Raft membership before starting the listener that receives it. The startup path retains the membership recovery wait when local Raft storage already has history. The first authenticated peer call still commits membership eligibility. [Startup fix](https://github.com/nabedra/container-apps/commit/282f3f63bdfb84304b305ada296994d3276f3d87) · [Tested integration](https://github.com/nabedra/container-apps/commit/7ecc94f9b074b48e5e913efaabf30c6ebf26a745)
 
-The seven-trial local A/B ran the unchanged `773aa1b` and its clean two-file candidate on logical CPUs 0–3. First join median decreased from 3.020490 s to 0.709344 s and second join from 3.036103 s to 0.961656 s. Both local candidate maxima were below 1 s. The same-job hosted comparison supplied the full rubric measurements.
+The seven-trial local A/B ran the unchanged `773aa1b` and its clean two-file candidate on logical CPUs 0–3. First join median decreased from 3.020490 s to 0.709344 s and second join from 3.036103 s to 0.961656 s. Both local candidate maxima were below 1 s. The same-job hosted comparison supplied the full rubric measurements. [Local baseline](assets/PERF-004/laptop-ab/baseline/performance.log) · [Local candidate](assets/PERF-004/laptop-ab/candidate/performance.log)
 
 | Step | Nca min / median / max | Pinned k3s min / median / max | Median ratio |
 | --- | --- | --- | ---: |

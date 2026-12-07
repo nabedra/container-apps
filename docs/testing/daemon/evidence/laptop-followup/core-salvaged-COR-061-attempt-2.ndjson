@@ -1,0 +1,1 @@
+{"elapsed_s": 1.87950244199601, "id": "COR-061", "observation": "AssertionError((503, {'error': {'code': 'unavailable', 'message': 'docker: 500 Head \"https://172.31.229.30:5000/v2/fixture/manifests/v1\": no basic auth credentials', 'request_id': 'req_13b92329c4ed41468e82f891e382181e'}}))", "outcome": "incomplete", "started_utc": "2026-12-07T11:16:51.278330+00:00"}

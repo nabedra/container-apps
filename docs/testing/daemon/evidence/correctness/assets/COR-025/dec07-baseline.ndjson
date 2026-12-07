@@ -1,0 +1,2 @@
+{"exit": 0, "follow": false, "lines": 1, "parses_as_required": false, "row": "COR-025", "stdout_samples": ["review-plain-log-record"]}
+{"exit": 124, "follow": true, "lines": 11, "parses_as_required": false, "row": "COR-025", "stdout_samples": ["review-plain-log-record", "review-plain-log-record", "review-plain-log-record"]}

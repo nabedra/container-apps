@@ -1,0 +1,121 @@
+{
+  "id": "PERF-009",
+  "scenario": "small ordered scale sequence",
+  "oracle": "Every requested count becomes Ready",
+  "elapsed_s": 22.226487720996374,
+  "outcome": "partial_pass",
+  "detail": "Nine sequential scale mutations converged to 6, 9 and 12 Ready instances in three cycles. This narrow scale-only diagnostic leaves the exact 100-instance mixed benchmark open.",
+  "trace": [
+    {
+      "at": "2026-12-07T11:18:48.837+00:00",
+      "preconditions": {
+        "initial_ready": 12,
+        "schedule": [
+          6,
+          9,
+          12
+        ],
+        "cycles": 3
+      }
+    },
+    {
+      "at": "2026-12-07T11:18:50.107+00:00",
+      "sequence": 0,
+      "desired": 6,
+      "ready": 6,
+      "reply": {
+        "type": "done"
+      },
+      "latency_s": 0.0109166509937495,
+      "settle_s": 1.2596763150068
+    },
+    {
+      "at": "2026-12-07T11:18:52.639+00:00",
+      "sequence": 1,
+      "desired": 9,
+      "ready": 9,
+      "reply": {
+        "type": "done"
+      },
+      "latency_s": 0.01464705700345803,
+      "settle_s": 2.517305685993051
+    },
+    {
+      "at": "2026-12-07T11:18:54.921+00:00",
+      "sequence": 2,
+      "desired": 12,
+      "ready": 12,
+      "reply": {
+        "type": "done"
+      },
+      "latency_s": 0.013776473002508283,
+      "settle_s": 2.2672577960038325
+    },
+    {
+      "at": "2026-12-07T11:18:56.193+00:00",
+      "sequence": 3,
+      "desired": 6,
+      "ready": 6,
+      "reply": {
+        "type": "done"
+      },
+      "latency_s": 0.01200679800240323,
+      "settle_s": 1.2606409379950492
+    },
+    {
+      "at": "2026-12-07T11:18:58.726+00:00",
+      "sequence": 4,
+      "desired": 9,
+      "ready": 9,
+      "reply": {
+        "type": "done"
+      },
+      "latency_s": 0.013011211005505174,
+      "settle_s": 2.5194950820005033
+    },
+    {
+      "at": "2026-12-07T11:19:00.752+00:00",
+      "sequence": 5,
+      "desired": 12,
+      "ready": 12,
+      "reply": {
+        "type": "done"
+      },
+      "latency_s": 0.011078250012360513,
+      "settle_s": 2.0152091279887827
+    },
+    {
+      "at": "2026-12-07T11:19:02.276+00:00",
+      "sequence": 6,
+      "desired": 6,
+      "ready": 6,
+      "reply": {
+        "type": "done"
+      },
+      "latency_s": 0.012620741996215656,
+      "settle_s": 1.5110749730083626
+    },
+    {
+      "at": "2026-12-07T11:19:04.806+00:00",
+      "sequence": 7,
+      "desired": 9,
+      "ready": 9,
+      "reply": {
+        "type": "done"
+      },
+      "latency_s": 0.012774779999745078,
+      "settle_s": 2.5170945010031573
+    },
+    {
+      "at": "2026-12-07T11:19:06.834+00:00",
+      "sequence": 8,
+      "desired": 12,
+      "ready": 12,
+      "reply": {
+        "type": "done"
+      },
+      "latency_s": 0.012704805994872004,
+      "settle_s": 2.015041303995531
+    }
+  ]
+}

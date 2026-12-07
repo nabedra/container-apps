@@ -1,0 +1,18 @@
+{
+  "id": "REC-025",
+  "scenario": "daemon webhook pending events across live restart",
+  "oracle": "Three distinct old ready-event IDs delivered to the restored local receiver",
+  "elapsed_s": 49.08764857100323,
+  "outcome": "partial_observed",
+  "detail": "RuntimeError: deadline elapsed waiting for three buffered ready events after receiver restoration",
+  "trace": [
+    {
+      "at": "2026-12-07T11:17:32.707+00:00",
+      "preconditions": {
+        "daemon": "m2",
+        "expected_pre_restart_ready_events": 3,
+        "receiver_serving": false
+      }
+    }
+  ]
+}

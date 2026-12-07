@@ -1,0 +1,157 @@
+2026-12-07T08:39:49Z
+* Getting build dependencies for wheel...
+running egg_info
+creating src/nabedra_container_apps.egg-info
+writing src/nabedra_container_apps.egg-info/PKG-INFO
+writing dependency_links to src/nabedra_container_apps.egg-info/dependency_links.txt
+writing top-level names to src/nabedra_container_apps.egg-info/top_level.txt
+writing manifest file 'src/nabedra_container_apps.egg-info/SOURCES.txt'
+reading manifest file 'src/nabedra_container_apps.egg-info/SOURCES.txt'
+writing manifest file 'src/nabedra_container_apps.egg-info/SOURCES.txt'
+WARNING `project.license` as a TOML table is deprecated
+!!
+
+        ********************************************************************************
+        Please use a simple string containing a SPDX expression for `project.license`. You can also use `project.license-files`. (Both options available on setuptools>=77.0.0).
+
+        By 2027-Feb-18, you need to update your project and remove deprecated calls
+        or your builds will no longer be supported.
+
+        See https://packaging.python.org/en/latest/guides/writing-pyproject-toml/#license for details.
+        ********************************************************************************
+
+!!
+WARNING License classifiers are deprecated.
+!!
+
+        ********************************************************************************
+        Please consider removing the following classifiers in favor of a SPDX license expression:
+
+        License :: OSI Approved :: MIT License
+
+        See https://packaging.python.org/en/latest/guides/writing-pyproject-toml/#license for details.
+        ********************************************************************************
+
+!!
+WARNING License classifiers are deprecated.
+!!
+
+        ********************************************************************************
+        Please consider removing the following classifiers in favor of a SPDX license expression:
+
+        License :: OSI Approved :: MIT License
+
+        See https://packaging.python.org/en/latest/guides/writing-pyproject-toml/#license for details.
+        ********************************************************************************
+
+!!
+* Building wheel...
+running bdist_wheel
+running build
+running build_py
+creating build/lib/nabedra_container_apps
+copying src/nabedra_container_apps/units.py -> build/lib/nabedra_container_apps
+copying src/nabedra_container_apps/errors.py -> build/lib/nabedra_container_apps
+copying src/nabedra_container_apps/credentials.py -> build/lib/nabedra_container_apps
+copying src/nabedra_container_apps/_windows_profile.py -> build/lib/nabedra_container_apps
+copying src/nabedra_container_apps/_version.py -> build/lib/nabedra_container_apps
+copying src/nabedra_container_apps/cluster.py -> build/lib/nabedra_container_apps
+copying src/nabedra_container_apps/transport.py -> build/lib/nabedra_container_apps
+copying src/nabedra_container_apps/handles.py -> build/lib/nabedra_container_apps
+copying src/nabedra_container_apps/specs.py -> build/lib/nabedra_container_apps
+copying src/nabedra_container_apps/__init__.py -> build/lib/nabedra_container_apps
+copying src/nabedra_container_apps/status.py -> build/lib/nabedra_container_apps
+running egg_info
+writing src/nabedra_container_apps.egg-info/PKG-INFO
+writing dependency_links to src/nabedra_container_apps.egg-info/dependency_links.txt
+writing top-level names to src/nabedra_container_apps.egg-info/top_level.txt
+reading manifest file 'src/nabedra_container_apps.egg-info/SOURCES.txt'
+writing manifest file 'src/nabedra_container_apps.egg-info/SOURCES.txt'
+installing to build/bdist.linux-x86_64/wheel
+running install
+running install_lib
+creating build/bdist.linux-x86_64/wheel
+creating build/bdist.linux-x86_64/wheel/nabedra_container_apps
+copying build/lib/nabedra_container_apps/units.py -> build/bdist.linux-x86_64/wheel/./nabedra_container_apps
+copying build/lib/nabedra_container_apps/errors.py -> build/bdist.linux-x86_64/wheel/./nabedra_container_apps
+copying build/lib/nabedra_container_apps/credentials.py -> build/bdist.linux-x86_64/wheel/./nabedra_container_apps
+copying build/lib/nabedra_container_apps/_windows_profile.py -> build/bdist.linux-x86_64/wheel/./nabedra_container_apps
+copying build/lib/nabedra_container_apps/_version.py -> build/bdist.linux-x86_64/wheel/./nabedra_container_apps
+copying build/lib/nabedra_container_apps/cluster.py -> build/bdist.linux-x86_64/wheel/./nabedra_container_apps
+copying build/lib/nabedra_container_apps/transport.py -> build/bdist.linux-x86_64/wheel/./nabedra_container_apps
+copying build/lib/nabedra_container_apps/handles.py -> build/bdist.linux-x86_64/wheel/./nabedra_container_apps
+copying build/lib/nabedra_container_apps/specs.py -> build/bdist.linux-x86_64/wheel/./nabedra_container_apps
+copying build/lib/nabedra_container_apps/__init__.py -> build/bdist.linux-x86_64/wheel/./nabedra_container_apps
+copying build/lib/nabedra_container_apps/status.py -> build/bdist.linux-x86_64/wheel/./nabedra_container_apps
+running install_egg_info
+Copying src/nabedra_container_apps.egg-info to build/bdist.linux-x86_64/wheel/./nabedra_container_apps-1.0.0-py3.14.egg-info
+running install_scripts
+creating build/bdist.linux-x86_64/wheel/nabedra_container_apps-1.0.0.dist-info/WHEEL
+creating '/home/dev/nca-review-dec07/sdk/controls/no-marker/dist/.tmp-ztvs1ohk/nabedra_container_apps-1.0.0-py3-none-any.whl' and adding 'build/bdist.linux-x86_64/wheel' to it
+adding 'nabedra_container_apps/__init__.py'
+adding 'nabedra_container_apps/_version.py'
+adding 'nabedra_container_apps/_windows_profile.py'
+adding 'nabedra_container_apps/cluster.py'
+adding 'nabedra_container_apps/credentials.py'
+adding 'nabedra_container_apps/errors.py'
+adding 'nabedra_container_apps/handles.py'
+adding 'nabedra_container_apps/specs.py'
+adding 'nabedra_container_apps/status.py'
+adding 'nabedra_container_apps/transport.py'
+adding 'nabedra_container_apps/units.py'
+adding 'nabedra_container_apps-1.0.0.dist-info/METADATA'
+adding 'nabedra_container_apps-1.0.0.dist-info/WHEEL'
+adding 'nabedra_container_apps-1.0.0.dist-info/top_level.txt'
+adding 'nabedra_container_apps-1.0.0.dist-info/RECORD'
+removing build/bdist.linux-x86_64/wheel
+WARNING `project.license` as a TOML table is deprecated
+!!
+
+        ********************************************************************************
+        Please use a simple string containing a SPDX expression for `project.license`. You can also use `project.license-files`. (Both options available on setuptools>=77.0.0).
+
+        By 2027-Feb-18, you need to update your project and remove deprecated calls
+        or your builds will no longer be supported.
+
+        See https://packaging.python.org/en/latest/guides/writing-pyproject-toml/#license for details.
+        ********************************************************************************
+
+!!
+WARNING License classifiers are deprecated.
+!!
+
+        ********************************************************************************
+        Please consider removing the following classifiers in favor of a SPDX license expression:
+
+        License :: OSI Approved :: MIT License
+
+        See https://packaging.python.org/en/latest/guides/writing-pyproject-toml/#license for details.
+        ********************************************************************************
+
+!!
+WARNING License classifiers are deprecated.
+!!
+
+        ********************************************************************************
+        Please consider removing the following classifiers in favor of a SPDX license expression:
+
+        License :: OSI Approved :: MIT License
+
+        See https://packaging.python.org/en/latest/guides/writing-pyproject-toml/#license for details.
+        ********************************************************************************
+
+!!
+Successfully built nabedra_container_apps-1.0.0-py3-none-any.whl
+3b755208874891c3ab65931182a3d1a11cc0d296f62e938d562cc1c20569da20  /home/dev/nca-review-dec07/sdk/controls/no-marker/dist/nabedra_container_apps-1.0.0-py3-none-any.whl
+Processing /home/dev/nca-review-dec07/sdk/controls/no-marker/dist/nabedra_container_apps-1.0.0-py3-none-any.whl
+Installing collected packages: nabedra-container-apps
+Successfully installed nabedra-container-apps-1.0.0
+Traceback (most recent call last):
+  File "/mnt/c/Users/<user>/Documents/Nabedra/nabedra-container-apps/.worktrees/system-code-performance/sdk/python/tests/review_distribution.py", line 125, in <module>
+    inspect_install()
+    ~~~~~~~~~~~~~~~^^
+  File "/mnt/c/Users/<user>/Documents/Nabedra/nabedra-container-apps/.worktrees/system-code-performance/sdk/python/tests/review_distribution.py", line 117, in inspect_install
+    assert f"{PACKAGE}/py.typed" in files, files
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ['nabedra_container_apps-1.0.0.dist-info/INSTALLER', 'nabedra_container_apps-1.0.0.dist-info/METADATA', 'nabedra_container_apps-1.0.0.dist-info/RECORD', 'nabedra_container_apps-1.0.0.dist-info/REQUESTED', 'nabedra_container_apps-1.0.0.dist-info/WHEEL', 'nabedra_container_apps-1.0.0.dist-info/direct_url.json', 'nabedra_container_apps-1.0.0.dist-info/top_level.txt', 'nabedra_container_apps/__init__.py', 'nabedra_container_apps/_version.py', 'nabedra_container_apps/_windows_profile.py', 'nabedra_container_apps/cluster.py', 'nabedra_container_apps/credentials.py', 'nabedra_container_apps/errors.py', 'nabedra_container_apps/handles.py', 'nabedra_container_apps/specs.py', 'nabedra_container_apps/status.py', 'nabedra_container_apps/transport.py', 'nabedra_container_apps/units.py']
+matched no-marker control rejected

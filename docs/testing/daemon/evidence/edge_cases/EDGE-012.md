@@ -2,7 +2,7 @@
 
 # EDGE-012 Dangling references and dependency cycles refused
 
-**Full rubric status** UNVERIFIED
+**Status in the original design snapshot** UNVERIFIED
 
 Dependency graph validation must precede any commit. Related checks: COR-042, COR-028.
 
@@ -13,8 +13,8 @@ Dependency graph validation must precede any commit. Related checks: COR-042, CO
 
 ## Code and performance review
 
-- Verdict: UNVERIFIED
+- Verdict: FAIL
 - Source: [`validate_blueprint` in admin.rs](../../../../../daemon/src/api/admin.rs#L1016), [`flatten` in blueprint.rs](../../../../../daemon/src/state/blueprint.rs#L104), [`plan_blueprint` in blueprint.rs](../../../../../daemon/src/state/blueprint.rs#L1130).
-- Verification: Blueprint validation traverses definitions and the state layer validates merged references. Apply and plan build their comparison from shared content rules. T3 exercises related merge/apply behavior. [t3_blueprint_and_scheduling.rs](../../../../../daemon/tests/t3_blueprint_and_scheduling.rs). [Hosted daemon core run](https://github.com/nabedra/container-apps/actions/runs/47717957435).
+- Verification: Blueprint validation traverses definitions and the state layer validates merged references. Apply and plan build their comparison from shared content rules. T3 exercises related merge/apply behavior. [t3_blueprint_and_scheduling.rs](../../../../../daemon/tests/t3_blueprint_and_scheduling.rs). [Hosted daemon core run](https://github.com/nabedra/container-apps/actions/runs/47717957435). The stock plan route and CLI accepted a missing dependency, a self-cycle, a missing mounted volume, a missing placement cell and a two-pod cycle. Each returned HTTP 200 or CLI exit 0. [Laptop programs and replies](../laptop-2026-12-07/edge-plans.jsonl).
 - Performance: N/A. The corpus size defines coverage.
-- Outstanding: Run 15 failure twins through API and CLI, assert all named references/cycle members, exact unchanged state and the no-cycle-check mutant.
+- Outstanding: Reject the documented inputs on plan, then complete the corpus across apply and plan with unchanged authoritative state and the altered-build control.

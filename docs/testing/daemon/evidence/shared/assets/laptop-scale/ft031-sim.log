@@ -1,0 +1,13 @@
+start=2026-12-07T08:35:04Z cap_s=420 test=ft031_fifty_seed_short_elections_with_clock_drift
+ca6944740ec6d00b5acb27df0a3d03366737977cf312aeb17c0b62fff7d36b91  /home/dev/.cache/nabedra-pr1-target/debug/deps/cron_failure_replay-8fcdfe6c03c7c0b7
+
+running 1 test
+test ft031_fifty_seed_short_elections_with_clock_drift ... 50 seeds x 3 policies x 60 occurrences; 1908 unrecorded ticks crossed during gaps; worst observed lag 13750 ms (limit 20000 ms)
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out; finished in 20.60s
+
+real 20.61
+user 15.70
+sys 4.88
+end=2026-12-07T08:35:25Z exit=0

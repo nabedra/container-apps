@@ -1,0 +1,13 @@
+2026-12-07T10:01:53Z
+test_PYEDGE_002_PYEDGE_003_damaged_profiles (tests.test_review_protocol.ProtocolReview.test_PYEDGE_002_PYEDGE_003_damaged_profiles) ... ok
+test_PYFT_010_trimmed_cursor (tests.test_review_protocol.ProtocolReview.test_PYFT_010_trimmed_cursor) ... ok
+test_PYSEC_001_custom_ca_and_hostname_are_checked (tests.test_review_protocol.ProtocolReview.test_PYSEC_001_custom_ca_and_hostname_are_checked) ... ok
+test_PYSEC_005_profile_files_are_private_and_replaced_atomically (tests.test_review_protocol.ProtocolReview.test_PYSEC_005_profile_files_are_private_and_replaced_atomically) ... ok
+test_PYSEC_007_registry_requires_a_secret_before_writing (tests.test_review_protocol.ProtocolReview.test_PYSEC_007_registry_requires_a_secret_before_writing) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 20.837s
+
+OK
+elapsed_s=21.71
+case_exit=0

@@ -1,0 +1,29 @@
+start=2026-12-07T09:39:15Z cap_s=1775 record=PERF-018 attempt=2
+workload=ingress source=/mnt/c/Users/mi autista/Documents/Nabedra/nabedra-container-apps/.worktrees/system-code-performance
+166c562204a0ac58ac1a49bd73db75b6bb778da67bfdc8c38245952b2d68b8b4  /home/dev/nca-review-dec07/integrated-reviewed/nca
+db655a81b3cfdef75cb0d59cb53d8ff1ab3d83e91e03fff104bc0a2b9a9b89c4  /home/dev/nca-review-dec07/perf-prime/PERF-018-attempt-2/stage/scripts/live/perf_fleet.sh
+0788baa45aed9c5c97e7bbb803c14cc8c16bbb83508a996e8a1b778df1b53f26  /home/dev/nca-review-dec07/perf-prime/PERF-018-attempt-2/stage/scripts/live/perf_workloads.py
+7f36edab47cb0e79ad403aaf53a57817d90852f0d0803673575e00631759d20b  /home/dev/nca-review-dec07/perf-prime/PERF-018-attempt-2/stage/scripts/live/perf_kube_workloads.py
+9963458432b654c6ea6debf161763909706b81628cd33bc9fbae1a9367b3b672  /home/dev/nca-review-dec07/perf-prime/PERF-018-attempt-2/stage/scripts/live/perf_k3s.sh
+adc18169b7b68422efab801d80e2495f02c7e1881baaa76f4d0c1f8877f81397  /home/dev/nca-review-dec07/perf-prime/PERF-018-attempt-2/stage/scripts/live/perf_network.py
+45b131a69b7a3620a5ff31d98e5c04e41223ba393143f78597d51366682f33c5  /home/dev/nca-review-dec07/perf-prime/PERF-018-attempt-2/stage/scripts/live/perf_net_registry.sh
+da6cc18d36c1f90b8e62cf72cae3b120eff91be63c5445b6ffab06034bffc10e  /home/dev/nca-review-dec07/perf-prime/PERF-018-attempt-2/stage/scripts/live/perf_cluster.py
+d568a0fcfbf80f5a930e5b1b6429423df2524bac76bef125e0424fad4c9951d9  /home/dev/nca-review-dec07/perf-prime/PERF-018-attempt-2/stage/scripts/live/lib.sh
+nca 1.0.0
+6.18.58.1-microsoft-standard-WSL2
+CPU(s):                                  16
+Model name:                              AMD Ryzen 9 8945HS w/ Radeon 780M Graphics
+Core(s) per socket:                      8
+fs.inotify.max_user_instances = 128
+at_preflight=nca-dec07-shared-registry Up About an hour (Paused)
+at_preflight=nca-dec07-shared-m3 Up About an hour (Paused)
+at_preflight=nca-dec07-shared-m2 Up About an hour (Paused)
+at_preflight=nca-dec07-shared-m1 Up About an hour (Paused)
+at_preflight=buildx_buildkit_nabedra-meter-arm-verify0 Up 2 hours
+WSL pre-run vmstat
+procs -----------memory---------- ---swap-- -----io---- -system-- -------cpu-------
+ r  b   swpd   free   buff  cache   si   so    bi    bo   in   cs us sy id wa st gu
+ 0  0 111476 6761644 862396 15844632    0    1  2612  4575 3102    3  7  1 91  0  0  0
+ 0  0 111476 6767984 862396 15844636    0    0     0     0  387  174  0  0 100  0  0  0
+ 0  0 111476 6770464 862396 15844636    0    0     0     0  268  204  0  0 100  0  0  0
+ 0  0 111476 6779196 862396 15844636    0    0     0     0  218  150  0  0 100  0  0  0

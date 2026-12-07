@@ -6,7 +6,7 @@
 
 - Verdict: UNVERIFIED
 - Source: Backup exports committed state; restore reconstructs identity and accepts writes under a newly initialized voting group. [cluster/mod.rs](../../../../../daemon/src/cluster/mod.rs)
-- Verification: T1 small snapshot restores secret and blueprint. No fixed-size archive/restore speed or matching etcd test was performed. [Fault baseline at d24d577](https://github.com/nabedra/container-apps/actions/runs/47717958660/job/146298621397)
+- Verification: T1 small snapshot restores secret and blueprint. No fixed-size archive/restore speed or matching etcd test was performed. [Fault baseline at d24d577](https://github.com/nabedra/container-apps/actions/runs/47717958660/job/146298621397) Laptop follow-up: Generated and opened a real protected archive with SQLite integrity OK and no source blueprint change. This single voter-side diagnostic does not establish exact topology, restore, or comparator populations. [Measured trace](../laptop-followup/assets/PERF-024-direct-2026-12-07T110140.442-0000.json)
 - Performance: Backup ≤10 s median/15 s max, restore ≤15/25 s; both medians ≤k3s.
 - Outstanding: Exact four-node plain-member topology, literal restored count equality after bootstrap, and matched same-run k3s save/reset.
 - The stock four-node topology assigns the fourth eligible node as a standby. A diagnostic can pair a four-node standby backup with a six-node plain-member backup, preserving the verified dataset and restore gates in both variants. [Standby selection](../../../../../daemon/src/cluster/mod.rs)

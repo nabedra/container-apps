@@ -1,0 +1,8 @@
+started=2026-12-07T11:04:39.354+00:00
+source=f510c3d5a2e4df1d01f15fb0187b384de0ebb18e
+binary_sha256=99c25738bc9cae56f454194269edfa76d404aa2d15b436e64bd38f9b1c92f843
+rubric=REC-006
+batch_subcommands=64 committed_boundary=3 reopened_events=64 ordinal_order=true
+
+real_s=0.081282
+exit=0

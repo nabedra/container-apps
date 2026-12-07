@@ -179,6 +179,15 @@ pub fn repository(image: &str) -> String {
     }
 }
 
+fn registry_auth_header(auth: &RegistryAuth) -> Result<String> {
+    let credentials = json!({
+        "username": auth.username,
+        "password": auth.password,
+        "serveraddress": auth.server,
+    });
+    Ok(base64::engine::general_purpose::URL_SAFE.encode(serde_json::to_vec(&credentials)?))
+}
+
 fn map_status(status: StatusCode, body: &[u8]) -> Error {
     let message = serde_json::from_slice::<Value>(body)
         .ok()
@@ -236,6 +245,18 @@ impl Demux {
 impl Docker {
     pub fn new(socket: PathBuf) -> Docker {
         Docker { socket }
+    }
+
+    /// Checks the configured Engine without changing its state.
+    pub(crate) async fn check_reachable(&self) -> Result<()> {
+        tokio::time::timeout(
+            Duration::from_secs(5),
+            self.call("GET", "/_ping", None, &[]),
+        )
+        .await
+        .map_err(|_| Error::unavailable("Docker Engine ping timed out"))?
+        .map_err(|error| Error::unavailable(format!("Docker Engine is unavailable: {error}")))?;
+        Ok(())
     }
 
     async fn send(
@@ -397,14 +418,7 @@ impl Docker {
         }
         let mut headers = Vec::new();
         if let Some(a) = auth {
-            let cred = json!({
-                "username": a.username,
-                "password": a.password,
-                "serveraddress": a.server,
-            });
-            let encoded = base64::engine::general_purpose::URL_SAFE
-                .encode(serde_json::to_vec(&cred).map_err(Error::from)?);
-            headers.push(("X-Registry-Auth", encoded));
+            headers.push(("X-Registry-Auth", registry_auth_header(a)?));
         }
         let mut deadline = Instant::now() + PULL_IDLE_TIMEOUT;
         let idle = |_| Error::unavailable(format!("pull {image}: no progress for 5 minutes"));
@@ -543,6 +557,50 @@ fn exit_code_of(status: &str) -> Option<i64> {
 
 #[async_trait]
 impl ContainerRuntime for Docker {
+    async fn resolve_image(
+        &self,
+        image: &ImageRef,
+        auth: Option<&RegistryAuth>,
+    ) -> Result<ImageDigest> {
+        if !valid_image(&image.0) {
+            return Err(Error::invalid("invalid image reference"));
+        }
+        if let Some(digest) = crate::scheduler::pinned_digest(&image.0) {
+            return Ok(digest);
+        }
+        let path = format!("/distribution/{}/json", encode(&image.0));
+        let mut headers = Vec::new();
+        if let Some(auth) = auth {
+            headers.push(("X-Registry-Auth", registry_auth_header(auth)?));
+        }
+        let inspect = async {
+            let response = self.send("GET", &path, None, &headers).await?;
+            let status = response.status();
+            if status == StatusCode::NOT_FOUND {
+                return Err(Error::not_found("registry image not found"));
+            }
+            if !status.is_success() {
+                return Err(Error::unavailable(format!(
+                    "Docker registry inspection failed with HTTP {status}"
+                )));
+            }
+            let bytes = read_body(response.into_body(), BODY_MAX).await?;
+            let result: Value = serde_json::from_slice(&bytes).map_err(|_| {
+                Error::unavailable("Docker returned an invalid distribution descriptor")
+            })?;
+            let digest = result
+                .pointer("/Descriptor/digest")
+                .and_then(Value::as_str)
+                .ok_or_else(|| {
+                    Error::unavailable("Docker distribution descriptor has no digest")
+                })?;
+            Ok(ImageDigest(digest.to_string()))
+        };
+        tokio::time::timeout(CALL_TIMEOUT, inspect)
+            .await
+            .map_err(|_| Error::unavailable("Docker registry inspection timed out"))?
+    }
+
     async fn image_present(&self, image: &ImageRef) -> Result<bool> {
         if !valid_image(&image.0) {
             return Err(Error::invalid(format!("invalid image {:?}", image.0)));

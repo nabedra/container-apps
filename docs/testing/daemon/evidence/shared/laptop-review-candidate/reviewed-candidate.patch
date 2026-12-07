@@ -1,0 +1,1817 @@
+diff --git a/daemon/src/api/admin.rs b/daemon/src/api/admin.rs
+index 4f26bf0..0701abd 100644
+--- a/daemon/src/api/admin.rs
++++ b/daemon/src/api/admin.rs
+@@ -76,6 +76,7 @@ pub fn routes(ctx: ApiContext) -> Router {
+         )
+         .route("/v1/webhooks/{name}/deliveries", get(webhook_deliveries))
+         .route("/v1/events", get(events))
++        .route("/v1/apps/{app}/job-runs", get(app_job_runs))
+         .route("/v1/networks", get(networks).post(networks))
+         .route(
+             "/v1/networks/{name}",
+@@ -1627,6 +1628,17 @@ async fn top_put(
+     write_resource(&ctx, kind, None, Some(&name), &r).await
+ }
+ 
++fn resource_write_guard(kind: Kind, path_name: Option<&str>, r: &Req) -> crate::Result<Option<u64>> {
++    match (path_name, kind) {
++        (Some(_), _) => if_match(&r.headers),
++        // A job collection POST can start another run under an existing definition.
++        (None, Kind::Job) => Ok(None),
++        // Committed resources start at version 1. Guard against the absent version at
++        // apply time so two collection POSTs cannot both create the same name.
++        (None, _) => Ok(Some(0)),
++    }
++}
++
+ async fn write_resource(
+     ctx: &ApiContext,
+     kind: Kind,
+@@ -1664,10 +1676,8 @@ async fn write_resource(
+             })?;
+             let expected_version = if scoped_app_version.is_some() {
+                 scoped_app_version
+-            } else if path_name.is_some() {
+-                if_match(&r.headers)?
+             } else {
+-                None
++                resource_write_guard(kind, path_name, r)?
+             };
+             let (out, version) =
+                 put_app_with_children(&v, full, expected_version, r.key()?).await?;
+@@ -1682,10 +1692,8 @@ async fn write_resource(
+     let (name, spec) = validate_spec(kind, app, path_name, body)?;
+     let expected_version = if scoped_app_version.is_some() {
+         scoped_app_version
+-    } else if path_name.is_some() {
+-        if_match(&r.headers)?
+     } else {
+-        None
++        resource_write_guard(kind, path_name, r)?
+     };
+     let key = r.key()?;
+     let (out, version) = propose_resource_write(
+@@ -2093,6 +2101,17 @@ async fn networks(_r: Req) -> ApiResult {
+ 
+ // ───────────────────────────── per-app resources ─────────────────────────────
+ 
++async fn app_job_runs(
++    State(ctx): State<ApiContext>,
++    Path(app): Path<String>,
++    r: Req,
++) -> ApiResult {
++    let v = voter(&ctx)?;
++    let paging = pagination(&ctx, &v, &r, ("app_job_runs", &app))?;
++    let page = v.state.latest_job_runs(&app, &paging.request)?;
++    page_response(&paging, page.items, page.next_page_token)
++}
++
+ async fn child_list(
+     State(ctx): State<ApiContext>,
+     Path((app, kind)): Path<(String, String)>,
+@@ -3194,11 +3213,7 @@ async fn write_value(
+ ) -> ApiResult {
+     let v = voter(ctx)?;
+     let (name, spec) = validate_spec(kind, None, path_name, body)?;
+-    let expected_version = if path_name.is_some() {
+-        if_match(&r.headers)?
+-    } else {
+-        None
+-    };
++    let expected_version = resource_write_guard(kind, path_name, r)?;
+     let out = propose(
+         &v,
+         Command::PutResource {
+diff --git a/daemon/src/api/peer.rs b/daemon/src/api/peer.rs
+index bde1732..a21c546 100644
+--- a/daemon/src/api/peer.rs
++++ b/daemon/src/api/peer.rs
+@@ -8,7 +8,9 @@ use super::http::{self, ApiError, ApiResult, ConnInfo, ok, parse_body, query_map
+ use crate::error::Error;
+ use crate::raft::net::{CONDITIONAL_DELETE_HEADER, CONDITIONAL_DELETE_VERSION};
+ use crate::raft::net::{GUARDED_SCALE_HEADER, GUARDED_SCALE_VERSION};
+-use crate::raft::net::{MACHINE_IDLE_HEADER, MACHINE_IDLE_VERSION};
++use crate::raft::net::{
++    JOB_VOLUME_RECEIPTS_HEADER, JOB_VOLUME_RECEIPTS_VERSION, MACHINE_IDLE_HEADER, MACHINE_IDLE_VERSION,
++};
+ use crate::raft::net::{SCOPED_ROLE_HEADER, SCOPED_ROLE_VERSION};
+ use crate::types::*;
+ use axum::Router;
+@@ -256,6 +258,12 @@ async fn view(
+                 serde_json::Value::Bool(true),
+             );
+         }
++        if raft.job_volume_receipts_active() {
++            extra.insert(
++                crate::machine::volume_observer::JOB_RECEIPTS_VIEW_KEY.into(),
++                serde_json::Value::Bool(true),
++            );
++        }
+         if (raft.worker_receipts_active()
+             || raft.route_receipts_active()
+             || raft.volume_receipts_active())
+@@ -438,6 +446,12 @@ async fn raft(
+     {
+         return Err(Error::unavailable("Raft peer lacks active machine idle episodes").into());
+     }
++    if raft.job_volume_receipts_active()
++        && headers.get(JOB_VOLUME_RECEIPTS_HEADER).and_then(|v| v.to_str().ok())
++            != Some(JOB_VOLUME_RECEIPTS_VERSION)
++    {
++        return Err(Error::unavailable("Raft peer lacks active job volume receipts").into());
++    }
+     let out = raft.handle_rpc(from, body).await?;
+     let mut r = Response::new(Body::from(out));
+     r.headers_mut().insert(
+@@ -484,6 +498,10 @@ async fn raft(
+         MACHINE_IDLE_HEADER,
+         HeaderValue::from_static(MACHINE_IDLE_VERSION),
+     );
++    r.headers_mut().insert(
++        JOB_VOLUME_RECEIPTS_HEADER,
++        HeaderValue::from_static(JOB_VOLUME_RECEIPTS_VERSION),
++    );
+     r.headers_mut().insert(
+         CELL_DRAIN_HEADER,
+         HeaderValue::from_static(CELL_DRAIN_VERSION),
+@@ -572,6 +590,10 @@ async fn webhook_protocol(State(_ctx): State<ApiContext>) -> ApiResult {
+         MACHINE_IDLE_HEADER,
+         HeaderValue::from_static(MACHINE_IDLE_VERSION),
+     );
++    response.headers_mut().insert(
++        JOB_VOLUME_RECEIPTS_HEADER,
++        HeaderValue::from_static(JOB_VOLUME_RECEIPTS_VERSION),
++    );
+     response.headers_mut().insert(
+         VOLUME_RECEIPTS_HEADER,
+         HeaderValue::from_static(VOLUME_RECEIPTS_VERSION),
+diff --git a/daemon/src/api/role_route.rs b/daemon/src/api/role_route.rs
+index 2853333..4a704b6 100644
+--- a/daemon/src/api/role_route.rs
++++ b/daemon/src/api/role_route.rs
+@@ -147,6 +147,11 @@ fn matched_operation(template: &str, seg: &[&str], method: &Method) -> Option<Op
+             }
+             _ => None,
+         },
++        ("/v1/apps/{app}/job-runs", ["apps", app, "job-runs"], _)
++            if access == Read && name(app) =>
++        {
++            basic(Jobs)
++        }
+         ("/v1/apps/{app}/{kind}", ["apps", app, kind], _) if name(app) => {
+             let collection = child_collection(kind)?;
+             match *method {
+diff --git a/daemon/src/cli/mod.rs b/daemon/src/cli/mod.rs
+index 8a004fb..10e24a2 100644
+--- a/daemon/src/cli/mod.rs
++++ b/daemon/src/cli/mod.rs
+@@ -17,6 +17,7 @@
+ pub mod args;
+ 
+ use crate::api::client::{self, Client, Context, Contexts, encode, with_query};
++use crate::types::LogStream;
+ use crate::{Error, Result};
+ use args::*;
+ use futures_util::StreamExt;
+@@ -1058,6 +1059,9 @@ pub async fn pod(g: &Global, c: PodCmd) -> Result<()> {
+             }
+             let mut s = cl.stream(&path).await?;
+             let mut out = std::io::stdout().lock();
++            if g.json {
++                return print_pod_log_json(s, follow, &mut out).await;
++            }
+             while let Some(chunk) = s.next().await {
+                 let chunk = chunk?;
+                 if out.write_all(&chunk).and_then(|_| out.flush()).is_err() {
+@@ -1081,10 +1085,10 @@ pub async fn pod(g: &Global, c: PodCmd) -> Result<()> {
+             .await?;
+             if g.json {
+                 print_json(&v);
+-                return Ok(());
++            } else {
++                let _ = std::io::stdout().write_all(&bytes_of(v.get("stdout")));
++                let _ = std::io::stderr().write_all(&bytes_of(v.get("stderr")));
+             }
+-            let _ = std::io::stdout().write_all(&bytes_of(v.get("stdout")));
+-            let _ = std::io::stderr().write_all(&bytes_of(v.get("stderr")));
+             let _ = std::io::stdout().flush();
+             let code = v.get("exit_code").and_then(Value::as_i64).unwrap_or(0);
+             if code != 0 {
+@@ -1095,6 +1099,50 @@ pub async fn pod(g: &Global, c: PodCmd) -> Result<()> {
+     Ok(())
+ }
+ 
++async fn print_pod_log_json(mut stream: LogStream, follow: bool, out: &mut impl Write) -> Result<()> {
++    if !follow && out.write_all(b"{\"logs\":[").is_err() {
++        return Ok(());
++    }
++    let mut pending = Vec::new();
++    let mut first = true;
++    let mut write_line = |line: &[u8]| -> std::io::Result<()> {
++        if !follow && !first {
++            out.write_all(b",")?;
++        }
++        let record = match std::str::from_utf8(line) {
++            Ok(text) => json!({ "line": text }),
++            Err(_) => json!({ "line": line }),
++        };
++        serde_json::to_writer(&mut *out, &record)?;
++        if follow {
++            out.write_all(b"\n")?;
++            out.flush()?;
++        }
++        first = false;
++        Ok(())
++    };
++    while let Some(chunk) = stream.next().await {
++        for part in chunk?.split_inclusive(|byte| *byte == b'\n') {
++            if let Some(line) = part.strip_suffix(b"\n") {
++                pending.extend_from_slice(line);
++                if write_line(&pending).is_err() {
++                    return Ok(());
++                }
++                pending.clear();
++            } else {
++                pending.extend_from_slice(part);
++            }
++        }
++    }
++    if !pending.is_empty() && write_line(&pending).is_err() {
++        return Ok(());
++    }
++    if !follow {
++        let _ = out.write_all(b"]}\n");
++    }
++    Ok(())
++}
++
+ /// Exec output as bytes: a JSON byte array or a string.
+ fn bytes_of(v: Option<&Value>) -> Vec<u8> {
+     match v {
+diff --git a/daemon/src/docker.rs b/daemon/src/docker.rs
+index 98c12ac..23dc609 100644
+--- a/daemon/src/docker.rs
++++ b/daemon/src/docker.rs
+@@ -608,6 +608,12 @@ impl ContainerRuntime for Docker {
+         if !host_network && !spec.dns.is_empty() {
+             host["Dns"] = json!(spec.dns.iter().map(|d| d.to_string()).collect::<Vec<_>>());
+         }
++        if matches!(
++            spec.labels.get(labels::OP).map(String::as_str),
++            Some("instance" | "job")
++        ) {
++            host["PidsLimit"] = json!(4096);
++        }
+         // 0 means unlimited.
+         if spec.cpu_milli > 0 {
+             host["NanoCpus"] = json!(spec.cpu_milli.saturating_mul(1_000_000));
+diff --git a/daemon/src/jobs/mod.rs b/daemon/src/jobs/mod.rs
+index 6876f29..45ea977 100644
+--- a/daemon/src/jobs/mod.rs
++++ b/daemon/src/jobs/mod.rs
+@@ -581,7 +581,7 @@ impl LeaderTask for CronTask {
+     }
+ }
+ 
+-/// Leader task running [`job_pass`] every `cron_interval`.
++/// Leader task running [`job_pass`] on committed work and every `cron_interval`.
+ pub struct JobTask;
+ 
+ #[async_trait]
+@@ -592,6 +592,9 @@ impl LeaderTask for JobTask {
+     fn interval(&self, cfg: &crate::NodeConfig) -> Duration {
+         cfg.cron_interval
+     }
++    fn wake_on_commit(&self) -> Option<crate::state::DispatchWake> {
++        Some(crate::state::DispatchWake::Jobs)
++    }
+     async fn tick(&mut self, ctx: &LeaderContext) -> Result<()> {
+         let reader = ctx.state.clone();
+         let (snap, stopping) = crate::probe::blocking(move || reader.job_inputs())
+diff --git a/daemon/src/leader.rs b/daemon/src/leader.rs
+index 7a00560..eb6aedd 100644
+--- a/daemon/src/leader.rs
++++ b/daemon/src/leader.rs
+@@ -12,6 +12,7 @@
+ //! and the task reconsiders the instance on its next pass.
+ 
+ use crate::Result;
++use crate::state::DispatchWake;
+ use crate::types::*;
+ use async_trait::async_trait;
+ use futures_util::StreamExt;
+@@ -21,6 +22,10 @@ use std::time::Duration;
+ /// Entries a task keeps in flight at once (OpenRaft batches them into few log writes).
+ const PROPOSE_CONCURRENCY: usize = 8;
+ 
++/// Bound the extra work from bursts of status and allocation changes. A task may still
++/// wake on its ordinary timer even while another committed wake is being coalesced.
++const COMMITTED_WAKE_SPACING: Duration = Duration::from_millis(50);
++
+ /// Shared by every leader task during one term.
+ #[derive(Clone)]
+ pub struct LeaderContext {
+@@ -134,6 +139,10 @@ pub trait LeaderTask: Send {
+     fn name(&self) -> &'static str;
+     /// Tick period.
+     fn interval(&self, cfg: &crate::NodeConfig) -> Duration;
++    /// State changes that may justify an early pass between ordinary ticks.
++    fn wake_on_commit(&self) -> Option<DispatchWake> {
++        None
++    }
+     /// Called once when a term starts, before the first tick. Reset in-memory timers here.
+     async fn start_term(&mut self, ctx: &LeaderContext) -> Result<()> {
+         Ok(())
+@@ -177,6 +186,7 @@ pub fn leader_tasks(cfg: &crate::NodeConfig) -> Vec<Box<dyn LeaderTask>> {
+     tasks.push(Box::new(crate::state::route_receipts::ActivationTask));
+     tasks.push(Box::new(crate::state::volume_receipts::ActivationTask));
+     tasks.push(Box::new(crate::state::idle_episodes::ActivationTask));
++    tasks.push(Box::new(crate::state::job_mounts::ActivationTask));
+     tasks
+ }
+ 
+@@ -264,16 +274,41 @@ async fn run_term(ctx: LeaderContext) {
+ 
+ async fn run_task(ctx: LeaderContext, mut task: Box<dyn LeaderTask>) {
+     let name = task.name();
++    let mut changes = task
++        .wake_on_commit()
++        .map(|wake| ctx.state.dispatch_changes(wake));
+     if let Err(e) = task.start_term(&ctx).await {
+         tracing::warn!(task = name, term = ctx.term, "start_term failed: {e}");
+     }
+     let period = task.interval(&ctx.cfg).max(Duration::from_millis(10));
+     let mut timer = tokio::time::interval(period);
+     timer.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
++    let mut eligible = tokio::time::Instant::now();
+     loop {
+-        timer.tick().await;
++        if let Some(changes) = &mut changes {
++            tokio::select! {
++                _ = timer.tick() => {}
++                _ = committed_wake(changes, eligible) => {}
++            }
++            // A commit seen here is already durable when the task takes its snapshot. A
++            // later commit remains pending, including one made while the pass is running.
++            changes.borrow_and_update();
++        } else {
++            timer.tick().await;
++        }
+         if let Err(e) = task.tick(&ctx).await {
+             tracing::warn!(task = name, term = ctx.term, "leader task pass failed: {e}");
+         }
++        eligible = tokio::time::Instant::now() + COMMITTED_WAKE_SPACING;
++    }
++}
++
++async fn committed_wake(
++    changes: &mut tokio::sync::watch::Receiver<()>,
++    eligible: tokio::time::Instant,
++) {
++    tokio::time::sleep_until(eligible).await;
++    if changes.changed().await.is_err() {
++        std::future::pending::<()>().await;
+     }
+ }
+diff --git a/daemon/src/lib.rs b/daemon/src/lib.rs
+index 916cbe9..29596a1 100644
+--- a/daemon/src/lib.rs
++++ b/daemon/src/lib.rs
+@@ -477,9 +477,10 @@ impl Node {
+             raft::RaftHandle::start(cfg.clone(), me, tls.clone(), store.clone(), false).await?;
+         let reader = store.reader();
+         // The Raft core publishes the membership it loaded from `raft.db` shortly after it
+-        // starts; wait for it so group-only reads (`group_state`, events) answer from the first
+-        // request. A machine that never was in the group keeps an empty one (bounded wait).
+-        {
++        // starts. On recovery, give it time to publish so group-only reads answer from the
++        // first request. With no local Raft history, membership can only arrive later over
++        // the peer listener, so that listener must start without waiting for it.
++        if raft.recovering_membership() {
+             let deadline = tokio::time::Instant::now() + Duration::from_secs(2);
+             loop {
+                 let m = raft.membership();
+diff --git a/daemon/src/machine/mod.rs b/daemon/src/machine/mod.rs
+index c7895dc..023bb3b 100644
+--- a/daemon/src/machine/mod.rs
++++ b/daemon/src/machine/mod.rs
+@@ -12,7 +12,7 @@ pub mod joblogs;
+ pub mod reconciler;
+ pub mod status;
+ pub mod view;
+-mod volume_observer;
++pub(crate) mod volume_observer;
+ pub mod volumes;
+ 
+ use crate::types::*;
+diff --git a/daemon/src/machine/view.rs b/daemon/src/machine/view.rs
+index 407e7e9..e7717eb 100644
+--- a/daemon/src/machine/view.rs
++++ b/daemon/src/machine/view.rs
+@@ -745,7 +745,7 @@ fn build_sections(
+             Some(pod) => Some((pod.clone(), None)),
+             None => job_workload(state, &rec.instance)?,
+         };
+-        let (pod, job) = spec.unwrap_or_else(|| {
++        let (mut pod, job) = spec.unwrap_or_else(|| {
+             (
+                 Pod {
+                     name: rec.instance.pod.clone(),
+@@ -754,31 +754,20 @@ fn build_sections(
+                 None,
+             )
+         });
+-        let mut volumes = Vec::new();
+-        let mut mounts = BTreeMap::new();
+-        for m in &pod.mounts {
+-            let resource = match state.resource(Kind::Volume, Some(&app_name), &m.volume)? {
+-                Some(r) => Some(r),
+-                None => state.resource(Kind::Volume, None, &m.volume)?,
+-            };
+-            if let Some((resource, v)) = resource
+-                .as_ref()
+-                .and_then(|r| row_spec::<Volume>(r).map(|v| (r, v)))
+-                .filter(|(r, v)| r.app.is_some() || v.app.as_deref().is_none_or(|a| a == app_name))
+-            {
+-                if !volumes.iter().any(|x: &Volume| x.name == v.name) {
+-                    mounts.insert(
+-                        m.volume.clone(),
+-                        VolumeBindingReceipt {
+-                            resource_app: resource.app.clone().unwrap_or_default(),
+-                            volume: m.volume.clone(),
+-                            version: resource.version,
+-                        },
+-                    );
+-                    volumes.push(v);
+-                }
++        let job_mounts = if job.is_some() { state.job_mounts(&rec)? } else { None };
++        let (volumes, mounts) = if let Some(configured) = job_mounts {
++            pod.mounts = configured.mounts;
++            let (bindings, volumes) = configured.volumes.into_values().unzip::<_, _, Vec<_>, Vec<_>>();
++            let mounts = bindings.into_iter().map(|binding| (binding.volume.clone(), binding)).collect();
++            (volumes, mounts)
++        } else {
++            let (volumes, mut mounts) = workload_volumes(state, &app_name, &pod.mounts)?;
++            if job.is_some() {
++                // Attempts placed before activation have no committed mount authority.
++                mounts.clear();
+             }
+-        }
++            (volumes, mounts)
++        };
+         if !mounts.is_empty() {
+             volume_versions.insert(
+                 super::status::volume_allocation_key(
+@@ -961,6 +950,39 @@ fn build_sections(
+     Ok((view, reach, peer_machines))
+ }
+ 
++fn workload_volumes(
++    state: &crate::state::StateReader,
++    app: &str,
++    mounts: &[Mount],
++) -> Result<(Vec<Volume>, BTreeMap<String, VolumeBindingReceipt>)> {
++    let mut volumes = Vec::new();
++    let mut bindings = BTreeMap::new();
++    for mount in mounts {
++        let resource = match state.resource(Kind::Volume, Some(app), &mount.volume)? {
++            Some(row) => Some(row),
++            None => state.resource(Kind::Volume, None, &mount.volume)?,
++        };
++        if let Some((resource, volume)) = resource
++            .as_ref()
++            .and_then(|row| row_spec::<Volume>(row).map(|volume| (row, volume)))
++            .filter(|(row, volume)| row.app.is_some() || volume.app.as_deref().is_none_or(|owner| owner == app))
++        {
++            if !volumes.iter().any(|v: &Volume| v.name == volume.name) {
++                bindings.insert(
++                    mount.volume.clone(),
++                    VolumeBindingReceipt {
++                        resource_app: resource.app.clone().unwrap_or_default(),
++                        volume: mount.volume.clone(),
++                        version: resource.version,
++                    },
++                );
++                volumes.push(volume);
++            }
++        }
++    }
++    Ok((volumes, bindings))
++}
++
+ // ───────────────────────────── machine side ─────────────────────────────
+ 
+ /// Applies `upserts` and `removed` to a sorted endpoint list in one pass, keeping the
+diff --git a/daemon/src/machine/volume_observer.rs b/daemon/src/machine/volume_observer.rs
+index 153f690..b549d1d 100644
+--- a/daemon/src/machine/volume_observer.rs
++++ b/daemon/src/machine/volume_observer.rs
+@@ -8,6 +8,7 @@ use rusqlite::{Connection, params};
+ use std::collections::{BTreeMap, BTreeSet};
+ 
+ pub(super) const LABEL: &str = "nca.volume_refs";
++pub(crate) const JOB_RECEIPTS_VIEW_KEY: &str = "job_volume_receipts_v1";
+ const OUTBOX_LIMIT: usize = 16_384;
+ 
+ fn enabled(view: &View) -> bool {
+@@ -21,7 +22,7 @@ pub(super) fn bindings(
+     view: &View,
+     alloc: &ViewAllocation,
+ ) -> BTreeMap<String, VolumeBindingReceipt> {
+-    if !enabled(view) || alloc.job.is_some() {
++    if !enabled(view) || alloc.job.is_some() && view.extra.get(JOB_RECEIPTS_VIEW_KEY).and_then(serde_json::Value::as_bool) != Some(true) {
+         return BTreeMap::new();
+     }
+     let record = &alloc.record;
+diff --git a/daemon/src/raft/mod.rs b/daemon/src/raft/mod.rs
+index e20609f..5501dd7 100644
+--- a/daemon/src/raft/mod.rs
++++ b/daemon/src/raft/mod.rs
+@@ -135,6 +135,8 @@ struct RaftInner {
+     /// A fresh member's timer starts when it first receives log state. Once started,
+     /// the timer stays on through promotions and demotions.
+     ticker: std::sync::OnceLock<()>,
++    /// There was local Raft history to recover before accepting peer traffic.
++    recovering_membership: bool,
+ }
+ 
+ /// The leader's answer to `POST /peer/v1/propose`: the `Response` of `apply` and the log
+@@ -265,6 +267,7 @@ impl RaftHandle {
+             } else {
+                 std::sync::OnceLock::new()
+             },
++            recovering_membership: initially_active,
+         });
+         let watcher = tokio::spawn(watch_metrics(Arc::downgrade(&inner)));
+         if let Ok(mut w) = inner.watcher.lock() {
+@@ -277,6 +280,10 @@ impl RaftHandle {
+         MachineId(self.inner.me)
+     }
+ 
++    pub(crate) fn recovering_membership(&self) -> bool {
++        self.inner.recovering_membership
++    }
++
+     fn activate_ticker(&self) {
+         self.inner
+             .ticker
+@@ -459,6 +466,10 @@ impl RaftHandle {
+             Command::ActivateMachineIdle { membership_idx } if !self.machine_idle_active() => {
+                 Some((*membership_idx, net::MACHINE_IDLE_HEADER, net::MACHINE_IDLE_VERSION))
+             }
++            Command::ActivateJobVolumeReceipts { membership_idx }
++                if !self.job_volume_receipts_active() => Some((
++                    *membership_idx, net::JOB_VOLUME_RECEIPTS_HEADER, net::JOB_VOLUME_RECEIPTS_VERSION,
++                )),
+             _ => None,
+         };
+         let _membership = if let Some((expected, header, version)) = activation {
+@@ -999,6 +1010,7 @@ impl RaftHandle {
+                     self.route_receipts_active(),
+                     self.volume_receipts_active(),
+                     self.machine_idle_active(),
++                    self.job_volume_receipts_active(),
+                     self.cell_drain_active(),
+                     self.scoped_roles_active(),
+                 )
+@@ -1113,6 +1125,15 @@ impl RaftHandle {
+             .await
+     }
+ 
++    pub(crate) fn job_volume_receipts_active(&self) -> bool {
++        self.inner.store.job_volume_receipts_active()
++    }
++
++    async fn require_job_volume_receipts_peer(&self, addr: SocketAddr) -> Result<()> {
++        self.require_protocol_peer(addr, net::JOB_VOLUME_RECEIPTS_HEADER, net::JOB_VOLUME_RECEIPTS_VERSION)
++            .await
++    }
++
+     async fn require_volume_receipts_peer(&self, addr: SocketAddr) -> Result<()> {
+         self.require_protocol_peer(
+             addr,
+@@ -1279,6 +1300,7 @@ impl RaftHandle {
+             || !self.route_receipts_active()
+             || !self.volume_receipts_active()
+             || !self.machine_idle_active()
++            || !self.job_volume_receipts_active()
+             || !self.cell_drain_active()
+             || !self.scoped_roles_active()
+         {
+@@ -1314,6 +1336,9 @@ impl RaftHandle {
+         if self.machine_idle_active() {
+             self.require_machine_idle_peer(addr).await?;
+         }
++        if self.job_volume_receipts_active() {
++            self.require_job_volume_receipts_peer(addr).await?;
++        }
+         if self.cell_drain_active() {
+             self.require_cell_drain_peer(addr).await?;
+         }
+@@ -1360,6 +1385,7 @@ impl RaftHandle {
+             || !self.route_receipts_active()
+             || !self.volume_receipts_active()
+             || !self.machine_idle_active()
++            || !self.job_volume_receipts_active()
+             || !self.cell_drain_active()
+             || !self.scoped_roles_active()
+         {
+@@ -1375,6 +1401,7 @@ impl RaftHandle {
+             || self.route_receipts_active()
+             || self.volume_receipts_active()
+             || self.machine_idle_active()
++            || self.job_volume_receipts_active()
+             || self.cell_drain_active()
+             || self.scoped_roles_active()
+         {
+@@ -1411,6 +1438,9 @@ impl RaftHandle {
+             if self.machine_idle_active() {
+                 self.require_machine_idle_peer(addr).await?;
+             }
++            if self.job_volume_receipts_active() {
++                self.require_job_volume_receipts_peer(addr).await?;
++            }
+             if self.cell_drain_active() {
+                 self.require_cell_drain_peer(addr).await?;
+             }
+@@ -1540,6 +1570,7 @@ impl RaftHandle {
+                 | Command::ActivateRouteReceipts { .. }
+                 | Command::RecordRouteReady { .. }
+                 | Command::ActivateVolumeReceipts { .. }
++                | Command::ActivateJobVolumeReceipts { .. }
+                 | Command::RecordVolumeReceipt { .. } => {
+                     return Err(Error::forbidden(
+                         "worker receipts require the original enrolled peer",
+@@ -1629,6 +1660,7 @@ fn proposal_commands(command: &Command) -> Result<&[Command]> {
+             | Command::ActivateRouteReceipts { .. }
+             | Command::ActivateVolumeReceipts { .. }
+             | Command::ActivateMachineIdle { .. }
++            | Command::ActivateJobVolumeReceipts { .. }
+             | Command::ScalePodBounded { .. }
+             | Command::DeleteResourceIfMatch { .. }
+             | Command::WebhookProtocol {
+diff --git a/daemon/src/raft/net.rs b/daemon/src/raft/net.rs
+index 8cb4ecf..7b59680 100644
+--- a/daemon/src/raft/net.rs
++++ b/daemon/src/raft/net.rs
+@@ -70,6 +70,8 @@ pub(crate) const VOLUME_RECEIPTS_HEADER: &str = "x-nca-volume-receipts";
+ pub(crate) const VOLUME_RECEIPTS_VERSION: &str = "1";
+ pub(crate) const MACHINE_IDLE_HEADER: &str = "x-nca-machine-idle-episodes";
+ pub(crate) const MACHINE_IDLE_VERSION: &str = "1";
++pub(crate) const JOB_VOLUME_RECEIPTS_HEADER: &str = "x-nca-job-volume-receipts";
++pub(crate) const JOB_VOLUME_RECEIPTS_VERSION: &str = "1";
+ pub(crate) const WEBHOOK_PROTOCOL_HEADER: &str = "x-nca-webhook-protocol";
+ pub(crate) const WEBHOOK_PROTOCOL_VERSION: &str = "1";
+ pub(crate) const WEBHOOK_PROTOCOL_PATH: &str = "/peer/v1/webhook-protocol";
+@@ -600,6 +602,7 @@ pub(crate) async fn call(
+     require_route_receipts: bool,
+     require_volume_receipts: bool,
+     require_machine_idle: bool,
++    require_job_volume_receipts: bool,
+     require_cell_drain: bool,
+     require_scoped_roles: bool,
+ ) -> crate::Result<RpcResponse> {
+@@ -616,6 +619,7 @@ pub(crate) async fn call(
+         (ROUTE_RECEIPTS_HEADER, ROUTE_RECEIPTS_VERSION),
+         (VOLUME_RECEIPTS_HEADER, VOLUME_RECEIPTS_VERSION),
+         (MACHINE_IDLE_HEADER, MACHINE_IDLE_VERSION),
++        (JOB_VOLUME_RECEIPTS_HEADER, JOB_VOLUME_RECEIPTS_VERSION),
+         (CELL_DRAIN_HEADER, CELL_DRAIN_VERSION),
+         (SCOPED_ROLE_HEADER, SCOPED_ROLE_VERSION),
+     ];
+@@ -736,6 +740,12 @@ pub(crate) async fn call(
+             {
+                 return Err(crate::Error::unavailable("Raft peer lacks active machine idle episodes"));
+             }
++            if require_job_volume_receipts
++                && headers.get(JOB_VOLUME_RECEIPTS_HEADER).and_then(|v| v.to_str().ok())
++                    != Some(JOB_VOLUME_RECEIPTS_VERSION)
++            {
++                return Err(crate::Error::unavailable("Raft peer lacks active job volume receipts"));
++            }
+             serde_json::from_slice(&bytes)
+                 .map_err(|e| crate::Error::unavailable(format!("undecodable raft answer: {e}")))
+         }
+@@ -800,6 +810,7 @@ impl Peer {
+             self.network.store.route_receipts_active(),
+             self.network.store.volume_receipts_active(),
+             self.network.store.machine_idle_active(),
++            self.network.store.job_volume_receipts_active(),
+             self.network.store.cell_drain_active(),
+             self.network.store.scoped_roles_active(),
+         )
+diff --git a/daemon/src/reconciler/mod.rs b/daemon/src/reconciler/mod.rs
+index d822cfc..65980f6 100644
+--- a/daemon/src/reconciler/mod.rs
++++ b/daemon/src/reconciler/mod.rs
+@@ -199,6 +199,9 @@ impl LeaderTask for ReconcilerTask {
+     fn interval(&self, cfg: &crate::NodeConfig) -> Duration {
+         cfg.reconcile_interval
+     }
++    fn wake_on_commit(&self) -> Option<crate::state::DispatchWake> {
++        Some(crate::state::DispatchWake::Reconciliation)
++    }
+     async fn start_term(&mut self, _ctx: &LeaderContext) -> crate::Result<()> {
+         self.drained_reported.clear();
+         Ok(())
+diff --git a/daemon/src/scheduler/mod.rs b/daemon/src/scheduler/mod.rs
+index e759576..e8e0fdf 100644
+--- a/daemon/src/scheduler/mod.rs
++++ b/daemon/src/scheduler/mod.rs
+@@ -587,6 +587,9 @@ impl LeaderTask for SchedulerTask {
+     fn interval(&self, cfg: &crate::NodeConfig) -> Duration {
+         cfg.scheduler_interval
+     }
++    fn wake_on_commit(&self) -> Option<crate::state::DispatchWake> {
++        Some(crate::state::DispatchWake::Placement)
++    }
+     async fn start_term(&mut self, ctx: &LeaderContext) -> crate::Result<()> {
+         self.reported.clear();
+         self.resolved.clear();
+diff --git a/daemon/src/state/apply.rs b/daemon/src/state/apply.rs
+index da866dd..06d15e4 100644
+--- a/daemon/src/state/apply.rs
++++ b/daemon/src/state/apply.rs
+@@ -159,6 +159,9 @@ fn dispatch(ctx: &Ctx<'_>, command: &Command) -> Response {
+         Command::ActivateMachineIdle { membership_idx } => {
+             super::idle_episodes::activate(ctx, *membership_idx)
+         }
++        Command::ActivateJobVolumeReceipts { membership_idx } => {
++            super::job_mounts::activate(ctx, *membership_idx)
++        }
+         Command::RecordVolumeReceipt { machine, receipt } => {
+             super::volume_receipts::record(ctx, *machine, receipt)
+         }
+@@ -397,6 +400,7 @@ fn batch(ctx: &Ctx<'_>, commands: &[Command]) -> Response {
+                 | Command::ActivateRouteReceipts { .. }
+                 | Command::ActivateVolumeReceipts { .. }
+                 | Command::ActivateMachineIdle { .. }
++                | Command::ActivateJobVolumeReceipts { .. }
+                 | Command::WebhookProtocol {
+                     action: WebhookCommand::Activate { .. }
+                 }
+diff --git a/daemon/src/state/dispatch.rs b/daemon/src/state/dispatch.rs
+new file mode 100644
+index 0000000..4fbdc97
+--- /dev/null
++++ b/daemon/src/state/dispatch.rs
+@@ -0,0 +1,116 @@
++//! Local wake hints for leader tasks. The state machine and the periodic passes remain
++//! authoritative. A hint carries no state and is safe to coalesce across committed entries.
++
++use crate::types::{Command, JobRunState, Kind, Outcome, Response};
++use tokio::sync::watch;
++
++#[derive(Clone, Copy)]
++pub enum DispatchWake {
++    Placement,
++    Reconciliation,
++    Jobs,
++}
++
++impl DispatchWake {
++    const ALL: [Self; 3] = [Self::Placement, Self::Reconciliation, Self::Jobs];
++}
++
++pub(super) struct DispatchWatches([watch::Sender<()>; DispatchWake::ALL.len()]);
++
++impl Default for DispatchWatches {
++    fn default() -> Self {
++        Self(std::array::from_fn(|_| watch::channel(()).0))
++    }
++}
++
++impl DispatchWatches {
++    pub(super) fn subscribe(&self, wake: DispatchWake) -> watch::Receiver<()> {
++        self.0[wake as usize].subscribe()
++    }
++
++    pub(super) fn notify(&self, changes: DispatchChanges) {
++        for wake in DispatchWake::ALL {
++            if changes.0 & (1 << wake as usize) != 0 {
++                self.0[wake as usize].send_replace(());
++            }
++        }
++    }
++}
++
++#[derive(Default)]
++pub(super) struct DispatchChanges(u8);
++
++impl DispatchChanges {
++    pub(super) const ALL: Self = Self(0b111);
++
++    pub(super) fn include(&mut self, command: &Command, response: &Response) {
++        let Ok(outcome) = response else { return };
++        if matches!(outcome, Outcome::Ignored | Outcome::Replayed { .. }) {
++            return;
++        }
++
++        use DispatchWake::{Jobs, Placement, Reconciliation};
++        let wakes: &[DispatchWake] = match (command, outcome) {
++            (Command::Batch { commands }, Outcome::Batch { results }) => {
++                for (command, response) in commands.iter().zip(results) {
++                    self.include(command, response);
++                }
++                return;
++            }
++            (
++                Command::ApplyBlueprint { .. }
++                | Command::Rollback { .. }
++                | Command::RegisterMachine { .. }
++                | Command::SetMachineState { .. }
++                | Command::RemoveMachine { .. }
++                | Command::DrainCell { .. }
++                | Command::Release {
++                    confirmed: true, ..
++                },
++                _,
++            ) => &DispatchWake::ALL,
++            (
++                Command::ScalePod { .. }
++                | Command::ScalePodBounded { .. }
++                | Command::SetStopped { .. }
++                | Command::Restart { .. }
++                | Command::PutSecret { .. },
++                _,
++            ) => &[Placement, Reconciliation],
++            (
++                Command::PutResource { kind, .. }
++                | Command::DeleteResource { kind, .. }
++                | Command::DeleteResourceIfMatch { kind, .. },
++                _,
++            ) => match kind {
++                Kind::App | Kind::Cell => &DispatchWake::ALL,
++                Kind::Pod | Kind::Registry | Kind::Volume => &[Placement, Reconciliation],
++                Kind::Job | Kind::Cron => &[Jobs],
++                _ => &[],
++            },
++            (Command::RecordStatus { .. }, _) => &[Reconciliation],
++            (
++                Command::RecordJobAttempt {
++                    machine: None,
++                    state: JobRunState::Pending,
++                    ..
++                }
++                | Command::RecordCronOccurrence { skipped: false, .. }
++                | Command::RecordNextCronOccurrence { .. }
++                | Command::RecoverCron { .. },
++                _,
++            ) => &[Jobs],
++            (
++                Command::RecordJobAttempt {
++                    state: JobRunState::Succeeded | JobRunState::Failed | JobRunState::Cancelled,
++                    ..
++                },
++                _,
++            ) => &DispatchWake::ALL,
++            _ => &[],
++        };
++        for wake in wakes {
++            self.0 |= 1 << *wake as usize;
++        }
++    }
++}
+diff --git a/daemon/src/state/job_mounts.rs b/daemon/src/state/job_mounts.rs
+new file mode 100644
+index 0000000..67ab73a
+--- /dev/null
++++ b/daemon/src/state/job_mounts.rs
+@@ -0,0 +1,167 @@
++//! Committed mount configuration and receipt authority for one job attempt.
++
++use super::{StateReader, apply::Ctx, db};
++use crate::leader::{LeaderContext, LeaderTask};
++use crate::types::*;
++use crate::{Error, ErrorCode, Result};
++use rusqlite::{Connection, OptionalExtension, params};
++use serde::{Deserialize, Serialize};
++use std::collections::BTreeMap;
++use std::time::Duration;
++
++const FEATURE: &str = "job_volume_receipts";
++
++#[derive(Deserialize, Serialize)]
++pub(crate) struct JobMounts {
++    pub(crate) mounts: Vec<Mount>,
++    pub(crate) volumes: BTreeMap<String, (VolumeBindingReceipt, Volume)>,
++}
++
++pub(super) fn active(c: &Connection) -> Result<bool> {
++    match db::meta_get(c, FEATURE)? {
++        0 => Ok(false),
++        1 => Ok(true),
++        _ => Err(Error::unavailable("unsupported job volume receipt protocol")),
++    }
++}
++
++pub(super) fn validate_snapshot(c: &Connection) -> Result<()> {
++    let version = c.query_row(
++        "SELECT COALESCE((SELECT value FROM snap.state_meta WHERE key = ?1), 0)",
++        [FEATURE],
++        |r| r.get::<_, i64>(0),
++    )?;
++    if !matches!(version, 0 | 1) || version == 0 && active(c)? {
++        return Err(Error::unavailable("incompatible snapshot job volume receipt protocol"));
++    }
++    if version == 1
++        && !c.query_row(
++            "SELECT EXISTS(SELECT 1 FROM snap.sqlite_master
++             WHERE type = 'table' AND name = 'job_mount_configuration')",
++            [],
++            |r| r.get::<_, bool>(0),
++        )?
++    {
++        return Err(Error::unavailable("snapshot lacks job mount configurations"));
++    }
++    Ok(())
++}
++
++pub(super) fn activate(ctx: &Ctx<'_>, membership_idx: LogIndex) -> Response {
++    if active(ctx.c)? {
++        return Ok(Outcome::Ignored);
++    }
++    if ctx.membership_idx != Some(membership_idx) || !super::volume_receipts::active(ctx.c)? {
++        return Err(Error::conflict("job volume activation prerequisites changed"));
++    }
++    db::meta_set(ctx.c, FEATURE, 1)?;
++    Ok(Outcome::Done)
++}
++
++pub(super) fn configure(
++    ctx: &Ctx<'_>,
++    owner: MachineId,
++    instance: &InstanceId,
++    spec: &Job,
++) -> Result<()> {
++    if !active(ctx.c)? {
++        return Ok(());
++    }
++    let mut volumes = BTreeMap::new();
++    for mount in &spec.mounts {
++        if volumes.contains_key(&mount.volume) {
++            continue;
++        }
++        let row = match db::get_resource(ctx.c, Kind::Volume, &instance.app, &mount.volume)? {
++            Some(row) => Some(row),
++            None => db::get_resource(ctx.c, Kind::Volume, "", &mount.volume)?,
++        };
++        let Some(row) = row else { continue };
++        let volume: Volume = db::typed(&row)?;
++        if row.app.is_none() && volume.app.as_ref().is_some_and(|app| app != &instance.app) {
++            continue;
++        }
++        volumes.insert(
++            mount.volume.clone(),
++            (
++                VolumeBindingReceipt {
++                    resource_app: row.app.unwrap_or_default(),
++                    volume: mount.volume.clone(),
++                    version: row.version,
++                },
++                volume,
++            ),
++        );
++    }
++    let configuration = JobMounts { mounts: spec.mounts.clone(), volumes };
++    ctx.c.prepare_cached(
++        "INSERT INTO job_mount_configuration (machine, instance, generation, allocated_at, spec)
++         VALUES (?1, ?2, ?3, ?4, ?5)",
++    )?.execute(params![
++        owner.to_string(), instance.to_string(), i64::from(instance.ordinal),
++        db::i(ctx.idx), serde_json::to_string(&configuration)?,
++    ])?;
++    Ok(())
++}
++
++fn configuration(
++    c: &Connection,
++    owner: MachineId,
++    instance: &InstanceId,
++    generation: u64,
++    allocated_at: LogIndex,
++) -> Result<Option<JobMounts>> {
++    let spec: Option<String> = c.prepare_cached(
++        "SELECT spec FROM job_mount_configuration
++         WHERE machine = ?1 AND instance = ?2 AND generation = ?3 AND allocated_at = ?4",
++    )?.query_row(
++        params![owner.to_string(), instance.to_string(), db::i(generation), db::i(allocated_at)],
++        |r| r.get(0),
++    ).optional()?;
++    spec.map(|spec| serde_json::from_str(&spec).map_err(Error::internal)).transpose()
++}
++
++pub(super) fn accepts(c: &Connection, owner: MachineId, receipt: &VolumeReceipt) -> Result<bool> {
++    let alloc = &receipt.allocation;
++    let binding = &receipt.binding;
++    Ok(alloc.generation == u64::from(alloc.instance.ordinal)
++        && configuration(c, owner, &alloc.instance, alloc.generation, alloc.allocated_at)?
++            .and_then(|mounts| mounts.volumes.get(&binding.volume).map(|(grant, _)| grant == binding))
++            == Some(true))
++}
++
++impl StateReader {
++    pub(crate) fn job_mounts(&self, allocation: &AllocationRecord) -> Result<Option<JobMounts>> {
++        self.read(|c| configuration(
++            c, allocation.machine, &allocation.instance, allocation.generation, allocation.allocated_at,
++        ))
++    }
++}
++
++pub(crate) struct ActivationTask;
++
++#[async_trait::async_trait]
++impl LeaderTask for ActivationTask {
++    fn name(&self) -> &'static str { "job-volume-receipt-activation" }
++
++    fn interval(&self, _cfg: &crate::NodeConfig) -> Duration {
++        Duration::from_secs(3)
++    }
++
++    async fn tick(&mut self, ctx: &LeaderContext) -> Result<()> {
++        if ctx.raft.job_volume_receipts_active() || !ctx.raft.volume_receipts_active() {
++            return Ok(());
++        }
++        let Some(membership_idx) = ctx.raft.membership_index() else {
++            return Ok(());
++        };
++        match ctx.propose(Command::ActivateJobVolumeReceipts { membership_idx }).await {
++            Ok(Ok(_)) => Ok(()),
++            Ok(Err(e)) | Err(e) if matches!(e.code, ErrorCode::Conflict | ErrorCode::Unavailable) => {
++                tracing::debug!(error = %e, "job volume receipt activation deferred");
++                Ok(())
++            }
++            Ok(Err(e)) | Err(e) => Err(e),
++        }
++    }
++}
+diff --git a/daemon/src/state/jobs.rs b/daemon/src/state/jobs.rs
+index f13912a..9e49381 100644
+--- a/daemon/src/state/jobs.rs
++++ b/daemon/src/state/jobs.rs
+@@ -658,6 +658,7 @@ pub(crate) fn record_attempt(
+             if db::get_alloc(ctx.c, &instance, u64::from(attempt))?.is_none() {
+                 let ip = alloc::check_fit(ctx.c, &rec, &instance, &placement, qty)?;
+                 alloc::insert_alloc(ctx, &instance, m, u64::from(attempt), "", qty, ip)?;
++                super::job_mounts::configure(ctx, m, &instance, spec)?;
+             }
+             // `started_at` is when the attempt was placed (timeouts count from it).
+             ctx.c.execute(
+@@ -701,6 +702,7 @@ pub(crate) fn record_attempt(
+         }
+         if let Some(allocation) = allocation {
+             super::idle_episodes::after_release(ctx, allocation.machine)?;
++            super::volume_receipts::retire(ctx, &allocation)?;
+             super::cell_events::allocation_removed(ctx, allocation.machine)?;
+         }
+     }
+diff --git a/daemon/src/state/machines.rs b/daemon/src/state/machines.rs
+index 6299686..91fbfb2 100644
+--- a/daemon/src/state/machines.rs
++++ b/daemon/src/state/machines.rs
+@@ -282,6 +282,10 @@ pub(crate) fn remove(ctx: &Ctx<'_>, id: MachineId, force: bool) -> Response {
+         "DELETE FROM observed_volume WHERE machine = ?1",
+         [id.to_string()],
+     )?;
++    ctx.c.execute(
++        "DELETE FROM job_mount_configuration WHERE machine = ?1",
++        [id.to_string()],
++    )?;
+     // G14: the volume data that lived on this machine is gone with it; its instances may be
+     // placed anywhere again (with empty volumes).
+     ctx.c.execute(
+diff --git a/daemon/src/state/mod.rs b/daemon/src/state/mod.rs
+index 54c1cc8..eefd3ab 100644
+--- a/daemon/src/state/mod.rs
++++ b/daemon/src/state/mod.rs
+@@ -18,7 +18,9 @@ pub mod capacity;
+ pub(crate) mod cell_events;
+ mod cells;
+ mod db;
++mod dispatch;
+ pub(crate) mod idle_episodes;
++pub(crate) mod job_mounts;
+ mod jobs;
+ pub(crate) mod lifecycle;
+ mod machines;
+@@ -32,6 +34,8 @@ pub(crate) mod worker_receipts;
+ pub use blueprint::{PlanChange, plan_blueprint};
+ pub use capacity::{CapacityCommand, CapacityRequestRow};
+ pub use idle_episodes::IdleObservation;
++pub use dispatch::DispatchWake;
++use dispatch::{DispatchChanges, DispatchWatches};
+ pub(crate) use read::CellView;
+ pub use read::DeadLetterRow;
+ 
+@@ -124,6 +128,7 @@ fn open_conn(path: &Path) -> Result<rusqlite::Connection> {
+ pub struct StateStore {
+     pub(crate) conn: Arc<Mutex<rusqlite::Connection>>,
+     applied: Arc<watch::Sender<LogIndex>>,
++    dispatch: Arc<DispatchWatches>,
+     /// A second connection for readers, so WAL readers never wait on the writer.
+     read_conn: Arc<Mutex<rusqlite::Connection>>,
+     /// Peer membership checks must not queue behind building member views or snapshots.
+@@ -138,6 +143,7 @@ pub struct StateStore {
+     route_receipts: Arc<AtomicBool>,
+     volume_receipts: Arc<AtomicBool>,
+     machine_idle: Arc<AtomicBool>,
++    job_volume_receipts: Arc<AtomicBool>,
+     cell_drain: Arc<AtomicBool>,
+     scoped_roles: Arc<AtomicBool>,
+     pagination_epoch: Arc<AtomicI64>,
+@@ -159,6 +165,7 @@ impl StateStore {
+         let route_receipts = route_receipts::active(&conn)?;
+         let volume_receipts = volume_receipts::active(&conn)?;
+         let machine_idle = idle_episodes::active(&conn)?;
++        let job_volume_receipts = job_mounts::active(&conn)?;
+         let cell_drain = cells::active(&conn)?;
+         let scoped_roles = db::scoped_roles_active(&conn)?;
+         let pagination_epoch = db::meta_get(&conn, "admin_pagination_epoch")?;
+@@ -168,6 +175,7 @@ impl StateStore {
+         Ok(StateStore {
+             conn: Arc::new(Mutex::new(conn)),
+             applied: Arc::new(tx),
++            dispatch: Arc::new(DispatchWatches::default()),
+             read_conn: Arc::new(Mutex::new(read_conn)),
+             membership_conn: Arc::new(Mutex::new(membership_conn)),
+             webhook_protocol: Arc::new(AtomicBool::new(webhook_protocol)),
+@@ -180,6 +188,7 @@ impl StateStore {
+             route_receipts: Arc::new(AtomicBool::new(route_receipts)),
+             volume_receipts: Arc::new(AtomicBool::new(volume_receipts)),
+             machine_idle: Arc::new(AtomicBool::new(machine_idle)),
++            job_volume_receipts: Arc::new(AtomicBool::new(job_volume_receipts)),
+             cell_drain: Arc::new(AtomicBool::new(cell_drain)),
+             scoped_roles: Arc::new(AtomicBool::new(scoped_roles)),
+             pagination_epoch: Arc::new(AtomicI64::new(pagination_epoch)),
+@@ -210,11 +219,15 @@ impl StateStore {
+     ) -> Result<Vec<Response>> {
+         let mut out = Vec::with_capacity(entries.len());
+         let mut result = Ok(());
++        let mut changes = DispatchChanges::default();
+         {
+             let mut conn = lock(&self.conn)?;
+             for (idx, term, membership_idx, entry) in entries {
+                 match apply_one(&mut conn, idx, term, membership_idx, Some(entry), &[]) {
+                     Ok(r) => {
++                        if let Some(response) = &r {
++                            changes.include(&entry.command, response);
++                        }
+                         if !self.scoped_roles_active()
+                             && matches!(
+                                 &entry.command,
+@@ -238,6 +251,7 @@ impl StateStore {
+             }
+         }
+         self.publish()?;
++        self.dispatch.notify(changes);
+         result.map(|_| out)
+     }
+ 
+@@ -255,6 +269,11 @@ impl StateStore {
+             apply_one(&mut conn, log_idx, 0, None, entry, meta)?
+         };
+         self.publish()?;
++        if let (Some(entry), Some(response)) = (entry, &r) {
++            let mut changes = DispatchChanges::default();
++            changes.include(&entry.command, response);
++            self.dispatch.notify(changes);
++        }
+         Ok(r)
+     }
+ 
+@@ -318,6 +337,10 @@ impl StateStore {
+                 self.machine_idle
+                     .store(idle_episodes::active(&conn)?, Ordering::Release);
+             }
++            if !self.job_volume_receipts_active() {
++                self.job_volume_receipts
++                    .store(job_mounts::active(&conn)?, Ordering::Release);
++            }
+             if !self.cell_drain_active() {
+                 self.cell_drain
+                     .store(cells::active(&conn)?, Ordering::Release);
+@@ -364,6 +387,10 @@ impl StateStore {
+         self.machine_idle.load(Ordering::Acquire)
+     }
+ 
++    pub(crate) fn job_volume_receipts_active(&self) -> bool {
++        self.job_volume_receipts.load(Ordering::Acquire)
++    }
++
+     pub(crate) fn cell_drain_active(&self) -> bool {
+         self.cell_drain.load(Ordering::Acquire)
+     }
+@@ -417,7 +444,9 @@ impl StateStore {
+             self.scoped_roles
+                 .store(db::scoped_roles_active(&conn)?, Ordering::Release);
+         }
+-        self.publish()
++        self.publish()?;
++        self.dispatch.notify(DispatchChanges::ALL);
++        Ok(())
+     }
+ 
+     pub fn reader(&self) -> StateReader {
+@@ -425,6 +454,7 @@ impl StateStore {
+             conn: self.read_conn.clone(),
+             membership_conn: self.membership_conn.clone(),
+             applied: self.applied.subscribe(),
++            dispatch: self.dispatch.clone(),
+         }
+     }
+ }
+@@ -546,6 +576,7 @@ fn copy_from_snap(conn: &mut rusqlite::Connection) -> Result<()> {
+     route_receipts::validate_snapshot(&tx)?;
+     volume_receipts::validate_snapshot(&tx)?;
+     idle_episodes::validate_snapshot(&tx)?;
++    job_mounts::validate_snapshot(&tx)?;
+     cells::validate_snapshot(&tx)?;
+     let scoped_roles = tx.query_row(
+         "SELECT COALESCE((SELECT value FROM snap.state_meta WHERE key = ?1), 0)",
+@@ -620,6 +651,7 @@ pub struct StateReader {
+     pub(crate) conn: Arc<Mutex<rusqlite::Connection>>,
+     membership_conn: Arc<Mutex<rusqlite::Connection>>,
+     applied: watch::Receiver<LogIndex>,
++    dispatch: Arc<DispatchWatches>,
+ }
+ 
+ /// One keyset page of inputs for the leader's ordered cron sweep.
+@@ -682,6 +714,13 @@ pub struct JobRunRow {
+     pub state: JobRunState,
+ }
+ 
++#[derive(serde::Serialize)]
++pub(crate) struct LatestJobRun {
++    #[serde(flatten)]
++    pub run: JobRunRow,
++    pub job: String,
++}
++
+ #[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
+ pub struct CronRow {
+     /// `"app/name"`.
+@@ -711,6 +750,10 @@ impl StateReader {
+     pub fn changes(&self) -> watch::Receiver<LogIndex> {
+         self.applied.clone()
+     }
++
++    pub(crate) fn dispatch_changes(&self, wake: DispatchWake) -> watch::Receiver<()> {
++        self.dispatch.subscribe(wake)
++    }
+ }
+ 
+ /// A consistent copy of the state the leader-side cores decide on. Plain data; built by
+diff --git a/daemon/src/state/read.rs b/daemon/src/state/read.rs
+index 48aa82f..ee0de1d 100644
+--- a/daemon/src/state/read.rs
++++ b/daemon/src/state/read.rs
+@@ -901,6 +901,38 @@ impl StateReader {
+         })
+     }
+ 
++    /// One row per run for the SDK collection. A retry changes the row's
++    /// attempt without changing its position in the walk.
++    pub(crate) fn latest_job_runs(
++        &self,
++        app: &str,
++        page: &PageRequest,
++    ) -> Result<Page<super::LatestJobRun>> {
++        let limit = db::limit(page);
++        let after = db::after(page)?;
++        self.read(|c| {
++            let mut st = c.prepare_cached(
++                "SELECT r.id, r.job, j.attempt, j.state
++                 FROM run r JOIN job_run j ON j.id = r.id
++                   AND j.attempt = (SELECT MAX(attempt) FROM job_run WHERE id = r.id)
++                 WHERE r.app = ?1 AND r.id > ?2
++                 ORDER BY r.id LIMIT ?3",
++            )?;
++            let rows = st.query_map(params![app, after, i64::from(limit + 1)], |r| {
++                Ok(super::LatestJobRun {
++                    run: JobRunRow {
++                        id: JobRunId(r.get(0)?),
++                        attempt: u32::try_from(r.get::<_, i64>(2)?).unwrap_or(0),
++                        state: jobs::state_parse(&r.get::<_, String>(3)?),
++                    },
++                    job: r.get(1)?,
++                })
++            })?;
++            let items = rows.collect::<rusqlite::Result<Vec<_>>>()?;
++            Ok(db::page(items, limit, |j| j.run.id.0.clone()))
++        })
++    }
++
+     pub fn job_runs(
+         &self,
+         app: &str,
+diff --git a/daemon/src/state/schema.rs b/daemon/src/state/schema.rs
+index 665ea16..7ebe994 100644
+--- a/daemon/src/state/schema.rs
++++ b/daemon/src/state/schema.rs
+@@ -78,6 +78,11 @@ CREATE TABLE IF NOT EXISTS observed_volume (
+     version INTEGER NOT NULL, container TEXT NOT NULL, effect TEXT NOT NULL, retired_at INTEGER,
+     PRIMARY KEY (machine, instance, generation, allocated_at, resource_app, volume, version, container, effect)
+ );
++CREATE TABLE IF NOT EXISTS job_mount_configuration (
++    machine TEXT NOT NULL, instance TEXT NOT NULL, generation INTEGER NOT NULL,
++    allocated_at INTEGER NOT NULL, spec TEXT NOT NULL,
++    PRIMARY KEY (machine, instance, generation, allocated_at)
++);
+ CREATE TABLE IF NOT EXISTS cell_drain (cell TEXT PRIMARY KEY, started_at INTEGER NOT NULL, completed_at INTEGER);
+ CREATE TABLE IF NOT EXISTS machine_drain_receipt (machine TEXT PRIMARY KEY,
+                          started_at INTEGER NOT NULL, completed_at INTEGER);
+diff --git a/daemon/src/state/volume_receipts.rs b/daemon/src/state/volume_receipts.rs
+index b0dfce0..06b8082 100644
+--- a/daemon/src/state/volume_receipts.rs
++++ b/daemon/src/state/volume_receipts.rs
+@@ -77,6 +77,10 @@ pub(super) fn record(ctx: &Ctx<'_>, machine: MachineId, receipt: &VolumeReceipt)
+     }
+     let row = db::get_alloc(ctx.c, &alloc.instance, alloc.generation)?
+         .filter(|a| a.machine == machine && a.allocated_at == alloc.allocated_at);
++    let job = alloc.instance.pod.contains('.');
++    if job && (!super::job_mounts::active(ctx.c)? || !super::job_mounts::accepts(ctx.c, machine, receipt)?) {
++        return Ok(Outcome::Ignored);
++    }
+     let machine = machine.to_string();
+     let instance = alloc.instance.to_string();
+     let keys = params![
+@@ -101,7 +105,7 @@ pub(super) fn record(ctx: &Ctx<'_>, machine: MachineId, receipt: &VolumeReceipt)
+             if retired.is_none_or(|at| at.is_none() && !stopping) {
+                 return Ok(Outcome::Ignored);
+             }
+-            if stopping {
++            if stopping || job {
+                 ctx.c.execute(
+                     "UPDATE observed_volume SET effect = 'detached'
+                      WHERE machine = ?1 AND instance = ?2 AND generation = ?3
+@@ -119,32 +123,12 @@ pub(super) fn record(ctx: &Ctx<'_>, machine: MachineId, receipt: &VolumeReceipt)
+             event_type::VOLUME_DETACHED
+         }
+         VolumeEffect::Attached | VolumeEffect::Failed => {
+-            if !row.is_some_and(|a| {
++            if !job && !row.as_ref().is_some_and(|a| {
+                 a.state == AllocationState::Active || receipt.effect == VolumeEffect::Attached
+             }) {
+                 return Ok(Outcome::Ignored);
+             }
+-            let current =
+-                db::get_typed::<Pod>(ctx.c, Kind::Pod, &alloc.instance.app, &alloc.instance.pod)?;
+-            if !current.is_some_and(|(pod, generation)| {
+-                generation == alloc.generation
+-                    && pod.mounts.iter().any(|m| m.volume == binding.volume)
+-            }) {
+-                return Ok(Outcome::Ignored);
+-            }
+-            let resource = match db::get_resource(
+-                ctx.c,
+-                Kind::Volume,
+-                &alloc.instance.app,
+-                &binding.volume,
+-            )? {
+-                Some(r) => Some(r),
+-                None => db::get_resource(ctx.c, Kind::Volume, "", &binding.volume)?,
+-            };
+-            if !resource.is_some_and(|r| {
+-                r.version == binding.version
+-                    && r.app.as_deref().unwrap_or("") == binding.resource_app
+-            }) {
++            if !job && !current_pod_binding(ctx.c, alloc, binding)? {
+                 return Ok(Outcome::Ignored);
+             }
+             let (effect, event) = if receipt.effect == VolumeEffect::Attached {
+@@ -154,13 +138,14 @@ pub(super) fn record(ctx: &Ctx<'_>, machine: MachineId, receipt: &VolumeReceipt)
+             };
+             let changed = ctx.c.execute(
+                 "INSERT OR IGNORE INTO observed_volume (machine, instance, generation, allocated_at,
+-                    resource_app, volume, version, container, effect)
+-                 SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9
++                    resource_app, volume, version, container, effect, retired_at)
++                 SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10
+                  WHERE NOT EXISTS (SELECT 1 FROM observed_volume WHERE machine = ?1 AND instance = ?2
+                     AND generation = ?3 AND allocated_at = ?4 AND resource_app = ?5 AND volume = ?6
+                     AND version = ?7 AND container = ?8 AND effect = 'detached')",
+                 params![machine, instance, generation, allocated_at, binding.resource_app,
+-                    binding.volume, version, container, effect],
++                    binding.volume, version, container, effect,
++                    (job && row.is_none()).then(|| db::i(ctx.idx))],
+             )?;
+             if changed == 0 {
+                 return Ok(Outcome::Ignored);
+@@ -178,6 +163,22 @@ pub(super) fn record(ctx: &Ctx<'_>, machine: MachineId, receipt: &VolumeReceipt)
+     Ok(Outcome::Done)
+ }
+ 
++fn current_pod_binding(c: &Connection, alloc: &PodStartReceipt, binding: &VolumeBindingReceipt) -> Result<bool> {
++    let current = db::get_typed::<Pod>(c, Kind::Pod, &alloc.instance.app, &alloc.instance.pod)?;
++    if !current.is_some_and(|(pod, generation)| {
++        generation == alloc.generation && pod.mounts.iter().any(|m| m.volume == binding.volume)
++    }) {
++        return Ok(false);
++    }
++    let resource = match db::get_resource(c, Kind::Volume, &alloc.instance.app, &binding.volume)? {
++        Some(row) => Some(row),
++        None => db::get_resource(c, Kind::Volume, "", &binding.volume)?,
++    };
++    Ok(resource.is_some_and(|row| {
++        row.version == binding.version && row.app.as_deref().unwrap_or("") == binding.resource_app
++    }))
++}
++
+ pub(super) fn retire(ctx: &Ctx<'_>, allocation: &AllocationRecord) -> Result<()> {
+     if !active(ctx.c)? {
+         return Ok(());
+@@ -191,10 +192,14 @@ pub(super) fn retire(ctx: &Ctx<'_>, allocation: &AllocationRecord) -> Result<()>
+          WHERE machine = ?1 AND instance = ?2 AND allocated_at = ?3 AND effect = 'attached'",
+         )?
+         .execute(params![machine, instance, at, db::i(ctx.idx)])?;
+-    ctx.c.prepare_cached(
+-        "DELETE FROM observed_volume
+-         WHERE machine = ?1 AND instance = ?2 AND allocated_at = ?3 AND effect IN ('failed', 'detached')",
+-    )?.execute(params![machine, instance, at])?;
++    // A retired job attempt may still deliver its armed receipt after its terminal status.
++    // Keep settled markers with its mount configuration so retry cannot reopen it.
++    if !allocation.instance.pod.contains('.') {
++        ctx.c.prepare_cached(
++            "DELETE FROM observed_volume
++             WHERE machine = ?1 AND instance = ?2 AND allocated_at = ?3 AND effect IN ('failed', 'detached')",
++        )?.execute(params![machine, instance, at])?;
++    }
+     Ok(())
+ }
+ 
+diff --git a/daemon/src/types.rs b/daemon/src/types.rs
+index 29d2f2b..3d690c0 100644
+--- a/daemon/src/types.rs
++++ b/daemon/src/types.rs
+@@ -237,6 +237,9 @@ pub enum Command {
+     ActivateMachineIdle {
+         membership_idx: LogIndex,
+     },
++    ActivateJobVolumeReceipts {
++        membership_idx: LogIndex,
++    },
+     RecordVolumeReceipt {
+         machine: MachineId,
+         receipt: VolumeReceipt,
+diff --git a/daemon/tests/lifecycle_missing_edges.rs b/daemon/tests/lifecycle_missing_edges.rs
+new file mode 100644
+index 0000000..0b1e9f7
+--- /dev/null
++++ b/daemon/tests/lifecycle_missing_edges.rs
+@@ -0,0 +1,144 @@
++#![cfg(feature = "integration-faults")]
++
++//! Public lifecycle checks for the follow-up worker event causes.
++
++mod support;
++
++use nabedra_container_apps::{
++    NodeConfig,
++    types::{App, Blueprint, HealthCheck, Job, Mount, Probe, Volume, VolumeType, event_type, labels},
++};
++use serde_json::Value;
++use std::time::Duration;
++use support::{Cluster, LONG, NodeOpts, Op, wait_for, wait_until};
++
++async fn three_voters(test_id: u8) -> Cluster {
++    let mut cluster = Cluster::new(test_id).await;
++    cluster.tweak = Some(|cfg: &mut NodeConfig| {
++        cfg.reschedule_delay = Duration::from_secs(30);
++    });
++    for _ in 0..3 {
++        cluster.add_node(NodeOpts::default()).await;
++    }
++    cluster.init(0).await;
++    cluster.join(1).await;
++    cluster.join(2).await;
++    cluster.wait_voters(3).await;
++    cluster
++}
++
++#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
++#[ignore = "hosted follow-up lifecycle verification"]
++async fn cor103_recovers_a_second_start_on_the_same_container_and_allocation() {
++    const KEY: &str = "start-occurrence/web/0";
++    const PROBE: &[&str] = &["start-occurrence-healthy"];
++    let mut cluster = three_voters(80).await;
++    let admin = cluster.admin().await;
++    let world = cluster.world.clone();
++    let mut app = support::app("start-occurrence", &[("web", "fixtures/worker:1", 1, 0.1, "16Mi")]);
++    app.pods[0].liveness = Some(HealthCheck {
++        probe: Probe::Exec {
++            command: PROBE.iter().map(|value| value.to_string()).collect(),
++        },
++        interval: "1s".into(),
++        timeout: "1s".into(),
++        retries: 1,
++    });
++    admin.apply(
++        &Blueprint { apps: vec![app], ..Default::default() },
++        None,
++        None,
++    ).await.unwrap();
++    let first = wait_until(LONG, "first worker boot and one committed start event", || async {
++        let rows = admin.events(0, &[event_type::POD_STARTED]).await.ok()?;
++        if rows.iter().filter(|row| row.data["instance"] == KEY).count() != 1
++            || admin.ready_instances("start-occurrence", "web").await.ok()?.len() != 1
++        {
++            return None;
++        }
++        world.running_of(KEY).into_iter().next()
++    }).await;
++    let allocation = first.spec.labels[labels::ALLOCATED_AT].clone();
++    let hold = world.hold_start(&first.spec.name);
++    world.set_cmd_exit(PROBE, 1);
++    tokio::time::timeout(LONG, hold.reached.notified()).await.unwrap();
++    world.set_cmd_exit(PROBE, 0);
++    let second = world.running_of(KEY).into_iter().next().unwrap();
++    assert_eq!(second.id, first.id);
++    assert_eq!(second.spec.labels[labels::ALLOCATED_AT], allocation);
++    assert_eq!(second.generation(), first.generation());
++    cluster.kill(first.machine).await;
++    hold.release.notify_one();
++    cluster.restart(first.machine).await;
++    let current = cluster.admin().await;
++    wait_for(LONG, "COR-103 second physical start of the same allocation is absent", || async {
++        current.events(0, &[event_type::POD_STARTED]).await.is_ok_and(|rows| {
++            rows.iter().filter(|row| row.data["instance"] == KEY).count() == 2
++        })
++    }).await;
++    let starts = world.calls().iter().filter(|call| {
++        call.op == Op::Start && call.alloc.as_deref() == Some(KEY)
++    }).count();
++    assert_eq!(starts, 2, "the receiver recorded one event per physical start");
++    let installed = world.running_of(KEY).into_iter().next().unwrap();
++    assert_eq!(installed.id, first.id);
++    assert_eq!(installed.spec.labels[labels::ALLOCATED_AT], allocation);
++    eprintln!("COR-103 repeated physical start kept container and allocation after worker restart");
++    cluster.shutdown_all().await;
++}
++
++#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
++#[ignore = "hosted follow-up lifecycle verification"]
++async fn cor104_job_mount_records_attachment_and_exact_removal() {
++    const APP: &str = "job-mount";
++    const JOBS: &str = "/v1/apps/job-mount/jobs";
++    let mut cluster = three_voters(81).await;
++    let admin = cluster.admin().await;
++    let world = cluster.world.clone();
++    world.exit_after("fixtures/mounted-job", 0, Duration::from_millis(100));
++    let job = Job {
++        name: "work".into(),
++        image: "fixtures/mounted-job:1".into(),
++        mounts: vec![Mount { volume: "data".into(), path: "/observed".into(), read_only: false }],
++        ..Default::default()
++    };
++    let application = App {
++        name: APP.into(),
++        jobs: vec![job.clone()],
++        volumes: vec![Volume { name: "data".into(), kind: VolumeType::Ephemeral, ..Default::default() }],
++        ..Default::default()
++    };
++    admin.apply(
++        &Blueprint { apps: vec![application], ..Default::default() },
++        None,
++        None,
++    ).await.unwrap();
++    let answer = admin.post(JOBS, serde_json::to_value(job).unwrap()).await.unwrap();
++    let run = answer["id"].as_str().unwrap();
++    let instance = format!("{APP}/work.{run}/1");
++    let path = format!("{JOBS}/{run}");
++    let events = wait_until(LONG, "COR-104 mounted job lacked exact attach and detach", || async {
++        let reply: Value = admin.get(&path).await.ok()?;
++        if reply["state"] != "succeeded" {
++            return None;
++        }
++        let types = [event_type::VOLUME_ATTACHED, event_type::VOLUME_DETACHED];
++        let observed: Vec<_> = admin.events(0, &types).await.ok()?.into_iter().filter(|event| {
++            event.data["instance"] == instance && event.data["volume"] == "data"
++        }).collect();
++        (observed.len() >= 2).then_some(observed)
++    }).await;
++    assert_eq!(events.len(), 2);
++    assert_eq!(events[0].event_type, event_type::VOLUME_ATTACHED);
++    assert_eq!(events[1].event_type, event_type::VOLUME_DETACHED);
++    assert_eq!(events[0].data["machine"], events[1].data["machine"]);
++    assert_eq!(events[0].data["generation"], 1);
++    let containers: Vec<_> = world.containers().into_iter()
++        .filter(|container| container.alloc().as_deref() == Some(instance.as_str())).collect();
++    assert_eq!(containers.len(), 1);
++    let container = &containers[0];
++    assert!(container.spec.binds.iter().any(|bind| bind.target == "/observed"));
++    assert!(container.removed, "detach requires observed runtime removal");
++    eprintln!("COR-104 each mounted job event names its exact attempt and real container outcome");
++    cluster.shutdown_all().await;
++}
+diff --git a/daemon/tests/review_committed_dispatch.rs b/daemon/tests/review_committed_dispatch.rs
+new file mode 100644
+index 0000000..936c164
+--- /dev/null
++++ b/daemon/tests/review_committed_dispatch.rs
+@@ -0,0 +1,191 @@
++//! Committed work drives placement, rollout and job dispatch between periodic repairs.
++//! The deliberately long repair periods make the ordinary ticks an invalid way to pass.
++
++mod support;
++
++use nabedra_container_apps::types::*;
++use std::time::Duration;
++use support::*;
++
++const PASSES: Duration = Duration::from_secs(30);
++
++#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
++async fn committed_rollout_and_jobs_cross_a_leader_change() {
++    let mut cluster = Cluster::new(89).await;
++    cluster.tweak = Some(|cfg| {
++        cfg.scheduler_interval = Duration::from_secs(600);
++        cfg.reconcile_interval = Duration::from_secs(600);
++        cfg.cron_interval = Duration::from_secs(600);
++    });
++    for index in 0..4 {
++        let role = if index == 3 { "worker" } else { "voter" };
++        cluster
++            .add_node(NodeOpts {
++                labels: [("role".into(), role.into())].into(),
++                ..Default::default()
++            })
++            .await;
++    }
++    cluster.init(0).await;
++    cluster.join(1).await;
++    cluster.join(2).await;
++    cluster.wait_voters(3).await;
++    cluster.join(3).await;
++    let world = cluster.world.clone();
++    let admin = cluster.admin().await;
++
++    let old_image = format!("dispatch/old@{}", digest_of("dispatch-old"));
++    let new_image = format!("dispatch/new@{}", digest_of("dispatch-new"));
++    let job_image = format!("dispatch/job@{}", digest_of("dispatch-job"));
++    world.exit_after("dispatch/job", 0, Duration::from_millis(100));
++    let job = Job {
++        name: "batch".into(),
++        image: job_image,
++        ..Default::default()
++    };
++    let mut workload = app("dispatch", &[("web", &old_image, 1, 0.01, "8Mi")]);
++    workload.placement.selector = Some(MachineSelector {
++        labels: [("role".into(), "worker".into())].into(),
++        architecture: None,
++    });
++    workload.jobs.push(job.clone());
++    let mut blueprint = Blueprint {
++        apps: vec![workload],
++        ..Default::default()
++    };
++    admin.apply(&blueprint, None, None).await.unwrap();
++    wait_for(
++        PASSES,
++        "committed placement without the periodic tick",
++        || async { world.running_of("dispatch/web/").len() == 1 },
++    )
++    .await;
++
++    admin.scale("dispatch", "web", 6).await.unwrap();
++    wait_for(
++        PASSES,
++        "six placements without the periodic tick",
++        || async {
++            admin
++                .instances("dispatch", "web")
++                .await
++                .is_ok_and(|instances| {
++                    instances.len() == 6 && instances.iter().all(InstanceView::is_ready)
++                })
++        },
++    )
++    .await;
++    let old_generation = world.running_of("dispatch/web/")[0].generation().unwrap();
++    world.set_cmd_exit(&["dispatch-ready"], 1);
++    blueprint.apps[0].pods[0].replicas = 6;
++    blueprint.apps[0].pods[0].image = new_image;
++    blueprint.apps[0].pods[0].readiness = Some(HealthCheck {
++        probe: Probe::Exec {
++            command: vec!["dispatch-ready".into()],
++        },
++        interval: "100ms".into(),
++        timeout: "100ms".into(),
++        retries: 1,
++    });
++    admin.apply(&blueprint, None, None).await.unwrap();
++    wait_for(
++        PASSES,
++        "new generation started but readiness is held",
++        || async {
++            world
++                .running_of("dispatch/web/")
++                .iter()
++                .any(|pod| pod.generation() != Some(old_generation))
++        },
++    )
++    .await;
++    let old_leader = cluster.leader().await;
++    cluster.kill(old_leader).await;
++    assert_ne!(cluster.leader().await, old_leader);
++    world.set_cmd_exit(&["dispatch-ready"], 0);
++
++    let admin = cluster.admin().await;
++    let submitted = admin
++        .post("/v1/apps/dispatch/jobs", serde_json::to_value(job).unwrap())
++        .await
++        .expect("submit through a survivor");
++    let id = submitted["id"].as_str().expect("job run identity");
++    let rollout = tokio::time::timeout(PASSES, async {
++        loop {
++            let live = world.live_containers();
++            let pods: Vec<_> = live
++                .iter()
++                .filter(|c| c.alloc().is_some_and(|a| a.starts_with("dispatch/web/")))
++                .collect();
++            if pods.len() == 6
++                && pods
++                    .iter()
++                    .all(|pod| pod.running() && pod.generation() != Some(old_generation))
++                && admin
++                    .instances("dispatch", "web")
++                    .await
++                    .is_ok_and(|instances| {
++                        instances.len() == 6 && instances.iter().all(InstanceView::is_ready)
++                    })
++            {
++                return;
++            }
++            tokio::time::sleep(Duration::from_millis(50)).await;
++        }
++    })
++    .await;
++    assert!(
++        rollout.is_ok(),
++        "every old container removed and six new replicas Ready: instances={:?} lifecycle={:?}",
++        admin.instances("dispatch", "web").await,
++        world
++            .calls()
++            .iter()
++            .filter(|call| matches!(call.op, Op::Start | Op::Stop | Op::Remove))
++            .collect::<Vec<_>>(),
++    );
++    wait_for(
++        PASSES,
++        "job run starts without waiting for cron timer",
++        || async {
++            world
++                .calls()
++                .iter()
++                .any(|c| c.op == Op::Start && c.alloc.as_deref().is_some_and(|a| a.contains(id)))
++        },
++    )
++    .await;
++
++    let calls = world.calls();
++    let mut running = 6;
++    let mut new_starts = 0;
++    for call in &calls {
++        if !call
++            .alloc
++            .as_deref()
++            .is_some_and(|a| a.starts_with("dispatch/web/"))
++        {
++            continue;
++        }
++        if call.op == Op::Start && call.generation.is_some_and(|g| g > old_generation) {
++            running += 1;
++            new_starts += 1;
++        } else if call.op == Op::Stop && call.generation == Some(old_generation) {
++            running -= 1;
++        }
++        assert!(
++            (6..=7).contains(&running),
++            "rollout changed the one-surge bounds at {call:?}"
++        );
++    }
++    assert_eq!((running, new_starts), (6, 6));
++    assert_eq!(
++        calls
++            .iter()
++            .filter(|c| c.op == Op::Start && c.alloc.as_deref().is_some_and(|a| a.contains(id)))
++            .count(),
++        1
++    );
++    cluster.start(old_leader).await;
++    cluster.wait_serving(old_leader).await;
++}
+diff --git a/sdk/python/src/nabedra_container_apps/handles.py b/sdk/python/src/nabedra_container_apps/handles.py
+index d5f413f..55ce3dd 100644
+--- a/sdk/python/src/nabedra_container_apps/handles.py
++++ b/sdk/python/src/nabedra_container_apps/handles.py
+@@ -849,7 +849,8 @@ class JobCollection:
+         return JobRun(self._cluster, self._app, data)
+ 
+     def list(self) -> ListResult[JobRun]:
+-        return self._cluster._transport.paginate(self._base, lambda d: JobRun(self._cluster, self._app, d))
++        path = f"/v1/apps/{seg(self._app)}/job-runs"
++        return self._cluster._transport.paginate(path, lambda d: JobRun(self._cluster, self._app, d))
+ 
+     def get(self, id: str) -> JobRun:
+         return JobRun(self._cluster, self._app, self._cluster._transport.get(f"{self._base}/{seg(id)}"))

@@ -1,0 +1,40 @@
+Tested executable SHA-256
+b07d01847a3d7997d8404a22a2cb138c7156f84190c94a73c30b593cf178b410  /home/dev/nca-review-dec07/nca-dispatch-release
+
+start=2026-12-07T09:00:25Z fixture=nca-dec07-shared
+m1 OK
+X509v3 Authority Key Identifier: 
+    7A:D7:C6:A1:ED:0B:C9:69:03:53:65:A1:74:A0:C4:31:ED:CF:FF:F8
+X509v3 Subject Alternative Name: 
+    DNS:nca-peer, DNS:m0000000000000001.nca, IP Address:172.31.229.11
+X509v3 Key Usage: critical
+    Digital Signature, Key Encipherment
+X509v3 Extended Key Usage: 
+    TLS Web Server Authentication, TLS Web Client Authentication
+X509v3 Basic Constraints: critical
+    CA:FALSE
+m2 OK
+X509v3 Authority Key Identifier: 
+    7A:D7:C6:A1:ED:0B:C9:69:03:53:65:A1:74:A0:C4:31:ED:CF:FF:F8
+X509v3 Subject Alternative Name: 
+    DNS:nca-peer, DNS:m0000000000000002.nca, IP Address:172.31.229.12
+X509v3 Key Usage: critical
+    Digital Signature, Key Encipherment
+X509v3 Extended Key Usage: 
+    TLS Web Server Authentication, TLS Web Client Authentication
+X509v3 Basic Constraints: critical
+    CA:FALSE
+m3 OK
+X509v3 Authority Key Identifier: 
+    7A:D7:C6:A1:ED:0B:C9:69:03:53:65:A1:74:A0:C4:31:ED:CF:FF:F8
+X509v3 Subject Alternative Name: 
+    DNS:nca-peer, DNS:m0000000000000003.nca, IP Address:172.31.229.13
+X509v3 Key Usage: critical
+    Digital Signature, Key Encipherment
+X509v3 Extended Key Usage: 
+    TLS Web Server Authentication, TLS Web Client Authentication
+X509v3 Basic Constraints: critical
+    CA:FALSE
+serial_count=3 distinct=3 lengths_bits=[127, 127, 126]
+end=2026-12-07T09:00:25Z exit=0
+

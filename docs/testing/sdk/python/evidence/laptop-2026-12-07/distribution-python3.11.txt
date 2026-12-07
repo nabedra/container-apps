@@ -1,0 +1,30 @@
+Looking in links: /home/dev/nca-review-dec07/sdk/wheelhouse
+Requirement already satisfied: setuptools in /home/dev/nca-review-dec07/sdk/venvs/3.11/sdist/lib/python3.11/site-packages (79.0.1)
+Processing /home/dev/nca-review-dec07/sdk/wheelhouse/wheel-0.48.0-py3-none-any.whl
+Installing collected packages: wheel
+Successfully installed wheel-0.48.0
+Processing /home/dev/nca-review-dec07/sdk/dist/nabedra_container_apps-1.0.0.tar.gz
+  Preparing metadata (pyproject.toml): started
+  Preparing metadata (pyproject.toml): finished with status 'done'
+Building wheels for collected packages: nabedra-container-apps
+  Building wheel for nabedra-container-apps (pyproject.toml): started
+  Building wheel for nabedra-container-apps (pyproject.toml): finished with status 'done'
+  Created wheel for nabedra-container-apps: filename=nabedra_container_apps-1.0.0-py3-none-any.whl size=47595 sha256=66a27497d412ce67211e5b7ed9e0c4b9861935d738726ad61d341b0fb02b21ad
+  Stored in directory: /home/dev/.cache/pip/wheels/dc/bc/a2/a5e5f3ab07d0ef9f283bb5bdc239760e35c8668eb45d763be9
+Successfully built nabedra-container-apps
+Installing collected packages: nabedra-container-apps
+Successfully installed nabedra-container-apps-1.0.0
+Found existing installation: setuptools 79.0.1
+Uninstalling setuptools-79.0.1:
+  Successfully uninstalled setuptools-79.0.1
+Found existing installation: wheel 0.48.0
+Uninstalling wheel-0.48.0:
+  Successfully uninstalled wheel-0.48.0
+No broken requirements found.
+Package                Version
+---------------------- -------
+nabedra-container-apps 1.0.0
+pip                    26.3
+equal installed inventory 19 files
+dec07-breadth 3
+dec07-breadth 3

@@ -435,6 +435,16 @@ impl FakeRuntime {
 
 #[async_trait]
 impl ContainerRuntime for FakeRuntime {
+    async fn resolve_image(
+        &self,
+        image: &ImageRef,
+        _auth: Option<&RegistryAuth>,
+    ) -> Result<ImageDigest> {
+        let state = self.world.st.lock().unwrap();
+        self.check_up(&state)?;
+        Ok(ImageDigest(resolve_locked(&state, &image.0)))
+    }
+
     async fn image_present(&self, image: &ImageRef) -> Result<bool> {
         let st = self.world.st.lock().unwrap();
         self.check_up(&st)?;

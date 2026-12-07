@@ -1,0 +1,19 @@
+start=2026-12-07T08:45:19Z cap_s=180 test=cluster_tokens_verify_across_ingress_and_reject_wrong_scope
+9c0272e2bb9d045ebbf7c901e35ce09a80c5e80ecb715e7ecbf78bec88bc4432  /home/dev/.cache/nabedra-pr1-target/debug/deps/review_pagination-594e94a1ae0ad57e
+
+running 1 test
+test cluster_tokens_verify_across_ingress_and_reject_wrong_scope ... 2026-12-07T08:45:31.965588Z  WARN openraft::core::raft_core: while requesting vote, error: Unreachable node: raft vote: unavailable: connecting to 127.46.2.2:38189: tls handshake eof, target: 2
+2026-12-07T08:45:31.965598Z  WARN openraft::core::raft_core: while requesting vote, error: Unreachable node: raft vote: unavailable: connecting to 127.46.2.1:38189: Connection reset by peer (os error 104), target: 1
+2026-12-07T08:45:32.415706Z  WARN openraft::core::raft_core: while requesting vote, error: Unreachable node: raft vote: unavailable: connecting to 127.46.2.2:38189: tls handshake eof, target: 2
+2026-12-07T08:45:32.415822Z  WARN openraft::core::raft_core: while requesting vote, error: Unreachable node: raft vote: unavailable: connecting to 127.46.2.1:38189: Connection reset by peer (os error 104), target: 1
+2026-12-07T08:45:32.808102Z  WARN openraft::raft::responder::impls::progress_responder: ProgressResponder.complete_tx.send: is_ok: false
+2026-12-07T08:45:32.863491Z  WARN nabedra_container_apps::leader: leader task pass failed: unavailable: peer 127.46.2.1:38189 has not verified x-nca-webhook-protocol support task="voters" term=2
+EDGE-008 same-group voter/learner/member tokens passed; wrong route/filter/cluster/restore/local scope and tampering refused
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 13.17s
+
+real 13.18
+user 2.12
+sys 0.93
+end=2026-12-07T08:45:32Z exit=0

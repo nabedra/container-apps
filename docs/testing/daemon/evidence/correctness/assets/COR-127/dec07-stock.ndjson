@@ -1,0 +1,1 @@
+{"detail": "precondition or progress not seen after 90s: ({}, [])", "elapsed_s": 94.351667, "id": "COR-127", "observation": "Two CPU/memory burners, idle control, aggregate views, pushed metric and scaled-away reads", "outcome": "incomplete"}

@@ -5,6 +5,7 @@ from concurrent.futures import ThreadPoolExecutor
 from contextlib import ExitStack
 from copy import deepcopy
 from dataclasses import is_dataclass
+import hashlib
 from itertools import product
 import json
 import os
@@ -90,6 +91,70 @@ class ProtocolReview(unittest.TestCase):
                     cluster.connections.delete(id="a", name="b")
         self.assertEqual([(req.method, req.path) for req in requests if req.method == "DELETE"],
                          [("DELETE", "/v1/connections/frontend-%3Ebackend")] * 3)
+
+    def test_job_run_list_pages_lazily_and_keeps_retained_run_ids(self):
+        path = "/v1/apps/studio/job-runs"
+
+        def script(request):
+            route = urlsplit(request.path)
+            if route.path == "/v1/apps/studio":
+                return answer({"name": "studio", "spec": {"name": "studio"}})
+            if route.path == path:
+                token = parse_qs(route.query).get("page_token")
+                if token == ["p2"]:
+                    return answer({"items": [{"id": "run-b", "job": "current",
+                                              "attempt": 1, "state": "running"}]})
+                return answer({"items": [{"id": "run-a", "job": "deleted",
+                                          "attempt": 2, "state": "succeeded"}],
+                               "next_page_token": "p2"})
+            return bootstrap(request)
+
+        with endpoint(self.cert, script) as (address, requests):
+            with nca.Cluster.connect(address, self.credentials) as cluster:
+                runs = cluster.apps.get("studio").jobs.list()
+                self.assertFalse(any(urlsplit(req.path).path == path for req in requests))
+                self.assertEqual((runs[0].id, runs[0].job, runs[0].raw["attempt"]),
+                                 ("run-a", "deleted", 2))
+                self.assertEqual(sum(urlsplit(req.path).path == path for req in requests), 1)
+                self.assertEqual([run.id for run in runs], ["run-a", "run-b"])
+                self.assertEqual([run.id for run in runs], ["run-a", "run-b"])
+        self.assertEqual(sum(urlsplit(req.path).path == path for req in requests), 2)
+
+    def test_job_run_list_requires_collection_without_reclassifying_other_errors(self):
+        path = "/v1/apps/studio/job-runs"
+        cases = [
+            (404, "not_found", 'no resource collection "job-runs"', nca.UnavailableError),
+            (404, "not_found", 'app "studio" not found', nca.NotFoundError),
+            (403, "forbidden", "the custom role cannot use this operation", nca.ForbiddenError),
+        ]
+        for status, code, message, error_type in cases:
+            with self.subTest(message=message):
+                def script(request):
+                    route = urlsplit(request.path).path
+                    if route == "/v1/apps/studio":
+                        return answer({"name": "studio", "spec": {"name": "studio"}})
+                    if route == "/v1/apps/studio/jobs/run-a":
+                        return answer({"id": "run-a", "job": "deleted", "attempt": 2, "state": "succeeded"})
+                    if route == path:
+                        return answer({"error": {"code": code, "message": message,
+                                                 "request_id": "job-runs-request"}}, status)
+                    return bootstrap(request)
+
+                with endpoint(self.cert, script) as (address, requests):
+                    # The bootstrap advertises the same daemon version in every case.
+                    with nca.Cluster.connect(address, self.credentials) as cluster:
+                        jobs = cluster.apps.get("studio").jobs
+                        with self.assertRaises(error_type) as caught:
+                            jobs.list().all()
+                        self.assertEqual(caught.exception.request_id, "job-runs-request")
+                        self.assertEqual(caught.exception.status, status)
+                        if error_type is nca.UnavailableError:
+                            self.assertIn("requires a daemon", caught.exception.message)
+                        else:
+                            self.assertEqual(caught.exception.message, message)
+                        known = jobs.get("run-a")
+                        self.assertEqual((known.id, known.status().state), ("run-a", "succeeded"))
+                self.assertNotIn("/v1/apps/studio/jobs", [urlsplit(req.path).path for req in requests])
 
     def test_PYCMP_001_all_daemon_versions_before_return(self):
         cases = [
@@ -585,8 +650,25 @@ class ProtocolReview(unittest.TestCase):
                     if all(mode == "refuse" for mode in pattern):
                         with self.assertRaises(nca.TransportError):
                             nca.Cluster.connect(addresses, self.credentials, timeout=1)
+                        # Bootstrap a handle while the listeners are up, then stop
+                        # them before exercising the call on that same handle.
+                        with ExitStack() as listeners:
+                            def initial_reply(request):
+                                reply = bootstrap(request)
+                                return Reply(status=reply.status, body=reply.body, close=True)
+
+                            active = [listeners.enter_context(endpoint(self.cert, initial_reply))
+                                      for _ in pattern]
+                            cluster = nca.Cluster.connect([address for address, _ in active],
+                                                          self.credentials, timeout=1)
+                        with cluster:
+                            starts = [len(log) for _, log in active]
+                            with self.assertRaises(nca.TransportError) as caught:
+                                cluster.apply(nca.Blueprint()) if write else cluster.status()
+                            self.assertIs(type(caught.exception), nca.TransportError)
+                            self.assertEqual(starts, [len(log) for _, log in active])
                         emit("PYFT-011", pattern=pattern, write=write, outcome="TransportError",
-                             phase="connect")
+                             phase="connected_call", received=0)
                         continue
                     with nca.Cluster.connect(addresses, self.credentials, timeout=1) as cluster:
                         starts = [len(log) for log in logs]
@@ -638,6 +720,45 @@ class ProtocolReview(unittest.TestCase):
                 emit("PYFT-006", cut="before Content-Length", status="TransportError",
                      apply="UnknownOutcomeError", logs="TransportError")
                 emit("PYFT-008", clean_lines=1, cut_delivered_lines=1, cut_error="TransportError")
+
+    def test_PYFT_008_chunked_follow_requires_terminating_chunk(self):
+        path = "/v1/apps/app/pods/web/instances"
+        clean = True
+
+        def chunked(handler):
+            line = b'{"line":"first"}\n'
+            handler.send_response(200)
+            handler.send_header("Transfer-Encoding", "chunked")
+            handler.send_header("Connection", "close")
+            handler.end_headers()
+            handler.wfile.write(f"{len(line):x}\r\n".encode("ascii") + line + b"\r\n")
+            if clean:
+                handler.wfile.write(b"0\r\nReview-Trailer: yes\r\n\r\n")
+            handler.close_connection = True
+
+        def script(request):
+            route = urlsplit(request.path).path
+            if route == path:
+                return answer([{"name": "web-0", "id": "app/web/0"}])
+            if route == path + "/0/logs":
+                return chunked
+            if route == "/v1/apps/app":
+                return answer({"name": "app"})
+            if route == "/v1/apps/app/pods/web":
+                return answer({"name": "web", "image": "busybox:stable"})
+            return bootstrap(request)
+
+        with endpoint(self.cert, script) as (address, _):
+            with nca.Cluster.connect(address, self.credentials) as cluster:
+                instance = cluster.apps.get("app").pods.get("web").instances()[0]
+                self.assertEqual(list(instance.logs(follow=True)), ["first"])
+                clean = False
+                lines = instance.logs(follow=True)
+                self.assertEqual(next(lines), "first")
+                with self.assertRaises(nca.TransportError):
+                    next(lines)
+                emit("PYFT-008", transfer_encoding="chunked", clean_trailers=True,
+                     cut_delivered_lines=1, cut_error="TransportError")
 
     def test_PYSEC_003_redirects_are_errors_for_calls_and_streams(self):
         code = None
@@ -1100,9 +1221,11 @@ class ProtocolReview(unittest.TestCase):
                             nca.ValidationError),
             "truncated": (b'{"contexts":', nca.ValidationError),
             "array": (b"[]", nca.ValidationError),
+            "string": (b'"contexts"', nca.ValidationError),
             "random bytes": (random.Random(42).randbytes(1 << 20), nca.ValidationError),
             "directory": ("directory", nca.ValidationError),
             "mode 000": (json.dumps(valid).encode(), nca.ValidationError),
+            "UTF-16": (json.dumps(valid).encode("utf-16"), nca.ValidationError),
         }
         with endpoint(self.cert, bootstrap) as (address, requests):
             with nca.Cluster.connect(address, self.credentials) as cluster:
@@ -1132,15 +1255,31 @@ class ProtocolReview(unittest.TestCase):
                             self.assertEqual(len(requests), before)
                             self.assertEqual(socket_events, [])
                             emit("PYEDGE-002", case=case, loaders=2, expected=exc.__name__, requests=0, socket_events=0)
-                            if case in {"truncated", "array", "random bytes", "mode 000"}:
+                            if case in {"truncated", "array", "string", "random bytes", "mode 000", "UTF-16"}:
+                                before_hash = hashlib.sha256(payload).hexdigest()
                                 for _ in range(3):
-                                    with self.assertRaises(nca.ValidationError):
+                                    with self.assertRaises(nca.ValidationError) as caught:
                                         cluster.save_profile("primary")
+                                    self.assertIn(str(path), str(caught.exception))
                                     self.assertEqual(list(path.parent.iterdir()), [path])
                                 if case == "mode 000":
                                     path.chmod(0o600)
-                                self.assertTrue(path.read_bytes() == payload)
-                                emit("PYEDGE-003", case=case, attempts=3, file_preserved=True)
+                                after_hash = hashlib.sha256(path.read_bytes()).hexdigest()
+                                self.assertEqual(before_hash, after_hash)
+                                emit("PYEDGE-003", case=case, attempts=3, sha256_before=before_hash,
+                                     sha256_after=after_hash, temporary_files=0)
+                with tempfile.TemporaryDirectory() as config, patch.dict(os.environ, {"XDG_CONFIG_HOME": config}):
+                    path = Path(config) / "nca" / "contexts.json"
+                    path.parent.mkdir()
+                    contexts = {f"profile-{index}": {"endpoint": "localhost:7400", "token": f"fixture-{index}"}
+                                for index in range(3)}
+                    path.write_text(json.dumps({"current": "profile-0", "contexts": contexts}), encoding="utf-8")
+                    cluster.save_profile("primary")
+                    updated = json.loads(path.read_text(encoding="utf-8"))
+                    self.assertEqual(updated["current"], "profile-0")
+                    self.assertEqual(set(updated["contexts"]), {*contexts, "primary"})
+                    self.assertEqual({name: updated["contexts"][name] for name in contexts}, contexts)
+                    emit("PYEDGE-003", kept_original_contexts=3, saved_contexts=4, current_profile_preserved=True)
 
     def test_PYEDGE_002_truncated_json_never_escapes(self):
         with tempfile.TemporaryDirectory() as config, patch.dict(os.environ, {"XDG_CONFIG_HOME": config}):
@@ -1154,32 +1293,34 @@ class ProtocolReview(unittest.TestCase):
                 self.fail("a bare JSONDecodeError escaped the profile loader")
 
     def test_PYSEC_005_profile_files_are_private_and_replaced_atomically(self):
-        with endpoint(self.cert, bootstrap) as (address, _):
-            with nca.Cluster.connect(address, self.credentials) as cluster:
-                if os.name == "nt":
-                    with tempfile.TemporaryDirectory() as config, patch.dict(os.environ, {"XDG_CONFIG_HOME": config}):
-                        cluster.save_profile("primary")
-                        path = Path(config) / "nca" / "contexts.json"
-                        acl = subprocess.run(["icacls", str(path)], capture_output=True, check=True, text=True,
-                                             timeout=15).stdout
-                        actual = subprocess.run(
-                            ["powershell", "-NoProfile", "-NonInteractive", "-Command",
-                             "(Get-Acl -LiteralPath $env:SDK_PROFILE_PATH).Access | ForEach-Object {"
-                             " $_.IdentityReference.Translate([System.Security.Principal.SecurityIdentifier]).Value"
-                             " }"],
-                            env={**os.environ, "SDK_PROFILE_PATH": str(path)}, capture_output=True, text=True,
-                            check=True, timeout=15,
-                        ).stdout.splitlines()
-                        self.assertEqual(set(actual), {"S-1-3-4", "S-1-5-18", "S-1-5-32-544"})
-                        self.assertNotIn("(I)", acl)
-                        self.assertEqual(nca.Credentials.load("primary").token, self.credentials.token)
-                        emit("PYSEC-005", platform="Windows", principals=sorted(actual), inherited=False)
-                    return
+        # Profile saving is a local operation. Construct the session without
+        # authenticating a remote endpoint so the file check runs independently.
+        with nca.Cluster(["https://127.0.0.1:7400"], self.credentials) as cluster:
+            if os.name == "nt":
+                with tempfile.TemporaryDirectory() as config, patch.dict(os.environ, {"XDG_CONFIG_HOME": config}):
+                    cluster.save_profile("primary")
+                    path = Path(config) / "nca" / "contexts.json"
+                    acl = subprocess.run(["icacls", str(path)], capture_output=True, check=True, text=True,
+                                         timeout=15).stdout
+                    actual = subprocess.run(
+                        ["powershell", "-NoProfile", "-NonInteractive", "-Command",
+                         "[System.IO.File]::GetAccessControl($env:SDK_PROFILE_PATH).GetAccessRules("
+                         "$true, $true, [System.Security.Principal.SecurityIdentifier]) | ForEach-Object {"
+                         " $_.IdentityReference.Value"
+                         " }"],
+                        env={**os.environ, "SDK_PROFILE_PATH": str(path)}, capture_output=True, text=True,
+                        check=True, timeout=15,
+                    ).stdout.splitlines()
+                    self.assertEqual(set(actual), {"S-1-3-4", "S-1-5-18", "S-1-5-32-544"})
+                    self.assertNotIn("(I)", acl)
+                    self.assertEqual(nca.Credentials.load("primary").token, self.credentials.token)
+                    emit("PYSEC-005", platform="Windows", principals=sorted(actual), inherited=False)
+                return
 
-                for umask in (0o000, 0o022):
-                    with self.subTest(umask=oct(umask)), tempfile.TemporaryDirectory() as config:
-                        with patch.dict(os.environ, {"XDG_CONFIG_HOME": config}):
-                            self._check_posix_profile(cluster, Path(config) / "nca" / "contexts.json", umask)
+            for umask in (0o000, 0o022):
+                with self.subTest(umask=oct(umask)), tempfile.TemporaryDirectory() as config:
+                    with patch.dict(os.environ, {"XDG_CONFIG_HOME": config}):
+                        self._check_posix_profile(cluster, Path(config) / "nca" / "contexts.json", umask)
 
     def _check_posix_profile(self, cluster, path, umask):
         old_mask = os.umask(umask)
@@ -1303,14 +1444,26 @@ class ProtocolReview(unittest.TestCase):
             if parts.path != "/v1/events":
                 return bootstrap(request)
             query = parse_qs(parts.query)
+            if "cursor" not in query:
+                return Reply(body=b'{"seq":13,"type":"pod.ready"}\n', close=True)
             cursor = int(query["cursor"][0])
             if cursor < floor:
-                return error(404, "not_found")
-            return Reply(body=b'{"seq":11,"type":"pod.ready"}\n', close=True)
+                return answer({"error": {"code": "not_found", "request_id": "fixture-request",
+                                         "message": f"cursor {cursor} precedes oldest kept event {floor}"}}, 404)
+            return Reply(body=b'{"seq":11,"type":"pod.ready"}\n', content_length=128, close=True)
 
         async def async_first(cluster):
             with cluster.watch(cursor=9) as watch:
                 return await anext(watch)
+
+        async def async_reconnect(cluster):
+            nonlocal floor
+            floor = 10
+            with cluster.watch(cursor=10) as watch:
+                self.assertEqual((await anext(watch)).cursor, 11)
+                floor = 12
+                with self.assertRaisesRegex(nca.NotFoundError, "cursor 11"):
+                    await anext(watch)
 
         with endpoint(self.cert, script) as (address, requests):
             with nca.Cluster.connect(address, self.credentials) as cluster:
@@ -1319,19 +1472,22 @@ class ProtocolReview(unittest.TestCase):
                         floor = 10
                         before = len(requests)
                         started = time.monotonic()
-                        with cluster.watch(cursor=9) as watch, self.assertRaises(nca.NotFoundError):
+                        with cluster.watch(cursor=9) as watch, self.assertRaisesRegex(nca.NotFoundError, "cursor 9"):
                             next(watch)
-                        self.assertLess(time.monotonic() - started, 2.0)
-                        with self.assertRaises(nca.NotFoundError):
+                        elapsed = time.monotonic() - started
+                        self.assertLess(elapsed, 2.0)
+                        with self.assertRaisesRegex(nca.NotFoundError, "cursor 9"):
                             asyncio.run(async_first(cluster))
-                        with self.assertRaises(nca.NotFoundError):
+                        with self.assertRaisesRegex(nca.NotFoundError, "cursor 9"):
                             list(cluster.events.list(cursor=9))
                         with cluster.watch(cursor=10) as watch:
                             self.assertEqual(next(watch).cursor, 11)
                             floor = 12
-                            with self.assertRaises(nca.NotFoundError):
+                            with self.assertRaisesRegex(nca.NotFoundError, "cursor 11"):
                                 next(watch)
-                        emit("PYFT-010", repeat=i, routes=[r.path for r in requests[before:]])
+                        asyncio.run(async_reconnect(cluster))
+                        emit("PYFT-010", repeat=i, routes=[r.path for r in requests[before:]],
+                             elapsed_s=elapsed, sync_reconnect_raised=True, async_reconnect_raised=True)
 
     def test_PYSEC_001_custom_ca_and_hostname_are_checked(self):
         with endpoint(self.cert, bootstrap) as (address, requests):

@@ -1,0 +1,8 @@
+{"app": "review-cor-081-559860", "image": "172.31.224.29:5000/network-fixture@sha256:5fb4b18261bade47c8475d54f7de8f06d9b2686393422c343ce37c876d903ed4", "prefix": "nca-dec07-con005fix", "row": "COR-081"}
+{"id": "COR-054", "same_container": "e8b65d4e9e7a", "status": "Scheduled", "toggled": "review-cor-081-559860/web/0"}
+{"errors": [], "expected": ["web-1", "web-2"], "phase": "not-ready", "samples": 1000, "witnesses": ["web-1", "web-2"], "wrong_count": 0}
+{"errors": [], "expected": ["web-0", "web-1", "web-2"], "phase": "ready-again", "samples": 1000, "witnesses": ["web-0", "web-1", "web-2"], "wrong_count": 0}
+{"errors": [], "expected": ["web-0", "web-1", "web-2", "web-3", "web-4"], "phase": "scale-5", "samples": 1000, "witnesses": ["web-0", "web-1", "web-2", "web-3", "web-4"], "wrong_count": 0}
+{"errors": [], "expected": ["web-0", "web-1"], "phase": "scale-2", "samples": 1000, "witnesses": ["web-0", "web-1"], "wrong_count": 0}
+{"phases": 4, "requests": 4000, "result": "observed"}
+{"total_elapsed_s": 188.3493980360072}

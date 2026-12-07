@@ -559,11 +559,30 @@ class Transport:
         raise TransportError(f"no endpoint reachable ({', '.join(self.endpoints)}): {last}")
 
 
+class _ChunkedResponseReader(io.RawIOBase):
+    """Keep the chunk decoder's premature-EOF errors visible to the line reader."""
+
+    def __init__(self, response: http.client.HTTPResponse) -> None:
+        self._response = response
+
+    def readable(self) -> bool:
+        return True
+
+    def readinto(self, buffer: Any) -> int:
+        # HTTPResponse.readline() uses peek() for chunked bodies. peek() can
+        # turn a missing terminating chunk into EOF. read1() preserves that
+        # error and returns available bytes without filling the whole buffer.
+        data = self._response.read1(len(buffer))
+        buffer[:len(data)] = data
+        return len(data)
+
+
 def _lines(resp: http.client.HTTPResponse, close: Callable[[], None]) -> Iterator[bytes]:
+    reader = io.BufferedReader(_ChunkedResponseReader(resp)) if resp.chunked else resp
     try:
         while True:
             try:
-                line = resp.readline(MAX_LINE + 1)
+                line = reader.readline(MAX_LINE + 1)
             except socket.timeout:
                 raise TransportError("stream idle past its timeout") from None
             except (OSError, http.client.HTTPException) as e:
@@ -578,8 +597,14 @@ def _lines(resp: http.client.HTTPResponse, close: Callable[[], None]) -> Iterato
                 raise TransportError("stream ended inside a line")
             yield line.removesuffix(b"\n").removesuffix(b"\r")
     finally:
-        resp.close()
-        close()
+        try:
+            if reader is not resp:
+                reader.close()
+        finally:
+            try:
+                resp.close()
+            finally:
+                close()
 
 
 def _query(params: Optional[Dict[str, Any]]) -> str:

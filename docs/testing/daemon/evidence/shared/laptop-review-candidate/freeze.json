@@ -1,0 +1,16 @@
+{
+  "utc": "2026-12-07T09:14:17+00:00",
+  "head": "bc1c4ee32194b2cffd721514f3c9cd859c3efa6b",
+  "all_sha256": "608a7a528326e73c8916c4ef49f55ce8f7b6c528b54e6d22e1108653b823f1e2",
+  "daemon_sha256": "943f0bb0670b2941e122cd3c11f59b97e79a74c8c389655aac549d577eac1149",
+  "sdk_sha256": "8ed5b8e98a47c7962b08b755f5b11cad0d4e85a8511a00f914e9843aade5def9",
+  "files": 150,
+  "required_patches": [
+    "committed_create_guard",
+    "json_pod_logs",
+    "job_runs_route",
+    "job_runs_state",
+    "sdk_job_runs_route",
+    "pids_limit"
+  ]
+}

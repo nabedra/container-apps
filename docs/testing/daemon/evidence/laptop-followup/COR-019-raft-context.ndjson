@@ -1,0 +1,26 @@
+{"idx": 2478, "term": 10, "timestamp": "2026-12-07T10:47:12.885000+00:00", "cmd": {"type": "set_machine_state", "id": "0000000000000005", "state": null, "reachable": null, "joined": true, "labels": null}}
+{"idx": 2944, "term": 10, "timestamp": "2026-12-07T10:55:40.130000+00:00", "cmd": {"type": "set_machine_state", "id": "0000000000000005", "state": null, "reachable": null, "joined": null, "labels": {"fixture-job": "fup-bfea83"}}}
+{"idx": 2946, "term": 10, "timestamp": "2026-12-07T10:55:40.357000+00:00", "kind": "record_job_attempt"}
+{"idx": 2947, "term": 10, "timestamp": "2026-12-07T10:55:40.477000+00:00", "kind": "record_job_attempt"}
+{"idx": 2948, "term": 10, "timestamp": "2026-12-07T10:55:41.302000+00:00", "kind": "record_status"}
+{"idx": 2949, "term": 10, "timestamp": "2026-12-07T10:55:42.353000+00:00", "kind": "record_status"}
+{"idx": 2950, "term": 10, "timestamp": "2026-12-07T10:55:43.761000+00:00", "kind": "record_job_attempt"}
+{"idx": 2954, "term": 10, "timestamp": "2026-12-07T10:55:44.944000+00:00", "cmd": {"type": "set_machine_state", "id": "0000000000000005", "state": "draining", "reachable": null, "joined": null, "labels": null}}
+{"idx": 2958, "term": 10, "timestamp": "2026-12-07T10:56:12.644000+00:00", "kind": "record_job_attempt"}
+{"idx": 2961, "term": 10, "timestamp": "2026-12-07T10:57:12.185000+00:00", "kind": "record_job_attempt"}
+{"idx": 2962, "term": 10, "timestamp": "2026-12-07T10:58:07.955000+00:00", "kind": "record_job_attempt"}
+{"idx": 2965, "term": 10, "timestamp": "2026-12-07T10:59:02.698000+00:00", "kind": "record_job_attempt"}
+{"idx": 2968, "term": 10, "timestamp": "2026-12-07T11:00:03.659000+00:00", "kind": "record_job_attempt"}
+{"idx": 2974, "term": 15, "timestamp": "2026-12-07T11:01:20.276000+00:00", "kind": "record_job_attempt"}
+{"idx": 3014, "term": 15, "timestamp": "2026-12-07T11:02:05.396000+00:00", "kind": "record_job_attempt"}
+{"idx": 3038, "term": 15, "timestamp": "2026-12-07T11:03:07.675000+00:00", "kind": "record_job_attempt"}
+{"idx": 3053, "term": 15, "timestamp": "2026-12-07T11:04:09.301000+00:00", "kind": "record_job_attempt"}
+{"idx": 3057, "term": 15, "timestamp": "2026-12-07T11:05:13.590000+00:00", "kind": "record_job_attempt"}
+{"idx": 3060, "term": 15, "timestamp": "2026-12-07T11:06:15.495000+00:00", "kind": "record_job_attempt"}
+{"idx": 3063, "term": 15, "timestamp": "2026-12-07T11:07:13.553000+00:00", "kind": "record_job_attempt"}
+{"idx": 3087, "term": 15, "timestamp": "2026-12-07T11:07:49.447000+00:00", "cmd": {"type": "set_machine_state", "id": "0000000000000005", "state": null, "reachable": null, "joined": null, "labels": {"fixture-job": "fup-bfea83", "volume-fixture": "fup-5bf1a3"}}}
+{"idx": 3090, "term": 15, "timestamp": "2026-12-07T11:07:51.258000+00:00", "cmd": {"type": "delete_resource", "kind": "app", "app": null, "name": "fup-bfea83-drainjob"}}
+{"idx": 3091, "term": 15, "timestamp": "2026-12-07T11:07:51.275000+00:00", "cmd": {"type": "set_machine_state", "id": "0000000000000005", "state": "active", "reachable": null, "joined": null, "labels": null}}
+{"idx": 3095, "term": 15, "timestamp": "2026-12-07T11:07:51.578000+00:00", "cmd": {"type": "set_machine_state", "id": "0000000000000005", "state": null, "reachable": null, "joined": null, "labels": {"volume-fixture": "fup-5bf1a3"}}}
+{"idx": 3096, "term": 15, "timestamp": "2026-12-07T11:07:51.581000+00:00", "kind": "record_job_attempt"}
+{"idx": 3112, "term": 20, "timestamp": "2026-12-07T11:08:17.247000+00:00", "kind": "record_job_attempt"}

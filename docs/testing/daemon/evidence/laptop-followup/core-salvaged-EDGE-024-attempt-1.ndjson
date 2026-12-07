@@ -1,0 +1,1 @@
+{"elapsed_s": 24.25846656000067, "id": "EDGE-024", "observation": "TestedCondition({'resize_reply': (200, None), 'body': {'revision': 1565, 'type': 'revision'}})", "outcome": "partial_fail", "started_utc": "2026-12-07T11:35:09.942553+00:00"}

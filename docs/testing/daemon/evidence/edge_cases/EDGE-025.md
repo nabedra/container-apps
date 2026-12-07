@@ -2,7 +2,7 @@
 
 # EDGE-025 Token with zero uses or past expiry refused
 
-**Full rubric status** UNVERIFIED
+**Status in the original design snapshot** UNVERIFIED
 
 Expiry and exhausted uses are checked at apply; previous registration retry is a distinct case. Related checks: SEC-002, CON-001.
 
