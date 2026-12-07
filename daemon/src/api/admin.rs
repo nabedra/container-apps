@@ -2795,9 +2795,11 @@ async fn webhook_action(
         ts: now_ms(),
         data: json!({"webhook": w.name}),
     };
+    let attempt = crate::webhooks::admit_test(&ctx.local, &w.name, r.daemon_scope)?;
     let status =
         crate::webhooks::deliver(&w.url, secret.as_deref(), &[event], ctx.cfg.webhook_timeout)
             .await;
+    crate::webhooks::finish_test(&ctx.local, attempt, &status)?;
     match status {
         Ok(code) => ok(&json!({"status": code, "ok": (200..300).contains(&code)})),
         Err(e) => ok(&json!({"status": null, "ok": false, "error": e.message})),

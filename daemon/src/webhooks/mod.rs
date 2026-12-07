@@ -206,6 +206,62 @@ fn deliverable(types: &[String]) -> Vec<String> {
 
 // ───────────────────────────── delivery records ─────────────────────────────
 
+const TEST_OUTCOME_UNKNOWN: &str = "test delivery outcome unknown";
+
+/// Admits one synthetic attempt before contacting the receiver. Its zero event sequence
+/// never belongs to either event log. No delivery worker picks up this history row.
+pub(crate) fn admit_test(
+    local: &crate::local::LocalHandle,
+    webhook: &str,
+    daemon_scope: bool,
+) -> Result<i64> {
+    let c = local
+        .conn
+        .lock()
+        .map_err(|_| Error::internal("local.db lock poisoned"))?;
+    let scope = if daemon_scope { "daemon" } else { "cluster" };
+    let id = c.query_row(
+        "INSERT INTO delivery (webhook, scope, event_seq, attempt, status, error, at)
+         VALUES (?1, ?2, 0, 1, NULL, ?3, ?4) RETURNING id",
+        rusqlite::params![webhook, scope, TEST_OUTCOME_UNKNOWN, now_ms()],
+        |r| r.get(0),
+    )?;
+    trim_attempts(&c, webhook);
+    Ok(id)
+}
+
+/// Finalizes the admitted row. If the process stops first, the history retains the
+/// unknown outcome and neither the normal worker nor startup sends it again.
+pub(crate) fn finish_test(
+    local: &crate::local::LocalHandle,
+    id: i64,
+    result: &Result<u16>,
+) -> Result<()> {
+    let c = local
+        .conn
+        .lock()
+        .map_err(|_| Error::internal("local.db lock poisoned"))?;
+    let (status, error) = match result {
+        Ok(code) => (Some(*code), None),
+        Err(e) => (None, Some(e.message.as_str())),
+    };
+    c.execute(
+        "UPDATE delivery SET status = ?2, error = ?3
+         WHERE id = ?1 AND event_seq = 0 AND error = ?4",
+        rusqlite::params![id, status, error, TEST_OUTCOME_UNKNOWN],
+    )?;
+    Ok(())
+}
+
+fn trim_attempts(c: &rusqlite::Connection, webhook: &str) {
+    // Keep the attempt log bounded per webhook.
+    let _ = c.execute(
+        "DELETE FROM delivery WHERE webhook = ?1 AND id <= (
+            SELECT id FROM delivery WHERE webhook = ?1 ORDER BY id DESC LIMIT 1 OFFSET 1000)",
+        [webhook],
+    );
+}
+
 fn record_attempt(
     local: &crate::local::LocalHandle,
     webhook: &str,
@@ -226,13 +282,8 @@ fn record_attempt(
     if res.is_err() {
         tracing::warn!(webhook, "could not record a delivery attempt");
     }
-    // Keep the attempt log bounded per webhook.
     if let Ok(c) = local.conn.lock() {
-        let _ = c.execute(
-            "DELETE FROM delivery WHERE webhook = ?1 AND id <= (
-                SELECT id FROM delivery WHERE webhook = ?1 ORDER BY id DESC LIMIT 1 OFFSET 1000)",
-            [webhook],
-        );
+        trim_attempts(&c, webhook);
     }
 }
 

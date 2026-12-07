@@ -1630,7 +1630,14 @@ pub async fn webhook(g: &Global, c: WebhookCmd) -> Result<()> {
                 &[],
             )
             .await?;
-            done(g, format!("webhook {name}: test event sent"), &v);
+            let message = if let Some(status) = v["status"].as_u64() {
+                format!("webhook {name} received HTTP {status}")
+            } else if let Some(error) = v["error"].as_str() {
+                format!("webhook {name} test failed ({error})")
+            } else {
+                format!("webhook {name} test finished without a receiver status")
+            };
+            done(g, message, &v);
         }
         WebhookCmd::Deliveries { name, scope } => {
             nonempty(&name, "webhook name")?;

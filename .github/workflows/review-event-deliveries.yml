@@ -1,0 +1,106 @@
+name: event delivery review
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  event-scenarios:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [candidate, no-history, append-event]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install pinned Rust
+        run: |
+          channel=$(sed -n 's/^channel *= *"\(.*\)"/\1/p' rust-toolchain.toml)
+          rustup toolchain install "$channel" --profile minimal --component rustfmt
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: daemon
+      - name: Record revision
+        run: |
+          mkdir -p "$RUNNER_TEMP/event-review"
+          git rev-parse HEAD | tee "$RUNNER_TEMP/event-review/revision.txt"
+      - name: Check formatting and daemon lifecycle
+        if: matrix.mode == 'candidate'
+        working-directory: daemon
+        run: |
+          set -o pipefail
+          cargo fmt --all -- --check
+          cargo test --locked --features integration-faults --test lifecycle_event_scope +            -- --nocapture --test-threads=1 2>&1 | tee "$RUNNER_TEMP/event-review/daemon.log"
+      - name: One-shot webhook acceptance
+        if: (success() || failure()) && matrix.mode == 'candidate'
+        working-directory: daemon
+        run: |
+          set -o pipefail
+          cargo test --locked --features integration-faults --test webhook_test_send +            -- --ignored --exact cor112_one_test_delivery --nocapture +            2>&1 | tee "$RUNNER_TEMP/event-review/webhook.log"
+      - name: Negative control for the same webhook acceptance
+        if: matrix.mode != 'candidate'
+        env:
+          MODE: ${{ matrix.mode }}
+          NCA_COR112_NEGATIVE: '1'
+        run: |
+          set -o pipefail
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          path = Path("daemon/src/api/admin.rs")
+          text = path.read_text()
+          admission = '    let attempt = crate::webhooks::admit_test(&ctx.local, &w.name, r.daemon_scope)?;\n'
+          finish = '    crate::webhooks::finish_test(&ctx.local, attempt, &status)?;\n'
+          assert text.count(admission) == text.count(finish) == 1
+          if os.environ["MODE"] == "no-history":
+              text = text.replace(admission, "").replace(finish, "")
+          else:
+              text = text.replace(admission, '''
+              let v = voter(&ctx)?;
+              v.cluster.events.append(&event.event_type, event.data.clone()).await?;
+          ''' + admission)
+          path.write_text(text)
+          PY
+          status=0
+          cargo test --manifest-path daemon/Cargo.toml --locked --features integration-faults +            --test webhook_test_send -- --ignored --exact cor112_one_test_delivery --nocapture +            2>&1 | tee "$RUNNER_TEMP/event-review/webhook.log" || status=$?
+          test "$status" -eq 101
+          if [ "$MODE" = no-history ]; then
+            grep -F 'test send missing its history row' "$RUNNER_TEMP/event-review/webhook.log"
+          else
+            grep -F 'test send changed event log watermark' "$RUNNER_TEMP/event-review/webhook.log"
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: event-review-${{ matrix.mode }}
+          path: ${{ runner.temp }}/event-review/
+          if-no-files-found: warn
+
+  live-event-deliveries:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install pinned Rust
+        run: |
+          channel=$(sed -n 's/^channel *= *"\(.*\)"/\1/p' rust-toolchain.toml)
+          rustup toolchain install "$channel" --profile minimal
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: daemon
+      - name: Build and verify live CLI operations
+        run: |
+          set -o pipefail
+          sudo modprobe -a vxlan br_netfilter
+          cargo build --manifest-path daemon/Cargo.toml --release --locked
+          export NCA_BIN="$GITHUB_WORKSPACE/daemon/target/release/nca"
+          bash scripts/live/event_deliveries.sh 2>&1 | tee "$RUNNER_TEMP/live-event-deliveries.log"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: live-event-deliveries
+          path: ${{ runner.temp }}/live-event-deliveries.log
+          if-no-files-found: warn

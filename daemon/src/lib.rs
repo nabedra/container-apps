@@ -384,14 +384,28 @@ impl Node {
         net: Arc<dyn HostNet>,
         proxy: Arc<dyn Proxy>,
     ) -> Result<Node> {
+        crate::probe::start();
+        std::fs::create_dir_all(&cfg.data_dir)?;
+        let local = local::LocalHandle::open(&cfg.local_db())?;
+        record_daemon_lifecycle(&local, types::event_type::DAEMON_STARTED);
+        let result = Self::start_inner(cfg, rt, net, proxy, local.clone()).await;
+        if result.is_err() {
+            record_daemon_lifecycle(&local, types::event_type::DAEMON_FAILED);
+        }
+        result
+    }
+
+    async fn start_inner(
+        mut cfg: NodeConfig,
+        rt: Arc<dyn ContainerRuntime>,
+        net: Arc<dyn HostNet>,
+        proxy: Arc<dyn Proxy>,
+        local: local::LocalHandle,
+    ) -> Result<Node> {
         // Start order: local.db and identity, Raft over state.db, SWIM, events, the view
         // cache, the network (bridge, DNS), the machine side (view sync, reconciler, status,
         // health, DNS/overlay/policy/proxy feeder), the leader tasks runner, and last the
         // APIs, so no request arrives before the handles it needs exist.
-        crate::probe::start();
-        let mut cfg = cfg;
-        std::fs::create_dir_all(&cfg.data_dir)?;
-        let local = local::LocalHandle::open(&cfg.local_db())?;
         if cfg.advertise.is_none() {
             cfg.advertise = cluster::load_advertise(&local)?;
         }
@@ -429,6 +443,7 @@ impl Node {
                 enrol: Some(enrol),
             };
             tasks.extend(api::serve(ctx, shutdown_rx).await?);
+            record_daemon_lifecycle(&local, types::event_type::DAEMON_READY);
             tracing::info!("daemon started uninitialised");
             return Ok(Node {
                 cfg,
@@ -557,8 +572,9 @@ impl Node {
                         tracing::error!(
                             "this machine was removed from the cluster; its containers are gone and the daemon stops"
                         );
-                        shutdown.send_replace(true);
-                        lifecycle.send_replace(Lifecycle::Gone);
+                        if request_node_shutdown(&shutdown) {
+                            lifecycle.send_replace(Lifecycle::Gone);
+                        }
                         return;
                     }
                     tokio::select! {
@@ -569,18 +585,22 @@ impl Node {
             }));
         }
 
-        {
-            // A Raft core that died must not leave a node that looks alive.
+        // Start watching only after the listeners are set up and readiness is recorded.
+        let failed_state = raft.failed();
+        let watch_raft_failure = {
             let shutdown = shutdown.clone();
             let lifecycle = lifecycle_tx.clone();
-            let mut failed = raft.failed();
+            let local = local.clone();
+            let mut failed = failed_state.clone();
             let mut stop = shutdown_rx.clone();
-            tasks.push(tokio::spawn(async move {
+            async move {
                 loop {
                     if *failed.borrow_and_update() {
                         tracing::error!("the raft core stopped; the daemon stops");
-                        shutdown.send_replace(true);
-                        lifecycle.send_replace(Lifecycle::Failed);
+                        if request_node_shutdown(&shutdown) {
+                            record_daemon_lifecycle(&local, types::event_type::DAEMON_FAILED);
+                            lifecycle.send_replace(Lifecycle::Failed);
+                        }
                         return;
                     }
                     tokio::select! {
@@ -588,8 +608,8 @@ impl Node {
                         _ = stop.changed() => return,
                     }
                 }
-            }));
-        }
+            }
+        };
 
         let resolver: Arc<dyn scheduler::DigestResolver> = Arc::new(scheduler::RuntimeResolver {
             rt,
@@ -625,6 +645,14 @@ impl Node {
             enrol: None,
         };
         tasks.extend(api::serve(ctx, shutdown_rx).await?);
+        {
+            let stopping = shutdown.borrow();
+            let raft_failed = failed_state.borrow();
+            if !*stopping && !*raft_failed {
+                record_daemon_lifecycle(&local, types::event_type::DAEMON_READY);
+            }
+        }
+        tasks.push(tokio::spawn(watch_raft_failure));
         tracing::info!(machine = %me, "daemon started");
         Ok(Node {
             cfg,
@@ -653,7 +681,10 @@ impl Node {
 
     /// Stops the tasks, closes the databases. Containers keep running.
     pub async fn shutdown(self) {
-        let _ = self.shutdown.send(true);
+        let running = *self.lifecycle.borrow() == Lifecycle::Running;
+        if request_node_shutdown(&self.shutdown) && running {
+            record_daemon_lifecycle(&self.local, types::event_type::DAEMON_STOPPING);
+        }
         if let Some(c) = &self.cluster {
             c.swim.shutdown().await;
             if let Some(raft) = &c.raft {
@@ -672,6 +703,40 @@ impl Node {
         }
         // Dropping the handles closes the SQLite connections.
         drop(self.lifecycle_tx);
+    }
+}
+
+/// Returns true for the path that first starts shutdown. The winner records the terminal
+/// event, so a fatal Raft error followed by task cleanup doesn't record a second event.
+fn request_node_shutdown(shutdown: &tokio::sync::watch::Sender<bool>) -> bool {
+    shutdown.send_if_modified(|stopping| {
+        if *stopping {
+            return false;
+        }
+        *stopping = true;
+        true
+    })
+}
+
+fn record_daemon_lifecycle(local: &local::LocalHandle, event_type: &str) {
+    let machine = local
+        .get(cluster::keys::MACHINE_ID)
+        .ok()
+        .flatten()
+        .and_then(|bytes| String::from_utf8(bytes).ok())
+        .and_then(|id| id.parse::<types::MachineId>().ok())
+        .map(|id| id.to_string());
+    let log = events::EventLog {
+        raft: None,
+        state: None,
+        local: local.clone(),
+    };
+    if let Err(e) = log.append_local(event_type, serde_json::json!({"machine": machine})) {
+        tracing::warn!(
+            event_type,
+            code = e.code.as_str(),
+            "could not record daemon lifecycle"
+        );
     }
 }
 

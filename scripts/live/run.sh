@@ -9,6 +9,7 @@
 # reported FAIL without running; independent steps still run. Diagnostics: target/live/live.log.
 #
 #   scripts/live/run.sh               build nca (unless NCA_BIN is set) and run steps 1-9 and P4
+#   scripts/live/run.sh --provision   build, start and enroll the three machines only
 #   scripts/live/run.sh --con006              only setup, join and the 100-round blueprint CLI check
 #   scripts/live/run.sh --con006-preflight    preflight under the isolated CON-006 names
 #   scripts/live/run.sh --sdk-provision       isolate the SDK review cluster and run its driver
@@ -449,6 +450,11 @@ step_con006() {
 # ── main ───────────────────────────────────────────────────────────────────────────────────
 
 run_step 0 setup "" step_setup
+if [ "$MODE" = --provision ]; then
+	run_step 1 init-and-join 0 step1
+	exit "$FAILED"
+fi
+
 if [ "$MODE" = --preflight ] || [ "$MODE" = --con006-preflight ]; then
 	run_step pre preflight 0 step_preflight
 	exit "$FAILED"
