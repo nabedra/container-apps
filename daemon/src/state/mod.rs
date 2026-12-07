@@ -192,11 +192,48 @@ impl StateStore {
 
     /// Apply committed entries using their original Raft positions.
     pub fn apply_raft_entries(&self, entries: &[RaftApplyEntry]) -> Result<Vec<Response>> {
-        self.apply_batch(
-            entries
-                .iter()
-                .map(|entry| (entry.idx, entry.term, entry.membership_idx, &entry.entry)),
-        )
+        if entries.len() < 2 {
+            return self.apply_batch(
+                entries
+                    .iter()
+                    .map(|entry| (entry.idx, entry.term, entry.membership_idx, &entry.entry)),
+            );
+        }
+        let mut responses = Vec::with_capacity(entries.len());
+        {
+            let mut conn = lock(&self.conn)?;
+            let tx = conn.transaction()?;
+            let mut activates_roles = false;
+            for entry in entries {
+                let response = apply_under_transaction(
+                    &tx,
+                    entry.idx,
+                    entry.term,
+                    entry.membership_idx,
+                    Some(&entry.entry),
+                    &[],
+                )?;
+                activates_roles |= !self.scoped_roles_active()
+                    && matches!(
+                        &entry.entry.command,
+                        Command::PutToken {
+                            scoped_role: Some(_),
+                            ..
+                        }
+                    )
+                    && response.as_ref().is_some_and(Result::is_ok);
+                responses.push(response.unwrap_or(Ok(Outcome::Ignored)));
+            }
+            // Protocol flags and commit notifications are visible only after all of the
+            // data and the applied index have been durably written together.
+            let scoped_roles = activates_roles && db::scoped_roles_active(&tx)?;
+            tx.commit()?;
+            if scoped_roles {
+                self.scoped_roles.store(true, Ordering::Release);
+            }
+        }
+        self.publish()?;
+        Ok(responses)
     }
 
     fn apply_batch<'a>(
@@ -425,19 +462,32 @@ fn apply_one(
     meta: &[(&str, Vec<u8>)],
 ) -> Result<Option<Response>> {
     let tx = conn.transaction()?;
-    if log_idx <= read_applied(&tx)? && log_idx != 0 {
+    let result = apply_under_transaction(&tx, log_idx, term, membership_idx, entry, meta)?;
+    tx.commit()?;
+    Ok(result)
+}
+
+fn apply_under_transaction(
+    tx: &rusqlite::Transaction<'_>,
+    log_idx: LogIndex,
+    term: u64,
+    membership_idx: Option<LogIndex>,
+    entry: Option<&Entry>,
+    meta: &[(&str, Vec<u8>)],
+) -> Result<Option<Response>> {
+    if log_idx <= read_applied(tx)? && log_idx != 0 {
         return Ok(None);
     }
     let response = match entry {
         Some(e) => Some(apply_with_raft_position(
-            &tx,
+            tx,
             log_idx,
             term,
             membership_idx,
             e,
         )),
         None => {
-            write_applied(&tx, log_idx)?;
+            write_applied(tx, log_idx)?;
             None
         }
     };
@@ -466,7 +516,6 @@ fn apply_one(
             rusqlite::params![k, v],
         )?;
     }
-    tx.commit()?;
     Ok(response)
 }
 
