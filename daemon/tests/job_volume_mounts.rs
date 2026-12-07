@@ -170,16 +170,20 @@ async fn cor104_job_mount_records_attachment_and_exact_removal() {
                 .nodes
                 .iter()
                 .all(|node| {
-                    node.cluster()
-                        .view
-                        .current()
-                        .is_some_and(|view| view.extra["job_volume_receipts_v1"] == true)
+                    node.cluster().view.current().is_some_and(|view| {
+                        view.extra
+                            .get("job_volume_receipts_v1")
+                            .and_then(Value::as_bool)
+                            == Some(true)
+                    })
                 })
                 .then_some(())
         },
     )
     .await;
-    world.exit_after("fixtures/mounted-job", 0, Duration::from_millis(100));
+    // Let this runtime fixture observe its physical bind in a regular reconciliation pass.
+    // The storage cases below separately retire the attempt before sending any mount receipt.
+    world.exit_after("fixtures/mounted-job", 0, Duration::from_secs(2));
     let job = Job {
         name: JOB.into(),
         image: "fixtures/mounted-job:1".into(),
