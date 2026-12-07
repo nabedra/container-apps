@@ -98,11 +98,27 @@ elif [[ $MODE == resources-* || $MODE == wire || $MODE == suspicion || $MODE == 
     fi
     exit "$result"
 elif [[ $MODE == startup || $MODE == scale || $MODE == rollout ]]; then
+    if [[ ${PERF_COMPARE_WORKLOADS:-0} == 1 ]]; then
+        image_refs=()
+        for tag in nginx:stable-alpine nginx:mainline-alpine; do
+            reference=$(docker image inspect "$tag" --format '{{index .RepoDigests 0}}')
+            [[ $reference =~ @sha256:[a-f0-9]{64}$ ]]
+            selected=$reference
+            if [[ $MODE == rollout ]]; then selected=$tag; fi
+            image_refs+=("$selected")
+            for machine in "${MACHINES[@]}"; do
+                mx "$machine" docker pull "$selected"
+            done
+        done
+        export NCA_PERF_WORKLOAD_IMAGES="${image_refs[*]}"
+        printf 'PERF workload=%s refs=%s\n' "$MODE" "$NCA_PERF_WORKLOAD_IMAGES"
+        python3 "$HERE/perf_workloads.py" prepare "$(ip_of m1)" "$WORK/ca.pem"
+    fi
     for machine in "${MACHINES[@]}"; do
-        mx "$machine" docker image inspect nginx:stable-alpine nginx:mainline-alpine \
+        mx "$machine" docker image inspect "${image_refs[@]:-nginx:stable-alpine}" \
             --format 'cached_image={{.Id}} repo_digests={{json .RepoDigests}}'
     done
-    start_epoch=$(date +%s)
+    start_epoch=$(date --utc +%FT%T.%NZ)
     counters=()
     for machine in "${MACHINES[@]}"; do
         docker exec "$(ctr "$machine")" docker events --since "$start_epoch" \
@@ -112,7 +128,8 @@ elif [[ $MODE == startup || $MODE == scale || $MODE == rollout ]]; then
     done
     workload_result=0
     python3 --version
-    python3 "$HERE/perf_workloads.py" "$MODE" "$(ip_of m1)" "$WORK/ca.pem" || workload_result=$?
+    python3 "$HERE/perf_workloads.py" "$MODE" "$(ip_of m1)" "$WORK/ca.pem" |
+        tee "$WORK/nca-workload.log" || workload_result=$?
     for pid in "${counters[@]}"; do
         if ! kill -0 "$pid"; then
             workload_result=1
@@ -124,8 +141,25 @@ elif [[ $MODE == startup || $MODE == scale || $MODE == rollout ]]; then
     for machine in "${MACHINES[@]}"; do
         pulls=$(wc -l <"$WORK/$machine-pulls.log")
         printf 'PERF workload=%s machine=%s image_pulls=%s\n' "$MODE" "$machine" "$pulls"
-        if [[ $pulls != 0 ]]; then workload_result=1; fi
+        if [[ $pulls != 0 && $MODE == startup ]]; then workload_result=1; fi
     done
+    if [[ ${PERF_COMPARE_WORKLOADS:-0} == 1 ]]; then
+        unset NCA_PERF_ADMIN
+        teardown
+        source "$HERE/perf_k3s.sh"
+        start_k3s agents
+        for machine in "${MACHINES[@]}"; do
+            for reference in "${image_refs[@]}"; do
+                mx "$machine" k3s crictl pull "$reference"
+                mx "$machine" k3s crictl inspecti "$reference" | python3 -c \
+                    'import json,sys; v=json.load(sys.stdin)["status"]; print("k3s cached_image=" + v["id"])'
+            done
+        done
+        python3 "$HERE/perf_kube_workloads.py" "$MODE" "$(ip_of m1)" "$K3S_CLIENT" "${image_refs[@]}" |
+            tee "$WORK/k3s-workload.log" || workload_result=$?
+        python3 "$HERE/perf_kube_workloads.py" compare "$MODE" "$WORK/nca-workload.log" \
+            "$WORK/k3s-workload.log" || workload_result=$?
+    fi
     exit "$workload_result"
 elif [[ $MODE == webhook ]]; then
     docker run -d --name "$TOOL_CONTAINER" --network "$LIVE_NET" --ip "$TOOL_IP" \

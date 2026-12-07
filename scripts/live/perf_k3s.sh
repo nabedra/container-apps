@@ -18,12 +18,15 @@ get_k3s() {
 }
 
 k3s_ready() {
+    local shape=$1
     mx m1 k3s kubectl --request-timeout=5s get nodes -o json | python3 -c '
 import json, sys
 nodes = json.load(sys.stdin)["items"]
 assert len(nodes) == 3
 assert all(any(c["type"] == "Ready" and c["status"] == "True" for c in node["status"]["conditions"]) for node in nodes)
-assert all("node-role.kubernetes.io/etcd" in node["metadata"]["labels"] for node in nodes)'
+key = "node-role.kubernetes.io/" + ("etcd" if sys.argv[1] == "etcd" else "control-plane")
+assert sum(key in node["metadata"]["labels"] for node in nodes) == (3 if sys.argv[1] == "etcd" else 1)
+' "$shape"
 }
 
 k3s_diagnostics() {
@@ -49,6 +52,12 @@ for line in sys.stdin:
 }
 
 start_k3s() {
+    local shape=${1:-etcd} mode=server first_flags=() peer_flags=()
+    case "$shape" in
+        etcd) first_flags=(--cluster-init --etcd-expose-metrics); peer_flags=(--etcd-expose-metrics) ;;
+        agents) mode=agent ;;
+        *) return 2 ;;
+    esac
     get_k3s
     # Give the nested containerd/etcd a volume backed by the host filesystem, like Docker.
     # The machine container's overlay root is itself an overlayfs mount.
@@ -64,8 +73,8 @@ start_k3s() {
     done
     mx m1 k3s --version
     mx m1 systemd-run --unit=k3s-perf /usr/local/bin/k3s server \
-        --cluster-init --etcd-expose-metrics --tls-san "$(ip_of m1)"
-    if ! wait_until 150 "first embedded etcd server is ready" \
+        "${first_flags[@]}" --tls-san "$(ip_of m1)"
+    if ! wait_until 150 "first k3s server is ready" \
         mx m1 k3s kubectl --request-timeout=5s get --raw=/readyz; then
         k3s_diagnostics m1
         return 1
@@ -74,11 +83,14 @@ start_k3s() {
         mx "$machine" install -m 0600 /dev/null /run/k3s-perf-token
         mx m1 cat /var/lib/rancher/k3s/server/token |
             mx "$machine" tee /run/k3s-perf-token >/dev/null
-        mx "$machine" systemd-run --unit=k3s-perf /usr/local/bin/k3s server \
+        if [[ $mode == server ]]; then
+            peer_flags=(--etcd-expose-metrics --tls-san "$(ip_of "$machine")")
+        fi
+        mx "$machine" systemd-run --unit=k3s-perf /usr/local/bin/k3s "$mode" \
             --server "https://$(ip_of m1):6443" --token-file /run/k3s-perf-token \
-            --etcd-expose-metrics --tls-san "$(ip_of "$machine")"
+            "${peer_flags[@]}"
     done
-    if ! wait_until 240 "three ready etcd servers" k3s_ready; then
+    if ! wait_until 240 "three ready k3s nodes ($shape)" k3s_ready "$shape"; then
         for machine in "${MACHINES[@]}"; do k3s_diagnostics "$machine"; done
         return 1
     fi

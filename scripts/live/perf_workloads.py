@@ -14,7 +14,7 @@ from contextlib import closing
 from bench import pct
 
 
-IMAGES = ("nginx:stable-alpine", "nginx:mainline-alpine")
+IMAGES = tuple(os.environ.get("NCA_PERF_WORKLOAD_IMAGES", "nginx:stable-alpine nginx:mainline-alpine").split())
 READY = ("Ready", "Running")
 PORT = 7400
 
@@ -72,7 +72,7 @@ class Daemon:
     def instances(self, name):
         return self.request("GET", self.path(name) + "/instances")["items"]
 
-    def apply(self, name, replicas, image, readiness):
+    def apply(self, name, replicas, image, readiness, distinct=False):
         pod = {"name": "web", "image": image, "replicas": replicas}
         if readiness:
             pod.update({
@@ -81,12 +81,15 @@ class Daemon:
                 "readiness": {"type": "http", "path": "/", "port": 80, "interval": "1s"},
             })
         self.request("PUT", "/v1/blueprint", {
-            "apps": [{"name": name, "placement": {"strategy": "spread"}, "pods": [pod]}],
+            "apps": [{"name": name, "placement": {"strategy": "spread", "distinct_machines": distinct},
+                      "pods": [pod]}],
         })
         return time.monotonic()
 
     def scale(self, name, replicas):
-        self.request("POST", self.path(name) + ":scale", {"replicas": replicas})
+        subprocess.run(["docker", "exec", f"{os.environ['LIVE_PREFIX']}-m1", "nca", "--json",
+                        "pod", "scale", f"{name}/web", "--replicas", str(replicas)],
+                       capture_output=True, check=True, timeout=30)
         return time.monotonic()
 
     def delete(self, name):
@@ -105,6 +108,18 @@ class Daemon:
                 if workload.startswith(name + "/web/"):
                     containers[identifier] = (machine, workload)
         return containers
+
+    def cached(self, *images):
+        for machine in ("m1", "m2", "m3"):
+            subprocess.run(["docker", "exec", f"{os.environ['LIVE_PREFIX']}-{machine}", "docker",
+                            "image", "inspect", *images], check=True, capture_output=True, timeout=5)
+
+    def scale_capacity(self):
+        rows = self.request("GET", "/v1/machines")["items"]
+        assert len(rows) == 3 and all(
+            row["joined"] and row["reachable"] and row["available"]["cpu_milli"] >= 25 * 50
+            and row["available"]["memory_bytes"] >= 25 * 32 * 1024 * 1024 for row in rows
+        )
 
     def wait_ready(self, name, n, sent_at, response_at, generation=None, skip_ordinal_zero=False):
         observed = {}
@@ -152,6 +167,7 @@ def cached_starts(driver):
     for run in range(75):
         name = f"cached-{run}"
         assert not driver.runtime(name)
+        driver.cached(IMAGES[0])
         sent = time.monotonic()
         answered = driver.apply(name, 3, IMAGES[0], False)
         latencies = driver.wait_ready(name, 3, sent, answered)
@@ -173,6 +189,8 @@ def scale(driver):
     results = []
     for run in range(8):
         wait_for(lambda: ready(driver, name, 1) and len(driver.runtime(name)) == 1, "one Ready replica")
+        driver.cached(IMAGES[0])
+        driver.scale_capacity()
         sent = time.monotonic()
         answered = driver.scale(name, 50)
         elapsed = driver.wait_ready(name, 49, sent, answered, skip_ordinal_zero=True)[-1]
@@ -193,6 +211,7 @@ def rollout(driver):
     results = []
     for run in range(8):
         previous = wait_for(lambda: ready(driver, name, 6), "six previous Ready replicas")
+        driver.cached(*IMAGES)
         generation = previous[0]["generation"]
         assert all(instance["generation"] == generation for instance in previous)
         old_ids = set(driver.runtime(name))
@@ -217,12 +236,23 @@ def rollout(driver):
 
 def main():
     workload, host, ca = sys.argv[1:]
-    actions = {"startup": cached_starts, "scale": scale, "rollout": rollout}
+    actions = {"startup": cached_starts, "scale": scale, "rollout": rollout, "prepare": prewarm}
     driver = Daemon(host, ca)
     try:
         actions[workload](driver)
     finally:
         driver.close()
+
+
+def prewarm(driver):
+    for i, image in enumerate(IMAGES):
+        name = f"warm-cache-{i}"
+        sent = time.monotonic()
+        answered = driver.apply(name, 3, image, False, distinct=True)
+        driver.wait_ready(name, 3, sent, answered)
+        assert {loc for loc, _ in driver.runtime(name).values()} == {"m1", "m2", "m3"}
+        driver.delete(name)
+        wait_for(lambda: not driver.runtime(name), "warm-cache containers removed")
 
 
 if __name__ == "__main__":

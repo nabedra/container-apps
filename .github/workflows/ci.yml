@@ -27,6 +27,7 @@ on:
           - review-daemon-performance
           - review-daemon-perf-compare
           - review-daemon-perf-workloads
+          - review-daemon-perf-lifecycle-compare
           - review-daemon-perf-ops
           - review-daemon-perf-network
           - review-daemon-perf-backup
@@ -244,6 +245,12 @@ jobs:
     uses: ./.github/workflows/review-daemon-ops.yml
     with:
       wave: perf-workloads
+
+  review-daemon-perf-lifecycle-compare:
+    if: inputs.suite == 'review-daemon-perf-lifecycle-compare'
+    uses: ./.github/workflows/review-daemon-ops.yml
+    with:
+      wave: perf-lifecycle-compare
 
   review-daemon-perf-ops:
     if: inputs.suite == 'review-daemon-perf-ops'
