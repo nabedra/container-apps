@@ -11,10 +11,9 @@
 //!
 //! # The protocol as implemented
 //!
-//! - **Probing.** A member starts one probe per period. Ordinary probes walk a shuffled
-//!   round-robin order. Alive and dead members are probed, so a healed partition reconnects.
-//!   Ordinary probes share the slot with suspicion rechecks and verification of newer live
-//!   evidence. Rotating preferences give each ready class a turn. With no ack
+//! - **Probing.** Once per period a member pings the next member of a shuffled round-robin
+//!   order (SWIM's bounded-detection variant). Alive and dead members are probed, so a healed
+//!   partition reconnects; suspected members are re-probed separately (below). With no ack
 //!   after `probe_timeout_ms` it asks `indirect_probes` random alive members to ping it
 //!   (`PingReq`); the direct ping is not re-sent and its ack still counts, so a probe costs at
 //!   most `2 + 4k` messages in all, SWIM's own worst case. An ack from any path counts.
@@ -23,18 +22,16 @@
 //! - **Suspicion is local.** A probe without an ack when it closes makes the target
 //!   `suspect` here only; suspicion is never gossiped (at 20 % loss gossiped suspicions and
 //!   their refutations would swamp the piggyback budget). The suspector re-probes the member
-//!   through the shared probe slot, carrying the claim "you are suspect at incarnation
+//!   once per period, direct and indirect, carrying the claim "you are suspect at incarnation
 //!   i"; the member refutes by raising its incarnation and acking, and any ack clears the
-//!   suspicion. After `suspicion_periods` periods without one, two completed failed rechecks
-//!   of the same suspicion are required to declare `dead`. A member that has heard
+//!   suspicion. After `suspicion_periods` periods without one, and at least one failed
+//!   re-probe, the member is declared `dead` and that is gossiped. A member that has heard
 //!   nothing at all for a whole suspicion window holds its suspicions instead of declaring (it
 //!   is the isolated one), and re-probes them before declaring once it hears from others.
 //! - **Incarnations.** `alive` at a higher incarnation overrides anything (a refuted death, a
 //!   rejoin after leave); `dead` and `left` at an equal or higher incarnation override `alive`.
 //!   A member that hears it is suspect, dead or left at its own incarnation or above refutes
 //!   with that incarnation plus one; dead and left refutations are gossiped.
-//!   An older death can queue one verification for the newer locally known incarnation.
-//!   Only a fresh failed probe can turn that verification into a suspicion.
 //! - **Dissemination.** Every message piggybacks at most `piggyback` updates (capped at
 //!   [`MAX_PIGGYBACK`]), least-sent first, each retransmitted at most
 //!   `3 * ceil(log2(n + 1))` times; the queue is capped at [`QUEUE_CAP`]. A message to a member
@@ -46,7 +43,7 @@
 //!   first page that brings no member this node did not know (a member that already holds the
 //!   view's hints stops after one page instead of walking the whole list).
 //! - **Bounded cost.** Per period a member starts at most `(1 + k)` messages for its probe,
-//!   `SYNC_PAGES_PER_PERIOD` sync requests and
+//!   `SUSPECT_PROBES * (1 + k)` for re-probes, `SYNC_PAGES_PER_PERIOD` sync requests and
 //!   [`REPLY_BUDGET`] replies (acks, relayed pings and acks, sync pages), with
 //!   `k = min(indirect_probes, MAX_INDIRECT)`; [`Swim::message_bound`] returns that number.
 //!   None of it depends on cluster size. Join and leave add a one-off burst bounded by
@@ -54,7 +51,7 @@
 
 use crate::types::*;
 use crate::{Error, Result};
-use std::collections::{BTreeMap, HashMap, VecDeque};
+use std::collections::{BTreeMap, HashMap};
 use std::net::SocketAddr;
 use std::ops::Bound;
 use std::sync::Arc;
@@ -71,8 +68,8 @@ pub const MAX_PAYLOAD: usize = MAX_PACKET - TAG_LEN;
 pub const MAX_PIGGYBACK: usize = 32;
 /// Upper bound on indirect probes per failed probe.
 pub const MAX_INDIRECT: usize = 16;
-/// Maximum suspicion rechecks using the shared probe slot per period.
-pub const SUSPECT_PROBES: usize = 1;
+/// Suspected members re-probed per period.
+pub const SUSPECT_PROBES: usize = 2;
 /// Replies sent per period at most; requests beyond it are dropped.
 pub const REPLY_BUDGET: usize = 48;
 /// Relayed probes in flight at most.
@@ -87,8 +84,6 @@ pub const SYNC_PAGES_PER_PERIOD: u32 = 4;
 pub const SYNC_PAGE_MAX: usize = 64;
 /// Members tracked at most; further unknown members are ignored.
 pub const MAX_MEMBERS: usize = 65_536;
-const MAX_VERIFICATIONS: usize = 256;
-const FAILED_RECHECKS_REQUIRED: u32 = 2;
 const SYNC_STALL_PERIODS: u64 = 3;
 const RETRANSMIT_MULT: u32 = 3;
 /// Periods a probe (and a relayed probe) waits for its ack before it counts as failed. The
@@ -238,16 +233,12 @@ enum ProbeKind {
     Regular,
     /// Re-probe of a suspect: an ack clears the suspicion, failure lets the timer run.
     Suspect,
-    /// Validate newer live evidence after an older death advisory.
-    Verify,
 }
 
 struct Probe {
     seq: u64,
     target: MachineId,
     addr: SocketAddr,
-    incarnation: u64,
-    suspicion_started: Option<u64>,
     sent_at: u64,
     /// Indirect probes were sent (once, at the probe timeout).
     indirect: bool,
@@ -256,7 +247,6 @@ struct Probe {
 }
 
 struct Suspicion {
-    started: u64,
     deadline: u64,
     last_probe: u64,
     /// Re-probes that failed while this node was hearing from others.
@@ -306,9 +296,6 @@ pub struct Swim {
     order: Vec<MachineId>,
     cursor: usize,
     suspects: BTreeMap<MachineId, Suspicion>,
-    probe_turn: usize,
-    verify: VecDeque<(MachineId, u64)>,
-    verified_incarnations: HashMap<MachineId, u64>,
     probes: Vec<Probe>,
     relays: HashMap<u64, Relay>,
     queue: Vec<Broadcast>,
@@ -336,9 +323,6 @@ impl Swim {
             order: Vec::new(),
             cursor: 0,
             suspects: BTreeMap::new(),
-            probe_turn: 0,
-            verify: VecDeque::new(),
-            verified_incarnations: HashMap::new(),
             probes: Vec::new(),
             relays: HashMap::new(),
             queue: Vec::new(),
@@ -402,7 +386,7 @@ impl Swim {
     /// bursts aside. Independent of cluster size.
     pub fn message_bound(&self) -> usize {
         let k = self.cfg.indirect_probes.min(MAX_INDIRECT);
-        1 + k + SYNC_PAGES_PER_PERIOD as usize + REPLY_BUDGET
+        (1 + SUSPECT_PROBES) * (1 + k) + SYNC_PAGES_PER_PERIOD as usize + REPLY_BUDGET
     }
 
     fn probe_life_ms(&self) -> u64 {
@@ -441,14 +425,6 @@ impl Swim {
         let timeout = self.cfg.probe_timeout_ms;
         let mut due = Vec::new();
         for p in self.probes.iter_mut() {
-            if p.kind == ProbeKind::Verify
-                && !self.members.get(&p.target).is_some_and(|m| {
-                    m.liveness == Liveness::Alive && m.incarnation == p.incarnation
-                })
-            {
-                p.acked = true;
-                continue;
-            }
             if !p.acked && !p.indirect && now >= p.sent_at.saturating_add(timeout) {
                 p.indirect = true;
                 due.push((p.seq, p.target));
@@ -500,11 +476,12 @@ impl Swim {
         }
         let window = self.suspicion_ms();
         // An isolated member hears nobody: it holds its suspicions rather than declaring
-        // everyone dead. Two independent rechecks must fail while we hear other peers.
+        // everyone dead. A suspect is declared only after at least one of our re-probes failed
+        // while we were hearing from others, so a member back from isolation re-checks first.
         let healthy = self.healthy(now);
         for id in expired {
             let failed = self.suspects.get(&id).map_or(0, |s| s.failed);
-            if healthy && failed >= FAILED_RECHECKS_REQUIRED {
+            if healthy && failed > 0 {
                 self.suspects.remove(&id);
                 if let Some(m) = self.members.get_mut(&id) {
                     if m.liveness == Liveness::Suspect {
@@ -548,24 +525,9 @@ impl Swim {
             }
             match p.kind {
                 ProbeKind::Regular => self.suspect(now, p.target, out),
-                ProbeKind::Verify => {
-                    if self.members.get(&p.target).is_some_and(|m| {
-                        m.liveness == Liveness::Alive && m.incarnation == p.incarnation
-                    }) {
-                        self.suspect(now, p.target, out);
-                    }
-                }
                 ProbeKind::Suspect => {
-                    if healthy
-                        && self.members.get(&p.target).is_some_and(|m| {
-                            m.liveness == Liveness::Suspect && m.incarnation == p.incarnation
-                        })
-                    {
-                        if let Some(s) = self
-                            .suspects
-                            .get_mut(&p.target)
-                            .filter(|s| p.suspicion_started == Some(s.started))
-                        {
+                    if let Some(s) = self.suspects.get_mut(&p.target) {
+                        if healthy {
                             s.failed = s.failed.saturating_add(1);
                         }
                     }
@@ -577,84 +539,29 @@ impl Swim {
         if self.me.liveness == Liveness::Left {
             return;
         }
-        self.start_period_probe(now, out);
+        let probes = 1;
         #[cfg(feature = "integration-faults")]
-        for _ in 0..self.fixture.extra_regular_probes {
+        let probes = probes + self.fixture.extra_regular_probes;
+        for _ in 0..probes {
             if let Some(target) = self.next_target() {
                 self.start_probe(now, target, ProbeKind::Regular, out);
             }
         }
-        self.sync_period(now, out);
-    }
-
-    fn start_period_probe(&mut self, now: u64, out: &mut Vec<Output>) {
-        use ProbeKind::{Regular, Suspect, Verify};
-        let order = match self.probe_turn {
-            0 => [Regular, Suspect, Verify],
-            1 => [Suspect, Verify, Regular],
-            _ => [Verify, Suspect, Regular],
-        };
-        self.probe_turn = (self.probe_turn + 1) % order.len();
-        for kind in order {
-            let target = match kind {
-                Regular => self.next_target(),
-                Suspect => {
-                    let probes = &self.probes;
-                    self.suspects
-                        .iter_mut()
-                        .filter(|(id, s)| {
-                            !probes.iter().any(|probe| {
-                                probe.kind == ProbeKind::Suspect
-                                    && probe.target == **id
-                                    && probe.suspicion_started == Some(s.started)
-                                    && !probe.acked
-                            })
-                        })
-                        .min_by_key(|(id, s)| (s.last_probe, **id))
-                        .map(|(id, s)| {
-                            s.last_probe = now;
-                            *id
-                        })
+        if !self.suspects.is_empty() {
+            let mut picks: Vec<(u64, MachineId)> = self
+                .suspects
+                .iter()
+                .map(|(id, s)| (s.last_probe, *id))
+                .collect();
+            picks.sort_unstable();
+            for (_, id) in picks.into_iter().take(SUSPECT_PROBES) {
+                if let Some(s) = self.suspects.get_mut(&id) {
+                    s.last_probe = now;
                 }
-                Verify => self.next_verification(),
-            };
-            if let Some(target) = target {
-                self.start_probe(now, target, kind, out);
-                return;
+                self.start_probe(now, id, ProbeKind::Suspect, out);
             }
         }
-    }
-
-    fn request_verification(&mut self, target: MachineId, incarnation: u64) {
-        if self.verified_incarnations.get(&target) == Some(&incarnation)
-            || self.verify.len() >= MAX_VERIFICATIONS
-        {
-            return;
-        }
-        self.verified_incarnations.insert(target, incarnation);
-        if !self.has_pending_probe(target, incarnation) {
-            self.verify.push_back((target, incarnation));
-        }
-    }
-
-    fn next_verification(&mut self) -> Option<MachineId> {
-        while let Some((id, incarnation)) = self.verify.pop_front() {
-            if self
-                .members
-                .get(&id)
-                .is_some_and(|m| m.liveness == Liveness::Alive && m.incarnation == incarnation)
-                && !self.has_pending_probe(id, incarnation)
-            {
-                return Some(id);
-            }
-        }
-        None
-    }
-
-    fn has_pending_probe(&self, id: MachineId, incarnation: u64) -> bool {
-        self.probes
-            .iter()
-            .any(|p| p.target == id && p.incarnation == incarnation && !p.acked)
+        self.sync_period(now, out);
     }
 
     fn suspect(&mut self, now: u64, id: MachineId, out: &mut Vec<Output>) {
@@ -672,7 +579,6 @@ impl Swim {
         self.suspects.insert(
             id,
             Suspicion {
-                started: now,
                 deadline,
                 last_probe: 0,
                 failed: 0,
@@ -695,22 +601,14 @@ impl Swim {
     }
 
     fn start_probe(&mut self, now: u64, target: MachineId, kind: ProbeKind, out: &mut Vec<Output>) {
-        let Some((addr, incarnation)) = self.members.get(&target).map(|m| (m.addr, m.incarnation))
-        else {
+        let Some(addr) = self.members.get(&target).map(|m| m.addr) else {
             return;
         };
         let seq = self.next_seq();
-        let suspicion_started = if kind == ProbeKind::Suspect {
-            self.suspects.get(&target).map(|s| s.started)
-        } else {
-            None
-        };
         self.probes.push(Probe {
             seq,
             target,
             addr,
-            incarnation,
-            suspicion_started,
             sent_at: now,
             indirect: false,
             acked: false,
@@ -963,13 +861,6 @@ impl Swim {
             // carries nothing to act on.
             Liveness::Suspect => {}
             Liveness::Dead | Liveness::Left => {
-                if m.liveness == Liveness::Dead
-                    && m.incarnation < inc
-                    && liveness == Liveness::Alive
-                {
-                    self.request_verification(m.id, inc);
-                    return;
-                }
                 let newer = m.incarnation > inc;
                 let overrides = m.incarnation >= inc
                     && match m.liveness {
