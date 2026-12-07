@@ -1,0 +1,34 @@
+{"step": "immediate_run", "run": {"id": "54f71e07-1ebe-4eb1-895b-d4a729c1089c", "job": "sleeper", "state": "pending"}, "t": 0.28}
+{"step": "precondition", "states": {"54f71e07-1ebe-4eb1-895b-d4a729c1089c": "running", "cron-ca5c79911606d56b7861813171f80c54": "running"}, "containers": [["m1", "3e653351dd07", "edel/slowcron.cron-ca5c79911606d56b7861813171f80c54/1", "running"], ["m1", "37cd93562ab8", "edel/sleeper.54f71e07-1ebe-4eb1-895b-d4a729c1089c/1", "running"]], "t": 41.26}
+{"step": "delete", "rc": 0, "out": "{\n  \"revision\": 2,\n  \"type\": \"revision\"\n}\n", "err": "", "seconds": 0.076, "t": 41.34}
+{"step": "poll", "since_delete": 0.2, "containers": [["m1", "edel/slowcron.cron-ca5c79911606d56b7861813171f80c54/1", "running"], ["m1", "edel/sleeper.54f71e07-1ebe-4eb1-895b-d4a729c1089c/1", "running"]], "t": 41.57}
+{"step": "poll", "since_delete": 5.5, "containers": [["m1", "edel/slowcron.cron-ca5c79911606d56b7861813171f80c54/1", "running"], ["m1", "edel/sleeper.54f71e07-1ebe-4eb1-895b-d4a729c1089c/1", "running"]], "t": 46.8}
+{"step": "poll", "since_delete": 10.7, "containers": [["m1", "edel/slowcron.cron-ca5c79911606d56b7861813171f80c54/1", "running"], ["m1", "edel/sleeper.54f71e07-1ebe-4eb1-895b-d4a729c1089c/1", "running"]], "t": 52.05}
+{"step": "poll", "since_delete": 16.0, "containers": [["m1", "edel/slowcron.cron-ca5c79911606d56b7861813171f80c54/1", "running"], ["m1", "edel/sleeper.54f71e07-1ebe-4eb1-895b-d4a729c1089c/1", "running"]], "t": 57.29}
+{"step": "poll", "since_delete": 21.2, "containers": [["m1", "edel/slowcron.cron-ca5c79911606d56b7861813171f80c54/1", "running"], ["m1", "edel/sleeper.54f71e07-1ebe-4eb1-895b-d4a729c1089c/1", "running"]], "t": 62.51}
+{"step": "poll", "since_delete": 26.4, "containers": [["m1", "edel/slowcron.cron-ca5c79911606d56b7861813171f80c54/1", "running"], ["m1", "edel/sleeper.54f71e07-1ebe-4eb1-895b-d4a729c1089c/1", "running"]], "t": 67.71}
+{"step": "poll", "since_delete": 31.6, "containers": [["m1", "edel/slowcron.cron-ca5c79911606d56b7861813171f80c54/1", "running"], ["m1", "edel/sleeper.54f71e07-1ebe-4eb1-895b-d4a729c1089c/1", "running"]], "t": 72.93}
+{"step": "poll", "since_delete": 36.8, "containers": [["m1", "edel/slowcron.cron-ca5c79911606d56b7861813171f80c54/1", "running"], ["m1", "edel/sleeper.54f71e07-1ebe-4eb1-895b-d4a729c1089c/1", "running"]], "t": 78.18}
+{"step": "poll", "since_delete": 42.1, "containers": [["m1", "edel/slowcron.cron-ca5c79911606d56b7861813171f80c54/1", "running"], ["m1", "edel/sleeper.54f71e07-1ebe-4eb1-895b-d4a729c1089c/1", "running"]], "t": 83.4}
+{"step": "poll", "since_delete": 47.3, "containers": [["m1", "edel/slowcron.cron-ca5c79911606d56b7861813171f80c54/1", "running"], ["m1", "edel/sleeper.54f71e07-1ebe-4eb1-895b-d4a729c1089c/1", "running"]], "t": 88.61}
+{"step": "poll", "since_delete": 52.5, "containers": [["m1", "edel/slowcron.cron-ca5c79911606d56b7861813171f80c54/1", "running"], ["m1", "edel/sleeper.54f71e07-1ebe-4eb1-895b-d4a729c1089c/1", "running"]], "t": 93.84}
+{"step": "poll", "since_delete": 57.7, "containers": [["m1", "edel/slowcron.cron-ca5c79911606d56b7861813171f80c54/1", "running"], ["m1", "edel/sleeper.54f71e07-1ebe-4eb1-895b-d4a729c1089c/1", "running"]], "t": 99.07}
+{"step": "poll", "since_delete": 63.0, "containers": [["m1", "edel/slowcron.cron-ca5c79911606d56b7861813171f80c54/1", "running"]], "t": 104.32}
+{"step": "poll", "since_delete": 68.2, "containers": [["m1", "edel/slowcron.cron-ca5c79911606d56b7861813171f80c54/1", "running"]], "t": 109.55}
+{"step": "poll", "since_delete": 73.4, "containers": [["m1", "edel/slowcron.cron-ca5c79911606d56b7861813171f80c54/1", "running"]], "t": 114.76}
+{"step": "poll", "since_delete": 78.7, "containers": [["m1", "edel/slowcron.cron-ca5c79911606d56b7861813171f80c54/1", "running"]], "t": 119.99}
+{"step": "poll", "since_delete": 83.9, "containers": [["m1", "edel/slowcron.cron-ca5c79911606d56b7861813171f80c54/1", "running"]], "t": 125.25}
+{"step": "poll", "since_delete": 89.1, "containers": [["m1", "edel/slowcron.cron-ca5c79911606d56b7861813171f80c54/1", "running"]], "t": 130.48}
+{"step": "poll", "since_delete": 94.4, "containers": [["m1", "edel/slowcron.cron-ca5c79911606d56b7861813171f80c54/1", "running"]], "t": 135.71}
+{"step": "poll", "since_delete": 99.6, "containers": [["m1", "edel/slowcron.cron-ca5c79911606d56b7861813171f80c54/1", "running"]], "t": 140.9}
+{"step": "poll", "since_delete": 104.8, "containers": [["m1", "edel/slowcron.cron-ca5c79911606d56b7861813171f80c54/1", "running"]], "t": 146.18}
+{"step": "poll", "since_delete": 110.1, "containers": [["m1", "edel/slowcron.cron-ca5c79911606d56b7861813171f80c54/1", "running"]], "t": 151.42}
+{"step": "poll", "since_delete": 115.3, "containers": [["m1", "edel/slowcron.cron-ca5c79911606d56b7861813171f80c54/1", "running"]], "t": 156.62}
+{"step": "poll", "since_delete": 120.5, "containers": [["m1", "edel/slowcron.cron-ca5c79911606d56b7861813171f80c54/1", "running"]], "t": 161.87}
+{"step": "poll", "since_delete": 125.8, "containers": [], "t": 167.09}
+{"step": "containers_absent_after_s", "value": 125.75080311899364, "t": 167.09}
+{"step": "runs_after_delete", "code": 200, "body": {"items": [{"attempt": 1, "id": "54f71e07-1ebe-4eb1-895b-d4a729c1089c", "job": "sleeper", "state": "cancelled"}, {"attempt": 1, "id": "cron-ca5c79911606d56b7861813171f80c54", "job": "slowcron", "state": "cancelled"}], "next_page_token": null}, "t": 167.17}
+{"step": "job.cancelled_events", "count": 2, "events": [{"app": "edel", "attempt": 1, "final": true, "job": "sleeper", "run": "54f71e07-1ebe-4eb1-895b-d4a729c1089c"}, {"app": "edel", "attempt": 1, "final": true, "job": "slowcron", "run": "cron-ca5c79911606d56b7861813171f80c54"}], "t": 167.22}
+{"step": "job.started_during_window", "before_window": 2, "after_window": 2, "new": 0, "t": 357.36}
+{"step": "containers_at_end", "containers": [], "t": 357.55}
+{"step": "recreated_runs", "code": 200, "body": {"items": [], "next_page_token": null}, "t": 357.73}
