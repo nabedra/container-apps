@@ -1,0 +1,34 @@
+
+running 1 test
+FT036 voters [0, 1, 2] members [3, 4]
+FT036 baseline round=0 node=0 ms=0 role="voter" leader_addr="127.75.2.1:41159" view_age_ms=315 leader="0000000000000001"
+FT036 baseline round=0 node=1 ms=0 role="voter" leader_addr="127.75.2.1:41159" view_age_ms=709 leader="0000000000000001"
+FT036 baseline round=0 node=2 ms=0 role="voter" leader_addr="127.75.2.1:41159" view_age_ms=598 leader="0000000000000001"
+FT036 baseline round=0 node=3 ms=329 role="standby" leader_addr="127.75.2.1:41159" view_age_ms=815 leader="0000000000000001"
+FT036 baseline round=0 node=4 ms=201 role="standby" leader_addr="127.75.2.1:41159" view_age_ms=901 leader="0000000000000001"
+FT036 phase1 round=1 node=0 ms=3001 ERROR unavailable: no leader (request req_3d1acb75770047d4bc8e700799e9e26a)
+FT036 phase1 round=1 node=3 ms=3001 ERROR unavailable: no leader (request req_ef23ab5111a6434984a0d27525bacfa8)
+FT036 phase1 round=1 node=4 ms=3001 ERROR unavailable: no leader (request req_40ca1fbc49674837a4cfb338f581be9f)
+FT036 phase1 round=2 node=0 ms=3001 ERROR unavailable: no leader (request req_759a23ed203244eb86748555d924d940)
+FT036 phase1 round=2 node=3 ms=3001 ERROR unavailable: no leader (request req_f81091480a9844e987ed6ba9684d94a2)
+FT036 phase1 round=2 node=4 ms=3001 ERROR unavailable: no leader (request req_13a4f4acefeb490f8c644819305cd066)
+FT036 phase2 round=1 node=0 ms=48 role="voter" leader_addr="127.75.2.1:41159" view_age_ms=514 leader="0000000000000001"
+FT036 phase2 round=1 node=1 ms=350 role="voter" leader_addr="127.75.2.1:41159" view_age_ms=351 leader="0000000000000001"
+FT036 phase2 round=1 node=2 ms=385 role="voter" leader_addr="127.75.2.1:41159" view_age_ms=736 leader="0000000000000001"
+FT036 phase2 round=1 node=3 ms=3003 ERROR unavailable: connecting to 127.75.2.1:41159: tls handshake eof (request req_beb95194989644159635c53423a97b86)
+FT036 phase2 round=1 node=4 ms=1 role="standby" leader_addr="127.75.2.1:41159" view_age_ms=900 leader="0000000000000001"
+FT036 phase2 round=2 node=0 ms=1 role="voter" leader_addr="127.75.2.1:41159" view_age_ms=277 leader="0000000000000001"
+FT036 phase2 round=2 node=1 ms=1 role="voter" leader_addr="127.75.2.1:41159" view_age_ms=715 leader="0000000000000001"
+FT036 phase2 round=2 node=2 ms=0 role="voter" leader_addr="127.75.2.1:41159" view_age_ms=716 leader="0000000000000001"
+FT036 phase2 round=2 node=3 ms=3002 ERROR unavailable: connecting to 127.75.2.1:41159: tls handshake eof (request req_67b3bf6c70394d0e99a45533544eaac9)
+FT036 phase2 round=2 node=4 ms=1 role="standby" leader_addr="127.75.2.1:41159" view_age_ms=885 leader="0000000000000001"
+test ft036_local_status has been running for over 60 seconds
+FT036 phase2 round=3 node=0 ms=0 role="voter" leader_addr="127.75.2.1:41159" view_age_ms=260 leader="0000000000000001"
+FT036 phase2 round=3 node=1 ms=0 role="voter" leader_addr="127.75.2.1:41159" view_age_ms=695 leader="0000000000000001"
+FT036 phase2 round=3 node=2 ms=0 role="voter" leader_addr="127.75.2.1:41159" view_age_ms=696 leader="0000000000000001"
+FT036 phase2 round=3 node=3 ms=3001 ERROR unavailable: connecting to 127.75.2.1:41159: tls handshake eof (request req_86ee33ada1204ceda429697be2ce84cf)
+FT036 phase2 round=3 node=4 ms=1 role="standby" leader_addr="127.75.2.1:41159" view_age_ms=866 leader="0000000000000001"
+test ft036_local_status ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 6 filtered out; finished in 79.93s
+

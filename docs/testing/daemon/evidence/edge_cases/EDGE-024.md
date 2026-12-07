@@ -19,3 +19,10 @@
 - FAIL, every refusal arm: resize to 50Mi (below the data held) is accepted by both routes in every scope, and a resize to free disk + 1 Gi (462189404160 bytes, free was 461115662336) is accepted by the `PUT` route in every scope and by `:resize` (the implementation compares against the machine's total disk minus reserve, not free space, so the target fits). The volume size changes and the revision advances. Data SHA-256 and container id are unchanged only because nothing shrinks it on disk.
 - The `PUT` route used by the SDK has no fit check at all (only `:resize` calls the new check). Even a resize to 462 GB succeeded there.
 - Valid resizes to 200Mi (`:resize`) and 300Mi (`PUT`) succeed.
+
+### Retest on beta/launch-blockers 71bfb9f (2026-12-07)
+
+- Verdict: PASS
+- Live, pod-scoped and app-scoped volume (100Mi, 60 MiB random data) running, and pod-scoped scaled to 0: `:resize` and the conditional `PUT` to 50Mi (below data held) and to free disk + 1 Gi each answer 409 `conflict` naming the machine and the bytes; size stays 100Mi (300Mi in the scaled-to-0 pass), data SHA-256 and container id unchanged; resizes to 200Mi (`:resize`) and 300Mi (`PUT`) succeed. `nca blueprint plan` and `apply` with a 50Mi size also refuse `conflict`; the size is unchanged. [stage.out](assets/EDGE-024/retest/stage.out), [blueprint path](assets/EDGE-024/retest/blueprint-path.txt), [uptime](assets/EDGE-024/retest/uptime-live.txt).
+- Negative control: the previous build (4978cd6) accepted the below-data size on every route; the first-run evidence above is that control.
+- Not run: app `PUT` route separately (apply and volume PUT cover it).

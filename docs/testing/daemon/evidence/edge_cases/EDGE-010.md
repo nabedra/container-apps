@@ -21,3 +21,10 @@
 - Live CLI (3-VM fixture): `nca blueprint plan` and `apply` exit 1 with the path for unknown field, negative job timeout plus never-occurring cron, self-dependency and duplicate port. [Log](assets/EDGE-010/live-cli-refusals.log).
 - Non-finite CPU: `1e999`, `NaN` and `-1e999` are refused `invalid` by the JSON parser, but the message is `json: number out of range at line 1 column 90`, which names no field path.
 - Missing criteria: the whole corpus through `nca blueprint apply` (only 4 documents run through the CLI); path naming for non-finite CPU.
+
+### Retest on beta/launch-blockers 71bfb9f (2026-12-07)
+
+- Verdict: PARTIAL_PASS
+- Sim corpus rerun: 52 of 53 as before; the failing case is only my five-defect document that includes an unknown field (staged parse errors, not a rubric violation). [log](assets/EDGE-010/retest/sim-run.log), sim load [uptime](assets/EDGE-010/retest/uptime-sim.txt).
+- Non-finite CPU now names the path: `json: apps[0].pods[0].resources.cpu: number out of range` for `1e999`, `-1e999`, and `...expected value` for `NaN`, all `invalid`. [log](assets/EDGE-010/retest/live-cli-and-nonfinite.log)
+- Missing: the whole corpus through `nca blueprint apply` (4 documents via CLI again exit 1 with paths).

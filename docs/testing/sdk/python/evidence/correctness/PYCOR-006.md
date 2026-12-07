@@ -17,3 +17,9 @@
 - An extra 25-document set of offline-checkable kinds (duplicate pod/app/volume/route/job names, missing mount volume, `depends_on` missing / self / cycle, route target missing / undeclared port / duplicate claim, cron missing job, connection ends, duplicate port, requests above limits, bounds): validate() and plan agree on all of them. Three differ: a never-occurring cron, an unknown time zone and an unknown field are accepted by validate() and refused by plan (outside the rule list of the rubric).
 - FAIL: the message does not name the field path for every problem. Unit errors give `invalid volume size unit` or `invalid health interval unit` without any path, and the five-defect document raised only `invalid health interval unit` (1 problem, 0 of 5 paths); the daemon names all 4 it could parse.
 - Missing: the negative control (removing the duplicate-pod check from validate()).
+
+### Retest on beta/launch-blockers 71bfb9f (2026-12-07)
+
+- Verdict: PARTIAL_PASS
+- Live plan route: 60-document corpus 0 disagreements; the 25 extra documents (including unknown field, never-occurring cron, unknown zone) 0 disagreements; 0 socket events during validate(). The five-defect document now raises one error listing all 5 paths (`apps[0].volumes[0].size`, `...readiness.interval`, `...jobs[0].timeout`, `...crons[0].job`, `apps[1].pods[0].resources.cpu`). [rows](assets/PYCOR-006/retest-live-compare.jsonl)
+- Missing: negative control (removing the duplicate-pod check from validate()).

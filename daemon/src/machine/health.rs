@@ -115,6 +115,12 @@ pub async fn probe(
     check: &HealthCheck,
 ) -> ProbeResult {
     let timeout = parse_duration(&check.timeout).unwrap_or(Duration::from_secs(2));
+    let started = tokio::time::Instant::now();
+    let kind = match &check.probe {
+        Probe::Http { .. } => "http",
+        Probe::Tcp { .. } => "tcp",
+        Probe::Exec { .. } => "exec",
+    };
     let ok = match &check.probe {
         Probe::Http { path, port } => {
             let port = port.unwrap_or(80);
@@ -135,6 +141,14 @@ pub async fn probe(
             }
         }
     };
+    tracing::debug!(
+        container = %container,
+        probe = kind,
+        elapsed_ms = started.elapsed().as_millis() as u64,
+        timeout_ms = timeout.as_millis() as u64,
+        ok,
+        "health probe"
+    );
     if ok {
         ProbeResult::Success
     } else {

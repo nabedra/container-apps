@@ -1,0 +1,22 @@
+
+running 1 test
+COR019b leave issued
+test cor019b_leave_with_leader_changes has been running for over 60 seconds
+COR019b t=120.60494129s killing leader node 0
+COR019b t=121.697204958s new leader node 2
+COR019b t=240.180205754s killing leader node 2
+COR019b t=241.313322149s new leader node 0
+COR019b t=360.262834837s killing leader node 0
+COR019b t=361.217437994s new leader node 2
+COR019b t=481.018606896s killing leader node 2
+COR019b t=482.20565403s new leader node 0
+COR019b t=600.964541942s attempt 1 container no longer running on member
+COR019b t=600.964541942s attempt 2 running {"attempt":2,"id":"1be33af2-fdc6-4715-bcbb-00566dae65c6","job":"forever","state":"running"}
+COR019b t=600.964541942s member removed
+COR019b summary leader_kills=4 stop=Some(600.964541942s) second=Some(600.964541942s) removed=Some(600.964541942s)
+2026-12-07T16:49:14.841930Z  WARN nabedra_container_apps::machine::view: this machine was removed from the cluster: removing all nca containers
+2026-12-07T16:49:14.843625Z ERROR nabedra_container_apps: this machine was removed from the cluster; its containers are gone and the daemon stops
+test cor019b_leave_with_leader_changes ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 6 filtered out; finished in 613.60s
+

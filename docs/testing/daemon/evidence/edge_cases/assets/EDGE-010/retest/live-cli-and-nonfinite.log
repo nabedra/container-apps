@@ -1,0 +1,34 @@
+=== EDGE-016 live CLI
+{
+  "name": "livesec",
+  "result": {
+    "type": "done"
+  },
+  "version": 1
+}
+container before: 93e85b3fce0d value: topsecret-value
+secret delete exit=1
+container after restart: bd6539c91fb9 value: topsecret-value
+{
+  "items": [
+    {
+      "name": "livesec",
+      "version": 1
+    }
+  ],
+  "next_page_token": null
+}
+
+=== CLI refusals (plan and apply exit codes + message)
+c1 plan exit=1 :: 
+c1 apply exit=1 :: 
+c2 plan exit=1 :: 
+c2 apply exit=1 :: 
+c3 plan exit=1 :: 
+c3 apply exit=1 :: 
+c4 plan exit=1 :: 
+c4 apply exit=1 :: 
+=== non-finite cpu over the socket
+cpu=1e999: {"error":{"code":"invalid","message":"json: apps[0].pods[0].resources.cpu: number out of range at line 1 column 90","request_id":"req_cec4e3651329450eaa387e0bbdddb3b2"}} HTTP 400 
+cpu=NaN: {"error":{"code":"invalid","message":"json: apps[0].pods[0].resources.cpu: expected value at line 1 column 86","request_id":"req_5974c8c937844ba3a079c7738bd1d412"}} HTTP 400 
+cpu=-1e999: {"error":{"code":"invalid","message":"json: apps[0].pods[0].resources.cpu: number out of range at line 1 column 91","request_id":"req_dd5c5e0afc5d4fe78c214d01434d5669"}} HTTP 400 

@@ -941,6 +941,51 @@ impl RaftHandle {
         }
     }
 
+    /// Hands a custom metric this voter received to every other voter (`POST
+    /// /peer/v1/metric`), so any voter's metrics and whichever voter leads next hold it
+    /// (COR-127). Memory only, never a log entry. Best effort, all voters at once, each
+    /// call bounded: a voter that misses a push has the pusher's next one.
+    pub async fn share_metric(&self, metric: &crate::scaling::CustomMetric) {
+        let Ok(body) = serde_json::to_vec(metric) else {
+            return;
+        };
+        let body = bytes::Bytes::from(body);
+        let me = self.inner.me;
+        let peers: Vec<SocketAddr> = {
+            let m = self.metrics();
+            let mem = m.membership_config.membership();
+            mem.voter_ids()
+                .filter(|id| *id != me)
+                .filter_map(|id| mem.get_node(&id)?.addr.parse().ok())
+                .collect()
+        };
+        let limit = self.inner.cfg.election_timeout_max * 2;
+        let calls = peers.into_iter().map(|addr| {
+            let call = self.inner.network.pool.exchange(
+                addr,
+                hyper::Method::POST,
+                net::METRIC_PATH,
+                &[],
+                body.clone(),
+            );
+            async move {
+                match tokio::time::timeout(limit, call).await {
+                    Ok(Ok((status, _, _))) if status.is_success() => {}
+                    Ok(Ok((status, _, _))) => {
+                        tracing::debug!(voter = %addr, %status, "sharing a custom metric refused");
+                    }
+                    Ok(Err(
+                        net::CallError::NotSent(e)
+                        | net::CallError::Answered(e)
+                        | net::CallError::Lost(e),
+                    )) => tracing::debug!(voter = %addr, "sharing a custom metric failed: {e}"),
+                    Err(_) => tracing::debug!(voter = %addr, "sharing a custom metric timed out"),
+                }
+            }
+        });
+        futures_util::future::join_all(calls).await;
+    }
+
     /// Leader-only: proposes an entry whose `at` the caller (a leader task) already stamped.
     /// Fails `unavailable` if this node is not the leader of `term`.
     pub async fn propose_as_leader(&self, term: u64, entry: Entry) -> Result<Response> {

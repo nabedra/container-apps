@@ -45,6 +45,7 @@ pub fn routes(ctx: ApiContext) -> Router {
         )
         .route("/peer/v1/propose", post(propose))
         .route("/peer/v1/usage", post(usage))
+        .route(crate::raft::net::METRIC_PATH, post(metric))
         .route("/peer/v1/instances/{app}/{pod}/{n}/logs", get(logs))
         .route("/peer/v1/instances/{app}/{pod}/{n}/exec", post(exec))
         .route("/peer/v1/jobs/{app}/{pod}/{n}/logs", get(job_logs))
@@ -788,6 +789,33 @@ async fn usage(
         for (i, u) in usage {
             m.record_usage(i, u, machine);
         }
+    }
+    ok(&serde_json::json!({}))
+}
+
+/// `POST /peer/v1/metric`: a custom metric another voter received (`RaftHandle::share_metric`),
+/// kept in this voter's memory like a push it received itself (COR-127). Only a voter hands
+/// metrics on; a repeated or older push changes nothing.
+async fn metric(
+    State(ctx): State<ApiContext>,
+    me: Option<axum::Extension<PeerMachine>>,
+    body: Bytes,
+) -> ApiResult {
+    let from = caller(me)?;
+    let (cluster, _) = voter(&ctx)?;
+    let raft = cluster
+        .raft
+        .as_ref()
+        .ok_or_else(|| Error::unavailable("this machine is not a voter"))?;
+    if !raft.membership().voters.contains(&from) {
+        return Err(Error::forbidden("only a voter hands custom metrics on").into());
+    }
+    let metric: crate::scaling::CustomMetric = parse_body(&body)?;
+    if !metric.value.is_finite() || metric.name.is_empty() || metric.name.len() > 128 {
+        return Err(Error::invalid("metric needs a name and a finite value").into());
+    }
+    if let Ok(mut m) = ctx.metrics.lock() {
+        m.record_custom(metric);
     }
     ok(&serde_json::json!({}))
 }
