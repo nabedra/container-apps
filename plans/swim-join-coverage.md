@@ -76,3 +76,12 @@ For example, opening, requesting both slots, retrying a lost piece, expiring the
 lease and opening again gives the mutant five requests in one period. The
 normal guard forces a new period before that last open. All baseline actions,
 properties and matched controls remain subject to the same coverage audit.
+
+The final hosted proof at `4fc53dc` passed that audit and all matched controls
+and witnesses. The product candidate is `6db68ce`. It keeps a bounded seed
+snapshot available for retries until idle or hard expiry and drops it on leave
+or shutdown. Certification closes the requester immediately and requires no
+extra close packet. Upgraded and released peers retain the existing authenticated
+JSON fallback when the compact offer is absent or unanswered by a released peer.
+[Passing proof](https://github.com/nabedra/container-apps/actions/runs/47732878730/job/146346127457)
+[Hosted product verification](https://github.com/nabedra/container-apps/actions/runs/47737511714)
