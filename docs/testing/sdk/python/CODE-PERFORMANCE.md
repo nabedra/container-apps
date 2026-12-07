@@ -5,11 +5,11 @@ The review is **not accepted**. All 62 rubric records have individual evidence. 
 | Category | Total | PASS | FAIL | UNVERIFIED |
 |---|---:|---:|---:|---:|
 | Compatibility | 8 | 3 | 1 | 4 |
-| Correctness | 23 | 2 | 1 | 20 |
+| Correctness | 23 | 2 | 0 | 21 |
 | Edge cases | 12 | 4 | 0 | 8 |
 | Fault tolerance | 11 | 0 | 0 | 11 |
 | Security | 8 | 1 | 0 | 7 |
-| Total | 62 | 10 | 2 | 50 |
+| Total | 62 | 10 | 1 | 51 |
 
 - The final typing candidate passed both checkers on the expanded reference client and revealed 20 concrete types. The strict installed-package check still has one mypy overload error in `ConnectionCollection.delete`. Three typing repair rounds are exhausted. [Typing](https://github.com/nabedra/container-apps/actions/runs/47739763591/job/146368127544).
 - The live SDK passed all six deployed curl error equivalence cases, the first-only connect negative, registry authentication, and 15 endpoint-fault cases. The HTTPS matrix checked five leaf types under four SSL process settings on connect, failover and watch reconnect, and detected the hostname-disable mutation. Cell drain evacuated two portable instances and left one constrained instance Pending in 31.45 seconds. One completion event and explicit uncordon recovery were verified. [Live and wire](https://github.com/nabedra/container-apps/actions/runs/47738765590) · [Installed feature checks](https://github.com/nabedra/container-apps/actions/runs/47745241100/job/146386440365).
