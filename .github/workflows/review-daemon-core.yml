@@ -65,6 +65,8 @@ jobs:
           grep -F 'EDGE-008 limit=0' "$baseline_log"
           grep -F 'EDGE-025 accepted max_uses=0' "$baseline_log"
           grep -F 'SEC-032 replay did not preserve the ID' "$baseline_log"
+          grep -F 'EDGE-011 invalid name accepted' "$baseline_log"
+          grep -F 'EDGE-014 accepted oversized blueprint body' "$baseline_log"
       - name: Run core integration tests
         if: success() || failure()
         working-directory: daemon

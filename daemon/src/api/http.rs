@@ -19,7 +19,7 @@ use tokio::io::{AsyncRead, AsyncWrite};
 use tokio::sync::mpsc;
 
 /// Admin request bodies (blueprints included).
-pub const ADMIN_BODY_LIMIT: usize = 8 << 20;
+pub const ADMIN_BODY_LIMIT: usize = 4 << 20;
 /// Raft RPC bodies (snapshots travel here).
 pub const RAFT_BODY_LIMIT: usize = 256 << 20;
 /// Bodies read back from a peer or a webhook receiver.

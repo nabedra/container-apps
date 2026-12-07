@@ -106,13 +106,7 @@ pub(crate) fn run(
             c.execute(
                 "INSERT INTO idempotency (key, token, request_hash, response, created_at)
                  VALUES (?1, ?2, ?3, ?4, ?5)",
-                params![
-                    k.key,
-                    k.token.0,
-                    k.request_hash,
-                    retained,
-                    entry.at
-                ],
+                params![k.key, k.token.0, k.request_hash, retained, entry.at],
             )?;
         }
     }

@@ -17,6 +17,8 @@ use axum::routing::{get, post};
 use std::collections::HashSet;
 use std::sync::{Mutex, OnceLock};
 
+const PEER_BODY_LIMIT: usize = 8 << 20;
+
 /// The verified calling machine, set by [`peer_auth`].
 #[derive(Clone, Copy, Debug)]
 pub struct PeerMachine(pub MachineId);
@@ -40,7 +42,7 @@ pub fn routes(ctx: ApiContext) -> Router {
         .route("/peer/v1/jobs/{app}/{pod}/{n}/logs", get(job_logs))
         .nest_service("/peer/v1/admin", super::admin::routes(ctx.clone()))
         .route_layer(axum::middleware::from_fn_with_state(ctx.clone(), peer_auth))
-        .layer(DefaultBodyLimit::max(http::ADMIN_BODY_LIMIT))
+        .layer(DefaultBodyLimit::max(PEER_BODY_LIMIT))
         .with_state(ctx)
 }
 

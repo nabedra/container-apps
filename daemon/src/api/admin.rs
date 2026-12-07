@@ -189,9 +189,7 @@ static DELAYED_RELAYS: AtomicUsize = AtomicUsize::new(0);
 
 /// Arm the SCA-007 negative control on the current sticky destination for one member.
 #[cfg(feature = "integration-faults")]
-pub fn fixture_delay_voter_relay(
-    voters: &[std::net::SocketAddr],
-) -> std::net::SocketAddr {
+pub fn fixture_delay_voter_relay(voters: &[std::net::SocketAddr]) -> std::net::SocketAddr {
     let target = voters[NEXT_VOTER.load(Ordering::Relaxed) % voters.len()];
     *RELAY_DELAY_TARGET.lock().unwrap() = Some(target);
     DELAYED_RELAYS.store(0, Ordering::Relaxed);
@@ -639,36 +637,57 @@ fn split_action(seg: &str) -> (&str, Option<&str>) {
     }
 }
 
-fn check_dns_name(name: &str) -> crate::Result<()> {
-    let ok = !name.is_empty()
-        && name.len() <= 63
+/// Validate name admission at the API boundary. Replicated application keeps its
+/// original grammar so replay, snapshots and backups retain existing resource names.
+fn check_name(name: &str) -> crate::Result<()> {
+    let ok = name.len() <= 63
+        && name.as_bytes().first().is_some_and(u8::is_ascii_lowercase)
         && name
             .bytes()
             .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-')
-        && !name.starts_with('-')
         && !name.ends_with('-');
     if ok {
         Ok(())
     } else {
         Err(Error::invalid(format!(
-            "bad name {name:?}: lower-case letters, digits and '-', at most 63"
+            "bad name {name:?}: 1–63 lower-case letters, digits and '-', starting with a letter and ending with a letter or digit"
         )))
     }
 }
 
-fn check_name(name: &str) -> crate::Result<()> {
-    let ok = !name.is_empty()
-        && name.len() <= 128
-        && name
-            .bytes()
-            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_' | b'.'));
-    if ok {
-        Ok(())
-    } else {
-        Err(Error::invalid(format!(
-            "bad name {name:?}: letters, digits, '-', '_' and '.', at most 128"
-        )))
+fn check_replica_names(name: &str, replicas: u32) -> crate::Result<()> {
+    if let Some(ordinal) = replicas.checked_sub(1) {
+        let label_bytes = name.len() + 1 + ordinal.to_string().len();
+        if label_bytes > 63 {
+            return Err(Error::invalid(format!(
+                "pod {name:?} with {replicas} replicas exceeds the 63-character DNS label limit"
+            )));
+        }
     }
+    Ok(())
+}
+
+fn check_env_lengths(env: &Env) -> crate::Result<()> {
+    // Linux limits each execve string. The separator and terminating NUL count.
+    const ENTRY_BYTES: usize = 131_072;
+    for (name, value) in env {
+        if name.len() + value.len() + 2 > ENTRY_BYTES {
+            return Err(Error::invalid(format!(
+                "environment entry {name:?} exceeds {ENTRY_BYTES} bytes including separator and terminator"
+            )));
+        }
+    }
+    Ok(())
+}
+
+fn check_pod_spec_bounds(pod: &Pod) -> crate::Result<()> {
+    // Admission also limits names of future ordinals requested by this policy.
+    let replicas = pod
+        .autoscaling
+        .as_ref()
+        .map_or(pod.replicas, |policy| pod.replicas.max(policy.max_replicas));
+    check_replica_names(&pod.name, replicas)?;
+    check_env_lengths(&pod.env)
 }
 
 /// Validates a resource spec and normalises it into the stored form. Returns its name.
@@ -691,11 +710,11 @@ fn validate_spec(
         Ok(())
     }
     macro_rules! typed {
-        ($t:ty, $check:expr, $fix:expr) => {{
+        ($t:ty, $fix:expr) => {{
             let mut s: $t = serde_json::from_value(spec)
                 .map_err(|e| Error::invalid(format!("{} spec: {e}", kind.as_str())))?;
             named(&mut s.name, path_name)?;
-            $check(&s.name)?;
+            check_name(&s.name)?;
             $fix(&mut s)?;
             let name = s.name.clone();
             (name, serde_json::to_value(&s).map_err(Error::internal)?)
@@ -705,24 +724,25 @@ fn validate_spec(
         Ok(())
     }
     let out = match kind {
-        Kind::Cell => typed!(Cell, check_dns_name, none),
-        Kind::App => typed!(App, check_dns_name, |a: &mut App| -> crate::Result<()> {
+        Kind::Cell => typed!(Cell, none),
+        Kind::App => typed!(App, |a: &mut App| -> crate::Result<()> {
+            check_env_lengths(&a.env)?;
             a.stopped = false;
             Ok(())
         }),
-        Kind::Pod => typed!(Pod, check_dns_name, |p: &mut Pod| -> crate::Result<()> {
+        Kind::Pod => typed!(Pod, |p: &mut Pod| -> crate::Result<()> {
             if p.image.trim().is_empty() {
                 return Err(Error::invalid("pod image is required"));
             }
             if p.replicas > 100_000 {
                 return Err(Error::invalid("replicas too large"));
             }
+            check_pod_spec_bounds(p)?;
             p.stopped = false;
             Ok(())
         }),
         Kind::Registry => typed!(
             Registry,
-            check_name,
             |r: &mut Registry| -> crate::Result<()> {
                 if r.url.trim().is_empty() {
                     return Err(Error::invalid("registry url is required"));
@@ -730,21 +750,21 @@ fn validate_spec(
                 Ok(())
             }
         ),
-        Kind::Route => typed!(Route, check_name, |r: &mut Route| -> crate::Result<()> {
+        Kind::Route => typed!(Route, |r: &mut Route| -> crate::Result<()> {
             r.app = None;
             if r.domain.is_empty() || r.target.is_empty() {
                 return Err(Error::invalid("route domain and target are required"));
             }
             Ok(())
         }),
-        Kind::Volume => typed!(Volume, check_name, |v: &mut Volume| -> crate::Result<()> {
+        Kind::Volume => typed!(Volume, |v: &mut Volume| -> crate::Result<()> {
             v.app = None;
             if let Some(s) = &v.size {
                 parse_bytes(s)?;
             }
             Ok(())
         }),
-        Kind::Job => typed!(Job, check_name, |j: &mut Job| -> crate::Result<()> {
+        Kind::Job => typed!(Job, |j: &mut Job| -> crate::Result<()> {
             j.app = None;
             if j.image.trim().is_empty() {
                 return Err(Error::invalid("job image is required"));
@@ -752,9 +772,9 @@ fn validate_spec(
             if let Some(t) = &j.timeout {
                 parse_duration(t)?;
             }
-            Ok(())
+            check_env_lengths(&j.env)
         }),
-        Kind::Cron => typed!(Cron, check_name, |c: &mut Cron| -> crate::Result<()> {
+        Kind::Cron => typed!(Cron, |c: &mut Cron| -> crate::Result<()> {
             c.app = None;
             if c.schedule.trim().is_empty() || c.job.is_empty() {
                 return Err(Error::invalid("cron schedule and job are required"));
@@ -763,11 +783,10 @@ fn validate_spec(
         }),
         Kind::Webhook => typed!(
             Webhook,
-            check_name,
             |w: &mut Webhook| -> crate::Result<()> { check_webhook(w) }
         ),
-        Kind::Autoscaling => typed!(MachineAutoscaling, check_name, none),
-        Kind::Role => typed!(AuthRoleSpec, check_name, none),
+        Kind::Autoscaling => typed!(MachineAutoscaling, none),
+        Kind::Role => typed!(AuthRoleSpec, none),
         Kind::Connection => {
             let mut c: Connection = serde_json::from_value(spec)
                 .map_err(|e| Error::invalid(format!("connection spec: {e}")))?;
@@ -1014,13 +1033,28 @@ fn parse_apply(r: &Req) -> crate::Result<(Blueprint, bool, Option<u64>)> {
 }
 
 fn validate_blueprint(bp: &Blueprint) -> crate::Result<()> {
-    for c in &bp.cells {
-        check_dns_name(&c.name)?;
+    for name in bp
+        .cells
+        .iter()
+        .map(|x| &x.name)
+        .chain(bp.registries.iter().map(|x| &x.name))
+        .chain(bp.routes.iter().map(|x| &x.name))
+        .chain(bp.volumes.iter().map(|x| &x.name))
+        .chain(bp.jobs.iter().map(|x| &x.name))
+        .chain(bp.crons.iter().map(|x| &x.name))
+        .chain(bp.autoscaling.iter().map(|x| &x.name))
+    {
+        check_name(name)?;
+    }
+    for job in &bp.jobs {
+        check_env_lengths(&job.env)?;
     }
     for a in &bp.apps {
-        check_dns_name(&a.name)?;
+        check_name(&a.name)?;
+        check_env_lengths(&a.env)?;
         for p in &a.pods {
-            check_dns_name(&p.name)?;
+            check_name(&p.name)?;
+            check_pod_spec_bounds(p)?;
             if p.image.trim().is_empty() {
                 return Err(Error::invalid(format!(
                     "pod {}/{}: image is required",
@@ -1038,8 +1072,12 @@ fn validate_blueprint(bp: &Blueprint) -> crate::Result<()> {
         {
             check_name(n)?;
         }
+        for job in &a.jobs {
+            check_env_lengths(&job.env)?;
+        }
     }
     for w in &bp.webhooks {
+        check_name(&w.name)?;
         check_webhook(&mut w.clone())?;
     }
     Ok(())
@@ -1075,14 +1113,24 @@ async fn blueprint_put(State(ctx): State<ApiContext>, r: Req) -> ApiResult {
 }
 
 /// Every resource of a blueprint, keyed `(kind, app, name)`, in its stored form.
-fn flatten(bp: &Blueprint) -> BTreeMap<(Kind, String, String), Value> {
+fn flatten(bp: &Blueprint) -> crate::Result<BTreeMap<(Kind, String, String), Value>> {
     let mut m = BTreeMap::new();
     let mut put = |k: Kind, app: &str, name: String, v: Value| {
-        m.insert((k, app.to_string(), name), v);
+        match m.entry((k, app.to_string(), name)) {
+            std::collections::btree_map::Entry::Vacant(slot) => {
+                slot.insert(v);
+                Ok(())
+            }
+            std::collections::btree_map::Entry::Occupied(slot) => Err(Error::invalid(format!(
+                "duplicate {} {:?}",
+                k.as_str(),
+                slot.key().2
+            ))),
+        }
     };
     let val = |x: &dyn erased::Ser| x.value();
     for c in &bp.cells {
-        put(Kind::Cell, "", c.name.clone(), val(c));
+        put(Kind::Cell, "", c.name.clone(), val(c))?;
     }
     for a in &bp.apps {
         let mut bare = a.clone();
@@ -1092,28 +1140,28 @@ fn flatten(bp: &Blueprint) -> BTreeMap<(Kind, String, String), Value> {
         bare.routes.clear();
         bare.jobs.clear();
         bare.crons.clear();
-        put(Kind::App, "", a.name.clone(), val(&bare));
+        put(Kind::App, "", a.name.clone(), val(&bare))?;
         for p in &a.pods {
-            put(Kind::Pod, &a.name, p.name.clone(), val(p));
+            put(Kind::Pod, &a.name, p.name.clone(), val(p))?;
         }
         for x in &a.volumes {
-            put(Kind::Volume, &a.name, x.name.clone(), val(x));
+            put(Kind::Volume, &a.name, x.name.clone(), val(x))?;
         }
         for x in &a.routes {
-            put(Kind::Route, &a.name, x.name.clone(), val(x));
+            put(Kind::Route, &a.name, x.name.clone(), val(x))?;
         }
         for x in &a.jobs {
-            put(Kind::Job, &a.name, x.name.clone(), val(x));
+            put(Kind::Job, &a.name, x.name.clone(), val(x))?;
         }
         for x in &a.crons {
-            put(Kind::Cron, &a.name, x.name.clone(), val(x));
+            put(Kind::Cron, &a.name, x.name.clone(), val(x))?;
         }
         for c in &a.connections {
             let n = c
                 .name
                 .clone()
                 .unwrap_or_else(|| format!("{}->{}", c.source, c.target));
-            put(Kind::Connection, "", n, val(c));
+            put(Kind::Connection, "", n, val(c))?;
         }
     }
     for c in &bp.connections {
@@ -1121,31 +1169,31 @@ fn flatten(bp: &Blueprint) -> BTreeMap<(Kind, String, String), Value> {
             .name
             .clone()
             .unwrap_or_else(|| format!("{}->{}", c.source, c.target));
-        put(Kind::Connection, "", n, val(c));
+        put(Kind::Connection, "", n, val(c))?;
     }
     let app_of = |a: &Option<String>| a.clone().unwrap_or_default();
     for x in &bp.routes {
-        put(Kind::Route, &app_of(&x.app), x.name.clone(), val(x));
+        put(Kind::Route, &app_of(&x.app), x.name.clone(), val(x))?;
     }
     for x in &bp.volumes {
-        put(Kind::Volume, &app_of(&x.app), x.name.clone(), val(x));
+        put(Kind::Volume, &app_of(&x.app), x.name.clone(), val(x))?;
     }
     for x in &bp.jobs {
-        put(Kind::Job, &app_of(&x.app), x.name.clone(), val(x));
+        put(Kind::Job, &app_of(&x.app), x.name.clone(), val(x))?;
     }
     for x in &bp.crons {
-        put(Kind::Cron, &app_of(&x.app), x.name.clone(), val(x));
+        put(Kind::Cron, &app_of(&x.app), x.name.clone(), val(x))?;
     }
     for x in &bp.registries {
-        put(Kind::Registry, "", x.name.clone(), val(x));
+        put(Kind::Registry, "", x.name.clone(), val(x))?;
     }
     for x in &bp.webhooks {
-        put(Kind::Webhook, "", x.name.clone(), val(x));
+        put(Kind::Webhook, "", x.name.clone(), val(x))?;
     }
     for x in &bp.autoscaling {
-        put(Kind::Autoscaling, "", x.name.clone(), val(x));
+        put(Kind::Autoscaling, "", x.name.clone(), val(x))?;
     }
-    m
+    Ok(m)
 }
 
 mod erased {
@@ -1163,8 +1211,8 @@ async fn blueprint_plan(State(ctx): State<ApiContext>, r: Req) -> ApiResult {
     let v = voter(&ctx)?;
     let (bp, prune, _) = parse_apply(&r)?;
     let (rev, current) = v.state.blueprint()?;
-    let old = flatten(&current);
-    let new = flatten(&bp);
+    let old = flatten(&current)?;
+    let new = flatten(&bp)?;
     let mut changes = Vec::new();
     for (k, nv) in &new {
         let name = if k.1.is_empty() {
@@ -1803,6 +1851,7 @@ async fn child_action(
             if b.replicas > 100_000 {
                 return Err(Error::invalid("replicas too large").into());
             }
+            check_replica_names(name, b.replicas)?;
             Command::ScalePod {
                 app,
                 pod: name.to_string(),
@@ -2519,7 +2568,6 @@ async fn tokens_create(State(ctx): State<ApiContext>, r: Req) -> ApiResult {
     match role.as_str() {
         "admin" | "read" | "join" => {}
         custom => {
-            check_name(custom)?;
             if v.state.resource(Kind::Role, None, custom)?.is_none() {
                 return Err(Error::invalid(format!("unknown role {custom:?}")).into());
             }
@@ -2694,6 +2742,7 @@ async fn webhook_put(State(ctx): State<ApiContext>, Path(name): Path<String>, r:
         if w.name != name {
             return Err(Error::invalid("the body and the path name different webhooks").into());
         }
+        check_name(&w.name)?;
         w.scope = WebhookScope::Daemon;
         check_webhook(&mut w)?;
         crate::webhooks::daemon_put(&ctx.local, &w)?;
