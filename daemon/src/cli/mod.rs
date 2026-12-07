@@ -425,21 +425,58 @@ pub async fn status(g: &Global) -> Result<()> {
         )));
     }
     let c = local_client();
-    match get(&c, "/v1/status").await {
+    // FT-036: the machine's own view (role, last known leader, cached view age) comes from
+    // the local daemon alone; the cluster status is bounded so `nca status` answers within
+    // 2 s while the quorum is lost.
+    let local = get(&c, "/v1/local/status").await.ok();
+    let cluster = match tokio::time::timeout(
+        std::time::Duration::from_millis(1500),
+        get(&c, "/v1/status"),
+    )
+    .await
+    {
+        Ok(result) => result,
+        Err(_) => Err(Error::unavailable(
+            "the cluster status did not answer within 1.5 s",
+        )),
+    };
+    if !g.json {
+        println!("daemon   running (unit: {unit})");
+        if let Some(l) = &local {
+            let field = |k: &str| l.get(k).filter(|v| !v.is_null()).map(|v| v.to_string());
+            println!(
+                "role     {}",
+                l.get("role").and_then(Value::as_str).unwrap_or("-")
+            );
+            println!(
+                "leader   {}",
+                field("leader")
+                    .or_else(|| field("leader_addr"))
+                    .unwrap_or_else(|| "-".into())
+            );
+            println!(
+                "view age {}",
+                field("view_age_ms").map_or_else(|| "-".into(), |ms| format!("{ms} ms"))
+            );
+        }
+    }
+    match cluster {
         Ok(v) => {
             if g.json {
-                print_json(&json!({ "daemon": "running", "unit": unit, "cluster": v }));
+                print_json(
+                    &json!({ "daemon": "running", "unit": unit, "local": local, "cluster": v }),
+                );
             } else {
-                println!("daemon   running (unit: {unit})");
                 kv(&v);
             }
         }
         Err(e) => {
             if g.json {
-                print_json(&json!({ "daemon": "running", "unit": unit, "cluster": null,
-                    "error": { "code": e.code, "message": e.message } }));
+                print_json(
+                    &json!({ "daemon": "running", "unit": unit, "local": local, "cluster": null,
+                    "error": { "code": e.code, "message": e.message } }),
+                );
             } else {
-                println!("daemon   running (unit: {unit})");
                 println!("cluster  {e}");
             }
         }
@@ -1793,9 +1830,10 @@ impl ResourceKind {
             ResourceKind::Volumes => &[
                 ("APP", "/app"),
                 ("NAME", "/name"),
-                ("TYPE", "/type"),
-                ("SCOPE", "/scope"),
-                ("SIZE", "/size"),
+                // A list answers resource rows; the volume's fields are under `spec`.
+                ("TYPE", "/spec/type|/type"),
+                ("SCOPE", "/spec/scope|/scope"),
+                ("SIZE", "/spec/size|/size"),
                 ("HOME", "/homes/0/machine"),
             ],
             ResourceKind::Registries => &[("NAME", "/name"), ("URL", "/url")],

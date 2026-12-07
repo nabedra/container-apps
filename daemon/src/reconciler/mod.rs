@@ -85,8 +85,17 @@ pub fn reconcile(snap: &ClusterSnapshot, now: Millis) -> Vec<Command> {
             let needs_release = if !desired || draining {
                 true
             } else if outdated && !stateful {
-                // Surge: the new copy is ready first (AtMostOneSurge is the scheduler's).
-                current.is_some_and(|g| model.ready_at(instance, g))
+                // Surge (WorkloadRollout `RequestStop`): a newer copy is ready first
+                // (AtMostOneSurge is the scheduler's), or this outdated copy is not ready. A
+                // newer generation committed mid-surge (a secret rotation, CON-019) leaves
+                // the surge outdated too: without these, neither copy is ever released, the
+                // instance holds the pod's one surge forever and the rollout stalls.
+                r.status != CommittedStatus::Ready
+                    || rows.iter().any(|q| {
+                        q.generation > r.generation
+                            && q.state == AllocationState::Active
+                            && q.status == CommittedStatus::Ready
+                    })
             } else if outdated {
                 // In place, one at a time: no other ordinal of the pod is in transition.
                 let key = (instance.app.as_str(), instance.pod.as_str());

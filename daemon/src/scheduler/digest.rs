@@ -50,6 +50,11 @@ fn same_registry(a: &str, b: &str) -> bool {
     a.eq_ignore_ascii_case(b) || (HUB.contains(&a) && HUB.contains(&b))
 }
 
+/// Whether pulling `image` uses the registry at `registry_url` (as [`RuntimeResolver`] picks it).
+pub(crate) fn image_uses_registry(image: &str, registry_url: &str) -> bool {
+    same_registry(url_host(registry_url), image_host(image))
+}
+
 /// Pulls through the leader's runtime (Docker in the product, the fake in tests).
 pub struct RuntimeResolver {
     pub rt: Arc<dyn crate::ContainerRuntime>,

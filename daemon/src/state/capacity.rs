@@ -117,8 +117,15 @@ fn is_shortage(c: &Connection, instance: &InstanceId, machines: &[MachineRecord]
     if app.stopped || pod.stopped || instance.ordinal >= pod.replicas {
         return Ok(false);
     }
-    let placement = pod.placement.clone().unwrap_or(app.placement);
+    let placement = pod
+        .placement
+        .clone()
+        .unwrap_or_else(|| app.placement.clone());
     let qty = alloc::resources_quantity(pod.resources.as_ref())?;
+    // RES-008: an instance held back by its app's quota is not a shortage machines could fix.
+    if alloc::check_quota(c, &app, instance, qty).is_err() {
+        return Ok(false);
+    }
     for m in machines.iter().filter(|m| m.eligible()) {
         if alloc::check_fit(c, m, instance, &placement, qty).is_ok() {
             return Ok(false);
@@ -321,9 +328,16 @@ pub(crate) fn apply(ctx: &Ctx<'_>, cmd: &CapacityCommand) -> Response {
         }
         CapacityCommand::Acknowledge { id } => {
             let r = get(ctx.c, id)?.ok_or_else(|| Error::not_found(format!("request {id:?}")))?;
-            // AckIdempotent: only `requested` moves; anything else is unchanged.
-            if r.state != "requested" {
-                return Ok(Outcome::Ignored);
+            // AckIdempotent (IDM-013): only `requested` moves; a repeat on `acknowledged` is a
+            // successful no-op; a terminal state never changes and answers `conflict`.
+            match r.state.as_str() {
+                "requested" => {}
+                "acknowledged" => return Ok(Outcome::Ignored),
+                state => {
+                    return Err(Error::conflict(format!(
+                        "capacity request {id:?} is already {state}"
+                    )));
+                }
             }
             ctx.c.execute(
                 "UPDATE capacity_request SET state = 'acknowledged' WHERE id = ?1",
@@ -333,8 +347,13 @@ pub(crate) fn apply(ctx: &Ctx<'_>, cmd: &CapacityCommand) -> Response {
         }
         CapacityCommand::Fail { id, reason } => {
             let r = get(ctx.c, id)?.ok_or_else(|| Error::not_found(format!("request {id:?}")))?;
+            // IDM-013: failing is terminal; a repeat (or a fail after `fulfilled` or
+            // `expired`) answers `conflict` and keeps the state and first reason.
             if !matches!(r.state.as_str(), "requested" | "acknowledged") {
-                return Ok(Outcome::Ignored);
+                return Err(Error::conflict(format!(
+                    "capacity request {id:?} is already {}",
+                    r.state
+                )));
             }
             ctx.c.execute(
                 "UPDATE capacity_request SET state = 'failed', reason = ?2 WHERE id = ?1",

@@ -463,7 +463,8 @@ pub fn job_pass(snap: &ClusterSnapshot, now: Millis) -> Vec<Command> {
             tracing::debug!(app = %r.app, job = %r.job, run = %r.run, "active run names no job spec");
             continue;
         };
-        let max_attempts = job.retries.saturating_add(1);
+        // Preempted attempts (COR-019) do not count against the retries.
+        let max_attempts = job.retries.saturating_add(1).saturating_add(r.preempted);
         let machine_row = r
             .machine
             .map(|id| snap.machines.iter().find(|m| m.id == id));
@@ -490,7 +491,18 @@ pub fn job_pass(snap: &ClusterSnapshot, now: Millis) -> Vec<Command> {
             }
         };
         match (r.state, r.machine) {
-            (JobRunState::Succeeded | JobRunState::Cancelled, _) => {}
+            (JobRunState::Succeeded, _) => {}
+            // A preempted attempt (its machine drained or left, COR-019; a cancelled attempt
+            // otherwise ends its run): the next attempt starts elsewhere, not counted
+            // against the retries.
+            (JobRunState::Cancelled, _) => {
+                if replace_must_wait(snap, r) {
+                    continue;
+                }
+                if let Some(m) = place(snap, &r.app, job) {
+                    out.push(attempt_cmd(r, r.attempt + 1, JobRunState::Pending, Some(m)));
+                }
+            }
             // A recorded run without a placed attempt: place it, whichever leader recorded it.
             (JobRunState::Pending | JobRunState::Running | JobRunState::Unknown, None) => {
                 if replace_must_wait(snap, r) {
@@ -507,13 +519,24 @@ pub fn job_pass(snap: &ClusterSnapshot, now: Millis) -> Vec<Command> {
             }
             // A failed attempt (non-zero exit, timeout, lost machine) with attempts left.
             (JobRunState::Failed, _) => retry(&mut out),
-            // Machine loss during a run counts as a failed attempt.
+            // A removed machine took its attempt with it: the next attempt, or the run fails.
             (JobRunState::Pending | JobRunState::Running | JobRunState::Unknown, Some(_))
-                if machine_lost =>
+                if machine_removed =>
             {
                 retry(&mut out)
             }
-            (JobRunState::Pending | JobRunState::Running, Some(m)) => {
+            // FT-029: an attempt on a machine committed unreachable is `unknown`, keeps its
+            // allocation and is not retried; neither its timeout nor a retry ends it. It
+            // takes the outcome its machine reports, or ends with the machine's removal.
+            (JobRunState::Pending | JobRunState::Running | JobRunState::Unknown, Some(m))
+                if machine_lost =>
+            {
+                if r.state != JobRunState::Unknown {
+                    out.push(attempt_cmd(r, r.attempt, JobRunState::Unknown, Some(m)));
+                }
+            }
+            // Reachable (again): the timeout counts from the attempt's placement.
+            (JobRunState::Pending | JobRunState::Running | JobRunState::Unknown, Some(m)) => {
                 let timeout = job
                     .timeout
                     .as_deref()
@@ -525,7 +548,6 @@ pub fn job_pass(snap: &ClusterSnapshot, now: Millis) -> Vec<Command> {
                     }
                 }
             }
-            (JobRunState::Unknown, Some(_)) => {}
         }
     }
     out
@@ -581,8 +603,69 @@ impl LeaderTask for CronTask {
     }
 }
 
+/// How long a job attempt keeps running on a draining or leaving machine before its stop
+/// intent: the default `drain_timeout` (a Job has no lifecycle of its own). The machine then
+/// stops the container with the default `grace_period`, so the attempt ends once both have
+/// passed (COR-019).
+pub fn job_drain_timeout() -> Millis {
+    parse_duration(&Lifecycle::default().drain_timeout)
+        .ok()
+        .and_then(|d| i64::try_from(d.as_millis()).ok())
+        .unwrap_or(600_000)
+}
+
+/// COR-019: stop intents on the allocations of job attempts whose machine has been draining
+/// or leaving for [`job_drain_timeout`] (`draining_since`: when this leader first saw each
+/// machine in that state, per term). Once the machine confirms the container removed,
+/// `apply` records the attempt preempted and [`job_pass`] starts the next one elsewhere,
+/// so a job that never ends never blocks a drain or a graceful leave.
+pub fn drain_pass(
+    snap: &ClusterSnapshot,
+    now: Millis,
+    draining_since: &BTreeMap<MachineId, Millis>,
+    stopping: &std::collections::BTreeSet<JobRunId>,
+) -> Vec<Command> {
+    let limit = job_drain_timeout();
+    let mut out = Vec::new();
+    for r in &snap.active_runs {
+        if stopping.contains(&r.run)
+            || !matches!(r.state, JobRunState::Pending | JobRunState::Running)
+        {
+            continue;
+        }
+        let Some(m) = r.machine else { continue };
+        let Some(since) = draining_since.get(&m) else {
+            continue;
+        };
+        if now.saturating_sub(*since) < limit {
+            continue;
+        }
+        let instance = InstanceId::new(r.app.clone(), format!("{}.{}", r.job, r.run.0), r.attempt);
+        if let Some(a) = snap
+            .allocations
+            .iter()
+            .find(|a| a.instance == instance && a.machine == m)
+        {
+            if a.state == AllocationState::Active {
+                out.push(Command::Release {
+                    instance: a.instance.clone(),
+                    generation: a.generation,
+                    confirmed: false,
+                    allocated_at: None,
+                });
+            }
+        }
+    }
+    out
+}
+
 /// Leader task running [`job_pass`] on committed work and every `cron_interval`.
-pub struct JobTask;
+#[derive(Default)]
+pub struct JobTask {
+    /// When this leader first saw each machine draining or leaving (reset every term, so a
+    /// new leader never stops an attempt earlier than the drain timeout).
+    draining_since: BTreeMap<MachineId, Millis>,
+}
 
 #[async_trait]
 impl LeaderTask for JobTask {
@@ -601,8 +684,26 @@ impl LeaderTask for JobTask {
             .await
             .map_err(Error::internal)??;
         let stopping: std::collections::BTreeSet<_> = stopping.into_iter().collect();
+        let now = now_ms();
+        self.draining_since.retain(|id, _| {
+            snap.machines.iter().any(|m| {
+                m.id == *id
+                    && matches!(
+                        m.state,
+                        OperationalState::Draining | OperationalState::Leaving
+                    )
+            })
+        });
+        for m in &snap.machines {
+            if matches!(
+                m.state,
+                OperationalState::Draining | OperationalState::Leaving
+            ) {
+                self.draining_since.entry(m.id).or_insert(now);
+            }
+        }
         // Runs under a `replace` stop intent are stopped, never placed or retried.
-        let mut commands: Vec<Command> = job_pass(&snap, now_ms())
+        let mut commands: Vec<Command> = job_pass(&snap, now)
             .into_iter()
             .filter(|c| match c {
                 Command::RecordJobAttempt { run, .. } => !stopping.contains(run),
@@ -611,6 +712,7 @@ impl LeaderTask for JobTask {
             .collect();
         commands.extend(stop_pass(&snap, &stopping));
         commands.extend(release_pass(&snap));
+        commands.extend(drain_pass(&snap, now, &self.draining_since, &stopping));
         propose_each(ctx, "jobs", commands).await
     }
 }
@@ -657,7 +759,7 @@ pub fn stop_pass(
         .iter()
         .filter(|r| stopping.contains(&r.run))
     {
-        if matches!(r.state, JobRunState::Succeeded | JobRunState::Cancelled) {
+        if r.state == JobRunState::Succeeded {
             continue;
         }
         let machine_row = r
@@ -671,11 +773,17 @@ pub fn stop_pass(
         // A failed attempt with retries left already ended: the run is cancelled as its next
         // attempt (`apply` accepts a `Cancelled` attempt under a stop intent), since a
         // terminal state never changes.
-        let cancel = if r.state == JobRunState::Failed {
+        // So is a preempted one (`cancelled` in a run that goes on, COR-019).
+        let ended = matches!(r.state, JobRunState::Failed | JobRunState::Cancelled);
+        let cancel = if ended {
             attempt_cmd(r, r.attempt + 1, JobRunState::Cancelled, None)
         } else {
             attempt_cmd(r, r.attempt.max(1), JobRunState::Cancelled, r.machine)
         };
+        if ended {
+            out.push(cancel);
+            continue;
+        }
         if machine_row.is_some_and(|m| m.is_none()) {
             out.push(cancel);
             continue;

@@ -56,6 +56,28 @@ pub fn occurrence_run_id(cron: &str, scheduled_at: Millis) -> JobRunId {
     JobRunId(format!("cron-{}", hex::encode(&d.as_ref()[..16])))
 }
 
+/// The id prefix shared by every manual run (`app.crons.run(name)`) of one cron:
+/// `cm-<16 hex of SHA-256 of "app/name">-`. A manual run is an ordinary run of the cron's job
+/// (no occurrence, no cursor move); this prefix is its only link to the cron, so history can
+/// list it without a new command field or column. Same length as a UUID once completed.
+pub fn manual_run_prefix(cron: &str) -> String {
+    let d = ring::digest::digest(&ring::digest::SHA256, cron.as_bytes());
+    format!("cm-{}-", hex::encode(&d.as_ref()[..8]))
+}
+
+/// A fresh manual run id of `cron` (see [`manual_run_prefix`]).
+pub fn manual_run_id(cron: &str) -> JobRunId {
+    let mut random = [0u8; 8];
+    if ring::rand::SecureRandom::fill(&ring::rand::SystemRandom::new(), &mut random).is_err() {
+        random.copy_from_slice(&uuid::Uuid::new_v4().as_bytes()[8..]);
+    }
+    JobRunId(format!(
+        "{}{}",
+        manual_run_prefix(cron),
+        hex::encode(random)
+    ))
+}
+
 fn cron_state(c: &Connection, cron: &str) -> Result<(bool, Millis)> {
     Ok(c.query_row(
         "SELECT paused, cursor FROM cron_state WHERE cron = ?1",
@@ -423,8 +445,10 @@ pub(crate) fn set_paused(ctx: &Ctx<'_>, cron: &str, paused: bool) -> Response {
     Ok(Outcome::Done)
 }
 
-/// Whether the machine of attempt `n` is committed unreachable or removed.
-fn prev_machine_lost(c: &Connection, run: &JobRunId, n: u64) -> Result<bool> {
+/// Whether the machine of attempt `n` is removed. A machine only committed unreachable does
+/// not end its attempt: that attempt is `unknown` and keeps its allocation until the machine
+/// reports its end or is removed (FT-029, `FT029_UnreachableAttemptUnknown`).
+fn prev_machine_removed(c: &Connection, run: &JobRunId, n: u64) -> Result<bool> {
     let m: Option<Option<String>> = c
         .query_row(
             "SELECT machine FROM job_attempt WHERE id = ?1 AND attempt = ?2",
@@ -438,9 +462,38 @@ fn prev_machine_lost(c: &Connection, run: &JobRunId, n: u64) -> Result<bool> {
     let Ok(id) = m.parse::<MachineId>() else {
         return Ok(false);
     };
-    Ok(db::get_machine(c, id)?
-        .map(|r| !r.reachable)
-        .unwrap_or(true))
+    Ok(db::get_machine(c, id)?.is_none())
+}
+
+/// Attempts of `run` before `attempt` that were preempted (stopped by a drain or leave of
+/// their machine, COR-019): recorded `cancelled` while the run goes on. A cancelled attempt
+/// in any other case ends its run, so only preempted ones precede another attempt.
+fn preempted_attempts(c: &Connection, run: &JobRunId, attempt: u32) -> Result<u64> {
+    let n: i64 = c.query_row(
+        "SELECT COUNT(*) FROM job_run WHERE id = ?1 AND attempt < ?2 AND state = 'cancelled'",
+        params![run.0, attempt],
+        |r| r.get(0),
+    )?;
+    Ok(db::u(n))
+}
+
+/// COR-019: a pending or running job attempt whose allocation a machine confirmed removed
+/// after a stop intent (the drain or leave of its machine, an instance drain), in a run that
+/// is not being stopped, is preempted: recorded `cancelled` without ending the run, and the
+/// job pass starts the next attempt elsewhere without counting it against the retries.
+/// Called by `apply` when a confirmed release deletes a job attempt's allocation.
+pub(crate) fn allocation_released(ctx: &Ctx<'_>, instance: &InstanceId) -> Result<()> {
+    let Some((_, run)) = instance.pod.split_once('.') else {
+        return Ok(());
+    };
+    ctx.c.execute(
+        "UPDATE job_run SET state = 'cancelled' WHERE id = ?1 AND attempt = ?2
+         AND state IN ('pending', 'running')
+         AND attempt = (SELECT MAX(attempt) FROM job_run WHERE id = ?1)
+         AND EXISTS (SELECT 1 FROM run WHERE id = ?1 AND app = ?3 AND stop = 0 AND done = 0)",
+        params![run, instance.ordinal, instance.app],
+    )?;
+    Ok(())
 }
 
 struct RunRow {
@@ -565,11 +618,13 @@ pub(crate) fn record_attempt(
             false
         }
         Some((n, s)) if db::u(*n) + 1 == u64::from(attempt) => {
-            // AttemptIdsDistinct: a new attempt follows one that ended, or one whose machine
-            // is committed unreachable (or removed); that one is then unknown.
+            // AttemptIdsDistinct: a new attempt follows one that failed, one that was
+            // preempted (`cancelled` in a run that goes on, COR-019), or one whose machine is
+            // removed; that one is then unknown. An attempt on a machine only committed
+            // unreachable has not ended (FT-029): it waits for its machine's report.
             let prev = state_parse(s);
-            let lost = !terminal(prev) && prev_machine_lost(ctx.c, run, db::u(*n))?;
-            if !matches!(prev, JobRunState::Failed | JobRunState::Unknown) && !lost {
+            let lost = !terminal(prev) && prev_machine_removed(ctx.c, run, db::u(*n))?;
+            if !matches!(prev, JobRunState::Failed | JobRunState::Cancelled) && !lost {
                 return Err(violates(
                     "AttemptIdsDistinct",
                     format!("attempt {n} of {run} has not ended"),
@@ -602,9 +657,13 @@ pub(crate) fn record_attempt(
                 format!("run {run} is being stopped"),
             ));
         }
-        // AttemptsBounded: 1 + retries attempts at most.
+        // AttemptsBounded: 1 + retries attempts at most. A run of a deleted job (EDGE-019)
+        // only ends: its cancellation is recorded as the next attempt and runs nothing.
         let retries = job_spec.as_ref().map(|j| j.retries).unwrap_or(0);
-        if u64::from(attempt) > u64::from(retries) + 1 {
+        // A preempted attempt (COR-019) does not count against the retries.
+        let deleted_cancel = job_spec.is_none() && r.stop && state == JobRunState::Cancelled;
+        let counted = u64::from(attempt).saturating_sub(preempted_attempts(ctx.c, run, attempt)?);
+        if counted > u64::from(retries) + 1 && !deleted_cancel {
             return Err(violates(
                 "AttemptsBounded",
                 format!("run {run} has used its {retries} retries"),
@@ -651,11 +710,16 @@ pub(crate) fn record_attempt(
                 .as_ref()
                 .ok_or_else(|| Error::not_found(format!("job {app}/{job}")))?;
             let rec = alloc::eligible_machine(ctx.c, m)?;
-            let placement = db::get_typed::<App>(ctx.c, Kind::App, "", app)?
-                .map(|(a, _)| a.placement)
+            let app_spec = db::get_typed::<App>(ctx.c, Kind::App, "", app)?.map(|(a, _)| a);
+            let placement = app_spec
+                .as_ref()
+                .map(|a| a.placement.clone())
                 .unwrap_or_default();
             let qty = alloc::resources_quantity(spec.resources.as_ref())?;
             if db::get_alloc(ctx.c, &instance, u64::from(attempt))?.is_none() {
+                if let Some(a) = &app_spec {
+                    alloc::check_quota(ctx.c, a, &instance, qty)?;
+                }
                 let ip = alloc::check_fit(ctx.c, &rec, &instance, &placement, qty)?;
                 alloc::insert_alloc(ctx, &instance, m, u64::from(attempt), "", qty, ip)?;
                 super::job_mounts::configure(ctx, m, &instance, spec)?;
@@ -683,7 +747,8 @@ pub(crate) fn record_attempt(
         let allocation = db::get_alloc(ctx.c, &instance, u64::from(attempt))?;
         db::delete_alloc(ctx.c, &instance, u64::from(attempt))?;
         let retries = job_spec.as_ref().map(|j| j.retries).unwrap_or(0);
-        let last_try = u64::from(attempt) > u64::from(retries) || job_spec.is_none();
+        let counted = u64::from(attempt).saturating_sub(preempted_attempts(ctx.c, run, attempt)?);
+        let last_try = counted > u64::from(retries) || job_spec.is_none();
         let done = state != JobRunState::Failed || last_try;
         let data = serde_json::json!({
             "app": app, "job": job, "run": run.0, "attempt": attempt, "final": done

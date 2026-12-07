@@ -10,37 +10,37 @@
 
 ## 1. Summary
 
-| Guarantees | 🟢 PASS | 🔴 FAIL | 🟠 UNVERIFIED |
-|---:|---:|---:|---:|
-| {{total}} | {{passed}} | {{failed}} | {{unverified}} |
+| Guarantees | 🟢 PASS | 🔴 FAIL | 🕓 PENDING | ⛔ BLOCKED | 🟡 PARTIAL_PASS |
+|---:|---:|---:|---:|---:|---:|
+| {{total}} | {{passed}} | {{failed}} | {{pending}} | {{blocked}} | {{partial_pass}} |
 
 ## 2. Functional coverage
 
-| Functionality | Total | Pass | Fail | Unverified |
-|---|---:|---:|---:|---:|
-| Cluster management | 10 | 10 | 0 | 0 |
-| VPC networking | 8 | 7 | 1 | 0 |
-| Scheduling | 12 | 12 | 0 | 0 |
-| Recovery | 7 | 5 | 0 | 2 |
-| Autoscaling | 5 | 4 | 0 | 1 |
-| **Total** | **42** | **38** | **1** | **3** |
+| Functionality | Total | Pass | Fail | Pending | Blocked | Partial pass |
+|---|---:|---:|---:|---:|---:|---:|
+| Cluster management | 10 | 10 | 0 | 0 | 0 | 0 |
+| VPC networking | 8 | 7 | 1 | 0 | 0 | 0 |
+| Scheduling | 12 | 12 | 0 | 0 | 0 | 0 |
+| Recovery | 7 | 5 | 0 | 1 | 1 | 0 |
+| Autoscaling | 5 | 4 | 0 | 0 | 0 | 1 |
+| **Total** | **42** | **38** | **1** | **1** | **1** | **1** |
 
 ## 3. Rubric coverage
 
-| Rubric | Total | Pass | Fail | Unverified |
-|---|---:|---:|---:|---:|
-| Correctness | — | — | — | — |
-| Invariants | — | — | — | — |
-| Concurrency | — | — | — | — |
-| Edge cases | — | — | — | — |
-| Liveness | — | — | — | — |
-| Fault tolerance | — | — | — | — |
-| Recovery | — | — | — | — |
-| Idempotency | — | — | — | — |
-| Security | — | — | — | — |
-| Resource management | — | — | — | — |
-| Performance | — | — | — | — |
-| **Total** | — | — | — | — |
+| Rubric | Total | Pass | Fail | Pending | Blocked | Partial pass |
+|---|---:|---:|---:|---:|---:|---:|
+| Correctness | — | — | — | — | — | — |
+| Invariants | — | — | — | — | — | — |
+| Concurrency | — | — | — | — | — | — |
+| Edge cases | — | — | — | — | — | — |
+| Liveness | — | — | — | — | — | — |
+| Fault tolerance | — | — | — | — | — | — |
+| Recovery | — | — | — | — | — | — |
+| Idempotency | — | — | — | — | — | — |
+| Security | — | — | — | — | — | — |
+| Resource management | — | — | — | — | — | — |
+| Performance | — | — | — | — | — | — |
+| **Total** | — | — | — | — | — | — |
 
 ## 4. Guarantee status
 
@@ -78,11 +78,11 @@
 - **Remediation attempts:** {{attempts}}
 - **Root cause:** {{root_cause}}
 
-## 6. Unverified guarantees
+## 6. Open guarantees
 
-| ID | Name | Reason | Missing evidence |
-|---|---|---|---|
-| {{id}} | {{name}} | {{reason}} | {{missing_evidence}} |
+| ID | Name | Status | Reason | Missing evidence or next check |
+|---|---|---|---|---|
+| {{id}} | {{name}} | {{status}} | {{reason}} | {{missing_evidence_or_next_check}} |
 
 ## 7. Acceptance
 

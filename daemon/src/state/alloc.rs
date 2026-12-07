@@ -383,6 +383,54 @@ pub(crate) fn insert_alloc(
     Ok(())
 }
 
+/// The limits an app quota (`App.resources`) sets; `None` for a dimension it leaves open.
+pub(crate) fn quota_limits(app: &App) -> Option<(Option<u64>, Option<u64>, Option<u64>)> {
+    let q = app.resources.as_ref()?;
+    Some((
+        q.cpu.map(cpu_milli),
+        q.memory.as_deref().and_then(|s| parse_bytes(s).ok()),
+        q.disk.as_deref().and_then(|s| parse_bytes(s).ok()),
+    ))
+}
+
+/// RES-008: the requests of every committed allocation row of `app` (surge rows and job
+/// attempts included) plus `qty` stay within the app's quota. Checked against committed
+/// rows in `apply`, so a stale or racing placement is rejected, never committed.
+pub(crate) fn check_quota(
+    c: &Connection,
+    app: &App,
+    instance: &InstanceId,
+    qty: Quantity,
+) -> Result<()> {
+    let Some((cpu, memory, disk)) = quota_limits(app) else {
+        return Ok(());
+    };
+    let prefix = format!("{}/", app.name);
+    let end = format!("{}0", app.name);
+    let (held_cpu, held_memory, held_disk): (i64, i64, i64) = c.query_row(
+        "SELECT COALESCE(SUM(a.cpu_milli), 0), COALESCE(SUM(a.memory_bytes), 0),
+                COALESCE(SUM(COALESCE(e.disk_bytes, 0)), 0)
+         FROM allocation a LEFT JOIN allocation_extra e
+           ON e.instance = a.instance AND e.generation = a.generation
+         WHERE a.instance >= ?1 AND a.instance < ?2",
+        params![prefix, end],
+        |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
+    )?;
+    let over = |limit: Option<u64>, held: i64, add: u64| {
+        limit.is_some_and(|l| db::u(held).saturating_add(add) > l)
+    };
+    if over(cpu, held_cpu, qty.cpu_milli)
+        || over(memory, held_memory, qty.memory_bytes)
+        || over(disk, held_disk, qty.disk_bytes)
+    {
+        return Err(violates(
+            "RES008_AppQuota",
+            format!("{instance} would exceed the quota of app {:?}", app.name),
+        ));
+    }
+    Ok(())
+}
+
 /// NoAllocationOnIneligibleMachine: only a joined, `Active`, reachable machine.
 pub(crate) fn eligible_machine(c: &Connection, id: MachineId) -> Result<MachineRecord> {
     let m = db::get_machine(c, id)?.ok_or_else(|| {
@@ -546,6 +594,7 @@ pub(crate) fn allocate(
         .clone()
         .unwrap_or_else(|| app.placement.clone());
     let qty = resources_quantity(pod.resources.as_ref())?;
+    check_quota(ctx.c, &app, instance, qty)?;
     let ip = {
         let mut cache = ctx.allocations.borrow_mut();
         let EntryCache {
@@ -627,6 +676,10 @@ pub(crate) fn release(
             return Ok(Outcome::Ignored);
         }
         delete_released(ctx, &a)?;
+        if is_job_instance(instance) {
+            // COR-019: a job attempt stopped this way (drain, leave) is preempted.
+            super::jobs::allocation_released(ctx, instance)?;
+        }
         return Ok(Outcome::Done);
     }
     let machine = db::get_machine(ctx.c, a.machine)?;

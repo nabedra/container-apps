@@ -11,7 +11,7 @@
 //! isolation) and then checks each pending instance against each eligible machine with
 //! map lookups only: O(instances x machines x log n), no scan of the allocations per check.
 
-mod digest;
+pub(crate) mod digest;
 pub(crate) mod model;
 
 pub use digest::{DigestResolver, RuntimeResolver, pinned_digest};
@@ -342,6 +342,22 @@ pub fn schedule(
         })
         .collect();
     pods.sort_by_key(|(k, _)| *k);
+    // RES-008: what each app with a quota holds; an instance that would exceed its app's
+    // quota stays Pending without a capacity event (`apply` re-checks committed rows).
+    let mut quotas: BTreeMap<&str, ((Option<u64>, Option<u64>), (u64, u64))> = snap
+        .apps
+        .iter()
+        .filter_map(|a| {
+            crate::state::quota_limits(a)
+                .map(|(cpu, memory, _)| (a.name.as_str(), ((cpu, memory), (0, 0))))
+        })
+        .collect();
+    for a in &snap.allocations {
+        if let Some((_, held)) = quotas.get_mut(a.instance.app.as_str()) {
+            held.0 = held.0.saturating_add(a.cpu_milli);
+            held.1 = held.1.saturating_add(a.memory_bytes);
+        }
+    }
     let mut out = Vec::new();
     for (_, p) in pods {
         let (app, pod) = (p.app, p.pod.name.as_str());
@@ -373,6 +389,12 @@ pub fn schedule(
             let Some(digest) = digest else {
                 continue; // not resolved yet: not a shortage, try next pass
             };
+            if let Some(((cpu, memory), held)) = quotas.get(app)
+                && (cpu.is_some_and(|l| held.0.saturating_add(p.request.cpu_milli) > l)
+                    || memory.is_some_and(|l| held.1.saturating_add(p.request.memory_bytes) > l))
+            {
+                continue;
+            }
             // G14: an ordinal whose local persistent volume holds data on a machine goes back
             // to that machine only; while it cannot (not eligible, or full) it waits. That is
             // not a shortage another machine could answer, so no capacity event.
@@ -402,6 +424,10 @@ pub fn schedule(
                             generation: p.generation,
                             digest: digest.clone(),
                         });
+                        if let Some((_, held)) = quotas.get_mut(app) {
+                            held.0 = held.0.saturating_add(p.request.cpu_milli);
+                            held.1 = held.1.saturating_add(p.request.memory_bytes);
+                        }
                         surging |= replaces;
                     }
                 }
