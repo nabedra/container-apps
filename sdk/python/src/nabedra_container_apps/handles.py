@@ -895,7 +895,7 @@ class ConnectionCollection(Collection[ResourceHandle]):
     @overload
     def delete(self, *, id: str) -> None: ...
 
-    def delete(self, id: Optional[str] = None, *, name: Optional[str] = None) -> None:
+    def delete(self, name: Optional[str] = None, *, id: Optional[str] = None) -> None:
         # Retain the generic collection's original keyword for existing clients.
         if id is not None and name is not None:
             raise TypeError("delete() accepts one connection id")

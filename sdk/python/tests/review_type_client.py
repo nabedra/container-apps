@@ -133,6 +133,8 @@ def reference_calls(cluster: Cluster, instance: PodInstance) -> None:
     connection = Connection("apps/web", "apps/api", ports=[80])
     cluster.connections.create(connection)
     cluster.connections.list()
+    cluster.connections.delete(connection.id)
+    cluster.connections.delete(name=connection.id)
     cluster.connections.delete(id=connection.id)
     app.connections.create(connection)
     app.connections.list()

@@ -81,6 +81,7 @@ class ProtocolReview(unittest.TestCase):
 
         with endpoint(self.cert, script) as (address, requests):
             with nca.Cluster.connect(address, self.credentials) as cluster:
+                cluster.connections.delete("frontend->backend")
                 cluster.connections.delete(id="frontend->backend")
                 cluster.connections.delete(name="frontend->backend")
                 with self.assertRaises(TypeError):
@@ -88,7 +89,7 @@ class ProtocolReview(unittest.TestCase):
                 with self.assertRaises(TypeError):
                     cluster.connections.delete(id="a", name="b")
         self.assertEqual([(req.method, req.path) for req in requests if req.method == "DELETE"],
-                         [("DELETE", "/v1/connections/frontend-%3Ebackend")] * 2)
+                         [("DELETE", "/v1/connections/frontend-%3Ebackend")] * 3)
 
     def test_PYCMP_001_all_daemon_versions_before_return(self):
         cases = [

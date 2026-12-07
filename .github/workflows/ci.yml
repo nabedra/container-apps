@@ -75,6 +75,7 @@ on:
           - review-sdk-live
           - review-sdk-features
           - review-sdk-faults
+          - review-sdk-typing
 
 permissions:
   contents: read
@@ -552,3 +553,9 @@ jobs:
     uses: ./.github/workflows/review-sdk.yml
     with:
       mode: faults
+
+  review-sdk-typing:
+    if: inputs.suite == 'review-sdk-typing'
+    uses: ./.github/workflows/review-sdk.yml
+    with:
+      mode: typing

@@ -11,7 +11,7 @@ on:
       mode:
         description: SDK checks to run
         type: choice
-        options: [full, wire, distribution, platform, live, features, faults]
+        options: [full, wire, distribution, platform, live, features, faults, typing]
         default: full
 
 permissions:
@@ -19,7 +19,7 @@ permissions:
 
 jobs:
   wire:
-    if: inputs.mode != 'features'
+    if: inputs.mode != 'features' && inputs.mode != 'typing'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -80,7 +80,7 @@ jobs:
           if-no-files-found: error
 
   installed:
-    if: inputs.mode != 'live' && inputs.mode != 'features'
+    if: inputs.mode != 'live' && inputs.mode != 'features' && inputs.mode != 'typing'
     needs: build
     runs-on: ${{ matrix.os }}
     timeout-minutes: 15
@@ -133,7 +133,7 @@ jobs:
             ${{ runner.temp }}/sdk-installed.jsonl
 
   older-python:
-    if: inputs.mode != 'platform' && inputs.mode != 'live' && inputs.mode != 'features'
+    if: inputs.mode != 'platform' && inputs.mode != 'live' && inputs.mode != 'features' && inputs.mode != 'typing'
     needs: build
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -162,6 +162,10 @@ jobs:
     needs: build
     runs-on: ubuntu-24.04
     timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        distribution: [wheel, sdist]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -172,9 +176,29 @@ jobs:
           name: sdk-distributions
           path: ${{ runner.temp }}/sdk-review
       - name: Install checkers and distribution
+        env:
+          SDK_DISTRIBUTION: ${{ matrix.distribution }}
         run: |
-          python -m pip install mypy pyright
-          python -m pip install --no-index --no-deps "$RUNNER_TEMP"/sdk-review/sdk-dist/*.whl
+          python -m venv "$RUNNER_TEMP/sdk-typing-venv"
+          source "$RUNNER_TEMP/sdk-typing-venv/bin/activate"
+          python -m pip install mypy==2.4.1 pyright==1.1.414
+          if [ "$SDK_DISTRIBUTION" = wheel ]; then
+            files=("$RUNNER_TEMP"/sdk-review/sdk-dist/*.whl)
+            python -m zipfile -l "${files[0]}" | grep -F 'nabedra_container_apps/py.typed'
+          else
+            files=("$RUNNER_TEMP"/sdk-review/sdk-dist/*.tar.gz)
+            tar -tf "${files[0]}" | grep -F 'nabedra_container_apps/py.typed'
+          fi
+          test "${#files[@]}" = 1
+          sha256sum "${files[0]}"
+          python -m pip install --no-index --no-deps \
+            --find-links "$RUNNER_TEMP/sdk-review/sdk-wheelhouse" "${files[0]}"
+          python -m pip check
+          echo "$RUNNER_TEMP/sdk-typing-venv/bin" >> "$GITHUB_PATH"
+      - name: Exercise all connection delete forms and inspect SDK signatures
+        run: |
+          python -m unittest discover -s sdk/python/tests -p test_review_protocol.py \
+            -k connection_id_keyword -k reference_signatures -v
       - name: Compare installed types with the reference client
         run: |
           set -o pipefail
@@ -211,7 +235,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: sdk-typing
+          name: sdk-typing-${{ matrix.distribution }}
           path: ${{ runner.temp }}/sdk-typing.log
 
   live-binary:
