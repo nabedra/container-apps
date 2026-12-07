@@ -1026,7 +1026,7 @@ pub(crate) fn delete_resource(
     };
     Ok(Outcome::ResourceDeleted {
         revision,
-        resource_version: db::next_resource_version(ctx.c)?,
+        resource_version: db::u(db::next_resource_version(ctx.c)?),
     })
 }
 

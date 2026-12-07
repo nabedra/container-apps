@@ -502,7 +502,9 @@ fn copy_from_snap(conn: &mut rusqlite::Connection) -> Result<()> {
     if !matches!(conditional_delete, 0 | 1)
         || conditional_delete == 0 && db::meta_get(&tx, CONDITIONAL_DELETE)? == 1
     {
-        return Err(Error::unavailable("incompatible snapshot conditional delete protocol"));
+        return Err(Error::unavailable(
+            "incompatible snapshot conditional delete protocol",
+        ));
     }
     let lifecycle_version = tx.query_row(
         "SELECT COALESCE((SELECT value FROM snap.state_meta WHERE key = 'lifecycle_events'), 0)",

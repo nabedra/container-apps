@@ -3,7 +3,7 @@
 | Metadata | Value |
 | --- | --- |
 | Repository | nabedra/container-apps |
-| Commit | 71dfab3 |
+| Commit | 6e325b4 |
 | Branch | review/system-code-performance |
 | Review | Code and performance |
 | Verdict | NOT ACCEPTED |
@@ -12,7 +12,7 @@
 
 | Guarantees | 🟢 PASS | 🔴 FAIL | 🟠 UNVERIFIED |
 | ---: | ---: | ---: | ---: |
-| 384 | 12 | 13 | 359 |
+| 384 | 13 | 15 | 356 |
 
 Evidence reviewed for 384 of 384 guarantees.
 By type: 158 use-case, 182 invariant, 44 liveness.
@@ -21,9 +21,9 @@ By type: 158 use-case, 182 invariant, 44 liveness.
 
 | Functionality | Total | Pass | Fail | Unverified |
 | --- | ---: | ---: | ---: | ---: |
-| Cluster bootstrap and enrolment | 17 | 0 | 0 | 17 |
+| Cluster bootstrap and enrolment | 17 | 0 | 1 | 16 |
 | Machine management | 20 | 0 | 0 | 20 |
-| Admin API | 22 | 0 | 2 | 20 |
+| Admin API | 22 | 1 | 2 | 19 |
 | Blueprint management | 19 | 1 | 0 | 18 |
 | App and pod lifecycle | 20 | 0 | 1 | 19 |
 | Scheduling and placement | 21 | 0 | 0 | 21 |
@@ -32,7 +32,7 @@ By type: 158 use-case, 182 invariant, 44 liveness.
 | Secrets | 8 | 0 | 0 | 8 |
 | Crons | 15 | 2 | 0 | 13 |
 | Webhooks | 14 | 3 | 1 | 10 |
-| Membership and failure detection | 10 | 0 | 2 | 8 |
+| Membership and failure detection | 10 | 0 | 3 | 7 |
 | Consensus and replicated state | 27 | 0 | 1 | 26 |
 | Installation and daemon lifecycle | 16 | 2 | 0 | 14 |
 | CLI | 4 | 0 | 0 | 4 |
@@ -52,7 +52,7 @@ By type: 158 use-case, 182 invariant, 44 liveness.
 | Observability | 7 | 0 | 0 | 7 |
 | Authentication and authorization | 12 | 1 | 1 | 10 |
 | Failure handling and rescheduling | 8 | 0 | 0 | 8 |
-| **Total** | **384** | **12** | **13** | **359** |
+| **Total** | **384** | **13** | **15** | **356** |
 
 ## 3. Rubric coverage
 
@@ -60,16 +60,16 @@ By type: 158 use-case, 182 invariant, 44 liveness.
 | --- | ---: | ---: | ---: | ---: |
 | [Concurrency](rubrics/concurrency.csv) | 21 | 1 | 0 | 20 |
 | [Coordination](rubrics/coordination.csv) | 19 | 0 | 0 | 19 |
-| [Correctness](rubrics/correctness.csv) | 127 | 2 | 4 | 121 |
+| [Correctness](rubrics/correctness.csv) | 127 | 3 | 4 | 120 |
 | [Edge cases](rubrics/edge_cases.csv) | 32 | 0 | 0 | 32 |
 | [Fault tolerance](rubrics/fault_tolerance.csv) | 36 | 3 | 1 | 32 |
 | [Idempotency](rubrics/idempotency.csv) | 14 | 0 | 0 | 14 |
-| [Performance](rubrics/performance.csv) | 24 | 2 | 4 | 18 |
+| [Performance](rubrics/performance.csv) | 24 | 2 | 5 | 17 |
 | [Recovery](rubrics/recovery.csv) | 28 | 2 | 0 | 26 |
 | [Resource management](rubrics/resource_management.csv) | 23 | 1 | 0 | 22 |
-| [Scalability](rubrics/scalability.csv) | 17 | 0 | 3 | 14 |
+| [Scalability](rubrics/scalability.csv) | 17 | 0 | 4 | 13 |
 | [Security](rubrics/security.csv) | 43 | 1 | 1 | 41 |
-| **Total** | **384** | **12** | **13** | **359** |
+| **Total** | **384** | **13** | **15** | **356** |
 
 ## 4. Guarantee status
 
@@ -148,7 +148,7 @@ Historical design evidence remains linked where implementation evidence is pendi
 | COR-017 | use-case | Machine management | Drain keeps an instance bound to its volume | 🟠 UNVERIFIED | [Code and performance review](evidence/correctness/COR-017.md#code-and-performance-review) |
 | COR-018 | use-case | Machine management | Leave removes a machine for good | 🟠 UNVERIFIED | [Code and performance review](evidence/correctness/COR-018.md#code-and-performance-review) |
 | COR-019 | liveness | Machine management | Drain and leave finish despite a running job | 🟠 UNVERIFIED | [Code and performance review](evidence/correctness/COR-019.md#code-and-performance-review) |
-| COR-020 | use-case | Admin API | Errors share one body and code set | 🟠 UNVERIFIED | [Code and performance review](evidence/correctness/COR-020.md#code-and-performance-review) |
+| COR-020 | use-case | Admin API | Errors share one body and code set | 🟢 PASS | [Code and performance review](evidence/correctness/COR-020.md#code-and-performance-review) |
 | COR-021 | use-case | Admin API | Lists page with limit and page_token | 🟠 UNVERIFIED | [Code and performance review](evidence/correctness/COR-021.md#code-and-performance-review) |
 | COR-022 | use-case | Admin API | ETag and If-Match guard each resource | 🟠 UNVERIFIED | [Code and performance review](evidence/correctness/COR-022.md#code-and-performance-review) |
 | COR-023 | use-case | Admin API | One blueprint JSON format round-trips | 🟠 UNVERIFIED | [Code and performance review](evidence/correctness/COR-023.md#code-and-performance-review) |
@@ -361,7 +361,7 @@ Historical design evidence remains linked where implementation evidence is pendi
 | PERF-001 | use-case | Installation and daemon lifecycle | Binary size and install footprint | 🟢 PASS | [Code and performance review](evidence/performance/PERF-001.md#code-and-performance-review) |
 | PERF-002 | use-case | Installation and daemon lifecycle | Idle member memory and CPU versus agents | 🟠 UNVERIFIED | [Code and performance review](evidence/performance/PERF-002.md#code-and-performance-review) |
 | PERF-003 | use-case | Installation and daemon lifecycle | Idle voter memory and CPU versus servers | 🟠 UNVERIFIED | [Code and performance review](evidence/performance/PERF-003.md#code-and-performance-review) |
-| PERF-004 | use-case | Cluster bootstrap and enrolment | Time to init a cluster and join machines | 🟠 UNVERIFIED | [Code and performance review](evidence/performance/PERF-004.md#code-and-performance-review) |
+| PERF-004 | use-case | Cluster bootstrap and enrolment | Time to init a cluster and join machines | 🔴 FAIL | [Code and performance review](evidence/performance/PERF-004.md#code-and-performance-review) |
 | PERF-005 | use-case | Membership and failure detection | Crash suspicion time versus Nomad and Swarm | 🟠 UNVERIFIED | [Code and performance review](evidence/performance/PERF-005.md#code-and-performance-review) |
 | PERF-006 | use-case | Membership and failure detection | Idle membership traffic per machine | 🟠 UNVERIFIED | [Code and performance review](evidence/performance/PERF-006.md#code-and-performance-review) |
 | PERF-007 | use-case | Consensus and replicated state | Leader failover gap seen by a client | 🔴 FAIL | [Code and performance review](evidence/performance/PERF-007.md#code-and-performance-review) |
@@ -451,7 +451,7 @@ Historical design evidence remains linked where implementation evidence is pendi
 | SCA-001 | invariant | Membership and failure detection | Membership traffic per probe bounded at any size | 🔴 FAIL | [Code and performance review](evidence/scalability/SCA-001.md#code-and-performance-review) |
 | SCA-002 | liveness | Membership and failure detection | Crash detected everywhere within logarithmic periods | 🔴 FAIL | [Code and performance review](evidence/scalability/SCA-002.md#code-and-performance-review) |
 | SCA-003 | invariant | Membership and failure detection | No false removal at 2000 members under loss | 🟠 UNVERIFIED | [Code and performance review](evidence/scalability/SCA-003.md#code-and-performance-review) |
-| SCA-004 | invariant | Membership and failure detection | Join member-list pull bounded | 🟠 UNVERIFIED | [Code and performance review](evidence/scalability/SCA-004.md#code-and-performance-review) |
+| SCA-004 | invariant | Membership and failure detection | Join member-list pull bounded | 🔴 FAIL | [Code and performance review](evidence/scalability/SCA-004.md#code-and-performance-review) |
 | SCA-005 | invariant | Consensus and replicated state | Plain members hold no replicated log | 🟠 UNVERIFIED | [Code and performance review](evidence/scalability/SCA-005.md#code-and-performance-review) |
 | SCA-006 | invariant | Consensus and replicated state | State store and backup grow linearly | 🟠 UNVERIFIED | [Code and performance review](evidence/scalability/SCA-006.md#code-and-performance-review) |
 | SCA-007 | use-case | Admin API | Admin API p99 under 1 s at size | 🔴 FAIL | [Code and performance review](evidence/scalability/SCA-007.md#code-and-performance-review) |
@@ -521,18 +521,20 @@ Historical design evidence remains linked where implementation evidence is pendi
 - COR-105 Machine cell and daemon events follow causes. [Code and performance review](evidence/correctness/COR-105.md#code-and-performance-review)
 - COR-112 Test send makes one delivery. [Code and performance review](evidence/correctness/COR-112.md#code-and-performance-review)
 - FT-014 A stalled image pull never blocks its machine. [Code and performance review](evidence/fault_tolerance/FT-014.md#code-and-performance-review)
+- PERF-004 Time to init a cluster and join machines. [Code and performance review](evidence/performance/PERF-004.md#code-and-performance-review)
 - PERF-007 Leader failover gap seen by a client. [Code and performance review](evidence/performance/PERF-007.md#code-and-performance-review)
 - PERF-008 Admin API read and write latency. [Code and performance review](evidence/performance/PERF-008.md#code-and-performance-review)
 - PERF-012 Scale from 1 to 50 replicas. [Code and performance review](evidence/performance/PERF-012.md#code-and-performance-review)
 - PERF-014 Rolling update duration for six replicas. [Code and performance review](evidence/performance/PERF-014.md#code-and-performance-review)
 - SCA-001 Membership traffic per probe bounded at any size. [Code and performance review](evidence/scalability/SCA-001.md#code-and-performance-review)
 - SCA-002 Crash detected everywhere within logarithmic periods. [Code and performance review](evidence/scalability/SCA-002.md#code-and-performance-review)
+- SCA-004 Join member-list pull bounded. [Code and performance review](evidence/scalability/SCA-004.md#code-and-performance-review)
 - SCA-007 Admin API p99 under 1 s at size. [Code and performance review](evidence/scalability/SCA-007.md#code-and-performance-review)
 - SEC-034 Custom roles grant only listed permissions. [Code and performance review](evidence/security/SEC-034.md#code-and-performance-review)
 
 ## 6. Unverified guarantees
 
-359 guarantees remain unverified. Each reviewed guarantee's evidence file lists its outstanding criteria.
+356 guarantees remain unverified. Each reviewed guarantee's evidence file lists its outstanding criteria.
 
 ## 7. Acceptance
 

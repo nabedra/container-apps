@@ -584,7 +584,8 @@ impl RaftHandle {
         let mut probes = FuturesUnordered::new();
         for id in membership.voters.iter().chain(&membership.learners) {
             if id.0 != self.inner.me {
-                let addr = self.node_addr(*id)
+                let addr = self
+                    .node_addr(*id)
                     .ok_or_else(|| Error::unavailable("conditional delete peer has no address"))?;
                 probes.push(self.require_conditional_delete_peer(addr));
             }
@@ -688,7 +689,9 @@ impl RaftHandle {
                         self.require_conditional_delete_peer(leader.addr),
                     )
                     .await
-                    .map_err(|_| Error::unavailable("conditional delete leader is unavailable"))??;
+                    .map_err(|_| {
+                        Error::unavailable("conditional delete leader is unavailable")
+                    })??;
                 }
                 match self
                     .forward(&leader, &mut leaders, command.clone(), idempotency.clone())

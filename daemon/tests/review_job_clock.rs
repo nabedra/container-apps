@@ -22,28 +22,25 @@ async fn run_state(admin: &Admin, id: &str, state: &str) -> Value {
 }
 
 fn runtime_calls(world: &FakeWorld, id: &str, op: Op) -> usize {
-    world.calls().iter().filter(|call| {
-        call.op == op && call.alloc.as_ref().is_some_and(|alloc| alloc.contains(id))
-    }).count()
+    world
+        .calls()
+        .iter()
+        .filter(|call| call.op == op && call.alloc.as_ref().is_some_and(|alloc| alloc.contains(id)))
+        .count()
 }
 
-fn decision_at(
-    cluster: &Cluster,
-    leader: usize,
-    id: &str,
-    delta_ms: i64,
-) -> Vec<Command> {
+fn decision_at(cluster: &Cluster, leader: usize, id: &str, delta_ms: i64) -> Vec<Command> {
     let state = cluster.nodes[leader].cluster().group_state().unwrap();
     let snapshot = state.snapshot().unwrap();
     let Some(active) = snapshot.active_runs.iter().find(|run| run.run.0 == id) else {
         return Vec::new();
     };
-    let time = active.started_at.expect("run has a committed attempt start");
+    let time = active
+        .started_at
+        .expect("run has a committed attempt start");
     job_pass(&snapshot, time + delta_ms)
         .into_iter()
-        .filter(|command| {
-            matches!(command, Command::RecordJobAttempt { run, .. } if run.0 == id)
-        })
+        .filter(|command| matches!(command, Command::RecordJobAttempt { run, .. } if run.0 == id))
         .collect()
 }
 
@@ -70,8 +67,15 @@ async fn job_attempt_timeout_zero_retry_unlimited_and_cancel() {
             timeout: Some("5s".into()),
             ..Default::default()
         };
-        let zero = Job { name: "zero".into(), image: "fixtures/zero:1".into(), ..Default::default() };
-        let default = Job { name: "default".into(), ..zero.clone() };
+        let zero = Job {
+            name: "zero".into(),
+            image: "fixtures/zero:1".into(),
+            ..Default::default()
+        };
+        let default = Job {
+            name: "default".into(),
+            ..zero.clone()
+        };
         let mut crons = Vec::new();
         for job in [&zero, &default, &timed] {
             crons.push(Cron {
@@ -81,26 +85,37 @@ async fn job_attempt_timeout_zero_retry_unlimited_and_cancel() {
                 ..Default::default()
             });
         }
-        admin.apply(
-            &Blueprint {
-                apps: vec![App {
-                    name: "job-clock".into(),
-                    jobs: vec![zero.clone(), default, timed.clone()],
-                    crons,
+        admin
+            .apply(
+                &Blueprint {
+                    apps: vec![App {
+                        name: "job-clock".into(),
+                        jobs: vec![zero.clone(), default, timed.clone()],
+                        crons,
+                        ..Default::default()
+                    }],
                     ..Default::default()
-                }],
-                ..Default::default()
-            },
-            None,
-            None,
-        ).await.unwrap();
+                },
+                None,
+                None,
+            )
+            .await
+            .unwrap();
 
         for (start, body, timeout) in [
             (JOBS.to_string(), serde_json::to_value(zero).unwrap(), false),
-            (JOBS.to_string(), json!({"name":"default","image":"fixtures/zero:1"}), false),
+            (
+                JOBS.to_string(),
+                json!({"name":"default","image":"fixtures/zero:1"}),
+                false,
+            ),
             (JOBS.to_string(), serde_json::to_value(timed).unwrap(), true),
             ("/v1/apps/job-clock/crons/zero:run".into(), json!({}), false),
-            ("/v1/apps/job-clock/crons/default:run".into(), json!({}), false),
+            (
+                "/v1/apps/job-clock/crons/default:run".into(),
+                json!({}),
+                false,
+            ),
             ("/v1/apps/job-clock/crons/timed:run".into(), json!({}), true),
         ] {
             let result = admin.post(&start, body).await.unwrap();
@@ -109,9 +124,17 @@ async fn job_attempt_timeout_zero_retry_unlimited_and_cancel() {
                 run_state(&admin, id, "running").await;
                 assert!(decision_at(&cluster, leader, id, 4_999).is_empty());
                 let commands = decision_at(&cluster, leader, id, 5_000);
-                assert!(matches!(commands.as_slice(), [Command::RecordJobAttempt {
-                    attempt: 1, state: JobRunState::Failed, ..
-                }]), "COR-094 deadline did not fail attempt 1");
+                assert!(
+                    matches!(
+                        commands.as_slice(),
+                        [Command::RecordJobAttempt {
+                            attempt: 1,
+                            state: JobRunState::Failed,
+                            ..
+                        }]
+                    ),
+                    "COR-094 deadline did not fail attempt 1"
+                );
                 let raft = cluster.nodes[leader].cluster().raft.as_ref().unwrap();
                 for command in commands {
                     raft.propose(command, None).await.unwrap().unwrap();
@@ -133,27 +156,39 @@ async fn job_attempt_timeout_zero_retry_unlimited_and_cancel() {
             assert_eq!(runtime_calls(&world, id, Op::Start), 1);
         }
 
-        let launched = admin.post(JOBS, json!({"name":"unlimited","image": &endless_image})).await.unwrap();
+        let launched = admin
+            .post(JOBS, json!({"name":"unlimited","image": &endless_image}))
+            .await
+            .unwrap();
         let id = launched["id"].as_str().unwrap();
         run_state(&admin, id, "running").await;
-        assert!(decision_at(&cluster, leader, id, 72 * 60 * 60 * 1000).is_empty(),
-            "EDGE-027 introduced a default timeout");
+        assert!(
+            decision_at(&cluster, leader, id, 72 * 60 * 60 * 1000).is_empty(),
+            "EDGE-027 introduced a default timeout"
+        );
         assert_eq!(runtime_calls(&world, id, Op::Stop), 0);
         world.exit_after(&endless_image, 0, Duration::ZERO);
         assert_eq!(run_state(&admin, id, "succeeded").await["attempt"], 1);
         assert_eq!(runtime_calls(&world, id, Op::Start), 1);
 
-        let cancelled = admin.post(
-            JOBS,
-            json!({"name":"cancel","image":"fixtures/cancel:1","retries":3}),
-        ).await.unwrap();
+        let cancelled = admin
+            .post(
+                JOBS,
+                json!({"name":"cancel","image":"fixtures/cancel:1","retries":3}),
+            )
+            .await
+            .unwrap();
         let id = cancelled["id"].as_str().unwrap();
         run_state(&admin, id, "running").await;
-        admin.post(&format!("{JOBS}/{id}:cancel"), json!({})).await.unwrap();
+        admin
+            .post(&format!("{JOBS}/{id}:cancel"), json!({}))
+            .await
+            .unwrap();
         assert_eq!(run_state(&admin, id, "cancelled").await["attempt"], 1);
         wait_for(SHORT, "runtime removed cancelled attempt", || async {
             runtime_calls(&world, id, Op::Remove) >= 1
-        }).await;
+        })
+        .await;
         assert!(decision_at(&cluster, leader, id, 60_000).is_empty());
         assert_eq!(runtime_calls(&world, id, Op::Start), 1);
         eprintln!("JOB clock seed={seed} six failed once, unlimited exit and cancel settled");

@@ -183,12 +183,12 @@ pub(crate) fn write_resource(
     Ok(())
 }
 
-pub(crate) fn next_resource_version(c: &Connection) -> Result<u64> {
+pub(crate) fn next_resource_version(c: &Connection) -> Result<i64> {
     let version = meta_get(c, "resource_version")?
         .checked_add(1)
         .ok_or_else(|| Error::internal("resource version exhausted"))?;
     meta_set(c, "resource_version", version)?;
-    Ok(u(version))
+    Ok(version)
 }
 
 /// G14: (instance, machine) of every `volume_home` row, one per instance.

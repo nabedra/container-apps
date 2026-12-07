@@ -189,9 +189,7 @@ fn dispatch(ctx: &Ctx<'_>, command: &Command) -> Response {
             app,
             name,
             expected_version,
-        } => {
-            blueprint::delete_resource(ctx, *kind, app.as_deref(), name, Some(*expected_version))
-        }
+        } => blueprint::delete_resource(ctx, *kind, app.as_deref(), name, Some(*expected_version)),
         Command::Rollback {
             revision,
             expected_revision,

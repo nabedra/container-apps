@@ -284,8 +284,18 @@ struct Write {
 }
 
 impl Write {
-    fn new(name: &'static str, method: &'static str, path: impl Into<String>, body: Option<Value>) -> Self {
-        Self { name, method, path: path.into(), body }
+    fn new(
+        name: &'static str,
+        method: &'static str,
+        path: impl Into<String>,
+        body: Option<Value>,
+    ) -> Self {
+        Self {
+            name,
+            method,
+            path: path.into(),
+            body,
+        }
     }
 
     fn request(&self, bearer: &str, key: &str) -> Request<Full<Bytes>> {
@@ -323,12 +333,22 @@ async fn wire_condition(
     let bearer = cluster.admin_token.as_ref().unwrap();
     let mut request = write.request(bearer, key);
     if let Some(condition) = condition {
-        request.headers_mut().insert(header::IF_MATCH, condition.parse().unwrap());
+        request
+            .headers_mut()
+            .insert(header::IF_MATCH, condition.parse().unwrap());
     }
-    let response = send(cluster.nodes[target].listen(), Some(tls.clone()), request, LONG)
-        .await
-        .unwrap();
-    let etag = response.headers().get(header::ETAG).map(|value| value.to_str().unwrap().to_string());
+    let response = send(
+        cluster.nodes[target].listen(),
+        Some(tls.clone()),
+        request,
+        LONG,
+    )
+    .await
+    .unwrap();
+    let etag = response
+        .headers()
+        .get(header::ETAG)
+        .map(|value| value.to_str().unwrap().to_string());
     let (status, body) = collect(response, LONG).await.unwrap();
     let mut json: Value = serde_json::from_slice(&body).unwrap();
     if let Some(error) = json.get_mut("error").and_then(Value::as_object_mut) {
@@ -374,7 +394,9 @@ async fn replay_lists(admin: &Admin, app: &str) -> Vec<Vec<Value>> {
 async fn idm004_twelve_write_routes_replay_the_same_wire_response() {
     const BLUEPRINT: &str = "/v1/blueprint";
     let mut cluster = cluster(55).await;
-    cluster.world.exit_after("fixtures/matrix-job", 0, Duration::from_millis(100));
+    cluster
+        .world
+        .exit_after("fixtures/matrix-job", 0, Duration::from_millis(100));
     let leader = cluster.leader().await;
     let leader_admin = cluster.admin_of(leader);
     let tls = (tls::client_config(None), "localhost".try_into().unwrap());
@@ -389,7 +411,10 @@ async fn idm004_twelve_write_routes_replay_the_same_wire_response() {
         let pods = format!("{app_path}/pods");
         let spare = format!("{pods}/spare");
         let jobs = format!("{app_path}/jobs");
-        let mut workload = app(&app_name, &[("web", "fixtures/matrix-web:1", 0, 0.1, "16Mi")]);
+        let mut workload = app(
+            &app_name,
+            &[("web", "fixtures/matrix-web:1", 0, 0.1, "16Mi")],
+        );
         let job = Job {
             name: "work".into(),
             image: "fixtures/matrix-job:1".into(),
@@ -402,22 +427,73 @@ async fn idm004_twelve_write_routes_replay_the_same_wire_response() {
             job: job.name.clone(),
             ..Default::default()
         });
-        let mut blueprint = Blueprint { apps: vec![workload], ..Default::default() };
+        let mut blueprint = Blueprint {
+            apps: vec![workload],
+            ..Default::default()
+        };
         let original_revision = leader_admin.apply(&blueprint, None, None).await.unwrap();
         blueprint.apps[0].pods[0].image = "fixtures/matrix-web:2".to_string();
-        let (token, _) = leader_admin.create_token("read", Some("10m"), None).await.unwrap();
+        let (token, _) = leader_admin
+            .create_token("read", Some("10m"), None)
+            .await
+            .unwrap();
         let writes = [
-            Write::new("apply", "PUT", BLUEPRINT, Some(serde_json::to_value(blueprint).unwrap())),
-            Write::new("rollback", "POST", "/v1/blueprint/rollback", Some(json!({"revision": original_revision}))),
-            Write::new("resource-create", "POST", &pods, Some(json!({"name":"spare","image":"fixtures/spare:1","replicas":0}))),
-            Write::new("resource-update", "PUT", &spare, Some(json!({"name":"spare","image":"fixtures/spare:2","replicas":0}))),
+            Write::new(
+                "apply",
+                "PUT",
+                BLUEPRINT,
+                Some(serde_json::to_value(blueprint).unwrap()),
+            ),
+            Write::new(
+                "rollback",
+                "POST",
+                "/v1/blueprint/rollback",
+                Some(json!({"revision": original_revision})),
+            ),
+            Write::new(
+                "resource-create",
+                "POST",
+                &pods,
+                Some(json!({"name":"spare","image":"fixtures/spare:1","replicas":0})),
+            ),
+            Write::new(
+                "resource-update",
+                "PUT",
+                &spare,
+                Some(json!({"name":"spare","image":"fixtures/spare:2","replicas":0})),
+            ),
             Write::new("resource-delete", "DELETE", &spare, None),
-            Write::new("pod-scale", "POST", format!("{pods}/web:scale"), Some(json!({"replicas":1}))),
+            Write::new(
+                "pod-scale",
+                "POST",
+                format!("{pods}/web:scale"),
+                Some(json!({"replicas":1})),
+            ),
             Write::new("machine-cordon", "POST", &cordon, Some(json!({}))),
-            Write::new("secret-set", "PUT", format!("/v1/secrets/matrix-{seed}"), Some(json!({"value":"fixture-value"}))),
-            Write::new("token-revoke", "DELETE", format!("/v1/tokens/{token}"), None),
-            Write::new("job-create", "POST", &jobs, Some(serde_json::to_value(job).unwrap())),
-            Write::new("cron-run", "POST", format!("{app_path}/crons/manual:run"), None),
+            Write::new(
+                "secret-set",
+                "PUT",
+                format!("/v1/secrets/matrix-{seed}"),
+                Some(json!({"value":"fixture-value"})),
+            ),
+            Write::new(
+                "token-revoke",
+                "DELETE",
+                format!("/v1/tokens/{token}"),
+                None,
+            ),
+            Write::new(
+                "job-create",
+                "POST",
+                &jobs,
+                Some(serde_json::to_value(job).unwrap()),
+            ),
+            Write::new(
+                "cron-run",
+                "POST",
+                format!("{app_path}/crons/manual:run"),
+                None,
+            ),
             Write::new("app-restart", "POST", format!("{app_path}:restart"), None),
         ];
         let mut blocked = Vec::new();
@@ -428,7 +504,11 @@ async fn idm004_twelve_write_routes_replay_the_same_wire_response() {
             let retry = (initial + 1) % 3;
             let before = replay_state(&cluster, leader);
             let pod_generation = if write.name == "app-restart" {
-                leader_admin.ready_instances(&app_name, "web").await.unwrap()[0].generation
+                leader_admin
+                    .ready_instances(&app_name, "web")
+                    .await
+                    .unwrap()[0]
+                    .generation
             } else {
                 0
             };
@@ -436,12 +516,21 @@ async fn idm004_twelve_write_routes_replay_the_same_wire_response() {
                 // Observe the commit via the leader after the client's response body is lost.
                 // The first complete reply the client sees is from another TLS ingress.
                 let bearer = cluster.admin_token.as_ref().unwrap();
-                let incomplete = send(cluster.nodes[initial].listen(), Some(tls.clone()), write.request(bearer, &key), LONG)
-                    .await
-                    .unwrap();
+                let incomplete = send(
+                    cluster.nodes[initial].listen(),
+                    Some(tls.clone()),
+                    write.request(bearer, &key),
+                    LONG,
+                )
+                .await
+                .unwrap();
                 assert!(incomplete.status().is_success());
                 drop(incomplete);
-                assert_ne!(before, replay_state(&cluster, leader), "apply left no commit before retry");
+                assert_ne!(
+                    before,
+                    replay_state(&cluster, leader),
+                    "apply left no commit before retry"
+                );
                 wire_write(&cluster, retry, &tls, &write, &key).await
             } else {
                 wire_write(&cluster, initial, &tls, &write, &key).await
@@ -450,19 +539,31 @@ async fn idm004_twelve_write_routes_replay_the_same_wire_response() {
                 blocked.push(format!("{} HTTP {}", write.name, answer.0));
                 continue;
             }
-            let run = answer.2["id"].as_str().filter(|_| matches!(write.name, "job-create" | "cron-run"));
+            let run = answer.2["id"]
+                .as_str()
+                .filter(|_| matches!(write.name, "job-create" | "cron-run"));
             if let Some(run) = run {
                 let run_path = format!("{jobs}/{run}");
                 wait_for(SHORT, "run reached succeeded before replay", || async {
-                    leader_admin.get(&run_path).await.is_ok_and(|value| value["state"] == "succeeded")
-                }).await;
+                    leader_admin
+                        .get(&run_path)
+                        .await
+                        .is_ok_and(|value| value["state"] == "succeeded")
+                })
+                .await;
             }
             if matches!(write.name, "pod-scale" | "app-restart") {
                 wait_for(SHORT, "web settled at the committed generation", || async {
-                    leader_admin.instances(&app_name, "web").await.is_ok_and(|rows| {
-                        rows.len() == 1 && rows[0].is_ready() && rows[0].generation > pod_generation
-                    })
-                }).await;
+                    leader_admin
+                        .instances(&app_name, "web")
+                        .await
+                        .is_ok_and(|rows| {
+                            rows.len() == 1
+                                && rows[0].is_ready()
+                                && rows[0].generation > pod_generation
+                        })
+                })
+                .await;
             }
             synchronize_fixture(&cluster).await;
             let committed = replay_state(&cluster, leader);
@@ -471,19 +572,31 @@ async fn idm004_twelve_write_routes_replay_the_same_wire_response() {
                 let ingress = (initial + offset) % 3;
                 let replay = wire_write(&cluster, ingress, &tls, &write, &key).await;
                 if replay != answer {
-                    blocked.push(format!("{} ingress={ingress} wire replay differed", write.name));
+                    blocked.push(format!(
+                        "{} ingress={ingress} wire replay differed",
+                        write.name
+                    ));
                 }
                 if replay_state(&cluster, leader) != committed {
-                    blocked.push(format!("{} ingress={ingress} durable state changed", write.name));
+                    blocked.push(format!(
+                        "{} ingress={ingress} durable state changed",
+                        write.name
+                    ));
                 }
             }
             if replay_lists(&leader_admin, &app_name).await != lists {
                 blocked.push(format!("{} API lists changed", write.name));
             }
             if let Some(run) = run {
-                let starts = cluster.world.calls().iter().filter(|call| {
-                    call.op == Op::Start && call.alloc.as_ref().is_some_and(|alloc| alloc.contains(run))
-                }).count();
+                let starts = cluster
+                    .world
+                    .calls()
+                    .iter()
+                    .filter(|call| {
+                        call.op == Op::Start
+                            && call.alloc.as_ref().is_some_and(|alloc| alloc.contains(run))
+                    })
+                    .count();
                 if starts != 1 {
                     blocked.push(format!("{} started {starts} times", write.name));
                 }
@@ -494,7 +607,10 @@ async fn idm004_twelve_write_routes_replay_the_same_wire_response() {
             checked += 1;
         }
         eprintln!("IDM-004 seed={seed} routes=12 discrepancies={blocked:?}");
-        assert!(blocked.is_empty(), "IDM-004 twelve-route replay did not hold at seed {seed}: {blocked:?}");
+        assert!(
+            blocked.is_empty(),
+            "IDM-004 twelve-route replay did not hold at seed {seed}: {blocked:?}"
+        );
         leader_admin.delete(&app_path).await.unwrap();
     }
     assert_eq!(checked, 360);
@@ -511,15 +627,32 @@ async fn cor022_if_match_delete_guards_the_committed_resource() {
     let follower = (leader + 1) % 3;
     let tls = (tls::client_config(None), "localhost".try_into().unwrap());
     let admin = cluster.admin_of(leader);
-    admin.post("/v1/apps", json!({"name": "mixed-delete"})).await.unwrap();
+    admin
+        .post("/v1/apps", json!({"name": "mixed-delete"}))
+        .await
+        .unwrap();
     let read = Write::new("get", "GET", "/v1/apps/mixed-delete", None);
     let delete = Write::new("delete", "DELETE", "/v1/apps/mixed-delete", None);
-    let version = wire_write(&cluster, leader, &tls, &read, "mixed-read").await.1.unwrap();
+    let version = wire_write(&cluster, leader, &tls, &read, "mixed-read")
+        .await
+        .1
+        .unwrap();
     let committed = replay_state(&cluster, leader);
     fixture_legacy_conditional_delete_peer(Some(cluster.nodes[follower].advertise()));
-    let refused = wire_condition(&cluster, leader, &tls, &delete, "mixed-guard", Some(&version)).await;
+    let refused = wire_condition(
+        &cluster,
+        leader,
+        &tls,
+        &delete,
+        "mixed-guard",
+        Some(&version),
+    )
+    .await;
     fixture_legacy_conditional_delete_peer(None);
-    assert_eq!(refused.0, 503, "COR-022 conditional delete did not fail closed");
+    assert_eq!(
+        refused.0, 503,
+        "COR-022 conditional delete did not fail closed"
+    );
     assert_eq!(replay_state(&cluster, leader), committed);
     let unconditional = wire_write(&cluster, leader, &tls, &delete, "mixed-unconditional").await;
     assert_eq!(unconditional.0, 200);
@@ -546,15 +679,24 @@ async fn cor022_if_match_delete_guards_the_committed_resource() {
                 json!({"domain": "cas.example", "target": "pod:80", "https": false}),
                 json!({"domain": "new-cas.example", "target": "pod:80", "https": false}),
             ),
-            ("", json!({"env":{"FLAG":"before"}}), json!({"env":{"FLAG":"after"}})),
+            (
+                "",
+                json!({"env":{"FLAG":"before"}}),
+                json!({"env":{"FLAG":"after"}}),
+            ),
         ] {
-            let path = if resource.is_empty() { app_path.clone() } else { format!("{app_path}/{resource}") };
+            let path = if resource.is_empty() {
+                app_path.clone()
+            } else {
+                format!("{app_path}/{resource}")
+            };
             let read = Write::new("get", "GET", &path, None);
             let delete = Write::new("delete", "DELETE", &path, None);
             let create = Write::new("put", "PUT", &path, Some(initial));
             let update = Write::new("put", "PUT", &path, Some(changed));
             let key = format!("cas-{seed}-{resource}");
-            let created = wire_write(&cluster, leader, &tls, &create, &format!("{key}-create")).await;
+            let created =
+                wire_write(&cluster, leader, &tls, &create, &format!("{key}-create")).await;
             assert_eq!(created.0, 200, "{resource} setup failed: {:?}", created.2);
             let before = wire_write(&cluster, leader, &tls, &read, &key).await;
             let old = before.1.unwrap();
@@ -564,39 +706,111 @@ async fn cor022_if_match_delete_guards_the_committed_resource() {
                 let scaled_version = scaled.1.unwrap();
                 assert_ne!(scaled_version, old);
                 assert_eq!(scaled.2["generation"], before.2["generation"]);
-                let stale_put = wire_condition(&cluster, leader, &tls, &update, &format!("{key}-stale-put"), Some(&old)).await;
+                let stale_put = wire_condition(
+                    &cluster,
+                    leader,
+                    &tls,
+                    &update,
+                    &format!("{key}-stale-put"),
+                    Some(&old),
+                )
+                .await;
                 assert_eq!(stale_put.0, 409);
-                assert_eq!(wire_write(&cluster, leader, &tls, &read, &key).await.2, scaled.2);
+                assert_eq!(
+                    wire_write(&cluster, leader, &tls, &read, &key).await.2,
+                    scaled.2
+                );
                 scaled_version
             } else {
                 old.clone()
             };
-            let updated = wire_condition(&cluster, leader, &tls, &update, &format!("{key}-update"), Some(&update_guard)).await;
+            let updated = wire_condition(
+                &cluster,
+                leader,
+                &tls,
+                &update,
+                &format!("{key}-update"),
+                Some(&update_guard),
+            )
+            .await;
             assert_eq!(updated.0, 200);
-            let current = wire_write(&cluster, leader, &tls, &read, &key).await.1.unwrap();
+            let current = wire_write(&cluster, leader, &tls, &read, &key)
+                .await
+                .1
+                .unwrap();
             assert_ne!(old, current);
             assert_eq!(updated.1.as_deref(), Some(current.as_str()));
             synchronize_fixture(&cluster).await;
-            let stale = wire_condition(&cluster, follower, &tls, &delete, &format!("{key}-stale"), Some(&old)).await;
+            let stale = wire_condition(
+                &cluster,
+                follower,
+                &tls,
+                &delete,
+                &format!("{key}-stale"),
+                Some(&old),
+            )
+            .await;
             assert_eq!(stale.0, 409, "COR-022 stale If-Match deleted {resource}");
             let deletion_key = format!("{key}-delete");
-            let deleted = wire_condition(&cluster, follower, &tls, &delete, &deletion_key, Some(&current)).await;
+            let deleted = wire_condition(
+                &cluster,
+                follower,
+                &tls,
+                &delete,
+                &deletion_key,
+                Some(&current),
+            )
+            .await;
             assert_eq!(deleted.0, 200);
             assert!(deleted.1.is_some());
             assert_ne!(deleted.1.as_deref(), Some(current.as_str()));
             assert_eq!(wire_write(&cluster, leader, &tls, &read, &key).await.0, 404);
-            let recreated = wire_write(&cluster, leader, &tls, &create, &format!("{key}-recreate")).await;
+            let recreated =
+                wire_write(&cluster, leader, &tls, &create, &format!("{key}-recreate")).await;
             assert_eq!(recreated.0, 200);
             synchronize_fixture(&cluster).await;
-            let replay = wire_condition(&cluster, follower, &tls, &delete, &deletion_key, Some(&current)).await;
-            assert_eq!(replay, deleted, "COR-022 changed an earlier delete response");
+            let replay = wire_condition(
+                &cluster,
+                follower,
+                &tls,
+                &delete,
+                &deletion_key,
+                Some(&current),
+            )
+            .await;
+            assert_eq!(
+                replay, deleted,
+                "COR-022 changed an earlier delete response"
+            );
             assert_eq!(wire_write(&cluster, leader, &tls, &read, &key).await.0, 200);
             let recreated_version = recreated.1.as_deref().unwrap();
             assert_ne!(current, recreated_version);
-            let changed_condition = wire_condition(&cluster, follower, &tls, &delete, &deletion_key, Some(recreated_version)).await;
-            assert_eq!(changed_condition.0, 409, "COR-022 key accepted a changed condition");
-            let obsolete = wire_condition(&cluster, follower, &tls, &delete, &format!("{key}-obsolete"), Some(&current)).await;
-            assert_eq!(obsolete.0, 409, "COR-022 older ETag deleted a newly created row");
+            let changed_condition = wire_condition(
+                &cluster,
+                follower,
+                &tls,
+                &delete,
+                &deletion_key,
+                Some(recreated_version),
+            )
+            .await;
+            assert_eq!(
+                changed_condition.0, 409,
+                "COR-022 key accepted a changed condition"
+            );
+            let obsolete = wire_condition(
+                &cluster,
+                follower,
+                &tls,
+                &delete,
+                &format!("{key}-obsolete"),
+                Some(&current),
+            )
+            .await;
+            assert_eq!(
+                obsolete.0, 409,
+                "COR-022 older ETag deleted a newly created row"
+            );
             assert_eq!(wire_write(&cluster, leader, &tls, &read, &key).await.0, 200);
         }
         eprintln!("COR-022 seed={seed} pod/volume/route/app guarded delete and replay");
