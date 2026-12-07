@@ -391,6 +391,143 @@ fn lossy_window(seed: u64, disable_refutation: bool) -> Observation {
     result
 }
 
+fn packets(outputs: Vec<Output>) -> impl Iterator<Item = (SocketAddr, Message)> {
+    outputs.into_iter().filter_map(|output| match output {
+        Output::Send { to, message } => Some((to, message)),
+        Output::Changed(_) => None,
+    })
+}
+
+fn delayed_death_after_heal(seed: u64, disable_refutation: bool) -> bool {
+    use nabedra_container_apps::auth::GossipKey;
+    use nabedra_container_apps::swim::{decode, encode};
+
+    let node = |i| Member {
+        id: MachineId(i as u64 + 1),
+        addr: sim_addr(i),
+        incarnation: 0,
+        liveness: Liveness::Alive,
+    };
+    let refuter = node(0);
+    let suspect = node(1);
+    let witness = node(2);
+    let mut a = Swim::new(sim_cfg(), refuter.clone(), seed);
+    let mut b = Swim::new(sim_cfg(), suspect.clone(), seed + 1);
+    let mut c = Swim::new(sim_cfg(), witness.clone(), seed + 2);
+    b.set_membership_fixture(MembershipFixture {
+        disable_refutation,
+        ..Default::default()
+    });
+    for member in [suspect.clone(), witness.clone()] {
+        a.step(0, Input::Hint { member });
+    }
+    c.step(
+        0,
+        Input::Hint {
+            member: suspect.clone(),
+        },
+    );
+    let key = GossipKey::generate();
+    let deliver = |receiver: &mut Swim, at, from, message: Message| {
+        receiver.step(
+            at,
+            Input::Receive {
+                from,
+                message: decode(&key, &encode(&key, &message)).expect("authentic SWIM packet"),
+            },
+        )
+    };
+    let carries_death = |message: &Message| {
+        let updates = match message {
+            Message::Ping { updates, .. }
+            | Message::Ack { updates, .. }
+            | Message::PingReq { updates, .. } => updates.as_slice(),
+            Message::SyncReq { .. } | Message::SyncPage { .. } => &[],
+        };
+        updates
+            .iter()
+            .any(|m| m.id == suspect.id && m.incarnation == 0 && m.liveness == Liveness::Dead)
+    };
+
+    let mut now = 0;
+    let mut to_suspect = None;
+    let mut to_witness = None;
+    // The refuter loses contact with the suspect but still exchanges real probes with
+    // the witness. Hold its actual death broadcasts until the path has healed.
+    for _ in 0..30 {
+        for (to, message) in packets(a.step(now, Input::Tick)) {
+            if carries_death(&message) {
+                if to == suspect.addr {
+                    to_suspect.get_or_insert(message);
+                    continue;
+                }
+                if to == witness.addr {
+                    to_witness.get_or_insert(message);
+                    continue;
+                }
+            }
+            if to == witness.addr {
+                for (to, reply) in packets(deliver(&mut c, now + TICK_MS, refuter.addr, message)) {
+                    if to == refuter.addr {
+                        deliver(&mut a, now + 2 * TICK_MS, witness.addr, reply);
+                    }
+                }
+            }
+        }
+        now += PERIOD_MS;
+        if to_suspect.is_some() && to_witness.is_some() {
+            break;
+        }
+    }
+    assert_eq!(a.liveness(suspect.id), Some(Liveness::Dead));
+    assert_eq!(c.liveness(suspect.id), Some(Liveness::Alive));
+    deliver(
+        &mut b,
+        now,
+        refuter.addr,
+        to_suspect.expect("death for suspect"),
+    );
+
+    // The witness obtains a genuine direct reply in both builds. Only the incremented
+    // incarnation can supersede the delayed authenticated death announcement.
+    let mut saw_reply = false;
+    for _ in 0..6 {
+        for (to, probe) in packets(c.step(now, Input::Tick)) {
+            if to != suspect.addr {
+                continue;
+            }
+            for (to, reply) in packets(deliver(&mut b, now + TICK_MS, witness.addr, probe)) {
+                if to == witness.addr && matches!(reply, Message::Ack { .. }) {
+                    deliver(&mut c, now + 2 * TICK_MS, suspect.addr, reply);
+                    saw_reply = true;
+                }
+            }
+        }
+        now += PERIOD_MS;
+        if saw_reply {
+            break;
+        }
+    }
+    assert!(
+        saw_reply,
+        "the witness must get a genuine response in both builds"
+    );
+    assert_eq!(c.liveness(suspect.id), Some(Liveness::Alive));
+    let after_proof = c
+        .members()
+        .into_iter()
+        .find(|m| m.id == suspect.id)
+        .unwrap();
+    assert_eq!(after_proof.incarnation, (!disable_refutation) as u64);
+    deliver(
+        &mut c,
+        now,
+        refuter.addr,
+        to_witness.expect("death for witness"),
+    );
+    c.liveness(suspect.id) == Some(Liveness::Dead)
+}
+
 #[test]
 #[ignore = "manual four-CPU membership review"]
 fn sca003_live_members_under_loss() {
@@ -410,10 +547,15 @@ fn sca003_live_members_under_loss() {
             break;
         }
     }
+    let healed_control = delayed_death_after_heal(SEEDS.start, true);
+    let healed_candidate = delayed_death_after_heal(SEEDS.start, false);
+    println!(
+        "SCA-003 uniform_no_refutation_removals={control_removals} delayed_death_control_removed_live={healed_control} delayed_death_candidate_removed_live={healed_candidate}"
+    );
     fail(
         &mut failures,
-        control_removals > 0,
-        "negative no refutation".into(),
+        healed_control && !healed_candidate,
+        "negative no refutation in authenticated delayed death history".into(),
     );
     assert!(failures.is_empty(), "SCA-003 failures: {failures:?}");
 }
