@@ -107,6 +107,7 @@ pub(super) fn drain(ctx: &Ctx<'_>, name: &str, membership_idx: LogIndex) -> Resp
         }
         machine.state = OperationalState::Draining;
         db::update_machine(ctx.c, &machine, ctx.idx)?;
+        super::machines::track_vacate(ctx, &machine)?;
         super::idle_episodes::end(ctx, machine.id)?;
         super::cell_events::start_machine_drain(ctx, &machine)?;
     }

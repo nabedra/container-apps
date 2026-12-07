@@ -565,6 +565,30 @@ async fn propose_each(ctx: &LeaderContext, task: &str, commands: Vec<Command>) -
     Ok(())
 }
 
+/// Proposes `commands` in entries of at most [`MAX_BATCH`] commands (`apply` checks each on
+/// its own); a rejected command is logged and the rest go on.
+async fn propose_batched(ctx: &LeaderContext, task: &str, commands: Vec<Command>) -> Result<()> {
+    let mut commands = commands.into_iter().peekable();
+    while commands.peek().is_some() {
+        let mut chunk: Vec<Command> = commands.by_ref().take(MAX_BATCH).collect();
+        let command = if chunk.len() == 1 {
+            chunk.remove(0)
+        } else {
+            Command::Batch { commands: chunk }
+        };
+        match ctx.propose(command).await? {
+            Ok(Outcome::Batch { results }) => {
+                for error in results.into_iter().filter_map(std::result::Result::err) {
+                    tracing::debug!(task, %error, "proposal rejected by apply");
+                }
+            }
+            Ok(_) => {}
+            Err(e) => tracing::debug!(task, error = %e, "proposal rejected by apply"),
+        }
+    }
+    Ok(())
+}
+
 /// Leader task running [`cron_pass`] every `cron_interval`.
 pub struct CronTask;
 
@@ -680,11 +704,17 @@ impl LeaderTask for JobTask {
     }
     async fn tick(&mut self, ctx: &LeaderContext) -> Result<()> {
         let reader = ctx.state.clone();
-        let (snap, stopping) = crate::probe::blocking(move || reader.job_inputs())
-            .await
-            .map_err(Error::internal)??;
+        let (snap, stopping, vacating) = crate::probe::blocking(move || {
+            let (snap, stopping) = reader.job_inputs()?;
+            Ok::<_, Error>((snap, stopping, reader.vacating_since()?))
+        })
+        .await
+        .map_err(Error::internal)??;
         let stopping: std::collections::BTreeSet<_> = stopping.into_iter().collect();
         let now = now_ms();
+        // COR-019: the drain deadline counts from the committed time the machine entered
+        // Draining or Leaving, so a leader change never delays it. A machine that entered it
+        // before that time was recorded falls back to when this leader first saw it.
         self.draining_since.retain(|id, _| {
             snap.machines.iter().any(|m| {
                 m.id == *id
@@ -699,7 +729,10 @@ impl LeaderTask for JobTask {
                 m.state,
                 OperationalState::Draining | OperationalState::Leaving
             ) {
-                self.draining_since.entry(m.id).or_insert(now);
+                let seen = self.draining_since.entry(m.id).or_insert(now);
+                if let Some(since) = vacating.get(&m.id) {
+                    *seen = *since;
+                }
             }
         }
         // Runs under a `replace` stop intent are stopped, never placed or retried.
@@ -710,10 +743,18 @@ impl LeaderTask for JobTask {
                 _ => true,
             })
             .collect();
-        commands.extend(stop_pass(&snap, &stopping));
-        commands.extend(release_pass(&snap));
-        commands.extend(drain_pass(&snap, now, &self.draining_since, &stopping));
-        propose_each(ctx, "jobs", commands).await
+        // EDGE-019: the stop intents of one pass (every run of a deleted app, say) commit
+        // in one entry, so each machine sees them in one view and stops those containers
+        // concurrently instead of one grace period after another.
+        let mut releases = stop_pass(&snap, &stopping);
+        releases.extend(release_pass(&snap));
+        releases.extend(drain_pass(&snap, now, &self.draining_since, &stopping));
+        let (releases, other): (Vec<_>, Vec<_>) = releases
+            .into_iter()
+            .partition(|c| matches!(c, Command::Release { .. }));
+        commands.extend(other);
+        propose_each(ctx, "jobs", commands).await?;
+        propose_batched(ctx, "jobs", releases).await
     }
 }
 

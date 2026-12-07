@@ -250,6 +250,39 @@ impl StateReader {
 
     /// Active runs need every allocation for capacity checks. Without active runs,
     /// only the release pass can act, on leftover active job-attempt allocations.
+    /// COR-019: the committed time each Draining or Leaving machine entered that state.
+    pub(crate) fn vacating_since(&self) -> Result<BTreeMap<MachineId, Millis>> {
+        self.read(|c| {
+            let mut st = c.prepare_cached("SELECT machine, since FROM machine_vacate")?;
+            let rows = st.query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, i64>(1)?)))?;
+            let mut out = BTreeMap::new();
+            for row in rows {
+                let (machine, since) = row?;
+                if let Ok(id) = machine.parse::<MachineId>() {
+                    out.insert(id, since);
+                }
+            }
+            Ok(out)
+        })
+    }
+
+    /// COR-127: the instances that hold an active (not stopping) allocation.
+    pub(crate) fn active_instances(&self) -> Result<std::collections::BTreeSet<InstanceId>> {
+        self.read(|c| {
+            let mut st = c.prepare_cached(
+                "SELECT DISTINCT instance FROM allocation WHERE state = 'active'",
+            )?;
+            let rows = st.query_map([], |r| r.get::<_, String>(0))?;
+            let mut out = std::collections::BTreeSet::new();
+            for row in rows {
+                if let Ok(instance) = row?.parse::<InstanceId>() {
+                    out.insert(instance);
+                }
+            }
+            Ok(out)
+        })
+    }
+
     pub(crate) fn job_inputs(&self) -> Result<(ClusterSnapshot, Vec<JobRunId>)> {
         self.read(|c| {
             let active: bool = c

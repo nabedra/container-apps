@@ -252,6 +252,7 @@ fn shrink(
     }
     machine.state = OperationalState::Draining;
     db::update_machine(ctx.c, &machine, ctx.idx)?;
+    super::machines::track_vacate(ctx, &machine)?;
     super::cell_events::start_machine_drain(ctx, &machine)?;
     Ok(Outcome::Done)
 }
