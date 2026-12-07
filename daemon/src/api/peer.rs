@@ -318,6 +318,15 @@ async fn raft(
     {
         return Err(Error::unavailable("Raft peer lacks active guarded scale").into());
     }
+    use crate::raft::net::{LIFECYCLE_EVENTS_HEADER, LIFECYCLE_EVENTS_VERSION};
+    if raft.lifecycle_events_active()
+        && headers
+            .get(LIFECYCLE_EVENTS_HEADER)
+            .and_then(|v| v.to_str().ok())
+            != Some(LIFECYCLE_EVENTS_VERSION)
+    {
+        return Err(Error::unavailable("Raft peer lacks active lifecycle events").into());
+    }
     let out = raft.handle_rpc(from, body).await?;
     let mut r = Response::new(Body::from(out));
     r.headers_mut().insert(
@@ -336,6 +345,10 @@ async fn raft(
         GUARDED_SCALE_HEADER,
         HeaderValue::from_static(GUARDED_SCALE_VERSION),
     );
+    r.headers_mut().insert(
+        LIFECYCLE_EVENTS_HEADER,
+        HeaderValue::from_static(LIFECYCLE_EVENTS_VERSION),
+    );
     Ok(r)
 }
 
@@ -343,12 +356,26 @@ async fn raft(
 static LEGACY_SCALE_PEER: Mutex<Option<std::net::SocketAddr>> = Mutex::new(None);
 
 #[cfg(feature = "integration-faults")]
+static LEGACY_LIFECYCLE_PEER: Mutex<Option<std::net::SocketAddr>> = Mutex::new(None);
+
+#[cfg(feature = "integration-faults")]
 pub fn fixture_legacy_scale_peer(addr: Option<std::net::SocketAddr>) {
     *LEGACY_SCALE_PEER.lock().unwrap() = addr;
 }
 
+#[cfg(feature = "integration-faults")]
+pub fn fixture_legacy_lifecycle_peer(addr: Option<std::net::SocketAddr>) {
+    *LEGACY_LIFECYCLE_PEER.lock().unwrap() = addr;
+}
+
+#[cfg(feature = "integration-faults")]
+pub(crate) fn fixture_lifecycle_activation_deferred() -> bool {
+    LEGACY_LIFECYCLE_PEER.lock().unwrap().is_some()
+}
+
 async fn webhook_protocol(State(_ctx): State<ApiContext>) -> ApiResult {
     use crate::raft::net::{CRON_REPLAY_HEADER, CRON_REPLAY_VERSION};
+    use crate::raft::net::{LIFECYCLE_EVENTS_HEADER, LIFECYCLE_EVENTS_VERSION};
     use crate::raft::net::{WEBHOOK_PROTOCOL_HEADER, WEBHOOK_PROTOCOL_VERSION};
     let mut response = Response::new(Body::empty());
     response.headers_mut().insert(
@@ -359,6 +386,19 @@ async fn webhook_protocol(State(_ctx): State<ApiContext>) -> ApiResult {
         WEBHOOK_PROTOCOL_HEADER,
         HeaderValue::from_static(WEBHOOK_PROTOCOL_VERSION),
     );
+    #[cfg(feature = "integration-faults")]
+    let legacy_lifecycle = LEGACY_LIFECYCLE_PEER
+        .lock()
+        .unwrap()
+        .is_some_and(|addr| Some(addr) == _ctx.cfg.advertise);
+    #[cfg(not(feature = "integration-faults"))]
+    let legacy_lifecycle = false;
+    if !legacy_lifecycle {
+        response.headers_mut().insert(
+            LIFECYCLE_EVENTS_HEADER,
+            HeaderValue::from_static(LIFECYCLE_EVENTS_VERSION),
+        );
+    }
     #[cfg(feature = "integration-faults")]
     if LEGACY_SCALE_PEER
         .lock()

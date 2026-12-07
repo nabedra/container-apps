@@ -13,7 +13,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        mode: [candidate, no-history, append-event]
+        mode: [candidate, no-history, append-event, omit-app-degraded]
     steps:
       - uses: actions/checkout@v4
       - name: Install pinned Rust
@@ -41,8 +41,14 @@ jobs:
         run: |
           set -o pipefail
           cargo test --locked --features integration-faults --test webhook_test_send -- --ignored --exact cor112_one_test_delivery --nocapture 2>&1 | tee "$RUNNER_TEMP/event-review/webhook.log"
+      - name: Committed app and blueprint acceptance
+        if: (success() || failure()) && matrix.mode == 'candidate'
+        working-directory: daemon
+        run: |
+          set -o pipefail
+          cargo test --locked --features integration-faults --test app_lifecycle_edges -- --nocapture 2>&1 | tee "$RUNNER_TEMP/event-review/app.log"
       - name: Negative control for the same webhook acceptance
-        if: matrix.mode != 'candidate'
+        if: matrix.mode == 'no-history' || matrix.mode == 'append-event'
         env:
           MODE: ${{ matrix.mode }}
           NCA_COR112_NEGATIVE: '1'
@@ -73,6 +79,23 @@ jobs:
           else
             grep -F 'test send changed event log watermark' "$RUNNER_TEMP/event-review/webhook.log"
           fi
+      - name: Negative control with no committed app degraded event
+        if: matrix.mode == 'omit-app-degraded'
+        working-directory: daemon
+        run: |
+          set -o pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          path = Path("src/state/lifecycle.rs")
+          text = path.read_text()
+          observed = '("pending", Some(event_type::APP_DEGRADED))'
+          assert text.count(observed) == 1
+          path.write_text(text.replace(observed, '("pending", None)'))
+          PY
+          status=0
+          cargo test --locked --features integration-faults --test app_lifecycle_edges -- --nocapture 2>&1 | tee "$RUNNER_TEMP/event-review/app.log" || status=$?
+          test "$status" -eq 101
+          test "$(grep -Fc 'committed app and blueprint edges differ' "$RUNNER_TEMP/event-review/app.log")" -eq 20
       - uses: actions/upload-artifact@v4
         if: always()
         with:

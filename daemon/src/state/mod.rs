@@ -17,6 +17,7 @@ mod blueprint;
 pub mod capacity;
 mod db;
 mod jobs;
+pub(crate) mod lifecycle;
 mod machines;
 mod read;
 pub(crate) mod webhook;
@@ -119,6 +120,7 @@ pub struct StateStore {
     webhook_protocol: Arc<AtomicBool>,
     cron_replay: Arc<AtomicBool>,
     guarded_scale: Arc<AtomicBool>,
+    lifecycle_events: Arc<AtomicBool>,
     pagination_epoch: Arc<AtomicI64>,
     path: PathBuf,
 }
@@ -131,6 +133,7 @@ impl StateStore {
         let webhook_protocol = webhook::protocol_active(&conn)?;
         let cron_replay = jobs::cron_protocol(&conn)?.is_some();
         let guarded_scale = guarded_scale_active(&conn)?;
+        let lifecycle_events = lifecycle::active(&conn)?;
         let pagination_epoch = db::meta_get(&conn, "admin_pagination_epoch")?;
         let read_conn = open_conn(path)?;
         let membership_conn = open_conn(path)?;
@@ -143,6 +146,7 @@ impl StateStore {
             webhook_protocol: Arc::new(AtomicBool::new(webhook_protocol)),
             cron_replay: Arc::new(AtomicBool::new(cron_replay)),
             guarded_scale: Arc::new(AtomicBool::new(guarded_scale)),
+            lifecycle_events: Arc::new(AtomicBool::new(lifecycle_events)),
             pagination_epoch: Arc::new(AtomicI64::new(pagination_epoch)),
             path: path.to_path_buf(),
         })
@@ -234,6 +238,10 @@ impl StateStore {
                 self.guarded_scale
                     .store(guarded_scale_active(&conn)?, Ordering::Release);
             }
+            if !self.lifecycle_events_active() {
+                self.lifecycle_events
+                    .store(lifecycle::active(&conn)?, Ordering::Release);
+            }
             read_applied(&conn)?
         };
         self.applied.send_replace(idx);
@@ -246,6 +254,10 @@ impl StateStore {
 
     pub(crate) fn guarded_scale_active(&self) -> bool {
         self.guarded_scale.load(Ordering::Acquire)
+    }
+
+    pub(crate) fn lifecycle_events_active(&self) -> bool {
+        self.lifecycle_events.load(Ordering::Acquire)
     }
 
     pub(crate) fn pagination_epoch(&self) -> i64 {
@@ -371,6 +383,28 @@ fn copy_from_snap(conn: &mut rusqlite::Connection) -> Result<()> {
         )?
     {
         return Err(Error::unavailable("snapshot predates active guarded scale"));
+    }
+    let lifecycle_version = tx.query_row(
+        "SELECT COALESCE((SELECT value FROM snap.state_meta WHERE key = 'lifecycle_events'), 0)",
+        [],
+        |r| r.get::<_, i64>(0),
+    )?;
+    if !matches!(lifecycle_version, 0 | 1) || lifecycle_version == 0 && lifecycle::active(&tx)? {
+        return Err(Error::unavailable(
+            "incompatible snapshot lifecycle event protocol",
+        ));
+    }
+    if lifecycle_version == 1
+        && tx.query_row(
+            "SELECT COUNT(*) FROM snap.sqlite_master WHERE type = 'table'
+             AND name IN ('lifecycle_app', 'lifecycle_revision', 'lifecycle_target')",
+            [],
+            |r| r.get::<_, i64>(0),
+        )? != 3
+    {
+        return Err(Error::unavailable(
+            "snapshot lacks active lifecycle event state",
+        ));
     }
     let version = tx.query_row(
         "SELECT COALESCE((SELECT value FROM snap.state_meta WHERE key = 'webhook_protocol'), 0)",

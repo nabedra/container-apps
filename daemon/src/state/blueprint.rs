@@ -716,10 +716,15 @@ pub(crate) fn apply_blueprint(
     let revision = if same { cur } else { add_revision(ctx, bp)? };
     // AppliedAtomically: the whole blueprint is written inside this one entry.
     reconcile(ctx, &desired, prune)?;
-    ctx.event(
-        event_type::BLUEPRINT_APPLIED,
-        serde_json::json!({ "revision": revision }),
-    )?;
+    if !same || !super::lifecycle::active(ctx.c)? {
+        ctx.event(
+            event_type::BLUEPRINT_APPLIED,
+            serde_json::json!({ "revision": revision }),
+        )?;
+    }
+    if !same {
+        super::lifecycle::set_revision(ctx, revision)?;
+    }
     Ok(Outcome::Revision {
         revision,
         resource_version: None,
@@ -741,6 +746,7 @@ pub(crate) fn rollback(ctx: &Ctx<'_>, revision: u64, expected_revision: Option<u
         event_type::BLUEPRINT_APPLIED,
         serde_json::json!({ "revision": new, "rollback_of": revision }),
     )?;
+    super::lifecycle::set_revision(ctx, new)?;
     Ok(Outcome::Revision {
         revision: new,
         resource_version: None,
@@ -1126,7 +1132,7 @@ pub(crate) fn set_stopped(ctx: &Ctx<'_>, app: &str, pod: Option<&str>, stopped: 
                 &serde_json::to_value(&spec)?,
                 row.generation,
             )?;
-            if stopped {
+            if stopped && !super::lifecycle::active(ctx.c)? {
                 ctx.event(event_type::APP_STOPPED, serde_json::json!({ "app": app }))?;
             }
         }

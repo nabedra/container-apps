@@ -72,7 +72,10 @@ pub(crate) fn run(
         allocations: Default::default(),
     };
     c.execute_batch("SAVEPOINT nca_cmd")?;
-    let response = dispatch(&ctx, &entry.command);
+    let response = dispatch(&ctx, &entry.command).and_then(|outcome| {
+        super::lifecycle::observe(&ctx, &entry.command, &outcome)?;
+        Ok(outcome)
+    });
     match &response {
         Ok(_) => c.execute_batch("RELEASE nca_cmd")?,
         // A rejected command changes nothing.
@@ -115,6 +118,9 @@ pub(crate) fn run(
 
 fn dispatch(ctx: &Ctx<'_>, command: &Command) -> Response {
     match command {
+        Command::ActivateLifecycleEvents { membership_idx } => {
+            super::lifecycle::activate(ctx, *membership_idx)
+        }
         Command::ApplyBlueprint {
             blueprint,
             expected_revision,
@@ -299,6 +305,7 @@ fn batch(ctx: &Ctx<'_>, commands: &[Command]) -> Response {
         matches!(
             command,
             Command::ActivateCronReplay { .. }
+                | Command::ActivateLifecycleEvents { .. }
                 | Command::WebhookProtocol {
                     action: WebhookCommand::Activate { .. }
                 }

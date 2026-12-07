@@ -196,6 +196,10 @@ impl fmt::Display for Entry {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "type", rename_all = "snake_case")]
 pub enum Command {
+    /// Enables committed application lifecycle events after checking the exact Raft group.
+    ActivateLifecycleEvents {
+        membership_idx: LogIndex,
+    },
     ApplyBlueprint {
         blueprint: Blueprint,
         expected_revision: Option<u64>,

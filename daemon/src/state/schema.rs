@@ -52,6 +52,13 @@ CREATE TABLE IF NOT EXISTS idempotency (key TEXT PRIMARY KEY, token TEXT NOT NUL
 CREATE TABLE IF NOT EXISTS token      (id TEXT PRIMARY KEY, hash BLOB NOT NULL, role TEXT NOT NULL, expires_at INTEGER, uses_left INTEGER);
 CREATE TABLE IF NOT EXISTS secret     (name TEXT PRIMARY KEY, ciphertext BLOB NOT NULL, version INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS event      (seq INTEGER PRIMARY KEY, type TEXT NOT NULL, ts INTEGER NOT NULL, data TEXT NOT NULL);
+-- Observed transition markers outlive retention. Only the current blueprint has live targets.
+CREATE TABLE IF NOT EXISTS lifecycle_app (app TEXT PRIMARY KEY, phase TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS lifecycle_revision (id INTEGER PRIMARY KEY CHECK (id = 1), revision INTEGER NOT NULL,
+                         failed INTEGER NOT NULL DEFAULT 0, reconciled INTEGER NOT NULL DEFAULT 0);
+CREATE TABLE IF NOT EXISTS lifecycle_target (app TEXT PRIMARY KEY, pods TEXT NOT NULL,
+                         complete INTEGER NOT NULL DEFAULT 0);
+CREATE INDEX IF NOT EXISTS lifecycle_incomplete ON lifecycle_target (app) WHERE complete = 0;
 CREATE TABLE IF NOT EXISTS webhook_cursor (webhook TEXT PRIMARY KEY, seq INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS webhook_claim (
     webhook TEXT PRIMARY KEY, term INTEGER NOT NULL, revision INTEGER NOT NULL,

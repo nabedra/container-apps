@@ -372,15 +372,30 @@ impl RaftHandle {
             }
         }
         let activation = match &entry.command {
-            Command::ActivateCronReplay { membership_idx } if !self.cron_replay_active() => {
-                Some((*membership_idx, true))
-            }
+            Command::ActivateCronReplay { membership_idx } if !self.cron_replay_active() => Some((
+                *membership_idx,
+                net::CRON_REPLAY_HEADER,
+                net::CRON_REPLAY_VERSION,
+            )),
             Command::WebhookProtocol {
                 action: WebhookCommand::Activate { membership_idx },
-            } if !self.webhook_protocol_active() => Some((*membership_idx, false)),
+            } if !self.webhook_protocol_active() => Some((
+                *membership_idx,
+                net::WEBHOOK_PROTOCOL_HEADER,
+                net::WEBHOOK_PROTOCOL_VERSION,
+            )),
+            Command::ActivateLifecycleEvents { membership_idx }
+                if !self.lifecycle_events_active() =>
+            {
+                Some((
+                    *membership_idx,
+                    net::LIFECYCLE_EVENTS_HEADER,
+                    net::LIFECYCLE_EVENTS_VERSION,
+                ))
+            }
             _ => None,
         };
-        let _membership = if let Some((expected, cron)) = activation {
+        let _membership = if let Some((expected, header, version)) = activation {
             let guard = self.inner.membership_lock.lock().await;
             let metrics = self.require_leader()?;
             if metrics
@@ -398,11 +413,7 @@ impl RaftHandle {
                     let addr = self
                         .node_addr(id)
                         .ok_or_else(|| Error::unavailable("Raft member has no address"))?;
-                    if cron {
-                        self.require_cron_peer(addr).await?;
-                    } else {
-                        self.require_webhook_peer(addr).await?;
-                    }
+                    self.require_protocol_peer(addr, header, version).await?;
                 }
             }
             Some(guard)
@@ -862,6 +873,7 @@ impl RaftHandle {
                     self.webhook_protocol_active(),
                     self.cron_replay_active(),
                     self.guarded_scale_active(),
+                    self.lifecycle_events_active(),
                 )
                 .await
                 {
@@ -939,6 +951,19 @@ impl RaftHandle {
 
     pub(crate) fn guarded_scale_active(&self) -> bool {
         self.inner.store.guarded_scale_active()
+    }
+
+    pub(crate) fn lifecycle_events_active(&self) -> bool {
+        self.inner.store.lifecycle_events_active()
+    }
+
+    async fn require_lifecycle_peer(&self, addr: SocketAddr) -> Result<()> {
+        self.require_protocol_peer(
+            addr,
+            net::LIFECYCLE_EVENTS_HEADER,
+            net::LIFECYCLE_EVENTS_VERSION,
+        )
+        .await
     }
 
     pub(crate) fn pagination_epoch(&self) -> i64 {
@@ -1027,7 +1052,7 @@ impl RaftHandle {
         }
         // A newly elected leader may not have applied the first bounded entry when
         // membership control starts. Check the serving position before admitting a learner.
-        if !self.guarded_scale_active() {
+        if !self.guarded_scale_active() || !self.lifecycle_events_active() {
             self.read_barrier().await?;
         }
         if self.webhook_protocol_active() {
@@ -1038,6 +1063,9 @@ impl RaftHandle {
         }
         if self.guarded_scale_active() {
             self.require_guarded_scale_peer(addr).await?;
+        }
+        if self.lifecycle_events_active() {
+            self.require_lifecycle_peer(addr).await?;
         }
         let fut = self
             .inner
@@ -1071,12 +1099,13 @@ impl RaftHandle {
         if !caught_up(&m, self.inner.me, id.0, &self.inner.cfg) {
             return Err(Error::conflict(format!("standby {id} has not caught up")));
         }
-        if !self.guarded_scale_active() {
+        if !self.guarded_scale_active() || !self.lifecycle_events_active() {
             self.read_barrier().await?;
         }
         if self.webhook_protocol_active()
             || self.cron_replay_active()
             || self.guarded_scale_active()
+            || self.lifecycle_events_active()
         {
             let addr = self
                 .node_addr(id)
@@ -1089,6 +1118,9 @@ impl RaftHandle {
             }
             if self.guarded_scale_active() {
                 self.require_guarded_scale_peer(addr).await?;
+            }
+            if self.lifecycle_events_active() {
+                self.require_lifecycle_peer(addr).await?;
             }
         }
         self.change(ChangeMembers::AddVoterIds(BTreeSet::from([id.0])))
@@ -1192,6 +1224,11 @@ impl RaftHandle {
     ) -> Result<ForwardAnswer> {
         for command in proposal_commands(&entry_command)? {
             match command {
+                Command::ActivateLifecycleEvents { .. } => {
+                    return Err(Error::forbidden(
+                        "lifecycle activation is internal to the leader",
+                    ));
+                }
                 Command::ScalePodBounded { .. } => {
                     return Err(Error::forbidden("guarded scale is selected by the leader"));
                 }
