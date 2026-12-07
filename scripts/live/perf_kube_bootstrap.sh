@@ -4,7 +4,7 @@
 
 prepare_kube_machine() {
     local machine=$1 archive=/var/lib/rancher/k3s/perf-airgap.tar.zst
-    wait_until 90 "systemd inside $machine" mx "$machine" test -d /run/systemd/system
+    wait_until 90 "systemd bus inside $machine" mx "$machine" systemctl show -p SystemState --value
     mx "$machine" systemctl stop docker.socket docker.service containerd.service
     docker cp "$WORK/k3s" "$(ctr "$machine"):/usr/local/bin/k3s"
     docker cp "$WORK/$K3S_BUNDLE" "$(ctr "$machine"):$archive"
@@ -29,7 +29,11 @@ prepare_kube_machine() {
         printf "preloaded_images=%s\n" "$(printf "%s\n" "$listing" | wc -l)"
         rm -f -- "$1"
         test ! -e "$base/server/db" && test ! -d "$base/agent/kubelet"
-    ' sh "$archive" >>"$LOG"
+    ' sh "$archive" >>"$LOG" 2>&1 || {
+        mx "$machine" cat /run/perf-containerd.log >"${PERF_ARTIFACTS:-$WORK}/k3s-$machine-preload.log" 2>/dev/null || true
+        printf 'PERF-004 image store preload failed on %s\n' "$machine" >&2
+        return 1
+    }
 }
 
 kube_node_ready() {
