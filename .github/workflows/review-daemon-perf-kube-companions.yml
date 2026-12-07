@@ -1,0 +1,43 @@
+name: k3s performance companions
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  comparison:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        workload: [failover, jobs, cron]
+    env:
+      WORKLOAD: ${{ matrix.workload }}
+      PERF_ARTIFACTS: ${{ runner.temp }}/perf-kube
+    steps:
+      - uses: actions/checkout@v4
+      - name: Record environment
+        run: |
+          set -o pipefail
+          mkdir -p "$PERF_ARTIFACTS"
+          {
+            git rev-parse HEAD
+            bash scripts/testing/runner_resources.sh
+            docker version --format '{{.Server.Version}}'
+          } | tee "$PERF_ARTIFACTS/runner.log"
+      - name: Run isolated k3s comparator
+        run: |
+          set -o pipefail
+          sudo modprobe -a vxlan br_netfilter
+          timeout 1500 bash scripts/live/perf_kube_companions.sh "$WORKLOAD" \
+            2>&1 | tee "$PERF_ARTIFACTS/performance.log"
+      - name: Upload comparator results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: perf-kube-${{ matrix.workload }}
+          path: ${{ env.PERF_ARTIFACTS }}
+          if-no-files-found: warn
