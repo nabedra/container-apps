@@ -228,9 +228,34 @@ def compare(mode, nca_log, kube_log):
     return ratio <= limit
 
 
+def compare_edge(mode, nca_log, kube_log):
+    record, count, limit, metrics = {
+        "route-roll": ("PERF-019", "7", Decimal("1.5"), (("first_new", 6, 10), ("last_old", 20, 30))),
+        "autoscale": ("PERF-023", "5", Decimal("1.0"), ((None, 25, 40),)),
+    }[mode]
+
+    def summary_row(path, metric):
+        rows = [dict(re.findall(r"(\w+)=([\w.]+)", line))
+                for line in Path(path).read_text().splitlines() if line.startswith(record + " ")]
+        row, = [r for r in rows if r.get("n") == count and r.get("metric") == metric]
+        return Decimal(row["median_s"]), Decimal(row["max_s"]), row.get("absolute_pass") != "False"
+
+    passed = True
+    for metric, median_limit, max_limit in metrics:
+        nca_median, nca_max, absolute_pass = summary_row(nca_log, metric)
+        kube_median, _, _ = summary_row(kube_log, metric)
+        ratio = nca_median / kube_median
+        qualified = absolute_pass and nca_median <= median_limit and nca_max <= max_limit and ratio <= limit
+        print(f"{record} metric={metric or 'first_added_ready'} nca_over_k3s={ratio:.6f} "
+              f"limit={limit} pass={qualified}")
+        passed &= qualified
+    return passed
+
+
 if __name__ == "__main__":
-    if sys.argv[1] == "compare":
-        sys.exit(not compare(*sys.argv[2:]))
+    comparisons = {"compare": compare, "compare-edge": compare_edge}
+    if sys.argv[1] in comparisons:
+        sys.exit(not comparisons[sys.argv[1]](*sys.argv[2:]))
     mode, host, certs, *images = sys.argv[1:]
     kube = Kube(host, Path(certs))
     if mode == "startup":

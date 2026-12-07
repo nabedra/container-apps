@@ -172,11 +172,17 @@ elif [[ $MODE == overlay || $MODE == dns || $MODE == ingress || $MODE == autosca
         result=0
         docker exec -e NCA_PERF_ADMIN "$TOOL_CONTAINER" python3 /fixture/route-roll.py \
             "$(ip_of m1)" "$(ip_of m1)" /fixture/perf-ca.pem \
-            "$NCA_PERF_NET_IMAGE" "$NCA_PERF_NET_ALT_IMAGE" || result=$?
+            "$NCA_PERF_NET_IMAGE" "$NCA_PERF_NET_ALT_IMAGE" |
+            tee "$PERF_ARTIFACTS/route-roll-nca.log" || result=$?
         docker exec "$TOOL_CONTAINER" cat /tmp/perf019.csv >"$PERF_ARTIFACTS/perf019.csv" || result=$?
         if [[ $result != 0 || ${PERF_COMPARE_KUBE_EDGE:-0} != 1 ]]; then exit "$result"; fi
     else
-        python3 "$HERE/perf_network.py" "$MODE" "$WORK/ca.pem" "$(ip_of m1)" "$(ip_of m2)" "$(ip_of m3)"
+        if [[ $MODE == autoscale && ${PERF_COMPARE_KUBE_EDGE:-0} == 1 ]]; then
+            python3 "$HERE/perf_network.py" "$MODE" "$WORK/ca.pem" "$(ip_of m1)" "$(ip_of m2)" "$(ip_of m3)" |
+                tee "$PERF_ARTIFACTS/autoscale-nca.log"
+        else
+            python3 "$HERE/perf_network.py" "$MODE" "$WORK/ca.pem" "$(ip_of m1)" "$(ip_of m2)" "$(ip_of m3)"
+        fi
         if [[ ${PERF_COMPARE_NETWORK:-0} == 1 ]]; then
             # Retain external tool and fixture registry but recreate each machine and engine.
             unset NCA_PERF_ADMIN
@@ -233,11 +239,16 @@ elif [[ $MODE == overlay || $MODE == dns || $MODE == ingress || $MODE == autosca
                 docker exec -i "$TOOL_CONTAINER" sh -ec 'umask 077; cat >/fixture/kubeconfig.yaml'
             result=0
             docker exec "$TOOL_CONTAINER" python3 /fixture/perf_kube_route_roll.py \
-                "$(ip_of m1)" "${references[@]}" || result=$?
+                "$(ip_of m1)" "${references[@]}" |
+                tee "$PERF_ARTIFACTS/route-roll-k3s.log" || result=$?
             docker exec "$TOOL_CONTAINER" cat /tmp/perf019-k3s.csv >"$PERF_ARTIFACTS/perf019-k3s.csv" || result=$?
-            exit "$result"
+            if [[ $result != 0 ]]; then exit "$result"; fi
+        else
+            python3 "$HERE/perf_kube_hpa.py" "$(ip_of m1)" "$K3S_CLIENT" "$NCA_PERF_NET_IMAGE" |
+                tee "$PERF_ARTIFACTS/autoscale-k3s.log"
         fi
-        python3 "$HERE/perf_kube_hpa.py" "$(ip_of m1)" "$K3S_CLIENT" "$NCA_PERF_NET_IMAGE"
+        python3 "$HERE/perf_kube_workloads.py" compare-edge "$MODE" \
+            "$PERF_ARTIFACTS/$MODE-nca.log" "$PERF_ARTIFACTS/$MODE-k3s.log"
     fi
 elif [[ $MODE == resources-* || $MODE == wire || $MODE == suspicion || $MODE == reschedule ]]; then
     export PERF_ARTIFACTS="${PERF_ARTIFACTS:-$WORK}"
