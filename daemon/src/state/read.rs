@@ -580,15 +580,26 @@ impl StateReader {
         self.read(|c| db::allocs_with_prefix(c, &format!("{app}/")))
     }
 
-    /// Fetch the pod and the status of its allocated instances at one SQLite snapshot.
+    /// Fetch the pod, whether it or its app is stopped (`:stop`), and the status of its
+    /// allocated instances at one SQLite snapshot.
     pub(crate) fn pod_instances(
         &self,
         app: &str,
         pod: &str,
-    ) -> Result<(ResourceRow, Vec<PodAllocation>)> {
+    ) -> Result<(ResourceRow, bool, Vec<PodAllocation>)> {
         self.read(|c| {
             let spec = db::get_resource(c, Kind::Pod, app, pod)?
                 .ok_or_else(|| Error::not_found(format!("pod {app}/{pod} not found")))?;
+            let flag = |row: &ResourceRow| {
+                row.spec
+                    .get("stopped")
+                    .and_then(serde_json::Value::as_bool)
+                    .unwrap_or(false)
+            };
+            let stopped = flag(&spec)
+                || db::get_resource(c, Kind::App, "", app)?
+                    .as_ref()
+                    .is_some_and(flag);
             // '/' to '0' is the exact lexicographic range for the app/pod/ prefix.
             let mut query = c.prepare_cached(&format!(
                 "SELECT {}, COALESCE(host.reachable, 0), json_extract(host.info, '$.cell')
@@ -611,7 +622,7 @@ impl StateReader {
                     cell,
                 });
             }
-            Ok((spec, allocations))
+            Ok((spec, stopped, allocations))
         })
     }
 

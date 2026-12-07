@@ -1070,6 +1070,14 @@ pub(crate) fn scale(ctx: &Ctx<'_>, app: &str, pod: &str, replicas: u32, bounded:
         &serde_json::to_value(&p)?,
         row.generation,
     )?;
+    // CON014_AtMostOneSurge (WorkloadRollout `CommitScale`): the commit that lowers the count
+    // also gives every copy of an ordinal it drops, old or new generation, its stop intent,
+    // so no extra copy (a surge included) outlives the scale until the next reconciler pass.
+    for a in db::allocs_with_prefix(ctx.c, &format!("{app}/{pod}/"))? {
+        if a.instance.ordinal >= replicas && a.state == AllocationState::Active {
+            super::alloc::release(ctx, &a.instance, a.generation, false, None)?;
+        }
+    }
     if bounded && p.autoscaling.is_some() {
         ctx.c.execute(
             "INSERT INTO pod_scale_clock (app, pod, changed_at) VALUES (?1, ?2, ?3)
@@ -1110,7 +1118,7 @@ pub(crate) fn put_secret(ctx: &Ctx<'_>, name: &str, ciphertext: &[u8]) -> Respon
             bump_pod(ctx, &app, &row)?;
         }
     }
-    Ok(Outcome::Done)
+    Ok(Outcome::SecretVersion { version })
 }
 
 pub(crate) fn delete_secret(ctx: &Ctx<'_>, name: &str) -> Response {

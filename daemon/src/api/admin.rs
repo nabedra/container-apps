@@ -2543,8 +2543,9 @@ async fn child_sub(
     }
 }
 
-/// Instances of a pod: allocated ones with their committed status, plus `Pending` for each
-/// desired ordinal without an allocation.
+/// Instances of a pod: allocated ones with their committed status, plus, for each desired
+/// ordinal without an allocation, `Stopped` while the pod or its app is stopped (`:stop`
+/// keeps the replica count) and `Pending` otherwise.
 fn instances(
     state: &StateReader,
     app: &str,
@@ -2568,7 +2569,8 @@ fn instances(
         })
         .transpose()?;
     let limit = page.limit.unwrap_or(100) as usize;
-    let (spec, mut allocs) = state.pod_instances(app, pod)?;
+    let (spec, stopped, mut allocs) = state.pod_instances(app, pod)?;
+    let unallocated = if stopped { "Stopped" } else { "Pending" };
     let replicas = spec
         .spec
         .get("replicas")
@@ -2600,7 +2602,7 @@ fn instances(
             let id = InstanceId::new(app, pod, ordinal);
             out.push(json!({
                 "instance": id, "id": id, "name": id.name(), "machine_id": null, "cell": null, "ip": null,
-                "status": "Pending", "generation": generation, "image_digest": null,
+                "status": unallocated, "generation": generation, "image_digest": null,
             }));
             continue;
         };
@@ -2611,6 +2613,12 @@ fn instances(
             "Stopping"
         } else {
             match a.status {
+                // `apply` commits `Starting` as `scheduled` (machine/health.rs reports it when
+                // the readiness check fails `retries` times, or on a restart), and a status
+                // change is the only write that moves `changed_at` of an active row past
+                // `allocated_at`: back at `scheduled` after that, the machine runs the
+                // container and it is not Ready (COR-054).
+                CommittedStatus::Scheduled if a.changed_at > a.allocated_at => "Starting",
                 CommittedStatus::Scheduled => "Scheduled",
                 CommittedStatus::Ready => "Ready",
                 CommittedStatus::Failed => "Failed",
@@ -2992,8 +3000,13 @@ async fn secret_write(ctx: &ApiContext, path_name: Option<&str>, r: &Req) -> Api
         r.key()?,
     )
     .await?;
-    let version = v.state.secret(&b.name)?.map(|s| s.version);
-    ok(&json!({"name": b.name, "version": version, "result": out}))
+    // CON-019: the version this request committed (a replay returns the first commit's),
+    // never a later rotation's read after the proposal. The `result` stays `done`.
+    let version = match out.get("type").and_then(Value::as_str) {
+        Some("secret_version") => out.get("version").and_then(Value::as_u64),
+        _ => v.state.secret(&b.name)?.map(|s| s.version),
+    };
+    ok(&json!({"name": b.name, "version": version, "result": {"type": "done"}}))
 }
 
 async fn secrets_create(State(ctx): State<ApiContext>, r: Req) -> ApiResult {
