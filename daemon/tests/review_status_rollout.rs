@@ -71,7 +71,9 @@ fn sample_loop(paths: Vec<std::path::PathBuf>, stop: Arc<AtomicBool>) -> Sampled
     let conns: Vec<_> = paths.iter().filter_map(|p| db::open(p).ok()).collect();
     while !stop.load(Ordering::Relaxed) {
         for (node, c) in conns.iter().enumerate() {
-            let Ok(rows) = db::rows_on(c, sql) else { continue };
+            let Ok(rows) = db::rows_on(c, sql) else {
+                continue;
+            };
             let r = &rows[0];
             let n = |i: usize| r[i].parse::<i64>().unwrap_or(-1);
             let (replicas, ordinals, count, doubled, top) = (n(0), n(1), n(2), n(3), n(4));
@@ -102,13 +104,20 @@ async fn trial014(seed: u64) -> (u64, Sampled, Duration) {
     world.set_cmd_exit(&["gate-new"], 1);
     let admin = cluster.admin_of(0);
     admin
-        .apply(&blueprint("roll", pod_json("fixture/web:1", 5, "gate-old"), None), None, None)
+        .apply(
+            &blueprint("roll", pod_json("fixture/web:1", 5, "gate-old"), None),
+            None,
+            None,
+        )
         .await
         .unwrap();
     support::wait_for(Duration::from_secs(60), "five ready", || {
         let a = admin.clone();
         async move {
-            a.ready_instances("roll", "web").await.map(|l| l.len() == 5).unwrap_or(false)
+            a.ready_instances("roll", "web")
+                .await
+                .map(|l| l.len() == 5)
+                .unwrap_or(false)
         }
     })
     .await;
@@ -121,7 +130,11 @@ async fn trial014(seed: u64) -> (u64, Sampled, Duration) {
     let mut rng = Rng::new(seed);
     // Update; the new generation's readiness is held failing, so the surge copy stays at Starting.
     admin
-        .apply(&blueprint("roll", pod_json("fixture/web:2", 5, "gate-new"), None), None, None)
+        .apply(
+            &blueprint("roll", pod_json("fixture/web:2", 5, "gate-new"), None),
+            None,
+            None,
+        )
         .await
         .unwrap();
     support::wait_for(Duration::from_secs(60), "surge placed", || {
@@ -155,7 +168,10 @@ async fn trial014(seed: u64) -> (u64, Sampled, Duration) {
         }
         tokio::time::sleep(Duration::from_millis(100)).await;
     }
-    assert!(scaled, "seed {seed}: scale to 6 never accepted after the leader was cut off");
+    assert!(
+        scaled,
+        "seed {seed}: scale to 6 never accepted after the leader was cut off"
+    );
     tokio::time::sleep(Duration::from_millis(rng.below(400))).await;
     cluster.heal(leader);
     tokio::time::sleep(Duration::from_millis(500)).await;
@@ -163,26 +179,43 @@ async fn trial014(seed: u64) -> (u64, Sampled, Duration) {
     let converge = Instant::now();
     let mut last = String::new();
     loop {
-        let all = admin_other.instances("roll", "web").await.unwrap_or_default();
+        let all = admin_other
+            .instances("roll", "web")
+            .await
+            .unwrap_or_default();
         let ready = all.iter().filter(|i| i.is_ready()).count();
         let running = world.running_of("roll/web/");
-        if ready == 6 && all.len() == 6 && running.len() == 6 && running.iter().all(|c| c.spec.image.0.contains("web:2")) {
+        if ready == 6
+            && all.len() == 6
+            && running.len() == 6
+            && running.iter().all(|c| c.spec.image.0.contains("web:2"))
+        {
             break;
         }
         last = format!(
             "instances={:?} running={:?}",
-            all.iter().map(|i| (i.name.clone(), i.status.clone(), i.generation)).collect::<Vec<_>>(),
-            running.iter().map(|c| (c.alloc(), c.generation(), c.spec.image.0.clone())).collect::<Vec<_>>()
+            all.iter()
+                .map(|i| (i.name.clone(), i.status.clone(), i.generation))
+                .collect::<Vec<_>>(),
+            running
+                .iter()
+                .map(|c| (c.alloc(), c.generation(), c.spec.image.0.clone()))
+                .collect::<Vec<_>>()
         );
         if converge.elapsed() > Duration::from_secs(120) {
             let paths: Vec<_> = cluster.nodes.iter().map(|n| n.cfg.state_db()).collect();
             let mut dump = Vec::new();
             for p in paths {
-                if let Ok(rows) = db::rows(&p, "SELECT instance, generation, state, status FROM allocation WHERE instance LIKE 'roll/web/%' ORDER BY instance, generation") {
+                if let Ok(rows) = db::rows(
+                    &p,
+                    "SELECT instance, generation, state, status FROM allocation WHERE instance LIKE 'roll/web/%' ORDER BY instance, generation",
+                ) {
                     dump.push(rows);
                 }
             }
-            panic!("seed {seed}: no convergence in 120 s. last={last}\nstate.db allocation rows per node={dump:?}");
+            panic!(
+                "seed {seed}: no convergence in 120 s. last={last}\nstate.db allocation rows per node={dump:?}"
+            );
         }
         tokio::time::sleep(Duration::from_millis(200)).await;
     }
@@ -206,17 +239,27 @@ async fn con014_surge_scale_race() {
             let (seed, s, took) = t.await.unwrap();
             eprintln!(
                 "CON-014 seed={seed} samples={} max_active_rows={} max_doubled={} violations={} took_s={:.1}",
-                s.samples, s.max_rows, s.max_doubled, s.violations.len(), took.as_secs_f32()
+                s.samples,
+                s.max_rows,
+                s.max_doubled,
+                s.violations.len(),
+                took.as_secs_f32()
             );
             total_samples += s.samples;
             worst.max_rows = worst.max_rows.max(s.max_rows);
             worst.max_doubled = worst.max_doubled.max(s.max_doubled);
-            worst.violations.extend(s.violations.into_iter().map(|v| format!("seed {seed}: {v}")));
+            worst.violations.extend(
+                s.violations
+                    .into_iter()
+                    .map(|v| format!("seed {seed}: {v}")),
+            );
         }
     }
     eprintln!(
         "CON-014 TOTAL seeds={SEEDS} samples={total_samples} max_active_rows={} max_doubled={} violations={}",
-        worst.max_rows, worst.max_doubled, worst.violations.len()
+        worst.max_rows,
+        worst.max_doubled,
+        worst.violations.len()
     );
     assert!(worst.violations.is_empty(), "{:#?}", worst.violations);
 }
@@ -233,16 +276,31 @@ async fn trial019(seed: u64) -> (u64, Duration, usize) {
     let initial = format!("s{seed}-initial");
     admin.set_secret("rot-key", &initial).await.unwrap();
     admin
-        .apply(&blueprint("rot", pod_json("fixture/web:1", 3, "gate-old"), Some(("ROT", "rot-key"))), None, None)
+        .apply(
+            &blueprint(
+                "rot",
+                pod_json("fixture/web:1", 3, "gate-old"),
+                Some(("ROT", "rot-key")),
+            ),
+            None,
+            None,
+        )
         .await
         .unwrap();
     world.set_cmd_exit(&["gate-old"], 0);
     support::wait_for(Duration::from_secs(60), "three ready", || {
         let a = admin.clone();
-        async move { a.ready_instances("rot", "web").await.map(|l| l.len() == 3).unwrap_or(false) }
+        async move {
+            a.ready_instances("rot", "web")
+                .await
+                .map(|l| l.len() == 3)
+                .unwrap_or(false)
+        }
     })
     .await;
-    let base = admin.get("/v1/secrets/rot-key").await.unwrap()["version"].as_u64().unwrap();
+    let base = admin.get("/v1/secrets/rot-key").await.unwrap()["version"]
+        .as_u64()
+        .unwrap();
     let mut tasks = Vec::new();
     for client in 0..CLIENTS {
         let endpoint = cluster.admin_of(client % 5);
@@ -254,8 +312,12 @@ async fn trial019(seed: u64) -> (u64, Duration, usize) {
                 let reply: Value = loop {
                     match endpoint
                         .client
-                        .request::<Value>("PUT", "/v1/secrets/rot-key", Some(&json!({"value": value})),
-                            &[("Idempotency-Key", &key)])
+                        .request::<Value>(
+                            "PUT",
+                            "/v1/secrets/rot-key",
+                            Some(&json!({"value": value})),
+                            &[("Idempotency-Key", &key)],
+                        )
                         .await
                     {
                         Ok(v) => break v,
@@ -281,8 +343,13 @@ async fn trial019(seed: u64) -> (u64, Duration, usize) {
     let expected: Vec<u64> = (base + 1..=base + total as u64).collect();
     let seen: Vec<u64> = by_version.keys().copied().collect();
     assert_eq!(seen, expected, "seed {seed}: versions not contiguous");
-    assert!(by_version.values().all(|v| v.len() == 1), "seed {seed}: two successes share a version");
-    let stored = admin.get("/v1/secrets/rot-key").await.unwrap()["version"].as_u64().unwrap();
+    assert!(
+        by_version.values().all(|v| v.len() == 1),
+        "seed {seed}: two successes share a version"
+    );
+    let stored = admin.get("/v1/secrets/rot-key").await.unwrap()["version"]
+        .as_u64()
+        .unwrap();
     assert_eq!(stored, base + total as u64, "seed {seed}: stored version");
     let final_value = by_version[&stored][0].clone();
     // Every instance ends on the highest version within grace (1 s) + 30 s per instance (3).
@@ -315,9 +382,15 @@ async fn con019_concurrent_rotations() {
             .collect();
         for t in tasks {
             let (seed, took, total) = t.await.unwrap();
-            eprintln!("CON-019 seed={seed} rotations={total} converged_after_last_ack_ms={}", took.as_millis());
+            eprintln!(
+                "CON-019 seed={seed} rotations={total} converged_after_last_ack_ms={}",
+                took.as_millis()
+            );
             worst = worst.max(took);
         }
     }
-    eprintln!("CON-019 TOTAL seeds={SEEDS} worst_convergence_ms={}", worst.as_millis());
+    eprintln!(
+        "CON-019 TOTAL seeds={SEEDS} worst_convergence_ms={}",
+        worst.as_millis()
+    );
 }
