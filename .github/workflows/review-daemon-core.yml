@@ -91,28 +91,46 @@ jobs:
         run: |
           set -o pipefail
           cargo test --locked --features integration-faults --no-fail-fast \
-            --test review_admin_boundaries --test review_core_contracts --test review_event_ranges \
+            --test review_admin_boundaries --test review_event_ranges \
             --test review_manual_scale --test review_member_relays --test review_pagination \
-            --test review_write_replay \
             -- --nocapture --test-threads=1 2>&1 | tee "$RUNNER_TEMP/daemon-core-boundaries.log"
+      - name: Run seeded error and enrollment contracts
+        if: success() || failure()
+        working-directory: daemon
+        run: |
+          set -o pipefail
+          cargo test --locked --features integration-faults --test review_core_contracts \
+            -- --nocapture --test-threads=1 2>&1 | tee "$RUNNER_TEMP/daemon-core-contracts.log"
+      - name: Run keyed write replay contracts
+        id: keyed-replay
+        if: success() || failure()
+        working-directory: daemon
+        run: |
+          set -o pipefail
+          cargo test --locked --features integration-faults --test review_write_replay \
+            -- --nocapture --test-threads=1 2>&1 | tee "$RUNNER_TEMP/daemon-core-replay.log"
       - name: Confirm the boundary regressions on their original handlers
         if: success() || failure()
         env:
           BASELINE: d24d577ad95341f0e2cdf196b9c6908dfb830001
+          REPAIR_SNAPSHOT: 11864e93a016862410ccb5e3b2e4206fa8f922c7
         run: |
           set -o pipefail
           baseline_log="$RUNNER_TEMP/daemon-core-boundary-baseline.log"
-          git fetch --depth=1 origin "$BASELINE"
+          checkout="$RUNNER_TEMP/daemon-core-original-boundary"
+          git fetch --depth=1 origin "$BASELINE" "$REPAIR_SNAPSHOT"
+          git worktree add --detach "$checkout" "$REPAIR_SNAPSHOT"
           sources=(daemon/src/api/admin.rs daemon/src/api/http.rs)
-          trap 'git restore --source=HEAD --worktree -- "${sources[@]}"' EXIT
-          git restore --source="$BASELINE" --worktree -- "${sources[@]}"
+          git -C "$checkout" restore --source="$BASELINE" --worktree -- "${sources[@]}"
+          cp daemon/tests/review_admin_boundaries.rs "$checkout/daemon/tests/review_admin_boundaries.rs"
           status=0
-          cargo test --manifest-path daemon/Cargo.toml --locked --features integration-faults \
+          CARGO_TARGET_DIR="$GITHUB_WORKSPACE/daemon/target" cargo test \
+            --manifest-path "$checkout/daemon/Cargo.toml" --locked --features integration-faults \
             --test review_admin_boundaries -- --nocapture --test-threads=1 \
             2>&1 | tee "$baseline_log" || status=$?
           test "$status" -eq 101
           grep -F 'EDGE-008 limit=0' "$baseline_log"
-          grep -F 'EDGE-025 accepted max_uses=0' "$baseline_log"
+          grep -F 'EDGE-025 accepted max_uses=0: token list changed' "$baseline_log"
           grep -F 'SEC-032 replay did not preserve the ID' "$baseline_log"
           grep -F 'EDGE-011 invalid name accepted' "$baseline_log"
           grep -F 'EDGE-014 accepted oversized blueprint body' "$baseline_log"
@@ -208,7 +226,7 @@ jobs:
           test "$status" -eq 101
           grep -F 'EDGE-008 accepted a foreign or malformed cursor' "$log"
       - name: Confirm write replay controls
-        if: always() && steps.scoped.outcome == 'success'
+        if: always() && steps.keyed-replay.outcome == 'success'
         run: |
           set -o pipefail
           source=daemon/src/state/apply.rs
