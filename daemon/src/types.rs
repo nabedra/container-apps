@@ -258,6 +258,13 @@ pub enum Command {
         app: Option<String>,
         name: String,
     },
+    /// Delete only the committed resource version accepted by the HTTP precondition.
+    DeleteResourceIfMatch {
+        kind: Kind,
+        app: Option<String>,
+        name: String,
+        expected_version: u64,
+    },
     /// Commits a new revision with the old content; checks `expected_revision` like an apply.
     Rollback {
         revision: u64,
@@ -531,6 +538,10 @@ pub enum Outcome {
         /// Resource ETag captured in the same apply transaction, absent for blueprint writes.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         resource_version: Option<u64>,
+    },
+    ResourceDeleted {
+        revision: Option<u64>,
+        resource_version: u64,
     },
     /// `RegisterMachine`: the identity (same on retry, rule "Join").
     Machine {

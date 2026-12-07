@@ -6,6 +6,7 @@
 use super::ApiContext;
 use super::http::{self, ApiError, ApiResult, ConnInfo, ok, parse_body, query_map};
 use crate::error::Error;
+use crate::raft::net::{CONDITIONAL_DELETE_HEADER, CONDITIONAL_DELETE_VERSION};
 use crate::raft::net::{GUARDED_SCALE_HEADER, GUARDED_SCALE_VERSION};
 use crate::raft::net::{SCOPED_ROLE_HEADER, SCOPED_ROLE_VERSION};
 use crate::types::*;
@@ -360,6 +361,14 @@ async fn raft(
     {
         return Err(Error::unavailable("Raft peer lacks active guarded scale").into());
     }
+    if raft.conditional_delete_active()
+        && headers
+            .get(CONDITIONAL_DELETE_HEADER)
+            .and_then(|value| value.to_str().ok())
+            != Some(CONDITIONAL_DELETE_VERSION)
+    {
+        return Err(Error::unavailable("Raft peer lacks active conditional delete").into());
+    }
     use crate::raft::net::{CELL_DRAIN_HEADER, CELL_DRAIN_VERSION};
     use crate::raft::net::{LIFECYCLE_EVENTS_HEADER, LIFECYCLE_EVENTS_VERSION};
     use crate::raft::net::{MACHINE_SUSPICION_HEADER, MACHINE_SUSPICION_VERSION};
@@ -441,6 +450,10 @@ async fn raft(
         HeaderValue::from_static(GUARDED_SCALE_VERSION),
     );
     r.headers_mut().insert(
+        CONDITIONAL_DELETE_HEADER,
+        HeaderValue::from_static(CONDITIONAL_DELETE_VERSION),
+    );
+    r.headers_mut().insert(
         LIFECYCLE_EVENTS_HEADER,
         HeaderValue::from_static(LIFECYCLE_EVENTS_VERSION),
     );
@@ -473,6 +486,14 @@ async fn raft(
 
 #[cfg(feature = "integration-faults")]
 static LEGACY_SCALE_PEER: Mutex<Option<std::net::SocketAddr>> = Mutex::new(None);
+
+#[cfg(feature = "integration-faults")]
+static LEGACY_CONDITIONAL_DELETE_PEER: Mutex<Option<std::net::SocketAddr>> = Mutex::new(None);
+
+#[cfg(feature = "integration-faults")]
+pub fn fixture_legacy_conditional_delete_peer(addr: Option<std::net::SocketAddr>) {
+    *LEGACY_CONDITIONAL_DELETE_PEER.lock().unwrap() = addr;
+}
 
 #[cfg(feature = "integration-faults")]
 static LEGACY_LIFECYCLE_PEER: Mutex<Option<std::net::SocketAddr>> = Mutex::new(None);
@@ -595,6 +616,19 @@ async fn webhook_protocol(State(_ctx): State<ApiContext>) -> ApiResult {
         WEBHOOK_PROTOCOL_HEADER,
         HeaderValue::from_static(WEBHOOK_PROTOCOL_VERSION),
     );
+    #[cfg(feature = "integration-faults")]
+    let legacy_delete = LEGACY_CONDITIONAL_DELETE_PEER
+        .lock()
+        .unwrap()
+        .is_some_and(|addr| Some(addr) == _ctx.cfg.advertise);
+    #[cfg(not(feature = "integration-faults"))]
+    let legacy_delete = false;
+    if !legacy_delete {
+        response.headers_mut().insert(
+            CONDITIONAL_DELETE_HEADER,
+            HeaderValue::from_static(CONDITIONAL_DELETE_VERSION),
+        );
+    }
     #[cfg(feature = "integration-faults")]
     let legacy_lifecycle = LEGACY_LIFECYCLE_PEER
         .lock()

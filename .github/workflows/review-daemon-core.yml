@@ -107,8 +107,24 @@ jobs:
         working-directory: daemon
         run: |
           set -o pipefail
-          cargo test --locked --features integration-faults --test review_write_replay \
+          cargo test --locked --features integration-faults --test review_write_replay idm \
             -- --nocapture --test-threads=1 2>&1 | tee "$RUNNER_TEMP/daemon-core-replay.log"
+      - name: Run conditional delete contracts
+        id: conditional-delete
+        if: success() || failure()
+        working-directory: daemon
+        run: |
+          set -o pipefail
+          cargo test --locked --features integration-faults --test review_write_replay cor022 \
+            -- --nocapture --test-threads=1 2>&1 | tee "$RUNNER_TEMP/daemon-core-conditional-delete.log"
+      - name: Run the seeded job clock contracts
+        id: job-clock
+        if: success() || failure()
+        working-directory: daemon
+        run: |
+          set -o pipefail
+          cargo test --locked --features integration-faults --test review_job_clock \
+            -- --nocapture --test-threads=1 2>&1 | tee "$RUNNER_TEMP/daemon-core-job-clock.log"
       - name: Confirm the boundary regressions on their original handlers
         if: success() || failure()
         env:
@@ -257,6 +273,51 @@ jobs:
           replay_control ignore-request-hash \
             'token != k.token.0 || hash != k.request_hash' 'token != k.token.0' \
             idm005_key 'IDM-005 reused key accepted a different request'
+      - name: Confirm conditional delete rejects the old missing check
+        if: always() && steps.conditional-delete.outcome == 'success'
+        run: |
+          set -o pipefail
+          source=daemon/src/state/blueprint.rs
+          trap 'git restore --source=HEAD --worktree -- "$source"' EXIT
+          python3 - "$source" <<'PY'
+          import sys
+          from pathlib import Path
+          source = Path(sys.argv[1])
+          text = source.read_text()
+          first = text.index("pub(crate) fn delete_resource(")
+          last = text.index("    let outcome = match kind {", first)
+          guard = "    if expected_version.is_some_and(|version| version != row.version) {\n"
+          assert text[first:last].count(guard) == 1
+          modified = text[first:last].replace(guard, "    if false {\n")
+          source.write_text(text[:first] + modified + text[last:])
+          PY
+          status=0
+          cargo test --manifest-path daemon/Cargo.toml --locked --features integration-faults \
+            --test review_write_replay cor022 -- --nocapture --test-threads=1 \
+            2>&1 | tee "$RUNNER_TEMP/daemon-core-conditional-delete-bypass.log" || status=$?
+          test "$status" -eq 101
+          grep -F 'COR-022 stale If-Match deleted' "$RUNNER_TEMP/daemon-core-conditional-delete-bypass.log"
+      - name: Confirm the default job timeout control
+        if: always() && steps.job-clock.outcome == 'success'
+        run: |
+          set -o pipefail
+          source=daemon/src/jobs/mod.rs
+          trap 'git restore --source=HEAD --worktree -- "$source"' EXIT
+          python3 - "$source" <<'PY'
+          import sys
+          from pathlib import Path
+          source = Path(sys.argv[1])
+          text = source.read_text()
+          original = "                    .and_then(|t| parse_duration(t).ok())"
+          assert text.count(original) == 1
+          source.write_text(text.replace(original, '                    .or(Some("10m"))\n' + original))
+          PY
+          status=0
+          cargo test --manifest-path daemon/Cargo.toml --locked --features integration-faults \
+            --test review_job_clock -- --nocapture --test-threads=1 \
+            2>&1 | tee "$RUNNER_TEMP/daemon-core-job-clock-default-timeout.log" || status=$?
+          test "$status" -eq 101
+          grep -F 'EDGE-027 introduced a default timeout' "$RUNNER_TEMP/daemon-core-job-clock-default-timeout.log"
       - name: Run core integration tests
         if: success() || failure()
         working-directory: daemon

@@ -316,6 +316,11 @@ impl Dirty {
                 kind: Kind::App,
                 name,
                 ..
+            }
+            | Command::DeleteResourceIfMatch {
+                kind: Kind::App,
+                name,
+                ..
             } => {
                 self.apps.insert(name.clone());
             }
@@ -325,6 +330,11 @@ impl Dirty {
                 ..
             }
             | Command::DeleteResource {
+                kind: Kind::Pod | Kind::Volume,
+                app: Some(app),
+                ..
+            }
+            | Command::DeleteResourceIfMatch {
                 kind: Kind::Pod | Kind::Volume,
                 app: Some(app),
                 ..

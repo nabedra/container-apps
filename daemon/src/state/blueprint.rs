@@ -964,6 +964,7 @@ pub(crate) fn delete_resource(
     kind: Kind,
     app: Option<&str>,
     name: &str,
+    expected_version: Option<u64>,
 ) -> Response {
     let app_key = if kind_is_child(kind) {
         app.unwrap_or("")
@@ -971,9 +972,15 @@ pub(crate) fn delete_resource(
         ""
     };
     let Some(row) = db::get_resource(ctx.c, kind, app_key, name)? else {
+        if expected_version.is_some() {
+            return Err(Error::conflict("the resource changed"));
+        }
         return Err(Error::not_found(format!("{} {name:?}", kind.as_str())));
     };
-    match kind {
+    if expected_version.is_some_and(|version| version != row.version) {
+        return Err(Error::conflict("the resource changed"));
+    }
+    let outcome = match kind {
         Kind::Cluster => Err(Error::invalid("the cluster settings cannot be deleted")),
         Kind::Role => {
             db::delete_resource_row(ctx.c, kind, "", name)?;
@@ -1008,7 +1015,19 @@ pub(crate) fn delete_resource(
                 resource_version: None,
             })
         }
+    }?;
+    if expected_version.is_none() {
+        return Ok(outcome);
     }
+    let revision = match outcome {
+        Outcome::Revision { revision, .. } => Some(revision),
+        Outcome::Done => None,
+        _ => return Err(Error::internal("unexpected resource delete result")),
+    };
+    Ok(Outcome::ResourceDeleted {
+        revision,
+        resource_version: db::next_resource_version(ctx.c)?,
+    })
 }
 
 /// Rule "Imperative changes": the replica count is merged into the committed spec here, so

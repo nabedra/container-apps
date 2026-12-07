@@ -192,7 +192,7 @@ async fn edge_011_resource_names_and_ordinal_limits() {
             "/v1/webhooks",
             json!({"url": "http://127.0.0.1:9", "events": ["review.never"]}),
         ),
-        ("/v1/roles", json!({"permissions": ["read"]})),
+        ("/v1/roles", json!({"permissions": ["apps.read"]})),
     ];
     let revision = admin.revision().await.unwrap();
     let long = "x".repeat(64);

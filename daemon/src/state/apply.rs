@@ -182,7 +182,15 @@ fn dispatch(ctx: &Ctx<'_>, command: &Command) -> Response {
             expected_version,
         } => blueprint::put_resource(ctx, *kind, app.as_deref(), name, spec, *expected_version),
         Command::DeleteResource { kind, app, name } => {
-            blueprint::delete_resource(ctx, *kind, app.as_deref(), name)
+            blueprint::delete_resource(ctx, *kind, app.as_deref(), name, None)
+        }
+        Command::DeleteResourceIfMatch {
+            kind,
+            app,
+            name,
+            expected_version,
+        } => {
+            blueprint::delete_resource(ctx, *kind, app.as_deref(), name, Some(*expected_version))
         }
         Command::Rollback {
             revision,

@@ -677,7 +677,16 @@ fn outcome_parts(o: Outcome) -> crate::Result<(Value, Option<u64>)> {
         }
         o => serde_json::to_value(o).map_err(Error::internal)?,
     };
-    let resource_version = if body.get("type").and_then(Value::as_str) == Some("revision") {
+    let response_type = body.get("type").and_then(Value::as_str);
+    if response_type == Some("resource_deleted") {
+        let version = body.get("resource_version").and_then(Value::as_u64);
+        let result = match body.get("revision").and_then(Value::as_u64) {
+            Some(revision) => json!({"type": "revision", "revision": revision}),
+            None => json!({"type": "done"}),
+        };
+        return Ok((result, version));
+    }
+    let resource_version = if response_type == Some("revision") {
         body.as_object_mut()
             .and_then(|object| object.remove("resource_version"))
             .and_then(|version| version.as_u64())
@@ -1635,18 +1644,38 @@ async fn top_delete(
     Path(name): Path<String>,
     r: Req,
 ) -> ApiResult {
-    let v = voter(&ctx)?;
-    let out = propose(
-        &v,
-        Command::DeleteResource {
-            kind,
-            app: None,
-            name,
-        },
-        r.key()?,
-    )
-    .await?;
-    ok(&out)
+    delete_resource(&ctx, kind, None, name, &r).await
+}
+
+async fn delete_resource(
+    ctx: &ApiContext,
+    kind: Kind,
+    app: Option<String>,
+    name: String,
+    request: &Req,
+) -> ApiResult {
+    let v = voter(ctx)?;
+    let mut key = request.key()?;
+    let command = match if_match(&request.headers)? {
+        Some(expected_version) => {
+            if let Some(key) = &mut key {
+                let mut digest = ring::digest::Context::new(&ring::digest::SHA256);
+                digest.update(b"nca conditional delete\0");
+                digest.update(&key.request_hash);
+                digest.update(&expected_version.to_be_bytes());
+                key.request_hash = digest.finish().as_ref().to_vec();
+            }
+            Command::DeleteResourceIfMatch {
+                kind,
+                app,
+                name,
+                expected_version,
+            }
+        }
+        None => Command::DeleteResource { kind, app, name },
+    };
+    let (body, version) = propose_resource_write(&v, command, key).await?;
+    resource_write_response(&body, version)
 }
 
 async fn top_action(
@@ -1960,18 +1989,7 @@ async fn child_delete(
     r: Req,
 ) -> ApiResult {
     let kind = child_kind(&kind)?;
-    let v = voter(&ctx)?;
-    let out = propose(
-        &v,
-        Command::DeleteResource {
-            kind,
-            app: Some(app),
-            name,
-        },
-        r.key()?,
-    )
-    .await?;
-    ok(&out)
+    delete_resource(&ctx, kind, Some(app), name, &r).await
 }
 
 #[derive(serde::Deserialize)]

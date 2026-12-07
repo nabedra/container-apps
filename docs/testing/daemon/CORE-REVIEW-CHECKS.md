@@ -12,7 +12,9 @@ The scoped pagination run passed fixed cross-ingress continuation and sparse fil
 
 The fresh Ubuntu install verified active and enabled systemd service, uninitialized CLI and zero managed containers within 607 ms. The disabled-unit control reached the enable check. The installed daemon also initialized one voter, applied a blueprint, scaled, wrote a backup and returned the expected local socket errors. [Native acceptance](https://github.com/nabedra/container-apps/actions/runs/47742190093/job/146375698582) [Native control](https://github.com/nabedra/container-apps/actions/runs/47742190093/job/146375698623)
 
-The next broad run covers seeded TLS errors, concurrent enrollment and the new job ID replay checks. The latter issues concurrent keyed job and manual cron requests on three voters, checks durable run state and counted starts through leader replacement, and exercises conflicting use of a key. [Hosted acceptance](https://github.com/nabedra/container-apps/actions/runs/47743205931)
+The seeded TLS test passed all five response codes with 10,000 distinct request IDs. The 100-seed enrollment fixture passed both use counts through three voters. The 30-seed conflicting-key fixture passed sequential changes and the simultaneous-request race. A separate job replay check needed a read barrier after its initial setup. The earlier name fixture used a role permission rejected by the current role grammar. [Hosted seeded results and fixture diagnostics](https://github.com/nabedra/container-apps/actions/runs/47743205931/job/146378982374)
+
+The next core suite adds the 12-route replay matrix, including one lost response body per seed, a mixed-capability and stale-ETag delete check, and a 20-seed job fixture that drives production timeout decisions against committed starts. The job fixture observes actual fake runtime starts and removal, including cancellation through the public API. The simulated clock establishes the decision boundary. Exact multi-VM runtime and process timing remain in each record.
 
 | Group | Covered by existing hosted checks | Priority fixture for the remaining criteria |
 |---|---|---|

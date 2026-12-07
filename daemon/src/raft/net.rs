@@ -52,6 +52,8 @@ pub(crate) const CRON_REPLAY_HEADER: &str = "x-nca-cron-replay";
 pub(crate) const CRON_REPLAY_VERSION: &str = "1";
 pub(crate) const GUARDED_SCALE_HEADER: &str = "x-nca-guarded-scale";
 pub(crate) const GUARDED_SCALE_VERSION: &str = "1";
+pub(crate) const CONDITIONAL_DELETE_HEADER: &str = "x-nca-conditional-delete";
+pub(crate) const CONDITIONAL_DELETE_VERSION: &str = "1";
 pub(crate) const LIFECYCLE_EVENTS_HEADER: &str = "x-nca-lifecycle-events";
 pub(crate) const LIFECYCLE_EVENTS_VERSION: &str = "1";
 pub(crate) const CELL_DRAIN_HEADER: &str = "x-nca-cell-drain";
@@ -589,6 +591,7 @@ pub(crate) async fn call(
     require_webhook_protocol: bool,
     require_cron_replay: bool,
     require_guarded_scale: bool,
+    require_conditional_delete: bool,
     require_lifecycle_events: bool,
     require_machine_suspicion: bool,
     require_worker_receipts: bool,
@@ -603,6 +606,7 @@ pub(crate) async fn call(
         (WEBHOOK_PROTOCOL_HEADER, WEBHOOK_PROTOCOL_VERSION),
         (CRON_REPLAY_HEADER, CRON_REPLAY_VERSION),
         (GUARDED_SCALE_HEADER, GUARDED_SCALE_VERSION),
+        (CONDITIONAL_DELETE_HEADER, CONDITIONAL_DELETE_VERSION),
         (LIFECYCLE_EVENTS_HEADER, LIFECYCLE_EVENTS_VERSION),
         (MACHINE_SUSPICION_HEADER, MACHINE_SUSPICION_VERSION),
         (WORKER_RECEIPTS_HEADER, WORKER_RECEIPTS_VERSION),
@@ -642,6 +646,16 @@ pub(crate) async fn call(
             {
                 return Err(crate::Error::unavailable(
                     "Raft peer lacks active guarded scale",
+                ));
+            }
+            if require_conditional_delete
+                && headers
+                    .get(CONDITIONAL_DELETE_HEADER)
+                    .and_then(|v| v.to_str().ok())
+                    != Some(CONDITIONAL_DELETE_VERSION)
+            {
+                return Err(crate::Error::unavailable(
+                    "Raft peer lacks active conditional delete",
                 ));
             }
             if require_lifecycle_events
@@ -769,6 +783,7 @@ impl Peer {
             self.network.store.webhook_protocol_active(),
             self.network.store.cron_replay_active(),
             self.network.store.guarded_scale_active(),
+            self.network.store.conditional_delete_active(),
             self.network.store.lifecycle_events_active(),
             self.network.store.machine_suspicion_active(),
             self.network.store.worker_receipts_active(),

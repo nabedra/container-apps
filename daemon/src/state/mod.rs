@@ -102,6 +102,8 @@ fn guarded_scale_active(c: &rusqlite::Connection) -> Result<bool> {
     )?)
 }
 
+const CONDITIONAL_DELETE: &str = "conditional_delete";
+
 fn lock(m: &Mutex<rusqlite::Connection>) -> Result<MutexGuard<'_, rusqlite::Connection>> {
     m.lock()
         .map_err(|_| Error::internal("state.db connection lock poisoned"))
@@ -126,6 +128,7 @@ pub struct StateStore {
     webhook_protocol: Arc<AtomicBool>,
     cron_replay: Arc<AtomicBool>,
     guarded_scale: Arc<AtomicBool>,
+    conditional_delete: Arc<AtomicBool>,
     lifecycle_events: Arc<AtomicBool>,
     machine_suspicion: Arc<AtomicBool>,
     worker_receipts: Arc<AtomicBool>,
@@ -145,6 +148,7 @@ impl StateStore {
         let webhook_protocol = webhook::protocol_active(&conn)?;
         let cron_replay = jobs::cron_protocol(&conn)?.is_some();
         let guarded_scale = guarded_scale_active(&conn)?;
+        let conditional_delete = db::meta_get(&conn, CONDITIONAL_DELETE)? == 1;
         let lifecycle_events = lifecycle::active(&conn)?;
         let machine_suspicion = suspicion::active(&conn)?;
         let worker_receipts = worker_receipts::active(&conn)?;
@@ -164,6 +168,7 @@ impl StateStore {
             webhook_protocol: Arc::new(AtomicBool::new(webhook_protocol)),
             cron_replay: Arc::new(AtomicBool::new(cron_replay)),
             guarded_scale: Arc::new(AtomicBool::new(guarded_scale)),
+            conditional_delete: Arc::new(AtomicBool::new(conditional_delete)),
             lifecycle_events: Arc::new(AtomicBool::new(lifecycle_events)),
             machine_suspicion: Arc::new(AtomicBool::new(machine_suspicion)),
             worker_receipts: Arc::new(AtomicBool::new(worker_receipts)),
@@ -277,6 +282,12 @@ impl StateStore {
                 self.guarded_scale
                     .store(guarded_scale_active(&conn)?, Ordering::Release);
             }
+            if !self.conditional_delete_active() {
+                self.conditional_delete.store(
+                    db::meta_get(&conn, CONDITIONAL_DELETE)? == 1,
+                    Ordering::Release,
+                );
+            }
             if !self.lifecycle_events_active() {
                 self.lifecycle_events
                     .store(lifecycle::active(&conn)?, Ordering::Release);
@@ -313,6 +324,10 @@ impl StateStore {
 
     pub(crate) fn guarded_scale_active(&self) -> bool {
         self.guarded_scale.load(Ordering::Acquire)
+    }
+
+    pub(crate) fn conditional_delete_active(&self) -> bool {
+        self.conditional_delete.load(Ordering::Acquire)
     }
 
     pub(crate) fn lifecycle_events_active(&self) -> bool {
@@ -437,6 +452,12 @@ fn apply_one(
             [],
         )?;
     }
+    if entry.is_some_and(|entry| matches!(entry.command, Command::DeleteResourceIfMatch { .. })) {
+        tx.execute(
+            "INSERT OR IGNORE INTO state_meta (key, value) VALUES (?1, 1)",
+            [CONDITIONAL_DELETE],
+        )?;
+    }
     for (k, v) in meta {
         tx.execute(
             "INSERT INTO raft_meta (key, value) VALUES (?1, ?2)
@@ -471,6 +492,16 @@ fn copy_from_snap(conn: &mut rusqlite::Connection) -> Result<()> {
         )?
     {
         return Err(Error::unavailable("snapshot predates active guarded scale"));
+    }
+    let conditional_delete = tx.query_row(
+        "SELECT COALESCE((SELECT value FROM snap.state_meta WHERE key = ?1), 0)",
+        [CONDITIONAL_DELETE],
+        |r| r.get::<_, i64>(0),
+    )?;
+    if !matches!(conditional_delete, 0 | 1)
+        || conditional_delete == 0 && db::meta_get(&tx, CONDITIONAL_DELETE)? == 1
+    {
+        return Err(Error::unavailable("incompatible snapshot conditional delete protocol"));
     }
     let lifecycle_version = tx.query_row(
         "SELECT COALESCE((SELECT value FROM snap.state_meta WHERE key = 'lifecycle_events'), 0)",
