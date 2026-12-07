@@ -446,6 +446,15 @@ impl RaftHandle {
                     net::ROUTE_RECEIPTS_VERSION,
                 ))
             }
+            Command::ActivateVolumeReceipts { membership_idx }
+                if !self.volume_receipts_active() =>
+            {
+                Some((
+                    *membership_idx,
+                    net::VOLUME_RECEIPTS_HEADER,
+                    net::VOLUME_RECEIPTS_VERSION,
+                ))
+            }
             _ => None,
         };
         let _membership = if let Some((expected, header, version)) = activation {
@@ -820,18 +829,19 @@ impl RaftHandle {
 
     /// Hands instance usage received by this voter to the leader, whose autoscaler reads it
     /// (`POST /peer/v1/usage`). Best effort: a lost sample is replaced by the next one.
-    pub async fn forward_usage(&self, usage: &[(InstanceId, Usage)]) -> Result<()> {
+    pub async fn forward_usage(&self, machine: MachineId, usage: &[(InstanceId, Usage)]) -> Result<()> {
         let Some(leader) = self.leader().filter(|l| !l.is_self) else {
             return Ok(());
         };
         let body = bytes::Bytes::from(serde_json::to_vec(usage)?);
-        let call = self
-            .inner
-            .network
-            .pool
-            .post(leader.addr, net::USAGE_PATH, body);
+        let origin = machine.to_string();
+        let headers = [("x-nca-usage-machine", origin.as_str())];
+        let call = self.inner.network.pool.exchange(
+            leader.addr, hyper::Method::POST, net::USAGE_PATH, &headers, body,
+        );
         match tokio::time::timeout(self.inner.cfg.election_timeout_max * 2, call).await {
-            Ok(Ok(_)) => Ok(()),
+            Ok(Ok((status, _, _))) if status.is_success() => Ok(()),
+            Ok(Ok((status, _, body))) => Err(crate::api::client::decode_error(status.as_u16(), &body)),
             Ok(Err(
                 net::CallError::NotSent(e) | net::CallError::Answered(e) | net::CallError::Lost(e),
             )) => Err(e),
@@ -930,6 +940,7 @@ impl RaftHandle {
                     self.machine_suspicion_active(),
                     self.worker_receipts_active(),
                     self.route_receipts_active(),
+                    self.volume_receipts_active(),
                     self.cell_drain_active(),
                     self.scoped_roles_active(),
                 )
@@ -1025,6 +1036,19 @@ impl RaftHandle {
 
     pub(crate) fn route_receipts_active(&self) -> bool {
         self.inner.store.route_receipts_active()
+    }
+
+    pub(crate) fn volume_receipts_active(&self) -> bool {
+        self.inner.store.volume_receipts_active()
+    }
+
+    async fn require_volume_receipts_peer(&self, addr: SocketAddr) -> Result<()> {
+        self.require_protocol_peer(
+            addr,
+            net::VOLUME_RECEIPTS_HEADER,
+            net::VOLUME_RECEIPTS_VERSION,
+        )
+        .await
     }
 
     async fn require_route_receipts_peer(&self, addr: SocketAddr) -> Result<()> {
@@ -1172,6 +1196,7 @@ impl RaftHandle {
             || !self.machine_suspicion_active()
             || !self.worker_receipts_active()
             || !self.route_receipts_active()
+            || !self.volume_receipts_active()
             || !self.cell_drain_active()
             || !self.scoped_roles_active()
         {
@@ -1197,6 +1222,9 @@ impl RaftHandle {
         }
         if self.route_receipts_active() {
             self.require_route_receipts_peer(addr).await?;
+        }
+        if self.volume_receipts_active() {
+            self.require_volume_receipts_peer(addr).await?;
         }
         if self.cell_drain_active() {
             self.require_cell_drain_peer(addr).await?;
@@ -1241,6 +1269,7 @@ impl RaftHandle {
             || !self.machine_suspicion_active()
             || !self.worker_receipts_active()
             || !self.route_receipts_active()
+            || !self.volume_receipts_active()
             || !self.cell_drain_active()
             || !self.scoped_roles_active()
         {
@@ -1253,6 +1282,7 @@ impl RaftHandle {
             || self.machine_suspicion_active()
             || self.worker_receipts_active()
             || self.route_receipts_active()
+            || self.volume_receipts_active()
             || self.cell_drain_active()
             || self.scoped_roles_active()
         {
@@ -1279,6 +1309,9 @@ impl RaftHandle {
             }
             if self.route_receipts_active() {
                 self.require_route_receipts_peer(addr).await?;
+            }
+            if self.volume_receipts_active() {
+                self.require_volume_receipts_peer(addr).await?;
             }
             if self.cell_drain_active() {
                 self.require_cell_drain_peer(addr).await?;
@@ -1402,7 +1435,9 @@ impl RaftHandle {
                 Command::ActivateWorkerReceipts { .. }
                 | Command::RecordPodStart { .. }
                 | Command::ActivateRouteReceipts { .. }
-                | Command::RecordRouteReady { .. } => {
+                | Command::RecordRouteReady { .. }
+                | Command::ActivateVolumeReceipts { .. }
+                | Command::RecordVolumeReceipt { .. } => {
                     return Err(Error::forbidden(
                         "worker receipts require the original enrolled peer",
                     ));
@@ -1420,6 +1455,9 @@ impl RaftHandle {
                         event_type::POD_STARTED
                             | event_type::ROUTE_READY
                             | event_type::ROUTE_FAILED
+                            | event_type::VOLUME_ATTACHED
+                            | event_type::VOLUME_DETACHED
+                            | event_type::VOLUME_FAILED
                     ) =>
                 {
                     return Err(Error::forbidden(
@@ -1485,6 +1523,7 @@ fn proposal_commands(command: &Command) -> Result<&[Command]> {
             | Command::ActivateCellLifecycle { .. }
             | Command::ActivateWorkerReceipts { .. }
             | Command::ActivateRouteReceipts { .. }
+            | Command::ActivateVolumeReceipts { .. }
             | Command::ScalePodBounded { .. }
             | Command::WebhookProtocol {
                 action: WebhookCommand::Activate { .. },

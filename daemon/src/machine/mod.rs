@@ -12,6 +12,7 @@ pub mod joblogs;
 pub mod reconciler;
 pub mod status;
 pub mod view;
+mod volume_observer;
 pub mod volumes;
 
 use crate::types::*;

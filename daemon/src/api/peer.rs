@@ -248,7 +248,15 @@ async fn view(
                 serde_json::Value::Bool(true),
             );
         }
-        if (raft.worker_receipts_active() || raft.route_receipts_active())
+        if raft.volume_receipts_active() {
+            extra.insert(
+                crate::machine::status::VOLUME_RECEIPTS_VIEW_KEY.into(),
+                serde_json::Value::Bool(true),
+            );
+        }
+        if (raft.worker_receipts_active()
+            || raft.route_receipts_active()
+            || raft.volume_receipts_active())
             && let Some(leader) = raft.leader()
         {
             extra.insert(
@@ -283,6 +291,7 @@ async fn status(
         report,
         starts,
         routes,
+        volumes,
     } = parse_body(&body)?;
     if report.machine != from {
         return Err(Error::forbidden("a machine may only report its own instances").into());
@@ -294,11 +303,13 @@ async fn status(
         .ok_or_else(|| Error::unavailable("this machine is not a voter"))?;
     let starts = crate::machine::status::ingest_starts(raft, from, &starts).await?;
     let routes = crate::machine::status::ingest_routes(raft, from, &routes).await?;
+    let volumes = crate::machine::status::ingest_volumes(raft, from, &volumes).await?;
     let status = crate::machine::status::ingest(raft, &ctx.metrics, report).await?;
     ok(&crate::machine::status::WorkerAck {
         status,
         starts,
         routes,
+        volumes,
     })
 }
 
@@ -353,6 +364,7 @@ async fn raft(
     use crate::raft::net::{LIFECYCLE_EVENTS_HEADER, LIFECYCLE_EVENTS_VERSION};
     use crate::raft::net::{MACHINE_SUSPICION_HEADER, MACHINE_SUSPICION_VERSION};
     use crate::raft::net::{ROUTE_RECEIPTS_HEADER, ROUTE_RECEIPTS_VERSION};
+    use crate::raft::net::{VOLUME_RECEIPTS_HEADER, VOLUME_RECEIPTS_VERSION};
     use crate::raft::net::{WORKER_RECEIPTS_HEADER, WORKER_RECEIPTS_VERSION};
     if raft.lifecycle_events_active()
         && headers
@@ -402,6 +414,14 @@ async fn raft(
     {
         return Err(Error::unavailable("Raft peer lacks active route receipts").into());
     }
+    if raft.volume_receipts_active()
+        && headers
+            .get(VOLUME_RECEIPTS_HEADER)
+            .and_then(|value| value.to_str().ok())
+            != Some(VOLUME_RECEIPTS_VERSION)
+    {
+        return Err(Error::unavailable("Raft peer lacks active volume receipts").into());
+    }
     let out = raft.handle_rpc(from, body).await?;
     let mut r = Response::new(Body::from(out));
     r.headers_mut().insert(
@@ -435,6 +455,10 @@ async fn raft(
     r.headers_mut().insert(
         ROUTE_RECEIPTS_HEADER,
         HeaderValue::from_static(ROUTE_RECEIPTS_VERSION),
+    );
+    r.headers_mut().insert(
+        VOLUME_RECEIPTS_HEADER,
+        HeaderValue::from_static(VOLUME_RECEIPTS_VERSION),
     );
     r.headers_mut().insert(
         CELL_DRAIN_HEADER,
@@ -508,9 +532,14 @@ async fn webhook_protocol(State(_ctx): State<ApiContext>) -> ApiResult {
     use crate::raft::net::{LIFECYCLE_EVENTS_HEADER, LIFECYCLE_EVENTS_VERSION};
     use crate::raft::net::{MACHINE_SUSPICION_HEADER, MACHINE_SUSPICION_VERSION};
     use crate::raft::net::{ROUTE_RECEIPTS_HEADER, ROUTE_RECEIPTS_VERSION};
+    use crate::raft::net::{VOLUME_RECEIPTS_HEADER, VOLUME_RECEIPTS_VERSION};
     use crate::raft::net::{WEBHOOK_PROTOCOL_HEADER, WEBHOOK_PROTOCOL_VERSION};
     use crate::raft::net::{WORKER_RECEIPTS_HEADER, WORKER_RECEIPTS_VERSION};
     let mut response = Response::new(Body::empty());
+    response.headers_mut().insert(
+        VOLUME_RECEIPTS_HEADER,
+        HeaderValue::from_static(VOLUME_RECEIPTS_VERSION),
+    );
     response.headers_mut().insert(
         ROUTE_RECEIPTS_HEADER,
         HeaderValue::from_static(ROUTE_RECEIPTS_VERSION),
@@ -619,6 +648,7 @@ type ForwardBody = super::ForwardRequest;
 async fn usage(
     State(ctx): State<ApiContext>,
     me: Option<axum::Extension<PeerMachine>>,
+    headers: HeaderMap,
     body: Bytes,
 ) -> ApiResult {
     let from = caller(me)?;
@@ -630,10 +660,12 @@ async fn usage(
     if !raft.membership().voters.contains(&from) {
         return Err(Error::forbidden("only a voter hands usage to the leader").into());
     }
+    let machine = headers.get("x-nca-usage-machine")
+        .and_then(|value| value.to_str().ok()).and_then(|value| value.parse::<MachineId>().ok());
     let usage: Vec<(InstanceId, Usage)> = parse_body(&body)?;
     if let Ok(mut m) = ctx.metrics.lock() {
         for (i, u) in usage {
-            m.usage.insert(i, u);
+            m.record_usage(i, u, machine);
         }
     }
     ok(&serde_json::json!({}))

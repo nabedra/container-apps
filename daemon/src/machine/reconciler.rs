@@ -270,6 +270,16 @@ pub fn container_spec(
     data_key: &crate::auth::DataKey,
     cfg: &crate::NodeConfig,
 ) -> crate::Result<ContainerSpec> {
+    container_spec_with(view, alloc, data_key, cfg, |_| {})
+}
+
+fn container_spec_with(
+    view: &View,
+    alloc: &ViewAllocation,
+    data_key: &crate::auth::DataKey,
+    cfg: &crate::NodeConfig,
+    on_mount_failure: impl Fn(&VolumeBindingReceipt),
+) -> crate::Result<ContainerSpec> {
     let rec = &alloc.record;
     let pod = &alloc.pod;
     let mut env = alloc.app_env.clone();
@@ -303,6 +313,13 @@ pub fn container_spec(
         }
         .into(),
     );
+    let bindings = super::volume_observer::bindings(view, alloc);
+    if !bindings.is_empty() {
+        labels.insert(
+            super::volume_observer::LABEL.into(),
+            serde_json::to_string(&bindings.values().collect::<Vec<_>>())?,
+        );
+    }
 
     let mut binds = Vec::new();
     let mut tmpfs = BTreeMap::new();
@@ -321,7 +338,12 @@ pub fn container_spec(
             tmpfs.insert(m.path.clone(), size);
             continue;
         }
-        let source = super::volumes::host_path(cfg, &rec.instance.app, vol, &rec.instance)?;
+        let source = super::volumes::host_path(cfg, &rec.instance.app, vol, &rec.instance)
+            .inspect_err(|_| {
+                if let Some(binding) = bindings.get(&m.volume) {
+                    on_mount_failure(binding);
+                }
+            })?;
         binds.push(BindMount {
             source: source.to_string_lossy().into_owned(),
             target: m.path.clone(),
@@ -696,7 +718,9 @@ async fn create_and_start(
     let id = match existing {
         Some(id) => id,
         None => {
-            let spec = container_spec(&view, alloc, &ctx.data_key, &ctx.cfg)?;
+            let spec = container_spec_with(&view, alloc, &ctx.data_key, &ctx.cfg, |binding| {
+                super::volume_observer::failed(ctx, key, binding);
+            })?;
             match ctx.runtime.create(&spec).await {
                 Ok(id) => id,
                 Err(e) if e.code == ErrorCode::Conflict => ctx
@@ -828,6 +852,7 @@ async fn execute(
     ctx: &super::MachineContext,
     memory: &mut LocalMemory,
     pulls: &mut Pulls,
+    volumes: &mut super::volume_observer::Observer,
     observed: &[ContainerStatus],
     mut actions: Vec<Action>,
 ) -> bool {
@@ -843,6 +868,12 @@ async fn execute(
     for action in actions {
         match action {
             Action::Remove { id, key, graceful } => {
+                if let Some(container) = observed.iter().find(|c| c.id == id) {
+                    if let Err(e) = volumes.before_removal(ctx, container).await {
+                        tracing::warn!(error = %e, "could not start volume removal journal");
+                        continue;
+                    }
+                }
                 let view = ctx.view.current();
                 // The row on the container's own labels: hooks and grace come from it, and
                 // a removal report names exactly that allocation.
@@ -878,6 +909,7 @@ async fn execute(
                 }
                 match ctx.runtime.remove(&id).await {
                     Ok(()) => {
+                        volumes.removed(ctx, &id.0);
                         removed_any = true;
                         if let Some(k) = &listed_stopping {
                             let mut r = report(k, InstanceStatus::Stopped);
@@ -991,6 +1023,16 @@ async fn execute(
 pub async fn run(ctx: super::MachineContext, mut shutdown: tokio::sync::watch::Receiver<bool>) {
     let mut memory = LocalMemory::default();
     let mut pulls = Pulls::default();
+    let mut volumes = loop {
+        match super::volume_observer::Observer::open(&ctx.local) {
+            Ok(observer) => break observer,
+            Err(e) => tracing::error!(error = %e, "could not read volume retirement journal"),
+        }
+        tokio::select! {
+            _ = shutdown.changed() => return,
+            _ = tokio::time::sleep(ctx.cfg.machine_reconcile_interval) => {}
+        }
+    };
     let mut views = ctx.view.subscribe();
     loop {
         if *shutdown.borrow() || *ctx.gone.borrow() {
@@ -1007,6 +1049,7 @@ pub async fn run(ctx: super::MachineContext, mut shutdown: tokio::sync::watch::R
             match ctx.runtime.list().await {
                 Ok(observed) => {
                     let now = now_ms();
+                    volumes.reconcile(&ctx, &view, &observed).await;
                     // A container that has run for a minute ends its start backoff.
                     for c in &observed {
                         if c.state == ContainerState::Running
@@ -1027,7 +1070,15 @@ pub async fn run(ctx: super::MachineContext, mut shutdown: tokio::sync::watch::R
                     memory.reported.retain(|k, _| listed.contains_key(k));
                     memory.prepared.retain(|k, _| listed.contains_key(k));
                     let actions = plan(&view, &observed, &memory, ctx.view.confirmed(), now);
-                    again = execute(&ctx, &mut memory, &mut pulls, &observed, actions).await;
+                    again = execute(
+                        &ctx,
+                        &mut memory,
+                        &mut pulls,
+                        &mut volumes,
+                        &observed,
+                        actions,
+                    )
+                    .await;
                     if !again {
                         if let Err(e) = super::volumes::collect(&ctx.cfg, &view) {
                             tracing::warn!("volume collection failed: {e}");

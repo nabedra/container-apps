@@ -62,6 +62,7 @@ on:
           - review-cell-events
           - review-worker-start-receipts
           - review-route-receipts
+          - review-volume-receipts
           - review-sdk
           - review-sdk-wire
           - review-sdk-distribution
@@ -464,6 +465,10 @@ jobs:
   review-route-receipts:
     if: inputs.suite == 'review-route-receipts'
     uses: ./.github/workflows/review-route-receipts.yml
+
+  review-volume-receipts:
+    if: inputs.suite == 'review-volume-receipts'
+    uses: ./.github/workflows/review-volume-receipts.yml
 
   review-sdk:
     if: inputs.suite == 'review-sdk'

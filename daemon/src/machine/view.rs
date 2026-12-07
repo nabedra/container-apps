@@ -733,6 +733,7 @@ fn build_sections(
     let mut own = BTreeSet::new();
     let mut secret_names: BTreeSet<String> = BTreeSet::new();
     let mut allocations = Vec::new();
+    let mut volume_versions = BTreeMap::new();
 
     for rec in source.allocations {
         let app_name = rec.instance.app.clone();
@@ -754,19 +755,39 @@ fn build_sections(
             )
         });
         let mut volumes = Vec::new();
+        let mut mounts = BTreeMap::new();
         for m in &pod.mounts {
-            let v = match state.resource(Kind::Volume, Some(&app_name), &m.volume)? {
-                Some(r) => row_spec::<Volume>(&r),
-                None => state
-                    .resource(Kind::Volume, None, &m.volume)?
-                    .and_then(|r| row_spec::<Volume>(&r))
-                    .filter(|v| v.app.as_deref().is_none_or(|a| a == app_name)),
+            let resource = match state.resource(Kind::Volume, Some(&app_name), &m.volume)? {
+                Some(r) => Some(r),
+                None => state.resource(Kind::Volume, None, &m.volume)?,
             };
-            if let Some(v) = v {
+            if let Some((resource, v)) = resource
+                .as_ref()
+                .and_then(|r| row_spec::<Volume>(r).map(|v| (r, v)))
+                .filter(|(r, v)| r.app.is_some() || v.app.as_deref().is_none_or(|a| a == app_name))
+            {
                 if !volumes.iter().any(|x: &Volume| x.name == v.name) {
+                    mounts.insert(
+                        m.volume.clone(),
+                        VolumeBindingReceipt {
+                            resource_app: resource.app.clone().unwrap_or_default(),
+                            volume: m.volume.clone(),
+                            version: resource.version,
+                        },
+                    );
                     volumes.push(v);
                 }
             }
+        }
+        if !mounts.is_empty() {
+            volume_versions.insert(
+                super::status::volume_allocation_key(
+                    &rec.instance,
+                    rec.generation,
+                    rec.allocated_at,
+                ),
+                mounts,
+            );
         }
         let mut secret_versions = BTreeMap::new();
         for name in app.secrets.values() {
@@ -903,6 +924,12 @@ fn build_sections(
     }
 
     let mut extra = BTreeMap::new();
+    if !volume_versions.is_empty() {
+        extra.insert(
+            super::status::VOLUME_VERSIONS_KEY.into(),
+            serde_json::json!(volume_versions),
+        );
+    }
     if ingress && !route_rows.is_empty() {
         let versions: BTreeMap<_, _> = route_rows
             .iter()

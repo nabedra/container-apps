@@ -276,6 +276,10 @@ pub(crate) fn remove(ctx: &Ctx<'_>, id: MachineId, force: bool) -> Response {
         [id.to_string()],
     )?;
     super::cell_events::clear_machine_drain(ctx, id)?;
+    ctx.c.execute(
+        "DELETE FROM observed_volume WHERE machine = ?1",
+        [id.to_string()],
+    )?;
     // G14: the volume data that lived on this machine is gone with it; its instances may be
     // placed anywhere again (with empty volumes).
     ctx.c.execute(

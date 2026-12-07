@@ -26,6 +26,16 @@ pub(crate) const WORKER_RECEIPTS_VIEW_KEY: &str = "worker_receipts_v1";
 pub(crate) const WORKER_RECEIPT_LEADER_KEY: &str = "worker_receipt_leader";
 pub(crate) const ROUTE_RECEIPTS_VIEW_KEY: &str = "route_receipts_v1";
 pub(crate) const ROUTE_VERSIONS_KEY: &str = "route_receipt_versions";
+pub(crate) const VOLUME_RECEIPTS_VIEW_KEY: &str = "volume_receipts_v1";
+pub(crate) const VOLUME_VERSIONS_KEY: &str = "volume_receipt_versions";
+
+pub(crate) fn volume_allocation_key(
+    instance: &InstanceId,
+    generation: u64,
+    allocated_at: LogIndex,
+) -> String {
+    format!("{instance}#{generation}#{allocated_at}")
+}
 
 pub(crate) fn observes_starts(view: &View) -> bool {
     view.extra
@@ -43,6 +53,8 @@ pub(crate) struct WorkerStatus {
     pub starts: Vec<PodStartReceipt>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub routes: Vec<RouteReadyReceipt>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub volumes: Vec<VolumeReceipt>,
 }
 
 #[derive(serde::Serialize, serde::Deserialize)]
@@ -53,6 +65,8 @@ pub(crate) struct WorkerAck {
     pub starts: Vec<PodStartReceipt>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub routes: Vec<RouteReadyReceipt>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub volumes: Vec<VolumeReceipt>,
 }
 
 /// Instance, generation, `allocated_at`.
@@ -76,6 +90,7 @@ struct Pending {
     latest: BTreeMap<Key, InstanceReport>,
     starts: BTreeSet<PodStartReceipt>,
     routes: BTreeSet<RouteReadyReceipt>,
+    volumes: BTreeSet<VolumeReceipt>,
     loaded_routes: BTreeMap<String, u64>,
     start_inventory_complete: bool,
     resync: bool,
@@ -157,6 +172,10 @@ impl StatusSender {
                 }
                 Err(e) => tracing::error!("could not reload pending route receipts: {e}"),
             }
+            match super::volume_observer::pending(&conn) {
+                Ok(volumes) => pending.volumes.extend(volumes),
+                Err(e) => tracing::error!("could not reload pending volume receipts: {e}"),
+            }
         }
         StatusSender {
             inner: Arc::new(Mutex::new(pending)),
@@ -204,6 +223,16 @@ impl StatusSender {
                 pending.start_inventory_complete = true;
                 self.notify.notify_one();
             }
+        }
+    }
+
+    pub(crate) fn volume_observations(&self, volumes: Vec<VolumeReceipt>) {
+        if volumes.is_empty() {
+            return;
+        }
+        if let Ok(mut pending) = self.inner.lock() {
+            pending.volumes.extend(volumes);
+            self.notify.notify_one();
         }
     }
 
@@ -399,7 +428,12 @@ pub async fn send_loop(
         let has_pending = sender
             .inner
             .lock()
-            .map(|p| !p.queue.is_empty() || !p.starts.is_empty() || !p.routes.is_empty())
+            .map(|p| {
+                !p.queue.is_empty()
+                    || !p.starts.is_empty()
+                    || !p.routes.is_empty()
+                    || !p.volumes.is_empty()
+            })
             .unwrap_or(false);
         let wait = if has_pending {
             ctx.cfg.status_retry
@@ -458,9 +492,16 @@ pub async fn send_loop(
         sender.persist(&ctx.local);
         let view = ctx.view.current();
         let active = view.as_deref().is_some_and(observes_starts);
-        let (batch, starts, routes, resync) = match sender.inner.lock() {
+        let (batch, starts, routes, volumes, resync) = match sender.inner.lock() {
             Ok(p) => {
                 let selected: BTreeSet<_> = p.starts.iter().take(BATCH).cloned().collect();
+                let volumes: Vec<_> = p.volumes.iter().take(BATCH).cloned().collect();
+                let unsent_volumes: BTreeSet<_> = p
+                    .volumes
+                    .iter()
+                    .skip(BATCH)
+                    .map(|v| &v.allocation)
+                    .collect();
                 let batch: Vec<_> = p
                     .queue
                     .values()
@@ -471,7 +512,7 @@ pub async fn send_loop(
                         {
                             return false;
                         }
-                        if p.starts.is_empty() {
+                        if p.starts.is_empty() && unsent_volumes.is_empty() {
                             return true;
                         }
                         let start = PodStartReceipt {
@@ -479,7 +520,8 @@ pub async fn send_loop(
                             generation: r.generation,
                             allocated_at: r.allocated_at,
                         };
-                        !p.starts.contains(&start) || selected.contains(&start)
+                        !unsent_volumes.contains(&start)
+                            && (!p.starts.contains(&start) || selected.contains(&start))
                     })
                     .take(BATCH)
                     .cloned()
@@ -489,12 +531,13 @@ pub async fn send_loop(
                     batch,
                     selected.into_iter().collect::<Vec<_>>(),
                     routes,
+                    volumes,
                     p.resync,
                 )
             }
             Err(_) => return,
         };
-        if batch.is_empty() && starts.is_empty() && routes.is_empty() {
+        if batch.is_empty() && starts.is_empty() && routes.is_empty() && volumes.is_empty() {
             continue;
         }
         if let Err(e) = sender.persist_starts(&ctx.local, &starts, false) {
@@ -505,11 +548,17 @@ pub async fn send_loop(
             tracing::warn!("persisting route receipts failed: {e}");
             continue;
         }
+        if let Err(e) = super::volume_observer::persist(&ctx.local, &volumes) {
+            tracing::warn!("persisting volume receipts failed: {e}");
+            continue;
+        }
         let voters = super::voters(&ctx);
         if voters.is_empty() {
             continue;
         }
-        let receipt_leader = if (!starts.is_empty() || !routes.is_empty()) && next_voter == 0 {
+        let receipt_leader = if (!starts.is_empty() || !routes.is_empty() || !volumes.is_empty())
+            && next_voter == 0
+        {
             view.as_ref()
                 .and_then(|view| view.extra.get(WORKER_RECEIPT_LEADER_KEY))
                 .and_then(serde_json::Value::as_str)
@@ -529,6 +578,7 @@ pub async fn send_loop(
             },
             starts: starts.clone(),
             routes: routes.clone(),
+            volumes: volumes.clone(),
         };
         let Ok(body) = serde_json::to_value(&body) else {
             continue;
@@ -537,7 +587,7 @@ pub async fn send_loop(
         let call = client.request::<WorkerAck>("POST", "/peer/v1/status", Some(&body), &[]);
         match tokio::time::timeout(ctx.cfg.propose_timeout + Duration::from_secs(5), call).await {
             Ok(Ok(ack)) => {
-                if !ack.starts.is_empty() || !ack.routes.is_empty() {
+                if !ack.starts.is_empty() || !ack.routes.is_empty() || !ack.volumes.is_empty() {
                     next_voter = 0;
                 }
                 let acknowledged: Vec<_> = ack
@@ -558,6 +608,16 @@ pub async fn send_loop(
                 if let Err(e) = &route_ack {
                     tracing::warn!("acknowledging route receipts failed: {e}");
                 }
+                let acknowledged_volumes: Vec<_> = ack
+                    .volumes
+                    .into_iter()
+                    .filter(|volume| volumes.binary_search(volume).is_ok())
+                    .collect();
+                let volume_ack =
+                    super::volume_observer::acknowledge(&ctx.local, &acknowledged_volumes);
+                if let Err(e) = &volume_ack {
+                    tracing::warn!("acknowledging volume receipts failed: {e}");
+                }
                 if let Ok(mut p) = sender.inner.lock() {
                     if start_ack.is_ok() {
                         for receipt in acknowledged {
@@ -567,6 +627,11 @@ pub async fn send_loop(
                     if route_ack.is_ok() {
                         for receipt in acknowledged_routes {
                             p.routes.remove(&receipt);
+                        }
+                    }
+                    if volume_ack.is_ok() {
+                        for receipt in acknowledged_volumes {
+                            p.volumes.remove(&receipt);
                         }
                     }
                     let acked: BTreeSet<(InstanceId, u64)> =
@@ -712,15 +777,16 @@ pub async fn ingest(
             .filter_map(|r| r.usage.map(|u| (r.instance.clone(), u))),
     );
     if !usage.is_empty() {
+        let machine = report.machine;
         if let Ok(mut m) = metrics.lock() {
             for (i, u) in &usage {
-                m.usage.insert(i.clone(), *u);
+                m.record_usage(i.clone(), *u, Some(machine));
             }
         }
         if raft.leader().is_some_and(|l| !l.is_self) {
             let raft = raft.clone();
             tokio::spawn(async move {
-                if let Err(e) = raft.forward_usage(&usage).await {
+                if let Err(e) = raft.forward_usage(machine, &usage).await {
                     tracing::debug!("forwarding usage to the leader failed: {e}");
                 }
             });
@@ -863,6 +929,27 @@ pub(crate) async fn ingest_routes(
     submit_receipts(raft, routes, |route| Command::RecordRouteReady {
         machine,
         route: route.clone(),
+    })
+    .await
+}
+
+pub(crate) async fn ingest_volumes(
+    raft: &crate::raft::RaftHandle,
+    machine: MachineId,
+    volumes: &[VolumeReceipt],
+) -> Result<Vec<VolumeReceipt>> {
+    if volumes.len() > BATCH {
+        return Err(Error::invalid("too many volume receipts in one report"));
+    }
+    if volumes.is_empty() {
+        return Ok(Vec::new());
+    }
+    if !raft.volume_receipts_active() {
+        return Err(Error::unavailable("volume receipts are inactive here"));
+    }
+    submit_receipts(raft, volumes, |receipt| Command::RecordVolumeReceipt {
+        machine,
+        receipt: receipt.clone(),
     })
     .await
 }

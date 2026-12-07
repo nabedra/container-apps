@@ -153,6 +153,12 @@ fn dispatch(ctx: &Ctx<'_>, command: &Command) -> Response {
         Command::RecordRouteReady { machine, route } => {
             super::route_receipts::record_ready(ctx, *machine, route)
         }
+        Command::ActivateVolumeReceipts { membership_idx } => {
+            super::volume_receipts::activate(ctx, *membership_idx)
+        }
+        Command::RecordVolumeReceipt { machine, receipt } => {
+            super::volume_receipts::record(ctx, *machine, receipt)
+        }
         Command::DrainCell {
             name,
             membership_idx,
@@ -380,6 +386,7 @@ fn batch(ctx: &Ctx<'_>, commands: &[Command]) -> Response {
                 | Command::ActivateCellLifecycle { .. }
                 | Command::ActivateWorkerReceipts { .. }
                 | Command::ActivateRouteReceipts { .. }
+                | Command::ActivateVolumeReceipts { .. }
                 | Command::WebhookProtocol {
                     action: WebhookCommand::Activate { .. }
                 }

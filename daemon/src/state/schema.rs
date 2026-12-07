@@ -72,6 +72,12 @@ CREATE TABLE IF NOT EXISTS route_ready_receipt (
     pod TEXT NOT NULL, has_upstreams INTEGER NOT NULL, PRIMARY KEY (app, route)
 );
 CREATE INDEX IF NOT EXISTS route_receipt_by_pod ON route_ready_receipt (app, pod);
+CREATE TABLE IF NOT EXISTS observed_volume (
+    machine TEXT NOT NULL, instance TEXT NOT NULL, generation INTEGER NOT NULL,
+    allocated_at INTEGER NOT NULL, resource_app TEXT NOT NULL, volume TEXT NOT NULL,
+    version INTEGER NOT NULL, container TEXT NOT NULL, effect TEXT NOT NULL, retired_at INTEGER,
+    PRIMARY KEY (machine, instance, generation, allocated_at, resource_app, volume, version, container, effect)
+);
 CREATE TABLE IF NOT EXISTS cell_drain (cell TEXT PRIMARY KEY, started_at INTEGER NOT NULL, completed_at INTEGER);
 CREATE TABLE IF NOT EXISTS machine_drain_receipt (machine TEXT PRIMARY KEY,
                          started_at INTEGER NOT NULL, completed_at INTEGER);
@@ -141,6 +147,8 @@ CREATE TABLE IF NOT EXISTS pending_route_ready (
     app TEXT NOT NULL, route TEXT NOT NULL, version INTEGER NOT NULL,
     PRIMARY KEY (app, route, version)
 );
+CREATE TABLE IF NOT EXISTS pending_volume_receipt (body TEXT PRIMARY KEY);
+CREATE TABLE IF NOT EXISTS closing_volume_container (id TEXT PRIMARY KEY, body TEXT NOT NULL);
 -- F: daemon-scope events (daemon.*) and webhooks; cursor is over local_event.seq
 CREATE TABLE IF NOT EXISTS local_event (seq INTEGER PRIMARY KEY, type TEXT NOT NULL, ts INTEGER NOT NULL,
                          data TEXT NOT NULL);

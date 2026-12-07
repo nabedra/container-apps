@@ -231,6 +231,13 @@ pub enum Command {
         machine: MachineId,
         route: RouteReadyReceipt,
     },
+    ActivateVolumeReceipts {
+        membership_idx: LogIndex,
+    },
+    RecordVolumeReceipt {
+        machine: MachineId,
+        receipt: VolumeReceipt,
+    },
     ApplyBlueprint {
         blueprint: Blueprint,
         expected_revision: Option<u64>,
@@ -1637,6 +1644,29 @@ pub struct RouteReadyReceipt {
     pub app: String,
     pub route: String,
     pub version: u64,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+pub struct VolumeBindingReceipt {
+    pub resource_app: String,
+    pub volume: String,
+    pub version: u64,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum VolumeEffect {
+    Attached,
+    Failed,
+    Detached,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+pub struct VolumeReceipt {
+    pub allocation: PodStartReceipt,
+    pub binding: VolumeBindingReceipt,
+    pub container: Option<String>,
+    pub effect: VolumeEffect,
 }
 
 /// `POST /peer/v1/status`. Names the machine (rule "Status reports"). `resync` marks the
