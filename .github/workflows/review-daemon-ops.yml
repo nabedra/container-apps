@@ -11,6 +11,25 @@ permissions:
   contents: read
 
 jobs:
+  rollout-view-safety:
+    if: inputs.wave == 'perf-lifecycle-compare'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install pinned Rust
+        run: |
+          channel=$(sed -n 's/^channel *= *"\(.*\)"/\1/p' rust-toolchain.toml)
+          rustup toolchain install "$channel" --profile minimal
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: daemon
+      - name: Verify the generation, job and held-Ready controls
+        working-directory: daemon
+        run: |
+          cargo test --locked --lib state::dispatch::tests -- --nocapture
+          cargo test --locked --features integration-faults --test review_committed_dispatch -- --nocapture
+
   operations:
     if: inputs.wave == 'baseline'
     runs-on: ubuntu-24.04
@@ -159,7 +178,7 @@ jobs:
       fail-fast: false
       max-parallel: 2
       matrix:
-        suite: ${{ fromJSON(inputs.wave == 'boundaries' && '["boundaries"]' || inputs.wave == 'performance' && '["api","webhook"]' || inputs.wave == 'perf-compare' && '["api-compare"]' || (inputs.wave == 'perf-workloads' || inputs.wave == 'perf-lifecycle-compare') && '["startup","scale","rollout"]' || '["footprint","boundaries"]') }}
+        suite: ${{ fromJSON(inputs.wave == 'boundaries' && '["boundaries"]' || inputs.wave == 'performance' && '["api","webhook"]' || inputs.wave == 'perf-compare' && '["api-compare"]' || inputs.wave == 'perf-lifecycle-compare' && '["rollout"]' || inputs.wave == 'perf-workloads' && '["startup","scale","rollout"]' || '["footprint","boundaries"]') }}
     steps:
       - uses: actions/checkout@v4
       - name: Install pinned Rust
