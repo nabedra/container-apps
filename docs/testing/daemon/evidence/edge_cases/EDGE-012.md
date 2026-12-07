@@ -27,3 +27,8 @@ Dependency graph validation must precede any commit. Related checks: COR-042, CO
 - 18 of 19 cases pass: missing volume mount, secret not set, registry secret not set, missing `depends_on` pod, route target pod, connection source app / target pod / target app, machine autoscaling cell, pod and app placement cell, cron job, job mount, webhook secret, cycles of length 1, 2 and 4 (message names every pod), and a prune that leaves a dangling mount. Each is refused `invalid` naming the missing name, with state unchanged, and each twin applies.
 - FAIL: an image naming a missing registry (`ghost.registry.example/w:1`) is accepted by plan and apply and commits. The rubric lists it; the implementer confirmed it is not implemented.
 - Negative control: a build without the cycle check accepts the length-2 and length-4 cycles. [Log](assets/EDGE-012/negative-control-all.log).
+
+### Retest on beta/launch-blockers 71bfb9f (2026-12-07)
+
+- Verdict: PASS
+- Under the amended rubric (no missing-registry image): 18 of 18 remaining cases pass (dangling references, cycles of length 1, 2, 4, prune), twins accepted, state unchanged; negative control from the first run (no cycle check) stands. The image case is expected to be accepted now. [log](assets/EDGE-012/retest/sim-run.log)

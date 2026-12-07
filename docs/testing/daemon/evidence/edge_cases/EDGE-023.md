@@ -19,3 +19,8 @@
 - Readiness (`retries=1`, interval 2s, timeout 5s): first check answered after 4.0 s and the instance stayed in DNS (0 empty samples before the hang). Then the endpoint hung: the instance left DNS 5.73 s after the hang started (limit 5 to 7 s). Over 12 checks the endpoint log shows 0 overlapping checks and each hung check closed at its timeout (4.99 to 5.00 s, never earlier); checks start 7.0 s apart. [probe.log](assets/EDGE-023/probe.log), [watch.log](assets/EDGE-023/watch.log).
 - `retries: 0` is refused (`nca blueprint apply` and `plan` exit 1; also 53-case sim corpus).
 - FAIL: a liveness check with `retries=1` that fails once. The failing check ran about 1.3 s after the trigger and the container was stopped (Exited 128), but it was running again only 12.6 s after the trigger, outside the required interval + timeout + 5 s = 9 s. It restarted exactly once (no second restart in 20 s). [lv-run.txt](assets/EDGE-023/lv-run.txt). The laptop was loaded; the delay looks like a fixed restart backoff of about 10 s rather than load.
+
+### Retest on beta/launch-blockers 71bfb9f (2026-12-07)
+
+- Verdict: PASS
+- Live (3 machines, load average 11.6 at start): liveness with `retries=1` failing once: the container was down and running again 1.9 s after the trigger (limit 9 s), exactly once, no second restart in 20 s. [lv-run.txt](assets/EDGE-023/retest/lv-run.txt). Readiness unchanged: instance left DNS +5.30 s after the hang began, 12 checks with no overlap, hung checks closed at 5.0 s. `retries: 0` refused (exit 1). [stage.out](assets/EDGE-023/retest/stage.out)

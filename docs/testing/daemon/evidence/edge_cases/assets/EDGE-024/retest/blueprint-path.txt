@@ -1,0 +1,5 @@
+blueprint plan exit=1
+blueprint apply exit=1
+{"error":{"code":"conflict","message":"volume vpod/disk: a size of 52428800 bytes does not fit: machine 0000000000000001 holds 62918656 bytes of it, more than 52428800 (request req_2b2be878dadd457eb34997b229e5791d)"}}
+{"error":{"code":"conflict","message":"volume vpod/disk: a size of 52428800 bytes does not fit: machine 0000000000000001 holds 62918656 bytes of it, more than 52428800 (request req_a5fae406fa524c21846dacc8d73ff0ef)"}}
+size after: {   "app": "vpod",   "generation": 5,   "homes": [     {       "instance": "vpod/v/0",       "machine": "0000000000000001"     }   ],   "kind": "volume",   "name": "disk",   "spec": {     "driver": {       "name": "local"     },     "name": "disk",     "retain": true,     "scope": "pod",     "size": "300Mi",     "type": "persistent"   },   "version": 18 } 
