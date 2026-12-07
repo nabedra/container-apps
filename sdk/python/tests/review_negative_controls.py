@@ -36,6 +36,11 @@ def detect_mutation(case, module, original, mutated):
 
 if __name__ == "__main__":
     detect_mutation(
+        "test_PYEDGE_002_truncated_json_never_escapes", "credentials.py",
+        'except (OSError, ValueError) as e:\n        raise ValidationError(f"cannot read {path}: {e}") from None',
+        'except OSError as e:\n        raise ValidationError(f"cannot read {path}: {e}") from None',
+    )
+    detect_mutation(
         "test_PYSEC_001_custom_ca_and_hostname_are_checked", "transport.py",
         "self._ctx = ssl.create_default_context(cadata=pem or None)",
         "self._ctx = ssl.create_default_context(cadata=pem or None)\n"

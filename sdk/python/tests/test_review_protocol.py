@@ -10,11 +10,13 @@ import json
 import os
 from pathlib import Path
 import pickle
+import random
 import select
 import socket
 import ssl
 import stat
 import subprocess
+import sys
 import tempfile
 import threading
 import time
@@ -1078,6 +1080,14 @@ class ProtocolReview(unittest.TestCase):
                      local_read_requests=0, new_server_values_visible=True)
 
     def test_PYEDGE_002_PYEDGE_003_damaged_profiles(self):
+        audit_enabled = False
+        socket_events = []
+
+        def audit(event, _):
+            if audit_enabled and event.startswith("socket."):
+                socket_events.append(event)
+
+        sys.addaudithook(audit)
         valid = {"contexts": {"profile": {"endpoint": "localhost:7400", "token": "synthetic"}}}
         cases = {
             "absent": (None, nca.NotFoundError),
@@ -1089,7 +1099,7 @@ class ProtocolReview(unittest.TestCase):
                             nca.ValidationError),
             "truncated": (b'{"contexts":', nca.ValidationError),
             "array": (b"[]", nca.ValidationError),
-            "random bytes": (b"\xff" * (1 << 20), nca.ValidationError),
+            "random bytes": (random.Random(42).randbytes(1 << 20), nca.ValidationError),
             "directory": ("directory", nca.ValidationError),
             "mode 000": (json.dumps(valid).encode(), nca.ValidationError),
         }
@@ -1109,13 +1119,18 @@ class ProtocolReview(unittest.TestCase):
                             if case == "mode 000":
                                 path.chmod(0)
                             before = len(requests)
-                            for load in (nca.Cluster.load_profile, nca.Credentials.load):
-                                with self.assertRaises(exc) as caught:
-                                    load("profile")
-                                self.assertIn("profile", str(caught.exception))
-                                self.assertIn(str(path), str(caught.exception))
+                            audit_enabled = True
+                            try:
+                                for load in (nca.Cluster.load_profile, nca.Credentials.load):
+                                    with self.assertRaises(exc) as caught:
+                                        load("profile")
+                                    self.assertIn("profile", str(caught.exception))
+                                    self.assertIn(str(path), str(caught.exception))
+                            finally:
+                                audit_enabled = False
                             self.assertEqual(len(requests), before)
-                            emit("PYEDGE-002", case=case, loaders=2, expected=exc.__name__, requests=0)
+                            self.assertEqual(socket_events, [])
+                            emit("PYEDGE-002", case=case, loaders=2, expected=exc.__name__, requests=0, socket_events=0)
                             if case in {"truncated", "array", "random bytes", "mode 000"}:
                                 for _ in range(3):
                                     with self.assertRaises(nca.ValidationError):
@@ -1125,6 +1140,17 @@ class ProtocolReview(unittest.TestCase):
                                     path.chmod(0o600)
                                 self.assertTrue(path.read_bytes() == payload)
                                 emit("PYEDGE-003", case=case, attempts=3, file_preserved=True)
+
+    def test_PYEDGE_002_truncated_json_never_escapes(self):
+        with tempfile.TemporaryDirectory() as config, patch.dict(os.environ, {"XDG_CONFIG_HOME": config}):
+            path = Path(config) / "nca" / "contexts.json"
+            path.parent.mkdir()
+            path.write_text('{"contexts":', encoding="utf-8")
+            try:
+                with self.assertRaises(nca.ValidationError):
+                    nca.Credentials.load("profile")
+            except json.JSONDecodeError:
+                self.fail("a bare JSONDecodeError escaped the profile loader")
 
     def test_PYSEC_005_profile_files_are_private_and_replaced_atomically(self):
         with endpoint(self.cert, bootstrap) as (address, _):
