@@ -8,3 +8,11 @@
 - Verification (2026-12-07): The repair adds a paged SDK run-list route alongside the existing job-definition route. The integrated daemon and fixed wheel returned each of three created runs once with matching get/status states. A two-attempt run appeared once at attempt 2, raw limit-1 pages were ordered, and the existing job-spec route returned its five definition rows. Scripted `r-42` status used its run identifier. The altered job-name build failed. On the prior daemon, the fixed SDK surfaced `NotFoundError` for the unavailable run-list route. [Upgrade and fingerprints](../laptop-2026-12-07/jobs-upgrade.txt), [integrated job observations](../laptop-2026-12-07/final-jobs-observations.jsonl), [run-ID control](../laptop-2026-12-07/control-job-name.txt).
 - Outstanding: Durably associate a manual run with its originating cron using a compatible protocol and verify that it appears in history.
 - Performance: No separate performance obligation.
+
+## Beta blocker run (2026-12-07)
+
+Verdict: PARTIAL_PASS
+
+- Tester: Claude Sonnet 5.5, branch bbt/jobs-crons. Tested daemon commit `a6429329fd37b1458a09fd1862e98316d19c6452` (bb/jobs-crons), debug build `cargo build --locked`.
+- Live, 3 VMs with the new daemon, installed SDK from `sdk/python/src`, `docs/testing/sdk/python/helpers/laptop/conformance.py` cases `job-id-wire`, `jobs` and `cron-history` through [bbt_wave_c_pycor021.sh](../../helpers/laptop/bbt_wave_c_pycor021.sh). All three exited without assertion or traceback ([pycor021.txt](assets/PYCOR-021/pycor021.txt) is empty because the cases print only into `SDK_REVIEW_REPORT`, which I did not set; the exit status per case was not recorded, absence of a traceback is the evidence). These cases assert: 3 distinct run ids each listed once, `get` equals `status`, retrying run at attempt 2, run list equals the raw `job-runs` list, scripted `r-42` handle, and `crons.run` handle present in SDK history and equal to the raw history list (the daemon change of COR-101 supplies the manual entry).
+- Missing for PASS: the negative control (handle named after the job), an evidence record with per-case output (rerun with `SDK_REVIEW_REPORT` set).
