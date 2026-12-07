@@ -3,7 +3,7 @@
 | Metadata | Value |
 | --- | --- |
 | Repository | nabedra/container-apps |
-| Commit | 28d5d937bc7835dc6e989b950e683a616f86b275 |
+| Commit | cb56922c3ba1a324190a8e97aad3bd25f11cfbed |
 | Branch | review/system-code-performance |
 | Review | Code and performance |
 | Verdict | NOT ACCEPTED |
@@ -12,7 +12,7 @@
 
 | Guarantees | 🟢 PASS | 🔴 FAIL | 🟠 UNVERIFIED |
 | ---: | ---: | ---: | ---: |
-| 62 | 3 | 5 | 54 |
+| 62 | 5 | 3 | 54 |
 
 Evidence reviewed for 62 of 62 guarantees.
 By type: 35 use-case, 25 invariant, 2 liveness.
@@ -24,23 +24,23 @@ By type: 35 use-case, 25 invariant, 2 liveness.
 | Connection and credentials | 19 | 1 | 0 | 18 |
 | Errors | 3 | 0 | 1 | 2 |
 | Packaging and compatibility | 8 | 0 | 1 | 7 |
-| Blueprint and specs | 13 | 0 | 0 | 13 |
+| Blueprint and specs | 13 | 2 | 0 | 11 |
 | Resource collections | 7 | 1 | 1 | 5 |
-| Workload handles | 7 | 0 | 2 | 5 |
+| Workload handles | 7 | 0 | 0 | 7 |
 | Events and watches | 4 | 1 | 0 | 3 |
 | Jobs and crons | 1 | 0 | 0 | 1 |
-| **Total** | **62** | **3** | **5** | **54** |
+| **Total** | **62** | **5** | **3** | **54** |
 
 ## 3. Rubric coverage
 
 | Rubric | Total | Pass | Fail | Unverified |
 | --- | ---: | ---: | ---: | ---: |
 | [Compatibility](rubrics/compatibility.csv) | 8 | 1 | 2 | 5 |
-| [Correctness](rubrics/correctness.csv) | 23 | 1 | 2 | 20 |
-| [Edge cases](rubrics/edge_cases.csv) | 12 | 1 | 0 | 11 |
-| [Fault tolerance](rubrics/fault_tolerance.csv) | 11 | 0 | 1 | 10 |
+| [Correctness](rubrics/correctness.csv) | 23 | 1 | 1 | 21 |
+| [Edge cases](rubrics/edge_cases.csv) | 12 | 3 | 0 | 9 |
+| [Fault tolerance](rubrics/fault_tolerance.csv) | 11 | 0 | 0 | 11 |
 | [Security](rubrics/security.csv) | 8 | 0 | 0 | 8 |
-| **Total** | **62** | **3** | **5** | **54** |
+| **Total** | **62** | **5** | **3** | **54** |
 
 ## 4. Guarantee status
 
@@ -78,7 +78,7 @@ Historical design evidence remains linked where implementation evidence is pendi
 | PYCOR-013 | use-case | Resource collections | list pages lazily | 🟠 UNVERIFIED | [Code and performance review](evidence/correctness/PYCOR-013.md#code-and-performance-review) |
 | PYCOR-014 | invariant | Resource collections | Status objects are read-only snapshots | 🟠 UNVERIFIED | [Code and performance review](evidence/correctness/PYCOR-014.md#code-and-performance-review) |
 | PYCOR-015 | use-case | Resource collections | Image references and resolve in Python | 🟢 PASS | [Code and performance review](evidence/correctness/PYCOR-015.md#code-and-performance-review) |
-| PYCOR-016 | use-case | Workload handles | Each method makes one call to its route | 🔴 FAIL | [Code and performance review](evidence/correctness/PYCOR-016.md#code-and-performance-review) |
+| PYCOR-016 | use-case | Workload handles | Each method makes one call to its route | 🟠 UNVERIFIED | [Code and performance review](evidence/correctness/PYCOR-016.md#code-and-performance-review) |
 | PYCOR-017 | use-case | Workload handles | Returned objects carry the answer's values | 🟠 UNVERIFIED | [Code and performance review](evidence/correctness/PYCOR-017.md#code-and-performance-review) |
 | PYCOR-018 | invariant | Workload handles | Scale and update send only their change | 🟠 UNVERIFIED | [Code and performance review](evidence/correctness/PYCOR-018.md#code-and-performance-review) |
 | PYCOR-019 | use-case | Workload handles | Instance logs yield the stream's lines | 🟠 UNVERIFIED | [Code and performance review](evidence/correctness/PYCOR-019.md#code-and-performance-review) |
@@ -96,8 +96,8 @@ Historical design evidence remains linked where implementation evidence is pendi
 | PYEDGE-003 | invariant | Connection and credentials | save_profile never destroys a damaged file | 🟠 UNVERIFIED | [Code and performance review](evidence/edge_cases/PYEDGE-003.md#code-and-performance-review) |
 | PYEDGE-004 | use-case | Blueprint and specs | Invalid input raises ValidationError locally first | 🟠 UNVERIFIED | [Code and performance review](evidence/edge_cases/PYEDGE-004.md#code-and-performance-review) |
 | PYEDGE-005 | invariant | Blueprint and specs | Stale expected_revision raises ConflictError | 🟠 UNVERIFIED | [Code and performance review](evidence/edge_cases/PYEDGE-005.md#code-and-performance-review) |
-| PYEDGE-006 | use-case | Blueprint and specs | Blueprints near the 4 MiB body limit | 🟠 UNVERIFIED | [Code and performance review](evidence/edge_cases/PYEDGE-006.md#code-and-performance-review) |
-| PYEDGE-007 | use-case | Blueprint and specs | Unicode values reach the API unchanged | 🟠 UNVERIFIED | [Code and performance review](evidence/edge_cases/PYEDGE-007.md#code-and-performance-review) |
+| PYEDGE-006 | use-case | Blueprint and specs | Blueprints near the 4 MiB body limit | 🟢 PASS | [Code and performance review](evidence/edge_cases/PYEDGE-006.md#code-and-performance-review) |
+| PYEDGE-007 | use-case | Blueprint and specs | Unicode values reach the API unchanged | 🟢 PASS | [Code and performance review](evidence/edge_cases/PYEDGE-007.md#code-and-performance-review) |
 | PYEDGE-008 | use-case | Resource collections | Empty lists and page boundaries | 🟠 UNVERIFIED | [Code and performance review](evidence/edge_cases/PYEDGE-008.md#code-and-performance-review) |
 | PYEDGE-009 | use-case | Resource collections | Missing names raise NotFoundError | 🟠 UNVERIFIED | [Code and performance review](evidence/edge_cases/PYEDGE-009.md#code-and-performance-review) |
 | PYEDGE-010 | use-case | Resource collections | Unknown response fields are tolerated | 🟠 UNVERIFIED | [Code and performance review](evidence/edge_cases/PYEDGE-010.md#code-and-performance-review) |
@@ -114,7 +114,7 @@ Historical design evidence remains linked where implementation evidence is pendi
 | PYFT-004 | invariant | Connection and credentials | Writes are resent only when safe | 🟠 UNVERIFIED | [Code and performance review](evidence/fault_tolerance/PYFT-004.md#code-and-performance-review) |
 | PYFT-005 | use-case | Connection and credentials | A closed idle connection is replaced unseen | 🟠 UNVERIFIED | [Code and performance review](evidence/fault_tolerance/PYFT-005.md#code-and-performance-review) |
 | PYFT-006 | invariant | Connection and credentials | A cut response never hangs or passes | 🟠 UNVERIFIED | [Code and performance review](evidence/fault_tolerance/PYFT-006.md#code-and-performance-review) |
-| PYFT-007 | liveness | Workload handles | Waits end at their timeout | 🔴 FAIL | [Code and performance review](evidence/fault_tolerance/PYFT-007.md#code-and-performance-review) |
+| PYFT-007 | liveness | Workload handles | Waits end at their timeout | 🟠 UNVERIFIED | [Code and performance review](evidence/fault_tolerance/PYFT-007.md#code-and-performance-review) |
 | PYFT-008 | use-case | Workload handles | Log follow ends only on a clean close | 🟠 UNVERIFIED | [Code and performance review](evidence/fault_tolerance/PYFT-008.md#code-and-performance-review) |
 | PYFT-009 | invariant | Events and watches | Watch reconnects with no gap or repeat | 🟠 UNVERIFIED | [Code and performance review](evidence/fault_tolerance/PYFT-009.md#code-and-performance-review) |
 | PYFT-010 | invariant | Events and watches | Watch raises on a trimmed cursor | 🟠 UNVERIFIED | [Code and performance review](evidence/fault_tolerance/PYFT-010.md#code-and-performance-review) |
@@ -138,8 +138,6 @@ Historical design evidence remains linked where implementation evidence is pendi
 - PYCMP-003 Exception hierarchy as the reference draws it. [Code and performance review](evidence/compatibility/PYCMP-003.md#code-and-performance-review)
 - PYCMP-007 Typed package passes a strict type check. [Code and performance review](evidence/compatibility/PYCMP-007.md#code-and-performance-review)
 - PYCOR-012 Every collection offers its reference methods. [Code and performance review](evidence/correctness/PYCOR-012.md#code-and-performance-review)
-- PYCOR-016 Each method makes one call to its route. [Code and performance review](evidence/correctness/PYCOR-016.md#code-and-performance-review)
-- PYFT-007 Waits end at their timeout. [Code and performance review](evidence/fault_tolerance/PYFT-007.md#code-and-performance-review)
 
 ## 6. Unverified guarantees
 
