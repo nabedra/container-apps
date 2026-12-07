@@ -60,8 +60,10 @@ if [[ $MODE == stock ]]; then
     addr=$(ip -4 route get 1.1.1.1 | awk '{for (i=1; i<NF; i++) if ($i=="src") print $(i+1)}')
     sudo nca --json init --name stock-auth --advertise "$addr:7400" >/dev/null
     wait_until 60 'stock network' sudo docker network inspect nca
+    wait_until 90 'first-machine ingress config applied' sudo sh -ec \
+        'ss -H -ltn "sport = :80" | grep -q . && ss -H -ltn "sport = :2019" | grep -q .'
     result=0
-    listeners ubuntu after-init 0 0 sudo || result=1
+    listeners ubuntu after-init 1 0 sudo || result=1
     socket_case ubuntu sudo
     # Verify the detector rejects a socket with an open group/other mode while the parent remains private.
     sudo chmod 0666 "$SOCKET"
@@ -70,7 +72,9 @@ if [[ $MODE == stock ]]; then
     sudo chmod 0600 "$SOCKET"
     "$negative"
     printf 'SEC-035 control=mode_0666_detected\n'
-    listeners ubuntu after-restart 0 0 sudo || result=1
+    wait_until 90 'first-machine ingress restored' sudo sh -ec \
+        'ss -H -ltn "sport = :80" | grep -q . && ss -H -ltn "sport = :2019" | grep -q .'
+    listeners ubuntu after-restart 1 0 sudo || result=1
     sudo unshare -n python3 "$HERE/ops_stock_auth.py" wildcard-control
     exit "$result"
 fi

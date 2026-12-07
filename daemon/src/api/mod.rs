@@ -22,6 +22,7 @@ pub mod client;
 pub mod http;
 mod pagination;
 pub mod peer;
+mod role_route;
 mod registries;
 
 use crate::Result;

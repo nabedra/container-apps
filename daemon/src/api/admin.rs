@@ -12,7 +12,9 @@ use super::http::{
 };
 use super::pagination::Pagination;
 use super::peer::PeerMachine;
+use super::role_route;
 use crate::auth::{Access, Principal, Role as AuthRole};
+use crate::auth::roles::{Collection, Grants};
 use crate::error::Error;
 use crate::state::{ResourceRow, StateReader};
 use crate::types::*;
@@ -318,13 +320,27 @@ async fn authenticate(
         }));
         return Ok(Ok(req));
     }
-    let principal = match bearer {
-        Some(b) => {
-            crate::auth::verify_admin_bearer(state, &cluster.identity.keys.ca, &b, now_ms())?
-        }
+    let principal = match bearer.as_deref() {
+        Some(b) => crate::auth::verify_admin_bearer(state, &cluster.identity.keys.ca, b, now_ms())?,
         None if local || forwarded => Principal::Local,
         None => return Err(Error::unauthenticated("a bearer token is required")),
     };
+    if matches!(&principal, Principal::Token { role: AuthRole::Custom(_), .. }) {
+        static ROLE_READS: tokio::sync::Semaphore = tokio::sync::Semaphore::const_new(8);
+        let operation = role_route::operation(&req)?;
+        let current = voter(ctx)?;
+        current.raft.read_barrier().await?;
+        let state = current.state.clone();
+        let bearer = bearer.ok_or_else(|| Error::unauthenticated("a bearer token is required"))?;
+        let (principal, grants) = http::blocking_read(&ROLE_READS, move || {
+            crate::auth::verify_custom_bearer(&state, &bearer, now_ms())
+        })
+        .await?;
+        operation.check(&grants)?;
+        req.extensions_mut().insert(grants);
+        req.extensions_mut().insert(Caller(principal));
+        return Ok(Ok(req));
+    }
     let read_only =
         matches!(*req.method(), Method::GET | Method::HEAD) || path == "/v1/blueprint/plan";
     let access = if read_only {
@@ -557,6 +573,7 @@ pub struct Req {
     pub q: HashMap<String, String>,
     pub body: Bytes,
     daemon_scope: bool,
+    role_grants: Option<Grants>,
 }
 
 impl FromRequest<ApiContext> for Req {
@@ -569,6 +586,7 @@ impl FromRequest<ApiContext> for Req {
             .cloned()
             .ok_or_else(|| Error::unauthenticated("no caller"))?;
         let daemon_scope = parts.extensions.get::<DaemonScope>().is_some();
+        let role_grants = parts.extensions.get::<Grants>().cloned();
         let body = http::read_body(body, http::ADMIN_BODY_LIMIT).await?;
         Ok(Req {
             caller,
@@ -578,6 +596,7 @@ impl FromRequest<ApiContext> for Req {
             headers: parts.headers,
             body,
             daemon_scope,
+            role_grants,
         })
     }
 }
@@ -891,7 +910,9 @@ fn validate_spec(
             check_webhook(w)
         }),
         Kind::Autoscaling => typed!(MachineAutoscaling, none),
-        Kind::Role => typed!(AuthRoleSpec, none),
+        Kind::Role => typed!(AuthRoleSpec, |role: &mut AuthRoleSpec| {
+            Grants::parse(&role.permissions).map(|_| ())
+        }),
         Kind::Connection => {
             let mut c: Connection = serde_json::from_value(spec)
                 .map_err(|e| Error::invalid(format!("connection spec: {e}")))?;
@@ -1450,9 +1471,13 @@ async fn write_resource(
 ) -> ApiResult {
     let v = voter(ctx)?;
     let body: Value = r.json()?;
+    let mut scoped_app_version = None;
     if kind == Kind::App {
         let full: App = serde_json::from_value(body.clone())
             .map_err(|e| Error::invalid(format!("app spec: {e}")))?;
+        if let Some(grants) = &r.role_grants {
+            scoped_app_version = Some(authorize_app_write(grants, v.state, path_name, &full, r)?);
+        }
         let has_children = !(full.pods.is_empty()
             && full.volumes.is_empty()
             && full.connections.is_empty()
@@ -1472,7 +1497,9 @@ async fn write_resource(
                 apps: vec![full.clone()],
                 ..Default::default()
             })?;
-            let expected_version = if path_name.is_some() {
+            let expected_version = if scoped_app_version.is_some() {
+                scoped_app_version
+            } else if path_name.is_some() {
                 if_match(&r.headers)?
             } else {
                 None
@@ -1488,7 +1515,9 @@ async fn write_resource(
         }
     }
     let (name, spec) = validate_spec(kind, app, path_name, body)?;
-    let expected_version = if path_name.is_some() {
+    let expected_version = if scoped_app_version.is_some() {
+        scoped_app_version
+    } else if path_name.is_some() {
         if_match(&r.headers)?
     } else {
         None
@@ -1517,6 +1546,51 @@ async fn write_resource(
         }
     }
     resource_write_response(&out, version)
+}
+
+fn authorize_app_write(
+    grants: &Grants,
+    state: &StateReader,
+    path_name: Option<&str>,
+    app: &App,
+    req: &Req,
+) -> crate::Result<u64> {
+    for (has_children, collection) in [
+        (!app.pods.is_empty(), Collection::Pods),
+        (!app.volumes.is_empty(), Collection::Volumes),
+        (!app.connections.is_empty(), Collection::Connections),
+        (!app.routes.is_empty(), Collection::Routes),
+        (!app.jobs.is_empty(), Collection::Jobs),
+        (!app.crons.is_empty(), Collection::Crons),
+    ] {
+        if has_children {
+            grants.require(collection, Access::Write)?;
+        }
+    }
+    let Some(name) = path_name else {
+        // A custom POST creates a new row. The committed zero-version check prevents turning
+        // it into an update if another caller creates that app concurrently.
+        return Ok(0);
+    };
+    let current = state.resource(Kind::App, None, name)?;
+    let version = current.as_ref().map_or(0, |row| row.version);
+    if if_match(&req.headers)?.is_some_and(|requested| requested != version) {
+        return Err(Error::conflict("the app changed"));
+    }
+    if let Some(current) = current {
+        let previous: App = serde_json::from_value(current.spec).map_err(Error::internal)?;
+        if previous.env != app.env
+            || previous.secrets != app.secrets
+            || previous.placement != app.placement
+            || previous.resources != app.resources
+        {
+            grants.require(Collection::Pods, Access::Write)?;
+            grants.require(Collection::Jobs, Access::Write)?;
+        }
+    }
+    // The effect check and the write are tied by this version. We require inherited grants
+    // even if there are no children in the current snapshot.
+    Ok(version)
 }
 
 async fn start_run(

@@ -13,7 +13,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        topology: [stock, live]
+        topology: [stock, live, roles]
     env:
       TOPOLOGY: ${{ matrix.topology }}
       PYTHONUNBUFFERED: '1'
@@ -41,9 +41,21 @@ jobs:
             docker --version
             uname -r
           } | tee "$output/runner.log"
-          cargo build --locked --release
-          sudo modprobe -a vxlan br_netfilter
+          if [[ $TOPOLOGY != roles ]]; then
+            cargo build --locked --release
+            sudo modprobe -a vxlan br_netfilter
+          fi
+      - name: Check scoped roles and independent policy control
+        if: matrix.topology == 'roles'
+        working-directory: daemon
+        run: |
+          set -o pipefail
+          cargo test --locked --lib api::role_route::tests -- --nocapture |
+            tee "$AUTH_EVIDENCE/policy-control.log"
+          cargo test --locked --test review_custom_roles -- --test-threads=1 --nocapture 2>&1 |
+            tee "$AUTH_EVIDENCE/scoped-roles.log"
       - name: Check stock listeners, token scope and socket ownership
+        if: matrix.topology != 'roles'
         run: |
           set -o pipefail
           export PYTHONPATH="$PWD/sdk/python/src"

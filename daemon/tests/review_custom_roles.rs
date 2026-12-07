@@ -2,7 +2,7 @@
 
 mod support;
 
-use nabedra_container_apps::{types::Blueprint, ErrorCode};
+use nabedra_container_apps::{ErrorCode, types::Blueprint};
 use serde_json::json;
 use support::*;
 
@@ -56,6 +56,12 @@ async fn custom_roles_enforce_collection_actions_and_current_grants() {
             .post("/v1/apps", json!({"name": "empty-app"}))
             .await
             .unwrap();
+        let (left, right) = tokio::join!(
+            app_writer.post("/v1/apps", json!({"name": "one-winner"})),
+            app_writer.post("/v1/apps", json!({"name": "one-winner"})),
+        );
+        assert_ne!(left.is_ok(), right.is_ok(), "concurrent creates must have one winner");
+        assert_eq!(code(&left).or_else(|| code(&right)), Some(ErrorCode::Conflict));
         app_writer
             .put("/v1/apps/example", json!({"name": "example"}))
             .await
@@ -75,6 +81,12 @@ async fn custom_roles_enforce_collection_actions_and_current_grants() {
             code(&app_writer.delete("/v1/apps/example").await),
             Some(ErrorCode::Forbidden)
         );
+        let (child_created, inheritance_denied) = tokio::join!(
+            admin.post("/v1/apps/example/pods", json!({"name": "sibling", "image": "fake/web:1", "replicas": 0})),
+            app_writer.put("/v1/apps/example", json!({"env": {"FLAG": "scope-check"}})),
+        );
+        assert!(child_created.is_ok());
+        assert_eq!(code(&inheritance_denied), Some(ErrorCode::Forbidden));
         for permissions in [vec!["bogus.read"], vec!["pods.admin"], vec!["roles.write"]] {
             assert_eq!(
                 code(&admin

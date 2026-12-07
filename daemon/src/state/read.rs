@@ -652,6 +652,17 @@ impl StateReader {
         self.read(|c| db::get_token(c, id))
     }
 
+    pub(crate) fn token_with_role(&self, id: &TokenId) -> Result<Option<(TokenRow, Option<Role>)>> {
+        self.read(|c| {
+            let Some(token) = db::get_token(c, id)? else {
+                return Ok(None);
+            };
+            let role = db::get_resource(c, Kind::Role, "", &token.role)?
+                .and_then(|row| serde_json::from_value(row.spec).ok());
+            Ok(Some((token, role)))
+        })
+    }
+
     pub fn tokens(&self, page: &PageRequest) -> Result<Page<TokenRow>> {
         let limit = db::limit(page);
         let after = db::after(page)?;

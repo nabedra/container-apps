@@ -122,6 +122,25 @@ def status_matches(record, check_name, answer, expected, code):
     return good
 
 
+def cli_role(ca, hosts, bearer):
+    cli = os.environ["NCA_BIN"]
+    good = True
+    for index, host in enumerate(hosts, 1):
+        name = f"review-viewer-m{index}"
+        subprocess.run([cli, "--json", "context", "add", name, "--endpoint", f"{host}:7400",
+                        "--ca", ca, "--token-stdin"], input=bearer, text=True, capture_output=True,
+                       check=True, timeout=10)
+        base = [cli, "--json", "--context", name, "pod"]
+        logged = subprocess.run([*base, "logs", "web/nginx/0"], text=True, capture_output=True, timeout=10)
+        executed = subprocess.run([*base, "exec", "web/nginx/0", "--", "true"], text=True,
+                                  capture_output=True, timeout=10)
+        passed = logged.returncode == 0 and executed.returncode != 0 and "forbidden" in executed.stderr.lower()
+        good &= passed
+        print(f"SEC-034 machine=m{index} viewer_logs_exit={logged.returncode} "
+              f"viewer_exec_exit={executed.returncode} checked={passed}", flush=True)
+    return good
+
+
 def verify_live(ca, join_host, hosts):
     import nabedra_container_apps as nca
 
@@ -183,6 +202,18 @@ def verify_live(ca, join_host, hosts):
                            request(hosts[0], ctx, "GET", "/v1/apps/web/pods/nginx", minted["token"]), 200, None)
     good &= status_matches("SEC-034", "viewer_secrets_denied",
                            request(hosts[0], ctx, "GET", "/v1/secrets", minted["token"]), 403, "forbidden")
+    good &= cli_role(ca, hosts, minted["token"])
+    role_status, _ = request(hosts[0], ctx, "POST", "/v1/roles", admin,
+                             {"name": "review-deployer", "permissions": ["apps.read", "pods.write"]})
+    assert role_status == 200
+    token_status, deployer = request(hosts[0], ctx, "POST", "/v1/tokens", admin, {"role": "review-deployer"})
+    assert token_status == 200 and deployer["token"]
+    for index, host in enumerate(hosts, 1):
+        good &= status_matches("SEC-034", f"m{index}:deployer_scale",
+                               request(host, ctx, "POST", "/v1/apps/web/pods/nginx:scale", deployer["token"],
+                                       {"replicas": 2}), 200, None)
+        good &= status_matches("SEC-034", f"m{index}:deployer_secrets",
+                               request(host, ctx, "GET", "/v1/secrets", deployer["token"]), 403, "forbidden")
     good &= status_matches("SEC-034", "unknown_permission",
                            request(hosts[0], ctx, "POST", "/v1/roles", admin,
                                    {"name": "review-invalid", "permissions": ["bogus.read"]}), 400, "invalid")

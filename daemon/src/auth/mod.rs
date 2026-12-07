@@ -18,6 +18,8 @@ use rustls::pki_types::pem::PemObject;
 use rustls::pki_types::{CertificateDer, PrivateKeyDer, ServerName, UnixTime};
 use std::sync::Arc;
 
+pub(crate) mod roles;
+
 /// TLS server name every machine certificate carries; diallers of the peer port use it.
 pub const PEER_SERVER_NAME: &str = "nca-peer";
 
@@ -64,7 +66,7 @@ pub enum Principal {
 }
 
 /// What `RequiredAccess` the API asks of [`authorize`].
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Access {
     Read,
     Write,
@@ -154,16 +156,35 @@ pub(crate) fn lookup_bearer(
     state: &crate::state::StateReader,
     bearer: &str,
 ) -> Result<(TokenId, crate::state::TokenRow)> {
-    let bearer = bearer.trim();
-    let bearer = bearer.strip_prefix("Bearer ").unwrap_or(bearer).trim();
+    let bearer = raw_bearer(bearer);
     let id = token_id(bearer)?;
     let row = state
         .token(&id)?
         .ok_or_else(|| Error::unauthenticated("unknown or revoked token"))?;
+    check_bearer_hash(bearer, &row)?;
+    Ok((id, row))
+}
+
+fn raw_bearer(bearer: &str) -> &str {
+    let bearer = bearer.trim();
+    bearer.strip_prefix("Bearer ").unwrap_or(bearer).trim()
+}
+
+fn check_bearer_hash(bearer: &str, row: &crate::state::TokenRow) -> Result<()> {
     if !ct_eq(&row.hash, &hash_token(bearer)) {
         return Err(Error::unauthenticated("unknown or revoked token"));
     }
-    Ok((id, row))
+    Ok(())
+}
+
+fn check_bearer_lifetime(row: &crate::state::TokenRow, now: Millis) -> Result<()> {
+    if row.expires_at.is_some_and(|at| at <= now) {
+        return Err(Error::unauthenticated("token expired"));
+    }
+    if row.uses_left == Some(0) {
+        return Err(Error::unauthenticated("token has no uses left"));
+    }
+    Ok(())
 }
 
 /// Parses `Authorization: Bearer ...`, looks the token up, checks hash (constant time),
@@ -180,12 +201,7 @@ pub fn verify_bearer(
     let (id, row) = lookup_bearer(state, bearer)?;
     let role = Role::parse(&row.role);
     if role != Role::Join {
-        if row.expires_at.is_some_and(|at| at <= now) {
-            return Err(Error::unauthenticated("token expired"));
-        }
-        if row.uses_left == Some(0) {
-            return Err(Error::unauthenticated("token has no uses left"));
-        }
+        check_bearer_lifetime(&row, now)?;
     }
     Ok(Principal::Token { id, role })
 }
@@ -213,13 +229,32 @@ pub(crate) fn verify_admin_bearer(
             return Err(Error::unauthenticated("invalid join token"));
         }
     }
-    if row.expires_at.is_some_and(|at| at <= now) {
-        return Err(Error::unauthenticated("token expired"));
-    }
-    if row.uses_left == Some(0) {
-        return Err(Error::unauthenticated("token has no uses left"));
-    }
+    check_bearer_lifetime(&row, now)?;
     Ok(Principal::Token { id, role })
+}
+
+/// Verify a scoped token and its current grants from a single applied snapshot.
+pub(crate) fn verify_custom_bearer(
+    state: &crate::state::StateReader,
+    bearer: &str,
+    now: Millis,
+) -> Result<(Principal, roles::Grants)> {
+    let bearer = raw_bearer(bearer);
+    let id = token_id(bearer)?;
+    let (row, spec) = state
+        .token_with_role(&id)?
+        .ok_or_else(|| Error::unauthenticated("unknown or revoked token"))?;
+    check_bearer_hash(bearer, &row)?;
+    check_bearer_lifetime(&row, now)?;
+    let role = Role::parse(&row.role);
+    let Role::Custom(name) = &role else {
+        return Err(Error::forbidden("the custom role changed"));
+    };
+    let grants = spec
+        .filter(|spec| &spec.name == name)
+        .and_then(|spec| roles::Grants::parse(&spec.permissions).ok())
+        .ok_or_else(|| Error::forbidden("the custom role has no valid grants"))?;
+    Ok((Principal::Token { id, role }, grants))
 }
 
 /// `forbidden` unless the principal may do `access` (a join token only `Access::Join`).
@@ -231,7 +266,7 @@ pub fn authorize(principal: &Principal, access: Access) -> Result<()> {
             Role::Admin => access != Access::Join,
             Role::Read => access == Access::Read,
             Role::Join => access == Access::Join,
-            // Custom roles are should-ship and not evaluated in 1.0.0.
+            // Scoped grants are evaluated by each API's explicit route policy.
             Role::Custom(_) => false,
         },
     };
