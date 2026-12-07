@@ -106,6 +106,7 @@ struct Pending {
 pub struct StatusSender {
     inner: Arc<Mutex<Pending>>,
     notify: Arc<Notify>,
+    runtime_started: Arc<Notify>,
     restarting: Arc<Mutex<BTreeSet<ContainerId>>>,
 }
 
@@ -208,8 +209,18 @@ impl StatusSender {
         StatusSender {
             inner: Arc::new(Mutex::new(pending)),
             notify: Arc::new(Notify::new()),
+            runtime_started: Arc::new(Notify::new()),
             restarting: Arc::new(Mutex::new(BTreeSet::new())),
         }
+    }
+
+    /// Ask the health supervisor to inspect the running inventory after a settled start.
+    pub(super) fn wake_health(&self) {
+        self.runtime_started.notify_one();
+    }
+
+    pub(super) async fn runtime_started(&self) {
+        self.runtime_started.notified().await;
     }
 
     /// Queues a report; the send loop delivers it.

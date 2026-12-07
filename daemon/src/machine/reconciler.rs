@@ -841,6 +841,9 @@ async fn start_cached_wave(
             attempt_status(ctx, memory, alloc, &key, InstanceStatus::Starting);
             starts.push(async move {
                 let result = create_and_start(ctx, &key, &image, None, true).await;
+                if matches!(&result, Ok(Some(_))) {
+                    ctx.status.wake_health();
+                }
                 (key, result)
             });
         }
@@ -1022,6 +1025,8 @@ async fn execute(
                         hook(ctx, &id, "on_start", &lc.on_start, Duration::from_secs(60)).await;
                         if alloc.job.is_some() {
                             send(ctx, memory, report(&key, InstanceStatus::Running));
+                        } else {
+                            ctx.status.wake_health();
                         }
                     }
                     Ok(None) => {}

@@ -291,6 +291,7 @@ pub async fn run(ctx: super::MachineContext, mut shutdown: tokio::sync::watch::R
         if *shutdown.borrow() || *ctx.gone.borrow() {
             break;
         }
+        let scan_started = tokio::time::Instant::now();
         if let (Some(view), Ok(observed)) = (ctx.view.current(), ctx.runtime.list().await) {
             let mut wanted = HashMap::new();
             for c in observed
@@ -322,6 +323,12 @@ pub async fn run(ctx: super::MachineContext, mut shutdown: tokio::sync::watch::R
         }
         tokio::select! {
             _ = tokio::time::sleep(tick) => {}
+            _ = async {
+                ctx.status.runtime_started().await;
+                // Multiple cached creates may finish close together. One fresh listing
+                // is enough to discover the resulting exact running container identities.
+                tokio::time::sleep_until(scan_started + Duration::from_millis(50)).await;
+            } => {}
             _ = shutdown.changed() => {}
         }
     }
