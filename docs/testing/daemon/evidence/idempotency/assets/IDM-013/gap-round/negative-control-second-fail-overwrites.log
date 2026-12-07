@@ -1,0 +1,18 @@
+IDM-013 seed=0 violations=3 dup_fail_ok=2 dup_fail_conflict=0 dup_after_failover=replayed events_total=8
+IDM-013 VIOLATION seed=0: fail on failed: Ok(Object {"type": String("done")})
+IDM-013 VIOLATION seed=0: fail on failed: Ok(Object {"type": String("done")})
+IDM-013 VIOLATION seed=0: failed request changed: {"autoscaling":"pool","created_at":1796668673312,"deadline":1796669273312,"id":"f8eeda0f-9f41-4513-9de0-162ccc97951a","instance":"idm013/failed/0","kind":"expand","machine":null,"reason":"third reason","state":"failed"}
+IDM-013 seed=1 violations=3 dup_fail_ok=2 dup_fail_conflict=0 dup_after_failover=replayed events_total=8
+IDM-013 VIOLATION seed=1: fail on failed: Ok(Object {"type": String("done")})
+IDM-013 VIOLATION seed=1: fail on failed: Ok(Object {"type": String("done")})
+IDM-013 VIOLATION seed=1: failed request changed: {"autoscaling":"pool","created_at":1796668673311,"deadline":1796669273311,"id":"e80a9cc2-cfb3-4fbc-9fe5-cd6ee7ef0fb2","instance":"idm013/failed/0","kind":"expand","machine":null,"reason":"third reason","state":"failed"}
+IDM-013 seed=2 violations=3 dup_fail_ok=2 dup_fail_conflict=0 dup_after_failover=replayed events_total=8
+IDM-013 VIOLATION seed=2: fail on failed: Ok(Object {"type": String("done")})
+IDM-013 VIOLATION seed=2: fail on failed: Ok(Object {"type": String("done")})
+IDM-013 VIOLATION seed=2: failed request changed: {"autoscaling":"pool","created_at":1796668673311,"deadline":1796669273311,"id":"fde98527-c5e3-41f0-bffb-7c0269d7ae66","instance":"idm013/failed/0","kind":"expand","machine":null,"reason":"third reason","state":"failed"}
+IDM-013 seed=3 violations=3 dup_fail_ok=2 dup_fail_conflict=0 dup_after_failover=replayed events_total=8
+IDM-013 VIOLATION seed=3: fail on failed: Ok(Object {"type": String("done")})
+IDM-013 VIOLATION seed=3: fail on failed: Ok(Object {"type": String("done")})
+IDM-013 VIOLATION seed=3: failed request changed: {"autoscaling":"pool","created_at":1796668673311,"deadline":1796669273311,"id":"23f3e2a3-24e6-45b3-a7b2-31399975c82b","instance":"idm013/failed/0","kind":"expand","machine":null,"reason":"third reason","state":"failed"}
+IDM-013 TOTAL seeds=4 clean_seeds=0 violations=12 wall_s=4
+thread 'idm013_seeds' (149499) panicked at tests/review_gap_sim.rs:1430:5:

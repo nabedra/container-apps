@@ -1,0 +1,76 @@
+CON-019 seed=0 violations=5 rotations=400 dup_pairs=80 dup_same_version=42 leader_changed=true converged_after_last_ack_ms=-1
+CON-019 VIOLATION seed=0: versions not contiguous or not one per success: first Some(2) len 387
+CON-019 VIOLATION seed=0: two successes share a version
+CON-019 VIOLATION seed=0: stored version 400 != 401
+CON-019 VIOLATION seed=0: instances not on the highest version within 91s
+CON-019 VIOLATION seed=0: a duplicated request got two different versions
+CON-019 seed=1 violations=5 rotations=400 dup_pairs=80 dup_same_version=51 leader_changed=true converged_after_last_ack_ms=-1
+CON-019 VIOLATION seed=1: versions not contiguous or not one per success: first Some(2) len 382
+CON-019 VIOLATION seed=1: two successes share a version
+CON-019 VIOLATION seed=1: stored version 400 != 401
+CON-019 VIOLATION seed=1: instances not on the highest version within 91s
+CON-019 VIOLATION seed=1: a duplicated request got two different versions
+CON-019 seed=2 violations=5 rotations=400 dup_pairs=80 dup_same_version=56 leader_changed=true converged_after_last_ack_ms=-1
+CON-019 VIOLATION seed=2: versions not contiguous or not one per success: first Some(2) len 389
+CON-019 VIOLATION seed=2: two successes share a version
+CON-019 VIOLATION seed=2: stored version 400 != 401
+CON-019 VIOLATION seed=2: instances not on the highest version within 91s
+CON-019 VIOLATION seed=2: a duplicated request got two different versions
+CON-019 seed=3 violations=5 rotations=400 dup_pairs=80 dup_same_version=62 leader_changed=true converged_after_last_ack_ms=-1
+CON-019 VIOLATION seed=3: versions not contiguous or not one per success: first Some(2) len 395
+CON-019 VIOLATION seed=3: two successes share a version
+CON-019 VIOLATION seed=3: stored version 400 != 401
+CON-019 VIOLATION seed=3: instances not on the highest version within 91s
+CON-019 VIOLATION seed=3: a duplicated request got two different versions
+CON-019 seed=4 violations=3 rotations=400 dup_pairs=80 dup_same_version=53 leader_changed=true converged_after_last_ack_ms=1326
+CON-019 VIOLATION seed=4: versions not contiguous or not one per success: first Some(2) len 388
+CON-019 VIOLATION seed=4: two successes share a version
+CON-019 VIOLATION seed=4: a duplicated request got two different versions
+CON-019 seed=5 violations=3 rotations=400 dup_pairs=80 dup_same_version=61 leader_changed=true converged_after_last_ack_ms=1321
+CON-019 VIOLATION seed=5: versions not contiguous or not one per success: first Some(2) len 392
+CON-019 VIOLATION seed=5: two successes share a version
+CON-019 VIOLATION seed=5: a duplicated request got two different versions
+CON-019 seed=6 violations=3 rotations=400 dup_pairs=80 dup_same_version=64 leader_changed=true converged_after_last_ack_ms=1330
+CON-019 VIOLATION seed=6: versions not contiguous or not one per success: first Some(2) len 394
+CON-019 VIOLATION seed=6: two successes share a version
+CON-019 VIOLATION seed=6: a duplicated request got two different versions
+CON-019 seed=7 violations=3 rotations=400 dup_pairs=80 dup_same_version=52 leader_changed=true converged_after_last_ack_ms=1733
+CON-019 VIOLATION seed=7: versions not contiguous or not one per success: first Some(2) len 389
+CON-019 VIOLATION seed=7: two successes share a version
+CON-019 VIOLATION seed=7: a duplicated request got two different versions
+CON-019 seed=8 violations=3 rotations=400 dup_pairs=80 dup_same_version=59 leader_changed=true converged_after_last_ack_ms=1335
+CON-019 VIOLATION seed=8: versions not contiguous or not one per success: first Some(2) len 392
+CON-019 VIOLATION seed=8: two successes share a version
+CON-019 VIOLATION seed=8: a duplicated request got two different versions
+CON-019 seed=9 violations=3 rotations=400 dup_pairs=80 dup_same_version=53 leader_changed=true converged_after_last_ack_ms=1336
+CON-019 VIOLATION seed=9: versions not contiguous or not one per success: first Some(2) len 389
+CON-019 VIOLATION seed=9: two successes share a version
+CON-019 VIOLATION seed=9: a duplicated request got two different versions
+CON-019 seed=10 violations=3 rotations=400 dup_pairs=80 dup_same_version=60 leader_changed=true converged_after_last_ack_ms=1643
+CON-019 VIOLATION seed=10: versions not contiguous or not one per success: first Some(2) len 392
+CON-019 VIOLATION seed=10: two successes share a version
+CON-019 VIOLATION seed=10: a duplicated request got two different versions
+CON-019 seed=11 violations=3 rotations=400 dup_pairs=80 dup_same_version=62 leader_changed=true converged_after_last_ack_ms=1329
+CON-019 VIOLATION seed=11: versions not contiguous or not one per success: first Some(2) len 391
+CON-019 VIOLATION seed=11: two successes share a version
+CON-019 VIOLATION seed=11: a duplicated request got two different versions
+CON-019 seed=12 violations=3 rotations=400 dup_pairs=80 dup_same_version=55 leader_changed=true converged_after_last_ack_ms=1324
+CON-019 VIOLATION seed=12: versions not contiguous or not one per success: first Some(2) len 390
+CON-019 VIOLATION seed=12: two successes share a version
+CON-019 VIOLATION seed=12: a duplicated request got two different versions
+CON-019 seed=13 violations=3 rotations=400 dup_pairs=80 dup_same_version=54 leader_changed=true converged_after_last_ack_ms=1434
+CON-019 VIOLATION seed=13: versions not contiguous or not one per success: first Some(2) len 391
+CON-019 VIOLATION seed=13: two successes share a version
+CON-019 VIOLATION seed=13: a duplicated request got two different versions
+CON-019 seed=14 violations=3 rotations=400 dup_pairs=80 dup_same_version=54 leader_changed=true converged_after_last_ack_ms=1434
+CON-019 VIOLATION seed=14: versions not contiguous or not one per success: first Some(2) len 386
+CON-019 VIOLATION seed=14: two successes share a version
+CON-019 VIOLATION seed=14: a duplicated request got two different versions
+CON-019 seed=15 violations=3 rotations=400 dup_pairs=80 dup_same_version=60 leader_changed=true converged_after_last_ack_ms=1326
+CON-019 VIOLATION seed=15: versions not contiguous or not one per success: first Some(2) len 391
+CON-019 VIOLATION seed=15: two successes share a version
+CON-019 VIOLATION seed=15: a duplicated request got two different versions
+CON-019 seed=16 violations=3 rotations=400 dup_pairs=80 dup_same_version=55 leader_changed=true converged_after_last_ack_ms=1535
+CON-019 VIOLATION seed=16: versions not contiguous or not one per success: first Some(2) len 394
+CON-019 VIOLATION seed=16: two successes share a version
+CON-019 VIOLATION seed=16: a duplicated request got two different versions

@@ -1,0 +1,14 @@
+COR-019 seed=0 violations=5 stop_s=-1.0 second_attempt_s=-1.0 second_on_node=None removed_s=-1.0
+COR-019 VIOLATION seed=0: attempt 1 stopped at None, window 10m..11m30s
+COR-019 VIOLATION seed=0: second attempt at None (stop None)
+COR-019 VIOLATION seed=0: second attempt on None
+COR-019 VIOLATION seed=0: second attempt state 
+COR-019 VIOLATION seed=0: member removed at None
+COR-019 seed=1 violations=5 stop_s=-1.0 second_attempt_s=-1.0 second_on_node=None removed_s=-1.0
+COR-019 VIOLATION seed=1: attempt 1 stopped at None, window 10m..11m30s
+COR-019 VIOLATION seed=1: second attempt at None (stop None)
+COR-019 VIOLATION seed=1: second attempt on None
+COR-019 VIOLATION seed=1: second attempt state 
+COR-019 VIOLATION seed=1: member removed at None
+COR-019 TOTAL seeds=2 clean_seeds=0 violations=10 wall_s=756
+thread 'cor019_leave_seeds' (145591) panicked at tests/review_gap_sim.rs:1709:5:
