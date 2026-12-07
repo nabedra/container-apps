@@ -355,10 +355,15 @@ impl RaftHandle {
         let _scale_membership = self.prepare_guarded_scale(&mut entry).await?;
         for command in proposal_commands(&entry.command)? {
             match command {
-                Command::PutToken { scoped_role: Some(_), .. }
-                    if !self.scoped_roles_active() && !matches!(&entry.command, Command::PutToken { .. }) =>
+                Command::PutToken {
+                    scoped_role: Some(_),
+                    ..
+                } if !self.scoped_roles_active()
+                    && !matches!(&entry.command, Command::PutToken { .. }) =>
                 {
-                    return Err(Error::invalid("the first scoped token must be issued in its own entry"));
+                    return Err(Error::invalid(
+                        "the first scoped token must be issued in its own entry",
+                    ));
                 }
                 Command::RecordNextCronOccurrence { .. }
                 | Command::RecoverCron { .. }
@@ -377,7 +382,10 @@ impl RaftHandle {
             }
         }
         let activation = match &entry.command {
-            Command::PutToken { scoped_role: Some(binding), .. } if !self.scoped_roles_active() => Some((
+            Command::PutToken {
+                scoped_role: Some(binding),
+                ..
+            } if !self.scoped_roles_active() => Some((
                 binding.membership_idx,
                 net::SCOPED_ROLE_HEADER,
                 net::SCOPED_ROLE_VERSION,
@@ -422,8 +430,21 @@ impl RaftHandle {
                     net::MACHINE_SUSPICION_VERSION,
                 ))
             }
-            Command::ActivateWorkerReceipts { membership_idx } if !self.worker_receipts_active() => {
-                Some((*membership_idx, net::WORKER_RECEIPTS_HEADER, net::WORKER_RECEIPTS_VERSION))
+            Command::ActivateWorkerReceipts { membership_idx }
+                if !self.worker_receipts_active() =>
+            {
+                Some((
+                    *membership_idx,
+                    net::WORKER_RECEIPTS_HEADER,
+                    net::WORKER_RECEIPTS_VERSION,
+                ))
+            }
+            Command::ActivateRouteReceipts { membership_idx } if !self.route_receipts_active() => {
+                Some((
+                    *membership_idx,
+                    net::ROUTE_RECEIPTS_HEADER,
+                    net::ROUTE_RECEIPTS_VERSION,
+                ))
             }
             _ => None,
         };
@@ -908,6 +929,7 @@ impl RaftHandle {
                     self.lifecycle_events_active(),
                     self.machine_suspicion_active(),
                     self.worker_receipts_active(),
+                    self.route_receipts_active(),
                     self.cell_drain_active(),
                     self.scoped_roles_active(),
                 )
@@ -1001,9 +1023,26 @@ impl RaftHandle {
         self.inner.store.worker_receipts_active()
     }
 
+    pub(crate) fn route_receipts_active(&self) -> bool {
+        self.inner.store.route_receipts_active()
+    }
+
+    async fn require_route_receipts_peer(&self, addr: SocketAddr) -> Result<()> {
+        self.require_protocol_peer(
+            addr,
+            net::ROUTE_RECEIPTS_HEADER,
+            net::ROUTE_RECEIPTS_VERSION,
+        )
+        .await
+    }
+
     async fn require_worker_receipts_peer(&self, addr: SocketAddr) -> Result<()> {
-        self.require_protocol_peer(addr, net::WORKER_RECEIPTS_HEADER, net::WORKER_RECEIPTS_VERSION)
-            .await
+        self.require_protocol_peer(
+            addr,
+            net::WORKER_RECEIPTS_HEADER,
+            net::WORKER_RECEIPTS_VERSION,
+        )
+        .await
     }
 
     pub(crate) fn cell_drain_active(&self) -> bool {
@@ -1015,11 +1054,13 @@ impl RaftHandle {
     }
 
     async fn require_scoped_role_peer(&self, addr: SocketAddr) -> Result<()> {
-        self.require_protocol_peer(addr, net::SCOPED_ROLE_HEADER, net::SCOPED_ROLE_VERSION).await
+        self.require_protocol_peer(addr, net::SCOPED_ROLE_HEADER, net::SCOPED_ROLE_VERSION)
+            .await
     }
 
     async fn require_cell_drain_peer(&self, addr: SocketAddr) -> Result<()> {
-        self.require_protocol_peer(addr, net::CELL_DRAIN_HEADER, net::CELL_DRAIN_VERSION).await
+        self.require_protocol_peer(addr, net::CELL_DRAIN_HEADER, net::CELL_DRAIN_VERSION)
+            .await
     }
 
     async fn require_suspicion_peer(&self, addr: SocketAddr) -> Result<()> {
@@ -1130,6 +1171,7 @@ impl RaftHandle {
             || !self.lifecycle_events_active()
             || !self.machine_suspicion_active()
             || !self.worker_receipts_active()
+            || !self.route_receipts_active()
             || !self.cell_drain_active()
             || !self.scoped_roles_active()
         {
@@ -1152,6 +1194,9 @@ impl RaftHandle {
         }
         if self.worker_receipts_active() {
             self.require_worker_receipts_peer(addr).await?;
+        }
+        if self.route_receipts_active() {
+            self.require_route_receipts_peer(addr).await?;
         }
         if self.cell_drain_active() {
             self.require_cell_drain_peer(addr).await?;
@@ -1195,6 +1240,7 @@ impl RaftHandle {
             || !self.lifecycle_events_active()
             || !self.machine_suspicion_active()
             || !self.worker_receipts_active()
+            || !self.route_receipts_active()
             || !self.cell_drain_active()
             || !self.scoped_roles_active()
         {
@@ -1206,6 +1252,7 @@ impl RaftHandle {
             || self.lifecycle_events_active()
             || self.machine_suspicion_active()
             || self.worker_receipts_active()
+            || self.route_receipts_active()
             || self.cell_drain_active()
             || self.scoped_roles_active()
         {
@@ -1229,6 +1276,9 @@ impl RaftHandle {
             }
             if self.worker_receipts_active() {
                 self.require_worker_receipts_peer(addr).await?;
+            }
+            if self.route_receipts_active() {
+                self.require_route_receipts_peer(addr).await?;
             }
             if self.cell_drain_active() {
                 self.require_cell_drain_peer(addr).await?;
@@ -1349,14 +1399,31 @@ impl RaftHandle {
                         "suspicion requires a local leader observation",
                     ));
                 }
-                Command::ActivateWorkerReceipts { .. } | Command::RecordPodStart { .. } => {
-                    return Err(Error::forbidden("worker receipts require the original enrolled peer"));
+                Command::ActivateWorkerReceipts { .. }
+                | Command::RecordPodStart { .. }
+                | Command::ActivateRouteReceipts { .. }
+                | Command::RecordRouteReady { .. } => {
+                    return Err(Error::forbidden(
+                        "worker receipts require the original enrolled peer",
+                    ));
                 }
                 Command::AppendEvent { event_type, .. }
                     if event_type == event_type::MACHINE_SUSPECTED =>
                 {
                     return Err(Error::forbidden(
                         "suspicion requires a local leader observation",
+                    ));
+                }
+                Command::AppendEvent { event_type, .. }
+                    if matches!(
+                        event_type.as_str(),
+                        event_type::POD_STARTED
+                            | event_type::ROUTE_READY
+                            | event_type::ROUTE_FAILED
+                    ) =>
+                {
+                    return Err(Error::forbidden(
+                        "worker observation events require their committed cause",
                     ));
                 }
                 Command::ScalePodBounded { .. } => {
@@ -1417,6 +1484,7 @@ fn proposal_commands(command: &Command) -> Result<&[Command]> {
             | Command::ActivateMachineSuspicion { .. }
             | Command::ActivateCellLifecycle { .. }
             | Command::ActivateWorkerReceipts { .. }
+            | Command::ActivateRouteReceipts { .. }
             | Command::ScalePodBounded { .. }
             | Command::WebhookProtocol {
                 action: WebhookCommand::Activate { .. },

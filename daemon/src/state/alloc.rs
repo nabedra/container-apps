@@ -655,6 +655,9 @@ pub(crate) fn release(
         event_type::POD_DRAINING,
         serde_json::json!({ "instance": instance.to_string(), "generation": generation }),
     )?;
+    if a.status == CommittedStatus::Ready {
+        super::route_receipts::target_changed(ctx, &a.instance.app, &a.instance.pod)?;
+    }
     Ok(Outcome::Done)
 }
 
@@ -667,6 +670,9 @@ fn delete_released(ctx: &Ctx<'_>, a: &AllocationRecord) -> Result<()> {
         }),
     )?;
     super::cell_events::allocation_removed(ctx, a.machine)?;
+    if a.state == AllocationState::Active && a.status == CommittedStatus::Ready {
+        super::route_receipts::target_changed(ctx, &a.instance.app, &a.instance.pod)?;
+    }
     Ok(())
 }
 
@@ -724,6 +730,11 @@ pub(crate) fn record_status(
             ctx.event(event_type::POD_FAILED, data)?;
         }
         CommittedStatus::Scheduled => {}
+    }
+    if a.state == AllocationState::Active
+        && (committed == CommittedStatus::Ready || a.status == CommittedStatus::Ready)
+    {
+        super::route_receipts::target_changed(ctx, &a.instance.app, &a.instance.pod)?;
     }
     Ok(Outcome::Done)
 }

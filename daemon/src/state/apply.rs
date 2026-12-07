@@ -147,6 +147,12 @@ fn dispatch(ctx: &Ctx<'_>, command: &Command) -> Response {
         Command::RecordPodStart { machine, start } => {
             super::worker_receipts::record_pod_start(ctx, *machine, start)
         }
+        Command::ActivateRouteReceipts { membership_idx } => {
+            super::route_receipts::activate(ctx, *membership_idx)
+        }
+        Command::RecordRouteReady { machine, route } => {
+            super::route_receipts::record_ready(ctx, *machine, route)
+        }
         Command::DrainCell {
             name,
             membership_idx,
@@ -267,13 +273,23 @@ fn dispatch(ctx: &Ctx<'_>, command: &Command) -> Response {
             expires_at,
             uses_left,
             scoped_role,
-        } => machines::put_token(ctx, id, hash, role, *expires_at, *uses_left, scoped_role.as_ref()),
+        } => machines::put_token(
+            ctx,
+            id,
+            hash,
+            role,
+            *expires_at,
+            *uses_left,
+            scoped_role.as_ref(),
+        ),
         Command::RevokeToken { id } => machines::revoke_token(ctx, id),
         Command::PutSecret { name, ciphertext } => blueprint::put_secret(ctx, name, ciphertext),
         Command::DeleteSecret { name } => blueprint::delete_secret(ctx, name),
         Command::AppendEvent { event_type, data } => {
             if event_type == event_type::MACHINE_DRAINED && super::cells::active(ctx.c)? {
-                return Err(Error::forbidden("machine drain requires a committed drain episode"));
+                return Err(Error::forbidden(
+                    "machine drain requires a committed drain episode",
+                ));
             }
             if matches!(
                 event_type.as_str(),
@@ -363,6 +379,7 @@ fn batch(ctx: &Ctx<'_>, commands: &[Command]) -> Response {
                 | Command::DrainCell { .. }
                 | Command::ActivateCellLifecycle { .. }
                 | Command::ActivateWorkerReceipts { .. }
+                | Command::ActivateRouteReceipts { .. }
                 | Command::WebhookProtocol {
                     action: WebhookCommand::Activate { .. }
                 }

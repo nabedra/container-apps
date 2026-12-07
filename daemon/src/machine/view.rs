@@ -902,6 +902,17 @@ fn build_sections(
         }
     }
 
+    let mut extra = BTreeMap::new();
+    if ingress && !route_rows.is_empty() {
+        let versions: BTreeMap<_, _> = route_rows
+            .iter()
+            .filter_map(|row| Some((format!("{}/{}", row.app.as_deref()?, row.name), row.version)))
+            .collect();
+        extra.insert(
+            super::status::ROUTE_VERSIONS_KEY.into(),
+            serde_json::json!(versions),
+        );
+    }
     let view = View {
         machine,
         cursor: 0,
@@ -914,7 +925,7 @@ fn build_sections(
         connections,
         routes,
         peers: Vec::new(),
-        extra: BTreeMap::new(),
+        extra,
         endpoints_at: 0,
         endpoints_digest: 0,
         sections_hash: 0,

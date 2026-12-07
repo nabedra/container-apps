@@ -62,6 +62,8 @@ pub(crate) const MACHINE_SUSPICION_HEADER: &str = "x-nca-machine-suspicion";
 pub(crate) const MACHINE_SUSPICION_VERSION: &str = "1";
 pub(crate) const WORKER_RECEIPTS_HEADER: &str = "x-nca-worker-receipts";
 pub(crate) const WORKER_RECEIPTS_VERSION: &str = "1";
+pub(crate) const ROUTE_RECEIPTS_HEADER: &str = "x-nca-route-receipts";
+pub(crate) const ROUTE_RECEIPTS_VERSION: &str = "1";
 pub(crate) const WEBHOOK_PROTOCOL_HEADER: &str = "x-nca-webhook-protocol";
 pub(crate) const WEBHOOK_PROTOCOL_VERSION: &str = "1";
 pub(crate) const WEBHOOK_PROTOCOL_PATH: &str = "/peer/v1/webhook-protocol";
@@ -588,6 +590,7 @@ pub(crate) async fn call(
     require_lifecycle_events: bool,
     require_machine_suspicion: bool,
     require_worker_receipts: bool,
+    require_route_receipts: bool,
     require_cell_drain: bool,
     require_scoped_roles: bool,
 ) -> crate::Result<RpcResponse> {
@@ -600,6 +603,7 @@ pub(crate) async fn call(
         (LIFECYCLE_EVENTS_HEADER, LIFECYCLE_EVENTS_VERSION),
         (MACHINE_SUSPICION_HEADER, MACHINE_SUSPICION_VERSION),
         (WORKER_RECEIPTS_HEADER, WORKER_RECEIPTS_VERSION),
+        (ROUTE_RECEIPTS_HEADER, ROUTE_RECEIPTS_VERSION),
         (CELL_DRAIN_HEADER, CELL_DRAIN_VERSION),
         (SCOPED_ROLE_HEADER, SCOPED_ROLE_VERSION),
     ];
@@ -660,19 +664,39 @@ pub(crate) async fn call(
                 && headers.get(CELL_DRAIN_HEADER).and_then(|v| v.to_str().ok())
                     != Some(CELL_DRAIN_VERSION)
             {
-                return Err(crate::Error::unavailable("Raft peer lacks active cell drain"));
+                return Err(crate::Error::unavailable(
+                    "Raft peer lacks active cell drain",
+                ));
             }
             if require_scoped_roles
-                && headers.get(SCOPED_ROLE_HEADER).and_then(|v| v.to_str().ok())
+                && headers
+                    .get(SCOPED_ROLE_HEADER)
+                    .and_then(|v| v.to_str().ok())
                     != Some(SCOPED_ROLE_VERSION)
             {
-                return Err(crate::Error::unavailable("Raft peer lacks active scoped roles"));
+                return Err(crate::Error::unavailable(
+                    "Raft peer lacks active scoped roles",
+                ));
             }
             if require_worker_receipts
-                && headers.get(WORKER_RECEIPTS_HEADER).and_then(|v| v.to_str().ok())
+                && headers
+                    .get(WORKER_RECEIPTS_HEADER)
+                    .and_then(|v| v.to_str().ok())
                     != Some(WORKER_RECEIPTS_VERSION)
             {
-                return Err(crate::Error::unavailable("Raft peer lacks active worker receipts"));
+                return Err(crate::Error::unavailable(
+                    "Raft peer lacks active worker receipts",
+                ));
+            }
+            if require_route_receipts
+                && headers
+                    .get(ROUTE_RECEIPTS_HEADER)
+                    .and_then(|v| v.to_str().ok())
+                    != Some(ROUTE_RECEIPTS_VERSION)
+            {
+                return Err(crate::Error::unavailable(
+                    "Raft peer lacks active route receipts",
+                ));
             }
             serde_json::from_slice(&bytes)
                 .map_err(|e| crate::Error::unavailable(format!("undecodable raft answer: {e}")))
@@ -734,6 +758,7 @@ impl Peer {
             self.network.store.lifecycle_events_active(),
             self.network.store.machine_suspicion_active(),
             self.network.store.worker_receipts_active(),
+            self.network.store.route_receipts_active(),
             self.network.store.cell_drain_active(),
             self.network.store.scoped_roles_active(),
         )

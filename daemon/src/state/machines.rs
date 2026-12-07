@@ -216,6 +216,9 @@ pub(crate) fn set_state(
         super::cell_events::clear_machine_drain(ctx, m.id)?;
     }
     super::cell_events::reachability(ctx, &before, Some(&m))?;
+    if before.reachable != m.reachable && super::route_receipts::active(ctx.c)? {
+        super::route_receipts::machine_targets_changed(ctx, &db::allocs_of_machine(ctx.c, m.id)?)?;
+    }
     Ok(Outcome::Done)
 }
 
@@ -284,6 +287,7 @@ pub(crate) fn remove(ctx: &Ctx<'_>, id: MachineId, force: bool) -> Response {
         serde_json::json!({ "machine": id.to_string(), "hostname": m.info.hostname, "force": force }),
     )?;
     super::cell_events::reachability(ctx, &m, None)?;
+    super::route_receipts::machine_targets_changed(ctx, &allocs)?;
     if let Some(cell) = m.info.cell.as_deref() {
         super::cells::complete(ctx, cell)?;
     }

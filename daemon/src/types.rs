@@ -224,6 +224,13 @@ pub enum Command {
         machine: MachineId,
         start: PodStartReceipt,
     },
+    ActivateRouteReceipts {
+        membership_idx: LogIndex,
+    },
+    RecordRouteReady {
+        machine: MachineId,
+        route: RouteReadyReceipt,
+    },
     ApplyBlueprint {
         blueprint: Blueprint,
         expected_revision: Option<u64>,
@@ -1622,6 +1629,14 @@ pub struct PodStartReceipt {
     pub instance: InstanceId,
     pub generation: u64,
     pub allocated_at: LogIndex,
+}
+
+/// An ingress worker applied this exact route version with a Ready upstream.
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+pub struct RouteReadyReceipt {
+    pub app: String,
+    pub route: String,
+    pub version: u64,
 }
 
 /// `POST /peer/v1/status`. Names the machine (rule "Status reports"). `resync` marks the

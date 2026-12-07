@@ -67,6 +67,11 @@ CREATE TABLE IF NOT EXISTS pod_start_receipt (
     PRIMARY KEY (instance, generation, allocated_at),
     FOREIGN KEY (instance, generation) REFERENCES allocation (instance, generation) ON DELETE CASCADE
 );
+CREATE TABLE IF NOT EXISTS route_ready_receipt (
+    app TEXT NOT NULL, route TEXT NOT NULL, version INTEGER NOT NULL,
+    pod TEXT NOT NULL, has_upstreams INTEGER NOT NULL, PRIMARY KEY (app, route)
+);
+CREATE INDEX IF NOT EXISTS route_receipt_by_pod ON route_ready_receipt (app, pod);
 CREATE TABLE IF NOT EXISTS cell_drain (cell TEXT PRIMARY KEY, started_at INTEGER NOT NULL, completed_at INTEGER);
 CREATE TABLE IF NOT EXISTS machine_drain_receipt (machine TEXT PRIMARY KEY,
                          started_at INTEGER NOT NULL, completed_at INTEGER);
@@ -131,6 +136,10 @@ CREATE TABLE IF NOT EXISTS pending_report (instance TEXT PRIMARY KEY, generation
 CREATE TABLE IF NOT EXISTS pending_pod_start (
     instance TEXT NOT NULL, generation INTEGER NOT NULL, allocated_at INTEGER NOT NULL,
     PRIMARY KEY (instance, generation, allocated_at)
+);
+CREATE TABLE IF NOT EXISTS pending_route_ready (
+    app TEXT NOT NULL, route TEXT NOT NULL, version INTEGER NOT NULL,
+    PRIMARY KEY (app, route, version)
 );
 -- F: daemon-scope events (daemon.*) and webhooks; cursor is over local_event.seq
 CREATE TABLE IF NOT EXISTS local_event (seq INTEGER PRIMARY KEY, type TEXT NOT NULL, ts INTEGER NOT NULL,

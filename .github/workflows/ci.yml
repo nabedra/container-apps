@@ -60,6 +60,7 @@ on:
           - review-suspicion-authority
           - review-cell-events
           - review-worker-start-receipts
+          - review-route-receipts
           - review-sdk
           - review-sdk-wire
           - review-sdk-distribution
@@ -451,6 +452,10 @@ jobs:
   review-worker-start-receipts:
     if: inputs.suite == 'review-worker-start-receipts'
     uses: ./.github/workflows/review-worker-start-receipts.yml
+
+  review-route-receipts:
+    if: inputs.suite == 'review-route-receipts'
+    uses: ./.github/workflows/review-route-receipts.yml
 
   review-sdk:
     if: inputs.suite == 'review-sdk'

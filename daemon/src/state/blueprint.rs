@@ -608,6 +608,10 @@ fn delete_key(ctx: &Ctx<'_>, key: &Key) -> Result<()> {
             ctx.event(event_type::APP_DELETED, serde_json::json!({ "app": name }))?;
         }
         Kind::Route => {
+            ctx.c.execute(
+                "DELETE FROM route_ready_receipt WHERE app = ?1 AND route = ?2",
+                params![app, name],
+            )?;
             ctx.event(
                 event_type::ROUTE_DELETED,
                 serde_json::json!({ "app": app, "route": name }),
@@ -625,7 +629,8 @@ fn delete_key(ctx: &Ctx<'_>, key: &Key) -> Result<()> {
             )?;
         }
         Kind::Cell => {
-            ctx.c.execute("DELETE FROM cell_drain WHERE cell = ?1", [name])?;
+            ctx.c
+                .execute("DELETE FROM cell_drain WHERE cell = ?1", [name])?;
             ctx.event(
                 event_type::CELL_DELETED,
                 serde_json::json!({ "cell": name }),
@@ -910,7 +915,8 @@ pub(crate) fn put_resource(
             db::write_resource(ctx.c, Kind::Role, "", name, &v, generation)?;
             if db::scoped_roles_active(ctx.c)? {
                 let version = db::get_resource(ctx.c, Kind::Role, "", name)?
-                    .ok_or_else(|| Error::internal("updated role is missing"))?.version;
+                    .ok_or_else(|| Error::internal("updated role is missing"))?
+                    .version;
                 db::track_role_version(ctx.c, name, previous_version, version)?;
             }
             Ok(Outcome::Done)

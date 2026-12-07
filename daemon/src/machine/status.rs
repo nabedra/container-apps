@@ -21,9 +21,11 @@ use tokio::sync::Notify;
 
 /// Reports per request.
 const BATCH: usize = 500;
-const MAX_PENDING_STARTS: usize = 16_384;
+const MAX_PENDING_RECEIPTS: usize = 16_384;
 pub(crate) const WORKER_RECEIPTS_VIEW_KEY: &str = "worker_receipts_v1";
 pub(crate) const WORKER_RECEIPT_LEADER_KEY: &str = "worker_receipt_leader";
+pub(crate) const ROUTE_RECEIPTS_VIEW_KEY: &str = "route_receipts_v1";
+pub(crate) const ROUTE_VERSIONS_KEY: &str = "route_receipt_versions";
 
 pub(crate) fn observes_starts(view: &View) -> bool {
     view.extra
@@ -39,6 +41,8 @@ pub(crate) struct WorkerStatus {
     pub report: StatusReport,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub starts: Vec<PodStartReceipt>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub routes: Vec<RouteReadyReceipt>,
 }
 
 #[derive(serde::Serialize, serde::Deserialize)]
@@ -47,6 +51,8 @@ pub(crate) struct WorkerAck {
     pub status: StatusAck,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub starts: Vec<PodStartReceipt>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub routes: Vec<RouteReadyReceipt>,
 }
 
 /// Instance, generation, `allocated_at`.
@@ -69,6 +75,8 @@ struct Pending {
     /// The last status reported per allocation, resent on the resync.
     latest: BTreeMap<Key, InstanceReport>,
     starts: BTreeSet<PodStartReceipt>,
+    routes: BTreeSet<RouteReadyReceipt>,
+    loaded_routes: BTreeMap<String, u64>,
     start_inventory_complete: bool,
     resync: bool,
 }
@@ -123,6 +131,32 @@ impl StatusSender {
                 )),
                 Err(e) => tracing::error!("could not reload pending pod-start receipts: {e}"),
             }
+            let routes = conn
+                .prepare("SELECT app, route, version FROM pending_route_ready")
+                .and_then(|mut s| {
+                    s.query_map([], |r| {
+                        Ok((
+                            r.get::<_, String>(0)?,
+                            r.get::<_, String>(1)?,
+                            r.get::<_, i64>(2)?,
+                        ))
+                    })
+                    .and_then(|rows| rows.collect::<rusqlite::Result<Vec<_>>>())
+                });
+            match routes {
+                Ok(routes) => {
+                    pending
+                        .routes
+                        .extend(routes.into_iter().filter_map(|(app, route, version)| {
+                            Some(RouteReadyReceipt {
+                                app,
+                                route,
+                                version: u64::try_from(version).ok()?,
+                            })
+                        }))
+                }
+                Err(e) => tracing::error!("could not reload pending route receipts: {e}"),
+            }
         }
         StatusSender {
             inner: Arc::new(Mutex::new(pending)),
@@ -146,7 +180,7 @@ impl StatusSender {
     pub(crate) fn has_start_room(&self) -> bool {
         self.inner
             .lock()
-            .is_ok_and(|p| p.starts.len() < MAX_PENDING_STARTS)
+            .is_ok_and(|p| p.starts.len() < MAX_PENDING_RECEIPTS)
     }
 
     pub(crate) fn pod_started(&self, start: PodStartReceipt) -> bool {
@@ -156,7 +190,7 @@ impl StatusSender {
         if pending.starts.contains(&start) {
             return true;
         }
-        if pending.starts.len() >= MAX_PENDING_STARTS {
+        if pending.starts.len() >= MAX_PENDING_RECEIPTS {
             return false;
         }
         pending.starts.insert(start);
@@ -170,6 +204,51 @@ impl StatusSender {
                 pending.start_inventory_complete = true;
                 self.notify.notify_one();
             }
+        }
+    }
+
+    pub(crate) fn routes_loaded(&self, view: &View, routes: &[ResolvedRoute]) {
+        if view
+            .extra
+            .get(ROUTE_RECEIPTS_VIEW_KEY)
+            .and_then(serde_json::Value::as_bool)
+            != Some(true)
+        {
+            return;
+        }
+        let Some(versions) = view
+            .extra
+            .get(ROUTE_VERSIONS_KEY)
+            .and_then(serde_json::Value::as_object)
+        else {
+            return;
+        };
+        let Ok(mut pending) = self.inner.lock() else {
+            return;
+        };
+        pending
+            .loaded_routes
+            .retain(|route, _| versions.contains_key(route));
+        let mut queued = false;
+        for route in routes.iter().filter(|route| !route.upstreams.is_empty()) {
+            if pending.routes.len() >= MAX_PENDING_RECEIPTS {
+                break;
+            }
+            let key = format!("{}/{}", route.app, route.name);
+            let Some(version) = versions.get(&key).and_then(serde_json::Value::as_u64) else {
+                continue;
+            };
+            if pending.loaded_routes.insert(key, version) == Some(version) {
+                continue;
+            }
+            queued |= pending.routes.insert(RouteReadyReceipt {
+                app: route.app.clone(),
+                route: route.name.clone(),
+                version,
+            });
+        }
+        if queued {
+            self.notify.notify_one();
         }
     }
 
@@ -261,6 +340,37 @@ impl StatusSender {
         tx.commit()?;
         Ok(())
     }
+
+    fn persist_routes(
+        &self,
+        local: &crate::local::LocalHandle,
+        routes: &[RouteReadyReceipt],
+        acknowledged: bool,
+    ) -> Result<()> {
+        if routes.is_empty() {
+            return Ok(());
+        }
+        let mut conn = local
+            .conn
+            .lock()
+            .map_err(|_| Error::internal("local state lock poisoned"))?;
+        let tx = conn.transaction()?;
+        let sql = if acknowledged {
+            "DELETE FROM pending_route_ready WHERE app = ?1 AND route = ?2 AND version = ?3"
+        } else {
+            "INSERT OR IGNORE INTO pending_route_ready (app, route, version) VALUES (?1, ?2, ?3)"
+        };
+        {
+            let mut statement = tx.prepare_cached(sql)?;
+            for route in routes {
+                let version = i64::try_from(route.version)
+                    .map_err(|_| Error::invalid("invalid route version"))?;
+                statement.execute(rusqlite::params![route.app, route.route, version])?;
+            }
+        }
+        tx.commit()?;
+        Ok(())
+    }
 }
 
 /// `resync_interval` +-10 %.
@@ -289,7 +399,7 @@ pub async fn send_loop(
         let has_pending = sender
             .inner
             .lock()
-            .map(|p| !p.queue.is_empty() || !p.starts.is_empty())
+            .map(|p| !p.queue.is_empty() || !p.starts.is_empty() || !p.routes.is_empty())
             .unwrap_or(false);
         let wait = if has_pending {
             ctx.cfg.status_retry
@@ -348,7 +458,7 @@ pub async fn send_loop(
         sender.persist(&ctx.local);
         let view = ctx.view.current();
         let active = view.as_deref().is_some_and(observes_starts);
-        let (batch, starts, resync) = match sender.inner.lock() {
+        let (batch, starts, routes, resync) = match sender.inner.lock() {
             Ok(p) => {
                 let selected: BTreeSet<_> = p.starts.iter().take(BATCH).cloned().collect();
                 let batch: Vec<_> = p
@@ -374,22 +484,32 @@ pub async fn send_loop(
                     .take(BATCH)
                     .cloned()
                     .collect();
-                (batch, selected.into_iter().collect::<Vec<_>>(), p.resync)
+                let routes = p.routes.iter().take(BATCH).cloned().collect::<Vec<_>>();
+                (
+                    batch,
+                    selected.into_iter().collect::<Vec<_>>(),
+                    routes,
+                    p.resync,
+                )
             }
             Err(_) => return,
         };
-        if batch.is_empty() && starts.is_empty() {
+        if batch.is_empty() && starts.is_empty() && routes.is_empty() {
             continue;
         }
         if let Err(e) = sender.persist_starts(&ctx.local, &starts, false) {
             tracing::warn!("persisting pod-start receipts failed: {e}");
             continue;
         }
+        if let Err(e) = sender.persist_routes(&ctx.local, &routes, false) {
+            tracing::warn!("persisting route receipts failed: {e}");
+            continue;
+        }
         let voters = super::voters(&ctx);
         if voters.is_empty() {
             continue;
         }
-        let receipt_leader = if !starts.is_empty() && next_voter == 0 {
+        let receipt_leader = if (!starts.is_empty() || !routes.is_empty()) && next_voter == 0 {
             view.as_ref()
                 .and_then(|view| view.extra.get(WORKER_RECEIPT_LEADER_KEY))
                 .and_then(serde_json::Value::as_str)
@@ -408,6 +528,7 @@ pub async fn send_loop(
                 usage: Vec::new(),
             },
             starts: starts.clone(),
+            routes: routes.clone(),
         };
         let Ok(body) = serde_json::to_value(&body) else {
             continue;
@@ -416,7 +537,7 @@ pub async fn send_loop(
         let call = client.request::<WorkerAck>("POST", "/peer/v1/status", Some(&body), &[]);
         match tokio::time::timeout(ctx.cfg.propose_timeout + Duration::from_secs(5), call).await {
             Ok(Ok(ack)) => {
-                if !ack.starts.is_empty() {
+                if !ack.starts.is_empty() || !ack.routes.is_empty() {
                     next_voter = 0;
                 }
                 let acknowledged: Vec<_> = ack
@@ -428,10 +549,24 @@ pub async fn send_loop(
                 if let Err(e) = &start_ack {
                     tracing::warn!("acknowledging pod-start receipts failed: {e}");
                 }
+                let acknowledged_routes: Vec<_> = ack
+                    .routes
+                    .into_iter()
+                    .filter(|route| routes.binary_search(route).is_ok())
+                    .collect();
+                let route_ack = sender.persist_routes(&ctx.local, &acknowledged_routes, true);
+                if let Err(e) = &route_ack {
+                    tracing::warn!("acknowledging route receipts failed: {e}");
+                }
                 if let Ok(mut p) = sender.inner.lock() {
                     if start_ack.is_ok() {
                         for receipt in acknowledged {
                             p.starts.remove(&receipt);
+                        }
+                    }
+                    if route_ack.is_ok() {
+                        for receipt in acknowledged_routes {
+                            p.routes.remove(&receipt);
                         }
                     }
                     let acked: BTreeSet<(InstanceId, u64)> =
@@ -704,19 +839,46 @@ pub(crate) async fn ingest_starts(
     if !raft.worker_receipts_active() {
         return Err(Error::unavailable("worker receipts are inactive here"));
     }
+    submit_receipts(raft, starts, |start| Command::RecordPodStart {
+        machine,
+        start: start.clone(),
+    })
+    .await
+}
+
+pub(crate) async fn ingest_routes(
+    raft: &crate::raft::RaftHandle,
+    machine: MachineId,
+    routes: &[RouteReadyReceipt],
+) -> Result<Vec<RouteReadyReceipt>> {
+    if routes.len() > BATCH {
+        return Err(Error::invalid("too many route receipts in one report"));
+    }
+    if routes.is_empty() {
+        return Ok(Vec::new());
+    }
+    if !raft.route_receipts_active() {
+        return Err(Error::unavailable("route receipts are inactive here"));
+    }
+    submit_receipts(raft, routes, |route| Command::RecordRouteReady {
+        machine,
+        route: route.clone(),
+    })
+    .await
+}
+
+async fn submit_receipts<T: Clone>(
+    raft: &crate::raft::RaftHandle,
+    receipts: &[T],
+    command: impl Fn(&T) -> Command,
+) -> Result<Vec<T>> {
     let leader = raft
         .leader()
         .filter(|info| info.is_self)
         .ok_or_else(|| Error::unavailable("worker receipts require the leader"))?;
     let mut accepted = Vec::new();
-    for batch in starts.chunks(MAX_BATCH) {
-        let commands = batch
-            .iter()
-            .map(|start| Command::RecordPodStart {
-                machine,
-                start: start.clone(),
-            })
-            .collect();
+    for batch in receipts.chunks(MAX_BATCH) {
+        let commands = batch.iter().map(&command).collect();
         let entry = Entry {
             at: now_ms(),
             idempotency: None,
@@ -729,9 +891,9 @@ pub(crate) async fn ingest_starts(
         if results.len() != batch.len() {
             return Err(Error::internal("incomplete worker receipt outcome"));
         }
-        for (start, result) in batch.iter().zip(results) {
+        for (receipt, result) in batch.iter().zip(results) {
             match result? {
-                Outcome::Done | Outcome::Ignored => accepted.push(start.clone()),
+                Outcome::Done | Outcome::Ignored => accepted.push(receipt.clone()),
                 _ => return Err(Error::internal("unexpected worker receipt result")),
             }
         }

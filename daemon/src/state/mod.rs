@@ -22,6 +22,7 @@ mod jobs;
 pub(crate) mod lifecycle;
 mod machines;
 mod read;
+pub(crate) mod route_receipts;
 pub(crate) mod suspicion;
 pub(crate) mod webhook;
 pub(crate) mod worker_receipts;
@@ -127,6 +128,7 @@ pub struct StateStore {
     lifecycle_events: Arc<AtomicBool>,
     machine_suspicion: Arc<AtomicBool>,
     worker_receipts: Arc<AtomicBool>,
+    route_receipts: Arc<AtomicBool>,
     cell_drain: Arc<AtomicBool>,
     scoped_roles: Arc<AtomicBool>,
     pagination_epoch: Arc<AtomicI64>,
@@ -144,6 +146,7 @@ impl StateStore {
         let lifecycle_events = lifecycle::active(&conn)?;
         let machine_suspicion = suspicion::active(&conn)?;
         let worker_receipts = worker_receipts::active(&conn)?;
+        let route_receipts = route_receipts::active(&conn)?;
         let cell_drain = cells::active(&conn)?;
         let scoped_roles = db::scoped_roles_active(&conn)?;
         let pagination_epoch = db::meta_get(&conn, "admin_pagination_epoch")?;
@@ -161,6 +164,7 @@ impl StateStore {
             lifecycle_events: Arc::new(AtomicBool::new(lifecycle_events)),
             machine_suspicion: Arc::new(AtomicBool::new(machine_suspicion)),
             worker_receipts: Arc::new(AtomicBool::new(worker_receipts)),
+            route_receipts: Arc::new(AtomicBool::new(route_receipts)),
             cell_drain: Arc::new(AtomicBool::new(cell_drain)),
             scoped_roles: Arc::new(AtomicBool::new(scoped_roles)),
             pagination_epoch: Arc::new(AtomicI64::new(pagination_epoch)),
@@ -197,10 +201,17 @@ impl StateStore {
                 match apply_one(&mut conn, idx, term, membership_idx, Some(entry), &[]) {
                     Ok(r) => {
                         if !self.scoped_roles_active()
-                            && matches!(&entry.command, Command::PutToken { scoped_role: Some(_), .. })
+                            && matches!(
+                                &entry.command,
+                                Command::PutToken {
+                                    scoped_role: Some(_),
+                                    ..
+                                }
+                            )
                             && r.as_ref().is_some_and(Result::is_ok)
                         {
-                            self.scoped_roles.store(db::scoped_roles_active(&conn)?, Ordering::Release);
+                            self.scoped_roles
+                                .store(db::scoped_roles_active(&conn)?, Ordering::Release);
                         }
                         out.push(r.unwrap_or(Ok(Outcome::Ignored)));
                     }
@@ -274,8 +285,13 @@ impl StateStore {
                 self.worker_receipts
                     .store(worker_receipts::active(&conn)?, Ordering::Release);
             }
+            if !self.route_receipts_active() {
+                self.route_receipts
+                    .store(route_receipts::active(&conn)?, Ordering::Release);
+            }
             if !self.cell_drain_active() {
-                self.cell_drain.store(cells::active(&conn)?, Ordering::Release);
+                self.cell_drain
+                    .store(cells::active(&conn)?, Ordering::Release);
             }
             read_applied(&conn)?
         };
@@ -301,6 +317,10 @@ impl StateStore {
 
     pub(crate) fn worker_receipts_active(&self) -> bool {
         self.worker_receipts.load(Ordering::Acquire)
+    }
+
+    pub(crate) fn route_receipts_active(&self) -> bool {
+        self.route_receipts.load(Ordering::Acquire)
     }
 
     pub(crate) fn cell_drain_active(&self) -> bool {
@@ -353,7 +373,8 @@ impl StateStore {
                 db::meta_get(&conn, "admin_pagination_epoch")?,
                 Ordering::Release,
             );
-            self.scoped_roles.store(db::scoped_roles_active(&conn)?, Ordering::Release);
+            self.scoped_roles
+                .store(db::scoped_roles_active(&conn)?, Ordering::Release);
         }
         self.publish()
     }
@@ -463,6 +484,7 @@ fn copy_from_snap(conn: &mut rusqlite::Connection) -> Result<()> {
     }
     suspicion::validate_snapshot(&tx)?;
     worker_receipts::validate_snapshot(&tx)?;
+    route_receipts::validate_snapshot(&tx)?;
     cells::validate_snapshot(&tx)?;
     let scoped_roles = tx.query_row(
         "SELECT COALESCE((SELECT value FROM snap.state_meta WHERE key = ?1), 0)",
@@ -470,7 +492,9 @@ fn copy_from_snap(conn: &mut rusqlite::Connection) -> Result<()> {
         |r| r.get::<_, i64>(0),
     )?;
     if !matches!(scoped_roles, 0 | 1) || (scoped_roles == 0 && db::scoped_roles_active(&tx)?) {
-        return Err(Error::unavailable("incompatible snapshot scoped role protocol"));
+        return Err(Error::unavailable(
+            "incompatible snapshot scoped role protocol",
+        ));
     }
     let version = tx.query_row(
         "SELECT COALESCE((SELECT value FROM snap.state_meta WHERE key = 'webhook_protocol'), 0)",
