@@ -50,7 +50,7 @@ class Writers:
                 reply = conn.getresponse()
                 response = json.loads(reply.read())
                 status = reply.status
-                code = response.get("code", "")
+                code = response.get("error", {}).get("code", "")
             except (OSError, EOFError, http.client.HTTPException):
                 conn.close()
                 status, code = 0, "connection_error"
@@ -84,6 +84,7 @@ def main():
     ca, *hosts = sys.argv[1:]
     fleet = Fleet(ca, hosts)
     waits = []
+    journal_since = time.time_ns() // 1_000_000_000
     try:
         fleet.start_pods(10)
         # Keep the process dead until the successor replies. The service and Raft timing
@@ -123,6 +124,7 @@ def main():
                         fleet.exec(leader, "systemctl", "kill", "--signal=SIGKILL", "--kill-whom=main",
                                    "nca.service")
                         killed = time.monotonic()
+                        killed_wall_ns = time.time_ns()
                         before = [answer for _, answer in workload.successes(killed - 3) if answer <= killed]
                         assert len(before) >= 20
                         first = wait_for(lambda: min((answer for _, answer in workload.successes(killed)),
@@ -139,7 +141,9 @@ def main():
                 gap = first - max(before)
                 safe_gap = submitted - max(before)
                 print(f"PERF-007 run={repetition} killed={leader} follower={follower} "
-                      f"prior_successes={len(before)} gap_s={gap:.6f} new_write_gap_s={safe_gap:.6f}", flush=True)
+                      f"prior_successes={len(before)} gap_s={gap:.6f} new_write_gap_s={safe_gap:.6f} "
+                      f"kill_wall_ns={killed_wall_ns} first_success_wall_ns="
+                      f"{killed_wall_ns + round(1e9 * (first - killed))}", flush=True)
                 if repetition:
                     waits.append(gap)
                 for seq, retry, first_sent, sent, answered, status, code in workload.rows:
@@ -154,6 +158,19 @@ def main():
                 wait_for(lambda: ready(fleet.driver, "perf", 10), "ten Ready after leader restart")
         summarize("PERF-007", waits, comparator="pending", absolute_pass=sorted(waits)[3] <= 3 and max(waits) <= 6)
     finally:
+        for machine in fleet.hosts:
+            entries = fleet.exec(machine, "journalctl", "-u", "nca.service", "--no-pager",
+                                 "-o", "short-unix", "--since", f"@{journal_since}", "-g",
+                                 "became leader; starting leader tasks|leader term ended; leader tasks stopped",
+                                 check=False)
+            with (ARTIFACTS / f"{machine}-leader-terms.log").open("w") as log:
+                for line in entries.stdout.splitlines():
+                    # Scope artifacts to timestamp and term, without retaining journal context.
+                    fields = line.split()
+                    term = next((field for field in fields if field.startswith("term=")), "")
+                    if fields and fields[0].replace(".", "", 1).isdigit() and term[5:].isdigit():
+                        phase = "leader_started" if "became leader;" in line else "leader_ended"
+                        print(fields[0], phase, term, file=log)
         fleet.driver.close()
 
 
