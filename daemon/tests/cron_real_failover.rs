@@ -103,7 +103,27 @@ async fn recovery_api_keeps_new_commands_out_of_legacy_raft_logs() {
         )
         .unwrap();
     let body = json!({"cutoff": cutoff, "fence": {"version": version, "resume_cursor": cursor, "floor": cursor}});
-    let index = last_index();
+    // The restored node may still append background entries (for example the
+    // reachability task's machine state) right after init. Take the baseline only
+    // once the log index has been unchanged for 2 s (bounded at 60 s).
+    let index = {
+        let started = std::time::Instant::now();
+        let mut seen = last_index();
+        let mut since = std::time::Instant::now();
+        while since.elapsed() < Duration::from_secs(2) {
+            assert!(
+                started.elapsed() < Duration::from_secs(60),
+                "Raft log index never became stable"
+            );
+            tokio::time::sleep(Duration::from_millis(200)).await;
+            let now = last_index();
+            if now != seen {
+                seen = now;
+                since = std::time::Instant::now();
+            }
+        }
+        seen
+    };
     let error = admin.post(RECOVER, body.clone()).await.unwrap_err();
     assert_eq!(error.code, ErrorCode::Conflict);
     assert!(error.message.starts_with("cron replay is inactive"));

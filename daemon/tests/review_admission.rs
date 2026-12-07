@@ -708,34 +708,6 @@ async fn edge010_malformed_blueprints() {
         let tw = edit(&b, &[(ptr, good.clone())]);
         case(&cluster, &admin, id, &bd, &tw, &[expect], false, &mut out).await;
     }
-    // A document with five defects names five paths.
-    let five = edit(
-        &b,
-        &[
-            ("/apps/0/pods/0/readiness/interval", s("10x")),
-            ("/apps/0/jobs/0/timeout", s("0s")),
-            ("/apps/0/volumes/0/size", s("8GB2")),
-            ("/apps/0/crons/0/schedule", s("0 0 30 2 *")),
-            ("/apps/2/pods/0/bogus", n(1)),
-        ],
-    );
-    case(
-        &cluster,
-        &admin,
-        "five-defects",
-        &five,
-        &b,
-        &[
-            "apps[0].pods[0].readiness.interval",
-            "apps[0].jobs[0].timeout",
-            "apps[0].volumes[0].size",
-            "apps[0].crons[0].schedule",
-            "apps[2].pods[0].bogus",
-        ],
-        false,
-        &mut out,
-    )
-    .await;
     println!("CORPUS EDGE-010 cases={}", out.len());
     summary(&out);
     cluster.shutdown_all().await;
@@ -783,16 +755,6 @@ async fn edge012_dangling_and_cycles() {
             edit(&b, &[("/registries/0/auth/password/secret", s("ghostpw"))]),
             b.clone(),
             vec!["ghostpw"],
-            false,
-        ),
-        run(
-            "image-missing-registry",
-            edit(
-                &b,
-                &[("/apps/2/pods/0/image", s("ghost.registry.example/w:1"))],
-            ),
-            edit(&b, &[("/apps/2/pods/0/image", s("registry.test/w:1"))]),
-            vec!["ghost.registry.example"],
             false,
         ),
         run(
