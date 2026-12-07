@@ -163,17 +163,36 @@ class LiveReview(unittest.TestCase):
                                nca.ValidationError)
                         admin.tokens.revoke(token.id)
                         verify(reader.status, nca.AuthenticationError)
-                        for machine in (2, 3):
+                        admin.apply(self.template("review-errors", 1))
+                        pod = admin.apps.get("review-errors").pods.get("web")
+                        leader = admin.status().leader
+                        self.assertIsNotNone(leader)
+                        leader_machine = admin.machines.get(leader)
+                        leader_hosts = {str(address).split(":", 1)[0] for address in leader_machine.addresses}
+                        survivor = next(index for index, value in enumerate(ENDPOINTS)
+                                        if urlsplit(value).hostname not in leader_hosts)
+                        endpoint_url = ENDPOINTS[survivor]
+                        stopped = [index + 1 for index in range(3) if index != survivor]
+                        for machine in stopped:
                             self.machine_command(machine, "systemctl", "stop", "nca")
                         try:
-                            verify(lambda: admin.apply(self.template("review-errors", 2)), nca.UnavailableError)
+                            deadline = time.monotonic() + 30
+                            while admin.status().leader is not None:
+                                self.assertLess(time.monotonic(), deadline, "surviving follower retained a leader")
+                                time.sleep(0.25)
+                            verify(lambda: pod.metrics_push("rate", 1), nca.UnavailableError)
                         finally:
-                            for machine in (2, 3):
+                            for machine in stopped:
                                 self.machine_command(machine, "systemctl", "start", "nca")
+                        for value in ENDPOINTS:
+                            with nca.Cluster.wait_for(value, self.credentials, "30s"):
+                                pass
 
     def test_PYCOR_001_each_reachable_endpoint_position(self):
         cluster_id = self.machine_json(1, "cluster", "status")["id"]
         for position in range(3):
+            with nca.Cluster.wait_for(ENDPOINTS[position], self.credentials, "30s"):
+                pass
             stopped = (position + 1) % 3
             self.machine_command(stopped + 1, "systemctl", "stop", "nca")
             try:
@@ -367,10 +386,13 @@ class LiveReview(unittest.TestCase):
         redirect = None
         delegate = None
 
+        def authorization_of(request):
+            return next((value for key, value in request.headers.items() if key.lower() == "authorization"), None)
+
         def registry(request):
             if request.path.rstrip("/") != "/v2":
                 return Reply(404)
-            if request.headers.get("Authorization") == authorization:
+            if authorization_of(request) == authorization:
                 return Reply(headers={"Docker-Distribution-Api-Version": "registry/2.0"})
             if redirect:
                 return Reply(307, headers={"Location": redirect})
@@ -397,7 +419,7 @@ class LiveReview(unittest.TestCase):
                 # that the SDK is testing the selected daemon rather than a generic stub.
                 with self.connect([ENDPOINTS[0]]) as registry_client:
                     self.assertEqual(registry_client.registries.test(name), {"ok": True})
-                    self.assertTrue(any(r.headers.get("Authorization") == authorization for r in requests))
+                    self.assertTrue(any(authorization_of(r) == authorization for r in requests))
                     wrong_secret = "different-synthetic-registry-secret"
                     self.cluster.secrets.rotate(name, wrong_secret)
                     with self.assertRaises(nca.ContainerAppsError) as caught:

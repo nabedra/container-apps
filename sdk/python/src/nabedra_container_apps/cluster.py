@@ -13,6 +13,7 @@ from .handles import (
     BlueprintCollection,
     CellHandle,
     Collection,
+    ConnectionCollection,
     CronHandle,
     EventCollection,
     ImageCollection,
@@ -31,7 +32,7 @@ from .handles import (
     _deadline,
     _wait,
 )
-from .specs import Blueprint, Cell, Connection, Role
+from .specs import Blueprint, Cell, Role
 from .status import ClusterResources, ClusterStatus, Plan, Revision
 from .transport import DEFAULT_TIMEOUT, Transport
 
@@ -53,7 +54,7 @@ class Cluster:
         self.pods = _PodSpan(self)
         self.registries = RegistryCollection(self)
         self.images = ImageCollection(self)
-        self.connections = Collection[ResourceHandle](self, "/v1/connections", Connection, name_of=lambda c: c.id)
+        self.connections = ConnectionCollection(self)
         self.routes = _ChildSpan[ResourceHandle](self, "routes")
         self.volumes = _ChildSpan[VolumeHandle](self, "volumes")
         self.jobs = _ChildSpan[JobRun](self, "jobs")

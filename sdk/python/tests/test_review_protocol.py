@@ -24,6 +24,7 @@ from urllib.parse import parse_qs, urlsplit
 
 import nabedra_container_apps as nca
 
+from review_reference import check_reference, reference_owners
 from review_wire import Reply, answer, certificates, emit, endpoint, error, unicode_bytes, unicode_corpus
 
 
@@ -51,6 +52,41 @@ class ProtocolReview(unittest.TestCase):
         cls.addClassCleanup(directory.cleanup)
         cls.cert = certificates(directory.name)
         cls.credentials = nca.Credentials.from_token("synthetic-fixture-token", ca=str(cls.cert[0]))
+
+    def test_PYCOR_012_reference_signatures_and_registry_removal_control(self):
+        cluster, owners = reference_owners()
+        with cluster:
+            differences = []
+            total = 0
+            for name, reference, observed, optional in check_reference(owners):
+                total += 1
+                if reference != observed:
+                    differences.append((name, reference, observed))
+                emit("PYCOR-012", reference_check=name, expected=reference, observed=observed, optional=optional)
+            self.assertGreaterEqual(total, 100)
+            self.assertFalse(hasattr(cluster.machines, "create"))
+            self.assertEqual(differences, [])
+            with patch.object(type(cluster.registries), "test", None):
+                missing = [(name, reference) for name, reference, observed, _ in check_reference(owners)
+                           if observed is None]
+            self.assertEqual(missing, [("cluster.registries.test", ["name"])])
+            emit("PYCOR-012", manifest_methods=total, documented_parameter_mismatches=len(differences),
+                 removed_registry_test_detected=True)
+
+    def test_PYCOR_012_connection_id_keyword_keeps_the_legacy_name_alias(self):
+        def script(request):
+            return Reply() if request.method == "DELETE" else bootstrap(request)
+
+        with endpoint(self.cert, script) as (address, requests):
+            with nca.Cluster.connect(address, self.credentials) as cluster:
+                cluster.connections.delete(id="frontend->backend")
+                cluster.connections.delete(name="frontend->backend")
+                with self.assertRaises(TypeError):
+                    cluster.connections.delete()
+                with self.assertRaises(TypeError):
+                    cluster.connections.delete(id="a", name="b")
+        self.assertEqual([(req.method, req.path) for req in requests if req.method == "DELETE"],
+                         [("DELETE", "/v1/connections/frontend-%3Ebackend")] * 2)
 
     def test_PYCMP_001_all_daemon_versions_before_return(self):
         cases = [
@@ -130,6 +166,21 @@ class ProtocolReview(unittest.TestCase):
                         cluster.status()
                     self.assertIs(type(caught.exception), nca.ContainerAppsError)
                     self.assertEqual(caught.exception.status, malformed.status)
+
+    def test_PYCMP_002_unavailable_has_exact_class(self):
+        reject = False
+
+        def script(request):
+            return error(503, "unavailable") if reject else bootstrap(request)
+
+        with endpoint(self.cert, script) as (address, requests):
+            with nca.Cluster.connect(address, self.credentials) as cluster:
+                reject = True
+                before = len(requests)
+                with self.assertRaises(nca.ContainerAppsError) as caught:
+                    cluster.status()
+                self.assertIs(type(caught.exception), nca.UnavailableError)
+                self.assertEqual(len(requests) - before, 1)
 
     def test_PYCMP_003_hierarchy_and_invalid_response_type(self):
         names = ("AuthenticationError", "ForbiddenError", "NotFoundError", "ConflictError",
@@ -1292,8 +1343,10 @@ class ProtocolReview(unittest.TestCase):
             custom_ca = self.cert[0].read_text(encoding="ascii")
             policies = {
                 "default": ({}, ssl._create_default_https_context),
-                "override": ({"PYTHONHTTPSVERIFY": "0", "SSL_CERT_FILE": str(other[0])},
-                             ssl._create_unverified_context),
+                "env_override": ({"PYTHONHTTPSVERIFY": "0"}, ssl._create_default_https_context),
+                "global_override": ({}, ssl._create_unverified_context),
+                "combined_override": ({"PYTHONHTTPSVERIFY": "0", "SSL_CERT_FILE": str(other[0])},
+                                      ssl._create_unverified_context),
             }
             for policy, (environment, global_context) in policies.items():
                 with patch.dict(os.environ, environment), patch.object(ssl, "_create_default_https_context",
@@ -1311,7 +1364,7 @@ class ProtocolReview(unittest.TestCase):
                                     with self.assertRaises(nca.TransportError):
                                         nca.Cluster.connect([refused, candidate, refused], creds)
                                     self.assertEqual(requests, [])
-                                    if label == "other_ca" and policy == "override":
+                                    if label == "other_ca" and policy == "combined_override":
                                         system = nca.Credentials.from_token("synthetic-fixture-token")
                                         with nca.Cluster.connect(candidate, system) as client:
                                             self.assertEqual(client.status().id, STATUS["id"])

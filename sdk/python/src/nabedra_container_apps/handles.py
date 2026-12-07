@@ -877,6 +877,20 @@ class CronCollection(Collection[CronHandle]):
                                 lambda d: JobRun(self._cluster, self._app, d)).all()
 
 
+class ConnectionCollection(Collection[ResourceHandle]):
+    def __init__(self, cluster: "Cluster") -> None:
+        super().__init__(cluster, "/v1/connections", Connection, name_of=lambda connection: connection.id)
+
+    def delete(self, id: Optional[str] = None, *, name: Optional[str] = None) -> None:
+        # Retain the generic collection's original keyword for existing clients.
+        if id is not None and name is not None:
+            raise TypeError("delete() accepts one connection id")
+        target = id if id is not None else name
+        if target is None:
+            raise TypeError("delete() requires a connection id")
+        super().delete(target)
+
+
 class _AppConnections:
     """``app.connections``: the cluster's connections whose source or target is this app."""
 

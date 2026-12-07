@@ -42,7 +42,7 @@ if __name__ == "__main__":
         "            self._ctx.check_hostname = False",
     )
     detect_mutation(
-        "test_PYCMP_002_exact_errors_on_ten_routes", "errors.py",
+        "test_PYCMP_002_unavailable_has_exact_class", "errors.py",
         '"unavailable": UnavailableError,',
         '"unavailable": TransportError,',
     )
