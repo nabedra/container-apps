@@ -10,18 +10,19 @@ cat > $OUT/r7.json <<EOF
 {"apps":[{"name":"peer","pods":[{"name":"srv","image":"busybox:stable","replicas":1,"ports":[8080],"command":["sh","-c","exec httpd -f -p 8080 -h /tmp"]}]},
 {"name":"r7","placement":{"strategy":"spread"},
  "volumes":[{"name":"d","type":"persistent","scope":"pod","retain":false}],
- "pods":[{"name":"a","image":"nginx:stable-alpine","replicas":2,"ports":[80],"grace_period":"5s","mounts":[{"volume":"d","path":"/data"}],
+ "pods":[{"name":"a","image":"nginx:stable-alpine","replicas":2,"ports":[80],"lifecycle":{"grace_period":"5s"},"mounts":[{"volume":"d","path":"/data"}],
    "readiness":{"type":"http","path":"/","port":80,"interval":"2s","timeout":"1s","retries":2}},
-  {"name":"b","image":"busybox:stable","replicas":2,"grace_period":"5s","command":["sh","-c","trap 'exit 0' TERM; echo x > /tmp/x; while true; do sleep 1; done"]}],
+  {"name":"b","image":"busybox:stable","replicas":2,"lifecycle":{"grace_period":"5s"},"command":["sh","-c","trap 'exit 0' TERM; echo x > /tmp/x; while true; do sleep 1; done"]}],
  "routes":[{"name":"web","domain":"r7.live.test","target":"a:80","https":false}]}],
  "connections":[{"source":"r7","target":"peer/srv","ports":[8080],"protocol":"tcp"}]}
 EOF
-load
+load; docker exec bbt-del-m1 nca --json app delete r7 >/dev/null 2>&1; sleep 1
 apply $OUT/r7.json; wait_n 120 r7 a 2; wait_n 60 r7 b 2; wait_n 60 peer srv 1; sleep 12
 IPS=""; for pp in "r7 a" "r7 b"; do for m in m1 m2 m3; do machine_running $m || continue
 	for id in $(mx $m docker ps -q --filter label=nca.alloc); do
 		l=$(mx $m docker inspect -f '{{index .Config.Labels "nca.alloc"}} {{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' $id); echo "$m $l"; done; done; done | sort -u | tee $OUT/containers.txt
 PODIPS=$(awk '$2 ~ /^r7\// {print $3}' $OUT/containers.txt | sort -u | tr '\n' ' ')
+[ -z "$PODIPS" ] && { say "FIXTURE FAILURE: no r7 pods"; exit 2; }
 say "r7 pod IPs: $PODIPS"
 HOSTS=$(awk '$2 ~ /^r7\// {print $1}' $OUT/containers.txt | sort -u | tr '\n' ' '); say "machines hosting r7: $HOSTS; peer on: $(awk '$2 ~ /^peer\// {print $1}' $OUT/containers.txt)"
 gw() { mx $1 ip -4 -o addr show dev nca0 | awk '{print $4}' | cut -d/ -f1; }
@@ -40,6 +41,7 @@ probe() { # one line per machine, run in parallel: dns route-config nft overlay(
 }
 route() { for m in m1 m2 m3; do curl -s -o /dev/null -m 2 -w '%{http_code}' -H 'Host: r7.live.test' http://$(ip_of $m)/ 2>/dev/null; echo -n " "; done; }
 say "BEFORE: route codes $(route)"; probe | tee $OUT/snapshot-before.txt
+[ -n "${MUT:-}" ] && for m in m1 m2 m3; do mx $m touch /etc/$MUT; done
 say "delete app r7"; T0=$(ts); nca_on m1 app delete r7 >>"$LOG"; say "ack after $(echo "$(ts)-$T0"|bc)s"; T0=$(ts)
 : > $OUT/poll.log
 while [ "$(echo "$(ts)-$T0 < 75"|bc)" = 1 ]; do
