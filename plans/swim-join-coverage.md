@@ -37,4 +37,27 @@ The witnesses exercise clean completion, both pieces reordered, a lost piece fol
 
 Per open, a seed copies at most `MAX_MEMBERS` entries once and produces at most a bounded first group of range digests for a joiner that advertises held data. The fresh path does not need the per-range manifest to start. Each slot visits at most 64 entries and each page requires at most three bounded pieces. The bounded client window holds at most 24 pieces while full certification uses one bit per roster slot. After certification the new transfer emits zero additional pulls.
 
-Run the compact proof with `gh workflow run daemon-design.yml --ref review/system-code-performance -f scope=swim`. Its three profiles cover coverage, adverse delivery and old peers. Each profile allows two concurrent clients. The fault case spends at most one loss and one expiry and permits those faults to overlap. Fairness applies to open, budget replenish, retry and delivery actions. TLC must exhaust all profiles and match the named mutants and witnesses before these proposed wire changes are used by the daemon. [Model and profiles](../docs/testing/daemon/helpers/shared/control/swim-join)
+Run the compact proof with `gh workflow run daemon-design.yml --ref review/system-code-performance -f scope=swim-join`. Fairness applies to open, budget replenish, retry and delivery actions. TLC must exhaust all profiles and match the named mutants and witnesses before these proposed wire changes are used by the daemon. [Model and profiles](../docs/testing/daemon/helpers/shared/control/swim-join)
+
+The first hosted attempt exhausted the coverage and legacy profiles and reached all eight
+original witnesses. Its combined fault profile reached 6,394,685 distinct states with
+3,800,528 still queued at the 900 s search limit. Mutants whose matched control was that
+profile remained unverified. [First proof run](https://github.com/nabedra/container-apps/actions/runs/47726844520)
+
+The refined profiles retain two concurrent clients and separate authentication inputs
+from changes to roster contents. The delivery profile overlaps a dropped piece, expiry and
+receipt of an old signed piece after reseeding. The churn profile overlaps a newer direct
+incarnation, a seed roster change, expiry and stale delivery. The legacy profile includes
+capability changes during fallback, then also exercises expiry and replay for a new-mode
+transfer. Coverage checks duplicate and reordered pieces before completion and late replay
+after completion. The fault and churn profiles start the second requester with one proof
+of coverage, so its independent transfer still overlaps the first client without enumerating
+an unrelated second two-page delivery permutation. The coverage and authentication profiles
+retain two full concurrent transfers.
+
+On expiry the model removes buffered pieces of that lease and permits an explicit old-lease
+replay with the previous generation. In a valid implementation every old-generation,
+duplicate or malformed piece is rejected before changing coverage, hint state, reply budget
+or local incarnation. Such repeated pieces stutter on the checked receiver state. One
+representative overlapping replay therefore exposes an acceptance bug without enumerating
+every ordering of redundant expired datagrams.

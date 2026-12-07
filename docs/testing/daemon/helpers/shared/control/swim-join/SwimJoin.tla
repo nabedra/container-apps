@@ -4,7 +4,7 @@ EXTENDS Integers, FiniteSets
 CONSTANTS j1, j2, seed1, seed2, Profile, Mutant
 
 ASSUME Cardinality({j1, j2, seed1, seed2}) = 4
-ASSUME Profile \in {"coverage", "fault", "legacy"}
+ASSUME Profile \in {"coverage", "fault", "auth", "churn", "legacy"}
 
 Clients == {j1, j2}
 Seeds == {seed1, seed2}
@@ -26,7 +26,8 @@ Flow(c, held) ==
 
 Init ==
     \E held \in InitiallyKnown:
-       state = [flow |-> [c \in Clients |-> Flow(c, IF c = j1 THEN held ELSE {})],
+       state = [flow |-> [c \in Clients |-> Flow(c, IF c = j1 THEN held
+                                                   ELSE IF Profile \in {"fault", "churn"} THEN {1} ELSE {})],
                 revision |-> 1, upgraded |-> IF Profile = "legacy" THEN {seed2} ELSE Seeds,
                 packets |-> {}, lost |-> FALSE, expired |-> FALSE, injection |-> "none",
                 replayed |-> FALSE, duplicated |-> FALSE, reordered |-> FALSE, badAuth |-> FALSE,
@@ -158,11 +159,12 @@ LosePiece(pkt) ==
 
 ExpireTransfer(peer, endpoint) ==
     LET f == state.flow[j1] IN
-    /\ Profile = "fault"
+    /\ Profile \in {"fault", "churn", "legacy"}
     /\ ~state.expired
     /\ f.stage = "compact"
     /\ f.opened # {}
     /\ state' = [state EXCEPT !.expired = TRUE,
+                            !.packets = {p \in state.packets : p.requester # j1},
                             !.flow[j1].stage = "initial", !.flow[j1].lease = 1,
                             !.flow[j1].peer = peer, !.flow[j1].endpoint = endpoint,
                             !.flow[j1].snapshot = 0, !.flow[j1].opened = {},
@@ -177,7 +179,8 @@ InjectUntrusted(kind) ==
                       [] kind = "old-lease" -> [pkt EXCEPT !.lease = 0]
                       [] kind = "other-endpoint" -> [pkt EXCEPT !.endpoint = 3 - f.endpoint]
                       [] OTHER -> [pkt EXCEPT !.count = 1]
-    IN /\ Profile = "fault"
+    IN /\ \/ (Profile \in {"fault", "churn", "legacy"} /\ kind = "old-lease")
+          \/ (Profile = "auth" /\ kind \in {"invalid-tag", "other-endpoint", "bad-count"})
        /\ state.injection = "none"
        /\ f.stage = "compact"
        /\ 1 \in f.opened \ f.certified
@@ -187,7 +190,7 @@ InjectUntrusted(kind) ==
 
 RepeatPiece(pkt) ==
     LET f == state.flow[j1] IN
-    /\ Profile \in {"coverage", "fault"}
+    /\ Profile = "coverage"
     /\ ~state.duplicated
     /\ pkt \in state.packets
     /\ pkt.requester = j1
@@ -198,7 +201,7 @@ RepeatPiece(pkt) ==
 
 ReplayAfterCompletion ==
     LET f == state.flow[j1] IN
-    /\ Profile \in {"coverage", "fault"}
+    /\ Profile = "coverage"
     /\ ~state.replayed
     /\ f.stage = "done"
     /\ state' = [state EXCEPT !.replayed = TRUE,
@@ -218,13 +221,13 @@ ExceedBudget ==
     /\ state' = [state EXCEPT !.flow[j1].spent = @ + 1]
 
 AdvanceSeedRoster ==
-    /\ Profile = "fault"
+    /\ Profile = "churn"
     /\ state.revision = 1
     /\ state.flow[j1].stage = "compact"
     /\ state' = [state EXCEPT !.revision = 2]
 
 ObserveFreshIncarnation ==
-    /\ Profile = "fault"
+    /\ Profile = "churn"
     /\ state.flow[j1].stage = "compact"
     /\ ~state.flow[j1].advanced
     /\ state' = [state EXCEPT !.flow[j1].known[1] = 2, !.flow[j1].advanced = TRUE]
@@ -297,6 +300,11 @@ FreshGossipWins == state.flow[j1].advanced /\ state.flow[j1].stage = "done" /\ s
 ReleasedFallbackAfterUpgrade == seed1 \in state.upgraded /\ state.flow[j1].fallback /\ state.flow[j1].stage = "legacy-closed"
 ReplayAfterDone == state.replayed /\ state.flow[j1].stage = "done" /\ state.packets = {}
 ReorderedPiecesComplete == state.reordered /\ state.flow[j1].stage = "done" /\ state.flow[j1].proof = {}
+ExpiredReplayAfterLoss == ReseedAfterLoss /\ state.injection = "old-lease" /\ ~state.badScope
+ExpiryWithNewerGossip == state.expired /\ state.flow[j1].advanced /\ state.injection = "old-lease"
+                         /\ state.flow[j1].stage = "done" /\ state.flow[j1].known[1] = 2
+UpgradedTransferRejectsEarlierLease == seed1 \in state.upgraded /\ state.expired
+                                      /\ state.injection = "old-lease" /\ state.flow[j1].stage = "done"
 
 NotFreshJoinComplete == ~FreshJoinComplete
 NotInteriorKnownComplete == ~InteriorKnownComplete
@@ -306,4 +314,7 @@ NotFreshGossipWins == ~FreshGossipWins
 NotReleasedFallbackAfterUpgrade == ~ReleasedFallbackAfterUpgrade
 NotReplayAfterDone == ~ReplayAfterDone
 NotReorderedPiecesComplete == ~ReorderedPiecesComplete
+NotExpiredReplayAfterLoss == ~ExpiredReplayAfterLoss
+NotExpiryWithNewerGossip == ~ExpiryWithNewerGossip
+NotUpgradedTransferRejectsEarlierLease == ~UpgradedTransferRejectsEarlierLease
 =============================================================================
