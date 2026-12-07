@@ -78,6 +78,11 @@ CREATE TABLE IF NOT EXISTS observed_volume (
     version INTEGER NOT NULL, container TEXT NOT NULL, effect TEXT NOT NULL, retired_at INTEGER,
     PRIMARY KEY (machine, instance, generation, allocated_at, resource_app, volume, version, container, effect)
 );
+CREATE TABLE IF NOT EXISTS job_mount_configuration (
+    machine TEXT NOT NULL, instance TEXT NOT NULL, generation INTEGER NOT NULL,
+    allocated_at INTEGER NOT NULL, spec TEXT NOT NULL,
+    PRIMARY KEY (machine, instance, generation, allocated_at)
+);
 CREATE TABLE IF NOT EXISTS cell_drain (cell TEXT PRIMARY KEY, started_at INTEGER NOT NULL, completed_at INTEGER);
 CREATE TABLE IF NOT EXISTS machine_drain_receipt (machine TEXT PRIMARY KEY,
                          started_at INTEGER NOT NULL, completed_at INTEGER);

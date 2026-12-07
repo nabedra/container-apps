@@ -25,19 +25,30 @@ pub enum CapacityCommand {
         deadline: Millis,
     },
     /// The provisioner acknowledged (only from `requested`).
-    Acknowledge { id: String },
+    Acknowledge {
+        id: String,
+    },
     /// The provisioner failed (only while in flight).
-    Fail { id: String, reason: String },
+    Fail {
+        id: String,
+        reason: String,
+    },
     /// The expiry timer: in flight and `Entry.at` at or past the deadline.
-    Expire { id: String },
+    Expire {
+        id: String,
+    },
     /// Scale-down step one: an idle, `Active`, non-voter machine goes `Draining`.
     Shrink {
         autoscaling: String,
         machine: MachineId,
     },
     /// An idle event and, separately, a decision to drain that exact episode.
-    ObserveIdle { observation: IdleObservation },
-    ShrinkObserved { observation: IdleObservation },
+    ObserveIdle {
+        observation: IdleObservation,
+    },
+    ShrinkObserved {
+        observation: IdleObservation,
+    },
     /// Scale-down step two: the `on_shrink` request for a `Draining` machine with no
     /// allocation left.
     Terminate {
@@ -160,15 +171,18 @@ fn has_pending(c: &Connection) -> Result<bool> {
     for row in db::list_kind(c, Kind::Pod)? {
         let app = row.app.as_deref().unwrap_or("");
         let pod: Pod = db::typed(&row)?;
-        if pod.stopped || pod.replicas == 0
+        if pod.stopped
+            || pod.replicas == 0
             || db::get_typed::<App>(c, Kind::App, "", app)?.is_some_and(|(app, _)| app.stopped)
         {
             continue;
         }
-        let covered: std::collections::BTreeSet<_> = db::allocs_with_prefix(
-            c, &format!("{app}/{}/", row.name),
-        )?.into_iter().map(|a| a.instance.ordinal)
-            .filter(|&ordinal| ordinal < pod.replicas).collect();
+        let covered: std::collections::BTreeSet<_> =
+            db::allocs_with_prefix(c, &format!("{app}/{}/", row.name))?
+                .into_iter()
+                .map(|a| a.instance.ordinal)
+                .filter(|&ordinal| ordinal < pod.replicas)
+                .collect();
         if covered.len() < pod.replicas as usize {
             return Ok(true);
         }
@@ -206,7 +220,10 @@ fn shrink(
         return Err(violates("NoTerminateBeforeDrain", "machine is not Active"));
     }
     if voters(ctx.c)?.contains(&machine.id) {
-        return Err(violates("NoTerminateBeforeDrain", "a voter is never scaled down"));
+        return Err(violates(
+            "NoTerminateBeforeDrain",
+            "a voter is never scaled down",
+        ));
     }
     if !db::allocs_of_machine(ctx.c, machine.id)?.is_empty() {
         return Err(violates("NoTerminateBeforeDrain", "machine is not idle"));
@@ -217,7 +234,10 @@ fn shrink(
         .filter(|x| group.cell.is_none() || x.info.cell == group.cell)
         .count() as u64;
     if active <= u64::from(group.min_machines) {
-        return Err(violates("NoTerminateBeforeDrain", "min_machines would be broken"));
+        return Err(violates(
+            "NoTerminateBeforeDrain",
+            "min_machines would be broken",
+        ));
     }
     if let Some(observation) = observation {
         idle_episodes::observe(ctx, observation)?;
@@ -350,7 +370,12 @@ pub(crate) fn apply(ctx: &Ctx<'_>, cmd: &CapacityCommand) -> Response {
             if !idle_episodes::active(ctx.c)? {
                 return Ok(Outcome::Ignored);
             }
-            shrink(ctx, &observation.autoscaling, observation.machine, Some(observation))
+            shrink(
+                ctx,
+                &observation.autoscaling,
+                observation.machine,
+                Some(observation),
+            )
         }
         CapacityCommand::Terminate {
             id,

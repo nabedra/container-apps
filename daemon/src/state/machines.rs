@@ -282,6 +282,10 @@ pub(crate) fn remove(ctx: &Ctx<'_>, id: MachineId, force: bool) -> Response {
         "DELETE FROM observed_volume WHERE machine = ?1",
         [id.to_string()],
     )?;
+    ctx.c.execute(
+        "DELETE FROM job_mount_configuration WHERE machine = ?1",
+        [id.to_string()],
+    )?;
     // G14: the volume data that lived on this machine is gone with it; its instances may be
     // placed anywhere again (with empty volumes).
     ctx.c.execute(

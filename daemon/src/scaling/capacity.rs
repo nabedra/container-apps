@@ -237,7 +237,9 @@ fn capacity_pass_with_idle(
                     && !backed_off(&m.id.to_string())
                     && match idle {
                         Some(idle) => idle.qualified(g, m.id, now).is_some(),
-                        None => memory.idle_since.get(&m.id)
+                        None => memory
+                            .idle_since
+                            .get(&m.id)
                             .is_some_and(|&t| now.saturating_sub(t) >= idle_ms),
                     }
             });
@@ -450,8 +452,8 @@ impl LeaderTask for CapacityTask {
                 idle_enabled.then(|| reader.idle_inputs()).transpose()?,
             ))
         })
-            .await
-            .map_err(Error::internal)??;
+        .await
+        .map_err(Error::internal)??;
         let requests = all_requests(ctx).await?;
         let voters = ctx.raft.membership().voters;
         let now = now_ms();
@@ -459,10 +461,14 @@ impl LeaderTask for CapacityTask {
         // Legacy peers use the old sampling path until the episode protocol activates.
         let busy: BTreeSet<MachineId> = snap.allocations.iter().map(|a| a.machine).collect();
         if let Some(idle) = &idle {
-            let commands: Vec<_> = snap.machines.iter()
+            let commands: Vec<_> = snap
+                .machines
+                .iter()
                 .filter(|m| m.eligible() && !voters.contains(&m.id) && !busy.contains(&m.id))
                 .filter_map(|m| {
-                    snap.machine_autoscaling.iter().filter(|group| in_group(group, m))
+                    snap.machine_autoscaling
+                        .iter()
+                        .filter(|group| in_group(group, m))
                         .find_map(|group| {
                             let (observation, emitted) = idle.qualified(group, m.id, now)?;
                             (!emitted).then_some(Command::Capacity {
@@ -476,9 +482,9 @@ impl LeaderTask for CapacityTask {
                 ctx.propose(Command::Batch { commands }).await??;
             }
         } else {
-            self.memory.idle_since.retain(|m, _| {
-                !busy.contains(m) && snap.machines.iter().any(|x| x.id == *m)
-            });
+            self.memory
+                .idle_since
+                .retain(|m, _| !busy.contains(m) && snap.machines.iter().any(|x| x.id == *m));
             for m in snap.machines.iter().filter(|m| !busy.contains(&m.id)) {
                 self.memory.idle_since.entry(m.id).or_insert(now);
             }
@@ -494,9 +500,8 @@ impl LeaderTask for CapacityTask {
             .map(|r| r.id.clone())
             .collect();
 
-        let actions = capacity_pass_with_idle(
-            &snap, &requests, &voters, &self.memory, now, idle.as_ref(),
-        );
+        let actions =
+            capacity_pass_with_idle(&snap, &requests, &voters, &self.memory, now, idle.as_ref());
         for action in actions {
             match action {
                 CapacityAction::Expire { id } => {
@@ -570,13 +575,20 @@ impl LeaderTask for CapacityTask {
                     machine,
                 } => {
                     let op = if let Some(idle) = &idle {
-                        let observation = snap.machine_autoscaling.iter()
+                        let observation = snap
+                            .machine_autoscaling
+                            .iter()
                             .find(|group| group.name == autoscaling)
                             .and_then(|group| idle.qualified(group, machine, now));
-                        let Some((observation, _)) = observation else { continue };
+                        let Some((observation, _)) = observation else {
+                            continue;
+                        };
                         CapacityCommand::ShrinkObserved { observation }
                     } else {
-                        CapacityCommand::Shrink { autoscaling: autoscaling.clone(), machine }
+                        CapacityCommand::Shrink {
+                            autoscaling: autoscaling.clone(),
+                            machine,
+                        }
                     };
                     match ctx.propose(Command::Capacity { op }).await? {
                         Ok(Outcome::Done) => {

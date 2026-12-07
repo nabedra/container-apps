@@ -745,7 +745,7 @@ fn build_sections(
             Some(pod) => Some((pod.clone(), None)),
             None => job_workload(state, &rec.instance)?,
         };
-        let (pod, job) = spec.unwrap_or_else(|| {
+        let (mut pod, job) = spec.unwrap_or_else(|| {
             (
                 Pod {
                     name: rec.instance.pod.clone(),
@@ -754,31 +754,30 @@ fn build_sections(
                 None,
             )
         });
-        let mut volumes = Vec::new();
-        let mut mounts = BTreeMap::new();
-        for m in &pod.mounts {
-            let resource = match state.resource(Kind::Volume, Some(&app_name), &m.volume)? {
-                Some(r) => Some(r),
-                None => state.resource(Kind::Volume, None, &m.volume)?,
-            };
-            if let Some((resource, v)) = resource
-                .as_ref()
-                .and_then(|r| row_spec::<Volume>(r).map(|v| (r, v)))
-                .filter(|(r, v)| r.app.is_some() || v.app.as_deref().is_none_or(|a| a == app_name))
-            {
-                if !volumes.iter().any(|x: &Volume| x.name == v.name) {
-                    mounts.insert(
-                        m.volume.clone(),
-                        VolumeBindingReceipt {
-                            resource_app: resource.app.clone().unwrap_or_default(),
-                            volume: m.volume.clone(),
-                            version: resource.version,
-                        },
-                    );
-                    volumes.push(v);
-                }
+        let job_mounts = if job.is_some() {
+            state.job_mounts(&rec)?
+        } else {
+            None
+        };
+        let (volumes, mounts) = if let Some(configured) = job_mounts {
+            pod.mounts = configured.mounts;
+            let (bindings, volumes) = configured
+                .volumes
+                .into_values()
+                .unzip::<_, _, Vec<_>, Vec<_>>();
+            let mounts = bindings
+                .into_iter()
+                .map(|binding| (binding.volume.clone(), binding))
+                .collect();
+            (volumes, mounts)
+        } else {
+            let (volumes, mut mounts) = workload_volumes(state, &app_name, &pod.mounts)?;
+            if job.is_some() {
+                // Attempts placed before activation have no committed mount authority.
+                mounts.clear();
             }
-        }
+            (volumes, mounts)
+        };
         if !mounts.is_empty() {
             volume_versions.insert(
                 super::status::volume_allocation_key(
@@ -959,6 +958,41 @@ fn build_sections(
         reach_hash: 0,
     };
     Ok((view, reach, peer_machines))
+}
+
+fn workload_volumes(
+    state: &crate::state::StateReader,
+    app: &str,
+    mounts: &[Mount],
+) -> Result<(Vec<Volume>, BTreeMap<String, VolumeBindingReceipt>)> {
+    let mut volumes = Vec::new();
+    let mut bindings = BTreeMap::new();
+    for mount in mounts {
+        let resource = match state.resource(Kind::Volume, Some(app), &mount.volume)? {
+            Some(row) => Some(row),
+            None => state.resource(Kind::Volume, None, &mount.volume)?,
+        };
+        if let Some((resource, volume)) = resource
+            .as_ref()
+            .and_then(|row| row_spec::<Volume>(row).map(|volume| (row, volume)))
+            .filter(|(row, volume)| {
+                row.app.is_some() || volume.app.as_deref().is_none_or(|owner| owner == app)
+            })
+        {
+            if !volumes.iter().any(|v: &Volume| v.name == volume.name) {
+                bindings.insert(
+                    mount.volume.clone(),
+                    VolumeBindingReceipt {
+                        resource_app: resource.app.clone().unwrap_or_default(),
+                        volume: mount.volume.clone(),
+                        version: resource.version,
+                    },
+                );
+                volumes.push(volume);
+            }
+        }
+    }
+    Ok((volumes, bindings))
 }
 
 // ───────────────────────────── machine side ─────────────────────────────

@@ -8,7 +8,10 @@ use super::http::{self, ApiError, ApiResult, ConnInfo, ok, parse_body, query_map
 use crate::error::Error;
 use crate::raft::net::{CONDITIONAL_DELETE_HEADER, CONDITIONAL_DELETE_VERSION};
 use crate::raft::net::{GUARDED_SCALE_HEADER, GUARDED_SCALE_VERSION};
-use crate::raft::net::{MACHINE_IDLE_HEADER, MACHINE_IDLE_VERSION};
+use crate::raft::net::{
+    JOB_VOLUME_RECEIPTS_HEADER, JOB_VOLUME_RECEIPTS_VERSION, MACHINE_IDLE_HEADER,
+    MACHINE_IDLE_VERSION,
+};
 use crate::raft::net::{SCOPED_ROLE_HEADER, SCOPED_ROLE_VERSION};
 use crate::types::*;
 use axum::Router;
@@ -256,6 +259,12 @@ async fn view(
                 serde_json::Value::Bool(true),
             );
         }
+        if raft.job_volume_receipts_active() {
+            extra.insert(
+                crate::machine::volume_observer::JOB_RECEIPTS_VIEW_KEY.into(),
+                serde_json::Value::Bool(true),
+            );
+        }
         if (raft.worker_receipts_active()
             || raft.route_receipts_active()
             || raft.volume_receipts_active())
@@ -433,10 +442,20 @@ async fn raft(
         return Err(Error::unavailable("Raft peer lacks active volume receipts").into());
     }
     if raft.machine_idle_active()
-        && headers.get(MACHINE_IDLE_HEADER).and_then(|v| v.to_str().ok())
+        && headers
+            .get(MACHINE_IDLE_HEADER)
+            .and_then(|v| v.to_str().ok())
             != Some(MACHINE_IDLE_VERSION)
     {
         return Err(Error::unavailable("Raft peer lacks active machine idle episodes").into());
+    }
+    if raft.job_volume_receipts_active()
+        && headers
+            .get(JOB_VOLUME_RECEIPTS_HEADER)
+            .and_then(|v| v.to_str().ok())
+            != Some(JOB_VOLUME_RECEIPTS_VERSION)
+    {
+        return Err(Error::unavailable("Raft peer lacks active job volume receipts").into());
     }
     let out = raft.handle_rpc(from, body).await?;
     let mut r = Response::new(Body::from(out));
@@ -483,6 +502,10 @@ async fn raft(
     r.headers_mut().insert(
         MACHINE_IDLE_HEADER,
         HeaderValue::from_static(MACHINE_IDLE_VERSION),
+    );
+    r.headers_mut().insert(
+        JOB_VOLUME_RECEIPTS_HEADER,
+        HeaderValue::from_static(JOB_VOLUME_RECEIPTS_VERSION),
     );
     r.headers_mut().insert(
         CELL_DRAIN_HEADER,
@@ -571,6 +594,10 @@ async fn webhook_protocol(State(_ctx): State<ApiContext>) -> ApiResult {
     response.headers_mut().insert(
         MACHINE_IDLE_HEADER,
         HeaderValue::from_static(MACHINE_IDLE_VERSION),
+    );
+    response.headers_mut().insert(
+        JOB_VOLUME_RECEIPTS_HEADER,
+        HeaderValue::from_static(JOB_VOLUME_RECEIPTS_VERSION),
     );
     response.headers_mut().insert(
         VOLUME_RECEIPTS_HEADER,

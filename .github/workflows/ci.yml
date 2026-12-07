@@ -64,6 +64,7 @@ on:
           - review-event-deliveries
           - review-webhook-test-status
           - review-machine-idle
+          - review-job-volume-mounts
           - review-suspicion-authority
           - review-cell-events
           - review-worker-start-receipts
@@ -498,6 +499,10 @@ jobs:
   review-machine-idle:
     if: inputs.suite == 'review-machine-idle'
     uses: ./.github/workflows/review-machine-idle.yml
+
+  review-job-volume-mounts:
+    if: inputs.suite == 'review-job-volume-mounts'
+    uses: ./.github/workflows/review-job-volume-mounts.yml
 
   review-suspicion-authority:
     if: inputs.suite == 'review-suspicion-authority'

@@ -464,7 +464,20 @@ impl RaftHandle {
                 ))
             }
             Command::ActivateMachineIdle { membership_idx } if !self.machine_idle_active() => {
-                Some((*membership_idx, net::MACHINE_IDLE_HEADER, net::MACHINE_IDLE_VERSION))
+                Some((
+                    *membership_idx,
+                    net::MACHINE_IDLE_HEADER,
+                    net::MACHINE_IDLE_VERSION,
+                ))
+            }
+            Command::ActivateJobVolumeReceipts { membership_idx }
+                if !self.job_volume_receipts_active() =>
+            {
+                Some((
+                    *membership_idx,
+                    net::JOB_VOLUME_RECEIPTS_HEADER,
+                    net::JOB_VOLUME_RECEIPTS_VERSION,
+                ))
             }
             _ => None,
         };
@@ -1006,6 +1019,7 @@ impl RaftHandle {
                     self.route_receipts_active(),
                     self.volume_receipts_active(),
                     self.machine_idle_active(),
+                    self.job_volume_receipts_active(),
                     self.cell_drain_active(),
                     self.scoped_roles_active(),
                 )
@@ -1118,6 +1132,19 @@ impl RaftHandle {
     async fn require_machine_idle_peer(&self, addr: SocketAddr) -> Result<()> {
         self.require_protocol_peer(addr, net::MACHINE_IDLE_HEADER, net::MACHINE_IDLE_VERSION)
             .await
+    }
+
+    pub(crate) fn job_volume_receipts_active(&self) -> bool {
+        self.inner.store.job_volume_receipts_active()
+    }
+
+    async fn require_job_volume_receipts_peer(&self, addr: SocketAddr) -> Result<()> {
+        self.require_protocol_peer(
+            addr,
+            net::JOB_VOLUME_RECEIPTS_HEADER,
+            net::JOB_VOLUME_RECEIPTS_VERSION,
+        )
+        .await
     }
 
     async fn require_volume_receipts_peer(&self, addr: SocketAddr) -> Result<()> {
@@ -1286,6 +1313,7 @@ impl RaftHandle {
             || !self.route_receipts_active()
             || !self.volume_receipts_active()
             || !self.machine_idle_active()
+            || !self.job_volume_receipts_active()
             || !self.cell_drain_active()
             || !self.scoped_roles_active()
         {
@@ -1320,6 +1348,9 @@ impl RaftHandle {
         }
         if self.machine_idle_active() {
             self.require_machine_idle_peer(addr).await?;
+        }
+        if self.job_volume_receipts_active() {
+            self.require_job_volume_receipts_peer(addr).await?;
         }
         if self.cell_drain_active() {
             self.require_cell_drain_peer(addr).await?;
@@ -1367,6 +1398,7 @@ impl RaftHandle {
             || !self.route_receipts_active()
             || !self.volume_receipts_active()
             || !self.machine_idle_active()
+            || !self.job_volume_receipts_active()
             || !self.cell_drain_active()
             || !self.scoped_roles_active()
         {
@@ -1382,6 +1414,7 @@ impl RaftHandle {
             || self.route_receipts_active()
             || self.volume_receipts_active()
             || self.machine_idle_active()
+            || self.job_volume_receipts_active()
             || self.cell_drain_active()
             || self.scoped_roles_active()
         {
@@ -1417,6 +1450,9 @@ impl RaftHandle {
             }
             if self.machine_idle_active() {
                 self.require_machine_idle_peer(addr).await?;
+            }
+            if self.job_volume_receipts_active() {
+                self.require_job_volume_receipts_peer(addr).await?;
             }
             if self.cell_drain_active() {
                 self.require_cell_drain_peer(addr).await?;
@@ -1533,9 +1569,14 @@ impl RaftHandle {
                 }
                 Command::ActivateMachineIdle { .. }
                 | Command::Capacity {
-                    op: crate::state::CapacityCommand::ObserveIdle { .. }
+                    op:
+                        crate::state::CapacityCommand::ObserveIdle { .. }
                         | crate::state::CapacityCommand::ShrinkObserved { .. },
-                } => return Err(Error::forbidden("idle observations are internal to the leader")),
+                } => {
+                    return Err(Error::forbidden(
+                        "idle observations are internal to the leader",
+                    ));
+                }
                 Command::ActivateMachineSuspicion { .. }
                 | Command::ObserveMachineSuspicion { .. } => {
                     return Err(Error::forbidden(
@@ -1547,6 +1588,7 @@ impl RaftHandle {
                 | Command::ActivateRouteReceipts { .. }
                 | Command::RecordRouteReady { .. }
                 | Command::ActivateVolumeReceipts { .. }
+                | Command::ActivateJobVolumeReceipts { .. }
                 | Command::RecordVolumeReceipt { .. } => {
                     return Err(Error::forbidden(
                         "worker receipts require the original enrolled peer",
@@ -1636,6 +1678,7 @@ fn proposal_commands(command: &Command) -> Result<&[Command]> {
             | Command::ActivateRouteReceipts { .. }
             | Command::ActivateVolumeReceipts { .. }
             | Command::ActivateMachineIdle { .. }
+            | Command::ActivateJobVolumeReceipts { .. }
             | Command::ScalePodBounded { .. }
             | Command::DeleteResourceIfMatch { .. }
             | Command::WebhookProtocol {

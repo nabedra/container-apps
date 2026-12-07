@@ -64,9 +64,8 @@ impl IdleInputs {
 impl StateReader {
     pub(crate) fn idle_inputs(&self) -> Result<IdleInputs> {
         let conn = lock(&self.conn)?;
-        let mut episodes = conn.prepare_cached(
-            "SELECT machine, episode, since, emitted FROM machine_idle_episode",
-        )?;
+        let mut episodes = conn
+            .prepare_cached("SELECT machine, episode, since, emitted FROM machine_idle_episode")?;
         let mut window = BTreeMap::new();
         let mut rows = episodes.query([])?;
         while let Some(row) = rows.next()? {
@@ -84,9 +83,14 @@ impl StateReader {
         let mut policies =
             conn.prepare_cached("SELECT name, version, since FROM machine_idle_policy")?;
         let policies = policies
-            .query_map([], |row| Ok((row.get(0)?, (db::u(row.get(1)?), row.get(2)?))))?
+            .query_map([], |row| {
+                Ok((row.get(0)?, (db::u(row.get(1)?), row.get(2)?)))
+            })?
             .collect::<rusqlite::Result<_>>()?;
-        Ok(IdleInputs { episodes: window, policies })
+        Ok(IdleInputs {
+            episodes: window,
+            policies,
+        })
     }
 }
 
@@ -94,7 +98,9 @@ pub(super) fn active(c: &Connection) -> Result<bool> {
     match db::meta_get(c, FEATURE)? {
         0 => Ok(false),
         1 => Ok(true),
-        _ => Err(Error::unavailable("unsupported machine idle episode protocol")),
+        _ => Err(Error::unavailable(
+            "unsupported machine idle episode protocol",
+        )),
     }
 }
 
@@ -105,7 +111,9 @@ pub(super) fn validate_snapshot(c: &Connection) -> Result<()> {
         |r| r.get::<_, i64>(0),
     )?;
     if !matches!(version, 0 | 1) || version == 0 && active(c)? {
-        return Err(Error::unavailable("incompatible snapshot machine idle episode protocol"));
+        return Err(Error::unavailable(
+            "incompatible snapshot machine idle episode protocol",
+        ));
     }
     if version == 1
         && c.query_row(
@@ -144,7 +152,8 @@ pub(super) fn activate(ctx: &Ctx<'_>, membership_idx: LogIndex) -> Response {
 }
 
 pub(super) fn end(ctx: &Ctx<'_>, machine: MachineId) -> Result<()> {
-    ctx.c.prepare_cached("DELETE FROM machine_idle_episode WHERE machine = ?1")?
+    ctx.c
+        .prepare_cached("DELETE FROM machine_idle_episode WHERE machine = ?1")?
         .execute([machine.to_string()])?;
     Ok(())
 }
@@ -153,18 +162,25 @@ pub(super) fn after_release(ctx: &Ctx<'_>, machine: MachineId) -> Result<()> {
     if !active(ctx.c)? {
         return Ok(());
     }
-    ctx.c.prepare_cached(
-        "INSERT OR IGNORE INTO machine_idle_episode (machine, episode, since, emitted)
+    ctx.c
+        .prepare_cached(
+            "INSERT OR IGNORE INTO machine_idle_episode (machine, episode, since, emitted)
          SELECT id, ?2, ?3, 0 FROM machine m
          WHERE id = ?1 AND joined = 1 AND reachable = 1 AND state = 'active'
          AND NOT EXISTS (SELECT 1 FROM allocation WHERE machine = m.id)",
-    )?.execute(params![machine.to_string(), db::i(ctx.idx), ctx.at])?;
+        )?
+        .execute(params![machine.to_string(), db::i(ctx.idx), ctx.at])?;
     Ok(())
 }
 
-pub(super) fn eligibility_changed(ctx: &Ctx<'_>, before: &MachineRecord, after: &MachineRecord) -> Result<()> {
-    let eligible = |record: &MachineRecord| record.joined
-        && record.reachable && record.state == OperationalState::Active;
+pub(super) fn eligibility_changed(
+    ctx: &Ctx<'_>,
+    before: &MachineRecord,
+    after: &MachineRecord,
+) -> Result<()> {
+    let eligible = |record: &MachineRecord| {
+        record.joined && record.reachable && record.state == OperationalState::Active
+    };
     match (eligible(before), eligible(after)) {
         (false, true) => after_release(ctx, after.id),
         (true, false) => end(ctx, after.id),
@@ -187,7 +203,8 @@ pub(super) fn sync_policy(ctx: &Ctx<'_>, name: &str) -> Result<()> {
 }
 
 pub(super) fn delete_policy(ctx: &Ctx<'_>, name: &str) -> Result<()> {
-    ctx.c.execute("DELETE FROM machine_idle_policy WHERE name = ?1", [name])?;
+    ctx.c
+        .execute("DELETE FROM machine_idle_policy WHERE name = ?1", [name])?;
     Ok(())
 }
 
@@ -197,7 +214,10 @@ pub(super) fn candidate(
     group: &MachineAutoscaling,
     machine: &MachineRecord,
 ) -> Result<bool> {
-    if group.paused || !machine.eligible() || group.cell.is_some() && group.cell != machine.info.cell {
+    if group.paused
+        || !machine.eligible()
+        || group.cell.is_some() && group.cell != machine.info.cell
+    {
         return Ok(false);
     }
     let witness = ctx.c.query_row(
@@ -217,8 +237,12 @@ pub(super) fn observe(ctx: &Ctx<'_>, observation: &IdleObservation) -> Response 
         return Ok(Outcome::Ignored);
     }
     let Some((group, _)) = db::get_typed::<MachineAutoscaling>(
-        ctx.c, Kind::Autoscaling, "", &observation.autoscaling,
-    )? else {
+        ctx.c,
+        Kind::Autoscaling,
+        "",
+        &observation.autoscaling,
+    )?
+    else {
         return Ok(Outcome::Ignored);
     };
     let Some(machine) = db::get_machine(ctx.c, observation.machine)? else {
@@ -235,10 +259,13 @@ pub(super) fn observe(ctx: &Ctx<'_>, observation: &IdleObservation) -> Response 
     )? == 0 {
         return Ok(Outcome::Ignored);
     }
-    ctx.event(event_type::MACHINE_IDLE, serde_json::json!({
-        "machine": machine.id.to_string(),
-        "autoscaling": observation.autoscaling,
-    }))?;
+    ctx.event(
+        event_type::MACHINE_IDLE,
+        serde_json::json!({
+            "machine": machine.id.to_string(),
+            "autoscaling": observation.autoscaling,
+        }),
+    )?;
     Ok(Outcome::Done)
 }
 
@@ -246,7 +273,9 @@ pub(crate) struct ActivationTask;
 
 #[async_trait::async_trait]
 impl LeaderTask for ActivationTask {
-    fn name(&self) -> &'static str { "machine-idle-activation" }
+    fn name(&self) -> &'static str {
+        "machine-idle-activation"
+    }
 
     fn interval(&self, _cfg: &crate::NodeConfig) -> Duration {
         Duration::from_secs(3)
@@ -259,9 +288,14 @@ impl LeaderTask for ActivationTask {
         let Some(membership_idx) = ctx.raft.membership_index() else {
             return Ok(());
         };
-        match ctx.propose(Command::ActivateMachineIdle { membership_idx }).await {
+        match ctx
+            .propose(Command::ActivateMachineIdle { membership_idx })
+            .await
+        {
             Ok(Ok(_)) => Ok(()),
-            Ok(Err(e)) | Err(e) if matches!(e.code, ErrorCode::Conflict | ErrorCode::Unavailable) => {
+            Ok(Err(e)) | Err(e)
+                if matches!(e.code, ErrorCode::Conflict | ErrorCode::Unavailable) =>
+            {
                 tracing::debug!(error = %e, "machine idle activation deferred");
                 Ok(())
             }

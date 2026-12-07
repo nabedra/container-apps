@@ -20,6 +20,7 @@ mod cells;
 mod db;
 mod dispatch;
 pub(crate) mod idle_episodes;
+pub(crate) mod job_mounts;
 mod jobs;
 pub(crate) mod lifecycle;
 mod machines;
@@ -32,10 +33,10 @@ pub(crate) mod worker_receipts;
 
 pub use blueprint::{PlanChange, plan_blueprint};
 pub use capacity::{CapacityCommand, CapacityRequestRow};
-pub use idle_episodes::IdleObservation;
-pub(crate) use read::CellView;
 pub use dispatch::DispatchWake;
 use dispatch::{DispatchChanges, DispatchWatches};
+pub use idle_episodes::IdleObservation;
+pub(crate) use read::CellView;
 pub use read::DeadLetterRow;
 
 use crate::Result;
@@ -127,8 +128,8 @@ fn open_conn(path: &Path) -> Result<rusqlite::Connection> {
 pub struct StateStore {
     pub(crate) conn: Arc<Mutex<rusqlite::Connection>>,
     applied: Arc<watch::Sender<LogIndex>>,
-    /// A second connection for readers, so WAL readers never wait on the writer.
     dispatch: Arc<DispatchWatches>,
+    /// A second connection for readers, so WAL readers never wait on the writer.
     read_conn: Arc<Mutex<rusqlite::Connection>>,
     /// Peer membership checks must not queue behind building member views or snapshots.
     membership_conn: Arc<Mutex<rusqlite::Connection>>,
@@ -142,6 +143,7 @@ pub struct StateStore {
     route_receipts: Arc<AtomicBool>,
     volume_receipts: Arc<AtomicBool>,
     machine_idle: Arc<AtomicBool>,
+    job_volume_receipts: Arc<AtomicBool>,
     cell_drain: Arc<AtomicBool>,
     scoped_roles: Arc<AtomicBool>,
     pagination_epoch: Arc<AtomicI64>,
@@ -163,6 +165,7 @@ impl StateStore {
         let route_receipts = route_receipts::active(&conn)?;
         let volume_receipts = volume_receipts::active(&conn)?;
         let machine_idle = idle_episodes::active(&conn)?;
+        let job_volume_receipts = job_mounts::active(&conn)?;
         let cell_drain = cells::active(&conn)?;
         let scoped_roles = db::scoped_roles_active(&conn)?;
         let pagination_epoch = db::meta_get(&conn, "admin_pagination_epoch")?;
@@ -172,10 +175,10 @@ impl StateStore {
         Ok(StateStore {
             conn: Arc::new(Mutex::new(conn)),
             applied: Arc::new(tx),
+            dispatch: Arc::new(DispatchWatches::default()),
             read_conn: Arc::new(Mutex::new(read_conn)),
             membership_conn: Arc::new(Mutex::new(membership_conn)),
             webhook_protocol: Arc::new(AtomicBool::new(webhook_protocol)),
-            dispatch: Arc::new(DispatchWatches::default()),
             cron_replay: Arc::new(AtomicBool::new(cron_replay)),
             guarded_scale: Arc::new(AtomicBool::new(guarded_scale)),
             conditional_delete: Arc::new(AtomicBool::new(conditional_delete)),
@@ -185,6 +188,7 @@ impl StateStore {
             route_receipts: Arc::new(AtomicBool::new(route_receipts)),
             volume_receipts: Arc::new(AtomicBool::new(volume_receipts)),
             machine_idle: Arc::new(AtomicBool::new(machine_idle)),
+            job_volume_receipts: Arc::new(AtomicBool::new(job_volume_receipts)),
             cell_drain: Arc::new(AtomicBool::new(cell_drain)),
             scoped_roles: Arc::new(AtomicBool::new(scoped_roles)),
             pagination_epoch: Arc::new(AtomicI64::new(pagination_epoch)),
@@ -215,19 +219,19 @@ impl StateStore {
     ) -> Result<Vec<Response>> {
         let mut out = Vec::with_capacity(entries.len());
         let mut result = Ok(());
+        let mut changes = DispatchChanges::default();
         {
             let mut conn = lock(&self.conn)?;
             for (idx, term, membership_idx, entry) in entries {
                 match apply_one(&mut conn, idx, term, membership_idx, Some(entry), &[]) {
-        let mut changes = DispatchChanges::default();
                     Ok(r) => {
+                        if let Some(response) = &r {
+                            changes.include(&entry.command, response);
+                        }
                         if !self.scoped_roles_active()
                             && matches!(
                                 &entry.command,
                                 Command::PutToken {
-                        if let Some(response) = &r {
-                            changes.include(&entry.command, response);
-                        }
                                     scoped_role: Some(_),
                                     ..
                                 }
@@ -247,11 +251,11 @@ impl StateStore {
             }
         }
         self.publish()?;
+        self.dispatch.notify(changes);
         result.map(|_| out)
     }
 
     /// For the Raft state machine: applies `entry` (None for a blank or membership entry) and
-        self.dispatch.notify(changes);
     /// writes `meta` (for example `last_applied`, `membership`) into `raft_meta` in the same
     /// transaction as `applied.log_idx`, then publishes. Returns the entry's response.
     pub fn apply_raft_entry(
@@ -265,15 +269,15 @@ impl StateStore {
             apply_one(&mut conn, log_idx, 0, None, entry, meta)?
         };
         self.publish()?;
-        Ok(r)
-    }
-
-    /// Records the Raft voter set (machine ids) and OpenRaft's membership blob at `log_idx`.
         if let (Some(entry), Some(response)) = (entry, &r) {
             let mut changes = DispatchChanges::default();
             changes.include(&entry.command, response);
             self.dispatch.notify(changes);
         }
+        Ok(r)
+    }
+
+    /// Records the Raft voter set (machine ids) and OpenRaft's membership blob at `log_idx`.
     /// The capacity rule reads the voters (a voter is never a scale-down candidate).
     pub fn record_membership(
         &self,
@@ -333,6 +337,10 @@ impl StateStore {
                 self.machine_idle
                     .store(idle_episodes::active(&conn)?, Ordering::Release);
             }
+            if !self.job_volume_receipts_active() {
+                self.job_volume_receipts
+                    .store(job_mounts::active(&conn)?, Ordering::Release);
+            }
             if !self.cell_drain_active() {
                 self.cell_drain
                     .store(cells::active(&conn)?, Ordering::Release);
@@ -377,6 +385,10 @@ impl StateStore {
 
     pub(crate) fn machine_idle_active(&self) -> bool {
         self.machine_idle.load(Ordering::Acquire)
+    }
+
+    pub(crate) fn job_volume_receipts_active(&self) -> bool {
+        self.job_volume_receipts.load(Ordering::Acquire)
     }
 
     pub(crate) fn cell_drain_active(&self) -> bool {
@@ -442,6 +454,7 @@ impl StateStore {
             conn: self.read_conn.clone(),
             membership_conn: self.membership_conn.clone(),
             applied: self.applied.subscribe(),
+            dispatch: self.dispatch.clone(),
         }
     }
 }
@@ -454,7 +467,6 @@ fn apply_one(
     entry: Option<&Entry>,
     meta: &[(&str, Vec<u8>)],
 ) -> Result<Option<Response>> {
-            dispatch: self.dispatch.clone(),
     let tx = conn.transaction()?;
     if log_idx <= read_applied(&tx)? && log_idx != 0 {
         return Ok(None);
@@ -564,6 +576,7 @@ fn copy_from_snap(conn: &mut rusqlite::Connection) -> Result<()> {
     route_receipts::validate_snapshot(&tx)?;
     volume_receipts::validate_snapshot(&tx)?;
     idle_episodes::validate_snapshot(&tx)?;
+    job_mounts::validate_snapshot(&tx)?;
     cells::validate_snapshot(&tx)?;
     let scoped_roles = tx.query_row(
         "SELECT COALESCE((SELECT value FROM snap.state_meta WHERE key = ?1), 0)",
@@ -638,6 +651,7 @@ pub struct StateReader {
     pub(crate) conn: Arc<Mutex<rusqlite::Connection>>,
     membership_conn: Arc<Mutex<rusqlite::Connection>>,
     applied: watch::Receiver<LogIndex>,
+    dispatch: Arc<DispatchWatches>,
 }
 
 /// One keyset page of inputs for the leader's ordered cron sweep.
@@ -651,7 +665,6 @@ pub struct CronSweepPage {
 #[derive(Clone, Debug)]
 pub struct CronSweepItem {
     pub key: CronSweepKey,
-    dispatch: Arc<DispatchWatches>,
     pub cron: Cron,
     pub fence: CronFence,
     pub eligible: bool,
@@ -730,6 +743,10 @@ impl StateReader {
     pub fn changes(&self) -> watch::Receiver<LogIndex> {
         self.applied.clone()
     }
+
+    pub(crate) fn dispatch_changes(&self, wake: DispatchWake) -> watch::Receiver<()> {
+        self.dispatch.subscribe(wake)
+    }
 }
 
 /// A consistent copy of the state the leader-side cores decide on. Plain data; built by
@@ -750,10 +767,6 @@ pub struct ClusterSnapshot {
     pub connections: Vec<Connection>,
     pub routes: Vec<(String, Route)>,
     pub jobs: Vec<(String, Job)>,
-
-    pub(crate) fn dispatch_changes(&self, wake: DispatchWake) -> watch::Receiver<()> {
-        self.dispatch.subscribe(wake)
-    }
     pub crons: Vec<(String, Cron)>,
     pub cron_state: Vec<CronRow>,
     /// Job runs not in a terminal state, with their latest attempt.

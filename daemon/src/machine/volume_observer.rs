@@ -8,6 +8,7 @@ use rusqlite::{Connection, params};
 use std::collections::{BTreeMap, BTreeSet};
 
 pub(super) const LABEL: &str = "nca.volume_refs";
+pub(crate) const JOB_RECEIPTS_VIEW_KEY: &str = "job_volume_receipts_v1";
 const OUTBOX_LIMIT: usize = 16_384;
 
 fn enabled(view: &View) -> bool {
@@ -21,7 +22,14 @@ pub(super) fn bindings(
     view: &View,
     alloc: &ViewAllocation,
 ) -> BTreeMap<String, VolumeBindingReceipt> {
-    if !enabled(view) || alloc.job.is_some() {
+    if !enabled(view)
+        || alloc.job.is_some()
+            && view
+                .extra
+                .get(JOB_RECEIPTS_VIEW_KEY)
+                .and_then(serde_json::Value::as_bool)
+                != Some(true)
+    {
         return BTreeMap::new();
     }
     let record = &alloc.record;

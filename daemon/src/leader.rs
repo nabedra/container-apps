@@ -186,6 +186,7 @@ pub fn leader_tasks(cfg: &crate::NodeConfig) -> Vec<Box<dyn LeaderTask>> {
     tasks.push(Box::new(crate::state::route_receipts::ActivationTask));
     tasks.push(Box::new(crate::state::volume_receipts::ActivationTask));
     tasks.push(Box::new(crate::state::idle_episodes::ActivationTask));
+    tasks.push(Box::new(crate::state::job_mounts::ActivationTask));
     tasks
 }
 
@@ -273,17 +274,17 @@ async fn run_term(ctx: LeaderContext) {
 
 async fn run_task(ctx: LeaderContext, mut task: Box<dyn LeaderTask>) {
     let name = task.name();
-    if let Err(e) = task.start_term(&ctx).await {
     let mut changes = task
         .wake_on_commit()
         .map(|wake| ctx.state.dispatch_changes(wake));
+    if let Err(e) = task.start_term(&ctx).await {
         tracing::warn!(task = name, term = ctx.term, "start_term failed: {e}");
     }
     let period = task.interval(&ctx.cfg).max(Duration::from_millis(10));
     let mut timer = tokio::time::interval(period);
     timer.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
-    loop {
     let mut eligible = tokio::time::Instant::now();
+    loop {
         if let Some(changes) = &mut changes {
             tokio::select! {
                 _ = timer.tick() => {}
@@ -298,7 +299,6 @@ async fn run_task(ctx: LeaderContext, mut task: Box<dyn LeaderTask>) {
         if let Err(e) = task.tick(&ctx).await {
             tracing::warn!(task = name, term = ctx.term, "leader task pass failed: {e}");
         }
-    }
         eligible = tokio::time::Instant::now() + COMMITTED_WAKE_SPACING;
     }
 }
@@ -310,4 +310,5 @@ async fn committed_wake(
     tokio::time::sleep_until(eligible).await;
     if changes.changed().await.is_err() {
         std::future::pending::<()>().await;
+    }
 }
