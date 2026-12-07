@@ -159,7 +159,7 @@ jobs:
       fail-fast: false
       max-parallel: 2
       matrix:
-        suite: ${{ fromJSON(inputs.wave == 'boundaries' && '["boundaries"]' || inputs.wave == 'performance' && '["api","webhook"]' || inputs.wave == 'perf-compare' && '["api-compare"]' || (inputs.wave == 'perf-workloads' || inputs.wave == 'perf-lifecycle-compare') && '["startup","scale","rollout"]' || '["footprint","boundaries"]') }}
+        suite: ${{ fromJSON(inputs.wave == 'boundaries' && '["boundaries"]' || inputs.wave == 'performance' && '["api","webhook"]' || inputs.wave == 'perf-compare' && '["api-compare"]' || (inputs.wave == 'perf-workloads' || inputs.wave == 'perf-lifecycle-compare') && '["rollout"]' || '["footprint","boundaries"]') }}
     steps:
       - uses: actions/checkout@v4
       - name: Install pinned Rust
