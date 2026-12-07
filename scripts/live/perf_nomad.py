@@ -78,10 +78,10 @@ class Fleet:
     def submit(self, name, image, command, replicas=1, on=None, batch=False):
         task = {"Name": "measured", "Driver": "docker", "Config": {"image": image,
                 "command": command[0], "args": command[1:], "force_pull": False,
-                "labels": {JOB_LABEL: name}},
+                # The driver schema wraps label maps in a list for JSON registrations.
+                "labels": [{JOB_LABEL: name}]},
                 "Resources": {"CPU": 50, "MemoryMB": 32}}
-        group = {"Name": "measured", "Count": replicas, "Tasks": [task],
-                 "Networks": [{"Mode": "bridge"}]}
+        group = {"Name": "measured", "Count": replicas, "Tasks": [task]}
         if on is not None:
             group["Constraints"] = [{"LTarget": "${node.unique.name}", "RTarget": on, "Operand": "="}]
         if batch:
@@ -116,7 +116,8 @@ class Fleet:
     def task_diagnostics(self, name):
         tasks = self.tasks(name)
         kinds = ("cni", "network", "docker", "permission denied", "constraint", "insufficient",
-                 "mount", "image", "privilege", "capability", "not found", "address")
+                 "mount", "image", "privilege", "capability", "not found", "address", "label",
+                 "invalid value", "list of map")
         counts = Counter(task["ClientStatus"] for task in tasks)
         print(f"Nomad job={name} allocations={len(tasks)} "
               f"status_counts={dict(counts)}",
