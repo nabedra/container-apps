@@ -401,12 +401,19 @@ step9() {
 step_sdk_review() {
 	fetch_ca || { DETAIL="could not obtain the cluster CA"; return 1; }
 	local status
+	local -a cases=(tests.test_sdk_end_to_end tests.review_live)
+	if [ "${SDK_REVIEW_SCOPE:-}" = features ]; then
+		cases=(
+			tests.review_live.LiveReview.test_PYCOR_012_cell_drain_relocates_eligible_pods_and_allows_explicit_recovery
+			tests.review_live.LiveReview.test_PYCOR_012_registry_test_authenticates_without_returning_registry_credentials
+		)
+	fi
 	(cd "$ROOT/sdk/python" &&
 		NCA_ENDPOINTS="https://$(ip_of m1):7400,https://$(ip_of m2):7400,https://$(ip_of m3):7400" \
 			NCA_TOKEN="$ADMIN_TOKEN" NCA_CA="$WORK/ca.pem" \
 			NCA_ROUTE_HOSTS="$(ip_of m1),$(ip_of m2)" NCA_REVIEW_PREFIX="$LIVE_PREFIX" \
 			SDK_REVIEW_REPORT="$WORK/evidence.jsonl" env -u PYTHONPATH \
-			timeout 1500 "${SDK_PYTHON:-python3}" -m unittest -v tests.test_sdk_end_to_end tests.review_live
+			timeout 1500 "${SDK_PYTHON:-python3}" -m unittest -v "${cases[@]}"
 	) >>"$LOG" 2>&1
 	status=$?
 	DETAIL="installed SDK end-to-end and rubric scenarios (see redacted log)"

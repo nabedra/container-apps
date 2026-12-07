@@ -388,6 +388,9 @@ class LiveReview(unittest.TestCase):
     def test_PYCOR_012_cell_drain_relocates_eligible_pods_and_allows_explicit_recovery(self):
         cell_name = "review-drain"
         app_name = "review-cell-workloads"
+        # Other live checks can exercise blueprint pruning and rollback before this case.
+        # Establish the expected named cells without replacing unrelated test resources.
+        self.cluster.apply(nca.Blueprint(cells=[nca.Cell(cell_name), nca.Cell("review-outside")]))
         cell = self.cluster.cells.get(cell_name)
         (target,) = list(cell.machines.list())
         others = [machine for machine in self.cluster.machines.list() if machine.id != target.id]
@@ -493,6 +496,13 @@ class LiveReview(unittest.TestCase):
                 registry_auth = nca.Credentials(username="review", password=nca.Secret(name))
                 self.cluster.registries.create(nca.Registry(name, f"https://{address}", auth=registry_auth))
                 self.addCleanup(self.cluster.registries.delete, name)
+                reader = self.cluster.tokens.create("read")
+                self.addCleanup(self.cluster.tokens.revoke, reader.id)
+                before_denied = len(requests)
+                with nca.Cluster.connect([ENDPOINTS[0]], nca.Credentials.from_token(reader.token, ca=CA)) as read_client:
+                    with self.assertRaises(nca.ForbiddenError):
+                        read_client.registries.test(name)
+                self.assertEqual(len(requests), before_denied)
                 # The certificate trust is installed only on machine 1, which also verifies
                 # that the SDK is testing the selected daemon rather than a generic stub.
                 with self.connect([ENDPOINTS[0]]) as registry_client:
@@ -514,7 +524,7 @@ class LiveReview(unittest.TestCase):
                             registry_client.registries.test(name)
                         self.assertEqual(other_requests, [])
                 emit("PYCOR-012", operation="registries.test", https_basic_auth=True,
-                     accepted=True, rejected_rotated_password=True, supplied_secret_visible=False,
+                     accepted=True, rejected_rotated_password=True, read_role_denied=True, supplied_secret_visible=False,
                      redirect_followed=False, delegated_authority_contacted=False)
 
     def test_PYEDGE_005_stale_revision_conflicts(self):

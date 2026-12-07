@@ -11,7 +11,7 @@ on:
       mode:
         description: SDK checks to run
         type: choice
-        options: [full, wire, distribution, platform, live, faults]
+        options: [full, wire, distribution, platform, live, features, faults]
         default: full
 
 permissions:
@@ -19,6 +19,7 @@ permissions:
 
 jobs:
   wire:
+    if: inputs.mode != 'features'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -79,7 +80,7 @@ jobs:
           if-no-files-found: error
 
   installed:
-    if: inputs.mode != 'live'
+    if: inputs.mode != 'live' && inputs.mode != 'features'
     needs: build
     runs-on: ${{ matrix.os }}
     timeout-minutes: 15
@@ -132,7 +133,7 @@ jobs:
             ${{ runner.temp }}/sdk-installed.jsonl
 
   older-python:
-    if: inputs.mode != 'platform' && inputs.mode != 'live'
+    if: inputs.mode != 'platform' && inputs.mode != 'live' && inputs.mode != 'features'
     needs: build
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -157,7 +158,7 @@ jobs:
           path: ${{ runner.temp }}/sdk-older-python.log
 
   typing:
-    if: inputs.mode != 'platform'
+    if: inputs.mode != 'platform' && inputs.mode != 'features'
     needs: build
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -214,7 +215,7 @@ jobs:
           path: ${{ runner.temp }}/sdk-typing.log
 
   live-binary:
-    if: inputs.mode == 'full' || inputs.mode == 'live'
+    if: inputs.mode == 'full' || inputs.mode == 'live' || inputs.mode == 'features'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -227,6 +228,7 @@ jobs:
         with:
           workspaces: daemon
       - name: Verify the cell drain compatibility boundary
+        if: inputs.mode != 'features'
         working-directory: daemon
         run: cargo test --release --locked -j 2 --features integration-faults --test sdk_cell_drain -- --nocapture
       - name: Compile the real daemon
@@ -245,7 +247,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        python: ${{ fromJSON(inputs.mode == 'live' && '["3.11"]' || '["3.11","3.12","3.13","3.14"]') }}
+        python: ${{ fromJSON((inputs.mode == 'live' || inputs.mode == 'features') && '["3.11"]' || '["3.11","3.12","3.13","3.14"]') }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -270,10 +272,11 @@ jobs:
             "$RUNNER_TEMP"/sdk-review/sdk-dist/*.whl
           "$RUNNER_TEMP/sdk-live-venv/bin/python" -m pip check
           "$RUNNER_TEMP/sdk-live-venv/bin/python" -m pip list
-      - name: Run T8 and focused checks on three voters
+      - name: Run the installed SDK checks on three voters
         env:
           NCA_BIN: ${{ runner.temp }}/sdk-daemon/nca
           SDK_PYTHON: ${{ runner.temp }}/sdk-live-venv/bin/python
+          SDK_REVIEW_SCOPE: ${{ inputs.mode }}
           LIVE_MEMORY: 2g
           LIVE_CPUS: '2'
         run: |
