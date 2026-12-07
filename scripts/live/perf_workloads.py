@@ -211,6 +211,8 @@ def scale(driver):
             print(f"PERF-012 run={run} sent_ns={before_ns} answer_ns={answer_ns} "
                   f"fiftieth_ready_s={elapsed:.6f}", flush=True)
         driver.scale(name, 1)
+    wait_for(lambda: ready(driver, name, 1) and len(driver.runtime(name)) == 1,
+             "last scale returned to one Ready replica")
     driver.delete(name)
     median = pct(results, .50)
     print(f"PERF-012 n={len(results)} median_s={median:.6f} min_s={min(results):.6f} max_s={max(results):.6f}")

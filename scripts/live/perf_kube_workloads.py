@@ -8,6 +8,7 @@ import ssl
 import sys
 import threading
 import time
+from decimal import Decimal
 from pathlib import Path
 from typing import NamedTuple
 
@@ -133,6 +134,42 @@ def healthy(kube, name, count):
         return rows
 
 
+def quantity(value):
+    factors = {
+        "Ki": 2 ** 10, "Mi": 2 ** 20, "Gi": 2 ** 30, "Ti": 2 ** 40,
+        "Pi": 2 ** 50, "Ei": 2 ** 60, "n": Decimal("1e-9"), "u": Decimal("1e-6"),
+        "m": Decimal("1e-3"), "k": 10 ** 3, "M": 10 ** 6, "G": 10 ** 9,
+        "T": 10 ** 12, "P": 10 ** 15, "E": 10 ** 18,
+    }
+    value = str(value)
+    for suffix, factor in factors.items():
+        if value.endswith(suffix):
+            return Decimal(value[:-len(suffix)]) * factor
+    return Decimal(value)
+
+
+def scale_capacity(kube):
+    nodes = kube.request("GET", "/api/v1/nodes")["items"]
+    assert len(nodes) == 3
+    pods = kube.request("GET", "/api/v1/pods")["items"]
+    for node in nodes:
+        name = node["metadata"]["name"]
+        alloc = node["status"]["allocatable"]
+        assert any(c["type"] == "Ready" and c["status"] == "True"
+                   for c in node["status"]["conditions"])
+        running = [p["spec"] for p in pods if p["spec"].get("nodeName") == name
+                   and p["status"].get("phase") not in ("Succeeded", "Failed")]
+        for resource, machine_limit, requested in (
+            ("cpu", 4, Decimal("0.050")), ("memory", 4 * (2 ** 30), 32 * (2 ** 20)),
+        ):
+            # Counting all init-container requests is conservative for available capacity.
+            used = sum(quantity(c.get("resources", {}).get("requests", {}).get(resource, 0))
+                       for p in running for c in p["containers"] + p.get("initContainers", []))
+            used += sum(quantity(p.get("overhead", {}).get(resource, 0)) for p in running)
+            free = min(quantity(alloc[resource]), machine_limit) - used
+            assert free >= 25 * requested, (name, resource, free)
+
+
 def rollout_or_scale(kube, images, rollout=False):
     name = "perf-rollout" if rollout else "perf-scale"
     initial = 6 if rollout else 1
@@ -141,6 +178,8 @@ def rollout_or_scale(kube, images, rollout=False):
     record = "PERF-014" if rollout else "PERF-012"
     for repetition in range(8):
         previous = wait_for(lambda: healthy(kube, name, initial), f"{initial} Ready before mutation")
+        if not rollout:
+            scale_capacity(kube)
         excluded = {p["metadata"]["uid"] for p in previous}
         image = images[(repetition + 1) % 2] if rollout else images[0]
         change = {"template": {"spec": {"containers": [{"name": "web", "image": image,
@@ -163,6 +202,8 @@ def rollout_or_scale(kube, images, rollout=False):
             print(f"{record} product=k3s run={repetition} elapsed_s={elapsed:.6f}", flush=True)
         if not rollout:
             kube.request("PATCH", DEPLOYMENTS + "/" + name, {"spec": {"replicas": 1}})
+    if not rollout:
+        wait_for(lambda: healthy(kube, name, 1), "last scale returned to one Ready pod")
     kube.delete(name)
     summary(record, samples)
 

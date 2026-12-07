@@ -358,7 +358,7 @@ elif [[ $MODE == startup || $MODE == scale || $MODE == rollout ]]; then
     for machine in "${MACHINES[@]}"; do
         pulls=$(wc -l <"$WORK/$machine-pulls.log")
         printf 'PERF workload=%s machine=%s image_pulls=%s\n' "$MODE" "$machine" "$pulls"
-        if [[ $pulls != 0 && $MODE == startup ]]; then workload_result=1; fi
+        if [[ $pulls != 0 && ( $MODE == startup || $MODE == scale ) ]]; then workload_result=1; fi
     done
     if [[ $MODE == scale && -n ${PERF_ARTIFACTS:-} ]]; then
         for machine in "${MACHINES[@]}"; do
