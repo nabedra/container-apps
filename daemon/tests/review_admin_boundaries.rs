@@ -258,7 +258,9 @@ async fn edge_011_resource_names_and_ordinal_limits() {
         .unwrap();
     let pod = format!("/v1/apps/{bound}/pods/{name}");
     let before = admin.get(&pod).await.unwrap();
-    let result = admin.post(&format!("{pod}:scale"), json!({"replicas": 11})).await;
+    let result = admin
+        .post(&format!("{pod}:scale"), json!({"replicas": 11}))
+        .await;
     assert_eq!(code(&result), Some(ErrorCode::Invalid));
     assert_eq!(admin.get(&pod).await.unwrap(), before);
 
@@ -266,8 +268,14 @@ async fn edge_011_resource_names_and_ordinal_limits() {
     for (kind, item) in [
         ("apps", json!({"name": "twice"})),
         ("cells", json!({"name": "twice"})),
-        ("registries", json!({"name": "twice", "url": "https://registry.test"})),
-        ("webhooks", json!({"name": "twice", "url": "http://localhost:9000"})),
+        (
+            "registries",
+            json!({"name": "twice", "url": "https://registry.test"}),
+        ),
+        (
+            "webhooks",
+            json!({"name": "twice", "url": "http://localhost:9000"}),
+        ),
         ("volumes", json!({"name": "twice", "app": "names"})),
     ] {
         let mut duplicate = json!({});
@@ -347,13 +355,12 @@ async fn edge_014_request_and_environment_byte_boundaries() {
 
     let exact = "a".repeat(131_072 - "VALUE".len() - 2);
     let too_large = format!("{exact}a");
-    let pod = |value: &str| {
-        json!({"name": "entry", "image": "test/web:1", "replicas": 0, "env": {"VALUE": value}})
-    };
-    let application = |value: &str| {
-        json!({"apps": [{"name": "env-size", "pods": [pod(value)]}]})
-    };
-    admin.put("/v1/blueprint", application(&exact)).await.unwrap();
+    let pod = |value: &str| json!({"name": "entry", "image": "test/web:1", "replicas": 0, "env": {"VALUE": value}});
+    let application = |value: &str| json!({"apps": [{"name": "env-size", "pods": [pod(value)]}]});
+    admin
+        .put("/v1/blueprint", application(&exact))
+        .await
+        .unwrap();
     let before = admin.get("/v1/blueprint").await.unwrap();
     let events = admin.events(0, &[]).await.unwrap();
     let result = admin.put("/v1/blueprint", application(&too_large)).await;

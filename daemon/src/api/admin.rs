@@ -741,15 +741,12 @@ fn validate_spec(
             p.stopped = false;
             Ok(())
         }),
-        Kind::Registry => typed!(
-            Registry,
-            |r: &mut Registry| -> crate::Result<()> {
-                if r.url.trim().is_empty() {
-                    return Err(Error::invalid("registry url is required"));
-                }
-                Ok(())
+        Kind::Registry => typed!(Registry, |r: &mut Registry| -> crate::Result<()> {
+            if r.url.trim().is_empty() {
+                return Err(Error::invalid("registry url is required"));
             }
-        ),
+            Ok(())
+        }),
         Kind::Route => typed!(Route, |r: &mut Route| -> crate::Result<()> {
             r.app = None;
             if r.domain.is_empty() || r.target.is_empty() {
@@ -781,10 +778,9 @@ fn validate_spec(
             }
             Ok(())
         }),
-        Kind::Webhook => typed!(
-            Webhook,
-            |w: &mut Webhook| -> crate::Result<()> { check_webhook(w) }
-        ),
+        Kind::Webhook => typed!(Webhook, |w: &mut Webhook| -> crate::Result<()> {
+            check_webhook(w)
+        }),
         Kind::Autoscaling => typed!(MachineAutoscaling, none),
         Kind::Role => typed!(AuthRoleSpec, none),
         Kind::Connection => {
@@ -1115,8 +1111,8 @@ async fn blueprint_put(State(ctx): State<ApiContext>, r: Req) -> ApiResult {
 /// Every resource of a blueprint, keyed `(kind, app, name)`, in its stored form.
 fn flatten(bp: &Blueprint) -> crate::Result<BTreeMap<(Kind, String, String), Value>> {
     let mut m = BTreeMap::new();
-    let mut put = |k: Kind, app: &str, name: String, v: Value| {
-        match m.entry((k, app.to_string(), name)) {
+    let mut put =
+        |k: Kind, app: &str, name: String, v: Value| match m.entry((k, app.to_string(), name)) {
             std::collections::btree_map::Entry::Vacant(slot) => {
                 slot.insert(v);
                 Ok(())
@@ -1126,8 +1122,7 @@ fn flatten(bp: &Blueprint) -> crate::Result<BTreeMap<(Kind, String, String), Val
                 k.as_str(),
                 slot.key().2
             ))),
-        }
-    };
+        };
     let val = |x: &dyn erased::Ser| x.value();
     for c in &bp.cells {
         put(Kind::Cell, "", c.name.clone(), val(c))?;

@@ -60,7 +60,8 @@ def read_evidence(path):
         raise ValueError(f"{path}: unknown verdict {verdict!r}")
     if (verdict == "PASS") != (fields["Outstanding"] == "none"):
         raise ValueError(f"{path}: only PASS may have no outstanding criteria")
-    if verdict == "PASS" and not re.search(r"\[[^]]+\]\([^)]+\)", fields["Verification"]):
+    results = f"{fields['Verification']} {fields['Performance']}"
+    if verdict == "PASS" and not re.search(r"\[[^]]+\]\([^)]+\)", results):
         raise ValueError(f"{path}: PASS requires a link to verification evidence")
     anchor = "#code-and-performance-review"
     return verdict, f"[Code and performance review]({relative}{anchor})", True

@@ -15,6 +15,6 @@ Related to the blueprint management protocol. This criterion still needs its own
 
 - Verdict: UNVERIFIED
 - Source: [`read_body` in http.rs](../../../../../daemon/src/api/http.rs#L344), [`ADMIN_BODY_LIMIT` in http.rs](../../../../../daemon/src/api/http.rs#L22), [`container_spec` in reconciler.rs](../../../../../daemon/src/machine/reconciler.rs#L275).
-- Verification: The shared body reader applies a configured byte limit. Environment strings follow the container spec path, whose runtime limit and admission behavior need a separate boundary check.
-- Performance: The exact 4,194,304-body and 131,072-environment boundaries are unmeasured.
-- Outstanding: Construct exact-byte requests and run the live environment comparison above and at the threshold. Linux per-string capacity includes the key, equals sign and terminating byte, so confirm the literal criterion with real runtime evidence.
+- Verification: Round one reduces the admin body ceiling from 8 MiB to 4 MiB and retains the distinct peer and Raft ceilings. App, pod and job admission separately checks each environment entry including the key, equals sign and terminating byte. The hosted fixture sends the exact wire byte lengths and verifies the unchanged revision, blueprint and events on rejection. [Integration cases](../../../../../daemon/tests/review_admin_boundaries.rs) [Hosted regression](https://github.com/nabedra/container-apps/actions/runs/47720390243)
+- Performance: The hosted fixture checks the 4,194,304-byte request and 131,072-byte environment entry boundaries. Live environment bytes and container startup at the maximum remain unmeasured.
+- Outstanding: Read the hosted fixed and original-handler results, then run the live environment comparison above and at the threshold, the SHA-256 comparison, and the environment-length negative control.

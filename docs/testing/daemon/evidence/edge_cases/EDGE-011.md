@@ -14,7 +14,7 @@ Related to the blueprint management protocol. This criterion still needs its own
 ## Code and performance review
 
 - Verdict: UNVERIFIED
-- Source: [`check_name` in admin.rs](../../../../../daemon/src/api/admin.rs#L659), [`valid_name` in blueprint.rs](../../../../../daemon/src/state/blueprint.rs#L38), [`check_pod` in blueprint.rs](../../../../../daemon/src/state/blueprint.rs#L88).
-- Verification: Names are validated before or during state construction, and pod name length is checked with replica-derived ordinal space. Existing blueprint tests cover selected invalid and duplicate cases. [t3_blueprint_and_scheduling.rs](../../../../../daemon/tests/t3_blueprint_and_scheduling.rs). [Hosted daemon core run](https://github.com/nabedra/container-apps/actions/runs/47717957435).
+- Source: [Admin write admission and scale](../../../../../daemon/src/api/admin.rs), [Replicated blueprint replay grammar](../../../../../daemon/src/state/blueprint.rs#L38).
+- Verification: Several resource handlers previously admitted underscores and uppercase. Round one validates names for individual resources, nested and top-level blueprint resources, and pod ordinals during apply, plan and scale. The state-machine grammar stays compatible with existing log commands. A three-voter check covers the name corpus, five duplicate declarations and reading and deleting a legacy registry name. [Integration cases](../../../../../daemon/tests/review_admin_boundaries.rs) [Hosted regression](https://github.com/nabedra/container-apps/actions/runs/47720390243)
 - Performance: N/A. The byte/name bounds are input conditions.
-- Outstanding: Run full kind/corpus and boundary scale checks, then resolve the maximum legal ordinal name across live DNS with duplicate-name control.
+- Outstanding: Read the hosted regression results. Resolve the maximum legal ordinal across live DNS and perform the duplicate-wins control separately from the original-name-handler control.

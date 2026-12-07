@@ -6,6 +6,10 @@ The hosted baseline ran T1–T4, T6–T7 and focused CAS, cron replay, forwardin
 
 The boundary suite targets numeric pagination and token admission. The same test binary runs against the original handlers and must fail at the asserted input. The original handler control checks its specific assertion so compilation errors and unrelated failures cannot count as a caught regression. [Boundary controls](https://github.com/nabedra/container-apps/actions/runs/47718284815)
 
+The scoped token replay test and original-handler control passed for admin, read and join tokens. The name, ordinal, payload and environment checks extend the same harness. [Token replay control](https://github.com/nabedra/container-apps/actions/runs/47719868232) [Extended admin boundary run](https://github.com/nabedra/container-apps/actions/runs/47720390243)
+
+The dedicated pagination plan covers signed continuation provenance, exact list slices, event cursor precedence, sparse filtering and rollout activation. Its formal and mixed-version verification remains pending. [Admin pagination plan](../../../plans/review-admin-pagination.md)
+
 | Group | Covered by existing hosted checks | Priority fixture for the remaining criteria |
 |---|---|---|
 | Cluster, Raft and machine lifecycle | Enrollment, membership fault and selected forwarding behavior in T1, T2 and forwarding integration | Delayed apply and immediate read across the seven endpoints, sticky relay under membership changes, repeated leave with real Docker, exact consensus and stale leader histories |
