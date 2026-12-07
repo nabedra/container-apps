@@ -117,8 +117,15 @@ fn is_shortage(c: &Connection, instance: &InstanceId, machines: &[MachineRecord]
     if app.stopped || pod.stopped || instance.ordinal >= pod.replicas {
         return Ok(false);
     }
-    let placement = pod.placement.clone().unwrap_or(app.placement);
+    let placement = pod
+        .placement
+        .clone()
+        .unwrap_or_else(|| app.placement.clone());
     let qty = alloc::resources_quantity(pod.resources.as_ref())?;
+    // RES-008: an instance held back by its app's quota is not a shortage machines could fix.
+    if alloc::check_quota(c, &app, instance, qty).is_err() {
+        return Ok(false);
+    }
     for m in machines.iter().filter(|m| m.eligible()) {
         if alloc::check_fit(c, m, instance, &placement, qty).is_ok() {
             return Ok(false);
