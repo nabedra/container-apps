@@ -2,6 +2,10 @@ name: k3s performance companions
 
 on:
   workflow_call:
+    inputs:
+      wave:
+        type: string
+        default: companions
 
 permissions:
   contents: read
@@ -13,7 +17,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        workload: [failover, jobs, cron]
+        workload: ${{ fromJSON(inputs.wave == 'failover' && '["failover"]' || '["failover","jobs","cron"]') }}
     env:
       WORKLOAD: ${{ matrix.workload }}
     steps:

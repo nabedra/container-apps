@@ -81,7 +81,10 @@ def healthy():
 
 
 def leader():
-    owners = [machine for machine in NODES if etcd_metric(machine)[0] == 1]
+    try:
+        owners = [machine for machine in NODES if etcd_metric(machine)[0] == 1]
+    except (OSError, subprocess.SubprocessError):
+        return None
     return owners[0] if len(owners) == 1 else None
 
 
@@ -125,7 +128,7 @@ def main(certs, image, *ips):
             print(f"PERF-007 product=k3s run={i} killed={current} endpoint={peer} "
                   f"successes_before={len(previous)} gap_s={elapsed:.6f}", flush=True)
             call(current, "systemctl", "start", "k3s-perf.service")
-            wait_for(healthy, "three restored k3s servers Ready", timeout=135)
+            wait_for(lambda: healthy() and leader(), "three restored etcd metrics endpoints and leader", timeout=135)
             wait_for(lambda: ready_workloads("m1"), "ten restored Ready workloads", timeout=135)
     assert len(results) == 7
     print(f"PERF-007 product=k3s n=7 min_s={min(results):.6f} median_s={pct(results,.50):.6f} "
