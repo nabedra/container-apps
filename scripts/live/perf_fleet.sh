@@ -6,7 +6,7 @@ HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 WORK="$(cd "$HERE/../.." && pwd)/target/live/perf"
 MODE=${1:?supply api or webhook}
 case "$MODE" in
-    api|webhook|api-compare|startup|scale|rollout|resources-leader|resources-member|wire|suspicion|reschedule) ;;
+    api|webhook|api-compare|startup|scale|rollout|resources-leader|resources-member|wire|suspicion|reschedule|overlay|dns|ingress) ;;
     *) exit 2 ;;
 esac
 LOG="$WORK/setup.log"
@@ -27,6 +27,7 @@ case "$MODE" in startup|scale|rollout) LIVE_IMAGES+=(nginx:stable-alpine nginx:m
 
 finish() {
     if [[ -n ${K3S_CLIENT:-} ]]; then rm -f -- "$K3S_CLIENT"/*.pem; fi
+    if [[ -n ${PERF_REGISTRY:-} ]]; then docker rm -f "$PERF_REGISTRY" >/dev/null 2>&1 || true; fi
     docker rm -f "$TOOL_CONTAINER" >/dev/null 2>&1 || true
     teardown
 }
@@ -36,6 +37,10 @@ build_machine_image
 pull_and_save_images
 start_machines
 prepare_machines
+if [[ $MODE == overlay || $MODE == dns || $MODE == ingress ]]; then
+    source "$HERE/perf_net_registry.sh"
+    start_perf_registry
+fi
 if ! timeout 90 docker pull "docker.io/library/$TOOL_IMAGE"; then
     timeout 90 docker pull "mirror.gcr.io/library/$TOOL_IMAGE"
     docker tag "mirror.gcr.io/library/$TOOL_IMAGE" "$TOOL_IMAGE"
@@ -69,7 +74,13 @@ grep -q 'BEGIN CERTIFICATE' "$WORK/ca.pem"
 export NCA_PERF_ADMIN="$admin"
 unset admin
 
-if [[ $MODE == resources-* || $MODE == wire || $MODE == suspicion || $MODE == reschedule ]]; then
+if [[ $MODE == overlay || $MODE == dns || $MODE == ingress ]]; then
+    export PERF_ARTIFACTS="${PERF_ARTIFACTS:-$WORK}" CADDY_IMAGE
+    export PERF_CLIENT_CONTAINER="$TOOL_CONTAINER"
+    docker run -d --name "$TOOL_CONTAINER" --network "$LIVE_NET" --ip "$TOOL_IP" \
+        --cpus 4 --memory 4g "$NCA_PERF_TOOL_IMAGE" sleep infinity
+    python3 "$HERE/perf_network.py" "$MODE" "$WORK/ca.pem" "$(ip_of m1)" "$(ip_of m2)" "$(ip_of m3)"
+elif [[ $MODE == resources-* || $MODE == wire || $MODE == suspicion || $MODE == reschedule ]]; then
     export PERF_ARTIFACTS="${PERF_ARTIFACTS:-$WORK}"
     hosts=()
     for machine in "${MACHINES[@]}"; do hosts+=("$(ip_of "$machine")"); done

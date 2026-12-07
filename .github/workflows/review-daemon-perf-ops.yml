@@ -2,6 +2,10 @@ name: daemon performance operations
 
 on:
   workflow_call:
+    inputs:
+      wave:
+        type: string
+        default: ops
 
 permissions:
   contents: read
@@ -14,17 +18,10 @@ jobs:
       fail-fast: false
       max-parallel: 4
       matrix:
-        include:
-          - {suite: bootstrap, nodes: 3}
-          - {suite: resources-leader, nodes: 3}
-          - {suite: resources-member, nodes: 4}
-          - {suite: resources-member, nodes: 6}
-          - {suite: wire, nodes: 5}
-          - {suite: wire, nodes: 7}
-          - {suite: suspicion, nodes: 5}
-          - {suite: suspicion, nodes: 7}
-          - {suite: reschedule, nodes: 4}
-          - {suite: reschedule, nodes: 6}
+        include: ${{ fromJSON(
+          inputs.wave == 'network'
+            && '[{"suite":"overlay","nodes":3},{"suite":"dns","nodes":3},{"suite":"ingress","nodes":3}]'
+            || '[{"suite":"bootstrap","nodes":3},{"suite":"resources-leader","nodes":3},{"suite":"resources-member","nodes":4},{"suite":"resources-member","nodes":6},{"suite":"wire","nodes":5},{"suite":"wire","nodes":7},{"suite":"suspicion","nodes":5},{"suite":"suspicion","nodes":7},{"suite":"reschedule","nodes":4},{"suite":"reschedule","nodes":6}]') }}
     env:
       PERF_NODES: ${{ matrix.nodes }}
       PERF_SUITE: ${{ matrix.suite }}

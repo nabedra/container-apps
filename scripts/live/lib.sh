@@ -191,6 +191,6 @@ teardown() {
 		docker rm -f "$(ctr "$m")" >/dev/null 2>&1 || true
 		docker volume rm "$(ctr "$m")-docker" "$(ctr "$m")-data" >/dev/null 2>&1 || true
 	done
-	docker network rm "$LIVE_NET" >/dev/null 2>&1
+	docker network rm "$LIVE_NET" >/dev/null 2>&1 || true
 	return 0
 }

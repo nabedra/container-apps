@@ -1,0 +1,256 @@
+"""Use the same digest and machine limits for hosted network measurements."""
+
+import json
+import os
+import re
+import sys
+from pathlib import Path
+
+from bench import pct
+from perf_cluster import Fleet, docker
+from perf_workloads import wait_for
+
+
+IMAGE = os.environ["NCA_PERF_NET_IMAGE"]
+ARTIFACTS = Path(os.environ["PERF_ARTIFACTS"])
+CLIENT = os.environ["PERF_CLIENT_CONTAINER"]
+APP = "netperf"
+DOMAIN = "perf-net.live.test"
+NGINX = """worker_processes 1;
+events { worker_connections 1024; }
+http {
+    access_log /tmp/perf-access;
+    server {
+        listen 8080;
+        add_header X-Backend $hostname;
+        location / { root /fixture; try_files /body =404; }
+    }
+}
+"""
+
+
+def pod(name, count=1, on=None, http=False):
+    row = {"name": name, "image": IMAGE, "replicas": count,
+           "command": ["sleep", "infinity"], "resources": {"cpu": .05, "memory": "32Mi"}}
+    if on:
+        row["placement"] = {"selector": {"labels": {"perf-net-host": on}}}
+    if http:
+        row.update(command=["sh", "-ec", "cat >/tmp/perf.nginx <<'CONF'\n" + NGINX
+                            + "CONF\nexec nginx -c /tmp/perf.nginx -g 'daemon off;'"],
+                   ports=[8080], readiness={"type": "http", "path": "/", "port": 8080, "interval": "1s"})
+    return row
+
+
+def setup(fleet, pods, ingress=False):
+    members = fleet.members()
+    fleet.machine_names = {r["id"]: m for m, r in members.items()}
+    for machine, row in members.items():
+        fleet.driver.request("POST", f"/v1/machines/{row['id']}:label",
+                             {"labels": {"perf-net-host": machine}})
+    app = {"name": APP, "placement": {"strategy": "spread", "distinct_machines": True}, "pods": pods}
+    if ingress:
+        app["routes"] = [{"name": "perf", "target": "web:8080", "domain": DOMAIN, "https": False}]
+    fleet.driver.request("PUT", "/v1/blueprint", {"apps": [app]})
+    output = {}
+    for spec in pods:
+        name, count = spec["name"], spec["replicas"]
+
+        def all_ready():
+            rows = fleet.driver.request("GET", f"/v1/apps/{APP}/pods/{name}/instances")["items"]
+            return rows if len(rows) == count and all(r["status"] == "Ready" for r in rows) else None
+
+        output[name] = wait_for(all_ready, f"{name} Ready", timeout=120)
+    return output
+
+
+def run_in(fleet, instance, *args, data=None, detached=False):
+    path = instance["id"]
+    machine = fleet.machine_names[instance["machine_id"]]
+    containers = fleet.exec(machine, "docker", "ps", "-q", "--filter", f"label=nca.alloc={path}").stdout.split()
+    assert len(containers) == 1, (path, containers)
+    return fleet.exec(machine, "docker", "exec", "-d" if detached else "-i",
+                      containers[0], *args, data=data).stdout
+
+
+def nic_sample(fleet, machine, device):
+    link = json.loads(fleet.exec(machine, "ip", "-j", "-s", "link", "show", "dev", device).stdout)[0]
+    stats = link.get("stats64", link.get("stats"))
+    assert stats, link.keys()
+    return link["mtu"], stats["tx"]["packets"], stats["rx"]["packets"]
+
+
+def measure_transport(label, exec_client, ip, counters=None):
+    series = {}
+    for streams in (1, 4):
+        exec_client("iperf3", "-c", ip, "-P", str(streams), "-t", "5")
+        rates = []
+        for repetition in range(5):
+            before = counters() if counters else None
+            result = exec_client("iperf3", "-c", ip, "-P", str(streams), "-t", "30", "-J")
+            (ARTIFACTS / f"{label}-iperf-{streams}-{repetition}.json").write_text(result)
+            rate = json.loads(result)["end"]["sum_received"]["bits_per_second"]
+            rates.append(rate)
+            if before:
+                after = counters()
+                assert after[0][1] > before[0][1] and after[1][2] > before[1][2]
+                print(f"PERF-016 {label} streams={streams} run={repetition} "
+                      f"tx_delta={after[0][1] - before[0][1]} rx_delta={after[1][2] - before[1][2]}")
+        series[streams] = pct(rates, .50)
+        print(f"PERF-016 {label} streams={streams} min_bps={min(rates):.0f} "
+              f"median_bps={series[streams]:.0f} max_bps={max(rates):.0f}")
+    latencies = []
+    for repetition in range(5):
+        result = exec_client("python3", "/fixture/pingpong.py", ip, "20000")
+        (ARTIFACTS / f"{label}-rtt-{repetition}.json").write_text(result)
+        samples = json.loads(result)
+        assert len(samples) == 20_000
+        latencies.append(tuple(pct(samples, q) / 1000 for q in (.50, .99)))
+        print(f"PERF-016 {label} run={repetition} p50_us={latencies[-1][0]:.3f} "
+              f"p99_us={latencies[-1][1]:.3f}")
+    p50, p99 = (pct([run[i] for run in latencies], .50) for i in (0, 1))
+    return series, p50, p99
+
+
+def overlay(fleet):
+    rows = setup(fleet, [pod("tx", on="m1"), pod("rx", on="m2")])
+    tx, rx = rows["tx"][0], rows["rx"][0]
+    assert tx["machine_id"] != rx["machine_id"]
+    for command in (("iperf3", "-s"), ("python3", "/fixture/pingpong.py", "serve")):
+        run_in(fleet, rx, *command, detached=True)
+    for machine in ("m1", "m2"):
+        print(f"PERF-016 machine={machine} host_mtu={nic_sample(fleet, machine, 'eth0')[0]} "
+              f"overlay_mtu={nic_sample(fleet, machine, 'nca-vx')[0]}")
+    port_ready = lambda run: tuple(run("ss", "-ltn").count(f":{port}") for port in (5201, 5202)) == (1, 1)
+    wait_for(lambda: port_ready(lambda *args: run_in(fleet, rx, *args)), "overlay probes listening")
+    prod = measure_transport("overlay", lambda *args: run_in(fleet, tx, *args), rx["ip"],
+                             lambda: [nic_sample(fleet, m, "nca-vx") for m in ("m1", "m2")])
+    fleet.exec("m1", "docker", "run", "-d", "--network", "host", "--name", "perf-host-client",
+               IMAGE, "sleep", "infinity")
+    fleet.exec("m2", "docker", "run", "-d", "--network", "host", "--name", "perf-host-server",
+               IMAGE, "sh", "-ec", "iperf3 -s & exec python3 /fixture/pingpong.py serve")
+    wait_for(lambda: port_ready(lambda *args: fleet.exec(
+        "m2", "docker", "exec", "perf-host-server", *args).stdout), "host probes listening")
+    host = measure_transport("host", lambda *args: fleet.exec(
+        "m1", "docker", "exec", "perf-host-client", *args).stdout, fleet.hosts["m2"])
+    sane = (prod[0][1] >= .6 * host[0][1] and prod[0][4] >= .7 * host[0][4]
+            and prod[1] <= host[1] + 50 and prod[2] <= host[2] + 150)
+    print(f"PERF-016 host_ratio_single={prod[0][1] / host[0][1]:.4f} "
+          f"host_ratio_four={prod[0][4] / host[0][4]:.4f} p50_excess_us={prod[1]-host[1]:.3f} "
+          f"p99_excess_us={prod[2]-host[2]:.3f} host_bounds_pass={sane} swarm=pending")
+
+
+def dns(fleet):
+    rows = setup(fleet, [pod("tx", on="m1"), pod("dns", count=3)])
+    sender = rows["tx"][0]
+    targets = rows["dns"]
+    assert len({target["machine_id"] for target in targets}) == 3
+    expected = {"dns.netperf.internal": {r["ip"] for r in targets},
+                "dns-0.netperf.internal": {next(r["ip"] for r in targets if r["id"].endswith("/0"))}}
+    resolver = run_in(fleet, sender, "awk", '$1=="nameserver" { print $2; exit }',
+                      "/etc/resolv.conf").strip()
+    assert resolver
+    for name, addresses in expected.items():
+        def verify():
+            answer = run_in(fleet, sender, "dig", "+short", "+tries=1", "+time=1",
+                            "@" + resolver, name, "A")
+            return addresses == set(answer.split())
+
+        wait_for(verify, f"{name} matches committed Ready addresses")
+        for _ in range(100):
+            assert verify()
+        args = ("dnsperf", "-s", resolver, "-Q", "200", "-t", "1")
+        run_in(fleet, sender, *args, data=f"{name} A\n" * 2000)
+        result = run_in(fleet, sender, *args, "-v", data=f"{name} A\n" * 12_000)
+        (ARTIFACTS / f"perf017-{name}.log").write_text(result)
+        replies = [line.split() for line in result.splitlines() if line.startswith("> ")]
+        latencies = [float(row[-1]) * 1000 for row in replies if row[1] == "NOERROR"]
+        assert len(latencies) == 12_000, f"NOERROR={len(latencies)} replies={len(replies)}"
+        p50, p99 = (pct(latencies, q) for q in (.50, .99))
+        wall = float(re.search(r"Run time \(s\):\s+([0-9.]+)", result)[1])
+        assert 59 <= wall <= 62, f"actual DNS measurement wall time={wall}"
+        print(f"PERF-017 name={name} resolver={resolver} n={len(latencies)} p50_ms={p50:.5f} "
+              f"p99_ms={p99:.5f} max_ms={max(latencies):.5f} "
+              f"absolute_pass={p50 <= .5 and p99 <= 2}")
+
+
+def ingress(fleet):
+    members = fleet.members()
+    ingress_machines = [m for m, r in members.items() if r["info"]["ingress"]]
+    assert len(ingress_machines) == 1
+    proxy = ingress_machines[0]
+    others = {r["id"] for m, r in members.items() if m != proxy}
+    for machine, member in members.items():
+        fleet.driver.request("POST", f"/v1/machines/{member['id']}:label",
+                             {"labels": {"perf-backend": "yes" if machine != proxy else "no"}})
+    web = pod("web", 2, http=True)
+    web["placement"] = {"selector": {"labels": {"perf-backend": "yes"}}}
+    backends = setup(fleet, [web], ingress=True)["web"]
+    assert {row["machine_id"] for row in backends} == others
+    location = f"http://{fleet.hosts[proxy]}/"
+    host_header = f"Host: {DOMAIN}"
+
+    def request_body():
+        reply = docker("exec", CLIENT, "curl", "-fsS", "--max-time", "2", "-H",
+                       host_header, location, check=False)
+        return reply.returncode == 0 and reply.stdout == "x" * 1024
+
+    def measure(mode):
+        wait_for(request_body, f"{mode} static response")
+        measurements = {}
+        for load in ("max", "fixed"):
+            pace = [] if load == "max" else ["-q", "2000"]
+            argv = ["exec", CLIENT, "oha", "--no-tui", "-j", "-c", "64", "-H", host_header, *pace]
+            docker(*argv, "-z", "10s", location)
+            values = []
+            for repetition in range(5):
+                before = [int(run_in(fleet, row, "wc", "-l", "/tmp/perf-access").split()[0])
+                          for row in backends]
+                result = docker(*argv, "-z", "30s", location).stdout
+                (ARTIFACTS / f"perf018-{mode}-{load}-{repetition}.json").write_text(result)
+                report = json.loads(result)
+                after = [int(run_in(fleet, row, "wc", "-l", "/tmp/perf-access").split()[0])
+                         for row in backends]
+                seen = [b - a for a, b in zip(before, after)]
+                requested = sum(report["statusCodeDistribution"].values())
+                assert report["statusCodeDistribution"] == {"200": requested}
+                assert requested > 0 and not report["errorDistribution"]
+                assert requested <= sum(seen) <= requested + 128
+                assert min(seen) >= .4 * sum(seen)
+                rps = report["summary"]["requestsPerSec"]
+                p99 = report["latencyPercentiles"]["p99"] * 1000
+                values.append((rps, p99))
+                print(f"PERF-018 mode={mode} load={load} run={repetition} requests={requested} "
+                      f"backend_counts={seen} rps={rps:.2f} p99_ms={p99:.4f}")
+            measurements[load] = tuple(pct([value[i] for value in values], .50) for i in (0, 1))
+        return measurements
+
+    prod = measure("daemon")
+    for machine in fleet.hosts:
+        fleet.exec(machine, "systemctl", "stop", "nca.service")
+    fleet.exec(proxy, "docker", "rm", "-f", "nca-caddy", check=False)
+    caddyfile = "\n".join(("{", "admin off", "auto_https off", "}", f"http://{DOMAIN} {{",
+                       "reverse_proxy " + " ".join(f"{r['ip']}:8080" for r in backends) + " {",
+                       "lb_policy round_robin", "}", "}"))
+    fleet.exec(proxy, "tee", "/tmp/Caddyfile.perf", data=caddyfile)
+    fleet.exec(proxy, "docker", "run", "-d", "--network", "host", "--name", "perf-caddy",
+               "-v", "/tmp/Caddyfile.perf:/etc/caddy/Caddyfile:ro", os.environ["CADDY_IMAGE"])
+    baseline = measure("standalone")
+    throughput, latency = prod["max"][0], prod["fixed"][1]
+    ratio, inflation = throughput / baseline["max"][0], latency / baseline["fixed"][1]
+    print(f"PERF-018 rps={throughput:.2f} p99_ms={latency:.4f} ratio={ratio:.5f} "
+          f"inflation={inflation:.5f} absolute_pass={throughput >= 5000 and latency <= 10} "
+          f"relative_pass={ratio >= .95 and inflation <= 1.1}")
+
+
+def main():
+    mode, ca, *hosts = sys.argv[1:]
+    fleet = Fleet(ca, hosts)
+    try:
+        wait_for(fleet.all_ready, "three Ready network fixture machines")
+        {"overlay": overlay, "dns": dns, "ingress": ingress}[mode](fleet)
+    finally:
+        fleet.driver.close()
+
+
+if __name__ == "__main__":
+    main()

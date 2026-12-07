@@ -28,6 +28,7 @@ on:
           - review-daemon-perf-compare
           - review-daemon-perf-workloads
           - review-daemon-perf-ops
+          - review-daemon-perf-network
           - review-daemon-contracts
           - review-event-deliveries
           - review-sdk
@@ -246,6 +247,12 @@ jobs:
   review-daemon-perf-ops:
     if: inputs.suite == 'review-daemon-perf-ops'
     uses: ./.github/workflows/review-daemon-perf-ops.yml
+
+  review-daemon-perf-network:
+    if: inputs.suite == 'review-daemon-perf-network'
+    uses: ./.github/workflows/review-daemon-perf-ops.yml
+    with:
+      wave: network
 
   review-daemon-contracts:
     if: inputs.suite == 'review-daemon-contracts'

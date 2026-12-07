@@ -10,3 +10,4 @@
 - Performance: Plain member with ten Ready: p95 ≤80 MiB and mean ≤1% core, ≤0.4/0.5x k3s RSS/CPU and ≤1x Nomad both.
 - Hosted diagnostics sample all processes in the daemon's service cgroup for 300 seconds, with ten Ready allocations on a standby at four nodes and on a plain member at six. k3s/Nomad side-by-side measurements are outstanding. [Hosted measurements](https://github.com/nabedra/container-apps/actions/runs/47729180297)
 - Stock voter management fills two standby slots with eligible nonvoters. An eligible fourth machine becomes a standby, so the exact four-machine, three-voter and one-plain-member precondition is unavailable in the stock deployment. [Standby selection](../../../../../daemon/src/cluster/mod.rs)
+- Outstanding: Four-machine plain-member precondition and same-run k3s/Nomad comparisons.

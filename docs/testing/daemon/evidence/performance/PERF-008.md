@@ -4,8 +4,9 @@
 
 ## Code and performance review
 
-- Verdict: UNVERIFIED
+- Verdict: FAIL
 - Source: Status/app reads return applied state; blueprint writes propose through Raft and return after apply. Benchmark P4’s repeat body triggers no new revision. [api/admin.rs](../../../../../daemon/src/api/admin.rs)
 - Verification: Three real voters constrained to 4 CPUs and 4 GiB each and a fourth verified-TLS driver. After 100 warmups per route, drove 1,000 reads and 600 alternating revision-changing PUTs per endpoint at 20/s. Verified the expected revision on each success and leader assignment. Identical PUTs were sampled separately. [API job at 5f183d4](https://github.com/nabedra/container-apps/actions/runs/47725175594/job/146321663660)
 - Performance: All absolute gates pass. Leader p50/p99 status 0.922/1.257 ms, app 0.633/1.028 ms and changing PUT 2.974/3.850 ms. Follower p99 status 1.066 ms, app 0.911 ms, write 3.969 ms. The comparator job repeated those absolute gates with p99 0.973/0.898/3.936 ms (leader) and 1.080/0.920/4.501 ms (follower). [Matched-host attempt at fb1eb96](https://github.com/nabedra/container-apps/actions/runs/47725583487/job/146323013710)
-- Outstanding: After verified pinned release assets, first k3s embedded-etcd server timed out at /readyz in 150 s. Exact startup fault needs retained journal and setup output. No k3s ConfigMap p99 exists for the required ratios.
+- Matched result: Pinned k3s v1.33.6+k3s1 reached readiness on all three hosted VMs at `6005c1f`. nca's leader changing-write p50/p99 was 3.832/26.692 ms and k3s's was 2.890/17.076 ms. The nca p99 exceeded the 25 ms absolute bound and reached 1.56313× the k3s p99 against the ≤1.0× limit. Leader status/app p99s were 0.950/0.707 ms, follower status/app p99s were 0.899/0.756 ms and follower changing-write p99 was 20.453 ms. These five absolute and comparator gates passed. The runner and per-request timing rows are retained. [Matched hosted test](https://github.com/nabedra/container-apps/actions/runs/47728173739/job/146331172671)
+- Outstanding: The matched leader write failed both p99 criteria. Collect request-stage timing to distinguish proposal, durability, apply and response scheduling before choosing a product change.
