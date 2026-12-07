@@ -25,10 +25,12 @@ pub(super) struct Observation {
     record_new_probes: bool,
     probe_messages: HashMap<ProbeTag, usize>,
     probes_to_crashed: usize,
+    message_kinds: [usize; 5],
     measure_suspicions: bool,
-    suspicions: HashMap<(usize, MachineId), u64>,
+    suspicions: HashMap<(usize, MachineId), (u64, u64)>,
     suspects_raised: usize,
     suspects_refuted: usize,
+    suspects_late_refuted: usize,
     removals_of_live: usize,
     without_death_gossip: bool,
     join: Option<JoinObservation>,
@@ -55,6 +57,16 @@ impl Observation {
             events.retain(|member| member.liveness != Liveness::Dead);
         }
         if self.measure_probes {
+            if self.record_new_probes {
+                let kind = match message {
+                    Message::Ping { .. } => 0,
+                    Message::Ack { .. } => 1,
+                    Message::PingReq { .. } => 2,
+                    Message::SyncReq { .. } => 3,
+                    Message::SyncPage { .. } => 4,
+                };
+                self.message_kinds[kind] += 1;
+            }
             if let Some(tag) = tag {
                 if self.record_new_probes
                     && matches!(message, Message::Ping { .. })
@@ -99,7 +111,13 @@ impl Observation {
         }
     }
 
-    pub(super) fn on_change(&mut self, observer: usize, member: &Member, alive: &[bool]) {
+    pub(super) fn on_change(
+        &mut self,
+        tick: u64,
+        observer: usize,
+        member: &Member,
+        alive: &[bool],
+    ) {
         let subject = (member.id.0 - 1) as usize;
         if matches!(member.liveness, Liveness::Dead | Liveness::Left) && alive[subject] {
             self.removals_of_live += 1;
@@ -107,13 +125,19 @@ impl Observation {
         let key = (observer, member.id);
         match member.liveness {
             Liveness::Suspect if self.measure_suspicions => {
-                self.suspicions.insert(key, member.incarnation);
+                self.suspicions.insert(key, (member.incarnation, tick));
                 self.suspects_raised += 1;
             }
             Liveness::Alive => {
-                if let Some(old) = self.suspicions.remove(&key) {
+                if let Some((old, raised)) = self.suspicions.remove(&key) {
                     if self.measure_suspicions && member.incarnation > old {
-                        self.suspects_refuted += 1;
+                        let deadline =
+                            raised + u64::from(sim_cfg().suspicion_periods) * TICKS_PER_PERIOD;
+                        if tick <= deadline {
+                            self.suspects_refuted += 1;
+                        } else {
+                            self.suspects_late_refuted += 1;
+                        }
                     }
                 }
             }
@@ -169,14 +193,17 @@ fn traffic(
         sim.alive[*index] = false;
     }
     sim.periods(30);
-    let rate = (sim.sent - before) as f64 / (size * 50) as f64;
+    let total = sim.sent - before;
+    let rate = total as f64 / (size * 50) as f64;
     sim.review.as_mut().unwrap().record_new_probes = false;
     sim.periods(3);
     let review = sim.review.take().unwrap();
     let max = review.probe_messages.values().copied().max().unwrap_or(0);
     let to_crashed = review.probes_to_crashed;
+    let [ping, ack, ping_req, sync_req, sync_page] = review.message_kinds;
+    assert_eq!(ping + ack + ping_req + sync_req + sync_page, total as usize);
     println!(
-        "SCA-001 n={size} seed={seed} loss={loss:.2} k={helpers} mean={rate:.5} max_probe={max} crashed_targets={to_crashed} wall_ms={}",
+        "SCA-001 n={size} seed={seed} loss={loss:.2} k={helpers} mean={rate:.5} max_probe={max} crashed_targets={to_crashed} ping={ping} ack={ack} ping_req={ping_req} sync_req={sync_req} sync_page={sync_page} wall_ms={}",
         start.elapsed().as_millis()
     );
     (rate, max, to_crashed)
@@ -247,12 +274,28 @@ fn crash_detection(n: usize, loss: f64, seed: u64, without_gossip: bool) -> (boo
     let mut sim = Sim::new(n, seed);
     sim.loss = loss;
     sim.periods(10);
-    let index = Rng::new(seed ^ 0x32119a).below(n as u64) as usize;
-    let id = MachineId(index as u64 + 1);
-    let every_live_lists_target = sim
-        .nodes
-        .iter()
-        .all(|node| node.liveness(id) == Some(Liveness::Alive));
+    let mut random = Rng::new(seed ^ 0x32119a);
+    let mut remaining: Vec<usize> = (0..n).collect();
+    let mut rejected = Vec::new();
+    let (index, id) = loop {
+        if remaining.is_empty() {
+            println!(
+                "SCA-002 n={n} loss={loss:.2} seed={seed} no_gossip={without_gossip} all_live_precondition=false rejected={rejected:?}"
+            );
+            return (false, None);
+        }
+        let index = remaining.swap_remove(random.below(remaining.len() as u64) as usize);
+        let id = MachineId(index as u64 + 1);
+        let not_alive = sim
+            .nodes
+            .iter()
+            .filter(|node| node.liveness(id) != Some(Liveness::Alive))
+            .count();
+        if not_alive == 0 {
+            break (index, id);
+        }
+        rejected.push((id.0, not_alive));
+    };
     sim.alive[index] = false;
     sim.review = Some(Observation {
         without_death_gossip: without_gossip,
@@ -268,12 +311,24 @@ fn crash_detection(n: usize, loss: f64, seed: u64, without_gossip: bool) -> (boo
             break;
         }
     }
+    if detected.is_none() {
+        let mut final_states = BTreeMap::new();
+        for (_, node) in sim.nodes.iter().enumerate().filter(|(i, _)| *i != index) {
+            let state = node.members().into_iter().find(|member| member.id == id);
+            let state = state.map(|member| (format!("{:?}", member.liveness), member.incarnation));
+            *final_states.entry(state).or_insert(0usize) += 1;
+        }
+        println!(
+            "SCA-002 n={n} loss={loss:.2} seed={seed} no_gossip={without_gossip} final_states={final_states:?}"
+        );
+    }
     println!(
-        "SCA-002 n={n} loss={loss:.2} seed={seed} no_gossip={without_gossip} all_live_precondition={every_live_lists_target} detected_period={detected:?} bound={bound} seen_dead={} wall_ms={}",
+        "SCA-002 n={n} loss={loss:.2} seed={seed} no_gossip={without_gossip} all_live_precondition=true crashed={} rejected={rejected:?} detected_period={detected:?} bound={bound} seen_dead={} wall_ms={}",
+        id.0,
         sim.removed_by(id),
         start.elapsed().as_millis()
     );
-    (every_live_lists_target, detected)
+    (true, detected)
 }
 
 #[test]
@@ -326,9 +381,10 @@ fn lossy_window(seed: u64, disable_refutation: bool) -> Observation {
     sim.periods(8);
     let result = sim.review.take().unwrap();
     println!(
-        "SCA-003 seed={seed} no_refutation={disable_refutation} raised={} refuted_with_higher_incarnation={} removals_of_live={} wall_ms={}",
+        "SCA-003 seed={seed} no_refutation={disable_refutation} raised={} refuted_with_higher_incarnation={} refuted_after_timeout={} removals_of_live={} wall_ms={}",
         result.suspects_raised,
         result.suspects_refuted,
+        result.suspects_late_refuted,
         result.removals_of_live,
         start.elapsed().as_millis()
     );

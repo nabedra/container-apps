@@ -150,7 +150,7 @@ impl Sim {
                 Output::Changed(ev) => {
                     #[cfg(feature = "integration-faults")]
                     if let Some(review) = self.review.as_mut() {
-                        review.on_change(from, &ev.member, &self.alive);
+                        review.on_change(self.tick, from, &ev.member, &self.alive);
                     }
                     self.views[from].insert(ev.member.id, ev.member.liveness);
                 }
