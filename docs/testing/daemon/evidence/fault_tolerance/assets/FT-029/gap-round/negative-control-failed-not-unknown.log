@@ -1,0 +1,14 @@
+FT-029 seed=0 violations=2 flag_at_ms=2673 unknown_lag_ms=-1 heal_at_ms=6092 samples=0 unknown=0 outage_vs_timeout_ms=6000/4000 final_state="running" final_attempt=2 (since run start 6.1s)
+FT-029 VIOLATION seed=0: attempt recorded unknown None after the flag (limit 1 s)
+FT-029 VIOLATION seed=0: unknown for 0 of 0 samples between the flag and the heal: ["t=2.673094555s allocation not listed"]
+FT-029 seed=1 violations=2 flag_at_ms=2704 unknown_lag_ms=-1 heal_at_ms=6026 samples=0 unknown=0 outage_vs_timeout_ms=6000/4000 final_state="running" final_attempt=2 (since run start 6.0s)
+FT-029 VIOLATION seed=1: attempt recorded unknown None after the flag (limit 1 s)
+FT-029 VIOLATION seed=1: unknown for 0 of 0 samples between the flag and the heal: []
+FT-029 seed=2 violations=2 flag_at_ms=2364 unknown_lag_ms=-1 heal_at_ms=6073 samples=0 unknown=0 outage_vs_timeout_ms=6000/4000 final_state="running" final_attempt=2 (since run start 6.1s)
+FT-029 VIOLATION seed=2: attempt recorded unknown None after the flag (limit 1 s)
+FT-029 VIOLATION seed=2: unknown for 0 of 0 samples between the flag and the heal: []
+FT-029 seed=3 violations=2 flag_at_ms=2364 unknown_lag_ms=-1 heal_at_ms=6019 samples=0 unknown=0 outage_vs_timeout_ms=6000/4000 final_state="running" final_attempt=2 (since run start 6.0s)
+FT-029 VIOLATION seed=3: attempt recorded unknown None after the flag (limit 1 s)
+FT-029 VIOLATION seed=3: unknown for 0 of 0 samples between the flag and the heal: []
+FT-029 TOTAL seeds=4 clean_seeds=0 violations=8 wall_s=14
+thread 'ft029_seeds' (155500) panicked at tests/review_gap_sim.rs:1215:5:
