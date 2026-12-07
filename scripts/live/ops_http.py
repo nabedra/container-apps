@@ -5,6 +5,7 @@ import json
 import os
 import ssl
 import sys
+from contextlib import closing
 
 
 ca_file, *machines = sys.argv[1:]
@@ -48,10 +49,10 @@ for machine in machines:
         fixed = ssl.create_default_context(cafile=ca_file)
         fixed.check_hostname = False
         fixed.minimum_version = fixed.maximum_version = version
-        with http.client.HTTPSConnection(machine, 7400, context=fixed, timeout=5) as connection:
+        with closing(http.client.HTTPSConnection(machine, 7400, context=fixed, timeout=5)) as connection:
             expect("SEC-007", f"{machine} protocol={version.name}", request(connection, "/v1/status", token=admin), 200)
 
-    with http.client.HTTPSConnection(machine, 7400, context=context, timeout=5) as connection:
+    with closing(http.client.HTTPSConnection(machine, 7400, context=context, timeout=5)) as connection:
         for route in read_routes:
             expect("SEC-028", f"{machine} missing {route}", request(connection, route), 401, "unauthenticated")
             expect("SEC-028", f"{machine} malformed {route}", request(connection, route, token="x"), 401, "unauthenticated")
@@ -74,7 +75,7 @@ for machine in machines:
         for scope, token in (("read", read), ("join", join)):
             expect("SEC-041", f"{machine} backup {scope}", request(connection, "/v1/backup", token=token), 403, "forbidden")
 
-with http.client.HTTPSConnection(machines[0], 7400, context=context, timeout=5) as connection:
+with closing(http.client.HTTPSConnection(machines[0], 7400, context=context, timeout=5)) as connection:
     role = {"name": "ops-viewer", "permissions": ["apps.read", "pods.read"]}
     expect("SEC-034", "create viewer", request(connection, "/v1/roles", "POST", admin, role), 200)
     status, content, size = request(connection, "/v1/tokens", "POST", admin, {"role": role["name"]})
