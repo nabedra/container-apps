@@ -2106,32 +2106,33 @@ async fn push_metric(ctx: &ApiContext, v: &Voter<'_>, app: &str, pod: &str, r: &
     if !b.value.is_finite() || b.name.is_empty() || b.name.len() > 128 {
         return Err(Error::invalid("metric needs a name and a finite value").into());
     }
-    match v.raft.leader() {
-        Some(l) if l.is_self => {
-            let mut m = ctx
-                .metrics
-                .lock()
-                .map_err(|_| Error::internal("metrics lock poisoned"))?;
-            m.custom.insert(
-                (app.to_string(), pod.to_string(), b.name),
-                (b.value, now_ms()),
-            );
-            ok(&json!({"type": "done"}))
-        }
-        // The autoscaler reads leader memory: relay to the leader.
-        Some(l) => Ok(forward_to(
-            ctx,
-            v.cluster,
-            l.addr,
-            &r.method,
-            &r.path,
-            &r.headers,
-            r.body.clone(),
-        )
-        .await?),
-        None => Err(Error::unavailable("no leader").into()),
+    if v.raft.leader().is_none() {
+        return Err(Error::unavailable("no leader").into());
     }
+    // COR-127: every voter's metrics hold every push, and so does whichever voter leads
+    // next (its autoscaler reads its own memory). The receiving voter stamps the push time,
+    // keeps it, and hands it to every other voter (memory only, no log entry). The answer
+    // waits a bounded time for that, so a read right after the push finds it on any
+    // reachable voter; a slower voter still gets it in the background.
+    let metric = crate::scaling::CustomMetric {
+        app: app.to_string(),
+        pod: pod.to_string(),
+        name: b.name,
+        value: b.value,
+        at: now_ms(),
+    };
+    ctx.metrics
+        .lock()
+        .map_err(|_| Error::internal("metrics lock poisoned"))?
+        .record_custom(metric.clone());
+    let raft = v.raft.clone();
+    let share = tokio::spawn(async move { raft.share_metric(&metric).await });
+    let _ = tokio::time::timeout(SHARE_METRIC_WAIT, share).await;
+    ok(&json!({"type": "done"}))
 }
+
+/// How long a custom metric push waits for the other voters to hold it before answering.
+const SHARE_METRIC_WAIT: std::time::Duration = std::time::Duration::from_secs(2);
 
 /// `…/instances/{n}:restart` and `:drain`: commits a stop intent on the allocation
 /// (rule "Release"); the scheduler places the ordinal again once the machine confirmed.
