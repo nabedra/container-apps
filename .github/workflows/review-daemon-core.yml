@@ -7,6 +7,19 @@ permissions:
   contents: read
 
 jobs:
+  format:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install pinned rustfmt
+        run: |
+          channel=$(sed -n 's/^channel *= *"\(.*\)"/\1/p' rust-toolchain.toml)
+          rustup toolchain install "$channel" --profile minimal --component rustfmt
+      - name: Check formatting
+        working-directory: daemon
+        run: cargo fmt --all -- --check
+
   code-acceptance:
     runs-on: ubuntu-24.04
     timeout-minutes: 60
@@ -15,7 +28,7 @@ jobs:
       - name: Install the pinned toolchain
         run: |
           channel=$(sed -n 's/^channel *= *"\(.*\)"/\1/p' rust-toolchain.toml)
-          rustup toolchain install "$channel" --profile minimal --component rustfmt
+          rustup toolchain install "$channel" --profile minimal
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: daemon
@@ -51,10 +64,7 @@ jobs:
           test "$status" -eq 101
           grep -F 'EDGE-008 limit=0' "$baseline_log"
           grep -F 'EDGE-025 accepted max_uses=0' "$baseline_log"
-      - name: Check formatting
-        if: success() || failure()
-        working-directory: daemon
-        run: cargo fmt --all -- --check
+          grep -F 'SEC-032 replay did not preserve the ID' "$baseline_log"
       - name: Run core integration tests
         if: success() || failure()
         working-directory: daemon

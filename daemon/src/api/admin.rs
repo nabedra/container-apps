@@ -2554,8 +2554,20 @@ async fn tokens_create(State(ctx): State<ApiContext>, r: Req) -> ApiResult {
             r.key()?,
         )
         .await??;
-    // A replayed create committed a different secret earlier: it cannot be shown again.
-    let replayed = matches!(outcome, Outcome::Replayed { .. });
+    if let Outcome::Replayed { response } = outcome {
+        // Old records retained only Done and have no ID to recover. A replay never
+        // returns a bearer, including when its original response was lost.
+        let expiry = response
+            .get("expires_at")
+            .cloned()
+            .unwrap_or_else(|| json!(expires_at));
+        return ok(&json!({
+            "id": response["id"], "replayed": true, "token": null,
+            "scope": response["role"].as_str().unwrap_or(&role),
+            "role": response["role"].as_str().unwrap_or(&role),
+            "expires_at": expiry, "uses_left": max_uses,
+        }));
+    }
     outcome_json(outcome)?;
     let token = if role == "join" {
         let snap_voters = v.raft.membership().voters;
@@ -2575,7 +2587,7 @@ async fn tokens_create(State(ctx): State<ApiContext>, r: Req) -> ApiResult {
         t.bearer.clone()
     };
     ok(&json!({
-        "id": if replayed { None } else { Some(&t.id) }, "replayed": replayed, "token": if replayed { None } else { Some(token) }, "scope": role, "role": role,
+        "id": t.id, "replayed": false, "token": token, "scope": role, "role": role,
         "expires_at": expires_at, "uses_left": max_uses,
     }))
 }

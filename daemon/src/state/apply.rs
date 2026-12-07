@@ -82,6 +82,27 @@ pub(crate) fn run(
     if let Some(k) = &entry.idempotency {
         let storable = !matches!(&response, Err(e) if e.code == ErrorCode::Unavailable);
         if storable {
+            let retained = match (&entry.command, &response) {
+                (
+                    Command::PutToken {
+                        id,
+                        role,
+                        expires_at,
+                        uses_left,
+                        ..
+                    },
+                    Ok(Outcome::Done),
+                ) => serde_json::to_string(&Ok::<_, Error>(Outcome::Replayed {
+                    response: serde_json::json!({
+                        "type": "done",
+                        "id": id,
+                        "role": role,
+                        "expires_at": expires_at,
+                        "uses_left": uses_left,
+                    }),
+                }))?,
+                _ => serde_json::to_string(&response)?,
+            };
             c.execute(
                 "INSERT INTO idempotency (key, token, request_hash, response, created_at)
                  VALUES (?1, ?2, ?3, ?4, ?5)",
@@ -89,7 +110,7 @@ pub(crate) fn run(
                     k.key,
                     k.token.0,
                     k.request_hash,
-                    serde_json::to_string(&response)?,
+                    retained,
                     entry.at
                 ],
             )?;

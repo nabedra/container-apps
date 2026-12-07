@@ -106,3 +106,46 @@ async fn edge_025_only_issues_usable_tokens() {
     eprintln!("EDGE-025 invalid inputs leave tokens and events unchanged");
     cluster.shutdown_all().await;
 }
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn sec_032_replays_the_id_without_a_bearer() {
+    let mut cluster = three_voters(40).await;
+    let leader = cluster.leader().await;
+    let writer = cluster.admin_of(leader);
+    let follower = cluster.admin_of((leader + 1) % 3);
+    for role in ["admin", "read", "join"] {
+        let key = format!("replay-token-{role}");
+        let headers = [("Idempotency-Key", key.as_str())];
+        let payload = json!({"scope": role, "max_uses": 1, "ttl": "10m"});
+        let issued = writer
+            .call("POST", "/v1/tokens", Some(payload.clone()), &headers)
+            .await
+            .expect("create token");
+        let bearer = issued["token"].as_str().expect("initial response bearer");
+        let id = issued["id"].as_str().expect("initial response ID");
+        let replay = follower
+            .call("POST", "/v1/tokens", Some(payload), &headers)
+            .await
+            .expect("replay token create");
+        assert!(replay["token"].is_null(), "SEC-032 replay exposed bearer");
+        assert_eq!(
+            replay["id"].as_str(),
+            Some(id),
+            "SEC-032 replay did not preserve the ID"
+        );
+        assert_eq!(replay["expires_at"], issued["expires_at"]);
+        assert_eq!(replay["uses_left"], issued["uses_left"]);
+        assert_eq!(replay["scope"], role);
+        assert_eq!(replay["replayed"], true);
+
+        let listed = follower.list_all("/v1/tokens").await.unwrap();
+        let entries = listed.iter().filter(|row| row["id"] == id).count();
+        assert_eq!(entries, 1, "the first token remains the only issued ID");
+        assert!(
+            !json!(listed).to_string().contains(bearer),
+            "SEC-032 token list exposed bearer"
+        );
+    }
+    eprintln!("SEC-032 admin, read and join replays return one ID and no bearer");
+    cluster.shutdown_all().await;
+}
