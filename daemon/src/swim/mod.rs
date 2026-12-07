@@ -25,8 +25,8 @@
 //!   their refutations would swamp the piggyback budget). The suspector re-probes the member
 //!   through the shared probe slot, carrying the claim "you are suspect at incarnation
 //!   i"; the member refutes by raising its incarnation and acking, and any ack clears the
-//!   suspicion. After `suspicion_periods` periods without one, and at least one failed
-//!   re-probe, the member is declared `dead` and that is gossiped. A member that has heard
+//!   suspicion. After `suspicion_periods` periods without one, two completed failed rechecks
+//!   of the same suspicion are required to declare `dead`. A member that has heard
 //!   nothing at all for a whole suspicion window holds its suspicions instead of declaring (it
 //!   is the isolated one), and re-probes them before declaring once it hears from others.
 //! - **Incarnations.** `alive` at a higher incarnation overrides anything (a refuted death, a
@@ -88,6 +88,7 @@ pub const SYNC_PAGE_MAX: usize = 64;
 /// Members tracked at most; further unknown members are ignored.
 pub const MAX_MEMBERS: usize = 65_536;
 const MAX_VERIFICATIONS: usize = 256;
+const FAILED_RECHECKS_REQUIRED: u32 = 2;
 const SYNC_STALL_PERIODS: u64 = 3;
 const RETRANSMIT_MULT: u32 = 3;
 /// Periods a probe (and a relayed probe) waits for its ack before it counts as failed. The
@@ -246,6 +247,7 @@ struct Probe {
     target: MachineId,
     addr: SocketAddr,
     incarnation: u64,
+    suspicion_started: Option<u64>,
     sent_at: u64,
     /// Indirect probes were sent (once, at the probe timeout).
     indirect: bool,
@@ -254,6 +256,7 @@ struct Probe {
 }
 
 struct Suspicion {
+    started: u64,
     deadline: u64,
     last_probe: u64,
     /// Re-probes that failed while this node was hearing from others.
@@ -497,12 +500,11 @@ impl Swim {
         }
         let window = self.suspicion_ms();
         // An isolated member hears nobody: it holds its suspicions rather than declaring
-        // everyone dead. A suspect is declared only after at least one of our re-probes failed
-        // while we were hearing from others, so a member back from isolation re-checks first.
+        // everyone dead. Two independent rechecks must fail while we hear other peers.
         let healthy = self.healthy(now);
         for id in expired {
             let failed = self.suspects.get(&id).map_or(0, |s| s.failed);
-            if healthy && failed > 0 {
+            if healthy && failed >= FAILED_RECHECKS_REQUIRED {
                 self.suspects.remove(&id);
                 if let Some(m) = self.members.get_mut(&id) {
                     if m.liveness == Liveness::Suspect {
@@ -554,8 +556,16 @@ impl Swim {
                     }
                 }
                 ProbeKind::Suspect => {
-                    if let Some(s) = self.suspects.get_mut(&p.target) {
-                        if healthy {
+                    if healthy
+                        && self.members.get(&p.target).is_some_and(|m| {
+                            m.liveness == Liveness::Suspect && m.incarnation == p.incarnation
+                        })
+                    {
+                        if let Some(s) = self
+                            .suspects
+                            .get_mut(&p.target)
+                            .filter(|s| p.suspicion_started == Some(s.started))
+                        {
                             s.failed = s.failed.saturating_add(1);
                         }
                     }
@@ -588,14 +598,24 @@ impl Swim {
         for kind in order {
             let target = match kind {
                 Regular => self.next_target(),
-                Suspect => self
-                    .suspects
-                    .iter_mut()
-                    .min_by_key(|(id, s)| (s.last_probe, **id))
-                    .map(|(id, s)| {
-                        s.last_probe = now;
-                        *id
-                    }),
+                Suspect => {
+                    let probes = &self.probes;
+                    self.suspects
+                        .iter_mut()
+                        .filter(|(id, s)| {
+                            !probes.iter().any(|probe| {
+                                probe.kind == ProbeKind::Suspect
+                                    && probe.target == **id
+                                    && probe.suspicion_started == Some(s.started)
+                                    && !probe.acked
+                            })
+                        })
+                        .min_by_key(|(id, s)| (s.last_probe, **id))
+                        .map(|(id, s)| {
+                            s.last_probe = now;
+                            *id
+                        })
+                }
                 Verify => self.next_verification(),
             };
             if let Some(target) = target {
@@ -652,6 +672,7 @@ impl Swim {
         self.suspects.insert(
             id,
             Suspicion {
+                started: now,
                 deadline,
                 last_probe: 0,
                 failed: 0,
@@ -679,11 +700,17 @@ impl Swim {
             return;
         };
         let seq = self.next_seq();
+        let suspicion_started = if kind == ProbeKind::Suspect {
+            self.suspects.get(&target).map(|s| s.started)
+        } else {
+            None
+        };
         self.probes.push(Probe {
             seq,
             target,
             addr,
             incarnation,
+            suspicion_started,
             sent_at: now,
             indirect: false,
             acked: false,

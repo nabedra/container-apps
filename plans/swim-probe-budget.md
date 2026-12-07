@@ -99,3 +99,16 @@ an advanced target incarnation. `SEC006_NoEarlierRecheckCounts` rejects the muta
 counts that earlier completion. `SCA003_TwoCompletedRechecks` rejects a declaration after
 one failed recheck. The repair witness requires both confirmations before the newer death
 can reach the second observer.
+
+The focused T2 trace reproduced the failure. Observer 851 declared subject 1020 dead
+at incarnation zero after one completed recheck at simulated millisecond 3,820.
+[Initiating trace](https://github.com/nabedra/container-apps/actions/runs/47729736938/job/146336122984)
+
+The revised hosted proof exhausted the budget, epoch and repair profiles with 49, 329
+and 4,164 distinct states. All eight negative controls and all four witnesses matched.
+The runtime allows at most one recheck in flight for the current suspicion. Its timer
+can still schedule a further recheck while waiting to declare. An authentic reply from
+that recheck clears the current suspicion. Further failed rechecks after the second
+add no authority in the model's confirmation guard. The normal T2 and seeded suites
+measure physical transmissions and convergence under this policy.
+[Confirmation proof](https://github.com/nabedra/container-apps/actions/runs/47729995029)
