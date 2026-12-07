@@ -144,6 +144,7 @@ elif [[ $MODE == startup || $MODE == scale || $MODE == rollout ]]; then
             --format 'cached_image={{.Id}} repo_digests={{json .RepoDigests}}'
     done
     start_epoch=$(date --utc +%FT%T.%NZ)
+    journal_start=$(date +%s)
     counters=()
     for machine in "${MACHINES[@]}"; do
         docker exec "$(ctr "$machine")" docker events --since "$start_epoch" \
@@ -151,6 +152,15 @@ elif [[ $MODE == startup || $MODE == scale || $MODE == rollout ]]; then
             >"$WORK/$machine-pulls.log" 2>>"$LOG" &
         counters+=("$!")
     done
+    if [[ $MODE == scale && -n ${PERF_ARTIFACTS:-} ]]; then
+        for machine in "${MACHINES[@]}"; do
+            docker exec "$(ctr "$machine")" docker events --since "$start_epoch" \
+                --filter type=container --filter event=create --filter event=start --filter event=die \
+                --format '{{.TimeNano}} {{.Action}} {{index .Actor.Attributes "nca.alloc"}}' \
+                >"$PERF_ARTIFACTS/$machine-scale-runtime.log" 2>>"$LOG" &
+            counters+=("$!")
+        done
+    fi
     workload_result=0
     python3 --version
     python3 "$HERE/perf_workloads.py" "$MODE" "$(ip_of m1)" "$WORK/ca.pem" |
@@ -168,6 +178,14 @@ elif [[ $MODE == startup || $MODE == scale || $MODE == rollout ]]; then
         printf 'PERF workload=%s machine=%s image_pulls=%s\n' "$MODE" "$machine" "$pulls"
         if [[ $pulls != 0 && $MODE == startup ]]; then workload_result=1; fi
     done
+    if [[ $MODE == scale && -n ${PERF_ARTIFACTS:-} ]]; then
+        for machine in "${MACHINES[@]}"; do
+            mx "$machine" journalctl --since "@$journal_start" -u nca.service --no-pager -o short-iso-precise \
+                -g 'leader term ended|became leader|backoff|status report failed|start failed' |
+                awk '/token|secret|certificat|Authorization/{next} {print}' \
+                >"$PERF_ARTIFACTS/$machine-scale-daemon.log" || true
+        done
+    fi
     if [[ ${PERF_COMPARE_WORKLOADS:-0} == 1 ]]; then
         unset NCA_PERF_ADMIN
         teardown

@@ -10,6 +10,7 @@ import sys
 import threading
 import time
 from contextlib import closing
+from pathlib import Path
 
 from bench import pct
 
@@ -20,7 +21,7 @@ PORT = 7400
 
 
 class Daemon:
-    def __init__(self, host, ca, event_types="pod.ready"):
+    def __init__(self, host, ca, event_types="pod.ready", trace=None):
         self.host = host
         self.context = ssl.create_default_context(cafile=ca)
         self.token = os.environ["NCA_PERF_ADMIN"]
@@ -29,6 +30,7 @@ class Daemon:
         self.events = queue.Queue()
         self.closing = threading.Event()
         self.connected = threading.Event()
+        self.trace = trace
         if event_types:
             self.watcher = threading.Thread(target=self.read_events, args=(event_types,), daemon=True)
             self.watcher.start()
@@ -61,7 +63,11 @@ class Daemon:
                     if not line:
                         raise RuntimeError("event watch ended")
                     if line.strip():
-                        self.events.put((received_at, json.loads(line)))
+                        event = json.loads(line)
+                        if self.trace:
+                            self.trace.write(json.dumps({"watch_real_ns": time.time_ns(),
+                                                          "watch_mono_s": received_at, **event}) + "\n")
+                        self.events.put((received_at, event))
         except Exception as error:
             self.events.put(error)
 
@@ -134,7 +140,8 @@ class Daemon:
             received_at, payload = event
             data = payload.get("data") or {}
             identity = data.get("instance", "")
-            if not identity.startswith(name + "/web/") or received_at < sent_at:
+            if (payload.get("type") != "pod.ready" or not identity.startswith(name + "/web/")
+                    or received_at < sent_at):
                 continue
             if generation is not None and data.get("generation") != generation:
                 continue
@@ -191,13 +198,16 @@ def scale(driver):
         wait_for(lambda: ready(driver, name, 1) and len(driver.runtime(name)) == 1, "one Ready replica")
         driver.cached(IMAGES[0])
         driver.scale_capacity()
+        before_ns = time.time_ns()
         sent = time.monotonic()
         answered = driver.scale(name, 50)
+        answer_ns = time.time_ns()
         elapsed = driver.wait_ready(name, 49, sent, answered, skip_ordinal_zero=True)[-1]
         assert ready(driver, name, 50)
         if run:
             results.append(elapsed)
-            print(f"PERF-012 run={run} fiftieth_ready_s={elapsed:.6f}", flush=True)
+            print(f"PERF-012 run={run} sent_ns={before_ns} answer_ns={answer_ns} "
+                  f"fiftieth_ready_s={elapsed:.6f}", flush=True)
         driver.scale(name, 1)
     driver.delete(name)
     median = pct(results, .50)
@@ -237,11 +247,16 @@ def rollout(driver):
 def main():
     workload, host, ca = sys.argv[1:]
     actions = {"startup": cached_starts, "scale": scale, "rollout": rollout, "prepare": prewarm}
-    driver = Daemon(host, ca)
+    trace = None
+    if workload == "scale" and os.environ.get("PERF_ARTIFACTS"):
+        trace = (Path(os.environ["PERF_ARTIFACTS"]) / "scale-committed.ndjson").open("w", buffering=1)
+    driver = Daemon(host, ca, "pod.scheduled,pod.started,pod.ready" if trace else "pod.ready", trace)
     try:
         actions[workload](driver)
     finally:
         driver.close()
+        if trace:
+            trace.close()
 
 
 def prewarm(driver):

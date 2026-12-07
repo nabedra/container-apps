@@ -35,6 +35,8 @@ jobs:
             && '[{"suite":"jobs","nodes":3},{"suite":"cron","nodes":3}]'
             || inputs.wave == 'placement'
             && '[{"suite":"placement","nodes":103}]'
+            || inputs.wave == 'recoverable-rechecks'
+            && '[{"suite":"failover","nodes":3},{"suite":"reschedule","nodes":4},{"suite":"reschedule","nodes":6},{"suite":"autoscale","nodes":3},{"suite":"mutations","nodes":3}]'
             || '[{"suite":"bootstrap","nodes":3},{"suite":"resources-leader","nodes":3},{"suite":"resources-member","nodes":4},{"suite":"resources-member","nodes":6},{"suite":"wire","nodes":5},{"suite":"wire","nodes":7},{"suite":"suspicion","nodes":5},{"suite":"suspicion","nodes":7},{"suite":"reschedule","nodes":4},{"suite":"reschedule","nodes":6}]') }}
     env:
       PERF_NODES: ${{ matrix.nodes }}

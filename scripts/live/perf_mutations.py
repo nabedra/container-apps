@@ -91,18 +91,25 @@ def churn(fleet, seed, count, rows):
     return expected, start + max(row[5] for row in rows)
 
 
-def converged(driver, apps):
+def differences(driver, apps, first_only=False):
+    mismatches = []
     for app in apps.values():
         target = app["pods"][0]
         current = driver.request("GET", f"/v1/apps/{app['name']}/pods/web")
-        if any(current["spec"].get(key) != target[key] for key in ("image", "replicas", "env")):
-            return False
+        differing = [key for key in ("image", "replicas", "env") if current["spec"].get(key) != target[key]]
         instances = driver.instances(app["name"])
-        if len(instances) != target["replicas"] or any(
-            row["status"] != "Ready" or row["generation"] != current["generation"] for row in instances
-        ):
-            return False
-    return True
+        aligned = sum(row["status"] == "Ready" and row["generation"] == current["generation"]
+                      for row in instances)
+        if differing or aligned != target["replicas"] or len(instances) != target["replicas"]:
+            mismatches.append((app["name"], differing, target["replicas"], len(instances), aligned,
+                               sorted({(row["generation"], row["status"]) for row in instances})))
+            if first_only:
+                break
+    return mismatches
+
+
+def converged(driver, apps):
+    return not differences(driver, apps, first_only=True)
 
 
 def main():
@@ -132,6 +139,7 @@ def main():
                     settled = time.monotonic() - last
                 except RuntimeError:
                     settled = float("inf")
+                    print(f"PERF-009 unsettled={differences(fleet.driver, desired)[:6]}", flush=True)
                 latencies = [(row[5] - row[4]) * 1000 for row in samples]
                 timely = sum(row[4] <= 20 for row in samples)
                 good = sum(row[6] for row in samples)

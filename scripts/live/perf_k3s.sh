@@ -95,7 +95,9 @@ start_k3s() {
         return 1
     fi
     for name in coredns traefik local-path-provisioner metrics-server; do
-        if ! mx m1 k3s kubectl -n kube-system rollout status "deployment/$name" --timeout=120s; then
+        if ! wait_until 90 "k3s created deployment $name" \
+            mx m1 k3s kubectl -n kube-system --request-timeout=5s get "deployment/$name" -o name ||
+            ! mx m1 k3s kubectl -n kube-system rollout status "deployment/$name" --timeout=120s; then
             k3s_diagnostics m1
             return 1
         fi

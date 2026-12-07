@@ -60,7 +60,8 @@ class Fleet:
 
     def start_pods(self, count, on=None):
         pod = {"name": "web", "image": "busybox:stable", "replicas": count,
-               "command": ["sleep", "86400"], "resources": {"cpu": .05, "memory": "32Mi"}}
+               "command": ["sh", "-c", "trap 'exit 0' TERM; while :; do sleep 1; done"],
+               "resources": {"cpu": .05, "memory": "32Mi"}}
         app = {"name": "perf", "pods": [pod], "placement": {"strategy": "spread"}}
         if on:
             member = self.members()[on]["id"]

@@ -101,7 +101,10 @@ def main():
                             "sent_s", "answered_s", "kill_return_s", "status", "code"))
             for repetition in range(8):
                 assert fleet.all_ready()
-                start_state = fleet.driver.request("GET", "/v1/status")
+                def leader_known():
+                    state = fleet.driver.request("GET", "/v1/status")
+                    return state if state["leader"] in state["voters"] else None
+                start_state = wait_for(leader_known, "restored local leader observation")
                 assert len(start_state["voters"]) == 3 and ready(fleet.driver, "perf", 10)
                 roster = fleet.members()
                 leader_id = start_state["leader"]

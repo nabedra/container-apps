@@ -37,6 +37,7 @@ on:
           - review-daemon-perf-route-roll
           - review-daemon-perf-batch
           - review-daemon-perf-placement
+          - review-daemon-perf-rechecks
           - review-daemon-contracts
           - review-event-deliveries
           - review-sdk
@@ -310,6 +311,12 @@ jobs:
     uses: ./.github/workflows/review-daemon-perf-ops.yml
     with:
       wave: placement
+
+  review-daemon-perf-rechecks:
+    if: inputs.suite == 'review-daemon-perf-rechecks'
+    uses: ./.github/workflows/review-daemon-perf-ops.yml
+    with:
+      wave: recoverable-rechecks
 
   review-daemon-contracts:
     if: inputs.suite == 'review-daemon-contracts'

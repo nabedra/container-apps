@@ -204,7 +204,8 @@ def ingress(fleet):
         measurements = {}
         for load in ("max", "fixed"):
             pace = [] if load == "max" else ["-q", "2000"]
-            argv = ["exec", CLIENT, "oha", "--no-tui", "-j", "-c", "64", "-H", host_header, *pace]
+            argv = ["exec", CLIENT, "oha", "--no-tui", "--output-format", "json", "-c", "64",
+                    "-H", host_header, *pace]
             docker(*argv, "-z", "10s", location)
             values = []
             for repetition in range(5):
