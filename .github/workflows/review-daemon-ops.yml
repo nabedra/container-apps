@@ -260,6 +260,14 @@ jobs:
           /usr/bin/time -v timeout 1800 taskset -c "$cpus" "$MEMBERSHIP_EXECUTABLE" \
             --ignored --exact "swim_review::$CASE" --nocapture --test-threads=1 \
             2>&1 | tee "$RUNNER_TEMP/ops-membership/membership.log"
+      - name: Verify the usual T2 runtime and scale path
+        if: always() && matrix.id == 'SCA-002' && env.MEMBERSHIP_EXECUTABLE != ''
+        run: |
+          set -o pipefail
+          cpus=$(python3 -c 'import os; cpus=sorted(os.sched_getaffinity(0)); assert len(cpus)>=4; print(",".join(map(str,cpus[:4])))')
+          timeout 600 taskset -c "$cpus" "$MEMBERSHIP_EXECUTABLE" \
+            --exact membership_faults --nocapture --test-threads=1 \
+            2>&1 | tee "$RUNNER_TEMP/ops-membership/t2-runtime.log"
       - name: Upload membership review results
         if: always()
         uses: actions/upload-artifact@v4

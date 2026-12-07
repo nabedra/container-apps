@@ -68,3 +68,8 @@ current acknowledgment paths for SCA-003. The causal control uses an actual deat
 temporarily cut observer, a genuine acknowledgment revealing the subject's incarnation
 after healing and the delayed original death at a different observer. Both builds receive
 the same genuine acknowledgment. Only the raised incarnation rejects the earlier death.
+
+Hosted TLC exhausted the 49-state budget profile and 3,444-state repair profile with
+zero states left on either queue. All six mutant/control pairs matched and both the live
+newer-incarnation and verified-failure witnesses were reached, with no uncovered actions.
+[Design result for `2d5b0df`](https://github.com/nabedra/container-apps/actions/runs/47727699458/job/146329730318)

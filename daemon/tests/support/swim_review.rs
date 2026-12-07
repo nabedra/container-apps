@@ -311,7 +311,7 @@ fn crash_detection(n: usize, loss: f64, seed: u64, without_gossip: bool) -> (boo
             break;
         }
     }
-    if detected.is_none() {
+    if detected.is_none() || (n == 2000 && loss > 0.0 && seed == SEEDS.start) {
         let mut final_states = BTreeMap::new();
         for (_, node) in sim.nodes.iter().enumerate().filter(|(i, _)| *i != index) {
             let state = node.members().into_iter().find(|member| member.id == id);
