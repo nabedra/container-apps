@@ -14,8 +14,105 @@ use std::collections::{BTreeMap, HashMap};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 use support::{Admin, Cluster, LONG, NodeOpts, wait_for};
+use tokio::io::{AsyncReadExt, AsyncWriteExt};
+use tokio::net::TcpListener;
 
 type Receipts = Arc<Mutex<HashMap<String, Vec<u64>>>>;
+
+/// Consume the actual request and send a final status followed by a truncated
+/// body. A separate case closes without sending a response head.
+async fn reply_then_close(receiver: TcpListener, status: Option<u16>, expected_hook: String) {
+    let (mut stream, _) = receiver.accept().await.unwrap();
+    let mut request = Vec::new();
+    let mut block = [0; 1024];
+    let (body_start, length) = loop {
+        let n = stream.read(&mut block).await.unwrap();
+        assert!(n != 0, "webhook request closed before its headers");
+        request.extend_from_slice(&block[..n]);
+        assert!(request.len() < 8192, "oversized fixture request");
+        if let Some(end) = request.windows(4).position(|w| w == b"\r\n\r\n") {
+            let head = std::str::from_utf8(&request[..end]).unwrap();
+            let length = head
+                .lines()
+                .filter_map(|line| line.split_once(':'))
+                .find_map(|(name, value)| {
+                    name.eq_ignore_ascii_case("content-length")
+                        .then(|| value.trim().parse::<usize>().unwrap())
+                })
+                .expect("synthetic webhook has a content length");
+            break (end + 4, length);
+        }
+    };
+    while request.len() < body_start + length {
+        let n = stream.read(&mut block).await.unwrap();
+        assert!(n != 0, "webhook request closed before its body");
+        request.extend_from_slice(&block[..n]);
+    }
+    let events: Vec<Value> =
+        serde_json::from_slice(&request[body_start..body_start + length]).expect("synthetic webhook body");
+    assert_eq!(events.len(), 1);
+    assert_eq!(events[0]["id"], 0);
+    assert_eq!(events[0]["type"], "webhook.test");
+    assert_eq!(events[0]["data"]["webhook"], expected_hook);
+    if let Some(status) = status {
+        let reason = if status == 200 { "OK" } else { "Unavailable" };
+        let header = format!(
+            "HTTP/1.1 {status} {reason}\r\nContent-Length: 42\r\nConnection: close\r\n\r\nx"
+        );
+        stream.write_all(header.as_bytes()).await.unwrap();
+    }
+    stream.shutdown().await.unwrap();
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn cor112_final_response_head_is_the_test_result() {
+    let mut cluster = Cluster::new(98).await;
+    cluster.tweak = Some(fast);
+    for _ in 0..3 {
+        cluster.add_node(NodeOpts::default()).await;
+    }
+    cluster.init(0).await;
+    for i in 1..3 {
+        cluster.join(i).await;
+    }
+    cluster.wait_voters(3).await;
+    let leader = cluster.leader().await;
+    let admin = cluster.admin_of(leader);
+    for (name, status) in [
+        ("truncated-success", Some(200)),
+        ("truncated-failure", Some(503)),
+        ("no-response-head", None),
+    ] {
+        let receiver = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let url = format!("http://{}/{name}", receiver.local_addr().unwrap());
+        put(&admin, name, &url, true).await;
+        let before = watermark(&admin).await;
+        let receiver = tokio::spawn(reply_then_close(receiver, status, name.to_string()));
+        let reply = admin
+            .post(&format!("/v1/webhooks/{name}:test"), Value::Null)
+            .await
+            .unwrap();
+        tokio::time::timeout(LONG, receiver).await.unwrap().unwrap();
+        assert_eq!(
+            reply["status"],
+            json!(status),
+            "COR-112 lost final status after response-body failure for {name}"
+        );
+        assert_eq!(reply["ok"], status == Some(200));
+        assert_eq!(watermark(&admin).await, before);
+        let rows = records(&admin, name).await;
+        assert_eq!(rows.len(), 1);
+        assert_eq!(rows[0]["attempt"], 1);
+        assert_eq!(rows[0]["status"], json!(status));
+        if status.is_none() {
+            assert!(reply["error"].as_str().is_some_and(|e| !e.is_empty()));
+            assert_eq!(rows[0]["error"], reply["error"]);
+        } else {
+            assert!(rows[0]["error"].is_null());
+        }
+    }
+    cluster.shutdown_all().await;
+}
 
 async fn receive(
     State(receipts): State<Receipts>,

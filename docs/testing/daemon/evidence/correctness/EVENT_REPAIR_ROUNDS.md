@@ -6,6 +6,12 @@
 | 2 | Hosted fixture and scoped formatting | On 144469f, the daemon lifecycle tests, the 20 seeded webhook cases, and both controls passed. The live fleet verified graceful stop and restart, then failed the HTTPS CLI text assertion before recording the structured status. [Hosted run](https://github.com/nabedra/container-apps/actions/runs/47730109924) |
 | 3 | Live HTTPS result and trust diagnostics | On f5ef058, the daemon container verified HTTPS health with the fixture CA. The CLI JSON returned status null, ok false and error class response_body. The live expected HTTP 200 result remains an observed failure at the three-round cap. The exact cause was not established. [Hosted run](https://github.com/nabedra/container-apps/actions/runs/47731467908) |
 
+## Follow-up to the live one-shot webhook failure
+
+| Round | Scope | Observed result |
+| --- | --- | --- |
+| 1 | COR-112 final HTTP status discarded during response body collection | The previous live error class identified failure after receipt of the response head. The one-shot sender now returns the final HTTP status immediately and records it in the attempt row. The focused run compares the body-dependent control against a deterministic incomplete response and repeats the unchanged native HTTPS receiver. Results pending. |
+
 ## Committed machine suspicion runtime
 
 | Round | Observed result |

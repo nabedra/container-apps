@@ -62,6 +62,7 @@ on:
           - review-daemon-contracts
           - review-daemon-join-contract
           - review-event-deliveries
+          - review-webhook-test-status
           - review-suspicion-authority
           - review-cell-events
           - review-worker-start-receipts
@@ -485,6 +486,12 @@ jobs:
   review-event-deliveries:
     if: inputs.suite == 'review-event-deliveries'
     uses: ./.github/workflows/review-event-deliveries.yml
+
+  review-webhook-test-status:
+    if: inputs.suite == 'review-webhook-test-status'
+    uses: ./.github/workflows/review-event-deliveries.yml
+    with:
+      status_only: true
 
   review-suspicion-authority:
     if: inputs.suite == 'review-suspicion-authority'

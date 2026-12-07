@@ -75,6 +75,29 @@ pub async fn deliver(
     events: &[Event],
     timeout: Duration,
 ) -> Result<u16> {
+    let response = delivery_response(url, secret, events, timeout).await?;
+    let (status, _) = crate::api::http::collect(response, timeout).await?;
+    Ok(status.as_u16())
+}
+
+/// One-shot delivery reports the receiver's final headers. The receiver's body is
+/// unused, and this request uses its own connection.
+pub(crate) async fn deliver_test(
+    url: &str,
+    secret: Option<&[u8]>,
+    event: &Event,
+    timeout: Duration,
+) -> Result<u16> {
+    let response = delivery_response(url, secret, std::slice::from_ref(event), timeout).await?;
+    Ok(response.status().as_u16())
+}
+
+async fn delivery_response(
+    url: &str,
+    secret: Option<&[u8]>,
+    events: &[Event],
+    timeout: Duration,
+) -> Result<axum::http::Response<hyper::body::Incoming>> {
     let uri: axum::http::Uri = url
         .parse()
         .map_err(|_| Error::invalid("webhook url is not a URL"))?;
@@ -132,9 +155,7 @@ pub async fn deliver(
     } else {
         None
     };
-    let resp = crate::api::http::send(addr, tls, req, timeout).await?;
-    let (status, _) = crate::api::http::collect(resp, timeout).await?;
-    Ok(status.as_u16())
+    crate::api::http::send(addr, tls, req, timeout).await
 }
 
 fn backoff(cfg: &crate::NodeConfig, attempts: u32) -> Duration {

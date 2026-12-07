@@ -3290,7 +3290,7 @@ async fn webhook_action(
     };
     let attempt = crate::webhooks::admit_test(&ctx.local, &w.name, r.daemon_scope)?;
     let status =
-        crate::webhooks::deliver(&w.url, secret.as_deref(), &[event], ctx.cfg.webhook_timeout)
+        crate::webhooks::deliver_test(&w.url, secret.as_deref(), &event, ctx.cfg.webhook_timeout)
             .await;
     crate::webhooks::finish_test(&ctx.local, attempt, &status)?;
     match status {

@@ -2,12 +2,17 @@ name: event delivery review
 
 on:
   workflow_call:
+    inputs:
+      status_only:
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
 jobs:
   event-scenarios:
+    if: ${{ ! inputs.status_only }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     strategy:
@@ -101,6 +106,56 @@ jobs:
         with:
           name: event-review-${{ matrix.mode }}
           path: ${{ runner.temp }}/event-review/
+          if-no-files-found: warn
+
+  test-send-response-head:
+    if: inputs.status_only
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [fixed, body-dependent]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install pinned Rust
+        run: |
+          channel=$(sed -n 's/^channel *= *"\(.*\)"/\1/p' rust-toolchain.toml)
+          rustup toolchain install "$channel" --profile minimal
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: daemon
+      - name: Verify the status and connection outcomes
+        if: matrix.variant == 'fixed'
+        working-directory: daemon
+        run: |
+          set -o pipefail
+          cargo test --locked --features integration-faults --test webhook_test_send \
+            -- --include-ignored --test-threads=1 --nocapture 2>&1 | tee "$RUNNER_TEMP/webhook-head.log"
+      - name: Confirm the old one-shot sender loses an observed status
+        if: matrix.variant == 'body-dependent'
+        run: |
+          set -o pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          file = Path("daemon/src/api/admin.rs")
+          text = file.read_text()
+          call = 'crate::webhooks::deliver_test(&w.url, secret.as_deref(), &event, ctx.cfg.webhook_timeout)'
+          assert text.count(call) == 1
+          file.write_text(text.replace(call, 'crate::webhooks::deliver(&w.url, secret.as_deref(), &[event], ctx.cfg.webhook_timeout)'))
+          PY
+          status=0
+          cargo test --manifest-path daemon/Cargo.toml --locked --features integration-faults \
+            --test webhook_test_send cor112_final_response_head_is_the_test_result \
+            -- --exact --nocapture 2>&1 | tee "$RUNNER_TEMP/webhook-head.log" || status=$?
+          test "$status" -eq 101
+          grep -F 'COR-112 lost final status after response-body failure for truncated-success' \
+            "$RUNNER_TEMP/webhook-head.log"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: webhook-response-head-${{ matrix.variant }}
+          path: ${{ runner.temp }}/webhook-head.log
           if-no-files-found: warn
 
   live-event-deliveries:
