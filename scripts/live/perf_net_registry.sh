@@ -11,7 +11,7 @@ push_perf_fixture() {
 }
 
 start_perf_registry() {
-    local registry_image=registry:2.8.3 gateway machine address digest config
+    local registry_image=registry:2.8.3 gateway address digest
     gateway=${LIVE_SUBNET_PREFIX}.29
     PERF_REGISTRY="$LIVE_PREFIX-registry"
     local fixture=nca-perf-network:1
@@ -37,14 +37,19 @@ start_perf_registry() {
         references+=("$NCA_PERF_NET_ALT_IMAGE")
         printf 'PERF route alternate image=%s\n' "$NCA_PERF_NET_ALT_IMAGE"
     fi
+    prime_perf_registry "${references[@]}"
+}
+
+prime_perf_registry() {
+    local machine reference config gateway="${LIVE_SUBNET_PREFIX}.29:5000"
     for machine in "${MACHINES[@]}"; do
         config=$(mx "$machine" cat /etc/docker/daemon.json)
-        config=$(python3 -c 'import json,sys; c=json.load(sys.stdin); c["insecure-registries"]=[sys.argv[1]]; print(json.dumps(c))' "$gateway:5000" <<<"$config")
+        config=$(python3 -c 'import json,sys; c=json.load(sys.stdin); c["insecure-registries"]=[sys.argv[1]]; print(json.dumps(c))' "$gateway" <<<"$config")
         printf '%s\n' "$config" | mx "$machine" sh -ec \
             'cat >/etc/docker/daemon.json.perf; mv /etc/docker/daemon.json.perf /etc/docker/daemon.json'
         mx "$machine" systemctl restart docker
         wait_until 90 "inner Docker on $machine" inner_docker_up "$machine"
-        for reference in "${references[@]}"; do
+        for reference in "$@"; do
             mx "$machine" docker pull "$reference"
             mx "$machine" docker image inspect "$reference" --format 'pinned_image={{.Id}}'
         done

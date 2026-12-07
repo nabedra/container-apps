@@ -109,6 +109,36 @@ elif [[ $MODE == overlay || $MODE == dns || $MODE == ingress || $MODE == autosca
         exit "$result"
     else
         python3 "$HERE/perf_network.py" "$MODE" "$WORK/ca.pem" "$(ip_of m1)" "$(ip_of m2)" "$(ip_of m3)"
+        if [[ ${PERF_COMPARE_NETWORK:-0} == 1 ]]; then
+            # Retain external tool and fixture registry but recreate each machine and engine.
+            unset NCA_PERF_ADMIN
+            teardown
+            start_machines
+            prepare_machines
+            prime_perf_registry "$NCA_PERF_NET_IMAGE"
+            mx m1 docker swarm init --advertise-addr "$(ip_of m1)" >/dev/null
+            swarm_join=$(mx m1 docker swarm join-token -q worker)
+            for machine in m2 m3; do
+                printf '%s\n' "$swarm_join" | mx "$machine" sh -ec \
+                    'IFS= read -r credential; docker swarm join --token "$credential" "$1" >/dev/null' \
+                    sh "$(ip_of m1):2377"
+            done
+            unset swarm_join
+            wait_until 60 "three Swarm nodes Ready" mx m1 sh -ec \
+                'test "$(docker node ls --format "{{.Status}}" | grep -c "^Ready$")" = 3'
+            mx m1 docker network create --driver overlay --attachable perf-swarm
+            python3 "$HERE/perf_swarm.py" "$MODE"
+            if [[ $MODE == dns ]]; then
+                teardown
+                source "$HERE/perf_k3s.sh"
+                export K3S_PERF_REGISTRY_ENDPOINT="${NCA_PERF_NET_IMAGE%%/*}"
+                start_k3s agents
+                for machine in "${MACHINES[@]}"; do
+                    mx "$machine" k3s crictl pull "$NCA_PERF_NET_IMAGE"
+                done
+                python3 "$HERE/perf_kube_dns.py"
+            fi
+        fi
     fi
 elif [[ $MODE == resources-* || $MODE == wire || $MODE == suspicion || $MODE == reschedule ]]; then
     export PERF_ARTIFACTS="${PERF_ARTIFACTS:-$WORK}"

@@ -68,6 +68,12 @@ start_k3s() {
         wait_until 90 "systemd inside $machine" mx "$machine" test -d /run/systemd/system
         mx "$machine" systemctl stop docker containerd
         mx "$machine" install -d -m 0755 /var/lib/rancher/k3s/agent/images
+        if [[ -n ${K3S_PERF_REGISTRY_ENDPOINT:-} ]]; then
+            mx "$machine" install -d -m 0755 /etc/rancher/k3s
+            printf 'mirrors:\n  "%s":\n    endpoint:\n      - "http://%s"\n' \
+                "$K3S_PERF_REGISTRY_ENDPOINT" "$K3S_PERF_REGISTRY_ENDPOINT" |
+                mx "$machine" tee /etc/rancher/k3s/registries.yaml >/dev/null
+        fi
         docker cp "$WORK/k3s" "$container:/usr/local/bin/k3s"
         docker cp "$WORK/$K3S_BUNDLE" "$container:/var/lib/rancher/k3s/agent/images/$K3S_BUNDLE"
     done

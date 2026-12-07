@@ -21,6 +21,8 @@ jobs:
         include: ${{ fromJSON(
           inputs.wave == 'network'
             && '[{"suite":"overlay","nodes":3},{"suite":"dns","nodes":3},{"suite":"ingress","nodes":3}]'
+            || inputs.wave == 'network-compare'
+            && '[{"suite":"overlay","nodes":3},{"suite":"dns","nodes":3}]'
             || inputs.wave == 'backup'
             && '[{"suite":"backup","nodes":4},{"suite":"backup","nodes":6}]'
             || inputs.wave == 'failover'
@@ -41,6 +43,7 @@ jobs:
     env:
       PERF_NODES: ${{ matrix.nodes }}
       PERF_SUITE: ${{ matrix.suite }}
+      PERF_COMPARE_NETWORK: ${{ inputs.wave == 'network-compare' && '1' || '0' }}
     steps:
       - uses: actions/checkout@v4
       - name: Install pinned Rust

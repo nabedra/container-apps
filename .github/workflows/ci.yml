@@ -18,6 +18,7 @@ on:
           - review-daemon-core
           - review-daemon-ops
           - review-daemon-runtime
+          - review-daemon-runtime-contracts
           - review-daemon-scale
           - review-daemon-scale-profile
           - review-daemon-scale-views
@@ -31,6 +32,7 @@ on:
           - review-daemon-perf-lifecycle-compare
           - review-daemon-perf-ops
           - review-daemon-perf-network
+          - review-daemon-perf-network-compare
           - review-daemon-perf-backup
           - review-daemon-perf-failover
           - review-daemon-perf-mutations
@@ -205,6 +207,12 @@ jobs:
     if: inputs.suite == 'review-daemon-runtime'
     uses: ./.github/workflows/review-daemon-runtime.yml
 
+  review-daemon-runtime-contracts:
+    if: inputs.suite == 'review-daemon-runtime-contracts'
+    uses: ./.github/workflows/review-daemon-runtime.yml
+    with:
+      wave: contracts
+
   review-daemon-scale:
     if: inputs.suite == 'review-daemon-scale'
     uses: ./.github/workflows/review-daemon-ops.yml
@@ -274,6 +282,12 @@ jobs:
     uses: ./.github/workflows/review-daemon-perf-ops.yml
     with:
       wave: network
+
+  review-daemon-perf-network-compare:
+    if: inputs.suite == 'review-daemon-perf-network-compare'
+    uses: ./.github/workflows/review-daemon-perf-ops.yml
+    with:
+      wave: network-compare
 
   review-daemon-perf-backup:
     if: inputs.suite == 'review-daemon-perf-backup'

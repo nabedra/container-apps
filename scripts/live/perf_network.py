@@ -138,6 +138,7 @@ def overlay(fleet):
         "m1", "docker", "exec", "perf-host-client", *args).stdout, fleet.hosts["m2"])
     sane = (prod[0][1] >= .6 * host[0][1] and prod[0][4] >= .7 * host[0][4]
             and prod[1] <= host[1] + 50 and prod[2] <= host[2] + 150)
+    (ARTIFACTS / "perf016-nca-summary.json").write_text(json.dumps({"overlay": prod, "host": host}))
     print(f"PERF-016 host_ratio_single={prod[0][1] / host[0][1]:.4f} "
           f"host_ratio_four={prod[0][4] / host[0][4]:.4f} p50_excess_us={prod[1]-host[1]:.3f} "
           f"p99_excess_us={prod[2]-host[2]:.3f} host_bounds_pass={sane} swarm=pending")
@@ -153,28 +154,36 @@ def dns(fleet):
     resolver = run_in(fleet, sender, "awk", '$1=="nameserver" { print $2; exit }',
                       "/etc/resolv.conf").strip()
     assert resolver
+    results = measure_dns("nca", lambda *args, data=None: run_in(fleet, sender, *args, data=data),
+                          resolver, expected)
+    (ARTIFACTS / "perf017-nca-summary.json").write_text(json.dumps(results))
+
+
+def measure_dns(product, execute, resolver, expected):
+    results = []
     for name, addresses in expected.items():
         def verify():
-            answer = run_in(fleet, sender, "dig", "+short", "+tries=1", "+time=1",
-                            "@" + resolver, name, "A")
+            answer = execute("dig", "+short", "+tries=1", "+time=1", "@" + resolver, name, "A")
             return addresses == set(answer.split())
 
         wait_for(verify, f"{name} matches committed Ready addresses")
         for _ in range(100):
             assert verify()
         args = ("dnsperf", "-s", resolver, "-Q", "200", "-t", "1")
-        run_in(fleet, sender, *args, data=f"{name} A\n" * 2000)
-        result = run_in(fleet, sender, *args, "-v", data=f"{name} A\n" * 12_000)
-        (ARTIFACTS / f"perf017-{name}.log").write_text(result)
+        execute(*args, data=f"{name} A\n" * 2000)
+        result = execute(*args, "-v", data=f"{name} A\n" * 12_000)
+        (ARTIFACTS / f"perf017-{product}-{name}.log").write_text(result)
         replies = [line.split() for line in result.splitlines() if line.startswith("> ")]
         latencies = [float(row[-1]) * 1000 for row in replies if row[1] == "NOERROR"]
         assert len(latencies) == 12_000, f"NOERROR={len(latencies)} replies={len(replies)}"
         p50, p99 = (pct(latencies, q) for q in (.50, .99))
         wall = float(re.search(r"Run time \(s\):\s+([0-9.]+)", result)[1])
         assert 59 <= wall <= 62, f"actual DNS measurement wall time={wall}"
-        print(f"PERF-017 name={name} resolver={resolver} n={len(latencies)} p50_ms={p50:.5f} "
+        results.append(p99)
+        print(f"PERF-017 product={product} name={name} resolver={resolver} n={len(latencies)} p50_ms={p50:.5f} "
               f"p99_ms={p99:.5f} max_ms={max(latencies):.5f} "
               f"absolute_pass={p50 <= .5 and p99 <= 2}")
+    return results
 
 
 def ingress(fleet):
