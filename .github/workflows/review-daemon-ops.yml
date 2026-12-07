@@ -270,6 +270,12 @@ jobs:
           timeout 600 taskset -c "$cpus" "$MEMBERSHIP_EXECUTABLE" \
             --exact membership_faults --nocapture --test-threads=1 \
             2>&1 | tee "$RUNNER_TEMP/ops-membership/t2-runtime.log"
+      - name: Verify the released SWIM pagination wire
+        if: always() && inputs.wave == 'membership-runtime' && env.MEMBERSHIP_EXECUTABLE != ''
+        run: |
+          set -o pipefail
+          timeout 30 "$MEMBERSHIP_EXECUTABLE" --exact swim_review::legacy_sync_wire --nocapture \
+            2>&1 | tee "$RUNNER_TEMP/ops-membership/legacy-wire.log"
       - name: Upload membership review results
         if: always()
         uses: actions/upload-artifact@v4
