@@ -534,13 +534,13 @@ class CellHandle(ResourceHandle):
     spec_cls = Cell
 
     def status(self) -> CellStatus:
-        return CellStatus(self._t.get(self._path))
+        return CellStatus(self._t.get(self._path + "/status"))
 
     def resources(self) -> ClusterResources:
-        return ClusterResources.from_dict(self._t.get("/v1/resources", cell=self.name))
+        return ClusterResources.from_dict(self._t.get(self._path + "/resources"))
 
     def metrics(self) -> Dict[str, Any]:
-        return self._t.get("/v1/metrics", cell=self.name) or {}
+        return self._t.get(self._path + "/metrics") or {}
 
     def drain(self) -> None:
         self._action("drain")
@@ -731,8 +731,16 @@ class _PodSpan:
         self._cell = cell
 
     def list(self) -> ListResult[PodHandle]:
+        if self._cell:
+            def handle(row: Any) -> PodHandle:
+                if not isinstance(row, dict) or not isinstance(row.get("app"), str):
+                    raise TransportError("cell pod answer has no owning app")
+                return PodCollection(self._cluster, row["app"])._handle(row)
+
+            return self._cluster._transport.paginate(f"/v1/cells/{seg(self._cell)}/pods", handle)
+
         def gen() -> Iterator[PodHandle]:
-            for app in self._cluster.apps.list(cell=self._cell) if self._cell else self._cluster.apps.list():
+            for app in self._cluster.apps.list():
                 yield from app.pods.list()
 
         return filtered(gen(), lambda _: True)
@@ -993,8 +1001,11 @@ class AppCollection(Collection[AppHandle]):
         self._cell = cell
 
     def list(self, **filters: Any) -> ListResult[AppHandle]:
-        if self._cell and "cell" not in filters:
-            filters["cell"] = self._cell
+        if self._cell:
+            requested_cell = filters.pop("cell", self._cell)
+            if requested_cell != self._cell:
+                raise ValidationError("a cell app collection cannot select another cell")
+            return self._t.paginate(f"/v1/cells/{seg(self._cell)}/apps", self._handle, filters)
         return super().list(**filters)
 
 

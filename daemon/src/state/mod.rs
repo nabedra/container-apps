@@ -31,6 +31,7 @@ pub(crate) mod worker_receipts;
 pub use blueprint::{PlanChange, plan_blueprint};
 pub use capacity::{CapacityCommand, CapacityRequestRow};
 pub use read::DeadLetterRow;
+pub(crate) use read::CellView;
 
 use crate::Result;
 use crate::error::{Error, ErrorCode};

@@ -458,6 +458,109 @@ class LiveReview(unittest.TestCase):
         emit("PYCOR-012", operation="cells.drain", evacuated=2, pinned_pending=1, elapsed_s=elapsed,
              completion_events=1, read_role_denied=True, enrollment_preserved=True, uncordon_recovery=True)
 
+    def test_PYCOR_012_cell_reads_are_scoped_to_placed_resources(self):
+        left, right, empty = "review-drain", "review-outside", "review-empty"
+        app_left, app_both, app_right, app_none = "review-read-a", "review-read-a-extra", "review-read-b", "review-read-c"
+        self.cluster.apply(nca.Blueprint(cells=[nca.Cell(name) for name in (left, right, empty)]))
+        (no_cell,) = [machine for machine in self.cluster.machines.list() if not machine.cell]
+        self.addCleanup(no_cell.update_labels, no_cell.labels)
+        no_cell.update_labels({**no_cell.labels, "sdk-review-scope": "no-cell"})
+
+        def pod(name, cell):
+            placement = nca.Placement(cells=[cell]) if cell else nca.Placement(
+                selector=nca.MachineSelector(labels={"sdk-review-scope": "no-cell"}))
+            return nca.Pod(name, "busybox:stable", placement=placement, resources=nca.Resources(cpu=0.25),
+                           autoscaling=nca.Autoscaling(1, 1, metrics=[nca.Metric.cpu(0.5)]),
+                           command=["sh", "-c", "sleep 240"])
+
+        specs = [nca.App(app_left, pods=[pod("left", left)]),
+                 nca.App(app_both, pods=[pod("left", left), pod("right", right)]),
+                 nca.App(app_right, pods=[pod("right", right)]),
+                 nca.App(app_none, pods=[pod("other", None)])]
+        self.cluster.apply(nca.Blueprint(apps=specs))
+        for app in specs:
+            self.addCleanup(self.cluster.apps.delete, app.name)
+        expected = {
+            left: {(app_left, "left"), (app_both, "left")},
+            right: {(app_both, "right"), (app_right, "right")},
+            empty: set(),
+        }
+        deadline = time.monotonic() + 90
+        for spec in specs:
+            for placed in spec.pods:
+                handle = self.cluster.apps.get(spec.name).pods.get(placed.name)
+                while not any(str(entry.status).lower() in ("ready", "running") for entry in handle.instances()):
+                    self.assertLess(time.monotonic(), deadline, f"{spec.name}/{placed.name} did not become ready")
+                    time.sleep(0.2)
+
+        leader = self.cluster.machines.get(self.cluster.status().leader)
+        leader_ips = [str(address).split(":", 1)[0] for address in leader.addresses]
+        leader_endpoint = next(value for value in ENDPOINTS if urlsplit(value).hostname in leader_ips)
+        observed = self.connect([leader_endpoint])
+        observed_apps = {app.name for app in specs}
+        deadline = time.monotonic() + 30
+        while not observed_apps <= {row["instance"].split("/", 1)[0] for row in observed.metrics()["instances"]}:
+            self.assertLess(time.monotonic(), deadline, "hosted leader did not receive usage from all three locations")
+            time.sleep(0.2)
+
+        for cell_name, pairs in expected.items():
+            cell = observed.cells.get(cell_name)
+            names = {app for app, _ in pairs}
+            self.assertEqual({app.name for app in cell.apps.list()} & observed_apps, names)
+            self.assertEqual({(item.app, item.name) for item in cell.pods.list() if item.app in observed_apps}, pairs)
+            status = cell.status()
+            self.assertEqual(set(status.get("apps")) & observed_apps, names)
+            self.assertEqual({(item["app"], item["name"]) for item in status.get("pods")
+                              if item["app"] in observed_apps}, pairs)
+            members = list(cell.machines.list())
+            self.assertEqual(set(status.get("machines")), {machine.id for machine in members})
+            self.assertEqual(self.machine_json(1, "cell", "status", cell_name)["machines"], status.get("machines"))
+            resources = cell.resources()
+            for field in ("capacity", "allocatable", "allocated", "available"):
+                observed_quantity = getattr(resources, field)
+                if members:
+                    (machine,) = members
+                    self.assertEqual(observed_quantity, getattr(machine.resources(), field))
+                else:
+                    self.assertEqual(observed_quantity, nca.Quantity())
+                self.assertEqual(observed_quantity, nca.Quantity.from_dict(status.get(field)))
+            metric_pairs = {tuple(row["instance"].split("/")[:2]) for row in cell.metrics()["instances"]
+                            if row["instance"].split("/", 1)[0] in observed_apps}
+            self.assertEqual(metric_pairs, pairs)
+
+        transport = observed._transport
+        old_pages = []
+        for view in ("apps", "pods"):
+            path = f"/v1/cells/{left}/{view}"
+            first = transport.get(path, limit=1)
+            self.assertEqual(len(first["items"]), 1)
+            token = first["next_page_token"]
+            self.assertTrue(token)
+            old_pages.append((path, token))
+            continued = transport.get(path, limit=1, page_token=token)
+            self.assertEqual(len(continued["items"]), 1)
+            self.assertNotEqual(first["items"], continued["items"])
+            with self.assertRaises(nca.ValidationError):
+                transport.get(f"/v1/cells/{right}/{view}", limit=1, page_token=token)
+            with self.assertRaises(nca.ValidationError):
+                other_view = "pods" if view == "apps" else "apps"
+                transport.get(f"/v1/cells/{left}/{other_view}", limit=1, page_token=token)
+
+        observed.cells.update(left, nca.Cell(left, labels={"pagination-epoch": "updated"}))
+        for path, token in old_pages:
+            with self.assertRaises(nca.ValidationError):
+                transport.get(path, limit=1, page_token=token)
+
+        held = observed.cells.get(empty)
+        observed.cells.delete(empty)
+        for call in (held.status, held.resources, held.metrics, lambda: list(held.apps.list()),
+                     lambda: list(held.pods.list())):
+            with self.assertRaises(nca.NotFoundError):
+                call()
+        emit("PYCOR-012", operation="scoped_cell_reads", populated_cells=2, outside_any_cell=1, empty_cells=1,
+             deleted_scoped_404s=5, paged_views=2, cross_scope_cursors_rejected=4,
+             stale_version_cursors_rejected=2, leaked_workloads=0)
+
     def test_PYCOR_012_registry_test_authenticates_without_returning_registry_credentials(self):
         first_ip = urlsplit(ENDPOINTS[0]).hostname
         gateway = f"{first_ip.rsplit('.', 1)[0]}.1"

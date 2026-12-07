@@ -231,6 +231,9 @@ jobs:
         if: inputs.mode != 'features'
         working-directory: daemon
         run: cargo test --release --locked -j 2 --features integration-faults --test sdk_cell_drain -- --nocapture
+      - name: Verify cell read authorization through a member
+        working-directory: daemon
+        run: cargo test --release --locked -j 2 --features integration-faults --test sdk_cell_scope -- --nocapture
       - name: Compile the real daemon
         working-directory: daemon
         run: cargo build --release --locked -j 2

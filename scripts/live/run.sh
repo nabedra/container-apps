@@ -405,6 +405,7 @@ step_sdk_review() {
 	if [ "${SDK_REVIEW_SCOPE:-}" = features ]; then
 		cases=(
 			tests.review_live.LiveReview.test_PYCOR_012_cell_drain_relocates_eligible_pods_and_allows_explicit_recovery
+			tests.review_live.LiveReview.test_PYCOR_012_cell_reads_are_scoped_to_placed_resources
 			tests.review_live.LiveReview.test_PYCOR_012_registry_test_authenticates_without_returning_registry_credentials
 		)
 	fi

@@ -16,7 +16,7 @@ use super::role_route;
 use crate::auth::{Access, Principal, Role as AuthRole};
 use crate::auth::roles::{Collection, Grants};
 use crate::error::Error;
-use crate::state::{ResourceRow, StateReader};
+use crate::state::{CellView, ResourceRow, StateReader};
 use crate::types::*;
 use axum::Router;
 use axum::body::{Body, Bytes};
@@ -47,6 +47,7 @@ pub fn routes(ctx: ApiContext) -> Router {
         )
         .route("/v1/resources", get(resources))
         .route("/v1/metrics", get(metrics))
+        .route("/v1/cells/{name}/{view}", get(cell_read))
         .route("/v1/join", post(join))
         .route("/v1/blueprint", get(blueprint_get).put(blueprint_put))
         .route("/v1/blueprint/plan", post(blueprint_plan))
@@ -1063,8 +1064,109 @@ fn add(a: &mut Quantity, b: &Quantity) {
     a.gpu = a.gpu.saturating_add(b.gpu);
 }
 
-async fn resources(State(ctx): State<ApiContext>, _r: Req) -> ApiResult {
+fn available(allocatable: &Quantity, allocated: &Quantity) -> Quantity {
+    Quantity {
+        cpu_milli: allocatable.cpu_milli.saturating_sub(allocated.cpu_milli),
+        memory_bytes: allocatable.memory_bytes.saturating_sub(allocated.memory_bytes),
+        disk_bytes: allocatable.disk_bytes.saturating_sub(allocated.disk_bytes),
+        gpu: allocatable.gpu.saturating_sub(allocated.gpu),
+    }
+}
+
+fn allocated(allocations: &[AllocationRecord]) -> Quantity {
+    let mut total = Quantity::default();
+    for allocation in allocations {
+        total.cpu_milli = total.cpu_milli.saturating_add(allocation.cpu_milli);
+        total.memory_bytes = total.memory_bytes.saturating_add(allocation.memory_bytes);
+    }
+    total
+}
+
+fn cell_resources(view: &CellView) -> super::ClusterResources {
+    let mut total = super::ClusterResources::default();
+    for machine in &view.machines {
+        let held = allocated(&view.allocations[&machine.id]);
+        add(&mut total.capacity, &machine.info.capacity);
+        add(&mut total.allocatable, &machine.info.allocatable);
+        add(&mut total.allocated, &held);
+        add(&mut total.available, &available(&machine.info.allocatable, &held));
+    }
+    total
+}
+
+fn require_cell_reads(r: &Req, collections: &[Collection]) -> crate::Result<()> {
+    if let Some(grants) = &r.role_grants {
+        grants.require(Collection::Cells, Access::Read)?;
+        for collection in collections {
+            grants.require(*collection, Access::Read)?;
+        }
+    }
+    Ok(())
+}
+
+fn cell_metrics(ctx: &ApiContext, view: &CellView) -> ApiResult {
+    let metric_state = ctx.metrics.lock().map_err(|_| Error::internal("metrics lock poisoned"))?;
+    let mut instances = BTreeMap::new();
+    for (machine, allocations) in &view.allocations {
+        for allocation in allocations {
+            let instance = &allocation.instance;
+            if !instance.pod.contains('.')
+                && metric_state.usage_machines.get(instance) == Some(machine)
+                && let Some(sample) = metric_state.usage.get(instance)
+            {
+                instances.insert(instance, sample);
+            }
+        }
+    }
+    // Custom metrics describe an entire app/pod and carry no machine identity.
+    let usage: Vec<_> = instances.into_iter().map(|(instance, sample)| json!({"instance": instance, "usage": sample})).collect();
+    ok(&json!({"applied": view.applied, "instances": usage, "custom": []}))
+}
+
+fn cell_resource_list(ctx: &ApiContext, v: &Voter<'_>, r: &Req, name: &str, kind: Kind) -> ApiResult {
+    let (page, result) = v.state.cell_resource_page(name, kind, |version| {
+        let page = pagination(ctx, v, r, ("cell", name, version, kind))?;
+        let request = page.request.clone();
+        Ok((page, request))
+    })?;
+    page_response(&page, result.items.iter().map(row_json).collect::<Vec<_>>(), result.next_page_token)
+}
+
+async fn cell_read(
+    State(ctx): State<ApiContext>,
+    Path((name, view)): Path<(String, String)>,
+    r: Req,
+) -> ApiResult {
     let v = voter(&ctx)?;
+    match view.as_str() {
+        "apps" => return cell_resource_list(&ctx, &v, &r, &name, Kind::App),
+        "pods" => return cell_resource_list(&ctx, &v, &r, &name, Kind::Pod),
+        "status" | "resources" | "metrics" => (),
+        _ => return Err(Error::not_found("no such cell view").into()),
+    }
+    let snapshot = v.state.cell_view(&name)?;
+    match view.as_str() {
+        "resources" => ok(&cell_resources(&snapshot)),
+        "metrics" => cell_metrics(&ctx, &snapshot),
+        _ => {
+            let mut status = row_json(&snapshot.cell);
+            let resources = serde_json::to_value(cell_resources(&snapshot)).map_err(Error::internal)?;
+            let object = status.as_object_mut().expect("resource row is an object");
+            object.extend(resources.as_object().expect("resource totals are an object").clone());
+            object.insert("machines".into(), json!(snapshot.machines.iter().map(|m| m.id).collect::<Vec<_>>()));
+            object.insert("apps".into(), json!(snapshot.apps));
+            object.insert("pods".into(), json!(snapshot.pods.iter().map(|(app, name)| json!({"app":app,"name":name})).collect::<Vec<_>>()));
+            ok(&status)
+        }
+    }
+}
+
+async fn resources(State(ctx): State<ApiContext>, r: Req) -> ApiResult {
+    let v = voter(&ctx)?;
+    if let Some(cell) = r.q.get("cell") {
+        require_cell_reads(&r, &[Collection::Machines])?;
+        return ok(&cell_resources(&v.state.cell_view(cell)?));
+    }
     let snap = v.state.snapshot()?;
     let mut out = super::ClusterResources::default();
     for m in &snap.machines {
@@ -1100,8 +1202,12 @@ async fn resources(State(ctx): State<ApiContext>, _r: Req) -> ApiResult {
     ok(&out)
 }
 
-async fn metrics(State(ctx): State<ApiContext>, _r: Req) -> ApiResult {
+async fn metrics(State(ctx): State<ApiContext>, r: Req) -> ApiResult {
     let v = voter(&ctx)?;
+    if let Some(cell) = r.q.get("cell") {
+        require_cell_reads(&r, &[Collection::Machines, Collection::Pods])?;
+        return cell_metrics(&ctx, &v.state.cell_view(cell)?);
+    }
     let (usage, custom) = {
         let m = ctx
             .metrics
@@ -1437,6 +1543,10 @@ async fn blueprint_history(State(ctx): State<ApiContext>, r: Req) -> ApiResult {
 
 async fn top_list(State(ctx): State<ApiContext>, kind: Kind, r: Req) -> ApiResult {
     let v = voter(&ctx)?;
+    if kind == Kind::App && let Some(cell) = r.q.get("cell") {
+        require_cell_reads(&r, &[Collection::Apps])?;
+        return cell_resource_list(&ctx, &v, &r, cell, kind);
+    }
     let paging = pagination(&ctx, &v, &r, ("resource", kind.as_str(), ""))?;
     let page = v.state.resources(kind, None, &paging.request)?;
     let items: Vec<Value> = page.items.iter().map(row_json).collect();
@@ -2591,18 +2701,8 @@ fn machine_json(
 ) -> crate::Result<Value> {
     let mut out = serde_json::to_value(m).map_err(Error::internal)?;
     let allocs = v.state.allocations_of_machine(m.id)?;
-    let mut allocated = Quantity::default();
-    for a in &allocs {
-        allocated.cpu_milli = allocated.cpu_milli.saturating_add(a.cpu_milli);
-        allocated.memory_bytes = allocated.memory_bytes.saturating_add(a.memory_bytes);
-    }
-    let al = &m.info.allocatable;
-    let available = Quantity {
-        cpu_milli: al.cpu_milli.saturating_sub(allocated.cpu_milli),
-        memory_bytes: al.memory_bytes.saturating_sub(allocated.memory_bytes),
-        disk_bytes: al.disk_bytes,
-        gpu: al.gpu,
-    };
+    let allocated = allocated(&allocs);
+    let available = available(&m.info.allocatable, &allocated);
     if let Some(o) = out.as_object_mut() {
         o.insert("status".into(), json!(machine_status(m)));
         o.insert("voter".into(), Value::Bool(voters.contains(&m.id)));

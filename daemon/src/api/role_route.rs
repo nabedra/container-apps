@@ -13,6 +13,7 @@ use Collection::*;
 #[derive(Clone, Copy)]
 pub(super) struct Operation {
     primary: (Collection, Access),
+    child_reads: &'static [Collection],
     child_writes: &'static [Collection],
 }
 
@@ -20,6 +21,7 @@ impl Operation {
     fn new(collection: Collection, access: Access) -> Self {
         Self {
             primary: (collection, access),
+            child_reads: &[],
             child_writes: &[],
         }
     }
@@ -29,8 +31,16 @@ impl Operation {
         self
     }
 
+    fn with_read(mut self, collections: &'static [Collection]) -> Self {
+        self.child_reads = collections;
+        self
+    }
+
     pub(super) fn check(self, grants: &Grants) -> Result<()> {
         grants.require(self.primary.0, self.primary.1)?;
+        for collection in self.child_reads {
+            grants.require(*collection, Read)?;
+        }
         for collection in self.child_writes {
             grants.require(*collection, Write)?;
         }
@@ -116,6 +126,17 @@ fn matched_operation(template: &str, seg: &[&str], method: &Method) -> Option<Op
             basic(Cluster)
         }
         ("/v1/events", ["events"], _) if access == Read => basic(Events),
+        ("/v1/cells/{name}/{view}", ["cells", id, view], _) if access == Read && name(id) => {
+            let required: &[Collection] = match *view {
+                "status" => &[Machines, Apps, Pods],
+                "resources" => &[Machines],
+                "metrics" => &[Machines, Pods],
+                "apps" => &[Apps],
+                "pods" => &[Pods],
+                _ => return None,
+            };
+            Some(Operation::new(Cells, Read).with_read(required))
+        }
         ("/v1/autoscaling/requests", ["autoscaling", "requests"], _) if access == Read => {
             basic(Autoscaling)
         }

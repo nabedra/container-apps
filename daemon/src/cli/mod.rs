@@ -1238,7 +1238,7 @@ pub async fn cell(g: &Global, c: CellCmd) -> Result<()> {
         }
         CellCmd::Status { name } => {
             nonempty(&name, "cell")?;
-            let v = get(&cl, &format!("/v1/cells/{}", encode(&name))).await?;
+            let v = get(&cl, &format!("/v1/cells/{}/status", encode(&name))).await?;
             show(g, &v, kv);
         }
         CellCmd::Drain { name } => {

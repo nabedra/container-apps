@@ -36,6 +36,16 @@ pub(crate) struct ViewCoreSource {
     pub pods: BTreeMap<(String, String), String>,
 }
 
+/// A named cell and the machine and placement rows from the same committed snapshot.
+pub(crate) struct CellView {
+    pub cell: ResourceRow,
+    pub machines: Vec<MachineRecord>,
+    pub allocations: BTreeMap<MachineId, Vec<AllocationRecord>>,
+    pub apps: BTreeSet<String>,
+    pub pods: BTreeSet<(String, String)>,
+    pub applied: LogIndex,
+}
+
 fn rev_key(id: u64) -> String {
     format!("{id:020}")
 }
@@ -53,6 +63,73 @@ impl StateReader {
     /// Everything the I/O-free cores need, read in one transaction.
     pub fn snapshot(&self) -> Result<ClusterSnapshot> {
         self.read(Self::snapshot_from)
+    }
+
+    fn cell_view_from(c: &Connection, row: ResourceRow) -> Result<CellView> {
+        let machines = db::machines_where(
+            c, "WHERE json_extract(info, '$.cell') = ?1 ORDER BY id", &[&row.name],
+        )?;
+        let mut allocations = BTreeMap::new();
+        let mut apps = BTreeSet::new();
+        let mut pods = BTreeSet::new();
+        for machine in &machines {
+            let placed = db::allocs_of_machine(c, machine.id)?;
+            for allocation in &placed {
+                let id = &allocation.instance;
+                // Job-attempt rows are not pods.
+                if !id.pod.contains('.') {
+                    pods.insert((id.app.clone(), id.pod.clone()));
+                }
+                apps.insert(id.app.clone());
+            }
+            allocations.insert(machine.id, placed);
+        }
+        Ok(CellView { cell: row, machines, allocations, apps, pods, applied: super::read_applied(c)? })
+    }
+
+    pub(crate) fn cell_view(&self, cell: &str) -> Result<CellView> {
+        self.read(|c| {
+            let row = db::get_resource(c, Kind::Cell, "", cell)?
+                .ok_or_else(|| Error::not_found(format!("cell {cell:?}")))?;
+            Self::cell_view_from(c, row)
+        })
+    }
+
+    /// Validate the continuation against this cell version and traverse exactly its occupied
+    /// resources. The cursor is opened inside the same read snapshot as the rows.
+    pub(crate) fn cell_resource_page<T>(
+        &self,
+        cell: &str,
+        kind: Kind,
+        pagination: impl FnOnce(u64) -> Result<(T, PageRequest)>,
+    ) -> Result<(T, Page<ResourceRow>)> {
+        self.read(|c| {
+            let row = db::get_resource(c, Kind::Cell, "", cell)?
+                .ok_or_else(|| Error::not_found(format!("cell {cell:?}")))?;
+            let (response, request) = pagination(row.version)?;
+            let after = db::after(&request)?;
+            let limit = db::limit(&request);
+            let view = Self::cell_view_from(c, row)?;
+            let keys = match kind {
+                Kind::App => view.apps.into_iter().map(|name| (String::new(), name)).collect(),
+                Kind::Pod => view.pods,
+                _ => return Err(Error::invalid("unsupported cell resource collection")),
+            };
+            let key = |app: &str, name: &str| if app.is_empty() { name.to_owned() } else { format!("{app}\0{name}") };
+            let mut rows = Vec::new();
+            for (app, name) in keys {
+                if key(&app, &name) <= after {
+                    continue;
+                }
+                if let Some(row) = db::get_resource(c, kind, &app, &name)? {
+                    rows.push(row);
+                    if rows.len() > limit as usize {
+                        break;
+                    }
+                }
+            }
+            Ok((response, db::page(rows, limit, |row| key(row.app.as_deref().unwrap_or(""), &row.name))))
+        })
     }
 
     /// State and the last committed manual or automatic scale time in one snapshot.
