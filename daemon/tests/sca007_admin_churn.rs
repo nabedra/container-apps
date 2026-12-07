@@ -9,7 +9,9 @@ use http_body_util::{BodyExt, Full};
 use hyper::body::Bytes;
 use hyper::client::conn::http1::handshake;
 use hyper_util::rt::TokioIo;
-use nabedra_container_apps::api::admin::{fixture_delay_voter_relay, fixture_end_voter_relay_delay};
+use nabedra_container_apps::api::admin::{
+    fixture_delay_voter_relay, fixture_end_voter_relay_delay,
+};
 use nabedra_container_apps::types::*;
 use nabedra_container_apps::{Node, state::StateReader};
 use serde_json::{Value, json};
@@ -158,7 +160,11 @@ async fn send(
         .header(hyper::header::HOST, "localhost")
         .header(hyper::header::CONTENT_TYPE, "application/json")
         .body(Full::new(Bytes::from(
-            mutation.body.as_ref().map(Value::to_string).unwrap_or_default(),
+            mutation
+                .body
+                .as_ref()
+                .map(Value::to_string)
+                .unwrap_or_default(),
         )))?;
     let response = client.send_request(request).await?;
     let status = response.status();
@@ -233,7 +239,13 @@ async fn recycle(node: &mut TestNode, restart_at: Instant) -> (usize, Instant, I
     (node.idx, stopped, Instant::now())
 }
 
-fn describe_sample(seed: u64, mode: &str, begin: Instant, sample: &Sample, excluded: bool) -> Value {
+fn describe_sample(
+    seed: u64,
+    mode: &str,
+    begin: Instant,
+    sample: &Sample,
+    excluded: bool,
+) -> Value {
     json!({
         "seed": seed,
         "mode": mode,
@@ -289,11 +301,15 @@ async fn sca007() {
         cluster.restart(i).await;
     }
     let admin = cluster.admin_of(0);
-    wait_for(Duration::from_secs(120), "203 connected machines", || async {
-        admin.machines().await.is_ok_and(|machines| {
-            machines.iter().filter(|m| m.joined && m.reachable).count() == VOTERS + MEMBERS
-        })
-    })
+    wait_for(
+        Duration::from_secs(120),
+        "203 connected machines",
+        || async {
+            admin.machines().await.is_ok_and(|machines| {
+                machines.iter().filter(|m| m.joined && m.reachable).count() == VOTERS + MEMBERS
+            })
+        },
+    )
     .await;
     let min_cpu = admin
         .machines()
@@ -304,23 +320,48 @@ async fn sca007() {
         .min()
         .unwrap();
     let cpu = (min_cpu / 40) as f64 / 1_000.0;
-    admin.apply(&fixture_blueprint(cpu), None, None).await.unwrap();
+    admin
+        .apply(&fixture_blueprint(cpu), None, None)
+        .await
+        .unwrap();
     let state = cluster.nodes[0].cluster().group_state().unwrap();
-    wait_for(Duration::from_secs(120), "5,000 ready allocations", || async {
-        ready_allocations(state) == Some(READY)
-    })
+    wait_for(
+        Duration::from_secs(120),
+        "5,000 ready allocations",
+        || async { ready_allocations(state) == Some(READY) },
+    )
     .await;
-    println!("SCA-007 populated machines={} ready={READY}", VOTERS + MEMBERS);
+    println!(
+        "SCA-007 populated machines={} ready={READY}",
+        VOTERS + MEMBERS
+    );
 
     let leader = cluster.leader().await;
     let leader_id = cluster.nodes[leader].id();
     assert!(voters.contains(&leader_id));
-    let prior = cluster.nodes[leader].cluster().raft.as_ref().unwrap().leader().unwrap();
-    let observer = cluster.idx_of(*voters.iter().find(|id| **id != leader_id).unwrap()).unwrap();
-    let mut observed = cluster.nodes[observer].cluster().raft.as_ref().unwrap().leader_watch();
+    let prior = cluster.nodes[leader]
+        .cluster()
+        .raft
+        .as_ref()
+        .unwrap()
+        .leader()
+        .unwrap();
+    let observer = cluster
+        .idx_of(*voters.iter().find(|id| **id != leader_id).unwrap())
+        .unwrap();
+    let mut observed = cluster.nodes[observer]
+        .cluster()
+        .raft
+        .as_ref()
+        .unwrap()
+        .leader_watch();
     let endpoints = (0..LANES)
         .map(|lane| {
-            let node = if lane == LANES - 1 { observer } else { 12 + lane };
+            let node = if lane == LANES - 1 {
+                observer
+            } else {
+                12 + lane
+            };
             if lane != LANES - 1 {
                 assert!(cluster.nodes[node].cluster().group_state().is_none());
             }
@@ -330,13 +371,19 @@ async fn sca007() {
 
     if mode == "delay" {
         let member = cluster.nodes[endpoints[0].0].node.as_ref().unwrap();
-        let known: Vec<SocketAddr> = serde_json::from_slice(
-            &member.local.get("voters").unwrap().expect("known voters"),
-        )
-        .unwrap();
+        let known: Vec<SocketAddr> =
+            serde_json::from_slice(&member.local.get("voters").unwrap().expect("known voters"))
+                .unwrap();
         let target = fixture_delay_voter_relay(&known);
-        let target_node = cluster.nodes.iter().find(|node| node.advertise() == target).unwrap();
-        assert!(voters.contains(&target_node.id()), "delay must affect one actual voter");
+        let target_node = cluster
+            .nodes
+            .iter()
+            .find(|node| node.advertise() == target)
+            .unwrap();
+        assert!(
+            voters.contains(&target_node.id()),
+            "delay must affect one actual voter"
+        );
         println!("SCA-007 negative_delay_ms=2000 destination={target}");
     }
 
@@ -353,7 +400,9 @@ async fn sca007() {
         let (node, endpoint) = endpoints[lane].clone();
         let scheduled = begin + Duration::from_millis(320 * (index / LANES) as u64);
         let request = mutation(id, cpu, &mut rng);
-        tasks.push(tokio::spawn(sample(lane, node, endpoint, request, scheduled)));
+        tasks.push(tokio::spawn(sample(
+            lane, node, endpoint, request, scheduled,
+        )));
     }
     sleep_until(begin + Duration::from_secs(5)).await;
     let election_start = Instant::now();
@@ -362,9 +411,9 @@ async fn sca007() {
     let election = tokio::spawn(async move {
         let new_leader = observed
             .wait_for(|leader| {
-                leader.as_ref().is_some_and(|leader| {
-                    leader.id != leader_id && leader.term > prior.term
-                })
+                leader
+                    .as_ref()
+                    .is_some_and(|leader| leader.id != leader_id && leader.term > prior.term)
             })
             .await
             .unwrap()
@@ -413,10 +462,13 @@ async fn sca007() {
     for sample in &samples {
         let excluded = sample.status == Some(503)
             && sample.code == "unavailable"
-            && election.as_ref().is_some_and(|(at, _)| {
-                election_start <= sample.end && sample.end <= *at
-            });
-        println!("SCA-007 request {}", describe_sample(seed, &mode, begin, sample, excluded));
+            && election
+                .as_ref()
+                .is_some_and(|(at, _)| election_start <= sample.end && sample.end <= *at);
+        println!(
+            "SCA-007 request {}",
+            describe_sample(seed, &mode, begin, sample, excluded)
+        );
         if sample.status.is_some() {
             answered += 1;
             if !excluded {
@@ -443,7 +495,10 @@ async fn sca007() {
         "SCA-007 histogram exclusive_upper_ms={boundaries_ms:?} counts_with_overflow={histogram:?}"
     );
     for sample in counted.iter().rev().take(5) {
-        println!("SCA-007 slowest {}", describe_sample(seed, &mode, begin, sample, false));
+        println!(
+            "SCA-007 slowest {}",
+            describe_sample(seed, &mode, begin, sample, false)
+        );
     }
     let last_send = samples.last().unwrap().start - begin;
     println!(
@@ -455,21 +510,47 @@ async fn sca007() {
     );
 
     assert_eq!(samples.len(), MUTATIONS);
-    assert!(last_send <= WINDOW, "requests exceeded the send window: {last_send:?}");
+    assert!(
+        last_send <= WINDOW,
+        "requests exceeded the send window: {last_send:?}"
+    );
     assert!(answered >= 450, "only {answered} requests answered");
-    assert!(election.is_some(), "no different leader observed in a higher term");
-    let within_window = restarted.iter().filter(|(_, _, start)| *start <= begin + WINDOW).count();
-    assert_eq!(within_window, 20, "member restarts exceeded the 20 s window");
-    assert_eq!(successful.len(), 4, "each mutation kind must succeed: {successful:?}");
+    assert!(
+        election.is_some(),
+        "no different leader observed in a higher term"
+    );
+    let within_window = restarted
+        .iter()
+        .filter(|(_, _, start)| *start <= begin + WINDOW)
+        .count();
+    assert_eq!(
+        within_window, 20,
+        "member restarts exceeded the 20 s window"
+    );
+    assert_eq!(
+        successful.len(),
+        4,
+        "each mutation kind must succeed: {successful:?}"
+    );
 
     let serving = cluster.admin_of(observer);
-    let after = serving.blueprint().await.expect("read after acknowledged mutations");
+    let after = serving
+        .blueprint()
+        .await
+        .expect("read after acknowledged mutations");
     assert!(after.apps.iter().any(|app| app.name.starts_with("apply-")));
-    assert!(after.apps.iter().any(|app| app.name.starts_with('a')
-        && app.pods.iter().any(|pod| pod.replicas > 95)));
+    assert!(
+        after
+            .apps
+            .iter()
+            .any(|app| app.name.starts_with('a') && app.pods.iter().any(|pod| pod.replicas > 95))
+    );
     let deleted = after.apps.iter().find(|app| app.name == "delete").unwrap();
     let rolled = after.apps.iter().find(|app| app.name == "roll").unwrap();
-    assert!(deleted.pods.len() < SLOTS, "a deletion must change the committed blueprint");
+    assert!(
+        deleted.pods.len() < SLOTS,
+        "a deletion must change the committed blueprint"
+    );
     assert!(
         rolled.pods.iter().any(|pod| pod.image == "load/rolling:2"),
         "an image update must change the committed blueprint"
@@ -478,8 +559,14 @@ async fn sca007() {
 
     cluster.shutdown_all().await;
     if mode == "delay" {
-        assert!(delayed >= 6, "negative control reached fewer than six relays");
-        assert!(p99 >= LIMIT, "2 s relay delay did not trigger the p99 threshold: {p99:?}");
+        assert!(
+            delayed >= 6,
+            "negative control reached fewer than six relays"
+        );
+        assert!(
+            p99 >= LIMIT,
+            "2 s relay delay did not trigger the p99 threshold: {p99:?}"
+        );
     } else {
         assert_eq!(delayed, 0);
         assert!(p99 < LIMIT, "SCA-007 admin p99 {p99:?}");
