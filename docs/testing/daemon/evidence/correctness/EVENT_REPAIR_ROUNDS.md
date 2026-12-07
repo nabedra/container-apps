@@ -19,4 +19,13 @@
 | Round | Observed result |
 | --- | --- |
 | 1 | On e43710d, the build stopped on the unsupported unsigned SQLite field type before runtime cases. [Hosted run](https://github.com/nabedra/container-apps/actions/runs/47742313874) |
-| 2 | On 5f6ea8d, the receipt database uses SQLite's signed integer fields and checks conversions at the boundary. Hosted verification is in progress. [Hosted run](https://github.com/nabedra/container-apps/actions/runs/47742689367) |
+| 2 | On 5f6ea8d, the receipt database uses SQLite's signed integer fields and checks conversions at the boundary. The runtime-start ordering, 20 terminal job cases, hostpath filesystem checks and all three matched controls passed. [Hosted run](https://github.com/nabedra/container-apps/actions/runs/47742689367) |
+
+## Cell, drain and resource observations
+
+| Scope | Observed result |
+| --- | --- |
+| Cell health and drain | On 46ec8ed, the 20 seeded health and drain cases passed. The first-recovery and premature-drain controls rejected as expected. [Hosted run](https://github.com/nabedra/container-apps/actions/runs/47740729247) |
+| Machine drain | On 61b09fb, the shared scenario also passed the committed drain episode, reopened state and conflicting capacity termination cases. The duplicate-termination control rejected as expected. [Hosted run](https://github.com/nabedra/container-apps/actions/runs/47743517349) |
+| Route | On e300ef8, the fake proxy loaded the serving route through the three-voter runtime fixture. The committed events covered readiness, upstream loss, deletion, recreation and old-version rejection. The omitted-ready and omitted-failure controls rejected as expected. [Hosted run](https://github.com/nabedra/container-apps/actions/runs/47744528990) |
+| Volume, round 1 | On ea7df6a, the focused fixture checks installed mounts, a missing operator base, confirmed removal, and an exact late close after allocation retirement. It includes the omitted-attach, inferred-detach and lost-closing-record controls. Hosted results are pending. [Hosted run](https://github.com/nabedra/container-apps/actions/runs/47746168973) |
