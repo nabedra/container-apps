@@ -6,12 +6,13 @@ Paths follow the admin API of the Contracts section: ``CRUD /v1/{kind}``,
 
 from __future__ import annotations
 
+from copy import copy
 import json
 import time
 from typing import TYPE_CHECKING, Any, Callable, Dict, Iterator, List, Optional, Type, TypeVar, Union
 
 from .credentials import Secret
-from .errors import NotFoundError, TransportError, ValidationError
+from .errors import ContainerAppsError, NotFoundError, TransportError, ValidationError
 from .specs import (
     App,
     Autoscaling,
@@ -171,14 +172,17 @@ class ResourceHandle:
         return self._t.request("POST", f"{self._path}:{verb}", body if body is not None else {})
 
     def _modify(self, change: Callable[[Any], None]) -> Any:
-        """Read, change, write back with the version read (``If-Match``): ``conflict`` if
-        anything changed the resource in between, a scale included (rule "Imperative
-        changes")."""
-        self.refresh()
+        """Conditionally replace the spec using the version attached to this handle."""
+        if self.version is None:
+            self.refresh()
         if self.spec is None:
             raise NotFoundError(f"{self._path}: no spec in the answer")
-        change(self.spec)
-        data = self._t.request("PUT", self._path, self.spec.to_dict(), if_match=self.version)
+        if self.version is None:
+            raise TransportError(f"{self._path}: no version in the answer")
+        spec = copy(self.spec)
+        change(spec)
+        data = self._t.request("PUT", self._path, spec.to_dict(), if_match=self.version)
+        self.spec = spec
         if isinstance(data, dict) and isinstance(data.get("generation"), int):
             self.generation = data["generation"]
         # The write moved the version; the next change reads it again.
@@ -455,7 +459,7 @@ class MachineCollection:
             ):
                 return matching
             if _expired(deadline):
-                raise TransportError(
+                raise ContainerAppsError(
                     f"timed out waiting for {count if count is not None else 'all'} machines {status!r}: "
                     f"{len(matching)} of {len(machines)}")
             time.sleep(1.0)
@@ -753,7 +757,7 @@ class JobRun:
             if self.status().state in _TERMINAL_RUN:
                 return self
             if _expired(deadline):
-                raise TransportError(f"job run {self.id} still {self.state} after {timeout}")
+                raise ContainerAppsError(f"job run {self.id} still {self.state} after {timeout}")
             time.sleep(delay)
             delay = min(delay * 1.5, 5.0)
 

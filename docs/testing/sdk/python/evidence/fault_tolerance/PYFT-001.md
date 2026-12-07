@@ -10,3 +10,12 @@ COO-004, FT-008. Endpoint failure can overlap a committed write. SDK endpoint se
 [Read the daemon design review](../../../../daemon/DESIGN-REVIEW.md)
 
 <!-- End generated inventory. -->
+
+
+## Code and performance review
+
+- Verdict: UNVERIFIED
+- Source: `transport.py#Transport._order/request/_exchange`. Python source paths are relative to `sdk/python/src/nabedra_container_apps` unless another directory is shown.
+- Verification: The transport prefers the last successful endpoint and evicts a readable idle socket before reuse. Hosted live driver has one daemon-stop sequence for both read and scale, then ten reads. [Baseline wire](https://github.com/nabedra/container-apps/actions/runs/47717959026), [repaired wire and build](https://github.com/nabedra/container-apps/actions/runs/47718474090), [installed and live matrix](https://github.com/nabedra/container-apps/actions/runs/47718921540).
+- Outstanding: Five repeats each of daemon stop, paused VM and firewall drop with server-side precondition, plus always-first mutation.
+- Performance: Primary writes and reads ≤35 s, following 10 each <2 s. Live timings pending.

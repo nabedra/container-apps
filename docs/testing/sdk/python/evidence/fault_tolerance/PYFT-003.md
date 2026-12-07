@@ -10,3 +10,12 @@ IDM-004, IDM-005, IDM-006. The server deduplicates a stable key. The SDK must re
 [Read the daemon design review](../../../../daemon/DESIGN-REVIEW.md)
 
 <!-- End generated inventory. -->
+
+
+## Code and performance review
+
+- Verdict: UNVERIFIED
+- Source: `transport.py#Transport.request`. Python source paths are relative to `sdk/python/src/nabedra_container_apps` unless another directory is shown.
+- Verification: Generates a UUID outside retry loop. On the wire fixture, each tested apply resend across endpoint failures used the same key. At most one extra unknown-outcome resend is allowed for one logical call. [Baseline wire](https://github.com/nabedra/container-apps/actions/runs/47717959026), [repaired wire and build](https://github.com/nabedra/container-apps/actions/runs/47718474090), [installed and live matrix](https://github.com/nabedra/container-apps/actions/runs/47718921540).
+- Outstanding: Twelve method wire corpus including unknown/unavailable transitions and 50 live jobs through leader faults. Per-attempt key mutation remains.
+- Performance: Request and retry counts across full write surface unmeasured.

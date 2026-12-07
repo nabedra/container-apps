@@ -10,3 +10,12 @@ FT-008, IDM-006. An earlier submitted write can still commit when the next endpo
 [Read the daemon design review](../../../../daemon/DESIGN-REVIEW.md)
 
 <!-- End generated inventory. -->
+
+
+## Code and performance review
+
+- Verdict: UNVERIFIED
+- Source: `transport.py#Transport.request retry provenance`. Python source paths are relative to `sdk/python/src/nabedra_container_apps` unless another directory is shown.
+- Verification: Wire outcome grid passed the mixed receive/close, unavailable and refused permutations for reads and apply, with the all-refused combination verified only during connect. The repaired priority places uncertainty above unavailable. [Baseline wire](https://github.com/nabedra/container-apps/actions/runs/47717959026), [repaired wire and build](https://github.com/nabedra/container-apps/actions/runs/47718474090), [installed and live matrix](https://github.com/nabedra/container-apps/actions/runs/47718921540).
+- Outstanding: An already-connected call with all three listeners refusing, live quorum loss/all-down, last-error-wins mutation and definitive trial counts.
+- Performance: Two transport outcomes per permutation planned. All-refused witness covers bootstrap only.

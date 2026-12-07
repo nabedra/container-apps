@@ -10,3 +10,12 @@ CON-007, CON-004. B03 and the daemon CAS model cover the race. The SDK must send
 [Read the daemon design review](../../../../daemon/DESIGN-REVIEW.md)
 
 <!-- End generated inventory. -->
+
+
+## Code and performance review
+
+- Verdict: UNVERIFIED
+- Source: `handles.py#ResourceHandle._modify and PodHandle.scale/update`. Python source paths are relative to `sdk/python/src/nabedra_container_apps` unless another directory is shown.
+- Verification: The original implementation fetched a fresh version even when the handle held an older one. The repair uses the handle's observed version in If-Match, keeps scale's replica-only body and leaves the cached spec untouched after a conflict. Added wire test stages stale generation 19 against current 20, checks the single PUT and unchanged spec. [Round-one CI](https://github.com/nabedra/container-apps/actions/runs/47718474090).
+- Outstanding: Run the new wire case and 10 live races for each path. The current daemon supports conditional replacement using a full spec PUT. A versioned handle writes exactly once; a handle from a response lacking version may need to refresh before writing. Whole-spec scale mutation is pending.
+- Performance: Versioned partial update should send exactly one request. The new wire case checks the count.

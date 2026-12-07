@@ -309,9 +309,7 @@ def _lines(conn: http.client.HTTPSConnection, resp: http.client.HTTPResponse,
                 raise TransportError("stream line too long")
             if not line.endswith(b"\n"):
                 raise TransportError("stream ended inside a line")
-            line = line.rstrip(b"\r\n")
-            if line:
-                yield line
+            yield line.removesuffix(b"\n").removesuffix(b"\r")
     finally:
         conn.close()
 

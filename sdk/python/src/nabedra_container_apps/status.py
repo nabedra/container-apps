@@ -304,6 +304,9 @@ class _Snapshot:
     def __setattr__(self, name: str, value: Any) -> None:
         raise AttributeError(f"{type(self).__name__} is read-only")
 
+    def __delattr__(self, name: str) -> None:
+        raise AttributeError(f"{type(self).__name__} is read-only")
+
     def get(self, key: str, default: Any = None) -> Any:
         return self.raw.get(key, default)
 

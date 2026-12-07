@@ -10,3 +10,12 @@ COR-028. The daemon witness checks read-only planning. The SDK must demonstrate 
 [Read the daemon design review](../../../../daemon/DESIGN-REVIEW.md)
 
 <!-- End generated inventory. -->
+
+
+## Code and performance review
+
+- Verdict: UNVERIFIED
+- Source: `handles.py#BlueprintCollection.plan and status.py#Plan.from_dict`. Python source paths are relative to `sdk/python/src/nabedra_container_apps` unless another directory is shown.
+- Verification: Wire test passed the exact POST /v1/blueprint/plan route, body and one decoded Change. Hosted driver schedules 30 plans and compares revisions, blueprint and five named collections. [Baseline wire](https://github.com/nabedra/container-apps/actions/runs/47717959026), [repaired wire and build](https://github.com/nabedra/container-apps/actions/runs/47718474090), [installed and live matrix](https://github.com/nabedra/container-apps/actions/runs/47718921540).
+- Outstanding: Remaining 10 scripted requests, 0/1/50 change corpus, hosted live outcome and apply-route negative.
+- Performance: Single wire request observed for the sampled plan. Complete request-count corpus pending.

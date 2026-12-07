@@ -10,3 +10,12 @@ CON-006. The daemon checks the revision. The SDK must preserve the stale expecte
 [Read the daemon design review](../../../../daemon/DESIGN-REVIEW.md)
 
 <!-- End generated inventory. -->
+
+
+## Code and performance review
+
+- Verdict: UNVERIFIED
+- Source: `handles.py#BlueprintCollection.apply/rollback; transport.py#Transport.request`. Python source paths are relative to `sdk/python/src/nabedra_container_apps` unless another directory is shown.
+- Verification: The wire suite recorded If-Match on an apply and single-request conflict propagation. A live driver tests ten second-SDK apply conflicts and ten rollback conflicts and compares history. [Baseline wire](https://github.com/nabedra/container-apps/actions/runs/47717959026), [repaired wire and build](https://github.com/nabedra/container-apps/actions/runs/47718474090), [installed and live matrix](https://github.com/nabedra/container-apps/actions/runs/47718921540).
+- Outstanding: Live results, ten CLI-based races, counting proxy and dropped-header mutation.
+- Performance: Exactly one failed request per stale write remains unverified across all 30 cases.

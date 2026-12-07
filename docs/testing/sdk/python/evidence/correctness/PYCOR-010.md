@@ -10,3 +10,12 @@ COO-004. A successful daemon reply is tied to a committed revision. The SDK must
 [Read the daemon design review](../../../../daemon/DESIGN-REVIEW.md)
 
 <!-- End generated inventory. -->
+
+
+## Code and performance review
+
+- Verdict: UNVERIFIED
+- Source: `handles.py#BlueprintCollection.apply and status.py#Revision.from_dict`. Python source paths are relative to `sdk/python/src/nabedra_container_apps` unless another directory is shown.
+- Verification: Observed PUT to /v1/blueprint with If-Match and unchanged body. The returned SDK revision matched the fixture reply. Hosted driver verifies 20 increments, status and history against the live daemon. [Baseline wire](https://github.com/nabedra/container-apps/actions/runs/47717959026), [repaired wire and build](https://github.com/nabedra/container-apps/actions/runs/47718474090), [installed and live matrix](https://github.com/nabedra/container-apps/actions/runs/47718921540).
+- Outstanding: All four prune and expected revision combinations, 20 live observations, non-ready under-5 s check and stale decode mutation.
+- Performance: 5 s bound on apply of a permanently unready pod unmeasured.

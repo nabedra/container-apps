@@ -338,12 +338,16 @@ class Autoscaling:
 # ── storage ─────────────────────────────────────────────────────────────────────────────
 
 
+@dataclass(init=False, repr=False, eq=False)
 class StorageDriver:
     """``StorageDriver("local")`` or ``StorageDriver("hostpath", path="/mnt/share")``."""
 
+    name: str
+    config: Dict[str, str]
+
     def __init__(self, name: str = "local", **config: Any) -> None:
         self.name = name
-        self.config: Dict[str, str] = {str(k): str(v) for k, v in config.items()}
+        self.config = {str(k): str(v) for k, v in config.items()}
 
     def __eq__(self, other: object) -> bool:
         return isinstance(other, StorageDriver) and (self.name, self.config) == (other.name, other.config)

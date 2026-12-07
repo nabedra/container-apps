@@ -10,3 +10,12 @@ REC-023, RES-020. Trimming can race a reconnect. The server rejects the stale cu
 [Read the daemon design review](../../../../daemon/DESIGN-REVIEW.md)
 
 <!-- End generated inventory. -->
+
+
+## Code and performance review
+
+- Verdict: UNVERIFIED
+- Source: `handles.py#Watch.__next__ and EventCollection.list; errors.py#error_from_response`. Python source paths are relative to `sdk/python/src/nabedra_container_apps` unless another directory is shown.
+- Verification: Twenty scripted iterations passed immediate sync/async/list failures from below floor and sync reconnect failure after the floor moved while a watch was open. [Baseline wire](https://github.com/nabedra/container-apps/actions/runs/47717959026), [repaired wire and build](https://github.com/nabedra/container-apps/actions/runs/47718474090), [installed and live matrix](https://github.com/nabedra/container-apps/actions/runs/47718921540).
+- Outstanding: Repeat reconnect for async path and execute restarted-from-newest negative. Archive per-call durations and route counts.
+- Performance: The test asserted the initial below-floor watch fails inside 2 s in all 20 scripted iterations.

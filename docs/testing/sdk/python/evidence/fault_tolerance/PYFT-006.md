@@ -10,3 +10,12 @@ FT-008, IDM-006. A truncated success can occur after commit. The SDK must classi
 [Read the daemon design review](../../../../daemon/DESIGN-REVIEW.md)
 
 <!-- End generated inventory. -->
+
+
+## Code and performance review
+
+- Verdict: UNVERIFIED
+- Source: `transport.py#Transport._exchange and _lines`. Python source paths are relative to `sdk/python/src/nabedra_container_apps` unless another directory is shown.
+- Verification: Scripted declared-length cuts passed for status, apply and instance logs. The new response check rejects partial bodies, and log EOF before declared length raises. [Baseline wire](https://github.com/nabedra/container-apps/actions/runs/47717959026), [repaired wire and build](https://github.com/nabedra/container-apps/actions/runs/47718474090), [installed and live matrix](https://github.com/nabedra/container-apps/actions/runs/47718921540).
+- Outstanding: Full 480 outcomes (6 cuts × 4 calls × 20 seeds), checksummed failover and incomplete-read mutation.
+- Performance: 32 s per scripted cut required. Only immediate FIN cut exercised.

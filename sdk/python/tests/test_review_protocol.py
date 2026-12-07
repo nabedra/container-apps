@@ -3,15 +3,20 @@
 import asyncio
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import ExitStack
+from copy import deepcopy
+from dataclasses import is_dataclass
 from itertools import product
 import json
+import os
 from pathlib import Path
+import pickle
 import select
 import socket
 import ssl
 import tempfile
 import time
 import unittest
+from unittest.mock import patch
 from urllib.parse import parse_qs, urlsplit
 
 import nabedra_container_apps as nca
@@ -404,6 +409,141 @@ class ProtocolReview(unittest.TestCase):
                             self.assertEqual(len(requests), before)
                             emit("PYSEC-007", password_type=type(password).__name__,
                                  case=calls.index(call), requests=0, files=0)
+
+    def test_PYCOR_007_storage_driver_dataclass(self):
+        driver = nca.StorageDriver("hostpath", path="/mnt/share")
+        self.assertTrue(is_dataclass(driver))
+        self.assertEqual(deepcopy(driver), driver)
+        self.assertEqual(pickle.loads(pickle.dumps(driver)), driver)
+        emit("PYCOR-007", class_name="StorageDriver", dataclass=True, deepcopy=True, pickle=True)
+
+    def test_PYCOR_018_scale_patch_and_partial_update_cas(self):
+        version = 19
+        route = "/v1/apps/app/pods/web"
+        spec = {"name": "web", "image": "busybox:stable", "env": {"MARKER": "before"}}
+
+        def script(request):
+            if request.path == "/v1/apps/app":
+                return answer({"name": "app"})
+            if request.path == route and request.method == "GET":
+                return answer({"spec": spec, "version": version, "generation": 4})
+            if request.path == route + ":scale":
+                return answer({"revision": 20})
+            if request.path == route and request.method == "PUT":
+                if request.headers.get("If-Match") != str(version):
+                    return error(409, "conflict")
+                return answer({"version": version + 1})
+            return bootstrap(request)
+
+        with endpoint(self.cert, script) as (address, requests):
+            with nca.Cluster.connect(address, self.credentials) as cluster:
+                pod = cluster.apps.get("app").pods.get("web")
+                version = 20
+                before = len(requests)
+                pod.scale(4)
+                self.assertEqual([(r.method, r.path, r.json()) for r in requests[before:]],
+                                 [("POST", route + ":scale", {"replicas": 4})])
+                with self.assertRaises(nca.ConflictError):
+                    pod.update(image="busybox:latest")
+                self.assertEqual(len(requests) - before, 2)
+                self.assertEqual(requests[-1].method, "PUT")
+                self.assertEqual(requests[-1].headers.get("If-Match"), "19")
+                self.assertEqual(requests[-1].json()["image"], "busybox:latest")
+                self.assertEqual(pod.spec.image, "busybox:stable")
+                emit("PYCOR-018", scale_fields=list(requests[before].json()), if_match=19,
+                     server_version=20, update_requests=1, stale_conflict=True)
+
+    def test_PYCOR_019_preserves_ten_thousand_log_lines(self):
+        route = "/v1/apps/app/pods/web/instances"
+        sample = [(b"first\n", "first"), (b"\n", ""), (b"alpha\r\n", "alpha"),
+                  ("東京🙂\n".encode(), "東京🙂"), (b"broken\xff\n", "broken�")]
+        records = sample * 1999 + [(b"q" * (16 * 1024) + b"\n", "q" * (16 * 1024))] * 5
+
+        def script(request):
+            path = urlsplit(request.path).path
+            if path == "/v1/apps/app":
+                return answer({"name": "app"})
+            if path == "/v1/apps/app/pods/web":
+                return answer({"name": "web", "image": "busybox:stable"})
+            if path == route:
+                return answer([{"name": "web-0"}])
+            if path == route + "/0/logs":
+                return Reply(body=b"".join(wire for wire, _ in records))
+            return bootstrap(request)
+
+        with endpoint(self.cert, script) as (address, requests):
+            with nca.Cluster.connect(address, self.credentials) as cluster:
+                instance = cluster.apps.get("app").pods.get("web").instances()[0]
+                before = len(requests)
+                actual = list(instance.logs())
+                self.assertEqual(len(actual), 10_000)
+                self.assertTrue(actual == [expected for _, expected in records])
+                self.assertEqual(len(requests) - before, 1)
+                emit("PYCOR-019", lines=len(actual), empty_lines=actual.count(""),
+                     maximum_line_bytes=16 * 1024, requests=1)
+
+    def test_PYEDGE_002_PYEDGE_003_damaged_profiles(self):
+        valid = {"contexts": {"profile": {"endpoint": "localhost:7400", "token": "synthetic"}}}
+        cases = {
+            "absent": (None, nca.NotFoundError),
+            "missing name": (b'{"contexts":{}}', nca.NotFoundError),
+            "empty": (b"", nca.ValidationError),
+            "without token": (b'{"contexts":{"profile":{"endpoint":"localhost:7400"}}}', nca.ValidationError),
+            "without endpoint": (b'{"contexts":{"profile":{"token":"synthetic"}}}', nca.ValidationError),
+            "wrong token": (b'{"contexts":{"profile":{"endpoint":"localhost:7400","token":42}}}',
+                            nca.ValidationError),
+            "truncated": (b'{"contexts":', nca.ValidationError),
+            "array": (b"[]", nca.ValidationError),
+            "random bytes": (b"\xff" * (1 << 20), nca.ValidationError),
+            "directory": ("directory", nca.ValidationError),
+            "mode 000": (json.dumps(valid).encode(), nca.ValidationError),
+        }
+        with endpoint(self.cert, bootstrap) as (address, requests):
+            with nca.Cluster.connect(address, self.credentials) as cluster:
+                for case, (payload, exc) in cases.items():
+                    if case == "mode 000" and (os.name != "posix" or os.getuid() == 0):
+                        continue
+                    with self.subTest(case=case), tempfile.TemporaryDirectory() as config:
+                        with patch.dict(os.environ, {"XDG_CONFIG_HOME": config}):
+                            path = Path(config) / "nca" / "contexts.json"
+                            path.parent.mkdir()
+                            if payload == "directory":
+                                path.mkdir()
+                            elif payload is not None:
+                                path.write_bytes(payload)
+                            if case == "mode 000":
+                                path.chmod(0)
+                            before = len(requests)
+                            for load in (nca.Cluster.load_profile, nca.Credentials.load):
+                                with self.assertRaises(exc) as caught:
+                                    load("profile")
+                                self.assertIn("profile", str(caught.exception))
+                                self.assertIn(str(path), str(caught.exception))
+                            self.assertEqual(len(requests), before)
+                            emit("PYEDGE-002", case=case, loaders=2, expected=exc.__name__, requests=0)
+                            if case in {"truncated", "array", "random bytes", "mode 000"}:
+                                for _ in range(3):
+                                    with self.assertRaises(nca.ValidationError):
+                                        cluster.save_profile("primary")
+                                    self.assertEqual(list(path.parent.iterdir()), [path])
+                                if case == "mode 000":
+                                    path.chmod(0o600)
+                                self.assertTrue(path.read_bytes() == payload)
+                                emit("PYEDGE-003", case=case, attempts=3, file_preserved=True)
+
+    def test_PYFT_007_wait_deadline_uses_exact_base_error(self):
+        with socket.socket() as reserved:
+            reserved.bind(("127.0.0.1", 0))
+            address = f"127.0.0.1:{reserved.getsockname()[1]}"
+            start = time.monotonic()
+            with self.assertRaises(nca.ContainerAppsError) as caught:
+                nca.Cluster.wait_for(address, self.credentials, "500ms")
+            elapsed = time.monotonic() - start
+            self.assertIs(type(caught.exception), nca.ContainerAppsError)
+            self.assertIn(address, str(caught.exception))
+            self.assertGreaterEqual(elapsed, 0.5)
+            self.assertLess(elapsed, 2.0)
+            emit("PYFT-007", wait="Cluster.wait_for", deadline_s=0.5, elapsed_s=elapsed)
 
     def test_PYFT_010_trimmed_cursor(self):
         floor = 10

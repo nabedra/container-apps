@@ -7,7 +7,7 @@ from typing import Any, Dict, List, Optional, Union
 
 from ._version import __version__
 from .credentials import Credentials, context_endpoints, lookup_context, read_contexts, write_contexts
-from .errors import ContainerAppsError, TransportError, ValidationError
+from .errors import ContainerAppsError, TransportError, UnavailableError
 from .handles import (
     AppCollection,
     AutoscalingCollection,
@@ -91,22 +91,24 @@ class Cluster:
         deadline = _deadline(timeout)
         delay = 0.5
         while True:
+            remaining = None if deadline is None else max(0.0, deadline - time.monotonic())
+            call_timeout = DEFAULT_TIMEOUT if remaining is None else min(DEFAULT_TIMEOUT, remaining)
+            if call_timeout == 0:
+                raise ContainerAppsError(f"timed out waiting for endpoints {endpoints!r}")
             try:
-                return cls.connect(endpoints, credentials)
-            except (TransportError, ContainerAppsError) as e:
-                if e.code in ("unauthenticated", "forbidden", "invalid") or _expired(deadline):
-                    raise
-            time.sleep(delay)
+                return cls.connect(endpoints, credentials, timeout=call_timeout)
+            except (TransportError, UnavailableError):
+                if _expired(deadline):
+                    raise ContainerAppsError(f"timed out waiting for endpoints {endpoints!r}") from None
+            pause = delay if deadline is None else min(delay, max(0.0, deadline - time.monotonic()))
+            time.sleep(pause)
             delay = min(delay * 1.5, 5.0)
 
     @classmethod
     def load_profile(cls, name: Optional[str] = None) -> "Cluster":
         """Connects with a profile of ``~/.config/nca/contexts.json`` (shared with ``nca context``)."""
         ctx = lookup_context(name)
-        endpoints = context_endpoints(ctx)
-        if not endpoints:
-            raise ValidationError(f"profile {name!r} has no endpoint")
-        return cls.connect(endpoints, Credentials.load(name))
+        return cls.connect(context_endpoints(ctx), Credentials.from_token(ctx["token"], ca=ctx.get("ca_pem")))
 
     def save_profile(self, name: str) -> None:
         data = read_contexts()
@@ -160,7 +162,7 @@ class Cluster:
             if not pending:
                 return
             if _expired(deadline):
-                raise TransportError(f"not ready after {timeout}: {', '.join(pending[:10])}")
+                raise ContainerAppsError(f"not ready after {timeout}: {', '.join(pending[:10])}")
             time.sleep(1.0)
 
     def _not_ready(self) -> List[str]:
