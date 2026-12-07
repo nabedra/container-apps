@@ -3,7 +3,7 @@
 | Metadata | Value |
 | --- | --- |
 | Repository | nabedra/container-apps |
-| Commit | 3c8e4c8dd9ea110b0c82581a9b146c089fc40601 |
+| Commit | dd13bcb9e7d74c70571e7c99aafcfe93d39a7a05 |
 | Branch | review/system-code-performance |
 | Review | Code and performance |
 | Verdict | NOT ACCEPTED |
