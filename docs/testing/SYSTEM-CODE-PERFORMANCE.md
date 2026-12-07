@@ -4,12 +4,12 @@
 
 | Scope | Reviewed | PASS | FAIL | UNVERIFIED |
 | --- | ---: | ---: | ---: | ---: |
-| Daemon and CLI | 384 | 13 | 17 | 354 |
+| Daemon and CLI | 384 | 14 | 17 | 353 |
 | Python SDK | 62 | 10 | 1 | 51 |
-| **System total** | **446** | **23** | **18** | **405** |
+| **System total** | **446** | **24** | **18** | **404** |
 | Daemon performance subset | 24 | 2 | 8 | 14 |
 
-The audit used the evidence and rubrics at `60bb1de`. The generated indexes carry the per-record verdicts and evidence links. [Daemon status](daemon/STATUS.md) · [SDK status](sdk/python/STATUS.md) · [All 24 performance records](daemon/PERFORMANCE-REVIEW.md)
+The audit used the evidence and rubrics at `cb49d1e`. The generated indexes carry the per-record verdicts and evidence links. [Daemon status](daemon/STATUS.md) · [SDK status](sdk/python/STATUS.md) · [All 24 performance records](daemon/PERFORMANCE-REVIEW.md)
 
 ## Review history and release decisions
 
@@ -22,7 +22,7 @@ The audit used the evidence and rubrics at `60bb1de`. The generated indexes carr
 ## Final hosted replays
 
 - The standard suite at `ab4fb70` passed native install smoke. Its formatter failure was corrected and the pinned formatter passed at `1f67691`. The standard test job is still running. [Standard suite](https://github.com/nabedra/container-apps/actions/runs/47750820739) · [Pinned formatter](https://github.com/nabedra/container-apps/actions/runs/47751214005)
-- The focused core replay at `e345f35` passed both native install variants and the conditional-delete, error, enrollment and job-clock checks. The 12-route keyed-write replay failed. The enclosing code-acceptance job is still running, with the exact keyed-write assertion awaiting the completed log. [Core replay](https://github.com/nabedra/container-apps/actions/runs/47747364191)
+- The broad core replay at `e345f35` passed both native install variants and the conditional-delete, error, enrollment and job-clock checks before broad integration was cancelled. The final focused replay at `068e9fb` replaced the digest comparison across separate SQLite reads with coherent authoritative snapshots. All 30 fresh three-voter seeds passed all 12 keyed-write routes. Job and cron kept their original identities through failover with two starts total, and the fabricated-ID control failed at the expected identity assertion. The enrollment checks also closed EDGE-025 for zero-use and expired tokens. [Broad replay](https://github.com/nabedra/container-apps/actions/runs/47747364191) · [Final focused replay and control](https://github.com/nabedra/container-apps/actions/runs/47755301667) · [EDGE-025](daemon/evidence/edge_cases/EDGE-025.md)
 
 ## Formal evidence for PR #4
 

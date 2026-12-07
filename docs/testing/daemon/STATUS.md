@@ -3,7 +3,7 @@
 | Metadata | Value |
 | --- | --- |
 | Repository | nabedra/container-apps |
-| Commit | 60bb1de7cbc4aa510af946211c4dc8ebb85d1672 |
+| Commit | cb49d1e777e931cabecbe3be89a97c8742a1c3dd |
 | Branch | review/system-code-performance |
 | Review | Code and performance |
 | Verdict | NOT ACCEPTED |
@@ -12,7 +12,7 @@
 
 | Guarantees | 🟢 PASS | 🔴 FAIL | 🟠 UNVERIFIED |
 | ---: | ---: | ---: | ---: |
-| 384 | 13 | 17 | 354 |
+| 384 | 14 | 17 | 353 |
 
 Evidence reviewed for 384 of 384 guarantees.
 By type: 158 use-case, 182 invariant, 44 liveness.
@@ -50,9 +50,9 @@ By type: 158 use-case, 182 invariant, 44 liveness.
 | Cells | 3 | 0 | 0 | 3 |
 | Backup and restore | 8 | 0 | 0 | 8 |
 | Observability | 7 | 0 | 0 | 7 |
-| Authentication and authorization | 12 | 1 | 0 | 11 |
+| Authentication and authorization | 12 | 2 | 0 | 10 |
 | Failure handling and rescheduling | 8 | 0 | 0 | 8 |
-| **Total** | **384** | **13** | **17** | **354** |
+| **Total** | **384** | **14** | **17** | **353** |
 
 ## 3. Rubric coverage
 
@@ -61,7 +61,7 @@ By type: 158 use-case, 182 invariant, 44 liveness.
 | [Concurrency](rubrics/concurrency.csv) | 21 | 1 | 0 | 20 |
 | [Coordination](rubrics/coordination.csv) | 19 | 0 | 0 | 19 |
 | [Correctness](rubrics/correctness.csv) | 127 | 3 | 4 | 120 |
-| [Edge cases](rubrics/edge_cases.csv) | 32 | 0 | 0 | 32 |
+| [Edge cases](rubrics/edge_cases.csv) | 32 | 1 | 0 | 31 |
 | [Fault tolerance](rubrics/fault_tolerance.csv) | 36 | 3 | 1 | 32 |
 | [Idempotency](rubrics/idempotency.csv) | 14 | 0 | 0 | 14 |
 | [Performance](rubrics/performance.csv) | 24 | 2 | 8 | 14 |
@@ -69,7 +69,7 @@ By type: 158 use-case, 182 invariant, 44 liveness.
 | [Resource management](rubrics/resource_management.csv) | 23 | 1 | 0 | 22 |
 | [Scalability](rubrics/scalability.csv) | 17 | 0 | 4 | 13 |
 | [Security](rubrics/security.csv) | 43 | 1 | 0 | 42 |
-| **Total** | **384** | **13** | **17** | **354** |
+| **Total** | **384** | **14** | **17** | **353** |
 
 ## 4. Guarantee status
 
@@ -285,7 +285,7 @@ Historical design evidence remains linked where implementation evidence is pendi
 | EDGE-022 | invariant | Scheduling and placement | Machine without free pod address ineligible | 🟠 UNVERIFIED | [Code and performance review](evidence/edge_cases/EDGE-022.md#code-and-performance-review) |
 | EDGE-023 | use-case | Health checks and lifecycle hooks | Single-retry check with long timeout | 🟠 UNVERIFIED | [Code and performance review](evidence/edge_cases/EDGE-023.md#code-and-performance-review) |
 | EDGE-024 | use-case | Storage and volumes | Unsatisfiable volume resize refused | 🟠 UNVERIFIED | [Code and performance review](evidence/edge_cases/EDGE-024.md#code-and-performance-review) |
-| EDGE-025 | use-case | Authentication and authorization | Token with zero uses or past expiry refused | 🟠 UNVERIFIED | [Code and performance review](evidence/edge_cases/EDGE-025.md#code-and-performance-review) |
+| EDGE-025 | use-case | Authentication and authorization | Token with zero uses or past expiry refused | 🟢 PASS | [Code and performance review](evidence/edge_cases/EDGE-025.md#code-and-performance-review) |
 | EDGE-026 | use-case | Jobs | Job with retries 0 runs one attempt | 🟠 UNVERIFIED | [Code and performance review](evidence/edge_cases/EDGE-026.md#code-and-performance-review) |
 | EDGE-027 | use-case | Jobs | Job without timeout is never stopped | 🟠 UNVERIFIED | [Code and performance review](evidence/edge_cases/EDGE-027.md#code-and-performance-review) |
 | EDGE-028 | use-case | Crons | Calendar edge schedules fire exactly once | 🟠 UNVERIFIED | [Code and performance review](evidence/edge_cases/EDGE-028.md#code-and-performance-review) |
@@ -536,7 +536,7 @@ Historical design evidence remains linked where implementation evidence is pendi
 
 ## 6. Unverified guarantees
 
-354 guarantees remain unverified. Each reviewed guarantee's evidence file lists its outstanding criteria.
+353 guarantees remain unverified. Each reviewed guarantee's evidence file lists its outstanding criteria.
 
 ## 7. Acceptance
 
