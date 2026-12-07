@@ -28,6 +28,7 @@ on:
           - review-daemon-membership-runtime
           - review-daemon-performance
           - review-daemon-perf-compare
+          - review-daemon-perf-nomad
           - review-daemon-perf-workloads
           - review-daemon-perf-lifecycle-compare
           - review-daemon-perf-ops
@@ -261,6 +262,10 @@ jobs:
     uses: ./.github/workflows/review-daemon-ops.yml
     with:
       wave: perf-compare
+
+  review-daemon-perf-nomad:
+    if: inputs.suite == 'review-daemon-perf-nomad'
+    uses: ./.github/workflows/review-daemon-perf-nomad.yml
 
   review-daemon-perf-workloads:
     if: inputs.suite == 'review-daemon-perf-workloads'

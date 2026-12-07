@@ -74,6 +74,24 @@ grep -q 'BEGIN CERTIFICATE' "$WORK/ca.pem"
 export NCA_PERF_ADMIN="$admin"
 unset admin
 
+run_nomad_comparison() (
+    local nca_result=$1 nomad_result=0 machine
+    unset NCA_PERF_ADMIN
+    teardown
+    source "$HERE/perf_nomad.sh"
+    trap 'failed=$?; if (( failed != 0 )); then record_nomad_setup; fi' EXIT
+    start_nomad "$MODE"
+    if [[ $MODE == jobs ]]; then
+        for machine in "${MACHINES[@]}"; do mx "$machine" docker pull "$NCA_PERF_BATCH_IMAGE"; done
+    fi
+    NOMAD_PERF_IMAGE_ID=$(docker image inspect "${NCA_PERF_BATCH_IMAGE:-busybox:stable}" --format '{{.Id}}')
+    export NOMAD_PERF_IMAGE_ID
+    python3 "$HERE/perf_nomad.py" "$MODE" "${hosts[@]}" || nomad_result=$?
+    if (( nomad_result == 0 )); then trap - EXIT; fi
+    printf 'Nomad paired driver source_exit=%d comparator_exit=%d\n' "$nca_result" "$nomad_result"
+    (( nca_result == 0 && nomad_result == 0 ))
+)
+
 if [[ $MODE == backup || $MODE == failover || $MODE == mutations || $MODE == jobs || $MODE == cron ]]; then
     export PERF_ARTIFACTS="${PERF_ARTIFACTS:-$WORK}"
     hosts=()
@@ -81,7 +99,9 @@ if [[ $MODE == backup || $MODE == failover || $MODE == mutations || $MODE == job
     if [[ $MODE == backup ]]; then
         python3 "$HERE/perf_backup.py" "$WORK/ca.pem" "$WORK/images.tar" "${hosts[@]}"
     elif [[ $MODE == failover ]]; then
-        python3 "$HERE/perf_failover.py" "$WORK/ca.pem" "${hosts[@]}"
+        result=0
+        python3 "$HERE/perf_failover.py" "$WORK/ca.pem" "${hosts[@]}" || result=$?
+        if [[ ${PERF_COMPARE_NOMAD:-0} == 1 ]]; then run_nomad_comparison "$result"; else exit "$result"; fi
     elif [[ $MODE == mutations ]]; then
         python3 "$HERE/perf_mutations.py" "$WORK/ca.pem" "${hosts[@]}"
     else
@@ -92,7 +112,13 @@ if [[ $MODE == backup || $MODE == failover || $MODE == mutations || $MODE == job
             mx "$machine" docker pull "$NCA_PERF_BATCH_IMAGE"
             mx "$machine" docker image inspect "$NCA_PERF_BATCH_IMAGE" --format '{{.Id}}'
         done
-        python3 "$HERE/perf_batch.py" "$MODE" "$WORK/ca.pem" "${hosts[@]}"
+        result=0
+        python3 "$HERE/perf_batch.py" "$MODE" "$WORK/ca.pem" "${hosts[@]}" || result=$?
+        if [[ ${PERF_COMPARE_NOMAD:-0} == 1 && $MODE == jobs ]]; then
+            run_nomad_comparison "$result"
+        else
+            exit "$result"
+        fi
     fi
 elif [[ $MODE == overlay || $MODE == dns || $MODE == ingress || $MODE == autoscale || $MODE == route-roll ]]; then
     export PERF_ARTIFACTS="${PERF_ARTIFACTS:-$WORK}" CADDY_IMAGE
@@ -146,6 +172,10 @@ elif [[ $MODE == resources-* || $MODE == wire || $MODE == suspicion || $MODE == 
     for machine in "${MACHINES[@]}"; do hosts+=("$(ip_of "$machine")"); done
     result=0
     python3 "$HERE/perf_cluster.py" "$MODE" "$WORK/ca.pem" "${hosts[@]}" || result=$?
+    if [[ ${PERF_COMPARE_NOMAD:-0} == 1 ]]; then
+        run_nomad_comparison "$result"
+        exit $?
+    fi
     if [[ $MODE == wire ]]; then
         # Replace the first workload while keeping the platform/configuration fixed.
         nca_on m1 app delete perf >>"$LOG"
