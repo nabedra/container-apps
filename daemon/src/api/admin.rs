@@ -2878,14 +2878,9 @@ async fn events(State(ctx): State<ApiContext>, r: Req) -> ApiResult {
     };
     if !flag(&r.q, "follow") || r.q.get("follow").is_none() {
         let limit = page_request(&ctx.cfg, &r.q)?.limit.unwrap_or(100);
-        let list = if daemon {
-            log.list_local(cursor, &types, limit)?
-        } else {
-            log.list(cursor, &types, limit)?
-        };
-        let next = list.last().map(|e| e.seq.to_string());
-        let items: Vec<Value> = list.iter().map(&render).collect();
-        return ok(&json!({"items": items, "next_page_token": next}));
+        let page = log.page(cursor, &types, limit, daemon)?;
+        let items: Vec<Value> = page.items.iter().map(&render).collect();
+        return ok(&json!({"items": items, "next_page_token": page.next_page_token}));
     }
     // Check the cursor up front so an old one is a 404, not a stream that ends at once.
     if daemon {

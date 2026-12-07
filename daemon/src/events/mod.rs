@@ -23,6 +23,12 @@ const WATCH_BUFFER: usize = 256;
 /// `local.db` has no change feed: daemon-event watches poll it.
 const LOCAL_POLL: Duration = Duration::from_millis(500);
 
+struct Scan {
+    items: Vec<Event>,
+    frontier: u64,
+    more: bool,
+}
+
 /// The command that appends a cluster event (for proposers and leader tasks).
 pub fn event(event_type: &str, data: serde_json::Value) -> Command {
     Command::AppendEvent {
@@ -62,6 +68,19 @@ fn scan_after_cursor_check(
     limit: u32,
     after_cursor_check: impl FnOnce(),
 ) -> Result<(Vec<Event>, u64)> {
+    let result = scan_snapshot(conn, table, cursor, types, limit, false, after_cursor_check)?;
+    Ok((result.items, result.frontier))
+}
+
+fn scan_snapshot(
+    conn: &std::sync::Mutex<rusqlite::Connection>,
+    table: &str,
+    cursor: u64,
+    types: &[String],
+    limit: u32,
+    detect_continuation: bool,
+    after_cursor_check: impl FnOnce(),
+) -> Result<Scan> {
     let conn = conn
         .lock()
         .map_err(|_| Error::internal("database lock poisoned"))?;
@@ -89,6 +108,13 @@ fn scan_after_cursor_check(
         }
     }
     after_cursor_check();
+    if cursor > i64::MAX as u64 {
+        return Ok(Scan {
+            items: Vec::new(),
+            frontier: cursor,
+            more: false,
+        });
+    }
     let limit = limit.max(1);
     let mut out = Vec::new();
     let mut scanned = cursor;
@@ -118,15 +144,69 @@ fn scan_after_cursor_check(
                     data: serde_json::from_str(&data).unwrap_or(serde_json::Value::Null),
                 });
                 if out.len() >= limit as usize {
-                    return Ok((out, scanned));
+                    return Ok(Scan {
+                        items: out,
+                        frontier: scanned,
+                        more: false,
+                    });
                 }
             }
         }
         if n < SCAN_BATCH {
-            break;
+            return Ok(Scan {
+                items: out,
+                frontier: scanned,
+                more: false,
+            });
         }
     }
-    Ok((out, scanned))
+    let more = if detect_continuation {
+        snapshot.query_row(
+            &format!("SELECT EXISTS(SELECT 1 FROM {table} WHERE seq > ?1)"),
+            [scanned as i64],
+            |r| r.get(0),
+        )?
+    } else {
+        false
+    };
+    Ok(Scan {
+        items: out,
+        frontier: scanned,
+        more,
+    })
+}
+
+fn page(
+    conn: &std::sync::Mutex<rusqlite::Connection>,
+    table: &str,
+    cursor: u64,
+    types: &[String],
+    limit: u32,
+) -> Result<Page<Event>> {
+    let limit = limit.max(1);
+    let Scan {
+        mut items,
+        frontier,
+        more,
+    } = scan_snapshot(
+        conn,
+        table,
+        cursor,
+        types,
+        limit.saturating_add(1),
+        true,
+        || {},
+    )?;
+    let next = if items.len() > limit as usize {
+        items.truncate(limit as usize);
+        items.last().map(|event| event.seq)
+    } else {
+        more.then_some(frontier)
+    };
+    Ok(Page {
+        items,
+        next_page_token: next.map(|cursor| cursor.to_string()),
+    })
 }
 
 #[cfg(test)]
@@ -262,6 +342,20 @@ impl EventLog {
     /// Daemon-scope events in `local.db`.
     pub fn list_local(&self, cursor: u64, types: &[String], limit: u32) -> Result<Vec<Event>> {
         Ok(scan(&self.local.conn, "local_event", cursor, types, limit)?.0)
+    }
+
+    pub(crate) fn page(
+        &self,
+        cursor: u64,
+        types: &[String],
+        limit: u32,
+        daemon: bool,
+    ) -> Result<Page<Event>> {
+        if daemon {
+            page(&self.local.conn, "local_event", cursor, types, limit)
+        } else {
+            page(&self.state()?.conn, "event", cursor, types, limit)
+        }
     }
 
     pub fn scan_local(

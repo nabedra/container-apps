@@ -45,7 +45,8 @@ jobs:
         run: |
           set -o pipefail
           cargo test --locked --features integration-faults \
-            --test review_admin_boundaries --test review_manual_scale --test review_member_relays \
+            --test review_admin_boundaries --test review_event_ranges \
+            --test review_manual_scale --test review_member_relays \
             -- --nocapture --test-threads=1 2>&1 | tee "$RUNNER_TEMP/daemon-core-boundaries.log"
       - name: Confirm the boundary regressions on their original handlers
         if: success()
@@ -115,6 +116,28 @@ jobs:
             2>&1 | tee "$log" || status=$?
           test "$status" -eq 101
           grep -F 'COO-005 healthy voter selection changed when only address order changed' "$log"
+      - name: Confirm the sparse event scan control
+        if: success()
+        run: |
+          set -o pipefail
+          source=daemon/src/events/mod.rs
+          trap 'git restore --source=HEAD --worktree -- "$source"' EXIT
+          python3 - "$source" <<'PY'
+          import sys
+          from pathlib import Path
+          source = Path(sys.argv[1])
+          text = source.read_text()
+          original = "        more.then_some(frontier)"
+          assert text.count(original) == 1
+          source.write_text(text.replace(original, "        None"))
+          PY
+          log="$RUNNER_TEMP/daemon-core-event-early-end.log"
+          status=0
+          cargo test --manifest-path daemon/Cargo.toml --locked --features integration-faults \
+            --test review_event_ranges -- --nocapture --test-threads=1 \
+            2>&1 | tee "$log" || status=$?
+          test "$status" -eq 101
+          grep -F 'COR-106 sparse page lost continuation' "$log"
       - name: Run core integration tests
         if: success() || failure()
         working-directory: daemon
