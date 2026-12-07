@@ -63,6 +63,21 @@ fn observation(row: &MachineRecord, incarnation: u64, term: u64) -> Command {
     }
 }
 
+async fn wait_for_activation(conn: &rusqlite::Connection) {
+    wait_until(
+        Duration::from_secs(15),
+        "committed suspicion capability",
+        || async {
+            conn.query_row(
+            "SELECT EXISTS(SELECT 1 FROM state_meta WHERE key = 'machine_suspicion' AND value = 1)",
+            [],
+            |row| row.get::<_, bool>(0),
+        ).ok().filter(|active| *active)
+        },
+    )
+    .await;
+}
+
 fn check_retained_receipt(snapshot: &Path, path: &Path, machine: MachineId, seed: u64) {
     std::fs::copy(snapshot, path).unwrap();
     let store = StateStore::open(path).unwrap();
@@ -175,7 +190,7 @@ async fn committed_suspicion_is_fenced_and_survives_retention() {
     conn.execute("VACUUM INTO ?1", [previous.to_str().unwrap()])
         .unwrap();
     fixture_legacy_suspicion_peer(None);
-    raft.propose(command, None).await.unwrap().unwrap();
+    wait_for_activation(&conn).await;
     conn.execute("VACUUM INTO ?1", [snapshot.to_str().unwrap()])
         .unwrap();
     drop(conn);
@@ -225,7 +240,6 @@ async fn leader_commits_real_swim_suspicion_without_early_loss() {
         .unwrap();
     let machine = cluster.nodes[target].id();
     let leader_cluster = cluster.nodes[leader].cluster();
-    let raft = leader_cluster.raft.as_ref().unwrap();
     let addr = cluster.nodes[leader].advertise();
     let (tls, _) = peer_tls(cluster.nodes[target].cluster(), addr).unwrap();
     let peer = Client {
@@ -258,10 +272,10 @@ async fn leader_commits_real_swim_suspicion_without_early_loss() {
         assert_eq!(error.code, ErrorCode::Forbidden);
     }
     fixture_legacy_suspicion_peer(None);
-    let command = Command::ActivateMachineSuspicion {
-        membership_idx: raft.membership_index().unwrap(),
-    };
-    raft.propose(command, None).await.unwrap().unwrap();
+    let activation_db = rusqlite::Connection::open(cluster.nodes[leader].cfg.state_db()).unwrap();
+    activation_db.busy_timeout(Duration::from_secs(5)).unwrap();
+    wait_for_activation(&activation_db).await;
+    drop(activation_db);
     wait_until(
         Duration::from_secs(8),
         "joined reachable partition target",
