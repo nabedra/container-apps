@@ -29,7 +29,8 @@ Init ==
     /\ tokens = [slot \in Slots |-> IF slot = "legacy" THEN 0 ELSE -1]
     /\ origins = tokens /\ active = FALSE /\ voters = Voters /\ learners = {Learner}
     /\ capable = Voters /\ membership = 0 /\ pending = NoPending /\ backup = NoBackup
-    /\ faults = [partition |-> 0, restart |-> 0, snapshot |-> 0, restore |-> 0]
+    /\ faults = [partition |-> 0, restart |-> 0, snapshot |-> 0, restore |-> 0,
+                 restartedAfterRestore |-> FALSE]
     /\ isolated = {} /\ observation = NoObservation
 
 Report(actual, expected, relation) ==
@@ -79,7 +80,7 @@ ApplyScopedToken ==
        IN /\ role' = IF commit THEN [role EXCEPT !.tag = tag] ELSE role
           /\ tokens' = IF commit THEN [tokens EXCEPT ![pending.slot] = tag] ELSE tokens
           /\ origins' = IF valid THEN [origins EXCEPT ![pending.slot] = role.identity] ELSE origins
-          /\ active' = active \/ commit
+          /\ active' = (active \/ commit)
           /\ IF ~valid \/ ~commit THEN Report(IF commit THEN "issued" ELSE "conflict", "conflict", relation)
              ELSE UNCHANGED observation
     /\ pending' = NoPending
@@ -116,7 +117,7 @@ CheckRaftExchange(header) ==
 \* A supported process restart retains its decoder version and durable state.
 RestartRaftPeer ==
     /\ faults.restart < RestartBudget
-    /\ faults' = [faults EXCEPT !.restart = @ + 1]
+    /\ faults' = [faults EXCEPT !.restart = @ + 1, !.restartedAfterRestore = faults.restore > 0]
     /\ UNCHANGED <<role,tokens,origins,active,voters,learners,capable,membership,pending,backup,isolated,observation>>
 
 PartitionIngress(node) ==
@@ -183,7 +184,8 @@ TypeOK ==
     /\ voters \subseteq Peers /\ learners \subseteq Peers /\ capable \subseteq Peers /\ isolated \subseteq Ingress
     /\ membership \in 0..MembershipBudget /\ pending \in PendingType
     /\ backup \in [captured:BOOLEAN, active:BOOLEAN, role:RoleType, tokens:BindingType, origins:BindingType]
-    /\ faults \in [partition:0..PartitionBudget, restart:0..RestartBudget, snapshot:0..SnapshotBudget, restore:0..RestoreBudget]
+    /\ faults \in [partition:0..PartitionBudget, restart:0..RestartBudget, snapshot:0..SnapshotBudget,
+                  restore:0..RestoreBudget, restartedAfterRestore:BOOLEAN]
     /\ observation \in [actual:STRING, expected:STRING, relation:STRING]
 
 SEC030_CurrentRoleBindingControlsEveryIngress ==
@@ -205,13 +207,18 @@ OldRoleDeniedAfterRecreation ==
     /\ origins["first"] > 0 /\ role.present /\ role.identity # origins["first"] /\ role.write
     /\ Member \notin isolated /\ CurrentGrant("first", Member) = "denied"
 LegacyDeniedAfterRestore ==
-    /\ active /\ backup.active /\ faults.restore > 0 /\ role.present /\ role.write
+    /\ active /\ backup.active /\ faults.restore > 0 /\ role = backup.role /\ role.present /\ role.write
     /\ Member \notin isolated /\ CurrentGrant("legacy", Member) = "denied" /\ CurrentGrant("first", Member) = "allow"
 RestartKeepsAuthorization ==
     /\ active /\ backup.active /\ backup.tokens["first"] > 0
-    /\ faults.restart > 0 /\ faults.restore > 0 /\ role.present /\ role.write
+    /\ faults.restartedAfterRestore /\ role = backup.role /\ role.present /\ role.write
     /\ isolated = {} /\ CurrentGrant("first", Member) = "allow"
     /\ \A n \in Voters : CurrentGrant("first", n) = "allow"
+RestoredRoleKeepsRetirement ==
+    /\ active /\ backup.active /\ faults.restore > 0 /\ role = backup.role /\ role.present /\ role.write
+    /\ backup.origins["first"] > 0 /\ backup.origins["first"] # role.identity
+    /\ backup.origins["later"] = role.identity /\ Member \notin isolated
+    /\ CurrentGrant("first", Member) = "denied" /\ CurrentGrant("later", Member) = "allow"
 NewLearnerAndPromotion == active /\ Candidate \in voters \cap capable
 OldSnapshotRefused == observation.relation = "snapshot" /\ observation.actual = "denied"
 
@@ -223,6 +230,7 @@ NotForwardedRoleRemovalTakesEffect == ~ForwardedRoleRemovalTakesEffect
 NotOldRoleDeniedAfterRecreation == ~OldRoleDeniedAfterRecreation
 NotLegacyDeniedAfterRestore == ~LegacyDeniedAfterRestore
 NotRestartKeepsAuthorization == ~RestartKeepsAuthorization
+NotRestoredRoleKeepsRetirement == ~RestoredRoleKeepsRetirement
 NotNewLearnerAndPromotion == ~NewLearnerAndPromotion
 NotOldSnapshotRefused == ~OldSnapshotRefused
 
