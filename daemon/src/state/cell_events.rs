@@ -91,12 +91,66 @@ pub(super) fn reachability(
 /// Check a pending drain only after an allocation was actually removed. This lookup is
 /// by machine primary key and skips the aggregate allocation query for ordinary releases.
 pub(super) fn allocation_removed(ctx: &Ctx<'_>, machine: MachineId) -> Result<()> {
+    complete_machine_drain(ctx, machine)?;
     let cell: Option<String> = ctx.c.prepare_cached(
         "SELECT d.cell FROM machine m JOIN cell_drain d ON d.cell = json_extract(m.info, '$.cell')
          WHERE m.id = ?1 AND d.completed_at IS NULL",
     )?.query_row([machine.to_string()], |row| row.get(0)).optional()?;
     if let Some(cell) = cell {
         cells::complete(ctx, &cell)?;
+    }
+    Ok(())
+}
+
+/// Continuing drains can complete after activation. For legacy drains already empty at
+/// the boundary, establish a baseline without replaying a possibly trimmed legacy event.
+pub(super) fn seed_machine_drains(ctx: &Ctx<'_>) -> Result<()> {
+    ctx.c.execute(
+        "INSERT OR IGNORE INTO machine_drain_receipt (machine, started_at, completed_at)
+         SELECT m.id, m.changed_at,
+             CASE WHEN NOT EXISTS (SELECT 1 FROM allocation a WHERE a.machine = m.id) THEN ?1 END
+         FROM machine m WHERE m.joined = 1 AND m.state = 'draining'",
+        [db::i(ctx.idx)],
+    )?;
+    Ok(())
+}
+
+pub(super) fn start_machine_drain(ctx: &Ctx<'_>, machine: &MachineRecord) -> Result<()> {
+    if !machine.joined || !cells::active(ctx.c)? {
+        return Ok(());
+    }
+    ctx.c.execute(
+        "INSERT OR IGNORE INTO machine_drain_receipt (machine, started_at) VALUES (?1, ?2)",
+        params![machine.id.to_string(), db::i(ctx.idx)],
+    )?;
+    complete_machine_drain(ctx, machine.id)
+}
+
+pub(super) fn clear_machine_drain(ctx: &Ctx<'_>, machine: MachineId) -> Result<()> {
+    ctx.c.execute(
+        "DELETE FROM machine_drain_receipt WHERE machine = ?1",
+        [machine.to_string()],
+    )?;
+    Ok(())
+}
+
+/// The row names the current drain episode. Its completion and event survive takeover
+/// and retention. Removing a hosted allocation never completes a different episode.
+pub(super) fn complete_machine_drain(ctx: &Ctx<'_>, machine: MachineId) -> Result<()> {
+    let updated = ctx
+        .c
+        .prepare_cached(
+            "UPDATE machine_drain_receipt SET completed_at = ?2
+         WHERE machine = ?1 AND completed_at IS NULL
+         AND EXISTS (SELECT 1 FROM machine WHERE id = ?1 AND state = 'draining' AND joined = 1)
+         AND NOT EXISTS (SELECT 1 FROM allocation WHERE machine = ?1)",
+        )?
+        .execute(params![machine.to_string(), db::i(ctx.idx)])?;
+    if updated != 0 {
+        ctx.event(
+            event_type::MACHINE_DRAINED,
+            serde_json::json!({"machine": machine}),
+        )?;
     }
     Ok(())
 }

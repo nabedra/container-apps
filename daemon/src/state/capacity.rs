@@ -202,7 +202,15 @@ pub(crate) fn apply(ctx: &Ctx<'_>, cmd: &CapacityCommand) -> Response {
             {
                 return Ok(Outcome::Ignored);
             }
-            super::machines::put_token(ctx, token, token_hash, "join", Some(*deadline), Some(1), None)?;
+            super::machines::put_token(
+                ctx,
+                token,
+                token_hash,
+                "join",
+                Some(*deadline),
+                Some(1),
+                None,
+            )?;
             ctx.c.execute(
                 "INSERT INTO capacity_request (id, autoscaling, kind, instance, machine, state, token,
                  deadline, created_at) VALUES (?1, ?2, 'expand', ?3, NULL, 'requested', ?4, ?5, ?6)",
@@ -294,6 +302,7 @@ pub(crate) fn apply(ctx: &Ctx<'_>, cmd: &CapacityCommand) -> Response {
             let mut m = m;
             m.state = OperationalState::Draining;
             db::update_machine(ctx.c, &m, ctx.idx)?;
+            super::cell_events::start_machine_drain(ctx, &m)?;
             Ok(Outcome::Done)
         }
         CapacityCommand::Terminate {
@@ -325,10 +334,18 @@ pub(crate) fn apply(ctx: &Ctx<'_>, cmd: &CapacityCommand) -> Response {
                  deadline, created_at) VALUES (?1, ?2, 'shrink', NULL, ?3, 'requested', NULL, ?4, ?5)",
                 params![id, autoscaling, machine.to_string(), deadline, ctx.at],
             )?;
-            ctx.event(
-                event_type::MACHINE_DRAINED,
-                serde_json::json!({ "machine": machine.to_string(), "request": id }),
-            )?;
+            if super::cells::active(ctx.c)? {
+                super::cell_events::complete_machine_drain(ctx, *machine)?;
+                ctx.event(
+                    event_type::CAPACITY_REQUESTED,
+                    serde_json::json!({ "machine": machine.to_string(), "request": id, "autoscaling": autoscaling }),
+                )?;
+            } else {
+                ctx.event(
+                    event_type::MACHINE_DRAINED,
+                    serde_json::json!({ "machine": machine.to_string(), "request": id }),
+                )?;
+            }
             Ok(Outcome::Done)
         }
     }

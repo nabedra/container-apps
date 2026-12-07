@@ -208,6 +208,13 @@ pub(crate) fn set_state(
         return Ok(Outcome::Ignored);
     }
     db::update_machine(ctx.c, &m, ctx.idx)?;
+    if m.state == OperationalState::Draining
+        && (before.state != m.state || !before.joined && m.joined)
+    {
+        super::cell_events::start_machine_drain(ctx, &m)?;
+    } else if before.state == OperationalState::Draining && m.state != before.state {
+        super::cell_events::clear_machine_drain(ctx, m.id)?;
+    }
     super::cell_events::reachability(ctx, &before, Some(&m))?;
     Ok(Outcome::Done)
 }
@@ -265,6 +272,7 @@ pub(crate) fn remove(ctx: &Ctx<'_>, id: MachineId, force: bool) -> Response {
         "DELETE FROM machine_suspicion WHERE machine = ?1",
         [id.to_string()],
     )?;
+    super::cell_events::clear_machine_drain(ctx, id)?;
     // G14: the volume data that lived on this machine is gone with it; its instances may be
     // placed anywhere again (with empty volumes).
     ctx.c.execute(
@@ -298,16 +306,23 @@ pub(crate) fn put_token(
     let role_row = if builtin {
         None
     } else {
-        Some(db::get_resource(ctx.c, Kind::Role, "", role)?
-            .ok_or_else(|| Error::invalid(format!("unknown role {role:?}")))?)
+        Some(
+            db::get_resource(ctx.c, Kind::Role, "", role)?
+                .ok_or_else(|| Error::invalid(format!("unknown role {role:?}")))?,
+        )
     };
     if db::get_token(ctx.c, id)?.is_some() {
         return Err(Error::conflict(format!("token {id} exists")));
     }
     if let Some(binding) = scoped_role {
-        let current = role_row.ok_or_else(|| Error::invalid("scoped binding requires a custom role"))?;
-        if ctx.membership_idx != Some(binding.membership_idx) || current.version != binding.role_version {
-            return Err(Error::conflict("Raft membership or role changed before token binding"));
+        let current =
+            role_row.ok_or_else(|| Error::invalid("scoped binding requires a custom role"))?;
+        if ctx.membership_idx != Some(binding.membership_idx)
+            || current.version != binding.role_version
+        {
+            return Err(Error::conflict(
+                "Raft membership or role changed before token binding",
+            ));
         }
         let spec: crate::types::Role = db::typed(&current)?;
         crate::auth::roles::Grants::parse(&spec.permissions)?;
@@ -328,7 +343,10 @@ pub(crate) fn revoke_token(ctx: &Ctx<'_>, id: &TokenId) -> Response {
         return Err(Error::not_found(format!("token {id}")));
     }
     if db::scoped_roles_active(ctx.c)? {
-        ctx.c.execute("DELETE FROM state_meta WHERE key = ?1", [db::role_token_key(id)])?;
+        ctx.c.execute(
+            "DELETE FROM state_meta WHERE key = ?1",
+            [db::role_token_key(id)],
+        )?;
     }
     Ok(Outcome::Done)
 }

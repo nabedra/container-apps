@@ -2,6 +2,7 @@
 
 mod support;
 
+use nabedra_container_apps::state::capacity::CapacityCommand;
 use nabedra_container_apps::state::{RaftApplyEntry, StateStore};
 use nabedra_container_apps::types::*;
 use std::path::Path;
@@ -63,6 +64,15 @@ fn check_edges(
     }
     let initial = store.reader().events(0, &[], 200).unwrap();
     let cursor = initial.last().unwrap().seq;
+    let drained = |store: &StateStore| {
+        store
+            .reader()
+            .events(cursor, &[event_type::MACHINE_DRAINED.into()], 100)
+            .unwrap()
+            .into_iter()
+            .filter(|e| e.data["machine"] == serde_json::json!(recovering))
+            .count()
+    };
     let historical = cell_events(&store, 0);
     assert_eq!(
         historical
@@ -174,6 +184,7 @@ fn check_edges(
             .any(|e| e == event_type::CELL_DRAINED),
         "cell completed drain while it held an allocation"
     );
+    assert_eq!(drained(&store), 0);
     apply(
         &store,
         3,
@@ -200,6 +211,35 @@ fn check_edges(
         },
     );
     apply(&store, 4, drain.clone());
+    assert_eq!(drained(&store), 1);
+    drop(store);
+    let store = StateStore::open(path).unwrap();
+    let terminate = |id: &str| Command::Capacity {
+        op: CapacityCommand::Terminate {
+            id: id.into(),
+            autoscaling: "fixture".into(),
+            machine: recovering,
+            deadline: i64::MAX,
+        },
+    };
+    apply(&store, 4, terminate("terminate-first"));
+    apply(&store, 5, terminate("terminate-first"));
+    apply(
+        &store,
+        5,
+        Command::Capacity {
+            op: CapacityCommand::Fail {
+                id: "terminate-first".into(),
+                reason: "fixture".into(),
+            },
+        },
+    );
+    apply(&store, 6, terminate("terminate-next"));
+    assert_eq!(
+        drained(&store),
+        1,
+        "capacity termination repeated the same machine drain"
+    );
     assert_eq!(
         cell_events(&store, cursor),
         [
@@ -210,10 +250,11 @@ fn check_edges(
     );
     apply(
         &store,
-        4,
+        6,
         change(recovering, None, Some(OperationalState::Active)),
     );
-    apply(&store, 4, drain);
+    apply(&store, 6, drain);
+    assert_eq!(drained(&store), 2);
     assert_eq!(
         cell_events(&store, cursor),
         [

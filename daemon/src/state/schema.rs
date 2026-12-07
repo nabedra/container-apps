@@ -68,6 +68,8 @@ CREATE TABLE IF NOT EXISTS pod_start_receipt (
     FOREIGN KEY (instance, generation) REFERENCES allocation (instance, generation) ON DELETE CASCADE
 );
 CREATE TABLE IF NOT EXISTS cell_drain (cell TEXT PRIMARY KEY, started_at INTEGER NOT NULL, completed_at INTEGER);
+CREATE TABLE IF NOT EXISTS machine_drain_receipt (machine TEXT PRIMARY KEY,
+                         started_at INTEGER NOT NULL, completed_at INTEGER);
 CREATE TABLE IF NOT EXISTS webhook_cursor (webhook TEXT PRIMARY KEY, seq INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS webhook_claim (
     webhook TEXT PRIMARY KEY, term INTEGER NOT NULL, revision INTEGER NOT NULL,

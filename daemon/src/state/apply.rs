@@ -272,6 +272,9 @@ fn dispatch(ctx: &Ctx<'_>, command: &Command) -> Response {
         Command::PutSecret { name, ciphertext } => blueprint::put_secret(ctx, name, ciphertext),
         Command::DeleteSecret { name } => blueprint::delete_secret(ctx, name),
         Command::AppendEvent { event_type, data } => {
+            if event_type == event_type::MACHINE_DRAINED && super::cells::active(ctx.c)? {
+                return Err(Error::forbidden("machine drain requires a committed drain episode"));
+            }
             if matches!(
                 event_type.as_str(),
                 event_type::CELL_DEGRADED | event_type::CELL_RECOVERED | event_type::CELL_DRAINED

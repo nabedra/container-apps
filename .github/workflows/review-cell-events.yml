@@ -13,7 +13,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        mode: [candidate, first-recovery, early-drain]
+        mode: [candidate, first-recovery, early-drain, terminate-duplicates-drain]
     env:
       MODE: ${{ matrix.mode }}
     steps:
@@ -44,6 +44,12 @@ jobs:
                   "AND NOT EXISTS (\n           SELECT 1 FROM machine m JOIN allocation a ON a.machine = m.id\n           WHERE json_extract(m.info, '$.cell') = ?1\n         )",
                   "",
               ),
+              "terminate-duplicates-drain": (
+                  "capacity.rs",
+                  "                super::cell_events::complete_machine_drain(ctx, *machine)?;",
+                  "                super::cell_events::complete_machine_drain(ctx, *machine)?;\n"
+                  "                ctx.event(event_type::MACHINE_DRAINED, serde_json::json!({\"machine\": machine}))?;",
+              ),
           }
           if mode in mutations:
               file, old, new = mutations[mode]
@@ -68,6 +74,7 @@ jobs:
           case "$MODE" in
             first-recovery) grep -F 'first recovery incorrectly recovered the cell' "$out" ;;
             early-drain) grep -F 'cell completed drain while it held an allocation' "$out" ;;
+            terminate-duplicates-drain) grep -F 'capacity termination repeated the same machine drain' "$out" ;;
           esac
       - uses: actions/upload-artifact@v4
         if: always()
