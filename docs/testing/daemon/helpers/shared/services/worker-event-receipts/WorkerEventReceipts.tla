@@ -15,7 +15,7 @@ Reports == [name : Kinds \ {"route.failed"}, subject : Workers, version : Versio
 Events == [name : Kinds, subject : Workers, version : Versions, edge : {0}]
 Closing == [worker : Workers, version : Versions]
 NoReport == Event("none", 0, 0, 0)
-NoReview == [client |-> 0, worker |-> 0, decision |-> "none", event |-> NoReport]
+NoReview == [client |-> 0, worker |-> 0, decision |-> "none", event |-> NoReport, trimmedAtSubmit |-> FALSE]
 FirstWorker == CHOOSE worker \in Workers : \A other \in Workers : worker <= other
 SecondWorker == CHOOSE worker \in Workers \ {FirstWorker} : TRUE
 
@@ -107,6 +107,7 @@ SubmitEventObservation(client, worker, dropAck) ==
           /\ subject' = IF canAppend /\ event.name = "route.ready"
                         THEN [subject EXCEPT !.serving = @ \cup {event.version}] ELSE subject
           /\ review' = [client |-> client, worker |-> worker, event |-> event,
+                        trimmedAtSubmit |-> (faults.trim > 0 /\ event \notin audit.retained),
                         decision |-> CASE canAppend /\ dropAck -> "lost_ack"
                                         [] canAppend /\ ~dropAck -> "emitted"
                                         [] ~canAppend /\ event \in receipts -> "replay"
@@ -188,6 +189,7 @@ TypeOK ==
     /\ faults \in [leader : 0..LeaderBudget, restart : 0..RestartBudget, lostAck : 0..AckLossBudget,
                     trim : 0..TrimBudget, overwrite : 0..OverwriteBudget, reachability : 0..ReachabilityBudget]
     /\ review \in [client : Clients \cup {0}, worker : Workers \cup {0}, event : Reports \cup {NoReport},
+                   trimmedAtSubmit : BOOLEAN,
                    decision : {"none", "replaced", "lost_ack", "emitted", "replay", "stale"}]
 
 PendingReports == {outbox[worker] : worker \in Workers} \ {NoReport}
@@ -208,7 +210,7 @@ LossDoesNotDetach ==
     /\ Mode = "volume" /\ faults.reachability > 0 /\ subject.closing = {}
     /\ Event("volume.detached", FirstWorker, 1, 0) \notin audit.emitted
 LostAckReplayedAfterTrim ==
-    /\ review.decision = "replay" /\ review.event \in acknowledged /\ review.event \notin audit.retained
+    /\ review.decision = "replay" /\ review.trimmedAtSubmit /\ review.event \in acknowledged
     /\ review.event.name # "volume.detached" /\ ValidForCurrentSubject(review.event)
     /\ faults.restart > 0 /\ faults.leader > 0 /\ faults.lostAck > 0 /\ faults.trim > 0 /\ faults.overwrite > 0
 TwoWorkerReportsOverlap ==

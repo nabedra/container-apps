@@ -119,7 +119,7 @@ RequestCellDrain(client) ==
 
 CompleteCellDrain ==
     /\ ~cell.drained /\ (cell.intent \/ Mutant = "empty_means_drained")
-    /\ members.allocations = {} \/ Mutant = "loss_means_quiescence" /\ cell.degraded
+    /\ (members.allocations = {} \/ (Mutant = "loss_means_quiescence" /\ cell.degraded))
     /\ LET drained == Event("cell.drained", 0, 1, 0)
        IN /\ expected' = IF cell.intent /\ members.allocations = {} THEN expected \cup {drained} ELSE expected
           /\ audit' = AppendEvents(audit, {drained})
