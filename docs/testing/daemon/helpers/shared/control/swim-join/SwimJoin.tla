@@ -143,7 +143,12 @@ DiscardPiece(pkt) ==
           \/ ~Scoped(c, f, pkt)
           \/ pkt.revision # f.snapshot
           \/ pkt.piece \in f.seen[pkt.slot]
-       /\ state' = [state EXCEPT !.packets = @ \ {pkt}]
+       /\ state' = [state EXCEPT !.packets = @ \ {pkt},
+                               !.flow[c].afterDone = @ \/ (Mutant = "reopen-done"
+                                                            /\ f.stage = "done"
+                                                            /\ pkt.valid
+                                                            /\ Scoped(c, f, pkt)
+                                                            /\ pkt.revision = f.snapshot)]
 
 LosePiece(pkt) ==
     LET f == state.flow[j1] IN
@@ -207,19 +212,6 @@ ReplayAfterCompletion ==
     /\ state' = [state EXCEPT !.replayed = TRUE,
                             !.packets = @ \cup {Packet(j1, f, 1, 1, f.snapshot)}]
 
-RerequestAfterCompletion ==
-    /\ Mutant = "reopen-done"
-    /\ state.replayed
-    /\ state.flow[j1].stage = "done"
-    /\ ~state.flow[j1].afterDone
-    /\ state' = [state EXCEPT !.flow[j1].afterDone = TRUE]
-
-ExceedBudget ==
-    /\ Mutant = "exceed-budget"
-    /\ state.flow[j1].stage = "compact"
-    /\ state.flow[j1].spent = MaxRequests
-    /\ state' = [state EXCEPT !.flow[j1].spent = @ + 1]
-
 AdvanceSeedRoster ==
     /\ Profile = "churn"
     /\ state.revision = 1
@@ -249,7 +241,7 @@ Next ==
           \/ InstallPiece(pkt.requester, pkt) \/ DiscardPiece(pkt) \/ LosePiece(pkt) \/ RepeatPiece(pkt)
     \/ \E peer \in Seeds, endpoint \in {1, 2}: ExpireTransfer(peer, endpoint)
     \/ \E kind \in {"invalid-tag", "old-lease", "other-endpoint", "bad-count"}: InjectUntrusted(kind)
-    \/ ReplayAfterCompletion \/ RerequestAfterCompletion \/ ExceedBudget
+    \/ ReplayAfterCompletion
     \/ AdvanceSeedRoster \/ ObserveFreshIncarnation \/ UpgradeSeed
 
 FairWork ==

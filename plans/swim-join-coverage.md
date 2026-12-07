@@ -10,7 +10,7 @@ The seed captures an immutable, ordered roster for the transfer. It describes th
 
 Each page slot addresses a distinct contiguous range of the ordered snapshot. A fresh joiner requests the uncovered slots in a window of at most eight outstanding slots. In each join period it emits at most four physical request datagrams, including the open, retries and requests for missing pieces. A slot without its signed pieces waits at least two periods before it is eligible to retry. Missing-piece requests ask only for the remaining pieces when their indices are known. With no loss the open and one request per slot take 5 request datagrams for 200 members and 33 for 2,000. The five-tick fixture delivers a no-loss round trip within six ticks. The window permits four new slots per period through that bound. The existing time limits remain the acceptance gates.
 
-Current IPv4 fixture entries encode in about 16 bytes each, so all 64 entries fit in one compact response. The worst supported IPv6 entry carries an 8-byte ID, 8-byte incarnation, 16-byte address, 2-byte port, two 4-byte scope or flow fields and one discriminator. A page at that width fits within three individually authenticated datagrams. Each transmitted datagram must pass the existing 1,400-byte absolute limit. Each piece carries a bounded header, slot index, piece count, member count, lease identity and authenticated sender data. The decoder verifies the existing 32-byte HMAC before interpreting fields or allocating page state. The independent piece limit and per-seed reply budget count every physical response. The server limits concurrent transfers per peer and process, and the client limits incomplete pages and bytes by its window. Duplicate requests can resend pieces within those budgets. A duplicated piece cannot satisfy an additional slot.
+Current IPv4 fixture entries encode in about 16 bytes each, so all 64 entries fit in one compact response. The worst supported IPv6 entry carries an 8-byte ID, up to 10 bytes for a variable-length incarnation, a 16-byte address, a 2-byte port, two 4-byte scope or flow fields and one discriminator. A page at that width fits within three individually authenticated datagrams. Each transmitted datagram must pass the existing 1,400-byte absolute limit. Each piece carries a bounded header, slot index, piece count, member count, lease identity and authenticated sender data. The decoder verifies the existing 32-byte HMAC before interpreting fields or allocating page state. The independent piece limit and per-seed reply budget count every physical response. The server limits concurrent transfers per peer and process, and the client limits incomplete pages and bytes by its window. Duplicate requests can resend pieces within those budgets. A duplicated piece cannot satisfy an additional slot.
 
 SCA-004 says the joiner “stops at the first page that teaches it nothing new.” A page repeating known member IDs can still certify a range of the seed's roster. A duplicate of an already certified range provides zero new coverage. The joiner verifies a full matching roster digest at open when it already holds the roster. A bounded manifest of range bounds and digests can certify other ranges the joiner already holds, including ranges ahead of a discovered gap. Slot digests use the canonical ordered entries, including endpoint and incarnation. A range is complete only after matching the manifest or receiving and validating every piece of its slot. Terminal no-news means that the entire roster is certified and no pulls remain. This preserves first-response completion for a fully preloaded joiner and keeps an interior duplicate from hiding an untouched range. The compact protocol treats range certification as new information. The legacy fallback retains the released peer's first-known-page behavior.
 
@@ -61,3 +61,18 @@ duplicate or malformed piece is rejected before changing coverage, hint state, r
 or local incarnation. Such repeated pieces stutter on the checked receiver state. One
 representative overlapping replay therefore exposes an acceptance bug without enumerating
 every ordering of redundant expired datagrams.
+
+The second hosted run exhausted all five positive profiles, with 42,143, 4,849,
+2,231,041, 1,971,981 and 17,970 distinct states across coverage, authentication,
+churn, fault and legacy. All ten mutants and eleven witnesses matched. The
+coverage audit rejected two transitions enabled only in mutant configurations.
+[Second proof run](https://github.com/nabedra/container-apps/actions/runs/47729230936)
+
+The final formal check puts those negative controls on the real protocol
+transitions. Reopening requires receipt of a valid current snapshot piece after
+completion and is a negative branch of the receiver's discard action. Excess
+requests use the budget guard mutant on an actual open, page request or retry.
+For example, opening, requesting both slots, retrying a lost piece, expiring the
+lease and opening again gives the mutant five requests in one period. The
+normal guard forces a new period before that last open. All baseline actions,
+properties and matched controls remain subject to the same coverage audit.
