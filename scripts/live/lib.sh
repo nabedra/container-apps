@@ -24,6 +24,8 @@ ip_of() {
 	m1) printf '%s.11' "$LIVE_SUBNET_PREFIX" ;;
 	m2) printf '%s.12' "$LIVE_SUBNET_PREFIX" ;;
 	m3) printf '%s.13' "$LIVE_SUBNET_PREFIX" ;;
+	m4) printf '%s.14' "$LIVE_SUBNET_PREFIX" ;;
+	m5) printf '%s.15' "$LIVE_SUBNET_PREFIX" ;;
 	*) return 1 ;;
 	esac
 }
@@ -146,18 +148,22 @@ pull_and_save_images() {
 }
 
 start_machines() {
-	local m mods=()
+	local m mods=() data=()
 	docker network inspect "$LIVE_NET" >/dev/null 2>&1 ||
 		docker network create --subnet "$LIVE_SUBNET_PREFIX.0/24" --gateway "$GATEWAY" \
 			"$LIVE_NET" >>"$LOG" 2>&1 || return 1
 	[ -d /lib/modules ] && mods=(-v /lib/modules:/lib/modules:ro)
 	for m in "${MACHINES[@]}"; do
+		data=()
+		if [ -n "${LIVE_DATA_PATH:-}" ]; then
+			data=(-v "$(ctr "$m")-data:$LIVE_DATA_PATH")
+		fi
 		docker run -d --name "$(ctr "$m")" --hostname "$m" \
 			--privileged --cgroupns=private \
 			--cpus "$LIVE_CPUS" --memory "$LIVE_MEMORY" \
 			--network "$LIVE_NET" --ip "$(ip_of "$m")" \
 			--tmpfs /run --tmpfs /run/lock --tmpfs /tmp \
-			-v "$(ctr "$m")-docker:/var/lib/docker" "${mods[@]}" \
+			-v "$(ctr "$m")-docker:/var/lib/docker" "${mods[@]}" "${data[@]}" \
 			"$LIVE_IMAGE" >>"$LOG" 2>&1 || return 1
 	done
 }
@@ -180,8 +186,8 @@ prepare_machines() {
 teardown() {
 	local m
 	for m in "${MACHINES[@]}"; do
-		docker rm -f "$(ctr "$m")" >/dev/null 2>&1
-		docker volume rm "$(ctr "$m")-docker" >/dev/null 2>&1
+		docker rm -f "$(ctr "$m")" >/dev/null 2>&1 || true
+		docker volume rm "$(ctr "$m")-docker" "$(ctr "$m")-data" >/dev/null 2>&1 || true
 	done
 	docker network rm "$LIVE_NET" >/dev/null 2>&1
 	return 0

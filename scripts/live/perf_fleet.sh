@@ -18,6 +18,7 @@ LIVE_IMAGES=(busybox:stable "$CADDY_IMAGE")
 case "$MODE" in startup|scale|rollout) LIVE_IMAGES+=(nginx:stable-alpine nginx:mainline-alpine) ;; esac
 
 finish() {
+    if [[ -n ${K3S_CLIENT:-} ]]; then rm -f -- "$K3S_CLIENT"/*.pem; fi
     docker rm -f "$TOOL_CONTAINER" >/dev/null 2>&1 || true
     teardown
 }

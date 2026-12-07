@@ -18,7 +18,7 @@ get_k3s() {
 }
 
 k3s_ready() {
-    mx m1 k3s kubectl get nodes -o json | python3 -c '
+    mx m1 k3s kubectl --request-timeout=5s get nodes -o json | python3 -c '
 import json, sys
 nodes = json.load(sys.stdin)["items"]
 assert len(nodes) == 3
@@ -26,9 +26,33 @@ assert all(any(c["type"] == "Ready" and c["status"] == "True" for c in node["sta
 assert all("node-role.kubernetes.io/etcd" in node["metadata"]["labels"] for node in nodes)'
 }
 
+k3s_diagnostics() {
+    local machine=$1 artifact="${PERF_ARTIFACTS:-$WORK}/k3s-$1-diagnostics.log"
+    mkdir -p "$(dirname "$artifact")"
+    {
+        printf 'k3s=%s machine=%s\n' "$K3S_VERSION" "$machine"
+        mx "$machine" systemctl show k3s-perf.service \
+            --property=ActiveState,SubState,Result,ExecMainCode,ExecMainStatus || true
+        mx "$machine" findmnt -rn -o TARGET,FSTYPE /var/lib/rancher/k3s || true
+        mx "$machine" sh -c 'printf "%s\n" "cgroup controllers:"; cat /sys/fs/cgroup/cgroup.controllers' || true
+        mx "$machine" k3s kubectl --request-timeout=3s get --raw='/readyz?verbose' || true
+        mx "$machine" journalctl -u k3s-perf.service --no-pager -o cat -n 180 || true
+    } 2>&1 | python3 -c '
+import re, sys
+secret = re.compile(r"token|passwd|password|credential|secret|certificat|private.key|authorization|BEGIN |END ", re.I)
+encoded = re.compile(r"[A-Za-z0-9+/_=-]{40,}|://[^/\s:]+:[^/\s@]+@", re.I)
+for line in sys.stdin:
+    if not secret.search(line) and not encoded.search(line):
+        sys.stdout.write(line[:1200])
+' >"$artifact"
+    printf 'k3s readiness diagnostics: %s\n' "$artifact"
+}
+
 start_k3s() {
     get_k3s
-    start_machines
+    # Give the nested containerd/etcd a volume backed by the host filesystem, like Docker.
+    # The machine container's overlay root is itself an overlayfs mount.
+    LIVE_DATA_PATH=/var/lib/rancher/k3s start_machines
     local machine container
     for machine in "${MACHINES[@]}"; do
         container=$(ctr "$machine")
@@ -39,20 +63,30 @@ start_k3s() {
         docker cp "$WORK/$K3S_BUNDLE" "$container:/var/lib/rancher/k3s/agent/images/$K3S_BUNDLE"
     done
     mx m1 k3s --version
-    mx m1 systemd-run --unit=k3s-perf --collect /usr/local/bin/k3s server \
+    mx m1 systemd-run --unit=k3s-perf /usr/local/bin/k3s server \
         --cluster-init --etcd-expose-metrics --tls-san "$(ip_of m1)"
-    wait_until 150 "first embedded etcd server is ready" mx m1 k3s kubectl get --raw=/readyz
+    if ! wait_until 150 "first embedded etcd server is ready" \
+        mx m1 k3s kubectl --request-timeout=5s get --raw=/readyz; then
+        k3s_diagnostics m1
+        return 1
+    fi
     for machine in m2 m3; do
         mx "$machine" install -m 0600 /dev/null /run/k3s-perf-token
         mx m1 cat /var/lib/rancher/k3s/server/token |
             mx "$machine" tee /run/k3s-perf-token >/dev/null
-        mx "$machine" systemd-run --unit=k3s-perf --collect /usr/local/bin/k3s server \
+        mx "$machine" systemd-run --unit=k3s-perf /usr/local/bin/k3s server \
             --server "https://$(ip_of m1):6443" --token-file /run/k3s-perf-token \
             --etcd-expose-metrics --tls-san "$(ip_of "$machine")"
     done
-    wait_until 240 "three ready etcd servers" k3s_ready
+    if ! wait_until 240 "three ready etcd servers" k3s_ready; then
+        for machine in "${MACHINES[@]}"; do k3s_diagnostics "$machine"; done
+        return 1
+    fi
     for name in coredns traefik local-path-provisioner metrics-server; do
-        mx m1 k3s kubectl -n kube-system rollout status "deployment/$name" --timeout=120s
+        if ! mx m1 k3s kubectl -n kube-system rollout status "deployment/$name" --timeout=120s; then
+            k3s_diagnostics m1
+            return 1
+        fi
     done
     export K3S_CLIENT="$WORK/k3s-client"
     install -d -m 0700 "$K3S_CLIENT"

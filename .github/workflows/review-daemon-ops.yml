@@ -196,6 +196,7 @@ jobs:
         if: inputs.wave == 'performance' || inputs.wave == 'perf-compare' || inputs.wave == 'perf-workloads'
         env:
           PERF_SUITE: ${{ matrix.suite }}
+          PERF_ARTIFACTS: ${{ runner.temp }}/ops-targeted
         run: |
           set -o pipefail
           bash scripts/live/perf_fleet.sh "$PERF_SUITE" 2>&1 | tee "$RUNNER_TEMP/ops-targeted/performance.log"
