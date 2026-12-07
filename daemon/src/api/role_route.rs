@@ -297,7 +297,7 @@ mod tests {
         assert!(operation.check(&executor).is_ok());
         let wrong_policy = Operation {
             primary: (Pods, Read),
-            child_writes: &[],
+            ..operation
         };
         assert!(
             wrong_policy.check(&viewer).is_ok(),
