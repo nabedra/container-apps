@@ -4,6 +4,7 @@ import csv
 import json
 import os
 import queue
+import subprocess
 import sys
 import time
 from concurrent.futures import ThreadPoolExecutor
@@ -43,6 +44,15 @@ def sample(scope):
     machine, _, path = scope
     fields = dict(line.split() for line in machine_exec(machine, "cat", path).splitlines())
     return time.monotonic(), int(fields["usage_usec"])
+
+
+def increase_load(scope):
+    # The server provides kubectl's cluster configuration. A Pod's agent only supplies
+    # its local cgroup counters.
+    try:
+        machine_exec("m1", "k3s", "kubectl", "exec", scope[1], "--", "touch", "/tmp/perf-load")
+    except subprocess.CalledProcessError as error:
+        raise RuntimeError(f"CPU step failed for {scope[1]}: {error.stderr.strip()}") from error
 
 
 def apply(kube, name, image):
@@ -85,8 +95,7 @@ def measure(kube, name, identity, table, i, pool):
                 assert progress["currentReplicas"] == 2 and progress["desiredReplicas"] == 2
                 assert any(c["type"] == "ScalingActive" and c["status"] == "True"
                            for c in progress["conditions"])
-                list(pool.map(lambda scope: machine_exec(scope[0], "k3s", "kubectl", "exec", scope[1],
-                                                         "--", "touch", "/tmp/perf-load"), scopes))
+                list(pool.map(increase_load, scopes))
                 high = True
             continue
         if crossing is None and sum(values) / len(values) > 100:
