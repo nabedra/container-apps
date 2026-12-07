@@ -1,0 +1,9 @@
+after-delete m1 keep: ls: cannot access '/var/lib/nca/volumes/r90/keep': No such file or directory 
+after-delete m1 drop: ls: cannot access '/var/lib/nca/volumes/r90/drop': No such file or directory 
+after-delete m1 other: ls: cannot access '/var/lib/nca/volumes/r90/other': No such file or directory 
+after-delete m2 keep: ls: cannot access '/var/lib/nca/volumes/r90/keep': No such file or directory 
+after-delete m2 drop: ls: cannot access '/var/lib/nca/volumes/r90/drop': No such file or directory 
+after-delete m2 other: ls: cannot access '/var/lib/nca/volumes/r90/other': No such file or directory 
+after-delete m3 keep: ls: cannot access '/var/lib/nca/volumes/r90/keep': No such file or directory 
+after-delete m3 drop: ls: cannot access '/var/lib/nca/volumes/r90/drop': No such file or directory 
+after-delete m3 other: ls: cannot access '/var/lib/nca/volumes/r90/other': No such file or directory 

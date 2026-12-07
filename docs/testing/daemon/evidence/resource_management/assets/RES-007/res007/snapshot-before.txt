@@ -1,0 +1,3 @@
+m1 dns=6 proxycfg=1 nft=5 overlay=0 neigh=0 vol=0
+m2 dns=6 proxycfg=1 nft=5 overlay=0 neigh=1 vol=1
+m3 dns=6 proxycfg=0 nft=5 overlay=0 neigh=1 vol=1
