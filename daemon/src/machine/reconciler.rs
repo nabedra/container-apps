@@ -715,14 +715,14 @@ async fn create_and_start(
     if receipt_enabled && !ctx.status.has_start_room() {
         return Ok(None);
     }
-    let id = match existing {
-        Some(id) => id,
+    let (id, adopting) = match existing {
+        Some(id) => (id, true),
         None => {
             let spec = container_spec_with(&view, alloc, &ctx.data_key, &ctx.cfg, |binding| {
                 super::volume_observer::failed(ctx, key, binding);
             })?;
             match ctx.runtime.create(&spec).await {
-                Ok(id) => id,
+                Ok(id) => (id, false),
                 Err(e) if e.code == ErrorCode::Conflict => ctx
                     .runtime
                     .list()
@@ -731,7 +731,7 @@ async fn create_and_start(
                     .find(|c| {
                         c.name == spec.name && AllocKey::of_container(c).as_ref() == Some(key)
                     })
-                    .map(|c| c.id)
+                    .map(|c| (c.id, true))
                     .ok_or(e)?,
                 Err(e) => return Err(e),
             }
@@ -743,7 +743,13 @@ async fn create_and_start(
     }) {
         return Ok(None);
     }
-    ctx.runtime.start(&id).await?;
+    if adopting && receipt_enabled {
+        if !super::start_occurrences::start_existing(ctx, key, &id, async {}).await? {
+            return Ok(None);
+        }
+    } else {
+        ctx.runtime.start(&id).await?;
+    }
     if receipt_enabled {
         queue_start(ctx, key);
     }
@@ -868,6 +874,15 @@ async fn execute(
     for action in actions {
         match action {
             Action::Remove { id, key, graceful } => {
+                let _restart_guard = match super::start_occurrences::before_removal(ctx, &id).await
+                {
+                    Ok(Some(guard)) => guard,
+                    Ok(None) => continue,
+                    Err(error) => {
+                        tracing::warn!(%error, "could not inspect restart before container removal");
+                        continue;
+                    }
+                };
                 if let Some(container) = observed.iter().find(|c| c.id == id) {
                     if let Err(e) = volumes.before_removal(ctx, container).await {
                         tracing::warn!(error = %e, "could not start volume removal journal");
@@ -1049,6 +1064,9 @@ pub async fn run(ctx: super::MachineContext, mut shutdown: tokio::sync::watch::R
             match ctx.runtime.list().await {
                 Ok(observed) => {
                     let now = now_ms();
+                    if let Err(error) = super::start_occurrences::recover(&ctx, &observed).await {
+                        tracing::warn!(%error, "could not recover observed pod restarts");
+                    }
                     volumes.reconcile(&ctx, &view, &observed).await;
                     // A container that has run for a minute ends its start backoff.
                     for c in &observed {

@@ -479,6 +479,13 @@ impl RaftHandle {
                     net::JOB_VOLUME_RECEIPTS_VERSION,
                 ))
             }
+            Command::ActivatePodRestarts { membership_idx } if !self.pod_restarts_active() => {
+                Some((
+                    *membership_idx,
+                    net::POD_RESTARTS_HEADER,
+                    net::POD_RESTARTS_VERSION,
+                ))
+            }
             _ => None,
         };
         let _membership = if let Some((expected, header, version)) = activation {
@@ -1020,6 +1027,7 @@ impl RaftHandle {
                     self.volume_receipts_active(),
                     self.machine_idle_active(),
                     self.job_volume_receipts_active(),
+                    self.pod_restarts_active(),
                     self.cell_drain_active(),
                     self.scoped_roles_active(),
                 )
@@ -1136,6 +1144,15 @@ impl RaftHandle {
 
     pub(crate) fn job_volume_receipts_active(&self) -> bool {
         self.inner.store.job_volume_receipts_active()
+    }
+
+    pub(crate) fn pod_restarts_active(&self) -> bool {
+        self.inner.store.pod_restarts_active()
+    }
+
+    async fn require_pod_restarts_peer(&self, addr: SocketAddr) -> Result<()> {
+        self.require_protocol_peer(addr, net::POD_RESTARTS_HEADER, net::POD_RESTARTS_VERSION)
+            .await
     }
 
     async fn require_job_volume_receipts_peer(&self, addr: SocketAddr) -> Result<()> {
@@ -1314,6 +1331,7 @@ impl RaftHandle {
             || !self.volume_receipts_active()
             || !self.machine_idle_active()
             || !self.job_volume_receipts_active()
+            || !self.pod_restarts_active()
             || !self.cell_drain_active()
             || !self.scoped_roles_active()
         {
@@ -1351,6 +1369,9 @@ impl RaftHandle {
         }
         if self.job_volume_receipts_active() {
             self.require_job_volume_receipts_peer(addr).await?;
+        }
+        if self.pod_restarts_active() {
+            self.require_pod_restarts_peer(addr).await?;
         }
         if self.cell_drain_active() {
             self.require_cell_drain_peer(addr).await?;
@@ -1399,6 +1420,7 @@ impl RaftHandle {
             || !self.volume_receipts_active()
             || !self.machine_idle_active()
             || !self.job_volume_receipts_active()
+            || !self.pod_restarts_active()
             || !self.cell_drain_active()
             || !self.scoped_roles_active()
         {
@@ -1415,6 +1437,7 @@ impl RaftHandle {
             || self.volume_receipts_active()
             || self.machine_idle_active()
             || self.job_volume_receipts_active()
+            || self.pod_restarts_active()
             || self.cell_drain_active()
             || self.scoped_roles_active()
         {
@@ -1453,6 +1476,9 @@ impl RaftHandle {
             }
             if self.job_volume_receipts_active() {
                 self.require_job_volume_receipts_peer(addr).await?;
+            }
+            if self.pod_restarts_active() {
+                self.require_pod_restarts_peer(addr).await?;
             }
             if self.cell_drain_active() {
                 self.require_cell_drain_peer(addr).await?;
@@ -1585,10 +1611,12 @@ impl RaftHandle {
                 }
                 Command::ActivateWorkerReceipts { .. }
                 | Command::RecordPodStart { .. }
+                | Command::RecordPodRestart { .. }
                 | Command::ActivateRouteReceipts { .. }
                 | Command::RecordRouteReady { .. }
                 | Command::ActivateVolumeReceipts { .. }
                 | Command::ActivateJobVolumeReceipts { .. }
+                | Command::ActivatePodRestarts { .. }
                 | Command::RecordVolumeReceipt { .. } => {
                     return Err(Error::forbidden(
                         "worker receipts require the original enrolled peer",
@@ -1679,6 +1707,7 @@ fn proposal_commands(command: &Command) -> Result<&[Command]> {
             | Command::ActivateVolumeReceipts { .. }
             | Command::ActivateMachineIdle { .. }
             | Command::ActivateJobVolumeReceipts { .. }
+            | Command::ActivatePodRestarts { .. }
             | Command::ScalePodBounded { .. }
             | Command::DeleteResourceIfMatch { .. }
             | Command::WebhookProtocol {

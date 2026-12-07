@@ -224,6 +224,10 @@ pub enum Command {
         machine: MachineId,
         start: PodStartReceipt,
     },
+    RecordPodRestart {
+        machine: MachineId,
+        restart: PodRestartReceipt,
+    },
     ActivateRouteReceipts {
         membership_idx: LogIndex,
     },
@@ -238,6 +242,9 @@ pub enum Command {
         membership_idx: LogIndex,
     },
     ActivateJobVolumeReceipts {
+        membership_idx: LogIndex,
+    },
+    ActivatePodRestarts {
         membership_idx: LogIndex,
     },
     RecordVolumeReceipt {
@@ -1653,6 +1660,14 @@ pub struct PodStartReceipt {
     pub instance: InstanceId,
     pub generation: u64,
     pub allocated_at: LogIndex,
+}
+
+/// Another physical start of an existing container within the exact pod allocation.
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+pub struct PodRestartReceipt {
+    pub allocation: PodStartReceipt,
+    pub container: ContainerId,
+    pub started_at_nanos: i64,
 }
 
 /// An ingress worker applied this exact route version with a Ready upstream.

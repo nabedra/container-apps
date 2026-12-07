@@ -147,6 +147,9 @@ fn dispatch(ctx: &Ctx<'_>, command: &Command) -> Response {
         Command::RecordPodStart { machine, start } => {
             super::worker_receipts::record_pod_start(ctx, *machine, start)
         }
+        Command::RecordPodRestart { machine, restart } => {
+            super::restart_receipts::record(ctx, *machine, restart)
+        }
         Command::ActivateRouteReceipts { membership_idx } => {
             super::route_receipts::activate(ctx, *membership_idx)
         }
@@ -161,6 +164,9 @@ fn dispatch(ctx: &Ctx<'_>, command: &Command) -> Response {
         }
         Command::ActivateJobVolumeReceipts { membership_idx } => {
             super::job_mounts::activate(ctx, *membership_idx)
+        }
+        Command::ActivatePodRestarts { membership_idx } => {
+            super::restart_receipts::activate(ctx, *membership_idx)
         }
         Command::RecordVolumeReceipt { machine, receipt } => {
             super::volume_receipts::record(ctx, *machine, receipt)
@@ -401,6 +407,7 @@ fn batch(ctx: &Ctx<'_>, commands: &[Command]) -> Response {
                 | Command::ActivateVolumeReceipts { .. }
                 | Command::ActivateMachineIdle { .. }
                 | Command::ActivateJobVolumeReceipts { .. }
+                | Command::ActivatePodRestarts { .. }
                 | Command::WebhookProtocol {
                     action: WebhookCommand::Activate { .. }
                 }

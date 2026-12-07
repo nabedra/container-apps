@@ -75,6 +75,11 @@ pub trait ContainerRuntime: Send + Sync + 'static {
             ContainerState::Running | ContainerState::Paused | ContainerState::Restarting
         ))
     }
+    /// The runtime's exact start identity in nanoseconds since the Unix epoch, when supported.
+    /// A runtime that cannot distinguish starts may leave this observation unavailable.
+    async fn last_start_identity(&self, _container: &ContainerId) -> Result<Option<i64>> {
+        Ok(None)
+    }
     async fn exec(&self, id: &ContainerId, cmd: &[String]) -> Result<ExecOutput>;
     async fn logs(&self, id: &ContainerId, follow: bool) -> Result<LogStream>;
     async fn stats(&self, id: &ContainerId) -> Result<Usage>;

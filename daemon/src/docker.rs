@@ -608,6 +608,12 @@ impl ContainerRuntime for Docker {
         if !host_network && !spec.dns.is_empty() {
             host["Dns"] = json!(spec.dns.iter().map(|d| d.to_string()).collect::<Vec<_>>());
         }
+        if matches!(
+            spec.labels.get(labels::OP).map(String::as_str),
+            Some("instance" | "job")
+        ) {
+            host["PidsLimit"] = json!(4096);
+        }
         // 0 means unlimited.
         if spec.cpu_milli > 0 {
             host["NanoCpus"] = json!(spec.cpu_milli.saturating_mul(1_000_000));
@@ -778,6 +784,25 @@ impl ContainerRuntime for Docker {
             }
             _ => Ok(false),
         }
+    }
+
+    async fn last_start_identity(&self, container: &ContainerId) -> Result<Option<i64>> {
+        let id = check_name(&container.0)?;
+        let info = self
+            .call_json("GET", &format!("/containers/{id}/json"), None)
+            .await?;
+        let observed = info
+            .pointer("/State/StartedAt")
+            .and_then(Value::as_str)
+            .and_then(|at| chrono::DateTime::parse_from_rfc3339(at).ok())
+            .ok_or_else(|| Error::unavailable("docker: missing container start timestamp"))?;
+        if observed.timestamp() <= 0 {
+            return Ok(None);
+        }
+        observed
+            .timestamp_nanos_opt()
+            .map(Some)
+            .ok_or_else(|| Error::unavailable("docker: container start timestamp out of range"))
     }
 
     async fn exec(&self, id: &ContainerId, cmd: &[String]) -> Result<ExecOutput> {

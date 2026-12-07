@@ -25,6 +25,7 @@ mod jobs;
 pub(crate) mod lifecycle;
 mod machines;
 mod read;
+pub(crate) mod restart_receipts;
 pub(crate) mod route_receipts;
 pub(crate) mod suspicion;
 pub(crate) mod volume_receipts;
@@ -144,6 +145,7 @@ pub struct StateStore {
     volume_receipts: Arc<AtomicBool>,
     machine_idle: Arc<AtomicBool>,
     job_volume_receipts: Arc<AtomicBool>,
+    pod_restarts: Arc<AtomicBool>,
     cell_drain: Arc<AtomicBool>,
     scoped_roles: Arc<AtomicBool>,
     pagination_epoch: Arc<AtomicI64>,
@@ -166,6 +168,7 @@ impl StateStore {
         let volume_receipts = volume_receipts::active(&conn)?;
         let machine_idle = idle_episodes::active(&conn)?;
         let job_volume_receipts = job_mounts::active(&conn)?;
+        let pod_restarts = restart_receipts::active(&conn)?;
         let cell_drain = cells::active(&conn)?;
         let scoped_roles = db::scoped_roles_active(&conn)?;
         let pagination_epoch = db::meta_get(&conn, "admin_pagination_epoch")?;
@@ -189,6 +192,7 @@ impl StateStore {
             volume_receipts: Arc::new(AtomicBool::new(volume_receipts)),
             machine_idle: Arc::new(AtomicBool::new(machine_idle)),
             job_volume_receipts: Arc::new(AtomicBool::new(job_volume_receipts)),
+            pod_restarts: Arc::new(AtomicBool::new(pod_restarts)),
             cell_drain: Arc::new(AtomicBool::new(cell_drain)),
             scoped_roles: Arc::new(AtomicBool::new(scoped_roles)),
             pagination_epoch: Arc::new(AtomicI64::new(pagination_epoch)),
@@ -341,6 +345,10 @@ impl StateStore {
                 self.job_volume_receipts
                     .store(job_mounts::active(&conn)?, Ordering::Release);
             }
+            if !self.pod_restarts_active() {
+                self.pod_restarts
+                    .store(restart_receipts::active(&conn)?, Ordering::Release);
+            }
             if !self.cell_drain_active() {
                 self.cell_drain
                     .store(cells::active(&conn)?, Ordering::Release);
@@ -389,6 +397,10 @@ impl StateStore {
 
     pub(crate) fn job_volume_receipts_active(&self) -> bool {
         self.job_volume_receipts.load(Ordering::Acquire)
+    }
+
+    pub(crate) fn pod_restarts_active(&self) -> bool {
+        self.pod_restarts.load(Ordering::Acquire)
     }
 
     pub(crate) fn cell_drain_active(&self) -> bool {
@@ -577,6 +589,7 @@ fn copy_from_snap(conn: &mut rusqlite::Connection) -> Result<()> {
     volume_receipts::validate_snapshot(&tx)?;
     idle_episodes::validate_snapshot(&tx)?;
     job_mounts::validate_snapshot(&tx)?;
+    restart_receipts::validate_snapshot(&tx)?;
     cells::validate_snapshot(&tx)?;
     let scoped_roles = tx.query_row(
         "SELECT COALESCE((SELECT value FROM snap.state_meta WHERE key = ?1), 0)",

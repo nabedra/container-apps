@@ -1,0 +1,64 @@
+name: pod restart receipt review
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  pod-restarts:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [fixed, ignore-repeated-start, skip-write-ahead]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install pinned Rust
+        run: |
+          channel=$(sed -n 's/^channel *= *"\(.*\)"/\1/p' rust-toolchain.toml)
+          rustup toolchain install "$channel" --profile minimal --component rustfmt
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: daemon
+      - name: Apply the matched control
+        if: matrix.variant != 'fixed'
+        env:
+          VARIANT: ${{ matrix.variant }}
+        run: |
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          if os.environ["VARIANT"] == "ignore-repeated-start":
+              path, old, new = ("state/restart_receipts.rs", "if inserted == 0 {", "if inserted <= 1 {")
+          else:
+              path, old, new = ("machine/start_occurrences.rs", "        arm(ctx, id, &key_id, previous_start)?;\n", "")
+          file = Path("daemon/src") / path
+          content = file.read_text()
+          assert content.count(old) == 1
+          file.write_text(content.replace(old, new))
+          PY
+      - name: Verify the repeated physical start and exact receipt
+        env:
+          VARIANT: ${{ matrix.variant }}
+        working-directory: daemon
+        run: |
+          set -o pipefail
+          log="$RUNNER_TEMP/pod-restarts.log"
+          status=0
+          cargo test --locked --features integration-faults --test lifecycle_missing_edges \
+            -- --nocapture --test-threads=1 2>&1 | tee "$log" || status=$?
+          if [ "$VARIANT" = fixed ]; then
+            test "$status" -eq 0
+            grep -F 'COR-103 seed=19' "$log"
+          else
+            test "$status" -eq 101
+            grep -F 'COR-103 second physical start of the same allocation is absent' "$log"
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pod-restarts-${{ matrix.variant }}
+          path: ${{ runner.temp }}/pod-restarts.log

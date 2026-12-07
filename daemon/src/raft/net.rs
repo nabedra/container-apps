@@ -72,6 +72,8 @@ pub(crate) const MACHINE_IDLE_HEADER: &str = "x-nca-machine-idle-episodes";
 pub(crate) const MACHINE_IDLE_VERSION: &str = "1";
 pub(crate) const JOB_VOLUME_RECEIPTS_HEADER: &str = "x-nca-job-volume-receipts";
 pub(crate) const JOB_VOLUME_RECEIPTS_VERSION: &str = "1";
+pub(crate) const POD_RESTARTS_HEADER: &str = "x-nca-pod-restart-receipts";
+pub(crate) const POD_RESTARTS_VERSION: &str = "1";
 pub(crate) const WEBHOOK_PROTOCOL_HEADER: &str = "x-nca-webhook-protocol";
 pub(crate) const WEBHOOK_PROTOCOL_VERSION: &str = "1";
 pub(crate) const WEBHOOK_PROTOCOL_PATH: &str = "/peer/v1/webhook-protocol";
@@ -603,6 +605,7 @@ pub(crate) async fn call(
     require_volume_receipts: bool,
     require_machine_idle: bool,
     require_job_volume_receipts: bool,
+    require_pod_restarts: bool,
     require_cell_drain: bool,
     require_scoped_roles: bool,
 ) -> crate::Result<RpcResponse> {
@@ -620,6 +623,7 @@ pub(crate) async fn call(
         (VOLUME_RECEIPTS_HEADER, VOLUME_RECEIPTS_VERSION),
         (MACHINE_IDLE_HEADER, MACHINE_IDLE_VERSION),
         (JOB_VOLUME_RECEIPTS_HEADER, JOB_VOLUME_RECEIPTS_VERSION),
+        (POD_RESTARTS_HEADER, POD_RESTARTS_VERSION),
         (CELL_DRAIN_HEADER, CELL_DRAIN_VERSION),
         (SCOPED_ROLE_HEADER, SCOPED_ROLE_VERSION),
     ];
@@ -754,6 +758,16 @@ pub(crate) async fn call(
                     "Raft peer lacks active job volume receipts",
                 ));
             }
+            if require_pod_restarts
+                && headers
+                    .get(POD_RESTARTS_HEADER)
+                    .and_then(|v| v.to_str().ok())
+                    != Some(POD_RESTARTS_VERSION)
+            {
+                return Err(crate::Error::unavailable(
+                    "Raft peer lacks active pod restart receipts",
+                ));
+            }
             serde_json::from_slice(&bytes)
                 .map_err(|e| crate::Error::unavailable(format!("undecodable raft answer: {e}")))
         }
@@ -819,6 +833,7 @@ impl Peer {
             self.network.store.volume_receipts_active(),
             self.network.store.machine_idle_active(),
             self.network.store.job_volume_receipts_active(),
+            self.network.store.pod_restarts_active(),
             self.network.store.cell_drain_active(),
             self.network.store.scoped_roles_active(),
         )

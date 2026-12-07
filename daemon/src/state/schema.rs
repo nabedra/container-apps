@@ -67,6 +67,12 @@ CREATE TABLE IF NOT EXISTS pod_start_receipt (
     PRIMARY KEY (instance, generation, allocated_at),
     FOREIGN KEY (instance, generation) REFERENCES allocation (instance, generation) ON DELETE CASCADE
 );
+CREATE TABLE IF NOT EXISTS pod_restart_receipt (
+    instance TEXT NOT NULL, generation INTEGER NOT NULL, allocated_at INTEGER NOT NULL,
+    container TEXT NOT NULL, started_at_nanos INTEGER NOT NULL,
+    PRIMARY KEY (instance, generation, allocated_at, container, started_at_nanos),
+    FOREIGN KEY (instance, generation) REFERENCES allocation (instance, generation) ON DELETE CASCADE
+);
 CREATE TABLE IF NOT EXISTS route_ready_receipt (
     app TEXT NOT NULL, route TEXT NOT NULL, version INTEGER NOT NULL,
     pod TEXT NOT NULL, has_upstreams INTEGER NOT NULL, PRIMARY KEY (app, route)
@@ -154,6 +160,10 @@ CREATE TABLE IF NOT EXISTS pending_pod_start (
     instance TEXT NOT NULL, generation INTEGER NOT NULL, allocated_at INTEGER NOT NULL,
     PRIMARY KEY (instance, generation, allocated_at)
 );
+CREATE TABLE IF NOT EXISTS armed_pod_restart (
+    container TEXT PRIMARY KEY, allocation TEXT NOT NULL, previous_start INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS pending_pod_restart (body TEXT PRIMARY KEY);
 CREATE TABLE IF NOT EXISTS pending_route_ready (
     app TEXT NOT NULL, route TEXT NOT NULL, version INTEGER NOT NULL,
     PRIMARY KEY (app, route, version)

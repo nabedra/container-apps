@@ -560,6 +560,28 @@ impl ContainerRuntime for FakeRuntime {
         Ok(())
     }
 
+    async fn container_started(&self, container: &ContainerStatus) -> Result<bool> {
+        Ok(self.last_start_identity(&container.id).await?.is_some())
+    }
+
+    async fn last_start_identity(&self, id: &ContainerId) -> Result<Option<i64>> {
+        let state = self.world.st.lock().unwrap();
+        self.check_up(&state)?;
+        if !state.containers.get(&id.0).is_some_and(FakeContainer::live) {
+            return Err(Error::not_found("fake docker: no such container"));
+        }
+        Ok(state
+            .calls
+            .iter()
+            .rev()
+            .find(|call| {
+                call.machine == self.machine
+                    && call.op == Op::Start
+                    && call.container.as_deref() == Some(id.0.as_str())
+            })
+            .map(|call| i64::try_from(call.seq).unwrap()))
+    }
+
     async fn stop(&self, id: &ContainerId, _grace: Duration) -> Result<()> {
         let mut st = self.world.st.lock().unwrap();
         self.check_up(&st)?;

@@ -10,7 +10,7 @@ use crate::raft::net::{CONDITIONAL_DELETE_HEADER, CONDITIONAL_DELETE_VERSION};
 use crate::raft::net::{GUARDED_SCALE_HEADER, GUARDED_SCALE_VERSION};
 use crate::raft::net::{
     JOB_VOLUME_RECEIPTS_HEADER, JOB_VOLUME_RECEIPTS_VERSION, MACHINE_IDLE_HEADER,
-    MACHINE_IDLE_VERSION,
+    MACHINE_IDLE_VERSION, POD_RESTARTS_HEADER, POD_RESTARTS_VERSION,
 };
 use crate::raft::net::{SCOPED_ROLE_HEADER, SCOPED_ROLE_VERSION};
 use crate::types::*;
@@ -265,6 +265,12 @@ async fn view(
                 serde_json::Value::Bool(true),
             );
         }
+        if raft.pod_restarts_active() {
+            extra.insert(
+                crate::machine::start_occurrences::VIEW_KEY.into(),
+                serde_json::Value::Bool(true),
+            );
+        }
         if (raft.worker_receipts_active()
             || raft.route_receipts_active()
             || raft.volume_receipts_active())
@@ -301,6 +307,7 @@ async fn status(
     let crate::machine::status::WorkerStatus {
         report,
         starts,
+        restarts,
         routes,
         volumes,
     } = parse_body(&body)?;
@@ -313,12 +320,14 @@ async fn status(
         .as_ref()
         .ok_or_else(|| Error::unavailable("this machine is not a voter"))?;
     let starts = crate::machine::status::ingest_starts(raft, from, &starts).await?;
+    let restarts = crate::machine::status::ingest_restarts(raft, from, &restarts).await?;
     let routes = crate::machine::status::ingest_routes(raft, from, &routes).await?;
     let volumes = crate::machine::status::ingest_volumes(raft, from, &volumes).await?;
     let status = crate::machine::status::ingest(raft, &ctx.metrics, report).await?;
     ok(&crate::machine::status::WorkerAck {
         status,
         starts,
+        restarts,
         routes,
         volumes,
     })
@@ -457,6 +466,14 @@ async fn raft(
     {
         return Err(Error::unavailable("Raft peer lacks active job volume receipts").into());
     }
+    if raft.pod_restarts_active()
+        && headers
+            .get(POD_RESTARTS_HEADER)
+            .and_then(|v| v.to_str().ok())
+            != Some(POD_RESTARTS_VERSION)
+    {
+        return Err(Error::unavailable("Raft peer lacks active pod restart receipts").into());
+    }
     let out = raft.handle_rpc(from, body).await?;
     let mut r = Response::new(Body::from(out));
     r.headers_mut().insert(
@@ -506,6 +523,10 @@ async fn raft(
     r.headers_mut().insert(
         JOB_VOLUME_RECEIPTS_HEADER,
         HeaderValue::from_static(JOB_VOLUME_RECEIPTS_VERSION),
+    );
+    r.headers_mut().insert(
+        POD_RESTARTS_HEADER,
+        HeaderValue::from_static(POD_RESTARTS_VERSION),
     );
     r.headers_mut().insert(
         CELL_DRAIN_HEADER,
@@ -598,6 +619,10 @@ async fn webhook_protocol(State(_ctx): State<ApiContext>) -> ApiResult {
     response.headers_mut().insert(
         JOB_VOLUME_RECEIPTS_HEADER,
         HeaderValue::from_static(JOB_VOLUME_RECEIPTS_VERSION),
+    );
+    response.headers_mut().insert(
+        POD_RESTARTS_HEADER,
+        HeaderValue::from_static(POD_RESTARTS_VERSION),
     );
     response.headers_mut().insert(
         VOLUME_RECEIPTS_HEADER,

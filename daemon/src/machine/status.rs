@@ -52,6 +52,8 @@ pub(crate) struct WorkerStatus {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub starts: Vec<PodStartReceipt>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub restarts: Vec<PodRestartReceipt>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub routes: Vec<RouteReadyReceipt>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub volumes: Vec<VolumeReceipt>,
@@ -63,6 +65,8 @@ pub(crate) struct WorkerAck {
     pub status: StatusAck,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub starts: Vec<PodStartReceipt>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub restarts: Vec<PodRestartReceipt>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub routes: Vec<RouteReadyReceipt>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -89,6 +93,8 @@ struct Pending {
     /// The last status reported per allocation, resent on the resync.
     latest: BTreeMap<Key, InstanceReport>,
     starts: BTreeSet<PodStartReceipt>,
+    restarts: BTreeSet<PodRestartReceipt>,
+    armed_restarts: BTreeMap<ContainerId, PodStartReceipt>,
     routes: BTreeSet<RouteReadyReceipt>,
     volumes: BTreeSet<VolumeReceipt>,
     loaded_routes: BTreeMap<String, u64>,
@@ -100,6 +106,20 @@ struct Pending {
 pub struct StatusSender {
     inner: Arc<Mutex<Pending>>,
     notify: Arc<Notify>,
+    restarting: Arc<Mutex<BTreeSet<ContainerId>>>,
+}
+
+pub(super) struct RestartLock {
+    restarting: Arc<Mutex<BTreeSet<ContainerId>>>,
+    container: ContainerId,
+}
+
+impl Drop for RestartLock {
+    fn drop(&mut self) {
+        if let Ok(mut ids) = self.restarting.lock() {
+            ids.remove(&self.container);
+        }
+    }
 }
 
 impl StatusSender {
@@ -176,10 +196,19 @@ impl StatusSender {
                 Ok(volumes) => pending.volumes.extend(volumes),
                 Err(e) => tracing::error!("could not reload pending volume receipts: {e}"),
             }
+            match super::start_occurrences::armed(&conn) {
+                Ok(armed) => pending.armed_restarts = armed,
+                Err(e) => tracing::error!("could not reload armed pod restarts: {e}"),
+            }
+            match super::start_occurrences::pending(&conn) {
+                Ok(restarts) => pending.restarts.extend(restarts),
+                Err(e) => tracing::error!("could not reload pending pod restarts: {e}"),
+            }
         }
         StatusSender {
             inner: Arc::new(Mutex::new(pending)),
             notify: Arc::new(Notify::new()),
+            restarting: Arc::new(Mutex::new(BTreeSet::new())),
         }
     }
 
@@ -223,6 +252,46 @@ impl StatusSender {
                 pending.start_inventory_complete = true;
                 self.notify.notify_one();
             }
+        }
+    }
+
+    pub(super) fn lock_restart(&self, id: &ContainerId) -> Option<RestartLock> {
+        self.restarting
+            .lock()
+            .ok()?
+            .insert(id.clone())
+            .then(|| RestartLock {
+                restarting: self.restarting.clone(),
+                container: id.clone(),
+            })
+    }
+
+    pub(super) fn arm_restart(&self, id: ContainerId, allocation: PodStartReceipt) {
+        if let Ok(mut pending) = self.inner.lock() {
+            pending.armed_restarts.insert(id, allocation);
+        }
+    }
+
+    pub(super) fn armed_restarts(&self) -> Vec<ContainerId> {
+        self.inner
+            .lock()
+            .map(|pending| pending.armed_restarts.keys().cloned().collect())
+            .unwrap_or_default()
+    }
+
+    pub(super) fn is_restart_armed(&self, id: &ContainerId) -> bool {
+        self.inner
+            .lock()
+            .is_ok_and(|pending| pending.armed_restarts.contains_key(id))
+    }
+
+    pub(super) fn settle_restart(&self, id: &ContainerId, receipt: Option<PodRestartReceipt>) {
+        if let Ok(mut pending) = self.inner.lock() {
+            if let Some(receipt) = receipt {
+                pending.restarts.insert(receipt);
+            }
+            pending.armed_restarts.remove(id);
+            self.notify.notify_one();
         }
     }
 
@@ -441,6 +510,7 @@ async fn send_reports(
             .map(|p| {
                 !p.queue.is_empty()
                     || !p.starts.is_empty()
+                    || !p.restarts.is_empty()
                     || !p.routes.is_empty()
                     || !p.volumes.is_empty()
             })
@@ -491,9 +561,20 @@ async fn send_reports(
         sender.persist(&ctx.local);
         let view = ctx.view.current();
         let active = view.as_deref().is_some_and(observes_starts);
-        let (batch, starts, routes, volumes, resync) = match sender.inner.lock() {
+        let (batch, starts, restarts, routes, volumes, resync) = match sender.inner.lock() {
             Ok(p) => {
                 let selected: BTreeSet<_> = p.starts.iter().take(BATCH).cloned().collect();
+                let restarts: Vec<_> = p.restarts.iter().take(BATCH).cloned().collect();
+                let held_restarts: BTreeSet<_> = p
+                    .armed_restarts
+                    .values()
+                    .chain(
+                        p.restarts
+                            .iter()
+                            .skip(BATCH)
+                            .map(|restart| &restart.allocation),
+                    )
+                    .collect();
                 let volumes: Vec<_> = p.volumes.iter().take(BATCH).cloned().collect();
                 let unsent_volumes: BTreeSet<_> = p
                     .volumes
@@ -511,7 +592,10 @@ async fn send_reports(
                         {
                             return false;
                         }
-                        if p.starts.is_empty() && unsent_volumes.is_empty() {
+                        if p.starts.is_empty()
+                            && unsent_volumes.is_empty()
+                            && held_restarts.is_empty()
+                        {
                             return true;
                         }
                         let start = PodStartReceipt {
@@ -521,6 +605,8 @@ async fn send_reports(
                         };
                         !unsent_volumes.contains(&start)
                             && (!p.starts.contains(&start) || selected.contains(&start))
+                            && (r.status != InstanceStatus::Ready
+                                || !held_restarts.contains(&start))
                     })
                     .take(BATCH)
                     .cloned()
@@ -529,6 +615,7 @@ async fn send_reports(
                 (
                     batch,
                     selected.into_iter().collect::<Vec<_>>(),
+                    restarts,
                     routes,
                     volumes,
                     p.resync,
@@ -536,7 +623,12 @@ async fn send_reports(
             }
             Err(_) => return,
         };
-        if batch.is_empty() && starts.is_empty() && routes.is_empty() && volumes.is_empty() {
+        if batch.is_empty()
+            && starts.is_empty()
+            && restarts.is_empty()
+            && routes.is_empty()
+            && volumes.is_empty()
+        {
             continue;
         }
         if let Err(e) = sender.persist_starts(&ctx.local, &starts, false) {
@@ -555,7 +647,10 @@ async fn send_reports(
         if voters.is_empty() {
             continue;
         }
-        let receipt_leader = if (!starts.is_empty() || !routes.is_empty() || !volumes.is_empty())
+        let receipt_leader = if (!starts.is_empty()
+            || !restarts.is_empty()
+            || !routes.is_empty()
+            || !volumes.is_empty())
             && next_voter == 0
         {
             view.as_ref()
@@ -576,6 +671,7 @@ async fn send_reports(
                 usage: Vec::new(),
             },
             starts: starts.clone(),
+            restarts: restarts.clone(),
             routes: routes.clone(),
             volumes: volumes.clone(),
         };
@@ -586,7 +682,11 @@ async fn send_reports(
         let call = client.request::<WorkerAck>("POST", "/peer/v1/status", Some(&body), &[]);
         match tokio::time::timeout(ctx.cfg.propose_timeout + Duration::from_secs(5), call).await {
             Ok(Ok(ack)) => {
-                if !ack.starts.is_empty() || !ack.routes.is_empty() || !ack.volumes.is_empty() {
+                if !ack.starts.is_empty()
+                    || !ack.restarts.is_empty()
+                    || !ack.routes.is_empty()
+                    || !ack.volumes.is_empty()
+                {
                     next_voter = 0;
                 }
                 let acknowledged: Vec<_> = ack
@@ -597,6 +697,16 @@ async fn send_reports(
                 let start_ack = sender.persist_starts(&ctx.local, &acknowledged, true);
                 if let Err(e) = &start_ack {
                     tracing::warn!("acknowledging pod-start receipts failed: {e}");
+                }
+                let acknowledged_restarts: Vec<_> = ack
+                    .restarts
+                    .into_iter()
+                    .filter(|restart| restarts.binary_search(restart).is_ok())
+                    .collect();
+                let restart_ack =
+                    super::start_occurrences::acknowledge(&ctx.local, &acknowledged_restarts);
+                if let Err(e) = &restart_ack {
+                    tracing::warn!("acknowledging pod restart receipts failed: {e}");
                 }
                 let acknowledged_routes: Vec<_> = ack
                     .routes
@@ -621,6 +731,11 @@ async fn send_reports(
                     if start_ack.is_ok() {
                         for receipt in acknowledged {
                             p.starts.remove(&receipt);
+                        }
+                    }
+                    if restart_ack.is_ok() {
+                        for receipt in acknowledged_restarts {
+                            p.restarts.remove(&receipt);
                         }
                     }
                     if route_ack.is_ok() {
@@ -972,6 +1087,29 @@ pub(crate) async fn ingest_starts(
     submit_receipts(raft, starts, |start| Command::RecordPodStart {
         machine,
         start: start.clone(),
+    })
+    .await
+}
+
+pub(crate) async fn ingest_restarts(
+    raft: &crate::raft::RaftHandle,
+    machine: MachineId,
+    restarts: &[PodRestartReceipt],
+) -> Result<Vec<PodRestartReceipt>> {
+    if restarts.len() > BATCH {
+        return Err(Error::invalid(
+            "too many pod restart receipts in one report",
+        ));
+    }
+    if restarts.is_empty() {
+        return Ok(Vec::new());
+    }
+    if !raft.pod_restarts_active() {
+        return Err(Error::unavailable("pod restart receipts are inactive here"));
+    }
+    submit_receipts(raft, restarts, |restart| Command::RecordPodRestart {
+        machine,
+        restart: restart.clone(),
     })
     .await
 }

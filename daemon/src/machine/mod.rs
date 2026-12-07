@@ -10,6 +10,7 @@
 pub mod health;
 pub mod joblogs;
 pub mod reconciler;
+pub(crate) mod start_occurrences;
 pub mod status;
 pub mod view;
 pub(crate) mod volume_observer;
