@@ -1,0 +1,11 @@
+
+running 1 test
+COR019 attempt 1 running on node Some(3); member node 3
+COR019 leave issued
+COR019 t=19.111803ms state="running" attempt=1 {"attempt":1,"id":"880de23c-4c9b-44a0-87cf-f9054f6c8c44","job":"forever","state":"running"}
+test cor019_leave_preempts_job has been running for over 60 seconds
+COR019 summary stop=None second_attempt=None removed=None final={"attempt":1,"id":"880de23c-4c9b-44a0-87cf-f9054f6c8c44","job":"forever","state":"running"}
+test cor019_leave_preempts_job ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 4 filtered out; finished in 753.16s
+

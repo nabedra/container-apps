@@ -1,0 +1,8 @@
+LEAVE via=socket force=true: OK Conflict: machine 0000000000000001 is the only voter: the cluster would lose its last voter (request req_9e143a9dbfb64340a04d9ae3cf1a9c46)
+DELETE via=socket q="": OK Conflict: machine 0000000000000001 is the only voter: the cluster would lose its last voter (request req_41b0ef54a7114dd8bbd0d1408f4b7ab0)
+DELETE via=socket q="?force=true": OK Conflict: machine 0000000000000001 is the only voter: the cluster would lose its last voter (request req_576d782f3024468dae813c796a188858)
+LEAVE via=https force=false: OK Conflict: machine 0000000000000001 is the only voter: the cluster would lose its last voter (request req_3f199374d9bb445ab7cb0bfbf1b68a2c)
+LEAVE via=https force=true: OK Conflict: machine 0000000000000001 is the only voter: the cluster would lose its last voter (request req_fa839a8d4a5a48d4a9c3f2ab53a8621a)
+DELETE via=https q="": OK Conflict: machine 0000000000000001 is the only voter: the cluster would lose its last voter (request req_e14a85c98c0c42c292aa50b26cea381c)
+DELETE via=https q="?force=true": OK Conflict: machine 0000000000000001 is the only voter: the cluster would lose its last voter (request req_f8891b838b8a4cef90b1c5f3d597c88b)
+EDGE-005 seeds=20 bad=0

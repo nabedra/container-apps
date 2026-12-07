@@ -19,3 +19,15 @@ App deletion must cancel running attempts and prevent a late retry. Related chec
 - Performance: No 120-second cleanup or three-minute no-late-start observation.
 - Verification (2026-12-07 final core follow-up): One ordinary job run was Running and its Docker ID was recorded. App deletion returned 200 in 0.0134 s. The same container ID and generation still appeared in docker ps past the 120 s absence deadline. Measured scope 122.056 s. Combined scheduled and immediate jobs, their cancellation events, three-minute guard and reuse check. [Saved local witness](../laptop-followup/core-salvaged-EDGE-019-attempt-1.ndjson)
 - Outstanding: Run both long-running job kinds before deletion, inspect container absence, both cancelled outcomes/events and empty history after recreation.
+
+## Beta blocker run (2026-12-07)
+
+Verdict: FAIL
+
+- Tester: Claude Sonnet 5.5, branch bbt/jobs-crons. Tested daemon commit `a6429329fd37b1458a09fd1862e98316d19c6452` (bb/jobs-crons), debug build `cargo build --locked`.
+- Live, 3 VMs (`bbt-jobs`, 172.31.242), driver [edge019.py](../../../helpers/edge_cases/EDGE-019/edge019.py), run once. Trace: [edge019.jsonl](assets/EDGE-019/edge019.jsonl).
+- Precondition held: an immediate job run (`sh -c "sleep 600"`) and an every-minute cron run (`sleep 300`) both `running`, 2 containers on m1.
+- `nca app delete edel` answered in 0.076 s. First container removed between 57.7 and 63.0 s after the delete, the second between 120.5 and 125.8 s: the stops ran one after the other, each taking the full default 60 s grace (the sleep process ignores TERM as pid 1). The rubric deadline is 120 s: containers were NOT all gone at 120 s (absent at the 125.8 s poll).
+- Everything else held: both runs read `cancelled`, the event log holds exactly 2 `job.cancelled` events (final: true), 0 `job.started` events for the app in the following 190 s, recreating the app shows an empty run list.
+- Defect: with N non-TERM-handling job containers of one deleted app on a machine the machine needs N x 60 s; the stops should be issued concurrently (or the fixture with 2 runs passes only if each stops within 60 s of the delete).
+- Missing besides: negative control (build that deletes only pods).

@@ -1,0 +1,41 @@
+{"step": "running", "seconds": 3.6, "t": 3.59}
+{"step": "sample", "since_running": 0.1, "n": 0, "usage": [], "t": 3.66}
+{"step": "sample", "since_running": 5.1, "n": 0, "usage": [], "t": 8.74}
+{"step": "sample", "since_running": 10.2, "n": 0, "usage": [], "t": 13.82}
+{"step": "sample", "since_running": 15.3, "n": 0, "usage": [], "t": 18.88}
+{"step": "sample", "since_running": 20.3, "n": 0, "usage": [], "t": 23.93}
+{"step": "sample", "since_running": 25.4, "n": 3, "usage": [{"instance": "met/burner/0", "usage": {"at": 1796656367425, "cpu_milli": 491, "memory_bytes": 270385152, "rx_bytes": 876, "tx_bytes": 0}}, {"instance": "met/burner/1", "usage": {"at": 1796656367429, "cpu_milli": 503, "memory_bytes": 270135296, "rx_bytes": 876, "tx_bytes": 0}}, {"instance": "met/idle/0", "usage": {"at": 1796656367427, "cpu_milli": 0, "memory_bytes": 462848, "rx_bytes": 876, "tx_bytes": 0}}], "t": 29.03}
+{"step": "sample", "since_running": 30.5, "n": 3, "usage": [{"instance": "met/burner/0", "usage": {"at": 1796656367425, "cpu_milli": 491, "memory_bytes": 270385152, "rx_bytes": 876, "tx_bytes": 0}}, {"instance": "met/burner/1", "usage": {"at": 1796656367429, "cpu_milli": 503, "memory_bytes": 270135296, "rx_bytes": 876, "tx_bytes": 0}}, {"instance": "met/idle/0", "usage": {"at": 1796656367427, "cpu_milli": 0, "memory_bytes": 462848, "rx_bytes": 876, "tx_bytes": 0}}], "t": 34.08}
+{"step": "sample", "since_running": 35.5, "n": 3, "usage": [{"instance": "met/burner/0", "usage": {"at": 1796656367425, "cpu_milli": 491, "memory_bytes": 270385152, "rx_bytes": 876, "tx_bytes": 0}}, {"instance": "met/burner/1", "usage": {"at": 1796656367429, "cpu_milli": 503, "memory_bytes": 270135296, "rx_bytes": 876, "tx_bytes": 0}}, {"instance": "met/idle/0", "usage": {"at": 1796656367427, "cpu_milli": 0, "memory_bytes": 462848, "rx_bytes": 876, "tx_bytes": 0}}], "t": 39.14}
+{"step": "sample", "since_running": 40.6, "n": 3, "usage": [{"instance": "met/burner/0", "usage": {"at": 1796656383057, "cpu_milli": 506, "memory_bytes": 270012416, "rx_bytes": 946, "tx_bytes": 0}}, {"instance": "met/burner/1", "usage": {"at": 1796656381045, "cpu_milli": 494, "memory_bytes": 270004224, "rx_bytes": 946, "tx_bytes": 0}}, {"instance": "met/idle/0", "usage": {"at": 1796656379037, "cpu_milli": 0, "memory_bytes": 462848, "rx_bytes": 946, "tx_bytes": 0}}], "t": 44.2}
+{"step": "sample", "since_running": 45.7, "n": 3, "usage": [{"instance": "met/burner/0", "usage": {"at": 1796656383057, "cpu_milli": 506, "memory_bytes": 270012416, "rx_bytes": 946, "tx_bytes": 0}}, {"instance": "met/burner/1", "usage": {"at": 1796656381045, "cpu_milli": 494, "memory_bytes": 270004224, "rx_bytes": 946, "tx_bytes": 0}}, {"instance": "met/idle/0", "usage": {"at": 1796656379037, "cpu_milli": 0, "memory_bytes": 462848, "rx_bytes": 946, "tx_bytes": 0}}], "t": 49.25}
+{"step": "first_usage_after_running_s", "value": 25.434643953005434, "t": 49.25}
+{"step": "full_cluster_metrics", "body": {"applied": 121, "custom": [], "instances": [{"instance": "edel/sleeper.54f71e07-1ebe-4eb1-895b-d4a729c1089c/1", "usage": {"at": 1796655958198, "cpu_milli": 0, "memory_bytes": 2519040, "rx_bytes": 1322, "tx_bytes": 0}}, {"instance": "edel/slowcron.cron-ca5c79911606d56b7861813171f80c54/1", "usage": {"at": 1796656015475, "cpu_milli": 0, "memory_bytes": 462848, "rx_bytes": 796, "tx_bytes": 0}}, {"instance": "met/burner/0", "usage": {"at": 1796656383057, "cpu_milli": 506, "memory_bytes": 270012416, "rx_bytes": 946, "tx_bytes": 0}}, {"instance": "met/burner/1", "usage": {"at": 1796656381045, "cpu_milli": 494, "memory_bytes": 270004224, "rx_bytes": 946, "tx_bytes": 0}}, {"instance": "met/idle/0", "usage": {"at": 1796656379037, "cpu_milli": 0, "memory_bytes": 462848, "rx_bytes": 946, "tx_bytes": 0}}], "leader": "0000000000000001"}, "t": 49.3}
+{"step": "views", "views": {"app": [200, [{"instance": "met/burner/0", "usage": {"at": 1796656383057, "cpu_milli": 506, "memory_bytes": 270012416, "rx_bytes": 946, "tx_bytes": 0}}, {"instance": "met/burner/1", "usage": {"at": 1796656381045, "cpu_milli": 494, "memory_bytes": 270004224, "rx_bytes": 946, "tx_bytes": 0}}, {"instance": "met/idle/0", "usage": {"at": 1796656379037, "cpu_milli": 0, "memory_bytes": 462848, "rx_bytes": 946, "tx_bytes": 0}}]], "pod": [200, [{"instance": "met/burner/0", "usage": {"at": 1796656383057, "cpu_milli": 506, "memory_bytes": 270012416, "rx_bytes": 946, "tx_bytes": 0}}, {"instance": "met/burner/1", "usage": {"at": 1796656381045, "cpu_milli": 494, "memory_bytes": 270004224, "rx_bytes": 946, "tx_bytes": 0}}, {"instance": "met/idle/0", "usage": {"at": 1796656379037, "cpu_milli": 0, "memory_bytes": 462848, "rx_bytes": 946, "tx_bytes": 0}}]], "instance": [400, null], "machine": [200, [{"instance": "met/burner/0", "usage": {"at": 1796656383057, "cpu_milli": 506, "memory_bytes": 270012416, "rx_bytes": 946, "tx_bytes": 0}}, {"instance": "met/burner/1", "usage": {"at": 1796656381045, "cpu_milli": 494, "memory_bytes": 270004224, "rx_bytes": 946, "tx_bytes": 0}}, {"instance": "met/idle/0", "usage": {"at": 1796656379037, "cpu_milli": 0, "memory_bytes": 462848, "rx_bytes": 946, "tx_bytes": 0}}]]}, "t": 49.56}
+{"step": "custom_metric", "push_time_ms": 1796656392450, "seen": [{"app": "met", "at": 1796656392501, "name": "queue", "pod": "idle", "value": 42.0}], "latency_s": 0.1, "t": 49.7}
+{"step": "scale0", "rc": 0, "err": "", "t": 49.76}
+{"step": "after_scale0", "since": 0.1, "left": ["met/burner/0", "met/burner/1", "met/idle/0"], "t": 49.84}
+{"step": "after_scale0", "since": 5.2, "left": ["met/burner/0", "met/burner/1", "met/idle/0"], "t": 54.93}
+{"step": "after_scale0", "since": 10.2, "left": ["met/burner/0", "met/burner/1", "met/idle/0"], "t": 60.0}
+{"step": "after_scale0", "since": 15.3, "left": ["met/burner/0", "met/burner/1", "met/idle/0"], "t": 65.07}
+{"step": "after_scale0", "since": 20.4, "left": ["met/burner/0", "met/burner/1", "met/idle/0"], "t": 70.13}
+{"step": "after_scale0", "since": 25.4, "left": ["met/burner/0", "met/burner/1", "met/idle/0"], "t": 75.18}
+{"step": "after_scale0", "since": 30.5, "left": ["met/burner/0", "met/burner/1", "met/idle/0"], "t": 80.27}
+{"step": "after_scale0", "since": 35.6, "left": ["met/burner/0", "met/burner/1", "met/idle/0"], "t": 85.36}
+{"step": "after_scale0", "since": 40.7, "left": ["met/burner/0", "met/burner/1", "met/idle/0"], "t": 90.44}
+{"step": "after_scale0", "since": 45.7, "left": ["met/burner/0", "met/burner/1", "met/idle/0"], "t": 95.51}
+{"step": "after_scale0", "since": 50.8, "left": ["met/burner/0", "met/burner/1", "met/idle/0"], "t": 100.58}
+{"step": "after_scale0", "since": 55.9, "left": ["met/burner/0", "met/burner/1", "met/idle/0"], "t": 105.66}
+{"step": "after_scale0", "since": 61.0, "left": ["met/burner/0", "met/burner/1", "met/idle/0"], "t": 110.74}
+{"step": "after_scale0", "since": 66.1, "left": ["met/burner/0", "met/burner/1", "met/idle/0"], "t": 115.82}
+{"step": "after_scale0", "since": 71.1, "left": ["met/burner/0", "met/burner/1", "met/idle/0"], "t": 120.9}
+{"step": "after_scale0", "since": 76.3, "left": ["met/burner/0", "met/burner/1", "met/idle/0"], "t": 126.07}
+{"step": "after_scale0", "since": 81.5, "left": ["met/burner/0", "met/burner/1", "met/idle/0"], "t": 131.23}
+{"step": "after_scale0", "since": 86.6, "left": ["met/burner/0", "met/burner/1", "met/idle/0"], "t": 136.35}
+{"step": "after_scale0", "since": 91.6, "left": ["met/burner/0", "met/burner/1", "met/idle/0"], "t": 141.4}
+{"step": "after_scale0", "since": 96.7, "left": ["met/burner/0", "met/burner/1", "met/idle/0"], "t": 146.48}
+{"step": "after_scale0", "since": 101.8, "left": ["met/burner/0", "met/burner/1", "met/idle/0"], "t": 151.56}
+{"step": "after_scale0", "since": 106.9, "left": ["met/burner/0", "met/burner/1", "met/idle/0"], "t": 156.64}
+{"step": "after_scale0", "since": 111.9, "left": ["met/burner/0", "met/burner/1", "met/idle/0"], "t": 161.71}
+{"step": "after_scale0", "since": 117.0, "left": ["met/burner/0", "met/burner/1", "met/idle/0"], "t": 166.8}
+{"step": "burner_entries_gone_after_s", "value": null, "t": 171.8}

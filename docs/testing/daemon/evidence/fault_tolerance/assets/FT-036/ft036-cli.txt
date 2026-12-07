@@ -1,0 +1,6 @@
+== status m1
+{"cluster_id": "72711ef6-8950-48fc-a2df-08e5614d7ee1", "initialised": true, "leader": "0000000000000001", "leader_addr": "172.31.242.11:7400", "machine": "0000000000000001", "role": "voter", "version": "1.0.0", "view_age_ms": 17728, "view_cursor": 111, "voter": true}
+== status m2
+{"cluster_id": "72711ef6-8950-48fc-a2df-08e5614d7ee1", "initialised": true, "leader": "0000000000000001", "leader_addr": "172.31.242.11:7400", "machine": "0000000000000002", "role": "voter", "version": "1.0.0", "view_age_ms": 12582, "view_cursor": 75, "voter": true}
+== status m3
+{"cluster_id": "72711ef6-8950-48fc-a2df-08e5614d7ee1", "initialised": true, "leader": "0000000000000001", "leader_addr": "172.31.242.11:7400", "machine": "0000000000000003", "role": "voter", "version": "1.0.0", "view_age_ms": 12645, "view_cursor": 75, "voter": true}

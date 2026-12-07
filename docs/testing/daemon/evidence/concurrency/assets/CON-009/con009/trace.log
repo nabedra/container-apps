@@ -1,0 +1,15 @@
+15:07:10.959 uptime: load average: 1.14, 5.84, 12.77
+15:07:15.533 6 work containers running
+15:07:21.545 rollout: apply new image
+15:07:22.732 delete (prune of pod work, from m2) racing a scale to 7 (from m3)
+15:07:22.985 delete rc=0 returned after .239699217s
+15:07:23.002 racing scale: {   "type": "done" } scale rc=0 
+15:07:23.100 late scale to 8: 
+15:07:23.182 pod get: 
+15:07:23.513 t=.5157s containers of c9/work remaining: 6
+15:07:25.203 all old containers removed after 2.205758207s (bound: grace 1s + 30s = 31s)
+15:07:25.560 remaining c9 containers: 1
+15:07:25.565 recreate pod work with 1 replica
+15:07:30.661 after recreate: m2 80e210c90d3b c9/work/0 nginx:mainline-alpine;
+15:07:30.753 alloc rows: {'replicas': None, 'generation': None}
+15:07:30.855 events: 262
