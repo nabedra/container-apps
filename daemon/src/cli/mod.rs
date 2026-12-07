@@ -1892,7 +1892,20 @@ pub async fn resource(g: &Global, kind: ResourceKind, c: ResourceCmd) -> Result<
     match c {
         ResourceCmd::List { app } => {
             let mut rows = Vec::new();
-            if kind.app_scoped() {
+            // Every volume, also the retained volumes of deleted apps; a daemon without
+            // `/v1/volumes` is listed app by app.
+            let every_volume = if kind == ResourceKind::Volumes && app.is_none() {
+                match list(&cl, "/v1/volumes").await {
+                    Ok(all) => Some(all),
+                    Err(e) if e.code == crate::ErrorCode::NotFound => None,
+                    Err(e) => return Err(e),
+                }
+            } else {
+                None
+            };
+            if let Some(all) = every_volume {
+                rows = all;
+            } else if kind.app_scoped() {
                 let apps = match app {
                     Some(a) => vec![a],
                     None => app_names(&cl).await?,

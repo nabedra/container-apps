@@ -77,6 +77,7 @@ pub fn routes(ctx: ApiContext) -> Router {
         .route("/v1/webhooks/{name}/deliveries", get(webhook_deliveries))
         .route("/v1/events", get(events))
         .route("/v1/apps/{app}/job-runs", get(app_job_runs))
+        .route("/v1/volumes", get(volumes_list))
         .route("/v1/networks", get(networks).post(networks))
         .route(
             "/v1/networks/{name}",
@@ -2140,6 +2141,20 @@ async fn child_list(
     let v = voter(&ctx)?;
     let paging = pagination(&ctx, &v, &r, ("resource", kind.as_str(), &app))?;
     let page = v.state.resources(kind, Some(&app), &paging.request)?;
+    let items = page
+        .items
+        .iter()
+        .map(|row| child_json(&v, row))
+        .collect::<crate::Result<Vec<Value>>>()?;
+    page_response(&paging, items, page.next_page_token)
+}
+
+/// `GET /v1/volumes`: every committed volume of every app, in `app/name` order, also the
+/// retained volumes of deleted apps, each with its `app` and `homes` as in an app's list.
+async fn volumes_list(State(ctx): State<ApiContext>, r: Req) -> ApiResult {
+    let v = voter(&ctx)?;
+    let paging = pagination(&ctx, &v, &r, ("volumes", "all"))?;
+    let page = v.state.resources(Kind::Volume, None, &paging.request)?;
     let items = page
         .items
         .iter()
