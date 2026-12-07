@@ -1,0 +1,10 @@
+{"error":{"code":"invalid","message":"apps[0].pods[0].readiness.retries: retries must be at least 1 (request req_b2c90c351aa24167bdb082507fd20325)"}}
+{"error":{"code":"invalid","message":"apps[0].pods[0].readiness.retries: retries must be at least 1 (request req_73d003c678ef4e9ab8e39afd07edf652)"}}
+{"error":{"code":"invalid","message":"apps[0].pods[0].bogus: unknown field (request req_8114dcf167924912a51c5d9f07d6d068)"}}
+{"error":{"code":"invalid","message":"apps[0].pods[0].bogus: unknown field (request req_249916df608a48d380e787ce732455f7)"}}
+{"error":{"code":"invalid","message":"2 problems: apps[0].jobs[0].timeout: bad duration \"-5s\": a whole number with a unit (ms, s, m, h, d); apps[0].crons[0].schedule: cron schedule \"0 0 30 2 *\" never occurs (request req_10060eb555274c5c893fa521b8f14e7f)"}}
+{"error":{"code":"invalid","message":"2 problems: apps[0].jobs[0].timeout: bad duration \"-5s\": a whole number with a unit (ms, s, m, h, d); apps[0].crons[0].schedule: cron schedule \"0 0 30 2 *\" never occurs (request req_09568fca9a9f4bc0a46d5981908594fe)"}}
+{"error":{"code":"invalid","message":"apps[0].pods[0].depends_on[0]: depends_on cycle: pod \"p\" depends on itself (request req_8e521dd28ae640bab77f107cd5a300e2)"}}
+{"error":{"code":"invalid","message":"apps[0].pods[0].depends_on[0]: depends_on cycle: pod \"p\" depends on itself (request req_8fb05a2caacc4c53ab929627c0033b6e)"}}
+{"error":{"code":"invalid","message":"apps[0].pods[0].ports[1]: port 80/tcp is declared twice: apps[0].pods[0].ports[0] and apps[0].pods[0].ports[1] (request req_dbd699ab97584106bf7e7e31697bb1fe)"}}
+{"error":{"code":"invalid","message":"apps[0].pods[0].ports[1]: port 80/tcp is declared twice: apps[0].pods[0].ports[0] and apps[0].pods[0].ports[1] (request req_c5ac7fa775494deeb5da5c6e9e1229fe)"}}

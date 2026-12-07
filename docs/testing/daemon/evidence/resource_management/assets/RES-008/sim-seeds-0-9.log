@@ -1,0 +1,11 @@
+SEED 0 polls=1524 max_non_pending=4 final_non_pending=4 pending=2 capacity_required_for_q=0 statuses=["Ready", "Ready", "Ready", "Ready", "Pending", "Pending"]
+SEED 1 polls=1440 max_non_pending=4 final_non_pending=4 pending=2 capacity_required_for_q=0 statuses=["Ready", "Ready", "Ready", "Ready", "Pending", "Pending"]
+SEED 2 polls=1291 max_non_pending=4 final_non_pending=4 pending=2 capacity_required_for_q=0 statuses=["Ready", "Ready", "Ready", "Ready", "Pending", "Pending"]
+SEED 3 polls=1536 max_non_pending=4 final_non_pending=4 pending=2 capacity_required_for_q=0 statuses=["Ready", "Ready", "Ready", "Ready", "Pending", "Pending"]
+SEED 4 polls=1447 max_non_pending=4 final_non_pending=4 pending=2 capacity_required_for_q=0 statuses=["Ready", "Ready", "Ready", "Ready", "Pending", "Pending"]
+SEED 5 polls=1532 max_non_pending=4 final_non_pending=4 pending=2 capacity_required_for_q=0 statuses=["Ready", "Ready", "Ready", "Ready", "Pending", "Pending"]
+SEED 6 polls=1512 max_non_pending=4 final_non_pending=4 pending=2 capacity_required_for_q=0 statuses=["Ready", "Ready", "Ready", "Ready", "Pending", "Pending"]
+SEED 7 polls=1516 max_non_pending=4 final_non_pending=4 pending=2 capacity_required_for_q=0 statuses=["Ready", "Ready", "Ready", "Ready", "Pending", "Pending"]
+SEED 8 polls=1508 max_non_pending=4 final_non_pending=4 pending=2 capacity_required_for_q=0 statuses=["Ready", "Ready", "Ready", "Ready", "Pending", "Pending"]
+SEED 9 polls=1528 max_non_pending=4 final_non_pending=4 pending=2 capacity_required_for_q=0 statuses=["Ready", "Ready", "Ready", "Ready", "Pending", "Pending"]
+RES-008 seeds=10 bad=0

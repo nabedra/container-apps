@@ -1,0 +1,25 @@
+=== scaled to 0
+HTTP 200 etag=None
+{"type":"done"}
+files: /var/lib/nca/volumes/vapp/disk/blob /var/lib/nca/volumes/vpod/disk/v/0/blob 
+size now 100Mi
+--- scaled0: action 50Mi
+HTTP 200 etag=None
+{"revision":22,"type":"revision"}
+size_after 50Mi
+blob_sha 580f12500cad590a18afcffd4cb787aa3811e9b06275dc52468733a00cc13b5a  /var
+--- scaled0: action 461966266368
+HTTP 200 etag=None
+{"revision":24,"type":"revision"}
+size_after 461966266368
+blob_sha 580f12500cad590a18afcffd4cb787aa3811e9b06275dc52468733a00cc13b5a  /var
+--- scaled0: put 50Mi
+HTTP 200 etag="35"
+{"revision":26,"type":"revision"}
+size_after 50Mi
+blob_sha 580f12500cad590a18afcffd4cb787aa3811e9b06275dc52468733a00cc13b5a  /var
+--- scaled0: put 461966266368
+HTTP 200 etag="37"
+{"revision":28,"type":"revision"}
+size_after 461966266368
+blob_sha 580f12500cad590a18afcffd4cb787aa3811e9b06275dc52468733a00cc13b5a  /var

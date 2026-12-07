@@ -1,0 +1,22 @@
+test edge012_dangling_and_cycles ... CASE mount-missing-volume OK refused: Invalid: pod "web/be" mounts[0].volume: volume "ghostvol" does not exist in app "web" (request req_b59a9f584408407e934503ddb62abb36)
+CASE secret-not-set OK refused: Invalid: app "web" secrets["TOKEN"]: secret "ghostsecret" is not set (request req_b038f843d435460384c182d75675eb42)
+CASE registry-secret-not-set OK refused: Invalid: registry "reg" auth.password.secret: secret "ghostpw" is not set (request req_5b90d7b0067748bc84fe9e50a9c8758b)
+CASE image-missing-registry BAD PUT -> ACCEPTED {"revision":2,"type":"revision"} | plan -> ACCEPTED {"changes":[],"prune":false,"revision":2} | state changed: ["/v1/apps/worker/pods", "/v1/blueprint/history", "blueprint", "events", "status"]
+CASE depends-on-missing-pod OK refused: Invalid: pod "fe" depends on unknown pod "ghostpod" (request req_837eb04f306c4770b0470996d43a971a)
+CASE route-target-missing-pod OK refused: Invalid: route "web/r1" target: pod "ghosttarget" does not exist in app "web" (request req_6719ffa960254b059935657abe96340b)
+CASE connection-source-missing-app OK refused: Invalid: connection "c-web-api" source: app "ghostsrc" does not exist (request req_095abc0242f04e9a8c90c1283d68496e)
+CASE connection-target-missing-pod OK refused: Invalid: connection "c-web-api" target: pod "api/ghostpod2" does not exist (request req_8d08073d7c754f179b82f80d3390132b)
+CASE connection-target-missing-app OK refused: Invalid: connection "c-web-api" target: app "ghostapp" does not exist (request req_21daf5a6e763436e9705084e5815d5b7)
+CASE machine-autoscaling-missing-cell OK refused: Invalid: autoscaling "scale1" cell: cell "ghostcell1" does not exist (request req_a69d36c3b7b34392bcee884211b9c94d)
+CASE pod-placement-missing-cell OK refused: Invalid: pod "worker/w" placement.cells: cell "ghostcell2" does not exist (request req_0974f37c5a7846ccbd5459c005704638)
+CASE app-placement-missing-cell OK refused: Invalid: app "worker" placement.cells: cell "ghostcell3" does not exist (request req_7fff8ad8e1664641b0642f14565b522d)
+CASE cron-missing-job OK refused: Invalid: cron "c1" names unknown job "ghostjob" (request req_0c562cc387b84d409c28450a19341661)
+CASE job-mount-missing-volume OK refused: Invalid: job "web/j1" mounts[0].volume: volume "ghostvol2" does not exist in app "web" (request req_066109a231a242009d87325275db7aca)
+CASE webhook-secret-missing OK refused: Invalid: webhook "hk" secret: secret "ghosthook" is not set (request req_b08501b5173a4feca899ef4dfa2cfd95)
+CASE cycle-1-self OK refused: Invalid: apps[2].pods[1].depends_on[0]: depends_on cycle: pod "p1" depends on itself (request req_f4dcc05e11ee4929b26bfaa76d7a2eab)
+CASE cycle-2 OK refused: Invalid: app "worker": depends_on cycle between pods "pa", "pb" (request req_9015132fcdfc4b22b5f8839f4ba2506d)
+CASE cycle-4 OK refused: Invalid: app "worker": depends_on cycle between pods "q1", "q2", "q3", "q4" (request req_e52265850cbb4629b22dee16f3f72f05)
+CASE prune-leaves-dangling-mount OK refused: Invalid: pod "worker/w" mounts[0].volume: volume "tmpv" does not exist in app "worker" (request req_ea354b949adf47f899ea7eba637d9a56)
+CORPUS EDGE-012 cases=19
+SUMMARY total=19 ok=18 bad=1
+BADCASE image-missing-registry: PUT -> ACCEPTED {"revision":2,"type":"revision"} | plan -> ACCEPTED {"changes":[],"prune":false,"revision":2} | state changed: ["/v1/apps/worker/pods", "/v1/blueprint/history", "blueprint", "events", "status"]

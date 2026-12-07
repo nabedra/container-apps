@@ -1,0 +1,27 @@
+DELETE[running] secret regpw (registry reg): OK Conflict: secret "regpw" is used by registry "reg" (request req_a4bfef4d37e54aa8bdf3d1cbfb2107ac)
+DELETE[running] volume data (pod be): OK Conflict: volume "web/data" is still used by pod "web/be" (request req_cfa92b039f8f474d8e026f482e074894)
+DELETE[running] registry reg (image of fe): OK Conflict: registry "reg" is still used by pod "web/fe" (request req_d3a52caca6d84de2b80471d5e5f20cd7)
+DELETE[running] cell edge (pod cellpod): OK Conflict: cell "edge" is still used by pod "web/cellpod" (request req_e7f1644c56b944d3828bbe2119f24c0d)
+DELETE[running] pod be (depends_on of fe): OK Conflict: pod "web/be" is still used by pod "web/fe" (request req_6928d1041c6241eab8803a1593438251)
+DELETE[running] pod fe (route r1 / connection c-api-fe): OK Conflict: pod "web/fe" is still used by route "web/r1", connection "c-api-fe" (request req_614b39a6761d48fcb895f79efa5834bf)
+STATE[running] unchanged=true container_ids_equal=true
+DELETE[scaled-to-zero] secret apitoken (app web): OK Conflict: secret "apitoken" is referenced by an app: app "web", pod "web/be", pod "web/cellpod", pod "web/fe" (request req_fd86001b638c401b8241e6b37adb87ef)
+DELETE[scaled-to-zero] secret regpw (registry reg): OK Conflict: secret "regpw" is used by registry "reg" (request req_a5207110f2944147bbf4e262dabc2450)
+DELETE[scaled-to-zero] volume data (pod be): OK Conflict: volume "web/data" is still used by pod "web/be" (request req_26168d5bede643de9abc968d77053bab)
+DELETE[scaled-to-zero] registry reg (image of fe): OK Conflict: registry "reg" is still used by pod "web/fe" (request req_9a42b439be02470c9996f69da0c90e95)
+DELETE[scaled-to-zero] cell edge (pod cellpod): OK Conflict: cell "edge" is still used by pod "web/cellpod" (request req_8bc167ff05fd4ad38b4ac1d78cacfe75)
+DELETE[scaled-to-zero] pod be (depends_on of fe): OK Conflict: pod "web/be" is still used by pod "web/fe" (request req_368f707b57034abf90a0ace1d7cc4652)
+DELETE[scaled-to-zero] pod fe (route r1 / connection c-api-fe): OK Conflict: pod "web/fe" is still used by route "web/r1", connection "c-api-fe" (request req_5e863b0e7eef45bc8d716c80a5e6101a)
+STATE[scaled-to-zero] unchanged=true container_ids_equal=true
+DELETE-ORDERED route r1: OK ACCEPTED {"revision":2,"type":"revision"}
+DELETE-ORDERED connection: OK ACCEPTED {"revision":3,"type":"revision"}
+DELETE-ORDERED pod fe: OK ACCEPTED {"revision":4,"type":"revision"}
+DELETE-ORDERED pod be: OK ACCEPTED {"revision":5,"type":"revision"}
+DELETE-ORDERED volume data: OK ACCEPTED {"revision":6,"type":"revision"}
+DELETE-ORDERED pod cellpod: OK ACCEPTED {"revision":7,"type":"revision"}
+DELETE-ORDERED cell edge: OK ACCEPTED {"revision":8,"type":"revision"}
+DELETE-ORDERED registry reg: OK ACCEPTED {"revision":9,"type":"revision"}
+DELETE-ORDERED secret regpw: OK ACCEPTED {"type":"done"}
+DELETE-ORDERED app web: OK ACCEPTED {"revision":10,"type":"revision"}
+DELETE-ORDERED secret apitoken: OK ACCEPTED {"type":"done"}
+EDGE-016 bad=[]
