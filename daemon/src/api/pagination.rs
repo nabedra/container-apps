@@ -60,7 +60,9 @@ impl Pagination {
             return Err(invalid_token());
         }
         let encoded = token.strip_prefix(PREFIX).ok_or_else(invalid_token)?;
-        let payload = URL_SAFE_NO_PAD.decode(encoded).map_err(|_| invalid_token())?;
+        let payload = URL_SAFE_NO_PAD
+            .decode(encoded)
+            .map_err(|_| invalid_token())?;
         if payload.len() <= TAG_BYTES + 1 {
             return Err(invalid_token());
         }

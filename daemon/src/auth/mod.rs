@@ -203,7 +203,9 @@ pub(crate) fn verify_admin_bearer(
         .then(|| JoinToken::decode(bearer))
         .transpose()
         .map_err(|_| Error::unauthenticated("malformed join token"))?;
-    let raw = envelope.as_ref().map_or(bearer, |token| token.bearer.as_str());
+    let raw = envelope
+        .as_ref()
+        .map_or(bearer, |token| token.bearer.as_str());
     let (id, row) = lookup_bearer(state, raw)?;
     let role = Role::parse(&row.role);
     if let Some(token) = envelope {

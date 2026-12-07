@@ -305,16 +305,26 @@ pub(crate) fn delivery_page(
     let before = request
         .page_token
         .as_ref()
-        .map(|cursor| cursor.parse::<i64>().map_err(|_| Error::invalid("bad delivery page_token")))
+        .map(|cursor| {
+            cursor
+                .parse::<i64>()
+                .map_err(|_| Error::invalid("bad delivery page_token"))
+        })
         .transpose()?;
     let mut items = read_deliveries(local, webhook, limit + 1, before)?;
     let next_page_token = if items.len() > limit as usize {
         items.truncate(limit as usize);
-        items.last().and_then(|row| row["id"].as_i64()).map(|id| id.to_string())
+        items
+            .last()
+            .and_then(|row| row["id"].as_i64())
+            .map(|id| id.to_string())
     } else {
         None
     };
-    Ok(Page { items, next_page_token })
+    Ok(Page {
+        items,
+        next_page_token,
+    })
 }
 
 fn read_deliveries(

@@ -60,7 +60,11 @@ async fn event_ranges_continue_only_as_far_as_they_read() {
     let prefix = "review.dense";
     let mut ids = Vec::new();
     let clock = now_ms() + 120_000;
-    for (time, range) in [(clock, 0..100), (clock + 1, 100..300), (clock + 2, 300..500)] {
+    for (time, range) in [
+        (clock, 0..100),
+        (clock + 1, 100..300),
+        (clock + 2, 300..500),
+    ] {
         let dense: Vec<Command> = range.map(|n| append(prefix, n)).collect();
         for chunk in dense.chunks(MAX_BATCH) {
             let response = raft
@@ -103,7 +107,8 @@ async fn event_ranges_continue_only_as_far_as_they_read() {
     }
 
     let base = format!("/v1/events?types={prefix}&limit=50");
-    let first_page = cluster.admin_of(0)
+    let first_page = cluster
+        .admin_of(0)
         .get(&format!("{base}&cursor={}", ids[199]))
         .await
         .unwrap();
@@ -113,20 +118,25 @@ async fn event_ranges_continue_only_as_far_as_they_read() {
     let second_page = cluster.admin_of(1).get(&continuation).await.unwrap();
     assert_eq!(sequence(&second_page), (250..300).collect::<Vec<_>>());
     for (index, cursor) in [0, ids[400], ids[50]].into_iter().enumerate() {
-        let response = cluster.admin_of(index)
+        let response = cluster
+            .admin_of(index)
             .get(&format!("{continuation}&cursor={cursor}"))
             .await
             .unwrap();
         assert_eq!(response, second_page, "EDGE-009 cursor overrode page token");
     }
-    let stale = cluster.admin_of(2).get(&format!("{base}&cursor={}", ids[50])).await;
+    let stale = cluster
+        .admin_of(2)
+        .get(&format!("{base}&cursor={}", ids[50]))
+        .await;
     assert_eq!(code(&stale), Some(ErrorCode::NotFound));
 
     let mut found = sequence(&first_page);
     let mut page = first_page;
     for index in 1..6 {
         let token = page["next_page_token"].as_str().expect("next dense page");
-        page = cluster.admin_of(index % 3)
+        page = cluster
+            .admin_of(index % 3)
             .get(&format!("{base}&page_token={token}"))
             .await
             .unwrap();
@@ -143,17 +153,28 @@ async fn event_ranges_continue_only_as_far_as_they_read() {
 
     let noise = vec![append("review.noise", 0); MAX_BATCH];
     for _ in 0..126 {
-        raft.propose(Command::Batch { commands: noise.clone() }, None)
+        raft.propose(
+            Command::Batch {
+                commands: noise.clone(),
+            },
+            None,
+        )
+        .await
+        .unwrap()
+        .unwrap();
+    }
+    for n in 0..3 {
+        raft.propose(append("review.match", n), None)
             .await
             .unwrap()
             .unwrap();
     }
-    for n in 0..3 {
-        raft.propose(append("review.match", n), None).await.unwrap().unwrap();
-    }
     let writer = cluster.admin_of(leader);
     let sparse = "/v1/events?types=review.match&limit=1";
-    let mut page = writer.get(&format!("{sparse}&cursor={}", ids[499])).await.unwrap();
+    let mut page = writer
+        .get(&format!("{sparse}&cursor={}", ids[499]))
+        .await
+        .unwrap();
     assert!(sequence(&page).is_empty());
     assert!(
         page["next_page_token"].is_string(),
@@ -161,13 +182,21 @@ async fn event_ranges_continue_only_as_far_as_they_read() {
     );
     for expected in 0..3 {
         let token = page["next_page_token"].as_str().expect("next sparse page");
-        page = writer.get(&format!("{sparse}&page_token={token}")).await.unwrap();
+        page = writer
+            .get(&format!("{sparse}&page_token={token}"))
+            .await
+            .unwrap();
         assert_eq!(sequence(&page), vec![expected]);
     }
     assert!(page["next_page_token"].is_null());
-    let future = writer.get(&format!("{sparse}&cursor={}", u64::MAX)).await.unwrap();
+    let future = writer
+        .get(&format!("{sparse}&cursor={}", u64::MAX))
+        .await
+        .unwrap();
     assert!(sequence(&future).is_empty());
     assert!(future["next_page_token"].is_null());
-    eprintln!("COR-106 and EDGE-009 dense walk, scanned frontier, trimmed cursor and page-end checks passed");
+    eprintln!(
+        "COR-106 and EDGE-009 dense walk, scanned frontier, trimmed cursor and page-end checks passed"
+    );
     cluster.shutdown_all().await;
 }

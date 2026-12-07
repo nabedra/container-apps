@@ -32,7 +32,10 @@ async fn join_credentials_are_recognized_but_restricted() {
         cluster.join(2).await;
         cluster.wait_voters(3).await;
         let voter = cluster.admin_of(0);
-        let (join_id, join) = voter.create_token("join", Some("1h"), Some(1)).await.unwrap();
+        let (join_id, join) = voter
+            .create_token("join", Some("1h"), Some(1))
+            .await
+            .unwrap();
         let (_, expired) = voter.create_token("join", Some("1ms"), None).await.unwrap();
         let (revoked_id, revoked) = voter.create_token("join", Some("1h"), None).await.unwrap();
         voter.revoke_token(&revoked_id).await.unwrap();
@@ -54,7 +57,10 @@ async fn join_credentials_are_recognized_but_restricted() {
             }
             for invalid in [&expired, &revoked, &wrong_scope] {
                 let client = Admin::tls(node.listen(), Some(invalid));
-                assert_eq!(code(&client.get("/v1/status").await), Some(ErrorCode::Unauthenticated));
+                assert_eq!(
+                    code(&client.get("/v1/status").await),
+                    Some(ErrorCode::Unauthenticated)
+                );
             }
             let join_request = JoinRequest {
                 install_id: uuid::Uuid::new_v4(),
@@ -63,7 +69,10 @@ async fn join_credentials_are_recognized_but_restricted() {
             for ordinary in [&admin_bearer, &read] {
                 let client = Admin::tls(node.listen(), Some(ordinary));
                 let request = serde_json::to_value(&join_request).unwrap();
-                assert_eq!(code(&client.post("/v1/join", request).await), Some(ErrorCode::Forbidden));
+                assert_eq!(
+                    code(&client.post("/v1/join", request).await),
+                    Some(ErrorCode::Forbidden)
+                );
             }
         }
         let info = voter.get(&format!("/v1/tokens/{join_id}")).await.unwrap();
@@ -105,10 +114,12 @@ fn pinned_app(name: &str, cpu: f64, memory: &str) -> App {
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn fresh_machines_publish_and_enforce_host_capacity() {
     let mut cluster = Cluster::new(173).await;
-    cluster.add_node(NodeOpts {
-        labels: [("capacity-fixture".into(), "true".into())].into(),
-        ..Default::default()
-    }).await;
+    cluster
+        .add_node(NodeOpts {
+            labels: [("capacity-fixture".into(), "true".into())].into(),
+            ..Default::default()
+        })
+        .await;
     for _ in 1..3 {
         cluster.add_node(NodeOpts::default()).await;
     }
@@ -127,38 +138,79 @@ async fn fresh_machines_publish_and_enforce_host_capacity() {
             measured - measured.div_ceil(10),
             "RES-003 filesystem reservation"
         );
-        assert_eq!(record.info.allocatable.cpu_milli, record.info.capacity.cpu_milli - 100);
-        assert_eq!(record.info.allocatable.memory_bytes, record.info.capacity.memory_bytes - (256 << 20));
+        assert_eq!(
+            record.info.allocatable.cpu_milli,
+            record.info.capacity.cpu_milli - 100
+        );
+        assert_eq!(
+            record.info.allocatable.memory_bytes,
+            record.info.capacity.memory_bytes - (256 << 20)
+        );
         println!(
             "RES-003 machine={} capacity_disk_bytes={measured} allocatable_disk_bytes={}",
-            node.id(), record.info.allocatable.disk_bytes
+            node.id(),
+            record.info.allocatable.disk_bytes
         );
     }
     let target = admin.machine(cluster.nodes[0].id()).await.unwrap();
     let capacity = target.info.allocatable;
     let cases = [
-        ("cpu", capacity.cpu_milli as f64 / 1000.0, "4Mi".to_owned(), 0.001, "4Mi"),
-        ("memory", 0.001, capacity.memory_bytes.to_string(), 0.001, "1Mi"),
+        (
+            "cpu",
+            capacity.cpu_milli as f64 / 1000.0,
+            "4Mi".to_owned(),
+            0.001,
+            "4Mi",
+        ),
+        (
+            "memory",
+            0.001,
+            capacity.memory_bytes.to_string(),
+            0.001,
+            "1Mi",
+        ),
     ];
     for (name, cpu, memory, extra_cpu, extra_memory) in cases {
         let full = format!("{name}-full");
         let extra = format!("{name}-extra");
-        let revision = admin.apply(&Blueprint {
-            apps: vec![pinned_app(&full, cpu, &memory)],
-            ..Default::default()
-        }, None, None).await.unwrap();
+        let revision = admin
+            .apply(
+                &Blueprint {
+                    apps: vec![pinned_app(&full, cpu, &memory)],
+                    ..Default::default()
+                },
+                None,
+                None,
+            )
+            .await
+            .unwrap();
         wait_for(LONG, "exact fill scheduled", || async {
-            admin.ready_instances(&full, "single").await.is_ok_and(|ready| {
-                ready.len() == 1 && ready[0].machine == Some(target.id)
-            })
-        }).await;
+            admin
+                .ready_instances(&full, "single")
+                .await
+                .is_ok_and(|ready| ready.len() == 1 && ready[0].machine == Some(target.id))
+        })
+        .await;
         let more = pinned_app(&extra, extra_cpu, extra_memory);
-        admin.post("/v1/apps", serde_json::to_value(more).unwrap()).await.unwrap();
-        wait_for(LONG, "extra allocation becomes a recorded shortage", || async {
-            admin.events(0, &["capacity.required"]).await.is_ok_and(|events| {
-                events.iter().any(|event| event.data.to_string().contains(&extra))
-            })
-        }).await;
+        admin
+            .post("/v1/apps", serde_json::to_value(more).unwrap())
+            .await
+            .unwrap();
+        wait_for(
+            LONG,
+            "extra allocation becomes a recorded shortage",
+            || async {
+                admin
+                    .events(0, &["capacity.required"])
+                    .await
+                    .is_ok_and(|events| {
+                        events
+                            .iter()
+                            .any(|event| event.data.to_string().contains(&extra))
+                    })
+            },
+        )
+        .await;
         let pending = admin.instances(&extra, "single").await.unwrap();
         assert_eq!(pending.len(), 1);
         assert!(pending[0].machine.is_none());
@@ -166,10 +218,19 @@ async fn fresh_machines_publish_and_enforce_host_capacity() {
         for app in [full, extra] {
             admin.delete(&format!("/v1/apps/{app}")).await.unwrap();
         }
-        wait_for(Duration::from_secs(30), "capacity reservation released", || async {
-            let host = admin.get(&format!("/v1/machines/{}", target.id)).await.unwrap();
-            host["allocated"]["cpu_milli"] == json!(0) && host["allocated"]["memory_bytes"] == json!(0)
-        }).await;
+        wait_for(
+            Duration::from_secs(30),
+            "capacity reservation released",
+            || async {
+                let host = admin
+                    .get(&format!("/v1/machines/{}", target.id))
+                    .await
+                    .unwrap();
+                host["allocated"]["cpu_milli"] == json!(0)
+                    && host["allocated"]["memory_bytes"] == json!(0)
+            },
+        )
+        .await;
     }
     cluster.shutdown_all().await;
 }

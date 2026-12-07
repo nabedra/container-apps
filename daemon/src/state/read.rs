@@ -598,7 +598,11 @@ impl StateReader {
         self.read(|c| {
             let historical = blueprint::revision_blueprint(c, target)?
                 .ok_or_else(|| Error::not_found(format!("revision {target} not found")))?;
-            Ok((db::current_revision(c)?, blueprint::assemble(c)?, historical))
+            Ok((
+                db::current_revision(c)?,
+                blueprint::assemble(c)?,
+                historical,
+            ))
         })
     }
 

@@ -4,8 +4,8 @@
 
 ## Code and performance review
 
-- Verdict: FAIL
+- Verdict: UNVERIFIED
 - Source: [`page_request` in http.rs](../../../../../daemon/src/api/http.rs#L238), [`page` in db.rs](../../../../../daemon/src/state/db.rs#L631), [db.rs](../../../../../daemon/src/state/db.rs), [`events` in admin.rs](../../../../../daemon/src/api/admin.rs#L2761).
-- Verification: Round one rejects zero/nondecimal limits and clamps positive values above the cap. The remaining cross-route and cross-cluster token criteria are violated by existing tokens that encode a raw key or event cursor without any origin binding. The paired hosted check compares numeric boundaries on three voters with the original handlers. [review_admin_boundaries.rs](../../../../../daemon/tests/review_admin_boundaries.rs). [Hosted boundary repair run](https://github.com/nabedra/container-apps/actions/runs/47718284815).
+- Verification: Patched endpoints reject empty, legacy, malformed, truncated and out-of-scope continuations. URL-safe HMAC-SHA256 tags bind the cluster or daemon identity, restore epoch, canonical route and normalized filters. The hosted test exercises 150 apps and 2,100 events, continued reads on voters, learners and a relaying member, and attempts with wrong lists, clusters, filters and restore epochs. [Hosted API and scope control](https://github.com/nabedra/container-apps/actions/runs/47729432029) [Passing model and witnesses](https://github.com/nabedra/container-apps/actions/runs/47726298889/job/146325348429)
 - Performance: The exact 2,100-event fixture and 1,000-item event page have not been measured in this check.
-- Outstanding: Demonstrate the five specified route cases, invalid and truncated tokens, different filters, and cross-cluster rejection. Bind continuations to origin while preserving pagination compatibility.
+- Outstanding: Confirm the hosted results, complete the exact per-route limit and filter matrix, and verify any supported mixed-binary cohort boundary. The current guarantee is limited to patched endpoints. Older directly serving binaries keep their legacy pagination behavior.

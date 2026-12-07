@@ -81,19 +81,22 @@ async fn cluster_tokens_verify_across_ingress_and_reject_wrong_scope() {
         if group.is_none() {
             relayers += 1;
         } else if cluster.nodes[i]
-                .cluster()
-                .raft
-                .as_ref()
-                .unwrap()
-                .membership()
-                .learners
-                .contains(&cluster.nodes[i].id())
+            .cluster()
+            .raft
+            .as_ref()
+            .unwrap()
+            .membership()
+            .learners
+            .contains(&cluster.nodes[i].id())
         {
             learners += 1;
         }
         assert_eq!(endpoint.get(&continuation).await.unwrap(), expected);
     }
-    assert!(relayers > 0 && learners > 0, "exercise both learner and member");
+    assert!(
+        relayers > 0 && learners > 0,
+        "exercise both learner and member"
+    );
 
     let raw = hex::encode("page-009");
     for path in [
@@ -107,7 +110,11 @@ async fn cluster_tokens_verify_across_ingress_and_reject_wrong_scope() {
     ] {
         invalid(&admin, &path).await;
     }
-    let forged = format!("pc1.{}{}", if next.as_bytes()[4] == b'A' { 'B' } else { 'A' }, &next[5..]);
+    let forged = format!(
+        "pc1.{}{}",
+        if next.as_bytes()[4] == b'A' { 'B' } else { 'A' },
+        &next[5..]
+    );
     invalid(&admin, &format!("/v1/apps?page_token={forged}")).await;
 
     let machine_first = admin
@@ -117,7 +124,11 @@ async fn cluster_tokens_verify_across_ingress_and_reject_wrong_scope() {
     let machines = token(&machine_first);
     let search = format!("/v1/machines?limit=1&labels=tier=web,zone=west&page_token={machines}");
     assert_eq!(rows(&admin.get(&search).await.unwrap()).len(), 1);
-    invalid(&admin, &format!("/v1/machines?limit=1&page_token={machines}")).await;
+    invalid(
+        &admin,
+        &format!("/v1/machines?limit=1&page_token={machines}"),
+    )
+    .await;
 
     // Deleting an earlier key must not move the continuation past an untouched key.
     admin.delete("/v1/apps/page-002").await.unwrap();
@@ -134,9 +145,14 @@ async fn cluster_tokens_verify_across_ingress_and_reject_wrong_scope() {
         let page = admin.get(&page_path).await.unwrap();
         assert!(rows(&page).len() <= 7);
         for item in rows(&page) {
-            assert!(seen.insert(item["name"].as_str().unwrap().into()), "duplicate list key");
+            assert!(
+                seen.insert(item["name"].as_str().unwrap().into()),
+                "duplicate list key"
+            );
         }
-        let Some(next) = page["next_page_token"].as_str() else { break };
+        let Some(next) = page["next_page_token"].as_str() else {
+            break;
+        };
         page_path = format!("/v1/apps?limit=7&page_token={next}");
     }
     assert_eq!(seen.len(), 151);
@@ -166,23 +182,41 @@ async fn cluster_tokens_verify_across_ingress_and_reject_wrong_scope() {
     assert!(rest["next_page_token"].is_null());
 
     let raft = cluster.nodes[leader].cluster().raft.as_ref().unwrap();
-    let events = vec![Command::AppendEvent {
-        event_type: "review.dense".into(),
-        data: Value::Null,
-    }; 2100];
+    let events = vec![
+        Command::AppendEvent {
+            event_type: "review.dense".into(),
+            data: Value::Null,
+        };
+        2100
+    ];
     for chunk in events.chunks(MAX_BATCH) {
-        let result = raft.propose(Command::Batch { commands: chunk.to_vec() }, None)
+        let result = raft
+            .propose(
+                Command::Batch {
+                    commands: chunk.to_vec(),
+                },
+                None,
+            )
             .await
             .unwrap()
             .unwrap();
         assert!(matches!(result, Outcome::Batch { .. }));
     }
-    let event_page = admin.get("/v1/events?types=review.dense&limit=1001").await.unwrap();
+    let event_page = admin
+        .get("/v1/events?types=review.dense&limit=1001")
+        .await
+        .unwrap();
     assert_eq!(rows(&event_page).len(), 1000);
     let event_next = token(&event_page);
-    invalid(&admin, &format!("/v1/events?types=review.other&page_token={event_next}")).await;
+    invalid(
+        &admin,
+        &format!("/v1/events?types=review.other&page_token={event_next}"),
+    )
+    .await;
     let same = admin
-        .get(&format!("/v1/events?types=review.dense&page_token={event_next}&limit=1"))
+        .get(&format!(
+            "/v1/events?types=review.dense&page_token={event_next}&limit=1"
+        ))
         .await
         .unwrap();
     assert_eq!(rows(&same).len(), 1);
@@ -192,12 +226,15 @@ async fn cluster_tokens_verify_across_ingress_and_reject_wrong_scope() {
     invalid(
         &cluster.admin_of((leader + 1) % 6),
         &format!("/v1/events?scope=daemon&page_token={local}"),
-    ).await;
+    )
+    .await;
     invalid(&admin, &format!("/v1/events?page_token={local}")).await;
 
     let file = tempfile::tempdir().unwrap();
     let snapshot = file.path().join("pagination.sqlite");
-    backup(cluster.nodes[leader].cluster(), &snapshot).await.unwrap();
+    backup(cluster.nodes[leader].cluster(), &snapshot)
+        .await
+        .unwrap();
     cluster.shutdown_all().await;
 
     let mut other = Cluster::new(47).await;
@@ -220,12 +257,17 @@ async fn cluster_tokens_verify_across_ingress_and_reject_wrong_scope() {
             },
         )
         .await;
-    assert_eq!(restored_result.cluster_id, initialized.cluster_id, "same restored identity");
+    assert_eq!(
+        restored_result.cluster_id, initialized.cluster_id,
+        "same restored identity"
+    );
     let restored_admin = restored.admin().await;
     invalid(&restored_admin, &format!("/v1/apps?page_token={next}")).await;
     let restarted = restored_admin.get("/v1/apps?limit=1").await.unwrap();
     assert_ne!(token(&restarted), next);
     assert_eq!(rows(&restarted).len(), 1);
-    eprintln!("EDGE-008 same-group voter/learner/member tokens passed; wrong route/filter/cluster/restore/local scope and tampering refused");
+    eprintln!(
+        "EDGE-008 same-group voter/learner/member tokens passed; wrong route/filter/cluster/restore/local scope and tampering refused"
+    );
     restored.shutdown_all().await;
 }

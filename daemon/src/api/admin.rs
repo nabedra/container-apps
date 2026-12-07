@@ -257,7 +257,9 @@ async fn authenticate(
             .is_some_and(|scope| scope == "daemon")
     {
         if !local {
-            return Err(Error::forbidden("daemon events are read on the local socket"));
+            return Err(Error::forbidden(
+                "daemon events are read on the local socket",
+            ));
         }
         req.extensions_mut().insert(Caller(Principal::Local));
         return Ok(Ok(req));
@@ -317,7 +319,9 @@ async fn authenticate(
         return Ok(Ok(req));
     }
     let principal = match bearer {
-        Some(b) => crate::auth::verify_admin_bearer(state, &cluster.identity.keys.ca, &b, now_ms())?,
+        Some(b) => {
+            crate::auth::verify_admin_bearer(state, &cluster.identity.keys.ca, &b, now_ms())?
+        }
         None if local || forwarded => Principal::Local,
         None => return Err(Error::unauthenticated("a bearer token is required")),
     };
@@ -714,15 +718,17 @@ fn local_pagination(
             .conn
             .lock()
             .map_err(|_| Error::internal("local.db lock poisoned"))?;
-        let existing: Option<Vec<u8>> = conn.query_row(
-            "SELECT value FROM identity WHERE key = ?1",
-            [KEY],
-            |r| r.get(0),
-        ).optional()?;
+        let existing: Option<Vec<u8>> = conn
+            .query_row("SELECT value FROM identity WHERE key = ?1", [KEY], |r| {
+                r.get(0)
+            })
+            .optional()?;
         match existing {
-            Some(bytes) => crate::auth::DataKey(bytes.try_into().map_err(|_| {
-                Error::internal("invalid local pagination key")
-            })?),
+            Some(bytes) => crate::auth::DataKey(
+                bytes
+                    .try_into()
+                    .map_err(|_| Error::internal("invalid local pagination key"))?,
+            ),
             None => {
                 let key = crate::auth::DataKey::generate();
                 conn.execute(
@@ -1471,7 +1477,8 @@ async fn write_resource(
             } else {
                 None
             };
-            let (out, version) = put_app_with_children(&v, full, expected_version, r.key()?).await?;
+            let (out, version) =
+                put_app_with_children(&v, full, expected_version, r.key()?).await?;
             return resource_write_response(&out, version);
         }
     }
@@ -2195,7 +2202,9 @@ async fn child_sub(
         }
         ("crons", "history") => {
             let paging = pagination(&ctx, &v, &r, ("cron_history", &app, &name))?;
-            let p = v.state.cron_occurrences(&format!("{app}/{name}"), &paging.request)?;
+            let p = v
+                .state
+                .cron_occurrences(&format!("{app}/{name}"), &paging.request)?;
             let items: Vec<Value> = p
                 .items
                 .iter()
@@ -2221,12 +2230,22 @@ fn instances(
     pod: &str,
     page: &PageRequest,
 ) -> crate::Result<Page<Value>> {
-    let after = page.page_token.as_deref().map(|cursor| {
-        let (ordinal, generation) = cursor.split_once(':').ok_or_else(|| Error::invalid("bad instance page_token"))?;
-        let ordinal = ordinal.parse::<u32>().map_err(|_| Error::invalid("bad instance page_token"))?;
-        let generation = generation.parse::<u64>().map_err(|_| Error::invalid("bad instance page_token"))?;
-        Ok::<_, Error>((ordinal, generation))
-    }).transpose()?;
+    let after = page
+        .page_token
+        .as_deref()
+        .map(|cursor| {
+            let (ordinal, generation) = cursor
+                .split_once(':')
+                .ok_or_else(|| Error::invalid("bad instance page_token"))?;
+            let ordinal = ordinal
+                .parse::<u32>()
+                .map_err(|_| Error::invalid("bad instance page_token"))?;
+            let generation = generation
+                .parse::<u64>()
+                .map_err(|_| Error::invalid("bad instance page_token"))?;
+            Ok::<_, Error>((ordinal, generation))
+        })
+        .transpose()?;
     let limit = page.limit.unwrap_or(100) as usize;
     let (spec, mut allocs) = state.pod_instances(app, pod)?;
     let replicas = spec
@@ -2238,10 +2257,16 @@ fn instances(
     allocs.sort_by_key(|row| (row.allocation.instance.ordinal, row.allocation.generation));
     let mut keys = Vec::with_capacity(allocs.len());
     for row in &allocs {
-        keys.push(((row.allocation.instance.ordinal, row.allocation.generation), Some(row)));
+        keys.push((
+            (row.allocation.instance.ordinal, row.allocation.generation),
+            Some(row),
+        ));
     }
     for ordinal in 0..replicas.min(100_000) as u32 {
-        if allocs.binary_search_by_key(&ordinal, |row| row.allocation.instance.ordinal).is_err() {
+        if allocs
+            .binary_search_by_key(&ordinal, |row| row.allocation.instance.ordinal)
+            .is_err()
+        {
             keys.push(((ordinal, spec.generation), None));
         }
     }
@@ -2279,7 +2304,10 @@ fn instances(
         let (ordinal, generation) = keys[end - 1].0;
         format!("{ordinal}:{generation}")
     });
-    Ok(Page { items: out, next_page_token })
+    Ok(Page {
+        items: out,
+        next_page_token,
+    })
 }
 
 /// The allocation of `app/pod/n` and the address of the machine hosting it.
@@ -2502,7 +2530,9 @@ async fn machines_list(State(ctx): State<ApiContext>, r: Req) -> ApiResult {
         v.state.machines_matching(&paging.request, |m| {
             cell.is_none_or(|cell| m.info.cell.as_ref() == Some(cell))
                 && status.is_none_or(|status| machine_status(m) == status.as_str())
-                && labels.iter().all(|(k, val)| m.info.labels.get(k) == Some(val))
+                && labels
+                    .iter()
+                    .all(|(k, val)| m.info.labels.get(k) == Some(val))
         })?
     };
     let mut items = Vec::new();

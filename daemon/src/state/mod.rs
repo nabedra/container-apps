@@ -286,8 +286,10 @@ impl StateStore {
             let detach = conn.execute_batch("DETACH DATABASE snap");
             r?;
             detach?;
-            self.pagination_epoch
-                .store(db::meta_get(&conn, "admin_pagination_epoch")?, Ordering::Release);
+            self.pagination_epoch.store(
+                db::meta_get(&conn, "admin_pagination_epoch")?,
+                Ordering::Release,
+            );
         }
         self.publish()
     }
