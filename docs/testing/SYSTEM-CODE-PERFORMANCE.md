@@ -38,6 +38,10 @@ The launcher reserves up to 15 seconds of the cap for TERM, then kills the drive
 | Strict change since kickoff | 446 | +39 | +21 | -60 |
 | Provisional change since kickoff | 446 | +41 | +18 | -59 |
 
+### Triage of strict UNVERIFIED records
+
+The per-record triage catalog splits the 344 strict UNVERIFIED results into **307 PARTIAL_PASS, 37 BLOCKED, and 0 PENDING**. No strict-unverified record lacks an attempt in this review's ledger. These labels describe evidence progress; they do not promote partial assertions to canonical PASS or erase the original `current_verdict=UNVERIFIED`, which remains auditable in the execution ledger. See [the triage catalog](UNVERIFIED-TRIAGE.csv), the [daemon status](daemon/STATUS.md), and the [SDK status](sdk/python/STATUS.md).
+
 The provisional system total replaces the strict verdicts for the 24 daemon performance records with their profile counterparts. Canonical totals combine evidence across the revisions named in the linked record. [Daemon status](daemon/STATUS.md) · [SDK status](sdk/python/STATUS.md)
 
 The follow-up reached a product assertion for **177** of its **194** target records. **6** stopped at setup or tooling and **0** were not started. The linked report separates measured baselines and capture failures. [Follow-up result and source attribution](LAPTOP-FOLLOWUP-RESULTS.md)
