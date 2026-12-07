@@ -16,6 +16,10 @@ from workload_live import Workloads  # noqa: E402
 SLEEPER = ["sh", "-c", "trap 'exit 0' TERM; (sleep 4; touch /tmp/up) & while :; do sleep 1; done"]
 READY = {"type": "exec", "command": ["sh", "-c", "test -e /tmp/up && ! test -e /tmp/flag"],
          "interval": "1s", "timeout": "1s", "retries": 3}
+# The rubric names no CPU limit. The shared `pod()` helper gives fixture pods 0.02 cores, and an exec probe runs inside
+# the container's CPU quota: at 20 millicores even a plain `docker exec` of the probe command takes about 1.2 s, so
+# a 1 s probe times out for reasons unrelated to readiness. This scenario uses a realistic 0.25 core instead.
+POD_CPU = 0.25
 
 
 class Run(Workloads):
@@ -46,6 +50,7 @@ def main():
     p.add_argument("--admin-file", type=Path, required=True)
     p.add_argument("--image", required=True)
     p.add_argument("--timeout", default="1s", help="probe timeout (rubric: 1s)")
+    p.add_argument("--cpu", type=float, default=POD_CPU, help="pod CPU limit in cores (default 0.25)")
     a = p.parse_args()
     a.row = "cor-054"
     a.alt_image = a.image
@@ -73,6 +78,9 @@ def main():
     try:
         web = {**f.pod("web", f.image, "web", 3), "command": SLEEPER, "readiness": {**READY, "timeout": a.timeout}}
         plain = {**f.pod("plain", f.image, "plain", 2), "command": SLEEPER}
+        for pod in (web, plain):
+            pod["resources"] = {**pod["resources"], "cpu": a.cpu}
+        out["pod_cpu"] = a.cpu
         thread.start()
         f.api("PUT", "/v1/blueprint", {"apps": [{"name": app, "pods": [web, plain],
                                                  "placement": {"strategy": "spread"}}]})
