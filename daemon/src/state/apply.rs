@@ -156,6 +156,9 @@ fn dispatch(ctx: &Ctx<'_>, command: &Command) -> Response {
         Command::ActivateVolumeReceipts { membership_idx } => {
             super::volume_receipts::activate(ctx, *membership_idx)
         }
+        Command::ActivateMachineIdle { membership_idx } => {
+            super::idle_episodes::activate(ctx, *membership_idx)
+        }
         Command::RecordVolumeReceipt { machine, receipt } => {
             super::volume_receipts::record(ctx, *machine, receipt)
         }
@@ -393,6 +396,7 @@ fn batch(ctx: &Ctx<'_>, commands: &[Command]) -> Response {
                 | Command::ActivateWorkerReceipts { .. }
                 | Command::ActivateRouteReceipts { .. }
                 | Command::ActivateVolumeReceipts { .. }
+                | Command::ActivateMachineIdle { .. }
                 | Command::WebhookProtocol {
                     action: WebhookCommand::Activate { .. }
                 }

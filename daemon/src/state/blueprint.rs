@@ -528,6 +528,9 @@ fn upsert(
                 Some(old) => old.generation,
             };
             db::write_resource(ctx.c, *kind, app, name, &v, generation)?;
+            if *kind == Kind::Autoscaling {
+                super::idle_episodes::sync_policy(ctx, name)?;
+            }
             if existing.is_none() {
                 created_side_effects(ctx, *kind, app, name)?;
             }
@@ -642,6 +645,7 @@ fn delete_key(ctx: &Ctx<'_>, key: &Key) -> Result<()> {
                 serde_json::json!({ "cell": name }),
             )?;
         }
+        Kind::Autoscaling => super::idle_episodes::delete_policy(ctx, name)?,
         _ => {}
     }
     Ok(())
@@ -950,6 +954,7 @@ pub(crate) fn put_resource(
                             a.paused = paused;
                             let v = serde_json::to_value(&a)?;
                             db::write_resource(ctx.c, kind, "", name, &v, row.generation)?;
+                            super::idle_episodes::sync_policy(ctx, name)?;
                         }
                     }
                 }

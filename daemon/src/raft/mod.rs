@@ -456,6 +456,9 @@ impl RaftHandle {
                     net::VOLUME_RECEIPTS_VERSION,
                 ))
             }
+            Command::ActivateMachineIdle { membership_idx } if !self.machine_idle_active() => {
+                Some((*membership_idx, net::MACHINE_IDLE_HEADER, net::MACHINE_IDLE_VERSION))
+            }
             _ => None,
         };
         let _membership = if let Some((expected, header, version)) = activation {
@@ -995,6 +998,7 @@ impl RaftHandle {
                     self.worker_receipts_active(),
                     self.route_receipts_active(),
                     self.volume_receipts_active(),
+                    self.machine_idle_active(),
                     self.cell_drain_active(),
                     self.scoped_roles_active(),
                 )
@@ -1098,6 +1102,15 @@ impl RaftHandle {
 
     pub(crate) fn volume_receipts_active(&self) -> bool {
         self.inner.store.volume_receipts_active()
+    }
+
+    pub(crate) fn machine_idle_active(&self) -> bool {
+        self.inner.store.machine_idle_active()
+    }
+
+    async fn require_machine_idle_peer(&self, addr: SocketAddr) -> Result<()> {
+        self.require_protocol_peer(addr, net::MACHINE_IDLE_HEADER, net::MACHINE_IDLE_VERSION)
+            .await
     }
 
     async fn require_volume_receipts_peer(&self, addr: SocketAddr) -> Result<()> {
@@ -1265,6 +1278,7 @@ impl RaftHandle {
             || !self.worker_receipts_active()
             || !self.route_receipts_active()
             || !self.volume_receipts_active()
+            || !self.machine_idle_active()
             || !self.cell_drain_active()
             || !self.scoped_roles_active()
         {
@@ -1296,6 +1310,9 @@ impl RaftHandle {
         }
         if self.volume_receipts_active() {
             self.require_volume_receipts_peer(addr).await?;
+        }
+        if self.machine_idle_active() {
+            self.require_machine_idle_peer(addr).await?;
         }
         if self.cell_drain_active() {
             self.require_cell_drain_peer(addr).await?;
@@ -1342,6 +1359,7 @@ impl RaftHandle {
             || !self.worker_receipts_active()
             || !self.route_receipts_active()
             || !self.volume_receipts_active()
+            || !self.machine_idle_active()
             || !self.cell_drain_active()
             || !self.scoped_roles_active()
         {
@@ -1356,6 +1374,7 @@ impl RaftHandle {
             || self.worker_receipts_active()
             || self.route_receipts_active()
             || self.volume_receipts_active()
+            || self.machine_idle_active()
             || self.cell_drain_active()
             || self.scoped_roles_active()
         {
@@ -1388,6 +1407,9 @@ impl RaftHandle {
             }
             if self.volume_receipts_active() {
                 self.require_volume_receipts_peer(addr).await?;
+            }
+            if self.machine_idle_active() {
+                self.require_machine_idle_peer(addr).await?;
             }
             if self.cell_drain_active() {
                 self.require_cell_drain_peer(addr).await?;
@@ -1502,6 +1524,11 @@ impl RaftHandle {
                         "lifecycle activation is internal to the leader",
                     ));
                 }
+                Command::ActivateMachineIdle { .. }
+                | Command::Capacity {
+                    op: crate::state::CapacityCommand::ObserveIdle { .. }
+                        | crate::state::CapacityCommand::ShrinkObserved { .. },
+                } => return Err(Error::forbidden("idle observations are internal to the leader")),
                 Command::ActivateMachineSuspicion { .. }
                 | Command::ObserveMachineSuspicion { .. } => {
                     return Err(Error::forbidden(
@@ -1534,6 +1561,7 @@ impl RaftHandle {
                             | event_type::VOLUME_ATTACHED
                             | event_type::VOLUME_DETACHED
                             | event_type::VOLUME_FAILED
+                            | event_type::MACHINE_IDLE
                     ) =>
                 {
                     return Err(Error::forbidden(
@@ -1600,6 +1628,7 @@ fn proposal_commands(command: &Command) -> Result<&[Command]> {
             | Command::ActivateWorkerReceipts { .. }
             | Command::ActivateRouteReceipts { .. }
             | Command::ActivateVolumeReceipts { .. }
+            | Command::ActivateMachineIdle { .. }
             | Command::ScalePodBounded { .. }
             | Command::DeleteResourceIfMatch { .. }
             | Command::WebhookProtocol {

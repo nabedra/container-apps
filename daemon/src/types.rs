@@ -234,6 +234,9 @@ pub enum Command {
     ActivateVolumeReceipts {
         membership_idx: LogIndex,
     },
+    ActivateMachineIdle {
+        membership_idx: LogIndex,
+    },
     RecordVolumeReceipt {
         machine: MachineId,
         receipt: VolumeReceipt,

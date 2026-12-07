@@ -12,10 +12,12 @@
 //!
 //! Interpretations (the plan is silent): a request's deadline is [`REQUEST_TTL_MS`] after
 //! the leader's clock; a machine is idle when it holds no allocation, measured from when
-//! this leader first saw it idle in its term; `on_shrink` is sent only for machines this
+//! its last committed busy or ineligible transition once the idle protocol is active.
+//! `on_shrink` is sent only for machines this
 //! leader drained (an operator's drain is never answered with a terminate request).
 
 use crate::leader::{LeaderContext, LeaderTask};
+use crate::state::idle_episodes::IdleInputs;
 use crate::state::{CapacityCommand, CapacityRequestRow, ClusterSnapshot};
 use crate::types::*;
 use crate::{Error, Result};
@@ -142,6 +144,17 @@ pub fn capacity_pass(
     memory: &CapacityMemory,
     now: Millis,
 ) -> Vec<CapacityAction> {
+    capacity_pass_with_idle(snap, requests, voters, memory, now, None)
+}
+
+fn capacity_pass_with_idle(
+    snap: &ClusterSnapshot,
+    requests: &[CapacityRequestRow],
+    voters: &[MachineId],
+    memory: &CapacityMemory,
+    now: Millis,
+    idle: Option<&IdleInputs>,
+) -> Vec<CapacityAction> {
     let mut out = Vec::new();
     let backed_off = |subject: &str| memory.backoff.get(subject).is_some_and(|&t| now < t);
     let flying: Vec<&CapacityRequestRow> = requests.iter().filter(|r| in_flight(r)).collect();
@@ -222,10 +235,11 @@ pub fn capacity_pass(
                     && !voters.contains(&m.id)
                     && !has_allocs(m.id)
                     && !backed_off(&m.id.to_string())
-                    && memory
-                        .idle_since
-                        .get(&m.id)
-                        .is_some_and(|&t| now.saturating_sub(t) >= idle_ms)
+                    && match idle {
+                        Some(idle) => idle.qualified(g, m.id, now).is_some(),
+                        None => memory.idle_since.get(&m.id)
+                            .is_some_and(|&t| now.saturating_sub(t) >= idle_ms),
+                    }
             });
             if let Some(m) = candidate {
                 out.push(CapacityAction::Shrink {
@@ -429,20 +443,45 @@ impl LeaderTask for CapacityTask {
     }
     async fn tick(&mut self, ctx: &LeaderContext) -> Result<()> {
         let reader = ctx.state.clone();
-        let snap = tokio::task::spawn_blocking(move || reader.snapshot())
+        let idle_enabled = ctx.raft.machine_idle_active();
+        let (snap, idle) = tokio::task::spawn_blocking(move || {
+            Ok::<_, Error>((
+                reader.snapshot()?,
+                idle_enabled.then(|| reader.idle_inputs()).transpose()?,
+            ))
+        })
             .await
             .map_err(Error::internal)??;
         let requests = all_requests(ctx).await?;
         let voters = ctx.raft.membership().voters;
         let now = now_ms();
 
-        // Idle timers and the shrunk set follow committed state.
+        // Legacy peers use the old sampling path until the episode protocol activates.
         let busy: BTreeSet<MachineId> = snap.allocations.iter().map(|a| a.machine).collect();
-        self.memory
-            .idle_since
-            .retain(|m, _| !busy.contains(m) && snap.machines.iter().any(|x| x.id == *m));
-        for m in snap.machines.iter().filter(|m| !busy.contains(&m.id)) {
-            self.memory.idle_since.entry(m.id).or_insert(now);
+        if let Some(idle) = &idle {
+            let commands: Vec<_> = snap.machines.iter()
+                .filter(|m| m.eligible() && !voters.contains(&m.id) && !busy.contains(&m.id))
+                .filter_map(|m| {
+                    snap.machine_autoscaling.iter().filter(|group| in_group(group, m))
+                        .find_map(|group| {
+                            let (observation, emitted) = idle.qualified(group, m.id, now)?;
+                            (!emitted).then_some(Command::Capacity {
+                                op: CapacityCommand::ObserveIdle { observation },
+                            })
+                        })
+                })
+                .take(128)
+                .collect();
+            if !commands.is_empty() {
+                ctx.propose(Command::Batch { commands }).await??;
+            }
+        } else {
+            self.memory.idle_since.retain(|m, _| {
+                !busy.contains(m) && snap.machines.iter().any(|x| x.id == *m)
+            });
+            for m in snap.machines.iter().filter(|m| !busy.contains(&m.id)) {
+                self.memory.idle_since.entry(m.id).or_insert(now);
+            }
         }
         self.memory.shrunk.retain(|m, _| {
             snap.machines
@@ -455,7 +494,9 @@ impl LeaderTask for CapacityTask {
             .map(|r| r.id.clone())
             .collect();
 
-        let actions = capacity_pass(&snap, &requests, &voters, &self.memory, now);
+        let actions = capacity_pass_with_idle(
+            &snap, &requests, &voters, &self.memory, now, idle.as_ref(),
+        );
         for action in actions {
             match action {
                 CapacityAction::Expire { id } => {
@@ -528,13 +569,16 @@ impl LeaderTask for CapacityTask {
                     autoscaling,
                     machine,
                 } => {
-                    let cmd = Command::Capacity {
-                        op: CapacityCommand::Shrink {
-                            autoscaling: autoscaling.clone(),
-                            machine,
-                        },
+                    let op = if let Some(idle) = &idle {
+                        let observation = snap.machine_autoscaling.iter()
+                            .find(|group| group.name == autoscaling)
+                            .and_then(|group| idle.qualified(group, machine, now));
+                        let Some((observation, _)) = observation else { continue };
+                        CapacityCommand::ShrinkObserved { observation }
+                    } else {
+                        CapacityCommand::Shrink { autoscaling: autoscaling.clone(), machine }
                     };
-                    match ctx.propose(cmd).await? {
+                    match ctx.propose(Command::Capacity { op }).await? {
                         Ok(Outcome::Done) => {
                             tracing::info!(machine = %machine, autoscaling = %autoscaling, "scale-down: draining idle machine");
                             self.memory.shrunk.insert(machine, autoscaling);

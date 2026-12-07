@@ -68,6 +68,8 @@ pub(crate) const ROUTE_RECEIPTS_HEADER: &str = "x-nca-route-receipts";
 pub(crate) const ROUTE_RECEIPTS_VERSION: &str = "1";
 pub(crate) const VOLUME_RECEIPTS_HEADER: &str = "x-nca-volume-receipts";
 pub(crate) const VOLUME_RECEIPTS_VERSION: &str = "1";
+pub(crate) const MACHINE_IDLE_HEADER: &str = "x-nca-machine-idle-episodes";
+pub(crate) const MACHINE_IDLE_VERSION: &str = "1";
 pub(crate) const WEBHOOK_PROTOCOL_HEADER: &str = "x-nca-webhook-protocol";
 pub(crate) const WEBHOOK_PROTOCOL_VERSION: &str = "1";
 pub(crate) const WEBHOOK_PROTOCOL_PATH: &str = "/peer/v1/webhook-protocol";
@@ -597,6 +599,7 @@ pub(crate) async fn call(
     require_worker_receipts: bool,
     require_route_receipts: bool,
     require_volume_receipts: bool,
+    require_machine_idle: bool,
     require_cell_drain: bool,
     require_scoped_roles: bool,
 ) -> crate::Result<RpcResponse> {
@@ -612,6 +615,7 @@ pub(crate) async fn call(
         (WORKER_RECEIPTS_HEADER, WORKER_RECEIPTS_VERSION),
         (ROUTE_RECEIPTS_HEADER, ROUTE_RECEIPTS_VERSION),
         (VOLUME_RECEIPTS_HEADER, VOLUME_RECEIPTS_VERSION),
+        (MACHINE_IDLE_HEADER, MACHINE_IDLE_VERSION),
         (CELL_DRAIN_HEADER, CELL_DRAIN_VERSION),
         (SCOPED_ROLE_HEADER, SCOPED_ROLE_VERSION),
     ];
@@ -726,6 +730,12 @@ pub(crate) async fn call(
                     "Raft peer lacks active volume receipts",
                 ));
             }
+            if require_machine_idle
+                && headers.get(MACHINE_IDLE_HEADER).and_then(|v| v.to_str().ok())
+                    != Some(MACHINE_IDLE_VERSION)
+            {
+                return Err(crate::Error::unavailable("Raft peer lacks active machine idle episodes"));
+            }
             serde_json::from_slice(&bytes)
                 .map_err(|e| crate::Error::unavailable(format!("undecodable raft answer: {e}")))
         }
@@ -789,6 +799,7 @@ impl Peer {
             self.network.store.worker_receipts_active(),
             self.network.store.route_receipts_active(),
             self.network.store.volume_receipts_active(),
+            self.network.store.machine_idle_active(),
             self.network.store.cell_drain_active(),
             self.network.store.scoped_roles_active(),
         )

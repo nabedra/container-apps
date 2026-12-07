@@ -700,6 +700,7 @@ pub(crate) fn record_attempt(
             ctx.event(t, data)?;
         }
         if let Some(allocation) = allocation {
+            super::idle_episodes::after_release(ctx, allocation.machine)?;
             super::cell_events::allocation_removed(ctx, allocation.machine)?;
         }
     }

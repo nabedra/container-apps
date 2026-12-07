@@ -81,6 +81,12 @@ CREATE TABLE IF NOT EXISTS observed_volume (
 CREATE TABLE IF NOT EXISTS cell_drain (cell TEXT PRIMARY KEY, started_at INTEGER NOT NULL, completed_at INTEGER);
 CREATE TABLE IF NOT EXISTS machine_drain_receipt (machine TEXT PRIMARY KEY,
                          started_at INTEGER NOT NULL, completed_at INTEGER);
+CREATE TABLE IF NOT EXISTS machine_idle_episode (
+    machine TEXT PRIMARY KEY, episode INTEGER NOT NULL, since INTEGER NOT NULL, emitted INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS machine_idle_policy (
+    name TEXT PRIMARY KEY, version INTEGER NOT NULL, since INTEGER NOT NULL
+);
 CREATE TABLE IF NOT EXISTS webhook_cursor (webhook TEXT PRIMARY KEY, seq INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS webhook_claim (
     webhook TEXT PRIMARY KEY, term INTEGER NOT NULL, revision INTEGER NOT NULL,

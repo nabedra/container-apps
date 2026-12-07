@@ -1,0 +1,59 @@
+name: machine idle review
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  idle:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [fixed, ignore-work]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install pinned Rust
+        run: |
+          channel=$(sed -n 's/^channel *= *"\(.*\)"/\1/p' rust-toolchain.toml)
+          rustup toolchain install "$channel" --profile minimal --component rustfmt
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: daemon
+      - name: Ignore committed allocations in the episode clock
+        if: matrix.variant == 'ignore-work'
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          file = Path("daemon/src/state/alloc.rs")
+          text = file.read_text()
+          original = "    super::idle_episodes::end(ctx, machine)?;\n"
+          assert text.count(original) == 1
+          file.write_text(text.replace(original, ""))
+          PY
+      - name: Verify the continuous idle window and its control
+        env:
+          VARIANT: ${{ matrix.variant }}
+        working-directory: daemon
+        run: |
+          set -o pipefail
+          log="$RUNNER_TEMP/machine-idle.log"
+          cargo fmt --all -- --check >"$RUNNER_TEMP/machine-idle-format.log" || true
+          status=0
+          cargo test --locked --features integration-faults --test machine_idle_episodes \
+            -- --nocapture --test-threads=1 2>&1 | tee "$log" || status=$?
+          if [ "$VARIANT" = fixed ]; then
+            test "$status" -eq 0
+          else
+            test "$status" -eq 101
+            grep -F 'COR-105 workload did not end the previous idle episode' "$log"
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: machine-idle-${{ matrix.variant }}
+          path: ${{ runner.temp }}/machine-idle*.log
+          if-no-files-found: warn

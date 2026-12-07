@@ -364,6 +364,7 @@ pub(crate) fn insert_alloc(
             ip.to_string()
         ],
     )?;
+    super::idle_episodes::end(ctx, machine)?;
     ctx.c.execute(
         "INSERT OR REPLACE INTO allocation_extra (instance, generation, disk_bytes, gpu)
          VALUES (?1, ?2, ?3, ?4)",
@@ -663,6 +664,7 @@ pub(crate) fn release(
 
 fn delete_released(ctx: &Ctx<'_>, a: &AllocationRecord) -> Result<()> {
     db::delete_alloc(ctx.c, &a.instance, a.generation)?;
+    super::idle_episodes::after_release(ctx, a.machine)?;
     super::volume_receipts::retire(ctx, a)?;
     ctx.event(
         event_type::POD_STOPPED,

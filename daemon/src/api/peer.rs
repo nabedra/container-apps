@@ -8,6 +8,7 @@ use super::http::{self, ApiError, ApiResult, ConnInfo, ok, parse_body, query_map
 use crate::error::Error;
 use crate::raft::net::{CONDITIONAL_DELETE_HEADER, CONDITIONAL_DELETE_VERSION};
 use crate::raft::net::{GUARDED_SCALE_HEADER, GUARDED_SCALE_VERSION};
+use crate::raft::net::{MACHINE_IDLE_HEADER, MACHINE_IDLE_VERSION};
 use crate::raft::net::{SCOPED_ROLE_HEADER, SCOPED_ROLE_VERSION};
 use crate::types::*;
 use axum::Router;
@@ -431,6 +432,12 @@ async fn raft(
     {
         return Err(Error::unavailable("Raft peer lacks active volume receipts").into());
     }
+    if raft.machine_idle_active()
+        && headers.get(MACHINE_IDLE_HEADER).and_then(|v| v.to_str().ok())
+            != Some(MACHINE_IDLE_VERSION)
+    {
+        return Err(Error::unavailable("Raft peer lacks active machine idle episodes").into());
+    }
     let out = raft.handle_rpc(from, body).await?;
     let mut r = Response::new(Body::from(out));
     r.headers_mut().insert(
@@ -472,6 +479,10 @@ async fn raft(
     r.headers_mut().insert(
         VOLUME_RECEIPTS_HEADER,
         HeaderValue::from_static(VOLUME_RECEIPTS_VERSION),
+    );
+    r.headers_mut().insert(
+        MACHINE_IDLE_HEADER,
+        HeaderValue::from_static(MACHINE_IDLE_VERSION),
     );
     r.headers_mut().insert(
         CELL_DRAIN_HEADER,
@@ -557,6 +568,10 @@ async fn webhook_protocol(State(_ctx): State<ApiContext>) -> ApiResult {
     use crate::raft::net::{WEBHOOK_PROTOCOL_HEADER, WEBHOOK_PROTOCOL_VERSION};
     use crate::raft::net::{WORKER_RECEIPTS_HEADER, WORKER_RECEIPTS_VERSION};
     let mut response = Response::new(Body::empty());
+    response.headers_mut().insert(
+        MACHINE_IDLE_HEADER,
+        HeaderValue::from_static(MACHINE_IDLE_VERSION),
+    );
     response.headers_mut().insert(
         VOLUME_RECEIPTS_HEADER,
         HeaderValue::from_static(VOLUME_RECEIPTS_VERSION),

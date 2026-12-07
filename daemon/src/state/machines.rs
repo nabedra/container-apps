@@ -208,6 +208,7 @@ pub(crate) fn set_state(
         return Ok(Outcome::Ignored);
     }
     db::update_machine(ctx.c, &m, ctx.idx)?;
+    super::idle_episodes::eligibility_changed(ctx, &before, &m)?;
     if m.state == OperationalState::Draining
         && (before.state != m.state || !before.joined && m.joined)
     {
@@ -271,6 +272,7 @@ pub(crate) fn remove(ctx: &Ctx<'_>, id: MachineId, force: bool) -> Response {
     )?;
     ctx.c
         .execute("DELETE FROM machine WHERE id = ?1", [id.to_string()])?;
+    super::idle_episodes::end(ctx, id)?;
     ctx.c.execute(
         "DELETE FROM machine_suspicion WHERE machine = ?1",
         [id.to_string()],
