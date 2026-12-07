@@ -6,7 +6,7 @@ HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 WORK="$(cd "$HERE/../.." && pwd)/target/live/perf"
 MODE=${1:?supply api or webhook}
 case "$MODE" in
-    api|webhook|api-compare|startup|scale|rollout|resources-leader|resources-member|wire|suspicion|reschedule|overlay|dns|ingress|backup|failover|mutations|autoscale|route-roll|jobs|cron|sdk-apply) ;;
+    api|webhook|api-compare|startup|scale|rollout|resources-leader|resources-member|wire|suspicion|reschedule|overlay|dns|ingress|backup|failover|mutations|autoscale|route-roll|jobs|cron|sdk-apply|swarm-suspicion) ;;
     *) exit 2 ;;
 esac
 LOG="$WORK/setup.log"
@@ -33,9 +33,23 @@ finish() {
 }
 trap finish EXIT
 
+if [[ $MODE == swarm-suspicion ]]; then
+    LIVE_DOCKER_ENGINE_PACKAGE=docker.io=26.1.5+dfsg1-9+deb13u1+b1
+fi
 build_machine_image
-pull_and_save_images
+if [[ $MODE != swarm-suspicion ]]; then pull_and_save_images; fi
 start_machines
+if [[ $MODE == swarm-suspicion ]]; then
+    export PERF_ARTIFACTS="${PERF_ARTIFACTS:-$WORK}"
+    hosts=()
+    for machine in "${MACHINES[@]}"; do
+        wait_until 90 "inner Docker on $machine" inner_docker_up "$machine"
+        hosts+=("$(ip_of "$machine")")
+    done
+    mx m1 dpkg-query -W docker.io docker-cli
+    python3 "$HERE/perf_swarm_membership.py" "${hosts[@]}"
+    exit
+fi
 prepare_machines
 if [[ $MODE == overlay || $MODE == dns || $MODE == ingress || $MODE == autoscale || $MODE == route-roll ]]; then
     source "$HERE/perf_net_registry.sh"

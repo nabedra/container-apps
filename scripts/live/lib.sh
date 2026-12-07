@@ -135,7 +135,8 @@ machine_of() {
 
 build_machine_image() {
 	log "building $LIVE_IMAGE"
-	docker build -q -t "$LIVE_IMAGE" -f "$HERE/Dockerfile.machine" "$HERE" >>"$LOG" 2>&1
+	docker build -q -t "$LIVE_IMAGE" --build-arg "DOCKER_ENGINE_PACKAGE=${LIVE_DOCKER_ENGINE_PACKAGE:-docker.io}" \
+		-f "$HERE/Dockerfile.machine" "$HERE" >>"$LOG" 2>&1
 }
 
 pull_and_save_images() {

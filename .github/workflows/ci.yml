@@ -37,6 +37,7 @@ on:
           - review-daemon-perf-network-compare
           - review-daemon-perf-sdk-apply
           - review-daemon-perf-kube-resources
+          - review-daemon-perf-swarm-membership
           - review-daemon-perf-backup
           - review-daemon-perf-failover
           - review-daemon-perf-mutations
@@ -312,6 +313,12 @@ jobs:
     uses: ./.github/workflows/review-daemon-perf-ops.yml
     with:
       wave: kube-resources
+
+  review-daemon-perf-swarm-membership:
+    if: inputs.suite == 'review-daemon-perf-swarm-membership'
+    uses: ./.github/workflows/review-daemon-perf-ops.yml
+    with:
+      wave: swarm-membership
 
   review-daemon-perf-backup:
     if: inputs.suite == 'review-daemon-perf-backup'

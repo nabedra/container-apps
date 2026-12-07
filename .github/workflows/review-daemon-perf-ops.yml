@@ -27,6 +27,8 @@ jobs:
             && '[{"suite":"sdk-apply","nodes":4},{"suite":"sdk-apply","nodes":6}]'
             || inputs.wave == 'kube-resources'
             && '[{"suite":"resources-leader","nodes":3},{"suite":"resources-member","nodes":4},{"suite":"resources-member","nodes":6}]'
+            || inputs.wave == 'swarm-membership'
+            && '[{"suite":"swarm-suspicion","nodes":5}]'
             || inputs.wave == 'backup'
             && '[{"suite":"backup","nodes":4},{"suite":"backup","nodes":6}]'
             || inputs.wave == 'failover'
@@ -71,7 +73,7 @@ jobs:
             docker --version
             uname -r
           } | tee "$PERF_ARTIFACTS/runner.log"
-          if [[ $PERF_SUITE != placement ]]; then cargo build --locked --release; fi
+          if [[ $PERF_SUITE != placement && $PERF_SUITE != swarm-suspicion ]]; then cargo build --locked --release; fi
           sudo modprobe -a vxlan br_netfilter
           echo "NCA_BIN=$PWD/target/release/nca" >> "$GITHUB_ENV"
       - name: Run isolated measurement
