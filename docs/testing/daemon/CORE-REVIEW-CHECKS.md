@@ -8,7 +8,11 @@ The boundary suite targets numeric pagination and token admission. The same test
 
 The scoped token replay test and original-handler control passed for admin, read and join tokens. The name, ordinal, payload and environment checks extend the same harness. [Token replay control](https://github.com/nabedra/container-apps/actions/runs/47719868232) [Extended admin boundary run](https://github.com/nabedra/container-apps/actions/runs/47720390243)
 
-The dedicated pagination plan covers signed continuation provenance, exact list slices, event cursor precedence, sparse filtering and rollout activation. Its formal and mixed-version verification remains pending. [Admin pagination plan](../../../plans/review-admin-pagination.md)
+The scoped pagination run passed fixed cross-ingress continuation and sparse filtering. Its unbound-token and early-end controls failed at the expected assertions. The accepted formal scope exhausted its state space and the corrected witnesses passed. Unpatched listeners still use their original cursor format. [Hosted API and controls](https://github.com/nabedra/container-apps/actions/runs/47729432029/job/146335175510) [Formal witnesses](https://github.com/nabedra/container-apps/actions/runs/47726298889/job/146325348429) [Pagination plan](../../../plans/review-admin-pagination.md)
+
+The fresh Ubuntu install verified active and enabled systemd service, uninitialized CLI and zero managed containers within 607 ms. The disabled-unit control reached the enable check. The installed daemon also initialized one voter, applied a blueprint, scaled, wrote a backup and returned the expected local socket errors. [Native acceptance](https://github.com/nabedra/container-apps/actions/runs/47742190093/job/146375698582) [Native control](https://github.com/nabedra/container-apps/actions/runs/47742190093/job/146375698623)
+
+The next broad run covers seeded TLS errors, concurrent enrollment and the new job ID replay checks. The latter issues concurrent keyed job and manual cron requests on three voters, checks durable run state and counted starts through leader replacement, and exercises conflicting use of a key. [Hosted acceptance](https://github.com/nabedra/container-apps/actions/runs/47743205931)
 
 | Group | Covered by existing hosted checks | Priority fixture for the remaining criteria |
 |---|---|---|

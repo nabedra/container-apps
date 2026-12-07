@@ -1617,11 +1617,14 @@ async fn start_run(
     if let Outcome::Replayed { response } = response {
         let run = response.get("run_id").and_then(Value::as_str);
         let job = response.get("job").and_then(Value::as_str);
-        return run.zip(job).map(|(run, job)| (run.into(), job.into())).ok_or_else(|| {
-            Error::unknown_outcome(
-                "the prior request created a run but did not retain its identifier",
-            )
-        });
+        return run
+            .zip(job)
+            .map(|(run, job)| (run.into(), job.into()))
+            .ok_or_else(|| {
+                Error::unknown_outcome(
+                    "the prior request created a run but did not retain its identifier",
+                )
+            });
     }
     Ok((run.0, job.to_string()))
 }

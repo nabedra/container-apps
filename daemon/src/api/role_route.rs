@@ -1,8 +1,8 @@
 //! Scoped role policy for actual matched admin handlers.
 
+use crate::auth::Access;
 use crate::auth::Access::{Read, Write};
 use crate::auth::roles::{Collection, Grants};
-use crate::auth::Access;
 use crate::{Error, Result};
 use axum::body::Body;
 use axum::extract::MatchedPath;
@@ -18,7 +18,10 @@ pub(super) struct Operation {
 
 impl Operation {
     fn new(collection: Collection, access: Access) -> Self {
-        Self { primary: (collection, access), child_writes: &[] }
+        Self {
+            primary: (collection, access),
+            child_writes: &[],
+        }
     }
 
     fn with_write(mut self, collections: &'static [Collection]) -> Self {
@@ -50,7 +53,9 @@ fn executable_spec(collection: Collection) -> Operation {
 fn name(value: &str) -> bool {
     !value.is_empty()
         && value.len() <= 63
-        && value.bytes().all(|c| c.is_ascii_alphanumeric() || matches!(c, b'_' | b'-'))
+        && value
+            .bytes()
+            .all(|c| c.is_ascii_alphanumeric() || matches!(c, b'_' | b'-'))
 }
 
 fn action(value: &str) -> Option<&str> {
@@ -69,7 +74,9 @@ fn resource(value: &str, collection: Collection) -> bool {
         return false;
     };
     [source, target].into_iter().all(|reference| {
-        reference.split_once('/').map_or_else(|| name(reference), |(app, pod)| name(app) && name(pod))
+        reference
+            .split_once('/')
+            .map_or_else(|| name(reference), |(app, pod)| name(app) && name(pod))
     })
 }
 
@@ -82,7 +89,10 @@ fn access(method: &Method) -> Option<Access> {
 }
 
 pub(super) fn operation(req: &Request<Body>) -> Result<Operation> {
-    let template = req.extensions().get::<MatchedPath>().map(MatchedPath::as_str);
+    let template = req
+        .extensions()
+        .get::<MatchedPath>()
+        .map(MatchedPath::as_str);
     let template = template.map(|p| p.strip_prefix("/peer/v1/admin").unwrap_or(p));
     let path = req.uri().path();
     let path = path.strip_prefix("/peer/v1/admin").unwrap_or(path);
@@ -102,12 +112,18 @@ fn matched_operation(template: &str, seg: &[&str], method: &Method) -> Option<Op
     let app_children = |child_writes| Some(Operation::new(Apps, Write).with_write(child_writes));
 
     match (template, seg, method) {
-        ("/v1/status" | "/v1/resources" | "/v1/metrics", [_], _) if access == Read => basic(Cluster),
+        ("/v1/status" | "/v1/resources" | "/v1/metrics", [_], _) if access == Read => {
+            basic(Cluster)
+        }
         ("/v1/events", ["events"], _) if access == Read => basic(Events),
-        ("/v1/autoscaling/requests", ["autoscaling", "requests"], _) if access == Read => basic(Autoscaling),
+        ("/v1/autoscaling/requests", ["autoscaling", "requests"], _) if access == Read => {
+            basic(Autoscaling)
+        }
         ("/v1/autoscaling/requests/{id}", ["autoscaling", "requests", id], _) => match *method {
             Method::GET | Method::HEAD if name(id) => basic(Autoscaling),
-            Method::POST if matches!(action(id), Some("acknowledge" | "fail")) => basic(Autoscaling),
+            Method::POST if matches!(action(id), Some("acknowledge" | "fail")) => {
+                basic(Autoscaling)
+            }
             _ => None,
         },
         ("/v1/apps/{app}/{kind}", ["apps", app, kind], _) if name(app) => {
@@ -127,7 +143,9 @@ fn matched_operation(template: &str, seg: &[&str], method: &Method) -> Option<Op
                     | (Crons, "pause" | "resume")
                     | (Volumes, "resize") => basic(collection),
                     (Pods, "rollback") => Some(executable_spec(Pods)),
-                    (Crons, "recover" | "run") => Some(Operation::new(Crons, Write).with_write(&[Jobs])),
+                    (Crons, "recover" | "run") => {
+                        Some(Operation::new(Crons, Write).with_write(&[Jobs]))
+                    }
                     _ => None,
                 }
             } else if name(id) {
@@ -141,30 +159,53 @@ fn matched_operation(template: &str, seg: &[&str], method: &Method) -> Option<Op
             }
         }
         ("/v1/apps/{app}/{kind}/{name}/{sub}", ["apps", app, kind, id, sub], _)
-            if name(app) && name(id) => match (*kind, *sub, access) {
+            if name(app) && name(id) =>
+        {
+            match (*kind, *sub, access) {
                 ("pods", "instances", Read) => basic(Pods),
                 ("pods", "metrics", Write) if *method == Method::POST => basic(Pods),
                 ("crons", "history" | "recovery", Read) => basic(Crons),
                 ("jobs", "runs" | "logs", Read) => basic(Jobs),
                 _ => None,
-            },
-        ("/v1/apps/{app}/{kind}/{name}/{sub}/{n}", ["apps", app, "pods", pod, "instances", id], &Method::POST)
-            if name(app) && name(pod) && matches!(action(id), Some("restart" | "drain")) => basic(Pods),
-        ("/v1/apps/{app}/{kind}/{name}/{sub}/{n}/{op}", ["apps", app, "pods", pod, "instances", id, op], _)
-            if name(app) && name(pod) && name(id) => match (*op, method) {
-                ("logs", &Method::GET | &Method::HEAD) | ("exec", &Method::POST) => basic(Pods),
-                _ => None,
-            },
+            }
+        }
+        (
+            "/v1/apps/{app}/{kind}/{name}/{sub}/{n}",
+            ["apps", app, "pods", pod, "instances", id],
+            &Method::POST,
+        ) if name(app) && name(pod) && matches!(action(id), Some("restart" | "drain")) => {
+            basic(Pods)
+        }
+        (
+            "/v1/apps/{app}/{kind}/{name}/{sub}/{n}/{op}",
+            ["apps", app, "pods", pod, "instances", id, op],
+            _,
+        ) if name(app) && name(pod) && name(id) => match (*op, method) {
+            ("logs", &Method::GET | &Method::HEAD) | ("exec", &Method::POST) => basic(Pods),
+            _ => None,
+        },
         ("/v1/machines", ["machines"], _) if access == Read => basic(Machines),
         ("/v1/machines/{id}", ["machines", id], _) => match *method {
             Method::GET | Method::HEAD if name(id) => basic(Machines),
-            Method::POST if matches!(action(id), Some("label" | "cordon" | "uncordon" | "drain")) => basic(Machines),
+            Method::POST
+                if matches!(action(id), Some("label" | "cordon" | "uncordon" | "drain")) =>
+            {
+                basic(Machines)
+            }
             _ => None,
         },
-        ("/v1/secrets", ["secrets"], _) if matches!(*method, Method::GET | Method::HEAD | Method::POST) => basic(Secrets),
-        ("/v1/secrets/{name}", ["secrets", id], _) if name(id) && *method != Method::POST => basic(Secrets),
+        ("/v1/secrets", ["secrets"], _)
+            if matches!(*method, Method::GET | Method::HEAD | Method::POST) =>
+        {
+            basic(Secrets)
+        }
+        ("/v1/secrets/{name}", ["secrets", id], _) if name(id) && *method != Method::POST => {
+            basic(Secrets)
+        }
         ("/v1/webhooks", ["webhooks"], _) if access == Read => basic(Webhooks),
-        ("/v1/webhooks/{name}", ["webhooks", id], _) if name(id) && access == Read => basic(Webhooks),
+        ("/v1/webhooks/{name}", ["webhooks", id], _) if name(id) && access == Read => {
+            basic(Webhooks)
+        }
         (_, [collection], _) if template.strip_prefix("/v1/") == Some(*collection) => {
             let collection = generic_top_collection(collection)?;
             if access == Read || (*method == Method::POST && collection != Registries) {
@@ -173,7 +214,12 @@ fn matched_operation(template: &str, seg: &[&str], method: &Method) -> Option<Op
                 None
             }
         }
-        (_, [collection, id], _) if template.strip_prefix("/v1/").and_then(|p| p.strip_suffix("/{name}")) == Some(*collection) => {
+        (_, [collection, id], _)
+            if template
+                .strip_prefix("/v1/")
+                .and_then(|p| p.strip_suffix("/{name}"))
+                == Some(*collection) =>
+        {
             let collection = generic_top_collection(collection)?;
             match (method, collection) {
                 (&Method::GET | &Method::HEAD, _) if resource(id, collection) => basic(collection),
@@ -182,9 +228,15 @@ fn matched_operation(template: &str, seg: &[&str], method: &Method) -> Option<Op
                     "restart" => app_children(&[Pods]),
                     _ => None,
                 },
-                (&Method::POST, Autoscaling) if matches!(action(id), Some("pause" | "resume")) => basic(Autoscaling),
+                (&Method::POST, Autoscaling) if matches!(action(id), Some("pause" | "resume")) => {
+                    basic(Autoscaling)
+                }
                 (&Method::DELETE, Apps) if name(id) => app_children(APP_DELETE),
-                (&Method::PUT | &Method::DELETE, kind) if kind != Registries && resource(id, kind) => basic(kind),
+                (&Method::PUT | &Method::DELETE, kind)
+                    if kind != Registries && resource(id, kind) =>
+                {
+                    basic(kind)
+                }
                 _ => None,
             }
         }
@@ -226,6 +278,9 @@ mod tests {
             primary: (Pods, Read),
             child_writes: &[],
         };
-        assert!(wrong_policy.check(&viewer).is_ok(), "a read mapping would fail the denial oracle");
+        assert!(
+            wrong_policy.check(&viewer).is_ok(),
+            "a read mapping would fail the denial oracle"
+        );
     }
 }

@@ -80,11 +80,20 @@ async fn idm004_job_and_manual_cron_replay_return_the_committed_run() {
     let job_body = serde_json::to_value(&job).unwrap();
     let (a, b) = tokio::join!(
         keyed(&admin, "POST", JOBS, Some(job_body.clone()), "review-job"),
-        keyed(&follower, "POST", JOBS, Some(job_body.clone()), "review-job"),
+        keyed(
+            &follower,
+            "POST",
+            JOBS,
+            Some(job_body.clone()),
+            "review-job"
+        ),
     );
     let original = a.expect("IDM-004 duplicate job did not replay its result");
     let duplicate = b.expect("IDM-004 duplicate job did not replay its result");
-    assert_eq!(original, duplicate, "IDM-004 duplicate returned a different run");
+    assert_eq!(
+        original, duplicate,
+        "IDM-004 duplicate returned a different run"
+    );
     let job_run = original["id"].as_str().unwrap();
 
     let error = keyed(
@@ -113,12 +122,21 @@ async fn idm004_job_and_manual_cron_replay_return_the_committed_run() {
         (rows.len() == 2 && rows.iter().all(|row| row[1] == "'succeeded'")).then_some(())
     })
     .await;
-    let starts = || world.calls().iter().filter(|call| call.op == Op::Start).count();
+    let starts = || {
+        world
+            .calls()
+            .iter()
+            .filter(|call| call.op == Op::Start)
+            .count()
+    };
     assert_eq!(starts(), 2);
 
     // The stored cron response also keeps the original job name after edits.
     cron.job = "spare".into();
-    admin.put(CRON, serde_json::to_value(cron).unwrap()).await.unwrap();
+    admin
+        .put(CRON, serde_json::to_value(cron).unwrap())
+        .await
+        .unwrap();
     cluster.kill(leader).await;
     let new_leader = cluster.leader().await;
     assert_ne!(leader, new_leader);
@@ -128,9 +146,15 @@ async fn idm004_job_and_manual_cron_replay_return_the_committed_run() {
         let endpoint = cluster.admin_of(ingress);
         assert_eq!(
             original,
-            keyed(&endpoint, "POST", JOBS, Some(job_body.clone()), "review-job")
-                .await
-                .expect("IDM-004 duplicate job did not replay its result")
+            keyed(
+                &endpoint,
+                "POST",
+                JOBS,
+                Some(job_body.clone()),
+                "review-job"
+            )
+            .await
+            .expect("IDM-004 duplicate job did not replay its result")
         );
         assert_eq!(
             manual,
@@ -172,7 +196,10 @@ async fn idm005_key_reuse_conflicts_and_first_response_survives() {
         let first = cluster.admin_of(leader);
         let other = cluster.admin_of(ingress);
         let mut bp = Blueprint {
-            apps: vec![app("key-review", &[("web", "fixtures/key:1", 0, 0.1, "16Mi")])],
+            apps: vec![app(
+                "key-review",
+                &[("web", "fixtures/key:1", 0, 0.1, "16Mi")],
+            )],
             ..Default::default()
         };
         bp.apps[0].pods[0].image = format!("fixtures/key:{}", seed * 4 + 1);
@@ -180,11 +207,17 @@ async fn idm005_key_reuse_conflicts_and_first_response_survives() {
         bp.apps[0].pods[0].image = format!("fixtures/key:{}", seed * 4 + 2);
         let b = serde_json::to_value(&bp).unwrap();
         let key = format!("review-key-{seed}");
-        let initial = keyed(&first, "PUT", APPLY, Some(a.clone()), &key).await.unwrap();
+        let initial = keyed(&first, "PUT", APPLY, Some(a.clone()), &key)
+            .await
+            .unwrap();
         let committed = write_state(&cluster, leader);
         for (verb, path, body) in [
             ("PUT", APPLY, Some(b.clone())),
-            ("POST", "/v1/apps/key-review/pods/web:scale", Some(json!({"replicas": 1}))),
+            (
+                "POST",
+                "/v1/apps/key-review/pods/web:scale",
+                Some(json!({"replicas": 1})),
+            ),
             ("DELETE", "/v1/apps/key-review/pods/web", None),
         ] {
             let error = keyed(&other, verb, path, body, &key)
@@ -194,7 +227,9 @@ async fn idm005_key_reuse_conflicts_and_first_response_survives() {
             assert!(error.message.contains("different request"), "{error}");
             assert_eq!(write_state(&cluster, leader), committed);
         }
-        let replay = keyed(&other, "PUT", APPLY, Some(a.clone()), &key).await.unwrap();
+        let replay = keyed(&other, "PUT", APPLY, Some(a.clone()), &key)
+            .await
+            .unwrap();
         assert_eq!(replay, initial);
 
         bp.apps[0].pods[0].image = format!("fixtures/key:{}", seed * 4 + 3);
@@ -212,7 +247,9 @@ async fn idm005_key_reuse_conflicts_and_first_response_survives() {
         assert_eq!(original.1.code, ErrorCode::Conflict);
         assert!(original.1.message.contains("different request"));
         assert_eq!(
-            keyed(&other, "PUT", APPLY, Some(winner), &race).await.unwrap(),
+            keyed(&other, "PUT", APPLY, Some(winner), &race)
+                .await
+                .unwrap(),
             original.0
         );
         eprintln!("IDM-005 seed={seed} leader={leader} other={ingress} conflicts=4");
