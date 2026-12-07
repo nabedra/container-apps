@@ -4,6 +4,6 @@
 
 - Verdict: UNVERIFIED
 - Source: `credentials.py#contexts_path, specs.py#Blueprint.load/save, transport.py#Transport._new_conn`. Python source paths are relative to `sdk/python/src/nabedra_container_apps` unless another directory is shown.
-- Verification: Paths use pathlib and the relevant I/O APIs are portable stdlib. Hosted Linux, macOS and Windows wheel/replay tests have been scheduled. [Baseline wire](https://github.com/nabedra/container-apps/actions/runs/47717959026), [repaired wire and build](https://github.com/nabedra/container-apps/actions/runs/47718474090), [installed and live matrix](https://github.com/nabedra/container-apps/actions/runs/47718921540).
-- Outstanding: Laptop Windows to WSL, direct WSL suite, actual live-answer replay on macOS, Windows-to-Linux blueprint fixture and fcntl mutation.
+- Verification: The stdlib-only wheel used normal HTTPS on hosted Ubuntu Python 3.11–3.14 and on Windows/macOS Python 3.14 after the cross-platform repairs. The Windows timeout traced to cancellation of a pending SSL read. The macOS failures traced to fixture certificate generation with OpenSSL 1.1.1; the repaired fixture verifies the chain under OpenSSL 3 before SDK calls. [Targeted Windows job](https://github.com/nabedra/container-apps/actions/runs/47722653977/job/146313733690), [targeted macOS job](https://github.com/nabedra/container-apps/actions/runs/47722653977/job/146313733637).
+- Outstanding: Laptop Windows to a live WSL cluster, direct WSL suite, replay of live-recorded rather than independently scripted responses on macOS, Windows-to-Linux blueprint fixture and fcntl mutation.
 - Performance: No separate performance obligation.

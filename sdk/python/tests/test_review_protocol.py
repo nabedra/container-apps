@@ -13,6 +13,8 @@ import pickle
 import select
 import socket
 import ssl
+import stat
+import subprocess
 import tempfile
 import threading
 import time
@@ -22,7 +24,7 @@ from urllib.parse import parse_qs, urlsplit
 
 import nabedra_container_apps as nca
 
-from review_wire import Reply, answer, certificates, emit, endpoint, error
+from review_wire import Reply, answer, certificates, emit, endpoint, error, unicode_bytes, unicode_corpus
 
 
 STATUS = {"id": "cluster-1", "name": "review", "revision": 12, "voters": ["m1"]}
@@ -199,6 +201,94 @@ class ProtocolReview(unittest.TestCase):
                             emit("PYEDGE-008", repeated_token=repeat,
                                  routes=[r.path for r in requests[before:]])
                         self.assertEqual(len(requests) - before, 2)
+
+    def test_PYEDGE_007_unicode_and_full_value_on_sdk_wire(self):
+        samples = unicode_corpus()
+        env = {**samples, "WIRE_LIMIT": unicode_bytes(131_072)}
+        pod = nca.Pod("web", "busybox:stable", env=env, command=list(samples.values()),
+                      args=list(samples.values()), replicas=0,
+                      placement=nca.Placement(selector=nca.MachineSelector(labels=samples)))
+        bp = nca.Blueprint(apps=[nca.App("review", pods=[pod])])
+
+        def script(request):
+            return answer({"revision": 19}) if request.path == "/v1/blueprint" else bootstrap(request)
+
+        with endpoint(self.cert, script) as (address, requests):
+            with nca.Cluster.connect(address, self.credentials) as cluster:
+                before = len(requests)
+                self.assertEqual(cluster.apply(bp).revision, 19)
+                try:
+                    wire = requests[-1].json()["apps"][0]["pods"][0]
+                except UnicodeDecodeError:
+                    self.fail("the wire payload is not UTF-8 JSON")
+                for actual, expected in ((wire["env"], env), (wire["command"], pod.command),
+                                         (wire["args"], pod.args),
+                                         (wire["placement"]["selector"]["labels"], samples)):
+                    self.assertTrue(actual == expected)
+                self.assertEqual(len(wire["env"]["WIRE_LIMIT"].encode("utf-8")), 131_072)
+                for value in ("bad\0value", unicode_bytes(131_073)):
+                    pod.env["WIRE_LIMIT"] = value
+                    with self.assertRaises(nca.ValidationError):
+                        cluster.apply(bp)
+                self.assertEqual(len(requests) - before, 1)
+                emit("PYEDGE-007", samples=len(samples), exact_wire_value_bytes=131_072,
+                     local_rejections=2, positive_requests=1)
+
+    def test_PYEDGE_004_invalid_specs_rejected_before_public_sends(self):
+        names = ["a/b", "..", "a%b", "a b", "Alpha", "1a", "a" * 64, "a-", "", "a\n"]
+        durations = ["10x", "-5s", "", "3 sec", "h", "2hour", "NaN", "s", "2m3s", "1.5s"]
+        sizes = ["8GB", "-1Gi", "Gi", "-1", "", "4kB", "12 XB", "Mi", "3m", "Inf"]
+        cpus = ["2", True, False, -1, -0.5, float("nan"), float("inf"), float("-inf"), [], {}]
+        replicas = [-1, -2, True, False, 1.5, "1", None, [], {}, 2**32]
+        placements = [
+            {"isolation": "Shared"}, {"isolation": "private"}, {"isolation": ""},
+            {"isolation": ["app"]}, {"isolation": 3},
+            {"strategy": "spread-all"}, {"strategy": "Spread"}, {"strategy": ""},
+            {"strategy": ["pack"]}, {"strategy": -1},
+        ]
+        malformed = (
+            [nca.Pod(name, "busybox:stable") for name in names]
+            + [nca.Pod("web", "busybox:stable", lifecycle=nca.Lifecycle(drain_timeout=duration))
+               for duration in durations]
+            + [nca.Pod("web", "busybox:stable", resources=nca.Resources(memory=size)) for size in sizes]
+            + [nca.Pod("web", "busybox:stable", resources=nca.Resources(cpu=cpu)) for cpu in cpus]
+            + [nca.Pod("web", "busybox:stable", replicas=count) for count in replicas]
+            + [nca.Pod("web", "busybox:stable", placement=nca.Placement(**fields)) for fields in placements]
+        )
+
+        def script(request):
+            if request.path == "/v1/apps/app":
+                return answer({"name": "app"})
+            if request.path == "/v1/apps/app/pods/web":
+                return answer({"spec": {"name": "web", "image": "busybox:stable"}, "version": 19})
+            if request.path == "/v1/blueprint":
+                return answer({"revision": 20})
+            return bootstrap(request)
+
+        with endpoint(self.cert, script) as (address, requests):
+            with nca.Cluster.connect(address, self.credentials) as cluster:
+                collection = cluster.apps.get("app").pods
+                pod = collection.get("web")
+                before = len(requests)
+                for index, value in enumerate(malformed):
+                    blueprint = nca.Blueprint(apps=[nca.App("app", pods=[value])])
+                    for send in (blueprint.validate, lambda: cluster.apply(blueprint), lambda: cluster.plan(blueprint),
+                                 lambda: collection.create(value), lambda: collection.update("web", value)):
+                        with self.subTest(case=index, entry=send.__name__):
+                            with self.assertRaises(nca.ValidationError):
+                                send()
+                for count in replicas:
+                    with self.assertRaises(nca.ValidationError):
+                        pod.scale(count)
+                for duration in durations:
+                    with self.assertRaises(nca.ValidationError):
+                        cluster.tokens.create("read", expires_in=duration)
+                self.assertEqual(len(requests), before)
+                longest = nca.Pod("a" * 63, "busybox:stable", replicas=0)
+                self.assertEqual(cluster.apply(nca.Blueprint(apps=[nca.App("app", pods=[longest])])).revision, 20)
+                emit("PYEDGE-004", invalid_values=len(malformed), blueprint_validation=60,
+                     four_send_paths=240, scale_rejections=10, token_rejections=10,
+                     invalid_requests=0, maximum_name_bytes=63)
 
     def test_PYEDGE_012_unknown_events_round_trip_sync_async_list(self):
         unknown = ("machine.hibernated", "x.y", "x" * 200, "優先.électrique", "empty.data")
@@ -748,6 +838,49 @@ class ProtocolReview(unittest.TestCase):
                     cluster.registries.test("review")
                 emit("PYCOR-015", routes=[request.path for request in requests[before:]], authentication_failure=True)
 
+    def test_PYCOR_014_status_values_are_held_and_detached(self):
+        state = "Ready"
+        revision = 12
+
+        def script(request):
+            if request.path == "/v1/status":
+                return answer({**STATUS, "revision": revision})
+            if request.path == "/v1/apps/app":
+                return answer({"name": "app"})
+            if request.path == "/v1/apps/app/pods/web":
+                return answer({"name": "web", "image": "busybox:stable"})
+            if request.path == "/v1/apps/app/pods/web/status":
+                return answer({"state": state, "instances": [{"name": "web-0"}]})
+            return bootstrap(request)
+
+        with endpoint(self.cert, script) as (address, requests):
+            with nca.Cluster.connect(address, self.credentials) as cluster:
+                status = cluster.status()
+                pod = cluster.apps.get("app").pods.get("web")
+                snapshot = pod.status()
+                before = len(requests)
+                status.voters.append("other")
+                status.raw["voters"].clear()
+                snapshot.instances[0]["name"] = "modified"
+                snapshot.get("instances").clear()
+                snapshot.raw["instances"].clear()
+                for owner, names in ((status, ("id", "voters", "revision", "raw")),
+                                     (snapshot, ("state", "instances", "raw"))):
+                    for attr in names:
+                        with self.assertRaises(AttributeError):
+                            setattr(owner, attr, None)
+                        with self.assertRaises(AttributeError):
+                            delattr(owner, attr)
+                self.assertEqual(status.voters, ["m1"])
+                self.assertEqual(snapshot.instances, [{"name": "web-0"}])
+                self.assertEqual(len(requests), before)
+                state, revision = "Stopped", 13
+                self.assertEqual(pod.status().state, "Stopped")
+                self.assertEqual(cluster.status().revision, 13)
+                self.assertEqual((snapshot.state, status.revision), ("Ready", 12))
+                emit("PYCOR-014", objects=2, protected_attributes=7, mutation_effects=0,
+                     local_read_requests=0, new_server_values_visible=True)
+
     def test_PYEDGE_002_PYEDGE_003_damaged_profiles(self):
         valid = {"contexts": {"profile": {"endpoint": "localhost:7400", "token": "synthetic"}}}
         cases = {
@@ -796,6 +929,72 @@ class ProtocolReview(unittest.TestCase):
                                     path.chmod(0o600)
                                 self.assertTrue(path.read_bytes() == payload)
                                 emit("PYEDGE-003", case=case, attempts=3, file_preserved=True)
+
+    def test_PYSEC_005_profile_files_are_private_and_replaced_atomically(self):
+        with endpoint(self.cert, bootstrap) as (address, _):
+            with nca.Cluster.connect(address, self.credentials) as cluster:
+                if os.name == "nt":
+                    with tempfile.TemporaryDirectory() as config, patch.dict(os.environ, {"XDG_CONFIG_HOME": config}):
+                        cluster.save_profile("primary")
+                        path = Path(config) / "nca" / "contexts.json"
+                        acl = subprocess.run(["icacls", str(path)], capture_output=True, check=True, text=True,
+                                             timeout=15).stdout
+                        actual = subprocess.run(
+                            ["powershell", "-NoProfile", "-NonInteractive", "-Command",
+                             "(Get-Acl -LiteralPath $env:SDK_PROFILE_PATH).Access | ForEach-Object {"
+                             " $_.IdentityReference.Translate([System.Security.Principal.SecurityIdentifier]).Value"
+                             " }"],
+                            env={**os.environ, "SDK_PROFILE_PATH": str(path)}, capture_output=True, text=True,
+                            check=True, timeout=15,
+                        ).stdout.splitlines()
+                        self.assertEqual(set(actual), {"S-1-3-4", "S-1-5-18", "S-1-5-32-544"})
+                        self.assertNotIn("(I)", acl)
+                        self.assertEqual(nca.Credentials.load("primary").token, self.credentials.token)
+                        emit("PYSEC-005", platform="Windows", principals=sorted(actual), inherited=False)
+                    return
+
+                for umask in (0o000, 0o022):
+                    with self.subTest(umask=oct(umask)), tempfile.TemporaryDirectory() as config:
+                        with patch.dict(os.environ, {"XDG_CONFIG_HOME": config}):
+                            self._check_posix_profile(cluster, Path(config) / "nca" / "contexts.json", umask)
+
+    def _check_posix_profile(self, cluster, path, umask):
+        old_mask = os.umask(umask)
+        try:
+            cluster.save_profile("primary")
+            self.assertEqual(stat.S_IMODE(path.stat().st_mode), 0o600)
+            self.assertEqual(stat.S_IMODE(path.parent.stat().st_mode) & 0o022, 0)
+            path.chmod(0o644)
+            cluster.save_profile("primary")
+            self.assertEqual(stat.S_IMODE(path.stat().st_mode), 0o600)
+            stop = threading.Event()
+            observations = []
+
+            def observe():
+                while not stop.is_set():
+                    try:
+                        mode = stat.S_IMODE(path.stat().st_mode)
+                        json.loads(path.read_text(encoding="utf-8"))
+                        observations.append(mode)
+                    except (OSError, ValueError):
+                        observations.append(None)
+                    stop.wait(0.001)
+
+            watcher = threading.Thread(target=observe, daemon=True)
+            watcher.start()
+            try:
+                for _ in range(100):
+                    cluster.save_profile("primary")
+            finally:
+                stop.set()
+                watcher.join(2)
+            self.assertFalse(watcher.is_alive())
+            self.assertTrue(observations)
+            self.assertEqual(set(observations), {0o600})
+            emit("PYSEC-005", platform=os.name, umask=oct(umask), atomic_saves=100,
+                 observed= len(observations), modes=["0600"], loose_original_tightened=True)
+        finally:
+            os.umask(old_mask)
 
     def test_PYFT_007_wait_deadline_uses_exact_base_error(self):
         with socket.socket() as reserved:

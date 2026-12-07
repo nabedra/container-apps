@@ -867,7 +867,7 @@ _BP_FIELDS: List[Tuple[str, Any]] = [
 ]
 
 
-@dataclass
+@dataclass(eq=False)
 class Blueprint:
     """The whole desired state. Top-level volumes, routes, jobs and crons name their ``app``."""
 
@@ -881,6 +881,18 @@ class Blueprint:
     autoscaling: List[MachineAutoscaling] = field(default_factory=list)
     jobs: List[Job] = field(default_factory=list)
     crons: List[Cron] = field(default_factory=list)
+
+    def __eq__(self, other: object) -> bool:
+        if not isinstance(other, Blueprint) or type(self) is not type(other):
+            return False
+        if all(getattr(self, name) == getattr(other, name) for name, _ in _BP_FIELDS):
+            return True
+        # References such as Image and Secret have the same wire meaning as their
+        # string form. Preserve the form callers supplied and compare that meaning.
+        try:
+            return self.to_dict() == other.to_dict()
+        except (ValidationError, TypeError, ValueError, AttributeError):
+            return False
 
     def to_dict(self) -> Dict[str, Any]:
         return {name: [x.to_dict() for x in getattr(self, name)] for name, _ in _BP_FIELDS}
@@ -921,11 +933,17 @@ class Blueprint:
     def validate(self) -> "Blueprint":
         """Checks what can be checked without the server; raises :class:`ValidationError`
         listing every problem (``.errors``). Returns the blueprint when it is valid."""
-        errors = _Validator(self).run()
+        self._validate()
+        return self
+
+    def _validate(self, complete: bool = True) -> None:
+        try:
+            errors = _Validator(self, complete).run()
+        except (AttributeError, TypeError, ValueError, OverflowError):
+            raise ValidationError("invalid blueprint fields") from None
         if errors:
             head = errors[0] if len(errors) == 1 else f"{len(errors)} problems: " + "; ".join(errors)
             raise ValidationError(head, errors=errors)
-        return self
 
 
 # ── validation ──────────────────────────────────────────────────────────────────────────
@@ -943,9 +961,49 @@ _ENUMS = {
 }
 
 
+def _wire_spec(spec: Any) -> Dict[str, Any]:
+    """Validate local fields before sending a spec that may reference existing resources."""
+    app_fields = ((Pod, "pods"), (Volume, "volumes"), (Route, "routes"),
+                  (Job, "jobs"), (Cron, "crons"))
+    root_fields = ((Cell, "cells"), (Registry, "registries"), (Connection, "connections"),
+                   (Webhook, "webhooks"), (MachineAutoscaling, "autoscaling"))
+    if isinstance(spec, Blueprint):
+        spec._validate(complete=False)
+    elif isinstance(spec, App):
+        Blueprint(apps=[spec])._validate(complete=False)
+    elif isinstance(spec, Role):
+        if not is_valid_name(spec.name):
+            raise ValidationError("bad role.name")
+    else:
+        for kind, field_name in app_fields:
+            if isinstance(spec, kind):
+                app = App("validation")
+                setattr(app, field_name, [spec])
+                Blueprint(apps=[app])._validate(complete=False)
+                break
+        else:
+            for kind, field_name in root_fields:
+                if isinstance(spec, kind):
+                    blueprint = Blueprint()
+                    setattr(blueprint, field_name, [spec])
+                    blueprint._validate(complete=False)
+                    break
+    serialize = getattr(spec, "to_dict", None)
+    if not callable(serialize):
+        raise ValidationError("expected a serializable SDK specification")
+    try:
+        body = serialize()
+    except (AttributeError, TypeError, ValueError, OverflowError):
+        raise ValidationError("invalid specification fields") from None
+    if not isinstance(body, dict):
+        raise ValidationError("expected a specification object")
+    return body
+
+
 class _Validator:
-    def __init__(self, bp: Blueprint) -> None:
+    def __init__(self, bp: Blueprint, complete: bool) -> None:
         self.bp = bp
+        self.complete = complete
         self.errors: List[str] = []
 
     def err(self, where: str, msg: str) -> None:
@@ -963,7 +1021,7 @@ class _Validator:
             seen.add(n)
 
     def enum(self, where: str, what: str, v: Any) -> None:
-        if v not in _ENUMS[what]:
+        if not isinstance(v, str) or v not in _ENUMS[what]:
             self.err(where, f"bad {what} {v!r} (one of {', '.join(sorted(_ENUMS[what]))})")
 
     def duration(self, where: str, v: Any, optional: bool = True) -> None:
@@ -971,7 +1029,7 @@ class _Validator:
             return
         try:
             parse_duration(v)
-        except ValueError:
+        except (ValueError, OverflowError):
             self.err(where, f"bad duration {v!r}")
 
     def size(self, where: str, v: Any) -> None:
@@ -979,19 +1037,21 @@ class _Validator:
             return
         try:
             parse_size(v)
-        except ValueError:
+        except (ValueError, OverflowError):
             self.err(where, f"bad size {v!r}")
 
     def cpu(self, where: str, v: Any) -> None:
         if v is None:
             return
-        if isinstance(v, bool) or not isinstance(v, (int, float)) or v < 0:
-            self.err(where, f"cpu must be a non-negative number of cores, got {v!r}")
+        try:
+            _cpu(v)
+        except ValidationError as error:
+            self.err(where, error.message)
 
     def capacity(self, where: str, c: Optional[Union[Capacity, Resources]]) -> None:
         if c is None:
             return
-        self.cpu(where, c.cpu)
+        self.cpu(where + ".cpu", c.cpu)
         self.size(where + ".memory", c.memory)
         self.size(where + ".disk", c.disk)
         if not isinstance(c.gpu, int) or isinstance(c.gpu, bool) or c.gpu < 0:
@@ -1026,10 +1086,28 @@ class _Validator:
     def mounts(self, where: str, mounts: List[Mount], volumes: Set[str]) -> None:
         for m in mounts:
             v = _name_of(m.volume)
-            if v not in volumes:
+            if self.complete and v not in volumes:
                 self.err(where, f"mount of unknown volume {v!r}")
             if not (isinstance(m.path, str) and m.path.startswith("/")):
                 self.err(where, f"mount path must be absolute, got {m.path!r}")
+
+    def environment(self, where: str, env: Dict[str, str]) -> None:
+        for key, value in env.items():
+            path = f"{where}.env[{key!r}]"
+            if not isinstance(key, str) or not key or "=" in key or "\0" in key:
+                self.err(path, "invalid environment variable name")
+            elif not isinstance(value, str) or "\0" in value:
+                self.err(path, "environment value must be text without NUL")
+            else:
+                try:
+                    size = len(value.encode("utf-8"))
+                    if self.complete:
+                        size += len(key.encode("utf-8")) + 2
+                except UnicodeEncodeError:
+                    self.err(path, "environment entry is not valid UTF-8")
+                    continue
+                if size > 128 << 10:
+                    self.err(path, "environment text exceeds the 128 KiB limit")
 
     def run(self) -> List[str]:
         bp = self.bp
@@ -1069,13 +1147,15 @@ class _Validator:
                 where = f"{kind[:-1]} {x.name!r}"
                 if x.app is None:
                     self.err(where, "a top-level entry must name its app")
-                elif x.app not in apps:
-                    self.err(where, f"unknown app {x.app!r}")
                 else:
+                    if self.complete and x.app not in apps:
+                        self.err(where, f"unknown app {x.app!r}")
                     top.setdefault(x.app, {}).setdefault(kind, []).append(x)
 
         for a in bp.apps:
             self.app(a, top.get(a.name, {}), apps)
+        for app_name in top.keys() - apps.keys():
+            self.app(App(app_name), top[app_name], apps)
         for connection in bp.connections:
             self.connection("connection", connection, apps)
         return self.errors
@@ -1090,9 +1170,13 @@ class _Validator:
         where = f"{where} {c.id!r}"
         for end in (c.source, c.target):
             app, _, pod = str(end).partition("/")
+            self.name(where, app)
+            if pod:
+                self.name(where, pod)
             if app not in apps:
-                self.err(where, f"unknown app {app!r}")
-            elif pod and pod not in {p.name for p in apps[app].pods}:
+                if self.complete:
+                    self.err(where, f"unknown app {app!r}")
+            elif self.complete and pod and pod not in {p.name for p in apps[app].pods}:
                 self.err(where, f"unknown pod {end!r}")
         for p in c.ports:
             self.port(where, p)
@@ -1103,7 +1187,8 @@ class _Validator:
         self.name(w, a.name)
         self.placement(w + ".placement", a.placement)
         self.capacity(w + ".resources", a.resources)
-        for env in list(a.env) + list(a.secrets):
+        self.environment(w, a.env)
+        for env in a.secrets:
             if not env or "=" in env:
                 self.err(w, f"bad environment variable name {env!r}")
         volumes = list(a.volumes) + extra.get("volumes", [])
@@ -1133,8 +1218,11 @@ class _Validator:
             self.name(pw, p.name)
             if not str(p.image).strip():
                 self.err(pw, "needs an image")
-            if isinstance(p.replicas, bool) or not isinstance(p.replicas, int) or p.replicas < 0:
+            if isinstance(p.replicas, bool) or not isinstance(p.replicas, int) or not 0 <= p.replicas <= 2**32 - 1:
                 self.err(pw, f"replicas must be a non-negative integer, got {p.replicas!r}")
+            elif p.replicas and is_valid_name(p.name) and len(f"{p.name}-{p.replicas - 1}") > 63:
+                self.err(pw + ".replicas", "pod name and replica ordinal exceed 63 characters")
+            self.environment(pw, p.env)
             self.capacity(pw + ".resources", p.resources)
             self.placement(pw + ".placement", p.placement)
             for port in p.ports:
@@ -1144,7 +1232,7 @@ class _Validator:
                 d = _name_of(dep)
                 if d == p.name:
                     self.err(pw, "depends on itself")
-                elif d not in pod_names:
+                elif self.complete and d not in pod_names:
                     self.err(pw, f"depends on unknown pod {d!r}")
             for kind in ("startup", "readiness", "liveness"):
                 self.health(f"{pw}.{kind}", getattr(p, kind))
@@ -1168,9 +1256,9 @@ class _Validator:
             if not r.domain:
                 self.err(rw, "needs a domain")
             pod, sep, port_text = str(r.target).rpartition(":")
-            if not sep or pod not in pod_names:
+            if not sep or not is_valid_name(pod) or (self.complete and pod not in pod_names):
                 self.err(rw, f"target {r.target!r} is not 'pod:port' of a pod in this app")
-            elif not port_text.isdigit():
+            elif not port_text.isascii() or not port_text.isdigit() or len(port_text) > 5:
                 self.err(rw, f"target {r.target!r} has a bad port")
             else:
                 self.port(rw, int(port_text))
@@ -1187,13 +1275,14 @@ class _Validator:
                 self.err(jw, "retries must be >= 0")
             self.duration(jw + ".timeout", j.timeout)
             self.capacity(jw + ".resources", j.resources)
+            self.environment(jw, j.env)
             self.mounts(jw, j.mounts, vol_names)
         for c in crons:
             cw = f"{w} cron {c.name!r}"
             self.name(cw, c.name)
             if len(str(c.schedule).split()) not in (5, 6):
                 self.err(cw, f"schedule {c.schedule!r} is not a cron expression")
-            if _name_of(c.job) not in job_names:
+            if self.complete and _name_of(c.job) not in job_names:
                 self.err(cw, f"unknown job {_name_of(c.job)!r}")
             self.enum(cw, "concurrency", c.concurrency)
         for c in a.connections:

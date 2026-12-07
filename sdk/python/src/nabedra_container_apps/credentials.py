@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import os
+import sys
 import tempfile
 from contextlib import suppress
 from dataclasses import dataclass, field
@@ -67,7 +68,12 @@ def write_contexts(data: Dict[str, Any]) -> None:
         path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
         if os.name == "posix" and path.parent.stat().st_mode & 0o022:
             path.parent.chmod(0o700)
-        fd, tmp = tempfile.mkstemp(prefix=".contexts-", dir=path.parent)
+        if sys.platform == "win32":
+            from ._windows_profile import create_profile_file
+
+            fd, tmp = create_profile_file(path.parent)
+        else:
+            fd, tmp = tempfile.mkstemp(prefix=".contexts-", dir=path.parent)
         with os.fdopen(fd, "w", encoding="utf-8") as f:
             if os.name == "posix":
                 os.chmod(tmp, 0o600)

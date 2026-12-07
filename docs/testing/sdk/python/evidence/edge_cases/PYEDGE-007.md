@@ -4,6 +4,6 @@
 
 - Verdict: UNVERIFIED
 - Source: `specs.py#Pod.to_dict and transport.py#Transport.request`. Python source paths are relative to `sdk/python/src/nabedra_container_apps` unless another directory is shown.
-- Verification: Outbound JSON escapes Unicode under default ensure_ascii, which preserves code points on decode. There is no pod env NUL or byte-boundary check in the SDK. [Baseline wire](https://github.com/nabedra/container-apps/actions/runs/47717959026), [repaired wire and build](https://github.com/nabedra/container-apps/actions/runs/47718474090), [installed and live matrix](https://github.com/nabedra/container-apps/actions/runs/47718921540).
-- Outstanding: Thirty scripted Unicode values plus 128 KiB, the same values through live env/labels, NUL and oversize validation/no truncation, Latin-1 mutation.
+- Verification: Original live wording required the identical 131,072-byte env value used by the mock. The daemon EDGE-014 limit is 131,072 bytes for NAME=value plus trailing NUL, so a named entry containing that value cannot pass. The approved criterion now distinguishes the 131,072-byte value mock from the largest valid multibyte process entry. The new tests exercise 30 values, NUL and oversize locally, exact wire value preservation, live export/exec and one-byte-over unchanged state.
+- Outstanding: Run the wire, Latin-1 mutation and live process checks on the same review source.
 - Performance: 128 KiB exact/over-one boundaries unmeasured.

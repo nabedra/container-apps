@@ -29,6 +29,7 @@ from .specs import (
     Route,
     Volume,
     Webhook,
+    _wire_spec,
 )
 from .status import (
     AppStatus,
@@ -49,7 +50,7 @@ from .status import (
     machine_status_of,
 )
 from .transport import ListResult, Transport, filtered, seg
-from .units import parse_duration
+from .units import is_valid_name, parse_duration
 
 if TYPE_CHECKING:  # pragma: no cover
     from .cluster import Cluster
@@ -161,7 +162,7 @@ class ResourceHandle:
         return self
 
     def update(self, spec: Any) -> Any:
-        data = self._t.request("PUT", self._path, spec.to_dict())
+        data = self._t.request("PUT", self._path, _wire_spec(spec))
         self.spec = spec
         return Revision.from_dict(data) if isinstance(data, dict) and "revision" in data else None
 
@@ -173,15 +174,21 @@ class ResourceHandle:
 
     def _modify(self, change: Callable[[Any], None]) -> Any:
         """Conditionally replace the spec using the version attached to this handle."""
-        if self.version is None:
-            self.refresh()
         if self.spec is None:
-            raise NotFoundError(f"{self._path}: no spec in the answer")
-        if self.version is None:
-            raise TransportError(f"{self._path}: no version in the answer")
+            self.refresh()
+            if self.spec is None:
+                raise NotFoundError(f"{self._path}: no spec in the answer")
         spec = copy(self.spec)
         change(spec)
-        data = self._t.request("PUT", self._path, spec.to_dict(), if_match=self.version)
+        payload = _wire_spec(spec)
+        if self.version is None:
+            self.refresh()
+            if self.version is None or self.spec is None:
+                raise TransportError(f"{self._path}: no versioned spec in the answer")
+            spec = copy(self.spec)
+            change(spec)
+            payload = _wire_spec(spec)
+        data = self._t.request("PUT", self._path, payload, if_match=self.version)
         self.spec = spec
         if isinstance(data, dict) and isinstance(data.get("generation"), int):
             self.generation = data["generation"]
@@ -228,7 +235,7 @@ class Collection(Generic[H]):
     def create(self, spec: Any) -> H:
         if self._spec_cls is not None and not isinstance(spec, self._spec_cls):
             raise ValidationError(f"expected a {self._spec_cls.__name__}, got {type(spec).__name__}")
-        data = self._t.request("POST", self._base, spec.to_dict())
+        data = self._t.request("POST", self._base, _wire_spec(spec))
         name = self._name_of(spec)
         h = self._handle_cls(self._cluster, self._path(name), name, spec=spec)
         if isinstance(data, dict) and isinstance(data.get("generation"), int):
@@ -249,7 +256,7 @@ class Collection(Generic[H]):
         return h
 
     def update(self, name: str, spec: Any) -> H:
-        data = self._t.request("PUT", self._path(name), spec.to_dict())
+        data = self._t.request("PUT", self._path(name), _wire_spec(spec))
         h = self._handle_cls(self._cluster, self._path(name), str(name), spec=spec)
         if isinstance(data, dict):
             h.raw = data
@@ -299,11 +306,11 @@ class BlueprintCollection:
         return Blueprint._from_response(data)
 
     def plan(self, blueprint: Blueprint) -> Plan:
-        return Plan.from_dict(self._t.request("POST", "/v1/blueprint/plan", blueprint.to_dict()))
+        return Plan.from_dict(self._t.request("POST", "/v1/blueprint/plan", _wire_spec(blueprint)))
 
     def apply(self, blueprint: Blueprint, expected_revision: Optional[int] = None, prune: bool = False) -> Revision:
         params = {"prune": True} if prune else None
-        data = self._t.request("PUT", "/v1/blueprint", blueprint.to_dict(), params=params,
+        data = self._t.request("PUT", "/v1/blueprint", _wire_spec(blueprint), params=params,
                                if_match=expected_revision)
         return Revision.from_dict(data)
 
@@ -598,8 +605,10 @@ class PodHandle(ResourceHandle):
         self.app = _unquote(parts[3]) if len(parts) > 3 else ""
 
     def scale(self, replicas: int) -> None:
-        if isinstance(replicas, bool) or not isinstance(replicas, int) or replicas < 0:
+        if isinstance(replicas, bool) or not isinstance(replicas, int) or not 0 <= replicas <= 2**32 - 1:
             raise ValidationError(f"replicas must be a non-negative integer, got {replicas!r}")
+        if replicas and len(f"{self.name}-{replicas - 1}") > 63:
+            raise ValidationError("pod name and replica ordinal exceed 63 characters")
         self._action("scale", {"replicas": replicas})
 
     def autoscale(self, policy: Optional[Autoscaling]) -> None:
@@ -781,7 +790,7 @@ class JobCollection:
     def create(self, job: Job) -> JobRun:
         if not isinstance(job, Job):
             raise ValidationError(f"expected a Job, got {type(job).__name__}")
-        data = self._cluster._transport.request("POST", self._base, job.to_dict())
+        data = self._cluster._transport.request("POST", self._base, _wire_spec(job))
         return JobRun(self._cluster, self._app, data)
 
     def list(self) -> ListResult[JobRun]:
@@ -1190,6 +1199,8 @@ class TokenCollection:
                cell: Optional[str] = None) -> Token:
         """``scope`` is ``admin``, ``read``, ``join`` or a custom role. The secret is in
         ``token.token`` and is shown only here."""
+        if not is_valid_name(scope):
+            raise ValidationError("bad token scope")
         if expires_in is not None:
             _timeout_s(expires_in)
         body: Dict[str, Any] = {"scope": scope, "expires_in": expires_in, "max_uses": max_uses}

@@ -4,6 +4,6 @@
 
 - Verdict: UNVERIFIED
 - Source: `sdk/python/pyproject.toml and sdk/python/tests/review_distribution.py`. Python source paths are relative to `sdk/python/src/nabedra_container_apps` unless another directory is shown.
-- Verification: Build produced both artifacts, with self-contained project readme. First installed test matrix had no results because its harness deleted the launcher. Corrected isolated installer verifies names, tag, digest, Requires-Python and package file inventory. [Baseline wire](https://github.com/nabedra/container-apps/actions/runs/47717959026), [repaired wire and build](https://github.com/nabedra/container-apps/actions/runs/47718474090), [installed and live matrix](https://github.com/nabedra/container-apps/actions/runs/47718921540).
-- Outstanding: All four wheel and offline sdist installs and live connect/status smoke in both. Missing py.typed mutation remains.
+- Verification: Both artifacts are built from the SDK source, with SHA-256, canonical metadata, py3-none-any wheel tag and py.typed. At 0118c99 all nine legs completed pip install, pip check and equal installed inventories, including offline sdists. Four Ubuntu wire legs passed, and f69d662 completed the exact Windows/macOS 3.14 runtime legs after independent repairs. [Distribution artifacts](https://github.com/nabedra/container-apps/actions/runs/47721439398), [cross-platform runtime](https://github.com/nabedra/container-apps/actions/runs/47722653977).
+- Outstanding: Run both artifact variants in live connect-and-status in every Python version and execute the missing-py.typed artifact file-list mutation.
 - Performance: No separate performance obligation.

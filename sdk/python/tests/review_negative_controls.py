@@ -36,6 +36,16 @@ def detect_mutation(case, module, original, mutated):
 
 if __name__ == "__main__":
     detect_mutation(
+        "test_PYEDGE_004_invalid_specs_rejected_before_public_sends", "specs.py",
+        "    def name(self, where: str, n: Any) -> None:\n        if not is_valid_name(n):",
+        "    def name(self, where: str, n: Any) -> None:\n        if False:",
+    )
+    detect_mutation(
+        "test_PYEDGE_007_unicode_and_full_value_on_sdk_wire", "transport.py",
+        'body, separators=(",", ":"), allow_nan=False).encode("utf-8")',
+        'body, separators=(",", ":"), allow_nan=False, ensure_ascii=False).encode("latin-1", "replace")',
+    )
+    detect_mutation(
         "test_PYCOR_015_image_reference_and_registry_wire", "specs.py",
         "return Image(registry=self.registry, repository=self.repository, tag=self.tag, digest=digest)",
         "return Image(registry=self.registry, repository=self.repository, tag=None, digest=digest)",

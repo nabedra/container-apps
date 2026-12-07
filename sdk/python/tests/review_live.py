@@ -1,11 +1,13 @@
 """Focused SDK rubric checks against the provisioned three-voter fleet."""
 
+import base64
 import json
 import os
 from pathlib import Path
 import random
 import socket
 import ssl
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -17,7 +19,7 @@ from urllib.parse import urlsplit
 
 import nabedra_container_apps as nca
 
-from .review_wire import emit
+from .review_wire import emit, unicode_bytes, unicode_corpus
 
 
 ENDPOINTS = os.environ.get("NCA_ENDPOINTS", "").split(",")
@@ -261,6 +263,32 @@ class LiveReview(unittest.TestCase):
             emit("PYEDGE-006", rejected_bytes=size, oversized_rejection_s=rejection,
                  revision_preserved=True, exception=type(caught.exception).__name__)
 
+    @unittest.skipUnless(sys.version_info[:2] == (3, 11), "one live mutation witness is sufficient")
+    def test_PYEDGE_006_one_mib_client_cap_negative_control(self):
+        source = Path(nca.__file__).parent
+        marker = "        extra: Dict[str, str] = {}"
+        mutation = (
+            '        if method == "PUT" and path == "/v1/blueprint" and payload is not None and len(payload) > 1 << 20:\n'
+            '            raise ValidationError("negative control: 1 MiB SDK upload cap")\n'
+        )
+        with tempfile.TemporaryDirectory() as work:
+            target = Path(work) / source.name
+            shutil.copytree(source, target)
+            path = target / "transport.py"
+            original = path.read_text(encoding="utf-8")
+            self.assertEqual(original.count(marker), 1)
+            path.write_text(original.replace(marker, mutation + marker), encoding="utf-8")
+            env = {**os.environ, "PYTHONPATH": work}
+            env.pop("SDK_REVIEW_REPORT", None)
+            result = subprocess.run(
+                [sys.executable, "-m", "unittest", "-v",
+                 "tests.review_live.LiveReview.test_PYEDGE_006_blueprint_body_limit"],
+                env=env, capture_output=True, timeout=120, text=True,
+            )
+            self.assertEqual(result.returncode, 1)
+            self.assertIn("negative control: 1 MiB SDK upload cap", result.stderr)
+            emit("PYEDGE-006", negative_control="1 MiB client upload cap", expected_failure_detected=True)
+
     def test_PYFT_001_failover_after_idle_daemon_stop(self):
         other = self.connect(ENDPOINTS)
         self.cluster.apply(self.template("review-failover", 1))
@@ -285,3 +313,41 @@ class LiveReview(unittest.TestCase):
             self.assertLess(max(subsequent), 2)
         finally:
             self.machine_command(1, "systemctl", "start", "nca")
+
+    def test_PYEDGE_007_unicode_env_reaches_a_live_process(self):
+        samples = unicode_corpus()
+        key = "REVIEW_BOUNDARY"
+        size = 131_072 - len(key.encode("utf-8")) - 2
+        text = unicode_bytes(size)
+        pod = nca.Pod("env", "busybox:stable", command=["sh", "-c", "sleep 240"], env={**samples, key: text})
+        labels = nca.Pod("labels", "busybox:stable", replicas=0,
+                         placement=nca.Placement(selector=nca.MachineSelector(labels=samples)))
+        blueprint = nca.Blueprint(apps=[nca.App("review-unicode", pods=[pod, labels])])
+        revision = self.cluster.apply(blueprint, prune=True).revision
+        self.addCleanup(self.cluster.apps.delete, "review-unicode")
+        self.cluster.wait_ready(timeout="3m")
+        stored = self.cluster.blueprint.get()
+        app, = stored.apps
+        exported = {item.name: item for item in app.pods}
+
+        def b64(value):
+            return base64.b64encode(value.encode("utf-8"))
+
+        def encoded_fields(mapping):
+            return {k: b64(v) for k, v in mapping.items()}
+
+        self.assertTrue(encoded_fields(exported["env"].env) == encoded_fields(pod.env))
+        self.assertTrue(encoded_fields(exported["labels"].placement.selector.labels) == encoded_fields(samples))
+        instance, = self.cluster.apps.get("review-unicode").pods.get("env").instances()
+        result = instance.exec(["printenv", key])
+        self.assertEqual(result.exit_code, 0)
+        self.assertTrue(b64(result.stdout.removesuffix("\n")) == b64(text))
+        pod.env[key] = text + "x"
+        with self.assertRaises(nca.ValidationError) as caught:
+            self.cluster.apply(blueprint, prune=True)
+        self.assertTrue(caught.exception.request_id)
+        self.assertEqual(self.cluster.status().revision, revision)
+        self.assertTrue(self.cluster.blueprint.get() == stored)
+        emit("PYEDGE-007", live_samples=len(samples), env_value_bytes=size, accepted_entry_bytes=131_072,
+             rejected_entry_bytes=131_073, request_id_present=True, process_value_preserved=True,
+             revision_preserved=True)

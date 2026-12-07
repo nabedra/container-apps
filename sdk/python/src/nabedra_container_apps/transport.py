@@ -14,6 +14,7 @@ import http.client
 import io
 import json
 import math
+import queue
 import select
 import socket
 import ssl
@@ -46,6 +47,7 @@ PAGE_LIMIT = 100
 MAX_BODY = 64 * 1024 * 1024
 MAX_LINE = 16 * 1024 * 1024
 _WRITE = {"PUT", "POST", "DELETE", "PATCH"}
+_DNS_SLOTS = threading.BoundedSemaphore(8)
 
 
 def seg(name: Any) -> str:
@@ -78,6 +80,63 @@ def _remaining(deadline: float) -> float:
     if remaining <= 0:
         raise TimeoutError("endpoint deadline exceeded")
     return remaining
+
+
+_SocketAddress = tuple[int, int, int, str, Any]
+
+
+def _resolve(address: Tuple[str, int], deadline: float) -> list[_SocketAddress]:
+    try:
+        return socket.getaddrinfo(*address, type=socket.SOCK_STREAM, flags=socket.AI_NUMERICHOST)
+    except socket.gaierror:
+        pass
+
+    replies: queue.Queue[list[_SocketAddress] | OSError] = queue.Queue(1)
+    if not _DNS_SLOTS.acquire(timeout=_remaining(deadline)):
+        raise TimeoutError("endpoint resolution deadline exceeded")
+
+    def resolve_in_background() -> None:
+        try:
+            replies.put(socket.getaddrinfo(*address, type=socket.SOCK_STREAM))
+        except OSError as error:
+            replies.put(error)
+        finally:
+            _DNS_SLOTS.release()
+
+    try:
+        threading.Thread(target=resolve_in_background, daemon=True).start()
+    except RuntimeError as error:
+        _DNS_SLOTS.release()
+        raise OSError("could not start endpoint resolver") from error
+    try:
+        result = replies.get(timeout=_remaining(deadline))
+    except queue.Empty:
+        raise TimeoutError("endpoint resolution deadline exceeded") from None
+    if isinstance(result, OSError):
+        raise result
+    return result
+
+
+def _dial_until(address: Tuple[str, int], source: Optional[Tuple[str, int]], deadline: float) -> socket.socket:
+    last_error: Optional[OSError] = None
+    for family, kind, protocol, _, target in _resolve(address, deadline):
+        sock = None
+        try:
+            remaining = _remaining(deadline)
+            sock = socket.socket(family, kind, protocol)
+            sock.settimeout(remaining)
+            if source is not None:
+                sock.bind(source)
+            sock.connect(target)
+            sock.settimeout(_remaining(deadline))
+            return sock
+        except OSError as error:
+            if sock is not None:
+                sock.close()
+            last_error = error
+    if last_error is not None:
+        raise last_error
+    raise OSError("endpoint has no resolved addresses")
 
 
 class _DeadlineReader(io.RawIOBase):
@@ -226,13 +285,7 @@ class Transport:
             budget = deadline
 
             def dial(address: Tuple[str, int], timeout: Any, source_address: Optional[Tuple[str, int]]) -> socket.socket:
-                sock = socket.create_connection(address, _remaining(budget), source_address)
-                try:
-                    sock.settimeout(_remaining(budget))
-                except OSError:
-                    sock.close()
-                    raise
-                return sock
+                return _dial_until(address, source_address, budget)
 
             setattr(conn, "_create_connection", dial)  # HTTPConnection's dial hook, before TLS.
         conn.connect()  # raises OSError / ssl.SSLError

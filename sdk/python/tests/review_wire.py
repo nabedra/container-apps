@@ -142,3 +142,17 @@ def emit(record, **values):
     if path:
         with open(path, "a", encoding="utf-8") as file:
             print(json.dumps({"record": record, **values}, ensure_ascii=False), file=file)
+
+
+def unicode_corpus():
+    base = ("é", "東京", "🙂", '"quoted"', "a=b", "$HOME", r"C:\\x", "a\tb", "a\nb", "∑")
+    return {f"TEXT_{i:02}": value for i, value in enumerate(
+        [sample for sample in base] + [f"first-{sample}" for sample in base]
+        + [f"{sample}-last" for sample in base]
+    )}
+
+
+def unicode_bytes(size):
+    sample = "水🙂"
+    count, remainder = divmod(size, len(sample.encode("utf-8")))
+    return sample * count + "x" * remainder

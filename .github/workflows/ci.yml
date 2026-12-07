@@ -27,6 +27,7 @@ on:
           - review-sdk-wire
           - review-sdk-distribution
           - review-sdk-platform
+          - review-sdk-live
 
 permissions:
   contents: read
@@ -236,3 +237,9 @@ jobs:
     uses: ./.github/workflows/review-sdk.yml
     with:
       mode: platform
+
+  review-sdk-live:
+    if: inputs.suite == 'review-sdk-live'
+    uses: ./.github/workflows/review-sdk.yml
+    with:
+      mode: live

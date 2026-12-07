@@ -6,6 +6,7 @@ fields the reference names as attributes.
 
 from __future__ import annotations
 
+from copy import deepcopy
 from dataclasses import dataclass, field
 import math
 from typing import TYPE_CHECKING, Any, Dict, Iterator, List, Optional
@@ -59,6 +60,26 @@ def _integer(value: Any, field: str) -> int:
     return value
 
 
+def _array(value: Any, field: str) -> List[Any]:
+    if value is None:
+        return []
+    if not isinstance(value, list):
+        raise TransportError(f"invalid {field} in the server answer: expected a list")
+    return value
+
+
+class _SnapshotFields:
+    """Keep JSON-shaped public fields detached from the held response."""
+
+    __slots__ = ()
+
+    def __getattribute__(self, name: str) -> Any:
+        value = object.__getattribute__(self, name)
+        if name in {"raw", "data", "diff", "voters", "changes"} and isinstance(value, (dict, list)):
+            return deepcopy(value)
+        return value
+
+
 def _quantity_cpu(value: Any) -> float:
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         raise TransportError("invalid cpu in the server answer: expected a number")
@@ -95,7 +116,7 @@ class Quantity:
 
 
 @dataclass(frozen=True)
-class ClusterStatus:
+class ClusterStatus(_SnapshotFields):
     id: str
     name: str
     revision: int
@@ -114,7 +135,7 @@ class ClusterStatus:
             name=str(d.get("name", "")),
             revision=_integer(d.get("revision", 0), "revision"),
             leader=d.get("leader"),
-            voters=[str(x) for x in d.get("voters") or []],
+            voters=[str(x) for x in _array(d.get("voters"), "voters")],
             machines=_integer(d.get("machines", 0), "machines"),
             pods=_integer(d.get("pods", 0), "pods"),
             instances=_integer(d.get("instances", 0), "instances"),
@@ -123,7 +144,7 @@ class ClusterStatus:
 
 
 @dataclass(frozen=True)
-class ClusterResources:
+class ClusterResources(_SnapshotFields):
     capacity: Quantity
     allocatable: Quantity
     allocated: Quantity
@@ -143,7 +164,7 @@ class ClusterResources:
 
 
 @dataclass(frozen=True)
-class Change:
+class Change(_SnapshotFields):
     action: str  # "create" | "update" | "delete" | ...
     kind: str
     name: str
@@ -157,30 +178,30 @@ class Change:
 
 
 @dataclass(frozen=True)
-class Plan:
+class Plan(_SnapshotFields):
     changes: List[Change]
     raw: Dict[str, Any] = field(default_factory=dict, repr=False, compare=False)
 
     @property
     def empty(self) -> bool:
-        return not self.changes
+        return len(self) == 0
 
     def __iter__(self) -> Iterator[Change]:
         return iter(self.changes)
 
     def __len__(self) -> int:
-        return len(self.changes)
+        return len(object.__getattribute__(self, "changes"))
 
     @classmethod
     def from_dict(cls, v: Any) -> "Plan":
         if isinstance(v, list):
             return cls(changes=[Change.from_dict(c) for c in v], raw={"changes": v})
         d = _d(v)
-        return cls(changes=[Change.from_dict(c) for c in d.get("changes") or []], raw=d)
+        return cls(changes=[Change.from_dict(c) for c in _array(d.get("changes"), "changes")], raw=d)
 
 
 @dataclass(frozen=True)
-class Revision:
+class Revision(_SnapshotFields):
     """A committed blueprint revision. ``created_at`` is Unix milliseconds."""
 
     revision: int
@@ -199,7 +220,7 @@ class Revision:
         """The revision's blueprint when the server included it (history entries)."""
         from .specs import Blueprint
 
-        bp = self.raw.get("blueprint")
+        bp = object.__getattribute__(self, "raw").get("blueprint")
         if isinstance(bp, str):
             import json
 
@@ -221,7 +242,7 @@ class Revision:
 
 
 @dataclass(frozen=True)
-class Event:
+class Event(_SnapshotFields):
     """A committed event. ``id`` and ``cursor`` are its sequence number; ``timestamp`` is Unix ms."""
 
     id: int
@@ -235,15 +256,15 @@ class Event:
     @classmethod
     def from_dict(cls, v: Any) -> "Event":
         d = _d(v)
-        seq = int(_first(d, "seq", "id", "cursor", default=0))
+        seq = _integer(_first(d, "seq", "id", "cursor", default=0), "event sequence")
         return cls(
             id=seq,
             type=str(_first(d, "type", "event_type", default="")),
             cluster_id=d.get("cluster_id"),
             cell=d.get("cell"),
-            timestamp=int(_first(d, "ts", "timestamp", default=0)),
+            timestamp=_integer(_first(d, "ts", "timestamp", default=0), "event timestamp"),
             data=d.get("data"),
-            cursor=int(d.get("cursor", seq)),
+            cursor=_integer(d.get("cursor", seq), "event cursor"),
         )
 
 
@@ -276,7 +297,7 @@ for _line in _EVENT_TYPES.strip().splitlines():
 
 
 @dataclass(frozen=True)
-class Token:
+class Token(_SnapshotFields):
     """A token. ``token`` holds the secret only in the answer to ``create`` (shown once)."""
 
     id: str
@@ -302,7 +323,7 @@ class Token:
         )
 
 
-class _Snapshot:
+class _Snapshot(_SnapshotFields):
     """Read-only attribute view over a JSON object."""
 
     __slots__ = ("raw",)
@@ -313,7 +334,7 @@ class _Snapshot:
     def __getattr__(self, name: str) -> Any:
         raw = object.__getattribute__(self, "raw")
         if name in raw:
-            return raw[name]
+            return deepcopy(raw[name])
         raise AttributeError(name)
 
     def __setattr__(self, name: str, value: Any) -> None:
@@ -323,13 +344,15 @@ class _Snapshot:
         raise AttributeError(f"{type(self).__name__} is read-only")
 
     def get(self, key: str, default: Any = None) -> Any:
-        return self.raw.get(key, default)
+        raw = object.__getattribute__(self, "raw")
+        return deepcopy(raw[key]) if key in raw else default
 
     def __eq__(self, other: object) -> bool:
-        return isinstance(other, _Snapshot) and type(self) is type(other) and self.raw == other.raw
+        return (isinstance(other, _Snapshot) and type(self) is type(other)
+                and object.__getattribute__(self, "raw") == object.__getattribute__(other, "raw"))
 
     def __repr__(self) -> str:
-        return f"{type(self).__name__}({self.raw!r})"
+        return f"{type(self).__name__}({object.__getattribute__(self, 'raw')!r})"
 
 
 class MachineStatus(_Snapshot):
@@ -339,7 +362,7 @@ class MachineStatus(_Snapshot):
 
     @property
     def status(self) -> str:
-        return machine_status_of(self.raw)
+        return machine_status_of(object.__getattribute__(self, "raw"))
 
 
 class CellStatus(_Snapshot):
@@ -359,7 +382,7 @@ class InstanceStatus(_Snapshot):
 
     @property
     def status(self) -> str:
-        return str(self.raw.get("status", "Unknown"))
+        return str(self.get("status", "Unknown"))
 
 
 class VolumeStatus(_Snapshot):

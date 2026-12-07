@@ -11,7 +11,7 @@ on:
       mode:
         description: SDK checks to run
         type: choice
-        options: [full, wire, distribution, platform]
+        options: [full, wire, distribution, platform, live]
         default: full
 
 permissions:
@@ -39,6 +39,12 @@ jobs:
         run: |
           set -o pipefail
           python sdk/python/tests/review_negative_controls.py 2>&1 | tee "$RUNNER_TEMP/sdk-negative-controls.log"
+      - name: Render status from SDK rubric evidence
+        if: always()
+        run: |
+          python scripts/testing/audit_review.py --project sdk/python --require-complete \
+            --write-status "$(git rev-parse HEAD)"
+          cp docs/testing/sdk/python/STATUS.md "$RUNNER_TEMP/sdk-STATUS.md"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -47,6 +53,7 @@ jobs:
             ${{ runner.temp }}/sdk-wire.log
             ${{ runner.temp }}/sdk-wire.jsonl
             ${{ runner.temp }}/sdk-negative-controls.log
+            ${{ runner.temp }}/sdk-STATUS.md
 
   build:
     if: inputs.mode != 'wire'
@@ -72,6 +79,7 @@ jobs:
           if-no-files-found: error
 
   installed:
+    if: inputs.mode != 'live'
     needs: build
     runs-on: ${{ matrix.os }}
     timeout-minutes: 15
@@ -124,7 +132,7 @@ jobs:
             ${{ runner.temp }}/sdk-installed.jsonl
 
   older-python:
-    if: inputs.mode != 'platform'
+    if: inputs.mode != 'platform' && inputs.mode != 'live'
     needs: build
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -203,7 +211,7 @@ jobs:
           path: ${{ runner.temp }}/sdk-typing.log
 
   live-binary:
-    if: inputs.mode == 'full'
+    if: inputs.mode == 'full' || inputs.mode == 'live'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -231,7 +239,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        python: ['3.11', '3.12', '3.13', '3.14']
+        python: ${{ fromJSON(inputs.mode == 'live' && '["3.11"]' || '["3.11","3.12","3.13","3.14"]') }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
