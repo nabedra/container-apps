@@ -126,9 +126,11 @@ fn verify_retired(path: &Path, owner: MachineId, other: MachineId) {
             event_type::VOLUME_ATTACHED.to_string(),
             event_type::VOLUME_DETACHED.to_string(),
         ];
+        let reader = store.reader();
+        let before = reader.event_floor().unwrap().saturating_sub(1);
         let effects: Vec<_> = store
             .reader()
-            .events(0, &kinds, 960)
+            .events(before, &kinds, 960)
             .unwrap()
             .into_iter()
             .filter(|event| event.data["instance"] == attach.allocation.instance.to_string())
@@ -148,7 +150,12 @@ fn verify_retired(path: &Path, owner: MachineId, other: MachineId) {
             }
         };
         commit(&store, 3, trim);
-        assert!(store.reader().events(0, &kinds, 960).unwrap().is_empty());
+        let floor = reader.event_floor().unwrap();
+        assert!(
+            floor > effects[1].seq,
+            "the receipt history was not trimmed"
+        );
+        assert!(reader.events(floor - 1, &kinds, 960).unwrap().is_empty());
         assert!(matches!(submit(owner, 3, attach), Outcome::Ignored));
         assert!(matches!(submit(owner, 3, detach), Outcome::Ignored));
         eprintln!(
