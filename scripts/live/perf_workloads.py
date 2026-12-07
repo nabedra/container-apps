@@ -78,8 +78,10 @@ class Daemon:
     def instances(self, name):
         return self.request("GET", self.path(name) + "/instances")["items"]
 
-    def apply(self, name, replicas, image, readiness, distinct=False):
+    def apply(self, name, replicas, image, readiness, distinct=False, command=None):
         pod = {"name": "web", "image": image, "replicas": replicas}
+        if command:
+            pod["command"] = command
         if readiness:
             pod.update({
                 "ports": [80],

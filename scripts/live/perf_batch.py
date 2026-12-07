@@ -150,7 +150,8 @@ def main():
     print(f"PERF batch host_clock={time.get_clock_info('time').implementation} image={IMAGE}", flush=True)
     fleet = Fleet(ca, hosts)
     try:
-        fleet.driver.apply("perf-batch-cache", 3, IMAGE, False, distinct=True)
+        fleet.driver.apply("perf-batch-cache", 3, IMAGE, False, distinct=True,
+                           command=["sh", "-c", "trap 'exit 0' TERM; while :; do sleep 1; done"])
         wait_for(lambda: ready(fleet.driver, "perf-batch-cache", 3), "image warm on the three machines")
         pod_machines = {row["machine_id"] for row in fleet.driver.instances("perf-batch-cache")}
         assert len(pod_machines) == 3
