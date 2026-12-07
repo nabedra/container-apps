@@ -66,6 +66,10 @@ docker image inspect "$TOOL_IMAGE" --format 'fixture_runner={{json .RepoDigests}
 printf 'PERF environment Docker=%s containers=%s cpus_per_machine=%s memory_per_machine=%s\n' \
     "$(docker version --format '{{.Server.Version}}')" "${#MACHINES[@]}" "$LIVE_CPUS" "$LIVE_MEMORY"
 for machine in "${MACHINES[@]}"; do
+    if [[ $MODE == api || $MODE == api-compare ]]; then
+        mx "$machine" sh -ec 'mkdir -p /etc/systemd/system/nca.service.d
+            printf "%s\n" "[Service]" "Environment=NCA_ADMIN_PROBE=1" > /etc/systemd/system/nca.service.d/perf-probe.conf'
+    fi
     mx "$machine" nca install >>"$LOG" 2>&1
     wait_until 60 "socket on $machine" mx "$machine" test -S /run/nca/nca.sock
 done
@@ -416,6 +420,10 @@ else
         -v "$WORK/ca.pem:/fixture-ca.pem:ro" "$TOOL_IMAGE" \
         python /suite/perf_http.py /fixture-ca.pem "$(ip_of m1)" "$(ip_of m2)" "$(ip_of m3)" |
         tee "$WORK/nca-perf.log" || nca_result=$?
+    for machine in m1 m2 m3; do
+        mx "$machine" journalctl -u nca.service --no-pager -o cat -g '^CPTRACE ' \
+            >"$PERF_ARTIFACTS/perf008-$machine.trace"
+    done
     if [[ $MODE == api ]]; then exit "$nca_result"; fi
     unset NCA_PERF_ADMIN
     # A fresh three-server fleet on the same runner, using the same limits and client.

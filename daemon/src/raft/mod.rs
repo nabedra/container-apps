@@ -28,6 +28,7 @@ use crate::{Error, ErrorCode, Result};
 use openraft::async_runtime::watch::WatchReceiver;
 use openraft::error::{ClientWriteError, RaftError};
 use openraft::raft::ClientWriteResponse;
+use openraft::vote::RaftLeaderId;
 use openraft::{BasicNode, ChangeMembers, ReadPolicy};
 use std::collections::{BTreeMap, BTreeSet};
 use std::net::SocketAddr;
@@ -75,6 +76,7 @@ pub(crate) type Removed = Arc<std::sync::RwLock<std::collections::HashSet<Machin
 #[derive(Clone)]
 pub struct LogStore {
     pub(crate) conn: Arc<std::sync::Mutex<rusqlite::Connection>>,
+    pub(crate) probe_id: u64,
 }
 
 /// Who leads, as this node sees it.
@@ -187,7 +189,8 @@ impl RaftHandle {
         initialize: bool,
     ) -> Result<RaftHandle> {
         std::fs::create_dir_all(&cfg.data_dir)?;
-        let log = LogStore::open(&cfg.raft_db())?;
+        let mut log = LogStore::open(&cfg.raft_db())?;
+        log.probe_id = id.0;
         // Existing replicas can need to recover or campaign before receiving any RPC.
         let initially_active =
             initialize || store.reader().applied() != 0 || log.has_recovery_state().await?;
@@ -483,6 +486,7 @@ impl RaftHandle {
         } else {
             None
         };
+        crate::probe::admin_stage("write_submit", format_args!("node={}", self.me()));
         let fut = self.inner.raft.client_write(entry);
         let t = std::time::Instant::now();
         crate::probe::IN_FLIGHT.fetch_add(1, Relaxed);
@@ -491,11 +495,24 @@ impl RaftHandle {
         crate::probe::PROPOSE.since(t);
         match r {
             Err(_) => {
+                crate::probe::admin_stage("write_timeout", format_args!("node={}", self.me()));
                 crate::probe::PROPOSE_TIMEOUT.fetch_add(1, Relaxed);
                 Err(Error::unknown_outcome("proposal timed out"))
             }
-            Ok(Ok(resp)) => Ok((resp.data, resp.log_id.index)),
+            Ok(Ok(resp)) => {
+                crate::probe::admin_stage(
+                    "write_answer",
+                    format_args!(
+                        "node={} index={} term={}",
+                        self.me(),
+                        resp.log_id.index,
+                        resp.log_id.committed_leader_id().term(),
+                    ),
+                );
+                Ok((resp.data, resp.log_id.index))
+            }
             Ok(Err(e)) => {
+                crate::probe::admin_stage("write_error", format_args!("node={}", self.me()));
                 crate::probe::PROPOSE_ERR.fetch_add(1, Relaxed);
                 Err(map_write_err(e))
             }
@@ -666,6 +683,7 @@ impl RaftHandle {
         let deadline = tokio::time::Instant::now() + self.leader_wait();
         let mut refused: Option<(MachineId, u64)> = None;
         loop {
+            crate::probe::admin_stage("wait_leader", format_args!("node={}", self.me()));
             let leader = {
                 #[cfg(feature = "integration-faults")]
                 let _time = crate::probe::observe(&crate::probe::LEADER_SELECTION);
@@ -673,6 +691,9 @@ impl RaftHandle {
                     .await
                     .ok_or_else(|| Error::unavailable("no leader"))?
             };
+            crate::probe::admin_stage(
+                "leader", format_args!("node={} leader={} term={}", self.me(), leader.id, leader.term),
+            );
             let result = if leader.is_self {
                 let entry = Entry {
                     at: now_ms(),
@@ -698,6 +719,7 @@ impl RaftHandle {
                     .await
                 {
                     Ok(Some(answer)) => {
+                        crate::probe::admin_stage("forward_answer", format_args!("node={} index={}", self.me(), answer.index));
                         // Rule "read your writes": the next read through this node sees it.
                         if read_your_write {
                             #[cfg(feature = "integration-faults")]
@@ -705,6 +727,7 @@ impl RaftHandle {
                             let until =
                                 tokio::time::Instant::now() + self.inner.cfg.propose_timeout;
                             self.wait_applied(answer.index, until).await;
+                            crate::probe::admin_stage("follower_applied", format_args!("node={} target={}", self.me(), answer.index));
                         }
                         Ok(answer.response)
                     }
@@ -954,16 +977,20 @@ impl RaftHandle {
     }
 
     async fn leader_read_index(&self) -> Result<u64> {
+        crate::probe::admin_stage("leader_read_index", format_args!("node={}", self.me()));
         let fut = self.inner.raft.ensure_linearizable(ReadPolicy::ReadIndex);
-        match tokio::time::timeout(self.inner.cfg.propose_timeout, fut).await {
+        let r = match tokio::time::timeout(self.inner.cfg.propose_timeout, fut).await {
             Err(_) => Err(Error::unavailable("read barrier timed out")),
             Ok(Ok(read)) => Ok(read.index()),
             Ok(Err(e)) => Err(Error::unavailable(format!("{NOT_LEADER}: {e}"))),
-        }
+        };
+        crate::probe::admin_stage("leader_read_index_done", format_args!("node={}", self.me()));
+        r
     }
 
     /// Linearizable read barrier (ReadIndex) before serving a read from `StateReader`.
     pub async fn read_barrier(&self) -> Result<()> {
+        crate::probe::admin_stage("read_barrier", format_args!("node={}", self.me()));
         // Like `propose`: a read during an election waits for the new leader within its
         // budget. Retrying a read index is always safe.
         let deadline = tokio::time::Instant::now() + self.leader_wait();
@@ -1441,6 +1468,7 @@ impl RaftHandle {
     /// The body is one JSON envelope (append, vote, snapshot), as in the sibling.
     pub async fn handle_rpc(&self, from: MachineId, body: bytes::Bytes) -> Result<bytes::Bytes> {
         use openraft::vote::{RaftLeaderId, RaftVote};
+        crate::probe::admin_stage("rpc_decode", format_args!("node={} bytes={}", self.me(), body.len()));
         let env: net::Envelope =
             serde_json::from_slice(&body).map_err(|_| Error::invalid("malformed raft envelope"))?;
         drop(body);

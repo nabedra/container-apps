@@ -225,13 +225,40 @@ impl RaftStateMachine<TypeConfig> for StateMachine {
         }
         if !normal.is_empty() {
             let store = self.store.clone();
+            let range = normal
+                .first()
+                .zip(normal.last())
+                .map(|(a, b)| (a.idx, b.idx));
+            let node = self.log.probe_id;
+            let traced = crate::probe::admin_active();
+            if traced && let Some((first, last)) = range {
+                crate::probe::admin_record(
+                    0,
+                    "apply_queued",
+                    format_args!("node={node} first={first} last={last}"),
+                );
+            }
             let (responses, removed) = crate::probe::blocking(move || {
+                if traced && let Some((first, last)) = range {
+                    crate::probe::admin_record(
+                        0,
+                        "apply_begin",
+                        format_args!("node={node} first={first} last={last}"),
+                    );
+                }
                 let t = std::time::Instant::now();
                 crate::probe::APPLY_ENTRIES.add(normal.len() as u64);
                 let r = store
                     .apply_raft_entries(&normal)
                     .map(|r| (r, removal.then(|| read_removed(&store))));
                 crate::probe::APPLY.since(t);
+                if traced && let Some((first, last)) = range {
+                    crate::probe::admin_record(
+                        0,
+                        "apply_end",
+                        format_args!("node={node} first={first} last={last}"),
+                    );
+                }
                 r
             })
             .await

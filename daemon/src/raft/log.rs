@@ -40,6 +40,7 @@ impl LogStore {
         conn.execute_batch(schema::RAFT_DB)?;
         Ok(LogStore {
             conn: Arc::new(Mutex::new(conn)),
+            probe_id: 0,
         })
     }
 
@@ -208,6 +209,20 @@ impl RaftLogStorage<TypeConfig> for LogStore {
     }
 
     async fn save_committed(&mut self, id: Option<LogId>) -> io::Result<()> {
+        if crate::probe::admin_active()
+            && let Some(id) = &id
+        {
+            crate::probe::admin_record(
+                0,
+                "store_committed",
+                format_args!(
+                    "node={} index={} term={}",
+                    self.probe_id,
+                    id.index,
+                    id.committed_leader_id().term()
+                ),
+            );
+        }
         self.put_meta(META_COMMITTED, &id).await
     }
 
@@ -238,6 +253,18 @@ impl RaftLogStorage<TypeConfig> for LogStore {
                 }
             }
         }
+        let traced = crate::probe::admin_active();
+        let range = rows
+            .first()
+            .zip(rows.last())
+            .map(|(first, last)| (first.0, last.0));
+        if traced && let Some((first, last)) = range {
+            crate::probe::admin_record(
+                0,
+                "append_begin",
+                format_args!("node={} first={first} last={last}", self.probe_id),
+            );
+        }
         let result = match encode_err {
             Some(e) => Err(e),
             None => {
@@ -257,6 +284,13 @@ impl RaftLogStorage<TypeConfig> for LogStore {
                 .await
             }
         };
+        if traced && let Some((first, last)) = range {
+            crate::probe::admin_record(
+                0,
+                "append_end",
+                format_args!("node={} first={first} last={last}", self.probe_id),
+            );
+        }
         crate::probe::LOG_CORE.since(started);
         // OpenRaft waits on this callback on every path.
         callback.io_completed(

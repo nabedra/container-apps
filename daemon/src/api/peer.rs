@@ -54,6 +54,7 @@ async fn peer_auth(
     mut req: Request<Body>,
     next: Next,
 ) -> Response<Body> {
+    crate::probe::admin_stage("peer_auth", format_args!(""));
     let peer = req
         .extensions()
         .get::<ConnectInfo<ConnInfo>>()
@@ -74,6 +75,7 @@ async fn peer_auth(
     }
     ctx.contact.touch(machine, now_ms());
     req.extensions_mut().insert(PeerMachine(machine));
+    crate::probe::admin_stage("peer_auth_done", format_args!("from={machine}"));
     next.run(req).await
 }
 

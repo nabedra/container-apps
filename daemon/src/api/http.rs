@@ -96,7 +96,31 @@ pub struct Relayed;
 /// Outermost middleware: assigns the request id and renders every error, including axum's
 /// own rejections (bad path, wrong method, body too large), as
 /// `{"error": {"code", "message", "request_id"}}`.
-pub async fn request_id(mut req: Request<Body>, next: Next) -> Response<Body> {
+pub async fn request_id(req: Request<Body>, next: Next) -> Response<Body> {
+    if crate::probe::admin_enabled() {
+        let trace = req
+            .headers()
+            .get(crate::probe::ADMIN_PROBE_HEADER)
+            .and_then(|h| h.to_str().ok())
+            .and_then(|h| h.parse().ok());
+        if let Some(trace) = trace {
+            let peer = req.uri().path().starts_with("/peer/");
+            crate::probe::admin_record(trace, "http_in", format_args!("peer={peer}"));
+            let response = crate::probe::ADMIN_REQUEST
+                .scope(trace, request_id_inner(req, next))
+                .await;
+            crate::probe::admin_record(
+                trace,
+                "http_out",
+                format_args!("peer={peer} status={}", response.status().as_u16()),
+            );
+            return response;
+        }
+    }
+    request_id_inner(req, next).await
+}
+
+async fn request_id_inner(mut req: Request<Body>, next: Next) -> Response<Body> {
     let id = format!("req_{}", uuid::Uuid::new_v4().simple());
     req.extensions_mut().insert(RequestId(id.clone()));
     let method = req.method().clone();

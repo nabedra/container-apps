@@ -8,6 +8,51 @@ use std::sync::OnceLock;
 use std::sync::atomic::{AtomicI64, AtomicU64, Ordering::Relaxed};
 use std::time::{Duration, Instant};
 
+pub const ADMIN_PROBE_HEADER: &str = "x-nca-admin-probe";
+static ADMIN_REQUESTS: AtomicU64 = AtomicU64::new(0);
+tokio::task_local! { pub static ADMIN_REQUEST: u64; }
+
+pub fn admin_enabled() -> bool {
+    static ENABLED: OnceLock<bool> = OnceLock::new();
+    *ENABLED.get_or_init(|| std::env::var_os("NCA_ADMIN_PROBE").is_some())
+}
+
+pub fn admin_request(path: &str) -> Option<String> {
+    (admin_enabled()
+        && (path.starts_with("/v1/apps/") && path.ends_with(":scale")
+            || path.starts_with("/v1/machines/")
+                && [":label", ":cordon", ":uncordon"]
+                    .iter()
+                    .any(|suffix| path.ends_with(suffix))))
+    .then(|| (ADMIN_REQUESTS.fetch_add(1, Relaxed) + 1).to_string())
+}
+
+pub fn admin_active() -> bool {
+    admin_enabled() && ADMIN_REQUESTS.load(Relaxed) > 0
+}
+
+pub fn raft_trace_id() -> u64 {
+    static NEXT: AtomicU64 = AtomicU64::new(1_000_000);
+    NEXT.fetch_add(1, Relaxed)
+}
+
+pub fn admin_stage(stage: &str, detail: std::fmt::Arguments<'_>) {
+    if let Ok(id) = ADMIN_REQUEST.try_with(|id| *id) {
+        admin_record(id, stage, detail);
+    }
+}
+
+pub fn admin_record(id: u64, stage: &str, detail: std::fmt::Arguments<'_>) {
+    use std::io::Write;
+    static START: OnceLock<Instant> = OnceLock::new();
+    let us = START.get_or_init(Instant::now).elapsed().as_micros();
+    ADMIN_REQUESTS.fetch_max(1, Relaxed);
+    let wall_us = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH).unwrap_or_default().as_micros();
+    let line = format!("CPTRACE us={us} wall_us={wall_us} id={id} stage={stage} {detail}\n");
+    let _ = std::io::stderr().lock().write_all(line.as_bytes());
+}
+
 /// Count, total and maximum of one measured quantity (microseconds or units).
 pub struct Stat {
     n: AtomicU64,

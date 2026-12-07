@@ -223,8 +223,16 @@ async fn admin_auth(
     req: Request<Body>,
     next: Next,
 ) -> Response<Body> {
-    match authenticate(&ctx, req).await {
-        Ok(Ok(req)) => next.run(req).await,
+    let node = ctx.cluster.as_ref().map(|cluster| cluster.identity.machine);
+    crate::probe::admin_stage("admin_auth", format_args!("node={node:?}"));
+    let auth = authenticate(&ctx, req).await;
+    crate::probe::admin_stage("admin_auth_done", format_args!("node={node:?}"));
+    match auth {
+        Ok(Ok(req)) => {
+            let response = next.run(req).await;
+            crate::probe::admin_stage("handler_done", format_args!("node={node:?}"));
+            response
+        }
         Ok(Err(relayed)) => relayed,
         Err(e) => ApiError(e).into_response(),
     }
@@ -395,6 +403,7 @@ async fn relay_to_voter(
         .raft
         .as_ref()
         .ok_or_else(|| Error::unavailable("this machine runs no Raft instance"))?;
+    crate::probe::admin_stage("route_start", format_args!(""));
     let voters = relay.admin_relays(voter_addrs(ctx))?;
     let (parts, body) = req.into_parts();
     let body = http::read_body(body, http::ADMIN_BODY_LIMIT).await?;
@@ -423,6 +432,7 @@ async fn relay_to_voter(
             .path_and_query()
             .map(|p| p.as_str())
             .unwrap_or("/");
+        crate::probe::admin_stage("route_target", format_args!("target={addr}"));
         match forward_to(
             ctx,
             cluster,
@@ -485,6 +495,9 @@ async fn forward_to(
     if let Some(v) = headers.get("idempotency-key") {
         b = b.header("idempotency-key", v.clone());
     }
+    if let Some(v) = headers.get(crate::probe::ADMIN_PROBE_HEADER) {
+        b = b.header(crate::probe::ADMIN_PROBE_HEADER, v.clone());
+    }
     let req = b
         .body(http_body_util::Full::new(body))
         .map_err(|e| Error::invalid(format!("request: {e}")))?;
@@ -533,6 +546,12 @@ async fn relay_pooled(
     }
     if let Some(v) = headers.get("idempotency-key").and_then(|v| v.to_str().ok()) {
         hs.push(("idempotency-key", v));
+    }
+    if let Some(v) = headers
+        .get(crate::probe::ADMIN_PROBE_HEADER)
+        .and_then(|v| v.to_str().ok())
+    {
+        hs.push((crate::probe::ADMIN_PROBE_HEADER, v));
     }
     let write = *method != Method::GET && *method != Method::HEAD;
     let lost = |e: Error| {
@@ -659,6 +678,7 @@ async fn propose(
     command: Command,
     key: Option<IdempotencyKey>,
 ) -> crate::Result<Value> {
+    crate::probe::admin_stage("submit", format_args!("node={}", v.raft.me()));
     let outcome = v.raft.propose(command, key).await??;
     outcome_json(outcome)
 }

@@ -6,6 +6,7 @@ import os
 import ssl
 import sys
 from functools import partial
+from itertools import count
 
 from bench import pct
 
@@ -13,6 +14,7 @@ from bench import pct
 RATE = 20
 PORT = 7400
 TOKEN = os.environ.get("NCA_PERF_ADMIN")
+TRACE_IDS = count(1)
 APP = "/v1/apps/perf-probe"
 BLUEPRINT = "/v1/blueprint"
 STATUS = "/v1/status"
@@ -30,11 +32,12 @@ def spec(marker):
     }
 
 
-def request(host, method, route, body, port, token):
+def request(host, method, route, body, port, token, trace=None):
     payload = b"" if body is None else json.dumps(body, separators=(",", ":")).encode()
     header = (
         f"{method} {route} HTTP/1.1\r\nHost: {host}:{port}\r\n"
         + (f"Authorization: Bearer {token}\r\n" if token else "")
+        + (f"x-nca-admin-probe: {trace}\r\n" if trace is not None else "")
         + "Accept: application/json\r\n"
         f"Content-Type: application/json\r\nContent-Length: {len(payload)}\r\n\r\n"
     )
@@ -90,16 +93,20 @@ async def transfer(context, host, method, path, bodies, *, port=PORT, token=TOKE
             scheduled = start + index / RATE
             await asyncio.sleep(max(0, scheduled - loop.time()))
             sent_at = loop.time()
-            writer.write(request(host, method, path, body, port, token))
+            trace = next(TRACE_IDS) if token and method == "PUT" else None
+            writer.write(request(host, method, path, body, port, token, trace))
             await writer.drain()
-            queue.put_nowait((scheduled, sent_at))
+            queue.put_nowait((scheduled, sent_at, trace))
 
     async def read():
         rows = []
         for _ in bodies:
-            scheduled, sent_at = await queue.get()
+            scheduled, sent_at, trace = await queue.get()
             code, result = await response(reader)
-            rows.append((code, result, loop.time() - sent_at, sent_at - scheduled))
+            elapsed = loop.time() - sent_at
+            rows.append((code, result, elapsed, sent_at - scheduled))
+            if trace is not None:
+                print(f"PERF-008 trace id={trace} host={host} elapsed_us={elapsed * 1e6:.0f} status={code}")
         return rows
 
     try:

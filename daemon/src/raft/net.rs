@@ -16,6 +16,7 @@
 use super::sm::{Snapshot, SnapshotBytes};
 use super::{LeaderInfo, TypeConfig, changed_from};
 use bytes::Bytes;
+use openraft::entry::RaftEntry;
 use http_body_util::{BodyExt, Full, Limited};
 use hyper::client::conn::http1::SendRequest;
 use hyper::{HeaderMap, Method, Request, StatusCode};
@@ -27,6 +28,7 @@ use openraft::raft::{
     VoteResponse,
 };
 use openraft::type_config::alias::{LogIdOf, SnapshotMetaOf, VoteOf};
+use openraft::vote::{RaftLeaderId, RaftVote};
 use std::collections::HashMap;
 use std::future::Future;
 use std::net::SocketAddr;
@@ -436,7 +438,11 @@ impl Pool {
         leaders: &mut watch::Receiver<Option<LeaderInfo>>,
         body: Bytes,
     ) -> Result<Option<Bytes>, CallError> {
-        let headers = [(hyper::header::CONTENT_TYPE.as_str(), "application/json")];
+        let trace = crate::probe::ADMIN_REQUEST.try_with(u64::to_string).ok();
+        let mut headers = vec![(hyper::header::CONTENT_TYPE.as_str(), "application/json")];
+        if let Some(trace) = &trace {
+            headers.push((crate::probe::ADMIN_PROBE_HEADER, trace));
+        }
         let request = request_at(chosen.addr, Method::POST, PROPOSE_PATH, &headers, body)?;
         let gate = ForwardGate { chosen, leaders };
         match self
@@ -492,6 +498,7 @@ impl Pool {
         mut gate: Option<ForwardGate<'_>>,
     ) -> Result<WireReply, ExchangeError> {
         loop {
+            crate::probe::admin_stage("pool_acquire", format_args!("target={addr} path={path}"));
             let mut checkout = if let Some(gate) = &mut gate {
                 #[cfg(feature = "integration-faults")]
                 let _time = crate::probe::observe(&crate::probe::PROPOSAL_CHECKOUT);
@@ -504,6 +511,7 @@ impl Pool {
                 self.checkout(addr).await?
             };
 
+            crate::probe::admin_stage("pool_send", format_args!("target={addr} reused={}", checkout.reused));
             let mut sender;
             let awaiting = {
                 // Hyper queues synchronously in `try_send_request`. Keep the last watch
@@ -527,6 +535,7 @@ impl Pool {
                     }
                 };
                 let (parts, body) = response.into_parts();
+                crate::probe::admin_stage("pool_response", format_args!("target={addr} status={}", parts.status.as_u16()));
                 let bytes = Limited::new(body, MAX_ANSWER)
                     .collect()
                     .await
@@ -544,6 +553,7 @@ impl Pool {
             };
             match finished {
                 Ok(reply) => {
+                    crate::probe::admin_stage("pool_done", format_args!("target={addr}"));
                     self.put(addr, sender);
                     return Ok(reply);
                 }
@@ -815,7 +825,32 @@ impl RaftNetworkV2<TypeConfig> for Peer {
         option: RPCOption,
     ) -> Result<AppendResult<TypeConfig>, RPCError<TypeConfig>> {
         let t = std::time::Instant::now();
-        let sent = self.send(RpcRequest::Append(rpc), &option).await;
+        let sent = if crate::probe::admin_active()
+            && let Some((first, last)) = rpc.entries.first().zip(rpc.entries.last())
+        {
+            let id = crate::probe::raft_trace_id();
+            crate::probe::admin_record(
+                id,
+                "repl_begin",
+                format_args!(
+                    "from={} node={} term={} first={} last={}",
+                    self.network.me,
+                    self.target,
+                    rpc.vote.leader_id().term(),
+                    first.index(),
+                    last.index(),
+                ),
+            );
+            let sent = crate::probe::ADMIN_REQUEST
+                .scope(id, self.send(RpcRequest::Append(rpc), &option))
+                .await;
+            crate::probe::admin_record(
+                id, "repl_end", format_args!("received={}", sent.is_ok()),
+            );
+            sent
+        } else {
+            self.send(RpcRequest::Append(rpc), &option).await
+        };
         crate::probe::RPC_APPEND_OUT.since(t);
         if sent.is_err() {
             crate::probe::RPC_OUT_FAIL.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
