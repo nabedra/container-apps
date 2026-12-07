@@ -20,3 +20,12 @@
 - Live CLI: `nca secret delete livesec` on a secret in use exits 1; after `nca pod restart` the new container still reads the value. [Log](assets/EDGE-016/live-cli.log).
 - Negative control: a build without the reference check deletes the secret in use. [Log](assets/EDGE-016/negative-control-all.log).
 - Missing criteria: SDK `delete` methods and the CLI delete commands for resources other than secrets.
+
+## Final gap round (2026-12-07)
+
+- Verdict: PASS
+- Tested: `beta/launch-blockers` bbb164b (clone `bbt/gap-live`), debug build `cargo build --locked`. Host `uptime` at start: `19:13:00 up 1 day, 9:18, load average: 38.58, 15.62, 7.85`.
+- Driver: [edge016_live.py](../../helpers/edge_cases/EDGE-016/edge016_live.py), run once on live cluster A. App `web` (secret `apitoken` as env, pods `fe` and `be` running, `regpod` using registry `reg`, `cellpod` placed in cell `edge`, volume `data` mounted by `be`, route `r1`, `depends_on` fe to be) plus app `api` with connection `c-api-fe`; registry `reg` uses secret `regpw`.
+- Refusals, 2 rounds (pods running, then `fe` and `be` scaled to 0): every delete answers `conflict` naming the referrer, through the CLI (exit 1) and through the SDK (`ConflictError`): secret `apitoken` (names app and pods), secret `regpw` ("used by registry reg"), volume `web/data` (pod be), registry `reg` (pod regpod), cell `edge` (pod cellpod); pod `be` (depends_on of fe) and pod `fe` (route r1, connection c-api-fe) through the SDK (`app.pods.delete`; the CLI has no pod delete command). State (blueprint, events, secrets) and every machine's container ids are unchanged after each round.
+- Referrers first, then the referenced resources, alternating CLI and SDK: route (CLI), connection (SDK), pods fe, be (SDK), volume (CLI), pods regpod, cellpod (SDK), cell (SDK), registry (CLI), secret `regpw` (SDK), app `web` (CLI), secret `apitoken` (SDK): all 12 succeed. [Rows](assets/EDGE-016/final-gap-live.jsonl).
+- The simulated run, the live secret/restart check and the negative control are those of the earlier section (4978cd6).

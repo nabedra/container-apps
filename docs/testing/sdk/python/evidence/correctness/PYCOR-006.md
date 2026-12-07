@@ -23,3 +23,10 @@
 - Verdict: PARTIAL_PASS
 - Live plan route: 60-document corpus 0 disagreements; the 25 extra documents (including unknown field, never-occurring cron, unknown zone) 0 disagreements; 0 socket events during validate(). The five-defect document now raises one error listing all 5 paths (`apps[0].volumes[0].size`, `...readiness.interval`, `...jobs[0].timeout`, `...crons[0].job`, `apps[1].pods[0].resources.cpu`). [rows](assets/PYCOR-006/retest-live-compare.jsonl)
 - Missing: negative control (removing the duplicate-pod check from validate()).
+
+## Final gap round (2026-12-07)
+
+- Verdict: PASS
+- Tested: `beta/launch-blockers` bbb164b (clone `bbt/gap-live`), debug build `cargo build --locked`; SDK from `sdk/python/src`. Host `uptime` at start: `19:13:00 up 1 day, 9:18, load average: 38.58, 15.62, 7.85`.
+- Driver: [pycor006.py](../../helpers/correctness/PYCOR-006/pycor006.py) against the live plan route of cluster A, run once. 60-document corpus (20 valid, 40 one-defect) plus the 25 extra offline-checkable documents: `validate()` and `cluster.plan()` agree on all 85; 0 `socket.connect` or `getaddrinfo` events during the `validate()` calls; the five-defect document raises one error listing all 5 paths (`apps[0].volumes[0].size`, `apps[0].pods[0].readiness.interval`, `apps[0].jobs[0].timeout`, `apps[0].crons[0].job`, `apps[1].pods[0].resources.cpu`; the server names the 4 it can parse). [Rows](assets/PYCOR-006/final-gap-live-compare.jsonl).
+- Negative control (copy of the SDK in a separate discarded worktree, duplicate-pod-name check removed from `specs.py`, `for entries in (volumes, routes, jobs, crons)`): same driver, 1 disagreement of 85, `B duplicate pod name` (the SDK accepts, the server answers `duplicate pod "fe" in app "web"`). [Rows](assets/PYCOR-006/final-gap-negative-control.jsonl).

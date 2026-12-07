@@ -1,0 +1,22 @@
+{"step": "immediate_run", "run": {"id": "be1da329-e694-451b-b406-3c0171fe2563", "job": "sleeper", "state": "pending"}, "t": 4.44}
+{"step": "precondition", "states": {"be1da329-e694-451b-b406-3c0171fe2563": "running", "cron-f10c2c36fadefad3ba505fb8b1276914": "running"}, "containers": [["m1", "5c8ffbdc468b", "edel/slowcron.cron-f10c2c36fadefad3ba505fb8b1276914/1", "running"], ["m1", "ffb4d94503a2", "edel/sleeper.be1da329-e694-451b-b406-3c0171fe2563/1", "running"]], "t": 33.11}
+{"step": "delete", "rc": 0, "out": "{\n  \"revision\": 32,\n  \"type\": \"revision\"\n}\n", "err": "", "seconds": 0.133, "t": 33.24}
+{"step": "poll", "since_delete": 0.3, "containers": [["m1", "edel/slowcron.cron-f10c2c36fadefad3ba505fb8b1276914/1", "running"], ["m1", "edel/sleeper.be1da329-e694-451b-b406-3c0171fe2563/1", "running"]], "t": 33.54}
+{"step": "poll", "since_delete": 5.6, "containers": [["m1", "edel/slowcron.cron-f10c2c36fadefad3ba505fb8b1276914/1", "running"], ["m1", "edel/sleeper.be1da329-e694-451b-b406-3c0171fe2563/1", "running"]], "t": 38.81}
+{"step": "poll", "since_delete": 10.8, "containers": [["m1", "edel/slowcron.cron-f10c2c36fadefad3ba505fb8b1276914/1", "running"], ["m1", "edel/sleeper.be1da329-e694-451b-b406-3c0171fe2563/1", "running"]], "t": 44.03}
+{"step": "poll", "since_delete": 16.0, "containers": [["m1", "edel/slowcron.cron-f10c2c36fadefad3ba505fb8b1276914/1", "running"], ["m1", "edel/sleeper.be1da329-e694-451b-b406-3c0171fe2563/1", "running"]], "t": 49.26}
+{"step": "poll", "since_delete": 21.3, "containers": [["m1", "edel/slowcron.cron-f10c2c36fadefad3ba505fb8b1276914/1", "running"], ["m1", "edel/sleeper.be1da329-e694-451b-b406-3c0171fe2563/1", "running"]], "t": 54.52}
+{"step": "poll", "since_delete": 27.0, "containers": [["m1", "edel/slowcron.cron-f10c2c36fadefad3ba505fb8b1276914/1", "running"], ["m1", "edel/sleeper.be1da329-e694-451b-b406-3c0171fe2563/1", "running"]], "t": 60.23}
+{"step": "poll", "since_delete": 32.7, "containers": [["m1", "edel/slowcron.cron-f10c2c36fadefad3ba505fb8b1276914/1", "running"], ["m1", "edel/sleeper.be1da329-e694-451b-b406-3c0171fe2563/1", "running"]], "t": 65.97}
+{"step": "poll", "since_delete": 38.3, "containers": [["m1", "edel/slowcron.cron-f10c2c36fadefad3ba505fb8b1276914/1", "running"], ["m1", "edel/sleeper.be1da329-e694-451b-b406-3c0171fe2563/1", "running"]], "t": 71.52}
+{"step": "poll", "since_delete": 43.5, "containers": [["m1", "edel/slowcron.cron-f10c2c36fadefad3ba505fb8b1276914/1", "running"], ["m1", "edel/sleeper.be1da329-e694-451b-b406-3c0171fe2563/1", "running"]], "t": 76.74}
+{"step": "poll", "since_delete": 48.7, "containers": [["m1", "edel/slowcron.cron-f10c2c36fadefad3ba505fb8b1276914/1", "running"], ["m1", "edel/sleeper.be1da329-e694-451b-b406-3c0171fe2563/1", "running"]], "t": 81.99}
+{"step": "poll", "since_delete": 54.0, "containers": [["m1", "edel/slowcron.cron-f10c2c36fadefad3ba505fb8b1276914/1", "running"], ["m1", "edel/sleeper.be1da329-e694-451b-b406-3c0171fe2563/1", "running"]], "t": 87.24}
+{"step": "poll", "since_delete": 59.3, "containers": [["m1", "edel/slowcron.cron-f10c2c36fadefad3ba505fb8b1276914/1", "running"], ["m1", "edel/sleeper.be1da329-e694-451b-b406-3c0171fe2563/1", "running"]], "t": 92.56}
+{"step": "poll", "since_delete": 64.6, "containers": [], "t": 97.82}
+{"step": "containers_absent_after_s", "value": 64.58010842300428, "t": 97.82}
+{"step": "runs_after_delete", "code": 200, "body": {"items": [{"attempt": 1, "id": "be1da329-e694-451b-b406-3c0171fe2563", "job": "sleeper", "state": "cancelled"}, {"attempt": 1, "id": "cron-f10c2c36fadefad3ba505fb8b1276914", "job": "slowcron", "state": "cancelled"}], "next_page_token": null}, "t": 97.92}
+{"step": "job.cancelled_events", "count": 2, "events": [{"app": "edel", "attempt": 1, "final": true, "job": "sleeper", "run": "be1da329-e694-451b-b406-3c0171fe2563"}, {"app": "edel", "attempt": 1, "final": true, "job": "slowcron", "run": "cron-f10c2c36fadefad3ba505fb8b1276914"}], "t": 98.01}
+{"step": "job.started_during_window", "before_window": 2, "after_window": 2, "new": 0, "t": 288.19}
+{"step": "containers_at_end", "containers": [], "t": 288.47}
+{"step": "recreated_runs", "code": 200, "body": {"items": [], "next_page_token": null}, "t": 288.63}

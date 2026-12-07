@@ -68,6 +68,28 @@ for kind, (host, port, name) in REG.items():
          matches_new=(isinstance(body, dict) and body.get("digest") == want))
     code, body = api("POST", "/v1/images:resolve", {"image": f"{host}/app@{old}"}, raw=True)
     emit(step="resolve_pinned", kind=kind, code=code, body=body, expected=old)
+# SDK surface (final gap round): cluster.images.resolve against the same registries, tag moved again
+try:
+    import nabedra_container_apps as nca_sdk
+    sdk_cluster = nca_sdk.Cluster.connect(os.environ["NCA_ENDPOINTS"].split(","),
+                                          nca_sdk.Credentials.from_token(os.environ["NCA_TOKEN"], ca=os.environ["NCA_CA"]))
+    for rnd in ("tag-as-moved-once", "tag-moved-again"):
+        if rnd == "tag-moved-again":
+            for kind, (host, port, name) in REG.items():
+                sh("docker", "tag", "busybox:stable", f"127.0.0.1:{port}/app:v1")
+                sh("docker", "push", "-q", f"127.0.0.1:{port}/app:v1")
+        for kind, (host, port, name) in REG.items():
+            want = truth(port)
+            try:
+                got = sdk_cluster.images.resolve(f"{host}/app:v1")
+                emit(step="sdk_resolve", round=rnd, kind=kind, got=str(got), truth=want, ok=str(got).endswith(want))
+            except Exception as exc:  # noqa: BLE001
+                emit(step="sdk_resolve", round=rnd, kind=kind, error=f"{type(exc).__name__}: {exc}", truth=want, ok=False)
+    pinned = sdk_cluster.images.resolve(f"{REG['public'][0]}/app@{results['public'][2]}")
+    emit(step="sdk_resolve_pinned", got=str(pinned), expected=results["public"][2], ok=str(pinned).endswith(results["public"][2]))
+    sdk_cluster.disconnect()
+except Exception as exc:  # noqa: BLE001
+    emit(step="sdk_resolve_failed", error=f"{type(exc).__name__}: {exc}")
 # unauthenticated control: private registry record absent
 api("PUT", "/v1/blueprint?prune=true", {"registries": []}, raw=True)
 code, body = api("POST", "/v1/images:resolve", {"image": f"{REG['private'][0]}/app:v1"}, raw=True)

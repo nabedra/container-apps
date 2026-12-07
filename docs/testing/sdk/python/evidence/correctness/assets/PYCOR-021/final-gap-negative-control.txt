@@ -1,0 +1,12 @@
+Traceback (most recent call last):
+  File "/home/dev/wt/bbt-gap-live/docs/testing/sdk/python/helpers/laptop/conformance.py", line 905, in <module>
+    main()
+    ~~~~^^
+  File "/home/dev/wt/bbt-gap-live/docs/testing/sdk/python/helpers/laptop/conformance.py", line 901, in main
+    cases[sys.argv[2]]()
+    ~~~~~~~~~~~~~~~~~~^^
+  File "/home/dev/wt/bbt-gap-live/docs/testing/sdk/python/helpers/laptop/conformance.py", line 256, in job_handle_case
+    assert run.id == "r-42"
+           ^^^^^^^^^^^^^^^^
+AssertionError
+exit=1

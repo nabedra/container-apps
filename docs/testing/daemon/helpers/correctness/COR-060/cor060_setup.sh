@@ -39,7 +39,7 @@ docker run -d --name $P-regA --network $NET --ip $SUB.21 -p 127.0.0.1:5611:5000 
 docker run -d --name $P-regB --network $NET --ip $SUB.22 -p 127.0.0.1:5612:5000 registry:2.8.3 >/dev/null
 docker run -d --name $P-regfront --network $NET --ip $SUB.23 -v "$W:/c:ro" caddy:2.10.2 caddy run --config /c/Caddyfile >/dev/null
 sleep 4
-for m in m1 m2 m3; do
+for m in ${MACHS:-m1 m2 m3}; do
   for port in 5101 5102; do
     docker exec $P-$m mkdir -p /etc/docker/certs.d/$SUB.23:$port
     docker cp ca.pem $P-$m:/etc/docker/certs.d/$SUB.23:$port/ca.crt

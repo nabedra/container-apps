@@ -1,0 +1,3 @@
+case job-id-wire exit=0
+case jobs exit=0
+case cron-history exit=0
