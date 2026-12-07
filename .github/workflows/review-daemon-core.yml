@@ -7,6 +7,51 @@ permissions:
   contents: read
 
 jobs:
+  native-install:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [fixed, no-enable]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install pinned Rust
+        run: |
+          channel=$(sed -n 's/^channel *= *"\(.*\)"/\1/p' rust-toolchain.toml)
+          rustup toolchain install "$channel" --profile minimal
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: daemon
+      - name: Inject installer control
+        if: matrix.variant == 'no-enable'
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          file = Path("daemon/src/install.rs")
+          text = file.read_text()
+          enable = '    systemctl(&["enable", UNIT_NAME])?;\n'
+          assert text.count(enable) == 1
+          file.write_text(text.replace(enable, ''))
+          PY
+      - name: Build nca for the hosted native fixture
+        working-directory: daemon
+        run: cargo build --locked
+      - name: Verify install, singleton and socket behavior
+        env:
+          VARIANT: ${{ matrix.variant }}
+        run: |
+          set -o pipefail
+          export NCA_BIN="$GITHUB_WORKSPACE/daemon/target/debug/nca"
+          bash scripts/testing/daemon_core_live.sh "$VARIANT" 2>&1 | tee "$RUNNER_TEMP/daemon-core-native.log"
+      - name: Upload native fixture output
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: daemon-core-native-${{ matrix.variant }}
+          path: ${{ runner.temp }}/daemon-core-native.log
+          if-no-files-found: warn
+
   format:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -46,7 +91,7 @@ jobs:
         run: |
           set -o pipefail
           cargo test --locked --features integration-faults --no-fail-fast \
-            --test review_admin_boundaries --test review_event_ranges \
+            --test review_admin_boundaries --test review_core_contracts --test review_event_ranges \
             --test review_manual_scale --test review_member_relays --test review_pagination \
             -- --nocapture --test-threads=1 2>&1 | tee "$RUNNER_TEMP/daemon-core-boundaries.log"
       - name: Confirm the boundary regressions on their original handlers
