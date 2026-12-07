@@ -13,6 +13,17 @@ pub(super) fn active(c: &Connection) -> Result<bool> {
     }
 }
 
+pub(super) fn activate(ctx: &Ctx<'_>, membership_idx: LogIndex) -> Response {
+    if active(ctx.c)? {
+        return Ok(Outcome::Ignored);
+    }
+    if ctx.membership_idx != Some(membership_idx) {
+        return Err(Error::conflict("Raft membership changed before activation"));
+    }
+    db::meta_set(ctx.c, "cell_drain", 1)?;
+    Ok(Outcome::Done)
+}
+
 pub(super) fn draining(c: &Connection, cell: Option<&str>) -> Result<bool> {
     let Some(cell) = cell else {
         return Ok(false);

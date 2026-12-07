@@ -41,13 +41,12 @@ async fn cell_drain_fences_legacy_members_and_survives_snapshot_restore() {
     }
     let stored: i64 = database.query_row("SELECT COUNT(*) FROM cell_drain", [], |row| row.get(0)).unwrap();
     assert_eq!(stored, 0);
-    fixture_legacy_cell_peer(None);
-
     let raft = cluster.nodes[leader].cluster().raft.as_ref().unwrap();
     let new_config = raft.membership_index().unwrap();
     let stale = raft.propose(Command::DrainCell { name: "service".into(), membership_idx: new_config + 1 }, None)
         .await.unwrap_err();
     assert_eq!(stale.code, ErrorCode::Conflict);
+    fixture_legacy_cell_peer(None);
     admin.post("/v1/cells/service:drain", json!({})).await.unwrap();
     admin.post("/v1/cells/service:drain", json!({})).await.unwrap();
     for id in [first, second] {

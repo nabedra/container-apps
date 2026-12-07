@@ -382,11 +382,16 @@ impl RaftHandle {
                 net::SCOPED_ROLE_HEADER,
                 net::SCOPED_ROLE_VERSION,
             )),
-            Command::DrainCell { membership_idx, .. } if !self.cell_drain_active() => Some((
-                *membership_idx,
-                net::CELL_DRAIN_HEADER,
-                net::CELL_DRAIN_VERSION,
-            )),
+            Command::DrainCell { membership_idx, .. }
+            | Command::ActivateCellLifecycle { membership_idx }
+                if !self.cell_drain_active() =>
+            {
+                Some((
+                    *membership_idx,
+                    net::CELL_DRAIN_HEADER,
+                    net::CELL_DRAIN_VERSION,
+                ))
+            }
             Command::ActivateCronReplay { membership_idx } if !self.cron_replay_active() => Some((
                 *membership_idx,
                 net::CRON_REPLAY_HEADER,
@@ -1311,7 +1316,7 @@ impl RaftHandle {
     ) -> Result<ForwardAnswer> {
         for command in proposal_commands(&entry_command)? {
             match command {
-                Command::ActivateLifecycleEvents { .. } => {
+                Command::ActivateLifecycleEvents { .. } | Command::ActivateCellLifecycle { .. } => {
                     return Err(Error::forbidden(
                         "lifecycle activation is internal to the leader",
                     ));
@@ -1385,6 +1390,7 @@ fn proposal_commands(command: &Command) -> Result<&[Command]> {
             Command::Batch { .. } => return Err(Error::invalid("a batch cannot contain a batch")),
             Command::ActivateCronReplay { .. }
             | Command::ActivateMachineSuspicion { .. }
+            | Command::ActivateCellLifecycle { .. }
             | Command::ScalePodBounded { .. }
             | Command::WebhookProtocol {
                 action: WebhookCommand::Activate { .. },

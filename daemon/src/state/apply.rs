@@ -124,7 +124,13 @@ fn dispatch(ctx: &Ctx<'_>, command: &Command) -> Response {
         Command::ActivateMachineSuspicion { membership_idx } => {
             super::suspicion::activate(ctx, *membership_idx)
         }
-        Command::DrainCell { name, membership_idx } => super::cells::drain(ctx, name, *membership_idx),
+        Command::ActivateCellLifecycle { membership_idx } => {
+            super::cells::activate(ctx, *membership_idx)
+        }
+        Command::DrainCell {
+            name,
+            membership_idx,
+        } => super::cells::drain(ctx, name, *membership_idx),
         Command::ObserveMachineSuspicion {
             machine,
             incarnation,
@@ -246,6 +252,14 @@ fn dispatch(ctx: &Ctx<'_>, command: &Command) -> Response {
         Command::PutSecret { name, ciphertext } => blueprint::put_secret(ctx, name, ciphertext),
         Command::DeleteSecret { name } => blueprint::delete_secret(ctx, name),
         Command::AppendEvent { event_type, data } => {
+            if matches!(
+                event_type.as_str(),
+                event_type::CELL_DEGRADED | event_type::CELL_RECOVERED | event_type::CELL_DRAINED
+            ) {
+                return Err(Error::forbidden(
+                    "cell events require a committed cell transition",
+                ));
+            }
             if event_type == event_type::MACHINE_SUSPECTED {
                 return Err(Error::forbidden(
                     "suspicion events require a membership observation",
@@ -324,6 +338,7 @@ fn batch(ctx: &Ctx<'_>, commands: &[Command]) -> Response {
                 | Command::ActivateLifecycleEvents { .. }
                 | Command::ActivateMachineSuspicion { .. }
                 | Command::DrainCell { .. }
+                | Command::ActivateCellLifecycle { .. }
                 | Command::WebhookProtocol {
                     action: WebhookCommand::Activate { .. }
                 }

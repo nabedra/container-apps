@@ -51,6 +51,7 @@ on:
           - review-daemon-contracts
           - review-event-deliveries
           - review-suspicion-authority
+          - review-cell-events
           - review-sdk
           - review-sdk-wire
           - review-sdk-distribution
@@ -396,6 +397,10 @@ jobs:
   review-suspicion-authority:
     if: inputs.suite == 'review-suspicion-authority'
     uses: ./.github/workflows/review-suspicion-authority.yml
+
+  review-cell-events:
+    if: inputs.suite == 'review-cell-events'
+    uses: ./.github/workflows/review-cell-events.yml
 
   review-sdk:
     if: inputs.suite == 'review-sdk'

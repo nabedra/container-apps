@@ -666,6 +666,7 @@ fn delete_released(ctx: &Ctx<'_>, a: &AllocationRecord) -> Result<()> {
             "instance": a.instance.to_string(), "machine": a.machine.to_string(), "generation": a.generation
         }),
     )?;
+    super::cell_events::allocation_removed(ctx, a.machine)?;
     Ok(())
 }
 

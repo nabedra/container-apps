@@ -15,6 +15,7 @@ mod alloc;
 mod apply;
 mod blueprint;
 pub mod capacity;
+pub(crate) mod cell_events;
 mod cells;
 mod db;
 mod jobs;

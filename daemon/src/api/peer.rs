@@ -407,6 +407,11 @@ pub fn fixture_legacy_cell_peer(addr: Option<std::net::SocketAddr>) {
 }
 
 #[cfg(feature = "integration-faults")]
+pub(crate) fn fixture_cell_activation_deferred() -> bool {
+    LEGACY_CELL_PEER.lock().unwrap().is_some()
+}
+
+#[cfg(feature = "integration-faults")]
 pub fn fixture_legacy_scale_peer(addr: Option<std::net::SocketAddr>) {
     *LEGACY_SCALE_PEER.lock().unwrap() = addr;
 }

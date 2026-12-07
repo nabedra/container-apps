@@ -131,10 +131,11 @@ pub(crate) fn register(
         ],
     )?;
     if first {
-        ctx.event(
-            event_type::MACHINE_JOINED,
-            serde_json::json!({ "machine": id.to_string(), "hostname": info.hostname }),
-        )?;
+        let data = serde_json::json!({ "machine": id.to_string(), "hostname": info.hostname });
+        ctx.event(event_type::MACHINE_JOINED, data.clone())?;
+        if super::cells::active(ctx.c)? {
+            ctx.event(event_type::MACHINE_READY, data)?;
+        }
     }
     // Rule "Capacity requests": the join that spends a request's token fulfils it.
     if let Some(t) = token_used {
@@ -155,6 +156,7 @@ pub(crate) fn set_state(
         return Err(Error::not_found(format!("machine {id}")));
     };
     let before = m.clone();
+    let lifecycle = super::cells::active(ctx.c)?;
     let data = serde_json::json!({ "machine": id.to_string(), "hostname": m.info.hostname });
     if let Some(s) = state {
         if m.state == OperationalState::Leaving && s != OperationalState::Leaving {
@@ -171,7 +173,7 @@ pub(crate) fn set_state(
         m.state = s;
     }
     if let Some(r) = reachable {
-        if r != m.reachable {
+        if r != m.reachable && (!lifecycle || (!r && before.joined)) {
             ctx.event(
                 if r {
                     event_type::MACHINE_READY
@@ -189,6 +191,9 @@ pub(crate) fn set_state(
         }
         if j && !m.joined {
             ctx.event(event_type::MACHINE_JOINED, data.clone())?;
+            if lifecycle {
+                ctx.event(event_type::MACHINE_READY, data.clone())?;
+            }
         }
         m.joined = m.joined || j;
     }
@@ -203,6 +208,7 @@ pub(crate) fn set_state(
         return Ok(Outcome::Ignored);
     }
     db::update_machine(ctx.c, &m, ctx.idx)?;
+    super::cell_events::reachability(ctx, &before, Some(&m))?;
     Ok(Outcome::Done)
 }
 
@@ -269,6 +275,10 @@ pub(crate) fn remove(ctx: &Ctx<'_>, id: MachineId, force: bool) -> Response {
         event_type::MACHINE_LEFT,
         serde_json::json!({ "machine": id.to_string(), "hostname": m.info.hostname, "force": force }),
     )?;
+    super::cell_events::reachability(ctx, &m, None)?;
+    if let Some(cell) = m.info.cell.as_deref() {
+        super::cells::complete(ctx, cell)?;
+    }
     Ok(Outcome::Done)
 }
 

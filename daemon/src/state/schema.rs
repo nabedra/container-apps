@@ -37,6 +37,8 @@ CREATE TABLE IF NOT EXISTS allocation (instance TEXT NOT NULL, machine TEXT NOT 
                          allocated_at INTEGER NOT NULL,                                -- (A16) names the allocation
                          PRIMARY KEY (instance, generation));
 CREATE INDEX IF NOT EXISTS allocation_by_machine ON allocation (machine, changed_at);
+CREATE INDEX IF NOT EXISTS machine_by_cell
+    ON machine (json_extract(info, '$.cell'), joined, reachable);
 CREATE TABLE IF NOT EXISTS job_run    (id TEXT, attempt INTEGER, state TEXT NOT NULL, PRIMARY KEY (id, attempt));
 CREATE TABLE IF NOT EXISTS cron_occurrence (cron TEXT, scheduled_at INTEGER, job_run TEXT,      -- job_run NULL: skipped
                          PRIMARY KEY (cron, scheduled_at));

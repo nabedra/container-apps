@@ -679,6 +679,7 @@ pub(crate) fn record_attempt(
         )?;
     }
     if terminal(state) {
+        let allocation = db::get_alloc(ctx.c, &instance, u64::from(attempt))?;
         db::delete_alloc(ctx.c, &instance, u64::from(attempt))?;
         let retries = job_spec.as_ref().map(|j| j.retries).unwrap_or(0);
         let last_try = u64::from(attempt) > u64::from(retries) || job_spec.is_none();
@@ -696,6 +697,9 @@ pub(crate) fn record_attempt(
             _ => event_type::JOB_FAILED,
         };
         ctx.event(t, data)?;
+        if let Some(allocation) = allocation {
+            super::cell_events::allocation_removed(ctx, allocation.machine)?;
+        }
     }
     Ok(Outcome::Done)
 }
