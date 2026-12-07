@@ -26,7 +26,7 @@ record() {
         "$((elapsed / 1000000))" "$((elapsed % 1000000))" | tee -a "$results"
 }
 until_ready() {
-    local ends=$((SECONDS + 30))
+    local ends=$((SECONDS + ${PERF_BOOTSTRAP_WAIT:-30}))
     until "$@"; do
         ((SECONDS < ends)) || return 1
         sleep .1
@@ -73,18 +73,31 @@ for ((run=0; run<=7; run++)); do
     teardown
 done
 
+if [[ ${PERF_COMPARE_KUBE_BOOTSTRAP:-0} == 1 ]]; then
+    source "$HERE/perf_kube_bootstrap.sh"
+    collect_kube_bootstrap
+fi
+
 python3 - "$results" <<'PY'
 import csv, statistics, sys
 with open(sys.argv[1]) as file:
     rows = list(csv.DictReader(file, delimiter="\t"))
 passed = True
 for step, median_cap, max_cap in (("init", 3, 5), ("join-m2", 5, 10), ("join-m3", 5, 10)):
-    samples = [float(r["seconds"]) for r in rows if r["step"] == step]
+    samples = [float(r["seconds"]) for r in rows if r["product"] == "nca" and r["step"] == step]
     assert len(samples) == 7
     minimum, median, maximum = min(samples), statistics.median(samples), max(samples)
     verdict = median <= median_cap and maximum <= max_cap
     passed &= verdict
     print(f"PERF-004 product=nca step={step} n={len(samples)} min_s={minimum:.6f} "
           f"median_s={median:.6f} max_s={maximum:.6f} absolute_pass={verdict}")
+    other = [float(r["seconds"]) for r in rows if r["product"] == "k3s" and r["step"] == step]
+    if other:
+        assert len(other) == 7
+        k3s_median = statistics.median(other)
+        ratio = median / k3s_median
+        passed &= ratio <= .5
+        print(f"PERF-004 product=k3s step={step} n=7 min_s={min(other):.6f} "
+              f"median_s={k3s_median:.6f} max_s={max(other):.6f} nca_ratio={ratio:.5f} pass={ratio <= .5}")
 sys.exit(not passed)
 PY

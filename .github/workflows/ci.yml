@@ -37,6 +37,7 @@ on:
           - review-daemon-perf-network-compare
           - review-daemon-perf-sdk-apply
           - review-daemon-perf-kube-resources
+          - review-daemon-perf-kube-bootstrap
           - review-daemon-perf-swarm-membership
           - review-daemon-perf-backup
           - review-daemon-perf-failover
@@ -313,6 +314,12 @@ jobs:
     uses: ./.github/workflows/review-daemon-perf-ops.yml
     with:
       wave: kube-resources
+
+  review-daemon-perf-kube-bootstrap:
+    if: inputs.suite == 'review-daemon-perf-kube-bootstrap'
+    uses: ./.github/workflows/review-daemon-perf-ops.yml
+    with:
+      wave: kube-bootstrap
 
   review-daemon-perf-swarm-membership:
     if: inputs.suite == 'review-daemon-perf-swarm-membership'
