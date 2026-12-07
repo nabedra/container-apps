@@ -296,8 +296,9 @@ DelayedLegacyResponse ==
         RespondToPage(node, 0) = "invalid"
 StaleVoterFenced ==
     /\ epoch = 1 /\ group = 1
-    /\ \E node \in (Nodes \ {Learner}) \cap isolated :
-        applied[node].epoch = 0 /\ ServingEpoch(node) = -1
+    /\ \E node \in (Nodes \ {Learner}) \cap isolated \cap capable \cap admitted :
+        /\ applied[node].group = group /\ applied[node].epoch = 0
+        /\ RespondToPage(node, 0) = "unavailable"
 RollbackAdmissionDenied ==
     /\ epoch > 0 /\ faults.restart > 0 /\ Nodes \ admitted # {}
 MembershipAndIncarnationChanged ==
