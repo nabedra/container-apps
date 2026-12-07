@@ -11,7 +11,9 @@ from __future__ import annotations
 import json
 import math
 from dataclasses import dataclass, field
-from typing import Any, Callable, Dict, Iterable, List, Optional, Set, Tuple, TypeVar, Union
+from functools import wraps
+from inspect import signature
+from typing import Any, Callable, Dict, Iterable, List, Optional, ParamSpec, Set, Tuple, TypeVar, Union
 
 from .credentials import Credentials, Secret
 from .errors import ValidationError
@@ -45,7 +47,23 @@ __all__ = [
 ]
 
 T = TypeVar("T")
+P = ParamSpec("P")
 Command = Union[str, List[str], None]
+
+
+def _validate_decoded_spec(read: Callable[P, T]) -> Callable[P, T]:
+    @wraps(read)
+    def decode(*args: P.args, **kwargs: P.kwargs) -> T:
+        try:
+            return read(*args, **kwargs)
+        except TypeError:
+            # Keep Python's ordinary error for an invalid invocation signature.
+            signature(read).bind(*args, **kwargs)
+        except (AttributeError, KeyError, ValueError, OverflowError):
+            pass
+        raise ValidationError(f"invalid data for {read.__qualname__}") from None
+
+    return decode
 
 
 def _list(v: Any, f: Callable[[Any], T]) -> List[T]:
@@ -92,7 +110,7 @@ def _check_unit(value: Any, parse: Callable[[Any], object], field_name: str, *, 
         return
     try:
         parse(value)
-    except (ValueError, TypeError, OverflowError):
+    except ValidationError:
         raise ValidationError(f"invalid {field_name} unit") from None
 
 
@@ -112,6 +130,7 @@ class MachineSelector:
         return {"labels": dict(self.labels), "architecture": self.architecture}
 
     @classmethod
+    @_validate_decoded_spec
     def from_dict(cls, d: Dict[str, Any]) -> "MachineSelector":
         return cls(labels=_strmap(d.get("labels")), architecture=d.get("architecture"))
 
@@ -134,6 +153,7 @@ class Placement:
         }
 
     @classmethod
+    @_validate_decoded_spec
     def from_dict(cls, d: Dict[str, Any]) -> "Placement":
         return cls(
             isolation=d.get("isolation", "shared"),
@@ -160,6 +180,7 @@ class Capacity:
         return {"cpu": _cpu(self.cpu), "memory": self.memory, "gpu": int(self.gpu), "disk": self.disk}
 
     @classmethod
+    @_validate_decoded_spec
     def from_dict(cls, d: Dict[str, Any]) -> "Capacity":
         return cls(cpu=d.get("cpu"), memory=d.get("memory"), gpu=int(d.get("gpu") or 0), disk=d.get("disk"))
 
@@ -191,6 +212,7 @@ class Resources:
         }
 
     @classmethod
+    @_validate_decoded_spec
     def from_dict(cls, d: Dict[str, Any]) -> "Resources":
         return cls(
             cpu=d.get("cpu"),
@@ -248,6 +270,7 @@ class HealthCheck:
         return d
 
     @classmethod
+    @_validate_decoded_spec
     def from_dict(cls, d: Dict[str, Any]) -> "HealthCheck":
         return cls(
             type=str(d.get("type", "")),
@@ -287,6 +310,7 @@ class Lifecycle:
         }
 
     @classmethod
+    @_validate_decoded_spec
     def from_dict(cls, d: Dict[str, Any]) -> "Lifecycle":
         f = lambda v: _list(v, str)  # noqa: E731
         return cls(
@@ -329,6 +353,7 @@ class Metric:
         return d
 
     @classmethod
+    @_validate_decoded_spec
     def from_dict(cls, d: Dict[str, Any]) -> "Metric":
         return cls(type=str(d.get("type", "")), target=float(d.get("target", 0.0)), name=d.get("name"))
 
@@ -357,6 +382,7 @@ class Autoscaling:
         return d
 
     @classmethod
+    @_validate_decoded_spec
     def from_dict(cls, d: Dict[str, Any]) -> "Autoscaling":
         return cls(
             min_replicas=int(d.get("min_replicas", 1)),
@@ -395,6 +421,7 @@ class StorageDriver:
         return d
 
     @classmethod
+    @_validate_decoded_spec
     def from_dict(cls, d: Dict[str, Any]) -> "StorageDriver":
         rest = {k: v for k, v in d.items() if k != "name"}
         return cls(str(d.get("name", "local")), **rest)
@@ -422,6 +449,7 @@ class Volume:
         return d
 
     @classmethod
+    @_validate_decoded_spec
     def from_dict(cls, d: Dict[str, Any]) -> "Volume":
         return cls(
             name=str(d.get("name", "")),
@@ -444,6 +472,7 @@ class Mount:
         return {"volume": _name_of(self.volume), "path": self.path, "read_only": bool(self.read_only)}
 
     @classmethod
+    @_validate_decoded_spec
     def from_dict(cls, d: Dict[str, Any]) -> "Mount":
         return cls(volume=str(d.get("volume", "")), path=str(d.get("path", "")),
                    read_only=bool(d.get("read_only", False)))
@@ -522,6 +551,7 @@ class Registry:
         return {"name": self.name, "url": self.url, "auth": None if self.auth is None else self.auth.to_dict()}
 
     @classmethod
+    @_validate_decoded_spec
     def from_dict(cls, d: Dict[str, Any]) -> "Registry":
         return cls(name=str(d.get("name", "")), url=str(d.get("url", "")),
                    auth=_opt(d.get("auth"), Credentials.from_dict))
@@ -554,6 +584,7 @@ class Connection:
         return d
 
     @classmethod
+    @_validate_decoded_spec
     def from_dict(cls, d: Dict[str, Any]) -> "Connection":
         return cls(source=str(d.get("source", "")), target=str(d.get("target", "")),
                    ports=_list(d.get("ports"), int), protocol=d.get("protocol", "tcp"),
@@ -579,6 +610,7 @@ class Route:
         return d
 
     @classmethod
+    @_validate_decoded_spec
     def from_dict(cls, d: Dict[str, Any]) -> "Route":
         return cls(name=str(d.get("name", "")), domain=str(d.get("domain", "")),
                    target=str(d.get("target", "")), https=d.get("https", True), path=d.get("path", "/"),
@@ -618,6 +650,7 @@ class Job:
         return d
 
     @classmethod
+    @_validate_decoded_spec
     def from_dict(cls, d: Dict[str, Any]) -> "Job":
         return cls(
             name=str(d.get("name", "")),
@@ -653,6 +686,7 @@ class Cron:
         return d
 
     @classmethod
+    @_validate_decoded_spec
     def from_dict(cls, d: Dict[str, Any]) -> "Cron":
         return cls(name=str(d.get("name", "")), schedule=str(d.get("schedule", "")), job=str(d.get("job", "")),
                    timezone=d.get("timezone", "UTC"), concurrency=d.get("concurrency", "allow"), app=d.get("app"))
@@ -705,6 +739,7 @@ class Pod:
         return d
 
     @classmethod
+    @_validate_decoded_spec
     def from_dict(cls, d: Dict[str, Any]) -> "Pod":
         return cls(
             name=str(d.get("name", "")),
@@ -763,6 +798,7 @@ class App:
         return d
 
     @classmethod
+    @_validate_decoded_spec
     def from_dict(cls, d: Dict[str, Any]) -> "App":
         secrets: Dict[str, Union[str, Secret]] = {k: v for k, v in _strmap(d.get("secrets")).items()}
         return cls(
@@ -795,6 +831,7 @@ class Cell:
         return {"name": self.name, "labels": dict(self.labels)}
 
     @classmethod
+    @_validate_decoded_spec
     def from_dict(cls, d: Dict[str, Any]) -> "Cell":
         return cls(name=str(d.get("name", "")), labels=_strmap(d.get("labels")))
 
@@ -820,6 +857,7 @@ class Webhook:
         }
 
     @classmethod
+    @_validate_decoded_spec
     def from_dict(cls, d: Dict[str, Any]) -> "Webhook":
         return cls(name=str(d.get("name", "")), url=str(d.get("url", "")), events=_list(d.get("events"), str),
                    secret=_opt(d.get("secret"), Secret.from_dict), scope=d.get("scope", "cluster"))
@@ -853,6 +891,7 @@ class MachineAutoscaling:
         return d
 
     @classmethod
+    @_validate_decoded_spec
     def from_dict(cls, d: Dict[str, Any]) -> "MachineAutoscaling":
         return cls(
             name=str(d.get("name", "")),
@@ -877,6 +916,7 @@ class Role:
         return {"name": self.name, "permissions": [str(p) for p in self.permissions]}
 
     @classmethod
+    @_validate_decoded_spec
     def from_dict(cls, d: Dict[str, Any]) -> "Role":
         return cls(name=str(d.get("name", "")), permissions=_list(d.get("permissions"), str))
 
@@ -928,6 +968,7 @@ class Blueprint:
         return {name: [x.to_dict() for x in getattr(self, name)] for name, _ in _BP_FIELDS}
 
     @classmethod
+    @_validate_decoded_spec
     def from_dict(cls, data: Dict[str, Any]) -> "Blueprint":
         if not isinstance(data, dict):
             raise ValidationError("a blueprint is a JSON object")
@@ -1062,7 +1103,7 @@ class _Validator:
             return
         try:
             parse_duration(v)
-        except (ValueError, OverflowError):
+        except ValidationError:
             self.err(where, f"bad duration {v!r}")
 
     def size(self, where: str, v: Any) -> None:
@@ -1070,7 +1111,7 @@ class _Validator:
             return
         try:
             parse_size(v)
-        except (ValueError, OverflowError):
+        except ValidationError:
             self.err(where, f"bad size {v!r}")
 
     def cpu(self, where: str, v: Any) -> None:

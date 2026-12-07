@@ -85,7 +85,7 @@ def _timeout_s(timeout: Union[None, str, int, float]) -> Optional[float]:
         return None
     try:
         return parse_duration(timeout)
-    except ValueError:
+    except ValidationError:
         raise ValidationError(f"bad timeout {timeout!r}") from None
 
 

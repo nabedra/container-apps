@@ -1268,6 +1268,83 @@ class ProtocolReview(unittest.TestCase):
                 self.assertEqual(cluster.status().id, STATUS["id"])
             emit("PYSEC-001", trusted_requests=len(requests), wrong_host_requests=0, untrusted_requests=0)
 
+    def test_PYSEC_001_three_endpoint_tls_policy_on_connect_failover_and_watch(self):
+        def watch_script(request):
+            if urlsplit(request.path).path == "/v1/events":
+                previous = parse_qs(urlsplit(request.path).query).get("cursor", ["20"])[0]
+                seq = int(previous) + 1
+                return Reply(body=f'{{"seq":{seq},"type":"app.started"}}\n'.encode(), close=True)
+            reply = bootstrap(request)
+            return Reply(reply.status, reply.body, close=True)
+
+        with tempfile.TemporaryDirectory() as work, socket.socket() as vacant:
+            vacant.bind(("127.0.0.1", 0))
+            refused = f"127.0.0.1:{vacant.getsockname()[1]}"
+            work = Path(work)
+            other = certificates(work / "other-ca")
+            cases = {
+                "other_ca": other,
+                "self_signed": certificates(work / "self-signed", self_signed=True),
+                "expired": certificates(work / "expired", issuer=self.cert[0], expired=True),
+                "wrong_ip": certificates(work / "wrong-ip", issuer=self.cert[0], san="IP:127.0.0.2"),
+                "right_ip": self.cert,
+            }
+            custom_ca = self.cert[0].read_text(encoding="ascii")
+            policies = {
+                "default": ({}, ssl._create_default_https_context),
+                "override": ({"PYTHONHTTPSVERIFY": "0", "SSL_CERT_FILE": str(other[0])},
+                             ssl._create_unverified_context),
+            }
+            for policy, (environment, global_context) in policies.items():
+                with patch.dict(os.environ, environment), patch.object(ssl, "_create_default_https_context",
+                                                                        global_context):
+                    creds = nca.Credentials.from_token("synthetic-fixture-token", ca=custom_ca)
+                    for label, cert in cases.items():
+                        allowed = label == "right_ip"
+                        with self.subTest(policy=policy, certificate=label):
+                            dropped = False
+                            with endpoint(cert, watch_script) as (candidate, requests):
+                                if allowed:
+                                    with nca.Cluster.connect([refused, candidate, refused], creds) as cluster:
+                                        self.assertEqual(cluster.status().id, STATUS["id"])
+                                else:
+                                    with self.assertRaises(nca.TransportError):
+                                        nca.Cluster.connect([refused, candidate, refused], creds)
+                                    self.assertEqual(requests, [])
+                                    if label == "other_ca" and policy == "override":
+                                        system = nca.Credentials.from_token("synthetic-fixture-token")
+                                        with nca.Cluster.connect(candidate, system) as client:
+                                            self.assertEqual(client.status().id, STATUS["id"])
+                                        requests.clear()
+
+                                def first(request):
+                                    if dropped:
+                                        return None
+                                    return watch_script(request)
+
+                                with endpoint(self.cert, first) as (initial, _):
+                                    with nca.Cluster.connect([initial, candidate, refused], creds) as cluster:
+                                        with cluster.watch(cursor=20) as watch:
+                                            self.assertEqual(next(watch).cursor, 21)
+                                            dropped = True
+                                            if allowed:
+                                                self.assertEqual(cluster.status().id, STATUS["id"])
+                                                self.assertEqual(next(watch).cursor, 22)
+                                                self.assertTrue(any("cursor=21" in r.path for r in requests))
+                                                self.assertTrue(all(r.headers.get("Authorization") ==
+                                                                    "Bearer synthetic-fixture-token"
+                                                                    for r in requests))
+                                            else:
+                                                with self.assertRaises(nca.TransportError):
+                                                    cluster.status()
+                                                # Only accelerate backoff; the TLS handshakes remain real.
+                                                with patch("nabedra_container_apps.handles.time.sleep"):
+                                                    with self.assertRaises(nca.TransportError):
+                                                        next(watch)
+                                                self.assertEqual(requests, [])
+                                emit("PYSEC-001", policy=policy, certificate=label, allowed=allowed,
+                                     requests=len(requests), stages=3)
+
     def test_PYCMP_005_strict_mode_refuses_leaf_without_aki(self):
         context = ssl.create_default_context()
         if not context.verify_flags & ssl.VERIFY_X509_STRICT:

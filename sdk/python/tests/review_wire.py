@@ -41,9 +41,11 @@ def error(status, code, request_id="fixture-request"):
     return answer({"error": {"code": code, "message": f"scripted {code}", "request_id": request_id}}, status)
 
 
-def certificates(directory, *, san="IP:127.0.0.1", authority_id=True, issuer=None):
+def certificates(directory, *, san="IP:127.0.0.1", authority_id=True, issuer=None,
+                 self_signed=False, expired=False):
     """Create an independent CA and leaf in the hosted runner's temp directory."""
     directory = Path(directory)
+    directory.mkdir(parents=True, exist_ok=True)
     ca, ca_key = directory / "ca.pem", directory / "ca.key"
     if issuer is not None:
         ca, ca_key = issuer, issuer.with_suffix(".key")
@@ -70,15 +72,35 @@ def certificates(directory, *, san="IP:127.0.0.1", authority_id=True, issuer=Non
         if invocation.returncode:
             raise RuntimeError(f"OpenSSL {args[0]} failed: {invocation.stderr.strip()}")
 
-    if issuer is None:
+    if issuer is None and not self_signed:
         openssl("req", "-x509", "-newkey", "rsa:2048", "-nodes", "-days", "2",
                 "-config", root_config, "-keyout", ca_key, "-out", ca)
     openssl("req", "-newkey", "rsa:2048", "-nodes", "-subj", "/CN=SDK review endpoint",
             "-keyout", leaf_key, "-out", csr)
-    openssl("x509", "-req", "-in", csr, "-CA", ca, "-CAkey", ca_key, "-set_serial", "1",
-            "-days", "2", "-extfile", extensions, "-extensions", "server", "-out", leaf)
+    if self_signed:
+        openssl("x509", "-req", "-in", csr, "-signkey", leaf_key, "-set_serial", "2",
+                "-days", "2", "-extfile", extensions, "-extensions", "server", "-out", leaf)
+        ca = leaf
+    elif expired:
+        config = directory / "issuer.cnf"
+        index, serial = directory / "index", directory / "serial"
+        index.touch()
+        serial.write_text("02\n", encoding="ascii")
+        config.write_text(
+            "[ca]\ndefault_ca=issuer\n[issuer]\ndefault_md=sha256\npolicy=policy\n"
+            f'certificate="{ca.as_posix()}"\nprivate_key="{ca_key.as_posix()}"\n'
+            f'database="{index.as_posix()}"\nserial="{serial.as_posix()}"\n'
+            f'new_certs_dir="{directory.as_posix()}"\n[policy]\ncommonName=supplied\n', encoding="ascii",
+        )
+        openssl("ca", "-batch", "-config", config, "-extfile", extensions, "-extensions", "server",
+                "-startdate", "20000101000000Z", "-enddate", "20010101000000Z",
+                "-in", csr, "-out", leaf, "-notext")
+    else:
+        openssl("x509", "-req", "-in", csr, "-CA", ca, "-CAkey", ca_key, "-set_serial", "1",
+                "-days", "2", "-extfile", extensions, "-extensions", "server", "-out", leaf)
     strict = ["-x509_strict"] if authority_id else []
-    openssl("verify", *strict, "-purpose", "sslserver", "-CAfile", ca, leaf)
+    timeless = ["-no_check_time"] if expired else []
+    openssl("verify", *strict, *timeless, "-purpose", "sslserver", "-CAfile", ca, leaf)
     return ca, leaf, leaf_key
 
 

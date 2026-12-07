@@ -1,6 +1,7 @@
 """Focused SDK rubric checks against the provisioned three-voter fleet."""
 
 import base64
+from contextlib import contextmanager
 import http.client
 import json
 import os
@@ -69,6 +70,24 @@ class LiveReview(unittest.TestCase):
 
     def machine_json(self, machine, *command):
         return json.loads(self.machine_command(machine, "nca", "--json", *command))
+
+    @contextmanager
+    def transport_variant(self, source, replacement):
+        with tempfile.TemporaryDirectory() as work:
+            code = Path(work) / "nabedra_container_apps"
+            source_package = Path(__file__).resolve().parents[1] / "src" / code.name
+            shutil.copytree(source_package, code)
+            module = code / "transport.py"
+            contents = module.read_text(encoding="utf-8")
+            self.assertEqual(contents.count(source), 1)
+            module.write_text(contents.replace(source, replacement), encoding="utf-8")
+
+            def execute(script, endpoints):
+                env = {**os.environ, "PYTHONPATH": work, "NCA_ENDPOINTS": json.dumps(endpoints)}
+                return subprocess.run([sys.executable, "-c", script], cwd=work, env=env,
+                                      capture_output=True, timeout=35, text=True)
+
+            yield execute
 
     def test_PYCMP_001_daemon_versions_match_cli(self):
         machines = list(self.cluster.machines.list())
@@ -165,6 +184,23 @@ class LiveReview(unittest.TestCase):
                     self.assertEqual(self.connect(candidates).status().id, cluster_id)
                     emit("PYCOR-001", position=position + 1, stopped_machine=stopped + 1,
                          elapsed_s=time.monotonic() - started)
+                    with self.transport_variant("return [(self._preferred + k) % n for k in range(n)]",
+                                                "return [0]") as run:
+                        result = run(
+                            "import json, os; from nabedra_container_apps import Cluster, Credentials; "
+                            "c = Credentials.from_token(os.environ['NCA_TOKEN'], ca=os.environ['NCA_CA']); "
+                            "with_cluster = Cluster.connect(json.loads(os.environ['NCA_ENDPOINTS']), c, timeout=5); "
+                            "print(with_cluster.status().id); with_cluster.disconnect()",
+                            candidates,
+                        )
+                    if position == 0:
+                        self.assertEqual(result.returncode, 0)
+                        self.assertEqual(result.stdout.strip(), cluster_id)
+                    else:
+                        self.assertEqual(result.returncode, 1)
+                        self.assertIn("TransportError:", result.stderr)
+                    emit("PYCOR-001", position=position + 1, negative="first endpoint only",
+                         returncode=result.returncode)
             finally:
                 self.machine_command(stopped + 1, "systemctl", "start", "nca")
         for machine in (1, 2, 3):
@@ -184,6 +220,7 @@ class LiveReview(unittest.TestCase):
             cluster.tokens.revoke(reader.id)
             with self.assertRaises(nca.AuthenticationError):
                 nca.Cluster.connect(ENDPOINTS, nca.Credentials.from_token(reader.token, ca=CA))
+            emit("PYCOR-001", revoked_token_at_connect=True)
 
     def test_PYCOR_003_profile_reopens_in_fresh_process(self):
         with tempfile.TemporaryDirectory() as home, patch.dict(os.environ, {"XDG_CONFIG_HOME": home}):
@@ -531,6 +568,21 @@ class LiveReview(unittest.TestCase):
                             self.assertLess(first, 35)
                             self.assertLess(write, 35)
                             self.assertLess(max(subsequent), 2)
+                            if fault == "host_firewall_drop" and attempt == 4:
+                                with self.transport_variant("return [(self._preferred + k) % n for k in range(n)]",
+                                                            "return list(range(n))") as run:
+                                    result = run(
+                                        "import json, os, time; from nabedra_container_apps import Cluster, Credentials; "
+                                        "c = Credentials.from_token(os.environ['NCA_TOKEN'], ca=os.environ['NCA_CA']); "
+                                        "cluster = Cluster.connect(json.loads(os.environ['NCA_ENDPOINTS']), c, timeout=3); "
+                                        "start = time.monotonic(); cluster.status(); print(time.monotonic() - start); "
+                                        "cluster.disconnect()",
+                                        ENDPOINTS,
+                                    )
+                                self.assertEqual(result.returncode, 0)
+                                elapsed = float(result.stdout)
+                                self.assertGreaterEqual(elapsed, 2)
+                                emit("PYFT-001", negative="start from first endpoint", next_read_s=elapsed)
                         finally:
                             if fault == "daemon_stop":
                                 self.machine_command(1, "systemctl", "start", "nca")

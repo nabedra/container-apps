@@ -2,8 +2,11 @@
 
 from __future__ import annotations
 
+import math
 import re
 from typing import Union
+
+from .errors import ValidationError
 
 __all__ = ["parse_duration", "parse_size", "is_valid_name"]
 
@@ -33,44 +36,51 @@ def is_valid_name(name: object) -> bool:
 def parse_duration(value: Union[str, int, float]) -> float:
     """``"10s"``, ``"5m"``, ``"1h"``, ``"250ms"``, ``"2d"`` to seconds. A bare number is seconds."""
     if isinstance(value, bool):
-        raise ValueError(f"bad duration {value!r}")
+        raise ValidationError("bad duration")
     if isinstance(value, (int, float)):
-        if value < 0:
-            raise ValueError(f"bad duration {value!r}")
-        return float(value)
+        try:
+            seconds = float(value)
+        except OverflowError:
+            raise ValidationError("duration is too large") from None
+        if not math.isfinite(seconds) or seconds < 0:
+            raise ValidationError("bad duration")
+        return seconds
     if not isinstance(value, str):
-        raise ValueError(f"bad duration {value!r}")
+        raise ValidationError("bad duration")
     s = value.strip()
     i = 0
     while i < len(s) and s[i].isascii() and s[i].isdigit():
         i += 1
     num, unit = s[:i], s[i:]
     if not num or unit not in _DURATION_MS:
-        raise ValueError(f"bad duration {value!r}")
-    return int(num) * _DURATION_MS[unit] / 1000.0
+        raise ValidationError("bad duration")
+    try:
+        return int(num) * _DURATION_MS[unit] / 1000.0
+    except (ValueError, OverflowError):
+        raise ValidationError("duration is too large") from None
 
 
 def parse_size(value: Union[str, int]) -> int:
     """``"512Mi"``, ``"8Gi"``, ``"1G"``, ``"1024"`` to bytes."""
     if isinstance(value, bool):
-        raise ValueError(f"bad size {value!r}")
+        raise ValidationError("bad size")
     if isinstance(value, int):
         if value < 0:
-            raise ValueError(f"bad size {value!r}")
+            raise ValidationError("bad size")
         return value
     if not isinstance(value, str):
-        raise ValueError(f"bad size {value!r}")
+        raise ValidationError("bad size")
     s = value.strip()
     i = 0
     while i < len(s) and s[i].isascii() and (s[i].isdigit() or s[i] == "."):
         i += 1
     num, unit = s[:i], s[i:]
     if unit not in _SIZE_MULT:
-        raise ValueError(f"bad size {value!r}")
+        raise ValidationError("bad size")
     try:
-        n = float(num)
+        n = float(num) * _SIZE_MULT[unit]
     except ValueError:
-        raise ValueError(f"bad size {value!r}") from None
-    if not n >= 0.0:
-        raise ValueError(f"bad size {value!r}")
-    return int(n * _SIZE_MULT[unit])
+        raise ValidationError("bad size") from None
+    if not math.isfinite(n) or n < 0:
+        raise ValidationError("bad size")
+    return int(n)

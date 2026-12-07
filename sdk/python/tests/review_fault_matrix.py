@@ -166,6 +166,29 @@ class ExceptionMatrix(unittest.TestCase):
             emit("PYCMP-003", constructor=constructor.__name__, field=field, outcome="ValidationError",
                  value_type=type(value).__name__)
 
+    def test_PYCMP_003_direct_spec_decoders_and_unit_parsers_return_typed_errors(self):
+        failures = (
+            (nca.Resources.from_dict, {"gpu": "not an integer"}),
+            (nca.MachineSelector.from_dict, []),
+            (nca.Pod.from_dict, {"name": "worker", "image": "busybox:stable", "replicas": {}}),
+            (nca.Blueprint.from_dict, {"apps": [None]}),
+            (nca.parse_duration, float("inf")),
+            (nca.parse_duration, 10 ** 400),
+            (nca.parse_duration, "9" * 5000 + "d"),
+            (nca.parse_size, "9" * 400 + "Gi"),
+            (nca.parse_size, "1..5Gi"),
+        )
+        for read, value in failures:
+            with self.subTest(read=read.__qualname__), self.assertRaises(nca.ValidationError):
+                read(value)
+            emit("PYCMP-003", direct=read.__qualname__, outcome="ValidationError")
+        with self.assertRaises(TypeError):
+            nca.Resources.from_dict()
+        self.assertEqual(nca.Resources.from_dict(d={"gpu": 3}).gpu, 3)
+        self.assertEqual(nca.Blueprint.from_dict(data={}), nca.Blueprint())
+        self.assertEqual(nca.parse_duration("250ms"), 0.25)
+        self.assertEqual(nca.parse_size("0.5Gi"), 536_870_912)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

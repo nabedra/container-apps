@@ -36,6 +36,12 @@ def detect_mutation(case, module, original, mutated):
 
 if __name__ == "__main__":
     detect_mutation(
+        "test_PYSEC_001_custom_ca_and_hostname_are_checked", "transport.py",
+        "self._ctx = ssl.create_default_context(cadata=pem or None)",
+        "self._ctx = ssl.create_default_context(cadata=pem or None)\n"
+        "            self._ctx.check_hostname = False",
+    )
+    detect_mutation(
         "test_PYCMP_002_exact_errors_on_ten_routes", "errors.py",
         '"unavailable": UnavailableError,',
         '"unavailable": TransportError,',
