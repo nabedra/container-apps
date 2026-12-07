@@ -3,7 +3,7 @@
 | Metadata | Value |
 | --- | --- |
 | Repository | nabedra/container-apps |
-| Commit | dd13bcb9e7d74c70571e7c99aafcfe93d39a7a05 |
+| Commit | 6a348ae5e22b85d9dc789e0b9974b403b450bd95 |
 | Branch | review/system-code-performance |
 | Review | Code and performance |
 | Verdict | NOT ACCEPTED |
@@ -12,7 +12,7 @@
 
 | Guarantees | 🟢 PASS | 🔴 FAIL | 🟠 UNVERIFIED |
 | ---: | ---: | ---: | ---: |
-| 62 | 10 | 2 | 50 |
+| 62 | 10 | 1 | 51 |
 
 Evidence reviewed for 62 of 62 guarantees.
 By type: 35 use-case, 25 invariant, 2 liveness.
@@ -25,22 +25,22 @@ By type: 35 use-case, 25 invariant, 2 liveness.
 | Errors | 3 | 2 | 0 | 1 |
 | Packaging and compatibility | 8 | 0 | 1 | 7 |
 | Blueprint and specs | 13 | 2 | 0 | 11 |
-| Resource collections | 7 | 1 | 1 | 5 |
+| Resource collections | 7 | 1 | 0 | 6 |
 | Workload handles | 7 | 0 | 0 | 7 |
 | Events and watches | 4 | 1 | 0 | 3 |
 | Jobs and crons | 1 | 0 | 0 | 1 |
-| **Total** | **62** | **10** | **2** | **50** |
+| **Total** | **62** | **10** | **1** | **51** |
 
 ## 3. Rubric coverage
 
 | Rubric | Total | Pass | Fail | Unverified |
 | --- | ---: | ---: | ---: | ---: |
 | [Compatibility](rubrics/compatibility.csv) | 8 | 3 | 1 | 4 |
-| [Correctness](rubrics/correctness.csv) | 23 | 2 | 1 | 20 |
+| [Correctness](rubrics/correctness.csv) | 23 | 2 | 0 | 21 |
 | [Edge cases](rubrics/edge_cases.csv) | 12 | 4 | 0 | 8 |
 | [Fault tolerance](rubrics/fault_tolerance.csv) | 11 | 0 | 0 | 11 |
 | [Security](rubrics/security.csv) | 8 | 1 | 0 | 7 |
-| **Total** | **62** | **10** | **2** | **50** |
+| **Total** | **62** | **10** | **1** | **51** |
 
 ## 4. Guarantee status
 
@@ -74,7 +74,7 @@ Historical design evidence remains linked where implementation evidence is pendi
 | PYCOR-009 | use-case | Blueprint and specs | plan sends no write | 🟠 UNVERIFIED | [Code and performance review](evidence/correctness/PYCOR-009.md#code-and-performance-review) |
 | PYCOR-010 | use-case | Blueprint and specs | apply returns the committed revision | 🟠 UNVERIFIED | [Code and performance review](evidence/correctness/PYCOR-010.md#code-and-performance-review) |
 | PYCOR-011 | use-case | Blueprint and specs | History diff and rollback from Python | 🟠 UNVERIFIED | [Code and performance review](evidence/correctness/PYCOR-011.md#code-and-performance-review) |
-| PYCOR-012 | use-case | Resource collections | Every collection offers its reference methods | 🔴 FAIL | [Code and performance review](evidence/correctness/PYCOR-012.md#code-and-performance-review) |
+| PYCOR-012 | use-case | Resource collections | Every collection offers its reference methods | 🟠 UNVERIFIED | [Code and performance review](evidence/correctness/PYCOR-012.md#code-and-performance-review) |
 | PYCOR-013 | use-case | Resource collections | list pages lazily | 🟠 UNVERIFIED | [Code and performance review](evidence/correctness/PYCOR-013.md#code-and-performance-review) |
 | PYCOR-014 | invariant | Resource collections | Status objects are read-only snapshots | 🟠 UNVERIFIED | [Code and performance review](evidence/correctness/PYCOR-014.md#code-and-performance-review) |
 | PYCOR-015 | use-case | Resource collections | Image references and resolve in Python | 🟢 PASS | [Code and performance review](evidence/correctness/PYCOR-015.md#code-and-performance-review) |
@@ -136,11 +136,10 @@ Historical design evidence remains linked where implementation evidence is pendi
 ## 5. Failed guarantees
 
 - PYCMP-007 Typed package passes a strict type check. [Code and performance review](evidence/compatibility/PYCMP-007.md#code-and-performance-review)
-- PYCOR-012 Every collection offers its reference methods. [Code and performance review](evidence/correctness/PYCOR-012.md#code-and-performance-review)
 
 ## 6. Unverified guarantees
 
-50 guarantees remain unverified. Each reviewed guarantee's evidence file lists its outstanding criteria.
+51 guarantees remain unverified. Each reviewed guarantee's evidence file lists its outstanding criteria.
 
 ## 7. Acceptance
 
