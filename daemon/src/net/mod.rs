@@ -111,6 +111,28 @@ impl HostNet for LinuxNet {
         .await?;
         Ok(())
     }
+
+    async fn forget_pod_addresses(&self, addrs: &[Ipv4Addr]) -> Result<()> {
+        valid_ifname(&self.cfg.bridge_device)?;
+        // `flush` succeeds when no entry matches, so an address the kernel never learned
+        // (or already forgot) is not an error.
+        for addr in addrs {
+            run(
+                "ip",
+                &argv(&[
+                    "neigh",
+                    "flush",
+                    "to",
+                    &format!("{addr}/32"),
+                    "dev",
+                    &self.cfg.bridge_device,
+                ]),
+                None,
+            )
+            .await?;
+        }
+        Ok(())
+    }
 }
 
 // ───────────────────────────── view -> peers, policy, routes ─────────────────────────────
