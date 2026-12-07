@@ -3,7 +3,7 @@
 | Metadata | Value |
 | --- | --- |
 | Repository | nabedra/container-apps |
-| Commit | 9ca9c5599f4b51b660682807b5bbc0515ac677f3 |
+| Commit | 3c8e4c8dd9ea110b0c82581a9b146c089fc40601 |
 | Branch | review/system-code-performance |
 | Review | Code and performance |
 | Verdict | NOT ACCEPTED |
@@ -12,7 +12,7 @@
 
 | Guarantees | 🟢 PASS | 🔴 FAIL | 🟠 UNVERIFIED |
 | ---: | ---: | ---: | ---: |
-| 62 | 9 | 2 | 51 |
+| 62 | 10 | 2 | 50 |
 
 Evidence reviewed for 62 of 62 guarantees.
 By type: 35 use-case, 25 invariant, 2 liveness.
@@ -21,7 +21,7 @@ By type: 35 use-case, 25 invariant, 2 liveness.
 
 | Functionality | Total | Pass | Fail | Unverified |
 | --- | ---: | ---: | ---: | ---: |
-| Connection and credentials | 19 | 3 | 0 | 16 |
+| Connection and credentials | 19 | 4 | 0 | 15 |
 | Errors | 3 | 2 | 0 | 1 |
 | Packaging and compatibility | 8 | 0 | 1 | 7 |
 | Blueprint and specs | 13 | 2 | 0 | 11 |
@@ -29,7 +29,7 @@ By type: 35 use-case, 25 invariant, 2 liveness.
 | Workload handles | 7 | 0 | 0 | 7 |
 | Events and watches | 4 | 1 | 0 | 3 |
 | Jobs and crons | 1 | 0 | 0 | 1 |
-| **Total** | **62** | **9** | **2** | **51** |
+| **Total** | **62** | **10** | **2** | **50** |
 
 ## 3. Rubric coverage
 
@@ -37,10 +37,10 @@ By type: 35 use-case, 25 invariant, 2 liveness.
 | --- | ---: | ---: | ---: | ---: |
 | [Compatibility](rubrics/compatibility.csv) | 8 | 3 | 1 | 4 |
 | [Correctness](rubrics/correctness.csv) | 23 | 2 | 1 | 20 |
-| [Edge cases](rubrics/edge_cases.csv) | 12 | 3 | 0 | 9 |
+| [Edge cases](rubrics/edge_cases.csv) | 12 | 4 | 0 | 8 |
 | [Fault tolerance](rubrics/fault_tolerance.csv) | 11 | 0 | 0 | 11 |
 | [Security](rubrics/security.csv) | 8 | 1 | 0 | 7 |
-| **Total** | **62** | **9** | **2** | **51** |
+| **Total** | **62** | **10** | **2** | **50** |
 
 ## 4. Guarantee status
 
@@ -92,7 +92,7 @@ Historical design evidence remains linked where implementation evidence is pendi
 | ID | Type | Functionality | Name | Status | Evidence |
 | --- | --- | --- | --- | --- | --- |
 | PYEDGE-001 | use-case | Connection and credentials | Calls after disconnect fail without I/O | 🟠 UNVERIFIED | [Code and performance review](evidence/edge_cases/PYEDGE-001.md#code-and-performance-review) |
-| PYEDGE-002 | use-case | Connection and credentials | Missing or damaged profiles raise SDK errors | 🟠 UNVERIFIED | [Code and performance review](evidence/edge_cases/PYEDGE-002.md#code-and-performance-review) |
+| PYEDGE-002 | use-case | Connection and credentials | Missing or damaged profiles raise SDK errors | 🟢 PASS | [Code and performance review](evidence/edge_cases/PYEDGE-002.md#code-and-performance-review) |
 | PYEDGE-003 | invariant | Connection and credentials | save_profile never destroys a damaged file | 🟠 UNVERIFIED | [Code and performance review](evidence/edge_cases/PYEDGE-003.md#code-and-performance-review) |
 | PYEDGE-004 | use-case | Blueprint and specs | Invalid input raises ValidationError locally first | 🟠 UNVERIFIED | [Code and performance review](evidence/edge_cases/PYEDGE-004.md#code-and-performance-review) |
 | PYEDGE-005 | invariant | Blueprint and specs | Stale expected_revision raises ConflictError | 🟠 UNVERIFIED | [Code and performance review](evidence/edge_cases/PYEDGE-005.md#code-and-performance-review) |
@@ -140,7 +140,7 @@ Historical design evidence remains linked where implementation evidence is pendi
 
 ## 6. Unverified guarantees
 
-51 guarantees remain unverified. Each reviewed guarantee's evidence file lists its outstanding criteria.
+50 guarantees remain unverified. Each reviewed guarantee's evidence file lists its outstanding criteria.
 
 ## 7. Acceptance
 
