@@ -18,6 +18,8 @@ import ssl
 import threading
 import time
 import uuid
+from contextlib import suppress
+from functools import partial
 from typing import Any, Callable, Dict, Generic, Iterator, List, Optional, Tuple, TypeVar, overload
 from urllib.parse import quote, urlencode, urlsplit
 
@@ -86,13 +88,27 @@ class Transport:
         self._lock = threading.Lock()
         self._conn: Optional[http.client.HTTPSConnection] = None
         self._conn_index = -1
+        self._streams: dict[http.client.HTTPSConnection, socket.socket] = {}
         self._closed = False
 
     # ── connections ──────────────────────────────────────────────────────────────────
+    @property
+    def closed(self) -> bool:
+        return self._closed
+
     def close(self) -> None:
         with self._lock:
             self._closed = True
             self._drop()
+            for sock in self._streams.values():
+                with suppress(OSError):
+                    sock.shutdown(socket.SHUT_RDWR)
+            self._streams.clear()
+
+    def _close_stream(self, conn: http.client.HTTPSConnection) -> None:
+        with self._lock:
+            self._streams.pop(conn, None)
+            conn.close()
 
     def _drop(self) -> None:
         if self._conn is not None:
@@ -266,34 +282,47 @@ class Transport:
         url = path + _query(params)
         headers = self._headers(None, {"Accept": "application/x-ndjson"})
         last: Optional[BaseException] = None
+        with self._lock:
+            if self._closed:
+                raise TransportError("the cluster connection is closed")
         for i in self._order():
+            conn: Optional[http.client.HTTPSConnection] = None
             try:
-                conn = self._new_conn(i, self.timeout)
+                with self._lock:
+                    if self._closed:
+                        raise TransportError("the cluster connection is closed")
+                    conn = self._new_conn(i, self.timeout)
+                    sock = conn.sock
+                    if sock is None:
+                        conn.close()
+                        raise OSError("no TLS socket")
+                    self._streams[conn] = sock
                 conn.request("GET", url, headers=headers)
                 resp = conn.getresponse()
+                if 200 <= resp.status < 300:
+                    self._preferred = i
+                    sock.settimeout(read_timeout)
+                    return _lines(resp, partial(self._close_stream, conn))
+                data = resp.read(MAX_BODY)
+                resp.close()
             except (OSError, ssl.SSLError, http.client.HTTPException) as e:
+                if conn is not None:
+                    self._close_stream(conn)
                 last = e
                 continue
-            if not 200 <= resp.status < 300:
-                data = resp.read(MAX_BODY)
-                conn.close()
-                err = self._response_error(resp.status, self._decode(resp.status, data))
-                if isinstance(err, UnavailableError):
-                    last = err
-                    continue
-                raise err
-            self._preferred = i
-            return _lines(conn, resp, read_timeout)
+            self._close_stream(conn)
+            err = self._response_error(resp.status, self._decode(resp.status, data))
+            if isinstance(err, UnavailableError):
+                last = err
+                continue
+            raise err
         if isinstance(last, ContainerAppsError):
             raise last
         raise TransportError(f"no endpoint reachable ({', '.join(self.endpoints)}): {last}")
 
 
-def _lines(conn: http.client.HTTPSConnection, resp: http.client.HTTPResponse,
-           read_timeout: Optional[float]) -> Iterator[bytes]:
+def _lines(resp: http.client.HTTPResponse, close: Callable[[], None]) -> Iterator[bytes]:
     try:
-        if conn.sock is not None:
-            conn.sock.settimeout(read_timeout)
         while True:
             try:
                 line = resp.readline(MAX_LINE + 1)
@@ -311,7 +340,8 @@ def _lines(conn: http.client.HTTPSConnection, resp: http.client.HTTPResponse,
                 raise TransportError("stream ended inside a line")
             yield line.removesuffix(b"\n").removesuffix(b"\r")
     finally:
-        conn.close()
+        resp.close()
+        close()
 
 
 def _query(params: Optional[Dict[str, Any]]) -> str:
@@ -365,9 +395,12 @@ class ListResult(Generic[T]):
         if isinstance(data, list):
             raw, token = data, None
         elif isinstance(data, dict):
-            raw = data.get("items")
-            if raw is None:
-                raw = next((v for v in data.values() if isinstance(v, list)), [])
+            items = data.get("items")
+            if items is None:
+                items = next((v for v in data.values() if isinstance(v, list)), [])
+            if not isinstance(items, list):
+                raise TransportError("invalid page items in the server answer")
+            raw = items
             token = data.get("next_page_token")
         else:
             raw, token = [], None

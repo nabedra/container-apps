@@ -9,6 +9,7 @@
 from __future__ import annotations
 
 import json
+import math
 from dataclasses import dataclass, field
 from typing import Any, Callable, Dict, Iterable, List, Optional, Set, Tuple, TypeVar, Union
 
@@ -79,9 +80,11 @@ def _argv(cmd: Command) -> Optional[List[str]]:
 def _cpu(v: Any) -> Optional[float]:
     if v is None:
         return None
-    if isinstance(v, bool) or not isinstance(v, (int, float)):
-        raise ValidationError(f"cpu must be a number of cores, got {v!r}")
-    return float(v)
+    if isinstance(v, bool) or not isinstance(v, (int, float)) or v < 0 or (
+        isinstance(v, float) and not math.isfinite(v)
+    ):
+        raise ValidationError(f"cpu must be a finite non-negative number of cores, got {v!r}")
+    return v
 
 
 def _name_of(v: Any) -> str:
@@ -234,7 +237,7 @@ class HealthCheck:
         )
 
 
-@dataclass
+@dataclass(eq=False)
 class Lifecycle:
     """Hooks are commands run inside the container (a string runs through ``/bin/sh -c``)."""
 
@@ -243,6 +246,9 @@ class Lifecycle:
     on_stop: Command = None
     grace_period: str = "60s"
     drain_timeout: str = "10m"
+
+    def __eq__(self, other: object) -> bool:
+        return isinstance(other, Lifecycle) and self.to_dict() == other.to_dict()
 
     def to_dict(self) -> Dict[str, Any]:
         return {
@@ -462,7 +468,8 @@ class Image:
 def _split_image(ref: str) -> Tuple[Optional[str], str, Optional[str], Optional[str]]:
     if not isinstance(ref, str) or not ref.strip():
         raise ValidationError(f"bad image reference {ref!r}")
-    rest, digest = (ref.split("@", 1) + [None])[:2] if "@" in ref else (ref, None)
+    rest, at, digest_text = ref.partition("@")
+    digest = digest_text if at else None
     registry: Optional[str] = None
     first, sep, remainder = rest.partition("/")
     if sep and ("." in first or ":" in first or first == "localhost"):
@@ -727,6 +734,7 @@ class App:
 
     @classmethod
     def from_dict(cls, d: Dict[str, Any]) -> "App":
+        secrets: Dict[str, Union[str, Secret]] = {k: v for k, v in _strmap(d.get("secrets")).items()}
         return cls(
             name=str(d.get("name", "")),
             pods=_list(d.get("pods"), Pod.from_dict),
@@ -736,7 +744,7 @@ class App:
             jobs=_list(d.get("jobs"), Job.from_dict),
             crons=_list(d.get("crons"), Cron.from_dict),
             env=_strmap(d.get("env")),
-            secrets=_strmap(d.get("secrets")),
+            secrets=secrets,
             placement=Placement.from_dict(d["placement"]) if isinstance(d.get("placement"), dict) else Placement(),
             resources=_opt(d.get("resources"), Capacity.from_dict),
             stopped=bool(d.get("stopped", False)),
@@ -889,6 +897,10 @@ class Blueprint:
             return cls(**{name: _list(data.get(name), kind.from_dict) for name, kind in _BP_FIELDS})
         except (TypeError, ValueError, AttributeError) as e:
             raise ValidationError(f"bad blueprint: {e}") from None
+
+    @classmethod
+    def _from_response(cls, data: Dict[str, Any]) -> "Blueprint":
+        return cls.from_dict({name: data[name] for name, _ in _BP_FIELDS if name in data})
 
     @classmethod
     def load(cls, path: str) -> "Blueprint":
@@ -1064,8 +1076,8 @@ class _Validator:
 
         for a in bp.apps:
             self.app(a, top.get(a.name, {}), apps)
-        for c in bp.connections:
-            self.connection("connection", c, apps)
+        for connection in bp.connections:
+            self.connection("connection", connection, apps)
         return self.errors
 
     def webhook(self, where: str, w: Webhook) -> None:
@@ -1155,13 +1167,13 @@ class _Validator:
             self.name(rw, r.name)
             if not r.domain:
                 self.err(rw, "needs a domain")
-            pod, sep, port = str(r.target).rpartition(":")
+            pod, sep, port_text = str(r.target).rpartition(":")
             if not sep or pod not in pod_names:
                 self.err(rw, f"target {r.target!r} is not 'pod:port' of a pod in this app")
-            elif not port.isdigit():
+            elif not port_text.isdigit():
                 self.err(rw, f"target {r.target!r} has a bad port")
             else:
-                self.port(rw, int(port))
+                self.port(rw, int(port_text))
             if r.https not in (True, False, "internal"):
                 self.err(rw, f"https must be True, False or 'internal', got {r.https!r}")
             if not str(r.path).startswith("/"):

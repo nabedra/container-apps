@@ -7,7 +7,7 @@ from typing import Union
 
 __all__ = ["parse_duration", "parse_size", "is_valid_name"]
 
-_NAME = re.compile(r"^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$")
+_NAME = re.compile(r"[a-z]([a-z0-9-]{0,61}[a-z0-9])?")
 
 _DURATION_MS = {"ms": 1, "s": 1_000, "": 1_000, "m": 60_000, "h": 3_600_000, "d": 86_400_000}
 
@@ -27,7 +27,7 @@ _SIZE_MULT = {
 
 def is_valid_name(name: object) -> bool:
     """A resource name: a DNS label, lower-case letters, digits and ``-``, at most 63 chars."""
-    return isinstance(name, str) and bool(_NAME.match(name))
+    return isinstance(name, str) and bool(_NAME.fullmatch(name))
 
 
 def parse_duration(value: Union[str, int, float]) -> float:

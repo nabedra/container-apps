@@ -7,9 +7,12 @@ fields the reference names as attributes.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Any, Dict, List, Optional
+import math
+from typing import TYPE_CHECKING, Any, Dict, Iterator, List, Optional
 
 from .errors import TransportError
+if TYPE_CHECKING:
+    from .specs import Blueprint
 
 __all__ = [
     "Quantity",
@@ -56,6 +59,18 @@ def _integer(value: Any, field: str) -> int:
     return value
 
 
+def _quantity_cpu(value: Any) -> float:
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise TransportError("invalid cpu in the server answer: expected a number")
+    try:
+        cpu = float(value)
+    except OverflowError:
+        raise TransportError("invalid cpu in the server answer: outside number range") from None
+    if not math.isfinite(cpu):
+        raise TransportError("invalid cpu in the server answer: expected a finite number")
+    return cpu
+
+
 @dataclass(frozen=True)
 class Quantity:
     """Resolved capacity: ``cpu`` in cores, ``memory`` and ``disk`` in bytes."""
@@ -70,12 +85,12 @@ class Quantity:
         d = _d(v)
         cpu = d.get("cpu")
         if cpu is None:
-            cpu = (d.get("cpu_milli") or 0) / 1000.0
+            cpu = _quantity_cpu(d.get("cpu_milli", 0)) / 1000.0
         return cls(
-            cpu=float(cpu),
-            memory=int(_first(d, "memory_bytes", "memory", default=0)),
-            disk=int(_first(d, "disk_bytes", "disk", default=0)),
-            gpu=int(d.get("gpu") or 0),
+            cpu=_quantity_cpu(cpu),
+            memory=_integer(_first(d, "memory_bytes", "memory", default=0), "memory"),
+            disk=_integer(_first(d, "disk_bytes", "disk", default=0), "disk"),
+            gpu=_integer(d.get("gpu", 0), "gpu"),
         )
 
 
@@ -100,9 +115,9 @@ class ClusterStatus:
             revision=_integer(d.get("revision", 0), "revision"),
             leader=d.get("leader"),
             voters=[str(x) for x in d.get("voters") or []],
-            machines=int(d.get("machines") or 0),
-            pods=int(d.get("pods") or 0),
-            instances=int(d.get("instances") or 0),
+            machines=_integer(d.get("machines", 0), "machines"),
+            pods=_integer(d.get("pods", 0), "pods"),
+            instances=_integer(d.get("instances", 0), "instances"),
             raw=d,
         )
 
@@ -150,7 +165,7 @@ class Plan:
     def empty(self) -> bool:
         return not self.changes
 
-    def __iter__(self):  # type: ignore[no-untyped-def]
+    def __iter__(self) -> Iterator[Change]:
         return iter(self.changes)
 
     def __len__(self) -> int:
@@ -180,7 +195,7 @@ class Revision:
         return self.revision
 
     @property
-    def blueprint(self) -> Optional[Any]:
+    def blueprint(self) -> Optional[Blueprint]:
         """The revision's blueprint when the server included it (history entries)."""
         from .specs import Blueprint
 
@@ -311,7 +326,7 @@ class _Snapshot:
         return self.raw.get(key, default)
 
     def __eq__(self, other: object) -> bool:
-        return type(self) is type(other) and self.raw == other.raw  # type: ignore[attr-defined]
+        return isinstance(other, _Snapshot) and type(self) is type(other) and self.raw == other.raw
 
     def __repr__(self) -> str:
         return f"{type(self).__name__}({self.raw!r})"

@@ -18,6 +18,7 @@ from .handles import (
     ImageCollection,
     MachineCollection,
     RegistryCollection,
+    ResourceHandle,
     SecretCollection,
     TokenCollection,
     Watch,
@@ -44,13 +45,13 @@ class Cluster:
         self.endpoints = list(self._transport.endpoints)
         self.credentials = credentials
         self.blueprint = BlueprintCollection(self)
-        self.cells = Collection(self, "/v1/cells", Cell, CellHandle)
+        self.cells = Collection[CellHandle](self, "/v1/cells", Cell, CellHandle)
         self.machines = MachineCollection(self)
         self.apps = AppCollection(self)
         self.pods = _PodSpan(self)
         self.registries = RegistryCollection(self)
         self.images = ImageCollection(self)
-        self.connections = Collection(self, "/v1/connections", Connection, name_of=lambda c: c.id)
+        self.connections = Collection[ResourceHandle](self, "/v1/connections", Connection, name_of=lambda c: c.id)
         self.routes = _ChildSpan(self, "routes")
         self.volumes = _ChildSpan(self, "volumes")
         self.jobs = _ChildSpan(self, "jobs")
@@ -60,7 +61,7 @@ class Cluster:
         self.autoscaling = AutoscalingCollection(self)
         self.secrets = SecretCollection(self)
         self.tokens = TokenCollection(self)
-        self.roles = Collection(self, "/v1/roles", Role)
+        self.roles = Collection[ResourceHandle](self, "/v1/roles", Role)
 
     # ── connecting ───────────────────────────────────────────────────────────────────
     @classmethod

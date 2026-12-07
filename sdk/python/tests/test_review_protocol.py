@@ -14,6 +14,7 @@ import select
 import socket
 import ssl
 import tempfile
+import threading
 import time
 import unittest
 from unittest.mock import patch
@@ -416,6 +417,115 @@ class ProtocolReview(unittest.TestCase):
         self.assertEqual(deepcopy(driver), driver)
         self.assertEqual(pickle.loads(pickle.dumps(driver)), driver)
         emit("PYCOR-007", class_name="StorageDriver", dataclass=True, deepcopy=True, pickle=True)
+
+    def test_PYCOR_005_round_trip_preserves_lifecycle_command_semantics(self):
+        drain = nca.Lifecycle(on_drain="echo drained", drain_timeout="250ms")
+        pod = nca.Pod("web", "busybox:stable", lifecycle=drain, replicas=0)
+        bp = nca.Blueprint(apps=[nca.App("review", pods=[pod])])
+        self.assertEqual(nca.Blueprint.from_dict(bp.to_dict()), bp)
+        with tempfile.TemporaryDirectory() as work:
+            path = Path(work) / "blueprint.json"
+            bp.save(path)
+            self.assertEqual(nca.Blueprint.load(path), bp)
+        emit("PYCOR-005", lifecycle="argv equivalent", drain_timeout="250ms", round_trips=2)
+
+    def test_PYCOR_008_cpu_type_is_preserved_in_apply(self):
+        def script(request):
+            if request.path == "/v1/blueprint":
+                return answer({"revision": 19})
+            return bootstrap(request)
+
+        with endpoint(self.cert, script) as (address, requests):
+            with nca.Cluster.connect(address, self.credentials) as cluster:
+                for cpu in (0, 1, 2, 0.25, 2.5):
+                    pod = nca.Pod("web", "busybox:stable", resources=nca.Resources(cpu=cpu, memory="8Gi"),
+                                  lifecycle=nca.Lifecycle(drain_timeout="250ms"), replicas=0)
+                    bp = nca.Blueprint(apps=[nca.App("review", pods=[pod], resources=nca.Capacity(cpu=cpu))])
+                    self.assertEqual(nca.Blueprint.from_dict(bp.to_dict()), bp)
+                    cluster.apply(bp)
+                    wire = requests[-1].json()["apps"][0]
+                    for resources in (wire["resources"], wire["pods"][0]["resources"]):
+                        self.assertEqual(resources["cpu"], cpu)
+                        self.assertIs(type(resources["cpu"]), type(cpu))
+                    self.assertEqual(wire["pods"][0]["resources"]["memory"], "8Gi")
+                    self.assertEqual(wire["pods"][0]["lifecycle"]["drain_timeout"], "250ms")
+                    emit("PYCOR-008", cpu=cpu, cpu_type=type(cpu).__name__, path=requests[-1].path)
+
+    def test_PYEDGE_010_unknown_blueprint_response_field(self):
+        document = nca.Blueprint(apps=[nca.App("review")])
+
+        def script(request):
+            if request.path == "/v1/blueprint":
+                return answer({**document.to_dict(), "future_feature": {"queued": 42}})
+            if request.path == "/v1/resources":
+                return answer({"capacity": {"cpu": "not-a-number"}})
+            return bootstrap(request)
+
+        with endpoint(self.cert, script) as (address, _):
+            with nca.Cluster.connect(address, self.credentials) as cluster:
+                self.assertEqual(cluster.blueprint.get(), document)
+                with self.assertRaises(nca.TransportError):
+                    cluster.resources()
+                emit("PYEDGE-010", route="/v1/blueprint", unknown_fields=1, known_fields_preserved=True)
+                emit("PYCMP-003", route="/v1/resources", wrong_cpu_type="str", error="TransportError")
+
+    def test_PYEDGE_001_disconnect_interrupts_logs_and_watch(self):
+        let_server_finish = threading.Event()
+        route = "/v1/apps/app/pods/web/instances"
+
+        def stream_line(handler, payload):
+            handler.send_response(200)
+            handler.send_header("Content-Length", "4096")
+            handler.end_headers()
+            handler.wfile.write(payload)
+            handler.wfile.flush()
+            let_server_finish.wait(5)
+
+        def script(request):
+            path = urlsplit(request.path).path
+            if path == "/v1/apps/app":
+                return answer({"name": "app"})
+            if path == "/v1/apps/app/pods/web":
+                return answer({"name": "web", "image": "busybox:stable"})
+            if path == route:
+                return answer([{"name": "web-0"}])
+            if path == route + "/0/logs":
+                return lambda handler: stream_line(handler, b'{"line":"first"}\n')
+            if path == "/v1/events":
+                return lambda handler: stream_line(handler, b'{"seq":41,"type":"pod.ready"}\n')
+            return bootstrap(request)
+
+        def continue_stream(iterator):
+            try:
+                next(iterator)
+            except (StopIteration, nca.TransportError):
+                return
+            raise AssertionError("stream continued after disconnect")
+
+        with endpoint(self.cert, script) as (address, requests):
+            with nca.Cluster.connect(address, self.credentials) as cluster, ThreadPoolExecutor(2) as pool:
+                instance = cluster.apps.get("app").pods.get("web").instances()[0]
+                log = instance.logs(follow=True)
+                watch = cluster.watch()
+                self.assertEqual(next(log), "first")
+                self.assertEqual(next(watch).cursor, 41)
+                futures = [pool.submit(continue_stream, iterator) for iterator in (log, watch)]
+                try:
+                    before = len(requests)
+                    start = time.monotonic()
+                    cluster.disconnect()
+                    for future in futures:
+                        future.result(timeout=2)
+                    self.assertLess(time.monotonic() - start, 2)
+                    for call in (cluster.status, lambda: next(instance.logs()), lambda: next(cluster.watch())):
+                        with self.assertRaises(nca.TransportError):
+                            call()
+                    self.assertEqual(len(requests), before)
+                    cluster.disconnect()
+                    emit("PYEDGE-001", blocked_streams=2, new_requests=0,
+                         elapsed_s=time.monotonic() - start)
+                finally:
+                    let_server_finish.set()
 
     def test_PYCOR_018_scale_patch_and_partial_update_cas(self):
         version = 19

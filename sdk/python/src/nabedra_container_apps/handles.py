@@ -9,7 +9,7 @@ from __future__ import annotations
 from copy import copy
 import json
 import time
-from typing import TYPE_CHECKING, Any, Callable, Dict, Iterator, List, Optional, Type, TypeVar, Union
+from typing import TYPE_CHECKING, Any, Callable, Dict, Generic, Iterator, List, Optional, Type, TypeVar, Union, cast
 
 from .credentials import Secret
 from .errors import ContainerAppsError, NotFoundError, TransportError, ValidationError
@@ -93,13 +93,13 @@ def _expired(deadline: Optional[float]) -> bool:
     return deadline is not None and time.monotonic() >= deadline
 
 
-def _split_spec(data: Any) -> tuple:
+def _split_spec(data: Any) -> tuple[Dict[str, Any], Optional[int], Dict[str, Any]]:
     """(spec dict, generation, raw) from a resource answer, which is the spec itself or
     ``{"spec": ..., "generation": ..., ...}``."""
-    if isinstance(data, dict) and isinstance(data.get("spec"), dict):
-        return data["spec"], data.get("generation"), data
     if isinstance(data, dict):
-        return data, data.get("generation"), data
+        spec = data.get("spec")
+        generation = data.get("generation")
+        return spec if isinstance(spec, dict) else data, generation, data
     return {}, None, {}
 
 
@@ -194,16 +194,16 @@ class ResourceHandle:
         return f"{type(self).__name__}({self.name!r})"
 
 
-class Collection:
+class Collection(Generic[H]):
     """``create(spec)``, ``list()``, ``get(name)``, ``update(name, spec)``, ``delete(name)``."""
 
     def __init__(self, cluster: "Cluster", base: str, spec_cls: Optional[Type[Any]],
-                 handle_cls: Type[ResourceHandle] = ResourceHandle,
+                 handle_cls: Type[H] | Type[ResourceHandle] = ResourceHandle,
                  name_of: Callable[[Any], str] = lambda s: s.name) -> None:
         self._cluster = cluster
         self._base = base
         self._spec_cls = spec_cls
-        self._handle_cls = handle_cls
+        self._handle_cls = cast(Type[H], handle_cls)
         self._name_of = name_of
 
     @property
@@ -213,7 +213,7 @@ class Collection:
     def _path(self, name: Any) -> str:
         return f"{self._base}/{seg(name)}"
 
-    def _handle(self, data: Any) -> ResourceHandle:
+    def _handle(self, data: Any) -> H:
         spec, _, _ = _split_spec(data)
         name = spec.get("name") or (data.get("name") if isinstance(data, dict) else None)
         if not name and self._spec_cls is not None and spec:
@@ -225,7 +225,7 @@ class Collection:
         _load_with(h, data, self._spec_cls)
         return h
 
-    def create(self, spec: Any) -> Any:
+    def create(self, spec: Any) -> H:
         if self._spec_cls is not None and not isinstance(spec, self._spec_cls):
             raise ValidationError(f"expected a {self._spec_cls.__name__}, got {type(spec).__name__}")
         data = self._t.request("POST", self._base, spec.to_dict())
@@ -237,18 +237,18 @@ class Collection:
             h.raw = data
         return h
 
-    def list(self, **filters: Any) -> ListResult[Any]:
+    def list(self, **filters: Any) -> ListResult[H]:
         return self._t.paginate(self._base, self._handle, filters)
 
-    def get(self, name: str) -> Any:
+    def get(self, name: str) -> H:
         return self._handle_at(name, self._t.get(self._path(name)))
 
-    def _handle_at(self, name: str, data: Any) -> Any:
+    def _handle_at(self, name: str, data: Any) -> H:
         h = self._handle_cls(self._cluster, self._path(name), str(name))
         _load_with(h, data, self._spec_cls)
         return h
 
-    def update(self, name: str, spec: Any) -> Any:
+    def update(self, name: str, spec: Any) -> H:
         data = self._t.request("PUT", self._path(name), spec.to_dict())
         h = self._handle_cls(self._cluster, self._path(name), str(name), spec=spec)
         if isinstance(data, dict):
@@ -258,7 +258,7 @@ class Collection:
     def delete(self, name: str) -> None:
         self._t.request("DELETE", self._path(name))
 
-    def __iter__(self) -> Iterator[Any]:
+    def __iter__(self) -> Iterator[H]:
         return iter(self.list())
 
 
@@ -294,7 +294,9 @@ class BlueprintCollection:
         data = self._t.get("/v1/blueprint")
         if isinstance(data, dict) and isinstance(data.get("blueprint"), dict):
             data = data["blueprint"]
-        return Blueprint.from_dict(data or {})
+        if not isinstance(data, dict):
+            raise TransportError("invalid blueprint in the server answer: expected an object")
+        return Blueprint._from_response(data)
 
     def plan(self, blueprint: Blueprint) -> Plan:
         return Plan.from_dict(self._t.request("POST", "/v1/blueprint/plan", blueprint.to_dict()))
@@ -317,9 +319,10 @@ class BlueprintCollection:
                 break
         data = self._t.get(f"/v1/blueprint/history/{int(revision)}")
         rev = Revision.from_dict(data)
-        if rev.blueprint is None:
+        bp = rev.blueprint
+        if bp is None:
             raise NotFoundError(f"revision {revision} has no blueprint")
-        return rev.blueprint
+        return bp
 
     def diff(self, revision: Union[int, Revision]) -> Plan:
         """What rolling back to ``revision`` would change (a plan of its blueprint)."""
@@ -340,7 +343,8 @@ class MachineHandle(ResourceHandle):
     def _load(self, data: Any) -> None:
         d = data if isinstance(data, dict) else {}
         self.raw = d
-        info = d.get("info") if isinstance(d.get("info"), dict) else {}
+        candidate = d.get("info")
+        info = candidate if isinstance(candidate, dict) else {}
 
         def pick(key: str, default: Any = None) -> Any:
             return d[key] if d.get(key) is not None else info.get(key, default)
@@ -578,8 +582,9 @@ def _log_line(raw: bytes) -> str:
             return text
         if isinstance(obj, dict):
             for k in ("line", "message", "data", "log"):
-                if isinstance(obj.get(k), str):
-                    return obj[k]
+                value = obj.get(k)
+                if isinstance(value, str):
+                    return value
     return text
 
 
@@ -656,7 +661,7 @@ def _unquote(s: str) -> str:
     return unquote(s)
 
 
-class PodCollection(Collection):
+class PodCollection(Collection[PodHandle]):
     def __init__(self, cluster: "Cluster", app: str) -> None:
         super().__init__(cluster, f"/v1/apps/{seg(app)}/pods", Pod, PodHandle)
 
@@ -796,7 +801,7 @@ class CronHandle(ResourceHandle):
     spec_cls = Cron
 
 
-class CronCollection(Collection):
+class CronCollection(Collection[CronHandle]):
     def __init__(self, cluster: "Cluster", app: str) -> None:
         super().__init__(cluster, f"/v1/apps/{seg(app)}/crons", Cron, CronHandle)
         self._app = app
@@ -851,11 +856,11 @@ class AppHandle(ResourceHandle):
         return PodCollection(self._cluster, self.name)
 
     @property
-    def volumes(self) -> Collection:
+    def volumes(self) -> Collection[VolumeHandle]:
         return Collection(self._cluster, f"/v1/apps/{seg(self.name)}/volumes", Volume, VolumeHandle)
 
     @property
-    def routes(self) -> Collection:
+    def routes(self) -> Collection[ResourceHandle]:
         return Collection(self._cluster, f"/v1/apps/{seg(self.name)}/routes", Route)
 
     @property
@@ -906,12 +911,12 @@ class _AppMachines:
         return [self._cluster.machines.get(i) for i in ids]
 
 
-class AppCollection(Collection):
+class AppCollection(Collection[AppHandle]):
     def __init__(self, cluster: "Cluster", cell: Optional[str] = None) -> None:
         super().__init__(cluster, "/v1/apps", App, AppHandle)
         self._cell = cell
 
-    def list(self, **filters: Any) -> ListResult[Any]:
+    def list(self, **filters: Any) -> ListResult[AppHandle]:
         if self._cell and "cell" not in filters:
             filters["cell"] = self._cell
         return super().list(**filters)
@@ -924,7 +929,7 @@ class _ChildSpan:
         self._cluster = cluster
         self._kind = kind
 
-    def _coll(self, app: str) -> Collection:
+    def _coll(self, app: str) -> Any:
         return getattr(self._cluster.apps._handle_at(app, {"name": app}), self._kind)
 
     def list(self) -> ListResult[Any]:
@@ -934,7 +939,7 @@ class _ChildSpan:
 
         return filtered(gen(), lambda _: True)
 
-    def _split(self, ref: str) -> tuple:
+    def _split(self, ref: str) -> tuple[str, str]:
         app, sep, name = ref.partition("/")
         if not sep:
             raise ValidationError(f"cluster.{self._kind} takes 'app/name'")
@@ -961,7 +966,7 @@ class _ChildSpan:
 # ── registries, images ──────────────────────────────────────────────────────────────────
 
 
-class RegistryCollection(Collection):
+class RegistryCollection(Collection[ResourceHandle]):
     def __init__(self, cluster: "Cluster") -> None:
         super().__init__(cluster, "/v1/registries", Registry)
 
@@ -1011,11 +1016,16 @@ class Watch:
         while True:
             if self._closed:
                 raise StopIteration
+            if self._cluster._transport.closed:
+                self.close()
+                raise TransportError("the cluster connection is closed")
             if self._it is None:
                 params: Dict[str, Any] = {"follow": True, "types": self._types, "cursor": self.cursor}
                 try:
                     self._it = self._cluster._transport.stream("/v1/events", params, self.IDLE)
                 except TransportError:
+                    if self._cluster._transport.closed:
+                        raise
                     self._backoff()
                     continue
             try:
@@ -1026,6 +1036,8 @@ class Watch:
                 continue
             except TransportError:
                 self._it = None
+                if self._cluster._transport.closed:
+                    raise
                 self._backoff()
                 continue
             self._failures = 0
@@ -1049,7 +1061,7 @@ class Watch:
         self._closed = True
         it, self._it = self._it, None
         if it is not None and hasattr(it, "close"):
-            it.close()  # type: ignore[attr-defined]
+            it.close()
 
     def __enter__(self) -> "Watch":
         return self
@@ -1064,16 +1076,14 @@ class Watch:
         import asyncio
 
         loop = asyncio.get_running_loop()
-        sentinel = object()
-
-        def step() -> Any:
+        def step() -> Optional[Event]:
             try:
                 return next(self)
             except StopIteration:
-                return sentinel
+                return None
 
         ev = await loop.run_in_executor(None, step)
-        if ev is sentinel:
+        if ev is None:
             raise StopAsyncIteration
         return ev
 
@@ -1092,7 +1102,7 @@ class EventCollection:
         return iter(self.list())
 
 
-class WebhookCollection(Collection):
+class WebhookCollection(Collection[ResourceHandle]):
     """Cluster webhooks (should-ship)."""
 
     def __init__(self, cluster: "Cluster") -> None:
@@ -1126,7 +1136,7 @@ class CapacityRequests:
         self._cluster._transport.request("POST", f"{self._base}/{seg(id)}:fail", {"reason": str(reason)})
 
 
-class AutoscalingCollection(Collection):
+class AutoscalingCollection(Collection[ResourceHandle]):
     """Machine autoscaling (should-ship)."""
 
     def __init__(self, cluster: "Cluster") -> None:
