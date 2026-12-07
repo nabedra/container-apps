@@ -36,7 +36,7 @@ use tokio::sync::watch;
 
 // ───────────────────────────── voter side ─────────────────────────────
 
-/// Least time between two answers to one machine while the cluster changes, so a burst of
+/// Ordinary time between two answers to one machine while the cluster changes, so a burst of
 /// commits is served as one delta instead of one per commit. It is the staleness bound of a
 /// long-poll: a stop intent reaches its machine at most this long (plus one build and the
 /// book's refresh interval) after it commits. A delta costs what changed for the machine, not
@@ -586,10 +586,12 @@ pub(crate) async fn build_delta_with<T: Send + 'static>(
     // cluster commits. A first poll (cursor 0) and a boot confirmation (no hold) are never
     // delayed.
     let coalesce_key = (Arc::as_ptr(&state.conn) as usize, machine);
-    if poll.cursor != 0 && !timeout.is_zero() {
+    let job_view =
+        (poll.cursor != 0 && !timeout.is_zero()).then(|| state.job_view_changes(machine));
+    if let Some(job_view) = &job_view {
         let next = lock(last_answer()).get(&coalesce_key).copied();
         if let Some(at) = next {
-            tokio::time::sleep_until(at.min(deadline)).await;
+            job_view.wait(poll.cursor, at.min(deadline)).await;
         }
     }
     let extra = Arc::new(extra);
@@ -617,7 +619,11 @@ pub(crate) async fn build_delta_with<T: Send + 'static>(
                 let next = lock(last_answer()).get(&coalesce_key).copied();
                 let soon = tokio::time::Instant::now() + Duration::from_millis(20);
                 let at = next.map_or(soon, |n| n.max(soon));
-                tokio::time::sleep_until(at).await;
+                if let Some(job_view) = &job_view {
+                    job_view.wait(poll.cursor, at).await;
+                } else {
+                    tokio::time::sleep_until(at).await;
+                }
             }
             Ok(Err(_)) => return Err(Error::unavailable("state machine closed")),
             Err(_) => break,

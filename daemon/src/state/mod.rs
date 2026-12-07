@@ -35,7 +35,7 @@ pub(crate) mod worker_receipts;
 pub use blueprint::{PlanChange, plan_blueprint};
 pub use capacity::{CapacityCommand, CapacityRequestRow};
 pub use dispatch::DispatchWake;
-use dispatch::{DispatchChanges, DispatchWatches};
+use dispatch::{DispatchChanges, DispatchWatches, JobViewWake};
 pub use idle_episodes::IdleObservation;
 pub(crate) use read::CellView;
 pub use read::DeadLetterRow;
@@ -233,7 +233,7 @@ impl StateStore {
                 match apply_one(&mut conn, idx, term, membership_idx, Some(entry), &[]) {
                     Ok(r) => {
                         if let Some(response) = &r {
-                            changes.include(&entry.command, response);
+                            changes.include(idx, &entry.command, response);
                         }
                         if !self.scoped_roles_active()
                             && matches!(
@@ -278,7 +278,7 @@ impl StateStore {
         self.publish()?;
         if let (Some(entry), Some(response)) = (entry, &r) {
             let mut changes = DispatchChanges::default();
-            changes.include(&entry.command, response);
+            changes.include(log_idx, &entry.command, response);
             self.dispatch.notify(changes);
         }
         Ok(r)
@@ -468,6 +468,7 @@ impl StateStore {
                 .store(db::scoped_roles_active(&conn)?, Ordering::Release);
         }
         self.publish()?;
+        self.dispatch.reset_views();
         self.dispatch.notify(DispatchChanges::ALL);
         Ok(())
     }
@@ -770,6 +771,10 @@ impl StateReader {
 
     pub(crate) fn dispatch_changes(&self, wake: DispatchWake) -> watch::Receiver<()> {
         self.dispatch.subscribe(wake)
+    }
+
+    pub(crate) fn job_view_changes(&self, machine: MachineId) -> Arc<JobViewWake> {
+        self.dispatch.job_view(machine)
     }
 }
 
