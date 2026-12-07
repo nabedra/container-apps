@@ -90,3 +90,5 @@ extra close packet. Upgraded and released peers retain the existing authenticate
 JSON fallback when the compact offer is absent or unanswered by a released peer.
 [Passing proof](https://github.com/nabedra/container-apps/actions/runs/47732878730/job/146346127457)
 [Hosted experimental verification](https://github.com/nabedra/container-apps/actions/runs/47737511714)
+
+The compact transfer remains an unshipped experiment. It passed 74 of 80 seeded joins and regressed canonical T2 convergence. Commit `446229cc` restored the released UDP path, and the focused rollback run passed. The large-cluster acceptance failure remains recorded against the released behavior. [Rollback verification](https://github.com/nabedra/container-apps/actions/runs/47745163047) · [SCA-004 evidence](../docs/testing/daemon/evidence/scalability/SCA-004.md)
