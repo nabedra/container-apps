@@ -333,12 +333,13 @@ elif [[ $MODE == startup || $MODE == scale || $MODE == rollout ]]; then
             >"$WORK/$machine-pulls.log" 2>>"$LOG" &
         counters+=("$!")
     done
-    if [[ $MODE == scale && -n ${PERF_ARTIFACTS:-} ]]; then
+    if [[ ( $MODE == scale || $MODE == rollout ) && -n ${PERF_ARTIFACTS:-} ]]; then
         for machine in "${MACHINES[@]}"; do
             docker exec "$(ctr "$machine")" docker events --since "$start_epoch" \
                 --filter type=container --filter event=create --filter event=start --filter event=die \
+                --filter event=destroy \
                 --format '{{.TimeNano}} {{.Action}} {{index .Actor.Attributes "nca.alloc"}}' \
-                >"$PERF_ARTIFACTS/$machine-scale-runtime.log" 2>>"$LOG" &
+                >"$PERF_ARTIFACTS/$machine-$MODE-runtime.log" 2>>"$LOG" &
             counters+=("$!")
         done
     fi

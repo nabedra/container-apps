@@ -228,18 +228,27 @@ def rollout(driver):
         assert all(instance["generation"] == generation for instance in previous)
         old_ids = set(driver.runtime(name))
         assert len(old_ids) == 6
+        before_ns = time.time_ns()
         sent = time.monotonic()
         answered = driver.apply(name, 6, IMAGES[(run + 1) % 2], True)
+        answer_ns = time.time_ns()
         driver.wait_ready(name, 6, sent, answered, generation + 1)
-        wait_for(lambda: len(runtime := driver.runtime(name)) == 6 and not (set(runtime) & old_ids),
-                 "old generation absent from the three local runtimes")
+
+        def completed_rollout():
+            runtime = driver.runtime(name)
+            if len(runtime) != 6 or set(runtime) & old_ids:
+                return None
+            current = ready(driver, name, 6)
+            if current and all(instance["generation"] == generation + 1 for instance in current):
+                return current
+
+        final = wait_for(completed_rollout, "six current Ready replicas and all old runtimes gone")
         elapsed = time.monotonic() - answered
-        final = ready(driver, name, 6)
-        assert final and all(instance["generation"] == generation + 1 for instance in final)
         assert all(instance["image_digest"] != previous[0]["image_digest"] for instance in final)
         if run:
             results.append(elapsed)
-            print(f"PERF-014 run={run} old_generation_gone_s={elapsed:.6f}", flush=True)
+            print(f"PERF-014 run={run} generation={generation + 1} sent_ns={before_ns} "
+                  f"answer_ns={answer_ns} old_generation_gone_s={elapsed:.6f}", flush=True)
     driver.delete(name)
     median = pct(results, .50)
     print(f"PERF-014 n={len(results)} median_s={median:.6f} min_s={min(results):.6f} max_s={max(results):.6f}")
@@ -250,8 +259,8 @@ def main():
     workload, host, ca = sys.argv[1:]
     actions = {"startup": cached_starts, "scale": scale, "rollout": rollout, "prepare": prewarm}
     trace = None
-    if workload == "scale" and os.environ.get("PERF_ARTIFACTS"):
-        trace = (Path(os.environ["PERF_ARTIFACTS"]) / "scale-committed.ndjson").open("w", buffering=1)
+    if workload in ("scale", "rollout") and os.environ.get("PERF_ARTIFACTS"):
+        trace = (Path(os.environ["PERF_ARTIFACTS"]) / f"{workload}-committed.ndjson").open("w", buffering=1)
     driver = Daemon(host, ca, "pod.scheduled,pod.started,pod.ready" if trace else "pod.ready", trace)
     try:
         actions[workload](driver)
