@@ -19,12 +19,16 @@ cat > Caddyfile <<EOF
 }
 https://:5101 {
 	tls /c/srv.pem /c/srv.key
-	log { output stdout }
+	log {
+		output stdout
+	}
 	reverse_proxy $SUB.21:5000
 }
 https://:5102 {
 	tls /c/srv.pem /c/srv.key
-	log { output stdout }
+	log {
+		output stdout
+	}
 	basic_auth {
 		bbtuser $HASH
 	}

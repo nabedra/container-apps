@@ -58,7 +58,7 @@ mid = counters()
 emit(step="counters_after_first_resolve", c=mid)
 # move the tag
 for kind, (host, port, name) in REG.items():
-    sh("docker", "tag", "busybox:stable", f"127.0.0.1:{port}/app:v1")
+    sh("docker", "tag", os.environ.get("MOVE_IMAGE", "busybox:stable"), f"127.0.0.1:{port}/app:v1")
     sh("docker", "push", "-q", f"127.0.0.1:{port}/app:v1")
 for kind, (host, port, name) in REG.items():
     want = truth(port)
