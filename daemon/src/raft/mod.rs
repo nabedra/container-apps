@@ -355,6 +355,11 @@ impl RaftHandle {
         let _scale_membership = self.prepare_guarded_scale(&mut entry).await?;
         for command in proposal_commands(&entry.command)? {
             match command {
+                Command::PutToken { scoped_role: Some(_), .. }
+                    if !self.scoped_roles_active() && !matches!(&entry.command, Command::PutToken { .. }) =>
+                {
+                    return Err(Error::invalid("the first scoped token must be issued in its own entry"));
+                }
                 Command::RecordNextCronOccurrence { .. }
                 | Command::RecoverCron { .. }
                 | Command::AdvanceCronSweep { .. }
@@ -372,6 +377,11 @@ impl RaftHandle {
             }
         }
         let activation = match &entry.command {
+            Command::PutToken { scoped_role: Some(binding), .. } if !self.scoped_roles_active() => Some((
+                binding.membership_idx,
+                net::SCOPED_ROLE_HEADER,
+                net::SCOPED_ROLE_VERSION,
+            )),
             Command::DrainCell { membership_idx, .. } if !self.cell_drain_active() => Some((
                 *membership_idx,
                 net::CELL_DRAIN_HEADER,
@@ -890,6 +900,7 @@ impl RaftHandle {
                     self.lifecycle_events_active(),
                     self.machine_suspicion_active(),
                     self.cell_drain_active(),
+                    self.scoped_roles_active(),
                 )
                 .await
                 {
@@ -979,6 +990,14 @@ impl RaftHandle {
 
     pub(crate) fn cell_drain_active(&self) -> bool {
         self.inner.store.cell_drain_active()
+    }
+
+    pub(crate) fn scoped_roles_active(&self) -> bool {
+        self.inner.store.scoped_roles_active()
+    }
+
+    async fn require_scoped_role_peer(&self, addr: SocketAddr) -> Result<()> {
+        self.require_protocol_peer(addr, net::SCOPED_ROLE_HEADER, net::SCOPED_ROLE_VERSION).await
     }
 
     async fn require_cell_drain_peer(&self, addr: SocketAddr) -> Result<()> {
@@ -1093,6 +1112,7 @@ impl RaftHandle {
             || !self.lifecycle_events_active()
             || !self.machine_suspicion_active()
             || !self.cell_drain_active()
+            || !self.scoped_roles_active()
         {
             self.read_barrier().await?;
         }
@@ -1113,6 +1133,9 @@ impl RaftHandle {
         }
         if self.cell_drain_active() {
             self.require_cell_drain_peer(addr).await?;
+        }
+        if self.scoped_roles_active() {
+            self.require_scoped_role_peer(addr).await?;
         }
         let fut = self
             .inner
@@ -1150,6 +1173,7 @@ impl RaftHandle {
             || !self.lifecycle_events_active()
             || !self.machine_suspicion_active()
             || !self.cell_drain_active()
+            || !self.scoped_roles_active()
         {
             self.read_barrier().await?;
         }
@@ -1159,6 +1183,7 @@ impl RaftHandle {
             || self.lifecycle_events_active()
             || self.machine_suspicion_active()
             || self.cell_drain_active()
+            || self.scoped_roles_active()
         {
             let addr = self
                 .node_addr(id)
@@ -1180,6 +1205,9 @@ impl RaftHandle {
             }
             if self.cell_drain_active() {
                 self.require_cell_drain_peer(addr).await?;
+            }
+            if self.scoped_roles_active() {
+                self.require_scoped_role_peer(addr).await?;
             }
         }
         self.change(ChangeMembers::AddVoterIds(BTreeSet::from([id.0])))

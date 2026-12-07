@@ -905,8 +905,14 @@ pub(crate) fn put_resource(
                 return Err(Error::invalid("built-in roles cannot be changed"));
             }
             let v = serde_json::to_value(&r)?;
+            let previous_version = existing.as_ref().map(|old| old.version);
             let generation = existing.map(|o| o.generation + 1).unwrap_or(1);
             db::write_resource(ctx.c, Kind::Role, "", name, &v, generation)?;
+            if db::scoped_roles_active(ctx.c)? {
+                let version = db::get_resource(ctx.c, Kind::Role, "", name)?
+                    .ok_or_else(|| Error::internal("updated role is missing"))?.version;
+                db::track_role_version(ctx.c, name, previous_version, version)?;
+            }
             Ok(Outcome::Done)
         }
         _ => {
@@ -965,6 +971,7 @@ pub(crate) fn delete_resource(
         Kind::Cluster => Err(Error::invalid("the cluster settings cannot be deleted")),
         Kind::Role => {
             db::delete_resource_row(ctx.c, kind, "", name)?;
+            db::untrack_role(ctx.c, name)?;
             Ok(Outcome::Done)
         }
         _ => {

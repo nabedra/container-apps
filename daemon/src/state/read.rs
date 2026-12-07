@@ -657,8 +657,14 @@ impl StateReader {
             let Some(token) = db::get_token(c, id)? else {
                 return Ok(None);
             };
-            let role = db::get_resource(c, Kind::Role, "", &token.role)?
-                .and_then(|row| serde_json::from_value(row.spec).ok());
+            let mut role = None;
+            if db::scoped_roles_active(c)?
+                && let Some(row) = db::get_resource(c, Kind::Role, "", &token.role)?
+                && let Some(epoch) = db::scoped_role_epoch(c, &token.role, row.version)?
+                && db::meta_get(c, &db::role_token_key(id))? == epoch
+            {
+                role = serde_json::from_value(row.spec).ok();
+            }
             Ok(Some((token, role)))
         })
     }

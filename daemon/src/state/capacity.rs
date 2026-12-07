@@ -202,7 +202,7 @@ pub(crate) fn apply(ctx: &Ctx<'_>, cmd: &CapacityCommand) -> Response {
             {
                 return Ok(Outcome::Ignored);
             }
-            super::machines::put_token(ctx, token, token_hash, "join", Some(*deadline), Some(1))?;
+            super::machines::put_token(ctx, token, token_hash, "join", Some(*deadline), Some(1), None)?;
             ctx.c.execute(
                 "INSERT INTO capacity_request (id, autoscaling, kind, instance, machine, state, token,
                  deadline, created_at) VALUES (?1, ?2, 'expand', ?3, NULL, 'requested', ?4, ?5, ?6)",

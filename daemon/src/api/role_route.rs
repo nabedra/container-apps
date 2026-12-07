@@ -2,11 +2,11 @@
 
 use crate::auth::Access::{Read, Write};
 use crate::auth::roles::{Collection, Grants};
-use crate::auth::{Access, roles};
+use crate::auth::Access;
 use crate::{Error, Result};
+use axum::body::Body;
 use axum::extract::MatchedPath;
 use axum::http::{Method, Request};
-use axum::body::Body;
 
 use Collection::*;
 
@@ -17,6 +17,15 @@ pub(super) struct Operation {
 }
 
 impl Operation {
+    fn new(collection: Collection, access: Access) -> Self {
+        Self { primary: (collection, access), child_writes: &[] }
+    }
+
+    fn with_write(mut self, collections: &'static [Collection]) -> Self {
+        self.child_writes = collections;
+        self
+    }
+
     pub(super) fn check(self, grants: &Grants) -> Result<()> {
         grants.require(self.primary.0, self.primary.1)?;
         for collection in self.child_writes {
@@ -28,6 +37,15 @@ impl Operation {
 
 const APP_DELETE: &[Collection] = &[Pods, Jobs, Crons, Routes, Volumes];
 const APP_STOP: &[Collection] = &[Pods, Jobs, Crons];
+
+fn executable_spec(collection: Collection) -> Operation {
+    let required = match collection {
+        Pods | Jobs => &[Apps][..],
+        Crons => &[Apps, Jobs][..],
+        _ => &[],
+    };
+    Operation::new(collection, Write).with_write(required)
+}
 
 fn name(value: &str) -> bool {
     !value.is_empty()
@@ -80,8 +98,8 @@ pub(super) fn operation(req: &Request<Body>) -> Result<Operation> {
 
 fn matched_operation(template: &str, seg: &[&str], method: &Method) -> Option<Operation> {
     let access = access(method)?;
-    let basic = |collection| Some(Operation { primary: (collection, access), child_writes: &[] });
-    let app_children = |child_writes| Some(Operation { primary: (Apps, Write), child_writes });
+    let basic = |collection| Some(Operation::new(collection, access));
+    let app_children = |child_writes| Some(Operation::new(Apps, Write).with_write(child_writes));
 
     match (template, seg, method) {
         ("/v1/status" | "/v1/resources" | "/v1/metrics", [_], _) if access == Read => basic(Cluster),
@@ -94,26 +112,32 @@ fn matched_operation(template: &str, seg: &[&str], method: &Method) -> Option<Op
         },
         ("/v1/apps/{app}/{kind}", ["apps", app, kind], _) if name(app) => {
             let collection = child_collection(kind)?;
-            matches!(*method, Method::GET | Method::HEAD | Method::POST).then_some(())?;
-            basic(collection)
+            match *method {
+                Method::GET | Method::HEAD => basic(collection),
+                Method::POST => Some(executable_spec(collection)),
+                _ => None,
+            }
         }
         ("/v1/apps/{app}/{kind}/{name}", ["apps", app, kind, id], _) if name(app) => {
             let collection = child_collection(kind)?;
             if *method == Method::POST {
                 match (collection, action(id)?) {
-                    (Pods, "scale" | "start" | "stop" | "restart" | "rollback" | "metrics")
+                    (Pods, "scale" | "start" | "stop" | "restart" | "metrics")
                     | (Jobs, "run" | "cancel")
                     | (Crons, "pause" | "resume")
                     | (Volumes, "resize") => basic(collection),
-                    (Crons, "recover" | "run") => Some(Operation {
-                        primary: (Crons, Write),
-                        child_writes: &[Jobs],
-                    }),
+                    (Pods, "rollback") => Some(executable_spec(Pods)),
+                    (Crons, "recover" | "run") => Some(Operation::new(Crons, Write).with_write(&[Jobs])),
+                    _ => None,
+                }
+            } else if name(id) {
+                match *method {
+                    Method::PUT => Some(executable_spec(collection)),
+                    Method::GET | Method::HEAD | Method::DELETE => basic(collection),
                     _ => None,
                 }
             } else {
-                name(id).then_some(())?;
-                basic(collection)
+                None
             }
         }
         ("/v1/apps/{app}/{kind}/{name}/{sub}", ["apps", app, kind, id, sub], _)
@@ -169,14 +193,14 @@ fn matched_operation(template: &str, seg: &[&str], method: &Method) -> Option<Op
 }
 
 fn generic_top_collection(value: &str) -> Option<Collection> {
-    match roles::Collection::parse(value)? {
+    match Collection::parse(value)? {
         c @ (Apps | Autoscaling | Cells | Connections | Registries) => Some(c),
         _ => None,
     }
 }
 
 fn child_collection(value: &str) -> Option<Collection> {
-    match roles::Collection::parse(value)? {
+    match Collection::parse(value)? {
         c @ (Crons | Jobs | Pods | Routes | Volumes) => Some(c),
         _ => None,
     }
@@ -187,7 +211,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn exec_policy_witness_rejects_read_only_permission() {
+    fn scoped_role_exec_witness_rejects_read_only_permission() {
         let viewer = Grants::parse(&["pods.read".into()]).unwrap();
         let executor = Grants::parse(&["pods.write".into()]).unwrap();
         let operation = matched_operation(

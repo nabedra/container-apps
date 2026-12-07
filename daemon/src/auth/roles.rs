@@ -91,3 +91,63 @@ impl Grants {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::auth::{generate_token, verify_custom_bearer};
+    use crate::state::{RaftApplyEntry, StateStore};
+    use crate::types::{Command, Entry, Kind, ScopedRoleBinding};
+    use serde_json::json;
+
+    #[test]
+    fn scoped_role_bindings_survive_snapshot() {
+        let work = tempfile::tempdir().unwrap();
+        let store = StateStore::open(&work.path().join("source.db")).unwrap();
+        let created = generate_token();
+        let legacy = generate_token();
+        let reissued = generate_token();
+        let apply = |idx, command| {
+            let entry = RaftApplyEntry {
+                idx,
+                term: 1,
+                membership_idx: Some(11),
+                entry: Entry { at: 1, command, idempotency: None },
+            };
+            store.apply_raft_entries(&[entry]).unwrap().pop().unwrap().unwrap()
+        };
+        let set_role = |permissions| Command::PutResource {
+            kind: Kind::Role, app: None, name: "reviewer".into(), expected_version: None,
+            spec: json!({"name": "reviewer", "permissions": [permissions]}),
+        };
+        let issue = |token: &crate::auth::NewToken, scoped_role| Command::PutToken {
+            id: token.id.clone(), hash: token.hash.clone(), role: "reviewer".into(),
+            expires_at: None, uses_left: None, scoped_role,
+        };
+        apply(12, set_role("apps.read"));
+        apply(13, issue(&legacy, None));
+        let version = store.reader().resource(Kind::Role, None, "reviewer").unwrap().unwrap().version;
+        apply(14, issue(&created, Some(ScopedRoleBinding { role_version: version, membership_idx: 11 })));
+        apply(15, set_role("pods.read"));
+        let (_, updated) = verify_custom_bearer(&store.reader(), &created.bearer, 2).unwrap();
+        assert!(updated.require(Collection::Pods, Access::Read).is_ok());
+        assert!(updated.require(Collection::Apps, Access::Read).is_err());
+        apply(16, Command::DeleteResource { kind: Kind::Role, app: None, name: "reviewer".into() });
+        apply(17, set_role("apps.read"));
+        let version = store.reader().resource(Kind::Role, None, "reviewer").unwrap().unwrap().version;
+        apply(18, issue(&reissued, Some(ScopedRoleBinding { role_version: version, membership_idx: 11 })));
+        let snapshot = work.path().join("snapshot.db");
+        store.vacuum_into(&snapshot).unwrap();
+        let restored = StateStore::open(&work.path().join("restored.db")).unwrap();
+        restored.install(&snapshot).unwrap();
+        assert!(restored.scoped_roles_active());
+        for token in [&created, &legacy] {
+            let error = verify_custom_bearer(&restored.reader(), &token.bearer, 2)
+                .err().expect("retired or unbound credential must be refused after snapshot");
+            assert_eq!(error.code, crate::ErrorCode::Forbidden);
+        }
+        let (_, active) = verify_custom_bearer(&restored.reader(), &reissued.bearer, 2).unwrap();
+        assert!(active.require(Collection::Apps, Access::Read).is_ok());
+        assert!(active.require(Collection::Pods, Access::Read).is_err());
+    }
+}

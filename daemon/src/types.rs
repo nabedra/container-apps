@@ -335,6 +335,8 @@ pub enum Command {
         role: String,
         expires_at: Option<Millis>,
         uses_left: Option<u32>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        scoped_role: Option<ScopedRoleBinding>,
     },
     /// (M0)
     RevokeToken {
@@ -392,6 +394,13 @@ pub enum Command {
     Batch {
         commands: Vec<Command>,
     },
+}
+
+/// A custom credential is issued against one observed role and one compatible Raft cohort.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ScopedRoleBinding {
+    pub role_version: u64,
+    pub membership_idx: LogIndex,
 }
 
 /// Most commands one [`Command::Batch`] carries: an entry stays small enough to replicate

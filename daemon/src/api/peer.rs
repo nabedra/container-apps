@@ -7,6 +7,7 @@ use super::ApiContext;
 use super::http::{self, ApiError, ApiResult, ConnInfo, ok, parse_body, query_map};
 use crate::error::Error;
 use crate::raft::net::{GUARDED_SCALE_HEADER, GUARDED_SCALE_VERSION};
+use crate::raft::net::{SCOPED_ROLE_HEADER, SCOPED_ROLE_VERSION};
 use crate::types::*;
 use axum::Router;
 use axum::body::{Body, Bytes};
@@ -343,6 +344,12 @@ async fn raft(
     {
         return Err(Error::unavailable("Raft peer lacks active cell drain").into());
     }
+    if raft.scoped_roles_active()
+        && headers.get(SCOPED_ROLE_HEADER).and_then(|value| value.to_str().ok())
+            != Some(SCOPED_ROLE_VERSION)
+    {
+        return Err(Error::unavailable("Raft peer lacks active scoped roles").into());
+    }
     let out = raft.handle_rpc(from, body).await?;
     let mut r = Response::new(Body::from(out));
     r.headers_mut().insert(
@@ -370,6 +377,7 @@ async fn raft(
         HeaderValue::from_static(MACHINE_SUSPICION_VERSION),
     );
     r.headers_mut().insert(CELL_DRAIN_HEADER, HeaderValue::from_static(CELL_DRAIN_VERSION));
+    r.headers_mut().insert(SCOPED_ROLE_HEADER, HeaderValue::from_static(SCOPED_ROLE_VERSION));
     Ok(r)
 }
 
@@ -381,6 +389,14 @@ static LEGACY_LIFECYCLE_PEER: Mutex<Option<std::net::SocketAddr>> = Mutex::new(N
 
 #[cfg(feature = "integration-faults")]
 static LEGACY_SUSPICION_PEER: Mutex<Option<std::net::SocketAddr>> = Mutex::new(None);
+
+#[cfg(feature = "integration-faults")]
+static LEGACY_SCOPED_ROLE_PEER: Mutex<Option<std::net::SocketAddr>> = Mutex::new(None);
+
+#[cfg(feature = "integration-faults")]
+pub fn fixture_legacy_scoped_role_peer(addr: Option<std::net::SocketAddr>) {
+    *LEGACY_SCOPED_ROLE_PEER.lock().unwrap() = addr;
+}
 
 #[cfg(feature = "integration-faults")]
 static LEGACY_CELL_PEER: Mutex<Option<std::net::SocketAddr>> = Mutex::new(None);
@@ -422,6 +438,14 @@ async fn webhook_protocol(State(_ctx): State<ApiContext>) -> ApiResult {
     use crate::raft::net::{MACHINE_SUSPICION_HEADER, MACHINE_SUSPICION_VERSION};
     use crate::raft::net::{WEBHOOK_PROTOCOL_HEADER, WEBHOOK_PROTOCOL_VERSION};
     let mut response = Response::new(Body::empty());
+    #[cfg(feature = "integration-faults")]
+    let legacy_scope = LEGACY_SCOPED_ROLE_PEER.lock().unwrap()
+        .is_some_and(|addr| Some(addr) == _ctx.cfg.advertise);
+    #[cfg(not(feature = "integration-faults"))]
+    let legacy_scope = false;
+    if !legacy_scope {
+        response.headers_mut().insert(SCOPED_ROLE_HEADER, HeaderValue::from_static(SCOPED_ROLE_VERSION));
+    }
     #[cfg(feature = "integration-faults")]
     let legacy_cell = LEGACY_CELL_PEER.lock().unwrap().is_some_and(|addr| Some(addr) == _ctx.cfg.advertise);
     #[cfg(not(feature = "integration-faults"))]

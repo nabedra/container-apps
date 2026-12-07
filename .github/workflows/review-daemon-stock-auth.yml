@@ -50,9 +50,9 @@ jobs:
         working-directory: daemon
         run: |
           set -o pipefail
-          cargo test --locked --lib api::role_route::tests -- --nocapture |
+          cargo test --locked --features integration-faults --lib scoped_role -- --nocapture 2>&1 |
             tee "$AUTH_EVIDENCE/policy-control.log"
-          cargo test --locked --test review_custom_roles -- --test-threads=1 --nocapture 2>&1 |
+          cargo test --locked --features integration-faults --test review_custom_roles -- --test-threads=1 --nocapture 2>&1 |
             tee "$AUTH_EVIDENCE/scoped-roles.log"
       - name: Check stock listeners, token scope and socket ownership
         if: matrix.topology != 'roles'

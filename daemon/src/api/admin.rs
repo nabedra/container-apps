@@ -327,7 +327,6 @@ async fn authenticate(
     };
     if matches!(&principal, Principal::Token { role: AuthRole::Custom(_), .. }) {
         static ROLE_READS: tokio::sync::Semaphore = tokio::sync::Semaphore::const_new(8);
-        let operation = role_route::operation(&req)?;
         let current = voter(ctx)?;
         current.raft.read_barrier().await?;
         let state = current.state.clone();
@@ -336,7 +335,7 @@ async fn authenticate(
             crate::auth::verify_custom_bearer(&state, &bearer, now_ms())
         })
         .await?;
-        operation.check(&grants)?;
+        role_route::operation(&req)?.check(&grants)?;
         req.extensions_mut().insert(grants);
         req.extensions_mut().insert(Caller(principal));
         return Ok(Ok(req));
@@ -1560,7 +1559,7 @@ fn authorize_app_write(
         (!app.volumes.is_empty(), Collection::Volumes),
         (!app.connections.is_empty(), Collection::Connections),
         (!app.routes.is_empty(), Collection::Routes),
-        (!app.jobs.is_empty(), Collection::Jobs),
+        (!(app.jobs.is_empty() && app.crons.is_empty()), Collection::Jobs),
         (!app.crons.is_empty(), Collection::Crons),
     ] {
         if has_children {
@@ -2839,14 +2838,21 @@ async fn tokens_create(State(ctx): State<ApiContext>, r: Req) -> ApiResult {
         })
         .transpose()?;
     let role = b.scope.or(b.role).unwrap_or_else(|| "read".into());
-    match role.as_str() {
-        "admin" | "read" | "join" => {}
+    let scoped_role = match role.as_str() {
+        "admin" | "read" | "join" => None,
         custom => {
-            if v.state.resource(Kind::Role, None, custom)?.is_none() {
-                return Err(Error::invalid(format!("unknown role {custom:?}")).into());
-            }
+            v.raft.read_barrier().await?;
+            let role_row = v.state.resource(Kind::Role, None, custom)?
+                .ok_or_else(|| Error::invalid(format!("unknown role {custom:?}")))?;
+            let spec: AuthRoleSpec = serde_json::from_value(role_row.spec).map_err(Error::internal)?;
+            Grants::parse(&spec.permissions)?;
+            Some(ScopedRoleBinding {
+                role_version: role_row.version,
+                membership_idx: v.raft.membership_index()
+                    .ok_or_else(|| Error::unavailable("Raft membership is unavailable"))?,
+            })
         }
-    }
+    };
     let expires_at = match b.ttl.or(b.expires_in) {
         Some(duration) => {
             let invalid_ttl = || Error::invalid("ttl must be a positive duration with a unit");
@@ -2872,6 +2878,7 @@ async fn tokens_create(State(ctx): State<ApiContext>, r: Req) -> ApiResult {
                 role: role.clone(),
                 expires_at,
                 uses_left: max_uses,
+                scoped_role: scoped_role.clone(),
             },
             r.key()?,
         )
@@ -2889,6 +2896,11 @@ async fn tokens_create(State(ctx): State<ApiContext>, r: Req) -> ApiResult {
             "role": response["role"].as_str().unwrap_or(&role),
             "expires_at": expiry, "uses_left": max_uses,
         }));
+    }
+    if scoped_role.is_some()
+        && v.state.token_with_role(&t.id)?.is_none_or(|(_, role)| role.is_none())
+    {
+        return Err(Error::unavailable("token binding is unavailable at the current role version").into());
     }
     outcome_json(outcome)?;
     let token = if role == "join" {

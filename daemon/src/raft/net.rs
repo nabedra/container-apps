@@ -55,6 +55,8 @@ pub(crate) const GUARDED_SCALE_VERSION: &str = "1";
 pub(crate) const LIFECYCLE_EVENTS_HEADER: &str = "x-nca-lifecycle-events";
 pub(crate) const LIFECYCLE_EVENTS_VERSION: &str = "1";
 pub(crate) const CELL_DRAIN_HEADER: &str = "x-nca-cell-drain";
+pub(crate) const SCOPED_ROLE_HEADER: &str = "x-nca-scoped-role";
+pub(crate) const SCOPED_ROLE_VERSION: &str = "1";
 pub(crate) const CELL_DRAIN_VERSION: &str = "1";
 pub(crate) const MACHINE_SUSPICION_HEADER: &str = "x-nca-machine-suspicion";
 pub(crate) const MACHINE_SUSPICION_VERSION: &str = "1";
@@ -584,6 +586,7 @@ pub(crate) async fn call(
     require_lifecycle_events: bool,
     require_machine_suspicion: bool,
     require_cell_drain: bool,
+    require_scoped_roles: bool,
 ) -> crate::Result<RpcResponse> {
     let body = Bytes::from(serde_json::to_vec(envelope)?);
     let headers = [
@@ -594,6 +597,7 @@ pub(crate) async fn call(
         (LIFECYCLE_EVENTS_HEADER, LIFECYCLE_EVENTS_VERSION),
         (MACHINE_SUSPICION_HEADER, MACHINE_SUSPICION_VERSION),
         (CELL_DRAIN_HEADER, CELL_DRAIN_VERSION),
+        (SCOPED_ROLE_HEADER, SCOPED_ROLE_VERSION),
     ];
     let call = pool.exchange(addr, hyper::Method::POST, RAFT_PATH, &headers, body);
     match tokio::time::timeout(ttl, call).await {
@@ -653,6 +657,12 @@ pub(crate) async fn call(
                     != Some(CELL_DRAIN_VERSION)
             {
                 return Err(crate::Error::unavailable("Raft peer lacks active cell drain"));
+            }
+            if require_scoped_roles
+                && headers.get(SCOPED_ROLE_HEADER).and_then(|v| v.to_str().ok())
+                    != Some(SCOPED_ROLE_VERSION)
+            {
+                return Err(crate::Error::unavailable("Raft peer lacks active scoped roles"));
             }
             serde_json::from_slice(&bytes)
                 .map_err(|e| crate::Error::unavailable(format!("undecodable raft answer: {e}")))
@@ -714,6 +724,7 @@ impl Peer {
             self.network.store.lifecycle_events_active(),
             self.network.store.machine_suspicion_active(),
             self.network.store.cell_drain_active(),
+            self.network.store.scoped_roles_active(),
         )
         .await
         .map_err(|e| e.to_string())?;

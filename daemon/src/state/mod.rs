@@ -125,6 +125,7 @@ pub struct StateStore {
     lifecycle_events: Arc<AtomicBool>,
     machine_suspicion: Arc<AtomicBool>,
     cell_drain: Arc<AtomicBool>,
+    scoped_roles: Arc<AtomicBool>,
     pagination_epoch: Arc<AtomicI64>,
     path: PathBuf,
 }
@@ -140,6 +141,7 @@ impl StateStore {
         let lifecycle_events = lifecycle::active(&conn)?;
         let machine_suspicion = suspicion::active(&conn)?;
         let cell_drain = cells::active(&conn)?;
+        let scoped_roles = db::scoped_roles_active(&conn)?;
         let pagination_epoch = db::meta_get(&conn, "admin_pagination_epoch")?;
         let read_conn = open_conn(path)?;
         let membership_conn = open_conn(path)?;
@@ -155,6 +157,7 @@ impl StateStore {
             lifecycle_events: Arc::new(AtomicBool::new(lifecycle_events)),
             machine_suspicion: Arc::new(AtomicBool::new(machine_suspicion)),
             cell_drain: Arc::new(AtomicBool::new(cell_drain)),
+            scoped_roles: Arc::new(AtomicBool::new(scoped_roles)),
             pagination_epoch: Arc::new(AtomicI64::new(pagination_epoch)),
             path: path.to_path_buf(),
         })
@@ -187,7 +190,15 @@ impl StateStore {
             let mut conn = lock(&self.conn)?;
             for (idx, term, membership_idx, entry) in entries {
                 match apply_one(&mut conn, idx, term, membership_idx, Some(entry), &[]) {
-                    Ok(r) => out.push(r.unwrap_or(Ok(Outcome::Ignored))),
+                    Ok(r) => {
+                        if !self.scoped_roles_active()
+                            && matches!(&entry.command, Command::PutToken { scoped_role: Some(_), .. })
+                            && r.as_ref().is_some_and(Result::is_ok)
+                        {
+                            self.scoped_roles.store(db::scoped_roles_active(&conn)?, Ordering::Release);
+                        }
+                        out.push(r.unwrap_or(Ok(Outcome::Ignored)));
+                    }
                     Err(e) => {
                         result = Err(e);
                         break;
@@ -283,6 +294,10 @@ impl StateStore {
         self.cell_drain.load(Ordering::Acquire)
     }
 
+    pub(crate) fn scoped_roles_active(&self) -> bool {
+        self.scoped_roles.load(Ordering::Acquire)
+    }
+
     pub(crate) fn pagination_epoch(&self) -> i64 {
         self.pagination_epoch.load(Ordering::Acquire)
     }
@@ -325,6 +340,7 @@ impl StateStore {
                 db::meta_get(&conn, "admin_pagination_epoch")?,
                 Ordering::Release,
             );
+            self.scoped_roles.store(db::scoped_roles_active(&conn)?, Ordering::Release);
         }
         self.publish()
     }
@@ -431,6 +447,14 @@ fn copy_from_snap(conn: &mut rusqlite::Connection) -> Result<()> {
     }
     suspicion::validate_snapshot(&tx)?;
     cells::validate_snapshot(&tx)?;
+    let scoped_roles = tx.query_row(
+        "SELECT COALESCE((SELECT value FROM snap.state_meta WHERE key = ?1), 0)",
+        [db::SCOPED_ROLE_PROTOCOL],
+        |r| r.get::<_, i64>(0),
+    )?;
+    if !matches!(scoped_roles, 0 | 1) || (scoped_roles == 0 && db::scoped_roles_active(&tx)?) {
+        return Err(Error::unavailable("incompatible snapshot scoped role protocol"));
+    }
     let version = tx.query_row(
         "SELECT COALESCE((SELECT value FROM snap.state_meta WHERE key = 'webhook_protocol'), 0)",
         [],

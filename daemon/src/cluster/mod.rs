@@ -388,6 +388,7 @@ pub async fn init(node: &crate::Node, opts: InitOptions) -> Result<InitResult> {
                 role: "join".to_string(),
                 expires_at: Some(at + 10 * 60_000),
                 uses_left: Some(1),
+                scoped_role: None,
             },
         )
         .await?;
@@ -434,6 +435,7 @@ pub async fn init(node: &crate::Node, opts: InitOptions) -> Result<InitResult> {
                 role: "admin".to_string(),
                 expires_at: None,
                 uses_left: None,
+                scoped_role: None,
             },
         )
         .await?;
