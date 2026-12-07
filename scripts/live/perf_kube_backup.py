@@ -64,7 +64,8 @@ def dataset():
     revisions = [obj("ConfigMap", f"revision-{i:02}", CONTROL,
                      data={"stored-revision": str(i + 1), "seed": str(SEED)}) for i in range(10)]
     events = [obj("Event", f"fixture-{i:05}", CONTROL,
-                  involvedObject={"kind": "Namespace", "name": CONTROL, "apiVersion": "v1"},
+                  involvedObject={"kind": "ConfigMap", "name": "revision-01", "namespace": CONTROL,
+                                  "apiVersion": "v1"},
                   reason="Fixture", message=f"seeded-{rng.randrange(100_000_000)}", type="Normal",
                   source={"component": "perf-restore"}, count=1, firstTimestamp=marker,
                   lastTimestamp=marker) for i in range(20_000)]
@@ -78,7 +79,9 @@ def seed_source():
             body = {"apiVersion": "v1", "kind": "List", "items": group[offset:offset+100]}
             result = kubectl("m1", "create", "-f", "-", data=json.dumps(body), check=False)
             if result.returncode:
-                raise RuntimeError(f"k3s rejected a seeded {body['items'][0]['kind']} batch at offset {offset}")
+                kind = body["items"][0]["kind"]
+                detail = result.stderr.splitlines()[:1] if kind == "Event" else []
+                raise RuntimeError(f"k3s rejected seeded {kind} batch at offset {offset}: {detail}")
         with ThreadPoolExecutor(max_workers=8) as pool:
             list(pool.map(create, range(0, len(group), 100)))
         print(f"PERF-024 product=k3s seeded={len(group)} kind={group[0]['kind']}", flush=True)
