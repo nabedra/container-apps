@@ -1,0 +1,418 @@
+//! Manual membership rubric fixtures driven by the T2 simulated wire and real core.
+
+use super::*;
+use nabedra_container_apps::swim::{MembershipFixture, SYNC_PAGE_MAX};
+use std::collections::HashMap;
+use std::time::Instant;
+
+const TICKS_PER_PERIOD: u64 = PERIOD_MS / TICK_MS;
+const SEEDS: std::ops::Range<u64> = 1301..1321;
+
+#[derive(Default)]
+struct JoinObservation {
+    node: usize,
+    started: u64,
+    cursor: Option<MachineId>,
+    pulls: BTreeMap<u64, usize>,
+    largest_page: usize,
+    no_news: Option<u64>,
+    late_pulls: usize,
+}
+
+#[derive(Default)]
+pub(super) struct Observation {
+    measure_probes: bool,
+    record_new_probes: bool,
+    probe_messages: HashMap<ProbeTag, usize>,
+    probes_to_crashed: usize,
+    measure_suspicions: bool,
+    suspicions: HashMap<(usize, MachineId), u64>,
+    suspects_raised: usize,
+    suspects_refuted: usize,
+    removals_of_live: usize,
+    without_death_gossip: bool,
+    join: Option<JoinObservation>,
+}
+
+impl Observation {
+    pub(super) fn on_send(
+        &mut self,
+        tick: u64,
+        from: usize,
+        to: usize,
+        alive: &[bool],
+        tag: Option<ProbeTag>,
+        message: &mut Message,
+    ) {
+        if self.without_death_gossip {
+            let events = match message {
+                Message::Ping { updates, .. }
+                | Message::Ack { updates, .. }
+                | Message::PingReq { updates, .. } => updates,
+                Message::SyncPage { members, .. } => members,
+                Message::SyncReq { .. } => return,
+            };
+            events.retain(|member| member.liveness != Liveness::Dead);
+        }
+        if self.measure_probes {
+            if let Some(tag) = tag {
+                if self.record_new_probes && matches!(message, Message::Ping { .. }) && tag.0 == from {
+                    if let std::collections::hash_map::Entry::Vacant(entry) =
+                        self.probe_messages.entry(tag)
+                    {
+                        entry.insert(0);
+                        self.probes_to_crashed += usize::from(!alive[to]);
+                    }
+                }
+                if let Some(messages) = self.probe_messages.get_mut(&tag) {
+                    *messages += 1;
+                }
+            }
+        }
+        if let (Some(join), Message::SyncReq { after, .. }) = (&mut self.join, message) {
+            if join.node == from {
+                join.cursor = *after;
+                let period = (tick - join.started).div_ceil(TICKS_PER_PERIOD);
+                *join.pulls.entry(period).or_default() += 1;
+                join.late_pulls += usize::from(join.no_news.is_some());
+            }
+        }
+    }
+
+    pub(super) fn on_receive(&mut self, tick: u64, to: usize, node: &Swim, message: &Message) {
+        let Some(join) = &mut self.join else { return };
+        let Message::SyncPage { after, members, .. } = message else { return };
+        if to != join.node || *after != join.cursor {
+            return;
+        }
+        join.largest_page = join.largest_page.max(members.len());
+        let teaches_member = members.iter().any(|member| {
+            member.liveness == Liveness::Alive && node.liveness(member.id).is_none()
+        });
+        if !teaches_member {
+            join.no_news.get_or_insert(tick);
+        }
+    }
+
+    pub(super) fn on_change(&mut self, observer: usize, member: &Member, alive: &[bool]) {
+        let subject = (member.id.0 - 1) as usize;
+        if matches!(member.liveness, Liveness::Dead | Liveness::Left) && alive[subject] {
+            self.removals_of_live += 1;
+        }
+        let key = (observer, member.id);
+        match member.liveness {
+            Liveness::Suspect if self.measure_suspicions => {
+                self.suspicions.insert(key, member.incarnation);
+                self.suspects_raised += 1;
+            }
+            Liveness::Alive => {
+                if let Some(old) = self.suspicions.remove(&key) {
+                    if self.measure_suspicions && member.incarnation > old {
+                        self.suspects_refuted += 1;
+                    }
+                }
+            }
+            _ => {}
+        }
+    }
+}
+
+fn fail(failures: &mut Vec<String>, passed: bool, label: String) {
+    if !passed {
+        failures.push(label);
+    }
+}
+
+fn configure(sim: &mut Sim, fixture: MembershipFixture) {
+    for node in &mut sim.nodes {
+        node.set_membership_fixture(fixture);
+    }
+}
+
+fn traffic(
+    size: usize,
+    seed: u64,
+    loss: f64,
+    helpers: usize,
+    fixture: MembershipFixture,
+) -> (f64, usize, usize) {
+    let start = Instant::now();
+    let mut sim = Sim::with_config(
+        size,
+        seed,
+        SwimConfig { indirect_probes: helpers, ..sim_cfg() },
+    );
+    configure(&mut sim, fixture);
+    sim.loss = loss;
+    sim.periods(5);
+    let before = sim.sent;
+    sim.review = Some(Observation {
+        measure_probes: true,
+        record_new_probes: true,
+        ..Default::default()
+    });
+    sim.periods(20);
+    let mut rng = Rng::new(seed ^ 0x9ceb41);
+    let mut crashed = std::collections::BTreeSet::new();
+    while crashed.len() < 10 {
+        crashed.insert(rng.below(size as u64) as usize);
+    }
+    for index in &crashed {
+        sim.alive[*index] = false;
+    }
+    sim.periods(30);
+    let rate = (sim.sent - before) as f64 / (size * 50) as f64;
+    sim.review.as_mut().unwrap().record_new_probes = false;
+    sim.periods(3);
+    let review = sim.review.take().unwrap();
+    let max = review.probe_messages.values().copied().max().unwrap_or(0);
+    let to_crashed = review.probes_to_crashed;
+    println!(
+        "SCA-001 n={size} seed={seed} loss={loss:.2} k={helpers} mean={rate:.5} max_probe={max} crashed_targets={to_crashed} wall_ms={}",
+        start.elapsed().as_millis()
+    );
+    (rate, max, to_crashed)
+}
+
+#[test]
+#[ignore = "manual four-CPU membership review"]
+fn sca001_membership_traffic() {
+    let mut failures = Vec::new();
+    for (loss, helpers) in [(0.0, 3), (0.20, 3), (0.20, 1)] {
+        let mut totals = BTreeMap::new();
+        let sizes: &[usize] = if helpers == 3 { &[200, 2000] } else { &[2000] };
+        let bound = 2 + 4 * helpers;
+        for &size in sizes {
+            for seed in SEEDS {
+                let (rate, maximum, to_crashed) =
+                    traffic(size, seed, loss, helpers, MembershipFixture::default());
+                *totals.entry(size).or_insert(0.0) += rate;
+                fail(
+                    &mut failures,
+                    rate <= bound as f64 && maximum <= bound && to_crashed >= 100,
+                    format!("n={size}, loss={loss}, k={helpers}, seed={seed}"),
+                );
+            }
+        }
+        if helpers == 3 {
+            let ratio = totals[&2000] / totals[&200];
+            println!("SCA-001 loss={loss} ratio={ratio:.5}");
+            fail(&mut failures, ratio <= 1.05, format!("candidate ratio loss={loss}"));
+        }
+    }
+    println!("SCA-001 control=duplicate-direct-at-timeout");
+    let duplicate = MembershipFixture { duplicate_direct_ping: true, ..Default::default() };
+    let (_, maximum, _) = traffic(2000, SEEDS.start, 0.0, 3, duplicate);
+    fail(&mut failures, maximum >= 15, "negative duplicate direct ping".to_string());
+    println!("SCA-001 control=logarithmic-probe-width");
+    let volume = |size: usize| {
+        let width = size.next_power_of_two().ilog2() as usize;
+        let fixture = MembershipFixture { extra_regular_probes: width - 1, ..Default::default() };
+        traffic(size, SEEDS.start, 0.0, 3, fixture).0
+    };
+    let ratio = volume(2000) / volume(200);
+    println!("SCA-001 control_width_ratio={ratio:.5}");
+    fail(&mut failures, ratio > 1.05, "negative logarithmic width".to_string());
+    assert!(failures.is_empty(), "SCA-001 failures: {failures:?}");
+}
+
+fn crash_detection(n: usize, loss: f64, seed: u64, without_gossip: bool) -> (bool, Option<u64>) {
+    let start = Instant::now();
+    let mut sim = Sim::new(n, seed);
+    sim.loss = loss;
+    sim.periods(10);
+    let index = Rng::new(seed ^ 0x32119a).below(n as u64) as usize;
+    let id = MachineId(index as u64 + 1);
+    let every_live_lists_target = sim
+        .nodes
+        .iter()
+        .all(|node| node.liveness(id) == Some(Liveness::Alive));
+    sim.alive[index] = false;
+    sim.review = Some(Observation {
+        without_death_gossip: without_gossip,
+        ..Default::default()
+    });
+    let multiplier = if loss > 0.0 { 2 } else { 1 };
+    let bound = multiplier * (6 + 3 * n.next_power_of_two().ilog2() as u64 + 5);
+    let mut detected = None;
+    for period in 1..=bound {
+        sim.periods(1);
+        if sim.removed_by(id) == n - 1 {
+            detected = Some(period);
+            break;
+        }
+    }
+    println!(
+        "SCA-002 n={n} loss={loss:.2} seed={seed} no_gossip={without_gossip} all_live_precondition={every_live_lists_target} detected_period={detected:?} bound={bound} seen_dead={} wall_ms={}",
+        sim.removed_by(id),
+        start.elapsed().as_millis()
+    );
+    (every_live_lists_target, detected)
+}
+
+#[test]
+#[ignore = "manual four-CPU membership review"]
+fn sca002_crash_detection() {
+    let mut failures = Vec::new();
+    for n in [200, 2000] {
+        for loss in [0.0, 0.20] {
+            let mut observed = 0;
+            for seed in SEEDS {
+                let (precondition, detected) = crash_detection(n, loss, seed, false);
+                if let Some(periods) = detected {
+                    observed = observed.max(periods);
+                }
+                fail(
+                    &mut failures,
+                    precondition && detected.is_some(),
+                    format!("n={n}, loss={loss}, seed={seed}"),
+                );
+            }
+            println!("SCA-002 n={n} loss={loss} max_completed_period={observed}");
+        }
+    }
+    let (precondition, detected) = crash_detection(2000, 0.0, SEEDS.start, true);
+    fail(&mut failures, precondition && detected.is_none(), "negative no death gossip".into());
+    assert!(failures.is_empty(), "SCA-002 failures: {failures:?}");
+}
+
+fn lossy_window(seed: u64, disable_refutation: bool) -> Observation {
+    let start = Instant::now();
+    let mut sim = Sim::new(2000, seed);
+    configure(
+        &mut sim,
+        MembershipFixture { disable_refutation, ..Default::default() },
+    );
+    sim.review = Some(Observation::default());
+    sim.periods(10);
+    sim.loss = 0.20;
+    sim.review.as_mut().unwrap().measure_suspicions = true;
+    sim.periods(30);
+    sim.loss = 0.0;
+    sim.review.as_mut().unwrap().measure_suspicions = false;
+    sim.periods(8);
+    let result = sim.review.take().unwrap();
+    println!(
+        "SCA-003 seed={seed} no_refutation={disable_refutation} raised={} refuted_with_higher_incarnation={} removals_of_live={} wall_ms={}",
+        result.suspects_raised,
+        result.suspects_refuted,
+        result.removals_of_live,
+        start.elapsed().as_millis()
+    );
+    result
+}
+
+#[test]
+#[ignore = "manual four-CPU membership review"]
+fn sca003_live_members_under_loss() {
+    let mut failures = Vec::new();
+    for seed in SEEDS {
+        let result = lossy_window(seed, false);
+        fail(
+            &mut failures,
+            result.removals_of_live == 0 && result.suspects_refuted >= 100,
+            format!("candidate seed={seed}"),
+        );
+    }
+    let mut control_removals = 0;
+    for seed in SEEDS {
+        control_removals += lossy_window(seed, true).removals_of_live;
+        if control_removals > 0 {
+            break;
+        }
+    }
+    fail(&mut failures, control_removals > 0, "negative no refutation".into());
+    assert!(failures.is_empty(), "SCA-003 failures: {failures:?}");
+}
+
+fn member_pull(n: usize, seed: u64, loss: f64, restart_pull_each_period: bool) -> bool {
+    let start = Instant::now();
+    let mut sim = Sim::new(n, seed);
+    sim.loss = loss;
+    sim.periods(10);
+    let mut joiner = Swim::new(
+        sim_cfg(),
+        Member {
+            id: MachineId(n as u64 + 1),
+            addr: sim_addr(n),
+            incarnation: 0,
+            liveness: Liveness::Alive,
+        },
+        seed,
+    );
+    joiner.set_membership_fixture(MembershipFixture {
+        restart_pull_each_period,
+        ..Default::default()
+    });
+    let seed_node = Rng::new(seed ^ 0x44a5).below(n as u64) as usize;
+    let out = joiner.step(
+        sim.tick * TICK_MS,
+        Input::Join {
+            seeds: vec![sim_addr(seed_node)],
+        },
+    );
+    let began = sim.tick;
+    sim.nodes.push(joiner);
+    sim.alive.push(true);
+    sim.views.push(BTreeMap::new());
+    sim.by_addr.insert(sim_addr(n), n);
+    sim.review = Some(Observation {
+        join: Some(JoinObservation { node: n, started: began, ..Default::default() }),
+        ..Default::default()
+    });
+    sim.handle(n, out, None);
+    let mut full = None;
+    let clean_bound = n.div_ceil(256) + 3;
+    let limit = if loss > 0.0 { clean_bound * 2 } else { clean_bound };
+    for _ in 0..TICKS_PER_PERIOD * (clean_bound * 2) as u64 {
+        sim.step();
+        if full.is_none() && sim.views[n].len() == n {
+            full = Some((sim.tick - began).div_ceil(TICKS_PER_PERIOD));
+        }
+    }
+    let remaining = n - sim.views[n].len();
+    let review = sim.review.take().unwrap().join.unwrap();
+    let requests: usize = review.pulls.values().sum();
+    let peak = review.pulls.values().copied().max().unwrap_or(0);
+    let request_bound = n.div_ceil(64) + 1;
+    println!(
+        "SCA-004 n={n} seed={seed} loss={loss:.2} repeated_pull={restart_pull_each_period} requests={requests} max_per_period={peak} largest_page={} complete_period={full:?} missing={remaining} after_no_news={} wall_ms={}",
+        review.largest_page,
+        review.late_pulls,
+        start.elapsed().as_millis()
+    );
+    if restart_pull_each_period {
+        return requests > request_bound;
+    }
+    full.is_some_and(|period| period <= limit as u64)
+        && review.largest_page <= SYNC_PAGE_MAX
+        && peak <= 4
+        && if loss > 0.0 {
+            review.late_pulls == 0
+        } else {
+            requests <= request_bound
+        }
+}
+
+#[test]
+#[ignore = "manual four-CPU membership review"]
+fn sca004_member_pull() {
+    let mut failures = Vec::new();
+    for n in [200, 2000] {
+        for loss in [0.0, 0.20] {
+            for seed in SEEDS {
+                fail(
+                    &mut failures,
+                    member_pull(n, seed, loss, false),
+                    format!("n={n}, loss={loss}, seed={seed}"),
+                );
+            }
+        }
+    }
+    fail(
+        &mut failures,
+        member_pull(2000, SEEDS.start, 0.0, true),
+        "negative repeated pull".into(),
+    );
+    assert!(failures.is_empty(), "SCA-004 failures: {failures:?}");
+}

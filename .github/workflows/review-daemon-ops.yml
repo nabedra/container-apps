@@ -156,14 +156,14 @@ jobs:
           if-no-files-found: warn
 
   targeted:
-    if: inputs.wave == 'targeted'
+    if: inputs.wave == 'targeted' || inputs.wave == 'boundaries'
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     strategy:
       fail-fast: false
       max-parallel: 2
       matrix:
-        suite: [footprint, boundaries]
+        suite: ${{ fromJSON(inputs.wave == 'boundaries' && '["boundaries"]' || '["footprint","boundaries"]') }}
     steps:
       - uses: actions/checkout@v4
       - name: Install pinned Rust
@@ -202,4 +202,64 @@ jobs:
         with:
           name: daemon-ops-targeted-${{ matrix.suite }}
           path: ${{ runner.temp }}/ops-targeted/
+          if-no-files-found: warn
+
+  membership:
+    if: inputs.wave == 'membership'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        include:
+          - id: SCA-001
+            test: sca001_membership_traffic
+          - id: SCA-002
+            test: sca002_crash_detection
+          - id: SCA-003
+            test: sca003_live_members_under_loss
+          - id: SCA-004
+            test: sca004_member_pull
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install pinned Rust
+        run: |
+          channel=$(sed -n 's/^channel *= *"\(.*\)"/\1/p' rust-toolchain.toml)
+          rustup toolchain install "$channel" --profile minimal
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: daemon
+      - name: Compile T2 plus the seeded membership fixture
+        working-directory: daemon
+        run: |
+          set -o pipefail
+          mkdir -p "$RUNNER_TEMP/ops-membership"
+          executable=$(cargo test --locked --features integration-faults --test t2_membership_faults \
+            --no-run --message-format=json-render-diagnostics |
+            jq -r 'select(.reason == "compiler-artifact" and .target.name == "t2_membership_faults" and .executable != null) | .executable')
+          test -x "$executable"
+          printf 'MEMBERSHIP_EXECUTABLE=%s\n' "$executable" >> "$GITHUB_ENV"
+      - name: Measure seeded SWIM state and message delivery
+        env:
+          CASE: ${{ matrix.test }}
+          RECORD: ${{ matrix.id }}
+        run: |
+          set -o pipefail
+          cpus=$(python3 -c 'import os; cpus=sorted(os.sched_getaffinity(0)); assert len(cpus)>=4; print(",".join(map(str,cpus[:4])))')
+          {
+            git rev-parse HEAD
+            rustc --version
+            bash scripts/testing/runner_resources.sh
+            printf 'record=%s cpus=%s seeds=1301..1320\n' "$RECORD" "$cpus"
+          } | tee "$RUNNER_TEMP/ops-membership/runner.log"
+          /usr/bin/time -v timeout 1800 taskset -c "$cpus" "$MEMBERSHIP_EXECUTABLE" \
+            --ignored --exact "swim_review::$CASE" --nocapture --test-threads=1 \
+            2>&1 | tee "$RUNNER_TEMP/ops-membership/membership.log"
+      - name: Upload membership review results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: daemon-membership-${{ matrix.id }}
+          path: ${{ runner.temp }}/ops-membership/
           if-no-files-found: warn

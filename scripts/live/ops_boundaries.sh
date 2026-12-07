@@ -37,6 +37,7 @@ for machine in "${MACHINES[@]}"; do
     done
     nca_on "$machine" apps list >/dev/null
     mx "$machine" systemctl stop nca.service
+    mx "$machine" install -d -o root -g root -m 0700 /run/nca
     mx "$machine" install -o nobody -m 0666 /dev/null /run/nca/nca.sock
     test "$(mx "$machine" stat -c %u /run/nca/nca.sock)" != 0
     mx "$machine" systemctl start nca.service

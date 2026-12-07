@@ -273,6 +273,16 @@ struct SyncState {
     pages: u32,
 }
 
+/// Independent negative controls for the hosted membership performance fixture.
+#[cfg(feature = "integration-faults")]
+#[derive(Clone, Copy, Default)]
+pub struct MembershipFixture {
+    pub duplicate_direct_ping: bool,
+    pub extra_regular_probes: usize,
+    pub disable_refutation: bool,
+    pub restart_pull_each_period: bool,
+}
+
 /// The I/O-free SWIM state machine.
 pub struct Swim {
     cfg: SwimConfig,
@@ -295,6 +305,8 @@ pub struct Swim {
     replies_left: usize,
     last_heard: Option<u64>,
     version: u64,
+    #[cfg(feature = "integration-faults")]
+    fixture: MembershipFixture,
 }
 
 impl Swim {
@@ -320,6 +332,8 @@ impl Swim {
             replies_left: REPLY_BUDGET,
             last_heard: None,
             version: 0,
+            #[cfg(feature = "integration-faults")]
+            fixture: MembershipFixture::default(),
         }
     }
 
@@ -360,6 +374,12 @@ impl Swim {
     /// Changes whenever the member table changes (lets a driver refresh a snapshot cheaply).
     pub fn version(&self) -> u64 {
         self.version
+    }
+
+    /// Sets the negative control on this simulated node only.
+    #[cfg(feature = "integration-faults")]
+    pub fn set_membership_fixture(&mut self, fixture: MembershipFixture) {
+        self.fixture = fixture;
     }
 
     /// Hard upper bound on the messages this member sends in one period, join and leave
@@ -415,6 +435,20 @@ impl Swim {
             let Some(tm) = self.members.get(&target).cloned() else {
                 continue;
             };
+            #[cfg(feature = "integration-faults")]
+            if self.fixture.duplicate_direct_ping {
+                self.send(
+                    tm.addr,
+                    Message::Ping {
+                        seq,
+                        from: self.me.clone(),
+                        target: Some(target),
+                        updates: Vec::new(),
+                    },
+                    Some(target),
+                    out,
+                );
+            }
             for relay in self.random_alive(k, target) {
                 let Some(raddr) = self.members.get(&relay).map(|m| m.addr) else {
                     continue;
@@ -494,8 +528,13 @@ impl Swim {
         if self.me.liveness == Liveness::Left {
             return;
         }
-        if let Some(target) = self.next_target() {
-            self.start_probe(now, target, ProbeKind::Regular, out);
+        let probes = 1;
+        #[cfg(feature = "integration-faults")]
+        let probes = probes + self.fixture.extra_regular_probes;
+        for _ in 0..probes {
+            if let Some(target) = self.next_target() {
+                self.start_probe(now, target, ProbeKind::Regular, out);
+            }
         }
         if !self.suspects.is_empty() {
             let mut picks: Vec<(u64, MachineId)> = self
@@ -843,6 +882,10 @@ impl Swim {
 
     /// Refute what others say about this member.
     fn claim_about_me(&mut self, m: Member) {
+        #[cfg(feature = "integration-faults")]
+        if self.fixture.disable_refutation {
+            return;
+        }
         if self.me.liveness == Liveness::Left {
             return;
         }
@@ -1050,6 +1093,10 @@ impl Swim {
         let Some(to) = s.seeds.get(s.idx).copied() else {
             return;
         };
+        #[cfg(feature = "integration-faults")]
+        if self.fixture.restart_pull_each_period {
+            s.after = None;
+        }
         s.pages = 1;
         out.push(Output::Send {
             to,
@@ -1091,12 +1138,20 @@ impl Swim {
         let Some(s) = self.sync.as_mut() else {
             return;
         };
+        let stop_without_news = true;
+        #[cfg(feature = "integration-faults")]
+        let stop_without_news = stop_without_news && !self.fixture.restart_pull_each_period;
+        #[cfg(feature = "integration-faults")]
+        if self.fixture.restart_pull_each_period && next.is_none() {
+            s.after = None;
+            return;
+        }
         match next {
             None => self.sync = None,
             // A page of members all known already (from the view's hints, or an earlier pull)
             // ends the pull: walking the rest would cost pages in proportion to the cluster for
             // nothing. Members missed here announce themselves by gossip and direct contact.
-            Some(_) if learned == 0 => self.sync = None,
+            Some(_) if learned == 0 && stop_without_news => self.sync = None,
             Some(cursor) => {
                 s.after = Some(cursor);
                 s.last_progress = now;
