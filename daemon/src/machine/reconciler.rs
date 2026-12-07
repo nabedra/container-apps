@@ -31,6 +31,7 @@ use std::time::Duration;
 use tokio::task::{AbortHandle, Id, JoinError, JoinSet};
 
 const MAX_ACTIVE_PULLS: usize = 4;
+const MAX_CACHED_STARTS: usize = 4;
 
 /// Names one allocation: instance, generation, `allocated_at` (A16).
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -644,6 +645,124 @@ fn attempt_status(
     }
 }
 
+fn current_start<'a>(view: &'a View, key: &AllocKey, image: &ImageRef) -> Option<&'a ViewAllocation> {
+    row(view, key).filter(|alloc| {
+        alloc.record.state == AllocationState::Active && pinned_image(alloc) == *image
+    })
+}
+
+fn independent_start(view: &View, alloc: &ViewAllocation) -> bool {
+    alloc.job.is_none()
+        && !is_stateful(alloc)
+        && alloc
+            .pod
+            .lifecycle
+            .as_ref()
+            .is_none_or(|lc| {
+                [&lc.on_start, &lc.on_drain, &lc.on_stop]
+                    .into_iter()
+                    .all(|hook| hook.as_ref().is_none_or(Vec::is_empty))
+            })
+        && !view.allocations.iter().any(|other| {
+            other.record.instance == alloc.record.instance
+                && (other.record.generation != alloc.record.generation
+                    || other.record.allocated_at != alloc.record.allocated_at)
+        })
+}
+
+/// Recheck the committed allocation before create and again before start. If the view
+/// changes after create, a later pass removes a stale container or adopts a still-current
+/// one by its exact labels. A name conflict never authorizes adopting a different key.
+async fn create_and_start(
+    ctx: &super::MachineContext,
+    key: &AllocKey,
+    image: &ImageRef,
+    existing: Option<ContainerId>,
+    require_independent: bool,
+) -> crate::Result<Option<ContainerId>> {
+    let Some(view) = ctx.view.current() else {
+        return Ok(None);
+    };
+    let Some(alloc) = current_start(&view, key, image)
+        .filter(|alloc| !require_independent || independent_start(&view, alloc))
+    else {
+        return Ok(None);
+    };
+    let id = match existing {
+        Some(id) => id,
+        None => {
+            let spec = container_spec(&view, alloc, &ctx.data_key, &ctx.cfg)?;
+            match ctx.runtime.create(&spec).await {
+                Ok(id) => id,
+                Err(e) if e.code == ErrorCode::Conflict => ctx
+                    .runtime
+                    .list()
+                    .await?
+                    .into_iter()
+                    .find(|c| {
+                        c.name == spec.name && AllocKey::of_container(c).as_ref() == Some(key)
+                    })
+                    .map(|c| c.id)
+                    .ok_or(e)?,
+                Err(e) => return Err(e),
+            }
+        }
+    };
+    if !ctx.view.current().is_some_and(|view| {
+        current_start(&view, key, image)
+            .is_some_and(|alloc| !require_independent || independent_start(&view, alloc))
+    }) {
+        return Ok(None);
+    }
+    ctx.runtime.start(&id).await?;
+    Ok(Some(id))
+}
+
+fn record_start_error(
+    ctx: &super::MachineContext,
+    memory: &mut LocalMemory,
+    key: &AllocKey,
+    e: Error,
+) {
+    tracing::warn!(instance = %key.instance, generation = key.generation,
+        "start failed: {}", e.message);
+    start_failed(ctx, memory, key, format!("start failed: {}", e.message));
+}
+
+/// The pass owns these futures and drains at most four before listing or making any
+/// further serial mutations. Distinct ordinals can run together. An ordinal with more
+/// than one allocation row uses the serial path throughout a rolling replacement.
+async fn start_cached_wave(
+    ctx: &super::MachineContext,
+    memory: &mut LocalMemory,
+    pending: &mut Vec<(AllocKey, ImageRef)>,
+) {
+    if pending.is_empty() {
+        return;
+    }
+    let Some(view) = ctx.view.current() else {
+        pending.clear();
+        return;
+    };
+    let mut starts = Vec::with_capacity(pending.len());
+    for (key, image) in pending.drain(..) {
+        if let Some(alloc) = current_start(&view, &key, &image)
+            .filter(|alloc| independent_start(&view, alloc))
+        {
+            attempt_status(ctx, memory, alloc, &key, InstanceStatus::Starting);
+            starts.push(async move {
+                let result = create_and_start(ctx, &key, &image, None, true).await;
+                (key, result)
+            });
+        }
+    }
+    for (key, result) in futures_util::future::join_all(starts).await {
+        if let Err(e) = result {
+            record_start_error(ctx, memory, &key, e);
+        }
+    }
+}
+
 /// Executes one pass. Returns true when a container was removed (the caller runs the start
 /// half on a fresh listing right away).
 async fn execute(
@@ -654,6 +773,7 @@ async fn execute(
     mut actions: Vec<Action>,
 ) -> bool {
     let mut removed_any = false;
+    let mut cached_starts = Vec::with_capacity(MAX_CACHED_STARTS);
     // Preserve removal and report order and give saturated pull slots to the next eligible
     // keys after the last admission. The unchanged order within each group is deterministic.
     actions.sort_by_key(|action| match action {
@@ -763,54 +883,30 @@ async fn execute(
                         }
                     }
                 }
-                // Re-read after image preparation, before any create or start side effect.
+                // Only fresh, fully prepared instances with independent mutation go in a wave.
+                if existing.is_none()
+                    && ctx.view.current().is_some_and(|view| {
+                        current_start(&view, &key, &image)
+                            .is_some_and(|alloc| independent_start(&view, alloc))
+                    })
+                {
+                    cached_starts.push((key, image));
+                    if cached_starts.len() == MAX_CACHED_STARTS {
+                        start_cached_wave(ctx, memory, &mut cached_starts).await;
+                    }
+                    continue;
+                }
+                start_cached_wave(ctx, memory, &mut cached_starts).await;
+                // Re-read after image preparation and prior mutations by this pass.
                 let Some(view) = ctx.view.current() else {
                     continue;
                 };
-                let Some(alloc) = row(&view, &key).filter(|a| {
-                    a.record.state == AllocationState::Active && pinned_image(a) == image
-                }) else {
+                let Some(alloc) = current_start(&view, &key, &image) else {
                     continue;
                 };
                 attempt_status(ctx, memory, alloc, &key, InstanceStatus::Starting);
                 let restarting = existing.is_some();
-                let result = async {
-                    let id = match existing {
-                        Some(id) => id,
-                        None => {
-                            let spec = container_spec(&view, alloc, &ctx.data_key, &ctx.cfg)?;
-                            match ctx.runtime.create(&spec).await {
-                                Ok(id) => id,
-                                Err(e) if e.code == ErrorCode::Conflict => {
-                                    // Created by an earlier pass that crashed before listing;
-                                    // adopted only if its labels name this allocation.
-                                    ctx.runtime
-                                        .list()
-                                        .await?
-                                        .into_iter()
-                                        .find(|c| {
-                                            c.name == spec.name
-                                                && AllocKey::of_container(c).as_ref() == Some(&key)
-                                        })
-                                        .map(|c| c.id)
-                                        .ok_or(e)?
-                                }
-                                Err(e) => return Err(e),
-                            }
-                        }
-                    };
-                    if !ctx.view.current().is_some_and(|view| {
-                        row(&view, &key).is_some_and(|a| {
-                            a.record.state == AllocationState::Active && pinned_image(a) == image
-                        })
-                    }) {
-                        return Ok(None);
-                    }
-                    ctx.runtime.start(&id).await?;
-                    Ok::<_, Error>(Some(id))
-                }
-                .await;
-                match result {
+                match create_and_start(ctx, &key, &image, existing, false).await {
                     Ok(Some(id)) => {
                         // An adopted container that exits again is restarted under backoff.
                         if restarting {
@@ -823,15 +919,12 @@ async fn execute(
                         }
                     }
                     Ok(None) => {}
-                    Err(e) => {
-                        tracing::warn!(instance = %key.instance, generation = key.generation,
-                            "start failed: {}", e.message);
-                        start_failed(ctx, memory, &key, format!("start failed: {}", e.message));
-                    }
+                    Err(e) => record_start_error(ctx, memory, &key, e),
                 }
             }
         }
     }
+    start_cached_wave(ctx, memory, &mut cached_starts).await;
     removed_any
 }
 

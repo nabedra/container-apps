@@ -298,7 +298,7 @@ elif [[ $MODE == startup || $MODE == scale || $MODE == rollout ]]; then
                 >"$PERF_ARTIFACTS/$machine-scale-daemon.log" || true
         done
     fi
-    if [[ ${PERF_COMPARE_WORKLOADS:-0} == 1 ]]; then
+    if [[ ${PERF_COMPARE_WORKLOADS:-0} == 1 && ${PERF_SKIP_WORKLOAD_COMPARATOR:-0} != 1 ]]; then
         unset NCA_PERF_ADMIN
         teardown
         source "$HERE/perf_k3s.sh"

@@ -111,6 +111,140 @@ fn starts_of(world: &FakeWorld, alloc: &str) -> usize {
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn cached_starts_are_bounded_and_fenced() {
+    let mut cluster = Cluster::new(74).await;
+    for index in 0..4 {
+        cluster
+            .add_node(NodeOpts {
+                labels: Labels::from([(
+                    "role".into(),
+                    if index == 3 { "worker" } else { "control" }.into(),
+                )]),
+                ..Default::default()
+            })
+            .await;
+    }
+    cluster.init(0).await;
+    for index in 1..4 {
+        cluster.join(index).await;
+    }
+    cluster.wait_voters(3).await;
+    let admin = cluster.admin().await;
+    let world = cluster.world.clone();
+    let image = format!("speed/cache@{}", digest_of("cached starts"));
+    let mut workload = app("speed", &[("cache", image.as_str(), 1, 0.01, "8Mi")]);
+    workload.placement = workers();
+    admin
+        .apply(
+            &Blueprint {
+                apps: vec![workload],
+                ..Default::default()
+            },
+            None,
+            None,
+        )
+        .await
+        .unwrap();
+    wait_for(LONG, "one cached replica Ready", || async {
+        admin
+            .ready_instances("speed", "cache")
+            .await
+            .is_ok_and(|ready| ready.len() == 1)
+    })
+    .await;
+
+    // Keep the worker's daemon and peer connections up while all five placements arrive
+    // in its view. None can start until its runtime returns.
+    world.set_down(3, true);
+    admin.scale("speed", "cache", 6).await.unwrap();
+    wait_for(LONG, "six committed allocations on the worker", || async {
+        cluster.nodes[3]
+            .cluster()
+            .view
+            .current()
+            .is_some_and(|view| {
+                view.allocations
+                    .iter()
+                    .filter(|a| a.record.instance.app == "speed")
+                    .count()
+                    == 6
+            })
+    })
+    .await;
+    let first = world.hold_start("nca-speed-cache-1-");
+    let fourth = world.hold_create("nca-speed-cache-4-");
+    world.set_down(3, false);
+    tokio::time::timeout(SHORT, first.reached.notified())
+        .await
+        .expect("first cached start reached");
+    wait_for(
+        Duration::from_secs(5),
+        "cached sibling starts while the first start is held",
+        || async { starts_of(&world, "speed/cache/2") == 1 && starts_of(&world, "speed/cache/3") == 1 },
+    )
+    .await;
+    tokio::time::timeout(SHORT, fourth.reached.notified())
+        .await
+        .expect("fourth cached create reached before any response from the first");
+    assert!(
+        world.containers().iter().all(|c| c.alloc().as_deref() != Some("speed/cache/5")),
+        "the fifth create must wait for the four-operation wave"
+    );
+    let started: std::collections::BTreeSet<_> = world
+        .running_of("speed/cache/")
+        .into_iter()
+        .map(|c| c.id)
+        .collect();
+    assert_eq!(started.len(), 4);
+
+    admin.scale("speed", "cache", 4).await.unwrap();
+    wait_for(LONG, "the fourth create's stop intent reaches the worker", || async {
+        cluster.nodes[3]
+            .cluster()
+            .view
+            .current()
+            .is_some_and(|view| {
+                view.allocations.iter().any(|a| {
+                    a.record.instance == InstanceId::new("speed", "cache", 4)
+                        && a.record.state == AllocationState::Stopping
+                })
+            })
+    })
+    .await;
+    fourth.release.notify_one();
+    let release = first.release.clone();
+    tokio::join!(cluster.kill(3), async move {
+        tokio::time::sleep(Duration::from_millis(300)).await;
+        release.notify_one();
+    });
+    cluster.restart(3).await;
+    wait_for(LONG, "current replicas adopted and stale creates cleaned up", || async {
+        admin
+            .ready_instances("speed", "cache")
+            .await
+            .is_ok_and(|ready| ready.len() == 4)
+            && world.live_containers().iter().all(|c| {
+                !matches!(c.alloc().as_deref(), Some("speed/cache/4" | "speed/cache/5"))
+            })
+    })
+    .await;
+    let adopted: std::collections::BTreeSet<_> = world
+        .running_of("speed/cache/")
+        .into_iter()
+        .map(|c| c.id)
+        .collect();
+    assert_eq!(started, adopted, "the restart must adopt all four containers");
+    for ordinal in 0..4 {
+        let allocation = format!("speed/cache/{ordinal}");
+        assert_eq!(starts_of(&world, &allocation), 1, "{allocation}");
+        assert_eq!(world.max_running(&allocation), 1, "{allocation}");
+    }
+    assert_eq!(starts_of(&world, "speed/cache/4"), 0);
+    assert_eq!(starts_of(&world, "speed/cache/5"), 0);
+    cluster.shutdown_all().await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn workload_lifecycle() {
     let mut c = Cluster::new(4).await;
     for i in 0..5 {

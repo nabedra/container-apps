@@ -20,6 +20,7 @@ on:
           - review-daemon-runtime
           - review-daemon-runtime-silent
           - review-daemon-runtime-contracts
+          - review-daemon-cached-start
           - review-daemon-scale
           - review-daemon-scale-profile
           - review-daemon-scale-views
@@ -228,6 +229,10 @@ jobs:
     uses: ./.github/workflows/review-daemon-runtime.yml
     with:
       wave: contracts
+
+  review-daemon-cached-start:
+    if: inputs.suite == 'review-daemon-cached-start'
+    uses: ./.github/workflows/review-daemon-cached-start.yml
 
   review-daemon-scale:
     if: inputs.suite == 'review-daemon-scale'
