@@ -18,3 +18,15 @@ Related to the blueprint management protocol. This criterion still needs its own
 - Verification: Blueprint input goes through serde and validation before proposal. Cron validation currently checks parsing and timezone without checking whether a parsed impossible schedule has any occurrence. T3 covers selected rejected blueprints. [t3_blueprint_and_scheduling.rs](../../../../../daemon/tests/t3_blueprint_and_scheduling.rs). [Hosted daemon core run](https://github.com/nabedra/container-apps/actions/runs/47717957435). On the stock three-voter fleet, HTTPS `POST /v1/blueprint/plan` returned 200 and local `nca blueprint plan` exited 0 for each of a nested unknown field, February 30 and a negative job timeout. [Laptop programs and replies](../laptop-2026-12-07/edge-plans.jsonl).
 - Performance: N/A. Forty documents define the invalid corpus.
 - Outstanding: Reject the three inputs on plan, then complete the 40-case corpus, apply-state invariance, valid twins and altered-build control.
+
+## Beta blocker run (2026-12-07)
+
+- Verdict: PARTIAL_PASS
+- Tested commit: `bb/admission` 4978cd6 (tester branch `bbt/admission`).
+- Harness: [review_admission.rs](../../helpers/edge_cases/ADMISSION/review_admission.rs), test `edge010_malformed_blueprints`; simulated 3-voter cluster, raw JSON through `PUT /v1/blueprint` and `POST /v1/blueprint/plan`. Command: `review_admission edge010 --test-threads=1 --nocapture`.
+- Result: 52 of 53 cases pass. 47 single-defect documents (15 unknown fields at depth 1 to 5, 7 wrong JSON types, 14 durations incl. `10x`, `-5s`, `0s`, job timeout 0 and negative, 12 sizes/CPU values, cron garbage / `0 0 30 2 *` / unknown zone, negative retries, health `retries: 0`, bad names) are each refused `invalid` by both routes with a message containing the offending JSON path; revision, `GET /v1/blueprint`, every list route, filtered event count, fake-runtime container starts and ingress config are equal before and after; each valid twin is accepted by plan and apply. [Run log](assets/EDGE-010/sim-run.log).
+- The one failing case is my five-defect document that includes an unknown field: the daemon reports parse-stage errors (unknown field/type) first and the semantic errors only once the document parses (observed in the altered build, which then reports 4 problems). Not a rubric violation; noted.
+- Negative control (separate worktree, discarded): a build ignoring unknown fields accepts 14 of the 15 unknown-field cases (the top-level one is caught by serde). [Log](assets/EDGE-010/negative-control-all.log).
+- Live CLI (3-VM fixture): `nca blueprint plan` and `apply` exit 1 with the path for unknown field, negative job timeout plus never-occurring cron, self-dependency and duplicate port. [Log](assets/EDGE-010/live-cli-refusals.log).
+- Non-finite CPU: `1e999`, `NaN` and `-1e999` are refused `invalid` by the JSON parser, but the message is `json: number out of range at line 1 column 90`, which names no field path.
+- Missing criteria: the whole corpus through `nca blueprint apply` (only 4 documents run through the CLI); path naming for non-finite CPU.

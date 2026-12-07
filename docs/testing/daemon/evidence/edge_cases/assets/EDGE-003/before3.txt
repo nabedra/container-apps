@@ -1,0 +1,9 @@
+[m1] 6ddb1f7d3117da5ec7e7c265c485955c1ec5fa4985faeba5aa475635a092036d  -
+[m2] 6ddb1f7d3117da5ec7e7c265c485955c1ec5fa4985faeba5aa475635a092036d  -
+[m3] 1d755f7e9b0091b3de694c847a4b4a0cb3358b53b3e01095db4dd71d9e388095  -
+A cluster: ('ecd5b806-cbc0-470d-a38e-224d578fe8db', 30, ['0000000000000001', '0000000000000002']) machines: ['0000000000000001', '0000000000000002']
+B cluster: ('7715bd82-c06f-480d-b927-b4d9d461e1ac', 0, ['0000000000000001'])
+A tokens: [('tok_06311daa5652', None), ('tok_1ad4f533e430', 5), ('tok_4b95a2c6a858', None), ('tok_84d0fcbb5b44', 1), ('tok_965be0403280', 5), ('tok_b3322634c085', None), ('tok_c05ef1a8b071', 5), ('tok_d7eab1b454e6', 0)]
+B tokens: [('tok_48007f226a99', None), ('tok_64fe5196fc31', 5), ('tok_6c93ac972bce', 1)]
+containers: 35947e952ee4,43a07d58c2e4,4b474df6c735,6cac6d6cc17d,8bb6c350cfd3,d6d24f18ae2f,
+6163901d44ea,

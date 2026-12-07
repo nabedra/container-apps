@@ -1,0 +1,96 @@
+label=pod-running machine=m1 container=1c4e9c4e1864 free_bytes=461115662336 big=462189404160
+sha0 80f3d663c92874966595cf7a46e4b30a7aa7f0c6ce6e49944fac129d11c0e125  /data/blob
+size0 100Mi
+--- pod-running: action 50Mi
+HTTP 200 etag=None
+{"revision":3,"type":"revision"}
+size_after 50Mi
+container_same=yes sha=80f3d663c92874966595cf7a46e4b30a7aa7f0c6ce6e49944fac129d11c0e125  /dat
+--- pod-running: action 462189404160
+HTTP 200 etag=None
+{"revision":4,"type":"revision"}
+size_after 462189404160
+container_same=yes sha=80f3d663c92874966595cf7a46e4b30a7aa7f0c6ce6e49944fac129d11c0e125  /dat
+--- pod-running: put 50Mi
+HTTP 200 etag="11"
+{"revision":5,"type":"revision"}
+size_after 50Mi
+container_same=yes sha=80f3d663c92874966595cf7a46e4b30a7aa7f0c6ce6e49944fac129d11c0e125  /dat
+(reset to 100Mi: 100Mi)
+--- pod-running: put 462189404160
+HTTP 200 etag="13"
+{"revision":7,"type":"revision"}
+size_after 462189404160
+container_same=yes sha=80f3d663c92874966595cf7a46e4b30a7aa7f0c6ce6e49944fac129d11c0e125  /dat
+(reset to 100Mi: 100Mi)
+--- pod-running: action 200Mi
+HTTP 200 etag=None
+{"revision":9,"type":"revision"}
+size_after 200Mi
+container_same=yes sha=80f3d663c92874966595cf7a46e4b30a7aa7f0c6ce6e49944fac129d11c0e125  /dat
+--- pod-running: put 300Mi
+HTTP 200 etag="16"
+{"revision":10,"type":"revision"}
+size_after 300Mi
+container_same=yes sha=80f3d663c92874966595cf7a46e4b30a7aa7f0c6ce6e49944fac129d11c0e125  /dat
+label=app-running machine=m1 container=35947e952ee4 free_bytes=461050380288 big=462124122112
+sha0 580f12500cad590a18afcffd4cb787aa3811e9b06275dc52468733a00cc13b5a  /data/blob
+size0 100Mi
+--- app-running: action 50Mi
+HTTP 200 etag=None
+{"revision":12,"type":"revision"}
+size_after 50Mi
+container_same=yes sha=580f12500cad590a18afcffd4cb787aa3811e9b06275dc52468733a00cc13b5a  /dat
+--- app-running: action 462124122112
+HTTP 200 etag=None
+{"revision":13,"type":"revision"}
+size_after 462124122112
+container_same=yes sha=580f12500cad590a18afcffd4cb787aa3811e9b06275dc52468733a00cc13b5a  /dat
+--- app-running: put 50Mi
+HTTP 200 etag="22"
+{"revision":14,"type":"revision"}
+size_after 50Mi
+container_same=yes sha=580f12500cad590a18afcffd4cb787aa3811e9b06275dc52468733a00cc13b5a  /dat
+(reset to 100Mi: 100Mi)
+--- app-running: put 462124122112
+HTTP 200 etag="24"
+{"revision":16,"type":"revision"}
+size_after 462124122112
+container_same=yes sha=580f12500cad590a18afcffd4cb787aa3811e9b06275dc52468733a00cc13b5a  /dat
+(reset to 100Mi: 100Mi)
+--- app-running: action 200Mi
+HTTP 200 etag=None
+{"revision":18,"type":"revision"}
+size_after 200Mi
+container_same=yes sha=580f12500cad590a18afcffd4cb787aa3811e9b06275dc52468733a00cc13b5a  /dat
+--- app-running: put 300Mi
+HTTP 200 etag="27"
+{"revision":19,"type":"revision"}
+size_after 300Mi
+container_same=yes sha=580f12500cad590a18afcffd4cb787aa3811e9b06275dc52468733a00cc13b5a  /dat
+=== scaled to 0
+HTTP 200 etag=None
+{"type":"done"}
+files: /var/lib/nca/volumes/vapp/disk/blob /var/lib/nca/volumes/vpod/disk/v/0/blob 
+size now 100Mi
+--- scaled0: action 50Mi
+HTTP 200 etag=None
+{"revision":22,"type":"revision"}
+size_after 50Mi
+blob_sha 580f12500cad590a18afcffd4cb787aa3811e9b06275dc52468733a00cc13b5a  /var
+--- scaled0: action 461966266368
+HTTP 200 etag=None
+{"revision":24,"type":"revision"}
+size_after 461966266368
+blob_sha 580f12500cad590a18afcffd4cb787aa3811e9b06275dc52468733a00cc13b5a  /var
+--- scaled0: put 50Mi
+HTTP 200 etag="35"
+{"revision":26,"type":"revision"}
+size_after 50Mi
+blob_sha 580f12500cad590a18afcffd4cb787aa3811e9b06275dc52468733a00cc13b5a  /var
+--- scaled0: put 461966266368
+HTTP 200 etag="37"
+{"revision":28,"type":"revision"}
+size_after 461966266368
+blob_sha 580f12500cad590a18afcffd4cb787aa3811e9b06275dc52468733a00cc13b5a  /var
+FINISHED

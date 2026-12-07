@@ -1,0 +1,13 @@
+B machine id 0000000000000001
+machine: ('0000000000000001', 'active', 'ready', True)
+voters: ['0000000000000001']
+containers: 
+events machine.left: 0 total events: 7
+--- socket leave  rc=1 :: {"error":{"code":"conflict","message":"machine 0000000000000001 is the only voter: the cluster would lose its last voter (request req_db9fa7c31cd744988037939111192310)"}}
+--- socket leave --force rc=1 :: {"error":{"code":"conflict","message":"machine 0000000000000001 is the only voter: the cluster would lose its last voter (request req_a23d8e0cca70475cb00ddcf1c5274571)"}}
+--- https leave  rc=https :: HTTP 409 etag=None {"error":{"code":"conflict","message":"machine 0000000000000001 is the only voter: the cluster would lose its last voter","request_id":"req_38e272141721423b8254edc689604952"}}
+--- https leave --force rc=https :: HTTP 409 etag=None {"error":{"code":"conflict","message":"machine 0000000000000001 is the only voter: the cluster would lose its last voter","request_id":"req_d9ec89b2c64241f8b79fe8f01740a2e7"}}
+--- https DELETE  :: HTTP 409 etag=None {"error":{"code":"conflict","message":"machine 0000000000000001 is the only voter: the cluster would lose its last voter","request_id":"req_39f2b8c178e34615b76614cd014742e8"}} 
+--- https DELETE ?force=true :: HTTP 409 etag=None {"error":{"code":"conflict","message":"machine 0000000000000001 is the only voter: the cluster would lose its last voter","request_id":"req_c65f7be97baf404fbe7d67136f1e8511"}} 
+STATE IDENTICAL
+write after: {   "name": "after-refusal",   "result": {     "type": "done"   },   "version": 1 } 

@@ -1,0 +1,87 @@
+CASE unknown-app OK refused: Invalid: apps[0].bogus: unknown field (request req_3e0db564bf904777b9a59ab149c4e23d)
+CASE unknown-pod OK refused: Invalid: apps[0].pods[0].bo
+CASE route-undeclared-port OK refused: Invalid: route "second/rx" target: pod "second/s" does not declare port 8081 (ports [80]) (request req_8749d32a4c7b45f285bbd23bd04f9b90)
+CASE route-port-on-pod-without-ports BAD PUT -> ACCEPTED {"revision":3,"type":"revision"} | plan -> ACCEPTED {"changes":[{"action":"keep","diff":{"before":{"domain":"u.test","https":true,"name":"rx","path":"/","target":"s:80"}}," | state changed: ["/v1/apps/second/routes", "/v1/blueprint/history", "blueprint", "events", "status"]
+CASE route-dup-in-app OK refused: Invalid: route "owner/dup" and route "owner/root" both claim domain "a.test" path "/" (request req_fa5ccd635b5c4d4bbd71dbba54de25bd)
+CASE route-dup-across-apps OK refused: Invalid: route "owner/x0" and route "second/x1" both claim domain "z.test" path "/p" (request req_f928af3541fd4d7fbf13088e0a55324b)
+CASE route-dup-vs-committed OK refused: Invalid: route "owner/root" and route "second/steal" both claim domain "a.test" path "/" (request req_9c004b6b90e440bbb27c2853a98e862e)
+CASE cpu-requests-above-limits OK refused: Invalid: apps[1].pods[0].resources.requests.cpu: cpu requests (2) are above limits (1) at apps[1].pods[0].resources.limits.cpu (request req_ba553674e96e4da888b6775cf5d854e6)
+CASE memory-requests-above-limits BAD state changed: ["container_starts", "events", "proxy"]
+CASE min-replicas-above-max OK refused: Invalid: apps[1].pods[0].autoscaling.min_replicas: min_replicas 5 is above apps[1].pods[0].autoscaling.max_replicas 2 (request req_ab7774088bc146d58eda536857946eaf)
+CASE min-machines-above-max OK refused: Invalid: autoscaling[0].min_machines: min_machines 5 is aboveCASE type-name-number OK refused: Invalid: apps[2].name: invalid type: integer `5`, expected a string (request req_bf9ea3d67c224f2cbbfc5223e3f0d617)
+CASE type-env-int OK refused: Invalid: apps[0].env.A: invalid type: integer `1`, expected a string (request req_0ca9c40143884ef98d7a4e1cbe640d14)
+CASE type-apps-object OK refused: Invalid: apps: invalid type: map, expected a sequence (request req_f3923eb73b6f489ca9228ee5aa6155c5)
+CASE type-cpu-string OK refused: Invalid: apps[0].pods[0].resources.cpu: invalid type: string "1", expected f64 (request req_2ad6ad52ffec423ba4779559d2d7902a)
+CASE type-retries-string OK refused: Invalid: apps[0].jobs[0].retries: invalid type: string "3", expected u32 (request req_1ef5e08e33b146408413e52b5906f070)
+CASE dur-interval-10x OK refused: Invalid: apps[0].pods[0].readiness.interval: bad duration "10x": a whole number with a unit (ms, s, m, h, d) (request req_ada44750a82248b39aff26ccb8fb8870)
+CASE dur-interval-neg OK refused: Invalid: apps[0].pods[0].readiness.interval: bad duration "-5s": a whole number with a unit (ms, s, m, h, d) (request req_1842e53de3f144668ad7a46e45f1e6b2)
+CASE dur-interval-zero OK refused: Invalid: apps[0].pods[0].readiness.interval: duration "0s" must be greater than zero (request req_b82b1261594449b4b77a5d434f4362c6)
+CASE dur-interval-empty OK refused: Invalid: apps[0].pods[0].readiness.interval: bad duration "": a whole number with a unit (ms, s, m, h, d) (request req_83725e2fc451445e9bdcdc324e091d81)
+CASE dur-timeout-zero OK refused: Invalid: apps[0].pods[0].readiness.timeout: duration "0s" must be greater than zero (request req_8e603ec81f6640938ab3e08eb2f34342)
+CASE dur-job-timeout-zero OK refused: Invalid: apps[0].jobs[0].timeout: duration "0s" must be greater than zero (request req_a14bf70b8c0f45fba6101f00cab49c12)
+CASE dur-job-timeout-neg OK refused: Invalid: apps[0].jobs[0].timeout: bad duration "-5s": a whole number with a unit (ms, s, m, h, d) (request req_ac5413021c8c43e29ab5a72406de016d)
+CASE dur-job-timeout-10x OK refused: Invalid: apps[0].jobs[0].timeout: bad duration "10x": a whole number with a unit (ms, s, m, h, d) (request req_bf4c331e4b804cce8d381f563ef515ef)
+CASE dur-job-timeout-numneg OK refused: Invalid: apps[0].jobs[0].timeout: invalid type: integer `-5`, expected a string (request req_ce70e941a42c40bca3f63bd065f3ce02)
+CASE dur-grace OK refused: Invalid: apps[0].pods[0].lifecycle.grace_period: bad duration "5 minutes": a whole number with a unit (ms, s, m, h, d) (request req_8eb7cc7f529b414ea43b8c2266c01a88)
+CASE dur-drain-neg OK refused: Invalid: apps[0].pods[0].lifecycle.drain_timeout: bad duration "-1m": a whole number with a unit (ms, s, m, h, d) (request req_5f98f5bc54524cabaf05b315f81a33e3)
+CASE dur-cooldown OK refused: Invalid: apps[2].pods[0].autoscaling.cooldown: bad duration "abc": a whole number with a unit (ms, s, m, h, d) (request req_e3972e30375544be9a1abd8d5e0b4d38)
+CASE dur-machine-idle OK refused: Invalid: autoscaling[0].idle_timeout: bad duration "10x": a whole number with a unit (ms, s, m, h, d) (request req_c64601cc348548c5a349995c6430652b)
+CASE size-volume-8GB2 OK refused: Invalid: apps[0].volumes[0].size: bad size "8GB2": a byte count or a number with K, M, G, T, Ki, Mi, Gi or Ti (request req_9ccdbf5ea58346ba8231bf103ad84364)
+CASE size-volume-neg OK refused: Invalid: apps[0].volumes[0].size: bad size "-1Mi": a byte count or a number with K, M, G, T, Ki, Mi, Gi or Ti (request req_77ffba9284aa4531af7fb14a2326290a)
+CASE size-memory-8GB2 OK refused: Invalid: apps[0].pods[0].resources.memory: bad size "8GB2": a byte count or a number with K, M, G, T, Ki, Mi, Gi or Ti (request req_fc5f471324d041ab8dee17b8961cf6e3)
+CASE size-memory-neg OK refused: Invalid: apps[0].pods[0].resources.memory: bad size "-1Mi": a byte count or a number with K, M, G, T, Ki, Mi, Gi or Ti (request req_87ee007ec5bb4f1486e5ec2957e7104b)
+CASE size-limit-memory OK refused: Invalid: apps[0].pods[1].resources.limits.memory: bad size "1.2.3Gi": a byte count or a number with K, M, G, T, Ki, Mi, Gi or Ti (request req_e0ce382e268246c1a4a9b48ad52f1201)
+CASE size-quota OK refused: Invalid: apps[1].resources.memory: bad size "lots": a byte count or a number with K, M, G, T, Ki, Mi, Gi or Ti (request req_009179c7b2e446c584bf90fbdfc51f2d)
+CASE cpu-negative OK refused: Invalid: apps[0].pods[0].resources.cpu: cpu must be a finite non-negative number of cores, got -1 (request req_5735dbfee8b84ccbaa3ba90960c9577c)
+CASE cpu-request-negative OK refused: Invalid: apps[0].pods[1].resources.requests.cpu: cpu must be a finite non-negative number of cores, got -0.5 (request req_36883931d3644224a29a8167f4faf491)
+CASE cpu-limit-negative OK refused: Invalid: apps[0].pods[1].resources.limits.cpu: cpu must be a finite non-negative number of cores, got -2 (request req_792023a6e4954898ac4595935c01645f)
+CASE cpu-quota-negative OK refused: Invalid: apps[1].resources.cpu: cpu must be a finite non-negative number of cores, got -2 (request req_a4d596ab18744f1d9d40584edb9e91a2)
+CASE cron-garbage OK refused: Invalid: apps[0].crons[0].schedule: bad cron schedule "not a cron": expected 5, 6 or 7 fields (request req_208147bda4a048749bcefd0d3be88673)
+CASE cron-never OK refused: Invalid: apps[0].crons[0].schedule: cron schedule "0 0 30 2 *" never occurs (request req_5c8ba0cef8c348d8916b53eba6ddf9eb)
+CASE cron-range OK refused: Invalid: apps[0].crons[0].schedule: bad cron schedule "61 * * * *": 0 61 * * * *
+CASE cron-tz OK refused: Invalid: apps[0].crons[0].timezone: unknown IANA time zone "Mars/Phobos" (request req_092bf7e9a8094644bccb3f4570c8aa6c)
+CASE retries-negative OK refused: Invalid: apps[0].jobs[0].retries: invalid value: integer `-1`, expected u32 (request req_bae5a4029b454f0c882f4dc60c4590f5)
+CASE retries-health-zero OK refused: Invalid: apps[0].pods[0].readiness.retries: retries must be at least 1 (request req_ff535baf719d46c2ad9251d4eab87296)
+CASE name-uppercase OK refused: Invalid: apps[2].pods[0].name: bad name "Bad_Name": 1–63 lower-case letters, digits and '-', starting with a letter and ending with a letter or digit (request req_a13bf7f3bca54879a618387aa782b0f6)
+CASE five-defects BAD PUT message lacks "apps[0].pods[0].readiness.interval": apps[2].pods[0].bogus: unknown field (request req_62781b9697bb4a7f9346a633d87c57b3) | PUT message lacks "apps[0].jobs[0].timeout": apps[2].pods[0].bogus: unknown field (request req_62781b9697bb4a7f9346a633d87c57b3) | PUT message lacks "apps[0].volumes[0].size": apps[2].pods[0].bogus: unknown field (request req_62781b9697
+CORPUS EDGE-010 cases=53
+SUMMARY total=53 ok=52 bad=1
+BADCASE five-defects: PUT message lacks "apps[0].pods[0].readiness.interval": apps[2].pods[0].bogus: unknown field (request req_62781b9697bb4a7f9346a633d87c57b3) | PUT message lacks "apps[0].jobs[0].timeout": apps[2].pods[0].bogus: unknown field (request req_62781b9697bb4a7f9346a633d87c57b3) | PUT message lacks "apps[0].volumes[0].size": apps[2].pods[0].bogus: unknown field (request req_62781b9697
+CASE secret-not-set OK refused: Invalid: app "web" secrets["TOKEN"]: secret "ghostsecret" is not set (request req_fd7cee1c31874b91a2cd3207585da9c8)
+CASE registry-secret-not-set OK refused: Invalid: registry "reg" auth.password.secret: secret "ghostpw" is not set (request req_d6f593c482c74baf8f8a8f073d258d5e)
+CASE image-missing-registry BAD PUT -> ACCEPTED {"revision":2,"type":"revision"} | plan -> ACCEPTED {"changes":[],"prune":false,"revision":2} | state changed: ["/v1/apps/worker/pods", "/v1/blueprint/history", "blueprint", "events", "status"]
+CASE depends-on-missing-pod OK refused: Invalid: pod "fe" depends on unknown pod "ghostpod" (request req_7fb462d9a76042d4ad1f2d5b4733d2e9)
+CASE route-target-missing-pod OK refused: Invalid: route "web/r1" target: pod "ghosttarget" does not exist in app "web" (request req_6e3a994289914360a54c0d28b8999f0d)
+CASE connection-source-missing-app OK refused: Invalid: connection "c-web-api" source: app "ghostsrc" does not exist (request req_8d920e9a01824f5a8312d95a7a279da9)
+CASE connection-target-missing-pod OK refused: Invalid: connection "c-web-api" target: pod "api/ghostpod2" does not exist (request req_d31cc2fecf6e4fac8be5190e9af5793c)
+CASE connection-target-missing-app OK refused: Invalid: connection "c-web-api" target: app "ghostapp" does not exist (request req_f3cfb030a8634029aaa8c2ccab6d9d15)
+CASE machine-autoscaling-missing-cell OK refused: Invalid: autoscaling "scale1" cell: cell "ghostcell1" does not exist (request req_5c24d767ae684ccf84031fc03c239e05)
+CASE pod-placement-missing-cell OK refused: Invalid: pod "worker/w" placement.cells: cell "ghostcell2" does not exist (request req_f5e148068bc5481d81691bbfc7257026)
+CASE app-placement-missing-cell OK refused: Invalid: app "worker" placement.cells: cell "ghostcell3" does not exist (request req_bcd3b4db860e4452892f8da343adb740)
+CASE cron-missing-job OK refused: Invalid: cron "c1" names unknown job "ghostjob" (request req_255d4aa0a2614aa0b03fa2226def876c)
+CASE job-mount-missing-volume OK refused: Invalid: job "web/j1" mounts[0].volume: volume "ghostvol2" does not exist in app "web" (request req_3bd22bb8cc2545da89cf48e96fc345ba)
+CASE webhook-secret-missing OK refused: Invalid: webhook "hk" secret: secret "ghosthook" is not set (request req_036e7c36f6284561999875c5826e9216)
+CASE cycle-1-self OK refused: Invalid: apps[2].pods[1].depends_on[0]: depends_on cycle: pod "p1" depends on itself (request req_b8d2e84a6d294264adfa7745f72aedf2)
+CASE cycle-2 OK refused: Invalid: app "worker": depends_on cycle between pods "pa", "pb" (request req_95bd64aa858f40ddbaf51fb06ae80785)
+CASE cycle-4 OK refused: Invalid: app "worker": depends_on cycle between pods "q1", "q2", "q3", "q4" (request req_1a0145090d83496a8d47b55ff420492f)
+CASE prune-leaves-dangling-mount BAD plan -> ACCEPTED {"changes":[{"action":"keep","diff":{"before":{"args":[],"autoscaling":null,"command":[],"depends_on":[],"env":{},"image
+CORPUS EDGE-012 cases=19
+SUMMARY total=19 ok=17 bad=2
+BADCASE image-missing-registry: PUT -> ACCEPTED {"revision":2,"type":"revision"} | plan -> ACCEPTED {"changes":[],"prune":false,"revision":2} | state changed: ["/v1/apps/worker/pods", "/v1/blueprint/history", "blueprint", "events", "status"]
+BADCASE prune-leaves-dangling-mount: plan -> ACCEPTED {"changes":[{"action":"keep","diff":{"before":{"args":[],"autoscaling":null,"command":[],"depends_on":[],"env":{},"image
+CASE dup-port OK refused: Invalid: apps[1].pods[0].ports[1]: port 80/tcp is declared twice: apps[1].pods[0].ports[0] and apps[1].pods[0].ports[1] (request req_fae2d62fa61847499253953fd40362a2)
+CASE route-undeclared-port OK refused: Invalid: route "second/rx" target: pod "second/s" does not declare port 8081 (ports [80]) (request req_0e4757e8d06a432b810041c08cc7e435)
+CASE route-port-on-pod-without-ports BAD PUT -> ACCEPTED {"revision":3,"type":"revision"} | plan -> ACCEPTED {"changes":[{"action":"keep","diff":{"before":{"domain":"u.test","https":true,"name":"rx","path":"/","target":"s:80"}}," | state changed: ["/v1/apps/second/routes", "/v1/blueprint/history", "blueprint", "events", "status"]
+CASE route-dup-in-app OK refused: Invalid: route "owner/dup" and route "owner/root" both claim domain "a.test" path "/" (request req_06f4b70e51e04620bb7ed3e0a6351bb8)
+CASE route-dup-across-apps OK refused: Invalid: route "owner/x0" and route "second/x1" both claim domain "z.test" path "/p" (request req_9768564fadf0465aa425fdd1dfc3151b)
+CASE route-dup-vs-committed OK refused: Invalid: route "owner/root" and route "second/steal" both claim domain "a.test" path "/" (request req_36c95b21a2004464a5060f8b3735f423)
+CASE cpu-requests-above-limits OK refused: Invalid: apps[1].pods[0].resources.requests.cpu: cpu requests (2) are above limits (1) at apps[1].pods[0].resources.limits.cpu (request req_2e566e15ef1741c4bf2be2cdc0005994)
+CASE memory-requests-above-limits OK refused: Invalid: apps[1].pods[0].resources.requests.memory: memory requests (134217728 bytes) are above limits (67108864 bytes) at apps[1].pods[0].resources.limits.memory (request req_1c1bb8a7f1f946e2b88d39da
+CASE min-replicas-above-max OK refused: Invalid: apps[1].pods[0].autoscaling.min_replicas: min_replicas 5 is above apps[1].pods[0].autoscaling.max_replicas 2 (request req_f07fe707599e460086af2b97c3e37547)
+CASE min-machines-above-max OK refused: Invalid: autoscaling[0].min_machines: min_machines 5 is above autoscaling[0].max_machines 2 (request req_2d052fed20514a968419fade7c254b05)
+NEIGHBOUR neighbour-same-domain-other-path OK plan=ACCEPTED {"changes":[{"action":"create","diff":{"after":{"domain":"a.test","https":true,"name":"api","path":"/api","target":"s:80 put=ACCEPTED {"revision":11,"type":"revision"}
+NEIGHBOUR neighbour-other-domain-same-path OK plan=ACCEPTED {"changes":[{"action":"create","diff":{"after":{"domain":"b.test","https":true,"name":"bee","path":"/","target":"s:80"}} put=ACCEPTED {"revision":12,"type":"revision"}
+NEIGHBOUR neighbour-requests-equal-limits OK plan=ACCEPTED {"changes":[{"action":"update","diff":{"after":{"args":[],"autoscaling":{"cooldown":"60s","idle_timeout":null,"max_repli put=ACCEPTED {"revision":13,"type":"revision"}
+CORPUS EDGE-013 conflicts=10 neighbours=3
+SUMMARY total=10 ok=9 bad=1
+BADCASE route-port-on-pod-without-ports: PUT -> ACCEPTED {"revision":3,"type":"revision"} | plan -> ACCEPTED {"changes":[{"action":"keep","diff":{"before":{"domain":"u.test","https":true,"name":"rx","path":"/","target":"s:80"}}," | state changed: ["/v1/apps/second/routes", "/v1/blueprint/history", "blueprint", "events", "status"]

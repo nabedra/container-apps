@@ -1,0 +1,35 @@
+label=app-running machine=m1 container=35947e952ee4 free_bytes=461050380288 big=462124122112
+sha0 580f12500cad590a18afcffd4cb787aa3811e9b06275dc52468733a00cc13b5a  /data/blob
+size0 100Mi
+--- app-running: action 50Mi
+HTTP 200 etag=None
+{"revision":12,"type":"revision"}
+size_after 50Mi
+container_same=yes sha=580f12500cad590a18afcffd4cb787aa3811e9b06275dc52468733a00cc13b5a  /dat
+--- app-running: action 462124122112
+HTTP 200 etag=None
+{"revision":13,"type":"revision"}
+size_after 462124122112
+container_same=yes sha=580f12500cad590a18afcffd4cb787aa3811e9b06275dc52468733a00cc13b5a  /dat
+--- app-running: put 50Mi
+HTTP 200 etag="22"
+{"revision":14,"type":"revision"}
+size_after 50Mi
+container_same=yes sha=580f12500cad590a18afcffd4cb787aa3811e9b06275dc52468733a00cc13b5a  /dat
+(reset to 100Mi: 100Mi)
+--- app-running: put 462124122112
+HTTP 200 etag="24"
+{"revision":16,"type":"revision"}
+size_after 462124122112
+container_same=yes sha=580f12500cad590a18afcffd4cb787aa3811e9b06275dc52468733a00cc13b5a  /dat
+(reset to 100Mi: 100Mi)
+--- app-running: action 200Mi
+HTTP 200 etag=None
+{"revision":18,"type":"revision"}
+size_after 200Mi
+container_same=yes sha=580f12500cad590a18afcffd4cb787aa3811e9b06275dc52468733a00cc13b5a  /dat
+--- app-running: put 300Mi
+HTTP 200 etag="27"
+{"revision":19,"type":"revision"}
+size_after 300Mi
+container_same=yes sha=580f12500cad590a18afcffd4cb787aa3811e9b06275dc52468733a00cc13b5a  /dat
