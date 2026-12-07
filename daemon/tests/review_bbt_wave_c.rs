@@ -989,27 +989,74 @@ async fn cor019b_leave_with_leader_changes() {
     let leader = cluster.leader().await;
     let admin = cluster.admin_of(leader);
     let voters = cluster.voters().await;
-    let member = (0..4).find(|i| !voters.contains(&cluster.nodes[*i].id())).unwrap();
+    let member = (0..4)
+        .find(|i| !voters.contains(&cluster.nodes[*i].id()))
+        .unwrap();
     let mid = cluster.nodes[member].id();
     for i in 0..4 {
         if i != member {
-            admin.post(&format!("/v1/machines/{}:cordon", cluster.nodes[i].id()), Value::Null).await.unwrap();
+            admin
+                .post(
+                    &format!("/v1/machines/{}:cordon", cluster.nodes[i].id()),
+                    Value::Null,
+                )
+                .await
+                .unwrap();
         }
     }
-    let job = Job { name: "forever".into(), image: "fixtures/forever:1".into(), ..Default::default() };
-    admin.apply(&Blueprint { apps: vec![App { name: "cor019b".into(), jobs: vec![job], ..Default::default() }], ..Default::default() }, None, None).await.unwrap();
+    let job = Job {
+        name: "forever".into(),
+        image: "fixtures/forever:1".into(),
+        ..Default::default()
+    };
+    admin
+        .apply(
+            &Blueprint {
+                apps: vec![App {
+                    name: "cor019b".into(),
+                    jobs: vec![job],
+                    ..Default::default()
+                }],
+                ..Default::default()
+            },
+            None,
+            None,
+        )
+        .await
+        .unwrap();
     let base = "/v1/apps/cor019b/jobs";
-    let r = admin.post(base, json!({"name":"forever","image":"fixtures/forever:1"})).await.unwrap();
+    let r = admin
+        .post(base, json!({"name":"forever","image":"fixtures/forever:1"}))
+        .await
+        .unwrap();
     let id = r["id"].as_str().unwrap().to_string();
-    wait_until(LONG, "running", || async { (admin.get(&format!("{base}/{id}")).await.ok()?["state"] == "running").then_some(()) }).await;
+    wait_until(LONG, "running", || async {
+        (admin.get(&format!("{base}/{id}")).await.ok()?["state"] == "running").then_some(())
+    })
+    .await;
     for i in 0..4 {
         if i != member {
-            admin.post(&format!("/v1/machines/{}:uncordon", cluster.nodes[i].id()), Value::Null).await.unwrap();
+            admin
+                .post(
+                    &format!("/v1/machines/{}:uncordon", cluster.nodes[i].id()),
+                    Value::Null,
+                )
+                .await
+                .unwrap();
         }
     }
-    assert!(cluster.world.running().iter().any(|c| c.machine == member && c.alloc().is_some_and(|a| a.contains(&id))));
+    assert!(
+        cluster
+            .world
+            .running()
+            .iter()
+            .any(|c| c.machine == member && c.alloc().is_some_and(|a| a.contains(&id)))
+    );
     let t0 = Instant::now();
-    admin.post(&format!("/v1/machines/{mid}:leave"), json!({})).await.unwrap();
+    admin
+        .post(&format!("/v1/machines/{mid}:leave"), json!({}))
+        .await
+        .unwrap();
     eprintln!("COR019b leave issued");
     let mut changes = vec![120u64, 240, 360, 480];
     let mut stop_at = None;
@@ -1030,11 +1077,20 @@ async fn cor019b_leave_with_leader_changes() {
         }
         let a = cluster.admin().await;
         if let Ok(run) = a.get(&format!("{base}/{id}")).await {
-            if stop_at.is_none() && !cluster.world.running().iter().any(|c| c.machine == member && c.alloc().is_some_and(|x| x.contains(&id))) {
+            if stop_at.is_none()
+                && !cluster
+                    .world
+                    .running()
+                    .iter()
+                    .any(|c| c.machine == member && c.alloc().is_some_and(|x| x.contains(&id)))
+            {
                 stop_at = Some(t);
                 eprintln!("COR019b t={t:?} attempt 1 container no longer running on member");
             }
-            if second_at.is_none() && run["attempt"].as_u64() == Some(2) && run["state"] == "running" {
+            if second_at.is_none()
+                && run["attempt"].as_u64() == Some(2)
+                && run["state"] == "running"
+            {
                 second_at = Some(t);
                 eprintln!("COR019b t={t:?} attempt 2 running {run}");
             }
@@ -1048,6 +1104,8 @@ async fn cor019b_leave_with_leader_changes() {
         }
         tokio::time::sleep(Duration::from_secs(1)).await;
     }
-    eprintln!("COR019b summary leader_kills={terms} stop={stop_at:?} second={second_at:?} removed={removed_at:?}");
+    eprintln!(
+        "COR019b summary leader_kills={terms} stop={stop_at:?} second={second_at:?} removed={removed_at:?}"
+    );
     cluster.shutdown_all().await;
 }
