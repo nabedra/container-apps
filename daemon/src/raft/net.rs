@@ -82,6 +82,8 @@ pub(crate) const WEBHOOK_PROTOCOL_PATH: &str = "/peer/v1/webhook-protocol";
 pub(crate) const PROPOSE_PATH: &str = "/peer/v1/propose";
 /// Instance usage a voter received, handed to the leader's autoscaler.
 pub(crate) const USAGE_PATH: &str = "/peer/v1/usage";
+/// A custom metric a voter received, handed to every other voter.
+pub(crate) const METRIC_PATH: &str = "/peer/v1/metric";
 
 #[derive(serde::Serialize, serde::Deserialize)]
 pub(crate) struct Envelope {

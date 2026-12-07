@@ -52,6 +52,17 @@ pub struct Metrics {
     usage_wave: UsageWave,
 }
 
+/// One custom metric push, as the voter that received it stamped it; it is handed to every
+/// other voter (`POST /peer/v1/metric`) so each voter's map holds it.
+#[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
+pub struct CustomMetric {
+    pub app: String,
+    pub pod: String,
+    pub name: String,
+    pub value: f64,
+    pub at: Millis,
+}
+
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 struct UsageOwner {
     machine: MachineId,
@@ -114,6 +125,15 @@ impl Metrics {
                         )
                 })
             })
+    }
+
+    /// Records a pushed custom metric unless this map already holds a later push of it, so a
+    /// push that reaches this voter twice, or after a newer one, changes nothing (COR-127).
+    pub(crate) fn record_custom(&mut self, m: CustomMetric) {
+        let key = (m.app, m.pod, m.name);
+        if self.custom.get(&key).is_none_or(|(_, at)| *at <= m.at) {
+            self.custom.insert(key, (m.value, m.at));
+        }
     }
 
     pub(crate) fn record_usage(
