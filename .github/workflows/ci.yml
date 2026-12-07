@@ -17,6 +17,7 @@ on:
           - standard
           - review-format
           - review-daemon-core
+          - review-daemon-replay
           - review-daemon-ops
           - review-daemon-runtime
           - review-daemon-runtime-silent
@@ -237,6 +238,10 @@ jobs:
   review-daemon-core:
     if: inputs.suite == 'review-daemon-core'
     uses: ./.github/workflows/review-daemon-core.yml
+
+  review-daemon-replay:
+    if: inputs.suite == 'review-daemon-replay'
+    uses: ./.github/workflows/review-daemon-replay.yml
 
   review-daemon-ops:
     if: inputs.suite == 'review-daemon-ops'

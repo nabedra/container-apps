@@ -68,6 +68,10 @@ pub fn dump(path: &Path) -> rusqlite::Result<BTreeMap<String, Vec<String>>> {
 /// Rows of one query, rendered.
 pub fn rows(path: &Path, sql: &str) -> rusqlite::Result<Vec<Vec<String>>> {
     let c = open(path)?;
+    rows_on(&c, sql)
+}
+
+pub fn rows_on(c: &Connection, sql: &str) -> rusqlite::Result<Vec<Vec<String>>> {
     let mut st = c.prepare(sql)?;
     let n = st.column_count();
     let mut rows = st.query([])?;

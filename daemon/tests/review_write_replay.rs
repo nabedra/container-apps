@@ -11,7 +11,7 @@ use nabedra_container_apps::{
     types::{App, Blueprint, Cron, Job},
 };
 use serde_json::{Value, json};
-use std::hash::{DefaultHasher, Hash, Hasher};
+use std::collections::BTreeMap;
 use std::time::Duration;
 use support::*;
 
@@ -357,22 +357,140 @@ async fn wire_condition(
     (status.as_u16(), etag, json)
 }
 
-fn replay_state(cluster: &Cluster, leader: usize) -> u64 {
+type ReplayState = BTreeMap<&'static str, Vec<Vec<String>>>;
+
+async fn replay_state(cluster: &Cluster, leader: usize) -> ReplayState {
+    assert_eq!(cluster.leader().await, leader, "replay fixture leader changed");
+    let node = cluster.nodes[leader].cluster();
+    node.raft.as_ref().unwrap().read_barrier().await.unwrap();
     let state = cluster.nodes[leader].cfg.state_db();
-    let mut hash = DefaultHasher::new();
-    for sql in [
-        "SELECT * FROM revision ORDER BY id",
-        "SELECT * FROM resource ORDER BY kind, app, name",
-        "SELECT * FROM allocation ORDER BY instance, generation",
-        "SELECT * FROM job_run ORDER BY id, attempt",
-        "SELECT id, state, joined, block FROM machine ORDER BY id",
-        "SELECT id, role, expires_at, uses_left FROM token ORDER BY id",
-        "SELECT name, version FROM secret ORDER BY name",
-        "SELECT COUNT(*) FROM event",
-    ] {
-        db::rows(&state, sql).unwrap().hash(&mut hash);
+    let mut connection = db::open(&state).unwrap();
+    let transaction = connection.transaction().unwrap();
+    [
+        ("revision", "SELECT * FROM revision ORDER BY id"),
+        ("resource", "SELECT * FROM resource ORDER BY kind, app, name"),
+        ("allocation", "SELECT * FROM allocation ORDER BY instance, generation"),
+        ("job_run", "SELECT * FROM job_run ORDER BY id, attempt"),
+        ("machine", "SELECT id, state, joined, block FROM machine ORDER BY id"),
+        ("token", "SELECT id, role, expires_at, uses_left FROM token ORDER BY id"),
+        ("secret", "SELECT name, version FROM secret ORDER BY name"),
+        ("event", "SELECT seq, type, ts, data FROM event ORDER BY seq"),
+        ("retained", "SELECT key, response FROM idempotency ORDER BY key"),
+    ]
+    .into_iter()
+    .map(|(table, sql)| (table, db::rows_on(&transaction, sql).unwrap()))
+    .collect()
+}
+
+fn state_difference(before: &ReplayState, after: &ReplayState) -> Vec<String> {
+    before.iter().filter_map(|(table, old)| {
+        let new = &after[table];
+        if old == new {
+            return None;
+        }
+        let first = old.iter().zip(new).position(|(a, b)| a != b).unwrap_or(old.len().min(new.len()));
+        // The fixture uses synthetic specs and values. Token hashes and ciphertext
+        // are excluded from the SQL projections used in diagnostic output.
+        Some(format!("{table}: {} -> {} rows; first difference {first}: {:?} -> {:?}",
+            old.len(), new.len(), old.get(first), new.get(first)))
+    }).collect()
+}
+
+fn retained_response(state: &ReplayState, key: &str) -> Value {
+    let row = state["retained"].iter().find(|row| row[0] == format!("'{key}'"))
+        .unwrap_or_else(|| panic!("IDM-004 missing retained result for {key}"));
+    let result: Value = serde_json::from_str(row[1].trim_matches('\'')).unwrap();
+    let outcome = &result["Ok"];
+    assert!(outcome.is_object(), "IDM-004 stored result for {key} was {result}");
+    outcome.get("response").unwrap_or(outcome).clone()
+}
+
+fn assert_retained_answer(state: &ReplayState, key: &str, write: &Write, reply: &(u16, Option<String>, Value)) {
+    let mut expected = retained_response(state, key);
+    if let Some(fields) = expected.as_object_mut() {
+        let version = fields.remove("resource_version").and_then(|v| v.as_u64());
+        assert_eq!(reply.1, version.map(|v| format!("\"{v}\"")), "{} retained ETag", write.name);
     }
-    hash.finish()
+    match write.name {
+        "job-create" => {
+            assert_eq!(reply.2["result"], expected);
+            let run = retained_response(state, &format!("{key}#run"));
+            assert_eq!(reply.2["id"], run["run_id"]);
+            assert_eq!(reply.2["job"], run["job"]);
+            assert_eq!(reply.2["state"], "pending");
+        }
+        "cron-run" => {
+            assert_eq!(reply.2["id"], expected["run_id"]);
+            assert_eq!(reply.2["job"], expected["job"]);
+            assert_eq!(reply.2["state"], "pending");
+        }
+        "secret-set" => {
+            assert_eq!(reply.2["result"], expected);
+            let secret = format!("'{}'", reply.2["name"].as_str().unwrap());
+            let version = reply.2["version"].as_u64().unwrap().to_string();
+            assert!(state["secret"].iter().any(|row| row[0] == secret && row[1] == version));
+        }
+        _ => assert_eq!(reply.2, expected, "{} retained body", write.name),
+    }
+}
+
+fn assert_first_effect(
+    before: &ReplayState,
+    after: &ReplayState,
+    write: &Write,
+    app: &str,
+    reply: &Value,
+) {
+    let revision_added = matches!(write.name,
+        // The job definition write also snapshots the preceding imperative scale.
+        "apply" | "rollback" | "resource-create" | "resource-update" | "resource-delete" | "job-create"
+    );
+    assert_eq!(
+        after["revision"].len(), before["revision"].len() + usize::from(revision_added),
+        "{} added an unexpected number of revisions", write.name
+    );
+    let scoped_app = format!("'{app}'");
+    let pod = |pod: &str| {
+        let name = format!("'{pod}'");
+        after["resource"].iter().find(|row| row[0] == "'pod'" && row[1] == scoped_app && row[2] == name)
+    };
+    match write.name {
+        "resource-create" | "resource-update" => {
+            let row = pod("spare").unwrap();
+            let spec: Value = serde_json::from_str(row[3].trim_matches('\'')).unwrap();
+            assert_eq!(spec["image"], write.body.as_ref().unwrap()["image"]);
+        }
+        "resource-delete" => assert!(pod("spare").is_none()),
+        "pod-scale" => {
+            let row = pod("web").unwrap();
+            let spec: Value = serde_json::from_str(row[3].trim_matches('\'')).unwrap();
+            assert_eq!(spec["replicas"], 1);
+        }
+        "machine-cordon" => {
+            let target = write.path.rsplit('/').next().unwrap().trim_end_matches(":cordon");
+            let target = format!("'{target}'");
+            assert!(after["machine"].iter().any(|row| row[0] == target && row[1] == "'cordoned'"));
+        }
+        "token-revoke" => {
+            let token = format!("'{}'", write.path.rsplit('/').next().unwrap());
+            assert!(before["token"].iter().any(|row| row[0] == token));
+            assert!(after["token"].iter().all(|row| row[0] != token));
+        }
+        "job-create" | "cron-run" => {
+            let run = format!("'{}'", reply["id"].as_str().unwrap());
+            let attempts: Vec<_> = after["job_run"].iter().filter(|row| row[0] == run).collect();
+            assert_eq!(attempts.len(), 1);
+            assert_eq!(attempts[0][1], "1");
+            assert_eq!(attempts[0][2], "'succeeded'");
+            assert_eq!(after["job_run"].len(), before["job_run"].len() + 1);
+        }
+        "app-restart" => {
+            let current = pod("web").unwrap();
+            let previous = before["resource"].iter().find(|row| row[..3] == current[..3]).unwrap();
+            assert!(current[4].parse::<u64>().unwrap() > previous[4].parse::<u64>().unwrap());
+        }
+        _ => {}
+    }
 }
 
 async fn replay_lists(admin: &Admin, app: &str) -> Vec<Vec<Value>> {
@@ -393,18 +511,18 @@ async fn replay_lists(admin: &Admin, app: &str) -> Vec<Vec<Value>> {
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn idm004_twelve_write_routes_replay_the_same_wire_response() {
     const BLUEPRINT: &str = "/v1/blueprint";
-    let mut cluster = cluster(55).await;
-    cluster
-        .world
-        .exit_after("fixtures/matrix-job", 0, Duration::from_millis(100));
-    let leader = cluster.leader().await;
-    let leader_admin = cluster.admin_of(leader);
     let tls = (tls::client_config(None), "localhost".try_into().unwrap());
-    let cordon_id = cluster.nodes[(leader + 1) % 3].id();
-    let cordon = format!("/v1/machines/{cordon_id}:cordon");
-    let uncordon = format!("/v1/machines/{cordon_id}:uncordon");
     let mut checked = 0;
     for seed in 0..30 {
+        // Isolate each seed from unfinished allocation and container retirement in
+        // earlier fixtures while keeping normal workers active for the write under test.
+        let mut cluster = cluster(55).await;
+        cluster.world.exit_after("fixtures/matrix-job", 0, Duration::from_millis(100));
+        let leader = cluster.leader().await;
+        let leader_admin = cluster.admin_of(leader);
+        let cordon_id = cluster.nodes[(leader + 1) % 3].id();
+        let cordon = format!("/v1/machines/{cordon_id}:cordon");
+        let uncordon = format!("/v1/machines/{cordon_id}:uncordon");
         let mut rng = Rng::new(seed);
         let app_name = format!("replay-{seed}");
         let app_path = format!("/v1/apps/{app_name}");
@@ -502,7 +620,7 @@ async fn idm004_twelve_write_routes_replay_the_same_wire_response() {
             let key = format!("replay-{seed}-{}", write.name);
             let initial = rng.below(3) as usize;
             let retry = (initial + 1) % 3;
-            let before = replay_state(&cluster, leader);
+            let before = replay_state(&cluster, leader).await;
             let pod_generation = if write.name == "app-restart" {
                 leader_admin
                     .ready_instances(&app_name, "web")
@@ -526,12 +644,16 @@ async fn idm004_twelve_write_routes_replay_the_same_wire_response() {
                 .unwrap();
                 assert!(incomplete.status().is_success());
                 drop(incomplete);
-                assert_ne!(
-                    before,
-                    replay_state(&cluster, leader),
-                    "apply left no commit before retry"
-                );
-                wire_write(&cluster, retry, &tls, &write, &key).await
+                let after = replay_state(&cluster, leader).await;
+                let revision = retained_response(&after, &key);
+                assert_eq!(revision["revision"], original_revision + 1);
+                assert_eq!(after["revision"].len(), before["revision"].len() + 1);
+                assert_eq!(after["allocation"], before["allocation"]);
+                let first_retry = wire_write(&cluster, retry, &tls, &write, &key).await;
+                let after_retry = replay_state(&cluster, leader).await;
+                let changes = state_difference(&after, &after_retry);
+                assert!(changes.is_empty(), "IDM-004 lost-reply apply seed {seed}: {changes:?}");
+                first_retry
             } else {
                 wire_write(&cluster, initial, &tls, &write, &key).await
             };
@@ -566,7 +688,9 @@ async fn idm004_twelve_write_routes_replay_the_same_wire_response() {
                 .await;
             }
             synchronize_fixture(&cluster).await;
-            let committed = replay_state(&cluster, leader);
+            let committed = replay_state(&cluster, leader).await;
+            assert_retained_answer(&committed, &key, &write, &answer);
+            assert_first_effect(&before, &committed, &write, &app_name, &answer.2);
             let lists = replay_lists(&leader_admin, &app_name).await;
             for offset in 1..=3 {
                 let ingress = (initial + offset) % 3;
@@ -577,10 +701,11 @@ async fn idm004_twelve_write_routes_replay_the_same_wire_response() {
                         write.name
                     ));
                 }
-                if replay_state(&cluster, leader) != committed {
+                let state = replay_state(&cluster, leader).await;
+                let changes = state_difference(&committed, &state);
+                if !changes.is_empty() {
                     blocked.push(format!(
-                        "{} ingress={ingress} durable state changed",
-                        write.name
+                        "{} ingress={ingress} durable state changed: {changes:?}", write.name
                     ));
                 }
             }
@@ -611,10 +736,9 @@ async fn idm004_twelve_write_routes_replay_the_same_wire_response() {
             blocked.is_empty(),
             "IDM-004 twelve-route replay did not hold at seed {seed}: {blocked:?}"
         );
-        leader_admin.delete(&app_path).await.unwrap();
+        cluster.shutdown_all().await;
     }
     assert_eq!(checked, 360);
-    cluster.shutdown_all().await;
 }
 
 #[cfg(feature = "integration-faults")]
@@ -637,7 +761,7 @@ async fn cor022_if_match_delete_guards_the_committed_resource() {
         .await
         .1
         .unwrap();
-    let committed = replay_state(&cluster, leader);
+    let committed = replay_state(&cluster, leader).await;
     fixture_legacy_conditional_delete_peer(Some(cluster.nodes[follower].advertise()));
     let refused = wire_condition(
         &cluster,
@@ -653,7 +777,7 @@ async fn cor022_if_match_delete_guards_the_committed_resource() {
         refused.0, 503,
         "COR-022 conditional delete did not fail closed"
     );
-    assert_eq!(replay_state(&cluster, leader), committed);
+    assert_eq!(replay_state(&cluster, leader).await, committed);
     let unconditional = wire_write(&cluster, leader, &tls, &delete, "mixed-unconditional").await;
     assert_eq!(unconditional.0, 200);
     eprintln!("COR-022 mixed-peer guard failed closed and unconditional delete remained available");
