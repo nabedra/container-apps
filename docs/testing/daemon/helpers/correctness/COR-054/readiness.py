@@ -45,6 +45,7 @@ def main():
     p.add_argument("--ca", type=Path, required=True)
     p.add_argument("--admin-file", type=Path, required=True)
     p.add_argument("--image", required=True)
+    p.add_argument("--timeout", default="1s", help="probe timeout (rubric: 1s)")
     a = p.parse_args()
     a.row = "cor-054"
     a.alt_image = a.image
@@ -70,7 +71,7 @@ def main():
     out = {"row": "COR-054"}
     thread = threading.Thread(target=poller, daemon=True)
     try:
-        web = {**f.pod("web", f.image, "web", 3), "command": SLEEPER, "readiness": READY}
+        web = {**f.pod("web", f.image, "web", 3), "command": SLEEPER, "readiness": {**READY, "timeout": a.timeout}}
         plain = {**f.pod("plain", f.image, "plain", 2), "command": SLEEPER}
         thread.start()
         f.api("PUT", "/v1/blueprint", {"apps": [{"name": app, "pods": [web, plain],

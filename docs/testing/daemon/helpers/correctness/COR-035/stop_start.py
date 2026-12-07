@@ -53,10 +53,15 @@ def main():
     p.add_argument("--ca", type=Path, required=True)
     p.add_argument("--admin-file", type=Path, required=True)
     p.add_argument("--image", required=True)
+    p.add_argument("--sdk", action="store_true", help="drive stop/start through the Python SDK handles")
     a = p.parse_args()
     a.row = "cor-035"
     a.alt_image = a.image
     f = Run(a)
+    sdk = None
+    if a.sdk:
+        from nabedra_container_apps import Cluster, Credentials
+        sdk = Cluster.connect([a.hosts[0] + ":7400"], Credentials.from_token(a.admin_file.read_text().strip(), ca=str(a.ca)))
     a1, a2 = f.name + "-a1", f.name + "-a2"
     out = {"row": "COR-035", "a1": a1, "a2": a2}
     try:
@@ -89,7 +94,8 @@ def main():
 
         # --- app stop (CLI)
         t0 = time.monotonic()
-        out["stop_app_cli"] = f.nca("app", "stop", a1)
+        out["stop_app_cli"] = sdk.apps.get(a1).stop() if sdk else f.nca("app", "stop", a1)
+        out["via"] = "sdk" if sdk else "cli+http"
 
         def stopped():
             c = f.containers(a1)
@@ -104,7 +110,7 @@ def main():
         out["a1_pod_spec_unchanged_after_stop"] = {
             pod: f.api("GET", f"/v1/apps/{a1}/pods/{pod}")["spec"] == spec_before[pod]["spec"] for pod in ("p", "q")}
         # --- app start (API)
-        f.api("POST", f"/v1/apps/{a1}:start")
+        sdk.apps.get(a1).start() if sdk else f.api("POST", f"/v1/apps/{a1}:start")
 
         def back():
             v = {pod: f.view(a1, pod) for pod in ("p", "q")}
@@ -120,7 +126,7 @@ def main():
         # --- pod q alone (API stop, API start)
         ids_p = [c for c in f.containers(a1) if c[0].startswith(f"{a1}/p/")]
         qbefore = f.view(a1, "q")
-        f.api("POST", f"/v1/apps/{a1}/pods/q:stop")
+        sdk.pods.get(a1 + "/q").stop() if sdk else f.api("POST", f"/v1/apps/{a1}/pods/q:stop")
 
         def qstopped():
             c = [c for c in f.containers(a1) if c[0].startswith(f"{a1}/q/")]
@@ -132,7 +138,7 @@ def main():
                            "p_ids_unchanged": [c for c in f.containers(a1) if c[0].startswith(f"{a1}/p/")] == ids_p,
                            "p_statuses": [r["status"] for r in f.view(a1, "p")],
                            "q_state": pod_state()["q"]}
-        f.api("POST", f"/v1/apps/{a1}/pods/q:start")
+        sdk.pods.get(a1 + "/q").start() if sdk else f.api("POST", f"/v1/apps/{a1}/pods/q:start")
 
         def qback():
             v = f.view(a1, "q")
