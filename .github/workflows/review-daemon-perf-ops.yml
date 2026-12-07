@@ -23,6 +23,8 @@ jobs:
             && '[{"suite":"overlay","nodes":3},{"suite":"dns","nodes":3},{"suite":"ingress","nodes":3}]'
             || inputs.wave == 'backup'
             && '[{"suite":"backup","nodes":4},{"suite":"backup","nodes":6}]'
+            || inputs.wave == 'failover'
+            && '[{"suite":"failover","nodes":3}]'
             || '[{"suite":"bootstrap","nodes":3},{"suite":"resources-leader","nodes":3},{"suite":"resources-member","nodes":4},{"suite":"resources-member","nodes":6},{"suite":"wire","nodes":5},{"suite":"wire","nodes":7},{"suite":"suspicion","nodes":5},{"suite":"suspicion","nodes":7},{"suite":"reschedule","nodes":4},{"suite":"reschedule","nodes":6}]') }}
     env:
       PERF_NODES: ${{ matrix.nodes }}

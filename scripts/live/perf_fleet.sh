@@ -6,7 +6,7 @@ HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 WORK="$(cd "$HERE/../.." && pwd)/target/live/perf"
 MODE=${1:?supply api or webhook}
 case "$MODE" in
-    api|webhook|api-compare|startup|scale|rollout|resources-leader|resources-member|wire|suspicion|reschedule|overlay|dns|ingress|backup) ;;
+    api|webhook|api-compare|startup|scale|rollout|resources-leader|resources-member|wire|suspicion|reschedule|overlay|dns|ingress|backup|failover) ;;
     *) exit 2 ;;
 esac
 LOG="$WORK/setup.log"
@@ -74,11 +74,15 @@ grep -q 'BEGIN CERTIFICATE' "$WORK/ca.pem"
 export NCA_PERF_ADMIN="$admin"
 unset admin
 
-if [[ $MODE == backup ]]; then
+if [[ $MODE == backup || $MODE == failover ]]; then
     export PERF_ARTIFACTS="${PERF_ARTIFACTS:-$WORK}"
     hosts=()
     for machine in "${MACHINES[@]}"; do hosts+=("$(ip_of "$machine")"); done
-    python3 "$HERE/perf_backup.py" "$WORK/ca.pem" "$WORK/images.tar" "${hosts[@]}"
+    if [[ $MODE == backup ]]; then
+        python3 "$HERE/perf_backup.py" "$WORK/ca.pem" "$WORK/images.tar" "${hosts[@]}"
+    else
+        python3 "$HERE/perf_failover.py" "$WORK/ca.pem" "${hosts[@]}"
+    fi
 elif [[ $MODE == overlay || $MODE == dns || $MODE == ingress ]]; then
     export PERF_ARTIFACTS="${PERF_ARTIFACTS:-$WORK}" CADDY_IMAGE
     export PERF_CLIENT_CONTAINER="$TOOL_CONTAINER"
