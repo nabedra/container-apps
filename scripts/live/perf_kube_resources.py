@@ -108,7 +108,7 @@ def process_identity(target):
     rows = get_object("pods", "-n", "kube-system", "--field-selector", f"spec.nodeName={target}")["items"]
     for row in rows:
         name = row["metadata"]["name"]
-        if row.get("status", {}).get("phase") != "Running" or name.startswith("traefik-"):
+        if row.get("status", {}).get("phase") != "Running" or name.startswith(("traefik-", "svclb-traefik-")):
             continue
         for status in row["status"].get("containerStatuses", []):
             if "running" not in status.get("state", {}):

@@ -65,7 +65,7 @@ start_k3s() {
     local machine container
     for machine in "${MACHINES[@]}"; do
         container=$(ctr "$machine")
-        wait_until 90 "systemd inside $machine" mx "$machine" test -d /run/systemd/system
+        wait_until 90 "systemd bus inside $machine" mx "$machine" systemctl show -p SystemState --value
         mx "$machine" systemctl stop docker containerd
         mx "$machine" install -d -m 0755 /var/lib/rancher/k3s/agent/images
         if [[ -n ${K3S_PERF_REGISTRY_ENDPOINT:-} ]]; then
