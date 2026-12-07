@@ -6,7 +6,7 @@ HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 WORK="$(cd "$HERE/../.." && pwd)/target/live/perf"
 MODE=${1:?supply api or webhook}
 case "$MODE" in
-    api|webhook|api-compare|startup|scale|rollout|resources-leader|resources-member|wire|suspicion|reschedule|overlay|dns|ingress|backup|failover) ;;
+    api|webhook|api-compare|startup|scale|rollout|resources-leader|resources-member|wire|suspicion|reschedule|overlay|dns|ingress|backup|failover|mutations) ;;
     *) exit 2 ;;
 esac
 LOG="$WORK/setup.log"
@@ -23,7 +23,7 @@ TOOL_IMAGE=python:3.13.5-slim-bookworm
 TOOL_CONTAINER="$LIVE_PREFIX-tool"
 TOOL_IP="$LIVE_SUBNET_PREFIX.21"
 LIVE_IMAGES=(busybox:stable "$CADDY_IMAGE")
-case "$MODE" in startup|scale|rollout) LIVE_IMAGES+=(nginx:stable-alpine nginx:mainline-alpine) ;; esac
+case "$MODE" in startup|scale|rollout|mutations) LIVE_IMAGES+=(nginx:stable-alpine nginx:mainline-alpine) ;; esac
 
 finish() {
     if [[ -n ${K3S_CLIENT:-} ]]; then rm -f -- "$K3S_CLIENT"/*.pem; fi
@@ -74,14 +74,16 @@ grep -q 'BEGIN CERTIFICATE' "$WORK/ca.pem"
 export NCA_PERF_ADMIN="$admin"
 unset admin
 
-if [[ $MODE == backup || $MODE == failover ]]; then
+if [[ $MODE == backup || $MODE == failover || $MODE == mutations ]]; then
     export PERF_ARTIFACTS="${PERF_ARTIFACTS:-$WORK}"
     hosts=()
     for machine in "${MACHINES[@]}"; do hosts+=("$(ip_of "$machine")"); done
     if [[ $MODE == backup ]]; then
         python3 "$HERE/perf_backup.py" "$WORK/ca.pem" "$WORK/images.tar" "${hosts[@]}"
-    else
+    elif [[ $MODE == failover ]]; then
         python3 "$HERE/perf_failover.py" "$WORK/ca.pem" "${hosts[@]}"
+    else
+        python3 "$HERE/perf_mutations.py" "$WORK/ca.pem" "${hosts[@]}"
     fi
 elif [[ $MODE == overlay || $MODE == dns || $MODE == ingress ]]; then
     export PERF_ARTIFACTS="${PERF_ARTIFACTS:-$WORK}" CADDY_IMAGE

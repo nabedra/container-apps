@@ -32,6 +32,7 @@ on:
           - review-daemon-perf-network
           - review-daemon-perf-backup
           - review-daemon-perf-failover
+          - review-daemon-perf-mutations
           - review-daemon-contracts
           - review-event-deliveries
           - review-sdk
@@ -274,6 +275,12 @@ jobs:
     uses: ./.github/workflows/review-daemon-perf-ops.yml
     with:
       wave: failover
+
+  review-daemon-perf-mutations:
+    if: inputs.suite == 'review-daemon-perf-mutations'
+    uses: ./.github/workflows/review-daemon-perf-ops.yml
+    with:
+      wave: mutations
 
   review-daemon-contracts:
     if: inputs.suite == 'review-daemon-contracts'
