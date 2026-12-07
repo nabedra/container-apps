@@ -48,6 +48,7 @@ on:
           - review-daemon-perf-kube-backup
           - review-daemon-perf-failover
           - review-daemon-perf-mutations
+          - review-daemon-perf-kube-mutations
           - review-daemon-perf-ingress-autoscale
           - review-daemon-perf-route-roll
           - review-daemon-perf-batch
@@ -386,6 +387,12 @@ jobs:
     uses: ./.github/workflows/review-daemon-perf-ops.yml
     with:
       wave: mutations
+
+  review-daemon-perf-kube-mutations:
+    if: inputs.suite == 'review-daemon-perf-kube-mutations'
+    uses: ./.github/workflows/review-daemon-perf-ops.yml
+    with:
+      wave: kube-mutations
 
   review-daemon-perf-ingress-autoscale:
     if: inputs.suite == 'review-daemon-perf-ingress-autoscale'

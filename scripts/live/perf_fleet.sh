@@ -129,7 +129,23 @@ if [[ $MODE == backup || $MODE == failover || $MODE == mutations || $MODE == job
         python3 "$HERE/perf_failover.py" "$WORK/ca.pem" "${hosts[@]}" || result=$?
         if [[ ${PERF_COMPARE_NOMAD:-0} == 1 ]]; then run_nomad_comparison "$result"; else exit "$result"; fi
     elif [[ $MODE == mutations ]]; then
-        python3 "$HERE/perf_mutations.py" "$WORK/ca.pem" "${hosts[@]}"
+        result=0
+        python3 "$HERE/perf_mutations.py" "$WORK/ca.pem" "${hosts[@]}" || result=$?
+        if [[ ${PERF_COMPARE_KUBE_MUTATIONS:-0} == 1 ]]; then
+            unset NCA_PERF_ADMIN
+            teardown
+            source "$HERE/perf_k3s.sh"
+            start_k3s agents
+            for machine in "${MACHINES[@]}"; do
+                for image in nginx:stable-alpine nginx:mainline-alpine; do
+                    mx "$machine" k3s crictl pull "$image"
+                    mx "$machine" k3s crictl inspecti "$image" | python3 -c \
+                        'import json,sys; print("k3s cached_image=" + json.load(sys.stdin)["status"]["id"])'
+                done
+            done
+            python3 "$HERE/perf_kube_mutations.py" "$K3S_CLIENT" "$(ip_of m1)" || result=$?
+        fi
+        exit "$result"
     else
         NCA_PERF_BATCH_IMAGE=$(docker image inspect busybox:stable --format '{{index .RepoDigests 0}}')
         [[ $NCA_PERF_BATCH_IMAGE =~ @sha256:[a-f0-9]{64}$ ]]

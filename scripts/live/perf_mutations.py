@@ -1,6 +1,8 @@
 """Fixed eight-client, twenty-second mutation streams with committed convergence."""
 
+import copy
 import csv
+import http.client
 import os
 import random
 import sys
@@ -20,8 +22,8 @@ IMAGES = ("nginx:stable-alpine", "nginx:mainline-alpine")
 ARTIFACTS = Path(os.environ["PERF_ARTIFACTS"])
 
 
-def fixture(index, replicas=5, image=IMAGES[0], marker="base"):
-    return {"name": f"churn-{index:02}", "pods": [{
+def fixture(index, replicas=5, image=IMAGES[0], marker="base", prefix="churn"):
+    return {"name": f"{prefix}-{index:02}", "pods": [{
         "name": "web", "image": image, "replicas": replicas,
         "env": {"FIXTURE_MARK": marker}, "resources": {"cpu": .05, "memory": "32Mi"},
     }]}
@@ -44,12 +46,12 @@ def stream(seed, count):
     return clients
 
 
-def churn(fleet, seed, count, rows):
+def churn(connect, before, seed, count, rows):
     start = time.monotonic() + 1
-    expected = {i: fixture(i) for i in range(APPS)}
+    expected = copy.deepcopy(before)
 
     def run(worker, operations):
-        conn = Daemon(list(fleet.hosts.values())[worker % len(fleet.hosts)], fleet.ca_file, None)
+        conn = connect(worker)
         events = []
         try:
             for sequence, kind, index, params in operations:
@@ -75,7 +77,7 @@ def churn(fleet, seed, count, rows):
                         else:
                             pod["env"]["FIXTURE_MARK"] = params
                         conn.request("PUT", "/v1/blueprint", {"apps": [app]})
-                except (OSError, RuntimeError):
+                except (OSError, RuntimeError, http.client.HTTPException):
                     conn.conn.close()
                     success = False
                 answered = time.monotonic()
@@ -120,17 +122,30 @@ def main():
         wait_for(fleet.all_ready, "three Ready machines")
         for machine in fleet.hosts:
             fleet.exec(machine, "docker", "image", "inspect", *IMAGES)
-        before = {i: fixture(i) for i in range(APPS)}
+        hosts = list(fleet.hosts.values())
+
+        def connect(worker):
+            return Daemon(hosts[worker % len(hosts)], fleet.ca_file, None)
+
+        def no_runtime_left():
+            for machine in fleet.hosts:
+                rows = fleet.exec(machine, "docker", "ps", "-a", "--filter", "label=nca.alloc",
+                    "--format", '{{.Label "nca.alloc"}}').stdout.splitlines()
+                if any(row.startswith("churn-r") for row in rows):
+                    return False
+            return True
+
         with (ARTIFACTS / "perf009-requests.csv").open("w") as file:
             table = csv.writer(file)
             table.writerow(("repeat", "seed", "sequence", "client", "operation", "app",
                             "sent_s", "answered_s", "success"))
             for repetition in range(6):
+                before = {i: fixture(i, prefix=f"churn-r{repetition}") for i in range(APPS)}
                 fleet.driver.request("PUT", "/v1/blueprint", {"apps": list(before.values())})
                 wait_for(lambda: converged(fleet.driver, before), "100 Ready at start", timeout=150)
                 count, seed = (500, SEED) if repetition else (50, SEED - 1)
                 samples = []
-                desired, last = churn(fleet, seed, count, samples)
+                desired, last = churn(connect, before, seed, count, samples)
                 for sample in sorted(samples):
                     table.writerow((repetition, seed, *sample))
                 file.flush()
@@ -150,6 +165,9 @@ def main():
                       f"settled_s={settled:.5f} absolute_pass={passed}", flush=True)
                 if repetition:
                     measured.append(passed)
+                for app in before.values():
+                    fleet.driver.delete(app["name"])
+                wait_for(no_runtime_left, "previous nca cohort containers removed", timeout=150)
         assert len(measured) == 5 and all(measured)
     finally:
         fleet.driver.close()
