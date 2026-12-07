@@ -11,7 +11,7 @@ on:
       mode:
         description: SDK checks to run
         type: choice
-        options: [full, wire, distribution]
+        options: [full, wire, distribution, platform]
         default: full
 
 permissions:
@@ -77,12 +77,11 @@ jobs:
     timeout-minutes: 15
     strategy:
       fail-fast: false
-      matrix:
-        os: [ubuntu-24.04, windows-2025]
-        python: ['3.11', '3.12', '3.13', '3.14']
-        include:
-          - os: macos-15
-            python: '3.14'
+      matrix: >-
+        ${{ fromJSON(inputs.mode == 'platform'
+          && '{"include":[{"os":"windows-2025","python":"3.14"},{"os":"macos-15","python":"3.14"}]}'
+          || '{"os":["ubuntu-24.04","windows-2025"],"python":["3.11","3.12","3.13","3.14"],
+          "include":[{"os":"macos-15","python":"3.14"}]}') }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -100,6 +99,11 @@ jobs:
       - name: Enable the second loopback address on macOS
         if: runner.os == 'macOS'
         run: sudo ifconfig lo0 alias 127.0.0.2 up
+      - name: Select OpenSSL 3 for the macOS fixtures
+        if: runner.os == 'macOS'
+        run: |
+          brew list --versions openssl@3 || brew install openssl@3
+          printf '%s/bin\n' "$(brew --prefix openssl@3)" >> "$GITHUB_PATH"
       - name: Verify the installed distributions over real HTTPS
         shell: bash
         env:
@@ -107,6 +111,7 @@ jobs:
         run: |
           set -o pipefail
           { git rev-parse HEAD; python --version; openssl version;
+            python -c 'import ssl; print(ssl.OPENSSL_VERSION)';
             python sdk/python/tests/review_distribution.py "$RUNNER_TEMP/sdk-review/sdk-dist" \
               "$RUNNER_TEMP/sdk-review/sdk-wheelhouse" "$RUNNER_TEMP/sdk-install";
           } 2>&1 | tee "$RUNNER_TEMP/sdk-installed.log"
@@ -119,6 +124,7 @@ jobs:
             ${{ runner.temp }}/sdk-installed.jsonl
 
   older-python:
+    if: inputs.mode != 'platform'
     needs: build
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -143,6 +149,7 @@ jobs:
           path: ${{ runner.temp }}/sdk-older-python.log
 
   typing:
+    if: inputs.mode != 'platform'
     needs: build
     runs-on: ubuntu-24.04
     timeout-minutes: 10

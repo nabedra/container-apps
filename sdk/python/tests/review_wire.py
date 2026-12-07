@@ -44,9 +44,17 @@ def certificates(directory, *, san="IP:127.0.0.1", authority_id=True):
     directory = Path(directory)
     ca, ca_key = directory / "ca.pem", directory / "ca.key"
     leaf, leaf_key, csr = directory / "leaf.pem", directory / "leaf.key", directory / "leaf.csr"
+    root_config = directory / "root.cnf"
+    root_config.write_text(
+        "[req]\nprompt=no\ndistinguished_name=root_dn\nx509_extensions=root_extensions\n"
+        "[root_dn]\nCN=SDK review CA\n"
+        "[root_extensions]\nbasicConstraints=critical,CA:TRUE\n"
+        "keyUsage=critical,keyCertSign,cRLSign\nsubjectKeyIdentifier=hash\n",
+        encoding="ascii",
+    )
     extensions = directory / "extensions.cnf"
     extensions.write_text(
-        "basicConstraints=critical,CA:FALSE\nkeyUsage=critical,digitalSignature,keyEncipherment\n"
+        "[server]\nbasicConstraints=critical,CA:FALSE\nkeyUsage=critical,digitalSignature,keyEncipherment\n"
         f"extendedKeyUsage=serverAuth\nsubjectAltName={san}\n"
         "subjectKeyIdentifier=hash\n"
         f"authorityKeyIdentifier={'keyid,issuer' if authority_id else 'none'}\n",
@@ -54,16 +62,18 @@ def certificates(directory, *, san="IP:127.0.0.1", authority_id=True):
     )
 
     def openssl(*args):
-        subprocess.run(["openssl", *map(str, args)], check=True, capture_output=True, timeout=30)
+        invocation = subprocess.run(["openssl", *map(str, args)], capture_output=True, text=True, timeout=30)
+        if invocation.returncode:
+            raise RuntimeError(f"OpenSSL {args[0]} failed: {invocation.stderr.strip()}")
 
     openssl("req", "-x509", "-newkey", "rsa:2048", "-nodes", "-days", "2",
-            "-subj", "/CN=SDK review CA", "-keyout", ca_key, "-out", ca,
-            "-addext", "basicConstraints=critical,CA:TRUE", "-addext",
-            "keyUsage=critical,keyCertSign,cRLSign", "-addext", "subjectKeyIdentifier=hash")
+            "-config", root_config, "-keyout", ca_key, "-out", ca)
     openssl("req", "-newkey", "rsa:2048", "-nodes", "-subj", "/CN=SDK review endpoint",
             "-keyout", leaf_key, "-out", csr)
     openssl("x509", "-req", "-in", csr, "-CA", ca, "-CAkey", ca_key, "-set_serial", "1",
-            "-days", "2", "-extfile", extensions, "-out", leaf)
+            "-days", "2", "-extfile", extensions, "-extensions", "server", "-out", leaf)
+    strict = ["-x509_strict"] if authority_id else []
+    openssl("verify", *strict, "-purpose", "sslserver", "-CAfile", ca, leaf)
     return ca, leaf, leaf_key
 
 

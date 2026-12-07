@@ -103,12 +103,51 @@ class _DeadlineReader(io.RawIOBase):
 class _ResponseSocket:
     """The socket interface HTTPResponse uses to open its response file."""
 
-    def __init__(self, sock: socket.socket, deadline: float) -> None:
-        self._sock = sock
-        self._deadline = deadline
+    def __init__(self, source: io.RawIOBase) -> None:
+        self._source = source
 
     def makefile(self, mode: str) -> io.BufferedReader:
-        return io.BufferedReader(_DeadlineReader(self._sock, self._deadline))
+        return io.BufferedReader(self._source)
+
+
+class _StreamReader(io.RawIOBase):
+    """Wait for TLS input in short intervals so disconnect can wake a blocked stream."""
+
+    def __init__(self, sock: socket.socket, idle_timeout: float) -> None:
+        self.sock = sock
+        self.idle_timeout: Optional[float] = idle_timeout
+        self._cancelled = threading.Event()
+        # Keep the socket descriptor referenced if HTTPConnection releases its socket
+        # when reading headers that advertise Connection: close.
+        self._source = sock.makefile("rb", buffering=0)
+
+    def readable(self) -> bool:
+        return True
+
+    def readinto(self, buffer: Any) -> int:
+        deadline = None if self.idle_timeout is None else time.monotonic() + self.idle_timeout
+        while not self._cancelled.is_set():
+            try:
+                size = self.sock.recv_into(buffer)
+                if self._cancelled.is_set():
+                    break
+                return size
+            except ssl.SSLWantWriteError:
+                readers, writers = [], [self.sock]
+            except (BlockingIOError, ssl.SSLWantReadError):
+                readers, writers = [self.sock], []
+            delay = 0.1 if deadline is None else min(0.1, _remaining(deadline))
+            select.select(readers, writers, [], delay)
+        raise OSError("the cluster connection is closed")
+
+    def cancel(self) -> None:
+        self._cancelled.set()
+        with suppress(OSError):
+            self.sock.shutdown(socket.SHUT_RDWR)
+
+    def close(self) -> None:
+        self._source.close()
+        super().close()
 
 
 class _DeadlineConnection(http.client.HTTPSConnection):
@@ -148,7 +187,7 @@ class Transport:
         self._lock = threading.Lock()
         self._conn: Optional[_DeadlineConnection] = None
         self._conn_index = -1
-        self._streams: dict[http.client.HTTPSConnection, socket.socket] = {}
+        self._streams: dict[http.client.HTTPSConnection, _StreamReader] = {}
         self._closed = False
 
     # ── connections ──────────────────────────────────────────────────────────────────
@@ -160,14 +199,15 @@ class Transport:
         with self._lock:
             self._closed = True
             self._drop()
-            for sock in self._streams.values():
-                with suppress(OSError):
-                    sock.shutdown(socket.SHUT_RDWR)
+            for reader in self._streams.values():
+                reader.cancel()
             self._streams.clear()
 
     def _close_stream(self, conn: http.client.HTTPSConnection) -> None:
         with self._lock:
-            self._streams.pop(conn, None)
+            reader = self._streams.pop(conn, None)
+            if reader is not None:
+                reader.close()
             conn.close()
 
     def _drop(self) -> None:
@@ -233,7 +273,7 @@ class Transport:
         conn.deadline = deadline
 
         def response(sock: socket.socket, debuglevel: int = 0, method: Optional[str] = None) -> http.client.HTTPResponse:
-            peer = cast(socket.socket, _ResponseSocket(sock, deadline))
+            peer = cast(socket.socket, _ResponseSocket(_DeadlineReader(sock, deadline)))
             return http.client.HTTPResponse(peer, debuglevel=debuglevel, method=method)
 
         # getresponse calls this factory synchronously; the reader retains its deadline.
@@ -385,12 +425,21 @@ class Transport:
                     if sock is None:
                         conn.close()
                         raise OSError("no TLS socket")
-                    self._streams[conn] = sock
+                    reader = _StreamReader(sock, self.timeout)
+                    self._streams[conn] = reader
                 conn.request("GET", url, headers=headers)
+                sock.setblocking(False)
+
+                def response(sock: socket.socket, debuglevel: int = 0,
+                             method: Optional[str] = None) -> http.client.HTTPResponse:
+                    return http.client.HTTPResponse(cast(socket.socket, _ResponseSocket(reader)),
+                                                    debuglevel=debuglevel, method=method)
+
+                conn.response_class = cast(type[http.client.HTTPResponse], response)
                 resp = conn.getresponse()
                 if 200 <= resp.status < 300:
                     self._preferred = i
-                    sock.settimeout(read_timeout)
+                    reader.idle_timeout = read_timeout
                     return _lines(resp, partial(self._close_stream, conn))
                 data = resp.read(MAX_BODY)
                 resp.close()

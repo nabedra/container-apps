@@ -572,8 +572,10 @@ class ProtocolReview(unittest.TestCase):
                 emit("PYCMP-003", route="/v1/resources", wrong_cpu_type="str", error="TransportError")
 
     def test_PYEDGE_001_disconnect_interrupts_logs_and_watch(self):
-        let_server_finish = threading.Event()
         route = "/v1/apps/app/pods/web/instances"
+        stream_paths = (route + "/0/logs", "/v1/events")
+        observed_end = {path: threading.Event() for path in stream_paths}
+        streams_closed = {}
 
         def stream_line(handler, payload):
             handler.send_response(200)
@@ -581,7 +583,17 @@ class ProtocolReview(unittest.TestCase):
             handler.end_headers()
             handler.wfile.write(payload)
             handler.wfile.flush()
-            let_server_finish.wait(5)
+            peer_closed = False
+            try:
+                handler.connection.settimeout(4.0)
+                peer_closed = handler.rfile.read(1) == b""
+            except (ConnectionResetError, ssl.SSLEOFError):
+                peer_closed = True
+            except OSError:
+                pass
+            path = handler.path.split("?", 1)[0]
+            streams_closed[path] = peer_closed
+            observed_end[path].set()
 
         def script(request):
             path = urlsplit(request.path).path
@@ -612,22 +624,22 @@ class ProtocolReview(unittest.TestCase):
                 self.assertEqual(next(log), "first")
                 self.assertEqual(next(watch).cursor, 41)
                 futures = [pool.submit(continue_stream, iterator) for iterator in (log, watch)]
-                try:
-                    before = len(requests)
-                    start = time.monotonic()
-                    cluster.disconnect()
-                    for future in futures:
-                        future.result(timeout=2)
-                    self.assertLess(time.monotonic() - start, 2)
-                    for call in (cluster.status, lambda: next(instance.logs()), lambda: next(cluster.watch())):
-                        with self.assertRaises(nca.TransportError):
-                            call()
-                    self.assertEqual(len(requests), before)
-                    cluster.disconnect()
-                    emit("PYEDGE-001", blocked_streams=2, new_requests=0,
-                         elapsed_s=time.monotonic() - start)
-                finally:
-                    let_server_finish.set()
+                before = len(requests)
+                start = time.monotonic()
+                cluster.disconnect()
+                for future in futures:
+                    future.result(timeout=max(0.0, start + 2.0 - time.monotonic()))
+                for finished in observed_end.values():
+                    self.assertTrue(finished.wait(timeout=max(0.0, start + 2.0 - time.monotonic())))
+                self.assertLess(time.monotonic() - start, 2)
+                self.assertEqual(streams_closed, dict.fromkeys(stream_paths, True))
+                for call in (cluster.status, lambda: next(instance.logs()), lambda: next(cluster.watch())):
+                    with self.assertRaises(nca.TransportError):
+                        call()
+                self.assertEqual(len(requests), before)
+                cluster.disconnect()
+                emit("PYEDGE-001", blocked_streams=2, socket_peers_closed=2, new_requests=0,
+                     elapsed_s=time.monotonic() - start)
 
     def test_PYCOR_018_scale_patch_and_partial_update_cas(self):
         version = 19
@@ -858,7 +870,7 @@ class ProtocolReview(unittest.TestCase):
             cert = certificates(directory, authority_id=False)
             with endpoint(cert, bootstrap) as (address, requests):
                 credential = nca.Credentials.from_token("synthetic-fixture-token", ca=str(cert[0]))
-                with self.assertRaises(nca.TransportError):
+                with self.assertRaisesRegex(nca.TransportError, "[Aa]uthority [Kk]ey [Ii]dentifier"):
                     nca.Cluster.connect(address, credential)
                 self.assertFalse(requests)
                 emit("PYCMP-005", strict=True, leaf_has_aki=False, received_http_requests=0)
