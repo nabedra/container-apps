@@ -477,9 +477,10 @@ impl Node {
             raft::RaftHandle::start(cfg.clone(), me, tls.clone(), store.clone(), false).await?;
         let reader = store.reader();
         // The Raft core publishes the membership it loaded from `raft.db` shortly after it
-        // starts; wait for it so group-only reads (`group_state`, events) answer from the first
-        // request. A machine that never was in the group keeps an empty one (bounded wait).
-        {
+        // starts. On recovery, give it time to publish so group-only reads answer from the
+        // first request. With no local Raft history, membership can only arrive later over
+        // the peer listener, so that listener must start without waiting for it.
+        if raft.recovering_membership() {
             let deadline = tokio::time::Instant::now() + Duration::from_secs(2);
             loop {
                 let m = raft.membership();

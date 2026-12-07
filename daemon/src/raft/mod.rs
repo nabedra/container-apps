@@ -135,6 +135,8 @@ struct RaftInner {
     /// A fresh member's timer starts when it first receives log state. Once started,
     /// the timer stays on through promotions and demotions.
     ticker: std::sync::OnceLock<()>,
+    /// There was local Raft history to recover before accepting peer traffic.
+    recovering_membership: bool,
 }
 
 /// The leader's answer to `POST /peer/v1/propose`: the `Response` of `apply` and the log
@@ -265,6 +267,7 @@ impl RaftHandle {
             } else {
                 std::sync::OnceLock::new()
             },
+            recovering_membership: initially_active,
         });
         let watcher = tokio::spawn(watch_metrics(Arc::downgrade(&inner)));
         if let Ok(mut w) = inner.watcher.lock() {
@@ -275,6 +278,10 @@ impl RaftHandle {
 
     pub fn me(&self) -> MachineId {
         MachineId(self.inner.me)
+    }
+
+    pub(crate) fn recovering_membership(&self) -> bool {
+        self.inner.recovering_membership
     }
 
     fn activate_ticker(&self) {
