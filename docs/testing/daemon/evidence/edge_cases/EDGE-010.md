@@ -28,3 +28,12 @@
 - Sim corpus rerun: 52 of 53 as before; the failing case is only my five-defect document that includes an unknown field (staged parse errors, not a rubric violation). [log](assets/EDGE-010/retest/sim-run.log), sim load [uptime](assets/EDGE-010/retest/uptime-sim.txt).
 - Non-finite CPU now names the path: `json: apps[0].pods[0].resources.cpu: number out of range` for `1e999`, `-1e999`, and `...expected value` for `NaN`, all `invalid`. [log](assets/EDGE-010/retest/live-cli-and-nonfinite.log)
 - Missing: the whole corpus through `nca blueprint apply` (4 documents via CLI again exit 1 with paths).
+
+## Final gap round (2026-12-07)
+
+- Verdict: PASS
+- Tested: `beta/launch-blockers` bbb164b (clone `bbt/gap-live`), debug build `cargo build --locked`. Host `uptime` at start: `19:18:49 up 1 day, 9:24, load average: 7.40, 9.35, 7.36`.
+- Driver: [edge010_cli.py](../../helpers/edge_cases/EDGE-010/edge010_cli.py), run once on live cluster A (3 voters): the full corpus of the simulated harness (52 single-defect documents of `review_admission.rs`, classes: unknown fields at depth 1 to 5, wrong JSON types, durations, job timeouts, sizes, CPU, cron, timezone, retries, names) plus the five-defect document, each sent through `nca blueprint apply FILE`, `nca blueprint plan FILE` and raw `PUT /v1/blueprint`.
+- Result: all 52 single-defect documents are refused `invalid` by the CLI `apply` (exit 1), the CLI `plan` (exit 1) and `PUT` (400), each message containing the offending JSON path. Before and after each case the status revision, `GET /v1/blueprint`, every list route (apps, cells, registries, secrets, history, webhooks, autoscaling, connections, per-app pods, volumes, routes, jobs, crons, connections), the filtered event count and the container set of every machine are equal; each valid twin plans and applies through the CLI. [Rows](assets/EDGE-010/final-gap-cli-corpus.jsonl), [log](assets/EDGE-010/final-gap-cli-corpus.log).
+- The one case flagged BAD (`five-defects`) is my five-defect document that includes an unknown field: the daemon reports the parse-stage error (`apps[2].pods[0].bogus: unknown field`) first and the semantic errors only after the document parses, as in the earlier sections. Not a rubric violation (the rubric corpus is one defect per document); the multi-path message is PYCOR-006's concern.
+- Negative control (build ignoring unknown fields) and the simulated-cluster run are those of the earlier sections; they were not repeated.

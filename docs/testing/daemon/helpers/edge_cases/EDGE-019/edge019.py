@@ -1,11 +1,12 @@
 """EDGE-019 live check (tester, beta blocker run 2026-12-07). Run once against a fresh 3-VM fixture."""
+import os
 import sys
 import time
 
 from wave_c_lib import *  # noqa: F403
 
 APP = "edel"
-M = ["m1", "m2", "m3"]
+M = os.environ.get("EDGE019_MACHINES", "m1 m2 m3").split()
 
 
 def all_containers():
@@ -70,7 +71,7 @@ emit(step="job.cancelled_events", count=len(ev), events=[(e.get("data")) for e i
 # three minutes without job.started for the app
 before = len(events("job.started"))
 t_obs = time.monotonic()
-while time.monotonic() - t_obs < 190:
+while time.monotonic() - t_obs < float(os.environ.get("EDGE019_WINDOW", "190")):
     time.sleep(10)
 after = events("job.started")
 emit(step="job.started_during_window", before_window=before, after_window=len(after), new=len(after) - before)
