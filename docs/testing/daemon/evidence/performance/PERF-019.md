@@ -8,4 +8,5 @@
 - Source: New generation ready endpoints derive from committed rollout and view state; Caddy applies a new endpoint list. [proxy/mod.rs](../../../../../daemon/src/proxy/mod.rs)
 - Verification: Live step 5 rolls to another nginx tag and later confirms readiness, without body-marker first/last timing. [Live baseline at d24d577](https://github.com/nabedra/container-apps/actions/runs/47717958660/job/146298621680)
 - Performance: New digest first ≤6 s median/10 s max, old digest last ≤20/30 s; both medians ≤1.5x k3s.
-- Outstanding: Seven alternating digest runs, 50 rps ingress traces with pre-fault 10 s both old backends and comparator Ingress rollout.
+- Outstanding: Same-run k3s bundled ingress comparator with identical digest workload and rollout configuration.
+- The fourth-container client sent 50 requests/s and verified both old backends before each measured switch. Across seven swaps, first-new digest min/median/max were 2.096317/3.096252/3.136465 s and last-old 5.995503/6.015465/7.015361 s. Both absolute timing bounds passed. It recorded 29 failed replies across the seven measured switches and checked both final Ready runtime digests. Hot-path comparator with bundled k3s ingress remains outstanding. [Cutover traces](https://github.com/nabedra/container-apps/actions/runs/47732064397/job/146343495045)
