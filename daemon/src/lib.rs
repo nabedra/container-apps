@@ -216,7 +216,7 @@ impl Default for NodeConfig {
             swim_suspicion_periods: 5,
             swim_piggyback: 8,
             raft_heartbeat: Duration::from_millis(250),
-            election_timeout_min: Duration::from_millis(1_000),
+            election_timeout_min: Duration::from_millis(500),
             election_timeout_max: Duration::from_millis(2_000),
             snapshot_logs_since_last: 10_000,
             raft_catch_up_lag: 100,
