@@ -1,0 +1,28 @@
+record=PERF-011 mode=startup preflight=2026-12-07T11:47:23Z
+31c4377c5d4c91ae6e182e7d9016002774dc7f31e4e8fe617c719270679c5d90  /home/dev/nca-review-dec07/followup/artifacts/nca-f510c3d5a2e4
+5f99fd8b4d3cb92041e32e618f41b6d6ecfa36c9013427622b152f4f3e915449  /home/dev/nca-review-dec07/followup/paired-PERF-011-attempt-2/stage/scripts/live/perf_fleet.sh
+f8d46510e2eb37e435a46905948c5d993b7c3597fa51e6171282df8b1a48b6ff  /home/dev/nca-review-dec07/followup/paired-PERF-011-attempt-2/stage/scripts/live/perf_workloads.py
+9963458432b654c6ea6debf161763909706b81628cd33bc9fbae1a9367b3b672  /home/dev/nca-review-dec07/followup/paired-PERF-011-attempt-2/stage/scripts/live/perf_k3s.sh
+4bacbfd5eb4726fe424d1b145397746813979f3e15a9c618dd7f350c3a30f279  /home/dev/nca-review-dec07/followup/paired-PERF-011-attempt-2/stage/scripts/live/perf_kube_workloads.py
+7a1f1a38a2f20061968e21a1d4a907dd0ef09b9a2998b50b8a2a336261d860f8  /home/dev/nca-review-dec07/followup/paired-PERF-011-attempt-2/stage/scripts/live/perf_network.py
+c0a99c5ed232beb9971b302a7f00359ca18d32bf0dc72064e45a5ba5c6711373  /home/dev/nca-review-dec07/followup/paired-PERF-011-attempt-2/stage/scripts/live/perf_swarm.py
+2dd7ff466666b75bfa40605ed940a2b8bfc012a9851634f4d0aa3ee3dd5fe15f  /home/dev/nca-review-dec07/followup/paired-PERF-011-attempt-2/stage/scripts/live/perf_kube_dns.py
+46f629dd801f42da0f966cc2c949ef4c11c1f6aa9e6fec20785ba7b096adb07c  /home/dev/nca-review-dec07/followup/paired-PERF-011-attempt-2/stage/scripts/live/Dockerfile.perf-network
+d568a0fcfbf80f5a930e5b1b6429423df2524bac76bef125e0424fad4c9951d9  /home/dev/nca-review-dec07/followup/paired-PERF-011-attempt-2/stage/scripts/live/lib.sh
+nca 1.0.0
+outer_engine=29.1.3
+6.18.58.1-microsoft-standard-WSL2
+CPU(s):                                  16
+Model name:                              AMD Ryzen 9 8945HS w/ Radeon 780M Graphics
+Core(s) per socket:                      8
+fs.inotify.max_user_instances = 128
+running_at_preflight=buildx_buildkit_nabedra-meter-arm-verify0
+preflight_load=buildx_buildkit_nabedra-meter-arm-verify0 0.01% 10.7MiB / 23.47GiB
+procs -----------memory---------- ---swap-- -----io---- -system-- -------cpu-------
+ r  b   swpd   free   buff  cache   si   so    bi    bo   in   cs us sy id wa st gu
+ 0  0     28 13198880 440800 10226224    0    3  2669  4775 3619    3  8  2 90  0  0  0
+ 0  0     28 13200660 440800 10226228    0    0     0    12  447  247  0  0 100  0  0  0
+ 0  0     28 13201984 440800 10226228    0    0     0     0  156  109  0  0 100  0  0  0
+ 0  0     28 13208972 440800 10226232    0    0     0     0  281  199  0  0 100  0  0  0
+driver_status=1
+running_at_end=buildx_buildkit_nabedra-meter-arm-verify0

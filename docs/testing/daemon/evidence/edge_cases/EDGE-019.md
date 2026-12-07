@@ -2,7 +2,7 @@
 
 # EDGE-019 Deleting an app with running jobs
 
-**Full rubric status** UNVERIFIED
+**Status in the original design snapshot** UNVERIFIED
 
 App deletion must cancel running attempts and prevent a late retry. Related checks: CON-009, FT-029.
 
@@ -10,3 +10,12 @@ App deletion must cancel running attempts and prevent a late retry. Related chec
 [Read the design review](../../DESIGN-REVIEW.md)
 
 <!-- End generated inventory. -->
+
+## Code and performance review
+
+- Verdict: FAIL
+- Source: [`delete_key` in blueprint.rs](../../../../../daemon/src/state/blueprint.rs#L573), [jobs.rs](../../../../../daemon/src/state/jobs.rs), [`stop_pass` in mod.rs](../../../../../daemon/src/jobs/mod.rs#L647).
+- Verification: App removal reaches child state, while running attempt cancellation and container stop have independent job paths. The combined delete case needs a direct trace. T6 exercises live-like job and cron lifecycle without this exact deletion. [t6_jobs_crons_events_webhooks.rs](../../../../../daemon/tests/t6_jobs_crons_events_webhooks.rs). [Hosted daemon core run](https://github.com/nabedra/container-apps/actions/runs/47717957435).
+- Performance: No 120-second cleanup or three-minute no-late-start observation.
+- Verification (2026-12-07 final core follow-up): One ordinary job run was Running and its Docker ID was recorded. App deletion returned 200 in 0.0134 s. The same container ID and generation still appeared in docker ps past the 120 s absence deadline. Measured scope 122.056 s. Combined scheduled and immediate jobs, their cancellation events, three-minute guard and reuse check. [Saved local witness](../laptop-followup/core-salvaged-EDGE-019-attempt-1.ndjson)
+- Outstanding: Run both long-running job kinds before deletion, inspect container absence, both cancelled outcomes/events and empty history after recreation.

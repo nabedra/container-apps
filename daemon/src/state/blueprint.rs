@@ -336,7 +336,7 @@ pub(crate) fn assemble(c: &Connection) -> Result<Blueprint> {
     Ok(bp)
 }
 
-fn revision_blueprint(c: &Connection, id: u64) -> Result<Option<Blueprint>> {
+pub(super) fn revision_blueprint(c: &Connection, id: u64) -> Result<Option<Blueprint>> {
     use rusqlite::OptionalExtension;
     let raw: Option<String> = c
         .query_row(
@@ -528,6 +528,9 @@ fn upsert(
                 Some(old) => old.generation,
             };
             db::write_resource(ctx.c, *kind, app, name, &v, generation)?;
+            if *kind == Kind::Autoscaling {
+                super::idle_episodes::sync_policy(ctx, name)?;
+            }
             if existing.is_none() {
                 created_side_effects(ctx, *kind, app, name)?;
             }
@@ -559,6 +562,12 @@ fn created_side_effects(ctx: &Ctx<'_>, kind: Kind, app: &str, name: &str) -> Res
                 serde_json::json!({ "app": app, "route": name }),
             )?;
         }
+        Kind::Volume if super::volume_receipts::active(ctx.c)? => {
+            ctx.event(
+                event_type::VOLUME_CREATED,
+                serde_json::json!({ "app": app, "volume": name }),
+            )?;
+        }
         Kind::Cell => {
             ctx.event(
                 event_type::CELL_CREATED,
@@ -581,7 +590,13 @@ fn delete_key(ctx: &Ctx<'_>, key: &Key) -> Result<()> {
     match kind {
         // G22: the deleted pod's digests and secret pins go once no allocation row holds
         // their generation; rows still stopping keep theirs (dropped with the last row).
-        Kind::Pod => db::gc_generation_rows(ctx.c, app, name)?,
+        Kind::Pod => {
+            db::gc_generation_rows(ctx.c, app, name)?;
+            ctx.c.execute(
+                "DELETE FROM pod_scale_clock WHERE app = ?1 AND pod = ?2",
+                params![app, name],
+            )?;
+        }
         Kind::Cron => {
             ctx.c.execute(
                 "DELETE FROM cron_state WHERE cron = ?1",
@@ -602,6 +617,10 @@ fn delete_key(ctx: &Ctx<'_>, key: &Key) -> Result<()> {
             ctx.event(event_type::APP_DELETED, serde_json::json!({ "app": name }))?;
         }
         Kind::Route => {
+            ctx.c.execute(
+                "DELETE FROM route_ready_receipt WHERE app = ?1 AND route = ?2",
+                params![app, name],
+            )?;
             ctx.event(
                 event_type::ROUTE_DELETED,
                 serde_json::json!({ "app": app, "route": name }),
@@ -619,11 +638,14 @@ fn delete_key(ctx: &Ctx<'_>, key: &Key) -> Result<()> {
             )?;
         }
         Kind::Cell => {
+            ctx.c
+                .execute("DELETE FROM cell_drain WHERE cell = ?1", [name])?;
             ctx.event(
                 event_type::CELL_DELETED,
                 serde_json::json!({ "cell": name }),
             )?;
         }
+        Kind::Autoscaling => super::idle_episodes::delete_policy(ctx, name)?,
         _ => {}
     }
     Ok(())
@@ -710,11 +732,19 @@ pub(crate) fn apply_blueprint(
     let revision = if same { cur } else { add_revision(ctx, bp)? };
     // AppliedAtomically: the whole blueprint is written inside this one entry.
     reconcile(ctx, &desired, prune)?;
-    ctx.event(
-        event_type::BLUEPRINT_APPLIED,
-        serde_json::json!({ "revision": revision }),
-    )?;
-    Ok(Outcome::Revision { revision })
+    if !same || !super::lifecycle::active(ctx.c)? {
+        ctx.event(
+            event_type::BLUEPRINT_APPLIED,
+            serde_json::json!({ "revision": revision }),
+        )?;
+    }
+    if !same {
+        super::lifecycle::set_revision(ctx, revision)?;
+    }
+    Ok(Outcome::Revision {
+        revision,
+        resource_version: None,
+    })
 }
 
 pub(crate) fn rollback(ctx: &Ctx<'_>, revision: u64, expected_revision: Option<u64>) -> Response {
@@ -732,7 +762,11 @@ pub(crate) fn rollback(ctx: &Ctx<'_>, revision: u64, expected_revision: Option<u
         event_type::BLUEPRINT_APPLIED,
         serde_json::json!({ "revision": new, "rollback_of": revision }),
     )?;
-    Ok(Outcome::Revision { revision: new })
+    super::lifecycle::set_revision(ctx, new)?;
+    Ok(Outcome::Revision {
+        revision: new,
+        resource_version: None,
+    })
 }
 
 /// The canonical rows one `PutResource` writes (an app may carry nested children).
@@ -886,8 +920,15 @@ pub(crate) fn put_resource(
                 return Err(Error::invalid("built-in roles cannot be changed"));
             }
             let v = serde_json::to_value(&r)?;
+            let previous_version = existing.as_ref().map(|old| old.version);
             let generation = existing.map(|o| o.generation + 1).unwrap_or(1);
             db::write_resource(ctx.c, Kind::Role, "", name, &v, generation)?;
+            if db::scoped_roles_active(ctx.c)? {
+                let version = db::get_resource(ctx.c, Kind::Role, "", name)?
+                    .ok_or_else(|| Error::internal("updated role is missing"))?
+                    .version;
+                db::track_role_version(ctx.c, name, previous_version, version)?;
+            }
             Ok(Outcome::Done)
         }
         _ => {
@@ -913,12 +954,18 @@ pub(crate) fn put_resource(
                             a.paused = paused;
                             let v = serde_json::to_value(&a)?;
                             db::write_resource(ctx.c, kind, "", name, &v, row.generation)?;
+                            super::idle_episodes::sync_policy(ctx, name)?;
                         }
                     }
                 }
             }
             let revision = revision_after_change(ctx)?;
-            Ok(Outcome::Revision { revision })
+            let resource_version =
+                db::get_resource(ctx.c, kind, app_key, name)?.map(|row| row.version);
+            Ok(Outcome::Revision {
+                revision,
+                resource_version,
+            })
         }
     }
 }
@@ -928,6 +975,7 @@ pub(crate) fn delete_resource(
     kind: Kind,
     app: Option<&str>,
     name: &str,
+    expected_version: Option<u64>,
 ) -> Response {
     let app_key = if kind_is_child(kind) {
         app.unwrap_or("")
@@ -935,12 +983,19 @@ pub(crate) fn delete_resource(
         ""
     };
     let Some(row) = db::get_resource(ctx.c, kind, app_key, name)? else {
+        if expected_version.is_some() {
+            return Err(Error::conflict("the resource changed"));
+        }
         return Err(Error::not_found(format!("{} {name:?}", kind.as_str())));
     };
-    match kind {
+    if expected_version.is_some_and(|version| version != row.version) {
+        return Err(Error::conflict("the resource changed"));
+    }
+    let outcome = match kind {
         Kind::Cluster => Err(Error::invalid("the cluster settings cannot be deleted")),
         Kind::Role => {
             db::delete_resource_row(ctx.c, kind, "", name)?;
+            db::untrack_role(ctx.c, name)?;
             Ok(Outcome::Done)
         }
         _ => {
@@ -966,18 +1021,43 @@ pub(crate) fn delete_resource(
             }
             delete_key(ctx, &(kind, app_key.to_string(), row.name.clone()))?;
             let revision = revision_after_change(ctx)?;
-            Ok(Outcome::Revision { revision })
+            Ok(Outcome::Revision {
+                revision,
+                resource_version: None,
+            })
         }
+    }?;
+    if expected_version.is_none() {
+        return Ok(outcome);
     }
+    let revision = match outcome {
+        Outcome::Revision { revision, .. } => Some(revision),
+        Outcome::Done => None,
+        _ => return Err(Error::internal("unexpected resource delete result")),
+    };
+    Ok(Outcome::ResourceDeleted {
+        revision,
+        resource_version: db::u(db::next_resource_version(ctx.c)?),
+    })
 }
 
 /// Rule "Imperative changes": the replica count is merged into the committed spec here, so
 /// a concurrent apply is never partly undone (AppliedAtomically).
-pub(crate) fn scale(ctx: &Ctx<'_>, app: &str, pod: &str, replicas: u32) -> Response {
+pub(crate) fn scale(ctx: &Ctx<'_>, app: &str, pod: &str, replicas: u32, bounded: bool) -> Response {
     let Some(row) = db::get_resource(ctx.c, Kind::Pod, app, pod)? else {
         return Err(Error::not_found(format!("pod {app}/{pod}")));
     };
     let mut p: Pod = db::typed(&row)?;
+    let replicas = if bounded {
+        let effective = p
+            .autoscaling
+            .as_ref()
+            .map_or(replicas, |policy| policy.clamp_replicas(replicas));
+        check_replica_names(pod, effective)?;
+        effective
+    } else {
+        replicas
+    };
     if p.replicas == replicas {
         return Ok(Outcome::Done);
     }
@@ -990,6 +1070,13 @@ pub(crate) fn scale(ctx: &Ctx<'_>, app: &str, pod: &str, replicas: u32) -> Respo
         &serde_json::to_value(&p)?,
         row.generation,
     )?;
+    if bounded && p.autoscaling.is_some() {
+        ctx.c.execute(
+            "INSERT INTO pod_scale_clock (app, pod, changed_at) VALUES (?1, ?2, ?3)
+             ON CONFLICT(app, pod) DO UPDATE SET changed_at = excluded.changed_at",
+            params![app, pod, ctx.at],
+        )?;
+    }
     Ok(Outcome::Done)
 }
 
@@ -1089,7 +1176,7 @@ pub(crate) fn set_stopped(ctx: &Ctx<'_>, app: &str, pod: Option<&str>, stopped: 
                 &serde_json::to_value(&spec)?,
                 row.generation,
             )?;
-            if stopped {
+            if stopped && !super::lifecycle::active(ctx.c)? {
                 ctx.event(event_type::APP_STOPPED, serde_json::json!({ "app": app }))?;
             }
         }

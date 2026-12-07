@@ -1,0 +1,9 @@
+{
+  "id": "RES-014",
+  "scenario": "three exited jobs stay readable after ordinary cleanup",
+  "oracle": "Native containers disappear; all terminal log markers remain",
+  "elapsed_s": 3.0939186199975666,
+  "outcome": "blocked_before_test",
+  "detail": "AssertionError: docker events disconnected before the window closed",
+  "trace": []
+}

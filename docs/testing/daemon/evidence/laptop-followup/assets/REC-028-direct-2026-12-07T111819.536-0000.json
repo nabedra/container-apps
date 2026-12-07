@@ -1,0 +1,9 @@
+{
+  "id": "REC-028",
+  "scenario": "fresh restored cluster trust separation",
+  "oracle": "Restored voter IDs differ and ordinary TLS with old CA is refused",
+  "elapsed_s": 0.499981069995556,
+  "outcome": "blocked_before_test",
+  "detail": "CalledProcessError: Command '('docker', 'cp', 'nca-follow-perf-m1:/tmp/fu-restore.db', '/tmp/nca-fence-archive.epc0zenq/restore.db')' returned non-zero exit status 1.",
+  "trace": []
+}

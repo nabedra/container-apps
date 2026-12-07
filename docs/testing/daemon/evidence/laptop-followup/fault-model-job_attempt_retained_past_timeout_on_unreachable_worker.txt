@@ -1,0 +1,14 @@
+start=2026-12-07T11:33:12Z
+a1530191ad1bb1977accea701540e9c445cee20ca25dce047be4f8879ce226d8  /home/dev/.cache/nabedra-pr1-target/debug/deps/followup_fault_models-4ccf44e74903631e
+test=job_attempt_retained_past_timeout_on_unreachable_worker
+cap_seconds=75
+running 1 test
+FT029 unreachable_ms=2583 original=(MachineId(4), 1, "active") outage=[(3001, "pending", 2, Some((MachineId(4), 1, "stopping"))), (4500, "running", 2, Some((MachineId(4), 1, "stopping"))), (5702, "running", 2, Some((MachineId(4), 1, "stopping")))]
+FT029 healed_state="failed" healed_attempt=2
+thread 'job_attempt_retained_past_timeout_on_unreachable_worker' (87401) panicked at tests/followup_fault_models.rs:236:5:
+assertion failed: statuses.iter().all(|(_, state, number, owner)|
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 3 filtered out; finished in 8.12s
+real 8.12
+user 1.30
+sys 0.71
+exit=101

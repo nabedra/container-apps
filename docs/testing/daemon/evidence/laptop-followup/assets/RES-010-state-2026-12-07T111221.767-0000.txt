@@ -1,0 +1,10 @@
+started=2026-12-07T11:12:21.767+00:00
+source=f510c3d5a2e4 + request rounding patch
+binary_sha256=2d33f7c67a729007e5dac858829e9530739147bb6b81d65dc32a9bf8af0d92e3
+rubric=RES-010
+zero_and_integer_boundary=true next_down_mcpu=4001 next_up_mcpu=4002
+second_tiny_proposal_response=Err(Error { code: Conflict, message: "machine 0000000000000001 has no room for tiny/web/1 (G05_NoOverCapacity)" })
+capacity_mcpu=256 observed_mcpu={"fraction": 2, "half": 3, "quarter": 250, "tiny": 1} first_tiny_placed=true second_tiny_refused=true scheduler_refused=true
+
+real_s=0.019374
+exit=0

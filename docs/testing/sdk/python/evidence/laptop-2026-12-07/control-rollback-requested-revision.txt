@@ -1,0 +1,17 @@
+2026-12-07T08:56:59Z
+2666cc9675f11568dcd26b18cf1890f007d6425f4e44dbf3dc3fe204cee1735f  nabedra_container_apps-1.0.0-py3-none-any.whl
+Processing /home/dev/nca-review-dec07/sdk/controls/rollback-requested-revision/dist/nabedra_container_apps-1.0.0-py3-none-any.whl
+Traceback (most recent call last):
+  File "/mnt/c/Users/<user>/Documents/Nabedra/nabedra-container-apps/.worktrees/system-code-performance/docs/testing/sdk/python/helpers/laptop/conformance.py", line 586, in <module>
+    main()
+    ~~~~^^
+  File "/mnt/c/Users/<user>/Documents/Nabedra/nabedra-container-apps/.worktrees/system-code-performance/docs/testing/sdk/python/helpers/laptop/conformance.py", line 582, in main
+    cases[sys.argv[2]]()
+    ~~~~~~~~~~~~~~~~~~^^
+  File "/mnt/c/Users/<user>/Documents/Nabedra/nabedra-container-apps/.worktrees/system-code-performance/docs/testing/sdk/python/helpers/laptop/conformance.py", line 518, in blueprint_wire
+    assert rev.revision == 23
+           ^^^^^^^^^^^^^^^^^^
+AssertionError
+Command exited with non-zero status 1
+elapsed_s=1.44
+case_exit=1

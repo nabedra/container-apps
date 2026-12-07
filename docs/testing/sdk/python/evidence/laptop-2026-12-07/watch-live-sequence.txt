@@ -1,0 +1,37 @@
+2026-12-07T10:05:51Z
+Traceback (most recent call last):
+  File "/mnt/c/Users/<user>/Documents/Nabedra/nabedra-container-apps/.worktrees/system-code-performance/docs/testing/sdk/python/helpers/laptop/conformance.py", line 905, in <module>
+    main()
+    ~~~~^^
+  File "/mnt/c/Users/<user>/Documents/Nabedra/nabedra-container-apps/.worktrees/system-code-performance/docs/testing/sdk/python/helpers/laptop/conformance.py", line 901, in main
+    cases[sys.argv[2]]()
+    ~~~~~~~~~~~~~~~~~~^^
+  File "/mnt/c/Users/<user>/Documents/Nabedra/nabedra-container-apps/.worktrees/system-code-performance/docs/testing/sdk/python/helpers/laptop/conformance.py", line 747, in watch_live_sequence
+    with connect() as cluster:
+         ~~~~~~~^^
+  File "/mnt/c/Users/<user>/Documents/Nabedra/nabedra-container-apps/.worktrees/system-code-performance/docs/testing/sdk/python/helpers/laptop/conformance.py", line 37, in connect
+    return nca.Cluster.connect(ENDPOINTS, nca.Credentials.from_token(TOKEN, ca=CA), timeout=12)
+           ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/dev/nca-review-dec07/sdk/chunk-fixed/venvs/3.14/wheel/lib/python3.14/site-packages/nabedra_container_apps/cluster.py", line 74, in connect
+    return cls._connect(endpoints, credentials, timeout)
+           ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/dev/nca-review-dec07/sdk/chunk-fixed/venvs/3.14/wheel/lib/python3.14/site-packages/nabedra_container_apps/cluster.py", line 88, in _connect
+    cluster.status()
+    ~~~~~~~~~~~~~~^^
+  File "/home/dev/nca-review-dec07/sdk/chunk-fixed/venvs/3.14/wheel/lib/python3.14/site-packages/nabedra_container_apps/cluster.py", line 138, in status
+    return ClusterStatus.from_dict(self._transport.get("/v1/status"))
+                                   ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^
+  File "/home/dev/nca-review-dec07/sdk/chunk-fixed/venvs/3.14/wheel/lib/python3.14/site-packages/nabedra_container_apps/transport.py", line 498, in get
+    return self.request("GET", path, params=params)
+           ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/dev/nca-review-dec07/sdk/chunk-fixed/venvs/3.14/wheel/lib/python3.14/site-packages/nabedra_container_apps/transport.py", line 405, in request
+    value, _ = self._request(method, path, body, params=params, if_match=if_match,
+               ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                             idempotency_key=idempotency_key)
+                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/dev/nca-review-dec07/sdk/chunk-fixed/venvs/3.14/wheel/lib/python3.14/site-packages/nabedra_container_apps/transport.py", line 495, in _request
+    raise TransportError(f"no endpoint reachable ({', '.join(self.endpoints)}): {last}")
+nabedra_container_apps.errors.TransportError: transport: no endpoint reachable (https://172.31.227.11:7400, https://172.31.227.12:7400, https://172.31.227.13:7400): [Errno 113] No route to host
+Command exited with non-zero status 1
+elapsed_s=9.83
+case_exit=1

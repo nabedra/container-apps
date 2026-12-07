@@ -1,0 +1,2 @@
+{"record": "PYFT-008", "live_stop_elapsed_s": 1.4217189219925785, "live_lines": 28, "SDK_last": 27, "Docker_last": 27, "terminated_cleanly": true}
+{"record": "PYFT-008", "live_break_after_lines": 10, "ss_established_stream_disappeared": true, "peer_eof_s": 0.04679415399732534}

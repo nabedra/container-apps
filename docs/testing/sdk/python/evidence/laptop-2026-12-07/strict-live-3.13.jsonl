@@ -1,0 +1,4 @@
+{"record": "PYCMP-001", "daemon": 1, "version": "1.0.0", "source": "nca version"}
+{"record": "PYCMP-001", "daemon": 2, "version": "1.0.0", "source": "nca version"}
+{"record": "PYCMP-001", "daemon": 3, "version": "1.0.0", "source": "nca version"}
+{"record": "PYCMP-005", "python": "3.13.18", "strict_tls": true, "machine_count": 3}

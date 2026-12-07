@@ -1,0 +1,21 @@
+start=2026-12-07T08:56:25Z cap_s=300 test=blueprint_and_scheduling
+5ee59d841eb0aabe1034a8acbbbfc600ebf5fb88916450a9ca5c42e20d0892aa  /home/dev/.cache/nabedra-pr1-target/debug/deps/t3_blueprint_and_scheduling-30220d0491ed5f00
+
+running 1 test
+test blueprint_and_scheduling ... 2026-12-07T08:56:35.791994Z  WARN nabedra_container_apps::scaling::capacity: capacity webhook failed; will retry request=65f22db0-4045-4e7d-b221-21d551b4919f webhook=expand reason=unavailable: connect to 127.0.0.1:9: Connection refused (os error 111)
+2026-12-07T08:56:36.039962Z  WARN nabedra_container_apps::scaling::capacity: capacity webhook failed; will retry request=65f22db0-4045-4e7d-b221-21d551b4919f webhook=expand reason=unavailable: connect to 127.0.0.1:9: Connection refused (os error 111)
+2026-12-07T08:56:36.288714Z  WARN nabedra_container_apps::scaling::capacity: capacity webhook failed; will retry request=65f22db0-4045-4e7d-b221-21d551b4919f webhook=expand reason=unavailable: connect to 127.0.0.1:9: Connection refused (os error 111)
+2026-12-07T08:56:36.789107Z  WARN nabedra_container_apps::scaling::capacity: capacity webhook failed; will retry request=65f22db0-4045-4e7d-b221-21d551b4919f webhook=expand reason=unavailable: connect to 127.0.0.1:9: Connection refused (os error 111)
+2026-12-07T08:56:37.789366Z  WARN nabedra_container_apps::scaling::capacity: capacity webhook failed; will retry request=65f22db0-4045-4e7d-b221-21d551b4919f webhook=expand reason=unavailable: connect to 127.0.0.1:9: Connection refused (os error 111)
+2026-12-07T08:56:39.538494Z  WARN openraft::core::raft_core: while requesting vote, error: Unreachable node: raft vote: unavailable: connecting to 127.3.2.1:39163: tls handshake eof, target: 1
+2026-12-07T08:56:39.538563Z  WARN openraft::core::raft_core: while requesting vote, error: Unreachable node: raft vote: unavailable: connecting to 127.3.2.2:39163: Connection reset by peer (os error 104), target: 2
+2026-12-07T08:56:39.998468Z  WARN openraft::core::raft_core: while requesting vote, error: Unreachable node: raft vote: unavailable: connecting to 127.3.2.1:39163: Connection reset by peer (os error 104), target: 1
+2026-12-07T08:56:39.998521Z  WARN openraft::core::raft_core: while requesting vote, error: Unreachable node: raft vote: unavailable: connecting to 127.3.2.2:39163: Connection reset by peer (os error 104), target: 2
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 16.80s
+
+real 16.81
+user 1.73
+sys 1.08
+end=2026-12-07T08:56:42Z exit=0

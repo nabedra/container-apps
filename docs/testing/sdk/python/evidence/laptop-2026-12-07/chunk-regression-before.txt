@@ -1,0 +1,19 @@
+2026-12-07T09:26:21Z
+test_PYFT_008_chunked_follow_requires_terminating_chunk (tests.test_review_protocol.ProtocolReview.test_PYFT_008_chunked_follow_requires_terminating_chunk) ... ERROR
+
+======================================================================
+ERROR: test_PYFT_008_chunked_follow_requires_terminating_chunk (tests.test_review_protocol.ProtocolReview.test_PYFT_008_chunked_follow_requires_terminating_chunk)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/c/Users/<user>/Documents/Nabedra/nabedra-container-apps/.worktrees/system-code-performance/sdk/python/tests/test_review_protocol.py", line 694, in test_PYFT_008_chunked_follow_requires_terminating_chunk
+    next(lines)
+    ~~~~^^^^^^^
+StopIteration
+
+----------------------------------------------------------------------
+Ran 1 test in 0.516s
+
+FAILED (errors=1)
+Command exited with non-zero status 1
+elapsed_s=1.43
+case_exit=1

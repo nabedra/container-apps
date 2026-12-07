@@ -6,8 +6,12 @@ on:
       scope:
         description: Design suites to verify
         type: choice
-        options: [full, pr1, legacy]
+        options: [full, pr1, legacy, swim, swim-join, swim-probe, lifecycle, lifecycle-followup, cell-transition-activation, swim-suspicion, scoped-roles, scoped-role-binding]
         default: full
+      witness:
+        description: Run one uniquely named witness and its blocked control
+        type: string
+        required: false
 
 permissions:
   contents: read
@@ -16,12 +20,12 @@ permissions:
 # cache key of the saved image.
 jobs:
   legacy:
-    if: inputs.scope == 'legacy'
+    if: inputs.scope == 'legacy' && !inputs.witness
     uses: ./.github/workflows/specs.yml
 
   # Each matrix job runs every profile, mutant, control and witness of a suite.
   discover:
-    if: inputs.scope != 'legacy'
+    if: inputs.scope != 'legacy' || inputs.witness
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     outputs:
@@ -34,6 +38,7 @@ jobs:
         id: list
         env:
           SCOPE: ${{ inputs.scope }}
+          FOCUS_WITNESS: ${{ inputs.witness }}
         run: |
           specs=$(python3 - <<'EOF'
           import json
@@ -114,6 +119,54 @@ jobs:
               if uncovered:
                   raise SystemExit(f"changed model files without a design suite: {sorted(map(str, uncovered))}")
               suites = {cfg: suite for cfg, suite in suites.items() if cfg in selected}
+          if os.environ["SCOPE"] in {"swim", "swim-join", "swim-probe"}:
+              scope = os.environ["SCOPE"]
+              names = ("swim-join", "swim-probe") if scope == "swim" else (scope,)
+              roots = [helpers / "shared/control" / name for name in names]
+              suites = {cfg: suite for cfg, suite in suites.items()
+                        if any(cfg.is_relative_to(root) for root in roots)}
+          if os.environ["SCOPE"] == "lifecycle":
+              roots = [helpers / path for path in ("correctness/COR-103", "correctness/COR-105",
+                                                    "shared/services/worker-event-receipts")]
+              for root in roots:
+                  if not any(cfg.is_relative_to(root) for cfg in suites):
+                      raise SystemExit(f"required lifecycle suite missing under {root}")
+              suites = {cfg: suite for cfg, suite in suites.items()
+                        if any(cfg.is_relative_to(root) for root in roots)}
+          if os.environ["SCOPE"] == "lifecycle-followup":
+              roots = [helpers / "correctness" / path for path in (
+                  "COR-103/start-occurrences", "COR-104/job-mounts", "COR-105/machine-idle",
+              )]
+              suites = {cfg: suite for cfg, suite in suites.items()
+                        if any(cfg.is_relative_to(root) for root in roots)}
+              if len(suites) != len(roots):
+                  raise SystemExit("required lifecycle follow-up suites missing or ambiguous")
+          if os.environ["SCOPE"] == "cell-transition-activation":
+              root = helpers / "correctness/COR-105/cell-transition-activation"
+              suites = {cfg: suite for cfg, suite in suites.items() if cfg.is_relative_to(root)}
+              if len(suites) != 1:
+                  raise SystemExit("required cell activation suite missing or ambiguous")
+          if os.environ["SCOPE"] == "swim-suspicion":
+              root = helpers / "correctness/COR-105/suspicion-authority"
+              suites = {cfg: suite for cfg, suite in suites.items() if cfg.is_relative_to(root)}
+              if len(suites) != 1:
+                  raise SystemExit("required suspicion authority suite missing or ambiguous")
+          if os.environ["SCOPE"] in {"scoped-roles", "scoped-role-binding"}:
+              names = ("scoped-role-binding", "scoped-role-effects") if os.environ["SCOPE"] == "scoped-roles" else ("scoped-role-binding",)
+              roots = [helpers / "shared/supplement" / name for name in names]
+              suites = {cfg: suite for cfg, suite in suites.items()
+                        if any(cfg.is_relative_to(root) for root in roots)}
+              if len(suites) != len(roots):
+                  raise SystemExit("required scoped-role suites missing or ambiguous")
+          witness = os.environ.get("FOCUS_WITNESS", "")
+          if witness:
+              if Path(witness).name != witness or witness in {".", ".."}:
+                  raise SystemExit("witness must be a configuration name without its suffix")
+              suites = {cfg: {**suite, "artifact": suite["artifact"] + "-witness"}
+                        for cfg, suite in suites.items()
+                        if (cfg.parent / "witnesses" / f"{witness}.cfg").is_file()}
+              if len(suites) != 1:
+                  raise SystemExit(f"witness must match exactly one selected suite, found {len(suites)}")
           print(json.dumps(list(suites.values())))
           EOF
           ) || exit $?
@@ -155,6 +208,7 @@ jobs:
     env:
       SPEC_DIR: ${{ matrix.spec.dir }}
       SPEC_NAME: ${{ matrix.spec.name }}
+      FOCUS_WITNESS: ${{ inputs.witness }}
       NABEDRA_TLC_HEAP: 8g
     steps:
       - uses: actions/checkout@v4
@@ -172,7 +226,9 @@ jobs:
       - name: Run tla_check.py
         run: |
           status=0
-          python3 scripts/testing/tla_check.py "$SPEC_DIR" "$SPEC_NAME" --workers auto --budget-s 900 \
+          args=("$SPEC_DIR" "$SPEC_NAME" --workers auto --budget-s 900)
+          if [ -n "$FOCUS_WITNESS" ]; then args+=(--witness "$FOCUS_WITNESS"); fi
+          python3 scripts/testing/tla_check.py "${args[@]}" \
             > "$RUNNER_TEMP/tla.out" || status=$?
           cat "$RUNNER_TEMP/tla.out"
           python3 - "$RUNNER_TEMP/tla.out" >> "$GITHUB_STEP_SUMMARY" <<'EOF'
@@ -206,7 +262,7 @@ jobs:
   # The gate: green only when discovery and every spec's job passed.
   specs:
     needs: [discover, check]
-    if: always() && inputs.scope != 'legacy'
+    if: always() && (inputs.scope != 'legacy' || inputs.witness)
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:

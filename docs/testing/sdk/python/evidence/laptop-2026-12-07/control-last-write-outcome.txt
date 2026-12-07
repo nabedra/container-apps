@@ -1,0 +1,286 @@
+2026-12-07T09:18:01Z
+test_PYFT_011_classification_across_27_endpoint_outcomes (test_review_protocol.ProtocolReview.test_PYFT_011_classification_across_27_endpoint_outcomes) ... 
+  test_PYFT_011_classification_across_27_endpoint_outcomes (test_review_protocol.ProtocolReview.test_PYFT_011_classification_across_27_endpoint_outcomes) (pattern=('refuse', 'unavailable', 'cut'), write=True) ... ERROR
+  test_PYFT_011_classification_across_27_endpoint_outcomes (test_review_protocol.ProtocolReview.test_PYFT_011_classification_across_27_endpoint_outcomes) (pattern=('refuse', 'cut', 'unavailable'), write=True) ... ERROR
+  test_PYFT_011_classification_across_27_endpoint_outcomes (test_review_protocol.ProtocolReview.test_PYFT_011_classification_across_27_endpoint_outcomes) (pattern=('unavailable', 'refuse', 'cut'), write=True) ... ERROR
+  test_PYFT_011_classification_across_27_endpoint_outcomes (test_review_protocol.ProtocolReview.test_PYFT_011_classification_across_27_endpoint_outcomes) (pattern=('unavailable', 'unavailable', 'cut'), write=True) ... ERROR
+  test_PYFT_011_classification_across_27_endpoint_outcomes (test_review_protocol.ProtocolReview.test_PYFT_011_classification_across_27_endpoint_outcomes) (pattern=('unavailable', 'cut', 'refuse'), write=True) ... ERROR
+  test_PYFT_011_classification_across_27_endpoint_outcomes (test_review_protocol.ProtocolReview.test_PYFT_011_classification_across_27_endpoint_outcomes) (pattern=('unavailable', 'cut', 'unavailable'), write=True) ... ERROR
+  test_PYFT_011_classification_across_27_endpoint_outcomes (test_review_protocol.ProtocolReview.test_PYFT_011_classification_across_27_endpoint_outcomes) (pattern=('unavailable', 'cut', 'cut'), write=True) ... ERROR
+  test_PYFT_011_classification_across_27_endpoint_outcomes (test_review_protocol.ProtocolReview.test_PYFT_011_classification_across_27_endpoint_outcomes) (pattern=('cut', 'refuse', 'unavailable'), write=True) ... ERROR
+  test_PYFT_011_classification_across_27_endpoint_outcomes (test_review_protocol.ProtocolReview.test_PYFT_011_classification_across_27_endpoint_outcomes) (pattern=('cut', 'unavailable', 'refuse'), write=True) ... ERROR
+  test_PYFT_011_classification_across_27_endpoint_outcomes (test_review_protocol.ProtocolReview.test_PYFT_011_classification_across_27_endpoint_outcomes) (pattern=('cut', 'unavailable', 'unavailable'), write=True) ... ERROR
+  test_PYFT_011_classification_across_27_endpoint_outcomes (test_review_protocol.ProtocolReview.test_PYFT_011_classification_across_27_endpoint_outcomes) (pattern=('cut', 'unavailable', 'cut'), write=True) ... ERROR
+  test_PYFT_011_classification_across_27_endpoint_outcomes (test_review_protocol.ProtocolReview.test_PYFT_011_classification_across_27_endpoint_outcomes) (pattern=('cut', 'cut', 'unavailable'), write=True) ... ERROR
+
+======================================================================
+ERROR: test_PYFT_011_classification_across_27_endpoint_outcomes (test_review_protocol.ProtocolReview.test_PYFT_011_classification_across_27_endpoint_outcomes) (pattern=('refuse', 'unavailable', 'cut'), write=True)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/c/Users/<user>/Documents/Nabedra/nabedra-container-apps/.worktrees/system-code-performance/sdk/python/tests/test_review_protocol.py", line 598, in test_PYFT_011_classification_across_27_endpoint_outcomes
+    cluster.apply(nca.Blueprint()) if write else cluster.status()
+    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/home/dev/nca-review-dec07/sdk/controls/last-write-outcome/venv/lib/python3.14/site-packages/nabedra_container_apps/cluster.py", line 153, in apply
+    return self.blueprint.apply(blueprint, expected_revision=expected_revision, prune=prune)
+           ~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/dev/nca-review-dec07/sdk/controls/last-write-outcome/venv/lib/python3.14/site-packages/nabedra_container_apps/handles.py", line 346, in apply
+    data = self._t.request("PUT", "/v1/blueprint", _wire_spec(blueprint), params=params,
+                           if_match=expected_revision)
+  File "/home/dev/nca-review-dec07/sdk/controls/last-write-outcome/venv/lib/python3.14/site-packages/nabedra_container_apps/transport.py", line 405, in request
+    value, _ = self._request(method, path, body, params=params, if_match=if_match,
+               ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                             idempotency_key=idempotency_key)
+                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/dev/nca-review-dec07/sdk/controls/last-write-outcome/venv/lib/python3.14/site-packages/nabedra_container_apps/transport.py", line 494, in _request
+    raise unavailable
+nabedra_container_apps.errors.UnavailableError: unavailable: scripted unavailable (request fixture-request)
+
+======================================================================
+ERROR: test_PYFT_011_classification_across_27_endpoint_outcomes (test_review_protocol.ProtocolReview.test_PYFT_011_classification_across_27_endpoint_outcomes) (pattern=('refuse', 'cut', 'unavailable'), write=True)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/c/Users/<user>/Documents/Nabedra/nabedra-container-apps/.worktrees/system-code-performance/sdk/python/tests/test_review_protocol.py", line 598, in test_PYFT_011_classification_across_27_endpoint_outcomes
+    cluster.apply(nca.Blueprint()) if write else cluster.status()
+    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/home/dev/nca-review-dec07/sdk/controls/last-write-outcome/venv/lib/python3.14/site-packages/nabedra_container_apps/cluster.py", line 153, in apply
+    return self.blueprint.apply(blueprint, expected_revision=expected_revision, prune=prune)
+           ~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/dev/nca-review-dec07/sdk/controls/last-write-outcome/venv/lib/python3.14/site-packages/nabedra_container_apps/handles.py", line 346, in apply
+    data = self._t.request("PUT", "/v1/blueprint", _wire_spec(blueprint), params=params,
+                           if_match=expected_revision)
+  File "/home/dev/nca-review-dec07/sdk/controls/last-write-outcome/venv/lib/python3.14/site-packages/nabedra_container_apps/transport.py", line 405, in request
+    value, _ = self._request(method, path, body, params=params, if_match=if_match,
+               ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                             idempotency_key=idempotency_key)
+                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/dev/nca-review-dec07/sdk/controls/last-write-outcome/venv/lib/python3.14/site-packages/nabedra_container_apps/transport.py", line 494, in _request
+    raise unavailable
+nabedra_container_apps.errors.UnavailableError: unavailable: scripted unavailable (request fixture-request)
+
+======================================================================
+ERROR: test_PYFT_011_classification_across_27_endpoint_outcomes (test_review_protocol.ProtocolReview.test_PYFT_011_classification_across_27_endpoint_outcomes) (pattern=('unavailable', 'refuse', 'cut'), write=True)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/c/Users/<user>/Documents/Nabedra/nabedra-container-apps/.worktrees/system-code-performance/sdk/python/tests/test_review_protocol.py", line 598, in test_PYFT_011_classification_across_27_endpoint_outcomes
+    cluster.apply(nca.Blueprint()) if write else cluster.status()
+    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/home/dev/nca-review-dec07/sdk/controls/last-write-outcome/venv/lib/python3.14/site-packages/nabedra_container_apps/cluster.py", line 153, in apply
+    return self.blueprint.apply(blueprint, expected_revision=expected_revision, prune=prune)
+           ~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/dev/nca-review-dec07/sdk/controls/last-write-outcome/venv/lib/python3.14/site-packages/nabedra_container_apps/handles.py", line 346, in apply
+    data = self._t.request("PUT", "/v1/blueprint", _wire_spec(blueprint), params=params,
+                           if_match=expected_revision)
+  File "/home/dev/nca-review-dec07/sdk/controls/last-write-outcome/venv/lib/python3.14/site-packages/nabedra_container_apps/transport.py", line 405, in request
+    value, _ = self._request(method, path, body, params=params, if_match=if_match,
+               ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                             idempotency_key=idempotency_key)
+                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/dev/nca-review-dec07/sdk/controls/last-write-outcome/venv/lib/python3.14/site-packages/nabedra_container_apps/transport.py", line 494, in _request
+    raise unavailable
+nabedra_container_apps.errors.UnavailableError: unavailable: scripted unavailable (request fixture-request)
+
+======================================================================
+ERROR: test_PYFT_011_classification_across_27_endpoint_outcomes (test_review_protocol.ProtocolReview.test_PYFT_011_classification_across_27_endpoint_outcomes) (pattern=('unavailable', 'unavailable', 'cut'), write=True)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/c/Users/<user>/Documents/Nabedra/nabedra-container-apps/.worktrees/system-code-performance/sdk/python/tests/test_review_protocol.py", line 598, in test_PYFT_011_classification_across_27_endpoint_outcomes
+    cluster.apply(nca.Blueprint()) if write else cluster.status()
+    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/home/dev/nca-review-dec07/sdk/controls/last-write-outcome/venv/lib/python3.14/site-packages/nabedra_container_apps/cluster.py", line 153, in apply
+    return self.blueprint.apply(blueprint, expected_revision=expected_revision, prune=prune)
+           ~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/dev/nca-review-dec07/sdk/controls/last-write-outcome/venv/lib/python3.14/site-packages/nabedra_container_apps/handles.py", line 346, in apply
+    data = self._t.request("PUT", "/v1/blueprint", _wire_spec(blueprint), params=params,
+                           if_match=expected_revision)
+  File "/home/dev/nca-review-dec07/sdk/controls/last-write-outcome/venv/lib/python3.14/site-packages/nabedra_container_apps/transport.py", line 405, in request
+    value, _ = self._request(method, path, body, params=params, if_match=if_match,
+               ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                             idempotency_key=idempotency_key)
+                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/dev/nca-review-dec07/sdk/controls/last-write-outcome/venv/lib/python3.14/site-packages/nabedra_container_apps/transport.py", line 494, in _request
+    raise unavailable
+nabedra_container_apps.errors.UnavailableError: unavailable: scripted unavailable (request fixture-request)
+
+======================================================================
+ERROR: test_PYFT_011_classification_across_27_endpoint_outcomes (test_review_protocol.ProtocolReview.test_PYFT_011_classification_across_27_endpoint_outcomes) (pattern=('unavailable', 'cut', 'refuse'), write=True)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/c/Users/<user>/Documents/Nabedra/nabedra-container-apps/.worktrees/system-code-performance/sdk/python/tests/test_review_protocol.py", line 598, in test_PYFT_011_classification_across_27_endpoint_outcomes
+    cluster.apply(nca.Blueprint()) if write else cluster.status()
+    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/home/dev/nca-review-dec07/sdk/controls/last-write-outcome/venv/lib/python3.14/site-packages/nabedra_container_apps/cluster.py", line 153, in apply
+    return self.blueprint.apply(blueprint, expected_revision=expected_revision, prune=prune)
+           ~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/dev/nca-review-dec07/sdk/controls/last-write-outcome/venv/lib/python3.14/site-packages/nabedra_container_apps/handles.py", line 346, in apply
+    data = self._t.request("PUT", "/v1/blueprint", _wire_spec(blueprint), params=params,
+                           if_match=expected_revision)
+  File "/home/dev/nca-review-dec07/sdk/controls/last-write-outcome/venv/lib/python3.14/site-packages/nabedra_container_apps/transport.py", line 405, in request
+    value, _ = self._request(method, path, body, params=params, if_match=if_match,
+               ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                             idempotency_key=idempotency_key)
+                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/dev/nca-review-dec07/sdk/controls/last-write-outcome/venv/lib/python3.14/site-packages/nabedra_container_apps/transport.py", line 494, in _request
+    raise unavailable
+nabedra_container_apps.errors.UnavailableError: unavailable: scripted unavailable (request fixture-request)
+
+======================================================================
+ERROR: test_PYFT_011_classification_across_27_endpoint_outcomes (test_review_protocol.ProtocolReview.test_PYFT_011_classification_across_27_endpoint_outcomes) (pattern=('unavailable', 'cut', 'unavailable'), write=True)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/c/Users/<user>/Documents/Nabedra/nabedra-container-apps/.worktrees/system-code-performance/sdk/python/tests/test_review_protocol.py", line 598, in test_PYFT_011_classification_across_27_endpoint_outcomes
+    cluster.apply(nca.Blueprint()) if write else cluster.status()
+    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/home/dev/nca-review-dec07/sdk/controls/last-write-outcome/venv/lib/python3.14/site-packages/nabedra_container_apps/cluster.py", line 153, in apply
+    return self.blueprint.apply(blueprint, expected_revision=expected_revision, prune=prune)
+           ~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/dev/nca-review-dec07/sdk/controls/last-write-outcome/venv/lib/python3.14/site-packages/nabedra_container_apps/handles.py", line 346, in apply
+    data = self._t.request("PUT", "/v1/blueprint", _wire_spec(blueprint), params=params,
+                           if_match=expected_revision)
+  File "/home/dev/nca-review-dec07/sdk/controls/last-write-outcome/venv/lib/python3.14/site-packages/nabedra_container_apps/transport.py", line 405, in request
+    value, _ = self._request(method, path, body, params=params, if_match=if_match,
+               ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                             idempotency_key=idempotency_key)
+                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/dev/nca-review-dec07/sdk/controls/last-write-outcome/venv/lib/python3.14/site-packages/nabedra_container_apps/transport.py", line 494, in _request
+    raise unavailable
+nabedra_container_apps.errors.UnavailableError: unavailable: scripted unavailable (request fixture-request)
+
+======================================================================
+ERROR: test_PYFT_011_classification_across_27_endpoint_outcomes (test_review_protocol.ProtocolReview.test_PYFT_011_classification_across_27_endpoint_outcomes) (pattern=('unavailable', 'cut', 'cut'), write=True)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/c/Users/<user>/Documents/Nabedra/nabedra-container-apps/.worktrees/system-code-performance/sdk/python/tests/test_review_protocol.py", line 598, in test_PYFT_011_classification_across_27_endpoint_outcomes
+    cluster.apply(nca.Blueprint()) if write else cluster.status()
+    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/home/dev/nca-review-dec07/sdk/controls/last-write-outcome/venv/lib/python3.14/site-packages/nabedra_container_apps/cluster.py", line 153, in apply
+    return self.blueprint.apply(blueprint, expected_revision=expected_revision, prune=prune)
+           ~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/dev/nca-review-dec07/sdk/controls/last-write-outcome/venv/lib/python3.14/site-packages/nabedra_container_apps/handles.py", line 346, in apply
+    data = self._t.request("PUT", "/v1/blueprint", _wire_spec(blueprint), params=params,
+                           if_match=expected_revision)
+  File "/home/dev/nca-review-dec07/sdk/controls/last-write-outcome/venv/lib/python3.14/site-packages/nabedra_container_apps/transport.py", line 405, in request
+    value, _ = self._request(method, path, body, params=params, if_match=if_match,
+               ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                             idempotency_key=idempotency_key)
+                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/dev/nca-review-dec07/sdk/controls/last-write-outcome/venv/lib/python3.14/site-packages/nabedra_container_apps/transport.py", line 494, in _request
+    raise unavailable
+nabedra_container_apps.errors.UnavailableError: unavailable: scripted unavailable (request fixture-request)
+
+======================================================================
+ERROR: test_PYFT_011_classification_across_27_endpoint_outcomes (test_review_protocol.ProtocolReview.test_PYFT_011_classification_across_27_endpoint_outcomes) (pattern=('cut', 'refuse', 'unavailable'), write=True)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/c/Users/<user>/Documents/Nabedra/nabedra-container-apps/.worktrees/system-code-performance/sdk/python/tests/test_review_protocol.py", line 598, in test_PYFT_011_classification_across_27_endpoint_outcomes
+    cluster.apply(nca.Blueprint()) if write else cluster.status()
+    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/home/dev/nca-review-dec07/sdk/controls/last-write-outcome/venv/lib/python3.14/site-packages/nabedra_container_apps/cluster.py", line 153, in apply
+    return self.blueprint.apply(blueprint, expected_revision=expected_revision, prune=prune)
+           ~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/dev/nca-review-dec07/sdk/controls/last-write-outcome/venv/lib/python3.14/site-packages/nabedra_container_apps/handles.py", line 346, in apply
+    data = self._t.request("PUT", "/v1/blueprint", _wire_spec(blueprint), params=params,
+                           if_match=expected_revision)
+  File "/home/dev/nca-review-dec07/sdk/controls/last-write-outcome/venv/lib/python3.14/site-packages/nabedra_container_apps/transport.py", line 405, in request
+    value, _ = self._request(method, path, body, params=params, if_match=if_match,
+               ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                             idempotency_key=idempotency_key)
+                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/dev/nca-review-dec07/sdk/controls/last-write-outcome/venv/lib/python3.14/site-packages/nabedra_container_apps/transport.py", line 494, in _request
+    raise unavailable
+nabedra_container_apps.errors.UnavailableError: unavailable: scripted unavailable (request fixture-request)
+
+======================================================================
+ERROR: test_PYFT_011_classification_across_27_endpoint_outcomes (test_review_protocol.ProtocolReview.test_PYFT_011_classification_across_27_endpoint_outcomes) (pattern=('cut', 'unavailable', 'refuse'), write=True)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/c/Users/<user>/Documents/Nabedra/nabedra-container-apps/.worktrees/system-code-performance/sdk/python/tests/test_review_protocol.py", line 598, in test_PYFT_011_classification_across_27_endpoint_outcomes
+    cluster.apply(nca.Blueprint()) if write else cluster.status()
+    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/home/dev/nca-review-dec07/sdk/controls/last-write-outcome/venv/lib/python3.14/site-packages/nabedra_container_apps/cluster.py", line 153, in apply
+    return self.blueprint.apply(blueprint, expected_revision=expected_revision, prune=prune)
+           ~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/dev/nca-review-dec07/sdk/controls/last-write-outcome/venv/lib/python3.14/site-packages/nabedra_container_apps/handles.py", line 346, in apply
+    data = self._t.request("PUT", "/v1/blueprint", _wire_spec(blueprint), params=params,
+                           if_match=expected_revision)
+  File "/home/dev/nca-review-dec07/sdk/controls/last-write-outcome/venv/lib/python3.14/site-packages/nabedra_container_apps/transport.py", line 405, in request
+    value, _ = self._request(method, path, body, params=params, if_match=if_match,
+               ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                             idempotency_key=idempotency_key)
+                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/dev/nca-review-dec07/sdk/controls/last-write-outcome/venv/lib/python3.14/site-packages/nabedra_container_apps/transport.py", line 494, in _request
+    raise unavailable
+nabedra_container_apps.errors.UnavailableError: unavailable: scripted unavailable (request fixture-request)
+
+======================================================================
+ERROR: test_PYFT_011_classification_across_27_endpoint_outcomes (test_review_protocol.ProtocolReview.test_PYFT_011_classification_across_27_endpoint_outcomes) (pattern=('cut', 'unavailable', 'unavailable'), write=True)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/c/Users/<user>/Documents/Nabedra/nabedra-container-apps/.worktrees/system-code-performance/sdk/python/tests/test_review_protocol.py", line 598, in test_PYFT_011_classification_across_27_endpoint_outcomes
+    cluster.apply(nca.Blueprint()) if write else cluster.status()
+    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/home/dev/nca-review-dec07/sdk/controls/last-write-outcome/venv/lib/python3.14/site-packages/nabedra_container_apps/cluster.py", line 153, in apply
+    return self.blueprint.apply(blueprint, expected_revision=expected_revision, prune=prune)
+           ~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/dev/nca-review-dec07/sdk/controls/last-write-outcome/venv/lib/python3.14/site-packages/nabedra_container_apps/handles.py", line 346, in apply
+    data = self._t.request("PUT", "/v1/blueprint", _wire_spec(blueprint), params=params,
+                           if_match=expected_revision)
+  File "/home/dev/nca-review-dec07/sdk/controls/last-write-outcome/venv/lib/python3.14/site-packages/nabedra_container_apps/transport.py", line 405, in request
+    value, _ = self._request(method, path, body, params=params, if_match=if_match,
+               ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                             idempotency_key=idempotency_key)
+                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/dev/nca-review-dec07/sdk/controls/last-write-outcome/venv/lib/python3.14/site-packages/nabedra_container_apps/transport.py", line 494, in _request
+    raise unavailable
+nabedra_container_apps.errors.UnavailableError: unavailable: scripted unavailable (request fixture-request)
+
+======================================================================
+ERROR: test_PYFT_011_classification_across_27_endpoint_outcomes (test_review_protocol.ProtocolReview.test_PYFT_011_classification_across_27_endpoint_outcomes) (pattern=('cut', 'unavailable', 'cut'), write=True)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/c/Users/<user>/Documents/Nabedra/nabedra-container-apps/.worktrees/system-code-performance/sdk/python/tests/test_review_protocol.py", line 598, in test_PYFT_011_classification_across_27_endpoint_outcomes
+    cluster.apply(nca.Blueprint()) if write else cluster.status()
+    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/home/dev/nca-review-dec07/sdk/controls/last-write-outcome/venv/lib/python3.14/site-packages/nabedra_container_apps/cluster.py", line 153, in apply
+    return self.blueprint.apply(blueprint, expected_revision=expected_revision, prune=prune)
+           ~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/dev/nca-review-dec07/sdk/controls/last-write-outcome/venv/lib/python3.14/site-packages/nabedra_container_apps/handles.py", line 346, in apply
+    data = self._t.request("PUT", "/v1/blueprint", _wire_spec(blueprint), params=params,
+                           if_match=expected_revision)
+  File "/home/dev/nca-review-dec07/sdk/controls/last-write-outcome/venv/lib/python3.14/site-packages/nabedra_container_apps/transport.py", line 405, in request
+    value, _ = self._request(method, path, body, params=params, if_match=if_match,
+               ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                             idempotency_key=idempotency_key)
+                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/dev/nca-review-dec07/sdk/controls/last-write-outcome/venv/lib/python3.14/site-packages/nabedra_container_apps/transport.py", line 494, in _request
+    raise unavailable
+nabedra_container_apps.errors.UnavailableError: unavailable: scripted unavailable (request fixture-request)
+
+======================================================================
+ERROR: test_PYFT_011_classification_across_27_endpoint_outcomes (test_review_protocol.ProtocolReview.test_PYFT_011_classification_across_27_endpoint_outcomes) (pattern=('cut', 'cut', 'unavailable'), write=True)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/c/Users/<user>/Documents/Nabedra/nabedra-container-apps/.worktrees/system-code-performance/sdk/python/tests/test_review_protocol.py", line 598, in test_PYFT_011_classification_across_27_endpoint_outcomes
+    cluster.apply(nca.Blueprint()) if write else cluster.status()
+    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/home/dev/nca-review-dec07/sdk/controls/last-write-outcome/venv/lib/python3.14/site-packages/nabedra_container_apps/cluster.py", line 153, in apply
+    return self.blueprint.apply(blueprint, expected_revision=expected_revision, prune=prune)
+           ~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/dev/nca-review-dec07/sdk/controls/last-write-outcome/venv/lib/python3.14/site-packages/nabedra_container_apps/handles.py", line 346, in apply
+    data = self._t.request("PUT", "/v1/blueprint", _wire_spec(blueprint), params=params,
+                           if_match=expected_revision)
+  File "/home/dev/nca-review-dec07/sdk/controls/last-write-outcome/venv/lib/python3.14/site-packages/nabedra_container_apps/transport.py", line 405, in request
+    value, _ = self._request(method, path, body, params=params, if_match=if_match,
+               ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                             idempotency_key=idempotency_key)
+                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/dev/nca-review-dec07/sdk/controls/last-write-outcome/venv/lib/python3.14/site-packages/nabedra_container_apps/transport.py", line 494, in _request
+    raise unavailable
+nabedra_container_apps.errors.UnavailableError: unavailable: scripted unavailable (request fixture-request)
+
+----------------------------------------------------------------------
+Ran 1 test in 9.037s
+
+FAILED (errors=12)
+Command exited with non-zero status 1
+elapsed_s=9.35
+case_exit=1

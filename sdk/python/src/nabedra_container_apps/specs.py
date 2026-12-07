@@ -9,8 +9,11 @@
 from __future__ import annotations
 
 import json
+import math
 from dataclasses import dataclass, field
-from typing import Any, Callable, Dict, Iterable, List, Optional, Set, Tuple, TypeVar, Union
+from functools import wraps
+from inspect import signature
+from typing import Any, Callable, Dict, Iterable, List, Optional, ParamSpec, Set, Tuple, TypeVar, Union
 
 from .credentials import Credentials, Secret
 from .errors import ValidationError
@@ -44,7 +47,23 @@ __all__ = [
 ]
 
 T = TypeVar("T")
+P = ParamSpec("P")
 Command = Union[str, List[str], None]
+
+
+def _validate_decoded_spec(read: Callable[P, T]) -> Callable[P, T]:
+    @wraps(read)
+    def decode(*args: P.args, **kwargs: P.kwargs) -> T:
+        try:
+            return read(*args, **kwargs)
+        except TypeError:
+            # Keep Python's ordinary error for an invalid invocation signature.
+            signature(read).bind(*args, **kwargs)
+        except (AttributeError, KeyError, ValueError, OverflowError):
+            pass
+        raise ValidationError(f"invalid data for {read.__qualname__}") from None
+
+    return decode
 
 
 def _list(v: Any, f: Callable[[Any], T]) -> List[T]:
@@ -79,9 +98,20 @@ def _argv(cmd: Command) -> Optional[List[str]]:
 def _cpu(v: Any) -> Optional[float]:
     if v is None:
         return None
-    if isinstance(v, bool) or not isinstance(v, (int, float)):
-        raise ValidationError(f"cpu must be a number of cores, got {v!r}")
-    return float(v)
+    if isinstance(v, bool) or not isinstance(v, (int, float)) or v < 0 or (
+        isinstance(v, float) and not math.isfinite(v)
+    ):
+        raise ValidationError(f"cpu must be a finite non-negative number of cores, got {v!r}")
+    return v
+
+
+def _check_unit(value: Any, parse: Callable[[Any], object], field_name: str, *, optional: bool) -> None:
+    if value is None and optional:
+        return
+    try:
+        parse(value)
+    except ValidationError:
+        raise ValidationError(f"invalid {field_name} unit") from None
 
 
 def _name_of(v: Any) -> str:
@@ -100,6 +130,7 @@ class MachineSelector:
         return {"labels": dict(self.labels), "architecture": self.architecture}
 
     @classmethod
+    @_validate_decoded_spec
     def from_dict(cls, d: Dict[str, Any]) -> "MachineSelector":
         return cls(labels=_strmap(d.get("labels")), architecture=d.get("architecture"))
 
@@ -122,6 +153,7 @@ class Placement:
         }
 
     @classmethod
+    @_validate_decoded_spec
     def from_dict(cls, d: Dict[str, Any]) -> "Placement":
         return cls(
             isolation=d.get("isolation", "shared"),
@@ -139,10 +171,16 @@ class Capacity:
     gpu: int = 0
     disk: Optional[str] = None
 
+    def __post_init__(self) -> None:
+        _cpu(self.cpu)
+        _check_unit(self.memory, parse_size, "memory", optional=True)
+        _check_unit(self.disk, parse_size, "disk", optional=True)
+
     def to_dict(self) -> Dict[str, Any]:
         return {"cpu": _cpu(self.cpu), "memory": self.memory, "gpu": int(self.gpu), "disk": self.disk}
 
     @classmethod
+    @_validate_decoded_spec
     def from_dict(cls, d: Dict[str, Any]) -> "Capacity":
         return cls(cpu=d.get("cpu"), memory=d.get("memory"), gpu=int(d.get("gpu") or 0), disk=d.get("disk"))
 
@@ -158,6 +196,11 @@ class Resources:
     requests: Optional[Capacity] = None
     limits: Optional[Capacity] = None
 
+    def __post_init__(self) -> None:
+        _cpu(self.cpu)
+        _check_unit(self.memory, parse_size, "memory", optional=True)
+        _check_unit(self.disk, parse_size, "disk", optional=True)
+
     def to_dict(self) -> Dict[str, Any]:
         return {
             "cpu": _cpu(self.cpu),
@@ -169,6 +212,7 @@ class Resources:
         }
 
     @classmethod
+    @_validate_decoded_spec
     def from_dict(cls, d: Dict[str, Any]) -> "Resources":
         return cls(
             cpu=d.get("cpu"),
@@ -194,6 +238,10 @@ class HealthCheck:
     interval: str = "10s"
     timeout: str = "2s"
     retries: int = 3
+
+    def __post_init__(self) -> None:
+        _check_unit(self.interval, parse_duration, "health interval", optional=False)
+        _check_unit(self.timeout, parse_duration, "health timeout", optional=False)
 
     @classmethod
     def http(cls, path: str, port: Optional[int] = None, interval: str = "10s", timeout: str = "2s",
@@ -222,6 +270,7 @@ class HealthCheck:
         return d
 
     @classmethod
+    @_validate_decoded_spec
     def from_dict(cls, d: Dict[str, Any]) -> "HealthCheck":
         return cls(
             type=str(d.get("type", "")),
@@ -234,7 +283,7 @@ class HealthCheck:
         )
 
 
-@dataclass
+@dataclass(eq=False)
 class Lifecycle:
     """Hooks are commands run inside the container (a string runs through ``/bin/sh -c``)."""
 
@@ -243,6 +292,13 @@ class Lifecycle:
     on_stop: Command = None
     grace_period: str = "60s"
     drain_timeout: str = "10m"
+
+    def __post_init__(self) -> None:
+        _check_unit(self.grace_period, parse_duration, "grace_period", optional=False)
+        _check_unit(self.drain_timeout, parse_duration, "drain_timeout", optional=False)
+
+    def __eq__(self, other: object) -> bool:
+        return isinstance(other, Lifecycle) and self.to_dict() == other.to_dict()
 
     def to_dict(self) -> Dict[str, Any]:
         return {
@@ -254,6 +310,7 @@ class Lifecycle:
         }
 
     @classmethod
+    @_validate_decoded_spec
     def from_dict(cls, d: Dict[str, Any]) -> "Lifecycle":
         f = lambda v: _list(v, str)  # noqa: E731
         return cls(
@@ -296,6 +353,7 @@ class Metric:
         return d
 
     @classmethod
+    @_validate_decoded_spec
     def from_dict(cls, d: Dict[str, Any]) -> "Metric":
         return cls(type=str(d.get("type", "")), target=float(d.get("target", 0.0)), name=d.get("name"))
 
@@ -324,6 +382,7 @@ class Autoscaling:
         return d
 
     @classmethod
+    @_validate_decoded_spec
     def from_dict(cls, d: Dict[str, Any]) -> "Autoscaling":
         return cls(
             min_replicas=int(d.get("min_replicas", 1)),
@@ -338,12 +397,16 @@ class Autoscaling:
 # ── storage ─────────────────────────────────────────────────────────────────────────────
 
 
+@dataclass(init=False, repr=False, eq=False)
 class StorageDriver:
     """``StorageDriver("local")`` or ``StorageDriver("hostpath", path="/mnt/share")``."""
 
+    name: str
+    config: Dict[str, str]
+
     def __init__(self, name: str = "local", **config: Any) -> None:
         self.name = name
-        self.config: Dict[str, str] = {str(k): str(v) for k, v in config.items()}
+        self.config = {str(k): str(v) for k, v in config.items()}
 
     def __eq__(self, other: object) -> bool:
         return isinstance(other, StorageDriver) and (self.name, self.config) == (other.name, other.config)
@@ -358,6 +421,7 @@ class StorageDriver:
         return d
 
     @classmethod
+    @_validate_decoded_spec
     def from_dict(cls, d: Dict[str, Any]) -> "StorageDriver":
         rest = {k: v for k, v in d.items() if k != "name"}
         return cls(str(d.get("name", "local")), **rest)
@@ -373,6 +437,9 @@ class Volume:
     retain: bool = True
     app: Optional[str] = None  # set on top-level blueprint volumes only
 
+    def __post_init__(self) -> None:
+        _check_unit(self.size, parse_size, "volume size", optional=True)
+
     def to_dict(self) -> Dict[str, Any]:
         d: Dict[str, Any] = {"name": self.name}
         if self.app is not None:
@@ -382,6 +449,7 @@ class Volume:
         return d
 
     @classmethod
+    @_validate_decoded_spec
     def from_dict(cls, d: Dict[str, Any]) -> "Volume":
         return cls(
             name=str(d.get("name", "")),
@@ -404,6 +472,7 @@ class Mount:
         return {"volume": _name_of(self.volume), "path": self.path, "read_only": bool(self.read_only)}
 
     @classmethod
+    @_validate_decoded_spec
     def from_dict(cls, d: Dict[str, Any]) -> "Mount":
         return cls(volume=str(d.get("volume", "")), path=str(d.get("path", "")),
                    read_only=bool(d.get("read_only", False)))
@@ -458,7 +527,8 @@ class Image:
 def _split_image(ref: str) -> Tuple[Optional[str], str, Optional[str], Optional[str]]:
     if not isinstance(ref, str) or not ref.strip():
         raise ValidationError(f"bad image reference {ref!r}")
-    rest, digest = (ref.split("@", 1) + [None])[:2] if "@" in ref else (ref, None)
+    rest, at, digest_text = ref.partition("@")
+    digest = digest_text if at else None
     registry: Optional[str] = None
     first, sep, remainder = rest.partition("/")
     if sep and ("." in first or ":" in first or first == "localhost"):
@@ -481,6 +551,7 @@ class Registry:
         return {"name": self.name, "url": self.url, "auth": None if self.auth is None else self.auth.to_dict()}
 
     @classmethod
+    @_validate_decoded_spec
     def from_dict(cls, d: Dict[str, Any]) -> "Registry":
         return cls(name=str(d.get("name", "")), url=str(d.get("url", "")),
                    auth=_opt(d.get("auth"), Credentials.from_dict))
@@ -513,6 +584,7 @@ class Connection:
         return d
 
     @classmethod
+    @_validate_decoded_spec
     def from_dict(cls, d: Dict[str, Any]) -> "Connection":
         return cls(source=str(d.get("source", "")), target=str(d.get("target", "")),
                    ports=_list(d.get("ports"), int), protocol=d.get("protocol", "tcp"),
@@ -538,6 +610,7 @@ class Route:
         return d
 
     @classmethod
+    @_validate_decoded_spec
     def from_dict(cls, d: Dict[str, Any]) -> "Route":
         return cls(name=str(d.get("name", "")), domain=str(d.get("domain", "")),
                    target=str(d.get("target", "")), https=d.get("https", True), path=d.get("path", "/"),
@@ -577,6 +650,7 @@ class Job:
         return d
 
     @classmethod
+    @_validate_decoded_spec
     def from_dict(cls, d: Dict[str, Any]) -> "Job":
         return cls(
             name=str(d.get("name", "")),
@@ -612,6 +686,7 @@ class Cron:
         return d
 
     @classmethod
+    @_validate_decoded_spec
     def from_dict(cls, d: Dict[str, Any]) -> "Cron":
         return cls(name=str(d.get("name", "")), schedule=str(d.get("schedule", "")), job=str(d.get("job", "")),
                    timezone=d.get("timezone", "UTC"), concurrency=d.get("concurrency", "allow"), app=d.get("app"))
@@ -664,6 +739,7 @@ class Pod:
         return d
 
     @classmethod
+    @_validate_decoded_spec
     def from_dict(cls, d: Dict[str, Any]) -> "Pod":
         return cls(
             name=str(d.get("name", "")),
@@ -722,7 +798,9 @@ class App:
         return d
 
     @classmethod
+    @_validate_decoded_spec
     def from_dict(cls, d: Dict[str, Any]) -> "App":
+        secrets: Dict[str, Union[str, Secret]] = {k: v for k, v in _strmap(d.get("secrets")).items()}
         return cls(
             name=str(d.get("name", "")),
             pods=_list(d.get("pods"), Pod.from_dict),
@@ -732,7 +810,7 @@ class App:
             jobs=_list(d.get("jobs"), Job.from_dict),
             crons=_list(d.get("crons"), Cron.from_dict),
             env=_strmap(d.get("env")),
-            secrets=_strmap(d.get("secrets")),
+            secrets=secrets,
             placement=Placement.from_dict(d["placement"]) if isinstance(d.get("placement"), dict) else Placement(),
             resources=_opt(d.get("resources"), Capacity.from_dict),
             stopped=bool(d.get("stopped", False)),
@@ -753,6 +831,7 @@ class Cell:
         return {"name": self.name, "labels": dict(self.labels)}
 
     @classmethod
+    @_validate_decoded_spec
     def from_dict(cls, d: Dict[str, Any]) -> "Cell":
         return cls(name=str(d.get("name", "")), labels=_strmap(d.get("labels")))
 
@@ -778,6 +857,7 @@ class Webhook:
         }
 
     @classmethod
+    @_validate_decoded_spec
     def from_dict(cls, d: Dict[str, Any]) -> "Webhook":
         return cls(name=str(d.get("name", "")), url=str(d.get("url", "")), events=_list(d.get("events"), str),
                    secret=_opt(d.get("secret"), Secret.from_dict), scope=d.get("scope", "cluster"))
@@ -811,6 +891,7 @@ class MachineAutoscaling:
         return d
 
     @classmethod
+    @_validate_decoded_spec
     def from_dict(cls, d: Dict[str, Any]) -> "MachineAutoscaling":
         return cls(
             name=str(d.get("name", "")),
@@ -835,6 +916,7 @@ class Role:
         return {"name": self.name, "permissions": [str(p) for p in self.permissions]}
 
     @classmethod
+    @_validate_decoded_spec
     def from_dict(cls, d: Dict[str, Any]) -> "Role":
         return cls(name=str(d.get("name", "")), permissions=_list(d.get("permissions"), str))
 
@@ -855,7 +937,7 @@ _BP_FIELDS: List[Tuple[str, Any]] = [
 ]
 
 
-@dataclass
+@dataclass(eq=False)
 class Blueprint:
     """The whole desired state. Top-level volumes, routes, jobs and crons name their ``app``."""
 
@@ -870,10 +952,23 @@ class Blueprint:
     jobs: List[Job] = field(default_factory=list)
     crons: List[Cron] = field(default_factory=list)
 
+    def __eq__(self, other: object) -> bool:
+        if not isinstance(other, Blueprint) or type(self) is not type(other):
+            return False
+        if all(getattr(self, name) == getattr(other, name) for name, _ in _BP_FIELDS):
+            return True
+        # References such as Image and Secret have the same wire meaning as their
+        # string form. Preserve the form callers supplied and compare that meaning.
+        try:
+            return self.to_dict() == other.to_dict()
+        except (ValidationError, TypeError, ValueError, AttributeError):
+            return False
+
     def to_dict(self) -> Dict[str, Any]:
         return {name: [x.to_dict() for x in getattr(self, name)] for name, _ in _BP_FIELDS}
 
     @classmethod
+    @_validate_decoded_spec
     def from_dict(cls, data: Dict[str, Any]) -> "Blueprint":
         if not isinstance(data, dict):
             raise ValidationError("a blueprint is a JSON object")
@@ -887,28 +982,42 @@ class Blueprint:
             raise ValidationError(f"bad blueprint: {e}") from None
 
     @classmethod
+    def _from_response(cls, data: Dict[str, Any]) -> "Blueprint":
+        return cls.from_dict({name: data[name] for name, _ in _BP_FIELDS if name in data})
+
+    @classmethod
     def load(cls, path: str) -> "Blueprint":
         """Reads a blueprint JSON file (the format of ``nca blueprint apply file.json``)."""
         try:
             with open(path, "r", encoding="utf-8") as f:
                 data = json.load(f)
-        except ValueError as e:
+        except (OSError, ValueError) as e:
             raise ValidationError(f"{path}: not JSON: {e}") from None
         return cls.from_dict(data)
 
     def save(self, path: str) -> None:
-        with open(path, "w", encoding="utf-8") as f:
-            json.dump(self.to_dict(), f, indent=2)
-            f.write("\n")
+        data = self.to_dict()
+        try:
+            with open(path, "w", encoding="utf-8") as f:
+                json.dump(data, f, indent=2)
+                f.write("\n")
+        except (OSError, ValueError, TypeError) as e:
+            raise ValidationError(f"{path}: could not save blueprint: {e}") from None
 
     def validate(self) -> "Blueprint":
         """Checks what can be checked without the server; raises :class:`ValidationError`
         listing every problem (``.errors``). Returns the blueprint when it is valid."""
-        errors = _Validator(self).run()
+        self._validate()
+        return self
+
+    def _validate(self, complete: bool = True) -> None:
+        try:
+            errors = _Validator(self, complete).run()
+        except (AttributeError, TypeError, ValueError, OverflowError):
+            raise ValidationError("invalid blueprint fields") from None
         if errors:
             head = errors[0] if len(errors) == 1 else f"{len(errors)} problems: " + "; ".join(errors)
             raise ValidationError(head, errors=errors)
-        return self
 
 
 # ── validation ──────────────────────────────────────────────────────────────────────────
@@ -926,9 +1035,49 @@ _ENUMS = {
 }
 
 
+def _wire_spec(spec: Any) -> Dict[str, Any]:
+    """Validate local fields before sending a spec that may reference existing resources."""
+    app_fields = ((Pod, "pods"), (Volume, "volumes"), (Route, "routes"),
+                  (Job, "jobs"), (Cron, "crons"))
+    root_fields = ((Cell, "cells"), (Registry, "registries"), (Connection, "connections"),
+                   (Webhook, "webhooks"), (MachineAutoscaling, "autoscaling"))
+    if isinstance(spec, Blueprint):
+        spec._validate(complete=False)
+    elif isinstance(spec, App):
+        Blueprint(apps=[spec])._validate(complete=False)
+    elif isinstance(spec, Role):
+        if not is_valid_name(spec.name):
+            raise ValidationError("bad role.name")
+    else:
+        for kind, field_name in app_fields:
+            if isinstance(spec, kind):
+                app = App("validation")
+                setattr(app, field_name, [spec])
+                Blueprint(apps=[app])._validate(complete=False)
+                break
+        else:
+            for root_kind, field_name in root_fields:
+                if isinstance(spec, root_kind):
+                    blueprint = Blueprint()
+                    setattr(blueprint, field_name, [spec])
+                    blueprint._validate(complete=False)
+                    break
+    serialize = getattr(spec, "to_dict", None)
+    if not callable(serialize):
+        raise ValidationError("expected a serializable SDK specification")
+    try:
+        body = serialize()
+    except (AttributeError, TypeError, ValueError, OverflowError):
+        raise ValidationError("invalid specification fields") from None
+    if not isinstance(body, dict):
+        raise ValidationError("expected a specification object")
+    return body
+
+
 class _Validator:
-    def __init__(self, bp: Blueprint) -> None:
+    def __init__(self, bp: Blueprint, complete: bool) -> None:
         self.bp = bp
+        self.complete = complete
         self.errors: List[str] = []
 
     def err(self, where: str, msg: str) -> None:
@@ -946,7 +1095,7 @@ class _Validator:
             seen.add(n)
 
     def enum(self, where: str, what: str, v: Any) -> None:
-        if v not in _ENUMS[what]:
+        if not isinstance(v, str) or v not in _ENUMS[what]:
             self.err(where, f"bad {what} {v!r} (one of {', '.join(sorted(_ENUMS[what]))})")
 
     def duration(self, where: str, v: Any, optional: bool = True) -> None:
@@ -954,7 +1103,7 @@ class _Validator:
             return
         try:
             parse_duration(v)
-        except ValueError:
+        except ValidationError:
             self.err(where, f"bad duration {v!r}")
 
     def size(self, where: str, v: Any) -> None:
@@ -962,19 +1111,21 @@ class _Validator:
             return
         try:
             parse_size(v)
-        except ValueError:
+        except ValidationError:
             self.err(where, f"bad size {v!r}")
 
     def cpu(self, where: str, v: Any) -> None:
         if v is None:
             return
-        if isinstance(v, bool) or not isinstance(v, (int, float)) or v < 0:
-            self.err(where, f"cpu must be a non-negative number of cores, got {v!r}")
+        try:
+            _cpu(v)
+        except ValidationError as error:
+            self.err(where, error.message)
 
     def capacity(self, where: str, c: Optional[Union[Capacity, Resources]]) -> None:
         if c is None:
             return
-        self.cpu(where, c.cpu)
+        self.cpu(where + ".cpu", c.cpu)
         self.size(where + ".memory", c.memory)
         self.size(where + ".disk", c.disk)
         if not isinstance(c.gpu, int) or isinstance(c.gpu, bool) or c.gpu < 0:
@@ -1009,10 +1160,28 @@ class _Validator:
     def mounts(self, where: str, mounts: List[Mount], volumes: Set[str]) -> None:
         for m in mounts:
             v = _name_of(m.volume)
-            if v not in volumes:
+            if self.complete and v not in volumes:
                 self.err(where, f"mount of unknown volume {v!r}")
             if not (isinstance(m.path, str) and m.path.startswith("/")):
                 self.err(where, f"mount path must be absolute, got {m.path!r}")
+
+    def environment(self, where: str, env: Dict[str, str]) -> None:
+        for key, value in env.items():
+            path = f"{where}.env[{key!r}]"
+            if not isinstance(key, str) or not key or "=" in key or "\0" in key:
+                self.err(path, "invalid environment variable name")
+            elif not isinstance(value, str) or "\0" in value:
+                self.err(path, "environment value must be text without NUL")
+            else:
+                try:
+                    size = len(value.encode("utf-8"))
+                    if self.complete:
+                        size += len(key.encode("utf-8")) + 2
+                except UnicodeEncodeError:
+                    self.err(path, "environment entry is not valid UTF-8")
+                    continue
+                if size > 128 << 10:
+                    self.err(path, "environment text exceeds the 128 KiB limit")
 
     def run(self) -> List[str]:
         bp = self.bp
@@ -1028,8 +1197,11 @@ class _Validator:
             self.name(f"registry {r.name!r}", r.name)
             if not r.url:
                 self.err(f"registry {r.name!r}", "needs a url")
-            if r.auth is not None and (not r.auth.username or r.auth.password is None):
-                self.err(f"registry {r.name!r}", "auth needs username and password=Secret(...)")
+            if r.auth is not None:
+                try:
+                    r.auth.to_dict()
+                except ValidationError as error:
+                    self.err(f"registry {r.name!r}", error.message)
         for w in bp.webhooks:
             self.webhook(f"webhook {w.name!r}", w)
         for m in bp.autoscaling:
@@ -1049,15 +1221,17 @@ class _Validator:
                 where = f"{kind[:-1]} {x.name!r}"
                 if x.app is None:
                     self.err(where, "a top-level entry must name its app")
-                elif x.app not in apps:
-                    self.err(where, f"unknown app {x.app!r}")
                 else:
+                    if self.complete and x.app not in apps:
+                        self.err(where, f"unknown app {x.app!r}")
                     top.setdefault(x.app, {}).setdefault(kind, []).append(x)
 
         for a in bp.apps:
             self.app(a, top.get(a.name, {}), apps)
-        for c in bp.connections:
-            self.connection("connection", c, apps)
+        for app_name in top.keys() - apps.keys():
+            self.app(App(app_name), top[app_name], apps)
+        for connection in bp.connections:
+            self.connection("connection", connection, apps)
         return self.errors
 
     def webhook(self, where: str, w: Webhook) -> None:
@@ -1070,9 +1244,13 @@ class _Validator:
         where = f"{where} {c.id!r}"
         for end in (c.source, c.target):
             app, _, pod = str(end).partition("/")
+            self.name(where, app)
+            if pod:
+                self.name(where, pod)
             if app not in apps:
-                self.err(where, f"unknown app {app!r}")
-            elif pod and pod not in {p.name for p in apps[app].pods}:
+                if self.complete:
+                    self.err(where, f"unknown app {app!r}")
+            elif self.complete and pod and pod not in {p.name for p in apps[app].pods}:
                 self.err(where, f"unknown pod {end!r}")
         for p in c.ports:
             self.port(where, p)
@@ -1083,7 +1261,8 @@ class _Validator:
         self.name(w, a.name)
         self.placement(w + ".placement", a.placement)
         self.capacity(w + ".resources", a.resources)
-        for env in list(a.env) + list(a.secrets):
+        self.environment(w, a.env)
+        for env in a.secrets:
             if not env or "=" in env:
                 self.err(w, f"bad environment variable name {env!r}")
         volumes = list(a.volumes) + extra.get("volumes", [])
@@ -1113,8 +1292,11 @@ class _Validator:
             self.name(pw, p.name)
             if not str(p.image).strip():
                 self.err(pw, "needs an image")
-            if isinstance(p.replicas, bool) or not isinstance(p.replicas, int) or p.replicas < 0:
+            if isinstance(p.replicas, bool) or not isinstance(p.replicas, int) or not 0 <= p.replicas <= 2**32 - 1:
                 self.err(pw, f"replicas must be a non-negative integer, got {p.replicas!r}")
+            elif p.replicas and is_valid_name(p.name) and len(f"{p.name}-{p.replicas - 1}") > 63:
+                self.err(pw + ".replicas", "pod name and replica ordinal exceed 63 characters")
+            self.environment(pw, p.env)
             self.capacity(pw + ".resources", p.resources)
             self.placement(pw + ".placement", p.placement)
             for port in p.ports:
@@ -1124,7 +1306,7 @@ class _Validator:
                 d = _name_of(dep)
                 if d == p.name:
                     self.err(pw, "depends on itself")
-                elif d not in pod_names:
+                elif self.complete and d not in pod_names:
                     self.err(pw, f"depends on unknown pod {d!r}")
             for kind in ("startup", "readiness", "liveness"):
                 self.health(f"{pw}.{kind}", getattr(p, kind))
@@ -1147,13 +1329,13 @@ class _Validator:
             self.name(rw, r.name)
             if not r.domain:
                 self.err(rw, "needs a domain")
-            pod, sep, port = str(r.target).rpartition(":")
-            if not sep or pod not in pod_names:
+            pod, sep, port_text = str(r.target).rpartition(":")
+            if not sep or not is_valid_name(pod) or (self.complete and pod not in pod_names):
                 self.err(rw, f"target {r.target!r} is not 'pod:port' of a pod in this app")
-            elif not port.isdigit():
+            elif not port_text.isascii() or not port_text.isdigit() or len(port_text) > 5:
                 self.err(rw, f"target {r.target!r} has a bad port")
             else:
-                self.port(rw, int(port))
+                self.port(rw, int(port_text))
             if r.https not in (True, False, "internal"):
                 self.err(rw, f"https must be True, False or 'internal', got {r.https!r}")
             if not str(r.path).startswith("/"):
@@ -1167,13 +1349,14 @@ class _Validator:
                 self.err(jw, "retries must be >= 0")
             self.duration(jw + ".timeout", j.timeout)
             self.capacity(jw + ".resources", j.resources)
+            self.environment(jw, j.env)
             self.mounts(jw, j.mounts, vol_names)
         for c in crons:
             cw = f"{w} cron {c.name!r}"
             self.name(cw, c.name)
             if len(str(c.schedule).split()) not in (5, 6):
                 self.err(cw, f"schedule {c.schedule!r} is not a cron expression")
-            if _name_of(c.job) not in job_names:
+            if self.complete and _name_of(c.job) not in job_names:
                 self.err(cw, f"unknown job {_name_of(c.job)!r}")
             self.enum(cw, "concurrency", c.concurrency)
         for c in a.connections:

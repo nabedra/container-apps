@@ -1,0 +1,64 @@
+name: daemon replay verification
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  replay:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [fixed, original-run-id]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install pinned Rust
+        run: |
+          channel=$(sed -n 's/^channel *= *"\(.*\)"/\1/p' rust-toolchain.toml)
+          rustup toolchain install "$channel" --profile minimal
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: daemon
+      - name: Check committed responses and durable replay state
+        if: matrix.variant == 'fixed'
+        working-directory: daemon
+        run: |
+          set -o pipefail
+          cargo test --locked --features integration-faults --test review_write_replay idm004 \
+            -- --nocapture --test-threads=1 2>&1 | tee "$RUNNER_TEMP/replay-fixed.log"
+      - name: Check original fabricated-ID behavior on a scratch copy
+        if: matrix.variant == 'original-run-id'
+        run: |
+          set -o pipefail
+          scratch="$RUNNER_TEMP/replay-original"
+          git worktree add --detach "$scratch" HEAD
+          python3 - "$scratch/daemon/src/api/admin.rs" <<'PY'
+          import sys
+          from pathlib import Path
+
+          path = Path(sys.argv[1])
+          text = path.read_text()
+          original = '        let run = response.get("run_id").and_then(Value::as_str);'
+          assert text.count(original) == 1
+          path.write_text(text.replace(original, '        let run = Some(run.0.as_str());'))
+          PY
+          status=0
+          CARGO_TARGET_DIR="$RUNNER_TEMP/replay-original-target" cargo test \
+            --manifest-path "$scratch/daemon/Cargo.toml" --locked --features integration-faults \
+            --test review_write_replay idm004_job_and_manual_cron_replay_return_the_committed_run \
+            -- --exact --nocapture --test-threads=1 \
+            2>&1 | tee "$RUNNER_TEMP/replay-original.log" || status=$?
+          test "$status" -eq 101
+          grep -F 'IDM-004 duplicate returned a different run' "$RUNNER_TEMP/replay-original.log"
+          git diff --exit-code HEAD -- daemon
+      - name: Upload replay evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: daemon-replay-${{ matrix.variant }}
+          path: ${{ runner.temp }}/replay-*.log
+          if-no-files-found: warn

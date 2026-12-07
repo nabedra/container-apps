@@ -1,0 +1,2 @@
+{"record": "PYFT-008", "live_stop_elapsed_s": 0.8219475279911421, "live_lines": 21, "SDK_last": 20, "Docker_last": 20, "terminated_cleanly": true}
+{"record": "PYEDGE-011", "live_lines": 5368710, "encoded_bytes": 536871000, "first_line_s": 0.01991188299143687, "stream_s": 262.6035466530011, "peak_traced_bytes": 407514, "average_mib_per_second": 1.9497074218875123}

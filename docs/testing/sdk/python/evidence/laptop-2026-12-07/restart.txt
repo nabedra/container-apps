@@ -1,0 +1,9 @@
+2026-12-07T08:40:46Z
+test_PYFT_001_failover_after_idle_daemon_stop (tests.review_live.LiveReview.test_PYFT_001_failover_after_idle_daemon_stop) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 69.355s
+
+OK
+elapsed_s=69.95
+suite_exit=0

@@ -1,0 +1,10 @@
+started=2026-12-07T11:05:00.038+00:00
+source=f510c3d5a2e4df1d01f15fb0187b384de0ebb18e
+binary_sha256=99c25738bc9cae56f454194269edfa76d404aa2d15b436e64bd38f9b1c92f843
+rubric=SCA-017
+probe=0 cursor=0 page=7 first=1 last=7
+probe=1 cursor=311 page=7 first=312 last=318
+probe=2 cursor=1500 page=7 first=1501 last=1507
+
+real_s=1.775237
+exit=0

@@ -1,0 +1,30 @@
+{
+  "id": "RES-019",
+  "scenario": "one live 3 MiB job's retained log through another voter",
+  "oracle": "One MiB text tail includes terminal marker after container removal",
+  "elapsed_s": 7.339288610004587,
+  "outcome": "partial_pass",
+  "detail": "A completed 3 MiB job returned a 1 MiB terminal-marker tail from a different voter after Docker container removal. The 300-attempt count, age pruning and disabled control remain open.",
+  "trace": [
+    {
+      "at": "2026-12-07T11:23:43.462+00:00",
+      "preconditions": {
+        "runs": [
+          "a6a4e56b-efc7-4192-8431-0f76e3156ad9"
+        ],
+        "produced_bytes_per_run": 3145728,
+        "terminal_marker": "followup-terminal-marker"
+      }
+    },
+    {
+      "at": "2026-12-07T11:23:50.475+00:00",
+      "run": "a6a4e56b-efc7-4192-8431-0f76e3156ad9",
+      "holder": "m1",
+      "queried_voter": "m2",
+      "status": 200,
+      "bytes": 1048576,
+      "recorded_sha256": "d130da6f069f48a92f7dc65fe55cb26165c13870c566c38703963ef0e4ec6d58",
+      "last": "segment\nfollowup-numbered-segment\nfollowup-numbered-segment\nfollowup-numbe\nfollowup-terminal-marker\n"
+    }
+  ]
+}

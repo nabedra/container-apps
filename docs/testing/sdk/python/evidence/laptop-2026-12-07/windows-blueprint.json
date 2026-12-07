@@ -1,0 +1,53 @@
+{
+  "cells": [],
+  "apps": [
+    {
+      "name": "cross-platform",
+      "pods": [
+        {
+          "name": "work",
+          "image": "busybox:stable",
+          "replicas": 0,
+          "resources": null,
+          "placement": null,
+          "command": [],
+          "args": [],
+          "env": {
+            "VALUE": "\u6771\u4eac\ud83d\ude42"
+          },
+          "ports": [],
+          "mounts": [],
+          "depends_on": [],
+          "startup": null,
+          "readiness": null,
+          "liveness": null,
+          "lifecycle": null,
+          "autoscaling": null
+        }
+      ],
+      "volumes": [],
+      "connections": [],
+      "routes": [],
+      "jobs": [],
+      "crons": [],
+      "env": {},
+      "secrets": {},
+      "placement": {
+        "isolation": "shared",
+        "strategy": "pack",
+        "distinct_machines": false,
+        "cells": null,
+        "selector": null
+      },
+      "resources": null
+    }
+  ],
+  "connections": [],
+  "routes": [],
+  "volumes": [],
+  "registries": [],
+  "webhooks": [],
+  "autoscaling": [],
+  "jobs": [],
+  "crons": []
+}

@@ -1,0 +1,1 @@
+{"elapsed_s": 0.1290475440036971, "id": "COR-076", "observation": "PermissionError(13, 'Permission denied')", "outcome": "incomplete", "started_utc": "2026-12-07T11:26:50.915475+00:00"}

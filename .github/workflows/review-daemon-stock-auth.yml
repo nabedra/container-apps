@@ -1,0 +1,81 @@
+name: daemon stock authorization
+
+on:
+  workflow_call:
+    inputs:
+      matrix_only:
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  authorization:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        topology: ${{ fromJSON(inputs.matrix_only && '["matrix"]' || '["stock","live","roles"]') }}
+    env:
+      TOPOLOGY: ${{ matrix.topology }}
+      PYTHONUNBUFFERED: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install pinned Rust
+        run: |
+          channel=$(sed -n 's/^channel *= *"\(.*\)"/\1/p' rust-toolchain.toml)
+          rustup toolchain install "$channel" --profile minimal
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: daemon
+      - name: Record environment and build release
+        working-directory: daemon
+        run: |
+          output="$RUNNER_TEMP/stock-auth-evidence"
+          mkdir -p "$output"
+          echo "AUTH_EVIDENCE=$output" >> "$GITHUB_ENV"
+          echo "NCA_BIN=$PWD/target/release/nca" >> "$GITHUB_ENV"
+          {
+            git rev-parse HEAD
+            rustc --version
+            python3 --version
+            openssl version
+            docker --version
+            uname -r
+          } | tee "$output/runner.log"
+          if [[ $TOPOLOGY == stock || $TOPOLOGY == live ]]; then
+            cargo build --locked --release
+            sudo modprobe -a vxlan br_netfilter
+          fi
+      - name: Check scoped roles and independent policy control
+        if: matrix.topology == 'roles'
+        working-directory: daemon
+        run: |
+          set -o pipefail
+          cargo test --locked --features integration-faults --lib scoped_role -- --nocapture 2>&1 |
+            tee "$AUTH_EVIDENCE/policy-control.log"
+          cargo test --locked --features integration-faults --test review_custom_roles -- --test-threads=1 --nocapture 2>&1 |
+            tee "$AUTH_EVIDENCE/scoped-roles.log"
+      - name: Check stock listeners, token scope and socket ownership
+        if: matrix.topology == 'stock' || matrix.topology == 'live'
+        run: |
+          set -o pipefail
+          export PYTHONPATH="$PWD/sdk/python/src"
+          timeout 1100 bash scripts/live/ops_stock_auth.sh "$TOPOLOGY" 2>&1 |
+            tee "$AUTH_EVIDENCE/measurements.log"
+      - name: Exercise documented role and join route methods
+        if: matrix.topology == 'matrix'
+        working-directory: daemon
+        run: |
+          set -o pipefail
+          cargo test --locked --test review_security_matrix -- --ignored --nocapture 2>&1 |
+            tee "$AUTH_EVIDENCE/route-matrix.log"
+      - name: Upload record-level outcomes
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: daemon-stock-auth-${{ matrix.topology }}
+          path: ${{ env.AUTH_EVIDENCE }}/
+          if-no-files-found: warn

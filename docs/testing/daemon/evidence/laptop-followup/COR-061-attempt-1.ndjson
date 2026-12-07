@@ -1,0 +1,1 @@
+{"elapsed_s": 2.553612150994013, "id": "COR-061", "observation": "TestedCondition((503, 'unavailable'))", "outcome": "partial_fail", "started_utc": "2026-12-07T11:15:40.690859+00:00"}

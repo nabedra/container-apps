@@ -72,7 +72,10 @@ pub(crate) fn run(
         allocations: Default::default(),
     };
     c.execute_batch("SAVEPOINT nca_cmd")?;
-    let response = dispatch(&ctx, &entry.command);
+    let response = dispatch(&ctx, &entry.command).and_then(|outcome| {
+        super::lifecycle::observe(&ctx, &entry.command, &outcome)?;
+        Ok(outcome)
+    });
     match &response {
         Ok(_) => c.execute_batch("RELEASE nca_cmd")?,
         // A rejected command changes nothing.
@@ -82,16 +85,45 @@ pub(crate) fn run(
     if let Some(k) = &entry.idempotency {
         let storable = !matches!(&response, Err(e) if e.code == ErrorCode::Unavailable);
         if storable {
+            let retained = match (&entry.command, &response) {
+                (
+                    Command::PutToken {
+                        id,
+                        role,
+                        expires_at,
+                        uses_left,
+                        ..
+                    },
+                    Ok(Outcome::Done),
+                ) => serde_json::to_string(&Ok::<_, Error>(Outcome::Replayed {
+                    response: serde_json::json!({
+                        "type": "done",
+                        "id": id,
+                        "role": role,
+                        "expires_at": expires_at,
+                        "uses_left": uses_left,
+                    }),
+                }))?,
+                (
+                    Command::RecordJobAttempt {
+                        job,
+                        run,
+                        attempt: 1,
+                        state: JobRunState::Pending,
+                        machine: None,
+                        cron: None,
+                        ..
+                    },
+                    Ok(Outcome::Done),
+                ) => serde_json::to_string(&Ok::<_, Error>(Outcome::Replayed {
+                    response: serde_json::json!({"type": "done", "run_id": run, "job": job}),
+                }))?,
+                _ => serde_json::to_string(&response)?,
+            };
             c.execute(
                 "INSERT INTO idempotency (key, token, request_hash, response, created_at)
                  VALUES (?1, ?2, ?3, ?4, ?5)",
-                params![
-                    k.key,
-                    k.token.0,
-                    k.request_hash,
-                    serde_json::to_string(&response)?,
-                    entry.at
-                ],
+                params![k.key, k.token.0, k.request_hash, retained, entry.at],
             )?;
         }
     }
@@ -100,6 +132,58 @@ pub(crate) fn run(
 
 fn dispatch(ctx: &Ctx<'_>, command: &Command) -> Response {
     match command {
+        Command::ActivateLifecycleEvents { membership_idx } => {
+            super::lifecycle::activate(ctx, *membership_idx)
+        }
+        Command::ActivateMachineSuspicion { membership_idx } => {
+            super::suspicion::activate(ctx, *membership_idx)
+        }
+        Command::ActivateCellLifecycle { membership_idx } => {
+            super::cells::activate(ctx, *membership_idx)
+        }
+        Command::ActivateWorkerReceipts { membership_idx } => {
+            super::worker_receipts::activate(ctx, *membership_idx)
+        }
+        Command::RecordPodStart { machine, start } => {
+            super::worker_receipts::record_pod_start(ctx, *machine, start)
+        }
+        Command::RecordPodRestart { machine, restart } => {
+            super::restart_receipts::record(ctx, *machine, restart)
+        }
+        Command::ActivateRouteReceipts { membership_idx } => {
+            super::route_receipts::activate(ctx, *membership_idx)
+        }
+        Command::RecordRouteReady { machine, route } => {
+            super::route_receipts::record_ready(ctx, *machine, route)
+        }
+        Command::ActivateVolumeReceipts { membership_idx } => {
+            super::volume_receipts::activate(ctx, *membership_idx)
+        }
+        Command::ActivateMachineIdle { membership_idx } => {
+            super::idle_episodes::activate(ctx, *membership_idx)
+        }
+        Command::ActivateJobVolumeReceipts { membership_idx } => {
+            super::job_mounts::activate(ctx, *membership_idx)
+        }
+        Command::ActivatePodRestarts { membership_idx } => {
+            super::restart_receipts::activate(ctx, *membership_idx)
+        }
+        Command::ActivateCellTransitions { membership_idx } => {
+            super::cells::activate_transitions(ctx, *membership_idx)
+        }
+        Command::RecordVolumeReceipt { machine, receipt } => {
+            super::volume_receipts::record(ctx, *machine, receipt)
+        }
+        Command::DrainCell {
+            name,
+            membership_idx,
+        } => super::cells::drain(ctx, name, *membership_idx),
+        Command::ObserveMachineSuspicion {
+            machine,
+            incarnation,
+            machine_changed_at,
+            term,
+        } => super::suspicion::observe(ctx, *machine, *incarnation, *machine_changed_at, *term),
         Command::ApplyBlueprint {
             blueprint,
             expected_revision,
@@ -113,13 +197,24 @@ fn dispatch(ctx: &Ctx<'_>, command: &Command) -> Response {
             expected_version,
         } => blueprint::put_resource(ctx, *kind, app.as_deref(), name, spec, *expected_version),
         Command::DeleteResource { kind, app, name } => {
-            blueprint::delete_resource(ctx, *kind, app.as_deref(), name)
+            blueprint::delete_resource(ctx, *kind, app.as_deref(), name, None)
         }
+        Command::DeleteResourceIfMatch {
+            kind,
+            app,
+            name,
+            expected_version,
+        } => blueprint::delete_resource(ctx, *kind, app.as_deref(), name, Some(*expected_version)),
         Command::Rollback {
             revision,
             expected_revision,
         } => blueprint::rollback(ctx, *revision, *expected_revision),
-        Command::ScalePod { app, pod, replicas } => blueprint::scale(ctx, app, pod, *replicas),
+        Command::ScalePod { app, pod, replicas } => {
+            blueprint::scale(ctx, app, pod, *replicas, false)
+        }
+        Command::ScalePodBounded { app, pod, replicas } => {
+            blueprint::scale(ctx, app, pod, *replicas, true)
+        }
         Command::RegisterMachine {
             install_id,
             token,
@@ -204,11 +299,38 @@ fn dispatch(ctx: &Ctx<'_>, command: &Command) -> Response {
             role,
             expires_at,
             uses_left,
-        } => machines::put_token(ctx, id, hash, role, *expires_at, *uses_left),
+            scoped_role,
+        } => machines::put_token(
+            ctx,
+            id,
+            hash,
+            role,
+            *expires_at,
+            *uses_left,
+            scoped_role.as_ref(),
+        ),
         Command::RevokeToken { id } => machines::revoke_token(ctx, id),
         Command::PutSecret { name, ciphertext } => blueprint::put_secret(ctx, name, ciphertext),
         Command::DeleteSecret { name } => blueprint::delete_secret(ctx, name),
         Command::AppendEvent { event_type, data } => {
+            if event_type == event_type::MACHINE_DRAINED && super::cells::active(ctx.c)? {
+                return Err(Error::forbidden(
+                    "machine drain requires a committed drain episode",
+                ));
+            }
+            if matches!(
+                event_type.as_str(),
+                event_type::CELL_DEGRADED | event_type::CELL_RECOVERED | event_type::CELL_DRAINED
+            ) {
+                return Err(Error::forbidden(
+                    "cell events require a committed cell transition",
+                ));
+            }
+            if event_type == event_type::MACHINE_SUSPECTED {
+                return Err(Error::forbidden(
+                    "suspicion events require a membership observation",
+                ));
+            }
             if event_type.is_empty() || event_type.len() > 128 {
                 return Err(Error::invalid("bad event type"));
             }
@@ -279,6 +401,17 @@ fn batch(ctx: &Ctx<'_>, commands: &[Command]) -> Response {
         matches!(
             command,
             Command::ActivateCronReplay { .. }
+                | Command::ActivateLifecycleEvents { .. }
+                | Command::ActivateMachineSuspicion { .. }
+                | Command::DrainCell { .. }
+                | Command::ActivateCellLifecycle { .. }
+                | Command::ActivateWorkerReceipts { .. }
+                | Command::ActivateRouteReceipts { .. }
+                | Command::ActivateVolumeReceipts { .. }
+                | Command::ActivateMachineIdle { .. }
+                | Command::ActivateJobVolumeReceipts { .. }
+                | Command::ActivatePodRestarts { .. }
+                | Command::ActivateCellTransitions { .. }
                 | Command::WebhookProtocol {
                     action: WebhookCommand::Activate { .. }
                 }

@@ -1,0 +1,43 @@
+{
+  "id": "REC-016",
+  "scenario": "stateful cold daemon start with quorum available",
+  "oracle": "One persistent ordinal with its original checksum and home",
+  "elapsed_s": 29.705436691001523,
+  "outcome": "partial_pass",
+  "detail": "The single stateful ordinal recovered with the same home machine and exact byte checksum after starting the daemon with its previous Docker process stopped. Quorum was available; no-quorum and force-removal variants remain open.",
+  "trace": [
+    {
+      "at": "2026-12-07T11:07:08.526+00:00",
+      "preconditions": {
+        "placement": "0000000000000003",
+        "allocation": "fu-stateful-fence/web/0",
+        "payload_sha256": "f3d56df94ceecf2498a49e5781eef99c9b173848f2fa553064aa9021242c3e95",
+        "payload_bytes": 24576
+      }
+    },
+    {
+      "at": "2026-12-07T11:07:18.526+00:00",
+      "payload_sha256": "f3d56df94ceecf2498a49e5781eef99c9b173848f2fa553064aa9021242c3e95",
+      "same_machine": true,
+      "one_running": true,
+      "runtime": {
+        "fu-stateful-fence/web/0": [
+          "m3",
+          "e62c4fd4c994",
+          "2026-12-07T11:07:17.599493857Z"
+        ]
+      }
+    },
+    {
+      "at": "2026-12-07T11:07:34.146+00:00",
+      "cleanup_app": "fu-stateful-fence",
+      "runtime_residual_before_manual_cleanup": {
+        "fu-stateful-fence/web/0": [
+          "m3",
+          "e62c4fd4c994"
+        ]
+      },
+      "native_cleanup_wait_s": 15
+    }
+  ]
+}

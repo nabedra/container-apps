@@ -1,0 +1,27 @@
+2026-12-07T10:01:53Z
+615c89e1259a9e76c138cf1491b144d260ec7d5dbcaeb064cfab84a556a985d7
+Actual environment location may have moved due to redirects, links or junctions.
+  Requested location: "C:\Users\<user>\AppData\Local\Temp\nca-dec07-sdk\acl-profile-e85bf173b40e4e14ba4516a0dfcd161a\Scripts\python.exe"
+  Actual location:    "C:\Users\<user>\AppData\Local\Temp\nca-dec07-sdk\acl-profile-e85bf173b40e4e14ba4516a0dfcd161a\Scripts\python.exe"
+Processing C:\Users\<user>\AppData\Local\Temp\nca-dec07-sdk\nabedra_container_apps-1.0.0-py3-none-any.whl
+Installing collected packages: nabedra-container-apps
+Successfully installed nabedra-container-apps-1.0.0
+Traceback (most recent call last):
+  File "<string>", line 10, in <module>
+    profile.test_PYSEC_005_profile_files_are_private_and_replaced_atomically()
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "C:\Users\<user>\Documents\Nabedra\nabedra-container-apps\.worktrees\system-code-performance\sdk\python\tests\test_review_protocol.py", line 1241, in test_PYSEC_005_profile_files_are_private_and_replaced_atomically
+    actual = subprocess.run(
+             ~~~~~~~~~~~~~~^
+        ["powershell", "-NoProfile", "-NonInteractive", "-Command",
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+        check=True, timeout=15,
+        ^^^^^^^^^^^^^^^^^^^^^^^
+    ).stdout.splitlines()
+    ^
+  File "C:\Users\<user>\AppData\Local\Temp\nca-dec07-sdk\interpreters\cpython-3.14-windows-x86_64-none\Lib\subprocess.py", line 578, in run
+    raise CalledProcessError(retcode, process.args,
+                             output=stdout, stderr=stderr)
+subprocess.CalledProcessError: Command '['powershell', '-NoProfile', '-NonInteractive', '-Command', '(Get-Acl -LiteralPath $env:SDK_PROFILE_PATH).Access | ForEach-Object { $_.IdentityReference.Translate([System.Security.Principal.SecurityIdentifier]).Value }']' returned non-zero exit status 1.
+case_exit=1

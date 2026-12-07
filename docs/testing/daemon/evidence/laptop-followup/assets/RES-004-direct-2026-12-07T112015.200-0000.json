@@ -1,0 +1,9 @@
+{
+  "id": "RES-004",
+  "scenario": "ordinary enrolled machine uninstall",
+  "oracle": "Product network, devices and nftables cleaned on exited member",
+  "elapsed_s": 4.103964214998996,
+  "outcome": "blocked_before_test",
+  "detail": "OSError: [Errno 113] No route to host",
+  "trace": []
+}

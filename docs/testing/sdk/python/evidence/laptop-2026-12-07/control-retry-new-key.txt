@@ -1,0 +1,15 @@
+2026-12-07T09:08:10Z
+Traceback (most recent call last):
+  File "/mnt/c/Users/<user>/Documents/Nabedra/nabedra-container-apps/.worktrees/system-code-performance/docs/testing/sdk/python/helpers/laptop/retries.py", line 144, in <module>
+    matrix(certificates(work))
+    ~~~~~~^^^^^^^^^^^^^^^^^^^^
+  File "/mnt/c/Users/<user>/Documents/Nabedra/nabedra-container-apps/.worktrees/system-code-performance/docs/testing/sdk/python/helpers/laptop/retries.py", line 113, in matrix
+    result, attempts, elapsed, path = measure(method, sequence)
+                                      ~~~~~~~^^^^^^^^^^^^^^^^^^
+  File "/mnt/c/Users/<user>/Documents/Nabedra/nabedra-container-apps/.worktrees/system-code-performance/docs/testing/sdk/python/helpers/laptop/retries.py", line 103, in measure
+    assert len(set(keys)) == 1 and keys[0], (operation, outcomes, len(set(keys)))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ('apply', ('closed', 'unknown', 'unavailable'), 4)
+Command exited with non-zero status 1
+elapsed_s=1.19
+case_exit=1

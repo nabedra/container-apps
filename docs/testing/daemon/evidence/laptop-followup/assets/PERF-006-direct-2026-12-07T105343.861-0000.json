@@ -1,0 +1,218 @@
+{
+  "id": "PERF-006",
+  "scenario": "ordinary membership counters",
+  "oracle": "Bidirectional UDP/7400 counters rise in every voter",
+  "elapsed_s": 37.45659515100124,
+  "outcome": "partial_pass",
+  "detail": "UDP/7400 packet counters rose in both directions on every voter during a 12 s window. The default/fast control, exact five-role fleet and official sampling window remain open.",
+  "trace": [
+    {
+      "at": "2026-12-07T10:53:49.514+00:00",
+      "preconditions": {
+        "role_map": {
+          "m1": "voter",
+          "m2": "voter",
+          "m3": "voter"
+        },
+        "ten_ready": true
+      }
+    },
+    {
+      "at": "2026-12-07T10:54:02.022+00:00",
+      "before": {
+        "m1": [
+          93552.37274378099,
+          {
+            "udp_in": [
+              2,
+              427
+            ],
+            "udp_out": [
+              2,
+              427
+            ],
+            "tcp_in": [
+              12,
+              7388
+            ],
+            "tcp_out": [
+              21,
+              12104
+            ]
+          }
+        ],
+        "m2": [
+          93552.4827134425,
+          {
+            "udp_in": [
+              0,
+              0
+            ],
+            "udp_out": [
+              0,
+              0
+            ],
+            "tcp_in": [
+              6,
+              2703
+            ],
+            "tcp_out": [
+              3,
+              2118
+            ]
+          }
+        ],
+        "m3": [
+          93552.59254065651,
+          {
+            "udp_in": [
+              1,
+              199
+            ],
+            "udp_out": [
+              1,
+              228
+            ],
+            "tcp_in": [
+              6,
+              2703
+            ],
+            "tcp_out": [
+              3,
+              2118
+            ]
+          }
+        ]
+      },
+      "after": {
+        "m1": [
+          93564.6821759775,
+          {
+            "udp_in": [
+              26,
+              5551
+            ],
+            "udp_out": [
+              26,
+              5551
+            ],
+            "tcp_in": [
+              100,
+              69516
+            ],
+            "tcp_out": [
+              197,
+              91392
+            ]
+          }
+        ],
+        "m2": [
+          93564.740341117,
+          {
+            "udp_in": [
+              25,
+              5352
+            ],
+            "udp_out": [
+              25,
+              5323
+            ],
+            "tcp_in": [
+              94,
+              42347
+            ],
+            "tcp_out": [
+              47,
+              33182
+            ]
+          }
+        ],
+        "m3": [
+          93564.794952534,
+          {
+            "udp_in": [
+              23,
+              4896
+            ],
+            "udp_out": [
+              23,
+              4925
+            ],
+            "tcp_in": [
+              92,
+              41446
+            ],
+            "tcp_out": [
+              46,
+              32476
+            ]
+          }
+        ]
+      },
+      "udp_packets_s_udp_bytes_s_all_bytes_s": {
+        "m1": [
+          1.9497243753281002,
+          416.2661541325494,
+          12320.958235823375
+        ],
+        "m2": [
+          2.0395463676889856,
+          434.2602126083388,
+          6639.376081665308
+        ],
+        "m3": [
+          1.8029222600321098,
+          384.92390251685543,
+          6432.744672782748
+        ]
+      }
+    },
+    {
+      "at": "2026-12-07T10:54:18.078+00:00",
+      "cleanup_app": "fu-wire",
+      "runtime_residual_before_manual_cleanup": {
+        "fu-wire/web/9": [
+          "m1",
+          "6fcd7fef2267"
+        ],
+        "fu-wire/web/0": [
+          "m1",
+          "24cfc7272444"
+        ],
+        "fu-wire/web/6": [
+          "m1",
+          "91d81bcd03d6"
+        ],
+        "fu-wire/web/3": [
+          "m1",
+          "bf0afcdc27df"
+        ],
+        "fu-wire/web/4": [
+          "m2",
+          "a94ea95ca339"
+        ],
+        "fu-wire/web/1": [
+          "m2",
+          "5a48a6265679"
+        ],
+        "fu-wire/web/7": [
+          "m2",
+          "ba505c3211a4"
+        ],
+        "fu-wire/web/8": [
+          "m3",
+          "8807476b8ed3"
+        ],
+        "fu-wire/web/2": [
+          "m3",
+          "52fda871d5df"
+        ],
+        "fu-wire/web/5": [
+          "m3",
+          "64b765afeb80"
+        ]
+      },
+      "native_cleanup_wait_s": 15
+    }
+  ]
+}

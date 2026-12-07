@@ -1,0 +1,350 @@
+--- a/daemon/src/jobs/mod.rs
++++ b/daemon/src/jobs/mod.rs
+@@ -581,7 +581,7 @@
+     }
+ }
+ 
+-/// Leader task running [`job_pass`] every `cron_interval`.
++/// Leader task running [`job_pass`] on committed work and every `cron_interval`.
+ pub struct JobTask;
+ 
+ #[async_trait]
+@@ -591,6 +591,9 @@
+     }
+     fn interval(&self, cfg: &crate::NodeConfig) -> Duration {
+         cfg.cron_interval
++    }
++    fn wake_on_commit(&self) -> Option<crate::state::DispatchWake> {
++        Some(crate::state::DispatchWake::Jobs)
+     }
+     async fn tick(&mut self, ctx: &LeaderContext) -> Result<()> {
+         let reader = ctx.state.clone();
+--- a/daemon/src/leader.rs
++++ b/daemon/src/leader.rs
+@@ -12,6 +12,7 @@
+ //! and the task reconsiders the instance on its next pass.
+ 
+ use crate::Result;
++use crate::state::DispatchWake;
+ use crate::types::*;
+ use async_trait::async_trait;
+ use futures_util::StreamExt;
+@@ -20,6 +21,10 @@
+ 
+ /// Entries a task keeps in flight at once (OpenRaft batches them into few log writes).
+ const PROPOSE_CONCURRENCY: usize = 8;
++
++/// Bound the extra work from bursts of status and allocation changes. A task may still
++/// wake on its ordinary timer even while another committed wake is being coalesced.
++const COMMITTED_WAKE_SPACING: Duration = Duration::from_millis(50);
+ 
+ /// Shared by every leader task during one term.
+ #[derive(Clone)]
+@@ -134,6 +139,10 @@
+     fn name(&self) -> &'static str;
+     /// Tick period.
+     fn interval(&self, cfg: &crate::NodeConfig) -> Duration;
++    /// State changes that may justify an early pass between ordinary ticks.
++    fn wake_on_commit(&self) -> Option<DispatchWake> {
++        None
++    }
+     /// Called once when a term starts, before the first tick. Reset in-memory timers here.
+     async fn start_term(&mut self, ctx: &LeaderContext) -> Result<()> {
+         Ok(())
+@@ -263,16 +272,41 @@
+ 
+ async fn run_task(ctx: LeaderContext, mut task: Box<dyn LeaderTask>) {
+     let name = task.name();
++    let mut changes = task
++        .wake_on_commit()
++        .map(|wake| ctx.state.dispatch_changes(wake));
+     if let Err(e) = task.start_term(&ctx).await {
+         tracing::warn!(task = name, term = ctx.term, "start_term failed: {e}");
+     }
+     let period = task.interval(&ctx.cfg).max(Duration::from_millis(10));
+     let mut timer = tokio::time::interval(period);
+     timer.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
++    let mut eligible = tokio::time::Instant::now();
+     loop {
+-        timer.tick().await;
++        if let Some(changes) = &mut changes {
++            tokio::select! {
++                _ = timer.tick() => {}
++                _ = committed_wake(changes, eligible) => {}
++            }
++            // A commit seen here is already durable when the task takes its snapshot. A
++            // later commit remains pending, including one made while the pass is running.
++            changes.borrow_and_update();
++        } else {
++            timer.tick().await;
++        }
+         if let Err(e) = task.tick(&ctx).await {
+             tracing::warn!(task = name, term = ctx.term, "leader task pass failed: {e}");
+         }
+-    }
+-}
++        eligible = tokio::time::Instant::now() + COMMITTED_WAKE_SPACING;
++    }
++}
++
++async fn committed_wake(
++    changes: &mut tokio::sync::watch::Receiver<()>,
++    eligible: tokio::time::Instant,
++) {
++    tokio::time::sleep_until(eligible).await;
++    if changes.changed().await.is_err() {
++        std::future::pending::<()>().await;
++    }
++}
+--- a/daemon/src/reconciler/mod.rs
++++ b/daemon/src/reconciler/mod.rs
+@@ -198,6 +198,9 @@
+     }
+     fn interval(&self, cfg: &crate::NodeConfig) -> Duration {
+         cfg.reconcile_interval
++    }
++    fn wake_on_commit(&self) -> Option<crate::state::DispatchWake> {
++        Some(crate::state::DispatchWake::Reconciliation)
+     }
+     async fn start_term(&mut self, _ctx: &LeaderContext) -> crate::Result<()> {
+         self.drained_reported.clear();
+--- a/daemon/src/scheduler/mod.rs
++++ b/daemon/src/scheduler/mod.rs
+@@ -587,6 +587,9 @@
+     fn interval(&self, cfg: &crate::NodeConfig) -> Duration {
+         cfg.scheduler_interval
+     }
++    fn wake_on_commit(&self) -> Option<crate::state::DispatchWake> {
++        Some(crate::state::DispatchWake::Placement)
++    }
+     async fn start_term(&mut self, ctx: &LeaderContext) -> crate::Result<()> {
+         self.reported.clear();
+         self.resolved.clear();
+--- /dev/null
++++ b/daemon/src/state/dispatch.rs
+@@ -0,0 +1,116 @@
++//! Local wake hints for leader tasks. The state machine and the periodic passes remain
++//! authoritative. A hint carries no state and is safe to coalesce across committed entries.
++
++use crate::types::{Command, JobRunState, Kind, Outcome, Response};
++use tokio::sync::watch;
++
++#[derive(Clone, Copy)]
++pub enum DispatchWake {
++    Placement,
++    Reconciliation,
++    Jobs,
++}
++
++impl DispatchWake {
++    const ALL: [Self; 3] = [Self::Placement, Self::Reconciliation, Self::Jobs];
++}
++
++pub(super) struct DispatchWatches([watch::Sender<()>; DispatchWake::ALL.len()]);
++
++impl Default for DispatchWatches {
++    fn default() -> Self {
++        Self(std::array::from_fn(|_| watch::channel(()).0))
++    }
++}
++
++impl DispatchWatches {
++    pub(super) fn subscribe(&self, wake: DispatchWake) -> watch::Receiver<()> {
++        self.0[wake as usize].subscribe()
++    }
++
++    pub(super) fn notify(&self, changes: DispatchChanges) {
++        for wake in DispatchWake::ALL {
++            if changes.0 & (1 << wake as usize) != 0 {
++                self.0[wake as usize].send_replace(());
++            }
++        }
++    }
++}
++
++#[derive(Default)]
++pub(super) struct DispatchChanges(u8);
++
++impl DispatchChanges {
++    pub(super) const ALL: Self = Self(0b111);
++
++    pub(super) fn include(&mut self, command: &Command, response: &Response) {
++        let Ok(outcome) = response else { return };
++        if matches!(outcome, Outcome::Ignored | Outcome::Replayed { .. }) {
++            return;
++        }
++
++        use DispatchWake::{Jobs, Placement, Reconciliation};
++        let wakes: &[DispatchWake] = match (command, outcome) {
++            (Command::Batch { commands }, Outcome::Batch { results }) => {
++                for (command, response) in commands.iter().zip(results) {
++                    self.include(command, response);
++                }
++                return;
++            }
++            (
++                Command::ApplyBlueprint { .. }
++                | Command::Rollback { .. }
++                | Command::RegisterMachine { .. }
++                | Command::SetMachineState { .. }
++                | Command::RemoveMachine { .. }
++                | Command::DrainCell { .. }
++                | Command::Release {
++                    confirmed: true, ..
++                },
++                _,
++            ) => &DispatchWake::ALL,
++            (
++                Command::ScalePod { .. }
++                | Command::ScalePodBounded { .. }
++                | Command::SetStopped { .. }
++                | Command::Restart { .. }
++                | Command::PutSecret { .. },
++                _,
++            ) => &[Placement, Reconciliation],
++            (
++                Command::PutResource { kind, .. }
++                | Command::DeleteResource { kind, .. }
++                | Command::DeleteResourceIfMatch { kind, .. },
++                _,
++            ) => match kind {
++                Kind::App | Kind::Cell => &DispatchWake::ALL,
++                Kind::Pod | Kind::Registry | Kind::Volume => &[Placement, Reconciliation],
++                Kind::Job | Kind::Cron => &[Jobs],
++                _ => &[],
++            },
++            (Command::RecordStatus { .. }, _) => &[Reconciliation],
++            (
++                Command::RecordJobAttempt {
++                    machine: None,
++                    state: JobRunState::Pending,
++                    ..
++                }
++                | Command::RecordCronOccurrence { skipped: false, .. }
++                | Command::RecordNextCronOccurrence { .. }
++                | Command::RecoverCron { .. },
++                _,
++            ) => &[Jobs],
++            (
++                Command::RecordJobAttempt {
++                    state: JobRunState::Succeeded | JobRunState::Failed | JobRunState::Cancelled,
++                    ..
++                },
++                _,
++            ) => &DispatchWake::ALL,
++            _ => &[],
++        };
++        for wake in wakes {
++            self.0 |= 1 << *wake as usize;
++        }
++    }
++}
+--- a/daemon/src/state/mod.rs
++++ b/daemon/src/state/mod.rs
+@@ -18,6 +18,7 @@
+ pub(crate) mod cell_events;
+ mod cells;
+ mod db;
++mod dispatch;
+ mod jobs;
+ pub(crate) mod lifecycle;
+ mod machines;
+@@ -30,6 +31,8 @@
+ 
+ pub use blueprint::{PlanChange, plan_blueprint};
+ pub use capacity::{CapacityCommand, CapacityRequestRow};
++pub use dispatch::DispatchWake;
++use dispatch::{DispatchChanges, DispatchWatches};
+ pub(crate) use read::CellView;
+ pub use read::DeadLetterRow;
+ 
+@@ -122,6 +125,7 @@
+ pub struct StateStore {
+     pub(crate) conn: Arc<Mutex<rusqlite::Connection>>,
+     applied: Arc<watch::Sender<LogIndex>>,
++    dispatch: Arc<DispatchWatches>,
+     /// A second connection for readers, so WAL readers never wait on the writer.
+     read_conn: Arc<Mutex<rusqlite::Connection>>,
+     /// Peer membership checks must not queue behind building member views or snapshots.
+@@ -164,6 +168,7 @@
+         Ok(StateStore {
+             conn: Arc::new(Mutex::new(conn)),
+             applied: Arc::new(tx),
++            dispatch: Arc::new(DispatchWatches::default()),
+             read_conn: Arc::new(Mutex::new(read_conn)),
+             membership_conn: Arc::new(Mutex::new(membership_conn)),
+             webhook_protocol: Arc::new(AtomicBool::new(webhook_protocol)),
+@@ -205,11 +210,15 @@
+     ) -> Result<Vec<Response>> {
+         let mut out = Vec::with_capacity(entries.len());
+         let mut result = Ok(());
++        let mut changes = DispatchChanges::default();
+         {
+             let mut conn = lock(&self.conn)?;
+             for (idx, term, membership_idx, entry) in entries {
+                 match apply_one(&mut conn, idx, term, membership_idx, Some(entry), &[]) {
+                     Ok(r) => {
++                        if let Some(response) = &r {
++                            changes.include(&entry.command, response);
++                        }
+                         if !self.scoped_roles_active()
+                             && matches!(
+                                 &entry.command,
+@@ -233,6 +242,7 @@
+             }
+         }
+         self.publish()?;
++        self.dispatch.notify(changes);
+         result.map(|_| out)
+     }
+ 
+@@ -250,6 +260,11 @@
+             apply_one(&mut conn, log_idx, 0, None, entry, meta)?
+         };
+         self.publish()?;
++        if let (Some(entry), Some(response)) = (entry, &r) {
++            let mut changes = DispatchChanges::default();
++            changes.include(&entry.command, response);
++            self.dispatch.notify(changes);
++        }
+         Ok(r)
+     }
+ 
+@@ -404,7 +419,9 @@
+             self.scoped_roles
+                 .store(db::scoped_roles_active(&conn)?, Ordering::Release);
+         }
+-        self.publish()
++        self.publish()?;
++        self.dispatch.notify(DispatchChanges::ALL);
++        Ok(())
+     }
+ 
+     pub fn reader(&self) -> StateReader {
+@@ -412,6 +429,7 @@
+             conn: self.read_conn.clone(),
+             membership_conn: self.membership_conn.clone(),
+             applied: self.applied.subscribe(),
++            dispatch: self.dispatch.clone(),
+         }
+     }
+ }
+@@ -606,6 +624,7 @@
+     pub(crate) conn: Arc<Mutex<rusqlite::Connection>>,
+     membership_conn: Arc<Mutex<rusqlite::Connection>>,
+     applied: watch::Receiver<LogIndex>,
++    dispatch: Arc<DispatchWatches>,
+ }
+ 
+ /// One keyset page of inputs for the leader's ordered cron sweep.
+@@ -696,6 +715,10 @@
+     /// Fires after every applied batch; long-polls (view, event watch) wait on it.
+     pub fn changes(&self) -> watch::Receiver<LogIndex> {
+         self.applied.clone()
++    }
++
++    pub(crate) fn dispatch_changes(&self, wake: DispatchWake) -> watch::Receiver<()> {
++        self.dispatch.subscribe(wake)
+     }
+ }
+ 

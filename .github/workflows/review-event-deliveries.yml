@@ -1,0 +1,185 @@
+name: event delivery review
+
+on:
+  workflow_call:
+    inputs:
+      status_only:
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  event-scenarios:
+    if: ${{ ! inputs.status_only }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [candidate, no-history, append-event, omit-app-degraded]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install pinned Rust
+        run: |
+          channel=$(sed -n 's/^channel *= *"\(.*\)"/\1/p' rust-toolchain.toml)
+          rustup toolchain install "$channel" --profile minimal --component rustfmt
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: daemon
+      - name: Record revision
+        run: |
+          mkdir -p "$RUNNER_TEMP/event-review"
+          git rev-parse HEAD | tee "$RUNNER_TEMP/event-review/revision.txt"
+      - name: Check formatting and daemon lifecycle
+        if: matrix.mode == 'candidate'
+        working-directory: daemon
+        run: |
+          set -o pipefail
+          format_paths=(src/lib.rs src/webhooks/mod.rs src/cli/mod.rs tests/lifecycle_event_scope.rs tests/webhook_test_send.rs)
+          rustfmt --edition 2024 --config skip_children=true --check "${format_paths[@]}"
+          cargo test --locked --features integration-faults --test lifecycle_event_scope -- --nocapture --test-threads=1 2>&1 | tee "$RUNNER_TEMP/event-review/daemon.log"
+      - name: One-shot webhook acceptance
+        if: (success() || failure()) && matrix.mode == 'candidate'
+        working-directory: daemon
+        run: |
+          set -o pipefail
+          cargo test --locked --features integration-faults --test webhook_test_send -- --ignored --exact cor112_one_test_delivery --nocapture 2>&1 | tee "$RUNNER_TEMP/event-review/webhook.log"
+      - name: Committed app and blueprint acceptance
+        if: (success() || failure()) && matrix.mode == 'candidate'
+        working-directory: daemon
+        run: |
+          set -o pipefail
+          cargo test --locked --features integration-faults --test app_lifecycle_edges -- --nocapture 2>&1 | tee "$RUNNER_TEMP/event-review/app.log"
+      - name: Negative control for the same webhook acceptance
+        if: matrix.mode == 'no-history' || matrix.mode == 'append-event'
+        env:
+          MODE: ${{ matrix.mode }}
+          NCA_COR112_NEGATIVE: '1'
+        run: |
+          set -o pipefail
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          path = Path("daemon/src/api/admin.rs")
+          text = path.read_text()
+          admission = '    let attempt = crate::webhooks::admit_test(&ctx.local, &w.name, r.daemon_scope)?;\n'
+          finish = '    crate::webhooks::finish_test(&ctx.local, attempt, &status)?;\n'
+          assert text.count(admission) == text.count(finish) == 1
+          if os.environ["MODE"] == "no-history":
+              text = text.replace(admission, "").replace(finish, "")
+          else:
+              text = text.replace(admission, '''
+              let v = voter(&ctx)?;
+              v.cluster.events.append(&event.event_type, event.data.clone()).await?;
+          ''' + admission)
+          path.write_text(text)
+          PY
+          status=0
+          cargo test --manifest-path daemon/Cargo.toml --locked --features integration-faults --test webhook_test_send -- --ignored --exact cor112_one_test_delivery --nocapture 2>&1 | tee "$RUNNER_TEMP/event-review/webhook.log" || status=$?
+          test "$status" -eq 101
+          if [ "$MODE" = no-history ]; then
+            grep -F 'test send missing its history row' "$RUNNER_TEMP/event-review/webhook.log"
+          else
+            grep -F 'test send changed event log watermark' "$RUNNER_TEMP/event-review/webhook.log"
+          fi
+      - name: Negative control with no committed app degraded event
+        if: matrix.mode == 'omit-app-degraded'
+        working-directory: daemon
+        run: |
+          set -o pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          path = Path("src/state/lifecycle.rs")
+          text = path.read_text()
+          observed = '("pending", Some(event_type::APP_DEGRADED))'
+          assert text.count(observed) == 1
+          path.write_text(text.replace(observed, '("pending", None)'))
+          PY
+          status=0
+          cargo test --locked --features integration-faults --test app_lifecycle_edges -- --nocapture 2>&1 | tee "$RUNNER_TEMP/event-review/app.log" || status=$?
+          test "$status" -eq 101
+          test "$(grep -Fc 'committed app and blueprint edges differ' "$RUNNER_TEMP/event-review/app.log")" -eq 20
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: event-review-${{ matrix.mode }}
+          path: ${{ runner.temp }}/event-review/
+          if-no-files-found: warn
+
+  test-send-response-head:
+    if: inputs.status_only
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [fixed, body-dependent]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install pinned Rust
+        run: |
+          channel=$(sed -n 's/^channel *= *"\(.*\)"/\1/p' rust-toolchain.toml)
+          rustup toolchain install "$channel" --profile minimal
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: daemon
+      - name: Verify the status and connection outcomes
+        if: matrix.variant == 'fixed'
+        working-directory: daemon
+        run: |
+          set -o pipefail
+          cargo test --locked --features integration-faults --test webhook_test_send \
+            -- --include-ignored --test-threads=1 --nocapture 2>&1 | tee "$RUNNER_TEMP/webhook-head.log"
+      - name: Confirm the old one-shot sender loses an observed status
+        if: matrix.variant == 'body-dependent'
+        run: |
+          set -o pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          file = Path("daemon/src/api/admin.rs")
+          text = file.read_text()
+          call = 'crate::webhooks::deliver_test(&w.url, secret.as_deref(), &event, ctx.cfg.webhook_timeout)'
+          assert text.count(call) == 1
+          file.write_text(text.replace(call, 'crate::webhooks::deliver(&w.url, secret.as_deref(), &[event], ctx.cfg.webhook_timeout)'))
+          PY
+          status=0
+          cargo test --manifest-path daemon/Cargo.toml --locked --features integration-faults \
+            --test webhook_test_send cor112_final_response_head_is_the_test_result \
+            -- --exact --nocapture 2>&1 | tee "$RUNNER_TEMP/webhook-head.log" || status=$?
+          test "$status" -eq 101
+          grep -F 'COR-112 lost final status after response-body failure for truncated-success' \
+            "$RUNNER_TEMP/webhook-head.log"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: webhook-response-head-${{ matrix.variant }}
+          path: ${{ runner.temp }}/webhook-head.log
+          if-no-files-found: warn
+
+  live-event-deliveries:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install pinned Rust
+        run: |
+          channel=$(sed -n 's/^channel *= *"\(.*\)"/\1/p' rust-toolchain.toml)
+          rustup toolchain install "$channel" --profile minimal
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: daemon
+      - name: Build and verify live CLI operations
+        run: |
+          set -o pipefail
+          sudo modprobe -a vxlan br_netfilter
+          cargo build --manifest-path daemon/Cargo.toml --release --locked
+          export NCA_BIN="$GITHUB_WORKSPACE/daemon/target/release/nca"
+          bash scripts/live/event_deliveries.sh 2>&1 | tee "$RUNNER_TEMP/live-event-deliveries.log"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: live-event-deliveries
+          path: ${{ runner.temp }}/live-event-deliveries.log
+          if-no-files-found: warn

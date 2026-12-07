@@ -1,0 +1,14 @@
+start=2026-12-07T11:20:13Z
+cap_seconds=120
+56871893458167001170104c303dd38b2813d93567fbfd164f1328e13143a214  /home/dev/.cache/nabedra-pr1-target/release/deps/cron_failure_replay-ec66a9f4b68a3947
+
+running 1 test
+50 seeds x 3 policies x 60 occurrences; 1908 unrecorded ticks crossed during gaps; worst observed lag 13750 ms (limit 20000 ms)
+test ft031_fifty_seed_short_elections_with_clock_drift ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out; finished in 18.14s
+
+real 18.14
+user 13.34
+sys 4.79
+exit=0

@@ -15,7 +15,7 @@ use crate::types::*;
 use crate::{Error, ErrorCode, Result};
 use async_trait::async_trait;
 use std::net::SocketAddr;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -200,22 +200,47 @@ fn hostname() -> String {
         .unwrap_or_else(|| "unknown".to_string())
 }
 
+fn filesystem_size(path: &Path) -> std::io::Result<u64> {
+    use std::os::unix::ffi::OsStrExt;
+    let c_path = std::ffi::CString::new(path.as_os_str().as_bytes())?;
+    let mut buffer = std::mem::MaybeUninit::<libc::statvfs>::uninit();
+    // SAFETY: the path is NUL-terminated and the buffer has space for one statvfs.
+    if unsafe { libc::statvfs(c_path.as_ptr(), buffer.as_mut_ptr()) } != 0 {
+        return Err(std::io::Error::last_os_error());
+    }
+    // SAFETY: statvfs succeeded and initialized the buffer.
+    let stat = unsafe { buffer.assume_init() };
+    let size = u128::from(stat.f_blocks) * u128::from(stat.f_frsize);
+    Ok(u64::try_from(size).unwrap_or(u64::MAX))
+}
+
 /// What this machine says about itself at enrolment.
 pub fn machine_info(cfg: &crate::NodeConfig, advertise: SocketAddr) -> MachineInfo {
     let cpus = std::thread::available_parallelism()
         .map(|n| n.get() as u64)
         .unwrap_or(1);
+    let disk_bytes = filesystem_size(&cfg.data_dir).unwrap_or_else(|error| {
+        tracing::warn!(path = %cfg.data_dir.display(), %error, "could not measure machine disk capacity");
+        0
+    });
     let capacity = Quantity {
         cpu_milli: cpus * 1000,
         memory_bytes: read_meminfo_total(),
-        disk_bytes: 0,
+        disk_bytes,
         gpu: 0,
     };
-    // The daemon's own reservation: 100 millicores and 256 MiB.
+    // Reserve 100 millicores, 256 MiB of memory and one tenth of the data filesystem.
     let allocatable = Quantity {
         cpu_milli: capacity.cpu_milli.saturating_sub(100),
         memory_bytes: capacity.memory_bytes.saturating_sub(256 << 20),
+        disk_bytes: capacity.disk_bytes - capacity.disk_bytes.div_ceil(10),
         ..capacity
+    };
+    #[cfg(feature = "integration-faults")]
+    let allocatable = if std::env::var_os("NCA_FIXTURE_NO_MACHINE_RESERVE").is_some() {
+        capacity
+    } else {
+        allocatable
     };
     let mut labels = cfg.labels.clone();
     if cfg.ingress {
@@ -281,14 +306,7 @@ pub async fn init(node: &crate::Node, opts: InitOptions) -> Result<InitResult> {
         Arc::new(c)
     };
     std::fs::create_dir_all(&cfg.data_dir)?;
-    // A machine that is not enrolled holds no cluster data: start from clean databases
-    // (a crashed earlier init leaves a half-built group behind).
-    for p in [cfg.raft_db(), cfg.state_db()] {
-        remove_db(&p);
-    }
-    let _ = std::fs::remove_file(cfg.data_dir.join("snapshot.db"));
-
-    let (keys, cluster_id, settings, predicted) = match &opts.restore {
+    let (keys, cluster_id, settings, predicted, staged_restore) = match &opts.restore {
         None => {
             let keys = ClusterKeys {
                 ca: Ca::generate(&opts.name)?,
@@ -302,11 +320,21 @@ pub async fn init(node: &crate::Node, opts: InitOptions) -> Result<InitResult> {
                 pod_cidr: opts.pod_cidr,
                 machine_prefix: opts.machine_prefix,
             };
-            (keys, id, Some(settings), MachineId(1))
+            (keys, id, Some(settings), MachineId(1), None)
         }
         Some(file) => {
-            let r = restore_into(file, &cfg.state_db())?;
-            (r.keys, r.cluster_id, None, MachineId(r.max_machine + 1))
+            let (stage, restored) = prepare_restore(file, &cfg.data_dir)?;
+            let machine = restored
+                .max_machine
+                .checked_add(1)
+                .ok_or_else(|| Error::invalid("backup exhausted machine IDs"))?;
+            (
+                restored.keys,
+                restored.cluster_id,
+                None,
+                MachineId(machine),
+                Some(stage),
+            )
         }
     };
     let cert = keys.ca.issue(predicted, &[opts.advertise.ip()])?;
@@ -318,7 +346,32 @@ pub async fn init(node: &crate::Node, opts: InitOptions) -> Result<InitResult> {
         keys,
     };
     let tls = auth::PeerTls::new(&identity)?;
-    let store = crate::state::StateStore::open(&cfg.state_db())?;
+    // An unenrolled machine can have files from an earlier interrupted init.
+    let raft_db = cfg.raft_db();
+    let state_db = cfg.state_db();
+    if let Some(stage) = staged_restore {
+        // The backup and identity are ready. Replace the main state file in one
+        // rename before clearing the previous database's sidecars. No state
+        // handle is opened on an unenrolled machine until this cleanup succeeds.
+        std::fs::rename(&stage.0, &state_db)?;
+        for path in db_sidecars(&state_db)
+            .chain(db_sidecars(&raft_db))
+            .chain(std::iter::once(raft_db.clone()))
+            .chain(std::iter::once(cfg.data_dir.join("snapshot.db")))
+        {
+            if let Err(error) = std::fs::remove_file(&path)
+                && error.kind() != std::io::ErrorKind::NotFound
+            {
+                return Err(Error::internal(format!("{}: {error}", path.display())));
+            }
+        }
+        std::fs::File::open(&cfg.data_dir)?.sync_all()?;
+    } else {
+        remove_db(&raft_db);
+        remove_db(&state_db);
+        let _ = std::fs::remove_file(cfg.data_dir.join("snapshot.db"));
+    }
+    let store = crate::state::StateStore::open(&state_db)?;
     let raft = crate::raft::RaftHandle::start(cfg.clone(), predicted, tls, store, true).await?;
     let result = async {
         raft.wait_leader(cfg.election_timeout_max * 5)
@@ -349,6 +402,7 @@ pub async fn init(node: &crate::Node, opts: InitOptions) -> Result<InitResult> {
                 )
                 .await?;
             }
+            commit(&raft, Command::ActivateCellTransitions { membership_idx }).await?;
         } else if settings.is_some() {
             return Err(Error::unavailable("new Raft group has no membership index"));
         }
@@ -363,6 +417,7 @@ pub async fn init(node: &crate::Node, opts: InitOptions) -> Result<InitResult> {
                 role: "join".to_string(),
                 expires_at: Some(at + 10 * 60_000),
                 uses_left: Some(1),
+                scoped_role: None,
             },
         )
         .await?;
@@ -409,6 +464,7 @@ pub async fn init(node: &crate::Node, opts: InitOptions) -> Result<InitResult> {
                 role: "admin".to_string(),
                 expires_at: None,
                 uses_left: None,
+                scoped_role: None,
             },
         )
         .await?;
@@ -429,12 +485,18 @@ pub async fn init(node: &crate::Node, opts: InitOptions) -> Result<InitResult> {
     })
 }
 
-fn remove_db(p: &std::path::Path) {
-    let _ = std::fs::remove_file(p);
-    for suffix in ["-wal", "-shm"] {
-        let mut s = p.as_os_str().to_owned();
-        s.push(suffix);
-        let _ = std::fs::remove_file(PathBuf::from(s));
+fn db_sidecars(path: &Path) -> impl Iterator<Item = PathBuf> + '_ {
+    ["-wal", "-shm", "-journal"].into_iter().map(move |suffix| {
+        let mut sidecar = path.as_os_str().to_owned();
+        sidecar.push(suffix);
+        PathBuf::from(sidecar)
+    })
+}
+
+fn remove_db(path: &Path) {
+    let _ = std::fs::remove_file(path);
+    for sidecar in db_sidecars(path) {
+        let _ = std::fs::remove_file(sidecar);
     }
 }
 
@@ -990,15 +1052,51 @@ struct Restored {
     max_machine: u64,
 }
 
-/// Copies a backup to `state_db`, takes the keys out of it and resets the log positions it
-/// carries (a fresh Raft group starts at index 1, so `applied` and every `changed_at`
-/// restart from 0).
-fn restore_into(file: &std::path::Path, state_db: &std::path::Path) -> Result<Restored> {
+struct StagedRestore(PathBuf);
+
+impl Drop for StagedRestore {
+    fn drop(&mut self) {
+        remove_db(&self.0);
+    }
+}
+
+/// Validate and prepare a private copy on the destination filesystem. The live
+/// database is published only after the copy and restored identity are ready.
+fn prepare_restore(file: &Path, data_dir: &Path) -> Result<(StagedRestore, Restored)> {
     if !file.is_file() {
         return Err(Error::not_found("backup file not found"));
     }
-    std::fs::copy(file, state_db)?;
-    let c = rusqlite::Connection::open(state_db)?;
+    let mut source = std::fs::File::open(file)?;
+    let path = data_dir.join(format!(".restore-{}.db", uuid::Uuid::new_v4()));
+    let mut options = std::fs::OpenOptions::new();
+    options.write(true).create_new(true);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt;
+        options.mode(0o600);
+    }
+    let mut copy = options.open(&path)?;
+    let stage = StagedRestore(path);
+    std::io::copy(&mut source, &mut copy)?;
+    drop(copy);
+
+    let restored = reset_restored_state(&stage.0)?;
+    std::fs::File::open(&stage.0)?.sync_all()?;
+    Ok((stage, restored))
+}
+
+/// Remove backup-only keys and reset log positions for a new Raft group.
+fn reset_restored_state(path: &Path) -> Result<Restored> {
+    let c = rusqlite::Connection::open(path)?;
+    let check = c.query_row("PRAGMA quick_check", [], |row| row.get::<_, String>(0));
+    if !matches!(check.as_deref(), Ok("ok")) {
+        return Err(Error::invalid("backup is not a complete SQLite database"));
+    }
+    // Keep all staged changes in the main file before it is moved into place.
+    let journal_mode: String = c.query_row("PRAGMA journal_mode = DELETE", [], |row| row.get(0))?;
+    if !journal_mode.eq_ignore_ascii_case("delete") {
+        return Err(Error::invalid("backup journal mode could not be reset"));
+    }
     let get = |k: &str| -> Result<Vec<u8>> {
         c.query_row(
             &format!("SELECT value FROM {BACKUP_KEYS_TABLE} WHERE key = ?1"),
@@ -1039,6 +1137,12 @@ fn restore_into(file: &std::path::Path, state_db: &std::path::Path) -> Result<Re
          UPDATE allocation SET changed_at = 0;"
     ))?;
     crate::state::webhook::reset_for_new_group(&c)?;
+    let pagination_epoch = (uuid::Uuid::new_v4().as_u128() % i64::MAX as u128) as i64 + 1;
+    c.execute(
+        "INSERT INTO state_meta (key, value) VALUES ('admin_pagination_epoch', ?1)
+         ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+        [pagination_epoch],
+    )?;
     Ok(Restored {
         keys,
         cluster_id,

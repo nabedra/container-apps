@@ -1,0 +1,12 @@
+start=2026-12-07T11:26:03Z
+cap_seconds=50
+{
+  "bytes": 397312,
+  "file": "/tmp/fup-existing.nca"
+}
+{"error":{"code":"conflict","message":"this daemon is already initialised (request req_9e9017b6c7a54106b98f9ccbfd4802a8)"}}
+restore_exit=1 before={"id":"b8466f9e-dbf1-419b-90b2-eed677bf115a","leader":"0000000000000001","voters":["0000000000000001"],"machines":1,"revision":2} after={"id":"b8466f9e-dbf1-419b-90b2-eed677bf115a","leader":"0000000000000001","voters":["0000000000000001"],"machines":1,"revision":2}
+real 0.32
+user 0.03
+sys 0.07
+exit=0

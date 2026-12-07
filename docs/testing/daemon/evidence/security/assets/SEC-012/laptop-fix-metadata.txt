@@ -1,0 +1,13 @@
+start=2026-12-07T09:23:58Z fixture=nca-dec07-con005fix expected_sha256=166c562204a0ac58ac1a49bd73db75b6bb778da67bfdc8c38245952b2d68b8b4
+m1 executable_sha256=166c562204a0ac58ac1a49bd73db75b6bb778da67bfdc8c38245952b2d68b8b4
+m2 executable_sha256=166c562204a0ac58ac1a49bd73db75b6bb778da67bfdc8c38245952b2d68b8b4
+m3 executable_sha256=166c562204a0ac58ac1a49bd73db75b6bb778da67bfdc8c38245952b2d68b8b4
+m1 op=job allocation=limitmeta-394588/probe-job.80d3fbee-beca-4ae3-8cf1-b52930f4df14/1 HostConfig.PidsLimit=4096 pids.max=4096
+m1 op=instance allocation=limitmeta-394588/probe/2 HostConfig.PidsLimit=4096 pids.max=4096
+m2 op=instance allocation=limitmeta-394588/probe/0 HostConfig.PidsLimit=4096 pids.max=4096
+m3 op=instance allocation=limitmeta-394588/probe/1 HostConfig.PidsLimit=4096 pids.max=4096
+m1 caddy control HostConfig.PidsLimit=null
+2026-12-07T09:24:40Z
+real 42.05
+user 1.90
+sys 3.59

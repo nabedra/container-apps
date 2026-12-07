@@ -1,0 +1,21 @@
+start=2026-12-07T08:35:48Z cap_s=360 test=idm004_job_and_manual_cron_replay_return_the_committed_run
+8aa7fce1f1d73f6035000041bc44a5b9a249a6c6be837cb552fb441f8b5fd6c1  /home/dev/.cache/nabedra-pr1-target/debug/deps/review_write_replay-ed91e197d0edaf1a
+
+running 1 test
+test idm004_job_and_manual_cron_replay_return_the_committed_run ... 2026-12-07T08:35:55.337979Z  WARN openraft::core::raft_core: while requesting vote, error: Unreachable node: raft vote: unavailable: connecting to 127.53.2.1:40321: tls handshake eof, target: 1
+2026-12-07T08:35:55.352008Z  WARN openraft::replication: ReplicationCore recv RPCError: Unreachable node: raft append: unavailable: connecting to 127.53.2.1:40321: Connection reset by peer (os error 104), when:(stream-replication); sending error to RaftCore
+2026-12-07T08:35:55.352069Z  WARN openraft::engine::handler::replication_handler: update progress error: Unreachable node: raft append: unavailable: connecting to 127.53.2.1:40321: Connection reset by peer (os error 104)
+2026-12-07T08:35:55.352149Z  WARN nabedra_container_apps::leader: leader task pass failed: unavailable: not the leader task="housekeeping" term=3
+2026-12-07T08:35:55.352406Z  WARN nabedra_container_apps::leader: leader task pass failed: unavailable: not the leader task="webhook-delivery" term=3
+2026-12-07T08:35:55.361466Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=2, target=1) failed to send a heartbeat: Ok(Err(Unreachable(Unreachable { source: BoxedErrorSource { inner: raft append: unavailable: connecting to 127.53.2.1:40321: Connection reset by peer (os error 104) } })))
+2026-12-07T08:35:55.411856Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=2, target=3) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-07T08:35:55.469191Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=2, target=1) failed to send a heartbeat: Err(Elapsed(()))
+IDM-004 two retained IDs, two terminal runs and two starts through failover
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 6.74s
+
+real 6.76
+user 0.84
+sys 0.56
+end=2026-12-07T08:35:55Z exit=0

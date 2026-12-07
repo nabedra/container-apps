@@ -1,0 +1,95 @@
+{
+  "id": "PERF-020",
+  "scenario": "five cached one-shot jobs",
+  "oracle": "Five distinct run IDs have one exit-zero runtime attempt and no pulls",
+  "elapsed_s": 26.435827612003777,
+  "outcome": "partial_pass",
+  "detail": "Five real commit-to-Docker cached jobs had distinct run IDs, exactly one successful attempt and zero pulls. The 200-sample and matched comparator windows remain open.",
+  "trace": [
+    {
+      "at": "2026-12-07T10:58:58.288+00:00",
+      "preconditions": {
+        "job": "one-shot",
+        "image": "172.31.234.29:5000/busybox@sha256:b7f3d86d6e84fc17718c48bcde1450807faa2d56704205c697b4bd5df7b9e29f",
+        "clock": "clock_gettime(CLOCK_REALTIME)"
+      }
+    },
+    {
+      "at": "2026-12-07T10:59:06.290+00:00",
+      "runs": [
+        [
+          "998b2cc8-7913-40e0-98cd-bd45c6c82605",
+          1796641138427882722,
+          [
+            "5486dc0910798a1bb82c28da94a957615c219ebfeea6e09e55220cea3d0e3fcd",
+            "m1",
+            "one-shot",
+            1,
+            1796641139594073621
+          ],
+          1.166190899
+        ],
+        [
+          "ef98ab47-24fe-4abe-ba11-b8103495c5fb",
+          1796641139544599477,
+          [
+            "34c63e1f111218a949aedc7b0d6278b6f2a89f9a60f879adf1bf029f0e466def",
+            "m1",
+            "one-shot",
+            1,
+            1796641140854789282
+          ],
+          1.310189805
+        ],
+        [
+          "051df5f1-9792-4fb3-b4ff-d1c6ec2fa1d3",
+          1796641140741889496,
+          [
+            "7194e9db75d6f894effc26d10e01136d9546bb2319a1da27b754224edda7d1be",
+            "m1",
+            "one-shot",
+            1,
+            1796641142881093047
+          ],
+          2.139203551
+        ],
+        [
+          "74f7308e-37db-4d8c-96a1-b01952c894fc",
+          1796641142108428132,
+          [
+            "4334bcb6c2d521222bd6e11c3aad47cf9797cd51d3e1a0f25ef5f02bf15589e3",
+            "m1",
+            "one-shot",
+            1,
+            1796641144308902901
+          ],
+          2.200474769
+        ],
+        [
+          "a797e1cc-0a28-4f53-950d-7a65e1ed7b21",
+          1796641143529477267,
+          [
+            "d7ec8efefe1d672eb2850c3a7059fce5fcce418bb9735ca723eb3bc42c1dac9a",
+            "m1",
+            "one-shot",
+            1,
+            1796641145712678904
+          ],
+          2.183201637
+        ]
+      ],
+      "pulls": []
+    },
+    {
+      "at": "2026-12-07T10:59:22.935+00:00",
+      "cleanup_app": "perf-batch",
+      "runtime_residual_before_manual_cleanup": {
+        "perf-batch/one-shot.a797e1cc-0a28-4f53-950d-7a65e1ed7b21/1": [
+          "m1",
+          "d7ec8efefe1d"
+        ]
+      },
+      "native_cleanup_wait_s": 15
+    }
+  ]
+}

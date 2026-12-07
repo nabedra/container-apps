@@ -1,0 +1,19 @@
+FROM debian:trixie-slim
+
+RUN apt-get update \
+ && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+      iperf3=3.18-2+deb13u2 dnsperf=2.14.0-5 bind9-dnsutils iproute2 ethtool nginx-light \
+      python3 ca-certificates curl \
+ && rm -rf /var/lib/apt/lists/* \
+ && curl -fsSL --retry 3 https://github.com/hatoo/oha/releases/download/v1.9.0/oha-linux-amd64 -o /usr/local/bin/oha \
+ && echo '32bc7d13cf5df9b71f4059039c44d091195a564cbb324d1c1aa1634e724c2869  /usr/local/bin/oha' | sha256sum -c - \
+ && chmod 0755 /usr/local/bin/oha \
+ && mkdir -p /fixture \
+ && head -c 1024 /dev/zero | tr '\000' x > /fixture/body
+
+COPY perf_pingpong.py /fixture/pingpong.py
+COPY perf_cpu_step.py /fixture/cpu-step.py
+COPY perf_route_roll.py /fixture/route-roll.py
+ARG FIXTURE_FLAVOR=1
+RUN printf "%s\n" "$FIXTURE_FLAVOR" >/fixture/flavor
+LABEL org.nabedra.perf.flavor=$FIXTURE_FLAVOR

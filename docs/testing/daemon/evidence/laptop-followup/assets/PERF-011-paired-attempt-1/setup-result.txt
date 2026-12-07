@@ -1,0 +1,1 @@
+Docker rejected the scratch bridge subnet because an existing bridge owns the address range.

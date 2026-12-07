@@ -1,0 +1,90 @@
+name: review worker start receipts
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  receipts:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [candidate, no-start, attempt-failure, create-host-base]
+    env:
+      MODE: ${{ matrix.mode }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install pinned Rust
+        run: |
+          channel=$(sed -n 's/^channel *= *"\(.*\)"/\1/p' rust-toolchain.toml)
+          rustup toolchain install "$channel" --profile minimal --component rustfmt
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: daemon
+      - name: Record revision and prepare the matched control
+        run: |
+          mkdir -p "$RUNNER_TEMP/receipt-review"
+          git rev-parse HEAD | tee "$RUNNER_TEMP/receipt-review/revision.txt"
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          mutations = {
+              "no-start": (
+                  "state/worker_receipts.rs",
+                  "        event_type::POD_STARTED,",
+                  "        \"fixture.omitted_start\",",
+              ),
+              "attempt-failure": (
+                  "state/jobs.rs",
+                  "        if done || !super::worker_receipts::active(ctx.c)? {",
+                  "        if true {",
+              ),
+              "create-host-base": (
+                  "machine/volumes.rs",
+                  "                if !base.is_dir() {",
+                  "                std::fs::create_dir_all(base)?;\n                if !base.is_dir() {",
+              ),
+          }
+          mode = os.environ["MODE"]
+          if mode in mutations:
+              file, old, new = mutations[mode]
+              p = Path("daemon/src") / file
+              text = p.read_text()
+              assert text.count(old) == 1
+              p.write_text(text.replace(old, new))
+          PY
+      - name: Verify the same scenarios
+        working-directory: daemon
+        run: |
+          set -o pipefail
+          out="$RUNNER_TEMP/receipt-review/runtime.log"
+          fixture=(cargo test --locked --features integration-faults --test worker_start_receipts -- --nocapture)
+          hostpath=(cargo test --locked --lib machine::volumes::tests::hostpath_requires_an_existing_operator_directory -- --exact --nocapture)
+          if [ "$MODE" = candidate ]; then
+            rustfmt --edition 2024 --config skip_children=true --check src/state/worker_receipts.rs src/machine/status.rs src/machine/volumes.rs tests/worker_start_receipts.rs
+            "${fixture[@]}" 2>&1 | tee "$out"
+            "${hostpath[@]}" 2>&1 | tee "$RUNNER_TEMP/receipt-review/hostpath.log"
+            exit
+          fi
+          status=0
+          if [ "$MODE" = create-host-base ]; then
+            "${hostpath[@]}" 2>&1 | tee "$out" || status=$?
+          else
+            "${fixture[@]}" 2>&1 | tee "$out" || status=$?
+          fi
+          test "$status" -eq 101
+          case "$MODE" in
+            no-start) grep -F 'pod.started does not follow actual start before Ready' "$out" ;;
+            attempt-failure) grep -F 'job terminal event was emitted before the run ended' "$out" ;;
+            create-host-base) grep -F 'missing hostpath was silently created' "$out" ;;
+          esac
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: worker-receipt-${{ matrix.mode }}
+          path: ${{ runner.temp }}/receipt-review/
+          if-no-files-found: warn

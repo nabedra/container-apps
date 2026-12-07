@@ -1,0 +1,39 @@
+{
+  "id": "PERF-016",
+  "scenario": "cross-machine overlay HTTP continuity",
+  "oracle": "Every request returns the expected body through the remote pod IP",
+  "elapsed_s": 40.127697817995795,
+  "outcome": "partial_pass",
+  "detail": "Five ordinary HTTP requests crossed the overlay between pods on distinct VMs. Transport timing, packet counts and paired host/Swarm arms remain open.",
+  "trace": [
+    {
+      "at": "2026-12-07T10:57:44.128+00:00",
+      "preconditions": {
+        "sender": "0000000000000001",
+        "other": "0000000000000002",
+        "target_ips": [
+          "100.64.1.2",
+          "100.64.2.2",
+          "100.64.0.3"
+        ]
+      }
+    },
+    {
+      "at": "2026-12-07T10:57:58.705+00:00",
+      "responses": 5,
+      "bytes": 895,
+      "cross_machine": true
+    },
+    {
+      "at": "2026-12-07T10:58:15.539+00:00",
+      "cleanup_app": "fu-net-tcp",
+      "runtime_residual_before_manual_cleanup": {
+        "fu-net-tcp/sender/0": [
+          "m1",
+          "6a7eed37484c"
+        ]
+      },
+      "native_cleanup_wait_s": 15
+    }
+  ]
+}

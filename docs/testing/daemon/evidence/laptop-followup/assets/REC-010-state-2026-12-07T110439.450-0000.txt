@@ -1,0 +1,8 @@
+started=2026-12-07T11:04:39.450+00:00
+source=f510c3d5a2e4df1d01f15fb0187b384de0ebb18e
+binary_sha256=99c25738bc9cae56f454194269edfa76d404aa2d15b436e64bd38f9b1c92f843
+rubric=REC-010
+never_joined=0000000000000004 gone=true returned_install_refused=true reused_block=10.88.3.0/24 new_machine=0000000000000005
+
+real_s=0.092628
+exit=0

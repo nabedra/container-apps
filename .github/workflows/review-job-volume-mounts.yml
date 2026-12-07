@@ -1,0 +1,77 @@
+name: job mount observation review
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  job-mounts:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [fixed, ignore-mounts, accept-wrong-version]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install pinned Rust
+        run: |
+          channel=$(sed -n 's/^channel *= *"\(.*\)"/\1/p' rust-toolchain.toml)
+          rustup toolchain install "$channel" --profile minimal --component rustfmt
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: daemon
+      - name: Apply the matched control
+        if: matrix.variant != 'fixed'
+        env:
+          VARIANT: ${{ matrix.variant }}
+        run: |
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          if os.environ["VARIANT"] == "ignore-mounts":
+              file, original, replacement = (
+                  "daemon/src/machine/volume_observer.rs",
+                  "    let record = &alloc.record;\n",
+                  "    if alloc.job.is_some() { return BTreeMap::new(); }\n    let record = &alloc.record;\n",
+              )
+          else:
+              file, original, replacement = (
+                  "daemon/src/state/job_mounts.rs", "grant == binding", "grant.volume == binding.volume"
+              )
+          p = Path(file)
+          text = p.read_text()
+          assert text.count(original) == 1
+          p.write_text(text.replace(original, replacement))
+          PY
+      - name: Verify the runtime mount and retired attempt authority
+        env:
+          VARIANT: ${{ matrix.variant }}
+        working-directory: daemon
+        run: |
+          set -o pipefail
+          log="$RUNNER_TEMP/job-mounts.log"
+          status=0
+          cargo test --locked --features integration-faults --test job_volume_mounts \
+            -- --nocapture --test-threads=1 2>&1 | tee "$log" || status=$?
+          case "$VARIANT" in
+            fixed)
+              test "$status" -eq 0
+              grep -F 'COR-104 seed=19' "$log"
+              ;;
+            ignore-mounts)
+              test "$status" -eq 101
+              grep -F 'COR-104 mounted job lacked exact attach and detach' "$log"
+              ;;
+            accept-wrong-version)
+              test "$status" -eq 101
+              grep -F 'COR-104 receipt used the wrong volume version' "$log"
+              ;;
+          esac
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: job-mounts-${{ matrix.variant }}
+          path: ${{ runner.temp }}/job-mounts.log

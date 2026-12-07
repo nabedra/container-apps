@@ -28,7 +28,7 @@ mod cluster;
 
 /// Attempts per event before it is dead-lettered (W05: one poison event never blocks the
 /// webhook).
-pub const MAX_ATTEMPTS: u32 = 8;
+pub const MAX_ATTEMPTS: u32 = 10;
 /// Events one webhook may advance per tick (keeps one busy webhook from starving others).
 const EVENTS_PER_TICK: usize = 64;
 
@@ -75,6 +75,29 @@ pub async fn deliver(
     events: &[Event],
     timeout: Duration,
 ) -> Result<u16> {
+    let response = delivery_response(url, secret, events, timeout).await?;
+    let (status, _) = crate::api::http::collect(response, timeout).await?;
+    Ok(status.as_u16())
+}
+
+/// One-shot delivery reports the receiver's final headers. The receiver's body is
+/// unused, and this request uses its own connection.
+pub(crate) async fn deliver_test(
+    url: &str,
+    secret: Option<&[u8]>,
+    event: &Event,
+    timeout: Duration,
+) -> Result<u16> {
+    let response = delivery_response(url, secret, std::slice::from_ref(event), timeout).await?;
+    Ok(response.status().as_u16())
+}
+
+async fn delivery_response(
+    url: &str,
+    secret: Option<&[u8]>,
+    events: &[Event],
+    timeout: Duration,
+) -> Result<axum::http::Response<hyper::body::Incoming>> {
     let uri: axum::http::Uri = url
         .parse()
         .map_err(|_| Error::invalid("webhook url is not a URL"))?;
@@ -132,9 +155,7 @@ pub async fn deliver(
     } else {
         None
     };
-    let resp = crate::api::http::send(addr, tls, req, timeout).await?;
-    let (status, _) = crate::api::http::collect(resp, timeout).await?;
-    Ok(status.as_u16())
+    crate::api::http::send(addr, tls, req, timeout).await
 }
 
 fn backoff(cfg: &crate::NodeConfig, attempts: u32) -> Duration {
@@ -206,6 +227,62 @@ fn deliverable(types: &[String]) -> Vec<String> {
 
 // ───────────────────────────── delivery records ─────────────────────────────
 
+const TEST_OUTCOME_UNKNOWN: &str = "test delivery outcome unknown";
+
+/// Admits one synthetic attempt before contacting the receiver. Its zero event sequence
+/// never belongs to either event log. No delivery worker picks up this history row.
+pub(crate) fn admit_test(
+    local: &crate::local::LocalHandle,
+    webhook: &str,
+    daemon_scope: bool,
+) -> Result<i64> {
+    let c = local
+        .conn
+        .lock()
+        .map_err(|_| Error::internal("local.db lock poisoned"))?;
+    let scope = if daemon_scope { "daemon" } else { "cluster" };
+    let id = c.query_row(
+        "INSERT INTO delivery (webhook, scope, event_seq, attempt, status, error, at)
+         VALUES (?1, ?2, 0, 1, NULL, ?3, ?4) RETURNING id",
+        rusqlite::params![webhook, scope, TEST_OUTCOME_UNKNOWN, now_ms()],
+        |r| r.get(0),
+    )?;
+    trim_attempts(&c, webhook);
+    Ok(id)
+}
+
+/// Finalizes the admitted row. If the process stops first, the history retains the
+/// unknown outcome and neither the normal worker nor startup sends it again.
+pub(crate) fn finish_test(
+    local: &crate::local::LocalHandle,
+    id: i64,
+    result: &Result<u16>,
+) -> Result<()> {
+    let c = local
+        .conn
+        .lock()
+        .map_err(|_| Error::internal("local.db lock poisoned"))?;
+    let (status, error) = match result {
+        Ok(code) => (Some(*code), None),
+        Err(e) => (None, Some(e.message.as_str())),
+    };
+    c.execute(
+        "UPDATE delivery SET status = ?2, error = ?3
+         WHERE id = ?1 AND event_seq = 0 AND error = ?4",
+        rusqlite::params![id, status, error, TEST_OUTCOME_UNKNOWN],
+    )?;
+    Ok(())
+}
+
+fn trim_attempts(c: &rusqlite::Connection, webhook: &str) {
+    // Keep the attempt log bounded per webhook.
+    let _ = c.execute(
+        "DELETE FROM delivery WHERE webhook = ?1 AND id <= (
+            SELECT id FROM delivery WHERE webhook = ?1 ORDER BY id DESC LIMIT 1 OFFSET 1000)",
+        [webhook],
+    );
+}
+
 fn record_attempt(
     local: &crate::local::LocalHandle,
     webhook: &str,
@@ -226,13 +303,8 @@ fn record_attempt(
     if res.is_err() {
         tracing::warn!(webhook, "could not record a delivery attempt");
     }
-    // Keep the attempt log bounded per webhook.
     if let Ok(c) = local.conn.lock() {
-        let _ = c.execute(
-            "DELETE FROM delivery WHERE webhook = ?1 AND id <= (
-                SELECT id FROM delivery WHERE webhook = ?1 ORDER BY id DESC LIMIT 1 OFFSET 1000)",
-            [webhook],
-        );
+        trim_attempts(&c, webhook);
     }
 }
 
@@ -242,15 +314,55 @@ pub fn deliveries(
     webhook: &str,
     limit: u32,
 ) -> Result<Vec<serde_json::Value>> {
+    read_deliveries(local, webhook, limit, None)
+}
+
+pub(crate) fn delivery_page(
+    local: &crate::local::LocalHandle,
+    webhook: &str,
+    request: &PageRequest,
+) -> Result<Page<serde_json::Value>> {
+    let limit = request.limit.unwrap_or(100).clamp(1, 1000);
+    let before = request
+        .page_token
+        .as_ref()
+        .map(|cursor| {
+            cursor
+                .parse::<i64>()
+                .map_err(|_| Error::invalid("bad delivery page_token"))
+        })
+        .transpose()?;
+    let mut items = read_deliveries(local, webhook, limit + 1, before)?;
+    let next_page_token = if items.len() > limit as usize {
+        items.truncate(limit as usize);
+        items
+            .last()
+            .and_then(|row| row["id"].as_i64())
+            .map(|id| id.to_string())
+    } else {
+        None
+    };
+    Ok(Page {
+        items,
+        next_page_token,
+    })
+}
+
+fn read_deliveries(
+    local: &crate::local::LocalHandle,
+    webhook: &str,
+    limit: u32,
+    before: Option<i64>,
+) -> Result<Vec<serde_json::Value>> {
     let c = local
         .conn
         .lock()
         .map_err(|_| Error::internal("local.db lock poisoned"))?;
     let mut stmt = c.prepare_cached(
         "SELECT id, scope, event_seq, attempt, status, error, at FROM delivery
-         WHERE webhook = ?1 ORDER BY id DESC LIMIT ?2",
+         WHERE webhook = ?1 AND (?2 IS NULL OR id < ?2) ORDER BY id DESC LIMIT ?3",
     )?;
-    let rows = stmt.query_map(rusqlite::params![webhook, limit.max(1) as i64], |r| {
+    let rows = stmt.query_map(rusqlite::params![webhook, before, limit.max(1) as i64], |r| {
         Ok(serde_json::json!({
             "id": r.get::<_, i64>(0)?,
             "scope": r.get::<_, String>(1)?,

@@ -1,0 +1,9 @@
+{
+  "id": "PERF-015",
+  "scenario": "one live voter-VM stop and reschedule",
+  "oracle": "Lost IDs Ready elsewhere, surviving runtime IDs untouched",
+  "elapsed_s": 3.0692139680031687,
+  "outcome": "blocked_before_test",
+  "detail": "OSError: [Errno 113] No route to host",
+  "trace": []
+}

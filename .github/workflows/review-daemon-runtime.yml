@@ -1,0 +1,97 @@
+name: daemon runtime review
+
+on:
+  workflow_call:
+    inputs:
+      wave:
+        type: string
+        default: pull
+
+permissions:
+  contents: read
+
+jobs:
+  runtime-live:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: ${{ fromJSON(inputs.wave == 'contracts' && '["failed-retry","cached-outage","runtime-outage"]' || inputs.wave == 'silent' && '["silent","silent-blocked"]' || '["candidate","blocked"]') }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install pinned Rust
+        run: |
+          channel=$(sed -n 's/^channel *= *"\(.*\)"/\1/p' rust-toolchain.toml)
+          rustup toolchain install "$channel" --profile minimal --component rustfmt
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: daemon
+          key: runtime-${{ matrix.mode }}
+      - name: Record environment and prepare the test binary
+        env:
+          MODE: ${{ matrix.mode }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/runtime"
+          {
+            git rev-parse HEAD
+            rustc --version
+            docker --version
+            bash scripts/testing/runner_resources.sh
+          } | tee "$RUNNER_TEMP/runtime/environment.log"
+          if [[ $MODE == *blocked ]]; then
+            python3 scripts/testing/mutate_blocking_pull.py
+            git diff -- daemon/src >"$RUNNER_TEMP/runtime/control.patch"
+          fi
+          cargo build --manifest-path daemon/Cargo.toml --locked --release
+          sha256sum daemon/target/release/nca | tee -a "$RUNNER_TEMP/runtime/environment.log"
+      - name: Exercise the fault against real registry and engine sockets
+        env:
+          MODE: ${{ matrix.mode }}
+        run: |
+          set -o pipefail
+          export NCA_BIN="$GITHUB_WORKSPACE/daemon/target/release/nca"
+          export RUNTIME_ARTIFACTS="$RUNNER_TEMP/runtime"
+          sudo modprobe -a vxlan br_netfilter
+          bash scripts/live/runtime_pull.sh "$MODE" 2>&1 | tee "$RUNTIME_ARTIFACTS/acceptance.log"
+      - name: Record formatting check for changed Rust files
+        if: always() && matrix.mode == 'candidate'
+        run: |
+          rustfmt --edition 2024 --config skip_children=true --check daemon/src/{docker.rs,lib.rs,machine/reconciler.rs} daemon/tests/support/fakes.rs \
+            >"$RUNNER_TEMP/runtime/rustfmt.log" 2>&1
+      - name: Upload runtime evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: daemon-runtime-${{ matrix.mode }}
+          path: |
+            ${{ runner.temp }}/runtime/
+            target/live/live.log
+          if-no-files-found: warn
+
+  runtime-regressions:
+    if: inputs.wave == 'pull'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install pinned Rust
+        run: |
+          channel=$(sed -n 's/^channel *= *"\(.*\)"/\1/p' rust-toolchain.toml)
+          rustup toolchain install "$channel" --profile minimal
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: daemon
+      - name: Check runtime lifecycle, jobs and secret regressions
+        working-directory: daemon
+        run: |
+          set -o pipefail
+          cargo test --locked --features integration-faults --no-fail-fast \
+            --test t4_workload_lifecycle --test t6_jobs_crons_events_webhooks --test t7_auth_and_secrets \
+            -- --nocapture --test-threads=1 2>&1 | tee "$RUNNER_TEMP/runtime-regressions.log"
+      - name: Upload regression output
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: daemon-runtime-regressions
+          path: ${{ runner.temp }}/runtime-regressions.log

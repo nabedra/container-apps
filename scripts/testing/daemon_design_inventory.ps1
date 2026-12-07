@@ -363,7 +363,7 @@ try {
                     $idLink = "[$id]($evidencePath)"
                     $failure = $designFailures[$id]
                     $verdict = if ($failure) { 'FAIL' } else { 'UNVERIFIED' }
-                    $lines = @("# $id $($row.name)", '', "**Full rubric status** $verdict", '', $reason, '')
+                    $lines = @("# $id $($row.name)", '', "**Status in the original design snapshot** $verdict", '', $reason, '')
                     if ($failure) {
                         $failedRows += [pscustomobject]@{ id = $id; family = $file.Name; functionality = $row.functionality }
                         $lines += @($failure, '')

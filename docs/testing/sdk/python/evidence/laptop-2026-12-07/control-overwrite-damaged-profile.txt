@@ -1,0 +1,70 @@
+2026-12-07T10:01:59Z
+test_PYEDGE_002_PYEDGE_003_damaged_profiles (tests.test_review_protocol.ProtocolReview.test_PYEDGE_002_PYEDGE_003_damaged_profiles) ... 
+  test_PYEDGE_002_PYEDGE_003_damaged_profiles (tests.test_review_protocol.ProtocolReview.test_PYEDGE_002_PYEDGE_003_damaged_profiles) (case='truncated') ... FAIL
+  test_PYEDGE_002_PYEDGE_003_damaged_profiles (tests.test_review_protocol.ProtocolReview.test_PYEDGE_002_PYEDGE_003_damaged_profiles) (case='array') ... FAIL
+  test_PYEDGE_002_PYEDGE_003_damaged_profiles (tests.test_review_protocol.ProtocolReview.test_PYEDGE_002_PYEDGE_003_damaged_profiles) (case='string') ... FAIL
+  test_PYEDGE_002_PYEDGE_003_damaged_profiles (tests.test_review_protocol.ProtocolReview.test_PYEDGE_002_PYEDGE_003_damaged_profiles) (case='random bytes') ... FAIL
+  test_PYEDGE_002_PYEDGE_003_damaged_profiles (tests.test_review_protocol.ProtocolReview.test_PYEDGE_002_PYEDGE_003_damaged_profiles) (case='mode 000') ... FAIL
+  test_PYEDGE_002_PYEDGE_003_damaged_profiles (tests.test_review_protocol.ProtocolReview.test_PYEDGE_002_PYEDGE_003_damaged_profiles) (case='UTF-16') ... FAIL
+
+======================================================================
+FAIL: test_PYEDGE_002_PYEDGE_003_damaged_profiles (tests.test_review_protocol.ProtocolReview.test_PYEDGE_002_PYEDGE_003_damaged_profiles) (case='truncated')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/c/Users/<user>/Documents/Nabedra/nabedra-container-apps/.worktrees/system-code-performance/sdk/python/tests/test_review_protocol.py", line 1197, in test_PYEDGE_002_PYEDGE_003_damaged_profiles
+    with self.assertRaises(nca.ValidationError) as caught:
+         ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ValidationError not raised
+
+======================================================================
+FAIL: test_PYEDGE_002_PYEDGE_003_damaged_profiles (tests.test_review_protocol.ProtocolReview.test_PYEDGE_002_PYEDGE_003_damaged_profiles) (case='array')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/c/Users/<user>/Documents/Nabedra/nabedra-container-apps/.worktrees/system-code-performance/sdk/python/tests/test_review_protocol.py", line 1197, in test_PYEDGE_002_PYEDGE_003_damaged_profiles
+    with self.assertRaises(nca.ValidationError) as caught:
+         ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ValidationError not raised
+
+======================================================================
+FAIL: test_PYEDGE_002_PYEDGE_003_damaged_profiles (tests.test_review_protocol.ProtocolReview.test_PYEDGE_002_PYEDGE_003_damaged_profiles) (case='string')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/c/Users/<user>/Documents/Nabedra/nabedra-container-apps/.worktrees/system-code-performance/sdk/python/tests/test_review_protocol.py", line 1197, in test_PYEDGE_002_PYEDGE_003_damaged_profiles
+    with self.assertRaises(nca.ValidationError) as caught:
+         ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ValidationError not raised
+
+======================================================================
+FAIL: test_PYEDGE_002_PYEDGE_003_damaged_profiles (tests.test_review_protocol.ProtocolReview.test_PYEDGE_002_PYEDGE_003_damaged_profiles) (case='random bytes')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/c/Users/<user>/Documents/Nabedra/nabedra-container-apps/.worktrees/system-code-performance/sdk/python/tests/test_review_protocol.py", line 1197, in test_PYEDGE_002_PYEDGE_003_damaged_profiles
+    with self.assertRaises(nca.ValidationError) as caught:
+         ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ValidationError not raised
+
+======================================================================
+FAIL: test_PYEDGE_002_PYEDGE_003_damaged_profiles (tests.test_review_protocol.ProtocolReview.test_PYEDGE_002_PYEDGE_003_damaged_profiles) (case='mode 000')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/c/Users/<user>/Documents/Nabedra/nabedra-container-apps/.worktrees/system-code-performance/sdk/python/tests/test_review_protocol.py", line 1197, in test_PYEDGE_002_PYEDGE_003_damaged_profiles
+    with self.assertRaises(nca.ValidationError) as caught:
+         ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ValidationError not raised
+
+======================================================================
+FAIL: test_PYEDGE_002_PYEDGE_003_damaged_profiles (tests.test_review_protocol.ProtocolReview.test_PYEDGE_002_PYEDGE_003_damaged_profiles) (case='UTF-16')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/c/Users/<user>/Documents/Nabedra/nabedra-container-apps/.worktrees/system-code-performance/sdk/python/tests/test_review_protocol.py", line 1197, in test_PYEDGE_002_PYEDGE_003_damaged_profiles
+    with self.assertRaises(nca.ValidationError) as caught:
+         ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ValidationError not raised
+
+----------------------------------------------------------------------
+Ran 1 test in 0.249s
+
+FAILED (failures=6)
+Command exited with non-zero status 1
+elapsed_s=0.78
+case_exit=1

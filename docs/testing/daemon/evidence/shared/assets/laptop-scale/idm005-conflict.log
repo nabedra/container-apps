@@ -1,0 +1,43 @@
+start=2026-12-07T08:35:41Z cap_s=180 test=idm005_key_reuse_conflicts_and_first_response_survives
+8aa7fce1f1d73f6035000041bc44a5b9a249a6c6be837cb552fb441f8b5fd6c1  /home/dev/.cache/nabedra-pr1-target/debug/deps/review_write_replay-ed91e197d0edaf1a
+
+running 1 test
+test idm005_key_reuse_conflicts_and_first_response_survives ... IDM-005 seed=0 leader=0 other=1 conflicts=4
+IDM-005 seed=1 leader=0 other=2 conflicts=4
+IDM-005 seed=2 leader=0 other=1 conflicts=4
+IDM-005 seed=3 leader=0 other=2 conflicts=4
+IDM-005 seed=4 leader=0 other=2 conflicts=4
+IDM-005 seed=5 leader=0 other=1 conflicts=4
+IDM-005 seed=6 leader=0 other=2 conflicts=4
+2026-12-07T08:35:47.543939Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))
+IDM-005 seed=7 leader=0 other=2 conflicts=4
+IDM-005 seed=8 leader=0 other=2 conflicts=4
+IDM-005 seed=9 leader=0 other=1 conflicts=4
+IDM-005 seed=10 leader=0 other=1 conflicts=4
+IDM-005 seed=11 leader=0 other=1 conflicts=4
+IDM-005 seed=12 leader=0 other=1 conflicts=4
+IDM-005 seed=13 leader=0 other=2 conflicts=4
+IDM-005 seed=14 leader=0 other=2 conflicts=4
+IDM-005 seed=15 leader=0 other=1 conflicts=4
+IDM-005 seed=16 leader=0 other=1 conflicts=4
+IDM-005 seed=17 leader=0 other=1 conflicts=4
+IDM-005 seed=18 leader=0 other=2 conflicts=4
+IDM-005 seed=19 leader=0 other=2 conflicts=4
+IDM-005 seed=20 leader=0 other=2 conflicts=4
+IDM-005 seed=21 leader=0 other=2 conflicts=4
+IDM-005 seed=22 leader=0 other=2 conflicts=4
+IDM-005 seed=23 leader=0 other=2 conflicts=4
+IDM-005 seed=24 leader=0 other=1 conflicts=4
+IDM-005 seed=25 leader=0 other=1 conflicts=4
+IDM-005 seed=26 leader=0 other=1 conflicts=4
+IDM-005 seed=27 leader=0 other=1 conflicts=4
+IDM-005 seed=28 leader=0 other=1 conflicts=4
+IDM-005 seed=29 leader=0 other=2 conflicts=4
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 6.36s
+
+real 6.37
+user 1.82
+sys 0.94
+end=2026-12-07T08:35:48Z exit=0

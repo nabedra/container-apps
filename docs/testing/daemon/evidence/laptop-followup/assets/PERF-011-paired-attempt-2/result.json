@@ -1,0 +1,82 @@
+{
+  "record": "PERF-011",
+  "source": "f510c3d5a2e4df1d01f15fb0187b384de0ebb18e",
+  "nca_sha256": "31c4377c5d4c91ae6e182e7d9016002774dc7f31e4e8fe617c719270679c5d90",
+  "strict": "FAIL",
+  "provisional": "PASS",
+  "qualified": true,
+  "product_assertion": true,
+  "measurements": {
+    "nca": {
+      "samples": 210,
+      "minimum": "0.428667",
+      "p50": "1.518856",
+      "p99": "2.388624",
+      "maximum": "2.409883"
+    },
+    "k3s": {
+      "samples": 210,
+      "minimum": "0.746328",
+      "p50": "1.312671",
+      "p99": "1.494563",
+      "maximum": "1.512198"
+    }
+  },
+  "eligibility_checks": {
+    "three_results_per_trial": true,
+    "nca_cache_and_zero_pulls": true,
+    "k3s_cache_and_zero_pulling_events": true,
+    "both_complete_drivers": true,
+    "same_pinned_image": true,
+    "pinned_k3s": true,
+    "matched_machine_limits": true,
+    "isolated": true,
+    "inside_wall_cap": true,
+    "runtime_identity": true,
+    "driver_exit_explained": true
+  },
+  "gates": [
+    {
+      "metric": "Cached startup p50",
+      "unit": "s",
+      "operator": "<=",
+      "strict": 2,
+      "provisional": 4,
+      "acceptance": 4.2
+    },
+    {
+      "metric": "Cached startup p99",
+      "unit": "s",
+      "operator": "<=",
+      "strict": 5,
+      "provisional": 10,
+      "acceptance": 10.5
+    },
+    {
+      "metric": "Cached startup p99 / k3s",
+      "unit": "ratio",
+      "operator": "<=",
+      "strict": 1.25,
+      "provisional": 2.5,
+      "acceptance": 2.625
+    }
+  ],
+  "misses": {
+    "strict": [
+      "Cached startup p99 / k3s 1.598209 exceeds 1.25 ratio"
+    ],
+    "acceptance": []
+  },
+  "driver": {
+    "started_utc": "2026-12-07T11:47:27.617+00:00",
+    "outcome": "exited",
+    "driver_exit": 1,
+    "elapsed_s": 678.308379,
+    "enforced_cap_s": 1795.0,
+    "termination_grace_s": 15,
+    "record": "PERF-011",
+    "planned_full_cap_s": 1800
+  },
+  "total_attempt_s": 683.169125,
+  "detail": "All paired workload, cache/precondition and isolation checks completed. The strict result is FAIL and the provisional result is PASS. Cached startup p99 / k3s 1.598209 exceeds 1.25 ratio"
+}

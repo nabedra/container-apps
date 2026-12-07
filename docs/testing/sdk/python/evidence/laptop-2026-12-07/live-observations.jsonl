@@ -1,0 +1,32 @@
+{"record": "PYCMP-001", "daemon": 1, "version": "1.0.0", "source": "nca version"}
+{"record": "PYCMP-001", "daemon": 2, "version": "1.0.0", "source": "nca version"}
+{"record": "PYCMP-001", "daemon": 3, "version": "1.0.0", "source": "nca version"}
+{"record": "PYCMP-005", "python": "3.14.4", "strict_tls": true, "machine_count": 3}
+{"record": "PYCOR-001", "position": 1, "stopped_machine": 2, "elapsed_s": 0.005706913987523876}
+{"record": "PYCOR-001", "position": 1, "negative": "first endpoint only", "returncode": 0}
+{"record": "PYCOR-001", "position": 2, "stopped_machine": 3, "elapsed_s": 0.006551553000463173}
+{"record": "PYCOR-001", "position": 2, "negative": "first endpoint only", "returncode": 1}
+{"record": "PYCOR-001", "position": 3, "stopped_machine": 1, "elapsed_s": 0.06655095600581262}
+{"record": "PYCOR-001", "position": 3, "negative": "first endpoint only", "returncode": 1}
+{"record": "PYCOR-001", "unreachable_endpoints": 3, "elapsed_s": 0.001282373006688431}
+{"record": "PYCOR-001", "revoked_token_at_connect": true}
+{"record": "PYCOR-003", "processes": 2, "profiles": 2, "saved_endpoints": 3, "first_endpoint_stopped": true}
+{"record": "PYCOR-009", "plans": 30, "blueprints": 10, "collection_lists": 5, "changed_revision": false}
+{"record": "PYCOR-010", "revisions": [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22], "applies": 20}
+{"record": "PYCOR-011", "ordered_revisions": [3, 4, 5, 6, 7], "rolled_back_to": 4, "new_revision": 23}
+{"record": "PYCOR-012", "operation": "scoped_cell_reads", "populated_cells": 2, "outside_any_cell": 1, "empty_cells": 1, "deleted_scoped_404s": 5, "paged_views": 2, "cross_scope_cursors_rejected": 4, "stale_version_cursors_rejected": 2, "leaked_workloads": 0}
+{"record": "PYEDGE-005", "repeat": 0, "stale": 31, "revision": 32, "operations": ["apply", "rollback"]}
+{"record": "PYEDGE-005", "repeat": 1, "stale": 32, "revision": 33, "operations": ["apply", "rollback"]}
+{"record": "PYEDGE-005", "repeat": 2, "stale": 33, "revision": 34, "operations": ["apply", "rollback"]}
+{"record": "PYEDGE-005", "repeat": 3, "stale": 34, "revision": 35, "operations": ["apply", "rollback"]}
+{"record": "PYEDGE-005", "repeat": 4, "stale": 35, "revision": 36, "operations": ["apply", "rollback"]}
+{"record": "PYEDGE-005", "repeat": 5, "stale": 36, "revision": 37, "operations": ["apply", "rollback"]}
+{"record": "PYEDGE-005", "repeat": 6, "stale": 37, "revision": 38, "operations": ["apply", "rollback"]}
+{"record": "PYEDGE-005", "repeat": 7, "stale": 38, "revision": 39, "operations": ["apply", "rollback"]}
+{"record": "PYEDGE-005", "repeat": 8, "stale": 39, "revision": 40, "operations": ["apply", "rollback"]}
+{"record": "PYEDGE-005", "repeat": 9, "stale": 40, "revision": 41, "operations": ["apply", "rollback"]}
+{"record": "PYEDGE-006", "bytes": 4089446, "validation_s": 0.00042631899123080075, "plan_s": 0.06660482399456669, "apply_s": 0.6038501919974806, "apply_peak_bytes": 8181480, "revision": 42}
+{"record": "PYEDGE-006", "accepted_bytes": 4194304, "apply_s": 0.4058619279967388, "revision": 43}
+{"record": "PYEDGE-006", "rejected_bytes": 4194305, "oversized_rejection_s": 0.014918002998456359, "revision_preserved": true, "exception": "ValidationError"}
+{"record": "PYEDGE-006", "rejected_bytes": 4299161, "oversized_rejection_s": 0.014239949989132583, "revision_preserved": true, "exception": "ValidationError"}
+{"record": "PYEDGE-007", "live_samples": 30, "env_value_bytes": 131055, "accepted_entry_bytes": 131072, "rejected_entry_bytes": 131073, "request_id_present": true, "process_value_preserved": true, "revision_preserved": true}

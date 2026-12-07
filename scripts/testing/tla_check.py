@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Run a design spec's full check with the pinned TLC. Copied from nabedra/database, with witnesses added.
 
-  tla_check.py <spec dir> <Name> [--budget-s S] [--workers N] [--final-liveness] [--out DIR]
+  tla_check.py <spec dir> <Name> [--budget-s S] [--workers N] [--final-liveness] [--witness NAME] [--out DIR]
 
 It checks, in order:
   1. every baseline: `<Name>.cfg` and any other `<Name>.<variant>.cfg` except `<Name>.large.cfg`,
@@ -1142,6 +1142,13 @@ def design_check(rep: Report, spec_dir: Path, name: str, model: str, out: Path, 
     modules = Model(spec_dir, model)
     witness_cfgs = sorted((spec_dir / "witnesses").glob("*.cfg"))
     limits = search_check(rep, modules, baselines)
+    if args.witness:
+        witness = next((cfg for cfg in witness_cfgs if cfg.stem == args.witness), None)
+        if witness is None:
+            raise tc.TlaError(f"unknown witness {args.witness} in {_rel(spec_dir)}")
+        report = run_witness(rep, spec_dir, model, witness, out, budget, workers, modules, baselines)
+        return {"mode": "witness-only", "witnesses": [report],
+                **settings_facts(modules, baselines, [], [witness])}
     runs: list[dict] = []
     extra = ["-lncheck", "final"] if args.final_liveness else []
     results = [run_baseline(rep, spec_dir, model, cfg, out, budget, workers, runs, extra=extra)
@@ -1196,6 +1203,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--workers", help="TLC workers (default: 2 locally, auto on GitHub Actions)")
     p.add_argument("--final-liveness", action="store_true",
                    help="check baseline liveness once, after state exploration")
+    p.add_argument("--witness", help="run one existing witness and its blocked control without repeating baseline TLC runs")
     p.add_argument("--out", type=Path)
     args = p.parse_args(argv)
 

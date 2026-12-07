@@ -9,6 +9,9 @@ use std::collections::{BTreeMap, BTreeSet};
 const PROTOCOL_KEY: &str = "webhook_protocol";
 const FENCE_KEY: &str = "webhook_term";
 const SCAN_LIMIT: i64 = 256;
+// Old leaders committed a dead letter after eight attempts. Applying those
+// entries must keep producing the same result during replay or an upgrade.
+const LEGACY_DEAD_LETTER_ATTEMPTS: u32 = 8;
 
 pub(super) fn protocol_active(conn: &Connection) -> Result<bool> {
     match db::meta_get(conn, PROTOCOL_KEY)? {
@@ -331,7 +334,7 @@ fn complete(
         return Err(Error::conflict("cluster webhook claim was superseded"));
     }
     if let Some(dead_letter) = dead_letter {
-        if dead_letter.seq != event || dead_letter.attempts < crate::webhooks::MAX_ATTEMPTS {
+        if dead_letter.seq != event || dead_letter.attempts < LEGACY_DEAD_LETTER_ATTEMPTS {
             return Err(Error::invalid("invalid cluster webhook dead letter"));
         }
         ctx.c.execute(

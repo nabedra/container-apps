@@ -129,10 +129,14 @@ struct RaftInner {
     /// Membership changes run one at a time and are re-checked against the effective
     /// configuration under this lock (Membership spec: commit-time re-check).
     membership_lock: tokio::sync::Mutex<()>,
+    /// The voter this local member last selected for relayed admin requests.
+    admin_voter: std::sync::Mutex<Option<SocketAddr>>,
     watcher: std::sync::Mutex<Option<tokio::task::JoinHandle<()>>>,
     /// A fresh member's timer starts when it first receives log state. Once started,
     /// the timer stays on through promotions and demotions.
     ticker: std::sync::OnceLock<()>,
+    /// There was local Raft history to recover before accepting peer traffic.
+    recovering_membership: bool,
 }
 
 /// The leader's answer to `POST /peer/v1/propose`: the `Response` of `apply` and the log
@@ -256,12 +260,14 @@ impl RaftHandle {
             failed_tx,
             removed,
             membership_lock: tokio::sync::Mutex::new(()),
+            admin_voter: std::sync::Mutex::new(None),
             watcher: std::sync::Mutex::new(None),
             ticker: if initially_active {
                 std::sync::OnceLock::from(())
             } else {
                 std::sync::OnceLock::new()
             },
+            recovering_membership: initially_active,
         });
         let watcher = tokio::spawn(watch_metrics(Arc::downgrade(&inner)));
         if let Ok(mut w) = inner.watcher.lock() {
@@ -274,6 +280,10 @@ impl RaftHandle {
         MachineId(self.inner.me)
     }
 
+    pub(crate) fn recovering_membership(&self) -> bool {
+        self.inner.recovering_membership
+    }
+
     fn activate_ticker(&self) {
         self.inner
             .ticker
@@ -283,6 +293,38 @@ impl RaftHandle {
     /// This daemon's keep-alive peer connections (mutual TLS with its machine certificate).
     pub(crate) fn peer_pool(&self) -> std::sync::Arc<net::Pool> {
         self.inner.network.pool.clone()
+    }
+
+    pub(crate) fn admin_relays(&self, mut voters: Vec<SocketAddr>) -> Result<Vec<SocketAddr>> {
+        voters.sort_unstable();
+        voters.dedup();
+        if voters.is_empty() {
+            return Err(Error::unavailable("no voter known to relay to"));
+        }
+        let mut preferred = self
+            .inner
+            .admin_voter
+            .lock()
+            .map_err(|_| Error::internal("admin relay lock poisoned"))?;
+        let start = preferred
+            .and_then(|current| voters.binary_search(&current).ok())
+            .unwrap_or_else(|| (self.inner.me % voters.len() as u64) as usize);
+        *preferred = Some(voters[start]);
+        voters.rotate_left(start);
+        Ok(voters)
+    }
+
+    pub(crate) fn admin_relay_failed(&self, failed: SocketAddr, next: SocketAddr) -> Result<()> {
+        let mut preferred = self
+            .inner
+            .admin_voter
+            .lock()
+            .map_err(|_| Error::internal("admin relay lock poisoned"))?;
+        // A late failure from a concurrent request cannot displace a newer preference.
+        if *preferred == Some(failed) {
+            *preferred = Some(next);
+        }
+        Ok(())
     }
 
     fn metrics(&self) -> Metrics {
@@ -312,10 +354,25 @@ impl RaftHandle {
 
     /// [`Self::write_entry`], with the log index of the entry. OpenRaft answers once the
     /// leader applied it, so this node's state already shows it.
-    async fn write_entry_at(&self, entry: Entry) -> Result<(Response, u64)> {
+    async fn write_entry_at(&self, mut entry: Entry) -> Result<(Response, u64)> {
         use std::sync::atomic::Ordering::Relaxed;
+        if matches!(entry.command, Command::ScalePodBounded { .. }) {
+            return Err(Error::invalid("guarded scale is selected by the leader"));
+        }
+        let _scale_membership = self.prepare_guarded_scale(&mut entry).await?;
+        let _delete_membership = self.prepare_conditional_delete(&entry).await?;
         for command in proposal_commands(&entry.command)? {
             match command {
+                Command::PutToken {
+                    scoped_role: Some(_),
+                    ..
+                } if !self.scoped_roles_active()
+                    && !matches!(&entry.command, Command::PutToken { .. }) =>
+                {
+                    return Err(Error::invalid(
+                        "the first scoped token must be issued in its own entry",
+                    ));
+                }
                 Command::RecordNextCronOccurrence { .. }
                 | Command::RecoverCron { .. }
                 | Command::AdvanceCronSweep { .. }
@@ -333,15 +390,114 @@ impl RaftHandle {
             }
         }
         let activation = match &entry.command {
-            Command::ActivateCronReplay { membership_idx } if !self.cron_replay_active() => {
-                Some((*membership_idx, true))
+            Command::PutToken {
+                scoped_role: Some(binding),
+                ..
+            } if !self.scoped_roles_active() => Some((
+                binding.membership_idx,
+                net::SCOPED_ROLE_HEADER,
+                net::SCOPED_ROLE_VERSION,
+            )),
+            Command::DrainCell { membership_idx, .. }
+            | Command::ActivateCellLifecycle { membership_idx }
+                if !self.cell_drain_active() =>
+            {
+                Some((
+                    *membership_idx,
+                    net::CELL_DRAIN_HEADER,
+                    net::CELL_DRAIN_VERSION,
+                ))
             }
+            Command::ActivateCronReplay { membership_idx } if !self.cron_replay_active() => Some((
+                *membership_idx,
+                net::CRON_REPLAY_HEADER,
+                net::CRON_REPLAY_VERSION,
+            )),
             Command::WebhookProtocol {
                 action: WebhookCommand::Activate { membership_idx },
-            } if !self.webhook_protocol_active() => Some((*membership_idx, false)),
+            } if !self.webhook_protocol_active() => Some((
+                *membership_idx,
+                net::WEBHOOK_PROTOCOL_HEADER,
+                net::WEBHOOK_PROTOCOL_VERSION,
+            )),
+            Command::ActivateLifecycleEvents { membership_idx }
+                if !self.lifecycle_events_active() =>
+            {
+                Some((
+                    *membership_idx,
+                    net::LIFECYCLE_EVENTS_HEADER,
+                    net::LIFECYCLE_EVENTS_VERSION,
+                ))
+            }
+            Command::ActivateMachineSuspicion { membership_idx }
+                if !self.machine_suspicion_active() =>
+            {
+                Some((
+                    *membership_idx,
+                    net::MACHINE_SUSPICION_HEADER,
+                    net::MACHINE_SUSPICION_VERSION,
+                ))
+            }
+            Command::ActivateWorkerReceipts { membership_idx }
+                if !self.worker_receipts_active() =>
+            {
+                Some((
+                    *membership_idx,
+                    net::WORKER_RECEIPTS_HEADER,
+                    net::WORKER_RECEIPTS_VERSION,
+                ))
+            }
+            Command::ActivateRouteReceipts { membership_idx } if !self.route_receipts_active() => {
+                Some((
+                    *membership_idx,
+                    net::ROUTE_RECEIPTS_HEADER,
+                    net::ROUTE_RECEIPTS_VERSION,
+                ))
+            }
+            Command::ActivateVolumeReceipts { membership_idx }
+                if !self.volume_receipts_active() =>
+            {
+                Some((
+                    *membership_idx,
+                    net::VOLUME_RECEIPTS_HEADER,
+                    net::VOLUME_RECEIPTS_VERSION,
+                ))
+            }
+            Command::ActivateMachineIdle { membership_idx } if !self.machine_idle_active() => {
+                Some((
+                    *membership_idx,
+                    net::MACHINE_IDLE_HEADER,
+                    net::MACHINE_IDLE_VERSION,
+                ))
+            }
+            Command::ActivateJobVolumeReceipts { membership_idx }
+                if !self.job_volume_receipts_active() =>
+            {
+                Some((
+                    *membership_idx,
+                    net::JOB_VOLUME_RECEIPTS_HEADER,
+                    net::JOB_VOLUME_RECEIPTS_VERSION,
+                ))
+            }
+            Command::ActivatePodRestarts { membership_idx } if !self.pod_restarts_active() => {
+                Some((
+                    *membership_idx,
+                    net::POD_RESTARTS_HEADER,
+                    net::POD_RESTARTS_VERSION,
+                ))
+            }
+            Command::ActivateCellTransitions { membership_idx }
+                if !self.cell_transitions_active() =>
+            {
+                Some((
+                    *membership_idx,
+                    net::CELL_TRANSITIONS_HEADER,
+                    net::CELL_TRANSITIONS_VERSION,
+                ))
+            }
             _ => None,
         };
-        let _membership = if let Some((expected, cron)) = activation {
+        let _membership = if let Some((expected, header, version)) = activation {
             let guard = self.inner.membership_lock.lock().await;
             let metrics = self.require_leader()?;
             if metrics
@@ -359,11 +515,7 @@ impl RaftHandle {
                     let addr = self
                         .node_addr(id)
                         .ok_or_else(|| Error::unavailable("Raft member has no address"))?;
-                    if cron {
-                        self.require_cron_peer(addr).await?;
-                    } else {
-                        self.require_webhook_peer(addr).await?;
-                    }
+                    self.require_protocol_peer(addr, header, version).await?;
                 }
             }
             Some(guard)
@@ -387,6 +539,100 @@ impl RaftHandle {
                 Err(map_write_err(e))
             }
         }
+    }
+
+    /// Scale remains a legacy command on the forwarding wire. The leader alone selects
+    /// bounded apply under the membership lock for the first compatible log entry.
+    async fn prepare_guarded_scale(
+        &self,
+        entry: &mut Entry,
+    ) -> Result<Option<tokio::sync::MutexGuard<'_, ()>>> {
+        let Command::ScalePod { app, pod, replicas } = &mut entry.command else {
+            return Ok(None);
+        };
+        let (supported, guard) = if self.guarded_scale_active() {
+            (true, None)
+        } else {
+            let guard = self.inner.membership_lock.lock().await;
+            let metrics = self.require_leader()?;
+            let supported = self.guarded_scale_active()
+                || self
+                    .guarded_scale_cohort_supports(&membership_from(&metrics))
+                    .await;
+            (supported, Some(guard))
+        };
+        if supported {
+            entry.command = Command::ScalePodBounded {
+                app: std::mem::take(app),
+                pod: std::mem::take(pod),
+                replicas: *replicas,
+            };
+        } else {
+            // Legacy readers cannot apply the new command. Preserve the existing
+            // wire operation and clamp against the current leader's best observation.
+            if let Some(row) = self
+                .inner
+                .store
+                .reader()
+                .resource(Kind::Pod, Some(app), pod)?
+            {
+                let spec: Pod = serde_json::from_value(row.spec).map_err(Error::internal)?;
+                if let Some(policy) = spec.autoscaling {
+                    *replicas = policy.clamp_replicas(*replicas);
+                }
+            }
+            check_replica_names(pod, *replicas)?;
+        }
+        Ok(guard)
+    }
+
+    async fn guarded_scale_cohort_supports(&self, membership: &Membership) -> bool {
+        use futures_util::stream::{FuturesUnordered, StreamExt};
+        let mut probes = FuturesUnordered::new();
+        for id in membership.voters.iter().chain(&membership.learners) {
+            if id.0 != self.inner.me {
+                let Some(addr) = self.node_addr(*id) else {
+                    return false;
+                };
+                probes.push(self.require_guarded_scale_peer(addr));
+            }
+        }
+        while let Some(result) = probes.next().await {
+            if result.is_err() {
+                return false;
+            }
+        }
+        true
+    }
+
+    async fn prepare_conditional_delete(
+        &self,
+        entry: &Entry,
+    ) -> Result<Option<tokio::sync::MutexGuard<'_, ()>>> {
+        if !matches!(entry.command, Command::DeleteResourceIfMatch { .. })
+            || self.conditional_delete_active()
+        {
+            return Ok(None);
+        }
+        let guard = self.inner.membership_lock.lock().await;
+        if self.conditional_delete_active() {
+            return Ok(Some(guard));
+        }
+        use futures_util::stream::{FuturesUnordered, StreamExt};
+        let membership = membership_from(&self.require_leader()?);
+        let mut probes = FuturesUnordered::new();
+        for id in membership.voters.iter().chain(&membership.learners) {
+            if id.0 != self.inner.me {
+                let addr = self
+                    .node_addr(*id)
+                    .ok_or_else(|| Error::unavailable("conditional delete peer has no address"))?;
+                probes.push(self.require_conditional_delete_peer(addr));
+            }
+        }
+        while let Some(result) = probes.next().await {
+            result?;
+        }
+        Ok(Some(guard))
     }
 
     /// Waits until this node's `state.db` has applied `index`, at most until `deadline`.
@@ -459,9 +705,13 @@ impl RaftHandle {
         let deadline = tokio::time::Instant::now() + self.leader_wait();
         let mut refused: Option<(MachineId, u64)> = None;
         loop {
-            let leader = Self::wait_on_leader(&mut leaders, deadline, refused)
-                .await
-                .ok_or_else(|| Error::unavailable("no leader"))?;
+            let leader = {
+                #[cfg(feature = "integration-faults")]
+                let _time = crate::probe::observe(&crate::probe::LEADER_SELECTION);
+                Self::wait_on_leader(&mut leaders, deadline, refused)
+                    .await
+                    .ok_or_else(|| Error::unavailable("no leader"))?
+            };
             let result = if leader.is_self {
                 let entry = Entry {
                     at: now_ms(),
@@ -470,6 +720,18 @@ impl RaftHandle {
                 };
                 self.write_entry(entry).await
             } else {
+                if matches!(command, Command::DeleteResourceIfMatch { .. })
+                    && !self.conditional_delete_active()
+                {
+                    tokio::time::timeout_at(
+                        deadline,
+                        self.require_conditional_delete_peer(leader.addr),
+                    )
+                    .await
+                    .map_err(|_| {
+                        Error::unavailable("conditional delete leader is unavailable")
+                    })??;
+                }
                 match self
                     .forward(&leader, &mut leaders, command.clone(), idempotency.clone())
                     .await
@@ -477,6 +739,8 @@ impl RaftHandle {
                     Ok(Some(answer)) => {
                         // Rule "read your writes": the next read through this node sees it.
                         if read_your_write {
+                            #[cfg(feature = "integration-faults")]
+                            let _time = crate::probe::observe(&crate::probe::FORWARD_READ_APPLIED);
                             let until =
                                 tokio::time::Instant::now() + self.inner.cfg.propose_timeout;
                             self.wait_applied(answer.index, until).await;
@@ -647,18 +911,29 @@ impl RaftHandle {
 
     /// Hands instance usage received by this voter to the leader, whose autoscaler reads it
     /// (`POST /peer/v1/usage`). Best effort: a lost sample is replaced by the next one.
-    pub async fn forward_usage(&self, usage: &[(InstanceId, Usage)]) -> Result<()> {
+    pub async fn forward_usage(
+        &self,
+        machine: MachineId,
+        usage: &[(InstanceId, Usage)],
+    ) -> Result<()> {
         let Some(leader) = self.leader().filter(|l| !l.is_self) else {
             return Ok(());
         };
         let body = bytes::Bytes::from(serde_json::to_vec(usage)?);
-        let call = self
-            .inner
-            .network
-            .pool
-            .post(leader.addr, net::USAGE_PATH, body);
+        let origin = machine.to_string();
+        let headers = [("x-nca-usage-machine", origin.as_str())];
+        let call = self.inner.network.pool.exchange(
+            leader.addr,
+            hyper::Method::POST,
+            net::USAGE_PATH,
+            &headers,
+            body,
+        );
         match tokio::time::timeout(self.inner.cfg.election_timeout_max * 2, call).await {
-            Ok(Ok(_)) => Ok(()),
+            Ok(Ok((status, _, _))) if status.is_success() => Ok(()),
+            Ok(Ok((status, _, body))) => {
+                Err(crate::api::client::decode_error(status.as_u16(), &body))
+            }
             Ok(Err(
                 net::CallError::NotSent(e) | net::CallError::Answered(e) | net::CallError::Lost(e),
             )) => Err(e),
@@ -752,6 +1027,19 @@ impl RaftHandle {
                     self.inner.cfg.propose_timeout,
                     self.webhook_protocol_active(),
                     self.cron_replay_active(),
+                    self.guarded_scale_active(),
+                    self.conditional_delete_active(),
+                    self.lifecycle_events_active(),
+                    self.machine_suspicion_active(),
+                    self.worker_receipts_active(),
+                    self.route_receipts_active(),
+                    self.volume_receipts_active(),
+                    self.machine_idle_active(),
+                    self.job_volume_receipts_active(),
+                    self.pod_restarts_active(),
+                    self.cell_drain_active(),
+                    self.cell_transitions_active(),
+                    self.scoped_roles_active(),
                 )
                 .await
                 {
@@ -827,6 +1115,145 @@ impl RaftHandle {
         self.inner.store.cron_replay_active()
     }
 
+    pub(crate) fn guarded_scale_active(&self) -> bool {
+        self.inner.store.guarded_scale_active()
+    }
+
+    pub(crate) fn conditional_delete_active(&self) -> bool {
+        self.inner.store.conditional_delete_active()
+    }
+
+    pub(crate) fn lifecycle_events_active(&self) -> bool {
+        self.inner.store.lifecycle_events_active()
+    }
+
+    pub(crate) fn machine_suspicion_active(&self) -> bool {
+        self.inner.store.machine_suspicion_active()
+    }
+
+    pub(crate) fn worker_receipts_active(&self) -> bool {
+        self.inner.store.worker_receipts_active()
+    }
+
+    pub(crate) fn route_receipts_active(&self) -> bool {
+        self.inner.store.route_receipts_active()
+    }
+
+    pub(crate) fn volume_receipts_active(&self) -> bool {
+        self.inner.store.volume_receipts_active()
+    }
+
+    pub(crate) fn machine_idle_active(&self) -> bool {
+        self.inner.store.machine_idle_active()
+    }
+
+    async fn require_machine_idle_peer(&self, addr: SocketAddr) -> Result<()> {
+        self.require_protocol_peer(addr, net::MACHINE_IDLE_HEADER, net::MACHINE_IDLE_VERSION)
+            .await
+    }
+
+    pub(crate) fn job_volume_receipts_active(&self) -> bool {
+        self.inner.store.job_volume_receipts_active()
+    }
+
+    pub(crate) fn pod_restarts_active(&self) -> bool {
+        self.inner.store.pod_restarts_active()
+    }
+
+    async fn require_pod_restarts_peer(&self, addr: SocketAddr) -> Result<()> {
+        self.require_protocol_peer(addr, net::POD_RESTARTS_HEADER, net::POD_RESTARTS_VERSION)
+            .await
+    }
+
+    async fn require_job_volume_receipts_peer(&self, addr: SocketAddr) -> Result<()> {
+        self.require_protocol_peer(
+            addr,
+            net::JOB_VOLUME_RECEIPTS_HEADER,
+            net::JOB_VOLUME_RECEIPTS_VERSION,
+        )
+        .await
+    }
+
+    async fn require_volume_receipts_peer(&self, addr: SocketAddr) -> Result<()> {
+        self.require_protocol_peer(
+            addr,
+            net::VOLUME_RECEIPTS_HEADER,
+            net::VOLUME_RECEIPTS_VERSION,
+        )
+        .await
+    }
+
+    async fn require_route_receipts_peer(&self, addr: SocketAddr) -> Result<()> {
+        self.require_protocol_peer(
+            addr,
+            net::ROUTE_RECEIPTS_HEADER,
+            net::ROUTE_RECEIPTS_VERSION,
+        )
+        .await
+    }
+
+    async fn require_worker_receipts_peer(&self, addr: SocketAddr) -> Result<()> {
+        self.require_protocol_peer(
+            addr,
+            net::WORKER_RECEIPTS_HEADER,
+            net::WORKER_RECEIPTS_VERSION,
+        )
+        .await
+    }
+
+    pub(crate) fn cell_drain_active(&self) -> bool {
+        self.inner.store.cell_drain_active()
+    }
+
+    pub(crate) fn cell_transitions_active(&self) -> bool {
+        self.inner.store.cell_transitions_active()
+    }
+
+    async fn require_cell_transitions_peer(&self, addr: SocketAddr) -> Result<()> {
+        self.require_protocol_peer(
+            addr,
+            net::CELL_TRANSITIONS_HEADER,
+            net::CELL_TRANSITIONS_VERSION,
+        )
+        .await
+    }
+
+    pub(crate) fn scoped_roles_active(&self) -> bool {
+        self.inner.store.scoped_roles_active()
+    }
+
+    async fn require_scoped_role_peer(&self, addr: SocketAddr) -> Result<()> {
+        self.require_protocol_peer(addr, net::SCOPED_ROLE_HEADER, net::SCOPED_ROLE_VERSION)
+            .await
+    }
+
+    async fn require_cell_drain_peer(&self, addr: SocketAddr) -> Result<()> {
+        self.require_protocol_peer(addr, net::CELL_DRAIN_HEADER, net::CELL_DRAIN_VERSION)
+            .await
+    }
+
+    async fn require_suspicion_peer(&self, addr: SocketAddr) -> Result<()> {
+        self.require_protocol_peer(
+            addr,
+            net::MACHINE_SUSPICION_HEADER,
+            net::MACHINE_SUSPICION_VERSION,
+        )
+        .await
+    }
+
+    async fn require_lifecycle_peer(&self, addr: SocketAddr) -> Result<()> {
+        self.require_protocol_peer(
+            addr,
+            net::LIFECYCLE_EVENTS_HEADER,
+            net::LIFECYCLE_EVENTS_VERSION,
+        )
+        .await
+    }
+
+    pub(crate) fn pagination_epoch(&self) -> i64 {
+        self.inner.store.pagination_epoch()
+    }
+
     pub(crate) async fn require_webhook_peer(&self, addr: SocketAddr) -> Result<()> {
         self.require_protocol_peer(
             addr,
@@ -839,6 +1266,20 @@ impl RaftHandle {
     async fn require_cron_peer(&self, addr: SocketAddr) -> Result<()> {
         self.require_protocol_peer(addr, net::CRON_REPLAY_HEADER, net::CRON_REPLAY_VERSION)
             .await
+    }
+
+    async fn require_guarded_scale_peer(&self, addr: SocketAddr) -> Result<()> {
+        self.require_protocol_peer(addr, net::GUARDED_SCALE_HEADER, net::GUARDED_SCALE_VERSION)
+            .await
+    }
+
+    async fn require_conditional_delete_peer(&self, addr: SocketAddr) -> Result<()> {
+        self.require_protocol_peer(
+            addr,
+            net::CONDITIONAL_DELETE_HEADER,
+            net::CONDITIONAL_DELETE_VERSION,
+        )
+        .await
     }
 
     async fn require_protocol_peer(
@@ -902,11 +1343,68 @@ impl RaftHandle {
         if current.voters.contains(&id) || current.learners.contains(&id) {
             return Ok(());
         }
+        // A newly elected leader may not have applied the first bounded entry when
+        // membership control starts. Check the serving position before admitting a learner.
+        if !self.guarded_scale_active()
+            || !self.conditional_delete_active()
+            || !self.lifecycle_events_active()
+            || !self.machine_suspicion_active()
+            || !self.worker_receipts_active()
+            || !self.route_receipts_active()
+            || !self.volume_receipts_active()
+            || !self.machine_idle_active()
+            || !self.job_volume_receipts_active()
+            || !self.pod_restarts_active()
+            || !self.cell_drain_active()
+            || !self.cell_transitions_active()
+            || !self.scoped_roles_active()
+        {
+            self.read_barrier().await?;
+        }
         if self.webhook_protocol_active() {
             self.require_webhook_peer(addr).await?;
         }
         if self.cron_replay_active() {
             self.require_cron_peer(addr).await?;
+        }
+        if self.guarded_scale_active() {
+            self.require_guarded_scale_peer(addr).await?;
+        }
+        if self.conditional_delete_active() {
+            self.require_conditional_delete_peer(addr).await?;
+        }
+        if self.lifecycle_events_active() {
+            self.require_lifecycle_peer(addr).await?;
+        }
+        if self.machine_suspicion_active() {
+            self.require_suspicion_peer(addr).await?;
+        }
+        if self.worker_receipts_active() {
+            self.require_worker_receipts_peer(addr).await?;
+        }
+        if self.route_receipts_active() {
+            self.require_route_receipts_peer(addr).await?;
+        }
+        if self.volume_receipts_active() {
+            self.require_volume_receipts_peer(addr).await?;
+        }
+        if self.machine_idle_active() {
+            self.require_machine_idle_peer(addr).await?;
+        }
+        if self.job_volume_receipts_active() {
+            self.require_job_volume_receipts_peer(addr).await?;
+        }
+        if self.pod_restarts_active() {
+            self.require_pod_restarts_peer(addr).await?;
+        }
+        if self.cell_drain_active() {
+            self.require_cell_drain_peer(addr).await?;
+        }
+        if self.cell_transitions_active() {
+            self.require_cell_transitions_peer(addr).await?;
+        }
+        if self.scoped_roles_active() {
+            self.require_scoped_role_peer(addr).await?;
         }
         let fut = self
             .inner
@@ -940,7 +1438,38 @@ impl RaftHandle {
         if !caught_up(&m, self.inner.me, id.0, &self.inner.cfg) {
             return Err(Error::conflict(format!("standby {id} has not caught up")));
         }
-        if self.webhook_protocol_active() || self.cron_replay_active() {
+        if !self.guarded_scale_active()
+            || !self.conditional_delete_active()
+            || !self.lifecycle_events_active()
+            || !self.machine_suspicion_active()
+            || !self.worker_receipts_active()
+            || !self.route_receipts_active()
+            || !self.volume_receipts_active()
+            || !self.machine_idle_active()
+            || !self.job_volume_receipts_active()
+            || !self.pod_restarts_active()
+            || !self.cell_drain_active()
+            || !self.cell_transitions_active()
+            || !self.scoped_roles_active()
+        {
+            self.read_barrier().await?;
+        }
+        if self.webhook_protocol_active()
+            || self.cron_replay_active()
+            || self.guarded_scale_active()
+            || self.conditional_delete_active()
+            || self.lifecycle_events_active()
+            || self.machine_suspicion_active()
+            || self.worker_receipts_active()
+            || self.route_receipts_active()
+            || self.volume_receipts_active()
+            || self.machine_idle_active()
+            || self.job_volume_receipts_active()
+            || self.pod_restarts_active()
+            || self.cell_drain_active()
+            || self.cell_transitions_active()
+            || self.scoped_roles_active()
+        {
             let addr = self
                 .node_addr(id)
                 .ok_or_else(|| Error::unavailable("standby has no address"))?;
@@ -949,6 +1478,45 @@ impl RaftHandle {
             }
             if self.cron_replay_active() {
                 self.require_cron_peer(addr).await?;
+            }
+            if self.guarded_scale_active() {
+                self.require_guarded_scale_peer(addr).await?;
+            }
+            if self.conditional_delete_active() {
+                self.require_conditional_delete_peer(addr).await?;
+            }
+            if self.lifecycle_events_active() {
+                self.require_lifecycle_peer(addr).await?;
+            }
+            if self.machine_suspicion_active() {
+                self.require_suspicion_peer(addr).await?;
+            }
+            if self.worker_receipts_active() {
+                self.require_worker_receipts_peer(addr).await?;
+            }
+            if self.route_receipts_active() {
+                self.require_route_receipts_peer(addr).await?;
+            }
+            if self.volume_receipts_active() {
+                self.require_volume_receipts_peer(addr).await?;
+            }
+            if self.machine_idle_active() {
+                self.require_machine_idle_peer(addr).await?;
+            }
+            if self.job_volume_receipts_active() {
+                self.require_job_volume_receipts_peer(addr).await?;
+            }
+            if self.pod_restarts_active() {
+                self.require_pod_restarts_peer(addr).await?;
+            }
+            if self.cell_drain_active() {
+                self.require_cell_drain_peer(addr).await?;
+            }
+            if self.cell_transitions_active() {
+                self.require_cell_transitions_peer(addr).await?;
+            }
+            if self.scoped_roles_active() {
+                self.require_scoped_role_peer(addr).await?;
             }
         }
         self.change(ChangeMembers::AddVoterIds(BTreeSet::from([id.0])))
@@ -1052,6 +1620,67 @@ impl RaftHandle {
     ) -> Result<ForwardAnswer> {
         for command in proposal_commands(&entry_command)? {
             match command {
+                Command::ActivateLifecycleEvents { .. } | Command::ActivateCellLifecycle { .. } => {
+                    return Err(Error::forbidden(
+                        "lifecycle activation is internal to the leader",
+                    ));
+                }
+                Command::ActivateMachineIdle { .. }
+                | Command::Capacity {
+                    op:
+                        crate::state::CapacityCommand::ObserveIdle { .. }
+                        | crate::state::CapacityCommand::ShrinkObserved { .. },
+                } => {
+                    return Err(Error::forbidden(
+                        "idle observations are internal to the leader",
+                    ));
+                }
+                Command::ActivateMachineSuspicion { .. }
+                | Command::ObserveMachineSuspicion { .. } => {
+                    return Err(Error::forbidden(
+                        "suspicion requires a local leader observation",
+                    ));
+                }
+                Command::ActivateWorkerReceipts { .. }
+                | Command::RecordPodStart { .. }
+                | Command::RecordPodRestart { .. }
+                | Command::ActivateRouteReceipts { .. }
+                | Command::RecordRouteReady { .. }
+                | Command::ActivateVolumeReceipts { .. }
+                | Command::ActivateJobVolumeReceipts { .. }
+                | Command::ActivatePodRestarts { .. }
+                | Command::ActivateCellTransitions { .. }
+                | Command::RecordVolumeReceipt { .. } => {
+                    return Err(Error::forbidden(
+                        "worker receipts require the original enrolled peer",
+                    ));
+                }
+                Command::AppendEvent { event_type, .. }
+                    if event_type == event_type::MACHINE_SUSPECTED =>
+                {
+                    return Err(Error::forbidden(
+                        "suspicion requires a local leader observation",
+                    ));
+                }
+                Command::AppendEvent { event_type, .. }
+                    if matches!(
+                        event_type.as_str(),
+                        event_type::POD_STARTED
+                            | event_type::ROUTE_READY
+                            | event_type::ROUTE_FAILED
+                            | event_type::VOLUME_ATTACHED
+                            | event_type::VOLUME_DETACHED
+                            | event_type::VOLUME_FAILED
+                            | event_type::MACHINE_IDLE
+                    ) =>
+                {
+                    return Err(Error::forbidden(
+                        "worker observation events require their committed cause",
+                    ));
+                }
+                Command::ScalePodBounded { .. } => {
+                    return Err(Error::forbidden("guarded scale is selected by the leader"));
+                }
                 Command::WebhookProtocol { action }
                     if !matches!(action, WebhookCommand::Activate { .. }) =>
                 {
@@ -1104,6 +1733,17 @@ fn proposal_commands(command: &Command) -> Result<&[Command]> {
         match command {
             Command::Batch { .. } => return Err(Error::invalid("a batch cannot contain a batch")),
             Command::ActivateCronReplay { .. }
+            | Command::ActivateMachineSuspicion { .. }
+            | Command::ActivateCellLifecycle { .. }
+            | Command::ActivateWorkerReceipts { .. }
+            | Command::ActivateRouteReceipts { .. }
+            | Command::ActivateVolumeReceipts { .. }
+            | Command::ActivateMachineIdle { .. }
+            | Command::ActivateJobVolumeReceipts { .. }
+            | Command::ActivatePodRestarts { .. }
+            | Command::ActivateCellTransitions { .. }
+            | Command::ScalePodBounded { .. }
+            | Command::DeleteResourceIfMatch { .. }
             | Command::WebhookProtocol {
                 action: WebhookCommand::Activate { .. },
             } => {

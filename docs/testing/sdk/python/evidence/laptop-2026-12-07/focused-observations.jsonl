@@ -1,0 +1,5 @@
+{"record": "PYCOR-013", "fixture_secrets": 250, "fixture_app_events": 250, "setup_seconds": 11.1615}
+{"record": "PYCOR-013", "path": "/v1/secrets", "before_iteration": 0, "after_first": 1, "after_five": 1, "requests_after_full": 3, "requests_after_replay": 3, "limits": [100, 100, 100], "continuations": [false, true, true], "distinct_items": 250, "order_sha256": "b0ceee14f66d1384c9840e1af8939bf94126adad6aebf0710db4fb4c88508f9b"}
+{"record": "PYCOR-013", "path": "/v1/events", "before_iteration": 0, "after_first": 1, "after_five": 1, "requests_after_full": 3, "requests_after_replay": 3, "limits": [100, 100, 100], "continuations": [false, true, true], "distinct_items": 250, "order_sha256": "658aaf1099fb34ca46212ab21886015c8fa854fee8d5c12530e632436be84f67"}
+{"record": "PYCOR-013", "altered_transport_rejected": "collection creation fetched a page"}
+{"record": "PYCOR-013", "altered_installed_wheel_rejected": "collection creation fetched a page", "requests_before_iteration": 3}

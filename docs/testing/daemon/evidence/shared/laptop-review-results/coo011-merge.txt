@@ -1,0 +1,10 @@
+start=2026-12-07T10:17:31Z
+cap_seconds=35
+4d7e339346e0b9fb8999498cc3ec1a3bae7203f7c6c3e4db108d3d4ce0f2ea79  libnabedra_container_apps-2a086f468a2edaff.rlib
+cb024f3cbb50bae5563d04d7b2a152eb9de7d3395390d751dc4ba285007efe15  coo011.rs
+negative_control_seed=0 position=110 missing_endpoint_removal=Drifted
+seeds=500 positions_per_seed=16 full_delta_matches=8000 explicit_removals=1884 mismatches=0
+real 0.62
+user 1.40
+sys 1.07
+exit=0

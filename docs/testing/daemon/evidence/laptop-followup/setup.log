@@ -1,0 +1,10 @@
+start=2026-12-07T10:47:09Z
+source_sha256=b1435fcaabe6018cc6a041311f25e1789627ed989f9cfb170e546e41c94960d0
+installed: nca.service is enabled and running (uninitialised until `nca init` or `nca join`)
+installed: nca.service is enabled and running (uninitialised until `nca init` or `nca join`)
+{"node":"1","sha256":"31c4377c5d4c91ae6e182e7d9016002774dc7f31e4e8fe617c719270679c5d90","status":{"id":"942675ae-a7ab-4161-a488-a0ab15ad05c5","instances":22,"leader":"0000000000000001","machines":5,"name":"dec07-shared","pods":0,"revision":1188,"voters":["0000000000000001","0000000000000002","0000000000000003"]}}
+{"node":"2","sha256":"31c4377c5d4c91ae6e182e7d9016002774dc7f31e4e8fe617c719270679c5d90","status":{"id":"942675ae-a7ab-4161-a488-a0ab15ad05c5","instances":22,"leader":"0000000000000001","machines":5,"name":"dec07-shared","pods":0,"revision":1188,"voters":["0000000000000001","0000000000000002","0000000000000003"]}}
+{"node":"3","sha256":"31c4377c5d4c91ae6e182e7d9016002774dc7f31e4e8fe617c719270679c5d90","status":{"id":"942675ae-a7ab-4161-a488-a0ab15ad05c5","instances":22,"leader":"0000000000000001","machines":5,"name":"dec07-shared","pods":0,"revision":1188,"voters":["0000000000000001","0000000000000002","0000000000000003"]}}
+{"node":"4","sha256":"31c4377c5d4c91ae6e182e7d9016002774dc7f31e4e8fe617c719270679c5d90","status":{"id":"942675ae-a7ab-4161-a488-a0ab15ad05c5","instances":22,"leader":"0000000000000001","machines":5,"name":"dec07-shared","pods":0,"revision":1188,"voters":["0000000000000001","0000000000000002","0000000000000003"]}}
+{"node":"5","sha256":"31c4377c5d4c91ae6e182e7d9016002774dc7f31e4e8fe617c719270679c5d90","status":{"id":"942675ae-a7ab-4161-a488-a0ab15ad05c5","instances":22,"leader":"0000000000000001","machines":5,"name":"dec07-shared","pods":0,"revision":1188,"voters":["0000000000000001","0000000000000002","0000000000000003"]}}
+end=2026-12-07T10:47:13Z

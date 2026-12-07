@@ -1,0 +1,3 @@
+{"init_s": 0.9127, "machine_prefix": 29, "pod_cidr": "100.64.0.0/24", "setup": "initialized m1 only"}
+{"elapsed_s": 0.182, "id": "EDGE-015", "monitored_cap_s": 30, "observations": [{"empty_apply": {"revision": 1, "type": "revision"}, "empty_plan": {"changes": [], "prune": false, "revision": 0}, "latency_s": [0.0091, 0.0943]}], "outstanding": "Three-voter populated and prune-equivalence cases and matched altered build.", "verdict": "UNVERIFIED"}
+{"elapsed_s": 0.083, "id": "EDGE-017", "monitored_cap_s": 30, "observations": [{"elapsed_s": 0.0729, "missing_revision_cli_exit": 1, "unchanged_history": true}], "outstanding": "Three-voter history corpus, runtime event checks and altered-build control.", "verdict": "UNVERIFIED"}

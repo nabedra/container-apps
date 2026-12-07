@@ -1,0 +1,12 @@
+2026-12-07T09:12:09Z
+Traceback (most recent call last):
+  File "/mnt/c/Users/<user>/Documents/Nabedra/nabedra-container-apps/.worktrees/system-code-performance/docs/testing/sdk/python/helpers/laptop/retries.py", line 227, in <module>
+    case(certificates(work))
+    ~~~~^^^^^^^^^^^^^^^^^^^^
+  File "/mnt/c/Users/<user>/Documents/Nabedra/nabedra-container-apps/.worktrees/system-code-performance/docs/testing/sdk/python/helpers/laptop/retries.py", line 127, in matrix
+    assert result == want and attempts == [1, 0, 0], (method, outcome, attempts, result)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ('apply', 'conflict', [1, 1, 0], 'success')
+Command exited with non-zero status 1
+elapsed_s=21.88
+case_exit=1

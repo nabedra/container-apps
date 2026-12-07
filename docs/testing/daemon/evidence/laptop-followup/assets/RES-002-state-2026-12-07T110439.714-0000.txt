@@ -1,0 +1,11 @@
+started=2026-12-07T11:04:39.714+00:00
+source=f510c3d5a2e4df1d01f15fb0187b384de0ebb18e
+binary_sha256=99c25738bc9cae56f454194269edfa76d404aa2d15b436e64bd38f9b1c92f843
+rubric=RES-002
+hosts=25 placements=125 snapshot_bytes=442368
+hosts=25 placements=250 snapshot_bytes=512000
+hosts=25 placements=500 snapshot_bytes=610304
+size_ratio_large_to_small=1.379630
+
+real_s=0.252451
+exit=0

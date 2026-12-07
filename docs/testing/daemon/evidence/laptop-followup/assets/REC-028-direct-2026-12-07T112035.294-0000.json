@@ -1,0 +1,9 @@
+{
+  "id": "REC-028",
+  "scenario": "fresh restored cluster trust separation",
+  "oracle": "Restored voter IDs differ and ordinary TLS with old CA is refused",
+  "elapsed_s": 3.049482692993479,
+  "outcome": "blocked_before_test",
+  "detail": "OSError: [Errno 113] No route to host",
+  "trace": []
+}

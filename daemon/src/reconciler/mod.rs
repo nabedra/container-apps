@@ -199,16 +199,24 @@ impl LeaderTask for ReconcilerTask {
     fn interval(&self, cfg: &crate::NodeConfig) -> Duration {
         cfg.reconcile_interval
     }
+    fn wake_on_commit(&self) -> Option<crate::state::DispatchWake> {
+        Some(crate::state::DispatchWake::Reconciliation)
+    }
     async fn start_term(&mut self, _ctx: &LeaderContext) -> crate::Result<()> {
         self.drained_reported.clear();
         Ok(())
     }
     async fn tick(&mut self, ctx: &LeaderContext) -> crate::Result<()> {
         let state = ctx.state.clone();
+        let legacy_drains = !ctx.raft.cell_drain_active();
         let (commands, empty, leaving) = crate::scheduler::placement_work(move || {
             let snap = state.snapshot()?;
             let commands = reconcile(&snap, now_ms());
-            let empty = drained(&snap).into_iter().collect::<BTreeSet<_>>();
+            let empty = if legacy_drains {
+                drained(&snap).into_iter().collect::<BTreeSet<_>>()
+            } else {
+                BTreeSet::new()
+            };
             Ok::<_, crate::Error>((commands, empty, leavable(&snap)))
         })
         .await??;

@@ -1,0 +1,2 @@
+{"id": "COR-083", "node": 1, "normal_http": "172.31.224.1", "normal_https": "172.31.224.1", "observation": "ordinary headers from the WSL bridge client"}
+{"id": "COR-083", "node": 2, "normal_http": "172.31.224.1", "normal_https": "172.31.224.1", "observation": "ordinary headers from the WSL bridge client"}

@@ -1,0 +1,5 @@
+{"record": "EDGE-014", "bytes": 4089446, "validation_s": 0.00042631899123080075, "plan_s": 0.06660482399456669, "apply_s": 0.6038501919974806, "apply_peak_bytes": 8181480, "revision": 42, "id": "EDGE-014", "sdk_record": "PYEDGE-006"}
+{"record": "EDGE-014", "accepted_bytes": 4194304, "apply_s": 0.4058619279967388, "revision": 43, "id": "EDGE-014", "sdk_record": "PYEDGE-006"}
+{"record": "EDGE-014", "rejected_bytes": 4194305, "oversized_rejection_s": 0.014918002998456359, "revision_preserved": true, "exception": "ValidationError", "id": "EDGE-014", "sdk_record": "PYEDGE-006"}
+{"record": "EDGE-014", "rejected_bytes": 4299161, "oversized_rejection_s": 0.014239949989132583, "revision_preserved": true, "exception": "ValidationError", "id": "EDGE-014", "sdk_record": "PYEDGE-006"}
+{"record": "EDGE-014", "live_samples": 30, "env_value_bytes": 131055, "accepted_entry_bytes": 131072, "rejected_entry_bytes": 131073, "request_id_present": true, "process_value_preserved": true, "revision_preserved": true, "id": "EDGE-014", "sdk_record": "PYEDGE-007"}

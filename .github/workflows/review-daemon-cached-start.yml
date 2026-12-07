@@ -1,0 +1,120 @@
+name: daemon cached start review
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  matched-scale:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Install pinned Rust
+        run: |
+          channel=$(sed -n 's/^channel *= *"\(.*\)"/\1/p' rust-toolchain.toml)
+          rustup toolchain install "$channel" --profile minimal --component rustfmt
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: daemon
+          key: runtime-scale
+      - name: Compile the candidate and the unchanged single-lane reconciler
+        run: |
+          evidence="$RUNNER_TEMP/cached-start"
+          mkdir -p "$evidence"
+          path=daemon/src/machine/reconciler.rs
+          baseline=9c0de15
+          {
+            git rev-parse HEAD "$baseline"
+            rustc --version
+            docker --version
+            bash scripts/testing/runner_resources.sh
+          } | tee "$evidence/environment.log"
+          cargo build --manifest-path daemon/Cargo.toml --locked --release
+          cp daemon/target/release/nca "$evidence/nca-candidate"
+          git show "$baseline:$path" > "$path"
+          cargo build --manifest-path daemon/Cargo.toml --locked --release
+          cp daemon/target/release/nca "$evidence/nca-control"
+          git restore -- "$path"
+          sha256sum "$evidence"/nca-{control,candidate} | tee -a "$evidence/environment.log"
+      - name: Run both cached fleets consecutively on the same runner, then k3s
+        run: |
+          set -o pipefail
+          sudo modprobe -a vxlan br_netfilter
+          evidence="$RUNNER_TEMP/cached-start"
+          export PERF_COMPARE_WORKLOADS=1
+          run_case() {
+            local label=$1 omit_k3s=$2 status=0
+            export NCA_BIN="$evidence/nca-$label"
+            export PERF_ARTIFACTS="$evidence/$label"
+            export PERF_SKIP_WORKLOAD_COMPARATOR="$omit_k3s"
+            mkdir -p "$PERF_ARTIFACTS"
+            bash scripts/live/perf_fleet.sh scale 2>&1 | tee "$PERF_ARTIFACTS/performance.log" || status=$?
+            cp target/live/perf/setup.log "$PERF_ARTIFACTS/setup.log"
+            printf 'scale_%s_exit=%s\n' "$label" "$status" | tee -a "$evidence/environment.log"
+            awk '/^PERF workload=scale machine=/ { machines++; if ($4 != "image_pulls=0") cold++; }
+                 /^PERF-012 n=7 / { complete++; }
+                 END { exit !(machines == 3 && cold == 0 && complete == 1); }' "$PERF_ARTIFACTS/performance.log" || return 1
+            if [[ $label == candidate ]]; then return "$status"; fi
+          }
+          status=0
+          run_case control 1 || status=1
+          run_case candidate 0 || status=1
+          exit "$status"
+      - name: Check formatting of the changed Rust files
+        if: always()
+        run: |
+          rustfmt --edition 2024 --config skip_children=true --check daemon/src/machine/reconciler.rs \
+            daemon/tests/{t4_workload_lifecycle.rs,support/fakes.rs} \
+            > "$RUNNER_TEMP/cached-start/rustfmt.log" 2>&1
+      - name: Upload the matched runtime and readiness traces
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: daemon-cached-start-scale
+          path: |
+            ${{ runner.temp }}/cached-start/*.log
+            ${{ runner.temp }}/cached-start/control/
+            ${{ runner.temp }}/cached-start/candidate/
+
+  concurrency-fence:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Install pinned Rust
+        run: |
+          channel=$(sed -n 's/^channel *= *"\(.*\)"/\1/p' rust-toolchain.toml)
+          rustup toolchain install "$channel" --profile minimal
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: daemon
+      - name: Check bounded admission, stale create cleanup, adoption and rolling updates
+        run: |
+          set -o pipefail
+          cargo test --manifest-path daemon/Cargo.toml --locked --features integration-faults \
+            --test t4_workload_lifecycle -- --nocapture --test-threads=1 \
+            2>&1 | tee "$RUNNER_TEMP/cached-start-safety.log"
+      - name: Verify the original serial executor cannot satisfy the concurrent-start check
+        run: |
+          path=daemon/src/machine/reconciler.rs
+          git show "9c0de15:$path" > "$path"
+          if cargo test --manifest-path daemon/Cargo.toml --locked --features integration-faults \
+            --test t4_workload_lifecycle -- --exact cached_starts_are_bounded_and_fenced --nocapture \
+            > "$RUNNER_TEMP/cached-start-serial-control.log" 2>&1; then
+            echo 'the serial control unexpectedly passed'
+            exit 1
+          fi
+          grep -F 'waiting for: cached sibling starts while the first start is held' "$RUNNER_TEMP/cached-start-serial-control.log"
+      - name: Upload the fencing and negative-control outputs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: daemon-cached-start-fence
+          path: ${{ runner.temp }}/cached-start-*.log

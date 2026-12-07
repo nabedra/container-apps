@@ -1,0 +1,17 @@
+2026-12-07T08:56:57Z
+1800f1300d6ad4b7d3c7c383e4710e32516a52257c26488b59a963a5d68819d9  nabedra_container_apps-1.0.0-py3-none-any.whl
+Processing /home/dev/nca-review-dec07/sdk/controls/plan-writes/dist/nabedra_container_apps-1.0.0-py3-none-any.whl
+Traceback (most recent call last):
+  File "/mnt/c/Users/<user>/Documents/Nabedra/nabedra-container-apps/.worktrees/system-code-performance/docs/testing/sdk/python/helpers/laptop/conformance.py", line 586, in <module>
+    main()
+    ~~~~^^
+  File "/mnt/c/Users/<user>/Documents/Nabedra/nabedra-container-apps/.worktrees/system-code-performance/docs/testing/sdk/python/helpers/laptop/conformance.py", line 582, in main
+    cases[sys.argv[2]]()
+    ~~~~~~~~~~~~~~~~~~^^
+  File "/mnt/c/Users/<user>/Documents/Nabedra/nabedra-container-apps/.worktrees/system-code-performance/docs/testing/sdk/python/helpers/laptop/conformance.py", line 492, in blueprint_wire
+    assert expected == found
+           ^^^^^^^^^^^^^^^^^
+AssertionError
+Command exited with non-zero status 1
+elapsed_s=0.91
+case_exit=1

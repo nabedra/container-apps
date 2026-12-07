@@ -196,6 +196,64 @@ impl fmt::Display for Entry {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "type", rename_all = "snake_case")]
 pub enum Command {
+    /// Enables committed application lifecycle events after checking the exact Raft group.
+    ActivateLifecycleEvents {
+        membership_idx: LogIndex,
+    },
+    ActivateMachineSuspicion {
+        membership_idx: LogIndex,
+    },
+    ActivateCellLifecycle {
+        membership_idx: LogIndex,
+    },
+    /// Commits the cell intent and drains its machines in one apply transaction.
+    DrainCell {
+        name: String,
+        membership_idx: LogIndex,
+    },
+    ObserveMachineSuspicion {
+        machine: MachineId,
+        incarnation: u64,
+        machine_changed_at: LogIndex,
+        term: u64,
+    },
+    ActivateWorkerReceipts {
+        membership_idx: LogIndex,
+    },
+    RecordPodStart {
+        machine: MachineId,
+        start: PodStartReceipt,
+    },
+    RecordPodRestart {
+        machine: MachineId,
+        restart: PodRestartReceipt,
+    },
+    ActivateRouteReceipts {
+        membership_idx: LogIndex,
+    },
+    RecordRouteReady {
+        machine: MachineId,
+        route: RouteReadyReceipt,
+    },
+    ActivateVolumeReceipts {
+        membership_idx: LogIndex,
+    },
+    ActivateMachineIdle {
+        membership_idx: LogIndex,
+    },
+    ActivateJobVolumeReceipts {
+        membership_idx: LogIndex,
+    },
+    ActivatePodRestarts {
+        membership_idx: LogIndex,
+    },
+    ActivateCellTransitions {
+        membership_idx: LogIndex,
+    },
+    RecordVolumeReceipt {
+        machine: MachineId,
+        receipt: VolumeReceipt,
+    },
     ApplyBlueprint {
         blueprint: Blueprint,
         expected_revision: Option<u64>,
@@ -216,6 +274,13 @@ pub enum Command {
         app: Option<String>,
         name: String,
     },
+    /// Delete only the committed resource version accepted by the HTTP precondition.
+    DeleteResourceIfMatch {
+        kind: Kind,
+        app: Option<String>,
+        name: String,
+        expected_version: u64,
+    },
     /// Commits a new revision with the old content; checks `expected_revision` like an apply.
     Rollback {
         revision: u64,
@@ -223,6 +288,12 @@ pub enum Command {
     },
     /// Merges the replica count into the committed pod spec inside `apply`.
     ScalePod {
+        app: String,
+        pod: String,
+        replicas: u32,
+    },
+    /// Scale using the policy at this log position. Negotiated by the leader before use.
+    ScalePodBounded {
         app: String,
         pod: String,
         replicas: u32,
@@ -311,6 +382,8 @@ pub enum Command {
         role: String,
         expires_at: Option<Millis>,
         uses_left: Option<u32>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        scoped_role: Option<ScopedRoleBinding>,
     },
     /// (M0)
     RevokeToken {
@@ -368,6 +441,13 @@ pub enum Command {
     Batch {
         commands: Vec<Command>,
     },
+}
+
+/// A custom credential is issued against one observed role and one compatible Raft cohort.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ScopedRoleBinding {
+    pub role_version: u64,
+    pub membership_idx: LogIndex,
 }
 
 /// Most commands one [`Command::Batch`] carries: an entry stays small enough to replicate
@@ -471,6 +551,13 @@ pub enum Outcome {
     /// A blueprint apply, put/delete of a blueprint resource, or rollback committed this revision.
     Revision {
         revision: u64,
+        /// Resource ETag captured in the same apply transaction, absent for blueprint writes.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        resource_version: Option<u64>,
+    },
+    ResourceDeleted {
+        revision: Option<u64>,
+        resource_version: u64,
     },
     /// `RegisterMachine`: the identity (same on retry, rule "Join").
     Machine {
@@ -1069,6 +1156,24 @@ impl Default for Autoscaling {
     }
 }
 
+impl Autoscaling {
+    pub(crate) fn clamp_replicas(&self, replicas: u32) -> u32 {
+        replicas.clamp(self.min_replicas, self.max_replicas.max(self.min_replicas))
+    }
+}
+
+pub(crate) fn check_replica_names(name: &str, replicas: u32) -> Result<()> {
+    if let Some(ordinal) = replicas.checked_sub(1) {
+        let label_bytes = name.len() + 1 + ordinal.to_string().len();
+        if label_bytes > 63 {
+            return Err(Error::invalid(format!(
+                "pod {name:?} with {replicas} replicas exceeds the 63-character DNS label limit"
+            )));
+        }
+    }
+    Ok(())
+}
+
 /// `Blueprint.autoscaling` entries.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
@@ -1552,6 +1657,53 @@ pub struct InstanceReport {
     pub usage: Option<Usage>,
 }
 
+/// One confirmed first start of the actual allocation, independent of status replacement.
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+pub struct PodStartReceipt {
+    pub instance: InstanceId,
+    pub generation: u64,
+    pub allocated_at: LogIndex,
+}
+
+/// Another physical start of an existing container within the exact pod allocation.
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+pub struct PodRestartReceipt {
+    pub allocation: PodStartReceipt,
+    pub container: ContainerId,
+    pub started_at_nanos: i64,
+}
+
+/// An ingress worker applied this exact route version with a Ready upstream.
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+pub struct RouteReadyReceipt {
+    pub app: String,
+    pub route: String,
+    pub version: u64,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+pub struct VolumeBindingReceipt {
+    pub resource_app: String,
+    pub volume: String,
+    pub version: u64,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum VolumeEffect {
+    Attached,
+    Failed,
+    Detached,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+pub struct VolumeReceipt {
+    pub allocation: PodStartReceipt,
+    pub binding: VolumeBindingReceipt,
+    pub container: Option<String>,
+    pub effect: VolumeEffect,
+}
+
 /// `POST /peer/v1/status`. Names the machine (rule "Status reports"). `resync` marks the
 /// jittered 60 s full report.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -1597,14 +1749,17 @@ pub fn parse_duration(s: &str) -> Result<Duration> {
     let n: u64 = num
         .parse()
         .map_err(|_| Error::invalid(format!("bad duration {s:?}")))?;
-    let ms = match unit {
-        "ms" => n,
-        "s" | "" => n * 1_000,
-        "m" => n * 60_000,
-        "h" => n * 3_600_000,
-        "d" => n * 86_400_000,
+    let scale = match unit {
+        "ms" => 1,
+        "s" | "" => 1_000,
+        "m" => 60_000,
+        "h" => 3_600_000,
+        "d" => 86_400_000,
         _ => return Err(Error::invalid(format!("bad duration {s:?}"))),
     };
+    let ms = n
+        .checked_mul(scale)
+        .ok_or_else(|| Error::invalid(format!("bad duration {s:?}")))?;
     Ok(Duration::from_millis(ms))
 }
 
@@ -1639,6 +1794,18 @@ pub fn parse_bytes(s: &str) -> Result<u64> {
 /// Cores to millicores.
 pub fn cpu_milli(cores: f64) -> u64 {
     (cores * 1000.0).round().max(0.0) as u64
+}
+
+/// Round up a request for conservative placement. Unversioned log apply uses `cpu_milli`.
+pub fn cpu_request_milli(cores: f64) -> u64 {
+    let milli = cores * 1000.0;
+    let whole = milli.floor();
+    // Multiplication can land just above an integer for a whole-millicore input.
+    if cores == whole / 1000.0 {
+        whole.max(0.0) as u64
+    } else {
+        milli.ceil().max(0.0) as u64
+    }
 }
 
 /// Wall clock in Unix milliseconds. Only leaders (to stamp entries) and machines (for their

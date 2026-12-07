@@ -10,8 +10,10 @@
 pub mod health;
 pub mod joblogs;
 pub mod reconciler;
+pub(crate) mod start_occurrences;
 pub mod status;
 pub mod view;
+pub(crate) mod volume_observer;
 pub mod volumes;
 
 use crate::types::*;
@@ -148,14 +150,16 @@ async fn feed(ctx: MachineContext, mut shutdown: tokio::sync::watch::Receiver<bo
                 // Nothing changed, but Caddy may have exited since the last load: a load
                 // (skipped by Caddy when the config is the same) restarts it when it is down,
                 // so an ingress machine serves its routes again within one interval.
-                if let Err(e) = ctx.proxy.load(&crate::net::routes_from_view(&v)).await {
-                    tracing::warn!("proxy load failed: {e}");
+                let routes = crate::net::routes_from_view(&v);
+                match ctx.proxy.load(&routes).await {
+                    Ok(()) => ctx.status.routes_loaded(&v, &routes),
+                    Err(e) => tracing::warn!("proxy load failed: {e}"),
                 }
             }
             if last_ok != Some(v.cursor) {
                 let cursor = v.cursor;
                 let block = v.record.block;
-                match prepare_feed(v, dns_of, ingress).await {
+                match prepare_feed(v.clone(), dns_of, ingress).await {
                     Ok(inputs) => {
                         if let Some(table) = inputs.dns {
                             ctx.dns.update(table);
@@ -171,9 +175,13 @@ async fn feed(ctx: MachineContext, mut shutdown: tokio::sync::watch::Receiver<bo
                             ok = false;
                         }
                         if let Some(routes) = inputs.routes {
-                            if let Err(e) = ctx.proxy.load(&routes).await {
-                                tracing::warn!("proxy load failed: {e}");
-                                ok = false;
+                            match ctx.proxy.load(&routes).await {
+                                Ok(()) if ok => ctx.status.routes_loaded(&v, &routes),
+                                Ok(()) => {}
+                                Err(e) => {
+                                    tracing::warn!("proxy load failed: {e}");
+                                    ok = false;
+                                }
                             }
                         }
                         if ok {

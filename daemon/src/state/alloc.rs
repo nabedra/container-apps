@@ -364,6 +364,7 @@ pub(crate) fn insert_alloc(
             ip.to_string()
         ],
     )?;
+    super::idle_episodes::end(ctx, machine)?;
     ctx.c.execute(
         "INSERT OR REPLACE INTO allocation_extra (instance, generation, disk_bytes, gpu)
          VALUES (?1, ?2, ?3, ?4)",
@@ -655,17 +656,26 @@ pub(crate) fn release(
         event_type::POD_DRAINING,
         serde_json::json!({ "instance": instance.to_string(), "generation": generation }),
     )?;
+    if a.status == CommittedStatus::Ready {
+        super::route_receipts::target_changed(ctx, &a.instance.app, &a.instance.pod)?;
+    }
     Ok(Outcome::Done)
 }
 
 fn delete_released(ctx: &Ctx<'_>, a: &AllocationRecord) -> Result<()> {
     db::delete_alloc(ctx.c, &a.instance, a.generation)?;
+    super::idle_episodes::after_release(ctx, a.machine)?;
+    super::volume_receipts::retire(ctx, a)?;
     ctx.event(
         event_type::POD_STOPPED,
         serde_json::json!({
             "instance": a.instance.to_string(), "machine": a.machine.to_string(), "generation": a.generation
         }),
     )?;
+    super::cell_events::allocation_removed(ctx, a.machine)?;
+    if a.state == AllocationState::Active && a.status == CommittedStatus::Ready {
+        super::route_receipts::target_changed(ctx, &a.instance.app, &a.instance.pod)?;
+    }
     Ok(())
 }
 
@@ -723,6 +733,11 @@ pub(crate) fn record_status(
             ctx.event(event_type::POD_FAILED, data)?;
         }
         CommittedStatus::Scheduled => {}
+    }
+    if a.state == AllocationState::Active
+        && (committed == CommittedStatus::Ready || a.status == CommittedStatus::Ready)
+    {
+        super::route_receipts::target_changed(ctx, &a.instance.app, &a.instance.pod)?;
     }
     Ok(Outcome::Done)
 }

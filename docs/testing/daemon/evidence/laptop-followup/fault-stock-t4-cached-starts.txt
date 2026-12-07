@@ -1,0 +1,41 @@
+start=2026-12-07T11:14:47Z
+cap_seconds=100
+ada0e2b6873850db0845682d23a77ce646d5503e3d8011432e3646de74bf65d5  /home/dev/.cache/nabedra-pr1-target/debug/deps/t4_workload_lifecycle-42dcfb62a230f833
+
+running 1 test
+test cached_starts_are_bounded_and_fenced ... 2026-12-07T11:14:48.567176Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-07T11:14:49.481701Z  WARN nabedra_container_apps::machine::reconciler: listing containers failed: unavailable: fake docker: daemon unreachable
+2026-12-07T11:14:49.632430Z  WARN nabedra_container_apps::machine::reconciler: listing containers failed: unavailable: fake docker: daemon unreachable
+2026-12-07T11:14:49.783632Z  WARN nabedra_container_apps::machine::reconciler: listing containers failed: unavailable: fake docker: daemon unreachable
+2026-12-07T11:14:49.935205Z  WARN nabedra_container_apps::machine::reconciler: listing containers failed: unavailable: fake docker: daemon unreachable
+2026-12-07T11:14:50.086299Z  WARN nabedra_container_apps::machine::reconciler: listing containers failed: unavailable: fake docker: daemon unreachable
+2026-12-07T11:14:50.237309Z  WARN nabedra_container_apps::machine::reconciler: listing containers failed: unavailable: fake docker: daemon unreachable
+2026-12-07T11:14:50.332757Z  WARN nabedra_container_apps::machine::reconciler: listing containers failed: unavailable: fake docker: daemon unreachable
+2026-12-07T11:14:51.394380Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=4) failed to send a heartbeat: Ok(Err(Unreachable(Unreachable { source: BoxedErrorSource { inner: raft append: unavailable: connecting to 127.74.2.4:45263: tls handshake eof } })))
+2026-12-07T11:14:51.454714Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=4) failed to send a heartbeat: Ok(Err(Unreachable(Unreachable { source: BoxedErrorSource { inner: raft append: unavailable: connecting to 127.74.2.4:45263: Connection reset by peer (os error 104) } })))
+2026-12-07T11:14:51.513839Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=4) failed to send a heartbeat: Ok(Err(Unreachable(Unreachable { source: BoxedErrorSource { inner: raft append: unavailable: connecting to 127.74.2.4:45263: Connection reset by peer (os error 104) } })))
+2026-12-07T11:14:51.517563Z  WARN openraft::replication: ReplicationCore recv RPCError: Unreachable node: raft append: unavailable: connecting to 127.74.2.4:45263: Connection reset by peer (os error 104), when:(stream-replication); sending error to RaftCore
+2026-12-07T11:14:51.517728Z  WARN openraft::engine::handler::replication_handler: update progress error: Unreachable node: raft append: unavailable: connecting to 127.74.2.4:45263: Connection reset by peer (os error 104)
+2026-12-07T11:14:51.564726Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=4) failed to send a heartbeat: Ok(Err(Unreachable(Unreachable { source: BoxedErrorSource { inner: raft append: unavailable: connecting to 127.74.2.4:45263: tls handshake eof } })))
+2026-12-07T11:14:51.624055Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=4) failed to send a heartbeat: Ok(Err(Unreachable(Unreachable { source: BoxedErrorSource { inner: raft append: unavailable: connecting to 127.74.2.4:45263: tls handshake eof } })))
+2026-12-07T11:14:51.658903Z  WARN nabedra_container_apps::machine::reconciler: start failed: fake docker: daemon killed mid-start instance=speed/cache/1 generation=1
+2026-12-07T11:14:51.674321Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=4) failed to send a heartbeat: Ok(Err(Unreachable(Unreachable { source: BoxedErrorSource { inner: raft append: unavailable: connecting to 127.74.2.4:45263: tls handshake eof } })))
+2026-12-07T11:14:51.744366Z ERROR openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=4) failed to send HeartbeatProgress: target=4, leader_vote: StreamId(4), sending_time: 12:14:51.698237(heartbeat_round=71) to RaftCore; when:(send HeartbeatProgress)
+2026-12-07T11:14:52.698694Z  WARN openraft::core::raft_core: while requesting vote, error: Unreachable node: raft vote: unavailable: connecting to 127.74.2.1:45263: tls handshake eof, target: 1
+2026-12-07T11:14:52.698731Z  WARN openraft::core::raft_core: while requesting vote, error: Unreachable node: raft vote: unavailable: connecting to 127.74.2.2:45263: Connection reset by peer (os error 104), target: 2
+2026-12-07T11:14:53.089132Z  WARN openraft::core::raft_core: while requesting vote, error: Unreachable node: raft vote: unavailable: connecting to 127.74.2.2:45263: tls handshake eof, target: 2
+2026-12-07T11:14:53.089137Z  WARN openraft::core::raft_core: while requesting vote, error: Unreachable node: raft vote: unavailable: connecting to 127.74.2.1:45263: Connection reset by peer (os error 104), target: 1
+2026-12-07T11:14:53.618019Z  WARN openraft::core::raft_core: while requesting vote, error: Unreachable node: raft vote: unavailable: connecting to 127.74.2.2:45263: tls handshake eof, target: 2
+2026-12-07T11:14:53.618054Z  WARN openraft::core::raft_core: while requesting vote, error: Unreachable node: raft vote: unavailable: connecting to 127.74.2.1:45263: Connection reset by peer (os error 104), target: 1
+2026-12-07T11:14:54.139193Z  WARN openraft::core::raft_core: while requesting vote, error: Unreachable node: raft vote: unavailable: connecting to 127.74.2.2:45263: tls handshake eof, target: 2
+2026-12-07T11:14:54.139193Z  WARN openraft::core::raft_core: while requesting vote, error: Unreachable node: raft vote: unavailable: connecting to 127.74.2.1:45263: tls handshake eof, target: 1
+2026-12-07T11:14:54.458597Z  WARN openraft::core::raft_core: while requesting vote, error: Unreachable node: raft vote: unavailable: connecting to 127.74.2.1:45263: tls handshake eof, target: 1
+2026-12-07T11:14:54.458597Z  WARN openraft::core::raft_core: while requesting vote, error: Unreachable node: raft vote: unavailable: connecting to 127.74.2.2:45263: Connection reset by peer (os error 104), target: 2
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 6.83s
+
+real 6.84
+user 0.78
+sys 0.47
+exit=0

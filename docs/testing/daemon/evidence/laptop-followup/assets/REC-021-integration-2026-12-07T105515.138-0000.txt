@@ -1,0 +1,13 @@
+started=2026-12-07T10:55:15.138+00:00
+source=f510c3d5a2e4df1d01f15fb0187b384de0ebb18e
+binary_sha256=56871893458167001170104c303dd38b2813d93567fbfd164f1328e13143a214
+command=["timeout", "-k", "15", "400", "taskset", "-c", "2,6,10,14", "/home/dev/.cache/nabedra-pr1-target/release/deps/cron_failure_replay-ec66a9f4b68a3947", "--exact", "ft031_fifty_seed_short_elections_with_clock_drift", "--nocapture", "--test-threads=1"]
+
+running 1 test
+test ft031_fifty_seed_short_elections_with_clock_drift ... 50 seeds x 3 policies x 60 occurrences; 1908 unrecorded ticks crossed during gaps; worst observed lag 13750 ms (limit 20000 ms)
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out; finished in 46.68s
+
+real_s=46.693944
+exit=0

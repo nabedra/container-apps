@@ -36,7 +36,7 @@ use tokio::sync::watch;
 
 // ───────────────────────────── voter side ─────────────────────────────
 
-/// Least time between two answers to one machine while the cluster changes, so a burst of
+/// Ordinary time between two answers to one machine while the cluster changes, so a burst of
 /// commits is served as one delta instead of one per commit. It is the staleness bound of a
 /// long-poll: a stop intent reaches its machine at most this long (plus one build and the
 /// book's refresh interval) after it commits. A delta costs what changed for the machine, not
@@ -586,10 +586,12 @@ pub(crate) async fn build_delta_with<T: Send + 'static>(
     // cluster commits. A first poll (cursor 0) and a boot confirmation (no hold) are never
     // delayed.
     let coalesce_key = (Arc::as_ptr(&state.conn) as usize, machine);
-    if poll.cursor != 0 && !timeout.is_zero() {
+    let allocation_view =
+        (poll.cursor != 0 && !timeout.is_zero()).then(|| state.allocation_view_changes(machine));
+    if let Some(allocation_view) = &allocation_view {
         let next = lock(last_answer()).get(&coalesce_key).copied();
         if let Some(at) = next {
-            tokio::time::sleep_until(at.min(deadline)).await;
+            allocation_view.wait(poll.cursor, at.min(deadline)).await;
         }
     }
     let extra = Arc::new(extra);
@@ -617,7 +619,11 @@ pub(crate) async fn build_delta_with<T: Send + 'static>(
                 let next = lock(last_answer()).get(&coalesce_key).copied();
                 let soon = tokio::time::Instant::now() + Duration::from_millis(20);
                 let at = next.map_or(soon, |n| n.max(soon));
-                tokio::time::sleep_until(at).await;
+                if let Some(allocation_view) = &allocation_view {
+                    allocation_view.wait(poll.cursor, at).await;
+                } else {
+                    tokio::time::sleep_until(at).await;
+                }
             }
             Ok(Err(_)) => return Err(Error::unavailable("state machine closed")),
             Err(_) => break,
@@ -733,6 +739,7 @@ fn build_sections(
     let mut own = BTreeSet::new();
     let mut secret_names: BTreeSet<String> = BTreeSet::new();
     let mut allocations = Vec::new();
+    let mut volume_versions = BTreeMap::new();
 
     for rec in source.allocations {
         let app_name = rec.instance.app.clone();
@@ -744,7 +751,7 @@ fn build_sections(
             Some(pod) => Some((pod.clone(), None)),
             None => job_workload(state, &rec.instance)?,
         };
-        let (pod, job) = spec.unwrap_or_else(|| {
+        let (mut pod, job) = spec.unwrap_or_else(|| {
             (
                 Pod {
                     name: rec.instance.pod.clone(),
@@ -753,20 +760,39 @@ fn build_sections(
                 None,
             )
         });
-        let mut volumes = Vec::new();
-        for m in &pod.mounts {
-            let v = match state.resource(Kind::Volume, Some(&app_name), &m.volume)? {
-                Some(r) => row_spec::<Volume>(&r),
-                None => state
-                    .resource(Kind::Volume, None, &m.volume)?
-                    .and_then(|r| row_spec::<Volume>(&r))
-                    .filter(|v| v.app.as_deref().is_none_or(|a| a == app_name)),
-            };
-            if let Some(v) = v {
-                if !volumes.iter().any(|x: &Volume| x.name == v.name) {
-                    volumes.push(v);
-                }
+        let job_mounts = if job.is_some() {
+            state.job_mounts(&rec)?
+        } else {
+            None
+        };
+        let (volumes, mounts) = if let Some(configured) = job_mounts {
+            pod.mounts = configured.mounts;
+            let (bindings, volumes) = configured
+                .volumes
+                .into_values()
+                .unzip::<_, _, Vec<_>, Vec<_>>();
+            let mounts = bindings
+                .into_iter()
+                .map(|binding| (binding.volume.clone(), binding))
+                .collect();
+            (volumes, mounts)
+        } else {
+            let (volumes, mut mounts) = workload_volumes(state, &app_name, &pod.mounts)?;
+            if job.is_some() {
+                // Attempts placed before activation have no committed mount authority.
+                mounts.clear();
             }
+            (volumes, mounts)
+        };
+        if !mounts.is_empty() {
+            volume_versions.insert(
+                super::status::volume_allocation_key(
+                    &rec.instance,
+                    rec.generation,
+                    rec.allocated_at,
+                ),
+                mounts,
+            );
         }
         let mut secret_versions = BTreeMap::new();
         for name in app.secrets.values() {
@@ -902,6 +928,23 @@ fn build_sections(
         }
     }
 
+    let mut extra = BTreeMap::new();
+    if !volume_versions.is_empty() {
+        extra.insert(
+            super::status::VOLUME_VERSIONS_KEY.into(),
+            serde_json::json!(volume_versions),
+        );
+    }
+    if ingress && !route_rows.is_empty() {
+        let versions: BTreeMap<_, _> = route_rows
+            .iter()
+            .filter_map(|row| Some((format!("{}/{}", row.app.as_deref()?, row.name), row.version)))
+            .collect();
+        extra.insert(
+            super::status::ROUTE_VERSIONS_KEY.into(),
+            serde_json::json!(versions),
+        );
+    }
     let view = View {
         machine,
         cursor: 0,
@@ -914,13 +957,48 @@ fn build_sections(
         connections,
         routes,
         peers: Vec::new(),
-        extra: BTreeMap::new(),
+        extra,
         endpoints_at: 0,
         endpoints_digest: 0,
         sections_hash: 0,
         reach_hash: 0,
     };
     Ok((view, reach, peer_machines))
+}
+
+fn workload_volumes(
+    state: &crate::state::StateReader,
+    app: &str,
+    mounts: &[Mount],
+) -> Result<(Vec<Volume>, BTreeMap<String, VolumeBindingReceipt>)> {
+    let mut volumes = Vec::new();
+    let mut bindings = BTreeMap::new();
+    for mount in mounts {
+        let resource = match state.resource(Kind::Volume, Some(app), &mount.volume)? {
+            Some(row) => Some(row),
+            None => state.resource(Kind::Volume, None, &mount.volume)?,
+        };
+        if let Some((resource, volume)) = resource
+            .as_ref()
+            .and_then(|row| row_spec::<Volume>(row).map(|volume| (row, volume)))
+            .filter(|(row, volume)| {
+                row.app.is_some() || volume.app.as_deref().is_none_or(|owner| owner == app)
+            })
+        {
+            if !volumes.iter().any(|v: &Volume| v.name == volume.name) {
+                bindings.insert(
+                    mount.volume.clone(),
+                    VolumeBindingReceipt {
+                        resource_app: resource.app.clone().unwrap_or_default(),
+                        volume: mount.volume.clone(),
+                        version: resource.version,
+                    },
+                );
+                volumes.push(volume);
+            }
+        }
+    }
+    Ok((volumes, bindings))
 }
 
 // ───────────────────────────── machine side ─────────────────────────────
@@ -1112,7 +1190,8 @@ impl ViewCache {
                 Ok(mut v) => {
                     // A view stored by endpoint rows lists none in its body.
                     let mut unreadable = None;
-                    if v.endpoints.is_empty() {
+                    let inline_endpoints = !v.endpoints.is_empty();
+                    if !inline_endpoints {
                         for r in &rows {
                             match serde_json::from_str::<Endpoint>(r) {
                                 Ok(e) => v.endpoints.push(e),
@@ -1122,7 +1201,22 @@ impl ViewCache {
                         v.endpoints.sort_by(cmp_ep);
                     }
                     match unreadable {
-                        None => Some(Arc::new(v)),
+                        None => {
+                            let digest = endpoints_digest(&v.endpoints);
+                            // Old inline views could omit the digest. Normalized rows must match
+                            // the digest stored in the same transaction, even if none remain.
+                            if inline_endpoints && v.endpoints_digest == 0 {
+                                v.endpoints_digest = digest;
+                            }
+                            if digest == v.endpoints_digest {
+                                Some(Arc::new(v))
+                            } else {
+                                tracing::warn!(
+                                    "cached endpoints do not match their digest, waiting for a full view"
+                                );
+                                None
+                            }
+                        }
                         Some(e) => {
                             tracing::warn!("cached view unreadable, waiting for a voter: {e}");
                             None
@@ -1263,6 +1357,8 @@ pub async fn fence(ctx: &super::MachineContext) {
 pub async fn sync(ctx: super::MachineContext, mut shutdown: watch::Receiver<bool>) {
     let mut next = 0usize;
     let mut failures = 0u32;
+    #[cfg(feature = "integration-faults")]
+    let spread = std::env::var_os("NCA_FIXTURE_SPREAD_VIEW_POLLS").is_some();
     // Set when a delta did not reproduce the voter's endpoint digest: the next poll asks
     // for a full view (cursor 0), and the view held meanwhile stays the last good one.
     let mut need_full = false;
@@ -1279,7 +1375,15 @@ pub async fn sync(ctx: super::MachineContext, mut shutdown: watch::Receiver<bool
             }
             continue;
         }
-        let addr = voters[next % voters.len()];
+        let position = next % voters.len();
+        #[cfg(feature = "integration-faults")]
+        let position = if spread {
+            let offset = (ctx.me.0 % voters.len() as u64) as usize;
+            (position + offset) % voters.len()
+        } else {
+            position
+        };
+        let addr = voters[position];
         let held = ctx.view.current();
         let poll = match (&held, need_full) {
             (Some(v), false) => Poll {
@@ -1303,6 +1407,8 @@ pub async fn sync(ctx: super::MachineContext, mut shutdown: watch::Receiver<bool
             format!("/peer/v1/view?{query}&confirm=1")
         };
         let client = super::peer_client(&ctx, addr);
+        #[cfg(feature = "integration-faults")]
+        crate::probe::view_voter(addr, false);
         let call = client.request_view(&path);
         let limit = ctx.cfg.view_poll_timeout + Duration::from_secs(15);
         let result = tokio::select! {

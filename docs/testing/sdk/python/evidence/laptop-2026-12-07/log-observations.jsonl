@@ -1,0 +1,4 @@
+{"record": "PYCOR-019", "scripted_follow_lag_s": [0.04111155700229574, 0.00020451001182664186, 0.00020712599507533014, 0.00024871400091797113, 0.00021179601026233286, 0.00022948600235395133, 0.00022775201068725437, 0.0002622280007926747, 0.00019081600476056337, 0.00021153100533410907], "follow_query": true}
+{"record": "PYEDGE-011", "scripted_long_line_bytes": 16384, "scripted_unterminated_body_bytes": 67108864, "scripted_peak_bytes": 33953798}
+{"record": "PYCOR-019", "live_lines": 10000, "encoded_bytes": 1000000, "first_line_s": 0.012009939993731678, "stream_s": 0.2639199890109012, "peak_traced_bytes": 141628, "average_mib_per_second": 3.6134978634257924}
+{"record": "PYEDGE-011", "live_lines": 5368710, "encoded_bytes": 536871000, "first_line_s": 0.01295505500456784, "stream_s": 249.26256663599634, "peak_traced_bytes": 275858, "average_mib_per_second": 2.0540592630221326}

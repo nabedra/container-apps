@@ -1,0 +1,136 @@
+started=2026-12-07T09:39:18Z
+sha256:cf265d4c906cd9fdfbd0dbb4a9167f0cb21c16e76292af4b10b6e7c4e84ae203
+b5568a08f57390a42bcf0ede2f7674525bd775eefcccf905e9c22d3f1b23a91b
+PERF network image=172.31.238.29:5000/fixture@sha256:cf265d4c906cd9fdfbd0dbb4a9167f0cb21c16e76292af4b10b6e7c4e84ae203
+172.31.238.29:5000/fixture@sha256:cf265d4c906cd9fdfbd0dbb4a9167f0cb21c16e76292af4b10b6e7c4e84ae203: Pulling from fixture
+40748add9f4f: Pulling fs layer
+8605487ae27e: Pulling fs layer
+bba7c2e61184: Pulling fs layer
+ff3fcc04cde8: Pulling fs layer
+103709c83e78: Pulling fs layer
+cd11a1efed34: Pulling fs layer
+ff3fcc04cde8: Waiting
+103709c83e78: Waiting
+cd11a1efed34: Waiting
+bba7c2e61184: Verifying Checksum
+bba7c2e61184: Download complete
+ff3fcc04cde8: Download complete
+103709c83e78: Verifying Checksum
+103709c83e78: Download complete
+cd11a1efed34: Verifying Checksum
+cd11a1efed34: Download complete
+40748add9f4f: Verifying Checksum
+40748add9f4f: Download complete
+8605487ae27e: Download complete
+40748add9f4f: Pull complete
+8605487ae27e: Pull complete
+bba7c2e61184: Pull complete
+ff3fcc04cde8: Pull complete
+103709c83e78: Pull complete
+cd11a1efed34: Pull complete
+Digest: sha256:cf265d4c906cd9fdfbd0dbb4a9167f0cb21c16e76292af4b10b6e7c4e84ae203
+Status: Downloaded newer image for 172.31.238.29:5000/fixture@sha256:cf265d4c906cd9fdfbd0dbb4a9167f0cb21c16e76292af4b10b6e7c4e84ae203
+172.31.238.29:5000/fixture@sha256:cf265d4c906cd9fdfbd0dbb4a9167f0cb21c16e76292af4b10b6e7c4e84ae203
+pinned_image=sha256:62d71355a3a8072628373e61c3a07df3f4b6089008515e857c9205701d4f4f74
+172.31.238.29:5000/fixture@sha256:cf265d4c906cd9fdfbd0dbb4a9167f0cb21c16e76292af4b10b6e7c4e84ae203: Pulling from fixture
+40748add9f4f: Pulling fs layer
+8605487ae27e: Pulling fs layer
+bba7c2e61184: Pulling fs layer
+ff3fcc04cde8: Pulling fs layer
+103709c83e78: Pulling fs layer
+cd11a1efed34: Pulling fs layer
+103709c83e78: Waiting
+ff3fcc04cde8: Waiting
+cd11a1efed34: Waiting
+bba7c2e61184: Verifying Checksum
+bba7c2e61184: Download complete
+ff3fcc04cde8: Verifying Checksum
+ff3fcc04cde8: Download complete
+103709c83e78: Verifying Checksum
+103709c83e78: Download complete
+cd11a1efed34: Download complete
+40748add9f4f: Verifying Checksum
+40748add9f4f: Download complete
+8605487ae27e: Verifying Checksum
+8605487ae27e: Download complete
+40748add9f4f: Pull complete
+8605487ae27e: Pull complete
+bba7c2e61184: Pull complete
+ff3fcc04cde8: Pull complete
+103709c83e78: Pull complete
+cd11a1efed34: Pull complete
+Digest: sha256:cf265d4c906cd9fdfbd0dbb4a9167f0cb21c16e76292af4b10b6e7c4e84ae203
+Status: Downloaded newer image for 172.31.238.29:5000/fixture@sha256:cf265d4c906cd9fdfbd0dbb4a9167f0cb21c16e76292af4b10b6e7c4e84ae203
+172.31.238.29:5000/fixture@sha256:cf265d4c906cd9fdfbd0dbb4a9167f0cb21c16e76292af4b10b6e7c4e84ae203
+pinned_image=sha256:62d71355a3a8072628373e61c3a07df3f4b6089008515e857c9205701d4f4f74
+172.31.238.29:5000/fixture@sha256:cf265d4c906cd9fdfbd0dbb4a9167f0cb21c16e76292af4b10b6e7c4e84ae203: Pulling from fixture
+40748add9f4f: Pulling fs layer
+8605487ae27e: Pulling fs layer
+bba7c2e61184: Pulling fs layer
+ff3fcc04cde8: Pulling fs layer
+103709c83e78: Pulling fs layer
+cd11a1efed34: Pulling fs layer
+ff3fcc04cde8: Waiting
+cd11a1efed34: Waiting
+103709c83e78: Waiting
+bba7c2e61184: Verifying Checksum
+bba7c2e61184: Download complete
+ff3fcc04cde8: Verifying Checksum
+ff3fcc04cde8: Download complete
+103709c83e78: Verifying Checksum
+103709c83e78: Download complete
+cd11a1efed34: Verifying Checksum
+cd11a1efed34: Download complete
+40748add9f4f: Verifying Checksum
+40748add9f4f: Download complete
+8605487ae27e: Download complete
+40748add9f4f: Pull complete
+8605487ae27e: Pull complete
+bba7c2e61184: Pull complete
+ff3fcc04cde8: Pull complete
+103709c83e78: Pull complete
+cd11a1efed34: Pull complete
+Digest: sha256:cf265d4c906cd9fdfbd0dbb4a9167f0cb21c16e76292af4b10b6e7c4e84ae203
+Status: Downloaded newer image for 172.31.238.29:5000/fixture@sha256:cf265d4c906cd9fdfbd0dbb4a9167f0cb21c16e76292af4b10b6e7c4e84ae203
+172.31.238.29:5000/fixture@sha256:cf265d4c906cd9fdfbd0dbb4a9167f0cb21c16e76292af4b10b6e7c4e84ae203
+pinned_image=sha256:62d71355a3a8072628373e61c3a07df3f4b6089008515e857c9205701d4f4f74
+fixture_runner=["python@sha256:4c2cf9917bd1cbacc5e9b07320025bdb7cdf2df7b0ceaccb55e9dd7e30987419"]
+PERF environment Docker=29.1.3 containers=3 cpus_per_machine=4 memory_per_machine=4g
+d5c78d29ae486c368a2a0ea9553ee29f19d0f440106b3bcab9a98500a4ec390d
+oha 1.9.0
+caddy_image=["caddy@sha256:c3d7ee5d2b11f9dc54f947f68a734c84e9c9666c92c88a7f30b9cba5da182adb"]
+PERF-018 mode=daemon static_body_bytes=1024
+PERF-018 mode=daemon backend=0000000000000002 cpu_quota_cores=1 memory_bytes=268435456 cpu_stat={'usage_usec': 138137, 'user_usec': 73131, 'system_usec': 65005, 'nice_usec': 0, 'nr_periods': 9, 'nr_throttled': 0, 'throttled_usec': 0, 'nr_bursts': 0, 'burst_usec': 0}
+PERF-018 mode=daemon backend=0000000000000003 cpu_quota_cores=1 memory_bytes=268435456 cpu_stat={'usage_usec': 148620, 'user_usec': 70181, 'system_usec': 78438, 'nice_usec': 0, 'nr_periods': 12, 'nr_throttled': 0, 'throttled_usec': 0, 'nr_bursts': 0, 'burst_usec': 0}
+PERF-018 mode=daemon load=max run=0 requests=285396 backend_counts=[142729, 142728] rps=9511.89 p99_ms=51.3821
+PERF-018 mode=daemon load=max run=1 requests=285701 backend_counts=[142881, 142882] rps=9520.66 p99_ms=51.2202
+PERF-018 mode=daemon load=max run=2 requests=287976 backend_counts=[144019, 144019] rps=9590.63 p99_ms=51.4482
+PERF-018 mode=daemon load=max run=3 requests=279649 backend_counts=[139856, 139854] rps=9319.80 p99_ms=51.6120
+PERF-018 mode=daemon load=max run=4 requests=288040 backend_counts=[144051, 144051] rps=9598.95 p99_ms=51.2089
+PERF-018 mode=daemon load=max n=5 min_rps=9319.80 median_rps=9520.66 max_rps=9598.95 min_p99_ms=51.2089 median_p99_ms=51.3821 max_p99_ms=51.6120
+PERF-018 mode=daemon load=fixed run=0 requests=60000 backend_counts=[30031, 30031] rps=1999.86 p99_ms=1.6318
+PERF-018 mode=daemon load=fixed run=1 requests=60000 backend_counts=[30031, 30031] rps=1999.86 p99_ms=1.6543
+PERF-018 mode=daemon load=fixed run=2 requests=60000 backend_counts=[30031, 30030] rps=1999.88 p99_ms=1.6877
+PERF-018 mode=daemon load=fixed run=3 requests=60000 backend_counts=[30030, 30031] rps=1999.77 p99_ms=1.6531
+PERF-018 mode=daemon load=fixed run=4 requests=60000 backend_counts=[30031, 30031] rps=1999.86 p99_ms=1.6315
+PERF-018 mode=daemon load=fixed n=5 min_rps=1999.77 median_rps=1999.86 max_rps=1999.88 min_p99_ms=1.6315 median_p99_ms=1.6531 max_p99_ms=1.6877
+PERF-018 mode=standalone static_body_bytes=1024
+PERF-018 mode=standalone backend=0000000000000002 cpu_quota_cores=1 memory_bytes=268435456 cpu_stat={'usage_usec': 116922404, 'user_usec': 22157430, 'system_usec': 94764974, 'nice_usec': 0, 'nr_periods': 3301, 'nr_throttled': 0, 'throttled_usec': 0, 'nr_bursts': 0, 'burst_usec': 0}
+PERF-018 mode=standalone backend=0000000000000003 cpu_quota_cores=1 memory_bytes=268435456 cpu_stat={'usage_usec': 114704032, 'user_usec': 21175509, 'system_usec': 93528523, 'nice_usec': 0, 'nr_periods': 3290, 'nr_throttled': 0, 'throttled_usec': 0, 'nr_bursts': 0, 'burst_usec': 0}
+PERF-018 mode=standalone load=max run=0 requests=286207 backend_counts=[143103, 143104] rps=9526.74 p99_ms=51.6139
+PERF-018 mode=standalone load=max run=1 requests=276406 backend_counts=[138203, 138203] rps=9211.16 p99_ms=51.2881
+PERF-018 mode=standalone load=max run=2 requests=281878 backend_counts=[140939, 140939] rps=9388.64 p99_ms=51.2591
+PERF-018 mode=standalone load=max run=3 requests=285149 backend_counts=[142575, 142574] rps=9503.45 p99_ms=51.1531
+PERF-018 mode=standalone load=max run=4 requests=289459 backend_counts=[144729, 144730] rps=9646.50 p99_ms=50.9439
+PERF-018 mode=standalone load=max n=5 min_rps=9211.16 median_rps=9503.45 max_rps=9646.50 min_p99_ms=50.9439 median_p99_ms=51.2591 max_p99_ms=51.6139
+PERF-018 mode=standalone load=fixed run=0 requests=60000 backend_counts=[30000, 30000] rps=1999.86 p99_ms=1.6263
+PERF-018 mode=standalone load=fixed run=1 requests=60000 backend_counts=[30000, 30000] rps=1999.83 p99_ms=1.7128
+PERF-018 mode=standalone load=fixed run=2 requests=60000 backend_counts=[30000, 30000] rps=1999.87 p99_ms=1.6471
+PERF-018 mode=standalone load=fixed run=3 requests=60000 backend_counts=[30000, 30000] rps=1999.74 p99_ms=1.6401
+PERF-018 mode=standalone load=fixed run=4 requests=60000 backend_counts=[30000, 30000] rps=1999.79 p99_ms=1.6739
+PERF-018 mode=standalone load=fixed n=5 min_rps=1999.74 median_rps=1999.83 max_rps=1999.87 min_p99_ms=1.6263 median_p99_ms=1.6471 max_p99_ms=1.7128
+PERF-018 rps=9520.66 p99_ms=1.6531 ratio=1.00181 inflation=1.00362 absolute_pass=True relative_pass=True
+real 744.78
+user 3.94
+sys 7.66
+end=2026-12-07T09:51:43Z exit=0

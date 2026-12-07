@@ -1,0 +1,340 @@
+name: daemon core review
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  native-install:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [fixed, no-enable]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install pinned Rust
+        run: |
+          channel=$(sed -n 's/^channel *= *"\(.*\)"/\1/p' rust-toolchain.toml)
+          rustup toolchain install "$channel" --profile minimal
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: daemon
+      - name: Inject installer control
+        if: matrix.variant == 'no-enable'
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          file = Path("daemon/src/install.rs")
+          text = file.read_text()
+          enable = '    systemctl(&["enable", UNIT_NAME])?;\n'
+          assert text.count(enable) == 1
+          file.write_text(text.replace(enable, ''))
+          PY
+      - name: Build nca for the hosted native fixture
+        working-directory: daemon
+        run: cargo build --locked
+      - name: Verify install, singleton and socket behavior
+        env:
+          VARIANT: ${{ matrix.variant }}
+        run: |
+          set -o pipefail
+          export NCA_BIN="$GITHUB_WORKSPACE/daemon/target/debug/nca"
+          bash scripts/testing/daemon_core_live.sh "$VARIANT" 2>&1 | tee "$RUNNER_TEMP/daemon-core-native.log"
+      - name: Upload native fixture output
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: daemon-core-native-${{ matrix.variant }}
+          path: ${{ runner.temp }}/daemon-core-native.log
+          if-no-files-found: warn
+
+  format:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install pinned rustfmt
+        run: |
+          channel=$(sed -n 's/^channel *= *"\(.*\)"/\1/p' rust-toolchain.toml)
+          rustup toolchain install "$channel" --profile minimal --component rustfmt
+      - name: Check formatting
+        working-directory: daemon
+        run: cargo fmt --all -- --check
+
+  code-acceptance:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install the pinned toolchain
+        run: |
+          channel=$(sed -n 's/^channel *= *"\(.*\)"/\1/p' rust-toolchain.toml)
+          rustup toolchain install "$channel" --profile minimal
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: daemon
+      - name: Record revision and toolchain
+        run: |
+          {
+            git rev-parse HEAD
+            rustc --version
+            cargo --version
+            nproc
+          } | tee "$RUNNER_TEMP/daemon-core-environment.log"
+      - name: Run scoped admin regressions
+        id: scoped
+        working-directory: daemon
+        run: |
+          set -o pipefail
+          cargo test --locked --features integration-faults --no-fail-fast \
+            --test review_admin_boundaries --test review_event_ranges \
+            --test review_manual_scale --test review_member_relays --test review_pagination \
+            -- --nocapture --test-threads=1 2>&1 | tee "$RUNNER_TEMP/daemon-core-boundaries.log"
+      - name: Run seeded error and enrollment contracts
+        if: success() || failure()
+        working-directory: daemon
+        run: |
+          set -o pipefail
+          cargo test --locked --features integration-faults --test review_core_contracts \
+            -- --nocapture --test-threads=1 2>&1 | tee "$RUNNER_TEMP/daemon-core-contracts.log"
+      - name: Run keyed write replay contracts
+        id: keyed-replay
+        if: success() || failure()
+        working-directory: daemon
+        run: |
+          set -o pipefail
+          cargo test --locked --features integration-faults --test review_write_replay idm \
+            -- --nocapture --test-threads=1 2>&1 | tee "$RUNNER_TEMP/daemon-core-replay.log"
+      - name: Run conditional delete contracts
+        id: conditional-delete
+        if: success() || failure()
+        working-directory: daemon
+        run: |
+          set -o pipefail
+          cargo test --locked --features integration-faults --test review_write_replay cor022 \
+            -- --nocapture --test-threads=1 2>&1 | tee "$RUNNER_TEMP/daemon-core-conditional-delete.log"
+      - name: Run the seeded job clock contracts
+        id: job-clock
+        if: success() || failure()
+        working-directory: daemon
+        run: |
+          set -o pipefail
+          cargo test --locked --features integration-faults --test review_job_clock \
+            -- --nocapture --test-threads=1 2>&1 | tee "$RUNNER_TEMP/daemon-core-job-clock.log"
+      - name: Confirm the boundary regressions on their original handlers
+        if: success() || failure()
+        env:
+          BASELINE: d24d577ad95341f0e2cdf196b9c6908dfb830001
+          REPAIR_SNAPSHOT: 11864e93a016862410ccb5e3b2e4206fa8f922c7
+        run: |
+          set -o pipefail
+          baseline_log="$RUNNER_TEMP/daemon-core-boundary-baseline.log"
+          checkout="$RUNNER_TEMP/daemon-core-original-boundary"
+          git fetch --depth=1 origin "$BASELINE" "$REPAIR_SNAPSHOT"
+          git worktree add --detach "$checkout" "$REPAIR_SNAPSHOT"
+          sources=(daemon/src/api/admin.rs daemon/src/api/http.rs)
+          git -C "$checkout" restore --source="$BASELINE" --worktree -- "${sources[@]}"
+          cp daemon/tests/review_admin_boundaries.rs "$checkout/daemon/tests/review_admin_boundaries.rs"
+          status=0
+          CARGO_TARGET_DIR="$GITHUB_WORKSPACE/daemon/target" cargo test \
+            --manifest-path "$checkout/daemon/Cargo.toml" --locked --features integration-faults \
+            --test review_admin_boundaries -- --nocapture --test-threads=1 \
+            2>&1 | tee "$baseline_log" || status=$?
+          test "$status" -eq 101
+          grep -F 'EDGE-008 limit=0' "$baseline_log"
+          grep -F 'EDGE-025 accepted max_uses=0: token list changed' "$baseline_log"
+          grep -F 'SEC-032 replay did not preserve the ID' "$baseline_log"
+          grep -F 'EDGE-011 invalid name accepted' "$baseline_log"
+          grep -F 'EDGE-014 accepted oversized blueprint body' "$baseline_log"
+      - name: Confirm the unclamped scale control
+        if: always() && steps.scoped.outcome == 'success'
+        run: |
+          set -o pipefail
+          source=daemon/src/state/blueprint.rs
+          trap 'git restore --source=HEAD --worktree -- "$source"' EXIT
+          python3 - "$source" <<'PY'
+          import sys
+          from pathlib import Path
+          source = Path(sys.argv[1])
+          text = source.read_text()
+          original = "        effective\n    } else {\n        replicas\n    };"
+          assert text.count(original) == 1
+          source.write_text(text.replace(original, "        replicas\n    } else {\n        replicas\n    };"))
+          PY
+          log="$RUNNER_TEMP/daemon-core-scale-unclamped.log"
+          status=0
+          cargo test --manifest-path daemon/Cargo.toml --locked --features integration-faults \
+            --test review_manual_scale -- --nocapture --test-threads=1 \
+            2>&1 | tee "$log" || status=$?
+          test "$status" -eq 101
+          grep -F 'EDGE-029 guarded scale bypassed min/max' "$log"
+      - name: Confirm the index-based relay control
+        if: always() && steps.scoped.outcome == 'success'
+        run: |
+          set -o pipefail
+          source=daemon/src/raft/mod.rs
+          trap 'git restore --source=HEAD --worktree -- "$source"' EXIT
+          python3 - "$source" <<'PY'
+          import sys
+          from pathlib import Path
+          source = Path(sys.argv[1])
+          text = source.read_text()
+          original = "        voters.sort_unstable();\n        voters.dedup();"
+          assert text.count(original) == 1
+          text = text.replace(original, "")
+          first = text.index("        let start = preferred\n")
+          last = text.index("        *preferred = Some(voters[start]);", first)
+          source.write_text(text[:first] + "        let start = (self.inner.me % voters.len() as u64) as usize;\n" + text[last:])
+          PY
+          log="$RUNNER_TEMP/daemon-core-relay-index.log"
+          status=0
+          cargo test --manifest-path daemon/Cargo.toml --locked --features integration-faults \
+            --test review_member_relays -- --nocapture --test-threads=1 \
+            2>&1 | tee "$log" || status=$?
+          test "$status" -eq 101
+          grep -F 'COO-005 healthy voter selection changed when only address order changed' "$log"
+      - name: Confirm the sparse event scan control
+        if: always() && steps.scoped.outcome == 'success'
+        run: |
+          set -o pipefail
+          source=daemon/src/events/mod.rs
+          trap 'git restore --source=HEAD --worktree -- "$source"' EXIT
+          python3 - "$source" <<'PY'
+          import sys
+          from pathlib import Path
+          source = Path(sys.argv[1])
+          text = source.read_text()
+          original = "        more.then_some(frontier)"
+          assert text.count(original) == 1
+          source.write_text(text.replace(original, "        None"))
+          PY
+          log="$RUNNER_TEMP/daemon-core-event-early-end.log"
+          status=0
+          cargo test --manifest-path daemon/Cargo.toml --locked --features integration-faults \
+            --test review_event_ranges -- --nocapture --test-threads=1 \
+            2>&1 | tee "$log" || status=$?
+          test "$status" -eq 101
+          grep -F 'COR-106 sparse page lost continuation' "$log"
+      - name: Confirm the unbound cursor scope control
+        if: always() && steps.scoped.outcome == 'success'
+        run: |
+          set -o pipefail
+          source=daemon/src/api/pagination.rs
+          trap 'git restore --source=HEAD --worktree -- "$source"' EXIT
+          python3 - "$source" <<'PY'
+          import sys
+          from pathlib import Path
+          source = Path(sys.argv[1])
+          text = source.read_text()
+          original = "        let mut message = self.context.clone();"
+          assert text.count(original) == 1
+          source.write_text(text.replace(original, "        let mut message = MESSAGE_DOMAIN.to_vec();"))
+          PY
+          log="$RUNNER_TEMP/daemon-core-unscoped-token.log"
+          status=0
+          cargo test --manifest-path daemon/Cargo.toml --locked --features integration-faults \
+            --test review_pagination -- --nocapture --test-threads=1 \
+            2>&1 | tee "$log" || status=$?
+          test "$status" -eq 101
+          grep -F 'EDGE-008 accepted a foreign or malformed cursor' "$log"
+      - name: Confirm write replay controls
+        if: always() && steps.keyed-replay.outcome == 'success'
+        run: |
+          set -o pipefail
+          source=daemon/src/state/apply.rs
+          trap 'git restore --source=HEAD --worktree -- "$source"' EXIT
+
+          replay_control() {
+            local label=$1 needle=$2 replacement=$3 case=$4 expected=$5
+            local log="$RUNNER_TEMP/daemon-core-replay-$label.log"
+            git restore --source=HEAD --worktree -- "$source"
+            python3 - "$source" "$needle" "$replacement" <<'PY'
+          import sys
+          from pathlib import Path
+          source = Path(sys.argv[1])
+          text = source.read_text()
+          assert text.count(sys.argv[2]) == 1
+          source.write_text(text.replace(sys.argv[2], sys.argv[3]))
+          PY
+            local status=0
+            cargo test --manifest-path daemon/Cargo.toml --locked --features integration-faults \
+              --test review_write_replay "$case" -- --nocapture --test-threads=1 \
+              2>&1 | tee "$log" || status=$?
+            test "$status" -eq 101
+            grep -F "$expected" "$log"
+          }
+          replay_control missing-run-id \
+            '{"type": "done", "run_id": run, "job": job}' '{"type": "done"}' \
+            idm004_job 'did not replay its result'
+          replay_control ignore-request-hash \
+            'token != k.token.0 || hash != k.request_hash' 'token != k.token.0' \
+            idm005_key 'IDM-005 reused key accepted a different request'
+      - name: Confirm conditional delete rejects the old missing check
+        if: always() && steps.conditional-delete.outcome == 'success'
+        run: |
+          set -o pipefail
+          source=daemon/src/state/blueprint.rs
+          trap 'git restore --source=HEAD --worktree -- "$source"' EXIT
+          python3 - "$source" <<'PY'
+          import sys
+          from pathlib import Path
+          source = Path(sys.argv[1])
+          text = source.read_text()
+          first = text.index("pub(crate) fn delete_resource(")
+          last = text.index("    let outcome = match kind {", first)
+          guard = "    if expected_version.is_some_and(|version| version != row.version) {\n"
+          assert text[first:last].count(guard) == 1
+          modified = text[first:last].replace(guard, "    if false {\n")
+          source.write_text(text[:first] + modified + text[last:])
+          PY
+          status=0
+          cargo test --manifest-path daemon/Cargo.toml --locked --features integration-faults \
+            --test review_write_replay cor022 -- --nocapture --test-threads=1 \
+            2>&1 | tee "$RUNNER_TEMP/daemon-core-conditional-delete-bypass.log" || status=$?
+          test "$status" -eq 101
+          grep -F 'COR-022 stale If-Match deleted' "$RUNNER_TEMP/daemon-core-conditional-delete-bypass.log"
+      - name: Confirm the default job timeout control
+        if: always() && steps.job-clock.outcome == 'success'
+        run: |
+          set -o pipefail
+          source=daemon/src/jobs/mod.rs
+          trap 'git restore --source=HEAD --worktree -- "$source"' EXIT
+          python3 - "$source" <<'PY'
+          import sys
+          from pathlib import Path
+          source = Path(sys.argv[1])
+          text = source.read_text()
+          original = "                    .and_then(|t| parse_duration(t).ok())"
+          assert text.count(original) == 1
+          source.write_text(text.replace(original, '                    .or(Some("10m"))\n' + original))
+          PY
+          status=0
+          cargo test --manifest-path daemon/Cargo.toml --locked --features integration-faults \
+            --test review_job_clock -- --nocapture --test-threads=1 \
+            2>&1 | tee "$RUNNER_TEMP/daemon-core-job-clock-default-timeout.log" || status=$?
+          test "$status" -eq 101
+          grep -F 'EDGE-027 introduced a default timeout' "$RUNNER_TEMP/daemon-core-job-clock-default-timeout.log"
+      - name: Run core integration tests
+        if: success() || failure()
+        working-directory: daemon
+        run: |
+          set -o pipefail
+          cargo test --locked --features integration-faults --no-fail-fast \
+            --test t1_cluster_lifecycle --test t2_membership_faults \
+            --test t3_blueprint_and_scheduling --test t4_workload_lifecycle \
+            --test t6_jobs_crons_events_webhooks --test t7_auth_and_secrets \
+            --test con006_blueprint_cas --test cron_failure_replay --test cron_real_failover \
+            --test forward_watch --test peer_admission --test peer_view_source \
+            --test policy_materialization -- --nocapture --test-threads=1 \
+            2>&1 | tee "$RUNNER_TEMP/daemon-core-tests.log"
+      - name: Upload core acceptance logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: daemon-core-acceptance
+          path: ${{ runner.temp }}/daemon-core-*.log
+          if-no-files-found: warn

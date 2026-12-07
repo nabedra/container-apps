@@ -1,0 +1,11 @@
+started=2026-12-07T11:04:50.972+00:00
+source=f510c3d5a2e4df1d01f15fb0187b384de0ebb18e
+binary_sha256=99c25738bc9cae56f454194269edfa76d404aa2d15b436e64bd38f9b1c92f843
+rubric=RES-008
+
+thread 'main' (113604) panicked at /home/dev/nca-review-dec07/followup/state-checks/state-checks.rs:186:9:
+assertion failed: f.allocation("main", "web", 4, machine).is_err()
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+real_s=0.119503
+exit=101

@@ -1,0 +1,53 @@
+{
+  "id": "RES-012",
+  "scenario": "one lab-capped ordinary allocation workload",
+  "oracle": "64 MiB cgroup produces OOM and exit 137 while colocated idle work survives",
+  "elapsed_s": 10.073935918000643,
+  "outcome": "partial_fail",
+  "detail": "AssertionError: ",
+  "trace": [
+    {
+      "at": "2026-12-07T11:22:36.863+00:00",
+      "preconditions": {
+        "alloc": "fu-memory/subject/0",
+        "container": "82ab75e5ff86",
+        "memory_bytes": 67108864,
+        "allocation_step_bytes": 16777216,
+        "max_steps": 6,
+        "idle_container": "e5ba86b43bb2"
+      }
+    },
+    {
+      "at": "2026-12-07T11:22:44.349+00:00",
+      "container_events": [
+        [
+          "start",
+          null,
+          1796642556116533100
+        ],
+        [
+          "exec_create: touch /tmp/run",
+          null,
+          1796642557099345766
+        ],
+        [
+          "exec_start: touch /tmp/run",
+          null,
+          1796642557099920714
+        ],
+        [
+          "exec_die",
+          "0",
+          1796642557137670820
+        ],
+        [
+          "die",
+          "0",
+          1796642563908617422
+        ]
+      ],
+      "daemon_pid_unchanged": true,
+      "idle_state": "true 0"
+    }
+  ]
+}

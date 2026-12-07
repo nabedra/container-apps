@@ -1,0 +1,182 @@
+{
+  "id": "PERF-009",
+  "scenario": "small ordered scale sequence",
+  "oracle": "Every requested count becomes Ready",
+  "elapsed_s": 89.55933902600373,
+  "outcome": "partial_observed",
+  "detail": "RuntimeError: deadline elapsed waiting for fu-mixed/web 6 Ready",
+  "trace": [
+    {
+      "at": "2026-12-07T10:55:14.792+00:00",
+      "preconditions": {
+        "initial_ready": 12,
+        "schedule": [
+          6,
+          9,
+          12
+        ],
+        "cycles": 3
+      }
+    },
+    {
+      "at": "2026-12-07T10:56:15.884+00:00",
+      "waiting_for": "fu-mixed/web",
+      "expected_count": 6,
+      "last_instance_status": [
+        [
+          "fu-mixed/web/0",
+          "0000000000000001",
+          "Ready"
+        ],
+        [
+          "fu-mixed/web/1",
+          "0000000000000002",
+          "Ready"
+        ],
+        [
+          "fu-mixed/web/2",
+          "0000000000000003",
+          "Ready"
+        ],
+        [
+          "fu-mixed/web/3",
+          "0000000000000001",
+          "Ready"
+        ],
+        [
+          "fu-mixed/web/4",
+          "0000000000000002",
+          "Ready"
+        ],
+        [
+          "fu-mixed/web/5",
+          "0000000000000003",
+          "Ready"
+        ],
+        [
+          "fu-mixed/web/6",
+          "0000000000000001",
+          "Stopping"
+        ],
+        [
+          "fu-mixed/web/7",
+          "0000000000000002",
+          "Stopping"
+        ],
+        [
+          "fu-mixed/web/8",
+          "0000000000000003",
+          "Stopping"
+        ],
+        [
+          "fu-mixed/web/9",
+          "0000000000000001",
+          "Stopping"
+        ],
+        [
+          "fu-mixed/web/10",
+          "0000000000000002",
+          "Stopping"
+        ],
+        [
+          "fu-mixed/web/11",
+          "0000000000000003",
+          "Stopping"
+        ]
+      ],
+      "runtime": {
+        "fu-mixed/web/9": [
+          "m1",
+          "16c227686be4"
+        ],
+        "fu-mixed/web/0": [
+          "m1",
+          "5f21999564fd"
+        ],
+        "fu-mixed/web/6": [
+          "m1",
+          "a5c9bf85de20"
+        ],
+        "fu-mixed/web/3": [
+          "m1",
+          "f044e5530512"
+        ],
+        "fu-mixed/web/1": [
+          "m2",
+          "297c242d175e"
+        ],
+        "fu-mixed/web/4": [
+          "m2",
+          "e130d73d1231"
+        ],
+        "fu-mixed/web/7": [
+          "m2",
+          "f8a47c5ae812"
+        ],
+        "fu-mixed/web/10": [
+          "m2",
+          "cc7923e5f747"
+        ],
+        "fu-mixed/web/2": [
+          "m3",
+          "fd64dd935dfa"
+        ],
+        "fu-mixed/web/11": [
+          "m3",
+          "0bebfb62eecd"
+        ],
+        "fu-mixed/web/8": [
+          "m3",
+          "fe7777376a5c"
+        ],
+        "fu-mixed/web/5": [
+          "m3",
+          "995e520d95e3"
+        ]
+      }
+    },
+    {
+      "at": "2026-12-07T10:56:32.551+00:00",
+      "cleanup_app": "fu-mixed",
+      "runtime_residual_before_manual_cleanup": {
+        "fu-mixed/web/0": [
+          "m1",
+          "5f21999564fd"
+        ],
+        "fu-mixed/web/6": [
+          "m1",
+          "a5c9bf85de20"
+        ],
+        "fu-mixed/web/3": [
+          "m1",
+          "f044e5530512"
+        ],
+        "fu-mixed/web/1": [
+          "m2",
+          "297c242d175e"
+        ],
+        "fu-mixed/web/4": [
+          "m2",
+          "e130d73d1231"
+        ],
+        "fu-mixed/web/7": [
+          "m2",
+          "f8a47c5ae812"
+        ],
+        "fu-mixed/web/2": [
+          "m3",
+          "fd64dd935dfa"
+        ],
+        "fu-mixed/web/8": [
+          "m3",
+          "fe7777376a5c"
+        ],
+        "fu-mixed/web/5": [
+          "m3",
+          "995e520d95e3"
+        ]
+      },
+      "native_cleanup_wait_s": 15
+    }
+  ]
+}

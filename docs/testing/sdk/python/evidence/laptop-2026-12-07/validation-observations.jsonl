@@ -1,0 +1,61 @@
+{"record": "PYCOR-006", "index": 0, "field": "valid-0", "client_error": null, "server_error": null, "agreement": true}
+{"record": "PYCOR-006", "index": 1, "field": "valid-1", "client_error": null, "server_error": null, "agreement": true}
+{"record": "PYCOR-006", "index": 2, "field": "valid-2", "client_error": null, "server_error": null, "agreement": true}
+{"record": "PYCOR-006", "index": 3, "field": "valid-3", "client_error": null, "server_error": null, "agreement": true}
+{"record": "PYCOR-006", "index": 4, "field": "valid-4", "client_error": null, "server_error": null, "agreement": true}
+{"record": "PYCOR-006", "index": 5, "field": "valid-5", "client_error": null, "server_error": null, "agreement": true}
+{"record": "PYCOR-006", "index": 6, "field": "valid-6", "client_error": null, "server_error": null, "agreement": true}
+{"record": "PYCOR-006", "index": 7, "field": "valid-7", "client_error": null, "server_error": null, "agreement": true}
+{"record": "PYCOR-006", "index": 8, "field": "valid-8", "client_error": null, "server_error": null, "agreement": true}
+{"record": "PYCOR-006", "index": 9, "field": "valid-9", "client_error": null, "server_error": null, "agreement": true}
+{"record": "PYCOR-006", "index": 10, "field": "valid-10", "client_error": null, "server_error": null, "agreement": true}
+{"record": "PYCOR-006", "index": 11, "field": "valid-11", "client_error": null, "server_error": null, "agreement": true}
+{"record": "PYCOR-006", "index": 12, "field": "valid-12", "client_error": null, "server_error": null, "agreement": true}
+{"record": "PYCOR-006", "index": 13, "field": "valid-13", "client_error": null, "server_error": null, "agreement": true}
+{"record": "PYCOR-006", "index": 14, "field": "valid-14", "client_error": null, "server_error": null, "agreement": true}
+{"record": "PYCOR-006", "index": 15, "field": "valid-15", "client_error": null, "server_error": null, "agreement": true}
+{"record": "PYCOR-006", "index": 16, "field": "valid-16", "client_error": null, "server_error": null, "agreement": true}
+{"record": "PYCOR-006", "index": 17, "field": "valid-17", "client_error": null, "server_error": null, "agreement": true}
+{"record": "PYCOR-006", "index": 18, "field": "valid-18", "client_error": null, "server_error": null, "agreement": true}
+{"record": "PYCOR-006", "index": 19, "field": "valid-19", "client_error": null, "server_error": null, "agreement": true}
+{"record": "PYCOR-006", "index": 20, "field": "apps[0].pods[0].name", "client_error": "app 'validate-0' pod '': bad name '' (lower-case letters, digits and '-', at most 63)", "server_error": "bad name \"\": 1–63 lower-case letters, digits and '-', starting with a letter and ending with a letter or digit", "agreement": true}
+{"record": "PYCOR-006", "index": 21, "field": "apps[0].pods[0].name", "client_error": "app 'validate-0' pod 'Bad': bad name 'Bad' (lower-case letters, digits and '-', at most 63)", "server_error": "bad name \"Bad\": 1–63 lower-case letters, digits and '-', starting with a letter and ending with a letter or digit", "agreement": true}
+{"record": "PYCOR-006", "index": 22, "field": "apps[0].pods[0].name", "client_error": "app 'validate-0' pod 'bad_': bad name 'bad_' (lower-case letters, digits and '-', at most 63)", "server_error": "bad name \"bad_\": 1–63 lower-case letters, digits and '-', starting with a letter and ending with a letter or digit", "agreement": true}
+{"record": "PYCOR-006", "index": 23, "field": "apps[0].pods[0].name", "client_error": "app 'validate-0' pod '9bad': bad name '9bad' (lower-case letters, digits and '-', at most 63)", "server_error": "bad name \"9bad\": 1–63 lower-case letters, digits and '-', starting with a letter and ending with a letter or digit", "agreement": true}
+{"record": "PYCOR-006", "index": 24, "field": "apps[0].pods[0].name", "client_error": "app 'validate-0' pod 'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx': bad name 'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx' (lower-case letters, digits and '-', at most 63)", "server_error": "bad name \"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\": 1–63 lower-case letters, digits and '-', starting with a letter and ending with a letter or digit", "agreement": true}
+{"record": "PYCOR-006", "index": 25, "field": "apps[0].pods[0].name", "client_error": "app 'validate-0' pod '-leading': bad name '-leading' (lower-case letters, digits and '-', at most 63)", "server_error": "bad name \"-leading\": 1–63 lower-case letters, digits and '-', starting with a letter and ending with a letter or digit", "agreement": true}
+{"record": "PYCOR-006", "index": 26, "field": "apps[0].pods[0].name", "client_error": "app 'validate-0' pod 'trailing-': bad name 'trailing-' (lower-case letters, digits and '-', at most 63)", "server_error": "bad name \"trailing-\": 1–63 lower-case letters, digits and '-', starting with a letter and ending with a letter or digit", "agreement": true}
+{"record": "PYCOR-006", "index": 27, "field": "apps[0].pods[0].replicas", "client_error": "app 'validate-0' pod 'work': replicas must be a non-negative integer, got -1", "server_error": "blueprint: invalid value: integer `-1`, expected u32", "agreement": true}
+{"record": "PYCOR-006", "index": 28, "field": "apps[0].pods[0].replicas", "client_error": null, "server_error": null, "agreement": true}
+{"record": "PYCOR-006", "index": 29, "field": "apps[0].pods[0].replicas", "client_error": null, "server_error": null, "agreement": true}
+{"record": "PYCOR-006", "index": 30, "field": "apps[0].pods[0].replicas", "client_error": "invalid data for Pod.from_dict", "server_error": "blueprint: invalid type: map, expected u32", "agreement": true}
+{"record": "PYCOR-006", "index": 31, "field": "apps[0].pods[0].image", "client_error": "app 'validate-0' pod 'work': needs an image", "server_error": "pod validate-0/work: image is required", "agreement": true}
+{"record": "PYCOR-006", "index": 32, "field": "apps[0].pods[0].image", "client_error": "app 'validate-0' pod 'work': needs an image", "server_error": "pod validate-0/work: image is required", "agreement": true}
+{"record": "PYCOR-006", "index": 33, "field": "apps[0].pods[0].image", "client_error": null, "server_error": null, "agreement": true}
+{"record": "PYCOR-006", "index": 34, "field": "apps[0].pods[0].resources.cpu", "client_error": "cpu must be a finite non-negative number of cores, got -1.0", "server_error": null, "agreement": false}
+{"record": "PYCOR-006", "index": 35, "field": "apps[0].pods[0].resources.cpu", "client_error": "cpu must be a finite non-negative number of cores, got -0.5", "server_error": null, "agreement": false}
+{"record": "PYCOR-006", "index": 36, "field": "apps[0].pods[0].resources.cpu", "client_error": "cpu must be a finite non-negative number of cores, got 'invalid'", "server_error": "blueprint: invalid type: string \"invalid\", expected f64", "agreement": true}
+{"record": "PYCOR-006", "index": 37, "field": "apps[0].pods[0].resources.memory", "client_error": "invalid memory unit", "server_error": null, "agreement": false}
+{"record": "PYCOR-006", "index": 38, "field": "apps[0].pods[0].resources.memory", "client_error": "invalid memory unit", "server_error": null, "agreement": false}
+{"record": "PYCOR-006", "index": 39, "field": "apps[0].pods[0].resources.memory", "client_error": "invalid memory unit", "server_error": null, "agreement": false}
+{"record": "PYCOR-006", "index": 40, "field": "apps[0].pods[0].resources.memory", "client_error": "invalid memory unit", "server_error": null, "agreement": false}
+{"record": "PYCOR-006", "index": 41, "field": "apps[0].pods[0].resources.memory", "client_error": "invalid memory unit", "server_error": null, "agreement": false}
+{"record": "PYCOR-006", "index": 42, "field": "apps[0].pods[0].readiness.interval", "client_error": null, "server_error": null, "agreement": true}
+{"record": "PYCOR-006", "index": 43, "field": "apps[0].pods[0].readiness.interval", "client_error": "invalid health interval unit", "server_error": null, "agreement": false}
+{"record": "PYCOR-006", "index": 44, "field": "apps[0].pods[0].readiness.interval", "client_error": "invalid health interval unit", "server_error": null, "agreement": false}
+{"record": "PYCOR-006", "index": 45, "field": "apps[0].pods[0].readiness.interval", "client_error": null, "server_error": null, "agreement": true}
+{"record": "PYCOR-006", "index": 46, "field": "apps[0].pods[0].readiness.interval", "client_error": "invalid health interval unit", "server_error": null, "agreement": false}
+{"record": "PYCOR-006", "index": 47, "field": "apps[0].pods[0].readiness.interval", "client_error": "invalid health interval unit", "server_error": null, "agreement": false}
+{"record": "PYCOR-006", "index": 48, "field": "apps[0].pods[0].readiness.timeout", "client_error": null, "server_error": null, "agreement": true}
+{"record": "PYCOR-006", "index": 49, "field": "apps[0].pods[0].readiness.timeout", "client_error": "invalid health timeout unit", "server_error": null, "agreement": false}
+{"record": "PYCOR-006", "index": 50, "field": "apps[0].pods[0].readiness.timeout", "client_error": "invalid health timeout unit", "server_error": null, "agreement": false}
+{"record": "PYCOR-006", "index": 51, "field": "apps[0].pods[0].readiness.timeout", "client_error": null, "server_error": null, "agreement": true}
+{"record": "PYCOR-006", "index": 52, "field": "apps[0].pods[0].readiness.retries", "client_error": null, "server_error": null, "agreement": true}
+{"record": "PYCOR-006", "index": 53, "field": "apps[0].pods[0].readiness.retries", "client_error": null, "server_error": "blueprint: invalid value: integer `-1`, expected u32", "agreement": false}
+{"record": "PYCOR-006", "index": 54, "field": "apps[0].pods[0].readiness.retries", "client_error": "invalid data for HealthCheck.from_dict", "server_error": "blueprint: invalid type: string \"invalid\", expected u32", "agreement": true}
+{"record": "PYCOR-006", "index": 55, "field": "apps[0].pods[0].readiness.port", "client_error": "app 'validate-0' pod 'work'.readiness: bad port -1", "server_error": "blueprint: invalid value: integer `-1`, expected u16", "agreement": true}
+{"record": "PYCOR-006", "index": 56, "field": "apps[0].pods[0].readiness.port", "client_error": "app 'validate-0' pod 'work'.readiness: bad port 0", "server_error": null, "agreement": false}
+{"record": "PYCOR-006", "index": 57, "field": "apps[0].pods[0].readiness.port", "client_error": "app 'validate-0' pod 'work'.readiness: bad port 65536", "server_error": "blueprint: invalid value: integer `65536`, expected u16", "agreement": true}
+{"record": "PYCOR-006", "index": 58, "field": "apps[0].pods[0].readiness.port", "client_error": "app 'validate-0' pod 'work'.readiness: bad port 'bad'", "server_error": "blueprint: invalid type: string \"bad\", expected u16", "agreement": true}
+{"record": "PYCOR-006", "index": 59, "field": "apps[0].pods[0].readiness.port", "client_error": "app 'validate-0' pod 'work'.readiness: bad port []", "server_error": "blueprint: invalid type: sequence, expected u16", "agreement": true}
+{"record": "PYCOR-006", "valid_twins": 20, "altered_documents": 40, "socket_events": 0, "disagreement_rows": [34, 35, 37, 38, 39, 40, 41, 43, 44, 46, 47, 49, 50, 53, 56]}

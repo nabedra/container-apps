@@ -2,32 +2,37 @@
 
 from __future__ import annotations
 
-import time
 from typing import Any, Dict, List, Optional, Union
 
+from ._version import __version__
 from .credentials import Credentials, context_endpoints, lookup_context, read_contexts, write_contexts
-from .errors import ContainerAppsError, TransportError, ValidationError
+from .errors import ContainerAppsError, ValidationError
 from .handles import (
     AppCollection,
     AutoscalingCollection,
     BlueprintCollection,
     CellHandle,
     Collection,
+    ConnectionCollection,
+    CronHandle,
     EventCollection,
     ImageCollection,
+    JobRun,
     MachineCollection,
     RegistryCollection,
+    ResourceHandle,
     SecretCollection,
     TokenCollection,
+    VolumeHandle,
     Watch,
     WebhookCollection,
     _ChildSpan,
     _PodSpan,
     _READY_STATES,
     _deadline,
-    _expired,
+    _wait,
 )
-from .specs import Blueprint, Cell, Connection, Role
+from .specs import Blueprint, Cell, Role
 from .status import ClusterResources, ClusterStatus, Plan, Revision
 from .transport import DEFAULT_TIMEOUT, Transport
 
@@ -43,34 +48,51 @@ class Cluster:
         self.endpoints = list(self._transport.endpoints)
         self.credentials = credentials
         self.blueprint = BlueprintCollection(self)
-        self.cells = Collection(self, "/v1/cells", Cell, CellHandle)
+        self.cells = Collection[CellHandle](self, "/v1/cells", Cell, CellHandle)
         self.machines = MachineCollection(self)
         self.apps = AppCollection(self)
         self.pods = _PodSpan(self)
         self.registries = RegistryCollection(self)
         self.images = ImageCollection(self)
-        self.connections = Collection(self, "/v1/connections", Connection, name_of=lambda c: c.id)
-        self.routes = _ChildSpan(self, "routes")
-        self.volumes = _ChildSpan(self, "volumes")
-        self.jobs = _ChildSpan(self, "jobs")
-        self.crons = _ChildSpan(self, "crons")
+        self.connections = ConnectionCollection(self)
+        self.routes = _ChildSpan[ResourceHandle](self, "routes")
+        self.volumes = _ChildSpan[VolumeHandle](self, "volumes")
+        self.jobs = _ChildSpan[JobRun](self, "jobs")
+        self.crons = _ChildSpan[CronHandle](self, "crons")
         self.events = EventCollection(self)
         self.webhooks = WebhookCollection(self)
         self.autoscaling = AutoscalingCollection(self)
         self.secrets = SecretCollection(self)
         self.tokens = TokenCollection(self)
-        self.roles = Collection(self, "/v1/roles", Role)
+        self.roles = Collection[ResourceHandle](self, "/v1/roles", Role)
 
     # ── connecting ───────────────────────────────────────────────────────────────────
     @classmethod
     def connect(cls, endpoints: Union[str, List[str]], credentials: Credentials,
                 timeout: float = DEFAULT_TIMEOUT) -> "Cluster":
-        """Connects and checks that one endpoint answers ``GET /v1/status``."""
-        if isinstance(endpoints, str):
-            endpoints = [endpoints]
-        cluster = cls(list(endpoints), credentials, timeout)
+        """Connects to an authenticated endpoint and checks machine version compatibility."""
+        return cls._connect(endpoints, credentials, timeout)
+
+    @classmethod
+    def _connect(cls, endpoints: Union[str, List[str]], credentials: Credentials, timeout: float,
+                 deadline: Optional[float] = None) -> "Cluster":
         try:
-            cluster.status()
+            addresses = [endpoints] if isinstance(endpoints, str) else list(endpoints)
+        except TypeError:
+            raise ValidationError("endpoints must be a string or an iterable of addresses") from None
+        if not isinstance(credentials, Credentials):
+            raise ValidationError("credentials must be a Credentials object")
+        cluster = cls(addresses, credentials, timeout)
+        try:
+            with cluster._transport._before(deadline):
+                cluster.status()
+                sdk_major = __version__.split(".", 1)[0]
+                for machine in cluster.machines.list():
+                    version = machine.daemon_version
+                    if not isinstance(version, str) or version.split(".", 1)[0] != sdk_major:
+                        raise ContainerAppsError(
+                            f"SDK {__version__} is incompatible with daemon {version} on machine {machine.id}"
+                        )
         except ContainerAppsError:
             cluster.disconnect()
             raise
@@ -81,24 +103,14 @@ class Cluster:
                  timeout: Union[str, int, float, None] = "5m") -> "Cluster":
         """Retries :meth:`connect` until the cluster answers (for scripts that start it)."""
         deadline = _deadline(timeout)
-        delay = 0.5
-        while True:
-            try:
-                return cls.connect(endpoints, credentials)
-            except (TransportError, ContainerAppsError) as e:
-                if e.code in ("unauthenticated", "forbidden", "invalid") or _expired(deadline):
-                    raise
-            time.sleep(delay)
-            delay = min(delay * 1.5, 5.0)
+        return _wait(lambda: cls._connect(endpoints, credentials, DEFAULT_TIMEOUT, deadline), deadline,
+                     lambda: f"timed out waiting for endpoints {endpoints!r}", delay=0.5, growth=1.5)
 
     @classmethod
     def load_profile(cls, name: Optional[str] = None) -> "Cluster":
         """Connects with a profile of ``~/.config/nca/contexts.json`` (shared with ``nca context``)."""
         ctx = lookup_context(name)
-        endpoints = context_endpoints(ctx)
-        if not endpoints:
-            raise ValidationError(f"profile {name!r} has no endpoint")
-        return cls.connect(endpoints, Credentials.load(name))
+        return cls.connect(context_endpoints(ctx), Credentials.from_token(ctx["token"], ca=ctx.get("ca_pem")))
 
     def save_profile(self, name: str) -> None:
         data = read_contexts()
@@ -147,13 +159,16 @@ class Cluster:
     def wait_ready(self, timeout: Union[str, int, float, None] = None) -> None:
         """Waits until every pod that is not stopped has all its replicas ``Ready``/``Running``."""
         deadline = _deadline(timeout)
-        while True:
-            pending = self._not_ready()
-            if not pending:
-                return
-            if _expired(deadline):
-                raise TransportError(f"not ready after {timeout}: {', '.join(pending[:10])}")
-            time.sleep(1.0)
+        pending: List[str] = []
+
+        def ready() -> Optional[bool]:
+            nonlocal pending
+            with self._transport._before(deadline):
+                pending = self._not_ready()
+            return True if not pending else None
+
+        _wait(ready, deadline, lambda: f"not ready after {timeout}: {', '.join(pending[:10])}", delay=1.0,
+              is_closed=lambda: self._transport.closed)
 
     def _not_ready(self) -> List[str]:
         pending: List[str] = []

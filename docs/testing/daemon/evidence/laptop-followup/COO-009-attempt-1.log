@@ -1,0 +1,33 @@
+start=2026-12-07T10:46:59Z
+cap_seconds=130
+2cf220b5bcc058a7e870bd42e7e7f2d085c0346385df5159d0e0f02cddbcc8b7
+301c4b15962159cf706783d41ed5fea40cebe065238f3242d4f09a88cd972264
+error[E0277]: the trait bound `u64: FromSql` is not satisfied
+   --> /mnt/c/Users/mi autista/Documents/Nabedra/nabedra-container-apps/.worktrees/system-code-performance/docs/testing/daemon/helpers/shared/laptop_review/followup_storage.rs:17:38
+    |
+ 17 |         .query_map([], |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?)))
+    |                                      ^^^ the trait `FromSql` is not implemented for `u64`
+    |
+    = help: the following other types implement trait `FromSql`:
+              f32
+              f64
+              i16
+              i32
+              i64
+              i8
+              isize
+              u16
+            and 2 others
+note: required by a bound in `Row::<'_>::get`
+   --> /home/dev/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/rusqlite-0.43.0/src/row.rs:285:32
+    |
+285 |     pub fn get<I: RowIndex, T: FromSql>(&self, idx: I) -> Result<T> {
+    |                                ^^^^^^^ required by this bound in `Row::<'_>::get`
+
+error: aborting due to 1 previous error
+
+For more information about this error, try `rustc --explain E0277`.
+real 0.12
+user 0.06
+sys 0.03
+exit=1

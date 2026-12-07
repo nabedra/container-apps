@@ -24,6 +24,10 @@ ip_of() {
 	m1) printf '%s.11' "$LIVE_SUBNET_PREFIX" ;;
 	m2) printf '%s.12' "$LIVE_SUBNET_PREFIX" ;;
 	m3) printf '%s.13' "$LIVE_SUBNET_PREFIX" ;;
+	m4) printf '%s.14' "$LIVE_SUBNET_PREFIX" ;;
+	m5) printf '%s.15' "$LIVE_SUBNET_PREFIX" ;;
+	m6) printf '%s.16' "$LIVE_SUBNET_PREFIX" ;;
+	m7) printf '%s.17' "$LIVE_SUBNET_PREFIX" ;;
 	*) return 1 ;;
 	esac
 }
@@ -131,7 +135,8 @@ machine_of() {
 
 build_machine_image() {
 	log "building $LIVE_IMAGE"
-	docker build -q -t "$LIVE_IMAGE" -f "$HERE/Dockerfile.machine" "$HERE" >>"$LOG" 2>&1
+	docker build -q -t "$LIVE_IMAGE" --build-arg "DOCKER_ENGINE_PACKAGE=${LIVE_DOCKER_ENGINE_PACKAGE:-docker.io}" \
+		-f "$HERE/Dockerfile.machine" "$HERE" >>"$LOG" 2>&1
 }
 
 pull_and_save_images() {
@@ -146,23 +151,28 @@ pull_and_save_images() {
 }
 
 start_machines() {
-	local m mods=()
+	local m mods=() data=()
 	docker network inspect "$LIVE_NET" >/dev/null 2>&1 ||
 		docker network create --subnet "$LIVE_SUBNET_PREFIX.0/24" --gateway "$GATEWAY" \
 			"$LIVE_NET" >>"$LOG" 2>&1 || return 1
 	[ -d /lib/modules ] && mods=(-v /lib/modules:/lib/modules:ro)
 	for m in "${MACHINES[@]}"; do
+		data=()
+		if [ -n "${LIVE_DATA_PATH:-}" ]; then
+			data=(-v "$(ctr "$m")-data:$LIVE_DATA_PATH")
+		fi
 		docker run -d --name "$(ctr "$m")" --hostname "$m" \
 			--privileged --cgroupns=private \
 			--cpus "$LIVE_CPUS" --memory "$LIVE_MEMORY" \
 			--network "$LIVE_NET" --ip "$(ip_of "$m")" \
 			--tmpfs /run --tmpfs /run/lock --tmpfs /tmp \
-			-v "$(ctr "$m")-docker:/var/lib/docker" "${mods[@]}" \
+			-v "$(ctr "$m")-docker:/var/lib/docker" "${mods[@]}" "${data[@]}" \
 			"$LIVE_IMAGE" >>"$LOG" 2>&1 || return 1
+		wait_until 45 "systemd boot on $m" mx "$m" systemctl is-active --quiet multi-user.target || return 1
 	done
 }
 
-inner_docker_up() { mx "$1" docker info --format '{{.ServerVersion}}'; }
+inner_docker_up() { mx "$1" docker version --format '{{.Server.Version}}'; }
 
 # Wait for each inner engine, load the images, copy the binary (if given).
 prepare_machines() {
@@ -180,9 +190,9 @@ prepare_machines() {
 teardown() {
 	local m
 	for m in "${MACHINES[@]}"; do
-		docker rm -f "$(ctr "$m")" >/dev/null 2>&1
-		docker volume rm "$(ctr "$m")-docker" >/dev/null 2>&1
+		docker rm -f "$(ctr "$m")" >/dev/null 2>&1 || true
+		docker volume rm "$(ctr "$m")-docker" "$(ctr "$m")-data" >/dev/null 2>&1 || true
 	done
-	docker network rm "$LIVE_NET" >/dev/null 2>&1
+	docker network rm "$LIVE_NET" >/dev/null 2>&1 || true
 	return 0
 }

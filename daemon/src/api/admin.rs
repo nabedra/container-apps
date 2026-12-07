@@ -10,10 +10,13 @@ use super::http::{
     self, ApiError, ApiResult, Caller, ConnInfo, derived_key, flag, if_match, ok, page_request,
     parse_body, query_map,
 };
+use super::pagination::Pagination;
 use super::peer::PeerMachine;
+use super::role_route;
+use crate::auth::roles::{Collection, Grants};
 use crate::auth::{Access, Principal, Role as AuthRole};
 use crate::error::Error;
-use crate::state::{ResourceRow, StateReader};
+use crate::state::{CellView, ResourceRow, StateReader};
 use crate::types::*;
 use axum::Router;
 use axum::body::{Body, Bytes};
@@ -24,6 +27,7 @@ use axum::response::IntoResponse;
 use axum::routing::{get, post};
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, HashMap};
+#[cfg(feature = "integration-faults")]
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 // ───────────────────────────── routes ─────────────────────────────
@@ -43,9 +47,11 @@ pub fn routes(ctx: ApiContext) -> Router {
         )
         .route("/v1/resources", get(resources))
         .route("/v1/metrics", get(metrics))
+        .route("/v1/cells/{name}/{view}", get(cell_read))
         .route("/v1/join", post(join))
         .route("/v1/blueprint", get(blueprint_get).put(blueprint_put))
         .route("/v1/blueprint/plan", post(blueprint_plan))
+        .route("/v1/blueprint/diff/{rev}", get(blueprint_diff))
         .route("/v1/blueprint/rollback", post(blueprint_rollback))
         .route("/v1/blueprint/history", get(blueprint_history))
         .route("/v1/machines", get(machines_list).post(machines_create))
@@ -70,6 +76,7 @@ pub fn routes(ctx: ApiContext) -> Router {
         )
         .route("/v1/webhooks/{name}/deliveries", get(webhook_deliveries))
         .route("/v1/events", get(events))
+        .route("/v1/apps/{app}/job-runs", get(app_job_runs))
         .route("/v1/networks", get(networks).post(networks))
         .route(
             "/v1/networks/{name}",
@@ -178,8 +185,39 @@ fn child_kind(seg: &str) -> crate::Result<Kind> {
 
 // ───────────────────────────── auth middleware ─────────────────────────────
 
-static NEXT_VOTER: AtomicUsize = AtomicUsize::new(0);
 const KEEPALIVE: std::time::Duration = std::time::Duration::from_secs(15);
+
+#[cfg(feature = "integration-faults")]
+static RELAY_DELAY_TARGET: std::sync::Mutex<Option<std::net::SocketAddr>> =
+    std::sync::Mutex::new(None);
+#[cfg(feature = "integration-faults")]
+static DELAYED_RELAYS: AtomicUsize = AtomicUsize::new(0);
+
+/// Arm the SCA-007 negative control on the current sticky destination for one member.
+#[cfg(feature = "integration-faults")]
+pub fn fixture_delay_voter_relay(
+    raft: &crate::raft::RaftHandle,
+    voters: &[std::net::SocketAddr],
+) -> std::net::SocketAddr {
+    let target = fixture_voter_relay_target(raft, voters);
+    *RELAY_DELAY_TARGET.lock().unwrap() = Some(target);
+    DELAYED_RELAYS.store(0, Ordering::Relaxed);
+    target
+}
+
+#[cfg(feature = "integration-faults")]
+pub fn fixture_voter_relay_target(
+    raft: &crate::raft::RaftHandle,
+    voters: &[std::net::SocketAddr],
+) -> std::net::SocketAddr {
+    raft.admin_relays(voters.to_vec()).unwrap()[0]
+}
+
+#[cfg(feature = "integration-faults")]
+pub fn fixture_end_voter_relay_delay() -> usize {
+    *RELAY_DELAY_TARGET.lock().unwrap() = None;
+    DELAYED_RELAYS.load(Ordering::Relaxed)
+}
 
 async fn admin_auth(
     State(ctx): State<ApiContext>,
@@ -215,6 +253,19 @@ async fn authenticate(
         if path.starts_with("/v1/local/webhooks") {
             req.extensions_mut().insert(DaemonScope);
         }
+        return Ok(Ok(req));
+    }
+    if path == "/v1/events"
+        && query_map(req.uri().query())
+            .get("scope")
+            .is_some_and(|scope| scope == "daemon")
+    {
+        if !local {
+            return Err(Error::forbidden(
+                "daemon events are read on the local socket",
+            ));
+        }
+        req.extensions_mut().insert(Caller(Principal::Local));
         return Ok(Ok(req));
     }
     // Daemon-scope webhooks live in this daemon's local.db: served here, never forwarded.
@@ -271,11 +322,32 @@ async fn authenticate(
         }));
         return Ok(Ok(req));
     }
-    let principal = match bearer {
-        Some(b) => crate::auth::verify_bearer(state, &b, now_ms())?,
+    let principal = match bearer.as_deref() {
+        Some(b) => crate::auth::verify_admin_bearer(state, &cluster.identity.keys.ca, b, now_ms())?,
         None if local || forwarded => Principal::Local,
         None => return Err(Error::unauthenticated("a bearer token is required")),
     };
+    if matches!(
+        &principal,
+        Principal::Token {
+            role: AuthRole::Custom(_),
+            ..
+        }
+    ) {
+        static ROLE_READS: tokio::sync::Semaphore = tokio::sync::Semaphore::const_new(8);
+        let current = voter(ctx)?;
+        current.raft.read_barrier().await?;
+        let state = current.state.clone();
+        let bearer = bearer.ok_or_else(|| Error::unauthenticated("a bearer token is required"))?;
+        let (principal, grants) = http::blocking_read(&ROLE_READS, move || {
+            crate::auth::verify_custom_bearer(&state, &bearer, now_ms())
+        })
+        .await?;
+        role_route::operation(&req)?.check(&grants)?;
+        req.extensions_mut().insert(grants);
+        req.extensions_mut().insert(Caller(principal));
+        return Ok(Ok(req));
+    }
     let read_only =
         matches!(*req.method(), Method::GET | Method::HEAD) || path == "/v1/blueprint/plan";
     let access = if read_only {
@@ -320,16 +392,16 @@ async fn relay_to_voter(
     cluster: &crate::NodeCluster,
     req: Request<Body>,
 ) -> crate::Result<Response<Body>> {
-    let voters = voter_addrs(ctx);
-    if voters.is_empty() {
-        return Err(Error::unavailable("no voter known to relay to"));
-    }
+    let relay = cluster
+        .raft
+        .as_ref()
+        .ok_or_else(|| Error::unavailable("this machine runs no Raft instance"))?;
+    let voters = relay.admin_relays(voter_addrs(ctx))?;
     let (parts, body) = req.into_parts();
     let body = http::read_body(body, http::ADMIN_BODY_LIMIT).await?;
     // Sticky: every request goes to the same voter until it fails, so a read relayed after
     // a write reaches the voter that answered the write (rule "read your writes": that voter
     // answered only once its own state showed the write).
-    let start = NEXT_VOTER.load(Ordering::Relaxed);
     // Reads may try every voter; a write goes to one, so it is never sent twice.
     let tries = if parts.method == Method::GET {
         voters.len()
@@ -337,8 +409,16 @@ async fn relay_to_voter(
         1
     };
     let mut last = Error::unavailable("no voter reachable");
-    for i in 0..tries {
-        let addr = voters[(start + i) % voters.len()];
+    for (i, &addr) in voters.iter().take(tries).enumerate() {
+        let next = voters[(i + 1) % voters.len()];
+        #[cfg(feature = "integration-faults")]
+        {
+            let delay = *RELAY_DELAY_TARGET.lock().unwrap() == Some(addr);
+            if delay {
+                DELAYED_RELAYS.fetch_add(1, Ordering::Relaxed);
+                tokio::time::sleep(std::time::Duration::from_secs(2)).await;
+            }
+        }
         let pq = parts
             .uri
             .path_and_query()
@@ -359,12 +439,12 @@ async fn relay_to_voter(
                 if r.status() == axum::http::StatusCode::SERVICE_UNAVAILABLE {
                     // This voter cannot serve now (no quorum, lagging): the next request
                     // tries another one.
-                    NEXT_VOTER.store(start.wrapping_add(i + 1), Ordering::Relaxed);
+                    relay.admin_relay_failed(addr, next)?;
                 }
                 return Ok(r);
             }
             Err(e) => {
-                NEXT_VOTER.store(start.wrapping_add(i + 1), Ordering::Relaxed);
+                relay.admin_relay_failed(addr, next)?;
                 last = e;
             }
         }
@@ -443,6 +523,8 @@ async fn relay_pooled(
     timeout: std::time::Duration,
 ) -> crate::Result<Response<Body>> {
     use crate::raft::net::CallError;
+    #[cfg(feature = "integration-faults")]
+    let _time = crate::probe::observe(&crate::probe::ADMIN_RELAY_CALL);
     // `Host` and `Accept` are set by the pool.
     let mut hs: Vec<(&str, &str)> = Vec::new();
     for name in ["authorization", "if-match", "content-type"] {
@@ -498,6 +580,7 @@ pub struct Req {
     pub q: HashMap<String, String>,
     pub body: Bytes,
     daemon_scope: bool,
+    role_grants: Option<Grants>,
 }
 
 impl FromRequest<ApiContext> for Req {
@@ -510,6 +593,7 @@ impl FromRequest<ApiContext> for Req {
             .cloned()
             .ok_or_else(|| Error::unauthenticated("no caller"))?;
         let daemon_scope = parts.extensions.get::<DaemonScope>().is_some();
+        let role_grants = parts.extensions.get::<Grants>().cloned();
         let body = http::read_body(body, http::ADMIN_BODY_LIMIT).await?;
         Ok(Req {
             caller,
@@ -519,6 +603,7 @@ impl FromRequest<ApiContext> for Req {
             headers: parts.headers,
             body,
             daemon_scope,
+            role_grants,
         })
     }
 }
@@ -580,7 +665,11 @@ async fn propose(
 }
 
 fn outcome_json(o: Outcome) -> crate::Result<Value> {
-    match o {
+    Ok(outcome_parts(o)?.0)
+}
+
+fn outcome_parts(o: Outcome) -> crate::Result<(Value, Option<u64>)> {
+    let mut body = match o {
         Outcome::Replayed { response } => {
             // The stored response of the first commit of this key.
             if let Some(e) = response.get("Err") {
@@ -589,16 +678,112 @@ fn outcome_json(o: Outcome) -> crate::Result<Value> {
                 return Err(e);
             }
             if let Some(o) = response.get("Ok") {
-                return Ok(o.clone());
+                o.clone()
+            } else {
+                response
             }
-            Ok(response)
         }
-        o => Ok(serde_json::to_value(o).map_err(|e| Error::internal(e))?),
+        o => serde_json::to_value(o).map_err(Error::internal)?,
+    };
+    let response_type = body.get("type").and_then(Value::as_str);
+    if response_type == Some("resource_deleted") {
+        let version = body.get("resource_version").and_then(Value::as_u64);
+        let result = match body.get("revision").and_then(Value::as_u64) {
+            Some(revision) => json!({"type": "revision", "revision": revision}),
+            None => json!({"type": "done"}),
+        };
+        return Ok((result, version));
     }
+    let resource_version = if response_type == Some("revision") {
+        body.as_object_mut()
+            .and_then(|object| object.remove("resource_version"))
+            .and_then(|version| version.as_u64())
+    } else {
+        None
+    };
+    Ok((body, resource_version))
 }
 
-fn page_json<T: serde::Serialize>(page: &Page<T>) -> Value {
-    json!({ "items": page.items, "next_page_token": page.next_page_token })
+async fn propose_resource_write(
+    v: &Voter<'_>,
+    command: Command,
+    key: Option<IdempotencyKey>,
+) -> crate::Result<(Value, Option<u64>)> {
+    outcome_parts(v.raft.propose(command, key).await??)
+}
+
+fn resource_write_response(body: &Value, version: Option<u64>) -> ApiResult {
+    let mut response = ok(body)?;
+    if let Some(value) =
+        version.and_then(|version| HeaderValue::from_str(&format!("\"{version}\"")).ok())
+    {
+        response.headers_mut().insert(header::ETAG, value);
+    }
+    Ok(response)
+}
+
+fn pagination(
+    ctx: &ApiContext,
+    v: &Voter<'_>,
+    r: &Req,
+    scope: impl serde::Serialize,
+) -> crate::Result<Pagination> {
+    Pagination::new(
+        &v.cluster.identity.keys.data_key,
+        "cluster",
+        v.cluster.identity.cluster,
+        v.raft.pagination_epoch(),
+        scope,
+        page_request(&ctx.cfg, &r.q)?,
+    )
+}
+
+fn local_pagination(
+    ctx: &ApiContext,
+    r: &Req,
+    scope: impl serde::Serialize,
+) -> crate::Result<Pagination> {
+    let request = page_request(&ctx.cfg, &r.q)?;
+    let identity = crate::cluster::install_id(&ctx.local)?;
+    let key = {
+        use rusqlite::OptionalExtension;
+        const KEY: &str = "admin_pagination_local_key";
+        let conn = ctx
+            .local
+            .conn
+            .lock()
+            .map_err(|_| Error::internal("local.db lock poisoned"))?;
+        let existing: Option<Vec<u8>> = conn
+            .query_row("SELECT value FROM identity WHERE key = ?1", [KEY], |r| {
+                r.get(0)
+            })
+            .optional()?;
+        match existing {
+            Some(bytes) => crate::auth::DataKey(
+                bytes
+                    .try_into()
+                    .map_err(|_| Error::internal("invalid local pagination key"))?,
+            ),
+            None => {
+                let key = crate::auth::DataKey::generate();
+                conn.execute(
+                    "INSERT INTO identity (key, value) VALUES (?1, ?2)",
+                    rusqlite::params![KEY, &key.0[..]],
+                )?;
+                key
+            }
+        }
+    };
+    Pagination::new(&key, "daemon", identity, 0, scope, request)
+}
+
+fn page_response<T: serde::Serialize>(
+    pagination: &Pagination,
+    items: T,
+    next_page_token: Option<String>,
+) -> ApiResult {
+    let next = pagination.next_token(next_page_token)?;
+    ok(&json!({"items": items, "next_page_token": next}))
 }
 
 fn split_action(seg: &str) -> (&str, Option<&str>) {
@@ -608,36 +793,45 @@ fn split_action(seg: &str) -> (&str, Option<&str>) {
     }
 }
 
-fn check_dns_name(name: &str) -> crate::Result<()> {
-    let ok = !name.is_empty()
-        && name.len() <= 63
+/// Validate name admission at the API boundary. Replicated application keeps its
+/// original grammar so replay, snapshots and backups retain existing resource names.
+fn check_name(name: &str) -> crate::Result<()> {
+    let ok = name.len() <= 63
+        && name.as_bytes().first().is_some_and(u8::is_ascii_lowercase)
         && name
             .bytes()
             .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-')
-        && !name.starts_with('-')
         && !name.ends_with('-');
     if ok {
         Ok(())
     } else {
         Err(Error::invalid(format!(
-            "bad name {name:?}: lower-case letters, digits and '-', at most 63"
+            "bad name {name:?}: 1–63 lower-case letters, digits and '-', starting with a letter and ending with a letter or digit"
         )))
     }
 }
 
-fn check_name(name: &str) -> crate::Result<()> {
-    let ok = !name.is_empty()
-        && name.len() <= 128
-        && name
-            .bytes()
-            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_' | b'.'));
-    if ok {
-        Ok(())
-    } else {
-        Err(Error::invalid(format!(
-            "bad name {name:?}: letters, digits, '-', '_' and '.', at most 128"
-        )))
+fn check_env_lengths(env: &Env) -> crate::Result<()> {
+    // Linux limits each execve string. The separator and terminating NUL count.
+    const ENTRY_BYTES: usize = 131_072;
+    for (name, value) in env {
+        if name.len() + value.len() + 2 > ENTRY_BYTES {
+            return Err(Error::invalid(format!(
+                "environment entry {name:?} exceeds {ENTRY_BYTES} bytes including separator and terminator"
+            )));
+        }
     }
+    Ok(())
+}
+
+fn check_pod_spec_bounds(pod: &Pod) -> crate::Result<()> {
+    // Admission also limits names of future ordinals requested by this policy.
+    let replicas = pod
+        .autoscaling
+        .as_ref()
+        .map_or(pod.replicas, |policy| pod.replicas.max(policy.max_replicas));
+    check_replica_names(&pod.name, replicas)?;
+    check_env_lengths(&pod.env)
 }
 
 /// Validates a resource spec and normalises it into the stored form. Returns its name.
@@ -660,11 +854,11 @@ fn validate_spec(
         Ok(())
     }
     macro_rules! typed {
-        ($t:ty, $check:expr, $fix:expr) => {{
+        ($t:ty, $fix:expr) => {{
             let mut s: $t = serde_json::from_value(spec)
                 .map_err(|e| Error::invalid(format!("{} spec: {e}", kind.as_str())))?;
             named(&mut s.name, path_name)?;
-            $check(&s.name)?;
+            check_name(&s.name)?;
             $fix(&mut s)?;
             let name = s.name.clone();
             (name, serde_json::to_value(&s).map_err(Error::internal)?)
@@ -674,46 +868,44 @@ fn validate_spec(
         Ok(())
     }
     let out = match kind {
-        Kind::Cell => typed!(Cell, check_dns_name, none),
-        Kind::App => typed!(App, check_dns_name, |a: &mut App| -> crate::Result<()> {
+        Kind::Cell => typed!(Cell, none),
+        Kind::App => typed!(App, |a: &mut App| -> crate::Result<()> {
+            check_env_lengths(&a.env)?;
             a.stopped = false;
             Ok(())
         }),
-        Kind::Pod => typed!(Pod, check_dns_name, |p: &mut Pod| -> crate::Result<()> {
+        Kind::Pod => typed!(Pod, |p: &mut Pod| -> crate::Result<()> {
             if p.image.trim().is_empty() {
                 return Err(Error::invalid("pod image is required"));
             }
             if p.replicas > 100_000 {
                 return Err(Error::invalid("replicas too large"));
             }
+            check_pod_spec_bounds(p)?;
             p.stopped = false;
             Ok(())
         }),
-        Kind::Registry => typed!(
-            Registry,
-            check_name,
-            |r: &mut Registry| -> crate::Result<()> {
-                if r.url.trim().is_empty() {
-                    return Err(Error::invalid("registry url is required"));
-                }
-                Ok(())
+        Kind::Registry => typed!(Registry, |r: &mut Registry| -> crate::Result<()> {
+            if r.url.trim().is_empty() {
+                return Err(Error::invalid("registry url is required"));
             }
-        ),
-        Kind::Route => typed!(Route, check_name, |r: &mut Route| -> crate::Result<()> {
+            Ok(())
+        }),
+        Kind::Route => typed!(Route, |r: &mut Route| -> crate::Result<()> {
             r.app = None;
             if r.domain.is_empty() || r.target.is_empty() {
                 return Err(Error::invalid("route domain and target are required"));
             }
             Ok(())
         }),
-        Kind::Volume => typed!(Volume, check_name, |v: &mut Volume| -> crate::Result<()> {
+        Kind::Volume => typed!(Volume, |v: &mut Volume| -> crate::Result<()> {
             v.app = None;
             if let Some(s) = &v.size {
                 parse_bytes(s)?;
             }
             Ok(())
         }),
-        Kind::Job => typed!(Job, check_name, |j: &mut Job| -> crate::Result<()> {
+        Kind::Job => typed!(Job, |j: &mut Job| -> crate::Result<()> {
             j.app = None;
             if j.image.trim().is_empty() {
                 return Err(Error::invalid("job image is required"));
@@ -721,22 +913,22 @@ fn validate_spec(
             if let Some(t) = &j.timeout {
                 parse_duration(t)?;
             }
-            Ok(())
+            check_env_lengths(&j.env)
         }),
-        Kind::Cron => typed!(Cron, check_name, |c: &mut Cron| -> crate::Result<()> {
+        Kind::Cron => typed!(Cron, |c: &mut Cron| -> crate::Result<()> {
             c.app = None;
             if c.schedule.trim().is_empty() || c.job.is_empty() {
                 return Err(Error::invalid("cron schedule and job are required"));
             }
             Ok(())
         }),
-        Kind::Webhook => typed!(
-            Webhook,
-            check_name,
-            |w: &mut Webhook| -> crate::Result<()> { check_webhook(w) }
-        ),
-        Kind::Autoscaling => typed!(MachineAutoscaling, check_name, none),
-        Kind::Role => typed!(AuthRoleSpec, check_name, none),
+        Kind::Webhook => typed!(Webhook, |w: &mut Webhook| -> crate::Result<()> {
+            check_webhook(w)
+        }),
+        Kind::Autoscaling => typed!(MachineAutoscaling, none),
+        Kind::Role => typed!(AuthRoleSpec, |role: &mut AuthRoleSpec| {
+            Grants::parse(&role.permissions).map(|_| ())
+        }),
         Kind::Connection => {
             let mut c: Connection = serde_json::from_value(spec)
                 .map_err(|e| Error::invalid(format!("connection spec: {e}")))?;
@@ -814,10 +1006,10 @@ async fn put_app_with_children(
     app: App,
     expected_version: Option<u64>,
     key: Option<IdempotencyKey>,
-) -> crate::Result<Value> {
+) -> crate::Result<(Value, Option<u64>)> {
     let name = app.name.clone();
     let spec = serde_json::to_value(&app).map_err(Error::internal)?;
-    propose(
+    propose_resource_write(
         v,
         Command::PutResource {
             kind: Kind::App,
@@ -879,8 +1071,148 @@ fn add(a: &mut Quantity, b: &Quantity) {
     a.gpu = a.gpu.saturating_add(b.gpu);
 }
 
-async fn resources(State(ctx): State<ApiContext>, _r: Req) -> ApiResult {
+fn available(allocatable: &Quantity, allocated: &Quantity) -> Quantity {
+    Quantity {
+        cpu_milli: allocatable.cpu_milli.saturating_sub(allocated.cpu_milli),
+        memory_bytes: allocatable
+            .memory_bytes
+            .saturating_sub(allocated.memory_bytes),
+        disk_bytes: allocatable.disk_bytes.saturating_sub(allocated.disk_bytes),
+        gpu: allocatable.gpu.saturating_sub(allocated.gpu),
+    }
+}
+
+fn allocated(allocations: &[AllocationRecord]) -> Quantity {
+    let mut total = Quantity::default();
+    for allocation in allocations {
+        total.cpu_milli = total.cpu_milli.saturating_add(allocation.cpu_milli);
+        total.memory_bytes = total.memory_bytes.saturating_add(allocation.memory_bytes);
+    }
+    total
+}
+
+fn cell_resources(view: &CellView) -> super::ClusterResources {
+    let mut total = super::ClusterResources::default();
+    for machine in &view.machines {
+        let held = allocated(&view.allocations[&machine.id]);
+        add(&mut total.capacity, &machine.info.capacity);
+        add(&mut total.allocatable, &machine.info.allocatable);
+        add(&mut total.allocated, &held);
+        add(
+            &mut total.available,
+            &available(&machine.info.allocatable, &held),
+        );
+    }
+    total
+}
+
+fn require_cell_reads(r: &Req, collections: &[Collection]) -> crate::Result<()> {
+    if let Some(grants) = &r.role_grants {
+        grants.require(Collection::Cells, Access::Read)?;
+        for collection in collections {
+            grants.require(*collection, Access::Read)?;
+        }
+    }
+    Ok(())
+}
+
+fn cell_metrics(ctx: &ApiContext, view: &CellView) -> ApiResult {
+    let metric_state = ctx
+        .metrics
+        .lock()
+        .map_err(|_| Error::internal("metrics lock poisoned"))?;
+    let mut instances = BTreeMap::new();
+    for (machine, allocations) in &view.allocations {
+        for allocation in allocations {
+            let instance = &allocation.instance;
+            if !instance.pod.contains('.')
+                && metric_state.usage_machines.get(instance) == Some(machine)
+                && let Some(sample) = metric_state.usage.get(instance)
+            {
+                instances.insert(instance, sample);
+            }
+        }
+    }
+    // Custom metrics describe an entire app/pod and carry no machine identity.
+    let usage: Vec<_> = instances
+        .into_iter()
+        .map(|(instance, sample)| json!({"instance": instance, "usage": sample}))
+        .collect();
+    ok(&json!({"applied": view.applied, "instances": usage, "custom": []}))
+}
+
+fn cell_resource_list(
+    ctx: &ApiContext,
+    v: &Voter<'_>,
+    r: &Req,
+    name: &str,
+    kind: Kind,
+) -> ApiResult {
+    let (page, result) = v.state.cell_resource_page(name, kind, |version| {
+        let page = pagination(ctx, v, r, ("cell", name, version, kind))?;
+        let request = page.request.clone();
+        Ok((page, request))
+    })?;
+    page_response(
+        &page,
+        result.items.iter().map(row_json).collect::<Vec<_>>(),
+        result.next_page_token,
+    )
+}
+
+async fn cell_read(
+    State(ctx): State<ApiContext>,
+    Path((name, view)): Path<(String, String)>,
+    r: Req,
+) -> ApiResult {
     let v = voter(&ctx)?;
+    match view.as_str() {
+        "apps" => return cell_resource_list(&ctx, &v, &r, &name, Kind::App),
+        "pods" => return cell_resource_list(&ctx, &v, &r, &name, Kind::Pod),
+        "status" | "resources" | "metrics" => (),
+        _ => return Err(Error::not_found("no such cell view").into()),
+    }
+    let snapshot = v.state.cell_view(&name)?;
+    match view.as_str() {
+        "resources" => ok(&cell_resources(&snapshot)),
+        "metrics" => cell_metrics(&ctx, &snapshot),
+        _ => {
+            let mut status = row_json(&snapshot.cell);
+            let resources =
+                serde_json::to_value(cell_resources(&snapshot)).map_err(Error::internal)?;
+            let object = status.as_object_mut().expect("resource row is an object");
+            object.extend(
+                resources
+                    .as_object()
+                    .expect("resource totals are an object")
+                    .clone(),
+            );
+            object.insert(
+                "machines".into(),
+                json!(snapshot.machines.iter().map(|m| m.id).collect::<Vec<_>>()),
+            );
+            object.insert("apps".into(), json!(snapshot.apps));
+            object.insert(
+                "pods".into(),
+                json!(
+                    snapshot
+                        .pods
+                        .iter()
+                        .map(|(app, name)| json!({"app":app,"name":name}))
+                        .collect::<Vec<_>>()
+                ),
+            );
+            ok(&status)
+        }
+    }
+}
+
+async fn resources(State(ctx): State<ApiContext>, r: Req) -> ApiResult {
+    let v = voter(&ctx)?;
+    if let Some(cell) = r.q.get("cell") {
+        require_cell_reads(&r, &[Collection::Machines])?;
+        return ok(&cell_resources(&v.state.cell_view(cell)?));
+    }
     let snap = v.state.snapshot()?;
     let mut out = super::ClusterResources::default();
     for m in &snap.machines {
@@ -916,8 +1248,12 @@ async fn resources(State(ctx): State<ApiContext>, _r: Req) -> ApiResult {
     ok(&out)
 }
 
-async fn metrics(State(ctx): State<ApiContext>, _r: Req) -> ApiResult {
+async fn metrics(State(ctx): State<ApiContext>, r: Req) -> ApiResult {
     let v = voter(&ctx)?;
+    if let Some(cell) = r.q.get("cell") {
+        require_cell_reads(&r, &[Collection::Machines, Collection::Pods])?;
+        return cell_metrics(&ctx, &v.state.cell_view(cell)?);
+    }
     let (usage, custom) = {
         let m = ctx
             .metrics
@@ -983,13 +1319,28 @@ fn parse_apply(r: &Req) -> crate::Result<(Blueprint, bool, Option<u64>)> {
 }
 
 fn validate_blueprint(bp: &Blueprint) -> crate::Result<()> {
-    for c in &bp.cells {
-        check_dns_name(&c.name)?;
+    for name in bp
+        .cells
+        .iter()
+        .map(|x| &x.name)
+        .chain(bp.registries.iter().map(|x| &x.name))
+        .chain(bp.routes.iter().map(|x| &x.name))
+        .chain(bp.volumes.iter().map(|x| &x.name))
+        .chain(bp.jobs.iter().map(|x| &x.name))
+        .chain(bp.crons.iter().map(|x| &x.name))
+        .chain(bp.autoscaling.iter().map(|x| &x.name))
+    {
+        check_name(name)?;
+    }
+    for job in &bp.jobs {
+        check_env_lengths(&job.env)?;
     }
     for a in &bp.apps {
-        check_dns_name(&a.name)?;
+        check_name(&a.name)?;
+        check_env_lengths(&a.env)?;
         for p in &a.pods {
-            check_dns_name(&p.name)?;
+            check_name(&p.name)?;
+            check_pod_spec_bounds(p)?;
             if p.image.trim().is_empty() {
                 return Err(Error::invalid(format!(
                     "pod {}/{}: image is required",
@@ -1007,8 +1358,12 @@ fn validate_blueprint(bp: &Blueprint) -> crate::Result<()> {
         {
             check_name(n)?;
         }
+        for job in &a.jobs {
+            check_env_lengths(&job.env)?;
+        }
     }
     for w in &bp.webhooks {
+        check_name(&w.name)?;
         check_webhook(&mut w.clone())?;
     }
     Ok(())
@@ -1044,14 +1399,23 @@ async fn blueprint_put(State(ctx): State<ApiContext>, r: Req) -> ApiResult {
 }
 
 /// Every resource of a blueprint, keyed `(kind, app, name)`, in its stored form.
-fn flatten(bp: &Blueprint) -> BTreeMap<(Kind, String, String), Value> {
+fn flatten(bp: &Blueprint) -> crate::Result<BTreeMap<(Kind, String, String), Value>> {
     let mut m = BTreeMap::new();
-    let mut put = |k: Kind, app: &str, name: String, v: Value| {
-        m.insert((k, app.to_string(), name), v);
-    };
+    let mut put =
+        |k: Kind, app: &str, name: String, v: Value| match m.entry((k, app.to_string(), name)) {
+            std::collections::btree_map::Entry::Vacant(slot) => {
+                slot.insert(v);
+                Ok(())
+            }
+            std::collections::btree_map::Entry::Occupied(slot) => Err(Error::invalid(format!(
+                "duplicate {} {:?}",
+                k.as_str(),
+                slot.key().2
+            ))),
+        };
     let val = |x: &dyn erased::Ser| x.value();
     for c in &bp.cells {
-        put(Kind::Cell, "", c.name.clone(), val(c));
+        put(Kind::Cell, "", c.name.clone(), val(c))?;
     }
     for a in &bp.apps {
         let mut bare = a.clone();
@@ -1061,28 +1425,28 @@ fn flatten(bp: &Blueprint) -> BTreeMap<(Kind, String, String), Value> {
         bare.routes.clear();
         bare.jobs.clear();
         bare.crons.clear();
-        put(Kind::App, "", a.name.clone(), val(&bare));
+        put(Kind::App, "", a.name.clone(), val(&bare))?;
         for p in &a.pods {
-            put(Kind::Pod, &a.name, p.name.clone(), val(p));
+            put(Kind::Pod, &a.name, p.name.clone(), val(p))?;
         }
         for x in &a.volumes {
-            put(Kind::Volume, &a.name, x.name.clone(), val(x));
+            put(Kind::Volume, &a.name, x.name.clone(), val(x))?;
         }
         for x in &a.routes {
-            put(Kind::Route, &a.name, x.name.clone(), val(x));
+            put(Kind::Route, &a.name, x.name.clone(), val(x))?;
         }
         for x in &a.jobs {
-            put(Kind::Job, &a.name, x.name.clone(), val(x));
+            put(Kind::Job, &a.name, x.name.clone(), val(x))?;
         }
         for x in &a.crons {
-            put(Kind::Cron, &a.name, x.name.clone(), val(x));
+            put(Kind::Cron, &a.name, x.name.clone(), val(x))?;
         }
         for c in &a.connections {
             let n = c
                 .name
                 .clone()
                 .unwrap_or_else(|| format!("{}->{}", c.source, c.target));
-            put(Kind::Connection, "", n, val(c));
+            put(Kind::Connection, "", n, val(c))?;
         }
     }
     for c in &bp.connections {
@@ -1090,31 +1454,31 @@ fn flatten(bp: &Blueprint) -> BTreeMap<(Kind, String, String), Value> {
             .name
             .clone()
             .unwrap_or_else(|| format!("{}->{}", c.source, c.target));
-        put(Kind::Connection, "", n, val(c));
+        put(Kind::Connection, "", n, val(c))?;
     }
     let app_of = |a: &Option<String>| a.clone().unwrap_or_default();
     for x in &bp.routes {
-        put(Kind::Route, &app_of(&x.app), x.name.clone(), val(x));
+        put(Kind::Route, &app_of(&x.app), x.name.clone(), val(x))?;
     }
     for x in &bp.volumes {
-        put(Kind::Volume, &app_of(&x.app), x.name.clone(), val(x));
+        put(Kind::Volume, &app_of(&x.app), x.name.clone(), val(x))?;
     }
     for x in &bp.jobs {
-        put(Kind::Job, &app_of(&x.app), x.name.clone(), val(x));
+        put(Kind::Job, &app_of(&x.app), x.name.clone(), val(x))?;
     }
     for x in &bp.crons {
-        put(Kind::Cron, &app_of(&x.app), x.name.clone(), val(x));
+        put(Kind::Cron, &app_of(&x.app), x.name.clone(), val(x))?;
     }
     for x in &bp.registries {
-        put(Kind::Registry, "", x.name.clone(), val(x));
+        put(Kind::Registry, "", x.name.clone(), val(x))?;
     }
     for x in &bp.webhooks {
-        put(Kind::Webhook, "", x.name.clone(), val(x));
+        put(Kind::Webhook, "", x.name.clone(), val(x))?;
     }
     for x in &bp.autoscaling {
-        put(Kind::Autoscaling, "", x.name.clone(), val(x));
+        put(Kind::Autoscaling, "", x.name.clone(), val(x))?;
     }
-    m
+    Ok(m)
 }
 
 mod erased {
@@ -1132,8 +1496,22 @@ async fn blueprint_plan(State(ctx): State<ApiContext>, r: Req) -> ApiResult {
     let v = voter(&ctx)?;
     let (bp, prune, _) = parse_apply(&r)?;
     let (rev, current) = v.state.blueprint()?;
-    let old = flatten(&current);
-    let new = flatten(&bp);
+    blueprint_changes(rev, &current, &bp, prune)
+}
+
+async fn blueprint_diff(
+    State(ctx): State<ApiContext>,
+    Path(target): Path<u64>,
+    _r: Req,
+) -> ApiResult {
+    let v = voter(&ctx)?;
+    let (revision, current, historical) = v.state.blueprints_for_diff(target)?;
+    blueprint_changes(revision, &current, &historical, false)
+}
+
+fn blueprint_changes(rev: u64, current: &Blueprint, target: &Blueprint, prune: bool) -> ApiResult {
+    let old = flatten(current)?;
+    let new = flatten(target)?;
     let mut changes = Vec::new();
     for (k, nv) in &new {
         let name = if k.1.is_empty() {
@@ -1197,24 +1575,30 @@ async fn blueprint_rollback(State(ctx): State<ApiContext>, r: Req) -> ApiResult 
 
 async fn blueprint_history(State(ctx): State<ApiContext>, r: Req) -> ApiResult {
     let v = voter(&ctx)?;
-    let page = v.state.revisions(&page_request(&ctx.cfg, &r.q)?)?;
+    let paging = pagination(&ctx, &v, &r, "blueprint_history")?;
+    let page = v.state.revisions(&paging.request)?;
     let items: Vec<Value> = page
         .items
         .iter()
         .map(|x| json!({"revision": x.id, "created_at": x.created_at, "blueprint": x.blueprint}))
         .collect();
-    ok(&json!({"items": items, "next_page_token": page.next_page_token}))
+    page_response(&paging, items, page.next_page_token)
 }
 
 // ───────────────────────────── generic top-level resources ─────────────────────────────
 
 async fn top_list(State(ctx): State<ApiContext>, kind: Kind, r: Req) -> ApiResult {
     let v = voter(&ctx)?;
-    let page = v
-        .state
-        .resources(kind, None, &page_request(&ctx.cfg, &r.q)?)?;
+    if kind == Kind::App
+        && let Some(cell) = r.q.get("cell")
+    {
+        require_cell_reads(&r, &[Collection::Apps])?;
+        return cell_resource_list(&ctx, &v, &r, cell, kind);
+    }
+    let paging = pagination(&ctx, &v, &r, ("resource", kind.as_str(), ""))?;
+    let page = v.state.resources(kind, None, &paging.request)?;
     let items: Vec<Value> = page.items.iter().map(row_json).collect();
-    ok(&json!({"items": items, "next_page_token": page.next_page_token}))
+    page_response(&paging, items, page.next_page_token)
 }
 
 async fn top_get(
@@ -1244,6 +1628,21 @@ async fn top_put(
     write_resource(&ctx, kind, None, Some(&name), &r).await
 }
 
+fn resource_write_guard(
+    kind: Kind,
+    path_name: Option<&str>,
+    r: &Req,
+) -> crate::Result<Option<u64>> {
+    match (path_name, kind) {
+        (Some(_), _) => if_match(&r.headers),
+        // A job collection POST can start another run under an existing definition.
+        (None, Kind::Job) => Ok(None),
+        // Committed resources start at version 1. Guard against the absent version at
+        // apply time so two collection POSTs cannot both create the same name.
+        (None, _) => Ok(Some(0)),
+    }
+}
+
 async fn write_resource(
     ctx: &ApiContext,
     kind: Kind,
@@ -1253,9 +1652,13 @@ async fn write_resource(
 ) -> ApiResult {
     let v = voter(ctx)?;
     let body: Value = r.json()?;
+    let mut scoped_app_version = None;
     if kind == Kind::App {
         let full: App = serde_json::from_value(body.clone())
             .map_err(|e| Error::invalid(format!("app spec: {e}")))?;
+        if let Some(grants) = &r.role_grants {
+            scoped_app_version = Some(authorize_app_write(grants, v.state, path_name, &full, r)?);
+        }
         let has_children = !(full.pods.is_empty()
             && full.volumes.is_empty()
             && full.connections.is_empty()
@@ -1275,28 +1678,34 @@ async fn write_resource(
                 apps: vec![full.clone()],
                 ..Default::default()
             })?;
-            let expected_version = if path_name.is_some() {
-                if_match(&r.headers)?
+            let expected_version = if scoped_app_version.is_some() {
+                scoped_app_version
             } else {
-                None
+                resource_write_guard(kind, path_name, r)?
             };
-            let out = put_app_with_children(&v, full, expected_version, r.key()?).await?;
-            return ok(&out);
+            let (out, version) =
+                put_app_with_children(&v, full, expected_version, r.key()?).await?;
+            return resource_write_response(&out, version);
         }
     }
-    if let Some(a) = app {
+    if let Some(a) = app
+        && v.state.resource(Kind::App, None, a)?.is_none()
+    {
+        // A standby or newly elected voter can be catching up with a prior
+        // create. Resolve an apparent miss against the committed state.
+        v.raft.read_barrier().await?;
         if v.state.resource(Kind::App, None, a)?.is_none() {
             return Err(Error::not_found(format!("app {a:?} not found")).into());
         }
     }
     let (name, spec) = validate_spec(kind, app, path_name, body)?;
-    let expected_version = if path_name.is_some() {
-        if_match(&r.headers)?
+    let expected_version = if scoped_app_version.is_some() {
+        scoped_app_version
     } else {
-        None
+        resource_write_guard(kind, path_name, r)?
     };
     let key = r.key()?;
-    let out = propose(
+    let (out, version) = propose_resource_write(
         &v,
         Command::PutResource {
             kind,
@@ -1311,11 +1720,62 @@ async fn write_resource(
     // `app.jobs.create(job)` defines the job and starts a run of it.
     if kind == Kind::Job && r.method == Method::POST {
         if let Some(a) = app {
-            let run = start_run(&v, a, &name, derived_key(&key, "run")).await?;
-            return ok(&json!({"id": run, "job": name, "state": "pending", "result": out}));
+            let (run, job) = start_run(&v, a, &name, derived_key(&key, "run")).await?;
+            return resource_write_response(
+                &json!({"id": run, "job": job, "state": "pending", "result": out}),
+                version,
+            );
         }
     }
-    ok(&out)
+    resource_write_response(&out, version)
+}
+
+fn authorize_app_write(
+    grants: &Grants,
+    state: &StateReader,
+    path_name: Option<&str>,
+    app: &App,
+    req: &Req,
+) -> crate::Result<u64> {
+    for (has_children, collection) in [
+        (!app.pods.is_empty(), Collection::Pods),
+        (!app.volumes.is_empty(), Collection::Volumes),
+        (!app.connections.is_empty(), Collection::Connections),
+        (!app.routes.is_empty(), Collection::Routes),
+        (
+            !(app.jobs.is_empty() && app.crons.is_empty()),
+            Collection::Jobs,
+        ),
+        (!app.crons.is_empty(), Collection::Crons),
+    ] {
+        if has_children {
+            grants.require(collection, Access::Write)?;
+        }
+    }
+    let Some(name) = path_name else {
+        // A custom POST creates a new row. The committed zero-version check prevents turning
+        // it into an update if another caller creates that app concurrently.
+        return Ok(0);
+    };
+    let current = state.resource(Kind::App, None, name)?;
+    let version = current.as_ref().map_or(0, |row| row.version);
+    if if_match(&req.headers)?.is_some_and(|requested| requested != version) {
+        return Err(Error::conflict("the app changed"));
+    }
+    if let Some(current) = current {
+        let previous: App = serde_json::from_value(current.spec).map_err(Error::internal)?;
+        if previous.env != app.env
+            || previous.secrets != app.secrets
+            || previous.placement != app.placement
+            || previous.resources != app.resources
+        {
+            grants.require(Collection::Pods, Access::Write)?;
+            grants.require(Collection::Jobs, Access::Write)?;
+        }
+    }
+    // The effect check and the write are tied by this version. We require inherited grants
+    // even if there are no children in the current snapshot.
+    Ok(version)
 }
 
 async fn start_run(
@@ -1323,23 +1783,36 @@ async fn start_run(
     app: &str,
     job: &str,
     key: Option<IdempotencyKey>,
-) -> crate::Result<String> {
+) -> crate::Result<(String, String)> {
     let run = JobRunId(uuid::Uuid::new_v4().to_string());
-    propose(
-        v,
-        Command::RecordJobAttempt {
-            app: app.to_string(),
-            job: job.to_string(),
-            run: run.clone(),
-            attempt: 1,
-            state: JobRunState::Pending,
-            machine: None,
-            cron: None,
-        },
-        key,
-    )
-    .await?;
-    Ok(run.0)
+    let response = v
+        .raft
+        .propose(
+            Command::RecordJobAttempt {
+                app: app.to_string(),
+                job: job.to_string(),
+                run: run.clone(),
+                attempt: 1,
+                state: JobRunState::Pending,
+                machine: None,
+                cron: None,
+            },
+            key,
+        )
+        .await??;
+    if let Outcome::Replayed { response } = response {
+        let run = response.get("run_id").and_then(Value::as_str);
+        let job = response.get("job").and_then(Value::as_str);
+        return run
+            .zip(job)
+            .map(|(run, job)| (run.into(), job.into()))
+            .ok_or_else(|| {
+                Error::unknown_outcome(
+                    "the prior request created a run but did not retain its identifier",
+                )
+            });
+    }
+    Ok((run.0, job.to_string()))
 }
 
 async fn top_delete(
@@ -1348,18 +1821,38 @@ async fn top_delete(
     Path(name): Path<String>,
     r: Req,
 ) -> ApiResult {
-    let v = voter(&ctx)?;
-    let out = propose(
-        &v,
-        Command::DeleteResource {
-            kind,
-            app: None,
-            name,
-        },
-        r.key()?,
-    )
-    .await?;
-    ok(&out)
+    delete_resource(&ctx, kind, None, name, &r).await
+}
+
+async fn delete_resource(
+    ctx: &ApiContext,
+    kind: Kind,
+    app: Option<String>,
+    name: String,
+    request: &Req,
+) -> ApiResult {
+    let v = voter(ctx)?;
+    let mut key = request.key()?;
+    let command = match if_match(&request.headers)? {
+        Some(expected_version) => {
+            if let Some(key) = &mut key {
+                let mut digest = ring::digest::Context::new(&ring::digest::SHA256);
+                digest.update(b"nca conditional delete\0");
+                digest.update(&key.request_hash);
+                digest.update(&expected_version.to_be_bytes());
+                key.request_hash = digest.finish().as_ref().to_vec();
+            }
+            Command::DeleteResourceIfMatch {
+                kind,
+                app,
+                name,
+                expected_version,
+            }
+        }
+        None => Command::DeleteResource { kind, app, name },
+    };
+    let (body, version) = propose_resource_write(&v, command, key).await?;
+    resource_write_response(&body, version)
 }
 
 async fn top_action(
@@ -1399,11 +1892,15 @@ async fn top_action(
             }
         }
         (Kind::Registry, Some("test")) => {
-            return Err(Error::unavailable("registry test is not shipped in 1.0.0").into());
+            return registry_test(&v, name).await;
         }
-        (Kind::Cell, Some("drain")) => {
-            return Err(Error::unavailable("cell drain is not shipped in 1.0.0").into());
-        }
+        (Kind::Cell, Some("drain")) => Command::DrainCell {
+            name: name.to_string(),
+            membership_idx: v
+                .raft
+                .membership_index()
+                .ok_or_else(|| Error::unavailable("Raft membership is not available"))?,
+        },
         _ => {
             return Err(Error::not_found(format!("no action {seg:?} on {}", kind.as_str())).into());
         }
@@ -1411,12 +1908,28 @@ async fn top_action(
     ok(&propose(&v, cmd, key).await?)
 }
 
+async fn registry_test(v: &Voter<'_>, name: &str) -> ApiResult {
+    let (registry, encrypted) = v.state.registry_for_test(name)?;
+    let password = match encrypted {
+        Some(ciphertext) => Some(v.cluster.identity.keys.data_key.open(&ciphertext)?),
+        None => None,
+    };
+    let credentials = registry
+        .auth
+        .as_ref()
+        .zip(password.as_deref())
+        .map(|(auth, password)| (auth.username.as_str(), password));
+    super::registries::verify(&registry.url, credentials).await?;
+    ok(&json!({"ok": true}))
+}
+
 // Machine autoscaling requests (C2's capacity pass, A2's `capacity_request` table).
 
 async fn capacity_requests_list(State(ctx): State<ApiContext>, r: Req) -> ApiResult {
     let v = voter(&ctx)?;
-    let page = v.state.capacity_requests(&page_request(&ctx.cfg, &r.q)?)?;
-    ok(&json!({"items": page.items, "next_page_token": page.next_page_token}))
+    let paging = pagination(&ctx, &v, &r, "capacity_requests")?;
+    let page = v.state.capacity_requests(&paging.request)?;
+    page_response(&paging, page.items, page.next_page_token)
 }
 
 fn find_capacity_request(
@@ -1513,7 +2026,21 @@ async fn image_resolve(State(ctx): State<ApiContext>, r: Req) -> ApiResult {
         .machine
         .as_ref()
         .ok_or_else(|| Error::unavailable("this daemon runs no container runtime"))?;
-    let digest = m.runtime.pull(&ImageRef(b.image.clone()), None).await?;
+    let v = voter(&ctx)?;
+    let resolver = crate::scheduler::RuntimeResolver {
+        rt: m.runtime.clone(),
+        state: v.state.clone(),
+        data_key: v.cluster.identity.keys.data_key.clone(),
+    };
+    let digest = if let Some(digest) = crate::scheduler::pinned_digest(&b.image) {
+        digest
+    } else {
+        let auth = resolver.auth_for(&b.image)?;
+        resolver
+            .rt
+            .resolve_image(&ImageRef(b.image.clone()), auth.as_ref())
+            .await?
+    };
     ok(&json!({"image": b.image, "digest": digest}))
 }
 
@@ -1597,6 +2124,13 @@ async fn networks(_r: Req) -> ApiResult {
 
 // ───────────────────────────── per-app resources ─────────────────────────────
 
+async fn app_job_runs(State(ctx): State<ApiContext>, Path(app): Path<String>, r: Req) -> ApiResult {
+    let v = voter(&ctx)?;
+    let paging = pagination(&ctx, &v, &r, ("app_job_runs", &app))?;
+    let page = v.state.latest_job_runs(&app, &paging.request)?;
+    page_response(&paging, page.items, page.next_page_token)
+}
+
 async fn child_list(
     State(ctx): State<ApiContext>,
     Path((app, kind)): Path<(String, String)>,
@@ -1604,11 +2138,10 @@ async fn child_list(
 ) -> ApiResult {
     let kind = child_kind(&kind)?;
     let v = voter(&ctx)?;
-    let page = v
-        .state
-        .resources(kind, Some(&app), &page_request(&ctx.cfg, &r.q)?)?;
+    let paging = pagination(&ctx, &v, &r, ("resource", kind.as_str(), &app))?;
+    let page = v.state.resources(kind, Some(&app), &paging.request)?;
     let items: Vec<Value> = page.items.iter().map(row_json).collect();
-    ok(&json!({"items": items, "next_page_token": page.next_page_token}))
+    page_response(&paging, items, page.next_page_token)
 }
 
 async fn child_get(
@@ -1656,18 +2189,7 @@ async fn child_delete(
     r: Req,
 ) -> ApiResult {
     let kind = child_kind(&kind)?;
-    let v = voter(&ctx)?;
-    let out = propose(
-        &v,
-        Command::DeleteResource {
-            kind,
-            app: Some(app),
-            name,
-        },
-        r.key()?,
-    )
-    .await?;
-    ok(&out)
+    delete_resource(&ctx, kind, Some(app), name, &r).await
 }
 
 #[derive(serde::Deserialize)]
@@ -1772,6 +2294,17 @@ async fn child_action(
             if b.replicas > 100_000 {
                 return Err(Error::invalid("replicas too large").into());
             }
+            // An older leader may still receive a legacy scale during rollout.
+            if check_replica_names(name, b.replicas).is_err() {
+                let row = v.state.resource(Kind::Pod, Some(&app), name)?;
+                let admitted = row
+                    .map(|r| serde_json::from_value::<Pod>(r.spec))
+                    .transpose()
+                    .map_err(Error::internal)?
+                    .and_then(|pod| pod.autoscaling)
+                    .map_or(b.replicas, |policy| policy.clamp_replicas(b.replicas));
+                check_replica_names(name, admitted)?;
+            }
             Command::ScalePod {
                 app,
                 pod: name.to_string(),
@@ -1815,15 +2348,15 @@ async fn child_action(
                 .ok_or_else(|| Error::not_found(format!("cron {app}/{name} not found")))?;
             let cron: Cron = serde_json::from_value(row.spec)
                 .map_err(|e| Error::internal(format!("stored cron: {e}")))?;
-            let run = start_run(&v, &app, &cron.job, key).await?;
-            return ok(&json!({"id": run, "job": cron.job, "state": "pending"}));
+            let (run, job) = start_run(&v, &app, &cron.job, key).await?;
+            return ok(&json!({"id": run, "job": job, "state": "pending"}));
         }
         (Kind::Job, "run") => {
             if v.state.resource(Kind::Job, Some(&app), name)?.is_none() {
                 return Err(Error::not_found(format!("job {app}/{name} not found")).into());
             }
-            let run = start_run(&v, &app, name, key).await?;
-            return ok(&json!({"id": run, "job": name, "state": "pending"}));
+            let (run, job) = start_run(&v, &app, name, key).await?;
+            return ok(&json!({"id": run, "job": job, "state": "pending"}));
         }
         (Kind::Job, "cancel") => {
             // `app.jobs.cancel(id)`: `{id}` is the run id.
@@ -1954,16 +2487,17 @@ async fn child_sub(
     r: Req,
 ) -> ApiResult {
     let v = voter(&ctx)?;
-    let page = page_request(&ctx.cfg, &r.q)?;
     match (kind.as_str(), sub.as_str()) {
         ("pods", "instances") => {
             static READS: tokio::sync::Semaphore = tokio::sync::Semaphore::const_new(1);
+            let paging = pagination(&ctx, &v, &r, ("instances", &app, &name))?;
             let state = v.state.clone();
             http::blocking_read(&READS, move || {
-                let items = instances(&state, &app, &name)?;
+                let page = instances(&state, &app, &name, &paging.request)?;
+                let next = paging.next_token(page.next_page_token)?;
                 Ok(http::json_response(
                     StatusCode::OK,
-                    &json!({"items": items, "next_page_token": null}),
+                    &json!({"items": page.items, "next_page_token": next}),
                 ))
             })
             .await
@@ -1988,15 +2522,22 @@ async fn child_sub(
             ok(&v.state.cron_recovery(&app, &name, lookup)?)
         }
         ("crons", "history") => {
-            let p = v.state.cron_occurrences(&format!("{app}/{name}"), &page)?;
+            let paging = pagination(&ctx, &v, &r, ("cron_history", &app, &name))?;
+            let p = v
+                .state
+                .cron_occurrences(&format!("{app}/{name}"), &paging.request)?;
             let items: Vec<Value> = p
                 .items
                 .iter()
                 .map(|(at, run)| json!({"scheduled_at": at, "run": run, "skipped": run.is_none()}))
                 .collect();
-            ok(&json!({"items": items, "next_page_token": p.next_page_token}))
+            page_response(&paging, items, p.next_page_token)
         }
-        ("jobs", "runs") => ok(&page_json(&v.state.job_runs(&app, Some(&name), &page)?)),
+        ("jobs", "runs") => {
+            let paging = pagination(&ctx, &v, &r, ("job_runs", &app, &name))?;
+            let page = v.state.job_runs(&app, Some(&name), &paging.request)?;
+            page_response(&paging, page.items, page.next_page_token)
+        }
         ("jobs", "logs") => job_run_logs(&ctx, &v, &app, &name, &r).await,
         _ => Err(Error::not_found(format!("no route {kind}/{name}/{sub}")).into()),
     }
@@ -2004,7 +2545,29 @@ async fn child_sub(
 
 /// Instances of a pod: allocated ones with their committed status, plus `Pending` for each
 /// desired ordinal without an allocation.
-fn instances(state: &StateReader, app: &str, pod: &str) -> crate::Result<Vec<Value>> {
+fn instances(
+    state: &StateReader,
+    app: &str,
+    pod: &str,
+    page: &PageRequest,
+) -> crate::Result<Page<Value>> {
+    let after = page
+        .page_token
+        .as_deref()
+        .map(|cursor| {
+            let (ordinal, generation) = cursor
+                .split_once(':')
+                .ok_or_else(|| Error::invalid("bad instance page_token"))?;
+            let ordinal = ordinal
+                .parse::<u32>()
+                .map_err(|_| Error::invalid("bad instance page_token"))?;
+            let generation = generation
+                .parse::<u64>()
+                .map_err(|_| Error::invalid("bad instance page_token"))?;
+            Ok::<_, Error>((ordinal, generation))
+        })
+        .transpose()?;
+    let limit = page.limit.unwrap_or(100) as usize;
     let (spec, mut allocs) = state.pod_instances(app, pod)?;
     let replicas = spec
         .spec
@@ -2013,8 +2576,34 @@ fn instances(state: &StateReader, app: &str, pod: &str) -> crate::Result<Vec<Val
         .unwrap_or(0);
     // Rows are keyed by (instance, generation): a rolling update shows both.
     allocs.sort_by_key(|row| (row.allocation.instance.ordinal, row.allocation.generation));
-    let mut out = Vec::new();
+    let mut keys = Vec::with_capacity(allocs.len());
     for row in &allocs {
+        keys.push((
+            (row.allocation.instance.ordinal, row.allocation.generation),
+            Some(row),
+        ));
+    }
+    for ordinal in 0..replicas.min(100_000) as u32 {
+        if allocs
+            .binary_search_by_key(&ordinal, |row| row.allocation.instance.ordinal)
+            .is_err()
+        {
+            keys.push(((ordinal, spec.generation), None));
+        }
+    }
+    keys.sort_unstable_by_key(|(key, _)| *key);
+    let start = keys.partition_point(|(key, _)| after.is_some_and(|after| *key <= after));
+    let end = (start + limit).min(keys.len());
+    let mut out = Vec::with_capacity(end - start);
+    for &((ordinal, generation), row) in &keys[start..end] {
+        let Some(row) = row else {
+            let id = InstanceId::new(app, pod, ordinal);
+            out.push(json!({
+                "instance": id, "id": id, "name": id.name(), "machine_id": null, "cell": null, "ip": null,
+                "status": "Pending", "generation": generation, "image_digest": null,
+            }));
+            continue;
+        };
         let a = &row.allocation;
         let status = if !row.reachable {
             "Unknown"
@@ -2032,19 +2621,14 @@ fn instances(state: &StateReader, app: &str, pod: &str) -> crate::Result<Vec<Val
             "ip": a.ip, "status": status, "generation": a.generation, "image_digest": a.digest,
         }));
     }
-    for n in 0..replicas.min(100_000) as u32 {
-        if allocs
-            .binary_search_by_key(&n, |row| row.allocation.instance.ordinal)
-            .is_err()
-        {
-            let id = InstanceId::new(app, pod, n);
-            out.push(json!({
-                "instance": id, "id": id, "name": id.name(), "machine_id": null, "cell": null, "ip": null,
-                "status": "Pending", "generation": spec.generation, "image_digest": null,
-            }));
-        }
-    }
-    Ok(out)
+    let next_page_token = (end < keys.len() && end > start).then(|| {
+        let (ordinal, generation) = keys[end - 1].0;
+        format!("{ordinal}:{generation}")
+    });
+    Ok(Page {
+        items: out,
+        next_page_token,
+    })
 }
 
 /// The allocation of `app/pod/n` and the address of the machine hosting it.
@@ -2207,18 +2791,8 @@ fn machine_json(
 ) -> crate::Result<Value> {
     let mut out = serde_json::to_value(m).map_err(Error::internal)?;
     let allocs = v.state.allocations_of_machine(m.id)?;
-    let mut allocated = Quantity::default();
-    for a in &allocs {
-        allocated.cpu_milli = allocated.cpu_milli.saturating_add(a.cpu_milli);
-        allocated.memory_bytes = allocated.memory_bytes.saturating_add(a.memory_bytes);
-    }
-    let al = &m.info.allocatable;
-    let available = Quantity {
-        cpu_milli: al.cpu_milli.saturating_sub(allocated.cpu_milli),
-        memory_bytes: al.memory_bytes.saturating_sub(allocated.memory_bytes),
-        disk_bytes: al.disk_bytes,
-        gpu: al.gpu,
-    };
+    let allocated = allocated(&allocs);
+    let available = available(&m.info.allocatable, &allocated);
     if let Some(o) = out.as_object_mut() {
         o.insert("status".into(), json!(machine_status(m)));
         o.insert("voter".into(), Value::Bool(voters.contains(&m.id)));
@@ -2254,30 +2828,29 @@ fn label_filter(q: &HashMap<String, String>) -> Vec<(String, String)> {
 
 async fn machines_list(State(ctx): State<ApiContext>, r: Req) -> ApiResult {
     let v = voter(&ctx)?;
-    let page = v.state.machines(&page_request(&ctx.cfg, &r.q)?)?;
     let voters = v.raft.membership().voters;
-    let labels = label_filter(&r.q);
+    let mut labels = label_filter(&r.q);
+    labels.sort_unstable();
+    labels.dedup();
+    let cell = r.q.get("cell");
+    let status = r.q.get("status");
+    let paging = pagination(&ctx, &v, &r, ("machines", cell, status, &labels))?;
+    let page = if cell.is_none() && status.is_none() && labels.is_empty() {
+        v.state.machines(&paging.request)?
+    } else {
+        v.state.machines_matching(&paging.request, |m| {
+            cell.is_none_or(|cell| m.info.cell.as_ref() == Some(cell))
+                && status.is_none_or(|status| machine_status(m) == status.as_str())
+                && labels
+                    .iter()
+                    .all(|(k, val)| m.info.labels.get(k) == Some(val))
+        })?
+    };
     let mut items = Vec::new();
     for m in &page.items {
-        if let Some(cell) = r.q.get("cell") {
-            if m.info.cell.as_deref() != Some(cell.as_str()) {
-                continue;
-            }
-        }
-        if let Some(status) = r.q.get("status") {
-            if machine_status(m) != status {
-                continue;
-            }
-        }
-        if !labels
-            .iter()
-            .all(|(k, val)| m.info.labels.get(k) == Some(val))
-        {
-            continue;
-        }
         items.push(machine_json(&ctx, &v, m, &voters)?);
     }
-    ok(&json!({"items": items, "next_page_token": page.next_page_token}))
+    page_response(&paging, items, page.next_page_token)
 }
 
 async fn machines_create(_r: Req) -> ApiResult {
@@ -2433,13 +3006,14 @@ async fn secret_put(State(ctx): State<ApiContext>, Path(name): Path<String>, r: 
 
 async fn secrets_list(State(ctx): State<ApiContext>, r: Req) -> ApiResult {
     let v = voter(&ctx)?;
-    let page = v.state.secrets(&page_request(&ctx.cfg, &r.q)?)?;
+    let paging = pagination(&ctx, &v, &r, "secrets")?;
+    let page = v.state.secrets(&paging.request)?;
     let items: Vec<Value> = page
         .items
         .iter()
         .map(|(n, ver)| json!({"name": n, "version": ver}))
         .collect();
-    ok(&json!({"items": items, "next_page_token": page.next_page_token}))
+    page_response(&paging, items, page.next_page_token)
 }
 
 async fn secret_get(State(ctx): State<ApiContext>, Path(name): Path<String>, _r: Req) -> ApiResult {
@@ -2469,26 +3043,54 @@ struct TokenBody {
     role: Option<String>,
     ttl: Option<String>,
     expires_in: Option<String>,
-    max_uses: Option<u32>,
+    max_uses: Option<Value>,
 }
 
 async fn tokens_create(State(ctx): State<ApiContext>, r: Req) -> ApiResult {
     let v = voter(&ctx)?;
     let b: TokenBody = serde_json::from_value(r.json_or_empty()?)?;
+    let max_uses = b
+        .max_uses
+        .map(|value| {
+            serde_json::from_value::<u32>(value)
+                .ok()
+                .filter(|uses| *uses > 0)
+                .ok_or_else(|| Error::invalid("max_uses must be a positive integer"))
+        })
+        .transpose()?;
     let role = b.scope.or(b.role).unwrap_or_else(|| "read".into());
-    match role.as_str() {
-        "admin" | "read" | "join" => {}
+    let scoped_role = match role.as_str() {
+        "admin" | "read" | "join" => None,
         custom => {
-            check_name(custom)?;
-            if v.state.resource(Kind::Role, None, custom)?.is_none() {
-                return Err(Error::invalid(format!("unknown role {custom:?}")).into());
-            }
+            v.raft.read_barrier().await?;
+            let role_row = v
+                .state
+                .resource(Kind::Role, None, custom)?
+                .ok_or_else(|| Error::invalid(format!("unknown role {custom:?}")))?;
+            let spec: AuthRoleSpec =
+                serde_json::from_value(role_row.spec).map_err(Error::internal)?;
+            Grants::parse(&spec.permissions)?;
+            Some(ScopedRoleBinding {
+                role_version: role_row.version,
+                membership_idx: v
+                    .raft
+                    .membership_index()
+                    .ok_or_else(|| Error::unavailable("Raft membership is unavailable"))?,
+            })
         }
-    }
+    };
     let expires_at = match b.ttl.or(b.expires_in) {
-        Some(d) => {
-            let d = parse_duration(&d)?;
-            Some(now_ms().saturating_add(i64::try_from(d.as_millis()).unwrap_or(i64::MAX)))
+        Some(duration) => {
+            let invalid_ttl = || Error::invalid("ttl must be a positive duration with a unit");
+            let duration = duration.trim();
+            if duration.as_bytes().last().is_some_and(u8::is_ascii_digit) {
+                return Err(invalid_ttl().into());
+            }
+            let ttl = parse_duration(duration).map_err(|_| invalid_ttl())?;
+            if ttl.is_zero() {
+                return Err(invalid_ttl().into());
+            }
+            Some(now_ms().saturating_add(i64::try_from(ttl.as_millis()).unwrap_or(i64::MAX)))
         }
         None => None,
     };
@@ -2501,13 +3103,35 @@ async fn tokens_create(State(ctx): State<ApiContext>, r: Req) -> ApiResult {
                 hash: t.hash.clone(),
                 role: role.clone(),
                 expires_at,
-                uses_left: b.max_uses,
+                uses_left: max_uses,
+                scoped_role: scoped_role.clone(),
             },
             r.key()?,
         )
         .await??;
-    // A replayed create committed a different secret earlier: it cannot be shown again.
-    let replayed = matches!(outcome, Outcome::Replayed { .. });
+    if let Outcome::Replayed { response } = outcome {
+        // Old records retained only Done and have no ID to recover. A replay never
+        // returns a bearer, including when its original response was lost.
+        let expiry = response
+            .get("expires_at")
+            .cloned()
+            .unwrap_or_else(|| json!(expires_at));
+        return ok(&json!({
+            "id": response["id"], "replayed": true, "token": null,
+            "scope": response["role"].as_str().unwrap_or(&role),
+            "role": response["role"].as_str().unwrap_or(&role),
+            "expires_at": expiry, "uses_left": max_uses,
+        }));
+    }
+    if scoped_role.is_some()
+        && v.state
+            .token_with_role(&t.id)?
+            .is_none_or(|(_, role)| role.is_none())
+    {
+        return Err(
+            Error::unavailable("token binding is unavailable at the current role version").into(),
+        );
+    }
     outcome_json(outcome)?;
     let token = if role == "join" {
         let snap_voters = v.raft.membership().voters;
@@ -2527,8 +3151,8 @@ async fn tokens_create(State(ctx): State<ApiContext>, r: Req) -> ApiResult {
         t.bearer.clone()
     };
     ok(&json!({
-        "id": if replayed { None } else { Some(&t.id) }, "replayed": replayed, "token": if replayed { None } else { Some(token) }, "scope": role, "role": role,
-        "expires_at": expires_at, "uses_left": b.max_uses,
+        "id": t.id, "replayed": false, "token": token, "scope": role, "role": role,
+        "expires_at": expires_at, "uses_left": max_uses,
     }))
 }
 
@@ -2538,9 +3162,10 @@ fn token_json(t: &crate::state::TokenRow) -> Value {
 
 async fn tokens_list(State(ctx): State<ApiContext>, r: Req) -> ApiResult {
     let v = voter(&ctx)?;
-    let page = v.state.tokens(&page_request(&ctx.cfg, &r.q)?)?;
+    let paging = pagination(&ctx, &v, &r, "tokens")?;
+    let page = v.state.tokens(&paging.request)?;
     let items: Vec<Value> = page.items.iter().map(token_json).collect();
-    ok(&json!({"items": items, "next_page_token": page.next_page_token}))
+    page_response(&paging, items, page.next_page_token)
 }
 
 async fn token_get(State(ctx): State<ApiContext>, Path(id): Path<String>, _r: Req) -> ApiResult {
@@ -2561,11 +3186,22 @@ async fn token_delete(State(ctx): State<ApiContext>, Path(id): Path<String>, r: 
 
 async fn webhooks_list(State(ctx): State<ApiContext>, r: Req) -> ApiResult {
     if r.daemon_scope {
-        let items: Vec<Value> = crate::webhooks::daemon_list(&ctx.local)?
-            .iter()
-            .map(crate::webhooks::public_json)
+        let paging = local_pagination(&ctx, &r, "webhooks")?;
+        let limit = paging.request.limit.unwrap_or(100) as usize;
+        let after = paging.request.page_token.as_deref();
+        let mut rows: Vec<_> = crate::webhooks::daemon_list(&ctx.local)?
+            .into_iter()
+            .filter(|w| after.is_none_or(|name| w.name.as_str() > name))
+            .take(limit + 1)
             .collect();
-        return ok(&json!({"items": items, "next_page_token": null}));
+        let next = if rows.len() > limit {
+            rows.truncate(limit);
+            rows.last().map(|w| w.name.clone())
+        } else {
+            None
+        };
+        let items: Vec<_> = rows.iter().map(crate::webhooks::public_json).collect();
+        return page_response(&paging, items, next);
     }
     voter(&ctx)?.raft.read_barrier().await?;
     top_list(State(ctx), Kind::Webhook, r).await
@@ -2596,11 +3232,7 @@ async fn write_value(
 ) -> ApiResult {
     let v = voter(ctx)?;
     let (name, spec) = validate_spec(kind, None, path_name, body)?;
-    let expected_version = if path_name.is_some() {
-        if_match(&r.headers)?
-    } else {
-        None
-    };
+    let expected_version = resource_write_guard(kind, path_name, r)?;
     let out = propose(
         &v,
         Command::PutResource {
@@ -2634,6 +3266,7 @@ async fn webhook_put(State(ctx): State<ApiContext>, Path(name): Path<String>, r:
         if w.name != name {
             return Err(Error::invalid("the body and the path name different webhooks").into());
         }
+        check_name(&w.name)?;
         w.scope = WebhookScope::Daemon;
         check_webhook(&mut w)?;
         crate::webhooks::daemon_put(&ctx.local, &w)?;
@@ -2689,9 +3322,11 @@ async fn webhook_action(
         ts: now_ms(),
         data: json!({"webhook": w.name}),
     };
+    let attempt = crate::webhooks::admit_test(&ctx.local, &w.name, r.daemon_scope)?;
     let status =
-        crate::webhooks::deliver(&w.url, secret.as_deref(), &[event], ctx.cfg.webhook_timeout)
+        crate::webhooks::deliver_test(&w.url, secret.as_deref(), &event, ctx.cfg.webhook_timeout)
             .await;
+    crate::webhooks::finish_test(&ctx.local, attempt, &status)?;
     match status {
         Ok(code) => ok(&json!({"status": code, "ok": (200..300).contains(&code)})),
         Err(e) => ok(&json!({"status": null, "ok": false, "error": e.message})),
@@ -2703,15 +3338,15 @@ async fn webhook_deliveries(
     Path(name): Path<String>,
     r: Req,
 ) -> ApiResult {
-    let page = page_request(&ctx.cfg, &r.q)?;
-    let items = crate::webhooks::deliveries(&ctx.local, &name, page.limit.unwrap_or(100))?;
-    ok(&json!({"items": items, "next_page_token": null}))
+    let paging = local_pagination(&ctx, &r, ("webhook_deliveries", r.daemon_scope, &name))?;
+    let page = crate::webhooks::delivery_page(&ctx.local, &name, &paging.request)?;
+    page_response(&paging, page.items, page.next_page_token)
 }
 
 // ───────────────────────────── events ─────────────────────────────
 
 async fn events(State(ctx): State<ApiContext>, r: Req) -> ApiResult {
-    let types: Vec<String> =
+    let mut types: Vec<String> =
         r.q.get("types")
             .map(|s| {
                 s.split(',')
@@ -2723,12 +3358,24 @@ async fn events(State(ctx): State<ApiContext>, r: Req) -> ApiResult {
     if types.len() > 64 {
         return Err(Error::invalid("at most 64 event types").into());
     }
-    // A page token continues a listing that started at `cursor`, so it takes precedence (a
-    // client pages with `?cursor=c&page_token=t`).
-    let cursor: u64 = match r
-        .q
-        .get("page_token")
-        .filter(|s| !s.is_empty())
+    types.sort_unstable();
+    types.dedup();
+    let daemon = r.q.get("scope").is_some_and(|s| s == "daemon");
+    let follow = flag(&r.q, "follow") && r.q.contains_key("follow");
+    let paging = if !follow || r.q.contains_key("page_token") {
+        let scope = ("events", &types);
+        Some(if daemon {
+            local_pagination(&ctx, &r, scope)?
+        } else {
+            pagination(&ctx, &voter(&ctx)?, &r, scope)?
+        })
+    } else {
+        None
+    };
+    // Authenticate continuation before considering the alternate explicit cursor.
+    let cursor: u64 = match paging
+        .as_ref()
+        .and_then(|page| page.request.page_token.as_ref())
         .or_else(|| r.q.get("cursor").filter(|s| !s.is_empty()))
     {
         Some(s) => s
@@ -2736,7 +3383,6 @@ async fn events(State(ctx): State<ApiContext>, r: Req) -> ApiResult {
             .map_err(|_| Error::invalid("cursor must be an event sequence number"))?,
         None => 0,
     };
-    let daemon = r.q.get("scope").is_some_and(|s| s == "daemon");
     let (log, cluster_id) = match &ctx.cluster {
         Some(c) => (c.events.clone(), Some(c.identity.cluster)),
         None if daemon => (
@@ -2759,16 +3405,12 @@ async fn events(State(ctx): State<ApiContext>, r: Req) -> ApiResult {
             "cluster_id": cluster_id, "cell": null,
         })
     };
-    if !flag(&r.q, "follow") || r.q.get("follow").is_none() {
-        let limit = page_request(&ctx.cfg, &r.q)?.limit.unwrap_or(100);
-        let list = if daemon {
-            log.list_local(cursor, &types, limit)?
-        } else {
-            log.list(cursor, &types, limit)?
-        };
-        let next = list.last().map(|e| e.seq.to_string());
-        let items: Vec<Value> = list.iter().map(&render).collect();
-        return ok(&json!({"items": items, "next_page_token": next}));
+    if !follow {
+        let paging = paging.as_ref().expect("list always initializes pagination");
+        let limit = paging.request.limit.unwrap_or(100);
+        let page = log.page(cursor, &types, limit, daemon)?;
+        let items: Vec<Value> = page.items.iter().map(&render).collect();
+        return page_response(paging, items, page.next_page_token);
     }
     // Check the cursor up front so an old one is a 404, not a stream that ends at once.
     if daemon {

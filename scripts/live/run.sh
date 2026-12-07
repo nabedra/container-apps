@@ -9,8 +9,10 @@
 # reported FAIL without running; independent steps still run. Diagnostics: target/live/live.log.
 #
 #   scripts/live/run.sh               build nca (unless NCA_BIN is set) and run steps 1-9 and P4
+#   scripts/live/run.sh --provision   build, start and enroll the three machines only
 #   scripts/live/run.sh --con006              only setup, join and the 100-round blueprint CLI check
 #   scripts/live/run.sh --con006-preflight    preflight under the isolated CON-006 names
+#   scripts/live/run.sh --sdk-provision       isolate the SDK review cluster and run its driver
 #   scripts/live/run.sh --preflight   only the machines: inner Docker runs busybox, VXLAN between
 #                                     machines, nft inet family, br_netfilter; then tear down
 #
@@ -30,6 +32,11 @@ if [ "$MODE" = --con006 ] || [ "$MODE" = --con006-preflight ]; then
 	LIVE_PREFIX=${LIVE_PREFIX:-nca-con006}
 	LIVE_SUBNET_PREFIX=${LIVE_SUBNET_PREFIX:-172.31.251}
 fi
+if [ "$MODE" = --sdk-provision ]; then
+	WORK=$WORK/sdk-review
+	LIVE_PREFIX=${LIVE_PREFIX:-nca-sdk-review}
+	LIVE_SUBNET_PREFIX=${LIVE_SUBNET_PREFIX:-172.31.252}
+fi
 LOG=$WORK/live.log
 mkdir -p "$WORK"
 : >"$LOG"
@@ -42,7 +49,7 @@ SLOT=${TLC_SLOT:-$HOME/nca/bin/tlc-slot}
 
 cleanup() {
 	[ -n "$HOOK_PID" ] && kill "$HOOK_PID" 2>/dev/null
-	if [ "${LIVE_KEEP:-0}" = 1 ]; then
+	if [ "$MODE" != --sdk-provision ] && [ "${LIVE_KEEP:-0}" = 1 ]; then
 		log "LIVE_KEEP=1: machines left running"
 	else
 		teardown
@@ -210,18 +217,25 @@ ADMIN_TOKEN=""
 
 step1() {
 	local m out join
+	local -a m2_cell=() m3_cell=()
 	for m in "${MACHINES[@]}"; do
 		mx "$m" nca install >>"$LOG" 2>&1 || { DETAIL="nca install on $m"; return 1; }
 		wait_until 60 "socket on $m" mx "$m" test -S /run/nca/nca.sock || { DETAIL="no /run/nca/nca.sock on $m"; return 1; }
 	done
 	out=$(nca_on m1 init --name live --advertise "$(ip_of m1):7400") || { DETAIL="nca init failed"; return 1; }
 	ADMIN_TOKEN=$(printf '%s' "$out" | python3 "$HERE/lj.py" get admin_token) || { DETAIL="no admin_token in init output"; return 1; }
+	if [ "$MODE" = --sdk-provision ]; then
+		nca_on m1 cell create review-outside >>"$LOG" || { DETAIL="create SDK outside cell"; return 1; }
+		nca_on m1 cell create review-drain >>"$LOG" || { DETAIL="create SDK drain cell"; return 1; }
+		m2_cell=(--cell review-outside)
+		m3_cell=(--cell review-drain)
+	fi
 	out=$(nca_on m1 token create --scope join --ttl 15m --max-uses 2) || { DETAIL="token create failed"; return 1; }
 	join=$(printf '%s' "$out" | python3 "$HERE/lj.py" get token secret value join_token) || { DETAIL="no token in token create output"; return 1; }
 	printf '%s' "$join" | nca_on m2 join --peer "$(ip_of m1):7400" --token-stdin --ingress \
-		--advertise "$(ip_of m2):7400" >>"$LOG" || { DETAIL="join m2 failed"; return 1; }
+		--advertise "$(ip_of m2):7400" "${m2_cell[@]}" >>"$LOG" || { DETAIL="join m2 failed"; return 1; }
 	printf '%s' "$join" | nca_on m3 join --peer "$(ip_of m1):7400" --token-stdin \
-		--advertise "$(ip_of m3):7400" >>"$LOG" || { DETAIL="join m3 failed"; return 1; }
+		--advertise "$(ip_of m3):7400" "${m3_cell[@]}" >>"$LOG" || { DETAIL="join m3 failed"; return 1; }
 	wait_until 180 "three machines ready" machines_ready 3 || { DETAIL="machines list did not show 3 ready in 180s"; return 1; }
 	DETAIL="init m1, joined m2 (ingress) and m3; 3 ready"
 }
@@ -384,6 +398,29 @@ step9() {
 	return "$status"
 }
 
+step_sdk_review() {
+	fetch_ca || { DETAIL="could not obtain the cluster CA"; return 1; }
+	local status
+	local -a cases=(tests.test_sdk_end_to_end tests.review_live)
+	if [ "${SDK_REVIEW_SCOPE:-}" = features ]; then
+		cases=(
+			tests.review_live.LiveReview.test_PYCOR_012_cell_drain_relocates_eligible_pods_and_allows_explicit_recovery
+			tests.review_live.LiveReview.test_PYCOR_012_cell_reads_are_scoped_to_placed_resources
+			tests.review_live.LiveReview.test_PYCOR_012_registry_test_authenticates_without_returning_registry_credentials
+		)
+	fi
+	(cd "$ROOT/sdk/python" &&
+		NCA_ENDPOINTS="https://$(ip_of m1):7400,https://$(ip_of m2):7400,https://$(ip_of m3):7400" \
+			NCA_TOKEN="$ADMIN_TOKEN" NCA_CA="$WORK/ca.pem" \
+			NCA_ROUTE_HOSTS="$(ip_of m1),$(ip_of m2)" NCA_REVIEW_PREFIX="$LIVE_PREFIX" \
+			SDK_REVIEW_REPORT="$WORK/evidence.jsonl" env -u PYTHONPATH \
+			timeout 1500 "${SDK_PYTHON:-python3}" -m unittest -v "${cases[@]}"
+	) >>"$LOG" 2>&1
+	status=$?
+	DETAIL="installed SDK end-to-end and rubric scenarios (see redacted log)"
+	return "$status"
+}
+
 stepP4() {
 	local pid rss size lines status
 	sleep 10
@@ -428,6 +465,11 @@ step_con006() {
 # ── main ───────────────────────────────────────────────────────────────────────────────────
 
 run_step 0 setup "" step_setup
+if [ "$MODE" = --provision ]; then
+	run_step 1 init-and-join 0 step1
+	exit "$FAILED"
+fi
+
 if [ "$MODE" = --preflight ] || [ "$MODE" = --con006-preflight ]; then
 	run_step pre preflight 0 step_preflight
 	exit "$FAILED"
@@ -436,6 +478,13 @@ fi
 if [ "$MODE" = --con006 ]; then
 	run_step 1 init-and-join 0 step1
 	run_step CON006 blueprint-cas 1 step_con006
+	exit "$FAILED"
+fi
+
+if [ "$MODE" = --sdk-provision ]; then
+	run_step pre preflight 0 step_preflight
+	run_step 1 init-and-join pre step1
+	run_step SDK sdk-review 1 step_sdk_review
 	exit "$FAILED"
 fi
 

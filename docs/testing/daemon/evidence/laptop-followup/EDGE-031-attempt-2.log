@@ -1,0 +1,12 @@
+start=2026-12-07T11:29:34Z
+cap_seconds=55
+truncated_backup_sha256=3ca41134de5022fc31669d385abcbc9b24e80abc16740d9db65b25f7d2e1d60d
+{"error":{"code":"invalid","message":"backup lacks cluster_id (request req_96c76920297c40b0956bbadae62ce6a9)"}}
+real 0.06
+user 0.01
+sys 0.01
+restore_exit=1
+{"daemon":"running","unit":"active","cluster":null,"error":{"code":"unavailable","message":"this daemon is not initialised: run `nca init` or `nca join` (request req_a392e965a2d54aabbc5b919f242e6423)"}}
+state_db_exists=true
+canonical_state_sha256=3ca41134de5022fc31669d385abcbc9b24e80abc16740d9db65b25f7d2e1d60d  /var/lib/nca/state.db
+raft_db_exists=false

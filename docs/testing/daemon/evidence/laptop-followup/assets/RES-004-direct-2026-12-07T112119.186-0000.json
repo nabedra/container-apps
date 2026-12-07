@@ -1,0 +1,64 @@
+{
+  "id": "RES-004",
+  "scenario": "ordinary enrolled machine uninstall",
+  "oracle": "Product network, devices and nftables cleaned on exited member",
+  "elapsed_s": 5.557961464000982,
+  "outcome": "partial_fail",
+  "detail": "AssertionError: ",
+  "trace": [
+    {
+      "at": "2026-12-07T11:21:21.934+00:00",
+      "preconditions": {
+        "member": "0000000000000005",
+        "before": {
+          "devices": [
+            "docker0",
+            "eth0",
+            "lo",
+            "nca-vx",
+            "nca0"
+          ],
+          "nft_tables": [
+            "table ip nat",
+            "table ip filter",
+            "table inet nca"
+          ],
+          "engine_networks": [
+            "bridge",
+            "host",
+            "nca",
+            "none"
+          ]
+        },
+        "original_members": [
+          "m1",
+          "m2",
+          "m3"
+        ]
+      }
+    },
+    {
+      "at": "2026-12-07T11:21:24.327+00:00",
+      "post_uninstall": {
+        "devices": [
+          "docker0",
+          "eth0",
+          "lo",
+          "nca-vx",
+          "nca0"
+        ],
+        "nft_tables": [
+          "table ip nat",
+          "table ip filter",
+          "table inet nca"
+        ],
+        "engine_networks": [
+          "bridge",
+          "host",
+          "nca",
+          "none"
+        ]
+      }
+    }
+  ]
+}

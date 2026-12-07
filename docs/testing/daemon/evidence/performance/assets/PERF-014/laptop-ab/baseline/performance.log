@@ -1,0 +1,49 @@
+3.13.5-slim-bookworm: Pulling from library/python
+Digest: sha256:4c2cf9917bd1cbacc5e9b07320025bdb7cdf2df7b0ceaccb55e9dd7e30987419
+Status: Image is up to date for python:3.13.5-slim-bookworm
+docker.io/library/python:3.13.5-slim-bookworm
+fixture_runner=["python@sha256:4c2cf9917bd1cbacc5e9b07320025bdb7cdf2df7b0ceaccb55e9dd7e30987419"]
+PERF environment Docker=29.1.3 containers=3 cpus_per_machine=4 memory_per_machine=4g
+stable-alpine: Pulling from library/nginx
+Digest: sha256:8eb04fe3b385090e9aa02961f77398ad09b6bf33ab07f6669a5bb7acce22c0d3
+Status: Image is up to date for nginx:stable-alpine
+docker.io/library/nginx:stable-alpine
+stable-alpine: Pulling from library/nginx
+Digest: sha256:8eb04fe3b385090e9aa02961f77398ad09b6bf33ab07f6669a5bb7acce22c0d3
+Status: Image is up to date for nginx:stable-alpine
+docker.io/library/nginx:stable-alpine
+stable-alpine: Pulling from library/nginx
+Digest: sha256:8eb04fe3b385090e9aa02961f77398ad09b6bf33ab07f6669a5bb7acce22c0d3
+Status: Image is up to date for nginx:stable-alpine
+docker.io/library/nginx:stable-alpine
+mainline-alpine: Pulling from library/nginx
+Digest: sha256:7fc0fb4af7bf006aeb31aea88069976060f8f0a0a86b667126742cc17f4e31ae
+Status: Image is up to date for nginx:mainline-alpine
+docker.io/library/nginx:mainline-alpine
+mainline-alpine: Pulling from library/nginx
+Digest: sha256:7fc0fb4af7bf006aeb31aea88069976060f8f0a0a86b667126742cc17f4e31ae
+Status: Image is up to date for nginx:mainline-alpine
+docker.io/library/nginx:mainline-alpine
+mainline-alpine: Pulling from library/nginx
+Digest: sha256:7fc0fb4af7bf006aeb31aea88069976060f8f0a0a86b667126742cc17f4e31ae
+Status: Image is up to date for nginx:mainline-alpine
+docker.io/library/nginx:mainline-alpine
+PERF workload=rollout refs=nginx:stable-alpine nginx:mainline-alpine
+cached_image=sha256:0f08911480c0dd1430bf13985cd24b372c3d7e4a5e2e81856e8cfdc6f420a60f repo_digests=["nginx@sha256:8eb04fe3b385090e9aa02961f77398ad09b6bf33ab07f6669a5bb7acce22c0d3"]
+cached_image=sha256:ad0c3809e9f90cc9fd46313d8580b6d41c776ffb54861dab70bc4737c839daa2 repo_digests=["nginx@sha256:7fc0fb4af7bf006aeb31aea88069976060f8f0a0a86b667126742cc17f4e31ae"]
+cached_image=sha256:0f08911480c0dd1430bf13985cd24b372c3d7e4a5e2e81856e8cfdc6f420a60f repo_digests=["nginx@sha256:8eb04fe3b385090e9aa02961f77398ad09b6bf33ab07f6669a5bb7acce22c0d3"]
+cached_image=sha256:ad0c3809e9f90cc9fd46313d8580b6d41c776ffb54861dab70bc4737c839daa2 repo_digests=["nginx@sha256:7fc0fb4af7bf006aeb31aea88069976060f8f0a0a86b667126742cc17f4e31ae"]
+cached_image=sha256:0f08911480c0dd1430bf13985cd24b372c3d7e4a5e2e81856e8cfdc6f420a60f repo_digests=["nginx@sha256:8eb04fe3b385090e9aa02961f77398ad09b6bf33ab07f6669a5bb7acce22c0d3"]
+cached_image=sha256:ad0c3809e9f90cc9fd46313d8580b6d41c776ffb54861dab70bc4737c839daa2 repo_digests=["nginx@sha256:7fc0fb4af7bf006aeb31aea88069976060f8f0a0a86b667126742cc17f4e31ae"]
+Python 3.14.4
+PERF-014 run=1 generation=3 sent_ns=1796633502795348819 answer_ns=1796633502816990542 old_generation_gone_s=26.062924
+PERF-014 run=2 generation=4 sent_ns=1796633529283363046 answer_ns=1796633529309693715 old_generation_gone_s=25.559769
+PERF-014 run=3 generation=5 sent_ns=1796633555287792182 answer_ns=1796633555309944297 old_generation_gone_s=25.342097
+PERF-014 run=4 generation=6 sent_ns=1796633581022560253 answer_ns=1796633581042548605 old_generation_gone_s=25.965687
+PERF-014 run=5 generation=7 sent_ns=1796633607426278651 answer_ns=1796633607445801169 old_generation_gone_s=27.257419
+PERF-014 run=6 generation=8 sent_ns=1796633635094396046 answer_ns=1796633635113655557 old_generation_gone_s=30.983648
+PERF-014 run=7 generation=9 sent_ns=1796633666472710675 answer_ns=1796633666490364213 old_generation_gone_s=28.972953
+PERF-014 n=7 median_s=26.062924 min_s=25.342097 max_s=30.983648
+PERF workload=rollout machine=m1 image_pulls=9
+PERF workload=rollout machine=m2 image_pulls=0
+PERF workload=rollout machine=m3 image_pulls=0

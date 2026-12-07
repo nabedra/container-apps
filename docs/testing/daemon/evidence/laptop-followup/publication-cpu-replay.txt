@@ -1,0 +1,11 @@
+Clean replay from f510c3d5a2e4 exact daemon release library
+entries=13 log_sha256=8443a6392169f06557191c3f11f1e6d5e39f61a1409f96b3a328075ad6b17ad3 outcome_sha256=0599a1b9c841f453b86658bf50dd31e2c0db816a6f7ea6e4badf86c971459acf cpu_charged=254
+test legacy_serialized_allocations_and_jobs_replay_with_original_charges ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.01s
+
+Publication snapshot with protected planner and the unchanged legacy state charge
+test legacy_serialized_allocations_and_jobs_replay_with_original_charges ... entries=13 log_sha256=8443a6392169f06557191c3f11f1e6d5e39f61a1409f96b3a328075ad6b17ad3 outcome_sha256=0599a1b9c841f453b86658bf50dd31e2c0db816a6f7ea6e4badf86c971459acf cpu_charged=254
+test planner_admits_the_last_millicore_once_across_successive_passes ... ok
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+6665fc8e66973afa5a1ba89b550a8cf27c1e1b3c22008963f61d41253caa1bbc  product-source.sha256
+The second ordinary request is visible as a 1-mCPU capacity requirement, with no second Allocate proposal.

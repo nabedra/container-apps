@@ -6,6 +6,9 @@
 //! Guarantee: G12. Prints benchmark P3 on `bench:` lines.
 
 mod support;
+#[cfg(feature = "integration-faults")]
+#[path = "support/swim_review.rs"]
+mod swim_review;
 
 use nabedra_container_apps::swim::{Input, Liveness, Member, Message, Output, Swim, SwimConfig};
 use nabedra_container_apps::types::*;
@@ -15,6 +18,15 @@ use support::*;
 
 const PERIOD_MS: u64 = 100;
 const TICK_MS: u64 = 20;
+type ProbeTag = (usize, u64);
+
+struct WireMessage {
+    at: u64,
+    destination: usize,
+    source: SocketAddr,
+    message: Message,
+    probe: Option<ProbeTag>,
+}
 
 fn sim_cfg() -> SwimConfig {
     SwimConfig {
@@ -38,18 +50,23 @@ struct Sim {
     nodes: Vec<Swim>,
     alive: Vec<bool>,
     by_addr: BTreeMap<SocketAddr, usize>,
-    /// (deliver at tick, to, from, message)
-    queue: VecDeque<(u64, usize, SocketAddr, Message)>,
+    queue: VecDeque<WireMessage>,
     rng: Rng,
     tick: u64,
     loss: f64,
     sent: u64,
     /// For each node, the latest liveness it holds for each member it reported a change on.
     views: Vec<BTreeMap<MachineId, Liveness>>,
+    #[cfg(feature = "integration-faults")]
+    review: Option<swim_review::Observation>,
 }
 
 impl Sim {
     fn new(n: usize, seed: u64) -> Sim {
+        Self::with_config(n, seed, sim_cfg())
+    }
+
+    fn with_config(n: usize, seed: u64, config: SwimConfig) -> Sim {
         let mut nodes = Vec::with_capacity(n);
         let mut by_addr = BTreeMap::new();
         for i in 0..n {
@@ -59,7 +76,7 @@ impl Sim {
                 incarnation: 0,
                 liveness: Liveness::Alive,
             };
-            nodes.push(Swim::new(sim_cfg(), me, seed.wrapping_add(i as u64)));
+            nodes.push(Swim::new(config.clone(), me, seed.wrapping_add(i as u64)));
             by_addr.insert(sim_addr(i), i);
         }
         let mut sim = Sim {
@@ -72,6 +89,8 @@ impl Sim {
             loss: 0.0,
             sent: 0,
             views: vec![BTreeMap::new(); n],
+            #[cfg(feature = "integration-faults")]
+            review: None,
         };
         // Every member learns every other one out of band (as from the view), then joins.
         for i in 0..n {
@@ -84,31 +103,55 @@ impl Sim {
                         liveness: Liveness::Alive,
                     };
                     let out = sim.nodes[i].step(0, Input::Hint { member: m });
-                    sim.handle(i, out);
+                    sim.handle(i, out, None);
                 }
             }
             let seeds = vec![sim_addr((i + 1) % n)];
             let out = sim.nodes[i].step(0, Input::Join { seeds });
-            sim.handle(i, out);
+            sim.handle(i, out, None);
         }
         sim
     }
 
-    fn handle(&mut self, from: usize, out: Vec<Output>) {
+    fn handle(&mut self, from: usize, out: Vec<Output>, parent: Option<ProbeTag>) {
         for o in out {
             match o {
-                Output::Send { to, message } => {
+                Output::Send {
+                    to,
+                    #[allow(unused_mut)]
+                    mut message,
+                } => {
                     self.sent += 1;
-                    if self.rng.chance(self.loss) {
-                        continue;
-                    }
                     let Some(&dst) = self.by_addr.get(&to) else {
                         continue;
                     };
+                    let probe = parent.or_else(|| match &message {
+                        Message::Ping { seq, .. } | Message::PingReq { seq, .. } => {
+                            Some((from, *seq))
+                        }
+                        _ => None,
+                    });
+                    #[cfg(feature = "integration-faults")]
+                    if let Some(review) = self.review.as_mut() {
+                        review.on_send(self.tick, from, dst, &self.alive, probe, &mut message);
+                    }
+                    if self.rng.chance(self.loss) {
+                        continue;
+                    }
                     let at = self.tick + 1 + self.rng.below(3);
-                    self.queue.push_back((at, dst, sim_addr(from), message));
+                    self.queue.push_back(WireMessage {
+                        at,
+                        destination: dst,
+                        source: sim_addr(from),
+                        message,
+                        probe,
+                    });
                 }
                 Output::Changed(ev) => {
+                    #[cfg(feature = "integration-faults")]
+                    if let Some(review) = self.review.as_mut() {
+                        review.on_change(self.tick, from, &ev.member, &self.alive);
+                    }
                     self.views[from].insert(ev.member.id, ev.member.liveness);
                 }
             }
@@ -121,19 +164,30 @@ impl Sim {
         let now = self.tick * TICK_MS;
         let mut later = VecDeque::new();
         let due: Vec<_> = std::mem::take(&mut self.queue).into_iter().collect();
-        for (at, to, from, message) in due {
-            if at > self.tick {
-                later.push_back((at, to, from, message));
-            } else if self.alive[to] {
-                let out = self.nodes[to].step(now, Input::Receive { from, message });
-                self.handle(to, out);
+        for packet in due {
+            if packet.at > self.tick {
+                later.push_back(packet);
+            } else if self.alive[packet.destination] {
+                let to = packet.destination;
+                #[cfg(feature = "integration-faults")]
+                if let Some(review) = self.review.as_mut() {
+                    review.on_receive(self.tick, to, &self.nodes[to], &packet.message);
+                }
+                let out = self.nodes[to].step(
+                    now,
+                    Input::Receive {
+                        from: packet.source,
+                        message: packet.message,
+                    },
+                );
+                self.handle(to, out, packet.probe);
             }
         }
         self.queue.extend(later);
         for i in 0..self.nodes.len() {
             if self.alive[i] {
                 let out = self.nodes[i].step(now, Input::Tick);
-                self.handle(i, out);
+                self.handle(i, out, None);
             }
         }
     }

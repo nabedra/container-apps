@@ -1,0 +1,136 @@
+Base 9b4cbb4 + staged dirty review snapshot
+Staged daemon source SHA-256 47dd9ad7170a38d5c89531eb7149b9365da9b23b72a9205149be000e37641148
+6.18.58.1-microsoft-standard-WSL2
+c43f2c05f4666c861a8c46b644b9e3078ae46e1bb694e5e37f5c6a8c2d3826be  /home/dev/.cache/nabedra-pr1-target/debug/deps/t2_membership_faults-ea14c5140bcf2754
+cpus=8,10,12,14
+rustc 1.94.1 (e408947bf 2026-03-25)
+Command: timeout -k 15 1800 taskset -c 8,10,12,14 TEST_BINARY --ignored --exact swim_review::sca001_membership_traffic --nocapture --test-threads=1
+
+start=2026-12-07T08:32:01Z cap_s=1800 test=swim_review::sca001_membership_traffic
+
+running 1 test
+test swim_review::sca001_membership_traffic ... SCA-001 n=200 seed=1301 loss=0.00 k=3 mean=12.24870 max_probe=14 crashed_targets=648 ping=36675 ack=58869 ping_req=26943 sync_req=0 sync_page=0 wall_ms=268
+SCA-001 n=200 seed=1302 loss=0.00 k=3 mean=12.28060 max_probe=14 crashed_targets=620 ping=36702 ack=59125 ping_req=26979 sync_req=0 sync_page=0 wall_ms=280
+SCA-001 n=200 seed=1303 loss=0.00 k=3 mean=12.30950 max_probe=14 crashed_targets=588 ping=36691 ack=59395 ping_req=27009 sync_req=0 sync_page=0 wall_ms=249
+SCA-001 n=200 seed=1304 loss=0.00 k=3 mean=12.26380 max_probe=14 crashed_targets=639 ping=36685 ack=58983 ping_req=26970 sync_req=0 sync_page=0 wall_ms=272
+SCA-001 n=200 seed=1305 loss=0.00 k=3 mean=12.29440 max_probe=14 crashed_targets=575 ping=36652 ack=59319 ping_req=26973 sync_req=0 sync_page=0 wall_ms=266
+SCA-001 n=200 seed=1306 loss=0.00 k=3 mean=12.21550 max_probe=14 crashed_targets=609 ping=36526 ack=58860 ping_req=26769 sync_req=0 sync_page=0 wall_ms=345
+SCA-001 n=200 seed=1307 loss=0.00 k=3 mean=12.33120 max_probe=14 crashed_targets=646 ping=36906 ack=59265 ping_req=27141 sync_req=0 sync_page=0 wall_ms=336
+SCA-001 n=200 seed=1308 loss=0.00 k=3 mean=12.34560 max_probe=14 crashed_targets=676 ping=36975 ack=59253 ping_req=27228 sync_req=0 sync_page=0 wall_ms=337
+SCA-001 n=200 seed=1309 loss=0.00 k=3 mean=12.24220 max_probe=14 crashed_targets=608 ping=36570 ack=58945 ping_req=26907 sync_req=0 sync_page=0 wall_ms=330
+SCA-001 n=200 seed=1310 loss=0.00 k=3 mean=12.27200 max_probe=14 crashed_targets=608 ping=36669 ack=59120 ping_req=26931 sync_req=0 sync_page=0 wall_ms=326
+SCA-001 n=200 seed=1311 loss=0.00 k=3 mean=12.23340 max_probe=14 crashed_targets=612 ping=36534 ack=58932 ping_req=26868 sync_req=0 sync_page=0 wall_ms=337
+SCA-001 n=200 seed=1312 loss=0.00 k=3 mean=12.18050 max_probe=14 crashed_targets=588 ping=36374 ack=58740 ping_req=26691 sync_req=0 sync_page=0 wall_ms=330
+SCA-001 n=200 seed=1313 loss=0.00 k=3 mean=12.22750 max_probe=14 crashed_targets=660 ping=36626 ack=58772 ping_req=26877 sync_req=0 sync_page=0 wall_ms=292
+SCA-001 n=200 seed=1314 loss=0.00 k=3 mean=12.26270 max_probe=14 crashed_targets=594 ping=36599 ack=59121 ping_req=26907 sync_req=0 sync_page=0 wall_ms=288
+SCA-001 n=200 seed=1315 loss=0.00 k=3 mean=12.23700 max_probe=14 crashed_targets=614 ping=36562 ack=58895 ping_req=26913 sync_req=0 sync_page=0 wall_ms=260
+SCA-001 n=200 seed=1316 loss=0.00 k=3 mean=12.22740 max_probe=14 crashed_targets=648 ping=36602 ack=58777 ping_req=26895 sync_req=0 sync_page=0 wall_ms=254
+SCA-001 n=200 seed=1317 loss=0.00 k=3 mean=12.32230 max_probe=14 crashed_targets=677 ping=36905 ack=59162 ping_req=27156 sync_req=0 sync_page=0 wall_ms=274
+SCA-001 n=200 seed=1318 loss=0.00 k=3 mean=12.30790 max_probe=14 crashed_targets=623 ping=36757 ack=59265 ping_req=27057 sync_req=0 sync_page=0 wall_ms=270
+SCA-001 n=200 seed=1319 loss=0.00 k=3 mean=12.25920 max_probe=14 crashed_targets=607 ping=36602 ack=59122 ping_req=26868 sync_req=0 sync_page=0 wall_ms=281
+SCA-001 n=200 seed=1320 loss=0.00 k=3 mean=12.28220 max_probe=14 crashed_targets=616 ping=36667 ack=59134 ping_req=27021 sync_req=0 sync_page=0 wall_ms=293
+SCA-001 n=2000 seed=1301 loss=0.00 k=3 mean=12.62427 max_probe=14 crashed_targets=678 ping=366754 ack=628712 ping_req=266961 sync_req=0 sync_page=0 wall_ms=10725
+SCA-001 n=2000 seed=1302 loss=0.00 k=3 mean=12.62414 max_probe=14 crashed_targets=605 ping=366595 ack=628957 ping_req=266862 sync_req=0 sync_page=0 wall_ms=7770
+SCA-001 n=2000 seed=1303 loss=0.00 k=3 mean=12.63962 max_probe=14 crashed_targets=683 ping=367176 ack=629441 ping_req=267345 sync_req=0 sync_page=0 wall_ms=7631
+SCA-001 n=2000 seed=1304 loss=0.00 k=3 mean=12.62190 max_probe=14 crashed_targets=725 ping=366769 ack=628445 ping_req=266976 sync_req=0 sync_page=0 wall_ms=16281
+SCA-001 n=2000 seed=1305 loss=0.00 k=3 mean=12.64784 max_probe=14 crashed_targets=729 ping=367498 ack=629677 ping_req=267609 sync_req=0 sync_page=0 wall_ms=16629
+SCA-001 n=2000 seed=1306 loss=0.00 k=3 mean=12.62758 max_probe=14 crashed_targets=693 ping=366802 ack=628881 ping_req=267075 sync_req=0 sync_page=0 wall_ms=16231
+SCA-001 n=2000 seed=1307 loss=0.00 k=3 mean=12.63335 max_probe=14 crashed_targets=620 ping=366796 ack=629449 ping_req=267090 sync_req=0 sync_page=0 wall_ms=16035
+SCA-001 n=2000 seed=1308 loss=0.00 k=3 mean=12.62288 max_probe=14 crashed_targets=742 ping=366762 ack=628532 ping_req=266994 sync_req=0 sync_page=0 wall_ms=12697
+SCA-001 n=2000 seed=1309 loss=0.00 k=3 mean=12.64733 max_probe=14 crashed_targets=612 ping=367164 ack=630095 ping_req=267474 sync_req=0 sync_page=0 wall_ms=22550
+SCA-001 n=2000 seed=1310 loss=0.00 k=3 mean=12.61821 max_probe=14 crashed_targets=684 ping=366599 ack=628420 ping_req=266802 sync_req=0 sync_page=0 wall_ms=8076
+SCA-001 n=2000 seed=1311 loss=0.00 k=3 mean=12.60293 max_probe=14 crashed_targets=678 ping=366193 ack=627649 ping_req=266451 sync_req=0 sync_page=0 wall_ms=6811
+SCA-001 n=2000 seed=1312 loss=0.00 k=3 mean=12.64351 max_probe=14 crashed_targets=645 ping=367084 ack=629832 ping_req=267435 sync_req=0 sync_page=0 wall_ms=6708
+SCA-001 n=2000 seed=1313 loss=0.00 k=3 mean=12.63239 max_probe=14 crashed_targets=607 ping=366728 ack=629391 ping_req=267120 sync_req=0 sync_page=0 wall_ms=6989
+SCA-001 n=2000 seed=1314 loss=0.00 k=3 mean=12.64386 max_probe=14 crashed_targets=673 ping=367176 ack=629760 ping_req=267450 sync_req=0 sync_page=0 wall_ms=6968
+SCA-001 n=2000 seed=1315 loss=0.00 k=3 mean=12.63502 max_probe=14 crashed_targets=806 ping=367242 ack=628885 ping_req=267375 sync_req=0 sync_page=0 wall_ms=6434
+SCA-001 n=2000 seed=1316 loss=0.00 k=3 mean=12.64583 max_probe=14 crashed_targets=702 ping=367292 ack=629670 ping_req=267621 sync_req=0 sync_page=0 wall_ms=7057
+SCA-001 n=2000 seed=1317 loss=0.00 k=3 mean=12.63933 max_probe=14 crashed_targets=695 ping=367148 ack=629503 ping_req=267282 sync_req=0 sync_page=0 wall_ms=6880
+SCA-001 n=2000 seed=1318 loss=0.00 k=3 mean=12.64283 max_probe=14 crashed_targets=667 ping=367171 ack=629683 ping_req=267429 sync_req=0 sync_page=0 wall_ms=6773
+SCA-001 n=2000 seed=1319 loss=0.00 k=3 mean=12.61656 max_probe=14 crashed_targets=544 ping=366299 ack=628825 ping_req=266532 sync_req=0 sync_page=0 wall_ms=6502
+SCA-001 n=2000 seed=1320 loss=0.00 k=3 mean=12.64526 max_probe=14 crashed_targets=685 ping=367212 ack=629825 ping_req=267489 sync_req=0 sync_page=0 wall_ms=7683
+SCA-001 loss=0 ratio=1.02980
+SCA-001 n=200 seed=1301 loss=0.20 k=3 mean=10.81870 max_probe=14 crashed_targets=712 ping=35837 ack=41114 ping_req=31236 sync_req=0 sync_page=0 wall_ms=401
+SCA-001 n=200 seed=1302 loss=0.20 k=3 mean=10.92210 max_probe=14 crashed_targets=626 ping=35924 ack=41989 ping_req=31308 sync_req=0 sync_page=0 wall_ms=365
+SCA-001 n=200 seed=1303 loss=0.20 k=3 mean=10.82430 max_probe=14 crashed_targets=611 ping=35563 ack=41609 ping_req=31071 sync_req=0 sync_page=0 wall_ms=356
+SCA-001 n=200 seed=1304 loss=0.20 k=3 mean=10.81920 max_probe=14 crashed_targets=626 ping=35637 ack=41512 ping_req=31038 sync_req=3 sync_page=2 wall_ms=342
+SCA-001 n=200 seed=1305 loss=0.20 k=3 mean=10.91440 max_probe=14 crashed_targets=607 ping=35829 ack=41983 ping_req=31332 sync_req=0 sync_page=0 wall_ms=317
+SCA-001 n=200 seed=1306 loss=0.20 k=3 mean=10.86910 max_probe=14 crashed_targets=654 ping=35853 ack=41581 ping_req=31257 sync_req=0 sync_page=0 wall_ms=313
+SCA-001 n=200 seed=1307 loss=0.20 k=3 mean=10.90940 max_probe=14 crashed_targets=667 ping=35966 ack=41739 ping_req=31389 sync_req=0 sync_page=0 wall_ms=336
+SCA-001 n=200 seed=1308 loss=0.20 k=3 mean=10.82320 max_probe=14 crashed_targets=706 ping=35751 ack=41377 ping_req=31104 sync_req=0 sync_page=0 wall_ms=338
+SCA-001 n=200 seed=1309 loss=0.20 k=3 mean=10.76200 max_probe=14 crashed_targets=637 ping=35406 ack=41227 ping_req=30984 sync_req=2 sync_page=1 wall_ms=307
+SCA-001 n=200 seed=1310 loss=0.20 k=3 mean=10.85860 max_probe=14 crashed_targets=649 ping=35775 ack=41568 ping_req=31239 sync_req=2 sync_page=2 wall_ms=291
+SCA-001 n=200 seed=1311 loss=0.20 k=3 mean=10.83450 max_probe=14 crashed_targets=622 ping=35666 ack=41610 ping_req=31065 sync_req=2 sync_page=2 wall_ms=250
+SCA-001 n=200 seed=1312 loss=0.20 k=3 mean=10.80690 max_probe=14 crashed_targets=621 ping=35511 ack=41559 ping_req=30999 sync_req=0 sync_page=0 wall_ms=276
+SCA-001 n=200 seed=1313 loss=0.20 k=3 mean=10.79740 max_probe=14 crashed_targets=695 ping=35709 ack=41263 ping_req=31002 sync_req=0 sync_page=0 wall_ms=280
+SCA-001 n=200 seed=1314 loss=0.20 k=3 mean=10.90570 max_probe=14 crashed_targets=616 ping=35798 ack=41909 ping_req=31350 sync_req=0 sync_page=0 wall_ms=278
+SCA-001 n=200 seed=1315 loss=0.20 k=3 mean=10.77950 max_probe=14 crashed_targets=662 ping=35558 ack=41124 ping_req=31113 sync_req=0 sync_page=0 wall_ms=246
+SCA-001 n=200 seed=1316 loss=0.20 k=3 mean=10.86240 max_probe=14 crashed_targets=655 ping=35627 ack=41869 ping_req=31128 sync_req=0 sync_page=0 wall_ms=200
+SCA-001 n=200 seed=1317 loss=0.20 k=3 mean=10.87900 max_probe=14 crashed_targets=680 ping=35919 ack=41635 ping_req=31236 sync_req=0 sync_page=0 wall_ms=242
+SCA-001 n=200 seed=1318 loss=0.20 k=3 mean=10.98860 max_probe=14 crashed_targets=683 ping=36198 ack=42179 ping_req=31509 sync_req=0 sync_page=0 wall_ms=215
+SCA-001 n=200 seed=1319 loss=0.20 k=3 mean=10.81080 max_probe=14 crashed_targets=655 ping=35695 ack=41234 ping_req=31179 sync_req=0 sync_page=0 wall_ms=232
+SCA-001 n=200 seed=1320 loss=0.20 k=3 mean=10.82610 max_probe=14 crashed_targets=640 ping=35591 ack=41659 ping_req=31011 sync_req=0 sync_page=0 wall_ms=253
+SCA-001 n=2000 seed=1301 loss=0.20 k=3 mean=11.14003 max_probe=14 crashed_targets=698 ping=359844 ack=443924 ping_req=310227 sync_req=4 sync_page=4 wall_ms=6494
+SCA-001 n=2000 seed=1302 loss=0.20 k=3 mean=11.11547 max_probe=14 crashed_targets=632 ping=358916 ack=442719 ping_req=309903 sync_req=5 sync_page=4 wall_ms=6429
+SCA-001 n=2000 seed=1303 loss=0.20 k=3 mean=11.11486 max_probe=14 crashed_targets=725 ping=359001 ack=442280 ping_req=310188 sync_req=9 sync_page=8 wall_ms=10739
+SCA-001 n=2000 seed=1304 loss=0.20 k=3 mean=11.10845 max_probe=14 crashed_targets=733 ping=359178 ack=441721 ping_req=309921 sync_req=13 sync_page=12 wall_ms=12356
+SCA-001 n=2000 seed=1305 loss=0.20 k=3 mean=11.12906 max_probe=14 crashed_targets=748 ping=359249 ack=443280 ping_req=310374 sync_req=2 sync_page=1 wall_ms=9961
+SCA-001 n=2000 seed=1306 loss=0.20 k=3 mean=11.13382 max_probe=14 crashed_targets=733 ping=359576 ack=443560 ping_req=310242 sync_req=3 sync_page=1 wall_ms=6582
+SCA-001 n=2000 seed=1307 loss=0.20 k=3 mean=11.13771 max_probe=14 crashed_targets=617 ping=359610 ack=444006 ping_req=310155 sync_req=0 sync_page=0 wall_ms=8392
+SCA-001 n=2000 seed=1308 loss=0.20 k=3 mean=11.12573 max_probe=14 crashed_targets=812 ping=359215 ack=442624 ping_req=310728 sync_req=3 sync_page=3 wall_ms=11675
+SCA-001 n=2000 seed=1309 loss=0.20 k=3 mean=11.12046 max_probe=14 crashed_targets=668 ping=358899 ack=443446 ping_req=309690 sync_req=6 sync_page=5 wall_ms=15510
+SCA-001 n=2000 seed=1310 loss=0.20 k=3 mean=11.09445 max_probe=14 crashed_targets=696 ping=358029 ack=442091 ping_req=309321 sync_req=3 sync_page=1 wall_ms=15691
+SCA-001 n=2000 seed=1311 loss=0.20 k=3 mean=11.10895 max_probe=14 crashed_targets=706 ping=358665 ack=442187 ping_req=310041 sync_req=1 sync_page=1 wall_ms=10958
+SCA-001 n=2000 seed=1312 loss=0.20 k=3 mean=11.08582 max_probe=14 crashed_targets=659 ping=357917 ack=441412 ping_req=309237 sync_req=8 sync_page=8 wall_ms=7013
+SCA-001 n=2000 seed=1313 loss=0.20 k=3 mean=11.10475 max_probe=14 crashed_targets=651 ping=358588 ack=442452 ping_req=309426 sync_req=5 sync_page=4 wall_ms=9710
+SCA-001 n=2000 seed=1314 loss=0.20 k=3 mean=11.13261 max_probe=14 crashed_targets=686 ping=359462 ack=443243 ping_req=310542 sync_req=9 sync_page=5 wall_ms=6305
+SCA-001 n=2000 seed=1315 loss=0.20 k=3 mean=11.14540 max_probe=14 crashed_targets=842 ping=360041 ack=443544 ping_req=310938 sync_req=9 sync_page=8 wall_ms=6407
+SCA-001 n=2000 seed=1316 loss=0.20 k=3 mean=11.13658 max_probe=14 crashed_targets=728 ping=360023 ack=442591 ping_req=311037 sync_req=4 sync_page=3 wall_ms=6033
+SCA-001 n=2000 seed=1317 loss=0.20 k=3 mean=11.10976 max_probe=14 crashed_targets=727 ping=358784 ack=442187 ping_req=309984 sync_req=12 sync_page=9 wall_ms=5937
+SCA-001 n=2000 seed=1318 loss=0.20 k=3 mean=11.13488 max_probe=14 crashed_targets=743 ping=359522 ack=443422 ping_req=310536 sync_req=4 sync_page=4 wall_ms=6531
+SCA-001 n=2000 seed=1319 loss=0.20 k=3 mean=11.15337 max_probe=14 crashed_targets=600 ping=359752 ack=444892 ping_req=310683 sync_req=5 sync_page=5 wall_ms=5644
+SCA-001 n=2000 seed=1320 loss=0.20 k=3 mean=11.10050 max_probe=14 crashed_targets=734 ping=358392 ack=442143 ping_req=309513 sync_req=1 sync_page=1 wall_ms=5606
+SCA-001 loss=0.2 ratio=1.02498
+SCA-001 n=2000 seed=1301 loss=0.20 k=1 mean=6.05364 max_probe=6 crashed_targets=707 ping=232869 ack=248454 ping_req=124033 sync_req=4 sync_page=4 wall_ms=4405
+SCA-001 n=2000 seed=1302 loss=0.20 k=1 mean=6.03783 max_probe=6 crashed_targets=641 ping=232296 ack=247585 ping_req=123883 sync_req=10 sync_page=9 wall_ms=4089
+SCA-001 n=2000 seed=1303 loss=0.20 k=1 mean=6.04656 max_probe=6 crashed_targets=702 ping=232699 ack=247997 ping_req=123958 sync_req=1 sync_page=1 wall_ms=4361
+SCA-001 n=2000 seed=1304 loss=0.20 k=1 mean=6.06052 max_probe=6 crashed_targets=742 ping=233255 ack=248486 ping_req=124307 sync_req=2 sync_page=2 wall_ms=4574
+SCA-001 n=2000 seed=1305 loss=0.20 k=1 mean=6.03800 max_probe=6 crashed_targets=790 ping=232375 ack=247350 ping_req=124066 sync_req=5 sync_page=4 wall_ms=4525
+SCA-001 n=2000 seed=1306 loss=0.20 k=1 mean=6.04839 max_probe=6 crashed_targets=788 ping=232756 ack=248070 ping_req=124008 sync_req=3 sync_page=2 wall_ms=4290
+SCA-001 n=2000 seed=1307 loss=0.20 k=1 mean=6.04530 max_probe=6 crashed_targets=639 ping=232527 ack=247870 ping_req=124114 sync_req=12 sync_page=7 wall_ms=4708
+SCA-001 n=2000 seed=1308 loss=0.20 k=1 mean=6.05537 max_probe=6 crashed_targets=758 ping=233082 ack=248061 ping_req=124392 sync_req=1 sync_page=1 wall_ms=4799
+SCA-001 n=2000 seed=1309 loss=0.20 k=1 mean=6.04885 max_probe=6 crashed_targets=697 ping=232426 ack=248575 ping_req=123879 sync_req=3 sync_page=2 wall_ms=4338
+SCA-001 n=2000 seed=1310 loss=0.20 k=1 mean=6.02726 max_probe=6 crashed_targets=747 ping=231995 ack=246986 ping_req=123740 sync_req=3 sync_page=2 wall_ms=4259
+SCA-001 n=2000 seed=1311 loss=0.20 k=1 mean=6.03687 max_probe=6 crashed_targets=742 ping=232008 ack=247840 ping_req=123837 sync_req=1 sync_page=1 wall_ms=4331
+SCA-001 n=2000 seed=1312 loss=0.20 k=1 mean=6.04129 max_probe=6 crashed_targets=671 ping=232263 ack=248044 ping_req=123820 sync_req=1 sync_page=1 wall_ms=4265
+SCA-001 n=2000 seed=1313 loss=0.20 k=1 mean=6.05604 max_probe=6 crashed_targets=666 ping=232857 ack=248561 ping_req=124178 sync_req=4 sync_page=4 wall_ms=4048
+SCA-001 n=2000 seed=1314 loss=0.20 k=1 mean=6.04848 max_probe=6 crashed_targets=762 ping=232871 ack=247790 ping_req=124185 sync_req=1 sync_page=1 wall_ms=4833
+SCA-001 n=2000 seed=1315 loss=0.20 k=1 mean=6.04119 max_probe=6 crashed_targets=901 ping=232459 ack=247509 ping_req=124145 sync_req=3 sync_page=3 wall_ms=4168
+SCA-001 n=2000 seed=1316 loss=0.20 k=1 mean=6.05742 max_probe=6 crashed_targets=775 ping=233137 ack=248215 ping_req=124375 sync_req=8 sync_page=7 wall_ms=4177
+SCA-001 n=2000 seed=1317 loss=0.20 k=1 mean=6.04148 max_probe=6 crashed_targets=766 ping=232340 ack=247862 ping_req=123934 sync_req=8 sync_page=4 wall_ms=4235
+SCA-001 n=2000 seed=1318 loss=0.20 k=1 mean=6.03844 max_probe=6 crashed_targets=746 ping=232168 ack=247834 ping_req=123840 sync_req=1 sync_page=1 wall_ms=4665
+SCA-001 n=2000 seed=1319 loss=0.20 k=1 mean=6.04472 max_probe=6 crashed_targets=631 ping=232555 ack=247989 ping_req=123920 sync_req=5 sync_page=3 wall_ms=3944
+SCA-001 n=2000 seed=1320 loss=0.20 k=1 mean=6.04610 max_probe=6 crashed_targets=735 ping=232261 ack=248351 ping_req=123998 sync_req=0 sync_page=0 wall_ms=4552
+SCA-001 control=duplicate-direct-at-timeout
+SCA-001 n=2000 seed=1301 loss=0.00 k=3 mean=14.41327 max_probe=16 crashed_targets=673 ping=456200 ack=717839 ping_req=267288 sync_req=0 sync_page=0 wall_ms=7071
+SCA-001 control=logarithmic-probe-width
+SCA-001 n=2000 seed=1301 loss=0.00 k=3 mean=88.19220 max_probe=14 crashed_targets=6156 ping=2685448 ack=3199730 ping_req=2934042 sync_req=0 sync_page=0 wall_ms=33577
+SCA-001 n=200 seed=1301 loss=0.00 k=3 mean=75.05650 max_probe=14 crashed_targets=3903 ping=228489 ack=309550 ping_req=212526 sync_req=0 sync_page=0 wall_ms=1244
+SCA-001 control_width_ratio=1.17501
+
+thread 'swim_review::sca001_membership_traffic' (97960) panicked at tests/support/swim_review.rs:269:5:
+SCA-001 failures: ["n=2000, loss=0.2, k=1, seed=1301", "n=2000, loss=0.2, k=1, seed=1302", "n=2000, loss=0.2, k=1, seed=1303", "n=2000, loss=0.2, k=1, seed=1304", "n=2000, loss=0.2, k=1, seed=1305", "n=2000, loss=0.2, k=1, seed=1306", "n=2000, loss=0.2, k=1, seed=1307", "n=2000, loss=0.2, k=1, seed=1308", "n=2000, loss=0.2, k=1, seed=1309", "n=2000, loss=0.2, k=1, seed=1310", "n=2000, loss=0.2, k=1, seed=1311", "n=2000, loss=0.2, k=1, seed=1312", "n=2000, loss=0.2, k=1, seed=1313", "n=2000, loss=0.2, k=1, seed=1314", "n=2000, loss=0.2, k=1, seed=1315", "n=2000, loss=0.2, k=1, seed=1316", "n=2000, loss=0.2, k=1, seed=1317", "n=2000, loss=0.2, k=1, seed=1318", "n=2000, loss=0.2, k=1, seed=1319", "n=2000, loss=0.2, k=1, seed=1320"]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+FAILED
+
+failures:
+
+failures:
+    swim_review::sca001_membership_traffic
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 5 filtered out; finished in 526.00s
+
+real 526.01
+user 463.12
+sys 7.94
+end=2026-12-07T08:40:47Z exit=101

@@ -1,0 +1,1 @@
+{"elapsed_s": 31.604790461991797, "id": "COR-056", "observation": "TimeoutError('precondition or condition not observed in 30 s: []')", "outcome": "incomplete", "started_utc": "2026-12-07T11:02:15.700650+00:00"}

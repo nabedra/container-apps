@@ -36,6 +36,16 @@ pub(crate) struct ViewCoreSource {
     pub pods: BTreeMap<(String, String), String>,
 }
 
+/// A named cell and the machine and placement rows from the same committed snapshot.
+pub(crate) struct CellView {
+    pub cell: ResourceRow,
+    pub machines: Vec<MachineRecord>,
+    pub allocations: BTreeMap<MachineId, Vec<AllocationRecord>>,
+    pub apps: BTreeSet<String>,
+    pub pods: BTreeSet<(String, String)>,
+    pub applied: LogIndex,
+}
+
 fn rev_key(id: u64) -> String {
     format!("{id:020}")
 }
@@ -53,6 +63,109 @@ impl StateReader {
     /// Everything the I/O-free cores need, read in one transaction.
     pub fn snapshot(&self) -> Result<ClusterSnapshot> {
         self.read(Self::snapshot_from)
+    }
+
+    fn cell_view_from(c: &Connection, row: ResourceRow) -> Result<CellView> {
+        let machines = db::machines_where(
+            c,
+            "WHERE json_extract(info, '$.cell') = ?1 ORDER BY id",
+            &[&row.name],
+        )?;
+        let mut allocations = BTreeMap::new();
+        let mut apps = BTreeSet::new();
+        let mut pods = BTreeSet::new();
+        for machine in &machines {
+            let placed = db::allocs_of_machine(c, machine.id)?;
+            for allocation in &placed {
+                let id = &allocation.instance;
+                // Job-attempt rows are not pods.
+                if !id.pod.contains('.') {
+                    pods.insert((id.app.clone(), id.pod.clone()));
+                }
+                apps.insert(id.app.clone());
+            }
+            allocations.insert(machine.id, placed);
+        }
+        Ok(CellView {
+            cell: row,
+            machines,
+            allocations,
+            apps,
+            pods,
+            applied: super::read_applied(c)?,
+        })
+    }
+
+    pub(crate) fn cell_view(&self, cell: &str) -> Result<CellView> {
+        self.read(|c| {
+            let row = db::get_resource(c, Kind::Cell, "", cell)?
+                .ok_or_else(|| Error::not_found(format!("cell {cell:?}")))?;
+            Self::cell_view_from(c, row)
+        })
+    }
+
+    /// Validate the continuation against this cell version and traverse exactly its occupied
+    /// resources. The cursor is opened inside the same read snapshot as the rows.
+    pub(crate) fn cell_resource_page<T>(
+        &self,
+        cell: &str,
+        kind: Kind,
+        pagination: impl FnOnce(u64) -> Result<(T, PageRequest)>,
+    ) -> Result<(T, Page<ResourceRow>)> {
+        self.read(|c| {
+            let row = db::get_resource(c, Kind::Cell, "", cell)?
+                .ok_or_else(|| Error::not_found(format!("cell {cell:?}")))?;
+            let (response, request) = pagination(row.version)?;
+            let after = db::after(&request)?;
+            let limit = db::limit(&request);
+            let view = Self::cell_view_from(c, row)?;
+            let keys = match kind {
+                Kind::App => view
+                    .apps
+                    .into_iter()
+                    .map(|name| (String::new(), name))
+                    .collect(),
+                Kind::Pod => view.pods,
+                _ => return Err(Error::invalid("unsupported cell resource collection")),
+            };
+            let key = |app: &str, name: &str| {
+                if app.is_empty() {
+                    name.to_owned()
+                } else {
+                    format!("{app}\0{name}")
+                }
+            };
+            let mut rows = Vec::new();
+            for (app, name) in keys {
+                if key(&app, &name) <= after {
+                    continue;
+                }
+                if let Some(row) = db::get_resource(c, kind, &app, &name)? {
+                    rows.push(row);
+                    if rows.len() > limit as usize {
+                        break;
+                    }
+                }
+            }
+            Ok((
+                response,
+                db::page(rows, limit, |row| {
+                    key(row.app.as_deref().unwrap_or(""), &row.name)
+                }),
+            ))
+        })
+    }
+
+    /// State and the last committed manual or automatic scale time in one snapshot.
+    pub fn autoscaling_inputs(&self) -> Result<(ClusterSnapshot, Vec<(String, String, Millis)>)> {
+        self.read(|c| {
+            let snapshot = Self::snapshot_from(c)?;
+            let mut query = c.prepare_cached("SELECT app, pod, changed_at FROM pod_scale_clock")?;
+            let rows = query
+                .query_map([], |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)))?
+                .collect::<rusqlite::Result<_>>()?;
+            Ok((snapshot, rows))
+        })
     }
 
     fn snapshot_from(c: &Connection) -> Result<ClusterSnapshot> {
@@ -268,6 +381,33 @@ impl StateReader {
                 "WHERE id > ?1 ORDER BY id LIMIT ?2",
                 &[&after, &i64::from(limit + 1)],
             )?;
+            Ok(db::page(items, limit, |m| m.id.to_string()))
+        })
+    }
+
+    pub(crate) fn machines_matching(
+        &self,
+        page: &PageRequest,
+        matches: impl Fn(&MachineRecord) -> bool,
+    ) -> Result<Page<MachineRecord>> {
+        let limit = db::limit(page);
+        let after = db::after(page)?;
+        self.read(|c| {
+            let mut query = c.prepare_cached(&format!(
+                "SELECT {} FROM machine WHERE id > ?1 ORDER BY id",
+                db::MACHINE_COLS,
+            ))?;
+            let rows = query.query_map([after], db::machine_from_row)?;
+            let mut items = Vec::new();
+            for row in rows {
+                let machine = db::to_machine(row?)?;
+                if matches(&machine) {
+                    items.push(machine);
+                    if items.len() > limit as usize {
+                        break;
+                    }
+                }
+            }
             Ok(db::page(items, limit, |m| m.id.to_string()))
         })
     }
@@ -554,6 +694,19 @@ impl StateReader {
         self.read(|c| Ok((db::current_revision(c)?, blueprint::assemble(c)?)))
     }
 
+    /// The current blueprint and one historical revision from the same read snapshot.
+    pub(crate) fn blueprints_for_diff(&self, target: u64) -> Result<(u64, Blueprint, Blueprint)> {
+        self.read(|c| {
+            let historical = blueprint::revision_blueprint(c, target)?
+                .ok_or_else(|| Error::not_found(format!("revision {target} not found")))?;
+            Ok((
+                db::current_revision(c)?,
+                blueprint::assemble(c)?,
+                historical,
+            ))
+        })
+    }
+
     pub fn revisions(&self, page: &PageRequest) -> Result<Page<RevisionRow>> {
         let limit = db::limit(page);
         let after = db::after(page)?;
@@ -600,6 +753,23 @@ impl StateReader {
         self.read(|c| db::get_token(c, id))
     }
 
+    pub(crate) fn token_with_role(&self, id: &TokenId) -> Result<Option<(TokenRow, Option<Role>)>> {
+        self.read(|c| {
+            let Some(token) = db::get_token(c, id)? else {
+                return Ok(None);
+            };
+            let mut role = None;
+            if db::scoped_roles_active(c)?
+                && let Some(row) = db::get_resource(c, Kind::Role, "", &token.role)?
+                && let Some(epoch) = db::scoped_role_epoch(c, &token.role, row.version)?
+                && db::meta_get(c, &db::role_token_key(id))? == epoch
+            {
+                role = serde_json::from_value(row.spec).ok();
+            }
+            Ok(Some((token, role)))
+        })
+    }
+
     pub fn tokens(&self, page: &PageRequest) -> Result<Page<TokenRow>> {
         let limit = db::limit(page);
         let after = db::after(page)?;
@@ -616,6 +786,23 @@ impl StateReader {
 
     pub fn secret(&self, name: &str) -> Result<Option<SecretRow>> {
         self.read(|c| db::get_secret(c, name))
+    }
+
+    /// The registry and the ciphertext referenced by that same committed spec.
+    pub(crate) fn registry_for_test(&self, name: &str) -> Result<(Registry, Option<Vec<u8>>)> {
+        self.read(|c| {
+            let (registry, _) = db::get_typed::<Registry>(c, Kind::Registry, "", name)?
+                .ok_or_else(|| Error::not_found(format!("registry {name:?}")))?;
+            let secret = match &registry.auth {
+                Some(auth) => Some(
+                    db::get_secret(c, &auth.password.secret)?
+                        .ok_or_else(|| Error::not_found("registry password secret is missing"))?
+                        .ciphertext,
+                ),
+                None => None,
+            };
+            Ok((registry, secret))
+        })
     }
 
     /// Names and versions only.
@@ -711,6 +898,38 @@ impl StateReader {
             let mut st = c.prepare_cached("SELECT webhook, seq FROM webhook_cursor")?;
             let rows = st.query_map([], |r| Ok((r.get::<_, String>(0)?, db::u(r.get(1)?))))?;
             Ok(rows.collect::<rusqlite::Result<BTreeMap<_, _>>>()?)
+        })
+    }
+
+    /// One row per run for the SDK collection. A retry changes the row's
+    /// attempt without changing its position in the walk.
+    pub(crate) fn latest_job_runs(
+        &self,
+        app: &str,
+        page: &PageRequest,
+    ) -> Result<Page<super::LatestJobRun>> {
+        let limit = db::limit(page);
+        let after = db::after(page)?;
+        self.read(|c| {
+            let mut st = c.prepare_cached(
+                "SELECT r.id, r.job, j.attempt, j.state
+                 FROM run r JOIN job_run j ON j.id = r.id
+                   AND j.attempt = (SELECT MAX(attempt) FROM job_run WHERE id = r.id)
+                 WHERE r.app = ?1 AND r.id > ?2
+                 ORDER BY r.id LIMIT ?3",
+            )?;
+            let rows = st.query_map(params![app, after, i64::from(limit + 1)], |r| {
+                Ok(super::LatestJobRun {
+                    run: JobRunRow {
+                        id: JobRunId(r.get(0)?),
+                        attempt: u32::try_from(r.get::<_, i64>(2)?).unwrap_or(0),
+                        state: jobs::state_parse(&r.get::<_, String>(3)?),
+                    },
+                    job: r.get(1)?,
+                })
+            })?;
+            let items = rows.collect::<rusqlite::Result<Vec<_>>>()?;
+            Ok(db::page(items, limit, |j| j.run.id.0.clone()))
         })
     }
 

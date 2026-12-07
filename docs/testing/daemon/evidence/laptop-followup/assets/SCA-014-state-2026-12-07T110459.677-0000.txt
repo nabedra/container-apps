@@ -1,0 +1,8 @@
+started=2026-12-07T11:04:59.677+00:00
+source=f510c3d5a2e4df1d01f15fb0187b384de0ebb18e
+binary_sha256=99c25738bc9cae56f454194269edfa76d404aa2d15b436e64bd38f9b1c92f843
+rubric=SCA-014
+host_count=3 reachable_instances=10 unrelated_instances_added=100 before_bytes=3024 after_bytes=3025 unrelated_entries=0
+
+real_s=0.343555
+exit=0

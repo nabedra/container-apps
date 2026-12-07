@@ -1,0 +1,52 @@
+{
+  "id": "RES-014",
+  "scenario": "three exited jobs stay readable after ordinary cleanup",
+  "oracle": "Native containers disappear; all terminal log markers remain",
+  "elapsed_s": 9.546613412006991,
+  "outcome": "partial_pass",
+  "detail": "Three native job containers were collected after successful exit while their retained logs stayed readable. The image-retention and 30-rollout matrix remains open.",
+  "trace": [
+    {
+      "at": "2026-12-07T11:22:45.209+00:00",
+      "preconditions": {
+        "runs": [
+          "ed359f3b-309b-4801-8197-c0bea4dec647",
+          "683986dc-468c-42bf-8bda-c474d5de90b5",
+          "f86caf79-534e-4541-b6b4-98103505e84b"
+        ],
+        "produced_bytes_per_run": 3145728,
+        "terminal_marker": "followup-terminal-marker"
+      }
+    },
+    {
+      "at": "2026-12-07T11:22:54.304+00:00",
+      "run": "ed359f3b-309b-4801-8197-c0bea4dec647",
+      "holder": "m1",
+      "queried_voter": "m2",
+      "status": 200,
+      "bytes": 1048576,
+      "recorded_sha256": "d130da6f069f48a92f7dc65fe55cb26165c13870c566c38703963ef0e4ec6d58",
+      "last": "segment\nfollowup-numbered-segment\nfollowup-numbered-segment\nfollowup-numbe\nfollowup-terminal-marker\n"
+    },
+    {
+      "at": "2026-12-07T11:22:54.322+00:00",
+      "run": "683986dc-468c-42bf-8bda-c474d5de90b5",
+      "holder": "m1",
+      "queried_voter": "m2",
+      "status": 200,
+      "bytes": 1048576,
+      "recorded_sha256": "d130da6f069f48a92f7dc65fe55cb26165c13870c566c38703963ef0e4ec6d58",
+      "last": "segment\nfollowup-numbered-segment\nfollowup-numbered-segment\nfollowup-numbe\nfollowup-terminal-marker\n"
+    },
+    {
+      "at": "2026-12-07T11:22:54.341+00:00",
+      "run": "f86caf79-534e-4541-b6b4-98103505e84b",
+      "holder": "m1",
+      "queried_voter": "m2",
+      "status": 200,
+      "bytes": 1048576,
+      "recorded_sha256": "d130da6f069f48a92f7dc65fe55cb26165c13870c566c38703963ef0e4ec6d58",
+      "last": "segment\nfollowup-numbered-segment\nfollowup-numbered-segment\nfollowup-numbe\nfollowup-terminal-marker\n"
+    }
+  ]
+}

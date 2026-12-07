@@ -1,0 +1,13 @@
+started=2026-12-07T11:26:02.532+00:00
+source=f510c3d5a2e4df1d01f15fb0187b384de0ebb18e
+binary_sha256=9f136e2c30720041e2442a3654d2414ba2b7f7049fd75c1675d058959e3d2ddb
+rubric=REC-017
+healthy_and_empty_reopen=true original_endpoints=1 deleted_endpoint_rows=1 
+reopened_corrupt_view=true retained_on_disk_view_rows=1
+
+thread 'main' (31984) panicked at /home/dev/nca-review-dec07/followup/state-checks/state-checks-disk.rs:392:5:
+assertion failed: resumed.current().is_none()
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+real_s=0.018457
+exit=101

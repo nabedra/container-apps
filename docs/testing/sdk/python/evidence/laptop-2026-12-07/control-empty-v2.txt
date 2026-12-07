@@ -1,0 +1,27 @@
+2026-12-07T08:58:53Z
+36a5647effaaa062823fd3a4a3c499bb29a4477ee234fa0180b18a73b9e2e220  nabedra_container_apps-1.0.0-py3-none-any.whl
+Processing /home/dev/nca-review-dec07/sdk/controls/empty-v2/dist/nabedra_container_apps-1.0.0-py3-none-any.whl
+test_PYEDGE_008_empty_intermediate_page_and_repeated_token (test_review_protocol.ProtocolReview.test_PYEDGE_008_empty_intermediate_page_and_repeated_token) ... 
+  test_PYEDGE_008_empty_intermediate_page_and_repeated_token (test_review_protocol.ProtocolReview.test_PYEDGE_008_empty_intermediate_page_and_repeated_token) (repeat=False) ... FAIL
+
+======================================================================
+FAIL: test_PYEDGE_008_empty_intermediate_page_and_repeated_token (test_review_protocol.ProtocolReview.test_PYEDGE_008_empty_intermediate_page_and_repeated_token) (repeat=False)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/c/Users/<user>/Documents/Nabedra/nabedra-container-apps/.worktrees/system-code-performance/sdk/python/tests/test_review_protocol.py", line 282, in test_PYEDGE_008_empty_intermediate_page_and_repeated_token
+    self.assertEqual([secret.name for secret in lazy], ["a", "b", "c"])
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Lists differ: [] != ['a', 'b', 'c']
+
+Second list contains 3 additional elements.
+First extra element 0:
+'a'
+
+- []
++ ['a', 'b', 'c']
+
+----------------------------------------------------------------------
+Ran 1 test in 0.509s
+
+FAILED (failures=1)
+case_exit=1

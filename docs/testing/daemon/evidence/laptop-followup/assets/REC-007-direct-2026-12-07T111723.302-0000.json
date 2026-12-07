@@ -1,0 +1,42 @@
+{
+  "id": "REC-007",
+  "scenario": "one real standby disconnect and catchup",
+  "oracle": "Standby's own revision reaches the 30-mutation source revision",
+  "elapsed_s": 7.10549897699093,
+  "outcome": "partial_pass",
+  "detail": "A live fourth host in the standby role rejoined after 30 writes and caught up in its own local database. The 50,000-entry snapshot, 30 seeds and independent control remain open.",
+  "trace": [
+    {
+      "at": "2026-12-07T11:17:26.627+00:00",
+      "preconditions": {
+        "standby": "0000000000000004",
+        "joined": true,
+        "elected_voter": false,
+        "workload_writes": 30
+      }
+    },
+    {
+      "at": "2026-12-07T11:17:29.560+00:00",
+      "source_revision": 367,
+      "restart_to_same_revision_s": 2.35719210098614,
+      "roster": {
+        "m1": [
+          "0000000000000001",
+          true
+        ],
+        "m2": [
+          "0000000000000002",
+          true
+        ],
+        "m3": [
+          "0000000000000003",
+          true
+        ],
+        "m4": [
+          "0000000000000004",
+          false
+        ]
+      }
+    }
+  ]
+}

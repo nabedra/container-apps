@@ -1,0 +1,2 @@
+{"exit": 7, "expected_remote_exit": 7, "json_mode": false, "row": "COR-026", "stderr": "", "stdout": null}
+{"exit": 7, "expected_remote_exit": 7, "json_mode": true, "row": "COR-026", "stderr": "", "stdout": {"exit_code": 7, "stderr": "", "stdout": ""}}

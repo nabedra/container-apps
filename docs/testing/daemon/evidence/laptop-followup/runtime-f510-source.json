@@ -1,0 +1,8 @@
+{
+  "source_revision": "f510c3d5a2e4df1d01f15fb0187b384de0ebb18e",
+  "source_manifest_sha256": "b1435fcaabe6018cc6a041311f25e1789627ed989f9cfb170e546e41c94960d0",
+  "nca_release_sha256": "31c4377c5d4c91ae6e182e7d9016002774dc7f31e4e8fe617c719270679c5d90",
+  "build": "Cargo locked release build from a clean daemon source snapshot",
+  "runtime_overlays": [],
+  "additional_candidate_library": "assets/rec017-res010-candidate-inputs.sha256"
+}

@@ -1,0 +1,12 @@
+start=2026-12-07T08:44:20Z cap_s=180 test=recovery_api_keeps_new_commands_out_of_legacy_raft_logs
+ebcc6c35116a0255781ae286102ea41ce20b86635ed761460b87ca62f97b6c97  /home/dev/.cache/nabedra-pr1-target/debug/deps/cron_real_failover-44f11feec17d3226
+
+running 1 test
+test recovery_api_keeps_new_commands_out_of_legacy_raft_logs ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.16s
+
+real 0.17
+user 0.08
+sys 0.06
+end=2026-12-07T08:44:20Z exit=0

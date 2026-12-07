@@ -33,6 +33,48 @@ pub(crate) fn meta_set(c: &Connection, key: &str, value: i64) -> Result<()> {
     Ok(())
 }
 
+pub(crate) const SCOPED_ROLE_PROTOCOL: &str = "scoped_role_protocol";
+
+pub(crate) fn scoped_roles_active(c: &Connection) -> Result<bool> {
+    Ok(meta_get(c, SCOPED_ROLE_PROTOCOL)? == 1)
+}
+
+pub(crate) fn scoped_role_epoch(c: &Connection, name: &str, version: u64) -> Result<Option<i64>> {
+    let active_version = meta_get(c, &format!("scoped_role_version:{name}"))?;
+    let epoch = meta_get(c, &format!("scoped_role_epoch:{name}"))?;
+    Ok((epoch > 0 && active_version == i(version)).then_some(epoch))
+}
+
+pub(crate) fn track_role_version(
+    c: &Connection,
+    name: &str,
+    previous: Option<u64>,
+    version: u64,
+) -> Result<i64> {
+    let epoch = match previous {
+        Some(previous) => scoped_role_epoch(c, name, previous)?.unwrap_or(i(version)),
+        None => i(version),
+    };
+    meta_set(c, &format!("scoped_role_epoch:{name}"), epoch)?;
+    meta_set(c, &format!("scoped_role_version:{name}"), i(version))?;
+    Ok(epoch)
+}
+
+pub(crate) fn untrack_role(c: &Connection, name: &str) -> Result<()> {
+    c.execute(
+        "DELETE FROM state_meta WHERE key IN (?1, ?2)",
+        params![
+            format!("scoped_role_epoch:{name}"),
+            format!("scoped_role_version:{name}")
+        ],
+    )?;
+    Ok(())
+}
+
+pub(crate) fn role_token_key(id: &TokenId) -> String {
+    format!("scoped_role_token:{}", id.0)
+}
+
 fn kind_from_str(s: &str) -> Result<Kind> {
     serde_json::from_value(serde_json::Value::String(s.to_string()))
         .map_err(|_| Error::internal(format!("bad kind {s:?} in state.db")))
@@ -133,8 +175,7 @@ pub(crate) fn write_resource(
     // a pause) takes the next value of one cluster-wide counter as the row's `version`. It
     // never goes backwards and is never reused, even by a row deleted and created again, so
     // an `If-Match` read before any change, including a scale, is rejected after it.
-    let version = meta_get(c, "resource_version")?.saturating_add(1);
-    meta_set(c, "resource_version", version)?;
+    let version = next_resource_version(c)?;
     c.execute(
         "INSERT INTO resource (kind, app, name, spec, generation, version)
          VALUES (?1, ?2, ?3, ?4, ?5, ?6)
@@ -143,6 +184,14 @@ pub(crate) fn write_resource(
         params![kind.as_str(), app, name, text, i(generation), version],
     )?;
     Ok(())
+}
+
+pub(crate) fn next_resource_version(c: &Connection) -> Result<i64> {
+    let version = meta_get(c, "resource_version")?
+        .checked_add(1)
+        .ok_or_else(|| Error::internal("resource version exhausted"))?;
+    meta_set(c, "resource_version", version)?;
+    Ok(version)
 }
 
 /// G14: (instance, machine) of every `volume_home` row, one per instance.

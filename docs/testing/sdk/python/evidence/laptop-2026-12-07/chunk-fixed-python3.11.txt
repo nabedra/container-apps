@@ -1,0 +1,22 @@
+Processing /home/dev/nca-review-dec07/sdk/chunk-fixed/dist/nabedra_container_apps-1.0.0-py3-none-any.whl
+Installing collected packages: nabedra-container-apps
+Successfully installed nabedra-container-apps-1.0.0
+No broken requirements found.
+Python 3.11.18
+2026-12-07T09:21:34Z
+elapsed_s=2.48
+2026-12-07T09:21:37Z
+elapsed_s=2.33
+2026-12-07T09:21:39Z
+elapsed_s=1.54
+test_PYCOR_019_preserves_ten_thousand_log_lines (test_review_protocol.ProtocolReview.test_PYCOR_019_preserves_ten_thousand_log_lines) ... ok
+test_PYEDGE_001_disconnect_interrupts_logs_and_watch (test_review_protocol.ProtocolReview.test_PYEDGE_001_disconnect_interrupts_logs_and_watch) ... ok
+test_PYEDGE_012_unknown_events_round_trip_sync_async_list (test_review_protocol.ProtocolReview.test_PYEDGE_012_unknown_events_round_trip_sync_async_list) ... ok
+test_PYFT_006_partial_response_and_PYFT_008_follow_completion (test_review_protocol.ProtocolReview.test_PYFT_006_partial_response_and_PYFT_008_follow_completion) ... ok
+test_PYFT_010_trimmed_cursor (test_review_protocol.ProtocolReview.test_PYFT_010_trimmed_cursor) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 13.111s
+
+OK
+suite_exit=0

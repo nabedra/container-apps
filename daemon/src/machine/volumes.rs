@@ -83,10 +83,19 @@ pub fn host_path(
                         "hostpath volume {name}: path must be absolute without '..' or ':'"
                     )));
                 }
-                match volume.scope {
-                    VolumeScope::Pod => base.join(pod).join(&ordinal),
-                    _ => base.to_path_buf(),
+                if !base.is_dir() {
+                    return Err(Error::invalid(format!(
+                        "hostpath volume {name}: the operator's directory is unavailable"
+                    )));
                 }
+                if volume.scope == VolumeScope::Pod {
+                    let pod = base.join(pod);
+                    ensure_child_directory(&pod)?;
+                    let instance = pod.join(ordinal);
+                    ensure_child_directory(&instance)?;
+                    return Ok(instance);
+                }
+                return Ok(base.to_path_buf());
             }
             other => {
                 return Err(Error::invalid(format!(
@@ -97,6 +106,15 @@ pub fn host_path(
     };
     std::fs::create_dir_all(&path)?;
     Ok(path)
+}
+
+/// Create only the daemon-managed child. If an operator removes or unmounts the configured
+/// base between validation and creation, this call cannot recreate the base itself.
+fn ensure_child_directory(path: &Path) -> Result<()> {
+    match std::fs::create_dir(path) {
+        Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists && path.is_dir() => Ok(()),
+        result => Ok(result?),
+    }
 }
 
 /// Removes volume directories no allocation in the view references and that do not retain.
@@ -125,4 +143,43 @@ pub fn collect(cfg: &crate::NodeConfig, view: &View) -> crate::Result<()> {
         }
     }
     Ok(())
+}
+
+#[cfg(all(test, unix))]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn hostpath_requires_an_existing_operator_directory() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path().join("operator-volume");
+        let mut volume = Volume {
+            name: "fixture".into(),
+            kind: VolumeType::Persistent,
+            scope: VolumeScope::Pod,
+            driver: StorageDriver {
+                name: "hostpath".into(),
+                config: [("path".into(), root.to_str().unwrap().into())].into(),
+            },
+            ..Volume::default()
+        };
+        let cfg = crate::NodeConfig::default();
+        let instance = InstanceId::new("app", "pod", 0);
+        assert!(
+            host_path(&cfg, "app", &volume, &instance).is_err(),
+            "missing hostpath was silently created"
+        );
+        assert!(!root.exists());
+
+        std::fs::write(&root, []).unwrap();
+        assert!(host_path(&cfg, "app", &volume, &instance).is_err());
+        std::fs::remove_file(&root).unwrap();
+        std::fs::create_dir(&root).unwrap();
+        let child = root.join("pod").join("0");
+        assert_eq!(host_path(&cfg, "app", &volume, &instance).unwrap(), child);
+        assert_eq!(host_path(&cfg, "app", &volume, &instance).unwrap(), child);
+        assert!(child.is_dir());
+        volume.scope = VolumeScope::App;
+        assert_eq!(host_path(&cfg, "app", &volume, &instance).unwrap(), root);
+    }
 }

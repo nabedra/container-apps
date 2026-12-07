@@ -1,0 +1,109 @@
+Base 9b4cbb4 + staged dirty review snapshot
+Staged daemon source SHA-256 47dd9ad7170a38d5c89531eb7149b9365da9b23b72a9205149be000e37641148
+6.18.58.1-microsoft-standard-WSL2
+c43f2c05f4666c861a8c46b644b9e3078ae46e1bb694e5e37f5c6a8c2d3826be  /home/dev/.cache/nabedra-pr1-target/debug/deps/t2_membership_faults-ea14c5140bcf2754
+cpus=8,10,12,14
+rustc 1.94.1 (e408947bf 2026-03-25)
+Command: timeout -k 15 1800 taskset -c 8,10,12,14 TEST_BINARY --ignored --exact swim_review::sca004_member_pull --nocapture --test-threads=1
+
+start=2026-12-07T08:46:57Z cap_s=1800 test=swim_review::sca004_member_pull
+
+running 1 test
+test swim_review::sca004_member_pull ... SCA-004 n=200 seed=1301 loss=0.00 repeated_pull=false requests=20 max_per_period=3 largest_page=14 complete_period=None missing=40 after_no_news=0 wall_ms=68
+SCA-004 n=200 seed=1302 loss=0.00 repeated_pull=false requests=19 max_per_period=3 largest_page=14 complete_period=None missing=45 after_no_news=0 wall_ms=62
+SCA-004 n=200 seed=1303 loss=0.00 repeated_pull=false requests=19 max_per_period=3 largest_page=14 complete_period=None missing=42 after_no_news=0 wall_ms=63
+SCA-004 n=200 seed=1304 loss=0.00 repeated_pull=false requests=19 max_per_period=3 largest_page=14 complete_period=None missing=50 after_no_news=0 wall_ms=58
+SCA-004 n=200 seed=1305 loss=0.00 repeated_pull=false requests=19 max_per_period=3 largest_page=14 complete_period=None missing=49 after_no_news=0 wall_ms=63
+SCA-004 n=200 seed=1306 loss=0.00 repeated_pull=false requests=20 max_per_period=3 largest_page=14 complete_period=None missing=44 after_no_news=0 wall_ms=63
+SCA-004 n=200 seed=1307 loss=0.00 repeated_pull=false requests=21 max_per_period=3 largest_page=14 complete_period=None missing=29 after_no_news=0 wall_ms=60
+SCA-004 n=200 seed=1308 loss=0.00 repeated_pull=false requests=18 max_per_period=3 largest_page=14 complete_period=None missing=58 after_no_news=0 wall_ms=62
+SCA-004 n=200 seed=1309 loss=0.00 repeated_pull=false requests=18 max_per_period=3 largest_page=14 complete_period=None missing=63 after_no_news=0 wall_ms=55
+SCA-004 n=200 seed=1310 loss=0.00 repeated_pull=false requests=18 max_per_period=3 largest_page=14 complete_period=None missing=58 after_no_news=0 wall_ms=57
+SCA-004 n=200 seed=1311 loss=0.00 repeated_pull=false requests=20 max_per_period=3 largest_page=14 complete_period=None missing=33 after_no_news=0 wall_ms=65
+SCA-004 n=200 seed=1312 loss=0.00 repeated_pull=false requests=18 max_per_period=3 largest_page=14 complete_period=None missing=55 after_no_news=0 wall_ms=64
+SCA-004 n=200 seed=1313 loss=0.00 repeated_pull=false requests=19 max_per_period=3 largest_page=14 complete_period=None missing=52 after_no_news=0 wall_ms=54
+SCA-004 n=200 seed=1314 loss=0.00 repeated_pull=false requests=18 max_per_period=3 largest_page=14 complete_period=None missing=65 after_no_news=0 wall_ms=62
+SCA-004 n=200 seed=1315 loss=0.00 repeated_pull=false requests=20 max_per_period=3 largest_page=14 complete_period=None missing=35 after_no_news=0 wall_ms=60
+SCA-004 n=200 seed=1316 loss=0.00 repeated_pull=false requests=19 max_per_period=3 largest_page=14 complete_period=None missing=51 after_no_news=0 wall_ms=66
+SCA-004 n=200 seed=1317 loss=0.00 repeated_pull=false requests=18 max_per_period=3 largest_page=14 complete_period=None missing=58 after_no_news=0 wall_ms=78
+SCA-004 n=200 seed=1318 loss=0.00 repeated_pull=false requests=19 max_per_period=3 largest_page=14 complete_period=None missing=43 after_no_news=0 wall_ms=59
+SCA-004 n=200 seed=1319 loss=0.00 repeated_pull=false requests=20 max_per_period=3 largest_page=14 complete_period=None missing=32 after_no_news=0 wall_ms=54
+SCA-004 n=200 seed=1320 loss=0.00 repeated_pull=false requests=20 max_per_period=3 largest_page=14 complete_period=None missing=41 after_no_news=0 wall_ms=53
+SCA-004 n=200 seed=1301 loss=0.20 repeated_pull=false requests=16 max_per_period=3 largest_page=14 complete_period=None missing=92 after_no_news=0 wall_ms=53
+SCA-004 n=200 seed=1302 loss=0.20 repeated_pull=false requests=18 max_per_period=3 largest_page=14 complete_period=None missing=62 after_no_news=0 wall_ms=70
+SCA-004 n=200 seed=1303 loss=0.20 repeated_pull=false requests=16 max_per_period=2 largest_page=14 complete_period=None missing=87 after_no_news=0 wall_ms=65
+SCA-004 n=200 seed=1304 loss=0.20 repeated_pull=false requests=15 max_per_period=2 largest_page=14 complete_period=None missing=94 after_no_news=0 wall_ms=69
+SCA-004 n=200 seed=1305 loss=0.20 repeated_pull=false requests=16 max_per_period=3 largest_page=14 complete_period=None missing=88 after_no_news=0 wall_ms=81
+SCA-004 n=200 seed=1306 loss=0.20 repeated_pull=false requests=16 max_per_period=2 largest_page=14 complete_period=None missing=85 after_no_news=0 wall_ms=63
+SCA-004 n=200 seed=1307 loss=0.20 repeated_pull=false requests=17 max_per_period=2 largest_page=14 complete_period=None missing=71 after_no_news=0 wall_ms=56
+SCA-004 n=200 seed=1308 loss=0.20 repeated_pull=false requests=13 max_per_period=3 largest_page=14 complete_period=None missing=122 after_no_news=0 wall_ms=57
+SCA-004 n=200 seed=1309 loss=0.20 repeated_pull=false requests=15 max_per_period=2 largest_page=14 complete_period=None missing=98 after_no_news=0 wall_ms=52
+SCA-004 n=200 seed=1310 loss=0.20 repeated_pull=false requests=15 max_per_period=2 largest_page=14 complete_period=None missing=95 after_no_news=0 wall_ms=56
+SCA-004 n=200 seed=1311 loss=0.20 repeated_pull=false requests=17 max_per_period=3 largest_page=14 complete_period=None missing=79 after_no_news=0 wall_ms=49
+SCA-004 n=200 seed=1312 loss=0.20 repeated_pull=false requests=18 max_per_period=3 largest_page=14 complete_period=None missing=60 after_no_news=0 wall_ms=54
+SCA-004 n=200 seed=1313 loss=0.20 repeated_pull=false requests=16 max_per_period=3 largest_page=14 complete_period=None missing=74 after_no_news=0 wall_ms=47
+SCA-004 n=200 seed=1314 loss=0.20 repeated_pull=false requests=16 max_per_period=3 largest_page=14 complete_period=None missing=81 after_no_news=0 wall_ms=46
+SCA-004 n=200 seed=1315 loss=0.20 repeated_pull=false requests=15 max_per_period=3 largest_page=14 complete_period=None missing=102 after_no_news=0 wall_ms=62
+SCA-004 n=200 seed=1316 loss=0.20 repeated_pull=false requests=13 max_per_period=2 largest_page=14 complete_period=None missing=109 after_no_news=0 wall_ms=56
+SCA-004 n=200 seed=1317 loss=0.20 repeated_pull=false requests=18 max_per_period=3 largest_page=14 complete_period=None missing=64 after_no_news=0 wall_ms=54
+SCA-004 n=200 seed=1318 loss=0.20 repeated_pull=false requests=17 max_per_period=2 largest_page=14 complete_period=None missing=66 after_no_news=0 wall_ms=60
+SCA-004 n=200 seed=1319 loss=0.20 repeated_pull=false requests=20 max_per_period=4 largest_page=14 complete_period=None missing=39 after_no_news=0 wall_ms=51
+SCA-004 n=200 seed=1320 loss=0.20 repeated_pull=false requests=17 max_per_period=4 largest_page=14 complete_period=None missing=78 after_no_news=0 wall_ms=63
+SCA-004 n=2000 seed=1301 loss=0.00 repeated_pull=false requests=54 max_per_period=3 largest_page=14 complete_period=None missing=1464 after_no_news=0 wall_ms=4748
+SCA-004 n=2000 seed=1302 loss=0.00 repeated_pull=false requests=50 max_per_period=3 largest_page=14 complete_period=None missing=1502 after_no_news=0 wall_ms=4164
+SCA-004 n=2000 seed=1303 loss=0.00 repeated_pull=false requests=52 max_per_period=3 largest_page=14 complete_period=None missing=1516 after_no_news=0 wall_ms=3882
+SCA-004 n=2000 seed=1304 loss=0.00 repeated_pull=false requests=53 max_per_period=3 largest_page=14 complete_period=None missing=1509 after_no_news=0 wall_ms=3876
+SCA-004 n=2000 seed=1305 loss=0.00 repeated_pull=false requests=54 max_per_period=3 largest_page=14 complete_period=None missing=1471 after_no_news=0 wall_ms=3812
+SCA-004 n=2000 seed=1306 loss=0.00 repeated_pull=false requests=50 max_per_period=3 largest_page=14 complete_period=None missing=1513 after_no_news=0 wall_ms=3773
+SCA-004 n=2000 seed=1307 loss=0.00 repeated_pull=false requests=50 max_per_period=3 largest_page=14 complete_period=None missing=1523 after_no_news=0 wall_ms=3670
+SCA-004 n=2000 seed=1308 loss=0.00 repeated_pull=false requests=51 max_per_period=3 largest_page=14 complete_period=None missing=1505 after_no_news=0 wall_ms=3695
+SCA-004 n=2000 seed=1309 loss=0.00 repeated_pull=false requests=51 max_per_period=3 largest_page=14 complete_period=None missing=1482 after_no_news=0 wall_ms=3681
+SCA-004 n=2000 seed=1310 loss=0.00 repeated_pull=false requests=51 max_per_period=3 largest_page=14 complete_period=None missing=1520 after_no_news=0 wall_ms=3644
+SCA-004 n=2000 seed=1311 loss=0.00 repeated_pull=false requests=50 max_per_period=3 largest_page=14 complete_period=None missing=1536 after_no_news=0 wall_ms=3581
+SCA-004 n=2000 seed=1312 loss=0.00 repeated_pull=false requests=53 max_per_period=3 largest_page=14 complete_period=None missing=1477 after_no_news=0 wall_ms=3937
+SCA-004 n=2000 seed=1313 loss=0.00 repeated_pull=false requests=51 max_per_period=3 largest_page=14 complete_period=None missing=1494 after_no_news=0 wall_ms=3997
+SCA-004 n=2000 seed=1314 loss=0.00 repeated_pull=false requests=51 max_per_period=3 largest_page=14 complete_period=None missing=1500 after_no_news=0 wall_ms=3670
+SCA-004 n=2000 seed=1315 loss=0.00 repeated_pull=false requests=52 max_per_period=3 largest_page=14 complete_period=None missing=1482 after_no_news=0 wall_ms=6163
+SCA-004 n=2000 seed=1316 loss=0.00 repeated_pull=false requests=54 max_per_period=3 largest_page=14 complete_period=None missing=1486 after_no_news=0 wall_ms=5027
+SCA-004 n=2000 seed=1317 loss=0.00 repeated_pull=false requests=51 max_per_period=3 largest_page=14 complete_period=None missing=1520 after_no_news=0 wall_ms=4455
+SCA-004 n=2000 seed=1318 loss=0.00 repeated_pull=false requests=51 max_per_period=3 largest_page=14 complete_period=None missing=1497 after_no_news=0 wall_ms=4103
+SCA-004 n=2000 seed=1319 loss=0.00 repeated_pull=false requests=50 max_per_period=3 largest_page=14 complete_period=None missing=1503 after_no_news=0 wall_ms=3822
+SCA-004 n=2000 seed=1320 loss=0.00 repeated_pull=false requests=52 max_per_period=3 largest_page=14 complete_period=None missing=1489 after_no_news=0 wall_ms=3737
+SCA-004 n=2000 seed=1301 loss=0.20 repeated_pull=false requests=40 max_per_period=3 largest_page=14 complete_period=None missing=1648 after_no_news=0 wall_ms=5660
+SCA-004 n=2000 seed=1302 loss=0.20 repeated_pull=false requests=46 max_per_period=3 largest_page=14 complete_period=None missing=1568 after_no_news=0 wall_ms=5373
+SCA-004 n=2000 seed=1303 loss=0.20 repeated_pull=false requests=42 max_per_period=3 largest_page=14 complete_period=None missing=1647 after_no_news=0 wall_ms=4727
+SCA-004 n=2000 seed=1304 loss=0.20 repeated_pull=false requests=38 max_per_period=3 largest_page=14 complete_period=None missing=1710 after_no_news=0 wall_ms=4720
+SCA-004 n=2000 seed=1305 loss=0.20 repeated_pull=false requests=49 max_per_period=3 largest_page=14 complete_period=None missing=1536 after_no_news=0 wall_ms=5127
+SCA-004 n=2000 seed=1306 loss=0.20 repeated_pull=false requests=47 max_per_period=3 largest_page=14 complete_period=None missing=1579 after_no_news=0 wall_ms=4929
+SCA-004 n=2000 seed=1307 loss=0.20 repeated_pull=false requests=45 max_per_period=3 largest_page=14 complete_period=None missing=1594 after_no_news=0 wall_ms=4855
+SCA-004 n=2000 seed=1308 loss=0.20 repeated_pull=false requests=36 max_per_period=3 largest_page=14 complete_period=None missing=1721 after_no_news=0 wall_ms=4813
+SCA-004 n=2000 seed=1309 loss=0.20 repeated_pull=false requests=46 max_per_period=3 largest_page=14 complete_period=None missing=1581 after_no_news=0 wall_ms=4845
+SCA-004 n=2000 seed=1310 loss=0.20 repeated_pull=false requests=46 max_per_period=3 largest_page=14 complete_period=None missing=1574 after_no_news=0 wall_ms=5048
+SCA-004 n=2000 seed=1311 loss=0.20 repeated_pull=false requests=46 max_per_period=4 largest_page=14 complete_period=None missing=1564 after_no_news=0 wall_ms=5245
+SCA-004 n=2000 seed=1312 loss=0.20 repeated_pull=false requests=43 max_per_period=3 largest_page=14 complete_period=None missing=1624 after_no_news=0 wall_ms=5043
+SCA-004 n=2000 seed=1313 loss=0.20 repeated_pull=false requests=49 max_per_period=3 largest_page=14 complete_period=None missing=1551 after_no_news=0 wall_ms=4943
+SCA-004 n=2000 seed=1314 loss=0.20 repeated_pull=false requests=46 max_per_period=3 largest_page=14 complete_period=None missing=1594 after_no_news=0 wall_ms=5155
+SCA-004 n=2000 seed=1315 loss=0.20 repeated_pull=false requests=45 max_per_period=3 largest_page=14 complete_period=None missing=1596 after_no_news=0 wall_ms=4975
+SCA-004 n=2000 seed=1316 loss=0.20 repeated_pull=false requests=48 max_per_period=4 largest_page=14 complete_period=None missing=1550 after_no_news=0 wall_ms=5202
+SCA-004 n=2000 seed=1317 loss=0.20 repeated_pull=false requests=43 max_per_period=3 largest_page=14 complete_period=None missing=1640 after_no_news=0 wall_ms=4707
+SCA-004 n=2000 seed=1318 loss=0.20 repeated_pull=false requests=39 max_per_period=3 largest_page=14 complete_period=None missing=1644 after_no_news=0 wall_ms=5216
+SCA-004 n=2000 seed=1319 loss=0.20 repeated_pull=false requests=42 max_per_period=3 largest_page=14 complete_period=None missing=1665 after_no_news=0 wall_ms=4755
+SCA-004 n=2000 seed=1320 loss=0.20 repeated_pull=false requests=46 max_per_period=3 largest_page=14 complete_period=None missing=1601 after_no_news=0 wall_ms=4899
+SCA-004 n=2000 seed=1301 loss=0.00 repeated_pull=true requests=51 max_per_period=4 largest_page=14 complete_period=None missing=1794 after_no_news=47 wall_ms=3324
+
+thread 'swim_review::sca004_member_pull' (204219) panicked at tests/support/swim_review.rs:771:5:
+SCA-004 failures: ["n=200, loss=0, seed=1301", "n=200, loss=0, seed=1302", "n=200, loss=0, seed=1303", "n=200, loss=0, seed=1304", "n=200, loss=0, seed=1305", "n=200, loss=0, seed=1306", "n=200, loss=0, seed=1307", "n=200, loss=0, seed=1308", "n=200, loss=0, seed=1309", "n=200, loss=0, seed=1310", "n=200, loss=0, seed=1311", "n=200, loss=0, seed=1312", "n=200, loss=0, seed=1313", "n=200, loss=0, seed=1314", "n=200, loss=0, seed=1315", "n=200, loss=0, seed=1316", "n=200, loss=0, seed=1317", "n=200, loss=0, seed=1318", "n=200, loss=0, seed=1319", "n=200, loss=0, seed=1320", "n=200, loss=0.2, seed=1301", "n=200, loss=0.2, seed=1302", "n=200, loss=0.2, seed=1303", "n=200, loss=0.2, seed=1304", "n=200, loss=0.2, seed=1305", "n=200, loss=0.2, seed=1306", "n=200, loss=0.2, seed=1307", "n=200, loss=0.2, seed=1308", "n=200, loss=0.2, seed=1309", "n=200, loss=0.2, seed=1310", "n=200, loss=0.2, seed=1311", "n=200, loss=0.2, seed=1312", "n=200, loss=0.2, seed=1313", "n=200, loss=0.2, seed=1314", "n=200, loss=0.2, seed=1315", "n=200, loss=0.2, seed=1316", "n=200, loss=0.2, seed=1317", "n=200, loss=0.2, seed=1318", "n=200, loss=0.2, seed=1319", "n=200, loss=0.2, seed=1320", "n=2000, loss=0, seed=1301", "n=2000, loss=0, seed=1302", "n=2000, loss=0, seed=1303", "n=2000, loss=0, seed=1304", "n=2000, loss=0, seed=1305", "n=2000, loss=0, seed=1306", "n=2000, loss=0, seed=1307", "n=2000, loss=0, seed=1308", "n=2000, loss=0, seed=1309", "n=2000, loss=0, seed=1310", "n=2000, loss=0, seed=1311", "n=2000, loss=0, seed=1312", "n=2000, loss=0, seed=1313", "n=2000, loss=0, seed=1314", "n=2000, loss=0, seed=1315", "n=2000, loss=0, seed=1316", "n=2000, loss=0, seed=1317", "n=2000, loss=0, seed=1318", "n=2000, loss=0, seed=1319", "n=2000, loss=0, seed=1320", "n=2000, loss=0.2, seed=1301", "n=2000, loss=0.2, seed=1302", "n=2000, loss=0.2, seed=1303", "n=2000, loss=0.2, seed=1304", "n=2000, loss=0.2, seed=1305", "n=2000, loss=0.2, seed=1306", "n=2000, loss=0.2, seed=1307", "n=2000, loss=0.2, seed=1308", "n=2000, loss=0.2, seed=1309", "n=2000, loss=0.2, seed=1310", "n=2000, loss=0.2, seed=1311", "n=2000, loss=0.2, seed=1312", "n=2000, loss=0.2, seed=1313", "n=2000, loss=0.2, seed=1314", "n=2000, loss=0.2, seed=1315", "n=2000, loss=0.2, seed=1316", "n=2000, loss=0.2, seed=1317", "n=2000, loss=0.2, seed=1318", "n=2000, loss=0.2, seed=1319", "n=2000, loss=0.2, seed=1320"]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+FAILED
+
+failures:
+
+failures:
+    swim_review::sca004_member_pull
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 5 filtered out; finished in 191.65s
+
+real 191.66
+user 189.37
+sys 1.74
+end=2026-12-07T08:50:09Z exit=101

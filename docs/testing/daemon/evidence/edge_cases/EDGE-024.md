@@ -2,7 +2,7 @@
 
 # EDGE-024 Unsatisfiable volume resize refused
 
-**Full rubric status** UNVERIFIED
+**Status in the original design snapshot** UNVERIFIED
 
 Unsatisfied resize must preserve backing data, allocation and requested size. Related checks: CON-015, COR-033.
 
@@ -10,3 +10,12 @@ Unsatisfied resize must preserve backing data, allocation and requested size. Re
 [Read the design review](../../DESIGN-REVIEW.md)
 
 <!-- End generated inventory. -->
+
+## Code and performance review
+
+- Verdict: FAIL
+- Source: [`child_action` in admin.rs](../../../../../daemon/src/api/admin.rs#L1788), [`resources_quantity` in alloc.rs](../../../../../daemon/src/state/alloc.rs#L13), [`host_path` in volumes.rs](../../../../../daemon/src/machine/volumes.rs#L40).
+- Verification: Resize updates the spec and relies on local mounts and reservations for data. There is no live disk/contents comparison in the current core fixtures.
+- Performance: The current disk capacity and occupied data thresholds have not been measured.
+- Verification (2026-12-07 final core follow-up): With the fixture volume mounted by a Ready pod, the API admitted a 900 TiB resize and returned a new revision, beyond the laptop fixture disk. Measured scope 24.258 s. Measured free-space boundary, smaller-than-data refusal, marker and container identity after refusal, both scopes and a valid resize. [Saved local witness](../laptop-followup/core-salvaged-EDGE-024-attempt-1.ndjson)
+- Outstanding: Try both invalid target sizes and the valid one at both scopes while running and scaled to zero. Verify persisted size, SHA and container identity.

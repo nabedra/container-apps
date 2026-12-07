@@ -1,0 +1,32 @@
+start=2026-12-07T08:40:52Z cap_s=720 test=job_attempt_timeout_zero_retry_unlimited_and_cancel
+dc62ac42b4f065946a89f4eeee1a7cb87ca66993a1f8877d75fc4d7aa736abc3  /home/dev/.cache/nabedra-pr1-target/debug/deps/review_job_clock-9b78eaf55a5e71a2
+
+running 1 test
+test job_attempt_timeout_zero_retry_unlimited_and_cancel ... JOB clock seed=0 six failed once, unlimited exit and cancel settled
+JOB clock seed=1 six failed once, unlimited exit and cancel settled
+JOB clock seed=2 six failed once, unlimited exit and cancel settled
+JOB clock seed=3 six failed once, unlimited exit and cancel settled
+JOB clock seed=4 six failed once, unlimited exit and cancel settled
+JOB clock seed=5 six failed once, unlimited exit and cancel settled
+JOB clock seed=6 six failed once, unlimited exit and cancel settled
+JOB clock seed=7 six failed once, unlimited exit and cancel settled
+JOB clock seed=8 six failed once, unlimited exit and cancel settled
+JOB clock seed=9 six failed once, unlimited exit and cancel settled
+JOB clock seed=10 six failed once, unlimited exit and cancel settled
+JOB clock seed=11 six failed once, unlimited exit and cancel settled
+JOB clock seed=12 six failed once, unlimited exit and cancel settled
+JOB clock seed=13 six failed once, unlimited exit and cancel settled
+JOB clock seed=14 six failed once, unlimited exit and cancel settled
+JOB clock seed=15 six failed once, unlimited exit and cancel settled
+JOB clock seed=16 six failed once, unlimited exit and cancel settled
+JOB clock seed=17 six failed once, unlimited exit and cancel settled
+JOB clock seed=18 six failed once, unlimited exit and cancel settled
+JOB clock seed=19 six failed once, unlimited exit and cancel settled
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 185.99s
+
+real 186.05
+user 28.35
+sys 10.76
+end=2026-12-07T08:43:58Z exit=0

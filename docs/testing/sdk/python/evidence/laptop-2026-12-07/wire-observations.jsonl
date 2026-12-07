@@ -1,0 +1,370 @@
+{"record": "PYCMP-001", "versions": ["1.0.0", "1.0.0", "1.0.0"], "routes": ["/v1/status", "/v1/machines?limit=100"]}
+{"record": "PYCMP-001", "versions": ["1.0.0", "1.0.7", "1.4.0"], "routes": ["/v1/status", "/v1/machines?limit=100"]}
+{"record": "PYCMP-001", "versions": ["1.0.0", "0.9.0", "1.0.0"], "routes": ["/v1/status", "/v1/machines?limit=100"]}
+{"record": "PYCMP-001", "versions": ["1.0.0", "1.0.0", "2.0.0"], "routes": ["/v1/status", "/v1/machines?limit=100"]}
+{"record": "PYCMP-001", "versions": ["2.0.0", "2.0.0", "2.0.0"], "routes": ["/v1/status", "/v1/machines?limit=100"]}
+{"record": "PYCMP-001", "versions": ["1.0.0", "3.1.0", "3.1.0"], "routes": ["/v1/status", "/v1/machines?limit=100"]}
+{"record": "PYCOR-004", "threads": 16, "entries_per_thread": 250, "requests": 3}
+{"record": "PYCOR-005", "lifecycle": "argv equivalent", "drain_timeout": "250ms", "round_trips": 2}
+{"record": "PYCOR-007", "class_name": "StorageDriver", "dataclass": true, "deepcopy": true, "pickle": true}
+{"record": "PYCOR-008", "cpu": 0, "cpu_type": "int", "path": "/v1/blueprint"}
+{"record": "PYCOR-008", "cpu": 1, "cpu_type": "int", "path": "/v1/blueprint"}
+{"record": "PYCOR-008", "cpu": 2, "cpu_type": "int", "path": "/v1/blueprint"}
+{"record": "PYCOR-008", "cpu": 0.25, "cpu_type": "float", "path": "/v1/blueprint"}
+{"record": "PYCOR-008", "cpu": 2.5, "cpu_type": "float", "path": "/v1/blueprint"}
+{"record": "PYCOR-009", "method": "POST", "path": "/v1/blueprint/plan"}
+{"record": "PYCOR-010", "method": "PUT", "path": "/v1/blueprint", "revision": 19}
+{"record": "PYCOR-012", "reference_check": "Cluster.connect", "expected": ["endpoints", "credentials"], "observed": ["endpoints", "credentials"], "optional": ["timeout"]}
+{"record": "PYCOR-012", "reference_check": "Cluster.wait_for", "expected": ["endpoints", "credentials", "timeout"], "observed": ["endpoints", "credentials", "timeout"], "optional": []}
+{"record": "PYCOR-012", "reference_check": "Cluster.load_profile", "expected": ["name"], "observed": ["name"], "optional": []}
+{"record": "PYCOR-012", "reference_check": "Cluster.status", "expected": [], "observed": [], "optional": []}
+{"record": "PYCOR-012", "reference_check": "Cluster.resources", "expected": [], "observed": [], "optional": []}
+{"record": "PYCOR-012", "reference_check": "Cluster.metrics", "expected": [], "observed": [], "optional": []}
+{"record": "PYCOR-012", "reference_check": "Cluster.plan", "expected": ["blueprint"], "observed": ["blueprint"], "optional": []}
+{"record": "PYCOR-012", "reference_check": "Cluster.apply", "expected": ["blueprint", "expected_revision", "prune"], "observed": ["blueprint", "expected_revision", "prune"], "optional": []}
+{"record": "PYCOR-012", "reference_check": "Cluster.watch", "expected": ["events", "cursor"], "observed": ["events", "cursor"], "optional": []}
+{"record": "PYCOR-012", "reference_check": "Cluster.wait_ready", "expected": ["timeout"], "observed": ["timeout"], "optional": []}
+{"record": "PYCOR-012", "reference_check": "Cluster.save_profile", "expected": ["name"], "observed": ["name"], "optional": []}
+{"record": "PYCOR-012", "reference_check": "Cluster.disconnect", "expected": [], "observed": [], "optional": []}
+{"record": "PYCOR-012", "reference_check": "cluster.blueprint.get", "expected": [], "observed": [], "optional": []}
+{"record": "PYCOR-012", "reference_check": "cluster.blueprint.history", "expected": [], "observed": [], "optional": []}
+{"record": "PYCOR-012", "reference_check": "cluster.blueprint.diff", "expected": ["revision"], "observed": ["revision"], "optional": []}
+{"record": "PYCOR-012", "reference_check": "cluster.blueprint.rollback", "expected": ["revision", "expected_revision"], "observed": ["revision", "expected_revision"], "optional": []}
+{"record": "PYCOR-012", "reference_check": "cluster.cells.create", "expected": ["spec"], "observed": ["spec"], "optional": []}
+{"record": "PYCOR-012", "reference_check": "cluster.cells.list", "expected": [], "observed": [], "optional": ["filters"]}
+{"record": "PYCOR-012", "reference_check": "cluster.cells.get", "expected": ["name"], "observed": ["name"], "optional": []}
+{"record": "PYCOR-012", "reference_check": "cluster.cells.update", "expected": ["name", "spec"], "observed": ["name", "spec"], "optional": []}
+{"record": "PYCOR-012", "reference_check": "cluster.cells.delete", "expected": ["name"], "observed": ["name"], "optional": []}
+{"record": "PYCOR-012", "reference_check": "cluster.machines.list", "expected": ["cell", "labels", "status"], "observed": ["cell", "labels", "status"], "optional": []}
+{"record": "PYCOR-012", "reference_check": "cluster.machines.get", "expected": ["id"], "observed": ["id"], "optional": []}
+{"record": "PYCOR-012", "reference_check": "cluster.machines.invite", "expected": ["cell", "expires_in", "max_uses"], "observed": ["cell", "expires_in", "max_uses"], "optional": []}
+{"record": "PYCOR-012", "reference_check": "cluster.machines.wait_for", "expected": ["count", "status", "timeout"], "observed": ["count", "status", "timeout"], "optional": []}
+{"record": "PYCOR-012", "reference_check": "cluster.apps.create", "expected": ["spec"], "observed": ["spec"], "optional": []}
+{"record": "PYCOR-012", "reference_check": "cluster.apps.list", "expected": [], "observed": [], "optional": ["filters"]}
+{"record": "PYCOR-012", "reference_check": "cluster.apps.get", "expected": ["name"], "observed": ["name"], "optional": []}
+{"record": "PYCOR-012", "reference_check": "cluster.apps.update", "expected": ["name", "spec"], "observed": ["name", "spec"], "optional": []}
+{"record": "PYCOR-012", "reference_check": "cluster.apps.delete", "expected": ["name"], "observed": ["name"], "optional": []}
+{"record": "PYCOR-012", "reference_check": "cluster.pods.list", "expected": [], "observed": [], "optional": []}
+{"record": "PYCOR-012", "reference_check": "cluster.registries.create", "expected": ["spec"], "observed": ["spec"], "optional": []}
+{"record": "PYCOR-012", "reference_check": "cluster.registries.list", "expected": [], "observed": [], "optional": ["filters"]}
+{"record": "PYCOR-012", "reference_check": "cluster.registries.get", "expected": ["name"], "observed": ["name"], "optional": []}
+{"record": "PYCOR-012", "reference_check": "cluster.registries.update", "expected": ["name", "spec"], "observed": ["name", "spec"], "optional": []}
+{"record": "PYCOR-012", "reference_check": "cluster.registries.delete", "expected": ["name"], "observed": ["name"], "optional": []}
+{"record": "PYCOR-012", "reference_check": "cluster.registries.test", "expected": ["name"], "observed": ["name"], "optional": []}
+{"record": "PYCOR-012", "reference_check": "cluster.images.resolve", "expected": ["image"], "observed": ["image"], "optional": []}
+{"record": "PYCOR-012", "reference_check": "cluster.connections.create", "expected": ["spec"], "observed": ["spec"], "optional": []}
+{"record": "PYCOR-012", "reference_check": "cluster.connections.list", "expected": [], "observed": [], "optional": ["filters"]}
+{"record": "PYCOR-012", "reference_check": "cluster.connections.delete", "expected": ["id"], "observed": ["id"], "optional": ["name"]}
+{"record": "PYCOR-012", "reference_check": "cluster.routes.list", "expected": [], "observed": [], "optional": []}
+{"record": "PYCOR-012", "reference_check": "cluster.volumes.list", "expected": [], "observed": [], "optional": []}
+{"record": "PYCOR-012", "reference_check": "cluster.jobs.list", "expected": [], "observed": [], "optional": []}
+{"record": "PYCOR-012", "reference_check": "cluster.crons.list", "expected": [], "observed": [], "optional": []}
+{"record": "PYCOR-012", "reference_check": "cluster.events.list", "expected": ["types", "cursor"], "observed": ["types", "cursor"], "optional": []}
+{"record": "PYCOR-012", "reference_check": "cluster.webhooks.create", "expected": ["spec"], "observed": ["spec"], "optional": []}
+{"record": "PYCOR-012", "reference_check": "cluster.webhooks.list", "expected": [], "observed": [], "optional": ["filters"]}
+{"record": "PYCOR-012", "reference_check": "cluster.webhooks.get", "expected": ["name"], "observed": ["name"], "optional": []}
+{"record": "PYCOR-012", "reference_check": "cluster.webhooks.update", "expected": ["name", "spec"], "observed": ["name", "spec"], "optional": []}
+{"record": "PYCOR-012", "reference_check": "cluster.webhooks.delete", "expected": ["name"], "observed": ["name"], "optional": []}
+{"record": "PYCOR-012", "reference_check": "cluster.webhooks.test", "expected": ["name"], "observed": ["name"], "optional": []}
+{"record": "PYCOR-012", "reference_check": "cluster.webhooks.deliveries", "expected": ["name"], "observed": ["name"], "optional": []}
+{"record": "PYCOR-012", "reference_check": "cluster.autoscaling.create", "expected": ["spec"], "observed": ["spec"], "optional": []}
+{"record": "PYCOR-012", "reference_check": "cluster.autoscaling.list", "expected": [], "observed": [], "optional": ["filters"]}
+{"record": "PYCOR-012", "reference_check": "cluster.autoscaling.get", "expected": ["name"], "observed": ["name"], "optional": []}
+{"record": "PYCOR-012", "reference_check": "cluster.autoscaling.update", "expected": ["name", "spec"], "observed": ["name", "spec"], "optional": []}
+{"record": "PYCOR-012", "reference_check": "cluster.autoscaling.delete", "expected": ["name"], "observed": ["name"], "optional": []}
+{"record": "PYCOR-012", "reference_check": "cluster.autoscaling.pause", "expected": ["name"], "observed": ["name"], "optional": []}
+{"record": "PYCOR-012", "reference_check": "cluster.autoscaling.resume", "expected": ["name"], "observed": ["name"], "optional": []}
+{"record": "PYCOR-012", "reference_check": "cluster.autoscaling.requests.list", "expected": [], "observed": [], "optional": []}
+{"record": "PYCOR-012", "reference_check": "cluster.autoscaling.requests.get", "expected": ["id"], "observed": ["id"], "optional": []}
+{"record": "PYCOR-012", "reference_check": "cluster.autoscaling.requests.acknowledge", "expected": ["id"], "observed": ["id"], "optional": []}
+{"record": "PYCOR-012", "reference_check": "cluster.autoscaling.requests.fail", "expected": ["id", "reason"], "observed": ["id", "reason"], "optional": []}
+{"record": "PYCOR-012", "reference_check": "cluster.secrets.set", "expected": ["name", "value"], "observed": ["name", "value"], "optional": []}
+{"record": "PYCOR-012", "reference_check": "cluster.secrets.list", "expected": [], "observed": [], "optional": []}
+{"record": "PYCOR-012", "reference_check": "cluster.secrets.rotate", "expected": ["name", "value"], "observed": ["name", "value"], "optional": []}
+{"record": "PYCOR-012", "reference_check": "cluster.secrets.delete", "expected": ["name"], "observed": ["name"], "optional": []}
+{"record": "PYCOR-012", "reference_check": "cluster.tokens.create", "expected": ["scope", "expires_in", "max_uses"], "observed": ["scope", "expires_in", "max_uses"], "optional": ["cell"]}
+{"record": "PYCOR-012", "reference_check": "cluster.tokens.list", "expected": [], "observed": [], "optional": []}
+{"record": "PYCOR-012", "reference_check": "cluster.tokens.revoke", "expected": ["id"], "observed": ["id"], "optional": []}
+{"record": "PYCOR-012", "reference_check": "cluster.roles.create", "expected": ["spec"], "observed": ["spec"], "optional": []}
+{"record": "PYCOR-012", "reference_check": "cluster.roles.list", "expected": [], "observed": [], "optional": ["filters"]}
+{"record": "PYCOR-012", "reference_check": "cluster.roles.get", "expected": ["name"], "observed": ["name"], "optional": []}
+{"record": "PYCOR-012", "reference_check": "cluster.roles.update", "expected": ["name", "spec"], "observed": ["name", "spec"], "optional": []}
+{"record": "PYCOR-012", "reference_check": "cluster.roles.delete", "expected": ["name"], "observed": ["name"], "optional": []}
+{"record": "PYCOR-012", "reference_check": "cell.status", "expected": [], "observed": [], "optional": []}
+{"record": "PYCOR-012", "reference_check": "cell.resources", "expected": [], "observed": [], "optional": []}
+{"record": "PYCOR-012", "reference_check": "cell.metrics", "expected": [], "observed": [], "optional": []}
+{"record": "PYCOR-012", "reference_check": "cell.drain", "expected": [], "observed": [], "optional": []}
+{"record": "PYCOR-012", "reference_check": "cell.machines.list", "expected": [], "observed": [], "optional": ["cell", "labels", "status"]}
+{"record": "PYCOR-012", "reference_check": "cell.apps.list", "expected": [], "observed": [], "optional": ["filters"]}
+{"record": "PYCOR-012", "reference_check": "cell.pods.list", "expected": [], "observed": [], "optional": []}
+{"record": "PYCOR-012", "reference_check": "machine.status", "expected": [], "observed": [], "optional": []}
+{"record": "PYCOR-012", "reference_check": "machine.resources", "expected": [], "observed": [], "optional": []}
+{"record": "PYCOR-012", "reference_check": "machine.metrics", "expected": [], "observed": [], "optional": []}
+{"record": "PYCOR-012", "reference_check": "machine.update_labels", "expected": ["labels"], "observed": ["labels"], "optional": []}
+{"record": "PYCOR-012", "reference_check": "machine.cordon", "expected": [], "observed": [], "optional": []}
+{"record": "PYCOR-012", "reference_check": "machine.uncordon", "expected": [], "observed": [], "optional": []}
+{"record": "PYCOR-012", "reference_check": "machine.drain", "expected": ["timeout"], "observed": ["timeout"], "optional": []}
+{"record": "PYCOR-012", "reference_check": "machine.leave", "expected": ["force"], "observed": ["force"], "optional": []}
+{"record": "PYCOR-012", "reference_check": "machine.pods.list", "expected": [], "observed": [], "optional": []}
+{"record": "PYCOR-012", "reference_check": "app.status", "expected": [], "observed": [], "optional": []}
+{"record": "PYCOR-012", "reference_check": "app.resources", "expected": [], "observed": [], "optional": []}
+{"record": "PYCOR-012", "reference_check": "app.metrics", "expected": [], "observed": [], "optional": []}
+{"record": "PYCOR-012", "reference_check": "app.start", "expected": [], "observed": [], "optional": []}
+{"record": "PYCOR-012", "reference_check": "app.stop", "expected": [], "observed": [], "optional": []}
+{"record": "PYCOR-012", "reference_check": "app.restart", "expected": [], "observed": [], "optional": []}
+{"record": "PYCOR-012", "reference_check": "app.machines.list", "expected": [], "observed": [], "optional": []}
+{"record": "PYCOR-012", "reference_check": "app.pods.create", "expected": ["spec"], "observed": ["spec"], "optional": []}
+{"record": "PYCOR-012", "reference_check": "app.pods.list", "expected": [], "observed": [], "optional": ["filters"]}
+{"record": "PYCOR-012", "reference_check": "app.pods.get", "expected": ["name"], "observed": ["name"], "optional": []}
+{"record": "PYCOR-012", "reference_check": "app.pods.update", "expected": ["name", "spec"], "observed": ["name", "spec"], "optional": []}
+{"record": "PYCOR-012", "reference_check": "app.pods.delete", "expected": ["name"], "observed": ["name"], "optional": []}
+{"record": "PYCOR-012", "reference_check": "app.volumes.create", "expected": ["spec"], "observed": ["spec"], "optional": []}
+{"record": "PYCOR-012", "reference_check": "app.volumes.list", "expected": [], "observed": [], "optional": ["filters"]}
+{"record": "PYCOR-012", "reference_check": "app.volumes.get", "expected": ["name"], "observed": ["name"], "optional": []}
+{"record": "PYCOR-012", "reference_check": "app.volumes.update", "expected": ["name", "spec"], "observed": ["name", "spec"], "optional": []}
+{"record": "PYCOR-012", "reference_check": "app.volumes.delete", "expected": ["name"], "observed": ["name"], "optional": []}
+{"record": "PYCOR-012", "reference_check": "app.connections.create", "expected": ["connection"], "observed": ["connection"], "optional": []}
+{"record": "PYCOR-012", "reference_check": "app.connections.list", "expected": [], "observed": [], "optional": []}
+{"record": "PYCOR-012", "reference_check": "app.connections.delete", "expected": ["id"], "observed": ["id"], "optional": []}
+{"record": "PYCOR-012", "reference_check": "app.routes.create", "expected": ["spec"], "observed": ["spec"], "optional": []}
+{"record": "PYCOR-012", "reference_check": "app.routes.list", "expected": [], "observed": [], "optional": ["filters"]}
+{"record": "PYCOR-012", "reference_check": "app.routes.get", "expected": ["name"], "observed": ["name"], "optional": []}
+{"record": "PYCOR-012", "reference_check": "app.routes.update", "expected": ["name", "spec"], "observed": ["name", "spec"], "optional": []}
+{"record": "PYCOR-012", "reference_check": "app.routes.delete", "expected": ["name"], "observed": ["name"], "optional": []}
+{"record": "PYCOR-012", "reference_check": "app.jobs.create", "expected": ["job"], "observed": ["job"], "optional": []}
+{"record": "PYCOR-012", "reference_check": "app.jobs.list", "expected": [], "observed": [], "optional": []}
+{"record": "PYCOR-012", "reference_check": "app.jobs.get", "expected": ["id"], "observed": ["id"], "optional": []}
+{"record": "PYCOR-012", "reference_check": "app.jobs.cancel", "expected": ["id"], "observed": ["id"], "optional": []}
+{"record": "PYCOR-012", "reference_check": "app.crons.create", "expected": ["spec"], "observed": ["spec"], "optional": []}
+{"record": "PYCOR-012", "reference_check": "app.crons.list", "expected": [], "observed": [], "optional": ["filters"]}
+{"record": "PYCOR-012", "reference_check": "app.crons.get", "expected": ["name"], "observed": ["name"], "optional": []}
+{"record": "PYCOR-012", "reference_check": "app.crons.update", "expected": ["name", "spec"], "observed": ["name", "spec"], "optional": []}
+{"record": "PYCOR-012", "reference_check": "app.crons.delete", "expected": ["name"], "observed": ["name"], "optional": []}
+{"record": "PYCOR-012", "reference_check": "app.crons.run", "expected": ["name"], "observed": ["name"], "optional": []}
+{"record": "PYCOR-012", "reference_check": "app.crons.pause", "expected": ["name"], "observed": ["name"], "optional": []}
+{"record": "PYCOR-012", "reference_check": "app.crons.resume", "expected": ["name"], "observed": ["name"], "optional": []}
+{"record": "PYCOR-012", "reference_check": "app.crons.history", "expected": ["name"], "observed": ["name"], "optional": []}
+{"record": "PYCOR-012", "reference_check": "pod.scale", "expected": ["replicas"], "observed": ["replicas"], "optional": []}
+{"record": "PYCOR-012", "reference_check": "pod.autoscale", "expected": ["policy"], "observed": ["policy"], "optional": []}
+{"record": "PYCOR-012", "reference_check": "pod.update", "expected": ["image"], "observed": ["image"], "optional": ["spec", "fields"]}
+{"record": "PYCOR-012", "reference_check": "pod.start", "expected": [], "observed": [], "optional": []}
+{"record": "PYCOR-012", "reference_check": "pod.stop", "expected": [], "observed": [], "optional": []}
+{"record": "PYCOR-012", "reference_check": "pod.restart", "expected": [], "observed": [], "optional": []}
+{"record": "PYCOR-012", "reference_check": "pod.rollback", "expected": ["revision"], "observed": ["revision"], "optional": []}
+{"record": "PYCOR-012", "reference_check": "pod.status", "expected": [], "observed": [], "optional": []}
+{"record": "PYCOR-012", "reference_check": "pod.metrics", "expected": [], "observed": [], "optional": []}
+{"record": "PYCOR-012", "reference_check": "pod.instances", "expected": [], "observed": [], "optional": []}
+{"record": "PYCOR-012", "reference_check": "pod.metrics_push", "expected": ["name", "value"], "observed": ["name", "value"], "optional": []}
+{"record": "PYCOR-012", "reference_check": "instance.status", "expected": [], "observed": [], "optional": []}
+{"record": "PYCOR-012", "reference_check": "instance.metrics", "expected": [], "observed": [], "optional": []}
+{"record": "PYCOR-012", "reference_check": "instance.machine", "expected": [], "observed": [], "optional": []}
+{"record": "PYCOR-012", "reference_check": "instance.logs", "expected": ["follow"], "observed": ["follow"], "optional": []}
+{"record": "PYCOR-012", "reference_check": "instance.exec", "expected": ["command"], "observed": ["command"], "optional": []}
+{"record": "PYCOR-012", "reference_check": "instance.restart", "expected": [], "observed": [], "optional": []}
+{"record": "PYCOR-012", "reference_check": "instance.drain", "expected": [], "observed": [], "optional": []}
+{"record": "PYCOR-012", "reference_check": "volume.status", "expected": [], "observed": [], "optional": []}
+{"record": "PYCOR-012", "reference_check": "volume.resize", "expected": ["size"], "observed": ["size"], "optional": []}
+{"record": "PYCOR-012", "reference_check": "run.status", "expected": [], "observed": [], "optional": []}
+{"record": "PYCOR-012", "reference_check": "run.logs", "expected": [], "observed": [], "optional": []}
+{"record": "PYCOR-012", "reference_check": "run.wait", "expected": ["timeout"], "observed": ["timeout"], "optional": []}
+{"record": "PYCOR-012", "reference_check": "Blueprint.load", "expected": ["path"], "observed": ["path"], "optional": []}
+{"record": "PYCOR-012", "reference_check": "Blueprint.from_dict", "expected": ["data"], "observed": ["data"], "optional": []}
+{"record": "PYCOR-012", "reference_check": "Blueprint.save", "expected": ["path"], "observed": ["path"], "optional": []}
+{"record": "PYCOR-012", "reference_check": "Blueprint.to_dict", "expected": [], "observed": [], "optional": []}
+{"record": "PYCOR-012", "reference_check": "Blueprint.validate", "expected": [], "observed": [], "optional": []}
+{"record": "PYCOR-012", "reference_check": "Credentials.load", "expected": ["profile"], "observed": ["profile"], "optional": []}
+{"record": "PYCOR-012", "reference_check": "Credentials.from_token", "expected": ["token", "ca"], "observed": ["token", "ca"], "optional": []}
+{"record": "PYCOR-012", "reference_check": "HealthCheck.http", "expected": ["path", "port", "interval", "timeout", "retries"], "observed": ["path", "port", "interval", "timeout", "retries"], "optional": []}
+{"record": "PYCOR-012", "reference_check": "HealthCheck.tcp", "expected": ["port", "interval", "timeout", "retries"], "observed": ["port", "interval", "timeout", "retries"], "optional": []}
+{"record": "PYCOR-012", "reference_check": "HealthCheck.exec", "expected": ["command", "interval", "timeout", "retries"], "observed": ["command", "interval", "timeout", "retries"], "optional": []}
+{"record": "PYCOR-012", "reference_check": "Image.with_tag", "expected": ["tag"], "observed": ["tag"], "optional": []}
+{"record": "PYCOR-012", "reference_check": "Image.with_digest", "expected": ["digest"], "observed": ["digest"], "optional": []}
+{"record": "PYCOR-012", "reference_check": "Metric.cpu", "expected": ["target"], "observed": ["target"], "optional": []}
+{"record": "PYCOR-012", "reference_check": "Metric.memory", "expected": ["target"], "observed": ["target"], "optional": []}
+{"record": "PYCOR-012", "reference_check": "Metric.custom", "expected": ["name", "target"], "observed": ["name", "target"], "optional": []}
+{"record": "PYCOR-012", "manifest_methods": 168, "documented_parameter_mismatches": 0, "removed_registry_test_detected": true}
+{"record": "PYCOR-014", "objects": 2, "protected_attributes": 7, "mutation_effects": 0, "local_read_requests": 0, "new_server_values_visible": true}
+{"record": "PYCOR-015", "reference": "busybox", "registry": null, "repository": "busybox", "tag": null, "digest": null}
+{"record": "PYCOR-015", "reference": "busybox:v1", "registry": null, "repository": "busybox", "tag": "v1", "digest": null}
+{"record": "PYCOR-015", "reference": "busybox:v1.2", "registry": null, "repository": "busybox", "tag": "v1.2", "digest": null}
+{"record": "PYCOR-015", "reference": "busybox@sha256:abababababababababababababababababababababababababababababababab", "registry": null, "repository": "busybox", "tag": null, "digest": "sha256:abababababababababababababababababababababababababababababababab"}
+{"record": "PYCOR-015", "reference": "busybox:v1@sha256:abababababababababababababababababababababababababababababababab", "registry": null, "repository": "busybox", "tag": "v1", "digest": "sha256:abababababababababababababababababababababababababababababababab"}
+{"record": "PYCOR-015", "reference": "busybox:test-release@sha256:0101010101010101010101010101010101010101010101010101010101010101", "registry": null, "repository": "busybox", "tag": "test-release", "digest": "sha256:0101010101010101010101010101010101010101010101010101010101010101"}
+{"record": "PYCOR-015", "reference": "owner/image", "registry": null, "repository": "owner/image", "tag": null, "digest": null}
+{"record": "PYCOR-015", "reference": "owner/image:v1", "registry": null, "repository": "owner/image", "tag": "v1", "digest": null}
+{"record": "PYCOR-015", "reference": "owner/image:v1.2", "registry": null, "repository": "owner/image", "tag": "v1.2", "digest": null}
+{"record": "PYCOR-015", "reference": "owner/image@sha256:abababababababababababababababababababababababababababababababab", "registry": null, "repository": "owner/image", "tag": null, "digest": "sha256:abababababababababababababababababababababababababababababababab"}
+{"record": "PYCOR-015", "reference": "owner/image:v1@sha256:abababababababababababababababababababababababababababababababab", "registry": null, "repository": "owner/image", "tag": "v1", "digest": "sha256:abababababababababababababababababababababababababababababababab"}
+{"record": "PYCOR-015", "reference": "owner/image:test-release@sha256:0101010101010101010101010101010101010101010101010101010101010101", "registry": null, "repository": "owner/image", "tag": "test-release", "digest": "sha256:0101010101010101010101010101010101010101010101010101010101010101"}
+{"record": "PYCOR-015", "reference": "localhost/app", "registry": "localhost", "repository": "app", "tag": null, "digest": null}
+{"record": "PYCOR-015", "reference": "localhost/app:v1", "registry": "localhost", "repository": "app", "tag": "v1", "digest": null}
+{"record": "PYCOR-015", "reference": "localhost/app:v1.2", "registry": "localhost", "repository": "app", "tag": "v1.2", "digest": null}
+{"record": "PYCOR-015", "reference": "localhost/app@sha256:abababababababababababababababababababababababababababababababab", "registry": "localhost", "repository": "app", "tag": null, "digest": "sha256:abababababababababababababababababababababababababababababababab"}
+{"record": "PYCOR-015", "reference": "localhost/app:v1@sha256:abababababababababababababababababababababababababababababababab", "registry": "localhost", "repository": "app", "tag": "v1", "digest": "sha256:abababababababababababababababababababababababababababababababab"}
+{"record": "PYCOR-015", "reference": "localhost/app:test-release@sha256:0101010101010101010101010101010101010101010101010101010101010101", "registry": "localhost", "repository": "app", "tag": "test-release", "digest": "sha256:0101010101010101010101010101010101010101010101010101010101010101"}
+{"record": "PYCOR-015", "reference": "registry.test/team/app", "registry": "registry.test", "repository": "team/app", "tag": null, "digest": null}
+{"record": "PYCOR-015", "reference": "registry.test/team/app:v1", "registry": "registry.test", "repository": "team/app", "tag": "v1", "digest": null}
+{"record": "PYCOR-015", "reference": "registry.test/team/app:v1.2", "registry": "registry.test", "repository": "team/app", "tag": "v1.2", "digest": null}
+{"record": "PYCOR-015", "reference": "registry.test/team/app@sha256:abababababababababababababababababababababababababababababababab", "registry": "registry.test", "repository": "team/app", "tag": null, "digest": "sha256:abababababababababababababababababababababababababababababababab"}
+{"record": "PYCOR-015", "reference": "registry.test/team/app:v1@sha256:abababababababababababababababababababababababababababababababab", "registry": "registry.test", "repository": "team/app", "tag": "v1", "digest": "sha256:abababababababababababababababababababababababababababababababab"}
+{"record": "PYCOR-015", "reference": "registry.test/team/app:test-release@sha256:0101010101010101010101010101010101010101010101010101010101010101", "registry": "registry.test", "repository": "team/app", "tag": "test-release", "digest": "sha256:0101010101010101010101010101010101010101010101010101010101010101"}
+{"record": "PYCOR-015", "reference": "reg:5000/deep/team/app", "registry": "reg:5000", "repository": "deep/team/app", "tag": null, "digest": null}
+{"record": "PYCOR-015", "reference": "reg:5000/deep/team/app:v1", "registry": "reg:5000", "repository": "deep/team/app", "tag": "v1", "digest": null}
+{"record": "PYCOR-015", "reference": "reg:5000/deep/team/app:v1.2", "registry": "reg:5000", "repository": "deep/team/app", "tag": "v1.2", "digest": null}
+{"record": "PYCOR-015", "reference": "reg:5000/deep/team/app@sha256:abababababababababababababababababababababababababababababababab", "registry": "reg:5000", "repository": "deep/team/app", "tag": null, "digest": "sha256:abababababababababababababababababababababababababababababababab"}
+{"record": "PYCOR-015", "reference": "reg:5000/deep/team/app:v1@sha256:abababababababababababababababababababababababababababababababab", "registry": "reg:5000", "repository": "deep/team/app", "tag": "v1", "digest": "sha256:abababababababababababababababababababababababababababababababab"}
+{"record": "PYCOR-015", "reference": "reg:5000/deep/team/app:test-release@sha256:0101010101010101010101010101010101010101010101010101010101010101", "registry": "reg:5000", "repository": "deep/team/app", "tag": "test-release", "digest": "sha256:0101010101010101010101010101010101010101010101010101010101010101"}
+{"record": "PYCOR-015", "routes": ["/v1/images:resolve", "/v1/registries/review:test", "/v1/registries/review:test"], "authentication_failure": true}
+{"record": "PYCOR-016", "case": "versioned partial writes", "new_api_writes": 2, "requests_per_write": 1, "stale_conflict_requests": 1, "legacy_requests": 2}
+{"record": "PYCOR-016", "route": "/v1/blueprint/diff/17", "current_daemon_requests": 1, "current_missing_revision_requests": 1, "legacy_attempts": [["GET", "/v1/blueprint/diff/17"], ["GET", "/v1/blueprint/history"], ["POST", "/v1/blueprint/plan"]]}
+{"record": "PYCOR-018", "scale_fields": ["replicas"], "if_match": 19, "server_version": 20, "update_requests": 1, "stale_conflict": true}
+{"record": "PYCOR-019", "lines": 10000, "empty_lines": 1999, "maximum_line_bytes": 16384, "requests": 1}
+{"record": "PYEDGE-001", "blocked_streams": 2, "socket_peers_closed": 2, "new_requests": 0, "elapsed_s": 0.0016462390049127862}
+{"record": "PYEDGE-002", "case": "absent", "loaders": 2, "expected": "NotFoundError", "requests": 0, "socket_events": 0}
+{"record": "PYEDGE-002", "case": "missing name", "loaders": 2, "expected": "NotFoundError", "requests": 0, "socket_events": 0}
+{"record": "PYEDGE-002", "case": "empty", "loaders": 2, "expected": "ValidationError", "requests": 0, "socket_events": 0}
+{"record": "PYEDGE-002", "case": "without token", "loaders": 2, "expected": "ValidationError", "requests": 0, "socket_events": 0}
+{"record": "PYEDGE-002", "case": "without endpoint", "loaders": 2, "expected": "ValidationError", "requests": 0, "socket_events": 0}
+{"record": "PYEDGE-002", "case": "wrong token", "loaders": 2, "expected": "ValidationError", "requests": 0, "socket_events": 0}
+{"record": "PYEDGE-002", "case": "truncated", "loaders": 2, "expected": "ValidationError", "requests": 0, "socket_events": 0}
+{"record": "PYEDGE-003", "case": "truncated", "attempts": 3, "file_preserved": true}
+{"record": "PYEDGE-002", "case": "array", "loaders": 2, "expected": "ValidationError", "requests": 0, "socket_events": 0}
+{"record": "PYEDGE-003", "case": "array", "attempts": 3, "file_preserved": true}
+{"record": "PYEDGE-002", "case": "random bytes", "loaders": 2, "expected": "ValidationError", "requests": 0, "socket_events": 0}
+{"record": "PYEDGE-003", "case": "random bytes", "attempts": 3, "file_preserved": true}
+{"record": "PYEDGE-002", "case": "directory", "loaders": 2, "expected": "ValidationError", "requests": 0, "socket_events": 0}
+{"record": "PYEDGE-002", "case": "mode 000", "loaders": 2, "expected": "ValidationError", "requests": 0, "socket_events": 0}
+{"record": "PYEDGE-003", "case": "mode 000", "attempts": 3, "file_preserved": true}
+{"record": "PYEDGE-004", "invalid_values": 60, "blueprint_validation": 60, "four_send_paths": 240, "scale_rejections": 10, "token_rejections": 10, "invalid_requests": 0, "maximum_name_bytes": 63}
+{"record": "PYEDGE-007", "samples": 30, "exact_wire_value_bytes": 131072, "local_rejections": 2, "positive_requests": 1}
+{"record": "PYEDGE-008", "repeated_token": false, "routes": ["/v1/secrets?limit=100", "/v1/secrets?limit=100&page_token=next"]}
+{"record": "PYEDGE-008", "repeated_token": true, "routes": ["/v1/secrets?limit=100", "/v1/secrets?limit=100&page_token=next"]}
+{"record": "PYEDGE-010", "route": "/v1/blueprint", "unknown_fields": 1, "known_fields_preserved": true}
+{"record": "PYCMP-003", "route": "/v1/resources", "wrong_cpu_type": "str", "error": "TransportError"}
+{"record": "PYEDGE-012", "events": 100, "unknown": 20, "sync": 100, "asynchronous": 100, "listed": 100, "final_cursor": 100, "request_cursors": ["0", "50", "0", "50", "0"]}
+{"record": "PYFT-002", "method": "status", "endpoints": 1, "endpoint_budget_s": 0.25, "byte_delay_s": 0.06, "elapsed_s": 0.251076866989024, "max_s": 0.75, "exception": "TransportError"}
+{"record": "PYFT-002", "method": "apps.list", "endpoints": 1, "endpoint_budget_s": 0.25, "byte_delay_s": 0.06, "elapsed_s": 0.2507461050117854, "max_s": 0.75, "exception": "TransportError"}
+{"record": "PYFT-002", "method": "apply", "endpoints": 1, "endpoint_budget_s": 0.25, "byte_delay_s": 0.06, "elapsed_s": 0.2508293310092995, "max_s": 0.75, "exception": "UnknownOutcomeError"}
+{"record": "PYFT-002", "method": "jobs.create", "endpoints": 1, "endpoint_budget_s": 0.25, "byte_delay_s": 0.06, "elapsed_s": 0.2538245250034379, "max_s": 0.75, "exception": "UnknownOutcomeError"}
+{"record": "PYFT-002", "method": "status", "endpoints": 3, "endpoint_budget_s": 0.25, "byte_delay_s": 0.06, "elapsed_s": 0.7532148279860849, "max_s": 1.25, "exception": "TransportError"}
+{"record": "PYFT-002", "method": "apps.list", "endpoints": 3, "endpoint_budget_s": 0.25, "byte_delay_s": 0.06, "elapsed_s": 0.752151363005396, "max_s": 1.25, "exception": "TransportError"}
+{"record": "PYFT-002", "method": "apply", "endpoints": 3, "endpoint_budget_s": 0.25, "byte_delay_s": 0.06, "elapsed_s": 0.7543828740017489, "max_s": 1.25, "exception": "UnknownOutcomeError"}
+{"record": "PYFT-002", "method": "jobs.create", "endpoints": 3, "endpoint_budget_s": 0.25, "byte_delay_s": 0.06, "elapsed_s": 0.7536989510117564, "max_s": 1.25, "exception": "UnknownOutcomeError"}
+{"record": "PYFT-002", "fault": "stalled DNS", "endpoint_budget_s": 0.25, "elapsed_s": 0.2512544649944175}
+{"record": "PYFT-004", "code": "unauthenticated", "method": "PUT", "path": "/v1/blueprint", "count": 1}
+{"record": "PYFT-004", "code": "unauthenticated", "method": "POST", "path": "/v1/blueprint/rollback", "count": 1}
+{"record": "PYFT-004", "code": "unauthenticated", "method": "PUT", "path": "/v1/secrets/token-ref", "count": 1}
+{"record": "PYFT-004", "code": "unauthenticated", "method": "POST", "path": "/v1/tokens", "count": 1}
+{"record": "PYFT-004", "code": "unauthenticated", "method": "DELETE", "path": "/v1/secrets/token-ref", "count": 1}
+{"record": "PYFT-004", "code": "unauthenticated", "method": "DELETE", "path": "/v1/connections/a-%3Eb", "count": 1}
+{"record": "PYFT-004", "code": "forbidden", "method": "PUT", "path": "/v1/blueprint", "count": 1}
+{"record": "PYFT-004", "code": "forbidden", "method": "POST", "path": "/v1/blueprint/rollback", "count": 1}
+{"record": "PYFT-004", "code": "forbidden", "method": "PUT", "path": "/v1/secrets/token-ref", "count": 1}
+{"record": "PYFT-004", "code": "forbidden", "method": "POST", "path": "/v1/tokens", "count": 1}
+{"record": "PYFT-004", "code": "forbidden", "method": "DELETE", "path": "/v1/secrets/token-ref", "count": 1}
+{"record": "PYFT-004", "code": "forbidden", "method": "DELETE", "path": "/v1/connections/a-%3Eb", "count": 1}
+{"record": "PYFT-004", "code": "not_found", "method": "PUT", "path": "/v1/blueprint", "count": 1}
+{"record": "PYFT-004", "code": "not_found", "method": "POST", "path": "/v1/blueprint/rollback", "count": 1}
+{"record": "PYFT-004", "code": "not_found", "method": "PUT", "path": "/v1/secrets/token-ref", "count": 1}
+{"record": "PYFT-004", "code": "not_found", "method": "POST", "path": "/v1/tokens", "count": 1}
+{"record": "PYFT-004", "code": "not_found", "method": "DELETE", "path": "/v1/secrets/token-ref", "count": 1}
+{"record": "PYFT-004", "code": "not_found", "method": "DELETE", "path": "/v1/connections/a-%3Eb", "count": 1}
+{"record": "PYFT-004", "code": "conflict", "method": "PUT", "path": "/v1/blueprint", "count": 1}
+{"record": "PYFT-004", "code": "conflict", "method": "POST", "path": "/v1/blueprint/rollback", "count": 1}
+{"record": "PYFT-004", "code": "conflict", "method": "PUT", "path": "/v1/secrets/token-ref", "count": 1}
+{"record": "PYFT-004", "code": "conflict", "method": "POST", "path": "/v1/tokens", "count": 1}
+{"record": "PYFT-004", "code": "conflict", "method": "DELETE", "path": "/v1/secrets/token-ref", "count": 1}
+{"record": "PYFT-004", "code": "conflict", "method": "DELETE", "path": "/v1/connections/a-%3Eb", "count": 1}
+{"record": "PYFT-004", "code": "invalid", "method": "PUT", "path": "/v1/blueprint", "count": 1}
+{"record": "PYFT-004", "code": "invalid", "method": "POST", "path": "/v1/blueprint/rollback", "count": 1}
+{"record": "PYFT-004", "code": "invalid", "method": "PUT", "path": "/v1/secrets/token-ref", "count": 1}
+{"record": "PYFT-004", "code": "invalid", "method": "POST", "path": "/v1/tokens", "count": 1}
+{"record": "PYFT-004", "code": "invalid", "method": "DELETE", "path": "/v1/secrets/token-ref", "count": 1}
+{"record": "PYFT-004", "code": "invalid", "method": "DELETE", "path": "/v1/connections/a-%3Eb", "count": 1}
+{"record": "PYFT-004", "code": null, "method": "PUT", "path": "/v1/blueprint", "count": 1}
+{"record": "PYFT-004", "code": null, "method": "POST", "path": "/v1/blueprint/rollback", "count": 1}
+{"record": "PYFT-004", "code": null, "method": "PUT", "path": "/v1/secrets/token-ref", "count": 1}
+{"record": "PYFT-004", "code": null, "method": "POST", "path": "/v1/tokens", "count": 1}
+{"record": "PYFT-004", "code": null, "method": "DELETE", "path": "/v1/secrets/token-ref", "count": 1}
+{"record": "PYFT-004", "code": null, "method": "DELETE", "path": "/v1/connections/a-%3Eb", "count": 1}
+{"record": "PYFT-006", "cut": "before Content-Length", "status": "TransportError", "apply": "UnknownOutcomeError", "logs": "TransportError"}
+{"record": "PYFT-008", "clean_lines": 1, "cut_delivered_lines": 1, "cut_error": "TransportError"}
+{"record": "PYFT-007", "operation": "connect", "deadline_s": 0.2, "elapsed_s": 0.200198577993433}
+{"record": "PYFT-007", "operation": "ready", "deadline_s": 0.2, "elapsed_s": 0.2002490219892934}
+{"record": "PYFT-007", "operation": "machines", "deadline_s": 0.2, "elapsed_s": 0.2002231600054074}
+{"record": "PYFT-007", "operation": "job", "deadline_s": 0.2, "elapsed_s": 0.20021428000472952}
+{"record": "PYFT-007", "wait": "Cluster.wait_for", "deadline_s": 0.5, "elapsed_s": 0.5029191439971328}
+{"record": "PYFT-010", "repeat": 0, "routes": ["/v1/events?follow=1&cursor=9", "/v1/events?follow=1&cursor=9", "/v1/events?cursor=9&limit=100", "/v1/events?follow=1&cursor=10", "/v1/events?follow=1&cursor=11"]}
+{"record": "PYFT-010", "repeat": 1, "routes": ["/v1/events?follow=1&cursor=9", "/v1/events?follow=1&cursor=9", "/v1/events?cursor=9&limit=100", "/v1/events?follow=1&cursor=10", "/v1/events?follow=1&cursor=11"]}
+{"record": "PYFT-010", "repeat": 2, "routes": ["/v1/events?follow=1&cursor=9", "/v1/events?follow=1&cursor=9", "/v1/events?cursor=9&limit=100", "/v1/events?follow=1&cursor=10", "/v1/events?follow=1&cursor=11"]}
+{"record": "PYFT-010", "repeat": 3, "routes": ["/v1/events?follow=1&cursor=9", "/v1/events?follow=1&cursor=9", "/v1/events?cursor=9&limit=100", "/v1/events?follow=1&cursor=10", "/v1/events?follow=1&cursor=11"]}
+{"record": "PYFT-010", "repeat": 4, "routes": ["/v1/events?follow=1&cursor=9", "/v1/events?follow=1&cursor=9", "/v1/events?cursor=9&limit=100", "/v1/events?follow=1&cursor=10", "/v1/events?follow=1&cursor=11"]}
+{"record": "PYFT-010", "repeat": 5, "routes": ["/v1/events?follow=1&cursor=9", "/v1/events?follow=1&cursor=9", "/v1/events?cursor=9&limit=100", "/v1/events?follow=1&cursor=10", "/v1/events?follow=1&cursor=11"]}
+{"record": "PYFT-010", "repeat": 6, "routes": ["/v1/events?follow=1&cursor=9", "/v1/events?follow=1&cursor=9", "/v1/events?cursor=9&limit=100", "/v1/events?follow=1&cursor=10", "/v1/events?follow=1&cursor=11"]}
+{"record": "PYFT-010", "repeat": 7, "routes": ["/v1/events?follow=1&cursor=9", "/v1/events?follow=1&cursor=9", "/v1/events?cursor=9&limit=100", "/v1/events?follow=1&cursor=10", "/v1/events?follow=1&cursor=11"]}
+{"record": "PYFT-010", "repeat": 8, "routes": ["/v1/events?follow=1&cursor=9", "/v1/events?follow=1&cursor=9", "/v1/events?cursor=9&limit=100", "/v1/events?follow=1&cursor=10", "/v1/events?follow=1&cursor=11"]}
+{"record": "PYFT-010", "repeat": 9, "routes": ["/v1/events?follow=1&cursor=9", "/v1/events?follow=1&cursor=9", "/v1/events?cursor=9&limit=100", "/v1/events?follow=1&cursor=10", "/v1/events?follow=1&cursor=11"]}
+{"record": "PYFT-010", "repeat": 10, "routes": ["/v1/events?follow=1&cursor=9", "/v1/events?follow=1&cursor=9", "/v1/events?cursor=9&limit=100", "/v1/events?follow=1&cursor=10", "/v1/events?follow=1&cursor=11"]}
+{"record": "PYFT-010", "repeat": 11, "routes": ["/v1/events?follow=1&cursor=9", "/v1/events?follow=1&cursor=9", "/v1/events?cursor=9&limit=100", "/v1/events?follow=1&cursor=10", "/v1/events?follow=1&cursor=11"]}
+{"record": "PYFT-010", "repeat": 12, "routes": ["/v1/events?follow=1&cursor=9", "/v1/events?follow=1&cursor=9", "/v1/events?cursor=9&limit=100", "/v1/events?follow=1&cursor=10", "/v1/events?follow=1&cursor=11"]}
+{"record": "PYFT-010", "repeat": 13, "routes": ["/v1/events?follow=1&cursor=9", "/v1/events?follow=1&cursor=9", "/v1/events?cursor=9&limit=100", "/v1/events?follow=1&cursor=10", "/v1/events?follow=1&cursor=11"]}
+{"record": "PYFT-010", "repeat": 14, "routes": ["/v1/events?follow=1&cursor=9", "/v1/events?follow=1&cursor=9", "/v1/events?cursor=9&limit=100", "/v1/events?follow=1&cursor=10", "/v1/events?follow=1&cursor=11"]}
+{"record": "PYFT-010", "repeat": 15, "routes": ["/v1/events?follow=1&cursor=9", "/v1/events?follow=1&cursor=9", "/v1/events?cursor=9&limit=100", "/v1/events?follow=1&cursor=10", "/v1/events?follow=1&cursor=11"]}
+{"record": "PYFT-010", "repeat": 16, "routes": ["/v1/events?follow=1&cursor=9", "/v1/events?follow=1&cursor=9", "/v1/events?cursor=9&limit=100", "/v1/events?follow=1&cursor=10", "/v1/events?follow=1&cursor=11"]}
+{"record": "PYFT-010", "repeat": 17, "routes": ["/v1/events?follow=1&cursor=9", "/v1/events?follow=1&cursor=9", "/v1/events?cursor=9&limit=100", "/v1/events?follow=1&cursor=10", "/v1/events?follow=1&cursor=11"]}
+{"record": "PYFT-010", "repeat": 18, "routes": ["/v1/events?follow=1&cursor=9", "/v1/events?follow=1&cursor=9", "/v1/events?cursor=9&limit=100", "/v1/events?follow=1&cursor=10", "/v1/events?follow=1&cursor=11"]}
+{"record": "PYFT-010", "repeat": 19, "routes": ["/v1/events?follow=1&cursor=9", "/v1/events?follow=1&cursor=9", "/v1/events?cursor=9&limit=100", "/v1/events?follow=1&cursor=10", "/v1/events?follow=1&cursor=11"]}
+{"record": "PYFT-011", "pattern": ["refuse", "refuse", "refuse"], "write": false, "outcome": "TransportError", "phase": "connect"}
+{"record": "PYFT-011", "pattern": ["refuse", "refuse", "refuse"], "write": true, "outcome": "TransportError", "phase": "connect"}
+{"record": "PYFT-011", "pattern": ["refuse", "refuse", "unavailable"], "write": false, "outcome": "UnavailableError", "received": 1}
+{"record": "PYFT-011", "pattern": ["refuse", "refuse", "unavailable"], "write": true, "outcome": "UnavailableError", "received": 1}
+{"record": "PYFT-011", "pattern": ["refuse", "refuse", "cut"], "write": false, "outcome": "TransportError", "received": 1}
+{"record": "PYFT-011", "pattern": ["refuse", "refuse", "cut"], "write": true, "outcome": "UnknownOutcomeError", "received": 1}
+{"record": "PYFT-011", "pattern": ["refuse", "unavailable", "refuse"], "write": false, "outcome": "UnavailableError", "received": 1}
+{"record": "PYFT-011", "pattern": ["refuse", "unavailable", "refuse"], "write": true, "outcome": "UnavailableError", "received": 1}
+{"record": "PYFT-011", "pattern": ["refuse", "unavailable", "unavailable"], "write": false, "outcome": "UnavailableError", "received": 2}
+{"record": "PYFT-011", "pattern": ["refuse", "unavailable", "unavailable"], "write": true, "outcome": "UnavailableError", "received": 2}
+{"record": "PYFT-011", "pattern": ["refuse", "unavailable", "cut"], "write": false, "outcome": "UnavailableError", "received": 2}
+{"record": "PYFT-011", "pattern": ["refuse", "unavailable", "cut"], "write": true, "outcome": "UnknownOutcomeError", "received": 2}
+{"record": "PYFT-011", "pattern": ["refuse", "cut", "refuse"], "write": false, "outcome": "TransportError", "received": 1}
+{"record": "PYFT-011", "pattern": ["refuse", "cut", "refuse"], "write": true, "outcome": "UnknownOutcomeError", "received": 1}
+{"record": "PYFT-011", "pattern": ["refuse", "cut", "unavailable"], "write": false, "outcome": "UnavailableError", "received": 2}
+{"record": "PYFT-011", "pattern": ["refuse", "cut", "unavailable"], "write": true, "outcome": "UnknownOutcomeError", "received": 2}
+{"record": "PYFT-011", "pattern": ["refuse", "cut", "cut"], "write": false, "outcome": "TransportError", "received": 2}
+{"record": "PYFT-011", "pattern": ["refuse", "cut", "cut"], "write": true, "outcome": "UnknownOutcomeError", "received": 2}
+{"record": "PYFT-011", "pattern": ["unavailable", "refuse", "refuse"], "write": false, "outcome": "UnavailableError", "received": 1}
+{"record": "PYFT-011", "pattern": ["unavailable", "refuse", "refuse"], "write": true, "outcome": "UnavailableError", "received": 1}
+{"record": "PYFT-011", "pattern": ["unavailable", "refuse", "unavailable"], "write": false, "outcome": "UnavailableError", "received": 2}
+{"record": "PYFT-011", "pattern": ["unavailable", "refuse", "unavailable"], "write": true, "outcome": "UnavailableError", "received": 2}
+{"record": "PYFT-011", "pattern": ["unavailable", "refuse", "cut"], "write": false, "outcome": "UnavailableError", "received": 2}
+{"record": "PYFT-011", "pattern": ["unavailable", "refuse", "cut"], "write": true, "outcome": "UnknownOutcomeError", "received": 2}
+{"record": "PYFT-011", "pattern": ["unavailable", "unavailable", "refuse"], "write": false, "outcome": "UnavailableError", "received": 2}
+{"record": "PYFT-011", "pattern": ["unavailable", "unavailable", "refuse"], "write": true, "outcome": "UnavailableError", "received": 2}
+{"record": "PYFT-011", "pattern": ["unavailable", "unavailable", "unavailable"], "write": false, "outcome": "UnavailableError", "received": 3}
+{"record": "PYFT-011", "pattern": ["unavailable", "unavailable", "unavailable"], "write": true, "outcome": "UnavailableError", "received": 3}
+{"record": "PYFT-011", "pattern": ["unavailable", "unavailable", "cut"], "write": false, "outcome": "UnavailableError", "received": 3}
+{"record": "PYFT-011", "pattern": ["unavailable", "unavailable", "cut"], "write": true, "outcome": "UnknownOutcomeError", "received": 3}
+{"record": "PYFT-011", "pattern": ["unavailable", "cut", "refuse"], "write": false, "outcome": "UnavailableError", "received": 2}
+{"record": "PYFT-011", "pattern": ["unavailable", "cut", "refuse"], "write": true, "outcome": "UnknownOutcomeError", "received": 2}
+{"record": "PYFT-011", "pattern": ["unavailable", "cut", "unavailable"], "write": false, "outcome": "UnavailableError", "received": 3}
+{"record": "PYFT-011", "pattern": ["unavailable", "cut", "unavailable"], "write": true, "outcome": "UnknownOutcomeError", "received": 3}
+{"record": "PYFT-011", "pattern": ["unavailable", "cut", "cut"], "write": false, "outcome": "UnavailableError", "received": 3}
+{"record": "PYFT-011", "pattern": ["unavailable", "cut", "cut"], "write": true, "outcome": "UnknownOutcomeError", "received": 3}
+{"record": "PYFT-011", "pattern": ["cut", "refuse", "refuse"], "write": false, "outcome": "TransportError", "received": 1}
+{"record": "PYFT-011", "pattern": ["cut", "refuse", "refuse"], "write": true, "outcome": "UnknownOutcomeError", "received": 1}
+{"record": "PYFT-011", "pattern": ["cut", "refuse", "unavailable"], "write": false, "outcome": "UnavailableError", "received": 2}
+{"record": "PYFT-011", "pattern": ["cut", "refuse", "unavailable"], "write": true, "outcome": "UnknownOutcomeError", "received": 2}
+{"record": "PYFT-011", "pattern": ["cut", "refuse", "cut"], "write": false, "outcome": "TransportError", "received": 2}
+{"record": "PYFT-011", "pattern": ["cut", "refuse", "cut"], "write": true, "outcome": "UnknownOutcomeError", "received": 2}
+{"record": "PYFT-011", "pattern": ["cut", "unavailable", "refuse"], "write": false, "outcome": "UnavailableError", "received": 2}
+{"record": "PYFT-011", "pattern": ["cut", "unavailable", "refuse"], "write": true, "outcome": "UnknownOutcomeError", "received": 2}
+{"record": "PYFT-011", "pattern": ["cut", "unavailable", "unavailable"], "write": false, "outcome": "UnavailableError", "received": 3}
+{"record": "PYFT-011", "pattern": ["cut", "unavailable", "unavailable"], "write": true, "outcome": "UnknownOutcomeError", "received": 3}
+{"record": "PYFT-011", "pattern": ["cut", "unavailable", "cut"], "write": false, "outcome": "UnavailableError", "received": 3}
+{"record": "PYFT-011", "pattern": ["cut", "unavailable", "cut"], "write": true, "outcome": "UnknownOutcomeError", "received": 3}
+{"record": "PYFT-011", "pattern": ["cut", "cut", "refuse"], "write": false, "outcome": "TransportError", "received": 2}
+{"record": "PYFT-011", "pattern": ["cut", "cut", "refuse"], "write": true, "outcome": "UnknownOutcomeError", "received": 2}
+{"record": "PYFT-011", "pattern": ["cut", "cut", "unavailable"], "write": false, "outcome": "UnavailableError", "received": 3}
+{"record": "PYFT-011", "pattern": ["cut", "cut", "unavailable"], "write": true, "outcome": "UnknownOutcomeError", "received": 3}
+{"record": "PYFT-011", "pattern": ["cut", "cut", "cut"], "write": false, "outcome": "TransportError", "received": 3}
+{"record": "PYFT-011", "pattern": ["cut", "cut", "cut"], "write": true, "outcome": "UnknownOutcomeError", "received": 3}

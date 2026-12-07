@@ -1,0 +1,18 @@
+{
+  "id": "REC-028",
+  "scenario": "new Raft cohort after restore",
+  "oracle": "Same cluster ID and revision, new disjoint voter and ordinary local write",
+  "elapsed_s": 2.835583862994099,
+  "outcome": "partial_observed",
+  "detail": "CalledProcessError: Command '('docker', 'exec', 'nca-follow-perf-m4', 'nca', '--json', 'init', '--name', 'isolated-restore', '--advertise', '172.31.234.14:7400', '--restore', '/tmp/followup.db')' returned non-zero exit status 1.",
+  "trace": [
+    {
+      "at": "2026-12-07T11:29:24.931+00:00",
+      "preconditions": {
+        "old_cluster": "2907acee-19ba-4d76-a7b2-5687c0642906",
+        "revision": 473,
+        "archive_bytes": 958464
+      }
+    }
+  ]
+}

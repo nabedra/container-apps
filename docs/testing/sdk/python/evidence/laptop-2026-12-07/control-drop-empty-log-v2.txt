@@ -1,0 +1,19 @@
+2026-12-07T08:59:00Z
+6906d11628551d175ce53f29d42e3004ab50d2d53e41b64e622b4f4020397f1d  nabedra_container_apps-1.0.0-py3-none-any.whl
+Processing /home/dev/nca-review-dec07/sdk/controls/drop-empty-log-v2/dist/nabedra_container_apps-1.0.0-py3-none-any.whl
+test_PYCOR_019_preserves_ten_thousand_log_lines (test_review_protocol.ProtocolReview.test_PYCOR_019_preserves_ten_thousand_log_lines) ... FAIL
+
+======================================================================
+FAIL: test_PYCOR_019_preserves_ten_thousand_log_lines (test_review_protocol.ProtocolReview.test_PYCOR_019_preserves_ten_thousand_log_lines)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/c/Users/<user>/Documents/Nabedra/nabedra-container-apps/.worktrees/system-code-performance/sdk/python/tests/test_review_protocol.py", line 993, in test_PYCOR_019_preserves_ten_thousand_log_lines
+    self.assertEqual(len(actual), 10_000)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 8001 != 10000
+
+----------------------------------------------------------------------
+Ran 1 test in 0.440s
+
+FAILED (failures=1)
+case_exit=1

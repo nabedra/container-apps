@@ -1,0 +1,68 @@
+Actual environment location may have moved due to redirects, links or junctions.
+  Requested location: "C:\Users\<user>\AppData\Local\Temp\nca-dec07-sdk\wheel-3.14\Scripts\python.exe"
+  Actual location:    "C:\Users\<user>\AppData\Local\Temp\nca-dec07-sdk\wheel-3.14\Scripts\python.exe"
+WARNING: Skipping setuptools as it is not installed.
+WARNING: Skipping wheel as it is not installed.
+Processing C:\Users\<user>\AppData\Local\Temp\nca-dec07-sdk\dist\nabedra_container_apps-1.0.0-py3-none-any.whl
+Installing collected packages: nabedra-container-apps
+Successfully installed nabedra-container-apps-1.0.0
+No broken requirements found.
+Package                Version
+---------------------- -------
+nabedra-container-apps 1.0.0
+pip                    26.3
+nabedra_container_apps-1.0.0.dist-info/INSTALLER
+nabedra_container_apps-1.0.0.dist-info/METADATA
+nabedra_container_apps-1.0.0.dist-info/RECORD
+nabedra_container_apps-1.0.0.dist-info/REQUESTED
+nabedra_container_apps-1.0.0.dist-info/WHEEL
+nabedra_container_apps-1.0.0.dist-info/direct_url.json
+nabedra_container_apps-1.0.0.dist-info/top_level.txt
+nabedra_container_apps/__init__.py
+nabedra_container_apps/_version.py
+nabedra_container_apps/_windows_profile.py
+nabedra_container_apps/cluster.py
+nabedra_container_apps/credentials.py
+nabedra_container_apps/errors.py
+nabedra_container_apps/handles.py
+nabedra_container_apps/py.typed
+nabedra_container_apps/specs.py
+nabedra_container_apps/status.py
+nabedra_container_apps/transport.py
+nabedra_container_apps/units.py
+2026-12-07T08:37:52.5007445Z 3.14
+setUpClass (tests.test_sdk_end_to_end.SdkEndToEnd) ... ERROR
+
+======================================================================
+ERROR: setUpClass (tests.test_sdk_end_to_end.SdkEndToEnd)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\<user>\Documents\Nabedra\nabedra-container-apps\.worktrees\system-code-performance\sdk\python\tests\test_sdk_end_to_end.py", line 114, in setUpClass
+    cls.cluster = nca.Cluster.connect(ENDPOINTS, credentials)
+                  ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\<user>\AppData\Local\Temp\nca-dec07-sdk\wheel-3.14\Lib\site-packages\nabedra_container_apps\cluster.py", line 74, in connect
+    return cls._connect(endpoints, credentials, timeout)
+           ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\<user>\AppData\Local\Temp\nca-dec07-sdk\wheel-3.14\Lib\site-packages\nabedra_container_apps\cluster.py", line 88, in _connect
+    cluster.status()
+    ~~~~~~~~~~~~~~^^
+  File "C:\Users\<user>\AppData\Local\Temp\nca-dec07-sdk\wheel-3.14\Lib\site-packages\nabedra_container_apps\cluster.py", line 138, in status
+    return ClusterStatus.from_dict(self._transport.get("/v1/status"))
+                                   ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^
+  File "C:\Users\<user>\AppData\Local\Temp\nca-dec07-sdk\wheel-3.14\Lib\site-packages\nabedra_container_apps\transport.py", line 498, in get
+    return self.request("GET", path, params=params)
+           ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\<user>\AppData\Local\Temp\nca-dec07-sdk\wheel-3.14\Lib\site-packages\nabedra_container_apps\transport.py", line 405, in request
+    value, _ = self._request(method, path, body, params=params, if_match=if_match,
+               ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                             idempotency_key=idempotency_key)
+                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\<user>\AppData\Local\Temp\nca-dec07-sdk\wheel-3.14\Lib\site-packages\nabedra_container_apps\transport.py", line 495, in _request
+    raise TransportError(f"no endpoint reachable ({', '.join(self.endpoints)}): {last}")
+nabedra_container_apps.errors.TransportError: transport: no endpoint reachable (https://127.0.0.1:18411, https://127.0.0.1:18412, https://127.0.0.1:18413): [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate (_ssl.c:1085)
+
+----------------------------------------------------------------------
+Ran 0 tests in 0.077s
+
+FAILED (errors=1)
+exit=1 elapsed_s=0.6791623

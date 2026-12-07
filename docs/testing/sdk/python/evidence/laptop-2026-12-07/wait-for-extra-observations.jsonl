@@ -1,0 +1,2 @@
+{"record": "PYCOR-002", "revoked_token_attempts": 1, "exact_exception": "AuthenticationError", "elapsed_s": 0.027783385987277143}
+{"record": "PYCOR-002", "available_to_return_s": 29.137956124002812, "requests": 3, "ten_second_bound_s": 10, "altered_build": true}

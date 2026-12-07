@@ -1,0 +1,9 @@
+{
+  "id": "RES-018",
+  "scenario": "two durable retained files across app removal",
+  "oracle": "Both volumes are listed, and explicit deletion removes only the named volume",
+  "elapsed_s": 3.079811322997557,
+  "outcome": "blocked_before_test",
+  "detail": "CannotSendRequest: Request-sent",
+  "trace": []
+}

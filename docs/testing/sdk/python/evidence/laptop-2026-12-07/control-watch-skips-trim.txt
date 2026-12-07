@@ -1,0 +1,210 @@
+2026-12-07T10:01:59Z
+test_PYFT_010_trimmed_cursor (tests.test_review_protocol.ProtocolReview.test_PYFT_010_trimmed_cursor) ... 
+  test_PYFT_010_trimmed_cursor (tests.test_review_protocol.ProtocolReview.test_PYFT_010_trimmed_cursor) (run=0) ... FAIL
+  test_PYFT_010_trimmed_cursor (tests.test_review_protocol.ProtocolReview.test_PYFT_010_trimmed_cursor) (run=1) ... FAIL
+  test_PYFT_010_trimmed_cursor (tests.test_review_protocol.ProtocolReview.test_PYFT_010_trimmed_cursor) (run=2) ... FAIL
+  test_PYFT_010_trimmed_cursor (tests.test_review_protocol.ProtocolReview.test_PYFT_010_trimmed_cursor) (run=3) ... FAIL
+  test_PYFT_010_trimmed_cursor (tests.test_review_protocol.ProtocolReview.test_PYFT_010_trimmed_cursor) (run=4) ... FAIL
+  test_PYFT_010_trimmed_cursor (tests.test_review_protocol.ProtocolReview.test_PYFT_010_trimmed_cursor) (run=5) ... FAIL
+  test_PYFT_010_trimmed_cursor (tests.test_review_protocol.ProtocolReview.test_PYFT_010_trimmed_cursor) (run=6) ... FAIL
+  test_PYFT_010_trimmed_cursor (tests.test_review_protocol.ProtocolReview.test_PYFT_010_trimmed_cursor) (run=7) ... FAIL
+  test_PYFT_010_trimmed_cursor (tests.test_review_protocol.ProtocolReview.test_PYFT_010_trimmed_cursor) (run=8) ... FAIL
+  test_PYFT_010_trimmed_cursor (tests.test_review_protocol.ProtocolReview.test_PYFT_010_trimmed_cursor) (run=9) ... FAIL
+  test_PYFT_010_trimmed_cursor (tests.test_review_protocol.ProtocolReview.test_PYFT_010_trimmed_cursor) (run=10) ... FAIL
+  test_PYFT_010_trimmed_cursor (tests.test_review_protocol.ProtocolReview.test_PYFT_010_trimmed_cursor) (run=11) ... FAIL
+  test_PYFT_010_trimmed_cursor (tests.test_review_protocol.ProtocolReview.test_PYFT_010_trimmed_cursor) (run=12) ... FAIL
+  test_PYFT_010_trimmed_cursor (tests.test_review_protocol.ProtocolReview.test_PYFT_010_trimmed_cursor) (run=13) ... FAIL
+  test_PYFT_010_trimmed_cursor (tests.test_review_protocol.ProtocolReview.test_PYFT_010_trimmed_cursor) (run=14) ... FAIL
+  test_PYFT_010_trimmed_cursor (tests.test_review_protocol.ProtocolReview.test_PYFT_010_trimmed_cursor) (run=15) ... FAIL
+  test_PYFT_010_trimmed_cursor (tests.test_review_protocol.ProtocolReview.test_PYFT_010_trimmed_cursor) (run=16) ... FAIL
+  test_PYFT_010_trimmed_cursor (tests.test_review_protocol.ProtocolReview.test_PYFT_010_trimmed_cursor) (run=17) ... FAIL
+  test_PYFT_010_trimmed_cursor (tests.test_review_protocol.ProtocolReview.test_PYFT_010_trimmed_cursor) (run=18) ... FAIL
+  test_PYFT_010_trimmed_cursor (tests.test_review_protocol.ProtocolReview.test_PYFT_010_trimmed_cursor) (run=19) ... FAIL
+
+======================================================================
+FAIL: test_PYFT_010_trimmed_cursor (tests.test_review_protocol.ProtocolReview.test_PYFT_010_trimmed_cursor) (run=0)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/c/Users/<user>/Documents/Nabedra/nabedra-container-apps/.worktrees/system-code-performance/sdk/python/tests/test_review_protocol.py", line 1421, in test_PYFT_010_trimmed_cursor
+    with self.assertRaisesRegex(nca.NotFoundError, "cursor 11"):
+         ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: NotFoundError not raised
+
+======================================================================
+FAIL: test_PYFT_010_trimmed_cursor (tests.test_review_protocol.ProtocolReview.test_PYFT_010_trimmed_cursor) (run=1)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/c/Users/<user>/Documents/Nabedra/nabedra-container-apps/.worktrees/system-code-performance/sdk/python/tests/test_review_protocol.py", line 1421, in test_PYFT_010_trimmed_cursor
+    with self.assertRaisesRegex(nca.NotFoundError, "cursor 11"):
+         ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: NotFoundError not raised
+
+======================================================================
+FAIL: test_PYFT_010_trimmed_cursor (tests.test_review_protocol.ProtocolReview.test_PYFT_010_trimmed_cursor) (run=2)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/c/Users/<user>/Documents/Nabedra/nabedra-container-apps/.worktrees/system-code-performance/sdk/python/tests/test_review_protocol.py", line 1421, in test_PYFT_010_trimmed_cursor
+    with self.assertRaisesRegex(nca.NotFoundError, "cursor 11"):
+         ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: NotFoundError not raised
+
+======================================================================
+FAIL: test_PYFT_010_trimmed_cursor (tests.test_review_protocol.ProtocolReview.test_PYFT_010_trimmed_cursor) (run=3)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/c/Users/<user>/Documents/Nabedra/nabedra-container-apps/.worktrees/system-code-performance/sdk/python/tests/test_review_protocol.py", line 1421, in test_PYFT_010_trimmed_cursor
+    with self.assertRaisesRegex(nca.NotFoundError, "cursor 11"):
+         ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: NotFoundError not raised
+
+======================================================================
+FAIL: test_PYFT_010_trimmed_cursor (tests.test_review_protocol.ProtocolReview.test_PYFT_010_trimmed_cursor) (run=4)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/c/Users/<user>/Documents/Nabedra/nabedra-container-apps/.worktrees/system-code-performance/sdk/python/tests/test_review_protocol.py", line 1421, in test_PYFT_010_trimmed_cursor
+    with self.assertRaisesRegex(nca.NotFoundError, "cursor 11"):
+         ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: NotFoundError not raised
+
+======================================================================
+FAIL: test_PYFT_010_trimmed_cursor (tests.test_review_protocol.ProtocolReview.test_PYFT_010_trimmed_cursor) (run=5)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/c/Users/<user>/Documents/Nabedra/nabedra-container-apps/.worktrees/system-code-performance/sdk/python/tests/test_review_protocol.py", line 1421, in test_PYFT_010_trimmed_cursor
+    with self.assertRaisesRegex(nca.NotFoundError, "cursor 11"):
+         ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: NotFoundError not raised
+
+======================================================================
+FAIL: test_PYFT_010_trimmed_cursor (tests.test_review_protocol.ProtocolReview.test_PYFT_010_trimmed_cursor) (run=6)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/c/Users/<user>/Documents/Nabedra/nabedra-container-apps/.worktrees/system-code-performance/sdk/python/tests/test_review_protocol.py", line 1421, in test_PYFT_010_trimmed_cursor
+    with self.assertRaisesRegex(nca.NotFoundError, "cursor 11"):
+         ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: NotFoundError not raised
+
+======================================================================
+FAIL: test_PYFT_010_trimmed_cursor (tests.test_review_protocol.ProtocolReview.test_PYFT_010_trimmed_cursor) (run=7)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/c/Users/<user>/Documents/Nabedra/nabedra-container-apps/.worktrees/system-code-performance/sdk/python/tests/test_review_protocol.py", line 1421, in test_PYFT_010_trimmed_cursor
+    with self.assertRaisesRegex(nca.NotFoundError, "cursor 11"):
+         ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: NotFoundError not raised
+
+======================================================================
+FAIL: test_PYFT_010_trimmed_cursor (tests.test_review_protocol.ProtocolReview.test_PYFT_010_trimmed_cursor) (run=8)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/c/Users/<user>/Documents/Nabedra/nabedra-container-apps/.worktrees/system-code-performance/sdk/python/tests/test_review_protocol.py", line 1421, in test_PYFT_010_trimmed_cursor
+    with self.assertRaisesRegex(nca.NotFoundError, "cursor 11"):
+         ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: NotFoundError not raised
+
+======================================================================
+FAIL: test_PYFT_010_trimmed_cursor (tests.test_review_protocol.ProtocolReview.test_PYFT_010_trimmed_cursor) (run=9)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/c/Users/<user>/Documents/Nabedra/nabedra-container-apps/.worktrees/system-code-performance/sdk/python/tests/test_review_protocol.py", line 1421, in test_PYFT_010_trimmed_cursor
+    with self.assertRaisesRegex(nca.NotFoundError, "cursor 11"):
+         ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: NotFoundError not raised
+
+======================================================================
+FAIL: test_PYFT_010_trimmed_cursor (tests.test_review_protocol.ProtocolReview.test_PYFT_010_trimmed_cursor) (run=10)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/c/Users/<user>/Documents/Nabedra/nabedra-container-apps/.worktrees/system-code-performance/sdk/python/tests/test_review_protocol.py", line 1421, in test_PYFT_010_trimmed_cursor
+    with self.assertRaisesRegex(nca.NotFoundError, "cursor 11"):
+         ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: NotFoundError not raised
+
+======================================================================
+FAIL: test_PYFT_010_trimmed_cursor (tests.test_review_protocol.ProtocolReview.test_PYFT_010_trimmed_cursor) (run=11)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/c/Users/<user>/Documents/Nabedra/nabedra-container-apps/.worktrees/system-code-performance/sdk/python/tests/test_review_protocol.py", line 1421, in test_PYFT_010_trimmed_cursor
+    with self.assertRaisesRegex(nca.NotFoundError, "cursor 11"):
+         ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: NotFoundError not raised
+
+======================================================================
+FAIL: test_PYFT_010_trimmed_cursor (tests.test_review_protocol.ProtocolReview.test_PYFT_010_trimmed_cursor) (run=12)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/c/Users/<user>/Documents/Nabedra/nabedra-container-apps/.worktrees/system-code-performance/sdk/python/tests/test_review_protocol.py", line 1421, in test_PYFT_010_trimmed_cursor
+    with self.assertRaisesRegex(nca.NotFoundError, "cursor 11"):
+         ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: NotFoundError not raised
+
+======================================================================
+FAIL: test_PYFT_010_trimmed_cursor (tests.test_review_protocol.ProtocolReview.test_PYFT_010_trimmed_cursor) (run=13)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/c/Users/<user>/Documents/Nabedra/nabedra-container-apps/.worktrees/system-code-performance/sdk/python/tests/test_review_protocol.py", line 1421, in test_PYFT_010_trimmed_cursor
+    with self.assertRaisesRegex(nca.NotFoundError, "cursor 11"):
+         ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: NotFoundError not raised
+
+======================================================================
+FAIL: test_PYFT_010_trimmed_cursor (tests.test_review_protocol.ProtocolReview.test_PYFT_010_trimmed_cursor) (run=14)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/c/Users/<user>/Documents/Nabedra/nabedra-container-apps/.worktrees/system-code-performance/sdk/python/tests/test_review_protocol.py", line 1421, in test_PYFT_010_trimmed_cursor
+    with self.assertRaisesRegex(nca.NotFoundError, "cursor 11"):
+         ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: NotFoundError not raised
+
+======================================================================
+FAIL: test_PYFT_010_trimmed_cursor (tests.test_review_protocol.ProtocolReview.test_PYFT_010_trimmed_cursor) (run=15)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/c/Users/<user>/Documents/Nabedra/nabedra-container-apps/.worktrees/system-code-performance/sdk/python/tests/test_review_protocol.py", line 1421, in test_PYFT_010_trimmed_cursor
+    with self.assertRaisesRegex(nca.NotFoundError, "cursor 11"):
+         ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: NotFoundError not raised
+
+======================================================================
+FAIL: test_PYFT_010_trimmed_cursor (tests.test_review_protocol.ProtocolReview.test_PYFT_010_trimmed_cursor) (run=16)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/c/Users/<user>/Documents/Nabedra/nabedra-container-apps/.worktrees/system-code-performance/sdk/python/tests/test_review_protocol.py", line 1421, in test_PYFT_010_trimmed_cursor
+    with self.assertRaisesRegex(nca.NotFoundError, "cursor 11"):
+         ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: NotFoundError not raised
+
+======================================================================
+FAIL: test_PYFT_010_trimmed_cursor (tests.test_review_protocol.ProtocolReview.test_PYFT_010_trimmed_cursor) (run=17)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/c/Users/<user>/Documents/Nabedra/nabedra-container-apps/.worktrees/system-code-performance/sdk/python/tests/test_review_protocol.py", line 1421, in test_PYFT_010_trimmed_cursor
+    with self.assertRaisesRegex(nca.NotFoundError, "cursor 11"):
+         ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: NotFoundError not raised
+
+======================================================================
+FAIL: test_PYFT_010_trimmed_cursor (tests.test_review_protocol.ProtocolReview.test_PYFT_010_trimmed_cursor) (run=18)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/c/Users/<user>/Documents/Nabedra/nabedra-container-apps/.worktrees/system-code-performance/sdk/python/tests/test_review_protocol.py", line 1421, in test_PYFT_010_trimmed_cursor
+    with self.assertRaisesRegex(nca.NotFoundError, "cursor 11"):
+         ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: NotFoundError not raised
+
+======================================================================
+FAIL: test_PYFT_010_trimmed_cursor (tests.test_review_protocol.ProtocolReview.test_PYFT_010_trimmed_cursor) (run=19)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/c/Users/<user>/Documents/Nabedra/nabedra-container-apps/.worktrees/system-code-performance/sdk/python/tests/test_review_protocol.py", line 1421, in test_PYFT_010_trimmed_cursor
+    with self.assertRaisesRegex(nca.NotFoundError, "cursor 11"):
+         ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: NotFoundError not raised
+
+----------------------------------------------------------------------
+Ran 1 test in 11.371s
+
+FAILED (failures=20)
+Command exited with non-zero status 1
+elapsed_s=11.91
+case_exit=1

@@ -23,6 +23,8 @@ CREATE TABLE IF NOT EXISTS resource   (kind TEXT, app TEXT NOT NULL DEFAULT '', 
                          version INTEGER NOT NULL DEFAULT 0,                           -- (B3) If-Match of the row
                          PRIMARY KEY (kind, app, name));
 CREATE TABLE IF NOT EXISTS revision   (id INTEGER PRIMARY KEY, blueprint TEXT NOT NULL, created_at INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS pod_scale_clock (app TEXT NOT NULL, pod TEXT NOT NULL,
+                         changed_at INTEGER NOT NULL, PRIMARY KEY (app, pod));
 CREATE TABLE IF NOT EXISTS machine    (id TEXT PRIMARY KEY, install_id TEXT UNIQUE, info TEXT NOT NULL,
                          state TEXT NOT NULL, reachable INTEGER NOT NULL DEFAULT 1,
                          joined INTEGER NOT NULL DEFAULT 0, token TEXT,
@@ -35,6 +37,8 @@ CREATE TABLE IF NOT EXISTS allocation (instance TEXT NOT NULL, machine TEXT NOT 
                          allocated_at INTEGER NOT NULL,                                -- (A16) names the allocation
                          PRIMARY KEY (instance, generation));
 CREATE INDEX IF NOT EXISTS allocation_by_machine ON allocation (machine, changed_at);
+CREATE INDEX IF NOT EXISTS machine_by_cell
+    ON machine (json_extract(info, '$.cell'), joined, reachable);
 CREATE TABLE IF NOT EXISTS job_run    (id TEXT, attempt INTEGER, state TEXT NOT NULL, PRIMARY KEY (id, attempt));
 CREATE TABLE IF NOT EXISTS cron_occurrence (cron TEXT, scheduled_at INTEGER, job_run TEXT,      -- job_run NULL: skipped
                          PRIMARY KEY (cron, scheduled_at));
@@ -50,6 +54,50 @@ CREATE TABLE IF NOT EXISTS idempotency (key TEXT PRIMARY KEY, token TEXT NOT NUL
 CREATE TABLE IF NOT EXISTS token      (id TEXT PRIMARY KEY, hash BLOB NOT NULL, role TEXT NOT NULL, expires_at INTEGER, uses_left INTEGER);
 CREATE TABLE IF NOT EXISTS secret     (name TEXT PRIMARY KEY, ciphertext BLOB NOT NULL, version INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS event      (seq INTEGER PRIMARY KEY, type TEXT NOT NULL, ts INTEGER NOT NULL, data TEXT NOT NULL);
+-- Observed transition markers outlive retention. Only the current blueprint has live targets.
+CREATE TABLE IF NOT EXISTS lifecycle_app (app TEXT PRIMARY KEY, phase TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS lifecycle_revision (id INTEGER PRIMARY KEY CHECK (id = 1), revision INTEGER NOT NULL,
+                         failed INTEGER NOT NULL DEFAULT 0, reconciled INTEGER NOT NULL DEFAULT 0);
+CREATE TABLE IF NOT EXISTS lifecycle_target (app TEXT PRIMARY KEY, pods TEXT NOT NULL,
+                         complete INTEGER NOT NULL DEFAULT 0);
+CREATE INDEX IF NOT EXISTS lifecycle_incomplete ON lifecycle_target (app) WHERE complete = 0;
+CREATE TABLE IF NOT EXISTS machine_suspicion (machine TEXT PRIMARY KEY, incarnation BLOB NOT NULL);
+CREATE TABLE IF NOT EXISTS pod_start_receipt (
+    instance TEXT NOT NULL, generation INTEGER NOT NULL, allocated_at INTEGER NOT NULL,
+    PRIMARY KEY (instance, generation, allocated_at),
+    FOREIGN KEY (instance, generation) REFERENCES allocation (instance, generation) ON DELETE CASCADE
+);
+CREATE TABLE IF NOT EXISTS pod_restart_receipt (
+    instance TEXT NOT NULL, generation INTEGER NOT NULL, allocated_at INTEGER NOT NULL,
+    container TEXT NOT NULL, started_at_nanos INTEGER NOT NULL,
+    PRIMARY KEY (instance, generation, allocated_at, container, started_at_nanos),
+    FOREIGN KEY (instance, generation) REFERENCES allocation (instance, generation) ON DELETE CASCADE
+);
+CREATE TABLE IF NOT EXISTS route_ready_receipt (
+    app TEXT NOT NULL, route TEXT NOT NULL, version INTEGER NOT NULL,
+    pod TEXT NOT NULL, has_upstreams INTEGER NOT NULL, PRIMARY KEY (app, route)
+);
+CREATE INDEX IF NOT EXISTS route_receipt_by_pod ON route_ready_receipt (app, pod);
+CREATE TABLE IF NOT EXISTS observed_volume (
+    machine TEXT NOT NULL, instance TEXT NOT NULL, generation INTEGER NOT NULL,
+    allocated_at INTEGER NOT NULL, resource_app TEXT NOT NULL, volume TEXT NOT NULL,
+    version INTEGER NOT NULL, container TEXT NOT NULL, effect TEXT NOT NULL, retired_at INTEGER,
+    PRIMARY KEY (machine, instance, generation, allocated_at, resource_app, volume, version, container, effect)
+);
+CREATE TABLE IF NOT EXISTS job_mount_configuration (
+    machine TEXT NOT NULL, instance TEXT NOT NULL, generation INTEGER NOT NULL,
+    allocated_at INTEGER NOT NULL, spec TEXT NOT NULL,
+    PRIMARY KEY (machine, instance, generation, allocated_at)
+);
+CREATE TABLE IF NOT EXISTS cell_drain (cell TEXT PRIMARY KEY, started_at INTEGER NOT NULL, completed_at INTEGER);
+CREATE TABLE IF NOT EXISTS machine_drain_receipt (machine TEXT PRIMARY KEY,
+                         started_at INTEGER NOT NULL, completed_at INTEGER);
+CREATE TABLE IF NOT EXISTS machine_idle_episode (
+    machine TEXT PRIMARY KEY, episode INTEGER NOT NULL, since INTEGER NOT NULL, emitted INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS machine_idle_policy (
+    name TEXT PRIMARY KEY, version INTEGER NOT NULL, since INTEGER NOT NULL
+);
 CREATE TABLE IF NOT EXISTS webhook_cursor (webhook TEXT PRIMARY KEY, seq INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS webhook_claim (
     webhook TEXT PRIMARY KEY, term INTEGER NOT NULL, revision INTEGER NOT NULL,
@@ -108,6 +156,20 @@ CREATE TABLE IF NOT EXISTS view_endpoint (key TEXT PRIMARY KEY, body TEXT NOT NU
 -- D: status reports not yet acknowledged by a voter, resent until committed
 CREATE TABLE IF NOT EXISTS pending_report (instance TEXT PRIMARY KEY, generation INTEGER NOT NULL,
                          body TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS pending_pod_start (
+    instance TEXT NOT NULL, generation INTEGER NOT NULL, allocated_at INTEGER NOT NULL,
+    PRIMARY KEY (instance, generation, allocated_at)
+);
+CREATE TABLE IF NOT EXISTS armed_pod_restart (
+    container TEXT PRIMARY KEY, allocation TEXT NOT NULL, previous_start INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS pending_pod_restart (body TEXT PRIMARY KEY);
+CREATE TABLE IF NOT EXISTS pending_route_ready (
+    app TEXT NOT NULL, route TEXT NOT NULL, version INTEGER NOT NULL,
+    PRIMARY KEY (app, route, version)
+);
+CREATE TABLE IF NOT EXISTS pending_volume_receipt (body TEXT PRIMARY KEY);
+CREATE TABLE IF NOT EXISTS closing_volume_container (id TEXT PRIMARY KEY, body TEXT NOT NULL);
 -- F: daemon-scope events (daemon.*) and webhooks; cursor is over local_event.seq
 CREATE TABLE IF NOT EXISTS local_event (seq INTEGER PRIMARY KEY, type TEXT NOT NULL, ts INTEGER NOT NULL,
                          data TEXT NOT NULL);

@@ -1,0 +1,144 @@
+start=2026-12-07T11:16:51Z
+cap_seconds=78
+----------------------------------------
+Exception occurred during processing of request from ('172.31.229.13', 47778)
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/socketserver.py", line 697, in process_request_thread
+    self.finish_request(request, client_address)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+    ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 766, in __init__
+    self.handle()
+    ~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 496, in handle
+    self.handle_one_request()
+    ~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 484, in handle_one_request
+    method()
+    ~~~~~~^^
+  File "/mnt/c/Users/mi autista/Documents/Nabedra/nabedra-container-apps/.worktrees/system-code-performance/docs/testing/daemon/helpers/shared/laptop_review/followup_io.py", line 172, in do_POST
+    self.records.append({"path": self.path, "type": body.get("type"), "seq": body.get("seq"),
+                                                    ^^^^^^^^
+AttributeError: 'list' object has no attribute 'get'
+----------------------------------------
+----------------------------------------
+Exception occurred during processing of request from ('172.31.229.13', 52258)
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/socketserver.py", line 697, in process_request_thread
+    self.finish_request(request, client_address)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+    ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 766, in __init__
+    self.handle()
+    ~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 496, in handle
+    self.handle_one_request()
+    ~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 484, in handle_one_request
+    method()
+    ~~~~~~^^
+  File "/mnt/c/Users/mi autista/Documents/Nabedra/nabedra-container-apps/.worktrees/system-code-performance/docs/testing/daemon/helpers/shared/laptop_review/followup_io.py", line 172, in do_POST
+    self.records.append({"path": self.path, "type": body.get("type"), "seq": body.get("seq"),
+                                                    ^^^^^^^^
+AttributeError: 'list' object has no attribute 'get'
+----------------------------------------
+----------------------------------------
+Exception occurred during processing of request from ('172.31.229.13', 52274)
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/socketserver.py", line 697, in process_request_thread
+    self.finish_request(request, client_address)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+    ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 766, in __init__
+    self.handle()
+    ~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 496, in handle
+    self.handle_one_request()
+    ~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 484, in handle_one_request
+    method()
+    ~~~~~~^^
+  File "/mnt/c/Users/mi autista/Documents/Nabedra/nabedra-container-apps/.worktrees/system-code-performance/docs/testing/daemon/helpers/shared/laptop_review/followup_io.py", line 172, in do_POST
+    self.records.append({"path": self.path, "type": body.get("type"), "seq": body.get("seq"),
+                                                    ^^^^^^^^
+AttributeError: 'list' object has no attribute 'get'
+----------------------------------------
+----------------------------------------
+Exception occurred during processing of request from ('172.31.229.13', 52278)
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/socketserver.py", line 697, in process_request_thread
+    self.finish_request(request, client_address)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+    ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 766, in __init__
+    self.handle()
+    ~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 496, in handle
+    self.handle_one_request()
+    ~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 484, in handle_one_request
+    method()
+    ~~~~~~^^
+  File "/mnt/c/Users/mi autista/Documents/Nabedra/nabedra-container-apps/.worktrees/system-code-performance/docs/testing/daemon/helpers/shared/laptop_review/followup_io.py", line 172, in do_POST
+    self.records.append({"path": self.path, "type": body.get("type"), "seq": body.get("seq"),
+                                                    ^^^^^^^^
+AttributeError: 'list' object has no attribute 'get'
+----------------------------------------
+----------------------------------------
+Exception occurred during processing of request from ('172.31.229.13', 58748)
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/socketserver.py", line 697, in process_request_thread
+    self.finish_request(request, client_address)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+    ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 766, in __init__
+    self.handle()
+    ~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 496, in handle
+    self.handle_one_request()
+    ~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 484, in handle_one_request
+    method()
+    ~~~~~~^^
+  File "/mnt/c/Users/mi autista/Documents/Nabedra/nabedra-container-apps/.worktrees/system-code-performance/docs/testing/daemon/helpers/shared/laptop_review/followup_io.py", line 172, in do_POST
+    self.records.append({"path": self.path, "type": body.get("type"), "seq": body.get("seq"),
+                                                    ^^^^^^^^
+AttributeError: 'list' object has no attribute 'get'
+----------------------------------------
+----------------------------------------
+Exception occurred during processing of request from ('172.31.229.13', 44478)
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/socketserver.py", line 697, in process_request_thread
+    self.finish_request(request, client_address)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+    ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 766, in __init__
+    self.handle()
+    ~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 496, in handle
+    self.handle_one_request()
+    ~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 484, in handle_one_request
+    method()
+    ~~~~~~^^
+  File "/mnt/c/Users/mi autista/Documents/Nabedra/nabedra-container-apps/.worktrees/system-code-performance/docs/testing/daemon/helpers/shared/laptop_review/followup_io.py", line 172, in do_POST
+    self.records.append({"path": self.path, "type": body.get("type"), "seq": body.get("seq"),
+                                                    ^^^^^^^^
+AttributeError: 'list' object has no attribute 'get'
+----------------------------------------
+real 41.27
+user 0.21
+sys 0.16
+exit=0

@@ -1,0 +1,13 @@
+start=2026-12-07T11:26:50Z
+cap_seconds=500
+Loaded image: caddy:2.10.2
+machine 0000000000000001: label accepted
+machine 0000000000000003: label accepted
+machine 0000000000000005: label accepted
+real 457.50
+user 14.13
+sys 14.37
+exit=0
+machine 0000000000000001: label accepted
+machine 0000000000000003: label accepted
+machine 0000000000000005: label accepted

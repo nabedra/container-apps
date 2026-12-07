@@ -1,0 +1,8 @@
+started=2026-12-07T11:07:11.211+00:00
+source=f510c3d5a2e4df1d01f15fb0187b384de0ebb18e
+binary_sha256=44cd83968efb36dd7ce326b64590f4c7bfaa0fb4546592b66ce140d1a3eddc05
+rubric=RES-017
+sequential_cycles=30 observed_reused_block=10.88.1.0/24 allocations_per_cycle=12 duplicate_ips=0
+
+real_s=0.237414
+exit=0

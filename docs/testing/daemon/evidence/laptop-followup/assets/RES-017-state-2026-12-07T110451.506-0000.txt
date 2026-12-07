@@ -1,0 +1,11 @@
+started=2026-12-07T11:04:51.506+00:00
+source=f510c3d5a2e4df1d01f15fb0187b384de0ebb18e
+binary_sha256=99c25738bc9cae56f454194269edfa76d404aa2d15b436e64bd38f9b1c92f843
+rubric=RES-017
+
+thread 'main' (113618) panicked at /home/dev/nca-review-dec07/followup/state-checks/state-checks.rs:219:69:
+called `Result::unwrap()` on an `Err` value: Error { code: Conflict, message: "main/web/4 generation 1 is already allocated on machine 0000000000000001 (G04_SingleOwner)" }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+real_s=0.124793
+exit=101

@@ -1,0 +1,50 @@
+start=2026-12-07T08:35:55Z cap_s=900 test=idm004_twelve_write_routes_replay_the_same_wire_response
+8aa7fce1f1d73f6035000041bc44a5b9a249a6c6be837cb552fb441f8b5fd6c1  /home/dev/.cache/nabedra-pr1-target/debug/deps/review_write_replay-ed91e197d0edaf1a
+
+running 1 test
+test idm004_twelve_write_routes_replay_the_same_wire_response ... IDM-004 seed=0 routes=12 discrepancies=[]
+IDM-004 seed=1 routes=12 discrepancies=[]
+IDM-004 seed=2 routes=12 discrepancies=[]
+IDM-004 seed=3 routes=12 discrepancies=[]
+2026-12-07T08:36:48.083941Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))
+IDM-004 seed=4 routes=12 discrepancies=[]
+2026-12-07T08:36:55.666531Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))
+IDM-004 seed=5 routes=12 discrepancies=[]
+2026-12-07T08:37:08.542104Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))
+IDM-004 seed=6 routes=12 discrepancies=[]
+IDM-004 seed=7 routes=12 discrepancies=[]
+2026-12-07T08:37:32.506409Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))
+IDM-004 seed=8 routes=12 discrepancies=[]
+IDM-004 seed=9 routes=12 discrepancies=[]
+2026-12-07T08:37:51.176716Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))
+IDM-004 seed=10 routes=12 discrepancies=[]
+2026-12-07T08:38:00.796504Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))
+IDM-004 seed=11 routes=12 discrepancies=[]
+IDM-004 seed=12 routes=12 discrepancies=[]
+IDM-004 seed=13 routes=12 discrepancies=[]
+IDM-004 seed=14 routes=12 discrepancies=[]
+IDM-004 seed=15 routes=12 discrepancies=[]
+IDM-004 seed=16 routes=12 discrepancies=[]
+IDM-004 seed=17 routes=12 discrepancies=[]
+IDM-004 seed=18 routes=12 discrepancies=[]
+IDM-004 seed=19 routes=12 discrepancies=[]
+IDM-004 seed=20 routes=12 discrepancies=[]
+IDM-004 seed=21 routes=12 discrepancies=[]
+IDM-004 seed=22 routes=12 discrepancies=[]
+IDM-004 seed=23 routes=12 discrepancies=[]
+IDM-004 seed=24 routes=12 discrepancies=[]
+2026-12-07T08:40:10.796709Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))
+IDM-004 seed=25 routes=12 discrepancies=[]
+2026-12-07T08:40:20.099481Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))
+IDM-004 seed=26 routes=12 discrepancies=[]
+IDM-004 seed=27 routes=12 discrepancies=[]
+IDM-004 seed=28 routes=12 discrepancies=[]
+IDM-004 seed=29 routes=12 discrepancies=[]
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 295.78s
+
+real 295.80
+user 54.26
+sys 27.19
+end=2026-12-07T08:40:52Z exit=0

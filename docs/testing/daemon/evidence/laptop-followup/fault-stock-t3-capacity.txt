@@ -1,0 +1,21 @@
+start=2026-12-07T11:15:10Z
+cap_seconds=110
+00daea244ecfe618e8007fc6ca267c7f2468bde8d95790106a4698e95998e610  /home/dev/.cache/nabedra-pr1-target/debug/deps/t3_blueprint_and_scheduling-30220d0491ed5f00
+
+running 1 test
+test blueprint_and_scheduling ... 2026-12-07T11:15:12.168702Z  WARN nabedra_container_apps::scaling::capacity: capacity webhook failed; will retry request=d0693096-9a0a-48e8-8d25-7163bcc223a0 webhook=expand reason=unavailable: connect to 127.0.0.1:9: Connection refused (os error 111)
+2026-12-07T11:15:12.410820Z  WARN nabedra_container_apps::scaling::capacity: capacity webhook failed; will retry request=d0693096-9a0a-48e8-8d25-7163bcc223a0 webhook=expand reason=unavailable: connect to 127.0.0.1:9: Connection refused (os error 111)
+2026-12-07T11:15:12.662550Z  WARN nabedra_container_apps::scaling::capacity: capacity webhook failed; will retry request=d0693096-9a0a-48e8-8d25-7163bcc223a0 webhook=expand reason=unavailable: connect to 127.0.0.1:9: Connection refused (os error 111)
+2026-12-07T11:15:13.162379Z  WARN nabedra_container_apps::scaling::capacity: capacity webhook failed; will retry request=d0693096-9a0a-48e8-8d25-7163bcc223a0 webhook=expand reason=unavailable: connect to 127.0.0.1:9: Connection refused (os error 111)
+2026-12-07T11:15:14.163340Z  WARN nabedra_container_apps::scaling::capacity: capacity webhook failed; will retry request=d0693096-9a0a-48e8-8d25-7163bcc223a0 webhook=expand reason=unavailable: connect to 127.0.0.1:9: Connection refused (os error 111)
+2026-12-07T11:15:15.954911Z  WARN openraft::core::raft_core: while requesting vote, error: Unreachable node: raft vote: unavailable: connecting to 127.3.2.1:36727: Connection reset by peer (os error 104), target: 1
+2026-12-07T11:15:16.299337Z  WARN openraft::core::raft_core: while requesting vote, error: Unreachable node: raft vote: unavailable: connecting to 127.3.2.1:36727: tls handshake eof, target: 1
+2026-12-07T11:15:16.299369Z  WARN openraft::core::raft_core: while requesting vote, error: Unreachable node: raft vote: unavailable: connecting to 127.3.2.2:36727: tls handshake eof, target: 2
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.04s
+
+real 6.05
+user 1.15
+sys 0.70
+exit=0

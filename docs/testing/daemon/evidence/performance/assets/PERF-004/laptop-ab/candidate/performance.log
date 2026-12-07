@@ -1,0 +1,24 @@
+nca	1	init	0.984792
+nca	1	join-m2	0.718637
+nca	1	join-m3	0.975430
+nca	2	init	1.305703
+nca	2	join-m2	0.937035
+nca	2	join-m3	0.935832
+nca	3	init	0.940781
+nca	3	join-m2	0.981144
+nca	3	join-m3	0.689708
+nca	4	init	1.376049
+nca	4	join-m2	0.707709
+nca	4	join-m3	0.675310
+nca	5	init	1.169283
+nca	5	join-m2	0.703082
+nca	5	join-m3	0.974301
+nca	6	init	0.967637
+nca	6	join-m2	0.709344
+nca	6	join-m3	0.964299
+nca	7	init	0.968457
+nca	7	join-m2	0.705008
+nca	7	join-m3	0.961656
+PERF-004 product=nca step=init n=7 min_s=0.940781 median_s=0.984792 max_s=1.376049 absolute_pass=True
+PERF-004 product=nca step=join-m2 n=7 min_s=0.703082 median_s=0.709344 max_s=0.981144 absolute_pass=True
+PERF-004 product=nca step=join-m3 n=7 min_s=0.675310 median_s=0.961656 max_s=0.975430 absolute_pass=True

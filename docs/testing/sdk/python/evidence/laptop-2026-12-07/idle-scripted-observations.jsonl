@@ -1,0 +1,1 @@
+{"record": "PYFT-005", "scripted_calls": 100, "write_keys": 50, "distinct_peer_ports": 99, "close_modes": {"one_request": 34, "idle_5s": 33, "tcp_reset": 33}, "interval_s": 6, "failures": 0, "elapsed_s": 595.782375914001}

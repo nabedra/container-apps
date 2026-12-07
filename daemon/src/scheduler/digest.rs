@@ -59,7 +59,7 @@ pub struct RuntimeResolver {
 }
 
 impl RuntimeResolver {
-    fn auth_for(&self, image: &str) -> Result<Option<RegistryAuth>> {
+    pub(crate) fn auth_for(&self, image: &str) -> Result<Option<RegistryAuth>> {
         let host = image_host(image);
         let mut page = PageRequest {
             limit: Some(1_000),

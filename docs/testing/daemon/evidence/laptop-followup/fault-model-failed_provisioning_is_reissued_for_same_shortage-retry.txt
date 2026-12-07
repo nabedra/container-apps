@@ -1,0 +1,13 @@
+start=2026-12-07T11:39:02Z
+cc61be350abf12e7a95ab9bbdf26b9d9b8f29ca50a61a787e7c2662ca07892ad  /home/dev/.cache/nabedra-pr1-target/debug/deps/followup_fault_models-4ccf44e74903631e
+test=failed_provisioning_is_reissued_for_same_shortage
+cap_seconds=75
+running 1 test
+IDM013 repeated_ack_success=true identical_acknowledged_row=true late_fail_error=None late_ack_error=None original_reason_unchanged=true
+FT035 replacement_ms=263 distinct_requests=true distinct_tokens=true same_shortage=true first_state="failed" second_state="requested"
+thread 'failed_provisioning_is_reissued_for_same_shortage' (103058) panicked at tests/followup_fault_models.rs:524:7:
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 3 filtered out; finished in 1.59s
+real 1.60
+user 0.29
+sys 0.20
+exit=101

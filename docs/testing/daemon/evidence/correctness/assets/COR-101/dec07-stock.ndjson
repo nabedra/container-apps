@@ -1,0 +1,1 @@
+{"elapsed_s": 6.928085, "history": [], "id": "COR-101", "observation": "Manually run a cron scheduled outside the test window and query its history", "outcome": "observed", "response_s": 0.021680088000721298, "run": {"attempt": 1, "id": "e5f742b8-1f6b-457c-b6bf-b62b78f58744", "job": "banner", "state": "succeeded"}, "run_present_in_history": false}

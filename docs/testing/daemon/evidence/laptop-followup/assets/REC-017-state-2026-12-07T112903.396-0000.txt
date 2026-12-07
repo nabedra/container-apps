@@ -1,0 +1,10 @@
+started=2026-12-07T11:29:03.396+00:00
+source=f510c3d5a2e4 + CPU requests and cached-view validation patches
+binary_sha256=f9b1a12199d11d58c4e497967875603f300b1517672c8fb6cd263eded9510aa6
+rubric=REC-017
+healthy_and_empty_reopen=true original_endpoints=1 deleted_endpoint_rows=1 
+reopened_corrupt_view=false retained_on_disk_view_rows=1
+full_replacement_reopened=true legacy_inline_digest_normalized=true
+
+real_s=0.020991
+exit=0

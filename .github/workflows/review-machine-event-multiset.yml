@@ -1,0 +1,78 @@
+name: complete machine cell and daemon event histories
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  machine-events:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [fixed]
+        first-seed: [0, 5, 10, 15]
+        include:
+          - variant: no-bootstrap
+            first-seed: 0
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install pinned Rust
+        run: |
+          channel=$(sed -n 's/^channel *= *"\(.*\)"/\1/p' rust-toolchain.toml)
+          rustup toolchain install "$channel" --profile minimal
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: daemon
+      - name: Restore enrollment before cell transition activation in the control
+        if: matrix.variant == 'no-bootstrap'
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          file = Path("daemon/src/cluster/mod.rs")
+          text = file.read_text()
+          original = '            commit(&raft, Command::ActivateCellTransitions { membership_idx }).await?;\n'
+          assert text.count(original) == 1
+          file.write_text(text.replace(original, ''))
+          PY
+      - name: Verify ordinary first enrollment and its control
+        if: matrix.first-seed == 0
+        working-directory: daemon
+        env:
+          VARIANT: ${{ matrix.variant }}
+        run: |
+          set -o pipefail
+          log="$RUNNER_TEMP/first-machine-enrollment.log"
+          status=0
+          cargo test --locked --features integration-faults --test machine_event_multiset \
+            cor105_first_enrollment_has_ready_event_before_any_cell_drain -- --exact --nocapture \
+            2>&1 | tee "$log" || status=$?
+          if [ "$VARIANT" = fixed ]; then
+            test "$status" -eq 0
+          else
+            test "$status" -eq 101
+            grep -F 'COR-105 bootstrap enrollment omitted the ordered machine.ready event' "$log"
+          fi
+      - name: Compare event counts by type and subject
+        if: matrix.variant == 'fixed'
+        working-directory: daemon
+        env:
+          REVIEW_FIRST_SEED: ${{ matrix.first-seed }}
+          REVIEW_SEED_COUNT: "5"
+        run: |
+          set -o pipefail
+          log="$RUNNER_TEMP/machine-event-multiset.log"
+          cargo test --locked --features integration-faults --test machine_event_multiset \
+            -- --ignored --nocapture --test-threads=1 2>&1 | tee "$log"
+          test "$(grep -Fc 'complete machine, cell and local daemon inventories matched' "$log")" -eq 5
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: machine-event-multiset-${{ matrix.variant }}-${{ matrix.first-seed }}
+          path: |
+            ${{ runner.temp }}/machine-event-multiset.log
+            ${{ runner.temp }}/first-machine-enrollment.log
+          if-no-files-found: warn

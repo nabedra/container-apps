@@ -1,0 +1,445 @@
+PERF machine_limits product=nca machine=m1 nano_cpus_bytes=4000000000 4294967296
+PERF machine_limits product=nca machine=m2 nano_cpus_bytes=4000000000 4294967296
+PERF machine_limits product=nca machine=m3 nano_cpus_bytes=4000000000 4294967296
+fixture_runner=["127.0.0.1:32768/python@sha256:4c2cf9917bd1cbacc5e9b07320025bdb7cdf2df7b0ceaccb55e9dd7e30987419","127.0.0.1:32769/python@sha256:4c2cf9917bd1cbacc5e9b07320025bdb7cdf2df7b0ceaccb55e9dd7e30987419","python@sha256:4c2cf9917bd1cbacc5e9b07320025bdb7cdf2df7b0ceaccb55e9dd7e30987419"]
+PERF environment Docker=29.1.3 containers=3 cpus_per_machine=4 memory_per_machine=4g
+PERF workload=startup refs=172.31.231.29:5000/nginx@sha256:0616b208d25086f7a903e993626c56193787307fec4423bf7d3ce77194d2b1c5
+cached_image=sha256:0f08911480c0dd1430bf13985cd24b372c3d7e4a5e2e81856e8cfdc6f420a60f repo_digests=["172.31.231.29:5000/nginx@sha256:0616b208d25086f7a903e993626c56193787307fec4423bf7d3ce77194d2b1c5"]
+cached_image=sha256:0f08911480c0dd1430bf13985cd24b372c3d7e4a5e2e81856e8cfdc6f420a60f repo_digests=["172.31.231.29:5000/nginx@sha256:0616b208d25086f7a903e993626c56193787307fec4423bf7d3ce77194d2b1c5"]
+cached_image=sha256:0f08911480c0dd1430bf13985cd24b372c3d7e4a5e2e81856e8cfdc6f420a60f repo_digests=["172.31.231.29:5000/nginx@sha256:0616b208d25086f7a903e993626c56193787307fec4423bf7d3ce77194d2b1c5"]
+Python 3.14.4
+PERF-011 run=0 ready_s=1.533926
+PERF-011 run=0 ready_s=1.787782
+PERF-011 run=0 ready_s=2.067365
+PERF-011 run=1 ready_s=1.533726
+PERF-011 run=1 ready_s=1.785313
+PERF-011 run=1 ready_s=2.089065
+PERF-011 run=2 ready_s=1.838706
+PERF-011 run=2 ready_s=2.057837
+PERF-011 run=2 ready_s=2.340444
+PERF-011 run=3 ready_s=1.609126
+PERF-011 run=3 ready_s=1.876378
+PERF-011 run=3 ready_s=2.155025
+PERF-011 run=4 ready_s=1.510327
+PERF-011 run=4 ready_s=1.799736
+PERF-011 run=4 ready_s=2.052926
+PERF-011 run=5 ready_s=1.496604
+PERF-011 run=5 ready_s=1.737007
+PERF-011 run=5 ready_s=2.019215
+PERF-011 run=6 ready_s=1.577075
+PERF-011 run=6 ready_s=1.850865
+PERF-011 run=6 ready_s=2.118474
+PERF-011 run=7 ready_s=1.501068
+PERF-011 run=7 ready_s=1.760371
+PERF-011 run=7 ready_s=2.041727
+PERF-011 run=8 ready_s=1.435916
+PERF-011 run=8 ready_s=1.688521
+PERF-011 run=8 ready_s=2.081787
+PERF-011 run=9 ready_s=0.951970
+PERF-011 run=9 ready_s=1.096127
+PERF-011 run=9 ready_s=1.385795
+PERF-011 run=10 ready_s=0.911063
+PERF-011 run=10 ready_s=1.160356
+PERF-011 run=10 ready_s=1.548347
+PERF-011 run=11 ready_s=1.847895
+PERF-011 run=11 ready_s=2.015660
+PERF-011 run=11 ready_s=2.307536
+PERF-011 run=12 ready_s=1.535511
+PERF-011 run=12 ready_s=1.782233
+PERF-011 run=12 ready_s=2.066632
+PERF-011 run=13 ready_s=1.868766
+PERF-011 run=13 ready_s=2.035018
+PERF-011 run=13 ready_s=2.388624
+PERF-011 run=14 ready_s=1.584840
+PERF-011 run=14 ready_s=1.819172
+PERF-011 run=14 ready_s=2.115503
+PERF-011 run=15 ready_s=1.466916
+PERF-011 run=15 ready_s=1.704838
+PERF-011 run=15 ready_s=2.072485
+PERF-011 run=16 ready_s=0.847381
+PERF-011 run=16 ready_s=1.076979
+PERF-011 run=16 ready_s=1.389546
+PERF-011 run=17 ready_s=0.913481
+PERF-011 run=17 ready_s=1.126804
+PERF-011 run=17 ready_s=1.417401
+PERF-011 run=18 ready_s=1.590641
+PERF-011 run=18 ready_s=1.801699
+PERF-011 run=18 ready_s=2.105173
+PERF-011 run=19 ready_s=0.907067
+PERF-011 run=19 ready_s=1.126432
+PERF-011 run=19 ready_s=1.433458
+PERF-011 run=20 ready_s=1.492724
+PERF-011 run=20 ready_s=1.713685
+PERF-011 run=20 ready_s=2.018242
+PERF-011 run=21 ready_s=1.440395
+PERF-011 run=21 ready_s=1.665147
+PERF-011 run=21 ready_s=1.967551
+PERF-011 run=22 ready_s=1.479949
+PERF-011 run=22 ready_s=1.685697
+PERF-011 run=22 ready_s=1.994508
+PERF-011 run=23 ready_s=1.401344
+PERF-011 run=23 ready_s=1.692471
+PERF-011 run=23 ready_s=1.929903
+PERF-011 run=24 ready_s=1.473599
+PERF-011 run=24 ready_s=1.660307
+PERF-011 run=24 ready_s=1.982622
+PERF-011 run=25 ready_s=1.527971
+PERF-011 run=25 ready_s=1.714793
+PERF-011 run=25 ready_s=2.074937
+PERF-011 run=26 ready_s=1.596221
+PERF-011 run=26 ready_s=1.776094
+PERF-011 run=26 ready_s=2.098726
+PERF-011 run=27 ready_s=1.458930
+PERF-011 run=27 ready_s=1.664651
+PERF-011 run=27 ready_s=1.978972
+PERF-011 run=28 ready_s=1.584193
+PERF-011 run=28 ready_s=1.780217
+PERF-011 run=28 ready_s=2.104109
+PERF-011 run=29 ready_s=1.517644
+PERF-011 run=29 ready_s=1.721864
+PERF-011 run=29 ready_s=2.036319
+PERF-011 run=30 ready_s=1.574409
+PERF-011 run=30 ready_s=1.766417
+PERF-011 run=30 ready_s=2.087785
+PERF-011 run=31 ready_s=0.967204
+PERF-011 run=31 ready_s=1.158489
+PERF-011 run=31 ready_s=1.477665
+PERF-011 run=32 ready_s=0.924585
+PERF-011 run=32 ready_s=1.118148
+PERF-011 run=32 ready_s=1.438667
+PERF-011 run=33 ready_s=1.015883
+PERF-011 run=33 ready_s=1.211185
+PERF-011 run=33 ready_s=1.528107
+PERF-011 run=34 ready_s=0.988153
+PERF-011 run=34 ready_s=1.177333
+PERF-011 run=34 ready_s=1.498799
+PERF-011 run=35 ready_s=0.958124
+PERF-011 run=35 ready_s=1.139946
+PERF-011 run=35 ready_s=1.465007
+PERF-011 run=36 ready_s=1.540064
+PERF-011 run=36 ready_s=1.714658
+PERF-011 run=36 ready_s=2.048279
+PERF-011 run=37 ready_s=0.974488
+PERF-011 run=37 ready_s=1.152947
+PERF-011 run=37 ready_s=1.480802
+PERF-011 run=38 ready_s=0.988014
+PERF-011 run=38 ready_s=1.165772
+PERF-011 run=38 ready_s=1.499148
+PERF-011 run=39 ready_s=0.960427
+PERF-011 run=39 ready_s=1.138547
+PERF-011 run=39 ready_s=1.471412
+PERF-011 run=40 ready_s=0.968351
+PERF-011 run=40 ready_s=1.144984
+PERF-011 run=40 ready_s=1.477883
+PERF-011 run=41 ready_s=0.978936
+PERF-011 run=41 ready_s=1.133736
+PERF-011 run=41 ready_s=1.496835
+PERF-011 run=42 ready_s=0.951380
+PERF-011 run=42 ready_s=1.121059
+PERF-011 run=42 ready_s=1.480313
+PERF-011 run=43 ready_s=1.533002
+PERF-011 run=43 ready_s=1.710409
+PERF-011 run=43 ready_s=2.043725
+PERF-011 run=44 ready_s=1.009322
+PERF-011 run=44 ready_s=1.186318
+PERF-011 run=44 ready_s=1.518856
+PERF-011 run=45 ready_s=0.956081
+PERF-011 run=45 ready_s=1.125811
+PERF-011 run=45 ready_s=1.476996
+PERF-011 run=46 ready_s=1.902504
+PERF-011 run=46 ready_s=2.074330
+PERF-011 run=46 ready_s=2.409883
+PERF-011 run=47 ready_s=0.916831
+PERF-011 run=47 ready_s=1.075559
+PERF-011 run=47 ready_s=1.421455
+PERF-011 run=48 ready_s=0.968779
+PERF-011 run=48 ready_s=1.132426
+PERF-011 run=48 ready_s=1.495939
+PERF-011 run=49 ready_s=0.960897
+PERF-011 run=49 ready_s=1.118883
+PERF-011 run=49 ready_s=1.462496
+PERF-011 run=50 ready_s=1.071921
+PERF-011 run=50 ready_s=1.222319
+PERF-011 run=50 ready_s=1.574929
+PERF-011 run=51 ready_s=0.968109
+PERF-011 run=51 ready_s=1.126006
+PERF-011 run=51 ready_s=1.466893
+PERF-011 run=52 ready_s=0.983566
+PERF-011 run=52 ready_s=1.137871
+PERF-011 run=52 ready_s=1.479017
+PERF-011 run=53 ready_s=1.598303
+PERF-011 run=53 ready_s=1.750593
+PERF-011 run=53 ready_s=2.096240
+PERF-011 run=54 ready_s=1.047522
+PERF-011 run=54 ready_s=1.197256
+PERF-011 run=54 ready_s=1.557133
+PERF-011 run=55 ready_s=1.583097
+PERF-011 run=55 ready_s=1.729447
+PERF-011 run=55 ready_s=2.076688
+PERF-011 run=56 ready_s=1.592941
+PERF-011 run=56 ready_s=1.735707
+PERF-011 run=56 ready_s=2.088831
+PERF-011 run=57 ready_s=1.673304
+PERF-011 run=57 ready_s=1.823393
+PERF-011 run=57 ready_s=2.188241
+PERF-011 run=58 ready_s=0.963228
+PERF-011 run=58 ready_s=1.181867
+PERF-011 run=58 ready_s=1.462190
+PERF-011 run=59 ready_s=1.909115
+PERF-011 run=59 ready_s=2.047234
+PERF-011 run=59 ready_s=2.404543
+PERF-011 run=60 ready_s=1.044468
+PERF-011 run=60 ready_s=1.181915
+PERF-011 run=60 ready_s=1.536738
+PERF-011 run=61 ready_s=1.575245
+PERF-011 run=61 ready_s=1.707537
+PERF-011 run=61 ready_s=2.067894
+PERF-011 run=62 ready_s=0.968474
+PERF-011 run=62 ready_s=1.075774
+PERF-011 run=62 ready_s=1.431595
+PERF-011 run=63 ready_s=1.048648
+PERF-011 run=63 ready_s=1.176692
+PERF-011 run=63 ready_s=1.537092
+PERF-011 run=64 ready_s=1.413610
+PERF-011 run=64 ready_s=1.907830
+PERF-011 run=64 ready_s=2.034104
+PERF-011 run=65 ready_s=0.428667
+PERF-011 run=65 ready_s=0.934969
+PERF-011 run=65 ready_s=1.065369
+PERF-011 run=66 ready_s=1.406818
+PERF-011 run=66 ready_s=1.902317
+PERF-011 run=66 ready_s=2.024797
+PERF-011 run=67 ready_s=1.113111
+PERF-011 run=67 ready_s=1.598239
+PERF-011 run=67 ready_s=1.718489
+PERF-011 run=68 ready_s=0.620827
+PERF-011 run=68 ready_s=1.130924
+PERF-011 run=68 ready_s=1.252392
+PERF-011 run=69 ready_s=0.551082
+PERF-011 run=69 ready_s=1.061209
+PERF-011 run=69 ready_s=1.179682
+PERF-011 product=nca warmup_repetitions=5 tested_repetitions=70 final_fixture=removed
+PERF-011 n=210 p50_s=1.518856 p99_s=2.388624 min_s=0.428667 max_s=2.409883
+PERF workload=startup machine=m1 image_pulls=0
+PERF workload=startup machine=m2 image_pulls=0
+PERF workload=startup machine=m3 image_pulls=0
+k3s version v1.33.6+k3s1 (b5847677)
+PERF machine_limits product=k3s machine=m1 nano_cpus_bytes=4000000000 4294967296
+PERF machine_limits product=k3s machine=m2 nano_cpus_bytes=4000000000 4294967296
+PERF machine_limits product=k3s machine=m3 nano_cpus_bytes=4000000000 4294967296
+k3s cached_image=sha256:0f08911480c0dd1430bf13985cd24b372c3d7e4a5e2e81856e8cfdc6f420a60f
+k3s cached_image=sha256:0f08911480c0dd1430bf13985cd24b372c3d7e4a5e2e81856e8cfdc6f420a60f
+k3s cached_image=sha256:0f08911480c0dd1430bf13985cd24b372c3d7e4a5e2e81856e8cfdc6f420a60f
+PERF-011 product=k3s run=0 ready_s=1.104285
+PERF-011 product=k3s run=0 ready_s=1.473192
+PERF-011 product=k3s run=0 ready_s=1.492645
+PERF-011 product=k3s run=1 ready_s=0.912197
+PERF-011 product=k3s run=1 ready_s=1.281166
+PERF-011 product=k3s run=1 ready_s=1.312611
+PERF-011 product=k3s run=2 ready_s=1.082270
+PERF-011 product=k3s run=2 ready_s=1.452721
+PERF-011 product=k3s run=2 ready_s=1.471559
+PERF-011 product=k3s run=3 ready_s=0.939049
+PERF-011 product=k3s run=3 ready_s=1.309484
+PERF-011 product=k3s run=3 ready_s=1.328852
+PERF-011 product=k3s run=4 ready_s=0.888898
+PERF-011 product=k3s run=4 ready_s=1.258510
+PERF-011 product=k3s run=4 ready_s=1.278199
+PERF-011 product=k3s run=5 ready_s=0.922063
+PERF-011 product=k3s run=5 ready_s=1.284981
+PERF-011 product=k3s run=5 ready_s=1.304715
+PERF-011 product=k3s run=6 ready_s=1.044189
+PERF-011 product=k3s run=6 ready_s=1.413464
+PERF-011 product=k3s run=6 ready_s=1.433893
+PERF-011 product=k3s run=7 ready_s=0.923795
+PERF-011 product=k3s run=7 ready_s=1.291601
+PERF-011 product=k3s run=7 ready_s=1.312671
+PERF-011 product=k3s run=8 ready_s=0.746328
+PERF-011 product=k3s run=8 ready_s=1.112038
+PERF-011 product=k3s run=8 ready_s=1.127401
+PERF-011 product=k3s run=9 ready_s=0.969514
+PERF-011 product=k3s run=9 ready_s=1.335357
+PERF-011 product=k3s run=9 ready_s=1.351606
+PERF-011 product=k3s run=10 ready_s=1.001759
+PERF-011 product=k3s run=10 ready_s=1.361933
+PERF-011 product=k3s run=10 ready_s=1.376537
+PERF-011 product=k3s run=11 ready_s=1.072587
+PERF-011 product=k3s run=11 ready_s=1.436530
+PERF-011 product=k3s run=11 ready_s=1.446756
+PERF-011 product=k3s run=12 ready_s=1.045768
+PERF-011 product=k3s run=12 ready_s=1.410715
+PERF-011 product=k3s run=12 ready_s=1.422669
+PERF-011 product=k3s run=13 ready_s=1.016494
+PERF-011 product=k3s run=13 ready_s=1.382485
+PERF-011 product=k3s run=13 ready_s=1.397198
+PERF-011 product=k3s run=14 ready_s=1.009870
+PERF-011 product=k3s run=14 ready_s=1.381482
+PERF-011 product=k3s run=14 ready_s=1.391313
+PERF-011 product=k3s run=15 ready_s=0.995006
+PERF-011 product=k3s run=15 ready_s=1.363156
+PERF-011 product=k3s run=15 ready_s=1.376911
+PERF-011 product=k3s run=16 ready_s=1.000916
+PERF-011 product=k3s run=16 ready_s=1.368497
+PERF-011 product=k3s run=16 ready_s=1.383273
+PERF-011 product=k3s run=17 ready_s=1.041526
+PERF-011 product=k3s run=17 ready_s=1.387690
+PERF-011 product=k3s run=17 ready_s=1.400817
+PERF-011 product=k3s run=18 ready_s=1.035217
+PERF-011 product=k3s run=18 ready_s=1.408883
+PERF-011 product=k3s run=18 ready_s=1.421260
+PERF-011 product=k3s run=19 ready_s=1.024071
+PERF-011 product=k3s run=19 ready_s=1.398431
+PERF-011 product=k3s run=19 ready_s=1.409316
+PERF-011 product=k3s run=20 ready_s=1.051522
+PERF-011 product=k3s run=20 ready_s=1.407347
+PERF-011 product=k3s run=20 ready_s=1.413047
+PERF-011 product=k3s run=21 ready_s=0.985374
+PERF-011 product=k3s run=21 ready_s=1.361247
+PERF-011 product=k3s run=21 ready_s=1.372022
+PERF-011 product=k3s run=22 ready_s=1.005027
+PERF-011 product=k3s run=22 ready_s=1.374210
+PERF-011 product=k3s run=22 ready_s=1.394643
+PERF-011 product=k3s run=23 ready_s=1.044810
+PERF-011 product=k3s run=23 ready_s=1.425987
+PERF-011 product=k3s run=23 ready_s=1.443843
+PERF-011 product=k3s run=24 ready_s=1.005435
+PERF-011 product=k3s run=24 ready_s=1.384165
+PERF-011 product=k3s run=24 ready_s=1.405135
+PERF-011 product=k3s run=25 ready_s=1.013113
+PERF-011 product=k3s run=25 ready_s=1.392152
+PERF-011 product=k3s run=25 ready_s=1.412535
+PERF-011 product=k3s run=26 ready_s=0.911767
+PERF-011 product=k3s run=26 ready_s=1.286264
+PERF-011 product=k3s run=26 ready_s=1.304855
+PERF-011 product=k3s run=27 ready_s=0.841478
+PERF-011 product=k3s run=27 ready_s=1.220711
+PERF-011 product=k3s run=27 ready_s=1.242791
+PERF-011 product=k3s run=28 ready_s=1.096584
+PERF-011 product=k3s run=28 ready_s=1.474255
+PERF-011 product=k3s run=28 ready_s=1.493347
+PERF-011 product=k3s run=29 ready_s=1.007102
+PERF-011 product=k3s run=29 ready_s=1.380147
+PERF-011 product=k3s run=29 ready_s=1.404868
+PERF-011 product=k3s run=30 ready_s=1.043245
+PERF-011 product=k3s run=30 ready_s=1.419175
+PERF-011 product=k3s run=30 ready_s=1.445297
+PERF-011 product=k3s run=31 ready_s=1.097331
+PERF-011 product=k3s run=31 ready_s=1.447031
+PERF-011 product=k3s run=31 ready_s=1.472321
+PERF-011 product=k3s run=32 ready_s=1.078612
+PERF-011 product=k3s run=32 ready_s=1.416886
+PERF-011 product=k3s run=32 ready_s=1.441017
+PERF-011 product=k3s run=33 ready_s=1.037520
+PERF-011 product=k3s run=33 ready_s=1.378505
+PERF-011 product=k3s run=33 ready_s=1.403381
+PERF-011 product=k3s run=34 ready_s=1.066009
+PERF-011 product=k3s run=34 ready_s=1.416609
+PERF-011 product=k3s run=34 ready_s=1.437466
+PERF-011 product=k3s run=35 ready_s=1.051192
+PERF-011 product=k3s run=35 ready_s=1.394910
+PERF-011 product=k3s run=35 ready_s=1.422407
+PERF-011 product=k3s run=36 ready_s=1.115381
+PERF-011 product=k3s run=36 ready_s=1.452531
+PERF-011 product=k3s run=36 ready_s=1.477915
+PERF-011 product=k3s run=37 ready_s=1.097011
+PERF-011 product=k3s run=37 ready_s=1.437356
+PERF-011 product=k3s run=37 ready_s=1.463004
+PERF-011 product=k3s run=38 ready_s=0.861785
+PERF-011 product=k3s run=38 ready_s=1.195723
+PERF-011 product=k3s run=38 ready_s=1.218999
+PERF-011 product=k3s run=39 ready_s=1.117433
+PERF-011 product=k3s run=39 ready_s=1.454113
+PERF-011 product=k3s run=39 ready_s=1.478541
+PERF-011 product=k3s run=40 ready_s=1.066606
+PERF-011 product=k3s run=40 ready_s=1.405224
+PERF-011 product=k3s run=40 ready_s=1.428278
+PERF-011 product=k3s run=41 ready_s=1.093183
+PERF-011 product=k3s run=41 ready_s=1.429621
+PERF-011 product=k3s run=41 ready_s=1.450907
+PERF-011 product=k3s run=42 ready_s=0.958191
+PERF-011 product=k3s run=42 ready_s=1.295513
+PERF-011 product=k3s run=42 ready_s=1.315225
+PERF-011 product=k3s run=43 ready_s=1.077521
+PERF-011 product=k3s run=43 ready_s=1.410372
+PERF-011 product=k3s run=43 ready_s=1.430736
+PERF-011 product=k3s run=44 ready_s=0.957149
+PERF-011 product=k3s run=44 ready_s=1.286978
+PERF-011 product=k3s run=44 ready_s=1.308053
+PERF-011 product=k3s run=45 ready_s=0.943205
+PERF-011 product=k3s run=45 ready_s=1.277741
+PERF-011 product=k3s run=45 ready_s=1.299838
+PERF-011 product=k3s run=46 ready_s=0.939159
+PERF-011 product=k3s run=46 ready_s=1.273191
+PERF-011 product=k3s run=46 ready_s=1.297919
+PERF-011 product=k3s run=47 ready_s=0.941004
+PERF-011 product=k3s run=47 ready_s=1.262908
+PERF-011 product=k3s run=47 ready_s=1.285331
+PERF-011 product=k3s run=48 ready_s=1.143969
+PERF-011 product=k3s run=48 ready_s=1.474050
+PERF-011 product=k3s run=48 ready_s=1.496932
+PERF-011 product=k3s run=49 ready_s=0.968158
+PERF-011 product=k3s run=49 ready_s=1.298212
+PERF-011 product=k3s run=49 ready_s=1.321503
+PERF-011 product=k3s run=50 ready_s=1.162467
+PERF-011 product=k3s run=50 ready_s=1.488322
+PERF-011 product=k3s run=50 ready_s=1.512198
+PERF-011 product=k3s run=51 ready_s=1.133953
+PERF-011 product=k3s run=51 ready_s=1.466575
+PERF-011 product=k3s run=51 ready_s=1.494563
+PERF-011 product=k3s run=52 ready_s=0.915158
+PERF-011 product=k3s run=52 ready_s=1.245790
+PERF-011 product=k3s run=52 ready_s=1.273450
+PERF-011 product=k3s run=53 ready_s=1.074275
+PERF-011 product=k3s run=53 ready_s=1.402591
+PERF-011 product=k3s run=53 ready_s=1.429853
+PERF-011 product=k3s run=54 ready_s=1.113878
+PERF-011 product=k3s run=54 ready_s=1.443388
+PERF-011 product=k3s run=54 ready_s=1.470665
+PERF-011 product=k3s run=55 ready_s=1.051060
+PERF-011 product=k3s run=55 ready_s=1.380383
+PERF-011 product=k3s run=55 ready_s=1.406385
+PERF-011 product=k3s run=56 ready_s=0.932311
+PERF-011 product=k3s run=56 ready_s=1.258120
+PERF-011 product=k3s run=56 ready_s=1.291971
+PERF-011 product=k3s run=57 ready_s=1.083651
+PERF-011 product=k3s run=57 ready_s=1.417023
+PERF-011 product=k3s run=57 ready_s=1.445927
+PERF-011 product=k3s run=58 ready_s=1.056862
+PERF-011 product=k3s run=58 ready_s=1.391434
+PERF-011 product=k3s run=58 ready_s=1.420535
+PERF-011 product=k3s run=59 ready_s=1.116541
+PERF-011 product=k3s run=59 ready_s=1.447758
+PERF-011 product=k3s run=59 ready_s=1.479116
+PERF-011 product=k3s run=60 ready_s=1.030083
+PERF-011 product=k3s run=60 ready_s=1.362955
+PERF-011 product=k3s run=60 ready_s=1.394537
+PERF-011 product=k3s run=61 ready_s=1.063808
+PERF-011 product=k3s run=61 ready_s=1.395775
+PERF-011 product=k3s run=61 ready_s=1.426807
+PERF-011 product=k3s run=62 ready_s=1.122315
+PERF-011 product=k3s run=62 ready_s=1.452920
+PERF-011 product=k3s run=62 ready_s=1.482313
+PERF-011 product=k3s run=63 ready_s=0.900583
+PERF-011 product=k3s run=63 ready_s=1.231776
+PERF-011 product=k3s run=63 ready_s=1.260320
+PERF-011 product=k3s run=64 ready_s=1.107005
+PERF-011 product=k3s run=64 ready_s=1.440412
+PERF-011 product=k3s run=64 ready_s=1.470786
+PERF-011 product=k3s run=65 ready_s=0.927112
+PERF-011 product=k3s run=65 ready_s=1.253033
+PERF-011 product=k3s run=65 ready_s=1.284799
+PERF-011 product=k3s run=66 ready_s=0.999111
+PERF-011 product=k3s run=66 ready_s=1.328059
+PERF-011 product=k3s run=66 ready_s=1.361649
+PERF-011 product=k3s run=67 ready_s=1.107619
+PERF-011 product=k3s run=67 ready_s=1.439036
+PERF-011 product=k3s run=67 ready_s=1.475040
+PERF-011 product=k3s run=68 ready_s=1.089991
+PERF-011 product=k3s run=68 ready_s=1.425271
+PERF-011 product=k3s run=68 ready_s=1.458976
+PERF-011 product=k3s run=69 ready_s=1.073093
+PERF-011 product=k3s run=69 ready_s=1.408172
+PERF-011 product=k3s run=69 ready_s=1.439737
+PERF-011 k3s_cache_repetitions=75 container_uids=225 pulling_events=0 image_ids=sha256:0f08911480c0dd1430bf13985cd24b372c3d7e4a5e2e81856e8cfdc6f420a60f,sha256:0f08911480c0dd1430bf13985cd24b372c3d7e4a5e2e81856e8cfdc6f420a60f,sha256:0f08911480c0dd1430bf13985cd24b372c3d7e4a5e2e81856e8cfdc6f420a60f
+PERF-011 product=k3s n=210 min_s=0.746328 median_s=1.312671 p99_s=1.494563 max_s=1.512198
+PERF-011 metric=p99_s nca_over_k3s=1.598209 limit=1.25 pass=False

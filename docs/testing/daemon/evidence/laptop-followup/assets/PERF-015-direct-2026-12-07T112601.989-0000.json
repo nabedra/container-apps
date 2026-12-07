@@ -1,0 +1,86 @@
+{
+  "id": "PERF-015",
+  "scenario": "one live voter-VM stop and reschedule",
+  "oracle": "Lost IDs Ready elsewhere, surviving runtime IDs untouched",
+  "elapsed_s": 92.24745648600219,
+  "outcome": "partial_pass",
+  "detail": "Two or more lost instances became Ready elsewhere after stopping a real voter VM. All untouched container identities persisted. The prescribed plain-member layout, isolation and five-trial latency series remain open.",
+  "trace": [
+    {
+      "at": "2026-12-07T11:26:04.811+00:00",
+      "initial_placement": {
+        "fu-replace/web/0": "0000000000000002",
+        "fu-replace/web/1": "0000000000000003",
+        "fu-replace/web/2": "0000000000000001",
+        "fu-replace/web/3": "0000000000000002",
+        "fu-replace/web/4": "0000000000000003",
+        "fu-replace/web/5": "0000000000000001"
+      }
+    },
+    {
+      "at": "2026-12-07T11:26:05.539+00:00",
+      "preconditions": {
+        "placement_revision": {
+          "revision": 465,
+          "type": "revision"
+        },
+        "target_role": "voter",
+        "target_count": 2,
+        "survivors": {
+          "fu-replace/sibling/0": [
+            "m1",
+            "59648fd0970b",
+            "2026-12-07T11:26:03.734513665Z"
+          ],
+          "fu-replace/web/5": [
+            "m1",
+            "29ea30afcaad",
+            "2026-12-07T11:26:03.853253383Z"
+          ],
+          "fu-replace/web/2": [
+            "m1",
+            "5d12939e7397",
+            "2026-12-07T11:26:03.775866069Z"
+          ],
+          "fu-replace/web/1": [
+            "m3",
+            "c21fcf4bb2f2",
+            "2026-12-07T11:26:03.597860946Z"
+          ],
+          "fu-replace/web/4": [
+            "m3",
+            "e6a5a1d1f4a7",
+            "2026-12-07T11:26:03.669475459Z"
+          ]
+        }
+      }
+    },
+    {
+      "at": "2026-12-07T11:27:14.648+00:00",
+      "latency_s": 68.43233350600349,
+      "target": [
+        "fu-replace/web/0",
+        "fu-replace/web/3"
+      ],
+      "replacement": {
+        "fu-replace/web/3": "0000000000000001",
+        "fu-replace/web/0": "0000000000000003"
+      }
+    },
+    {
+      "at": "2026-12-07T11:27:33.947+00:00",
+      "cleanup_app": "fu-replace",
+      "runtime_residual_before_manual_cleanup": {
+        "fu-replace/web/0": [
+          "m2",
+          "d0fb9c536823"
+        ],
+        "fu-replace/web/3": [
+          "m2",
+          "8cb79c06cb83"
+        ]
+      },
+      "native_cleanup_wait_s": 15
+    }
+  ]
+}

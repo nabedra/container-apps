@@ -1,0 +1,70 @@
+{"record": "PYFT-008", "index": 0, "clean_terminator": true, "lines": 1, "elapsed_s": 0.04444708800292574, "error": null, "pathway": "/v1/apps/app/pods/web/instances/0/logs"}
+{"record": "PYFT-008", "index": 1, "clean_terminator": true, "lines": 5000, "elapsed_s": 0.05067801401310135, "error": null, "pathway": "/v1/apps/app/pods/web/instances/0/logs"}
+{"record": "PYFT-008", "index": 2, "clean_terminator": true, "lines": 1101, "elapsed_s": 0.0448884620127501, "error": null, "pathway": "/v1/apps/app/pods/web/instances/0/logs"}
+{"record": "PYFT-008", "index": 3, "clean_terminator": true, "lines": 464, "elapsed_s": 0.04720237500441726, "error": null, "pathway": "/v1/apps/app/pods/web/instances/0/logs"}
+{"record": "PYFT-008", "index": 4, "clean_terminator": true, "lines": 1950, "elapsed_s": 0.0445847929950105, "error": null, "pathway": "/v1/apps/app/pods/web/instances/0/logs"}
+{"record": "PYFT-008", "index": 5, "clean_terminator": true, "lines": 1934, "elapsed_s": 0.04759115100023337, "error": null, "pathway": "/v1/apps/app/pods/web/instances/0/logs"}
+{"record": "PYFT-008", "index": 6, "clean_terminator": true, "lines": 2093, "elapsed_s": 0.047640596007113345, "error": null, "pathway": "/v1/apps/app/pods/web/instances/0/logs"}
+{"record": "PYFT-008", "index": 7, "clean_terminator": true, "lines": 4701, "elapsed_s": 0.04974227199272718, "error": null, "pathway": "/v1/apps/app/pods/web/instances/0/logs"}
+{"record": "PYFT-008", "index": 8, "clean_terminator": true, "lines": 2653, "elapsed_s": 0.04686560000118334, "error": null, "pathway": "/v1/apps/app/pods/web/instances/0/logs"}
+{"record": "PYFT-008", "index": 9, "clean_terminator": true, "lines": 1858, "elapsed_s": 0.0460374510003021, "error": null, "pathway": "/v1/apps/app/pods/web/instances/0/logs"}
+{"record": "PYFT-008", "index": 10, "clean_terminator": true, "lines": 3793, "elapsed_s": 0.04874327199649997, "error": null, "pathway": "/v1/apps/app/pods/web/instances/0/logs"}
+{"record": "PYFT-008", "index": 11, "clean_terminator": true, "lines": 4681, "elapsed_s": 0.05182915499608498, "error": null, "pathway": "/v1/apps/app/pods/web/instances/0/logs"}
+{"record": "PYFT-008", "index": 12, "clean_terminator": true, "lines": 3706, "elapsed_s": 0.049686502999975346, "error": null, "pathway": "/v1/apps/app/pods/web/instances/0/logs"}
+{"record": "PYFT-008", "index": 13, "clean_terminator": true, "lines": 3888, "elapsed_s": 0.05013001601037104, "error": null, "pathway": "/v1/apps/app/pods/web/instances/0/logs"}
+{"record": "PYFT-008", "index": 14, "clean_terminator": true, "lines": 2122, "elapsed_s": 0.04930959499324672, "error": null, "pathway": "/v1/apps/app/pods/web/instances/0/logs"}
+{"record": "PYFT-008", "index": 15, "clean_terminator": true, "lines": 876, "elapsed_s": 0.0463832929963246, "error": null, "pathway": "/v1/apps/app/pods/web/instances/0/logs"}
+{"record": "PYFT-008", "index": 16, "clean_terminator": true, "lines": 1712, "elapsed_s": 0.05229773400060367, "error": null, "pathway": "/v1/apps/app/pods/web/instances/0/logs"}
+{"record": "PYFT-008", "index": 17, "clean_terminator": true, "lines": 2962, "elapsed_s": 0.04847898500156589, "error": null, "pathway": "/v1/apps/app/pods/web/instances/0/logs"}
+{"record": "PYFT-008", "index": 18, "clean_terminator": true, "lines": 4277, "elapsed_s": 0.04950892701162957, "error": null, "pathway": "/v1/apps/app/pods/web/instances/0/logs"}
+{"record": "PYFT-008", "index": 19, "clean_terminator": true, "lines": 1485, "elapsed_s": 0.04783146800764371, "error": null, "pathway": "/v1/apps/app/pods/web/instances/0/logs"}
+{"record": "PYFT-008", "index": 0, "clean_terminator": false, "lines": 1, "elapsed_s": 0.004755460991873406, "error": "TransportError", "pathway": "/v1/apps/app/pods/web/instances/0/logs"}
+{"record": "PYFT-008", "index": 1, "clean_terminator": false, "lines": 5000, "elapsed_s": 0.01026484600151889, "error": "TransportError", "pathway": "/v1/apps/app/pods/web/instances/0/logs"}
+{"record": "PYFT-008", "index": 2, "clean_terminator": false, "lines": 1101, "elapsed_s": 0.006557681001140736, "error": "TransportError", "pathway": "/v1/apps/app/pods/web/instances/0/logs"}
+{"record": "PYFT-008", "index": 3, "clean_terminator": false, "lines": 464, "elapsed_s": 0.005851983994944021, "error": "TransportError", "pathway": "/v1/apps/app/pods/web/instances/0/logs"}
+{"record": "PYFT-008", "index": 4, "clean_terminator": false, "lines": 1950, "elapsed_s": 0.006952270996407606, "error": "TransportError", "pathway": "/v1/apps/app/pods/web/instances/0/logs"}
+{"record": "PYFT-008", "index": 5, "clean_terminator": false, "lines": 1934, "elapsed_s": 0.007492436998290941, "error": "TransportError", "pathway": "/v1/apps/app/pods/web/instances/0/logs"}
+{"record": "PYFT-008", "index": 6, "clean_terminator": false, "lines": 2093, "elapsed_s": 0.00882650499988813, "error": "TransportError", "pathway": "/v1/apps/app/pods/web/instances/0/logs"}
+{"record": "PYFT-008", "index": 7, "clean_terminator": false, "lines": 4701, "elapsed_s": 0.011025390005670488, "error": "TransportError", "pathway": "/v1/apps/app/pods/web/instances/0/logs"}
+{"record": "PYFT-008", "index": 8, "clean_terminator": false, "lines": 2653, "elapsed_s": 0.008262399991508573, "error": "TransportError", "pathway": "/v1/apps/app/pods/web/instances/0/logs"}
+{"record": "PYFT-008", "index": 9, "clean_terminator": false, "lines": 1858, "elapsed_s": 0.008701432001544163, "error": "TransportError", "pathway": "/v1/apps/app/pods/web/instances/0/logs"}
+{"record": "PYFT-008", "index": 10, "clean_terminator": false, "lines": 3793, "elapsed_s": 0.012631215999135748, "error": "TransportError", "pathway": "/v1/apps/app/pods/web/instances/0/logs"}
+{"record": "PYFT-008", "index": 11, "clean_terminator": false, "lines": 4681, "elapsed_s": 0.017370390996802598, "error": "TransportError", "pathway": "/v1/apps/app/pods/web/instances/0/logs"}
+{"record": "PYFT-008", "index": 12, "clean_terminator": false, "lines": 3706, "elapsed_s": 0.012806337996153161, "error": "TransportError", "pathway": "/v1/apps/app/pods/web/instances/0/logs"}
+{"record": "PYFT-008", "index": 13, "clean_terminator": false, "lines": 3888, "elapsed_s": 0.010875824009417556, "error": "TransportError", "pathway": "/v1/apps/app/pods/web/instances/0/logs"}
+{"record": "PYFT-008", "index": 14, "clean_terminator": false, "lines": 2122, "elapsed_s": 0.010470664012245834, "error": "TransportError", "pathway": "/v1/apps/app/pods/web/instances/0/logs"}
+{"record": "PYFT-008", "index": 15, "clean_terminator": false, "lines": 876, "elapsed_s": 0.007157776009989902, "error": "TransportError", "pathway": "/v1/apps/app/pods/web/instances/0/logs"}
+{"record": "PYFT-008", "index": 16, "clean_terminator": false, "lines": 1712, "elapsed_s": 0.00933281499601435, "error": "TransportError", "pathway": "/v1/apps/app/pods/web/instances/0/logs"}
+{"record": "PYFT-008", "index": 17, "clean_terminator": false, "lines": 2962, "elapsed_s": 0.010151975002372637, "error": "TransportError", "pathway": "/v1/apps/app/pods/web/instances/0/logs"}
+{"record": "PYFT-008", "index": 18, "clean_terminator": false, "lines": 4277, "elapsed_s": 0.011861671999213286, "error": "TransportError", "pathway": "/v1/apps/app/pods/web/instances/0/logs"}
+{"record": "PYFT-008", "index": 19, "clean_terminator": false, "lines": 1485, "elapsed_s": 0.007133031002013013, "error": "TransportError", "pathway": "/v1/apps/app/pods/web/instances/0/logs"}
+{"record": "PYCOR-019", "scripted_follow_lag_s": [0.04268768400652334, 0.00030516200058627874, 0.00021620700135827065, 0.0002702890051295981, 0.00033393100602552295, 0.000270433010882698, 0.00028656498761847615, 0.0003061980096390471, 0.0003105079958913848, 0.0002768080012174323], "follow_query": true}
+{"record": "PYEDGE-011", "scripted_long_line_bytes": 16384, "scripted_unterminated_body_bytes": 67108864, "scripted_peak_bytes": 33833231}
+{"record": "PYEDGE-011", "chunked_line_limit_bytes_including_delimiter": 16777216, "first_oversized_bytes": 16777217, "acceptance_and_refusal": true}
+{"record": "PYFT-008", "action": "break", "peer_eof_s": 0.0007036109891487285}
+{"record": "PYFT-008", "action": "close", "peer_eof_s": 0.000619294005446136}
+{"record": "PYCOR-019", "lines": 10000, "empty_lines": 1999, "maximum_line_bytes": 16384, "requests": 1}
+{"record": "PYEDGE-001", "blocked_streams": 2, "socket_peers_closed": 2, "new_requests": 0, "elapsed_s": 0.0022573290043510497}
+{"record": "PYEDGE-012", "events": 100, "unknown": 20, "sync": 100, "asynchronous": 100, "listed": 100, "final_cursor": 100, "request_cursors": ["0", "50", "0", "50", "0"]}
+{"record": "PYFT-006", "cut": "before Content-Length", "status": "TransportError", "apply": "UnknownOutcomeError", "logs": "TransportError"}
+{"record": "PYFT-008", "clean_lines": 1, "cut_delivered_lines": 1, "cut_error": "TransportError"}
+{"record": "PYFT-010", "repeat": 0, "routes": ["/v1/events?follow=1&cursor=9", "/v1/events?follow=1&cursor=9", "/v1/events?cursor=9&limit=100", "/v1/events?follow=1&cursor=10", "/v1/events?follow=1&cursor=11"]}
+{"record": "PYFT-010", "repeat": 1, "routes": ["/v1/events?follow=1&cursor=9", "/v1/events?follow=1&cursor=9", "/v1/events?cursor=9&limit=100", "/v1/events?follow=1&cursor=10", "/v1/events?follow=1&cursor=11"]}
+{"record": "PYFT-010", "repeat": 2, "routes": ["/v1/events?follow=1&cursor=9", "/v1/events?follow=1&cursor=9", "/v1/events?cursor=9&limit=100", "/v1/events?follow=1&cursor=10", "/v1/events?follow=1&cursor=11"]}
+{"record": "PYFT-010", "repeat": 3, "routes": ["/v1/events?follow=1&cursor=9", "/v1/events?follow=1&cursor=9", "/v1/events?cursor=9&limit=100", "/v1/events?follow=1&cursor=10", "/v1/events?follow=1&cursor=11"]}
+{"record": "PYFT-010", "repeat": 4, "routes": ["/v1/events?follow=1&cursor=9", "/v1/events?follow=1&cursor=9", "/v1/events?cursor=9&limit=100", "/v1/events?follow=1&cursor=10", "/v1/events?follow=1&cursor=11"]}
+{"record": "PYFT-010", "repeat": 5, "routes": ["/v1/events?follow=1&cursor=9", "/v1/events?follow=1&cursor=9", "/v1/events?cursor=9&limit=100", "/v1/events?follow=1&cursor=10", "/v1/events?follow=1&cursor=11"]}
+{"record": "PYFT-010", "repeat": 6, "routes": ["/v1/events?follow=1&cursor=9", "/v1/events?follow=1&cursor=9", "/v1/events?cursor=9&limit=100", "/v1/events?follow=1&cursor=10", "/v1/events?follow=1&cursor=11"]}
+{"record": "PYFT-010", "repeat": 7, "routes": ["/v1/events?follow=1&cursor=9", "/v1/events?follow=1&cursor=9", "/v1/events?cursor=9&limit=100", "/v1/events?follow=1&cursor=10", "/v1/events?follow=1&cursor=11"]}
+{"record": "PYFT-010", "repeat": 8, "routes": ["/v1/events?follow=1&cursor=9", "/v1/events?follow=1&cursor=9", "/v1/events?cursor=9&limit=100", "/v1/events?follow=1&cursor=10", "/v1/events?follow=1&cursor=11"]}
+{"record": "PYFT-010", "repeat": 9, "routes": ["/v1/events?follow=1&cursor=9", "/v1/events?follow=1&cursor=9", "/v1/events?cursor=9&limit=100", "/v1/events?follow=1&cursor=10", "/v1/events?follow=1&cursor=11"]}
+{"record": "PYFT-010", "repeat": 10, "routes": ["/v1/events?follow=1&cursor=9", "/v1/events?follow=1&cursor=9", "/v1/events?cursor=9&limit=100", "/v1/events?follow=1&cursor=10", "/v1/events?follow=1&cursor=11"]}
+{"record": "PYFT-010", "repeat": 11, "routes": ["/v1/events?follow=1&cursor=9", "/v1/events?follow=1&cursor=9", "/v1/events?cursor=9&limit=100", "/v1/events?follow=1&cursor=10", "/v1/events?follow=1&cursor=11"]}
+{"record": "PYFT-010", "repeat": 12, "routes": ["/v1/events?follow=1&cursor=9", "/v1/events?follow=1&cursor=9", "/v1/events?cursor=9&limit=100", "/v1/events?follow=1&cursor=10", "/v1/events?follow=1&cursor=11"]}
+{"record": "PYFT-010", "repeat": 13, "routes": ["/v1/events?follow=1&cursor=9", "/v1/events?follow=1&cursor=9", "/v1/events?cursor=9&limit=100", "/v1/events?follow=1&cursor=10", "/v1/events?follow=1&cursor=11"]}
+{"record": "PYFT-010", "repeat": 14, "routes": ["/v1/events?follow=1&cursor=9", "/v1/events?follow=1&cursor=9", "/v1/events?cursor=9&limit=100", "/v1/events?follow=1&cursor=10", "/v1/events?follow=1&cursor=11"]}
+{"record": "PYFT-010", "repeat": 15, "routes": ["/v1/events?follow=1&cursor=9", "/v1/events?follow=1&cursor=9", "/v1/events?cursor=9&limit=100", "/v1/events?follow=1&cursor=10", "/v1/events?follow=1&cursor=11"]}
+{"record": "PYFT-010", "repeat": 16, "routes": ["/v1/events?follow=1&cursor=9", "/v1/events?follow=1&cursor=9", "/v1/events?cursor=9&limit=100", "/v1/events?follow=1&cursor=10", "/v1/events?follow=1&cursor=11"]}
+{"record": "PYFT-010", "repeat": 17, "routes": ["/v1/events?follow=1&cursor=9", "/v1/events?follow=1&cursor=9", "/v1/events?cursor=9&limit=100", "/v1/events?follow=1&cursor=10", "/v1/events?follow=1&cursor=11"]}
+{"record": "PYFT-010", "repeat": 18, "routes": ["/v1/events?follow=1&cursor=9", "/v1/events?follow=1&cursor=9", "/v1/events?cursor=9&limit=100", "/v1/events?follow=1&cursor=10", "/v1/events?follow=1&cursor=11"]}
+{"record": "PYFT-010", "repeat": 19, "routes": ["/v1/events?follow=1&cursor=9", "/v1/events?follow=1&cursor=9", "/v1/events?cursor=9&limit=100", "/v1/events?follow=1&cursor=10", "/v1/events?follow=1&cursor=11"]}

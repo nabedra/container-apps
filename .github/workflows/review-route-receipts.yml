@@ -1,0 +1,65 @@
+name: review route receipts
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  route-events:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [candidate, no-ready, no-failure]
+    env:
+      MODE: ${{ matrix.mode }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install pinned Rust
+        run: |
+          channel=$(sed -n 's/^channel *= *"\(.*\)"/\1/p' rust-toolchain.toml)
+          rustup toolchain install "$channel" --profile minimal --component rustfmt
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: daemon
+      - name: Record revision and prepare the matched control
+        run: |
+          mkdir -p "$RUNNER_TEMP/route-receipt-review"
+          git rev-parse HEAD | tee "$RUNNER_TEMP/route-receipt-review/revision.txt"
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          name = {"no-ready": "ROUTE_READY", "no-failure": "ROUTE_FAILED"}.get(os.environ["MODE"])
+          if name:
+              p = Path("daemon/src/state/route_receipts.rs")
+              text = p.read_text()
+              token = "event_type::" + name
+              assert text.count(token) == 1
+              p.write_text(text.replace(token, '"fixture.omitted_route_event"'))
+          PY
+      - name: Verify the same ingress lifecycle
+        working-directory: daemon
+        run: |
+          set -o pipefail
+          out="$RUNNER_TEMP/route-receipt-review/runtime.log"
+          if [ "$MODE" = candidate ]; then
+            rustfmt --edition 2024 --config skip_children=true --check src/state/route_receipts.rs tests/route_ready_receipts.rs
+            cargo test --locked --features integration-faults --test route_ready_receipts -- --nocapture 2>&1 | tee "$out"
+            exit
+          fi
+          status=0
+          cargo test --locked --features integration-faults --test route_ready_receipts -- --nocapture 2>&1 | tee "$out" || status=$?
+          test "$status" -eq 101
+          case "$MODE" in
+            no-ready) grep -F 'missing route.ready after proxy loaded the serving route' "$out" ;;
+            no-failure) grep -F 'missing route.failed after the last Ready upstream left' "$out" ;;
+          esac
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: route-receipt-${{ matrix.mode }}
+          path: ${{ runner.temp }}/route-receipt-review/
+          if-no-files-found: warn

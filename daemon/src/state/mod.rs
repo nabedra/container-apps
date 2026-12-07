@@ -15,14 +15,29 @@ mod alloc;
 mod apply;
 mod blueprint;
 pub mod capacity;
+pub(crate) mod cell_events;
+pub(crate) mod cells;
 mod db;
+mod dispatch;
+pub(crate) mod idle_episodes;
+pub(crate) mod job_mounts;
 mod jobs;
+pub(crate) mod lifecycle;
 mod machines;
 mod read;
+pub(crate) mod restart_receipts;
+pub(crate) mod route_receipts;
+pub(crate) mod suspicion;
+pub(crate) mod volume_receipts;
 pub(crate) mod webhook;
+pub(crate) mod worker_receipts;
 
 pub use blueprint::{PlanChange, plan_blueprint};
 pub use capacity::{CapacityCommand, CapacityRequestRow};
+pub use dispatch::DispatchWake;
+use dispatch::{AllocationViewWake, DispatchChanges, DispatchWatches};
+pub use idle_episodes::IdleObservation;
+pub(crate) use read::CellView;
 pub use read::DeadLetterRow;
 
 use crate::Result;
@@ -30,7 +45,7 @@ use crate::error::{Error, ErrorCode};
 use crate::types::*;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicI64, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard};
 use tokio::sync::watch;
 
@@ -87,6 +102,16 @@ fn read_applied(c: &rusqlite::Connection) -> Result<LogIndex> {
     Ok(v.map(db::u).unwrap_or(0))
 }
 
+fn guarded_scale_active(c: &rusqlite::Connection) -> Result<bool> {
+    Ok(c.query_row(
+        "SELECT EXISTS(SELECT 1 FROM state_meta WHERE key = 'guarded_scale')",
+        [],
+        |r| r.get(0),
+    )?)
+}
+
+const CONDITIONAL_DELETE: &str = "conditional_delete";
+
 fn lock(m: &Mutex<rusqlite::Connection>) -> Result<MutexGuard<'_, rusqlite::Connection>> {
     m.lock()
         .map_err(|_| Error::internal("state.db connection lock poisoned"))
@@ -104,12 +129,27 @@ fn open_conn(path: &Path) -> Result<rusqlite::Connection> {
 pub struct StateStore {
     pub(crate) conn: Arc<Mutex<rusqlite::Connection>>,
     applied: Arc<watch::Sender<LogIndex>>,
+    dispatch: Arc<DispatchWatches>,
     /// A second connection for readers, so WAL readers never wait on the writer.
     read_conn: Arc<Mutex<rusqlite::Connection>>,
     /// Peer membership checks must not queue behind building member views or snapshots.
     membership_conn: Arc<Mutex<rusqlite::Connection>>,
     webhook_protocol: Arc<AtomicBool>,
     cron_replay: Arc<AtomicBool>,
+    guarded_scale: Arc<AtomicBool>,
+    conditional_delete: Arc<AtomicBool>,
+    lifecycle_events: Arc<AtomicBool>,
+    machine_suspicion: Arc<AtomicBool>,
+    worker_receipts: Arc<AtomicBool>,
+    route_receipts: Arc<AtomicBool>,
+    volume_receipts: Arc<AtomicBool>,
+    machine_idle: Arc<AtomicBool>,
+    job_volume_receipts: Arc<AtomicBool>,
+    pod_restarts: Arc<AtomicBool>,
+    cell_drain: Arc<AtomicBool>,
+    cell_transitions: Arc<AtomicBool>,
+    scoped_roles: Arc<AtomicBool>,
+    pagination_epoch: Arc<AtomicI64>,
     path: PathBuf,
 }
 
@@ -120,16 +160,45 @@ impl StateStore {
         let applied = read_applied(&conn)?;
         let webhook_protocol = webhook::protocol_active(&conn)?;
         let cron_replay = jobs::cron_protocol(&conn)?.is_some();
+        let guarded_scale = guarded_scale_active(&conn)?;
+        let conditional_delete = db::meta_get(&conn, CONDITIONAL_DELETE)? == 1;
+        let lifecycle_events = lifecycle::active(&conn)?;
+        let machine_suspicion = suspicion::active(&conn)?;
+        let worker_receipts = worker_receipts::active(&conn)?;
+        let route_receipts = route_receipts::active(&conn)?;
+        let volume_receipts = volume_receipts::active(&conn)?;
+        let machine_idle = idle_episodes::active(&conn)?;
+        let job_volume_receipts = job_mounts::active(&conn)?;
+        let pod_restarts = restart_receipts::active(&conn)?;
+        let cell_drain = cells::active(&conn)?;
+        let cell_transitions = cells::transitions_active(&conn)?;
+        let scoped_roles = db::scoped_roles_active(&conn)?;
+        let pagination_epoch = db::meta_get(&conn, "admin_pagination_epoch")?;
         let read_conn = open_conn(path)?;
         let membership_conn = open_conn(path)?;
         let (tx, _rx) = watch::channel(applied);
         Ok(StateStore {
             conn: Arc::new(Mutex::new(conn)),
             applied: Arc::new(tx),
+            dispatch: Arc::new(DispatchWatches::default()),
             read_conn: Arc::new(Mutex::new(read_conn)),
             membership_conn: Arc::new(Mutex::new(membership_conn)),
             webhook_protocol: Arc::new(AtomicBool::new(webhook_protocol)),
             cron_replay: Arc::new(AtomicBool::new(cron_replay)),
+            guarded_scale: Arc::new(AtomicBool::new(guarded_scale)),
+            conditional_delete: Arc::new(AtomicBool::new(conditional_delete)),
+            lifecycle_events: Arc::new(AtomicBool::new(lifecycle_events)),
+            machine_suspicion: Arc::new(AtomicBool::new(machine_suspicion)),
+            worker_receipts: Arc::new(AtomicBool::new(worker_receipts)),
+            route_receipts: Arc::new(AtomicBool::new(route_receipts)),
+            volume_receipts: Arc::new(AtomicBool::new(volume_receipts)),
+            machine_idle: Arc::new(AtomicBool::new(machine_idle)),
+            job_volume_receipts: Arc::new(AtomicBool::new(job_volume_receipts)),
+            pod_restarts: Arc::new(AtomicBool::new(pod_restarts)),
+            cell_drain: Arc::new(AtomicBool::new(cell_drain)),
+            cell_transitions: Arc::new(AtomicBool::new(cell_transitions)),
+            scoped_roles: Arc::new(AtomicBool::new(scoped_roles)),
+            pagination_epoch: Arc::new(AtomicI64::new(pagination_epoch)),
             path: path.to_path_buf(),
         })
     }
@@ -157,11 +226,30 @@ impl StateStore {
     ) -> Result<Vec<Response>> {
         let mut out = Vec::with_capacity(entries.len());
         let mut result = Ok(());
+        let mut changes = DispatchChanges::default();
         {
             let mut conn = lock(&self.conn)?;
             for (idx, term, membership_idx, entry) in entries {
                 match apply_one(&mut conn, idx, term, membership_idx, Some(entry), &[]) {
-                    Ok(r) => out.push(r.unwrap_or(Ok(Outcome::Ignored))),
+                    Ok(r) => {
+                        if let Some(response) = &r {
+                            changes.include(&conn, idx, &entry.command, response);
+                        }
+                        if !self.scoped_roles_active()
+                            && matches!(
+                                &entry.command,
+                                Command::PutToken {
+                                    scoped_role: Some(_),
+                                    ..
+                                }
+                            )
+                            && r.as_ref().is_some_and(Result::is_ok)
+                        {
+                            self.scoped_roles
+                                .store(db::scoped_roles_active(&conn)?, Ordering::Release);
+                        }
+                        out.push(r.unwrap_or(Ok(Outcome::Ignored)));
+                    }
                     Err(e) => {
                         result = Err(e);
                         break;
@@ -170,6 +258,7 @@ impl StateStore {
             }
         }
         self.publish()?;
+        self.dispatch.notify(changes);
         result.map(|_| out)
     }
 
@@ -182,11 +271,17 @@ impl StateStore {
         entry: Option<&Entry>,
         meta: &[(&str, Vec<u8>)],
     ) -> Result<Option<Response>> {
+        let mut changes = DispatchChanges::default();
         let r = {
             let mut conn = lock(&self.conn)?;
-            apply_one(&mut conn, log_idx, 0, None, entry, meta)?
+            let r = apply_one(&mut conn, log_idx, 0, None, entry, meta)?;
+            if let (Some(entry), Some(response)) = (entry, &r) {
+                changes.include(&conn, log_idx, &entry.command, response);
+            }
+            r
         };
         self.publish()?;
+        self.dispatch.notify(changes);
         Ok(r)
     }
 
@@ -216,6 +311,56 @@ impl StateStore {
                 self.cron_replay
                     .store(jobs::cron_protocol(&conn)?.is_some(), Ordering::Release);
             }
+            if !self.guarded_scale_active() {
+                self.guarded_scale
+                    .store(guarded_scale_active(&conn)?, Ordering::Release);
+            }
+            if !self.conditional_delete_active() {
+                self.conditional_delete.store(
+                    db::meta_get(&conn, CONDITIONAL_DELETE)? == 1,
+                    Ordering::Release,
+                );
+            }
+            if !self.lifecycle_events_active() {
+                self.lifecycle_events
+                    .store(lifecycle::active(&conn)?, Ordering::Release);
+            }
+            if !self.machine_suspicion_active() {
+                self.machine_suspicion
+                    .store(suspicion::active(&conn)?, Ordering::Release);
+            }
+            if !self.worker_receipts_active() {
+                self.worker_receipts
+                    .store(worker_receipts::active(&conn)?, Ordering::Release);
+            }
+            if !self.route_receipts_active() {
+                self.route_receipts
+                    .store(route_receipts::active(&conn)?, Ordering::Release);
+            }
+            if !self.volume_receipts_active() {
+                self.volume_receipts
+                    .store(volume_receipts::active(&conn)?, Ordering::Release);
+            }
+            if !self.machine_idle_active() {
+                self.machine_idle
+                    .store(idle_episodes::active(&conn)?, Ordering::Release);
+            }
+            if !self.job_volume_receipts_active() {
+                self.job_volume_receipts
+                    .store(job_mounts::active(&conn)?, Ordering::Release);
+            }
+            if !self.pod_restarts_active() {
+                self.pod_restarts
+                    .store(restart_receipts::active(&conn)?, Ordering::Release);
+            }
+            if !self.cell_drain_active() {
+                self.cell_drain
+                    .store(cells::active(&conn)?, Ordering::Release);
+            }
+            if !self.cell_transitions_active() {
+                self.cell_transitions
+                    .store(cells::transitions_active(&conn)?, Ordering::Release);
+            }
             read_applied(&conn)?
         };
         self.applied.send_replace(idx);
@@ -224,6 +369,62 @@ impl StateStore {
 
     pub(crate) fn cron_replay_active(&self) -> bool {
         self.cron_replay.load(Ordering::Acquire)
+    }
+
+    pub(crate) fn guarded_scale_active(&self) -> bool {
+        self.guarded_scale.load(Ordering::Acquire)
+    }
+
+    pub(crate) fn conditional_delete_active(&self) -> bool {
+        self.conditional_delete.load(Ordering::Acquire)
+    }
+
+    pub(crate) fn lifecycle_events_active(&self) -> bool {
+        self.lifecycle_events.load(Ordering::Acquire)
+    }
+
+    pub(crate) fn machine_suspicion_active(&self) -> bool {
+        self.machine_suspicion.load(Ordering::Acquire)
+    }
+
+    pub(crate) fn worker_receipts_active(&self) -> bool {
+        self.worker_receipts.load(Ordering::Acquire)
+    }
+
+    pub(crate) fn route_receipts_active(&self) -> bool {
+        self.route_receipts.load(Ordering::Acquire)
+    }
+
+    pub(crate) fn volume_receipts_active(&self) -> bool {
+        self.volume_receipts.load(Ordering::Acquire)
+    }
+
+    pub(crate) fn machine_idle_active(&self) -> bool {
+        self.machine_idle.load(Ordering::Acquire)
+    }
+
+    pub(crate) fn job_volume_receipts_active(&self) -> bool {
+        self.job_volume_receipts.load(Ordering::Acquire)
+    }
+
+    pub(crate) fn pod_restarts_active(&self) -> bool {
+        self.pod_restarts.load(Ordering::Acquire)
+    }
+
+    pub(crate) fn cell_drain_active(&self) -> bool {
+        self.cell_drain.load(Ordering::Acquire)
+    }
+
+    pub(crate) fn cell_transitions_active(&self) -> bool {
+        self.cell_transitions.load(Ordering::Acquire)
+    }
+
+    pub(crate) fn scoped_roles_active(&self) -> bool {
+        self.scoped_roles.load(Ordering::Acquire)
+    }
+
+    pub(crate) fn pagination_epoch(&self) -> i64 {
+        self.pagination_epoch.load(Ordering::Acquire)
     }
 
     pub(crate) fn webhook_protocol_active(&self) -> bool {
@@ -260,8 +461,17 @@ impl StateStore {
             let detach = conn.execute_batch("DETACH DATABASE snap");
             r?;
             detach?;
+            self.pagination_epoch.store(
+                db::meta_get(&conn, "admin_pagination_epoch")?,
+                Ordering::Release,
+            );
+            self.scoped_roles
+                .store(db::scoped_roles_active(&conn)?, Ordering::Release);
         }
-        self.publish()
+        self.publish()?;
+        self.dispatch.reset_views();
+        self.dispatch.notify(DispatchChanges::ALL);
+        Ok(())
     }
 
     pub fn reader(&self) -> StateReader {
@@ -269,6 +479,7 @@ impl StateStore {
             conn: self.read_conn.clone(),
             membership_conn: self.membership_conn.clone(),
             applied: self.applied.subscribe(),
+            dispatch: self.dispatch.clone(),
         }
     }
 }
@@ -304,6 +515,18 @@ fn apply_one(
             return Err(e.clone());
         }
     }
+    if entry.is_some_and(|entry| matches!(entry.command, Command::ScalePodBounded { .. })) {
+        tx.execute(
+            "INSERT OR IGNORE INTO state_meta (key, value) VALUES ('guarded_scale', 1)",
+            [],
+        )?;
+    }
+    if entry.is_some_and(|entry| matches!(entry.command, Command::DeleteResourceIfMatch { .. })) {
+        tx.execute(
+            "INSERT OR IGNORE INTO state_meta (key, value) VALUES (?1, 1)",
+            [CONDITIONAL_DELETE],
+        )?;
+    }
     for (k, v) in meta {
         tx.execute(
             "INSERT INTO raft_meta (key, value) VALUES (?1, ?2)
@@ -317,6 +540,80 @@ fn apply_one(
 
 fn copy_from_snap(conn: &mut rusqlite::Connection) -> Result<()> {
     let tx = conn.transaction()?;
+    // Installation copies complete tables. Check worker-receipt allocation references at
+    // commit, independent of sqlite_master enumeration order.
+    tx.pragma_update(None, "defer_foreign_keys", true)?;
+    let epoch = db::meta_get(&tx, "admin_pagination_epoch")?;
+    if epoch != 0
+        && epoch != tx.query_row(
+            "SELECT COALESCE((SELECT value FROM snap.state_meta WHERE key = 'admin_pagination_epoch'), 0)",
+            [],
+            |r| r.get::<_, i64>(0),
+        )?
+    {
+        return Err(Error::unavailable("snapshot belongs to another pagination epoch"));
+    }
+    if guarded_scale_active(&tx)?
+        && !tx.query_row(
+            "SELECT EXISTS(SELECT 1 FROM snap.state_meta WHERE key = 'guarded_scale')",
+            [],
+            |r| r.get::<_, bool>(0),
+        )?
+    {
+        return Err(Error::unavailable("snapshot predates active guarded scale"));
+    }
+    let conditional_delete = tx.query_row(
+        "SELECT COALESCE((SELECT value FROM snap.state_meta WHERE key = ?1), 0)",
+        [CONDITIONAL_DELETE],
+        |r| r.get::<_, i64>(0),
+    )?;
+    if !matches!(conditional_delete, 0 | 1)
+        || conditional_delete == 0 && db::meta_get(&tx, CONDITIONAL_DELETE)? == 1
+    {
+        return Err(Error::unavailable(
+            "incompatible snapshot conditional delete protocol",
+        ));
+    }
+    let lifecycle_version = tx.query_row(
+        "SELECT COALESCE((SELECT value FROM snap.state_meta WHERE key = 'lifecycle_events'), 0)",
+        [],
+        |r| r.get::<_, i64>(0),
+    )?;
+    if !matches!(lifecycle_version, 0 | 1) || lifecycle_version == 0 && lifecycle::active(&tx)? {
+        return Err(Error::unavailable(
+            "incompatible snapshot lifecycle event protocol",
+        ));
+    }
+    if lifecycle_version == 1
+        && tx.query_row(
+            "SELECT COUNT(*) FROM snap.sqlite_master WHERE type = 'table'
+             AND name IN ('lifecycle_app', 'lifecycle_revision', 'lifecycle_target')",
+            [],
+            |r| r.get::<_, i64>(0),
+        )? != 3
+    {
+        return Err(Error::unavailable(
+            "snapshot lacks active lifecycle event state",
+        ));
+    }
+    suspicion::validate_snapshot(&tx)?;
+    worker_receipts::validate_snapshot(&tx)?;
+    route_receipts::validate_snapshot(&tx)?;
+    volume_receipts::validate_snapshot(&tx)?;
+    idle_episodes::validate_snapshot(&tx)?;
+    job_mounts::validate_snapshot(&tx)?;
+    restart_receipts::validate_snapshot(&tx)?;
+    cells::validate_snapshot(&tx)?;
+    let scoped_roles = tx.query_row(
+        "SELECT COALESCE((SELECT value FROM snap.state_meta WHERE key = ?1), 0)",
+        [db::SCOPED_ROLE_PROTOCOL],
+        |r| r.get::<_, i64>(0),
+    )?;
+    if !matches!(scoped_roles, 0 | 1) || (scoped_roles == 0 && db::scoped_roles_active(&tx)?) {
+        return Err(Error::unavailable(
+            "incompatible snapshot scoped role protocol",
+        ));
+    }
     let version = tx.query_row(
         "SELECT COALESCE((SELECT value FROM snap.state_meta WHERE key = 'webhook_protocol'), 0)",
         [],
@@ -380,6 +677,7 @@ pub struct StateReader {
     pub(crate) conn: Arc<Mutex<rusqlite::Connection>>,
     membership_conn: Arc<Mutex<rusqlite::Connection>>,
     applied: watch::Receiver<LogIndex>,
+    dispatch: Arc<DispatchWatches>,
 }
 
 /// One keyset page of inputs for the leader's ordered cron sweep.
@@ -442,6 +740,13 @@ pub struct JobRunRow {
     pub state: JobRunState,
 }
 
+#[derive(serde::Serialize)]
+pub(crate) struct LatestJobRun {
+    #[serde(flatten)]
+    pub run: JobRunRow,
+    pub job: String,
+}
+
 #[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct CronRow {
     /// `"app/name"`.
@@ -470,6 +775,14 @@ impl StateReader {
     /// Fires after every applied batch; long-polls (view, event watch) wait on it.
     pub fn changes(&self) -> watch::Receiver<LogIndex> {
         self.applied.clone()
+    }
+
+    pub(crate) fn dispatch_changes(&self, wake: DispatchWake) -> watch::Receiver<()> {
+        self.dispatch.subscribe(wake)
+    }
+
+    pub(crate) fn allocation_view_changes(&self, machine: MachineId) -> Arc<AllocationViewWake> {
+        self.dispatch.allocation_view(machine)
     }
 }
 

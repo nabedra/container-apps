@@ -149,15 +149,41 @@ fn binary_path() -> Result<PathBuf> {
 /// Writes `/etc/systemd/system/nca.service`, `/etc/nca/config.json` if absent, the data
 /// directories, then `systemctl daemon-reload` and `enable --now nca`.
 pub fn install() -> Result<()> {
+    // Keep the blocking entry point callable from threads already running Tokio.
+    std::thread::Builder::new()
+        .name("nca-install".into())
+        .spawn(|| {
+            tokio::runtime::Builder::new_current_thread()
+                .enable_all()
+                .build()?
+                .block_on(install_async())
+        })?
+        .join()
+        .map_err(|_| Error::internal("installer thread panicked"))?
+}
+
+pub(crate) async fn install_async() -> Result<()> {
     require_root()?;
+    let cfg_path = Path::new(CONFIG_DIR).join("config.json");
+    let (config, needs_config): (NodeConfig, bool) = match std::fs::read(&cfg_path) {
+        Ok(contents) => (
+            serde_json::from_slice(&contents)
+                .map_err(|e| Error::invalid(format!("{}: {e}", cfg_path.display())))?,
+            false,
+        ),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => (NodeConfig::default(), true),
+        Err(e) => return Err(Error::internal(format!("{}: {e}", cfg_path.display()))),
+    };
+    crate::docker::Docker::new(config.docker_socket.clone())
+        .check_reachable()
+        .await?;
+
     ensure_dir(CONFIG_DIR, 0o700)?;
     ensure_dir(DATA_DIR, 0o700)?;
     ensure_dir(RUN_DIR, 0o700)?;
 
-    let cfg_path = Path::new(CONFIG_DIR).join("config.json");
-    if !cfg_path.exists() {
-        let cfg = NodeConfig::default();
-        let text = serde_json::to_vec_pretty(&cfg)?;
+    if needs_config && !cfg_path.exists() {
+        let text = serde_json::to_vec_pretty(&config)?;
         write_if_changed(&cfg_path, &text, 0o600)?;
     }
 

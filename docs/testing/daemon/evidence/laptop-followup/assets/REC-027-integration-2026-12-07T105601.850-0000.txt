@@ -1,0 +1,24 @@
+started=2026-12-07T10:56:01.850+00:00
+source=f510c3d5a2e4df1d01f15fb0187b384de0ebb18e
+binary_sha256=4ac14a5c168014acfe34016a30ab9c1954b63a3aace0486580a0dca0325e7568
+command=["timeout", "-k", "15", "180", "taskset", "-c", "2,6,10,14", "/home/dev/.cache/nabedra-pr1-target/release/deps/t1_cluster_lifecycle-9c955b6da4073923", "--exact", "cluster_lifecycle", "--nocapture", "--test-threads=1"]
+
+running 1 test
+test cluster_lifecycle ... 2026-12-07T10:56:05.682553Z  WARN openraft::core::raft_core: while requesting vote, error: Unreachable node: raft vote: unavailable: connecting to 127.1.2.1:44121: Connection reset by peer (os error 104), target: 1
+2026-12-07T10:56:05.738028Z  WARN openraft::replication: ReplicationCore recv RPCError: Unreachable node: raft append: unavailable: connecting to 127.1.2.1:44121: tls handshake eof, when:(stream-replication); sending error to RaftCore
+2026-12-07T10:56:05.738078Z  WARN openraft::engine::handler::replication_handler: update progress error: Unreachable node: raft append: unavailable: connecting to 127.1.2.1:44121: tls handshake eof
+2026-12-07T10:56:05.739905Z  WARN nabedra_container_apps::leader: leader task pass failed: unavailable: not the leader task="housekeeping" term=3
+2026-12-07T10:56:05.740217Z  WARN nabedra_container_apps::leader: leader task pass failed: unavailable: not the leader task="webhook-delivery" term=3
+2026-12-07T10:56:05.742335Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=3, target=1) failed to send a heartbeat: Ok(Err(Unreachable(Unreachable { source: BoxedErrorSource { inner: raft append: unavailable: connecting to 127.1.2.1:44121: Connection reset by peer (os error 104) } })))
+2026-12-07T10:56:05.744309Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=3, target=1) failed to send a heartbeat: Ok(Err(Unreachable(Unreachable { source: BoxedErrorSource { inner: raft append: unavailable: connecting to 127.1.2.1:44121: Connection reset by peer (os error 104) } })))
+2026-12-07T10:56:05.805078Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=3, target=1) failed to send a heartbeat: Ok(Err(Unreachable(Unreachable { source: BoxedErrorSource { inner: raft append: unavailable: connecting to 127.1.2.1:44121: Connection reset by peer (os error 104) } })))
+2026-12-07T10:56:05.915286Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=3, target=1) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-07T10:56:06.364867Z  WARN openraft::proposer::leader: openraft::proposer::leader::Leader<_, _>::is_replication_stream_valid: target node 2 stream_id:StreamId(2) not found in progress tracker. It may be from a delayed message, ignore
+2026-12-07T10:56:07.453464Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=3, target=1) failed to send a heartbeat: Ok(Err(Unreachable(Unreachable { source: BoxedErrorSource { inner: raft append: unavailable: connecting to 127.1.2.1:44121: Connection reset by peer (os error 104) } })))
+2026-12-07T10:56:07.581661Z  WARN nabedra_container_apps::leader: leader task pass failed: unavailable: peer 127.1.2.1:44121 has not verified x-nca-webhook-protocol support task="voters" term=2
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.72s
+
+real_s=5.802092
+exit=0

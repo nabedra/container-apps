@@ -8,6 +8,9 @@ from __future__ import annotations
 
 import json
 import os
+import sys
+import tempfile
+from contextlib import suppress
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Union
@@ -60,32 +63,58 @@ def read_contexts() -> Dict[str, Any]:
 
 def write_contexts(data: Dict[str, Any]) -> None:
     path = contexts_path()
-    path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_suffix(".json.tmp")
-    fd = os.open(str(tmp), os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
-    with os.fdopen(fd, "w", encoding="utf-8") as f:
-        json.dump(data, f, indent=2, sort_keys=True)
-        f.write("\n")
-    os.replace(str(tmp), str(path))
+    tmp: Optional[str] = None
+    try:
+        path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+        if os.name == "posix" and path.parent.stat().st_mode & 0o022:
+            path.parent.chmod(0o700)
+        if sys.platform == "win32":
+            from ._windows_profile import create_profile_file
+
+            fd, tmp = create_profile_file(path.parent)
+        else:
+            fd, tmp = tempfile.mkstemp(prefix=".contexts-", dir=path.parent)
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            if os.name == "posix":
+                os.chmod(tmp, 0o600)
+            json.dump(data, f, indent=2, sort_keys=True)
+            f.write("\n")
+        os.replace(tmp, path)
+        tmp = None
+    except (OSError, ValueError, TypeError) as error:
+        raise ValidationError(f"cannot save {path}: {error}") from None
+    finally:
+        if tmp is not None:
+            with suppress(OSError):
+                Path(tmp).unlink(missing_ok=True)
 
 
 def lookup_context(profile: Optional[str]) -> Dict[str, Any]:
-    data = read_contexts()
+    path = contexts_path()
+    try:
+        data = read_contexts()
+    except ValidationError as error:
+        raise ValidationError(f"profile {profile!r} in {path} is unreadable: {error.message}") from None
     name = profile or data.get("current")
-    if not name:
-        raise NotFoundError("no profile given and no current context in " + str(contexts_path()))
-    ctx = data["contexts"].get(name)
-    if not isinstance(ctx, dict):
-        raise NotFoundError(f"profile {name!r} not found in {contexts_path()}")
+    contexts = data["contexts"]
+    if not isinstance(name, str) or name not in contexts:
+        raise NotFoundError(f"profile {name!r} not found in {path}")
+    ctx = contexts[name]
+    if not isinstance(ctx, dict) or not isinstance(ctx.get("token"), str) or not ctx["token"]:
+        raise ValidationError(f"profile {name!r} in {path} has no valid token")
+    if not context_endpoints(ctx):
+        raise ValidationError(f"profile {name!r} in {path} has no valid endpoint")
+    if ctx.get("ca_pem") is not None and not isinstance(ctx["ca_pem"], str):
+        raise ValidationError(f"profile {name!r} in {path} has no valid CA")
     return ctx
 
 
 def context_endpoints(ctx: Dict[str, Any]) -> List[str]:
     eps = ctx.get("endpoints")
     if isinstance(eps, list) and eps:
-        return [str(e) for e in eps]
+        return list(eps) if all(isinstance(e, str) and e.strip() for e in eps) else []
     ep = ctx.get("endpoint")
-    return [str(ep)] if ep else []
+    return [ep] if isinstance(ep, str) and ep.strip() else []
 
 
 @dataclass
@@ -101,7 +130,7 @@ class Credentials:
     token: Optional[str] = field(default=None, repr=False)
     ca: Optional[str] = field(default=None, repr=False)
     username: Optional[str] = None
-    password: Optional[Union[Secret, str]] = None
+    password: Optional[Union[Secret, str]] = field(default=None, repr=False)
 
     @classmethod
     def from_token(cls, token: str, ca: Optional[str] = None) -> "Credentials":
@@ -113,10 +142,7 @@ class Credentials:
     def load(cls, profile: Optional[str] = None) -> "Credentials":
         """The token and CA of a profile (``None``: the current context)."""
         ctx = lookup_context(profile)
-        token = ctx.get("token")
-        if not token:
-            raise NotFoundError(f"profile {profile!r} has no token")
-        return cls(token=str(token), ca=ctx.get("ca_pem"))
+        return cls(token=ctx["token"], ca=ctx.get("ca_pem"))
 
     def ca_pem(self) -> Optional[str]:
         """The CA as PEM text (reads the file when ``ca`` is a path)."""
@@ -129,17 +155,14 @@ class Credentials:
         try:
             with open(self.ca, "r", encoding="utf-8") as f:
                 return f.read()
-        except OSError as e:
+        except (OSError, UnicodeError) as e:
             raise ValidationError(f"cannot read CA file {self.ca!r}: {e}") from None
 
     # Registry form ------------------------------------------------------------------
     def to_dict(self) -> Dict[str, Any]:
-        if self.username is None or self.password is None:
+        if not self.username or not isinstance(self.password, Secret):
             raise ValidationError("registry credentials need username and password=Secret(...)")
-        pw = self.password
-        if isinstance(pw, str):
-            pw = Secret(pw)
-        return {"username": self.username, "password": pw.to_dict()}
+        return {"username": self.username, "password": self.password.to_dict()}
 
     @classmethod
     def from_dict(cls, data: Any) -> "Credentials":

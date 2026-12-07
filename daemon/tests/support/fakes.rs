@@ -47,6 +47,7 @@ pub struct FakeContainer {
     pub state: ContainerState,
     pub exit_code: Option<i64>,
     pub started_at: Option<Millis>,
+    last_start_identity: Option<i64>,
     pub digest: Option<ImageDigest>,
     /// Every container ever created stays here; `removed` marks the ones Docker forgot.
     pub removed: bool,
@@ -73,13 +74,13 @@ impl FakeContainer {
     }
 }
 
-/// A start that blocks until the test releases it (crash between start and persist).
-pub struct StartHold {
+/// A runtime call that applies its Docker effect before the test releases its response.
+pub struct CallHold {
     /// Substring of the container name to hold.
     pub pattern: String,
     /// Fired when a matching start is reached.
     pub reached: Arc<Notify>,
-    /// The held start waits on this; it then fails with `unavailable`.
+    /// The held call waits on this before returning.
     pub release: Arc<Notify>,
 }
 
@@ -90,6 +91,8 @@ struct WorldState {
     containers: BTreeMap<String, FakeContainer>,
     /// Image tag -> digest. Missing tags resolve to a digest derived from the reference.
     tags: HashMap<String, String>,
+    /// Images in each machine's local runtime, indexed by repository and digest.
+    images: BTreeSet<(usize, String, String)>,
     /// Image substring -> remaining pull failures (`u32::MAX`: forever).
     pull_failures: HashMap<String, u32>,
     /// Image substring -> remaining start failures (`u32::MAX`: forever).
@@ -108,7 +111,9 @@ struct WorldState {
     max_running: HashMap<String, usize>,
     /// The same per image reference (job containers).
     max_running_image: HashMap<String, usize>,
-    holds: Vec<Arc<StartHold>>,
+    start_holds: Vec<Arc<CallHold>>,
+    create_holds: Vec<Arc<CallHold>>,
+    stats_holds: Vec<Arc<CallHold>>,
     /// Machines whose runtime is down (every call fails).
     down: BTreeSet<usize>,
     /// Log lines served for every container.
@@ -207,14 +212,32 @@ impl FakeWorld {
             .insert(image_substring.into(), (code, after));
     }
     /// Holds the next start whose container name contains `pattern`.
-    pub fn hold_start(&self, pattern: &str) -> Arc<StartHold> {
-        let h = Arc::new(StartHold {
+    pub fn hold_start(&self, pattern: &str) -> Arc<CallHold> {
+        let hold = Self::new_hold(pattern);
+        self.st.lock().unwrap().start_holds.push(hold.clone());
+        hold
+    }
+
+    /// Holds the response after creating the next matching container.
+    pub fn hold_create(&self, pattern: &str) -> Arc<CallHold> {
+        let hold = Self::new_hold(pattern);
+        self.st.lock().unwrap().create_holds.push(hold.clone());
+        hold
+    }
+
+    /// Holds the next stats response for a matching container.
+    pub fn hold_stats(&self, pattern: &str) -> Arc<CallHold> {
+        let hold = Self::new_hold(pattern);
+        self.st.lock().unwrap().stats_holds.push(hold.clone());
+        hold
+    }
+
+    fn new_hold(pattern: &str) -> Arc<CallHold> {
+        Arc::new(CallHold {
             pattern: pattern.into(),
             reached: Arc::new(Notify::new()),
             release: Arc::new(Notify::new()),
-        });
-        self.st.lock().unwrap().holds.push(h.clone());
-        h
+        })
     }
     /// The container of `alloc` on any machine dies (exit 137), as if the process crashed.
     pub fn crash(&self, alloc: &str) -> usize {
@@ -412,6 +435,24 @@ impl FakeRuntime {
 
 #[async_trait]
 impl ContainerRuntime for FakeRuntime {
+    async fn resolve_image(
+        &self,
+        image: &ImageRef,
+        _auth: Option<&RegistryAuth>,
+    ) -> Result<ImageDigest> {
+        let state = self.world.st.lock().unwrap();
+        self.check_up(&state)?;
+        Ok(ImageDigest(resolve_locked(&state, &image.0)))
+    }
+
+    async fn image_present(&self, image: &ImageRef) -> Result<bool> {
+        let st = self.world.st.lock().unwrap();
+        self.check_up(&st)?;
+        let repo = nabedra_container_apps::docker::repository(&image.0);
+        let digest = resolve_locked(&st, &image.0);
+        Ok(st.images.contains(&(self.machine, repo, digest)))
+    }
+
     async fn pull(&self, image: &ImageRef, _auth: Option<&RegistryAuth>) -> Result<ImageDigest> {
         let mut st = self.world.st.lock().unwrap();
         self.check_up(&st)?;
@@ -423,38 +464,53 @@ impl ContainerRuntime for FakeRuntime {
                 image.0
             )));
         }
-        Ok(ImageDigest(resolve_locked(&st, &image.0)))
+        let repo = nabedra_container_apps::docker::repository(&image.0);
+        let digest = resolve_locked(&st, &image.0);
+        st.images.insert((self.machine, repo, digest.clone()));
+        Ok(ImageDigest(digest))
     }
 
     async fn create(&self, spec: &ContainerSpec) -> Result<ContainerId> {
-        let mut st = self.world.st.lock().unwrap();
-        self.check_up(&st)?;
-        if st
-            .containers
-            .range(self.ids())
-            .any(|(_, c)| c.live() && c.spec.name == spec.name)
-        {
-            return Err(Error::conflict(format!(
-                "fake docker: name {} in use",
-                spec.name
-            )));
-        }
-        st.seq += 1;
-        let id = format!("fake-{}-{}", self.machine, st.seq);
-        let digest = Some(ImageDigest(resolve_locked(&st, &spec.image.0)));
-        let c = FakeContainer {
-            id: id.clone(),
-            machine: self.machine,
-            spec: spec.clone(),
-            state: ContainerState::Created,
-            exit_code: None,
-            started_at: None,
-            digest,
-            removed: false,
+        let (id, hold) = {
+            let mut st = self.world.st.lock().unwrap();
+            self.check_up(&st)?;
+            if st
+                .containers
+                .range(self.ids())
+                .any(|(_, c)| c.live() && c.spec.name == spec.name)
+            {
+                return Err(Error::conflict(format!(
+                    "fake docker: name {} in use",
+                    spec.name
+                )));
+            }
+            st.seq += 1;
+            let id = format!("fake-{}-{}", self.machine, st.seq);
+            let digest = Some(ImageDigest(resolve_locked(&st, &spec.image.0)));
+            let c = FakeContainer {
+                id: id.clone(),
+                machine: self.machine,
+                spec: spec.clone(),
+                state: ContainerState::Created,
+                exit_code: None,
+                started_at: None,
+                last_start_identity: None,
+                digest,
+                removed: false,
+            };
+            self.world
+                .record(&mut st, self.machine, Op::Create, Some(&c));
+            st.containers.insert(id.clone(), c);
+            let pos = st
+                .create_holds
+                .iter()
+                .position(|h| spec.name.contains(h.pattern.as_str()));
+            (id, pos.map(|p| st.create_holds.remove(p)))
         };
-        self.world
-            .record(&mut st, self.machine, Op::Create, Some(&c));
-        st.containers.insert(id.clone(), c);
+        if let Some(hold) = hold {
+            hold.reached.notify_one();
+            hold.release.notified().await;
+        }
         Ok(ContainerId(id))
     }
 
@@ -477,13 +533,15 @@ impl ContainerRuntime for FakeRuntime {
                 }
                 return Err(Error::unavailable("fake docker: container failed to start"));
             }
+            self.world
+                .record(&mut st, self.machine, Op::Start, Some(&c));
+            let identity = i64::try_from(st.seq).unwrap();
             if let Some(cm) = st.containers.get_mut(&id.0) {
                 cm.state = ContainerState::Running;
                 cm.exit_code = None;
                 cm.started_at = Some(nabedra_container_apps::types::now_ms());
+                cm.last_start_identity = Some(identity);
             }
-            self.world
-                .record(&mut st, self.machine, Op::Start, Some(&c));
             let image = c.spec.image.0.clone();
             let by_image = st
                 .containers
@@ -502,10 +560,10 @@ impl ContainerRuntime for FakeRuntime {
                 *e = (*e).max(n);
             }
             let pos = st
-                .holds
+                .start_holds
                 .iter()
                 .position(|h| c.spec.name.contains(h.pattern.as_str()));
-            pos.map(|p| st.holds.remove(p))
+            pos.map(|p| st.start_holds.remove(p))
         };
         if let Some(h) = hold {
             // The container runs; the daemon never hears back (killed before it persists).
@@ -514,6 +572,21 @@ impl ContainerRuntime for FakeRuntime {
             return Err(Error::unavailable("fake docker: daemon killed mid-start"));
         }
         Ok(())
+    }
+
+    async fn container_started(&self, container: &ContainerStatus) -> Result<bool> {
+        Ok(self.last_start_identity(&container.id).await?.is_some())
+    }
+
+    async fn last_start_identity(&self, id: &ContainerId) -> Result<Option<i64>> {
+        let state = self.world.st.lock().unwrap();
+        self.check_up(&state)?;
+        Ok(state
+            .containers
+            .get(&id.0)
+            .filter(|container| container.machine == self.machine && container.live())
+            .ok_or_else(|| Error::not_found("fake docker: no such container"))?
+            .last_start_identity)
     }
 
     async fn stop(&self, id: &ContainerId, _grace: Duration) -> Result<()> {
@@ -612,20 +685,34 @@ impl ContainerRuntime for FakeRuntime {
     }
 
     async fn stats(&self, id: &ContainerId) -> Result<Usage> {
-        let mut st = self.world.st.lock().unwrap();
-        self.check_up(&st)?;
-        let Some(c) = st.containers.get(&id.0).cloned() else {
-            return Err(Error::not_found("fake docker: no such container"));
+        let (cpu, hold) = {
+            let mut st = self.world.st.lock().unwrap();
+            self.check_up(&st)?;
+            let Some(c) = st.containers.get(&id.0).cloned() else {
+                return Err(Error::not_found("fake docker: no such container"));
+            };
+            self.world
+                .record(&mut st, self.machine, Op::Stats, Some(&c));
+            let cpu = c
+                .alloc()
+                .and_then(|a| st.cpu.get(&a).copied())
+                .unwrap_or(st.cpu_default);
+            let pos = st
+                .stats_holds
+                .iter()
+                .position(|h| c.spec.name.contains(h.pattern.as_str()));
+            (
+                if c.running() { cpu } else { 0 },
+                pos.map(|p| st.stats_holds.remove(p)),
+            )
         };
-        self.world
-            .record(&mut st, self.machine, Op::Stats, Some(&c));
-        let cpu = c
-            .alloc()
-            .and_then(|a| st.cpu.get(&a).copied())
-            .unwrap_or(st.cpu_default);
+        if let Some(hold) = hold {
+            hold.reached.notify_one();
+            hold.release.notified().await;
+        }
         Ok(Usage {
             at: nabedra_container_apps::types::now_ms(),
-            cpu_milli: if c.running() { cpu } else { 0 },
+            cpu_milli: cpu,
             memory_bytes: 16 << 20,
             rx_bytes: 0,
             tx_bytes: 0,

@@ -1,0 +1,32 @@
+{"record": "PYEDGE-009", "attempt": "apps.get never existed", "error": "not_found", "request_id_present": true}
+{"record": "PYEDGE-009", "attempt": "machines.get never existed", "error": "not_found", "request_id_present": true}
+{"record": "PYEDGE-009", "attempt": "cells.get never existed", "error": "not_found", "request_id_present": true}
+{"record": "PYEDGE-009", "attempt": "registries.get never existed", "error": "not_found", "request_id_present": true}
+{"record": "PYEDGE-009", "attempt": "pod.get never existed", "error": "not_found", "request_id_present": true}
+{"record": "PYEDGE-009", "attempt": "volume.get never existed", "error": "not_found", "request_id_present": true}
+{"record": "PYEDGE-009", "attempt": "cron.get never existed", "error": "not_found", "request_id_present": true}
+{"record": "PYEDGE-009", "attempt": "route.get never existed", "error": "not_found", "request_id_present": true}
+{"record": "PYEDGE-009", "attempt": "job.get never existed", "error": "not_found", "request_id_present": true}
+{"record": "PYEDGE-009", "attempt": "role.get never existed", "error": "not_found", "request_id_present": true}
+{"record": "PYEDGE-009", "attempt": "secret.get never existed", "error": "not_found", "request_id_present": true}
+{"record": "PYEDGE-009", "attempt": "webhook.get never existed", "error": "not_found", "request_id_present": true}
+{"record": "PYEDGE-009", "attempt": "autoscaling.get never existed", "error": "not_found", "request_id_present": true}
+{"record": "PYEDGE-009", "attempt": "app.delete never existed", "error": "not_found", "request_id_present": true}
+{"record": "PYEDGE-009", "attempt": "pod.delete never existed", "error": "not_found", "request_id_present": true}
+{"record": "PYEDGE-009", "attempt": "volume.delete never existed", "error": "not_found", "request_id_present": true}
+{"record": "PYEDGE-009", "attempt": "cron.delete never existed", "error": "not_found", "request_id_present": true}
+{"record": "PYEDGE-009", "attempt": "route.delete never existed", "error": "not_found", "request_id_present": true}
+{"record": "PYEDGE-009", "attempt": "connection.delete never existed", "error": "not_found", "request_id_present": true}
+{"record": "PYEDGE-009", "attempt": "registry.delete never existed", "error": "not_found", "request_id_present": true}
+{"record": "PYEDGE-009", "attempt": "cell.delete never existed", "error": "not_found", "request_id_present": true}
+{"record": "PYEDGE-009", "attempt": "secret.delete never existed", "error": "not_found", "request_id_present": true}
+{"record": "PYEDGE-009", "attempt": "autoscaling.delete never existed", "error": "not_found", "request_id_present": true}
+{"record": "PYEDGE-009", "attempt": "role.delete never existed", "error": "not_found", "request_id_present": true}
+{"record": "PYEDGE-009", "attempt": "webhook.delete never existed", "error": "not_found", "request_id_present": true}
+{"record": "PYEDGE-009", "attempt": "pod.get only in other app", "error": "not_found", "request_id_present": true}
+{"record": "PYEDGE-009", "attempt": "volume.get only in other app", "error": "not_found", "request_id_present": true}
+{"record": "PYEDGE-009", "attempt": "route.get only in other app", "error": "not_found", "request_id_present": true}
+{"record": "PYEDGE-009", "attempt": "held routes resource deleted", "error": "not_found", "request_id_present": true}
+{"record": "PYEDGE-009", "attempt": "held volumes resource deleted", "error": "not_found", "request_id_present": true}
+{"record": "PYEDGE-009", "mismatches": [], "expected_refusals": 30, "blueprint_unchanged_after_missing_deletions": true}
+{"record": "PYFT-005", "live_idle_restarts": 20, "status_elapsed_s": [{"target": 1, "next_endpoint": 2, "status_elapsed_s": 0.012791970002581365}, {"target": 2, "next_endpoint": 3, "status_elapsed_s": 0.009462339003221132}, {"target": 3, "next_endpoint": 1, "status_elapsed_s": 0.005603597004665062}, {"target": 1, "next_endpoint": 2, "status_elapsed_s": 0.005430801000329666}, {"target": 2, "next_endpoint": 3, "status_elapsed_s": 0.005326871993020177}, {"target": 3, "next_endpoint": 1, "status_elapsed_s": 0.007277138996869326}, {"target": 1, "next_endpoint": 2, "status_elapsed_s": 0.0059149990120204166}, {"target": 2, "next_endpoint": 3, "status_elapsed_s": 0.006144769009551965}, {"target": 3, "next_endpoint": 1, "status_elapsed_s": 0.00591088600049261}, {"target": 1, "next_endpoint": 2, "status_elapsed_s": 0.0070957959978841245}, {"target": 2, "next_endpoint": 3, "status_elapsed_s": 0.0055214820022229105}, {"target": 3, "next_endpoint": 1, "status_elapsed_s": 0.006199862007633783}, {"target": 1, "next_endpoint": 2, "status_elapsed_s": 0.007050612999591976}, {"target": 2, "next_endpoint": 3, "status_elapsed_s": 0.005724382994230837}, {"target": 3, "next_endpoint": 1, "status_elapsed_s": 0.006248170990147628}, {"target": 1, "next_endpoint": 2, "status_elapsed_s": 0.009557361001498066}, {"target": 2, "next_endpoint": 3, "status_elapsed_s": 0.00663680701109115}, {"target": 3, "next_endpoint": 1, "status_elapsed_s": 0.005762178989243694}, {"target": 1, "next_endpoint": 2, "status_elapsed_s": 0.006380646998877637}, {"target": 2, "next_endpoint": 3, "status_elapsed_s": 0.006975334996241145}], "exceptions": 0}

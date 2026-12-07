@@ -1,0 +1,68 @@
+{
+  "record": "PERF-011",
+  "source": "f510c3d5a2e4df1d01f15fb0187b384de0ebb18e",
+  "nca_sha256": "31c4377c5d4c91ae6e182e7d9016002774dc7f31e4e8fe617c719270679c5d90",
+  "strict": "UNVERIFIED",
+  "provisional": "UNVERIFIED",
+  "qualified": false,
+  "product_assertion": false,
+  "measurements": {
+    "nca": {},
+    "k3s": {}
+  },
+  "eligibility_checks": {
+    "three_results_per_trial": false,
+    "nca_cache_and_zero_pulls": false,
+    "k3s_cache_and_zero_pulling_events": false,
+    "both_complete_drivers": false,
+    "same_pinned_image": false,
+    "pinned_k3s": false,
+    "matched_machine_limits": false,
+    "isolated": true,
+    "inside_wall_cap": true,
+    "runtime_identity": true,
+    "driver_exit_explained": true
+  },
+  "gates": [
+    {
+      "metric": "Cached startup p50",
+      "unit": "s",
+      "operator": "<=",
+      "strict": 2,
+      "provisional": 4,
+      "acceptance": 4.2
+    },
+    {
+      "metric": "Cached startup p99",
+      "unit": "s",
+      "operator": "<=",
+      "strict": 5,
+      "provisional": 10,
+      "acceptance": 10.5
+    },
+    {
+      "metric": "Cached startup p99 / k3s",
+      "unit": "ratio",
+      "operator": "<=",
+      "strict": 1.25,
+      "provisional": 2.5,
+      "acceptance": 2.625
+    }
+  ],
+  "misses": {
+    "strict": [],
+    "acceptance": []
+  },
+  "driver": {
+    "started_utc": "2026-12-07T11:46:48.379+00:00",
+    "outcome": "exited",
+    "driver_exit": 1,
+    "elapsed_s": 3.776714,
+    "enforced_cap_s": 1795.0,
+    "termination_grace_s": 15,
+    "record": "PERF-011",
+    "planned_full_cap_s": 1800
+  },
+  "total_attempt_s": 8.530966,
+  "detail": "Docker rejected the scratch bridge subnet because an existing bridge owns the address range. No product request was reached."
+}

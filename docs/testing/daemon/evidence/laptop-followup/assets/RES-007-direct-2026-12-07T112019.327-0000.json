@@ -1,0 +1,9 @@
+{
+  "id": "RES-007",
+  "scenario": "ordinary route and non-retained app deletion",
+  "oracle": "Route, runtime container and mounted data are removed within bounds",
+  "elapsed_s": 3.049348086002283,
+  "outcome": "blocked_before_test",
+  "detail": "OSError: [Errno 113] No route to host",
+  "trace": []
+}

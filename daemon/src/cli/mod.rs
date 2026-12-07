@@ -17,6 +17,7 @@
 pub mod args;
 
 use crate::api::client::{self, Client, Context, Contexts, encode, with_query};
+use crate::types::LogStream;
 use crate::{Error, Result};
 use args::*;
 use futures_util::StreamExt;
@@ -377,7 +378,7 @@ fn instance_path(app: &str, pod: &str, n: u32) -> String {
 // ───────────────────────────── daemon (local socket) ─────────────────────────────
 
 pub async fn install(g: &Global) -> Result<()> {
-    crate::install::install()?;
+    crate::install::install_async().await?;
     // The unit is started; wait (bounded) for the daemon to open its socket.
     let sock = PathBuf::from(client::LOCAL_SOCKET);
     let deadline = tokio::time::Instant::now() + std::time::Duration::from_secs(20);
@@ -1058,6 +1059,9 @@ pub async fn pod(g: &Global, c: PodCmd) -> Result<()> {
             }
             let mut s = cl.stream(&path).await?;
             let mut out = std::io::stdout().lock();
+            if g.json {
+                return print_pod_log_json(s, follow, &mut out).await;
+            }
             while let Some(chunk) = s.next().await {
                 let chunk = chunk?;
                 if out.write_all(&chunk).and_then(|_| out.flush()).is_err() {
@@ -1081,16 +1085,64 @@ pub async fn pod(g: &Global, c: PodCmd) -> Result<()> {
             .await?;
             if g.json {
                 print_json(&v);
-                return Ok(());
+            } else {
+                let _ = std::io::stdout().write_all(&bytes_of(v.get("stdout")));
+                let _ = std::io::stderr().write_all(&bytes_of(v.get("stderr")));
             }
-            let _ = std::io::stdout().write_all(&bytes_of(v.get("stdout")));
-            let _ = std::io::stderr().write_all(&bytes_of(v.get("stderr")));
             let _ = std::io::stdout().flush();
             let code = v.get("exit_code").and_then(Value::as_i64).unwrap_or(0);
             if code != 0 {
                 std::process::exit(i32::try_from(code).unwrap_or(1).clamp(1, 255));
             }
         }
+    }
+    Ok(())
+}
+
+async fn print_pod_log_json(
+    mut stream: LogStream,
+    follow: bool,
+    out: &mut impl Write,
+) -> Result<()> {
+    if !follow && out.write_all(b"{\"logs\":[").is_err() {
+        return Ok(());
+    }
+    let mut pending = Vec::new();
+    let mut first = true;
+    let mut write_line = |line: &[u8]| -> std::io::Result<()> {
+        if !follow && !first {
+            out.write_all(b",")?;
+        }
+        let record = match std::str::from_utf8(line) {
+            Ok(text) => json!({ "line": text }),
+            Err(_) => json!({ "line": line }),
+        };
+        serde_json::to_writer(&mut *out, &record)?;
+        if follow {
+            out.write_all(b"\n")?;
+            out.flush()?;
+        }
+        first = false;
+        Ok(())
+    };
+    while let Some(chunk) = stream.next().await {
+        for part in chunk?.split_inclusive(|byte| *byte == b'\n') {
+            if let Some(line) = part.strip_suffix(b"\n") {
+                pending.extend_from_slice(line);
+                if write_line(&pending).is_err() {
+                    return Ok(());
+                }
+                pending.clear();
+            } else {
+                pending.extend_from_slice(part);
+            }
+        }
+    }
+    if !pending.is_empty() && write_line(&pending).is_err() {
+        return Ok(());
+    }
+    if !follow {
+        let _ = out.write_all(b"]}\n");
     }
     Ok(())
 }
@@ -1238,7 +1290,7 @@ pub async fn cell(g: &Global, c: CellCmd) -> Result<()> {
         }
         CellCmd::Status { name } => {
             nonempty(&name, "cell")?;
-            let v = get(&cl, &format!("/v1/cells/{}", encode(&name))).await?;
+            let v = get(&cl, &format!("/v1/cells/{}/status", encode(&name))).await?;
             show(g, &v, kv);
         }
         CellCmd::Drain { name } => {
@@ -1630,7 +1682,14 @@ pub async fn webhook(g: &Global, c: WebhookCmd) -> Result<()> {
                 &[],
             )
             .await?;
-            done(g, format!("webhook {name}: test event sent"), &v);
+            let message = if let Some(status) = v["status"].as_u64() {
+                format!("webhook {name} received HTTP {status}")
+            } else if let Some(error) = v["error"].as_str() {
+                format!("webhook {name} test failed ({error})")
+            } else {
+                format!("webhook {name} test finished without a receiver status")
+            };
+            done(g, message, &v);
         }
         WebhookCmd::Deliveries { name, scope } => {
             nonempty(&name, "webhook name")?;

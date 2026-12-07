@@ -1,0 +1,8 @@
+started=2026-12-07T11:04:51.837+00:00
+source=f510c3d5a2e4df1d01f15fb0187b384de0ebb18e
+binary_sha256=99c25738bc9cae56f454194269edfa76d404aa2d15b436e64bd38f9b1c92f843
+rubric=RES-023
+joined=3 configured_max=5 requested=10 accepted=2 rejected_or_ignored=8
+
+real_s=0.268180
+exit=0

@@ -1,0 +1,6 @@
+{"app": "review-cor-082-d12b2d", "image": "172.31.229.29:5000/followup-network@sha256:5fb4b18261bade47c8475d54f7de8f06d9b2686393422c343ce37c876d903ed4", "prefix": "nca-dec07-shared", "row": "COR-082"}
+{"convergence_s": 67.12530862800486, "elapsed_s": 97.2684365640016, "failed": 0, "failed_examples": [], "tail_responses": 2507, "tail_wrong": 0, "total_requests": 9721, "trial": 1, "versions": ["v1", "v2"]}
+{"convergence_s": 66.36234275798779, "elapsed_s": 96.48827767198964, "failed": 0, "failed_examples": [], "tail_responses": 2506, "tail_wrong": 0, "total_requests": 9644, "trial": 2, "versions": ["v1", "v2"]}
+{"convergence_s": 67.92320026800735, "elapsed_s": 98.0309248190024, "failed": 0, "failed_examples": [], "tail_responses": 2508, "tail_wrong": 0, "total_requests": 9802, "trial": 3, "versions": ["v1", "v2"]}
+{"result": "observed", "trials": 3}
+{"total_elapsed_s": 457.1133357429935}

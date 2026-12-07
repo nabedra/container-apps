@@ -1,0 +1,36 @@
+{
+  "clean_baseline": {
+    "binary_sha256": "c80848afb138b026091321333757f9c3c82f18950e22c397aa2fa58b1d13e9f5",
+    "base": "773aa1b6068120b966e78ffa87f97745f909cc19",
+    "runtime_source_sha256": "268fe61103afa69a42e289b84c103ac80e9caee5fb49450e8d7fb7709d5149df",
+    "source_and_tests_sha256": "42577e6e9fe90f0770f94b5a655b9f5635d14346c4444bd50e5dacaee29120c6"
+  },
+  "initial_dispatch_fleets": {
+    "binary_sha256": "b07d01847a3d7997d8404a22a2cb138c7156f84190c94a73c30b593cf178b410",
+    "base": "773aa1b6068120b966e78ffa87f97745f909cc19",
+    "runtime_source_sha256": "0f9470a0068a4af602fcfd520a8cfc9bcdbd32fc3c11258c95553c3da1df5465",
+    "runtime_patch_path": "dispatch-runtime.patch",
+    "runtime_manifest_path": "dispatch-runtime.sha256",
+    "runtime_manifest_file_sha256": "778e66211b8dba4834f65e538cce09bc3f7ced6e361ba0da035f9bd3c5b63080",
+    "source_and_tests_sha256_when_started": "614599ef8388798f347096668782827da871a7089196c9e997459a121617544b",
+    "runtime_paths_modified_from_base": [
+      "src/jobs/mod.rs",
+      "src/leader.rs",
+      "src/reconciler/mod.rs",
+      "src/scheduler/mod.rs",
+      "src/state/dispatch.rs",
+      "src/state/mod.rs"
+    ]
+  },
+  "integration_test_source": {
+    "base": "e78e7e978d44079e46018d1bd123b5d18e76f6a3",
+    "source_and_tests_sha256": "47dd9ad7170a38d5c89531eb7149b9365da9b23b72a9205149be000e37641148",
+    "runtime_source_sha256": "977c4a47160cf66cad70f64b48f69fdc7a4b52f3cc0189bd846a0f5587e73973"
+  },
+  "integrated_reviewed_candidate": {
+    "binary_sha256": "166c562204a0ac58ac1a49bd73db75b6bb778da67bfdc8c38245952b2d68b8b4",
+    "base": "bc1c4ee32194b2cffd721514f3c9cd859c3efa6b",
+    "runtime_source_sha256": "7f643e47807bd6622515b7e0ce22d47e3e85a2ab8caf37011f7a664b6641736c",
+    "manifest_path": "../laptop-review-candidate/freeze.json"
+  }
+}

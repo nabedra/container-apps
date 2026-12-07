@@ -3,6 +3,7 @@
 //! the integrator adds that variant (seam request); [`apply`] is the handler for it.
 
 use super::apply::{Ctx, violates};
+use super::idle_episodes::{self, IdleObservation};
 use super::{alloc, db};
 use crate::error::{Error, Result};
 use crate::types::*;
@@ -24,15 +25,29 @@ pub enum CapacityCommand {
         deadline: Millis,
     },
     /// The provisioner acknowledged (only from `requested`).
-    Acknowledge { id: String },
+    Acknowledge {
+        id: String,
+    },
     /// The provisioner failed (only while in flight).
-    Fail { id: String, reason: String },
+    Fail {
+        id: String,
+        reason: String,
+    },
     /// The expiry timer: in flight and `Entry.at` at or past the deadline.
-    Expire { id: String },
+    Expire {
+        id: String,
+    },
     /// Scale-down step one: an idle, `Active`, non-voter machine goes `Draining`.
     Shrink {
         autoscaling: String,
         machine: MachineId,
+    },
+    /// An idle event and, separately, a decision to drain that exact episode.
+    ObserveIdle {
+        observation: IdleObservation,
+    },
+    ShrinkObserved {
+        observation: IdleObservation,
     },
     /// Scale-down step two: the `on_shrink` request for a `Draining` machine with no
     /// allocation left.
@@ -139,7 +154,7 @@ fn in_flight_count(c: &Connection, kind: &str) -> Result<u64> {
     Ok(db::u(n))
 }
 
-fn voters(c: &Connection) -> Result<Vec<MachineId>> {
+pub(super) fn voters(c: &Connection) -> Result<Vec<MachineId>> {
     let blob: Option<Vec<u8>> = c
         .query_row(
             "SELECT value FROM raft_meta WHERE key = 'voters'",
@@ -150,6 +165,88 @@ fn voters(c: &Connection) -> Result<Vec<MachineId>> {
     Ok(blob
         .and_then(|b| serde_json::from_slice(&b).ok())
         .unwrap_or_default())
+}
+
+fn has_pending(c: &Connection) -> Result<bool> {
+    for row in db::list_kind(c, Kind::Pod)? {
+        let app = row.app.as_deref().unwrap_or("");
+        let pod: Pod = db::typed(&row)?;
+        if pod.stopped
+            || pod.replicas == 0
+            || db::get_typed::<App>(c, Kind::App, "", app)?.is_some_and(|(app, _)| app.stopped)
+        {
+            continue;
+        }
+        let covered: std::collections::BTreeSet<_> =
+            db::allocs_with_prefix(c, &format!("{app}/{}/", row.name))?
+                .into_iter()
+                .map(|a| a.instance.ordinal)
+                .filter(|&ordinal| ordinal < pod.replicas)
+                .collect();
+        if covered.len() < pod.replicas as usize {
+            return Ok(true);
+        }
+    }
+    Ok(false)
+}
+
+fn shrink(
+    ctx: &Ctx<'_>,
+    autoscaling: &str,
+    machine: MachineId,
+    observation: Option<&IdleObservation>,
+) -> Response {
+    let Some((group, _)) =
+        db::get_typed::<MachineAutoscaling>(ctx.c, Kind::Autoscaling, "", autoscaling)?
+    else {
+        return Err(Error::not_found(format!("autoscaling {autoscaling:?}")));
+    };
+    let mut machine = db::get_machine(ctx.c, machine)?
+        .ok_or_else(|| Error::not_found(format!("machine {machine}")))?;
+    if idle_episodes::active(ctx.c)? {
+        let Some(observation) = observation else {
+            return Ok(Outcome::Ignored);
+        };
+        if group.on_shrink.is_none()
+            || !idle_episodes::candidate(ctx, observation, &group, &machine)?
+            || in_flight_count(ctx.c, "expand")? != 0
+            || has_pending(ctx.c)?
+        {
+            return Ok(Outcome::Ignored);
+        }
+    }
+    // NoTerminateBeforeDrain: Active, not a voter, idle, and min_machines kept.
+    if machine.state != OperationalState::Active {
+        return Err(violates("NoTerminateBeforeDrain", "machine is not Active"));
+    }
+    if voters(ctx.c)?.contains(&machine.id) {
+        return Err(violates(
+            "NoTerminateBeforeDrain",
+            "a voter is never scaled down",
+        ));
+    }
+    if !db::allocs_of_machine(ctx.c, machine.id)?.is_empty() {
+        return Err(violates("NoTerminateBeforeDrain", "machine is not idle"));
+    }
+    let active = db::all_machines(ctx.c)?
+        .iter()
+        .filter(|x| x.state == OperationalState::Active)
+        .filter(|x| group.cell.is_none() || x.info.cell == group.cell)
+        .count() as u64;
+    if active <= u64::from(group.min_machines) {
+        return Err(violates(
+            "NoTerminateBeforeDrain",
+            "min_machines would be broken",
+        ));
+    }
+    if let Some(observation) = observation {
+        idle_episodes::observe(ctx, observation)?;
+        idle_episodes::end(ctx, machine.id)?;
+    }
+    machine.state = OperationalState::Draining;
+    db::update_machine(ctx.c, &machine, ctx.idx)?;
+    super::cell_events::start_machine_drain(ctx, &machine)?;
+    Ok(Outcome::Done)
 }
 
 #[allow(dead_code)]
@@ -202,7 +299,15 @@ pub(crate) fn apply(ctx: &Ctx<'_>, cmd: &CapacityCommand) -> Response {
             {
                 return Ok(Outcome::Ignored);
             }
-            super::machines::put_token(ctx, token, token_hash, "join", Some(*deadline), Some(1))?;
+            super::machines::put_token(
+                ctx,
+                token,
+                token_hash,
+                "join",
+                Some(*deadline),
+                Some(1),
+                None,
+            )?;
             ctx.c.execute(
                 "INSERT INTO capacity_request (id, autoscaling, kind, instance, machine, state, token,
                  deadline, created_at) VALUES (?1, ?2, 'expand', ?3, NULL, 'requested', ?4, ?5, ?6)",
@@ -259,42 +364,18 @@ pub(crate) fn apply(ctx: &Ctx<'_>, cmd: &CapacityCommand) -> Response {
         CapacityCommand::Shrink {
             autoscaling,
             machine,
-        } => {
-            let Some((group, _)) =
-                db::get_typed::<MachineAutoscaling>(ctx.c, Kind::Autoscaling, "", autoscaling)?
-            else {
-                return Err(Error::not_found(format!("autoscaling {autoscaling:?}")));
-            };
-            let m = db::get_machine(ctx.c, *machine)?
-                .ok_or_else(|| Error::not_found(format!("machine {machine}")))?;
-            // NoTerminateBeforeDrain: Active, not a voter, idle, and min_machines kept.
-            if m.state != OperationalState::Active {
-                return Err(violates("NoTerminateBeforeDrain", "machine is not Active"));
+        } => shrink(ctx, autoscaling, *machine, None),
+        CapacityCommand::ObserveIdle { observation } => idle_episodes::observe(ctx, observation),
+        CapacityCommand::ShrinkObserved { observation } => {
+            if !idle_episodes::active(ctx.c)? {
+                return Ok(Outcome::Ignored);
             }
-            if voters(ctx.c)?.contains(machine) {
-                return Err(violates(
-                    "NoTerminateBeforeDrain",
-                    "a voter is never scaled down",
-                ));
-            }
-            if !db::allocs_of_machine(ctx.c, *machine)?.is_empty() {
-                return Err(violates("NoTerminateBeforeDrain", "machine is not idle"));
-            }
-            let active = db::all_machines(ctx.c)?
-                .iter()
-                .filter(|x| x.state == OperationalState::Active)
-                .filter(|x| group.cell.is_none() || x.info.cell == group.cell)
-                .count() as u64;
-            if active <= u64::from(group.min_machines) {
-                return Err(violates(
-                    "NoTerminateBeforeDrain",
-                    "min_machines would be broken",
-                ));
-            }
-            let mut m = m;
-            m.state = OperationalState::Draining;
-            db::update_machine(ctx.c, &m, ctx.idx)?;
-            Ok(Outcome::Done)
+            shrink(
+                ctx,
+                &observation.autoscaling,
+                observation.machine,
+                Some(observation),
+            )
         }
         CapacityCommand::Terminate {
             id,
@@ -325,10 +406,18 @@ pub(crate) fn apply(ctx: &Ctx<'_>, cmd: &CapacityCommand) -> Response {
                  deadline, created_at) VALUES (?1, ?2, 'shrink', NULL, ?3, 'requested', NULL, ?4, ?5)",
                 params![id, autoscaling, machine.to_string(), deadline, ctx.at],
             )?;
-            ctx.event(
-                event_type::MACHINE_DRAINED,
-                serde_json::json!({ "machine": machine.to_string(), "request": id }),
-            )?;
+            if super::cells::active(ctx.c)? {
+                super::cell_events::complete_machine_drain(ctx, *machine)?;
+                ctx.event(
+                    event_type::CAPACITY_REQUESTED,
+                    serde_json::json!({ "machine": machine.to_string(), "request": id, "autoscaling": autoscaling }),
+                )?;
+            } else {
+                ctx.event(
+                    event_type::MACHINE_DRAINED,
+                    serde_json::json!({ "machine": machine.to_string(), "request": id }),
+                )?;
+            }
             Ok(Outcome::Done)
         }
     }

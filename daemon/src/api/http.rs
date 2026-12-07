@@ -19,7 +19,7 @@ use tokio::io::{AsyncRead, AsyncWrite};
 use tokio::sync::mpsc;
 
 /// Admin request bodies (blueprints included).
-pub const ADMIN_BODY_LIMIT: usize = 8 << 20;
+pub const ADMIN_BODY_LIMIT: usize = 4 << 20;
 /// Raft RPC bodies (snapshots travel here).
 pub const RAFT_BODY_LIMIT: usize = 256 << 20;
 /// Bodies read back from a peer or a webhook receiver.
@@ -240,14 +240,22 @@ pub fn page_request(
     q: &HashMap<String, String>,
 ) -> crate::Result<PageRequest> {
     let limit = match q.get("limit") {
-        Some(s) => s
-            .parse::<u32>()
-            .map_err(|_| Error::invalid("limit must be a positive integer"))?,
+        Some(s) if !s.is_empty() && s.bytes().all(|byte| byte.is_ascii_digit()) => {
+            let limit = s.parse::<u32>().unwrap_or(u32::MAX);
+            if limit == 0 {
+                return Err(Error::invalid("limit must be a positive integer"));
+            }
+            limit
+        }
+        Some(_) => return Err(Error::invalid("limit must be a positive integer")),
         None => cfg.page_limit_default,
     };
-    let limit = limit.clamp(1, cfg.page_limit_max.max(1));
-    let page_token = q.get("page_token").filter(|s| !s.is_empty()).cloned();
+    let limit = limit.clamp(1, cfg.page_limit_max.clamp(1, 1000));
+    let page_token = q.get("page_token").cloned();
     if let Some(t) = &page_token {
+        if t.is_empty() {
+            return Err(Error::invalid("page_token must not be empty"));
+        }
         if t.len() > 1024 {
             return Err(Error::invalid("page_token too long"));
         }

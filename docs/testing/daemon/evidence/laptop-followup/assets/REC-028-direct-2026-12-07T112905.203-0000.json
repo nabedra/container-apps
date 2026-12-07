@@ -1,0 +1,9 @@
+{
+  "id": "REC-028",
+  "scenario": "new Raft cohort after restore",
+  "oracle": "Same cluster ID and revision, new disjoint voter and ordinary local write",
+  "elapsed_s": 0.5485240519919898,
+  "outcome": "blocked_before_test",
+  "detail": "KeyError: 'cluster_id'",
+  "trace": []
+}

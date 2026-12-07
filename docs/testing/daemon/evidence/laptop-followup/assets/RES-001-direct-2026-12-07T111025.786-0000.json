@@ -1,0 +1,188 @@
+{
+  "id": "RES-001",
+  "scenario": "small two-cycle live workload churn",
+  "oracle": "Real applies, scales, restart requests and paired resource collection",
+  "elapsed_s": 48.555555831000675,
+  "outcome": "partial_pass",
+  "detail": "Two small real workload churn cycles performed applies and scales, and captured daemon RSS and state-file sizes. The required 40-cycle soak and whole resource/control matrix remain open.",
+  "trace": [
+    {
+      "at": "2026-12-07T11:10:28.966+00:00",
+      "preconditions": {
+        "repetitions": 2,
+        "first_hosts": [
+          "0000000000000001",
+          "0000000000000002",
+          "0000000000000003"
+        ],
+        "initial": {
+          "m1": {
+            "rss_usage": [
+              58304,
+              4681395
+            ],
+            "state_bytes": 724992
+          },
+          "m2": {
+            "rss_usage": [
+              55640,
+              1442644
+            ],
+            "state_bytes": 745472
+          },
+          "m3": {
+            "rss_usage": [
+              56736,
+              1051552
+            ],
+            "state_bytes": 749568
+          }
+        }
+      }
+    },
+    {
+      "at": "2026-12-07T11:10:32.575+00:00",
+      "cycle": 0,
+      "run_submitted": "8f53a8b8-39ae-4f69-b25c-49254a190602"
+    },
+    {
+      "at": "2026-12-07T11:10:47.923+00:00",
+      "cleanup_app": "fu-churn",
+      "runtime_residual_before_manual_cleanup": {
+        "fu-churn/one/2": [
+          "m1",
+          "fc1b3982eaa8"
+        ],
+        "fu-churn/two/0": [
+          "m1",
+          "21a9f2b7a3bc"
+        ],
+        "fu-churn/two/3": [
+          "m2",
+          "3bf302d4f591"
+        ],
+        "fu-churn/one/0": [
+          "m2",
+          "ab5c2a14a5c5"
+        ],
+        "fu-churn/two/1": [
+          "m2",
+          "cfcc1ec0f852"
+        ],
+        "fu-churn/two/2": [
+          "m3",
+          "13411ea6bebf"
+        ],
+        "fu-churn/one/3": [
+          "m3",
+          "f7f87eb25ef7"
+        ],
+        "fu-churn/one/1": [
+          "m3",
+          "c2efe2133b16"
+        ]
+      },
+      "native_cleanup_wait_s": 15
+    },
+    {
+      "at": "2026-12-07T11:10:50.167+00:00",
+      "cycle": 0,
+      "native_runtime_cleanup": false,
+      "after": {
+        "m1": {
+          "rss_usage": [
+            58760,
+            5216211
+          ],
+          "state_bytes": 753664
+        },
+        "m2": {
+          "rss_usage": [
+            56192,
+            1893157
+          ],
+          "state_bytes": 745472
+        },
+        "m3": {
+          "rss_usage": [
+            57832,
+            1749082
+          ],
+          "state_bytes": 749568
+        }
+      }
+    },
+    {
+      "at": "2026-12-07T11:10:56.595+00:00",
+      "cycle": 1,
+      "run_submitted": "c3a559a1-7de8-4bbc-bc96-147f9b1848f6"
+    },
+    {
+      "at": "2026-12-07T11:11:12.027+00:00",
+      "cleanup_app": "fu-churn",
+      "runtime_residual_before_manual_cleanup": {
+        "fu-churn/one/1": [
+          "m1",
+          "6c9aa3ac8b49"
+        ],
+        "fu-churn/two/1": [
+          "m1",
+          "4f56832bd504"
+        ],
+        "fu-churn/two/2": [
+          "m2",
+          "ae993ff2bb0a"
+        ],
+        "fu-churn/one/2": [
+          "m2",
+          "32b2ae915e8d"
+        ],
+        "fu-churn/one/3": [
+          "m2",
+          "0e048bebc274"
+        ],
+        "fu-churn/two/3": [
+          "m3",
+          "7537f6d178d8"
+        ],
+        "fu-churn/two/0": [
+          "m3",
+          "34687c51a108"
+        ],
+        "fu-churn/one/0": [
+          "m3",
+          "eaabc743493d"
+        ]
+      },
+      "native_cleanup_wait_s": 15
+    },
+    {
+      "at": "2026-12-07T11:11:14.342+00:00",
+      "cycle": 1,
+      "native_runtime_cleanup": false,
+      "after": {
+        "m1": {
+          "rss_usage": [
+            58996,
+            5772124
+          ],
+          "state_bytes": 753664
+        },
+        "m2": {
+          "rss_usage": [
+            56436,
+            2393027
+          ],
+          "state_bytes": 745472
+        },
+        "m3": {
+          "rss_usage": [
+            58260,
+            2479096
+          ],
+          "state_bytes": 749568
+        }
+      }
+    }
+  ]
+}

@@ -8,6 +8,81 @@ name: ci
 
 on:
   workflow_dispatch:
+    inputs:
+      suite:
+        description: Checks to run
+        type: choice
+        default: standard
+        options:
+          - standard
+          - review-format
+          - review-daemon-core
+          - review-daemon-replay
+          - review-daemon-ops
+          - review-daemon-runtime
+          - review-daemon-runtime-silent
+          - review-daemon-runtime-contracts
+          - review-daemon-cached-start
+          - review-daemon-scale
+          - review-daemon-scale-profile
+          - review-daemon-scale-views
+          - review-daemon-targeted
+          - review-daemon-boundaries
+          - review-daemon-stock-auth
+          - review-daemon-security-matrix
+          - review-daemon-membership
+          - review-daemon-membership-runtime
+          - review-daemon-performance
+          - review-daemon-perf-compare
+          - review-daemon-perf-nomad
+          - review-daemon-perf-workloads
+          - review-daemon-perf-lifecycle-compare
+          - review-daemon-perf-ops
+          - review-daemon-perf-network
+          - review-daemon-perf-network-compare
+          - review-daemon-perf-sdk-apply
+          - review-daemon-perf-kube-resources
+          - review-daemon-perf-kube-bootstrap
+          - review-daemon-perf-kube-companions
+          - review-daemon-perf-kube-failover
+          - review-daemon-perf-kube-edge
+          - review-daemon-perf-swarm-membership
+          - review-daemon-perf-suspicion
+          - review-daemon-perf-backup
+          - review-daemon-perf-kube-backup
+          - review-daemon-perf-failover
+          - review-daemon-perf-mutations
+          - review-daemon-perf-kube-mutations
+          - review-daemon-perf-ingress-autoscale
+          - review-daemon-perf-route-roll
+          - review-daemon-perf-batch
+          - review-daemon-perf-placement
+          - review-daemon-perf-kwok
+          - review-daemon-perf-rechecks
+          - review-daemon-contracts
+          - review-daemon-join-contract
+          - review-event-deliveries
+          - review-webhook-test-status
+          - review-machine-idle
+          - review-job-volume-mounts
+          - review-pod-restart-receipts
+          - review-event-storage-live
+          - review-app-event-multiset
+          - review-machine-event-multiset
+          - review-resource-event-multiset
+          - review-suspicion-authority
+          - review-cell-events
+          - review-worker-start-receipts
+          - review-route-receipts
+          - review-volume-receipts
+          - review-sdk
+          - review-sdk-wire
+          - review-sdk-distribution
+          - review-sdk-platform
+          - review-sdk-live
+          - review-sdk-features
+          - review-sdk-faults
+          - review-sdk-typing
 
 permissions:
   contents: read
@@ -17,6 +92,7 @@ jobs:
   # The toolchain is the one pinned in rust-toolchain.toml (read here, so a bump needs no change).
 
   fmt:
+    if: inputs.suite == 'standard' || inputs.suite == 'review-format' || inputs.suite == ''
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -27,9 +103,26 @@ jobs:
           rustup toolchain install "$channel" --profile minimal --component rustfmt
       - name: cargo fmt --check
         working-directory: daemon
-        run: cargo fmt --all -- --check
+        env:
+          SUITE: ${{ inputs.suite }}
+        run: |
+          if [[ $SUITE == review-format ]]; then
+            cargo fmt --all
+            git diff --binary -- . > "$RUNNER_TEMP/rustfmt.patch"
+            git diff --exit-code -- .
+          else
+            cargo fmt --all -- --check
+          fi
+      - name: Upload the pinned formatter patch
+        if: always() && inputs.suite == 'review-format'
+        uses: actions/upload-artifact@v4
+        with:
+          name: rustfmt-patch
+          path: ${{ runner.temp }}/rustfmt.patch
+          if-no-files-found: warn
 
   test:
+    if: inputs.suite == 'standard' || inputs.suite == ''
     runs-on: ubuntu-24.04
     # T1-T7 start real multi-node clusters in one process; T5 alone runs 200 machines.
     timeout-minutes: 120
@@ -87,6 +180,7 @@ jobs:
 
   # Reported, never a gate: the job may fail without failing the workflow.
   install-smoke:
+    if: inputs.suite == 'standard' || inputs.suite == ''
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     continue-on-error: true
@@ -150,3 +244,353 @@ jobs:
           name: install-smoke-journal
           path: ${{ runner.temp }}/nca-journal.log
           if-no-files-found: warn
+
+  review-daemon-core:
+    if: inputs.suite == 'review-daemon-core'
+    uses: ./.github/workflows/review-daemon-core.yml
+
+  review-daemon-replay:
+    if: inputs.suite == 'review-daemon-replay'
+    uses: ./.github/workflows/review-daemon-replay.yml
+
+  review-daemon-ops:
+    if: inputs.suite == 'review-daemon-ops'
+    uses: ./.github/workflows/review-daemon-ops.yml
+
+  review-daemon-runtime:
+    if: inputs.suite == 'review-daemon-runtime'
+    uses: ./.github/workflows/review-daemon-runtime.yml
+
+  review-daemon-runtime-silent:
+    if: inputs.suite == 'review-daemon-runtime-silent'
+    uses: ./.github/workflows/review-daemon-runtime.yml
+    with:
+      wave: silent
+
+  review-daemon-runtime-contracts:
+    if: inputs.suite == 'review-daemon-runtime-contracts'
+    uses: ./.github/workflows/review-daemon-runtime.yml
+    with:
+      wave: contracts
+
+  review-daemon-cached-start:
+    if: inputs.suite == 'review-daemon-cached-start'
+    uses: ./.github/workflows/review-daemon-cached-start.yml
+
+  review-daemon-scale:
+    if: inputs.suite == 'review-daemon-scale'
+    uses: ./.github/workflows/review-daemon-ops.yml
+    with:
+      wave: scale
+
+  review-daemon-scale-profile:
+    if: inputs.suite == 'review-daemon-scale-profile'
+    uses: ./.github/workflows/review-daemon-ops.yml
+    with:
+      wave: scale-profile
+
+  review-daemon-scale-views:
+    if: inputs.suite == 'review-daemon-scale-views'
+    uses: ./.github/workflows/review-daemon-ops.yml
+    with:
+      wave: scale-views
+
+  review-daemon-targeted:
+    if: inputs.suite == 'review-daemon-targeted'
+    uses: ./.github/workflows/review-daemon-ops.yml
+    with:
+      wave: targeted
+
+  review-daemon-boundaries:
+    if: inputs.suite == 'review-daemon-boundaries'
+    uses: ./.github/workflows/review-daemon-ops.yml
+    with:
+      wave: boundaries
+
+  review-daemon-stock-auth:
+    if: inputs.suite == 'review-daemon-stock-auth'
+    uses: ./.github/workflows/review-daemon-stock-auth.yml
+
+  review-daemon-security-matrix:
+    if: inputs.suite == 'review-daemon-security-matrix'
+    uses: ./.github/workflows/review-daemon-stock-auth.yml
+    with:
+      matrix_only: true
+
+  review-daemon-membership:
+    if: inputs.suite == 'review-daemon-membership' || inputs.suite == 'review-daemon-membership-runtime'
+    uses: ./.github/workflows/review-daemon-ops.yml
+    with:
+      wave: ${{ inputs.suite == 'review-daemon-membership-runtime' && 'membership-runtime' || 'membership' }}
+
+  review-daemon-performance:
+    if: inputs.suite == 'review-daemon-performance'
+    uses: ./.github/workflows/review-daemon-ops.yml
+    with:
+      wave: performance
+
+  review-daemon-perf-compare:
+    if: inputs.suite == 'review-daemon-perf-compare'
+    uses: ./.github/workflows/review-daemon-ops.yml
+    with:
+      wave: perf-compare
+
+  review-daemon-perf-nomad:
+    if: inputs.suite == 'review-daemon-perf-nomad'
+    uses: ./.github/workflows/review-daemon-perf-nomad.yml
+
+  review-daemon-perf-workloads:
+    if: inputs.suite == 'review-daemon-perf-workloads'
+    uses: ./.github/workflows/review-daemon-ops.yml
+    with:
+      wave: perf-workloads
+
+  review-daemon-perf-lifecycle-compare:
+    if: inputs.suite == 'review-daemon-perf-lifecycle-compare'
+    uses: ./.github/workflows/review-daemon-ops.yml
+    with:
+      wave: perf-lifecycle-compare
+
+  review-daemon-perf-ops:
+    if: inputs.suite == 'review-daemon-perf-ops'
+    uses: ./.github/workflows/review-daemon-perf-ops.yml
+
+  review-daemon-perf-network:
+    if: inputs.suite == 'review-daemon-perf-network'
+    uses: ./.github/workflows/review-daemon-perf-ops.yml
+    with:
+      wave: network
+
+  review-daemon-perf-network-compare:
+    if: inputs.suite == 'review-daemon-perf-network-compare'
+    uses: ./.github/workflows/review-daemon-perf-ops.yml
+    with:
+      wave: network-compare
+
+  review-daemon-perf-sdk-apply:
+    if: inputs.suite == 'review-daemon-perf-sdk-apply'
+    uses: ./.github/workflows/review-daemon-perf-ops.yml
+    with:
+      wave: sdk-apply
+
+  review-daemon-perf-kube-resources:
+    if: inputs.suite == 'review-daemon-perf-kube-resources'
+    uses: ./.github/workflows/review-daemon-perf-ops.yml
+    with:
+      wave: kube-resources
+
+  review-daemon-perf-kube-bootstrap:
+    if: inputs.suite == 'review-daemon-perf-kube-bootstrap'
+    uses: ./.github/workflows/review-daemon-perf-ops.yml
+    with:
+      wave: kube-bootstrap
+
+  review-daemon-perf-kube-companions:
+    if: inputs.suite == 'review-daemon-perf-kube-companions'
+    uses: ./.github/workflows/review-daemon-perf-kube-companions.yml
+
+  review-daemon-perf-kube-failover:
+    if: inputs.suite == 'review-daemon-perf-kube-failover'
+    uses: ./.github/workflows/review-daemon-perf-kube-companions.yml
+    with:
+      wave: failover
+
+  review-daemon-perf-kube-edge:
+    if: inputs.suite == 'review-daemon-perf-kube-edge'
+    uses: ./.github/workflows/review-daemon-perf-ops.yml
+    with:
+      wave: kube-edge
+
+  review-daemon-perf-swarm-membership:
+    if: inputs.suite == 'review-daemon-perf-swarm-membership'
+    uses: ./.github/workflows/review-daemon-perf-ops.yml
+    with:
+      wave: swarm-membership
+
+  review-daemon-perf-suspicion:
+    if: inputs.suite == 'review-daemon-perf-suspicion'
+    uses: ./.github/workflows/review-daemon-perf-ops.yml
+    with:
+      wave: suspicion
+
+  review-daemon-perf-backup:
+    if: inputs.suite == 'review-daemon-perf-backup'
+    uses: ./.github/workflows/review-daemon-perf-ops.yml
+    with:
+      wave: backup
+
+  review-daemon-perf-kube-backup:
+    if: inputs.suite == 'review-daemon-perf-kube-backup'
+    uses: ./.github/workflows/review-daemon-perf-ops.yml
+    with:
+      wave: kube-backup
+
+  review-daemon-perf-failover:
+    if: inputs.suite == 'review-daemon-perf-failover'
+    uses: ./.github/workflows/review-daemon-perf-ops.yml
+    with:
+      wave: failover
+
+  review-daemon-perf-mutations:
+    if: inputs.suite == 'review-daemon-perf-mutations'
+    uses: ./.github/workflows/review-daemon-perf-ops.yml
+    with:
+      wave: mutations
+
+  review-daemon-perf-kube-mutations:
+    if: inputs.suite == 'review-daemon-perf-kube-mutations'
+    uses: ./.github/workflows/review-daemon-perf-ops.yml
+    with:
+      wave: kube-mutations
+
+  review-daemon-perf-ingress-autoscale:
+    if: inputs.suite == 'review-daemon-perf-ingress-autoscale'
+    uses: ./.github/workflows/review-daemon-perf-ops.yml
+    with:
+      wave: ingress-autoscale
+
+  review-daemon-perf-route-roll:
+    if: inputs.suite == 'review-daemon-perf-route-roll'
+    uses: ./.github/workflows/review-daemon-perf-ops.yml
+    with:
+      wave: route-roll
+
+  review-daemon-perf-batch:
+    if: inputs.suite == 'review-daemon-perf-batch'
+    uses: ./.github/workflows/review-daemon-perf-ops.yml
+    with:
+      wave: batch
+
+  review-daemon-perf-placement:
+    if: inputs.suite == 'review-daemon-perf-placement'
+    uses: ./.github/workflows/review-daemon-perf-ops.yml
+    with:
+      wave: placement
+
+  review-daemon-perf-kwok:
+    if: inputs.suite == 'review-daemon-perf-kwok'
+    uses: ./.github/workflows/review-daemon-perf-ops.yml
+    with:
+      wave: placement-compare
+
+  review-daemon-perf-rechecks:
+    if: inputs.suite == 'review-daemon-perf-rechecks'
+    uses: ./.github/workflows/review-daemon-perf-ops.yml
+    with:
+      wave: recoverable-rechecks
+
+  review-daemon-contracts:
+    if: inputs.suite == 'review-daemon-contracts'
+    uses: ./.github/workflows/review-daemon-ops.yml
+    with:
+      wave: contracts
+
+  review-daemon-join-contract:
+    if: inputs.suite == 'review-daemon-join-contract'
+    uses: ./.github/workflows/review-daemon-ops.yml
+    with:
+      wave: join-contract
+
+  review-event-deliveries:
+    if: inputs.suite == 'review-event-deliveries'
+    uses: ./.github/workflows/review-event-deliveries.yml
+
+  review-webhook-test-status:
+    if: inputs.suite == 'review-webhook-test-status'
+    uses: ./.github/workflows/review-event-deliveries.yml
+    with:
+      status_only: true
+
+  review-machine-idle:
+    if: inputs.suite == 'review-machine-idle'
+    uses: ./.github/workflows/review-machine-idle.yml
+
+  review-job-volume-mounts:
+    if: inputs.suite == 'review-job-volume-mounts'
+    uses: ./.github/workflows/review-job-volume-mounts.yml
+
+  review-pod-restart-receipts:
+    if: inputs.suite == 'review-pod-restart-receipts'
+    uses: ./.github/workflows/review-pod-restart-receipts.yml
+
+  review-event-storage-live:
+    if: inputs.suite == 'review-event-storage-live'
+    uses: ./.github/workflows/review-event-storage-live.yml
+
+  review-app-event-multiset:
+    if: inputs.suite == 'review-app-event-multiset'
+    uses: ./.github/workflows/review-app-event-multiset.yml
+
+  review-machine-event-multiset:
+    if: inputs.suite == 'review-machine-event-multiset'
+    uses: ./.github/workflows/review-machine-event-multiset.yml
+
+  review-resource-event-multiset:
+    if: inputs.suite == 'review-resource-event-multiset'
+    uses: ./.github/workflows/review-resource-event-multiset.yml
+
+  review-suspicion-authority:
+    if: inputs.suite == 'review-suspicion-authority'
+    uses: ./.github/workflows/review-suspicion-authority.yml
+
+  review-cell-events:
+    if: inputs.suite == 'review-cell-events'
+    uses: ./.github/workflows/review-cell-events.yml
+
+  review-worker-start-receipts:
+    if: inputs.suite == 'review-worker-start-receipts'
+    uses: ./.github/workflows/review-worker-start-receipts.yml
+
+  review-route-receipts:
+    if: inputs.suite == 'review-route-receipts'
+    uses: ./.github/workflows/review-route-receipts.yml
+
+  review-volume-receipts:
+    if: inputs.suite == 'review-volume-receipts'
+    uses: ./.github/workflows/review-volume-receipts.yml
+
+  review-sdk:
+    if: inputs.suite == 'review-sdk'
+    uses: ./.github/workflows/review-sdk.yml
+
+  review-sdk-wire:
+    if: inputs.suite == 'review-sdk-wire'
+    uses: ./.github/workflows/review-sdk.yml
+    with:
+      mode: wire
+
+  review-sdk-distribution:
+    if: inputs.suite == 'review-sdk-distribution'
+    uses: ./.github/workflows/review-sdk.yml
+    with:
+      mode: distribution
+
+  review-sdk-platform:
+    if: inputs.suite == 'review-sdk-platform'
+    uses: ./.github/workflows/review-sdk.yml
+    with:
+      mode: platform
+
+  review-sdk-live:
+    if: inputs.suite == 'review-sdk-live'
+    uses: ./.github/workflows/review-sdk.yml
+    with:
+      mode: live
+
+  review-sdk-features:
+    if: inputs.suite == 'review-sdk-features'
+    uses: ./.github/workflows/review-sdk.yml
+    with:
+      mode: features
+
+  review-sdk-faults:
+    if: inputs.suite == 'review-sdk-faults'
+    uses: ./.github/workflows/review-sdk.yml
+    with:
+      mode: faults
+
+  review-sdk-typing:
+    if: inputs.suite == 'review-sdk-typing'
+    uses: ./.github/workflows/review-sdk.yml
+    with:
+      mode: typing

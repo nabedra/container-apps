@@ -1,0 +1,26 @@
+start=2026-12-07T09:35:33Z cap_s=1775 record=PERF-018 attempt=1
+workload=ingress source=/mnt/c/Users/mi autista/Documents/Nabedra/nabedra-container-apps/.worktrees/system-code-performance
+166c562204a0ac58ac1a49bd73db75b6bb778da67bfdc8c38245952b2d68b8b4  /home/dev/nca-review-dec07/integrated-reviewed/nca
+db655a81b3cfdef75cb0d59cb53d8ff1ab3d83e91e03fff104bc0a2b9a9b89c4  /home/dev/nca-review-dec07/perf-prime/PERF-018-attempt-1/stage/scripts/live/perf_fleet.sh
+0788baa45aed9c5c97e7bbb803c14cc8c16bbb83508a996e8a1b778df1b53f26  /home/dev/nca-review-dec07/perf-prime/PERF-018-attempt-1/stage/scripts/live/perf_workloads.py
+9963458432b654c6ea6debf161763909706b81628cd33bc9fbae1a9367b3b672  /home/dev/nca-review-dec07/perf-prime/PERF-018-attempt-1/stage/scripts/live/perf_k3s.sh
+ebac0ef10f81abe0b843dfee109de776887d128de90ae39f7fb831d16d0bc1a5  /home/dev/nca-review-dec07/perf-prime/PERF-018-attempt-1/stage/scripts/live/perf_network.py
+d568a0fcfbf80f5a930e5b1b6429423df2524bac76bef125e0424fad4c9951d9  /home/dev/nca-review-dec07/perf-prime/PERF-018-attempt-1/stage/scripts/live/lib.sh
+nca 1.0.0
+6.18.58.1-microsoft-standard-WSL2
+CPU(s):                                  16
+Model name:                              AMD Ryzen 9 8945HS w/ Radeon 780M Graphics
+Core(s) per socket:                      8
+fs.inotify.max_user_instances = 128
+running_at_preflight=nca-dec07-shared-registry
+running_at_preflight=nca-dec07-shared-m3
+running_at_preflight=nca-dec07-shared-m2
+running_at_preflight=nca-dec07-shared-m1
+running_at_preflight=buildx_buildkit_nabedra-meter-arm-verify0
+WSL pre-run vmstat
+procs -----------memory---------- ---swap-- -----io---- -system-- -------cpu-------
+ r  b   swpd   free   buff  cache   si   so    bi    bo   in   cs us sy id wa st gu
+ 0  0 114252 7013364 833912 15613988    0    1  2617  4574 3090    3  7  1 91  0  0  0
+ 0  0 114252 7013372 833912 15614036    0    0     0     0  417  246  0  0 100  0  0  0
+ 0  0 114252 7016608 833912 15614036    0    0     0     0  303  244  0  0 100  0  0  0
+ 0  0 114252 7018652 833912 15614036    0    0     0     0  178  137  0  0 100  0  0  0

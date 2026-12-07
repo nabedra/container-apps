@@ -1,0 +1,65 @@
+name: daemon performance against Nomad
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  compare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        include:
+          - {suite: resources-leader, nodes: 3}
+          - {suite: resources-member, nodes: 4}
+          - {suite: failover, nodes: 3}
+          - {suite: jobs, nodes: 3}
+    env:
+      PERF_NODES: ${{ matrix.nodes }}
+      PERF_SUITE: ${{ matrix.suite }}
+      PERF_COMPARE_NOMAD: '1'
+      PERF_COMPARE_KUBE_BATCH: ${{ matrix.suite == 'jobs' && '1' || '0' }}
+      PYTHONUNBUFFERED: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install pinned Rust
+        run: |
+          channel=$(sed -n 's/^channel *= *"\(.*\)"/\1/p' rust-toolchain.toml)
+          rustup toolchain install "$channel" --profile minimal
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: daemon
+      - name: Record environment and build release
+        working-directory: daemon
+        run: |
+          results="$RUNNER_TEMP/review-perf-nomad"
+          mkdir -p "$results"
+          echo "PERF_ARTIFACTS=$results" >> "$GITHUB_ENV"
+          echo "NCA_BIN=$PWD/target/release/nca" >> "$GITHUB_ENV"
+          {
+            git rev-parse HEAD
+            rustc --version
+            bash ../scripts/testing/runner_resources.sh
+            docker --version
+            python3 --version
+            uname -r
+          } | tee "$results/runner.log"
+          cargo build --locked --release
+          sudo modprobe -a vxlan br_netfilter
+      - name: Measure nca and its pinned comparators on fresh fleets
+        run: |
+          set -o pipefail
+          timeout 1800 bash scripts/live/perf_fleet.sh "$PERF_SUITE" 2>&1 |
+            tee "$PERF_ARTIFACTS/performance.log"
+      - name: Upload timing and process measurements
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: daemon-perf-nomad-${{ matrix.suite }}
+          path: ${{ env.PERF_ARTIFACTS }}/
+          if-no-files-found: warn

@@ -1,0 +1,10 @@
+# PYEDGE-011
+
+## Code and performance review
+
+- Verdict: PASS
+- Source: `transport.py#_lines and MAX_LINE, handles.py#PodInstance.logs`. Python source paths are relative to `sdk/python/src/nabedra_container_apps` unless another directory is shown.
+- Verification: NDJSON is iterated one line at a time; the patch identifies a truncated bounded stream. It still allocates up to MAX_LINE before rejecting a long unterminated line. [Baseline wire](https://github.com/nabedra/container-apps/actions/runs/47717959026), [repaired wire and build](https://github.com/nabedra/container-apps/actions/runs/47718474090), [installed and live matrix](https://github.com/nabedra/container-apps/actions/runs/47718921540). An installed WSL reader followed 5,368,710 consecutive live 100-byte records, or 536,871,000 encoded bytes. The first arrived in 13 ms, measured streaming rate was 2.054 MiB/s, and traced peak was 275,858 bytes. The scripted 16 KiB line arrived whole, and the 64 MiB unterminated body failed at 33,953,798 bytes of traced memory. The rebuilt whole-body reader exceeded 40 MiB at 100,937,935 bytes and failed the same check. [Live and scripted counts](../laptop-2026-12-07/log-observations.jsonl), [monitoring time](../laptop-2026-12-07/log-large.txt), [negative wheel](../laptop-2026-12-07/control-buffered-log-v2.txt).
+- Outstanding: none
+- Verification (2026-12-07): Repeated the live campaign on the SDK wheel with the repaired chunk reader and integrated stock daemon candidate. The same 536,871,000 encoded bytes arrived in order at 1.980 MiB/s. The isolated final case completed and cleaned up the workload. All four CPython builds accepted a 16 MiB newline-terminated chunked line and rejected a line one byte over the limit. [Final live counters](../laptop-2026-12-07/large-clean-observations.jsonl), [Python 3.14 boundary](../laptop-2026-12-07/stream-3.14-observations.jsonl).
+- Performance: The repaired live stream peaked at 407,578 traced bytes and delivered its first line in 29 ms. The original scripted oversized line peaked at 33,953,798 bytes, within the 40 MiB bound.

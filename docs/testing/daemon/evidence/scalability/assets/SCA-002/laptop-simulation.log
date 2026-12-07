@@ -1,0 +1,115 @@
+Base 9b4cbb4 + staged dirty review snapshot
+Staged daemon source SHA-256 47dd9ad7170a38d5c89531eb7149b9365da9b23b72a9205149be000e37641148
+6.18.58.1-microsoft-standard-WSL2
+c43f2c05f4666c861a8c46b644b9e3078ae46e1bb694e5e37f5c6a8c2d3826be  /home/dev/.cache/nabedra-pr1-target/debug/deps/t2_membership_faults-ea14c5140bcf2754
+cpus=8,10,12,14
+rustc 1.94.1 (e408947bf 2026-03-25)
+Command: timeout -k 15 1800 taskset -c 8,10,12,14 TEST_BINARY --ignored --exact swim_review::sca002_crash_detection --nocapture --test-threads=1
+
+start=2026-12-07T08:40:47Z cap_s=1800 test=swim_review::sca002_crash_detection
+
+running 1 test
+test swim_review::sca002_crash_detection ... SCA-002 n=200 loss=0.00 seed=1301 no_gossip=false all_live_precondition=true crashed=44 rejected=[] detected_period=Some(14) bound=35 seen_dead=199 wall_ms=76
+SCA-002 n=200 loss=0.00 seed=1302 no_gossip=false all_live_precondition=true crashed=140 rejected=[] detected_period=Some(11) bound=35 seen_dead=199 wall_ms=56
+SCA-002 n=200 loss=0.00 seed=1303 no_gossip=false all_live_precondition=true crashed=162 rejected=[] detected_period=Some(12) bound=35 seen_dead=199 wall_ms=55
+SCA-002 n=200 loss=0.00 seed=1304 no_gossip=false all_live_precondition=true crashed=170 rejected=[] detected_period=Some(11) bound=35 seen_dead=199 wall_ms=53
+SCA-002 n=200 loss=0.00 seed=1305 no_gossip=false all_live_precondition=true crashed=155 rejected=[] detected_period=Some(12) bound=35 seen_dead=199 wall_ms=59
+SCA-002 n=200 loss=0.00 seed=1306 no_gossip=false all_live_precondition=true crashed=113 rejected=[] detected_period=Some(12) bound=35 seen_dead=199 wall_ms=69
+SCA-002 n=200 loss=0.00 seed=1307 no_gossip=false all_live_precondition=true crashed=82 rejected=[] detected_period=Some(12) bound=35 seen_dead=199 wall_ms=74
+SCA-002 n=200 loss=0.00 seed=1308 no_gossip=false all_live_precondition=true crashed=119 rejected=[] detected_period=Some(14) bound=35 seen_dead=199 wall_ms=77
+SCA-002 n=200 loss=0.00 seed=1309 no_gossip=false all_live_precondition=true crashed=79 rejected=[] detected_period=Some(14) bound=35 seen_dead=199 wall_ms=76
+SCA-002 n=200 loss=0.00 seed=1310 no_gossip=false all_live_precondition=true crashed=186 rejected=[] detected_period=Some(12) bound=35 seen_dead=199 wall_ms=73
+SCA-002 n=200 loss=0.00 seed=1311 no_gossip=false all_live_precondition=true crashed=12 rejected=[] detected_period=Some(12) bound=35 seen_dead=199 wall_ms=70
+SCA-002 n=200 loss=0.00 seed=1312 no_gossip=false all_live_precondition=true crashed=26 rejected=[] detected_period=Some(12) bound=35 seen_dead=199 wall_ms=66
+SCA-002 n=200 loss=0.00 seed=1313 no_gossip=false all_live_precondition=true crashed=136 rejected=[] detected_period=Some(12) bound=35 seen_dead=199 wall_ms=64
+SCA-002 n=200 loss=0.00 seed=1314 no_gossip=false all_live_precondition=true crashed=151 rejected=[] detected_period=Some(13) bound=35 seen_dead=199 wall_ms=56
+SCA-002 n=200 loss=0.00 seed=1315 no_gossip=false all_live_precondition=true crashed=32 rejected=[] detected_period=Some(12) bound=35 seen_dead=199 wall_ms=54
+SCA-002 n=200 loss=0.00 seed=1316 no_gossip=false all_live_precondition=true crashed=90 rejected=[] detected_period=Some(11) bound=35 seen_dead=199 wall_ms=59
+SCA-002 n=200 loss=0.00 seed=1317 no_gossip=false all_live_precondition=true crashed=8 rejected=[] detected_period=Some(12) bound=35 seen_dead=199 wall_ms=66
+SCA-002 n=200 loss=0.00 seed=1318 no_gossip=false all_live_precondition=true crashed=149 rejected=[] detected_period=Some(12) bound=35 seen_dead=199 wall_ms=63
+SCA-002 n=200 loss=0.00 seed=1319 no_gossip=false all_live_precondition=true crashed=3 rejected=[] detected_period=Some(12) bound=35 seen_dead=199 wall_ms=54
+SCA-002 n=200 loss=0.00 seed=1320 no_gossip=false all_live_precondition=true crashed=117 rejected=[] detected_period=Some(12) bound=35 seen_dead=199 wall_ms=56
+SCA-002 n=200 loss=0 max_completed_period=14
+SCA-002 n=200 loss=0.20 seed=1301 no_gossip=false all_live_precondition=true crashed=44 rejected=[] detected_period=Some(25) bound=70 seen_dead=199 wall_ms=77
+SCA-002 n=200 loss=0.20 seed=1302 no_gossip=false all_live_precondition=true crashed=140 rejected=[] detected_period=Some(12) bound=70 seen_dead=199 wall_ms=59
+SCA-002 n=200 loss=0.20 seed=1303 no_gossip=false all_live_precondition=true crashed=162 rejected=[] detected_period=Some(11) bound=70 seen_dead=199 wall_ms=55
+SCA-002 n=200 loss=0.20 seed=1304 no_gossip=false all_live_precondition=true crashed=170 rejected=[] detected_period=Some(12) bound=70 seen_dead=199 wall_ms=64
+SCA-002 n=200 loss=0.20 seed=1305 no_gossip=false all_live_precondition=true crashed=155 rejected=[] detected_period=Some(12) bound=70 seen_dead=199 wall_ms=60
+SCA-002 n=200 loss=0.20 seed=1306 no_gossip=false all_live_precondition=true crashed=113 rejected=[] detected_period=Some(22) bound=70 seen_dead=199 wall_ms=80
+SCA-002 n=200 loss=0.20 seed=1307 no_gossip=false all_live_precondition=true crashed=82 rejected=[] detected_period=Some(12) bound=70 seen_dead=199 wall_ms=52
+SCA-002 n=200 loss=0.20 seed=1308 no_gossip=false all_live_precondition=true crashed=119 rejected=[] detected_period=Some(9) bound=70 seen_dead=199 wall_ms=46
+SCA-002 n=200 loss=0.20 seed=1309 no_gossip=false all_live_precondition=true crashed=79 rejected=[] detected_period=Some(14) bound=70 seen_dead=199 wall_ms=52
+SCA-002 n=200 loss=0.20 seed=1310 no_gossip=false all_live_precondition=true crashed=186 rejected=[] detected_period=Some(10) bound=70 seen_dead=199 wall_ms=46
+SCA-002 n=200 loss=0.20 seed=1311 no_gossip=false all_live_precondition=true crashed=12 rejected=[] detected_period=Some(10) bound=70 seen_dead=199 wall_ms=43
+SCA-002 n=200 loss=0.20 seed=1312 no_gossip=false all_live_precondition=true crashed=26 rejected=[] detected_period=Some(12) bound=70 seen_dead=199 wall_ms=49
+SCA-002 n=200 loss=0.20 seed=1313 no_gossip=false all_live_precondition=true crashed=136 rejected=[] detected_period=Some(12) bound=70 seen_dead=199 wall_ms=51
+SCA-002 n=200 loss=0.20 seed=1314 no_gossip=false all_live_precondition=true crashed=151 rejected=[] detected_period=Some(14) bound=70 seen_dead=199 wall_ms=55
+SCA-002 n=200 loss=0.20 seed=1315 no_gossip=false all_live_precondition=true crashed=32 rejected=[] detected_period=Some(12) bound=70 seen_dead=199 wall_ms=58
+SCA-002 n=200 loss=0.20 seed=1316 no_gossip=false all_live_precondition=true crashed=90 rejected=[] detected_period=Some(11) bound=70 seen_dead=199 wall_ms=52
+SCA-002 n=200 loss=0.20 seed=1317 no_gossip=false all_live_precondition=true crashed=8 rejected=[] detected_period=Some(12) bound=70 seen_dead=199 wall_ms=50
+SCA-002 n=200 loss=0.20 seed=1318 no_gossip=false all_live_precondition=true crashed=149 rejected=[] detected_period=Some(11) bound=70 seen_dead=199 wall_ms=50
+SCA-002 n=200 loss=0.20 seed=1319 no_gossip=false all_live_precondition=true crashed=3 rejected=[] detected_period=Some(12) bound=70 seen_dead=199 wall_ms=51
+SCA-002 n=200 loss=0.20 seed=1320 no_gossip=false all_live_precondition=true crashed=117 rejected=[] detected_period=Some(13) bound=70 seen_dead=199 wall_ms=62
+SCA-002 n=200 loss=0.2 max_completed_period=25
+SCA-002 n=2000 loss=0.00 seed=1301 no_gossip=false all_live_precondition=true crashed=1444 rejected=[] detected_period=Some(12) bound=44 seen_dead=1999 wall_ms=2982
+SCA-002 n=2000 loss=0.00 seed=1302 no_gossip=false all_live_precondition=true crashed=740 rejected=[] detected_period=Some(12) bound=44 seen_dead=1999 wall_ms=2751
+SCA-002 n=2000 loss=0.00 seed=1303 no_gossip=false all_live_precondition=true crashed=162 rejected=[] detected_period=Some(13) bound=44 seen_dead=1999 wall_ms=2415
+SCA-002 n=2000 loss=0.00 seed=1304 no_gossip=false all_live_precondition=true crashed=1370 rejected=[] detected_period=Some(13) bound=44 seen_dead=1999 wall_ms=2348
+SCA-002 n=2000 loss=0.00 seed=1305 no_gossip=false all_live_precondition=true crashed=955 rejected=[] detected_period=Some(13) bound=44 seen_dead=1999 wall_ms=2547
+SCA-002 n=2000 loss=0.00 seed=1306 no_gossip=false all_live_precondition=true crashed=513 rejected=[] detected_period=Some(12) bound=44 seen_dead=1999 wall_ms=2384
+SCA-002 n=2000 loss=0.00 seed=1307 no_gossip=false all_live_precondition=true crashed=282 rejected=[] detected_period=Some(13) bound=44 seen_dead=1999 wall_ms=2455
+SCA-002 n=2000 loss=0.00 seed=1308 no_gossip=false all_live_precondition=true crashed=919 rejected=[] detected_period=Some(13) bound=44 seen_dead=1999 wall_ms=2498
+SCA-002 n=2000 loss=0.00 seed=1309 no_gossip=false all_live_precondition=true crashed=679 rejected=[] detected_period=Some(14) bound=44 seen_dead=1999 wall_ms=2630
+SCA-002 n=2000 loss=0.00 seed=1310 no_gossip=false all_live_precondition=true crashed=786 rejected=[] detected_period=Some(14) bound=44 seen_dead=1999 wall_ms=2655
+SCA-002 n=2000 loss=0.00 seed=1311 no_gossip=false all_live_precondition=true crashed=1412 rejected=[] detected_period=Some(12) bound=44 seen_dead=1999 wall_ms=2485
+SCA-002 n=2000 loss=0.00 seed=1312 no_gossip=false all_live_precondition=true crashed=826 rejected=[] detected_period=Some(12) bound=44 seen_dead=1999 wall_ms=2575
+SCA-002 n=2000 loss=0.00 seed=1313 no_gossip=false all_live_precondition=true crashed=1136 rejected=[] detected_period=Some(13) bound=44 seen_dead=1999 wall_ms=2699
+SCA-002 n=2000 loss=0.00 seed=1314 no_gossip=false all_live_precondition=true crashed=1351 rejected=[] detected_period=Some(15) bound=44 seen_dead=1999 wall_ms=2835
+SCA-002 n=2000 loss=0.00 seed=1315 no_gossip=false all_live_precondition=true crashed=432 rejected=[] detected_period=Some(14) bound=44 seen_dead=1999 wall_ms=2831
+SCA-002 n=2000 loss=0.00 seed=1316 no_gossip=false all_live_precondition=true crashed=1890 rejected=[] detected_period=Some(13) bound=44 seen_dead=1999 wall_ms=2963
+SCA-002 n=2000 loss=0.00 seed=1317 no_gossip=false all_live_precondition=true crashed=8 rejected=[] detected_period=Some(15) bound=44 seen_dead=1999 wall_ms=3064
+SCA-002 n=2000 loss=0.00 seed=1318 no_gossip=false all_live_precondition=true crashed=549 rejected=[] detected_period=Some(12) bound=44 seen_dead=1999 wall_ms=2973
+SCA-002 n=2000 loss=0.00 seed=1319 no_gossip=false all_live_precondition=true crashed=603 rejected=[] detected_period=Some(16) bound=44 seen_dead=1999 wall_ms=3271
+SCA-002 n=2000 loss=0.00 seed=1320 no_gossip=false all_live_precondition=true crashed=1917 rejected=[] detected_period=Some(13) bound=44 seen_dead=1999 wall_ms=2990
+SCA-002 n=2000 loss=0 max_completed_period=16
+SCA-002 n=2000 loss=0.20 seed=1301 no_gossip=false final_states={Some(("Alive", 1)): 44, Some(("Dead", 0)): 1955}
+SCA-002 n=2000 loss=0.20 seed=1301 no_gossip=false all_live_precondition=true crashed=1444 rejected=[] detected_period=None bound=88 seen_dead=1955 wall_ms=8153
+SCA-002 n=2000 loss=0.20 seed=1302 no_gossip=false all_live_precondition=true crashed=740 rejected=[] detected_period=Some(22) bound=88 seen_dead=1999 wall_ms=3165
+SCA-002 n=2000 loss=0.20 seed=1303 no_gossip=false all_live_precondition=true crashed=162 rejected=[] detected_period=Some(14) bound=88 seen_dead=1999 wall_ms=2850
+SCA-002 n=2000 loss=0.20 seed=1304 no_gossip=false all_live_precondition=true crashed=1370 rejected=[] detected_period=Some(73) bound=88 seen_dead=1999 wall_ms=7490
+SCA-002 n=2000 loss=0.20 seed=1305 no_gossip=false all_live_precondition=true crashed=955 rejected=[] detected_period=Some(14) bound=88 seen_dead=1999 wall_ms=2478
+SCA-002 n=2000 loss=0.20 seed=1306 no_gossip=false all_live_precondition=true crashed=513 rejected=[] detected_period=Some(12) bound=88 seen_dead=1999 wall_ms=2188
+SCA-002 n=2000 loss=0.20 seed=1307 no_gossip=false all_live_precondition=true crashed=282 rejected=[] detected_period=Some(13) bound=88 seen_dead=1999 wall_ms=2238
+SCA-002 n=2000 loss=0.20 seed=1308 no_gossip=false all_live_precondition=true crashed=1199 rejected=[(919, 1)] detected_period=Some(13) bound=88 seen_dead=1999 wall_ms=2255
+SCA-002 n=2000 loss=0.20 seed=1309 no_gossip=false all_live_precondition=true crashed=679 rejected=[] detected_period=Some(12) bound=88 seen_dead=1999 wall_ms=2302
+SCA-002 n=2000 loss=0.20 seed=1310 no_gossip=false all_live_precondition=true crashed=786 rejected=[] detected_period=Some(15) bound=88 seen_dead=1999 wall_ms=2400
+SCA-002 n=2000 loss=0.20 seed=1311 no_gossip=false all_live_precondition=true crashed=1412 rejected=[] detected_period=Some(11) bound=88 seen_dead=1999 wall_ms=2108
+SCA-002 n=2000 loss=0.20 seed=1312 no_gossip=false all_live_precondition=true crashed=1941 rejected=[(826, 1)] detected_period=Some(11) bound=88 seen_dead=1999 wall_ms=2123
+SCA-002 n=2000 loss=0.20 seed=1313 no_gossip=false all_live_precondition=true crashed=1136 rejected=[] detected_period=Some(14) bound=88 seen_dead=1999 wall_ms=2365
+SCA-002 n=2000 loss=0.20 seed=1314 no_gossip=false all_live_precondition=true crashed=1351 rejected=[] detected_period=Some(11) bound=88 seen_dead=1999 wall_ms=2156
+SCA-002 n=2000 loss=0.20 seed=1315 no_gossip=false all_live_precondition=true crashed=432 rejected=[] detected_period=Some(12) bound=88 seen_dead=1999 wall_ms=2581
+SCA-002 n=2000 loss=0.20 seed=1316 no_gossip=false all_live_precondition=true crashed=1890 rejected=[] detected_period=Some(45) bound=88 seen_dead=1999 wall_ms=4512
+SCA-002 n=2000 loss=0.20 seed=1317 no_gossip=false all_live_precondition=true crashed=8 rejected=[] detected_period=Some(15) bound=88 seen_dead=1999 wall_ms=2304
+SCA-002 n=2000 loss=0.20 seed=1318 no_gossip=false all_live_precondition=true crashed=549 rejected=[] detected_period=Some(12) bound=88 seen_dead=1999 wall_ms=2124
+SCA-002 n=2000 loss=0.20 seed=1319 no_gossip=false all_live_precondition=true crashed=603 rejected=[] detected_period=Some(17) bound=88 seen_dead=1999 wall_ms=2419
+SCA-002 n=2000 loss=0.20 seed=1320 no_gossip=false all_live_precondition=true crashed=1917 rejected=[] detected_period=Some(14) bound=88 seen_dead=1999 wall_ms=2410
+SCA-002 n=2000 loss=0.2 max_completed_period=73
+SCA-002 n=2000 loss=0.00 seed=1301 no_gossip=true final_states={Some(("Alive", 0)): 1944, Some(("Dead", 0)): 46, Some(("Suspect", 0)): 9}
+SCA-002 n=2000 loss=0.00 seed=1301 no_gossip=true all_live_precondition=true crashed=1444 rejected=[] detected_period=None bound=44 seen_dead=46 wall_ms=5986
+
+thread 'swim_review::sca002_crash_detection' (171633) panicked at tests/support/swim_review.rs:361:5:
+SCA-002 failures: ["n=2000, loss=0.2, seed=1301"]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+FAILED
+
+failures:
+
+failures:
+    swim_review::sca002_crash_detection
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 5 filtered out; finished in 127.25s
+
+real 127.26
+user 123.70
+sys 3.44
+end=2026-12-07T08:42:54Z exit=101

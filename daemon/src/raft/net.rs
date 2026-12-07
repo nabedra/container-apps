@@ -50,6 +50,32 @@ const MAX_ANSWER: usize = crate::api::client::MAX_BODY;
 pub(crate) const RAFT_PATH: &str = "/peer/v1/raft";
 pub(crate) const CRON_REPLAY_HEADER: &str = "x-nca-cron-replay";
 pub(crate) const CRON_REPLAY_VERSION: &str = "1";
+pub(crate) const GUARDED_SCALE_HEADER: &str = "x-nca-guarded-scale";
+pub(crate) const GUARDED_SCALE_VERSION: &str = "1";
+pub(crate) const CONDITIONAL_DELETE_HEADER: &str = "x-nca-conditional-delete";
+pub(crate) const CONDITIONAL_DELETE_VERSION: &str = "1";
+pub(crate) const LIFECYCLE_EVENTS_HEADER: &str = "x-nca-lifecycle-events";
+pub(crate) const LIFECYCLE_EVENTS_VERSION: &str = "1";
+pub(crate) const CELL_DRAIN_HEADER: &str = "x-nca-cell-drain";
+pub(crate) const SCOPED_ROLE_HEADER: &str = "x-nca-scoped-role";
+pub(crate) const SCOPED_ROLE_VERSION: &str = "1";
+pub(crate) const CELL_DRAIN_VERSION: &str = "1";
+pub(crate) const MACHINE_SUSPICION_HEADER: &str = "x-nca-machine-suspicion";
+pub(crate) const MACHINE_SUSPICION_VERSION: &str = "1";
+pub(crate) const WORKER_RECEIPTS_HEADER: &str = "x-nca-worker-receipts";
+pub(crate) const WORKER_RECEIPTS_VERSION: &str = "1";
+pub(crate) const ROUTE_RECEIPTS_HEADER: &str = "x-nca-route-receipts";
+pub(crate) const ROUTE_RECEIPTS_VERSION: &str = "1";
+pub(crate) const VOLUME_RECEIPTS_HEADER: &str = "x-nca-volume-receipts";
+pub(crate) const VOLUME_RECEIPTS_VERSION: &str = "1";
+pub(crate) const MACHINE_IDLE_HEADER: &str = "x-nca-machine-idle-episodes";
+pub(crate) const MACHINE_IDLE_VERSION: &str = "1";
+pub(crate) const JOB_VOLUME_RECEIPTS_HEADER: &str = "x-nca-job-volume-receipts";
+pub(crate) const JOB_VOLUME_RECEIPTS_VERSION: &str = "1";
+pub(crate) const POD_RESTARTS_HEADER: &str = "x-nca-pod-restart-receipts";
+pub(crate) const POD_RESTARTS_VERSION: &str = "1";
+pub(crate) const CELL_TRANSITIONS_HEADER: &str = "x-nca-cell-transition-activation";
+pub(crate) const CELL_TRANSITIONS_VERSION: &str = "1";
 pub(crate) const WEBHOOK_PROTOCOL_HEADER: &str = "x-nca-webhook-protocol";
 pub(crate) const WEBHOOK_PROTOCOL_VERSION: &str = "1";
 pub(crate) const WEBHOOK_PROTOCOL_PATH: &str = "/peer/v1/webhook-protocol";
@@ -475,6 +501,8 @@ impl Pool {
     ) -> Result<WireReply, ExchangeError> {
         loop {
             let mut checkout = if let Some(gate) = &mut gate {
+                #[cfg(feature = "integration-faults")]
+                let _time = crate::probe::observe(&crate::probe::PROPOSAL_CHECKOUT);
                 tokio::select! {
                     biased;
                     _ = changed_from(gate.leaders, gate.chosen) => return Err(ExchangeError::LeaderChanged),
@@ -514,7 +542,15 @@ impl Pool {
                     .to_bytes();
                 Ok((parts.status, parts.headers, bytes))
             };
-            match finish.await {
+            let finished = {
+                #[cfg(feature = "integration-faults")]
+                let _time = gate
+                    .is_some()
+                    .then(|| crate::probe::observe(&crate::probe::PROPOSAL_HANDOFF))
+                    .flatten();
+                finish.await
+            };
+            match finished {
                 Ok(reply) => {
                     self.put(addr, sender);
                     return Ok(reply);
@@ -562,12 +598,38 @@ pub(crate) async fn call(
     ttl: Duration,
     require_webhook_protocol: bool,
     require_cron_replay: bool,
+    require_guarded_scale: bool,
+    require_conditional_delete: bool,
+    require_lifecycle_events: bool,
+    require_machine_suspicion: bool,
+    require_worker_receipts: bool,
+    require_route_receipts: bool,
+    require_volume_receipts: bool,
+    require_machine_idle: bool,
+    require_job_volume_receipts: bool,
+    require_pod_restarts: bool,
+    require_cell_drain: bool,
+    require_cell_transitions: bool,
+    require_scoped_roles: bool,
 ) -> crate::Result<RpcResponse> {
     let body = Bytes::from(serde_json::to_vec(envelope)?);
     let headers = [
         ("content-type", "application/json"),
         (WEBHOOK_PROTOCOL_HEADER, WEBHOOK_PROTOCOL_VERSION),
         (CRON_REPLAY_HEADER, CRON_REPLAY_VERSION),
+        (GUARDED_SCALE_HEADER, GUARDED_SCALE_VERSION),
+        (CONDITIONAL_DELETE_HEADER, CONDITIONAL_DELETE_VERSION),
+        (LIFECYCLE_EVENTS_HEADER, LIFECYCLE_EVENTS_VERSION),
+        (MACHINE_SUSPICION_HEADER, MACHINE_SUSPICION_VERSION),
+        (WORKER_RECEIPTS_HEADER, WORKER_RECEIPTS_VERSION),
+        (ROUTE_RECEIPTS_HEADER, ROUTE_RECEIPTS_VERSION),
+        (VOLUME_RECEIPTS_HEADER, VOLUME_RECEIPTS_VERSION),
+        (MACHINE_IDLE_HEADER, MACHINE_IDLE_VERSION),
+        (JOB_VOLUME_RECEIPTS_HEADER, JOB_VOLUME_RECEIPTS_VERSION),
+        (POD_RESTARTS_HEADER, POD_RESTARTS_VERSION),
+        (CELL_DRAIN_HEADER, CELL_DRAIN_VERSION),
+        (CELL_TRANSITIONS_HEADER, CELL_TRANSITIONS_VERSION),
+        (SCOPED_ROLE_HEADER, SCOPED_ROLE_VERSION),
     ];
     let call = pool.exchange(addr, hyper::Method::POST, RAFT_PATH, &headers, body);
     match tokio::time::timeout(ttl, call).await {
@@ -590,6 +652,134 @@ pub(crate) async fn call(
             {
                 return Err(crate::Error::unavailable(
                     "Raft peer lacks active cron replay protocol",
+                ));
+            }
+            if require_guarded_scale
+                && headers
+                    .get(GUARDED_SCALE_HEADER)
+                    .and_then(|v| v.to_str().ok())
+                    != Some(GUARDED_SCALE_VERSION)
+            {
+                return Err(crate::Error::unavailable(
+                    "Raft peer lacks active guarded scale",
+                ));
+            }
+            if require_conditional_delete
+                && headers
+                    .get(CONDITIONAL_DELETE_HEADER)
+                    .and_then(|v| v.to_str().ok())
+                    != Some(CONDITIONAL_DELETE_VERSION)
+            {
+                return Err(crate::Error::unavailable(
+                    "Raft peer lacks active conditional delete",
+                ));
+            }
+            if require_lifecycle_events
+                && headers
+                    .get(LIFECYCLE_EVENTS_HEADER)
+                    .and_then(|v| v.to_str().ok())
+                    != Some(LIFECYCLE_EVENTS_VERSION)
+            {
+                return Err(crate::Error::unavailable(
+                    "Raft peer lacks active lifecycle events",
+                ));
+            }
+            if require_machine_suspicion
+                && headers
+                    .get(MACHINE_SUSPICION_HEADER)
+                    .and_then(|v| v.to_str().ok())
+                    != Some(MACHINE_SUSPICION_VERSION)
+            {
+                return Err(crate::Error::unavailable(
+                    "Raft peer lacks active machine suspicion",
+                ));
+            }
+            if require_cell_drain
+                && headers.get(CELL_DRAIN_HEADER).and_then(|v| v.to_str().ok())
+                    != Some(CELL_DRAIN_VERSION)
+            {
+                return Err(crate::Error::unavailable(
+                    "Raft peer lacks active cell drain",
+                ));
+            }
+            if require_scoped_roles
+                && headers
+                    .get(SCOPED_ROLE_HEADER)
+                    .and_then(|v| v.to_str().ok())
+                    != Some(SCOPED_ROLE_VERSION)
+            {
+                return Err(crate::Error::unavailable(
+                    "Raft peer lacks active scoped roles",
+                ));
+            }
+            if require_worker_receipts
+                && headers
+                    .get(WORKER_RECEIPTS_HEADER)
+                    .and_then(|v| v.to_str().ok())
+                    != Some(WORKER_RECEIPTS_VERSION)
+            {
+                return Err(crate::Error::unavailable(
+                    "Raft peer lacks active worker receipts",
+                ));
+            }
+            if require_route_receipts
+                && headers
+                    .get(ROUTE_RECEIPTS_HEADER)
+                    .and_then(|v| v.to_str().ok())
+                    != Some(ROUTE_RECEIPTS_VERSION)
+            {
+                return Err(crate::Error::unavailable(
+                    "Raft peer lacks active route receipts",
+                ));
+            }
+            if require_volume_receipts
+                && headers
+                    .get(VOLUME_RECEIPTS_HEADER)
+                    .and_then(|v| v.to_str().ok())
+                    != Some(VOLUME_RECEIPTS_VERSION)
+            {
+                return Err(crate::Error::unavailable(
+                    "Raft peer lacks active volume receipts",
+                ));
+            }
+            if require_machine_idle
+                && headers
+                    .get(MACHINE_IDLE_HEADER)
+                    .and_then(|v| v.to_str().ok())
+                    != Some(MACHINE_IDLE_VERSION)
+            {
+                return Err(crate::Error::unavailable(
+                    "Raft peer lacks active machine idle episodes",
+                ));
+            }
+            if require_job_volume_receipts
+                && headers
+                    .get(JOB_VOLUME_RECEIPTS_HEADER)
+                    .and_then(|v| v.to_str().ok())
+                    != Some(JOB_VOLUME_RECEIPTS_VERSION)
+            {
+                return Err(crate::Error::unavailable(
+                    "Raft peer lacks active job volume receipts",
+                ));
+            }
+            if require_pod_restarts
+                && headers
+                    .get(POD_RESTARTS_HEADER)
+                    .and_then(|v| v.to_str().ok())
+                    != Some(POD_RESTARTS_VERSION)
+            {
+                return Err(crate::Error::unavailable(
+                    "Raft peer lacks active pod restart receipts",
+                ));
+            }
+            if require_cell_transitions
+                && headers
+                    .get(CELL_TRANSITIONS_HEADER)
+                    .and_then(|v| v.to_str().ok())
+                    != Some(CELL_TRANSITIONS_VERSION)
+            {
+                return Err(crate::Error::unavailable(
+                    "Raft peer lacks active cell transitions",
                 ));
             }
             serde_json::from_slice(&bytes)
@@ -648,6 +838,19 @@ impl Peer {
             ttl,
             self.network.store.webhook_protocol_active(),
             self.network.store.cron_replay_active(),
+            self.network.store.guarded_scale_active(),
+            self.network.store.conditional_delete_active(),
+            self.network.store.lifecycle_events_active(),
+            self.network.store.machine_suspicion_active(),
+            self.network.store.worker_receipts_active(),
+            self.network.store.route_receipts_active(),
+            self.network.store.volume_receipts_active(),
+            self.network.store.machine_idle_active(),
+            self.network.store.job_volume_receipts_active(),
+            self.network.store.pod_restarts_active(),
+            self.network.store.cell_drain_active(),
+            self.network.store.cell_transitions_active(),
+            self.network.store.scoped_roles_active(),
         )
         .await
         .map_err(|e| e.to_string())?;

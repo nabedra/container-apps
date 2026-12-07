@@ -1,0 +1,17 @@
+Tested executable SHA-256
+c80848afb138b026091321333757f9c3c82f18950e22c397aa2fa58b1d13e9f5  /usr/local/bin/nca
+
+start=2026-12-07T09:01:13Z fixture=nca-dec07-con005fix
+m1 {"CapAdd": null, "Devices": null, "IpcMode": "private", "NetworkMode": "nca", "PidMode": "", "PidsLimit": null, "Privileged": false} nca_alloc=review-cor-077-2aea40-shared/p1/0 mount_count=0 forbidden_mount_count=0
+m1 {"CapAdd": null, "Devices": null, "IpcMode": "private", "NetworkMode": "nca", "PidMode": "", "PidsLimit": null, "Privileged": false} nca_alloc=review-cor-077-2aea40-shared/p2/1 mount_count=0 forbidden_mount_count=0
+m2 {"CapAdd": null, "Devices": null, "IpcMode": "private", "NetworkMode": "nca", "PidMode": "", "PidsLimit": null, "Privileged": false} nca_alloc=review-cor-077-2aea40-shared/p1/1 mount_count=0 forbidden_mount_count=0
+m3 {"CapAdd": null, "Devices": null, "IpcMode": "private", "NetworkMode": "nca", "PidMode": "", "PidsLimit": null, "Privileged": false} nca_alloc=review-cor-077-2aea40-shared/p2/0 mount_count=0 forbidden_mount_count=0
+sampled_ordinary_nca_alloc_containers=4
+end=2026-12-07T09:01:14Z exit=0
+
+2026-12-07T09:01:33Z
+m1 pids.max=4324
+m1 pids.max=4324
+m2 pids.max=4324
+m3 pids.max=4324
+2026-12-07T09:01:37Z

@@ -658,6 +658,7 @@ pub(crate) fn record_attempt(
             if db::get_alloc(ctx.c, &instance, u64::from(attempt))?.is_none() {
                 let ip = alloc::check_fit(ctx.c, &rec, &instance, &placement, qty)?;
                 alloc::insert_alloc(ctx, &instance, m, u64::from(attempt), "", qty, ip)?;
+                super::job_mounts::configure(ctx, m, &instance, spec)?;
             }
             // `started_at` is when the attempt was placed (timeouts count from it).
             ctx.c.execute(
@@ -679,6 +680,7 @@ pub(crate) fn record_attempt(
         )?;
     }
     if terminal(state) {
+        let allocation = db::get_alloc(ctx.c, &instance, u64::from(attempt))?;
         db::delete_alloc(ctx.c, &instance, u64::from(attempt))?;
         let retries = job_spec.as_ref().map(|j| j.retries).unwrap_or(0);
         let last_try = u64::from(attempt) > u64::from(retries) || job_spec.is_none();
@@ -695,7 +697,14 @@ pub(crate) fn record_attempt(
             JobRunState::Cancelled => event_type::JOB_CANCELLED,
             _ => event_type::JOB_FAILED,
         };
-        ctx.event(t, data)?;
+        if done || !super::worker_receipts::active(ctx.c)? {
+            ctx.event(t, data)?;
+        }
+        if let Some(allocation) = allocation {
+            super::idle_episodes::after_release(ctx, allocation.machine)?;
+            super::volume_receipts::retire(ctx, &allocation)?;
+            super::cell_events::allocation_removed(ctx, allocation.machine)?;
+        }
     }
     Ok(Outcome::Done)
 }

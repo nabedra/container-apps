@@ -1,0 +1,18 @@
+2026-12-07T08:39:03Z
+test_PYCMP_001_daemon_versions_match_cli (tests.review_live.LiveReview.test_PYCMP_001_daemon_versions_match_cli) ... ok
+test_PYCOR_001_each_reachable_endpoint_position (tests.review_live.LiveReview.test_PYCOR_001_each_reachable_endpoint_position) ... ok
+test_PYCOR_003_profile_reopens_in_fresh_process (tests.review_live.LiveReview.test_PYCOR_003_profile_reopens_in_fresh_process) ... ok
+test_PYCOR_009_thirty_plans_are_read_only (tests.review_live.LiveReview.test_PYCOR_009_thirty_plans_are_read_only) ... ok
+test_PYCOR_010_PYCOR_011_revisions_and_rollback (tests.review_live.LiveReview.test_PYCOR_010_PYCOR_011_revisions_and_rollback) ... ok
+test_PYCOR_012_cell_reads_are_scoped_to_placed_resources (tests.review_live.LiveReview.test_PYCOR_012_cell_reads_are_scoped_to_placed_resources) ... ok
+test_PYEDGE_005_stale_revision_conflicts (tests.review_live.LiveReview.test_PYEDGE_005_stale_revision_conflicts) ... ok
+test_PYEDGE_006_blueprint_body_limit (tests.review_live.LiveReview.test_PYEDGE_006_blueprint_body_limit) ... ok
+test_PYEDGE_006_one_mib_client_cap_negative_control (tests.review_live.LiveReview.test_PYEDGE_006_one_mib_client_cap_negative_control) ... skipped 'one live mutation witness is sufficient'
+test_PYEDGE_007_unicode_env_reaches_a_live_process (tests.review_live.LiveReview.test_PYEDGE_007_unicode_env_reaches_a_live_process) ... ok
+
+----------------------------------------------------------------------
+Ran 10 tests in 155.667s
+
+OK (skipped=1)
+elapsed_s=156.33
+suite_exit=0

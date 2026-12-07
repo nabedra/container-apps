@@ -228,16 +228,26 @@ impl<'a> Index<'a> {
             let Some(&n) = pos.get(&r.machine) else {
                 continue;
             };
-            let (q, iso) = model
+            let (q, iso, cpu) = model
                 .pod_of(&r.instance)
-                .map(|p| (p.request, p.placement.isolation))
-                .unwrap_or((Quantity::default(), Isolation::Shared));
+                .map(|p| {
+                    // Existing unversioned commands retain their committed charge.
+                    // For a current pod generation, placement can also account for
+                    // the exact spec's conservative scheduling request.
+                    let cpu = if p.generation == r.generation {
+                        r.cpu_milli.max(p.request.cpu_milli)
+                    } else {
+                        r.cpu_milli
+                    };
+                    (p.request, p.placement.isolation, cpu)
+                })
+                .unwrap_or((Quantity::default(), Isolation::Shared, r.cpu_milli));
             if let Some(slot) = slots.get_mut(n) {
                 slot.add(
                     &r.instance.app,
                     &r.instance.pod,
                     r.instance.ordinal,
-                    r.cpu_milli,
+                    cpu,
                     r.memory_bytes,
                     q,
                     iso,
@@ -586,6 +596,9 @@ impl LeaderTask for SchedulerTask {
     }
     fn interval(&self, cfg: &crate::NodeConfig) -> Duration {
         cfg.scheduler_interval
+    }
+    fn wake_on_commit(&self) -> Option<crate::state::DispatchWake> {
+        Some(crate::state::DispatchWake::Placement)
     }
     async fn start_term(&mut self, ctx: &LeaderContext) -> crate::Result<()> {
         self.reported.clear();

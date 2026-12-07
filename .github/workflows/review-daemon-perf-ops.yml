@@ -1,0 +1,118 @@
+name: daemon performance operations
+
+on:
+  workflow_call:
+    inputs:
+      wave:
+        type: string
+        default: ops
+
+permissions:
+  contents: read
+
+jobs:
+  performance:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        include: ${{ fromJSON(
+          inputs.wave == 'network'
+            && '[{"suite":"overlay","nodes":3},{"suite":"dns","nodes":3},{"suite":"ingress","nodes":3}]'
+            || inputs.wave == 'network-compare'
+            && '[{"suite":"overlay","nodes":3},{"suite":"dns","nodes":3}]'
+            || inputs.wave == 'sdk-apply'
+            && '[{"suite":"sdk-apply","nodes":4},{"suite":"sdk-apply","nodes":6}]'
+            || inputs.wave == 'kube-resources'
+            && '[{"suite":"resources-leader","nodes":3},{"suite":"resources-member","nodes":4},{"suite":"resources-member","nodes":6}]'
+            || inputs.wave == 'kube-bootstrap'
+            && '[{"suite":"bootstrap","nodes":3}]'
+            || inputs.wave == 'kube-edge'
+            && '[{"suite":"route-roll","nodes":3},{"suite":"autoscale","nodes":3}]'
+            || inputs.wave == 'swarm-membership'
+            && '[{"suite":"swarm-suspicion","nodes":5}]'
+            || inputs.wave == 'suspicion'
+            && '[{"suite":"suspicion","nodes":5},{"suite":"suspicion","nodes":7}]'
+            || inputs.wave == 'kube-backup'
+            && '[{"suite":"backup","nodes":4},{"suite":"backup","nodes":6}]'
+            || inputs.wave == 'backup'
+            && '[{"suite":"backup","nodes":4},{"suite":"backup","nodes":6}]'
+            || inputs.wave == 'failover'
+            && '[{"suite":"failover","nodes":3}]'
+            || (inputs.wave == 'mutations' || inputs.wave == 'kube-mutations')
+            && '[{"suite":"mutations","nodes":3}]'
+            || inputs.wave == 'ingress-autoscale'
+            && '[{"suite":"ingress","nodes":3},{"suite":"autoscale","nodes":3}]'
+            || inputs.wave == 'route-roll'
+            && '[{"suite":"route-roll","nodes":3}]'
+            || inputs.wave == 'batch'
+            && '[{"suite":"jobs","nodes":3},{"suite":"cron","nodes":3}]'
+            || (inputs.wave == 'placement' || inputs.wave == 'placement-compare')
+            && '[{"suite":"placement","nodes":103}]'
+            || inputs.wave == 'recoverable-rechecks'
+            && '[{"suite":"failover","nodes":3},{"suite":"reschedule","nodes":4},{"suite":"reschedule","nodes":6},{"suite":"autoscale","nodes":3},{"suite":"mutations","nodes":3}]'
+            || '[{"suite":"bootstrap","nodes":3},{"suite":"resources-leader","nodes":3},{"suite":"resources-member","nodes":4},{"suite":"resources-member","nodes":6},{"suite":"wire","nodes":5},{"suite":"wire","nodes":7},{"suite":"suspicion","nodes":5},{"suite":"suspicion","nodes":7},{"suite":"reschedule","nodes":4},{"suite":"reschedule","nodes":6}]') }}
+    env:
+      PERF_NODES: ${{ matrix.nodes }}
+      PERF_SUITE: ${{ matrix.suite }}
+      PERF_COMPARE_NETWORK: ${{ inputs.wave == 'network-compare' && '1' || '0' }}
+      PERF_COMPARE_KUBE_RESOURCES: ${{ inputs.wave == 'kube-resources' && '1' || '0' }}
+      PERF_COMPARE_KUBE_BOOTSTRAP: ${{ inputs.wave == 'kube-bootstrap' && '1' || '0' }}
+      PERF_COMPARE_KUBE_BACKUP: ${{ inputs.wave == 'kube-backup' && '1' || '0' }}
+      PERF_COMPARE_SWARM_SUSPICION: ${{ inputs.wave == 'suspicion' && '1' || '0' }}
+      PERF_COMPARE_KUBE_EDGE: ${{ inputs.wave == 'kube-edge' && '1' || '0' }}
+      PERF_COMPARE_KWOK: ${{ inputs.wave == 'placement-compare' && '1' || '0' }}
+      PERF_COMPARE_KUBE_MUTATIONS: ${{ inputs.wave == 'kube-mutations' && '1' || '0' }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install pinned Rust
+        run: |
+          channel=$(sed -n 's/^channel *= *"\(.*\)"/\1/p' rust-toolchain.toml)
+          rustup toolchain install "$channel" --profile minimal
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: daemon
+      - name: Record environment and build release
+        working-directory: daemon
+        run: |
+          PERF_ARTIFACTS="$RUNNER_TEMP/review-perf"
+          echo "PERF_ARTIFACTS=$PERF_ARTIFACTS" >> "$GITHUB_ENV"
+          mkdir -p "$PERF_ARTIFACTS"
+          {
+            git rev-parse HEAD
+            rustc --version
+            bash ../scripts/testing/runner_resources.sh
+            docker --version
+            uname -r
+          } | tee "$PERF_ARTIFACTS/runner.log"
+          if [[ $PERF_SUITE != placement && $PERF_SUITE != swarm-suspicion ]]; then cargo build --locked --release; fi
+          sudo modprobe -a vxlan br_netfilter
+          echo "NCA_BIN=$PWD/target/release/nca" >> "$GITHUB_ENV"
+      - name: Run isolated measurement
+        run: |
+          set -o pipefail
+          if [[ $PERF_SUITE == bootstrap ]]; then
+            timeout 1800 bash scripts/live/perf_bootstrap.sh
+          elif [[ $PERF_SUITE == placement ]]; then
+            ulimit -n 65536
+            cpus=$(python3 -c 'import os; cpus=sorted(os.sched_getaffinity(0)); assert len(cpus)>=4; print(",".join(map(str,cpus[:4])))')
+            pushd daemon >/dev/null
+            cargo test --locked --features integration-faults --test perf013_placement --no-run
+            timeout 900 taskset -c "$cpus" cargo test --locked --features integration-faults \
+              --test perf013_placement -- --ignored --nocapture --test-threads=1 | tee "$PERF_ARTIFACTS/perf013-nca.log"
+            popd >/dev/null
+            if [[ $PERF_COMPARE_KWOK == 1 ]]; then
+              timeout 900 taskset -c "$cpus" bash scripts/live/perf_kwok.sh "$PERF_ARTIFACTS/perf013-nca.log"
+            fi
+          else
+            timeout 1800 bash scripts/live/perf_fleet.sh "$PERF_SUITE"
+          fi 2>&1 | tee "$PERF_ARTIFACTS/performance.log"
+      - name: Upload measurements
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: daemon-perf-${{ matrix.suite }}-${{ matrix.nodes }}
+          path: ${{ env.PERF_ARTIFACTS }}/
+          if-no-files-found: warn
