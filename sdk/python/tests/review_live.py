@@ -21,7 +21,7 @@ from urllib.parse import urlsplit
 
 import nabedra_container_apps as nca
 
-from .review_wire import emit, unicode_bytes, unicode_corpus
+from .review_wire import Reply, certificates, emit, endpoint, unicode_bytes, unicode_corpus
 
 
 ENDPOINTS = os.environ.get("NCA_ENDPOINTS", "").split(",")
@@ -86,24 +86,104 @@ class LiveReview(unittest.TestCase):
             self.assertTrue(flags & ssl.VERIFY_X509_STRICT)
             emit("PYCMP-005", python=sys.version.split()[0], strict_tls=True, machine_count=3)
 
+    def test_PYCMP_002_live_wire_errors_match_the_same_curl_response(self):
+        events = []
+        endpoint_url = ENDPOINTS[0]
+        with tempfile.TemporaryDirectory() as work:
+            cert = certificates(work)
+            input_path = Path(work) / "request.json"
+
+            def forward(request):
+                configuration = [f"url = {json.dumps(endpoint_url + request.path)}",
+                                 f"request = {json.dumps(request.method)}"]
+                for name in ("Authorization", "Content-Type", "Idempotency-Key", "If-Match"):
+                    if name in request.headers:
+                        configuration.append(f"header = {json.dumps(name + ': ' + request.headers[name])}")
+                if request.body:
+                    input_path.write_bytes(request.body)
+                    configuration.append(f"data-binary = {json.dumps('@' + str(input_path))}")
+                response = subprocess.run(
+                    ["curl", "-q", "--silent", "--show-error", "--max-time", "40", "--cacert", CA,
+                     "--write-out", "\n%{http_code}", "--config", "-"],
+                    input="\n".join(configuration).encode(), capture_output=True, check=True, timeout=41,
+                )
+                payload, _, status_text = response.stdout.rpartition(b"\n")
+                status = int(status_text)
+                try:
+                    body = json.loads(payload)
+                except json.JSONDecodeError:
+                    body = None
+                if isinstance(body, dict) and isinstance(body.get("error"), dict):
+                    events.append((status, body["error"]))
+                return Reply(status, payload, close=True)
+
+            with endpoint(cert, forward) as (address, _):
+                token = self.cluster.tokens.create("read")
+                credentials = lambda secret: nca.Credentials.from_token(secret, ca=str(cert[0]))
+                with nca.Cluster.connect(address, credentials(TOKEN), timeout=45) as admin:
+                    with nca.Cluster.connect(address, credentials(token.token), timeout=45) as reader:
+                        def verify(call, cls):
+                            before = len(events)
+                            with self.assertRaises(cls) as caught:
+                                call()
+                            self.assertEqual(len(events) - before, 1)
+                            status, wire = events[-1]
+                            err = caught.exception
+                            self.assertIs(type(err), cls)
+                            self.assertEqual((err.status, err.code, err.request_id, err.message),
+                                             (status, wire["code"], wire["request_id"], wire["message"]))
+                            emit("PYCMP-002", deployed=True, status=status, code=err.code,
+                                 exception=cls.__name__, exact_curl_error=True, request_id_present=bool(err.request_id))
+
+                        verify(lambda: reader.apply(nca.Blueprint()), nca.ForbiddenError)
+                        verify(lambda: admin.apps.get("review-no-such-app"), nca.NotFoundError)
+                        current = admin.status().revision
+                        verify(lambda: admin.apply(self.template("review-errors", 1), expected_revision=current - 1),
+                               nca.ConflictError)
+                        verify(lambda: admin.apps.update("review-errors", nca.App("different-name")),
+                               nca.ValidationError)
+                        admin.tokens.revoke(token.id)
+                        verify(reader.status, nca.AuthenticationError)
+                        for machine in (2, 3):
+                            self.machine_command(machine, "systemctl", "stop", "nca")
+                        try:
+                            verify(lambda: admin.apply(self.template("review-errors", 2)), nca.UnavailableError)
+                        finally:
+                            for machine in (2, 3):
+                                self.machine_command(machine, "systemctl", "start", "nca")
+
     def test_PYCOR_001_each_reachable_endpoint_position(self):
         cluster_id = self.machine_json(1, "cluster", "status")["id"]
-        with socket.socket() as stopped:
-            stopped.bind(("127.0.0.1", 0))
-            unreachable = f"127.0.0.1:{stopped.getsockname()[1]}"
-            for position in range(3):
-                candidates = [unreachable, "sdk-review-does-not-exist.invalid:7400"]
+        for position in range(3):
+            stopped = (position + 1) % 3
+            self.machine_command(stopped + 1, "systemctl", "stop", "nca")
+            try:
+                candidates = [ENDPOINTS[stopped], "sdk-review-does-not-exist.invalid:7400"]
                 candidates.insert(position, ENDPOINTS[position])
                 with self.subTest(position=position):
                     started = time.monotonic()
                     self.assertEqual(self.connect(candidates).status().id, cluster_id)
-                    emit("PYCOR-001", position=position + 1, elapsed_s=time.monotonic() - started)
+                    emit("PYCOR-001", position=position + 1, stopped_machine=stopped + 1,
+                         elapsed_s=time.monotonic() - started)
+            finally:
+                self.machine_command(stopped + 1, "systemctl", "start", "nca")
+        for machine in (1, 2, 3):
+            self.machine_command(machine, "systemctl", "stop", "nca")
+        try:
             started = time.monotonic()
             with self.assertRaises(nca.TransportError):
-                self.connect([unreachable] * 3)
+                self.connect(ENDPOINTS)
             elapsed = time.monotonic() - started
             self.assertLess(elapsed, 95)
             emit("PYCOR-001", unreachable_endpoints=3, elapsed_s=elapsed)
+        finally:
+            for machine in (1, 2, 3):
+                self.machine_command(machine, "systemctl", "start", "nca")
+        with nca.Cluster.wait_for(ENDPOINTS, self.credentials, "30s") as cluster:
+            reader = cluster.tokens.create("read")
+            cluster.tokens.revoke(reader.id)
+            with self.assertRaises(nca.AuthenticationError):
+                nca.Cluster.connect(ENDPOINTS, nca.Credentials.from_token(reader.token, ca=CA))
 
     def test_PYCOR_003_profile_reopens_in_fresh_process(self):
         with tempfile.TemporaryDirectory() as home, patch.dict(os.environ, {"XDG_CONFIG_HOME": home}):
@@ -241,6 +321,65 @@ class LiveReview(unittest.TestCase):
              replay_returned_original_etag=True, diff_revision=plan["revision"], revision_unchanged=True,
              read_roles_checked=True)
 
+    def test_PYCOR_012_registry_test_authenticates_without_returning_registry_credentials(self):
+        first_ip = urlsplit(ENDPOINTS[0]).hostname
+        gateway = f"{first_ip.rsplit('.', 1)[0]}.1"
+        password = f"synthetic-registry-fixture-{uuid.uuid4()}"
+        authorization = "Basic " + base64.b64encode(f"review:{password}".encode()).decode("ascii")
+        name = "review-registry"
+        redirect = None
+        delegate = None
+
+        def registry(request):
+            if request.path.rstrip("/") != "/v2":
+                return Reply(404)
+            if request.headers.get("Authorization") == authorization:
+                return Reply(headers={"Docker-Distribution-Api-Version": "registry/2.0"})
+            if redirect:
+                return Reply(307, headers={"Location": redirect})
+            if delegate:
+                return Reply(401, headers={"WWW-Authenticate": f'Bearer realm="{delegate}"'})
+            return Reply(401, headers={"Docker-Distribution-Api-Version": "registry/2.0",
+                                       "WWW-Authenticate": 'Basic realm="SDK registry fixture"'})
+
+        with tempfile.TemporaryDirectory() as work:
+            cert = certificates(work, san=f"IP:{gateway}")
+            with endpoint(cert, registry, host=gateway) as (address, requests):
+                daemon_ca = "/usr/local/share/ca-certificates/nca-registry-fixture.crt"
+                subprocess.run(
+                    ["docker", "cp", str(cert[0]), f"{PREFIX}-m1:{daemon_ca}"],
+                    check=True, capture_output=True, timeout=30,
+                )
+                self.machine_command(1, "update-ca-certificates")
+                self.cluster.secrets.set(name, password)
+                self.addCleanup(self.cluster.secrets.delete, name)
+                registry_auth = nca.Credentials(username="review", password=nca.Secret(name))
+                self.cluster.registries.create(nca.Registry(name, f"https://{address}", auth=registry_auth))
+                self.addCleanup(self.cluster.registries.delete, name)
+                # The certificate trust is installed only on machine 1, which also verifies
+                # that the SDK is testing the selected daemon rather than a generic stub.
+                with self.connect([ENDPOINTS[0]]) as registry_client:
+                    self.assertEqual(registry_client.registries.test(name), {"ok": True})
+                    self.assertTrue(any(r.headers.get("Authorization") == authorization for r in requests))
+                    wrong_secret = "different-synthetic-registry-secret"
+                    self.cluster.secrets.rotate(name, wrong_secret)
+                    with self.assertRaises(nca.ContainerAppsError) as caught:
+                        registry_client.registries.test(name)
+                    self.assertNotIn(password, str(caught.exception))
+                    self.assertNotIn(wrong_secret, str(caught.exception))
+                    with endpoint(cert, lambda _: Reply(), host=gateway) as (elsewhere, other_requests):
+                        redirect = f"https://{elsewhere}/v2/"
+                        with self.assertRaises(nca.UnavailableError):
+                            registry_client.registries.test(name)
+                        redirect = None
+                        delegate = f"https://{elsewhere}/token"
+                        with self.assertRaises(nca.ValidationError):
+                            registry_client.registries.test(name)
+                        self.assertEqual(other_requests, [])
+                emit("PYCOR-012", operation="registries.test", https_basic_auth=True,
+                     accepted=True, rejected_rotated_password=True, supplied_secret_visible=False,
+                     redirect_followed=False, delegated_authority_contacted=False)
+
     def test_PYEDGE_005_stale_revision_conflicts(self):
         other = self.connect(ENDPOINTS[1:] + ENDPOINTS[:1])
         for marker in range(10):
@@ -353,29 +492,54 @@ class LiveReview(unittest.TestCase):
             emit("PYEDGE-006", negative_control="1 MiB client upload cap", expected_failure_detected=True)
 
     def test_PYFT_001_failover_after_idle_daemon_stop(self):
-        other = self.connect(ENDPOINTS)
         self.cluster.apply(self.template("review-failover", 1))
-        pod = other.apps.get("review-failover").pods.get("web")
-        before = other.status().id
-        self.machine_command(1, "systemctl", "stop", "nca")
-        try:
-            start = time.monotonic()
-            self.assertEqual(other.status().id, before)
-            first = time.monotonic() - start
-            pod.scale(0)
-            write = time.monotonic() - start
-            subsequent = []
-            for _ in range(10):
-                start = time.monotonic()
-                self.assertEqual(other.status().id, before)
-                subsequent.append(time.monotonic() - start)
-            emit("PYFT-001", fault="daemon_stop", first_read_s=first, write_s=write,
-                 following_calls_s=subsequent)
-            self.assertLess(first, 35)
-            self.assertLess(write, 35)
-            self.assertLess(max(subsequent), 2)
-        finally:
-            self.machine_command(1, "systemctl", "start", "nca")
+        before = self.cluster.status().id
+        ip = urlsplit(ENDPOINTS[0]).hostname
+        firewall = ["OUTPUT", "-d", ip, "-p", "tcp", "--dport", "7400",
+                    "-m", "comment", "--comment", "sdk-review-pyft001", "-j", "DROP"]
+
+        def network_fault(command, items):
+            subprocess.run([*command, *items], check=True, capture_output=True, timeout=30)
+
+        for fault in ("daemon_stop", "paused_machine", "host_firewall_drop"):
+            for attempt in range(5):
+                with self.subTest(fault=fault, repeat=attempt):
+                    with self.connect(ENDPOINTS) as other:
+                        pod = other.apps.get("review-failover").pods.get("web")
+                        self.assertEqual(other.status().id, before)
+                        self.assertEqual(other._transport._preferred, 0)
+                        if fault == "daemon_stop":
+                            self.machine_command(1, "systemctl", "stop", "nca")
+                        elif fault == "paused_machine":
+                            network_fault(["docker", "pause"], [f"{PREFIX}-m1"])
+                        else:
+                            network_fault(["sudo", "iptables", "--wait", "-I"], firewall)
+                        try:
+                            started = time.monotonic()
+                            self.assertEqual(other.status().id, before)
+                            first = time.monotonic() - started
+                            started = time.monotonic()
+                            pod.scale(0)
+                            write = time.monotonic() - started
+                            subsequent = []
+                            for _ in range(10):
+                                started = time.monotonic()
+                                self.assertEqual(other.status().id, before)
+                                subsequent.append(time.monotonic() - started)
+                            emit("PYFT-001", fault=fault, attempt=attempt, contacted_first=True,
+                                 first_read_s=first, write_s=write, following_calls_s=subsequent)
+                            self.assertLess(first, 35)
+                            self.assertLess(write, 35)
+                            self.assertLess(max(subsequent), 2)
+                        finally:
+                            if fault == "daemon_stop":
+                                self.machine_command(1, "systemctl", "start", "nca")
+                            elif fault == "paused_machine":
+                                network_fault(["docker", "unpause"], [f"{PREFIX}-m1"])
+                            else:
+                                network_fault(["sudo", "iptables", "--wait", "-D"], firewall)
+                    with nca.Cluster.wait_for(ENDPOINTS[0], self.credentials, "30s"):
+                        pass
 
     def test_PYEDGE_007_unicode_env_reaches_a_live_process(self):
         samples = unicode_corpus()

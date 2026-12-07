@@ -670,6 +670,23 @@ impl StateReader {
         self.read(|c| db::get_secret(c, name))
     }
 
+    /// The registry and the ciphertext referenced by that same committed spec.
+    pub(crate) fn registry_for_test(&self, name: &str) -> Result<(Registry, Option<Vec<u8>>)> {
+        self.read(|c| {
+            let (registry, _) = db::get_typed::<Registry>(c, Kind::Registry, "", name)?
+                .ok_or_else(|| Error::not_found(format!("registry {name:?}")))?;
+            let secret = match &registry.auth {
+                Some(auth) => Some(
+                    db::get_secret(c, &auth.password.secret)?
+                        .ok_or_else(|| Error::not_found("registry password secret is missing"))?
+                        .ciphertext,
+                ),
+                None => None,
+            };
+            Ok((registry, secret))
+        })
+    }
+
     /// Names and versions only.
     pub fn secrets(&self, page: &PageRequest) -> Result<Page<(String, u64)>> {
         let limit = db::limit(page);

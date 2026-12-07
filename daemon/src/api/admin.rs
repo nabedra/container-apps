@@ -1600,7 +1600,7 @@ async fn top_action(
             }
         }
         (Kind::Registry, Some("test")) => {
-            return Err(Error::unavailable("registry test is not shipped in 1.0.0").into());
+            return registry_test(&v, name).await;
         }
         (Kind::Cell, Some("drain")) => {
             return Err(Error::unavailable("cell drain is not shipped in 1.0.0").into());
@@ -1610,6 +1610,21 @@ async fn top_action(
         }
     };
     ok(&propose(&v, cmd, key).await?)
+}
+
+async fn registry_test(v: &Voter<'_>, name: &str) -> ApiResult {
+    let (registry, encrypted) = v.state.registry_for_test(name)?;
+    let password = match encrypted {
+        Some(ciphertext) => Some(v.cluster.identity.keys.data_key.open(&ciphertext)?),
+        None => None,
+    };
+    let credentials = registry
+        .auth
+        .as_ref()
+        .zip(password.as_deref())
+        .map(|(auth, password)| (auth.username.as_str(), password));
+    super::registries::verify(&registry.url, credentials).await?;
+    ok(&json!({"ok": true}))
 }
 
 // Machine autoscaling requests (C2's capacity pass, A2's `capacity_request` table).

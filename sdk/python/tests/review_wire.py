@@ -95,7 +95,7 @@ class _Server(ThreadingHTTPServer):
 
 
 @contextlib.contextmanager
-def endpoint(cert_paths, script):
+def endpoint(cert_paths, script, *, host="127.0.0.1"):
     events = []
     lock = threading.Lock()
 
@@ -131,7 +131,7 @@ def endpoint(cert_paths, script):
 
         do_GET = do_POST = do_PUT = do_DELETE = do_PATCH = exchange
 
-    with _Server(("127.0.0.1", 0), Handler) as server:
+    with _Server((host, 0), Handler) as server:
         if cert_paths is not None:
             context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
             context.load_cert_chain(cert_paths[1], cert_paths[2])
@@ -139,7 +139,7 @@ def endpoint(cert_paths, script):
         thread = threading.Thread(target=server.serve_forever, kwargs={"poll_interval": 0.02}, daemon=True)
         thread.start()
         try:
-            yield (f"127.0.0.1:{server.server_port}", events)
+            yield (f"{host}:{server.server_port}", events)
         finally:
             server.shutdown()
             thread.join(2)

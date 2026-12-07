@@ -36,6 +36,11 @@ def detect_mutation(case, module, original, mutated):
 
 if __name__ == "__main__":
     detect_mutation(
+        "test_PYCMP_002_exact_errors_on_ten_routes", "errors.py",
+        '"unavailable": UnavailableError,',
+        '"unavailable": TransportError,',
+    )
+    detect_mutation(
         "test_PYCMP_003_tls_errors_never_escape_connect", "transport.py",
         "                except (OSError, ssl.SSLError, http.client.HTTPException) as e:\n                    last = e",
         "                except (OSError, ssl.SSLError, http.client.HTTPException) as e:\n"
