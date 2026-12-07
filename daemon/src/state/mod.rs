@@ -35,7 +35,7 @@ pub(crate) mod worker_receipts;
 pub use blueprint::{PlanChange, plan_blueprint};
 pub use capacity::{CapacityCommand, CapacityRequestRow};
 pub use dispatch::DispatchWake;
-use dispatch::{DispatchChanges, DispatchWatches, JobViewWake};
+use dispatch::{AllocationViewWake, DispatchChanges, DispatchWatches};
 pub use idle_episodes::IdleObservation;
 pub(crate) use read::CellView;
 pub use read::DeadLetterRow;
@@ -233,7 +233,7 @@ impl StateStore {
                 match apply_one(&mut conn, idx, term, membership_idx, Some(entry), &[]) {
                     Ok(r) => {
                         if let Some(response) = &r {
-                            changes.include(idx, &entry.command, response);
+                            changes.include(&conn, idx, &entry.command, response);
                         }
                         if !self.scoped_roles_active()
                             && matches!(
@@ -271,16 +271,17 @@ impl StateStore {
         entry: Option<&Entry>,
         meta: &[(&str, Vec<u8>)],
     ) -> Result<Option<Response>> {
+        let mut changes = DispatchChanges::default();
         let r = {
             let mut conn = lock(&self.conn)?;
-            apply_one(&mut conn, log_idx, 0, None, entry, meta)?
+            let r = apply_one(&mut conn, log_idx, 0, None, entry, meta)?;
+            if let (Some(entry), Some(response)) = (entry, &r) {
+                changes.include(&conn, log_idx, &entry.command, response);
+            }
+            r
         };
         self.publish()?;
-        if let (Some(entry), Some(response)) = (entry, &r) {
-            let mut changes = DispatchChanges::default();
-            changes.include(log_idx, &entry.command, response);
-            self.dispatch.notify(changes);
-        }
+        self.dispatch.notify(changes);
         Ok(r)
     }
 
@@ -773,8 +774,8 @@ impl StateReader {
         self.dispatch.subscribe(wake)
     }
 
-    pub(crate) fn job_view_changes(&self, machine: MachineId) -> Arc<JobViewWake> {
-        self.dispatch.job_view(machine)
+    pub(crate) fn allocation_view_changes(&self, machine: MachineId) -> Arc<AllocationViewWake> {
+        self.dispatch.allocation_view(machine)
     }
 }
 

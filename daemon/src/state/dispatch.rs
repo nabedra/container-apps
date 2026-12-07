@@ -1,7 +1,10 @@
 //! Local wake hints for leader tasks. The state machine and the periodic passes remain
 //! authoritative. A hint carries no state and is safe to coalesce across committed entries.
 
-use crate::types::{Command, JobRunState, Kind, LogIndex, MachineId, Outcome, Response};
+use crate::types::{
+    Command, InstanceId, JobRunState, Kind, LogIndex, MachineId, Outcome, Response,
+};
+use rusqlite::{Connection, OptionalExtension, params};
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
@@ -21,14 +24,14 @@ impl DispatchWake {
 
 pub(super) struct DispatchWatches {
     tasks: [watch::Sender<()>; DispatchWake::ALL.len()],
-    job_view: Mutex<BTreeMap<MachineId, Arc<JobViewWake>>>,
+    allocation_view: Mutex<BTreeMap<MachineId, Arc<AllocationViewWake>>>,
 }
 
 impl Default for DispatchWatches {
     fn default() -> Self {
         Self {
             tasks: std::array::from_fn(|_| watch::channel(()).0),
-            job_view: Mutex::default(),
+            allocation_view: Mutex::default(),
         }
     }
 }
@@ -44,9 +47,12 @@ impl DispatchWatches {
                 self.tasks[wake as usize].send_replace(());
             }
         }
-        if !changes.job_views.is_empty() || !changes.removed.is_empty() {
-            let mut views = self.job_view.lock().unwrap_or_else(|e| e.into_inner());
-            for (machine, index) in changes.job_views {
+        if !changes.allocation_views.is_empty() || !changes.removed.is_empty() {
+            let mut views = self
+                .allocation_view
+                .lock()
+                .unwrap_or_else(|e| e.into_inner());
+            for (machine, index) in changes.allocation_views {
                 let view = views.entry(machine).or_default();
                 view.index.send_if_modified(|previous| {
                     if *previous < index {
@@ -65,8 +71,8 @@ impl DispatchWatches {
         }
     }
 
-    pub(super) fn job_view(&self, machine: MachineId) -> Arc<JobViewWake> {
-        self.job_view
+    pub(super) fn allocation_view(&self, machine: MachineId) -> Arc<AllocationViewWake> {
+        self.allocation_view
             .lock()
             .unwrap_or_else(|e| e.into_inner())
             .entry(machine)
@@ -75,7 +81,10 @@ impl DispatchWatches {
     }
 
     pub(super) fn reset_views(&self) {
-        let mut views = self.job_view.lock().unwrap_or_else(|e| e.into_inner());
+        let mut views = self
+            .allocation_view
+            .lock()
+            .unwrap_or_else(|e| e.into_inner());
         for view in views.values() {
             view.index.send_replace(0);
         }
@@ -86,18 +95,24 @@ impl DispatchWatches {
 #[derive(Default)]
 pub(super) struct DispatchChanges {
     tasks: u8,
-    job_views: BTreeMap<MachineId, LogIndex>,
+    allocation_views: BTreeMap<MachineId, LogIndex>,
     removed: BTreeSet<MachineId>,
 }
 
 impl DispatchChanges {
     pub(super) const ALL: Self = Self {
         tasks: 0b111,
-        job_views: BTreeMap::new(),
+        allocation_views: BTreeMap::new(),
         removed: BTreeSet::new(),
     };
 
-    pub(super) fn include(&mut self, index: LogIndex, command: &Command, response: &Response) {
+    pub(super) fn include(
+        &mut self,
+        c: &Connection,
+        index: LogIndex,
+        command: &Command,
+        response: &Response,
+    ) {
         let Ok(outcome) = response else { return };
         if matches!(outcome, Outcome::Ignored | Outcome::Replayed { .. }) {
             return;
@@ -107,7 +122,7 @@ impl DispatchChanges {
         let wakes: &[DispatchWake] = match (command, outcome) {
             (Command::Batch { commands }, Outcome::Batch { results }) => {
                 for (command, response) in commands.iter().zip(results) {
-                    self.include(index, command, response);
+                    self.include(c, index, command, response);
                 }
                 return;
             }
@@ -172,24 +187,87 @@ impl DispatchChanges {
                 state: JobRunState::Pending,
                 ..
             } => {
-                self.job_views.insert(*machine, index);
+                self.allocation_views.insert(*machine, index);
             }
             Command::RemoveMachine { id, .. } => {
                 self.removed.insert(*id);
             }
+            Command::Allocate {
+                instance,
+                generation,
+                ..
+            } if *generation > 1 => {
+                self.include_rollout(c, index, instance, *generation, false);
+            }
+            Command::Release {
+                instance,
+                generation,
+                confirmed: false,
+                ..
+            } => {
+                self.include_rollout(c, index, instance, *generation, true);
+            }
             _ => {}
+        }
+    }
+
+    fn include_rollout(
+        &mut self,
+        c: &Connection,
+        index: LogIndex,
+        instance: &InstanceId,
+        generation: u64,
+        retiring: bool,
+    ) {
+        match rollout_target(c, instance, generation, index, retiring) {
+            Ok(Some(machine)) => {
+                self.allocation_views.insert(machine, index);
+            }
+            Ok(None) => {}
+            Err(error) => tracing::debug!(%error, "cannot prioritize rollout view build"),
         }
     }
 }
 
-/// One advisory expedited build per job cursor and per machine each quarter second.
+/// One advisory expedited build per allocation cursor and per machine each quarter second.
 /// A regular poll still catches every change, including after a snapshot or daemon restart.
-pub(crate) struct JobViewWake {
+pub(crate) struct AllocationViewWake {
     index: watch::Sender<LogIndex>,
     claimed: Mutex<(LogIndex, Instant)>,
 }
 
-impl Default for JobViewWake {
+/// A rollout may wake only the actual owner of a changed allocation. Both its old
+/// and new generations have to be present in applied state.
+fn rollout_target(
+    c: &Connection,
+    instance: &InstanceId,
+    generation: u64,
+    index: LogIndex,
+    retiring: bool,
+) -> rusqlite::Result<Option<MachineId>> {
+    let machine: Option<String> = c
+        .prepare_cached(
+            "SELECT a.machine FROM allocation AS a
+             WHERE a.instance = ?1 AND a.generation = ?2 AND a.changed_at = ?3
+             AND a.state = CASE WHEN ?4 THEN 'stopping' ELSE 'active' END
+             AND EXISTS (SELECT 1 FROM allocation AS b
+                         WHERE b.instance = a.instance AND b.state = 'active' AND b.status = 'ready'
+                         AND (CASE WHEN ?4 THEN b.generation > ?2 ELSE b.generation < ?2 END))",
+        )?
+        .query_row(
+            params![
+                instance.to_string(),
+                super::db::i(generation),
+                super::db::i(index),
+                retiring
+            ],
+            |row| row.get(0),
+        )
+        .optional()?;
+    Ok(machine.and_then(|id| id.parse().ok()))
+}
+
+impl Default for AllocationViewWake {
     fn default() -> Self {
         Self {
             index: watch::channel(0).0,
@@ -198,7 +276,7 @@ impl Default for JobViewWake {
     }
 }
 
-impl JobViewWake {
+impl AllocationViewWake {
     pub(crate) async fn wait(&self, cursor: LogIndex, ordinary_at: Instant) {
         let mut updates = self.index.subscribe();
         loop {
@@ -236,6 +314,7 @@ mod tests {
     #[tokio::test]
     async fn job_placement_expediting_stays_on_its_machine_and_is_consumed_once() {
         let watches = DispatchWatches::default();
+        let c = Connection::open_in_memory().unwrap();
         let assigned = MachineId(1);
         let other = MachineId(2);
         let command = Command::RecordJobAttempt {
@@ -248,20 +327,20 @@ mod tests {
             cron: None,
         };
         let deadline = Instant::now() + Duration::from_secs(60);
-        let target_view = watches.job_view(assigned);
-        let other_view = watches.job_view(other);
+        let target_view = watches.allocation_view(assigned);
+        let other_view = watches.allocation_view(other);
         let mut target_poll = Box::pin(target_view.wait(9, deadline));
         let mut other_poll = Box::pin(other_view.wait(9, deadline));
         assert!(target_poll.as_mut().now_or_never().is_none());
         assert!(other_poll.as_mut().now_or_never().is_none());
 
         let mut ignored = DispatchChanges::default();
-        ignored.include(10, &command, &Ok(Outcome::Ignored));
+        ignored.include(&c, 10, &command, &Ok(Outcome::Ignored));
         watches.notify(ignored);
         assert!(target_poll.as_mut().now_or_never().is_none());
 
         let mut placed = DispatchChanges::default();
-        placed.include(10, &command, &Ok(Outcome::Done));
+        placed.include(&c, 10, &command, &Ok(Outcome::Done));
         watches.notify(placed);
         assert!(target_view.wait(10, deadline).now_or_never().is_none());
         assert_eq!(target_poll.as_mut().now_or_never(), Some(()));
@@ -269,11 +348,43 @@ mod tests {
         assert!(target_view.wait(9, deadline).now_or_never().is_none());
 
         let mut next = DispatchChanges::default();
-        next.include(11, &command, &Ok(Outcome::Done));
+        next.include(&c, 11, &command, &Ok(Outcome::Done));
         watches.notify(next);
         target_view.claimed.lock().unwrap().1 = deadline;
         assert!(target_view.wait(10, deadline).now_or_never().is_none());
         watches.reset_views();
         assert_eq!(*target_view.index.borrow(), 0);
+    }
+
+    #[test]
+    fn rollout_hint_requires_current_committed_change_and_old_and_new_generations() {
+        let c = Connection::open_in_memory().unwrap();
+        c.execute_batch(
+            "CREATE TABLE allocation (
+                 instance TEXT, generation INTEGER, changed_at INTEGER,
+                 machine TEXT, state TEXT, status TEXT);
+             INSERT INTO allocation VALUES ('app/web/0', 2, 10, '0000000000000002', 'active', 'scheduled');",
+        ).unwrap();
+        let instance = InstanceId::new("app", "web", 0);
+        assert_eq!(rollout_target(&c, &instance, 2, 10, false).unwrap(), None);
+        c.execute_batch(
+            "INSERT INTO allocation VALUES ('app/web/0', 1, 4, '0000000000000001', 'active', 'ready');",
+        ).unwrap();
+        assert_eq!(
+            rollout_target(&c, &instance, 2, 10, false).unwrap(),
+            Some(MachineId(2))
+        );
+        assert_eq!(rollout_target(&c, &instance, 2, 9, false).unwrap(), None);
+        c.execute_batch(
+            "UPDATE allocation SET changed_at = 15, state = 'stopping' WHERE generation = 1;",
+        )
+        .unwrap();
+        assert_eq!(rollout_target(&c, &instance, 1, 15, true).unwrap(), None);
+        c.execute_batch("UPDATE allocation SET status = 'ready' WHERE generation = 2;")
+            .unwrap();
+        assert_eq!(
+            rollout_target(&c, &instance, 1, 15, true).unwrap(),
+            Some(MachineId(1))
+        );
     }
 }

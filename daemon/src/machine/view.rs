@@ -586,12 +586,12 @@ pub(crate) async fn build_delta_with<T: Send + 'static>(
     // cluster commits. A first poll (cursor 0) and a boot confirmation (no hold) are never
     // delayed.
     let coalesce_key = (Arc::as_ptr(&state.conn) as usize, machine);
-    let job_view =
-        (poll.cursor != 0 && !timeout.is_zero()).then(|| state.job_view_changes(machine));
-    if let Some(job_view) = &job_view {
+    let allocation_view =
+        (poll.cursor != 0 && !timeout.is_zero()).then(|| state.allocation_view_changes(machine));
+    if let Some(allocation_view) = &allocation_view {
         let next = lock(last_answer()).get(&coalesce_key).copied();
         if let Some(at) = next {
-            job_view.wait(poll.cursor, at.min(deadline)).await;
+            allocation_view.wait(poll.cursor, at.min(deadline)).await;
         }
     }
     let extra = Arc::new(extra);
@@ -619,8 +619,8 @@ pub(crate) async fn build_delta_with<T: Send + 'static>(
                 let next = lock(last_answer()).get(&coalesce_key).copied();
                 let soon = tokio::time::Instant::now() + Duration::from_millis(20);
                 let at = next.map_or(soon, |n| n.max(soon));
-                if let Some(job_view) = &job_view {
-                    job_view.wait(poll.cursor, at).await;
+                if let Some(allocation_view) = &allocation_view {
+                    allocation_view.wait(poll.cursor, at).await;
                 } else {
                     tokio::time::sleep_until(at).await;
                 }
