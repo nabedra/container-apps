@@ -152,14 +152,14 @@ jobs:
           if-no-files-found: warn
 
   targeted:
-    if: inputs.wave == 'targeted' || inputs.wave == 'boundaries' || inputs.wave == 'performance' || inputs.wave == 'perf-compare'
+    if: inputs.wave == 'targeted' || inputs.wave == 'boundaries' || inputs.wave == 'performance' || inputs.wave == 'perf-compare' || inputs.wave == 'perf-workloads'
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     strategy:
       fail-fast: false
       max-parallel: 2
       matrix:
-        suite: ${{ fromJSON(inputs.wave == 'boundaries' && '["boundaries"]' || inputs.wave == 'performance' && '["api","webhook"]' || inputs.wave == 'perf-compare' && '["api-compare"]' || '["footprint","boundaries"]') }}
+        suite: ${{ fromJSON(inputs.wave == 'boundaries' && '["boundaries"]' || inputs.wave == 'performance' && '["api","webhook"]' || inputs.wave == 'perf-compare' && '["api-compare"]' || inputs.wave == 'perf-workloads' && '["startup","scale","rollout"]' || '["footprint","boundaries"]') }}
     steps:
       - uses: actions/checkout@v4
       - name: Install pinned Rust
@@ -193,7 +193,7 @@ jobs:
           set -o pipefail
           bash scripts/live/ops_boundaries.sh 2>&1 | tee "$RUNNER_TEMP/ops-targeted/boundaries.log"
       - name: Benchmark the isolated daemon API or webhook fleet
-        if: inputs.wave == 'performance' || inputs.wave == 'perf-compare'
+        if: inputs.wave == 'performance' || inputs.wave == 'perf-compare' || inputs.wave == 'perf-workloads'
         env:
           PERF_SUITE: ${{ matrix.suite }}
         run: |

@@ -5,7 +5,7 @@ set -euo pipefail
 HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 WORK="$(cd "$HERE/../.." && pwd)/target/live/perf"
 MODE=${1:?supply api or webhook}
-case "$MODE" in api|webhook|api-compare) ;; *) exit 2 ;; esac
+case "$MODE" in api|webhook|api-compare|startup|scale|rollout) ;; *) exit 2 ;; esac
 LOG="$WORK/setup.log"
 mkdir -p "$WORK"
 : >"$LOG"
@@ -15,6 +15,7 @@ TOOL_IMAGE=python:3.13.5-slim-bookworm
 TOOL_CONTAINER="$LIVE_PREFIX-tool"
 TOOL_IP="$LIVE_SUBNET_PREFIX.21"
 LIVE_IMAGES=(busybox:stable "$CADDY_IMAGE")
+case "$MODE" in startup|scale|rollout) LIVE_IMAGES+=(nginx:stable-alpine nginx:mainline-alpine) ;; esac
 
 finish() {
     docker rm -f "$TOOL_CONTAINER" >/dev/null 2>&1 || true
@@ -56,7 +57,37 @@ grep -q 'BEGIN CERTIFICATE' "$WORK/ca.pem"
 export NCA_PERF_ADMIN="$admin"
 unset admin
 
-if [[ $MODE == webhook ]]; then
+if [[ $MODE == startup || $MODE == scale || $MODE == rollout ]]; then
+    for machine in "${MACHINES[@]}"; do
+        mx "$machine" docker image inspect nginx:stable-alpine nginx:mainline-alpine \
+            --format 'cached_image={{.Id}} repo_digests={{json .RepoDigests}}'
+    done
+    start_epoch=$(date +%s)
+    counters=()
+    for machine in "${MACHINES[@]}"; do
+        docker exec "$(ctr "$machine")" docker events --since "$start_epoch" \
+            --filter type=image --filter event=pull --format '{{.Action}}' \
+            >"$WORK/$machine-pulls.log" 2>>"$LOG" &
+        counters+=("$!")
+    done
+    workload_result=0
+    python3 --version
+    python3 "$HERE/perf_workloads.py" "$MODE" "$(ip_of m1)" "$WORK/ca.pem" || workload_result=$?
+    for pid in "${counters[@]}"; do
+        if ! kill -0 "$pid"; then
+            workload_result=1
+        else
+            kill "$pid" || true
+        fi
+        wait "$pid" || true
+    done
+    for machine in "${MACHINES[@]}"; do
+        pulls=$(wc -l <"$WORK/$machine-pulls.log")
+        printf 'PERF workload=%s machine=%s image_pulls=%s\n' "$MODE" "$machine" "$pulls"
+        if [[ $pulls != 0 ]]; then workload_result=1; fi
+    done
+    exit "$workload_result"
+elif [[ $MODE == webhook ]]; then
     docker run -d --name "$TOOL_CONTAINER" --network "$LIVE_NET" --ip "$TOOL_IP" \
         --cpus 1 --memory 256m -v "$HERE:/suite:ro" "$TOOL_IMAGE" \
         python /suite/perf_webhook.py receiver 8444
