@@ -6,7 +6,7 @@ on:
       scope:
         description: Design suites to verify
         type: choice
-        options: [full, pr1, legacy, swim, swim-join, swim-probe, lifecycle, swim-suspicion]
+        options: [full, pr1, legacy, swim, swim-join, swim-probe, lifecycle, swim-suspicion, scoped-roles]
         default: full
       witness:
         description: Run one uniquely named witness and its blocked control
@@ -138,6 +138,12 @@ jobs:
               suites = {cfg: suite for cfg, suite in suites.items() if cfg.is_relative_to(root)}
               if len(suites) != 1:
                   raise SystemExit("required suspicion authority suite missing or ambiguous")
+          if os.environ["SCOPE"] == "scoped-roles":
+              roots = [helpers / "shared/supplement" / name for name in ("scoped-role-binding", "scoped-role-effects")]
+              suites = {cfg: suite for cfg, suite in suites.items()
+                        if any(cfg.is_relative_to(root) for root in roots)}
+              if len(suites) != len(roots):
+                  raise SystemExit("required scoped-role suites missing or ambiguous")
           witness = os.environ.get("FOCUS_WITNESS", "")
           if witness:
               if Path(witness).name != witness or witness in {".", ".."}:
