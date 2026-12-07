@@ -111,7 +111,16 @@ if [[ $MODE == backup || $MODE == failover || $MODE == mutations || $MODE == job
     hosts=()
     for machine in "${MACHINES[@]}"; do hosts+=("$(ip_of "$machine")"); done
     if [[ $MODE == backup ]]; then
-        python3 "$HERE/perf_backup.py" "$WORK/ca.pem" "$WORK/images.tar" "${hosts[@]}"
+        python3 "$HERE/perf_backup.py" "$WORK/ca.pem" "$WORK/images.tar" "${hosts[@]}" |
+            tee "$WORK/nca-backup.log"
+        if [[ ${PERF_COMPARE_KUBE_BACKUP:-0} == 1 ]]; then
+            unset NCA_PERF_ADMIN
+            teardown
+            source "$HERE/perf_k3s.sh"
+            MACHINES=(m1)
+            start_k3s etcd
+            python3 "$HERE/perf_kube_backup.py" "$WORK" "$WORK/nca-backup.log"
+        fi
     elif [[ $MODE == failover ]]; then
         result=0
         python3 "$HERE/perf_failover.py" "$WORK/ca.pem" "${hosts[@]}" || result=$?

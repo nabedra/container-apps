@@ -25,7 +25,7 @@ nodes = json.load(sys.stdin)["items"]
 assert len(nodes) == int(sys.argv[2])
 assert all(any(c["type"] == "Ready" and c["status"] == "True" for c in node["status"]["conditions"]) for node in nodes)
 key = "node-role.kubernetes.io/" + ("etcd" if sys.argv[1] == "etcd" else "control-plane")
-assert sum(key in node["metadata"]["labels"] for node in nodes) == (3 if sys.argv[1] == "etcd" else 1)
+assert sum(key in node["metadata"]["labels"] for node in nodes) == (int(sys.argv[2]) if sys.argv[1] == "etcd" else 1)
 ' "$shape" "${#MACHINES[@]}"
 }
 

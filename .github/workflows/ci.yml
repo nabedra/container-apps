@@ -40,6 +40,7 @@ on:
           - review-daemon-perf-kube-bootstrap
           - review-daemon-perf-swarm-membership
           - review-daemon-perf-backup
+          - review-daemon-perf-kube-backup
           - review-daemon-perf-failover
           - review-daemon-perf-mutations
           - review-daemon-perf-ingress-autoscale
@@ -332,6 +333,12 @@ jobs:
     uses: ./.github/workflows/review-daemon-perf-ops.yml
     with:
       wave: backup
+
+  review-daemon-perf-kube-backup:
+    if: inputs.suite == 'review-daemon-perf-kube-backup'
+    uses: ./.github/workflows/review-daemon-perf-ops.yml
+    with:
+      wave: kube-backup
 
   review-daemon-perf-failover:
     if: inputs.suite == 'review-daemon-perf-failover'
