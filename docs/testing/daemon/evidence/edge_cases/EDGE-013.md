@@ -27,3 +27,8 @@ Related to the blueprint management protocol. This criterion still needs its own
 - 9 of 10 conflicts refused `invalid` naming both entries with revision, lists and fake proxy config unchanged: duplicate port, route to an undeclared port on a pod that declares ports, duplicate claim inside one app, across two apps, against the committed app, CPU and memory requests above limits, `min_replicas` above `max_replicas`, `min_machines` above `max_machines`. The 3 legal neighbours are accepted.
 - FAIL: a route to `noports:8080` on a pod declaring no ports is accepted by plan and apply and commits (the implementer kept this for an existing EDGE-011 test). The rubric says a route whose target port the pod does not declare is refused.
 - Negative control: a build where a later route wins accepts the three duplicate-claim cases. [Log](assets/EDGE-013/negative-control-all.log).
+
+### Retest on beta/launch-blockers 71bfb9f (2026-12-07)
+
+- Verdict: PASS
+- 10 of 10 conflicts refused naming both entries, including a route to a port on a pod with no declared ports; 3 legal neighbours accepted; state and fake proxy config unchanged. Negative control (later route wins) from the first run stands. [log](assets/EDGE-013/retest/sim-run.log)
