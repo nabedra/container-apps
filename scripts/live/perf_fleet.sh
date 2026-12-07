@@ -6,7 +6,7 @@ HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 WORK="$(cd "$HERE/../.." && pwd)/target/live/perf"
 MODE=${1:?supply api or webhook}
 case "$MODE" in
-    api|webhook|api-compare|startup|scale|rollout|resources-leader|resources-member|wire|suspicion|reschedule|overlay|dns|ingress) ;;
+    api|webhook|api-compare|startup|scale|rollout|resources-leader|resources-member|wire|suspicion|reschedule|overlay|dns|ingress|backup) ;;
     *) exit 2 ;;
 esac
 LOG="$WORK/setup.log"
@@ -74,7 +74,12 @@ grep -q 'BEGIN CERTIFICATE' "$WORK/ca.pem"
 export NCA_PERF_ADMIN="$admin"
 unset admin
 
-if [[ $MODE == overlay || $MODE == dns || $MODE == ingress ]]; then
+if [[ $MODE == backup ]]; then
+    export PERF_ARTIFACTS="${PERF_ARTIFACTS:-$WORK}"
+    hosts=()
+    for machine in "${MACHINES[@]}"; do hosts+=("$(ip_of "$machine")"); done
+    python3 "$HERE/perf_backup.py" "$WORK/ca.pem" "$WORK/images.tar" "${hosts[@]}"
+elif [[ $MODE == overlay || $MODE == dns || $MODE == ingress ]]; then
     export PERF_ARTIFACTS="${PERF_ARTIFACTS:-$WORK}" CADDY_IMAGE
     export PERF_CLIENT_CONTAINER="$TOOL_CONTAINER"
     docker run -d --name "$TOOL_CONTAINER" --network "$LIVE_NET" --ip "$TOOL_IP" \
