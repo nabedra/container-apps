@@ -12,7 +12,7 @@ Mounts == [attempt : Attempts, effect : {"attach", "detach"}]
 Receipt(n, effect) == [attempt |-> n, effect |-> effect]
 
 Init ==
-    /\ capability = Nodes \ {FirstNode} /\ ~active /\ leader = FirstNode /\ attempt = 1
+    /\ capability = Nodes \ {FirstNode} /\ active = FALSE /\ leader = FirstNode /\ attempt = 1
     /\ jobs = [n \in Attempts |-> Job]
     /\ receipts = {}
     /\ audit = [attached |-> {}, detached |-> {}, wrong |-> FALSE, missing |-> FALSE,
@@ -110,5 +110,6 @@ TypeOK ==
 COR104_ConfirmedJobMountsRecorded == ~audit.missing
 COR104_JobMountAttemptPreserved == ~audit.wrong
 COR104_JobDetachRequiresRemoval == ~audit.unconfirmed
-NotLateJobMountRecorded == ~audit.late
+LateJobMountRecorded == audit.late
+NotLateJobMountRecorded == ~LateJobMountRecorded
 =============================================================================

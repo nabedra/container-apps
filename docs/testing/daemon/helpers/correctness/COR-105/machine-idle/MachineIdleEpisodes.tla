@@ -15,7 +15,7 @@ Since == Later(machine.since, policy.since)
 Due == Eligible /\ now >= Since + Timeout
 
 Init ==
-    /\ leader = Earliest /\ capable = Nodes \ {Earliest} /\ ~active /\ now = 0
+    /\ leader = Earliest /\ capable = Nodes \ {Earliest} /\ active = FALSE /\ now = 0
     /\ machine = [occupied |-> FALSE, reachable |-> TRUE, episode |-> 0, since |-> 0]
     /\ policy = [version |-> 0, paused |-> FALSE, since |-> 0]
     /\ tickets = [c \in Clients |-> Blank]
@@ -119,5 +119,6 @@ TypeOK ==
 
 COR105_ContinuousIdle == ~audit.unsafe
 COR105_IdleOncePerEpisode == \A episode \in Episodes : audit.events[episode] <= 1
-NotStaleCandidateRejectedAfterFailover == ~audit.staleRejected
+StaleCandidateRejectedAfterFailover == audit.staleRejected
+NotStaleCandidateRejectedAfterFailover == ~StaleCandidateRejectedAfterFailover
 =============================================================================

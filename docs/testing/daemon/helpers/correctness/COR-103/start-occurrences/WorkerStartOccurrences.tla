@@ -12,7 +12,7 @@ Receipts == [allocation : Allocation, occurrence : Occurrences]
 NoIntent == [allocation |-> 0, prior |-> 0]
 
 Init ==
-    /\ capability = Nodes \ {FirstNode} /\ ~active /\ leader = FirstNode
+    /\ capability = Nodes \ {FirstNode} /\ active = FALSE /\ leader = FirstNode
     /\ subject = 1 /\ runtime = 0 /\ journal = NoIntent /\ outbox = {}
     /\ audit = [events |-> [r \in Receipts |-> 0], proved |-> {}, missing |-> FALSE,
                   unproved |-> FALSE, stale |-> FALSE, recovered |-> FALSE]
@@ -108,7 +108,9 @@ TypeOK ==
 COR103_EachConfirmedStartRecorded == ~audit.missing
 COR103_StartNeedsRuntimeEvidence == ~audit.unproved
 COR103_AllocationIdentityPreserved == ~audit.stale
-NotSameAllocationStartRecovered ==
-    ~(audit.recovered /\ \E allocation \in Allocation :
-          \A occurrence \in Occurrences : audit.events[[allocation |-> allocation, occurrence |-> occurrence]] = 1)
+SameAllocationStartRecovered ==
+    /\ audit.recovered
+    /\ \E allocation \in Allocation :
+          \A occurrence \in Occurrences : audit.events[[allocation |-> allocation, occurrence |-> occurrence]] = 1
+NotSameAllocationStartRecovered == ~SameAllocationStartRecovered
 =============================================================================
