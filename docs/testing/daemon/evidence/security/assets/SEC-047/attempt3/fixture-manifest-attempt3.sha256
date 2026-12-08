@@ -1,0 +1,7 @@
+42412d024db8f6122557ec48f4abd5bdee191c83a1bf3fd794a063517be4936a  docs/testing/daemon/helpers/security/SEC-047/echo_server.py
+61bd0829c4795c6bda96f8126e91673aee6f5ff4e0fa3100fcffb029e9c9244a  docs/testing/daemon/helpers/security/SEC-047/exercise.py
+2370e80f55d8a4b7d9864a014ad4cdd16570de50d0b32cbe95c09e7362fb55a7  docs/testing/daemon/helpers/security/SEC-047/rollback_clock.c
+7fd84b877974272f3d06ffb15b9995c6aeb40ede0a20e81b57060969dd2d5ec2  docs/testing/daemon/helpers/security/SEC-047/run.sh
+290da57c8da6d070de4e2519119456504a5f338f0a79c17faa7cab9abb99249f  docs/testing/daemon/helpers/security/SEC-047/run_all.sh
+fc8ab1c244b1886da5f212fe06508b6fa4fdc339678d0f2ebf934e3696e01ccb  docs/testing/daemon/helpers/security/SEC-047/stream_pod.py
+6b2003f312b6bba2654841a83b4c226b7b2955b329e93a84170af63318f89018  docs/testing/daemon/helpers/security/SEC-047/stream_rpc.py

@@ -13,9 +13,9 @@
 
 | Guarantees | 🟢 PASS | 🔴 FAIL | 🕓 PENDING | ⛔ BLOCKED | 🟡 PARTIAL_PASS |
 | ---: | ---: | ---: | ---: | ---: | ---: |
-| **389** | **57** | **13** | **11** | **31** | **277** |
+| **389** | **57** | **13** | **10** | **30** | **279** |
 
-Evidence reviewed for 378 of 389 current guarantees.
+Evidence reviewed for 379 of 389 current guarantees.
 By type: 158 use-case, 186 invariant, 45 liveness.
 
 ## 2. Functional coverage
@@ -41,7 +41,7 @@ By type: 158 use-case, 186 invariant, 45 liveness.
 | Container runtime and images | 18 | 3 | 1 | 0 | 1 | 13 |
 | Pod networking | 12 | 2 | 0 | 3 | 2 | 5 |
 | Service discovery | 5 | 0 | 1 | 0 | 1 | 3 |
-| Network policy | 8 | 0 | 0 | 1 | 5 | 2 |
+| Network policy | 8 | 0 | 0 | 0 | 5 | 3 |
 | Ingress and routes | 12 | 2 | 0 | 0 | 1 | 9 |
 | Storage and volumes | 11 | 4 | 0 | 0 | 0 | 7 |
 | Jobs | 10 | 2 | 0 | 0 | 0 | 8 |
@@ -51,9 +51,9 @@ By type: 158 use-case, 186 invariant, 45 liveness.
 | Cells | 3 | 0 | 0 | 0 | 1 | 2 |
 | Backup and restore | 9 | 0 | 0 | 1 | 2 | 6 |
 | Observability | 7 | 2 | 1 | 0 | 0 | 4 |
-| Authentication and authorization | 13 | 1 | 1 | 2 | 1 | 8 |
+| Authentication and authorization | 13 | 1 | 1 | 2 | 0 | 9 |
 | Failure handling and rescheduling | 8 | 0 | 0 | 0 | 0 | 8 |
-| **Total** | **389** | **57** | **13** | **11** | **31** | **277** |
+| **Total** | **389** | **57** | **13** | **10** | **30** | **279** |
 
 ## 3. Rubric coverage
 
@@ -63,14 +63,14 @@ By type: 158 use-case, 186 invariant, 45 liveness.
 | [Coordination](rubrics/coordination.csv) | 19 | 0 | 0 | 1 | 0 | 18 |
 | [Correctness](rubrics/correctness.csv) | 127 | 16 | 0 | 0 | 13 | 98 |
 | [Edge cases](rubrics/edge_cases.csv) | 32 | 12 | 0 | 0 | 4 | 16 |
-| [Fault tolerance](rubrics/fault_tolerance.csv) | 36 | 5 | 1 | 1 | 2 | 27 |
+| [Fault tolerance](rubrics/fault_tolerance.csv) | 36 | 5 | 1 | 0 | 2 | 28 |
 | [Idempotency](rubrics/idempotency.csv) | 14 | 1 | 0 | 0 | 0 | 13 |
 | [Performance](rubrics/performance.csv) | 24 | 9 | 4 | 0 | 2 | 9 |
 | [Recovery](rubrics/recovery.csv) | 28 | 2 | 0 | 0 | 1 | 25 |
 | [Resource management](rubrics/resource_management.csv) | 23 | 4 | 2 | 0 | 1 | 16 |
 | [Scalability](rubrics/scalability.csv) | 17 | 0 | 4 | 1 | 0 | 12 |
-| [Security](rubrics/security.csv) | 48 | 3 | 2 | 8 | 7 | 28 |
-| **Total** | **389** | **57** | **13** | **11** | **31** | **277** |
+| [Security](rubrics/security.csv) | 48 | 3 | 2 | 8 | 6 | 29 |
+| **Total** | **389** | **57** | **13** | **10** | **30** | **279** |
 
 ## 4. Guarantee triage
 
@@ -326,7 +326,7 @@ Historical evidence remains linked where implementation evidence is pending. Evi
 | FT-022 | invariant | Failure handling and rescheduling | A partitioned copy is never a second owner | 🟡 PARTIAL_PASS | [Code and performance review](evidence/fault_tolerance/FT-022.md#code-and-performance-review) |
 | FT-023 | invariant | Failure handling and rescheduling | A leader wall-clock step triggers nothing | 🟡 PARTIAL_PASS | [Code and performance review](evidence/fault_tolerance/FT-023.md#code-and-performance-review) |
 | FT-024 | invariant | Service discovery | DNS answers from the cached view without voters | 🟡 PARTIAL_PASS | [Code and performance review](evidence/fault_tolerance/FT-024.md#code-and-performance-review) |
-| FT-025 | invariant | Network policy | Policy enforcement holds without voters | 🕓 PENDING | [Historical evidence](evidence/fault_tolerance/FT-025.md) |
+| FT-025 | invariant | Network policy | Policy enforcement holds without voters | 🟡 PARTIAL_PASS | [Worker authorization follow-up](evidence/fault_tolerance/FT-025.md#worker-authorization-follow-up) |
 | FT-026 | invariant | Ingress and routes | Routes keep answering without voters | 🟡 PARTIAL_PASS | [Code and performance review](evidence/fault_tolerance/FT-026.md#code-and-performance-review) |
 | FT-027 | invariant | Ingress and routes | Surviving ingress machine keeps serving routes | 🟡 PARTIAL_PASS | [Code and performance review](evidence/fault_tolerance/FT-027.md#code-and-performance-review) |
 | FT-028 | liveness | Ingress and routes | Route survives losing one backend machine | 🟡 PARTIAL_PASS | [Code and performance review](evidence/fault_tolerance/FT-028.md#code-and-performance-review) |
@@ -520,7 +520,7 @@ Historical evidence remains linked where implementation evidence is pending. Evi
 | SEC-044 | invariant | Pod networking | Cross-host workload traffic uses authenticated encryption | 🟢 PASS | [Code and performance review](evidence/security/SEC-044.md#code-and-performance-review) |
 | SEC-045 | invariant | Pod networking | Loss of an authorized tunnel fails closed | 🟢 PASS | [Code and performance review](evidence/security/SEC-045.md#code-and-performance-review) |
 | SEC-046 | invariant | Secrets | Workers can decrypt only assigned secret versions | 🟢 PASS | [Code and performance review](evidence/security/SEC-046.md#code-and-performance-review) |
-| SEC-047 | liveness | Authentication and authorization | Worker revocation has a bounded enforcement window | ⛔ BLOCKED | [Code and performance review](evidence/security/SEC-047.md#code-and-performance-review) |
+| SEC-047 | liveness | Authentication and authorization | Worker revocation has a bounded enforcement window | 🟡 PARTIAL_PASS | [Code and performance review](evidence/security/SEC-047.md#code-and-performance-review) |
 | SEC-048 | invariant | Backup and restore | Restoring state cannot reactivate retired trust | 🟡 PARTIAL_PASS | [Code and performance review](evidence/security/SEC-048.md#code-and-performance-review) |
 
 ## 5. Failed guarantees
@@ -541,7 +541,7 @@ Historical evidence remains linked where implementation evidence is pending. Evi
 
 ## 6. Open guarantees
 
-319 guarantees are open: 277 PARTIAL_PASS, 31 BLOCKED and 11 PENDING. Existing evidence files list the outstanding criteria.
+319 guarantees are open: 279 PARTIAL_PASS, 30 BLOCKED and 10 PENDING. Existing evidence files list the outstanding criteria.
 
 ## 7. Acceptance
 

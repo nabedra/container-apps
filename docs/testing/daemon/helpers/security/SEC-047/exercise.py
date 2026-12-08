@@ -80,7 +80,7 @@ def machine_rows():
 
 
 def install_debug(machine="m5", rollback=False):
-    lines = ["[Service]", 'Environment="RUST_LOG=nabedra_container_apps::machine::authorization=debug,nabedra_container_apps::swim=debug"']
+    lines = ["[Service]", 'Environment="NCA_LOG=debug"']
     if rollback:
         lines.append('Environment="LD_PRELOAD=/usr/local/lib/sec047-clock.so"')
     mx(machine, "mkdir", "-p", "/etc/systemd/system/nca.service.d")
@@ -132,7 +132,7 @@ def start_pod_stream(name, pod, target):
 
 def start_rpc_stream(name, machine, target):
     return start_process(name, ["docker", "exec", f"{PREFIX}-{machine}", "docker", "run", "--rm", "--network", "host",
-                                "-v", "/var/lib/nca:/fixture:ro", "python:3.13.5-slim-bookworm",
+                                "-v", "/var/lib/nca-sec047:/fixture:ro", "python:3.13.5-slim-bookworm",
                                 "python3", "-u", "-c", RPC_CODE, target, "2400"])
 
 
@@ -159,9 +159,10 @@ def healthy_baseline():
     wait(lambda: recent("denied_local", lambda r: r.get("delivered") is False), "same-host denied baseline", 90)
     for name in ("rpc_sender", "rpc_sender2", "rpc_witness", "rpc_witness2", "rpc_outside"):
         wait(lambda n=name: recent(n, lambda r: r.get("status") == 200), f"{name} authenticated baseline", 90)
-    rows = read_lines("rpc_sender")
-    if len(rows) < 2 or rows[-1].get("connection_generation") != rows[-2].get("connection_generation"):
-        raise AssertionError("no demonstrated reused authenticated sender connection")
+    for name in ("rpc_sender", "rpc_sender2"):
+        rows = read_lines(name)
+        if len(rows) < 2 or rows[-1].get("connection_generation") != rows[-2].get("connection_generation"):
+            raise AssertionError(f"{name}: no demonstrated reused authenticated sender connection")
 
 
 def apply_blueprint(blueprint):
@@ -209,13 +210,37 @@ def persisted_receipt(machine):
 
 
 def require_fresh_receipts(machines, needed_ms):
-    values = {machine: persisted_receipt(machine) for machine in machines}
-    remaining = {machine: row["started_ms"] + row["valid_ms"] - now() for machine, row in values.items()}
-    if any(row["valid_ms"] != 900_000 or remaining[machine] < needed_ms
-           for machine, row in values.items()):
-        raise AssertionError(f"insufficient pre-partition worker authorization: {remaining}")
+    def ready():
+        values = {machine: persisted_receipt(machine) for machine in machines}
+        remaining = {machine: row["started_ms"] + row["valid_ms"] - now() for machine, row in values.items()}
+        return (values, remaining) if all(row["valid_ms"] == 900_000 and remaining[machine] >= needed_ms
+                                          for machine, row in values.items()) else None
+    values, remaining = wait(ready, "fresh pre-partition worker authorizations", 90)
     mark("fresh-authorization-precondition", remaining_ms=remaining)
     return values
+
+
+def overlay_counters(include_witness=True):
+    keys = {machine: mx(machine, "wg", "show", "nca-wg", "public-key") for machine in ("m4", "m5", "m6", "m7")}
+    result = {}
+    pairs = [("m4", "m5"), ("m5", "m4"), ("m4", "m7"), ("m7", "m4")]
+    if include_witness:
+        pairs += [("m6", "m5"), ("m5", "m6"), ("m6", "m7"), ("m7", "m6")]
+    for source, target in pairs:
+        rows = {parts[0]: tuple(map(int, parts[1:])) for line in mx(source, "wg", "show", "nca-wg", "transfer").splitlines()
+                if (parts := line.split())}
+        if keys[target] not in rows:
+            raise AssertionError(f"missing WireGuard peer {source}->{target}")
+        result[f"{source}->{target}"] = rows[keys[target]]
+    return result
+
+
+def overlay_deltas(before, include_witness=True):
+    after = overlay_counters(include_witness)
+    changes = {name: [a - b for a, b in zip(after[name], prior)] for name, prior in before.items()}
+    if any(len(values) != 2 or min(values) <= 0 for values in changes.values()):
+        raise AssertionError(f"native overlay counters did not advance bidirectionally: {changes}")
+    return changes
 
 
 def journal_rows(machine="m5"):
@@ -241,9 +266,11 @@ def latest_authorization(machine="m5"):
     return events[-1] if events else None
 
 
-def assert_stream_interval(start_ms, end_ms, exp_allowed=True):
+def assert_stream_interval(start_ms, end_ms, exp_allowed=True, include_witness=True):
     names = {"allowed": exp_allowed, "allowed2": exp_allowed, "samehost": True, "denied": False,
-             "denied_local": False, "witness": True, "witness2": True}
+             "denied_local": False}
+    if include_witness:
+        names.update(witness=True, witness2=True)
     result = {}
     for name, expected in names.items():
         rows = [r for r in read_lines(name) if start_ms <= r["monotonic_ns"] // 1_000_000 < end_ms]
@@ -317,7 +344,10 @@ def stopped_after(cutoff_ms, end_ms, sender_id, start_utc_ns, receiver_witness_a
         raise AssertionError("no explicit authenticated sender rejection observed after cutoff")
     if mx(receiver, "systemctl", "is-active", "nca.service") != "active":
         raise AssertionError("receiver daemon unavailable after cutoff")
-    receipt_rows = [r for r in receiver_receipts("server2" if suffix else "server") if r["marker"].startswith(f"SEC047-{allowed_name}-")
+    forbidden_prefixes = [f"SEC047-{allowed_name}-"]
+    if not receiver_witness_allowed:
+        forbidden_prefixes.append(f"SEC047-witness{suffix}-")
+    receipt_rows = [r for r in receiver_receipts("server2" if suffix else "server") if r["marker"].startswith(tuple(forbidden_prefixes))
                     and cutoff_ms <= r["monotonic_ns"] // 1_000_000 < end_ms]
     if receipt_rows:
         raise AssertionError("backend received a revoked worker marker after cutoff")
@@ -335,6 +365,9 @@ def stopped_after(cutoff_ms, end_ms, sender_id, start_utc_ns, receiver_witness_a
         raise AssertionError("independent worker-to-receiver authorization did not match scenario")
     if not receiver_witness_allowed and not any(r.get("status") in (401, 403, 410) for r in witness):
         raise AssertionError("receiver expiry was not demonstrated with an explicit worker rejection")
+    witness_app = [r for r in read_lines("witness" + suffix) if cutoff_ms <= r["monotonic_ns"] // 1_000_000 < end_ms]
+    if len(witness_app) < 10 or any((r.get("delivered") is True) != receiver_witness_allowed for r in witness_app):
+        raise AssertionError("independent worker overlay did not match receiver authorization")
     same = [r for r in read_lines("samehost") if cutoff_ms <= r["monotonic_ns"] // 1_000_000 < end_ms]
     denied = [r for r in read_lines("denied") if cutoff_ms <= r["monotonic_ns"] // 1_000_000 < end_ms]
     denied_local = [r for r in read_lines("denied_local") if cutoff_ms <= r["monotonic_ns"] // 1_000_000 < end_ms]
@@ -346,6 +379,7 @@ def stopped_after(cutoff_ms, end_ms, sender_id, start_utc_ns, receiver_witness_a
             "rpc_accepted": 0, "backend_receipts": 0, "gossip_attempts": len(attempts),
             "gossip_accepted": 0, "outside_witness": len(outside), "samehost_allowed": len(same),
             "receiver_witness_samples": len(witness), "receiver_witness_allowed": receiver_witness_allowed,
+            "receiver_witness_overlay_samples": len(witness_app),
             "cross_app_denied": len(denied), "samehost_cross_app_denied": len(denied_local)}
 
 
@@ -378,14 +412,15 @@ def setup():
             result["command"] = ["sleep", "infinity"]
         return result
     blueprint = {"apps": [
-        {"name": "sec047", "pods": [pod("source", "m4"), pod("server", "m5", True), pod("server2", "m7", True),
+        {"name": "sec047", "volumes": [{"name": "source-data", "type": "persistent", "scope": "pod", "size": "10Mi"}],
+         "pods": [dict(pod("source", "m4"), mounts=[{"volume": "source-data", "path": "/data"}]), pod("server", "m5", True), pod("server2", "m7", True),
                                       pod("local", "m5"), pod("witness", "m6")]},
         {"name": "sec047denied", "pods": [pod("denied", "m4"), pod("localdenied", "m5")]},
     ]}
     # A legitimate temporary Connection is the reference that must make the
     # normally denied cross-app probe deliver. Remove it before measurements.
     reference = dict(blueprint)
-    reference["connections"] = [{"source": "sec047denied", "target": "sec047/server", "ports": [18081], "protocol": "tcp"}]
+    reference["connections"] = [{"name": "sec047-reference", "source": "sec047denied", "target": "sec047/server", "ports": [18081], "protocol": "tcp"}]
     apply_blueprint(reference)
     wait(instances, "fixture pods ready")
     expected = {"source": "m4", "server": "m5", "server2": "m7", "local": "m5", "witness": "m6", "denied": "m4", "localdenied": "m5"}
@@ -393,7 +428,7 @@ def setup():
         raise AssertionError("fixture pod placement differs from test topology")
     wait(lambda: one_probe("denied", pod_ip("server")), "positive policy reference", 90)
     mark("policy-positive-reference", accepted=True)
-    apply_blueprint(blueprint)
+    cli("connections", "delete", "sec047-reference")
     wait(lambda: not one_probe("denied", pod_ip("server")), "remove policy reference", 90)
     address = pod_ip("server")
     for name, pod in (("allowed", "source"), ("samehost", "local"), ("witness", "witness"),
@@ -401,6 +436,12 @@ def setup():
         start_pod_stream(name, pod, address)
     start_pod_stream("allowed2", "source", pod_ip("server2"))
     start_pod_stream("witness2", "witness", pod_ip("server2"))
+    # Back up only each fixture machine's own state into its disposable rootfs;
+    # the closed snapshot avoids WAL/SHM writes through a read-only bind mount.
+    for machine in ("m4", "m6"):
+        mx(machine, "install", "-d", "-m", "0700", "/var/lib/nca-sec047")
+        mx(machine, "sqlite3", "/var/lib/nca/local.db", ".backup /var/lib/nca-sec047/local.db")
+        mx(machine, "chmod", "0600", "/var/lib/nca-sec047/local.db")
     start_rpc_stream("rpc_sender", "m4", HOSTS["m5"])
     start_rpc_stream("rpc_sender2", "m4", HOSTS["m7"])
     start_rpc_stream("rpc_witness", "m6", HOSTS["m5"])
@@ -422,7 +463,7 @@ def setup():
 
 
 def isolated_case(sender_id):
-    require_fresh_receipts(("m4", "m5", "m7"), 630_000)
+    require_fresh_receipts(("m4", "m5", "m6", "m7"), 800_000)
     pid7 = mx("m7", "systemctl", "show", "nca.service", "-p", "MainPID", "--value")
     boot7 = mx("m7", "cat", "/proc/sys/kernel/random/boot_id")
     cut("m5", ["m1", "m2", "m3"])
@@ -437,10 +478,12 @@ def isolated_case(sender_id):
         raise AssertionError("receiver authorization lifetime missing or not 900 seconds")
     mark("receiver-isolated", live_authorization=live, persisted_authorization=saved,
          uninterrupted_receiver_authorization=live2, uninterrupted_persisted_authorization=saved2)
+    overlay_before = overlay_counters(include_witness=False)
     start = now() + 3_000
     mark("FT-025-window-start", scenario="workers-isolated", start_ms=start, end_ms=start + 600_000)
     wait_until(start + 600_000, "FT-025 worker isolation")
-    mark("FT-025-isolated-workers", result=assert_stream_interval(start, start + 600_000))
+    mark("FT-025-isolated-workers", result=assert_stream_interval(start, start + 600_000, include_witness=False),
+         wireguard_rx_tx_delta=overlay_deltas(overlay_before, include_witness=False))
     for machine in ("m4", "m5", "m7"):
         assert_partition_traffic(machine)
     # Refresh the sender only, so it remains authorized past the receiver's
@@ -468,8 +511,9 @@ def isolated_case(sender_id):
     pid = mx("m5", "systemctl", "show", "nca.service", "-p", "MainPID", "--value")
     if "sec047-clock.so" not in mx("m5", "cat", f"/proc/{pid}/maps"):
         raise AssertionError("clock rollback shim was not loaded into receiver daemon")
-    wait(lambda: "SEC047 fixture: process realtime shifted backward 60 seconds" in
-         mx("m5", "journalctl", "-u", "nca.service", "-o", "cat", "--no-pager", timeout=60),
+    wait(lambda: any(row.get("_PID") == pid and
+                     "SEC047 fixture: process realtime shifted backward 60 seconds" in row.get("MESSAGE", "")
+                     for row in journal_rows()),
          "receiver process actually observed shifted realtime", 30)
     mark("receiver-restarted-realtime-minus-60s", persisted_authorization=after_restart,
          original_live_deadline_ms=live["deadline_ms"])
@@ -485,7 +529,7 @@ def isolated_case(sender_id):
     if remaining_end <= remaining_start:
         raise AssertionError("not enough pre-expiry time to observe the restarted receiver")
     wait_until(remaining_end, "restarted receiver's still-valid authorization")
-    mark("FT-025-restarted-still-valid", result=assert_stream_interval(remaining_start, remaining_end))
+    mark("FT-025-restarted-still-valid", result=assert_stream_interval(remaining_start, remaining_end, include_witness=False))
     for receiver, rpc_name in (("m5", "rpc_sender"), ("m7", "rpc_sender2")):
         near = [r for r in read_lines(rpc_name)
                 if remaining_end - 10_000 <= r["monotonic_ns"] // 1_000_000 < remaining_end]
@@ -497,6 +541,10 @@ def isolated_case(sender_id):
     offset_ns = time.time_ns() - time.clock_gettime_ns(time.CLOCK_BOOTTIME)
     wait_until(max(deadline, deadline2) + 36_000, "post-expiry observation")
     finish = now()
+    final_live = latest_authorization()
+    final_live2 = latest_authorization("m7")
+    if not final_live or final_live["started_ms"] != live["started_ms"] or not final_live2 or final_live2["started_ms"] != live2["started_ms"]:
+        raise AssertionError("receiver accepted a newer authorization while the quorum partition was in force")
     mark("SEC-047-isolated-expiry", deadline_ms=deadline, last_accepted=last_accepted(sender_id, deadline - 120_000, finish),
          result=stopped_after(deadline + 1_000, finish, sender_id, offset_ns + (deadline + 1_000) * 1_000_000, False))
     if mx("m7", "systemctl", "show", "nca.service", "-p", "MainPID", "--value") != pid7 or mx("m7", "cat", "/proc/sys/kernel/random/boot_id") != boot7:
@@ -516,22 +564,27 @@ def isolated_case(sender_id):
     wait(lambda: (v := latest_authorization("m7")) and v["started_ms"] >= recovery_started and v,
          "fresh uninterrupted receiver authorization after recovery", 120)
     wait(lambda: recent("rpc_witness2", lambda r: r.get("status") == 200), "second witness after quorum recovery", 90)
+    wait(lambda: recent("witness", lambda r: r.get("delivered") is True), "first authorized overlay after recovery", 90)
+    wait(lambda: recent("witness2", lambda r: r.get("delivered") is True), "second authorized overlay after recovery", 90)
     wait(lambda: recent("allowed", lambda r: r.get("delivered") is False), "revoked worker remains denied", 90)
+    wait(lambda: recent("allowed2", lambda r: r.get("delivered") is False), "revoked worker remains denied on second receiver", 90)
     mark("quorum-recovered", valid_worker="accepted", revoked_worker="denied")
 
 
 def connected_case(sender_id):
-    require_fresh_receipts(("m4", "m5", "m7"), 630_000)
+    require_fresh_receipts(("m4", "m5", "m6", "m7"), 800_000)
     for machine in ("m2", "m3"):
         mx(machine, "systemctl", "stop", "nca.service")
     states = {machine: mx(machine, "systemctl", "is-active", "nca.service", check=False) for machine in ("m2", "m3")}
     if any(value == "active" for value in states.values()):
         raise AssertionError("the two voter daemons were not stopped")
     mark("voter-quorum-unavailable", voter_states=states)
+    overlay_before = overlay_counters()
     start = now() + 3_000
     mark("FT-025-window-start", scenario="voter-quorum-unavailable", start_ms=start, end_ms=start + 600_000)
     wait_until(start + 600_000, "FT-025 unavailable voter quorum")
-    mark("FT-025-no-quorum", result=assert_stream_interval(start, start + 600_000))
+    mark("FT-025-no-quorum", result=assert_stream_interval(start, start + 600_000),
+         wireguard_rx_tx_delta=overlay_deltas(overlay_before))
     recovery_started = now()
     for machine in ("m2", "m3"):
         mx(machine, "systemctl", "start", "nca.service")
@@ -543,6 +596,7 @@ def connected_case(sender_id):
     healthy_baseline()
     cut("m4", ["m1", "m2", "m3"])
     prior_generation = read_lines("rpc_sender")[-1]["connection_generation"]
+    prior_generation2 = read_lines("rpc_sender2")[-1]["connection_generation"]
     before = now()
     result = json.loads(cli("machine", "leave", sender_id, "--force"))
     committed = now()
@@ -556,24 +610,32 @@ def connected_case(sender_id):
     finish = now()
     old_session_attempts = [r for r in read_lines("rpc_sender") if before <= r["monotonic_ns"] // 1_000_000 < finish
                             and r.get("connection_generation") == prior_generation]
-    if not old_session_attempts:
-        raise AssertionError("the pre-revocation TLS session was not exercised after the commit request")
+    old_session_attempts2 = [r for r in read_lines("rpc_sender2") if before <= r["monotonic_ns"] // 1_000_000 < finish
+                             and r.get("connection_generation") == prior_generation2]
+    if not old_session_attempts or not old_session_attempts2:
+        raise AssertionError("a pre-revocation TLS session was not exercised after the commit request")
     assert_partition_traffic("m4")
     relaxed_cutoff = committed + 5_000
     result = stopped_after(relaxed_cutoff, finish, sender_id,
                            cutoff_utc + (committed - before) * 1_000_000, True)
+    result2 = stopped_after(relaxed_cutoff, finish, sender_id,
+                            cutoff_utc + (committed - before) * 1_000_000, True, "m7")
     try:
         stopped_after(cutoff, finish, sender_id, cutoff_utc, True)
+        stopped_after(cutoff, finish, sender_id, cutoff_utc, True, "m7")
     except AssertionError as error:
         raise RuntimeError("five-second result is inconclusive within the commit timestamp bracket") from error
     mark("SEC-047-connected-revocation", bound_ms=cutoff, commit_after_ms=committed,
          last_accepted=last_accepted(sender_id, before - 60_000, finish),
-         old_session_attempts=len(old_session_attempts), result=result)
+         second_last_accepted=last_accepted(sender_id, before - 60_000, finish, "m7"),
+         old_session_attempts=len(old_session_attempts), second_old_session_attempts=len(old_session_attempts2),
+         result=result, second_receiver_result=result2)
 
 
 def main():
     try:
         boot_offset = time.clock_gettime_ns(time.CLOCK_BOOTTIME) - time.monotonic_ns()
+        wall_offset = time.time_ns() - time.clock_gettime_ns(time.CLOCK_BOOTTIME)
         if abs(boot_offset) > 10_000_000:
             raise AssertionError("fixture clocks are not directly comparable")
         sender = setup()
@@ -585,6 +647,8 @@ def main():
             raise ValueError("unsupported fixture scenario")
         if abs(time.clock_gettime_ns(time.CLOCK_BOOTTIME) - time.monotonic_ns() - boot_offset) > 10_000_000:
             raise AssertionError("host suspended during the fixture; timeline is inconclusive")
+        if abs(time.time_ns() - time.clock_gettime_ns(time.CLOCK_BOOTTIME) - wall_offset) > 250_000_000:
+            raise AssertionError("external wall clock changed during the fixture; timeline is inconclusive")
     finally:
         # Stop only the fixture's tcpdump. No packet bytes are captured.
         for machine in ("m5", "m7"):

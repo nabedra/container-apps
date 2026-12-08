@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Send ordinary authenticated peer pings from one isolated machine identity.
 
-Run inside a Python container on that machine's host network, mounting its
-own /var/lib/nca read-only at /fixture. Output is status/timing metadata only;
-client credentials never leave the container or appear in logs.
+Run inside a Python container on that machine's host network, mounting a closed
+fixture-only SQLite backup read-only at /fixture. Output is status/timing
+metadata only; client credentials never leave the fixture or appear in logs.
 """
 import http.client
 import json
@@ -20,7 +20,7 @@ target = sys.argv[1]
 duration = float(sys.argv[2])
 fixture_dir = os.environ.get("NCA_PROBE_FIXTURE_DIR", "/fixture")
 port = int(os.environ.get("NCA_PROBE_PORT", "7400"))
-db = sqlite3.connect(f"file:{fixture_dir}/local.db?mode=ro", uri=True)
+db = sqlite3.connect(f"file:{fixture_dir}/local.db?mode=ro&immutable=1", uri=True)
 keys = dict(db.execute("SELECT key,value FROM identity WHERE key IN ('ca.pem','worker_ca.pem','cert.pem','key.pem')"))
 if set(keys) != {"ca.pem", "worker_ca.pem", "cert.pem", "key.pem"}:
     raise SystemExit("fixture identity incomplete")

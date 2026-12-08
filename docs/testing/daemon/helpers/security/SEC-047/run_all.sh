@@ -7,5 +7,8 @@ HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 [[ ! -e $SEC047_CAMPAIGN ]] || exit 2
 mkdir -p "$SEC047_CAMPAIGN"
 SEC047_CAMPAIGN=$(cd "$SEC047_CAMPAIGN" && pwd)
-SEC047_SCENARIO=isolated SEC047_ARTIFACTS="$SEC047_CAMPAIGN/isolated" bash "$HERE/run.sh"
-SEC047_SCENARIO=connected SEC047_ARTIFACTS="$SEC047_CAMPAIGN/connected" bash "$HERE/run.sh"
+result=0
+SEC047_SCENARIO=isolated SEC047_ARTIFACTS="$SEC047_CAMPAIGN/isolated" bash "$HERE/run.sh" || result=1
+# run.sh tears down its unique fixture before returning, including on failure.
+SEC047_SCENARIO=connected SEC047_ARTIFACTS="$SEC047_CAMPAIGN/connected" bash "$HERE/run.sh" || result=1
+exit "$result"
