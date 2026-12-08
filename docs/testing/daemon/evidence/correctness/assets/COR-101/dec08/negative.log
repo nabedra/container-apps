@@ -1,0 +1,506 @@
+   Compiling proc-macro2 v1.0.107
+   Compiling quote v1.0.47
+   Compiling unicode-ident v1.0.27
+   Compiling libc v0.2.191
+   Compiling autocfg v1.5.1
+   Compiling cfg-if v1.0.5
+   Compiling serde_core v1.0.229
+   Compiling shlex v2.0.1
+   Compiling find-msvc-tools v0.1.17
+   Compiling pin-project-lite v0.2.19
+   Compiling serde v1.0.229
+   Compiling bytes v1.12.1
+   Compiling futures-core v0.3.34
+   Compiling once_cell v1.21.4
+   Compiling itoa v1.0.19
+   Compiling memchr v2.8.3
+   Compiling version_check v0.9.5
+   Compiling rand_core v0.10.1
+   Compiling num-conv v0.2.2
+   Compiling thiserror v2.0.21
+   Compiling time-core v0.1.9
+   Compiling getrandom v0.4.3
+   Compiling deranged v0.5.9
+   Compiling cc v1.13.0
+   Compiling minimal-lexical v0.2.1
+   Compiling num-traits v0.2.19
+   Compiling generic-array v0.14.7
+   Compiling typenum v1.20.1
+   Compiling futures-task v0.3.34
+   Compiling slab v0.4.12
+   Compiling powerfmt v0.2.1
+   Compiling time-macros v0.2.32
+   Compiling zeroize v1.9.2
+   Compiling siphasher v1.0.4
+   Compiling untrusted v0.9.0
+   Compiling tracing-core v0.1.36
+   Compiling futures-channel v0.3.34
+   Compiling rustls-pki-types v1.16.0
+   Compiling rand_core v0.6.4
+   Compiling cpufeatures v0.3.1
+   Compiling http v1.6.0
+   Compiling iana-time-zone v0.1.65
+   Compiling httparse v1.10.1
+   Compiling smallvec v1.16.6
+   Compiling rand v0.8.8
+   Compiling nom v7.1.3
+   Compiling chacha20 v0.10.2
+   Compiling phf_shared v0.11.3
+   Compiling syn v3.0.10
+   Compiling syn v2.0.119
+   Compiling chrono v0.4.45
+   Compiling num-integer v0.1.47
+   Compiling try-lock v0.2.5
+   Compiling oid-registry v0.8.1
+   Compiling lazy_static v1.5.1
+   Compiling semver v1.0.28
+   Compiling errno v0.3.15
+   Compiling socket2 v0.6.5
+   Compiling mio v1.2.5
+   Compiling ring v0.17.14
+   Compiling time v0.3.55
+   Compiling getrandom v0.2.17
+   Compiling signal-hook-registry v1.4.9
+   Compiling tower-service v0.3.3
+   Compiling vcpkg v0.2.15
+   Compiling block-buffer v0.10.4
+   Compiling crypto-common v0.1.7
+   Compiling pkg-config v0.3.34
+   Compiling zmij v1.0.23
+   Compiling utf8parse v0.2.2
+   Compiling unicode-segmentation v1.13.3
+   Compiling digest v0.10.7
+   Compiling num-bigint v0.4.8
+   Compiling rand v0.10.4
+   Compiling anstyle-parse v1.0.1
+   Compiling libsqlite3-sys v0.40.0
+   Compiling http-body v1.1.0
+   Compiling phf_generator v0.11.3
+   Compiling want v0.3.2
+   Compiling anstyle v1.0.15
+   Compiling unicode-xid v0.2.6
+   Compiling rustls v0.23.46
+   Compiling is_terminal_polyfill v1.70.2
+   Compiling serde_json v1.0.154
+   Compiling convert_case v0.10.0
+   Compiling tower-layer v0.3.3
+   Compiling foldhash v0.2.0
+   Compiling atomic-waker v1.1.2
+   Compiling cpufeatures v0.2.17
+   Compiling colorchoice v1.0.6
+   Compiling bitflags v2.13.2
+   Compiling httpdate v1.0.3
+   Compiling anstyle-query v1.1.6
+   Compiling sync_wrapper v1.0.3
+   Compiling percent-encoding v2.3.2
+   Compiling sha2 v0.10.9
+   Compiling hashbrown v0.17.2
+   Compiling anstream v1.0.1
+   Compiling http-body-util v0.1.5
+   Compiling phf_shared v0.12.1
+   Compiling form_urlencoded v1.2.3
+   Compiling either v1.19.0
+   Compiling heck v0.5.0
+   Compiling data-encoding v2.11.1
+   Compiling clap_lex v1.1.2
+   Compiling rusticata-macros v4.1.0
+   Compiling chrono-tz v0.10.4
+   Compiling base64 v0.23.1
+   Compiling strsim v0.11.1
+   Compiling subtle v2.6.1
+   Compiling ryu v1.0.23
+   Compiling mime v0.3.18
+   Compiling itertools v0.15.0
+   Compiling phf v0.12.1
+   Compiling hashlink v0.12.2
+   Compiling serde_path_to_error v0.1.20
+   Compiling sharded-slab v0.1.7
+   Compiling thread_local v1.1.10
+   Compiling axum-core v0.5.6
+   Compiling clap_builder v4.6.7
+   Compiling pem v4.0.0
+   Compiling maplit v1.0.2
+   Compiling fallible-iterator v0.3.0
+   Compiling base2histogram v0.2.3
+   Compiling rustix v1.1.6
+   Compiling backoff-series v0.1.1
+   Compiling display-more v0.2.7
+   Compiling openssl-probe v0.2.2
+   Compiling yasna v0.6.0
+   Compiling fallible-streaming-iterator v0.1.9
+   Compiling winnow v0.7.15
+   Compiling serde_derive v1.0.229
+   Compiling tokio-macros v2.7.2
+   Compiling futures-macro v0.3.34
+   Compiling thiserror-impl v2.0.21
+   Compiling synstructure v0.13.2
+   Compiling asn1-rs-impl v0.2.0
+   Compiling displaydoc v0.2.7
+   Compiling tracing-attributes v0.1.31
+   Compiling openraft-macros v0.10.0
+   Compiling derive_more-impl v2.1.1
+   Compiling tokio v1.54.1
+   Compiling phf_macros v0.11.3
+   Compiling rustls-webpki v0.103.17
+   Compiling futures-util v0.3.34
+   Compiling clap_derive v4.6.7
+   Compiling asn1-rs-derive v0.6.0
+   Compiling phf v0.11.3
+   Compiling matchit v0.8.4
+   Compiling peel-off v0.1.1
+   Compiling tracing v0.1.44
+   Compiling rusqlite v0.43.0
+   Compiling rustls-native-certs v0.8.5
+   Compiling async-trait v0.1.92
+   Compiling tracing-subscriber v0.3.23
+   Compiling asn1-rs v0.7.2
+   Compiling uuid v1.29.2
+   Compiling linux-raw-sys v0.12.1
+   Compiling hex v0.4.3
+   Compiling fastrand v2.5.0
+   Compiling derive_more v2.1.1
+   Compiling anyerror v0.1.14
+   Compiling serde_urlencoded v0.7.1
+   Compiling ipnet v2.12.3
+   Compiling openraft-rt v0.10.0
+   Compiling der-parser v10.0.0
+   Compiling validit v0.2.6
+   Compiling quorum-set v0.6.2
+   Compiling x509-parser v0.18.1
+   Compiling clap v4.6.7
+   Compiling tempfile v3.27.0
+   Compiling cron v0.17.0
+   Compiling rcgen v0.14.11
+   Compiling hyper v1.12.0
+   Compiling tower v0.5.3
+   Compiling openraft-rt-tokio v0.10.0
+   Compiling openraft v0.10.0
+   Compiling tokio-rustls v0.26.6
+   Compiling hyper-util v0.1.21
+   Compiling axum v0.8.9
+   Compiling nabedra-container-apps v1.0.0 (/tmp/nabedra-cor101-mutant-77cc67b/daemon)
+warning: unused import: `std::sync::Arc`
+  --> tests/support/api.rs:22:5
+   |
+22 | use std::sync::Arc;
+   |     ^^^^^^^^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused import: `invariants::*`
+  --> tests/support/mod.rs:27:9
+   |
+27 | pub use invariants::*;
+   |         ^^^^^^^^^^^^^
+
+warning: unused variable: `es1`
+   --> tests/review_gap_sim.rs:305:15
+    |
+305 |     let (os1, es1) = deliver(&c, (leader + 2) % 3, late_status.clone()).await;
+    |               ^^^ help: if this is intentional, prefix it with an underscore: `_es1`
+    |
+    = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: value assigned to `held` is never read
+    --> tests/review_gap_sim.rs:1152:10
+     |
+1152 |     let (mut held, mut pending) = (0, 0);
+     |          ^^^^^^^^
+     |
+     = help: maybe it is overwritten before being read?
+     = note: `#[warn(unused_assignments)]` (part of `#[warn(unused)]`) on by default
+
+warning: value assigned to `pending` is never read
+    --> tests/review_gap_sim.rs:1152:20
+     |
+1152 |     let (mut held, mut pending) = (0, 0);
+     |                    ^^^^^^^^^^^
+     |
+     = help: maybe it is overwritten before being read?
+
+warning: `nabedra-container-apps` (test "review_gap_sim") generated 5 warnings (run `cargo fix --test "review_gap_sim" -p nabedra-container-apps` to apply 3 suggestions)
+    Finished `test` profile [optimized + debuginfo] target(s) in 4m 10s
+     Running tests/review_gap_sim.rs (/home/dev/.cache/con009-cor101-negative-target/debug/deps/review_gap_sim-1851e5d72616da79)
+
+running 1 test
+test cor101_seeds ... 2026-12-08T11:03:47.987845Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:03:48.039563Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:03:48.100540Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:03:48.176094Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:03:48.768139Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:03:48.909719Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:03:48.957275Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:03:48.961227Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:03:51.488907Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:07.323626Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:07.332237Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:07.419796Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:07.420324Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:07.480193Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:07.536341Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:07.884467Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:07.931911Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:07.983876Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:08.004355Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:08.063817Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:08.064074Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:08.336654Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:08.404368Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:08.435776Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:08.547792Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:08.739904Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:08.815429Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:08.876474Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:08.819796Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:09.036309Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:09.105419Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:09.271811Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:09.284248Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:09.336115Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:09.338684Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:10.469942Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:17.548809Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:17.768667Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:17.819923Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:18.181157Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:18.181246Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:18.253546Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:18.254330Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:18.307823Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:18.308016Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:18.600275Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:18.601422Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:18.686279Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:18.686333Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:18.848594Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:18.863546Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:18.864647Z  WARN nabedra_container_apps::leader: leader task pass failed: unavailable: not the leader task="housekeeping" term=2
+2026-12-08T11:04:19.148342Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:19.944659Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:19.991999Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:20.064555Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:20.147859Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:20.372539Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:20.495795Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:20.968298Z  WARN openraft::replication: ReplicationCore recv RPCError: Unreachable node: raft append: unavailable: raft rpc timed out, when:(stream-replication); sending error to RaftCore
+2026-12-08T11:04:21.276352Z  WARN openraft::engine::handler::replication_handler: update progress error: Unreachable node: raft append: unavailable: raft rpc timed out
+2026-12-08T11:04:21.248631Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:21.364222Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:21.421828Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:21.453252Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:21.543788Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:21.643974Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:21.801824Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:21.971928Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:22.120466Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:22.214401Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:22.441028Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:22.550739Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:22.704397Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:22.881003Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:22.912286Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:23.020125Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:23.020387Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:23.345169Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:23.593260Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:23.593511Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:23.669458Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:23.669714Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:23.803983Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:23.804205Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:24.084271Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:24.084428Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:24.089954Z  WARN openraft::replication: ReplicationCore recv RPCError: Unreachable node: raft append: unavailable: raft rpc timed out, when:(stream-replication); sending error to RaftCore
+2026-12-08T11:04:24.111854Z  WARN openraft::engine::handler::replication_handler: update progress error: Unreachable node: raft append: unavailable: raft rpc timed out
+2026-12-08T11:04:24.103554Z  WARN nabedra_container_apps::leader: leader task pass failed: unavailable: not the leader task="housekeeping" term=2
+2026-12-08T11:04:24.143528Z  WARN nabedra_container_apps::leader: leader task pass failed: unavailable: not the leader task="housekeeping" term=2
+2026-12-08T11:04:24.180646Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:24.220098Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:24.385144Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:24.501139Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:24.957770Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:25.008105Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:25.185415Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:25.208428Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:25.481351Z  WARN nabedra_container_apps::leader: leader task pass failed: unavailable: not the leader task="housekeeping" term=2
+2026-12-08T11:04:25.609603Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:25.609815Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:25.664893Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:25.665725Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:26.211803Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:26.215669Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:26.260719Z  WARN nabedra_container_apps::leader: leader task pass failed: unavailable: not the leader task="housekeeping" term=2
+2026-12-08T11:04:26.269230Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:26.539816Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:26.556104Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:27.296022Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:27.334471Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:27.385737Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:27.477486Z  WARN openraft::replication: ReplicationCore recv RPCError: Unreachable node: raft append: unavailable: raft rpc timed out, when:(stream-replication); sending error to RaftCore
+2026-12-08T11:04:27.477558Z  WARN openraft::engine::handler::replication_handler: update progress error: Unreachable node: raft append: unavailable: raft rpc timed out
+2026-12-08T11:04:27.477860Z  WARN openraft::replication: ReplicationCore recv RPCError: Unreachable node: raft append: unavailable: raft rpc timed out, when:(stream-replication); sending error to RaftCore
+2026-12-08T11:04:27.477880Z  WARN openraft::engine::handler::replication_handler: update progress error: Unreachable node: raft append: unavailable: raft rpc timed out
+2026-12-08T11:04:27.672812Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:27.673524Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:27.762763Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:28.051936Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:27.765295Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:28.160589Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:28.367872Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:28.428571Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:28.721141Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:28.793230Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:28.793404Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:28.909752Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:29.167885Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:29.183805Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:29.239497Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:29.239924Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:29.706074Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:29.763162Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:29.987935Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:30.037115Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:30.168663Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:30.389390Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:30.400444Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:30.463892Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:30.464058Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:30.539607Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:30.540074Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:30.601032Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:30.616231Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:30.678414Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:30.765112Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:30.765634Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:30.788022Z  WARN nabedra_container_apps::leader: leader task pass failed: unavailable: not the leader task="housekeeping" term=2
+2026-12-08T11:04:30.879812Z  WARN openraft::replication: ReplicationCore recv RPCError: Unreachable node: raft append: unavailable: raft rpc timed out, when:(stream-replication); sending error to RaftCore
+2026-12-08T11:04:31.355444Z  WARN openraft::engine::handler::replication_handler: update progress error: Unreachable node: raft append: unavailable: raft rpc timed out
+2026-12-08T11:04:31.056648Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:31.075985Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:31.565180Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:31.589377Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:31.651439Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:31.664231Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:31.760198Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:31.760509Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:31.903049Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:31.939908Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:31.984426Z  WARN openraft::replication: ReplicationCore recv RPCError: Unreachable node: raft append: unavailable: raft rpc timed out, when:(stream-replication); sending error to RaftCore
+2026-12-08T11:04:32.061864Z  WARN openraft::engine::handler::replication_handler: update progress error: Unreachable node: raft append: unavailable: raft rpc timed out
+2026-12-08T11:04:32.176675Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:32.244582Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:32.344300Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:32.496507Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:32.595240Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:32.688869Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:32.690176Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:32.740492Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:32.823082Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:32.993115Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:32.993144Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:33.138939Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:33.247528Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:33.518884Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:33.924799Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:34.372538Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:34.373917Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:34.484210Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:34.484592Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:34.555949Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:34.555985Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:34.616209Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:34.616357Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:35.129516Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:35.249523Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:35.338946Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:35.527639Z  WARN nabedra_container_apps::leader: leader task pass failed: unavailable: not the leader task="housekeeping" term=2
+2026-12-08T11:04:35.616346Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:35.723797Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:35.793192Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:35.797357Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:35.860238Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:35.923791Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:35.944863Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:36.028282Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:36.035795Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:36.150321Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:36.181083Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:36.517624Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:36.524043Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:36.713368Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:36.715467Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:36.782865Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:36.920628Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:36.972553Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:37.232202Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:37.252169Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:37.315952Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:37.316361Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:37.368353Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:37.419836Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:55.775824Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:56.002239Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:56.255794Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:56.723952Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:56.727809Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:57.020202Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:57.392598Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:57.624068Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:57.857137Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:57.900235Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:57.980564Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:58.332899Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:58.391809Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:58.403885Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:58.539992Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:58.599524Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:58.664188Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:58.665784Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:58.741938Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:58.868985Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:58.869176Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:59.428315Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:59.428857Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:59.552418Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:59.609933Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:59.639381Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:59.845955Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:59.846136Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:04:59.932507Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:05:00.068149Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:05:00.126539Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:05:00.199788Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:05:00.257696Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:05:00.366384Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:05:00.650140Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:05:00.659788Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T11:05:01.538112Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))
+COR-101 seed=0 violations=6 annual_run_ms=248 minute_run_ms=709 manual_at=1796727870054 boundary=1796727900000 deadline=1796727905100 cursor_before=[["0", "1796727848031"]] cursor_after=[["0", "1796727870055"]] ledger_before=[] ledger_after=[["1796727870055", "'cm-dc1d31b5e654d4b2-3e943b8bdd8d94d8'"]] boundary_row=Some(["1796727900000", "NULL"]) manual_attempt=[["1", "1796727870678"]] scheduled_attempt=[] manual_running_at=Some(1796727872347) scheduled_running_at=None manual_state="running" history_in_minute=3
+COR-101 VIOLATION seed=0: annual history [Object {"run": String("cm-97ad5023872849c1-8f203df71ca5525a"), "scheduled_at": Number(1796727848477), "skipped": Bool(false)}, Object {"manual": Bool(true), "run": String("cm-97ad5023872849c1-8f203df71ca5525a"), "scheduled_at": Number(1796727848477), "skipped": Bool(false)}]
+COR-101 VIOLATION seed=0: manual changed occurrence/cursor: [] -> [["1796727870055", "'cm-dc1d31b5e654d4b2-3e943b8bdd8d94d8'"]]; [["0", "1796727848031"]] -> [["0", "1796727870055"]]
+COR-101 VIOLATION seed=0: scheduled attempt absent by deadline: row=Some(["1796727900000", "NULL"]), attempts=[]
+COR-101 VIOLATION seed=0: scheduled run did not reach running by deadline
+COR-101 VIOLATION seed=0: history in the minute: [Object {"run": String("cm-dc1d31b5e654d4b2-3e943b8bdd8d94d8"), "scheduled_at": Number(1796727870055), "skipped": Bool(false)}, Object {"manual": Bool(true), "run": String("cm-dc1d31b5e654d4b2-3e943b8bdd8d94d8"), "scheduled_at": Number(1796727870055), "skipped": Bool(false)}, Object {"run": Null, "scheduled_at": Number(1796727900000), "skipped": Bool(true)}]
+COR-101 VIOLATION seed=0: next occurrence not started: [Object {"run": String("cm-dc1d31b5e654d4b2-3e943b8bdd8d94d8"), "scheduled_at": Number(1796727870055), "skipped": Bool(false)}, Object {"run": Null, "scheduled_at": Number(1796727900000), "skipped": Bool(true)}]
+COR-101 TOTAL seeds=1 clean_seeds=0 violations=6 wall_s=79
+
+thread 'cor101_seeds' (46914) panicked at tests/review_gap_sim.rs:2118:5:
+[
+    "seed 0: annual history [Object {\"run\": String(\"cm-97ad5023872849c1-8f203df71ca5525a\"), \"scheduled_at\": Number(1796727848477), \"skipped\": Bool(false)}, Object {\"manual\": Bool(true), \"run\": String(\"cm-97ad5023872849c1-8f203df71ca5525a\"), \"scheduled_at\": Number(1796727848477), \"skipped\": Bool(false)}]",
+    "seed 0: manual changed occurrence/cursor: [] -> [[\"1796727870055\", \"'cm-dc1d31b5e654d4b2-3e943b8bdd8d94d8'\"]]; [[\"0\", \"1796727848031\"]] -> [[\"0\", \"1796727870055\"]]",
+    "seed 0: scheduled attempt absent by deadline: row=Some([\"1796727900000\", \"NULL\"]), attempts=[]",
+    "seed 0: scheduled run did not reach running by deadline",
+    "seed 0: history in the minute: [Object {\"run\": String(\"cm-dc1d31b5e654d4b2-3e943b8bdd8d94d8\"), \"scheduled_at\": Number(1796727870055), \"skipped\": Bool(false)}, Object {\"manual\": Bool(true), \"run\": String(\"cm-dc1d31b5e654d4b2-3e943b8bdd8d94d8\"), \"scheduled_at\": Number(1796727870055), \"skipped\": Bool(false)}, Object {\"run\": Null, \"scheduled_at\": Number(1796727900000), \"skipped\": Bool(true)}]",
+    "seed 0: next occurrence not started: [Object {\"run\": String(\"cm-dc1d31b5e654d4b2-3e943b8bdd8d94d8\"), \"scheduled_at\": Number(1796727870055), \"skipped\": Bool(false)}, Object {\"run\": Null, \"scheduled_at\": Number(1796727900000), \"skipped\": Bool(true)}]",
+]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+FAILED
+
+failures:
+
+failures:
+    cor101_seeds
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 8 filtered out; finished in 79.08s
+
+error: test failed, to rerun pass `--test review_gap_sim`

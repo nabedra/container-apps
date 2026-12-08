@@ -1,0 +1,58 @@
+   Compiling nabedra-container-apps v1.0.0 (/tmp/con009-b401-regression/daemon)
+warning: unused import: `std::sync::Arc`
+  --> tests/support/api.rs:22:5
+   |
+22 | use std::sync::Arc;
+   |     ^^^^^^^^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused import: `api::*`
+  --> tests/support/mod.rs:24:9
+   |
+24 | pub use api::*;
+   |         ^^^^^^
+
+warning: unused import: `fakes::*`
+  --> tests/support/mod.rs:26:9
+   |
+26 | pub use fakes::*;
+   |         ^^^^^^^^
+
+warning: unused import: `invariants::*`
+  --> tests/support/mod.rs:27:9
+   |
+27 | pub use invariants::*;
+   |         ^^^^^^^^^^^^^
+
+warning: unused import: `rng::Rng`
+  --> tests/support/mod.rs:28:9
+   |
+28 | pub use rng::Rng;
+   |         ^^^^^^^^
+
+warning: `nabedra-container-apps` (test "sdk_cell_scope") generated 4 warnings (4 duplicates)
+warning: `nabedra-container-apps` (test "app_lifecycle_edges") generated 5 warnings (run `cargo fix --test "app_lifecycle_edges" -p nabedra-container-apps` to apply 5 suggestions)
+warning: `nabedra-container-apps` (test "review_manual_scale") generated 3 warnings (3 duplicates)
+    Finished `test` profile [optimized + debuginfo] target(s) in 4m 16s
+     Running tests/app_lifecycle_edges.rs (/home/dev/.cache/con009-supplemental-target/debug/deps/app_lifecycle_edges-133e699041ef06bb)
+
+running 1 test
+test app_edges_are_fenced_and_replay_safe ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.73s
+
+     Running tests/review_manual_scale.rs (/home/dev/.cache/con009-supplemental-target/debug/deps/review_manual_scale-fcad98a89efd8127)
+
+running 1 test
+test edge_029_bounds_cooldown_and_policy_replacement ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.41s
+
+     Running tests/sdk_cell_scope.rs (/home/dev/.cache/con009-supplemental-target/debug/deps/sdk_cell_scope-41b16cd94d31df0a)
+
+running 1 test
+test cell_scope_checks_each_permission_through_a_plain_member ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.78s
+

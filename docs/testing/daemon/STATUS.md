@@ -5,6 +5,7 @@
 | Repository | nabedra/container-apps |
 | Commit | d3b78f4 |
 | Branch | beta/launch-blockers |
+| CON-009 and COR-101 follow-up | 2026-12-08, daemon `b401dd8`, final deletion harness `a274a1d` |
 | Review | Code and performance |
 | Verdict | NOT ACCEPTED |
 
@@ -12,7 +13,7 @@
 
 | Guarantees | 🟢 PASS | 🔴 FAIL | 🕓 PENDING | ⛔ BLOCKED | 🟡 PARTIAL_PASS |
 | ---: | ---: | ---: | ---: | ---: | ---: |
-| **384** | **53** | **13** | **0** | **32** | **286** |
+| **384** | **55** | **13** | **0** | **32** | **284** |
 
 Evidence reviewed for 384 of 384 guarantees.
 By type: 158 use-case, 182 invariant, 44 liveness.
@@ -25,12 +26,12 @@ By type: 158 use-case, 182 invariant, 44 liveness.
 | Machine management | 20 | 2 | 1 | 0 | 8 | 9 |
 | Admin API | 22 | 1 | 2 | 0 | 1 | 18 |
 | Blueprint management | 19 | 5 | 0 | 0 | 1 | 13 |
-| App and pod lifecycle | 20 | 6 | 1 | 0 | 0 | 13 |
+| App and pod lifecycle | 20 | 7 | 1 | 0 | 0 | 12 |
 | Scheduling and placement | 21 | 0 | 1 | 0 | 2 | 18 |
 | Rolling updates | 9 | 2 | 0 | 0 | 0 | 7 |
 | Machine reconciliation | 20 | 0 | 0 | 0 | 1 | 19 |
 | Secrets | 8 | 1 | 0 | 0 | 0 | 7 |
-| Crons | 15 | 2 | 0 | 0 | 0 | 13 |
+| Crons | 15 | 3 | 0 | 0 | 0 | 12 |
 | Webhooks | 14 | 4 | 0 | 0 | 0 | 10 |
 | Membership and failure detection | 10 | 0 | 3 | 0 | 0 | 7 |
 | Consensus and replicated state | 27 | 0 | 1 | 0 | 1 | 25 |
@@ -52,15 +53,15 @@ By type: 158 use-case, 182 invariant, 44 liveness.
 | Observability | 7 | 2 | 1 | 0 | 0 | 4 |
 | Authentication and authorization | 12 | 2 | 1 | 0 | 0 | 9 |
 | Failure handling and rescheduling | 8 | 0 | 0 | 0 | 0 | 8 |
-| **Total** | **384** | **53** | **13** | **0** | **32** | **286** |
+| **Total** | **384** | **55** | **13** | **0** | **32** | **284** |
 
 ## 3. Rubric coverage
 
 | Rubric | Total | Pass | Fail | Pending | Blocked | Partial pass |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| [Concurrency](rubrics/concurrency.csv) | 21 | 4 | 0 | 0 | 1 | 16 |
+| [Concurrency](rubrics/concurrency.csv) | 21 | 5 | 0 | 0 | 1 | 15 |
 | [Coordination](rubrics/coordination.csv) | 19 | 0 | 0 | 0 | 0 | 19 |
-| [Correctness](rubrics/correctness.csv) | 127 | 15 | 0 | 0 | 13 | 99 |
+| [Correctness](rubrics/correctness.csv) | 127 | 16 | 0 | 0 | 13 | 98 |
 | [Edge cases](rubrics/edge_cases.csv) | 32 | 12 | 0 | 0 | 4 | 16 |
 | [Fault tolerance](rubrics/fault_tolerance.csv) | 36 | 5 | 1 | 0 | 2 | 28 |
 | [Idempotency](rubrics/idempotency.csv) | 14 | 1 | 0 | 0 | 0 | 13 |
@@ -69,7 +70,7 @@ By type: 158 use-case, 182 invariant, 44 liveness.
 | [Resource management](rubrics/resource_management.csv) | 23 | 4 | 2 | 0 | 1 | 16 |
 | [Scalability](rubrics/scalability.csv) | 17 | 0 | 4 | 0 | 0 | 13 |
 | [Security](rubrics/security.csv) | 43 | 1 | 2 | 0 | 8 | 32 |
-| **Total** | **384** | **53** | **13** | **0** | **32** | **286** |
+| **Total** | **384** | **55** | **13** | **0** | **32** | **284** |
 
 ## 4. Guarantee triage
 
@@ -90,7 +91,7 @@ Historical evidence remains linked where implementation evidence is pending. Evi
 | CON-006 | invariant | Blueprint management | One revision-advancing conditional blueprint write per expected revision | 🟢 PASS | [Code and performance review](evidence/concurrency/CON-006.md#code-and-performance-review) |
 | CON-007 | invariant | Blueprint management | An apply racing a scale never mixes writes | 🟡 PARTIAL_PASS | [Code and performance review](evidence/concurrency/CON-007.md#code-and-performance-review) |
 | CON-008 | invariant | App and pod lifecycle | Concurrent scales settle on the last commit | 🟡 PARTIAL_PASS | [Code and performance review](evidence/concurrency/CON-008.md#code-and-performance-review) |
-| CON-009 | invariant | App and pod lifecycle | Nothing of a deleted pod survives racing changes | 🟡 PARTIAL_PASS | [Code and performance review](evidence/concurrency/CON-009.md#code-and-performance-review) |
+| CON-009 | invariant | App and pod lifecycle | Nothing of a deleted pod survives racing changes | 🟢 PASS | [51-seed deletion race and stale-voter control](evidence/concurrency/CON-009.md#verification-on-december-8) |
 | CON-010 | invariant | Scheduling and placement | Stale placements never land on ineligible machines | 🟡 PARTIAL_PASS | [Code and performance review](evidence/concurrency/CON-010.md#code-and-performance-review) |
 | CON-011 | invariant | Scheduling and placement | Isolation holds under concurrent placements | 🟡 PARTIAL_PASS | [Code and performance review](evidence/concurrency/CON-011.md#code-and-performance-review) |
 | CON-012 | invariant | Scheduling and placement | Late or repeated placements never add an owner | 🟡 PARTIAL_PASS | [Code and performance review](evidence/concurrency/CON-012.md#code-and-performance-review) |
@@ -232,7 +233,7 @@ Historical evidence remains linked where implementation evidence is pending. Evi
 | COR-098 | use-case | Crons | Allow policy lets runs overlap | 🟡 PARTIAL_PASS | [Code and performance review](evidence/correctness/COR-098.md#code-and-performance-review) |
 | COR-099 | invariant | Crons | Forbid skips while a run is active | 🟡 PARTIAL_PASS | [Code and performance review](evidence/correctness/COR-099.md#code-and-performance-review) |
 | COR-100 | invariant | Crons | Replace stops the old run before starting | 🟡 PARTIAL_PASS | [Code and performance review](evidence/correctness/COR-100.md#code-and-performance-review) |
-| COR-101 | use-case | Crons | Manual run starts one run now | 🟡 PARTIAL_PASS | [Code and performance review](evidence/correctness/COR-101.md#code-and-performance-review) |
+| COR-101 | use-case | Crons | Manual run starts one run now | 🟢 PASS | [20-seed cron run and cursor control](evidence/correctness/COR-101.md#verification-on-december-8) |
 | COR-102 | invariant | Crons | Paused cron fires nothing and never backfills | 🟡 PARTIAL_PASS | [Code and performance review](evidence/correctness/COR-102.md#code-and-performance-review) |
 | COR-103 | use-case | Events | App pod and blueprint events follow causes | 🟢 PASS | [Code and performance review](evidence/correctness/COR-103.md#code-and-performance-review) |
 | COR-104 | use-case | Events | Volume route job and capacity events follow causes | 🟢 PASS | [Code and performance review](evidence/correctness/COR-104.md#code-and-performance-review) |
@@ -535,7 +536,7 @@ Historical evidence remains linked where implementation evidence is pending. Evi
 
 ## 6. Open guarantees
 
-318 guarantees are open: 286 PARTIAL_PASS, 32 BLOCKED and 0 PENDING. Each evidence file lists the outstanding criteria.
+316 guarantees are open: 284 PARTIAL_PASS, 32 BLOCKED and 0 PENDING. Each evidence file lists the outstanding criteria.
 
 ## 7. Acceptance
 

@@ -1,0 +1,42 @@
+staged=2026-12-08T11:04:59Z
+b401dd89f17ec787da7708d357e74cf54cac8d37
+rustc 1.94.1 (e408947bf 2026-03-25)
+cargo 1.94.1 (29ea6fb6a 2026-03-24)
+e018143ed57196ea912c9123d99a37798d4e7bf34e0a3f8888727049e2d7f44f  daemon/Cargo.lock
+da3e781c875fb4c2c116870b0044e93f366560f879cb9e4920f8e79f795fb9f5  daemon/tests/review_gap_sim.rs
+f8c41816cd5c3068bf42580e92de16282de87d7a1930524f4c1973ddb073cc41  /home/dev/.cache/con009-cor101-positive-target/debug/deps/review_gap_sim-1851e5d72616da79
+da3e781c875fb4c2c116870b0044e93f366560f879cb9e4920f8e79f795fb9f5  /tmp/nabedra-con009-final-b401dd8/daemon/tests/review_gap_sim.rs
+source_file_hashes:
+23815768d13a30334a55251f189f2d2d6a16308c5de1076e4bb3dfddafebc6ae  /tmp/nabedra-con009-final-b401dd8/daemon/src/api/admin.rs
+aa55143736d2b7dbeadf5a92c387d0c2fe7c3dce51c00a451d3af30ae3322eda  /tmp/nabedra-con009-final-b401dd8/daemon/src/auth/roles.rs
+0da353a7ce26f81440a535c6800bc7702a418e8cea2ddbcc10f3096839f99cf3  /tmp/nabedra-con009-final-b401dd8/daemon/src/cluster/mod.rs
+99ac910b5f0e477d3d7762b3d0d575520e694f3c7366ba3a571a723a7f6097d3  /tmp/nabedra-con009-final-b401dd8/daemon/src/machine/reconciler.rs
+f59556677e1a60eef760da65208af23588464c191ca12eacc45af8ee4e0b592e  /tmp/nabedra-con009-final-b401dd8/daemon/src/machine/status.rs
+4435e4dd10b4ef950c34f01bf78cc846dad6890326e6b6a850b89ef79ebb7c08  /tmp/nabedra-con009-final-b401dd8/daemon/src/machine/view.rs
+cf10f4c29371812c0c86b1267c0c0847022150c6411a5c24c75ea06fe2cebeae  /tmp/nabedra-con009-final-b401dd8/daemon/src/raft/mod.rs
+53d8e3070a6c92efef68b56bda676f7199523efe25c85b8b0bbf605c2bd730a9  /tmp/nabedra-con009-final-b401dd8/daemon/src/scaling/mod.rs
+93989ce850e398e45f1808e8594c1dd9efb02de6dbd300bc42814b0777906908  /tmp/nabedra-con009-final-b401dd8/daemon/src/state/alloc.rs
+082929e6d7ebfe137d3390b68ff979f822c3596938ead5192fc02da392cf421a  /tmp/nabedra-con009-final-b401dd8/daemon/src/state/apply.rs
+09fc1599acca869a92f6f17c19a74c86dfdd2e9b9f42de8fb695c327b7ca14c9  /tmp/nabedra-con009-final-b401dd8/daemon/src/state/blueprint.rs
+a1b22d70fd3b11d97477be13bc98a62f67307b5ee279c1fef93135b89d265f17  /tmp/nabedra-con009-final-b401dd8/daemon/src/state/db.rs
+220648f98a9d026d209a0525f313e0bf5c527cbfe0c9e56f5a4f9bf79b6ca824  /tmp/nabedra-con009-final-b401dd8/daemon/src/state/jobs.rs
+614906069512cdb956ad7db0f1bace88610182fe4ab844e289ec5d89d9a76b45  /tmp/nabedra-con009-final-b401dd8/daemon/src/state/read.rs
+23067970d76ea5ba5fcb59580f8ca7c826ad587450e5702b10f8b5789993b55e  /tmp/nabedra-con009-final-b401dd8/daemon/src/state/restart_receipts.rs
+2839fecf5637d0f23e371cf1515d5636552747d06fe780466c2108458872e1ed  /tmp/nabedra-con009-final-b401dd8/daemon/src/state/worker_receipts.rs
+b5829d3573cf32313083451b649eca5f63ae357785042bb1aa2fca6b72003de7  /tmp/nabedra-con009-final-b401dd8/daemon/src/types.rs
+16116a1526a616688bd8551c87e76c3bb9bcd1149dea78ce86e853977de3680b  /tmp/nabedra-con009-final-b401dd8/daemon/tests/app_lifecycle_edges.rs
+c71d7d7fe4dc764c2f930e32c11feebe0e21523498d02142e8a650dd0e8e2b1e  /tmp/nabedra-con009-final-b401dd8/daemon/tests/cell_lifecycle_edges.rs
+604209cd16fe4933f1ea2254bf60ed80ae60215c10b0c505359690193026520b  /tmp/nabedra-con009-final-b401dd8/daemon/tests/con009_stale_view.rs
+9bb926ba0f90affe249fe44445162258de680372dde0019bdb4a6110a10f9707  /tmp/nabedra-con009-final-b401dd8/daemon/tests/cron_failure_replay.rs
+030ea760f1290759957c75f813d707e7a2d3d72d85e5ce8371bfcbcf93a1e919  /tmp/nabedra-con009-final-b401dd8/daemon/tests/machine_idle_episodes.rs
+a30aafd0e575cd5035c479b6da99edffee953a959a6e76fd5944ae768b9d8ec9  /tmp/nabedra-con009-final-b401dd8/daemon/tests/review_admin_boundaries.rs
+eb55104e4dbcdb6b7527d3717a2d3c7e9cddd35a6ce97518c58f3e3f65334d92  /tmp/nabedra-con009-final-b401dd8/daemon/tests/review_cpu_admission.rs
+da3e781c875fb4c2c116870b0044e93f366560f879cb9e4920f8e79f795fb9f5  /tmp/nabedra-con009-final-b401dd8/daemon/tests/review_gap_sim.rs
+f90deb5adb5990075f042e4a48b8cdc3b40ba1c46cdf8a2e4c4458c4b309a00c  /tmp/nabedra-con009-final-b401dd8/daemon/tests/review_manual_scale.rs
+d08497dd3759dead159b8983c65d4ea55b1285aa7fdc00f55d47801c99e57e4b  /tmp/nabedra-con009-final-b401dd8/daemon/tests/support/cluster.rs
+38a578318d0a9edb39f15be678e8faae7d15e1f6998fa08120cbc6fc46c3a510  /tmp/nabedra-con009-final-b401dd8/daemon/tests/t4_workload_lifecycle.rs
+10ab8c52a6c0bd689d41d2d422ad251108ba6dbb5cad7296da58a5ddce2f72f6  /tmp/nabedra-con009-final-b401dd8/daemon/tests/t6_jobs_crons_events_webhooks.rs
+run_started=2026-12-08T11:09:31Z
+run_finished=2026-12-08T11:12:34Z
+exit_code=101
+9d905ea2868c208c49474606cf41f38c856ea355949b06b7da6ae47f4af36d77  /tmp/nabedra-con009-positive-b401dd8.log
