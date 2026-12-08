@@ -34,7 +34,7 @@ pub(crate) struct ViewCoreSource {
     pub allocations: Vec<AllocationRecord>,
     pub apps: BTreeMap<String, String>,
     pub pods: BTreeMap<(String, String), String>,
-    pub deleted_pods: BTreeMap<(String, String), LogIndex>,
+    pub retired_pods: BTreeMap<(String, String), u64>,
 }
 
 /// A named cell and the machine and placement rows from the same committed snapshot.
@@ -571,11 +571,11 @@ impl StateReader {
                 }
             }
             let mut pod_specs = BTreeMap::new();
-            let mut deleted_pods = BTreeMap::new();
+            let mut retired_pods = BTreeMap::new();
             for (app, name) in pods {
-                let deleted_at = db::workload_deleted_at(c, Kind::Pod, app, name)?;
-                if deleted_at != 0 {
-                    deleted_pods.insert((app.to_owned(), name.to_owned()), deleted_at);
+                let retired = db::retired_pod_generation(c, app, name)?;
+                if retired != 0 {
+                    retired_pods.insert((app.to_owned(), name.to_owned()), retired);
                 }
                 if let Some(raw) = query
                     .query_row(params![Kind::Pod.as_str(), app, name], |row| row.get(0))
@@ -590,7 +590,7 @@ impl StateReader {
                 allocations,
                 apps: app_specs,
                 pods: pod_specs,
-                deleted_pods,
+                retired_pods,
             })
         })
     }

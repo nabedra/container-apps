@@ -746,9 +746,9 @@ fn build_sections(
         own.insert(app_name.clone());
         let pod_key = (app_name.clone(), rec.instance.pod.clone());
         let retired = source
-            .deleted_pods
+            .retired_pods
             .get(&pod_key)
-            .is_some_and(|&deleted_at| rec.allocated_at <= deleted_at);
+            .is_some_and(|&generation| rec.generation <= generation);
         // A stop intent for a deleted pod needs only its old allocation identity. It
         // must never borrow a replacement pod's spec, volume bindings or app environment.
         let (app, spec) = if retired {

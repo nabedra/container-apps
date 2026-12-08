@@ -71,7 +71,7 @@ pub(super) fn record(ctx: &Ctx<'_>, machine: MachineId, receipt: &PodRestartRece
         || receipt.container.0.is_empty()
         || receipt.container.0.len() > 128
         || receipt.started_at_nanos <= 0
-        || db::pod_allocation_deleted(ctx.c, &allocation.instance, allocation.allocated_at)?
+        || db::pod_allocation_deleted(ctx.c, &allocation.instance, allocation.generation)?
     {
         return Ok(Outcome::Ignored);
     }

@@ -593,6 +593,7 @@ fn delete_key(ctx: &Ctx<'_>, key: &Key) -> Result<()> {
     if *kind == Kind::Pod {
         if let Some(row) = db::get_resource(ctx.c, *kind, app, name)? {
             db::raise_pod_generation_mark(ctx.c, app, name, row.generation)?;
+            db::retire_pod_generation(ctx.c, app, name, row.generation)?;
         }
     }
     db::delete_resource_row(ctx.c, *kind, app, name)?;

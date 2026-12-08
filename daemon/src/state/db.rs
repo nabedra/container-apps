@@ -257,13 +257,27 @@ pub(super) fn mark_workload_deleted(
     meta_set(c, &workload_delete_key(kind, app, name), i(index))
 }
 
+pub(super) fn retired_pod_generation(c: &Connection, app: &str, pod: &str) -> Result<u64> {
+    Ok(u(meta_get(c, &format!("pod_retired/{app}/{pod}"))?))
+}
+
+pub(super) fn retire_pod_generation(
+    c: &Connection,
+    app: &str,
+    pod: &str,
+    generation: u64,
+) -> Result<()> {
+    meta_set(c, &format!("pod_retired/{app}/{pod}"), i(generation))
+}
+
 pub(super) fn pod_allocation_deleted(
     c: &Connection,
     instance: &InstanceId,
-    allocated_at: LogIndex,
+    generation: u64,
 ) -> Result<bool> {
-    let deleted_at = workload_deleted_at(c, Kind::Pod, &instance.app, &instance.pod)?;
-    Ok(deleted_at != 0 && deleted_at >= allocated_at)
+    // A batch can delete, recreate and allocate again at the same Raft index.
+    let retired = retired_pod_generation(c, &instance.app, &instance.pod)?;
+    Ok(retired != 0 && generation <= retired)
 }
 
 /// Drops the `generation_digest` and `pinned_secret` rows of a pod that no allocation row

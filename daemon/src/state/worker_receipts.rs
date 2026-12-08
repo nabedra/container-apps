@@ -64,7 +64,7 @@ pub(super) fn record_pod_start(
     ) else {
         return Ok(Outcome::Ignored);
     };
-    if db::pod_allocation_deleted(ctx.c, &start.instance, start.allocated_at)? {
+    if db::pod_allocation_deleted(ctx.c, &start.instance, start.generation)? {
         return Ok(Outcome::Ignored);
     }
     let instance = start.instance.to_string();

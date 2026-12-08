@@ -649,7 +649,7 @@ fn instance_stateful(c: &Connection, a: &AllocationRecord) -> Result<bool> {
     if is_job_instance(instance) {
         return Ok(false);
     }
-    if db::pod_allocation_deleted(c, instance, a.allocated_at)? {
+    if db::pod_allocation_deleted(c, instance, a.generation)? {
         return Ok(true);
     }
     match db::get_typed::<Pod>(c, Kind::Pod, &instance.app, &instance.pod)? {
