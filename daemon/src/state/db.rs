@@ -233,6 +233,53 @@ pub(crate) fn raise_pod_generation_mark(
     Ok(())
 }
 
+fn workload_delete_key(kind: Kind, app: &str, name: &str) -> String {
+    format!("workload_deleted/{}/{app}/{name}", kind.as_str())
+}
+
+/// The last Raft index at which this name was retired, independent of later recreations.
+pub(super) fn workload_deleted_at(
+    c: &Connection,
+    kind: Kind,
+    app: &str,
+    name: &str,
+) -> Result<LogIndex> {
+    Ok(u(meta_get(c, &workload_delete_key(kind, app, name))?))
+}
+
+pub(super) fn mark_workload_deleted(
+    c: &Connection,
+    kind: Kind,
+    app: &str,
+    name: &str,
+    index: LogIndex,
+) -> Result<()> {
+    meta_set(c, &workload_delete_key(kind, app, name), i(index))
+}
+
+pub(super) fn retired_pod_generation(c: &Connection, app: &str, pod: &str) -> Result<u64> {
+    Ok(u(meta_get(c, &format!("pod_retired/{app}/{pod}"))?))
+}
+
+pub(super) fn retire_pod_generation(
+    c: &Connection,
+    app: &str,
+    pod: &str,
+    generation: u64,
+) -> Result<()> {
+    meta_set(c, &format!("pod_retired/{app}/{pod}"), i(generation))
+}
+
+pub(super) fn pod_allocation_deleted(
+    c: &Connection,
+    instance: &InstanceId,
+    generation: u64,
+) -> Result<bool> {
+    // A batch can delete, recreate and allocate again at the same Raft index.
+    let retired = retired_pod_generation(c, &instance.app, &instance.pod)?;
+    Ok(retired != 0 && generation <= retired)
+}
+
 /// Drops the `generation_digest` and `pinned_secret` rows of a pod that no allocation row
 /// holds any more: every generation of a deleted pod, and the generations below the current
 /// one of a live pod. A generation still held (a row still stopping) keeps its rows.

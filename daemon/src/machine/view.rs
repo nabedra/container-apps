@@ -744,12 +744,22 @@ fn build_sections(
     for rec in source.allocations {
         let app_name = rec.instance.app.clone();
         own.insert(app_name.clone());
-        let app = apps.get(&app_name).unwrap_or(&default_app);
-        // A spec that is gone (deleted app or pod) still lists the allocation, with an empty
-        // spec, so the machine keeps its container until the stop intent arrives.
-        let spec = match pods.get(&(app_name.clone(), rec.instance.pod.clone())) {
-            Some(pod) => Some((pod.clone(), None)),
-            None => job_workload(state, &rec.instance)?,
+        let pod_key = (app_name.clone(), rec.instance.pod.clone());
+        let retired = source
+            .retired_pods
+            .get(&pod_key)
+            .is_some_and(|&generation| rec.generation <= generation);
+        // A stop intent for a deleted pod needs only its old allocation identity. It
+        // must never borrow a replacement pod's spec, volume bindings or app environment.
+        let (app, spec) = if retired {
+            (&default_app, None)
+        } else {
+            let app = apps.get(&app_name).unwrap_or(&default_app);
+            let spec = match pods.get(&pod_key) {
+                Some(pod) => Some((pod.clone(), None)),
+                None => job_workload(state, &rec.instance)?,
+            };
+            (app, spec)
         };
         let (mut pod, job) = spec.unwrap_or_else(|| {
             (
@@ -1444,7 +1454,7 @@ pub async fn fence(ctx: &super::MachineContext) {
     ctx.gone.send_replace(true);
 }
 
-/// Long-poll loop against the voters listed in `local.db` (any voter, rotating on error).
+/// Long-poll loop against the voters listed in `local.db`, rotating on errors or idle polls.
 /// Persists each merged view, then publishes it. On `gone`: removes every `nca` container
 /// and stops the daemon (rule "Boot fencing").
 pub async fn sync(ctx: super::MachineContext, mut shutdown: watch::Receiver<bool>) {
@@ -1494,7 +1504,8 @@ pub async fn sync(ctx: super::MachineContext, mut shutdown: watch::Receiver<bool
         );
         // G07_NoConcurrentStatefulWriter: until the view has been confirmed once in this run,
         // every poll asks for confirmation; the voter answers it only after a read barrier.
-        let path = if ctx.view.confirmed() {
+        let confirmed = ctx.view.confirmed();
+        let path = if confirmed {
             format!("/peer/v1/view?{query}")
         } else {
             format!("/peer/v1/view?{query}&confirm=1")
@@ -1527,6 +1538,12 @@ pub async fn sync(ctx: super::MachineContext, mut shutdown: watch::Receiver<bool
                 if is_empty(&delta) && delta.to == cursor && poll.cursor == cursor {
                     if held.is_some() {
                         ctx.view.confirm();
+                    }
+                    // A reachable voter can stay at this cursor after losing contact with
+                    // its Raft quorum. Try another voter after an idle long poll without
+                    // overwriting the held view or shortening the ordinary polling interval.
+                    if confirmed && voters.len() > 1 && !ctx.cfg.view_poll_timeout.is_zero() {
+                        next = next.wrapping_add(1);
                     }
                     continue;
                 }

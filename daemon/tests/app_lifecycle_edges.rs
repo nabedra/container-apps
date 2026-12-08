@@ -173,6 +173,7 @@ fn immutable_revisions(snapshot: &Path, path: &Path, members: &[MachineId], seed
         app: "receipt".into(),
         pod: None,
         stopped: true,
+        observed_at: None,
     });
     assert!(
         !events(&fixture.store)
@@ -191,6 +192,7 @@ fn immutable_revisions(snapshot: &Path, path: &Path, members: &[MachineId], seed
         ))
         .unwrap(),
         expected_version: None,
+        observed_at: None,
     });
     let replay = fixture.last.take().unwrap();
     let repeated = fixture.store.apply_raft_entries(&[replay]).unwrap();

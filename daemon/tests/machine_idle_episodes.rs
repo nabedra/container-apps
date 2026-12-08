@@ -92,6 +92,7 @@ fn exercise(source: &Path, path: &Path, machine: MachineId, seed: u64) {
         app: "idle-app".into(),
         pod: "web".into(),
         replicas,
+        observed_at: None,
     };
     commit(&store, start + slot, 1, scale(1));
     commit(

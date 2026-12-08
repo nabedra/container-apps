@@ -200,7 +200,16 @@ fn dispatch(ctx: &Ctx<'_>, command: &Command) -> Response {
             name,
             spec,
             expected_version,
-        } => blueprint::put_resource(ctx, *kind, app.as_deref(), name, spec, *expected_version),
+            observed_at,
+        } => blueprint::put_resource(
+            ctx,
+            *kind,
+            app.as_deref(),
+            name,
+            spec,
+            *expected_version,
+            *observed_at,
+        ),
         Command::DeleteResource { kind, app, name } => {
             blueprint::delete_resource(ctx, *kind, app.as_deref(), name, None)
         }
@@ -214,12 +223,18 @@ fn dispatch(ctx: &Ctx<'_>, command: &Command) -> Response {
             revision,
             expected_revision,
         } => blueprint::rollback(ctx, *revision, *expected_revision),
-        Command::ScalePod { app, pod, replicas } => {
-            blueprint::scale(ctx, app, pod, *replicas, false)
-        }
-        Command::ScalePodBounded { app, pod, replicas } => {
-            blueprint::scale(ctx, app, pod, *replicas, true)
-        }
+        Command::ScalePod {
+            app,
+            pod,
+            replicas,
+            observed_at,
+        } => blueprint::scale(ctx, app, pod, *replicas, false, *observed_at),
+        Command::ScalePodBounded {
+            app,
+            pod,
+            replicas,
+            observed_at,
+        } => blueprint::scale(ctx, app, pod, *replicas, true, *observed_at),
         Command::RegisterMachine {
             install_id,
             token,
@@ -381,10 +396,17 @@ fn dispatch(ctx: &Ctx<'_>, command: &Command) -> Response {
             )?;
             Ok(Outcome::Done)
         }
-        Command::SetStopped { app, pod, stopped } => {
-            blueprint::set_stopped(ctx, app, pod.as_deref(), *stopped)
-        }
-        Command::Restart { app, pod } => blueprint::restart(ctx, app, pod.as_deref()),
+        Command::SetStopped {
+            app,
+            pod,
+            stopped,
+            observed_at,
+        } => blueprint::set_stopped(ctx, app, pod.as_deref(), *stopped, *observed_at),
+        Command::Restart {
+            app,
+            pod,
+            observed_at,
+        } => blueprint::restart(ctx, app, pod.as_deref(), *observed_at),
         Command::Capacity { op } => super::capacity::apply(ctx, op),
         Command::Batch { commands } => batch(ctx, commands),
     }

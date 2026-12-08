@@ -143,6 +143,7 @@ impl Voters {
                 name: app.name.clone(),
                 spec: serde_json::to_value(app).unwrap(),
                 expected_version: None,
+                observed_at: None,
             },
         )
         .unwrap();
@@ -507,6 +508,7 @@ fn rejects_future_cutoffs_and_fences_old_incarnations_without_losing_receipts() 
                 name: spec.name.clone(),
                 spec: serde_json::to_value(spec).unwrap(),
                 expected_version: None,
+                observed_at: None,
             },
         )
         .unwrap();
@@ -558,6 +560,7 @@ fn legacy_cron_floor_survives_activation_and_old_proposals_are_rejected() {
                 name: app.name.clone(),
                 spec: serde_json::to_value(app).unwrap(),
                 expected_version: None,
+                observed_at: None,
             },
         )
         .unwrap();
@@ -648,6 +651,7 @@ fn five_field_non_utc_schedule_uses_local_time_and_preserves_a_non_tick_cutoff()
                 name: cron.name.clone(),
                 spec: serde_json::to_value(cron).unwrap(),
                 expected_version: None,
+                observed_at: None,
             },
         )
         .unwrap();

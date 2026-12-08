@@ -64,6 +64,9 @@ pub(super) fn record_pod_start(
     ) else {
         return Ok(Outcome::Ignored);
     };
+    if db::pod_allocation_deleted(ctx.c, &start.instance, start.generation)? {
+        return Ok(Outcome::Ignored);
+    }
     let instance = start.instance.to_string();
     let machine = machine.to_string();
     // The certificate is checked at the receiving leader. Only the exact committed row

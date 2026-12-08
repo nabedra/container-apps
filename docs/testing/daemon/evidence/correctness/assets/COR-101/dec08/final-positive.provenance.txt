@@ -1,0 +1,8 @@
+run_started=2026-12-08T11:22:37Z
+commit=b401dd89f17ec787da7708d357e74cf54cac8d37
+command=SEEDS=20 PAR=20 CARGO_TARGET_DIR=/home/dev/.cache/con009-cor101-positive-target ~/nca/bin/tlc-slot cargo test --locked --test review_gap_sim -- --ignored --exact cor101_seeds --nocapture --test-threads 1
+f8c41816cd5c3068bf42580e92de16282de87d7a1930524f4c1973ddb073cc41  /home/dev/.cache/con009-cor101-positive-target/debug/deps/review_gap_sim-1851e5d72616da79
+da3e781c875fb4c2c116870b0044e93f366560f879cb9e4920f8e79f795fb9f5  tests/review_gap_sim.rs
+run_finished=2026-12-08T11:24:06Z
+exit_code=0
+461355d01ff87cfd6dd126daeffacefc2e1017cd573c1a6c0e7f472ea73d344b  /tmp/nabedra-cor101-final-positive-b401dd8.log

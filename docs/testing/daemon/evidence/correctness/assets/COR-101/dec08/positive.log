@@ -1,0 +1,298 @@
+   Compiling proc-macro2 v1.0.107
+   Compiling unicode-ident v1.0.27
+   Compiling quote v1.0.47
+   Compiling libc v0.2.191
+   Compiling autocfg v1.5.1
+   Compiling cfg-if v1.0.5
+   Compiling serde_core v1.0.229
+   Compiling shlex v2.0.1
+   Compiling find-msvc-tools v0.1.17
+   Compiling pin-project-lite v0.2.19
+   Compiling serde v1.0.229
+   Compiling bytes v1.12.1
+   Compiling futures-core v0.3.34
+   Compiling once_cell v1.21.4
+   Compiling itoa v1.0.19
+   Compiling version_check v0.9.5
+   Compiling memchr v2.8.3
+   Compiling rand_core v0.10.1
+   Compiling num-conv v0.2.2
+   Compiling time-core v0.1.9
+   Compiling thiserror v2.0.21
+   Compiling getrandom v0.4.3
+   Compiling minimal-lexical v0.2.1
+   Compiling cc v1.13.0
+   Compiling generic-array v0.14.7
+   Compiling slab v0.4.12
+   Compiling typenum v1.20.1
+   Compiling num-traits v0.2.19
+   Compiling time-macros v0.2.32
+   Compiling powerfmt v0.2.1
+   Compiling deranged v0.5.9
+   Compiling futures-task v0.3.34
+   Compiling siphasher v1.0.4
+   Compiling zeroize v1.9.2
+   Compiling untrusted v0.9.0
+   Compiling tracing-core v0.1.36
+   Compiling futures-channel v0.3.34
+   Compiling httparse v1.10.1
+   Compiling rustls-pki-types v1.16.0
+   Compiling rand_core v0.6.4
+   Compiling smallvec v1.16.6
+   Compiling iana-time-zone v0.1.65
+   Compiling http v1.6.0
+   Compiling cpufeatures v0.3.1
+   Compiling phf_shared v0.11.3
+   Compiling syn v3.0.10
+   Compiling syn v2.0.119
+   Compiling rand v0.8.8
+   Compiling chrono v0.4.45
+   Compiling chacha20 v0.10.2
+   Compiling nom v7.1.3
+   Compiling num-integer v0.1.47
+   Compiling try-lock v0.2.5
+   Compiling oid-registry v0.8.1
+   Compiling utf8parse v0.2.2
+   Compiling vcpkg v0.2.15
+   Compiling errno v0.3.15
+   Compiling socket2 v0.6.5
+   Compiling mio v1.2.5
+   Compiling ring v0.17.14
+   Compiling signal-hook-registry v1.4.9
+   Compiling time v0.3.55
+   Compiling getrandom v0.2.17
+   Compiling block-buffer v0.10.4
+   Compiling crypto-common v0.1.7
+   Compiling unicode-segmentation v1.13.3
+   Compiling tower-service v0.3.3
+   Compiling lazy_static v1.5.1
+   Compiling pkg-config v0.3.34
+   Compiling semver v1.0.28
+   Compiling zmij v1.0.23
+   Compiling digest v0.10.7
+   Compiling rand v0.10.4
+   Compiling convert_case v0.10.0
+   Compiling num-bigint v0.4.8
+   Compiling phf_generator v0.11.3
+   Compiling anstyle-parse v1.0.1
+   Compiling want v0.3.2
+   Compiling libsqlite3-sys v0.40.0
+   Compiling http-body v1.1.0
+   Compiling sync_wrapper v1.0.3
+   Compiling httpdate v1.0.3
+   Compiling atomic-waker v1.1.2
+   Compiling unicode-xid v0.2.6
+   Compiling tower-layer v0.3.3
+   Compiling rustls v0.23.46
+   Compiling anstyle v1.0.15
+   Compiling serde_json v1.0.154
+   Compiling bitflags v2.13.2
+   Compiling colorchoice v1.0.6
+   Compiling cpufeatures v0.2.17
+   Compiling foldhash v0.2.0
+   Compiling anstyle-query v1.1.6
+   Compiling is_terminal_polyfill v1.70.2
+   Compiling percent-encoding v2.3.2
+   Compiling sha2 v0.10.9
+   Compiling http-body-util v0.1.5
+   Compiling anstream v1.0.1
+   Compiling hashbrown v0.17.2
+   Compiling phf_shared v0.12.1
+   Compiling form_urlencoded v1.2.3
+   Compiling strsim v0.11.1
+   Compiling mime v0.3.18
+   Compiling data-encoding v2.11.1
+   Compiling chrono-tz v0.10.4
+   Compiling base64 v0.23.1
+   Compiling clap_lex v1.1.2
+   Compiling either v1.19.0
+   Compiling rusticata-macros v4.1.0
+   Compiling ryu v1.0.23
+   Compiling subtle v2.6.1
+   Compiling heck v0.5.0
+   Compiling axum-core v0.5.6
+   Compiling itertools v0.15.0
+   Compiling phf v0.12.1
+   Compiling clap_builder v4.6.7
+   Compiling hashlink v0.12.2
+   Compiling serde_path_to_error v0.1.20
+   Compiling sharded-slab v0.1.7
+   Compiling pem v4.0.0
+   Compiling thread_local v1.1.10
+   Compiling rustix v1.1.6
+   Compiling openssl-probe v0.2.2
+   Compiling maplit v1.0.2
+   Compiling base2histogram v0.2.3
+   Compiling fallible-streaming-iterator v0.1.9
+   Compiling backoff-series v0.1.1
+   Compiling peel-off v0.1.1
+   Compiling yasna v0.6.0
+   Compiling winnow v0.7.15
+   Compiling display-more v0.2.7
+   Compiling serde_derive v1.0.229
+   Compiling tokio-macros v2.7.2
+   Compiling futures-macro v0.3.34
+   Compiling thiserror-impl v2.0.21
+   Compiling synstructure v0.13.2
+   Compiling asn1-rs-impl v0.2.0
+   Compiling displaydoc v0.2.7
+   Compiling tracing-attributes v0.1.31
+   Compiling openraft-macros v0.10.0
+   Compiling rustls-webpki v0.103.17
+   Compiling tokio v1.54.1
+   Compiling futures-util v0.3.34
+   Compiling derive_more-impl v2.1.1
+   Compiling phf_macros v0.11.3
+   Compiling clap_derive v4.6.7
+   Compiling asn1-rs-derive v0.6.0
+   Compiling fallible-iterator v0.3.0
+   Compiling matchit v0.8.4
+   Compiling phf v0.11.3
+   Compiling rustls-native-certs v0.8.5
+   Compiling tracing v0.1.44
+   Compiling async-trait v0.1.92
+   Compiling asn1-rs v0.7.2
+   Compiling rusqlite v0.43.0
+   Compiling tracing-subscriber v0.3.23
+   Compiling uuid v1.29.2
+   Compiling linux-raw-sys v0.12.1
+   Compiling hex v0.4.3
+   Compiling fastrand v2.5.0
+   Compiling derive_more v2.1.1
+   Compiling anyerror v0.1.14
+   Compiling serde_urlencoded v0.7.1
+   Compiling ipnet v2.12.3
+   Compiling openraft-rt v0.10.0
+   Compiling validit v0.2.6
+   Compiling der-parser v10.0.0
+   Compiling quorum-set v0.6.2
+   Compiling clap v4.6.7
+   Compiling tempfile v3.27.0
+   Compiling cron v0.17.0
+   Compiling x509-parser v0.18.1
+   Compiling rcgen v0.14.11
+   Compiling hyper v1.12.0
+   Compiling openraft-rt-tokio v0.10.0
+   Compiling tower v0.5.3
+   Compiling openraft v0.10.0
+   Compiling tokio-rustls v0.26.6
+   Compiling hyper-util v0.1.21
+   Compiling axum v0.8.9
+   Compiling nabedra-container-apps v1.0.0 (/tmp/nabedra-cor101-positive-77cc67b/daemon)
+warning: unused import: `std::sync::Arc`
+  --> tests/support/api.rs:22:5
+   |
+22 | use std::sync::Arc;
+   |     ^^^^^^^^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused import: `invariants::*`
+  --> tests/support/mod.rs:27:9
+   |
+27 | pub use invariants::*;
+   |         ^^^^^^^^^^^^^
+
+warning: unused variable: `es1`
+   --> tests/review_gap_sim.rs:305:15
+    |
+305 |     let (os1, es1) = deliver(&c, (leader + 2) % 3, late_status.clone()).await;
+    |               ^^^ help: if this is intentional, prefix it with an underscore: `_es1`
+    |
+    = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: value assigned to `held` is never read
+    --> tests/review_gap_sim.rs:1152:10
+     |
+1152 |     let (mut held, mut pending) = (0, 0);
+     |          ^^^^^^^^
+     |
+     = help: maybe it is overwritten before being read?
+     = note: `#[warn(unused_assignments)]` (part of `#[warn(unused)]`) on by default
+
+warning: value assigned to `pending` is never read
+    --> tests/review_gap_sim.rs:1152:20
+     |
+1152 |     let (mut held, mut pending) = (0, 0);
+     |                    ^^^^^^^^^^^
+     |
+     = help: maybe it is overwritten before being read?
+
+warning: `nabedra-container-apps` (test "review_gap_sim") generated 5 warnings (run `cargo fix --test "review_gap_sim" -p nabedra-container-apps` to apply 3 suggestions)
+    Finished `test` profile [optimized + debuginfo] target(s) in 3m 07s
+     Running tests/review_gap_sim.rs (/home/dev/.cache/con009-cor101-positive-target/debug/deps/review_gap_sim-1851e5d72616da79)
+
+running 1 test
+test cor101_seeds ... 2026-12-08T10:56:17.334740Z  WARN openraft::core::raft_core: A message will be ignored because Leader vote changed: msg sent by vote: <T0-N1:Q>; current my vote: <T1-N1:Q>; when (LocalIO Notification)
+2026-12-08T10:57:30.313244Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T10:57:30.314667Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T10:57:30.318945Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T10:57:30.318971Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-08T10:58:05.198164Z ERROR openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send HeartbeatProgress: target=2, leader_vote: StreamId(2), sending_time: 11:58:05.171396(heartbeat_round=1926) to RaftCore; when:(send HeartbeatProgress)
+2026-12-08T10:58:05.198894Z ERROR openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send HeartbeatProgress: target=3, leader_vote: StreamId(3), sending_time: 11:58:05.180706(heartbeat_round=1931) to RaftCore; when:(send HeartbeatProgress)
+2026-12-08T10:58:05.201020Z ERROR openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send HeartbeatProgress: target=2, leader_vote: StreamId(2), sending_time: 11:58:05.180706(heartbeat_round=1931) to RaftCore; when:(send HeartbeatProgress)
+2026-12-08T10:58:05.990981Z  WARN openraft::core::raft_core: while requesting vote, error: Unreachable node: raft vote: unavailable: connecting to 127.237.2.1:44297: tls handshake eof, target: 1
+2026-12-08T10:58:06.030776Z  WARN openraft::core::raft_core: while requesting vote, error: Unreachable node: raft vote: unavailable: connecting to 127.247.2.1:33407: tls handshake eof, target: 1
+2026-12-08T10:58:06.036993Z  WARN nabedra_container_apps::leader: leader task pass failed: unavailable: not the leader task="housekeeping" term=3
+2026-12-08T10:58:06.037248Z  WARN openraft::replication: ReplicationCore recv RPCError: Unreachable node: raft append: unavailable: connecting to 127.237.2.1:44297: tls handshake eof, when:(stream-replication); sending error to RaftCore
+2026-12-08T10:58:06.037318Z  WARN openraft::engine::handler::replication_handler: update progress error: Unreachable node: raft append: unavailable: connecting to 127.237.2.1:44297: tls handshake eof
+2026-12-08T10:58:06.040653Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=2, target=1) failed to send a heartbeat: Ok(Err(Unreachable(Unreachable { source: BoxedErrorSource { inner: raft append: unavailable: connecting to 127.237.2.1:44297: tls handshake eof } })))
+COR-101 seed=0 violations=0 annual_run_ms=2 minute_run_ms=2 manual_at=1796727450029 boundary=1796727480000 deadline=1796727485100 cursor_before=[["0", "1796727428025"]] cursor_after=[["0", "1796727428025"]] ledger_before=[] ledger_after=[] boundary_row=Some(["1796727480000", "'cron-cdf2f6063403a04bd9be0a625f990db6'"]) manual_attempt=[["1", "1796727450033"]] scheduled_attempt=[["1", "1796727480060"]] manual_running_at=Some(1796727450087) scheduled_running_at=Some(1796727480135) manual_state="running" history_in_minute=2
+2026-12-08T10:58:06.085162Z  WARN nabedra_container_apps::leader: leader task pass failed: unavailable: not the leader task="housekeeping" term=3
+2026-12-08T10:58:06.085198Z  WARN openraft::replication: ReplicationCore recv RPCError: Unreachable node: raft append: unavailable: connecting to 127.247.2.1:33407: Connection reset by peer (os error 104), when:(stream-replication); sending error to RaftCore
+2026-12-08T10:58:06.085227Z  WARN openraft::engine::handler::replication_handler: update progress error: Unreachable node: raft append: unavailable: connecting to 127.247.2.1:33407: Connection reset by peer (os error 104)
+2026-12-08T10:58:06.090563Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=3, target=2) failed to send a heartbeat: Ok(Err(Unreachable(Unreachable { source: BoxedErrorSource { inner: raft append: unavailable: connecting to 127.247.2.2:33407: Connection reset by peer (os error 104) } })))
+2026-12-08T10:58:06.090562Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=3, target=1) failed to send a heartbeat: Ok(Err(Unreachable(Unreachable { source: BoxedErrorSource { inner: raft append: unavailable: connecting to 127.247.2.1:33407: tls handshake eof } })))
+2026-12-08T10:58:06.098613Z  WARN openraft::replication: ReplicationCore recv RPCError: Unreachable node: raft append: unavailable: connecting to 127.247.2.2:33407: Connection reset by peer (os error 104), when:(stream-replication); sending error to RaftCore
+2026-12-08T10:58:06.098678Z  WARN openraft::engine::handler::replication_handler: update progress error: Unreachable node: raft append: unavailable: connecting to 127.247.2.2:33407: Connection reset by peer (os error 104)
+2026-12-08T10:58:06.100981Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=2, target=1) failed to send a heartbeat: Ok(Err(Unreachable(Unreachable { source: BoxedErrorSource { inner: raft append: unavailable: connecting to 127.237.2.1:44297: Connection reset by peer (os error 104) } })))
+2026-12-08T10:58:06.101664Z  WARN openraft::core::raft_core: while requesting vote, error: Unreachable node: raft vote: unavailable: connecting to 127.238.2.1:40989: Connection reset by peer (os error 104), target: 1
+2026-12-08T10:58:06.117012Z  WARN openraft::core::raft_core: while requesting vote, error: Unreachable node: raft vote: unavailable: connecting to 127.245.2.1:40477: Connection reset by peer (os error 104), target: 1
+2026-12-08T10:58:06.136284Z  WARN openraft::core::raft_core: while requesting vote, error: Unreachable node: raft vote: unavailable: connecting to 127.234.2.1:43295: Connection reset by peer (os error 104), target: 1
+2026-12-08T10:58:06.141836Z  WARN openraft::core::raft_core: while requesting vote, error: Unreachable node: raft vote: unavailable: /peer/v1/raft to 127.234.2.3:43295: connection error, target: 3
+2026-12-08T10:58:06.144134Z  WARN openraft::core::raft_core: while requesting vote, error: Unreachable node: raft vote: unavailable: connecting to 127.243.2.1:34319: Connection reset by peer (os error 104), target: 1
+2026-12-08T10:58:06.144167Z  WARN openraft::core::raft_core: while requesting vote, error: Unreachable node: raft vote: unavailable: connecting to 127.243.2.2:34319: Connection reset by peer (os error 104), target: 2
+2026-12-08T10:58:06.157975Z  WARN openraft::replication: ReplicationCore recv RPCError: Unreachable node: raft append: unavailable: connecting to 127.238.2.1:40989: tls handshake eof, when:(stream-replication); sending error to RaftCore
+2026-12-08T10:58:06.158040Z  WARN openraft::engine::handler::replication_handler: update progress error: Unreachable node: raft append: unavailable: connecting to 127.238.2.1:40989: tls handshake eof
+2026-12-08T10:58:06.158626Z  WARN nabedra_container_apps::leader: leader task pass failed: unavailable: not the leader task="housekeeping" term=3
+2026-12-08T10:58:06.162399Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=3, target=1) failed to send a heartbeat: Ok(Err(Unreachable(Unreachable { source: BoxedErrorSource { inner: raft append: unavailable: connecting to 127.238.2.1:40989: Connection reset by peer (os error 104) } })))
+COR-101 seed=1 violations=0 annual_run_ms=3 minute_run_ms=2 manual_at=1796727450039 boundary=1796727480000 deadline=1796727485100 cursor_before=[["0", "1796727428064"]] cursor_after=[["0", "1796727428064"]] ledger_before=[] ledger_after=[] boundary_row=Some(["1796727480000", "'cron-cdf2f6063403a04bd9be0a625f990db6'"]) manual_attempt=[["1", "1796727450045"]] scheduled_attempt=[["1", "1796727480159"]] manual_running_at=Some(1796727450108) scheduled_running_at=Some(1796727480199) manual_state="running" history_in_minute=2
+COR-101 seed=2 violations=0 annual_run_ms=3 minute_run_ms=2 manual_at=1796727450057 boundary=1796727480000 deadline=1796727485100 cursor_before=[["0", "1796727428063"]] cursor_after=[["0", "1796727428063"]] ledger_before=[] ledger_after=[] boundary_row=Some(["1796727480000", "'cron-cdf2f6063403a04bd9be0a625f990db6'"]) manual_attempt=[["1", "1796727450104"]] scheduled_attempt=[["1", "1796727480118"]] manual_running_at=Some(1796727450170) scheduled_running_at=Some(1796727480180) manual_state="running" history_in_minute=2
+COR-101 seed=3 violations=0 annual_run_ms=2 minute_run_ms=2 manual_at=1796727450063 boundary=1796727480000 deadline=1796727485100 cursor_before=[["0", "1796727428055"]] cursor_after=[["0", "1796727428055"]] ledger_before=[] ledger_after=[] boundary_row=Some(["1796727480000", "'cron-cdf2f6063403a04bd9be0a625f990db6'"]) manual_attempt=[["1", "1796727450096"]] scheduled_attempt=[["1", "1796727480080"]] manual_running_at=Some(1796727450172) scheduled_running_at=Some(1796727480162) manual_state="running" history_in_minute=2
+COR-101 seed=4 violations=0 annual_run_ms=2 minute_run_ms=2 manual_at=1796727450074 boundary=1796727480000 deadline=1796727485100 cursor_before=[["0", "1796727428081"]] cursor_after=[["0", "1796727428081"]] ledger_before=[] ledger_after=[] boundary_row=Some(["1796727480000", "'cron-cdf2f6063403a04bd9be0a625f990db6'"]) manual_attempt=[["1", "1796727450107"]] scheduled_attempt=[["1", "1796727480159"]] manual_running_at=Some(1796727450188) scheduled_running_at=Some(1796727480234) manual_state="running" history_in_minute=2
+COR-101 seed=5 violations=0 annual_run_ms=2 minute_run_ms=3 manual_at=1796727450084 boundary=1796727480000 deadline=1796727485100 cursor_before=[["0", "1796727428071"]] cursor_after=[["0", "1796727428071"]] ledger_before=[] ledger_after=[] boundary_row=Some(["1796727480000", "'cron-cdf2f6063403a04bd9be0a625f990db6'"]) manual_attempt=[["1", "1796727450101"]] scheduled_attempt=[["1", "1796727480042"]] manual_running_at=Some(1796727450158) scheduled_running_at=Some(1796727480113) manual_state="running" history_in_minute=2
+COR-101 seed=6 violations=0 annual_run_ms=2 minute_run_ms=2 manual_at=1796727450094 boundary=1796727480000 deadline=1796727485100 cursor_before=[["0", "1796727428129"]] cursor_after=[["0", "1796727428129"]] ledger_before=[] ledger_after=[] boundary_row=Some(["1796727480000", "'cron-cdf2f6063403a04bd9be0a625f990db6'"]) manual_attempt=[["1", "1796727450100"]] scheduled_attempt=[["1", "1796727480066"]] manual_running_at=Some(1796727450163) scheduled_running_at=Some(1796727480122) manual_state="running" history_in_minute=2
+COR-101 seed=7 violations=0 annual_run_ms=1 minute_run_ms=2 manual_at=1796727450115 boundary=1796727480000 deadline=1796727485100 cursor_before=[["0", "1796727428116"]] cursor_after=[["0", "1796727428116"]] ledger_before=[] ledger_after=[] boundary_row=Some(["1796727480000", "'cron-cdf2f6063403a04bd9be0a625f990db6'"]) manual_attempt=[["1", "1796727450118"]] scheduled_attempt=[["1", "1796727480178"]] manual_running_at=Some(1796727450176) scheduled_running_at=Some(1796727480250) manual_state="running" history_in_minute=2
+COR-101 seed=8 violations=0 annual_run_ms=2 minute_run_ms=2 manual_at=1796727450119 boundary=1796727480000 deadline=1796727485100 cursor_before=[["0", "1796727428129"]] cursor_after=[["0", "1796727428129"]] ledger_before=[] ledger_after=[] boundary_row=Some(["1796727480000", "'cron-cdf2f6063403a04bd9be0a625f990db6'"]) manual_attempt=[["1", "1796727450122"]] scheduled_attempt=[["1", "1796727480154"]] manual_running_at=Some(1796727450182) scheduled_running_at=Some(1796727480233) manual_state="running" history_in_minute=2
+COR-101 seed=9 violations=0 annual_run_ms=1 minute_run_ms=3 manual_at=1796727450131 boundary=1796727480000 deadline=1796727485100 cursor_before=[["0", "1796727428169"]] cursor_after=[["0", "1796727428169"]] ledger_before=[] ledger_after=[] boundary_row=Some(["1796727480000", "'cron-cdf2f6063403a04bd9be0a625f990db6'"]) manual_attempt=[["1", "1796727450136"]] scheduled_attempt=[["1", "1796727480060"]] manual_running_at=Some(1796727450190) scheduled_running_at=Some(1796727480127) manual_state="running" history_in_minute=2
+COR-101 seed=10 violations=0 annual_run_ms=1 minute_run_ms=5 manual_at=1796727450146 boundary=1796727480000 deadline=1796727485100 cursor_before=[["0", "1796727428159"]] cursor_after=[["0", "1796727428159"]] ledger_before=[] ledger_after=[] boundary_row=Some(["1796727480000", "'cron-cdf2f6063403a04bd9be0a625f990db6'"]) manual_attempt=[["1", "1796727450156"]] scheduled_attempt=[["1", "1796727480071"]] manual_running_at=Some(1796727450274) scheduled_running_at=Some(1796727480127) manual_state="running" history_in_minute=2
+COR-101 seed=11 violations=0 annual_run_ms=2 minute_run_ms=3 manual_at=1796727450174 boundary=1796727480000 deadline=1796727485100 cursor_before=[["0", "1796727428150"]] cursor_after=[["0", "1796727428150"]] ledger_before=[] ledger_after=[] boundary_row=Some(["1796727480000", "'cron-cdf2f6063403a04bd9be0a625f990db6'"]) manual_attempt=[["1", "1796727450212"]] scheduled_attempt=[["1", "1796727480065"]] manual_running_at=Some(1796727450330) scheduled_running_at=Some(1796727480180) manual_state="running" history_in_minute=2
+2026-12-08T10:58:06.253069Z  WARN openraft::core::raft_core: while requesting vote, error: Unreachable node: raft vote: unavailable: connecting to 127.248.2.1:33177: Connection reset by peer (os error 104), target: 1
+2026-12-08T10:58:06.253228Z  WARN openraft::core::raft_core: while requesting vote, error: Unreachable node: raft vote: unavailable: connecting to 127.248.2.2:33177: Connection reset by peer (os error 104), target: 2
+2026-12-08T10:58:06.276406Z  WARN openraft::core::raft_core: while requesting vote, error: Unreachable node: raft vote: unavailable: connecting to 127.242.2.1:37121: tls handshake eof, target: 1
+2026-12-08T10:58:06.276643Z  WARN openraft::core::raft_core: while requesting vote, error: Unreachable node: raft vote: unavailable: connecting to 127.242.2.2:37121: tls handshake eof, target: 2
+2026-12-08T10:58:06.301121Z  WARN openraft::core::raft_core: while requesting vote, error: Unreachable node: raft vote: unavailable: connecting to 127.249.2.2:40237: tls handshake eof, target: 2
+2026-12-08T10:58:06.301176Z  WARN openraft::core::raft_core: while requesting vote, error: Unreachable node: raft vote: unavailable: connecting to 127.249.2.1:40237: tls handshake eof, target: 1
+2026-12-08T10:58:06.323994Z  WARN openraft::core::raft_core: while requesting vote, error: Unreachable node: raft vote: unavailable: connecting to 127.246.2.1:38509: Connection reset by peer (os error 104), target: 1
+2026-12-08T10:58:06.324110Z  WARN openraft::core::raft_core: while requesting vote, error: Unreachable node: raft vote: unavailable: connecting to 127.246.2.2:38509: Connection reset by peer (os error 104), target: 2
+2026-12-08T10:58:06.586186Z  WARN openraft::core::raft_core: while requesting vote, error: Unreachable node: raft vote: unavailable: connecting to 127.242.2.2:37121: Connection reset by peer (os error 104), target: 2
+2026-12-08T10:58:06.586257Z  WARN openraft::core::raft_core: while requesting vote, error: Unreachable node: raft vote: unavailable: connecting to 127.242.2.1:37121: tls handshake eof, target: 1
+2026-12-08T10:58:06.634147Z  WARN openraft::core::raft_core: while requesting vote, error: Unreachable node: raft vote: unavailable: connecting to 127.243.2.2:34319: Connection reset by peer (os error 104), target: 2
+2026-12-08T10:58:06.634184Z  WARN openraft::core::raft_core: while requesting vote, error: Unreachable node: raft vote: unavailable: connecting to 127.243.2.1:34319: Connection reset by peer (os error 104), target: 1
+2026-12-08T10:58:06.682985Z  WARN openraft::core::raft_core: while requesting vote, error: Unreachable node: raft vote: unavailable: connecting to 127.248.2.1:33177: tls handshake eof, target: 1
+2026-12-08T10:58:06.682997Z  WARN openraft::core::raft_core: while requesting vote, error: Unreachable node: raft vote: unavailable: connecting to 127.248.2.2:33177: tls handshake eof, target: 2
+2026-12-08T10:58:06.741222Z  WARN openraft::core::raft_core: while requesting vote, error: Unreachable node: raft vote: unavailable: connecting to 127.249.2.2:40237: tls handshake eof, target: 2
+2026-12-08T10:58:06.741222Z  WARN openraft::core::raft_core: while requesting vote, error: Unreachable node: raft vote: unavailable: connecting to 127.249.2.1:40237: tls handshake eof, target: 1
+COR-101 seed=12 violations=0 annual_run_ms=3 minute_run_ms=9 manual_at=1796727450189 boundary=1796727480000 deadline=1796727485100 cursor_before=[["0", "1796727428181"]] cursor_after=[["0", "1796727428181"]] ledger_before=[] ledger_after=[] boundary_row=Some(["1796727480000", "'cron-cdf2f6063403a04bd9be0a625f990db6'"]) manual_attempt=[["1", "1796727450208"]] scheduled_attempt=[["1", "1796727480179"]] manual_running_at=Some(1796727450334) scheduled_running_at=Some(1796727480233) manual_state="running" history_in_minute=2
+COR-101 seed=13 violations=0 annual_run_ms=1 minute_run_ms=3 manual_at=1796727450194 boundary=1796727480000 deadline=1796727485100 cursor_before=[["0", "1796727428221"]] cursor_after=[["0", "1796727428221"]] ledger_before=[] ledger_after=[] boundary_row=Some(["1796727480000", "'cron-cdf2f6063403a04bd9be0a625f990db6'"]) manual_attempt=[["1", "1796727450206"]] scheduled_attempt=[["1", "1796727480079"]] manual_running_at=Some(1796727450288) scheduled_running_at=Some(1796727480175) manual_state="running" history_in_minute=2
+COR-101 seed=14 violations=0 annual_run_ms=2 minute_run_ms=2 manual_at=1796727450226 boundary=1796727480000 deadline=1796727485100 cursor_before=[["0", "1796727428197"]] cursor_after=[["0", "1796727428197"]] ledger_before=[] ledger_after=[] boundary_row=Some(["1796727480000", "'cron-cdf2f6063403a04bd9be0a625f990db6'"]) manual_attempt=[["1", "1796727450238"]] scheduled_attempt=[["1", "1796727480159"]] manual_running_at=Some(1796727450328) scheduled_running_at=Some(1796727480235) manual_state="running" history_in_minute=2
+COR-101 seed=15 violations=0 annual_run_ms=2 minute_run_ms=5 manual_at=1796727450216 boundary=1796727480000 deadline=1796727485100 cursor_before=[["0", "1796727428210"]] cursor_after=[["0", "1796727428210"]] ledger_before=[] ledger_after=[] boundary_row=Some(["1796727480000", "'cron-cdf2f6063403a04bd9be0a625f990db6'"]) manual_attempt=[["1", "1796727450227"]] scheduled_attempt=[["1", "1796727480045"]] manual_running_at=Some(1796727450328) scheduled_running_at=Some(1796727480117) manual_state="running" history_in_minute=2
+COR-101 seed=16 violations=0 annual_run_ms=2 minute_run_ms=8 manual_at=1796727450205 boundary=1796727480000 deadline=1796727485100 cursor_before=[["0", "1796727428048"]] cursor_after=[["0", "1796727428048"]] ledger_before=[] ledger_after=[] boundary_row=Some(["1796727480000", "'cron-cdf2f6063403a04bd9be0a625f990db6'"]) manual_attempt=[["1", "1796727450222"]] scheduled_attempt=[["1", "1796727480159"]] manual_running_at=Some(1796727450303) scheduled_running_at=Some(1796727480235) manual_state="running" history_in_minute=2
+COR-101 seed=17 violations=0 annual_run_ms=2 minute_run_ms=8 manual_at=1796727450237 boundary=1796727480000 deadline=1796727485100 cursor_before=[["0", "1796727428073"]] cursor_after=[["0", "1796727428073"]] ledger_before=[] ledger_after=[] boundary_row=Some(["1796727480000", "'cron-cdf2f6063403a04bd9be0a625f990db6'"]) manual_attempt=[["1", "1796727450260"]] scheduled_attempt=[["1", "1796727480121"]] manual_running_at=Some(1796727450333) scheduled_running_at=Some(1796727480191) manual_state="running" history_in_minute=2
+COR-101 seed=18 violations=0 annual_run_ms=2 minute_run_ms=15 manual_at=1796727450259 boundary=1796727480000 deadline=1796727485100 cursor_before=[["0", "1796727428037"]] cursor_after=[["0", "1796727428037"]] ledger_before=[] ledger_after=[] boundary_row=Some(["1796727480000", "'cron-cdf2f6063403a04bd9be0a625f990db6'"]) manual_attempt=[["1", "1796727450315"]] scheduled_attempt=[["1", "1796727480106"]] manual_running_at=Some(1796727450386) scheduled_running_at=Some(1796727480175) manual_state="running" history_in_minute=2
+COR-101 seed=19 violations=0 annual_run_ms=2 minute_run_ms=2 manual_at=1796727450037 boundary=1796727480000 deadline=1796727485100 cursor_before=[["0", "1796727428073"]] cursor_after=[["0", "1796727428073"]] ledger_before=[] ledger_after=[] boundary_row=Some(["1796727480000", "'cron-cdf2f6063403a04bd9be0a625f990db6'"]) manual_attempt=[["1", "1796727450042"]] scheduled_attempt=[["1", "1796727480073"]] manual_running_at=Some(1796727450107) scheduled_running_at=Some(1796727480122) manual_state="running" history_in_minute=2
+COR-101 TOTAL seeds=20 clean_seeds=20 violations=0 wall_s=110
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 8 filtered out; finished in 109.76s
+

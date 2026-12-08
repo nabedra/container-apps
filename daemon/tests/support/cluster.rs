@@ -121,6 +121,7 @@ impl TestNode {
 #[derive(Default)]
 pub struct NetControl {
     isolated: Mutex<BTreeSet<usize>>,
+    blocked_pairs: Mutex<BTreeSet<(usize, usize)>>,
     inbound_tcp_blocked: Mutex<BTreeSet<usize>>,
     epoch: Mutex<Option<watch::Sender<u64>>>,
     /// listen IP -> node index.
@@ -138,7 +139,14 @@ impl NetControl {
             return true;
         }
         match self.by_ip.lock().unwrap().get(&from_ip) {
-            Some(from) => iso.contains(from),
+            Some(from) => {
+                iso.contains(from)
+                    || self
+                        .blocked_pairs
+                        .lock()
+                        .unwrap()
+                        .contains(&((*from).min(to), (*from).max(to)))
+            }
             None => false,
         }
     }
@@ -170,6 +178,15 @@ pub struct Cluster {
     proxy_tasks: Vec<tokio::task::JoinHandle<()>>,
 }
 
+impl Drop for Cluster {
+    fn drop(&mut self) {
+        // A panicking trial must not leave the forwarding sockets behind.
+        for task in &self.proxy_tasks {
+            task.abort();
+        }
+    }
+}
+
 fn listen_ip(test_id: u8, idx: usize) -> Ipv4Addr {
     Ipv4Addr::new(
         127,
@@ -187,6 +204,24 @@ fn proxy_ip(test_id: u8, idx: usize) -> Ipv4Addr {
     )
 }
 
+/// Verify all three-voter addresses on both transports, holding each socket until
+/// the complete candidate has been checked. The sockets are released on return.
+async fn candidate_port(test_id: u8) -> std::io::Result<u16> {
+    let probe = TcpListener::bind((listen_ip(test_id, 0), 0)).await?;
+    let port = probe.local_addr()?.port();
+    let mut tcp = vec![probe];
+    let mut udp = Vec::new();
+    for idx in 0..3 {
+        for ip in [listen_ip(test_id, idx), proxy_ip(test_id, idx)] {
+            if !(idx == 0 && ip == listen_ip(test_id, 0)) {
+                tcp.push(TcpListener::bind((ip, port)).await?);
+            }
+            udp.push(UdpSocket::bind((ip, port)).await?);
+        }
+    }
+    Ok(port)
+}
+
 impl Cluster {
     /// `test_id` keeps the address ranges of different test files apart (1..=7).
     pub async fn new(test_id: u8) -> Cluster {
@@ -195,12 +230,19 @@ impl Cluster {
             .prefix(&format!("nca-t{test_id}-"))
             .tempdir()
             .expect("tempdir");
-        // One ephemeral port, then checked on each address as nodes are added.
-        let probe = TcpListener::bind((listen_ip(test_id, 0), 0))
-            .await
-            .expect("bind probe");
-        let port = probe.local_addr().unwrap().port();
-        drop(probe);
+        // Candidate sockets are released after checking, before node creation binds them.
+        let mut selected = None;
+        for _ in 0..100 {
+            match candidate_port(test_id).await {
+                Ok(port) => {
+                    selected = Some(port);
+                    break;
+                }
+                Err(error) if error.kind() == std::io::ErrorKind::AddrInUse => continue,
+                Err(error) => panic!("checking fixture addresses for test {test_id}: {error}"),
+            }
+        }
+        let port = selected.expect("no port available on three-node TCP/UDP fixture addresses");
         Cluster {
             tmp,
             test_id,
@@ -452,6 +494,25 @@ impl Cluster {
         self.netctl.bump();
     }
 
+    /// Partition only this pair; both nodes can still reach other members.
+    pub fn partition_pair(&self, a: usize, b: usize) {
+        self.netctl
+            .blocked_pairs
+            .lock()
+            .unwrap()
+            .insert((a.min(b), a.max(b)));
+        self.netctl.bump();
+    }
+
+    pub fn heal_pair(&self, a: usize, b: usize) {
+        self.netctl
+            .blocked_pairs
+            .lock()
+            .unwrap()
+            .remove(&(a.min(b), a.max(b)));
+        self.netctl.bump();
+    }
+
     /// Blocks inbound advertised TCP while leaving SWIM and outbound TCP alone.
     pub fn block_inbound_tcp(&self, idx: usize) {
         self.netctl.inbound_tcp_blocked.lock().unwrap().insert(idx);
@@ -468,8 +529,11 @@ impl Cluster {
         for i in 0..self.nodes.len() {
             self.kill(i).await;
         }
-        for t in self.proxy_tasks.drain(..) {
+        for t in &self.proxy_tasks {
             t.abort();
+        }
+        for t in self.proxy_tasks.drain(..) {
+            let _ = t.await;
         }
     }
 }
@@ -485,7 +549,9 @@ async fn spawn_proxy(
     let udp = Arc::new(UdpSocket::bind(public).await.expect("bind udp proxy"));
     let ctl_t = ctl.clone();
     let t = tokio::spawn(async move {
+        let mut children = tokio::task::JoinSet::new();
         loop {
+            while children.try_join_next().is_some() {}
             let Ok((mut inbound, from)) = tcp.accept().await else {
                 continue;
             };
@@ -494,7 +560,7 @@ async fn spawn_proxy(
                 continue;
             }
             let ctl_c = ctl_t.clone();
-            tokio::spawn(async move {
+            children.spawn(async move {
                 let Ok(mut outbound) = TcpStream::connect(target).await else {
                     return;
                 };
@@ -520,9 +586,11 @@ async fn spawn_proxy(
     // sees which machine sent it; replies go back out of the public socket.
     let ctl_u = ctl;
     let u = tokio::spawn(async move {
+        let mut children = tokio::task::JoinSet::new();
         let upstreams: Arc<Mutex<HashMap<SocketAddr, Arc<UdpSocket>>>> = Default::default();
         let mut buf = vec![0u8; 65_536];
         loop {
+            while children.try_join_next().is_some() {}
             let Ok((n, from)) = udp.recv_from(&mut buf).await else {
                 continue;
             };
@@ -545,7 +613,7 @@ async fn spawn_proxy(
                     let back = s.clone();
                     let public = udp.clone();
                     let ctl_r = ctl_u.clone();
-                    tokio::spawn(async move {
+                    children.spawn(async move {
                         let mut b = vec![0u8; 65_536];
                         loop {
                             let Ok(n) = back.recv(&mut b).await else {

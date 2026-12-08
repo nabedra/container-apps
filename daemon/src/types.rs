@@ -268,6 +268,8 @@ pub enum Command {
         name: String,
         spec: Value,
         expected_version: Option<u64>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        observed_at: Option<LogIndex>,
     },
     DeleteResource {
         kind: Kind,
@@ -291,12 +293,16 @@ pub enum Command {
         app: String,
         pod: String,
         replicas: u32,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        observed_at: Option<LogIndex>,
     },
     /// Scale using the policy at this log position. Negotiated by the leader before use.
     ScalePodBounded {
         app: String,
         pod: String,
         replicas: u32,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        observed_at: Option<LogIndex>,
     },
     /// Charges the token once per install_id and assigns the address block.
     RegisterMachine {
@@ -421,11 +427,15 @@ pub enum Command {
         app: String,
         pod: Option<String>,
         stopped: bool,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        observed_at: Option<LogIndex>,
     },
     /// (M0) `:restart`: bumps the generation of the pod (or every pod of the app).
     Restart {
         app: String,
         pod: Option<String>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        observed_at: Option<LogIndex>,
     },
     // A: extend here (backup/restore, cluster settings)
     // C: extend here (job cancel, autoscaling requests)

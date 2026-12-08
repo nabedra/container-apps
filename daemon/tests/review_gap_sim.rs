@@ -166,14 +166,23 @@ fn live_of(world: &FakeWorld, prefix: &str) -> Vec<FakeContainer> {
 async fn trial009(seed: u64) -> Trial {
     let mut v = Vec::new();
     let mut rng = Rng::new(seed);
-    let par = env_u64("PAR", 5);
-    let mut c = boot(200 + (seed % par) as u8, 3).await;
+    // Keep every seed on a distinct loopback subnet, including between batches.
+    let mut c = boot(150 + (seed % 100) as u8, 3).await;
     let world = c.world.clone();
     world.set_cmd_exit(&["gate-old"], 0);
     world.set_cmd_exit(&["gate-new"], 1);
     let a0 = c.admin_of(0);
+    let pod = |image: &str, gate: &str| {
+        let mut p = pod_json("p", image, 6, gate);
+        if seed == 50 {
+            p["lifecycle"]["on_drain"] = json!(["drain"]);
+            p["lifecycle"]["drain_timeout"] = json!("1s");
+        }
+        p
+    };
+    world.set_cmd_exit(&["drain"], 0);
     a0.apply(
-        &blueprint("d", pod_json("p", "fixture/p:1", 6, "gate-old"), None),
+        &blueprint("d", pod("fixture/p:1", "gate-old"), None),
         None,
         None,
     )
@@ -191,7 +200,7 @@ async fn trial009(seed: u64) -> Trial {
     .await;
     // Roll: the new generation stays Starting, so the rollout is mid-way.
     a0.apply(
-        &blueprint("d", pod_json("p", "fixture/p:2", 6, "gate-new"), None),
+        &blueprint("d", pod("fixture/p:2", "gate-new"), None),
         None,
         None,
     )
@@ -214,6 +223,7 @@ async fn trial009(seed: u64) -> Trial {
         "SELECT digest FROM allocation WHERE instance LIKE 'd/p/%' ORDER BY generation DESC LIMIT 1",
     )
     .unwrap_or_default();
+    let observed_before_delete = db::applied(&dbp).unwrap() as u64;
     let old = q(
         &dbp,
         "SELECT instance, generation, machine, allocated_at FROM allocation WHERE instance = 'd/p/0' ORDER BY generation LIMIT 1",
@@ -248,6 +258,11 @@ async fn trial009(seed: u64) -> Trial {
         allocated_at: old_at,
         status: InstanceStatus::Failed,
     };
+    let held_worker = c.idx_of(old_machine).unwrap();
+    if seed == 45 {
+        // Keep a real allocation pending while the elected leader changes.
+        world.set_down(held_worker, true);
+    }
     // The delete races a scale and a restart.
     let (ds, dr, dd) = (rng.below(25), rng.below(25), rng.below(70));
     let (a1, a2, ad) = (
@@ -256,7 +271,7 @@ async fn trial009(seed: u64) -> Trial {
         c.admin_of(leader),
     );
     let t_del = Instant::now();
-    let (r_scale, r_restart, r_del) = tokio::join!(
+    let (r_scale, r_restart, (r_del, ack, at_ack, delete_index, running_at_ack)) = tokio::join!(
         async {
             tokio::time::sleep(Duration::from_millis(ds)).await;
             a1.scale("d", "p", 8).await
@@ -267,10 +282,23 @@ async fn trial009(seed: u64) -> Trial {
         },
         async {
             tokio::time::sleep(Duration::from_millis(dd)).await;
-            ad.delete("/v1/apps/d").await
+            let result = ad.delete("/v1/apps/d").await;
+            let ack = Instant::now();
+            let rows = db::rows(&dbp, "SELECT instance, generation, allocated_at, state, changed_at FROM allocation WHERE instance LIKE 'd/p/%' ORDER BY instance, generation").unwrap();
+            let index = db::rows(
+                &dbp,
+                "SELECT value FROM state_meta WHERE key='workload_deleted/pod/d/p'",
+            )
+            .unwrap();
+            let running = live_of(&world, "d/p/")
+                .into_iter()
+                .filter(|c| c.running())
+                .map(|c| (c.machine, c.spec.name.clone(), c.alloc(), c.generation()))
+                .collect::<Vec<_>>();
+            (result, ack, rows, index, running)
         }
     );
-    let del_ack = t_del.elapsed();
+    let del_ack = ack.duration_since(t_del);
     chk!(v, r_del.is_ok(), "delete failed: {r_del:?}");
     for (what, r) in [("racing scale", &r_scale), ("racing restart", &r_restart)] {
         chk!(
@@ -279,26 +307,28 @@ async fn trial009(seed: u64) -> Trial {
             "{what}: {r:?}"
         );
     }
-    let del_idx = db::applied(&dbp).unwrap_or(-1);
-    // Stop intents: the delete entry removes the pod row; the leader's reconcile pass commits
-    // the `Release` of every allocation row afterwards. Measure how long that takes.
-    let t_stop = Instant::now();
-    let mut stop_intent_ms = -1i64;
-    while t_stop.elapsed() < Duration::from_secs(5) {
-        if qn(
-            &dbp,
-            "SELECT count(*) FROM allocation WHERE instance LIKE 'd/p/%' AND state='active'",
-        ) == 0
-        {
-            stop_intent_ms = t_stop.elapsed().as_millis() as i64;
-            break;
-        }
-        tokio::time::sleep(Duration::from_millis(5)).await;
-    }
     chk!(
         v,
-        stop_intent_ms >= 0,
-        "an allocation of the deleted pod had no stop intent 5 s after the delete"
+        !at_ack.is_empty() && at_ack.iter().all(|r| r[3] == "'stopping'"),
+        "allocation snapshot at delete acknowledgement: {at_ack:?}"
+    );
+    let deleted_at = delete_index
+        .first()
+        .and_then(|r| r[0].parse::<i64>().ok())
+        .unwrap_or(-1);
+    let del_idx = deleted_at;
+    let at_delete = at_ack
+        .iter()
+        .filter(|r| r[4].parse::<i64>() == Ok(deleted_at))
+        .count();
+    chk!(
+        v,
+        deleted_at > 0
+            && at_delete > 0
+            && at_ack
+                .iter()
+                .all(|r| r[4].parse::<i64>().is_ok_and(|idx| idx <= deleted_at)),
+        "stopping indices at delete {deleted_at}: {at_ack:?}"
     );
     // Late entries after the delete.
     let (o1, e1) = deliver(&c, (leader + 1) % 3, held1).await;
@@ -310,15 +340,18 @@ async fn trial009(seed: u64) -> Trial {
         .await;
     let r_late_update = c
         .admin_of(leader)
-        .post("/v1/apps/d/pods/p:scale", json!({"replicas": 6}))
+        .put("/v1/apps/d/pods/p", pod("fixture/p:2", "gate-new"))
         .await;
     chk!(
         v,
-        !e1,
+        !e1 && o1.starts_with("rejected(Conflict:"),
         "held placement 1 took effect after the delete: {o1}"
     );
-    // A report about a row that is still held (stopping) may update that row; it never
-    // creates or revives one. Once the rows are gone a late report is ignored (checked below).
+    chk!(
+        v,
+        !es1 && os1 == "ignored",
+        "late status while rows held: {os1}"
+    );
     for (what, r) in [
         ("late scale", &r_late_scale),
         ("late restart", &r_late_restart),
@@ -340,17 +373,41 @@ async fn trial009(seed: u64) -> Trial {
         ) == 0,
         "an entry for the old pod took effect after the delete"
     );
+    let mut election = String::from("not requested");
+    if seed == 45 {
+        let pending_before = db::rows(&dbp, &format!("SELECT instance, state FROM allocation WHERE instance='d/p/0' AND generation={old_gen} AND allocated_at={old_at}")).unwrap();
+        chk!(
+            v,
+            pending_before.iter().any(|r| r[1] == "'stopping'"),
+            "no pending removal before election: {pending_before:?}"
+        );
+        c.kill(leader).await;
+        let new_leader = c.leader().await;
+        let new_db = c.nodes[new_leader].cfg.state_db();
+        let pending_after = db::rows(&new_db, &format!("SELECT instance, state FROM allocation WHERE instance='d/p/0' AND generation={old_gen} AND allocated_at={old_at}")).unwrap();
+        chk!(
+            v,
+            new_leader != leader && pending_after.iter().any(|r| r[1] == "'stopping'"),
+            "leader transfer did not retain pending removal: {leader} -> {new_leader}, {pending_after:?}"
+        );
+        c.start(leader).await;
+        c.wait_serving(leader).await;
+        world.set_down(held_worker, false);
+        election = format!(
+            "{leader}->{new_leader}, pending_before={pending_before:?}, pending_after={pending_after:?}, restored={leader}"
+        );
+    }
     // Containers and rows gone within grace (1 s) + 30 s.
-    let t_gone = Instant::now();
+    let bound = Duration::from_secs(if seed == 50 { 32 } else { 31 });
     let mut gone = None;
-    while t_gone.elapsed() < Duration::from_secs(45) {
+    while ack.elapsed() < bound {
         if live_of(&world, "d/p/").is_empty()
             && qn(
                 &dbp,
                 "SELECT count(*) FROM allocation WHERE instance LIKE 'd/p/%'",
             ) == 0
         {
-            gone = Some(del_ack + t_gone.elapsed());
+            gone = Some(ack.elapsed());
             break;
         }
         tokio::time::sleep(Duration::from_millis(50)).await;
@@ -368,7 +425,7 @@ async fn trial009(seed: u64) -> Trial {
             ));
         }
         v.push(format!(
-            "DIAG after 45 s: live containers {left:?}; allocation rows per node {rows:?}; leader {:?}; applied {:?}",
+            "DIAG at deadline: live containers {left:?}; allocation rows per node {rows:?}; leader {:?}; applied {:?}",
             c.leader().await,
             (0..3).map(|i| db::applied(&c.nodes[i].cfg.state_db())).collect::<Vec<_>>()
         ));
@@ -376,50 +433,173 @@ async fn trial009(seed: u64) -> Trial {
     chk!(
         v,
         gone.is_some(),
-        "containers or rows left 45 s after the delete"
+        "containers or rows left at the acknowledgement-anchored deadline {bound:?}"
     );
     if let Some(g) = gone {
+        chk!(v, g <= bound, "gone after {g:?} (bound {bound:?})");
+    }
+    let drain_calls: Vec<_> = world
+        .calls()
+        .into_iter()
+        .filter(|call| matches!(&call.op, Op::Exec(cmd) if cmd.len() == 1 && cmd[0] == "drain"))
+        .map(|call| (call.machine, call.container, call.alloc, call.generation))
+        .collect();
+    if seed == 50 {
         chk!(
             v,
-            g < Duration::from_secs(31),
-            "gone after {g:?} (bound 31 s)"
+            !running_at_ack.is_empty()
+                && running_at_ack
+                    .iter()
+                    .all(|(machine, name, alloc, generation)| drain_calls.iter().any(
+                        |(call_machine, container, call_alloc, call_generation)| call_machine
+                            == machine
+                            && container.as_ref() == Some(name)
+                            && call_alloc == alloc
+                            && call_generation == generation
+                    )),
+            "running containers missing on_drain exec: running={running_at_ack:?}, calls={drain_calls:?}"
         );
     }
     let (os1b, es1b) = deliver(&c, (leader + 2) % 3, late_status.clone()).await;
     chk!(
         v,
-        !es1b,
+        !es1b && os1b == "ignored",
         "late status took effect after the rows were gone: {os1b}"
     );
     // Create again; the second held placement and a late report arrive right after.
     let t_re = Instant::now();
-    a0.apply(
-        &blueprint("d", pod_json("p", "fixture/p:3", 1, "gate-old"), None),
-        None,
-        None,
-    )
-    .await
-    .unwrap();
+    let recreate = a0
+        .apply(
+            &blueprint("d", pod_json("p", "fixture/p:3", 1, "gate-old"), None),
+            None,
+            None,
+        )
+        .await;
+    chk!(v, recreate.is_ok(), "recreate request failed: {recreate:?}");
     let re_idx = db::applied(&c.nodes[0].cfg.state_db()).unwrap_or(0);
     let (o2, e2) = deliver(&c, (leader + 1) % 3, held2).await;
     let (os2, es2) = deliver(&c, (leader + 2) % 3, late_status).await;
-    wait_for(Duration::from_secs(60), "recreated pod ready", || {
-        let a = a0.clone();
-        async move {
-            a.ready_instances("d", "p")
-                .await
-                .map(|l| l.len() == 1)
-                .unwrap_or(false)
-        }
-    })
+    let (stale_scale, stale_scale_effect) = deliver(
+        &c,
+        (leader + 1) % 3,
+        Command::ScalePod {
+            app: "d".into(),
+            pod: "p".into(),
+            replicas: 8,
+            observed_at: Some(observed_before_delete),
+        },
+    )
     .await;
+    let (stale_update, stale_update_effect) = deliver(
+        &c,
+        (leader + 2) % 3,
+        Command::PutResource {
+            kind: Kind::Pod,
+            app: Some("d".into()),
+            name: "p".into(),
+            spec: pod("fixture/p:2", "gate-new"),
+            expected_version: None,
+            observed_at: Some(observed_before_delete),
+        },
+    )
+    .await;
+    chk!(
+        v,
+        !stale_scale_effect && stale_scale.starts_with("rejected(NotFound:"),
+        "stale scale not rejected: {stale_scale}"
+    );
+    chk!(
+        v,
+        !stale_update_effect && stale_update.starts_with("rejected(NotFound:"),
+        "stale update not rejected: {stale_update}"
+    );
+    eprintln!(
+        "CON-009 CHECKPOINT seed={seed} cleanup={gone:?} at_ack={at_ack:?} held1={o1} held2={o2} status_held={os1} status_gone={os1b} status_recreated={os2} stale_scale={stale_scale} stale_update={stale_update} violations_so_far={v:?}"
+    );
+    let mut ready = false;
+    let mut last_reads = Vec::new();
+    while t_re.elapsed() < Duration::from_secs(60) {
+        last_reads.clear();
+        for i in 0..3 {
+            let result = c.admin_of(i).list_all("/v1/apps/d/pods/p/instances").await;
+            if i == 0
+                && result.as_ref().is_ok_and(|instances| {
+                    instances.len() == 1 && InstanceView::from_value(&instances[0]).is_ready()
+                })
+            {
+                ready = true;
+            }
+            last_reads.push(format!("node{i}={result:?}"));
+        }
+        if ready {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(100)).await;
+    }
+    if !ready {
+        let mut nodes = Vec::new();
+        for i in 0..3 {
+            let state = c.nodes[i].cfg.state_db();
+            let resources = db::rows(
+                &state,
+                "SELECT kind, app, name, generation, version, spec FROM resource WHERE app='d' OR (kind='app' AND name='d')",
+            );
+            let allocations = db::rows(
+                &state,
+                "SELECT instance, generation, machine, state, status, changed_at, allocated_at FROM allocation WHERE instance LIKE 'd/p/%'",
+            );
+            let machines = db::rows(&state, "SELECT * FROM machine");
+            let events = db::rows(
+                &state,
+                "SELECT seq, type, ts, data FROM event WHERE type LIKE 'pod.%' OR type LIKE 'machine.%' OR type LIKE 'capacity.%' ORDER BY seq",
+            );
+            let pending = db::rows(
+                &c.nodes[i].cfg.local_db(),
+                "SELECT instance, generation, body FROM pending_report",
+            );
+            let status = c.admin_of(i).status().await;
+            let view = c.nodes[i]
+                .node
+                .as_ref()
+                .and_then(|n| n.cluster.as_ref())
+                .and_then(|n| n.view.current())
+                .map(|view| (view.cursor, view.record.clone(), view.allocations.clone()));
+            nodes.push(format!("node={i} up={} applied={:?} status={status:?} resources={resources:?} allocations={allocations:?} machines={machines:?} events={events:?} pending={pending:?} view={view:?}", c.nodes[i].up(), db::applied(&state)));
+        }
+        let calls: Vec<_> = world
+            .calls()
+            .into_iter()
+            .filter(|call| {
+                call.alloc.as_ref().is_some_and(|id| id.starts_with("d/p/"))
+                    && matches!(
+                        &call.op,
+                        Op::Create
+                            | Op::Start
+                            | Op::StartFailed
+                            | Op::Exec(_)
+                            | Op::Stop
+                            | Op::Remove
+                    )
+            })
+            .collect();
+        let live = live_of(&world, "d/p/");
+        v.push(format!("recreated pod not Ready within 60s; reads={last_reads:?}; nodes={nodes:?}; live={live:?}; runtime_calls={calls:?}; cleanup={gone:?}; held1={o1}; held2={o2}; late_held={os1}; late_gone={os1b}; late_recreated={os2}; stale_scale={stale_scale}; stale_update={stale_update}"));
+    }
     let ldb = c.nodes[c.leader().await].cfg.state_db();
     let cur = qn(
         &ldb,
         "SELECT generation FROM resource WHERE kind='pod' AND app='d' AND name='p'",
     );
-    chk!(v, !e2, "held placement 2 took effect on the new pod: {o2}");
-    chk!(v, !es2, "late old report took effect on the new pod: {os2}");
+    chk!(
+        v,
+        !e2 && o2.starts_with("rejected(Conflict:"),
+        "held placement 2 was not rejected by the state machine: {o2}"
+    );
+    chk!(
+        v,
+        !es2 && os2 == "ignored",
+        "late old report was not ignored on the new pod: {os2}"
+    );
     chk!(
         v,
         qn(
@@ -447,7 +627,8 @@ async fn trial009(seed: u64) -> Trial {
     );
     let _ = re_idx;
     let info = format!(
-        "stop_intent_after_ack_ms={stop_intent_ms} del_ack_ms={} gone_s={:.1} recreate_ready_s={:.1} scale={} restart={} held1={o1} held2={o2} late_status_held_row={os1} late_status_rows_gone={os1b} late_status_new_pod={os2} late_scale={} late_restart={}",
+        "delete_index={deleted_at} rows_stopped_at_delete={at_delete} at_ack={at_ack:?} running_at_ack={running_at_ack:?} drain_calls={drain_calls:?} election={election} stale_scale={stale_scale} stale_update={stale_update} drain={} del_ack_ms={} gone_s={:.1} recreate_ready_s={:.1} scale={} restart={} held1={o1} held2={o2} late_status_held_row={os1} late_status_rows_gone={os1b} late_status_new_pod={os2} late_scale={} late_restart={}",
+        seed == 50,
         del_ack.as_millis(),
         gone.map(|g| g.as_secs_f32()).unwrap_or(-1.0),
         t_re.elapsed().as_secs_f32(),
@@ -471,7 +652,7 @@ async fn trial009(seed: u64) -> Trial {
 #[tokio::test(flavor = "multi_thread", worker_threads = 8)]
 #[ignore = "CON-009 gap round"]
 async fn con009_delete_race() {
-    let bad = run_seeds("CON-009", env_u64("PAR", 5), 50, trial009).await;
+    let bad = run_seeds("CON-009", env_u64("PAR", 5), 51, trial009).await;
     assert!(bad.is_empty(), "{bad:#?}");
 }
 
@@ -1859,22 +2040,34 @@ async fn idm013_expired() {
 
 async fn trial101(seed: u64) -> Trial {
     let mut v = Vec::new();
-    let par = env_u64("PAR", 10);
-    let mut c = boot(230 + (seed % par) as u8, 3).await;
+    let mut c = boot(230 + (seed % 20) as u8, 3).await;
     let leader = c.leader().await;
     let admin = c.admin_of(leader);
     c.world
         .exit_after("fixtures/quick", 0, Duration::from_millis(100));
+    // Install between boundaries so no earlier scheduled run can be busy.
+    wait_until(Duration::from_secs(75), "cron creation window", || async {
+        (8..=12).contains(&((now_ms() / 1000) % 60)).then_some(())
+    })
+    .await;
+    tokio::time::sleep(Duration::from_millis(seed * 13 % 200)).await;
     admin
         .apply(
             &Blueprint {
                 apps: vec![App {
                     name: "c101".into(),
-                    jobs: vec![Job {
-                        name: "quick".into(),
-                        image: "fixtures/quick:1".into(),
-                        ..Default::default()
-                    }],
+                    jobs: vec![
+                        Job {
+                            name: "quick".into(),
+                            image: "fixtures/quick:1".into(),
+                            ..Default::default()
+                        },
+                        Job {
+                            name: "slow".into(),
+                            image: "fixtures/forever:1".into(),
+                            ..Default::default()
+                        },
+                    ],
                     crons: vec![
                         Cron {
                             name: "annual".into(),
@@ -1884,8 +2077,9 @@ async fn trial101(seed: u64) -> Trial {
                         },
                         Cron {
                             name: "minute".into(),
-                            job: "quick".into(),
+                            job: "slow".into(),
                             schedule: "* * * * *".into(),
+                            concurrency: Concurrency::Forbid,
                             ..Default::default()
                         },
                     ],
@@ -1909,7 +2103,7 @@ async fn trial101(seed: u64) -> Trial {
         let id = r["id"].as_str().unwrap_or("").to_string();
         let done = wait_until(LONG, "manual run completed", || async {
             let run = admin.get(&format!("{base}/jobs/{id}")).await.ok()?;
-            (run["state"] == "succeeded").then_some(())
+            (run["state"] == "succeeded" && run["attempt"] == 1).then_some(())
         })
         .await;
         let _ = done;
@@ -1919,7 +2113,7 @@ async fn trial101(seed: u64) -> Trial {
             .unwrap_or_default();
         chk!(
             v,
-            hist.len() == 1 && hist[0]["run"] == id,
+            hist.len() == 1 && hist[0]["run"] == id && hist[0]["manual"] == true,
             "annual history {hist:?}"
         );
     }
@@ -1928,12 +2122,44 @@ async fn trial101(seed: u64) -> Trial {
         ((now_ms() / 1000) % 60 == 30).then_some(())
     })
     .await;
+    tokio::time::sleep(Duration::from_millis(seed * 11 % 200)).await;
     let minute_start = now_ms() / 60_000 * 60_000;
+    let dbp = c.nodes[leader].cfg.state_db();
+    let ledger = || {
+        db::rows(&dbp, "SELECT scheduled_at, job_run FROM cron_occurrence WHERE cron='c101/minute' ORDER BY scheduled_at").unwrap()
+    };
+    let cursor = || {
+        db::rows(
+            &dbp,
+            "SELECT paused, cursor FROM cron_state WHERE cron='c101/minute'",
+        )
+        .unwrap()
+    };
+    let before_ledger = ledger();
+    let before_cursor = cursor();
+    chk!(
+        v,
+        before_ledger.is_empty(),
+        "earlier scheduled occurrence: {before_ledger:?}"
+    );
+    let manual_at = now_ms();
     let t = Instant::now();
     let r = admin
         .post(&format!("{base}/crons/minute:run"), json!({}))
         .await;
     let run_ms = t.elapsed().as_millis();
+    let after_ledger = ledger();
+    let after_cursor = cursor();
+    chk!(
+        v,
+        (manual_at / 1000) % 60 == 30,
+        "manual started outside second 30: {manual_at}"
+    );
+    chk!(
+        v,
+        before_ledger == after_ledger && before_cursor == after_cursor,
+        "manual changed occurrence/cursor: {before_ledger:?} -> {after_ledger:?}; {before_cursor:?} -> {after_cursor:?}"
+    );
     chk!(
         v,
         r.is_ok() && run_ms < 1000,
@@ -1946,12 +2172,97 @@ async fn trial101(seed: u64) -> Trial {
         .unwrap_or("")
         .to_string();
     let next = minute_start + 60_000;
-    let wait = (next + 5_000 + 100 - now_ms()).max(0) as u64;
-    tokio::time::sleep(Duration::from_millis(wait)).await;
+    let deadline = next + 5_100;
+    let mut manual_running_at = None;
+    let mut scheduled_running_at = None;
+    while now_ms() <= deadline {
+        if manual_running_at.is_none() {
+            if let Ok(run) = admin.get(&format!("{base}/jobs/{mid}")).await {
+                if run["state"] == "running" && now_ms() <= deadline {
+                    manual_running_at = Some(now_ms());
+                }
+            }
+        }
+        if scheduled_running_at.is_none() {
+            let rows = ledger();
+            if let Some(id) = rows
+                .iter()
+                .find(|r| r[0] == next.to_string())
+                .and_then(|r| r.get(1))
+            {
+                let id = id.trim_matches('\'');
+                if id != "NULL" {
+                    if let Ok(run) = admin.get(&format!("{base}/jobs/{id}")).await {
+                        if run["state"] == "running" && now_ms() <= deadline {
+                            scheduled_running_at = Some(now_ms());
+                        }
+                    }
+                }
+            }
+        }
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    }
     let hist = admin
         .list_all(&format!("{base}/crons/minute/history"))
         .await
         .unwrap_or_default();
+    let rows = ledger();
+    let boundary_row = rows.iter().find(|r| r[0] == next.to_string());
+    let scheduled_id = boundary_row
+        .and_then(|r| r.get(1))
+        .map(|s| s.trim_matches('\''))
+        .unwrap_or("");
+    let attempts = |id: &str| {
+        let conn = db::open(&dbp).unwrap();
+        let mut stmt = conn
+            .prepare("SELECT attempt, started_at FROM job_attempt WHERE id=?1 ORDER BY attempt")
+            .unwrap();
+        let rows = stmt
+            .query_map([id], |r| {
+                Ok(vec![
+                    r.get::<_, i64>(0)?.to_string(),
+                    r.get::<_, i64>(1)?.to_string(),
+                ])
+            })
+            .unwrap();
+        rows.collect::<Result<Vec<_>, _>>().unwrap()
+    };
+    let manual_attempt = attempts(&mid);
+    let scheduled_attempt = if scheduled_id.is_empty() || scheduled_id == "NULL" {
+        vec![]
+    } else {
+        attempts(scheduled_id)
+    };
+    let timely = |rows: &Vec<Vec<String>>| {
+        rows.iter()
+            .any(|r| r[1].parse::<i64>().is_ok_and(|at| at <= deadline))
+    };
+    let manual_run = admin.get(&format!("{base}/jobs/{mid}")).await.unwrap();
+    chk!(
+        v,
+        timely(&manual_attempt),
+        "manual attempt absent by deadline: {manual_attempt:?}"
+    );
+    chk!(
+        v,
+        manual_running_at.is_some(),
+        "manual did not reach running by deadline"
+    );
+    chk!(
+        v,
+        manual_run["state"] == "running",
+        "manual was not busy at boundary: {manual_run:?}"
+    );
+    chk!(
+        v,
+        timely(&scheduled_attempt),
+        "scheduled attempt absent by deadline: row={boundary_row:?}, attempts={scheduled_attempt:?}"
+    );
+    chk!(
+        v,
+        scheduled_running_at.is_some(),
+        "scheduled run did not reach running by deadline"
+    );
     let in_minute: Vec<_> = hist
         .iter()
         .filter(|h| {
@@ -1973,7 +2284,8 @@ async fn trial101(seed: u64) -> Trial {
         "next occurrence not started: {occ:?}"
     );
     let info = format!(
-        "annual_run_ms={ms} minute_run_ms={run_ms} history_in_minute={}",
+        "annual_run_ms={ms} minute_run_ms={run_ms} manual_at={manual_at} boundary={next} deadline={deadline} cursor_before={before_cursor:?} cursor_after={after_cursor:?} ledger_before={before_ledger:?} ledger_after={after_ledger:?} boundary_row={boundary_row:?} manual_attempt={manual_attempt:?} scheduled_attempt={scheduled_attempt:?} manual_running_at={manual_running_at:?} scheduled_running_at={scheduled_running_at:?} manual_state={} history_in_minute={}",
+        manual_run["state"],
         in_minute.len()
     );
     c.shutdown_all().await;
@@ -1983,7 +2295,7 @@ async fn trial101(seed: u64) -> Trial {
 #[tokio::test(flavor = "multi_thread", worker_threads = 12)]
 #[ignore = "COR-101 gap round"]
 async fn cor101_seeds() {
-    let bad = run_seeds("COR-101", env_u64("PAR", 10), 20, trial101).await;
+    let bad = run_seeds("COR-101", env_u64("PAR", 20), 20, trial101).await;
     assert!(bad.is_empty(), "{bad:#?}");
 }
 

@@ -1008,6 +1008,7 @@ async fn put_app_with_children(
     v: &Voter<'_>,
     app: App,
     expected_version: Option<u64>,
+    observed_at: Option<LogIndex>,
     key: Option<IdempotencyKey>,
 ) -> crate::Result<(Value, Option<u64>)> {
     let name = app.name.clone();
@@ -1020,6 +1021,7 @@ async fn put_app_with_children(
             name,
             spec,
             expected_version,
+            observed_at,
         },
         key,
     )
@@ -1686,6 +1688,24 @@ fn resource_write_guard(
     }
 }
 
+/// Capture the committed position before admission or forwarding can delay the request.
+async fn observe_workload(v: &Voter<'_>, workload: bool) -> crate::Result<Option<LogIndex>> {
+    if !workload {
+        return Ok(None);
+    }
+    v.raft.read_barrier().await?;
+    Ok(Some(v.state.applied()))
+}
+
+async fn observe_workload_action(
+    v: &Voter<'_>,
+    app: &str,
+    pod: Option<&str>,
+) -> crate::Result<Option<LogIndex>> {
+    v.raft.read_barrier().await?;
+    Ok(Some(v.state.observe_workload(app, pod)?))
+}
+
 async fn write_resource(
     ctx: &ApiContext,
     kind: Kind,
@@ -1695,6 +1715,7 @@ async fn write_resource(
 ) -> ApiResult {
     let v = voter(ctx)?;
     let body: Value = r.json()?;
+    let observed_at = observe_workload(&v, matches!(kind, Kind::App | Kind::Pod)).await?;
     let mut scoped_app_version = None;
     if kind == Kind::App {
         let full: App = serde_json::from_value(body.clone())
@@ -1730,7 +1751,7 @@ async fn write_resource(
                 resource_write_guard(kind, path_name, r)?
             };
             let (out, version) =
-                put_app_with_children(&v, full, expected_version, r.key()?).await?;
+                put_app_with_children(&v, full, expected_version, observed_at, r.key()?).await?;
             return resource_write_response(&out, version);
         }
     }
@@ -1768,6 +1789,7 @@ async fn write_resource(
             name: name.clone(),
             spec,
             expected_version,
+            observed_at,
         },
         key.clone(),
     )
@@ -1929,15 +1951,22 @@ async fn top_action(
     let v = voter(&ctx)?;
     let (name, action) = split_action(&seg);
     let key = r.key()?;
+    let observed_at = if kind == Kind::App && matches!(action, Some("start" | "stop" | "restart")) {
+        observe_workload_action(&v, name, None).await?
+    } else {
+        None
+    };
     let cmd = match (kind, action) {
         (Kind::App, Some(a @ ("start" | "stop"))) => Command::SetStopped {
             app: name.to_string(),
             pod: None,
             stopped: a == "stop",
+            observed_at,
         },
         (Kind::App, Some("restart")) => Command::Restart {
             app: name.to_string(),
             pod: None,
+            observed_at,
         },
         (Kind::Autoscaling, Some(a @ ("pause" | "resume"))) => {
             let row = v
@@ -1954,6 +1983,7 @@ async fn top_action(
                 name: name.to_string(),
                 spec,
                 expected_version: Some(row.version),
+                observed_at: None,
             }
         }
         (Kind::Registry, Some("test")) => {
@@ -2396,6 +2426,12 @@ async fn child_action(
         return Err(Error::invalid(format!("POST needs an action: {seg}:<action>")).into());
     };
     let key = r.key()?;
+    let observed_at =
+        if kind == Kind::Pod && matches!(action, "scale" | "start" | "stop" | "restart") {
+            observe_workload_action(&v, &app, Some(name)).await?
+        } else {
+            observe_workload(&v, kind == Kind::Pod && action == "rollback").await?
+        };
     let cmd = match (kind, action) {
         (Kind::Pod, "scale") => {
             let b: ScaleBody = r.json()?;
@@ -2417,20 +2453,23 @@ async fn child_action(
                 app,
                 pod: name.to_string(),
                 replicas: b.replicas,
+                observed_at,
             }
         }
         (Kind::Pod, a @ ("start" | "stop")) => Command::SetStopped {
             app,
             pod: Some(name.to_string()),
             stopped: a == "stop",
+            observed_at,
         },
         (Kind::Pod, "restart") => Command::Restart {
             app,
             pod: Some(name.to_string()),
+            observed_at,
         },
         (Kind::Pod, "rollback") => {
             let b: PodRollbackBody = serde_json::from_value(r.json_or_empty()?)?;
-            pod_rollback(&v, &app, name, b.revision)?
+            pod_rollback(&v, &app, name, b.revision, observed_at)?
         }
         (Kind::Pod, "metrics") => return push_metric(&ctx, &v, &app, name, &r).await,
         (Kind::Cron, a @ ("pause" | "resume")) => Command::SetCronPaused {
@@ -2512,6 +2551,7 @@ async fn child_action(
                 name: name.to_string(),
                 spec,
                 expected_version: Some(row.version),
+                observed_at: None,
             }
         }
         _ => {
@@ -2744,6 +2784,7 @@ fn pod_rollback(
     app: &str,
     pod: &str,
     revision: Option<u64>,
+    observed_at: Option<LogIndex>,
 ) -> crate::Result<Command> {
     let row = v
         .state
@@ -2805,6 +2846,7 @@ fn pod_rollback(
         name: pod.to_string(),
         spec: serde_json::to_value(&spec).map_err(Error::internal)?,
         expected_version: Some(row.version),
+        observed_at,
     })
 }
 
@@ -3598,6 +3640,7 @@ async fn write_value(
             name,
             spec,
             expected_version,
+            observed_at: None,
         },
         r.key()?,
     )

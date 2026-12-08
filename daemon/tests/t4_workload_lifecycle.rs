@@ -111,6 +111,80 @@ fn starts_of(world: &FakeWorld, alloc: &str) -> usize {
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn pod_recreated_and_placed_in_one_entry_gets_its_own_view() {
+    let mut cluster = Cluster::new(76).await;
+    cluster.add_node(NodeOpts::default()).await;
+    cluster.init(0).await;
+    let mut spec = app("replace", &[("web", "batch-view/old:1", 0, 0.01, "8Mi")]);
+    cluster
+        .admin()
+        .await
+        .apply(
+            &Blueprint {
+                apps: vec![spec.clone()],
+                ..Default::default()
+            },
+            None,
+            None,
+        )
+        .await
+        .unwrap();
+    let machine = cluster.nodes[0].id();
+    let node = cluster.nodes[0].cluster();
+    let raft = node.raft.as_ref().unwrap();
+    let state = node.group_state().unwrap();
+    let old = state
+        .resource(Kind::Pod, Some("replace"), "web")
+        .unwrap()
+        .unwrap();
+    let pod = &mut spec.pods[0];
+    pod.image = "batch-view/new:1".into();
+    pod.replicas = 1;
+    let image = pod.image.clone();
+    let result = raft
+        .propose(
+            Command::Batch {
+                commands: vec![
+                    Command::DeleteResource {
+                        kind: Kind::Pod,
+                        app: Some("replace".into()),
+                        name: "web".into(),
+                    },
+                    Command::PutResource {
+                        kind: Kind::Pod,
+                        app: Some("replace".into()),
+                        name: "web".into(),
+                        spec: serde_json::to_value(pod).unwrap(),
+                        expected_version: Some(0),
+                        observed_at: None,
+                    },
+                    Command::Allocate {
+                        instance: InstanceId::new("replace", "web", 0),
+                        machine,
+                        generation: old.generation + 1,
+                        digest: ImageDigest(cluster.world.resolve(&image)),
+                    },
+                ],
+            },
+            None,
+        )
+        .await
+        .unwrap()
+        .unwrap();
+    let Outcome::Batch { results } = result else {
+        panic!("expected batch response, got {result:?}");
+    };
+    assert!(results.iter().all(Result::is_ok), "{results:?}");
+    let view = nabedra_container_apps::machine::view::build_view(&state, machine).unwrap();
+    assert_eq!(view.allocations.len(), 1);
+    let replacement = &view.allocations[0];
+    assert_eq!(replacement.record.state, AllocationState::Active);
+    assert_eq!(replacement.record.generation, old.generation + 1);
+    assert_eq!(replacement.pod.image, image);
+    cluster.shutdown_all().await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn cached_starts_are_bounded_and_fenced() {
     let mut cluster = Cluster::new(74).await;
     for index in 0..4 {

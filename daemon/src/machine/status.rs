@@ -216,6 +216,11 @@ impl StatusSender {
     pub fn report(&self, report: InstanceReport) {
         let k = key(&report);
         if let Ok(mut p) = self.inner.lock() {
+            // A probe that started before the stop view may finish after removal. Keep
+            // the removal queued through retries and leadership changes.
+            if !report.removed && p.latest.get(&k).is_some_and(|last| last.removed) {
+                return;
+            }
             if p.latest.get(&k) == Some(&report) && !p.queue.contains_key(&k) {
                 return;
             }

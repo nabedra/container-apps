@@ -1,0 +1,8 @@
+started=2026-12-08T10:59:35Z
+77cc67bcd7488d70e56d4f37ec5ab82a51fb29ce
+rustc 1.94.1 (e408947bf 2026-03-25)
+cargo 1.94.1 (29ea6fb6a 2026-03-24)
+e018143ed57196ea912c9123d99a37798d4e7bf34e0a3f8888727049e2d7f44f  daemon/Cargo.lock
+1304927b932fccc0ac1740c73d0444b7f988861166e08129e2747c280a6c0b07  daemon/tests/review_gap_sim.rs
+7e58f64e9a46640e04ab7856f7ac3ee143f95935641758486b6d39b0c9c14741  docs/testing/daemon/helpers/shared/gap_round/cor101-manual-occurrence.patch
+exit_code=101

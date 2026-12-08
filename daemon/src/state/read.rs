@@ -34,6 +34,7 @@ pub(crate) struct ViewCoreSource {
     pub allocations: Vec<AllocationRecord>,
     pub apps: BTreeMap<String, String>,
     pub pods: BTreeMap<(String, String), String>,
+    pub retired_pods: BTreeMap<(String, String), u64>,
 }
 
 /// A named cell and the machine and placement rows from the same committed snapshot.
@@ -570,7 +571,12 @@ impl StateReader {
                 }
             }
             let mut pod_specs = BTreeMap::new();
+            let mut retired_pods = BTreeMap::new();
             for (app, name) in pods {
+                let retired = db::retired_pod_generation(c, app, name)?;
+                if retired != 0 {
+                    retired_pods.insert((app.to_owned(), name.to_owned()), retired);
+                }
                 if let Some(raw) = query
                     .query_row(params![Kind::Pod.as_str(), app, name], |row| row.get(0))
                     .optional()?
@@ -584,6 +590,7 @@ impl StateReader {
                 allocations,
                 apps: app_specs,
                 pods: pod_specs,
+                retired_pods,
             })
         })
     }
@@ -711,6 +718,21 @@ impl StateReader {
         name: &str,
     ) -> Result<Option<ResourceRow>> {
         self.read(|c| db::get_resource(c, kind, app.unwrap_or(""), name))
+    }
+
+    /// Observe an action's target and cursor in the same committed snapshot. Zero means
+    /// the named app or pod was missing at admission.
+    pub(crate) fn observe_workload(&self, app: &str, pod: Option<&str>) -> Result<LogIndex> {
+        self.read(|c| {
+            let (kind, scope, name) = match pod {
+                Some(pod) => (Kind::Pod, app, pod),
+                None => (Kind::App, "", app),
+            };
+            if db::get_resource(c, kind, scope, name)?.is_none() {
+                return Ok(0);
+            }
+            super::read_applied(c)
+        })
     }
 
     /// (D) The `version` of a resource row, without reading its spec (versions are never

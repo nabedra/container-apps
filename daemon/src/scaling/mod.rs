@@ -346,6 +346,7 @@ fn evaluate_pods(
                 app: app.clone(),
                 pod: pod.name.clone(),
                 replicas: desired,
+                observed_at: Some(snap.applied),
             });
             memory.last_change.insert(key, now);
         }

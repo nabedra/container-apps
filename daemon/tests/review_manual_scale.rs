@@ -162,14 +162,11 @@ async fn edge_029_bounds_cooldown_and_policy_replacement() {
             "EDGE-029 cooldown ended early at seed {seed}"
         );
         let commands = decision_at(&cluster, leader, 60_000).await;
-        assert_eq!(
-            commands,
-            vec![Command::ScalePod {
-                app: APP.into(),
-                pod: POD.into(),
-                replicas: 4,
-            }]
-        );
+        assert!(matches!(
+            commands.as_slice(),
+            [Command::ScalePod { app, pod, replicas: 4, observed_at: Some(_) }]
+                if app == APP && pod == POD
+        ));
         let raft = cluster.nodes[leader].cluster().raft.as_ref().unwrap();
         for command in commands {
             raft.propose(command, None).await.unwrap().unwrap();

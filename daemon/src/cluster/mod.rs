@@ -405,6 +405,7 @@ pub async fn init(node: &crate::Node, opts: InitOptions) -> Result<InitResult> {
                     name: "cluster".to_string(),
                     spec: serde_json::to_value(settings)?,
                     expected_version: None,
+                    observed_at: None,
                 },
             )
             .await?;

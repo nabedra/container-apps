@@ -706,6 +706,14 @@ pub(crate) fn record_attempt(
     )?;
     if let (Some(m), None) = (machine, &placed) {
         if !terminal(state) && state != JobRunState::Unknown {
+            // A run can already have a pending, unplaced attempt when its app is deleted.
+            // A held placement for that attempt must respect the run's stop intent too.
+            if r.stop {
+                return Err(violates(
+                    "ReplaceStopsBeforeStart",
+                    format!("run {run} is being stopped"),
+                ));
+            }
             let spec = job_spec
                 .as_ref()
                 .ok_or_else(|| Error::not_found(format!("job {app}/{job}")))?;

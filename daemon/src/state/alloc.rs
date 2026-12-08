@@ -644,9 +644,13 @@ pub(crate) fn allocate(
 
 /// Whether the instance counts as stateful for the "Release" rule. An instance whose pod is
 /// gone is treated as stateful (no shortcut) unless it is a job attempt.
-fn instance_stateful(c: &Connection, instance: &InstanceId) -> Result<bool> {
+fn instance_stateful(c: &Connection, a: &AllocationRecord) -> Result<bool> {
+    let instance = &a.instance;
     if is_job_instance(instance) {
         return Ok(false);
+    }
+    if db::pod_allocation_deleted(c, instance, a.generation)? {
+        return Ok(true);
     }
     match db::get_typed::<Pod>(c, Kind::Pod, &instance.app, &instance.pod)? {
         Some((pod, _)) => is_stateful(c, &instance.app, &pod),
@@ -685,7 +689,7 @@ pub(crate) fn release(
     let machine = db::get_machine(ctx.c, a.machine)?;
     // G07_NoConcurrentStatefulWriter: a stateful instance has no exception on any path; its
     // row stays until the machine confirms or the machine is force-removed.
-    let stateful = instance_stateful(ctx.c, instance)?;
+    let stateful = instance_stateful(ctx.c, &a)?;
     let unreachable = machine.as_ref().map(|m| !m.reachable).unwrap_or(true);
     // ReplaceStopsBeforeStart, ForbidNeverOverlaps: a job attempt's container may still run
     // on a machine committed unreachable, and its run counts as running until that is
@@ -697,17 +701,22 @@ pub(crate) fn release(
         delete_released(ctx, &a)?;
         return Ok(Outcome::Done);
     }
+    stop_intent(ctx, &a)
+}
+
+/// Keeps the row until the worker confirms removal, including for a deleted pod.
+pub(super) fn stop_intent(ctx: &Ctx<'_>, a: &AllocationRecord) -> Response {
     if a.state == AllocationState::Stopping {
         return Ok(Outcome::Ignored);
     }
     ctx.c.execute(
         "UPDATE allocation SET state = 'stopping', changed_at = ?2 WHERE instance = ?1
          AND generation = ?3",
-        params![instance.to_string(), db::i(ctx.idx), db::i(generation)],
+        params![a.instance.to_string(), db::i(ctx.idx), db::i(a.generation)],
     )?;
     ctx.event(
         event_type::POD_DRAINING,
-        serde_json::json!({ "instance": instance.to_string(), "generation": generation }),
+        serde_json::json!({ "instance": a.instance.to_string(), "generation": a.generation }),
     )?;
     if a.status == CommittedStatus::Ready {
         super::route_receipts::target_changed(ctx, &a.instance.app, &a.instance.pod)?;
@@ -746,7 +755,8 @@ pub(crate) fn record_status(
     };
     // StatusOnlyForCurrentAllocation: a report for another machine, or about an earlier
     // allocation of this instance and generation (A16), is stale.
-    if a.machine != machine || a.allocated_at != allocated_at {
+    if a.state != AllocationState::Active || a.machine != machine || a.allocated_at != allocated_at
+    {
         return Ok(Outcome::Ignored);
     }
     let committed = match status {
@@ -787,9 +797,7 @@ pub(crate) fn record_status(
         }
         CommittedStatus::Scheduled => {}
     }
-    if a.state == AllocationState::Active
-        && (committed == CommittedStatus::Ready || a.status == CommittedStatus::Ready)
-    {
+    if committed == CommittedStatus::Ready || a.status == CommittedStatus::Ready {
         super::route_receipts::target_changed(ctx, &a.instance.app, &a.instance.pod)?;
     }
     Ok(Outcome::Done)

@@ -302,6 +302,7 @@ async fn edge_011_resource_names_and_ordinal_limits() {
             name: "Old_Registry".into(),
             spec: json!({"name": "Old_Registry", "url": "https://registry.test"}),
             expected_version: None,
+            observed_at: None,
         },
         None,
     )

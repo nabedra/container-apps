@@ -1,0 +1,5 @@
+started=2026-12-08T11:15:34Z
+b401dd89f17ec787da7708d357e74cf54cac8d37
+38a578318d0a9edb39f15be678e8faae7d15e1f6998fa08120cbc6fc46c3a510  tests/t4_workload_lifecycle.rs
+finished=2026-12-08T11:16:49Z
+exit_code=0

@@ -593,13 +593,20 @@ fn delete_key(ctx: &Ctx<'_>, key: &Key) -> Result<()> {
     if *kind == Kind::Pod {
         if let Some(row) = db::get_resource(ctx.c, *kind, app, name)? {
             db::raise_pod_generation_mark(ctx.c, app, name, row.generation)?;
+            db::retire_pod_generation(ctx.c, app, name, row.generation)?;
         }
     }
     db::delete_resource_row(ctx.c, *kind, app, name)?;
+    if matches!(kind, Kind::App | Kind::Pod) {
+        db::mark_workload_deleted(ctx.c, *kind, app, name, ctx.idx)?;
+    }
     match kind {
         // G22: the deleted pod's digests and secret pins go once no allocation row holds
         // their generation; rows still stopping keep theirs (dropped with the last row).
         Kind::Pod => {
+            for alloc in db::allocs_with_prefix(ctx.c, &format!("{app}/{name}/"))? {
+                super::alloc::stop_intent(ctx, &alloc)?;
+            }
             db::gc_generation_rows(ctx.c, app, name)?;
             ctx.c.execute(
                 "DELETE FROM pod_scale_clock WHERE app = ?1 AND pod = ?2",
@@ -637,6 +644,11 @@ fn delete_key(ctx: &Ctx<'_>, key: &Key) -> Result<()> {
                 "UPDATE run SET stop = 1 WHERE app = ?1 AND done = 0",
                 [name],
             )?;
+            // Its pods have already been retired. Include job attempts and any rows left
+            // by an earlier pod deletion from before stop intents were written atomically.
+            for alloc in db::allocs_with_prefix(ctx.c, &format!("{name}/"))? {
+                super::alloc::stop_intent(ctx, &alloc)?;
+            }
             ctx.event(event_type::APP_DELETED, serde_json::json!({ "app": name }))?;
         }
         Kind::Route => {
@@ -884,6 +896,50 @@ fn kind_is_child(k: Kind) -> bool {
     )
 }
 
+/// A request admitted before a deletion cannot affect a later resource under the same name.
+/// Ordinary writes and rollouts do not advance this fence, so concurrent scales still merge.
+fn check_workload_fence(
+    ctx: &Ctx<'_>,
+    kind: Kind,
+    app: &str,
+    name: &str,
+    observed_at: Option<LogIndex>,
+) -> Result<()> {
+    if let Some(observed_at) = observed_at
+        && matches!(kind, Kind::App | Kind::Pod)
+        && db::workload_deleted_at(ctx.c, kind, app, name)? > observed_at
+    {
+        let target = if app.is_empty() {
+            name.into()
+        } else {
+            format!("{app}/{name}")
+        };
+        return Err(Error::not_found(format!("{} {target:?}", kind.as_str())));
+    }
+    Ok(())
+}
+
+fn check_pod_workload_fence(
+    ctx: &Ctx<'_>,
+    app: &str,
+    pod: Option<&str>,
+    observed_at: Option<LogIndex>,
+) -> Result<()> {
+    // Missing at admission, even if a create committed before this action reached the log.
+    // Apply checks idempotency before this guard so a replay still gets its original result.
+    if observed_at == Some(0) {
+        return Err(Error::not_found(match pod {
+            Some(pod) => format!("pod {app}/{pod}"),
+            None => format!("app {app:?}"),
+        }));
+    }
+    check_workload_fence(ctx, Kind::App, "", app, observed_at)?;
+    if let Some(pod) = pod {
+        check_workload_fence(ctx, Kind::Pod, app, pod, observed_at)?;
+    }
+    Ok(())
+}
+
 pub(crate) fn put_resource(
     ctx: &Ctx<'_>,
     kind: Kind,
@@ -891,6 +947,7 @@ pub(crate) fn put_resource(
     name: &str,
     spec: &Value,
     expected_version: Option<u64>,
+    observed_at: Option<LogIndex>,
 ) -> Response {
     let app_key = if kind_is_child(kind) {
         app.unwrap_or("")
@@ -956,6 +1013,12 @@ pub(crate) fn put_resource(
         }
         _ => {
             let rows = put_rows(kind, app, name, spec)?;
+            if kind == Kind::Pod {
+                check_workload_fence(ctx, Kind::App, "", app_key, observed_at)?;
+            }
+            for (kind, app, name) in rows.keys() {
+                check_workload_fence(ctx, *kind, app, name, observed_at)?;
+            }
             if kind_is_child(kind) && load_app(ctx.c, app_key)?.is_none() {
                 return Err(Error::not_found(format!("app {app_key:?}")));
             }
@@ -1187,7 +1250,15 @@ fn referrers(c: &Connection, kind: Kind, app: &str, name: &str) -> Result<Vec<St
 
 /// Rule "Imperative changes": the replica count is merged into the committed spec here, so
 /// a concurrent apply is never partly undone (AppliedAtomically).
-pub(crate) fn scale(ctx: &Ctx<'_>, app: &str, pod: &str, replicas: u32, bounded: bool) -> Response {
+pub(crate) fn scale(
+    ctx: &Ctx<'_>,
+    app: &str,
+    pod: &str,
+    replicas: u32,
+    bounded: bool,
+    observed_at: Option<LogIndex>,
+) -> Response {
+    check_pod_workload_fence(ctx, app, Some(pod), observed_at)?;
     let Some(row) = db::get_resource(ctx.c, Kind::Pod, app, pod)? else {
         return Err(Error::not_found(format!("pod {app}/{pod}")));
     };
@@ -1312,7 +1383,14 @@ pub(crate) fn delete_secret(ctx: &Ctx<'_>, name: &str) -> Response {
     Ok(Outcome::Done)
 }
 
-pub(crate) fn set_stopped(ctx: &Ctx<'_>, app: &str, pod: Option<&str>, stopped: bool) -> Response {
+pub(crate) fn set_stopped(
+    ctx: &Ctx<'_>,
+    app: &str,
+    pod: Option<&str>,
+    stopped: bool,
+    observed_at: Option<LogIndex>,
+) -> Response {
+    check_pod_workload_fence(ctx, app, pod, observed_at)?;
     match pod {
         Some(p) => {
             let Some(row) = db::get_resource(ctx.c, Kind::Pod, app, p)? else {
@@ -1351,7 +1429,13 @@ pub(crate) fn set_stopped(ctx: &Ctx<'_>, app: &str, pod: Option<&str>, stopped: 
     Ok(Outcome::Done)
 }
 
-pub(crate) fn restart(ctx: &Ctx<'_>, app: &str, pod: Option<&str>) -> Response {
+pub(crate) fn restart(
+    ctx: &Ctx<'_>,
+    app: &str,
+    pod: Option<&str>,
+    observed_at: Option<LogIndex>,
+) -> Response {
+    check_pod_workload_fence(ctx, app, pod, observed_at)?;
     let a = load_app(ctx.c, app)?.ok_or_else(|| Error::not_found(format!("app {app:?}")))?;
     let rows = match pod {
         Some(p) => vec![
@@ -1361,6 +1445,13 @@ pub(crate) fn restart(ctx: &Ctx<'_>, app: &str, pod: Option<&str>) -> Response {
         None => db::list_kind_app(ctx.c, Kind::Pod, app)?,
     };
     for row in rows {
+        // Restart the app's original pods. A deleted child may have a replacement by now.
+        if pod.is_none()
+            && let Some(observed_at) = observed_at
+            && db::workload_deleted_at(ctx.c, Kind::Pod, app, &row.name)? > observed_at
+        {
+            continue;
+        }
         bump_pod(ctx, &a, &row)?;
     }
     Ok(Outcome::Done)

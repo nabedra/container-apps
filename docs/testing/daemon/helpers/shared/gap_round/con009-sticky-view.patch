@@ -1,0 +1,11 @@
+--- a/daemon/src/machine/view.rs
++++ b/daemon/src/machine/view.rs
+@@ -1544,7 +1544,7 @@ pub async fn sync(ctx: super::MachineContext, mut shutdown: watch::Receiver<bool>) {
+                     // its Raft quorum. Try another voter after an idle long poll without
+                     // overwriting the held view or shortening the ordinary polling interval.
+                     if confirmed && voters.len() > 1 && !ctx.cfg.view_poll_timeout.is_zero() {
+-                        next = next.wrapping_add(1);
++                        // Negative control: remain pinned to an idle but responsive voter.
+                     }
+                     continue;
+                 }
