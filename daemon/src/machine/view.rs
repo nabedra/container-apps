@@ -1454,7 +1454,7 @@ pub async fn fence(ctx: &super::MachineContext) {
     ctx.gone.send_replace(true);
 }
 
-/// Long-poll loop against the voters listed in `local.db` (any voter, rotating on error).
+/// Long-poll loop against the voters listed in `local.db`, rotating on errors or idle polls.
 /// Persists each merged view, then publishes it. On `gone`: removes every `nca` container
 /// and stops the daemon (rule "Boot fencing").
 pub async fn sync(ctx: super::MachineContext, mut shutdown: watch::Receiver<bool>) {
@@ -1504,7 +1504,8 @@ pub async fn sync(ctx: super::MachineContext, mut shutdown: watch::Receiver<bool
         );
         // G07_NoConcurrentStatefulWriter: until the view has been confirmed once in this run,
         // every poll asks for confirmation; the voter answers it only after a read barrier.
-        let path = if ctx.view.confirmed() {
+        let confirmed = ctx.view.confirmed();
+        let path = if confirmed {
             format!("/peer/v1/view?{query}")
         } else {
             format!("/peer/v1/view?{query}&confirm=1")
@@ -1537,6 +1538,12 @@ pub async fn sync(ctx: super::MachineContext, mut shutdown: watch::Receiver<bool
                 if is_empty(&delta) && delta.to == cursor && poll.cursor == cursor {
                     if held.is_some() {
                         ctx.view.confirm();
+                    }
+                    // A reachable voter can stay at this cursor after losing contact with
+                    // its Raft quorum. Try another voter after an idle long poll without
+                    // overwriting the held view or shortening the ordinary polling interval.
+                    if confirmed && voters.len() > 1 && !ctx.cfg.view_poll_timeout.is_zero() {
+                        next = next.wrapping_add(1);
                     }
                     continue;
                 }
