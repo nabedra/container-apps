@@ -384,8 +384,8 @@ pub async fn wait_shutdown(mut rx: tokio::sync::watch::Receiver<bool>) {
 pub struct ConnInfo {
     /// `None` on the Unix socket.
     pub remote: Option<SocketAddr>,
-    /// The machine named by a verified cluster client certificate.
-    pub peer: Option<MachineId>,
+    /// Machine ID, control-plane authority, and public-key fingerprint from the verified leaf.
+    pub peer: Option<(MachineId, bool, String)>,
 }
 
 impl ConnInfo {
@@ -523,7 +523,7 @@ impl TlsListener {
                         .1
                         .peer_certificates()
                         .and_then(|c| c.first())
-                        .and_then(|der| crate::auth::PeerTls::peer_machine(der.as_ref()).ok());
+                        .and_then(|der| crate::auth::PeerTls::peer_identity(der.as_ref()).ok());
                     let info = ConnInfo {
                         remote: Some(remote),
                         peer,
@@ -658,6 +658,16 @@ pub fn peer_tls(cluster: &crate::NodeCluster, addr: SocketAddr) -> crate::Result
         tls.client,
         rustls::pki_types::ServerName::IpAddress(addr.ip().into()),
     ))
+}
+
+pub(crate) fn member_tls(
+    cluster: &crate::NodeCluster,
+    machine: MachineId,
+) -> crate::Result<ClientTls> {
+    let tls = crate::auth::PeerTls::new(&cluster.identity)?;
+    let server = rustls::pki_types::ServerName::try_from(format!("m{machine}.nca"))
+        .map_err(Error::internal)?;
+    Ok((tls.member_client, server))
 }
 
 /// Relays a peer's response (status, headers that matter, streaming body).

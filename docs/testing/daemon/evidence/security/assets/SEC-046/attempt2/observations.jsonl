@@ -1,0 +1,9 @@
+{"elapsed_s": 2.2, "phase": "membership", "verified": true, "voters": 3, "workers": 2}
+{"cluster_read_status": 403, "cluster_write_status": 403, "elapsed_s": 4.06, "phase": "worker-authority", "shared_key_matches": 0, "socket": "600:0:0", "worker": "m4"}
+{"cluster_read_status": 403, "cluster_write_status": 403, "elapsed_s": 4.64, "phase": "worker-authority", "shared_key_matches": 0, "socket": "600:0:0", "worker": "m5"}
+{"elapsed_s": 90.05, "kind": "pod", "other_status": 403, "own_status": 200, "owner": "m4", "phase": "initial", "receipt": {"allocated_at": 48, "generation": 1, "instance": "a4/pod/0"}, "workload_value_matches": true}
+{"elapsed_s": 91.85, "kind": "job", "other_status": 403, "own_status": 200, "owner": "m4", "phase": "initial", "receipt": {"allocated_at": 51, "generation": 1, "instance": "a4/job.c99d0229-d170-44af-9249-79e319ed734d/1"}, "workload_value_matches": true}
+{"elapsed_s": 93.59, "kind": "pod", "other_status": 403, "own_status": 200, "owner": "m5", "phase": "initial", "receipt": {"allocated_at": 48, "generation": 1, "instance": "a5/pod/0"}, "workload_value_matches": true}
+{"elapsed_s": 95.39, "kind": "job", "other_status": 403, "own_status": 200, "owner": "m5", "phase": "initial", "receipt": {"allocated_at": 55, "generation": 1, "instance": "a5/job.adee88e0-4885-478e-84a6-823d2e5f8b5b/1"}, "workload_value_matches": true}
+{"elapsed_s": 95.97, "forbidden_matches": 0, "phase": "worker-state-scan", "state_files": 11, "worker": "m4"}
+{"elapsed_s": 96.57, "forbidden_matches": 0, "phase": "worker-state-scan", "state_files": 11, "worker": "m5"}

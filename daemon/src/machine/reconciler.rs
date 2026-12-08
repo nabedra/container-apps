@@ -270,13 +270,17 @@ pub fn container_spec(
     data_key: &crate::auth::DataKey,
     cfg: &crate::NodeConfig,
 ) -> crate::Result<ContainerSpec> {
-    container_spec_with(view, alloc, data_key, cfg, |_| {})
+    let mut secrets = Env::new();
+    for (variable, name) in &alloc.app_secrets {
+        secrets.insert(variable.clone(), open_secret(view, name, data_key)?);
+    }
+    container_spec_with(view, alloc, &secrets, cfg, |_| {})
 }
 
 fn container_spec_with(
     view: &View,
     alloc: &ViewAllocation,
-    data_key: &crate::auth::DataKey,
+    secrets: &Env,
     cfg: &crate::NodeConfig,
     on_mount_failure: impl Fn(&VolumeBindingReceipt),
 ) -> crate::Result<ContainerSpec> {
@@ -287,18 +291,7 @@ fn container_spec_with(
     if let Some(job) = &alloc.job {
         env.extend(job.job.env.clone());
     }
-    for (var, secret) in &alloc.app_secrets {
-        if let (Some(fixed), Some(have)) = (
-            alloc.secret_versions.get(secret),
-            view.secrets.iter().find(|s| &s.name == secret),
-        ) {
-            if *fixed != have.version {
-                tracing::warn!(instance = %rec.instance, secret = %secret,
-                    "secret version differs from the one fixed by this generation");
-            }
-        }
-        env.insert(var.clone(), open_secret(view, secret, data_key)?);
-    }
+    env.extend(secrets.clone());
 
     let mut labels = Labels::new();
     labels.insert(labels::ALLOC.into(), rec.instance.to_string());
@@ -411,44 +404,6 @@ struct RegistryScope {
     version: u64,
 }
 
-fn registry_scope(view: &View, image: &str) -> crate::Result<Option<RegistryScope>> {
-    let first = image.split('/').next().unwrap_or_default();
-    let host = if image.contains('/')
-        && (first.contains('.') || first.contains(':') || first == "localhost")
-    {
-        first
-    } else {
-        "docker.io"
-    };
-    for r in &view.registries {
-        let url = r
-            .url
-            .trim_start_matches("https://")
-            .trim_start_matches("http://");
-        let url_host = url.split('/').next().unwrap_or_default();
-        if url_host != host {
-            continue;
-        }
-        let Some(auth) = &r.auth else {
-            return Ok(None);
-        };
-        let secret = &auth.password.secret;
-        let version = view
-            .secrets
-            .iter()
-            .find(|s| &s.name == secret)
-            .ok_or_else(|| Error::unavailable(format!("secret {secret} is not in the view")))?
-            .version;
-        return Ok(Some(RegistryScope {
-            server: url_host.to_string(),
-            username: auth.username.clone(),
-            secret: secret.clone(),
-            version,
-        }));
-    }
-    Ok(None)
-}
-
 #[derive(PartialEq, Eq, PartialOrd, Ord)]
 struct PullKey {
     app: String,
@@ -459,9 +414,7 @@ struct PullKey {
 impl PullKey {
     fn wanted(&self, view: &View, key: &AllocKey) -> bool {
         row(view, key).is_some_and(|alloc| {
-            alloc.record.state == AllocationState::Active
-                && pinned_image(alloc) == self.image
-                && registry_scope(view, &self.image.0).is_ok_and(|scope| scope == self.scope)
+            alloc.record.state == AllocationState::Active && pinned_image(alloc) == self.image
         })
     }
 }
@@ -498,7 +451,7 @@ impl Pulls {
             .any(|pull| pull.requests.contains_key(key))
     }
 
-    fn request(
+    async fn request(
         &mut self,
         ctx: &super::MachineContext,
         memory: &mut LocalMemory,
@@ -507,7 +460,19 @@ impl Pulls {
         key: &AllocKey,
         image: ImageRef,
     ) -> crate::Result<()> {
-        let scope = registry_scope(view, &image.0)?;
+        let registry = if super::secrets::needs_delivery(view, alloc) {
+            super::secrets::for_assignment(ctx, &alloc.record)
+                .await?
+                .registry
+        } else {
+            None
+        };
+        let scope = registry.as_ref().map(|creds| RegistryScope {
+            server: creds.server.clone(),
+            username: creds.username.clone(),
+            secret: creds.secret.clone(),
+            version: creds.version,
+        });
         let pull = PullKey {
             app: key.instance.app.clone(),
             image,
@@ -521,17 +486,11 @@ impl Pulls {
                 // The next view, completion or periodic pass reconsiders this allocation.
                 return Ok(());
             }
-            let auth = pull
-                .scope
-                .as_ref()
-                .map(|scope| {
-                    Ok::<_, Error>(RegistryAuth {
-                        server: scope.server.clone(),
-                        username: scope.username.clone(),
-                        password: open_secret(view, &scope.secret, &ctx.data_key)?,
-                    })
-                })
-                .transpose()?;
+            let auth = registry.map(|creds| RegistryAuth {
+                server: creds.server,
+                username: creds.username,
+                password: creds.password,
+            });
             let runtime = ctx.runtime.clone();
             let image = pull.image.clone();
             let task = self
@@ -737,7 +696,23 @@ async fn create_and_start(
     let (id, adopting) = match existing {
         Some(id) => (id, true),
         None => {
-            let spec = container_spec_with(&view, alloc, &ctx.data_key, &ctx.cfg, |binding| {
+            let secrets = if super::secrets::needs_delivery(&view, alloc) {
+                super::secrets::for_assignment(ctx, &alloc.record)
+                    .await?
+                    .environment
+            } else {
+                Env::new()
+            };
+            if alloc
+                .app_secrets
+                .keys()
+                .any(|variable| !secrets.contains_key(variable))
+            {
+                return Err(Error::unavailable(
+                    "the allocation has an application secret without a committed version",
+                ));
+            }
+            let spec = container_spec_with(&view, alloc, &secrets, &ctx.cfg, |binding| {
                 super::volume_observer::failed(ctx, key, binding);
             })?;
             match ctx.runtime.create(&spec).await {
@@ -1067,7 +1042,7 @@ async fn execute(
                                         && pinned_image(a) == image
                                 }) {
                                     if let Err(e) =
-                                        pulls.request(ctx, memory, &view, alloc, &key, image)
+                                        pulls.request(ctx, memory, &view, alloc, &key, image).await
                                     {
                                         start_failed(
                                             ctx,

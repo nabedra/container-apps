@@ -233,6 +233,7 @@ async fn con001_concurrent_joins_spend_only_committed_uses() {
                         (seed as u128 + 1) << 32 | (limit as u128) << 16 | slot as u128,
                     ),
                     info: join_info(&base, seed, limit as u8, slot as u8),
+                    csr_pem: support::cluster::join_csr(),
                 };
                 let body = serde_json::to_value(&request).unwrap();
                 let barrier = barrier.clone();

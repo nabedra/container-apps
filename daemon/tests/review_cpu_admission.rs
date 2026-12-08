@@ -70,6 +70,7 @@ fn legacy_commands() -> Vec<Command> {
         Command::RegisterMachine {
             install_id: uuid::Uuid::from_u128(2),
             token,
+            recipient_key: None,
             info: MachineInfo {
                 hostname: "fixture".into(),
                 addresses: vec![],

@@ -128,7 +128,7 @@ def measure_transport(label, exec_client, ip, counters=None, exec_server=None, s
                 source_packets = link_from(exec_client, sender_device)[1] - sender[1]
                 tx, rx = after[0][1] - before[0][1], after[1][2] - before[1][2]
                 print(f"PERF-016 {label} streams={streams} run={repetition} pod_tx_delta={source_packets} "
-                      f"vx_tx_delta={tx} vx_rx_delta={rx} packet_floor={min(tx, rx) >= source_packets > 0}")
+                      f"overlay_tx_delta={tx} overlay_rx_delta={rx} packet_floor={min(tx, rx) >= source_packets > 0}")
             if exec_server:
                 sender_after, receiver_after = endpoint_cgroup(exec_client), endpoint_cgroup(exec_server)
                 print(f"PERF-016 {label} streams={streams} run={repetition} "
@@ -158,7 +158,7 @@ def overlay(fleet):
         run_in(fleet, rx, *command, detached=True)
     for machine in ("m1", "m2"):
         print(f"PERF-016 machine={machine} host_mtu={nic_sample(fleet, machine, 'eth0')[0]} "
-              f"overlay_mtu={nic_sample(fleet, machine, 'nca-vx')[0]}")
+              f"overlay_mtu={nic_sample(fleet, machine, 'nca-wg')[0]}")
     port_ready = lambda run: tuple(run("ss", "-ltn").count(f":{port}") for port in (5201, 5202)) == (1, 1)
     wait_for(lambda: port_ready(lambda *args: run_in(fleet, rx, *args)), "overlay probes listening")
     client = lambda *args: run_in(fleet, tx, *args)
@@ -167,7 +167,7 @@ def overlay(fleet):
     for ident, execute in (("tx", client), ("rx", server)):
         (ARTIFACTS / f"perf016-nca-{ident}-offload.log").write_text(execute("ethtool", "-k", "eth0"))
     prod = measure_transport("overlay", client, rx["ip"],
-                             lambda: [nic_sample(fleet, m, "nca-vx") for m in ("m1", "m2")], server)
+                             lambda: [nic_sample(fleet, m, "nca-wg") for m in ("m1", "m2")], server)
     host_limits = ("--cpus", ENDPOINT_CPUS, "--memory", ENDPOINT_MEMORY)
     fleet.exec("m1", "docker", "run", "-d", "--network", "host", *host_limits, "--name", "perf-host-client",
                IMAGE, "sleep", "infinity")

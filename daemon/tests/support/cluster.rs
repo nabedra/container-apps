@@ -336,6 +336,7 @@ impl Cluster {
             pod_cidr: "100.64.0.0/10".parse().unwrap(),
             machine_prefix: 24,
             restore: None,
+            restore_authority: None,
         };
         self.init_with(idx, opts).await
     }
@@ -392,7 +393,19 @@ impl Cluster {
     /// Join with a fresh single-use token through node 0, then restart into the enrolled
     /// state and wait until the machine is joined and serving.
     pub async fn join(&mut self, idx: usize) -> MachineId {
-        let token = self.join_token(Some("10m"), Some(1)).await;
+        // The first slots cover the three-voter group and two standby positions.
+        let scope = if idx < 5 {
+            "join-control-plane"
+        } else {
+            "join"
+        };
+        let token = self
+            .admin()
+            .await
+            .create_token(scope, Some("10m"), Some(1))
+            .await
+            .expect("create join token")
+            .1;
         let peer = self.any_up_except(idx);
         let id = self
             .try_join(idx, peer, &token)
@@ -535,6 +548,31 @@ impl Cluster {
         for t in self.proxy_tasks.drain(..) {
             let _ = t.await;
         }
+    }
+}
+
+pub fn join_csr() -> String {
+    let key = rcgen::KeyPair::generate().unwrap();
+    rcgen::CertificateParams::new(Vec::<String>::new())
+        .unwrap()
+        .serialize_request(&key)
+        .unwrap()
+        .pem()
+        .unwrap()
+}
+
+pub async fn restore_authority(
+    cluster: &nabedra_container_apps::NodeCluster,
+    file: std::path::PathBuf,
+) -> nabedra_container_apps::cluster::RestoreAuthorityInput {
+    let record = nabedra_container_apps::cluster::export_restore_authority(cluster)
+        .await
+        .unwrap();
+    let bytes = serde_json::to_vec(&record).unwrap();
+    std::fs::write(&file, &bytes).unwrap();
+    nabedra_container_apps::cluster::RestoreAuthorityInput {
+        file,
+        sha256: nabedra_container_apps::auth::fingerprint_der(&bytes),
     }
 }
 

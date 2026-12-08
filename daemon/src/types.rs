@@ -309,6 +309,8 @@ pub enum Command {
         install_id: Uuid,
         token: TokenId,
         info: MachineInfo,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        recipient_key: Option<String>,
     },
     SetMachineState {
         id: MachineId,
@@ -316,6 +318,10 @@ pub enum Command {
         reachable: Option<bool>,
         joined: Option<bool>,
         labels: Option<Labels>,
+    },
+    SetMachineOverlay {
+        id: MachineId,
+        identity: OverlayIdentity,
     },
     RemoveMachine {
         id: MachineId,
@@ -1456,13 +1462,35 @@ pub struct Usage {
 
 // ───────────────────────────── host network (trait HostNet) and proxy ─────────────────────────────
 
-/// Overlay entry for one peer machine: route to its block via VXLAN to `underlay`.
+/// Public WireGuard identity published through the authenticated peer API.
+#[derive(Clone, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub struct OverlayIdentity {
+    pub public_key: String,
+    pub port: u16,
+}
+
+impl OverlayIdentity {
+    pub(crate) fn validate(&self) -> Result<()> {
+        let valid_key = crate::auth::key32_from_b64(&self.public_key)
+            .is_ok_and(|key| key != [0; 32] && crate::auth::b64(&key) == self.public_key);
+        if !valid_key || self.port == 0 {
+            return Err(Error::invalid(
+                "overlay identity requires a WireGuard public key and UDP port",
+            ));
+        }
+        Ok(())
+    }
+}
+
+/// Overlay entry for one peer machine's assigned pod block.
 #[derive(Clone, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub struct PeerRoute {
     pub machine: MachineId,
     pub block: Ipv4Net,
-    /// The peer's host address carrying VXLAN (its advertise IP).
+    /// The peer's advertised host address for encrypted packets.
     pub underlay: IpAddr,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub overlay: Option<OverlayIdentity>,
 }
 
 /// One allow rule; everything else across apps is denied.

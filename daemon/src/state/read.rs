@@ -29,6 +29,7 @@ pub(crate) struct PodAllocation {
 }
 
 pub(crate) struct ViewCoreSource {
+    pub secret_pins: BTreeMap<(String, u64), String>,
     pub record: MachineRecord,
     pub settings: ClusterSettings,
     pub allocations: Vec<AllocationRecord>,
@@ -483,6 +484,112 @@ impl StateReader {
         self.read(db::all_machines)
     }
 
+    pub(crate) fn machine_identity(&self, machine: MachineId) -> Result<Option<(String, bool)>> {
+        let conn = lock(&self.membership_conn)?;
+        Ok(conn
+            .prepare_cached(
+                "SELECT recipient_key, control_plane FROM machine_identity WHERE machine = ?1",
+            )?
+            .query_row([machine.to_string()], |row| Ok((row.get(0)?, row.get(1)?)))
+            .optional()?)
+    }
+
+    pub(crate) fn trusted_machines(&self) -> Result<Vec<MachineRecord>> {
+        self.read(|conn| db::machines_where(
+            conn,
+            "WHERE id IN (SELECT machine FROM machine_identity WHERE control_plane = 1) ORDER BY id",
+            &[],
+        ))
+    }
+
+    pub(crate) fn authorization_roster(
+        &self,
+        held_epoch: Option<u64>,
+    ) -> Result<Option<(u64, crate::machine::authorization::Roster)>> {
+        self.read(|conn| {
+            let epoch = db::u(db::meta_get(conn, super::machines::AUTHORIZATION_EPOCH)?);
+            if held_epoch == Some(epoch) {
+                return Ok(None);
+            }
+            let mut query = conn.prepare_cached(
+                "SELECT m.id, i.recipient_key, i.control_plane, json_extract(m.info, '$.advertise'),
+                        o.public_key
+                 FROM machine m JOIN machine_identity i ON i.machine = m.id
+                 LEFT JOIN machine_overlay o ON o.machine = m.id WHERE m.joined = 1",
+            )?;
+            let mut rows = query.query([])?;
+            let mut roster = crate::machine::authorization::Roster::new();
+            while let Some(row) = rows.next()? {
+                roster.insert(
+                    row.get::<_, String>(0)?.parse::<MachineId>()?,
+                    crate::machine::authorization::MemberGrant {
+                        key_id: row.get(1)?,
+                        control: row.get(2)?,
+                        address: row.get::<_, String>(3)?.parse().map_err(Error::internal)?,
+                        wireguard_key: row.get(4)?,
+                    },
+                );
+            }
+            Ok(Some((epoch, roster)))
+        })
+    }
+
+    pub(crate) fn recovery_head(&self) -> Result<(u64, u64, Vec<String>, Vec<String>)> {
+        self.read(|conn| {
+            let keys = |sql: &str| -> Result<Vec<String>> {
+                let mut query = conn.prepare_cached(sql)?;
+                let rows = query.query_map([], |row| row.get::<_, String>(0))?;
+                Ok(rows.collect::<rusqlite::Result<_>>()?)
+            };
+            Ok((
+                db::u(db::meta_get(conn, super::machines::AUTHORIZATION_EPOCH)?),
+                db::u(db::meta_get(conn, "machine_seq")?),
+                keys("SELECT public_key FROM machine_overlay UNION SELECT public_key FROM retired_overlay_key ORDER BY 1")?,
+                keys("SELECT recipient_key FROM machine_identity UNION SELECT recipient_key FROM retired_recipient_key ORDER BY 1")?,
+            ))
+        })
+    }
+
+    pub(crate) fn overlay_routes(&self) -> Result<std::collections::HashMap<MachineId, PeerRoute>> {
+        self.read(|c| {
+            let mut query = c.prepare_cached(
+                "SELECT m.id, m.block, json_extract(m.info, '$.advertise'), o.public_key, o.port
+                 FROM machine m LEFT JOIN machine_overlay o ON m.joined = 1 AND o.machine = m.id",
+            )?;
+            let mut rows = query.query([])?;
+            let mut routes = std::collections::HashMap::new();
+            while let Some(row) = rows.next()? {
+                let machine = row.get::<_, String>(0)?.parse::<MachineId>()?;
+                let block = row
+                    .get::<_, String>(1)?
+                    .parse::<Ipv4Net>()
+                    .map_err(Error::internal)?;
+                let underlay = row
+                    .get::<_, String>(2)?
+                    .parse::<std::net::SocketAddr>()
+                    .map_err(Error::internal)?
+                    .ip();
+                let overlay = match row.get::<_, Option<String>>(3)? {
+                    Some(public_key) => Some(OverlayIdentity {
+                        public_key,
+                        port: row.get(4)?,
+                    }),
+                    None => None,
+                };
+                routes.insert(
+                    machine,
+                    PeerRoute {
+                        machine,
+                        block,
+                        underlay,
+                        overlay,
+                    },
+                );
+            }
+            Ok(routes)
+        })
+    }
+
     /// The joined flag, or absence, from the latest locally applied state.
     pub(crate) fn peer_joined(&self, id: MachineId) -> Result<Option<bool>> {
         let conn = lock(&self.membership_conn)?;
@@ -591,6 +698,18 @@ impl StateReader {
                 apps: app_specs,
                 pods: pod_specs,
                 retired_pods,
+                secret_pins: {
+                    let mut query = c.prepare_cached(
+                        "SELECT p.instance, p.generation, p.spec FROM allocation a
+                         JOIN allocation_secret_pins p ON p.instance = a.instance
+                             AND p.generation = a.generation AND p.allocated_at = a.allocated_at
+                         WHERE a.machine = ?1 AND a.state = 'active'",
+                    )?;
+                    let rows = query.query_map([machine.to_string()], |row| {
+                        Ok(((row.get(0)?, db::u(row.get(1)?)), row.get(2)?))
+                    })?;
+                    rows.collect::<rusqlite::Result<_>>()?
+                },
             })
         })
     }

@@ -561,9 +561,7 @@ pub async fn daemon(_g: &Global, config: Option<std::path::PathBuf>) -> Result<(
     let shared = Arc::new(cfg.clone());
     let rt: Arc<dyn crate::ContainerRuntime> =
         Arc::new(crate::docker::Docker::new(cfg.docker_socket.clone()));
-    let net: Arc<dyn crate::HostNet> = Arc::new(crate::net::LinuxNet {
-        cfg: shared.clone(),
-    });
+    let net: Arc<dyn crate::HostNet> = Arc::new(crate::net::LinuxNet::new(shared.clone()));
     let proxy: Arc<dyn crate::Proxy> = Arc::new(crate::proxy::Caddy {
         cfg: shared,
         runtime: rt.clone(),
@@ -646,12 +644,26 @@ pub async fn init(g: &Global, a: InitArgs) -> Result<()> {
         ),
         None => None,
     };
+    let restore_authority = match (a.restore_authority, a.restore_authority_sha256) {
+        (Some(file), Some(sha256)) => Some(crate::cluster::RestoreAuthorityInput {
+            file: std::fs::canonicalize(&file)
+                .map_err(|e| Error::invalid(format!("{}: {e}", file.display())))?,
+            sha256,
+        }),
+        (None, None) if restore.is_none() => None,
+        _ => {
+            return Err(Error::invalid(
+                "restore requires --restore-authority and --restore-authority-sha256",
+            ));
+        }
+    };
     let opts = crate::cluster::InitOptions {
         name: a.name,
         advertise: a.advertise,
         pod_cidr,
         machine_prefix: a.machine_prefix,
         restore,
+        restore_authority,
     };
     let body = serde_json::to_value(&opts)?;
     let v = write(&local_client(), "POST", "/v1/local/init", Some(&body), &[]).await?;
@@ -834,6 +846,27 @@ pub async fn cluster(g: &Global, c: ClusterCmd) -> Result<()> {
                 g,
                 format!("backup written to {} ({n} bytes)", file.display()),
                 &json!({ "file": file, "bytes": n }),
+            );
+        }
+        ClusterCmd::RestoreAuthority { file } => {
+            use std::os::unix::fs::OpenOptionsExt;
+            let authority = get(&cl, "/v1/restore-authority").await?;
+            let body = serde_json::to_vec_pretty(&authority)?;
+            let mut output = std::fs::OpenOptions::new()
+                .write(true)
+                .create_new(true)
+                .mode(0o600)
+                .open(&file)?;
+            output.write_all(&body)?;
+            output.sync_all()?;
+            let sha256 = crate::auth::fingerprint_der(&body);
+            done(
+                g,
+                format!(
+                    "restore authority written to {}\nSHA-256 {sha256}",
+                    file.display()
+                ),
+                &json!({"file": file, "sha256": sha256}),
             );
         }
     }
@@ -1378,6 +1411,7 @@ pub async fn token(g: &Global, c: TokenCmd) -> Result<()> {
                 TokenScope::Admin => "admin",
                 TokenScope::Read => "read",
                 TokenScope::Join => "join",
+                TokenScope::JoinControlPlane => "join-control-plane",
             };
             let v = write(
                 &cl,

@@ -53,7 +53,9 @@ fi
 test "$enabled" = enabled
 echo "COR-001 fresh, active and enabled; elapsed_ms=$((($(date +%s%N)-start)/1000000))"
 
-sudo modprobe -a vxlan br_netfilter
+sudo apt-get update
+sudo apt-get install -y --no-install-recommends wireguard-tools
+sudo modprobe -a wireguard br_netfilter
 addr=$(ip -4 route get 1.1.1.1 | awk '{for (i=1;i<NF;i++) if ($i=="src") print $(i+1)}')
 echo '$ sudo nca --json init --name core-review --advertise <host>:7400'
 # Init output contains the one-time admin bearer. Keep it out of hosted logs.

@@ -27,6 +27,7 @@ mod machines;
 mod read;
 pub(crate) mod restart_receipts;
 pub(crate) mod route_receipts;
+pub(crate) mod secrets;
 pub(crate) mod suspicion;
 pub(crate) mod volume_receipts;
 pub(crate) mod webhook;

@@ -9,6 +9,15 @@ use crate::types::*;
 use rusqlite::{Connection, OptionalExtension, params};
 use std::collections::BTreeSet;
 
+pub(super) const AUTHORIZATION_EPOCH: &str = "authorization_epoch";
+
+fn wake_authorization(ctx: &Ctx<'_>) -> Result<()> {
+    let epoch = db::meta_get(ctx.c, AUTHORIZATION_EPOCH)?
+        .checked_add(1)
+        .ok_or_else(|| Error::conflict("authorization epoch is exhausted"))?;
+    db::meta_set(ctx.c, AUTHORIZATION_EPOCH, epoch)
+}
+
 fn removed_install(c: &Connection, install_id: uuid::Uuid) -> Result<bool> {
     Ok(c.query_row(
         "SELECT 1 FROM removed_machine WHERE install_id = ?1",
@@ -46,6 +55,7 @@ pub(crate) fn register(
     install_id: uuid::Uuid,
     token: &TokenId,
     info: &MachineInfo,
+    recipient_key: Option<&str>,
 ) -> Response {
     // RemovedStaysRemoved: a removed identity never comes back.
     if removed_install(ctx.c, install_id)? {
@@ -78,14 +88,16 @@ pub(crate) fn register(
     let settings = db::settings(ctx.c)?
         .ok_or_else(|| Error::invalid("the cluster settings are not committed yet"))?;
     let first = db::meta_get(ctx.c, "machine_seq")? == 0;
+    let mut control_plane = first;
     let mut token_used = None;
     if !first {
         // NoJoinWithoutValidToken.
         let t = db::get_token(ctx.c, token)?
             .ok_or_else(|| Error::unauthenticated("unknown or revoked join token"))?;
-        if t.role != "join" {
+        if !crate::auth::Role::parse(&t.role).is_join() {
             return Err(Error::unauthenticated("not a join token"));
         }
+        control_plane = t.role == "join-control-plane";
         if t.expires_at.map(|e| e <= ctx.at).unwrap_or(false) {
             return Err(Error::unauthenticated("the join token expired"));
         }
@@ -130,6 +142,27 @@ pub(crate) fn register(
             db::i(ctx.idx)
         ],
     )?;
+    if let Some(key) = recipient_key {
+        if hex::decode(key).is_ok_and(|bytes| bytes.len() == 32) {
+            let taken: bool = ctx.c.query_row(
+                "SELECT EXISTS(SELECT 1 FROM machine_identity WHERE recipient_key = ?1
+                               UNION ALL SELECT 1 FROM retired_recipient_key WHERE recipient_key = ?1)",
+                [key],
+                |r| r.get(0),
+            )?;
+            if taken {
+                return Err(Error::conflict(
+                    "this recipient key is already registered or retired",
+                ));
+            }
+        } else {
+            return Err(Error::invalid("invalid machine recipient key"));
+        }
+        ctx.c.execute(
+            "INSERT INTO machine_identity (machine, recipient_key, control_plane) VALUES (?1, ?2, ?3)",
+            params![id.to_string(), key, control_plane],
+        )?;
+    }
     if first {
         let data = serde_json::json!({ "machine": id.to_string(), "hostname": info.hostname });
         ctx.event(event_type::MACHINE_JOINED, data.clone())?;
@@ -141,6 +174,7 @@ pub(crate) fn register(
     if let Some(t) = token_used {
         super::capacity::fulfil_by_token(ctx, &t, id)?;
     }
+    wake_authorization(ctx)?;
     Ok(Outcome::Machine { id, block })
 }
 
@@ -229,6 +263,9 @@ pub(crate) fn set_state(
         return Ok(Outcome::Ignored);
     }
     db::update_machine(ctx.c, &m, ctx.idx)?;
+    if m.joined != before.joined {
+        wake_authorization(ctx)?;
+    }
     track_vacate(ctx, &m)?;
     super::idle_episodes::eligibility_changed(ctx, &before, &m)?;
     if m.state == OperationalState::Draining
@@ -243,6 +280,51 @@ pub(crate) fn set_state(
         super::route_receipts::machine_targets_changed(ctx, &db::allocs_of_machine(ctx.c, m.id)?)?;
     }
     Ok(Outcome::Done)
+}
+
+pub(crate) fn set_overlay(ctx: &Ctx<'_>, id: MachineId, identity: &OverlayIdentity) -> Response {
+    identity.validate()?;
+    let machine = id.to_string();
+    let present: bool = ctx.c.query_row(
+        "SELECT EXISTS(SELECT 1 FROM machine WHERE id = ?1)",
+        [&machine],
+        |r| r.get(0),
+    )?;
+    if !present {
+        return Err(Error::gone(format!(
+            "machine {id} was removed from the cluster"
+        )));
+    }
+    let taken: bool = ctx.c.query_row(
+        "SELECT EXISTS(SELECT 1 FROM machine_overlay WHERE public_key = ?1 AND machine != ?2
+                       UNION ALL SELECT 1 FROM retired_overlay_key WHERE public_key = ?1)",
+        params![identity.public_key, machine],
+        |r| r.get(0),
+    )?;
+    if taken {
+        return Err(Error::conflict(
+            "this WireGuard public key belongs to another machine or is retired",
+        ));
+    }
+    ctx.c.execute(
+        "INSERT OR IGNORE INTO retired_overlay_key (public_key)
+         SELECT public_key FROM machine_overlay WHERE machine = ?1 AND public_key != ?2",
+        params![machine, identity.public_key],
+    )?;
+    let changed = ctx.c.execute(
+        "INSERT INTO machine_overlay (machine, public_key, port) VALUES (?1, ?2, ?3)
+         ON CONFLICT(machine) DO UPDATE SET public_key = excluded.public_key, port = excluded.port
+         WHERE public_key != excluded.public_key OR port != excluded.port",
+        params![machine, identity.public_key, identity.port],
+    )?;
+    if changed != 0 {
+        wake_authorization(ctx)?;
+    }
+    Ok(if changed == 0 {
+        Outcome::Ignored
+    } else {
+        Outcome::Done
+    })
 }
 
 pub(crate) fn remove(ctx: &Ctx<'_>, id: MachineId, force: bool) -> Response {
@@ -292,8 +374,17 @@ pub(crate) fn remove(ctx: &Ctx<'_>, id: MachineId, force: bool) -> Response {
         "INSERT OR REPLACE INTO removed_machine (id, install_id) VALUES (?1, ?2)",
         params![id.to_string(), m.install_id.to_string()],
     )?;
+    ctx.c.execute(
+        "INSERT OR IGNORE INTO retired_overlay_key (public_key) SELECT public_key FROM machine_overlay WHERE machine = ?1",
+        [id.to_string()],
+    )?;
+    ctx.c.execute(
+        "INSERT OR IGNORE INTO retired_recipient_key (recipient_key) SELECT recipient_key FROM machine_identity WHERE machine = ?1",
+        [id.to_string()],
+    )?;
     ctx.c
         .execute("DELETE FROM machine WHERE id = ?1", [id.to_string()])?;
+    wake_authorization(ctx)?;
     super::idle_episodes::end(ctx, id)?;
     ctx.c.execute(
         "DELETE FROM machine_vacate WHERE machine = ?1",
@@ -342,7 +433,7 @@ pub(crate) fn put_token(
     if id.0.is_empty() || id.0.len() > 64 || hash.is_empty() {
         return Err(Error::invalid("bad token"));
     }
-    let builtin = matches!(role, "admin" | "read" | "join");
+    let builtin = matches!(role, "admin" | "read" | "join" | "join-control-plane");
     let role_row = if builtin {
         None
     } else {

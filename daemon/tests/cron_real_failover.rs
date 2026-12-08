@@ -46,6 +46,11 @@ async fn recovery_api_keeps_new_commands_out_of_legacy_raft_logs() {
     backup(source.nodes[0].cluster(), &backup_path)
         .await
         .unwrap();
+    let restore_authority = support::cluster::restore_authority(
+        source.nodes[0].cluster(),
+        source.tmp.path().join("current-authority.json"),
+    )
+    .await;
     source.shutdown_all().await;
 
     // Drop protocol-specific state from a stopped backup. Restore creates a fresh
@@ -81,6 +86,7 @@ async fn recovery_api_keeps_new_commands_out_of_legacy_raft_logs() {
                 pod_cidr: "100.64.0.0/10".parse().unwrap(),
                 machine_prefix: 24,
                 restore: Some(backup_path),
+                restore_authority: Some(restore_authority),
             },
         )
         .await;

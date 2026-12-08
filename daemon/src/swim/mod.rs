@@ -1,11 +1,11 @@
 //! Owner: B. Plan: Decisions ("Membership"), Architecture ("swim ... liveness hints only"),
-//! Scale, Trust model (HMAC-SHA256 under the gossip key), Tests T2.
+//! Scale, trust model (per-machine packet signatures), Tests T2.
 //!
 //! SWIM with gossip over authenticated UDP on the advertise port. Two layers:
 //! - [`Swim`], the I/O-free core: `step(now, input) -> Vec<Output>`. Deterministic given a
 //!   seed; T2 drives 2,000 of them over a simulated lossy network.
 //! - [`SwimHandle`], the runtime: owns the UDP socket, signs and verifies packets with
-//!   [`crate::auth::GossipKey`], feeds the core and publishes [`MembershipEvent`]s.
+//!   its enrolled leaf key, feeds the core and publishes [`MembershipEvent`]s.
 //!
 //! SWIM is never authoritative: its events are hints the leader uses for contact times.
 //!
@@ -62,8 +62,11 @@ use tokio::sync::{broadcast, mpsc, oneshot};
 pub const MAX_PACKET: usize = 1400;
 /// HMAC-SHA256 tag length.
 pub const TAG_LEN: usize = 32;
+/// Maximum signing header length, including the complete P-384 public key.
+const MAX_SIGNED_HEADER: usize =
+    2 + crate::auth::signed::MAX_PUBLIC_KEY_BYTES + crate::auth::signed::MAX_SIGNATURE_BYTES;
 /// Largest encoded message.
-pub const MAX_PAYLOAD: usize = MAX_PACKET - TAG_LEN;
+pub const MAX_PAYLOAD: usize = MAX_PACKET - MAX_SIGNED_HEADER;
 /// Upper bound on piggybacked updates per message, whatever the configuration says.
 pub const MAX_PIGGYBACK: usize = 32;
 /// Upper bound on indirect probes per failed probe.
@@ -1378,6 +1381,86 @@ struct SwimInner {
 const COMMAND_QUEUE: usize = 256;
 const EVENT_QUEUE: usize = 1024;
 const SEND_TIMEOUT: Duration = Duration::from_millis(200);
+const SIGNING_DOMAIN: &[u8] = b"nca SWIM packet v1";
+
+enum Transport {
+    Fixture(crate::auth::GossipKey),
+    Signed {
+        signer: Arc<crate::auth::signed::Signer>,
+        authorization: Arc<crate::machine::authorization::Authorizer>,
+    },
+}
+
+impl Transport {
+    fn encode(&self, message: &Message) -> Result<Vec<u8>> {
+        match self {
+            Self::Fixture(key) => Ok(encode(key, message)),
+            Self::Signed { signer, .. } => {
+                let payload = serde_json::to_vec(message)?;
+                let key = signer.public();
+                let signature = signer.sign(SIGNING_DOMAIN, &payload)?;
+                let mut packet =
+                    Vec::with_capacity(2 + key.len() + signature.as_ref().len() + payload.len());
+                packet.push(u8::try_from(key.len()).map_err(Error::internal)?);
+                packet.push(u8::try_from(signature.as_ref().len()).map_err(Error::internal)?);
+                packet.extend_from_slice(key);
+                packet.extend_from_slice(signature.as_ref());
+                packet.extend_from_slice(&payload);
+                Ok(packet)
+            }
+        }
+    }
+
+    fn decode(&self, packet: &[u8]) -> Result<Message> {
+        let Self::Signed { authorization, .. } = self else {
+            let Self::Fixture(key) = self else {
+                unreachable!()
+            };
+            return decode(key, packet);
+        };
+        let [key_len, signature_len, bytes @ ..] = packet else {
+            return Err(Error::invalid("empty gossip packet"));
+        };
+        let key_len = usize::from(*key_len);
+        let signature_len = usize::from(*signature_len);
+        let header = key_len + signature_len;
+        if key_len == 0
+            || key_len > crate::auth::signed::MAX_PUBLIC_KEY_BYTES
+            || !matches!(signature_len, 64 | 96)
+            || bytes.len() <= header
+            || packet.len() > MAX_PACKET
+        {
+            return Err(Error::invalid("gossip packet has a bad size"));
+        }
+        let (key, rest) = bytes.split_at(key_len);
+        let (signature, payload) = rest.split_at(signature_len);
+        let mut message: Message = serde_json::from_slice(payload)
+            .map_err(|_| Error::invalid("malformed gossip packet"))?;
+        let sender = message.from();
+        if !authorization.allowed(
+            sender.id,
+            &crate::auth::fingerprint_der(key),
+            Some(sender.addr),
+        ) {
+            return Err(Error::forbidden("gossip sender is not authorized"));
+        }
+        crate::auth::signed::verify(key, SIGNING_DOMAIN, payload, signature)?;
+        match &mut message {
+            Message::PingReq { target, .. } if !authorization.permits_hint(target) => {
+                return Err(Error::forbidden("gossip target is not authorized"));
+            }
+            Message::SyncPage { members, .. } => {
+                members.retain(|member| authorization.permits_hint(member))
+            }
+            _ => {}
+        }
+        if let Some(updates) = message.updates_mut() {
+            updates.retain(|member| authorization.permits_hint(member));
+        }
+        tracing::debug!(sender = %message.from().id, "swim: authenticated packet accepted");
+        Ok(message)
+    }
+}
 
 impl SwimHandle {
     /// Binds UDP on `cfg.listen` and starts the loop.
@@ -1385,6 +1468,31 @@ impl SwimHandle {
         cfg: Arc<crate::NodeConfig>,
         me: Member,
         key: crate::auth::GossipKey,
+    ) -> Result<SwimHandle> {
+        Self::start_transport(cfg, me, Transport::Fixture(key)).await
+    }
+
+    pub(crate) async fn start_signed(
+        cfg: Arc<crate::NodeConfig>,
+        me: Member,
+        signer: Arc<crate::auth::signed::Signer>,
+        authorization: Arc<crate::machine::authorization::Authorizer>,
+    ) -> Result<SwimHandle> {
+        Self::start_transport(
+            cfg,
+            me,
+            Transport::Signed {
+                signer,
+                authorization,
+            },
+        )
+        .await
+    }
+
+    async fn start_transport(
+        cfg: Arc<crate::NodeConfig>,
+        me: Member,
+        transport: Transport,
     ) -> Result<SwimHandle> {
         let socket = tokio::net::UdpSocket::bind(cfg.listen)
             .await
@@ -1408,7 +1516,7 @@ impl SwimHandle {
             task: tokio::sync::Mutex::new(None),
             period,
         });
-        let task = tokio::spawn(run(core, socket, key, rx, inner.clone(), tick));
+        let task = tokio::spawn(run(core, socket, transport, rx, inner.clone(), tick));
         *inner.task.lock().await = Some(task);
         tracing::info!(listen = %cfg.listen, "swim: started");
         Ok(SwimHandle { inner })
@@ -1512,7 +1620,7 @@ fn unix_ms() -> Millis {
 async fn run(
     mut core: Swim,
     socket: tokio::net::UdpSocket,
-    key: crate::auth::GossipKey,
+    transport: Transport,
     mut commands: mpsc::Receiver<Command>,
     inner: Arc<SwimInner>,
     tick: Duration,
@@ -1530,7 +1638,7 @@ async fn run(
             r = socket.recv_from(&mut buf) => match r {
                 Ok((len, src)) => {
                     let Some(packet) = buf.get(..len) else { continue };
-                    match decode(&key, packet) {
+                    match transport.decode(packet) {
                         Ok(message) => core.step(now(), Input::Receive { from: src, message }),
                         Err(e) => {
                             tracing::debug!(%src, code = e.code.as_str(), "swim: packet dropped");
@@ -1559,7 +1667,13 @@ async fn run(
         for o in outputs {
             match o {
                 Output::Send { to, message } => {
-                    let packet = encode(&key, &message);
+                    let packet = match transport.encode(&message) {
+                        Ok(packet) => packet,
+                        Err(error) => {
+                            tracing::warn!(%error, "swim: packet signing failed");
+                            continue;
+                        }
+                    };
                     if packet.len() > MAX_PACKET {
                         tracing::warn!(len = packet.len(), "swim: oversized packet not sent");
                         continue;

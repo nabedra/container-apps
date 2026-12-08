@@ -10,7 +10,7 @@
 //! place: the caller restarts it (`Node::shutdown` then `Node::start`, or the daemon exits
 //! and systemd restarts it) to come up enrolled.
 
-use crate::auth::{self, Ca, ClusterKeys, DataKey, GossipKey, Identity, MachineCert};
+use crate::auth::{self, Ca, ClusterKeys, DataKey, Identity, MachineCert};
 use crate::types::*;
 use crate::{Error, ErrorCode, Result};
 use async_trait::async_trait;
@@ -19,6 +19,9 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
 
+mod recovery;
+pub use recovery::{RestoreAuthorityInput, export_restore_authority};
+
 /// `local.db` identity keys.
 pub mod keys {
     pub const INSTALL_ID: &str = "install_id";
@@ -26,10 +29,11 @@ pub mod keys {
     pub const CLUSTER_ID: &str = "cluster_id";
     pub const CA_CERT: &str = "ca.pem";
     pub const CA_KEY: &str = "ca.key";
+    pub const WORKER_CA_CERT: &str = "worker_ca.pem";
+    pub const WORKER_CA_KEY: &str = "worker_ca.key";
     pub const CERT: &str = "cert.pem";
     pub const KEY: &str = "key.pem";
     pub const DATA_KEY: &str = "data_key";
-    pub const GOSSIP_KEY: &str = "gossip_key";
     pub const BLOCK: &str = "block";
     pub const ADVERTISE: &str = "advertise";
     /// JSON array of `"ip:port"` (D's `machine::VOTERS_KEY`).
@@ -44,6 +48,8 @@ pub struct InitOptions {
     pub pod_cidr: Ipv4Net,
     pub machine_prefix: u8,
     pub restore: Option<PathBuf>,
+    #[serde(default)]
+    pub restore_authority: Option<RestoreAuthorityInput>,
 }
 
 /// What `nca init` prints once.
@@ -92,6 +98,14 @@ pub fn load_identity(local: &crate::local::LocalHandle) -> Result<Option<Identit
         s.parse::<uuid::Uuid>()
             .map_err(|_| Error::internal("local.db holds a bad uuid"))
     };
+    let worker_ca = get_str(local, keys::WORKER_CA_CERT)?.ok_or_else(|| {
+        Error::forbidden(
+            "legacy cluster credentials require a fresh trust cutover before enrollment",
+        )
+    })?;
+    let data_key = get_str(local, keys::DATA_KEY)?
+        .map(|key| auth::key32_from_b64(&key).map(DataKey))
+        .transpose()?;
     Ok(Some(Identity {
         machine,
         install_id: parse_uuid(need_str(local, keys::INSTALL_ID)?)?,
@@ -103,10 +117,13 @@ pub fn load_identity(local: &crate::local::LocalHandle) -> Result<Option<Identit
         keys: ClusterKeys {
             ca: Ca {
                 cert_pem: need_str(local, keys::CA_CERT)?,
-                key_pem: need_str(local, keys::CA_KEY)?,
+                key_pem: get_str(local, keys::CA_KEY)?.unwrap_or_default(),
             },
-            data_key: DataKey(auth::key32_from_b64(&need_str(local, keys::DATA_KEY)?)?),
-            gossip_key: GossipKey(auth::key32_from_b64(&need_str(local, keys::GOSSIP_KEY)?)?),
+            worker_ca: Ca {
+                cert_pem: worker_ca,
+                key_pem: get_str(local, keys::WORKER_CA_KEY)?.unwrap_or_default(),
+            },
+            data_key,
         },
     }))
 }
@@ -162,14 +179,14 @@ fn store_identity(
 ) -> Result<()> {
     local.put(keys::CLUSTER_ID, id.cluster.to_string().as_bytes())?;
     local.put(keys::CA_CERT, id.keys.ca.cert_pem.as_bytes())?;
-    local.put(keys::CA_KEY, id.keys.ca.key_pem.as_bytes())?;
+    local.put(keys::WORKER_CA_CERT, id.keys.worker_ca.cert_pem.as_bytes())?;
     local.put(keys::CERT, id.cert.cert_pem.as_bytes())?;
     local.put(keys::KEY, id.cert.key_pem.as_bytes())?;
-    local.put(keys::DATA_KEY, auth::b64(&id.keys.data_key.0).as_bytes())?;
-    local.put(
-        keys::GOSSIP_KEY,
-        auth::b64(&id.keys.gossip_key.0).as_bytes(),
-    )?;
+    if let Some(key) = &id.keys.data_key {
+        local.put(keys::CA_KEY, id.keys.ca.key_pem.as_bytes())?;
+        local.put(keys::WORKER_CA_KEY, id.keys.worker_ca.key_pem.as_bytes())?;
+        local.put(keys::DATA_KEY, auth::b64(&key.0).as_bytes())?;
+    }
     local.put(keys::BLOCK, block.to_string().as_bytes())?;
     local.put(keys::ADVERTISE, advertise.to_string().as_bytes())?;
     store_voters(local, voters)?;
@@ -293,9 +310,8 @@ async fn commit(raft: &crate::raft::RaftHandle, command: Command) -> Result<Outc
 
 // ───────────────────────────── init ─────────────────────────────
 
-/// Creates the CA, data key and gossip key, a one-voter Raft group, commits the cluster
-/// settings, registers this machine and an admin token. With `restore`, starts from the
-/// backup's `state.db` instead (fresh Raft group, same cluster id and keys).
+/// Creates new control and worker signing roots, a one-voter Raft group and an admin token.
+/// A restore keeps the cluster ID and vault data, with fresh admission and overlay trust.
 pub async fn init(node: &crate::Node, opts: InitOptions) -> Result<InitResult> {
     let local = &node.local;
     if get_str(local, keys::MACHINE_ID)?.is_some() {
@@ -315,7 +331,20 @@ pub async fn init(node: &crate::Node, opts: InitOptions) -> Result<InitResult> {
     if opts.advertise.ip().is_unspecified() {
         return Err(Error::invalid("advertise must be a reachable address"));
     }
-    let install = install_id(local)?;
+    let authority = match (&opts.restore, &opts.restore_authority) {
+        (Some(_), Some(input)) => Some(recovery::verify(input)?),
+        (Some(_), None) => {
+            return Err(Error::forbidden(
+                "restore requires an independently pinned current authority",
+            ));
+        }
+        (None, Some(_)) => {
+            return Err(Error::invalid(
+                "restore authority requires a backup to restore",
+            ));
+        }
+        (None, None) => None,
+    };
     let cfg = {
         let mut c = (*node.cfg).clone();
         c.advertise = Some(opts.advertise);
@@ -324,12 +353,12 @@ pub async fn init(node: &crate::Node, opts: InitOptions) -> Result<InitResult> {
         Arc::new(c)
     };
     std::fs::create_dir_all(&cfg.data_dir)?;
-    let (keys, cluster_id, settings, predicted, staged_restore) = match &opts.restore {
-        None => {
+    let (keys, cluster_id, settings, predicted, staged_restore) = match (&opts.restore, authority) {
+        (None, _) => {
             let keys = ClusterKeys {
                 ca: Ca::generate(&opts.name)?,
-                data_key: DataKey::generate(),
-                gossip_key: GossipKey::generate(),
+                worker_ca: Ca::generate(&format!("{} workers", opts.name))?,
+                data_key: Some(DataKey::generate()),
             };
             let id = uuid::Uuid::new_v4();
             let settings = ClusterSettings {
@@ -340,20 +369,32 @@ pub async fn init(node: &crate::Node, opts: InitOptions) -> Result<InitResult> {
             };
             (keys, id, Some(settings), MachineId(1), None)
         }
-        Some(file) => {
-            let (stage, restored) = prepare_restore(file, &cfg.data_dir)?;
+        (Some(file), Some(authority)) => {
+            let (stage, restored) = prepare_restore(file, &cfg.data_dir, &authority)?;
             let machine = restored
                 .max_machine
                 .checked_add(1)
                 .ok_or_else(|| Error::invalid("backup exhausted machine IDs"))?;
             (
-                restored.keys,
+                ClusterKeys {
+                    ca: Ca::generate(&opts.name)?,
+                    worker_ca: Ca::generate(&format!("{} workers", opts.name))?,
+                    data_key: Some(restored.data_key),
+                },
                 restored.cluster_id,
                 None,
                 MachineId(machine),
                 Some(stage),
             )
         }
+        (Some(_), None) => return Err(Error::forbidden("no verified restore authority")),
+    };
+    let install = if staged_restore.is_some() {
+        let id = uuid::Uuid::new_v4();
+        local.put(keys::INSTALL_ID, id.to_string().as_bytes())?;
+        id
+    } else {
+        install_id(local)?
     };
     let cert = keys.ca.issue(predicted, &[opts.advertise.ip()])?;
     let identity = Identity {
@@ -368,6 +409,7 @@ pub async fn init(node: &crate::Node, opts: InitOptions) -> Result<InitResult> {
     let raft_db = cfg.raft_db();
     let state_db = cfg.state_db();
     if let Some(stage) = staged_restore {
+        reset_local_restore_trust(local, &cfg.data_dir)?;
         // The backup and identity are ready. Replace the main state file in one
         // rename before clearing the previous database's sidecars. No state
         // handle is opened on an unenrolled machine until this cleanup succeeds.
@@ -433,7 +475,7 @@ pub async fn init(node: &crate::Node, opts: InitOptions) -> Result<InitResult> {
             Command::PutToken {
                 id: join.id.clone(),
                 hash: join.hash.clone(),
-                role: "join".to_string(),
+                role: "join-control-plane".to_string(),
                 expires_at: Some(at + 10 * 60_000),
                 uses_left: Some(1),
                 scoped_role: None,
@@ -447,6 +489,7 @@ pub async fn init(node: &crate::Node, opts: InitOptions) -> Result<InitResult> {
                 install_id: install,
                 token: join.id.clone(),
                 info,
+                recipient_key: Some(identity.cert.key_id()?),
             },
         )
         .await?
@@ -504,6 +547,29 @@ pub async fn init(node: &crate::Node, opts: InitOptions) -> Result<InitResult> {
     })
 }
 
+fn reset_local_restore_trust(local: &crate::local::LocalHandle, data_dir: &Path) -> Result<()> {
+    let mut conn = local
+        .conn
+        .lock()
+        .map_err(|_| Error::internal("local.db lock poisoned"))?;
+    let tx = conn.transaction()?;
+    tx.execute_batch(
+        "DELETE FROM view;
+         DELETE FROM view_endpoint;
+         DELETE FROM worker_secret_cache;
+         DELETE FROM identity WHERE key IN ('worker_authorization_lease', 'worker_authorization_roster',
+             'worker_secret_cache_key', 'last_leader', 'gossip_key');",
+    )?;
+    tx.commit()?;
+    let key = data_dir.join("overlay.key");
+    if let Err(e) = std::fs::remove_file(key)
+        && e.kind() != std::io::ErrorKind::NotFound
+    {
+        return Err(e.into());
+    }
+    Ok(())
+}
+
 fn db_sidecars(path: &Path) -> impl Iterator<Item = PathBuf> + '_ {
     ["-wal", "-shm", "-journal"].into_iter().map(move |suffix| {
         let mut sidecar = path.as_os_str().to_owned();
@@ -538,6 +604,8 @@ pub struct JoinOptions {
 pub struct JoinRequest {
     pub install_id: uuid::Uuid,
     pub info: MachineInfo,
+    #[serde(default)]
+    pub csr_pem: String,
 }
 
 /// `POST /v1/join` response: identity plus the cluster keys, over the CA-pinned channel.
@@ -547,14 +615,20 @@ pub struct JoinResponse {
     pub cluster_id: uuid::Uuid,
     pub block: Ipv4Net,
     pub ca_pem: String,
+    pub worker_ca_pem: String,
     pub cert_pem: String,
-    pub key_pem: String,
-    /// Base64 of the 32-byte keys.
-    pub data_key: String,
-    pub gossip_key: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    control_plane: Option<ControlPlaneJoinKeys>,
     /// Voters to long-poll and SWIM seeds.
     pub voters: Vec<SocketAddr>,
     pub seeds: Vec<SocketAddr>,
+}
+
+#[derive(Clone, serde::Serialize, serde::Deserialize)]
+struct ControlPlaneJoinKeys {
+    ca_key_pem: String,
+    worker_ca_key_pem: String,
+    data_key: String,
 }
 
 impl std::fmt::Debug for JoinResponse {
@@ -577,6 +651,14 @@ pub async fn join(node: &crate::Node, opts: JoinOptions) -> Result<MachineId> {
         return id.parse();
     }
     let install = install_id(local)?;
+    let private_key = match get_str(local, keys::KEY)? {
+        Some(key) => key,
+        None => {
+            let key = auth::machine_key()?;
+            local.put(keys::KEY, key.as_bytes())?;
+            key
+        }
+    };
     let token = auth::JoinToken::decode(&opts.token)?;
     let tls = auth::pinned_client_config(&token.ca_fingerprint)?;
     let mut targets = vec![opts.peer];
@@ -600,6 +682,7 @@ pub async fn join(node: &crate::Node, opts: JoinOptions) -> Result<MachineId> {
     let req = JoinRequest {
         install_id: install,
         info: machine_info(&cfg, advertise),
+        csr_pem: auth::machine_csr(&private_key)?,
     };
     let body = serde_json::to_value(&req)?;
 
@@ -646,11 +729,8 @@ pub async fn join(node: &crate::Node, opts: JoinOptions) -> Result<MachineId> {
         backoff = (backoff * 2).min(Duration::from_secs(10));
     }
     let r = resp.ok_or(last)?;
-    // The CA we were handed must be the one the token pinned. The CA key travels in the
-    // same PEM bundle (certificate followed by key).
-    let (ca_cert, ca_key) = split_ca_bundle(&r.ca_pem)?;
     let ca = Ca {
-        cert_pem: ca_cert.clone(),
+        cert_pem: r.ca_pem,
         key_pem: String::new(),
     };
     if !auth::ct_eq(ca.fingerprint().as_bytes(), token.ca_fingerprint.as_bytes()) {
@@ -663,16 +743,31 @@ pub async fn join(node: &crate::Node, opts: JoinOptions) -> Result<MachineId> {
         install_id: install,
         cluster: r.cluster_id,
         cert: MachineCert {
-            cert_pem: r.cert_pem.clone(),
-            key_pem: r.key_pem.clone(),
+            cert_pem: r.cert_pem,
+            key_pem: private_key,
         },
         keys: ClusterKeys {
             ca: Ca {
-                cert_pem: ca_cert,
-                key_pem: ca_key,
+                key_pem: r
+                    .control_plane
+                    .as_ref()
+                    .map(|keys| keys.ca_key_pem.clone())
+                    .unwrap_or_default(),
+                ..ca
             },
-            data_key: DataKey(auth::key32_from_b64(&r.data_key)?),
-            gossip_key: GossipKey(auth::key32_from_b64(&r.gossip_key)?),
+            worker_ca: Ca {
+                cert_pem: r.worker_ca_pem,
+                key_pem: r
+                    .control_plane
+                    .as_ref()
+                    .map(|keys| keys.worker_ca_key_pem.clone())
+                    .unwrap_or_default(),
+            },
+            data_key: r
+                .control_plane
+                .as_ref()
+                .map(|keys| auth::key32_from_b64(&keys.data_key).map(DataKey))
+                .transpose()?,
         },
     };
     auth::PeerTls::new(&identity)?;
@@ -680,19 +775,6 @@ pub async fn join(node: &crate::Node, opts: JoinOptions) -> Result<MachineId> {
     store_identity(local, &identity, r.block, advertise, &r.voters)?;
     tracing::info!(machine = %r.machine, "joined the cluster");
     Ok(r.machine)
-}
-
-/// `ca_pem` in a [`JoinResponse`] is the CA certificate PEM followed by the CA key PEM:
-/// every enrolled machine holds the CA (plan, "Trust model").
-fn split_ca_bundle(bundle: &str) -> Result<(String, String)> {
-    let key_at = bundle
-        .find("-----BEGIN PRIVATE KEY-----")
-        .ok_or_else(|| Error::invalid("join response lacks the CA key"))?;
-    let (cert, key) = bundle.split_at(key_at);
-    Ok((
-        cert.trim().to_string() + "\n",
-        key.trim().to_string() + "\n",
-    ))
 }
 
 /// Serving side of `POST /v1/join` (rule "Join"): one identity per `install_id`.
@@ -711,9 +793,10 @@ pub async fn handle_join(
     validate_info(&req.info)?;
     raft.read_barrier().await?;
     let (token_id, row) = auth::lookup_bearer(state, token_bearer)?;
-    if auth::Role::parse(&row.role) != auth::Role::Join {
+    if !auth::Role::parse(&row.role).is_join() {
         return Err(Error::forbidden("only a join token may enrol a machine"));
     }
+    let recipient_key = auth::csr_key_id(&req.csr_pem)?;
     let existing = state.machine_by_install_id(req.install_id)?;
     let (id, block) = match existing {
         Some(rec) => {
@@ -744,6 +827,7 @@ pub async fn handle_join(
                     install_id: req.install_id,
                     token: token_id.clone(),
                     info: req.info.clone(),
+                    recipient_key: Some(recipient_key.clone()),
                 },
             )
             .await?
@@ -760,22 +844,38 @@ pub async fn handle_join(
             }
         }
     };
+    let (committed_key, control) = state
+        .machine_identity(id)?
+        .ok_or_else(|| Error::unavailable("the committed machine has no recipient identity"))?;
+    if committed_key != recipient_key {
+        return Err(Error::conflict(
+            "this installation is bound to another recipient key",
+        ));
+    }
     let mut sans = req.info.addresses.clone();
     if !sans.contains(&req.info.advertise.ip()) {
         sans.push(req.info.advertise.ip());
     }
     let keys = &cluster.identity.keys;
-    let cert = keys.ca.issue(id, &sans)?;
+    let issuer = if control { &keys.ca } else { &keys.worker_ca };
+    let cert_pem = issuer.issue_csr(id, &sans, control, &req.csr_pem)?;
     let voters = voter_addrs(raft, state)?;
     Ok(JoinResponse {
         machine: id,
         cluster_id: cluster.identity.cluster,
         block,
-        ca_pem: format!("{}\n{}", keys.ca.cert_pem.trim(), keys.ca.key_pem.trim()),
-        cert_pem: cert.cert_pem,
-        key_pem: cert.key_pem,
-        data_key: auth::b64(&keys.data_key.0),
-        gossip_key: auth::b64(&keys.gossip_key.0),
+        ca_pem: keys.ca.cert_pem.clone(),
+        worker_ca_pem: keys.worker_ca.cert_pem.clone(),
+        cert_pem,
+        control_plane: if control {
+            Some(ControlPlaneJoinKeys {
+                ca_key_pem: keys.ca.key_pem.clone(),
+                worker_ca_key_pem: keys.worker_ca.key_pem.clone(),
+                data_key: auth::b64(&keys.vault_key()?.0),
+            })
+        } else {
+            None
+        },
         seeds: voters.clone(),
         voters,
     })
@@ -863,23 +963,6 @@ const MAX_LEARNERS: usize = 2;
 #[derive(Default)]
 pub struct VoterTask {
     last_learner_candidate: Option<MachineId>,
-}
-
-fn all_machines(state: &crate::state::StateReader, limit: u32) -> Result<Vec<MachineRecord>> {
-    let mut out = Vec::new();
-    let mut token = None;
-    for _ in 0..10_000 {
-        let page = state.machines(&PageRequest {
-            limit: Some(limit),
-            page_token: token,
-        })?;
-        out.extend(page.items);
-        match page.next_page_token {
-            Some(t) => token = Some(t),
-            None => break,
-        }
-    }
-    Ok(out)
 }
 
 /// One decision of the voter loop, from committed state and the Raft view. Pure.
@@ -976,7 +1059,7 @@ impl crate::leader::LeaderTask for VoterTask {
         (cfg.raft_heartbeat * 4).max(Duration::from_millis(200))
     }
     async fn tick(&mut self, ctx: &crate::leader::LeaderContext) -> Result<()> {
-        let machines = all_machines(&ctx.state, ctx.cfg.page_limit_max)?;
+        let machines = ctx.state.trusted_machines()?;
         let membership = ctx.raft.membership();
         let raft = ctx.raft.clone();
         let action = decide_after(
@@ -1011,12 +1094,10 @@ impl crate::leader::LeaderTask for VoterTask {
 
 // ───────────────────────────── backup and restore ─────────────────────────────
 
-/// Table added to a backup file only: the cluster id and keys (so `init --restore` keeps
-/// secrets readable). The file is as sensitive as the CA key and is written `0600`.
+/// Backup-only cluster ID and vault key. Signing keys remain on the control plane.
 const BACKUP_KEYS_TABLE: &str = "nca_backup_keys";
 
-/// `nca cluster backup FILE`: `VACUUM INTO` of `state.db` on a voter, plus the cluster keys
-/// sealed in the same file (so `init --restore` keeps secrets readable).
+/// `nca cluster backup FILE`: snapshot the data with mode 0600 from the first byte.
 pub async fn backup(cluster: &crate::NodeCluster, path: &std::path::Path) -> Result<()> {
     let state = cluster
         .group_state()
@@ -1031,27 +1112,22 @@ pub async fn backup(cluster: &crate::NodeCluster, path: &std::path::Path) -> Res
     let id = cluster.identity.clone();
     let path = path.to_path_buf();
     tokio::task::spawn_blocking(move || -> Result<()> {
+        let stage_path = path.with_file_name(format!(".backup-{}.db", uuid::Uuid::new_v4()));
+        drop(create_private_db(&stage_path)?);
+        let stage = StagedRestore(stage_path);
         {
             let c = conn
                 .lock()
                 .map_err(|_| Error::internal("state.db lock poisoned"))?;
-            c.execute("VACUUM INTO ?1", [path.to_string_lossy().as_ref()])?;
+            c.execute("VACUUM INTO ?1", [stage.0.to_string_lossy().as_ref()])?;
         }
-        #[cfg(unix)]
-        {
-            use std::os::unix::fs::PermissionsExt;
-            std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o600))?;
-        }
-        let b = rusqlite::Connection::open(&path)?;
+        let b = rusqlite::Connection::open(&stage.0)?;
         b.execute_batch(&format!(
             "CREATE TABLE {BACKUP_KEYS_TABLE} (key TEXT PRIMARY KEY, value BLOB NOT NULL);"
         ))?;
-        let rows: [(&str, Vec<u8>); 5] = [
+        let rows: [(&str, Vec<u8>); 2] = [
             (keys::CLUSTER_ID, id.cluster.to_string().into_bytes()),
-            (keys::CA_CERT, id.keys.ca.cert_pem.clone().into_bytes()),
-            (keys::CA_KEY, id.keys.ca.key_pem.clone().into_bytes()),
-            (keys::DATA_KEY, id.keys.data_key.0.to_vec()),
-            (keys::GOSSIP_KEY, id.keys.gossip_key.0.to_vec()),
+            (keys::DATA_KEY, id.keys.vault_key()?.0.to_vec()),
         ];
         for (k, v) in rows {
             b.execute(
@@ -1059,14 +1135,22 @@ pub async fn backup(cluster: &crate::NodeCluster, path: &std::path::Path) -> Res
                 rusqlite::params![k, v],
             )?;
         }
-        Ok(())
+        drop(b);
+        std::fs::File::open(&stage.0)?.sync_all()?;
+        match std::fs::hard_link(&stage.0, path) {
+            Ok(()) => Ok(()),
+            Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => {
+                Err(Error::conflict("backup file already exists"))
+            }
+            Err(e) => Err(e.into()),
+        }
     })
     .await
     .map_err(|e| Error::internal(format!("backup task: {e}")))?
 }
 
 struct Restored {
-    keys: ClusterKeys,
+    data_key: DataKey,
     cluster_id: uuid::Uuid,
     max_machine: u64,
 }
@@ -1081,12 +1165,27 @@ impl Drop for StagedRestore {
 
 /// Validate and prepare a private copy on the destination filesystem. The live
 /// database is published only after the copy and restored identity are ready.
-fn prepare_restore(file: &Path, data_dir: &Path) -> Result<(StagedRestore, Restored)> {
+fn prepare_restore(
+    file: &Path,
+    data_dir: &Path,
+    authority: &recovery::Claim,
+) -> Result<(StagedRestore, Restored)> {
     if !file.is_file() {
         return Err(Error::not_found("backup file not found"));
     }
     let mut source = std::fs::File::open(file)?;
     let path = data_dir.join(format!(".restore-{}.db", uuid::Uuid::new_v4()));
+    let mut copy = create_private_db(&path)?;
+    let stage = StagedRestore(path);
+    std::io::copy(&mut source, &mut copy)?;
+    drop(copy);
+
+    let restored = reset_restored_state(&stage.0, authority)?;
+    std::fs::File::open(&stage.0)?.sync_all()?;
+    Ok((stage, restored))
+}
+
+fn create_private_db(path: &Path) -> Result<std::fs::File> {
     let mut options = std::fs::OpenOptions::new();
     options.write(true).create_new(true);
     #[cfg(unix)]
@@ -1094,19 +1193,12 @@ fn prepare_restore(file: &Path, data_dir: &Path) -> Result<(StagedRestore, Resto
         use std::os::unix::fs::OpenOptionsExt;
         options.mode(0o600);
     }
-    let mut copy = options.open(&path)?;
-    let stage = StagedRestore(path);
-    std::io::copy(&mut source, &mut copy)?;
-    drop(copy);
-
-    let restored = reset_restored_state(&stage.0)?;
-    std::fs::File::open(&stage.0)?.sync_all()?;
-    Ok((stage, restored))
+    Ok(options.open(path)?)
 }
 
 /// Remove backup-only keys and reset log positions for a new Raft group.
-fn reset_restored_state(path: &Path) -> Result<Restored> {
-    let c = rusqlite::Connection::open(path)?;
+fn reset_restored_state(path: &Path, authority: &recovery::Claim) -> Result<Restored> {
+    let mut c = rusqlite::Connection::open(path)?;
     let check = c.query_row("PRAGMA quick_check", [], |row| row.get::<_, String>(0));
     if !matches!(check.as_deref(), Ok("ok")) {
         return Err(Error::invalid("backup is not a complete SQLite database"));
@@ -1131,39 +1223,91 @@ fn reset_restored_state(path: &Path) -> Result<Restored> {
     let cluster_id: uuid::Uuid = text(get(keys::CLUSTER_ID)?)?
         .parse()
         .map_err(|_| Error::invalid("bad cluster id in backup"))?;
-    let keys = ClusterKeys {
-        ca: Ca {
-            cert_pem: text(get(keys::CA_CERT)?)?,
-            key_pem: text(get(keys::CA_KEY)?)?,
-        },
-        data_key: DataKey(key32(get(keys::DATA_KEY)?)?),
-        gossip_key: GossipKey(key32(get(keys::GOSSIP_KEY)?)?),
+    if cluster_id != authority.cluster {
+        return Err(Error::forbidden(
+            "current restore authority belongs to a different cluster",
+        ));
+    }
+    let data_key = DataKey(key32(get(keys::DATA_KEY)?)?);
+    let settings = c.query_row(
+        "SELECT spec FROM resource WHERE kind = 'cluster' AND app = '' AND name = 'cluster'",
+        [],
+        |row| row.get::<_, String>(0),
+    )?;
+    if serde_json::from_str::<ClusterSettings>(&settings)?.id != cluster_id {
+        return Err(Error::invalid("backup settings name a different cluster"));
+    }
+    let meta = |key| -> Result<u64> {
+        let value: i64 = c.query_row(
+            "SELECT COALESCE((SELECT value FROM state_meta WHERE key = ?1), 0)",
+            [key],
+            |r| r.get(0),
+        )?;
+        u64::try_from(value).map_err(Error::internal)
     };
-    let mut max_machine = 0u64;
+    if meta("authorization_epoch")? > authority.authorization_epoch {
+        return Err(Error::forbidden(
+            "the restore authority is older than the backup's authorization state",
+        ));
+    }
+    let mut max_machine = meta("machine_seq")?.max(authority.machine_high_water);
     {
-        let mut stmt = c.prepare("SELECT id FROM machine")?;
+        let mut stmt =
+            c.prepare("SELECT id FROM machine UNION ALL SELECT id FROM removed_machine")?;
         let ids = stmt.query_map([], |r| r.get::<_, String>(0))?;
         for id in ids {
-            if let Ok(m) = id?.parse::<MachineId>() {
-                max_machine = max_machine.max(m.0);
-            }
+            let m = id?.parse::<MachineId>()?;
+            max_machine = max_machine.max(m.0);
         }
     }
-    c.execute_batch(&format!(
+    if max_machine >= i64::MAX as u64 {
+        return Err(Error::invalid("the restored machine ID space is exhausted"));
+    }
+    c.execute_batch("PRAGMA secure_delete=ON; PRAGMA foreign_keys=ON;")?;
+    c.execute_batch(crate::state::schema::STATE_DB)?;
+    let tx = c.transaction()?;
+    tx.execute_batch(&format!(
         "DROP TABLE {BACKUP_KEYS_TABLE};
+         INSERT OR IGNORE INTO retired_overlay_key SELECT public_key FROM machine_overlay;
+         INSERT OR IGNORE INTO retired_recipient_key SELECT recipient_key FROM machine_identity;
+         DELETE FROM machine_overlay;
+         DELETE FROM machine_identity;
+         DELETE FROM token;
+         DELETE FROM raft_meta;
+         INSERT OR IGNORE INTO removed_machine (id, install_id) SELECT id, install_id FROM machine;
          UPDATE applied SET log_idx = 0;
-         UPDATE machine SET changed_at = 0;
+         UPDATE machine SET state = 'leaving', joined = 0, reachable = 0, changed_at = 0;
          UPDATE allocation SET changed_at = 0;"
     ))?;
-    crate::state::webhook::reset_for_new_group(&c)?;
+    for key in &authority.overlay_keys {
+        tx.prepare_cached("INSERT OR IGNORE INTO retired_overlay_key (public_key) VALUES (?1)")?
+            .execute([key])?;
+    }
+    for key in &authority.recipient_keys {
+        tx.prepare_cached(
+            "INSERT OR IGNORE INTO retired_recipient_key (recipient_key) VALUES (?1)",
+        )?
+        .execute([key])?;
+    }
+    crate::state::webhook::reset_for_new_group(&tx)?;
     let pagination_epoch = (uuid::Uuid::new_v4().as_u128() % i64::MAX as u128) as i64 + 1;
-    c.execute(
-        "INSERT INTO state_meta (key, value) VALUES ('admin_pagination_epoch', ?1)
-         ON CONFLICT(key) DO UPDATE SET value = excluded.value",
-        [pagination_epoch],
-    )?;
+    let authorization_epoch = i64::try_from(authority.authorization_epoch)
+        .map_err(Error::internal)?
+        .checked_add(1)
+        .ok_or_else(|| Error::invalid("authorization epoch is exhausted"))?;
+    for (key, value) in [
+        ("admin_pagination_epoch", pagination_epoch),
+        (
+            "machine_seq",
+            i64::try_from(max_machine).map_err(Error::internal)?,
+        ),
+        ("authorization_epoch", authorization_epoch),
+    ] {
+        tx.execute("INSERT INTO state_meta (key, value) VALUES (?1, ?2) ON CONFLICT(key) DO UPDATE SET value = excluded.value", rusqlite::params![key, value])?;
+    }
+    tx.commit()?;
     Ok(Restored {
-        keys,
+        data_key,
         cluster_id,
         max_machine,
     })

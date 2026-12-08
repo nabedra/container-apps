@@ -13,7 +13,7 @@
 #   scripts/live/run.sh --con006              only setup, join and the 100-round blueprint CLI check
 #   scripts/live/run.sh --con006-preflight    preflight under the isolated CON-006 names
 #   scripts/live/run.sh --sdk-provision       isolate the SDK review cluster and run its driver
-#   scripts/live/run.sh --preflight   only the machines: inner Docker runs busybox, VXLAN between
+#   scripts/live/run.sh --preflight   only the machines: inner Docker runs busybox, WireGuard between
 #                                     machines, nft inet family, br_netfilter; then tear down
 #
 # Environment: NCA_BIN (prebuilt binary), LIVE_KEEP=1 (leave the machines up), CADDY_IMAGE,
@@ -111,21 +111,32 @@ EOF
 	mx "$m" nft delete table inet nca_preflight || { DETAIL="$m: nft delete"; return 1; }
 }
 
-vxlan_up() { # MACHINE PEER OVERLAY_ADDR
-	mx "$1" ip link add vxpre type vxlan id 99 dstport 4789 local "$(ip_of "$1")" \
-		remote "$(ip_of "$2")" dev eth0 nolearning &&
-		mx "$1" ip addr add "$3/24" dev vxpre && mx "$1" ip link set vxpre up
+wireguard_up() { # MACHINE OVERLAY_ADDR
+	mx "$1" sh -ec '
+		umask 077
+		key=$(mktemp /run/nca-wg-preflight.XXXXXX)
+		trap '\''rm -f -- "$key"'\'' EXIT
+		wg genkey > "$key"
+		ip link add wgpre type wireguard
+		wg set wgpre private-key "$key" listen-port 51820
+		ip addr add "$1/24" dev wgpre
+		ip link set wgpre up
+		wg show wgpre public-key
+	' sh "$2"
 }
 
 step_preflight() {
-	local m
+	local m key1 key2
 	for m in "${MACHINES[@]}"; do preflight_machine "$m" || return 1; done
-	{ vxlan_up m1 m2 10.99.0.1 && vxlan_up m2 m1 10.99.0.2; } || { DETAIL="vxlan device"; return 1; }
+	key1=$(wireguard_up m1 10.99.0.1) && key2=$(wireguard_up m2 10.99.0.2) ||
+		{ DETAIL="WireGuard devices"; return 1; }
+	mx m1 wg set wgpre peer "$key2" allowed-ips 10.99.0.2/32 endpoint "$(ip_of m2):51820" &&
+		mx m2 wg set wgpre peer "$key1" allowed-ips 10.99.0.1/32 endpoint "$(ip_of m1):51820" ||
+		{ DETAIL="WireGuard peer configuration"; return 1; }
 	mx m1 docker run --rm --network host busybox:stable ping -c 2 -W 2 10.99.0.2 >>"$LOG" 2>&1 ||
-		{ DETAIL="no ping m1 -> m2 over VXLAN"; return 1; }
-	mx m1 ip link del vxpre
-	mx m2 ip link del vxpre
-	DETAIL="busybox on 3 inner engines; br_netfilter; nft inet filter+nat; VXLAN m1->m2 ping"
+		{ DETAIL="no ping m1 -> m2 over WireGuard"; return 1; }
+	mx m1 ip link del wgpre && mx m2 ip link del wgpre || { DETAIL="WireGuard teardown"; return 1; }
+	DETAIL="busybox on 3 inner engines; br_netfilter; nft inet filter+nat; WireGuard m1->m2 ping"
 }
 
 # ── blueprints ──────────────────────────────────────────────────────────────────────────────
@@ -230,7 +241,7 @@ step1() {
 		m2_cell=(--cell review-outside)
 		m3_cell=(--cell review-drain)
 	fi
-	out=$(nca_on m1 token create --scope join --ttl 15m --max-uses 2) || { DETAIL="token create failed"; return 1; }
+	out=$(nca_on m1 token create --scope join-control-plane --ttl 15m --max-uses 2) || { DETAIL="token create failed"; return 1; }
 	join=$(printf '%s' "$out" | python3 "$HERE/lj.py" get token secret value join_token) || { DETAIL="no token in token create output"; return 1; }
 	printf '%s' "$join" | nca_on m2 join --peer "$(ip_of m1):7400" --token-stdin --ingress \
 		--advertise "$(ip_of m2):7400" "${m2_cell[@]}" >>"$LOG" || { DETAIL="join m2 failed"; return 1; }

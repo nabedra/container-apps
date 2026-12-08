@@ -29,6 +29,16 @@ CREATE TABLE IF NOT EXISTS machine    (id TEXT PRIMARY KEY, install_id TEXT UNIQ
                          state TEXT NOT NULL, reachable INTEGER NOT NULL DEFAULT 1,
                          joined INTEGER NOT NULL DEFAULT 0, token TEXT,
                          block TEXT UNIQUE, changed_at INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS machine_overlay (
+    machine TEXT PRIMARY KEY REFERENCES machine(id) ON DELETE CASCADE,
+    public_key TEXT NOT NULL UNIQUE, port INTEGER NOT NULL CHECK (port BETWEEN 1 AND 65535)
+);
+CREATE TABLE IF NOT EXISTS machine_identity (
+    machine TEXT PRIMARY KEY REFERENCES machine(id) ON DELETE CASCADE,
+    recipient_key TEXT NOT NULL UNIQUE, control_plane INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS retired_overlay_key (public_key TEXT PRIMARY KEY);
+CREATE TABLE IF NOT EXISTS retired_recipient_key (recipient_key TEXT PRIMARY KEY);
 CREATE TABLE IF NOT EXISTS allocation (instance TEXT NOT NULL, machine TEXT NOT NULL, generation INTEGER NOT NULL,
                          state TEXT NOT NULL DEFAULT 'active', status TEXT NOT NULL DEFAULT 'scheduled',
                          cpu_milli INTEGER NOT NULL, memory_bytes INTEGER NOT NULL, digest TEXT NOT NULL,
@@ -53,6 +63,15 @@ CREATE TABLE IF NOT EXISTS idempotency (key TEXT PRIMARY KEY, token TEXT NOT NUL
                          response TEXT NOT NULL, created_at INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS token      (id TEXT PRIMARY KEY, hash BLOB NOT NULL, role TEXT NOT NULL, expires_at INTEGER, uses_left INTEGER);
 CREATE TABLE IF NOT EXISTS secret     (name TEXT PRIMARY KEY, ciphertext BLOB NOT NULL, version INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS secret_version (
+    name TEXT NOT NULL, version INTEGER NOT NULL, ciphertext BLOB NOT NULL, PRIMARY KEY (name, version)
+);
+CREATE TABLE IF NOT EXISTS secret_version_floor (name TEXT PRIMARY KEY, version INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS allocation_secret_pins (
+    instance TEXT NOT NULL, generation INTEGER NOT NULL, allocated_at INTEGER NOT NULL, spec TEXT NOT NULL,
+    PRIMARY KEY (instance, generation),
+    FOREIGN KEY (instance, generation) REFERENCES allocation (instance, generation) ON DELETE CASCADE
+);
 CREATE TABLE IF NOT EXISTS event      (seq INTEGER PRIMARY KEY, type TEXT NOT NULL, ts INTEGER NOT NULL, data TEXT NOT NULL);
 -- Observed transition markers outlive retention. Only the current blueprint has live targets.
 CREATE TABLE IF NOT EXISTS lifecycle_app (app TEXT PRIMARY KEY, phase TEXT NOT NULL);
@@ -156,6 +175,10 @@ CREATE TABLE IF NOT EXISTS view (id INTEGER PRIMARY KEY CHECK (id = 1), cursor I
 -- D: the cached view's endpoints, one row each (`body` of `view` then lists none), written in the
 -- same transaction as the `view` row, so a delta rewrites only the endpoints it changes
 CREATE TABLE IF NOT EXISTS view_endpoint (key TEXT PRIMARY KEY, body TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS worker_secret_cache (
+    instance TEXT NOT NULL, generation INTEGER NOT NULL, allocated_at INTEGER NOT NULL, ciphertext BLOB NOT NULL,
+    PRIMARY KEY (instance, generation, allocated_at)
+);
 -- D: status reports not yet acknowledged by a voter, resent until committed
 CREATE TABLE IF NOT EXISTS pending_report (instance TEXT PRIMARY KEY, generation INTEGER NOT NULL,
                          body TEXT NOT NULL);

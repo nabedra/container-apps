@@ -243,7 +243,7 @@ impl Voter {
         let (at, allocs, pods) = state.endpoint_source(&|a: &str, p: &str| {
             known.get(&(a.to_string(), p.to_string())).copied()
         })?;
-        let routes = read_routes(state)?;
+        let routes = state.overlay_routes()?;
 
         let mut guard = lock(&self.book);
         let b = &mut *guard;
@@ -358,32 +358,6 @@ impl Voter {
         b.at = at;
         b.diffs.clear();
         Ok(())
-    }
-}
-
-/// Every machine's overlay route.
-fn read_routes(state: &crate::state::StateReader) -> Result<HashMap<MachineId, PeerRoute>> {
-    let mut out = HashMap::new();
-    let mut page = PageRequest {
-        limit: Some(1000),
-        page_token: None,
-    };
-    loop {
-        let p = state.machines(&page)?;
-        for r in &p.items {
-            out.insert(
-                r.id,
-                PeerRoute {
-                    machine: r.id,
-                    block: r.block,
-                    underlay: r.info.advertise.ip(),
-                },
-            );
-        }
-        match p.next_page_token {
-            Some(t) => page.page_token = Some(t),
-            None => return Ok(out),
-        }
     }
 }
 
@@ -737,7 +711,6 @@ fn build_sections(
     let pods = view_specs::<_, Pod>(source.pods)?;
     let default_app = App::default();
     let mut own = BTreeSet::new();
-    let mut secret_names: BTreeSet<String> = BTreeSet::new();
     let mut allocations = Vec::new();
     let mut volume_versions = BTreeMap::new();
 
@@ -804,13 +777,12 @@ fn build_sections(
                 mounts,
             );
         }
-        let mut secret_versions = BTreeMap::new();
-        for name in app.secrets.values() {
-            secret_names.insert(name.clone());
-            if let Some(s) = state.secret(name)? {
-                secret_versions.insert(name.clone(), s.version);
-            }
-        }
+        let secret_versions = source
+            .secret_pins
+            .get(&(rec.instance.to_string(), rec.generation))
+            .map(|spec| crate::state::secrets::pin_versions(spec))
+            .transpose()?
+            .unwrap_or_default();
         allocations.push(ViewAllocation {
             record: rec,
             app_env: app.env.clone(),
@@ -826,23 +798,6 @@ fn build_sections(
         .iter()
         .filter_map(row_spec::<Registry>)
         .collect();
-    if !allocations.is_empty() {
-        for r in &registries {
-            if let Some(a) = &r.auth {
-                secret_names.insert(a.password.secret.clone());
-            }
-        }
-    }
-    let mut secrets = Vec::new();
-    for name in &secret_names {
-        if let Some(s) = state.secret(name)? {
-            secrets.push(SealedSecret {
-                name: s.name,
-                version: s.version,
-                ciphertext: s.ciphertext,
-            });
-        }
-    }
 
     // Connections that touch this machine's apps, from the top level and from every app.
     let mut connections: Vec<Connection> = Vec::new();
@@ -972,7 +927,7 @@ fn build_sections(
         settings: source.settings,
         record: source.record,
         allocations,
-        secrets,
+        secrets: Vec::new(),
         registries,
         endpoints: Vec::new(),
         connections,
@@ -1195,6 +1150,21 @@ pub struct ViewCache {
 /// `local.db` identity key holding the last known leader (JSON [`KnownLeader`]).
 pub const LAST_LEADER_KEY: &str = "last_leader";
 
+/// Kept independently of endpoint rows so the boot guard also covers a damaged view.
+const POD_CIDR_KEY: &str = "view_pod_cidr";
+
+pub(crate) fn saved_pod_cidr(local: &crate::local::LocalHandle) -> Result<Option<Ipv4Net>> {
+    local
+        .get(POD_CIDR_KEY)?
+        .map(|cidr| {
+            std::str::from_utf8(&cidr)
+                .map_err(Error::internal)?
+                .parse()
+                .map_err(Error::internal)
+        })
+        .transpose()
+}
+
 /// A leader this machine knew of: its address, and its id when known.
 #[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct KnownLeader {
@@ -1267,6 +1237,11 @@ impl ViewCache {
             },
             None => None,
         };
+        if let Some(held) = &view
+            && local.get(POD_CIDR_KEY)?.is_none()
+        {
+            local.put(POD_CIDR_KEY, held.settings.pod_cidr.to_string().as_bytes())?;
+        }
         let cache = Self::new(view);
         // The last known leader: as last recorded, else the one the stored view names.
         let recorded = local
@@ -1368,6 +1343,11 @@ impl ViewCache {
         mut view: View,
         eps: EndpointWrite,
     ) -> Result<()> {
+        let remember_pod_cidr = self
+            .rx
+            .borrow()
+            .as_ref()
+            .is_none_or(|held| held.settings.pod_cidr != view.settings.pod_cidr);
         let endpoints = std::mem::take(&mut view.endpoints);
         let body = serde_json::to_string(&view);
         view.endpoints = endpoints;
@@ -1383,6 +1363,13 @@ impl ViewCache {
                  ON CONFLICT (id) DO UPDATE SET cursor = ?1, body = ?2, confirmed_at = ?3",
                 rusqlite::params![view.cursor as i64, body, now_ms()],
             )?;
+            if remember_pod_cidr {
+                tx.execute(
+                    "INSERT INTO identity (key, value) VALUES (?1, ?2)
+                     ON CONFLICT (key) DO UPDATE SET value = excluded.value",
+                    rusqlite::params![POD_CIDR_KEY, view.settings.pod_cidr.to_string().as_bytes()],
+                )?;
+            }
             let (upserts, removed): (&[Endpoint], &[EndpointKey]) = match &eps {
                 EndpointWrite::All => {
                     tx.execute("DELETE FROM view_endpoint", [])?;
@@ -1417,7 +1404,9 @@ impl ViewCache {
     }
 
     fn confirm(&self) {
-        self.confirmed.store(true, Ordering::SeqCst);
+        if !self.confirmed.swap(true, Ordering::SeqCst) {
+            self.tx.send_modify(|_| {});
+        }
     }
 
     fn clear(&self, local: &crate::local::LocalHandle) {

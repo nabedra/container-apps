@@ -1320,9 +1320,8 @@ pub(crate) fn put_secret(ctx: &Ctx<'_>, name: &str, ciphertext: &[u8]) -> Respon
     if name.is_empty() || name.len() > 253 {
         return Err(Error::invalid("bad secret name"));
     }
-    let version = db::get_secret(ctx.c, name)?
-        .map(|s| s.version + 1)
-        .unwrap_or(1);
+    super::secrets::archive_current(ctx.c, name)?;
+    let version = super::secrets::next_version(ctx.c, name)?;
     ctx.c.execute(
         "INSERT INTO secret (name, ciphertext, version) VALUES (?1, ?2, ?3)
          ON CONFLICT(name) DO UPDATE SET ciphertext = excluded.ciphertext, version = excluded.version",
@@ -1337,9 +1336,9 @@ pub(crate) fn put_secret(ctx: &Ctx<'_>, name: &str, ciphertext: &[u8]) -> Respon
 }
 
 pub(crate) fn delete_secret(ctx: &Ctx<'_>, name: &str) -> Response {
-    if db::get_secret(ctx.c, name)?.is_none() {
+    let Some(secret) = db::get_secret(ctx.c, name)? else {
         return Err(Error::not_found(format!("secret {name:?}")));
-    }
+    };
     let apps = apps_referencing(ctx.c, name)?;
     if !apps.is_empty() {
         let mut users = Vec::new();
@@ -1378,6 +1377,7 @@ pub(crate) fn delete_secret(ctx: &Ctx<'_>, name: &str) -> Response {
             )));
         }
     }
+    super::secrets::forget_unassigned(ctx.c, name, secret.version)?;
     ctx.c
         .execute("DELETE FROM secret WHERE name = ?1", [name])?;
     Ok(Outcome::Done)

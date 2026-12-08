@@ -1,24 +1,23 @@
 //! Owner: A. Plan: Trust model, Protocol rules ("Join"), Contracts (tokens, errors).
 //!
-//! Tokens, roles, the cluster CA and machine certificates, the data key (secret sealing)
-//! and the gossip key (SWIM HMAC). Crypto is `ring` (SHA-256, HMAC-SHA256, AES-256-GCM),
+//! Tokens, roles, the control-plane and worker CAs, machine certificates, the data key (secret sealing)
+//! and per-machine signatures. Crypto uses `ring`,
 //! certificates are `rcgen`, TLS is `rustls` via `tokio-rustls`.
 //!
-//! Peer TLS: every machine certificate carries the DNS name [`PEER_SERVER_NAME`] (and its own
-//! `m<id>.nca` name), so a dialler uses [`PEER_SERVER_NAME`] as the TLS server name. The
-//! subject common name is the machine id ([`PeerTls::peer_machine`]). Every enrolled machine
-//! holds the CA key (plan, "Trust model": a 1.0.0 limitation), so a shared server name gives
-//! nothing away that the CA does not.
+//! The subject common name is the machine ID. Admin and voter clients trust only the
+//! control-plane CA. Directed workload RPCs trust both CAs and verify `m<id>.nca`.
 
 use crate::types::*;
 use crate::{Error, Result};
 use base64::Engine;
+use rcgen::PublicKeyData;
 use ring::rand::{SecureRandom, SystemRandom};
 use rustls::pki_types::pem::PemObject;
 use rustls::pki_types::{CertificateDer, PrivateKeyDer, ServerName, UnixTime};
 use std::sync::Arc;
 
 pub(crate) mod roles;
+pub(crate) mod signed;
 
 /// TLS server name every machine certificate carries; diallers of the peer port use it.
 pub const PEER_SERVER_NAME: &str = "nca-peer";
@@ -31,6 +30,8 @@ pub enum Role {
     Read,
     /// May call only `POST /v1/join`.
     Join,
+    /// Enrollment authorized to receive control-plane credentials.
+    JoinControlPlane,
     Custom(String),
 }
 
@@ -41,6 +42,7 @@ impl Role {
             Role::Admin => "admin",
             Role::Read => "read",
             Role::Join => "join",
+            Role::JoinControlPlane => "join-control-plane",
             Role::Custom(s) => s,
         }
     }
@@ -49,8 +51,13 @@ impl Role {
             "admin" => Role::Admin,
             "read" => Role::Read,
             "join" => Role::Join,
+            "join-control-plane" => Role::JoinControlPlane,
             other => Role::Custom(other.to_string()),
         }
+    }
+
+    pub fn is_join(&self) -> bool {
+        matches!(self, Self::Join | Self::JoinControlPlane)
     }
 }
 
@@ -200,7 +207,7 @@ pub fn verify_bearer(
 ) -> Result<Principal> {
     let (id, row) = lookup_bearer(state, bearer)?;
     let role = Role::parse(&row.role);
-    if role != Role::Join {
+    if !role.is_join() {
         check_bearer_lifetime(&row, now)?;
     }
     Ok(Principal::Token { id, role })
@@ -225,7 +232,7 @@ pub(crate) fn verify_admin_bearer(
     let (id, row) = lookup_bearer(state, raw)?;
     let role = Role::parse(&row.role);
     if let Some(token) = envelope {
-        if role != Role::Join || !token.ca_fingerprint.eq_ignore_ascii_case(&ca.fingerprint()) {
+        if !role.is_join() || !token.ca_fingerprint.eq_ignore_ascii_case(&ca.fingerprint()) {
             return Err(Error::unauthenticated("invalid join token"));
         }
     }
@@ -265,7 +272,7 @@ pub fn authorize(principal: &Principal, access: Access) -> Result<()> {
         Principal::Token { role, .. } => match role {
             Role::Admin => access != Access::Join,
             Role::Read => access == Access::Read,
-            Role::Join => access == Access::Join,
+            Role::Join | Role::JoinControlPlane => access == Access::Join,
             // Scoped grants are evaluated by each API's explicit route policy.
             Role::Custom(_) => false,
         },
@@ -333,12 +340,21 @@ impl JoinToken {
     }
 }
 
-/// The three cluster keys every enrolled machine holds (persisted in `local.db`).
+/// Workers hold the CA certificates. Cluster signing and vault secrets
+/// are provisioned only to a machine explicitly enrolled for the control plane.
 #[derive(Clone)]
 pub struct ClusterKeys {
     pub ca: Ca,
-    pub data_key: DataKey,
-    pub gossip_key: GossipKey,
+    pub worker_ca: Ca,
+    pub data_key: Option<DataKey>,
+}
+
+impl ClusterKeys {
+    pub fn vault_key(&self) -> Result<&DataKey> {
+        self.data_key
+            .as_ref()
+            .ok_or_else(|| Error::forbidden("the worker has no control-plane vault key"))
+    }
 }
 
 /// The cluster CA (`rcgen`).
@@ -395,48 +411,118 @@ impl Ca {
     pub fn issue(&self, id: MachineId, sans: &[std::net::IpAddr]) -> Result<MachineCert> {
         let ca_key = rcgen::KeyPair::from_pem(&self.key_pem).map_err(rcgen_err)?;
         let issuer = rcgen::Issuer::from_ca_cert_pem(&self.cert_pem, ca_key).map_err(rcgen_err)?;
-        let key = rcgen::KeyPair::generate().map_err(rcgen_err)?;
-        let mut params =
-            rcgen::CertificateParams::new(vec![PEER_SERVER_NAME.to_string(), format!("m{id}.nca")])
-                .map_err(rcgen_err)?;
-        for ip in sans {
-            params
-                .subject_alt_names
-                .push(rcgen::SanType::IpAddress(*ip));
-        }
-        params
-            .distinguished_name
-            .push(rcgen::DnType::CommonName, id.to_string());
-        params.is_ca = rcgen::IsCa::ExplicitNoCa;
-        params.key_usages = vec![
-            rcgen::KeyUsagePurpose::DigitalSignature,
-            rcgen::KeyUsagePurpose::KeyEncipherment,
-        ];
-        params.extended_key_usages = vec![
-            rcgen::ExtendedKeyUsagePurpose::ServerAuth,
-            rcgen::ExtendedKeyUsagePurpose::ClientAuth,
-        ];
-        let mut serial = [0u8; 16];
-        serial.copy_from_slice(&random_bytes::<16>());
-        serial[0] &= 0x7f;
-        params.serial_number = Some(rcgen::SerialNumber::from_slice(&serial));
-        // RFC 5280 4.2.1.1: a certificate not self-signed carries the Authority Key Identifier.
-        // Strict verifiers (Python 3.13+ sets VERIFY_X509_STRICT by default) reject a leaf
-        // without it, so the SDK and any `ssl.create_default_context()` client could not
-        // talk to the admin API on port 7400.
-        params.use_authority_key_identifier_extension = true;
-        let cert = params.signed_by(&key, &issuer).map_err(rcgen_err)?;
+        let key =
+            rcgen::KeyPair::generate_for(&rcgen::PKCS_ECDSA_P256_SHA256).map_err(rcgen_err)?;
+        let cert = machine_params(id, sans, true)?
+            .signed_by(&key, &issuer)
+            .map_err(rcgen_err)?;
         Ok(MachineCert {
             cert_pem: cert.pem(),
             key_pem: key.serialize_pem(),
         })
     }
+
+    pub(crate) fn issue_csr(
+        &self,
+        id: MachineId,
+        sans: &[std::net::IpAddr],
+        control: bool,
+        csr: &str,
+    ) -> Result<String> {
+        let ca_key = rcgen::KeyPair::from_pem(&self.key_pem).map_err(rcgen_err)?;
+        let issuer = rcgen::Issuer::from_ca_cert_pem(&self.cert_pem, ca_key).map_err(rcgen_err)?;
+        let mut request = parse_machine_csr(csr)?;
+        request.params = machine_params(id, sans, control)?;
+        Ok(request.signed_by(&issuer).map_err(rcgen_err)?.pem())
+    }
+}
+
+fn machine_params(
+    id: MachineId,
+    sans: &[std::net::IpAddr],
+    control: bool,
+) -> Result<rcgen::CertificateParams> {
+    let mut params =
+        rcgen::CertificateParams::new(vec![PEER_SERVER_NAME.to_string(), format!("m{id}.nca")])
+            .map_err(rcgen_err)?;
+    for ip in sans {
+        params
+            .subject_alt_names
+            .push(rcgen::SanType::IpAddress(*ip));
+    }
+    params
+        .distinguished_name
+        .push(rcgen::DnType::CommonName, id.to_string());
+    if control {
+        params
+            .distinguished_name
+            .push(rcgen::DnType::OrganizationalUnitName, "nca control plane");
+    }
+    params.is_ca = rcgen::IsCa::ExplicitNoCa;
+    params.key_usages = vec![
+        rcgen::KeyUsagePurpose::DigitalSignature,
+        rcgen::KeyUsagePurpose::KeyEncipherment,
+    ];
+    params.extended_key_usages = vec![
+        rcgen::ExtendedKeyUsagePurpose::ServerAuth,
+        rcgen::ExtendedKeyUsagePurpose::ClientAuth,
+    ];
+    let mut serial = [0u8; 16];
+    serial.copy_from_slice(&random_bytes::<16>());
+    serial[0] &= 0x7f;
+    params.serial_number = Some(rcgen::SerialNumber::from_slice(&serial));
+    // RFC 5280 4.2.1.1: a certificate not self-signed carries the Authority Key Identifier.
+    // Strict verifiers (Python 3.13+ sets VERIFY_X509_STRICT by default) reject a leaf
+    // without it, so the SDK and any `ssl.create_default_context()` client could not
+    // talk to the admin API on port 7400.
+    params.use_authority_key_identifier_extension = true;
+    Ok(params)
+}
+
+pub(crate) fn machine_key() -> Result<String> {
+    Ok(rcgen::KeyPair::generate_for(&rcgen::PKCS_ECDSA_P256_SHA256)
+        .map_err(rcgen_err)?
+        .serialize_pem())
+}
+
+pub(crate) fn machine_csr(private_key: &str) -> Result<String> {
+    let key = rcgen::KeyPair::from_pem(private_key).map_err(rcgen_err)?;
+    rcgen::CertificateParams::new(Vec::<String>::new())
+        .map_err(rcgen_err)?
+        .serialize_request(&key)
+        .map_err(rcgen_err)?
+        .pem()
+        .map_err(rcgen_err)
+}
+
+fn parse_machine_csr(csr: &str) -> Result<rcgen::CertificateSigningRequestParams> {
+    let request = rcgen::CertificateSigningRequestParams::from_pem(csr)
+        .map_err(|_| Error::invalid("invalid machine certificate request"))?;
+    let algorithm = request.public_key.algorithm();
+    if algorithm != &rcgen::PKCS_ECDSA_P256_SHA256 && algorithm != &rcgen::PKCS_ECDSA_P384_SHA384 {
+        return Err(Error::invalid(
+            "machine certificate request requires a P-256 or P-384 key",
+        ));
+    }
+    Ok(request)
+}
+
+pub(crate) fn csr_key_id(csr: &str) -> Result<String> {
+    Ok(fingerprint_der(
+        &parse_machine_csr(csr)?.public_key.subject_public_key_info(),
+    ))
 }
 
 #[derive(Clone)]
 pub struct MachineCert {
     pub cert_pem: String,
     pub key_pem: String,
+}
+
+impl MachineCert {
+    pub(crate) fn key_id(&self) -> Result<String> {
+        Ok(PeerTls::peer_identity(first_cert_der(&self.cert_pem)?.as_ref())?.2)
+    }
 }
 
 /// The machine's identity once enrolled.
@@ -449,12 +535,21 @@ pub struct Identity {
     pub keys: ClusterKeys,
 }
 
+impl Identity {
+    pub fn control_plane(&self) -> bool {
+        self.keys.data_key.is_some()
+    }
+}
+
 /// rustls configs for the TLS listener (admin API: optional client cert; peer API: cluster
 /// client cert required) and for dialling peers.
 #[derive(Clone)]
 pub struct PeerTls {
     pub server: Arc<rustls::ServerConfig>,
+    /// Connections to voters verify against the private control-plane CA only.
     pub client: Arc<rustls::ClientConfig>,
+    /// Directed workload RPCs may also use worker server certificates.
+    pub member_client: Arc<rustls::ClientConfig>,
 }
 
 fn provider() -> Arc<rustls::crypto::CryptoProvider> {
@@ -468,12 +563,22 @@ fn tls_err(e: impl std::fmt::Display) -> Error {
 impl PeerTls {
     pub fn new(identity: &Identity) -> Result<PeerTls> {
         let ca_der = first_cert_der(&identity.keys.ca.cert_pem)?;
+        let worker_ca_der = first_cert_der(&identity.keys.worker_ca.cert_pem)?;
         let mut roots = rustls::RootCertStore::empty();
         roots.add(ca_der.clone()).map_err(tls_err)?;
+        let control_roots = Arc::new(roots.clone());
+        roots.add(worker_ca_der.clone()).map_err(tls_err)?;
         let roots = Arc::new(roots);
         let leaf = first_cert_der(&identity.cert.cert_pem)?;
         // The CA goes in the chain too: a joiner pins it by fingerprint.
-        let chain = vec![leaf, ca_der];
+        let chain = vec![
+            leaf,
+            if identity.control_plane() {
+                ca_der
+            } else {
+                worker_ca_der
+            },
+        ];
         let key = PrivateKeyDer::from_pem_slice(identity.cert.key_pem.as_bytes())
             .map_err(|_| Error::invalid("bad machine key PEM"))?;
 
@@ -492,20 +597,28 @@ impl PeerTls {
             .map_err(tls_err)?;
         server.alpn_protocols = vec![b"http/1.1".to_vec()];
 
-        let mut client = rustls::ClientConfig::builder_with_provider(provider())
-            .with_safe_default_protocol_versions()
-            .map_err(tls_err)?
-            .with_root_certificates(roots)
-            .with_client_auth_cert(chain, key)
-            .map_err(tls_err)?;
-        client.alpn_protocols = vec![b"http/1.1".to_vec()];
+        let client = |roots| -> Result<Arc<rustls::ClientConfig>> {
+            let mut cfg = rustls::ClientConfig::builder_with_provider(provider())
+                .with_safe_default_protocol_versions()
+                .map_err(tls_err)?
+                .with_root_certificates(roots)
+                .with_client_auth_cert(chain.clone(), key.clone_key())
+                .map_err(tls_err)?;
+            cfg.alpn_protocols = vec![b"http/1.1".to_vec()];
+            Ok(Arc::new(cfg))
+        };
         Ok(PeerTls {
             server: Arc::new(server),
-            client: Arc::new(client),
+            client: client(control_roots)?,
+            member_client: client(roots)?,
         })
     }
     /// The machine id in a verified peer certificate.
     pub fn peer_machine(cert_der: &[u8]) -> Result<MachineId> {
+        Ok(Self::peer_identity(cert_der)?.0)
+    }
+
+    pub(crate) fn peer_identity(cert_der: &[u8]) -> Result<(MachineId, bool, String)> {
         let (_, cert) = x509_parser::parse_x509_certificate(cert_der)
             .map_err(|_| Error::unauthenticated("bad peer certificate"))?;
         let cn = cert
@@ -514,8 +627,14 @@ impl PeerTls {
             .next()
             .and_then(|cn| cn.as_str().ok())
             .ok_or_else(|| Error::unauthenticated("peer certificate names no machine"))?;
-        cn.parse()
-            .map_err(|_| Error::unauthenticated("peer certificate names no machine"))
+        let id = cn
+            .parse()
+            .map_err(|_| Error::unauthenticated("peer certificate names no machine"))?;
+        let control = cert
+            .subject()
+            .iter_organizational_unit()
+            .any(|value| value.as_str().ok() == Some("nca control plane"));
+        Ok((id, control, fingerprint_der(cert.public_key().raw)))
     }
 }
 

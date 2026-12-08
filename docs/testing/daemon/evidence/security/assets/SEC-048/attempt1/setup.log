@@ -1,0 +1,27 @@
+15:39:23 building nca-sec048-1796744363-177505-machine:1
+sha256:86e60fc9319c18ff562a05e17a5c09262dab3c170e1c95c4a30a8201397e378f
+64fe78ae03efa13eda25a1680f94653ddf3963997c6db4bb56640a6ed911ceb5
+def4fee513117f207b5dd754cf2835c26275195d9792d799a2ed07f0dff03b32
+Failed to connect to system scope bus via local transport: No such file or directory
+15:39:30 ok after 3s: systemd boot on m1
+8a0b7c2157c60a430c0a1281e4cce6f448db65c8c50e3fad9740dec3fd3e95b7
+Failed to connect to system scope bus via local transport: No such file or directory
+15:39:33 ok after 3s: systemd boot on m2
+aedc65948a3439afd0d5aba4a894ae2beacd0118cd4db0712ea194aa68e805c7
+Failed to connect to system scope bus via local transport: No such file or directory
+15:39:37 ok after 3s: systemd boot on m3
+e8aff4b0ada30d163e4c75041ecea30964efea3bf7e0b3bb99da4df0fc213a5a
+Failed to connect to system scope bus via local transport: No such file or directory
+15:39:40 ok after 3s: systemd boot on m4
+6af4415d4e3abe2baf2c2c220c1182236dadb6e21a72a49e3a2921cd2a9413c5
+Failed to connect to system scope bus via local transport: No such file or directory
+15:39:43 ok after 3s: systemd boot on m5
+1327d8fca9d6593b77163bd82932cc9de32e535eab8b22b498eaf5174ef7d071
+Failed to connect to system scope bus via local transport: No such file or directory
+15:39:47 ok after 3s: systemd boot on m6
+0f6e5ff0bf7afd17361c701075736c97d6dc156debda91c644f7a2a90aa8539a
+Failed to connect to system scope bus via local transport: No such file or directory
+15:39:50 ok after 3s: systemd boot on m7
+26.1.5+dfsg1
+15:39:50 ok after 0s: inner docker on m1
+15:39:50 loading images into m1

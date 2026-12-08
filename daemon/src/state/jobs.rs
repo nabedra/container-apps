@@ -730,6 +730,14 @@ pub(crate) fn record_attempt(
                 }
                 let ip = alloc::check_fit(ctx.c, &rec, &instance, &placement, qty)?;
                 alloc::insert_alloc(ctx, &instance, m, u64::from(attempt), "", qty, ip)?;
+                super::secrets::pin_assignment(
+                    ctx,
+                    &instance,
+                    u64::from(attempt),
+                    app_spec.as_ref(),
+                    &spec.image,
+                    true,
+                )?;
                 super::job_mounts::configure(ctx, m, &instance, spec)?;
             }
             // `started_at` is when the attempt was placed (timeouts count from it).

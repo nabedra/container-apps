@@ -7,9 +7,11 @@
 //! health checks ([`health`]), status reports ([`status`]), volumes ([`volumes`]), and the
 //! logs / exec / metrics paths the API calls on the machine that hosts an instance.
 
+pub(crate) mod authorization;
 pub mod health;
 pub mod joblogs;
 pub mod reconciler;
+pub(crate) mod secrets;
 pub(crate) mod start_occurrences;
 pub mod status;
 pub mod view;
@@ -37,7 +39,8 @@ pub struct MachineContext {
     pub local: crate::local::LocalHandle,
     pub view: view::ViewCache,
     pub status: status::StatusSender,
-    pub data_key: crate::auth::DataKey,
+    pub secret_cache_key: crate::auth::DataKey,
+    pub(crate) authorization: Arc<authorization::Authorizer>,
     /// DNS table updates go to `net::dns`.
     pub dns: crate::net::dns::DnsHandle,
     /// (D) Client TLS with this machine's certificate, for peer calls to voters.
@@ -77,6 +80,15 @@ pub async fn start(
         return Err(Error::gone("this machine was removed from the cluster"));
     }
     let mut tasks = Vec::new();
+    tasks.push(tokio::spawn(authorization::refresh(
+        ctx.clone(),
+        shutdown.clone(),
+    )));
+    tasks.push(tokio::spawn(authorization::enforce_overlay(
+        ctx.clone(),
+        shutdown.clone(),
+    )));
+    tasks.push(tokio::spawn(publish_overlay(ctx.clone(), shutdown.clone())));
     tasks.push(tokio::spawn(view::sync(ctx.clone(), shutdown.clone())));
     tasks.push(tokio::spawn(reconciler::run(ctx.clone(), shutdown.clone())));
     tasks.push(tokio::spawn(status::send_loop(
@@ -86,6 +98,41 @@ pub async fn start(
     tasks.push(tokio::spawn(health::run(ctx.clone(), shutdown.clone())));
     tasks.push(tokio::spawn(feed(ctx, shutdown)));
     Ok(tasks)
+}
+
+/// Publish once per daemon start. A restarted machine can rotate its local key without
+/// rejoining. Repeated proposals for the same public identity are idempotent.
+async fn publish_overlay(ctx: MachineContext, mut shutdown: tokio::sync::watch::Receiver<bool>) {
+    loop {
+        tokio::select! {
+            _ = shutdown.changed() => return,
+            result = ctx.net.overlay_identity() => match result {
+                Ok(None) => return,
+                Ok(Some(identity)) => {
+                    let body = serde_json::json!(identity);
+                    for addr in voters(&ctx) {
+                        let client = peer_client(&ctx, addr);
+                        let request = client.request::<()>("POST", crate::api::peer::OVERLAY_PATH, Some(&body), &[]);
+                        let timeout = ctx.cfg.propose_timeout + Duration::from_secs(5);
+                        let result = tokio::select! {
+                            _ = shutdown.changed() => return,
+                            result = tokio::time::timeout(timeout, request) => result,
+                        };
+                        match result {
+                            Ok(Ok(())) => return,
+                            Ok(Err(e)) => tracing::debug!(voter = %addr, error = %e, "overlay publication failed"),
+                            Err(_) => tracing::debug!(voter = %addr, "overlay publication timed out"),
+                        }
+                    }
+                }
+                Err(e) => tracing::warn!(error = %e, "cannot load the overlay identity"),
+            }
+        }
+        tokio::select! {
+            _ = shutdown.changed() => return,
+            _ = tokio::time::sleep(ctx.cfg.machine_reconcile_interval) => {}
+        }
+    }
 }
 
 struct FeedInputs {
@@ -132,11 +179,43 @@ async fn prepare_feed(
     .map_err(Error::internal)
 }
 
+async fn apply_authorized_overlay(
+    ctx: &MachineContext,
+    block: Ipv4Net,
+    peers: &[PeerRoute],
+    repair: bool,
+) -> Result<()> {
+    let mut desired = Vec::new();
+    for peer in peers {
+        if ctx.authorization.peer_flags(peer).is_some() {
+            desired.push(peer.clone());
+        } else if peer.overlay.is_none() {
+            // Fake host implementations still receive topology. The Linux driver never
+            // installs an unkeyed peer.
+            desired.push(peer.clone());
+        }
+    }
+    if repair {
+        ctx.net.repair_overlay(block, &desired).await
+    } else {
+        ctx.net.ensure(block, &desired).await
+    }
+}
+
 /// Feeds DNS, the overlay and policy, and (on ingress machines) the proxy from each new
 /// view; retries a failed host call on the next change or every reconcile interval.
 async fn feed(ctx: MachineContext, mut shutdown: tokio::sync::watch::Receiver<bool>) {
+    const OVERLAY_REPAIR_INTERVAL: Duration = Duration::from_secs(15);
+    let mut maintenance = tokio::time::interval_at(
+        tokio::time::Instant::now() + OVERLAY_REPAIR_INTERVAL,
+        OVERLAY_REPAIR_INTERVAL,
+    );
+    maintenance.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
+    let mut repair_overlay = false;
+    let mut authorization_changed = false;
+    let mut authorization_updates = ctx.authorization.changed();
     let mut views = ctx.view.subscribe();
-    let mut last_ok: Option<LogIndex> = None;
+    let mut last_ok: Option<(LogIndex, u64, Vec<PeerRoute>)> = None;
     // The DNS table depends on the endpoints alone: rebuilt only when they change (count and
     // content digest), not for every new view. A machine whose apps reach thousands of
     // endpoints otherwise rebuilds thousands of names on a runtime worker per status change.
@@ -146,17 +225,26 @@ async fn feed(ctx: MachineContext, mut shutdown: tokio::sync::watch::Receiver<bo
         if let Some(v) = current {
             let ingress = v.record.info.ingress
                 || v.record.info.labels.get("ingress").map(String::as_str) == Some("true");
-            if last_ok == Some(v.cursor) && ingress {
-                // Nothing changed, but Caddy may have exited since the last load: a load
-                // (skipped by Caddy when the config is the same) restarts it when it is down,
-                // so an ingress machine serves its routes again within one interval.
-                let routes = crate::net::routes_from_view(&v);
-                match ctx.proxy.load(&routes).await {
-                    Ok(()) => ctx.status.routes_loaded(&v, &routes),
-                    Err(e) => tracing::warn!("proxy load failed: {e}"),
+            if let Some((_, _, peers)) = last_ok
+                .as_ref()
+                .filter(|(cursor, sections, _)| *cursor == v.cursor && *sections == v.sections_hash)
+            {
+                if (repair_overlay || authorization_changed)
+                    && peers.iter().any(|peer| peer.overlay.is_some())
+                    && let Err(e) =
+                        apply_authorized_overlay(&ctx, v.record.block, peers, true).await
+                {
+                    tracing::warn!("overlay repair failed: {e}");
                 }
-            }
-            if last_ok != Some(v.cursor) {
+                if ingress {
+                    // Restart Caddy after an exit, even if its route config has not changed.
+                    let routes = crate::net::routes_from_view(&v);
+                    match ctx.proxy.load(&routes).await {
+                        Ok(()) => ctx.status.routes_loaded(&v, &routes),
+                        Err(e) => tracing::warn!("proxy load failed: {e}"),
+                    }
+                }
+            } else {
                 let cursor = v.cursor;
                 let block = v.record.block;
                 match prepare_feed(v.clone(), dns_of, ingress).await {
@@ -166,13 +254,17 @@ async fn feed(ctx: MachineContext, mut shutdown: tokio::sync::watch::Receiver<bo
                             dns_of = Some(inputs.endpoint_stamp);
                         }
                         let mut ok = true;
-                        if let Err(e) = ctx.net.ensure(block, &inputs.peers).await {
-                            tracing::warn!("overlay update failed: {e}");
-                            ok = false;
-                        }
                         if let Err(e) = ctx.net.apply_policy(&inputs.policy).await {
                             tracing::warn!("policy update failed: {e}");
                             ok = false;
+                        }
+                        if ok {
+                            if let Err(e) =
+                                apply_authorized_overlay(&ctx, block, &inputs.peers, false).await
+                            {
+                                tracing::warn!("overlay update failed: {e}");
+                                ok = false;
+                            }
                         }
                         if let Some(routes) = inputs.routes {
                             match ctx.proxy.load(&routes).await {
@@ -185,16 +277,20 @@ async fn feed(ctx: MachineContext, mut shutdown: tokio::sync::watch::Receiver<bo
                             }
                         }
                         if ok {
-                            last_ok = Some(cursor);
+                            last_ok = Some((cursor, v.sections_hash, inputs.peers));
                         }
                     }
                     Err(e) => tracing::warn!("network feed preparation failed: {e}"),
                 }
             }
         }
+        repair_overlay = false;
+        authorization_changed = false;
         tokio::select! {
             r = views.changed() => if r.is_err() { return },
             _ = tokio::time::sleep(ctx.cfg.machine_reconcile_interval) => {}
+            _ = maintenance.tick() => repair_overlay = true,
+            _ = authorization_updates.changed() => authorization_changed = true,
             _ = shutdown.changed() => return,
         }
         if *shutdown.borrow() {

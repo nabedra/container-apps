@@ -609,6 +609,7 @@ pub(crate) fn allocate(
         check_fit_with(ctx.c, iso, held, &m, instance, &placement, qty)?
     };
     insert_alloc(ctx, instance, machine, generation, &digest.0, qty, ip)?;
+    super::secrets::pin_assignment(ctx, instance, generation, Some(&app), &pod.image, false)?;
     for (scope, volume) in &bound {
         ctx.c.execute(
             "INSERT OR IGNORE INTO volume_home (instance, scope, volume, machine)

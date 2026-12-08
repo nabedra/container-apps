@@ -1,0 +1,13 @@
+{
+  "capture_frames": {
+    "/tmp/nca-sec044-captures-fgrlnhxk/m1.pcap": 1490,
+    "/tmp/nca-sec044-captures-fgrlnhxk/m2.pcap": 1405,
+    "/tmp/nca-sec044-captures-fgrlnhxk/m3.pcap": 1558
+  },
+  "wireguard_shaped_packets": {
+    "172.31.246.11->172.31.246.13": 236,
+    "172.31.246.13->172.31.246.11": 210
+  },
+  "plaintext_control_visible": true,
+  "scope": "capture observations only; not an SEC-044 verdict"
+}

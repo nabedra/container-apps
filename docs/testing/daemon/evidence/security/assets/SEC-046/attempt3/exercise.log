@@ -1,0 +1,16 @@
+{"elapsed_s": 0.11, "phase": "membership", "verified": true, "voters": 3, "workers": 2}
+{"cluster_read_status": 403, "cluster_write_status": 403, "elapsed_s": 2.12, "phase": "worker-authority", "shared_key_matches": 0, "socket": "600:0:0", "worker": "m4"}
+{"cluster_read_status": 403, "cluster_write_status": 403, "elapsed_s": 2.83, "phase": "worker-authority", "shared_key_matches": 0, "socket": "600:0:0", "worker": "m5"}
+{"elapsed_s": 5.52, "kind": "pod", "other_status": 403, "own_status": 200, "owner": "m4", "phase": "initial", "receipt": {"allocated_at": 48, "generation": 1, "instance": "a4/pod/0"}, "workload_value_matches": true}
+{"elapsed_s": 7.37, "kind": "job", "other_status": 403, "own_status": 200, "owner": "m4", "phase": "initial", "receipt": {"allocated_at": 50, "generation": 1, "instance": "a4/job.0db392a6-9006-4a7e-975b-637b6679fa7a/1"}, "workload_value_matches": true}
+{"elapsed_s": 9.24, "kind": "pod", "other_status": 403, "own_status": 200, "owner": "m5", "phase": "initial", "receipt": {"allocated_at": 48, "generation": 1, "instance": "a5/pod/0"}, "workload_value_matches": true}
+{"elapsed_s": 11.13, "kind": "job", "other_status": 403, "own_status": 200, "owner": "m5", "phase": "initial", "receipt": {"allocated_at": 54, "generation": 1, "instance": "a5/job.3266ca7c-2202-4b83-b587-165189351e91/1"}, "workload_value_matches": true}
+{"elapsed_s": 11.75, "forbidden_matches": 0, "phase": "worker-state-scan", "state_files": 11, "worker": "m4"}
+{"elapsed_s": 12.41, "forbidden_matches": 0, "phase": "worker-state-scan", "state_files": 11, "worker": "m5"}
+{"elapsed_s": 73.31, "former_denied": true, "phase": "retire", "receipt": {"allocated_at": 48, "generation": 1, "instance": "a4/pod/0"}, "worker": "m4"}
+{"elapsed_s": 73.5, "phase": "selector-committed", "replicas": 0, "target": "m5", "verified": true}
+{"assigned": "m5", "elapsed_s": 75.72, "former": "m4", "former_denied": true, "granted": true, "phase": "positive-control", "receipt": {"allocated_at": 74, "generation": 1, "instance": "a4/pod/0"}}
+{"app_version": 2, "assigned": "m5", "elapsed_s": 140.91, "former": "m4", "former_denied": true, "newer_granted": true, "phase": "rotation", "receipt": {"allocated_at": 82, "generation": 2, "instance": "a4/pod/0"}, "registry_version": 2}
+{"elapsed_s": 142.84, "forbidden_matches": 0, "phase": "post-restart-scan", "state_files": 11, "worker": "m4"}
+{"assigned_worker_granted": true, "elapsed_s": 142.84, "later_version_denied": true, "phase": "restart", "worker": "m4"}
+{"elapsed_s": 142.84, "note": "review source, preconditions and rubric separately", "phase": "complete", "result": "all scripted assertions passed"}

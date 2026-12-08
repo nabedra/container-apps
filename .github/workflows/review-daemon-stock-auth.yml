@@ -47,7 +47,11 @@ jobs:
           } | tee "$output/runner.log"
           if [[ $TOPOLOGY == stock || $TOPOLOGY == live ]]; then
             cargo build --locked --release
-            sudo modprobe -a vxlan br_netfilter
+            sudo modprobe -a wireguard br_netfilter
+          fi
+          if [[ $TOPOLOGY == stock ]]; then
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends wireguard-tools
           fi
       - name: Check scoped roles and independent policy control
         if: matrix.topology == 'roles'

@@ -119,6 +119,12 @@ pub struct InitArgs {
     /// Start a fresh cluster from a backup file.
     #[arg(long)]
     pub restore: Option<PathBuf>,
+    /// Current signed restore authority, provisioned independently of the backup.
+    #[arg(long, requires = "restore")]
+    pub restore_authority: Option<PathBuf>,
+    /// SHA-256 of the current authority from the independent trust source.
+    #[arg(long, requires = "restore")]
+    pub restore_authority_sha256: Option<String>,
 }
 
 #[derive(Args, Debug)]
@@ -161,7 +167,13 @@ pub enum ContextCmd {
 pub enum ClusterCmd {
     Status,
     Resources,
-    Backup { file: PathBuf },
+    Backup {
+        file: PathBuf,
+    },
+    /// Export the current control-plane authority for protected disaster recovery.
+    RestoreAuthority {
+        file: PathBuf,
+    },
 }
 
 #[derive(Subcommand, Debug)]
@@ -281,6 +293,7 @@ pub enum TokenScope {
     Admin,
     Read,
     Join,
+    JoinControlPlane,
 }
 
 #[derive(Subcommand, Debug)]

@@ -1,0 +1,14 @@
+[
+  {
+    "worker": "m4",
+    "registry": "reg4",
+    "unauthenticated_challenges": 1,
+    "successful_manifest_gets": 1
+  },
+  {
+    "worker": "m5",
+    "registry": "reg5",
+    "unauthenticated_challenges": 1,
+    "successful_manifest_gets": 1
+  }
+]

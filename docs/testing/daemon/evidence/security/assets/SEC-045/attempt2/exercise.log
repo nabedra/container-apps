@@ -1,0 +1,18 @@
+{"id": "SEC-045", "phase": "legacy-positive-control", "result": "ordinary UDP visible inside VXLAN and on isolated underlay"}
+{"id": "SEC-045", "phase": "baseline", "results": {"tcp": {"delivered": true, "elapsed_ms_including_exec": 270.28}, "udp": {"delivered": true, "elapsed_ms_including_exec": 314.38}, "same_host_tcp": "delivered", "cross_app_without_connection": "denied", "ingress": "delivered from m1 to m3"}, "wg_transfer_before": {"m1": "VT+5kcu7c9hoDyPz1FT48lku5Mcw0fq2dAMWxsOEHyQ=\t0\t0\nYuu3NqJYT+tcqCfXN7uLFFGXGpRp6M7s3dldErhtDzA=\t1916\t2228", "m3": "Mng9LEV+2cfjU7w/nVe4DaModmltK0gJkdiLD+Oum1c=\t2228\t1916\nVT+5kcu7c9hoDyPz1FT48lku5Mcw0fq2dAMWxsOEHyQ=\t0\t0"}, "wg_transfer_after": {"m1": "VT+5kcu7c9hoDyPz1FT48lku5Mcw0fq2dAMWxsOEHyQ=\t0\t0\nYuu3NqJYT+tcqCfXN7uLFFGXGpRp6M7s3dldErhtDzA=\t3164\t3604", "m3": "Mng9LEV+2cfjU7w/nVe4DaModmltK0gJkdiLD+Oum1c=\t3604\t3164\nVT+5kcu7c9hoDyPz1FT48lku5Mcw0fq2dAMWxsOEHyQ=\t0\t0"}, "wg_handshakes": {"m1": "VT+5kcu7c9hoDyPz1FT48lku5Mcw0fq2dAMWxsOEHyQ=\t0\nYuu3NqJYT+tcqCfXN7uLFFGXGpRp6M7s3dldErhtDzA=\t1796741905", "m3": "Mng9LEV+2cfjU7w/nVe4DaModmltK0gJkdiLD+Oum1c=\t1796741905\nVT+5kcu7c9hoDyPz1FT48lku5Mcw0fq2dAMWxsOEHyQ=\t0"}}
+{"id": "SEC-045", "phase": "legacy-only-offered", "tcp_udp": "unavailable and absent at backend", "independent_authorized_peer": "delivered"}
+{"id": "SEC-045", "phase": "recover-legacy-only", "results": {"tcp": {"delivered": true, "elapsed_ms_including_exec": 284.58}, "udp": {"delivered": true, "elapsed_ms_including_exec": 279.58}, "same_host_tcp": "delivered", "cross_app_without_connection": "denied", "ingress": "delivered from m1 to m3"}, "wg_transfer_before": {"m1": "VT+5kcu7c9hoDyPz1FT48lku5Mcw0fq2dAMWxsOEHyQ=\t636\t724\nYuu3NqJYT+tcqCfXN7uLFFGXGpRp6M7s3dldErhtDzA=\t4552\t6296", "m3": "Mng9LEV+2cfjU7w/nVe4DaModmltK0gJkdiLD+Oum1c=\t1604\t1388\nVT+5kcu7c9hoDyPz1FT48lku5Mcw0fq2dAMWxsOEHyQ=\t0\t0"}, "wg_transfer_after": {"m1": "VT+5kcu7c9hoDyPz1FT48lku5Mcw0fq2dAMWxsOEHyQ=\t636\t724\nYuu3NqJYT+tcqCfXN7uLFFGXGpRp6M7s3dldErhtDzA=\t5848\t7720", "m3": "Mng9LEV+2cfjU7w/nVe4DaModmltK0gJkdiLD+Oum1c=\t3028\t2684\nVT+5kcu7c9hoDyPz1FT48lku5Mcw0fq2dAMWxsOEHyQ=\t0\t0"}, "wg_handshakes": {"m1": "VT+5kcu7c9hoDyPz1FT48lku5Mcw0fq2dAMWxsOEHyQ=\t1796741925\nYuu3NqJYT+tcqCfXN7uLFFGXGpRp6M7s3dldErhtDzA=\t1796741932", "m3": "Mng9LEV+2cfjU7w/nVe4DaModmltK0gJkdiLD+Oum1c=\t1796741932\nVT+5kcu7c9hoDyPz1FT48lku5Mcw0fq2dAMWxsOEHyQ=\t0"}}
+{"id": "SEC-045", "phase": "legacy-only-offered", "legacy": "configured and up on receiver; WireGuard down", "old_daemon_negotiation": "not exercised"}
+Traceback (most recent call last):
+  File "/home/dev/nca-sec045-hOkCb7/docs/testing/daemon/helpers/security/SEC-044/exercise.py", line 446, in <module>
+    analysis = json.loads(run(*args))
+                          ~~~^^^^^^^
+  File "/home/dev/nca-sec045-hOkCb7/docs/testing/daemon/helpers/security/SEC-044/exercise.py", line 72, in run
+    raise RuntimeError(f"command failed: {args[:4]}: {result.stderr[-2000:]}")
+RuntimeError: command failed: ('/usr/bin/python3', '/home/dev/nca-sec045-hOkCb7/docs/testing/daemon/helpers/security/SEC-044/inspect_capture.py', '--capture', '/tmp/nca-sec044-captures-y12kz4pl/m1.pcap'): Traceback (most recent call last):
+  File "/home/dev/nca-sec045-hOkCb7/docs/testing/daemon/helpers/security/SEC-044/inspect_capture.py", line 145, in <module>
+    main()
+    ~~~~^^
+  File "/home/dev/nca-sec045-hOkCb7/docs/testing/daemon/helpers/security/SEC-044/inspect_capture.py", line 123, in main
+    raise ValueError(f"{path}: raw VXLAN VNI 88 visible or legacy port used")
+ValueError: /tmp/nca-sec044-captures-y12kz4pl/m1.pcap: raw VXLAN VNI 88 visible or legacy port used

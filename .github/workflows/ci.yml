@@ -29,6 +29,7 @@ on:
           - review-daemon-boundaries
           - review-daemon-stock-auth
           - review-daemon-security-matrix
+          - review-encrypted-overlay
           - review-daemon-membership
           - review-daemon-membership-runtime
           - review-daemon-performance
@@ -199,7 +200,10 @@ jobs:
           sudo install -m 0755 target/release/nca /usr/local/bin/nca
           ls -l /usr/local/bin/nca
       - name: Kernel modules the overlay and policy need
-        run: sudo modprobe -a vxlan br_netfilter
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends wireguard-tools
+          sudo modprobe -a wireguard br_netfilter
       - name: Preflight the official smoke images
         run: bash scripts/live/install-smoke-images.sh
       - name: nca install, twice (idempotent)
@@ -242,6 +246,31 @@ jobs:
         with:
           name: install-smoke-journal
           path: ${{ runner.temp }}/nca-journal.log
+          if-no-files-found: warn
+
+  review-encrypted-overlay:
+    if: inputs.suite == 'review-encrypted-overlay'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Prepare Linux networking and build the candidate
+        run: |
+          sudo modprobe -a wireguard br_netfilter
+          cargo build --manifest-path daemon/Cargo.toml --release --locked
+      - name: Verify the encrypted overlay on three machines
+        env:
+          NCA_BIN: ${{ github.workspace }}/daemon/target/release/nca
+          SEC044_ARTIFACTS: ${{ runner.temp }}/sec044
+        run: bash docs/testing/daemon/helpers/security/SEC-044/run.sh
+      - name: Upload verification summaries
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sec044-overlay
+          path: |
+            ${{ runner.temp }}/sec044/*.json
+            ${{ runner.temp }}/sec044/*.log
           if-no-files-found: warn
 
   review-daemon-core:

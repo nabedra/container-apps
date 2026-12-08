@@ -96,12 +96,32 @@ pub trait ContainerRuntime: Send + Sync + 'static {
     async fn stats(&self, id: &ContainerId) -> Result<Usage>;
 }
 
-/// Bridge, VXLAN overlay and nftables policy (`net/` in the product).
+/// Bridge, WireGuard overlay and nftables policy (`net/` in the product).
 #[async_trait]
 pub trait HostNet: Send + Sync + 'static {
-    /// Idempotent: creates the `nca` bridge for `block` and the VXLAN device, and makes the
+    /// Constrain bridge and upstream traffic before the first view supplies the policy.
+    async fn guard_startup(&self, _block: Ipv4Net, _pod_cidr: Option<Ipv4Net>) -> Result<()> {
+        Ok(())
+    }
+    /// Idempotent: creates the `nca` bridge for `block` and the WireGuard device, and makes the
     /// overlay entries exactly `peers` (adds missing, removes the rest).
     async fn ensure(&self, block: Ipv4Net, peers: &[PeerRoute]) -> Result<()>;
+    /// Restores missing overlay state without rebuilding the bridge or policy.
+    async fn repair_overlay(&self, _block: Ipv4Net, _peers: &[PeerRoute]) -> Result<()> {
+        Ok(())
+    }
+    /// Applies a kernel deadline to the worker prefixes in the current sparse view.
+    async fn apply_overlay_authorization(
+        &self,
+        _prefixes: &[(Ipv4Net, bool)],
+        _worker_ms: u64,
+    ) -> Result<()> {
+        Ok(())
+    }
+    /// The public identity for this host's overlay, if the host implementation has one.
+    async fn overlay_identity(&self) -> Result<Option<OverlayIdentity>> {
+        Ok(None)
+    }
     /// Replaces the whole ruleset atomically.
     async fn apply_policy(&self, rules: &PolicySet) -> Result<()>;
     /// Drops the neighbour (ARP) entries the kernel learned on the pod bridge for these
@@ -143,11 +163,13 @@ pub struct NodeConfig {
     pub caddy_admin: SocketAddr,
     /// DNS port on the bridge gateway (53).
     pub dns_port: u16,
-    pub vxlan_vni: u32,
-    pub vxlan_port: u16,
+    /// WireGuard UDP port, kept distinct from the SWIM port.
+    pub wireguard_port: u16,
+    pub wireguard_device: String,
     /// Docker network and bridge names (`nca`, `nca0`).
     pub bridge_network: String,
     pub bridge_device: String,
+    /// Legacy overlay device name to remove during migration.
     pub vxlan_device: String,
 
     // identity at join
@@ -223,8 +245,8 @@ impl Default for NodeConfig {
             advertise: None,
             caddy_admin: "127.0.0.1:2019".parse().unwrap(),
             dns_port: 53,
-            vxlan_vni: 88,
-            vxlan_port: 4789,
+            wireguard_port: 51820,
+            wireguard_device: "nca-wg".into(),
             bridge_network: "nca".into(),
             bridge_device: "nca0".into(),
             vxlan_device: "nca-vx".into(),
@@ -333,6 +355,8 @@ pub struct NodeCluster {
     pub swim: swim::SwimHandle,
     pub events: events::EventLog,
     pub view: machine::view::ViewCache,
+    pub(crate) signer: Arc<auth::signed::Signer>,
+    pub(crate) authorization_issuer: Arc<machine::authorization::Issuer>,
 }
 
 impl NodeCluster {
@@ -340,6 +364,9 @@ impl NodeCluster {
     /// member. Checked on every call, so a machine promoted after its daemon started serves
     /// as a voter (views, status, admin reads, join) without a restart.
     pub fn group_state(&self) -> Option<&state::StateReader> {
+        if !self.identity.control_plane() {
+            return None;
+        }
         let raft = self.raft.as_ref()?;
         let me = raft.me();
         let m = raft.membership();
@@ -490,6 +517,24 @@ impl Node {
         let me = identity.machine;
         let advertise = cfg.advertise.unwrap_or(cfg.listen);
         let tls = auth::PeerTls::new(&identity)?;
+        let signer = Arc::new(auth::signed::Signer::new(&identity.cert)?);
+        let authorization = Arc::new(machine::authorization::Authorizer::load(&identity, &local)?);
+        let view = machine::view::ViewCache::load(&local)?;
+        let block = cluster::load_block(&local)?
+            .ok_or_else(|| Error::internal("local.db lacks this machine's block"))?;
+        net.apply_overlay_authorization(&[], 0).await?;
+        // Guard existing and newly started workloads before enabling host forwarding. A
+        // cold joiner learns the cluster CIDR in its first view and uses a bridge-only
+        // policy until the feed atomically installs the full ruleset.
+        if let Some(cached) = view.current() {
+            let policy = crate::probe::blocking(move || net::policy_from_view(&cached))
+                .await
+                .map_err(Error::internal)?;
+            net.apply_policy(&policy).await?;
+        } else {
+            net.guard_startup(block, machine::view::saved_pod_cidr(&local)?)
+                .await?;
+        }
 
         // Raft runs on every enrolled machine; it is idle unless this machine is a member of
         // the group (see `raft`), and `state` is exposed only on voters and standbys.
@@ -515,7 +560,7 @@ impl Node {
             }
         }
 
-        let swim = swim::SwimHandle::start(
+        let swim = swim::SwimHandle::start_signed(
             cfg.clone(),
             swim::Member {
                 id: me,
@@ -523,7 +568,8 @@ impl Node {
                 incarnation: u64::try_from(now_ms()).unwrap_or(0),
                 liveness: swim::Liveness::Alive,
             },
-            identity.keys.gossip_key.clone(),
+            signer.clone(),
+            authorization.clone(),
         )
         .await?;
         let seeds: Vec<SocketAddr> = local
@@ -550,7 +596,6 @@ impl Node {
             state: Some(reader.clone()),
             local: local.clone(),
         };
-        let view = machine::view::ViewCache::load(&local)?;
         let node_cluster = NodeCluster {
             identity: identity.clone(),
             raft: Some(raft.clone()),
@@ -558,13 +603,13 @@ impl Node {
             swim: swim.clone(),
             events: events.clone(),
             view: view.clone(),
+            signer,
+            authorization_issuer: Arc::new(Default::default()),
         };
 
         // Network: the bridge for this machine's block, then DNS on its gateway. A machine
         // whose bridge cannot be made yet (or a test node with `dns_port: 0`) still starts:
         // the feeder retries `ensure` on every view, and DNS binds once the gateway exists.
-        let block = cluster::load_block(&local)?
-            .ok_or_else(|| Error::internal("local.db lacks this machine's block"))?;
         if let Err(e) = net.ensure(block, &[]).await {
             tracing::warn!(error = %e, "bridge setup failed; the machine reconciler retries");
         }
@@ -587,7 +632,8 @@ impl Node {
             local: local.clone(),
             view,
             status: machine::status::StatusSender::new(local.clone()),
-            data_key: identity.keys.data_key.clone(),
+            secret_cache_key: machine::secrets::local_key(&local)?,
+            authorization,
             dns,
             peer_tls: tls.client.clone(),
             gone: Arc::new(gone_tx),
@@ -644,23 +690,26 @@ impl Node {
             }
         };
 
-        let resolver: Arc<dyn scheduler::DigestResolver> = Arc::new(scheduler::RuntimeResolver {
-            rt,
-            state: reader.clone(),
-            data_key: identity.keys.data_key.clone(),
-        });
-        tasks.push(tokio::spawn(leader::run(
-            cfg.clone(),
-            raft.clone(),
-            reader.clone(),
-            swim.clone(),
-            events,
-            local.clone(),
-            contact.clone(),
-            metrics.clone(),
-            resolver,
-            shutdown_rx.clone(),
-        )));
+        if let Some(key) = &identity.keys.data_key {
+            let resolver: Arc<dyn scheduler::DigestResolver> =
+                Arc::new(scheduler::RuntimeResolver {
+                    rt,
+                    state: reader.clone(),
+                    data_key: key.clone(),
+                });
+            tasks.push(tokio::spawn(leader::run(
+                cfg.clone(),
+                raft.clone(),
+                reader.clone(),
+                swim.clone(),
+                events,
+                local.clone(),
+                contact.clone(),
+                metrics.clone(),
+                resolver,
+                shutdown_rx.clone(),
+            )));
+        }
         tasks.push(tokio::spawn(refresh_voters(
             raft.clone(),
             reader,
