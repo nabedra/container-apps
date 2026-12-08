@@ -909,36 +909,16 @@ impl RaftHandle {
         }
     }
 
-    /// Hands instance usage received by this voter to the leader, whose autoscaler reads it
-    /// (`POST /peer/v1/usage`). Best effort: a lost sample is replaced by the next one.
-    pub async fn forward_usage(
-        &self,
-        machine: MachineId,
-        usage: &[(InstanceId, Usage)],
-    ) -> Result<()> {
-        let Some(leader) = self.leader().filter(|l| !l.is_self) else {
-            return Ok(());
+    /// Shares a machine's usage with the other voters, including the leader's autoscaler.
+    /// A lost sample is replaced by the next one.
+    pub async fn share_usage(&self, machine: MachineId, usage: &[(InstanceId, Usage)]) {
+        let Ok(body) = serde_json::to_vec(usage) else {
+            return;
         };
-        let body = bytes::Bytes::from(serde_json::to_vec(usage)?);
+        let body = bytes::Bytes::from(body);
         let origin = machine.to_string();
         let headers = [("x-nca-usage-machine", origin.as_str())];
-        let call = self.inner.network.pool.exchange(
-            leader.addr,
-            hyper::Method::POST,
-            net::USAGE_PATH,
-            &headers,
-            body,
-        );
-        match tokio::time::timeout(self.inner.cfg.election_timeout_max * 2, call).await {
-            Ok(Ok((status, _, _))) if status.is_success() => Ok(()),
-            Ok(Ok((status, _, body))) => {
-                Err(crate::api::client::decode_error(status.as_u16(), &body))
-            }
-            Ok(Err(
-                net::CallError::NotSent(e) | net::CallError::Answered(e) | net::CallError::Lost(e),
-            )) => Err(e),
-            Err(_) => Err(Error::unavailable("forwarding usage timed out")),
-        }
+        self.share_telemetry(net::USAGE_PATH, &headers, body).await;
     }
 
     /// Hands a custom metric this voter received to every other voter (`POST
@@ -949,7 +929,11 @@ impl RaftHandle {
         let Ok(body) = serde_json::to_vec(metric) else {
             return;
         };
-        let body = bytes::Bytes::from(body);
+        self.share_telemetry(net::METRIC_PATH, &[], bytes::Bytes::from(body))
+            .await;
+    }
+
+    async fn share_telemetry(&self, path: &str, headers: &[(&str, &str)], body: bytes::Bytes) {
         let me = self.inner.me;
         let peers: Vec<SocketAddr> = {
             let m = self.metrics();
@@ -964,22 +948,22 @@ impl RaftHandle {
             let call = self.inner.network.pool.exchange(
                 addr,
                 hyper::Method::POST,
-                net::METRIC_PATH,
-                &[],
+                path,
+                headers,
                 body.clone(),
             );
             async move {
                 match tokio::time::timeout(limit, call).await {
                     Ok(Ok((status, _, _))) if status.is_success() => {}
                     Ok(Ok((status, _, _))) => {
-                        tracing::debug!(voter = %addr, %status, "sharing a custom metric refused");
+                        tracing::debug!(voter = %addr, path, %status, "sharing telemetry refused");
                     }
                     Ok(Err(
                         net::CallError::NotSent(e)
                         | net::CallError::Answered(e)
                         | net::CallError::Lost(e),
-                    )) => tracing::debug!(voter = %addr, "sharing a custom metric failed: {e}"),
-                    Err(_) => tracing::debug!(voter = %addr, "sharing a custom metric timed out"),
+                    )) => tracing::debug!(voter = %addr, path, "sharing telemetry failed: {e}"),
+                    Err(_) => tracing::debug!(voter = %addr, path, "sharing telemetry timed out"),
                 }
             }
         });

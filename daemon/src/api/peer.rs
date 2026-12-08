@@ -44,7 +44,7 @@ pub fn routes(ctx: ApiContext) -> Router {
             post(raft).layer(DefaultBodyLimit::max(http::RAFT_BODY_LIMIT)),
         )
         .route("/peer/v1/propose", post(propose))
-        .route("/peer/v1/usage", post(usage))
+        .route(crate::raft::net::USAGE_PATH, post(usage))
         .route(crate::raft::net::METRIC_PATH, post(metric))
         .route("/peer/v1/instances/{app}/{pod}/{n}/logs", get(logs))
         .route("/peer/v1/instances/{app}/{pod}/{n}/exec", post(exec))
@@ -762,9 +762,8 @@ async fn propose(
 
 type ForwardBody = super::ForwardRequest;
 
-/// `POST /peer/v1/usage`: instance usage a voter received in status reports, handed to the
-/// leader's autoscaler (`RaftHandle::forward_usage`). Only a voter hands usage on; the
-/// machine that measured it was checked by that voter.
+/// `POST /peer/v1/usage`: instance usage another voter received in status reports.
+/// The sending voter verified the identity of the machine that measured it.
 async fn usage(
     State(ctx): State<ApiContext>,
     me: Option<axum::Extension<PeerMachine>>,
@@ -778,7 +777,7 @@ async fn usage(
         .as_ref()
         .ok_or_else(|| Error::unavailable("this machine is not a voter"))?;
     if !raft.membership().voters.contains(&from) {
-        return Err(Error::forbidden("only a voter hands usage to the leader").into());
+        return Err(Error::forbidden("only a voter hands usage on").into());
     }
     let machine = headers
         .get("x-nca-usage-machine")

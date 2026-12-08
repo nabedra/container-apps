@@ -1119,32 +1119,6 @@ fn require_cell_reads(r: &Req, collections: &[Collection]) -> crate::Result<()> 
     Ok(())
 }
 
-fn cell_metrics(ctx: &ApiContext, view: &CellView) -> ApiResult {
-    let metric_state = ctx
-        .metrics
-        .lock()
-        .map_err(|_| Error::internal("metrics lock poisoned"))?;
-    let mut instances = BTreeMap::new();
-    for (machine, allocations) in &view.allocations {
-        for allocation in allocations {
-            let instance = &allocation.instance;
-            if !instance.pod.contains('.')
-                && allocation.state == AllocationState::Active
-                && metric_state.usage_machines.get(instance) == Some(machine)
-                && let Some(sample) = metric_state.usage.get(instance)
-            {
-                instances.insert(instance, sample);
-            }
-        }
-    }
-    // Custom metrics describe an entire app/pod and carry no machine identity.
-    let usage: Vec<_> = instances
-        .into_iter()
-        .map(|(instance, sample)| json!({"instance": instance, "usage": sample}))
-        .collect();
-    ok(&json!({"applied": view.applied, "instances": usage, "custom": []}))
-}
-
 fn cell_resource_list(
     ctx: &ApiContext,
     v: &Voter<'_>,
@@ -1173,13 +1147,13 @@ async fn cell_read(
     match view.as_str() {
         "apps" => return cell_resource_list(&ctx, &v, &r, &name, Kind::App),
         "pods" => return cell_resource_list(&ctx, &v, &r, &name, Kind::Pod),
-        "status" | "resources" | "metrics" => (),
+        "metrics" => return metrics_response(&ctx, &v, &r, Some(&name)),
+        "status" | "resources" => (),
         _ => return Err(Error::not_found("no such cell view").into()),
     }
     let snapshot = v.state.cell_view(&name)?;
     match view.as_str() {
         "resources" => ok(&cell_resources(&snapshot)),
-        "metrics" => cell_metrics(&ctx, &snapshot),
         _ => {
             let mut status = row_json(&snapshot.cell);
             let resources =
@@ -1254,47 +1228,92 @@ async fn resources(State(ctx): State<ApiContext>, r: Req) -> ApiResult {
 
 async fn metrics(State(ctx): State<ApiContext>, r: Req) -> ApiResult {
     let v = voter(&ctx)?;
-    if let Some(cell) = r.q.get("cell") {
+    let cell = r.q.get("cell").map(String::as_str);
+    if cell.is_some() {
         require_cell_reads(&r, &[Collection::Machines, Collection::Pods])?;
-        return cell_metrics(&ctx, &v.state.cell_view(cell)?);
     }
-    // COR-127: only instances with an active allocation in this voter's committed state are
-    // reported, so a stopped instance (scaled down, a finished or cancelled job attempt) is
-    // gone as soon as its stop intent applies here. The entry itself is dropped once it is
-    // also older than a sampling period, so a follower that has not applied an allocation
-    // yet never loses the fresh sample of a live instance.
-    let active = v.state.active_instances()?;
+    metrics_response(&ctx, &v, &r, cell)
+}
+
+fn metrics_response(ctx: &ApiContext, v: &Voter<'_>, r: &Req, cell: Option<&str>) -> ApiResult {
+    const MAX_AGE_MS: Millis = 60_000;
+    let machine = r.q.get("machine").map(|id| id.parse::<MachineId>()).transpose()?;
+    let instance = r
+        .q
+        .get("instance")
+        .map(|id| id.parse::<InstanceId>())
+        .transpose()?;
+    let app = r.q.get("app");
+    let pod = r.q.get("pod");
+    let matches_pod =
+        |a: &str, p: &str| app.is_none_or(|app| app == a) && pod.is_none_or(|pod| pod == p);
+    let view = v.state.metrics_view(cell)?;
+    let now = now_ms();
+    let autoscale_age = MAX_AGE_MS
+        .min(Millis::try_from(ctx.cfg.autoscale_interval.as_millis()).unwrap_or(Millis::MAX));
     let (usage, custom) = {
         let mut m = ctx
             .metrics
             .lock()
             .map_err(|_| Error::internal("metrics lock poisoned"))?;
-        let stale_before = now_ms().saturating_sub(60_000);
-        let gone: Vec<InstanceId> = m
-            .usage
-            .iter()
-            .filter(|(i, u)| !active.contains(*i) && u.at < stale_before)
-            .map(|(i, _)| i.clone())
-            .collect();
-        for i in &gone {
-            m.usage.remove(i);
-            m.usage_machines.remove(i);
+        if cell.is_none() {
+            // An unapplied allocation can still have a recent sample. Keep it until it
+            // expires, so reads cannot evict telemetry that arrived ahead of Raft.
+            let gone: Vec<_> = m
+                .usage
+                .iter()
+                .filter(|(i, u)| {
+                    !view.active.contains_key(*i) && now.saturating_sub(u.at) > MAX_AGE_MS
+                })
+                .map(|(i, _)| i.clone())
+                .collect();
+            for i in &gone {
+                m.usage.remove(i);
+                m.usage_machines.remove(i);
+            }
         }
         let usage: Vec<Value> = m
             .usage
             .iter()
-            .filter(|(i, _)| active.contains(*i))
+            .filter(|(i, u)| {
+                let Some(owners) = view.active.get(*i) else {
+                    return false;
+                };
+                let origin = m.usage_machines.get(*i);
+                let max_age = if view
+                    .autoscaled
+                    .get(&i.app)
+                    .is_some_and(|pods| pods.contains(&i.pod))
+                {
+                    autoscale_age
+                } else {
+                    MAX_AGE_MS
+                };
+                matches_pod(&i.app, &i.pod)
+                    && instance.as_ref().is_none_or(|id| id == *i)
+                    && machine.is_none_or(|id| origin == Some(&id))
+                    && cell.is_none_or(|_| !i.pod.contains('.') && origin.is_some())
+                    && origin.is_none_or(|id| owners.contains(id))
+                    && now.saturating_sub(u.at) <= max_age
+            })
             .map(|(i, u)| json!({"instance": i, "usage": u}))
             .collect();
+        // A push describes the whole pod and has no machine or instance identity.
         let custom: Vec<Value> = m
             .custom
             .iter()
+            .filter(|((a, p, _), _)| {
+                cell.is_none() && machine.is_none() && instance.is_none() && matches_pod(a, p)
+            })
             .map(|((a, p, n), (val, at))| json!({"app": a, "pod": p, "name": n, "value": val, "at": at}))
             .collect();
         (usage, custom)
     };
+    if cell.is_some() {
+        return ok(&json!({"applied": view.applied, "instances": usage, "custom": custom}));
+    }
     ok(&json!({
-        "applied": v.state.applied(),
+        "applied": view.applied,
         "leader": v.raft.leader().map(|l| l.id),
         "instances": usage,
         "custom": custom,
