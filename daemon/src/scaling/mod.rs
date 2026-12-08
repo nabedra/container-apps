@@ -145,7 +145,10 @@ impl Metrics {
         // A report delayed in transit cannot replace a newer sample from the same
         // machine. A different machine has its own clock and may now own the instance.
         if self.usage_machines.get(&instance).copied() == machine
-            && self.usage.get(&instance).is_some_and(|old| old.at > usage.at)
+            && self
+                .usage
+                .get(&instance)
+                .is_some_and(|old| old.at > usage.at)
         {
             return;
         }

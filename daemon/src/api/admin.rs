@@ -1237,12 +1237,14 @@ async fn metrics(State(ctx): State<ApiContext>, r: Req) -> ApiResult {
 
 fn metrics_response(ctx: &ApiContext, v: &Voter<'_>, r: &Req, cell: Option<&str>) -> ApiResult {
     const MAX_AGE_MS: Millis = 60_000;
-    let machine = r.q.get("machine").map(|id| id.parse::<MachineId>()).transpose()?;
-    let instance = r
-        .q
-        .get("instance")
-        .map(|id| id.parse::<InstanceId>())
-        .transpose()?;
+    let machine =
+        r.q.get("machine")
+            .map(|id| id.parse::<MachineId>())
+            .transpose()?;
+    let instance =
+        r.q.get("instance")
+            .map(|id| id.parse::<InstanceId>())
+            .transpose()?;
     let app = r.q.get("app");
     let pod = r.q.get("pod");
     let matches_pod =
