@@ -166,8 +166,8 @@ fn live_of(world: &FakeWorld, prefix: &str) -> Vec<FakeContainer> {
 async fn trial009(seed: u64) -> Trial {
     let mut v = Vec::new();
     let mut rng = Rng::new(seed);
-    let par = env_u64("PAR", 5);
-    let mut c = boot(200 + (seed % par) as u8, 3).await;
+    // Keep every seed on a distinct loopback subnet, including between batches.
+    let mut c = boot(150 + (seed % 100) as u8, 3).await;
     let world = c.world.clone();
     world.set_cmd_exit(&["gate-old"], 0);
     world.set_cmd_exit(&["gate-new"], 1);
