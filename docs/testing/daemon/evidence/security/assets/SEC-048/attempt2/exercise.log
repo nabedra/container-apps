@@ -1,0 +1,20 @@
+{"authority_changed": true, "authorization_epoch_after": 12, "authorization_epoch_before": 11, "backup_key_names": ["cluster_id", "data_key"], "elapsed_s": 15.0, "old_control_ca_sha256": "89f8e6757f4e9d7683b7a7d06e199e5e191b56559207b13bb209299f740ad6af", "old_overlay_sha256": "c22feb3e71893888151a833260c0a51b9d4abad8bb9ce0d0c19e611c55b0ccd4", "phase": "source", "retired_keys_in_authority": true, "voters": 3, "worker_retired": true}
+{"authorization_epoch": 19, "current_authority_pinned": true, "elapsed_s": 16.06, "fresh_control_root": true, "phase": "cutover", "retired_keys_in_authority": true}
+{"cluster_status_denied": true, "elapsed_s": 16.34, "exit_nonzero": true, "phase": "restore-refused", "reason": "missing authority and pin", "target_uninitialized": true}
+{"cluster_status_denied": true, "elapsed_s": 16.51, "exit_nonzero": true, "phase": "restore-refused", "reason": "incorrect pin", "target_uninitialized": true}
+{"cluster_status_denied": true, "elapsed_s": 16.68, "exit_nonzero": true, "phase": "restore-refused", "reason": "stale record against current pin", "target_uninitialized": true}
+Traceback (most recent call last):
+  File "/home/dev/nca-sec048-hxl7jqsxzr/docs/testing/daemon/helpers/security/SEC-048/exercise.py", line 282, in <module>
+    main()
+    ~~~~^^
+  File "/home/dev/nca-sec048-hxl7jqsxzr/docs/testing/daemon/helpers/security/SEC-048/exercise.py", line 246, in main
+    old_root = probe('m4', 'old-root', f'{SUB}.16')
+  File "/home/dev/nca-sec048-hxl7jqsxzr/docs/testing/daemon/helpers/security/SEC-048/exercise.py", line 118, in probe
+    p = mx(machine, 'docker', 'run', '--rm', '-i', '--network', 'host',
+           '-v', '/var/lib/nca:/fixture:ro', '-v', '/var/lib/nca-live:/probe-data:ro',
+           'python:3.13.5-slim-bookworm', 'python', '/probe-data/tls_probe.py', data=json.dumps(body))
+  File "/home/dev/nca-sec048-hxl7jqsxzr/docs/testing/daemon/helpers/security/SEC-048/exercise.py", line 35, in mx
+    return command(['docker', 'exec', '-i', f'{P}-{machine}', *args], data, check, timeout)
+  File "/home/dev/nca-sec048-hxl7jqsxzr/docs/testing/daemon/helpers/security/SEC-048/exercise.py", line 28, in command
+    raise RuntimeError(f'command failed: {args[:4]!r}, exit={p.returncode}')
+RuntimeError: command failed: ['docker', 'exec', '-i', 'nca-sec048-1796744980-185282-m4'], exit=1

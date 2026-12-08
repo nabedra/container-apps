@@ -13,7 +13,7 @@
 
 | Guarantees | 🟢 PASS | 🔴 FAIL | 🕓 PENDING | ⛔ BLOCKED | 🟡 PARTIAL_PASS |
 | ---: | ---: | ---: | ---: | ---: | ---: |
-| **389** | **57** | **13** | **11** | **32** | **276** |
+| **389** | **57** | **13** | **11** | **31** | **277** |
 
 Evidence reviewed for 378 of 389 current guarantees.
 By type: 158 use-case, 186 invariant, 45 liveness.
@@ -49,11 +49,11 @@ By type: 158 use-case, 186 invariant, 45 liveness.
 | Pod autoscaling | 5 | 2 | 0 | 0 | 0 | 3 |
 | Machine autoscaling | 10 | 1 | 0 | 0 | 1 | 8 |
 | Cells | 3 | 0 | 0 | 0 | 1 | 2 |
-| Backup and restore | 9 | 0 | 0 | 1 | 3 | 5 |
+| Backup and restore | 9 | 0 | 0 | 1 | 2 | 6 |
 | Observability | 7 | 2 | 1 | 0 | 0 | 4 |
 | Authentication and authorization | 13 | 1 | 1 | 2 | 1 | 8 |
 | Failure handling and rescheduling | 8 | 0 | 0 | 0 | 0 | 8 |
-| **Total** | **389** | **57** | **13** | **11** | **32** | **276** |
+| **Total** | **389** | **57** | **13** | **11** | **31** | **277** |
 
 ## 3. Rubric coverage
 
@@ -69,8 +69,8 @@ By type: 158 use-case, 186 invariant, 45 liveness.
 | [Recovery](rubrics/recovery.csv) | 28 | 2 | 0 | 0 | 1 | 25 |
 | [Resource management](rubrics/resource_management.csv) | 23 | 4 | 2 | 0 | 1 | 16 |
 | [Scalability](rubrics/scalability.csv) | 17 | 0 | 4 | 1 | 0 | 12 |
-| [Security](rubrics/security.csv) | 48 | 3 | 2 | 8 | 8 | 27 |
-| **Total** | **389** | **57** | **13** | **11** | **32** | **276** |
+| [Security](rubrics/security.csv) | 48 | 3 | 2 | 8 | 7 | 28 |
+| **Total** | **389** | **57** | **13** | **11** | **31** | **277** |
 
 ## 4. Guarantee triage
 
@@ -521,7 +521,7 @@ Historical evidence remains linked where implementation evidence is pending. Evi
 | SEC-045 | invariant | Pod networking | Loss of an authorized tunnel fails closed | 🟢 PASS | [Code and performance review](evidence/security/SEC-045.md#code-and-performance-review) |
 | SEC-046 | invariant | Secrets | Workers can decrypt only assigned secret versions | 🟢 PASS | [Code and performance review](evidence/security/SEC-046.md#code-and-performance-review) |
 | SEC-047 | liveness | Authentication and authorization | Worker revocation has a bounded enforcement window | ⛔ BLOCKED | [Code and performance review](evidence/security/SEC-047.md#code-and-performance-review) |
-| SEC-048 | invariant | Backup and restore | Restoring state cannot reactivate retired trust | ⛔ BLOCKED | [Code and performance review](evidence/security/SEC-048.md#code-and-performance-review) |
+| SEC-048 | invariant | Backup and restore | Restoring state cannot reactivate retired trust | 🟡 PARTIAL_PASS | [Code and performance review](evidence/security/SEC-048.md#code-and-performance-review) |
 
 ## 5. Failed guarantees
 
@@ -541,7 +541,7 @@ Historical evidence remains linked where implementation evidence is pending. Evi
 
 ## 6. Open guarantees
 
-319 guarantees are open: 276 PARTIAL_PASS, 32 BLOCKED and 11 PENDING. Existing evidence files list the outstanding criteria.
+319 guarantees are open: 277 PARTIAL_PASS, 31 BLOCKED and 11 PENDING. Existing evidence files list the outstanding criteria.
 
 ## 7. Acceptance
 

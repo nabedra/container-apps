@@ -1,0 +1,10 @@
+Traceback (most recent call last):
+  File "/home/dev/nca-sec048-hxl7jqsxzr/docs/testing/daemon/helpers/security/SEC-048/exercise.py", line 299, in <module>
+    main()
+    ~~~~^^
+  File "/home/dev/nca-sec048-hxl7jqsxzr/docs/testing/daemon/helpers/security/SEC-048/exercise.py", line 203, in main
+    assert probe('m4', 'inspect', f'{SUB}.11', retired=True)['certificate_loaded']
+           ~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/dev/nca-sec048-hxl7jqsxzr/docs/testing/daemon/helpers/security/SEC-048/exercise.py", line 129, in probe
+    raise RuntimeError(f'{machine} {op} probe setup failed: {error}')
+RuntimeError: m4 inspect probe setup failed: OperationalError

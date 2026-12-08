@@ -1,0 +1,73 @@
+15:49:41 building nca-sec048-1796744980-185282-machine:1
+sha256:ad874663c3e315be06322d57464c6aaf35d564cbc5abf0cabdfdae5cf9594f9c
+f5856d2bdcaaafc7630a74997f3f5606497b9030b975140c641a2d9b0c08ad94
+054d75595d6619c04470f654d874814596473949e64cc52202a0166d61623425
+Failed to connect to system scope bus via local transport: No such file or directory
+15:49:47 ok after 3s: systemd boot on m1
+9a0da305290bebcb30d25d2fc2d17ac64d0b7aa055d2e52e13c6b093cb256830
+Failed to connect to system scope bus via local transport: No such file or directory
+15:49:50 ok after 3s: systemd boot on m2
+94fcaa86361b8aab4b119d84abd5083b45dafbe616db464f407a7c255ad7823b
+Failed to connect to system scope bus via local transport: No such file or directory
+15:49:54 ok after 3s: systemd boot on m3
+86cd3697ba5fac6c453abe3319ff805e6875e7e36b5bb46a18b79d0d30032182
+Failed to connect to system scope bus via local transport: No such file or directory
+15:49:57 ok after 3s: systemd boot on m4
+1ddd96514f43da117b41271e4c0683c120a9cce9d58f621bc121ba9189551451
+Failed to connect to system scope bus via local transport: No such file or directory
+15:50:00 ok after 3s: systemd boot on m5
+b3f101a35f9b23ee157e18eb29d8fc8d296efbcf7b962591425f2c91e806c819
+Failed to connect to system scope bus via local transport: No such file or directory
+15:50:04 ok after 3s: systemd boot on m6
+18f5a868c778f872803b25171d19139fcd4b2e52bdf1356d500ca9ca08bff9d5
+Failed to connect to system scope bus via local transport: No such file or directory
+15:50:07 ok after 3s: systemd boot on m7
+26.1.5+dfsg1
+15:50:07 ok after 0s: inner docker on m1
+15:50:07 loading images into m1
+Loaded image: python:3.13.5-slim-bookworm
+Loaded image: caddy:2.10.2
+26.1.5+dfsg1
+15:50:12 ok after 0s: inner docker on m2
+15:50:12 loading images into m2
+Loaded image: python:3.13.5-slim-bookworm
+Loaded image: caddy:2.10.2
+26.1.5+dfsg1
+15:50:17 ok after 0s: inner docker on m3
+15:50:17 loading images into m3
+Loaded image: python:3.13.5-slim-bookworm
+Loaded image: caddy:2.10.2
+26.1.5+dfsg1
+15:50:22 ok after 1s: inner docker on m4
+15:50:22 loading images into m4
+Loaded image: python:3.13.5-slim-bookworm
+Loaded image: caddy:2.10.2
+26.1.5+dfsg1
+15:50:26 ok after 0s: inner docker on m5
+15:50:26 loading images into m5
+Loaded image: python:3.13.5-slim-bookworm
+Loaded image: caddy:2.10.2
+26.1.5+dfsg1
+15:50:31 ok after 0s: inner docker on m6
+15:50:31 loading images into m6
+Loaded image: python:3.13.5-slim-bookworm
+Loaded image: caddy:2.10.2
+26.1.5+dfsg1
+15:50:36 ok after 0s: inner docker on m7
+15:50:36 loading images into m7
+Loaded image: python:3.13.5-slim-bookworm
+Loaded image: caddy:2.10.2
+installed: nca.service is enabled and running (uninitialised until `nca init` or `nca join`)
+15:50:41 ok after 0s: socket on m1
+installed: nca.service is enabled and running (uninitialised until `nca init` or `nca join`)
+15:50:42 ok after 0s: socket on m2
+installed: nca.service is enabled and running (uninitialised until `nca init` or `nca join`)
+15:50:43 ok after 0s: socket on m3
+installed: nca.service is enabled and running (uninitialised until `nca init` or `nca join`)
+15:50:44 ok after 1s: socket on m4
+installed: nca.service is enabled and running (uninitialised until `nca init` or `nca join`)
+15:50:44 ok after 0s: socket on m5
+installed: nca.service is enabled and running (uninitialised until `nca init` or `nca join`)
+15:50:45 ok after 0s: socket on m6
+installed: nca.service is enabled and running (uninitialised until `nca init` or `nca join`)
+15:50:45 ok after 0s: socket on m7

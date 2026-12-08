@@ -1,0 +1,34 @@
+prefix=nca-sec048-1796744980-185282 subnet=172.31.244
+1518caa983e9ab746d84abf0eacc6b3ef30f1d94bc641c30c6d7f806c4fdd98e  /home/dev/nca-sec048-hxl7jqsxzr/daemon/target/release/nca
+6be80d396d5a4d4919076b06e59d055c77c42b3d5fc3afe5894fb8f4f105c340  /home/dev/nca-sec048-hxl7jqsxzr/docs/testing/daemon/helpers/security/SEC-048/exercise.py
+bf96342bc8856cf1ec66b60b8270edc93185d2a802d25e92d3b935fa86736d9a  /home/dev/nca-sec048-hxl7jqsxzr/docs/testing/daemon/helpers/security/SEC-048/run.sh
+cd04b823e96aa21c7f05314127f3d18b323944266fbef472c4d07e97db8db57f  /home/dev/nca-sec048-hxl7jqsxzr/docs/testing/daemon/helpers/security/SEC-048/tls_probe.py
+Linux Paloma 6.18.58.1-microsoft-standard-WSL2 #1 SMP PREEMPT_DYNAMIC Tue Oct 27 00:24:11 UTC 2026 x86_64 GNU/Linux
+Client:
+ Version:           29.1.3
+ API version:       1.52
+ Go version:        go1.24.13
+ Git commit:        29.1.3-0ubuntu4.1
+ Built:             Wed Apr 29 16:40:20 2026
+ OS/Arch:           linux/amd64
+ Context:           default
+
+Server:
+ Engine:
+  Version:          29.1.3
+  API version:      1.52 (minimum version 1.44)
+  Go version:       go1.24.13
+  Git commit:       29.1.3-0ubuntu4.1
+  Built:            Wed Apr 29 16:40:20 2026
+  OS/Arch:          linux/amd64
+  Experimental:     false
+ containerd:
+  Version:          2.2.2
+  GitCommit:
+ runc:
+  Version:          1.4.0-0ubuntu1
+  GitCommit:
+ docker-init:
+  Version:          0.19.0
+  GitCommit:
+490a4ea0bbb0b1d9a9b2ced1dd94241e52776438c79438c37277341366e1d305  /home/dev/nca-sec048-hxl7jqsxzr/attempt2/source-manifest.sha256

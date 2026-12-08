@@ -109,16 +109,26 @@ def uninitialized(machine):
     return p.stdout.decode().strip() == '0'
 
 
-def probe(machine, op, host, token=None, overlay=None):
+def probe(machine, op, host, token=None, overlay=None, retired=False):
     body = {'op': op, 'host': host}
     if token is not None:
         body['token'] = token
     if overlay is not None:
         body['overlay'] = overlay
+    if retired:
+        body['retired'] = True
     p = mx(machine, 'docker', 'run', '--rm', '-i', '--network', 'host',
            '-v', '/var/lib/nca:/fixture:ro', '-v', '/var/lib/nca-live:/probe-data:ro',
-           'python:3.13.5-slim-bookworm', 'python', '/probe-data/tls_probe.py', data=json.dumps(body))
-    return json.loads(p.stdout)
+           'python:3.13.5-slim-bookworm', 'python', '/probe-data/tls_probe.py', data=json.dumps(body), check=False)
+    try:
+        result = json.loads(p.stdout)
+    except ValueError:
+        raise RuntimeError(f'{machine} {op} probe produced no structured result') from None
+    if p.returncode:
+        error = result.get('helper_error_type', 'unknown')
+        sqlite_name = result.get('sqlite_error_name', 'not-sqlite')
+        raise RuntimeError(f'{machine} {op} probe setup failed: {error} ({sqlite_name})')
+    return result
 
 
 def expected_denial(machine, args, label):
@@ -187,6 +197,12 @@ def main():
                        f"select recipient_key from machine_identity where machine='{old_worker}'").stdout.decode().strip()
     assert old_recipient
     old_ca = public_ca('m1')
+    install_bytes('m4', '/var/lib/nca-live/old-ca.pem', old_ca)
+    install_bytes('m4', '/var/lib/nca-live/current-ca.pem', old_ca)
+    mx('m4', 'sh', '-c', "umask 077; sqlite3 /var/lib/nca/local.db '.backup /var/lib/nca-live/old-identity.sqlite'")
+    assert mx('m4', 'stat', '-c', '%a', '/var/lib/nca-live/old-identity.sqlite').stdout.strip() == b'600'
+    assert probe('m4', 'inspect', f'{SUB}.11', retired=True)['certificate_loaded']
+    emit('retired-identity-fixture', certificate_loaded=True, checkpoint_mode='600')
     stale, stale_hash = export('m1', 'stale.json')
     cli('m1', 'cluster', 'backup', '/var/lib/nca-live/old.db')
     backup = mx('m1', 'cat', '/var/lib/nca-live/old.db').stdout
@@ -243,11 +259,13 @@ def main():
     cli('m6', 'machine', 'label', new_worker, 'sec048=target')
     wait(lambda: workload_matches('m7'), 'restored workload and vault delivery', 300)
     wait(restored_overlay_delivery, 'current encrypted overlay delivery', 180)
-    old_root = probe('m4', 'old-root', f'{SUB}.16')
-    old_peer = probe('m4', 'peer', f'{SUB}.16')
-    old_admin_result = probe('m7', 'admin', f'{SUB}.16', old_admin)
     new_admin_result = probe('m7', 'admin', f'{SUB}.16', fresh_admin)
     current_peer = probe('m7', 'peer', f'{SUB}.16')
+    assert new_admin_result['status'] == 200 and current_peer['status'] == 200
+    emit('live-endpoint-control', current_admin_status=200, current_worker_status=200)
+    old_root = probe('m4', 'old-root', f'{SUB}.16')
+    old_peer = probe('m4', 'peer', f'{SUB}.16', retired=True)
+    old_admin_result = probe('m7', 'admin', f'{SUB}.16', old_admin)
     assert old_root['tls_rejected']
     assert old_peer['tls_rejected'] or old_peer['status'] in (401, 403, 410)
     assert old_admin_result['status'] in (401, 403)
