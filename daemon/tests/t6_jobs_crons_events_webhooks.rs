@@ -176,6 +176,100 @@ fn occurrences(path: &std::path::Path) -> Vec<(String, i64, Option<String>)> {
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn app_delete_fences_delayed_job_placement() {
+    let mut cluster = Cluster::new(75).await;
+    cluster.add_node(NodeOpts::default()).await;
+    cluster.init(0).await;
+    let app = App {
+        name: "cascade".into(),
+        jobs: vec![job("batch", "job/cascade:1", 0, None)],
+        ..Default::default()
+    };
+    cluster
+        .admin()
+        .await
+        .apply(
+            &Blueprint {
+                apps: vec![app.clone()],
+                ..Default::default()
+            },
+            None,
+            None,
+        )
+        .await
+        .unwrap();
+    let machine = cluster.nodes[0].id();
+    let node = cluster.nodes[0].cluster();
+    let raft = node.raft.as_ref().unwrap();
+    let attempt = |id: &str, machine| Command::RecordJobAttempt {
+        app: app.name.clone(),
+        job: "batch".into(),
+        run: JobRunId(id.into()),
+        attempt: 1,
+        state: JobRunState::Pending,
+        machine,
+        cron: None,
+    };
+    // Applying the race in one entry controls its order without a background job pass
+    // cancelling the unplaced attempt before its held placement reaches apply.
+    let result = raft
+        .propose(
+            Command::Batch {
+                commands: vec![
+                    attempt("unplaced", None),
+                    attempt("placed", Some(machine)),
+                    Command::DeleteResource {
+                        kind: Kind::App,
+                        app: None,
+                        name: app.name.clone(),
+                    },
+                    Command::PutResource {
+                        kind: Kind::App,
+                        app: None,
+                        name: app.name.clone(),
+                        spec: serde_json::to_value(&app).unwrap(),
+                        expected_version: Some(0),
+                        observed_at: None,
+                    },
+                    attempt("unplaced", Some(machine)),
+                ],
+            },
+            None,
+        )
+        .await
+        .unwrap()
+        .unwrap();
+    let Outcome::Batch { results } = result else {
+        panic!("expected batch response, got {result:?}");
+    };
+    assert!(
+        results[..4].iter().all(Result::is_ok),
+        "setup did not commit: {results:?}"
+    );
+    let rejected = results[4].as_ref().expect_err("held placement took effect");
+    assert_eq!(rejected.code, nabedra_container_apps::ErrorCode::Conflict);
+    assert!(
+        rejected.message.contains("is being stopped"),
+        "{rejected:?}"
+    );
+    let state = node.group_state().unwrap();
+    wait_for(
+        Duration::from_secs(10),
+        "both retired runs cancelled",
+        || async {
+            ["unplaced", "placed"].into_iter().all(|id| {
+                state
+                    .job_run(&app.name, id)
+                    .unwrap()
+                    .is_some_and(|(_, row)| row.state == JobRunState::Cancelled)
+            }) && state.allocations_of_app(&app.name).unwrap().is_empty()
+        },
+    )
+    .await;
+    cluster.shutdown_all().await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn jobs_crons_events_webhooks() {
     let mut c = Cluster::new(6).await;
     for _ in 0..4 {

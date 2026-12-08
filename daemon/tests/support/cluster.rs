@@ -121,6 +121,7 @@ impl TestNode {
 #[derive(Default)]
 pub struct NetControl {
     isolated: Mutex<BTreeSet<usize>>,
+    blocked_pairs: Mutex<BTreeSet<(usize, usize)>>,
     inbound_tcp_blocked: Mutex<BTreeSet<usize>>,
     epoch: Mutex<Option<watch::Sender<u64>>>,
     /// listen IP -> node index.
@@ -138,7 +139,14 @@ impl NetControl {
             return true;
         }
         match self.by_ip.lock().unwrap().get(&from_ip) {
-            Some(from) => iso.contains(from),
+            Some(from) => {
+                iso.contains(from)
+                    || self
+                        .blocked_pairs
+                        .lock()
+                        .unwrap()
+                        .contains(&((*from).min(to), (*from).max(to)))
+            }
             None => false,
         }
     }
@@ -449,6 +457,25 @@ impl Cluster {
     }
     pub fn heal(&self, idx: usize) {
         self.netctl.isolated.lock().unwrap().remove(&idx);
+        self.netctl.bump();
+    }
+
+    /// Partition only this pair; both nodes can still reach other members.
+    pub fn partition_pair(&self, a: usize, b: usize) {
+        self.netctl
+            .blocked_pairs
+            .lock()
+            .unwrap()
+            .insert((a.min(b), a.max(b)));
+        self.netctl.bump();
+    }
+
+    pub fn heal_pair(&self, a: usize, b: usize) {
+        self.netctl
+            .blocked_pairs
+            .lock()
+            .unwrap()
+            .remove(&(a.min(b), a.max(b)));
         self.netctl.bump();
     }
 
