@@ -1,0 +1,83 @@
+15:18:22 building nca-sec046-1796743101-98777-machine:1
+sha256:75ee58e099306bc5387016ab91cbfa8dbd33c8c3a0f242ccb624b374904acd86
+9514d96c4de8dd391c062fd6afa366099b0536c719bfc017dc0afbf2289c5599
+28fa60b3052778afac9d8c67fa792bdac416d22861d0c7e5d74edcc15c64d669
+Failed to connect to system scope bus via local transport: No such file or directory
+15:18:28 ok after 3s: systemd boot on m1
+ca79aea79b1d2e47d7dc04e0e89cc2940ed659162d641e1660ccb1599966c0ea
+Failed to connect to system scope bus via local transport: No such file or directory
+15:18:31 ok after 3s: systemd boot on m2
+a50b25ff4b21a91ac900567fdb7f235071df652d5100c054f22bda4eff7ce2ae
+Failed to connect to system scope bus via local transport: No such file or directory
+15:18:35 ok after 3s: systemd boot on m3
+6e3e7693e6d9d5165562ce82ef32e76f3f38af2e7aecbab67dc7ff9572a7f4ea
+Failed to connect to system scope bus via local transport: No such file or directory
+15:18:38 ok after 3s: systemd boot on m4
+6ff1e8257bd910d534e9eb0a98997fca8fdaaa7102ee79cbe33b487398dd2f33
+Failed to connect to system scope bus via local transport: No such file or directory
+15:18:41 ok after 3s: systemd boot on m5
+26.1.5+dfsg1
+15:18:42 ok after 1s: inner docker on m1
+15:18:42 loading images into m1
+Loaded image: python:3.13.5-slim-bookworm
+Loaded image: caddy:2.10.2
+26.1.5+dfsg1
+15:18:48 ok after 0s: inner docker on m2
+15:18:48 loading images into m2
+Loaded image: python:3.13.5-slim-bookworm
+Loaded image: caddy:2.10.2
+26.1.5+dfsg1
+15:18:53 ok after 0s: inner docker on m3
+15:18:53 loading images into m3
+Loaded image: python:3.13.5-slim-bookworm
+Loaded image: caddy:2.10.2
+26.1.5+dfsg1
+15:18:58 ok after 0s: inner docker on m4
+15:18:58 loading images into m4
+Loaded image: python:3.13.5-slim-bookworm
+Loaded image: caddy:2.10.2
+26.1.5+dfsg1
+15:19:04 ok after 1s: inner docker on m5
+15:19:04 loading images into m5
+Loaded image: python:3.13.5-slim-bookworm
+Loaded image: caddy:2.10.2
+f5b0687eb66c493638c1a758f49b24e8ac2c41593aa587d585795cd1750e4a27
+{"errors":[{"code":"UNAUTHORIZED","message":"authentication required","detail":null}]}
+15:19:10 ok after 0s: registry 4 listening
+
+WARNING! Your credentials are stored unencrypted in '/home/dev/nca-sec046-registry-08ZPEnch/docker-config/config.json'.
+Configure a credential helper to remove this warning. See
+https://docs.docker.com/go/credential-store/
+
+Login Succeeded
+ff93d270e37cfbb19c847b89317e9c7eb1a4eb105d6e8247c7e2140e2ef9a009
+{"errors":[{"code":"UNAUTHORIZED","message":"authentication required","detail":null}]}
+15:19:11 ok after 0s: registry 5 listening
+
+WARNING! Your credentials are stored unencrypted in '/home/dev/nca-sec046-registry-08ZPEnch/docker-config/config.json'.
+Configure a credential helper to remove this warning. See
+https://docs.docker.com/go/credential-store/
+
+Login Succeeded
+26.1.5+dfsg1
+15:19:12 ok after 0s: inner Docker restarted on m1
+26.1.5+dfsg1
+15:19:14 ok after 1s: inner Docker restarted on m2
+26.1.5+dfsg1
+15:19:15 ok after 1s: inner Docker restarted on m3
+26.1.5+dfsg1
+15:19:16 ok after 0s: inner Docker restarted on m4
+26.1.5+dfsg1
+15:19:17 ok after 0s: inner Docker restarted on m5
+installed: nca.service is enabled and running (uninitialised until `nca init` or `nca join`)
+15:19:17 ok after 0s: socket on m1
+installed: nca.service is enabled and running (uninitialised until `nca init` or `nca join`)
+15:19:18 ok after 0s: socket on m2
+installed: nca.service is enabled and running (uninitialised until `nca init` or `nca join`)
+15:19:19 ok after 0s: socket on m3
+installed: nca.service is enabled and running (uninitialised until `nca init` or `nca join`)
+15:19:19 ok after 0s: socket on m4
+installed: nca.service is enabled and running (uninitialised until `nca init` or `nca join`)
+15:19:20 ok after 0s: socket on m5
+5
+15:19:24 ok after 0s: five machines ready

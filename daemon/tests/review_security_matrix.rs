@@ -305,6 +305,7 @@ async fn role_and_join_route_matrix() {
                 &cluster.nodes[3].cfg,
                 cluster.nodes[3].advertise(),
             ),
+            csr_pem: support::cluster::join_csr(),
         })
         .unwrap();
         let empty_body = json!({});

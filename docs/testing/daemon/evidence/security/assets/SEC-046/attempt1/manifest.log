@@ -1,0 +1,34 @@
+prefix=nca-sec046-1796742805-90632 subnet=172.31.245
+8b51373256624d12d8d71d11206f38492a5b1acd7325696ac25da5dc1323e67c  /home/dev/nca-sec046-Qlnpzapm/daemon/target/release/nca
+2d5fa1810a11f49cae17f1b60c3499f757764f127b997c1a21c9072e70059cf1  /home/dev/nca-sec046-Qlnpzapm/docs/testing/daemon/helpers/security/SEC-046/exercise.py
+eb27d428c4bd69058393d7815fefa4113ea2b25a6617140a3eda3430fe7cfd0e  /home/dev/nca-sec046-Qlnpzapm/docs/testing/daemon/helpers/security/SEC-046/run.sh
+84952f47ddca549e1df81a67f81a0b4a7e93fcffb5fccd2c6ef321a3d7cb6790  /home/dev/nca-sec046-Qlnpzapm/docs/testing/daemon/helpers/security/SEC-046/peer_probe.py
+Linux Paloma 6.18.58.1-microsoft-standard-WSL2 #1 SMP PREEMPT_DYNAMIC Tue Oct 27 00:24:11 UTC 2026 x86_64 GNU/Linux
+Client:
+ Version:           29.1.3
+ API version:       1.52
+ Go version:        go1.24.13
+ Git commit:        29.1.3-0ubuntu4.1
+ Built:             Wed Apr 29 16:40:20 2026
+ OS/Arch:           linux/amd64
+ Context:           default
+
+Server:
+ Engine:
+  Version:          29.1.3
+  API version:      1.52 (minimum version 1.44)
+  Go version:       go1.24.13
+  Git commit:       29.1.3-0ubuntu4.1
+  Built:            Wed Apr 29 16:40:20 2026
+  OS/Arch:          linux/amd64
+  Experimental:     false
+ containerd:
+  Version:          2.2.2
+  GitCommit:
+ runc:
+  Version:          1.4.0-0ubuntu1
+  GitCommit:
+ docker-init:
+  Version:          0.19.0
+  GitCommit:
+88fec8a7947d0025d6fa48e57176b0f0b7d43d8dcd51507b782c9fe855cf3deb  /home/dev/nca-sec046-Qlnpzapm/attempt1/source-manifest.sha256

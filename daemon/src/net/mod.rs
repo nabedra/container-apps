@@ -1,8 +1,8 @@
 //! Owner: E. Plan: Networking, Contracts (`trait HostNet`), Tests (live check step 3).
 //!
 //! [`LinuxNet`] implements [`crate::HostNet`]: the `nca` Docker bridge (via
-//! `crate::docker::Docker::ensure_network`), the VXLAN device (VNI 88, port 4789, learning
-//! off) with one route, neighbour and FDB entry per peer in the view ([`overlay`]), and the
+//! `crate::docker::Docker::ensure_network`), the WireGuard device with one cryptographic
+//! peer and one routed prefix per peer in the view ([`overlay`]), and the
 //! nftables ruleset in the `inet` forward hook with `br_netfilter` ([`policy`]). [`dns`] is
 //! the pod resolver on the bridge gateway. Also the pure functions that turn a view into
 //! peers, policy and DNS records, so the machine side only feeds them.
@@ -21,28 +21,57 @@ use std::net::{IpAddr, Ipv4Addr, SocketAddr};
 use std::time::Duration;
 use tokio::io::AsyncWriteExt;
 
-/// Upper bound on one `ip`, `bridge`, `nft`, `modprobe` or `iptables` invocation.
+/// Upper bound on one `ip`, `wg`, `nft`, `modprobe` or `iptables` invocation.
 const COMMAND_TIMEOUT: Duration = Duration::from_secs(15);
 /// At most this much of a failing command's stderr goes into an error message.
 const STDERR_LIMIT: usize = 512;
 
 pub struct LinuxNet {
     pub cfg: std::sync::Arc<crate::NodeConfig>,
+    overlay_identity: tokio::sync::OnceCell<OverlayIdentity>,
 }
 
-/// Serialises `ensure` and `apply_policy`: both read host state, then change it.
+impl LinuxNet {
+    pub fn new(cfg: std::sync::Arc<crate::NodeConfig>) -> Self {
+        Self {
+            cfg,
+            overlay_identity: tokio::sync::OnceCell::new(),
+        }
+    }
+
+    async fn local_overlay_identity(&self) -> Result<&OverlayIdentity> {
+        self.overlay_identity
+            .get_or_try_init(|| overlay::local_identity(&self.cfg))
+            .await
+    }
+}
+
+/// Serialises updates to host network state.
 static HOST_LOCK: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+/// Authorization changes must not wait for Docker, Caddy or the full route reconciliation.
+static OVERLAY_AUTH_LOCK: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
 
 #[async_trait]
 impl HostNet for LinuxNet {
+    async fn guard_startup(&self, block: Ipv4Net, pod_cidr: Option<Ipv4Net>) -> Result<()> {
+        let _guard = HOST_LOCK.lock().await;
+        valid_ifname(&self.cfg.bridge_device)?;
+        let text = policy::render_startup(block, pod_cidr, &self.cfg.bridge_device);
+        run("nft", &argv(&["-f", "-"]), Some(text.as_bytes())).await?;
+        overlay::remove_legacy_device(&self.cfg).await
+    }
+
     async fn ensure(&self, block: Ipv4Net, peers: &[PeerRoute]) -> Result<()> {
         let cfg = &self.cfg;
         valid_ifname(&cfg.bridge_device)?;
-        valid_ifname(&cfg.vxlan_device)?;
         valid_docker_name(&cfg.bridge_network)?;
         let block = block.trunc();
-        overlay::check_block(block)?;
+        if block.prefix_len() > 30 {
+            return Err(Error::invalid(format!("block {block} is too small")));
+        }
         let _guard = HOST_LOCK.lock().await;
+        overlay::remove_legacy_device(cfg).await?;
+        overlay::check_config(cfg)?;
 
         // The bridge network: Docker owns it (masquerading off, gateway `.1`).
         crate::docker::Docker::new(cfg.docker_socket.clone())
@@ -50,59 +79,41 @@ impl HostNet for LinuxNet {
             .await?;
         set_sysctl("/proc/sys/net/ipv4/ip_forward", "1").await?;
 
-        let local = cfg
-            .advertise
-            .map(|a| a.ip())
-            .filter(|ip| !ip.is_unspecified() && !ip.is_loopback());
-        overlay::ensure_device(cfg, block, local).await?;
+        let identity = self.local_overlay_identity().await?;
+        overlay::ensure(cfg, block, identity, peers).await?;
         allow_overlay_in_docker_filter(cfg).await;
-
-        // Exactly `peers`, minus ourselves and anything overlapping our own block, and only
-        // peers whose underlay family matches ours (a VXLAN device has one family).
-        let mut desired: BTreeMap<Ipv4Net, PeerRoute> = BTreeMap::new();
-        for p in peers {
-            let pb = p.block.trunc();
-            if pb.contains(&block.network()) || block.contains(&pb.network()) {
-                continue;
-            }
-            if p.underlay.is_unspecified() {
-                continue;
-            }
-            if let Some(l) = local {
-                if l.is_ipv4() != p.underlay.is_ipv4() {
-                    tracing::warn!(machine = %p.machine, underlay = %p.underlay,
-                        "peer underlay family differs from ours; no overlay entry");
-                    continue;
-                }
-            }
-            desired.insert(
-                pb,
-                PeerRoute {
-                    machine: p.machine,
-                    block: pb,
-                    underlay: p.underlay,
-                },
-            );
-        }
-        let desired: Vec<PeerRoute> = desired.into_values().collect();
-        let current = overlay::installed(cfg).await?;
-        for (program, args) in overlay::diff(&current, &desired, cfg) {
-            let tolerant = args.iter().any(|a| a == "del");
-            match run(&program, &args, None).await {
-                Ok(_) => {}
-                Err(e) if tolerant => {
-                    tracing::debug!(%program, ?args, error = %e, "overlay removal failed (already gone?)")
-                }
-                Err(e) => return Err(e),
-            }
-        }
         Ok(())
+    }
+
+    async fn repair_overlay(&self, block: Ipv4Net, peers: &[PeerRoute]) -> Result<()> {
+        let _guard = HOST_LOCK.lock().await;
+        let identity = self.local_overlay_identity().await?;
+        overlay::ensure(&self.cfg, block.trunc(), identity, peers).await
+    }
+
+    async fn apply_overlay_authorization(
+        &self,
+        prefixes: &[(Ipv4Net, bool)],
+        worker_ms: u64,
+    ) -> Result<()> {
+        let _guard = OVERLAY_AUTH_LOCK.lock().await;
+        let dev = &self.cfg.wireguard_device;
+        valid_ifname(dev)?;
+        let text = policy::render_overlay_authorization(dev, prefixes, worker_ms);
+        run("nft", &argv(&["-f", "-"]), Some(text.as_bytes())).await?;
+        Ok(())
+    }
+
+    async fn overlay_identity(&self) -> Result<Option<OverlayIdentity>> {
+        Ok(Some(self.local_overlay_identity().await?.clone()))
     }
 
     async fn apply_policy(&self, rules: &PolicySet) -> Result<()> {
         let _guard = HOST_LOCK.lock().await;
         ensure_br_netfilter().await?;
-        let text = policy::render(rules);
+        valid_ifname(&self.cfg.bridge_device)?;
+        valid_ifname(&self.cfg.wireguard_device)?;
+        let text = policy::render_linux(rules, &self.cfg.bridge_device, &self.cfg.wireguard_device);
         run(
             "nft",
             &["-f".to_string(), "-".to_string()],
@@ -153,9 +164,8 @@ pub fn peers_from_view(view: &View) -> Vec<PeerRoute> {
         out.insert(
             pb,
             PeerRoute {
-                machine: p.machine,
                 block: pb,
-                underlay: p.underlay,
+                ..p.clone()
             },
         );
     }
@@ -453,7 +463,7 @@ async fn allow_overlay_in_docker_filter(cfg: &crate::NodeConfig) {
         }
         v.extend(argv(&[
             "-i",
-            &cfg.vxlan_device,
+            &cfg.wireguard_device,
             "-o",
             &cfg.bridge_device,
             "-j",

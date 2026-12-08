@@ -92,8 +92,11 @@ pub async fn serve(
         let tls = crate::auth::PeerTls::new(&cluster.identity)?;
         let listener =
             http::TlsListener::bind(ctx.cfg.listen, tls.server, shutdown.clone()).await?;
-        let app = admin::routes(ctx.clone())
-            .merge(peer::routes(ctx.clone()))
+        let mut app = peer::routes(ctx.clone());
+        if cluster.identity.control_plane() {
+            app = app.merge(admin::routes(ctx.clone()));
+        }
+        let app = app
             .fallback(http::fallback)
             .layer(axum::middleware::from_fn(http::request_id));
         handles.push(spawn_server(listener, app, shutdown.clone()));

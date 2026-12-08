@@ -46,7 +46,22 @@ async fn cluster_lifecycle() {
     );
 
     // ── a single-use token: first join, retry with the same install_id, reuse elsewhere ──
-    let once = c.join_token(Some("10m"), Some(1)).await;
+    let once = c
+        .admin_of(0)
+        .create_token("join-control-plane", Some("10m"), Some(1))
+        .await
+        .expect("issue a control-plane join token for node 1")
+        .1;
+    // Older enrolled machines used rcgen's P-384 default. Exercise that key through
+    // the normal CSR and restart path, then require gossip in both directions.
+    let previous_key = rcgen::KeyPair::generate_for(&rcgen::PKCS_ECDSA_P384_SHA384).unwrap();
+    c.nodes[1]
+        .node
+        .as_ref()
+        .unwrap()
+        .local
+        .put("key.pem", previous_key.serialize_pem().as_bytes())
+        .unwrap();
     let id1 = c.try_join(1, 0, &once).await.expect("join node 1");
     // G21_OneIdentityPerInstall: a retry of the same install_id with the now spent token
     // returns the same identity (rule "Join").
@@ -68,6 +83,16 @@ async fn cluster_lifecycle() {
     );
     c.restart(1).await;
     c.wait_joined(id1).await;
+    wait_for(
+        LONG,
+        "P-256 and P-384 machines accept each other's signed gossip",
+        || async {
+            use nabedra_container_apps::swim::Liveness;
+            c.nodes[0].cluster().swim.liveness(id1) == Some(Liveness::Alive)
+                && c.nodes[1].cluster().swim.liveness(init.machine) == Some(Liveness::Alive)
+        },
+    )
+    .await;
     let id2 = c.join(2).await;
     assert_ne!(id1, id2);
 
@@ -227,6 +252,11 @@ async fn cluster_lifecycle() {
     nabedra_container_apps::cluster::backup(c.nodes[leader].cluster(), &backup)
         .await
         .expect("backup");
+    let restore_authority = support::cluster::restore_authority(
+        c.nodes[leader].cluster(),
+        c.tmp.path().join("current-authority.json"),
+    )
+    .await;
     let final_bp = c.admin_of(leader).blueprint().await.unwrap();
     let final_rev = c.admin_of(leader).revision().await.unwrap();
     // The source cluster is stopped first: the restored one has the same identity.
@@ -243,12 +273,17 @@ async fn cluster_lifecycle() {
                 pod_cidr: "100.64.0.0/10".parse().unwrap(),
                 machine_prefix: 24,
                 restore: Some(backup.clone()),
+                restore_authority: Some(restore_authority),
             },
         )
         .await;
     assert_eq!(
         restored.cluster_id, init.cluster_id,
         "a restore keeps the cluster id"
+    );
+    assert_ne!(
+        restored.ca_fingerprint, init.ca_fingerprint,
+        "a restore creates fresh signing trust"
     );
     let ra = r.admin_of(0);
     assert_eq!(ra.blueprint().await.expect("restored blueprint"), final_bp);

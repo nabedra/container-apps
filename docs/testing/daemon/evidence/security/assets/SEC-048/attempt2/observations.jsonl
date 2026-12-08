@@ -1,0 +1,5 @@
+{"authority_changed": true, "authorization_epoch_after": 12, "authorization_epoch_before": 11, "backup_key_names": ["cluster_id", "data_key"], "elapsed_s": 15.0, "old_control_ca_sha256": "89f8e6757f4e9d7683b7a7d06e199e5e191b56559207b13bb209299f740ad6af", "old_overlay_sha256": "c22feb3e71893888151a833260c0a51b9d4abad8bb9ce0d0c19e611c55b0ccd4", "phase": "source", "retired_keys_in_authority": true, "voters": 3, "worker_retired": true}
+{"authorization_epoch": 19, "current_authority_pinned": true, "elapsed_s": 16.06, "fresh_control_root": true, "phase": "cutover", "retired_keys_in_authority": true}
+{"cluster_status_denied": true, "elapsed_s": 16.34, "exit_nonzero": true, "phase": "restore-refused", "reason": "missing authority and pin", "target_uninitialized": true}
+{"cluster_status_denied": true, "elapsed_s": 16.51, "exit_nonzero": true, "phase": "restore-refused", "reason": "incorrect pin", "target_uninitialized": true}
+{"cluster_status_denied": true, "elapsed_s": 16.68, "exit_nonzero": true, "phase": "restore-refused", "reason": "stale record against current pin", "target_uninitialized": true}

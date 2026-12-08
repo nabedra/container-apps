@@ -1,0 +1,1 @@
+SEC-047 attempt 1: before any probe phase, the m1 nca.service journal was inspected live and repeatedly reported: invalid: the machine signing key is not P-256. The nca init command timed out; the setup log records its unavailable local socket. The isolated fixture then tore down. This is setup evidence, not an expiry or revocation result.

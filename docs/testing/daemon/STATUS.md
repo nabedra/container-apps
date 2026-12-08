@@ -13,16 +13,16 @@
 
 | Guarantees | 🟢 PASS | 🔴 FAIL | 🕓 PENDING | ⛔ BLOCKED | 🟡 PARTIAL_PASS |
 | ---: | ---: | ---: | ---: | ---: | ---: |
-| **384** | **55** | **13** | **0** | **32** | **284** |
+| **389** | **57** | **13** | **10** | **30** | **279** |
 
-Evidence reviewed for 384 of 384 guarantees.
-By type: 158 use-case, 182 invariant, 44 liveness.
+Evidence reviewed for 379 of 389 current guarantees.
+By type: 158 use-case, 186 invariant, 45 liveness.
 
 ## 2. Functional coverage
 
 | Functionality | Total | Pass | Fail | Pending | Blocked | Partial pass |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Cluster bootstrap and enrolment | 17 | 3 | 0 | 0 | 0 | 14 |
+| Cluster bootstrap and enrolment | 17 | 3 | 0 | 1 | 0 | 13 |
 | Machine management | 20 | 2 | 1 | 0 | 8 | 9 |
 | Admin API | 22 | 1 | 2 | 0 | 1 | 18 |
 | Blueprint management | 19 | 5 | 0 | 0 | 1 | 13 |
@@ -30,16 +30,16 @@ By type: 158 use-case, 182 invariant, 44 liveness.
 | Scheduling and placement | 21 | 0 | 1 | 0 | 2 | 18 |
 | Rolling updates | 9 | 2 | 0 | 0 | 0 | 7 |
 | Machine reconciliation | 20 | 0 | 0 | 0 | 1 | 19 |
-| Secrets | 8 | 1 | 0 | 0 | 0 | 7 |
+| Secrets | 9 | 2 | 0 | 0 | 0 | 7 |
 | Crons | 15 | 3 | 0 | 0 | 0 | 12 |
 | Webhooks | 14 | 4 | 0 | 0 | 0 | 10 |
-| Membership and failure detection | 10 | 0 | 3 | 0 | 0 | 7 |
-| Consensus and replicated state | 27 | 0 | 1 | 0 | 1 | 25 |
-| Installation and daemon lifecycle | 16 | 2 | 0 | 0 | 1 | 13 |
+| Membership and failure detection | 10 | 0 | 3 | 1 | 0 | 6 |
+| Consensus and replicated state | 27 | 0 | 1 | 1 | 1 | 24 |
+| Installation and daemon lifecycle | 16 | 2 | 0 | 1 | 1 | 12 |
 | CLI | 4 | 0 | 0 | 0 | 1 | 3 |
 | Health checks and lifecycle hooks | 6 | 3 | 0 | 0 | 0 | 3 |
 | Container runtime and images | 18 | 3 | 1 | 0 | 1 | 13 |
-| Pod networking | 10 | 0 | 0 | 0 | 4 | 6 |
+| Pod networking | 12 | 2 | 0 | 3 | 2 | 5 |
 | Service discovery | 5 | 0 | 1 | 0 | 1 | 3 |
 | Network policy | 8 | 0 | 0 | 0 | 5 | 3 |
 | Ingress and routes | 12 | 2 | 0 | 0 | 1 | 9 |
@@ -49,18 +49,18 @@ By type: 158 use-case, 182 invariant, 44 liveness.
 | Pod autoscaling | 5 | 2 | 0 | 0 | 0 | 3 |
 | Machine autoscaling | 10 | 1 | 0 | 0 | 1 | 8 |
 | Cells | 3 | 0 | 0 | 0 | 1 | 2 |
-| Backup and restore | 8 | 0 | 0 | 0 | 2 | 6 |
+| Backup and restore | 9 | 0 | 0 | 1 | 2 | 6 |
 | Observability | 7 | 2 | 1 | 0 | 0 | 4 |
-| Authentication and authorization | 12 | 2 | 1 | 0 | 0 | 9 |
+| Authentication and authorization | 13 | 1 | 1 | 2 | 0 | 9 |
 | Failure handling and rescheduling | 8 | 0 | 0 | 0 | 0 | 8 |
-| **Total** | **384** | **55** | **13** | **0** | **32** | **284** |
+| **Total** | **389** | **57** | **13** | **10** | **30** | **279** |
 
 ## 3. Rubric coverage
 
 | Rubric | Total | Pass | Fail | Pending | Blocked | Partial pass |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | [Concurrency](rubrics/concurrency.csv) | 21 | 5 | 0 | 0 | 1 | 15 |
-| [Coordination](rubrics/coordination.csv) | 19 | 0 | 0 | 0 | 0 | 19 |
+| [Coordination](rubrics/coordination.csv) | 19 | 0 | 0 | 1 | 0 | 18 |
 | [Correctness](rubrics/correctness.csv) | 127 | 16 | 0 | 0 | 13 | 98 |
 | [Edge cases](rubrics/edge_cases.csv) | 32 | 12 | 0 | 0 | 4 | 16 |
 | [Fault tolerance](rubrics/fault_tolerance.csv) | 36 | 5 | 1 | 0 | 2 | 28 |
@@ -68,9 +68,9 @@ By type: 158 use-case, 182 invariant, 44 liveness.
 | [Performance](rubrics/performance.csv) | 24 | 9 | 4 | 0 | 2 | 9 |
 | [Recovery](rubrics/recovery.csv) | 28 | 2 | 0 | 0 | 1 | 25 |
 | [Resource management](rubrics/resource_management.csv) | 23 | 4 | 2 | 0 | 1 | 16 |
-| [Scalability](rubrics/scalability.csv) | 17 | 0 | 4 | 0 | 0 | 13 |
-| [Security](rubrics/security.csv) | 43 | 1 | 2 | 0 | 8 | 32 |
-| **Total** | **384** | **55** | **13** | **0** | **32** | **284** |
+| [Scalability](rubrics/scalability.csv) | 17 | 0 | 4 | 1 | 0 | 12 |
+| [Security](rubrics/security.csv) | 48 | 3 | 2 | 8 | 6 | 29 |
+| **Total** | **389** | **57** | **13** | **10** | **30** | **279** |
 
 ## 4. Guarantee triage
 
@@ -120,7 +120,7 @@ Historical evidence remains linked where implementation evidence is pending. Evi
 | COO-009 | invariant | Consensus and replicated state | A storage fault fails the whole entry | 🟡 PARTIAL_PASS | [Code and performance review](evidence/coordination/COO-009.md#code-and-performance-review) |
 | COO-010 | invariant | Consensus and replicated state | Heartbeats never wait behind bulk traffic | 🟡 PARTIAL_PASS | [Code and performance review](evidence/coordination/COO-010.md#code-and-performance-review) |
 | COO-011 | invariant | Consensus and replicated state | Member view matches committed state at its position | 🟡 PARTIAL_PASS | [Code and performance review](evidence/coordination/COO-011.md#code-and-performance-review) |
-| COO-012 | invariant | Consensus and replicated state | Voter set shape is fixed | 🟡 PARTIAL_PASS | [Code and performance review](evidence/coordination/COO-012.md#code-and-performance-review) |
+| COO-012 | invariant | Consensus and replicated state | Voter set is bounded and explicitly admitted | 🕓 PENDING | [Historical evidence](evidence/coordination/COO-012.md) |
 | COO-013 | invariant | Consensus and replicated state | Standby promoted only when caught up | 🟡 PARTIAL_PASS | [Code and performance review](evidence/coordination/COO-013.md#code-and-performance-review) |
 | COO-014 | liveness | Consensus and replicated state | A leaving voter is replaced by a standby | 🟡 PARTIAL_PASS | [Code and performance review](evidence/coordination/COO-014.md#code-and-performance-review) |
 | COO-015 | invariant | Consensus and replicated state | Voter set changes only by operator command | 🟡 PARTIAL_PASS | [Code and performance review](evidence/coordination/COO-015.md#code-and-performance-review) |
@@ -326,7 +326,7 @@ Historical evidence remains linked where implementation evidence is pending. Evi
 | FT-022 | invariant | Failure handling and rescheduling | A partitioned copy is never a second owner | 🟡 PARTIAL_PASS | [Code and performance review](evidence/fault_tolerance/FT-022.md#code-and-performance-review) |
 | FT-023 | invariant | Failure handling and rescheduling | A leader wall-clock step triggers nothing | 🟡 PARTIAL_PASS | [Code and performance review](evidence/fault_tolerance/FT-023.md#code-and-performance-review) |
 | FT-024 | invariant | Service discovery | DNS answers from the cached view without voters | 🟡 PARTIAL_PASS | [Code and performance review](evidence/fault_tolerance/FT-024.md#code-and-performance-review) |
-| FT-025 | invariant | Network policy | Policy enforcement holds without voters | 🟡 PARTIAL_PASS | [Code and performance review](evidence/fault_tolerance/FT-025.md#code-and-performance-review) |
+| FT-025 | invariant | Network policy | Policy enforcement holds without voters | 🟡 PARTIAL_PASS | [Worker authorization follow-up](evidence/fault_tolerance/FT-025.md#worker-authorization-follow-up) |
 | FT-026 | invariant | Ingress and routes | Routes keep answering without voters | 🟡 PARTIAL_PASS | [Code and performance review](evidence/fault_tolerance/FT-026.md#code-and-performance-review) |
 | FT-027 | invariant | Ingress and routes | Surviving ingress machine keeps serving routes | 🟡 PARTIAL_PASS | [Code and performance review](evidence/fault_tolerance/FT-027.md#code-and-performance-review) |
 | FT-028 | liveness | Ingress and routes | Route survives losing one backend machine | 🟡 PARTIAL_PASS | [Code and performance review](evidence/fault_tolerance/FT-028.md#code-and-performance-review) |
@@ -467,28 +467,28 @@ Historical evidence remains linked where implementation evidence is pending. Evi
 | SCA-013 | liveness | Machine reconciliation | Observed state converges within 60 s at size | 🟡 PARTIAL_PASS | [Code and performance review](evidence/scalability/SCA-013.md#code-and-performance-review) |
 | SCA-014 | invariant | Machine reconciliation | Machine view bounded by what its pods reach | 🟡 PARTIAL_PASS | [Code and performance review](evidence/scalability/SCA-014.md#code-and-performance-review) |
 | SCA-015 | invariant | Machine reconciliation | Member connections bounded whatever the cluster size | 🟡 PARTIAL_PASS | [Code and performance review](evidence/scalability/SCA-015.md#code-and-performance-review) |
-| SCA-016 | invariant | Pod networking | Overlay entries follow reachable peers only | 🟡 PARTIAL_PASS | [Code and performance review](evidence/scalability/SCA-016.md#code-and-performance-review) |
+| SCA-016 | invariant | Pod networking | Overlay entries follow reachable peers only | 🕓 PENDING | [Historical evidence](evidence/scalability/SCA-016.md) |
 | SCA-017 | invariant | Events | Large event backlog streams in bounded memory | 🟡 PARTIAL_PASS | [Code and performance review](evidence/scalability/SCA-017.md#code-and-performance-review) |
 
 ### Security
 
 | ID | Type | Functionality | Name | Status | Evidence |
 | --- | --- | --- | --- | --- | --- |
-| SEC-001 | invariant | Installation and daemon lifecycle | Host exposes only documented ports | 🟡 PARTIAL_PASS | [Code and performance review](evidence/security/SEC-001.md#code-and-performance-review) |
+| SEC-001 | invariant | Installation and daemon lifecycle | Host exposes only documented ports | 🕓 PENDING | [Historical evidence](evidence/security/SEC-001.md) |
 | SEC-002 | invariant | Cluster bootstrap and enrolment | No enrolment without a valid join token | 🟡 PARTIAL_PASS | [Code and performance review](evidence/security/SEC-002.md#code-and-performance-review) |
 | SEC-003 | invariant | Cluster bootstrap and enrolment | Revoked join token rejects retries | 🟡 PARTIAL_PASS | [Code and performance review](evidence/security/SEC-003.md#code-and-performance-review) |
 | SEC-004 | invariant | Cluster bootstrap and enrolment | Joiner pins the cluster CA fingerprint | 🟡 PARTIAL_PASS | [Code and performance review](evidence/security/SEC-004.md#code-and-performance-review) |
-| SEC-005 | invariant | Cluster bootstrap and enrolment | Cluster keys reach only recorded machines | 🟡 PARTIAL_PASS | [Code and performance review](evidence/security/SEC-005.md#code-and-performance-review) |
-| SEC-006 | invariant | Membership and failure detection | Forged or replayed gossip changes nothing | 🟡 PARTIAL_PASS | [Code and performance review](evidence/security/SEC-006.md#code-and-performance-review) |
+| SEC-005 | invariant | Cluster bootstrap and enrolment | Workers receive no cluster signing or decryption authority | 🕓 PENDING | [Historical evidence](evidence/security/SEC-005.md) |
+| SEC-006 | invariant | Membership and failure detection | Unauthenticated or replayed gossip changes nothing | 🕓 PENDING | [Historical evidence](evidence/security/SEC-006.md) |
 | SEC-007 | invariant | Admin API | Cluster port speaks only TLS 1.2 or later | 🟡 PARTIAL_PASS | [Code and performance review](evidence/security/SEC-007.md#code-and-performance-review) |
 | SEC-008 | invariant | Admin API | Unauthenticated floods never starve consensus | ⛔ BLOCKED | [Code and performance review](evidence/security/SEC-008.md#code-and-performance-review) |
 | SEC-009 | invariant | Admin API | Idempotency keys never cross tokens | 🟡 PARTIAL_PASS | [Code and performance review](evidence/security/SEC-009.md#code-and-performance-review) |
 | SEC-010 | invariant | CLI | Remote CLI verifies the cluster CA | 🟡 PARTIAL_PASS | [Code and performance review](evidence/security/SEC-010.md#code-and-performance-review) |
 | SEC-011 | invariant | Container runtime and images | Pod containers get no host privileges | 🟡 PARTIAL_PASS | [Code and performance review](evidence/security/SEC-011.md#code-and-performance-review) |
 | SEC-012 | invariant | Container runtime and images | Pod process count is capped | 🟡 PARTIAL_PASS | [Code and performance review](evidence/security/SEC-012.md#code-and-performance-review) |
-| SEC-013 | invariant | Pod networking | Pod traffic origin cannot be forged | ⛔ BLOCKED | [Code and performance review](evidence/security/SEC-013.md#code-and-performance-review) |
+| SEC-013 | invariant | Pod networking | Pod traffic origin is bound to an authorized source | 🕓 PENDING | [Historical evidence](evidence/security/SEC-013.md) |
 | SEC-014 | invariant | Pod networking | Pods cannot reach host-local services | ⛔ BLOCKED | [Code and performance review](evidence/security/SEC-014.md#code-and-performance-review) |
-| SEC-015 | invariant | Pod networking | Pods cannot inject into overlay ports | ⛔ BLOCKED | [Code and performance review](evidence/security/SEC-015.md#code-and-performance-review) |
+| SEC-015 | invariant | Pod networking | Pods cannot reach machine overlay and gossip listeners | 🕓 PENDING | [Historical evidence](evidence/security/SEC-015.md) |
 | SEC-016 | invariant | Network policy | Cross-app traffic denied without a Connection | 🟡 PARTIAL_PASS | [Code and performance review](evidence/security/SEC-016.md#code-and-performance-review) |
 | SEC-017 | invariant | Network policy | Reused pod address inherits no old allow rule | ⛔ BLOCKED | [Code and performance review](evidence/security/SEC-017.md#code-and-performance-review) |
 | SEC-018 | liveness | Network policy | Deleted Connection stops its traffic within 5 s | ⛔ BLOCKED | [Code and performance review](evidence/security/SEC-018.md#code-and-performance-review) |
@@ -508,15 +508,20 @@ Historical evidence remains linked where implementation evidence is pending. Evi
 | SEC-032 | invariant | Authentication and authorization | Token secret shown once and stored hashed | 🟡 PARTIAL_PASS | [Code and performance review](evidence/security/SEC-032.md#code-and-performance-review) |
 | SEC-033 | invariant | Authentication and authorization | Read role cannot change state | 🟡 PARTIAL_PASS | [Code and performance review](evidence/security/SEC-033.md#code-and-performance-review) |
 | SEC-034 | use-case | Authentication and authorization | Custom roles grant only listed permissions | 🟡 PARTIAL_PASS | [Code and performance review](evidence/security/SEC-034.md#code-and-performance-review) |
-| SEC-035 | invariant | Authentication and authorization | Local socket restricted to root | 🟢 PASS | [Code and performance review](evidence/security/SEC-035.md#code-and-performance-review) |
-| SEC-036 | invariant | Authentication and authorization | Peer API admits only cluster certificates | 🟡 PARTIAL_PASS | [Code and performance review](evidence/security/SEC-036.md#code-and-performance-review) |
+| SEC-035 | invariant | Authentication and authorization | Local socket enforces machine-local authority | 🕓 PENDING | [Historical evidence](evidence/security/SEC-035.md) |
+| SEC-036 | invariant | Authentication and authorization | Peer RPC verifies identity and checks its role | 🕓 PENDING | [Historical evidence](evidence/security/SEC-036.md) |
 | SEC-037 | use-case | Authentication and authorization | Issued certificates pass strict X.509 verification | 🟡 PARTIAL_PASS | [Code and performance review](evidence/security/SEC-037.md#code-and-performance-review) |
 | SEC-038 | invariant | Authentication and authorization | Cluster certificates never lapse in service | 🔴 FAIL | [Code and performance review](evidence/security/SEC-038.md#code-and-performance-review) |
 | SEC-039 | invariant | Webhooks | Webhook deliveries are signed and verifiable | 🟡 PARTIAL_PASS | [Code and performance review](evidence/security/SEC-039.md#code-and-performance-review) |
 | SEC-040 | invariant | Webhooks | Webhook URLs cannot target daemon endpoints | 🟡 PARTIAL_PASS | [Code and performance review](evidence/security/SEC-040.md#code-and-performance-review) |
-| SEC-041 | invariant | Backup and restore | Backup is admin-only and created 0600 | 🟡 PARTIAL_PASS | [Code and performance review](evidence/security/SEC-041.md#code-and-performance-review) |
+| SEC-041 | invariant | Backup and restore | Backup is admin-only and created 0600 | 🕓 PENDING | [Historical evidence](evidence/security/SEC-041.md) |
 | SEC-042 | invariant | Observability | Security actions leave an audit trail | 🔴 FAIL | [Code and performance review](evidence/security/SEC-042.md#code-and-performance-review) |
 | SEC-043 | invariant | Observability | Repeated authentication failures are reported | 🟡 PARTIAL_PASS | [Code and performance review](evidence/security/SEC-043.md#code-and-performance-review) |
+| SEC-044 | invariant | Pod networking | Cross-host workload traffic uses authenticated encryption | 🟢 PASS | [Code and performance review](evidence/security/SEC-044.md#code-and-performance-review) |
+| SEC-045 | invariant | Pod networking | Loss of an authorized tunnel fails closed | 🟢 PASS | [Code and performance review](evidence/security/SEC-045.md#code-and-performance-review) |
+| SEC-046 | invariant | Secrets | Workers can decrypt only assigned secret versions | 🟢 PASS | [Code and performance review](evidence/security/SEC-046.md#code-and-performance-review) |
+| SEC-047 | liveness | Authentication and authorization | Worker revocation has a bounded enforcement window | 🟡 PARTIAL_PASS | [Code and performance review](evidence/security/SEC-047.md#code-and-performance-review) |
+| SEC-048 | invariant | Backup and restore | Restoring state cannot reactivate retired trust | 🟡 PARTIAL_PASS | [Code and performance review](evidence/security/SEC-048.md#code-and-performance-review) |
 
 ## 5. Failed guarantees
 
@@ -536,13 +541,13 @@ Historical evidence remains linked where implementation evidence is pending. Evi
 
 ## 6. Open guarantees
 
-316 guarantees are open: 284 PARTIAL_PASS, 32 BLOCKED and 0 PENDING. Each evidence file lists the outstanding criteria.
+319 guarantees are open: 279 PARTIAL_PASS, 30 BLOCKED and 10 PENDING. Existing evidence files list the outstanding criteria.
 
 ## 7. Acceptance
 
 | Requirement | Satisfied |
 | --- | --- |
-| Every rubric record has been reviewed | YES |
+| Every current rubric record has been reviewed | NO |
 | Every guarantee has passed | NO |
 
 **Final verdict:** NOT ACCEPTED

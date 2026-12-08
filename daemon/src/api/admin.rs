@@ -130,7 +130,8 @@ pub fn routes(ctx: ApiContext) -> Router {
             "/v1/local/webhooks/{name}/deliveries",
             get(webhook_deliveries),
         )
-        .route("/v1/backup", get(backup_download));
+        .route("/v1/backup", get(backup_download))
+        .route("/v1/restore-authority", get(restore_authority));
 
     for (seg, kind) in TOP_KINDS {
         let kind = *kind;
@@ -298,12 +299,17 @@ async fn authenticate(
             "this daemon is not initialised: run `nca init` or `nca join`",
         ));
     };
+    if !cluster.identity.control_plane() {
+        return Err(Error::forbidden(
+            "cluster administration requires a control-plane endpoint",
+        ));
+    }
     if cluster.group_state().is_none() {
-        // A plain member holds no state: relay to a voter.
+        // A trusted controller outside the serving group can relay an authenticated request.
         if forwarded {
             return Err(Error::unavailable("this machine is not a voter"));
         }
-        if !local && bearer.is_none() {
+        if bearer.is_none() {
             return Err(Error::unauthenticated("a bearer token is required"));
         }
         return Ok(Err(relay_to_voter(ctx, cluster, req).await?));
@@ -326,7 +332,7 @@ async fn authenticate(
     }
     let principal = match bearer.as_deref() {
         Some(b) => crate::auth::verify_admin_bearer(state, &cluster.identity.keys.ca, b, now_ms())?,
-        None if local || forwarded => Principal::Local,
+        None if local => Principal::Local,
         None => return Err(Error::unauthenticated("a bearer token is required")),
     };
     if matches!(
@@ -731,7 +737,7 @@ fn pagination(
     scope: impl serde::Serialize,
 ) -> crate::Result<Pagination> {
     Pagination::new(
-        &v.cluster.identity.keys.data_key,
+        v.cluster.identity.keys.vault_key()?,
         "cluster",
         v.cluster.identity.cluster,
         v.raft.pagination_epoch(),
@@ -2006,7 +2012,7 @@ async fn top_action(
 async fn registry_test(v: &Voter<'_>, name: &str) -> ApiResult {
     let (registry, encrypted) = v.state.registry_for_test(name)?;
     let password = match encrypted {
-        Some(ciphertext) => Some(v.cluster.identity.keys.data_key.open(&ciphertext)?),
+        Some(ciphertext) => Some(v.cluster.identity.keys.vault_key()?.open(&ciphertext)?),
         None => None,
     };
     let credentials = registry
@@ -2125,7 +2131,7 @@ async fn image_resolve(State(ctx): State<ApiContext>, r: Req) -> ApiResult {
     let resolver = crate::scheduler::RuntimeResolver {
         rt: m.runtime.clone(),
         state: v.state.clone(),
-        data_key: v.cluster.identity.keys.data_key.clone(),
+        data_key: v.cluster.identity.keys.vault_key()?.clone(),
     };
     let digest = if let Some(digest) = crate::scheduler::pinned_digest(&b.image) {
         digest
@@ -2629,7 +2635,7 @@ async fn measure_volume(
         .header(header::HOST, addr.to_string())
         .body(http_body_util::Full::new(Bytes::new()))
         .ok()?;
-    let tls = http::peer_tls(v.cluster, addr).ok()?;
+    let tls = http::member_tls(v.cluster, m.id).ok()?;
     let resp = http::send_from(
         crate::api::client::listen_bind(ctx.cfg.listen),
         addr,
@@ -2760,7 +2766,7 @@ fn guard_last_voter(v: &Voter<'_>, id: MachineId, force: bool) -> crate::Result<
         return Ok(());
     }
     let successor = !force
-        && v.state.all_machines()?.iter().any(|m| {
+        && v.state.trusted_machines()?.iter().any(|m| {
             m.id != id
                 && m.joined
                 && matches!(
@@ -3055,7 +3061,15 @@ async fn instance_logs(
         instance.ordinal,
         if follow { "?follow=1" } else { "" }
     );
-    peer_call(&ctx, &v, addr, Method::GET, &path, Bytes::new()).await
+    peer_call(
+        &ctx,
+        &v,
+        (alloc.machine, addr),
+        Method::GET,
+        &path,
+        Bytes::new(),
+    )
+    .await
 }
 
 async fn instance_exec(
@@ -3075,7 +3089,15 @@ async fn instance_exec(
     }
     let path = format!("/peer/v1/instances/{app}/{pod}/{}/exec", instance.ordinal);
     let bytes = serde_json::to_vec(&json!({"command": body.command})).map_err(Error::internal)?;
-    peer_call(&ctx, &v, addr, Method::POST, &path, Bytes::from(bytes)).await
+    peer_call(
+        &ctx,
+        &v,
+        (alloc.machine, addr),
+        Method::POST,
+        &path,
+        Bytes::from(bytes),
+    )
+    .await
 }
 
 /// `GET /v1/apps/{app}/jobs/{run}/logs[?attempt=N][&follow=1]` (`run.logs()`): proxied to the
@@ -3118,13 +3140,21 @@ async fn job_run_logs(ctx: &ApiContext, v: &Voter<'_>, app: &str, run: &str, r: 
         instance.ordinal,
         if follow { "?follow=1" } else { "" }
     );
-    peer_call(ctx, v, rec.info.advertise, Method::GET, &path, Bytes::new()).await
+    peer_call(
+        ctx,
+        v,
+        (machine, rec.info.advertise),
+        Method::GET,
+        &path,
+        Bytes::new(),
+    )
+    .await
 }
 
 async fn peer_call(
     ctx: &ApiContext,
     v: &Voter<'_>,
-    addr: std::net::SocketAddr,
+    (machine, addr): (MachineId, std::net::SocketAddr),
     method: Method,
     path: &str,
     body: Bytes,
@@ -3136,7 +3166,7 @@ async fn peer_call(
         .header(header::CONTENT_TYPE, "application/json")
         .body(http_body_util::Full::new(body))
         .map_err(|e| Error::invalid(format!("request: {e}")))?;
-    let tls = http::peer_tls(v.cluster, addr)?;
+    let tls = http::member_tls(v.cluster, machine)?;
     let resp = http::send_from(
         crate::api::client::listen_bind(ctx.cfg.listen),
         addr,
@@ -3368,7 +3398,12 @@ async fn secret_write(ctx: &ApiContext, path_name: Option<&str>, r: &Req) -> Api
     if b.value.len() > SECRET_MAX {
         return Err(Error::invalid("secret value larger than 1 MiB").into());
     }
-    let ciphertext = v.cluster.identity.keys.data_key.seal(b.value.as_bytes())?;
+    let ciphertext = v
+        .cluster
+        .identity
+        .keys
+        .vault_key()?
+        .seal(b.value.as_bytes())?;
     let out = propose(
         &v,
         Command::PutSecret {
@@ -3451,8 +3486,22 @@ async fn tokens_create(State(ctx): State<ApiContext>, r: Req) -> ApiResult {
         })
         .transpose()?;
     let role = b.scope.or(b.role).unwrap_or_else(|| "read".into());
+    if role == "join-control-plane"
+        && !matches!(
+            &r.caller.0,
+            Principal::Local
+                | Principal::Token {
+                    role: AuthRole::Admin,
+                    ..
+                }
+        )
+    {
+        return Err(
+            Error::forbidden("only an administrator can enroll a control-plane machine").into(),
+        );
+    }
     let scoped_role = match role.as_str() {
-        "admin" | "read" | "join" => None,
+        "admin" | "read" | "join" | "join-control-plane" => None,
         custom => {
             v.raft.read_barrier().await?;
             let role_row = v
@@ -3525,7 +3574,7 @@ async fn tokens_create(State(ctx): State<ApiContext>, r: Req) -> ApiResult {
         );
     }
     outcome_json(outcome)?;
-    let token = if role == "join" {
+    let token = if AuthRole::parse(&role).is_join() {
         let snap_voters = v.raft.membership().voters;
         let mut peers = Vec::new();
         for id in snap_voters {
@@ -3713,7 +3762,7 @@ async fn webhook_action(
             .ok_or_else(|| Error::not_found(format!("webhook {name:?} not found")))?;
         let w: Webhook = serde_json::from_value(row.spec)
             .map_err(|e| Error::internal(format!("stored webhook: {e}")))?;
-        let s = crate::webhooks::cluster_secret(v.state, &v.cluster.identity.keys.data_key, &w)?;
+        let s = crate::webhooks::cluster_secret(v.state, v.cluster.identity.keys.vault_key()?, &w)?;
         (w, s)
     };
     let event = Event {
@@ -4042,4 +4091,19 @@ async fn local_backup(State(ctx): State<ApiContext>, r: Req) -> ApiResult {
     }
     crate::cluster::backup(cluster, &b.path).await?;
     ok(&json!({"path": b.path}))
+}
+
+async fn restore_authority(State(ctx): State<ApiContext>, r: Req) -> ApiResult {
+    if !matches!(
+        r.caller.0,
+        Principal::Local
+            | Principal::Token {
+                role: AuthRole::Admin,
+                ..
+            }
+    ) {
+        return Err(Error::forbidden("restore authority requires an administrator").into());
+    }
+    let voter = voter(&ctx)?;
+    ok(&crate::cluster::export_restore_authority(voter.cluster).await?)
 }

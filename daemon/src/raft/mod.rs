@@ -1375,6 +1375,17 @@ impl RaftHandle {
     pub async fn add_learner(&self, id: MachineId, addr: SocketAddr) -> Result<()> {
         let _guard = self.inner.membership_lock.lock().await;
         let m = self.require_leader()?;
+        if !self
+            .inner
+            .store
+            .reader()
+            .machine_identity(id)?
+            .is_some_and(|(_, control)| control)
+        {
+            return Err(Error::forbidden(
+                "only a control-plane identity may become a Raft learner",
+            ));
+        }
         let current = membership_from(&m);
         if current.voters.contains(&id) || current.learners.contains(&id) {
             return Ok(());
@@ -1470,6 +1481,17 @@ impl RaftHandle {
         }
         if !current.learners.contains(&id) {
             return Err(Error::conflict(format!("machine {id} is not a standby")));
+        }
+        if !self
+            .inner
+            .store
+            .reader()
+            .machine_identity(id)?
+            .is_some_and(|(_, control)| control)
+        {
+            return Err(Error::forbidden(
+                "only a control-plane identity may become a Raft voter",
+            ));
         }
         if !caught_up(&m, self.inner.me, id.0, &self.inner.cfg) {
             return Err(Error::conflict(format!("standby {id} has not caught up")));

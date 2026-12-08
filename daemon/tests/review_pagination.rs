@@ -235,6 +235,11 @@ async fn cluster_tokens_verify_across_ingress_and_reject_wrong_scope() {
     backup(cluster.nodes[leader].cluster(), &snapshot)
         .await
         .unwrap();
+    let restore_authority = support::cluster::restore_authority(
+        cluster.nodes[leader].cluster(),
+        cluster.tmp.path().join("current-authority.json"),
+    )
+    .await;
     cluster.shutdown_all().await;
 
     let mut other = Cluster::new(47).await;
@@ -254,6 +259,7 @@ async fn cluster_tokens_verify_across_ingress_and_reject_wrong_scope() {
                 pod_cidr: "100.64.0.0/10".parse().unwrap(),
                 machine_prefix: 24,
                 restore: Some(snapshot),
+                restore_authority: Some(restore_authority),
             },
         )
         .await;

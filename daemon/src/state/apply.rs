@@ -239,7 +239,8 @@ fn dispatch(ctx: &Ctx<'_>, command: &Command) -> Response {
             install_id,
             token,
             info,
-        } => machines::register(ctx, *install_id, token, info),
+            recipient_key,
+        } => machines::register(ctx, *install_id, token, info, recipient_key.as_deref()),
         Command::SetMachineState {
             id,
             state,
@@ -247,6 +248,7 @@ fn dispatch(ctx: &Ctx<'_>, command: &Command) -> Response {
             joined,
             labels,
         } => machines::set_state(ctx, *id, *state, *reachable, *joined, labels.as_ref()),
+        Command::SetMachineOverlay { id, identity } => machines::set_overlay(ctx, *id, identity),
         Command::RemoveMachine { id, force } => machines::remove(ctx, *id, *force),
         Command::Allocate {
             instance,

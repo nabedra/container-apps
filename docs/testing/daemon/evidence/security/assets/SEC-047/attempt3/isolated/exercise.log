@@ -1,0 +1,13 @@
+{"phase": "policy-positive-reference", "boottime_ms": 19879444, "utc_ns": 1796746428749897863, "accepted": true}
+Traceback (most recent call last):
+  File "/home/dev/nca-sec047-retry-Ly74LF/docs/testing/daemon/helpers/security/SEC-047/exercise.py", line 680, in <module>
+    main()
+    ~~~~^^
+  File "/home/dev/nca-sec047-retry-Ly74LF/docs/testing/daemon/helpers/security/SEC-047/exercise.py", line 641, in main
+    sender = setup()
+  File "/home/dev/nca-sec047-retry-Ly74LF/docs/testing/daemon/helpers/security/SEC-047/exercise.py", line 454, in setup
+    wait(lambda: bool(observed_gossip(sender_id, now() - 120_000, now() + 1)), "ordinary sender gossip acceptance", 90)
+    ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/dev/nca-sec047-retry-Ly74LF/docs/testing/daemon/helpers/security/SEC-047/exercise.py", line 61, in wait
+    raise TimeoutError(name)
+TimeoutError: ordinary sender gossip acceptance

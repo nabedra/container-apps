@@ -31,7 +31,7 @@ def check_listeners(sockets, gateway, ingress, tls_route):
             loopback.add((proto, host, port))
         else:
             external.add((proto, port))
-    allowed_external = {("tcp", 7400), ("udp", 7400), ("udp", 4789)}
+    allowed_external = {("tcp", 7400), ("udp", 7400), ("udp", 51820)}
     if ingress:
         allowed_external.add(("tcp", 80))
     if tls_route:
@@ -59,7 +59,7 @@ def wildcard_control():
         actual = read_sockets(subprocess.check_output(["ss", "-H", "-ltnup"], text=True))
         gateway = "100.64.0.1"
         baseline = {("udp", gateway, 53), ("tcp", gateway, 53), ("tcp", "0.0.0.0", 7400),
-                    ("udp", "0.0.0.0", 7400), ("udp", "0.0.0.0", 4789)}
+                    ("udp", "0.0.0.0", 7400), ("udp", "0.0.0.0", 51820)}
         assert check_listeners(baseline, gateway, False, False)[0]
         accepted, details = check_listeners(baseline | actual, gateway, False, False)
         assert not accepted and ("udp", 53) in details["external_extra"]

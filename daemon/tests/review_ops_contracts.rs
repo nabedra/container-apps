@@ -146,6 +146,7 @@ async fn join_credentials_are_recognized_but_restricted() {
             let join_request = JoinRequest {
                 install_id: uuid::Uuid::new_v4(),
                 info: nabedra_container_apps::cluster::machine_info(&node.cfg, node.advertise()),
+                csr_pem: support::cluster::join_csr(),
             };
             for ordinary in [&admin_bearer, &read] {
                 let client = Admin::tls(node.listen(), Some(ordinary));

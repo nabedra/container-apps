@@ -1,0 +1,36 @@
+{
+  "capture_frames": {
+    "/tmp/nca-sec044-captures-b8_9vq77/m1.pcap": 996,
+    "/tmp/nca-sec044-captures-b8_9vq77/m2.pcap": 512,
+    "/tmp/nca-sec044-captures-b8_9vq77/m3.pcap": 644
+  },
+  "wireguard_shaped_packets": {
+    "172.31.246.11->172.31.246.13": 110,
+    "172.31.246.13->172.31.246.11": 88,
+    "172.31.246.11->172.31.246.12": 12,
+    "172.31.246.12->172.31.246.11": 10
+  },
+  "plaintext_control_visible": true,
+  "window_control_checks": 6,
+  "permitted_legacy_receiver_packets": {
+    "172.31.246.13->172.31.246.11": 14
+  },
+  "legacy_receiver_packets_by_capture": {
+    "/tmp/nca-sec044-captures-b8_9vq77/m1.pcap": 7,
+    "/tmp/nca-sec044-captures-b8_9vq77/m2.pcap": 0,
+    "/tmp/nca-sec044-captures-b8_9vq77/m3.pcap": 7
+  },
+  "legacy_receiver_window_utc_epoch": [
+    "172.31.246.13",
+    "172.31.246.11",
+    1796742191.3064158,
+    1796742200.0976276
+  ],
+  "protected_sender_legacy_emissions": 0,
+  "scope": "capture observations only; not an SEC-044 verdict",
+  "capture_exit_status": {
+    "m1": 0,
+    "m2": 0,
+    "m3": 0
+  }
+}

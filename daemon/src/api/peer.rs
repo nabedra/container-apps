@@ -26,14 +26,23 @@ use std::collections::HashSet;
 use std::sync::{Mutex, OnceLock};
 
 const PEER_BODY_LIMIT: usize = 8 << 20;
+pub(crate) const OVERLAY_PATH: &str = "/peer/v1/overlay";
+pub(crate) const ASSIGNMENT_SECRETS_PATH: &str = "/peer/v1/assignment-secrets";
 
 /// The verified calling machine, set by [`peer_auth`].
-#[derive(Clone, Copy, Debug)]
-pub struct PeerMachine(pub MachineId);
+#[derive(Clone, Debug)]
+pub struct PeerMachine(pub MachineId, String);
 
 pub fn routes(ctx: ApiContext) -> Router {
     Router::new()
         .route("/peer/v1/view", get(view))
+        .route("/peer/v1/ping", get(peer_ping))
+        .route(
+            crate::machine::authorization::PATH,
+            post(renew_authorization),
+        )
+        .route(OVERLAY_PATH, post(publish_overlay))
+        .route(ASSIGNMENT_SECRETS_PATH, post(assignment_secrets))
         .route("/peer/v1/status", post(status))
         .route(
             crate::raft::net::WEBHOOK_PROTOCOL_PATH,
@@ -64,13 +73,31 @@ async fn peer_auth(
     let peer = req
         .extensions()
         .get::<ConnectInfo<ConnInfo>>()
-        .and_then(|c| c.0.peer);
-    let Some(machine) = peer else {
+        .and_then(|c| c.0.peer.clone());
+    let Some((machine, control, key_id)) = peer else {
         return ApiError(Error::unauthenticated(
             "the peer API requires a client certificate from the cluster CA",
         ))
         .into_response();
     };
+    let path = req.uri().path();
+    let renewal = path == crate::machine::authorization::PATH;
+    if !control
+        && !renewal
+        && !matches!(
+            path,
+            "/peer/v1/view"
+                | "/peer/v1/status"
+                | "/peer/v1/ping"
+                | OVERLAY_PATH
+                | ASSIGNMENT_SECRETS_PATH
+        )
+    {
+        return ApiError(Error::forbidden(
+            "this peer operation requires a control-plane identity",
+        ))
+        .into_response();
+    }
     // Raft traffic is never gated on this machine's state: a standby that is still catching
     // up would answer it with a read barrier that itself waits for Raft (and time the
     // leader's RPC out). Membership and `gone` are checked on every other peer call.
@@ -79,9 +106,85 @@ async fn peer_auth(
             return ApiError(e).into_response();
         }
     }
-    ctx.contact.touch(machine, now_ms());
-    req.extensions_mut().insert(PeerMachine(machine));
-    next.run(req).await
+    let worker_auth = if !control && !renewal {
+        match ctx.machine.as_ref().map(|ctx| ctx.authorization.clone()) {
+            Some(auth) if auth.allowed(machine, &key_id, None) => Some(auth),
+            _ => return worker_expired(),
+        }
+    } else {
+        None
+    };
+    if !renewal {
+        ctx.contact.touch(machine, now_ms());
+    }
+    req.extensions_mut()
+        .insert(PeerMachine(machine, key_id.clone()));
+    let Some(auth) = worker_auth else {
+        return next.run(req).await;
+    };
+    let mut changes = auth.changed();
+    let request = next.run(req);
+    tokio::pin!(request);
+    loop {
+        if !auth.allowed(machine, &key_id, None) {
+            return worker_expired();
+        }
+        tokio::select! {
+            response = &mut request => return if auth.allowed(machine, &key_id, None) {
+                response
+            } else {
+                worker_expired()
+            },
+            _ = changes.changed() => {},
+            _ = tokio::time::sleep(std::time::Duration::from_millis(auth.remaining_ms())) => {}
+        }
+    }
+}
+
+fn worker_expired() -> Response<Body> {
+    ApiError(Error::forbidden(
+        "the worker has no current receiver authorization",
+    ))
+    .into_response()
+}
+
+async fn peer_ping() -> ApiResult {
+    ok(&())
+}
+
+async fn renew_authorization(
+    State(ctx): State<ApiContext>,
+    axum::Extension(PeerMachine(machine, key_id)): axum::Extension<PeerMachine>,
+    body: Bytes,
+) -> ApiResult {
+    let request: crate::machine::authorization::Request = parse_body(&body)?;
+    let (cluster, state) = voter(&ctx)?;
+    ok(&cluster
+        .authorization_issuer
+        .issue(cluster, state, machine, key_id, request)
+        .await?)
+}
+
+async fn assignment_secrets(
+    State(ctx): State<ApiContext>,
+    axum::Extension(PeerMachine(machine, key_id)): axum::Extension<PeerMachine>,
+    body: Bytes,
+) -> ApiResult {
+    let assignment: crate::state::secrets::Assignment = parse_body(&body)?;
+    let (cluster, state) = voter(&ctx)?;
+    let raft = cluster
+        .raft
+        .as_ref()
+        .ok_or_else(|| Error::unavailable("this machine is not a voter"))?;
+    raft.read_barrier().await?;
+    let key = cluster.identity.keys.vault_key()?.clone();
+    let state = state.clone();
+    static SECRET_READS: tokio::sync::Semaphore = tokio::sync::Semaphore::const_new(8);
+    let values = http::blocking_read(&SECRET_READS, move || {
+        state.assignment_secrets(machine, &key_id, &assignment, &key)
+    })
+    .await?;
+    ok(&values)
 }
 
 /// Voters only (members hold no state): `gone` for a removed machine, joined on first call.
@@ -177,6 +280,25 @@ fn voter(ctx: &ApiContext) -> crate::Result<(&crate::NodeCluster, &crate::state:
         .group_state()
         .ok_or_else(|| Error::unavailable("this machine is not a voter"))?;
     Ok((cluster, state))
+}
+
+async fn publish_overlay(
+    State(ctx): State<ApiContext>,
+    me: Option<axum::Extension<PeerMachine>>,
+    body: Bytes,
+) -> ApiResult {
+    let id = caller(me)?;
+    let identity: OverlayIdentity = parse_body(&body)?;
+    identity.validate()?;
+    let (cluster, _) = voter(&ctx)?;
+    let raft = cluster
+        .raft
+        .as_ref()
+        .filter(|raft| raft.membership().voters.contains(&raft.me()))
+        .ok_or_else(|| Error::unavailable("this machine is not a voter"))?;
+    raft.propose_no_read(Command::SetMachineOverlay { id, identity }, None)
+        .await??;
+    ok(&())
 }
 
 async fn view(
@@ -748,16 +870,27 @@ async fn propose(
     me: Option<axum::Extension<PeerMachine>>,
     body: Bytes,
 ) -> ApiResult {
-    caller(me)?;
+    let from = caller(me)?;
     let req: ForwardBody = parse_body(&body)?;
     let cluster = enrolled(&ctx)?;
     let raft = cluster
         .raft
         .as_ref()
         .ok_or_else(|| Error::unavailable("this machine is not a voter"))?;
+    if forwards_overlay(&req.command) && !raft.membership().voters.contains(&from) {
+        return Err(Error::forbidden("only a voter may forward a machine overlay identity").into());
+    }
     let resp: crate::raft::ForwardAnswer =
         raft.handle_forward(req.command, req.idempotency).await?;
     ok(&resp)
+}
+
+fn forwards_overlay(command: &Command) -> bool {
+    match command {
+        Command::SetMachineOverlay { .. } => true,
+        Command::Batch { commands } => commands.iter().any(forwards_overlay),
+        _ => false,
+    }
 }
 
 type ForwardBody = super::ForwardRequest;

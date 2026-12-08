@@ -94,7 +94,7 @@ for machine in "${MACHINES[@]}"; do
     wait_until 60 "socket on $machine" mx "$machine" test -S "$SOCKET"
 done
 nca_on m1 init --name stock-auth --advertise "$(ip_of m1):7400" >/dev/null
-join=$(nca_on m1 token create --scope join --ttl 10m --max-uses 2 | python3 "$HERE/lj.py" get token)
+join=$(nca_on m1 token create --scope join-control-plane --ttl 10m --max-uses 2 | python3 "$HERE/lj.py" get token)
 for machine in m2 m3; do
     printf '%s' "$join" | nca_on "$machine" join --peer "$(ip_of m1):7400" --token-stdin \
         --advertise "$(ip_of "$machine"):7400" >/dev/null

@@ -1,0 +1,13 @@
+{"phase": "policy-positive-reference", "boottime_ms": 19240370, "utc_ns": 1796745789676329735, "accepted": true}
+Traceback (most recent call last):
+  File "/home/dev/nca-sec047-retry-Ly74LF/docs/testing/daemon/helpers/security/SEC-047/exercise.py", line 665, in <module>
+    main()
+    ~~~~^^
+  File "/home/dev/nca-sec047-retry-Ly74LF/docs/testing/daemon/helpers/security/SEC-047/exercise.py", line 626, in main
+    sender = setup()
+  File "/home/dev/nca-sec047-retry-Ly74LF/docs/testing/daemon/helpers/security/SEC-047/exercise.py", line 425, in setup
+    wait(lambda: not one_probe("denied", pod_ip("server")), "remove policy reference", 90)
+    ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/dev/nca-sec047-retry-Ly74LF/docs/testing/daemon/helpers/security/SEC-047/exercise.py", line 61, in wait
+    raise TimeoutError(name)
+TimeoutError: remove policy reference

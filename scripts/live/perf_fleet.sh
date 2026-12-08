@@ -83,7 +83,7 @@ for machine in "${MACHINES[@]}"; do
 done
 admin=$(nca_on m1 init --name perf --advertise "$(ip_of m1):7400" |
     python3 "$HERE/lj.py" get admin_token)
-join=$(nca_on m1 token create --scope join --ttl 15m --max-uses "$((${#MACHINES[@]} - 1))" |
+join=$(nca_on m1 token create --scope join-control-plane --ttl 15m --max-uses 2 |
     python3 "$HERE/lj.py" get token)
 join_machine() {
     local machine=$1
@@ -95,7 +95,12 @@ voters_ready() {
     nca_on m1 cluster status | python3 -c 'import json,sys; v=json.load(sys.stdin); assert v["leader"] and len(v["voters"]) == 3'
 }
 wait_until 180 "three voters and leader" voters_ready
-for machine in "${MACHINES[@]:3}"; do join_machine "$machine"; done
+workers=$((${#MACHINES[@]} - 3))
+if (( workers > 0 )); then
+    join=$(nca_on m1 token create --scope join --ttl 15m --max-uses "$workers" |
+        python3 "$HERE/lj.py" get token)
+    for machine in "${MACHINES[@]:3}"; do join_machine "$machine"; done
+fi
 unset join
 mx m1 sqlite3 -readonly /var/lib/nca/local.db \
     "SELECT CAST(value AS TEXT) FROM identity WHERE key = 'ca.pem'" >"$WORK/ca.pem"

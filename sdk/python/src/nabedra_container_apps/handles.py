@@ -1294,8 +1294,10 @@ class TokenCollection:
 
     def create(self, scope: str, expires_in: Optional[str] = None, max_uses: Optional[int] = None,
                cell: Optional[str] = None) -> Token:
-        """``scope`` is ``admin``, ``read``, ``join`` or a custom role. The secret is in
-        ``token.token`` and is shown only here."""
+        """Create an ``admin``, ``read``, ``join``, ``join-control-plane`` or custom-role token.
+
+        The secret is shown once in ``token.token``.
+        """
         if not is_valid_name(scope):
             raise ValidationError("bad token scope")
         if expires_in is not None:

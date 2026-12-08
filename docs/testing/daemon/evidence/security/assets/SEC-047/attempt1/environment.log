@@ -1,0 +1,35 @@
+scenario=isolated prefix=nca-sec047-isolated-1796744175-169560 subnet=172.31.244
+d808c972ef844aac94676ec080900664d3b9e299d9741495d830817165738368  /home/dev/nca-sec047-prod-Nj4jTf/build/release/nca
+23c19efcc29be62977f247bcda7c3e091a6462590b7240a21fe5562613170b41  /home/dev/nca-sec047-prod-Nj4jTf/docs/testing/daemon/helpers/security/SEC-047/run.sh
+c8fb13ba2fff6aead440aaad5c14b3aeb8340415df6c319ffc28b61be6ea2905  /home/dev/nca-sec047-prod-Nj4jTf/docs/testing/daemon/helpers/security/SEC-047/exercise.py
+cf1980441eaeae8dfff157ca171737f7bcec3915ae0ea65b304979f83d78d030  /home/dev/nca-sec047-prod-Nj4jTf/docs/testing/daemon/helpers/security/SEC-047/stream_rpc.py
+2370e80f55d8a4b7d9864a014ad4cdd16570de50d0b32cbe95c09e7362fb55a7  /home/dev/nca-sec047-prod-Nj4jTf/docs/testing/daemon/helpers/security/SEC-047/rollback_clock.c
+Linux Paloma 6.18.58.1-microsoft-standard-WSL2 #1 SMP PREEMPT_DYNAMIC Tue Oct 27 00:24:11 UTC 2026 x86_64 GNU/Linux
+Client:
+ Version:           29.1.3
+ API version:       1.52
+ Go version:        go1.24.13
+ Git commit:        29.1.3-0ubuntu4.1
+ Built:             Wed Apr 29 16:40:20 2026
+ OS/Arch:           linux/amd64
+ Context:           default
+
+Server:
+ Engine:
+  Version:          29.1.3
+  API version:      1.52 (minimum version 1.44)
+  Go version:       go1.24.13
+  Git commit:       29.1.3-0ubuntu4.1
+  Built:            Wed Apr 29 16:40:20 2026
+  OS/Arch:          linux/amd64
+  Experimental:     false
+ containerd:
+  Version:          2.2.2
+  GitCommit:
+ runc:
+  Version:          1.4.0-0ubuntu1
+  GitCommit:
+ docker-init:
+  Version:          0.19.0
+  GitCommit:
+fc53018cb50b236fd8a59aa8470ad8938b6b90469d5f3bccf607c6b549c53396  /home/dev/nca-sec047-prod-Nj4jTf/attempt1/isolated/rollback_clock.so

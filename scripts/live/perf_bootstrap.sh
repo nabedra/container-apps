@@ -55,7 +55,7 @@ for ((run=0; run<=7; run++)); do
     token=
     mint_join() {
         local value
-        value=$(nca_on m1 token create --scope join --ttl 5m --max-uses 2 |
+        value=$(nca_on m1 token create --scope join-control-plane --ttl 5m --max-uses 2 |
             python3 "$HERE/lj.py" get token) || return 1
         [[ -n $value ]] || return 1
         token=$value

@@ -56,7 +56,7 @@ for machine in m1 m2 m3; do
     wait_until 60 "socket on $machine" mx "$machine" test -S /run/nca/nca.sock
 done
 nca_on m1 init --name rec022 --advertise "$(ip_of m1):7400" >/dev/null
-join=$(nca_on m1 token create --scope join --ttl 15m --max-uses 2 | python3 "$HERE/lj.py" get token secret value join_token)
+join=$(nca_on m1 token create --scope join-control-plane --ttl 15m --max-uses 2 | python3 "$HERE/lj.py" get token secret value join_token)
 for machine in m2 m3; do
     printf '%s' "$join" | nca_on "$machine" join --peer "$(ip_of m1):7400" --token-stdin \
         --advertise "$(ip_of "$machine"):7400" >>"$LOG"

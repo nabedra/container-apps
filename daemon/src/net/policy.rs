@@ -18,8 +18,10 @@ use std::collections::BTreeSet;
 use std::fmt::Write;
 use std::net::Ipv4Addr;
 
-/// The nftables table name. Only this table is ever replaced.
+/// The full policy table, installed atomically with removal of the startup guard.
 pub const TABLE: &str = "nca";
+const STARTUP_TABLE: &str = "nca_boot";
+const OVERLAY_AUTH_TABLE: &str = "nca_overlay_auth";
 
 fn set<T: std::fmt::Display>(items: &[T]) -> String {
     if items.len() == 1 {
@@ -38,20 +40,146 @@ fn set<T: std::fmt::Display>(items: &[T]) -> String {
 
 /// The full ruleset text for `nft -f`.
 pub fn render(rules: &PolicySet) -> String {
+    render_rules(rules, None)
+}
+
+pub(super) fn render_linux(rules: &PolicySet, bridge: &str, overlay: &str) -> String {
+    render_rules(rules, Some((bridge, overlay)))
+}
+
+/// Local workloads may use their own bridge while the current view is unavailable. An
+/// existing full policy remains installed until the feed replaces it.
+pub(super) fn render_startup(block: Ipv4Net, pod_cidr: Option<Ipv4Net>, bridge: &str) -> String {
+    let block = block.trunc();
+    // Caddy uses host networking and can outlive the daemon. A reply with a current view
+    // is required before it can proxy to remote pod addresses again.
+    let output = pod_cidr.map_or_else(String::new, |cidr| {
+        format!(
+            "chain output {{\n\
+                 type filter hook output priority filter; policy accept;\n\
+                 ip daddr {} ip daddr != {block} drop\n\
+             }}\n",
+            cidr.trunc(),
+        )
+    });
+    format!(
+        "table inet {STARTUP_TABLE}\n\
+         delete table inet {STARTUP_TABLE}\n\
+         table inet {STARTUP_TABLE} {{\n\
+             {output}\
+             chain input {{\n\
+                 type filter hook input priority filter; policy accept;\n\
+                 ip daddr {block} iifname != {{ \"{bridge}\", \"lo\" }} drop\n\
+             }}\n\
+             chain forward {{\n\
+                 type filter hook forward priority filter; policy accept;\n\
+                 ip daddr {block} iifname != \"{bridge}\" drop\n\
+                 iifname \"{bridge}\" oifname != \"{bridge}\" drop\n\
+             }}\n\
+         }}\n"
+    )
+}
+
+/// A separate set bounds WireGuard traffic even while the daemon is stopped. The trusted
+/// control plane uses its own credentials and its prefixes have no worker lease deadline.
+pub(super) fn render_overlay_authorization(
+    overlay: &str,
+    prefixes: &[(Ipv4Net, bool)],
+    worker_ms: u64,
+) -> String {
+    let mut out = format!(
+        "table inet {OVERLAY_AUTH_TABLE}\ndelete table inet {OVERLAY_AUTH_TABLE}\ntable inet {OVERLAY_AUTH_TABLE} {{\n"
+    );
+    let _ = writeln!(
+        out,
+        "\tset permitted {{\n\t\ttype ipv4_addr; flags interval, timeout;"
+    );
+    let items = prefixes
+        .iter()
+        .filter_map(|(prefix, control)| {
+            if *control {
+                Some(prefix.trunc().to_string())
+            } else if worker_ms > 0 {
+                Some(format!("{} timeout {worker_ms}ms", prefix.trunc()))
+            } else {
+                None
+            }
+        })
+        .collect::<Vec<_>>();
+    if !items.is_empty() {
+        let _ = writeln!(out, "\t\telements = {{ {} }}", items.join(", "));
+    }
+    let _ = writeln!(out, "\t}}");
+    for (chain, hook, ingress, egress) in [
+        ("input", "input", true, false),
+        ("forward", "forward", true, true),
+        ("output", "output", false, true),
+    ] {
+        let _ = writeln!(
+            out,
+            "\tchain {chain} {{\n\t\ttype filter hook {hook} priority filter; policy accept;"
+        );
+        if ingress {
+            let _ = writeln!(out, "\t\tiifname \"{overlay}\" ip saddr != @permitted drop");
+        }
+        if egress {
+            let _ = writeln!(out, "\t\toifname \"{overlay}\" ip daddr != @permitted drop");
+        }
+        let _ = writeln!(out, "\t}}");
+    }
+    let _ = writeln!(out, "}}");
+    out
+}
+
+fn render_rules(rules: &PolicySet, devices: Option<(&str, &str)>) -> String {
     let cidr = rules.pod_cidr.trunc();
     let block = rules.block.trunc();
     let mut out = String::new();
+    if devices.is_some() {
+        let _ = writeln!(
+            out,
+            "table inet {STARTUP_TABLE}\ndelete table inet {STARTUP_TABLE}"
+        );
+    }
     // Create-then-delete-then-define in one transaction: an atomic replace that also works
     // the first time, when the table does not exist yet.
     let _ = writeln!(out, "table inet {TABLE}");
     let _ = writeln!(out, "delete table inet {TABLE}");
     let _ = writeln!(out, "table inet {TABLE} {{");
+    if let Some((bridge, overlay)) = devices {
+        // Protect host-originated upstream traffic and traffic on the bridge even when a
+        // peer is absent and ordinary IP routing would select a physical interface.
+        let _ = writeln!(out, "\tchain output {{");
+        let _ = writeln!(
+            out,
+            "\t\ttype filter hook output priority filter; policy accept;"
+        );
+        let _ = writeln!(
+            out,
+            "\t\tip daddr {cidr} ip daddr != {block} oifname != \"{overlay}\" drop"
+        );
+        let _ = writeln!(out, "\t}}");
+        let _ = writeln!(out, "\tchain input {{");
+        let _ = writeln!(
+            out,
+            "\t\ttype filter hook input priority filter; policy accept;"
+        );
+        guard_ingress(&mut out, cidr, block, bridge, overlay);
+        let _ = writeln!(out, "\t}}");
+    }
     let _ = writeln!(out, "\tchain forward {{");
     let _ = writeln!(
         out,
         "\t\ttype filter hook forward priority filter; policy accept;"
     );
     let _ = writeln!(out, "\t\tmeta nfproto != ipv4 accept");
+    if let Some((bridge, overlay)) = devices {
+        guard_ingress(&mut out, cidr, block, bridge, overlay);
+        let _ = writeln!(
+            out,
+            "\t\tip daddr {cidr} ip daddr != {block} oifname != \"{overlay}\" drop"
+        );
+    }
     let _ = writeln!(out, "\t\tct state established,related accept");
     let _ = writeln!(out, "\t\tip saddr != {block} accept");
     let _ = writeln!(out, "\t\tip daddr != {cidr} accept");
@@ -120,4 +248,22 @@ pub fn render(rules: &PolicySet) -> String {
     let _ = writeln!(out, "\t}}");
     let _ = writeln!(out, "}}");
     out
+}
+
+fn guard_ingress(out: &mut String, cidr: Ipv4Net, block: Ipv4Net, bridge: &str, overlay: &str) {
+    // Drop plaintext sources from another pod block even for established connections.
+    let _ = writeln!(
+        out,
+        "\t\tip saddr {cidr} ip saddr != {block} iifname != \"{overlay}\" drop"
+    );
+    let _ = writeln!(
+        out,
+        "\t\tip saddr {block} iifname != {{ \"{bridge}\", \"lo\" }} drop"
+    );
+    // Accept external replies to requests pods made, while requiring the tunnel for new
+    // connections arriving off the local bridge and claiming a pod destination.
+    let _ = writeln!(
+        out,
+        "\t\tip daddr {block} iifname != {{ \"{bridge}\", \"{overlay}\", \"lo\" }} ct state != {{ established, related }} drop"
+    );
 }
