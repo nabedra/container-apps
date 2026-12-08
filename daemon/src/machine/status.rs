@@ -793,7 +793,9 @@ async fn sample_usage(
     mut shutdown: tokio::sync::watch::Receiver<bool>,
     resync: Option<&Notify>,
 ) {
-    let every = ctx.cfg.autoscale_interval.max(Duration::from_millis(100));
+    // Leave room for runtime stats and delivery within an autoscale interval.
+    let interval = ctx.cfg.autoscale_interval;
+    let every = (interval - interval / 4).clamp(Duration::from_millis(100), ORDINARY_USAGE_EVERY);
     let mut timer = tokio::time::interval_at(tokio::time::Instant::now() + every, every);
     timer.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
     let mut next_voter = 0usize;
@@ -972,8 +974,7 @@ pub async fn ingest(
     let mut stopped: Option<crate::Error> = None;
     // The commands this report needs, in report order, each with the pair it settles.
     let mut pending: Vec<((InstanceId, u64), Command)> = Vec::new();
-    // Usage feeds the autoscaler, which runs on the leader: a voter that is not the leader
-    // hands what it received on (in the background; the report is not held up by it).
+    // Every voter serves the reported usage; the leader also uses it for autoscaling.
     let mut usage: Vec<(InstanceId, Usage)> = report.usage;
     usage.extend(
         report
@@ -988,14 +989,10 @@ pub async fn ingest(
                 m.record_usage(i.clone(), *u, Some(machine));
             }
         }
-        if raft.leader().is_some_and(|l| !l.is_self) {
-            let raft = raft.clone();
-            tokio::spawn(async move {
-                if let Err(e) = raft.forward_usage(machine, &usage).await {
-                    tracing::debug!("forwarding usage to the leader failed: {e}");
-                }
-            });
-        }
+        let raft = raft.clone();
+        tokio::spawn(async move {
+            raft.share_usage(machine, &usage).await;
+        });
     }
     for r in report.instances {
         let pair = (r.instance.clone(), r.generation);

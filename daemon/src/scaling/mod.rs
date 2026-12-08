@@ -4,7 +4,7 @@
 //! I/O-free: the pod autoscaler (inside `min_replicas..max_replicas`, at most one change
 //! per cooldown) and the capacity pass (`capacity.requested` / `available` / `failed`
 //! events for `MachineAutoscaling`). Usage arrives with status reports and custom metrics
-//! with `pod.metrics_push`; both are leader memory in [`Metrics`].
+//! with `pod.metrics_push`; both are held in memory on every voter in [`Metrics`].
 //!
 //! Pod autoscaling (shipped). Each metric gives a ratio of observed to target:
 //! - `Metric.cpu(target)` / `Metric.memory(target)`: utilisation of the pod's active
@@ -41,7 +41,7 @@ pub const STALE_MS: Millis = 5 * 60 * 1000;
 /// Ratios within this band of 1 change nothing (no flapping around the target).
 const TOLERANCE: f64 = 0.1;
 
-/// Recent usage per instance and custom metric values per pod (leader memory).
+/// Recent usage per instance and custom metric values per pod.
 #[derive(Debug, Default)]
 pub struct Metrics {
     pub usage: BTreeMap<InstanceId, Usage>,
@@ -142,6 +142,16 @@ impl Metrics {
         usage: Usage,
         machine: Option<MachineId>,
     ) {
+        // A report delayed in transit cannot replace a newer sample from the same
+        // machine. A different machine has its own clock and may now own the instance.
+        if self.usage_machines.get(&instance).copied() == machine
+            && self
+                .usage
+                .get(&instance)
+                .is_some_and(|old| old.at > usage.at)
+        {
+            return;
+        }
         let reported = self.from_current_wave(&instance, usage.at, machine);
         self.usage.insert(instance.clone(), usage);
         if let Some(machine) = machine {

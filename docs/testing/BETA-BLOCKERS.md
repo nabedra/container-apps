@@ -64,6 +64,8 @@ on a design check. Evidence for every record is in its evidence file under the s
 "Beta blocker run (2026-12-07)", "Retest", "Final gap round (2026-12-07)" and "Final checks
 (2026-12-07)".
 
+On 2026-12-08, COR-127 passed a follow-up live test on three voters at `3ea508d`. The table records the original beta run. [Follow-up evidence](daemon/evidence/correctness/COR-127.md#live-regression-2026-12-08)
+
 | Record | Before | After | Root cause and fix |
 | --- | --- | --- | --- |
 | COR-035 | FAIL | PASS | The listing reported stopped ordinals as `Pending`; it now reports `Stopped` |

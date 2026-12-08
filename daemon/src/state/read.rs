@@ -43,6 +43,11 @@ pub(crate) struct CellView {
     pub allocations: BTreeMap<MachineId, Vec<AllocationRecord>>,
     pub apps: BTreeSet<String>,
     pub pods: BTreeSet<(String, String)>,
+}
+
+pub(crate) struct MetricsView {
+    pub active: BTreeMap<InstanceId, BTreeSet<MachineId>>,
+    pub autoscaled: BTreeMap<String, BTreeSet<String>>,
     pub applied: LogIndex,
 }
 
@@ -92,7 +97,6 @@ impl StateReader {
             allocations,
             apps,
             pods,
-            applied: super::read_applied(c)?,
         })
     }
 
@@ -266,20 +270,45 @@ impl StateReader {
         })
     }
 
-    /// COR-127: the instances that hold an active (not stopping) allocation.
-    pub(crate) fn active_instances(&self) -> Result<std::collections::BTreeSet<InstanceId>> {
+    /// Active placements and autoscaling policies as of the same applied index.
+    pub(crate) fn metrics_view(&self, cell: Option<&str>) -> Result<MetricsView> {
         self.read(|c| {
-            let mut st = c.prepare_cached(
-                "SELECT DISTINCT instance FROM allocation WHERE state = 'active'",
-            )?;
-            let rows = st.query_map([], |r| r.get::<_, String>(0))?;
-            let mut out = std::collections::BTreeSet::new();
+            let query = if let Some(name) = cell {
+                if db::get_resource(c, Kind::Cell, "", name)?.is_none() {
+                    return Err(Error::not_found(format!("cell {name:?}")));
+                }
+                "SELECT DISTINCT a.instance, a.machine FROM allocation a
+                 JOIN machine m ON m.id = a.machine
+                 WHERE a.state = 'active' AND json_extract(m.info, '$.cell') = ?1"
+            } else {
+                "SELECT DISTINCT instance, machine FROM allocation WHERE state = 'active'"
+            };
+            let mut st = c.prepare_cached(query)?;
+            let rows = st.query_map(rusqlite::params_from_iter(cell), |r| {
+                Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?))
+            })?;
+            let mut active = BTreeMap::<InstanceId, BTreeSet<MachineId>>::new();
             for row in rows {
-                if let Ok(instance) = row?.parse::<InstanceId>() {
-                    out.insert(instance);
+                let (instance, machine) = row?;
+                if let (Ok(instance), Ok(machine)) = (instance.parse(), machine.parse()) {
+                    active.entry(instance).or_default().insert(machine);
                 }
             }
-            Ok(out)
+            let mut st = c.prepare_cached(
+                "SELECT app, name FROM resource
+                 WHERE kind = 'pod' AND json_type(spec, '$.autoscaling') = 'object'",
+            )?;
+            let rows = st.query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?;
+            let mut autoscaled = BTreeMap::<String, BTreeSet<String>>::new();
+            for row in rows {
+                let (app, pod) = row?;
+                autoscaled.entry(app).or_default().insert(pod);
+            }
+            Ok(MetricsView {
+                active,
+                autoscaled,
+                applied: super::read_applied(c)?,
+            })
         })
     }
 

@@ -12,7 +12,7 @@
 
 | Guarantees | 🟢 PASS | 🔴 FAIL | 🕓 PENDING | ⛔ BLOCKED | 🟡 PARTIAL_PASS |
 | ---: | ---: | ---: | ---: | ---: | ---: |
-| **384** | **52** | **14** | **0** | **32** | **286** |
+| **384** | **53** | **13** | **0** | **32** | **286** |
 
 Evidence reviewed for 384 of 384 guarantees.
 By type: 158 use-case, 182 invariant, 44 liveness.
@@ -49,10 +49,10 @@ By type: 158 use-case, 182 invariant, 44 liveness.
 | Machine autoscaling | 10 | 1 | 0 | 0 | 1 | 8 |
 | Cells | 3 | 0 | 0 | 0 | 1 | 2 |
 | Backup and restore | 8 | 0 | 0 | 0 | 2 | 6 |
-| Observability | 7 | 1 | 2 | 0 | 0 | 4 |
+| Observability | 7 | 2 | 1 | 0 | 0 | 4 |
 | Authentication and authorization | 12 | 2 | 1 | 0 | 0 | 9 |
 | Failure handling and rescheduling | 8 | 0 | 0 | 0 | 0 | 8 |
-| **Total** | **384** | **52** | **14** | **0** | **32** | **286** |
+| **Total** | **384** | **53** | **13** | **0** | **32** | **286** |
 
 ## 3. Rubric coverage
 
@@ -60,7 +60,7 @@ By type: 158 use-case, 182 invariant, 44 liveness.
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | [Concurrency](rubrics/concurrency.csv) | 21 | 4 | 0 | 0 | 1 | 16 |
 | [Coordination](rubrics/coordination.csv) | 19 | 0 | 0 | 0 | 0 | 19 |
-| [Correctness](rubrics/correctness.csv) | 127 | 14 | 1 | 0 | 13 | 99 |
+| [Correctness](rubrics/correctness.csv) | 127 | 15 | 0 | 0 | 13 | 99 |
 | [Edge cases](rubrics/edge_cases.csv) | 32 | 12 | 0 | 0 | 4 | 16 |
 | [Fault tolerance](rubrics/fault_tolerance.csv) | 36 | 5 | 1 | 0 | 2 | 28 |
 | [Idempotency](rubrics/idempotency.csv) | 14 | 1 | 0 | 0 | 0 | 13 |
@@ -69,7 +69,7 @@ By type: 158 use-case, 182 invariant, 44 liveness.
 | [Resource management](rubrics/resource_management.csv) | 23 | 4 | 2 | 0 | 1 | 16 |
 | [Scalability](rubrics/scalability.csv) | 17 | 0 | 4 | 0 | 0 | 13 |
 | [Security](rubrics/security.csv) | 43 | 1 | 2 | 0 | 8 | 32 |
-| **Total** | **384** | **52** | **14** | **0** | **32** | **286** |
+| **Total** | **384** | **53** | **13** | **0** | **32** | **286** |
 
 ## 4. Guarantee triage
 
@@ -258,7 +258,7 @@ Historical evidence remains linked where implementation evidence is pending. Evi
 | COR-124 | use-case | Backup and restore | Backup writes one consistent state copy | 🟡 PARTIAL_PASS | [Code and performance review](evidence/correctness/COR-124.md#code-and-performance-review) |
 | COR-125 | use-case | Observability | Cluster status reports leader and counts | 🟡 PARTIAL_PASS | [Code and performance review](evidence/correctness/COR-125.md#code-and-performance-review) |
 | COR-126 | use-case | Observability | Resource totals add up exactly | 🟡 PARTIAL_PASS | [Code and performance review](evidence/correctness/COR-126.md#code-and-performance-review) |
-| COR-127 | use-case | Observability | Metrics report usage per instance | 🔴 FAIL | [Code and performance review](evidence/correctness/COR-127.md#code-and-performance-review) |
+| COR-127 | use-case | Observability | Metrics report usage per instance | 🟢 PASS | [Attempt 1 live regression](evidence/correctness/COR-127.md#live-regression-2026-12-08) |
 
 ### Edge cases
 
@@ -519,7 +519,6 @@ Historical evidence remains linked where implementation evidence is pending. Evi
 
 ## 5. Failed guarantees
 
-- COR-127 Metrics report usage per instance. [Code and performance review](evidence/correctness/COR-127.md#code-and-performance-review)
 - FT-014 A stalled image pull never blocks its machine. [Code and performance review](evidence/fault_tolerance/FT-014.md#code-and-performance-review)
 - PERF-007 Leader failover gap seen by a client. [Code and performance review](evidence/performance/PERF-007.md#code-and-performance-review)
 - PERF-008 Admin API read and write latency. [Code and performance review](evidence/performance/PERF-008.md#code-and-performance-review)
