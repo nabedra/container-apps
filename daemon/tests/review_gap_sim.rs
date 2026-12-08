@@ -293,7 +293,7 @@ async fn trial009(seed: u64) -> Trial {
             let running = live_of(&world, "d/p/")
                 .into_iter()
                 .filter(|c| c.running())
-                .map(|c| c.id)
+                .map(|c| (c.machine, c.spec.name.clone(), c.alloc(), c.generation()))
                 .collect::<Vec<_>>();
             (result, ack, rows, index, running)
         }
@@ -307,7 +307,6 @@ async fn trial009(seed: u64) -> Trial {
             "{what}: {r:?}"
         );
     }
-    let del_idx = db::applied(&dbp).unwrap_or(-1);
     chk!(
         v,
         !at_ack.is_empty() && at_ack.iter().all(|r| r[3] == "'stopping'"),
@@ -317,6 +316,7 @@ async fn trial009(seed: u64) -> Trial {
         .first()
         .and_then(|r| r[0].parse::<i64>().ok())
         .unwrap_or(-1);
+    let del_idx = deleted_at;
     let at_delete = at_ack
         .iter()
         .filter(|r| r[4].parse::<i64>() == Ok(deleted_at))
@@ -442,15 +442,21 @@ async fn trial009(seed: u64) -> Trial {
         .calls()
         .into_iter()
         .filter(|call| matches!(&call.op, Op::Exec(cmd) if cmd.len() == 1 && cmd[0] == "drain"))
-        .map(|call| (call.container, call.alloc))
+        .map(|call| (call.machine, call.container, call.alloc, call.generation))
         .collect();
     if seed == 50 {
         chk!(
             v,
             !running_at_ack.is_empty()
-                && running_at_ack.iter().all(|id| drain_calls
+                && running_at_ack
                     .iter()
-                    .any(|(container, _)| container.as_ref() == Some(id))),
+                    .all(|(machine, name, alloc, generation)| drain_calls.iter().any(
+                        |(call_machine, container, call_alloc, call_generation)| call_machine
+                            == machine
+                            && container.as_ref() == Some(name)
+                            && call_alloc == alloc
+                            && call_generation == generation
+                    )),
             "running containers missing on_drain exec: running={running_at_ack:?}, calls={drain_calls:?}"
         );
     }
@@ -462,13 +468,14 @@ async fn trial009(seed: u64) -> Trial {
     );
     // Create again; the second held placement and a late report arrive right after.
     let t_re = Instant::now();
-    a0.apply(
-        &blueprint("d", pod_json("p", "fixture/p:3", 1, "gate-old"), None),
-        None,
-        None,
-    )
-    .await
-    .unwrap();
+    let recreate = a0
+        .apply(
+            &blueprint("d", pod_json("p", "fixture/p:3", 1, "gate-old"), None),
+            None,
+            None,
+        )
+        .await;
+    chk!(v, recreate.is_ok(), "recreate request failed: {recreate:?}");
     let re_idx = db::applied(&c.nodes[0].cfg.state_db()).unwrap_or(0);
     let (o2, e2) = deliver(&c, (leader + 1) % 3, held2).await;
     let (os2, es2) = deliver(&c, (leader + 2) % 3, late_status).await;
@@ -506,16 +513,78 @@ async fn trial009(seed: u64) -> Trial {
         !stale_update_effect && stale_update.starts_with("rejected(NotFound:"),
         "stale update not rejected: {stale_update}"
     );
-    wait_for(Duration::from_secs(60), "recreated pod ready", || {
-        let a = a0.clone();
-        async move {
-            a.ready_instances("d", "p")
-                .await
-                .map(|l| l.len() == 1)
-                .unwrap_or(false)
+    eprintln!(
+        "CON-009 CHECKPOINT seed={seed} cleanup={gone:?} at_ack={at_ack:?} held1={o1} held2={o2} status_held={os1} status_gone={os1b} status_recreated={os2} stale_scale={stale_scale} stale_update={stale_update} violations_so_far={v:?}"
+    );
+    let mut ready = false;
+    let mut last_reads = Vec::new();
+    while t_re.elapsed() < Duration::from_secs(60) {
+        last_reads.clear();
+        for i in 0..3 {
+            let result = c.admin_of(i).list_all("/v1/apps/d/pods/p/instances").await;
+            if i == 0
+                && result.as_ref().is_ok_and(|instances| {
+                    instances.len() == 1 && InstanceView::from_value(&instances[0]).is_ready()
+                })
+            {
+                ready = true;
+            }
+            last_reads.push(format!("node{i}={result:?}"));
         }
-    })
-    .await;
+        if ready {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(100)).await;
+    }
+    if !ready {
+        let mut nodes = Vec::new();
+        for i in 0..3 {
+            let state = c.nodes[i].cfg.state_db();
+            let resources = db::rows(
+                &state,
+                "SELECT kind, app, name, generation, version, spec FROM resource WHERE app='d' OR (kind='app' AND name='d')",
+            );
+            let allocations = db::rows(
+                &state,
+                "SELECT instance, generation, machine, state, status, changed_at, allocated_at FROM allocation WHERE instance LIKE 'd/p/%'",
+            );
+            let machines = db::rows(&state, "SELECT * FROM machine");
+            let events = db::rows(
+                &state,
+                "SELECT seq, type, ts, data FROM event WHERE type LIKE 'pod.%' OR type LIKE 'machine.%' OR type LIKE 'capacity.%' ORDER BY seq",
+            );
+            let pending = db::rows(
+                &c.nodes[i].cfg.local_db(),
+                "SELECT instance, generation, body FROM pending_report",
+            );
+            let status = c.admin_of(i).status().await;
+            let view = c.nodes[i]
+                .node
+                .as_ref()
+                .and_then(|n| n.cluster.as_ref())
+                .and_then(|n| n.view.current())
+                .map(|view| (view.cursor, view.record.clone(), view.allocations.clone()));
+            nodes.push(format!("node={i} up={} applied={:?} status={status:?} resources={resources:?} allocations={allocations:?} machines={machines:?} events={events:?} pending={pending:?} view={view:?}", c.nodes[i].up(), db::applied(&state)));
+        }
+        let calls: Vec<_> = world
+            .calls()
+            .into_iter()
+            .filter(|call| {
+                call.alloc.as_ref().is_some_and(|id| id.starts_with("d/p/"))
+                    && matches!(
+                        &call.op,
+                        Op::Create
+                            | Op::Start
+                            | Op::StartFailed
+                            | Op::Exec(_)
+                            | Op::Stop
+                            | Op::Remove
+                    )
+            })
+            .collect();
+        let live = live_of(&world, "d/p/");
+        v.push(format!("recreated pod not Ready within 60s; reads={last_reads:?}; nodes={nodes:?}; live={live:?}; runtime_calls={calls:?}; cleanup={gone:?}; held1={o1}; held2={o2}; late_held={os1}; late_gone={os1b}; late_recreated={os2}; stale_scale={stale_scale}; stale_update={stale_update}"));
+    }
     let ldb = c.nodes[c.leader().await].cfg.state_db();
     let cur = qn(
         &ldb,
