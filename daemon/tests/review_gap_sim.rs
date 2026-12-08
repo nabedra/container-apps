@@ -172,8 +172,17 @@ async fn trial009(seed: u64) -> Trial {
     world.set_cmd_exit(&["gate-old"], 0);
     world.set_cmd_exit(&["gate-new"], 1);
     let a0 = c.admin_of(0);
+    let pod = |image: &str, gate: &str| {
+        let mut p = pod_json("p", image, 6, gate);
+        if seed == 50 {
+            p["lifecycle"]["on_drain"] = json!(["drain"]);
+            p["lifecycle"]["drain_timeout"] = json!("1s");
+        }
+        p
+    };
+    world.set_cmd_exit(&["drain"], 0);
     a0.apply(
-        &blueprint("d", pod_json("p", "fixture/p:1", 6, "gate-old"), None),
+        &blueprint("d", pod("fixture/p:1", "gate-old"), None),
         None,
         None,
     )
@@ -191,7 +200,7 @@ async fn trial009(seed: u64) -> Trial {
     .await;
     // Roll: the new generation stays Starting, so the rollout is mid-way.
     a0.apply(
-        &blueprint("d", pod_json("p", "fixture/p:2", 6, "gate-new"), None),
+        &blueprint("d", pod("fixture/p:2", "gate-new"), None),
         None,
         None,
     )
@@ -214,6 +223,7 @@ async fn trial009(seed: u64) -> Trial {
         "SELECT digest FROM allocation WHERE instance LIKE 'd/p/%' ORDER BY generation DESC LIMIT 1",
     )
     .unwrap_or_default();
+    let observed_before_delete = db::applied(&dbp).unwrap() as u64;
     let old = q(
         &dbp,
         "SELECT instance, generation, machine, allocated_at FROM allocation WHERE instance = 'd/p/0' ORDER BY generation LIMIT 1",
@@ -248,6 +258,11 @@ async fn trial009(seed: u64) -> Trial {
         allocated_at: old_at,
         status: InstanceStatus::Failed,
     };
+    let held_worker = c.idx_of(old_machine).unwrap();
+    if seed == 45 {
+        // Keep a real allocation pending while the elected leader changes.
+        world.set_down(held_worker, true);
+    }
     // The delete races a scale and a restart.
     let (ds, dr, dd) = (rng.below(25), rng.below(25), rng.below(70));
     let (a1, a2, ad) = (
@@ -256,7 +271,7 @@ async fn trial009(seed: u64) -> Trial {
         c.admin_of(leader),
     );
     let t_del = Instant::now();
-    let (r_scale, r_restart, r_del) = tokio::join!(
+    let (r_scale, r_restart, (r_del, ack, at_ack, delete_index, running_at_ack)) = tokio::join!(
         async {
             tokio::time::sleep(Duration::from_millis(ds)).await;
             a1.scale("d", "p", 8).await
@@ -267,10 +282,23 @@ async fn trial009(seed: u64) -> Trial {
         },
         async {
             tokio::time::sleep(Duration::from_millis(dd)).await;
-            ad.delete("/v1/apps/d").await
+            let result = ad.delete("/v1/apps/d").await;
+            let ack = Instant::now();
+            let rows = db::rows(&dbp, "SELECT instance, generation, allocated_at, state, changed_at FROM allocation WHERE instance LIKE 'd/p/%' ORDER BY instance, generation").unwrap();
+            let index = db::rows(
+                &dbp,
+                "SELECT value FROM state_meta WHERE key='workload_deleted/pod/d/p'",
+            )
+            .unwrap();
+            let running = live_of(&world, "d/p/")
+                .into_iter()
+                .filter(|c| c.running())
+                .map(|c| c.id)
+                .collect::<Vec<_>>();
+            (result, ack, rows, index, running)
         }
     );
-    let del_ack = t_del.elapsed();
+    let del_ack = ack.duration_since(t_del);
     chk!(v, r_del.is_ok(), "delete failed: {r_del:?}");
     for (what, r) in [("racing scale", &r_scale), ("racing restart", &r_restart)] {
         chk!(
@@ -280,25 +308,27 @@ async fn trial009(seed: u64) -> Trial {
         );
     }
     let del_idx = db::applied(&dbp).unwrap_or(-1);
-    // Stop intents: the delete entry removes the pod row; the leader's reconcile pass commits
-    // the `Release` of every allocation row afterwards. Measure how long that takes.
-    let t_stop = Instant::now();
-    let mut stop_intent_ms = -1i64;
-    while t_stop.elapsed() < Duration::from_secs(5) {
-        if qn(
-            &dbp,
-            "SELECT count(*) FROM allocation WHERE instance LIKE 'd/p/%' AND state='active'",
-        ) == 0
-        {
-            stop_intent_ms = t_stop.elapsed().as_millis() as i64;
-            break;
-        }
-        tokio::time::sleep(Duration::from_millis(5)).await;
-    }
     chk!(
         v,
-        stop_intent_ms >= 0,
-        "an allocation of the deleted pod had no stop intent 5 s after the delete"
+        !at_ack.is_empty() && at_ack.iter().all(|r| r[3] == "'stopping'"),
+        "allocation snapshot at delete acknowledgement: {at_ack:?}"
+    );
+    let deleted_at = delete_index
+        .first()
+        .and_then(|r| r[0].parse::<i64>().ok())
+        .unwrap_or(-1);
+    let at_delete = at_ack
+        .iter()
+        .filter(|r| r[4].parse::<i64>() == Ok(deleted_at))
+        .count();
+    chk!(
+        v,
+        deleted_at > 0
+            && at_delete > 0
+            && at_ack
+                .iter()
+                .all(|r| r[4].parse::<i64>().is_ok_and(|idx| idx <= deleted_at)),
+        "stopping indices at delete {deleted_at}: {at_ack:?}"
     );
     // Late entries after the delete.
     let (o1, e1) = deliver(&c, (leader + 1) % 3, held1).await;
@@ -310,15 +340,18 @@ async fn trial009(seed: u64) -> Trial {
         .await;
     let r_late_update = c
         .admin_of(leader)
-        .post("/v1/apps/d/pods/p:scale", json!({"replicas": 6}))
+        .put("/v1/apps/d/pods/p", pod("fixture/p:2", "gate-new"))
         .await;
     chk!(
         v,
-        !e1,
+        !e1 && o1.starts_with("rejected(Conflict:"),
         "held placement 1 took effect after the delete: {o1}"
     );
-    // A report about a row that is still held (stopping) may update that row; it never
-    // creates or revives one. Once the rows are gone a late report is ignored (checked below).
+    chk!(
+        v,
+        !es1 && os1 == "ignored",
+        "late status while rows held: {os1}"
+    );
     for (what, r) in [
         ("late scale", &r_late_scale),
         ("late restart", &r_late_restart),
@@ -340,17 +373,41 @@ async fn trial009(seed: u64) -> Trial {
         ) == 0,
         "an entry for the old pod took effect after the delete"
     );
+    let mut election = String::from("not requested");
+    if seed == 45 {
+        let pending_before = db::rows(&dbp, &format!("SELECT instance, state FROM allocation WHERE instance='d/p/0' AND generation={old_gen} AND allocated_at={old_at}")).unwrap();
+        chk!(
+            v,
+            pending_before.iter().any(|r| r[1] == "'stopping'"),
+            "no pending removal before election: {pending_before:?}"
+        );
+        c.kill(leader).await;
+        let new_leader = c.leader().await;
+        let new_db = c.nodes[new_leader].cfg.state_db();
+        let pending_after = db::rows(&new_db, &format!("SELECT instance, state FROM allocation WHERE instance='d/p/0' AND generation={old_gen} AND allocated_at={old_at}")).unwrap();
+        chk!(
+            v,
+            new_leader != leader && pending_after.iter().any(|r| r[1] == "'stopping'"),
+            "leader transfer did not retain pending removal: {leader} -> {new_leader}, {pending_after:?}"
+        );
+        c.start(leader).await;
+        c.wait_serving(leader).await;
+        world.set_down(held_worker, false);
+        election = format!(
+            "{leader}->{new_leader}, pending_before={pending_before:?}, pending_after={pending_after:?}, restored={leader}"
+        );
+    }
     // Containers and rows gone within grace (1 s) + 30 s.
-    let t_gone = Instant::now();
+    let bound = Duration::from_secs(if seed == 50 { 32 } else { 31 });
     let mut gone = None;
-    while t_gone.elapsed() < Duration::from_secs(45) {
+    while ack.elapsed() < bound {
         if live_of(&world, "d/p/").is_empty()
             && qn(
                 &dbp,
                 "SELECT count(*) FROM allocation WHERE instance LIKE 'd/p/%'",
             ) == 0
         {
-            gone = Some(del_ack + t_gone.elapsed());
+            gone = Some(ack.elapsed());
             break;
         }
         tokio::time::sleep(Duration::from_millis(50)).await;
@@ -368,7 +425,7 @@ async fn trial009(seed: u64) -> Trial {
             ));
         }
         v.push(format!(
-            "DIAG after 45 s: live containers {left:?}; allocation rows per node {rows:?}; leader {:?}; applied {:?}",
+            "DIAG at deadline: live containers {left:?}; allocation rows per node {rows:?}; leader {:?}; applied {:?}",
             c.leader().await,
             (0..3).map(|i| db::applied(&c.nodes[i].cfg.state_db())).collect::<Vec<_>>()
         ));
@@ -376,19 +433,31 @@ async fn trial009(seed: u64) -> Trial {
     chk!(
         v,
         gone.is_some(),
-        "containers or rows left 45 s after the delete"
+        "containers or rows left at the acknowledgement-anchored deadline {bound:?}"
     );
     if let Some(g) = gone {
+        chk!(v, g <= bound, "gone after {g:?} (bound {bound:?})");
+    }
+    let drain_calls: Vec<_> = world
+        .calls()
+        .into_iter()
+        .filter(|call| matches!(&call.op, Op::Exec(cmd) if cmd.len() == 1 && cmd[0] == "drain"))
+        .map(|call| (call.container, call.alloc))
+        .collect();
+    if seed == 50 {
         chk!(
             v,
-            g < Duration::from_secs(31),
-            "gone after {g:?} (bound 31 s)"
+            !running_at_ack.is_empty()
+                && running_at_ack.iter().all(|id| drain_calls
+                    .iter()
+                    .any(|(container, _)| container.as_ref() == Some(id))),
+            "running containers missing on_drain exec: running={running_at_ack:?}, calls={drain_calls:?}"
         );
     }
     let (os1b, es1b) = deliver(&c, (leader + 2) % 3, late_status.clone()).await;
     chk!(
         v,
-        !es1b,
+        !es1b && os1b == "ignored",
         "late status took effect after the rows were gone: {os1b}"
     );
     // Create again; the second held placement and a late report arrive right after.
@@ -403,6 +472,40 @@ async fn trial009(seed: u64) -> Trial {
     let re_idx = db::applied(&c.nodes[0].cfg.state_db()).unwrap_or(0);
     let (o2, e2) = deliver(&c, (leader + 1) % 3, held2).await;
     let (os2, es2) = deliver(&c, (leader + 2) % 3, late_status).await;
+    let (stale_scale, stale_scale_effect) = deliver(
+        &c,
+        (leader + 1) % 3,
+        Command::ScalePod {
+            app: "d".into(),
+            pod: "p".into(),
+            replicas: 8,
+            observed_at: Some(observed_before_delete),
+        },
+    )
+    .await;
+    let (stale_update, stale_update_effect) = deliver(
+        &c,
+        (leader + 2) % 3,
+        Command::PutResource {
+            kind: Kind::Pod,
+            app: Some("d".into()),
+            name: "p".into(),
+            spec: pod("fixture/p:2", "gate-new"),
+            expected_version: None,
+            observed_at: Some(observed_before_delete),
+        },
+    )
+    .await;
+    chk!(
+        v,
+        !stale_scale_effect && stale_scale.starts_with("rejected(NotFound:"),
+        "stale scale not rejected: {stale_scale}"
+    );
+    chk!(
+        v,
+        !stale_update_effect && stale_update.starts_with("rejected(NotFound:"),
+        "stale update not rejected: {stale_update}"
+    );
     wait_for(Duration::from_secs(60), "recreated pod ready", || {
         let a = a0.clone();
         async move {
@@ -418,8 +521,16 @@ async fn trial009(seed: u64) -> Trial {
         &ldb,
         "SELECT generation FROM resource WHERE kind='pod' AND app='d' AND name='p'",
     );
-    chk!(v, !e2, "held placement 2 took effect on the new pod: {o2}");
-    chk!(v, !es2, "late old report took effect on the new pod: {os2}");
+    chk!(
+        v,
+        !e2 && o2.starts_with("rejected(Conflict:"),
+        "held placement 2 was not rejected by the state machine: {o2}"
+    );
+    chk!(
+        v,
+        !es2 && os2 == "ignored",
+        "late old report was not ignored on the new pod: {os2}"
+    );
     chk!(
         v,
         qn(
@@ -447,7 +558,8 @@ async fn trial009(seed: u64) -> Trial {
     );
     let _ = re_idx;
     let info = format!(
-        "stop_intent_after_ack_ms={stop_intent_ms} del_ack_ms={} gone_s={:.1} recreate_ready_s={:.1} scale={} restart={} held1={o1} held2={o2} late_status_held_row={os1} late_status_rows_gone={os1b} late_status_new_pod={os2} late_scale={} late_restart={}",
+        "delete_index={deleted_at} rows_stopped_at_delete={at_delete} at_ack={at_ack:?} running_at_ack={running_at_ack:?} drain_calls={drain_calls:?} election={election} stale_scale={stale_scale} stale_update={stale_update} drain={} del_ack_ms={} gone_s={:.1} recreate_ready_s={:.1} scale={} restart={} held1={o1} held2={o2} late_status_held_row={os1} late_status_rows_gone={os1b} late_status_new_pod={os2} late_scale={} late_restart={}",
+        seed == 50,
         del_ack.as_millis(),
         gone.map(|g| g.as_secs_f32()).unwrap_or(-1.0),
         t_re.elapsed().as_secs_f32(),
@@ -471,7 +583,7 @@ async fn trial009(seed: u64) -> Trial {
 #[tokio::test(flavor = "multi_thread", worker_threads = 8)]
 #[ignore = "CON-009 gap round"]
 async fn con009_delete_race() {
-    let bad = run_seeds("CON-009", env_u64("PAR", 5), 50, trial009).await;
+    let bad = run_seeds("CON-009", env_u64("PAR", 5), 51, trial009).await;
     assert!(bad.is_empty(), "{bad:#?}");
 }
 
