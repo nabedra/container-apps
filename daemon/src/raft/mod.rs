@@ -547,7 +547,13 @@ impl RaftHandle {
         &self,
         entry: &mut Entry,
     ) -> Result<Option<tokio::sync::MutexGuard<'_, ()>>> {
-        let Command::ScalePod { app, pod, replicas } = &mut entry.command else {
+        let Command::ScalePod {
+            app,
+            pod,
+            replicas,
+            observed_at,
+        } = &mut entry.command
+        else {
             return Ok(None);
         };
         let (supported, guard) = if self.guarded_scale_active() {
@@ -566,6 +572,7 @@ impl RaftHandle {
                 app: std::mem::take(app),
                 pod: std::mem::take(pod),
                 replicas: *replicas,
+                observed_at: *observed_at,
             };
         } else {
             // Legacy readers cannot apply the new command. Preserve the existing

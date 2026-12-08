@@ -57,6 +57,7 @@ fn legacy_commands() -> Vec<Command> {
             name: "cluster".into(),
             spec: serde_json::to_value(settings).unwrap(),
             expected_version: None,
+            observed_at: None,
         },
         Command::PutToken {
             id: token.clone(),

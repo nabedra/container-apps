@@ -306,6 +306,7 @@ async fn committed_cell_edges_track_the_last_unreachable_member_and_final_alloca
             })
             .unwrap(),
             expected_version: None,
+            observed_at: None,
         },
         None,
     )

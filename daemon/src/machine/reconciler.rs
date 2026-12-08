@@ -313,9 +313,10 @@ fn container_spec_with(
         }
         .into(),
     );
-    if let Some(lc) = &pod.lifecycle {
-        labels.insert(labels::LIFECYCLE.into(), serde_json::to_string(lc)?);
-    }
+    labels.insert(
+        labels::LIFECYCLE.into(),
+        serde_json::to_string(&pod.lifecycle.clone().unwrap_or_default())?,
+    );
     let bindings = super::volume_observer::bindings(view, alloc);
     if !bindings.is_empty() {
         labels.insert(
@@ -616,21 +617,18 @@ async fn hook(
     }
 }
 
-/// The lifecycle of an allocation's container. A deleted pod's row lists an empty spec (and
-/// an unlisted container has no row): its hooks and grace period then come from the label
-/// the container was created with, so a deleted pod stops within its own grace period.
+/// Stop an existing container with the lifecycle pinned when it was created. Legacy
+/// containers without the label still fall back to their view's spec.
 fn lifecycle_of(
     alloc: Option<&ViewAllocation>,
     container: Option<&ContainerStatus>,
 ) -> (Lifecycle, Duration, Duration) {
     let spec = alloc.filter(|a| !a.pod.image.is_empty() || a.job.is_some());
-    let lc = match spec {
-        Some(a) => a.pod.lifecycle.clone(),
-        None => container
-            .and_then(|c| c.labels.get(labels::LIFECYCLE))
-            .and_then(|raw| serde_json::from_str(raw).ok()),
-    }
-    .unwrap_or_default();
+    let lc = container
+        .and_then(|c| c.labels.get(labels::LIFECYCLE))
+        .and_then(|raw| serde_json::from_str(raw).ok())
+        .or_else(|| spec.and_then(|a| a.pod.lifecycle.clone()))
+        .unwrap_or_default();
     let grace = parse_duration(&lc.grace_period).unwrap_or(Duration::from_secs(60));
     let drain = parse_duration(&lc.drain_timeout).unwrap_or(Duration::from_secs(600));
     (lc, grace, drain)
@@ -952,12 +950,21 @@ async fn remove_all(
     }
     let results = futures_util::future::join_all(removals.iter().map(|r| async move {
         let (lc, grace, drain) = &r.lifecycle;
+        let mut stop_grace = *grace;
         if r.graceful && r.running {
             hook(ctx, &r.id, "on_drain", &lc.on_drain, *drain).await;
-            hook(ctx, &r.id, "on_stop", &lc.on_stop, *grace).await;
+            if lc
+                .on_stop
+                .as_ref()
+                .is_some_and(|command| !command.is_empty())
+            {
+                let started = tokio::time::Instant::now();
+                hook(ctx, &r.id, "on_stop", &lc.on_stop, *grace).await;
+                stop_grace = grace.saturating_sub(started.elapsed());
+            }
         }
         if r.running {
-            if let Err(e) = ctx.runtime.stop(&r.id, *grace).await {
+            if let Err(e) = ctx.runtime.stop(&r.id, stop_grace).await {
                 if e.code != ErrorCode::NotFound {
                     tracing::warn!(container = %r.id, "stop failed: {e}");
                 }

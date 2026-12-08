@@ -132,6 +132,7 @@ mod tests {
             app: None,
             name: "reviewer".into(),
             expected_version: None,
+            observed_at: None,
             spec: json!({"name": "reviewer", "permissions": [permissions]}),
         };
         let issue = |token: &crate::auth::NewToken, scoped_role| Command::PutToken {

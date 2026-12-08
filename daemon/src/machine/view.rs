@@ -744,12 +744,22 @@ fn build_sections(
     for rec in source.allocations {
         let app_name = rec.instance.app.clone();
         own.insert(app_name.clone());
-        let app = apps.get(&app_name).unwrap_or(&default_app);
-        // A spec that is gone (deleted app or pod) still lists the allocation, with an empty
-        // spec, so the machine keeps its container until the stop intent arrives.
-        let spec = match pods.get(&(app_name.clone(), rec.instance.pod.clone())) {
-            Some(pod) => Some((pod.clone(), None)),
-            None => job_workload(state, &rec.instance)?,
+        let pod_key = (app_name.clone(), rec.instance.pod.clone());
+        let retired = source
+            .deleted_pods
+            .get(&pod_key)
+            .is_some_and(|&deleted_at| rec.allocated_at <= deleted_at);
+        // A stop intent for a deleted pod needs only its old allocation identity. It
+        // must never borrow a replacement pod's spec, volume bindings or app environment.
+        let (app, spec) = if retired {
+            (&default_app, None)
+        } else {
+            let app = apps.get(&app_name).unwrap_or(&default_app);
+            let spec = match pods.get(&pod_key) {
+                Some(pod) => Some((pod.clone(), None)),
+                None => job_workload(state, &rec.instance)?,
+            };
+            (app, spec)
         };
         let (mut pod, job) = spec.unwrap_or_else(|| {
             (
