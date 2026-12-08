@@ -1859,22 +1859,34 @@ async fn idm013_expired() {
 
 async fn trial101(seed: u64) -> Trial {
     let mut v = Vec::new();
-    let par = env_u64("PAR", 10);
-    let mut c = boot(230 + (seed % par) as u8, 3).await;
+    let mut c = boot(230 + (seed % 20) as u8, 3).await;
     let leader = c.leader().await;
     let admin = c.admin_of(leader);
     c.world
         .exit_after("fixtures/quick", 0, Duration::from_millis(100));
+    // Install between boundaries so no earlier scheduled run can be busy.
+    wait_until(Duration::from_secs(75), "cron creation window", || async {
+        (8..=12).contains(&((now_ms() / 1000) % 60)).then_some(())
+    })
+    .await;
+    tokio::time::sleep(Duration::from_millis(seed * 13 % 200)).await;
     admin
         .apply(
             &Blueprint {
                 apps: vec![App {
                     name: "c101".into(),
-                    jobs: vec![Job {
-                        name: "quick".into(),
-                        image: "fixtures/quick:1".into(),
-                        ..Default::default()
-                    }],
+                    jobs: vec![
+                        Job {
+                            name: "quick".into(),
+                            image: "fixtures/quick:1".into(),
+                            ..Default::default()
+                        },
+                        Job {
+                            name: "slow".into(),
+                            image: "fixtures/forever:1".into(),
+                            ..Default::default()
+                        },
+                    ],
                     crons: vec![
                         Cron {
                             name: "annual".into(),
@@ -1884,8 +1896,9 @@ async fn trial101(seed: u64) -> Trial {
                         },
                         Cron {
                             name: "minute".into(),
-                            job: "quick".into(),
+                            job: "slow".into(),
                             schedule: "* * * * *".into(),
+                            concurrency: Concurrency::Forbid,
                             ..Default::default()
                         },
                     ],
@@ -1909,7 +1922,7 @@ async fn trial101(seed: u64) -> Trial {
         let id = r["id"].as_str().unwrap_or("").to_string();
         let done = wait_until(LONG, "manual run completed", || async {
             let run = admin.get(&format!("{base}/jobs/{id}")).await.ok()?;
-            (run["state"] == "succeeded").then_some(())
+            (run["state"] == "succeeded" && run["attempt"] == 1).then_some(())
         })
         .await;
         let _ = done;
@@ -1919,7 +1932,7 @@ async fn trial101(seed: u64) -> Trial {
             .unwrap_or_default();
         chk!(
             v,
-            hist.len() == 1 && hist[0]["run"] == id,
+            hist.len() == 1 && hist[0]["run"] == id && hist[0]["manual"] == true,
             "annual history {hist:?}"
         );
     }
@@ -1928,12 +1941,44 @@ async fn trial101(seed: u64) -> Trial {
         ((now_ms() / 1000) % 60 == 30).then_some(())
     })
     .await;
+    tokio::time::sleep(Duration::from_millis(seed * 11 % 200)).await;
     let minute_start = now_ms() / 60_000 * 60_000;
+    let dbp = c.nodes[leader].cfg.state_db();
+    let ledger = || {
+        db::rows(&dbp, "SELECT scheduled_at, job_run FROM cron_occurrence WHERE cron='c101/minute' ORDER BY scheduled_at").unwrap()
+    };
+    let cursor = || {
+        db::rows(
+            &dbp,
+            "SELECT paused, cursor FROM cron_state WHERE cron='c101/minute'",
+        )
+        .unwrap()
+    };
+    let before_ledger = ledger();
+    let before_cursor = cursor();
+    chk!(
+        v,
+        before_ledger.is_empty(),
+        "earlier scheduled occurrence: {before_ledger:?}"
+    );
+    let manual_at = now_ms();
     let t = Instant::now();
     let r = admin
         .post(&format!("{base}/crons/minute:run"), json!({}))
         .await;
     let run_ms = t.elapsed().as_millis();
+    let after_ledger = ledger();
+    let after_cursor = cursor();
+    chk!(
+        v,
+        (manual_at / 1000) % 60 == 30,
+        "manual started outside second 30: {manual_at}"
+    );
+    chk!(
+        v,
+        before_ledger == after_ledger && before_cursor == after_cursor,
+        "manual changed occurrence/cursor: {before_ledger:?} -> {after_ledger:?}; {before_cursor:?} -> {after_cursor:?}"
+    );
     chk!(
         v,
         r.is_ok() && run_ms < 1000,
@@ -1946,12 +1991,97 @@ async fn trial101(seed: u64) -> Trial {
         .unwrap_or("")
         .to_string();
     let next = minute_start + 60_000;
-    let wait = (next + 5_000 + 100 - now_ms()).max(0) as u64;
-    tokio::time::sleep(Duration::from_millis(wait)).await;
+    let deadline = next + 5_100;
+    let mut manual_running_at = None;
+    let mut scheduled_running_at = None;
+    while now_ms() <= deadline {
+        if manual_running_at.is_none() {
+            if let Ok(run) = admin.get(&format!("{base}/jobs/{mid}")).await {
+                if run["state"] == "running" && now_ms() <= deadline {
+                    manual_running_at = Some(now_ms());
+                }
+            }
+        }
+        if scheduled_running_at.is_none() {
+            let rows = ledger();
+            if let Some(id) = rows
+                .iter()
+                .find(|r| r[0] == next.to_string())
+                .and_then(|r| r.get(1))
+            {
+                let id = id.trim_matches('\'');
+                if id != "NULL" {
+                    if let Ok(run) = admin.get(&format!("{base}/jobs/{id}")).await {
+                        if run["state"] == "running" && now_ms() <= deadline {
+                            scheduled_running_at = Some(now_ms());
+                        }
+                    }
+                }
+            }
+        }
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    }
     let hist = admin
         .list_all(&format!("{base}/crons/minute/history"))
         .await
         .unwrap_or_default();
+    let rows = ledger();
+    let boundary_row = rows.iter().find(|r| r[0] == next.to_string());
+    let scheduled_id = boundary_row
+        .and_then(|r| r.get(1))
+        .map(|s| s.trim_matches('\''))
+        .unwrap_or("");
+    let attempts = |id: &str| {
+        let conn = db::open(&dbp).unwrap();
+        let mut stmt = conn
+            .prepare("SELECT attempt, started_at FROM job_attempt WHERE id=?1 ORDER BY attempt")
+            .unwrap();
+        let rows = stmt
+            .query_map([id], |r| {
+                Ok(vec![
+                    r.get::<_, i64>(0)?.to_string(),
+                    r.get::<_, i64>(1)?.to_string(),
+                ])
+            })
+            .unwrap();
+        rows.collect::<Result<Vec<_>, _>>().unwrap()
+    };
+    let manual_attempt = attempts(&mid);
+    let scheduled_attempt = if scheduled_id.is_empty() || scheduled_id == "NULL" {
+        vec![]
+    } else {
+        attempts(scheduled_id)
+    };
+    let timely = |rows: &Vec<Vec<String>>| {
+        rows.iter()
+            .any(|r| r[1].parse::<i64>().is_ok_and(|at| at <= deadline))
+    };
+    let manual_run = admin.get(&format!("{base}/jobs/{mid}")).await.unwrap();
+    chk!(
+        v,
+        timely(&manual_attempt),
+        "manual attempt absent by deadline: {manual_attempt:?}"
+    );
+    chk!(
+        v,
+        manual_running_at.is_some(),
+        "manual did not reach running by deadline"
+    );
+    chk!(
+        v,
+        manual_run["state"] == "running",
+        "manual was not busy at boundary: {manual_run:?}"
+    );
+    chk!(
+        v,
+        timely(&scheduled_attempt),
+        "scheduled attempt absent by deadline: row={boundary_row:?}, attempts={scheduled_attempt:?}"
+    );
+    chk!(
+        v,
+        scheduled_running_at.is_some(),
+        "scheduled run did not reach running by deadline"
+    );
     let in_minute: Vec<_> = hist
         .iter()
         .filter(|h| {
@@ -1973,7 +2103,8 @@ async fn trial101(seed: u64) -> Trial {
         "next occurrence not started: {occ:?}"
     );
     let info = format!(
-        "annual_run_ms={ms} minute_run_ms={run_ms} history_in_minute={}",
+        "annual_run_ms={ms} minute_run_ms={run_ms} manual_at={manual_at} boundary={next} deadline={deadline} cursor_before={before_cursor:?} cursor_after={after_cursor:?} ledger_before={before_ledger:?} ledger_after={after_ledger:?} boundary_row={boundary_row:?} manual_attempt={manual_attempt:?} scheduled_attempt={scheduled_attempt:?} manual_running_at={manual_running_at:?} scheduled_running_at={scheduled_running_at:?} manual_state={} history_in_minute={}",
+        manual_run["state"],
         in_minute.len()
     );
     c.shutdown_all().await;
@@ -1983,7 +2114,7 @@ async fn trial101(seed: u64) -> Trial {
 #[tokio::test(flavor = "multi_thread", worker_threads = 12)]
 #[ignore = "COR-101 gap round"]
 async fn cor101_seeds() {
-    let bad = run_seeds("COR-101", env_u64("PAR", 10), 20, trial101).await;
+    let bad = run_seeds("COR-101", env_u64("PAR", 20), 20, trial101).await;
     assert!(bad.is_empty(), "{bad:#?}");
 }
 

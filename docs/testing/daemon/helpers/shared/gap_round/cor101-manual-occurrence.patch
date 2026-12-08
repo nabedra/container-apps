@@ -1,0 +1,38 @@
+--- a/daemon/src/state/jobs.rs
++++ b/daemon/src/state/jobs.rs
+@@ -558,11 +558,33 @@ pub(crate) fn record_attempt(
+                 "INSERT INTO run (id, app, job, created_at) VALUES (?1, ?2, ?3, ?4)",
+                 params![run.0, app, job, ctx.at],
+             )?;
++            // Negative control: treat a manual run as an occurrence at the current time.
++            let manual_cron = {
++                let mut stmt = ctx.c.prepare("SELECT name FROM resource WHERE kind='cron' AND app=?1")?;
++                let names = stmt.query_map([app], |row| row.get::<_, String>(0))?;
++                let mut found = None;
++                for name in names {
++                    let cron_name = format!("{app}/{}", name?);
++                    if run.0.starts_with(&manual_run_prefix(&cron_name)) {
++                        found = Some(cron_name);
++                        break;
++                    }
++                }
++                found
++            };
++            if let Some(ref cron_name) = manual_cron {
++                ctx.c.execute("UPDATE run SET cron=?1, scheduled_at=?2 WHERE id=?3",
++                    params![cron_name, ctx.at, run.0])?;
++                ctx.c.execute("INSERT INTO cron_occurrence (cron, scheduled_at, job_run) VALUES (?1, ?2, ?3)",
++                    params![cron_name, ctx.at, run.0])?;
++                ctx.c.execute("INSERT INTO cron_state (cron, paused, cursor) VALUES (?1, 0, ?2) ON CONFLICT(cron) DO UPDATE SET cursor=excluded.cursor",
++                    params![cron_name, ctx.at])?;
++            }
+             RunRow {
+                 app: app.into(),
+                 job: job.into(),
+-                cron: None,
+-                scheduled_at: None,
++                cron: manual_cron.clone(),
++                scheduled_at: manual_cron.as_ref().map(|_| ctx.at),
+                 stop: false,
+                 done: false,
+             }
