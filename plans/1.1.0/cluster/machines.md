@@ -6,7 +6,7 @@ Submodules: [autoscaling](machines/autoscaling.md)
 
 Machines are not declared. A host joins with a token, measures its own CPU, memory and disk, and from then on the daemon tracks how much of it is allocatable, allocated and available. There is no machine template, no declared capacity and no infrastructure integration inside the daemon: it never creates or terminates hosts and holds no cloud credentials.
 
-Adding and removing machines is your code's job. The daemon tells you when it needs more room and when a machine is no longer needed, through two webhook events: `capacity.needed` and `machine.idle`. Your [handler](app/handlers.md) functions turn them into cloud calls; the daemon runs them on the controllers. A webhook to an HTTPS URL works too. See [autoscaling](machines/autoscaling.md).
+Adding and removing machines is your code's job. The daemon tells you when it needs more room and when a machine is no longer needed, through two webhook events: `capacity.needed` and `machine.idle`. A [handler](app/handlers.md), a small pod you specify that the daemon starts for each event, turns them into cloud calls. A webhook to an HTTPS URL works too.
 
 ## Detected resources
 
@@ -22,7 +22,7 @@ Each worker measures itself when it joins and every time its daemon starts. Nobo
 From that the daemon derives, per machine:
 
 - **capacity**: the measured totals.
-- **allocatable**: capacity minus a system reservation for the OS and the daemon. Defaults: 0.25 cores; 512Mi plus 5% of memory; 10% of disk. Overridable per host at join time (`nca join --reserve-cpu 0.5 --reserve-memory 1Gi --reserve-disk 20Gi`). On controllers, the `cpu` and `memory` of every [handler](app/handlers.md#how-it-works) pod spec are reserved as well, whether or not one runs there, so handlers always have room.
+- **allocatable**: capacity minus a system reservation for the OS and the daemon. Defaults: 0.25 cores; 512Mi plus 5% of memory; 10% of disk. Overridable per host at join time (`nca join --reserve-cpu 0.5 --reserve-memory 1Gi --reserve-disk 20Gi`). On controllers, the largest [handler](app/handlers.md#how-runs-are-scheduled) `cpu` and `memory` of each app are reserved as well, whether or not a run is going, so handlers always have room.
 - **allocated**: the sum of what is reserved on it: `PodSpec.cpu`/`memory` of every pod placed there, and the declared `size` of every local volume stored there (ephemeral, and persistent without a volume handler). Handler-provided disks and NFS exports don't use the machine's disk. Local volumes without a `size` reserve nothing (their measured bytes are still reported and metered).
 - **available**: allocatable minus allocated. This is what the scheduler checks.
 

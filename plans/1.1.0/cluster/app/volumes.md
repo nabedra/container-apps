@@ -79,9 +79,9 @@ infra = PodSpec(image="ghcr.io/acme/infra:1.0", cpu=0.1, memory="128Mi")
 cluster.deploy(App(
     "infra",
     handlers=[
-        Handler("capacity.needed", add_capacity, pod_spec=infra),
-        Handler("machine.idle", remove_machine, pod_spec=infra),
-        Handler("volume.*", handle_volume, pod_spec=infra),
+        Handler("capacity.needed", pod_spec=infra),
+        Handler("machine.idle", pod_spec=infra),
+        Handler("volume.*", pod_spec=infra),
     ],
 ))
 ```
@@ -122,12 +122,13 @@ The daemon finds the attached disk by `external_id`: it looks for the block devi
 ### Example: EBS and EFS handler
 
 ```python
+# volumes.py, imported by infra.py (see machine autoscaling)
 import boto3
 
 ec2 = boto3.client("ec2")                        # credentials from the controller's instance profile
 EFS = "fs-0123.efs.eu-west-1.amazonaws.com"
 
-def handle_volume(event, cluster):               # declared as Handler("volume.*", handle_volume, pod_spec=infra)
+def handle_volume(event, cluster):               # called for every "volume.*" event
     d = event.data
     v = d["volume_id"]
     match event.type:

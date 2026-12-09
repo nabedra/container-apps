@@ -17,7 +17,7 @@ App(
     routes: Sequence[Route] | None = None,   # optional
     volumes: Mapping[str, Volume] | None = None, # optional; container path -> volume
     labels: Mapping[str, str] | None = None, # optional; filtering and cost grouping
-    handlers: Sequence[Handler] | None = None, # optional; functions called on cluster events
+    handlers: Sequence[Handler] | None = None, # optional; pods started on cluster events
 )
 
 app.id: str
@@ -26,7 +26,7 @@ app.id: str
 - `scale=3` keeps exactly 3 identical pods running; `scale=0` is valid (declared, nothing running). With `scale=Autoscale(...)` the daemon owns the pod count within the bounds. See [scaling](app/scaling.md).
 - Apps are full declarations, not patches. Omitted fields take their defaults. Runtime `stop`, `restart` and autoscaling overrides are separate from declarative data.
 - `labels` group usage and costs ([usage](usage.md)). Changing them never restarts pods.
-- `handlers` call your functions on cluster events (`capacity.needed`, `volume.create`, ...). Each `Handler` has its own small `pod_spec`; the daemon runs those pods on the controllers beside the app's pods and gives them the access they need. An app with only handlers has no `pod_spec` and takes no `scale`, `routes` or `volumes`. See [handlers](app/handlers.md).
+- `handlers` start a small pod you specify for each matching cluster event (`capacity.needed`, `volume.create`, ...), like a cron triggered by an event. The daemon runs those pods on the controllers and gives them the access they need. An app with only handlers has no `pod_spec` and takes no `scale`, `routes` or `volumes`. See [handlers](app/handlers.md).
 - Independently scalable API, worker, database and cache are separate apps. Multi-container sidecars sharing a replica are deferred; do not reintroduce a public `Pod`.
 
 ## Rollouts
@@ -137,7 +137,7 @@ class AppStatus:                            # application reconciliation state
 class Pod:                                  # actual runtime replica, not desired state
     id: str
     app_id: str
-    kind: Literal["app", "handler"]      # handler pods run an app's handlers
+    kind: Literal["app", "handler"]      # "handler": a run of one of the app's handlers
     machine_id: str | None
     generation: int
     image: str                             # digest-pinned reference

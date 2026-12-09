@@ -2,11 +2,11 @@
 
 Part of [cluster](../cluster.md).
 
-Events are committed cluster changes (app deployed, machine joined, ...). They reach you three ways, all carrying the same events with the same IDs: [handlers](app/handlers.md) call your functions inside the cluster, webhooks push them to an HTTPS URL, and `cluster.watch()` pulls them as a stream with cursors.
+Events are committed cluster changes (app deployed, machine joined, ...). They reach you three ways, all carrying the same events with the same IDs: [handlers](app/handlers.md) start a pod you specify inside the cluster, webhooks push them to an HTTPS URL, and `cluster.watch()` pulls them as a stream with cursors.
 
 ## `Webhook` (planned where unsupported)
 
-Posts committed events to an HTTPS URL outside the cluster (Slack, an existing service, a Lambda). To run your own code inside the cluster instead, declare [handlers](app/handlers.md) on an app. Both receive the same events with the same IDs and retry rules; machine autoscaling and volume provisioning work with either.
+Posts committed events to an HTTPS URL outside the cluster (Slack, an existing service, a Lambda). To run your own pod inside the cluster instead, declare [handlers](app/handlers.md) on an app. Both receive the same events with the same IDs and retry rules; machine autoscaling and volume provisioning work with either.
 
 ```python
 Webhook(
@@ -80,11 +80,15 @@ class Event:                                # committed cluster event
     machine_id: str | None
     data: JSON
 
-class Delivery:                             # webhook delivery state
+@classmethod
+Event.from_env() -> Event                  # inside a handler pod: parses NCA_EVENT
+
+class Delivery:                             # webhook delivery or handler run
     id: str
     event_id: int
     attempts: int
     state: Literal["pending", "delivered", "failed"]
     last_attempt_at: datetime | None
+    pod_id: str | None                     # handler runs: the pod of the last attempt
     message: str | None
 ```

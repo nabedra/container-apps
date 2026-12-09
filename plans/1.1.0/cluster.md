@@ -10,7 +10,7 @@ Status: proposed breaking API. These documents specify the target interface, not
 | [app/pod_spec](cluster/app/pod_spec.md) | `PodSpec`, images |
 | [app/scaling](cluster/app/scaling.md) | `scale`, `Autoscale`, `Metric` |
 | [app/routes](cluster/app/routes.md) | `Route` |
-| [app/handlers](cluster/app/handlers.md) | `Handler`: functions called on cluster events, in small pods you specify |
+| [app/handlers](cluster/app/handlers.md) | `Handler`: a small pod you specify, started for each matching event |
 | [app/volumes](cluster/app/volumes.md) | `Volume`, volume events (EBS/EFS handler example), `cluster.volumes` |
 | [machines](cluster/machines.md) | measured resources, failure domains, `cluster.machines` |
 | [machines/autoscaling](cluster/machines/autoscaling.md) | `capacity.needed` / `machine.idle` events, handler example (EC2) |
@@ -33,9 +33,9 @@ Status: proposed breaking API. These documents specify the target interface, not
 - `deploy()` creates or updates desired state; identical effective state is a no-op. No separate `create()` or `update()` for declarative resources.
 - `deploy()` is an upsert: it creates or updates exactly the resources passed and never deletes anything else. Deletion is always an explicit `remove()` call.
 - Images are plain OCI reference strings; the daemon pins digests. `Snapshot` is reserved for persistent storage snapshots (deferred).
-- Apps scale with one `scale` parameter that is either a fixed `int` or an `Autoscale(min, max)`. Machines are not declared: each host measures its own CPU, memory and disk on join, and the daemon tracks allocatable, allocated and available capacity. When pods don't fit, the daemon emits `capacity.needed`; when a machine could go, `machine.idle`. Your own functions add and remove machines, declared as `App(handlers=[Handler("capacity.needed", add_capacity, pod_spec=...), ...])` and run by the daemon in small pods you specify. The daemon holds no cloud credentials and never creates or terminates hosts.
+- Apps scale with one `scale` parameter that is either a fixed `int` or an `Autoscale(min, max)`. Machines are not declared: each host measures its own CPU, memory and disk on join, and the daemon tracks allocatable, allocated and available capacity. When pods don't fit, the daemon emits `capacity.needed`; when a machine could go, `machine.idle`. Your own code adds and removes machines: a handler pod you specify, declared as `App(handlers=[Handler("capacity.needed", pod_spec=...), ...])` and started by the daemon for each event. The daemon holds no cloud credentials and never creates or terminates hosts.
 - All remote operations use the admin API. Returned specs are detached values, not remote handles. Runtime data is read-only.
-- Events reach you three ways: [handlers](cluster/app/handlers.md) on an app (your functions, run in the cluster), webhooks (push to an HTTPS URL) and `cluster.watch()` (pull). All deliver the same committed events with the same IDs. See [webhooks](cluster/webhooks.md).
+- Events reach you three ways: [handlers](cluster/app/handlers.md) on an app (a pod you specify, started for each event), webhooks (push to an HTTPS URL) and `cluster.watch()` (pull). All deliver the same committed events with the same IDs. See [webhooks](cluster/webhooks.md).
 
 ### Signature conventions
 
@@ -134,6 +134,9 @@ cluster.watch(
 ) -> Watch                                 # committed cluster event stream
 
 cluster.close() -> None                    # idempotent; closes connections and streams
+
+@classmethod
+Cluster.from_env() -> Cluster              # inside a handler pod: uses NCA_ENDPOINT and NCA_API_KEY
 cluster.__enter__() -> Cluster
 cluster.__exit__(
     exc_type: type[BaseException] | None,
