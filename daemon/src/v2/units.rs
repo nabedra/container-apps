@@ -3,6 +3,9 @@
 //! inside the daemon.
 
 use crate::error::{Error, Result};
+use serde::Deserializer;
+use serde::de;
+use std::fmt;
 
 const BINARY: [(&str, u64); 5] = [
     ("Pi", 1 << 50),
@@ -116,4 +119,90 @@ pub fn cpu_to_milli(cores: f64) -> Result<u64> {
 /// Millicores -> cores on the wire.
 pub fn milli_to_cpu(milli: u64) -> f64 {
     milli as f64 / 1000.0
+}
+
+// ───────────────────────────── serde helpers for spec fields ─────────────────────────────
+//
+// Spec sizes and durations are integers on the wire (v2.md §1). A hand-written `-f` file may
+// also use the SDK's strings (`"512Mi"`, `"5m"`, plan "Signature conventions"); both decode to
+// the same integer, so normalization (v2.md §8) sees one form. Booleans and fractions are
+// refused.
+
+#[derive(Clone, Copy)]
+struct SizeVisitor;
+
+impl<'de> de::Visitor<'de> for SizeVisitor {
+    type Value = u64;
+    fn expecting(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str("a size: integer bytes or a string such as \"512Mi\"")
+    }
+    fn visit_u64<E: de::Error>(self, v: u64) -> std::result::Result<u64, E> {
+        Ok(v)
+    }
+    fn visit_i64<E: de::Error>(self, v: i64) -> std::result::Result<u64, E> {
+        u64::try_from(v).map_err(|_| E::custom("a size cannot be negative"))
+    }
+    fn visit_str<E: de::Error>(self, v: &str) -> std::result::Result<u64, E> {
+        parse_size(v).map_err(|e| E::custom(e.message))
+    }
+}
+
+#[derive(Clone, Copy)]
+struct DurationVisitor;
+
+impl<'de> de::Visitor<'de> for DurationVisitor {
+    type Value = u64;
+    fn expecting(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str("a duration: integer milliseconds or a string such as \"30s\" or \"5m\"")
+    }
+    fn visit_u64<E: de::Error>(self, v: u64) -> std::result::Result<u64, E> {
+        Ok(v)
+    }
+    fn visit_i64<E: de::Error>(self, v: i64) -> std::result::Result<u64, E> {
+        u64::try_from(v).map_err(|_| E::custom("a duration cannot be negative"))
+    }
+    fn visit_str<E: de::Error>(self, v: &str) -> std::result::Result<u64, E> {
+        parse_duration_ms(v).map_err(|e| E::custom(e.message))
+    }
+}
+
+struct OptionOf<V>(V);
+
+impl<'de, V: de::Visitor<'de, Value = u64> + Copy> de::Visitor<'de> for OptionOf<V> {
+    type Value = Option<u64>;
+    fn expecting(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        self.0.expecting(f)?;
+        f.write_str(", or null")
+    }
+    fn visit_none<E: de::Error>(self) -> std::result::Result<Option<u64>, E> {
+        Ok(None)
+    }
+    fn visit_unit<E: de::Error>(self) -> std::result::Result<Option<u64>, E> {
+        Ok(None)
+    }
+    fn visit_some<D: Deserializer<'de>>(self, d: D) -> std::result::Result<Option<u64>, D::Error> {
+        d.deserialize_any(self.0).map(Some)
+    }
+}
+
+/// `#[serde(deserialize_with)]` for a size in bytes: an integer or a size string.
+pub fn de_size<'de, D: Deserializer<'de>>(d: D) -> std::result::Result<u64, D::Error> {
+    d.deserialize_any(SizeVisitor)
+}
+
+/// As [`de_size`], nullable.
+pub fn de_opt_size<'de, D: Deserializer<'de>>(d: D) -> std::result::Result<Option<u64>, D::Error> {
+    d.deserialize_option(OptionOf(SizeVisitor))
+}
+
+/// `#[serde(deserialize_with)]` for a duration in ms: an integer or a duration string.
+pub fn de_duration<'de, D: Deserializer<'de>>(d: D) -> std::result::Result<u64, D::Error> {
+    d.deserialize_any(DurationVisitor)
+}
+
+/// As [`de_duration`], nullable.
+pub fn de_opt_duration<'de, D: Deserializer<'de>>(
+    d: D,
+) -> std::result::Result<Option<u64>, D::Error> {
+    d.deserialize_option(OptionOf(DurationVisitor))
 }

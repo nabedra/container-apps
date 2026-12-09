@@ -230,12 +230,15 @@ pub struct PodSpec {
     /// Cores, a positive multiple of 0.001.
     #[serde(default = "default_cpu")]
     pub cpu: f64,
-    /// Bytes.
-    #[serde(default = "default_memory")]
+    /// Bytes (a size string such as `"512Mi"` is accepted too).
+    #[serde(
+        default = "default_memory",
+        deserialize_with = "crate::v2::units::de_size"
+    )]
     pub memory: u64,
     #[serde(default)]
     pub max_cpu: Option<f64>,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "crate::v2::units::de_opt_size")]
     pub max_memory: Option<u64>,
     #[serde(default)]
     pub env: BTreeMap<String, EnvValue>,
@@ -338,9 +341,16 @@ pub struct Autoscale {
     pub max: u32,
     #[serde(default = "default_rules")]
     pub rules: Vec<Metric>,
-    #[serde(default = "default_up_cooldown")]
+    /// Milliseconds (a duration string such as `"30s"` is accepted too).
+    #[serde(
+        default = "default_up_cooldown",
+        deserialize_with = "crate::v2::units::de_duration"
+    )]
     pub scale_up_cooldown: u64,
-    #[serde(default = "default_down_cooldown")]
+    #[serde(
+        default = "default_down_cooldown",
+        deserialize_with = "crate::v2::units::de_duration"
+    )]
     pub scale_down_cooldown: u64,
 }
 
@@ -359,7 +369,11 @@ pub struct Metric {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub source: Option<MetricSource>,
     /// Milliseconds.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "crate::v2::units::de_opt_duration"
+    )]
     pub max_age: Option<u64>,
 }
 
@@ -444,7 +458,7 @@ pub struct VolumeDecl {
     #[serde(rename = "type", default)]
     pub kind: VolumeType,
     /// Bytes.
-    #[serde(default)]
+    #[serde(default, deserialize_with = "crate::v2::units::de_opt_size")]
     pub size: Option<u64>,
     #[serde(default = "default_true")]
     pub retain: bool,
@@ -467,7 +481,10 @@ pub struct HandlerDecl {
     pub event: String,
     pub pod_spec: PodSpec,
     /// Milliseconds.
-    #[serde(default = "default_handler_timeout")]
+    #[serde(
+        default = "default_handler_timeout",
+        deserialize_with = "crate::v2::units::de_duration"
+    )]
     pub timeout: u64,
 }
 
@@ -527,7 +544,7 @@ pub struct Cron {
     #[serde(default)]
     pub retries: u32,
     /// Milliseconds.
-    #[serde(default)]
+    #[serde(default, deserialize_with = "crate::v2::units::de_opt_duration")]
     pub timeout: Option<u64>,
     #[serde(default)]
     pub labels: Labels,
@@ -544,21 +561,33 @@ pub struct Webhook {
     pub secret: SecretRef,
 }
 
-/// §7.5 `PriceSheet`. Prices are decimal strings (`v2::decimal`).
+fn default_currency() -> String {
+    "USD".into()
+}
+fn default_price() -> String {
+    "0".into()
+}
+
+/// §7.5 `PriceSheet`. Prices are decimal strings (`v2::decimal`). `currency`, `basis` and
+/// each price are optional with the plan's defaults (`usage.md`: `"USD"`, `reserved+burst`,
+/// `"0"`).
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct PriceSheet {
+    #[serde(default = "default_currency")]
     pub currency: String,
+    #[serde(default)]
     pub basis: PriceBasis,
     pub rules: Vec<PriceRule>,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum PriceBasis {
     #[serde(rename = "reserved")]
     Reserved,
     #[serde(rename = "used")]
     Used,
+    #[default]
     #[serde(rename = "reserved+burst")]
     ReservedBurst,
 }
@@ -569,8 +598,11 @@ pub struct PriceRule {
     /// `{}` or `null` matches every machine.
     #[serde(rename = "match", default)]
     pub match_labels: Option<Labels>,
+    #[serde(default = "default_price")]
     pub cpu_core_hour: String,
+    #[serde(default = "default_price")]
     pub memory_gib_hour: String,
+    #[serde(default = "default_price")]
     pub disk_gib_month: String,
 }
 
@@ -1188,11 +1220,14 @@ pub struct Change {
     pub diff: BTreeMap<String, DiffEntry>,
 }
 
+/// `create`, `update`, `remove` (plan `deployments.md` "`Change`").
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum ChangeAction {
     Create,
     Update,
+    /// On the wire `"remove"` (the plan's name); the variant keeps its name for callers.
+    #[serde(rename = "remove")]
     Delete,
 }
 
