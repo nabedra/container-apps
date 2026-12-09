@@ -174,7 +174,7 @@ pub async fn history(Path(id): Path<String>, r: Req) -> ApiResult {
     http::ok(&json!({"items": items, "next_page_token": next}))
 }
 
-/// `POST /v2/apps/{app_id}/metrics`.
-pub async fn metrics_push(_r: Req) -> ApiResult {
-    unavailable("pushed app metrics (POST /v2/apps/{app_id}/metrics)")
+/// `POST /v2/apps/{app_id}/metrics` (P9: `scaling::api`).
+pub async fn metrics_push(r: Req) -> ApiResult {
+    crate::scaling::api::push(r).await
 }

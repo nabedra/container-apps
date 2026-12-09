@@ -10,7 +10,7 @@ use nabedra_container_apps::{
     NodeConfig,
     api::peer::fixture_legacy_scale_peer,
     scaling::{AutoscaleMemory, Metrics, autoscale},
-    types::{Autoscaling, Blueprint, Command, Metric, Millis},
+    types::{Autoscaling, Blueprint, Command, Metric, Millis, ScaleAggregation, ScaleSource},
 };
 use serde_json::json;
 use std::time::Duration;
@@ -31,6 +31,9 @@ fn policy(max: u32) -> Autoscaling {
         metrics: vec![Metric::Custom {
             name: "q".into(),
             target: 10.0,
+            aggregation: ScaleAggregation::Mean,
+            source: ScaleSource::External,
+            max_age: None,
         }],
         cooldown: "60s".into(),
         ..Default::default()

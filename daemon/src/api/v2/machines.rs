@@ -368,9 +368,9 @@ pub async fn cluster_resources(r: Req) -> ApiResult {
     })
 }
 
-/// `GET /v2/cluster/metrics`.
-pub async fn cluster_metrics(_r: Req) -> ApiResult {
-    unavailable("cluster metrics (GET /v2/cluster/metrics)")
+/// `GET /v2/cluster/metrics` (P9: `scaling::api`).
+pub async fn cluster_metrics(r: Req) -> ApiResult {
+    crate::scaling::api::cluster_metrics(r).await
 }
 
 /// `GET /v2/machines`: filters `label=<key>=<value>` (all must match) and `status`.
@@ -644,9 +644,9 @@ pub async fn resources(r: Req) -> ApiResult {
     http::ok(&resources_dto(&res))
 }
 
-/// `GET /v2/machines/{id}/metrics`.
-pub async fn metrics(_r: Req) -> ApiResult {
-    unavailable("machine metrics (GET /v2/machines/{id}/metrics)")
+/// `GET /v2/machines/{id}/metrics` (P9: `scaling::api`).
+pub async fn metrics(r: Req) -> ApiResult {
+    crate::scaling::api::machine_metrics(r).await
 }
 
 fn pod_dto(a: &AllocationRecord) -> wire::Pod {

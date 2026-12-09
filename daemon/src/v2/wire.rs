@@ -851,8 +851,10 @@ pub struct ClusterStatus {
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Metrics {
     pub timestamp: Millis,
-    pub cpu_usage: f64,
-    pub memory_usage: i64,
+    /// Cores; `null` without a recent observation (plan `Metrics.cpu_usage: float | None`).
+    pub cpu_usage: Option<f64>,
+    /// Bytes; `null` without a recent observation.
+    pub memory_usage: Option<i64>,
     pub custom: BTreeMap<String, f64>,
 }
 

@@ -996,20 +996,36 @@ fn probes(spec: &wire::PodSpec) -> (HealthCheck, HealthCheck, HealthCheck) {
     )
 }
 
-/// `Autoscale` -> the internal pod autoscaling policy, as far as its fields go (min, max,
-/// cpu/memory/custom targets, one cooldown = the scale-down cooldown). The autoscaling
-/// package (P9) extends this function (separate up/down cooldowns, `total`/`mean`, `source`,
-/// `max_age`, external rules). extend here: P9
+/// `Autoscale` -> the internal pod autoscaling policy (P9, `scaling`): `min`/`max`, the
+/// rules (CPU and memory targets turned from percent into a fraction of the reservation;
+/// custom rules with their aggregation, source and `max_age`, defaults filled as v2.md §7.1),
+/// the scale-down cooldown (`cooldown`) and the scale-up cooldown, both in ms.
 pub(crate) fn materialize_autoscale(a: &wire::Autoscale) -> Autoscaling {
     let metrics = a
         .rules
         .iter()
         .map(|m| match m.kind {
-            wire::MetricType::Cpu => Metric::Cpu { target: m.target },
-            wire::MetricType::Memory => Metric::Memory { target: m.target },
+            wire::MetricType::Cpu => Metric::Cpu {
+                target: m.target / 100.0,
+            },
+            wire::MetricType::Memory => Metric::Memory {
+                target: m.target / 100.0,
+            },
             wire::MetricType::Custom => Metric::Custom {
                 name: m.name.clone().unwrap_or_default(),
                 target: m.target,
+                aggregation: match m.aggregation {
+                    Some(wire::Aggregation::Mean) => ScaleAggregation::Mean,
+                    Some(wire::Aggregation::Total) | None => ScaleAggregation::Total,
+                },
+                source: match m.source {
+                    Some(wire::MetricSource::External) => ScaleSource::External,
+                    Some(wire::MetricSource::App) | None => ScaleSource::App,
+                },
+                max_age: Some(
+                    m.max_age
+                        .map_or(60_000, |ms| Millis::try_from(ms).unwrap_or(Millis::MAX)),
+                ),
             },
         })
         .collect();
@@ -1018,6 +1034,7 @@ pub(crate) fn materialize_autoscale(a: &wire::Autoscale) -> Autoscaling {
         max_replicas: a.max,
         metrics,
         cooldown: format!("{}ms", a.scale_down_cooldown),
+        scale_up_cooldown: Some(format!("{}ms", a.scale_up_cooldown)),
         idle_timeout: None,
         paused: false,
     }

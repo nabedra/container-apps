@@ -24,7 +24,7 @@ pub async fn deliveries(_r: Req) -> ApiResult {
     unavailable("handler deliveries (GET /v2/apps/{app_id}/deliveries)")
 }
 
-/// `GET /v2/apps/{app_id}/metrics`.
-pub async fn app_metrics(_r: Req) -> ApiResult {
-    unavailable("app metrics (GET /v2/apps/{app_id}/metrics)")
+/// `GET /v2/apps/{app_id}/metrics` (P9: `scaling::api`).
+pub async fn app_metrics(r: Req) -> ApiResult {
+    crate::scaling::api::app_metrics(r).await
 }
