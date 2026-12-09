@@ -3,8 +3,9 @@
 //! Architecture ("api forwards to the Raft leader").
 //!
 //! One `axum` router per listener:
-//! - [`admin_router`]: `/v1/...` on TLS 7400 (bearer token) and on `/run/nca/nca.sock`
-//!   (local root, `Principal::Local`).
+//! - [`admin_router`]: `/v2/...` (1.1.0, [`v2`]) on TLS 7400 (bearer) and on
+//!   `/run/nca/nca.sock` (local root, `Principal::Local`); `/v1/...` is the 1.0.0 API with
+//!   the `legacy-v1` feature and `410 incompatible_api` without it.
 //! - [`peer_router`]: `/peer/v1/...` on TLS 7400 with a cluster client certificate:
 //!   `view` (D's `machine::view::build_delta`), `status` (D's `machine::status::ingest`),
 //!   `raft` and `propose` (A's `RaftHandle::handle_rpc` / `handle_forward`), and the
@@ -17,14 +18,21 @@
 //! member, which holds no state, relays the whole request to a voter over the peer API
 //! (`/peer/v1/admin/...`, authenticated by its machine certificate, bearer passed through).
 
+// The 1.0.0 admin API and the admission and custom-role routing only it uses: compiled for
+// the engine regression tests only (feature `legacy-v1`).
+#[cfg(feature = "legacy-v1")]
 pub mod admin;
+#[cfg(feature = "legacy-v1")]
 pub(crate) mod admission;
 pub mod client;
 pub mod http;
 mod pagination;
 pub mod peer;
 mod registries;
+pub(crate) mod relay;
+#[cfg(feature = "legacy-v1")]
 mod role_route;
+pub mod v2;
 
 use crate::Result;
 use crate::types::*;
@@ -62,10 +70,23 @@ pub struct ForwardRequest {
     pub idempotency: Option<IdempotencyKey>,
 }
 
-/// `/v1/...`
+/// The admin routes: `/v2/...`, plus `/v1/...` (the 1.0.0 API with `legacy-v1`, else a
+/// `410 incompatible_api` for every `/v1` path). Also nested under `/peer/v1/admin` for
+/// relays.
+pub fn admin_routes(ctx: ApiContext) -> axum::Router {
+    let routes = v2::router(ctx.clone());
+    #[cfg(feature = "legacy-v1")]
+    let routes = routes.merge(admin::routes(ctx));
+    #[cfg(not(feature = "legacy-v1"))]
+    let routes = routes.merge(v2::v1_removed());
+    routes
+}
+
+/// `/v2/...` and `/v1/...` on the Unix socket.
 pub fn admin_router(ctx: ApiContext) -> axum::Router {
-    admin::routes(ctx)
+    admin_routes(ctx.clone())
         .fallback(http::fallback)
+        .layer(axum::middleware::from_fn_with_state(ctx, v2::handshake))
         .layer(axum::middleware::from_fn(http::request_id))
 }
 
@@ -94,10 +115,20 @@ pub async fn serve(
             http::TlsListener::bind(ctx.cfg.listen, tls.server, shutdown.clone()).await?;
         let mut app = peer::routes(ctx.clone());
         if cluster.identity.control_plane() {
-            app = app.merge(admin::routes(ctx.clone()));
+            app = app.merge(admin_routes(ctx.clone()));
+        } else {
+            // Workers serve no admin API; `/v1` still answers 410 in a release build.
+            #[cfg(not(feature = "legacy-v1"))]
+            {
+                app = app.merge(v2::v1_removed());
+            }
         }
         let app = app
             .fallback(http::fallback)
+            .layer(axum::middleware::from_fn_with_state(
+                ctx.clone(),
+                v2::handshake,
+            ))
             .layer(axum::middleware::from_fn(http::request_id));
         handles.push(spawn_server(listener, app, shutdown.clone()));
     }

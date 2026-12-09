@@ -479,6 +479,7 @@ pub async fn init(node: &crate::Node, opts: InitOptions) -> Result<InitResult> {
                 expires_at: Some(at + 10 * 60_000),
                 uses_left: Some(1),
                 scoped_role: None,
+                v2: None,
             },
         )
         .await?;
@@ -527,6 +528,7 @@ pub async fn init(node: &crate::Node, opts: InitOptions) -> Result<InitResult> {
                 expires_at: None,
                 uses_left: None,
                 scoped_role: None,
+                v2: None,
             },
         )
         .await?;
@@ -702,7 +704,7 @@ pub async fn join(node: &crate::Node, opts: JoinOptions) -> Result<MachineId> {
                 tls: Some(tls.clone()),
                 bind: crate::api::client::listen_bind(node.cfg.listen),
             };
-            let call = client.request::<JoinResponse>("POST", "/v1/join", Some(&body), &[]);
+            let call = client.request::<JoinResponse>("POST", "/v2/join", Some(&body), &[]);
             match tokio::time::timeout(Duration::from_secs(30), call).await {
                 Ok(Ok(r)) => {
                     resp = Some(r);
@@ -716,6 +718,7 @@ pub async fn join(node: &crate::Node, opts: JoinOptions) -> Result<MachineId> {
                             | ErrorCode::Invalid
                             | ErrorCode::Conflict
                             | ErrorCode::Gone
+                            | ErrorCode::IncompatibleApi
                     ) =>
                 {
                     return Err(e);

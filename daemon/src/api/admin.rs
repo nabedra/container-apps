@@ -28,8 +28,6 @@ use axum::response::IntoResponse;
 use axum::routing::{get, post};
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, HashMap};
-#[cfg(feature = "integration-faults")]
-use std::sync::atomic::{AtomicUsize, Ordering};
 
 // ───────────────────────────── routes ─────────────────────────────
 
@@ -190,37 +188,13 @@ fn child_kind(seg: &str) -> crate::Result<Kind> {
 
 const KEEPALIVE: std::time::Duration = std::time::Duration::from_secs(15);
 
-#[cfg(feature = "integration-faults")]
-static RELAY_DELAY_TARGET: std::sync::Mutex<Option<std::net::SocketAddr>> =
-    std::sync::Mutex::new(None);
-#[cfg(feature = "integration-faults")]
-static DELAYED_RELAYS: AtomicUsize = AtomicUsize::new(0);
+use super::relay::relay_to_voter;
 
-/// Arm the SCA-007 negative control on the current sticky destination for one member.
+// The relay moved to `relay.rs` (1.1.0); the fixtures stay importable from here.
 #[cfg(feature = "integration-faults")]
-pub fn fixture_delay_voter_relay(
-    raft: &crate::raft::RaftHandle,
-    voters: &[std::net::SocketAddr],
-) -> std::net::SocketAddr {
-    let target = fixture_voter_relay_target(raft, voters);
-    *RELAY_DELAY_TARGET.lock().unwrap() = Some(target);
-    DELAYED_RELAYS.store(0, Ordering::Relaxed);
-    target
-}
-
-#[cfg(feature = "integration-faults")]
-pub fn fixture_voter_relay_target(
-    raft: &crate::raft::RaftHandle,
-    voters: &[std::net::SocketAddr],
-) -> std::net::SocketAddr {
-    raft.admin_relays(voters.to_vec()).unwrap()[0]
-}
-
-#[cfg(feature = "integration-faults")]
-pub fn fixture_end_voter_relay_delay() -> usize {
-    *RELAY_DELAY_TARGET.lock().unwrap() = None;
-    DELAYED_RELAYS.load(Ordering::Relaxed)
-}
+pub use super::relay::{
+    fixture_delay_voter_relay, fixture_end_voter_relay_delay, fixture_voter_relay_target,
+};
 
 async fn admin_auth(
     State(ctx): State<ApiContext>,
@@ -383,198 +357,6 @@ fn daemon_webhook_named(ctx: &ApiContext, path: &str) -> bool {
             .ok()
             .flatten()
             .is_some()
-}
-
-/// Voters a member may relay to: `local.db` identity key `voters`, JSON list of addresses.
-fn voter_addrs(ctx: &ApiContext) -> Vec<std::net::SocketAddr> {
-    ctx.local
-        .get("voters")
-        .ok()
-        .flatten()
-        .and_then(|b| serde_json::from_slice(&b).ok())
-        .unwrap_or_default()
-}
-
-async fn relay_to_voter(
-    ctx: &ApiContext,
-    cluster: &crate::NodeCluster,
-    req: Request<Body>,
-) -> crate::Result<Response<Body>> {
-    let relay = cluster
-        .raft
-        .as_ref()
-        .ok_or_else(|| Error::unavailable("this machine runs no Raft instance"))?;
-    let voters = relay.admin_relays(voter_addrs(ctx))?;
-    let (parts, body) = req.into_parts();
-    let body = http::read_body(body, http::ADMIN_BODY_LIMIT).await?;
-    // Sticky: every request goes to the same voter until it fails, so a read relayed after
-    // a write reaches the voter that answered the write (rule "read your writes": that voter
-    // answered only once its own state showed the write).
-    // Reads may try every voter; a write goes to one, so it is never sent twice.
-    let tries = if parts.method == Method::GET {
-        voters.len()
-    } else {
-        1
-    };
-    let mut last = Error::unavailable("no voter reachable");
-    for (i, &addr) in voters.iter().take(tries).enumerate() {
-        let next = voters[(i + 1) % voters.len()];
-        #[cfg(feature = "integration-faults")]
-        {
-            let delay = *RELAY_DELAY_TARGET.lock().unwrap() == Some(addr);
-            if delay {
-                DELAYED_RELAYS.fetch_add(1, Ordering::Relaxed);
-                tokio::time::sleep(std::time::Duration::from_secs(2)).await;
-            }
-        }
-        let pq = parts
-            .uri
-            .path_and_query()
-            .map(|p| p.as_str())
-            .unwrap_or("/");
-        match forward_to(
-            ctx,
-            cluster,
-            addr,
-            &parts.method,
-            pq,
-            &parts.headers,
-            body.clone(),
-        )
-        .await
-        {
-            Ok(r) => {
-                if r.status() == axum::http::StatusCode::SERVICE_UNAVAILABLE {
-                    // This voter cannot serve now (no quorum, lagging): the next request
-                    // tries another one.
-                    relay.admin_relay_failed(addr, next)?;
-                }
-                return Ok(r);
-            }
-            Err(e) => {
-                relay.admin_relay_failed(addr, next)?;
-                last = e;
-            }
-        }
-    }
-    Err(last)
-}
-
-/// Sends an admin request to another daemon's `/peer/v1/admin` and relays the answer.
-async fn forward_to(
-    ctx: &ApiContext,
-    cluster: &crate::NodeCluster,
-    addr: std::net::SocketAddr,
-    method: &Method,
-    path_and_query: &str,
-    headers: &HeaderMap,
-    body: Bytes,
-) -> crate::Result<Response<Body>> {
-    let uri = format!("/peer/v1/admin{path_and_query}");
-    let timeout = ctx.cfg.propose_timeout + ctx.cfg.view_poll_timeout;
-    if !is_stream(path_and_query) {
-        if let Some(raft) = cluster.raft.as_ref() {
-            return relay_pooled(raft, addr, method, &uri, headers, body, timeout).await;
-        }
-    }
-    let mut b = Request::builder()
-        .method(method.clone())
-        .uri(uri)
-        .header(header::HOST, addr.to_string());
-    for name in [
-        header::AUTHORIZATION,
-        header::IF_MATCH,
-        header::CONTENT_TYPE,
-        header::ACCEPT,
-    ] {
-        if let Some(v) = headers.get(&name) {
-            b = b.header(name, v.clone());
-        }
-    }
-    if let Some(v) = headers.get("idempotency-key") {
-        b = b.header("idempotency-key", v.clone());
-    }
-    let req = b
-        .body(http_body_util::Full::new(body))
-        .map_err(|e| Error::invalid(format!("request: {e}")))?;
-    let tls = http::peer_tls(cluster, addr)?;
-    let bind = crate::api::client::listen_bind(ctx.cfg.listen);
-    let resp = http::send_from(bind, addr, Some(tls), req, timeout).await?;
-    Ok(http::relay(resp))
-}
-
-/// Answers that stream (instance and job logs, `follow` watches, backups) keep a connection
-/// of their own; every other relayed request is answered whole.
-fn is_stream(path_and_query: &str) -> bool {
-    let (path, query) = path_and_query
-        .split_once('?')
-        .unwrap_or((path_and_query, ""));
-    path.ends_with("/logs")
-        || path.starts_with("/v1/backup")
-        || query
-            .split('&')
-            .any(|kv| kv.split('=').next() == Some("follow"))
-}
-
-/// [`forward_to`] over this daemon's keep-alive peer connections: a member relaying admin
-/// requests does not pay a mutual-TLS handshake per request. The voter's answer (status,
-/// content type, entity tag, body) is passed on as it is. A request that was never sent is
-/// `unavailable` (the caller may try another voter); a write sent and not answered is
-/// `unknown_outcome`, never retried.
-async fn relay_pooled(
-    raft: &crate::raft::RaftHandle,
-    addr: std::net::SocketAddr,
-    method: &Method,
-    uri: &str,
-    headers: &HeaderMap,
-    body: Bytes,
-    timeout: std::time::Duration,
-) -> crate::Result<Response<Body>> {
-    use crate::raft::net::CallError;
-    #[cfg(feature = "integration-faults")]
-    let _time = crate::probe::observe(&crate::probe::ADMIN_RELAY_CALL);
-    // `Host` and `Accept` are set by the pool.
-    let mut hs: Vec<(&str, &str)> = Vec::new();
-    for name in ["authorization", "if-match", "content-type"] {
-        if let Some(v) = headers.get(name).and_then(|v| v.to_str().ok()) {
-            hs.push((name, v));
-        }
-    }
-    if let Some(v) = headers.get("idempotency-key").and_then(|v| v.to_str().ok()) {
-        hs.push(("idempotency-key", v));
-    }
-    let write = *method != Method::GET && *method != Method::HEAD;
-    let lost = |e: Error| {
-        if write {
-            Error::unknown_outcome(format!(
-                "{method} relayed to {addr}: {}; the write may or may not have happened",
-                e.message
-            ))
-        } else {
-            e
-        }
-    };
-    let pool = raft.peer_pool();
-    let call = pool.exchange(addr, method.clone(), uri, &hs, body);
-    let (status, rh, bytes) = match tokio::time::timeout(timeout, call).await {
-        Err(_) => {
-            return Err(lost(Error::unavailable(format!(
-                "request to {addr} timed out"
-            ))));
-        }
-        Ok(Err(CallError::NotSent(e) | CallError::Answered(e))) => return Err(e),
-        Ok(Err(CallError::Lost(e))) => return Err(lost(e)),
-        Ok(Ok(answer)) => answer,
-    };
-    let mut r = Response::new(Body::from(bytes));
-    *r.status_mut() = status;
-    for name in [header::CONTENT_TYPE, header::ETAG] {
-        if let Some(v) = rh.get(&name) {
-            r.headers_mut().insert(name, v.clone());
-        }
-    }
-    r.extensions_mut().insert(http::Relayed);
-    Ok(r)
 }
 
 // ───────────────────────────── request extractor ─────────────────────────────
@@ -3546,6 +3328,7 @@ async fn tokens_create(State(ctx): State<ApiContext>, r: Req) -> ApiResult {
                 expires_at,
                 uses_left: max_uses,
                 scoped_role: scoped_role.clone(),
+                v2: None,
             },
             r.key()?,
         )

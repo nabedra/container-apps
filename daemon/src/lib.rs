@@ -24,10 +24,12 @@ pub mod cluster;
 pub mod docker;
 pub mod error;
 pub mod events;
+pub mod handlers;
 pub mod install;
 pub mod jobs;
 pub mod leader;
 pub mod machine;
+pub mod migrate;
 pub mod net;
 pub mod probe;
 pub mod proxy;
@@ -38,6 +40,9 @@ pub mod scheduler;
 pub mod state;
 pub mod swim;
 pub mod types;
+pub mod usage;
+pub mod v2;
+pub mod volumes;
 pub mod webhooks;
 
 pub use error::{Error, ErrorCode, Result};
@@ -232,6 +237,27 @@ pub struct NodeConfig {
     // admin API
     pub page_limit_default: u32,
     pub page_limit_max: u32,
+
+    // 1.1.0 (change-map 2.7; each package reads its own fields)
+    // extend here: P6 (capacity.needed, machine.idle; cluster_config overrides)
+    /// A pod pending for room this long opens a shortage episode.
+    pub capacity_grace: Duration,
+    /// `capacity.needed` re-emission while the shortage is unresolved.
+    pub capacity_repeat: Duration,
+    /// A removable set must stay idle this long before `machine.idle`.
+    pub idle_after: Duration,
+    /// Capacity this machine holds back from pods (`nca join --reserve-*`).
+    pub reserve: Reserve,
+    // extend here: P10 (usage)
+    /// Worker usage settle period.
+    pub usage_settle: Duration,
+    pub usage_retention_days: u32,
+    // extend here: P5 (webhooks)
+    /// PEM files with extra trust roots for webhook delivery, on top of the system roots.
+    pub extra_webhook_roots: Vec<PathBuf>,
+    // extend here: P1 (admin certificate)
+    /// This machine's own admin certificate SANs (`nca join --admin-san`, v2.md §3.4).
+    pub admin_sans: Vec<String>,
 }
 
 impl Default for NodeConfig {
@@ -286,6 +312,14 @@ impl Default for NodeConfig {
             stop_grace: Duration::from_secs(60),
             page_limit_default: 100,
             page_limit_max: 1_000,
+            capacity_grace: Duration::from_secs(30),
+            capacity_repeat: Duration::from_secs(10 * 60),
+            idle_after: Duration::from_secs(5 * 60),
+            reserve: Reserve::default(),
+            usage_settle: Duration::from_secs(5 * 60),
+            usage_retention_days: 400,
+            extra_webhook_roots: Vec::new(),
+            admin_sans: Vec::new(),
         }
     }
 }

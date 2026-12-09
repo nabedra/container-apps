@@ -20,6 +20,11 @@ pub enum ErrorCode {
     UnknownOutcome,
     /// Peer API only: the calling machine was removed (rule "Boot fencing").
     Gone,
+    /// (1.1.0) A `/v1` path, an `X-NCA-API-Version` other than 2, or a peer whose daemon
+    /// version differs in major.minor (v2.md §2, §16).
+    IncompatibleApi,
+    /// (1.1.0) An event cursor older than the retained log (v2.md §13.1).
+    CursorExpired,
 }
 
 impl ErrorCode {
@@ -33,6 +38,8 @@ impl ErrorCode {
             ErrorCode::Unavailable => "unavailable",
             ErrorCode::UnknownOutcome => "unknown_outcome",
             ErrorCode::Gone => "gone",
+            ErrorCode::IncompatibleApi => "incompatible_api",
+            ErrorCode::CursorExpired => "cursor_expired",
         }
     }
 
@@ -47,6 +54,8 @@ impl ErrorCode {
             ErrorCode::Unavailable => 503,
             ErrorCode::UnknownOutcome => 504,
             ErrorCode::Gone => 410,
+            ErrorCode::IncompatibleApi => 410,
+            ErrorCode::CursorExpired => 410,
         }
     }
 }
@@ -56,6 +65,11 @@ impl ErrorCode {
 pub struct Error {
     pub code: ErrorCode,
     pub message: String,
+    /// (1.1.0) The request-body field an `invalid` declaration error is about, in the path
+    /// syntax of v2.md §5 (`apps[1].pod_spec.env["X"]`). Absent from the encoding when unset,
+    /// so errors committed in the Raft log by 1.0.0 decode unchanged.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub path: Option<String>,
 }
 
 pub type Result<T, E = Error> = std::result::Result<T, E>;
@@ -65,7 +79,28 @@ impl Error {
         Error {
             code,
             message: message.into(),
+            path: None,
         }
+    }
+    /// `invalid` about one field: the message is `"<path>: <reason>"` (v2.md §5).
+    pub fn invalid_at(path: impl Into<String>, reason: impl fmt::Display) -> Self {
+        let path = path.into();
+        Error {
+            code: ErrorCode::Invalid,
+            message: format!("{path}: {reason}"),
+            path: Some(path),
+        }
+    }
+    /// The same error naming `path` (kept as is when the message already starts with it).
+    pub fn with_path(mut self, path: impl Into<String>) -> Self {
+        self.path = Some(path.into());
+        self
+    }
+    pub fn incompatible_api(m: impl Into<String>) -> Self {
+        Self::new(ErrorCode::IncompatibleApi, m)
+    }
+    pub fn cursor_expired(m: impl Into<String>) -> Self {
+        Self::new(ErrorCode::CursorExpired, m)
     }
     pub fn unauthenticated(m: impl Into<String>) -> Self {
         Self::new(ErrorCode::Unauthenticated, m)
@@ -102,6 +137,7 @@ impl Error {
             error: ErrorDetail {
                 code: self.code,
                 message: self.message.clone(),
+                path: self.path.clone(),
                 request_id: request_id.to_string(),
             },
         }
@@ -116,7 +152,7 @@ impl fmt::Display for Error {
 
 impl std::error::Error for Error {}
 
-/// `{"error": {"code", "message", "request_id"}}`
+/// `{"error": {"code", "message", "path"?, "request_id"}}`
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct ErrorBody {
     pub error: ErrorDetail,
@@ -126,6 +162,9 @@ pub struct ErrorBody {
 pub struct ErrorDetail {
     pub code: ErrorCode,
     pub message: String,
+    /// v2.md §5: set for declaration errors.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub path: Option<String>,
     pub request_id: String,
 }
 

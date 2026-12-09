@@ -1,5 +1,5 @@
-//! Owner: A. Machines and tokens: `RegisterMachine`, `SetMachineState`, `RemoveMachine`,
-//! `PutToken`, `RevokeToken`. Spec `archive/design-review-2026-12-07:specs/membership` (M02–M08), rules "Join",
+//! Owner: A. Machines: `RegisterMachine`, `SetMachineState`, `RemoveMachine` (token commands
+//! moved to `tokens.rs` in 1.1.0). Spec `archive/design-review-2026-12-07:specs/membership` (M02–M08), rules "Join",
 //! "Machine state", "Unreachable".
 
 use super::apply::{Ctx, violates};
@@ -421,63 +421,12 @@ pub(crate) fn remove(ctx: &Ctx<'_>, id: MachineId, force: bool) -> Response {
     Ok(Outcome::Done)
 }
 
-pub(crate) fn put_token(
+/// (1.1.0) `UpdateMachineFacts`: measured facts and reserve, then allocatable (P6 stub).
+pub(crate) fn update_facts(
     ctx: &Ctx<'_>,
-    id: &TokenId,
-    hash: &[u8],
-    role: &str,
-    expires_at: Option<Millis>,
-    uses_left: Option<u32>,
-    scoped_role: Option<&ScopedRoleBinding>,
+    machine: MachineId,
+    facts: &MachineFacts,
+    reserve: &Reserve,
 ) -> Response {
-    if id.0.is_empty() || id.0.len() > 64 || hash.is_empty() {
-        return Err(Error::invalid("bad token"));
-    }
-    let builtin = matches!(role, "admin" | "read" | "join" | "join-control-plane");
-    let role_row = if builtin {
-        None
-    } else {
-        Some(
-            db::get_resource(ctx.c, Kind::Role, "", role)?
-                .ok_or_else(|| Error::invalid(format!("unknown role {role:?}")))?,
-        )
-    };
-    if db::get_token(ctx.c, id)?.is_some() {
-        return Err(Error::conflict(format!("token {id} exists")));
-    }
-    if let Some(binding) = scoped_role {
-        let current =
-            role_row.ok_or_else(|| Error::invalid("scoped binding requires a custom role"))?;
-        if ctx.membership_idx != Some(binding.membership_idx)
-            || current.version != binding.role_version
-        {
-            return Err(Error::conflict(
-                "Raft membership or role changed before token binding",
-            ));
-        }
-        let spec: crate::types::Role = db::typed(&current)?;
-        crate::auth::roles::Grants::parse(&spec.permissions)?;
-        let epoch = db::track_role_version(ctx.c, role, Some(current.version), current.version)?;
-        db::meta_set(ctx.c, &db::role_token_key(id), epoch)?;
-        db::meta_set(ctx.c, db::SCOPED_ROLE_PROTOCOL, 1)?;
-    }
-    ctx.c.execute(
-        "INSERT INTO token (id, hash, role, expires_at, uses_left) VALUES (?1, ?2, ?3, ?4, ?5)",
-        params![id.0, hash, role, expires_at, uses_left.map(i64::from)],
-    )?;
-    Ok(Outcome::Done)
-}
-
-pub(crate) fn revoke_token(ctx: &Ctx<'_>, id: &TokenId) -> Response {
-    let n = ctx.c.execute("DELETE FROM token WHERE id = ?1", [&id.0])?;
-    if n == 0 {
-        return Err(Error::not_found(format!("token {id}")));
-    }
-    if db::scoped_roles_active(ctx.c)? {
-        ctx.c.execute(
-            "DELETE FROM state_meta WHERE key = ?1",
-            [db::role_token_key(id)],
-        )?;
-    }
-    Ok(Outcome::Done)
+    super::apply::not_in_this_build("machine facts")
 }

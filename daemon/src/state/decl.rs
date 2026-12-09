@@ -1,0 +1,99 @@
+//! Owner: shared by kind. `DeployDecl` and `RemoveDecl` for the non-app declarations
+//! (`decl` table, change-map 2.2): connections and webhooks (P5), crons (P4), the price
+//! sheet (P10). App removal goes to P2's `deploy.rs`. Each package edits only its own arm
+//! and its own function below.
+
+use super::apply::{Ctx, not_in_this_build};
+use crate::types::*;
+use serde_json::Value;
+use std::collections::BTreeMap;
+
+/// `DeployDecl`: routes to the kind's package.
+pub(crate) fn deploy_decl(
+    ctx: &Ctx<'_>,
+    kind: DeclKind,
+    id: &str,
+    declared: &Value,
+    normalized_hash: &[u8],
+    resolved_images: &BTreeMap<String, ImagePin>,
+    expected_revision: Option<u64>,
+) -> Response {
+    match kind {
+        DeclKind::App => Err(crate::Error::invalid(
+            "apps are deployed with DeployApps, not DeployDecl",
+        )),
+        // extend here: P5
+        DeclKind::Connection => deploy_connection(ctx, id, declared, expected_revision),
+        // extend here: P4
+        DeclKind::Cron => deploy_cron(
+            ctx,
+            id,
+            declared,
+            normalized_hash,
+            resolved_images,
+            expected_revision,
+        ),
+        // extend here: P5
+        DeclKind::Webhook => deploy_webhook(ctx, id, declared, expected_revision),
+        // extend here: P10
+        DeclKind::Prices => deploy_prices(ctx, declared, expected_revision),
+    }
+}
+
+/// `RemoveDecl`: routes to the kind's package.
+pub(crate) fn remove_decl(
+    ctx: &Ctx<'_>,
+    kind: DeclKind,
+    id: &str,
+    expected_revision: Option<u64>,
+) -> Response {
+    match kind {
+        // extend here: P2
+        DeclKind::App => super::deploy::remove_app(ctx, id, expected_revision),
+        // extend here: P5
+        DeclKind::Connection => not_in_this_build("connection removal"),
+        // extend here: P4
+        DeclKind::Cron => not_in_this_build("cron removal"),
+        // extend here: P5
+        DeclKind::Webhook => not_in_this_build("webhook removal"),
+        // extend here: P10
+        DeclKind::Prices => not_in_this_build("price sheet removal"),
+    }
+}
+
+// ── P5: connections
+fn deploy_connection(
+    ctx: &Ctx<'_>,
+    id: &str,
+    declared: &Value,
+    expected_revision: Option<u64>,
+) -> Response {
+    not_in_this_build("connection deploy")
+}
+
+// ── P4: crons
+fn deploy_cron(
+    ctx: &Ctx<'_>,
+    id: &str,
+    declared: &Value,
+    normalized_hash: &[u8],
+    resolved_images: &BTreeMap<String, ImagePin>,
+    expected_revision: Option<u64>,
+) -> Response {
+    not_in_this_build("cron deploy")
+}
+
+// ── P5: webhooks
+fn deploy_webhook(
+    ctx: &Ctx<'_>,
+    id: &str,
+    declared: &Value,
+    expected_revision: Option<u64>,
+) -> Response {
+    not_in_this_build("webhook deploy")
+}
+
+// ── P10: price sheet
+fn deploy_prices(ctx: &Ctx<'_>, declared: &Value, expected_revision: Option<u64>) -> Response {
+    not_in_this_build("price sheet deploy")
+}

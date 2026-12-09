@@ -933,6 +933,8 @@ fn build_sections(
         connections,
         routes,
         peers: Vec::new(),
+        prepull: prepull_section(state, machine)?,
+        volumes_v2: volumes_v2_section(state, machine)?,
         extra,
         endpoints_at: 0,
         endpoints_digest: 0,
@@ -940,6 +942,21 @@ fn build_sections(
         reach_hash: 0,
     };
     Ok((view, reach, peer_machines))
+}
+
+/// (1.1.0) View section `prepull`: handler images a controller pulls ahead of any run.
+/// extend here: P8 (stub: empty)
+fn prepull_section(state: &crate::state::StateReader, machine: MachineId) -> Result<Vec<ImageRef>> {
+    Ok(Vec::new())
+}
+
+/// (1.1.0) View section `volumes_v2`: provisioned volume slots this machine mounts.
+/// extend here: P7 (stub: empty)
+fn volumes_v2_section(
+    state: &crate::state::StateReader,
+    machine: MachineId,
+) -> Result<Vec<ViewVolume>> {
+    Ok(Vec::new())
 }
 
 fn workload_volumes(

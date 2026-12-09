@@ -1,6 +1,6 @@
 [package]
 name = "nabedra-container-apps"
-version = "1.0.0"
+version = "1.1.0"
 edition = "2024"
 rust-version = "1.94.1"
 license = "MIT"
@@ -25,6 +25,10 @@ path = "src/main.rs"
 # Implementers never edit this file: ask the integrator.
 [features]
 integration-faults = []
+# The 1.0.0 admin API (`/v1/...`, its admission and custom-role routing), kept compiled only
+# for the engine regression tests. Release builds leave it off: every `/v1/...` path then
+# answers 410 `incompatible_api`.
+legacy-v1 = []
 
 [dependencies]
 # Runtime and consensus

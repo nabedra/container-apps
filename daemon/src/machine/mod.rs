@@ -8,12 +8,15 @@
 //! logs / exec / metrics paths the API calls on the machine that hosts an instance.
 
 pub(crate) mod authorization;
+pub mod facts; // 1.1.0: P6
 pub mod health;
 pub mod joblogs;
 pub mod reconciler;
+pub mod scrape; // 1.1.0: P9
 pub(crate) mod secrets;
 pub(crate) mod start_occurrences;
 pub mod status;
+pub mod usage; // 1.1.0: P10
 pub mod view;
 pub(crate) mod volume_observer;
 pub mod volumes;

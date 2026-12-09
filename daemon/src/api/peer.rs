@@ -59,7 +59,7 @@ pub fn routes(ctx: ApiContext) -> Router {
         .route("/peer/v1/instances/{app}/{pod}/{n}/exec", post(exec))
         .route("/peer/v1/jobs/{app}/{pod}/{n}/logs", get(job_logs))
         .route("/peer/v1/volumes/usage", get(volume_usage))
-        .nest_service("/peer/v1/admin", super::admin::routes(ctx.clone()))
+        .nest_service("/peer/v1/admin", super::admin_routes(ctx.clone()))
         .route_layer(axum::middleware::from_fn_with_state(ctx.clone(), peer_auth))
         .layer(DefaultBodyLimit::max(PEER_BODY_LIMIT))
         .with_state(ctx)
@@ -80,6 +80,14 @@ async fn peer_auth(
         ))
         .into_response();
     };
+    // (1.1.0) A peer of another major.minor is refused, Raft included (v2.md §16).
+    let version = req
+        .headers()
+        .get(crate::v2::DAEMON_VERSION_HEADER)
+        .and_then(|v| v.to_str().ok());
+    if !version.is_some_and(crate::v2::daemon_version_compatible) {
+        return ApiError(crate::v2::daemon_version_error(version)).into_response();
+    }
     let path = req.uri().path();
     let renewal = path == crate::machine::authorization::PATH;
     if !control
