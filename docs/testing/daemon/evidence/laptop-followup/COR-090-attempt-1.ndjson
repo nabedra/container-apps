@@ -1,1 +1,0 @@
-{"elapsed_s": 43.397010957007296, "id": "COR-090", "observation": "TimeoutError(\"precondition or condition not observed in 38 s: [{'node': 3, 'container': 'f5c2698c3fbd6b8769c7bfa58ec9971e5169683ebac06438d8c7ec7f6593eaf5', 'instance': 'fup-60be8a-cor-090-keep/web/0', 'generation': 1}]\")", "outcome": "incomplete", "started_utc": "2026-12-07T11:07:42.328392+00:00"}
