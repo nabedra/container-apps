@@ -363,7 +363,9 @@ impl Client {
             .header(
                 hyper::header::USER_AGENT,
                 concat!("nca/", env!("CARGO_PKG_VERSION")),
-            );
+            )
+            // (1.1.0) Peer calls and `/v2/join` check it (v2.md §16).
+            .header(crate::v2::DAEMON_VERSION_HEADER, crate::VERSION);
         if let Some(t) = &self.token {
             b = b.header(hyper::header::AUTHORIZATION, format!("Bearer {t}"));
         }

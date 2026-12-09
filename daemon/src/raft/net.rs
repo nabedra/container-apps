@@ -583,7 +583,9 @@ fn request_at(
             hyper::header::HOST,
             format!("{}:{}", crate::auth::PEER_SERVER_NAME, addr.port()),
         )
-        .header(hyper::header::ACCEPT, "application/json");
+        .header(hyper::header::ACCEPT, "application/json")
+        // (1.1.0) Peers refuse another major.minor (v2.md §16).
+        .header(crate::v2::DAEMON_VERSION_HEADER, crate::VERSION);
     for (name, value) in headers {
         request = request.header(*name, *value);
     }

@@ -580,9 +580,13 @@ pub async fn send_from(
     bind: Option<std::net::IpAddr>,
     addr: SocketAddr,
     tls: Option<ClientTls>,
-    req: Request<Full<Bytes>>,
+    mut req: Request<Full<Bytes>>,
     timeout: Duration,
 ) -> crate::Result<Response<hyper::body::Incoming>> {
+    // (1.1.0) Every daemon-to-daemon call names this daemon's version (v2.md §16).
+    req.headers_mut()
+        .entry(crate::v2::DAEMON_VERSION_HEADER)
+        .or_insert(HeaderValue::from_static(crate::VERSION));
     let fut = async move {
         let tcp = tokio::time::timeout(
             CONNECT_TIMEOUT.min(timeout),
@@ -646,7 +650,11 @@ pub fn decode_peer<T: serde::de::DeserializeOwned>(
             .map_err(|e| Error::unavailable(format!("peer answer: {e}")));
     }
     match serde_json::from_slice::<crate::error::ErrorBody>(body) {
-        Ok(b) => Err(Error::new(b.error.code, b.error.message)),
+        Ok(b) => {
+            let mut e = Error::new(b.error.code, b.error.message);
+            e.path = b.error.path;
+            Err(e)
+        }
         Err(_) => Err(from_status(status, String::new())),
     }
 }

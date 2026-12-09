@@ -1,0 +1,627 @@
+//! Owner: P0 (foundation). Admin API v2 (`docs/api/v2.md`): the router with every route of
+//! §11 mapped to a handler in its package's file, the scope gate per route (§4), the
+//! `X-NCA-API-Version` / `X-NCA-Cluster-Id` handshake (§2), and the `/v1` answer of a build
+//! without `legacy-v1`. Request ids and the error envelope (§5) are `http::request_id`.
+//!
+//! Packages add handlers only inside their own file; a route whose package has not landed
+//! answers `unavailable` naming the feature (RULES: never silently ignored).
+//!
+//! Gate order for every route: a `/v2/local/...` route (and `GET /v2/events?scope=daemon`)
+//! is served on the Unix socket only; then the daemon must be initialised and a
+//! control-plane machine; a controller outside the serving group relays the request to a
+//! voter; `POST /v2/join` needs a join token and is checked by the join itself; every other
+//! route authenticates the bearer (401) and checks the caller's scope against the route's
+//! gate (403) before the body is read.
+
+pub mod apps_read; // P3 (P8: deliveries, P9: app_metrics)
+pub mod apps_write; // P2 (P9: metrics_push)
+pub mod connections; // P5
+pub mod crons; // P4
+pub mod deploy; // P2
+pub mod deployments; // P2
+pub mod events; // P5
+pub mod images; // P2
+pub mod info; // P1
+pub mod local; // P0 (unowned routes, see the file)
+pub mod machines; // P6 (P9: cluster_metrics, metrics)
+pub mod prices; // P10
+pub mod registries; // P5
+pub mod runs; // P4 (P10: run usage)
+pub mod scope; // P1
+pub mod secrets; // P5
+pub mod tokens; // P1
+pub mod usage; // P10
+pub mod volumes; // P7
+pub mod webhooks; // P5
+
+use super::ApiContext;
+use super::http::{self, ApiError, ApiResult, Caller, ConnInfo};
+use crate::auth::Principal;
+use crate::error::Error;
+use crate::types::TokenId;
+use crate::v2::wire::Scope;
+use crate::v2::{API_VERSION_HEADER, API_VERSION_STR, CLUSTER_ID_HEADER, DAEMON_VERSION_HEADER};
+use axum::Router;
+use axum::body::{Body, Bytes};
+use axum::extract::{ConnectInfo, DefaultBodyLimit, FromRequest, MatchedPath, State};
+use axum::http::{HeaderMap, HeaderValue, Method, Request, Response};
+use axum::middleware::Next;
+use axum::response::IntoResponse;
+use axum::routing::{any, get, post};
+use std::collections::HashMap;
+
+/// Prefix of admin requests relayed by a member to a voter (`api::relay`).
+const RELAY_PREFIX: &str = "/peer/v1/admin";
+const NOT_INITIALISED: &str = "this daemon is not initialised: run `nca init` or `nca join`";
+
+// ───────────────────────────── routes (v2.md §11) ─────────────────────────────
+
+pub fn router(ctx: ApiContext) -> Router {
+    let r: Router<ApiContext> = Router::new()
+        // §11.1 cluster
+        .route("/v2/info", get(info::info))
+        .route("/v2/cluster/status", get(info::cluster_status))
+        .route("/v2/cluster/resources", get(machines::cluster_resources))
+        .route("/v2/cluster/metrics", get(machines::cluster_metrics))
+        .route("/v2/apps:deploy", post(deploy::deploy_batch))
+        .route("/v2/deployments/{deployment_id}", get(deployments::get))
+        .route("/v2/events", get(events::events))
+        .route("/v2/backup", get(local::backup_download))
+        .route("/v2/restore-authority", get(local::restore_authority))
+        // §11.2 apps
+        .route("/v2/apps", get(apps_write::list))
+        .route(
+            "/v2/apps/{app_id}",
+            get(apps_write::get)
+                .put(apps_write::put)
+                .delete(apps_write::remove)
+                .post(apps_write::action),
+        )
+        .route("/v2/apps/{app_id}/status", get(apps_read::status))
+        .route(
+            "/v2/apps/{app_id}/metrics",
+            get(apps_read::app_metrics).post(apps_write::metrics_push),
+        )
+        .route("/v2/apps/{app_id}/pods", get(apps_read::pods))
+        .route("/v2/apps/{app_id}/logs", get(apps_read::logs))
+        .route("/v2/apps/{app_id}/history", get(apps_write::history))
+        .route("/v2/apps/{app_id}/deliveries", get(apps_read::deliveries))
+        .route("/v2/apps/{app_id}/volumes/{name}", get(volumes::get))
+        .route(
+            "/v2/apps/{app_id}/volumes/{name}/status",
+            get(volumes::status),
+        )
+        // §11.3 images
+        .route("/v2/images:resolve", post(images::resolve))
+        // §11.4 machines
+        .route("/v2/machines", get(machines::list))
+        .route("/v2/machines:invite", post(machines::invite))
+        .route(
+            "/v2/machines/{id}",
+            get(machines::get)
+                .post(machines::action)
+                .delete(machines::remove),
+        )
+        .route("/v2/machines/{id}/resources", get(machines::resources))
+        .route("/v2/machines/{id}/metrics", get(machines::metrics))
+        .route("/v2/machines/{id}/pods", get(machines::pods))
+        .route("/v2/machines/{id}/drain", get(machines::drain_status))
+        // §11.5 volumes
+        .route("/v2/volumes", get(volumes::list))
+        .route("/v2/volumes/{volume_id}", post(volumes::answer))
+        // §11.6 tokens
+        .route("/v2/tokens", get(tokens::list).post(tokens::create))
+        .route(
+            "/v2/tokens/{id}",
+            post(tokens::confirm).delete(tokens::revoke),
+        )
+        // §11.7 secrets
+        .route("/v2/secrets", get(secrets::list))
+        .route(
+            "/v2/secrets/{name}",
+            get(secrets::get)
+                .put(secrets::put)
+                .delete(secrets::remove)
+                .post(secrets::action),
+        )
+        // §11.8 registries
+        .route("/v2/registries", get(registries::list))
+        .route(
+            "/v2/registries/{host}",
+            get(registries::get)
+                .put(registries::put)
+                .delete(registries::remove)
+                .post(registries::action),
+        )
+        // §11.9 connections
+        .route("/v2/connections", get(connections::list))
+        .route(
+            "/v2/connections/{id}",
+            get(connections::get)
+                .put(connections::put)
+                .delete(connections::remove),
+        )
+        // §11.10 crons and runs
+        .route("/v2/crons", get(crons::list))
+        .route(
+            "/v2/crons/{cron_id}",
+            get(crons::get)
+                .put(crons::put)
+                .delete(crons::remove)
+                .post(crons::action),
+        )
+        .route("/v2/crons/{cron_id}/runs", post(runs::trigger))
+        .route("/v2/runs", get(runs::list))
+        .route("/v2/runs/{run_id}", get(runs::get).post(runs::action))
+        .route("/v2/runs/{run_id}/logs", get(runs::logs))
+        // §11.11 webhooks
+        .route("/v2/webhooks", get(webhooks::list))
+        .route(
+            "/v2/webhooks/{name}",
+            get(webhooks::get)
+                .put(webhooks::put)
+                .delete(webhooks::remove)
+                .post(webhooks::action),
+        )
+        .route("/v2/webhooks/{name}/deliveries", get(webhooks::deliveries))
+        // §11.12 usage, costs and prices
+        .route("/v2/usage", get(usage::usage))
+        .route("/v2/usage:costs", post(usage::costs))
+        .route(
+            "/v2/prices",
+            get(prices::get).put(prices::put).delete(prices::remove),
+        )
+        // §11.13 local socket only
+        .route("/v2/local/status", get(local::status))
+        .route("/v2/local/init", post(local::init))
+        .route("/v2/local/join", post(local::join))
+        .route("/v2/local/leave", post(local::leave))
+        .route("/v2/local/backup", post(local::backup))
+        .route(
+            "/v2/local/webhooks",
+            get(webhooks::local_list).post(webhooks::local_create),
+        )
+        .route(
+            "/v2/local/webhooks/{name}",
+            get(webhooks::local_get)
+                .put(webhooks::local_put)
+                .delete(webhooks::local_remove)
+                .post(webhooks::local_action),
+        )
+        .route(
+            "/v2/local/webhooks/{name}/deliveries",
+            get(webhooks::local_deliveries),
+        )
+        // §16 daemon to daemon
+        .route("/v2/join", post(join));
+    // extend here: P0 only (new routes go through the foundation's route table)
+
+    r.route_layer(axum::middleware::from_fn_with_state(ctx.clone(), auth))
+        .layer(DefaultBodyLimit::max(http::ADMIN_BODY_LIMIT))
+        .with_state(ctx)
+}
+
+/// `/v1` and everything under it in a build without `legacy-v1`: `410 incompatible_api`,
+/// before authentication (v2.md §2).
+pub fn v1_removed() -> Router {
+    Router::new()
+        .route("/v1", any(v1_gone))
+        .route("/v1/", any(v1_gone))
+        .route("/v1/{*rest}", any(v1_gone))
+}
+
+async fn v1_gone() -> ApiError {
+    ApiError(Error::incompatible_api(crate::v2::V1_REMOVED))
+}
+
+// ───────────────────────────── scope gate (v2.md §4) ─────────────────────────────
+
+/// The minimum a route requires.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Gate {
+    /// `A`.
+    Admin,
+    /// `R` (admin too).
+    Read,
+    /// `R I`.
+    ReadOrInfra,
+    /// `I` (admin too). Worker-only limits of `infrastructure` are the handler's check.
+    InfraOrAdmin,
+    /// `POST /v2/tokens/{id}:confirm`: a scope that can issue tokens; the handler checks
+    /// that the caller created this one.
+    TokenCreator,
+    /// The Unix socket (`Principal::Local`) only; `403` over TLS.
+    Local,
+    /// `POST /v2/join`: a join token, checked by the join itself.
+    Join,
+}
+
+impl Gate {
+    pub fn allows(self, scope: Scope) -> bool {
+        use Scope::*;
+        match self {
+            Gate::Admin => scope == Admin,
+            Gate::Read => matches!(scope, Admin | Read),
+            Gate::ReadOrInfra => matches!(scope, Admin | Read | Infrastructure),
+            Gate::InfraOrAdmin | Gate::TokenCreator => matches!(scope, Admin | Infrastructure),
+            Gate::Local | Gate::Join => false,
+        }
+    }
+}
+
+/// The actions (`POST {item}:{verb}`) of each item route.
+const VERBS: &[(&str, &[&str])] = &[
+    (
+        "/v2/apps/{app_id}",
+        &["start", "stop", "restart", "rollback"],
+    ),
+    ("/v2/machines/{id}", &["label", "drain"]),
+    (
+        "/v2/volumes/{volume_id}",
+        &["ready", "detached", "resized", "deleted", "failed"],
+    ),
+    ("/v2/tokens/{id}", &["confirm"]),
+    ("/v2/secrets/{name}", &["rotate"]),
+    ("/v2/registries/{host}", &["test"]),
+    ("/v2/crons/{cron_id}", &["pause", "resume"]),
+    ("/v2/runs/{run_id}", &["cancel"]),
+    ("/v2/webhooks/{name}", &["test"]),
+    ("/v2/local/webhooks/{name}", &["test"]),
+];
+
+/// The gate of one request: `template` is the matched route.
+pub fn gate(
+    method: &Method,
+    template: &str,
+    verb: Option<&str>,
+    query: &HashMap<String, String>,
+) -> Gate {
+    use Gate::*;
+    let t = template;
+    if t == "/v2/join" {
+        return Join;
+    }
+    if t.starts_with("/v2/local/")
+        || (t == "/v2/events" && query.get("scope").is_some_and(|s| s == "daemon"))
+    {
+        return Local;
+    }
+    if *method == Method::GET || *method == Method::HEAD {
+        return match t {
+            "/v2/tokens" | "/v2/backup" | "/v2/restore-authority" => Admin,
+            "/v2/info"
+            | "/v2/cluster/status"
+            | "/v2/cluster/resources"
+            | "/v2/volumes"
+            | "/v2/apps/{app_id}/volumes/{name}"
+            | "/v2/apps/{app_id}/volumes/{name}/status" => ReadOrInfra,
+            _ if t == "/v2/machines" || t.starts_with("/v2/machines/") => ReadOrInfra,
+            _ => Read,
+        };
+    }
+    match (t, verb) {
+        // A read sent as POST.
+        ("/v2/usage:costs", _) => Read,
+        ("/v2/machines:invite", _) => InfraOrAdmin,
+        ("/v2/machines/{id}", Some("drain")) => InfraOrAdmin,
+        ("/v2/machines/{id}", None) if *method == Method::DELETE => InfraOrAdmin,
+        ("/v2/volumes/{volume_id}", Some(_)) => InfraOrAdmin,
+        ("/v2/tokens/{id}", Some("confirm")) => TokenCreator,
+        _ => Admin,
+    }
+}
+
+/// The item a request names (last path segment, percent-decoded) and its action verb.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Target {
+    pub id: Option<String>,
+    pub verb: Option<String>,
+}
+
+/// The caller's scope, set by [`auth`] (`admin` for the Unix socket).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct CallerScope(pub Scope);
+
+fn strip_relay(p: &str) -> &str {
+    p.strip_prefix(RELAY_PREFIX).unwrap_or(p)
+}
+
+/// Splits `POST {item}:{verb}` for routes with actions; an unknown verb is `404`.
+fn target(method: &Method, template: &str, path: &str) -> crate::Result<Target> {
+    if !template.ends_with('}') {
+        return Ok(Target::default());
+    }
+    let raw = path.rsplit('/').next().unwrap_or("");
+    let verbs = VERBS.iter().find(|(t, _)| *t == template).map(|(_, v)| *v);
+    match verbs {
+        Some(verbs) if *method == Method::POST => {
+            let Some((id, verb)) = raw.rsplit_once(':') else {
+                return Err(Error::not_found(format!(
+                    "POST {template} needs an action (one of: {})",
+                    verbs.join(", ")
+                )));
+            };
+            if !verbs.contains(&verb) {
+                return Err(Error::not_found(format!(
+                    "no action {verb:?} on {template} (one of: {})",
+                    verbs.join(", ")
+                )));
+            }
+            Ok(Target {
+                id: Some(percent_decode(id)),
+                verb: Some(verb.to_string()),
+            })
+        }
+        _ => Ok(Target {
+            id: Some(percent_decode(raw)),
+            verb: None,
+        }),
+    }
+}
+
+/// RFC 3986 percent-decoding of one path segment (`+` stays `+`).
+fn percent_decode(s: &str) -> String {
+    let b = s.as_bytes();
+    let mut out = Vec::with_capacity(b.len());
+    let mut i = 0;
+    while i < b.len() {
+        if b[i] == b'%' {
+            let hex = b
+                .get(i + 1..i + 3)
+                .and_then(|h| std::str::from_utf8(h).ok())
+                .and_then(|h| u8::from_str_radix(h, 16).ok());
+            if let Some(v) = hex {
+                out.push(v);
+                i += 3;
+                continue;
+            }
+        }
+        out.push(b[i]);
+        i += 1;
+    }
+    String::from_utf8_lossy(&out).into_owned()
+}
+
+// ───────────────────────────── authentication ─────────────────────────────
+
+async fn auth(State(ctx): State<ApiContext>, req: Request<Body>, next: Next) -> Response<Body> {
+    match authenticate(&ctx, req).await {
+        Ok(Ok(req)) => next.run(req).await,
+        Ok(Err(relayed)) => relayed,
+        Err(e) => ApiError(e).into_response(),
+    }
+}
+
+/// `Ok(Ok(req))`: serve here; `Ok(Err(resp))`: relayed from a voter.
+async fn authenticate(
+    ctx: &ApiContext,
+    mut req: Request<Body>,
+) -> crate::Result<std::result::Result<Request<Body>, Response<Body>>> {
+    let template = req
+        .extensions()
+        .get::<MatchedPath>()
+        .map(|m| strip_relay(m.as_str()).to_string())
+        .ok_or_else(|| Error::not_found("no such route"))?;
+    let path = strip_relay(req.uri().path()).to_string();
+    let query = http::query_map(req.uri().query());
+    let target = target(req.method(), &template, &path)?;
+    let gate = gate(req.method(), &template, target.verb.as_deref(), &query);
+    let forwarded = req.extensions().get::<super::peer::PeerMachine>().is_some();
+    let local = !forwarded
+        && req
+            .extensions()
+            .get::<ConnectInfo<ConnInfo>>()
+            .is_some_and(|c| c.0.is_local_socket());
+    let bearer = http::bearer(req.headers())?;
+    req.extensions_mut().insert(target);
+
+    if gate == Gate::Local {
+        if !local {
+            return Err(Error::forbidden("only on the local Unix socket"));
+        }
+        req.extensions_mut().insert(Caller(Principal::Local));
+        req.extensions_mut().insert(CallerScope(Scope::Admin));
+        return Ok(Ok(req));
+    }
+    let Some(cluster) = &ctx.cluster else {
+        return Err(Error::unavailable(NOT_INITIALISED));
+    };
+    if !cluster.identity.control_plane() {
+        return Err(Error::forbidden(
+            "cluster administration requires a control-plane endpoint",
+        ));
+    }
+    let Some(state) = cluster.group_state() else {
+        // A trusted controller outside the serving group relays the authenticated request.
+        if forwarded {
+            return Err(Error::unavailable("this machine is not a voter"));
+        }
+        if bearer.is_none() {
+            return Err(Error::unauthenticated("a bearer token is required"));
+        }
+        return Ok(Err(super::relay::relay_to_voter(ctx, cluster, req).await?));
+    };
+    if gate == Gate::Join {
+        // The join checks and charges the token itself (rule "Join": a retry with an
+        // expired or used-up token still gets its identity back).
+        if bearer.is_none() {
+            return Err(Error::unauthenticated("a join token is required"));
+        }
+        req.extensions_mut().insert(Caller(Principal::Token {
+            id: TokenId("join".into()),
+            role: crate::auth::Role::Join,
+        }));
+        req.extensions_mut()
+            .insert(CallerScope(Scope::JoinAsWorker));
+        return Ok(Ok(req));
+    }
+    let principal = match bearer.as_deref() {
+        Some(b) => scope::authenticate_bearer(cluster, state, b)?,
+        None if local => Principal::Local,
+        None => return Err(Error::unauthenticated("a bearer token is required")),
+    };
+    let caller_scope = scope::scope_of(&principal)?;
+    if !gate.allows(caller_scope) {
+        return Err(Error::forbidden(format!(
+            "scope {} cannot call {} {template}",
+            caller_scope.as_str(),
+            req.method()
+        )));
+    }
+    req.extensions_mut().insert(Caller(principal));
+    req.extensions_mut().insert(CallerScope(caller_scope));
+    Ok(Ok(req))
+}
+
+// ───────────────────────────── handshake (v2.md §2) ─────────────────────────────
+
+fn is_v2(path: &str) -> bool {
+    let p = strip_relay(path);
+    p == "/v2" || p.starts_with("/v2/") || p.starts_with("/v2:")
+}
+
+/// Refuses a `/v2` request asking for another API version (`410 incompatible_api`) and
+/// names the API version and the cluster on every `/v2` answer.
+pub async fn handshake(
+    State(ctx): State<ApiContext>,
+    req: Request<Body>,
+    next: Next,
+) -> Response<Body> {
+    if !is_v2(req.uri().path()) {
+        return next.run(req).await;
+    }
+    let asked = req
+        .headers()
+        .get(API_VERSION_HEADER)
+        .map(|v| v.as_bytes() != API_VERSION_STR.as_bytes());
+    let mut resp = if asked == Some(true) {
+        ApiError(Error::incompatible_api(format!(
+            "this daemon serves admin API version {}; the request asked for another version",
+            crate::v2::API_VERSION
+        )))
+        .into_response()
+    } else {
+        next.run(req).await
+    };
+    let headers = resp.headers_mut();
+    headers.insert(
+        API_VERSION_HEADER,
+        HeaderValue::from_static(API_VERSION_STR),
+    );
+    if let Some(cluster) = &ctx.cluster {
+        if let Ok(v) = HeaderValue::from_str(&cluster.identity.cluster.to_string()) {
+            headers.insert(CLUSTER_ID_HEADER, v);
+        }
+    }
+    resp
+}
+
+// ───────────────────────────── request extractor and helpers ─────────────────────────────
+
+/// One v2 request, after [`auth`]: caller, scope, target, headers, query and the whole body
+/// (size-limited by `ADMIN_BODY_LIMIT`).
+pub struct Req {
+    pub ctx: ApiContext,
+    pub caller: Caller,
+    pub scope: Scope,
+    pub target: Target,
+    pub method: Method,
+    pub path: String,
+    pub headers: HeaderMap,
+    pub query: HashMap<String, String>,
+    pub body: Bytes,
+}
+
+impl FromRequest<ApiContext> for Req {
+    type Rejection = ApiError;
+    async fn from_request(req: Request<Body>, ctx: &ApiContext) -> Result<Self, ApiError> {
+        let (parts, body) = req.into_parts();
+        let caller = parts
+            .extensions
+            .get::<Caller>()
+            .cloned()
+            .ok_or_else(|| ApiError(Error::unauthenticated("no caller")))?;
+        let scope = parts
+            .extensions
+            .get::<CallerScope>()
+            .map(|s| s.0)
+            .ok_or_else(|| ApiError(Error::unauthenticated("no caller scope")))?;
+        let target = parts
+            .extensions
+            .get::<Target>()
+            .cloned()
+            .unwrap_or_default();
+        let body = http::read_body(body, http::ADMIN_BODY_LIMIT).await?;
+        Ok(Req {
+            ctx: ctx.clone(),
+            caller,
+            scope,
+            target,
+            method: parts.method,
+            path: strip_relay(parts.uri.path()).to_string(),
+            headers: parts.headers,
+            query: http::query_map(parts.uri.query()),
+            body,
+        })
+    }
+}
+
+impl Req {
+    /// The body as a strict v2 DTO; a bad field is `invalid` with its path (§5).
+    pub fn json<T: serde::de::DeserializeOwned>(&self) -> crate::Result<T> {
+        crate::v2::wire::parse(&self.body)
+    }
+    /// The item id of an item route (`/v2/apps/{app_id}`), without its action verb.
+    pub fn id(&self) -> crate::Result<&str> {
+        self.target
+            .id
+            .as_deref()
+            .ok_or_else(|| Error::invalid("this route names no item"))
+    }
+    /// The action verb of `POST {item}:{verb}`.
+    pub fn verb(&self) -> Option<&str> {
+        self.target.verb.as_deref()
+    }
+}
+
+/// The answer of a route whose package has not landed: `503 unavailable` naming the feature.
+pub fn unavailable(feature: &str) -> ApiResult {
+    Err(ApiError(Error::unavailable(format!(
+        "{feature} is not available in this build of nca {}",
+        crate::VERSION
+    ))))
+}
+
+/// This voter's cluster and state, or `unavailable`.
+pub fn voter(ctx: &ApiContext) -> crate::Result<(&crate::NodeCluster, &crate::state::StateReader)> {
+    let cluster = ctx
+        .cluster
+        .as_ref()
+        .ok_or_else(|| Error::unavailable(NOT_INITIALISED))?;
+    let state = cluster
+        .group_state()
+        .ok_or_else(|| Error::unavailable("this machine is not a voter"))?;
+    Ok((cluster, state))
+}
+
+// ───────────────────────────── §16 join ─────────────────────────────
+
+/// `POST /v2/join` (replaces `/v1/join`): the 1.0.0 join, refused for another daemon
+/// major.minor. extend here: P1/P6 (facts, reserve, admin SANs of the joiner)
+async fn join(r: Req) -> ApiResult {
+    let (cluster, _) = voter(&r.ctx)?;
+    let bearer = http::bearer(&r.headers)?
+        .ok_or_else(|| Error::unauthenticated("a join token is required"))?;
+    let header = r
+        .headers
+        .get(DAEMON_VERSION_HEADER)
+        .and_then(|v| v.to_str().ok());
+    if !header.is_some_and(crate::v2::daemon_version_compatible) {
+        return Err(crate::v2::daemon_version_error(header).into());
+    }
+    let req: crate::cluster::JoinRequest = http::parse_body(&r.body)?;
+    if !crate::v2::daemon_version_compatible(&req.info.daemon_version) {
+        return Err(crate::v2::daemon_version_error(Some(&req.info.daemon_version)).into());
+    }
+    http::ok(&crate::cluster::handle_join(cluster, &bearer, req).await?)
+}
