@@ -1,12 +1,359 @@
 //! Owner: P6 (P9: cluster_metrics, metrics). Machines, resources and drains (v2.md §11.4).
-//! Stubs from the foundation: each answers `unavailable` naming the feature.
+//! `invite` is P1's; `cluster_metrics` and `metrics` are P9's stubs.
 
-use super::{Req, unavailable};
-use crate::api::http::ApiResult;
+use super::{Req, unavailable, voter};
+use crate::api::http::{self, ApiResult};
+use crate::api::pagination::Pagination;
+use crate::error::Error;
+use crate::state::StateReader;
+use crate::state::drain::{COMPLETED, DrainEpisode, FAILED, RUNNING};
+use crate::state::machines::MachineResources;
+use crate::types::{
+    AllocationRecord, AllocationState, Command, CommittedStatus, IdempotencyKey, Labels, MachineId,
+    MachineRecord, Millis, OperationalState, Outcome, now_ms,
+};
+use crate::v2::wire;
+use axum::http::StatusCode;
+use std::collections::BTreeMap;
 
-/// `GET /v2/cluster/resources`.
-pub async fn cluster_resources(_r: Req) -> ApiResult {
-    unavailable("cluster resources (GET /v2/cluster/resources)")
+// ───────────────────────────── helpers ─────────────────────────────
+
+fn machine_id(r: &Req) -> crate::Result<MachineId> {
+    let raw = r.id()?;
+    raw.parse()
+        .map_err(|_| Error::not_found(format!("machine {raw:?} not found")))
+}
+
+fn not_found(id: MachineId) -> Error {
+    Error::not_found(format!("machine {id} not found"))
+}
+
+/// `Idempotency-Key` over method, path with its sorted query, and body.
+fn key(r: &Req) -> crate::Result<Option<IdempotencyKey>> {
+    let mut q: Vec<(&String, &String)> = r.query.iter().collect();
+    q.sort();
+    let path = if q.is_empty() {
+        r.path.clone()
+    } else {
+        let q: Vec<String> = q.iter().map(|(k, v)| format!("{k}={v}")).collect();
+        format!("{}?{}", r.path, q.join("&"))
+    };
+    http::idempotency_key(&r.headers, &r.caller.token_id(), &r.method, &path, &r.body)
+}
+
+/// Proposes one command; a rejection (or the replayed rejection of an earlier attempt with
+/// the same key) is its error.
+async fn propose(
+    cluster: &crate::NodeCluster,
+    command: Command,
+    key: Option<IdempotencyKey>,
+) -> crate::Result<Outcome> {
+    let raft = cluster
+        .raft
+        .as_ref()
+        .ok_or_else(|| Error::unavailable("this machine is not a voter"))?;
+    let outcome = raft.propose(command, key).await??;
+    if let Outcome::Replayed { response } = &outcome
+        && let Some(e) = response.get("Err")
+    {
+        return Err(serde_json::from_value(e.clone())
+            .unwrap_or_else(|_| Error::conflict("replayed request failed")));
+    }
+    Ok(outcome)
+}
+
+/// Runs a blocking state read off the async threads.
+async fn blocking<T: Send + 'static>(
+    f: impl FnOnce() -> crate::Result<T> + Send + 'static,
+) -> crate::Result<T> {
+    crate::probe::blocking(f).await.map_err(Error::internal)?
+}
+
+fn cores(milli: i128) -> f64 {
+    milli as f64 / 1000.0
+}
+
+fn bytes(b: i128) -> i64 {
+    i64::try_from(b).unwrap_or(if b < 0 { i64::MIN } else { i64::MAX })
+}
+
+fn quantity(q: &crate::types::Quantity) -> wire::Quantity {
+    wire::Quantity {
+        cpu: cores(i128::from(q.cpu_milli)),
+        memory: bytes(i128::from(q.memory_bytes)),
+        disk: bytes(i128::from(q.disk_bytes)),
+    }
+}
+
+fn resources_dto(r: &MachineResources) -> wire::ClusterResources {
+    let (cpu, memory, disk) = r.available();
+    wire::ClusterResources {
+        capacity: quantity(&r.capacity),
+        allocatable: quantity(&r.allocatable),
+        allocated: quantity(&r.allocated),
+        available: wire::Quantity {
+            cpu: cores(cpu),
+            memory: bytes(memory),
+            disk: bytes(disk),
+        },
+    }
+}
+
+/// `Machine.status` (v2.md §9): joining, left (leave or removal in progress), unreachable,
+/// draining (cordoned 1.0.0 machines too: neither takes pods), suspect (SWIM), active.
+fn status_of(cluster: &crate::NodeCluster, m: &MachineRecord) -> wire::MachineStatus {
+    if !m.joined {
+        return wire::MachineStatus::Joining;
+    }
+    match m.state {
+        OperationalState::Leaving => return wire::MachineStatus::Left,
+        _ if !m.reachable => return wire::MachineStatus::Unreachable,
+        OperationalState::Draining | OperationalState::Cordoned => {
+            return wire::MachineStatus::Draining;
+        }
+        OperationalState::Active => {}
+    }
+    match cluster.swim.liveness(m.id) {
+        Some(crate::swim::Liveness::Suspect) => wire::MachineStatus::Suspect,
+        Some(crate::swim::Liveness::Dead) => wire::MachineStatus::Unreachable,
+        _ => wire::MachineStatus::Active,
+    }
+}
+
+fn machine_dto(
+    r: &Req,
+    cluster: &crate::NodeCluster,
+    m: &MachineRecord,
+    controller: bool,
+    res: &MachineResources,
+) -> wire::Machine {
+    let raft_role = cluster.raft.as_ref().and_then(|raft| {
+        let members = raft.membership();
+        if members.voters.contains(&m.id) {
+            Some(match raft.leader() {
+                Some(l) if l.id == m.id => wire::RaftRole::Leader,
+                _ => wire::RaftRole::Follower,
+            })
+        } else if members.learners.contains(&m.id) {
+            Some(wire::RaftRole::Learner)
+        } else {
+            None
+        }
+    });
+    let facts = &m.info.facts;
+    let me = cluster.raft.as_ref().map(|raft| raft.me());
+    let last_seen = if me == Some(m.id) {
+        Some(now_ms())
+    } else {
+        r.ctx.contact.last(m.id)
+    };
+    wire::Machine {
+        id: m.id.to_string(),
+        address: m.info.advertise.ip().to_string(),
+        role: if controller {
+            wire::MachineRole::Controller
+        } else {
+            wire::MachineRole::Worker
+        },
+        raft_role,
+        ingress: m.info.ingress,
+        zone: facts.zone.clone(),
+        cloud: facts.cloud.clone(),
+        instance_id: facts.instance_id.clone(),
+        instance_type: facts.instance_type.clone(),
+        labels: m.info.labels.clone(),
+        architecture: crate::scheduler::model::machine_architecture(&m.info),
+        daemon_version: m.info.daemon_version.clone(),
+        status: status_of(cluster, m),
+        // extend here: P6b (machine.idle: idle_since)
+        idle_since: None,
+        last_seen,
+        resources: resources_dto(res),
+    }
+}
+
+/// v2.md §1 labels: keys 1-63 chars `[a-z0-9]([a-z0-9._-]*[a-z0-9])?`; values 0-255 chars
+/// without control characters.
+fn check_label(key: &str, value: Option<&str>) -> crate::Result<()> {
+    let b = key.as_bytes();
+    let inner = |c: &u8| c.is_ascii_lowercase() || c.is_ascii_digit();
+    let ok_key = (1..=63).contains(&b.len())
+        && b.first().is_some_and(inner)
+        && b.last().is_some_and(inner)
+        && b.iter()
+            .all(|c| inner(c) || matches!(c, b'.' | b'_' | b'-'));
+    if !ok_key {
+        return Err(Error::invalid(format!(
+            "labels: bad key {key:?} (1-63 chars of a-z, 0-9, '.', '_', '-', starting and ending \
+             with a letter or digit)"
+        )));
+    }
+    if let Some(v) = value
+        && (v.chars().count() > 255 || v.chars().any(char::is_control))
+    {
+        return Err(Error::invalid(format!(
+            "labels.{key}: a value is at most 255 characters without control characters"
+        )));
+    }
+    Ok(())
+}
+
+/// `label=<key>=<value>` filters. The query map keeps one `label` parameter; several
+/// filters may also be sent in it separated by `,`.
+fn label_filter(r: &Req) -> crate::Result<Labels> {
+    let mut out = Labels::new();
+    let Some(raw) = r.query.get("label") else {
+        return Ok(out);
+    };
+    for part in raw.split(',').filter(|p| !p.is_empty()) {
+        let (k, v) = part
+            .split_once('=')
+            .ok_or_else(|| Error::invalid(format!("label filter {part:?} is not key=value")))?;
+        check_label(k, Some(v))?;
+        out.insert(k.to_string(), v.to_string());
+    }
+    Ok(out)
+}
+
+fn status_filter(r: &Req) -> crate::Result<Option<wire::MachineStatus>> {
+    r.query
+        .get("status")
+        .map(|s| {
+            serde_json::from_value(serde_json::Value::String(s.clone())).map_err(|_| {
+                Error::invalid(format!(
+                    "status must be one of joining, active, suspect, unreachable, draining, \
+                     left; got {s:?}"
+                ))
+            })
+        })
+        .transpose()
+}
+
+/// The drain answer for a machine's episode.
+fn drain_dto(id: MachineId, e: Option<&DrainEpisode>) -> wire::DrainStatus {
+    let Some(e) = e else {
+        return wire::DrainStatus {
+            machine_id: id.to_string(),
+            state: wire::DrainState::None,
+            deadline: None,
+            message: None,
+        };
+    };
+    let state = match e.state.as_str() {
+        RUNNING => wire::DrainState::Running,
+        COMPLETED => wire::DrainState::Completed,
+        _ => wire::DrainState::Failed,
+    };
+    wire::DrainStatus {
+        machine_id: id.to_string(),
+        state,
+        deadline: e.deadline,
+        message: e.message.clone(),
+    }
+}
+
+/// An `infrastructure` key may drain and remove workers only (v2.md §4).
+fn infrastructure_worker_only(r: &Req, id: MachineId, controller: bool) -> crate::Result<()> {
+    if r.scope == wire::Scope::Infrastructure && controller {
+        return Err(Error::forbidden(format!(
+            "machine {id} is a controller; an infrastructure key acts on workers only"
+        )));
+    }
+    Ok(())
+}
+
+/// Refuses taking voter `id` out (drain, leave, removal) when the voters left reachable and
+/// active would not be a majority of the voters left: the cluster would lose its quorum.
+/// The last voter may go only when a successor can be promoted.
+fn quorum_guard(
+    cluster: &crate::NodeCluster,
+    machines: &[(MachineRecord, bool, MachineResources)],
+    id: MachineId,
+    action: &str,
+) -> crate::Result<()> {
+    let Some(raft) = cluster.raft.as_ref() else {
+        return Ok(());
+    };
+    let voters = raft.membership().voters;
+    if !voters.contains(&id) {
+        return Ok(());
+    }
+    let record = |v: &MachineId| machines.iter().find(|(m, ..)| m.id == *v).map(|(m, ..)| m);
+    let rest: Vec<&MachineId> = voters.iter().filter(|v| **v != id).collect();
+    if rest.is_empty() {
+        let successor = machines.iter().any(|(m, controller, _)| {
+            m.id != id
+                && *controller
+                && m.joined
+                && m.reachable
+                && m.state == OperationalState::Active
+        });
+        if successor {
+            return Ok(());
+        }
+        return Err(Error::conflict(format!(
+            "cannot {action} machine {id}: it is the only voter and no controller can take over"
+        )));
+    }
+    let alive = rest
+        .iter()
+        .filter(|v| {
+            record(v).is_some_and(|m| m.reachable && m.state == OperationalState::Active)
+                && !matches!(
+                    cluster.swim.liveness(***v),
+                    Some(crate::swim::Liveness::Dead | crate::swim::Liveness::Left)
+                )
+        })
+        .count();
+    if alive * 2 <= rest.len() {
+        return Err(Error::conflict(format!(
+            "cannot {action} machine {id}: {alive} of the other {} voters are active and \
+             reachable, so the cluster would lose its quorum",
+            rest.len()
+        )));
+    }
+    Ok(())
+}
+
+// ───────────────────────────── routes ─────────────────────────────
+
+/// `GET /v2/cluster/resources`: the four quantities summed over the machines that run
+/// workloads (joined, not leaving; controllers included).
+pub async fn cluster_resources(r: Req) -> ApiResult {
+    let (_, state) = voter(&r.ctx)?;
+    let state = state.clone();
+    let machines = blocking(move || state.machines_with_resources()).await?;
+    let (mut cap, mut alloc, mut used) = (
+        crate::types::Quantity::default(),
+        crate::types::Quantity::default(),
+        crate::types::Quantity::default(),
+    );
+    let mut avail = (0i128, 0i128, 0i128);
+    let add = |a: &mut crate::types::Quantity, b: &crate::types::Quantity| {
+        a.cpu_milli = a.cpu_milli.saturating_add(b.cpu_milli);
+        a.memory_bytes = a.memory_bytes.saturating_add(b.memory_bytes);
+        a.disk_bytes = a.disk_bytes.saturating_add(b.disk_bytes);
+    };
+    for (m, _, res) in &machines {
+        if !m.joined || m.state == OperationalState::Leaving {
+            continue;
+        }
+        add(&mut cap, &res.capacity);
+        add(&mut alloc, &res.allocatable);
+        add(&mut used, &res.allocated);
+        let (c, mem, d) = res.available();
+        avail = (avail.0 + c, avail.1 + mem, avail.2 + d);
+    }
+    http::ok(&wire::ClusterResources {
+        capacity: quantity(&cap),
+        allocatable: quantity(&alloc),
+        allocated: quantity(&used),
+        available: wire::Quantity {
+            cpu: cores(avail.0),
+            memory: bytes(avail.1),
+            disk: bytes(avail.2),
+        },
+    })
 }
 
 /// `GET /v2/cluster/metrics`.
@@ -14,9 +361,60 @@ pub async fn cluster_metrics(_r: Req) -> ApiResult {
     unavailable("cluster metrics (GET /v2/cluster/metrics)")
 }
 
-/// `GET /v2/machines`.
-pub async fn list(_r: Req) -> ApiResult {
-    unavailable("listing machines (GET /v2/machines)")
+/// `GET /v2/machines`: filters `label=<key>=<value>` (all must match) and `status`.
+pub async fn list(r: Req) -> ApiResult {
+    let (cluster, state) = voter(&r.ctx)?;
+    let labels = label_filter(&r)?;
+    let status = status_filter(&r)?;
+    let raft = cluster
+        .raft
+        .as_ref()
+        .ok_or_else(|| Error::unavailable("this machine is not a voter"))?;
+    let paging = Pagination::new(
+        cluster.identity.keys.vault_key()?,
+        "cluster",
+        cluster.identity.cluster,
+        raft.pagination_epoch(),
+        ("v2/machines", &labels, status),
+        http::page_request(&r.ctx.cfg, &r.query)?,
+    )?;
+    let limit = paging.request.limit.unwrap_or(100).max(1) as usize;
+    let after: Option<MachineId> = paging
+        .request
+        .page_token
+        .as_deref()
+        .map(|t| {
+            t.parse()
+                .map_err(|_| Error::invalid("invalid page_token for this list"))
+        })
+        .transpose()?;
+    let reader = state.clone();
+    let mut machines = blocking(move || reader.machines_with_resources()).await?;
+    machines.sort_by_key(|(m, ..)| m.id);
+    let mut items = Vec::new();
+    let mut next = None;
+    for (m, controller, res) in &machines {
+        if after.is_some_and(|a| m.id <= a) {
+            continue;
+        }
+        if !labels.iter().all(|(k, v)| m.info.labels.get(k) == Some(v)) {
+            continue;
+        }
+        let dto = machine_dto(&r, cluster, m, *controller, res);
+        if status.is_some_and(|s| s != dto.status) {
+            continue;
+        }
+        if items.len() == limit {
+            next = items.last().map(|d: &wire::Machine| d.id.clone());
+            break;
+        }
+        items.push(dto);
+    }
+    let next_page_token = paging.next_token(next)?;
+    http::ok(&wire::Page {
+        items,
+        next_page_token,
+    })
 }
 
 /// `POST /v2/machines:invite`.
@@ -25,23 +423,211 @@ pub async fn invite(_r: Req) -> ApiResult {
 }
 
 /// `GET /v2/machines/{id}`.
-pub async fn get(_r: Req) -> ApiResult {
-    unavailable("reading a machine (GET /v2/machines/{id})")
+pub async fn get(r: Req) -> ApiResult {
+    let (cluster, state) = voter(&r.ctx)?;
+    let id = machine_id(&r)?;
+    let reader = state.clone();
+    let (m, controller, res) = blocking(move || reader.machine_resources(id))
+        .await?
+        .ok_or_else(|| not_found(id))?;
+    http::ok(&machine_dto(&r, cluster, &m, controller, &res))
 }
 
 /// `POST /v2/machines/{id}:label|drain`.
-pub async fn action(_r: Req) -> ApiResult {
-    unavailable("machine actions (POST /v2/machines/{id}:label|drain)")
+pub async fn action(r: Req) -> ApiResult {
+    match r.verb() {
+        Some("label") => label(r).await,
+        Some("drain") => drain(r).await,
+        other => Err(Error::not_found(format!("no machine action {other:?}")).into()),
+    }
 }
 
-/// `DELETE /v2/machines/{id}`.
-pub async fn remove(_r: Req) -> ApiResult {
-    unavailable("removing a machine (DELETE /v2/machines/{id})")
+/// `:label`: `null` deletes a label. Labels never affect scheduling.
+async fn label(r: Req) -> ApiResult {
+    let (cluster, state) = voter(&r.ctx)?;
+    let id = machine_id(&r)?;
+    let body: wire::LabelRequest = r.json()?;
+    for (k, v) in &body.labels {
+        check_label(k, v.as_deref())?;
+    }
+    let reader = state.clone();
+    let (m, ..) = blocking(move || reader.machine_resources(id))
+        .await?
+        .ok_or_else(|| not_found(id))?;
+    let mut labels = m.info.labels.clone();
+    for (k, v) in body.labels {
+        match v {
+            Some(v) => labels.insert(k, v),
+            None => labels.remove(&k),
+        };
+    }
+    propose(
+        cluster,
+        Command::SetMachineState {
+            id,
+            state: None,
+            reachable: None,
+            joined: None,
+            labels: Some(labels),
+        },
+        key(&r)?,
+    )
+    .await?;
+    let reader = state.clone();
+    let (m, controller, res) = blocking(move || reader.machine_resources(id))
+        .await?
+        .ok_or_else(|| not_found(id))?;
+    http::ok(&machine_dto(&r, cluster, &m, controller, &res))
+}
+
+/// `:drain`: starts (or joins) the drain episode and answers `202` with it. The SDK polls
+/// `GET .../drain` until `completed` or `failed`.
+async fn drain(r: Req) -> ApiResult {
+    let (cluster, state) = voter(&r.ctx)?;
+    let id = machine_id(&r)?;
+    let body: wire::DrainRequest = if r.body.iter().all(u8::is_ascii_whitespace) {
+        wire::DrainRequest::default()
+    } else {
+        r.json()?
+    };
+    let reader = state.clone();
+    let (machines, episode, snap) = blocking(move || {
+        Ok((
+            reader.machines_with_resources()?,
+            reader.drain_episode(id)?,
+            reader.snapshot()?,
+        ))
+    })
+    .await?;
+    let Some((m, controller, _)) = machines.iter().find(|(m, ..)| m.id == id) else {
+        return Err(not_found(id).into());
+    };
+    infrastructure_worker_only(&r, id, *controller)?;
+    if m.state == OperationalState::Leaving {
+        return Err(Error::conflict(format!("machine {id} is leaving")).into());
+    }
+    // Idempotent while running; a drained machine (still draining) stays drained.
+    if let Some(e) = &episode
+        && (e.state == RUNNING || (e.state == COMPLETED && m.state == OperationalState::Draining))
+    {
+        return Ok(http::json_response(
+            StatusCode::ACCEPTED,
+            &drain_dto(id, Some(e)),
+        ));
+    }
+    let reader = state.clone();
+    if blocking(move || reader.holds_local_persistent(id)).await? {
+        return Err(Error::conflict(format!(
+            "machine {id} stores a local persistent volume; its data cannot move, so the \
+             machine cannot be drained"
+        ))
+        .into());
+    }
+    quorum_guard(cluster, &machines, id, "drain")?;
+    let unsafe_why =
+        crate::scheduler::placement_work(move || crate::state::drain::evacuation_unsafe(&snap, id))
+            .await?;
+    if let Some(why) = unsafe_why {
+        return Err(Error::conflict(format!("evacuation is unsafe: {why}")).into());
+    }
+    let deadline = body
+        .timeout
+        .map(|t| now_ms().saturating_add(i64::try_from(t).unwrap_or(i64::MAX)));
+    propose(
+        cluster,
+        Command::StartDrain {
+            machine: id,
+            deadline,
+        },
+        key(&r)?,
+    )
+    .await?;
+    let reader = state.clone();
+    let episode = blocking(move || reader.drain_episode(id)).await?;
+    Ok(http::json_response(
+        StatusCode::ACCEPTED,
+        &drain_dto(id, episode.as_ref()),
+    ))
+}
+
+/// `DELETE /v2/machines/{id}`: without `force`, a machine holding no allocation, or an
+/// unreachable one; voters leave through a membership change (admin only) and never below
+/// quorum. Missing: `{"removed": false}`.
+pub async fn remove(r: Req) -> ApiResult {
+    let (cluster, state) = voter(&r.ctx)?;
+    let id = machine_id(&r)?;
+    let force = match r.query.get("force").map(String::as_str) {
+        None | Some("false") | Some("0") => false,
+        Some("" | "true" | "1") => true,
+        Some(other) => {
+            return Err(
+                Error::invalid(format!("force must be true or false, not {other:?}")).into(),
+            );
+        }
+    };
+    let reader = state.clone();
+    let (machines, allocations) = blocking(move || {
+        Ok((
+            reader.machines_with_resources()?,
+            reader.allocations_of_machine(id)?,
+        ))
+    })
+    .await?;
+    let Some((m, controller, _)) = machines.iter().find(|(m, ..)| m.id == id) else {
+        return http::ok(&serde_json::json!({"removed": false}));
+    };
+    infrastructure_worker_only(&r, id, *controller)?;
+    let group = cluster.raft.as_ref().is_some_and(|raft| {
+        let members = raft.membership();
+        members.voters.contains(&id) || members.learners.contains(&id)
+    });
+    if group && r.scope != wire::Scope::Admin {
+        return Err(Error::forbidden(format!(
+            "machine {id} is a voter; only an admin key may remove it"
+        ))
+        .into());
+    }
+    quorum_guard(cluster, &machines, id, "remove")?;
+    let set_state = |state| Command::SetMachineState {
+        id,
+        state: Some(state),
+        reachable: None,
+        joined: None,
+        labels: None,
+    };
+    let command = if force {
+        // Fences the machine: its rows go without confirmation (never bypassing quorum:
+        // this is a committed command like any other).
+        Command::RemoveMachine { id, force: true }
+    } else if group {
+        // A membership change first (the voter task), then removal once out and empty.
+        set_state(OperationalState::Leaving)
+    } else if allocations.is_empty() {
+        Command::RemoveMachine { id, force: false }
+    } else if !m.reachable {
+        // Unreachable: leaving; the reconciler moves its pods and removes it once empty.
+        set_state(OperationalState::Leaving)
+    } else {
+        return Err(Error::conflict(format!(
+            "machine {id} still runs {} pod(s); drain it first, or remove it with force=true \
+             once it is stopped",
+            allocations.len()
+        ))
+        .into());
+    };
+    propose(cluster, command, key(&r)?).await?;
+    http::ok(&serde_json::json!({"removed": true}))
 }
 
 /// `GET /v2/machines/{id}/resources`.
-pub async fn resources(_r: Req) -> ApiResult {
-    unavailable("machine resources (GET /v2/machines/{id}/resources)")
+pub async fn resources(r: Req) -> ApiResult {
+    let (_, state) = voter(&r.ctx)?;
+    let id = machine_id(&r)?;
+    let reader = state.clone();
+    let (_, _, res) = blocking(move || reader.machine_resources(id))
+        .await?
+        .ok_or_else(|| not_found(id))?;
+    http::ok(&resources_dto(&res))
 }
 
 /// `GET /v2/machines/{id}/metrics`.
@@ -49,12 +635,60 @@ pub async fn metrics(_r: Req) -> ApiResult {
     unavailable("machine metrics (GET /v2/machines/{id}/metrics)")
 }
 
+fn pod_dto(a: &AllocationRecord) -> wire::Pod {
+    let status = match (a.state, a.status) {
+        (AllocationState::Stopping, _) => wire::PodStatus::Draining,
+        (_, CommittedStatus::Scheduled) => wire::PodStatus::Pending,
+        (_, CommittedStatus::Ready) => wire::PodStatus::Ready,
+        (_, CommittedStatus::Failed) => wire::PodStatus::Failed,
+    };
+    let i = &a.instance;
+    wire::Pod {
+        // Opaque (§1): app, internal pod, ordinal and the allocation's log index.
+        id: format!("{}:{}:{}:{}", i.app, i.pod, i.ordinal, a.allocated_at),
+        app_id: i.app.clone(),
+        // extend here: P8 (handler-run pods are `kind: handler`)
+        kind: wire::PodKind::App,
+        machine_id: Some(a.machine.to_string()),
+        generation: a.generation,
+        image: a.digest.0.clone(),
+        status,
+        ready: a.status == CommittedStatus::Ready && a.state == AllocationState::Active,
+        addresses: vec![a.ip.to_string()],
+        // The allocation records a log index, not a time.
+        created_at: 0,
+        message: None,
+        cpu_usage: None,
+        memory_usage: None,
+    }
+}
+
 /// `GET /v2/machines/{id}/pods`.
-pub async fn pods(_r: Req) -> ApiResult {
-    unavailable("machine pods (GET /v2/machines/{id}/pods)")
+pub async fn pods(r: Req) -> ApiResult {
+    let (_, state) = voter(&r.ctx)?;
+    let id = machine_id(&r)?;
+    let reader = state.clone();
+    let (m, allocations) =
+        blocking(move || Ok((reader.machine(id)?, reader.allocations_of_machine(id)?))).await?;
+    if m.is_none() {
+        return Err(not_found(id).into());
+    }
+    let items: Vec<wire::Pod> = allocations.iter().map(pod_dto).collect();
+    http::ok(&wire::Page {
+        items,
+        next_page_token: None,
+    })
 }
 
 /// `GET /v2/machines/{id}/drain`.
-pub async fn drain_status(_r: Req) -> ApiResult {
-    unavailable("drain status (GET /v2/machines/{id}/drain)")
+pub async fn drain_status(r: Req) -> ApiResult {
+    let (_, state) = voter(&r.ctx)?;
+    let id = machine_id(&r)?;
+    let reader = state.clone();
+    let (m, episode) =
+        blocking(move || Ok((reader.machine(id)?, reader.drain_episode(id)?))).await?;
+    if m.is_none() {
+        return Err(not_found(id).into());
+    }
+    http::ok(&drain_dto(id, episode.as_ref()))
 }
