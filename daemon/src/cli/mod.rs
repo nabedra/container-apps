@@ -1078,6 +1078,7 @@ pub async fn context(g: &Global, c: ContextCmd) -> Result<()> {
                 ],
                 Some(|r| {
                     let mut r = r.clone();
+                    r["current"] = json!(if r["current"] == json!(true) { "*" } else { "" });
                     if r["legacy"] == json!(true) {
                         r["note"] = json!("written by nca 1.0.0: add it again");
                     }
