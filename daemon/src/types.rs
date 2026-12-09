@@ -518,12 +518,14 @@ pub enum Command {
         outcome: DrainOutcome,
         message: Option<String>,
     },
+    /// `id`: the episode (`None` for `Open`). `payload`: `{"zone_key"}` for `Open`; for the
+    /// emitting ops `{"data", "raw", "seen", "repeat_ms"}` (`state::shortage`).
     Shortage {
         op: ShortageOp,
         id: Option<u64>,
         payload: Value,
     },
-    /// Replaces the policy-coupled idle ops of 1.0.0.
+    /// Replaces the policy-coupled idle ops of 1.0.0. `apply` renders `machine.idle` itself.
     IdleEpisode {
         machines: Vec<MachineId>,
         op: EpisodeOp,
@@ -845,20 +847,33 @@ pub enum DrainOutcome {
     Failed,
 }
 
+/// One step of a shortage episode (`state::shortage`, plan `machines/autoscaling.md`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum ShortageOp {
+    /// Pods went pending for lack of room: the episode starts (its `pending_since`); no event.
     Open,
+    /// `capacity_grace` passed: the first `capacity.needed` of the episode.
+    Emit,
+    /// Re-emission: the shortage grew (more pods, larger `requested`, a new architecture).
     Grow,
-    Repeat,
+    /// Re-emission: a machine joined and the pods still do not fit.
     Join,
+    /// Re-emission: `capacity_repeat` passed since the last one.
+    Repeat,
+    /// No pod of the episode is left pending for room.
     Close,
 }
 
+/// One step of machine idle episodes (`state::shortage`, `machine_idle_episode`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum EpisodeOp {
+    /// The machines became removable together: `idle_since` is set; no event.
     Open,
+    /// `idle_after` passed: the one `machine.idle` of each machine's episode.
+    Emit,
+    /// The machines are no longer removable: `idle_since` goes back to `None`.
     Close,
 }
 

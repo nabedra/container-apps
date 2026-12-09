@@ -5,7 +5,7 @@ use nabedra_container_apps::{
     state::{RaftApplyEntry, StateStore},
     types::*,
 };
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 
 const AT: Millis = 1_800_000_000_000;
 const DIGEST: &str = "sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
@@ -221,7 +221,7 @@ fn planner_admits_the_last_millicore_once_across_successive_passes() {
         .iter()
         .map(|(app, pod, generation)| ((app.clone(), pod.name.clone(), *generation), DIGEST.into()))
         .collect();
-    let first = schedule(&snapshot, &digests, &mut BTreeSet::new(), AT);
+    let first = schedule(&snapshot, &digests, AT);
     let placements: Vec<_> = first
         .iter()
         .filter(|command| matches!(command, Command::Allocate { .. }))
@@ -244,7 +244,7 @@ fn planner_admits_the_last_millicore_once_across_successive_passes() {
             .cpu_milli,
         0,
     );
-    let next = schedule(&snapshot, &digests, &mut BTreeSet::new(), AT);
+    let next = schedule(&snapshot, &digests, AT);
     assert!(
         !next
             .iter()

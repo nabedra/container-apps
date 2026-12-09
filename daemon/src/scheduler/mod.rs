@@ -11,8 +11,8 @@
 //!
 //! The 1.0.0 hard constraints (cells, selector, isolation, distinct machines) still filter
 //! (no-ops for v2 declarations). No machine with room: the instance stays pending
-//! ([`pending_for_room`]) and one `capacity.required` event is emitted (once per instance
-//! until it is placed).
+//! ([`pending_for_room`]); the shortage episodes of `state::shortage` report it as
+//! `capacity.needed` (the scheduler itself emits no event).
 //! `apply(Allocate)` re-checks everything, so a stale decision is rejected, never committed.
 //!
 //! Cost: one pass indexes the eligible machines once (usage, apps and pods present,
@@ -371,20 +371,6 @@ impl<'a> Index<'a> {
     }
 }
 
-fn capacity_event(i: &InstanceId, p: &PodModel<'_>) -> Command {
-    crate::events::event(
-        event_type::CAPACITY_REQUIRED,
-        serde_json::json!({
-            "instance": i.to_string(),
-            "app": i.app,
-            "pod": i.pod,
-            "name": i.name(),
-            "generation": p.generation,
-            "request": p.request,
-        }),
-    )
-}
-
 /// One pass over the pending instances: the placements it makes and the instances that fit
 /// on no machine. `digests: None` treats every image as resolved (a dry run).
 struct Pass<'s> {
@@ -490,21 +476,12 @@ fn pass<'s>(
     out
 }
 
-/// Allocations to propose, plus `AppendEvent` commands for `capacity.required`.
-/// `already_reported` holds instances whose `capacity.required` was emitted this term
-/// (leader memory); an instance leaves it once it is no longer waiting for a slot, so a
-/// later shortage is reported again (`OneCapacityEventPerShortage`). `pod.scheduled` is
-/// emitted by `apply(Allocate)` in the committing entry, so a rejected proposal never
-/// produces one.
-pub fn schedule(
-    snap: &ClusterSnapshot,
-    digests: &DigestMap,
-    already_reported: &mut std::collections::BTreeSet<InstanceId>,
-    now: Millis,
-) -> Vec<Command> {
+/// The `Allocate` commands to propose. Instances that fit nowhere stay pending; the
+/// shortage episodes (`state::shortage`) report them. `pod.scheduled` is emitted by
+/// `apply(Allocate)` in the committing entry, so a rejected proposal never produces one.
+pub fn schedule(snap: &ClusterSnapshot, digests: &DigestMap, _now: Millis) -> Vec<Command> {
     let model = Model::build(snap);
     let mut index = Index::build(snap, &model, MachineRecord::eligible);
-    already_reported.retain(|i| model.needs_alloc_ignoring_surge(i));
     let result = pass(snap, &model, &mut index, Some(digests));
     let mut out = Vec::new();
     for (i, machine, generation) in result.placed {
@@ -517,11 +494,6 @@ pub fn schedule(
             generation,
             digest: digest.clone(),
         });
-    }
-    for (i, p) in result.unplaced {
-        if already_reported.insert(i.clone()) {
-            out.push(capacity_event(&i, p));
-        }
     }
     out
 }
@@ -677,6 +649,111 @@ impl<'a> Fit<'a> {
     }
 }
 
+/// The machines of `candidates` that can be removed together (plan
+/// `machines/autoscaling.md`, `machine.idle`): every pod on them finds room on the eligible
+/// machines that remain under the scheduling rules ([`Fit`]: fit, architecture, data, spread),
+/// for the whole set at once, so two half-empty machines never both qualify on the strength
+/// of each other's spare room. Greedy in the order given: a candidate joins the set only if
+/// the set with it is still removable. A pod with a copy on a machine outside the set (a
+/// surge) needs no room, and a copy leaving anyway (stopping, scaled away) is ignored. A
+/// machine running something this check cannot move (a cron or handler run) is never in the
+/// set. Cost per candidate: a total-room check, then one fit index and placing the set's pods.
+pub fn removable_set(snap: &ClusterSnapshot, candidates: &[MachineId]) -> BTreeSet<MachineId> {
+    let model = Model::build(snap);
+    let mut copies: BTreeMap<&InstanceId, BTreeSet<MachineId>> = BTreeMap::new();
+    let mut on: BTreeMap<MachineId, Vec<&InstanceId>> = BTreeMap::new();
+    let mut busy: BTreeSet<MachineId> = BTreeSet::new();
+    for r in &snap.allocations {
+        if r.state != AllocationState::Active {
+            continue;
+        }
+        if model.pod_of(&r.instance).is_none() {
+            busy.insert(r.machine);
+            continue;
+        }
+        if !model.desired(&r.instance) {
+            continue;
+        }
+        copies.entry(&r.instance).or_default().insert(r.machine);
+        on.entry(r.machine).or_default().push(&r.instance);
+    }
+    // CPU and memory left on every eligible machine, for the total-room check.
+    let all = Index::build(snap, &model, MachineRecord::eligible);
+    let free: BTreeMap<MachineId, (u64, u64)> = all
+        .slots
+        .iter()
+        .map(|s| {
+            (
+                s.m.id,
+                (
+                    s.allocatable.cpu_milli.saturating_sub(s.cpu),
+                    s.allocatable.memory_bytes.saturating_sub(s.memory),
+                ),
+            )
+        })
+        .collect();
+    let total = free.values().fold((0u64, 0u64), |a, f| {
+        (a.0.saturating_add(f.0), a.1.saturating_add(f.1))
+    });
+    // The pods of `set` that need a new home, largest first (first-fit decreasing).
+    let homeless = |set: &BTreeSet<MachineId>| -> Vec<(&InstanceId, Quantity)> {
+        let mut out: Vec<(&InstanceId, Quantity)> = Vec::new();
+        let mut seen = BTreeSet::new();
+        for m in set {
+            for &i in on.get(m).map(Vec::as_slice).unwrap_or(&[]) {
+                let stays = copies
+                    .get(i)
+                    .is_some_and(|c| c.iter().any(|x| !set.contains(x)));
+                if stays || !seen.insert(i) {
+                    continue;
+                }
+                if let Some(p) = model.pod_of(i) {
+                    out.push((i, p.request));
+                }
+            }
+        }
+        out.sort_by(|a, b| {
+            (b.1.cpu_milli, b.1.memory_bytes, b.1.disk_bytes)
+                .cmp(&(a.1.cpu_milli, a.1.memory_bytes, a.1.disk_bytes))
+                .then_with(|| a.0.cmp(b.0))
+        });
+        out
+    };
+    let none = BTreeSet::new();
+    let mut chosen: BTreeSet<MachineId> = BTreeSet::new();
+    for &m in candidates {
+        if busy.contains(&m) || chosen.contains(&m) || !free.contains_key(&m) {
+            continue;
+        }
+        let mut trial = chosen.clone();
+        trial.insert(m);
+        let pods = homeless(&trial);
+        let need = pods.iter().fold((0u64, 0u64), |a, (_, q)| {
+            (
+                a.0.saturating_add(q.cpu_milli),
+                a.1.saturating_add(q.memory_bytes),
+            )
+        });
+        let gone = trial
+            .iter()
+            .filter_map(|x| free.get(x))
+            .fold((0u64, 0u64), |a, f| {
+                (a.0.saturating_add(f.0), a.1.saturating_add(f.1))
+            });
+        if need.0 > total.0.saturating_sub(gone.0) || need.1 > total.1.saturating_sub(gone.1) {
+            continue;
+        }
+        if !pods.is_empty() {
+            let mut rest = Fit::new(snap, &trial, &none);
+            if !pods.iter().all(|(i, _)| rest.place(i).is_some()) {
+                continue;
+            }
+        }
+        chosen = trial;
+    }
+    chosen
+}
+
 /// How long one tag resolution may take, and how long a failed one waits before a retry.
 const RESOLVE_TIMEOUT: Duration = Duration::from_secs(120);
 const RESOLVE_RETRY_MS: i64 = 30_000;
@@ -705,41 +782,12 @@ pub(crate) async fn placement_work<T: Send + 'static>(
 /// first, then a pinned `@sha256:` reference, then the registry (G22).
 #[derive(Default)]
 pub struct SchedulerTask {
-    reported: BTreeSet<InstanceId>,
     resolved: DigestMap,
     /// (app, pod, generation) -> do not retry before.
     failed: BTreeMap<(String, String, u64), Millis>,
 }
 
 impl SchedulerTask {
-    /// Seeds `reported` from the committed event log, so a new leader does not repeat a
-    /// `capacity.required` event for a shortage an earlier leader already reported.
-    fn seed_reported(state: &crate::state::StateReader) -> crate::Result<BTreeSet<InstanceId>> {
-        let snap = state.snapshot()?;
-        let waiting: BTreeSet<InstanceId> = pending(&snap).into_iter().collect();
-        let mut reported = BTreeSet::new();
-        let types = vec![event_type::CAPACITY_REQUIRED.to_string()];
-        let mut cursor = 0u64;
-        loop {
-            let batch = state.events(cursor, &types, 1_000)?;
-            let Some(last) = batch.last() else {
-                break;
-            };
-            cursor = last.seq;
-            for e in &batch {
-                let inst = e
-                    .data
-                    .get("instance")
-                    .and_then(|v| v.as_str())
-                    .and_then(|s| s.parse::<InstanceId>().ok());
-                if let Some(i) = inst.filter(|i| waiting.contains(i)) {
-                    reported.insert(i);
-                }
-            }
-        }
-        Ok(reported)
-    }
-
     async fn digests(
         &mut self,
         ctx: &LeaderContext,
@@ -838,35 +886,23 @@ impl LeaderTask for SchedulerTask {
     fn wake_on_commit(&self) -> Option<crate::state::DispatchWake> {
         Some(crate::state::DispatchWake::Placement)
     }
-    async fn start_term(&mut self, ctx: &LeaderContext) -> crate::Result<()> {
-        self.reported.clear();
+    async fn start_term(&mut self, _ctx: &LeaderContext) -> crate::Result<()> {
         self.resolved.clear();
         self.failed.clear();
-        let state = ctx.state.clone();
-        match placement_work(move || Self::seed_reported(&state)).await? {
-            Ok(reported) => self.reported = reported,
-            Err(e) => tracing::warn!("cannot read earlier capacity events: {e}"),
-        }
         Ok(())
     }
     async fn tick(&mut self, ctx: &LeaderContext) -> crate::Result<()> {
         let (snap, digests) = self.digests(ctx).await?;
-        let mut reported = self.reported.clone();
         let now = now_ms();
-        let (commands, reported) = placement_work(move || {
-            let commands = schedule(&snap, &digests, &mut reported, now);
-            (commands, reported)
-        })
-        .await?;
-        self.reported = reported;
+        let commands = placement_work(move || schedule(&snap, &digests, now)).await?;
         if commands.is_empty() {
             return Ok(());
         }
         let results = ctx.propose_each(commands.clone()).await;
         let mut first_err = None;
         // One summary per pass that proposed something: placements accepted and rejected
-        // (with the first reason), capacity events, transport errors.
-        let (mut placed, mut rejected, mut events, mut lost) = (0u32, 0u32, 0u32, 0u32);
+        // (with the first reason), transport errors.
+        let (mut placed, mut rejected, mut lost) = (0u32, 0u32, 0u32);
         let mut first_rejection: Option<String> = None;
         for (cmd, res) in commands.into_iter().zip(results) {
             match (&cmd, &res) {
@@ -875,7 +911,6 @@ impl LeaderTask for SchedulerTask {
                     rejected += 1;
                     first_rejection.get_or_insert_with(|| format!("{instance}: {e}"));
                 }
-                (Command::AppendEvent { .. }, _) => events += 1,
                 (_, Err(_)) => lost += 1,
                 _ => {}
             }
@@ -886,16 +921,6 @@ impl LeaderTask for SchedulerTask {
                     // Stale snapshot or lost race: reconsidered next pass.
                     tracing::debug!(%instance, "allocate rejected: {e}");
                 }
-                (Command::AppendEvent { data, .. }, Ok(Err(e))) => {
-                    tracing::debug!("capacity event rejected: {e}");
-                    if let Some(i) = data
-                        .get("instance")
-                        .and_then(|v| v.as_str())
-                        .and_then(|s| s.parse::<InstanceId>().ok())
-                    {
-                        self.reported.remove(&i);
-                    }
-                }
                 (_, Err(e)) => {
                     first_err.get_or_insert(e);
                 }
@@ -903,8 +928,8 @@ impl LeaderTask for SchedulerTask {
             }
         }
         let line = format!(
-            "SCHED pass: placed={placed} rejected={rejected} capacity_events={events} \
-             lost={lost} first_rejection={first_rejection:?}"
+            "SCHED pass: placed={placed} rejected={rejected} lost={lost} \
+             first_rejection={first_rejection:?}"
         );
         if crate::probe::loud() {
             eprintln!("{line}");
