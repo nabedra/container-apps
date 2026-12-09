@@ -69,20 +69,19 @@ The daemon never calls a cloud API. Just like [machine autoscaling](../machines/
 | Handler | Calls the cloud (EBS `CreateVolume`/`AttachVolume`/`DetachVolume`/`ModifyVolume`/`DeleteVolume`, EFS access points, ...) and reports with `volumes.ready()` / `detached()` / `resized()` / `deleted()` / `failed()`. |
 | Daemon on the host | Finds the attached disk, creates a filesystem if it has none (never formats a disk that has one), mounts it; or mounts the NFS export. Grows the filesystem after a resize. |
 
-The handler is opted into by subscribing a webhook to the volume events. Each volume records its backing when it is created (`external` or `local`) and keeps it: subscribing later doesn't move existing local volumes, and unsubscribing doesn't break external ones (their pods just wait if they need an attach nobody performs).
+The handler is opted into by subscribing a webhook, usually a [handler pod](../webhooks.md#handler-pods), to the volume events. Each volume records its backing when it is created (`external` or `local`) and keeps it: subscribing later doesn't move existing local volumes, and unsubscribing doesn't break external ones (their pods just wait if they need an attach nobody performs).
 
 Without a volume handler, persistent volumes are local directories pinned to their machine, and apps with shared volumes are rejected at deploy (`ValidationError`).
 
 ```python
 cluster.webhooks.deploy(Webhook(
-    "storage",
-    url="https://autoscaler.example.com/nca",
-    events=["volume.create", "volume.attach", "volume.detach", "volume.resize", "volume.delete"],
-    secret=Secret("autoscaler-webhook-key"),
+    "infra",
+    events=["capacity.needed", "machine.idle", "volume.*"],
+    handler=PodSpec(image="ghcr.io/acme/nca-infra-handler:1.0", cpu=0.1, memory="128Mi"),
 ))
 ```
 
-One endpoint can handle both machine and volume events.
+One handler handles both machine and volume events.
 
 ### Events
 
@@ -118,16 +117,12 @@ The daemon finds the attached disk by `external_id`: it looks for the block devi
 ### Example: EBS and EFS handler
 
 ```python
-import os
 import boto3
-from nabedra_container_apps import Cluster
-from nabedra_container_apps.webhook import verify
 
-ec2 = boto3.client("ec2")
-cluster = Cluster(os.environ["NCA_ENDPOINT"], api_key=os.environ["NCA_INFRA_KEY"])
+ec2 = boto3.client("ec2")                        # credentials from the controller's instance profile
 EFS = "fs-0123.efs.eu-west-1.amazonaws.com"
 
-def handle_volume(event):
+def handle_volume(event, cluster):               # registered with serve() as "volume.*"
     d = event.data
     v = d["volume_id"]
     match event.type:
@@ -162,7 +157,7 @@ def attach(volume_id, instance_id):
     ec2.get_waiter("volume_in_use").wait(VolumeIds=[volume_id])
 ```
 
-`gib()` converts a size string to whole GiB, rounding up. Error handling for "already attached/detached/gone" is omitted. The handler's IAM role needs `ec2:CreateVolume`, `AttachVolume`, `DetachVolume`, `ModifyVolume`, `DeleteVolume`, `DescribeVolumes` and `CreateTags`. EFS must be reachable from the hosts (security group on port 2049); the EFS root directories per app can be created once by the handler or an access point.
+`gib()` converts a size string to whole GiB, rounding up. Error handling for "already attached/detached/gone" is omitted. The controllers' instance profile needs `ec2:CreateVolume`, `AttachVolume`, `DetachVolume`, `ModifyVolume`, `DeleteVolume`, `DescribeVolumes` and `CreateTags`. EFS must be reachable from the hosts (security group on port 2049); the EFS root directories per app can be created once by the handler or an access point.
 
 ## Removal and `retain`
 

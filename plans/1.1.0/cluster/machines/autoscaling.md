@@ -2,28 +2,29 @@
 
 Part of [machines](../machines.md).
 
-The daemon knows when pods don't fit and when a machine is no longer needed. It does not know how to get or give back a machine. It reports both situations as [webhook](../webhooks.md) events; your handler decides what to do and calls the cloud.
+The daemon knows when pods don't fit and when a machine is no longer needed. It does not know how to get or give back a machine. It reports both situations as [webhook](../webhooks.md) events; your handler, usually a pod the daemon runs for you, decides what to do and calls the cloud.
 
 | Piece | Runs where | Responsibility |
 |---|---|---|
 | Daemon (Raft leader) | Cluster | Tracks measured capacity, schedules pods, emits `capacity.needed` and `machine.idle`. Never creates, drains or terminates a host on its own. |
-| Handler | Your HTTPS endpoint (Lambda, Cloud Run, a container, ...) | Owns the policy: min/max machines, instance types, spot vs on-demand, zones. Holds the cloud credentials. Calls `machines.invite()` / `drain()` / `remove()` with an `infrastructure`-scoped API key. The same handler usually answers [volume events](../app/volumes.md#provisioning) too. |
+| Handler | A [handler pod](../webhooks.md#handler-pods) on the controllers, or any HTTPS endpoint | Owns the policy: min/max machines, instance types, spot vs on-demand, zones. Gets cloud credentials from the controller's instance profile or from `Secret`s. Calls `machines.invite()` / `drain()` / `remove()` with the `infrastructure`-scoped key the daemon gives it. The same handler usually answers [volume events](../app/volumes.md#provisioning) too. |
 | New host | The VM the handler booted | Runs `Token.bootstrap` from user-data, measures itself and joins. |
 
 The handler should boot individual instances (EC2 `RunInstances`, GCE `instances.insert`, Hetzner `POST /servers`), never through a cloud autoscaling group: an ASG/VMSS/MIG runs its own scaler and would fight the handler over which machines exist.
 
 ## Events
 
-Both events go through the normal webhook machinery: signed, at-least-once, retried, recorded in `webhooks.deliveries()`. Subscribe to them like any other event:
+Both events go through the normal webhook machinery: signed, at-least-once, retried, recorded in `webhooks.deliveries()`. Subscribe a handler pod to them:
 
 ```python
 cluster.webhooks.deploy(Webhook(
-    "autoscaler",
-    url="https://autoscaler.example.com/nca",
-    events=["capacity.needed", "machine.idle"],
-    secret=Secret("autoscaler-webhook-key"),
+    "infra",
+    events=["capacity.needed", "machine.idle", "volume.*"],
+    handler=PodSpec(image="ghcr.io/acme/nca-infra-handler:1.0", cpu=0.1, memory="128Mi"),
 ))
 ```
+
+Or deploy the ready-made `ghcr.io/nabedra/nca-aws-handler` image as the `handler` and configure it through `env`; it implements the example below.
 
 ### `capacity.needed`
 
@@ -97,20 +98,18 @@ To remove it, the handler calls `machines.drain(id)`, terminates the instance, t
 
 These are daemon configuration, persisted in Raft so they survive leader changes.
 
-## API key for the handler
+## Access for the handler
 
-The handler needs an API key, but not an admin one. An `infrastructure`-scoped key (`cluster.tokens.create(scope="infrastructure")`) can read machines and volumes, invite workers, drain and remove workers, and answer volume events (`volumes.ready()`, `detached()`, ...). It cannot deploy apps, read secrets, invite controllers or remove control-plane voters. The webhook payload never carries a join token: the handler asks for one with `invite()`, so no credential travels inside a redeliverable, stored event.
+A handler pod needs no setup: the daemon gives it an `infrastructure`-scoped key, rotated automatically ([handler pods](../webhooks.md#handler-pods)). That key can read machines and volumes, invite workers, drain and remove workers, and answer volume events (`volumes.ready()`, `detached()`, ...). It cannot deploy apps, read secrets, invite controllers or remove control-plane voters. A URL handler outside the cluster uses a key with the same scope from `cluster.tokens.create(scope="infrastructure")`. The webhook payload never carries a join token: the handler asks for one with `invite()`, so no credential travels inside a redeliverable, stored event.
 
 ## Example: AWS EC2 handler
 
 ```python
-import math, os
+import math
 import boto3
-from nabedra_container_apps import Cluster
-from nabedra_container_apps.webhook import verify
+from nabedra_container_apps.webhook import serve
 
-ec2 = boto3.client("ec2")
-cluster = Cluster(os.environ["NCA_ENDPOINT"], api_key=os.environ["NCA_INFRA_KEY"])
+ec2 = boto3.client("ec2")                        # credentials from the controller's instance profile
 
 MIN_MACHINES, MAX_MACHINES = 2, 20
 # Smallest first: (instance type, approx. allocatable cores, approx. allocatable GiB).
@@ -122,17 +121,7 @@ def gib_of(size: str) -> float:                  # "512Mi" -> 0.5, "3Gi" -> 3.0
     units = {"Ki": 1 / 1024**2, "Mi": 1 / 1024, "Gi": 1, "Ti": 1024}
     return float(size[:-2]) * units[size[-2:]]
 
-def handler(body: bytes, headers: dict[str, str]) -> int:
-    event = verify(body, headers, secret=os.environ["NCA_WEBHOOK_SECRET"])
-    if event.type == "capacity.needed":
-        add_capacity(event)
-    elif event.type == "machine.idle":
-        remove_machine(event.data)
-    elif event.type.startswith("volume."):
-        handle_volume(event)                     # see volumes.md
-    return 200
-
-def add_capacity(event):
+def add_capacity(event, cluster):
     d = event.data
     if d["joining"] > 0:
         return                                   # machines already booting; we'll be asked again when they join
@@ -154,7 +143,8 @@ def add_capacity(event):
         UserData=token.bootstrap,
     )
 
-def remove_machine(d):
+def remove_machine(event, cluster):
+    d = event.data
     if d["machines"] <= MIN_MACHINES:
         return
     try:
@@ -163,8 +153,14 @@ def remove_machine(d):
         return                                   # no longer safe to remove; keep it
     ec2.terminate_instances(InstanceIds=[d["instance_id"]])
     cluster.machines.remove(d["machine_id"])
+
+serve({
+    "capacity.needed": add_capacity,
+    "machine.idle": remove_machine,
+    "volume.*": handle_volume,                   # see volumes.md
+})
 ```
 
-The launch template holds the AMI (any Linux with `curl`), the security group (the host must reach the cluster on `:7400`) and the instance profile. A host that boots but never joins is the handler's to clean up: its token expires after 15 minutes, `joining` drops, and the next `capacity.needed` re-emit asks for capacity again.
+The controllers' instance profile needs `ec2:RunInstances`, `TerminateInstances`, `CreateTags` and `iam:PassRole` for the workers' profile. The launch template holds the AMI (any Linux with `curl`), the security group (the host must reach the cluster on `:7400`) and the workers' instance profile. A host that boots but never joins is the handler's to clean up: its token expires after 15 minutes, `joining` drops, and the next `capacity.needed` re-emit asks for capacity again.
 
 Failed machines need no special handling: when a machine becomes unreachable its pods go pending, which produces `capacity.needed` like any other shortage.
