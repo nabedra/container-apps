@@ -217,20 +217,24 @@ class VerifyTests(unittest.TestCase):
                     self.fail("not an event, yet accepted")
 
 
+DEEP = 1_000_000
+
+
 class DeepNestingTests(unittest.TestCase):
+    # Depth: 5000 levels is parsed by json on 3.14 (its recursion limit moved to the C stack); 10**6 overflows on 3.11 and 3.14.
     # PRODUCT: PYCOR-028 says a validly signed body that is not an event raises ValidationError "never a
     # bare JSONDecodeError"; PYCMP-003 says no standard exception escapes. A body (or NCA_EVENT) nested
-    # a few thousand levels deep makes json.loads raise RecursionError, and webhook.verify (`except
+    # a million levels deep makes json.loads raise RecursionError, and webhook.verify (`except
     # (UnicodeDecodeError, ValueError)`) and Event.from_env (`except ValueError`) do not catch it.
     @unittest.expectedFailure
     def test_pycor_028_a_deeply_nested_signed_body_raises_validation_error(self) -> None:
-        body = b"[" * 5000 + b"]" * 5000
+        body = b"[" * DEEP + b"]" * DEEP
         with self.assertRaises(nca.ValidationError):
             webhook.verify(body, headers_for(body), secret=SECRET)
 
     @unittest.expectedFailure
     def test_pycor_029_a_deeply_nested_nca_event_raises_validation_error(self) -> None:
-        with mock.patch.dict(os.environ, {"NCA_EVENT": "[" * 5000 + "]" * 5000}), self.assertRaises(nca.ValidationError):
+        with mock.patch.dict(os.environ, {"NCA_EVENT": "[" * DEEP + "]" * DEEP}), self.assertRaises(nca.ValidationError):
             Event.from_env()
 
 

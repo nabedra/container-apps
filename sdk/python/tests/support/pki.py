@@ -110,8 +110,8 @@ class Pki:
             "subjectKeyIdentifier=hash",
             f"subjectAltName={san}",
         ]
-        if aki:
-            lines.append("authorityKeyIdentifier=keyid,issuer")
+        # OpenSSL 3 adds an authority key identifier on its own unless told "none".
+        lines.append("authorityKeyIdentifier=keyid,issuer" if aki else "authorityKeyIdentifier=none")
         with open(os.path.join(self.directory, ext), "w", encoding="ascii") as handle:
             handle.write("\n".join(lines) + "\n")
         command = [

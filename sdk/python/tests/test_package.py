@@ -72,7 +72,7 @@ after = {
     "recursion": sys.getrecursionlimit(),
 }
 stdlib = sys.stdlib_module_names
-foreign = sorted({m.split(".")[0] for m in sys.modules} - set(stdlib) - {"nabedra_container_apps", "__main__", "_virtualenv", "_distutils_hack"})  # _distutils_hack: setuptools .pth, not the package
+foreign = sorted({m.split(".")[0] for m in sys.modules} - set(stdlib) - {"nabedra_container_apps", "__main__", "_virtualenv", "_distutils_hack", "sitecustomize", "apport_python_hook"})  # interpreter and distribution site hooks, not the package
 changed = sorted(k for k in before if before[k] != after[k])
 print(json.dumps({"events": events, "changed": changed, "foreign": foreign}))
 """

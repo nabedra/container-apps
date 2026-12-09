@@ -523,11 +523,11 @@ class StreamTests(FakeCase):
             list(self.cluster()._transport.stream("/v2/s"))
 
     # PRODUCT: PYCMP-003 (no standard exception escapes a public call) vs `Stream.__next__`, which decodes
-    # each line with `except (UnicodeDecodeError, ValueError)`: a line nested ~5000 deep makes json.loads
+    # each line with `except (UnicodeDecodeError, ValueError)`: a line nested a million levels deep makes json.loads
     # raise RecursionError, which reaches the caller of the log or watch iteration.
     @unittest.expectedFailure
     def test_pycmp_003_a_deeply_nested_line_raises_a_typed_error(self) -> None:
-        self.fake.on("GET", "/v2/s", Stream([{"n": 1}, "[" * 5000 + "]" * 5000], end="close"))
+        self.fake.on("GET", "/v2/s", Stream([{"n": 1}, "[" * 1_000_000 + "]" * 1_000_000], end="close"))
         with self.assertRaises(nca.ContainerAppsError):
             list(self.cluster()._transport.stream("/v2/s"))
 
