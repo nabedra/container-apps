@@ -680,8 +680,14 @@ fn commit(ctx: &Ctx<'_>, kind: &str, current: u64, candidates: Vec<Candidate>) -
             cand.stored
                 .as_ref()
                 .zip(before_images.as_ref())
-                .map(|(s, i)| (&s.declared, i)),
-            (&cand.declared, &after_images),
+                .map(|(s, i)| crate::v2::validate::Pinned {
+                    declared: &s.declared,
+                    resolved_images: i,
+                }),
+            Some(crate::v2::validate::Pinned {
+                declared: &cand.declared,
+                resolved_images: &after_images,
+            }),
         );
         for c in &mut app_changes {
             if c.kind == "app" {
@@ -772,7 +778,7 @@ fn validate_state(ctx: &Ctx<'_>, candidates: &[Candidate]) -> Result<()> {
         }
     }
     for cand in candidates.iter().filter(|c| c.changed()) {
-        for (path, secret) in crate::v2::validate::app::secret_refs(&cand.spec) {
+        for (path, secret) in crate::v2::validate::secret_refs(&cand.declared) {
             if db::get_secret(ctx.c, &secret)?.is_none() {
                 return Err(Error::invalid_at(
                     cand.path(&path),
