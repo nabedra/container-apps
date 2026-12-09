@@ -248,6 +248,9 @@ pub struct NodeConfig {
     pub idle_after: Duration,
     /// Capacity this machine holds back from pods (`nca join --reserve-*`).
     pub reserve: Reserve,
+    /// Base URL of the cloud instance metadata service (`http://169.254.169.254` when
+    /// unset); tests point it at a fake service.
+    pub metadata_url: Option<String>,
     // extend here: P10 (usage)
     /// Worker usage settle period.
     pub usage_settle: Duration,
@@ -316,6 +319,7 @@ impl Default for NodeConfig {
             capacity_repeat: Duration::from_secs(10 * 60),
             idle_after: Duration::from_secs(5 * 60),
             reserve: Reserve::default(),
+            metadata_url: None,
             usage_settle: Duration::from_secs(5 * 60),
             usage_retention_days: 400,
             extra_webhook_roots: Vec::new(),
@@ -550,6 +554,25 @@ impl Node {
         };
         let me = identity.machine;
         let advertise = cfg.advertise.unwrap_or(cfg.listen);
+        // 1.1.0 (P6): measure this machine's facts at every start (CPU, memory, disk, cloud
+        // metadata); the status sender reports them while they differ from the cluster's.
+        {
+            let (cfg, local) = (cfg.clone(), local.clone());
+            tasks.push(tokio::spawn(async move {
+                let facts =
+                    machine::facts::measure(&cfg.data_dir, cfg.metadata_url.as_deref()).await;
+                let reserve = cluster::effective_reserve(&cfg, &local);
+                let report = types::FactsReport { facts, reserve };
+                match serde_json::to_vec(&report) {
+                    Ok(raw) => {
+                        if let Err(e) = local.put(cluster::keys::FACTS, &raw) {
+                            tracing::warn!("cannot store this machine's facts: {e}");
+                        }
+                    }
+                    Err(e) => tracing::warn!("cannot encode this machine's facts: {e}"),
+                }
+            }));
+        }
         let tls = auth::PeerTls::new(&identity)?;
         let signer = Arc::new(auth::signed::Signer::new(&identity.cert)?);
         let authorization = Arc::new(machine::authorization::Authorizer::load(&identity, &local)?);

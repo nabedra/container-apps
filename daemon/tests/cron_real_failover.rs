@@ -87,6 +87,7 @@ async fn recovery_api_keeps_new_commands_out_of_legacy_raft_logs() {
                 machine_prefix: 24,
                 restore: Some(backup_path),
                 restore_authority: Some(restore_authority),
+                reserve: Default::default(),
             },
         )
         .await;

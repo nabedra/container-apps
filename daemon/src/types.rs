@@ -660,6 +660,7 @@ impl DeclKind {
 // extend here: P6
 /// Measured machine facts (change-map 2.7). Each is absent when it could not be measured.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct MachineFacts {
     pub cpu_milli: Option<u64>,
     pub memory_bytes: Option<u64>,
@@ -678,6 +679,57 @@ pub struct Reserve {
     pub cpu_milli: Option<u64>,
     pub memory_bytes: Option<u64>,
     pub disk_bytes: Option<u64>,
+}
+
+impl Reserve {
+    /// Each field of `self`, else of `fallback`.
+    pub fn or(&self, fallback: &Reserve) -> Reserve {
+        Reserve {
+            cpu_milli: self.cpu_milli.or(fallback.cpu_milli),
+            memory_bytes: self.memory_bytes.or(fallback.memory_bytes),
+            disk_bytes: self.disk_bytes.or(fallback.disk_bytes),
+        }
+    }
+}
+
+/// The `reserve` overrides of `POST /v2/local/init` and `/v2/local/join` (v2.md §11.13):
+/// CPU in cores, memory and disk in bytes, `null` for the default.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct ReserveRequest {
+    pub cpu: Option<f64>,
+    pub memory: Option<u64>,
+    pub disk: Option<u64>,
+}
+
+impl ReserveRequest {
+    pub fn to_reserve(&self) -> Result<Reserve> {
+        let cpu_milli = match self.cpu {
+            None => None,
+            Some(c) if c.is_finite() && c >= 0.0 && c <= 1_000_000.0 => {
+                Some((c * 1000.0).round() as u64)
+            }
+            Some(_) => {
+                return Err(Error::invalid(
+                    "reserve.cpu must be a non-negative number of cores",
+                ));
+            }
+        };
+        Ok(Reserve {
+            cpu_milli,
+            memory_bytes: self.memory,
+            disk_bytes: self.disk,
+        })
+    }
+}
+
+/// What a machine measured about itself at its last start (`machine::facts`), sent with its
+/// status reports until its committed record carries it (`UpdateMachineFacts`).
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct FactsReport {
+    pub facts: MachineFacts,
+    pub reserve: Reserve,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
@@ -1612,6 +1664,13 @@ pub struct MachineInfo {
     pub cell: Option<String>,
     /// Sets label `ingress=true`.
     pub ingress: bool,
+    // extend here: P6 (1.1.0) Measured facts and the system reservation overrides; with
+    // facts, `capacity` is the measured totals and `allocatable` capacity minus the system
+    // reservation (`state::machines::system_allocatable`).
+    #[serde(default)]
+    pub facts: MachineFacts,
+    #[serde(default)]
+    pub reserve: Reserve,
 }
 
 /// A row of `machine`.
@@ -2154,6 +2213,10 @@ pub struct StatusReport {
     /// status change (the autoscaler's input; nothing is proposed for it).
     #[serde(default)]
     pub usage: Vec<(InstanceId, Usage)>,
+    /// (1.1.0, P6) This machine's facts as measured at its last start, sent while its
+    /// committed record differs (`UpdateMachineFacts`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub facts: Option<FactsReport>,
 }
 
 /// A voter's acknowledgement: these (instance, generation) pairs are committed or ignored

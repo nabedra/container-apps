@@ -1,1 +1,602 @@
 //! Owner: P6 (machines). Measured machine facts: cgroup caps and cloud metadata (change-map 2.7).
+//!
+//! A machine measures itself when it joins and every time its daemon starts (plan
+//! `cluster/machines.md`, "Detected resources"):
+//! - CPU: online cores, capped by the CPU limit of the daemon's own cgroup (v1 or v2);
+//! - memory: `MemTotal`, capped by the daemon's cgroup memory limit;
+//! - disk: the size of the filesystem holding the data directory;
+//! - architecture: `amd64` / `arm64` (else the raw Rust name).
+//!
+//! On a cloud VM the instance metadata service names the cloud, zone, instance ID and type
+//! (AWS IMDSv2 first, then GCP, Azure, Hetzner). Every request has a short timeout and a
+//! failed connection ends the probe at once, so a host that is not a cloud VM is not delayed.
+//! `NodeConfig.metadata_url` points the probe at another base URL (a fake service in tests).
+
+use crate::types::*;
+use std::path::{Path, PathBuf};
+use std::time::Duration;
+
+/// Where every supported cloud serves its instance metadata.
+pub const DEFAULT_METADATA_URL: &str = "http://169.254.169.254";
+/// TCP connect budget of one metadata request; a host without a metadata service answers
+/// nothing, so this bounds the delay a non-cloud host sees.
+const CONNECT_TIMEOUT: Duration = Duration::from_millis(400);
+/// Whole-request budget of one metadata request.
+const REQUEST_TIMEOUT: Duration = Duration::from_millis(1_000);
+const BODY_LIMIT: usize = 64 * 1024;
+
+/// The wire architecture name (v2.md §9: `x86_64` -> `amd64`, `aarch64` -> `arm64`).
+pub fn architecture(raw: &str) -> String {
+    match raw {
+        "x86_64" | "amd64" | "x64" => "amd64".to_string(),
+        "aarch64" | "arm64" => "arm64".to_string(),
+        other => other.to_string(),
+    }
+}
+
+/// The architecture of an image platform string: `linux/arm64/v8` -> `arm64`, `amd64` ->
+/// `amd64`.
+pub fn platform_architecture(platform: &str) -> String {
+    let mut parts = platform.split('/');
+    let first = parts.next().unwrap_or("");
+    let arch = parts.next().unwrap_or(first);
+    architecture(arch)
+}
+
+/// This host's architecture.
+pub fn host_architecture() -> String {
+    architecture(std::env::consts::ARCH)
+}
+
+/// Cloud instance metadata; every field `None` off a cloud.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Cloud {
+    pub cloud: Option<String>,
+    pub zone: Option<String>,
+    pub instance_id: Option<String>,
+    pub instance_type: Option<String>,
+}
+
+/// CPU, memory, disk and architecture of this host (no network).
+pub fn measure_local(data_dir: &Path) -> MachineFacts {
+    let cgroups = Cgroups::discover();
+    let cores = online_cores().unwrap_or_else(|| {
+        std::thread::available_parallelism()
+            .map(|n| n.get() as u64)
+            .unwrap_or(1)
+    });
+    let mut cpu_milli = cores.saturating_mul(1000);
+    if let Some(limit) = cgroups.cpu_limit_milli() {
+        cpu_milli = cpu_milli.min(limit);
+    }
+    let mut memory = mem_total();
+    if let (Some(total), Some(limit)) = (memory, cgroups.memory_limit()) {
+        memory = Some(total.min(limit));
+    }
+    let disk = filesystem_size(data_dir)
+        .map_err(|error| {
+            tracing::warn!(path = %data_dir.display(), %error, "could not measure the data filesystem");
+        })
+        .ok();
+    MachineFacts {
+        cpu_milli: Some(cpu_milli.max(1)),
+        memory_bytes: memory,
+        disk_bytes: disk,
+        arch: Some(host_architecture()),
+        cloud: None,
+        zone: None,
+        instance_id: None,
+        instance_type: None,
+    }
+}
+
+/// [`measure_local`] plus the cloud metadata at `metadata_url` (default
+/// [`DEFAULT_METADATA_URL`]).
+pub async fn measure(data_dir: &Path, metadata_url: Option<&str>) -> MachineFacts {
+    let dir = data_dir.to_path_buf();
+    let local = tokio::task::spawn_blocking(move || measure_local(&dir))
+        .await
+        .unwrap_or_else(|_| measure_local(data_dir));
+    let cloud = cloud_metadata(metadata_url.unwrap_or(DEFAULT_METADATA_URL)).await;
+    MachineFacts {
+        cloud: cloud.cloud,
+        zone: cloud.zone,
+        instance_id: cloud.instance_id,
+        instance_type: cloud.instance_type,
+        ..local
+    }
+}
+
+// ───────────────────────────── host measurements ─────────────────────────────
+
+fn mem_total() -> Option<u64> {
+    let s = std::fs::read_to_string("/proc/meminfo").ok()?;
+    let kb = s
+        .lines()
+        .find(|l| l.starts_with("MemTotal:"))?
+        .split_whitespace()
+        .nth(1)?
+        .parse::<u64>()
+        .ok()?;
+    Some(kb.saturating_mul(1024))
+}
+
+/// Counts the CPUs of `/sys/devices/system/cpu/online` (`0-3,6,8-9`).
+fn online_cores() -> Option<u64> {
+    let s = std::fs::read_to_string("/sys/devices/system/cpu/online").ok()?;
+    let mut n = 0u64;
+    for part in s.trim().split(',').filter(|p| !p.is_empty()) {
+        match part.split_once('-') {
+            Some((a, b)) => {
+                let (a, b) = (a.parse::<u64>().ok()?, b.parse::<u64>().ok()?);
+                n += b.checked_sub(a)? + 1;
+            }
+            None => {
+                part.parse::<u64>().ok()?;
+                n += 1;
+            }
+        }
+    }
+    (n > 0).then_some(n)
+}
+
+/// Size of the filesystem holding `path` (its nearest existing ancestor when `path` does
+/// not exist yet).
+fn filesystem_size(path: &Path) -> std::io::Result<u64> {
+    use std::os::unix::ffi::OsStrExt;
+    let mut probe: PathBuf = path.to_path_buf();
+    while !probe.exists() {
+        match probe.parent() {
+            Some(p) if !p.as_os_str().is_empty() => probe = p.to_path_buf(),
+            _ => {
+                probe = PathBuf::from("/");
+                break;
+            }
+        }
+    }
+    let c_path = std::ffi::CString::new(probe.as_os_str().as_bytes())?;
+    let mut buffer = std::mem::MaybeUninit::<libc::statvfs>::uninit();
+    // SAFETY: the path is NUL-terminated and the buffer has space for one statvfs.
+    if unsafe { libc::statvfs(c_path.as_ptr(), buffer.as_mut_ptr()) } != 0 {
+        return Err(std::io::Error::last_os_error());
+    }
+    // SAFETY: statvfs succeeded and initialized the buffer.
+    let stat = unsafe { buffer.assume_init() };
+    let size = u128::from(stat.f_blocks) * u128::from(stat.f_frsize);
+    Ok(u64::try_from(size).unwrap_or(u64::MAX))
+}
+
+/// The daemon's own cgroup directories: the unified (v2) one, or the v1 `cpu` and `memory`
+/// ones, each with the mount point that bounds the walk up the hierarchy.
+#[derive(Debug, Default)]
+struct Cgroups {
+    unified: Option<(PathBuf, PathBuf)>,
+    cpu: Option<(PathBuf, PathBuf)>,
+    memory: Option<(PathBuf, PathBuf)>,
+}
+
+impl Cgroups {
+    fn discover() -> Cgroups {
+        let (Ok(cgroup), Ok(mountinfo)) = (
+            std::fs::read_to_string("/proc/self/cgroup"),
+            std::fs::read_to_string("/proc/self/mountinfo"),
+        ) else {
+            return Cgroups::default();
+        };
+        Self::from_files(&cgroup, &mountinfo)
+    }
+
+    fn from_files(cgroup: &str, mountinfo: &str) -> Cgroups {
+        // `hierarchy-ID:controller-list:path`.
+        let mut v2_path = None;
+        let mut v1: Vec<(Vec<String>, String)> = Vec::new();
+        for line in cgroup.lines() {
+            let mut it = line.splitn(3, ':');
+            let (Some(_), Some(controllers), Some(path)) = (it.next(), it.next(), it.next()) else {
+                continue;
+            };
+            if controllers.is_empty() {
+                v2_path = Some(path.to_string());
+            } else {
+                v1.push((
+                    controllers.split(',').map(str::to_string).collect(),
+                    path.to_string(),
+                ));
+            }
+        }
+        // Mounts: (fstype, root, mount point, super options).
+        let mut mounts = Vec::new();
+        for line in mountinfo.lines() {
+            let Some((left, right)) = line.split_once(" - ") else {
+                continue;
+            };
+            let fields: Vec<&str> = left.split(' ').collect();
+            let rfields: Vec<&str> = right.split(' ').collect();
+            let (Some(root), Some(point), Some(fstype)) =
+                (fields.get(3), fields.get(4), rfields.first())
+            else {
+                continue;
+            };
+            let options = rfields.get(2).copied().unwrap_or("");
+            mounts.push((
+                fstype.to_string(),
+                unescape(root),
+                unescape(point),
+                options.to_string(),
+            ));
+        }
+        let locate = |mount_root: &str, mount_point: &str, path: &str| -> (PathBuf, PathBuf) {
+            let rel = if mount_root == "/" {
+                path
+            } else {
+                path.strip_prefix(mount_root).unwrap_or("/")
+            };
+            let rel = rel.trim_start_matches('/');
+            let point = PathBuf::from(mount_point);
+            let dir = if rel.is_empty() {
+                point.clone()
+            } else {
+                point.join(rel)
+            };
+            // A cgroup namespace may name a path the mount does not show: fall back to the
+            // mount itself (inside a container that is the container's own cgroup).
+            if dir.is_dir() {
+                (dir, point)
+            } else {
+                (point.clone(), point)
+            }
+        };
+        let mut out = Cgroups::default();
+        if let Some(path) = &v2_path
+            && let Some((_, root, point, _)) = mounts.iter().find(|m| m.0 == "cgroup2")
+        {
+            out.unified = Some(locate(root, point, path));
+        }
+        for (controllers, path) in &v1 {
+            for (fstype, root, point, options) in &mounts {
+                if fstype != "cgroup" {
+                    continue;
+                }
+                let opts: Vec<&str> = options.split(',').collect();
+                if !controllers.iter().all(|c| opts.contains(&c.as_str())) {
+                    continue;
+                }
+                if controllers.iter().any(|c| c == "cpu") && out.cpu.is_none() {
+                    out.cpu = Some(locate(root, point, path));
+                }
+                if controllers.iter().any(|c| c == "memory") && out.memory.is_none() {
+                    out.memory = Some(locate(root, point, path));
+                }
+            }
+        }
+        out
+    }
+
+    /// The smallest value `read` gives for `leaf` and each ancestor up to `top`.
+    fn walk(leaf: &Path, top: &Path, read: impl Fn(&Path) -> Option<u64>) -> Option<u64> {
+        let mut best: Option<u64> = None;
+        let mut dir = leaf.to_path_buf();
+        loop {
+            if let Some(v) = read(&dir) {
+                best = Some(best.map_or(v, |b| b.min(v)));
+            }
+            if dir == top || !dir.starts_with(top) {
+                break;
+            }
+            match dir.parent() {
+                Some(p) => dir = p.to_path_buf(),
+                None => break,
+            }
+        }
+        best
+    }
+
+    fn cpu_limit_milli(&self) -> Option<u64> {
+        let v2 = self.unified.as_ref().and_then(|(leaf, top)| {
+            Self::walk(leaf, top, |d| {
+                let s = std::fs::read_to_string(d.join("cpu.max")).ok()?;
+                let mut it = s.split_whitespace();
+                let quota = it.next()?;
+                let period = it.next().and_then(|p| p.parse::<u64>().ok())?;
+                if quota == "max" || period == 0 {
+                    return None;
+                }
+                let quota = quota.parse::<u64>().ok()?;
+                Some((quota.saturating_mul(1000) / period).max(1))
+            })
+        });
+        let v1 = self.cpu.as_ref().and_then(|(leaf, top)| {
+            Self::walk(leaf, top, |d| {
+                let quota = std::fs::read_to_string(d.join("cpu.cfs_quota_us"))
+                    .ok()?
+                    .trim()
+                    .parse::<i64>()
+                    .ok()?;
+                let period = std::fs::read_to_string(d.join("cpu.cfs_period_us"))
+                    .ok()?
+                    .trim()
+                    .parse::<u64>()
+                    .ok()?;
+                if quota <= 0 || period == 0 {
+                    return None;
+                }
+                Some((u64::try_from(quota).ok()?.saturating_mul(1000) / period).max(1))
+            })
+        });
+        match (v2, v1) {
+            (Some(a), Some(b)) => Some(a.min(b)),
+            (a, b) => a.or(b),
+        }
+    }
+
+    fn memory_limit(&self) -> Option<u64> {
+        // v1 reports "no limit" as a huge page-aligned number.
+        const UNLIMITED: u64 = 1 << 60;
+        let v2 = self.unified.as_ref().and_then(|(leaf, top)| {
+            Self::walk(leaf, top, |d| {
+                let s = std::fs::read_to_string(d.join("memory.max")).ok()?;
+                let s = s.trim();
+                if s == "max" {
+                    return None;
+                }
+                s.parse::<u64>().ok()
+            })
+        });
+        let v1 = self.memory.as_ref().and_then(|(leaf, top)| {
+            Self::walk(leaf, top, |d| {
+                let v = std::fs::read_to_string(d.join("memory.limit_in_bytes"))
+                    .ok()?
+                    .trim()
+                    .parse::<u64>()
+                    .ok()?;
+                (v < UNLIMITED).then_some(v)
+            })
+        });
+        match (v2, v1) {
+            (Some(a), Some(b)) => Some(a.min(b)),
+            (a, b) => a.or(b),
+        }
+    }
+}
+
+/// `mountinfo` escapes space, tab, newline and backslash as `\ooo`.
+fn unescape(s: &str) -> String {
+    let b = s.as_bytes();
+    let mut out = Vec::with_capacity(b.len());
+    let mut i = 0;
+    while i < b.len() {
+        if b[i] == b'\\'
+            && let Some(v) = b
+                .get(i + 1..i + 4)
+                .and_then(|o| std::str::from_utf8(o).ok())
+                .and_then(|o| u8::from_str_radix(o, 8).ok())
+        {
+            out.push(v);
+            i += 4;
+            continue;
+        }
+        out.push(b[i]);
+        i += 1;
+    }
+    String::from_utf8_lossy(&out).into_owned()
+}
+
+// ───────────────────────────── cloud metadata ─────────────────────────────
+
+/// A parsed `http://host[:port][/prefix]` metadata base.
+struct Base {
+    host: String,
+    port: u16,
+    prefix: String,
+}
+
+impl Base {
+    fn parse(url: &str) -> Option<Base> {
+        let rest = url.strip_prefix("http://")?;
+        let (authority, prefix) = match rest.find('/') {
+            Some(i) => (&rest[..i], rest[i..].trim_end_matches('/').to_string()),
+            None => (rest, String::new()),
+        };
+        if authority.is_empty() || authority.contains('@') {
+            return None;
+        }
+        let (host, port) = match authority.strip_prefix('[') {
+            Some(v6) => {
+                let (h, after) = v6.split_once(']')?;
+                let port = match after.strip_prefix(':') {
+                    Some(p) => p.parse().ok()?,
+                    None => 80,
+                };
+                (h.to_string(), port)
+            }
+            None => match authority.rsplit_once(':') {
+                Some((h, p)) => (h.to_string(), p.parse().ok()?),
+                None => (authority.to_string(), 80),
+            },
+        };
+        Some(Base { host, port, prefix })
+    }
+}
+
+/// Why a metadata request gave no answer.
+enum Miss {
+    /// Nothing listens (or the address is unroutable): no provider can answer either.
+    Unreachable,
+    /// Something answered, but not this provider.
+    Other,
+}
+
+struct Answer {
+    status: u16,
+    headers: hyper::HeaderMap,
+    body: String,
+}
+
+async fn request(
+    base: &Base,
+    method: &str,
+    path: &str,
+    headers: &[(&str, &str)],
+) -> std::result::Result<Answer, Miss> {
+    use http_body_util::BodyExt;
+    let connect = async {
+        let addrs: Vec<std::net::SocketAddr> =
+            tokio::net::lookup_host((base.host.as_str(), base.port))
+                .await
+                .map_err(|_| Miss::Unreachable)?
+                .collect();
+        let addr = addrs.first().copied().ok_or(Miss::Unreachable)?;
+        tokio::net::TcpStream::connect(addr)
+            .await
+            .map_err(|_| Miss::Unreachable)
+    };
+    let stream = tokio::time::timeout(CONNECT_TIMEOUT, connect)
+        .await
+        .map_err(|_| Miss::Unreachable)??;
+    let exchange = async {
+        let (mut sender, conn) =
+            hyper::client::conn::http1::handshake(hyper_util::rt::TokioIo::new(stream))
+                .await
+                .map_err(|_| Miss::Other)?;
+        tokio::spawn(async move {
+            let _ = conn.await;
+        });
+        let mut req = hyper::Request::builder()
+            .method(method)
+            .uri(format!("{}{path}", base.prefix))
+            .header(hyper::header::HOST, base.host.as_str())
+            .header(
+                hyper::header::USER_AGENT,
+                concat!("nca/", env!("CARGO_PKG_VERSION")),
+            );
+        for (k, v) in headers {
+            req = req.header(*k, *v);
+        }
+        let req = req
+            .body(http_body_util::Empty::<bytes::Bytes>::new())
+            .map_err(|_| Miss::Other)?;
+        let resp = sender.send_request(req).await.map_err(|_| Miss::Other)?;
+        let status = resp.status().as_u16();
+        let headers = resp.headers().clone();
+        let body = http_body_util::Limited::new(resp.into_body(), BODY_LIMIT)
+            .collect()
+            .await
+            .map_err(|_| Miss::Other)?
+            .to_bytes();
+        Ok(Answer {
+            status,
+            headers,
+            body: String::from_utf8_lossy(&body).into_owned(),
+        })
+    };
+    tokio::time::timeout(REQUEST_TIMEOUT, exchange)
+        .await
+        .map_err(|_| Miss::Other)?
+}
+
+/// A metadata value worth recording: trimmed, printable, at most 255 bytes.
+fn clean(s: &str) -> Option<String> {
+    let s = s.trim();
+    (!s.is_empty() && s.len() <= 255 && !s.chars().any(char::is_control)).then(|| s.to_string())
+}
+
+/// The last `/` segment (`projects/1/zones/europe-west1-b` -> `europe-west1-b`).
+fn last_segment(s: &str) -> Option<String> {
+    clean(s.trim().rsplit('/').next().unwrap_or(""))
+}
+
+async fn get_text(base: &Base, path: &str, headers: &[(&str, &str)]) -> Option<String> {
+    match request(base, "GET", path, headers).await {
+        Ok(a) if a.status == 200 => clean(&a.body),
+        _ => None,
+    }
+}
+
+/// Reads the instance metadata at `url`: AWS IMDSv2, then GCP, Azure, Hetzner. A base that
+/// does not answer at all ends the probe after one short connect attempt.
+pub async fn cloud_metadata(url: &str) -> Cloud {
+    let Some(base) = Base::parse(url) else {
+        tracing::warn!(
+            url,
+            "ignoring a metadata URL that is not http://host[:port][/path]"
+        );
+        return Cloud::default();
+    };
+    // AWS IMDSv2: a session token first.
+    match request(
+        &base,
+        "PUT",
+        "/latest/api/token",
+        &[("X-aws-ec2-metadata-token-ttl-seconds", "60")],
+    )
+    .await
+    {
+        Err(Miss::Unreachable) => return Cloud::default(),
+        Ok(a) if a.status == 200 && clean(&a.body).is_some() => {
+            let token = a.body.trim().to_string();
+            let h = [("X-aws-ec2-metadata-token", token.as_str())];
+            return Cloud {
+                cloud: Some("aws".into()),
+                zone: get_text(&base, "/latest/meta-data/placement/availability-zone", &h).await,
+                instance_id: get_text(&base, "/latest/meta-data/instance-id", &h).await,
+                instance_type: get_text(&base, "/latest/meta-data/instance-type", &h).await,
+            };
+        }
+        _ => {}
+    }
+    // GCP: the answer must carry `Metadata-Flavor: Google`.
+    let google = [("Metadata-Flavor", "Google")];
+    if let Ok(a) = request(&base, "GET", "/computeMetadata/v1/instance/id", &google).await
+        && a.status == 200
+        && a.headers
+            .get("metadata-flavor")
+            .is_some_and(|v| v.as_bytes() == b"Google")
+    {
+        let zone = get_text(&base, "/computeMetadata/v1/instance/zone", &google).await;
+        let kind = get_text(&base, "/computeMetadata/v1/instance/machine-type", &google).await;
+        return Cloud {
+            cloud: Some("gcp".into()),
+            zone: zone.as_deref().and_then(last_segment),
+            instance_id: clean(&a.body),
+            instance_type: kind.as_deref().and_then(last_segment),
+        };
+    }
+    // Azure IMDS.
+    if let Ok(a) = request(
+        &base,
+        "GET",
+        "/metadata/instance/compute?api-version=2021-02-01",
+        &[("Metadata", "true")],
+    )
+    .await
+        && a.status == 200
+        && let Ok(v) = serde_json::from_str::<serde_json::Value>(&a.body)
+    {
+        let field = |k: &str| v.get(k).and_then(|x| x.as_str()).and_then(clean);
+        // Azure zones are numbers within a region: `westeurope-1` names one domain.
+        let zone = match (field("location"), field("zone")) {
+            (Some(l), Some(z)) => Some(format!("{l}-{z}")),
+            _ => None,
+        };
+        if field("vmId").is_some() {
+            return Cloud {
+                cloud: Some("azure".into()),
+                zone,
+                instance_id: field("vmId"),
+                instance_type: field("vmSize"),
+            };
+        }
+    }
+    // Hetzner Cloud (its metadata does not name the server type).
+    if let Some(id) = get_text(&base, "/hetzner/v1/metadata/instance-id", &[]).await
+        && id.chars().all(|c| c.is_ascii_digit())
+    {
+        return Cloud {
+            cloud: Some("hetzner".into()),
+            zone: get_text(&base, "/hetzner/v1/metadata/availability-zone", &[]).await,
+            instance_id: Some(id),
+            instance_type: None,
+        };
+    }
+    Cloud::default()
+}

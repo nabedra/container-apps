@@ -64,6 +64,8 @@ fn fixture() -> View {
                 daemon_version: "fixture".into(),
                 capacity: Quantity::default(),
                 allocatable: Quantity::default(),
+                facts: Default::default(),
+                reserve: Default::default(),
                 labels: Default::default(),
                 cell: None,
                 ingress: false,

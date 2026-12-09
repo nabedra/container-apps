@@ -337,6 +337,7 @@ impl Cluster {
             machine_prefix: 24,
             restore: None,
             restore_authority: None,
+            reserve: Default::default(),
         };
         self.init_with(idx, opts).await
     }
@@ -382,6 +383,7 @@ impl Cluster {
             cell: self.nodes[idx].cfg.cell.clone(),
             advertise: self.nodes[idx].cfg.advertise,
             ingress: self.nodes[idx].cfg.ingress,
+            reserve: Default::default(),
         };
         let id =
             nabedra_container_apps::cluster::join(self.nodes[idx].node.as_ref().unwrap(), opts)

@@ -274,6 +274,7 @@ async fn cluster_lifecycle() {
                 machine_prefix: 24,
                 restore: Some(backup.clone()),
                 restore_authority: Some(restore_authority),
+                reserve: Default::default(),
             },
         )
         .await;

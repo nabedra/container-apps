@@ -664,6 +664,7 @@ pub async fn init(g: &Global, a: InitArgs) -> Result<()> {
         machine_prefix: a.machine_prefix,
         restore,
         restore_authority,
+        reserve: Default::default(),
     };
     let body = serde_json::to_value(&opts)?;
     let v = write(&local_client(), "POST", "/v1/local/init", Some(&body), &[]).await?;
@@ -697,6 +698,7 @@ pub async fn join(g: &Global, a: JoinArgs) -> Result<()> {
         cell: a.cell,
         ingress: a.ingress,
         advertise: a.advertise,
+        reserve: Default::default(),
     };
     let body = serde_json::to_value(&opts)?;
     let v = write(&local_client(), "POST", "/v1/local/join", Some(&body), &[]).await?;
