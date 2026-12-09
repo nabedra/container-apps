@@ -1,32 +1,1493 @@
 //! Owner: P2 (app deploy core). `DeployApps`, `RollbackApp`, the app half of `RemoveDecl`
 //! (called from `decl.rs`), the `deployment` row of `Restart`, and materialization of the
 //! public app declaration into the 1.0.0 resource rows (change-map 2.1, 2.4).
+//!
+//! Compare-and-commit (change-map 2.4), all inside one apply transaction:
+//! 1. `expected_revision` (the SDK's `expected_revision`, `If-Match`) against
+//!    `state_meta.cluster_revision`: a mismatch is `conflict` and nothing is written.
+//! 2. `ImagePin::Reuse` takes the stored pin of the same image string; missing is `conflict`.
+//! 3. Per app, `sha256(canonical(declared) || canonical(image -> pinned ref))` against
+//!    `app_decl.normalized_hash`: equal is `unchanged` (no revision, no rollout), so two
+//!    identical deploys racing converge on one revision.
+//! 4. State-dependent validation of the changed apps (secrets exist, routes not owned by
+//!    another app, volume type/size against the current declaration, and the marked hooks of
+//!    the volumes and handlers packages). Any failure rejects the whole command.
+//! 5. Changed apps: `app_decl`, materialized rows ([`materialize_app`]), `revision_v2`
+//!    (newest 100 kept), `app.created`/`app.updated` events.
+//! 6. One `cluster_revision` bump per command when anything changed (a batch is one revision).
+//! 7. Always one `deployment` row ([`record_deployment`]) naming each app's generation.
+//!
+//! The idempotency receipt is the 1.0.0 mechanism of `apply::run` (same transaction).
+//!
+//! Materialization: the declaration is stored once and written into the rows the engine
+//! already reads: `(app, X, X)`, `(pod, X, "main")`, `(route, X, r-<12 hex>)`,
+//! `(volume, X, <name>)`, `(job, X, h-<12 hex>)` plus `handler` rows. A pod's generation
+//! bumps only when its container view changes (the 1.0.0 rule in `blueprint.rs`), so labels,
+//! routes, scale, the autoscale policy, `retain`, volume growth and handler-only changes never
+//! restart the app's pods. The `stopped` flag and the autoscaled count are runtime state and
+//! survive every deploy.
 
-use super::apply::{Ctx, not_in_this_build};
+use super::ResourceRow;
+use super::apply::Ctx;
+use super::blueprint;
+use super::db;
+use crate::error::{Error, Result};
 use crate::types::*;
+use crate::v2::wire;
+use rusqlite::{Connection, OptionalExtension, params};
+use serde_json::{Value, json};
+use std::collections::{BTreeMap, BTreeSet};
 
-/// `DeployApps` (P2 stub).
+/// The one internal pod of a public app (change-map 2.1; the name is reserved).
+pub const MAIN_POD: &str = "main";
+/// Revisions kept per resource in `revision_v2` (v2.md §10.3).
+const HISTORY_KEEP: i64 = 100;
+/// `deployment` rows are kept this long (v2.md §10.1: the event retention, 7 days).
+pub const DEPLOYMENT_RETENTION_MS: i64 = 7 * 86_400_000;
+/// Rows trimmed per write, so one write never does unbounded work.
+const DEPLOYMENT_TRIM_BATCH: i64 = 256;
+
+// ───────────────────────────── counters ─────────────────────────────
+
+/// `state_meta.cluster_revision` (v2.md §10.3): bumped once per committed declarative change.
+pub(crate) fn cluster_revision(c: &Connection) -> Result<u64> {
+    Ok(db::u(db::meta_get(c, "cluster_revision")?))
+}
+
+/// Bumps the cluster revision and returns the new value. Packages committing other
+/// declarative changes (connections, crons, webhooks, prices) call this once per command.
+pub(crate) fn bump_cluster_revision(c: &Connection) -> Result<u64> {
+    next_meta(c, "cluster_revision")
+}
+
+fn next_meta(c: &Connection, key: &str) -> Result<u64> {
+    let next = db::meta_get(c, key)?
+        .checked_add(1)
+        .ok_or_else(|| Error::internal(format!("{key} exhausted")))?;
+    db::meta_set(c, key, next)?;
+    Ok(db::u(next))
+}
+
+/// `conflict` unless `expected` is absent or equals the cluster revision. Returns the current
+/// revision. Shared by every declarative write (v2.md §10.3: `If-Match` is checked in apply).
+pub(crate) fn check_expected_revision(c: &Connection, expected: Option<u64>) -> Result<u64> {
+    let current = cluster_revision(c)?;
+    match expected {
+        Some(e) if e != current => Err(Error::conflict(format!(
+            "expected cluster revision {e}, the current revision is {current}"
+        ))),
+        _ => Ok(current),
+    }
+}
+
+// ───────────────────────────── rows ─────────────────────────────
+
+fn pins_from_text(text: &str) -> Result<StoredPins> {
+    serde_json::from_str(text)
+        .map_err(|e| Error::internal(format!("bad stored resolved_images: {e}")))
+}
+
+/// The image string -> pinned reference map of the API (`Revision.resolved_images`).
+pub(crate) fn plain_images(pins: &StoredPins) -> BTreeMap<String, String> {
+    pins.iter()
+        .map(|(k, v)| (k.clone(), v.reference.clone()))
+        .collect()
+}
+
+const DECL_COLS: &str = "app, incarnation, declared, normalized_hash, resolved_images, revision";
+
+fn decl_from_row(
+    r: &rusqlite::Row<'_>,
+) -> rusqlite::Result<(String, i64, String, Vec<u8>, String, i64)> {
+    Ok((
+        r.get(0)?,
+        r.get(1)?,
+        r.get(2)?,
+        r.get(3)?,
+        r.get(4)?,
+        r.get(5)?,
+    ))
+}
+
+fn to_decl(raw: (String, i64, String, Vec<u8>, String, i64)) -> Result<AppDeclRow> {
+    let (app, incarnation, declared, hash, images, revision) = raw;
+    Ok(AppDeclRow {
+        app,
+        incarnation: db::u(incarnation),
+        declared: serde_json::from_str(&declared)
+            .map_err(|e| Error::internal(format!("bad stored app declaration: {e}")))?,
+        normalized_hash: hash,
+        resolved_images: pins_from_text(&images)?,
+        revision: db::u(revision),
+    })
+}
+
+/// The stored declaration of `app`.
+pub(crate) fn load_decl(c: &Connection, app: &str) -> Result<Option<AppDeclRow>> {
+    let raw = c
+        .query_row(
+            &format!("SELECT {DECL_COLS} FROM app_decl WHERE app = ?1"),
+            [app],
+            decl_from_row,
+        )
+        .optional()?;
+    raw.map(to_decl).transpose()
+}
+
+/// Stored declarations with an ID after `after`, every `(key, value)` label matching, in ID
+/// order, at most `limit`.
+pub(crate) fn list_decls(
+    c: &Connection,
+    after: &str,
+    labels: &[(String, String)],
+    limit: u32,
+) -> Result<Vec<AppDeclRow>> {
+    let mut sql = format!("SELECT {DECL_COLS} FROM app_decl WHERE app > ?1");
+    let mut args: Vec<rusqlite::types::Value> = vec![after.to_string().into()];
+    for (k, v) in labels {
+        // Label keys are checked against §1 before they get here (no quotes inside).
+        args.push(format!("$.labels.\"{k}\"").into());
+        let path = args.len();
+        args.push(v.clone().into());
+        let value = args.len();
+        sql.push_str(&format!(" AND json_extract(declared, ?{path}) = ?{value}"));
+    }
+    args.push(i64::from(limit).into());
+    sql.push_str(&format!(" ORDER BY app LIMIT ?{}", args.len()));
+    let mut st = c.prepare(&sql)?;
+    let rows = st.query_map(rusqlite::params_from_iter(args), decl_from_row)?;
+    let mut out = Vec::new();
+    for r in rows {
+        out.push(to_decl(r?)?);
+    }
+    Ok(out)
+}
+
+fn write_decl(c: &Connection, row: &AppDeclRow) -> Result<()> {
+    c.execute(
+        "INSERT INTO app_decl (app, incarnation, declared, normalized_hash, resolved_images, revision)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6)
+         ON CONFLICT(app) DO UPDATE SET incarnation = excluded.incarnation,
+           declared = excluded.declared, normalized_hash = excluded.normalized_hash,
+           resolved_images = excluded.resolved_images, revision = excluded.revision",
+        params![
+            row.app,
+            db::i(row.incarnation),
+            serde_json::to_string(&row.declared)?,
+            row.normalized_hash,
+            serde_json::to_string(&row.resolved_images)?,
+            db::i(row.revision)
+        ],
+    )?;
+    Ok(())
+}
+
+fn revision_from_row(
+    r: &rusqlite::Row<'_>,
+) -> rusqlite::Result<(String, String, i64, String, String, i64)> {
+    Ok((
+        r.get(0)?,
+        r.get(1)?,
+        r.get(2)?,
+        r.get(3)?,
+        r.get(4)?,
+        r.get(5)?,
+    ))
+}
+
+fn to_revision(raw: (String, String, i64, String, String, i64)) -> Result<DeclRevisionRow> {
+    let (kind, resource_id, revision, spec, images, created_at) = raw;
+    Ok(DeclRevisionRow {
+        kind,
+        resource_id,
+        revision: db::u(revision),
+        spec: serde_json::from_str(&spec)
+            .map_err(|e| Error::internal(format!("bad stored revision: {e}")))?,
+        resolved_images: pins_from_text(&images)?,
+        created_at,
+    })
+}
+
+/// History of one resource, newest first: revisions below `before` (all when `None`).
+pub(crate) fn history(
+    c: &Connection,
+    kind: &str,
+    resource_id: &str,
+    before: Option<u64>,
+    limit: u32,
+) -> Result<Vec<DeclRevisionRow>> {
+    let mut st = c.prepare_cached(
+        "SELECT kind, resource_id, revision, spec, resolved_images, created_at FROM revision_v2
+         WHERE kind = ?1 AND resource_id = ?2 AND revision < ?3 ORDER BY revision DESC LIMIT ?4",
+    )?;
+    let rows = st.query_map(
+        params![
+            kind,
+            resource_id,
+            before.map(db::i).unwrap_or(i64::MAX),
+            i64::from(limit)
+        ],
+        revision_from_row,
+    )?;
+    let mut out = Vec::new();
+    for r in rows {
+        out.push(to_revision(r?)?);
+    }
+    Ok(out)
+}
+
+fn revision_row(
+    c: &Connection,
+    kind: &str,
+    id: &str,
+    revision: u64,
+) -> Result<Option<DeclRevisionRow>> {
+    let raw = c
+        .query_row(
+            "SELECT kind, resource_id, revision, spec, resolved_images, created_at FROM revision_v2
+             WHERE kind = ?1 AND resource_id = ?2 AND revision = ?3",
+            params![kind, id, db::i(revision)],
+            revision_from_row,
+        )
+        .optional()?;
+    raw.map(to_revision).transpose()
+}
+
+/// Appends one history entry of a declaration and keeps the newest [`HISTORY_KEEP`]. Other
+/// declaration packages (connections, crons, webhooks, prices) record their history here too.
+pub(crate) fn append_revision(
+    ctx: &Ctx<'_>,
+    kind: &str,
+    resource_id: &str,
+    revision: u64,
+    spec: &Value,
+    pins: &StoredPins,
+) -> Result<()> {
+    ctx.c.execute(
+        "INSERT OR REPLACE INTO revision_v2 (kind, resource_id, revision, spec, resolved_images, created_at)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
+        params![
+            kind,
+            resource_id,
+            db::i(revision),
+            serde_json::to_string(spec)?,
+            serde_json::to_string(pins)?,
+            ctx.at
+        ],
+    )?;
+    ctx.c.execute(
+        "DELETE FROM revision_v2 WHERE kind = ?1 AND resource_id = ?2 AND revision <= (
+           SELECT revision FROM revision_v2 WHERE kind = ?1 AND resource_id = ?2
+           ORDER BY revision DESC LIMIT 1 OFFSET ?3)",
+        params![kind, resource_id, HISTORY_KEEP],
+    )?;
+    Ok(())
+}
+
+// ───────────────────────────── deployments ─────────────────────────────
+
+/// The public ID of a `deployment` row (v2.md §10.1: `"d-<n>"`, opaque to clients).
+pub fn deployment_id(seq: u64) -> String {
+    format!("d-{seq}")
+}
+
+/// The row of a public deployment ID.
+pub fn parse_deployment_id(id: &str) -> Option<u64> {
+    let n = id.strip_prefix("d-")?;
+    if n.is_empty() || n.len() > 19 || !n.bytes().all(|b| b.is_ascii_digit()) {
+        return None;
+    }
+    n.parse().ok()
+}
+
+/// Appends one row to the replicated `deployment` table and returns its public ID (`d-<n>`).
+///
+/// Every deploy, rollback and restart command appends exactly one row, a no-op included
+/// (v2.md §10.1). Callers: this file for apps (`kind` `"app"` or `"batch"`, one target per
+/// app, `generation` = the app's pod generation after the commit), and the packages of the
+/// other declarations through `DeployDecl` (`kind` `"connection"`, `"cron"`, `"webhook"` or
+/// `"prices"`, `resource_id` as in §10.1, `targets` empty: `GET /v2/deployments/{id}` then
+/// answers `ready` with `apps: []`). `revision` is the cluster revision after the command
+/// (unchanged on a no-op). Rows older than [`DEPLOYMENT_RETENTION_MS`] are trimmed here.
+pub(crate) fn record_deployment(
+    ctx: &Ctx<'_>,
+    kind: &str,
+    resource_id: &str,
+    revision: u64,
+    targets: &[DeploymentTarget],
+) -> Result<String> {
+    let seq = next_meta(ctx.c, "deployment_seq")?;
+    ctx.c.execute(
+        "INSERT INTO deployment (seq, kind, resource_id, revision, targets, created_at)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
+        params![
+            db::i(seq),
+            kind,
+            resource_id,
+            db::i(revision),
+            serde_json::to_string(targets)?,
+            ctx.at
+        ],
+    )?;
+    ctx.c.execute(
+        "DELETE FROM deployment WHERE seq IN (
+           SELECT seq FROM deployment WHERE created_at < ?1 ORDER BY seq LIMIT ?2)",
+        params![
+            ctx.at.saturating_sub(DEPLOYMENT_RETENTION_MS),
+            DEPLOYMENT_TRIM_BATCH
+        ],
+    )?;
+    Ok(deployment_id(seq))
+}
+
+fn stopped_flag(row: &ResourceRow) -> bool {
+    row.spec
+        .get("stopped")
+        .and_then(Value::as_bool)
+        .unwrap_or(false)
+}
+
+/// v2.md §10.2: the status of one target, rules in order.
+fn target_status(
+    c: &Connection,
+    t: &DeploymentTarget,
+) -> Result<(wire::AppStatus, wire::DeploymentState, Option<String>)> {
+    use wire::DeploymentState as S;
+    let decl = load_decl(c, &t.app)?;
+    let app_row = db::get_resource(c, Kind::App, "", &t.app)?;
+    let pod_row = db::get_resource(c, Kind::Pod, &t.app, MAIN_POD)?;
+    let stopped =
+        app_row.as_ref().is_some_and(stopped_flag) || pod_row.as_ref().is_some_and(stopped_flag);
+    let generation = pod_row.as_ref().map(|r| r.generation).unwrap_or(0);
+    let replicas = match &pod_row {
+        Some(row) => db::typed::<Pod>(row)?.replicas,
+        None => 0,
+    };
+    let desired = if stopped { 0 } else { replicas };
+    let allocs = db::allocs_with_prefix(c, &format!("{}/{MAIN_POD}/", t.app))?;
+    let active = |a: &&AllocationRecord| a.state == AllocationState::Active;
+    let running = allocs.iter().filter(active).count();
+    let mut ready_slots = BTreeSet::new();
+    let mut placed_slots = BTreeSet::new();
+    let mut older_left = false;
+    for a in &allocs {
+        if a.generation < t.generation {
+            older_left = true;
+        }
+        if a.generation == t.generation && a.state == AllocationState::Active {
+            placed_slots.insert(a.instance.ordinal);
+            if a.status == CommittedStatus::Ready && a.instance.ordinal < desired {
+                ready_slots.insert(a.instance.ordinal);
+            }
+        }
+    }
+    let placed_wanted = placed_slots.iter().filter(|o| **o < desired).count();
+    let count = |n: usize| u32::try_from(n).unwrap_or(u32::MAX);
+    let mut status = wire::AppStatus {
+        app_id: t.app.clone(),
+        revision: decl.as_ref().map(|d| d.revision).unwrap_or(0),
+        generation,
+        desired_pods: desired,
+        ready_pods: count(ready_slots.len()),
+        running_pods: count(running),
+        pending_pods: desired.saturating_sub(count(placed_wanted)),
+        stopped,
+        state: S::Pending,
+        message: None,
+    };
+    let failed: Option<(String, Option<String>)> = c
+        .query_row(
+            "SELECT state, message FROM rollout_state WHERE app = ?1 AND pod = ?2 AND generation = ?3",
+            params![t.app, MAIN_POD, db::i(t.generation)],
+            |r| Ok((r.get(0)?, r.get(1)?)),
+        )
+        .optional()?;
+    let (state, message) = if decl.as_ref().is_none_or(|d| d.incarnation != t.incarnation) {
+        (S::Superseded, Some("app was removed".to_string()))
+    } else if generation > t.generation {
+        (
+            S::Superseded,
+            Some(format!(
+                "generation {generation} replaced generation {}",
+                t.generation
+            )),
+        )
+    } else if stopped {
+        (S::Stopped, Some("app is stopped".to_string()))
+    } else if let Some((_, message)) = failed.filter(|(s, _)| s == "failed") {
+        (
+            S::Failed,
+            Some(message.unwrap_or_else(|| "rollout failed".to_string())),
+        )
+    } else if pod_row.is_none()
+        || desired == 0
+        || (count(ready_slots.len()) >= desired && !older_left)
+    {
+        (S::Ready, None)
+    } else if !placed_slots.is_empty() {
+        (S::RollingOut, None)
+    } else {
+        (S::Pending, None)
+    };
+    status.state = state;
+    status.message = message.clone();
+    Ok((status, state, message))
+}
+
+/// `GET /v2/deployments/{id}` (v2.md §10.2) from one read transaction; `None` when the row
+/// does not exist or was written before `not_before` (retention).
+pub(crate) fn deployment_status(
+    c: &Connection,
+    seq: u64,
+    not_before: Millis,
+) -> Result<Option<wire::DeploymentStatus>> {
+    use wire::DeploymentState as S;
+    let row: Option<(String, i64, String, i64)> = c
+        .query_row(
+            "SELECT kind, revision, targets, created_at FROM deployment WHERE seq = ?1",
+            [db::i(seq)],
+            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)),
+        )
+        .optional()?;
+    let Some((kind, revision, targets, created_at)) = row else {
+        return Ok(None);
+    };
+    if created_at < not_before {
+        return Ok(None);
+    }
+    let targets: Vec<DeploymentTarget> = serde_json::from_str(&targets)
+        .map_err(|e| Error::internal(format!("bad stored deployment targets: {e}")))?;
+    let mut apps = Vec::with_capacity(targets.len());
+    let mut states = Vec::with_capacity(targets.len());
+    for t in &targets {
+        let (status, state, message) = target_status(c, t)?;
+        apps.push(status);
+        states.push((t.app.clone(), state, message));
+    }
+    let (state, message) = if !matches!(kind.as_str(), "app" | "batch") {
+        (S::Ready, None)
+    } else {
+        // v2.md §10.2 batch rule (for one app it is that app's state).
+        let first = |s: S| states.iter().find(|(_, x, _)| *x == s);
+        let named = |hit: &(String, S, Option<String>)| {
+            Some(match &hit.2 {
+                Some(m) if states.len() > 1 => format!("{}: {m}", hit.0),
+                Some(m) => m.clone(),
+                None => hit.0.clone(),
+            })
+        };
+        if let Some(hit) = first(S::Failed) {
+            (S::Failed, named(hit))
+        } else if let Some(hit) = first(S::Superseded) {
+            (S::Superseded, named(hit))
+        } else if let Some(hit) = first(S::Stopped) {
+            (S::Stopped, named(hit))
+        } else if states.iter().all(|(_, s, _)| *s == S::Ready) {
+            (S::Ready, None)
+        } else if states
+            .iter()
+            .any(|(_, s, _)| matches!(s, S::RollingOut | S::Ready))
+        {
+            (S::RollingOut, None)
+        } else {
+            (S::Pending, None)
+        }
+    };
+    Ok(Some(wire::DeploymentStatus {
+        deployment_id: deployment_id(seq),
+        revision: db::u(revision),
+        state,
+        apps,
+        message,
+    }))
+}
+
+// ───────────────────────────── DeployApps ─────────────────────────────
+
+/// One app of a deploy or rollback, after its pins are settled.
+struct Candidate {
+    id: String,
+    /// `apps[i].` for a batch, `""` otherwise: the §5 path prefix of its errors.
+    prefix: String,
+    declared: Value,
+    spec: wire::App,
+    pins: StoredPins,
+    hash: Vec<u8>,
+    stored: Option<AppDeclRow>,
+}
+
+impl Candidate {
+    fn changed(&self) -> bool {
+        self.stored
+            .as_ref()
+            .is_none_or(|s| s.normalized_hash != self.hash)
+    }
+    fn path(&self, p: &str) -> String {
+        format!("{}{p}", self.prefix)
+    }
+}
+
+/// The no-op hash (v2.md §8 step 7): the canonical normalized declaration plus the canonical
+/// image -> pinned reference map. Platforms are registry facts of the digest, not part of it.
+fn effective_hash(declared: &Value, pins: &StoredPins) -> Vec<u8> {
+    let images = serde_json::to_value(plain_images(pins)).unwrap_or(Value::Null);
+    let mut ctx = ring::digest::Context::new(&ring::digest::SHA256);
+    ctx.update(&crate::v2::normalize::canonical_bytes(declared));
+    ctx.update(b"\n");
+    ctx.update(&crate::v2::normalize::canonical_bytes(&images));
+    ctx.finish().as_ref().to_vec()
+}
+
+fn parse_declared(prefix: &str, declared: &Value) -> Result<wire::App> {
+    wire::from_value(declared).map_err(|e| {
+        if prefix.is_empty() {
+            e
+        } else {
+            wire::prefix_path(prefix.trim_end_matches('.'), e)
+        }
+    })
+}
+
 pub(crate) fn deploy_apps(
     ctx: &Ctx<'_>,
     apps: &[AppDecl],
     expected_revision: Option<u64>,
-    refresh: bool,
+    _refresh: bool,
     batch: bool,
 ) -> Response {
-    not_in_this_build("app deploy")
+    let current = check_expected_revision(ctx.c, expected_revision)?;
+    if apps.is_empty() {
+        return Err(Error::invalid_at("apps", "at least one app is required"));
+    }
+    if !batch && apps.len() != 1 {
+        return Err(Error::invalid(
+            "a single-app deploy carries exactly one app",
+        ));
+    }
+    let mut seen = BTreeSet::new();
+    let mut candidates = Vec::with_capacity(apps.len());
+    for (i, d) in apps.iter().enumerate() {
+        let prefix = if batch {
+            format!("apps[{i}].")
+        } else {
+            String::new()
+        };
+        if !seen.insert(d.id.as_str()) {
+            return Err(Error::invalid_at(
+                format!("{prefix}id"),
+                format!("app {:?} appears more than once in this deploy", d.id),
+            ));
+        }
+        let spec = parse_declared(&prefix, &d.declared)?;
+        if spec.id != d.id {
+            return Err(Error::invalid_at(
+                format!("{prefix}id"),
+                "does not match the app being deployed",
+            ));
+        }
+        let stored = load_decl(ctx.c, &d.id)?;
+        let mut pins = StoredPins::new();
+        for (image, pin) in &d.images {
+            let p = match pin {
+                ImagePin::Resolved {
+                    reference,
+                    architectures,
+                } => StoredPin {
+                    reference: reference.clone(),
+                    platforms: architectures.clone(),
+                },
+                ImagePin::Reuse => stored
+                    .as_ref()
+                    .and_then(|s| s.resolved_images.get(image))
+                    .cloned()
+                    .ok_or_else(|| {
+                        Error::conflict(format!(
+                            "the pinned digest of image {image:?} changed concurrently; retry"
+                        ))
+                    })?,
+            };
+            pins.insert(image.clone(), p);
+        }
+        let hash = effective_hash(&d.declared, &pins);
+        candidates.push(Candidate {
+            id: d.id.clone(),
+            prefix,
+            declared: d.declared.clone(),
+            spec,
+            pins,
+            hash,
+            stored,
+        });
+    }
+    let kind = if batch { "batch" } else { "app" };
+    commit(ctx, kind, current, candidates)
 }
 
-/// `RollbackApp` (P2 stub).
+/// Steps 3-7 of change-map 2.4 for settled candidates (deploy and rollback).
+fn commit(ctx: &Ctx<'_>, kind: &str, current: u64, candidates: Vec<Candidate>) -> Response {
+    validate_state(ctx, &candidates)?;
+    let any_changed = candidates.iter().any(Candidate::changed);
+    let revision = if any_changed {
+        bump_cluster_revision(ctx.c)?
+    } else {
+        current
+    };
+    let mut targets = Vec::with_capacity(candidates.len());
+    let mut changes = Vec::new();
+    let mut actions = Vec::with_capacity(candidates.len());
+    for cand in &candidates {
+        if !cand.changed() {
+            let stored = cand
+                .stored
+                .as_ref()
+                .ok_or_else(|| Error::internal("no stored app"))?;
+            targets.push(DeploymentTarget {
+                app: cand.id.clone(),
+                incarnation: stored.incarnation,
+                generation: pod_generation(ctx.c, &cand.id)?,
+            });
+            actions.push(wire::DeploymentAction::Unchanged);
+            continue;
+        }
+        let incarnation = match &cand.stored {
+            Some(s) => s.incarnation,
+            None => next_meta(ctx.c, "incarnation_seq")?,
+        };
+        let before = match &cand.stored {
+            Some(s) => Some(parse_declared("", &s.declared)?),
+            None => None,
+        };
+        write_decl(
+            ctx.c,
+            &AppDeclRow {
+                app: cand.id.clone(),
+                incarnation,
+                declared: cand.declared.clone(),
+                normalized_hash: cand.hash.clone(),
+                resolved_images: cand.pins.clone(),
+                revision,
+            },
+        )?;
+        let m = materialize_app(ctx, &cand.id, &cand.spec, &cand.pins, before.as_ref())?;
+        append_revision(ctx, "app", &cand.id, revision, &cand.declared, &cand.pins)?;
+        let after_images = plain_images(&cand.pins);
+        let before_images = cand
+            .stored
+            .as_ref()
+            .map(|s| plain_images(&s.resolved_images));
+        let mut app_changes = crate::v2::validate::app::changes(
+            &cand.id,
+            cand.stored
+                .as_ref()
+                .zip(before_images.as_ref())
+                .map(|(s, i)| (&s.declared, i)),
+            (&cand.declared, &after_images),
+        );
+        for c in &mut app_changes {
+            if c.kind == "app" {
+                c.requires_rollout = m.requires_rollout;
+            }
+        }
+        changes.extend(app_changes);
+        if cand.stored.is_none() {
+            ctx.event(
+                event_type::APP_CREATED,
+                json!({"app_id": cand.id, "revision": revision, "generation": m.generation}),
+            )?;
+            actions.push(wire::DeploymentAction::Created);
+        } else {
+            ctx.event(
+                event_type::APP_UPDATED,
+                json!({
+                    "app_id": cand.id, "revision": revision, "generation": m.generation,
+                    "requires_rollout": m.requires_rollout,
+                }),
+            )?;
+            actions.push(wire::DeploymentAction::Updated);
+        }
+        targets.push(DeploymentTarget {
+            app: cand.id.clone(),
+            incarnation,
+            generation: m.generation,
+        });
+    }
+    let (resource_id, app_id, action) = if kind == "app" {
+        let id = candidates[0].id.clone();
+        (id.clone(), Some(id), actions[0])
+    } else {
+        let mut ids: Vec<&str> = candidates.iter().map(|c| c.id.as_str()).collect();
+        ids.sort_unstable();
+        let action = if !any_changed {
+            wire::DeploymentAction::Unchanged
+        } else if actions
+            .iter()
+            .all(|a| *a == wire::DeploymentAction::Created)
+        {
+            wire::DeploymentAction::Created
+        } else {
+            wire::DeploymentAction::Updated
+        };
+        (ids.join(","), None, action)
+    };
+    let id = record_deployment(ctx, kind, &resource_id, revision, &targets)?;
+    deployment_outcome(wire::Deployment {
+        id,
+        kind: if kind == "app" {
+            wire::DeploymentKind::App
+        } else {
+            wire::DeploymentKind::Batch
+        },
+        resource_id,
+        app_id,
+        revision,
+        action,
+        changes,
+    })
+}
+
+fn deployment_outcome(d: wire::Deployment) -> Response {
+    Ok(Outcome::Deployment {
+        deployment: serde_json::to_value(d)?,
+    })
+}
+
+fn pod_generation(c: &Connection, app: &str) -> Result<u64> {
+    Ok(db::get_resource(c, Kind::Pod, app, MAIN_POD)?
+        .map(|r| r.generation)
+        .unwrap_or(0))
+}
+
+/// Change-map 2.4 step 3 for the changed candidates. The first failure rejects the command.
+fn validate_state(ctx: &Ctx<'_>, candidates: &[Candidate]) -> Result<()> {
+    let in_batch: BTreeSet<&str> = candidates.iter().map(|c| c.id.as_str()).collect();
+    // Routes: one owner per (domain, path) across the batch and the committed apps.
+    let mut claimed: BTreeMap<(String, String), &str> = BTreeMap::new();
+    for cand in candidates {
+        for (j, r) in cand.spec.routes.iter().enumerate() {
+            let key = (r.domain.clone(), r.path.clone());
+            if let Some(owner) = claimed.get(&key).filter(|o| **o != cand.id) {
+                return Err(route_taken(cand, j, r, owner));
+            }
+            claimed.insert(key, &cand.id);
+        }
+    }
+    for cand in candidates.iter().filter(|c| c.changed()) {
+        for (path, secret) in crate::v2::validate::app::secret_refs(&cand.spec) {
+            if db::get_secret(ctx.c, &secret)?.is_none() {
+                return Err(Error::invalid_at(
+                    cand.path(&path),
+                    format!("secret {secret:?} does not exist"),
+                ));
+            }
+        }
+        for (j, r) in cand.spec.routes.iter().enumerate() {
+            let mut st = ctx.c.prepare_cached(
+                "SELECT app FROM resource WHERE kind = 'route'
+                 AND json_extract(spec, '$.domain') = ?1 AND json_extract(spec, '$.path') = ?2",
+            )?;
+            let owners = st
+                .query_map(params![r.domain, r.path], |row| row.get::<_, String>(0))?
+                .collect::<rusqlite::Result<Vec<String>>>()?;
+            if let Some(owner) = owners
+                .iter()
+                .find(|o| o.as_str() != cand.id && !in_batch.contains(o.as_str()))
+            {
+                return Err(route_taken(cand, j, r, owner));
+            }
+        }
+        if let Some(stored) = &cand.stored {
+            let before = parse_declared("", &stored.declared)?;
+            let old: BTreeMap<&str, &wire::VolumeDecl> = before
+                .volumes
+                .values()
+                .map(|v| (v.name.as_str(), v))
+                .collect();
+            for (path, v) in &cand.spec.volumes {
+                let Some(prev) = old.get(v.name.as_str()) else {
+                    continue;
+                };
+                let key = serde_json::to_string(path).unwrap_or_default();
+                if prev.kind != v.kind {
+                    return Err(Error::invalid_at(
+                        cand.path(&format!("volumes[{key}].type")),
+                        format!(
+                            "volume {:?} exists with another type; remove it first",
+                            v.name
+                        ),
+                    ));
+                }
+                if let (Some(was), Some(now)) = (prev.size, v.size) {
+                    if now < was {
+                        return Err(Error::invalid_at(
+                            cand.path(&format!("volumes[{key}].size")),
+                            format!("cannot shrink volume {:?} from {was} bytes", v.name),
+                        ));
+                    }
+                }
+            }
+        }
+    }
+    let changed: Vec<(&str, &wire::App)> = candidates
+        .iter()
+        .filter(|c| c.changed())
+        .map(|c| (c.id.as_str(), &c.spec))
+        .collect();
+    let prefixes: Vec<&str> = candidates
+        .iter()
+        .filter(|c| c.changed())
+        .map(|c| c.prefix.as_str())
+        .collect();
+    check_shared_volume_handlers(ctx, &changed, &prefixes)?;
+    check_handler_room(ctx, &changed, &prefixes)?;
+    Ok(())
+}
+
+fn route_taken(cand: &Candidate, j: usize, r: &wire::Route, owner: &str) -> Error {
+    let path = cand.path(&format!("routes[{j}]"));
+    Error::conflict(format!(
+        "{path}: route {}{} is owned by app {owner:?}",
+        r.domain, r.path
+    ))
+    .with_path(path)
+}
+
+/// Call site for the volumes package (P7): a `shared` volume needs a volume handler at commit
+/// (some app, this batch included, with a handler matching `volume.create`, or a webhook
+/// subscribed to it); otherwise `invalid` at `<prefix>volumes["<path>"].type`. `apps` are the
+/// changed apps of this command (their new declarations), `prefixes` their §5 path prefixes.
+/// extend here: P7
+fn check_shared_volume_handlers(
+    _ctx: &Ctx<'_>,
+    _apps: &[(&str, &wire::App)],
+    _prefixes: &[&str],
+) -> Result<()> {
+    Ok(())
+}
+
+/// Call site for the handlers package (P8): the app's largest handler `cpu`/`memory` plus the
+/// handler reservations of every other app must fit each controller (v2.md §7.1
+/// `handlers[i]`), else `invalid` at `<prefix>handlers[i].pod_spec.cpu` / `.memory`.
+/// extend here: P8
+fn check_handler_room(
+    _ctx: &Ctx<'_>,
+    _apps: &[(&str, &wire::App)],
+    _prefixes: &[&str],
+) -> Result<()> {
+    Ok(())
+}
+
+// ───────────────────────────── materialization ─────────────────────────────
+
+/// What [`materialize_app`] did to the app's pods.
+pub(crate) struct Materialized {
+    /// The `main` pod's generation after the commit (0 for a handler-only app).
+    pub generation: u64,
+    /// The pod generation bumped: the change starts a rollout.
+    pub requires_rollout: bool,
+}
+
+fn sha12(s: &str) -> String {
+    hex::encode(ring::digest::digest(&ring::digest::SHA256, s.as_bytes()))[..12].to_string()
+}
+
+/// Internal route row name of the public route `<domain><path>` (change-map 2.1).
+pub fn route_row_name(domain: &str, path: &str) -> String {
+    format!("r-{}", sha12(&format!("{domain}{path}")))
+}
+
+/// Internal job row name of the handler for `event` (change-map 2.1).
+pub fn handler_job_name(event: &str) -> String {
+    format!("h-{}", sha12(event))
+}
+
+/// The pinned reference of an image string (the image as declared when no pin exists, which
+/// the scheduler then resolves itself).
+fn pinned(pins: &StoredPins, image: &str) -> String {
+    pins.get(image)
+        .map(|p| p.reference.clone())
+        .unwrap_or_else(|| image.to_string())
+}
+
+/// Plain env of a pod spec plus `PORT` / `METRICS_PORT` (v2.md §7.1 reserves both).
+fn plain_env(spec: &wire::PodSpec, with_ports: bool) -> Env {
+    let mut env = Env::new();
+    for (k, v) in &spec.env {
+        if let wire::EnvValue::Plain(s) = v {
+            env.insert(k.clone(), s.clone());
+        }
+    }
+    if with_ports {
+        env.insert("PORT".into(), spec.port.to_string());
+        if let Some(m) = spec.metrics_port {
+            env.insert("METRICS_PORT".into(), m.to_string());
+        }
+    }
+    env
+}
+
+/// Env name -> secret name of a pod spec's secret references.
+fn secret_env(spec: &wire::PodSpec) -> BTreeMap<String, String> {
+    spec.env
+        .iter()
+        .filter_map(|(k, v)| match v {
+            wire::EnvValue::Secret(r) => Some((k.clone(), r.secret.clone())),
+            wire::EnvValue::Plain(_) => None,
+        })
+        .collect()
+}
+
+fn resources(spec: &wire::PodSpec, disk: u64) -> Resources {
+    Resources {
+        requests: Some(Capacity {
+            cpu: Some(spec.cpu),
+            memory: Some(spec.memory.to_string()),
+            gpu: 0,
+            disk: (disk > 0).then(|| disk.to_string()),
+        }),
+        limits: Some(Capacity {
+            cpu: Some(spec.max_cpu.unwrap_or(spec.cpu)),
+            memory: Some(spec.max_memory.unwrap_or(spec.memory).to_string()),
+            gpu: 0,
+            disk: None,
+        }),
+        ..Default::default()
+    }
+}
+
+fn check(probe: Probe, interval: &str, retries: u32) -> HealthCheck {
+    HealthCheck {
+        probe,
+        interval: interval.into(),
+        timeout: "2s".into(),
+        retries,
+    }
+}
+
+/// `health` -> startup, readiness and liveness (change-map 2.1): `GET <health>?probe=ready`
+/// and `?probe=live`, else a TCP connect to `port`. The startup check is the readiness probe
+/// tolerated for 5 minutes (2 s x 150), DECISIONS 11 ("first minutes" = 5 minutes).
+fn probes(spec: &wire::PodSpec) -> (HealthCheck, HealthCheck, HealthCheck) {
+    let (ready, live) = match &spec.health {
+        Some(path) => (
+            Probe::Http {
+                path: format!("{path}?probe=ready"),
+                port: Some(spec.port),
+            },
+            Probe::Http {
+                path: format!("{path}?probe=live"),
+                port: Some(spec.port),
+            },
+        ),
+        None => (
+            Probe::Tcp { port: spec.port },
+            Probe::Tcp { port: spec.port },
+        ),
+    };
+    (
+        check(ready.clone(), "2s", 150),
+        check(ready, "5s", 3),
+        check(live, "10s", 3),
+    )
+}
+
+/// `Autoscale` -> the internal pod autoscaling policy, as far as its fields go (min, max,
+/// cpu/memory/custom targets, one cooldown = the scale-down cooldown). The autoscaling
+/// package (P9) extends this function (separate up/down cooldowns, `total`/`mean`, `source`,
+/// `max_age`, external rules). extend here: P9
+pub(crate) fn materialize_autoscale(a: &wire::Autoscale) -> Autoscaling {
+    let metrics = a
+        .rules
+        .iter()
+        .map(|m| match m.kind {
+            wire::MetricType::Cpu => Metric::Cpu { target: m.target },
+            wire::MetricType::Memory => Metric::Memory { target: m.target },
+            wire::MetricType::Custom => Metric::Custom {
+                name: m.name.clone().unwrap_or_default(),
+                target: m.target,
+            },
+        })
+        .collect();
+    Autoscaling {
+        min_replicas: a.min,
+        max_replicas: a.max,
+        metrics,
+        cooldown: format!("{}ms", a.scale_down_cooldown),
+        idle_timeout: None,
+        paused: false,
+    }
+}
+
+/// The replica count to commit: a fixed `scale`, or for `Autoscale` the current (autoscaled)
+/// count clamped to the new bounds (`min` for a new app).
+fn replicas(scale: Option<&wire::Scale>, current: Option<u32>) -> u32 {
+    match scale {
+        Some(wire::Scale::Fixed(n)) => *n,
+        Some(wire::Scale::Autoscale(a)) => match current {
+            Some(n) => n.clamp(a.min, a.max.max(a.min)),
+            None => a.min,
+        },
+        None => 0,
+    }
+}
+
+/// Whether some app (committed `handler` rows, or `batch`) handles `volume.create`.
+fn volume_handler_exists(c: &Connection, batch: &[&wire::HandlerDecl]) -> Result<bool> {
+    let matches = |e: &str| e == "volume.create" || e == "volume.*";
+    if batch.iter().any(|h| matches(&h.event)) {
+        return Ok(true);
+    }
+    let n: i64 = c.query_row(
+        "SELECT COUNT(*) FROM handler WHERE event IN ('volume.create', 'volume.*')",
+        [],
+        |r| r.get(0),
+    )?;
+    // extend here: P5/P7 (a cluster webhook subscribed to `volume.create` also counts)
+    Ok(n > 0)
+}
+
+/// Writes one resource row with the 1.0.0 generation rule for non-pod rows (+1 on change).
+fn upsert_row(ctx: &Ctx<'_>, kind: Kind, app: &str, name: &str, spec: &Value) -> Result<()> {
+    let generation = match db::get_resource(ctx.c, kind, app, name)? {
+        None => 1,
+        Some(old) if &old.spec != spec => old.generation + 1,
+        Some(old) => old.generation,
+    };
+    db::write_resource(ctx.c, kind, app, name, spec, generation)
+}
+
+/// Materializes the declaration of `id` into the internal rows (change-map 2.1). Called in
+/// the apply of `DeployApps`/`RollbackApp` after `app_decl` is written. `pins` maps each image
+/// string of `app` to its pinned reference. Runtime state (the `stopped` flags, the autoscaled
+/// count) is kept from the existing rows.
+pub(crate) fn materialize_app(
+    ctx: &Ctx<'_>,
+    id: &str,
+    app: &wire::App,
+    pins: &StoredPins,
+    _before: Option<&wire::App>,
+) -> Result<Materialized> {
+    let c = ctx.c;
+    // ── (app, X, X)
+    let existing_app = db::get_resource(c, Kind::App, "", id)?;
+    let old_app: Option<App> = existing_app.as_ref().map(db::typed).transpose()?;
+    let mut a = App {
+        name: id.to_string(),
+        secrets: app.pod_spec.as_ref().map(secret_env).unwrap_or_default(),
+        ..Default::default()
+    };
+    a.stopped = old_app.as_ref().is_some_and(|o| o.stopped);
+    let secrets_changed = old_app.as_ref().is_some_and(|o| o.secrets != a.secrets);
+    let app_value = serde_json::to_value(&a)?;
+    let app_generation = match &existing_app {
+        None => 1,
+        Some(row) if row.spec != app_value => row.generation + 1,
+        Some(row) => row.generation,
+    };
+    db::write_resource(c, Kind::App, "", id, &app_value, app_generation)?;
+    if existing_app.is_none() {
+        // EDGE-019 (as `blueprint::upsert`): an app created again under an old name shows
+        // no finished run of the removed one.
+        for sql in [
+            "DELETE FROM job_run WHERE id IN (SELECT id FROM run WHERE app = ?1 AND done = 1)",
+            "DELETE FROM job_attempt WHERE id IN (SELECT id FROM run WHERE app = ?1 AND done = 1)",
+            "DELETE FROM run WHERE app = ?1 AND done = 1",
+        ] {
+            c.execute(sql, [id])?;
+        }
+    }
+
+    // ── (volume, X, <name>)
+    let handler_refs: Vec<&wire::HandlerDecl> = app.handlers.iter().collect();
+    let mut wanted_volumes = BTreeSet::new();
+    let mut mounts = Vec::new();
+    let mut local_disk: u64 = 0;
+    for (path, v) in &app.volumes {
+        wanted_volumes.insert(v.name.clone());
+        let existing = db::get_typed::<Volume>(c, Kind::Volume, id, &v.name)?.map(|(v, _)| v);
+        let (kind, scope, driver) = match v.kind {
+            wire::VolumeType::Ephemeral => (VolumeType::Ephemeral, VolumeScope::Pod, "local"),
+            wire::VolumeType::Persistent => {
+                // The backing is decided at first creation and kept (change-map 2.1).
+                let external = match existing
+                    .as_ref()
+                    .filter(|x| x.kind == VolumeType::Persistent)
+                {
+                    Some(x) => x.driver.name == "external",
+                    None => volume_handler_exists(c, &handler_refs)?,
+                };
+                (
+                    VolumeType::Persistent,
+                    VolumeScope::Pod,
+                    if external { "external" } else { "local" },
+                )
+            }
+            wire::VolumeType::Shared => (VolumeType::Shared, VolumeScope::App, "nfs"),
+        };
+        if driver == "local" {
+            local_disk = local_disk.saturating_add(v.size.unwrap_or(0));
+        }
+        let row = Volume {
+            name: v.name.clone(),
+            app: None,
+            kind,
+            scope,
+            size: v.size.map(|s| s.to_string()),
+            driver: StorageDriver {
+                name: driver.into(),
+                config: BTreeMap::new(),
+            },
+            retain: v.retain,
+        };
+        upsert_row(ctx, Kind::Volume, id, &v.name, &serde_json::to_value(&row)?)?;
+        mounts.push(Mount {
+            volume: v.name.clone(),
+            path: path.clone(),
+            read_only: false,
+        });
+    }
+    for row in db::list_kind_app(c, Kind::Volume, id)? {
+        if wanted_volumes.contains(&row.name) {
+            continue;
+        }
+        let v: Volume = db::typed(&row)?;
+        if v.retain && v.is_persistent() {
+            // The data outlives the declaration: the row stays, unmounted.
+            retain_volume(ctx, id, &row.name)?;
+        } else {
+            blueprint::delete_key_with(ctx, &(Kind::Volume, id.to_string(), row.name), false)?;
+        }
+    }
+
+    // ── (pod, X, "main")
+    let pod_row = db::get_resource(c, Kind::Pod, id, MAIN_POD)?;
+    let mut generation = 0;
+    let mut requires_rollout = false;
+    match &app.pod_spec {
+        Some(spec) => {
+            let old_pod: Option<Pod> = pod_row.as_ref().map(db::typed).transpose()?;
+            let (startup, readiness, liveness) = probes(spec);
+            let mut pod = Pod {
+                name: MAIN_POD.into(),
+                image: pinned(pins, &spec.image),
+                replicas: replicas(app.scale.as_ref(), old_pod.as_ref().map(|p| p.replicas)),
+                resources: Some(resources(spec, local_disk)),
+                placement: None,
+                command: spec.command.clone().unwrap_or_default(),
+                args: Vec::new(),
+                env: plain_env(spec, true),
+                ports: vec![spec.port],
+                mounts,
+                depends_on: Vec::new(),
+                startup: Some(startup),
+                readiness: Some(readiness),
+                liveness: Some(liveness),
+                lifecycle: Some(Lifecycle {
+                    grace_period: "30s".into(),
+                    ..Default::default()
+                }),
+                autoscaling: match &app.scale {
+                    Some(wire::Scale::Autoscale(policy)) => Some(materialize_autoscale(policy)),
+                    _ => None,
+                },
+                stopped: old_pod.as_ref().is_some_and(|p| p.stopped),
+            };
+            check_replica_names(MAIN_POD, pod.replicas)?;
+            let (g, bumped) = match (&pod_row, &old_pod) {
+                (Some(row), Some(old)) => {
+                    if blueprint::container_view(old)? != blueprint::container_view(&pod)? {
+                        (row.generation + 1, true)
+                    } else {
+                        (row.generation, false)
+                    }
+                }
+                // G22: a pod created again starts above every generation the name had.
+                _ => (db::pod_generation_mark(c, id, MAIN_POD)? + 1, true),
+            };
+            if let Some(p) = &mut pod.autoscaling {
+                p.paused = old_pod
+                    .as_ref()
+                    .and_then(|o| o.autoscaling.as_ref())
+                    .is_some_and(|o| o.paused);
+            }
+            db::write_resource(c, Kind::Pod, id, MAIN_POD, &serde_json::to_value(&pod)?, g)?;
+            generation = g;
+            if bumped {
+                db::raise_pod_generation_mark(c, id, MAIN_POD, g)?;
+                blueprint::pin_generation(c, &a, MAIN_POD, g)?;
+                requires_rollout = true;
+            } else if secrets_changed {
+                // Rule "Secrets": a changed set of secret references needs new containers.
+                let row = db::get_resource(c, Kind::Pod, id, MAIN_POD)?
+                    .ok_or_else(|| Error::internal("materialized pod vanished"))?;
+                generation = blueprint::bump_pod(ctx, &a, &row)?;
+                requires_rollout = true;
+            }
+        }
+        None => {
+            if pod_row.is_some() {
+                blueprint::delete_key_with(
+                    ctx,
+                    &(Kind::Pod, id.to_string(), MAIN_POD.to_string()),
+                    false,
+                )?;
+            }
+        }
+    }
+
+    // ── (route, X, r-<12 hex>)
+    let mut wanted_routes = BTreeSet::new();
+    if let Some(spec) = &app.pod_spec {
+        for r in &app.routes {
+            let name = route_row_name(&r.domain, &r.path);
+            let route = Route {
+                name: name.clone(),
+                app: None,
+                domain: r.domain.clone(),
+                target: format!("{MAIN_POD}:{}", spec.port),
+                https: match r.https {
+                    wire::Https::On => Https::Bool(true),
+                    wire::Https::Off => Https::Bool(false),
+                    wire::Https::Internal => Https::Named(HttpsNamed::Internal),
+                },
+                path: r.path.clone(),
+            };
+            upsert_row(ctx, Kind::Route, id, &name, &serde_json::to_value(&route)?)?;
+            wanted_routes.insert(name);
+        }
+    }
+    for row in db::list_kind_app(c, Kind::Route, id)? {
+        if !wanted_routes.contains(&row.name) {
+            blueprint::delete_key_with(ctx, &(Kind::Route, id.to_string(), row.name), false)?;
+        }
+    }
+
+    // ── (job, X, h-<12 hex>) + handler rows
+    let mut wanted_jobs = BTreeMap::new();
+    for h in &app.handlers {
+        let name = handler_job_name(&h.event);
+        let job = Job {
+            name: name.clone(),
+            app: None,
+            image: pinned(pins, &h.pod_spec.image),
+            command: h.pod_spec.command.clone().unwrap_or_default(),
+            args: Vec::new(),
+            // Secret references of handler pods are injected by the handlers package (P8):
+            // app-level secrets would reach the app's own pods. extend here: P8
+            env: plain_env(&h.pod_spec, false),
+            resources: Some(resources(&h.pod_spec, 0)),
+            mounts: Vec::new(),
+            retries: 0,
+            timeout: Some(format!("{}ms", h.timeout)),
+        };
+        upsert_row(ctx, Kind::Job, id, &name, &serde_json::to_value(&job)?)?;
+        c.execute(
+            "INSERT INTO handler (app, job, event, cpu_milli, memory_bytes) VALUES (?1, ?2, ?3, ?4, ?5)
+             ON CONFLICT(app, job) DO UPDATE SET event = excluded.event,
+               cpu_milli = excluded.cpu_milli, memory_bytes = excluded.memory_bytes",
+            params![
+                id,
+                name,
+                h.event,
+                db::i(cpu_milli(h.pod_spec.cpu)),
+                db::i(h.pod_spec.memory)
+            ],
+        )?;
+        wanted_jobs.insert(name, ());
+    }
+    let old_handlers: Vec<String> = {
+        let mut st = c.prepare_cached("SELECT job FROM handler WHERE app = ?1 ORDER BY job")?;
+        st.query_map([id], |r| r.get::<_, String>(0))?
+            .collect::<rusqlite::Result<_>>()?
+    };
+    for job in old_handlers {
+        if wanted_jobs.contains_key(&job) {
+            continue;
+        }
+        c.execute(
+            "DELETE FROM handler WHERE app = ?1 AND job = ?2",
+            params![id, job],
+        )?;
+        if db::get_resource(c, Kind::Job, id, &job)?.is_some() {
+            // The 1.0.0 job delete stops its runs (EDGE-019).
+            blueprint::delete_key_with(ctx, &(Kind::Job, id.to_string(), job), false)?;
+        }
+    }
+    Ok(Materialized {
+        generation,
+        requires_rollout,
+    })
+}
+
+/// Call site for the volumes package (P7): a persistent or shared volume of `app` with
+/// `retain` lost its declaration (removed from the app, or the app removed). Its row and its
+/// data stay; P7 records it as `retained` in `volume_v2`. extend here: P7
+fn retain_volume(_ctx: &Ctx<'_>, _app: &str, _name: &str) -> Result<()> {
+    Ok(())
+}
+
+// ───────────────────────────── RollbackApp ─────────────────────────────
+
 pub(crate) fn rollback_app(
     ctx: &Ctx<'_>,
     app: &str,
     revision: u64,
     expected_revision: Option<u64>,
 ) -> Response {
-    not_in_this_build("app rollback")
+    let current = check_expected_revision(ctx.c, expected_revision)?;
+    let Some(stored) = load_decl(ctx.c, app)? else {
+        return Err(Error::not_found(format!("app {app:?} not found")));
+    };
+    let Some(old) = revision_row(ctx.c, "app", app, revision)? else {
+        return Err(Error::not_found(format!(
+            "revision {revision} of app {app:?} not found"
+        )));
+    };
+    // History is never mutated: the old spec and its digests become a new revision.
+    let spec = parse_declared("", &old.spec)?;
+    let hash = effective_hash(&old.spec, &old.resolved_images);
+    commit(
+        ctx,
+        "app",
+        current,
+        vec![Candidate {
+            id: app.to_string(),
+            prefix: String::new(),
+            declared: old.spec,
+            spec,
+            pins: old.resolved_images,
+            hash,
+            stored: Some(stored),
+        }],
+    )
 }
 
-/// `RemoveDecl { kind: App }` (P2 stub).
+// ───────────────────────────── RemoveDecl (app) ─────────────────────────────
+
+/// Connections and crons that name `app` (v2.md §11.2: removal is refused while they exist).
+fn referrers(c: &Connection, app: &str) -> Result<Vec<String>> {
+    let mut users = Vec::new();
+    let mut st = c.prepare_cached(
+        "SELECT kind, id FROM decl WHERE
+           (kind = 'connection' AND (json_extract(declared, '$.source') = ?1
+                                     OR json_extract(declared, '$.target') = ?1))
+           OR (kind = 'cron' AND json_extract(declared, '$.app_id') = ?1)
+         ORDER BY kind, id",
+    )?;
+    for row in st.query_map([app], |r| {
+        Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?))
+    })? {
+        let (kind, id) = row?;
+        users.push(format!("{kind} {id:?}"));
+    }
+    // Connection rows written by 1.0.0 (`app` or `app/pod` ends).
+    for row in db::list_kind(c, Kind::Connection)? {
+        let x: Connection_ = db::typed(&row)?;
+        let side = |s: &str| s.split('/').next() == Some(app);
+        if side(&x.source) || side(&x.target) {
+            let label = format!("connection {:?}", row.name);
+            if !users.contains(&label) {
+                users.push(label);
+            }
+        }
+    }
+    Ok(users)
+}
+type Connection_ = crate::types::Connection;
+
 pub(crate) fn remove_app(ctx: &Ctx<'_>, app: &str, expected_revision: Option<u64>) -> Response {
-    not_in_this_build("app removal")
+    let current = check_expected_revision(ctx.c, expected_revision)?;
+    if load_decl(ctx.c, app)?.is_none() {
+        // Idempotent: a missing app is not an error and changes nothing.
+        return Ok(Outcome::Removed {
+            revision: current,
+            removed: false,
+        });
+    }
+    let users = referrers(ctx.c, app)?;
+    if !users.is_empty() {
+        return Err(Error::conflict(format!(
+            "app {app:?} is still referenced by {}",
+            users.join(", ")
+        )));
+    }
+    // The 1.0.0 delete path, child by child: stop intents for pods and handler/cron runs,
+    // generation marks, receipts. Retained volumes outlive the app.
+    for kind in [Kind::Pod, Kind::Route, Kind::Cron, Kind::Job, Kind::Volume] {
+        for child in db::list_kind_app(ctx.c, kind, app)? {
+            if kind == Kind::Volume {
+                let v: Volume = db::typed(&child)?;
+                if v.retain && v.is_persistent() {
+                    retain_volume(ctx, app, &child.name)?;
+                    continue;
+                }
+            }
+            blueprint::delete_key_with(ctx, &(kind, app.to_string(), child.name), false)?;
+        }
+    }
+    ctx.c.execute("DELETE FROM handler WHERE app = ?1", [app])?;
+    ctx.c
+        .execute("DELETE FROM handler_cursor WHERE app = ?1", [app])?;
+    if db::get_resource(ctx.c, Kind::App, "", app)?.is_some() {
+        blueprint::delete_key_with(ctx, &(Kind::App, String::new(), app.to_string()), false)?;
+    }
+    ctx.c
+        .execute("DELETE FROM app_decl WHERE app = ?1", [app])?;
+    let revision = bump_cluster_revision(ctx.c)?;
+    ctx.event(
+        event_type::APP_DELETED,
+        json!({"app_id": app, "revision": revision}),
+    )?;
+    Ok(Outcome::Removed {
+        revision,
+        removed: true,
+    })
+}
+
+// ───────────────────────────── Restart ─────────────────────────────
+
+/// `Restart`: for an app deployed through v2, a new rollout generation at the same revision
+/// plus its `deployment` row (`action: "restarted"`); `conflict` for a stopped or handler-only
+/// app (v2.md §11.2). Anything else is the 1.0.0 restart.
+pub(crate) fn restart(
+    ctx: &Ctx<'_>,
+    app: &str,
+    pod: Option<&str>,
+    observed_at: Option<LogIndex>,
+) -> Response {
+    let decl = match pod {
+        None => load_decl(ctx.c, app)?,
+        Some(_) => None,
+    };
+    let Some(decl) = decl else {
+        return blueprint::restart(ctx, app, pod, observed_at);
+    };
+    blueprint::check_pod_workload_fence(ctx, app, None, observed_at)?;
+    let Some(pod_row) = db::get_resource(ctx.c, Kind::Pod, app, MAIN_POD)? else {
+        return Err(Error::conflict(format!(
+            "app {app:?} has only handlers: there are no pods to restart"
+        )));
+    };
+    let app_row = db::get_resource(ctx.c, Kind::App, "", app)?;
+    if app_row.as_ref().is_some_and(stopped_flag) || stopped_flag(&pod_row) {
+        return Err(Error::conflict(format!(
+            "app {app:?} is stopped: start it instead of restarting it"
+        )));
+    }
+    blueprint::restart(ctx, app, None, observed_at)?;
+    let revision = cluster_revision(ctx.c)?;
+    let target = DeploymentTarget {
+        app: app.to_string(),
+        incarnation: decl.incarnation,
+        generation: pod_generation(ctx.c, app)?,
+    };
+    let id = record_deployment(ctx, "app", app, revision, &[target])?;
+    deployment_outcome(wire::Deployment {
+        id,
+        kind: wire::DeploymentKind::App,
+        resource_id: app.to_string(),
+        app_id: Some(app.to_string()),
+        revision,
+        action: wire::DeploymentAction::Restarted,
+        changes: Vec::new(),
+    })
 }
