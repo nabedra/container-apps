@@ -158,9 +158,9 @@ class CursorExpiredError(ContainerAppsError):
     code = "cursor_expired"
 
 
-# Wire code -> class (v2.md §5). ``incompatible_api``, ``internal`` and unknown codes raise
-# ``ContainerAppsError`` itself; the transport also makes the client unusable after
-# ``incompatible_api``.
+# Wire code -> class (v2.md §5). ``internal`` and unknown codes raise ``ContainerAppsError``
+# itself; ``incompatible_api`` is an ``UnavailableError`` (v2.md §2, §5) and the transport also
+# makes the client unusable after it.
 _BY_CODE: Mapping[str, type[ContainerAppsError]] = {
     "invalid": ValidationError,
     "unauthenticated": AuthenticationError,
@@ -168,6 +168,7 @@ _BY_CODE: Mapping[str, type[ContainerAppsError]] = {
     "not_found": NotFoundError,
     "conflict": ConflictError,
     "unavailable": UnavailableError,
+    "incompatible_api": UnavailableError,
     "unknown_outcome": UnknownOutcomeError,
     "cursor_expired": CursorExpiredError,
 }

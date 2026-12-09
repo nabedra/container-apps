@@ -28,7 +28,7 @@ Errors: answers map to the §5 classes (``errors.error_from_wire``); when the re
 out the class follows §6.2 (``UnavailableError`` if every attempt was ``unavailable``;
 ``UnknownOutcomeError`` for a non-repeatable write any attempt of which may have reached the
 daemon; ``TransportError`` otherwise). Redirects, TLS verification failures and a closed client
-raise ``TransportError``. An ``incompatible_api`` answer or handshake raises ``ContainerAppsError``
+raise ``TransportError``. An ``incompatible_api`` answer or handshake raises ``UnavailableError``
 (code ``incompatible_api``) and a cluster-ID mismatch ``AuthenticationError``; after either the
 transport refuses every later call with the same error and sends nothing.
 
@@ -1233,7 +1233,7 @@ class Transport:
         error.args = (message,)
         if error.code == "incompatible_api":
             return self._poison(
-                ContainerAppsError,
+                UnavailableError,
                 "incompatible_api",
                 f"{message} (this SDK is nabedra-container-apps {__version__} and speaks admin API version {API_VERSION})",
             )
@@ -1269,7 +1269,7 @@ class Transport:
                 missing = True
             if missing:
                 raise self._poison(
-                    ContainerAppsError,
+                    UnavailableError,
                     "incompatible_api",
                     f"the daemon at {self.endpoint} does not serve admin API v2: it runs nca older than 1.1.0 "
                     f"(daemon version unknown), and this SDK is nabedra-container-apps {__version__}; use "
@@ -1289,7 +1289,7 @@ class Transport:
                 or (daemon_major is not None and daemon_major != _SDK_MAJOR)
             ):
                 raise self._poison(
-                    ContainerAppsError,
+                    UnavailableError,
                     "incompatible_api",
                     f"the daemon at {self.endpoint} runs nca {shown} with admin API version {api_version!r}, "
                     f"and this SDK is nabedra-container-apps {__version__} (admin API version {API_VERSION}); "
