@@ -1048,7 +1048,14 @@ fn volume_handler_exists(c: &Connection, batch: &[&wire::HandlerDecl]) -> Result
         |r| r.get(0),
     )?;
     // extend here: P5/P7 (a cluster webhook subscribed to `volume.create` also counts)
-    Ok(n > 0)
+    let webhooks: i64 = c.query_row(
+        "SELECT COUNT(*) FROM decl WHERE kind = 'webhook' AND EXISTS (
+           SELECT 1 FROM json_each(declared, '$.events')
+           WHERE value IN ('volume.create', 'volume.*'))",
+        [],
+        |r| r.get(0),
+    )?;
+    Ok(n > 0 || webhooks > 0)
 }
 
 /// Writes one resource row with the 1.0.0 generation rule for non-pod rows (+1 on change).

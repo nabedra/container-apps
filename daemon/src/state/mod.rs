@@ -35,6 +35,8 @@ pub(crate) mod worker_receipts;
 // 1.1.0 (change-map 2.3): one state file per owning package.
 pub mod cluster_config; // P0 (P6, P10 add keys)
 mod decl; // P2, P4, P5, P10 (one function each)
+mod decl_connection; // P5b
+mod decl_webhook; // P5b
 mod deploy; // P2
 pub mod drain; // P6
 mod handlers; // P8

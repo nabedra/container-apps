@@ -51,11 +51,11 @@ pub(crate) fn remove_decl(
         // extend here: P2
         DeclKind::App => super::deploy::remove_app(ctx, id, expected_revision),
         // extend here: P5
-        DeclKind::Connection => not_in_this_build("connection removal"),
+        DeclKind::Connection => super::decl_connection::remove(ctx, id, expected_revision),
         // extend here: P4
         DeclKind::Cron => not_in_this_build("cron removal"),
         // extend here: P5
-        DeclKind::Webhook => not_in_this_build("webhook removal"),
+        DeclKind::Webhook => super::decl_webhook::remove(ctx, id, expected_revision),
         // extend here: P10
         DeclKind::Prices => not_in_this_build("price sheet removal"),
     }
@@ -68,7 +68,7 @@ fn deploy_connection(
     declared: &Value,
     expected_revision: Option<u64>,
 ) -> Response {
-    not_in_this_build("connection deploy")
+    super::decl_connection::deploy(ctx, id, declared, expected_revision)
 }
 
 // ── P4: crons
@@ -90,7 +90,7 @@ fn deploy_webhook(
     declared: &Value,
     expected_revision: Option<u64>,
 ) -> Response {
-    not_in_this_build("webhook deploy")
+    super::decl_webhook::deploy(ctx, id, declared, expected_revision)
 }
 
 // ── P10: price sheet
