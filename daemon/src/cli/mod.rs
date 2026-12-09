@@ -922,7 +922,9 @@ pub async fn init(g: &Global, a: InitArgs) -> Result<()> {
             "the daemon returned no api_key; no context was saved",
         )),
     };
-    if g.json {
+    if g.json || key.is_none() {
+        // Without an `api_key` (a daemon that answers another shape) the whole answer is the
+        // only copy of the one-time credential, so it is printed rather than lost.
         print_json(&v);
     } else {
         println!("initialised cluster {}", col(&v, "/cluster_id"));
