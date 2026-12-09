@@ -61,7 +61,10 @@ CREATE TABLE IF NOT EXISTS cron_recovery (cron TEXT, version INTEGER, cutoff INT
                          PRIMARY KEY (cron, version, cutoff));
 CREATE TABLE IF NOT EXISTS idempotency (key TEXT PRIMARY KEY, token TEXT NOT NULL, request_hash BLOB NOT NULL,
                          response TEXT NOT NULL, created_at INTEGER NOT NULL);
-CREATE TABLE IF NOT EXISTS token      (id TEXT PRIMARY KEY, hash BLOB NOT NULL, role TEXT NOT NULL, expires_at INTEGER, uses_left INTEGER);
+CREATE TABLE IF NOT EXISTS token      (id TEXT PRIMARY KEY, hash BLOB NOT NULL, role TEXT NOT NULL, expires_at INTEGER, uses_left INTEGER,
+                         -- (1.1.0, P1) v2 credential columns (change-map 2.2); run: per-run handler key
+                         scope TEXT, state TEXT NOT NULL DEFAULT 'active', labels TEXT NOT NULL DEFAULT '{}',
+                         created_by TEXT, pending_until INTEGER, sealed_response BLOB, run TEXT);
 CREATE TABLE IF NOT EXISTS secret     (name TEXT PRIMARY KEY, ciphertext BLOB NOT NULL, version INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS secret_version (
     name TEXT NOT NULL, version INTEGER NOT NULL, ciphertext BLOB NOT NULL, PRIMARY KEY (name, version)
@@ -146,7 +149,8 @@ CREATE TABLE IF NOT EXISTS pinned_secret (app TEXT, pod TEXT, generation INTEGER
 -- (A2) Job runs (job_run holds one row per attempt) and attempt placement.
 CREATE TABLE IF NOT EXISTS run (id TEXT PRIMARY KEY, app TEXT NOT NULL, job TEXT NOT NULL, cron TEXT,
                          scheduled_at INTEGER, created_at INTEGER NOT NULL,
-                         stop INTEGER NOT NULL DEFAULT 0, done INTEGER NOT NULL DEFAULT 0);
+                         stop INTEGER NOT NULL DEFAULT 0, done INTEGER NOT NULL DEFAULT 0,
+                         event_seq INTEGER);                                   -- (1.1.0, P8) handler run
 CREATE INDEX IF NOT EXISTS run_by_cron ON run (cron, done);
 CREATE TABLE IF NOT EXISTS job_attempt (id TEXT, attempt INTEGER, machine TEXT, started_at INTEGER,
                          PRIMARY KEY (id, attempt));
@@ -161,6 +165,49 @@ CREATE TABLE IF NOT EXISTS volume_home (instance TEXT NOT NULL, scope TEXT NOT N
                          machine TEXT NOT NULL, PRIMARY KEY (instance, scope, volume));
 CREATE INDEX IF NOT EXISTS volume_home_by_machine ON volume_home (machine);
 CREATE TABLE IF NOT EXISTS webhook_dead_letter (webhook TEXT, seq INTEGER, attempts INTEGER NOT NULL, error TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (webhook, seq));
+-- ───── 1.1.0 (change-map 2.2). `state_meta.state_format` = 2 marks a 1.1.0 database.
+-- extend here: P2 (declarations and history)
+CREATE TABLE IF NOT EXISTS app_decl (app TEXT PRIMARY KEY, incarnation INTEGER NOT NULL, declared TEXT NOT NULL,
+                         normalized_hash BLOB NOT NULL, resolved_images TEXT NOT NULL, revision INTEGER NOT NULL);
+-- kind: connection | cron | webhook | prices
+CREATE TABLE IF NOT EXISTS decl (kind TEXT, id TEXT, declared TEXT NOT NULL, normalized_hash BLOB NOT NULL,
+                         resolved_images TEXT NOT NULL DEFAULT '{}', revision INTEGER NOT NULL, PRIMARY KEY (kind, id));
+CREATE TABLE IF NOT EXISTS revision_v2 (kind TEXT, resource_id TEXT, revision INTEGER, spec TEXT NOT NULL,
+                         resolved_images TEXT NOT NULL, created_at INTEGER NOT NULL, PRIMARY KEY (kind, resource_id, revision));
+-- targets: [{app, incarnation, generation}]
+CREATE TABLE IF NOT EXISTS deployment (seq INTEGER PRIMARY KEY, kind TEXT NOT NULL, resource_id TEXT NOT NULL,
+                         revision INTEGER NOT NULL, targets TEXT NOT NULL, created_at INTEGER NOT NULL);
+-- extend here: P3 (failed only; other rollout states are derived)
+CREATE TABLE IF NOT EXISTS rollout_state (app TEXT, pod TEXT, generation INTEGER, state TEXT NOT NULL,
+                         message TEXT, since INTEGER NOT NULL, PRIMARY KEY (app, pod, generation));
+-- extend here: P8 (handlers; handler_cursor.run: the run in flight)
+CREATE TABLE IF NOT EXISTS handler (app TEXT, job TEXT, event TEXT NOT NULL, cpu_milli INTEGER NOT NULL,
+                         memory_bytes INTEGER NOT NULL, PRIMARY KEY (app, job));
+CREATE TABLE IF NOT EXISTS handler_cursor (app TEXT PRIMARY KEY, seq INTEGER NOT NULL, run TEXT);
+-- extend here: P0/P6/P10 (admin_sans, capacity_grace, capacity_repeat, idle_after, usage_retention_days)
+CREATE TABLE IF NOT EXISTS cluster_config (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+-- extend here: P6 (machines)
+CREATE TABLE IF NOT EXISTS drain_episode (machine TEXT PRIMARY KEY, started_at INTEGER NOT NULL, deadline INTEGER,
+                         state TEXT NOT NULL, message TEXT, finished_at INTEGER);
+CREATE TABLE IF NOT EXISTS shortage (id INTEGER PRIMARY KEY, zone_key TEXT NOT NULL, opened_at INTEGER NOT NULL,
+                         last_emit_at INTEGER NOT NULL, last_payload TEXT NOT NULL, closed_at INTEGER);
+-- extend here: P7 (volumes)
+CREATE TABLE IF NOT EXISTS volume_v2 (volume_id TEXT PRIMARY KEY, app TEXT NOT NULL, incarnation INTEGER NOT NULL,
+                         name TEXT NOT NULL, slot INTEGER, type TEXT NOT NULL, backing TEXT NOT NULL, size_bytes INTEGER,
+                         external_id TEXT, nfs TEXT, device TEXT, zone TEXT, machine TEXT, state TEXT NOT NULL,
+                         retained INTEGER NOT NULL DEFAULT 0, pending_op TEXT, pending_event INTEGER,
+                         pending_since INTEGER, message TEXT, UNIQUE (app, name, slot));
+-- extend here: P10 (usage, plan cluster/usage.md; price sheet)
+CREATE TABLE IF NOT EXISTS usage_days (day TEXT NOT NULL, kind TEXT NOT NULL, resource_id TEXT NOT NULL,
+                         machine_id TEXT NOT NULL, labels TEXT NOT NULL, machine_labels TEXT NOT NULL,
+                         pod_ms INTEGER NOT NULL DEFAULT 0, cpu_reserved_core_ms INTEGER NOT NULL DEFAULT 0,
+                         cpu_used_core_ms INTEGER NOT NULL DEFAULT 0, cpu_burst_core_ms INTEGER NOT NULL DEFAULT 0,
+                         memory_reserved_mib_ms INTEGER NOT NULL DEFAULT 0, memory_used_mib_ms INTEGER NOT NULL DEFAULT 0,
+                         memory_burst_mib_ms INTEGER NOT NULL DEFAULT 0, disk_mib_ms INTEGER NOT NULL DEFAULT 0,
+                         updated_at_ms INTEGER NOT NULL,
+                         PRIMARY KEY (day, kind, resource_id, machine_id, labels, machine_labels));
+CREATE TABLE IF NOT EXISTS usage_report (machine TEXT PRIMARY KEY, seq INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS price_sheet (id INTEGER PRIMARY KEY CHECK (id = 1), spec TEXT NOT NULL);
 ";
 
 /// Every machine, never replicated: identity, cached view, daemon-local events and

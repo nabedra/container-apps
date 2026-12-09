@@ -479,6 +479,7 @@ pub async fn init(node: &crate::Node, opts: InitOptions) -> Result<InitResult> {
                 expires_at: Some(at + 10 * 60_000),
                 uses_left: Some(1),
                 scoped_role: None,
+                v2: None,
             },
         )
         .await?;
@@ -527,6 +528,7 @@ pub async fn init(node: &crate::Node, opts: InitOptions) -> Result<InitResult> {
                 expires_at: None,
                 uses_left: None,
                 scoped_role: None,
+                v2: None,
             },
         )
         .await?;

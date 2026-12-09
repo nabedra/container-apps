@@ -1,0 +1,119 @@
+//! Owner: P0 (foundation). Units of admin API v2 (v2.md §1): sizes in bytes and their
+//! canonical strings, durations in milliseconds, CPU in cores on the wire and millicores
+//! inside the daemon.
+
+use crate::error::{Error, Result};
+
+const BINARY: [(&str, u64); 5] = [
+    ("Pi", 1 << 50),
+    ("Ti", 1 << 40),
+    ("Gi", 1 << 30),
+    ("Mi", 1 << 20),
+    ("Ki", 1 << 10),
+];
+const DECIMAL: [(&str, u64); 6] = [
+    ("P", 1_000_000_000_000_000),
+    ("T", 1_000_000_000_000),
+    ("G", 1_000_000_000),
+    ("M", 1_000_000),
+    ("K", 1_000),
+    ("k", 1_000),
+];
+
+/// The largest of `Pi Ti Gi Mi Ki` that divides `bytes` exactly, else plain digits:
+/// `3221225472` -> `"3Gi"`, `1610612736` -> `"1536Mi"`, `1000` -> `"1000"`, `0` -> `"0"`.
+pub fn canonical_size(bytes: u64) -> String {
+    if bytes != 0 {
+        for (unit, factor) in BINARY {
+            if bytes % factor == 0 {
+                return format!("{}{unit}", bytes / factor);
+            }
+        }
+    }
+    bytes.to_string()
+}
+
+/// `<number><unit>` with units `Ki Mi Gi Ti Pi`, `K M G T P` or `k`, or plain digits. The
+/// number may have a fraction as long as the result is a whole number of bytes.
+pub fn parse_size(s: &str) -> Result<u64> {
+    let bad = || Error::invalid(format!("bad size {s:?}"));
+    let (number, factor) = BINARY
+        .iter()
+        .chain(DECIMAL.iter())
+        .find_map(|(unit, f)| s.strip_suffix(unit).map(|n| (n, *f)))
+        .unwrap_or((s, 1));
+    let (whole, frac) = match number.split_once('.') {
+        Some((w, f)) => (w, f),
+        None => (number, ""),
+    };
+    if whole.is_empty() || !whole.bytes().all(|b| b.is_ascii_digit()) {
+        return Err(bad());
+    }
+    if !frac.bytes().all(|b| b.is_ascii_digit()) || (number.contains('.') && frac.is_empty()) {
+        return Err(bad());
+    }
+    let digits = format!("{whole}{frac}");
+    let scale = 10u128
+        .checked_pow(u32::try_from(frac.len()).map_err(|_| bad())?)
+        .ok_or_else(bad)?;
+    let n: u128 = digits.parse().map_err(|_| bad())?;
+    let total = n.checked_mul(u128::from(factor)).ok_or_else(bad)?;
+    if total % scale != 0 {
+        return Err(Error::invalid(format!(
+            "size {s:?} is not a whole number of bytes"
+        )));
+    }
+    u64::try_from(total / scale).map_err(|_| bad())
+}
+
+/// Renders milliseconds in the largest exact unit of `d h m s ms`: `300000` -> `"5m"`.
+pub fn format_duration_ms(ms: u64) -> String {
+    for (unit, factor) in [
+        ("d", 86_400_000),
+        ("h", 3_600_000),
+        ("m", 60_000),
+        ("s", 1_000),
+    ] {
+        if ms != 0 && ms % factor == 0 {
+            return format!("{}{unit}", ms / factor);
+        }
+    }
+    format!("{ms}ms")
+}
+
+/// `<int><unit>` with units `ms s m h d` -> milliseconds.
+pub fn parse_duration_ms(s: &str) -> Result<u64> {
+    let bad = || Error::invalid(format!("bad duration {s:?}"));
+    let (number, factor) = [
+        ("ms", 1),
+        ("s", 1_000),
+        ("m", 60_000),
+        ("h", 3_600_000),
+        ("d", 86_400_000),
+    ]
+    .into_iter()
+    .find_map(|(unit, f)| s.strip_suffix(unit).map(|n| (n, f)))
+    .ok_or_else(bad)?;
+    if number.is_empty() || !number.bytes().all(|b| b.is_ascii_digit()) {
+        return Err(bad());
+    }
+    let n: u64 = number.parse().map_err(|_| bad())?;
+    n.checked_mul(factor).ok_or_else(bad)
+}
+
+/// Cores on the wire -> millicores: a positive, finite multiple of 0.001.
+pub fn cpu_to_milli(cores: f64) -> Result<u64> {
+    if !cores.is_finite() || cores <= 0.0 {
+        return Err(Error::invalid("must be greater than 0"));
+    }
+    let milli = (cores * 1000.0).round();
+    if (cores * 1000.0 - milli).abs() > 1e-6 || milli < 1.0 || milli > u64::MAX as f64 {
+        return Err(Error::invalid("must be a multiple of 0.001"));
+    }
+    Ok(milli as u64)
+}
+
+/// Millicores -> cores on the wire.
+pub fn milli_to_cpu(milli: u64) -> f64 {
+    milli as f64 / 1000.0
+}

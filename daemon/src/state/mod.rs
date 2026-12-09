@@ -32,6 +32,17 @@ pub(crate) mod suspicion;
 pub(crate) mod volume_receipts;
 pub(crate) mod webhook;
 pub(crate) mod worker_receipts;
+// 1.1.0 (change-map 2.3): one state file per owning package.
+pub mod cluster_config; // P0 (P6, P10 add keys)
+mod decl; // P2, P4, P5, P10 (one function each)
+mod deploy; // P2
+pub mod drain; // P6
+mod handlers; // P8
+mod rollout; // P3
+pub mod shortage; // P6
+pub mod tokens; // P1
+mod usage; // P10
+mod volumes_v2; // P7
 
 pub(crate) use alloc::quota_limits;
 pub use blueprint::{PlanChange, plan_blueprint};
@@ -161,6 +172,7 @@ impl StateStore {
     pub fn open(path: &Path) -> Result<StateStore> {
         let conn = open_conn(path)?;
         conn.execute_batch(schema::STATE_DB)?;
+        mark_state_format(&conn)?;
         let applied = read_applied(&conn)?;
         let webhook_protocol = webhook::protocol_active(&conn)?;
         let cron_replay = jobs::cron_protocol(&conn)?.is_some();
@@ -542,11 +554,58 @@ fn apply_one(
     Ok(response)
 }
 
+/// (1.1.0, change-map 2.8) `state_meta.state_format` of a 1.1.0 state database.
+pub const STATE_FORMAT: i64 = 2;
+const STATE_FORMAT_KEY: &str = "state_format";
+const STATE_FORMAT_REFUSAL: &str = "state from nca 1.0.0; migrate with `nca init --restore`";
+
+/// Whether the database `schema` (`main` or `snap`) holds machines but no 1.1.0 format mark.
+fn is_v1_state(conn: &rusqlite::Connection, schema: &str) -> Result<bool> {
+    let machines: bool = conn.query_row(
+        &format!("SELECT EXISTS(SELECT 1 FROM {schema}.machine)"),
+        [],
+        |r| r.get(0),
+    )?;
+    let has_meta: bool = conn.query_row(
+        &format!(
+            "SELECT EXISTS(SELECT 1 FROM {schema}.sqlite_master WHERE type = 'table' AND name = 'state_meta')"
+        ),
+        [],
+        |r| r.get(0),
+    )?;
+    let format: i64 = if has_meta {
+        conn.query_row(
+            &format!("SELECT COALESCE((SELECT value FROM {schema}.state_meta WHERE key = ?1), 0)"),
+            [STATE_FORMAT_KEY],
+            |r| r.get(0),
+        )?
+    } else {
+        0
+    };
+    Ok(machines && format != STATE_FORMAT)
+}
+
+/// Refuses a 1.0.0 database, then marks this one as 1.1.0 (no in-place upgrade: the
+/// migration is `nca init --restore`, P12).
+fn mark_state_format(conn: &rusqlite::Connection) -> Result<()> {
+    if is_v1_state(conn, "main")? {
+        return Err(Error::invalid(STATE_FORMAT_REFUSAL));
+    }
+    conn.execute(
+        "INSERT OR IGNORE INTO state_meta (key, value) VALUES (?1, ?2)",
+        rusqlite::params![STATE_FORMAT_KEY, STATE_FORMAT],
+    )?;
+    Ok(())
+}
+
 fn copy_from_snap(conn: &mut rusqlite::Connection) -> Result<()> {
     let tx = conn.transaction()?;
     // Installation copies complete tables. Check worker-receipt allocation references at
     // commit, independent of sqlite_master enumeration order.
     tx.pragma_update(None, "defer_foreign_keys", true)?;
+    if is_v1_state(&tx, "snap")? {
+        return Err(Error::unavailable(STATE_FORMAT_REFUSAL));
+    }
     let epoch = db::meta_get(&tx, "admin_pagination_epoch")?;
     if epoch != 0
         && epoch != tx.query_row(
@@ -670,6 +729,7 @@ fn copy_from_snap(conn: &mut rusqlite::Connection) -> Result<()> {
             "INSERT INTO main.\"{t}\" SELECT * FROM snap.\"{t}\""
         ))?;
     }
+    mark_state_format(&tx)?;
     tx.commit()?;
     Ok(())
 }

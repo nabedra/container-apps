@@ -12,7 +12,9 @@
 //! map lookups only: O(instances x machines x log n), no scan of the allocations per check.
 
 pub(crate) mod digest;
+pub(crate) mod handler_rule;
 pub(crate) mod model;
+pub(crate) mod volume_rule;
 
 pub use digest::{DigestResolver, RuntimeResolver, pinned_digest};
 
@@ -169,6 +171,10 @@ impl<'a> Slot<'a> {
             _ => {}
         }
         if self.app_iso.iter().any(|x| *x != app) || self.pod_iso.iter().any(|k| *k != (app, pod)) {
+            return false;
+        }
+        // 1.1.0 rule hooks. extend here: P8 (handler_rule), P7 (volume_rule)
+        if !handler_rule::check(self.m, i, p) || !volume_rule::check(self.m, i, p) {
             return false;
         }
         true

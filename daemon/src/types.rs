@@ -396,6 +396,9 @@ pub enum Command {
         uses_left: Option<u32>,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         scoped_role: Option<ScopedRoleBinding>,
+        /// (1.1.0, P1) The v2 credential columns; absent for tokens written by 1.0.0.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        v2: Option<TokenV2>,
     },
     /// (M0)
     RevokeToken {
@@ -449,6 +452,116 @@ pub enum Command {
         op: crate::state::CapacityCommand,
     },
     // F: extend here
+
+    // ── 1.1.0 commands (change-map 2.3). P0 adds them with a dispatch arm in `state/apply.rs`
+    //    calling a stub in the owning package's state file; each package fills its own stub.
+    // extend here: P2 (app deploy core, `state/deploy.rs`)
+    /// Compare-and-commit of one or more app declarations (one entry, no `Batch` wrapper).
+    DeployApps {
+        apps: Vec<AppDecl>,
+        expected_revision: Option<u64>,
+        refresh: bool,
+        batch: bool,
+    },
+    RollbackApp {
+        app: String,
+        revision: u64,
+        expected_revision: Option<u64>,
+    },
+    // extend here: P2/P4/P5/P10 (declarations other than apps, `state/decl.rs`)
+    DeployDecl {
+        kind: DeclKind,
+        id: String,
+        declared: Value,
+        #[serde(with = "hex_bytes")]
+        normalized_hash: Vec<u8>,
+        #[serde(default)]
+        resolved_images: BTreeMap<String, ImagePin>,
+        expected_revision: Option<u64>,
+    },
+    /// Removal of an app (P2) or of another declaration (its package).
+    RemoveDecl {
+        kind: DeclKind,
+        id: String,
+        expected_revision: Option<u64>,
+    },
+    // extend here: P1 (credentials, `state/tokens.rs`)
+    ConfirmToken {
+        id: TokenId,
+        by: TokenId,
+    },
+    ExpirePendingTokens {
+        now: Millis,
+    },
+    // extend here: P0/P6/P10 (cluster settings, `state/deploy.rs::set_cluster_config`)
+    SetClusterConfig {
+        key: String,
+        value: Value,
+    },
+    // extend here: P6 (machines, `state/drain.rs`, `state/shortage.rs`, `state/machines.rs`)
+    UpdateMachineFacts {
+        machine: MachineId,
+        facts: MachineFacts,
+        reserve: Reserve,
+    },
+    StartDrain {
+        machine: MachineId,
+        deadline: Option<Millis>,
+    },
+    FinishDrain {
+        machine: MachineId,
+        outcome: DrainOutcome,
+        message: Option<String>,
+    },
+    Shortage {
+        op: ShortageOp,
+        id: Option<u64>,
+        payload: Value,
+    },
+    /// Replaces the policy-coupled idle ops of 1.0.0.
+    IdleEpisode {
+        machines: Vec<MachineId>,
+        op: EpisodeOp,
+    },
+    // extend here: P7 (volumes, `state/volumes_v2.rs`)
+    VolumeRequest {
+        volume_id: String,
+        op: VolumeOp,
+        payload: Value,
+    },
+    VolumeAnswer {
+        volume_id: String,
+        answer: VolumeAnswer,
+    },
+    // extend here: P8 (handlers, `state/handlers.rs`)
+    StartHandlerRun {
+        app: String,
+        event_seq: u64,
+        job: String,
+        key: HandlerRunKey,
+    },
+    AckHandler {
+        app: String,
+        seq: u64,
+        outcome: HandlerOutcome,
+    },
+    // extend here: P10 (usage, `state/usage.rs`)
+    RecordUsage {
+        reports: Vec<UsageReport>,
+    },
+    TrimUsage {
+        /// `YYYY-MM-DD` (UTC); rows of earlier days are dropped.
+        before_day: String,
+    },
+    // extend here: P3 (app runtime, `state/rollout.rs`)
+    SetRolloutState {
+        app: String,
+        pod: String,
+        generation: u64,
+        state: String,
+        message: Option<String>,
+    },
+    // end of 1.1.0 commands
     /// Several independent commands in one log entry (a scheduler pass's placements, one
     /// status report): `apply` runs and checks each exactly as if it were its own entry, in
     /// order, and a rejected one changes nothing while the others still apply. Answers
@@ -464,6 +577,232 @@ pub enum Command {
 pub struct ScopedRoleBinding {
     pub role_version: u64,
     pub membership_idx: LogIndex,
+}
+
+// ───────────────────── 1.1.0 command payloads (change-map 2.3) ─────────────────────
+
+// extend here: P1
+/// The v2 columns of a token row (change-map 2.2). `scope` is one of v2.md §4's scopes.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct TokenV2 {
+    pub scope: String,
+    pub state: TokenState,
+    #[serde(default)]
+    pub labels: Labels,
+    pub created_by: Option<TokenId>,
+    /// Two-step issuance: the token is `inactive` until confirmed or this time passes.
+    pub pending_until: Option<Millis>,
+    /// The issuance response, sealed with the data key, replayed to the same caller only.
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        with = "opt_hex_bytes"
+    )]
+    pub sealed_response: Option<Vec<u8>>,
+    /// Per-run handler key: the run it belongs to.
+    pub run: Option<String>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum TokenState {
+    Active,
+    Inactive,
+}
+
+// extend here: P2
+/// One app of a [`Command::DeployApps`]: the normalized declaration and its image pins.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct AppDecl {
+    pub id: String,
+    pub declared: Value,
+    #[serde(with = "hex_bytes")]
+    pub normalized_hash: Vec<u8>,
+    /// Image string as declared -> pin.
+    pub images: BTreeMap<String, ImagePin>,
+}
+
+/// Change-map 2.5: a freshly resolved digest reference, or "keep the stored pin".
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "type", rename_all = "snake_case")]
+pub enum ImagePin {
+    Resolved {
+        reference: String,
+        #[serde(default)]
+        architectures: Vec<String>,
+    },
+    Reuse,
+}
+
+/// `decl.kind` (and `RemoveDecl` of an app).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum DeclKind {
+    App,
+    Connection,
+    Cron,
+    Webhook,
+    Prices,
+}
+
+impl DeclKind {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            DeclKind::App => "app",
+            DeclKind::Connection => "connection",
+            DeclKind::Cron => "cron",
+            DeclKind::Webhook => "webhook",
+            DeclKind::Prices => "prices",
+        }
+    }
+}
+
+// extend here: P6
+/// Measured machine facts (change-map 2.7). Each is absent when it could not be measured.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct MachineFacts {
+    pub cpu_milli: Option<u64>,
+    pub memory_bytes: Option<u64>,
+    pub disk_bytes: Option<u64>,
+    pub arch: Option<String>,
+    pub cloud: Option<String>,
+    pub zone: Option<String>,
+    pub instance_id: Option<String>,
+    pub instance_type: Option<String>,
+}
+
+/// Capacity a machine holds back from pods (`nca join --reserve-*`, `NodeConfig.reserve`).
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Reserve {
+    pub cpu_milli: Option<u64>,
+    pub memory_bytes: Option<u64>,
+    pub disk_bytes: Option<u64>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum DrainOutcome {
+    Completed,
+    Reverted,
+    Failed,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ShortageOp {
+    Open,
+    Grow,
+    Repeat,
+    Join,
+    Close,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum EpisodeOp {
+    Open,
+    Close,
+}
+
+// extend here: P7
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum VolumeOp {
+    Create,
+    Attach,
+    Detach,
+    Resize,
+    Delete,
+}
+
+/// A volume handler's answer to the pending request (v2.md §11 volume answers).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "type", rename_all = "snake_case")]
+pub enum VolumeAnswer {
+    Ready {
+        external_id: Option<String>,
+        nfs: Option<String>,
+        device: Option<String>,
+    },
+    Detached,
+    Resized,
+    Deleted,
+    Failed {
+        message: String,
+    },
+}
+
+/// (view section `volumes_v2`) One provisioned volume slot this machine must mount.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ViewVolume {
+    pub volume_id: String,
+    pub app: String,
+    pub name: String,
+    pub slot: Option<u32>,
+    #[serde(rename = "type")]
+    pub kind: String,
+    pub backing: String,
+    pub size_bytes: Option<u64>,
+    pub external_id: Option<String>,
+    pub nfs: Option<String>,
+    pub device: Option<String>,
+}
+
+// extend here: P8
+/// The per-run handler key: only the hash is stored in the token row; the secret travels
+/// sealed with the data key so only controllers can open it.
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct HandlerRunKey {
+    pub token: TokenId,
+    #[serde(with = "hex_bytes")]
+    pub hash: Vec<u8>,
+    #[serde(with = "hex_bytes")]
+    pub sealed: Vec<u8>,
+}
+
+/// Never prints the key material.
+impl fmt::Debug for HandlerRunKey {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("HandlerRunKey")
+            .field("token", &self.token)
+            .finish_non_exhaustive()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum HandlerOutcome {
+    Succeeded,
+    GaveUp,
+}
+
+// extend here: P10
+/// One worker's cumulative usage rows (change-map 2.7); apply keeps the max `seq` per machine.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct UsageReport {
+    pub machine: MachineId,
+    pub seq: u64,
+    pub rows: Vec<UsageRow>,
+}
+
+/// One `usage_days` row (plan `cluster/usage.md`).
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct UsageRow {
+    pub day: String,
+    pub kind: String,
+    pub resource_id: String,
+    pub labels: Labels,
+    pub machine_labels: Labels,
+    pub pod_ms: u64,
+    pub cpu_reserved_core_ms: u64,
+    pub cpu_used_core_ms: u64,
+    pub cpu_burst_core_ms: u64,
+    pub memory_reserved_mib_ms: u64,
+    pub memory_used_mib_ms: u64,
+    pub memory_burst_mib_ms: u64,
+    pub disk_mib_ms: u64,
 }
 
 /// Most commands one [`Command::Batch`] carries: an entry stays small enough to replicate
@@ -599,6 +938,29 @@ pub enum Outcome {
     Replayed {
         response: Value,
     },
+    // extend here: 1.1.0 outcomes (change-map 2.3)
+    /// `DeployApps`, `DeployDecl`, `RollbackApp`: the v2.md §10 deployment result.
+    Deployment {
+        deployment: Value,
+    },
+    /// `RemoveDecl`.
+    Removed {
+        revision: u64,
+        removed: bool,
+    },
+    /// `VolumeAnswer` and other answers matched against a pending request: `false` = stale.
+    Applied {
+        applied: bool,
+    },
+    /// `Shortage { op: Open }`: the episode id.
+    ShortageId {
+        id: u64,
+    },
+    /// `StartHandlerRun`: the run id.
+    HandlerRun {
+        run: String,
+    },
+    // end of 1.1.0 outcomes
     /// `Batch`: the response of each command, in order.
     Batch {
         results: Vec<Response>,
@@ -1308,35 +1670,60 @@ pub struct Event {
 /// Event type names, `"<scope>.<event>"`, from the SDK reference.
 pub mod event_type {
     macro_rules! names {
-        ($($c:ident = $s:literal),* $(,)?) => {
+        (
+            current { $($c:ident = $s:literal),* $(,)? }
+            legacy { $($lc:ident = $ls:literal),* $(,)? }
+        ) => {
             $(pub const $c: &str = $s;)*
+            $(pub const $lc: &str = $ls;)*
+            /// The 1.1.0 catalog (v2.md §12) plus the daemon-local `daemon.*` names.
+            pub const CURRENT: &[&str] = &[$($s),*];
+            /// Names v2.md §12 removed. The 1.0.0 engine paths still emit some of them, so the
+            /// constants stay; they are valid filters only in a `legacy-v1` build.
+            pub const LEGACY: &[&str] = &[$($ls),*];
             /// Every event type, for validation of webhook and watch filters.
+            #[cfg(not(feature = "legacy-v1"))]
             pub const ALL: &[&str] = &[$($s),*];
+            /// Every event type, for validation of webhook and watch filters.
+            #[cfg(feature = "legacy-v1")]
+            pub const ALL: &[&str] = &[$($s,)* $($ls),*];
         };
     }
     names! {
-        DAEMON_STARTED = "daemon.started", DAEMON_READY = "daemon.ready",
-        DAEMON_FAILED = "daemon.failed", DAEMON_STOPPING = "daemon.stopping",
-        MACHINE_JOINED = "machine.joined", MACHINE_READY = "machine.ready",
-        MACHINE_SUSPECTED = "machine.suspected", MACHINE_LOST = "machine.lost",
-        MACHINE_CORDONED = "machine.cordoned", MACHINE_DRAINED = "machine.drained",
-        MACHINE_IDLE = "machine.idle", MACHINE_LEFT = "machine.left",
-        CELL_CREATED = "cell.created", CELL_DEGRADED = "cell.degraded",
-        CELL_RECOVERED = "cell.recovered", CELL_DRAINED = "cell.drained", CELL_DELETED = "cell.deleted",
-        APP_CREATED = "app.created", APP_UPDATED = "app.updated", APP_READY = "app.ready",
-        APP_DEGRADED = "app.degraded", APP_STOPPED = "app.stopped", APP_DELETED = "app.deleted",
-        POD_SCHEDULED = "pod.scheduled", POD_STARTED = "pod.started", POD_READY = "pod.ready",
-        POD_FAILED = "pod.failed", POD_DRAINING = "pod.draining", POD_STOPPED = "pod.stopped",
-        CAPACITY_REQUIRED = "capacity.required", CAPACITY_REQUESTED = "capacity.requested",
-        CAPACITY_AVAILABLE = "capacity.available", CAPACITY_FAILED = "capacity.failed",
-        VOLUME_CREATED = "volume.created", VOLUME_ATTACHED = "volume.attached",
-        VOLUME_DETACHED = "volume.detached", VOLUME_FAILED = "volume.failed", VOLUME_DELETED = "volume.deleted",
-        JOB_STARTED = "job.started", JOB_COMPLETED = "job.completed",
-        JOB_FAILED = "job.failed", JOB_CANCELLED = "job.cancelled",
-        BLUEPRINT_APPLIED = "blueprint.applied", BLUEPRINT_RECONCILED = "blueprint.reconciled",
-        BLUEPRINT_FAILED = "blueprint.failed",
-        ROUTE_CREATED = "route.created", ROUTE_READY = "route.ready",
-        ROUTE_FAILED = "route.failed", ROUTE_DELETED = "route.deleted",
+        current {
+            DAEMON_STARTED = "daemon.started", DAEMON_READY = "daemon.ready",
+            DAEMON_FAILED = "daemon.failed", DAEMON_STOPPING = "daemon.stopping",
+            MACHINE_JOINED = "machine.joined", MACHINE_READY = "machine.ready",
+            MACHINE_SUSPECTED = "machine.suspected", MACHINE_LOST = "machine.lost",
+            MACHINE_DRAINED = "machine.drained",
+            MACHINE_IDLE = "machine.idle", MACHINE_LEFT = "machine.left",
+            APP_CREATED = "app.created", APP_UPDATED = "app.updated", APP_READY = "app.ready",
+            APP_DEGRADED = "app.degraded", APP_STOPPED = "app.stopped", APP_DELETED = "app.deleted",
+            POD_SCHEDULED = "pod.scheduled", POD_STARTED = "pod.started", POD_READY = "pod.ready",
+            POD_FAILED = "pod.failed", POD_DRAINING = "pod.draining", POD_STOPPED = "pod.stopped",
+            CAPACITY_NEEDED = "capacity.needed",
+            VOLUME_CREATE = "volume.create", VOLUME_ATTACH = "volume.attach",
+            VOLUME_DETACH = "volume.detach", VOLUME_RESIZE = "volume.resize",
+            VOLUME_DELETE = "volume.delete",
+            ROUTE_READY = "route.ready", ROUTE_FAILED = "route.failed",
+            RUN_STARTED = "run.started", RUN_SUCCEEDED = "run.succeeded",
+            RUN_FAILED = "run.failed", RUN_CANCELLED = "run.cancelled",
+            WEBHOOK_TEST = "webhook.test",
+        }
+        legacy {
+            MACHINE_CORDONED = "machine.cordoned",
+            CELL_CREATED = "cell.created", CELL_DEGRADED = "cell.degraded",
+            CELL_RECOVERED = "cell.recovered", CELL_DRAINED = "cell.drained", CELL_DELETED = "cell.deleted",
+            CAPACITY_REQUIRED = "capacity.required", CAPACITY_REQUESTED = "capacity.requested",
+            CAPACITY_AVAILABLE = "capacity.available", CAPACITY_FAILED = "capacity.failed",
+            VOLUME_CREATED = "volume.created", VOLUME_ATTACHED = "volume.attached",
+            VOLUME_DETACHED = "volume.detached", VOLUME_FAILED = "volume.failed", VOLUME_DELETED = "volume.deleted",
+            JOB_STARTED = "job.started", JOB_COMPLETED = "job.completed",
+            JOB_FAILED = "job.failed", JOB_CANCELLED = "job.cancelled",
+            BLUEPRINT_APPLIED = "blueprint.applied", BLUEPRINT_RECONCILED = "blueprint.reconciled",
+            BLUEPRINT_FAILED = "blueprint.failed",
+            ROUTE_CREATED = "route.created", ROUTE_DELETED = "route.deleted",
+        }
     }
 }
 
@@ -1633,6 +2020,12 @@ pub struct View {
     pub peers: Vec<PeerRoute>,
     /// Daemon-scope webhooks are not here; cluster webhooks are delivered by the leader.
     // D: extend here
+    // extend here: P8 (1.1.0) Handler images a controller pulls ahead of any run.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub prepull: Vec<ImageRef>,
+    // extend here: P7 (1.1.0) Provisioned volume slots this machine mounts.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub volumes_v2: Vec<ViewVolume>,
     #[serde(default)]
     pub extra: BTreeMap<String, Value>,
     /// (D) Log index the endpoint section is exact at; endpoint deltas are cut from it.
@@ -1870,5 +2263,20 @@ mod hex_bytes {
     pub fn deserialize<'de, D: Deserializer<'de>>(d: D) -> Result<Vec<u8>, D::Error> {
         let s = String::deserialize(d)?;
         hex::decode(s).map_err(serde::de::Error::custom)
+    }
+}
+
+mod opt_hex_bytes {
+    use serde::{Deserialize, Deserializer, Serializer};
+    pub fn serialize<S: Serializer>(v: &Option<Vec<u8>>, s: S) -> Result<S::Ok, S::Error> {
+        match v {
+            Some(v) => s.serialize_some(&hex::encode(v)),
+            None => s.serialize_none(),
+        }
+    }
+    pub fn deserialize<'de, D: Deserializer<'de>>(d: D) -> Result<Option<Vec<u8>>, D::Error> {
+        Option::<String>::deserialize(d)?
+            .map(|s| hex::decode(s).map_err(serde::de::Error::custom))
+            .transpose()
     }
 }

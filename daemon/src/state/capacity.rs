@@ -307,13 +307,14 @@ pub(crate) fn apply(ctx: &Ctx<'_>, cmd: &CapacityCommand) -> Response {
             {
                 return Ok(Outcome::Ignored);
             }
-            super::machines::put_token(
+            super::tokens::put_token(
                 ctx,
                 token,
                 token_hash,
                 "join",
                 Some(*deadline),
                 Some(1),
+                None,
                 None,
             )?;
             ctx.c.execute(

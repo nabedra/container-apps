@@ -29,6 +29,15 @@ impl Ctx<'_> {
 
 const DAY_MS: i64 = 86_400_000;
 
+/// (1.1.0, P0) The answer of a command whose package has not landed yet. It is `invalid`,
+/// never `unavailable`: `apply` treats `unavailable` as a storage fault, and a rejected
+/// command must commit deterministically and change nothing.
+pub(crate) fn not_in_this_build(feature: &str) -> Response {
+    Err(Error::invalid(format!(
+        "{feature} is not supported by this build"
+    )))
+}
+
 pub(crate) fn run(
     c: &Connection,
     log_idx: LogIndex,
@@ -322,7 +331,8 @@ fn dispatch(ctx: &Ctx<'_>, command: &Command) -> Response {
             expires_at,
             uses_left,
             scoped_role,
-        } => machines::put_token(
+            v2,
+        } => super::tokens::put_token(
             ctx,
             id,
             hash,
@@ -330,8 +340,9 @@ fn dispatch(ctx: &Ctx<'_>, command: &Command) -> Response {
             *expires_at,
             *uses_left,
             scoped_role.as_ref(),
+            v2.as_ref(),
         ),
-        Command::RevokeToken { id } => machines::revoke_token(ctx, id),
+        Command::RevokeToken { id } => super::tokens::revoke_token(ctx, id),
         Command::PutSecret { name, ciphertext } => blueprint::put_secret(ctx, name, ciphertext),
         Command::DeleteSecret { name } => blueprint::delete_secret(ctx, name),
         Command::AppendEvent { event_type, data } => {
@@ -410,6 +421,91 @@ fn dispatch(ctx: &Ctx<'_>, command: &Command) -> Response {
             observed_at,
         } => blueprint::restart(ctx, app, pod.as_deref(), *observed_at),
         Command::Capacity { op } => super::capacity::apply(ctx, op),
+        // ── 1.1.0 commands: one arm each, calling the owning package's state file.
+        // extend here: P2
+        Command::DeployApps {
+            apps,
+            expected_revision,
+            refresh,
+            batch,
+        } => super::deploy::deploy_apps(ctx, apps, *expected_revision, *refresh, *batch),
+        Command::RollbackApp {
+            app,
+            revision,
+            expected_revision,
+        } => super::deploy::rollback_app(ctx, app, *revision, *expected_revision),
+        // extend here: P2/P4/P5/P10
+        Command::DeployDecl {
+            kind,
+            id,
+            declared,
+            normalized_hash,
+            resolved_images,
+            expected_revision,
+        } => super::decl::deploy_decl(
+            ctx,
+            *kind,
+            id,
+            declared,
+            normalized_hash,
+            resolved_images,
+            *expected_revision,
+        ),
+        Command::RemoveDecl {
+            kind,
+            id,
+            expected_revision,
+        } => super::decl::remove_decl(ctx, *kind, id, *expected_revision),
+        // extend here: P1
+        Command::ConfirmToken { id, by } => super::tokens::confirm_token(ctx, id, by),
+        Command::ExpirePendingTokens { now } => super::tokens::expire_pending(ctx, *now),
+        // extend here: P0/P6/P10
+        Command::SetClusterConfig { key, value } => super::cluster_config::set(ctx, key, value),
+        // extend here: P6
+        Command::UpdateMachineFacts {
+            machine,
+            facts,
+            reserve,
+        } => machines::update_facts(ctx, *machine, facts, reserve),
+        Command::StartDrain { machine, deadline } => {
+            super::drain::start_drain(ctx, *machine, *deadline)
+        }
+        Command::FinishDrain {
+            machine,
+            outcome,
+            message,
+        } => super::drain::finish_drain(ctx, *machine, *outcome, message.as_deref()),
+        Command::Shortage { op, id, payload } => super::shortage::apply(ctx, *op, *id, payload),
+        Command::IdleEpisode { machines, op } => super::shortage::idle_episode(ctx, machines, *op),
+        // extend here: P7
+        Command::VolumeRequest {
+            volume_id,
+            op,
+            payload,
+        } => super::volumes_v2::request(ctx, volume_id, *op, payload),
+        Command::VolumeAnswer { volume_id, answer } => {
+            super::volumes_v2::answer(ctx, volume_id, answer)
+        }
+        // extend here: P8
+        Command::StartHandlerRun {
+            app,
+            event_seq,
+            job,
+            key,
+        } => super::handlers::start_run(ctx, app, *event_seq, job, key),
+        Command::AckHandler { app, seq, outcome } => super::handlers::ack(ctx, app, *seq, *outcome),
+        // extend here: P10
+        Command::RecordUsage { reports } => super::usage::record(ctx, reports),
+        Command::TrimUsage { before_day } => super::usage::trim(ctx, before_day),
+        // extend here: P3
+        Command::SetRolloutState {
+            app,
+            pod,
+            generation,
+            state,
+            message,
+        } => super::rollout::set_state(ctx, app, pod, *generation, state, message.as_deref()),
+        // end of 1.1.0 commands
         Command::Batch { commands } => batch(ctx, commands),
     }
 }

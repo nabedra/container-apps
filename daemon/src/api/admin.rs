@@ -3546,6 +3546,7 @@ async fn tokens_create(State(ctx): State<ApiContext>, r: Req) -> ApiResult {
                 expires_at,
                 uses_left: max_uses,
                 scoped_role: scoped_role.clone(),
+                v2: None,
             },
             r.key()?,
         )

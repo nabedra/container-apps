@@ -66,6 +66,7 @@ fn legacy_commands() -> Vec<Command> {
             expires_at: None,
             uses_left: Some(1),
             scoped_role: None,
+            v2: None,
         },
         Command::RegisterMachine {
             install_id: uuid::Uuid::from_u128(2),

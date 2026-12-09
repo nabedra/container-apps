@@ -142,6 +142,7 @@ mod tests {
             expires_at: None,
             uses_left: None,
             scoped_role,
+            v2: None,
         };
         apply(12, set_role("apps.read"));
         apply(13, issue(&legacy, None));
