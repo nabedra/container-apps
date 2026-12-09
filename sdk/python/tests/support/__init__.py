@@ -15,17 +15,17 @@ try:
 except ImportError:  # not installed: use the source tree
     sys.path.insert(0, _SRC)
 
-from .case import AuditRecorder, FakeCase, call, exception_text, leaks  # noqa: E402
+from .case import AuditRecorder, FakeCase, call, exception_text, fast_backoff, leaks, run_parallel  # noqa: E402
 from .fake_cluster import (  # noqa: E402
-    Action, BlackholeServer, Cut, Delay, Drop, FakeCluster, Gate, Hang, PlainHttpServer, Reply, Request,
-    Stream, Trickle, error, ok, unavailable, unknown_outcome,
+    Action, BlackholeServer, Cut, Delay, Drop, FakeCluster, Gate, Hang, PlainHttpServer, Raw, Reply, Request,
+    Stall, Stream, Trickle, error, ok, unavailable, unknown_outcome,
 )
 from .keys import CLUSTER_ID, MadeKey, b64url, make_key  # noqa: E402
 from .pki import pki  # noqa: E402
 
 __all__ = [
     "Action", "AuditRecorder", "BlackholeServer", "CLUSTER_ID", "Cut", "Delay", "Drop", "FakeCase",
-    "FakeCluster", "Gate", "Hang", "MadeKey", "PlainHttpServer", "Reply", "Request", "Stream", "Trickle",
-    "b64url", "call", "error", "exception_text", "leaks", "make_key", "ok", "pki", "unavailable",
+    "FakeCluster", "Gate", "Hang", "MadeKey", "PlainHttpServer", "Raw", "Reply", "Request", "Stall", "Stream", "Trickle",
+    "b64url", "call", "error", "exception_text", "fast_backoff", "leaks", "make_key", "run_parallel", "ok", "pki", "unavailable",
     "unknown_outcome",
 ]

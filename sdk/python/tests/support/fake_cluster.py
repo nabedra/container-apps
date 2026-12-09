@@ -47,7 +47,7 @@ from .pki import pki
 
 __all__ = [
     "Action", "BlackholeServer", "Cut", "Delay", "Drop", "FakeCluster", "Gate", "Hang", "PlainHttpServer",
-    "Reply", "Request", "Stream", "Trickle", "error", "ok", "unavailable", "unknown_outcome",
+    "Raw", "Reply", "Request", "Stall", "Stream", "Trickle", "error", "ok", "unavailable", "unknown_outcome",
 ]
 
 
@@ -301,6 +301,36 @@ class Cut(Action):
 
 
 @dataclass
+class Raw(Action):
+    """Send exactly these bytes as the answer (a hostile or broken server), then close unless
+    ``close`` is false."""
+
+    data: bytes
+    close: bool = True
+
+    def run(self, ex: Exchange) -> None:
+        ex.send(self.data)
+        if self.close:
+            ex.close()
+
+
+@dataclass
+class Stall(Action):
+    """Send the first part of ``reply``'s bytes (``at`` as in ``Cut``) and then say nothing for
+    ``seconds`` (or until the client leaves or the fake stops): headers then silence, a half
+    body then silence."""
+
+    reply: Reply
+    at: int | str = "head"
+    seconds: float | None = None
+
+    def run(self, ex: Exchange) -> None:
+        encoded = self.reply.encode(ex)
+        ex.send(encoded[: Cut(self.reply, self.at).offset(encoded)])
+        Hang(self.seconds).run(ex)
+
+
+@dataclass
 class Trickle(Action):
     """A complete answer sent one byte every ``interval`` seconds."""
 
@@ -421,7 +451,7 @@ class _Connection(socketserver.BaseRequestHandler):
     def handle(self) -> None:
         fake = self.server.fake
         raw = self.request
-        if fake.refuse_tls:
+        if fake.refuse_tls or fake._refuse_next():
             raw.close()
             return
         try:
@@ -476,7 +506,13 @@ class _Connection(socketserver.BaseRequestHandler):
             fake._record(request)
             ex = Exchange(fake, request, tls)
             fake._dispatch(request).run(ex)
-            if not ex.keep_alive or fake.close_after_response:
+            if fake.close_after_response and ex.keep_alive:
+                if fake.close_after_response == "reset":
+                    # An RST sent at once would discard the answer still queued at the client; a
+                    # real idle reset arrives after the client has read it.
+                    time.sleep(0.05)
+                ex.close("reset" if fake.close_after_response == "reset" else "close")
+            if not ex.keep_alive:
                 return
 
 
@@ -496,8 +532,11 @@ class FakeCluster:
             "machine_id": "00000000000000a1", "scope": "admin",
         }
         self.close_info_connection = True  # the handshake does not leave a pooled connection behind
-        self.close_after_response = False  # close every connection after its first answer
+        # Close every connection after its first answer: False, True / "close" (FIN) or "reset" (RST).
+        self.close_after_response: bool | str = False
         self.refuse_tls = False
+        self._connect_plan: list[bool] = []  # per new connection: True = close it before the handshake
+        self._connect_index = 0
         self.accepted = 0
         self.handshake_failures = 0
         self.requests: list[Request] = []
@@ -539,6 +578,20 @@ class FakeCluster:
     def attempts(self, method: str, path: str) -> int:
         route = self._routes.get((method.upper(), path))
         return 0 if route is None else route.count
+
+    def plan_connections(self, *refuse: bool) -> None:
+        """From now on, the n-th new TCP connection is closed before its TLS handshake when
+        ``refuse[n]`` is true (the SDK sees a failed handshake: the request cannot have arrived).
+        Connections past the plan are accepted."""
+        with self._lock:
+            self._connect_plan = list(refuse)
+            self._connect_index = 0
+
+    def _refuse_next(self) -> bool:
+        with self._lock:
+            index = self._connect_index
+            self._connect_index += 1
+            return index < len(self._connect_plan) and self._connect_plan[index]
 
     def _dispatch(self, request: Request) -> Action:
         if self.check_auth and request.headers.get("authorization", "") not in {

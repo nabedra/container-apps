@@ -10,7 +10,7 @@ from typing import Any, Iterable
 
 from .fake_cluster import FakeCluster
 
-__all__ = ["AuditRecorder", "FakeCase", "call", "exception_text", "leaks"]
+__all__ = ["AuditRecorder", "FakeCase", "call", "exception_text", "fast_backoff", "leaks", "run_parallel"]
 
 
 # ── audit hook recording ────────────────────────────────────────────────────────────────────
@@ -100,6 +100,32 @@ def call(cluster: Any, method: str, path: str, body: Any = None, **kw: Any) -> A
     collections land, a later tester can swap this helper for public calls.
     """
     return cluster._transport.request(method, path, body, **kw)
+
+
+def fast_backoff(seconds: float = 0.01) -> Any:
+    """Shortens the SDK's 0.5/1/2/4 s retry waits for tests of retry *logic* (counts, keys, classes).
+    The real waits are checked, unpatched, by the timing tests. A process-wide patch: use it as a
+    ``with`` block around the calls only."""
+    from unittest import mock
+
+    from nabedra_container_apps import _transport
+
+    return mock.patch.object(_transport, "BACKOFF_SECONDS", (seconds,) * 4)
+
+
+def run_parallel(function: Any, cases: Iterable[Any], workers: int = 24) -> list[Any]:
+    """``function(case)`` for every case on a thread pool; the result or the raised exception of
+    each, in case order. For timing tests whose cases mostly wait."""
+    from concurrent.futures import ThreadPoolExecutor
+
+    def one(case: Any) -> Any:
+        try:
+            return function(case)
+        except BaseException as error:  # noqa: BLE001 - the caller classifies it
+            return error
+
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        return list(pool.map(one, list(cases)))
 
 
 class FakeCase(unittest.TestCase):
