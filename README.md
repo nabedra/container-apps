@@ -7,7 +7,7 @@ It comes as two products:
 - **`nca`**, a Rust daemon with a built-in CLI. You install it on every machine. It handles membership, consensus, scheduling, containers, networking, routing, jobs and events.
 - **`nabedra_container_apps`**, a Python SDK with no dependencies outside the standard library. It describes the infrastructure you want and administers a running cluster. It schedules nothing, runs no containers and keeps no state file.
 
-The CLI and the SDK are two clients of one admin API: HTTP/1.1 and JSON over TLS, with a bearer token.
+The CLI and the SDK are two clients of one admin API (version 2): HTTP/1.1 and JSON over TLS, with an API key as the bearer.
 
 ## Install
 
@@ -15,6 +15,13 @@ On every machine, use Linux with systemd, Docker Engine, nftables, kernel WireGu
 
 ```sh
 cargo install nabedra-container-apps     # installs the nca binary
+```
+
+Or take a prebuilt Linux binary (`nca-x86_64-linux` or `nca-aarch64-linux`, glibc 2.35 or later) from the GitHub release and check it against the release's `SHA256SUMS`:
+
+```sh
+sha256sum -c --ignore-missing SHA256SUMS
+sudo install -m 0755 nca-x86_64-linux /usr/local/bin/nca
 ```
 
 On the machine you administer from (Python 3.9 or later, any OS):
@@ -26,14 +33,14 @@ pip install nabedra-container-apps
 ## How it works
 
 1. **Install.** `sudo nca install` writes the systemd unit and starts the daemon, uninitialised.
-2. **Init.** On the first machine, `sudo nca init --name production --advertise 10.0.1.10:7400` creates the cluster CA, the cluster keys, a one-voter Raft group and an admin token.
-3. **Join.** An administrator issues `nca token create --scope join` for an ordinary worker or `nca token create --scope join-control-plane` for a trusted controller. On each new machine, run `sudo nca join --peer 10.0.1.10:7400 --token-stdin` with the appropriate token. Only trusted controllers are eligible to become Raft voters or standbys. The cluster uses one voter until three trusted controllers have joined, then three voters plus up to two standbys.
-4. **Connect.** From a laptop, connect with one or more control-plane endpoints and the admin token. One reachable endpoint is enough.
-5. **Apply.** `cluster.apply(blueprint)` commits a new blueprint revision and returns. The leader schedules the instances. Each machine sees its own instances, pulls the images and starts the containers. Readiness opens DNS and the Caddy routes.
+2. **Init.** On the first machine, `sudo nca init --name production --advertise 10.0.1.10:7400` creates the cluster CA, the cluster keys and a one-voter Raft group, and prints one API key (`nca_v1....`). The key is shown once. `nca init` also saves it as the current CLI context on that machine. `--admin-san NAME` (repeatable) adds names to the admin certificate. `--reserve-cpu`, `--reserve-memory` and `--reserve-disk` keep that much of the machine for the system.
+3. **Join.** An administrator issues `nca token create --scope join-as-worker` for an ordinary worker or `nca token create --scope join-as-controller` for a trusted controller. `nca machine invite --role worker|controller [--bootstrap-out FILE]` does the same and can also write a bootstrap script. On each new machine, run `sudo nca join --peer 10.0.1.10:7400 --token-stdin` and pass the token on stdin. Only trusted controllers are eligible to become Raft voters or standbys. The cluster uses one voter until three trusted controllers have joined, then three voters plus up to two standbys.
+4. **Connect.** From another machine, run `nca context add production --endpoint 10.0.1.10:7400 --api-key-stdin` and pass the key on stdin. The key carries the cluster CA, so there is no separate CA file to copy. The SDK takes the same endpoint and key.
+5. **Deploy.** `nca app deploy -f app.json` (or the SDK's `apps.deploy`) commits the app's declaration and returns a deployment. Add `--wait 5m` to follow it until it is ready. The leader schedules the pods. Each machine sees its own pods, pulls the images and starts the containers. Readiness opens DNS (`<app>.internal`) and the Caddy routes.
 
 ### Cut over from a legacy cluster
 
-Schedule a maintenance window, stop and fence the old deployment, and block its VXLAN UDP port between machines (4789 by default). Install WireGuard support and initialise a fresh cluster. Enrol controllers explicitly, reapply the blueprints, and provision newly issued application secrets and registry credentials. Withdraw the old admin and join tokens and update clients to trust the new cluster CA. Legacy databases and backups created before separate worker trust require a fresh deployment.
+Schedule a maintenance window, stop and fence the old deployment, and block its VXLAN UDP port between machines (4789 by default). Install WireGuard support and initialise a fresh cluster. Enrol controllers explicitly, deploy the apps again, and provision newly issued application secrets and registry credentials. Withdraw the old admin and join tokens and update clients to trust the new cluster CA. Legacy databases and backups created before separate worker trust require a fresh deployment.
 
 Each machine keeps its own WireGuard private key under its local data directory (`/var/lib/nca/overlay.key` by default, mode `0600`). To rotate it, stop `nca` on that machine, move the current key into restricted storage, and start `nca`. It generates and publishes a replacement. Traffic to that machine can pause while peers apply the update.
 
@@ -42,13 +49,13 @@ Each machine keeps its own WireGuard private key under its local data directory 
 Keep the current restore authority and its SHA-256 in protected deployment storage outside the backup. Export an updated authority from a healthy control-plane voter after a trust change. Use that independently maintained SHA-256 when recovering, even when the data backup is older.
 
 ```sh
-nca cluster backup cluster.db
-nca --json cluster restore-authority current-restore.json
+nca cluster backup --out cluster.db
+nca cluster restore-authority --out current-restore.json    # prints its SHA-256
 sudo nca init --name recovered --advertise 10.0.1.10:7400 --restore cluster.db \
   --restore-authority current-restore.json --restore-authority-sha256 "$CURRENT_AUTHORITY_SHA256"
 ```
 
-Stop and fence the old deployment before serving from the restored cluster. Restore keeps the cluster ID, workload configuration and vault data, and issues fresh signing roots and an admin token. Recreate client contexts and re-enrol machines with fresh identities and tunnel keys. Previous placements remain fenced until the operator verifies that the old containers stopped. Volumes on former machines require operator recovery.
+On a controller, `nca cluster backup` asks the local daemon to write the file. Through a context, it downloads the backup from the voter it reaches. Stop and fence the old deployment before serving from the restored cluster. Restore keeps the cluster ID, workload configuration and vault data, and issues fresh signing roots and a new API key. Recreate client contexts and re-enrol machines with fresh identities and tunnel keys. Previous placements remain fenced until the operator verifies that the old containers stopped. Volumes on former machines require operator recovery.
 
 ## Example
 
@@ -110,50 +117,28 @@ for event in cluster.watch(events=["pod.ready", "pod.failed"]):
 ## CLI equivalents
 
 ```sh
-nca blueprint plan blueprint.json
-nca blueprint apply blueprint.json [--expected-revision N] [--prune]
-nca blueprint history
-nca blueprint rollback 3
-nca secret set db-password < password.txt
-nca pod scale web/api --replicas 4
-nca pod logs web/api/0 --follow
-nca machines list
-nca machine drain 0000000000000002
-nca events watch
-nca token create --scope read --ttl 24h
+nca app deploy -f app.json [--expected-revision N] [--refresh-images] [--wait 5m]
+nca app status web
+nca app pods web
+nca app logs web --follow
+nca app history web
+nca app rollback web 3
+nca app stop web && nca app start web
+nca cron deploy -f nightly.json && nca cron trigger nightly
+nca connection deploy web db             # web may open connections to db
+nca secret set db-password --value-stdin < password.txt
+nca machines
+nca machine drain 0000000000000002 --timeout 10m
+nca machine invite --role worker --label tier=gold --bootstrap-out join.sh
+nca events --follow
+nca token create --scope read --expires-in 24h
 ```
 
-Every command accepts `--json`. The daemon commands (`install`, `init`, `join`, `status`, `logs`) talk to the local daemon over `/run/nca/nca.sock`. All the others use the admin API, locally or through a context (`nca context add NAME --endpoint ADDR`). The SDK reads the same contexts (`Cluster.load_profile(name)`).
-
-## Cron recovery after an outage
-
-Crons normally replay unresolved scheduled times in order. If an operator wants to coalesce a backlog, a recovery cutoff records only the latest unresolved scheduled time through that cutoff and applies the cron's concurrency policy. Already committed occurrences and runs stay in place.
-
-Read the current fence and choose a Unix-millisecond cutoff at least 5 seconds behind the leader's time. Use the same values when retrying after an unknown result.
-
-```sh
-nca --json crons recovery web/nightly-cleanup
-nca --json crons recover web/nightly-cleanup --cutoff 1796585040000 \
-  --version 17 --resume-cursor 1796584800000 --floor 1796584800000
-nca --json crons recovery web/nightly-cleanup --version 17 --cutoff 1796585040000
-```
-
-The numeric fence values above are examples. Copy the current version, resume cursor and floor from the first command. If normal replay wins the race, the stale write conflicts. Refresh the fence and decide whether to cover the remaining window.
-
-The equivalent API reads are `GET /v1/apps/web/crons/nightly-cleanup/recovery` and the same route with `?version=17&cutoff=1796585040000` for a saved receipt. To write, send the following JSON to `POST /v1/apps/web/crons/nightly-cleanup:recover`. Use an `Idempotency-Key` when retrying an HTTP request.
-
-```json
-{
-  "cutoff": 1796585040000,
-  "fence": { "version": 17, "resume_cursor": 1796584800000, "floor": 1796584800000 }
-}
-```
-
-Read tokens can inspect fences and receipts. Recovery and activation require an admin token or local administrator access on the Unix socket. Fresh clusters enable ordered replay during initialization. For an existing cluster, upgrade every admitted voter and learner and prevent old binaries from rejoining. Then read `nca crons replay-status` and run `nca crons activate-replay --membership-idx INDEX` with the returned index.
+A `-f` file holds exactly the JSON the SDK's `to_dict()` writes. Every command accepts `--json`, which prints the API's response body. Errors print as `error: <code>: <message> (request <id>)`. Secrets, passwords, tokens and keys are read from stdin and never echoed. Every write carries an `Idempotency-Key`, and a write whose outcome is unknown is retried with the same key. The daemon commands (`install`, `uninstall`, `status`, `init`, `join`, `machine leave`, `webhook`, `events --daemon`) talk to the local daemon over `/run/nca/nca.sock`. All the others use the admin API through the current context (`nca context add|use|list`), or the local socket when no context is selected. `nca uninstall --purge` removes everything the daemon created on the machine: containers, the Docker network, nftables tables, the WireGuard device and the data directories.
 
 ## Features
 
-- Machine install, init, join and leave. SWIM membership, Raft-replicated state (OpenRaft on SQLite), and control-plane backup and restore (`nca cluster backup FILE`, `nca init --restore FILE`).
+- Machine install, init, join and leave. SWIM membership, Raft-replicated state (OpenRaft on SQLite), and control-plane backup and restore (`nca cluster backup --out FILE`, `nca init --restore FILE`).
 - Blueprint plan, apply, history and rollback.
 - Apps, pods, scaling and rolling updates. Health checks, lifecycle hooks and `depends_on`.
 - A scheduler that handles resources, pack and spread, isolation, selectors and distinct machines.
@@ -166,7 +151,7 @@ Read tokens can inspect fences and receipts. Recovery and activation require an 
 
 - **Trust model.** Trusted control-plane hosts hold the signing and vault keys and can decrypt the cluster's secrets. Workers use a locally generated certificate key and receive only secret versions pinned to their current allocations, over mutual TLS. Worker caches use per-machine encryption keys. A worker can retain values it received while authorized. SWIM uses per-machine packet signatures. Receivers require quorum-backed worker authorization for RPC, gossip and WireGuard and may rely on a cached grant only until its original deadline, at most 15 minutes. Admin tokens are stored hashed, and secret values are encrypted before they enter the Raft log.
 - **One Raft group.** The whole cluster is a single consensus group. A cell is only a placement domain inside it. Per-machine cost does not grow with cluster size, but the leader's scheduling throughput and view fan-out set a ceiling that has not been measured. The test suite covers 2,000 members for membership and 200 machines with 5,000 instances for the control plane. Larger sizes are unverified.
-- **Failure handling.** Instances without persistent volumes are rescheduled after a machine has been unreachable for 60 s. Instances with a persistent volume are never moved automatically. They show `Unknown` until the operator runs `nca machine leave --force`.
+- **Failure handling.** Instances without persistent volumes are rescheduled after a machine has been unreachable for 60 s. Instances with a persistent volume are never moved automatically. They show `Unknown` until the operator runs `nca machine remove ID --force`.
 - **Deferred features.** Independent Raft groups per cell, cross-cell routing and quotas. Volume snapshots, named networks and cloud block-storage drivers. GPU scheduling and interactive `exec`. Registry credential providers (ECR, ACR, GAR). Wake from zero replicas on request. Shared certificate storage across ingress machines. Rolling daemon upgrades with mixed versions. A remote CLI on macOS and Windows. The SDK handles remote administration from any OS.
 
 ## Guarantees
