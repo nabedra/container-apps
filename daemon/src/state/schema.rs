@@ -152,6 +152,12 @@ CREATE TABLE IF NOT EXISTS run (id TEXT PRIMARY KEY, app TEXT NOT NULL, job TEXT
                          stop INTEGER NOT NULL DEFAULT 0, done INTEGER NOT NULL DEFAULT 0,
                          event_seq INTEGER);                                   -- (1.1.0, P8) handler run
 CREATE INDEX IF NOT EXISTS run_by_cron ON run (cron, done);
+-- (1.1.0, P4) The public CronRun of a run of a v2 cron (`state/decl_cron.rs`); `run` keeps the engine side.
+CREATE TABLE IF NOT EXISTS cron_run (id TEXT PRIMARY KEY, cron_id TEXT NOT NULL, revision INTEGER NOT NULL,
+                         state TEXT NOT NULL, attempt INTEGER NOT NULL, created_at INTEGER NOT NULL,
+                         started_at INTEGER, finished_at INTEGER, exit_code INTEGER, message TEXT);
+CREATE INDEX IF NOT EXISTS cron_run_by_cron ON cron_run (cron_id, created_at, id);
+CREATE INDEX IF NOT EXISTS cron_run_by_time ON cron_run (created_at, id);
 CREATE TABLE IF NOT EXISTS job_attempt (id TEXT, attempt INTEGER, machine TEXT, started_at INTEGER,
                          PRIMARY KEY (id, attempt));
 -- (A2) Capacity requests (rule Capacity requests). kind: expand or shrink.

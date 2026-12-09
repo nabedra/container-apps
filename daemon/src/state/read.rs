@@ -245,12 +245,10 @@ impl StateReader {
         Ok(())
     }
 
-    /// The legacy cron pass uses schedules, their state, and their app and job specs.
-    pub(crate) fn legacy_cron_inputs(&self) -> Result<ClusterSnapshot> {
+    /// The cron pass uses schedules, their state, and their app and job specs. (1.1.0, P4:
+    /// always, whether or not the 1.0.0 replay protocol was activated.)
+    pub(crate) fn cron_inputs(&self) -> Result<ClusterSnapshot> {
         self.read(|c| {
-            if jobs::cron_protocol(c)?.is_some() {
-                return Ok(ClusterSnapshot::default());
-            }
             let mut snapshot = ClusterSnapshot::default();
             Self::read_crons(c, &mut snapshot)?;
             if !snapshot.crons.is_empty() {
@@ -333,7 +331,16 @@ impl StateReader {
                 .prepare_cached("SELECT EXISTS(SELECT 1 FROM run WHERE done = 0)")?
                 .query_row([], |r| r.get(0))?;
             if active {
-                return Ok((Self::snapshot_from(c)?, job_stop_ids(c)?));
+                let mut snapshot = Self::snapshot_from(c)?;
+                // (1.1.0, P4) The architectures of each cron's image, under its scope.
+                for (scope, images) in super::decl_cron::image_platforms(c)? {
+                    snapshot
+                        .image_platforms
+                        .entry(scope)
+                        .or_default()
+                        .extend(images);
+                }
+                return Ok((snapshot, job_stop_ids(c)?));
             }
             // Job attempts are app/job.run/attempt. The pattern includes every
             // instance whose pod component contains a dot, as in release_pass.
@@ -1805,6 +1812,137 @@ fn active_runs(c: &Connection) -> Result<Vec<ActiveRun>> {
         });
     }
     Ok(out)
+}
+
+// ───────────────────────────── 1.1.0 crons and runs (P4) ─────────────────────────────
+
+/// Where a cron run's pod is, for its logs and its cancellation.
+pub(crate) struct CronRunTarget {
+    /// The engine scope of the run's pod (the cron's app, or `_crons`).
+    pub scope: String,
+    pub job: String,
+    pub done: bool,
+    /// The latest attempt and its state (`None` before the first attempt).
+    pub latest: Option<(u32, JobRunState)>,
+    /// The latest attempt that was placed, and its machine.
+    pub placed: Option<(u32, MachineId)>,
+}
+
+impl StateReader {
+    /// `GET /v2/crons`: the stored declarations in ID order.
+    pub(crate) fn cron_decls(&self, page: &PageRequest) -> Result<Page<serde_json::Value>> {
+        let limit = db::limit(page);
+        let after = db::after(page)?;
+        self.read(|c| {
+            let rows = super::decl_cron::list(c, &after, limit + 1)?;
+            let p = db::page(rows, limit, |d| d.id.clone());
+            Ok(Page {
+                items: p.items.into_iter().map(|d| d.declared).collect(),
+                next_page_token: p.next_page_token,
+            })
+        })
+    }
+
+    /// One cron: its stored declaration, its image pins and its engine key (`"scope/id"`).
+    pub(crate) fn cron_decl(
+        &self,
+        id: &str,
+    ) -> Result<Option<(serde_json::Value, StoredPins, String)>> {
+        self.read(|c| {
+            Ok(super::decl_cron::load(c, id)?.map(|d| {
+                let key = d.key();
+                (d.declared, d.pins, key)
+            }))
+        })
+    }
+
+    /// One run of a cron (`usage` unset).
+    pub(crate) fn cron_run(&self, id: &str) -> Result<Option<crate::v2::wire::CronRun>> {
+        self.read(|c| super::decl_cron::get_run(c, id))
+    }
+
+    /// `GET /v2/runs`: newest first, optionally of one cron and in one state.
+    pub(crate) fn cron_runs(
+        &self,
+        cron_id: Option<&str>,
+        state: Option<&str>,
+        page: &PageRequest,
+    ) -> Result<Page<crate::v2::wire::CronRun>> {
+        let limit = db::limit(page);
+        let after = db::after(page)?;
+        let (before_at, before_id) = if after.is_empty() {
+            (i64::MAX, String::new())
+        } else {
+            let (at, id) = after
+                .split_once(':')
+                .ok_or_else(|| Error::invalid("bad page_token"))?;
+            (
+                at.parse::<i64>()
+                    .map_err(|_| Error::invalid("bad page_token"))?,
+                id.to_string(),
+            )
+        };
+        self.read(|c| {
+            let mut st = c.prepare_cached(&format!(
+                "SELECT {} FROM cron_run
+                 WHERE (?1 IS NULL OR cron_id = ?1) AND (?2 IS NULL OR state = ?2)
+                   AND (?3 = '' OR (created_at, id) < (?4, ?3))
+                 ORDER BY created_at DESC, id DESC LIMIT ?5",
+                super::decl_cron::RUN_COLS
+            ))?;
+            let rows = st.query_map(
+                params![cron_id, state, before_id, before_at, i64::from(limit) + 1],
+                super::decl_cron::run_from_row,
+            )?;
+            let items = rows.collect::<rusqlite::Result<Vec<_>>>()?;
+            Ok(db::page(items, limit, |r| {
+                format!("{}:{}", r.created_at, r.id)
+            }))
+        })
+    }
+
+    /// The pod side of cron run `id` (`None`: no such run of a cron).
+    pub(crate) fn cron_run_target(&self, id: &str) -> Result<Option<CronRunTarget>> {
+        self.read(|c| {
+            let run: Option<(String, String, i64)> = c
+                .query_row(
+                    "SELECT r.app, r.job, r.done FROM run r JOIN cron_run x ON x.id = r.id
+                     WHERE r.id = ?1",
+                    [id],
+                    |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
+                )
+                .optional()?;
+            let Some((scope, job, done)) = run else {
+                return Ok(None);
+            };
+            let latest: Option<(i64, String)> = c
+                .query_row(
+                    "SELECT attempt, state FROM job_run WHERE id = ?1 ORDER BY attempt DESC LIMIT 1",
+                    [id],
+                    |r| Ok((r.get(0)?, r.get(1)?)),
+                )
+                .optional()?;
+            let placed: Option<(i64, String)> = c
+                .query_row(
+                    "SELECT attempt, machine FROM job_attempt WHERE id = ?1 AND machine IS NOT NULL
+                     ORDER BY attempt DESC LIMIT 1",
+                    [id],
+                    |r| Ok((r.get(0)?, r.get(1)?)),
+                )
+                .optional()?;
+            Ok(Some(CronRunTarget {
+                scope,
+                job,
+                done: done != 0,
+                latest: latest.and_then(|(n, s)| {
+                    u32::try_from(n).ok().map(|n| (n, jobs::state_parse(&s)))
+                }),
+                placed: placed.and_then(|(n, m)| {
+                    Some((u32::try_from(n).ok()?, m.parse::<MachineId>().ok()?))
+                }),
+            }))
+        })
+    }
 }
 
 // ───────────────────────────── 1.1.0 machines (P6) ─────────────────────────────
