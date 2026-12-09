@@ -39,19 +39,19 @@ jobs:
           set -o pipefail
           format_paths=(src/lib.rs src/webhooks/mod.rs src/cli/mod.rs tests/lifecycle_event_scope.rs tests/webhook_test_send.rs)
           rustfmt --edition 2024 --config skip_children=true --check "${format_paths[@]}"
-          cargo test --locked --features integration-faults --test lifecycle_event_scope -- --nocapture --test-threads=1 2>&1 | tee "$RUNNER_TEMP/event-review/daemon.log"
+          cargo test --locked --features integration-faults,legacy-v1 --test lifecycle_event_scope -- --nocapture --test-threads=1 2>&1 | tee "$RUNNER_TEMP/event-review/daemon.log"
       - name: One-shot webhook acceptance
         if: (success() || failure()) && matrix.mode == 'candidate'
         working-directory: daemon
         run: |
           set -o pipefail
-          cargo test --locked --features integration-faults --test webhook_test_send -- --ignored --exact cor112_one_test_delivery --nocapture 2>&1 | tee "$RUNNER_TEMP/event-review/webhook.log"
+          cargo test --locked --features integration-faults,legacy-v1 --test webhook_test_send -- --ignored --exact cor112_one_test_delivery --nocapture 2>&1 | tee "$RUNNER_TEMP/event-review/webhook.log"
       - name: Committed app and blueprint acceptance
         if: (success() || failure()) && matrix.mode == 'candidate'
         working-directory: daemon
         run: |
           set -o pipefail
-          cargo test --locked --features integration-faults --test app_lifecycle_edges -- --nocapture 2>&1 | tee "$RUNNER_TEMP/event-review/app.log"
+          cargo test --locked --features integration-faults,legacy-v1 --test app_lifecycle_edges -- --nocapture 2>&1 | tee "$RUNNER_TEMP/event-review/app.log"
       - name: Negative control for the same webhook acceptance
         if: matrix.mode == 'no-history' || matrix.mode == 'append-event'
         env:
@@ -77,7 +77,7 @@ jobs:
           path.write_text(text)
           PY
           status=0
-          cargo test --manifest-path daemon/Cargo.toml --locked --features integration-faults --test webhook_test_send -- --ignored --exact cor112_one_test_delivery --nocapture 2>&1 | tee "$RUNNER_TEMP/event-review/webhook.log" || status=$?
+          cargo test --manifest-path daemon/Cargo.toml --locked --features integration-faults,legacy-v1 --test webhook_test_send -- --ignored --exact cor112_one_test_delivery --nocapture 2>&1 | tee "$RUNNER_TEMP/event-review/webhook.log" || status=$?
           test "$status" -eq 101
           if [ "$MODE" = no-history ]; then
             grep -F 'test send missing its history row' "$RUNNER_TEMP/event-review/webhook.log"
@@ -98,7 +98,7 @@ jobs:
           path.write_text(text.replace(observed, '("pending", None)'))
           PY
           status=0
-          cargo test --locked --features integration-faults --test app_lifecycle_edges -- --nocapture 2>&1 | tee "$RUNNER_TEMP/event-review/app.log" || status=$?
+          cargo test --locked --features integration-faults,legacy-v1 --test app_lifecycle_edges -- --nocapture 2>&1 | tee "$RUNNER_TEMP/event-review/app.log" || status=$?
           test "$status" -eq 101
           test "$(grep -Fc 'committed app and blueprint edges differ' "$RUNNER_TEMP/event-review/app.log")" -eq 20
       - uses: actions/upload-artifact@v4
@@ -130,7 +130,7 @@ jobs:
         working-directory: daemon
         run: |
           set -o pipefail
-          cargo test --locked --features integration-faults --test webhook_test_send \
+          cargo test --locked --features integration-faults,legacy-v1 --test webhook_test_send \
             -- --include-ignored --test-threads=1 --nocapture 2>&1 | tee "$RUNNER_TEMP/webhook-head.log"
       - name: Confirm the old one-shot sender loses an observed status
         if: matrix.variant == 'body-dependent'
@@ -145,7 +145,7 @@ jobs:
           file.write_text(text.replace(call, 'crate::webhooks::deliver(&w.url, secret.as_deref(), &[event], ctx.cfg.webhook_timeout)'))
           PY
           status=0
-          cargo test --manifest-path daemon/Cargo.toml --locked --features integration-faults \
+          cargo test --manifest-path daemon/Cargo.toml --locked --features integration-faults,legacy-v1 \
             --test webhook_test_send cor112_final_response_head_is_the_test_result \
             -- --exact --nocapture 2>&1 | tee "$RUNNER_TEMP/webhook-head.log" || status=$?
           test "$status" -eq 101

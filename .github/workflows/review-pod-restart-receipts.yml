@@ -48,7 +48,7 @@ jobs:
           set -o pipefail
           log="$RUNNER_TEMP/pod-restarts.log"
           status=0
-          cargo test --locked --features integration-faults --test lifecycle_missing_edges \
+          cargo test --locked --features integration-faults,legacy-v1 --test lifecycle_missing_edges \
             -- --nocapture --test-threads=1 2>&1 | tee "$log" || status=$?
           if [ "$VARIANT" = fixed ]; then
             test "$status" -eq 0

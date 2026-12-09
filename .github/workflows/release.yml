@@ -1,0 +1,98 @@
+# Release binaries: on a `v*` tag (or by hand for an existing tag), build `nca` for Linux x86_64
+# and aarch64 on native runners, then attach `nca-x86_64-linux`, `nca-aarch64-linux` and
+# `SHA256SUMS` to that tag's GitHub release. A release that does not exist yet is created as a
+# draft, so a person publishes it. The tag must match daemon/Cargo.toml's version (`v1.1.0`).
+# Built on Ubuntu 22.04 so the binaries need glibc 2.35 or later.
+name: release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing tag to build and attach to (for example v1.1.0)
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
+env:
+  TAG: ${{ inputs.tag || github.ref_name }}
+
+jobs:
+  build:
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - arch: x86_64
+            runner: ubuntu-22.04
+          - arch: aarch64
+            runner: ubuntu-22.04-arm
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: refs/tags/${{ env.TAG }}
+      - name: Check the tag against the crate version
+        run: |
+          version=$(sed -n 's/^version *= *"\(.*\)"/\1/p' daemon/Cargo.toml | head -n 1)
+          if [ "v$version" != "$TAG" ]; then
+            echo "tag $TAG does not match daemon/Cargo.toml version $version" >&2
+            exit 1
+          fi
+      - name: Install the pinned toolchain
+        run: |
+          channel=$(sed -n 's/^channel *= *"\(.*\)"/\1/p' rust-toolchain.toml)
+          rustup toolchain install "$channel" --profile minimal
+      - name: Build nca (release)
+        working-directory: daemon
+        run: cargo build --release --locked
+      - name: Name and check the binary
+        env:
+          ARCH: ${{ matrix.arch }}
+        run: |
+          mkdir -p dist
+          install -m 0755 daemon/target/release/nca "dist/nca-$ARCH-linux"
+          test "$(uname -m)" = "$ARCH"
+          file "dist/nca-$ARCH-linux"
+          "dist/nca-$ARCH-linux" version
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nca-${{ matrix.arch }}-linux
+          path: dist/nca-${{ matrix.arch }}-linux
+          if-no-files-found: error
+
+  attach:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Checksums
+        working-directory: dist
+        run: |
+          sha256sum nca-x86_64-linux nca-aarch64-linux > SHA256SUMS
+          cat SHA256SUMS
+      - name: Attach to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" --draft --verify-tag --title "$TAG" \
+              --notes "Linux binaries for $TAG. Verify with: sha256sum -c SHA256SUMS"
+          fi
+          gh release upload "$TAG" dist/nca-x86_64-linux dist/nca-aarch64-linux dist/SHA256SUMS --clobber

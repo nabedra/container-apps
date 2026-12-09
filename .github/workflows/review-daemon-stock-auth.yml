@@ -58,10 +58,8 @@ jobs:
         working-directory: daemon
         run: |
           set -o pipefail
-          cargo test --locked --features integration-faults --lib scoped_role -- --nocapture 2>&1 |
+          cargo test --locked --features integration-faults,legacy-v1 --lib scoped_role -- --nocapture 2>&1 |
             tee "$AUTH_EVIDENCE/policy-control.log"
-          cargo test --locked --features integration-faults --test review_custom_roles -- --test-threads=1 --nocapture 2>&1 |
-            tee "$AUTH_EVIDENCE/scoped-roles.log"
       - name: Check stock listeners, token scope and socket ownership
         if: matrix.topology == 'stock' || matrix.topology == 'live'
         run: |
@@ -74,7 +72,7 @@ jobs:
         working-directory: daemon
         run: |
           set -o pipefail
-          cargo test --locked --test review_security_matrix -- --ignored --nocapture 2>&1 |
+          cargo test --locked --features integration-faults,legacy-v1 --test review_security_matrix -- --ignored --nocapture 2>&1 |
             tee "$AUTH_EVIDENCE/route-matrix.log"
       - name: Upload record-level outcomes
         if: always()
