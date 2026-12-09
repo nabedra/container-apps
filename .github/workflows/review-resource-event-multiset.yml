@@ -45,7 +45,7 @@ jobs:
           set -o pipefail
           if [ "$VARIANT" = once-per-run ]; then export REVIEW_OMIT_RETRY_START=1; fi
           log="$RUNNER_TEMP/resource-event-multiset.log"
-          cargo test --locked --features integration-faults --test resource_event_multiset \
+          cargo test --locked --features integration-faults,legacy-v1 --test resource_event_multiset \
             -- --ignored --nocapture --test-threads=1 2>&1 | tee "$log"
           if [ "$VARIANT" = fixed ]; then
             test "$(grep -Fc 'full expected event multiset matched' "$log")" -eq 10

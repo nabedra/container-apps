@@ -99,8 +99,8 @@ jobs:
             ulimit -n 65536
             cpus=$(python3 -c 'import os; cpus=sorted(os.sched_getaffinity(0)); assert len(cpus)>=4; print(",".join(map(str,cpus[:4])))')
             pushd daemon >/dev/null
-            cargo test --locked --features integration-faults --test perf013_placement --no-run
-            timeout 900 taskset -c "$cpus" cargo test --locked --features integration-faults \
+            cargo test --locked --features integration-faults,legacy-v1 --test perf013_placement --no-run
+            timeout 900 taskset -c "$cpus" cargo test --locked --features integration-faults,legacy-v1 \
               --test perf013_placement -- --ignored --nocapture --test-threads=1 | tee "$PERF_ARTIFACTS/perf013-nca.log"
             popd >/dev/null
             if [[ $PERF_COMPARE_KWOK == 1 ]]; then

@@ -1,6 +1,7 @@
 # shellcheck shell=bash
 # Helpers for scripts/live/run.sh: the three machine containers, step reporting, deadlines.
-# Sourced, never run. Every wait has a deadline; every docker exec has a timeout.
+# Sourced, never run. Every wait has a deadline; every docker exec has a timeout (MX_TIMEOUT
+# seconds, default 120).
 
 LIVE_PREFIX=${LIVE_PREFIX:-nca-live}
 LIVE_NET=${LIVE_PREFIX}-net
@@ -57,11 +58,11 @@ run_step() {
 	if "$fn"; then report "$n" "$name" PASS "$DETAIL"; else report "$n" "$name" FAIL "$DETAIL"; fi
 }
 
-# mx MACHINE CMD...: run in a machine container, 120 s at most, stdin passed through.
+# mx MACHINE CMD...: run in a machine container, MX_TIMEOUT (120) s at most, stdin passed through.
 mx() {
 	local m=$1
 	shift
-	timeout 120 docker exec -i "$(ctr "$m")" "$@"
+	timeout "${MX_TIMEOUT:-120}" docker exec -i "$(ctr "$m")" "$@"
 }
 
 # nca_on MACHINE ARGS...: the CLI on a machine, JSON output, stderr to the log.
@@ -94,7 +95,9 @@ machine_running() {
 }
 
 # pod_containers APP POD: one line per running container of that pod on every running
-# machine: "MACHINE CONTAINER_ID INSTANCE IMAGE" (labels nca.alloc = "app/pod/n").
+# machine: "MACHINE CONTAINER_ID INSTANCE IMAGE" (labels nca.alloc = "app/pod/n"). These
+# container helpers read the 1.0.0 labels for the review scripts that still use them; run.sh
+# checks pods through the admin API (`nca app pods`, `nca app status`) instead.
 pod_containers() {
 	local app=$1 pod=$2 m
 	for m in "${MACHINES[@]}"; do

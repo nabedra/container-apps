@@ -47,7 +47,7 @@ jobs:
           set -o pipefail
           log="$RUNNER_TEMP/first-machine-enrollment.log"
           status=0
-          cargo test --locked --features integration-faults --test machine_event_multiset \
+          cargo test --locked --features integration-faults,legacy-v1 --test machine_event_multiset \
             cor105_first_enrollment_has_ready_event_before_any_cell_drain -- --exact --nocapture \
             2>&1 | tee "$log" || status=$?
           if [ "$VARIANT" = fixed ]; then
@@ -65,7 +65,7 @@ jobs:
         run: |
           set -o pipefail
           log="$RUNNER_TEMP/machine-event-multiset.log"
-          cargo test --locked --features integration-faults --test machine_event_multiset \
+          cargo test --locked --features integration-faults,legacy-v1 --test machine_event_multiset \
             -- --ignored --nocapture --test-threads=1 2>&1 | tee "$log"
           test "$(grep -Fc 'complete machine, cell and local daemon inventories matched' "$log")" -eq 5
       - uses: actions/upload-artifact@v4

@@ -1,37 +1,37 @@
 #!/usr/bin/env bash
-# The live check (plans/1.0.0.md, Tests, "Live check"): three privileged Debian containers on the
-# local Docker, each with systemd, its own Docker Engine and `nca daemon`, on a user-defined
-# network with fixed addresses. One pass, one line per step:
+# The live check (plans/1.0.0.md, Tests, "Live check"; 1.1.0 commands, admin API v2): three
+# privileged Debian containers on the local Docker, each with systemd, its own Docker Engine and
+# `nca daemon`, on a user-defined network with fixed addresses. One pass, one line per step:
 #
 #   STEP <n> <name>: PASS|FAIL <detail>
 #
 # Exit status is the number of failed steps (0: all passed). A step whose prerequisite failed is
 # reported FAIL without running; independent steps still run. Diagnostics: target/live/live.log.
 #
-#   scripts/live/run.sh               build nca (unless NCA_BIN is set) and run steps 1-9 and P4
-#   scripts/live/run.sh --provision   build, start and enroll the three machines only
-#   scripts/live/run.sh --con006              only setup, join and the 100-round blueprint CLI check
-#   scripts/live/run.sh --con006-preflight    preflight under the isolated CON-006 names
-#   scripts/live/run.sh --sdk-provision       isolate the SDK review cluster and run its driver
-#   scripts/live/run.sh --preflight   only the machines: inner Docker runs busybox, WireGuard between
-#                                     machines, nft inet family, br_netfilter; then tear down
+#   scripts/live/run.sh                 build nca (unless NCA_BIN is set) and run steps 1-11 and P4
+#   scripts/live/run.sh --provision     build, start and enroll the three machines only
+#   scripts/live/run.sh --sdk-provision isolate the SDK review cluster and run its live tests
+#   scripts/live/run.sh --preflight     only the machines: inner Docker runs busybox, WireGuard
+#                                       between machines, nft inet family, br_netfilter; tear down
+#
+# The machines: m1 runs `nca init` (controller, ingress), m2 joins as a controller with
+# --ingress, m3 joins as a worker. Pods are checked through the admin API (`nca app status`,
+# `nca app pods`) and the ingress routes, never through container labels. The API key printed by
+# `nca init` is kept in $WORK/api_key (0600), never in the log; the host-side CLI uses it through
+# a context under $WORK/home.
 #
 # Environment: NCA_BIN (prebuilt binary), LIVE_KEEP=1 (leave the machines up), CADDY_IMAGE,
-# LIVE_SUBNET_PREFIX (default 172.31.250), LIVE_CPUS (2), LIVE_MEMORY (3g), HOOK_PORT (18089).
+# LIVE_SUBNET_PREFIX (default 172.31.250), LIVE_CPUS (2), LIVE_MEMORY (3g), SDK_PYTHON,
+# SDK_LIVE_TESTS (unittest arguments for --sdk-provision, default `discover -s tests -t .`).
 # Quiet machine: each machine gets --cpus and --memory; images are built and loaded one at a time.
 # Step functions and helpers are called through run_step and wait_until.
-# shellcheck disable=SC2317
+# shellcheck disable=SC2317,SC2329
 set -uo pipefail
 
 HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 ROOT=$(cd "$HERE/../.." && pwd)
 MODE=${1:-full}
 WORK=$ROOT/target/live
-if [ "$MODE" = --con006 ] || [ "$MODE" = --con006-preflight ]; then
-	WORK=$WORK/con006
-	LIVE_PREFIX=${LIVE_PREFIX:-nca-con006}
-	LIVE_SUBNET_PREFIX=${LIVE_SUBNET_PREFIX:-172.31.251}
-fi
 if [ "$MODE" = --sdk-provision ]; then
 	WORK=$WORK/sdk-review
 	LIVE_PREFIX=${LIVE_PREFIX:-nca-sdk-review}
@@ -43,12 +43,11 @@ mkdir -p "$WORK"
 # shellcheck source=scripts/live/lib.sh
 source "$HERE/lib.sh"
 
-HOOK_PORT=${HOOK_PORT:-18089}
-HOOK_PID=""
 SLOT=${TLC_SLOT:-$HOME/nca/bin/tlc-slot}
+KEY_FILE=$WORK/api_key
+CTX_HOME=$WORK/home
 
 cleanup() {
-	[ -n "$HOOK_PID" ] && kill "$HOOK_PID" 2>/dev/null
 	if [ "$MODE" != --sdk-provision ] && [ "${LIVE_KEEP:-0}" = 1 ]; then
 		log "LIVE_KEEP=1: machines left running"
 	else
@@ -73,15 +72,10 @@ build_nca() {
 }
 
 step_setup() {
-	local pinned
 	teardown
-	if [ "$MODE" != --preflight ] && [ "$MODE" != --con006-preflight ]; then
+	rm -rf "$CTX_HOME" "$KEY_FILE"
+	if [ "$MODE" != --preflight ]; then
 		build_nca || { DETAIL="cargo build --release failed"; return 1; }
-		if [ "$MODE" = --con006 ]; then
-			pinned=$(mktemp "$WORK/nca.XXXXXX") || { DETAIL="cannot reserve pinned nca path"; return 1; }
-			install -m 0555 "$NCA_BIN" "$pinned" || { DETAIL="cannot pin nca binary"; return 1; }
-			NCA_BIN=$pinned
-		fi
 	fi
 	build_machine_image || { DETAIL="docker build of Dockerfile.machine failed"; return 1; }
 	pull_and_save_images || { DETAIL="pulling ${LIVE_IMAGES[*]} failed"; return 1; }
@@ -139,296 +133,234 @@ step_preflight() {
 	DETAIL="busybox on 3 inner engines; br_netfilter; nft inet filter+nat; WireGuard m1->m2 ping"
 }
 
-# ── blueprints ──────────────────────────────────────────────────────────────────────────────
+# ── specs (v2.md section 7: exactly the SDK's to_dict() JSON) ─────────────────────────────────
 
-# blueprint WEB_IMAGE SEED_GEN WITH_BATCH(0|1)
-blueprint() {
-	local batch="" hooks=""
-	if [ "$3" = 1 ]; then
-		batch=$(
-			cat <<EOF
-,
-    {
-      "name": "batch",
-      "secrets": {"LIVE_SECRET": "live-secret"},
-      "pods": [{"name": "env", "image": "busybox:stable", "replicas": 1,
-                "command": ["sh", "-c", "trap 'exit 0' TERM; while true; do sleep 1; done"]}],
-      "jobs": [{"name": "tock", "image": "busybox:stable", "command": ["sh", "-c", "echo tock"]}],
-      "crons": [{"name": "tick", "schedule": "* * * * *", "job": "tock", "concurrency": "forbid"}]
-    }
-EOF
-		)
-		hooks=$(
-			cat <<EOF
-,
-  "webhooks": [{"name": "live", "url": "http://$GATEWAY:$HOOK_PORT/hook",
-                "events": ["job.started", "job.completed", "pod.ready"],
-                "secret": {"secret": "hook-secret"}}]
-EOF
-		)
-	fi
+MIB=1048576
+
+# web_app SCALE VER: busybox httpd on 8080 answering "web-<VER>-<hostname>", routed as
+# web.live.test. A new VER changes the pod environment, so it is a rolling update.
+web_app() {
 	cat <<EOF
 {
-  "apps": [
-    {
-      "name": "web",
-      "placement": {"strategy": "spread", "distinct_machines": true},
-      "pods": [{
-        "name": "nginx", "image": "$1", "replicas": 2, "ports": [80],
-        "resources": {"cpu": 0.1, "memory": "64Mi"},
-        "readiness": {"type": "http", "path": "/", "port": 80, "interval": "2s", "timeout": "1s", "retries": 2}
-      }],
-      "routes": [{"name": "web", "domain": "web.live.test", "target": "nginx:80", "https": false}]
-    },
-    {
-      "name": "olap",
-      "volumes": [{"name": "data", "type": "persistent", "scope": "pod", "size": "100Mi"}],
-      "pods": [
-        {
-          "name": "seed", "image": "busybox:stable", "replicas": 1, "ports": [8080],
-          "env": {"GEN": "$2"},
-          "command": ["sh", "-c", "echo boot-\$GEN >> /data/boots; exec httpd -f -p 8080 -h /data"],
-          "mounts": [{"volume": "data", "path": "/data"}],
-          "placement": {"selector": {"labels": {"ingress": "true"}}},
-          "readiness": {"type": "tcp", "port": 8080, "interval": "2s", "timeout": "1s", "retries": 2}
-        },
-        {
-          "name": "worker", "image": "busybox:stable", "replicas": 2,
-          "placement": {"strategy": "spread"},
-          "depends_on": ["seed"],
-          "command": ["sh", "-c", "trap 'exit 0' TERM; while true; do sleep 1; done"],
-          "lifecycle": {
-            "on_drain": ["sh", "-c", "wget -q -O /dev/null http://$GATEWAY:$HOOK_PORT/drain?from=\$HOSTNAME || true"],
-            "grace_period": "10s", "drain_timeout": "20s"
-          }
-        }
-      ]
-    }$batch
-  ],
-  "connections": [{"source": "web", "target": "olap/seed", "ports": [8080], "protocol": "tcp"}]$hooks
+  "id": "web",
+  "pod_spec": {
+    "image": "busybox:stable", "port": 8080, "cpu": 0.1, "memory": $((64 * MIB)),
+    "env": {"VER": "$2"},
+    "command": ["sh", "-c", "mkdir -p /www && echo web-\$VER-\$(hostname) > /www/index.html && exec httpd -f -p 8080 -h /www"],
+    "health": "/"
+  },
+  "scale": $1,
+  "routes": [{"domain": "web.live.test", "path": "/", "https": false}],
+  "volumes": {},
+  "labels": {"live": "true"},
+  "handlers": []
 }
 EOF
 }
 
-apply_blueprint() { # WEB_IMAGE SEED_GEN WITH_BATCH
-	blueprint "$@" >"$WORK/blueprint.json"
-	mx m1 sh -c 'cat > /tmp/live-blueprint.json' <"$WORK/blueprint.json" &&
-		nca_on m1 blueprint apply /tmp/live-blueprint.json >>"$LOG"
+# client_app: serves the SHA-256 of its secret at /secret and, at /peer, what it last fetched
+# from http://web.internal:8080/ ("refused" while no Connection allows client -> web).
+client_app() {
+	cat <<EOF
+{
+  "id": "client",
+  "pod_spec": {
+    "image": "busybox:stable", "port": 8080, "cpu": 0.1, "memory": $((64 * MIB)),
+    "env": {"LIVE_SECRET": {"secret": "live-secret"}},
+    "command": ["sh", "-c", "mkdir -p /www && echo \"\$LIVE_SECRET\" | sha256sum | cut -c1-64 > /www/secret && echo refused > /www/peer && httpd -p 8080 -h /www && while true; do if wget -q -T 3 -O /www/peer.tmp http://web.internal:8080/; then mv /www/peer.tmp /www/peer; else echo refused > /www/peer; fi; sleep 2; done"],
+    "health": "/secret"
+  },
+  "scale": 1,
+  "routes": [{"domain": "client.live.test", "path": "/", "https": false}],
+  "volumes": {},
+  "labels": {"live": "true"},
+  "handlers": []
+}
+EOF
 }
 
-route_ok() { # IP
-	curl -fsS -m 5 -H 'Host: web.live.test' "http://$1/" 2>>"$LOG" | grep -qi nginx
+tock_cron() {
+	cat <<EOF
+{
+  "cron_id": "tock",
+  "pod_spec": {"image": "busybox:stable", "cpu": 0.1, "memory": $((64 * MIB)), "command": ["sh", "-c", "echo tock-ran"]},
+  "schedule": null, "timezone": "UTC", "app_id": null, "retries": 0, "timeout": 120000, "labels": {}
+}
+EOF
 }
 
-machines_ready() { nca_on m1 machines list | python3 "$HERE/lj.py" machines-ready "$1"; }
+# on_m1 FILE_NAME: copies stdin to /tmp/FILE_NAME on m1 (for `-f`).
+on_m1() { mx m1 sh -c "cat > /tmp/$1"; }
+
+# deploy_web SCALE VER: `nca app deploy -f` on m1, waiting until the deployment is ready.
+deploy_web() {
+	web_app "$1" "$2" | on_m1 live-web.json &&
+		MX_TIMEOUT=360 nca_on m1 app deploy -f /tmp/live-web.json --wait 300s >>"$LOG"
+}
+
+app_ready() { nca_on m1 app status "$1" | python3 "$HERE/lj.py" app-ready "$2"; }
+app_stopped() { nca_on m1 app status "$1" | python3 "$HERE/lj.py" app-stopped; }
+machines_ready() { nca_on m1 machines | python3 "$HERE/lj.py" machines-ready "$1"; }
+
+# fetch HOST IP [PATH]: GET through the ingress on IP with that Host header.
+fetch() { curl -fsS -m 5 -H "Host: $1" "http://$2${3:-/}" 2>>"$LOG"; }
+route_has() { fetch "$1" "$2" "${4:-/}" | grep -q -- "$3"; } # HOST IP NEEDLE [PATH]
+route_down() { ! fetch "$1" "$2" >/dev/null; }
+
+# hnca ARGS...: the CLI on the host, through the context "live" (TLS, API key).
+hnca() { HOME=$CTX_HOME timeout 120 "$NCA_BIN" --context live --json "$@" 2>>"$LOG"; }
 
 # ── steps ─────────────────────────────────────────────────────────────────────────────────
 
-ADMIN_TOKEN=""
-
 step1() {
-	local m out join
-	local -a m2_cell=() m3_cell=()
+	local m out key join
 	for m in "${MACHINES[@]}"; do
 		mx "$m" nca install >>"$LOG" 2>&1 || { DETAIL="nca install on $m"; return 1; }
 		wait_until 60 "socket on $m" mx "$m" test -S /run/nca/nca.sock || { DETAIL="no /run/nca/nca.sock on $m"; return 1; }
 	done
-	out=$(nca_on m1 init --name live --advertise "$(ip_of m1):7400") || { DETAIL="nca init failed"; return 1; }
-	ADMIN_TOKEN=$(printf '%s' "$out" | python3 "$HERE/lj.py" get admin_token) || { DETAIL="no admin_token in init output"; return 1; }
-	if [ "$MODE" = --sdk-provision ]; then
-		nca_on m1 cell create review-outside >>"$LOG" || { DETAIL="create SDK outside cell"; return 1; }
-		nca_on m1 cell create review-drain >>"$LOG" || { DETAIL="create SDK drain cell"; return 1; }
-		m2_cell=(--cell review-outside)
-		m3_cell=(--cell review-drain)
-	fi
-	out=$(nca_on m1 token create --scope join-control-plane --ttl 15m --max-uses 2) || { DETAIL="token create failed"; return 1; }
-	join=$(printf '%s' "$out" | python3 "$HERE/lj.py" get token secret value join_token) || { DETAIL="no token in token create output"; return 1; }
-	printf '%s' "$join" | nca_on m2 join --peer "$(ip_of m1):7400" --token-stdin --ingress \
-		--advertise "$(ip_of m2):7400" "${m2_cell[@]}" >>"$LOG" || { DETAIL="join m2 failed"; return 1; }
-	printf '%s' "$join" | nca_on m3 join --peer "$(ip_of m1):7400" --token-stdin \
-		--advertise "$(ip_of m3):7400" "${m3_cell[@]}" >>"$LOG" || { DETAIL="join m3 failed"; return 1; }
-	wait_until 180 "three machines ready" machines_ready 3 || { DETAIL="machines list did not show 3 ready in 180s"; return 1; }
-	DETAIL="init m1, joined m2 (ingress) and m3; 3 ready"
+	out=$(MX_TIMEOUT=180 nca_on m1 init --name live --advertise "$(ip_of m1):7400") || { DETAIL="nca init failed"; return 1; }
+	key=$(printf '%s' "$out" | python3 "$HERE/lj.py" get api_key) || { DETAIL="no api_key in the init output"; return 1; }
+	(umask 077 && printf '%s\n' "$key" >"$KEY_FILE") || { DETAIL="cannot store the API key"; return 1; }
+	out=$(nca_on m1 token create --scope join-as-controller --expires-in 15m) || { DETAIL="controller token create failed"; return 1; }
+	join=$(printf '%s' "$out" | python3 "$HERE/lj.py" get value) || { DETAIL="no value in the token output"; return 1; }
+	printf '%s' "$join" | MX_TIMEOUT=180 nca_on m2 join --peer "$(ip_of m1):7400" --token-stdin --ingress \
+		--advertise "$(ip_of m2):7400" >>"$LOG" || { DETAIL="join m2 (controller) failed"; return 1; }
+	out=$(nca_on m1 machine invite --role worker --label live=worker) || { DETAIL="machine invite failed"; return 1; }
+	join=$(printf '%s' "$out" | python3 "$HERE/lj.py" get value) || { DETAIL="no value in the invite output"; return 1; }
+	printf '%s' "$join" | MX_TIMEOUT=180 nca_on m3 join --peer "$(ip_of m1):7400" --token-stdin \
+		--advertise "$(ip_of m3):7400" >>"$LOG" || { DETAIL="join m3 (worker) failed"; return 1; }
+	wait_until 180 "three machines active" machines_ready 3 || { DETAIL="machines did not show 3 active in 180s"; return 1; }
+	DETAIL="init m1, joined m2 (controller, ingress) and m3 (worker); 3 active"
 }
 
 step2() {
-	apply_blueprint nginx:stable-alpine 1 0 || { DETAIL="blueprint apply failed"; return 1; }
-	wait_until 240 "web/nginx x2" pod_count_is web nginx 2 || { DETAIL="web/nginx not 2 running in 240s"; return 1; }
-	wait_until 240 "olap/seed x1" pod_count_is olap seed 1 || { DETAIL="olap/seed not running in 240s"; return 1; }
-	wait_until 240 "olap/worker x2" pod_count_is olap worker 2 || { DETAIL="olap/worker not 2 running in 240s"; return 1; }
-	local machines seed_start worker_start
-	machines=$(pod_containers web nginx | awk '{print $1}' | sort -u | wc -l)
-	[ "$machines" -eq 2 ] || { DETAIL="web/nginx replicas share a machine (spread, distinct)"; return 1; }
-	# depends_on: no worker started before the seed.
-	seed_start=$(pod_exec olap seed 0 sh -c 'stat -c %Y /proc/1') || { DETAIL="cannot exec in seed"; return 1; }
-	worker_start=$(pod_exec olap worker 0 sh -c 'stat -c %Y /proc/1') || true
-	if [ -n "$seed_start" ] && [ -n "$worker_start" ] && [ "$worker_start" -lt "$seed_start" ]; then
-		DETAIL="worker-0 started before seed-0 (depends_on)"
-		return 1
-	fi
-	DETAIL="web 2 replicas on 2 machines; olap seed 1 + workers 2, workers after seed"
+	mkdir -p "$CTX_HOME"
+	HOME=$CTX_HOME "$NCA_BIN" context add live --endpoint "$(ip_of m1):7400" --api-key-stdin <"$KEY_FILE" >>"$LOG" 2>&1 ||
+		{ DETAIL="context add failed"; return 1; }
+	[ "$(stat -c %a "$CTX_HOME/.config/nca/contexts.json")" = 600 ] || { DETAIL="contexts.json is not 0600"; return 1; }
+	[ "$(hnca machines | python3 "$HERE/lj.py" count)" = 3 ] || { DETAIL="remote machines did not list 3"; return 1; }
+	hnca cluster status >>"$LOG" || { DETAIL="remote cluster status failed"; return 1; }
+	DETAIL="host CLI over TLS with the init key: 3 machines, cluster status"
 }
 
 step3() {
-	local wm sm w n
-	sm=$(machine_of olap seed 0)
-	w=""
-	for n in 0 1; do
-		wm=$(machine_of olap worker "$n")
-		if [ -n "$wm" ] && [ "$wm" != "$sm" ]; then w=$n; break; fi
-	done
-	[ -n "$w" ] || { DETAIL="no worker on a machine other than the seed's ($sm)"; return 1; }
-	wait_until 60 "worker-$w reaches seed by DNS" \
-		pod_exec olap worker "$w" wget -q -T 5 -O - http://seed.olap.internal:8080/boots ||
-		{ DETAIL="worker-$w ($wm) cannot fetch seed.olap.internal:8080 on $sm"; return 1; }
-	wait_until 60 "web reaches olap/seed through the Connection" \
-		pod_exec web nginx 0 wget -q -T 5 -O - http://seed.olap.internal:8080/boots ||
-		{ DETAIL="web -> olap/seed refused despite the Connection"; return 1; }
-	pod_exec olap worker "$w" nslookup nginx.web.internal >>"$LOG" 2>&1 ||
-		{ DETAIL="nginx.web.internal does not resolve"; return 1; }
-	if pod_exec olap worker "$w" wget -q -T 5 -O - http://nginx.web.internal/ >>"$LOG" 2>&1; then
-		DETAIL="olap -> web connected without a Connection (G13)"
-		return 1
-	fi
-	DETAIL="worker-$w on $wm -> seed on $sm by DNS; web -> olap/seed allowed; olap -> web refused"
+	deploy_web 2 1 || { DETAIL="app deploy --wait failed"; return 1; }
+	app_ready web 2 || { DETAIL="web not ready with 2 pods"; return 1; }
+	DETAIL="web deployed from JSON, 2 pods ready"
 }
 
 step4() {
 	local m bad=""
 	for m in m1 m2; do
-		wait_until 90 "route via $m" route_ok "$(ip_of "$m")" || bad="$bad $m"
+		wait_until 90 "route via $m" route_has web.live.test "$(ip_of "$m")" web-1- || bad="$bad $m"
 	done
 	[ -z "$bad" ] || { DETAIL="route web.live.test does not answer via:$bad"; return 1; }
 	DETAIL="web.live.test answers via m1 and m2"
 }
 
-hook_has() { grep -q "$1" "$WORK/hook.log" 2>/dev/null; }
-
 step5() {
-	nca_on m1 pod scale web/nginx --replicas 3 >>"$LOG" || { DETAIL="scale up failed"; return 1; }
-	wait_until 180 "web/nginx x3" pod_count_is web nginx 3 || { DETAIL="not 3 replicas in 180s"; return 1; }
-	nca_on m1 pod scale web/nginx --replicas 2 >>"$LOG" || { DETAIL="scale down failed"; return 1; }
-	wait_until 180 "web/nginx x2" pod_count_is web nginx 2 || { DETAIL="not back to 2 in 180s"; return 1; }
-	nca_on m1 pod scale olap/worker --replicas 1 >>"$LOG" || { DETAIL="worker scale down failed"; return 1; }
-	wait_until 180 "olap/worker x1" pod_count_is olap worker 1 || { DETAIL="worker not 1 in 180s"; return 1; }
-	wait_until 30 "drain hook called" hook_has '^drain ' || { DETAIL="worker drain hook did not run"; return 1; }
-	nca_on m1 pod scale olap/worker --replicas 2 >>"$LOG" || { DETAIL="worker scale up failed"; return 1; }
-	wait_until 180 "olap/worker x2" pod_count_is olap worker 2 || { DETAIL="worker not 2 in 180s"; return 1; }
-	apply_blueprint nginx:mainline-alpine 1 0 || { DETAIL="rolling update apply failed"; return 1; }
-	wait_until 300 "web on nginx:mainline-alpine" pod_count_is web nginx 2 nginx:mainline-alpine ||
-		{ DETAIL="rolling update did not finish in 300s"; return 1; }
-	wait_until 60 "route after update" route_ok "$(ip_of m1)" || { DETAIL="route down after update"; return 1; }
-	DETAIL="web 2->3->2, worker 2->1 (drain hook ran)->2, rolled to nginx:mainline-alpine"
+	deploy_web 3 1 || { DETAIL="redeploy with scale 3 failed"; return 1; }
+	wait_until 120 "web x3" app_ready web 3 || { DETAIL="not 3 ready pods"; return 1; }
+	deploy_web 2 1 || { DETAIL="redeploy with scale 2 failed"; return 1; }
+	wait_until 120 "web x2" app_ready web 2 || { DETAIL="not back to 2 ready pods"; return 1; }
+	DETAIL="web 2 -> 3 -> 2 by redeploying the declaration"
 }
 
-seed_id() { pod_containers olap seed | awk '{print $2}'; }
-
 step6() {
-	local before after boots
-	before=$(seed_id)
-	[ -n "$before" ] || { DETAIL="no seed container"; return 1; }
-	pod_exec olap seed 0 sh -c 'echo keep-me > /data/marker' || { DETAIL="cannot write the volume"; return 1; }
-	apply_blueprint nginx:mainline-alpine 2 0 || { DETAIL="apply (seed GEN=2) failed"; return 1; }
-	seed_replaced() { local id; id=$(seed_id); [ -n "$id" ] && [ "$id" != "$before" ]; }
-	wait_until 240 "seed replaced" seed_replaced || { DETAIL="seed instance not replaced in 240s"; return 1; }
-	after=$(seed_id)
-	[ "$(pod_exec olap seed 0 cat /data/marker)" = keep-me ] || { DETAIL="marker lost on replacement (G14)"; return 1; }
-	boots=$(pod_exec olap seed 0 cat /data/boots | tr '\n' ' ')
-	DETAIL="seed $before -> $after kept /data (boots: ${boots% })"
+	deploy_web 2 2 || { DETAIL="rolling update deploy failed"; return 1; }
+	wait_until 120 "web ready on VER=2" app_ready web 2 || { DETAIL="not 2 ready pods after the update"; return 1; }
+	wait_until 60 "route serves VER=2" route_has web.live.test "$(ip_of m1)" web-2- || { DETAIL="route does not serve the new generation"; return 1; }
+	[ "$(nca_on m1 app history web | python3 "$HERE/lj.py" count)" -ge 2 ] || { DETAIL="history has fewer than 2 revisions"; return 1; }
+	DETAIL="rolled web to VER=2; route serves it; history recorded"
 }
 
 step7() {
-	docker kill "$(ctr m3)" >>"$LOG" 2>&1 || { DETAIL="docker kill m3 failed"; return 1; }
-	route_ok "$(ip_of m1)" || route_ok "$(ip_of m2)" || log "route briefly down right after the kill"
-	# A failure while m3 is down still restarts it, so later steps run against three machines.
-	restart_m3_and_fail() {
-		docker start "$(ctr m3)" >>"$LOG" 2>&1
-		wait_until 180 "inner docker on m3 (after a failed check)" inner_docker_up m3
-		wait_until 300 "m3 rejoined (after a failed check)" machines_ready 3
-		return 1
-	}
-	wait_until 300 "web x2 on m1+m2" pod_count_is web nginx 2 || { DETAIL="web not rescheduled off m3 in 300s"; restart_m3_and_fail; return 1; }
-	wait_until 300 "worker x2 on m1+m2" pod_count_is olap worker 2 || { DETAIL="workers not rescheduled off m3 in 300s"; restart_m3_and_fail; return 1; }
-	{ route_ok "$(ip_of m1)" && route_ok "$(ip_of m2)"; } || { DETAIL="route not answering with m3 down"; restart_m3_and_fail; return 1; }
-	docker start "$(ctr m3)" >>"$LOG" 2>&1 || { DETAIL="docker start m3 failed"; return 1; }
-	wait_until 180 "inner docker on m3" inner_docker_up m3 || { DETAIL="m3 inner Docker not back"; return 1; }
-	wait_until 300 "m3 rejoined" machines_ready 3 || { DETAIL="m3 not ready again in 300s"; return 1; }
-	no_stale_on_m3() { [ "$(mx m3 docker ps -aq --filter label=nca.alloc --filter status=exited | wc -l)" -eq 0 ]; }
-	wait_until 180 "m3 removed its stale containers" no_stale_on_m3 || { DETAIL="m3 kept stale containers (A07)"; return 1; }
-	{ pod_count_is web nginx 2 && pod_count_is olap worker 2; } || { DETAIL="duplicate instances after m3 rejoined"; return 1; }
-	DETAIL="m3 killed: web and workers rescheduled, route up; m3 restarted, rejoined, stale copies removed"
+	nca_on m1 app stop web >>"$LOG" || { DETAIL="app stop failed"; return 1; }
+	wait_until 120 "web stopped" app_stopped web || { DETAIL="web still has running pods"; return 1; }
+	wait_until 60 "route down" route_down web.live.test "$(ip_of m1)" || { DETAIL="route still answers while stopped"; return 1; }
+	nca_on m1 app start web >>"$LOG" || { DETAIL="app start failed"; return 1; }
+	wait_until 180 "web started" app_ready web 2 || { DETAIL="web not ready again after start"; return 1; }
+	wait_until 60 "route back" route_has web.live.test "$(ip_of m1)" web-2- || { DETAIL="route not back after start"; return 1; }
+	DETAIL="stop: no pods, route down; start: 2 ready, route back"
 }
 
 SECRET_VALUE="live-$RANDOM-$RANDOM-$RANDOM"
-HOOK_SECRET="hook-$RANDOM-$RANDOM-$RANDOM"
-
-events_has() { nca_on m1 events list --types "$1" | python3 "$HERE/lj.py" event "$1" "$2"; }
 
 step8() {
-	printf '%s' "$SECRET_VALUE" | nca_on m1 secret set live-secret >>"$LOG" || { DETAIL="secret set failed"; return 1; }
-	printf '%s' "$HOOK_SECRET" | nca_on m1 secret set hook-secret >>"$LOG" || { DETAIL="hook secret set failed"; return 1; }
-	apply_blueprint nginx:mainline-alpine 2 1 || { DETAIL="apply with batch app, cron and webhook failed"; return 1; }
-	wait_until 180 "batch/env running" pod_count_is batch env 1 || { DETAIL="batch/env not running"; return 1; }
-	[ "$(pod_exec batch env 0 printenv LIVE_SECRET)" = "$SECRET_VALUE" ] || { DETAIL="secret not in the container environment"; return 1; }
-	if nca_on m1 blueprint get | grep -qF "$SECRET_VALUE"; then DETAIL="secret value in blueprint export (G19)"; return 1; fi
-	printf '%s\n' '{"name": "hello", "app": "batch", "image": "busybox:stable", "command": ["sh", "-c", "echo hello-job"]}' |
-		mx m1 sh -c 'cat > /tmp/live-job.json'
-	nca_on m1 jobs create /tmp/live-job.json >>"$LOG" || { DETAIL="jobs create failed"; return 1; }
-	wait_until 180 "job hello completed" events_has job.completed hello || { DETAIL="job hello not completed in 180s"; return 1; }
-	wait_until 180 "cron tick ran tock" events_has job.completed tock || { DETAIL="cron tick did not complete a run in 180s"; return 1; }
-	wait_until 120 "signed webhook delivery" hook_has '^valid ' || { DETAIL="no signed webhook delivery in 120s"; return 1; }
-	if hook_has '^invalid '; then DETAIL="a webhook delivery had a bad or missing signature"; return 1; fi
-	DETAIL="job ran; cron fired; webhook deliveries signed; secret in env, not in export"
+	local want got
+	printf '%s' "$SECRET_VALUE" | nca_on m1 secret set live-secret --value-stdin >>"$LOG" || { DETAIL="secret set failed"; return 1; }
+	if nca_on m1 secret get live-secret | grep -qF "$SECRET_VALUE"; then DETAIL="secret get returned the value"; return 1; fi
+	client_app | on_m1 live-client.json &&
+		MX_TIMEOUT=360 nca_on m1 app deploy -f /tmp/live-client.json --wait 300s >>"$LOG" || { DETAIL="client deploy failed"; return 1; }
+	if nca_on m1 app get client | grep -qF "$SECRET_VALUE"; then DETAIL="secret value in the app declaration"; return 1; fi
+	want=$(printf '%s\n' "$SECRET_VALUE" | sha256sum | cut -c1-64)
+	wait_until 60 "client route" route_has client.live.test "$(ip_of m1)" . /secret || { DETAIL="client route does not answer"; return 1; }
+	got=$(fetch client.live.test "$(ip_of m1)" /secret)
+	[ "$got" = "$want" ] || { DETAIL="the pod did not get the secret value"; return 1; }
+	sleep 8
+	route_has client.live.test "$(ip_of m1)" refused /peer || { DETAIL="client reached web without a Connection"; return 1; }
+	printf '%s\n' '{"source": "client", "target": "web", "protocol": "tcp", "bidirectional": false, "name": null}' |
+		on_m1 live-conn.json &&
+		nca_on m1 connection deploy -f /tmp/live-conn.json >>"$LOG" || { DETAIL="connection deploy failed"; return 1; }
+	wait_until 90 "client reaches web" route_has client.live.test "$(ip_of m1)" web-2- /peer ||
+		{ DETAIL="client -> web.internal refused despite the Connection"; return 1; }
+	[ "$(nca_on m1 connection list | python3 "$HERE/lj.py" count)" = 1 ] || { DETAIL="connection list is not 1"; return 1; }
+	DETAIL="secret reached the pod (not in reads); client -> web refused, then allowed by a Connection"
 }
 
-fetch_ca() {
-	mx m1 sqlite3 -readonly /var/lib/nca/local.db "SELECT CAST(value AS TEXT) FROM identity WHERE key = 'ca.pem'" >"$WORK/ca.pem" 2>>"$LOG"
-	grep -q 'BEGIN CERTIFICATE' "$WORK/ca.pem" && return 0
-	local f
-	for f in /var/lib/nca/tls/ca.pem /var/lib/nca/tls/ca.crt; do
-		mx m1 cat "$f" >"$WORK/ca.pem" 2>>"$LOG" && grep -q 'BEGIN CERTIFICATE' "$WORK/ca.pem" && return 0
-	done
-	# Last resort: the last certificate of the chain the admin endpoint presents.
-	openssl s_client -connect "$(ip_of m1):7400" -showcerts </dev/null 2>>"$LOG" |
-		awk '/BEGIN CERT/{c=""} {c=c $0 "\n"} /END CERT/{last=c} END{printf "%s", last}' >"$WORK/ca.pem"
-	grep -q 'BEGIN CERTIFICATE' "$WORK/ca.pem"
+run_succeeded() { # RUN_ID
+	local state
+	state=$(nca_on m1 cron run get "$1" | python3 "$HERE/lj.py" get state) || return 1
+	log "run $1: $state"
+	[ "$state" = succeeded ]
 }
 
 step9() {
-	fetch_ca || { DETAIL="could not obtain the cluster CA"; return 1; }
-	local out
-	out=$(cd "$ROOT/sdk/python" &&
-		NCA_ENDPOINTS="https://$(ip_of m1):7400,https://$(ip_of m2):7400,https://$(ip_of m3):7400" \
-			NCA_TOKEN="$ADMIN_TOKEN" NCA_CA="$WORK/ca.pem" \
-			NCA_ROUTE_HOSTS="$(ip_of m1),$(ip_of m2)" \
-			PYTHONPATH="$ROOT/sdk/python/src" \
-			timeout 1500 python3 -m unittest -v tests.test_sdk_end_to_end 2>&1)
-	local status=$?
-	printf '%s\n' "$out" >>"$LOG"
-	DETAIL=$(printf '%s\n' "$out" | grep -E '^(Ran |OK|FAILED)' | tr '\n' ' ')
-	return "$status"
+	local run
+	tock_cron | on_m1 live-cron.json &&
+		nca_on m1 cron deploy -f /tmp/live-cron.json >>"$LOG" || { DETAIL="cron deploy failed"; return 1; }
+	run=$(nca_on m1 cron trigger tock | python3 "$HERE/lj.py" get id) || { DETAIL="cron trigger failed"; return 1; }
+	wait_until 180 "run $run succeeded" run_succeeded "$run" || { DETAIL="run $run did not succeed in 180s"; return 1; }
+	nca_on m1 cron run logs "$run" | python3 "$HERE/lj.py" log-has tock-ran || { DETAIL="run $run logs lack its output"; return 1; }
+	[ "$(nca_on m1 cron runs tock | python3 "$HERE/lj.py" count)" -ge 1 ] || { DETAIL="cron runs lists nothing"; return 1; }
+	DETAIL="manual-only cron deployed; triggered run $run succeeded with its log"
+}
+
+step10() {
+	local id
+	id=$(nca_on m1 machines | python3 "$HERE/lj.py" machine-id "$(ip_of m3):7400") || { DETAIL="m3 not in machines"; return 1; }
+	MX_TIMEOUT=420 nca_on m1 machine drain "$id" --timeout 6m >>"$LOG" || { DETAIL="drain of m3 ($id) failed"; return 1; }
+	nca_on m1 app pods web | python3 "$HERE/lj.py" not-on "$id" || { DETAIL="web pods still on m3 after the drain"; return 1; }
+	wait_until 180 "web ready off m3" app_ready web 2 || { DETAIL="web not 2 ready after the drain"; return 1; }
+	nca_on m1 machine remove "$id" >>"$LOG" || { DETAIL="machine remove failed"; return 1; }
+	machines_two() { [ "$(nca_on m1 machines | python3 "$HERE/lj.py" count)" = 2 ]; }
+	wait_until 120 "m3 gone" machines_two || { DETAIL="machines still lists m3"; return 1; }
+	DETAIL="m3 ($id) drained (web moved, still 2 ready) and removed; 2 machines"
+}
+
+step11() {
+	rm -f "$WORK/backup.db" "$WORK/restore-authority.json"
+	mx m1 rm -f /tmp/live-backup.db
+	nca_on m1 cluster backup -o /tmp/live-backup.db >>"$LOG" || { DETAIL="local backup failed"; return 1; }
+	[ "$(mx m1 head -c 15 /tmp/live-backup.db)" = "SQLite format 3" ] || { DETAIL="local backup is not an SQLite file"; return 1; }
+	hnca cluster backup -o "$WORK/backup.db" >>"$LOG" || { DETAIL="remote backup failed"; return 1; }
+	[ "$(head -c 15 "$WORK/backup.db")" = "SQLite format 3" ] || { DETAIL="remote backup is not an SQLite file"; return 1; }
+	hnca cluster restore-authority --out "$WORK/restore-authority.json" >>"$LOG" || { DETAIL="restore-authority failed"; return 1; }
+	DETAIL="backup on m1 (socket) and from the host (GET /v2/backup); restore authority exported"
 }
 
 step_sdk_review() {
-	fetch_ca || { DETAIL="could not obtain the cluster CA"; return 1; }
 	local status
-	local -a cases=(tests.test_sdk_end_to_end tests.review_live)
-	if [ "${SDK_REVIEW_SCOPE:-}" = features ]; then
-		cases=(
-			tests.review_live.LiveReview.test_PYCOR_012_cell_drain_relocates_eligible_pods_and_allows_explicit_recovery
-			tests.review_live.LiveReview.test_PYCOR_012_cell_reads_are_scoped_to_placed_resources
-			tests.review_live.LiveReview.test_PYCOR_012_registry_test_authenticates_without_returning_registry_credentials
-		)
-	fi
+	local -a cases
+	read -r -a cases <<<"${SDK_LIVE_TESTS:-discover -s tests -t .}"
 	(cd "$ROOT/sdk/python" &&
-		NCA_ENDPOINTS="https://$(ip_of m1):7400,https://$(ip_of m2):7400,https://$(ip_of m3):7400" \
-			NCA_TOKEN="$ADMIN_TOKEN" NCA_CA="$WORK/ca.pem" \
+		NCA_ENDPOINT="https://$(ip_of m1):7400" NCA_API_KEY="$(cat "$KEY_FILE")" \
 			NCA_ROUTE_HOSTS="$(ip_of m1),$(ip_of m2)" NCA_REVIEW_PREFIX="$LIVE_PREFIX" \
 			SDK_REVIEW_REPORT="$WORK/evidence.jsonl" env -u PYTHONPATH \
 			timeout 1500 "${SDK_PYTHON:-python3}" -m unittest -v "${cases[@]}"
 	) >>"$LOG" 2>&1
 	status=$?
-	DETAIL="installed SDK end-to-end and rubric scenarios (see redacted log)"
+	DETAIL="installed SDK live tests: ${cases[*]} (see redacted log)"
 	return "$status"
 }
 
@@ -439,7 +371,7 @@ stepP4() {
 	# shellcheck disable=SC2016 # awk's $2, not the shell's
 	rss=$(mx m1 awk '/^VmRSS/ {print $2}' "/proc/$pid/status")
 	size=$(stat -c %s "$NCA_BIN")
-	lines=$(NCA_TOKEN="$ADMIN_TOKEN" timeout 600 python3 "$HERE/bench.py" "$(ip_of m1):7400" "$WORK/ca.pem" 2>>"$LOG")
+	lines=$(NCA_API_KEY="$(cat "$KEY_FILE")" timeout 600 python3 "$HERE/bench.py" "$(ip_of m1):7400" 2>>"$LOG")
 	status=$?
 	lines=$(printf '%s\nbench: P4 daemon_idle_rss_kib=%s machine=m1\nbench: P4 binary_size_bytes=%s\n' "$lines" "$rss" "$size")
 	printf '%s\n' "$lines"
@@ -452,28 +384,15 @@ stepP4() {
 	return "$status"
 }
 
-step_con006() {
-	local expected actual m
-	expected=$(sha256sum "$NCA_BIN") || { DETAIL="cannot hash pinned nca"; return 1; }
-	expected=${expected%% *}
-	printf '%s  %s\n' "$expected" "$NCA_BIN" >"$WORK/binary.sha256"
-	for m in "${MACHINES[@]}"; do
-		actual=$(mx "$m" sha256sum /usr/local/bin/nca) || {
-			DETAIL="cannot hash nca on $m"; return 1;
-		}
-		actual=${actual%% *}
-		printf '%s  %s:/usr/local/bin/nca\n' "$actual" "$m" >>"$WORK/binary.sha256"
-		[ "$actual" = "$expected" ] || { DETAIL="binary digest differs on $m"; return 1; }
-	done
-	if ! python3 -E "$ROOT/docs/testing/daemon/helpers/concurrency/CON-006/live.py" \
-		--prefix "$LIVE_PREFIX" >"$WORK/rounds.ndjson" 2>>"$LOG"; then
-		DETAIL="CLI round failed; see $LOG and $WORK/rounds.ndjson"
-		return 1
-	fi
-	DETAIL="100 conditional and unconditional CLI rounds on 3 voters; $WORK/rounds.ndjson"
-}
-
 # ── main ───────────────────────────────────────────────────────────────────────────────────
+
+case $MODE in
+full | --provision | --preflight | --sdk-provision) ;;
+*)
+	printf 'unknown mode %s (use --provision, --preflight or --sdk-provision)\n' "$MODE" >&2
+	exit 2
+	;;
+esac
 
 run_step 0 setup "" step_setup
 if [ "$MODE" = --provision ]; then
@@ -481,14 +400,8 @@ if [ "$MODE" = --provision ]; then
 	exit "$FAILED"
 fi
 
-if [ "$MODE" = --preflight ] || [ "$MODE" = --con006-preflight ]; then
+if [ "$MODE" = --preflight ]; then
 	run_step pre preflight 0 step_preflight
-	exit "$FAILED"
-fi
-
-if [ "$MODE" = --con006 ]; then
-	run_step 1 init-and-join 0 step1
-	run_step CON006 blueprint-cas 1 step_con006
 	exit "$FAILED"
 fi
 
@@ -499,18 +412,16 @@ if [ "$MODE" = --sdk-provision ]; then
 	exit "$FAILED"
 fi
 
-HOOK_SECRET=$HOOK_SECRET python3 "$HERE/hook_receiver.py" "$HOOK_PORT" "$WORK/hook.log" >>"$LOG" 2>&1 &
-HOOK_PID=$!
-: >"$WORK/hook.log"
-
-run_step 1 init-and-join 0 step1
-run_step 2 deploy 1 step2
-run_step 3 dns-and-policy 2 step3
-run_step 4 route-per-ingress 2 step4
-run_step 5 scale-and-update 2 step5
-run_step 6 persistent-volume 2 step6
-run_step 7 machine-loss 2 step7
-run_step 8 job-cron-webhook-secret 1 step8
-run_step 9 sdk-end-to-end 1 step9
+run_step 1 install-init-join 0 step1
+run_step 2 remote-context 1 step2
+run_step 3 deploy 1 step3
+run_step 4 ingress-route 3 step4
+run_step 5 scale-by-redeploy 3 step5
+run_step 6 rolling-update 3 step6
+run_step 7 stop-start 3 step7
+run_step 8 secret-and-connection 3 step8
+run_step 9 cron-manual-run 1 step9
+run_step 10 drain-and-remove 3 step10
+run_step 11 backup "1 2" step11
 run_step P4 bench 1 stepP4
 exit "$FAILED"

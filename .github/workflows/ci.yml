@@ -1,7 +1,9 @@
 # CI for nabedra/container-apps (plans/1.0.0.md, Tests, "CI"):
 # - `fmt`: `cargo fmt --all -- --check` in daemon/.
-# - `test`: `cargo test --locked` in daemon/ (T1-T7), test output kept as an artifact.
-# - `install-smoke`: `sudo nca install` twice, `nca init`, one app, on the runner's real systemd.
+# - `test`: `cargo test --locked --features integration-faults,legacy-v1` in daemon/ (T1-T7),
+#   test output kept as an artifact.
+# - `install-smoke`: `sudo nca install` twice, `nca init`, one app, `nca uninstall --purge`, then
+#   install, init and the app again, on the runner's real systemd.
 #   Reported in the pull request, never a gate (continue-on-error).
 name: ci
 
@@ -63,18 +65,14 @@ on:
           - review-daemon-join-contract
           - review-event-deliveries
           - review-webhook-test-status
-          - review-machine-idle
-          - review-job-volume-mounts
           - review-pod-restart-receipts
           - review-event-storage-live
           - review-app-event-multiset
           - review-machine-event-multiset
           - review-resource-event-multiset
           - review-suspicion-authority
-          - review-cell-events
           - review-worker-start-receipts
           - review-route-receipts
-          - review-volume-receipts
           - review-sdk
           - review-sdk-wire
           - review-sdk-distribution
@@ -165,7 +163,7 @@ jobs:
         working-directory: daemon
         run: |
           set -o pipefail
-          cargo test --locked --features integration-faults --test webhook_protocol -- --ignored --nocapture --test-threads=1 \
+          cargo test --locked --features integration-faults,legacy-v1 --test webhook_protocol -- --ignored --nocapture --test-threads=1 \
             2>&1 | tee "$RUNNER_TEMP/webhook-acceptance.log"
       - name: Upload the test output
         if: always()
@@ -217,26 +215,37 @@ jobs:
       - name: nca init
         run: |
           addr=$(ip -4 route get 1.1.1.1 | awk '{for (i = 1; i < NF; i++) if ($i == "src") print $(i + 1)}')
-          sudo nca --json init --name smoke --advertise "$addr:7400" > "$RUNNER_TEMP/init.json"
-          python3 -c 'import json, sys; assert json.load(open(sys.argv[1]))["admin_token"]' "$RUNNER_TEMP/init.json"
-          for i in $(seq 1 30); do sudo nca --json machines list && break; sleep 2; done
+          # The API key is printed once: check its form, never store or print it.
+          sudo nca --json init --name smoke --advertise "$addr:7400" |
+            python3 -c 'import json, sys; assert json.load(sys.stdin)["api_key"].startswith("nca_v1.")'
+          sudo nca status
+          for _ in $(seq 1 30); do sudo nca --json machines && break; sleep 2; done
       - name: Deploy one app
         run: |
           cat > "$RUNNER_TEMP/smoke.json" <<'EOF'
-          {"apps": [{"name": "smoke", "pods": [{"name": "web", "image": "nginx:stable-alpine", "replicas": 1,
-            "ports": [80], "readiness": {"type": "http", "path": "/", "port": 80, "interval": "2s"}}]}]}
+          {"id": "smoke", "pod_spec": {"image": "nginx:stable-alpine", "port": 80, "health": "/"}, "scale": 1}
           EOF
-          sudo nca --json blueprint apply "$RUNNER_TEMP/smoke.json"
-          for i in $(seq 1 60); do
-            if sudo docker ps --filter label=nca.alloc=smoke/web/0 --format '{{.ID}}' | grep -q .; then
-              sudo docker ps --filter label=nca.alloc
-              sudo nca pods list
-              exit 0
-            fi
-            sleep 3
-          done
-          echo "smoke/web/0 not running after 180 s" >&2
-          exit 1
+          sudo nca app deploy -f "$RUNNER_TEMP/smoke.json" --wait 180s
+          sudo nca app status smoke
+          sudo nca app pods smoke
+      - name: nca uninstall --purge, then enrol again
+        run: |
+          sudo nca uninstall --purge
+          # 1.0.0 left the Docker network nca behind, and enrolling again then failed.
+          absent() { if "$@" >/dev/null 2>&1; then echo "left behind: $*" >&2; exit 1; fi; }
+          absent systemctl is-active --quiet nca
+          absent sh -c "sudo docker ps -a --format '{{.Labels}}' | grep -q 'nca\.'"
+          absent sudo docker network inspect nca
+          absent sh -c "sudo nft list tables | grep -q 'inet nca'"
+          absent ip link show nca-wg
+          absent sudo test -e /var/lib/nca
+          absent sudo test -e /etc/nca
+          sudo nca install
+          for _ in $(seq 1 30); do sudo test -S /run/nca/nca.sock && break; sleep 2; done
+          addr=$(ip -4 route get 1.1.1.1 | awk '{for (i = 1; i < NF; i++) if ($i == "src") print $(i + 1)}')
+          sudo nca --json init --name smoke-again --advertise "$addr:7400" > /dev/null
+          sudo nca app deploy -f "$RUNNER_TEMP/smoke.json" --wait 180s
+          sudo nca app status smoke
       - name: Daemon journal
         if: always()
         run: sudo journalctl -u nca --no-pager -n 500 > "$RUNNER_TEMP/nca-journal.log" || true
@@ -529,14 +538,6 @@ jobs:
     with:
       status_only: true
 
-  review-machine-idle:
-    if: inputs.suite == 'review-machine-idle'
-    uses: ./.github/workflows/review-machine-idle.yml
-
-  review-job-volume-mounts:
-    if: inputs.suite == 'review-job-volume-mounts'
-    uses: ./.github/workflows/review-job-volume-mounts.yml
-
   review-pod-restart-receipts:
     if: inputs.suite == 'review-pod-restart-receipts'
     uses: ./.github/workflows/review-pod-restart-receipts.yml
@@ -561,10 +562,6 @@ jobs:
     if: inputs.suite == 'review-suspicion-authority'
     uses: ./.github/workflows/review-suspicion-authority.yml
 
-  review-cell-events:
-    if: inputs.suite == 'review-cell-events'
-    uses: ./.github/workflows/review-cell-events.yml
-
   review-worker-start-receipts:
     if: inputs.suite == 'review-worker-start-receipts'
     uses: ./.github/workflows/review-worker-start-receipts.yml
@@ -572,10 +569,6 @@ jobs:
   review-route-receipts:
     if: inputs.suite == 'review-route-receipts'
     uses: ./.github/workflows/review-route-receipts.yml
-
-  review-volume-receipts:
-    if: inputs.suite == 'review-volume-receipts'
-    uses: ./.github/workflows/review-volume-receipts.yml
 
   review-sdk:
     if: inputs.suite == 'review-sdk'

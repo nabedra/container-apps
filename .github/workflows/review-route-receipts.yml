@@ -47,11 +47,11 @@ jobs:
           out="$RUNNER_TEMP/route-receipt-review/runtime.log"
           if [ "$MODE" = candidate ]; then
             rustfmt --edition 2024 --config skip_children=true --check src/state/route_receipts.rs tests/route_ready_receipts.rs
-            cargo test --locked --features integration-faults --test route_ready_receipts -- --nocapture 2>&1 | tee "$out"
+            cargo test --locked --features integration-faults,legacy-v1 --test route_ready_receipts -- --nocapture 2>&1 | tee "$out"
             exit
           fi
           status=0
-          cargo test --locked --features integration-faults --test route_ready_receipts -- --nocapture 2>&1 | tee "$out" || status=$?
+          cargo test --locked --features integration-faults,legacy-v1 --test route_ready_receipts -- --nocapture 2>&1 | tee "$out" || status=$?
           test "$status" -eq 101
           case "$MODE" in
             no-ready) grep -F 'missing route.ready after proxy loaded the serving route' "$out" ;;

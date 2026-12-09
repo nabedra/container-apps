@@ -251,13 +251,6 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: daemon
-      - name: Verify the cell drain compatibility boundary
-        if: inputs.mode != 'features'
-        working-directory: daemon
-        run: cargo test --release --locked -j 2 --features integration-faults --test sdk_cell_drain -- --nocapture
-      - name: Verify cell read authorization through a member
-        working-directory: daemon
-        run: cargo test --release --locked -j 2 --features integration-faults --test sdk_cell_scope -- --nocapture
       - name: Compile the real daemon
         working-directory: daemon
         run: cargo build --release --locked -j 2
@@ -318,6 +311,8 @@ jobs:
           path=target/live/sdk-review/live.log
           if [ -f "$path" ]; then
             sed -E 's/nca_tok_[A-Fa-f0-9]+_[A-Za-z0-9_-]+/[redacted-token]/g;
+                    s/nca_v1\.[A-Za-z0-9_=-]+\.[A-Za-z0-9_=-]+/[redacted-api-key]/g;
+                    s/ncaj_[A-Za-z0-9_.=-]+/[redacted-join-token]/g;
                     s/t8-value-[0-9]+/[redacted-secret]/g' "$path" > "$RUNNER_TEMP/sdk-live.log"
           fi
       - uses: actions/upload-artifact@v4

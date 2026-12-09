@@ -1,11 +1,10 @@
-//! Owner: F. Plan: CLI reference. The `nca` binary: daemon and CLI in one.
+//! Owner: F (1.1.0: P11). Plan: CLI reference. The `nca` binary: daemon and CLI in one.
 //!
-//! Exit code 0 on success, 1 on any error (or the remote command's code for `pod exec`, and
-//! journalctl's for `logs`). Errors go to stderr as `error: <code>: <message>`, or as the
-//! API's error body with `--json`.
+//! Exit code 0 on success, 1 on any error (journalctl's code for `logs`). Errors go to stderr
+//! as `error: <code>: <message> (request <id>)`, or as the API's error body with `--json`.
 
 use clap::Parser;
-use nabedra_container_apps::cli::{self, Global, ResourceKind, args::*};
+use nabedra_container_apps::cli::{self, Global, args::*};
 
 #[tokio::main]
 async fn main() {
@@ -28,31 +27,29 @@ async fn main() {
         Command::Join(a) => cli::join(&g, a).await,
         Command::Context(c) => cli::context(&g, c).await,
         Command::Cluster(c) => cli::cluster(&g, c).await,
-        Command::Machines(c) => cli::machines(&g, c).await,
+        Command::Events(a) => cli::events(&g, a).await,
+        Command::Webhook(c) => cli::webhook(&g, c).await,
+        Command::Machines(a) => cli::machines(&g, a).await,
         Command::Machine(c) => cli::machine(&g, c).await,
-        Command::Apps(c) => cli::apps(&g, c).await,
+        Command::Apps(a) => cli::apps(&g, a).await,
         Command::App(c) => cli::app(&g, c).await,
-        Command::Pods(c) => cli::pods(&g, c).await,
-        Command::Pod(c) => cli::pod(&g, c).await,
-        Command::Blueprint(c) => cli::blueprint(&g, c).await,
-        Command::Cells(c) => cli::cells(&g, c).await,
-        Command::Cell(c) => cli::cell(&g, c).await,
+        Command::Crons => cli::crons(&g).await,
+        Command::Cron(c) => cli::cron(&g, c).await,
         Command::Token(c) => cli::token(&g, c).await,
         Command::Secret(c) => cli::secret(&g, c).await,
-        Command::Role(c) => cli::role(&g, c).await,
-        Command::Events(c) => cli::events(&g, c).await,
-        Command::Webhook(c) => cli::webhook(&g, c).await,
-        Command::Volumes(c) => cli::resource(&g, ResourceKind::Volumes, c).await,
-        Command::Registries(c) => cli::resource(&g, ResourceKind::Registries, c).await,
-        Command::Connections(c) => cli::resource(&g, ResourceKind::Connections, c).await,
-        Command::Routes(c) => cli::resource(&g, ResourceKind::Routes, c).await,
-        Command::Jobs(c) => cli::resource(&g, ResourceKind::Jobs, c).await,
-        Command::Crons(c) => cli::cron(&g, c).await,
-        Command::Autoscaling(c) => cli::resource(&g, ResourceKind::Autoscaling, c).await,
+        Command::Registry(c) => cli::registry(&g, c).await,
+        Command::Connection(c) => cli::connection(&g, c).await,
+        Command::Volumes(a) => cli::volumes(&g, a).await,
+        Command::Volume(c) => cli::volume(&g, c).await,
+        Command::Usage(a) => cli::usage(&g, a).await,
+        Command::Costs(a) => cli::costs(&g, a).await,
+        Command::Prices(c) => cli::prices(&g, c).await,
     };
     if let Err(e) = result {
         if g.json {
-            let body = serde_json::json!({ "error": { "code": e.code, "message": e.message } });
+            let body = serde_json::json!({ "error": {
+                "code": e.code, "message": e.message, "path": e.path,
+            } });
             eprintln!("{body}");
         } else {
             eprintln!("error: {e}");

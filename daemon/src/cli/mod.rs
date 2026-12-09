@@ -1,29 +1,32 @@
-//! Owner: F. Plan: CLI reference, Contracts ("The CLI and the SDK are two clients of this one
-//! API").
+//! Owner: F (1.1.0: P11). Plan: CLI reference, Contracts ("The CLI and the SDK are two clients
+//! of this one API"); wire: `docs/api/v2.md` §17.
 //!
 //! One function per command (or per command group, taking its subcommand). `main.rs` parses
-//! [`args::Cli`] and calls these. Output: human tables by default, JSON with `--json`.
-//! Exit code 0 on success, 1 on any error, printed as `error: <code>: <message>`.
+//! [`args::Cli`] and calls these. Output: human tables by default; `--json` prints the API's
+//! response body unchanged (a list gathered over every page is one `{"items", "next_page_token":
+//! null}` body; a stream is printed line by line). Exit code 0 on success, 1 on any error,
+//! printed as `error: <code>: <message> (request <id>)`.
 //!
-//! Every command is a thin call to the admin API. Responses are handled as JSON values, so
-//! the CLI prints what the server sends; tables pick known fields and show `-` for the rest.
-//! Every write carries a fresh `Idempotency-Key`.
+//! Every command is a thin call to `/v2`. Responses are handled as JSON values, so the CLI
+//! prints what the server sends; tables pick known fields and show `-` for the rest. Every
+//! write carries a fresh `Idempotency-Key` (32 lowercase hex characters, v2.md §6.1); a write
+//! whose outcome is unknown is sent again with the same key, which the daemon deduplicates.
 //!
-//! Socket-only routes (served by the admin router on `/run/nca/nca.sock` only, not part of
-//! the plan's HTTP list, agreed in F2's report): `POST /v1/local/init`,
-//! `POST /v1/local/join`, and the daemon-scope webhooks under `/v1/local/webhooks`.
-//! `nca cluster backup` reads `GET /v1/backup` (octet stream).
+//! Target of admin commands: `--context NAME`, else the current context, else the local Unix
+//! socket (`/run/nca/nca.sock`, `Principal::Local` with scope `admin`, no key). Operator
+//! commands (`status`, `init`, `join`, `machine leave`, `webhook`, `events --daemon`, local
+//! `cluster backup`) always use the socket. `NCA_SOCKET` overrides the socket path (tests).
 
 pub mod args;
 
-use crate::api::client::{self, Client, Context, Contexts, encode, with_query};
-use crate::types::LogStream;
-use crate::{Error, Result};
+use crate::api::client::{self, ApiKey, Client, Context, Contexts, encode, with_query};
+use crate::{Error, ErrorCode, Result};
 use args::*;
 use futures_util::StreamExt;
-use serde_json::{Value, json};
+use serde_json::{Map, Value, json};
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
+use std::time::Duration;
 
 /// Global flags every command receives.
 #[derive(Clone, Debug)]
@@ -34,17 +37,30 @@ pub struct Global {
 
 /// Name of the reserved context that means the local Unix socket.
 pub const LOCAL_CONTEXT: &str = "local";
-/// Largest value accepted on stdin (tokens, secrets).
+/// Largest value accepted on stdin (tokens, secrets, keys).
 const MAX_STDIN: u64 = 1024 * 1024;
+/// Largest `-f` file (the admin API's body limit).
+const MAX_SPEC: u64 = 4 * 1024 * 1024;
+/// Attempts of one write whose outcome is unknown (same `Idempotency-Key` each time).
+const WRITE_ATTEMPTS: u32 = 4;
 
 // ───────────────────────────── clients ─────────────────────────────
 
-fn local_client() -> Client {
-    Client::local(PathBuf::from(client::LOCAL_SOCKET))
+/// The local daemon's socket: `NCA_SOCKET`, else `/run/nca/nca.sock`.
+fn local_socket() -> PathBuf {
+    std::env::var_os("NCA_SOCKET")
+        .filter(|v| !v.is_empty())
+        .map(PathBuf::from)
+        .unwrap_or_else(|| PathBuf::from(client::LOCAL_SOCKET))
 }
 
-/// `--context NAME`, else the current context, else the local socket.
-async fn admin_client(g: &Global) -> Result<Client> {
+fn local_client() -> Client {
+    Client::local(local_socket())
+}
+
+/// The context admin commands use: `--context NAME`, else the current one; `None` is the
+/// local socket.
+fn selected_context(g: &Global) -> Result<Option<(String, Context)>> {
     let wanted = match &g.context {
         Some(name) => Some(name.clone()),
         // No HOME (a bare service environment): no contexts, so the local socket. A
@@ -53,47 +69,38 @@ async fn admin_client(g: &Global) -> Result<Client> {
         None => Contexts::load()?.current,
     };
     match wanted {
-        None => Ok(local_client()),
-        Some(name) if name == LOCAL_CONTEXT => Ok(local_client()),
+        None => Ok(None),
+        Some(name) if name == LOCAL_CONTEXT => Ok(None),
         Some(name) => {
             let all = Contexts::load()?;
             let ctx = all
                 .contexts
                 .get(&name)
+                .cloned()
                 .ok_or_else(|| Error::not_found(format!("no context named {name:?}")))?;
-            Client::from_context(ctx).await
+            Ok(Some((name, ctx)))
         }
     }
 }
 
+async fn admin_client(g: &Global) -> Result<Client> {
+    match selected_context(g)? {
+        None => Ok(local_client()),
+        Some((name, ctx)) => Client::from_context(&name, &ctx).await,
+    }
+}
+
+/// 32 lowercase hex characters (v2.md §6.1).
 fn idem_key() -> String {
-    uuid::Uuid::new_v4().to_string()
+    uuid::Uuid::new_v4().simple().to_string()
 }
 
 async fn get(c: &Client, path: &str) -> Result<Value> {
     c.request("GET", path, None, &[]).await
 }
 
-/// After `nca init` / `nca join` the daemon restarts its node enrolled (same process):
-/// waits up to 60 s until the local socket answers as enrolled and, with `cluster`, until
-/// the cluster status is served, so the next command does not race the restart.
-async fn wait_enrolled(cluster: bool) {
-    let c = local_client();
-    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(60);
-    while std::time::Instant::now() < deadline {
-        let local_ok = matches!(
-            get(&c, "/v1/local/status").await,
-            Ok(v) if v.get("initialised").and_then(Value::as_bool) == Some(true)
-        );
-        if local_ok && (!cluster || get(&c, "/v1/status").await.is_ok()) {
-            return;
-        }
-        tokio::time::sleep(std::time::Duration::from_millis(250)).await;
-    }
-    eprintln!("warning: the daemon did not report itself enrolled within 60 s");
-}
-
-/// A write with a fresh `Idempotency-Key` plus `extra` headers.
+/// A write with a fresh `Idempotency-Key` plus `extra` headers. An `unknown_outcome` is sent
+/// again with the same key (the daemon answers a repeat with the original response).
 async fn write(
     c: &Client,
     method: &str,
@@ -101,61 +108,101 @@ async fn write(
     body: Option<&Value>,
     extra: &[(&str, &str)],
 ) -> Result<Value> {
-    let key = idem_key();
-    let mut headers: Vec<(&str, &str)> = vec![("Idempotency-Key", key.as_str())];
-    headers.extend_from_slice(extra);
-    c.request(method, path, body, &headers).await
+    write_with_key(c, method, path, body, extra, &idem_key(), false).await
 }
 
-/// Every item of a list. Accepts a `Page` (following `next_page_token`) or a bare array.
-async fn list(c: &Client, path: &str) -> Result<Vec<Value>> {
-    let mut out = Vec::new();
-    let mut token: Option<String> = None;
+async fn write_with_key(
+    c: &Client,
+    method: &str,
+    path: &str,
+    body: Option<&Value>,
+    extra: &[(&str, &str)],
+    key: &str,
+    retry_unavailable: bool,
+) -> Result<Value> {
+    let mut headers: Vec<(&str, &str)> = vec![("Idempotency-Key", key)];
+    headers.extend_from_slice(extra);
+    let mut delay = Duration::from_millis(500);
+    let mut attempt = 1;
     loop {
-        let q: Vec<String> = token
-            .iter()
-            .map(|t| format!("page_token={}", encode(t)))
-            .collect();
-        let v = get(c, &with_query(path, &q)).await?;
-        match v {
-            Value::Array(items) => {
-                out.extend(items);
-                return Ok(out);
+        match c.request(method, path, body, &headers).await {
+            Err(e)
+                if attempt < WRITE_ATTEMPTS
+                    && (e.code == ErrorCode::UnknownOutcome
+                        || (retry_unavailable && e.code == ErrorCode::Unavailable)) =>
+            {
+                tokio::time::sleep(delay).await;
+                delay *= 2;
+                attempt += 1;
             }
-            Value::Object(mut m) => {
-                if let Some(Value::Array(items)) = m.remove("items") {
-                    out.extend(items);
-                }
-                match m.remove("next_page_token") {
-                    Some(Value::String(next)) if !next.is_empty() => {
-                        if token.as_deref() == Some(next.as_str()) {
-                            return Err(Error::unavailable(format!(
-                                "GET {path}: the server repeated a page token"
-                            )));
-                        }
-                        token = Some(next);
-                    }
-                    _ => return Ok(out),
-                }
-            }
-            Value::Null => return Ok(out),
-            other => {
-                return Err(Error::unavailable(format!(
-                    "GET {path}: expected a list, got {}",
-                    short(&other, 80)
-                )));
-            }
+            r => return r,
         }
     }
 }
 
-/// Names of every app (for commands that span apps).
-async fn app_names(c: &Client) -> Result<Vec<String>> {
-    Ok(list(c, "/v1/apps")
-        .await?
-        .iter()
-        .filter_map(|a| a.get("name").and_then(Value::as_str).map(str::to_string))
-        .collect())
+/// `If-Match: <revision>` when `--expected-revision` is given.
+fn if_match(rev: &Option<String>) -> Vec<(&str, &str)> {
+    rev.as_deref()
+        .map(|r| vec![("If-Match", r)])
+        .unwrap_or_default()
+}
+
+/// Every item of a list, following `next_page_token`; with `limit`, at most that many (also
+/// sent as the page size, capped at 1000).
+async fn list(c: &Client, path: &str) -> Result<Vec<Value>> {
+    list_n(c, "GET", path, None, None).await
+}
+
+async fn list_n(
+    c: &Client,
+    method: &str,
+    path: &str,
+    body: Option<&Value>,
+    limit: Option<u32>,
+) -> Result<Vec<Value>> {
+    let mut out: Vec<Value> = Vec::new();
+    let mut token: Option<String> = None;
+    loop {
+        let mut q: Vec<String> = Vec::new();
+        if let Some(l) = limit {
+            let left = (l as usize).saturating_sub(out.len()).clamp(1, 1000);
+            q.push(format!("limit={left}"));
+        }
+        if let Some(t) = &token {
+            q.push(format!("page_token={}", encode(t)));
+        }
+        let v: Value = c.request(method, &with_query(path, &q), body, &[]).await?;
+        let mut m = match v {
+            Value::Object(m) => m,
+            Value::Null => return Ok(out),
+            other => {
+                return Err(Error::unavailable(format!(
+                    "{method} {path}: expected a list, got {}",
+                    short(&other, 80)
+                )));
+            }
+        };
+        if let Some(Value::Array(items)) = m.remove("items") {
+            out.extend(items);
+        }
+        if let Some(l) = limit {
+            if out.len() >= l as usize {
+                out.truncate(l as usize);
+                return Ok(out);
+            }
+        }
+        match m.remove("next_page_token") {
+            Some(Value::String(next)) if !next.is_empty() => {
+                if token.as_deref() == Some(next.as_str()) {
+                    return Err(Error::unavailable(format!(
+                        "{method} {path}: the server repeated a page token"
+                    )));
+                }
+                token = Some(next);
+            }
+            _ => return Ok(out),
+        }
+    }
 }
 
 // ───────────────────────────── output ─────────────────────────────
@@ -186,18 +233,32 @@ fn short(v: &Value, max: usize) -> String {
     }
 }
 
-/// Looks up the first pointer that exists (`/a/b`), for servers that name a field either way.
+/// Looks up the first pointer that exists (`/a/b|/c`).
 fn field<'a>(v: &'a Value, pointers: &str) -> Option<&'a Value> {
     pointers
         .split('|')
         .find_map(|p| v.pointer(p).filter(|x| !x.is_null()))
 }
 
+fn str_of<'a>(v: &'a Value, pointers: &str) -> Option<&'a str> {
+    field(v, pointers).and_then(Value::as_str)
+}
+
+/// Timestamps on the wire are integer Unix milliseconds (v2.md §1).
+fn is_time_key(key: &str) -> bool {
+    key.ends_with("_at")
+        || matches!(
+            key,
+            "timestamp" | "deadline" | "last_seen" | "last_attempt_at" | "ts"
+        )
+}
+
 fn col(v: &Value, pointers: &str) -> String {
     match field(v, pointers) {
         None => "-".into(),
         Some(x) => {
-            if pointers.contains("_at") || pointers.ends_with("/ts") {
+            let last = pointers.rsplit('/').next().unwrap_or("");
+            if is_time_key(last) {
                 if let Some(ms) = x.as_i64() {
                     return fmt_time(ms);
                 }
@@ -211,6 +272,40 @@ fn fmt_time(ms: i64) -> String {
     chrono::DateTime::from_timestamp_millis(ms)
         .map(|t| t.to_rfc3339_opts(chrono::SecondsFormat::Secs, true))
         .unwrap_or_else(|| ms.to_string())
+}
+
+/// Bytes as `512Mi`, `1.5Gi`; `-` when absent.
+fn fmt_bytes(v: Option<&Value>) -> String {
+    let Some(n) = v.and_then(Value::as_f64) else {
+        return "-".into();
+    };
+    let neg = n < 0.0;
+    let mut x = n.abs();
+    let mut unit = "";
+    for u in ["Ki", "Mi", "Gi", "Ti", "Pi"] {
+        if x < 1024.0 {
+            break;
+        }
+        x /= 1024.0;
+        unit = u;
+    }
+    let s = if unit.is_empty() || (x.fract() == 0.0) {
+        format!("{x:.0}{unit}")
+    } else {
+        format!("{:.1}{unit}", (x * 10.0).floor() / 10.0)
+    };
+    if neg { format!("-{s}") } else { s }
+}
+
+/// CPU cores, three decimals at most.
+fn fmt_cpu(v: Option<&Value>) -> String {
+    match v.and_then(Value::as_f64) {
+        Some(c) => {
+            let s = format!("{c:.3}");
+            s.trim_end_matches('0').trim_end_matches('.').to_string()
+        }
+        None => "-".into(),
+    }
 }
 
 /// A compact table: `cols` are `(HEADER, "/pointer|/alternative")`.
@@ -228,10 +323,8 @@ fn table(rows: &[Value], cols: &[(&str, &str)]) {
     let line = |vals: Vec<&str>| {
         let mut s = String::new();
         for (i, v) in vals.iter().enumerate() {
-            if i + 1 == vals.len() {
-                s.push_str(v);
-            } else {
-                s.push_str(v);
+            s.push_str(v);
+            if i + 1 < vals.len() {
                 let pad = widths[i] + 2 - v.chars().count();
                 s.push_str(&" ".repeat(pad));
             }
@@ -250,7 +343,7 @@ fn kv(v: &Value) {
         Value::Object(m) => {
             let w = m.keys().map(|k| k.len()).max().unwrap_or(0);
             for (k, x) in m {
-                let val = if k.ends_with("_at") || k == "ts" || k == "last_seen" {
+                let val = if is_time_key(k) {
                     x.as_i64().map(fmt_time).unwrap_or_else(|| short(x, 200))
                 } else {
                     short(x, 200)
@@ -271,16 +364,27 @@ fn show(g: &Global, v: &Value, human: impl FnOnce(&Value)) {
     }
 }
 
-fn show_list(g: &Global, rows: Vec<Value>, cols: &[(&str, &str)]) {
+/// A list: with `--json` the API's list shape with every page gathered; otherwise a table of
+/// `to_row(item)` (or of the items themselves when `to_row` is `None`).
+fn show_list(
+    g: &Global,
+    rows: Vec<Value>,
+    cols: &[(&str, &str)],
+    to_row: Option<fn(&Value) -> Value>,
+) {
     if g.json {
-        // The API's list shape, with every page gathered.
         print_json(&json!({ "items": rows, "next_page_token": null }));
     } else {
+        let rows: Vec<Value> = match to_row {
+            Some(f) => rows.iter().map(f).collect(),
+            None => rows,
+        };
         table(&rows, cols);
     }
 }
 
-/// A one-line result, or `{"ok": true, ...}` with `--json`.
+/// A one-line result, or the response body with `--json` (`{"ok": true, "message"}` when the
+/// command has no body).
 fn done(g: &Global, msg: String, v: &Value) {
     if g.json {
         let out = if v.is_null() {
@@ -294,8 +398,16 @@ fn done(g: &Global, msg: String, v: &Value) {
     }
 }
 
-fn revision_of(v: &Value) -> Option<u64> {
-    field(v, "/revision|/id|/response/revision").and_then(Value::as_u64)
+/// `k=v, k=v` of a string map.
+fn labels_text(v: Option<&Value>) -> String {
+    match v.and_then(Value::as_object) {
+        Some(m) if !m.is_empty() => m
+            .iter()
+            .map(|(k, v)| format!("{k}={}", v.as_str().unwrap_or("")))
+            .collect::<Vec<_>>()
+            .join(","),
+        _ => "-".into(),
+    }
 }
 
 // ───────────────────────────── input ─────────────────────────────
@@ -324,55 +436,162 @@ fn read_stdin(what: &str) -> Result<String> {
     Ok(s)
 }
 
-fn read_json_file(path: &Path) -> Result<Value> {
-    let bytes =
-        std::fs::read(path).map_err(|e| Error::invalid(format!("{}: {e}", path.display())))?;
-    let v: Value = serde_json::from_slice(&bytes)
-        .map_err(|e| Error::invalid(format!("{}: {e}", path.display())))?;
+/// A `-f` file (`-`: stdin): exactly the spec's `to_dict()` JSON object (v2.md §7).
+fn read_spec(path: &Path) -> Result<Value> {
+    let name = path.display().to_string();
+    let mut bytes = Vec::new();
+    let read = if name == "-" {
+        std::io::stdin().take(MAX_SPEC + 1).read_to_end(&mut bytes)
+    } else {
+        std::fs::File::open(path).and_then(|f| f.take(MAX_SPEC + 1).read_to_end(&mut bytes))
+    };
+    read.map_err(|e| Error::invalid(format!("{name}: {e}")))?;
+    if bytes.len() as u64 > MAX_SPEC {
+        return Err(Error::invalid(format!("{name}: larger than 4 MiB")));
+    }
+    let v: Value =
+        serde_json::from_slice(&bytes).map_err(|e| Error::invalid(format!("{name}: {e}")))?;
     if !v.is_object() {
-        return Err(Error::invalid(format!(
-            "{}: expected a JSON object",
-            path.display()
-        )));
+        return Err(Error::invalid(format!("{name}: expected a JSON object")));
     }
     Ok(v)
 }
 
 fn nonempty(s: &str, what: &str) -> Result<()> {
-    if s.is_empty() {
+    if s.trim().is_empty() {
         Err(Error::invalid(format!("empty {what}")))
     } else {
         Ok(())
     }
 }
 
-/// `APP/POD`.
-fn pod_ref(s: &str) -> Result<(String, String)> {
-    match s.split('/').collect::<Vec<_>>().as_slice() {
-        [app, pod] if !app.is_empty() && !pod.is_empty() => Ok((app.to_string(), pod.to_string())),
-        _ => Err(Error::invalid(format!("expected APP/POD, got {s:?}"))),
+/// `k=v` pairs to a label map.
+fn parse_labels(labels: &[String]) -> Result<Map<String, Value>> {
+    let mut m = Map::new();
+    for l in labels {
+        let (k, v) = l
+            .split_once('=')
+            .ok_or_else(|| Error::invalid(format!("expected k=v, got {l:?}")))?;
+        nonempty(k, "label key")?;
+        m.insert(k.into(), json!(v));
     }
+    Ok(m)
 }
 
-/// `APP/POD/N` (also `APP/POD-N` is not accepted: ordinals are explicit).
-fn instance_ref(s: &str) -> Result<(String, String, u32)> {
-    match s.split('/').collect::<Vec<_>>().as_slice() {
-        [app, pod, n] if !app.is_empty() && !pod.is_empty() => {
-            let n = n
-                .parse()
-                .map_err(|_| Error::invalid(format!("expected APP/POD/N, got {s:?}")))?;
-            Ok((app.to_string(), pod.to_string(), n))
+/// `<int><unit>` with units `ms s m h d` (a plain integer is seconds) to milliseconds.
+fn parse_duration_ms(s: &str) -> Result<u64> {
+    let t = s.trim();
+    let bad = || {
+        Error::invalid(format!(
+            "bad duration {s:?}: use e.g. 500ms, 30s, 15m, 2h, 1d"
+        ))
+    };
+    let split = t.find(|c: char| !c.is_ascii_digit()).unwrap_or(t.len());
+    let (num, unit) = t.split_at(split);
+    let n: u64 = num.parse().map_err(|_| bad())?;
+    let mult = match unit {
+        "ms" => 1,
+        "" | "s" => 1_000,
+        "m" => 60_000,
+        "h" => 3_600_000,
+        "d" => 86_400_000,
+        _ => return Err(bad()),
+    };
+    n.checked_mul(mult).filter(|ms| *ms > 0).ok_or_else(bad)
+}
+
+/// `<number><unit>` with `Ki Mi Gi Ti Pi` (binary) or `K M G T P`/`k` (decimal), or plain
+/// bytes, to a whole number of bytes (v2.md §1).
+fn parse_size(s: &str) -> Result<u64> {
+    let t = s.trim();
+    let bad = || {
+        Error::invalid(format!(
+            "bad size {s:?}: use e.g. 512Mi, 1.5Gi, 10G or bytes"
+        ))
+    };
+    let split = t
+        .find(|c: char| !(c.is_ascii_digit() || c == '.'))
+        .unwrap_or(t.len());
+    let (num, unit) = t.split_at(split);
+    let mult: u128 = match unit {
+        "" => 1,
+        "Ki" => 1 << 10,
+        "Mi" => 1 << 20,
+        "Gi" => 1 << 30,
+        "Ti" => 1 << 40,
+        "Pi" => 1 << 50,
+        "K" | "k" => 1_000,
+        "M" => 1_000_000,
+        "G" => 1_000_000_000,
+        "T" => 1_000_000_000_000,
+        "P" => 1_000_000_000_000_000,
+        _ => return Err(bad()),
+    };
+    let (int, frac) = num.split_once('.').unwrap_or((num, ""));
+    if int.is_empty() || frac.len() > 18 || frac.contains('.') {
+        return Err(bad());
+    }
+    let int: u128 = int.parse().map_err(|_| bad())?;
+    let scale = 10u128.pow(frac.len() as u32);
+    let frac_n: u128 = if frac.is_empty() {
+        0
+    } else {
+        frac.parse().map_err(|_| bad())?
+    };
+    let total = (int * scale + frac_n).checked_mul(mult).ok_or_else(bad)?;
+    if total % scale != 0 {
+        return Err(Error::invalid(format!(
+            "size {s:?} is not a whole number of bytes"
+        )));
+    }
+    u64::try_from(total / scale).map_err(|_| bad())
+}
+
+/// `{"cpu", "memory", "disk"}` from `--reserve-*`, `None` when no flag is given.
+fn reserve_json(r: &ReserveArgs) -> Result<Option<Value>> {
+    if r.reserve_cpu.is_none() && r.reserve_memory.is_none() && r.reserve_disk.is_none() {
+        return Ok(None);
+    }
+    if let Some(c) = r.reserve_cpu {
+        if !c.is_finite() || c < 0.0 {
+            return Err(Error::invalid(
+                "--reserve-cpu must be a number of cores >= 0",
+            ));
         }
-        _ => Err(Error::invalid(format!("expected APP/POD/N, got {s:?}"))),
     }
+    let memory = r.reserve_memory.as_deref().map(parse_size).transpose()?;
+    let disk = r.reserve_disk.as_deref().map(parse_size).transpose()?;
+    Ok(Some(
+        json!({ "cpu": r.reserve_cpu, "memory": memory, "disk": disk }),
+    ))
 }
 
-fn pod_path(app: &str, pod: &str) -> String {
-    format!("/v1/apps/{}/pods/{}", encode(app), encode(pod))
+fn admin_sans(sans: &[String]) -> Result<Vec<String>> {
+    sans.iter()
+        .map(|s| {
+            let s = s.trim().to_ascii_lowercase();
+            nonempty(&s, "--admin-san")?;
+            Ok(s)
+        })
+        .collect()
 }
 
-fn instance_path(app: &str, pod: &str, n: u32) -> String {
-    format!("{}/instances/{n}", pod_path(app, pod))
+fn sha256_hex(bytes: &[u8]) -> String {
+    hex::encode(ring::digest::digest(&ring::digest::SHA256, bytes).as_ref())
+}
+
+/// Writes `bytes` to a new file `path` with `mode` (never over an existing file).
+fn write_new_file(path: &Path, bytes: &[u8], mode: u32) -> Result<()> {
+    use std::os::unix::fs::OpenOptionsExt;
+    let mut f = std::fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .mode(mode)
+        .open(path)
+        .map_err(|e| Error::invalid(format!("{}: {e}", path.display())))?;
+    f.write_all(bytes)?;
+    f.sync_all()?;
+    Ok(())
 }
 
 // ───────────────────────────── daemon (local socket) ─────────────────────────────
@@ -380,8 +599,8 @@ fn instance_path(app: &str, pod: &str, n: u32) -> String {
 pub async fn install(g: &Global) -> Result<()> {
     crate::install::install_async().await?;
     // The unit is started; wait (bounded) for the daemon to open its socket.
-    let sock = PathBuf::from(client::LOCAL_SOCKET);
-    let deadline = tokio::time::Instant::now() + std::time::Duration::from_secs(20);
+    let sock = local_socket();
+    let deadline = tokio::time::Instant::now() + Duration::from_secs(20);
     loop {
         if tokio::net::UnixStream::connect(&sock).await.is_ok() {
             break;
@@ -393,7 +612,7 @@ pub async fn install(g: &Global) -> Result<()> {
                 crate::install::unit_state()
             )));
         }
-        tokio::time::sleep(std::time::Duration::from_millis(250)).await;
+        tokio::time::sleep(Duration::from_millis(250)).await;
     }
     let v = json!({ "unit": crate::install::UNIT_PATH, "state": crate::install::unit_state() });
     done(
@@ -406,18 +625,26 @@ pub async fn install(g: &Global) -> Result<()> {
 }
 
 pub async fn uninstall(g: &Global, purge: bool) -> Result<()> {
-    crate::install::uninstall(purge)?;
-    let msg = if purge {
-        "uninstalled: unit removed, /etc/nca and /var/lib/nca deleted (containers untouched)"
+    let removed = crate::install::uninstall_async(purge).await?;
+    if g.json {
+        print_json(&json!({ "purged": purge, "removed": removed }));
+        return Ok(());
+    }
+    for r in &removed {
+        println!("removed {r}");
+    }
+    if purge {
+        println!("uninstalled and purged: this machine can be installed and enrolled again");
     } else {
-        "uninstalled: unit removed; /etc/nca and /var/lib/nca kept (use --purge to delete)"
-    };
-    done(g, msg.into(), &json!({ "purged": purge }));
+        println!(
+            "uninstalled: unit removed; /etc/nca, /var/lib/nca and the containers kept (--purge removes them)"
+        );
+    }
     Ok(())
 }
 
 pub async fn status(g: &Global) -> Result<()> {
-    let sock = PathBuf::from(client::LOCAL_SOCKET);
+    let sock = local_socket();
     let unit = crate::install::unit_state();
     if tokio::net::UnixStream::connect(&sock).await.is_err() {
         return Err(Error::unavailable(format!(
@@ -425,61 +652,52 @@ pub async fn status(g: &Global) -> Result<()> {
         )));
     }
     let c = local_client();
-    // FT-036: the machine's own view (role, last known leader, cached view age) comes from
-    // the local daemon alone; the cluster status is bounded so `nca status` answers within
-    // 2 s while the quorum is lost.
-    let local = get(&c, "/v1/local/status").await.ok();
-    let cluster = match tokio::time::timeout(
-        std::time::Duration::from_millis(1500),
-        get(&c, "/v1/status"),
-    )
-    .await
-    {
-        Ok(result) => result,
-        Err(_) => Err(Error::unavailable(
-            "the cluster status did not answer within 1.5 s",
-        )),
-    };
-    if !g.json {
-        println!("daemon   running (unit: {unit})");
-        if let Some(l) = &local {
-            let field = |k: &str| l.get(k).filter(|v| !v.is_null()).map(|v| v.to_string());
-            println!(
-                "role     {}",
-                l.get("role").and_then(Value::as_str).unwrap_or("-")
-            );
-            println!(
-                "leader   {}",
-                field("leader")
-                    .or_else(|| field("leader_addr"))
-                    .unwrap_or_else(|| "-".into())
-            );
-            println!(
-                "view age {}",
-                field("view_age_ms").map_or_else(|| "-".into(), |ms| format!("{ms} ms"))
-            );
+    // FT-036: the machine's own view comes from the local daemon alone; the cluster status
+    // is bounded so `nca status` answers within 2 s while the quorum is lost.
+    let local = get(&c, "/v2/local/status").await?;
+    let initialised = local.get("initialised").and_then(Value::as_bool) == Some(true);
+    let cluster = if initialised {
+        match tokio::time::timeout(Duration::from_millis(1500), get(&c, "/v2/cluster/status")).await
+        {
+            Ok(result) => result,
+            Err(_) => Err(Error::unavailable(
+                "the cluster status did not answer within 1.5 s",
+            )),
         }
+    } else {
+        Err(Error::unavailable(
+            "this daemon is not initialised: run `nca init` or `nca join`",
+        ))
+    };
+    if g.json {
+        let (cluster, error) = match cluster {
+            Ok(v) => (v, Value::Null),
+            Err(e) => (Value::Null, json!({ "code": e.code, "message": e.message })),
+        };
+        print_json(&json!({
+            "daemon": "running", "unit": unit, "local": local, "cluster": cluster, "error": error,
+        }));
+        return Ok(());
+    }
+    println!("daemon      running (unit: {unit})");
+    println!("version     {}", col(&local, "/version"));
+    println!("api         v{}", col(&local, "/api_version"));
+    if initialised {
+        println!("machine     {}", col(&local, "/machine"));
+        println!("cluster id  {}", col(&local, "/cluster_id"));
+        println!("role        {}", col(&local, "/role"));
+        println!("leader      {}", col(&local, "/leader"));
+        println!(
+            "view age    {}",
+            field(&local, "/view_age_ms").map_or_else(|| "-".into(), |ms| format!("{ms} ms"))
+        );
     }
     match cluster {
         Ok(v) => {
-            if g.json {
-                print_json(
-                    &json!({ "daemon": "running", "unit": unit, "local": local, "cluster": v }),
-                );
-            } else {
-                kv(&v);
-            }
+            println!();
+            kv(&v);
         }
-        Err(e) => {
-            if g.json {
-                print_json(
-                    &json!({ "daemon": "running", "unit": unit, "local": local, "cluster": null,
-                    "error": { "code": e.code, "message": e.message } }),
-                );
-            } else {
-                println!("cluster  {e}");
-            }
-        }
+        Err(e) => println!("cluster     {e}"),
     }
     Ok(())
 }
@@ -536,8 +754,12 @@ pub async fn logs(g: &Global, follow: bool) -> Result<()> {
 pub async fn version(g: &Global) -> Result<()> {
     done(
         g,
-        format!("nca {}", crate::VERSION),
-        &json!({ "version": crate::VERSION }),
+        format!(
+            "nca {} (admin API v{})",
+            crate::VERSION,
+            crate::v2::API_VERSION
+        ),
+        &json!({ "version": crate::VERSION, "api_version": crate::v2::API_VERSION }),
     );
     Ok(())
 }
@@ -625,6 +847,27 @@ fn init_tracing() {
         .try_init();
 }
 
+/// After `nca init` / `nca join` the daemon restarts its node enrolled (same process): waits
+/// up to 60 s until the local socket answers as enrolled and, with `leader`, until it knows a
+/// leader, so the next command does not race the restart.
+async fn wait_enrolled(leader: bool) {
+    let c = local_client();
+    let deadline = std::time::Instant::now() + Duration::from_secs(60);
+    while std::time::Instant::now() < deadline {
+        if let Ok(v) = get(&c, "/v2/local/status").await {
+            let enrolled = v.get("initialised").and_then(Value::as_bool) == Some(true);
+            if enrolled && (!leader || field(&v, "/leader").is_some()) {
+                return;
+            }
+        }
+        tokio::time::sleep(Duration::from_millis(250)).await;
+    }
+    eprintln!("warning: the daemon did not report itself enrolled within 60 s");
+}
+
+/// `POST /v2/local/init`: body 1.0.0 `InitOptions` plus `admin_sans` and, when a
+/// `--reserve-*` flag is given, `reserve` (v2.md §11.13, DECISIONS 6). The `api_key` of the
+/// answer is printed once and saved as the current context.
 pub async fn init(g: &Global, a: InitArgs) -> Result<()> {
     nonempty(&a.name, "--name")?;
     let pod_cidr: crate::types::Ipv4Net = a
@@ -637,55 +880,89 @@ pub async fn init(g: &Global, a: InitArgs) -> Result<()> {
             pod_cidr.prefix_len()
         )));
     }
-    let restore = match a.restore {
+    let restore = match &a.restore {
         Some(p) => Some(
-            std::fs::canonicalize(&p)
+            std::fs::canonicalize(p)
                 .map_err(|e| Error::invalid(format!("{}: {e}", p.display())))?,
         ),
         None => None,
     };
-    let restore_authority = match (a.restore_authority, a.restore_authority_sha256) {
-        (Some(file), Some(sha256)) => Some(crate::cluster::RestoreAuthorityInput {
-            file: std::fs::canonicalize(&file)
+    let restore_authority = match (&a.restore_authority, &a.restore_authority_sha256) {
+        (Some(file), Some(sha256)) => json!({
+            "file": std::fs::canonicalize(file)
                 .map_err(|e| Error::invalid(format!("{}: {e}", file.display())))?,
-            sha256,
+            "sha256": sha256,
         }),
-        (None, None) if restore.is_none() => None,
+        (None, None) if restore.is_none() => Value::Null,
         _ => {
             return Err(Error::invalid(
                 "restore requires --restore-authority and --restore-authority-sha256",
             ));
         }
     };
-    let opts = crate::cluster::InitOptions {
-        name: a.name,
-        advertise: a.advertise,
-        pod_cidr,
-        machine_prefix: a.machine_prefix,
-        restore,
-        restore_authority,
-        admin_sans: Vec::new(),
-        reserve: Default::default(),
-    };
-    let body = serde_json::to_value(&opts)?;
-    let v = write(&local_client(), "POST", "/v1/local/init", Some(&body), &[]).await?;
-    wait_enrolled(true).await;
-    if g.json {
-        print_json(&v);
-        return Ok(());
+    let mut body = json!({
+        "name": a.name,
+        "advertise": a.advertise,
+        "pod_cidr": pod_cidr.to_string(),
+        "machine_prefix": a.machine_prefix,
+        "restore": restore,
+        "restore_authority": restore_authority,
+        "admin_sans": admin_sans(&a.admin_san)?,
+    });
+    if let Some(r) = reserve_json(&a.reserve)? {
+        body["reserve"] = r;
     }
-    println!("initialised cluster {}", col(&v, "/cluster_id"));
-    println!("machine         {}", col(&v, "/machine"));
-    println!("ca fingerprint  {}", col(&v, "/ca_fingerprint"));
-    if let Some(t) = field(&v, "/admin_token").and_then(Value::as_str) {
-        println!("admin token     {t}");
-        eprintln!(
-            "The admin token is shown once. Store it now (for example with `nca context add`)."
-        );
+    let v = write(&local_client(), "POST", "/v2/local/init", Some(&body), &[]).await?;
+    wait_enrolled(true).await;
+    let context_name = a.save_context.clone().unwrap_or_else(|| a.name.clone());
+    let key = str_of(&v, "/api_key").map(str::to_string);
+    let saved = match &key {
+        Some(k) => save_init_context(&context_name, &a.advertise.to_string(), k),
+        None => Err(Error::unavailable(
+            "the daemon returned no api_key; no context was saved",
+        )),
+    };
+    if g.json || key.is_none() {
+        // Without an `api_key` (a daemon that answers another shape) the whole answer is the
+        // only copy of the one-time credential, so it is printed rather than lost.
+        print_json(&v);
+    } else {
+        println!("initialised cluster {}", col(&v, "/cluster_id"));
+        println!("machine         {}", col(&v, "/machine"));
+        println!("ca fingerprint  {}", col(&v, "/ca_fingerprint"));
+        if let Some(k) = &key {
+            println!("api key         {k}");
+        }
+    }
+    match saved {
+        Ok(endpoint) => eprintln!(
+            "The API key is shown once. It is saved as context {context_name:?} ({endpoint}), now the current context; \
+             copy it to other machines with `nca context add {context_name} --endpoint {endpoint} --api-key-stdin`."
+        ),
+        Err(e) => eprintln!(
+            "warning: {}; store the API key now (`nca context add NAME --endpoint URL --api-key-stdin`)",
+            e.message
+        ),
     }
     Ok(())
 }
 
+/// Saves `key` for `advertise` as context `name` and makes it current; the endpoint saved.
+fn save_init_context(name: &str, advertise: &str, key: &str) -> Result<String> {
+    ApiKey::parse(key)?;
+    let endpoint = client::normalize_endpoint(advertise)?;
+    let mut all = Contexts::load()?;
+    all.contexts.insert(
+        name.to_string(),
+        Context::new(endpoint.clone(), key.to_string()),
+    );
+    all.current = Some(name.to_string());
+    all.save()?;
+    Ok(endpoint)
+}
+
+/// `POST /v2/local/join`: body 1.0.0 `JoinOptions` minus `cell`, plus `reserve` and
+/// `admin_sans` (v2.md §11.13).
 pub async fn join(g: &Global, a: JoinArgs) -> Result<()> {
     if !a.token_stdin {
         return Err(Error::invalid(
@@ -693,21 +970,21 @@ pub async fn join(g: &Global, a: JoinArgs) -> Result<()> {
         ));
     }
     let token = read_stdin("join token")?.trim().to_string();
-    let opts = crate::cluster::JoinOptions {
-        peer: a.peer,
-        token,
-        cell: a.cell,
-        ingress: a.ingress,
-        advertise: a.advertise,
-        admin_sans: Vec::new(),
-        reserve: Default::default(),
-    };
-    let body = serde_json::to_value(&opts)?;
-    let v = write(&local_client(), "POST", "/v1/local/join", Some(&body), &[]).await?;
+    let reserve = reserve_json(&a.reserve)?
+        .unwrap_or_else(|| json!({ "cpu": null, "memory": null, "disk": null }));
+    let body = json!({
+        "peer": a.peer,
+        "token": token,
+        "ingress": a.ingress,
+        "advertise": a.advertise,
+        "reserve": reserve,
+        "admin_sans": admin_sans(&a.admin_san)?,
+    });
+    let v = write(&local_client(), "POST", "/v2/local/join", Some(&body), &[]).await?;
     wait_enrolled(false).await;
     let id = match &v {
         Value::String(s) => s.clone(),
-        other => col(other, "/machine|/id"),
+        other => col(other, "/machine|/machine_id|/id"),
     };
     done(g, format!("joined as machine {id}"), &v);
     Ok(())
@@ -720,8 +997,7 @@ pub async fn context(g: &Global, c: ContextCmd) -> Result<()> {
         ContextCmd::Add {
             name,
             endpoint,
-            token_stdin,
-            ca,
+            api_key_stdin,
         } => {
             nonempty(&name, "context name")?;
             if name == LOCAL_CONTEXT {
@@ -729,29 +1005,19 @@ pub async fn context(g: &Global, c: ContextCmd) -> Result<()> {
                     "\"local\" is reserved for the local daemon socket",
                 ));
             }
-            client::split_endpoint(&endpoint)?;
-            let token = if token_stdin {
-                Some(read_stdin("token")?.trim().to_string())
-            } else {
-                None
-            };
-            let ca_pem = match ca {
-                Some(p) => {
-                    let pem = std::fs::read_to_string(&p)
-                        .map_err(|e| Error::invalid(format!("{}: {e}", p.display())))?;
-                    client::pinned_tls(pem.as_bytes())?;
-                    Some(pem)
-                }
-                None => None,
-            };
+            let endpoint = client::normalize_endpoint(&endpoint)?;
+            if !api_key_stdin {
+                return Err(Error::invalid(
+                    "pass --api-key-stdin and the nca_v1 API key on stdin (keys never go on the command line)",
+                ));
+            }
+            let raw = read_stdin("API key")?.trim().to_string();
+            let key = ApiKey::parse(&raw)?;
+            verify_endpoint(&endpoint, &key).await?;
             let mut all = Contexts::load()?;
             all.contexts.insert(
                 name.clone(),
-                Context {
-                    endpoint: endpoint.clone(),
-                    token,
-                    ca_pem,
-                },
+                Context::new(endpoint.clone(), key.raw.clone()),
             );
             if all.current.is_none() {
                 all.current = Some(name.clone());
@@ -759,8 +1025,11 @@ pub async fn context(g: &Global, c: ContextCmd) -> Result<()> {
             all.save()?;
             done(
                 g,
-                format!("context {name} added ({endpoint})"),
-                &json!({ "name": name, "endpoint": endpoint }),
+                format!(
+                    "context {name} added ({endpoint}, cluster {})",
+                    key.cluster_id
+                ),
+                &json!({ "name": name, "endpoint": endpoint, "cluster_id": key.cluster_id }),
             );
         }
         ContextCmd::Use { name } => {
@@ -784,14 +1053,18 @@ pub async fn context(g: &Global, c: ContextCmd) -> Result<()> {
             let all = Contexts::load()?;
             let current = all.current.clone().unwrap_or_else(|| LOCAL_CONTEXT.into());
             let mut rows = vec![json!({
-                "name": LOCAL_CONTEXT, "endpoint": client::LOCAL_SOCKET,
-                "current": current == LOCAL_CONTEXT, "token": false, "ca": false,
+                "name": LOCAL_CONTEXT, "endpoint": local_socket(),
+                "current": current == LOCAL_CONTEXT, "cluster_id": null, "token_id": null,
+                "legacy": false,
             })];
             for (n, c) in &all.contexts {
-                // Never the token itself.
+                // Never the key itself.
+                let key = c.api_key.as_deref().and_then(|k| ApiKey::parse(k).ok());
                 rows.push(json!({
                     "name": n, "endpoint": c.endpoint, "current": *n == current,
-                    "token": c.token.is_some(), "ca": c.ca_pem.is_some(),
+                    "cluster_id": key.as_ref().map(|k| k.cluster_id.clone()),
+                    "token_id": key.as_ref().map(|k| k.token_id.clone()),
+                    "legacy": c.is_legacy(),
                 }));
             }
             show_list(
@@ -801,86 +1074,168 @@ pub async fn context(g: &Global, c: ContextCmd) -> Result<()> {
                     ("CURRENT", "/current"),
                     ("NAME", "/name"),
                     ("ENDPOINT", "/endpoint"),
-                    ("TOKEN", "/token"),
-                    ("CA", "/ca"),
+                    ("CLUSTER", "/cluster_id"),
+                    ("KEY", "/token_id"),
+                    ("NOTE", "/note"),
                 ],
+                Some(|r| {
+                    let mut r = r.clone();
+                    r["current"] = json!(if r["current"] == json!(true) { "*" } else { "" });
+                    if r["legacy"] == json!(true) {
+                        r["note"] = json!("written by nca 1.0.0: add it again");
+                    }
+                    r
+                }),
             );
         }
     }
     Ok(())
 }
 
+/// The handshake of v2.md §2 against a new context: `GET /v2/info` must answer API version 2
+/// and the key's cluster ID. An endpoint that cannot answer now (unreachable, no quorum, a
+/// daemon still without the route) is accepted with a warning; a wrong cluster, a refused
+/// key or a daemon of another API version is an error and nothing is saved.
+async fn verify_endpoint(endpoint: &str, key: &ApiKey) -> Result<()> {
+    let probe = async {
+        let c = Client::with_key(endpoint, key).await?;
+        get(&c, "/v2/info").await
+    };
+    match tokio::time::timeout(Duration::from_secs(15), probe).await {
+        Ok(Ok(info)) => {
+            if info.get("api_version").and_then(Value::as_u64) != Some(2) {
+                return Err(Error::incompatible_api(format!(
+                    "{endpoint} serves admin API version {}, this nca speaks 2",
+                    col(&info, "/api_version")
+                )));
+            }
+            if str_of(&info, "/cluster_id") != Some(key.cluster_id.as_str()) {
+                return Err(Error::unauthenticated(format!(
+                    "{endpoint} belongs to cluster {}, the key to cluster {}",
+                    col(&info, "/cluster_id"),
+                    key.cluster_id
+                )));
+            }
+            Ok(())
+        }
+        Ok(Err(e)) if e.code == ErrorCode::NotFound => Err(Error::incompatible_api(format!(
+            "{endpoint}: the daemon does not serve admin API v2"
+        ))),
+        Ok(Err(e)) if e.code == ErrorCode::Unavailable => {
+            eprintln!("warning: could not verify {endpoint} now ({e}); saved anyway");
+            Ok(())
+        }
+        Ok(Err(e)) => Err(e),
+        Err(_) => {
+            eprintln!("warning: {endpoint} did not answer within 15 s; saved anyway");
+            Ok(())
+        }
+    }
+}
+
 // ───────────────────────────── cluster ─────────────────────────────
 
 pub async fn cluster(g: &Global, c: ClusterCmd) -> Result<()> {
-    let cl = admin_client(g).await?;
     match c {
         ClusterCmd::Status => {
-            let v = get(&cl, "/v1/status").await?;
+            let cl = admin_client(g).await?;
+            let v = get(&cl, "/v2/cluster/status").await?;
             show(g, &v, kv);
         }
         ClusterCmd::Resources => {
-            let v = get(&cl, "/v1/resources").await?;
+            let cl = admin_client(g).await?;
+            let v = get(&cl, "/v2/cluster/resources").await?;
             show(g, &v, |v| {
                 let rows: Vec<Value> = ["capacity", "allocatable", "allocated", "available"]
                     .iter()
-                    .map(|k| {
-                        let mut r = v.get(*k).cloned().unwrap_or(Value::Null);
-                        if let Some(m) = r.as_object_mut() {
-                            m.insert("_".into(), json!(k));
-                        }
-                        r
-                    })
+                    .map(|k| quantity_row(k, v.get(*k)))
                     .collect();
                 table(
                     &rows,
                     &[
                         ("", "/_"),
-                        ("CPU_MILLI", "/cpu_milli"),
-                        ("MEMORY_BYTES", "/memory_bytes"),
-                        ("DISK_BYTES", "/disk_bytes"),
-                        ("GPU", "/gpu"),
+                        ("CPU", "/cpu"),
+                        ("MEMORY", "/memory"),
+                        ("DISK", "/disk"),
                     ],
                 );
             });
         }
-        ClusterCmd::Backup { file } => {
-            let n = backup(&cl, &file).await?;
+        ClusterCmd::Backup { out } => {
+            let file = match out {
+                Some(f) => f,
+                None => PathBuf::from(format!(
+                    "nca-backup-{}.db",
+                    chrono::Utc::now().format("%Y%m%dT%H%M%SZ")
+                )),
+            };
+            let file = if file.is_absolute() {
+                file
+            } else {
+                std::env::current_dir()?.join(file)
+            };
+            if file.exists() {
+                return Err(Error::conflict(format!(
+                    "{} already exists",
+                    file.display()
+                )));
+            }
+            let n = match selected_context(g)? {
+                // On the machine: the daemon writes the file itself.
+                None => {
+                    write(
+                        &local_client(),
+                        "POST",
+                        "/v2/local/backup",
+                        Some(&json!({ "path": file })),
+                        &[],
+                    )
+                    .await?;
+                    std::fs::metadata(&file).map(|m| m.len()).unwrap_or(0)
+                }
+                Some((name, ctx)) => {
+                    let cl = Client::from_context(&name, &ctx).await?;
+                    backup_download(&cl, &file).await?
+                }
+            };
             done(
                 g,
                 format!("backup written to {} ({n} bytes)", file.display()),
                 &json!({ "file": file, "bytes": n }),
             );
         }
-        ClusterCmd::RestoreAuthority { file } => {
-            use std::os::unix::fs::OpenOptionsExt;
-            let authority = get(&cl, "/v1/restore-authority").await?;
+        ClusterCmd::RestoreAuthority { out } => {
+            let cl = admin_client(g).await?;
+            let authority = get(&cl, "/v2/restore-authority").await?;
             let body = serde_json::to_vec_pretty(&authority)?;
-            let mut output = std::fs::OpenOptions::new()
-                .write(true)
-                .create_new(true)
-                .mode(0o600)
-                .open(&file)?;
-            output.write_all(&body)?;
-            output.sync_all()?;
-            let sha256 = crate::auth::fingerprint_der(&body);
+            write_new_file(&out, &body, 0o600)?;
+            let sha256 = sha256_hex(&body);
             done(
                 g,
                 format!(
                     "restore authority written to {}\nSHA-256 {sha256}",
-                    file.display()
+                    out.display()
                 ),
-                &json!({"file": file, "sha256": sha256}),
+                &json!({ "file": out, "sha256": sha256 }),
             );
         }
     }
     Ok(())
 }
 
-/// Streams `GET /v1/backup` into `file` (`0600`, written beside it then renamed).
-async fn backup(cl: &Client, file: &Path) -> Result<u64> {
+fn quantity_row(name: &str, q: Option<&Value>) -> Value {
+    json!({
+        "_": name,
+        "cpu": fmt_cpu(q.and_then(|q| q.get("cpu"))),
+        "memory": fmt_bytes(q.and_then(|q| q.get("memory"))),
+        "disk": fmt_bytes(q.and_then(|q| q.get("disk"))),
+    })
+}
+
+/// Streams `GET /v2/backup` into `file` (`0600`, written beside it then renamed).
+async fn backup_download(cl: &Client, file: &Path) -> Result<u64> {
     use std::os::unix::fs::OpenOptionsExt;
-    let mut s = cl.stream("/v1/backup").await?;
+    let mut s = cl.stream("/v2/backup").await?;
     let name = file
         .file_name()
         .ok_or_else(|| Error::invalid(format!("{}: not a file name", file.display())))?;
@@ -912,41 +1267,307 @@ async fn backup(cl: &Client, file: &Path) -> Result<u64> {
     Ok(n)
 }
 
-// ───────────────────────────── machines ─────────────────────────────
+// ───────────────────────────── events ─────────────────────────────
 
-const MACHINE_COLS: &[(&str, &str)] = &[
-    ("ID", "/id"),
-    ("HOSTNAME", "/info/hostname|/hostname"),
-    ("STATUS", "/status"),
-    ("STATE", "/state"),
-    ("REACHABLE", "/reachable"),
-    ("JOINED", "/joined"),
-    ("BLOCK", "/block"),
-    ("ADVERTISE", "/info/advertise|/advertise"),
-    ("CELL", "/info/cell|/cell"),
+const EVENT_COLS: &[(&str, &str)] = &[
+    ("ID", "/id|/seq"),
+    ("TIME", "/timestamp"),
+    ("TYPE", "/type"),
+    ("APP", "/app_id"),
+    ("MACHINE", "/machine_id"),
+    ("DATA", "/data"),
 ];
 
-pub async fn machines(g: &Global, c: MachinesCmd) -> Result<()> {
-    let cl = admin_client(g).await?;
-    match c {
-        MachinesCmd::List => {
-            let rows = list(&cl, "/v1/machines").await?;
-            show_list(g, rows, MACHINE_COLS);
+/// `GET /v2/events` (v2.md §13.1): one page set, or `--follow` as an NDJSON stream.
+pub async fn events(g: &Global, a: EventsArgs) -> Result<()> {
+    let cl = if a.daemon {
+        local_client()
+    } else {
+        admin_client(g).await?
+    };
+    let mut q = Vec::new();
+    if a.daemon {
+        q.push("scope=daemon".to_string());
+    }
+    if !a.types.is_empty() {
+        let joined: Vec<String> = a.types.iter().map(|t| encode(t.trim())).collect();
+        q.push(format!("types={}", joined.join(",")));
+    }
+    if let Some(c) = a.cursor {
+        q.push(format!("cursor={c}"));
+    }
+    if !a.follow {
+        let rows = list_n(&cl, "GET", &with_query("/v2/events", &q), None, a.limit).await?;
+        show_list(
+            g,
+            rows,
+            EVENT_COLS,
+            Some(|r| {
+                let mut r = r.clone();
+                if let Some(ts) = r.get("ts").cloned() {
+                    r.as_object_mut()
+                        .map(|m| m.entry("timestamp").or_insert(ts));
+                }
+                r
+            }),
+        );
+        return Ok(());
+    }
+    q.push("follow=true".into());
+    let s = cl.stream(&with_query("/v2/events", &q)).await?;
+    let mut lines = Box::pin(client::ndjson(s));
+    let mut last: Option<Value> = None;
+    while let Some(ev) = lines.next().await {
+        let ev = match ev {
+            Ok(ev) => ev,
+            Err(e) => {
+                if let Some(l) = &last {
+                    eprintln!("the stream stopped after event {}", col(l, "/id|/seq"));
+                }
+                return Err(e);
+            }
+        };
+        stream_error(&ev)?;
+        let line = if g.json {
+            ev.to_string()
+        } else {
+            EVENT_COLS
+                .iter()
+                .map(|(_, p)| col(&ev, p))
+                .collect::<Vec<_>>()
+                .join("  ")
+        };
+        let mut out = std::io::stdout().lock();
+        if writeln!(out, "{line}").and_then(|_| out.flush()).is_err() {
+            return Ok(());
         }
-        MachinesCmd::Get { id } => {
-            nonempty(&id, "machine id")?;
-            let v = get(&cl, &format!("/v1/machines/{}", encode(&id))).await?;
-            show(g, &v, kv);
+        last = Some(ev);
+    }
+    if let Some(l) = &last {
+        eprintln!(
+            "the server closed the stream after event {}; resume with --cursor {}",
+            col(l, "/id|/seq"),
+            col(l, "/id|/seq")
+        );
+    }
+    Err(Error::unavailable("the event stream ended"))
+}
+
+/// A stream line `{"error": {...}}` ends the stream with that error (v2.md §13).
+fn stream_error(line: &Value) -> Result<()> {
+    let Some(err) = line.get("error") else {
+        return Ok(());
+    };
+    let code = err
+        .get("code")
+        .cloned()
+        .and_then(|c| serde_json::from_value(c).ok())
+        .unwrap_or(ErrorCode::Unavailable);
+    let mut msg = err
+        .get("message")
+        .and_then(Value::as_str)
+        .unwrap_or("the stream failed")
+        .to_string();
+    if let Some(id) = err.get("request_id").and_then(Value::as_str) {
+        msg = format!("{msg} (request {id})");
+    }
+    Err(Error::new(code, msg))
+}
+
+/// Log lines (v2.md §9 `Log`, NDJSON): `--json` prints each line unchanged; otherwise
+/// `TIME POD [stderr] MESSAGE`.
+async fn stream_logs(g: &Global, cl: &Client, path: &str) -> Result<()> {
+    let s = cl.stream(path).await?;
+    let mut lines = Box::pin(client::ndjson(s));
+    while let Some(line) = lines.next().await {
+        let line = line?;
+        stream_error(&line)?;
+        let text = if g.json {
+            line.to_string()
+        } else {
+            let stream = match str_of(&line, "/stream") {
+                Some("stderr") => " [stderr]",
+                _ => "",
+            };
+            format!(
+                "{} {}{stream} {}",
+                col(&line, "/timestamp"),
+                col(&line, "/pod_id"),
+                str_of(&line, "/message").unwrap_or("")
+            )
+        };
+        let mut out = std::io::stdout().lock();
+        if writeln!(out, "{text}").and_then(|_| out.flush()).is_err() {
+            // stdout closed (e.g. piped into `head`): stop quietly.
+            return Ok(());
         }
     }
     Ok(())
 }
 
-pub async fn machine(g: &Global, c: MachineCmd) -> Result<()> {
+// ───────────────────────────── daemon-local webhooks ─────────────────────────────
+
+const LOCAL_WEBHOOKS: &str = "/v2/local/webhooks";
+
+/// Daemon-local webhooks (v2.md §11.13): 1.0.0 shapes over the local socket.
+pub async fn webhook(g: &Global, c: WebhookCmd) -> Result<()> {
+    let cl = local_client();
+    match c {
+        WebhookCmd::Create { name, url, events } => {
+            nonempty(&name, "webhook name")?;
+            nonempty(&url, "--url")?;
+            let body = json!({ "name": name, "url": url, "events": events, "scope": "daemon" });
+            let v = write(&cl, "POST", LOCAL_WEBHOOKS, Some(&body), &[]).await?;
+            done(g, format!("webhook {name} created"), &v);
+        }
+        WebhookCmd::List => {
+            let rows = list(&cl, LOCAL_WEBHOOKS).await?;
+            show_list(
+                g,
+                rows,
+                &[("NAME", "/name"), ("URL", "/url"), ("EVENTS", "/events")],
+                None,
+            );
+        }
+        WebhookCmd::Update { name, url, events } => {
+            nonempty(&name, "webhook name")?;
+            let path = format!("{LOCAL_WEBHOOKS}/{}", encode(&name));
+            let mut current = get(&cl, &path).await?;
+            // `If-Match` carries the row's version (its ETag).
+            let version = field(&current, "/version")
+                .and_then(Value::as_u64)
+                .map(|n| n.to_string());
+            let target = match current.get_mut("spec").filter(|s| s.is_object()) {
+                Some(s) => s,
+                None => &mut current,
+            };
+            let obj = target
+                .as_object_mut()
+                .ok_or_else(|| Error::unavailable("webhook: unexpected response"))?;
+            if let Some(u) = url {
+                obj.insert("url".into(), json!(u));
+            }
+            if let Some(e) = events {
+                obj.insert("events".into(), json!(e));
+            }
+            let body = Value::Object(obj.clone());
+            let v = write(&cl, "PUT", &path, Some(&body), &if_match(&version)).await?;
+            done(g, format!("webhook {name} updated"), &v);
+        }
+        WebhookCmd::Delete { name } => {
+            nonempty(&name, "webhook name")?;
+            let path = format!("{LOCAL_WEBHOOKS}/{}", encode(&name));
+            let v = write(&cl, "DELETE", &path, None, &[]).await?;
+            done(g, format!("webhook {name} deleted"), &v);
+        }
+        WebhookCmd::Test { name } => {
+            nonempty(&name, "webhook name")?;
+            let path = format!("{LOCAL_WEBHOOKS}/{}:test", encode(&name));
+            let v = write(&cl, "POST", &path, None, &[]).await?;
+            let message = if let Some(status) = v["status"].as_u64() {
+                format!("webhook {name} received HTTP {status}")
+            } else if let Some(error) = v["error"].as_str() {
+                format!("webhook {name} test failed ({error})")
+            } else {
+                format!("webhook {name} test finished without a receiver status")
+            };
+            done(g, message, &v);
+        }
+        WebhookCmd::Deliveries { name } => {
+            nonempty(&name, "webhook name")?;
+            let path = format!("{LOCAL_WEBHOOKS}/{}/deliveries", encode(&name));
+            let rows = list(&cl, &path).await?;
+            show_list(
+                g,
+                rows,
+                &[
+                    ("EVENT", "/event|/event_id|/seq"),
+                    ("ATTEMPT", "/attempt|/attempts"),
+                    ("STATE", "/state|/status"),
+                    ("AT", "/at|/last_attempt_at|/delivered_at"),
+                    ("ERROR", "/error|/message"),
+                ],
+                None,
+            );
+        }
+    }
+    Ok(())
+}
+
+// ───────────────────────────── machines ─────────────────────────────
+
+const MACHINE_COLS: &[(&str, &str)] = &[
+    ("ID", "/id"),
+    ("ROLE", "/role"),
+    ("RAFT", "/raft_role"),
+    ("STATUS", "/status"),
+    ("ADDRESS", "/address"),
+    ("ZONE", "/zone"),
+    ("ARCH", "/architecture"),
+    ("VERSION", "/daemon_version"),
+    ("INGRESS", "/ingress"),
+    ("LAST_SEEN", "/last_seen"),
+];
+
+fn label_query(labels: &[String]) -> Result<Vec<String>> {
+    labels
+        .iter()
+        .map(|l| {
+            let (k, _) = l
+                .split_once('=')
+                .ok_or_else(|| Error::invalid(format!("expected --label k=v, got {l:?}")))?;
+            nonempty(k, "label key")?;
+            Ok(format!("label={}", encode(l)))
+        })
+        .collect()
+}
+
+pub async fn machines(g: &Global, a: MachinesArgs) -> Result<()> {
     let cl = admin_client(g).await?;
-    let (id, action, body) = match c {
+    let mut q = label_query(&a.labels.labels)?;
+    if let Some(s) = &a.status {
+        q.push(format!("status={}", encode(s)));
+    }
+    let rows = list(&cl, &with_query("/v2/machines", &q)).await?;
+    show_list(g, rows, MACHINE_COLS, None);
+    Ok(())
+}
+
+fn machine_path(id: &str) -> Result<String> {
+    nonempty(id, "machine id")?;
+    Ok(format!("/v2/machines/{}", encode(id)))
+}
+
+pub async fn machine(g: &Global, c: MachineCmd) -> Result<()> {
+    if let MachineCmd::Leave = c {
+        // This machine, over its own socket, whatever the context.
+        let v = write(
+            &local_client(),
+            "POST",
+            "/v2/local/leave",
+            Some(&json!({})),
+            &[],
+        )
+        .await?;
+        done(
+            g,
+            format!(
+                "machine {} is leaving the cluster; its pods move to other machines",
+                col(&v, "/machine_id")
+            ),
+            &v,
+        );
+        return Ok(());
+    }
+    let cl = admin_client(g).await?;
+    match c {
+        MachineCmd::Leave => unreachable!("handled above"),
+        MachineCmd::Get { id } => {
+            let v = get(&cl, &machine_path(&id)?).await?;
+            show(g, &v, kv);
+        }
         MachineCmd::Label { id, labels } => {
-            let mut m = serde_json::Map::new();
+            let mut m = Map::new();
             for l in &labels {
                 if let Some((k, v)) = l.split_once('=') {
                     nonempty(k, "label key")?;
@@ -960,35 +1581,306 @@ pub async fn machine(g: &Global, c: MachineCmd) -> Result<()> {
                     )));
                 }
             }
-            (id, "label", Some(json!({ "labels": m })))
+            let path = format!("{}:label", machine_path(&id)?);
+            let v = write(&cl, "POST", &path, Some(&json!({ "labels": m })), &[]).await?;
+            done(
+                g,
+                format!("machine {id} labels: {}", labels_text(v.get("labels"))),
+                &v,
+            );
         }
-        MachineCmd::Cordon { id } => (id, "cordon", None),
-        MachineCmd::Uncordon { id } => (id, "uncordon", None),
-        MachineCmd::Drain { id } => (id, "drain", None),
-        MachineCmd::Leave { id, force } => (id, "leave", Some(json!({ "force": force }))),
-    };
-    nonempty(&id, "machine id")?;
-    let path = format!("/v1/machines/{}:{action}", encode(&id));
-    let v = write(&cl, "POST", &path, body.as_ref(), &[]).await?;
-    done(g, format!("machine {id}: {action} accepted"), &v);
+        MachineCmd::Drain { id, timeout } => {
+            let timeout_ms = timeout.as_deref().map(parse_duration_ms).transpose()?;
+            let path = machine_path(&id)?;
+            let started = write(
+                &cl,
+                "POST",
+                &format!("{path}:drain"),
+                Some(&json!({ "timeout": timeout_ms })),
+                &[],
+            )
+            .await?;
+            if !g.json {
+                eprintln!("draining machine {id}...");
+            }
+            let mut state = started;
+            loop {
+                match str_of(&state, "/state") {
+                    Some("completed") => break,
+                    Some("failed") => {
+                        return Err(Error::conflict(format!(
+                            "drain of machine {id} failed: {}",
+                            col(&state, "/message")
+                        )));
+                    }
+                    Some("none") => {
+                        return Err(Error::conflict(format!(
+                            "machine {id} reports no drain in progress"
+                        )));
+                    }
+                    _ => {}
+                }
+                tokio::time::sleep(Duration::from_secs(2)).await;
+                state = get(&cl, &format!("{path}/drain")).await?;
+            }
+            done(
+                g,
+                format!("machine {id} drained (it stays draining until removed)"),
+                &state,
+            );
+        }
+        MachineCmd::Remove { id, force } => {
+            let mut path = machine_path(&id)?;
+            if force {
+                path.push_str("?force=true");
+            }
+            let v = write(&cl, "DELETE", &path, None, &[]).await?;
+            let msg = if v.get("removed") == Some(&json!(false)) {
+                format!("machine {id} was not a member")
+            } else {
+                format!("machine {id} removed")
+            };
+            done(g, msg, &v);
+        }
+        MachineCmd::Invite {
+            role,
+            labels,
+            expires_in,
+            max_uses,
+            bootstrap_out,
+        } => {
+            let role = match role {
+                MachineRole::Worker => "worker",
+                MachineRole::Controller => "controller",
+            };
+            if role == "controller" && !labels.is_empty() {
+                return Err(Error::invalid("--label is only for --role worker"));
+            }
+            if max_uses == 0 {
+                return Err(Error::invalid("--max-uses must be at least 1"));
+            }
+            let body = json!({
+                "role": role,
+                "labels": parse_labels(&labels)?,
+                "expires_in": parse_duration_ms(&expires_in)?,
+                "max_uses": max_uses,
+            });
+            let token = issue_token(&cl, "/v2/machines:invite", &body).await?;
+            print_token(g, &token, bootstrap_out.as_deref())?;
+        }
+    }
     Ok(())
 }
 
-// ───────────────────────────── apps and pods ─────────────────────────────
+/// The two-step issuance of v2.md §11.6: create (inactive), then `:confirm` right away
+/// (retried with the same key while the daemon cannot answer; an unconfirmed token is
+/// collected after 5 minutes and is never usable).
+async fn issue_token(cl: &Client, path: &str, body: &Value) -> Result<Value> {
+    let token = write(cl, "POST", path, Some(body), &[]).await?;
+    let id = str_of(&token, "/id")
+        .ok_or_else(|| Error::unavailable("the token answer has no id"))?
+        .to_string();
+    let confirm = format!("/v2/tokens/{}:confirm", encode(&id));
+    write_with_key(
+        cl,
+        "POST",
+        &confirm,
+        Some(&json!({})),
+        &[],
+        &idem_key(),
+        true,
+    )
+    .await
+    .map_err(|e| {
+        Error::new(
+            e.code,
+            format!(
+                "token {id} was issued but not confirmed, so it never becomes usable: {}",
+                e.message
+            ),
+        )
+    })?;
+    Ok(token)
+}
 
-pub async fn apps(g: &Global, c: ListCmd) -> Result<()> {
-    let ListCmd::List = c;
+/// The value alone on stdout (pipeable into `nca join --token-stdin` or `context add
+/// --api-key-stdin`), the rest on stderr; `--json`: the issuance body. The bootstrap script
+/// goes to `bootstrap_out` (0700) when asked.
+fn print_token(g: &Global, token: &Value, bootstrap_out: Option<&Path>) -> Result<()> {
+    if let Some(file) = bootstrap_out {
+        let script = str_of(token, "/bootstrap").ok_or_else(|| {
+            Error::unavailable("the daemon returned no bootstrap script for this token")
+        })?;
+        write_new_file(file, script.as_bytes(), 0o700)?;
+    }
+    if g.json {
+        print_json(token);
+    } else {
+        match str_of(token, "/value") {
+            Some(t) => println!("{t}"),
+            None => return Err(Error::unavailable("the daemon returned no token value")),
+        }
+    }
+    let mut note = format!(
+        "token {} ({}); expires {}; uses left {}; shown once, store it now",
+        col(token, "/id"),
+        col(token, "/scope"),
+        col(token, "/expires_at"),
+        col(token, "/uses_left")
+    );
+    if let Some(file) = bootstrap_out {
+        note.push_str(&format!(
+            "\nbootstrap script written to {} (run it with sh on the new machine)",
+            file.display()
+        ));
+    }
+    eprintln!("{note}");
+    Ok(())
+}
+
+// ───────────────────────────── apps ─────────────────────────────
+
+fn app_path(id: &str) -> Result<String> {
+    nonempty(id, "app id")?;
+    Ok(format!("/v2/apps/{}", encode(id)))
+}
+
+fn scale_text(v: Option<&Value>) -> String {
+    match v {
+        Some(Value::Number(n)) => n.to_string(),
+        Some(Value::Object(a)) => format!(
+            "{}-{} (auto)",
+            a.get("min").map_or("-".into(), |x| short(x, 10)),
+            a.get("max").map_or("-".into(), |x| short(x, 10))
+        ),
+        _ => "-".into(),
+    }
+}
+
+fn app_row(a: &Value) -> Value {
+    let count = |k: &str| match a.get(k) {
+        Some(Value::Array(v)) => v.len(),
+        Some(Value::Object(m)) => m.len(),
+        _ => 0,
+    };
+    json!({
+        "id": a.get("id"),
+        "image": field(a, "/pod_spec/image").cloned().unwrap_or_else(|| json!("(handlers only)")),
+        "scale": scale_text(a.get("scale")),
+        "routes": count("routes"),
+        "volumes": count("volumes"),
+        "handlers": count("handlers"),
+        "labels": labels_text(a.get("labels")),
+    })
+}
+
+/// A `Deployment` (v2.md §10.1): the action, revision and the changes.
+fn print_deployment(d: &Value) {
+    println!(
+        "{} {}: {} (revision {}, deployment {})",
+        col(d, "/kind"),
+        col(d, "/resource_id"),
+        col(d, "/action"),
+        col(d, "/revision"),
+        col(d, "/id")
+    );
+    let changes: Vec<Value> = d
+        .get("changes")
+        .and_then(Value::as_array)
+        .cloned()
+        .unwrap_or_default();
+    if !changes.is_empty() {
+        table(
+            &changes,
+            &[
+                ("CHANGE", "/action"),
+                ("KIND", "/kind"),
+                ("RESOURCE", "/resource_id"),
+                ("ROLLOUT", "/requires_rollout"),
+            ],
+        );
+    }
+}
+
+/// Polls `GET /v2/deployments/{id}` every second until `ready` (Ok), `failed`, `superseded`
+/// or `stopped` (errors), or `deadline_ms` passes (v2.md §10.2).
+async fn wait_deployment(cl: &Client, id: &str, deadline_ms: u64) -> Result<Value> {
+    let path = format!("/v2/deployments/{}", encode(id));
+    let deadline = tokio::time::Instant::now() + Duration::from_millis(deadline_ms);
+    loop {
+        let status = get(cl, &path).await?;
+        let msg = || col(&status, "/message");
+        match str_of(&status, "/state") {
+            Some("ready") => return Ok(status),
+            Some("failed") => {
+                return Err(Error::conflict(format!(
+                    "deployment {id} failed: {}",
+                    msg()
+                )));
+            }
+            Some("superseded") => {
+                return Err(Error::conflict(format!(
+                    "deployment {id} was superseded: {}",
+                    msg()
+                )));
+            }
+            Some("stopped") => {
+                return Err(Error::conflict(format!(
+                    "deployment {id} stopped: the app is stopped"
+                )));
+            }
+            _ => {}
+        }
+        if tokio::time::Instant::now() >= deadline {
+            return Err(Error::unavailable(format!(
+                "deployment {id} is still {} after the --wait deadline",
+                col(&status, "/state")
+            )));
+        }
+        tokio::time::sleep(Duration::from_secs(1)).await;
+    }
+}
+
+/// A deploy-like answer: the Deployment, or with `wait` also its final status (`--json`:
+/// `{"deployment", "status"}`).
+async fn finish_deployment(g: &Global, cl: &Client, d: Value, wait: Option<&str>) -> Result<()> {
+    let Some(wait) = wait else {
+        show(g, &d, print_deployment);
+        return Ok(());
+    };
+    let deadline = parse_duration_ms(wait)?;
+    if !g.json {
+        print_deployment(&d);
+    }
+    let id = str_of(&d, "/id")
+        .ok_or_else(|| Error::unavailable("the deployment answer has no id"))?
+        .to_string();
+    let status = wait_deployment(cl, &id, deadline).await?;
+    if g.json {
+        print_json(&json!({ "deployment": d, "status": status }));
+    } else {
+        println!("deployment {id}: ready");
+    }
+    Ok(())
+}
+
+pub async fn apps(g: &Global, a: LabelArgs) -> Result<()> {
     let cl = admin_client(g).await?;
-    let rows = list(&cl, "/v1/apps").await?;
+    let q = label_query(&a.labels)?;
+    let rows = list(&cl, &with_query("/v2/apps", &q)).await?;
     show_list(
         g,
         rows,
         &[
-            ("NAME", "/name"),
-            ("STATUS", "/status"),
-            ("STOPPED", "/stopped"),
-            ("GENERATION", "/generation"),
+            ("ID", "/id"),
+            ("IMAGE", "/image"),
+            ("SCALE", "/scale"),
+            ("ROUTES", "/routes"),
+            ("VOLUMES", "/volumes"),
+            ("HANDLERS", "/handlers"),
+            ("LABELS", "/labels"),
         ],
+        Some(app_row),
     );
     Ok(())
 }
@@ -996,1038 +1888,790 @@ pub async fn apps(g: &Global, c: ListCmd) -> Result<()> {
 pub async fn app(g: &Global, c: AppCmd) -> Result<()> {
     let cl = admin_client(g).await?;
     match c {
-        AppCmd::Get { app } => {
-            nonempty(&app, "app")?;
-            let v = get(&cl, &format!("/v1/apps/{}", encode(&app))).await?;
+        AppCmd::Get { id } => {
+            // The declaration is the format in both modes (the JSON `app deploy -f` reads).
+            print_json(&get(&cl, &app_path(&id)?).await?);
+        }
+        AppCmd::Status { id } => {
+            let v = get(&cl, &format!("{}/status", app_path(&id)?)).await?;
             show(g, &v, kv);
         }
-        AppCmd::Delete { app } => {
-            nonempty(&app, "app")?;
-            let v = write(
-                &cl,
-                "DELETE",
-                &format!("/v1/apps/{}", encode(&app)),
-                None,
-                &[],
-            )
-            .await?;
-            done(g, format!("app {app} deleted"), &v);
-        }
-        AppCmd::Start { app } => app_action(g, &cl, &app, "start").await?,
-        AppCmd::Stop { app } => app_action(g, &cl, &app, "stop").await?,
-        AppCmd::Restart { app } => app_action(g, &cl, &app, "restart").await?,
-    }
-    Ok(())
-}
-
-async fn app_action(g: &Global, cl: &Client, app: &str, action: &str) -> Result<()> {
-    nonempty(app, "app")?;
-    let v = write(
-        cl,
-        "POST",
-        &format!("/v1/apps/{}:{action}", encode(app)),
-        None,
-        &[],
-    )
-    .await?;
-    done(g, format!("app {app}: {action} accepted"), &v);
-    Ok(())
-}
-
-const POD_COLS: &[(&str, &str)] = &[
-    ("APP", "/app"),
-    ("NAME", "/name"),
-    ("IMAGE", "/image|/spec/image"),
-    ("REPLICAS", "/replicas|/spec/replicas"),
-    ("READY", "/ready"),
-    ("GENERATION", "/generation"),
-];
-
-pub async fn pods(g: &Global, c: ListCmd) -> Result<()> {
-    let ListCmd::List = c;
-    let cl = admin_client(g).await?;
-    let mut rows = Vec::new();
-    for app in app_names(&cl).await? {
-        for mut p in list(&cl, &format!("/v1/apps/{}/pods", encode(&app))).await? {
-            // READY: instances the server reports Ready (the pod row carries the spec only).
-            let name = p
-                .get("name")
-                .and_then(Value::as_str)
-                .unwrap_or_default()
-                .to_string();
-            let ready = match list(&cl, &format!("{}/instances", pod_path(&app, &name))).await {
-                Ok(items) => json!(
-                    items
-                        .iter()
-                        .filter(|i| i.get("status").and_then(Value::as_str) == Some("Ready"))
-                        .count()
-                ),
-                Err(_) => Value::Null,
-            };
-            if let Some(m) = p.as_object_mut() {
-                m.entry("app").or_insert_with(|| json!(app));
-                m.entry("ready").or_insert(ready);
-            }
-            rows.push(p);
-        }
-    }
-    show_list(g, rows, POD_COLS);
-    Ok(())
-}
-
-pub async fn pod(g: &Global, c: PodCmd) -> Result<()> {
-    let cl = admin_client(g).await?;
-    match c {
-        PodCmd::Get { pod } => {
-            let (app, pod) = pod_ref(&pod)?;
-            let base = pod_path(&app, &pod);
-            let spec = get(&cl, &base).await?;
-            let instances = list(&cl, &format!("{base}/instances")).await?;
-            if g.json {
-                print_json(&json!({ "pod": spec, "instances": instances }));
-            } else {
-                kv(&spec);
-                println!();
-                table(
-                    &instances,
-                    &[
-                        ("INSTANCE", "/name|/id"),
-                        ("MACHINE", "/machine_id|/machine"),
-                        ("IP", "/ip"),
-                        ("STATUS", "/status"),
-                        ("GENERATION", "/generation"),
-                        ("DIGEST", "/image_digest|/digest"),
-                    ],
-                );
-            }
-        }
-        PodCmd::Restart { pod } => {
-            let (app, p) = pod_ref(&pod)?;
-            let v = write(
-                &cl,
-                "POST",
-                &format!("{}:restart", pod_path(&app, &p)),
-                None,
-                &[],
-            )
-            .await?;
-            done(g, format!("pod {pod}: restart accepted"), &v);
-        }
-        PodCmd::Scale { pod, replicas } => {
-            let (app, p) = pod_ref(&pod)?;
-            let v = write(
-                &cl,
-                "POST",
-                &format!("{}:scale", pod_path(&app, &p)),
-                Some(&json!({ "replicas": replicas })),
-                &[],
-            )
-            .await?;
-            done(g, format!("pod {pod}: scaled to {replicas}"), &v);
-        }
-        PodCmd::Logs { instance, follow } => {
-            let (app, p, n) = instance_ref(&instance)?;
-            let mut path = format!("{}/logs", instance_path(&app, &p, n));
-            if follow {
-                path.push_str("?follow=1");
-            }
-            let mut s = cl.stream(&path).await?;
-            let mut out = std::io::stdout().lock();
-            if g.json {
-                return print_pod_log_json(s, follow, &mut out).await;
-            }
-            while let Some(chunk) = s.next().await {
-                let chunk = chunk?;
-                if out.write_all(&chunk).and_then(|_| out.flush()).is_err() {
-                    // stdout closed (e.g. piped into `head`): stop quietly.
-                    return Ok(());
-                }
-            }
-        }
-        PodCmd::Exec { instance, command } => {
-            let (app, p, n) = instance_ref(&instance)?;
-            if command.is_empty() {
-                return Err(Error::invalid("nothing to run: pass `-- CMD...`"));
-            }
-            let v = write(
-                &cl,
-                "POST",
-                &format!("{}/exec", instance_path(&app, &p, n)),
-                Some(&json!({ "command": command })),
-                &[],
-            )
-            .await?;
-            if g.json {
-                print_json(&v);
-            } else {
-                let _ = std::io::stdout().write_all(&bytes_of(v.get("stdout")));
-                let _ = std::io::stderr().write_all(&bytes_of(v.get("stderr")));
-            }
-            let _ = std::io::stdout().flush();
-            let code = v.get("exit_code").and_then(Value::as_i64).unwrap_or(0);
-            if code != 0 {
-                std::process::exit(i32::try_from(code).unwrap_or(1).clamp(1, 255));
-            }
-        }
-    }
-    Ok(())
-}
-
-async fn print_pod_log_json(
-    mut stream: LogStream,
-    follow: bool,
-    out: &mut impl Write,
-) -> Result<()> {
-    if !follow && out.write_all(b"{\"logs\":[").is_err() {
-        return Ok(());
-    }
-    let mut pending = Vec::new();
-    let mut first = true;
-    let mut write_line = |line: &[u8]| -> std::io::Result<()> {
-        if !follow && !first {
-            out.write_all(b",")?;
-        }
-        let record = match std::str::from_utf8(line) {
-            Ok(text) => json!({ "line": text }),
-            Err(_) => json!({ "line": line }),
-        };
-        serde_json::to_writer(&mut *out, &record)?;
-        if follow {
-            out.write_all(b"\n")?;
-            out.flush()?;
-        }
-        first = false;
-        Ok(())
-    };
-    while let Some(chunk) = stream.next().await {
-        for part in chunk?.split_inclusive(|byte| *byte == b'\n') {
-            if let Some(line) = part.strip_suffix(b"\n") {
-                pending.extend_from_slice(line);
-                if write_line(&pending).is_err() {
-                    return Ok(());
-                }
-                pending.clear();
-            } else {
-                pending.extend_from_slice(part);
-            }
-        }
-    }
-    if !pending.is_empty() && write_line(&pending).is_err() {
-        return Ok(());
-    }
-    if !follow {
-        let _ = out.write_all(b"]}\n");
-    }
-    Ok(())
-}
-
-/// Exec output as bytes: a JSON byte array or a string.
-fn bytes_of(v: Option<&Value>) -> Vec<u8> {
-    match v {
-        Some(Value::Array(a)) => a
-            .iter()
-            .filter_map(|b| b.as_u64().and_then(|b| u8::try_from(b).ok()))
-            .collect(),
-        Some(Value::String(s)) => s.as_bytes().to_vec(),
-        _ => Vec::new(),
-    }
-}
-
-// ───────────────────────────── blueprint ─────────────────────────────
-
-pub async fn blueprint(g: &Global, c: BlueprintCmd) -> Result<()> {
-    let cl = admin_client(g).await?;
-    match c {
-        BlueprintCmd::Get => {
-            // The blueprint JSON is the format in both modes.
-            let v = get(&cl, "/v1/blueprint").await?;
-            print_json(&v);
-        }
-        BlueprintCmd::Plan { file } => {
-            let bp = read_json_file(&file)?;
-            let v = cl
-                .request::<Value>("POST", "/v1/blueprint/plan", Some(&bp), &[])
-                .await?;
-            show(g, &v, |v| {
-                let changes = v
-                    .get("changes")
-                    .and_then(Value::as_array)
-                    .cloned()
-                    .unwrap_or_default();
-                if changes.is_empty() {
-                    println!("no changes");
-                } else {
-                    table(
-                        &changes,
-                        &[("ACTION", "/action"), ("KIND", "/kind"), ("NAME", "/name")],
-                    );
-                }
-            });
-        }
-        BlueprintCmd::Apply {
-            file,
-            expected_revision,
-            prune,
-        } => {
-            let bp = read_json_file(&file)?;
-            let path = if prune {
-                "/v1/blueprint?prune=1"
-            } else {
-                "/v1/blueprint"
-            };
-            let rev = expected_revision.map(|r| r.to_string());
-            let mut extra = Vec::new();
-            if let Some(r) = &rev {
-                extra.push(("If-Match", r.as_str()));
-            }
-            let v = write(&cl, "PUT", path, Some(&bp), &extra).await?;
-            let msg = match revision_of(&v) {
-                Some(r) => format!("applied: revision {r}"),
-                None => format!("applied: {}", short(&v, 200)),
-            };
-            done(g, msg, &v);
-        }
-        BlueprintCmd::History => {
-            let rows = list(&cl, "/v1/blueprint/history").await?;
+        AppCmd::Pods { id } => {
+            let rows = list(&cl, &format!("{}/pods", app_path(&id)?)).await?;
             show_list(
                 g,
                 rows,
-                &[("REVISION", "/revision|/id"), ("CREATED", "/created_at")],
+                &[
+                    ("ID", "/id"),
+                    ("KIND", "/kind"),
+                    ("MACHINE", "/machine_id"),
+                    ("STATUS", "/status"),
+                    ("READY", "/ready"),
+                    ("GEN", "/generation"),
+                    ("ADDRESSES", "/addresses"),
+                    ("CPU", "/cpu_usage"),
+                    ("MESSAGE", "/message"),
+                ],
+                None,
             );
         }
-        BlueprintCmd::Rollback {
+        AppCmd::Logs {
+            id,
+            follow,
+            pod,
+            tail,
+            stream,
+        } => {
+            let mut q = Vec::new();
+            if follow {
+                q.push("follow=true".to_string());
+            }
+            if let Some(p) = &pod {
+                q.push(format!("pod_id={}", encode(p)));
+            }
+            if let Some(n) = tail {
+                q.push(format!("tail={n}"));
+            }
+            if let Some(s) = stream {
+                let s = match s {
+                    LogStreamArg::Stdout => "stdout",
+                    LogStreamArg::Stderr => "stderr",
+                    LogStreamArg::All => "all",
+                };
+                q.push(format!("stream={s}"));
+            }
+            let path = with_query(&format!("{}/logs", app_path(&id)?), &q);
+            stream_logs(g, &cl, &path).await?;
+        }
+        AppCmd::Start { id } => {
+            let path = format!("{}:start", app_path(&id)?);
+            let v = write(&cl, "POST", &path, Some(&json!({})), &[]).await?;
+            done(g, format!("app {id} started"), &v);
+        }
+        AppCmd::Stop { id } => {
+            let path = format!("{}:stop", app_path(&id)?);
+            let v = write(&cl, "POST", &path, Some(&json!({})), &[]).await?;
+            done(
+                g,
+                format!("app {id} stopped (deploys keep it stopped until `nca app start`)"),
+                &v,
+            );
+        }
+        AppCmd::Restart { id } => {
+            let path = format!("{}:restart", app_path(&id)?);
+            let d = write(&cl, "POST", &path, Some(&json!({})), &[]).await?;
+            show(g, &d, print_deployment);
+        }
+        AppCmd::Remove {
+            id,
+            expected_revision,
+        } => {
+            let rev = expected_revision.map(|r| r.to_string());
+            let v = write(&cl, "DELETE", &app_path(&id)?, None, &if_match(&rev)).await?;
+            let msg = if v.get("removed") == Some(&json!(true)) {
+                format!("app {id} removed (revision {})", col(&v, "/revision"))
+            } else {
+                format!("app {id} did not exist")
+            };
+            done(g, msg, &v);
+        }
+        AppCmd::History { id } => {
+            let rows = list(&cl, &format!("{}/history", app_path(&id)?)).await?;
+            show_list(
+                g,
+                rows,
+                &[
+                    ("REVISION", "/id"),
+                    ("CREATED", "/created_at"),
+                    ("IMAGE", "/spec/pod_spec/image"),
+                    ("SCALE", "/scale"),
+                ],
+                Some(|r| {
+                    let mut r = r.clone();
+                    r["scale"] = json!(scale_text(r.pointer("/spec/scale")));
+                    r
+                }),
+            );
+        }
+        AppCmd::Rollback {
+            id,
             revision,
             expected_revision,
         } => {
             let rev = expected_revision.map(|r| r.to_string());
-            let mut extra = Vec::new();
-            if let Some(r) = &rev {
-                extra.push(("If-Match", r.as_str()));
-            }
-            let v = write(
+            let path = format!("{}:rollback", app_path(&id)?);
+            let d = write(
                 &cl,
                 "POST",
-                "/v1/blueprint/rollback",
+                &path,
                 Some(&json!({ "revision": revision })),
-                &extra,
+                &if_match(&rev),
             )
             .await?;
-            let msg = match revision_of(&v) {
-                Some(r) => {
-                    format!("rolled back to the content of revision {revision}: revision {r}")
-                }
-                None => format!("rolled back to revision {revision}"),
+            show(g, &d, print_deployment);
+        }
+        AppCmd::Deploy {
+            file,
+            refresh_images,
+            expected_revision,
+            wait,
+        } => {
+            if let Some(w) = &wait {
+                parse_duration_ms(w)?;
+            }
+            let spec = read_spec(&file)?;
+            let id = str_of(&spec, "/id")
+                .ok_or_else(|| Error::invalid(format!("{}: id: required", file.display())))?
+                .to_string();
+            let mut path = app_path(&id)?;
+            if refresh_images {
+                path.push_str("?refresh_images=true");
+            }
+            let rev = expected_revision.map(|r| r.to_string());
+            let d = write(&cl, "PUT", &path, Some(&spec), &if_match(&rev)).await?;
+            finish_deployment(g, &cl, d, wait.as_deref()).await?;
+        }
+    }
+    Ok(())
+}
+
+// ───────────────────────────── crons and runs ─────────────────────────────
+
+fn cron_path(id: &str) -> Result<String> {
+    nonempty(id, "cron id")?;
+    Ok(format!("/v2/crons/{}", encode(id)))
+}
+
+fn run_path(id: &str) -> Result<String> {
+    nonempty(id, "run id")?;
+    Ok(format!("/v2/runs/{}", encode(id)))
+}
+
+const RUN_COLS: &[(&str, &str)] = &[
+    ("ID", "/id"),
+    ("CRON", "/cron_id"),
+    ("STATE", "/state"),
+    ("ATTEMPT", "/attempt"),
+    ("CREATED", "/created_at"),
+    ("FINISHED", "/finished_at"),
+    ("EXIT", "/exit_code"),
+    ("MESSAGE", "/message"),
+];
+
+pub async fn crons(g: &Global) -> Result<()> {
+    let cl = admin_client(g).await?;
+    let rows = list(&cl, "/v2/crons").await?;
+    show_list(
+        g,
+        rows,
+        &[
+            ("ID", "/cron_id"),
+            ("SCHEDULE", "/schedule"),
+            ("TIMEZONE", "/timezone"),
+            ("APP", "/app_id"),
+            ("IMAGE", "/pod_spec/image"),
+            ("RETRIES", "/retries"),
+        ],
+        Some(|r| {
+            let mut r = r.clone();
+            if r.get("schedule").is_none_or(Value::is_null) {
+                r["schedule"] = json!("(manual)");
+            }
+            r
+        }),
+    );
+    Ok(())
+}
+
+pub async fn cron(g: &Global, c: CronCmd) -> Result<()> {
+    let cl = admin_client(g).await?;
+    match c {
+        CronCmd::Get { id } => {
+            print_json(&get(&cl, &cron_path(&id)?).await?);
+        }
+        CronCmd::Deploy {
+            file,
+            expected_revision,
+        } => {
+            let spec = read_spec(&file)?;
+            let id = str_of(&spec, "/cron_id")
+                .ok_or_else(|| Error::invalid(format!("{}: cron_id: required", file.display())))?
+                .to_string();
+            let rev = expected_revision.map(|r| r.to_string());
+            let d = write(&cl, "PUT", &cron_path(&id)?, Some(&spec), &if_match(&rev)).await?;
+            show(g, &d, print_deployment);
+        }
+        CronCmd::Remove {
+            id,
+            expected_revision,
+        } => {
+            let rev = expected_revision.map(|r| r.to_string());
+            let v = write(&cl, "DELETE", &cron_path(&id)?, None, &if_match(&rev)).await?;
+            let msg = if v.get("removed") == Some(&json!(true)) {
+                format!("cron {id} removed")
+            } else {
+                format!("cron {id} did not exist")
             };
             done(g, msg, &v);
         }
-    }
-    Ok(())
-}
-
-// ───────────────────────────── cells (should-ship) ─────────────────────────────
-
-pub async fn cells(g: &Global, c: ListCmd) -> Result<()> {
-    let ListCmd::List = c;
-    let cl = admin_client(g).await?;
-    let rows = list(&cl, "/v1/cells").await?;
-    show_list(g, rows, &[("NAME", "/name"), ("LABELS", "/labels")]);
-    Ok(())
-}
-
-fn parse_labels(labels: &[String]) -> Result<serde_json::Map<String, Value>> {
-    let mut m = serde_json::Map::new();
-    for l in labels {
-        let (k, v) = l
-            .split_once('=')
-            .ok_or_else(|| Error::invalid(format!("expected k=v, got {l:?}")))?;
-        nonempty(k, "label key")?;
-        m.insert(k.into(), json!(v));
-    }
-    Ok(m)
-}
-
-pub async fn cell(g: &Global, c: CellCmd) -> Result<()> {
-    let cl = admin_client(g).await?;
-    match c {
-        CellCmd::Create { name, label } => {
-            nonempty(&name, "cell")?;
-            let labels = parse_labels(&label)?;
-            let v = write(
-                &cl,
-                "POST",
-                "/v1/cells",
-                Some(&json!({ "name": name, "labels": labels })),
-                &[],
-            )
-            .await?;
-            done(g, format!("cell {name} created"), &v);
+        CronCmd::Pause { id } => {
+            let path = format!("{}:pause", cron_path(&id)?);
+            let v = write(&cl, "POST", &path, Some(&json!({})), &[]).await?;
+            done(g, format!("cron {id} paused"), &v);
         }
-        CellCmd::Status { name } => {
-            nonempty(&name, "cell")?;
-            let v = get(&cl, &format!("/v1/cells/{}/status", encode(&name))).await?;
+        CronCmd::Resume { id } => {
+            let path = format!("{}:resume", cron_path(&id)?);
+            let v = write(&cl, "POST", &path, Some(&json!({})), &[]).await?;
+            done(g, format!("cron {id} resumed at its next occurrence"), &v);
+        }
+        CronCmd::Trigger { id } => {
+            let path = format!("{}/runs", cron_path(&id)?);
+            let v = write(&cl, "POST", &path, Some(&json!({})), &[]).await?;
+            done(
+                g,
+                format!("run {} of cron {id}: {}", col(&v, "/id"), col(&v, "/state")),
+                &v,
+            );
+        }
+        CronCmd::Runs { id, state, limit } => {
+            let mut q = Vec::new();
+            if let Some(i) = &id {
+                nonempty(i, "cron id")?;
+                q.push(format!("cron_id={}", encode(i)));
+            }
+            if let Some(s) = &state {
+                q.push(format!("state={}", encode(s)));
+            }
+            let rows = list_n(&cl, "GET", &with_query("/v2/runs", &q), None, limit).await?;
+            show_list(g, rows, RUN_COLS, None);
+        }
+        CronCmd::Run(RunCmd::Get { run }) => {
+            let v = get(&cl, &run_path(&run)?).await?;
             show(g, &v, kv);
         }
-        CellCmd::Drain { name } => {
-            nonempty(&name, "cell")?;
-            let v = write(
-                &cl,
-                "POST",
-                &format!("/v1/cells/{}:drain", encode(&name)),
-                None,
-                &[],
-            )
-            .await?;
-            done(g, format!("cell {name}: drain accepted"), &v);
+        CronCmd::Run(RunCmd::Cancel { run }) => {
+            let path = format!("{}:cancel", run_path(&run)?);
+            let v = write(&cl, "POST", &path, Some(&json!({})), &[]).await?;
+            done(g, format!("run {run}: {}", col(&v, "/state")), &v);
         }
-        CellCmd::Delete { name } => {
-            nonempty(&name, "cell")?;
-            let v = write(
-                &cl,
-                "DELETE",
-                &format!("/v1/cells/{}", encode(&name)),
-                None,
-                &[],
-            )
-            .await?;
-            done(g, format!("cell {name} deleted"), &v);
+        CronCmd::Run(RunCmd::Logs { run, follow, tail }) => {
+            let mut q = Vec::new();
+            if follow {
+                q.push("follow=true".to_string());
+            }
+            if let Some(n) = tail {
+                q.push(format!("tail={n}"));
+            }
+            let path = with_query(&format!("{}/logs", run_path(&run)?), &q);
+            stream_logs(g, &cl, &path).await?;
         }
     }
     Ok(())
 }
 
-// ───────────────────────────── auth ─────────────────────────────
+// ───────────────────────────── tokens, secrets, registries ─────────────────────────────
 
 pub async fn token(g: &Global, c: TokenCmd) -> Result<()> {
     let cl = admin_client(g).await?;
     match c {
         TokenCmd::Create {
             scope,
-            ttl,
+            expires_in,
             max_uses,
+            labels,
+            bootstrap_out,
         } => {
-            if let Some(t) = &ttl {
-                crate::types::parse_duration(t)?;
+            let expires_in = expires_in.as_deref().map(parse_duration_ms).transpose()?;
+            if max_uses.is_some() && !scope.is_join() {
+                return Err(Error::invalid("--max-uses is only for join scopes"));
             }
             if max_uses == Some(0) {
                 return Err(Error::invalid("--max-uses must be at least 1"));
             }
-            let scope = match scope {
-                TokenScope::Admin => "admin",
-                TokenScope::Read => "read",
-                TokenScope::Join => "join",
-                TokenScope::JoinControlPlane => "join-control-plane",
+            if !labels.is_empty() && scope != TokenScope::JoinAsWorker {
+                return Err(Error::invalid("--label is only for --scope join-as-worker"));
+            }
+            if bootstrap_out.is_some() && !scope.is_join() {
+                return Err(Error::invalid("--bootstrap-out is only for join scopes"));
+            }
+            let labels = if labels.is_empty() {
+                Value::Null
+            } else {
+                Value::Object(parse_labels(&labels)?)
             };
-            let v = write(
-                &cl,
-                "POST",
-                "/v1/tokens",
-                Some(&json!({ "scope": scope, "expires_in": ttl, "max_uses": max_uses })),
-                &[],
-            )
-            .await?;
-            if g.json {
-                print_json(&v);
-                return Ok(());
-            }
-            // The token alone on stdout, so it can be piped into `nca join --token-stdin`.
-            match field(&v, "/token|/value|/bearer").and_then(Value::as_str) {
-                Some(t) => println!("{t}"),
-                None => println!("{}", short(&v, 10_000)),
-            }
-            eprintln!(
-                "token {} ({scope}); shown once, store it now",
-                col(&v, "/id")
-            );
+            let body = json!({
+                "scope": scope.as_str(),
+                "expires_in": expires_in,
+                "max_uses": max_uses,
+                "labels": labels,
+            });
+            let token = issue_token(&cl, "/v2/tokens", &body).await?;
+            print_token(g, &token, bootstrap_out.as_deref())?;
         }
         TokenCmd::List => {
-            let rows = list(&cl, "/v1/tokens").await?;
+            let rows = list(&cl, "/v2/tokens").await?;
             show_list(
                 g,
                 rows,
                 &[
                     ("ID", "/id"),
-                    ("ROLE", "/role|/scope"),
+                    ("SCOPE", "/scope"),
                     ("EXPIRES", "/expires_at"),
-                    ("USES_LEFT", "/uses_left|/max_uses"),
+                    ("USES_LEFT", "/uses_left"),
                 ],
+                None,
             );
         }
         TokenCmd::Revoke { id } => {
             nonempty(&id, "token id")?;
-            let v = write(
-                &cl,
-                "DELETE",
-                &format!("/v1/tokens/{}", encode(&id)),
-                None,
-                &[],
-            )
-            .await?;
-            done(g, format!("token {id} revoked"), &v);
-        }
-    }
-    Ok(())
-}
-
-pub async fn secret(g: &Global, c: SecretCmd) -> Result<()> {
-    let cl = admin_client(g).await?;
-    match c {
-        SecretCmd::Set { name } => {
-            nonempty(&name, "secret name")?;
-            // From stdin only: a value on the command line would land in shell history and ps.
-            let value = read_stdin("secret value")?;
-            let v = write(
-                &cl,
-                "PUT",
-                &format!("/v1/secrets/{}", encode(&name)),
-                Some(&json!({ "name": name, "value": value })),
-                &[],
-            )
-            .await?;
-            let msg = match field(&v, "/version").and_then(Value::as_u64) {
-                Some(n) => format!("secret {name} set (version {n})"),
-                None => format!("secret {name} set"),
+            let path = format!("/v2/tokens/{}", encode(&id));
+            let v = write(&cl, "DELETE", &path, None, &[]).await?;
+            let msg = if v.get("revoked") == Some(&json!(false)) {
+                format!("token {id} was not active")
+            } else {
+                format!("token {id} revoked")
             };
             done(g, msg, &v);
         }
-        SecretCmd::List => {
-            let rows = list(&cl, "/v1/secrets").await?;
-            show_list(g, rows, &[("NAME", "/name|/0"), ("VERSION", "/version|/1")]);
-        }
-        SecretCmd::Delete { name } => {
-            nonempty(&name, "secret name")?;
-            let v = write(
-                &cl,
-                "DELETE",
-                &format!("/v1/secrets/{}", encode(&name)),
-                None,
-                &[],
-            )
-            .await?;
-            done(g, format!("secret {name} deleted"), &v);
-        }
     }
     Ok(())
 }
 
-pub async fn role(g: &Global, c: RoleCmd) -> Result<()> {
-    let cl = admin_client(g).await?;
-    match c {
-        RoleCmd::Create { name, permissions } => {
-            nonempty(&name, "role")?;
-            let v = write(
-                &cl,
-                "POST",
-                "/v1/roles",
-                Some(&json!({ "name": name, "permissions": permissions })),
-                &[],
-            )
-            .await?;
-            done(g, format!("role {name} created"), &v);
-        }
-        RoleCmd::List => {
-            let rows = list(&cl, "/v1/roles").await?;
-            show_list(
-                g,
-                rows,
-                &[("NAME", "/name"), ("PERMISSIONS", "/permissions")],
-            );
-        }
-        RoleCmd::Update { name, permissions } => {
-            nonempty(&name, "role")?;
-            let v = write(
-                &cl,
-                "PUT",
-                &format!("/v1/roles/{}", encode(&name)),
-                Some(&json!({ "name": name, "permissions": permissions })),
-                &[],
-            )
-            .await?;
-            done(g, format!("role {name} updated"), &v);
-        }
-        RoleCmd::Delete { name } => {
-            nonempty(&name, "role")?;
-            let v = write(
-                &cl,
-                "DELETE",
-                &format!("/v1/roles/{}", encode(&name)),
-                None,
-                &[],
-            )
-            .await?;
-            done(g, format!("role {name} deleted"), &v);
-        }
-    }
-    Ok(())
+fn secret_path(name: &str) -> Result<String> {
+    nonempty(name, "secret name")?;
+    Ok(format!("/v2/secrets/{}", encode(name)))
 }
 
-// ───────────────────────────── events ─────────────────────────────
-
-fn events_path(cursor: Option<u64>, types: &[String], follow: bool) -> String {
-    let mut q = Vec::new();
-    if let Some(c) = cursor {
-        q.push(format!("cursor={c}"));
-    }
-    if !types.is_empty() {
-        let joined: Vec<String> = types.iter().map(|t| encode(t)).collect();
-        q.push(format!("types={}", joined.join(",")));
-    }
-    if follow {
-        q.push("follow=1".into());
-    }
-    with_query("/v1/events", &q)
-}
-
-const EVENT_COLS: &[(&str, &str)] = &[
-    ("SEQ", "/seq|/cursor|/id"),
-    ("TIME", "/ts|/timestamp"),
-    ("TYPE", "/type"),
-    ("DATA", "/data"),
+const SECRET_COLS: &[(&str, &str)] = &[
+    ("NAME", "/name"),
+    ("VERSION", "/version"),
+    ("UPDATED", "/updated_at"),
 ];
 
-pub async fn events(g: &Global, c: EventsCmd) -> Result<()> {
+pub async fn secret(g: &Global, c: SecretCmd) -> Result<()> {
     let cl = admin_client(g).await?;
-    match c {
-        EventsCmd::List { cursor, types } => {
-            let rows = list(&cl, &events_path(cursor, &types, false)).await?;
-            show_list(g, rows, EVENT_COLS);
+    let need_stdin = |flag: bool| {
+        if flag {
+            Ok(())
+        } else {
+            Err(Error::invalid(
+                "pass --value-stdin and the value on stdin (secret values never go on the command line)",
+            ))
         }
-        EventsCmd::Watch { cursor, types } => {
-            let s = cl.stream(&events_path(cursor, &types, true)).await?;
-            let mut lines = Box::pin(client::ndjson(s));
-            let mut last: Option<Value> = None;
-            while let Some(ev) = lines.next().await {
-                let ev = match ev {
-                    Ok(ev) => ev,
-                    Err(e) => {
-                        if let Some(l) = &last {
-                            eprintln!("watch stopped after event {}", col(l, "/seq|/cursor"));
-                        }
-                        return Err(e);
-                    }
-                };
-                // A server-side error line ends the watch (e.g. cursor older than the log).
-                if let Some(err) = ev.get("error") {
-                    let code = err
-                        .get("code")
-                        .cloned()
-                        .and_then(|c| serde_json::from_value(c).ok())
-                        .unwrap_or(crate::ErrorCode::Unavailable);
-                    let msg = err
-                        .get("message")
-                        .and_then(Value::as_str)
-                        .unwrap_or("watch failed");
-                    return Err(Error::new(code, msg));
-                }
-                let mut out = std::io::stdout().lock();
-                let line = if g.json {
-                    ev.to_string()
-                } else {
-                    EVENT_COLS
-                        .iter()
-                        .map(|(_, p)| col(&ev, p))
-                        .collect::<Vec<_>>()
-                        .join("  ")
-                };
-                if writeln!(out, "{line}").and_then(|_| out.flush()).is_err() {
-                    return Ok(());
-                }
-                last = Some(ev);
-            }
-            if let Some(l) = &last {
-                eprintln!(
-                    "the server closed the watch after event {}",
-                    col(l, "/seq|/cursor")
-                );
-            }
-            return Err(Error::unavailable("the event stream ended"));
+    };
+    match c {
+        SecretCmd::Set { name, value_stdin } => {
+            need_stdin(value_stdin)?;
+            let path = secret_path(&name)?;
+            let value = read_stdin("secret value")?;
+            let v = write(&cl, "PUT", &path, Some(&json!({ "value": value })), &[]).await?;
+            done(
+                g,
+                format!("secret {name}: version {}", col(&v, "/version")),
+                &v,
+            );
+        }
+        SecretCmd::Rotate { name, value_stdin } => {
+            need_stdin(value_stdin)?;
+            let path = format!("{}:rotate", secret_path(&name)?);
+            let value = read_stdin("secret value")?;
+            let v = write(&cl, "POST", &path, Some(&json!({ "value": value })), &[]).await?;
+            done(
+                g,
+                format!("secret {name} rotated: version {}", col(&v, "/version")),
+                &v,
+            );
+        }
+        SecretCmd::List => {
+            let rows = list(&cl, "/v2/secrets").await?;
+            show_list(g, rows, SECRET_COLS, None);
+        }
+        SecretCmd::Get { name } => {
+            let v = get(&cl, &secret_path(&name)?).await?;
+            show(g, &v, kv);
+        }
+        SecretCmd::Remove { name } => {
+            let v = write(&cl, "DELETE", &secret_path(&name)?, None, &[]).await?;
+            let msg = if v.get("removed") == Some(&json!(false)) {
+                format!("secret {name} did not exist")
+            } else {
+                format!("secret {name} removed")
+            };
+            done(g, msg, &v);
         }
     }
     Ok(())
 }
 
-// ───────────────────────────── webhooks (should-ship) ─────────────────────────────
+fn registry_path(host: &str) -> Result<String> {
+    nonempty(host, "registry host")?;
+    Ok(format!("/v2/registries/{}", encode(host.trim())))
+}
 
-/// Daemon scope goes to the local socket, cluster scope to the admin API.
-pub async fn webhook(g: &Global, c: WebhookCmd) -> Result<()> {
-    async fn target(g: &Global, scope: Option<WebhookScopeArg>) -> Result<(Client, &'static str)> {
-        match scope {
-            Some(WebhookScopeArg::Daemon) => Ok((local_client(), "/v1/local/webhooks")),
-            _ => Ok((admin_client(g).await?, "/v1/webhooks")),
-        }
-    }
+pub async fn registry(g: &Global, c: RegistryCmd) -> Result<()> {
+    let cl = admin_client(g).await?;
     match c {
-        WebhookCmd::Create {
-            scope,
-            name,
-            url,
-            events,
+        RegistryCmd::Set {
+            host,
+            username,
+            password_stdin,
         } => {
-            nonempty(&name, "webhook name")?;
-            nonempty(&url, "--url")?;
-            let scope_name = match scope {
-                WebhookScopeArg::Daemon => "daemon",
-                WebhookScopeArg::Cluster => "cluster",
-            };
-            let (cl, base) = target(g, Some(scope)).await?;
-            let body = json!({ "name": name, "url": url, "events": events, "scope": scope_name });
-            let v = write(&cl, "POST", base, Some(&body), &[]).await?;
-            done(g, format!("webhook {name} created ({scope_name})"), &v);
-        }
-        WebhookCmd::List { scope } => {
-            let cols: &[(&str, &str)] = &[
-                ("NAME", "/name"),
-                ("SCOPE", "/scope"),
-                ("URL", "/url"),
-                ("EVENTS", "/events"),
-            ];
-            let rows = match scope {
-                Some(s) => {
-                    let (cl, base) = target(g, Some(s)).await?;
-                    list(&cl, base).await?
-                }
-                None => {
-                    let (cl, base) = target(g, None).await?;
-                    let mut rows = list(&cl, base).await?;
-                    // Daemon webhooks too, when the local daemon is reachable.
-                    if let Ok(more) = list(&local_client(), "/v1/local/webhooks").await {
-                        rows.extend(more);
-                    }
-                    rows
-                }
-            };
-            show_list(g, rows, cols);
-        }
-        WebhookCmd::Update {
-            name,
-            scope,
-            url,
-            events,
-        } => {
-            nonempty(&name, "webhook name")?;
-            let (cl, base) = target(g, scope).await?;
-            let path = format!("{base}/{}", encode(&name));
-            let mut current = get(&cl, &path).await?;
-            // `If-Match` carries the row's version (its ETag), not the generation.
-            let generation = field(&current, "/version")
-                .and_then(Value::as_u64)
-                .map(|n| n.to_string());
-            let spec = current.get_mut("spec").filter(|s| s.is_object());
-            let target_obj = match spec {
-                Some(s) => s,
-                None => &mut current,
-            };
-            let obj = target_obj
-                .as_object_mut()
-                .ok_or_else(|| Error::unavailable("webhook: unexpected response"))?;
-            if let Some(u) = url {
-                obj.insert("url".into(), json!(u));
+            if !password_stdin {
+                return Err(Error::invalid(
+                    "pass --password-stdin and the password on stdin (passwords never go on the command line)",
+                ));
             }
-            if let Some(e) = events {
-                obj.insert("events".into(), json!(e));
-            }
-            let body = Value::Object(obj.clone());
-            let mut extra = Vec::new();
-            if let Some(gen_) = &generation {
-                extra.push(("If-Match", gen_.as_str()));
-            }
-            let v = write(&cl, "PUT", &path, Some(&body), &extra).await?;
-            done(g, format!("webhook {name} updated"), &v);
+            nonempty(&username, "--username")?;
+            let path = registry_path(&host)?;
+            let password = read_stdin("registry password")?;
+            let body = json!({ "username": username, "password": password });
+            let v = write(&cl, "PUT", &path, Some(&body), &[]).await?;
+            done(
+                g,
+                format!(
+                    "registry {} login set for {}",
+                    col(&v, "/host"),
+                    col(&v, "/username")
+                ),
+                &v,
+            );
         }
-        WebhookCmd::Delete { name, scope } => {
-            nonempty(&name, "webhook name")?;
-            let (cl, base) = target(g, scope).await?;
-            let v = write(
-                &cl,
-                "DELETE",
-                &format!("{base}/{}", encode(&name)),
-                None,
-                &[],
-            )
-            .await?;
-            done(g, format!("webhook {name} deleted"), &v);
-        }
-        WebhookCmd::Test { name, scope } => {
-            nonempty(&name, "webhook name")?;
-            let (cl, base) = target(g, scope).await?;
-            let v = write(
-                &cl,
-                "POST",
-                &format!("{base}/{}:test", encode(&name)),
-                None,
-                &[],
-            )
-            .await?;
-            let message = if let Some(status) = v["status"].as_u64() {
-                format!("webhook {name} received HTTP {status}")
-            } else if let Some(error) = v["error"].as_str() {
-                format!("webhook {name} test failed ({error})")
-            } else {
-                format!("webhook {name} test finished without a receiver status")
-            };
-            done(g, message, &v);
-        }
-        WebhookCmd::Deliveries { name, scope } => {
-            nonempty(&name, "webhook name")?;
-            let (cl, base) = target(g, scope).await?;
-            let rows = list(&cl, &format!("{base}/{}/deliveries", encode(&name))).await?;
+        RegistryCmd::List => {
+            let rows = list(&cl, "/v2/registries").await?;
             show_list(
                 g,
                 rows,
                 &[
-                    ("EVENT", "/event|/seq"),
-                    ("ATTEMPT", "/attempt|/attempts"),
-                    ("STATUS", "/status|/state"),
-                    ("AT", "/at|/delivered_at"),
-                    ("ERROR", "/error"),
+                    ("HOST", "/host"),
+                    ("USERNAME", "/username"),
+                    ("UPDATED", "/updated_at"),
                 ],
+                None,
             );
         }
-    }
-    Ok(())
-}
-
-// ───────────────────────────── generic resources ─────────────────────────────
-
-/// Kinds served by `nca <kind> list|get|create|delete`.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum ResourceKind {
-    Volumes,
-    Registries,
-    Connections,
-    Routes,
-    Jobs,
-    Crons,
-    Autoscaling,
-}
-
-impl ResourceKind {
-    /// The collection segment of the URL.
-    pub fn segment(self) -> &'static str {
-        match self {
-            ResourceKind::Volumes => "volumes",
-            ResourceKind::Registries => "registries",
-            ResourceKind::Connections => "connections",
-            ResourceKind::Routes => "routes",
-            ResourceKind::Jobs => "jobs",
-            ResourceKind::Crons => "crons",
-            ResourceKind::Autoscaling => "autoscaling",
-        }
-    }
-
-    /// Under `/v1/apps/{app}/...` (plan, Contracts).
-    pub fn app_scoped(self) -> bool {
-        matches!(
-            self,
-            ResourceKind::Volumes | ResourceKind::Routes | ResourceKind::Jobs | ResourceKind::Crons
-        )
-    }
-
-    fn singular(self) -> &'static str {
-        match self {
-            ResourceKind::Volumes => "volume",
-            ResourceKind::Registries => "registry",
-            ResourceKind::Connections => "connection",
-            ResourceKind::Routes => "route",
-            ResourceKind::Jobs => "job",
-            ResourceKind::Crons => "cron",
-            ResourceKind::Autoscaling => "autoscaling policy",
-        }
-    }
-
-    fn collection(self, app: Option<&str>) -> Result<String> {
-        if self.app_scoped() {
-            let app = app.ok_or_else(|| {
-                Error::invalid(format!("{} belong to an app: name it", self.segment()))
-            })?;
-            nonempty(app, "app")?;
-            Ok(format!("/v1/apps/{}/{}", encode(app), self.segment()))
-        } else {
-            Ok(format!("/v1/{}", self.segment()))
-        }
-    }
-
-    /// `NAME` (cluster kinds; may contain `/`, e.g. a connection id) or `APP/NAME`.
-    fn item(self, name: &str) -> Result<String> {
-        if self.app_scoped() {
-            let (app, n) = name.split_once('/').ok_or_else(|| {
-                Error::invalid(format!(
-                    "expected APP/NAME for {}, got {name:?}",
-                    self.segment()
-                ))
-            })?;
-            nonempty(n, "name")?;
-            Ok(format!("{}/{}", self.collection(Some(app))?, encode(n)))
-        } else {
-            nonempty(name, "name")?;
-            Ok(format!("{}/{}", self.collection(None)?, encode(name)))
-        }
-    }
-
-    fn columns(self) -> &'static [(&'static str, &'static str)] {
-        match self {
-            ResourceKind::Volumes => &[
-                ("APP", "/app"),
-                ("NAME", "/name"),
-                // A list answers resource rows; the volume's fields are under `spec`.
-                ("TYPE", "/spec/type|/type"),
-                ("SCOPE", "/spec/scope|/scope"),
-                ("SIZE", "/spec/size|/size"),
-                ("HOME", "/homes/0/machine"),
-            ],
-            ResourceKind::Registries => &[("NAME", "/name"), ("URL", "/url")],
-            ResourceKind::Connections => &[
-                ("NAME", "/name"),
-                ("SOURCE", "/source"),
-                ("TARGET", "/target"),
-                ("PORTS", "/ports"),
-                ("PROTOCOL", "/protocol"),
-            ],
-            ResourceKind::Routes => &[
-                ("APP", "/app"),
-                ("NAME", "/name"),
-                ("DOMAIN", "/domain"),
-                ("PATH", "/path"),
-                ("TARGET", "/target"),
-                ("HTTPS", "/https"),
-            ],
-            ResourceKind::Jobs => &[
-                ("APP", "/app"),
-                ("NAME", "/name|/id"),
-                ("IMAGE", "/image"),
-                ("STATE", "/state|/status"),
-            ],
-            ResourceKind::Crons => &[
-                ("APP", "/app"),
-                ("NAME", "/name"),
-                ("SCHEDULE", "/schedule"),
-                ("JOB", "/job"),
-                ("CONCURRENCY", "/concurrency"),
-            ],
-            ResourceKind::Autoscaling => &[
-                ("NAME", "/name"),
-                ("CELL", "/cell"),
-                ("MIN", "/min_machines"),
-                ("MAX", "/max_machines"),
-                ("PAUSED", "/paused"),
-            ],
-        }
-    }
-}
-
-pub async fn cron(g: &Global, command: CronCmd) -> Result<()> {
-    if let CronCmd::Resource(command) = command {
-        return resource(g, ResourceKind::Crons, command).await;
-    }
-    let cl = admin_client(g).await?;
-    let result = match command {
-        CronCmd::Resource(_) => unreachable!(),
-        CronCmd::Recovery {
-            name,
-            version,
-            cutoff,
-        } => {
-            let path = format!("{}/recovery", ResourceKind::Crons.item(&name)?);
-            let path = match (version, cutoff) {
-                (Some(version), Some(cutoff)) => {
-                    format!("{path}?version={version}&cutoff={cutoff}")
-                }
-                _ => path,
-            };
-            get(&cl, &path).await?
-        }
-        CronCmd::Recover {
-            name,
-            cutoff,
-            version,
-            resume_cursor,
-            floor,
-        } => {
-            let path = format!("{}:recover", ResourceKind::Crons.item(&name)?);
-            let body = json!({ "cutoff": cutoff, "fence": { "version": version, "resume_cursor": resume_cursor, "floor": floor } });
-            write(&cl, "POST", &path, Some(&body), &[]).await?
-        }
-        CronCmd::ReplayStatus => get(&cl, "/v1/cluster/cron-replay").await?,
-        CronCmd::ActivateReplay { membership_idx } => {
-            let body = json!({ "membership_idx": membership_idx });
-            write(
-                &cl,
-                "POST",
-                "/v1/cluster/cron-replay:activate",
-                Some(&body),
-                &[],
-            )
-            .await?
-        }
-    };
-    show(g, &result, kv);
-    Ok(())
-}
-
-pub async fn resource(g: &Global, kind: ResourceKind, c: ResourceCmd) -> Result<()> {
-    let cl = admin_client(g).await?;
-    match c {
-        ResourceCmd::List { app } => {
-            let mut rows = Vec::new();
-            // Every volume, also the retained volumes of deleted apps; a daemon without
-            // `/v1/volumes` is listed app by app.
-            let every_volume = if kind == ResourceKind::Volumes && app.is_none() {
-                match list(&cl, "/v1/volumes").await {
-                    Ok(all) => Some(all),
-                    Err(e) if e.code == crate::ErrorCode::NotFound => None,
-                    Err(e) => return Err(e),
-                }
-            } else {
-                None
-            };
-            if let Some(all) = every_volume {
-                rows = all;
-            } else if kind.app_scoped() {
-                let apps = match app {
-                    Some(a) => vec![a],
-                    None => app_names(&cl).await?,
-                };
-                for a in apps {
-                    for mut r in list(&cl, &kind.collection(Some(&a))?).await? {
-                        if let Some(m) = r.as_object_mut() {
-                            m.entry("app").or_insert_with(|| json!(a));
-                        }
-                        rows.push(r);
-                    }
-                }
-            } else {
-                rows = list(&cl, &kind.collection(None)?).await?;
-            }
-            show_list(g, rows, kind.columns());
-        }
-        ResourceCmd::Get { name } => {
-            let v = get(&cl, &kind.item(&name)?).await?;
+        RegistryCmd::Get { host } => {
+            let v = get(&cl, &registry_path(&host)?).await?;
             show(g, &v, kv);
         }
-        ResourceCmd::Create { file, app } => {
-            let body = read_json_file(&file)?;
-            let app = app.or_else(|| body.get("app").and_then(Value::as_str).map(str::to_string));
-            let path = kind.collection(app.as_deref())?;
-            let v = write(&cl, "POST", &path, Some(&body), &[]).await?;
-            if kind == ResourceKind::Jobs {
-                // Creating a job runs it: the answer is the run `{id, job, state}`.
-                let msg = format!(
-                    "job run {} started for {} ({})",
-                    col(&v, "/id"),
-                    col(&v, "/job|/name"),
-                    col(&v, "/state")
-                );
-                done(g, msg, &v);
-                return Ok(());
-            }
-            let name = field(&body, "/name")
-                .or_else(|| field(&v, "/name|/id"))
-                .map(|n| short(n, 100))
-                .unwrap_or_default();
-            done(g, format!("{} {name} created", kind.singular()), &v);
+        RegistryCmd::Remove { host } => {
+            let v = write(&cl, "DELETE", &registry_path(&host)?, None, &[]).await?;
+            let msg = if v.get("removed") == Some(&json!(false)) {
+                format!("registry {host} had no login")
+            } else {
+                format!("registry {host} login removed")
+            };
+            done(g, msg, &v);
         }
-        ResourceCmd::Delete { name } => {
-            let v = write(&cl, "DELETE", &kind.item(&name)?, None, &[]).await?;
-            done(g, format!("{} {name} deleted", kind.singular()), &v);
+        RegistryCmd::Test { host } => {
+            let path = format!("{}:test", registry_path(&host)?);
+            let v = write(&cl, "POST", &path, Some(&json!({})), &[]).await?;
+            let ok = v.get("ok") == Some(&json!(true));
+            let msg = if ok {
+                format!("registry {host}: login ok")
+            } else {
+                format!("registry {host}: login failed: {}", col(&v, "/message"))
+            };
+            done(g, msg, &v);
+            if !ok {
+                std::process::exit(1);
+            }
+        }
+    }
+    Ok(())
+}
+
+// ───────────────────────────── connections ─────────────────────────────
+
+/// `name`, else `"<source>-><target>/<protocol>"` (v2.md §7.2).
+fn connection_id(c: &Value) -> Option<String> {
+    if let Some(n) = str_of(c, "/name") {
+        return Some(n.to_string());
+    }
+    Some(format!(
+        "{}->{}/{}",
+        str_of(c, "/source")?,
+        str_of(c, "/target")?,
+        str_of(c, "/protocol").unwrap_or("tcp")
+    ))
+}
+
+fn connection_path(id: &str) -> Result<String> {
+    nonempty(id, "connection id")?;
+    Ok(format!("/v2/connections/{}", encode(id)))
+}
+
+pub async fn connection(g: &Global, c: ConnectionCmd) -> Result<()> {
+    let cl = admin_client(g).await?;
+    match c {
+        ConnectionCmd::List { app } => {
+            let mut q = Vec::new();
+            if let Some(a) = &app {
+                q.push(format!("app_id={}", encode(a)));
+            }
+            let rows = list(&cl, &with_query("/v2/connections", &q)).await?;
+            show_list(
+                g,
+                rows,
+                &[
+                    ("ID", "/id"),
+                    ("SOURCE", "/source"),
+                    ("TARGET", "/target"),
+                    ("PROTOCOL", "/protocol"),
+                    ("BIDIRECTIONAL", "/bidirectional"),
+                ],
+                Some(|r| {
+                    let mut r = r.clone();
+                    r["id"] = json!(connection_id(&r));
+                    r
+                }),
+            );
+        }
+        ConnectionCmd::Get { id } => {
+            print_json(&get(&cl, &connection_path(&id)?).await?);
+        }
+        ConnectionCmd::Deploy {
+            file,
+            source,
+            target,
+            protocol,
+            bidirectional,
+            name,
+            expected_revision,
+        } => {
+            let spec = match file {
+                Some(f) => read_spec(&f)?,
+                None => {
+                    let protocol = match protocol {
+                        Some(ProtocolArg::Udp) => "udp",
+                        _ => "tcp",
+                    };
+                    json!({
+                        "source": source, "target": target, "protocol": protocol,
+                        "bidirectional": bidirectional, "name": name,
+                    })
+                }
+            };
+            let id = connection_id(&spec)
+                .ok_or_else(|| Error::invalid("a connection needs source and target"))?;
+            let rev = expected_revision.map(|r| r.to_string());
+            let d = write(
+                &cl,
+                "PUT",
+                &connection_path(&id)?,
+                Some(&spec),
+                &if_match(&rev),
+            )
+            .await?;
+            show(g, &d, print_deployment);
+        }
+        ConnectionCmd::Remove {
+            id,
+            expected_revision,
+        } => {
+            let rev = expected_revision.map(|r| r.to_string());
+            let v = write(&cl, "DELETE", &connection_path(&id)?, None, &if_match(&rev)).await?;
+            let msg = if v.get("removed") == Some(&json!(true)) {
+                format!("connection {id} removed")
+            } else {
+                format!("connection {id} did not exist")
+            };
+            done(g, msg, &v);
+        }
+    }
+    Ok(())
+}
+
+// ───────────────────────────── volumes ─────────────────────────────
+
+pub async fn volumes(g: &Global, a: VolumesArgs) -> Result<()> {
+    let cl = admin_client(g).await?;
+    let mut q = Vec::new();
+    if let Some(app) = &a.app {
+        q.push(format!("app_id={}", encode(app)));
+    }
+    let rows = list(&cl, &with_query("/v2/volumes", &q)).await?;
+    show_list(
+        g,
+        rows,
+        &[
+            ("APP", "/app_id"),
+            ("NAME", "/name"),
+            ("PATH", "/path"),
+            ("TYPE", "/type"),
+            ("SIZE", "/size"),
+            ("RETAIN", "/retain"),
+        ],
+        Some(|r| {
+            json!({
+                "app_id": r.get("app_id"),
+                "path": r.get("path"),
+                "name": r.pointer("/volume/name"),
+                "type": r.pointer("/volume/type"),
+                "size": fmt_bytes(r.pointer("/volume/size")),
+                "retain": r.pointer("/volume/retain"),
+            })
+        }),
+    );
+    Ok(())
+}
+
+pub async fn volume(g: &Global, c: VolumeCmd) -> Result<()> {
+    let cl = admin_client(g).await?;
+    let VolumeCmd::Status { app, name } = c;
+    nonempty(&name, "volume name")?;
+    let path = format!("{}/volumes/{}/status", app_path(&app)?, encode(&name));
+    let rows = list(&cl, &path).await?;
+    show_list(
+        g,
+        rows,
+        &[
+            ("SLOT", "/slot"),
+            ("STATE", "/state"),
+            ("BACKING", "/backing"),
+            ("MACHINE", "/machine_id"),
+            ("ZONE", "/zone"),
+            ("USED", "/used"),
+            ("EXTERNAL_ID", "/external_id"),
+            ("MESSAGE", "/message"),
+        ],
+        Some(|r| {
+            let mut r = r.clone();
+            r["used"] = json!(fmt_bytes(r.get("size_bytes")));
+            r
+        }),
+    );
+    Ok(())
+}
+
+// ───────────────────────────── usage, costs, prices ─────────────────────────────
+
+fn hours(v: Option<&Value>, per: f64) -> String {
+    match v.and_then(Value::as_f64) {
+        Some(x) => format!("{:.2}", x / per),
+        None => "-".into(),
+    }
+}
+
+fn group_text(r: &Value) -> String {
+    labels_text(r.get("group"))
+}
+
+pub async fn usage(g: &Global, a: UsageArgs) -> Result<()> {
+    let cl = admin_client(g).await?;
+    let mut q = vec![
+        format!("start={}", encode(&a.start)),
+        format!("end={}", encode(&a.end)),
+    ];
+    if !a.group_by.is_empty() {
+        let keys: Vec<String> = a.group_by.iter().map(|k| encode(k.trim())).collect();
+        q.push(format!("group_by={}", keys.join(",")));
+    }
+    q.extend(label_query(&a.labels.labels)?);
+    if a.daily {
+        q.push("daily=true".into());
+    }
+    let rows = list(&cl, &with_query("/v2/usage", &q)).await?;
+    const H: f64 = 3_600_000.0;
+    show_list(
+        g,
+        rows,
+        &[
+            ("DAY", "/day"),
+            ("GROUP", "/group"),
+            ("POD_H", "/pod_h"),
+            ("CPU_RESERVED_CORE_H", "/cpu_reserved"),
+            ("CPU_USED_CORE_H", "/cpu_used"),
+            ("MEM_RESERVED_GIB_H", "/mem_reserved"),
+            ("MEM_USED_GIB_H", "/mem_used"),
+            ("DISK_GIB_H", "/disk"),
+            ("COMPLETE", "/complete"),
+        ],
+        Some(|r| {
+            json!({
+                "day": r.get("day").cloned().unwrap_or(Value::Null),
+                "group": group_text(r),
+                "pod_h": hours(r.get("pod_ms"), H),
+                "cpu_reserved": hours(r.get("cpu_reserved_core_ms"), H),
+                "cpu_used": hours(r.get("cpu_used_core_ms"), H),
+                "mem_reserved": hours(r.get("memory_reserved_mib_ms"), H * 1024.0),
+                "mem_used": hours(r.get("memory_used_mib_ms"), H * 1024.0),
+                "disk": hours(r.get("disk_mib_ms"), H * 1024.0),
+                "complete": r.get("complete"),
+            })
+        }),
+    );
+    Ok(())
+}
+
+pub async fn costs(g: &Global, a: CostsArgs) -> Result<()> {
+    let cl = admin_client(g).await?;
+    let prices = match &a.prices {
+        Some(f) => read_spec(f)?,
+        None => Value::Null,
+    };
+    let group_by: Vec<String> = if a.usage.group_by.is_empty() {
+        vec!["app_id".into()]
+    } else {
+        a.usage
+            .group_by
+            .iter()
+            .map(|k| k.trim().to_string())
+            .collect()
+    };
+    let body = json!({
+        "start": a.usage.start,
+        "end": a.usage.end,
+        "group_by": group_by,
+        "labels": parse_labels(&a.usage.labels.labels)?,
+        "daily": a.usage.daily,
+        "prices": prices,
+    });
+    // A read sent as POST: no Idempotency-Key, paginated through the query (v2.md §11.12).
+    let rows = list_n(&cl, "POST", "/v2/usage:costs", Some(&body), None).await?;
+    show_list(
+        g,
+        rows,
+        &[
+            ("DAY", "/day"),
+            ("GROUP", "/group"),
+            ("CURRENCY", "/currency"),
+            ("CPU", "/cpu"),
+            ("MEMORY", "/memory"),
+            ("DISK", "/disk"),
+            ("TOTAL", "/total"),
+            ("COMPLETE", "/complete"),
+        ],
+        Some(|r| {
+            let mut r = r.clone();
+            r["group"] = json!(group_text(&r));
+            r
+        }),
+    );
+    Ok(())
+}
+
+pub async fn prices(g: &Global, c: PricesCmd) -> Result<()> {
+    let cl = admin_client(g).await?;
+    match c {
+        PricesCmd::Get => print_json(&get(&cl, "/v2/prices").await?),
+        PricesCmd::Deploy {
+            file,
+            expected_revision,
+        } => {
+            let sheet = read_spec(&file)?;
+            let rev = expected_revision.map(|r| r.to_string());
+            let d = write(&cl, "PUT", "/v2/prices", Some(&sheet), &if_match(&rev)).await?;
+            show(g, &d, print_deployment);
+        }
+        PricesCmd::Remove { expected_revision } => {
+            let rev = expected_revision.map(|r| r.to_string());
+            let v = write(&cl, "DELETE", "/v2/prices", None, &if_match(&rev)).await?;
+            let msg = if v.get("removed") == Some(&json!(true)) {
+                "price sheet removed".to_string()
+            } else {
+                "no price sheet was deployed".to_string()
+            };
+            done(g, msg, &v);
         }
     }
     Ok(())

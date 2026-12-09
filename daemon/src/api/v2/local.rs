@@ -1,9 +1,9 @@
-//! Owner: P0. `/v2/local/...` (Unix socket only, v2.md §11.13), and the cluster backup and
-//! restore-authority routes. Status, init and join are the 1.0.0 behaviour through
-//! `ApiContext::enrol`; the rest answer `unavailable` until their package lands.
-//! extend here: P11 (leave, backup, restore-authority)
+//! Owner: P0 (leave, backup, restore-authority: P11). `/v2/local/...` (Unix socket only,
+//! v2.md §11.13), and the cluster backup and restore-authority routes. Status, init and join
+//! are the 1.0.0 behaviour through `ApiContext::enrol`; leave, backup and the restore
+//! authority are the 1.0.0 actions moved under `/v2`.
 
-use super::{Req, unavailable};
+use super::Req;
 use crate::api::http::{ApiResult, ok};
 use crate::error::Error;
 use serde_json::json;
@@ -85,22 +85,167 @@ pub async fn join(r: Req) -> ApiResult {
     ok(&json!({"machine": id}))
 }
 
-/// `POST /v2/local/leave`.
-pub async fn leave(_r: Req) -> ApiResult {
-    unavailable("leaving the cluster (POST /v2/local/leave)")
+/// `POST /v2/local/leave` (`nca machine leave`): this machine asks to leave the cluster, the
+/// 1.0.0 graceful `leave` action on its own ID. The machine moves to `Leaving`; its pods are
+/// moved off and the machine is removed once it holds nothing. A controller proposes through
+/// its own Raft instance; a worker forwards the command to the voters it knows (the peer
+/// `propose` route, mutual TLS with its machine certificate), trying each until the leader
+/// takes it. The cluster's only voter cannot leave. Body `{}`; answer
+/// `{"machine_id", "state": "leaving"}`.
+pub async fn leave(r: Req) -> ApiResult {
+    if !r.body.iter().all(u8::is_ascii_whitespace) {
+        let _: serde_json::Map<String, serde_json::Value> = r.json()?;
+    }
+    let cluster =
+        r.ctx.cluster.as_ref().ok_or_else(|| {
+            Error::unavailable("this daemon is not initialised: nothing to leave")
+        })?;
+    let me = cluster.identity.machine;
+    let command = crate::types::Command::SetMachineState {
+        id: me,
+        state: Some(crate::types::OperationalState::Leaving),
+        reachable: None,
+        joined: None,
+        labels: None,
+    };
+    match &cluster.raft {
+        Some(raft) => {
+            if raft.membership().voters.as_slice() == [me] {
+                return Err(Error::conflict(format!(
+                    "machine {me} is the cluster's only voter: the cluster would lose its last voter"
+                ))
+                .into());
+            }
+            raft.propose(command, None).await??;
+        }
+        None => forward_to_voters(&r, cluster, command).await?,
+    }
+    ok(&json!({"machine_id": me.to_string(), "state": "leaving"}))
 }
 
-/// `POST /v2/local/backup`.
-pub async fn backup(_r: Req) -> ApiResult {
-    unavailable("local backup (POST /v2/local/backup)")
+/// A member without Raft hands `command` to the voters it knows (`POST /peer/v1/propose`),
+/// one at a time: a voter that is not the leader answers `unavailable` and the next is tried.
+async fn forward_to_voters(
+    r: &Req,
+    cluster: &crate::NodeCluster,
+    command: crate::types::Command,
+) -> crate::Result<()> {
+    let voters = crate::api::relay::voter_addrs(&r.ctx);
+    if voters.is_empty() {
+        return Err(Error::unavailable(
+            "this machine knows no voter to send its leave to; try again once it has synced",
+        ));
+    }
+    let body = serde_json::to_vec(&crate::api::ForwardRequest {
+        command,
+        idempotency: None,
+    })?;
+    let bind = crate::api::client::listen_bind(r.ctx.cfg.listen);
+    let timeout = r.ctx.cfg.propose_timeout + std::time::Duration::from_secs(5);
+    let mut last = Error::unavailable("no voter answered");
+    for addr in voters {
+        let tls = crate::api::http::peer_tls(cluster, addr)?;
+        let req = axum::http::Request::builder()
+            .method(axum::http::Method::POST)
+            .uri("/peer/v1/propose")
+            .header(axum::http::header::HOST, addr.to_string())
+            .header(axum::http::header::CONTENT_TYPE, "application/json")
+            .body(http_body_util::Full::new(axum::body::Bytes::from(
+                body.clone(),
+            )))
+            .map_err(|e| Error::internal(format!("request: {e}")))?;
+        let answer = match crate::api::http::send_from(bind, addr, Some(tls), req, timeout).await {
+            Ok(resp) => crate::api::http::collect(resp, timeout).await,
+            Err(e) => Err(e),
+        };
+        let (status, bytes) = match answer {
+            Ok(a) => a,
+            Err(e) => {
+                last = e;
+                continue;
+            }
+        };
+        match crate::api::http::decode_peer::<crate::raft::ForwardAnswer>(status, &bytes) {
+            Ok(a) => return a.response.map(|_| ()),
+            Err(e) if e.code == crate::ErrorCode::Unavailable => last = e,
+            Err(e) => return Err(e),
+        }
+    }
+    Err(last)
 }
 
-/// `GET /v2/backup`.
-pub async fn backup_download(_r: Req) -> ApiResult {
-    unavailable("cluster backup download (GET /v2/backup)")
+#[derive(serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+struct BackupBody {
+    path: std::path::PathBuf,
 }
 
-/// `GET /v2/restore-authority`.
-pub async fn restore_authority(_r: Req) -> ApiResult {
-    unavailable("restore authority export (GET /v2/restore-authority)")
+/// `POST /v2/local/backup` (`nca cluster backup` on the machine): the 1.0.0 local backup.
+/// Body `{"path"}`, an absolute path the daemon writes; runs on a voter.
+pub async fn backup(r: Req) -> ApiResult {
+    let b: BackupBody = crate::api::http::parse_body(&r.body)?;
+    if !b.path.is_absolute() {
+        return Err(Error::invalid("path: the backup path must be absolute").into());
+    }
+    let cluster = r
+        .ctx
+        .cluster
+        .as_ref()
+        .ok_or_else(|| Error::unavailable("this daemon is not initialised"))?;
+    if cluster.group_state().is_none() {
+        return Err(Error::unavailable(
+            "this machine is not a voter: run the backup on a voter, or through a context",
+        )
+        .into());
+    }
+    crate::cluster::backup(cluster, &b.path).await?;
+    ok(&json!({"path": b.path}))
+}
+
+/// `GET /v2/backup` (`nca cluster backup` through a context): `cluster::backup` into a
+/// private temporary file, streamed back as `application/octet-stream`. The file is unlinked
+/// as soon as it is open. Admin only (router gate); a voter (the router relays otherwise).
+pub async fn backup_download(r: Req) -> ApiResult {
+    use axum::body::{Body, Bytes};
+    use axum::http::{HeaderValue, Response, header};
+    let (cluster, _) = super::voter(&r.ctx)?;
+    let path = r
+        .ctx
+        .cfg
+        .data_dir
+        .join(format!("backup-{}.tmp", uuid::Uuid::new_v4().simple()));
+    let file = match crate::cluster::backup(cluster, &path).await {
+        Ok(()) => tokio::fs::File::open(&path).await,
+        Err(e) => {
+            let _ = tokio::fs::remove_file(&path).await;
+            return Err(e.into());
+        }
+    };
+    let _ = tokio::fs::remove_file(&path).await;
+    let file = file.map_err(|e| Error::internal(format!("backup file: {e}")))?;
+    let stream = futures_util::stream::unfold(file, |mut f| async move {
+        use tokio::io::AsyncReadExt;
+        let mut buf = vec![0u8; 64 * 1024];
+        match f.read(&mut buf).await {
+            Ok(0) => None,
+            Ok(n) => {
+                buf.truncate(n);
+                Some((Ok::<_, std::io::Error>(Bytes::from(buf)), f))
+            }
+            Err(e) => Some((Err(e), f)),
+        }
+    });
+    let mut resp = Response::new(Body::from_stream(stream));
+    resp.headers_mut().insert(
+        header::CONTENT_TYPE,
+        HeaderValue::from_static("application/octet-stream"),
+    );
+    Ok(resp)
+}
+
+/// `GET /v2/restore-authority` (`nca cluster restore-authority`): the 1.0.0 export of the
+/// current signed restore authority. Admin only (router gate); a voter.
+pub async fn restore_authority(r: Req) -> ApiResult {
+    let (cluster, _) = super::voter(&r.ctx)?;
+    ok(&crate::cluster::export_restore_authority(cluster).await?)
 }
