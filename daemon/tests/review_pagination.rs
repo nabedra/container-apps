@@ -261,6 +261,7 @@ async fn cluster_tokens_verify_across_ingress_and_reject_wrong_scope() {
                 restore: Some(snapshot),
                 restore_authority: Some(restore_authority),
                 admin_sans: Vec::new(),
+                reserve: Default::default(),
             },
         )
         .await;

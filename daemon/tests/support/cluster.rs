@@ -338,6 +338,7 @@ impl Cluster {
             restore: None,
             restore_authority: None,
             admin_sans: Vec::new(),
+            reserve: Default::default(),
         };
         self.init_with(idx, opts).await
     }
@@ -384,6 +385,7 @@ impl Cluster {
             advertise: self.nodes[idx].cfg.advertise,
             ingress: self.nodes[idx].cfg.ingress,
             admin_sans: Vec::new(),
+            reserve: Default::default(),
         };
         let id =
             nabedra_container_apps::cluster::join(self.nodes[idx].node.as_ref().unwrap(), opts)

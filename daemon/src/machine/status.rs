@@ -520,6 +520,8 @@ async fn send_reports(
                     || !p.volumes.is_empty()
             })
             .unwrap_or(false);
+        // 1.1.0 (P6): facts measured at start that the cluster does not have yet.
+        let has_pending = has_pending || pending_facts(ctx).is_some();
         let wait = if has_pending {
             ctx.cfg.status_retry
         } else {
@@ -628,11 +630,13 @@ async fn send_reports(
             }
             Err(_) => return,
         };
+        let facts = pending_facts(ctx);
         if batch.is_empty()
             && starts.is_empty()
             && restarts.is_empty()
             && routes.is_empty()
             && volumes.is_empty()
+            && facts.is_none()
         {
             continue;
         }
@@ -674,6 +678,7 @@ async fn send_reports(
                 instances: batch.clone(),
                 machine_usage: None,
                 usage: Vec::new(),
+                facts,
             },
             starts: starts.clone(),
             restarts: restarts.clone(),
@@ -923,6 +928,7 @@ async fn send_usage(ctx: &super::MachineContext, next_voter: usize, full: bool, 
             instances: Vec::new(),
             machine_usage: None,
             usage: chunk.to_vec(),
+            facts: None,
         };
         let Ok(body) = serde_json::to_value(&body) else {
             return true;
@@ -938,6 +944,17 @@ async fn send_usage(ctx: &super::MachineContext, next_voter: usize, full: bool, 
         }
     }
     true
+}
+
+/// 1.1.0 (P6): the facts and reservation measured at this start (`local.db` key
+/// `facts`, written by `lib.rs`) when they differ from what the cluster records for this
+/// machine. Sent with the next status report until the view shows them committed.
+fn pending_facts(ctx: &super::MachineContext) -> Option<FactsReport> {
+    let raw = ctx.local.get(crate::cluster::keys::FACTS).ok().flatten()?;
+    let report: FactsReport = serde_json::from_slice(&raw).ok()?;
+    let view = ctx.view.current()?;
+    let info = &view.record.info;
+    (info.facts != report.facts || info.reserve != report.reserve).then_some(report)
 }
 
 /// Statuses that `apply` may commit (`scheduled`, `ready`, `failed`); the rest are
@@ -998,6 +1015,18 @@ pub async fn ingest(
         tokio::spawn(async move {
             raft.share_usage(machine, &usage).await;
         });
+    }
+    // 1.1.0 (P6): facts measured at the machine's start; `apply` ignores unchanged ones. The
+    // machine resends them until its view shows them, so a failure here only waits.
+    if let Some(f) = report.facts {
+        let command = Command::UpdateMachineFacts {
+            machine: report.machine,
+            facts: f.facts,
+            reserve: f.reserve,
+        };
+        if let Err(e) = raft.propose_no_read(command, None).await {
+            tracing::debug!("machine facts not recorded yet: {e}");
+        }
     }
     for r in report.instances {
         let pair = (r.instance.clone(), r.generation);

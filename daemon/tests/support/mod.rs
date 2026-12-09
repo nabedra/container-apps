@@ -132,6 +132,7 @@ pub fn status_report(
         instances,
         machine_usage: None,
         usage: Vec::new(),
+        facts: None,
     }
 }
 

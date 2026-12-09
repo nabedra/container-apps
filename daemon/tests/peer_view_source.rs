@@ -34,6 +34,8 @@ fn seed(conn: &Connection) {
             daemon_version: "test".into(),
             capacity: Default::default(),
             allocatable: Default::default(),
+            facts: Default::default(),
+            reserve: Default::default(),
             labels: BTreeMap::new(),
             cell: None,
             ingress: false,

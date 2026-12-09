@@ -81,6 +81,8 @@ fn legacy_commands() -> Vec<Command> {
                 daemon_version: "fixture".into(),
                 capacity,
                 allocatable: capacity,
+                facts: Default::default(),
+                reserve: Default::default(),
                 labels: BTreeMap::new(),
                 cell: None,
                 ingress: false,

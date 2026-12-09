@@ -40,6 +40,12 @@ pub mod keys {
     pub const VOTERS: &str = "voters";
     /// (1.1.0, P1) JSON array of this controller's extra admin certificate SANs (v2.md §3.4).
     pub const ADMIN_SANS: &str = "admin_sans";
+    /// (1.1.0, P6) JSON [`crate::types::Reserve`]: the `--reserve-*` overrides given at
+    /// `nca init` / `nca join`, kept for every later start.
+    pub const RESERVE: &str = "reserve";
+    /// (1.1.0, P6) JSON [`crate::types::FactsReport`]: what this machine measured at its
+    /// last start (`machine::status` sends it until the record carries it).
+    pub const FACTS: &str = "facts";
 }
 
 /// `nca init --name NAME --advertise ADDR [--pod-cidr CIDR] [--machine-prefix N] [--restore FILE]`.
@@ -56,6 +62,9 @@ pub struct InitOptions {
     /// committed as `cluster_config.admin_sans`. Empty on a restore keeps the backup's list.
     #[serde(default)]
     pub admin_sans: Vec<String>,
+    /// (1.1.0, P6) `nca init --reserve-cpu/--reserve-memory/--reserve-disk`.
+    #[serde(default)]
+    pub reserve: ReserveRequest,
 }
 
 /// What `nca init` prints once. `api_key` is the complete admin key (v2.md §11.13); `Debug`
@@ -285,34 +294,50 @@ pub(crate) fn filesystem_free(path: &Path) -> std::io::Result<u64> {
     Ok(u64::try_from(free).unwrap_or(u64::MAX))
 }
 
-/// What this machine says about itself at enrolment.
+/// What this machine says about itself at enrolment: its local measurements (no cloud
+/// metadata) and the configured reservation. Enrolment itself uses [`measured_info`].
 pub fn machine_info(cfg: &crate::NodeConfig, advertise: SocketAddr) -> MachineInfo {
-    let cpus = std::thread::available_parallelism()
-        .map(|n| n.get() as u64)
-        .unwrap_or(1);
-    let disk_bytes = filesystem_size(&cfg.data_dir).unwrap_or_else(|error| {
-        tracing::warn!(path = %cfg.data_dir.display(), %error, "could not measure machine disk capacity");
-        0
-    });
-    let capacity = Quantity {
-        cpu_milli: cpus * 1000,
-        memory_bytes: read_meminfo_total(),
-        disk_bytes,
-        gpu: 0,
-    };
-    // Reserve 100 millicores, 256 MiB of memory and one tenth of the data filesystem.
-    let allocatable = Quantity {
-        cpu_milli: capacity.cpu_milli.saturating_sub(100),
-        memory_bytes: capacity.memory_bytes.saturating_sub(256 << 20),
-        disk_bytes: capacity.disk_bytes - capacity.disk_bytes.div_ceil(10),
-        ..capacity
-    };
-    #[cfg(feature = "integration-faults")]
-    let allocatable = if std::env::var_os("NCA_FIXTURE_NO_MACHINE_RESERVE").is_some() {
-        capacity
-    } else {
-        allocatable
-    };
+    let facts = crate::machine::facts::measure_local(&cfg.data_dir);
+    machine_info_with(cfg, advertise, facts, cfg.reserve.clone())
+}
+
+/// The reservation overrides in force on this machine: those given at enrolment (kept in
+/// `local.db`), else the daemon configuration's.
+pub fn effective_reserve(cfg: &crate::NodeConfig, local: &crate::local::LocalHandle) -> Reserve {
+    local
+        .get(keys::RESERVE)
+        .ok()
+        .flatten()
+        .and_then(|raw| serde_json::from_slice::<Reserve>(&raw).ok())
+        .unwrap_or_default()
+        .or(&cfg.reserve)
+}
+
+/// (1.1.0, P6) What this machine says about itself at `nca init` / `nca join`: measured
+/// facts (cloud metadata included) and the reservation overrides `reserve`, which are kept
+/// in `local.db` for every later start.
+pub async fn measured_info(
+    cfg: &crate::NodeConfig,
+    local: &crate::local::LocalHandle,
+    advertise: SocketAddr,
+    reserve: &ReserveRequest,
+) -> Result<MachineInfo> {
+    let reserve = reserve.to_reserve()?;
+    local.put(keys::RESERVE, &serde_json::to_vec(&reserve)?)?;
+    let reserve = reserve.or(&cfg.reserve);
+    let facts = crate::machine::facts::measure(&cfg.data_dir, cfg.metadata_url.as_deref()).await;
+    Ok(machine_info_with(cfg, advertise, facts, reserve))
+}
+
+/// [`MachineInfo`] from measured `facts` and the reservation overrides `reserve`.
+pub fn machine_info_with(
+    cfg: &crate::NodeConfig,
+    advertise: SocketAddr,
+    facts: MachineFacts,
+    reserve: Reserve,
+) -> MachineInfo {
+    let capacity = crate::state::machines::measured_capacity(&facts, &Quantity::default());
+    let allocatable = crate::state::machines::system_allocatable(&capacity, &reserve);
     let mut labels = cfg.labels.clone();
     if cfg.ingress {
         labels.insert("ingress".to_string(), "true".to_string());
@@ -329,6 +354,8 @@ pub fn machine_info(cfg: &crate::NodeConfig, advertise: SocketAddr) -> MachineIn
         labels,
         cell: cfg.cell.clone(),
         ingress: cfg.ingress,
+        facts,
+        reserve,
     }
 }
 
@@ -538,7 +565,7 @@ pub async fn init(node: &crate::Node, opts: InitOptions) -> Result<InitResult> {
             },
         )
         .await?;
-        let info = machine_info(&cfg, opts.advertise);
+        let info = measured_info(&cfg, local, opts.advertise, &opts.reserve).await?;
         let block = match commit(
             &raft,
             Command::RegisterMachine {
@@ -669,6 +696,9 @@ pub struct JoinOptions {
     /// the cluster-wide list it receives (v2.md §3.4). Unused on a worker.
     #[serde(default)]
     pub admin_sans: Vec<String>,
+    /// (1.1.0, P6) `nca join --reserve-cpu/--reserve-memory/--reserve-disk`.
+    #[serde(default)]
+    pub reserve: ReserveRequest,
 }
 
 /// `POST /v1/join` request (join token only).
@@ -758,7 +788,7 @@ pub async fn join(node: &crate::Node, opts: JoinOptions) -> Result<MachineId> {
     cfg.ingress = opts.ingress || cfg.ingress;
     let req = JoinRequest {
         install_id: install,
-        info: machine_info(&cfg, advertise),
+        info: measured_info(&cfg, local, advertise, &opts.reserve).await?,
         csr_pem: auth::machine_csr(&private_key)?,
     };
     let body = serde_json::to_value(&req)?;

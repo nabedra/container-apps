@@ -88,6 +88,7 @@ async fn recovery_api_keeps_new_commands_out_of_legacy_raft_logs() {
                 restore: Some(backup_path),
                 restore_authority: Some(restore_authority),
                 admin_sans: Vec::new(),
+                reserve: Default::default(),
             },
         )
         .await;

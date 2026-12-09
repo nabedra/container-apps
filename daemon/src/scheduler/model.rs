@@ -20,7 +20,54 @@ pub(crate) struct PodModel<'a> {
     pub stateful: bool,
     /// Desired replica count; 0 when the pod or its app is stopped.
     pub replicas: u32,
+    /// What one replica reserves: `cpu`/`memory`, and as disk its own request plus the
+    /// declared `size` of its local volumes (rule 1, "Fit").
     pub request: Quantity,
+    /// The part of `request.disk_bytes` its local persistent volumes hold: it stays reserved
+    /// on the machine storing them while the replica runs elsewhere or not at all.
+    pub persistent_disk: u64,
+    /// Architectures its image supports (rule 2); `None` or empty: any.
+    pub platforms: Option<&'a [String]>,
+}
+
+impl PodModel<'_> {
+    /// Rule 2, "Architecture": the image supports the machine's architecture.
+    pub fn runs_on(&self, m: &MachineRecord) -> bool {
+        match self.platforms {
+            Some(p) if !p.is_empty() => {
+                let arch = machine_architecture(&m.info);
+                p.iter().any(|a| *a == arch)
+            }
+            _ => true,
+        }
+    }
+}
+
+/// The wire architecture of a machine (`amd64`, `arm64`, else the raw name).
+pub(crate) fn machine_architecture(info: &MachineInfo) -> String {
+    info.facts
+        .arch
+        .clone()
+        .unwrap_or_else(|| crate::machine::facts::architecture(&info.architecture))
+}
+
+/// The disk the local volumes mounted by `pod` reserve: (all, persistent only). `volume`
+/// finds a volume by name in the pod's app, then at the top level.
+pub(crate) fn local_volume_disk<'v>(
+    pod: &Pod,
+    volume: impl Fn(&str) -> Option<&'v Volume>,
+) -> (u64, u64) {
+    let (mut all, mut persistent) = (0u64, 0u64);
+    for m in &pod.mounts {
+        if let Some(v) = volume(&m.volume) {
+            let (size, durable) = crate::state::machines::local_volume_size(v);
+            all = all.saturating_add(size);
+            if durable {
+                persistent = persistent.saturating_add(size);
+            }
+        }
+    }
+    (all, persistent)
 }
 
 pub(crate) struct Model<'a> {
@@ -78,6 +125,19 @@ impl<'a> Model<'a> {
                     .is_some_and(|v| v.is_persistent())
             });
             let stopped = pod.stopped || app.is_some_and(|a| a.stopped);
+            let (volume_disk, persistent_disk) = local_volume_disk(pod, |name| {
+                volumes
+                    .get(&(app_name.as_str(), name))
+                    .or_else(|| volumes.get(&("", name)))
+                    .copied()
+            });
+            let mut request = pod_request(pod);
+            request.disk_bytes = request.disk_bytes.saturating_add(volume_disk);
+            let platforms = snap
+                .image_platforms
+                .get(app_name.as_str())
+                .and_then(|m| m.get(&pod.image))
+                .map(Vec::as_slice);
             let by_name: &mut BTreeMap<&str, PodModel<'_>> =
                 pods.entry(app_name.as_str()).or_default();
             by_name.insert(
@@ -89,7 +149,9 @@ impl<'a> Model<'a> {
                     placement,
                     stateful,
                     replicas: if stopped { 0 } else { pod.replicas },
-                    request: pod_request(pod),
+                    request,
+                    persistent_disk,
+                    platforms,
                 },
             );
         }

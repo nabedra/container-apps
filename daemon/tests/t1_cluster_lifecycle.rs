@@ -275,6 +275,7 @@ async fn cluster_lifecycle() {
                 restore: Some(backup.clone()),
                 restore_authority: Some(restore_authority),
                 admin_sans: Vec::new(),
+                reserve: Default::default(),
             },
         )
         .await;

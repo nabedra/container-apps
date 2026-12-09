@@ -665,6 +665,7 @@ pub async fn init(g: &Global, a: InitArgs) -> Result<()> {
         restore,
         restore_authority,
         admin_sans: Vec::new(),
+        reserve: Default::default(),
     };
     let body = serde_json::to_value(&opts)?;
     let v = write(&local_client(), "POST", "/v1/local/init", Some(&body), &[]).await?;
@@ -699,6 +700,7 @@ pub async fn join(g: &Global, a: JoinArgs) -> Result<()> {
         ingress: a.ingress,
         advertise: a.advertise,
         admin_sans: Vec::new(),
+        reserve: Default::default(),
     };
     let body = serde_json::to_value(&opts)?;
     let v = write(&local_client(), "POST", "/v1/local/join", Some(&body), &[]).await?;

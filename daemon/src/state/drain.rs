@@ -1,28 +1,316 @@
 //! Owner: P6 (machines). Drain episodes: `StartDrain`, `FinishDrain` (`drain_episode` table)
 //! and the leader's [`DrainTask`] that completes, fails or times them out (v2.md §11.4).
 //! P7 adds only the `detach_external` call in the marked place.
+//!
+//! An episode is durable: `running` from `StartDrain` until `FinishDrain`. A `completed`
+//! machine stays `draining` (accepting no pods) until it is removed; a `failed` one (unsafe
+//! evacuation, deadline passed, drain cancelled) is back to `active`. A new `StartDrain` on a
+//! machine whose last episode failed starts a new episode. The pods leave the machine the
+//! 1.0.0 way: `SetMachineState{Draining}` makes the reconciler move them and preempts cron
+//! runs there (`machines::track_vacate`).
 
-use super::apply::{Ctx, not_in_this_build};
+use super::apply::{Ctx, violates};
+use super::db;
 use crate::Result;
+use crate::error::Error;
+use crate::state::ClusterSnapshot;
 use crate::types::*;
+use rusqlite::{Connection, OptionalExtension, params};
+use std::collections::BTreeSet;
 
-/// `StartDrain` (P6 stub).
-pub(crate) fn start_drain(ctx: &Ctx<'_>, machine: MachineId, deadline: Option<Millis>) -> Response {
-    not_in_this_build("machine drain")
+/// `drain_episode.state`.
+pub const RUNNING: &str = "running";
+pub const COMPLETED: &str = "completed";
+pub const FAILED: &str = "failed";
+
+/// One machine's last drain episode.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct DrainEpisode {
+    pub machine: MachineId,
+    pub started_at: Millis,
+    /// `None`: no deadline.
+    pub deadline: Option<Millis>,
+    /// [`RUNNING`], [`COMPLETED`] or [`FAILED`].
+    pub state: String,
+    /// Why a failed episode failed.
+    pub message: Option<String>,
+    pub finished_at: Option<Millis>,
 }
 
-/// `FinishDrain` (P6 stub).
+impl DrainEpisode {
+    pub fn running(&self) -> bool {
+        self.state == RUNNING
+    }
+}
+
+fn episode_row(r: &rusqlite::Row<'_>) -> rusqlite::Result<(String, DrainEpisode)> {
+    let machine: String = r.get(0)?;
+    Ok((
+        machine,
+        DrainEpisode {
+            machine: MachineId(0),
+            started_at: r.get(1)?,
+            deadline: r.get(2)?,
+            state: r.get(3)?,
+            message: r.get(4)?,
+            finished_at: r.get(5)?,
+        },
+    ))
+}
+
+fn parse(rows: Vec<(String, DrainEpisode)>) -> Result<Vec<DrainEpisode>> {
+    rows.into_iter()
+        .map(|(id, mut e)| {
+            e.machine = id
+                .parse()
+                .map_err(|_| Error::internal(format!("bad machine id {id:?} in drain_episode")))?;
+            Ok(e)
+        })
+        .collect()
+}
+
+const COLUMNS: &str = "machine, started_at, deadline, state, message, finished_at";
+
+/// The drain episode of `machine`, if it ever had one (removal forgets it).
+pub(crate) fn episode(c: &Connection, machine: MachineId) -> Result<Option<DrainEpisode>> {
+    let row = c
+        .prepare_cached(&format!(
+            "SELECT {COLUMNS} FROM drain_episode WHERE machine = ?1"
+        ))?
+        .query_row([machine.to_string()], episode_row)
+        .optional()?;
+    Ok(parse(row.into_iter().collect())?.pop())
+}
+
+/// Every running episode, by machine.
+pub(crate) fn running(c: &Connection) -> Result<Vec<DrainEpisode>> {
+    let mut st = c.prepare_cached(&format!(
+        "SELECT {COLUMNS} FROM drain_episode WHERE state = ?1 ORDER BY machine"
+    ))?;
+    let rows = st
+        .query_map([RUNNING], episode_row)?
+        .collect::<rusqlite::Result<Vec<_>>>()?;
+    parse(rows)
+}
+
+/// Allocations (any state) still on `machine`.
+fn allocations_on(c: &Connection, machine: MachineId) -> Result<u64> {
+    let n: i64 = c.query_row(
+        "SELECT COUNT(*) FROM allocation WHERE machine = ?1",
+        [machine.to_string()],
+        |r| r.get(0),
+    )?;
+    Ok(db::u(n))
+}
+
+/// Detaches the external volumes attached to `machine` so their pods can move (P6 stub:
+/// none exist before P7). extend here: P7 (detach_external)
+fn detach_external(ctx: &Ctx<'_>, machine: MachineId) -> Result<()> {
+    Ok(())
+}
+
+/// Whether an external volume is still attached to `machine`: a drain completes only once
+/// none is (P6 stub: none exist before P7). extend here: P7 (external volumes attached)
+pub(crate) fn external_attached(c: &Connection, machine: MachineId) -> Result<bool> {
+    Ok(false)
+}
+
+/// `StartDrain`: opens a running episode and moves the machine to `draining`. Idempotent
+/// while an episode runs, and on a machine already drained (still `draining`).
+pub(crate) fn start_drain(ctx: &Ctx<'_>, machine: MachineId, deadline: Option<Millis>) -> Response {
+    let Some(m) = db::get_machine(ctx.c, machine)? else {
+        return Err(Error::not_found(format!("machine {machine}")));
+    };
+    if m.state == OperationalState::Leaving {
+        return Err(Error::conflict(format!("machine {machine} is leaving")));
+    }
+    if let Some(e) = episode(ctx.c, machine)? {
+        if e.running() || (e.state == COMPLETED && m.state == OperationalState::Draining) {
+            return Ok(Outcome::Ignored);
+        }
+    }
+    if super::machines::holds_local_persistent(ctx.c, machine)? {
+        return Err(violates(
+            "DrainLocalVolume",
+            format!(
+                "machine {machine} stores a local persistent volume; its data cannot move, \
+                 so the machine cannot be drained"
+            ),
+        ));
+    }
+    if deadline.is_some_and(|d| d <= ctx.at) {
+        return Err(Error::invalid("the drain deadline has already passed"));
+    }
+    ctx.c.execute(
+        "INSERT INTO drain_episode (machine, started_at, deadline, state, message, finished_at)
+         VALUES (?1, ?2, ?3, ?4, NULL, NULL)
+         ON CONFLICT (machine) DO UPDATE SET started_at = excluded.started_at,
+             deadline = excluded.deadline, state = excluded.state, message = NULL,
+             finished_at = NULL",
+        params![machine.to_string(), ctx.at, deadline, RUNNING],
+    )?;
+    // Draining: the reconciler moves the pods away and cron runs there are preempted
+    // (1.0.0 machinery, `track_vacate`).
+    super::machines::set_state(
+        ctx,
+        machine,
+        Some(OperationalState::Draining),
+        None,
+        None,
+        None,
+    )?;
+    detach_external(ctx, machine)?;
+    Ok(Outcome::Done)
+}
+
+/// `FinishDrain`: `Completed` once the machine holds nothing (it stays `draining`);
+/// `Failed`/`Reverted` put it back to `active` with the reason.
 pub(crate) fn finish_drain(
     ctx: &Ctx<'_>,
     machine: MachineId,
     outcome: DrainOutcome,
     message: Option<&str>,
 ) -> Response {
-    // extend here: P7 (detach_external)
-    not_in_this_build("machine drain")
+    let Some(e) = episode(ctx.c, machine)? else {
+        return Ok(Outcome::Ignored);
+    };
+    if !e.running() {
+        return Ok(Outcome::Ignored);
+    }
+    let Some(m) = db::get_machine(ctx.c, machine)? else {
+        return Ok(Outcome::Ignored);
+    };
+    match outcome {
+        DrainOutcome::Completed => {
+            let left = allocations_on(ctx.c, machine)?;
+            if left > 0 {
+                return Err(Error::conflict(format!(
+                    "machine {machine} still holds {left} pod(s)"
+                )));
+            }
+            // extend here: P7 (detach_external: completion waits for every detach)
+            if external_attached(ctx.c, machine)? {
+                return Err(Error::conflict(format!(
+                    "machine {machine} still has an external volume attached"
+                )));
+            }
+            if m.state != OperationalState::Draining {
+                return Err(Error::conflict(format!(
+                    "machine {machine} is no longer draining"
+                )));
+            }
+            ctx.c.execute(
+                "UPDATE drain_episode SET state = ?2, message = NULL, finished_at = ?3
+                 WHERE machine = ?1",
+                params![machine.to_string(), COMPLETED, ctx.at],
+            )?;
+            // `machine.drained` once per episode: the cell drain receipt (1.0.0) may have
+            // emitted it already when the last allocation left.
+            let emitted: bool = ctx.c.query_row(
+                "SELECT EXISTS(SELECT 1 FROM machine_drain_receipt
+                               WHERE machine = ?1 AND completed_at IS NOT NULL)",
+                [machine.to_string()],
+                |r| r.get(0),
+            )?;
+            if !emitted {
+                ctx.event(
+                    event_type::MACHINE_DRAINED,
+                    serde_json::json!({"machine_id": machine, "machine": machine}),
+                )?;
+            }
+        }
+        DrainOutcome::Failed | DrainOutcome::Reverted => {
+            let message = message.unwrap_or("the drain failed");
+            ctx.c.execute(
+                "UPDATE drain_episode SET state = ?2, message = ?3, finished_at = ?4
+                 WHERE machine = ?1",
+                params![machine.to_string(), FAILED, message, ctx.at],
+            )?;
+            if m.state == OperationalState::Draining {
+                super::machines::set_state(
+                    ctx,
+                    machine,
+                    Some(OperationalState::Active),
+                    None,
+                    None,
+                    None,
+                )?;
+            }
+        }
+    }
+    Ok(Outcome::Done)
 }
 
-/// Leader task driving drain episodes (P6 stub: does nothing).
+/// Why evacuating `machine` now would leave a pod without a machine, if it would: one of
+/// its running pods has no room on any other eligible machine, or a pod waiting for room
+/// would fit only on it (rules of `scheduler`, [`crate::scheduler::Fit`]).
+pub fn evacuation_unsafe(snap: &ClusterSnapshot, machine: MachineId) -> Option<String> {
+    let none = BTreeSet::new();
+    let this: BTreeSet<MachineId> = [machine].into_iter().collect();
+    let mut elsewhere = crate::scheduler::Fit::new(snap, &this, &none);
+    let mut seen = BTreeSet::new();
+    for r in &snap.allocations {
+        if r.machine != machine || r.state != AllocationState::Active {
+            continue;
+        }
+        if !seen.insert(r.instance.clone()) {
+            continue;
+        }
+        // An instance already running elsewhere too (a surge copy) needs no new room.
+        if snap.allocations.iter().any(|o| {
+            o.instance == r.instance && o.machine != machine && o.state == AllocationState::Active
+        }) {
+            continue;
+        }
+        if elsewhere.place(&r.instance).is_none() {
+            return Some(format!(
+                "pod {} has no room on any other machine",
+                r.instance.name()
+            ));
+        }
+    }
+    let here = crate::scheduler::Fit::new(snap, &none, &this);
+    for p in crate::scheduler::pending_for_room(snap) {
+        if here.fits(&p.instance, machine) {
+            return Some(format!(
+                "pod {} is waiting for room that only this machine has",
+                p.instance.name()
+            ));
+        }
+    }
+    None
+}
+
+/// What the drain task decides for one running episode at `now`, if anything.
+fn decide(snap: &ClusterSnapshot, e: &DrainEpisode, now: Millis) -> Option<Command> {
+    let finish = |outcome, message: Option<String>| Command::FinishDrain {
+        machine: e.machine,
+        outcome,
+        message,
+    };
+    let m = snap.machines.iter().find(|m| m.id == e.machine)?;
+    if m.state != OperationalState::Draining {
+        return Some(finish(
+            DrainOutcome::Reverted,
+            Some(format!("the drain was cancelled: the machine is {:?}", m.state).to_lowercase()),
+        ));
+    }
+    if e.deadline.is_some_and(|d| now >= d) {
+        return Some(finish(DrainOutcome::Failed, Some("timed out".into())));
+    }
+    if !snap.allocations.iter().any(|r| r.machine == e.machine) {
+        return Some(finish(DrainOutcome::Completed, None));
+    }
+    evacuation_unsafe(snap, e.machine).map(|why| {
+        finish(
+            DrainOutcome::Failed,
+            Some(format!("evacuation is unsafe: {why}")),
+        )
+    })
+}
+
+/// Leader task driving drain episodes: completes one once its machine is empty, fails it
+/// (machine back to `active`) once its deadline passes or its evacuation turns unsafe.
 #[derive(Default)]
 pub struct DrainTask;
 
@@ -32,9 +320,30 @@ impl crate::leader::LeaderTask for DrainTask {
         "drain"
     }
     fn interval(&self, _cfg: &crate::NodeConfig) -> std::time::Duration {
-        std::time::Duration::from_secs(5)
+        std::time::Duration::from_secs(2)
     }
-    async fn tick(&mut self, _ctx: &crate::leader::LeaderContext) -> Result<()> {
+    async fn tick(&mut self, ctx: &crate::leader::LeaderContext) -> Result<()> {
+        let state = ctx.state.clone();
+        let now = now_ms();
+        let commands = crate::scheduler::placement_work(move || -> Result<Vec<Command>> {
+            let running = state.running_drains()?;
+            if running.is_empty() {
+                return Ok(Vec::new());
+            }
+            let snap = state.snapshot()?;
+            Ok(running
+                .iter()
+                .filter_map(|e| decide(&snap, e, now))
+                .collect())
+        })
+        .await??;
+        for command in commands {
+            match ctx.propose(command).await? {
+                Ok(_) => {}
+                // Not yet (a pod still leaving, a volume still attached): next tick.
+                Err(e) => tracing::debug!("drain step rejected: {e}"),
+            }
+        }
         Ok(())
     }
 }

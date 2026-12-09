@@ -23,7 +23,7 @@ pub(crate) mod idle_episodes;
 pub(crate) mod job_mounts;
 mod jobs;
 pub(crate) mod lifecycle;
-mod machines;
+pub mod machines; // 1.1.0: public for P6 resources (allocatable, resources)
 mod read;
 pub(crate) mod restart_receipts;
 pub(crate) mod route_receipts;
@@ -879,6 +879,17 @@ pub struct ClusterSnapshot {
     /// on that machine; the instance is placed there only.
     pub volume_homes: Vec<(InstanceId, MachineId)>,
     // C: extend here
+    // extend here: P6 (1.1.0) inputs of the scheduling rules (plan `cluster/app.md`).
+    /// Machines that joined as controllers (they hold the handler reservation).
+    #[serde(default)]
+    pub controllers: std::collections::BTreeSet<MachineId>,
+    /// What every controller holds back for handler runs (`machines::handler_reserve`).
+    #[serde(default)]
+    pub handler_reserve: Quantity,
+    /// app -> image (as declared and as pinned) -> architectures the image supports
+    /// (`[]`: any), from `app_decl.resolved_images` (`read::image_platforms_of`).
+    #[serde(default)]
+    pub image_platforms: BTreeMap<String, BTreeMap<String, Vec<String>>>,
 }
 
 /// A job run the jobs pass still drives.

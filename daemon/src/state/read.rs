@@ -194,6 +194,9 @@ impl StateReader {
             allocations: db::allocs_where(c, "ORDER BY instance, generation", &[])?,
             secret_versions: db::secret_versions(c)?,
             volume_homes: db::volume_homes(c)?,
+            controllers: super::machines::controllers(c)?,
+            handler_reserve: super::machines::handler_reserve(c)?,
+            image_platforms: image_platforms(c)?,
             ..Default::default()
         };
         for row in db::list_kind(c, Kind::Cell)? {
@@ -1802,4 +1805,133 @@ fn active_runs(c: &Connection) -> Result<Vec<ActiveRun>> {
         });
     }
     Ok(out)
+}
+
+// ───────────────────────────── 1.1.0 machines (P6) ─────────────────────────────
+
+/// The architectures of one `app_decl.resolved_images` document, keyed by both the image
+/// string as declared and its pinned reference: `{"<image>": {"ref": "...", "platforms":
+/// ["linux/amd64", ...]}}` (the deploy package's form; an empty list means any). A plain
+/// string value (a pin without platforms) also means any.
+fn platforms_from(raw: &str) -> BTreeMap<String, Vec<String>> {
+    let mut out = BTreeMap::new();
+    let Ok(serde_json::Value::Object(map)) = serde_json::from_str::<serde_json::Value>(raw) else {
+        return out;
+    };
+    for (image, pin) in map {
+        let (reference, platforms) = match &pin {
+            serde_json::Value::String(r) => (Some(r.clone()), Vec::new()),
+            serde_json::Value::Object(o) => (
+                o.get("ref").and_then(|r| r.as_str()).map(str::to_string),
+                o.get("platforms")
+                    .and_then(|p| p.as_array())
+                    .map(|a| {
+                        let mut v: Vec<String> = a
+                            .iter()
+                            .filter_map(|x| x.as_str())
+                            .map(crate::machine::facts::platform_architecture)
+                            .collect();
+                        v.sort();
+                        v.dedup();
+                        v
+                    })
+                    .unwrap_or_default(),
+            ),
+            _ => (None, Vec::new()),
+        };
+        if let Some(r) = reference {
+            out.insert(r, platforms.clone());
+        }
+        out.insert(image, platforms);
+    }
+    out
+}
+
+/// The image architectures of `app` (the one accessor of `app_decl.resolved_images` for
+/// the architecture rule): image (declared or pinned) -> architectures, `[]` for any.
+pub(crate) fn image_platforms_of(
+    c: &Connection,
+    app: &str,
+) -> Result<BTreeMap<String, Vec<String>>> {
+    let raw: Option<String> = c
+        .query_row(
+            "SELECT resolved_images FROM app_decl WHERE app = ?1",
+            [app],
+            |r| r.get(0),
+        )
+        .optional()?;
+    Ok(raw.as_deref().map(platforms_from).unwrap_or_default())
+}
+
+/// [`image_platforms_of`] for every app.
+pub(crate) fn image_platforms(
+    c: &Connection,
+) -> Result<BTreeMap<String, BTreeMap<String, Vec<String>>>> {
+    let mut st = c.prepare_cached("SELECT app, resolved_images FROM app_decl")?;
+    let rows = st.query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?)))?;
+    let mut out = BTreeMap::new();
+    for row in rows {
+        let (app, raw) = row?;
+        let p = platforms_from(&raw);
+        if !p.is_empty() {
+            out.insert(app, p);
+        }
+    }
+    Ok(out)
+}
+
+impl StateReader {
+    /// Image architectures of `app` (see [`image_platforms_of`]).
+    pub fn image_platforms(&self, app: &str) -> Result<BTreeMap<String, Vec<String>>> {
+        self.read(|c| image_platforms_of(c, app))
+    }
+
+    /// Capacity, allocatable and allocated of machine `id` from committed state, with its
+    /// record and whether it is a controller.
+    pub fn machine_resources(
+        &self,
+        id: MachineId,
+    ) -> Result<Option<(MachineRecord, bool, super::machines::MachineResources)>> {
+        self.read(|c| {
+            let Some(m) = db::get_machine(c, id)? else {
+                return Ok(None);
+            };
+            let controller = super::machines::is_controller(c, id)?;
+            let r = super::machines::machine_resources(c, &m)?;
+            Ok(Some((m, controller, r)))
+        })
+    }
+
+    /// Every machine with whether it is a controller and its resources, by ID.
+    pub fn machines_with_resources(
+        &self,
+    ) -> Result<Vec<(MachineRecord, bool, super::machines::MachineResources)>> {
+        self.read(|c| {
+            let controllers = super::machines::controllers(c)?;
+            let handlers = super::machines::handler_reserve(c)?;
+            let mut out = Vec::new();
+            for m in db::all_machines(c)? {
+                let controller = controllers.contains(&m.id);
+                let allocated = super::machines::allocated_on(c, m.id)?;
+                let r = super::machines::resources(&m.info, controller, &handlers, allocated);
+                out.push((m, controller, r));
+            }
+            Ok(out)
+        })
+    }
+
+    /// Whether machine `id` stores a local persistent volume (retained ones included).
+    pub fn holds_local_persistent(&self, id: MachineId) -> Result<bool> {
+        self.read(|c| super::machines::holds_local_persistent(c, id))
+    }
+
+    /// The drain episode of machine `id`, if it ever had one.
+    pub fn drain_episode(&self, id: MachineId) -> Result<Option<super::drain::DrainEpisode>> {
+        self.read(|c| super::drain::episode(c, id))
+    }
+
+    /// Every drain episode still running.
+    pub fn running_drains(&self) -> Result<Vec<super::drain::DrainEpisode>> {
+        self.read(super::drain::running)
+    }
 }
