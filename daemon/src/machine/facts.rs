@@ -60,11 +60,15 @@ pub struct Cloud {
 /// CPU, memory, disk and architecture of this host (no network).
 pub fn measure_local(data_dir: &Path) -> MachineFacts {
     let cgroups = Cgroups::discover();
-    let cores = online_cores().unwrap_or_else(|| {
+    let mut cores = online_cores().unwrap_or_else(|| {
         std::thread::available_parallelism()
             .map(|n| n.get() as u64)
             .unwrap_or(1)
     });
+    // A cpuset (`docker --cpuset-cpus`, `taskset`) narrows the cores this daemon may use.
+    if let Some(allowed) = affinity_cores() {
+        cores = cores.min(allowed);
+    }
     let mut cpu_milli = cores.saturating_mul(1000);
     if let Some(limit) = cgroups.cpu_limit_milli() {
         cpu_milli = cpu_milli.min(limit);
@@ -108,6 +112,20 @@ pub async fn measure(data_dir: &Path, metadata_url: Option<&str>) -> MachineFact
 }
 
 // ───────────────────────────── host measurements ─────────────────────────────
+
+/// The CPUs this process may run on (`sched_getaffinity`); `None` when unknown (more CPUs
+/// than a `cpu_set_t` holds, or the call failed).
+fn affinity_cores() -> Option<u64> {
+    // SAFETY: `cpu_set_t` is plain data; the kernel writes at most `size_of` bytes into it.
+    let mut set: libc::cpu_set_t = unsafe { std::mem::zeroed() };
+    let rc =
+        unsafe { libc::sched_getaffinity(0, std::mem::size_of::<libc::cpu_set_t>(), &mut set) };
+    if rc != 0 {
+        return None;
+    }
+    let n = unsafe { libc::CPU_COUNT(&set) };
+    u64::try_from(n).ok().filter(|n| *n > 0)
+}
 
 fn mem_total() -> Option<u64> {
     let s = std::fs::read_to_string("/proc/meminfo").ok()?;

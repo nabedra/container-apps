@@ -18,8 +18,20 @@ use std::collections::BTreeMap;
 
 // ───────────────────────────── helpers ─────────────────────────────
 
+/// The `{id}` of `/v2/machines/{id}[...]`: the item of an item route, else the path segment
+/// after `machines` (sub-routes such as `/pods` name no item).
 fn machine_id(r: &Req) -> crate::Result<MachineId> {
-    let raw = r.id()?;
+    let raw = match r.target.id.as_deref() {
+        Some(id) => id,
+        None => {
+            let mut segments = r.path.split('/');
+            segments
+                .by_ref()
+                .find(|s| *s == "machines")
+                .and_then(|_| segments.next())
+                .ok_or_else(|| Error::invalid("this route names no machine"))?
+        }
+    };
     raw.parse()
         .map_err(|_| Error::not_found(format!("machine {raw:?} not found")))
 }
