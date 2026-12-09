@@ -200,30 +200,192 @@ pub(crate) async fn install_async() -> Result<()> {
     Ok(())
 }
 
-/// Stops and disables the unit and removes it. Leaves `/var/lib/nca` unless `purge`.
-/// `/etc/nca` (the node config) is kept with the data and removed only with `purge`.
-/// Containers are not touched.
-pub fn uninstall(purge: bool) -> Result<()> {
+/// Stops and disables the unit and removes it. Leaves `/var/lib/nca`, `/etc/nca` and the
+/// workload containers unless `purge`; see [`uninstall_async`].
+pub fn uninstall(purge: bool) -> Result<Vec<String>> {
+    std::thread::Builder::new()
+        .name("nca-uninstall".into())
+        .spawn(move || {
+            tokio::runtime::Builder::new_current_thread()
+                .enable_all()
+                .build()?
+                .block_on(uninstall_async(purge))
+        })?
+        .join()
+        .map_err(|_| Error::internal("uninstaller thread panicked"))?
+}
+
+/// `nca uninstall [--purge]`. Without `purge`: the unit goes, `/run/nca` goes, the data, the
+/// node config and the containers stay (a later `nca install` resumes the machine).
+///
+/// With `purge` (1.1.0: the 1.0.0 purge left the `nca` Docker network behind, and a machine
+/// enrolled again then got a new pod block that no longer matched the network's subnet, so
+/// no container could start): every host resource the daemon created goes, so the machine
+/// can be installed and enrolled again from scratch. In order, after the daemon is stopped:
+/// every container labelled `nca.*` (workloads, job and handler runs, the Caddy proxy) with
+/// its anonymous volumes; the Docker bridge network (`bridge_network`, its bridge device);
+/// the `inet nca*` nftables tables; the WireGuard device (its routes go with it), the
+/// legacy VXLAN device and a bridge device left behind; the `DOCKER-USER` accept rule for
+/// overlay traffic; then `/run/nca`, the data directory and `/etc/nca`. Every step runs even
+/// when an earlier one failed; the answer lists what was removed, and a step that failed
+/// makes the whole command fail naming it.
+pub async fn uninstall_async(purge: bool) -> Result<Vec<String>> {
     require_root()?;
+    // The node config names the devices, network and directories; read it before it goes.
+    let cfg: NodeConfig = match std::fs::read(Path::new(CONFIG_DIR).join("config.json")) {
+        Ok(b) => serde_json::from_slice(&b).unwrap_or_default(),
+        Err(_) => NodeConfig::default(),
+    };
+    let mut removed = Vec::new();
     let unit = Path::new(UNIT_PATH);
     if unit.exists() {
         // Not loaded or already stopped is fine: uninstall is safe to repeat.
         let _ = systemctl(&["disable", "--now", UNIT_NAME]);
         std::fs::remove_file(unit).map_err(|e| Error::internal(format!("{UNIT_PATH}: {e}")))?;
         systemctl(&["daemon-reload"])?;
+        removed.push(format!("unit {UNIT_PATH}"));
     }
-    remove_tree(RUN_DIR)?;
+    let mut failed: Vec<String> = Vec::new();
     if purge {
-        remove_tree(DATA_DIR)?;
-        remove_tree(CONFIG_DIR)?;
+        purge_docker(&cfg, &mut removed, &mut failed).await;
+        purge_host_network(&cfg, &mut removed, &mut failed).await;
     }
-    Ok(())
+    let mut dirs: Vec<PathBuf> = vec![PathBuf::from(RUN_DIR)];
+    if let Some(dir) = cfg.socket_path.parent() {
+        dirs.push(dir.to_path_buf());
+    }
+    if purge {
+        dirs.extend([
+            cfg.data_dir.clone(),
+            PathBuf::from(DATA_DIR),
+            PathBuf::from(CONFIG_DIR),
+        ]);
+    }
+    dirs.dedup();
+    for dir in dirs {
+        // Never a root or a top-level system directory, whatever the config says.
+        if dir.components().count() < 3 {
+            failed.push(format!("refusing to delete {}", dir.display()));
+            continue;
+        }
+        match std::fs::remove_dir_all(&dir) {
+            Ok(()) => removed.push(format!("directory {}", dir.display())),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+            Err(e) => failed.push(format!("{}: {e}", dir.display())),
+        }
+    }
+    if failed.is_empty() {
+        Ok(removed)
+    } else {
+        Err(Error::unavailable(format!(
+            "uninstall did not remove everything: {}",
+            failed.join("; ")
+        )))
+    }
 }
 
-fn remove_tree(path: &str) -> Result<()> {
-    match std::fs::remove_dir_all(path) {
-        Ok(()) => Ok(()),
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(()),
-        Err(e) => Err(Error::internal(format!("{path}: {e}"))),
+/// Containers labelled `nca.*`, then the bridge network, through the Docker Engine API.
+async fn purge_docker(cfg: &NodeConfig, removed: &mut Vec<String>, failed: &mut Vec<String>) {
+    use crate::api::client::Client;
+    use serde_json::Value;
+    let docker = Client::local(cfg.docker_socket.clone());
+    match docker
+        .request::<Value>("GET", "/containers/json?all=true", None, &[])
+        .await
+    {
+        Ok(Value::Array(containers)) => {
+            for c in containers {
+                let ours = c
+                    .get("Labels")
+                    .and_then(Value::as_object)
+                    .is_some_and(|l| l.keys().any(|k| k.starts_with("nca.")));
+                let Some(id) = c.get("Id").and_then(Value::as_str).filter(|_| ours) else {
+                    continue;
+                };
+                if !id.bytes().all(|b| b.is_ascii_hexdigit()) {
+                    continue;
+                }
+                let path = format!("/containers/{id}?force=true&v=true");
+                match docker.request::<Value>("DELETE", &path, None, &[]).await {
+                    Ok(_) => removed.push(format!("container {}", &id[..id.len().min(12)])),
+                    Err(e) if e.code == crate::ErrorCode::NotFound => {}
+                    Err(e) => failed.push(format!("container {id}: {}", e.message)),
+                }
+            }
+        }
+        Ok(_) => failed.push("docker: unexpected container list".into()),
+        Err(e) => failed.push(format!("docker containers: {}", e.message)),
+    }
+    let net = &cfg.bridge_network;
+    if !net.is_empty()
+        && net
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_' | b'.'))
+    {
+        let path = format!("/networks/{net}");
+        match docker.request::<Value>("DELETE", &path, None, &[]).await {
+            Ok(_) => removed.push(format!("docker network {net}")),
+            Err(e) if e.code == crate::ErrorCode::NotFound => {}
+            Err(e) => failed.push(format!("docker network {net}: {}", e.message)),
+        }
+    }
+}
+
+/// nftables tables `inet nca*`, the overlay and legacy devices, the `DOCKER-USER` rule.
+async fn purge_host_network(cfg: &NodeConfig, removed: &mut Vec<String>, failed: &mut Vec<String>) {
+    let run = |program: &'static str, args: Vec<String>| async move {
+        crate::net::run(program, &args, None).await
+    };
+    let s = |v: &[&str]| v.iter().map(|x| x.to_string()).collect::<Vec<_>>();
+    match run("nft", s(&["list", "tables"])).await {
+        Ok(out) => {
+            for line in out.lines() {
+                let mut w = line.split_whitespace();
+                let (Some("table"), Some(family), Some(name)) = (w.next(), w.next(), w.next())
+                else {
+                    continue;
+                };
+                if family != "inet" || !(name == "nca" || name.starts_with("nca_")) {
+                    continue;
+                }
+                match run("nft", s(&["delete", "table", family, name])).await {
+                    Ok(_) => removed.push(format!("nftables table {family} {name}")),
+                    Err(e) => failed.push(format!("nftables table {family} {name}: {}", e.message)),
+                }
+            }
+        }
+        // No nft on the host: the daemon never created a table.
+        Err(e) if e.message.contains("cannot start") => {}
+        Err(e) => failed.push(format!("nft list tables: {}", e.message)),
+    }
+    for dev in [&cfg.wireguard_device, &cfg.vxlan_device, &cfg.bridge_device] {
+        if crate::net::valid_ifname(dev).is_err() {
+            continue;
+        }
+        if run("ip", s(&["link", "show", "dev", dev])).await.is_err() {
+            continue;
+        }
+        match run("ip", s(&["link", "del", "dev", dev])).await {
+            Ok(_) => removed.push(format!("network device {dev}")),
+            Err(e) => failed.push(format!("network device {dev}: {}", e.message)),
+        }
+    }
+    let rule = s(&[
+        "-w",
+        "5",
+        "-D",
+        "DOCKER-USER",
+        "-i",
+        &cfg.wireguard_device,
+        "-o",
+        &cfg.bridge_device,
+        "-j",
+        "ACCEPT",
+    ]);
+    for _ in 0..16 {
+        if run("iptables", rule.clone()).await.is_err() {
+            break;
+        }
+        removed.push("iptables DOCKER-USER overlay rule".into());
     }
 }
