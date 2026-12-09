@@ -1,28 +1,39 @@
-"""The SDK's exception hierarchy. Plan: SDK reference ("errors"), Contracts ("Errors").
+"""The SDK's exception hierarchy (plan: ``cluster.md`` "Errors"; wire: ``docs/api/v2.md`` §5).
 
-Every error the admin API returns is ``{"error": {"code", "message", "request_id"}}``. Each
-code maps to exactly one exception class; connection failures are :class:`TransportError`.
+Every exception a public call raises is a :class:`ContainerAppsError`. Each class derives
+directly from it and from nothing else, so catching one never catches a sibling. The SDK's
+:class:`TimeoutError` is not the builtin ``TimeoutError``.
+
+Every instance carries ``code`` (the wire code, or an SDK code for errors the SDK raises on its
+own), ``message``, ``request_id`` (the ``X-Request-Id`` of the answer, if one arrived), ``status``
+(the HTTP status, if one arrived) and ``path`` (the field path of a declaration error, if any).
+Messages never contain API keys, token values or secret payloads.
 """
 
 from __future__ import annotations
 
-from typing import Any, Dict, List, Optional, Type
+from typing import Any, Mapping
 
 __all__ = [
     "ContainerAppsError",
+    "ValidationError",
     "AuthenticationError",
     "ForbiddenError",
     "NotFoundError",
     "ConflictError",
-    "ValidationError",
     "UnavailableError",
-    "UnknownOutcomeError",
     "TransportError",
+    "UnknownOutcomeError",
+    "TimeoutError",
+    "DeploymentFailedError",
+    "SupersededError",
+    "DeploymentStoppedError",
+    "CursorExpiredError",
 ]
 
 
 class ContainerAppsError(Exception):
-    """Base class of every error raised by the SDK."""
+    """Base class of every error the SDK raises."""
 
     code: str = "error"
 
@@ -30,104 +41,167 @@ class ContainerAppsError(Exception):
         self,
         message: str,
         *,
-        code: Optional[str] = None,
-        request_id: Optional[str] = None,
-        status: Optional[int] = None,
+        code: str | None = None,
+        request_id: str | None = None,
+        status: int | None = None,
+        path: str | None = None,
     ) -> None:
         super().__init__(message)
-        self.message = message
+        self.message: str = message
         if code is not None:
             self.code = code
-        self.request_id = request_id
-        self.status = status
+        self.request_id: str | None = request_id
+        self.status: int | None = status
+        self.path: str | None = path
 
     def __str__(self) -> str:
         suffix = f" (request {self.request_id})" if self.request_id else ""
         return f"{self.code}: {self.message}{suffix}"
 
+    def __repr__(self) -> str:
+        return f"{type(self).__name__}(code={self.code!r}, message={self.message!r}, request_id={self.request_id!r})"
+
+    def __reduce__(self) -> tuple[Any, ...]:
+        return (_rebuild, (type(self), self.message, self.code, self.request_id, self.status, self.path))
+
+
+def _rebuild(
+    cls: type[ContainerAppsError],
+    message: str,
+    code: str,
+    request_id: str | None,
+    status: int | None,
+    path: str | None,
+) -> ContainerAppsError:
+    return cls(message, code=code, request_id=request_id, status=status, path=path)
+
+
+class ValidationError(ContainerAppsError):
+    """``invalid``: a malformed or invalid request or declaration, found locally or by the daemon."""
+
+    code = "invalid"
+
 
 class AuthenticationError(ContainerAppsError):
-    """``unauthenticated``: no token, an unknown, expired or revoked token."""
+    """``unauthenticated``: missing, malformed, revoked, expired or foreign key, or the endpoint
+    belongs to another cluster than the key."""
 
     code = "unauthenticated"
 
 
 class ForbiddenError(ContainerAppsError):
-    """``forbidden``: the token's role does not allow the call."""
+    """``forbidden``: the key's scope does not allow the call."""
 
     code = "forbidden"
 
 
 class NotFoundError(ContainerAppsError):
-    """``not_found``: the resource does not exist, or a watch cursor is older than the kept log."""
+    """``not_found``: the resource is absent."""
 
     code = "not_found"
 
 
 class ConflictError(ContainerAppsError):
-    """``conflict``: ``expected_revision`` or a generation moved, or the name is taken."""
+    """``conflict``: stale ``expected_revision``, ownership or uniqueness collision, a reference
+    that prevents removal, or a state that forbids the action."""
 
     code = "conflict"
 
 
-class ValidationError(ContainerAppsError):
-    """``invalid``: the request or spec is malformed. Raised client-side by ``validate()`` too."""
-
-    code = "invalid"
-
-    def __init__(self, message: str, *, errors: Optional[List[str]] = None, **kw: Any) -> None:
-        super().__init__(message, **kw)
-        self.errors: List[str] = list(errors) if errors else [message]
-
-
 class UnavailableError(ContainerAppsError):
-    """``unavailable``: no leader right now, a local fault, or a feature this cluster does not ship."""
+    """``unavailable``: no quorum or leader, a feature this cluster does not ship, or a daemon that
+    is not initialised. A write that ends with this error was never proposed."""
 
     code = "unavailable"
 
 
-class UnknownOutcomeError(ContainerAppsError):
-    """``unknown_outcome``: a write may or may not have committed.
-
-    Retrying the same call is safe: the SDK sends an ``Idempotency-Key`` on every write and
-    the server returns the stored response for a repeated key. ``idempotency_key`` holds it.
-    """
-
-    code = "unknown_outcome"
-
-    def __init__(self, message: str, *, idempotency_key: Optional[str] = None, **kw: Any) -> None:
-        super().__init__(message, **kw)
-        self.idempotency_key = idempotency_key
-
-
 class TransportError(ContainerAppsError):
-    """No endpoint could be reached, TLS failed, or the answer was not valid HTTP/JSON."""
+    """TLS, networking, a redirect, a malformed answer or a closed client. Nothing happened, or a
+    repeatable write may have happened (calling it again is safe)."""
 
     code = "transport"
 
 
-_BY_CODE: Dict[str, Type[ContainerAppsError]] = {
+class UnknownOutcomeError(ContainerAppsError):
+    """A non-repeatable write may or may not have happened; check before repeating it."""
+
+    code = "unknown_outcome"
+
+
+class TimeoutError(ContainerAppsError):  # noqa: A001 - the plan's name; not the builtin
+    """A bounded wait (``wait_ready``, ``runs.wait``, ``drain``) expired."""
+
+    code = "timeout"
+
+
+class DeploymentFailedError(ContainerAppsError):
+    """The target rollout generation failed."""
+
+    code = "deployment_failed"
+
+
+class SupersededError(ContainerAppsError):
+    """The target generation was replaced before it became ready."""
+
+    code = "superseded"
+
+
+class DeploymentStoppedError(ContainerAppsError):
+    """The target app was explicitly stopped."""
+
+    code = "deployment_stopped"
+
+
+class CursorExpiredError(ContainerAppsError):
+    """``cursor_expired``: the event cursor is older than the retained event log."""
+
+    code = "cursor_expired"
+
+
+# Wire code -> class (v2.md §5). ``incompatible_api``, ``internal`` and unknown codes raise
+# ``ContainerAppsError`` itself; the transport also makes the client unusable after
+# ``incompatible_api``.
+_BY_CODE: Mapping[str, type[ContainerAppsError]] = {
+    "invalid": ValidationError,
     "unauthenticated": AuthenticationError,
     "forbidden": ForbiddenError,
     "not_found": NotFoundError,
     "conflict": ConflictError,
-    "invalid": ValidationError,
     "unavailable": UnavailableError,
     "unknown_outcome": UnknownOutcomeError,
+    "cursor_expired": CursorExpiredError,
 }
 
-def error_from_response(status: int, body: Any) -> ContainerAppsError:
-    """Builds the exception for an error answer (``body`` is the decoded JSON, if any)."""
-    code: Optional[str] = None
+
+def error_from_wire(status: int | None, body: Any, *, request_id: str | None = None) -> ContainerAppsError:
+    """The exception for an error answer.
+
+    ``body`` is the decoded JSON of the answer (or of an ``{"error": ...}`` stream line), or
+    ``None`` when it was empty or not JSON. ``request_id`` is the ``X-Request-Id`` header; the
+    envelope's ``request_id`` wins when present. A body that is not the §5 envelope, or a code
+    the SDK does not know, gives ``ContainerAppsError`` itself with code ``http_<status>`` (or
+    the unknown code). Private to the package.
+    """
+    code: str | None = None
     message = ""
-    request_id: Optional[str] = None
-    if isinstance(body, dict) and isinstance(body.get("error"), dict):
-        err = body["error"]
-        code = err.get("code") if isinstance(err.get("code"), str) else None
-        message = str(err.get("message", ""))
-        rid = err.get("request_id")
-        request_id = str(rid) if rid is not None else None
+    path: str | None = None
+    envelope = body.get("error") if isinstance(body, dict) else None
+    if isinstance(envelope, dict):
+        raw_code = envelope.get("code")
+        if isinstance(raw_code, str) and raw_code:
+            code = raw_code
+        raw_message = envelope.get("message")
+        if isinstance(raw_message, str):
+            message = raw_message
+        raw_rid = envelope.get("request_id")
+        if isinstance(raw_rid, str) and raw_rid:
+            request_id = raw_rid
+        raw_path = envelope.get("path")
+        if isinstance(raw_path, str) and raw_path:
+            path = raw_path
     if not message:
-        message = f"HTTP {status}"
-    cls = _BY_CODE.get(code or "", ContainerAppsError)
-    return cls(message, code=code or f"http_{status}", request_id=request_id, status=status)
+        message = f"HTTP {status}" if status is not None else "error"
+    if code is None:
+        code = f"http_{status}" if status is not None else "error"
+    cls = _BY_CODE.get(code, ContainerAppsError)
+    return cls(message, code=code, request_id=request_id, status=status, path=path)
