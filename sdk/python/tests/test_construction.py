@@ -1,7 +1,7 @@
 """Construction, handshake, API key and TLS trust of ``Cluster``.
 
 Records covered (launch blockers marked *): PYCOR-024*, PYSEC-001*, PYSEC-009*, PYCMP-001*,
-PYCMP-005, PYEDGE-013*, PYEDGE-014, PYEDGE-001, PYSEC-004*, PYSEC-003*, SDK-01 and SDK-11 of the
+PYEDGE-013*, PYEDGE-014, PYEDGE-001, PYSEC-004*, PYSEC-003*, SDK-01 and SDK-11 of the
 plan (the part the client core can show without the collections).
 """
 
@@ -615,12 +615,12 @@ class TlsTrustTests(FakeCase):
             self.assertNotIn(b"HTTP/1.1", captured, "nothing was sent in clear")
 
     @unittest.skipUnless(sys.version_info >= (3, 13), "strict X.509 verification is on from Python 3.13")
-    def test_pycmp_005_strict_x509_verification_is_on(self) -> None:
+    def test_pysec_001_strict_x509_verification_is_on(self) -> None:
         """A leaf without an Authority Key Identifier is refused on 3.13+ (strict mode left on)."""
         self._refused(self.new_fake(cert="no_aki"))
 
     @unittest.skipIf(sys.version_info >= (3, 13), "strict mode is mandatory on 3.13+")
-    def test_pycmp_005_leaf_without_aki_is_accepted_before_3_13(self) -> None:
+    def test_pysec_001_leaf_without_aki_is_accepted_before_3_13(self) -> None:
         """Control for the test above: below 3.13 the same certificate is accepted, so the 3.13
         refusal really comes from strict verification."""
         fake = self.new_fake(cert="no_aki")
