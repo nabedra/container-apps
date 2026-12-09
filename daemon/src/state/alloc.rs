@@ -203,6 +203,9 @@ impl Reservations {
 
     fn read(c: &Connection, machine: MachineId) -> Result<Self> {
         let mut held = Self::default();
+        // 1.1.0 (P6): local persistent volumes stored here for slots running elsewhere (or
+        // stopped) keep their disk reserved.
+        held.used.disk_bytes = super::machines::homed_volume_disk(c, machine)?;
         let mut st = c.prepare_cached(
             "SELECT a.instance, a.generation, a.ip, a.cpu_milli, a.memory_bytes,
                     COALESCE(e.disk_bytes, 0), COALESCE(e.gpu, 0)
@@ -250,7 +253,13 @@ fn check_fit_with(
     qty: Quantity,
 ) -> Result<Ipv4Addr> {
     let used = held.used;
-    let cap = machine.info.allocatable;
+    // 1.1.0 (P6): capacity minus the system reservation and, on a controller, the handler
+    // reservation (the scheduler's rule 1, `machines::allocatable`).
+    let cap = super::machines::allocatable(
+        &machine.info,
+        super::machines::is_controller(c, machine.id)?,
+        &super::machines::handler_reserve(c)?,
+    );
     if used.cpu_milli.saturating_add(qty.cpu_milli) > cap.cpu_milli
         || used.memory_bytes.saturating_add(qty.memory_bytes) > cap.memory_bytes
         || (qty.disk_bytes > 0 && used.disk_bytes.saturating_add(qty.disk_bytes) > cap.disk_bytes)
@@ -593,8 +602,25 @@ pub(crate) fn allocate(
         .placement
         .clone()
         .unwrap_or_else(|| app.placement.clone());
-    let qty = resources_quantity(pod.resources.as_ref())?;
+    let mut qty = resources_quantity(pod.resources.as_ref())?;
     check_quota(ctx.c, &app, instance, qty)?;
+    // 1.1.0 (P6), rule 1: the declared size of the pod's local volumes is disk it holds on
+    // the machine (the quota above counts requests only).
+    let (volume_disk, _) = super::machines::pod_volume_disk(ctx.c, &instance.app, &pod)?;
+    qty.disk_bytes = qty.disk_bytes.saturating_add(volume_disk);
+    // 1.1.0 (P6), rule 2: the image must support the machine's architecture.
+    let platforms = super::read::image_platforms_of(ctx.c, &instance.app)?;
+    if let Some(archs) = platforms.get(&pod.image).filter(|a| !a.is_empty()) {
+        let arch = crate::scheduler::model::machine_architecture(&m.info);
+        if !archs.contains(&arch) {
+            return Err(Error::conflict(format!(
+                "{instance}: image {} supports {}, not machine {}'s {arch}",
+                pod.image,
+                archs.join(", "),
+                m.id
+            )));
+        }
+    }
     let ip = {
         let mut cache = ctx.allocations.borrow_mut();
         let EntryCache {
