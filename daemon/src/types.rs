@@ -583,7 +583,8 @@ pub struct ScopedRoleBinding {
 
 // extend here: P1
 /// The v2 columns of a token row (change-map 2.2). `scope` is one of v2.md §4's scopes.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+/// Rules: `state/tokens.rs`. `Debug` leaves the sealed answer out.
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct TokenV2 {
     pub scope: String,
     pub state: TokenState,
@@ -601,6 +602,23 @@ pub struct TokenV2 {
     pub sealed_response: Option<Vec<u8>>,
     /// Per-run handler key: the run it belongs to.
     pub run: Option<String>,
+}
+
+impl fmt::Debug for TokenV2 {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("TokenV2")
+            .field("scope", &self.scope)
+            .field("state", &self.state)
+            .field("labels", &self.labels)
+            .field("created_by", &self.created_by)
+            .field("pending_until", &self.pending_until)
+            .field(
+                "sealed_response",
+                &self.sealed_response.as_ref().map(|_| ".."),
+            )
+            .field("run", &self.run)
+            .finish()
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]

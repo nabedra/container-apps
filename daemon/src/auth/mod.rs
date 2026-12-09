@@ -16,6 +16,8 @@ use rustls::pki_types::pem::PemObject;
 use rustls::pki_types::{CertificateDer, PrivateKeyDer, ServerName, UnixTime};
 use std::sync::Arc;
 
+pub mod admin_cert; // P1
+pub mod keys; // P1
 pub(crate) mod roles;
 pub(crate) mod signed;
 
@@ -33,10 +35,14 @@ pub enum Role {
     /// Enrollment authorized to receive control-plane credentials.
     JoinControlPlane,
     Custom(String),
+    /// (1.1.0) Scope `infrastructure` (v2.md §4): machines, worker invites, volume answers.
+    Infrastructure,
 }
 
 impl Role {
-    /// The `token.role` column value.
+    /// The `token.role` column value. A 1.1.0 token keeps the 1.0.0 role name of its scope
+    /// here (`join-as-worker` -> `join`, `join-as-controller` -> `join-control-plane`), so the
+    /// enrolment rules read it unchanged; its v2 scope is the `token.scope` column.
     pub fn as_str(&self) -> &str {
         match self {
             Role::Admin => "admin",
@@ -44,6 +50,7 @@ impl Role {
             Role::Join => "join",
             Role::JoinControlPlane => "join-control-plane",
             Role::Custom(s) => s,
+            Role::Infrastructure => "infrastructure",
         }
     }
     pub fn parse(s: &str) -> Role {
@@ -52,7 +59,33 @@ impl Role {
             "read" => Role::Read,
             "join" => Role::Join,
             "join-control-plane" => Role::JoinControlPlane,
+            "infrastructure" => Role::Infrastructure,
             other => Role::Custom(other.to_string()),
+        }
+    }
+
+    /// The role column of a token issued with a v2 scope.
+    pub fn of_scope(scope: crate::v2::wire::Scope) -> Role {
+        use crate::v2::wire::Scope;
+        match scope {
+            Scope::Admin => Role::Admin,
+            Scope::Read => Role::Read,
+            Scope::Infrastructure => Role::Infrastructure,
+            Scope::JoinAsWorker => Role::Join,
+            Scope::JoinAsController => Role::JoinControlPlane,
+        }
+    }
+
+    /// The v2 scope of a built-in role; custom roles (removed in 1.1.0) have none.
+    pub fn scope(&self) -> Option<crate::v2::wire::Scope> {
+        use crate::v2::wire::Scope;
+        match self {
+            Role::Admin => Some(Scope::Admin),
+            Role::Read => Some(Scope::Read),
+            Role::Infrastructure => Some(Scope::Infrastructure),
+            Role::Join => Some(Scope::JoinAsWorker),
+            Role::JoinControlPlane => Some(Scope::JoinAsController),
+            Role::Custom(_) => None,
         }
     }
 
@@ -158,18 +191,30 @@ pub fn ct_eq(a: &[u8], b: &[u8]) -> bool {
     a.iter().zip(b).fold(0u8, |acc, (x, y)| acc | (x ^ y)) == 0
 }
 
-/// Looks a bearer up and checks its hash; no expiry or use check.
+/// Looks a bearer up and checks its hash; no expiry or use check. A token still waiting for
+/// its confirmation (v2.md §11.6, `state = inactive`) is not usable. Accepts a 1.0.0 bearer
+/// `nca_tok_<id>_<secret>` (row `tok_<id>`, or `<id>` for a join bearer issued by 1.1.0) and a
+/// 1.1.0 `nca_v1` key.
 pub(crate) fn lookup_bearer(
     state: &crate::state::StateReader,
     bearer: &str,
 ) -> Result<(TokenId, crate::state::TokenRow)> {
     let bearer = raw_bearer(bearer);
-    let id = token_id(bearer)?;
-    let row = state
-        .token(&id)?
-        .ok_or_else(|| Error::unauthenticated("unknown or revoked token"))?;
-    check_bearer_hash(bearer, &row)?;
-    Ok((id, row))
+    if bearer.starts_with(keys::KEY_PREFIX) {
+        return keys::lookup_key(state, bearer);
+    }
+    for id in keys::bearer_row_ids(bearer)? {
+        let Some(record) = state.token_record(&id)? else {
+            continue;
+        };
+        if record.state != TokenState::Active {
+            return Err(Error::unauthenticated("unknown or revoked token"));
+        }
+        let row = record.row();
+        check_bearer_hash(bearer, &row)?;
+        return Ok((id, row));
+    }
+    Err(Error::unauthenticated("unknown or revoked token"))
 }
 
 fn raw_bearer(bearer: &str) -> &str {
@@ -275,6 +320,8 @@ pub fn authorize(principal: &Principal, access: Access) -> Result<()> {
             Role::Join | Role::JoinControlPlane => access == Access::Join,
             // Scoped grants are evaluated by each API's explicit route policy.
             Role::Custom(_) => false,
+            // A 1.1.0 scope: the v2 route gates decide (`api::v2::scope`); never `/v1`.
+            Role::Infrastructure => false,
         },
     };
     if ok {
@@ -533,6 +580,11 @@ pub struct Identity {
     pub cluster: uuid::Uuid,
     pub cert: MachineCert,
     pub keys: ClusterKeys,
+    /// (1.1.0) Extra subject alternative names of this controller's admin certificate
+    /// (v2.md §3.4): the cluster-wide list, the machine's own `--admin-san` and the admin
+    /// listener's bound IP, as stored in `local.db` at `nca init` / `nca join`. The advertise
+    /// IP and the machine's addresses come from its peer certificate. Empty on workers.
+    pub admin_sans: Vec<String>,
 }
 
 impl Identity {
@@ -589,12 +641,21 @@ impl PeerTls {
                 .allow_unauthenticated()
                 .build()
                 .map_err(tls_err)?;
-        let mut server = rustls::ServerConfig::builder_with_provider(provider())
+        let builder = rustls::ServerConfig::builder_with_provider(provider())
             .with_safe_default_protocol_versions()
             .map_err(tls_err)?
-            .with_client_cert_verifier(client_verifier)
-            .with_single_cert(chain.clone(), key.clone_key())
-            .map_err(tls_err)?;
+            .with_client_cert_verifier(client_verifier);
+        // (1.1.0) A controller presents its admin certificate to admin clients and its
+        // machine certificate to peers that name it (v2.md §3.4, `admin_cert`).
+        let mut server = if identity.control_plane() && !identity.keys.ca.key_pem.is_empty() {
+            let resolver =
+                admin_cert::AdminCertResolver::new(identity, chain.clone(), key.clone_key())?;
+            builder.with_cert_resolver(Arc::new(resolver))
+        } else {
+            builder
+                .with_single_cert(chain.clone(), key.clone_key())
+                .map_err(tls_err)?
+        };
         server.alpn_protocols = vec![b"http/1.1".to_vec()];
 
         let client = |roots| -> Result<Arc<rustls::ClientConfig>> {

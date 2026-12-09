@@ -312,7 +312,8 @@ pub fn bearer(headers: &HeaderMap) -> crate::Result<Option<String>> {
         .or_else(|| s.strip_prefix("bearer "))
         .ok_or_else(|| Error::unauthenticated("Authorization must be a Bearer token"))?
         .trim();
-    if token.is_empty() || token.len() > 4096 {
+    // (1.1.0) An `nca_v1` key carries the cluster CA certificate in its metadata (v2.md §3.1).
+    if token.is_empty() || token.len() > 16 * 1024 {
         return Err(Error::unauthenticated("malformed bearer token"));
     }
     Ok(Some(token.to_string()))

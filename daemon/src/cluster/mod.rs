@@ -38,6 +38,8 @@ pub mod keys {
     pub const ADVERTISE: &str = "advertise";
     /// JSON array of `"ip:port"` (D's `machine::VOTERS_KEY`).
     pub const VOTERS: &str = "voters";
+    /// (1.1.0, P1) JSON array of this controller's extra admin certificate SANs (v2.md §3.4).
+    pub const ADMIN_SANS: &str = "admin_sans";
 }
 
 /// `nca init --name NAME --advertise ADDR [--pod-cidr CIDR] [--machine-prefix N] [--restore FILE]`.
@@ -50,15 +52,48 @@ pub struct InitOptions {
     pub restore: Option<PathBuf>,
     #[serde(default)]
     pub restore_authority: Option<RestoreAuthorityInput>,
+    /// (1.1.0) `nca init --admin-san`: the cluster-wide admin certificate SANs (v2.md §3.4),
+    /// committed as `cluster_config.admin_sans`. Empty on a restore keeps the backup's list.
+    #[serde(default)]
+    pub admin_sans: Vec<String>,
 }
 
-/// What `nca init` prints once.
-#[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
+/// What `nca init` prints once. `api_key` is the complete admin key (v2.md §11.13); `Debug`
+/// never shows it.
+#[derive(Clone, serde::Serialize, serde::Deserialize)]
 pub struct InitResult {
     pub cluster_id: uuid::Uuid,
     pub machine: MachineId,
-    pub admin_token: String,
+    pub api_key: String,
     pub ca_fingerprint: String,
+}
+
+impl std::fmt::Debug for InitResult {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("InitResult")
+            .field("cluster_id", &self.cluster_id)
+            .field("machine", &self.machine)
+            .field("api_key", &auth::keys::redact(&self.api_key))
+            .field("ca_fingerprint", &self.ca_fingerprint)
+            .finish()
+    }
+}
+
+/// The names this machine's admin certificate adds to its advertise IP and addresses
+/// (v2.md §3.4): the cluster-wide list, the machine's own `--admin-san`, the configured
+/// `NodeConfig::admin_sans` and the IP the listener is bound to unless unspecified.
+fn machine_admin_sans(
+    cfg: &crate::NodeConfig,
+    cluster: &[String],
+    own: &[String],
+) -> Result<Vec<String>> {
+    let mut all: Vec<String> = cluster.to_vec();
+    all.extend(own.iter().cloned());
+    all.extend(cfg.admin_sans.iter().cloned());
+    if !cfg.listen.ip().is_unspecified() {
+        all.push(cfg.listen.ip().to_string());
+    }
+    auth::admin_cert::normalize_sans(&all)
 }
 
 // ───────────────────────────── identity in local.db ─────────────────────────────
@@ -125,6 +160,9 @@ pub fn load_identity(local: &crate::local::LocalHandle) -> Result<Option<Identit
             },
             data_key,
         },
+        admin_sans: get_str(local, keys::ADMIN_SANS)?
+            .and_then(|s| serde_json::from_str(&s).ok())
+            .unwrap_or_default(),
     }))
 }
 
@@ -189,6 +227,7 @@ fn store_identity(
     }
     local.put(keys::BLOCK, block.to_string().as_bytes())?;
     local.put(keys::ADVERTISE, advertise.to_string().as_bytes())?;
+    local.put(keys::ADMIN_SANS, &serde_json::to_vec(&id.admin_sans)?)?;
     store_voters(local, voters)?;
     local.put(keys::MACHINE_ID, id.machine.to_string().as_bytes())?;
     Ok(())
@@ -331,6 +370,7 @@ pub async fn init(node: &crate::Node, opts: InitOptions) -> Result<InitResult> {
     if opts.advertise.ip().is_unspecified() {
         return Err(Error::invalid("advertise must be a reachable address"));
     }
+    let admin_sans = auth::admin_cert::normalize_sans(&opts.admin_sans)?;
     let authority = match (&opts.restore, &opts.restore_authority) {
         (Some(_), Some(input)) => Some(recovery::verify(input)?),
         (Some(_), None) => {
@@ -397,12 +437,13 @@ pub async fn init(node: &crate::Node, opts: InitOptions) -> Result<InitResult> {
         install_id(local)?
     };
     let cert = keys.ca.issue(predicted, &[opts.advertise.ip()])?;
-    let identity = Identity {
+    let mut identity = Identity {
         machine: predicted,
         install_id: install,
         cluster: cluster_id,
         cert,
         keys,
+        admin_sans: Vec::new(),
     };
     let tls = auth::PeerTls::new(&identity)?;
     // An unenrolled machine can have files from an earlier interrupted init.
@@ -432,6 +473,7 @@ pub async fn init(node: &crate::Node, opts: InitOptions) -> Result<InitResult> {
         let _ = std::fs::remove_file(cfg.data_dir.join("snapshot.db"));
     }
     let store = crate::state::StateStore::open(&state_db)?;
+    let reader = store.reader();
     let raft = crate::raft::RaftHandle::start(cfg.clone(), predicted, tls, store, true).await?;
     let result = async {
         raft.wait_leader(cfg.election_timeout_max * 5)
@@ -467,6 +509,19 @@ pub async fn init(node: &crate::Node, opts: InitOptions) -> Result<InitResult> {
         } else if settings.is_some() {
             return Err(Error::unavailable("new Raft group has no membership index"));
         }
+        // (1.1.0) The cluster-wide admin SANs (v2.md §3.4); a restore without
+        // `--admin-san` keeps the backup's list.
+        if !admin_sans.is_empty() {
+            commit(
+                &raft,
+                Command::SetClusterConfig {
+                    key: crate::state::cluster_config::ADMIN_SANS.to_string(),
+                    value: serde_json::json!(admin_sans),
+                },
+            )
+            .await?;
+        }
+        let cluster_sans = reader.admin_sans()?;
         // This machine enrols with a single-use join token like any other.
         let join = auth::generate_token();
         let at = now_ms();
@@ -518,7 +573,9 @@ pub async fn init(node: &crate::Node, opts: InitOptions) -> Result<InitResult> {
             },
         )
         .await?;
-        let admin = auth::generate_token();
+        // (1.1.0) The admin API key, active at once: it goes back over the local socket only
+        // (v2.md §3.1: shown once, by `nca init`).
+        let admin = auth::keys::issue_key(cluster_id, &identity.keys.ca.cert_pem);
         commit(
             &raft,
             Command::PutToken {
@@ -528,23 +585,32 @@ pub async fn init(node: &crate::Node, opts: InitOptions) -> Result<InitResult> {
                 expires_at: None,
                 uses_left: None,
                 scoped_role: None,
-                v2: None,
+                v2: Some(TokenV2 {
+                    scope: "admin".to_string(),
+                    state: TokenState::Active,
+                    labels: Labels::new(),
+                    created_by: None,
+                    pending_until: None,
+                    sealed_response: None,
+                    run: None,
+                }),
             },
         )
         .await?;
-        Ok::<_, Error>((block, admin))
+        Ok::<_, Error>((block, admin, cluster_sans))
     }
     .await;
     let shut = raft.shutdown().await;
-    let (block, admin) = result?;
+    let (block, admin, cluster_sans) = result?;
     shut?;
+    identity.admin_sans = machine_admin_sans(&cfg, &cluster_sans, &[])?;
     write_ca_pem(&cfg, &identity.keys.ca.cert_pem)?;
     store_identity(local, &identity, block, opts.advertise, &[opts.advertise])?;
     tracing::info!(machine = %predicted, cluster = %cluster_id, "cluster initialised");
     Ok(InitResult {
         cluster_id,
         machine: predicted,
-        admin_token: admin.bearer,
+        api_key: admin.into_value(),
         ca_fingerprint: identity.keys.ca.fingerprint(),
     })
 }
@@ -599,6 +665,10 @@ pub struct JoinOptions {
     /// `nca join --advertise`; derived from the route to `peer` when absent.
     #[serde(default)]
     pub advertise: Option<SocketAddr>,
+    /// (1.1.0) `nca join --admin-san`: this controller's own admin certificate SANs, on top of
+    /// the cluster-wide list it receives (v2.md §3.4). Unused on a worker.
+    #[serde(default)]
+    pub admin_sans: Vec<String>,
 }
 
 /// `POST /v1/join` request (join token only).
@@ -631,6 +701,10 @@ struct ControlPlaneJoinKeys {
     ca_key_pem: String,
     worker_ca_key_pem: String,
     data_key: String,
+    /// (1.1.0) The cluster-wide admin SANs (`cluster_config.admin_sans`), copied to every
+    /// controller that joins.
+    #[serde(default)]
+    admin_sans: Vec<String>,
 }
 
 impl std::fmt::Debug for JoinResponse {
@@ -652,6 +726,7 @@ pub async fn join(node: &crate::Node, opts: JoinOptions) -> Result<MachineId> {
     if let Some(id) = get_str(local, keys::MACHINE_ID)? {
         return id.parse();
     }
+    let own_admin_sans = auth::admin_cert::normalize_sans(&opts.admin_sans)?;
     let install = install_id(local)?;
     let private_key = match get_str(local, keys::KEY)? {
         Some(key) => key,
@@ -772,6 +847,10 @@ pub async fn join(node: &crate::Node, opts: JoinOptions) -> Result<MachineId> {
                 .map(|keys| auth::key32_from_b64(&keys.data_key).map(DataKey))
                 .transpose()?,
         },
+        admin_sans: match &r.control_plane {
+            Some(keys) => machine_admin_sans(&node.cfg, &keys.admin_sans, &own_admin_sans)?,
+            None => Vec::new(),
+        },
     };
     auth::PeerTls::new(&identity)?;
     write_ca_pem(&node.cfg, &identity.keys.ca.cert_pem)?;
@@ -784,7 +863,7 @@ pub async fn join(node: &crate::Node, opts: JoinOptions) -> Result<MachineId> {
 pub async fn handle_join(
     cluster: &crate::NodeCluster,
     token_bearer: &str,
-    req: JoinRequest,
+    mut req: JoinRequest,
 ) -> Result<JoinResponse> {
     let raft = cluster
         .raft
@@ -795,9 +874,17 @@ pub async fn handle_join(
         .ok_or_else(|| Error::unavailable("this machine holds no Raft state; try a voter"))?;
     validate_info(&req.info)?;
     raft.read_barrier().await?;
+    // (1.1.0) An unconfirmed (inactive) token is refused by the lookup; a worker join token
+    // has the role `join`, which registers a worker only (`state::machines::register`).
     let (token_id, row) = auth::lookup_bearer(state, token_bearer)?;
     if !auth::Role::parse(&row.role).is_join() {
         return Err(Error::forbidden("only a join token may enrol a machine"));
+    }
+    // Labels of a worker invite apply to every machine that joins with it (v2.md §11.4).
+    if let Some(record) = state.token_record(&token_id)? {
+        for (k, v) in record.labels {
+            req.info.labels.insert(k, v);
+        }
     }
     let recipient_key = auth::csr_key_id(&req.csr_pem)?;
     let existing = state.machine_by_install_id(req.install_id)?;
@@ -875,6 +962,7 @@ pub async fn handle_join(
                 ca_key_pem: keys.ca.key_pem.clone(),
                 worker_ca_key_pem: keys.worker_ca.key_pem.clone(),
                 data_key: auth::b64(&keys.vault_key()?.0),
+                admin_sans: state.admin_sans()?,
             })
         } else {
             None

@@ -260,6 +260,7 @@ async fn cluster_tokens_verify_across_ingress_and_reject_wrong_scope() {
                 machine_prefix: 24,
                 restore: Some(snapshot),
                 restore_authority: Some(restore_authority),
+                admin_sans: Vec::new(),
             },
         )
         .await;

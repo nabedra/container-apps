@@ -61,7 +61,7 @@ async fn auth_and_secrets() {
     let addr = c.nodes[0].listen();
 
     // ── admin API over TLS ──
-    let ok = Admin::tls(addr, Some(&init.admin_token)).status().await;
+    let ok = Admin::tls(addr, Some(&init.api_key)).status().await;
     assert!(ok.is_ok(), "the admin token works over TLS: {ok:?}");
     rejected("no token", &Admin::tls(addr, None).status().await);
     rejected(
@@ -119,9 +119,7 @@ async fn auth_and_secrets() {
 
     // ── peer API without a cluster certificate ──
     let view_path = format!("/peer/v1/view?machine={}&cursor=0", c.nodes[1].id());
-    let no_cert = Admin::tls(addr, Some(&init.admin_token))
-        .get(&view_path)
-        .await;
+    let no_cert = Admin::tls(addr, Some(&init.api_key)).get(&view_path).await;
     assert!(
         no_cert.is_err(),
         "peer API answered without a client certificate"
