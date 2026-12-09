@@ -65,7 +65,7 @@ runs.logs(
 ) -> Iterator[Log]
 ```
 
-`trigger` takes the parent cron's `cron_id`; every other run method takes a `run_id`. `trigger` creates a new logical run. A dropped connection is retried by the SDK without creating a second run; a caller that calls `trigger` again after a crash gets a new run, so manual-run code must be idempotent, as with retries. A run is pinned to the cron revision and image digest. `cancel` is idempotent; `wait` returns terminal status (success/failure/cancel) and raises timeout only if still pending. `crons.remove` refuses active runs.
+`trigger` takes the parent cron's `cron_id`; every other run method takes a `run_id`. `trigger` creates a new logical run. A dropped connection is retried by the SDK without creating a second run. If the retry budget runs out after the request may have arrived, `trigger` raises `UnknownOutcomeError`; check `runs.list(cron_id)` before triggering again. A caller that calls `trigger` again after a crash gets a new run, so manual-run code must be idempotent, as with retries. A run is pinned to the cron revision and image digest. `cancel` is idempotent; `wait` returns terminal status (success/failure/cancel) and raises timeout only if still pending. `crons.remove` refuses active runs.
 
 ## Result types
 

@@ -34,6 +34,7 @@ Status: proposed breaking API. These documents specify the target interface, not
 - Images are plain OCI reference strings; the daemon pins digests. `Snapshot` is reserved for persistent storage snapshots (deferred).
 - Apps scale with one `scale` parameter that is either a fixed `int` or an `Autoscale(min, max)`. Machines are not declared: each host measures its own CPU, memory and disk on join, and the daemon tracks allocatable, allocated and available capacity. When pods don't fit, the daemon emits `capacity.needed`; when a machine could go, `machine.idle`. A webhook handler you own adds and removes machines. The daemon holds no cloud credentials and never creates or terminates hosts.
 - All remote operations use the admin API. Returned specs are detached values, not remote handles. Runtime data is read-only.
+- Events reach you two ways: webhooks (push, `cluster.webhooks`) and `cluster.watch()` (pull). Both deliver the same committed events with the same IDs and cursors. See [webhooks](cluster/webhooks.md).
 
 ### Signature conventions
 
@@ -102,16 +103,16 @@ Cluster(
 cluster.endpoint: str                      # normalized HTTPS origin; read-only
 cluster.apps: AppCollection
 cluster.machines: MachineCollection
-cluster.secrets: SecretCollection          # question: these are the 
+cluster.secrets: SecretCollection
 cluster.registries: RegistryCollection
 cluster.images: ImageCollection
 cluster.connections: ConnectionCollection
 cluster.volumes: VolumeCollection
 cluster.crons: CronCollection
-cluster.tokens: TokenCollection            # question: what's this?
+cluster.tokens: TokenCollection
 cluster.usage: UsageCollection             # planned; metered usage and computed costs
 cluster.prices: PriceCollection            # planned; the cluster's PriceSheet
-cluster.webhooks: WebhookCollection        # planned where unsupported; the only event interface (push). cluster.watch() is the pull stream
+cluster.webhooks: WebhookCollection        # planned where unsupported; push delivery of events
 ```
 
 ```python
@@ -233,7 +234,8 @@ class ForbiddenError(ContainerAppsError): ...        # insufficient permissions
 class NotFoundError(ContainerAppsError): ...         # resource absent
 class ConflictError(ContainerAppsError): ...         # CAS / ownership / incompatible state
 class UnavailableError(ContainerAppsError): ...      # feature or required cluster service unavailable
-class TransportError(ContainerAppsError): ...        # TLS / networking / closed transport
+class TransportError(ContainerAppsError): ...        # TLS / networking / closed transport; nothing happened, or a repeatable write may have
+class UnknownOutcomeError(ContainerAppsError): ...   # non-repeatable write may or may not have happened; check before repeating
 class TimeoutError(ContainerAppsError): ...          # bounded operation expired
 class DeploymentFailedError(ContainerAppsError): ... # rollout generation failed
 class SupersededError(ContainerAppsError): ...       # target generation replaced
@@ -241,4 +243,4 @@ class DeploymentStoppedError(ContainerAppsError): ... # target explicitly suspen
 class CursorExpiredError(ContainerAppsError): ...    # event cursor outside retention
 ```
 
-Retain existing read/write error distinctions and request IDs. The SDK's internal retries always reuse the original idempotency key; never replay a write with a new key. One-time issued credentials returned by a deduplicated retry must be protected the same as the original response.
+Retain existing read/write error distinctions and request IDs. The SDK's internal retries always reuse the original idempotency key; never replay a write with a new key. Which error a write raises when retries run out is defined in [deployments](cluster/deployments.md#required-deployment-behavior). One-time issued credentials returned by a deduplicated retry must be protected the same as the original response.

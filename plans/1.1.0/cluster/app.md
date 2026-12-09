@@ -110,7 +110,7 @@ apps.metrics_push(                         # planned; trusted producer
 ) -> None
 ```
 
-`remove` is idempotent for a missing app, preserves retained volumes, and refuses dangling references. Operational start/stop persists a separate suspension flag, not a spec mutation; deploying unchanged code does not resume a stopped app. Scaling fixed replicas is achieved via `deploy()` with the new `replicas`, not a second replica-count owner. Rollback creates a new revision referencing historical spec/digests, not a mutation of history. Logs are streamed best effort; they are not a durable logging service.
+`remove` is idempotent for a missing app, preserves retained volumes, and refuses dangling references. Operational start/stop persists a separate suspension flag, not a spec mutation; deploying unchanged code does not resume a stopped app. A fixed pod count changes only by redeploying with a new `scale`; there is no second owner of the count. Rollback creates a new revision referencing historical spec/digests, not a mutation of history. Logs are streamed best effort; they are not a durable logging service.
 
 ## Result types
 

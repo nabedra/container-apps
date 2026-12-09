@@ -2,7 +2,7 @@
 
 Part of [cluster](../cluster.md).
 
-Events are committed cluster changes (app deployed, machine joined, ...). Webhooks push them to an HTTPS endpoint; `cluster.watch()` pulls them as a stream.
+Events are committed cluster changes (app deployed, machine joined, ...). There are two ways to receive them, and only these two: webhooks push them to an HTTPS endpoint, and `cluster.watch()` pulls them as a stream. Both carry the same events with the same IDs and cursors.
 
 ## `Webhook` (planned where unsupported)
 

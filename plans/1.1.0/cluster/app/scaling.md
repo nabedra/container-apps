@@ -18,7 +18,7 @@ The default is `scale=1`. To change a fixed count, redeploy with a new value; th
 ```python
 Autoscale(
     *,
-    min: int = 0,                           # optional
+    min: int = 1,                           # optional
     max: int,
     rules: Sequence[Metric] | None = None,  # optional; default [Metric.cpu(target=70)]
     scale_up_cooldown: Duration = "30s",    # optional
@@ -26,7 +26,7 @@ Autoscale(
 )
 ```
 
-- `0 <= min <= max`; `max` must be positive.
+- `0 <= min <= max`; `max` must be positive. `min` defaults to 1, so `Autoscale(max=100)` with the default CPU rule is valid; `min=0` must be set explicitly and needs a rule that works at zero pods (below).
 - Apps scale on `rules`. Without `rules`, the policy is `[Metric.cpu(target=70)]`.
 - When added pods don't fit on any machine they stay pending, which is what produces `capacity.needed`. App autoscaling never waits for machines and never looks at machine counts.
 - `min=0` requires at least one external, total-aggregation metric that can be observed at zero pods (e.g. a queue depth); CPU/memory-only zero-minimum policies are rejected. HTTP request-triggered wake-from-zero is deferred.
