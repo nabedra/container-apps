@@ -267,15 +267,44 @@ pub fn policy_from_view(view: &View) -> PolicySet {
         push(from, to, &[], Protocol::Udp);
     }
 
-    // Connections: source may open to target; `bidirectional` also the other way.
+    // Connections: source may open to target; `bidirectional` also the other way. A
+    // connection without `ports` (every v2 connection, P5b) opens each destination's own
+    // declared `PodSpec.port` (its endpoint's ports) and nothing else: never `metrics_port`,
+    // never an address whose endpoint declares no port (job and handler runs).
+    let mut declared: HashMap<Ipv4Addr, &[u16]> = HashMap::new();
+    for e in &view.endpoints {
+        declared.insert(e.ip, &e.ports);
+    }
+    let mut open = |from: &[Ipv4Addr], to: &[Ipv4Addr], ports: &[u16], protocol: Protocol| {
+        if !ports.is_empty() {
+            push(from, to, ports, protocol);
+            return;
+        }
+        let mut by_ports: BTreeMap<Vec<u16>, Vec<Ipv4Addr>> = BTreeMap::new();
+        for ip in to {
+            let mut own: Vec<u16> = declared
+                .get(ip)
+                .map(|p| p.iter().copied().filter(|p| *p != 0).collect())
+                .unwrap_or_default();
+            if own.is_empty() {
+                continue;
+            }
+            own.sort_unstable();
+            own.dedup();
+            by_ports.entry(own).or_default().push(*ip);
+        }
+        for (ports, to) in by_ports {
+            push(from, &to, &ports, protocol);
+        }
+    };
     for c in &view.connections {
         let (Some(src), Some(dst)) = (selector(&c.source), selector(&c.target)) else {
             tracing::warn!(source = %c.source, target = %c.target, "ignoring malformed connection");
             continue;
         };
-        push(pick(&local, src), pick(&all, dst), &c.ports, c.protocol);
+        open(pick(&local, src), pick(&all, dst), &c.ports, c.protocol);
         if c.bidirectional {
-            push(pick(&local, dst), pick(&all, src), &c.ports, c.protocol);
+            open(pick(&local, dst), pick(&all, src), &c.ports, c.protocol);
         }
     }
 
