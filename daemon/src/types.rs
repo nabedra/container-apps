@@ -493,7 +493,7 @@ pub enum Command {
     ExpirePendingTokens {
         now: Millis,
     },
-    // extend here: P0/P6/P10 (cluster settings, `state/deploy.rs::set_cluster_config`)
+    // extend here: P0/P6/P10 (cluster settings, `state/cluster_config.rs::set`)
     SetClusterConfig {
         key: String,
         value: Value,
