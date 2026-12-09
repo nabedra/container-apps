@@ -19,9 +19,11 @@ pub async fn list(_r: Req) -> ApiResult {
     unavailable("listing machines (GET /v2/machines)")
 }
 
-/// `POST /v2/machines:invite`.
-pub async fn invite(_r: Req) -> ApiResult {
-    unavailable("machine invitations (POST /v2/machines:invite)")
+/// `POST /v2/machines:invite` (owner of this function: P1). `201` Token (inactive, `value` +
+/// `bootstrap`), confirmed by the SDK through `POST /v2/tokens/{id}:confirm`.
+pub async fn invite(r: Req) -> ApiResult {
+    let req: crate::v2::wire::InviteRequest = r.json()?;
+    super::tokens::invite(&r, req).await
 }
 
 /// `GET /v2/machines/{id}`.

@@ -1,15 +1,60 @@
-//! Owner: P1. Cluster identity and status (v2.md §11.1).
-//! Stubs from the foundation: each answers `unavailable` naming the feature.
+//! Owner: P1. Cluster identity and status (v2.md §2, §11.1).
+//!
+//! `GET /v2/info` is the SDK's first call (the handshake): it names the API version, the
+//! cluster and the caller's scope from this voter's memory and one settings read, without
+//! listing machines. `GET /v2/cluster/status` adds the Raft view and counts read in one
+//! transaction.
 
-use super::{Req, unavailable};
-use crate::api::http::ApiResult;
+use super::{Req, voter};
+use crate::api::http::{ApiResult, ok};
+use crate::error::Error;
+use crate::v2::wire::{ClusterStatus, Info};
 
-/// `GET /v2/info`.
-pub async fn info(_r: Req) -> ApiResult {
-    unavailable("cluster info (GET /v2/info)")
+/// `GET /v2/info` (scopes `admin`, `read`, `infrastructure`).
+pub async fn info(r: Req) -> ApiResult {
+    let (cluster, state) = voter(&r.ctx)?;
+    let settings = state
+        .settings()?
+        .ok_or_else(|| Error::unavailable("the cluster settings are not committed yet"))?;
+    ok(&Info {
+        api_version: crate::v2::API_VERSION,
+        cluster_id: cluster.identity.cluster.hyphenated().to_string(),
+        cluster_name: settings.name,
+        daemon_version: crate::VERSION.to_string(),
+        machine_id: cluster.identity.machine.to_string(),
+        scope: r.scope,
+    })
 }
 
 /// `GET /v2/cluster/status`.
-pub async fn cluster_status(_r: Req) -> ApiResult {
-    unavailable("cluster status (GET /v2/cluster/status)")
+pub async fn cluster_status(r: Req) -> ApiResult {
+    let (cluster, state) = voter(&r.ctx)?;
+    let raft = cluster
+        .raft
+        .as_ref()
+        .ok_or_else(|| Error::unavailable("this machine is not a voter"))?;
+    let settings = state
+        .settings()?
+        .ok_or_else(|| Error::unavailable("the cluster settings are not committed yet"))?;
+    let counts = state.cluster_counts()?;
+    let leader = raft.leader();
+    let mut voters: Vec<String> = raft
+        .membership()
+        .voters
+        .iter()
+        .map(|v| v.to_string())
+        .collect();
+    voters.sort();
+    ok(&ClusterStatus {
+        id: settings.id.hyphenated().to_string(),
+        name: settings.name,
+        revision: counts.revision,
+        leader_id: leader.as_ref().map(|l| l.id.to_string()),
+        voter_ids: voters,
+        // A leader this voter follows means a quorum elected it in the current term.
+        quorum_available: leader.is_some(),
+        machine_count: counts.machines,
+        app_count: counts.apps,
+        pod_count: counts.pods,
+    })
 }
