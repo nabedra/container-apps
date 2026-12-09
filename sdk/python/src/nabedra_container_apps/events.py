@@ -52,6 +52,9 @@ class Event:
     machine_id: str | None
     data: JSON
 
+    def __hash__(self) -> int:
+        return hash((self.cluster_id, self.id))
+
     @classmethod
     def from_env(cls) -> Event:
         """The event of a handler pod, parsed from ``NCA_EVENT``. Raises ``ValidationError`` when
@@ -130,6 +133,7 @@ class Watch:
         self._deferred: ContainerAppsError | None = None
         self._pending: concurrent.futures.Future[Event | None] | None = None
         self._resume_known = cursor is not None
+        self._breaks = 0  # stream ends or breaks since the last event
         try:
             self._open(retry=True)
         except ContainerAppsError as error:
@@ -184,6 +188,9 @@ class Watch:
             raise TransportError(
                 "the event stream broke before the server named a cursor; resuming could skip events"
             )
+        if self._breaks >= 2:
+            # The stream keeps ending without events: back off instead of reconnecting in a loop.
+            self._pause(min(_RECONNECT_FIRST * 2 ** (self._breaks - 2), _RECONNECT_MAX))
         started = time.monotonic()
         failures = 0
         delay = _RECONNECT_FIRST
@@ -203,11 +210,14 @@ class Watch:
                 raise TransportError(
                     f"the event stream could not reconnect after {failures} attempt(s): {failure.message}"
                 )
-            wait = delay * (1 + random.uniform(0, 0.2))
+            self._pause(delay)
             delay = min(delay * 2, _RECONNECT_MAX)
-            end = time.monotonic() + wait
-            while not self._closed.is_set() and not self._transport.closed and time.monotonic() < end:
-                self._closed.wait(min(0.1, max(0.0, end - time.monotonic())))
+
+    def _pause(self, seconds: float) -> None:
+        """Sleeps ``seconds`` plus 0-20 % jitter; returns early when the watch or client closes."""
+        end = time.monotonic() + seconds * (1 + random.uniform(0, 0.2))
+        while not self._closed.is_set() and not self._transport.closed and time.monotonic() < end:
+            self._closed.wait(min(0.1, max(0.0, end - time.monotonic())))
 
     def _next_event(self) -> Event | None:
         """The next event, or ``None`` once closed."""
@@ -246,6 +256,7 @@ class Watch:
                 if ended or broken is not None:
                     self._stream = None
                     stream.close()
+                    self._breaks += 1
                     if self._closed.is_set():
                         return None
                     if self._transport.closed:
@@ -267,6 +278,7 @@ class Watch:
                     continue  # already yielded before a reconnect
                 self._last = event_or_error.id
                 self._resume_known = True
+                self._breaks = 0
                 return event_or_error
 
     def _reconnect_or_raise(self, error: ContainerAppsError) -> None:

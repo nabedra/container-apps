@@ -1080,7 +1080,7 @@ class Transport:
         try:
             try:
                 conn, reused = self._take_conn(deadline)
-            except (OSError, _Deadline, _Protocol) as error:
+            except (OSError, ValueError, _Deadline, _Protocol) as error:
                 failure = _AttemptFailed(f"cannot connect to {self.endpoint}: {_describe(error)}", sent=False)
             if conn is not None:
                 conn.send_all(self._head(method, target, payload, key, if_match, stream), payload, deadline)
@@ -1106,7 +1106,7 @@ class Transport:
                     self._give_back(conn)
                     conn = None
                 return _Answer(status, headers, b"".join(chunks))
-        except (OSError, _Deadline, _Protocol) as error:
+        except (OSError, ValueError, _Deadline, _Protocol) as error:
             fresh = reused and conn is not None and conn.received == 0
             failure = _AttemptFailed(f"{_describe(error)} talking to {self.endpoint}", sent=sent, fresh=fresh)
         finally:
