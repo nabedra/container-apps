@@ -1,5 +1,86 @@
 # Public beta blockers
 
+## 1.1.0 public beta
+
+Source: the rubrics consolidated on branch `rubrics/1.1.0` (six sweeps and drafts merged, duplicates retired, the orchestrator's corrections applied). The daemon rubric holds 411 records and the Python SDK rubric 75. No record has been verified on the 1.1.0 build yet: every record is PENDING in [daemon/STATUS.md](daemon/STATUS.md) and [sdk/python/STATUS.md](sdk/python/STATUS.md), and the 1.0.0 verdicts are shown there only for information. The records that left the interface or were merged into another are in [daemon/RETIRED-1.1.0.md](daemon/RETIRED-1.1.0.md) and [sdk/python/RETIRED-1.1.0.md](sdk/python/RETIRED-1.1.0.md).
+
+A record blocks the 1.1.0 public beta when a beta user doing ordinary work on a demo cluster would hit it (connect with one URL and one key; deploy, update, scale, stop, start, restart, roll back and remove an app; secrets; crons and manual runs; volumes; private registries; ingress; connections and DNS; machines joining, draining and leaving; autoscaling of apps and of machines through handlers; usage and costs; validation of what they send; not being able to break their own cluster with one command), when it is one of the plan's acceptance tests SDK-01 to SDK-19, or when it guards data or a security boundary. Scale beyond tens of machines, ratios against other orchestrators, audit trails and certificate renewal do not block.
+
+Totals: 141 daemon records and 53 SDK records block the beta. A retired record that was a blocker passes the status to its successor.
+
+### Daemon blockers
+
+New records of this release (93 ids; every record drafted for 1.1.0 except RES-201, RES-203, COR-219, EDGE-206, RES-304 and EDGE-309, which do not sit on the demo path):
+
+CON-201, CON-301, CON-302, COR-201, COR-202, COR-203, COR-204, COR-205, COR-206, COR-207, COR-208,
+COR-209, COR-210, COR-211, COR-212, COR-213, COR-214, COR-215, COR-216, COR-217, COR-218, COR-301,
+COR-302, COR-303, COR-304, COR-305, COR-306, COR-307, COR-308, COR-309, COR-310, COR-311, COR-312,
+COR-313, COR-314, COR-315, COR-316, COR-317, COR-318, COR-319, COR-320, COR-321, COR-322, COR-323,
+COR-324, COR-325, COR-326, EDGE-201, EDGE-202, EDGE-203, EDGE-204, EDGE-205, EDGE-301, EDGE-302,
+EDGE-303, EDGE-304, EDGE-305, EDGE-306, EDGE-307, EDGE-308, FT-201, FT-202, FT-203, FT-205, FT-301,
+FT-302, FT-303, FT-304, FT-305, FT-306, FT-307, IDM-201, IDM-202, IDM-203, IDM-204, IDM-301,
+IDM-302, IDM-303, REC-201, REC-202, REC-301, RES-202, RES-301, RES-302, RES-303, SEC-201, SEC-202,
+SEC-203, SEC-204, SEC-205, SEC-301, SEC-302, SEC-303
+
+Blockers of the 1.0.0 beta that still exist (27 ids):
+
+CON-009, CON-014, CON-019, COR-013, COR-016, COR-019, COR-035, COR-060, COR-079, COR-101, COR-127,
+COR-212, COR-311, COR-316, EDGE-003, EDGE-005, EDGE-006, EDGE-010, EDGE-012, EDGE-013, EDGE-019,
+EDGE-024, EDGE-204, FT-029, FT-036, RES-007, RES-018
+
+Demo path, data and security boundaries not covered above (25 ids):
+
+COO-012, COR-007, COR-010, COR-011, COR-018, COR-034, COR-036, COR-037, COR-062, COR-066, COR-067,
+COR-082, COR-124, COR-125, EDGE-001, EDGE-030, EDGE-031, FT-006, REC-020, REC-028, RES-004, RES-006,
+SEC-002, SEC-004, SEC-005
+
+Records that took over the blocker status of a retired duplicate:
+
+- COR-054 is retired as a duplicate; its successor COR-212 is the blocker.
+- COR-086 is retired as a duplicate; its successor COR-311 is the blocker.
+- COR-090 is retired as a duplicate; its successor COR-316 is the blocker.
+- COR-126 is retired as a duplicate; its successor RES-301 is the blocker.
+- EDGE-016 is retired as a duplicate; its successor EDGE-204 is the blocker.
+- FT-204 is retired as a duplicate; its successor EDGE-302 is the blocker.
+
+Records of the 1.0.0 blocker list that no longer exist because their feature left the interface: RES-008 (app quotas), EDGE-007 and COR-015 (cordon), IDM-013 (capacity requests), EDGE-023 (exec health check timing). No replacement.
+
+### Python SDK blockers
+
+Every record that guards a plan acceptance test SDK-01 to SDK-19, the typed error hierarchy, validation of what users send, the retry rules, the security boundaries and packaging (53 ids):
+
+PYCMP-001, PYCMP-002, PYCMP-003, PYCMP-004, PYCMP-005, PYCMP-008, PYCOR-001, PYCOR-005, PYCOR-006,
+PYCOR-010, PYCOR-011, PYCOR-012, PYCOR-013, PYCOR-017, PYCOR-018, PYCOR-019, PYCOR-021, PYCOR-023,
+PYCOR-024, PYCOR-025, PYCOR-026, PYCOR-027, PYCOR-028, PYCOR-029, PYCOR-030, PYCOR-031, PYCOR-032,
+PYCOR-033, PYCOR-034, PYCOR-035, PYCOR-036, PYCOR-037, PYCOR-038, PYCOR-039, PYCOR-040, PYEDGE-001,
+PYEDGE-004, PYEDGE-005, PYEDGE-009, PYEDGE-013, PYFT-001, PYFT-003, PYFT-004, PYFT-011, PYFT-012,
+PYFT-013, PYSEC-001, PYSEC-003, PYSEC-004, PYSEC-006, PYSEC-009, PYSEC-010, PYSEC-011
+
+### Defects of the published 1.0.0 that must not ship again
+
+| Defect on 1.0.0 | Blocker record that covers it | How |
+| --- | --- | --- |
+| A machine cannot join a cluster restored with `nca init --restore` (joiners crash-loop with "worker receipts are inactive") | REC-028 | Reworded: the machine that joins the restored cluster must reach `active`, keep its daemon up for 5 minutes and run a pod |
+| `nca uninstall --purge` leaves the Docker network `nca` behind and stops the machine from being enrolled again | RES-004 | Reworded: after `--purge` no network named `nca` exists and the host enrols again and runs a pod |
+| `wait_ready` returns during a rollout while the old generation is the one that is ready | COR-211 (daemon), PYCOR-034 (SDK) | COR-211 reworded: a live rollout whose new pods take 20 s must never report `ready` before every pod runs the new generation |
+| An image that cannot be resolved leaves instances `Pending` with no event instead of failing the deploy | EDGE-203 (daemon), PYCOR-036 (SDK) | EDGE-203 reworded: a missing tag or an unreachable registry fails the deploy with `not_found` or `unavailable`, commits nothing and leaves no pod |
+
+### Not blockers
+
+Everything else: scale beyond tens of machines, ratios against other orchestrators, audit trails, certificate renewal, migration from 1.0.0 and token garbage collection (the new records left out of the blocker set are RES-201, RES-203, COR-219, EDGE-206, RES-304 and EDGE-309), and the swept records that are not listed above.
+
+### Open questions of the rubric merge
+
+- Whether members (non-voter machines) still relay admin requests in 1.1.0: the plan describes forwarding through controllers only. COO-006 keeps the relay check for standbys and plain members; if the plan drops it, retire COO-006.
+- Whether `apps.stop`, `apps.start` and autoscaler decisions advance the cluster revision. The plan says only that deploys and removals do; CON-201 keeps the 1.0.0 assertion that they do not (so a client holding R can still write with `expected_revision=R`), and says so.
+- Re-attaching a retained volume declared again later in an app of the same id (COR-316) is an assumption of the rubric; the plan states only that retained data is kept.
+- A route already held by another app is `conflict` and a clash inside one app is `invalid` (EDGE-013, EDGE-203, PYCOR-038); the plan names neither code.
+- A shrink or a growth that does not fit the free disk is `conflict` (EDGE-024, COR-315); the plan names no code.
+- A liveness restart keeps an ephemeral volume file (COR-311); the plan says only "until the pod stops".
+- The SDK reconnects a watch for up to 30 consecutive attempts (PYFT-009), while a call makes at most 5 attempts; the plan fixes only the call budget.
+
+## 1.0.0 public beta (2026-12-07)
+
 Triage of 2026-12-07 for the first public beta. The source is the cumulative review on `main` at
 `801d884`: 446 records, 65 PASS, 39 FAIL and 344 UNVERIFIED (307 PARTIAL_PASS and 37 BLOCKED in
 [UNVERIFIED-TRIAGE.csv](UNVERIFIED-TRIAGE.csv)). PASS records stay as they are.
@@ -13,7 +94,7 @@ certificates take rcgen's default far-future expiry) do not block a beta.
 
 Each fix gets at most three attempts. Work runs from high value and low complexity down.
 
-## Selected: blocks the beta
+### Selected: blocks the beta
 
 | Wave | Records | Defect seen in the review |
 | --- | --- | --- |
@@ -39,7 +120,7 @@ Each fix gets at most three attempts. Work runs from high value and low complexi
 | C. Jobs and observability | COR-060 | `images resolve` ignores private registry credentials |
 | D. Start-up | Fixture-blocked records whose replicas stayed `Scheduled` (COR-013, COR-015, COR-016, COR-079, EDGE-006, EDGE-007, ...) | Replicas did not reach Ready within 30 to 55 s on the laptop clusters |
 
-## Deferred: does not block the beta
+### Deferred: does not block the beta
 
 | Records | Reason |
 | --- | --- |
@@ -55,7 +136,7 @@ Each fix gets at most three attempts. Work runs from high value and low complexi
 | RES-010 | Fractional CPU in the legacy replicated apply path; the planner already rounds |
 | Other PARTIAL_PASS records | A scoped assertion passed and no defect was observed |
 
-## Outcome
+### Outcome
 
 Each record was fixed by one implementer, verified by a separate tester in its own clone, and
 given at most three fix attempts. The TLA+ design review was retired during the run at the
