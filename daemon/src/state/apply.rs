@@ -343,7 +343,11 @@ fn dispatch(ctx: &Ctx<'_>, command: &Command) -> Response {
             v2.as_ref(),
         ),
         Command::RevokeToken { id } => super::tokens::revoke_token(ctx, id),
-        Command::PutSecret { name, ciphertext } => blueprint::put_secret(ctx, name, ciphertext),
+        Command::PutSecret {
+            name,
+            ciphertext,
+            v2,
+        } => blueprint::put_secret(ctx, name, ciphertext, v2.as_ref()),
         Command::DeleteSecret { name } => blueprint::delete_secret(ctx, name),
         Command::AppendEvent { event_type, data } => {
             if event_type == event_type::MACHINE_DRAINED && super::cells::active(ctx.c)? {

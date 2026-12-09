@@ -184,6 +184,11 @@ CREATE TABLE IF NOT EXISTS rollout_state (app TEXT, pod TEXT, generation INTEGER
 CREATE TABLE IF NOT EXISTS handler (app TEXT, job TEXT, event TEXT NOT NULL, cpu_milli INTEGER NOT NULL,
                          memory_bytes INTEGER NOT NULL, PRIMARY KEY (app, job));
 CREATE TABLE IF NOT EXISTS handler_cursor (app TEXT PRIMARY KEY, seq INTEGER NOT NULL, run TEXT);
+-- P5: when a secret (or a registry login's password secret) last changed, and the keyed digest of
+-- its value (`state::secrets::value_digest`, never the value) for the no-op check of `set`.
+-- `username` is set for a registry login.
+CREATE TABLE IF NOT EXISTS secret_meta (name TEXT PRIMARY KEY, digest BLOB, username TEXT,
+                         updated_at INTEGER NOT NULL);
 -- extend here: P0/P6/P10 (admin_sans, capacity_grace, capacity_repeat, idle_after, usage_retention_days)
 CREATE TABLE IF NOT EXISTS cluster_config (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 -- extend here: P6 (machines)

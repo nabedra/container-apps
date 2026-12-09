@@ -1303,83 +1303,117 @@ pub(crate) fn scale(
     Ok(Outcome::Done)
 }
 
-fn apps_referencing(c: &Connection, secret: &str) -> Result<Vec<App>> {
-    let mut out = Vec::new();
-    for row in db::list_kind(c, Kind::App)? {
-        let a: App = db::typed(&row)?;
-        if a.secrets.values().any(|s| s == secret) {
-            out.push(a);
+/// Rule "Secrets": a new version commits a new generation of every pod that references the
+/// secret (OneSecretVersionPerGeneration): exactly the apps of
+/// [`super::secrets::apps_to_roll_out`]. Handlers and crons read the current version at
+/// their next run.
+fn roll_out_secret(ctx: &Ctx<'_>, name: &str) -> Result<()> {
+    for app in super::secrets::apps_to_roll_out(ctx.c, name)? {
+        let Some(a) = load_app(ctx.c, &app)? else {
+            continue;
+        };
+        for row in db::list_kind_app(ctx.c, Kind::Pod, &app)? {
+            bump_pod(ctx, &a, &row)?;
         }
     }
-    Ok(out)
+    Ok(())
 }
 
-/// Rule "Secrets": a rotation commits a new generation of every pod that references it
-/// (OneSecretVersionPerGeneration).
-pub(crate) fn put_secret(ctx: &Ctx<'_>, name: &str, ciphertext: &[u8]) -> Response {
+/// `PutSecret`. Without `v2` (1.0.0 `/v1`): always a new version. With `v2` (P5):
+/// `set` of an identical value (same keyed digest) changes nothing and rolls nothing out;
+/// `rotate` always writes a new version and needs the secret to exist; a registry login
+/// writes its `Kind::Registry` row and never restarts a pod.
+pub(crate) fn put_secret(
+    ctx: &Ctx<'_>,
+    name: &str,
+    ciphertext: &[u8],
+    v2: Option<&SecretWrite>,
+) -> Response {
+    use super::secrets as s;
     if name.is_empty() || name.len() > 253 {
         return Err(Error::invalid("bad secret name"));
     }
-    super::secrets::archive_current(ctx.c, name)?;
-    let version = super::secrets::next_version(ctx.c, name)?;
-    ctx.c.execute(
-        "INSERT INTO secret (name, ciphertext, version) VALUES (?1, ?2, ?3)
-         ON CONFLICT(name) DO UPDATE SET ciphertext = excluded.ciphertext, version = excluded.version",
-        params![name, ciphertext, db::i(version)],
-    )?;
-    for app in apps_referencing(ctx.c, name)? {
-        for row in db::list_kind_app(ctx.c, Kind::Pod, &app.name)? {
-            bump_pod(ctx, &app, &row)?;
+    let Some(w) = v2 else {
+        let version = s::write_version(ctx.c, name, ciphertext)?;
+        s::put_meta(ctx.c, name, None, None, ctx.at)?;
+        roll_out_secret(ctx, name)?;
+        return Ok(Outcome::SecretVersion { version });
+    };
+    match (&w.registry, s::registry_host_of(name)) {
+        (Some(login), Some(host)) if host == login.host => {}
+        (None, None) => {}
+        _ => return Err(Error::invalid("registry login and secret name disagree")),
+    }
+    let current = db::get_secret(ctx.c, name)?;
+    if w.rotate && current.is_none() {
+        return Err(Error::not_found(format!("secret {name:?} not found")));
+    }
+    let meta = s::meta(ctx.c, name)?;
+    if let (Some(current), Some(meta), false) = (&current, &meta, w.rotate) {
+        let same_value = meta.digest.as_deref() == Some(w.digest.as_slice());
+        let same_login = match &w.registry {
+            None => true,
+            Some(login) => {
+                meta.username.as_deref() == Some(login.username.as_str())
+                    && db::get_resource(ctx.c, Kind::Registry, "", &login.host)?.is_some()
+            }
+        };
+        if same_value && same_login {
+            return Ok(Outcome::Secret {
+                version: current.version,
+                updated_at: meta.updated_at,
+                changed: false,
+            });
         }
     }
-    Ok(Outcome::SecretVersion { version })
+    let version = s::write_version(ctx.c, name, ciphertext)?;
+    let username = w.registry.as_ref().map(|l| l.username.as_str());
+    s::put_meta(ctx.c, name, Some(&w.digest), username, ctx.at)?;
+    match &w.registry {
+        Some(login) => s::write_registry_row(ctx.c, login)?,
+        None => roll_out_secret(ctx, name)?,
+    }
+    Ok(Outcome::Secret {
+        version,
+        updated_at: ctx.at,
+        changed: true,
+    })
 }
 
+/// `DeleteSecret`. Refused (`conflict`, naming every user) while anything references the
+/// secret ([`super::secrets::secret_users`]); `not_found` when absent. A registry login's
+/// password secret takes its `Kind::Registry` row with it and never stops a running pod.
 pub(crate) fn delete_secret(ctx: &Ctx<'_>, name: &str) -> Response {
     let Some(secret) = db::get_secret(ctx.c, name)? else {
-        return Err(Error::not_found(format!("secret {name:?}")));
-    };
-    let apps = apps_referencing(ctx.c, name)?;
-    if !apps.is_empty() {
-        let mut users = Vec::new();
-        for a in &apps {
-            users.push(format!("app {:?}", a.name));
-            for k in [Kind::Pod, Kind::Job] {
-                for row in db::list_kind_app(ctx.c, k, &a.name)? {
-                    users.push(format!(
-                        "{} {:?}",
-                        k.as_str(),
-                        format!("{}/{}", a.name, row.name)
-                    ));
-                }
+        // A login a 1.0.0 `Registry` resource declared (its password a user secret, kept):
+        // removing the login for its host drops the row.
+        if let Some(host) = super::secrets::registry_host_of(name) {
+            if super::secrets::registry_rows_exist(ctx.c, host)? {
+                super::secrets::delete_registry_rows(ctx.c, host)?;
+                super::secrets::delete_meta(ctx.c, name)?;
+                return Ok(Outcome::Done);
             }
         }
+        return Err(Error::not_found(format!("secret {name:?} not found")));
+    };
+    if let Some(host) = super::secrets::registry_host_of(name) {
+        super::secrets::delete_registry_rows(ctx.c, host)?;
+        super::secrets::forget_registry_password(ctx.c, name, secret.version)?;
+        super::secrets::delete_meta(ctx.c, name)?;
+        return Ok(Outcome::Done);
+    }
+    let users = super::secrets::secret_users(ctx.c, name)?;
+    if !users.is_empty() {
+        let users: Vec<String> = users.iter().map(ToString::to_string).collect();
         return Err(Error::conflict(format!(
-            "secret {name:?} is referenced by an app: {}",
+            "secret {name:?} is referenced by {}",
             users.join(", ")
         )));
-    }
-    for row in db::list_kind(ctx.c, Kind::Registry)? {
-        let r: Registry = db::typed(&row)?;
-        if r.auth.map(|a| a.password.secret == name).unwrap_or(false) {
-            return Err(Error::conflict(format!(
-                "secret {name:?} is used by registry {:?}",
-                r.name
-            )));
-        }
-    }
-    for row in db::list_kind(ctx.c, Kind::Webhook)? {
-        let w: Webhook = db::typed(&row)?;
-        if w.secret.map(|s| s.secret == name).unwrap_or(false) {
-            return Err(Error::conflict(format!(
-                "secret {name:?} is used by webhook {:?}",
-                w.name
-            )));
-        }
     }
     super::secrets::forget_unassigned(ctx.c, name, secret.version)?;
     ctx.c
         .execute("DELETE FROM secret WHERE name = ?1", [name])?;
+    super::secrets::delete_meta(ctx.c, name)?;
     Ok(Outcome::Done)
 }
 
