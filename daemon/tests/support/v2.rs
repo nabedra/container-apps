@@ -38,6 +38,7 @@
 //! |---|---|
 //! | 1-7 | the T1-T7 files |
 //! | 40-43 | `v2_foundation.rs` |
+//! | 44-49 | `v2_auth.rs` (helpers in `support/v2_auth.rs`) |
 //!
 //! # Adding helpers
 //!
