@@ -3191,6 +3191,7 @@ async fn secret_write(ctx: &ApiContext, path_name: Option<&str>, r: &Req) -> Api
         Command::PutSecret {
             name: b.name.clone(),
             ciphertext,
+            v2: None,
         },
         r.key()?,
     )

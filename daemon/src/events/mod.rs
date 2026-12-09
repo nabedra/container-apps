@@ -10,6 +10,11 @@
 //! Reading from `c > 0` when event `c + 1` was trimmed is `not_found`, never a silent gap;
 //! `c = 0` reads from the oldest kept event. The persisted floor detects stale cursors
 //! even when housekeeping has trimmed every cluster event.
+//!
+//! (1.1.0, P5) `GET /v2/events` reads through the `*_v2` methods: a stale cursor is
+//! `cursor_expired` (410) instead, an explicit `cursor=0` is checked like any other, only the
+//! v2.md §12 catalog types are served, and [`envelope`] renders the §12.1 object that watch,
+//! webhooks and `NCA_EVENT` share. `/v1` keeps the 1.0.0 behaviour above.
 
 use crate::Result;
 use crate::error::Error;
@@ -48,6 +53,115 @@ pub fn type_matches(types: &[String], t: &str) -> bool {
         })
 }
 
+/// Which contract a read follows.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Api {
+    /// 1.0.0 `/v1` (and the webhook dispatcher): a stale cursor is `not_found`; cursor 0
+    /// reads from the oldest kept event; every stored type is returned.
+    V1,
+    /// v2.md §12-§13: a cursor below the retained floor is `410 cursor_expired`, cursor 0
+    /// included; only the 1.1.0 catalog (`event_type::CURRENT`) is returned, so a type §12
+    /// removed never reaches a v2 reader even if an engine path still commits it.
+    V2,
+    /// [`Api::V2`] for a page without a cursor: from the oldest retained event.
+    V2FromOldest,
+}
+
+impl Api {
+    fn stale(self, cursor: u64, oldest: i64) -> Error {
+        let m = format!("cursor {cursor} is older than the oldest retained event {oldest}");
+        match self {
+            Api::V1 => Error::not_found(m),
+            Api::V2 | Api::V2FromOldest => Error::cursor_expired(format!(
+                "{m}; events were trimmed after the retention period: start a new watch \
+                 without a cursor"
+            )),
+        }
+    }
+
+    fn checks(self, cursor: u64) -> bool {
+        self == Api::V2 || cursor > 0
+    }
+
+    fn matches(self, types: &[String], t: &str) -> bool {
+        (self == Api::V1 || crate::types::event_type::CURRENT.contains(&t))
+            && type_matches(types, t)
+    }
+}
+
+/// v2.md §13.1 `types` query: a comma list of §12 types or `<prefix>.*` patterns (`*` = all),
+/// at most 64, deduplicated and sorted. Anything else is `invalid` (a typo would otherwise
+/// watch nothing, silently).
+pub fn parse_v2_types(raw: Option<&str>) -> Result<Vec<String>> {
+    let mut types: Vec<String> = raw
+        .unwrap_or("")
+        .split(',')
+        .map(|t| t.trim().to_string())
+        .filter(|t| !t.is_empty())
+        .collect();
+    if types.len() > 64 {
+        return Err(Error::invalid("types: at most 64 event types or patterns"));
+    }
+    for t in &types {
+        if !valid_v2_filter(t) {
+            return Err(Error::invalid_at(
+                "types",
+                format!("unknown event type or pattern {t:?}"),
+            ));
+        }
+    }
+    types.sort_unstable();
+    types.dedup();
+    Ok(types)
+}
+
+/// A §12 type, `*`, or `<prefix>.*` where some §12 type starts with `<prefix>.`.
+pub fn valid_v2_filter(t: &str) -> bool {
+    use crate::types::event_type::CURRENT;
+    t == "*"
+        || CURRENT.contains(&t)
+        || t.strip_suffix(".*").is_some_and(|p| {
+            !p.is_empty()
+                && CURRENT
+                    .iter()
+                    .any(|c| c.strip_prefix(p).is_some_and(|r| r.starts_with('.')))
+        })
+}
+
+/// The `app_id` and `machine_id` an event is about (v2.md §12.1), from its payload:
+/// `app_id` (or the 1.0.0 `app`, or the app of an `instance` `app/pod/n`) and `machine_id`
+/// (or the 1.0.0 `machine`).
+pub fn subject(data: &serde_json::Value) -> (Option<String>, Option<String>) {
+    let s = |k: &str| {
+        data.get(k)
+            .and_then(serde_json::Value::as_str)
+            .filter(|v| !v.is_empty())
+            .map(str::to_string)
+    };
+    let app = s("app_id")
+        .or_else(|| s("app"))
+        .or_else(|| s("instance").and_then(|i| i.split('/').next().map(str::to_string)));
+    let machine = s("machine_id").or_else(|| s("machine"));
+    (app, machine)
+}
+
+/// The v2.md §12.1 envelope of a committed event: one object, identical in `watch`,
+/// webhook bodies and handler pods' `NCA_EVENT`. Webhook delivery and handler runs render
+/// events with this function.
+pub fn envelope(cluster_id: &str, e: &Event) -> crate::v2::wire::Event {
+    let (app_id, machine_id) = subject(&e.data);
+    crate::v2::wire::Event {
+        id: e.seq,
+        cursor: e.seq,
+        event_type: e.event_type.clone(),
+        timestamp: e.ts,
+        cluster_id: cluster_id.to_string(),
+        app_id,
+        machine_id,
+        data: e.data.clone(),
+    }
+}
+
 /// Reads up to `limit` matching events after `cursor` from `table` (`event` or
 /// `local_event`), and how far it scanned in one SQLite read snapshot.
 fn scan(
@@ -68,13 +182,36 @@ fn scan_after_cursor_check(
     limit: u32,
     after_cursor_check: impl FnOnce(),
 ) -> Result<(Vec<Event>, u64)> {
-    let result = scan_snapshot(conn, table, cursor, types, limit, false, after_cursor_check)?;
+    let result = scan_snapshot(
+        conn,
+        table,
+        Api::V1,
+        cursor,
+        types,
+        limit,
+        false,
+        after_cursor_check,
+    )?;
     Ok((result.items, result.frontier))
 }
 
+fn scan_api(
+    conn: &std::sync::Mutex<rusqlite::Connection>,
+    table: &str,
+    api: Api,
+    cursor: u64,
+    types: &[String],
+    limit: u32,
+) -> Result<(Vec<Event>, u64)> {
+    let result = scan_snapshot(conn, table, api, cursor, types, limit, false, || {})?;
+    Ok((result.items, result.frontier))
+}
+
+#[allow(clippy::too_many_arguments)]
 fn scan_snapshot(
     conn: &std::sync::Mutex<rusqlite::Connection>,
     table: &str,
+    api: Api,
     cursor: u64,
     types: &[String],
     limit: u32,
@@ -87,7 +224,7 @@ fn scan_snapshot(
     // The writer uses a separate WAL connection. The reader mutex does not
     // stop it from committing a trim between the floor check and event reads.
     let snapshot = conn.unchecked_transaction()?;
-    if cursor > 0 {
+    if api.checks(cursor) {
         let oldest: Option<i64> = if table == "event" {
             snapshot.query_row(
                 "SELECT MAX(
@@ -101,9 +238,7 @@ fn scan_snapshot(
         };
         if let Some(o) = oldest {
             if cursor.saturating_add(1) < o as u64 {
-                return Err(Error::not_found(format!(
-                    "cursor {cursor} is older than the oldest kept event {o}"
-                )));
+                return Err(api.stale(cursor, o));
             }
         }
     }
@@ -136,7 +271,7 @@ fn scan_snapshot(
             let (seq, t, ts, data) = row?;
             n += 1;
             scanned = seq as u64;
-            if type_matches(types, &t) {
+            if api.matches(types, &t) {
                 out.push(Event {
                     seq: seq as u64,
                     event_type: t,
@@ -183,6 +318,17 @@ fn page(
     types: &[String],
     limit: u32,
 ) -> Result<Page<Event>> {
+    page_api(conn, table, Api::V1, cursor, types, limit)
+}
+
+fn page_api(
+    conn: &std::sync::Mutex<rusqlite::Connection>,
+    table: &str,
+    api: Api,
+    cursor: u64,
+    types: &[String],
+    limit: u32,
+) -> Result<Page<Event>> {
     let limit = limit.max(1);
     let Scan {
         mut items,
@@ -191,6 +337,7 @@ fn page(
     } = scan_snapshot(
         conn,
         table,
+        api,
         cursor,
         types,
         limit.saturating_add(1),
@@ -367,10 +514,91 @@ impl EventLog {
         scan(&self.local.conn, "local_event", cursor, types, limit)
     }
 
+    // ───────────── v2 (P5, v2.md §12-§13.1) ─────────────
+
+    /// The id of the newest committed event (0 before the first): where a watch without a
+    /// cursor starts ("from now"). Ids are never reused, even after a trim.
+    pub fn head(&self, daemon: bool) -> Result<u64> {
+        let (conn, sql) = if daemon {
+            (
+                &self.local.conn,
+                "SELECT COALESCE(MAX(seq), 0) FROM local_event",
+            )
+        } else {
+            (
+                &self.state()?.conn,
+                "SELECT COALESCE((SELECT value FROM state_meta WHERE key = 'event_seq'), 0)",
+            )
+        };
+        let conn = conn
+            .lock()
+            .map_err(|_| Error::internal("database lock poisoned"))?;
+        let head: i64 = conn.query_row(sql, [], |r| r.get(0))?;
+        Ok(head.max(0) as u64)
+    }
+
+    /// One v2 page: events with `id > cursor` (no cursor: from the oldest retained event),
+    /// catalog types only; `410 cursor_expired` for a cursor below the retained floor.
+    pub fn page_v2(
+        &self,
+        cursor: Option<u64>,
+        types: &[String],
+        limit: u32,
+        daemon: bool,
+    ) -> Result<Page<Event>> {
+        let (api, from) = match cursor {
+            Some(c) => (Api::V2, c),
+            None => (Api::V2FromOldest, 0),
+        };
+        if daemon {
+            page_api(&self.local.conn, "local_event", api, from, types, limit)
+        } else {
+            page_api(&self.state()?.conn, "event", api, from, types, limit)
+        }
+    }
+
+    /// `410 cursor_expired` if `cursor` is below the retained floor (checked before a
+    /// stream starts, so an expired cursor never opens a stream).
+    pub fn check_cursor_v2(&self, cursor: u64, daemon: bool) -> Result<()> {
+        if daemon {
+            scan_api(&self.local.conn, "local_event", Api::V2, cursor, &[], 1)?;
+        } else {
+            scan_api(&self.state()?.conn, "event", Api::V2, cursor, &[], 1)?;
+        }
+        Ok(())
+    }
+
+    /// v2 stream of committed events with `id > cursor`, catalog types matching `types`, in
+    /// order, never skipping: trimming past the reader ends it with `cursor_expired`. Every
+    /// controller in the Raft group serves the same stream from its own applied state (the
+    /// event table, ids and trims are part of the replicated state machine), woken by each
+    /// applied entry; a controller outside the group relays the request to a voter.
+    pub fn watch_v2(
+        &self,
+        cursor: u64,
+        types: Vec<String>,
+        daemon: bool,
+    ) -> tokio::sync::mpsc::Receiver<Result<Event>> {
+        if daemon {
+            self.watch_local_api(Api::V2, cursor, types)
+        } else {
+            self.watch_api(Api::V2, cursor, types)
+        }
+    }
+
     /// Stream from `cursor`, waiting on `state.changes()` for more. In order, never skipping:
     /// if the log is trimmed past the reader the stream ends with `not_found`.
     pub fn watch(
         &self,
+        cursor: u64,
+        types: Vec<String>,
+    ) -> tokio::sync::mpsc::Receiver<Result<Event>> {
+        self.watch_api(Api::V1, cursor, types)
+    }
+
+    fn watch_api(
+        &self,
+        api: Api,
         cursor: u64,
         types: Vec<String>,
     ) -> tokio::sync::mpsc::Receiver<Result<Event>> {
@@ -388,7 +616,14 @@ impl EventLog {
                 // Mark the current applied index seen before reading, so a commit that
                 // lands during the read wakes the next wait.
                 changes.borrow_and_update();
-                match scan(&state.conn, "event", cursor, &types, WATCH_BUFFER as u32) {
+                match scan_api(
+                    &state.conn,
+                    "event",
+                    api,
+                    cursor,
+                    &types,
+                    WATCH_BUFFER as u32,
+                ) {
                     Ok((events, scanned)) => {
                         for e in events {
                             if tx.send(Ok(e)).await.is_err() {
@@ -420,14 +655,24 @@ impl EventLog {
         cursor: u64,
         types: Vec<String>,
     ) -> tokio::sync::mpsc::Receiver<Result<Event>> {
+        self.watch_local_api(Api::V1, cursor, types)
+    }
+
+    fn watch_local_api(
+        &self,
+        api: Api,
+        cursor: u64,
+        types: Vec<String>,
+    ) -> tokio::sync::mpsc::Receiver<Result<Event>> {
         let (tx, rx) = tokio::sync::mpsc::channel(WATCH_BUFFER);
         let local = self.local.clone();
         tokio::spawn(async move {
             let mut cursor = cursor;
             loop {
-                match scan(
+                match scan_api(
                     &local.conn,
                     "local_event",
+                    api,
                     cursor,
                     &types,
                     WATCH_BUFFER as u32,

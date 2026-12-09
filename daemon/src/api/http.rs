@@ -690,7 +690,9 @@ pub fn relay(resp: Response<hyper::body::Incoming>) -> Response<Body> {
     let (parts, body) = resp.into_parts();
     let mut r = Response::new(Body::new(body));
     *r.status_mut() = parts.status;
-    for name in [header::CONTENT_TYPE, header::ETAG] {
+    // (1.1.0, P5) A relayed `GET /v2/events?follow=true` keeps the cursor it starts after.
+    let event_cursor = header::HeaderName::from_static(crate::v2::EVENT_CURSOR_HEADER);
+    for name in [header::CONTENT_TYPE, header::ETAG, event_cursor] {
         if let Some(v) = parts.headers.get(&name) {
             r.headers_mut().insert(name, v.clone());
         }

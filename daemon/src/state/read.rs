@@ -22,6 +22,16 @@ pub struct DeadLetterRow {
     pub at: Millis,
 }
 
+use super::secrets::{RegistryLoginRecord, SecretInfoRow};
+
+fn secret_info_row(r: &rusqlite::Row<'_>) -> rusqlite::Result<SecretInfoRow> {
+    Ok(SecretInfoRow {
+        name: r.get(0)?,
+        version: db::u(r.get(1)?),
+        updated_at: r.get(2)?,
+    })
+}
+
 pub(crate) struct PodAllocation {
     pub allocation: AllocationRecord,
     pub reachable: bool,
@@ -1172,6 +1182,126 @@ impl StateReader {
             let items = rows.collect::<rusqlite::Result<Vec<_>>>()?;
             Ok(db::page(items, limit, |s| s.0.clone()))
         })
+    }
+
+    // ───────────── (1.1.0, P5) secrets and registry logins ─────────────
+
+    /// `SecretInfo` of user secrets by name (registry passwords are not listed). Metadata
+    /// only; `updated_at` is 0 for a secret no 1.1.0 write has touched.
+    pub fn secret_infos(&self, page: &PageRequest) -> Result<Page<SecretInfoRow>> {
+        let limit = db::limit(page);
+        let after = db::after(page)?;
+        self.read(|c| {
+            let mut st = c.prepare_cached(
+                "SELECT s.name, s.version, COALESCE(m.updated_at, 0) FROM secret s
+                 LEFT JOIN secret_meta m ON m.name = s.name
+                 WHERE s.name > ?1 AND substr(s.name, 1, ?2) != ?3
+                 ORDER BY s.name LIMIT ?4",
+            )?;
+            let prefix = super::secrets::REGISTRY_SECRET_PREFIX;
+            let rows = st.query_map(
+                params![after, prefix.len() as i64, prefix, i64::from(limit + 1)],
+                secret_info_row,
+            )?;
+            let items = rows.collect::<rusqlite::Result<Vec<_>>>()?;
+            Ok(db::page(items, limit, |s| s.name.clone()))
+        })
+    }
+
+    /// `SecretInfo` of one user secret.
+    pub fn secret_info(&self, name: &str) -> Result<Option<SecretInfoRow>> {
+        if super::secrets::registry_host_of(name).is_some() {
+            return Ok(None);
+        }
+        self.read(|c| {
+            Ok(c.prepare_cached(
+                "SELECT s.name, s.version, COALESCE(m.updated_at, 0) FROM secret s
+                 LEFT JOIN secret_meta m ON m.name = s.name WHERE s.name = ?1",
+            )?
+            .query_row([name], secret_info_row)
+            .optional()?)
+        })
+    }
+
+    /// Every registry login (one per host, the first row in storage order for a host that
+    /// 1.0.0 declared twice), by host.
+    pub fn registry_logins(&self) -> Result<Vec<RegistryLoginRecord>> {
+        self.read(|c| {
+            let mut out: BTreeMap<String, RegistryLoginRecord> = BTreeMap::new();
+            for row in db::list_kind(c, Kind::Registry)? {
+                let Ok(r) = db::typed::<Registry>(&row) else {
+                    continue;
+                };
+                let host = super::secrets::registry_row_host(&r);
+                if out.contains_key(&host) {
+                    continue;
+                }
+                let Some(auth) = r.auth else { continue };
+                let updated_at = super::secrets::meta(c, &auth.password.secret)?
+                    .map(|m| m.updated_at)
+                    .unwrap_or(0);
+                let ciphertext = db::get_secret(c, &auth.password.secret)?.map(|s| s.ciphertext);
+                out.insert(
+                    host.clone(),
+                    RegistryLoginRecord {
+                        host,
+                        url: r.url,
+                        username: auth.username,
+                        updated_at,
+                        ciphertext,
+                    },
+                );
+            }
+            Ok(out.into_values().collect())
+        })
+    }
+
+    /// The login for `host` (normalized), if any.
+    pub fn registry_login(&self, host: &str) -> Result<Option<RegistryLoginRecord>> {
+        Ok(self.registry_logins()?.into_iter().find(|l| l.host == host))
+    }
+
+    /// The registry login an image pull or tag resolution of `image` uses (v2 registries:
+    /// "the login whose host matches the image reference's registry host"; Docker Hub images
+    /// match `docker.io`), with the password opened with the data key. `None`: anonymous.
+    /// The same row the machine pull path pins (`secrets::pin_assignment`) and the leader's
+    /// `scheduler::digest::RuntimeResolver::auth_for` pick.
+    pub fn registry_auth_for_image(
+        &self,
+        image: &str,
+        key: &crate::auth::DataKey,
+    ) -> Result<Option<RegistryAuth>> {
+        let found = self.read(|c| {
+            for row in db::list_kind(c, Kind::Registry)? {
+                let Ok(r) = db::typed::<Registry>(&row) else {
+                    continue;
+                };
+                if !crate::scheduler::digest::image_uses_registry(image, &r.url) {
+                    continue;
+                }
+                let Some(auth) = r.auth.clone() else {
+                    return Ok(None);
+                };
+                let secret = db::get_secret(c, &auth.password.secret)?.ok_or_else(|| {
+                    Error::unavailable(format!(
+                        "the password of the registry login for {:?} is missing",
+                        super::secrets::registry_row_host(&r)
+                    ))
+                })?;
+                return Ok(Some((auth.username, secret.ciphertext)));
+            }
+            Ok(None)
+        })?;
+        let Some((username, ciphertext)) = found else {
+            return Ok(None);
+        };
+        let password = String::from_utf8(key.open(&ciphertext)?)
+            .map_err(|_| Error::invalid("registry password is not UTF-8"))?;
+        Ok(Some(RegistryAuth {
+            server: crate::scheduler::digest::image_host(image).to_string(),
+            username,
+            password,
+        }))
     }
 
     pub fn idempotency(&self, key: &str) -> Result<Option<IdempotencyRow>> {

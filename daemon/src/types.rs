@@ -408,6 +408,11 @@ pub enum Command {
     PutSecret {
         name: String,
         ciphertext: Vec<u8>,
+        /// (1.1.0, P5) `PUT /v2/secrets`, `:rotate` and registry logins: an identical value
+        /// is a no-op unless `rotate`; answers [`Outcome::Secret`]. Absent: the 1.0.0 write
+        /// (always a new version, [`Outcome::SecretVersion`]).
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        v2: Option<SecretWrite>,
     },
     /// (M0) Deleting a secret still referenced by a pod is `conflict`.
     DeleteSecret {
@@ -626,6 +631,31 @@ impl fmt::Debug for TokenV2 {
 pub enum TokenState {
     Active,
     Inactive,
+}
+
+// extend here: P5
+/// The v2 part of a [`Command::PutSecret`] (secrets and registry logins, v2.md §11.7-§11.8).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SecretWrite {
+    /// Keyed digest of the value (`state::secrets::value_digest`): equal digests mean an
+    /// identical value. Never the value itself.
+    #[serde(with = "hex_bytes")]
+    pub digest: Vec<u8>,
+    /// `:rotate`: a new version even for an identical value; the secret must exist.
+    #[serde(default)]
+    pub rotate: bool,
+    /// Set for a registry login: the secret is the login's password and is named
+    /// `state::secrets::registry_secret_name(host)`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub registry: Option<RegistryLoginRow>,
+}
+
+/// A registry login as `PutSecret` commits it (the password is the secret itself).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct RegistryLoginRow {
+    /// Normalized: lowercase `host[:port]`, Docker Hub aliases folded to `docker.io`.
+    pub host: String,
+    pub username: String,
 }
 
 // extend here: P2
@@ -1034,6 +1064,13 @@ pub enum Outcome {
     /// `StartHandlerRun`: the run id.
     HandlerRun {
         run: String,
+    },
+    /// (P5) A v2 `PutSecret`: the version after this entry, when it was last changed, and
+    /// whether this entry changed it (`false`: identical value, nothing written).
+    Secret {
+        version: u64,
+        updated_at: Millis,
+        changed: bool,
     },
     // end of 1.1.0 outcomes
     /// `Batch`: the response of each command, in order.
