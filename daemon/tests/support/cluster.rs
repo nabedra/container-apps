@@ -337,6 +337,7 @@ impl Cluster {
             machine_prefix: 24,
             restore: None,
             restore_authority: None,
+            admin_sans: Vec::new(),
         };
         self.init_with(idx, opts).await
     }
@@ -350,7 +351,7 @@ impl Cluster {
                 .await
                 .unwrap_or_else(|e| panic!("init on node {idx}: {e}"));
         self.nodes[idx].machine = Some(res.machine);
-        self.admin_token = Some(res.admin_token.clone());
+        self.admin_token = Some(res.api_key.clone());
         self.init_result = Some(res.clone());
         self.restart(idx).await;
         res
@@ -382,6 +383,7 @@ impl Cluster {
             cell: self.nodes[idx].cfg.cell.clone(),
             advertise: self.nodes[idx].cfg.advertise,
             ingress: self.nodes[idx].cfg.ingress,
+            admin_sans: Vec::new(),
         };
         let id =
             nabedra_container_apps::cluster::join(self.nodes[idx].node.as_ref().unwrap(), opts)

@@ -1337,7 +1337,7 @@ async fn edge005_only_voter() {
             .await;
         assert!(put.is_ok(), "apply {}", msg(&put));
         all_ready(&cluster, &admin, "solo ready").await;
-        let tls = Admin::tls(cluster.nodes[0].listen(), Some(&res.admin_token));
+        let tls = Admin::tls(cluster.nodes[0].listen(), Some(&res.api_key));
         let ids = |c: &Cluster| {
             let mut v: Vec<String> = c.world.running().iter().map(|x| x.id.clone()).collect();
             v.sort();
