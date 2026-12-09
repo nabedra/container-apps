@@ -315,11 +315,29 @@ impl Cluster {
     }
 
     /// Waits until the node's admin API answers `/v1/status`.
+    #[cfg(feature = "legacy-v1")]
     pub async fn wait_serving(&self, idx: usize) {
         let admin = self.nodes[idx].admin();
         wait_until(LONG, &format!("node {idx} serves /v1/status"), || {
             let admin = admin.clone();
             async move { admin.status().await.ok() }
+        })
+        .await;
+    }
+
+    /// Without `legacy-v1` there is no `/v1`: waits until the node's own `GET /v2/local/status`
+    /// (Unix socket) says it is initialised and, for a voter, that it knows a leader.
+    #[cfg(not(feature = "legacy-v1"))]
+    pub async fn wait_serving(&self, idx: usize) {
+        let admin = self.nodes[idx].admin();
+        wait_until(LONG, &format!("node {idx} serves /v2/local/status"), || {
+            let admin = admin.clone();
+            async move {
+                let s = admin.get("/v2/local/status").await.ok()?;
+                let ready =
+                    s["initialised"] == true && (s["voter"] != true || !s["leader"].is_null());
+                ready.then_some(())
+            }
         })
         .await;
     }
