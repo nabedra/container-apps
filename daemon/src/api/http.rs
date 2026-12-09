@@ -126,6 +126,12 @@ pub async fn request_id(mut req: Request<Body>, next: Next) -> Response<Body> {
             header::CONTENT_TYPE,
             HeaderValue::from_static("application/json"),
         );
+        // (1.1.0) Keep the `X-NCA-*` headers inner layers set (API version, cluster id).
+        for (name, value) in resp.headers() {
+            if name.as_str().starts_with("x-nca-") {
+                r.headers_mut().insert(name.clone(), value.clone());
+            }
+        }
         resp = r;
     }
     if let Ok(v) = HeaderValue::from_str(&id) {
