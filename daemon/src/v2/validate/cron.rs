@@ -1,1 +1,148 @@
-//! Owner: P4. Validation of `Cron` (v2.md §7.3).
+//! Owner: P2a. Validation and normalization of `Cron` (v2.md §7.3; plan `crons.md`).
+//!
+//! Order in which failures are reported: `cron_id`, `pod_spec` (as for apps), `schedule`,
+//! `timezone` (a known IANA name, then `"UTC"` unless the schedule is a cron expression),
+//! `app_id`, `timeout`, `labels`. An `app_id` naming an existing app is checked at commit by
+//! the state machine.
+
+use super::{bad, dns_label, labels, pod_spec};
+use crate::error::Result;
+use crate::v2::{units, wire};
+use serde_json::{Map, Value};
+
+/// The shortest interval (plan: minimum `"1m"`).
+pub const MIN_INTERVAL_MS: u64 = 60_000;
+
+/// A parsed `schedule`.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Schedule {
+    /// Manual runs only.
+    Manual,
+    /// Every `ms`, anchored to the Unix epoch.
+    Interval(u64),
+    /// A five-field cron expression, single-spaced.
+    Cron(String),
+}
+
+/// Parses and checks `schedule` (`path` names it in errors).
+pub fn schedule(path: &str, s: Option<&str>) -> Result<Schedule> {
+    let Some(s) = s else {
+        return Ok(Schedule::Manual);
+    };
+    let fields: Vec<&str> = s.split_whitespace().collect();
+    if fields.len() > 1 {
+        if fields.len() != 5 {
+            return Err(bad(
+                path,
+                format!(
+                    "{s:?} is not a five-field cron expression (minute hour day-of-month month day-of-week), e.g. \"0 3 * * *\""
+                ),
+            ));
+        }
+        let expr = fields.join(" ");
+        crate::jobs::validate(&expr, "UTC").map_err(|e| {
+            // The `cron` crate's message ends with the reason after a caret diagram of its
+            // own six-field form; keep only that last line.
+            let why = e
+                .message
+                .lines()
+                .rev()
+                .map(str::trim)
+                .find(|l| !l.is_empty() && *l != "^")
+                .unwrap_or("not a valid expression");
+            bad(
+                path,
+                format!(
+                    "{expr:?} is not a valid cron expression (minute hour day-of-month month day-of-week): {why}"
+                ),
+            )
+        })?;
+        return Ok(Schedule::Cron(expr));
+    }
+    let interval_form = || {
+        bad(
+            path,
+            format!(
+                "{s:?} is neither an interval (a whole number with unit s, m, h or d, e.g. \"5m\") nor a five-field cron expression"
+            ),
+        )
+    };
+    let b = s.as_bytes();
+    let unit_ok = matches!(b.last(), Some(b's' | b'm' | b'h' | b'd'));
+    let digits = &s[..s.len().saturating_sub(1)];
+    if !unit_ok
+        || digits.is_empty()
+        || digits.starts_with('0')
+        || !digits.bytes().all(|c| c.is_ascii_digit())
+    {
+        return Err(interval_form());
+    }
+    let ms = units::parse_duration_ms(s).map_err(|_| interval_form())?;
+    if ms < MIN_INTERVAL_MS {
+        return Err(bad(path, format!("interval {s:?} is shorter than 1m")));
+    }
+    Ok(Schedule::Interval(ms))
+}
+
+/// Checks every state-independent rule of `spec`.
+pub fn validate(spec: &wire::Cron) -> Result<()> {
+    normalized(spec).map(|_| ())
+}
+
+/// The canonical declaration: defaults filled, the pod spec normalized, an interval written
+/// in its largest exact unit (`"300s"` -> `"5m"`) and a cron expression single-spaced
+/// (v2.md §8.6), `labels` sorted.
+pub fn normalized(spec: &wire::Cron) -> Result<Value> {
+    dns_label("cron_id", &spec.cron_id, "cron id")?;
+    let pod = pod_spec("pod_spec", &spec.pod_spec)?;
+    let sched = schedule("schedule", spec.schedule.as_deref())?;
+    let tz: chrono_tz::Tz = spec.timezone.parse().map_err(|_| {
+        bad(
+            "timezone",
+            format!(
+                "unknown time zone {:?}: use an IANA name such as \"Europe/Madrid\" or \"UTC\"",
+                spec.timezone
+            ),
+        )
+    })?;
+    if tz.name() != "UTC" && !matches!(sched, Schedule::Cron(_)) {
+        return Err(bad(
+            "timezone",
+            "a time zone applies only to a cron expression; intervals and manual crons use \"UTC\"",
+        ));
+    }
+    if let Some(a) = &spec.app_id {
+        dns_label("app_id", a, "app id")?;
+    }
+    if spec.timeout == Some(0) {
+        return Err(bad(
+            "timeout",
+            "must be greater than 0, or null for no timeout",
+        ));
+    }
+    let labels = labels("labels", &spec.labels)?;
+
+    let mut m = Map::new();
+    m.insert("cron_id".into(), Value::String(spec.cron_id.clone()));
+    m.insert("pod_spec".into(), pod);
+    m.insert(
+        "schedule".into(),
+        match &sched {
+            Schedule::Manual => Value::Null,
+            Schedule::Interval(ms) => Value::String(units::format_duration_ms(*ms)),
+            Schedule::Cron(expr) => Value::String(expr.clone()),
+        },
+    );
+    m.insert("timezone".into(), Value::String(tz.name().to_string()));
+    m.insert(
+        "app_id".into(),
+        spec.app_id.clone().map_or(Value::Null, Value::String),
+    );
+    m.insert("retries".into(), Value::from(spec.retries));
+    m.insert(
+        "timeout".into(),
+        spec.timeout.map_or(Value::Null, Value::from),
+    );
+    m.insert("labels".into(), labels);
+    Ok(Value::Object(m))
+}
