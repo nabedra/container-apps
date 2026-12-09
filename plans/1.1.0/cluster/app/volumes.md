@@ -74,13 +74,14 @@ The handler is opted into by declaring a [handler](handlers.md) for the volume e
 Without a volume handler (a handler or webhook for `volume.create`), persistent volumes are local directories pinned to their machine, and apps with shared volumes are rejected at deploy (`ValidationError`).
 
 ```python
+infra = PodSpec(image="ghcr.io/acme/infra:1.0", cpu=0.1, memory="128Mi")
+
 cluster.deploy(App(
     "infra",
-    pod_spec=PodSpec(image="ghcr.io/acme/infra:1.0", cpu=0.1, memory="128Mi"),
     handlers=[
-        Handler("capacity.needed", add_capacity),
-        Handler("machine.idle", remove_machine),
-        Handler("volume.*", handle_volume),
+        Handler("capacity.needed", add_capacity, pod_spec=infra),
+        Handler("machine.idle", remove_machine, pod_spec=infra),
+        Handler("volume.*", handle_volume, pod_spec=infra),
     ],
 ))
 ```
@@ -126,7 +127,7 @@ import boto3
 ec2 = boto3.client("ec2")                        # credentials from the controller's instance profile
 EFS = "fs-0123.efs.eu-west-1.amazonaws.com"
 
-def handle_volume(event, cluster):               # declared as Handler("volume.*", handle_volume)
+def handle_volume(event, cluster):               # declared as Handler("volume.*", handle_volume, pod_spec=infra)
     d = event.data
     v = d["volume_id"]
     match event.type:

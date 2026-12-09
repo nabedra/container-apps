@@ -12,7 +12,7 @@ One long-running, independently deployable and scalable workload, identified by 
 App(
     id: str,                                # unique within the cluster; DNS-safe label: 1–63 chars, a-z 0-9 and inner "-"
     *,
-    pod_spec: PodSpec,
+    pod_spec: PodSpec | None = None,        # required unless the app has only handlers
     scale: int | Autoscale = 1,             # optional; fixed pod count or autoscaling (planned where unsupported)
     routes: Sequence[Route] | None = None,   # optional
     volumes: Mapping[str, Volume] | None = None, # optional; container path -> volume
@@ -26,7 +26,7 @@ app.id: str
 - `scale=3` keeps exactly 3 identical pods running; `scale=0` is valid (declared, nothing running). With `scale=Autoscale(...)` the daemon owns the pod count within the bounds. See [scaling](app/scaling.md).
 - Apps are full declarations, not patches. Omitted fields take their defaults. Runtime `stop`, `restart` and autoscaling overrides are separate from declarative data.
 - `labels` group usage and costs ([usage](usage.md)). Changing them never restarts pods.
-- `handlers` make the app a handler app: the daemon calls your functions on cluster events (`capacity.needed`, `volume.create`, ...), runs the app on the controllers and gives it the access it needs. Handler apps take no `scale`, `routes` or `volumes`. See [handlers](app/handlers.md).
+- `handlers` call your functions on cluster events (`capacity.needed`, `volume.create`, ...). Each `Handler` has its own small `pod_spec`; the daemon runs those pods on the controllers beside the app's pods and gives them the access they need. An app with only handlers has no `pod_spec` and takes no `scale`, `routes` or `volumes`. See [handlers](app/handlers.md).
 - Independently scalable API, worker, database and cache are separate apps. Multi-container sidecars sharing a replica are deferred; do not reintroduce a public `Pod`.
 
 ## Rollouts
@@ -79,7 +79,7 @@ apps.restart(app_id: str) -> Deployment     # explicit rolling restart; same spe
 apps.status(app_id: str) -> AppStatus
 apps.metrics(app_id: str) -> Metrics
 apps.pods(app_id: str) -> list[Pod]
-apps.deliveries(app_id: str, *, limit: int | None = None) -> list[Delivery] # handler apps; optional limit
+apps.deliveries(app_id: str, *, limit: int | None = None) -> list[Delivery] # handler deliveries; optional limit
 
 apps.logs(
     app_id: str,
@@ -137,6 +137,7 @@ class AppStatus:                            # application reconciliation state
 class Pod:                                  # actual runtime replica, not desired state
     id: str
     app_id: str
+    kind: Literal["app", "handler"]      # handler pods run an app's handlers
     machine_id: str | None
     generation: int
     image: str                             # digest-pinned reference

@@ -7,7 +7,7 @@ The daemon knows when pods don't fit and when a machine is no longer needed. It 
 | Piece | Runs where | Responsibility |
 |---|---|---|
 | Daemon (Raft leader) | Cluster | Tracks measured capacity, schedules pods, emits `capacity.needed` and `machine.idle`. Never creates, drains or terminates a host on its own. |
-| Handler | Your functions in a [handler app](../app/handlers.md#handler-apps), run by the daemon on the controllers (or a webhook to any HTTPS URL) | Owns the policy: min/max machines, instance types, spot vs on-demand, zones. Gets cloud credentials from the controller's instance profile or from `Secret`s. Calls `machines.invite()` / `drain()` / `remove()` with the `infrastructure`-scoped key the daemon gives it. The same handler usually answers [volume events](../app/volumes.md#provisioning) too. |
+| Handler | Your [handler](../app/handlers.md) functions, in small pods you specify that the daemon runs on the controllers (or a webhook to any HTTPS URL) | Owns the policy: min/max machines, instance types, spot vs on-demand, zones. Gets cloud credentials from the controller's instance profile or from `Secret`s. Calls `machines.invite()` / `drain()` / `remove()` with the `infrastructure`-scoped key the daemon gives it. The same handler usually answers [volume events](../app/volumes.md#provisioning) too. |
 | New host | The VM the handler booted | Runs `Token.bootstrap` from user-data, measures itself and joins. |
 
 The handler should boot individual instances (EC2 `RunInstances`, GCE `instances.insert`, Hetzner `POST /servers`), never through a cloud autoscaling group: an ASG/VMSS/MIG runs its own scaler and would fight the handler over which machines exist.
@@ -17,13 +17,14 @@ The handler should boot individual instances (EC2 `RunInstances`, GCE `instances
 Both events go through the normal delivery machinery: signed, at-least-once, retried, recorded in `apps.deliveries()`. Declare handlers for them on an app:
 
 ```python
+infra = PodSpec(image="ghcr.io/acme/infra:1.0", cpu=0.1, memory="128Mi")
+
 cluster.deploy(App(
     "infra",
-    pod_spec=PodSpec(image="ghcr.io/acme/infra:1.0", cpu=0.1, memory="128Mi"),
     handlers=[
-        Handler("capacity.needed", add_capacity),
-        Handler("machine.idle", remove_machine),
-        Handler("volume.*", handle_volume),
+        Handler("capacity.needed", add_capacity, pod_spec=infra),
+        Handler("machine.idle", remove_machine, pod_spec=infra),
+        Handler("volume.*", handle_volume, pod_spec=infra),
     ],
 ))
 ```
@@ -104,7 +105,7 @@ These are daemon configuration, persisted in Raft so they survive leader changes
 
 ## Access for the handler
 
-A handler app needs no setup: the daemon gives it an `infrastructure`-scoped key, rotated automatically ([handler apps](../app/handlers.md#handler-apps)), and the `cluster` passed to each function uses it. That key can read machines and volumes, invite workers, drain and remove workers, and answer volume events (`volumes.ready()`, `detached()`, ...). It cannot deploy apps, read secrets, invite controllers or remove control-plane voters. A webhook to a URL outside the cluster uses a key with the same scope from `cluster.tokens.create(scope="infrastructure")`. The webhook payload never carries a join token: the handler asks for one with `invite()`, so no credential travels inside a redeliverable, stored event.
+A handler needs no setup: the daemon gives its pods an `infrastructure`-scoped key, rotated automatically ([how handlers work](../app/handlers.md#how-it-works)), and the `cluster` passed to each function uses it. That key can read machines and volumes, invite workers, drain and remove workers, and answer volume events (`volumes.ready()`, `detached()`, ...). It cannot deploy apps, read secrets, invite controllers or remove control-plane voters. A webhook to a URL outside the cluster uses a key with the same scope from `cluster.tokens.create(scope="infrastructure")`. The webhook payload never carries a join token: the handler asks for one with `invite()`, so no credential travels inside a redeliverable, stored event.
 
 ## Example: AWS EC2 handler
 
@@ -158,6 +159,6 @@ def remove_machine(event, cluster):
     cluster.machines.remove(d["machine_id"])
 ```
 
-This module (`infra.py`) is what the `infra` app's image contains, declared with the `App` above. The controllers' instance profile needs `ec2:RunInstances`, `TerminateInstances`, `CreateTags` and `iam:PassRole` for the workers' profile. The launch template holds the AMI (any Linux with `curl`), the security group (the host must reach the cluster on `:7400`) and the workers' instance profile. A host that boots but never joins is the handler's to clean up: its token expires after 15 minutes, `joining` drops, and the next `capacity.needed` re-emit asks for capacity again.
+This module (`infra.py`) is what the handlers' image (`ghcr.io/acme/infra:1.0`) contains, declared with the `App` above. The controllers' instance profile needs `ec2:RunInstances`, `TerminateInstances`, `CreateTags` and `iam:PassRole` for the workers' profile. The launch template holds the AMI (any Linux with `curl`), the security group (the host must reach the cluster on `:7400`) and the workers' instance profile. A host that boots but never joins is the handler's to clean up: its token expires after 15 minutes, `joining` drops, and the next `capacity.needed` re-emit asks for capacity again.
 
 Failed machines need no special handling: when a machine becomes unreachable its pods go pending, which produces `capacity.needed` like any other shortage.

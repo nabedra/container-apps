@@ -73,6 +73,7 @@ revision.resolved_images: dict[str, str]    # pinned image references for rollba
 | Same normalized desired spec and same pinned image | No-op; no new desired-state revision or rollout |
 | Image/env/command/cpu/memory/volumes changed | Reconcile affected replicas; replace when required |
 | Routes/connections changed | Reconcile networking; no unnecessary restart |
+| A handler changed | Roll out that handler's pods only; the app's own pods keep running |
 | Labels changed | No restart; usage accumulates under the new labels from the commit onward ([usage](usage.md)) |
 | Fixed `scale` changed | Reconcile pod count; pods that don't fit stay pending and produce `capacity.needed` |
 | `Autoscale` policy changed | Update policy; preserve current count unless outside new bounds |
