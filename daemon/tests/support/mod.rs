@@ -8,11 +8,13 @@
 //!   so a node can be partitioned; init, join, kill, restart.
 //! - [`api`]: the admin API calls the tests make, in one place (request shapes the plan's
 //!   Contracts leave open are fixed here and nowhere else).
+//! - [`v2`]: the 1.1.0 `/v2` client (raw and typed calls, credentials, shared helpers), see its
+//!   module docs. Not glob re-exported: `use support::v2::*;`.
 //! - [`invariants`]: checkers named exactly as the spec properties, reading committed state
 //!   through the admin API.
 //! - [`wait_until`]: polling with a deadline and a message, never a fixed sleep.
 
-#![allow(dead_code, non_snake_case, clippy::all)]
+#![allow(dead_code, non_snake_case, unused_imports, clippy::all)]
 
 pub mod api;
 pub mod cluster;
@@ -20,6 +22,7 @@ pub mod db;
 pub mod fakes;
 pub mod invariants;
 pub mod rng;
+pub mod v2;
 
 pub use api::*;
 pub use cluster::*;
