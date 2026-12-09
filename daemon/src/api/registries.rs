@@ -1,4 +1,6 @@
-//! A registry login probe restricted to the configured HTTPS authority.
+//! A registry login probe restricted to the configured HTTPS authority (and, for Docker
+//! Hub, its fixed token service). (1.1.0, P5) [`login_url`] maps a v2 login host to the
+//! registry API origin the probe talks to.
 
 use super::{client, http};
 use crate::{Error, Result};
@@ -11,6 +13,19 @@ use std::net::SocketAddr;
 use std::time::Duration;
 
 const TIMEOUT: Duration = Duration::from_secs(10);
+/// Docker Hub's registry API host (images named `docker.io/...` are pulled from it).
+const DOCKER_HUB_REGISTRY: &str = "registry-1.docker.io";
+/// Docker Hub's token service, the realm its registry challenges with.
+const DOCKER_HUB_AUTH: &str = "auth.docker.io";
+
+/// The HTTPS origin of the registry API for a normalized v2 login host.
+pub(super) fn login_url(host: &str) -> String {
+    if host == "docker.io" {
+        format!("https://{DOCKER_HUB_REGISTRY}")
+    } else {
+        format!("https://{host}")
+    }
+}
 const MAX_TOKEN_BODY: usize = 64 * 1024;
 const MAX_CHALLENGE: usize = 8 * 1024;
 
@@ -120,9 +135,13 @@ impl Peer {
             .parse()
             .map_err(|_| Error::invalid("registry bearer realm is not a valid URL"))?;
         let target = authority(&realm)?;
-        if !host(target).eq_ignore_ascii_case(host(&self.authority))
-            || port(target) != port(&self.authority)
-        {
+        let same = host(target).eq_ignore_ascii_case(host(&self.authority))
+            && port(target) == port(&self.authority);
+        // Docker Hub's registry hands out tokens from its own fixed token service.
+        let hub = host(&self.authority).eq_ignore_ascii_case(DOCKER_HUB_REGISTRY)
+            && host(target).eq_ignore_ascii_case(DOCKER_HUB_AUTH)
+            && port(target) == 443;
+        if !same && !hub {
             return Err(Error::invalid(
                 "registry bearer realm is outside the configured authority",
             ));
