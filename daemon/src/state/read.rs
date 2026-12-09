@@ -1035,6 +1035,73 @@ impl StateReader {
         })
     }
 
+    // ── P2: v2 app declarations (`state/deploy.rs`) ──
+
+    /// `state_meta.cluster_revision` (v2.md §10.3).
+    pub fn cluster_revision(&self) -> Result<u64> {
+        self.read(super::deploy::cluster_revision)
+    }
+
+    /// The stored declaration of one app.
+    pub fn app_decl(&self, app: &str) -> Result<Option<AppDeclRow>> {
+        self.read(|c| super::deploy::load_decl(c, app))
+    }
+
+    /// Declarations in ID order whose labels match every `(key, value)` of `labels`.
+    pub fn app_decls(
+        &self,
+        page: &PageRequest,
+        labels: &[(String, String)],
+    ) -> Result<Page<AppDeclRow>> {
+        let limit = db::limit(page);
+        let after = db::after(page)?;
+        self.read(|c| {
+            let items = super::deploy::list_decls(c, &after, labels, limit + 1)?;
+            Ok(db::page(items, limit, |d| d.app.clone()))
+        })
+    }
+
+    /// History of one app, newest first; `None` when the app does not exist (v2.md §10.3:
+    /// the rows outlive the app, so a re-created app sees its earlier history again).
+    pub fn app_history(
+        &self,
+        app: &str,
+        page: &PageRequest,
+    ) -> Result<Option<Page<DeclRevisionRow>>> {
+        let limit = db::limit(page);
+        let after = db::after(page)?;
+        let before = if after.is_empty() {
+            None
+        } else {
+            Some(
+                after
+                    .parse::<u64>()
+                    .map_err(|_| Error::invalid("bad page_token"))?,
+            )
+        };
+        self.read(|c| {
+            if super::deploy::load_decl(c, app)?.is_none() {
+                return Ok(None);
+            }
+            let items = super::deploy::history(c, "app", app, before, limit + 1)?;
+            Ok(Some(db::page(items, limit, |r| r.revision.to_string())))
+        })
+    }
+
+    /// `GET /v2/deployments/{id}` from one read transaction; `None` for an unknown ID or a
+    /// row older than the retention (v2.md §10.1).
+    pub fn deployment_status(
+        &self,
+        id: &str,
+        now: Millis,
+    ) -> Result<Option<crate::v2::wire::DeploymentStatus>> {
+        let Some(seq) = super::deploy::parse_deployment_id(id) else {
+            return Ok(None);
+        };
+        let not_before = now.saturating_sub(super::deploy::DEPLOYMENT_RETENTION_MS);
+        self.read(|c| super::deploy::deployment_status(c, seq, not_before))
+    }
+
     pub fn token(&self, id: &TokenId) -> Result<Option<TokenRow>> {
         self.read(|c| db::get_token(c, id))
     }
