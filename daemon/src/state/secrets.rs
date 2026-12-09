@@ -393,6 +393,9 @@ pub(crate) fn normalize_registry_host(input: &str) -> Result<String> {
             .ok_or_else(|| bad("unclosed IPv6 literal"))?;
         addr.parse::<std::net::Ipv6Addr>()
             .map_err(|_| bad("invalid IPv6 literal"))?;
+        if !tail.is_empty() && !tail.starts_with(':') {
+            return Err(bad("unexpected text after the IPv6 literal"));
+        }
         (None, tail.strip_prefix(':'))
     } else {
         match host.split_once(':') {
