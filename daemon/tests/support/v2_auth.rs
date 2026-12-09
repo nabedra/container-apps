@@ -338,7 +338,18 @@ pub async fn enrol(c: &mut Cluster, idx: usize, token: &str, admin_sans: &[&str]
         .await
         .unwrap_or_else(|e| panic!("join node {idx}: {e}"));
     c.nodes[idx].machine = Some(id);
-    c.restart(idx).await;
+    // `Cluster::restart` waits for `/v1/status`, which only a voter or learner serves: a worker
+    // is restarted without that wait and found through the machine list.
+    c.kill(idx).await;
+    c.start(idx).await;
+    let role = V2::node_local(c, peer)
+        .get(&format!("/v2/machines/{id}"))
+        .await
+        .ok()["role"]
+        .clone();
+    if role == "controller" {
+        c.wait_serving(idx).await;
+    }
     c.wait_joined(id).await;
     id
 }
