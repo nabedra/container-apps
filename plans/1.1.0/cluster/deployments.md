@@ -4,7 +4,7 @@ Part of [cluster](../cluster.md).
 
 ## Deploying several apps
 
-`cluster.deploy(*apps)` upserts one or more apps in one atomic commit. It is the same operation as `cluster.apps.deploy()`, just batched. Only apps are deployed: everything an app needs to run (container, volumes, routes) is part of the `App` declaration and goes out with it. Volumes are never deployed on their own; they exist because an app mounts them. Machines are not deployed either: a host joins with an invite token, usually issued by your handler in response to a `capacity.needed` webhook event, and leaves through `cluster.machines.drain()` / `remove()` ([machine autoscaling](machines/autoscaling.md)).
+`cluster.deploy(*apps)` upserts one or more apps in one atomic commit. It is the same operation as `cluster.apps.deploy()`, just batched. Only apps are deployed: everything an app needs to run (container, volumes, routes, handlers) is part of the `App` declaration and goes out with it. Volumes are never deployed on their own; they exist because an app mounts them. Machines are not deployed either: a host joins with an invite token, usually issued by your handler in response to a `capacity.needed` webhook event, and leaves through `cluster.machines.drain()` / `remove()` ([machine autoscaling](machines/autoscaling.md)).
 
 ```python
 cluster.deploy(api, worker)
@@ -13,7 +13,7 @@ cluster.deploy(api, worker)
 - Upsert only: an app not passed is left untouched. Removing an app from your Python code does **not** delete it from the cluster; call `cluster.apps.remove()` (e.g. `cluster.apps.remove("weather-worker")`).
 - All apps commit together through Raft or none do. Apps never reference each other in their declarations (traffic between them is granted by separately deployed connections). The only references an app holds are secrets in `PodSpec.env` and the webhook handler a `shared` volume needs; they must already exist in the cluster at commit, and a missing one rejects the whole call.
 - Order of arguments does not matter. Duplicate app IDs in one call are rejected.
-- Connections, crons, webhooks (handler pods included) and the price sheet are declared through their own collections' `deploy()`, not through `cluster.deploy()`. Registry logins are configuration set with `cluster.registries.set()` and never produce a `Deployment`. Secrets and access tokens are never declarable.
+- Connections, crons, webhooks and the price sheet are declared through their own collections' `deploy()`, not through `cluster.deploy()`. Registry logins are configuration set with `cluster.registries.set()` and never produce a `Deployment`. Secrets and access tokens are never declarable.
 - External effects (container starts, DNS updates, machine provisioning) are asynchronous after commit, not a distributed transaction.
 
 ## `Change`

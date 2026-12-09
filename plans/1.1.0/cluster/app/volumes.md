@@ -69,15 +69,19 @@ The daemon never calls a cloud API. Just like [machine autoscaling](../machines/
 | Handler | Calls the cloud (EBS `CreateVolume`/`AttachVolume`/`DetachVolume`/`ModifyVolume`/`DeleteVolume`, EFS access points, ...) and reports with `volumes.ready()` / `detached()` / `resized()` / `deleted()` / `failed()`. |
 | Daemon on the host | Finds the attached disk, creates a filesystem if it has none (never formats a disk that has one), mounts it; or mounts the NFS export. Grows the filesystem after a resize. |
 
-The handler is opted into by subscribing a webhook, usually a [handler pod](../webhooks.md#handler-pods), to the volume events. Each volume records its backing when it is created (`external` or `local`) and keeps it: subscribing later doesn't move existing local volumes, and unsubscribing doesn't break external ones (their pods just wait if they need an attach nobody performs).
+The handler is opted into by declaring a [handler](handlers.md) for the volume events (or a webhook to an HTTPS URL). Each volume records its backing when it is created (`external` or `local`) and keeps it: subscribing later doesn't move existing local volumes, and unsubscribing doesn't break external ones (their pods just wait if they need an attach nobody performs).
 
-Without a volume handler, persistent volumes are local directories pinned to their machine, and apps with shared volumes are rejected at deploy (`ValidationError`).
+Without a volume handler (a handler or webhook for `volume.create`), persistent volumes are local directories pinned to their machine, and apps with shared volumes are rejected at deploy (`ValidationError`).
 
 ```python
-cluster.webhooks.deploy(Webhook(
+cluster.deploy(App(
     "infra",
-    events=["capacity.needed", "machine.idle", "volume.*"],
-    handler=PodSpec(image="ghcr.io/acme/nca-infra-handler:1.0", cpu=0.1, memory="128Mi"),
+    pod_spec=PodSpec(image="ghcr.io/acme/infra:1.0", cpu=0.1, memory="128Mi"),
+    handlers=[
+        Handler("capacity.needed", add_capacity),
+        Handler("machine.idle", remove_machine),
+        Handler("volume.*", handle_volume),
+    ],
 ))
 ```
 
@@ -122,7 +126,7 @@ import boto3
 ec2 = boto3.client("ec2")                        # credentials from the controller's instance profile
 EFS = "fs-0123.efs.eu-west-1.amazonaws.com"
 
-def handle_volume(event, cluster):               # registered with serve() as "volume.*"
+def handle_volume(event, cluster):               # declared as Handler("volume.*", handle_volume)
     d = event.data
     v = d["volume_id"]
     match event.type:

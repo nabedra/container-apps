@@ -2,7 +2,7 @@
 
 Part of [cluster](../cluster.md).
 
-Submodules: [pod_spec](app/pod_spec.md) · [scaling](app/scaling.md) · [routes](app/routes.md) · [volumes](app/volumes.md)
+Submodules: [pod_spec](app/pod_spec.md) · [scaling](app/scaling.md) · [routes](app/routes.md) · [volumes](app/volumes.md) · [handlers](app/handlers.md)
 
 ## `App`
 
@@ -17,6 +17,7 @@ App(
     routes: Sequence[Route] | None = None,   # optional
     volumes: Mapping[str, Volume] | None = None, # optional; container path -> volume
     labels: Mapping[str, str] | None = None, # optional; filtering and cost grouping
+    handlers: Sequence[Handler] | None = None, # optional; functions called on cluster events
 )
 
 app.id: str
@@ -25,6 +26,7 @@ app.id: str
 - `scale=3` keeps exactly 3 identical pods running; `scale=0` is valid (declared, nothing running). With `scale=Autoscale(...)` the daemon owns the pod count within the bounds. See [scaling](app/scaling.md).
 - Apps are full declarations, not patches. Omitted fields take their defaults. Runtime `stop`, `restart` and autoscaling overrides are separate from declarative data.
 - `labels` group usage and costs ([usage](usage.md)). Changing them never restarts pods.
+- `handlers` make the app a handler app: the daemon calls your functions on cluster events (`capacity.needed`, `volume.create`, ...), runs the app on the controllers and gives it the access it needs. Handler apps take no `scale`, `routes` or `volumes`. See [handlers](app/handlers.md).
 - Independently scalable API, worker, database and cache are separate apps. Multi-container sidecars sharing a replica are deferred; do not reintroduce a public `Pod`.
 
 ## Rollouts
@@ -77,6 +79,7 @@ apps.restart(app_id: str) -> Deployment     # explicit rolling restart; same spe
 apps.status(app_id: str) -> AppStatus
 apps.metrics(app_id: str) -> Metrics
 apps.pods(app_id: str) -> list[Pod]
+apps.deliveries(app_id: str, *, limit: int | None = None) -> list[Delivery] # handler apps; optional limit
 
 apps.logs(
     app_id: str,

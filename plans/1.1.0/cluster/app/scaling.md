@@ -2,7 +2,7 @@
 
 Part of [app](../app.md).
 
-`App.scale` says how many pods of an app should exist. Machines are not scaled here: they are added and removed by your own handler (usually a [handler pod](../webhooks.md#handler-pods)) in response to webhook events ([machine autoscaling](../machines/autoscaling.md)).
+`App.scale` says how many pods of an app should exist. Machines are not scaled here: they are added and removed by your own handler (usually [handler](handlers.md) functions on an app) in response to webhook events ([machine autoscaling](../machines/autoscaling.md)).
 
 ```python
 scale: int | Autoscale

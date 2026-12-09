@@ -10,12 +10,13 @@ Status: proposed breaking API. These documents specify the target interface, not
 | [app/pod_spec](cluster/app/pod_spec.md) | `PodSpec`, images |
 | [app/scaling](cluster/app/scaling.md) | `scale`, `Autoscale`, `Metric` |
 | [app/routes](cluster/app/routes.md) | `Route` |
+| [app/handlers](cluster/app/handlers.md) | `Handler`: functions called on cluster events, handler apps |
 | [app/volumes](cluster/app/volumes.md) | `Volume`, volume events (EBS/EFS handler example), `cluster.volumes` |
 | [machines](cluster/machines.md) | measured resources, failure domains, `cluster.machines` |
 | [machines/autoscaling](cluster/machines/autoscaling.md) | `capacity.needed` / `machine.idle` events, handler example (EC2) |
 | [connections](cluster/connections.md) | `Connection`, internal DNS |
 | [crons](cluster/crons.md) | `Cron`, `crons.runs` |
-| [webhooks](cluster/webhooks.md) | `Webhook`, handler pods, `serve()` / `verify()`, events, `cluster.watch()` |
+| [webhooks](cluster/webhooks.md) | `Webhook`, `verify()`, events, `cluster.watch()` |
 | [secrets](cluster/secrets.md) | `Secret`, `cluster.secrets` |
 | [registries](cluster/registries.md) | private image pull logins, `cluster.registries` |
 | [tokens](cluster/tokens.md) | `cluster.tokens` |
@@ -32,9 +33,9 @@ Status: proposed breaking API. These documents specify the target interface, not
 - `deploy()` creates or updates desired state; identical effective state is a no-op. No separate `create()` or `update()` for declarative resources.
 - `deploy()` is an upsert: it creates or updates exactly the resources passed and never deletes anything else. Deletion is always an explicit `remove()` call.
 - Images are plain OCI reference strings; the daemon pins digests. `Snapshot` is reserved for persistent storage snapshots (deferred).
-- Apps scale with one `scale` parameter that is either a fixed `int` or an `Autoscale(min, max)`. Machines are not declared: each host measures its own CPU, memory and disk on join, and the daemon tracks allocatable, allocated and available capacity. When pods don't fit, the daemon emits `capacity.needed`; when a machine could go, `machine.idle`. A handler you own adds and removes machines; it is usually a pod the daemon runs for you (`Webhook(handler=PodSpec(...))`). The daemon holds no cloud credentials and never creates or terminates hosts.
+- Apps scale with one `scale` parameter that is either a fixed `int` or an `Autoscale(min, max)`. Machines are not declared: each host measures its own CPU, memory and disk on join, and the daemon tracks allocatable, allocated and available capacity. When pods don't fit, the daemon emits `capacity.needed`; when a machine could go, `machine.idle`. Your own functions add and remove machines, declared as `App(handlers=[Handler("capacity.needed", add_capacity), ...])` and run by the daemon in the cluster. The daemon holds no cloud credentials and never creates or terminates hosts.
 - All remote operations use the admin API. Returned specs are detached values, not remote handles. Runtime data is read-only.
-- Events reach you two ways: webhooks (push, `cluster.webhooks`) and `cluster.watch()` (pull). Both deliver the same committed events with the same IDs and cursors. See [webhooks](cluster/webhooks.md).
+- Events reach you three ways: [handlers](cluster/app/handlers.md) on an app (your functions, run in the cluster), webhooks (push to an HTTPS URL) and `cluster.watch()` (pull). All deliver the same committed events with the same IDs. See [webhooks](cluster/webhooks.md).
 
 ### Signature conventions
 
