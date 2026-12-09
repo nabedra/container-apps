@@ -26,6 +26,45 @@ pub fn pinned_digest(image: &str) -> Option<ImageDigest> {
         .then(|| ImageDigest(d.to_ascii_lowercase()))
 }
 
+/// (1.1.0) The digest-pinned form of `image`: `repo@sha256:..` (tag dropped). The scheduler
+/// sees `@sha256:` in a materialized pod's image and uses it as is (pin passthrough: no pull
+/// on the leader, no second resolution).
+pub fn pinned_reference(image: &str, digest: &ImageDigest) -> String {
+    format!("{}@{}", crate::docker::repository(image), digest.0)
+}
+
+/// (1.1.0, v2.md §8) Pins one image on the API node: the reference that runs and the
+/// architectures the image supports. A reference that already carries `@sha256:` keeps its
+/// digest; its platforms are looked up when the registry answers and left unknown (empty)
+/// when it does not, so a digest-pinned deploy never needs the registry.
+pub async fn pin_image(
+    rt: &dyn crate::ContainerRuntime,
+    auth: Option<&RegistryAuth>,
+    image: &str,
+) -> Result<StoredPin> {
+    let reference = ImageRef(image.to_string());
+    if let Some(digest) = pinned_digest(image) {
+        let platforms = match rt.inspect_image(&reference, auth).await {
+            Ok(found) if found.digest.0.eq_ignore_ascii_case(&digest.0) => found.platforms,
+            _ => Vec::new(),
+        };
+        return Ok(StoredPin {
+            reference: pinned_reference(image, &digest),
+            platforms,
+        });
+    }
+    let found = rt.inspect_image(&reference, auth).await?;
+    if pinned_digest(&format!("x@{}", found.digest.0)).is_none() {
+        return Err(crate::Error::unavailable(
+            "the registry answered without a sha256 manifest digest",
+        ));
+    }
+    Ok(StoredPin {
+        reference: pinned_reference(image, &found.digest),
+        platforms: found.platforms,
+    })
+}
+
 /// The registry host of an image reference (`docker.io` when none is named).
 pub(crate) fn image_host(image: &str) -> &str {
     match image.split_once('/') {

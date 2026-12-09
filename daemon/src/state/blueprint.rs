@@ -377,7 +377,9 @@ pub(super) fn revision_after_change(ctx: &Ctx<'_>) -> Result<u64> {
 
 // ───────────── generations and secrets ─────────────
 
-fn container_view(p: &Pod) -> Result<Value> {
+/// What of a pod needs new containers when it changes (exported for the v2 materialization,
+/// `state/deploy.rs`, which applies the same generation rule).
+pub(super) fn container_view(p: &Pod) -> Result<Value> {
     let mut p = p.clone();
     p.replicas = 0;
     p.autoscaling = None;
@@ -424,12 +426,12 @@ pub(crate) fn pin_generation(c: &Connection, app: &App, pod: &str, generation: u
     Ok(())
 }
 
-fn load_app(c: &Connection, app: &str) -> Result<Option<App>> {
+pub(super) fn load_app(c: &Connection, app: &str) -> Result<Option<App>> {
     Ok(db::get_typed::<App>(c, Kind::App, "", app)?.map(|(a, _)| a))
 }
 
 /// A new generation of one pod (restart, secret rotation, app env change).
-fn bump_pod(ctx: &Ctx<'_>, app: &App, row: &ResourceRow) -> Result<u64> {
+pub(super) fn bump_pod(ctx: &Ctx<'_>, app: &App, row: &ResourceRow) -> Result<u64> {
     let generation = row.generation + 1;
     db::write_resource(
         ctx.c,
@@ -589,6 +591,13 @@ fn created_side_effects(ctx: &Ctx<'_>, kind: Kind, app: &str, name: &str) -> Res
 }
 
 fn delete_key(ctx: &Ctx<'_>, key: &Key) -> Result<()> {
+    delete_key_with(ctx, key, true)
+}
+
+/// The 1.0.0 delete path of one resource row (stop intents, run stops, generation marks,
+/// receipts). `legacy_events = false` (the v2 paths, `state/deploy.rs`) leaves out the 1.0.0
+/// `app.deleted`/`route.deleted`/`volume.deleted` events: v2 emits its own catalog (v2.md §12).
+pub(super) fn delete_key_with(ctx: &Ctx<'_>, key: &Key, legacy_events: bool) -> Result<()> {
     let (kind, app, name) = key;
     if *kind == Kind::Pod {
         if let Some(row) = db::get_resource(ctx.c, *kind, app, name)? {
@@ -649,17 +658,21 @@ fn delete_key(ctx: &Ctx<'_>, key: &Key) -> Result<()> {
             for alloc in db::allocs_with_prefix(ctx.c, &format!("{name}/"))? {
                 super::alloc::stop_intent(ctx, &alloc)?;
             }
-            ctx.event(event_type::APP_DELETED, serde_json::json!({ "app": name }))?;
+            if legacy_events {
+                ctx.event(event_type::APP_DELETED, serde_json::json!({ "app": name }))?;
+            }
         }
         Kind::Route => {
             ctx.c.execute(
                 "DELETE FROM route_ready_receipt WHERE app = ?1 AND route = ?2",
                 params![app, name],
             )?;
-            ctx.event(
-                event_type::ROUTE_DELETED,
-                serde_json::json!({ "app": app, "route": name }),
-            )?;
+            if legacy_events {
+                ctx.event(
+                    event_type::ROUTE_DELETED,
+                    serde_json::json!({ "app": app, "route": name }),
+                )?;
+            }
         }
         Kind::Volume => {
             // G14: the data of a deleted volume no longer ties an instance to a machine.
@@ -667,10 +680,12 @@ fn delete_key(ctx: &Ctx<'_>, key: &Key) -> Result<()> {
                 "DELETE FROM volume_home WHERE scope = ?1 AND volume = ?2",
                 params![app, name],
             )?;
-            ctx.event(
-                event_type::VOLUME_DELETED,
-                serde_json::json!({ "app": app, "volume": name }),
-            )?;
+            if legacy_events {
+                ctx.event(
+                    event_type::VOLUME_DELETED,
+                    serde_json::json!({ "app": app, "volume": name }),
+                )?;
+            }
         }
         Kind::Cell => {
             ctx.c
@@ -686,7 +701,7 @@ fn delete_key(ctx: &Ctx<'_>, key: &Key) -> Result<()> {
     Ok(())
 }
 
-fn retained_volume(row: &ResourceRow) -> bool {
+pub(super) fn retained_volume(row: &ResourceRow) -> bool {
     row.kind == Kind::Volume && db::typed::<Volume>(row).map(|v| v.retain).unwrap_or(true)
 }
 
@@ -919,7 +934,7 @@ fn check_workload_fence(
     Ok(())
 }
 
-fn check_pod_workload_fence(
+pub(super) fn check_pod_workload_fence(
     ctx: &Ctx<'_>,
     app: &str,
     pod: Option<&str>,

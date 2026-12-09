@@ -419,7 +419,9 @@ fn dispatch(ctx: &Ctx<'_>, command: &Command) -> Response {
             app,
             pod,
             observed_at,
-        } => blueprint::restart(ctx, app, pod.as_deref(), *observed_at),
+            // (1.1.0, P2) A v2 app's restart also writes its `deployment` row; a 1.0.0 app's is
+            // `blueprint::restart` unchanged.
+        } => super::deploy::restart(ctx, app, pod.as_deref(), *observed_at),
         Command::Capacity { op } => super::capacity::apply(ctx, op),
         // ── 1.1.0 commands: one arm each, calling the owning package's state file.
         // extend here: P2

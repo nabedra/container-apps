@@ -394,6 +394,102 @@ impl Docker {
         }
     }
 
+    /// `GET /distribution/{image}/json`: the manifest digest and the Linux architectures the
+    /// image supports, without pulling. With `auth_errors`, a registry that refuses the
+    /// credentials (HTTP 401/403) is `forbidden`; otherwise every failure other than 404 is
+    /// `unavailable` (the 1.0.0 answer of `resolve_image`).
+    async fn distribution(
+        &self,
+        image: &str,
+        auth: Option<&RegistryAuth>,
+        auth_errors: bool,
+    ) -> Result<ResolvedImage> {
+        let path = format!("/distribution/{}/json", encode(image));
+        let mut headers = Vec::new();
+        if let Some(auth) = auth {
+            headers.push(("X-Registry-Auth", registry_auth_header(auth)?));
+        }
+        let inspect = async {
+            let response = self.send("GET", &path, None, &headers).await?;
+            let status = response.status();
+            if status == StatusCode::NOT_FOUND {
+                return Err(Error::not_found("registry image not found"));
+            }
+            if auth_errors
+                && (status == StatusCode::UNAUTHORIZED || status == StatusCode::FORBIDDEN)
+            {
+                return Err(Error::forbidden(format!(
+                    "the registry refused access to the image (HTTP {})",
+                    status.as_u16()
+                )));
+            }
+            if !status.is_success() {
+                // Docker answers 500 for registry errors it relays, unauthorised pulls
+                // included; its message says which.
+                let bytes = read_body(response.into_body(), BODY_MAX)
+                    .await
+                    .unwrap_or_default();
+                let message = serde_json::from_slice::<Value>(&bytes)
+                    .ok()
+                    .and_then(|v| v.get("message").and_then(Value::as_str).map(str::to_string))
+                    .unwrap_or_default();
+                let lower = message.to_ascii_lowercase();
+                if auth_errors
+                    && (lower.contains("unauthorized")
+                        || lower.contains("authentication required")
+                        || lower.contains("denied"))
+                {
+                    return Err(Error::forbidden(
+                        "the registry refused access to the image (authentication failed)",
+                    ));
+                }
+                if auth_errors
+                    && (lower.contains("manifest unknown") || lower.contains("not found"))
+                {
+                    return Err(Error::not_found("registry image not found"));
+                }
+                return Err(Error::unavailable(format!(
+                    "Docker registry inspection failed with HTTP {status}"
+                )));
+            }
+            let bytes = read_body(response.into_body(), BODY_MAX).await?;
+            let result: Value = serde_json::from_slice(&bytes).map_err(|_| {
+                Error::unavailable("Docker returned an invalid distribution descriptor")
+            })?;
+            let digest = result
+                .pointer("/Descriptor/digest")
+                .and_then(Value::as_str)
+                .ok_or_else(|| {
+                    Error::unavailable("Docker distribution descriptor has no digest")
+                })?;
+            let mut platforms: Vec<String> = result
+                .get("Platforms")
+                .and_then(Value::as_array)
+                .map(|list| {
+                    list.iter()
+                        .filter(|p| {
+                            p.get("os")
+                                .and_then(Value::as_str)
+                                .is_none_or(|os| os.is_empty() || os == "linux")
+                        })
+                        .filter_map(|p| p.get("architecture").and_then(Value::as_str))
+                        .filter(|a| !a.is_empty() && *a != "unknown")
+                        .map(str::to_string)
+                        .collect()
+                })
+                .unwrap_or_default();
+            platforms.sort();
+            platforms.dedup();
+            Ok(ResolvedImage {
+                digest: ImageDigest(digest.to_string()),
+                platforms,
+            })
+        };
+        tokio::time::timeout(CALL_TIMEOUT, inspect)
+            .await
+            .map_err(|_| Error::unavailable("Docker registry inspection timed out"))?
+    }
+
     /// Reads a streaming body to its end, invoking `on_chunk` for each data frame.
     async fn drain(
         mut body: Incoming,
@@ -568,37 +664,18 @@ impl ContainerRuntime for Docker {
         if let Some(digest) = crate::scheduler::pinned_digest(&image.0) {
             return Ok(digest);
         }
-        let path = format!("/distribution/{}/json", encode(&image.0));
-        let mut headers = Vec::new();
-        if let Some(auth) = auth {
-            headers.push(("X-Registry-Auth", registry_auth_header(auth)?));
+        Ok(self.distribution(&image.0, auth, false).await?.digest)
+    }
+
+    async fn inspect_image(
+        &self,
+        image: &ImageRef,
+        auth: Option<&RegistryAuth>,
+    ) -> Result<ResolvedImage> {
+        if !valid_image(&image.0) {
+            return Err(Error::invalid("invalid image reference"));
         }
-        let inspect = async {
-            let response = self.send("GET", &path, None, &headers).await?;
-            let status = response.status();
-            if status == StatusCode::NOT_FOUND {
-                return Err(Error::not_found("registry image not found"));
-            }
-            if !status.is_success() {
-                return Err(Error::unavailable(format!(
-                    "Docker registry inspection failed with HTTP {status}"
-                )));
-            }
-            let bytes = read_body(response.into_body(), BODY_MAX).await?;
-            let result: Value = serde_json::from_slice(&bytes).map_err(|_| {
-                Error::unavailable("Docker returned an invalid distribution descriptor")
-            })?;
-            let digest = result
-                .pointer("/Descriptor/digest")
-                .and_then(Value::as_str)
-                .ok_or_else(|| {
-                    Error::unavailable("Docker distribution descriptor has no digest")
-                })?;
-            Ok(ImageDigest(digest.to_string()))
-        };
-        tokio::time::timeout(CALL_TIMEOUT, inspect)
-            .await
-            .map_err(|_| Error::unavailable("Docker registry inspection timed out"))?
+        self.distribution(&image.0, auth, true).await
     }
 
     async fn image_present(&self, image: &ImageRef) -> Result<bool> {

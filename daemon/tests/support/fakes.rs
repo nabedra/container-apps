@@ -91,6 +91,8 @@ struct WorldState {
     containers: BTreeMap<String, FakeContainer>,
     /// Image tag -> digest. Missing tags resolve to a digest derived from the reference.
     tags: HashMap<String, String>,
+    /// Image reference -> architectures the registry reports (`inspect_image`); unset: none.
+    platforms: HashMap<String, Vec<String>>,
     /// Images in each machine's local runtime, indexed by repository and digest.
     images: BTreeSet<(usize, String, String)>,
     /// Image substring -> remaining pull failures (`u32::MAX`: forever).
@@ -160,6 +162,13 @@ impl FakeWorld {
             .unwrap()
             .tags
             .insert(image.into(), digest.into());
+    }
+    /// The architectures the registry reports for `image` (deploy-time pinning).
+    pub fn set_platforms(&self, image: &str, platforms: &[&str]) {
+        self.st.lock().unwrap().platforms.insert(
+            image.into(),
+            platforms.iter().map(|p| p.to_string()).collect(),
+        );
     }
     /// What `pull(image)` resolves to now.
     pub fn resolve(&self, image: &str) -> String {
@@ -443,6 +452,22 @@ impl ContainerRuntime for FakeRuntime {
         let state = self.world.st.lock().unwrap();
         self.check_up(&state)?;
         Ok(ImageDigest(resolve_locked(&state, &image.0)))
+    }
+
+    async fn inspect_image(
+        &self,
+        image: &ImageRef,
+        _auth: Option<&RegistryAuth>,
+    ) -> Result<ResolvedImage> {
+        let state = self.world.st.lock().unwrap();
+        self.check_up(&state)?;
+        let mut platforms = state.platforms.get(&image.0).cloned().unwrap_or_default();
+        platforms.sort();
+        platforms.dedup();
+        Ok(ResolvedImage {
+            digest: ImageDigest(resolve_locked(&state, &image.0)),
+            platforms,
+        })
     }
 
     async fn image_present(&self, image: &ImageRef) -> Result<bool> {

@@ -634,6 +634,63 @@ pub enum ImagePin {
     Reuse,
 }
 
+/// One pinned image as stored in the `resolved_images` columns of `app_decl` and
+/// `revision_v2` (change-map 2.5): `{"<image string>": {"ref": "<repo@sha256:..>",
+/// "platforms": ["amd64", "arm64"]}}`. An empty `platforms` list means unknown (runs on any
+/// architecture). The scheduler reads the platforms from here; the API's
+/// `Revision.resolved_images` shows only `ref`.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct StoredPin {
+    #[serde(rename = "ref")]
+    pub reference: String,
+    #[serde(default)]
+    pub platforms: Vec<String>,
+}
+
+/// The `resolved_images` map of one declaration: image string as declared -> pin.
+pub type StoredPins = BTreeMap<String, StoredPin>;
+
+/// What an image registry says about one image reference (`ContainerRuntime::inspect_image`).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ResolvedImage {
+    pub digest: ImageDigest,
+    /// Architectures of the image's Linux platforms (`amd64`, `arm64`, ...), sorted; empty
+    /// when the registry did not say.
+    pub platforms: Vec<String>,
+}
+
+/// A row of `app_decl`: the stored normalized declaration of one app (v2.md §7.1 form).
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct AppDeclRow {
+    pub app: String,
+    pub incarnation: u64,
+    pub declared: Value,
+    pub normalized_hash: Vec<u8>,
+    pub resolved_images: StoredPins,
+    /// Cluster revision of the commit that wrote this declaration.
+    pub revision: u64,
+}
+
+/// A row of `revision_v2`.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct DeclRevisionRow {
+    pub kind: String,
+    pub resource_id: String,
+    pub revision: u64,
+    pub spec: Value,
+    pub resolved_images: StoredPins,
+    pub created_at: Millis,
+}
+
+/// One target of a `deployment` row: the app generation a deployment committed.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct DeploymentTarget {
+    pub app: String,
+    pub incarnation: u64,
+    /// The app's pod generation after the commit (0 for a handler-only app).
+    pub generation: u64,
+}
+
 /// `decl.kind` (and `RemoveDecl` of an app).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]

@@ -77,6 +77,19 @@ pub trait ContainerRuntime: Send + Sync + 'static {
             "this container runtime cannot resolve image metadata",
         ))
     }
+    /// (1.1.0, P2) [`Self::resolve_image`] plus the image's platforms, for deploy-time
+    /// pinning (v2.md §8). `not_found` for an unknown image, `forbidden` when the registry
+    /// refused the credentials, `unavailable` when it cannot be reached.
+    async fn inspect_image(
+        &self,
+        image: &ImageRef,
+        auth: Option<&RegistryAuth>,
+    ) -> Result<ResolvedImage> {
+        Ok(ResolvedImage {
+            digest: self.resolve_image(image, auth).await?,
+            platforms: Vec::new(),
+        })
+    }
     async fn pull(&self, image: &ImageRef, auth: Option<&RegistryAuth>) -> Result<ImageDigest>;
     async fn create(&self, spec: &ContainerSpec) -> Result<ContainerId>;
     async fn start(&self, id: &ContainerId) -> Result<()>;
