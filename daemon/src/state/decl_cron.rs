@@ -32,7 +32,8 @@ use std::collections::BTreeMap;
 
 /// The engine scope of a cron without `app_id` (not a DNS label, so never an app's name).
 pub const NO_APP_SCOPE: &str = "_crons";
-/// Finished runs kept per cron (with their attempts); older ones are deleted on the next run.
+/// Finished runs kept per cron (with their attempts); older ones are deleted when a run of
+/// the cron finishes.
 pub const RUNS_KEPT: i64 = 100;
 /// Recorded occurrences (fired or skipped) kept per cron.
 pub const OCCURRENCES_KEPT: i64 = 100;
@@ -503,24 +504,31 @@ pub fn occurrence_run_id(key: &str, scheduled_at: Millis) -> JobRunId {
     JobRunId(format!("r-{}", hex::encode(&d.as_ref()[..8])))
 }
 
-/// Records the `cron_run` row of a new run of `decl` and trims the cron's history.
+/// Records the `cron_run` row of a new run of `decl`.
 pub(crate) fn run_created(ctx: &Ctx<'_>, run: &JobRunId, decl: &CronDecl) -> Result<()> {
     ctx.c.execute(
         "INSERT INTO cron_run (id, cron_id, revision, state, attempt, created_at)
          VALUES (?1, ?2, ?3, 'pending', 1, ?4)",
         params![run.0, decl.id, db::i(decl.revision), ctx.at],
     )?;
+    Ok(())
+}
+
+/// Keeps the newest [`RUNS_KEPT`] finished runs of cron `cron_id` (newest by creation, as
+/// `runs.list` orders them); a pending or running run is never trimmed. Called when a run
+/// finishes, so the count holds as soon as it ends.
+fn trim_runs(c: &Connection, cron_id: &str) -> Result<()> {
     let old: Vec<String> = {
-        let mut st = ctx.c.prepare_cached(
+        let mut st = c.prepare_cached(
             "SELECT id FROM cron_run WHERE cron_id = ?1
                AND state IN ('succeeded', 'failed', 'cancelled')
              ORDER BY created_at DESC, id DESC LIMIT -1 OFFSET ?2",
         )?;
-        st.query_map(params![decl.id, RUNS_KEPT], |r| r.get(0))?
+        st.query_map(params![cron_id, RUNS_KEPT], |r| r.get(0))?
             .collect::<rusqlite::Result<_>>()?
     };
     for id in &old {
-        delete_run(ctx.c, id)?;
+        delete_run(c, id)?;
     }
     Ok(())
 }
@@ -729,6 +737,7 @@ pub(crate) fn sync_run(
             _ => event_type::RUN_FAILED,
         };
         ctx.event(t, data(exit_code, message.as_deref()))?;
+        trim_runs(ctx.c, &cron_id)?;
     }
     Ok(())
 }
