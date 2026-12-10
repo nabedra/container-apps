@@ -458,12 +458,12 @@ pub fn normalize_image(s: &str) -> std::result::Result<String, String> {
             ));
         }
     }
+    // The first component names a registry only when it has a dot or a port or is
+    // `localhost`. Anything else is part of the repository, so `UPPER/case` is a repository
+    // with upper-case letters (refused below), never a registry host lower-cased in silence.
     let (host, repo) = match name.split_once('/') {
         Some((first, rest))
-            if first.contains('.')
-                || first.contains(':')
-                || first == "localhost"
-                || first.bytes().any(|b| b.is_ascii_uppercase()) =>
+            if first.contains('.') || first.contains(':') || first == "localhost" =>
         {
             (Some(first), rest)
         }
