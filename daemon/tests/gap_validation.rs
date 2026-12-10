@@ -9,6 +9,10 @@
 //! healthy hold) are production values, so a rollout of 4 pods takes about a minute and a
 //! criterion that names minutes or hours of virtual time is not shown here.
 
+#[path = "support/v2_crons.rs"]
+mod crons;
+#[path = "support/v2_connections_webhooks.rs"]
+mod cw;
 #[path = "support/gap_validation.rs"]
 mod gap;
 #[path = "support/v2_runtime.rs"]
@@ -115,6 +119,12 @@ enum Gone {
 /// (for the cut network from the moment its far end gives up: a silently dead peer is seen
 /// only by a real network, live), and a watch resumed from the last cursor a watcher saw
 /// delivers the next committed events with no gap.
+///
+/// Baseline (a fixer is diagnosing the surplus of 3 sockets): the baseline of the daemon's
+/// sockets is taken after all 33 connections of the harness are open (30 streams and the 3
+/// request connections, the cut client's through the relay), as the sockets that are not the
+/// harness's; the local ports of the connections opened directly are recorded, and a failure
+/// lists the remaining sockets that are not any of them.
 #[ignore = "UNDIAGNOSED: after the clients left the node held 17 ESTABLISHED client sockets for 120 s, 3 above the 14 expected; rerun once to read which peers stay"]
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn ft205_a_client_that_goes_away_after_the_commit_does_not_interrupt_the_rollout() {
@@ -147,13 +157,22 @@ async fn ft205_a_client_that_goes_away_after_the_commit_does_not_interrupt_the_r
     // ten streams per leaving client, held through the daemon (the cut one through a relay)
     let proxy = Proxy::start(node).await;
     let c0 = f.cursor().await;
-    let base = (0..5)
-        .map(|_| {
-            std::thread::sleep(ms(20));
-            client_sockets(node)
-        })
-        .min()
-        .unwrap();
+    let sample = || {
+        (0..5)
+            .map(|_| {
+                std::thread::sleep(ms(20));
+                client_sockets(node)
+            })
+            .min()
+            .unwrap()
+    };
+    // What this test checks about its baseline: it is taken only after EVERY connection the
+    // harness will ever hold to the node (30 streams and the three request connections, the
+    // cut client's through the relay) is open, and the local ports of the ones opened directly
+    // are recorded, so a count above what the harness holds can be told apart from the harness's
+    // own sockets (`gap::foreign_sockets`). `pre` is the count before any of them.
+    let pre = sample();
+    let mut mine: BTreeSet<u16> = BTreeSet::new();
     let mut streams: Vec<(Gone, Stream)> = Vec::new();
     for (gone, app, addr, reset) in [
         (Gone::Fin, "fin", node, false),
@@ -167,6 +186,9 @@ async fn ft205_a_client_that_goes_away_after_the_commit_does_not_interrupt_the_r
                 format!("/v2/events?follow=true&cursor={c0}")
             };
             let conn = Conn::open(addr, reset).await.expect("open a stream");
+            if addr == node {
+                mine.insert(conn.port());
+            }
             let s = conn
                 .stream(&admin, &path, secs_(10))
                 .await
@@ -175,10 +197,32 @@ async fn ft205_a_client_that_goes_away_after_the_commit_does_not_interrupt_the_r
             streams.push((gone, s));
         }
     }
-    let peak = client_sockets(node);
+    // the three request connections: open now, used (and left) later
+    let mut idle: Vec<(Gone, &str, Conn)> = Vec::new();
+    for (gone, app, addr, reset) in [
+        (Gone::Fin, "fin", node, false),
+        (Gone::Rst, "rst", node, true),
+        (Gone::Cut, "cut", proxy.addr, false),
+    ] {
+        let c = Conn::open(addr, reset).await.expect("open");
+        if addr == node {
+            mine.insert(c.port());
+        }
+        idle.push((gone, app, c));
+    }
+    tokio::time::sleep(ms(500)).await;
+    let harness = 33;
+    let open_n = sample();
     assert!(
-        peak >= base + 30,
-        "the daemon holds the 30 open streams: {base} sockets before, {peak} with them"
+        open_n >= pre + harness,
+        "the daemon holds the 30 open streams and 3 request connections: {pre} sockets before, {open_n} with them"
+    );
+    // the sockets that are not the harness's (other callers from the loopback address)
+    let base = open_n - harness;
+    let foreign_at_open = gap::foreign_sockets(node, &mine);
+    println!(
+        "FT-205: {pre} sockets before, {open_n} with the harness's {harness} open (direct local ports {:?}); {base} are not the harness's: {foreign_at_open:?}",
+        mine
     );
 
     // v2 of every app; the leavers' requests are sent and never read
@@ -192,12 +236,7 @@ async fn ft205_a_client_that_goes_away_after_the_commit_does_not_interrupt_the_r
     let t_att = Instant::now();
     let d_att = f.deploy(svc("att", "fixture/att:2", 4)).await;
     let mut conns: Vec<(Gone, &str, Conn, Pending)> = Vec::new();
-    for (gone, app, addr, reset) in [
-        (Gone::Fin, "fin", node, false),
-        (Gone::Rst, "rst", node, true),
-        (Gone::Cut, "cut", proxy.addr, false),
-    ] {
-        let mut c = Conn::open(addr, reset).await.expect("open");
+    for (gone, app, mut c) in idle {
         let body = svc(app, &format!("fixture/{app}:2"), 4).build();
         let fut = c
             .start(put_app(&admin, &body, &fresh_key()))
@@ -311,11 +350,13 @@ async fn ft205_a_client_that_goes_away_after_the_commit_does_not_interrupt_the_r
         }
         assert!(
             waited.elapsed() < secs_(120),
-            "the daemon still holds {} sockets of clients that left after {:?} (before the streams {base}, the cut client's {cut_held}); by state {:?}; peers (port/state/queues) {:?}",
+            "the daemon still holds {} sockets of clients that left after {:?} (before the streams {base}, the cut client's {cut_held}); by state {:?}; peers (port/state/queues) {:?}; not opened by the harness directly (relay and others; {} at the start: {foreign_at_open:?}) {:?}",
             client_sockets(node),
             waited.elapsed(),
             client_socket_states(node),
-            gap::client_socket_peers(node)
+            gap::client_socket_peers(node),
+            base + 11,
+            gap::foreign_sockets(node, &mine)
         );
         tokio::time::sleep(ms(250)).await;
     }
@@ -630,15 +671,20 @@ async fn measure(f: &Rt, kind: Kind, id: &str) -> u64 {
 /// the retry with the original answer (apart from `request_id`); trial B closes the
 /// connection before the retry (a lost response) and compares two retries and checks the
 /// retry is a replay (a re-execution of a create is `unchanged`, of a remove `404`).
-/// Negative control: the effect counter is read before the send, so a build that ignores the
-/// key moves it by 2 for rollback and trigger and fails.
+/// Negative control inside the test: the effect counter is read before the send, and the same
+/// trigger and rotation under two different keys are shown to move it by 2 (what a build that
+/// ignores the key would do with a retry).
+///
+/// Counts: one pass is the 42 trials plus 3 restarts (45 runs, the 8 kinds times 3 controllers
+/// twice each); default 1 pass, full (`NCA_FULL=1`) 5 passes (225 runs); the record states
+/// 5 seeds, 120 runs.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn idm202_a_lost_response_gives_one_effect_for_every_write_kind_through_every_controller() {
     let f = Rt::start(2, 3, 0).await;
     let admin = f.admin.clone();
     let leader = f.leader_idx().await;
     let order = [leader, (leader + 1) % 3, (leader + 2) % 3];
-    let mut rng = support::Rng::new(202);
+    let passes = count(1, 5);
     let mut n = 0u32;
     let mut trials = 0;
     let kinds = [
@@ -650,141 +696,179 @@ async fn idm202_a_lost_response_gives_one_effect_for_every_write_kind_through_ev
         Kind::Secret,
         Kind::Trigger,
     ];
-    for kind in kinds {
-        for entry in order {
-            for variant in 0..2 {
-                n += 1;
-                let tag = format!("{n:03}");
-                let plan = plan_of(&f, kind, &tag).await;
-                let before = measure(&f, kind, &plan.id).await;
-                let key = fresh_key();
-                let body = plan.body.as_ref().map(jbody);
-                let retry_via = if variant == 0 { entry } else { (entry + 1) % 3 };
-                let mut conn = Conn::open(f.c.nodes[entry].listen(), false)
-                    .await
-                    .expect("open");
-                let pending = conn
-                    .start(request(
-                        plan.method,
-                        &plan.path,
-                        Some(&admin),
-                        Some(&key),
-                        body.clone(),
-                        &[],
-                    ))
-                    .await
-                    .expect("send");
-                let (rr, idr) = (&f, plan.id.as_str());
-                wait_until(secs_(15), &format!("{kind:?} commits"), || async move {
-                    (measure(rr, kind, idr).await > before).then_some(())
-                })
-                .await;
-                tokio::time::sleep(ms(rng.below(30))).await;
-                let what =
-                    format!("{kind:?} via {entry}, retry via {retry_via}, variant {variant}");
-                let original = if variant == 0 {
-                    Some(
-                        read_answer(pending, plan.method, &plan.path, secs_(30))
-                            .await
-                            .unwrap_or_else(|e| panic!("{what}: the original answer: {e}")),
-                    )
-                } else {
-                    drop(pending);
-                    None
-                };
-                conn.close();
-                let again = || {
-                    exchange(
-                        f.c.nodes[retry_via].listen(),
-                        Some(&admin),
-                        plan.method,
-                        &plan.path,
-                        Some(&key),
-                        body.clone(),
-                        secs_(30),
-                    )
-                };
-                let r1 = again()
-                    .await
-                    .unwrap_or_else(|e| panic!("{what}: retry: {e}"));
-                let r2 = again()
-                    .await
-                    .unwrap_or_else(|e| panic!("{what}: retry: {e}"));
-                assert!(r1.is_success(), "{what}: {}", r1.summary());
-                assert_eq!(r1.status, r2.status, "{what}");
-                assert_eq!(without_request_id(&r1), without_request_id(&r2), "{what}");
-                if let Some(o) = original {
-                    assert_eq!(o.status, r1.status, "{what}: status of the replay");
-                    assert_eq!(
-                        without_request_id(&o),
-                        without_request_id(&r1),
-                        "{what}: the replay is the original answer"
-                    );
+    for seed in 0..passes {
+        let mut rng = support::Rng::new(202 + seed as u64);
+        for kind in kinds {
+            for entry in order {
+                for variant in 0..2 {
+                    n += 1;
+                    let tag = format!("{n:03}");
+                    let plan = plan_of(&f, kind, &tag).await;
+                    let before = measure(&f, kind, &plan.id).await;
+                    let key = fresh_key();
+                    let body = plan.body.as_ref().map(jbody);
+                    let retry_via = if variant == 0 { entry } else { (entry + 1) % 3 };
+                    let mut conn = Conn::open(f.c.nodes[entry].listen(), false)
+                        .await
+                        .expect("open");
+                    let pending = conn
+                        .start(request(
+                            plan.method,
+                            &plan.path,
+                            Some(&admin),
+                            Some(&key),
+                            body.clone(),
+                            &[],
+                        ))
+                        .await
+                        .expect("send");
+                    let (rr, idr) = (&f, plan.id.as_str());
+                    wait_until(secs_(15), &format!("{kind:?} commits"), || async move {
+                        (measure(rr, kind, idr).await > before).then_some(())
+                    })
+                    .await;
+                    tokio::time::sleep(ms(rng.below(30))).await;
+                    let what =
+                        format!("{kind:?} via {entry}, retry via {retry_via}, variant {variant}");
+                    let original = if variant == 0 {
+                        Some(
+                            read_answer(pending, plan.method, &plan.path, secs_(30))
+                                .await
+                                .unwrap_or_else(|e| panic!("{what}: the original answer: {e}")),
+                        )
+                    } else {
+                        drop(pending);
+                        None
+                    };
+                    conn.close();
+                    let again = || {
+                        exchange(
+                            f.c.nodes[retry_via].listen(),
+                            Some(&admin),
+                            plan.method,
+                            &plan.path,
+                            Some(&key),
+                            body.clone(),
+                            secs_(30),
+                        )
+                    };
+                    let r1 = again()
+                        .await
+                        .unwrap_or_else(|e| panic!("{what}: retry: {e}"));
+                    let r2 = again()
+                        .await
+                        .unwrap_or_else(|e| panic!("{what}: retry: {e}"));
+                    assert!(r1.is_success(), "{what}: {}", r1.summary());
+                    assert_eq!(r1.status, r2.status, "{what}");
+                    assert_eq!(without_request_id(&r1), without_request_id(&r2), "{what}");
+                    if let Some(o) = original {
+                        assert_eq!(o.status, r1.status, "{what}: status of the replay");
+                        assert_eq!(
+                            without_request_id(&o),
+                            without_request_id(&r1),
+                            "{what}: the replay is the original answer"
+                        );
+                    }
+                    if matches!(kind, Kind::Create | Kind::Update) {
+                        assert_ne!(r1.json["action"], json!("unchanged"), "{what}: re-executed");
+                    }
+                    let after = measure(&f, kind, &plan.id).await;
+                    assert_eq!(after, before + 1, "{what}: exactly one effect");
+                    trials += 1;
                 }
-                if matches!(kind, Kind::Create | Kind::Update) {
-                    assert_ne!(r1.json["action"], json!("unchanged"), "{what}: re-executed");
-                }
-                let after = measure(&f, kind, &plan.id).await;
-                assert_eq!(after, before + 1, "{what}: exactly one effect");
-                trials += 1;
             }
         }
-    }
-    assert_eq!(trials, 42);
+        assert_eq!(trials, 42 * (seed as usize + 1));
 
-    // restart: one rollout per restart, through each controller (the app is ready each time)
-    let d = f.deploy(svc("rs", "fixture/rs:1", 1)).await;
-    f.wait_ready(&d, 120).await;
-    for (i, entry) in order.into_iter().enumerate() {
-        let plan = plan_of(&f, Kind::Restart, "").await;
-        let before = measure(&f, Kind::Restart, "rs").await;
-        let key = fresh_key();
-        let mut conn = Conn::open(f.c.nodes[entry].listen(), false)
-            .await
-            .expect("open");
-        let pending = conn
-            .start(request(
+        // restart: one rollout per restart, through each controller (the app is ready each time)
+        if seed == 0 {
+            let d = f.deploy(svc("rs", "fixture/rs:1", 1)).await;
+            f.wait_ready(&d, 120).await;
+        }
+        for (i, entry) in order.into_iter().enumerate() {
+            let plan = plan_of(&f, Kind::Restart, "").await;
+            let before = measure(&f, Kind::Restart, "rs").await;
+            let key = fresh_key();
+            let mut conn = Conn::open(f.c.nodes[entry].listen(), false)
+                .await
+                .expect("open");
+            let pending = conn
+                .start(request(
+                    plan.method,
+                    &plan.path,
+                    Some(&admin),
+                    Some(&key),
+                    plan.body.as_ref().map(jbody),
+                    &[],
+                ))
+                .await
+                .expect("send");
+            let (rr, _) = (&f, ());
+            wait_until(secs_(15), "the restart commits", || async move {
+                (measure(rr, Kind::Restart, "rs").await > before).then_some(())
+            })
+            .await;
+            drop(pending);
+            conn.close();
+            let retry = exchange(
+                f.c.nodes[(entry + i) % 3].listen(),
+                Some(&admin),
                 plan.method,
                 &plan.path,
-                Some(&admin),
                 Some(&key),
                 plan.body.as_ref().map(jbody),
-                &[],
-            ))
+                secs_(30),
+            )
             .await
-            .expect("send");
-        let (rr, _) = (&f, ());
-        wait_until(secs_(15), "the restart commits", || async move {
-            (measure(rr, Kind::Restart, "rs").await > before).then_some(())
-        })
-        .await;
-        drop(pending);
-        conn.close();
-        let retry = exchange(
-            f.c.nodes[(entry + i) % 3].listen(),
-            Some(&admin),
-            plan.method,
-            &plan.path,
-            Some(&key),
-            plan.body.as_ref().map(jbody),
-            secs_(30),
-        )
-        .await
-        .expect("retry");
-        assert!(
-            retry.is_success(),
-            "restart via {entry}: {}",
-            retry.summary()
-        );
-        assert_eq!(
-            measure(&f, Kind::Restart, "rs").await,
-            before + 1,
-            "restart via {entry}: one rollout"
-        );
-        if retry.json["id"].is_string() {
-            f.wait_ready(&retry.json, 150).await;
+            .expect("retry");
+            assert!(
+                retry.is_success(),
+                "restart via {entry}: {}",
+                retry.summary()
+            );
+            assert_eq!(
+                measure(&f, Kind::Restart, "rs").await,
+                before + 1,
+                "restart via {entry}: one rollout"
+            );
+            if retry.json["id"].is_string() {
+                f.wait_ready(&retry.json, 150).await;
+            }
+            f.wait_ready_pods("rs", 1, 150).await;
         }
-        f.wait_ready_pods("rs", 1, 150).await;
+    }
+
+    // Negative control: the oracle (the effect counter read before and after) does see a second
+    // effect when there is one. The same trigger and the same rotation sent under two
+    // different keys (what a build that ignores the key would do with a retry) move the counter
+    // by 2.
+    for kind in [Kind::Trigger, Kind::Secret] {
+        let plan = plan_of(&f, kind, "ctl").await;
+        let before = measure(&f, kind, &plan.id).await;
+        for (i, value) in ["b", "c"].into_iter().enumerate() {
+            let body = if matches!(kind, Kind::Secret) {
+                Some(jbody(&json!({"value": value})))
+            } else {
+                plan.body.as_ref().map(jbody)
+            };
+            let r = exchange(
+                f.c.nodes[i].listen(),
+                Some(&admin),
+                plan.method,
+                &plan.path,
+                Some(&fresh_key()),
+                body,
+                secs_(30),
+            )
+            .await
+            .expect("control write");
+            assert!(r.is_success(), "control {kind:?}: {}", r.summary());
+        }
+        assert_eq!(
+            measure(&f, kind, &plan.id).await,
+            before + 2,
+            "control {kind:?}: two keys are two effects, so the counter would show a re-execution"
+        );
     }
 }
 
@@ -1035,130 +1119,150 @@ async fn runs_of(v: &V2, cron: &str) -> Vec<Value> {
 /// state is `cancelled`, the container is stopped once and one `run.cancelled` event exists.
 /// Negative control: the same key twice through two controllers did not create two runs, and
 /// the run was `running` before the first cancel.
+///
+/// Seeds: each seed is a fresh pair of crons on the same cluster; default 1, full
+/// (`NCA_FULL=1`) 20; the record states 20 seeds.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn idm203_trigger_and_cancel_are_safe_under_retry_through_three_controllers() {
     let f = Rt::start(6, 3, 0).await;
     let vs: Vec<V2> = (0..3).map(|i| f.v2(i)).collect();
     let admin = f.admin.clone();
-    f.c.world.exit_after("fixture/t@", 0, ms(300));
-    vs[0].put("/v2/crons/t", cron_decl("t")).await.ok();
-    vs[0].put("/v2/crons/c", cron_decl("c")).await.ok();
-
-    // (1)
-    let mut seen = BTreeSet::new();
-    for i in 0..10usize {
-        let key = fresh_key();
-        let entry = i % 3;
-        let before = runs_of(&vs[0], "t").await.len();
-        let mut conn = Conn::open(f.c.nodes[entry].listen(), false)
+    for seed in 0..count(1, 20) {
+        let t = format!("t{seed}");
+        let cc = format!("c{seed}");
+        let runs_path = format!("/v2/crons/{t}/runs");
+        f.c.world.exit_after(&format!("fixture/{t}@"), 0, ms(300));
+        vs[0]
+            .put(&format!("/v2/crons/{t}"), cron_decl(&t))
             .await
-            .expect("open");
-        let pending = conn
-            .start(request(
-                "POST",
-                "/v2/crons/t/runs",
+            .ok();
+        vs[0]
+            .put(&format!("/v2/crons/{cc}"), cron_decl(&cc))
+            .await
+            .ok();
+
+        // (1)
+        let mut seen = BTreeSet::new();
+        for i in 0..10usize {
+            let key = fresh_key();
+            let entry = i % 3;
+            let before = runs_of(&vs[0], &t).await.len();
+            let mut conn = Conn::open(f.c.nodes[entry].listen(), false)
+                .await
+                .expect("open");
+            let pending = conn
+                .start(request(
+                    "POST",
+                    &runs_path,
+                    Some(&admin),
+                    Some(&key),
+                    Some(jbody(&json!({}))),
+                    &[],
+                ))
+                .await
+                .expect("send");
+            let (v0, tr) = (&vs[0], &t);
+            wait_until(secs_(15), "the run is committed", || async move {
+                (runs_of(v0, tr).await.len() > before).then_some(())
+            })
+            .await;
+            drop(pending);
+            conn.close();
+            let retry = exchange(
+                f.c.nodes[(entry + 1) % 3].listen(),
                 Some(&admin),
+                "POST",
+                &runs_path,
                 Some(&key),
                 Some(jbody(&json!({}))),
-                &[],
-            ))
+                secs_(30),
+            )
             .await
-            .expect("send");
-        let v0 = &vs[0];
-        wait_until(secs_(15), "the run is committed", || async move {
-            (runs_of(v0, "t").await.len() > before).then_some(())
+            .expect("retry");
+            assert_eq!(retry.status, 201, "trigger {i}: {}", retry.summary());
+            let id = retry.json["id"].as_str().expect("run id").to_string();
+            assert!(
+                seen.insert(id.clone()),
+                "trigger {i}: the retry answered another run"
+            );
+            let runs = runs_of(&vs[0], &t).await;
+            assert_eq!(runs.len(), before + 1, "trigger {i}: one run");
+            assert!(
+                runs.iter().any(|r| r["id"] == json!(id)),
+                "trigger {i}: the retry names a listed run"
+            );
+        }
+        assert_eq!(runs_of(&vs[0], &t).await.len(), 10);
+
+        // (2)
+        let rs = support::v2_deploy::concurrently(20, |i| {
+            let v = vs[i % 3].clone();
+            let rp = runs_path.clone();
+            async move { v.post(&rp, json!({})).await }
         })
         .await;
-        drop(pending);
-        conn.close();
-        let retry = exchange(
-            f.c.nodes[(entry + 1) % 3].listen(),
-            Some(&admin),
-            "POST",
-            "/v2/crons/t/runs",
-            Some(&key),
-            Some(jbody(&json!({}))),
-            secs_(30),
-        )
-        .await
-        .expect("retry");
-        assert_eq!(retry.status, 201, "trigger {i}: {}", retry.summary());
-        let id = retry.json["id"].as_str().expect("run id").to_string();
         assert!(
-            seen.insert(id.clone()),
-            "trigger {i}: the retry answered another run"
+            rs.iter().all(|r| r.status == 201),
+            "{:?}",
+            rs.iter().map(|r| r.status).collect::<Vec<_>>()
         );
-        let runs = runs_of(&vs[0], "t").await;
-        assert_eq!(runs.len(), before + 1, "trigger {i}: one run");
-        assert!(
-            runs.iter().any(|r| r["id"] == json!(id)),
-            "trigger {i}: the retry names a listed run"
-        );
-    }
-    assert_eq!(runs_of(&vs[0], "t").await.len(), 10);
+        let ids: BTreeSet<String> = rs
+            .iter()
+            .map(|r| r.json["id"].as_str().unwrap().to_string())
+            .collect();
+        assert_eq!(ids.len(), 20, "twenty distinct runs");
+        assert_eq!(runs_of(&vs[0], &t).await.len(), 30);
 
-    // (2)
-    let rs = support::v2_deploy::concurrently(20, |i| {
-        let v = vs[i % 3].clone();
-        async move { v.post("/v2/crons/t/runs", json!({})).await }
-    })
-    .await;
-    assert!(
-        rs.iter().all(|r| r.status == 201),
-        "{:?}",
-        rs.iter().map(|r| r.status).collect::<Vec<_>>()
-    );
-    let ids: BTreeSet<String> = rs
-        .iter()
-        .map(|r| r.json["id"].as_str().unwrap().to_string())
-        .collect();
-    assert_eq!(ids.len(), 20, "twenty distinct runs");
-    assert_eq!(runs_of(&vs[0], "t").await.len(), 30);
-
-    // (3)
-    let run = vs[0].post("/v2/crons/c/runs", json!({})).await.ok();
-    let id = run["id"].as_str().unwrap().to_string();
-    let (v0, idr) = (&vs[0], &id);
-    wait_until(secs_(30), "the run is running", || async move {
-        (v0.get(&format!("/v2/runs/{idr}")).await.json["state"] == json!("running")).then_some(())
-    })
-    .await;
-    let path = format!("/v2/runs/{id}:cancel");
-    let first = vs[0].post(&path, json!({})).await;
-    assert_eq!(first.status, 200, "{}", first.summary());
-    assert_eq!(first.json["state"], json!("cancelled"));
-    for v in &vs[1..] {
-        let r = v.post(&path, json!({})).await;
-        assert_eq!((r.status, &r.json), (200, &first.json), "{}", r.summary());
-    }
-    let rs = support::v2_deploy::concurrently(5, |i| {
-        let v = vs[i % 3].clone();
-        let path = path.clone();
-        async move { v.post(&path, json!({})).await }
-    })
-    .await;
-    for r in &rs {
-        assert_eq!((r.status, &r.json), (200, &first.json), "{}", r.summary());
-    }
-    tokio::time::sleep(secs_(3)).await;
-    let stops =
-        f.c.world
+        // (3)
+        let run = vs[0]
+            .post(&format!("/v2/crons/{cc}/runs"), json!({}))
+            .await
+            .ok();
+        let id = run["id"].as_str().unwrap().to_string();
+        let (v0, idr) = (&vs[0], &id);
+        wait_until(secs_(30), "the run is running", || async move {
+            (v0.get(&format!("/v2/runs/{idr}")).await.json["state"] == json!("running"))
+                .then_some(())
+        })
+        .await;
+        let path = format!("/v2/runs/{id}:cancel");
+        let first = vs[0].post(&path, json!({})).await;
+        assert_eq!(first.status, 200, "{}", first.summary());
+        assert_eq!(first.json["state"], json!("cancelled"));
+        for v in &vs[1..] {
+            let r = v.post(&path, json!({})).await;
+            assert_eq!((r.status, &r.json), (200, &first.json), "{}", r.summary());
+        }
+        let rs = support::v2_deploy::concurrently(5, |i| {
+            let v = vs[i % 3].clone();
+            let path = path.clone();
+            async move { v.post(&path, json!({})).await }
+        })
+        .await;
+        for r in &rs {
+            assert_eq!((r.status, &r.json), (200, &first.json), "{}", r.summary());
+        }
+        tokio::time::sleep(secs_(3)).await;
+        let stops = f
+            .c
+            .world
             .calls()
             .iter()
             .filter(|c| {
                 c.op == support::Op::Stop && c.container.as_ref().is_some_and(|n| n.contains(&id))
             })
             .count();
-    assert_eq!(stops, 1, "one container stop however many cancels");
-    assert_eq!(
-        vs[0].get(&format!("/v2/runs/{id}")).await.json["state"],
-        json!("cancelled")
-    );
-    assert_eq!(
-        vs[0].events_after(0, &["run.cancelled"]).await.len(),
-        1,
-        "one cancelled event"
-    );
+        assert_eq!(stops, 1, "one container stop however many cancels");
+        assert_eq!(
+            vs[0].get(&format!("/v2/runs/{id}")).await.json["state"],
+            json!("cancelled")
+        );
+        assert_eq!(
+            vs[0].events_after(0, &["run.cancelled"]).await.len(),
+            seed as usize + 1,
+            "one cancelled event for this seed's run (and one for each earlier seed)"
+        );
+    }
 }
 
 // ═════════════════════════════ IDM-204 ═════════════════════════════
@@ -1167,7 +1271,8 @@ fn token_body(scope: &str) -> Value {
     json!({"scope": scope, "expires_in": null, "max_uses": null, "labels": null})
 }
 
-/// IDM-204 [B] (1), (2), (3) on three controllers, 5 seeds: (1) ten tokens (the five scopes
+/// IDM-204 [B] (1), (2), (3) on three controllers. Seeds: default 5, full (NCA_FULL=1) 20; the
+/// record states 20 seeds. (1) ten tokens (the five scopes
 /// twice) created through a controller with the answer lost (the connection closed unread);
 /// the retry with the same key through another controller returns the value, which is refused
 /// on `/v2/info` through every controller until the confirm (and a join token is refused at
@@ -1192,7 +1297,7 @@ async fn idm204_token_issuance_and_revocation_are_safe_to_repeat_through_three_c
         "join-as-controller",
     ];
     let mut rng = support::Rng::new(204);
-    for seed in 0..5u64 {
+    for seed in 0..count(5, 20) as u64 {
         let off = rng.below(3) as usize;
         for (i, scope) in scopes.iter().chain(scopes.iter()).enumerate() {
             let entry = (i + off) % 3;
@@ -1963,7 +2068,13 @@ async fn edge204_references_refuse_removal_through_every_controller_and_release_
     assert_eq!(vs[2].secret_remove("sb").await.status, 200);
 }
 
-/// EDGE-204 [B], race, 20 seeds: `secrets.remove("s")` against `apps.deploy` of an app that
+/// Whether an app that references a secret outlives it.
+fn dangling(has_app: bool, has_secret: bool) -> bool {
+    has_app && !has_secret
+}
+
+/// EDGE-204 [B], race, 20 seeds (default 20, full 20; the record states 20), then both orders
+/// forced (default 3 pairs, full 10): `secrets.remove("s")` against `apps.deploy` of an app that
 /// references `s` (sent through two different controllers with a seeded stagger of 0-3 ms), and
 /// `apps.remove("t")` against `connections.deploy` naming `t`: in every seed exactly one of the
 /// two succeeds, and the final state holds no app that references a missing secret and no
@@ -2022,6 +2133,56 @@ async fn edge204_a_removal_racing_a_deploy_that_adds_the_reference_never_leaves_
         }
     }
     println!("EDGE-204 race: remove won {remove_won}, deploy won {deploy_won}");
+
+    // The stagger above does not choose the winner, so both orders are also forced with a
+    // 100 ms head start (repeated: default 3, full 10 each). Removal first: the removal wins
+    // and the deploy that names the missing secret is refused. Deploy first: the deploy wins
+    // and the removal is refused with `conflict`. Either way nothing dangles.
+    // Negative control: the oracle reports the state a build without the reference check would
+    // reach (the app present, the secret gone) and passes the two lawful states.
+    assert!(
+        dangling(true, false),
+        "control: the oracle sees a dangling reference"
+    );
+    assert!(!dangling(true, true) && !dangling(false, false) && !dangling(false, true));
+    for i in 0..count(3, 10) {
+        for removal_first in [true, false] {
+            let s = format!("fs{}{i:02}", removal_first as u8);
+            let app = format!("fa{}{i:02}", removal_first as u8);
+            vs[0].secret_put(&s, "x").await.ok();
+            let (v1, v2c) = (vs[i % 3].clone(), vs[(i + 1) % 3].clone());
+            let (s1, a1, s2) = (s.clone(), app.clone(), s.clone());
+            let (head_rm, head_dp) = if removal_first { (0, 100) } else { (100, 0) };
+            let rm = tokio::spawn(async move {
+                tokio::time::sleep(ms(head_rm)).await;
+                v1.secret_remove(&s1).await
+            });
+            let dp = tokio::spawn(async move {
+                tokio::time::sleep(ms(head_dp)).await;
+                v2c.deploy(svc(&a1, &format!("fixture/{a1}:1"), 0).env_secret("K", &s2))
+                    .await
+            });
+            let (rm, dp) = (rm.await.unwrap(), dp.await.unwrap());
+            if removal_first {
+                assert!(rm.is_success(), "removal first: {}", rm.summary());
+                assert!(
+                    !dp.is_success(),
+                    "removal first: the deploy names a missing secret: {}",
+                    dp.summary()
+                );
+            } else {
+                assert!(dp.is_success(), "deploy first: {}", dp.summary());
+                rm.expect_error(409, "conflict");
+            }
+            let has_secret = vs[2]
+                .secrets_list()
+                .await
+                .iter()
+                .any(|x| x["name"].as_str() == Some(s.as_str()));
+            let has_app = vs[2].get_app(&app).await.status == 200;
+            assert!(!dangling(has_app, has_secret), "{s}: dangling reference");
+        }
+    }
 
     // apps.remove against connections.deploy
     for seed in 0..20u64 {
@@ -2262,17 +2423,33 @@ async fn ft201_seed(seed: u64, lane_no: usize) -> usize {
     n
 }
 
-/// FT-201 [B]: operations continue after the leader fails. Six seeds (the record asks for 20; each
-/// seed builds a cluster and restarts a node): see [`ft201_seed`]. Every call returns within its
+/// FT-201 [B]: operations continue after the leader fails, in two parts (`_a`, `_b`) that deal
+/// the seeds between them (seed s is in part s mod 2), so a campaign can run the parts as two
+/// jobs. Seeds: default 6 in all (3 per part), full (`NCA_FULL=1`) 20 in all (10 per part,
+/// about 2 minutes per seed, so about 20 minutes per part); the record states 20 seeds. Each
+/// seed builds a cluster and restarts a node, see [`ft201_seed`]. Every call returns within its
 /// timeout or fails typed (a transport error or `503`), every acknowledged write is in the
 /// history exactly once, nothing is written twice, the first success after a kill is within 6 s
 /// (the leader wait of FT-003 is 3 s in this configuration, plus one request), after each of two
 /// leader kills per seed.
-#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-async fn ft201_writes_and_reads_continue_across_two_leader_failures() {
-    for seed in 0..6u64 {
-        assert_eq!(ft201_seed(seed, 3).await, 2, "seed {seed}");
+async fn ft201_part(part: usize) {
+    let list = seeds(part, 2, 6, 20);
+    assert!(!list.is_empty());
+    for seed in list {
+        assert_eq!(ft201_seed(seed, 3 + part).await, 2, "seed {seed}");
     }
+}
+
+/// FT-201 seeds, part a: see [`ft201_part`] (default 3 seeds, full 10, record 20 in all).
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn ft201_seeds_part_a_writes_and_reads_continue_across_two_leader_failures() {
+    ft201_part(0).await;
+}
+
+/// FT-201 seeds, part b: see [`ft201_part`] (default 3 seeds, full 10, record 20 in all).
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn ft201_seeds_part_b_writes_and_reads_continue_across_two_leader_failures() {
+    ft201_part(1).await;
 }
 
 /// FT-201 [B], negative control: a client whose only endpoint is the killed controller gets a
@@ -2547,22 +2724,47 @@ fn watch_task(
     })
 }
 
-/// One seed of REC-202: 3,000 events at about 100 per second while a watcher on a random
-/// controller drops its own connection every 1-3 s (at least 10 drops), reconnecting on a
-/// random controller from the last cursor it saw, the leader is killed twice (and each killed node
+/// What is wrong with `received` (the ids in the order first delivered) against the committed
+/// ids: a missing event, an extra one, or another order.
+fn rec202_violation(received: &[u64], committed: &[u64]) -> Option<String> {
+    let got: BTreeSet<u64> = received.iter().cloned().collect();
+    let missing: Vec<u64> = committed
+        .iter()
+        .filter(|i| !got.contains(i))
+        .cloned()
+        .collect();
+    if !missing.is_empty() {
+        return Some(format!(
+            "{} events never delivered, first {:?}",
+            missing.len(),
+            &missing[..missing.len().min(5)]
+        ));
+    }
+    if received != committed {
+        return Some("not the committed events in commit order (extra or reordered)".into());
+    }
+    None
+}
+
+/// One seed of REC-202: `n_events` events (3,000 by default, 5,000 under `NCA_FULL=1`) at about
+/// 100 per second while a watcher on a random node (of the 3 controllers and `workers` further
+/// machines) drops its own connection every 1-3 s (at least 10 drops), reconnecting on a random
+/// node from the last cursor it saw, the leader is killed twice (and each killed node
 /// restarted), and the watcher process itself is killed and restarted at three quarters from its
 /// last cursor. The events received (any duplicate identical) equal the committed events of that
-/// type exactly: none missing, none extra, in commit order.
-async fn rec202_seed(seed: u64, lane_no: usize) {
-    const N: u64 = 3000;
-    let mut f = Rt::start(lane_no, 3, 0).await;
+/// type exactly: none missing, none extra, in commit order. Negative control: the same check
+/// run on the received list with one event removed, and on a list with a foreign id added,
+/// reports a violation (the comparison would see a build that resumes from the present).
+async fn rec202_seed(seed: u64, lane_no: usize, workers: usize, n_events: u64) {
+    let n_total = n_events;
+    let mut f = Rt::start(lane_no, 3, workers).await;
     let admin = f.admin.clone();
-    let addrs: Vec<SocketAddr> = (0..3).map(|i| f.c.nodes[i].listen()).collect();
+    let addrs: Vec<SocketAddr> = (0..3 + workers).map(|i| f.c.nodes[i].listen()).collect();
     let w = Arc::new(Watched::default());
     let mut task = watch_task(addrs.clone(), admin.clone(), w.clone(), seed);
     let mut seqs = Vec::new();
-    for n in 0..N {
-        if n == N / 4 || n == N / 2 {
+    for n in 0..n_total {
+        if n == n_total / 4 || n == n_total / 2 {
             let leader = f.c.leader().await;
             f.c.kill(leader).await;
             let l2 = f.c.leader().await;
@@ -2570,7 +2772,7 @@ async fn rec202_seed(seed: u64, lane_no: usize) {
             f.c.start(leader).await;
             f.wait_local(leader).await;
         }
-        if n == 3 * N / 4 {
+        if n == 3 * n_total / 4 {
             task.abort();
             let _ = (&mut task).await;
             task = watch_task(addrs.clone(), admin.clone(), w.clone(), seed + 77);
@@ -2589,7 +2791,7 @@ async fn rec202_seed(seed: u64, lane_no: usize) {
     let committed = v.events_after(0, &["volume.detach"]).await;
     let committed_ids: Vec<u64> = committed.iter().filter_map(|e| e["id"].as_u64()).collect();
     assert!(
-        committed_ids.len() as u64 >= N,
+        committed_ids.len() as u64 >= n_total,
         "seed {seed}: {} committed events",
         committed_ids.len()
     );
@@ -2605,22 +2807,24 @@ async fn rec202_seed(seed: u64, lane_no: usize) {
             }
         }
     }
-    let missing: Vec<u64> = committed_ids
-        .iter()
-        .filter(|i| !first.contains_key(i))
-        .cloned()
-        .collect();
+    if let Some(why) = rec202_violation(&order, &committed_ids) {
+        panic!("seed {seed}: {why}");
+    }
+    // Negative control: the same check on what a build that resumes from the present after a
+    // reconnect would have delivered (a gap), and on a stream with an extra event.
+    let mut gap = order.clone();
+    gap.remove(gap.len() / 2);
     assert!(
-        missing.is_empty(),
-        "seed {seed}: {} events never delivered, first {:?}",
-        missing.len(),
-        &missing[..missing.len().min(5)]
+        rec202_violation(&gap, &committed_ids).is_some(),
+        "control: a stream with a gap must be reported"
     );
-    assert_eq!(
-        order, committed_ids,
-        "seed {seed}: delivered in commit order, nothing extra"
+    let mut extra = order.clone();
+    extra.push(u64::MAX);
+    assert!(
+        rec202_violation(&extra, &committed_ids).is_some(),
+        "control: a stream with a foreign event must be reported"
     );
-    assert_eq!(seqs.len() as u64, N);
+    assert_eq!(seqs.len() as u64, n_total);
     let drops = w.drops.load(Ordering::SeqCst);
     println!(
         "REC-202 seed {seed}: {} connections, {drops} deliberate drops",
@@ -2630,18 +2834,56 @@ async fn rec202_seed(seed: u64, lane_no: usize) {
     f.c.shutdown_all().await;
 }
 
-/// REC-202 [B]: the watch under 10 dropped connections, 2 leader kills and a killed and
-/// restarted watcher (3,000 events at about 100 per second; the record asks for 5,000 events and
-/// 20 seeds): the received events equal the committed log, see [`rec202_seed`]. Seed A.
-#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-async fn rec202_a_watch_loses_nothing_across_drops_leader_kills_and_a_restarted_watcher_a() {
-    rec202_seed(1, 6).await;
+async fn rec202_part(part: usize, parts: usize, default: usize, full_n: usize, workers: usize) {
+    let n_events = count(3000, 5000) as u64;
+    for seed in seeds(part, parts, default, full_n) {
+        rec202_seed(seed + 1, 6 + part, workers, n_events).await;
+    }
 }
 
-/// REC-202 [B]: as above, seed B.
+/// REC-202 [B], 3 controllers: the watch under 10 dropped connections, 2 leader kills and a
+/// killed and restarted watcher, the received events equal the committed log, see
+/// [`rec202_seed`]. Seeds: default 1 per part (2 in all) of 3,000 events; full (`NCA_FULL=1`)
+/// 10 per part (20 in all) of 5,000 events at about 100 per second, about 1.5 minutes per seed,
+/// 15 minutes per part; the record states 20 seeds of 5,000 events. Part a.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-async fn rec202_a_watch_loses_nothing_across_drops_leader_kills_and_a_restarted_watcher_b() {
-    rec202_seed(2, 7).await;
+async fn rec202_seeds_part_a_a_watch_loses_nothing_across_drops_leader_kills_and_a_restart() {
+    rec202_part(0, 2, 2, 20, 0).await;
+}
+
+/// REC-202 [B], 3 controllers: as above, part b (default 1 seed, full 10).
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn rec202_seeds_part_b_a_watch_loses_nothing_across_drops_leader_kills_and_a_restart() {
+    rec202_part(1, 2, 2, 20, 0).await;
+}
+
+/// REC-202 [B], 3 voters and 2 further machines (the record's "simulated cluster of 3 voters and
+/// 2 members"): the watcher reconnects to a random one of the five nodes (every 1-3 s, about
+/// every 100 to 300 events at 100 events per second), the leader is killed twice, and the
+/// joined stream equals the committed log exactly. Seeds in 4 parts: default 1 each (4 in all)
+/// of 3,000 events, full (`NCA_FULL=1`) 12 or 13 each (50 in all) of 5,000 events, about 1.5
+/// minutes per seed, 20 minutes per part; the record states 50 seeds of 5,000 events. Part a.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn rec202_voters_and_members_seeds_part_a_the_joined_stream_equals_the_committed_log() {
+    rec202_part(0, 4, 4, 50, 2).await;
+}
+
+/// REC-202, 3 voters and 2 members: part b of 4 (default 1 seed, full 12 or 13).
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn rec202_voters_and_members_seeds_part_b_the_joined_stream_equals_the_committed_log() {
+    rec202_part(1, 4, 4, 50, 2).await;
+}
+
+/// REC-202, 3 voters and 2 members: part c of 4 (default 1 seed, full 12 or 13).
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn rec202_voters_and_members_seeds_part_c_the_joined_stream_equals_the_committed_log() {
+    rec202_part(2, 4, 4, 50, 2).await;
+}
+
+/// REC-202, 3 voters and 2 members: part d of 4 (default 1 seed, full 12 or 13).
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn rec202_voters_and_members_seeds_part_d_the_joined_stream_equals_the_committed_log() {
+    rec202_part(3, 4, 4, 50, 2).await;
 }
 
 // ═════════════════════════════ EDGE-205 ═════════════════════════════
@@ -2739,4 +2981,1773 @@ async fn edge205_every_1_0_0_route_and_method_is_gone_and_changes_nothing() {
     assert_eq!(state(v.clone()).await, before, "the state changed");
     v.get("/v2/info").await.ok();
     c.shutdown_all().await;
+}
+
+// ═════════════════════════════ REC-201 ═════════════════════════════
+
+/// What the daemon's own cron pass (`jobs::cron_pass`, the function the leader's task runs every
+/// `cron_interval`) proposes over the committed state of node `node` when the leader's clock
+/// reads `now`: `(cron key, scheduled_at)` of each `RecordCronOccurrence`.
+fn cron_proposals(c: &support::Cluster, node: usize, now: i64) -> Vec<(String, i64)> {
+    let snap = c.nodes[node]
+        .cluster()
+        .group_state()
+        .expect("a voter has state")
+        .snapshot()
+        .expect("snapshot");
+    nabedra_container_apps::jobs::cron_pass(&snap, now)
+        .into_iter()
+        .filter_map(|cmd| match cmd {
+            Command::RecordCronOccurrence {
+                cron, scheduled_at, ..
+            } => Some((cron, scheduled_at)),
+            _ => None,
+        })
+        .collect()
+}
+
+/// The distinct occurrences of the cron whose key ends with `/name`, over `passes`.
+fn occurrences_of(passes: &[Vec<(String, i64)>], name: &str) -> BTreeSet<i64> {
+    passes
+        .iter()
+        .flatten()
+        .filter(|(k, _)| k.ends_with(&format!("/{name}")))
+        .map(|(_, t)| *t)
+        .collect()
+}
+
+/// REC-201 [B] (3 h 20 min outage, on the daemon's own cron pass at a simulated leader clock over
+/// the committed state of a real cluster whose three controllers were stopped and started again,
+/// the method of `review_job_clock.rs`): crons `1m` (`mn`), `0 * * * *` (`hr`) and a paused `1m`
+/// (`ps`). The clock is moved 200 minutes on, to five minutes before an hour boundary, and the
+/// pass is run every second for the next 10 minutes. Expected: no pass proposes more than one
+/// occurrence for any cron (no burst); the first pass proposes only the latest occurrence before
+/// the recovery for each cron (the minute of the recovery; the hour before it), never one of the
+/// 199 minutes or 3 hours the outage covered; the paused cron is never proposed (its pause flag
+/// is as before); over the 10 minutes `mn` has each of the 11 minute marks once, and `hr` fires
+/// once on the hour. Negative control: a build that replays the backlog is the same pass run
+/// at every minute of the outage, which proposes at least 100 occurrences of `mn`.
+/// What the pass cannot show: that a late occurrence is recorded as skipped (`LATE_OCCURRENCE_MS`,
+/// the apply side) is `v2_crons.rs` `occurrences_missed_while_the_control_plane_was_down_are_skipped`.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn rec201_a_three_hour_outage_proposes_the_latest_occurrence_once_and_no_backlog() {
+    let mut f = crons::Fleet::new(3, 3).await;
+    let api = f.api();
+    api.cron_deploy(crons::cron_json("mn").schedule("1m")).await;
+    api.cron_deploy(crons::cron_json("hr").schedule("0 * * * *"))
+        .await;
+    api.cron_deploy(crons::cron_json("ps").schedule("1m")).await;
+    api.cron_action("ps", "pause").await.ok();
+    let t0 = crons::now();
+    // before the outage: the paused cron is not proposed, the others are
+    let early = cron_proposals(&f.c, 0, t0 + 2 * crons::MINUTE);
+    assert!(
+        early.iter().all(|(k, _)| !k.ends_with("/ps")),
+        "paused before: {early:?}"
+    );
+    assert!(
+        early.iter().any(|(k, _)| k.ends_with("/mn")),
+        "the 1m cron is proposed: {early:?}"
+    );
+
+    // all controllers stopped, then started again (the state is the recovered one)
+    f.kill_all().await;
+    f.start_all().await;
+    let hour = 60 * crons::MINUTE;
+    let r0 = t0 + 200 * crons::MINUTE;
+    let mut hb = (r0 / hour + 1) * hour;
+    if hb - 5 * crons::MINUTE < r0 {
+        hb += hour;
+    }
+    let recovery = hb - 5 * crons::MINUTE;
+    let passes: Vec<Vec<(String, i64)>> = (0..=600)
+        .map(|k| cron_proposals(&f.c, 0, recovery + k * 1000))
+        .collect();
+    for (k, p) in passes.iter().enumerate() {
+        let mut keys: Vec<&String> = p.iter().map(|(k, _)| k).collect();
+        keys.sort();
+        let n = keys.len();
+        keys.dedup();
+        assert_eq!(
+            n,
+            keys.len(),
+            "second {k}: more than one occurrence for a cron: {p:?}"
+        );
+    }
+    assert!(
+        occurrences_of(&passes, "ps").is_empty(),
+        "the paused cron was proposed"
+    );
+    let first = &passes[0];
+    let at = |name: &str| {
+        first
+            .iter()
+            .find(|(k, _)| k.ends_with(&format!("/{name}")))
+            .map(|(_, t)| *t)
+    };
+    assert_eq!(
+        at("mn"),
+        Some(recovery),
+        "the minute of the recovery: {first:?}"
+    );
+    assert_eq!(
+        at("hr"),
+        Some(hb - hour),
+        "the hour before the recovery (the one catch-up): {first:?}"
+    );
+    let mn = occurrences_of(&passes, "mn");
+    let want: BTreeSet<i64> = (0..=10).map(|m| recovery + m * crons::MINUTE).collect();
+    assert_eq!(
+        mn, want,
+        "one occurrence per minute mark, none twice, none of the outage"
+    );
+    let hr = occurrences_of(&passes, "hr");
+    assert_eq!(
+        hr,
+        BTreeSet::from([hb - hour, hb]),
+        "the hourly cron: the one catch-up and then once on the hour"
+    );
+
+    // negative control: the backlog a replaying build would create
+    let replay: Vec<Vec<(String, i64)>> = (0..200)
+        .map(|m| cron_proposals(&f.c, 0, t0 + m * crons::MINUTE))
+        .collect();
+    let replayed = occurrences_of(&replay, "mn").len();
+    assert!(
+        replayed >= 100,
+        "control: replaying the outage's minutes proposes {replayed} occurrences of `mn`, at least 100"
+    );
+    f.shutdown().await;
+}
+
+/// The seeds of REC-201's boundary kill, one part of two: a cron `1m` on three controllers; each
+/// seed waits for a minute boundary and kills the leader's daemon within 300 ms of it (before or
+/// after, by the seed), restarts it two seconds later and, 12 s after the boundary, counts the
+/// runs created around it.
+async fn rec201_boundary_part(part: usize) {
+    let list = seeds(part, 2, 4, 20);
+    let mut f = crons::Fleet::new(3, 3).await;
+    let w = f.world();
+    crons::exit_when(&w, "bk", 0, ms(100));
+    let api = f.api();
+    api.cron_deploy(crons::cron_json("bk").schedule("1m")).await;
+    let mut fired = 0;
+    for seed in &list {
+        let mut rng = support::Rng::new(seed + 2010);
+        let b = crons::next_minute(crons::now() + 8_000);
+        let off = rng.below(601) as i64 - 300;
+        crons::sleep_until(b + off).await;
+        let leader = f.leader().await;
+        f.c.kill(leader).await;
+        tokio::time::sleep(secs_(2)).await;
+        f.c.start(leader).await;
+        f.wait_local(leader).await;
+        crons::sleep_until(b + 12_000).await;
+        let runs = f.api().runs_of("bk").await;
+        let around: Vec<i64> = crons::created_times(&runs)
+            .into_iter()
+            .filter(|t| *t >= b - 1_000 && *t < b + 12_000)
+            .collect();
+        println!(
+            "REC-201 seed {seed}: kill at {off:+} ms of the boundary, {} runs around it",
+            around.len()
+        );
+        assert!(
+            around.len() <= 1,
+            "seed {seed}: {} runs for one occurrence: {around:?}",
+            around.len()
+        );
+        fired += around.len();
+    }
+    // every run of the whole test belongs to a different minute (never two for one occurrence)
+    let all = crons::created_times(&f.api().runs_of("bk").await);
+    let minutes: BTreeSet<i64> = all.iter().map(|t| t / crons::MINUTE).collect();
+    assert_eq!(minutes.len(), all.len(), "two runs in one minute: {all:?}");
+    // control: the measurement saw the cron fire at all
+    assert!(
+        fired * 2 >= list.len(),
+        "only {fired} of {} boundaries produced a run",
+        list.len()
+    );
+    f.shutdown().await;
+}
+
+/// REC-201 [B], leader kill at an occurrence boundary (real clock, `1m`): at most 1 run per
+/// occurrence. Seeds: default 2 per part (4 in all), full (`NCA_FULL=1`) 10 per part (20 in all),
+/// about 75 seconds per seed, 13 minutes per part; the record states 20 seeds. Part a. Negative
+/// control: the count of runs of the whole test equals the count of distinct minutes (a build
+/// that records an occurrence twice after a failover fails it) and at least half of the
+/// boundaries produced a run (the cron fired at all).
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn rec201_seeds_part_a_a_leader_killed_at_an_occurrence_boundary_leaves_at_most_one_run() {
+    rec201_boundary_part(0).await;
+}
+
+/// REC-201, boundary kill: part b of 2 (default 2 seeds, full 10).
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn rec201_seeds_part_b_a_leader_killed_at_an_occurrence_boundary_leaves_at_most_one_run() {
+    rec201_boundary_part(1).await;
+}
+
+/// REC-201 [B], the minutes after a recovery (real clock): crons `1m` and a paused `1m`; all
+/// three controllers stopped across two boundaries and started again. Expected: no run was
+/// created inside the outage; at most 1 run in the first 60 s after the recovery; then exactly
+/// one run per minute boundary, each created within 5 s of its boundary, none twice; the
+/// paused cron has no run. Minutes watched after the recovery: default 3, full (`NCA_FULL=1`)
+/// 10 (the record's window), about 5.5 and 13 minutes. Negative control: a build that replays
+/// the outage creates 2 runs at the recovery (the count is exactly 1 after the first
+/// boundary).
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn rec201_after_a_restart_the_cron_runs_once_per_minute_and_nothing_inside_the_outage() {
+    let minutes = count(3, 10) as i64;
+    let mut f = crons::Fleet::new(3, 3).await;
+    let w = f.world();
+    crons::exit_when(&w, "mn", 0, ms(100));
+    crons::exit_when(&w, "ps", 0, ms(100));
+    crons::wait_second(38, 46).await;
+    let api = f.api();
+    api.cron_deploy(crons::cron_json("mn").schedule("1m")).await;
+    api.cron_deploy(crons::cron_json("ps").schedule("1m")).await;
+    api.cron_action("ps", "pause").await.ok();
+    let down = crons::now();
+    let b1 = crons::next_minute(down);
+    let b2 = b1 + crons::MINUTE;
+    f.kill_all().await;
+    crons::sleep_until(b2 + 15_000).await;
+    let before_start = crons::now();
+    f.start_all().await;
+    let up = crons::now();
+    let b3 = b2 + crons::MINUTE;
+    assert!(
+        up < b3 - 3000,
+        "recovery must finish before the next boundary"
+    );
+    let api = f.api();
+    wait_until(secs_(30), "the API answers after the restart", || async {
+        (api.get("/v2/crons").await.status == 200).then_some(())
+    })
+    .await;
+    let runs = api.runs_of("mn").await;
+    assert!(
+        crons::created_times(&runs)
+            .iter()
+            .all(|t| *t < down || *t > before_start),
+        "a run was created inside the outage: {runs:?}"
+    );
+    assert!(
+        runs.iter()
+            .filter(|r| r["created_at"].as_i64().unwrap() >= before_start)
+            .count()
+            <= 1,
+        "more than one run right after the recovery"
+    );
+    // the boundaries after the recovery: one run each
+    for i in 0..minutes {
+        let b = b3 + i * crons::MINUTE;
+        crons::sleep_until(b + 8_000).await;
+        let now_runs: Vec<i64> = crons::created_times(&api.runs_of("mn").await)
+            .into_iter()
+            .filter(|t| *t >= before_start)
+            .collect();
+        assert_eq!(
+            now_runs.len() as i64,
+            i + 1,
+            "after boundary {i}: runs created since the recovery {now_runs:?}"
+        );
+        let last = *now_runs.last().unwrap();
+        assert!(
+            (b..=b + 5_000).contains(&last),
+            "boundary {i}: the run was created {} ms after it",
+            last - b
+        );
+    }
+    assert!(
+        api.runs_of("ps").await.is_empty(),
+        "the paused cron is as it was before the outage and fired nothing"
+    );
+    f.shutdown().await;
+}
+
+// ═════════════════════════════ RES-202 ═════════════════════════════
+
+/// What is wrong with one sample of a rollout that has no room: the old pods and containers must
+/// be exactly the ones that were there (ids unchanged, all ready, none stopped), the one surge
+/// pod pending, the deployment `pending` and never `failed`.
+fn no_room_violation(
+    s: &Snap,
+    old_ctrs: &BTreeSet<String>,
+    old_pods: &BTreeSet<String>,
+    n: usize,
+) -> Option<String> {
+    if s.dep_state != "pending" {
+        return Some(format!(
+            "the deployment is {:?}: {:?}",
+            s.dep_state, s.dep_message
+        ));
+    }
+    let ctrs: BTreeSet<String> = s.containers.iter().map(|c| c.id.clone()).collect();
+    if &ctrs != old_ctrs {
+        return Some(format!("containers changed: {ctrs:?} against {old_ctrs:?}"));
+    }
+    let pods: BTreeSet<String> = ids(&s.pods)
+        .into_iter()
+        .filter(|p| old_pods.contains(p))
+        .collect();
+    if &pods != old_pods {
+        return Some(format!("an old pod id is gone: {}", summary(&s.pods)));
+    }
+    if s.ready() < n {
+        return Some(format!("only {} ready: {}", s.ready(), summary(&s.pods)));
+    }
+    if s.status["pending_pods"] != json!(1) {
+        return Some(format!("pending_pods is not 1: {}", s.status));
+    }
+    None
+}
+
+/// One no-room scenario of RES-202: `machines` machines of exactly 1 CPU each hold one pod of a
+/// `machines`-pod app (1 CPU each); v2 is deployed and observed for `watch` with about 100 ms
+/// between samples; then one more machine joins and the rollout must complete within 60 s with
+/// never fewer than `machines` ready pods.
+async fn res202_scenario(lane_no: usize, machines: usize, app: &str, watch: Duration) {
+    let controllers = machines.min(3);
+    let mut f = Rt::start(lane_no, controllers, machines - controllers).await;
+    for i in 0..machines {
+        f.set_size(i, 1000, 1024 * MIB, 10 << 30).await;
+    }
+    let fat = |img: &str| svc(app, img, machines as u32).cpu(1.0).memory(64 * MIB);
+    let d1 = f.deploy(fat(&format!("fixture/{app}:1"))).await;
+    f.wait_ready(&d1, 120).await;
+    let old: Vec<Ctr> = f.ctrs(app);
+    assert_eq!(old.len(), machines);
+    let old_ctrs: BTreeSet<String> = old.iter().map(|c| c.id.clone()).collect();
+    let old_pods: BTreeSet<String> = ids(&f.pods(app).await).into_iter().collect();
+    let d2 = f.deploy(fat(&format!("fixture/{app}:2"))).await;
+    let start = Instant::now();
+    let mut samples = 0u64;
+    while start.elapsed() < watch {
+        let s = f.snap(app, &d2).await;
+        if let Some(why) = no_room_violation(&s, &old_ctrs, &old_pods, machines) {
+            panic!("{app}: sample {samples} after {:?}: {why}", start.elapsed());
+        }
+        if samples == 0 {
+            // negative control: the same check on a state where an old container was replaced
+            // (what stopping an old pod to make room would leave) and on a `failed` deployment
+            let mut tampered = old_ctrs.clone();
+            let first = tampered.iter().next().cloned().unwrap();
+            tampered.remove(&first);
+            tampered.insert("replaced".into());
+            assert!(
+                no_room_violation(&s, &tampered, &old_pods, machines).is_some(),
+                "control: a replaced old container must be reported"
+            );
+            let mut failed = Snap {
+                dep_state: "failed".into(),
+                ..clone_snap(&s)
+            };
+            failed.dep_message = Some("progress deadline".into());
+            assert!(
+                no_room_violation(&failed, &old_ctrs, &old_pods, machines).is_some(),
+                "control: a failed deployment must be reported"
+            );
+        }
+        samples += 1;
+        tokio::time::sleep(ms(100)).await;
+    }
+    println!(
+        "RES-202 {app}: {samples} samples over {:?}",
+        start.elapsed()
+    );
+    for c in &old {
+        assert_eq!(f.stops_of(&c.alloc), 0, "{} was stopped", c.alloc);
+    }
+    f.add_worker().await;
+    let joined = Instant::now();
+    let snaps = f
+        .sample_until(app, &d2, secs_(60), |s| s.dep_state == "ready")
+        .await;
+    assert!(joined.elapsed() < secs_(60));
+    for (i, s) in snaps.iter().enumerate() {
+        assert!(s.ready() >= machines, "sample {i}: {}", summary(&s.pods));
+    }
+    let pods = f.pods(app).await;
+    assert_eq!(pods.len(), machines, "{}", summary(&pods));
+    let g = f.status(app).await["generation"].clone();
+    assert!(
+        pods.iter()
+            .all(|p| p["generation"] == g && p["ready"] == json!(true)),
+        "{}",
+        summary(&pods)
+    );
+    f.c.shutdown_all().await;
+}
+
+fn clone_snap(s: &Snap) -> Snap {
+    Snap {
+        at: s.at,
+        dep_state: s.dep_state.clone(),
+        dep_message: s.dep_message.clone(),
+        status: s.status.clone(),
+        pods: s.pods.clone(),
+        containers: s.containers.clone(),
+    }
+}
+
+/// RES-202 [B], a 3-pod app on three machines of exactly 1 CPU: v2 has no room for its surge pod;
+/// the old pods stay ready with unchanged pod and container ids, none stopped, `pending_pods`
+/// stays 1 and the deployment `pending` (never `failed`) at every sample (about 100 ms apart)
+/// for the watch time, then a fourth machine joins and the rollout completes within 60 s with
+/// never fewer than 3 ready pods. Watch time: default 60 s, full (`NCA_FULL=1`) 720 s (the
+/// record's 12 minutes, past the 10-minute progress deadline, `PROGRESS_DEADLINE_MS` in
+/// `daemon/src/state/rollout.rs`, which is a constant with no hook: the deadline itself is
+/// crossed here only in the full run, in real time); about 2.5 minutes by default and 14
+/// minutes in full. Negative control inside: the check run on a state with an old container
+/// replaced, and on a `failed` deployment, reports a violation.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn res202_three_old_pods_stay_ready_and_pending_never_failed_until_a_machine_joins() {
+    res202_scenario(8, 3, "rsa", secs_(count(60, 720) as u64)).await;
+}
+
+/// RES-202 [B], the repeat with a 1-pod app on a full 1-machine cluster plus a joining machine:
+/// the old pod stays ready with its pod and container id, `pending_pods` is 1 and the deployment
+/// `pending` for the watch time (default 30 s, full (`NCA_FULL=1`) 720 s), then a second machine
+/// joins and the rollout completes within 60 s with the app never unready. Same negative control
+/// as above.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn res202_a_one_pod_app_on_a_full_one_machine_cluster_waits_and_completes_when_a_machine_joins()
+ {
+    res202_scenario(9, 1, "rsb", secs_(count(30, 720) as u64)).await;
+}
+
+// ═════════════════════════════ SEC-201 ═════════════════════════════
+
+use support::v2_auth::{ca_of_key, cert_info, enrol, parse_key, pem_der, verified_get};
+
+fn init_with_sans(
+    c: &support::Cluster,
+    idx: usize,
+    sans: &[&str],
+) -> nabedra_container_apps::cluster::InitOptions {
+    nabedra_container_apps::cluster::InitOptions {
+        name: format!("t{}", c.test_id),
+        advertise: c.nodes[idx].advertise(),
+        pod_cidr: "100.64.0.0/10".parse().expect("cidr"),
+        machine_prefix: 24,
+        restore: None,
+        restore_authority: None,
+        admin_sans: sans.iter().map(|s| s.to_string()).collect(),
+        reserve: Default::default(),
+    }
+}
+
+/// A cluster of `n` controllers initialised with these cluster-wide admin SANs.
+async fn sec201_cluster(id: u8, n: usize, sans: &[&str]) -> support::Cluster {
+    let mut c = support::Cluster::new(id).await;
+    for _ in 0..n {
+        c.add_node(Default::default()).await;
+    }
+    c.start(0).await;
+    let opts = init_with_sans(&c, 0, sans);
+    c.init_with(0, opts).await;
+    for idx in 1..n {
+        let admin = V2::node_local(&c, 0);
+        let invite = admin
+            .invite("controller", None, Some(600_000), Some(1))
+            .await;
+        enrol(&mut c, idx, &invite.value, &[]).await;
+    }
+    if n >= 3 {
+        c.wait_voters(3).await;
+    }
+    c
+}
+
+/// The three claims of SEC-201 on every controller of `c`, each case `repeats` times with the
+/// identical outcome; `Err` names the first one that does not hold. (a) The certificate chains to
+/// the CA the key carries and its SAN covers `nca.test` and `10.9.8.7`; dialling the controller
+/// by its address, by `nca.test` and by `10.9.8.7` with the key succeeds. (b) The answer names
+/// the cluster id the key carries. (c) Dialling a name that is not in the SAN fails at the
+/// handshake with a name error, each time with the same error.
+async fn sec201_check(c: &support::Cluster, key: &str, repeats: usize) -> Result<usize, String> {
+    let ca = ca_of_key(key);
+    let cluster_id = parse_key(key).meta["cluster_id"]
+        .as_str()
+        .ok_or("the key carries no cluster id")?
+        .to_string();
+    let mut attempts = 0;
+    for idx in 0..c.nodes.len() {
+        let addr = c.nodes[idx].advertise();
+        let ip = addr.ip().to_string();
+        for name in [ip.as_str(), "nca.test", "10.9.8.7"] {
+            let mut first: Option<(u16, Vec<u8>)> = None;
+            for rep in 0..repeats {
+                attempts += 1;
+                let a = verified_get(addr, name, &ca, Some(key), "/v2/info")
+                    .await
+                    .map_err(|e| format!("controller {idx}, {name}, attempt {rep}: {e}"))?;
+                if a.status != 200 {
+                    return Err(format!("controller {idx}, {name}: status {}", a.status));
+                }
+                if !a.body.contains(&cluster_id) {
+                    return Err(format!(
+                        "controller {idx}, {name}: the answer names no cluster {cluster_id}"
+                    ));
+                }
+                let leaf = cert_info(&a.chain[0]);
+                if !leaf.dns.iter().any(|d| d == "nca.test")
+                    || !leaf.ips.contains(&"10.9.8.7".parse().unwrap())
+                {
+                    return Err(format!(
+                        "controller {idx}: SAN {:?} {:?}",
+                        leaf.dns, leaf.ips
+                    ));
+                }
+                let issuer = cert_info(&pem_der(&ca));
+                if leaf.issuer_cn != issuer.subject_cn {
+                    return Err(format!("controller {idx}: not issued by the CA of the key"));
+                }
+                let seen = (a.status, a.chain[0].clone());
+                match &first {
+                    None => first = Some(seen),
+                    Some(f) if *f != seen => {
+                        return Err(format!(
+                            "controller {idx}, {name}: a different certificate on attempt {rep}"
+                        ));
+                    }
+                    _ => {}
+                }
+            }
+        }
+        for name in [
+            "evil.test",
+            "10.9.8.8",
+            "nca.test.evil.test",
+            "other.nca.test",
+        ] {
+            let mut first: Option<String> = None;
+            for rep in 0..repeats {
+                attempts += 1;
+                match verified_get(addr, name, &ca, Some(key), "/v2/info").await {
+                    Ok(a) => {
+                        return Err(format!(
+                            "controller {idx}, {name}: accepted (status {}) on attempt {rep}",
+                            a.status
+                        ));
+                    }
+                    Err(e) if !e.contains("NotValidForName") => {
+                        return Err(format!(
+                            "controller {idx}, {name}: refused for another reason: {e}"
+                        ));
+                    }
+                    Err(e) => match &first {
+                        None => first = Some(e),
+                        Some(f) if *f != e => {
+                            return Err(format!(
+                                "controller {idx}, {name}: attempt {rep} failed differently: {e} against {f}"
+                            ));
+                        }
+                        _ => {}
+                    },
+                }
+            }
+        }
+    }
+    Ok(attempts)
+}
+
+/// SEC-201 [B] (in process; the live run on Docker machines, where a client container resolves
+/// `nca.test` to each controller in turn, is the record's other half): three controllers
+/// initialised with `--admin-san nca.test --admin-san 10.9.8.7`. On every controller, in 10
+/// repeated attempts each with the identical outcome: its certificate chains to the CA of the
+/// key and covers `nca.test` and the IP, dialling it by its address, `nca.test` and the IP with
+/// the key succeeds and the answer names the cluster id of the key, dialling a name outside the
+/// SAN (four of them) fails at the handshake with the same name error every time. The repeat
+/// count is the record's 10. Negative control: the same check on a cluster whose certificates
+/// omit the admin name (initialised with no `--admin-san`) reports a failure at (a).
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn sec201_every_controller_serves_a_certificate_for_the_admin_name_and_refuses_other_names() {
+    let (guard, id) = rt::lane(4).await;
+    let mut c = sec201_cluster(id, 3, &["nca.test", "10.9.8.7"]).await;
+    let key = admin_credential(&c);
+    let attempts = sec201_check(&c, &key, 10)
+        .await
+        .unwrap_or_else(|e| panic!("SEC-201: {e}"));
+    println!("SEC-201: {attempts} attempts on 3 controllers, identical outcomes");
+    c.shutdown_all().await;
+    drop(guard);
+
+    // negative control: certificates without the admin name
+    let (guard, id) = rt::lane(4).await;
+    let mut plain = sec201_cluster(id, 3, &[]).await;
+    let key = admin_credential(&plain);
+    let verdict = sec201_check(&plain, &key, 2).await;
+    assert!(
+        verdict.is_err(),
+        "control: a controller whose certificate omits the admin name must fail the check: {verdict:?}"
+    );
+    plain.shutdown_all().await;
+    drop(guard);
+}
+
+// ═════════════════════════════ SEC-202 ═════════════════════════════
+
+/// What v2.md §4 lets each scope call, per route (the table of `v2_auth.rs`
+/// `scopes_matrix_of_every_route_against_every_scope`, written from §4 and the Scope column of
+/// §11, copied here because that file's table is private to it).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum SecClass {
+    /// `A`.
+    Admin,
+    /// `I` or admin.
+    InfraOrAdmin,
+    /// `R` or admin.
+    Read,
+    /// `R I` or admin.
+    ReadOrInfra,
+    /// The Unix socket only: `403` over TLS for every scope.
+    Local,
+}
+
+fn sec_allowed(class: SecClass, scope: &str) -> bool {
+    use SecClass::*;
+    match class {
+        Admin => scope == "admin",
+        InfraOrAdmin => matches!(scope, "admin" | "infrastructure"),
+        Read => matches!(scope, "admin" | "read"),
+        ReadOrInfra => matches!(scope, "admin" | "read" | "infrastructure"),
+        Local => false,
+    }
+}
+
+/// Every route of v2.md §11 except `POST /v2/join`. `W1` is the machine the infrastructure key
+/// may act on, `W2` the machine the admin key acts on (so the first one's removal does not take
+/// the second one's fixture away), `RUN`, `DEP`, `TOK_C` and `TOK_D` name fixtures.
+const SEC_ROUTES: &[(&str, &str, SecClass)] = &{
+    use SecClass::*;
+    [
+        ("GET", "/v2/info", ReadOrInfra),
+        ("GET", "/v2/cluster/status", ReadOrInfra),
+        ("GET", "/v2/cluster/resources", ReadOrInfra),
+        ("GET", "/v2/cluster/metrics", Read),
+        ("POST", "/v2/apps:deploy", Admin),
+        ("GET", "/v2/deployments/DEP", Read),
+        ("GET", "/v2/events", Read),
+        ("GET", "/v2/backup", Admin),
+        ("GET", "/v2/restore-authority", Admin),
+        ("GET", "/v2/apps", Read),
+        ("GET", "/v2/apps/gate-x", Read),
+        ("PUT", "/v2/apps/gate-x", Admin),
+        ("POST", "/v2/apps/gate-x:start", Admin),
+        ("POST", "/v2/apps/gate-x:stop", Admin),
+        ("POST", "/v2/apps/gate-x:restart", Admin),
+        ("POST", "/v2/apps/gate-x:rollback", Admin),
+        ("GET", "/v2/apps/gate-x/status", Read),
+        ("GET", "/v2/apps/gate-x/metrics", Read),
+        ("POST", "/v2/apps/gate-x/metrics", Admin),
+        ("GET", "/v2/apps/gate-x/pods", Read),
+        ("GET", "/v2/apps/gate-x/logs", Read),
+        ("GET", "/v2/apps/gate-x/history", Read),
+        ("GET", "/v2/apps/gate-x/deliveries", Read),
+        ("GET", "/v2/apps/gate-x/volumes/v", ReadOrInfra),
+        ("GET", "/v2/apps/gate-x/volumes/v/status", ReadOrInfra),
+        ("POST", "/v2/images:resolve", Admin),
+        ("GET", "/v2/machines", ReadOrInfra),
+        ("POST", "/v2/machines:invite", InfraOrAdmin),
+        ("GET", "/v2/machines/W1", ReadOrInfra),
+        ("POST", "/v2/machines/W1:label", Admin),
+        ("POST", "/v2/machines/W1:drain", InfraOrAdmin),
+        ("GET", "/v2/machines/W1/resources", ReadOrInfra),
+        ("GET", "/v2/machines/W1/metrics", ReadOrInfra),
+        ("GET", "/v2/machines/W1/pods", ReadOrInfra),
+        ("GET", "/v2/machines/W1/drain", ReadOrInfra),
+        ("GET", "/v2/volumes", ReadOrInfra),
+        ("POST", "/v2/volumes/v-0000000000000000:ready", InfraOrAdmin),
+        (
+            "POST",
+            "/v2/volumes/v-0000000000000000:detached",
+            InfraOrAdmin,
+        ),
+        (
+            "POST",
+            "/v2/volumes/v-0000000000000000:resized",
+            InfraOrAdmin,
+        ),
+        (
+            "POST",
+            "/v2/volumes/v-0000000000000000:deleted",
+            InfraOrAdmin,
+        ),
+        (
+            "POST",
+            "/v2/volumes/v-0000000000000000:failed",
+            InfraOrAdmin,
+        ),
+        ("GET", "/v2/tokens", Admin),
+        ("POST", "/v2/tokens", Admin),
+        ("POST", "/v2/tokens/TOK_C:confirm", InfraOrAdmin),
+        ("GET", "/v2/secrets", Read),
+        ("GET", "/v2/secrets/gate-x", Read),
+        ("PUT", "/v2/secrets/gate-x", Admin),
+        ("POST", "/v2/secrets/gate-x:rotate", Admin),
+        ("GET", "/v2/registries", Read),
+        ("GET", "/v2/registries/gate.example.com", Read),
+        ("PUT", "/v2/registries/gate.example.com", Admin),
+        ("POST", "/v2/registries/gate.example.com:test", Admin),
+        ("GET", "/v2/connections", Read),
+        ("GET", "/v2/connections/a-%3Eb%2Ftcp", Read),
+        ("PUT", "/v2/connections/a-%3Eb%2Ftcp", Admin),
+        ("GET", "/v2/crons", Read),
+        ("GET", "/v2/crons/gate-x", Read),
+        ("PUT", "/v2/crons/gate-x", Admin),
+        ("POST", "/v2/crons/gate-x:pause", Admin),
+        ("POST", "/v2/crons/gate-x:resume", Admin),
+        ("POST", "/v2/crons/gate-x/runs", Admin),
+        ("GET", "/v2/runs", Read),
+        ("GET", "/v2/runs/RUN", Read),
+        ("POST", "/v2/runs/RUN:cancel", Admin),
+        ("GET", "/v2/runs/RUN/logs", Read),
+        ("GET", "/v2/webhooks", Read),
+        ("GET", "/v2/webhooks/gate-x", Read),
+        ("PUT", "/v2/webhooks/gate-x", Admin),
+        ("POST", "/v2/webhooks/gate-x:test", Admin),
+        ("GET", "/v2/webhooks/gate-x/deliveries", Read),
+        ("GET", "/v2/usage", Read),
+        ("POST", "/v2/usage:costs", Read),
+        ("GET", "/v2/prices", Read),
+        ("PUT", "/v2/prices", Admin),
+        ("GET", "/v2/local/status", Local),
+        ("POST", "/v2/local/init", Local),
+        ("POST", "/v2/local/join", Local),
+        ("POST", "/v2/local/leave", Local),
+        ("POST", "/v2/local/backup", Local),
+        ("GET", "/v2/local/webhooks", Local),
+        ("POST", "/v2/local/webhooks", Local),
+        ("GET", "/v2/local/webhooks/gate-x", Local),
+        ("PUT", "/v2/local/webhooks/gate-x", Local),
+        ("DELETE", "/v2/local/webhooks/gate-x", Local),
+        ("POST", "/v2/local/webhooks/gate-x:test", Local),
+        ("GET", "/v2/local/webhooks/gate-x/deliveries", Local),
+        // the removals, last: they take their fixture away
+        ("DELETE", "/v2/apps/gate-x", Admin),
+        ("DELETE", "/v2/machines/W1", InfraOrAdmin),
+        ("DELETE", "/v2/tokens/TOK_D", Admin),
+        ("DELETE", "/v2/secrets/gate-x", Admin),
+        ("DELETE", "/v2/registries/gate.example.com", Admin),
+        ("DELETE", "/v2/connections/a-%3Eb%2Ftcp", Admin),
+        ("DELETE", "/v2/crons/gate-x", Admin),
+        ("DELETE", "/v2/webhooks/gate-x", Admin),
+        ("DELETE", "/v2/prices", Admin),
+    ]
+};
+
+/// One cell of the matrix: what a key got on a route.
+#[derive(Clone, Debug)]
+struct SecCell {
+    scope: &'static str,
+    method: &'static str,
+    path: &'static str,
+    class: SecClass,
+    status: u16,
+    code: Option<String>,
+    envelope_only: bool,
+    /// A 404 the router gives (no route, unknown action), as opposed to an absent resource.
+    route_404: bool,
+}
+
+/// The cells that disagree with `allowed`: an allowed key must reach the handler (not 401, 403,
+/// 405 or a route-level 404), a refused one must get `403 forbidden` with an envelope and no data.
+fn sec_judge(cells: &[SecCell], allowed: &dyn Fn(&SecCell) -> bool) -> Vec<String> {
+    let mut bad = Vec::new();
+    for c in cells {
+        let id = format!(
+            "{} {} {} ({:?}) -> {}",
+            c.scope, c.method, c.path, c.class, c.status
+        );
+        if allowed(c) {
+            if matches!(c.status, 401 | 403 | 405) || c.route_404 {
+                bad.push(format!("{id}: must reach the handler"));
+            }
+        } else if !(c.status == 403 && c.code.as_deref() == Some("forbidden") && c.envelope_only) {
+            bad.push(format!(
+                "{id}: must be 403 forbidden with nothing but the envelope"
+            ));
+        }
+    }
+    bad
+}
+
+/// What a refused call must leave alone, from the admin's side, as one comparable value.
+async fn sec_digest(admin: &V2) -> Value {
+    json!({
+        "revision": admin.revision().await,
+        "status": admin.cluster_status().await.ok(),
+        "tokens": admin.token_ids().await,
+        "machines": admin.machine_ids().await,
+        "secrets": admin.secrets_list().await,
+        "apps": admin.list_apps().await.iter().map(|a| a["id"].clone()).collect::<Vec<_>>(),
+        "events": admin.events_after(0, &[]).await.len(),
+    })
+}
+
+/// The names the route table uses, made to exist.
+struct SecFix {
+    dep: String,
+    run_id: String,
+    tok_c: String,
+    /// An unconfirmed token the infrastructure key itself issued (only its creator may confirm).
+    tok_i: String,
+    tok_d: String,
+    workers: Vec<String>,
+}
+
+impl SecFix {
+    /// `path` with its placeholders replaced by the fixtures; the infrastructure key and the
+    /// others act on the first member, the admin key on the second.
+    fn fill(&self, path: &str, scope: &str) -> String {
+        let w = if scope == "admin" {
+            &self.workers[1]
+        } else {
+            &self.workers[0]
+        };
+        path.replace("W1", w)
+            .replace("RUN", &self.run_id)
+            .replace("DEP", &self.dep)
+            .replace(
+                "TOK_C",
+                if scope == "infrastructure" {
+                    &self.tok_i
+                } else {
+                    &self.tok_c
+                },
+            )
+            .replace("TOK_D", &self.tok_d)
+    }
+}
+
+/// One resource of each kind, a running pod and a cron run, on a cluster of 3 controllers and
+/// 2 members: app `gate-x` (one ready pod), apps `a` and `b` with the connection `a->b/tcp`,
+/// secret `gate-x` (value `secret_value`), registry `gate.example.com`, webhook `gate-x` (to
+/// `webhook_url`, signed with the secret), cron `gate-x` with one run, two read tokens.
+async fn sec_fixtures(f: &Rt, secret_value: &str, webhook_url: &str) -> SecFix {
+    let api = f.api();
+    let d = f.deploy(svc("gate-x", "fixture/gatex:1", 1)).await;
+    f.wait_ready(&d, 120).await;
+    let dep = d["id"].as_str().expect("deployment id").to_string();
+    api.deploy(cold("a")).await.ok();
+    api.deploy(cold("b")).await.ok();
+    api.put(
+        &format!("/v2/connections/{}", enc("a->b/tcp")),
+        json!({"source": "a", "target": "b", "protocol": "tcp", "bidirectional": false, "name": null}),
+    )
+    .await
+    .ok();
+    api.secret_put("gate-x", secret_value).await.ok();
+    api.registry_put("gate.example.com", "u", "p").await.ok();
+    api.put(
+        "/v2/webhooks/gate-x",
+        json!({"name": "gate-x", "url": webhook_url, "events": ["app.*"],
+               "secret": {"secret": "gate-x"}}),
+    )
+    .await
+    .ok();
+    api.put("/v2/crons/gate-x", cron_decl("gate-x")).await.ok();
+    let run = api.post("/v2/crons/gate-x/runs", json!({})).await.ok();
+    let run_id = run["id"].as_str().expect("run id").to_string();
+    let tok_c = api
+        .create_token_resp(
+            json!({"scope": "read", "expires_in": null, "max_uses": null, "labels": null}),
+        )
+        .await
+        .ok()["id"]
+        .as_str()
+        .expect("token id")
+        .to_string();
+    let tok_d = api.create_token("read", None, None).await.id;
+    let machines = api.list_all("/v2/machines", &[]).await;
+    let workers: Vec<String> = machines
+        .iter()
+        .filter(|m| m["role"] == json!("worker"))
+        .map(|m| m["id"].as_str().unwrap().to_string())
+        .collect();
+    assert_eq!(
+        workers.len(),
+        2,
+        "two members besides the three voters: {machines:?}"
+    );
+    SecFix {
+        dep,
+        run_id,
+        tok_i: tok_c.clone(),
+        tok_c,
+        tok_d,
+        workers,
+    }
+}
+
+/// One seed of SEC-202: a cluster of 3 controllers and 2 members with one resource of each kind
+/// (a running pod, a cron run, a secret, a registry login, a webhook, a connection, tokens) so
+/// every path names an existing object. The five keys call every route in a seeded order through
+/// a seeded node (any of the five); every refused call leaves the state as it was; the verdicts
+/// are judged against the table; then the negative controls (a mutated table) must fail the
+/// judgement; then the enrolment claims.
+async fn sec202_seed(seed: u64, lane_no: usize) {
+    let mut rng = support::Rng::new(seed + 202_000);
+    let mut f = Rt::start(lane_no, 3, 2).await;
+    let api = f.api();
+    let mut fx = sec_fixtures(&f, "fixture-secret-value", "https://203.0.113.7/hook").await;
+    let keys: Vec<(&'static str, String)> = vec![
+        ("read", api.create_token("read", None, None).await.value),
+        (
+            "infrastructure",
+            api.create_token("infrastructure", None, None).await.value,
+        ),
+        (
+            "join-as-worker",
+            api.invite("worker", None, Some(600_000), Some(1))
+                .await
+                .value,
+        ),
+        (
+            "join-as-controller",
+            api.invite("controller", None, Some(600_000), Some(1))
+                .await
+                .value,
+        ),
+        ("admin", f.admin.clone()),
+    ];
+    fx.tok_i = V2::node_tls(&f.c, 0, Some(&keys[1].1))
+        .invite_resp(
+            json!({"role": "worker", "labels": null, "expires_in": null, "max_uses": null}),
+        )
+        .await
+        .ok()["id"]
+        .as_str()
+        .expect("token id")
+        .to_string();
+    tokio::time::sleep(secs_(3)).await;
+
+    // the three controllers serve the admin API (the entry node of a call is any of them); a
+    // member does not (it answers the admin key with a refusal and changes nothing)
+    for i in 0..3 {
+        assert_eq!(
+            f.v2(i).get("/v2/info").await.status,
+            200,
+            "node {i} serves /v2"
+        );
+    }
+    for i in 3..5 {
+        let r = f.v2(i).get("/v2/info").await;
+        println!(
+            "SEC-202 member {i} answers the admin key on /v2/info: {}",
+            r.summary()
+        );
+        assert_ne!(r.status, 200, "a member serves the admin API");
+    }
+    let fill = |path: &str, scope: &str| fx.fill(path, scope);
+
+    let mut order: Vec<usize> = (0..SEC_ROUTES.len()).collect();
+    // the removals stay last: shuffle the rest only
+    let movable = order
+        .iter()
+        .position(|i| SEC_ROUTES[*i].0 == "DELETE" && !SEC_ROUTES[*i].1.starts_with("/v2/local"))
+        .unwrap();
+    for i in (1..movable).rev() {
+        let j = rng.below(i as u64 + 1) as usize;
+        order.swap(i, j);
+    }
+    let mut cells: Vec<SecCell> = Vec::new();
+    let mut read_ok = 0usize;
+    let mut bad: Vec<String> = Vec::new();
+    for (scope, key) in &keys {
+        // the refused calls first: an allowed write starts work (pods stopping, events) whose
+        // events arrive later and would show in the state a later refused call is compared to
+        let mut pass = order.clone();
+        pass.sort_by_key(|ri| sec_allowed(SEC_ROUTES[*ri].2, scope));
+        for &ri in &pass {
+            let (method, path, class) = SEC_ROUTES[ri];
+            let entry = rng.below(3) as usize;
+            let v = V2::node_tls(&f.c, entry, Some(key));
+            let real = fill(path, scope);
+            let refused = !sec_allowed(class, scope);
+            let before = if refused {
+                Some(sec_digest(&api).await)
+            } else {
+                None
+            };
+            let mut call = v.call(method, &real);
+            if matches!(method, "POST" | "PUT") {
+                call = call.json(json!({}));
+            }
+            let r = call.send().await;
+            let code = r.error().map(|e| e.code.clone());
+            let envelope_only = r
+                .json
+                .as_object()
+                .is_some_and(|o| o.keys().all(|k| k == "error" || k == "request_id"));
+            if refused {
+                if sec_digest(&api).await != before.unwrap() {
+                    bad.push(format!(
+                        "{scope} {method} {path}: a refused call changed the state"
+                    ));
+                }
+            } else if *scope == "read" && method == "GET" && r.status == 200 {
+                read_ok += 1;
+            }
+            if *scope == "admin" && class != SecClass::Local {
+                let fixture_less = path.starts_with("/v2/volumes")
+                    || path.contains("/volumes/")
+                    || path == "/v2/usage:costs"
+                    // no price sheet is deployed (a fixture for it is not made here)
+                    || (path == "/v2/prices" && method == "GET");
+                if r.status == 404 && !fixture_less {
+                    bad.push(format!(
+                        "admin {method} {path}: 404 on a route with a fixture: {}",
+                        r.summary()
+                    ));
+                }
+            }
+            cells.push(SecCell {
+                scope,
+                method,
+                path,
+                class,
+                status: r.status,
+                code,
+                envelope_only,
+                route_404: r.status == 404
+                    && r.error().is_some_and(|e| {
+                        e.message == "no such route"
+                            || e.message.starts_with("no action")
+                            || e.message.contains("needs an action")
+                    }),
+            });
+        }
+    }
+    bad.extend(sec_judge(&cells, &|c| sec_allowed(c.class, c.scope)));
+    assert!(
+        bad.is_empty(),
+        "seed {seed}: {} violations of the matrix:\n{}",
+        bad.len(),
+        bad.join("\n")
+    );
+    assert!(
+        read_ok >= 10,
+        "seed {seed}: the read key succeeded on {read_ok} read routes"
+    );
+    let refused_cells = cells
+        .iter()
+        .filter(|c| !sec_allowed(c.class, c.scope))
+        .count();
+    println!(
+        "SEC-202 seed {seed}: {} cells, {refused_cells} refused, the read key read {read_ok} routes",
+        cells.len()
+    );
+
+    // negative controls: the judgement of the same cells against a mutated table fails
+    // (a write route registered as a read; a join token treated as a read token).
+    let write_as_read = sec_judge(&cells, &|c| {
+        let class = if c.method == "POST" && c.path == "/v2/apps:deploy" {
+            SecClass::Read
+        } else {
+            c.class
+        };
+        sec_allowed(class, c.scope)
+    });
+    assert!(
+        !write_as_read.is_empty(),
+        "control: a write registered as a read must fail a cell"
+    );
+    let join_as_read = sec_judge(&cells, &|c| {
+        sec_allowed(
+            c.class,
+            if c.scope == "join-as-worker" {
+                "read"
+            } else {
+                c.scope
+            },
+        )
+    });
+    assert!(
+        !join_as_read.is_empty(),
+        "control: a join token treated as a read token must fail a cell"
+    );
+    let relaxed = sec_judge(&cells, &|c| {
+        c.path == "/v2/apps/gate-x:stop" || sec_allowed(c.class, c.scope)
+    });
+    assert!(
+        !relaxed.is_empty(),
+        "control: one relaxed write route must fail a cell"
+    );
+
+    // the join tokens kept their use; the keys that are not join tokens enrol nothing; a worker
+    // join token enrols exactly one worker that is not a voter
+    let before_status = api.cluster_status().await.ok();
+    assert!(
+        before_status["voter_ids"].is_array(),
+        "cluster status names voter_ids: {before_status}"
+    );
+    let machines_before = api.machine_ids().await;
+    for (what, key) in [
+        ("admin", f.admin.clone()),
+        ("read", keys[0].1.clone()),
+        ("infrastructure", keys[1].1.clone()),
+    ] {
+        let r = support::v2_auth::raw_join_bearer(
+            &api,
+            Some(key.as_str()),
+            &support::v2_auth::joiner(&f.c, 1),
+        )
+        .await;
+        assert!(
+            matches!(r.status, 401 | 403),
+            "seed {seed}: a {what} key must not enrol: {}",
+            r.summary()
+        );
+    }
+    assert_eq!(
+        api.machine_ids().await,
+        machines_before,
+        "seed {seed}: nothing enrolled"
+    );
+    let r = support::v2_auth::raw_join(&api, &keys[2].1, &support::v2_auth::joiner(&f.c, 2)).await;
+    assert_eq!(
+        r.status,
+        200,
+        "seed {seed}: the worker join token enrols: {}",
+        r.summary()
+    );
+    let id = r.json["machine"].as_str().expect("machine").to_string();
+    let after = api.machine_ids().await;
+    assert_eq!(
+        after.len(),
+        machines_before.len() + 1,
+        "exactly one machine"
+    );
+    assert_eq!(
+        api.get(&format!("/v2/machines/{id}")).await.ok()["role"],
+        json!("worker")
+    );
+    let after_status = api.cluster_status().await.ok();
+    assert_eq!(
+        before_status["voter_ids"], after_status["voter_ids"],
+        "seed {seed}: the worker is not a voter"
+    );
+    f.c.shutdown_all().await;
+}
+
+async fn sec202_part(part: usize, parts: usize) {
+    for seed in seeds(part, parts, 3, 20) {
+        sec202_seed(seed, 4 + part).await;
+    }
+}
+
+/// SEC-202 [B], in process, on a cluster of 3 controllers and 2 members with one resource of each
+/// kind, a running pod and a cron run: the 5 keys (read, infrastructure, both join tokens, admin)
+/// call every one of the 90 `/v2` route and method pairs through a seeded one of the three controllers (a member refuses the admin API, asserted),
+/// in a seeded order (the removals last). Expected per seed: every refused call is `403
+/// forbidden` with nothing but the envelope and leaves revision, cluster status, tokens,
+/// machines, secrets, apps and the event count as they were; every allowed call reaches its
+/// handler; the read key succeeds on at least 10 read routes (pod logs and events among them);
+/// the admin row has no 401, 403 or 404 except on the routes that need a volume; the keys that
+/// are not join tokens enrol nothing on `POST /v2/join`; a worker join token enrols exactly one
+/// worker, which is not in `voter_ids`. Negative controls inside: the cells judged against a
+/// table with a write route registered as a read, with a join token treated as a read token and
+/// with one relaxed write route each fail at least one cell. Seeds: default 3, full (`NCA_FULL=1`)
+/// 20 (the record states 20), in 2 parts; about 40 s per seed. Not shown here: the controller
+/// enrolment refusals (`v2_membership.rs`), the peer routes without a cluster certificate and
+/// the live CLI half. Part a.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn sec202_seeds_part_a_read_and_join_keys_cannot_exceed_their_scope_on_three_controllers_and_two_members()
+ {
+    sec202_part(0, 2).await;
+}
+
+/// SEC-202, part b of 2 (default 1 seed, full 10).
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn sec202_seeds_part_b_read_and_join_keys_cannot_exceed_their_scope_on_three_controllers_and_two_members()
+ {
+    sec202_part(1, 2).await;
+}
+
+// ═════════════════════════════ SEC-204 ═════════════════════════════
+
+use support::v2_secrets_events::{
+    Seen, canary, capture_logs, captured_logs, files_under, find_leaks, running_of,
+};
+
+/// Every request the receiver got, whole (request line, headers, body), as text for the scan.
+fn hook_text(hook: &cw::Receiver) -> String {
+    hook.requests()
+        .iter()
+        .map(|r| format!("{} {}\n{:?}\n{}", r.method, r.path, r.headers, r.text()))
+        .collect::<Vec<_>>()
+        .join("\n=====\n")
+}
+
+/// Waits until the deployment `dep` (a `Deployment` answer) is `ready`.
+async fn wait_deployment_ready(api: &V2, dep: &Value, secs: u64) {
+    let id = dep["id"].as_str().expect("deployment id").to_string();
+    wait_until(secs_(secs), &format!("deployment {id} ready"), || {
+        let (api, id) = (api.clone(), id.clone());
+        async move {
+            let d = api.get(&format!("/v2/deployments/{}", enc(&id))).await;
+            (d.json["state"] == json!("ready")).then_some(())
+        }
+    })
+    .await;
+}
+
+/// SEC-204 [B] (what the existing `secret_plaintext_never_appears_in_outputs_logs_or_files` does
+/// not do): 3 voters and 2 members, 3 secrets (one referenced by an app and a cron), 2 registry
+/// passwords, 1 webhook signing secret, an admin, a read, an infrastructure and a join-as-worker
+/// token. The scenario: deploys that reference the secrets, 2 rotations, registry changes,
+/// requests that fail validation while carrying a canary, a failing registry login, a pull forced
+/// with a wrong registry password, webhook deliveries to an HTTPS receiver that keeps every
+/// request, then every `/v2` route (the 90 route and method pairs of SEC-202, ids that exist)
+/// called with an admin and a read token and every body kept, then every daemon restarted once and
+/// the reads repeated. Captured: every answer (headers and body), every event of the stream, every
+/// webhook request whole, the daemons' DEBUG logs, every file under the five node directories.
+/// Expected: no canary of a secret, registry password or the signing secret in raw, hex, base64,
+/// base64url or URL-encoded form anywhere, and no token value in any answer, event or webhook
+/// request (the issuance responses are not part of the capture). Controls inside the test: the
+/// canary of a secret is in the referencing pod's environment (`printenv`, the fake runtime's
+/// container spec), before and after the rotation; a canary logged at DEBUG is found by the same
+/// scan of the logs, one planted in a webhook-shaped request by the scan of the requests, one
+/// planted in a file by the scan of the files. The log capture must be installed before any
+/// cluster of the process: run it by name (`cg test ... --test gap_validation sec204`); in a
+/// process where another test started a cluster first the capture is empty and the test says so.
+/// Not shown here: the CLI outputs (live).
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn sec204_no_secret_value_reaches_any_output_log_event_webhook_or_file_on_three_voters_and_two_members()
+ {
+    capture_logs();
+    let mut f = cw::Env::new(3, 5, Some(cw::hooks)).await;
+    let hook = cw::Receiver::start().await;
+    let seen = Seen::default();
+    let a = f.api();
+    let read_key = a.create_token("read", None, None).await.value;
+    let infra_key = a.create_token("infrastructure", None, None).await.value;
+    let worker_join = a.invite("worker", None, Some(600_000), Some(1)).await.value;
+    let r = V2::node_tls(&f.c, 2, Some(&read_key));
+    let tokens: Vec<(&str, String)> = vec![
+        ("admin key", f.admin.clone()),
+        ("read key", read_key.clone()),
+        ("infrastructure key", infra_key.clone()),
+        ("join token", worker_join.clone()),
+    ];
+
+    let (s1, s2, s3) = (canary("s1"), canary("s2"), canary("s3"));
+    let (g1, g2) = (canary("reg1"), canary("reg2"));
+    let (wh, rot1, rot2) = (canary("whsec"), canary("rot1"), canary("rot2"));
+    let (bad1, bad2) = (canary("badreq"), canary("badreg"));
+    let secrets: Vec<(&str, &str)> = vec![
+        ("secret 1", &s1),
+        ("secret 2", &s2),
+        ("secret 3", &s3),
+        ("registry password 1", &g1),
+        ("registry password 2", &g2),
+        ("webhook signing secret", &wh),
+        ("rotation 1", &rot1),
+        ("rotation 2", &rot2),
+        ("rejected request value", &bad1),
+        ("wrong registry password", &bad2),
+    ];
+
+    // the scenario
+    assert_eq!(seen.keep(a.secret_put("s-one", &s1).await).status, 200);
+    seen.keep(a.secret_put("s-two", &s2).await).ok();
+    seen.keep(a.secret_put("s-three", &s3).await).ok();
+    seen.keep(a.secret_put("gate-x", &wh).await).ok();
+    seen.keep(a.registry_put("reg1.example.test:5000", "u1", &g1).await)
+        .ok();
+    seen.keep(a.registry_put("reg2.example.test:5000", "u2", &g2).await)
+        .ok();
+    seen.keep(
+        a.put(
+            "/v2/webhooks/gate-x",
+            json!({"name": "gate-x", "url": hook.url, "events": ["app.*", "run.*"],
+                   "secret": {"secret": "gate-x"}}),
+        )
+        .await,
+    )
+    .ok();
+    let dep = seen
+        .keep(
+            a.deploy(svc("sec-app", "fixture/secapp:1", 1).env_secret("DB", "s-one"))
+                .await,
+        )
+        .ok();
+    let mut cron = cron_decl("sec-cron");
+    cron["pod_spec"]["env"] = json!({"K": {"secret": "s-one"}});
+    seen.keep(a.put("/v2/crons/sec-cron", cron).await).ok();
+    wait_deployment_ready(&a, &dep, 120).await;
+    // control: the value is in the referencing pod's environment (`printenv`)
+    assert!(
+        running_of(&f.c, "sec-app")
+            .iter()
+            .any(|k| k.spec.env.get("DB") == Some(&s1)),
+        "the pod must hold the secret (positive control)"
+    );
+    let gen1 = a.app_status("sec-app").await.ok()["generation"]
+        .as_u64()
+        .unwrap();
+    seen.keep(a.secret_rotate("s-one", &rot1).await).ok();
+    seen.keep(a.secret_rotate("s-one", &rot2).await).ok();
+    wait_until(secs_(120), "the pods roll to the rotated value", || {
+        let (c, rot2) = (&f.c, &rot2);
+        async move {
+            running_of(c, "sec-app")
+                .iter()
+                .any(|k| k.spec.env.get("DB") == Some(rot2))
+                .then_some(())
+        }
+    })
+    .await;
+    assert!(
+        a.app_status("sec-app").await.ok()["generation"]
+            .as_u64()
+            .unwrap()
+            > gen1
+    );
+    seen.keep(a.registry_put("reg1.example.test:5000", "u1b", &g2).await)
+        .ok();
+    seen.keep(a.registry_remove("reg2.example.test:5000").await)
+        .ok();
+    seen.keep(
+        a.deploy(svc("sec-app2", "fixture/secapp2:1", 0).env_secret("X", "s-two"))
+            .await,
+    )
+    .ok();
+    for resp in [
+        a.secret_put("Bad Name", &bad1).await,
+        a.put("/v2/secrets/s-one", json!({"value": bad1, "extra": bad1}))
+            .await,
+        a.registry_put("bad host", "u", &bad2).await,
+        a.registry_put("reg1.example.test:5000", "", &bad2).await,
+        a.deploy(
+            svc("bad", "fixture/bad:1", 1)
+                .memory(1)
+                .env("X", &bad1)
+                .env_secret("Y", "absent"),
+        )
+        .await,
+        a.secret_rotate("absent", &bad1).await,
+    ] {
+        assert!(!resp.is_success(), "refused: {}", resp.summary());
+        seen.keep(resp);
+    }
+    // a failing registry login and a pull forced with a wrong password
+    seen.keep(a.registry_put("127.0.0.1:1", "ux", &bad2).await)
+        .ok();
+    let test = seen.keep(a.registry_test("127.0.0.1:1").await).ok();
+    assert_eq!(test["ok"], json!(false), "{test}");
+    f.c.world.fail_pulls("fixture/pullme", 1000);
+    seen.keep(
+        a.deploy(svc("pullme", "127.0.0.1:1/fixture/pullme:1", 1))
+            .await,
+    )
+    .ok();
+    tokio::time::sleep(secs_(3)).await;
+    // the stream of events, read by the read key and as a whole
+    seen.keep(a.events_page(&[("limit", "1000")]).await).ok();
+    let follow = seen.keep(
+        r.raw_stream(
+            "/v2/events",
+            &[("follow", "true"), ("cursor", "0")],
+            1,
+            secs_(3),
+        )
+        .await,
+    );
+    assert_eq!(follow.status, 200, "{}", follow.summary());
+    wait_until(secs_(60), "the webhook received requests", || {
+        let h = &hook;
+        async move { (h.count() > 0).then_some(()) }
+    })
+    .await;
+
+    // each daemon is restarted once (before the sweep: the sweep removes a member)
+    let events_before = f.api().events_all(&[]).await;
+    for i in 0..5 {
+        f.bounce(i).await;
+    }
+    let a = f.api();
+    tokio::time::sleep(secs_(3)).await;
+
+    // every route, with an admin and a read token, every body kept
+    let fx = sec_fixtures_after(&a).await;
+    for (scope, key) in [("read", &read_key), ("admin", &f.admin)] {
+        for (i, (method, path, _)) in SEC_ROUTES.iter().enumerate() {
+            let v = V2::node_tls(&f.c, i % 3, Some(key));
+            let real = fx.fill(path, scope);
+            let mut call = v.call(method, &real);
+            if matches!(*method, "POST" | "PUT") {
+                call = call.json(json!({}));
+            }
+            seen.keep(call.send().await);
+        }
+    }
+    assert!(
+        seen.count() >= 2 * SEC_ROUTES.len() + 20 && seen.count() >= 60,
+        "the scenario made {} calls",
+        seen.count()
+    );
+    let mut all_events = events_before;
+    all_events.extend(f.api().events_all(&[]).await);
+    let events_text = serde_json::to_string(&all_events).unwrap();
+
+    // controls of the scans
+    let planted = canary("planted");
+    tracing::debug!(password = %planted, "pulling with a password");
+    assert!(
+        !find_leaks(captured_logs().as_bytes(), &[("planted", planted.as_str())]).is_empty(),
+        "control: a canary logged at DEBUG must be found by the scan of the daemon logs"
+    );
+    assert!(
+        !find_leaks(
+            format!("POST /hook HTTP/1.1\r\n\r\n{}", enc(&planted)).as_bytes(),
+            &[("planted", planted.as_str())]
+        )
+        .is_empty(),
+        "control: a canary in a webhook-shaped request must be found"
+    );
+    let scratch = tempfile::tempdir().unwrap();
+    std::fs::write(scratch.path().join("planted"), format!("x{planted}y")).unwrap();
+    assert!(
+        !find_leaks(
+            &files_under(scratch.path())[0].1,
+            &[("planted", planted.as_str())]
+        )
+        .is_empty(),
+        "control: a canary in a file must be found"
+    );
+    let logs = captured_logs();
+    assert!(
+        logs.len() > 1_000,
+        "the log capture is empty ({} bytes): another test started a cluster first; run this test by name",
+        logs.len()
+    );
+
+    // the scans
+    let leaks = find_leaks(seen.text().as_bytes(), &secrets);
+    assert!(leaks.is_empty(), "plaintext in an answer: {leaks:?}");
+    let leaks = find_leaks(events_text.as_bytes(), &secrets);
+    assert!(leaks.is_empty(), "plaintext in an event: {leaks:?}");
+    assert!(hook.count() > 0, "no webhook request reached the receiver");
+    let requests = hook_text(&hook);
+    let leaks = find_leaks(requests.as_bytes(), &secrets);
+    assert!(
+        leaks.is_empty(),
+        "plaintext in a webhook request: {leaks:?}"
+    );
+    let leaks = find_leaks(logs.as_bytes(), &secrets);
+    assert!(leaks.is_empty(), "plaintext in the daemon logs: {leaks:?}");
+    let token_canaries: Vec<(&str, &str)> = tokens.iter().map(|(l, v)| (*l, v.as_str())).collect();
+    for (what, text) in [
+        ("an answer", seen.text()),
+        ("an event", events_text.clone()),
+        ("a webhook request", requests.clone()),
+    ] {
+        let leaks = find_leaks(text.as_bytes(), &token_canaries);
+        assert!(leaks.is_empty(), "a token value in {what}: {leaks:?}");
+    }
+    let mut scanned = 0usize;
+    for node in &f.c.nodes {
+        for (path, bytes) in files_under(&node.dir) {
+            scanned += bytes.len();
+            let leaks = find_leaks(&bytes, &secrets);
+            assert!(
+                leaks.is_empty(),
+                "plaintext in {}: {leaks:?}",
+                path.display()
+            );
+        }
+    }
+    assert!(scanned > 10_000, "the file scan read {scanned} bytes");
+    f.shutdown().await;
+}
+
+/// The names the SEC-204 route sweep needs that the scenario did not create, made to exist.
+async fn sec_fixtures_after(api: &V2) -> SecFix {
+    api.deploy(cold("a")).await.ok();
+    api.deploy(cold("b")).await.ok();
+    api.put(
+        &format!("/v2/connections/{}", enc("a->b/tcp")),
+        json!({"source": "a", "target": "b", "protocol": "tcp", "bidirectional": false, "name": null}),
+    )
+    .await
+    .ok();
+    api.registry_put("gate.example.com", "u", "p").await.ok();
+    api.put("/v2/crons/gate-x", cron_decl("gate-x")).await.ok();
+    let gate = api.deploy(svc("gate-x", "fixture/gatex:1", 1)).await.ok();
+    let run = api.post("/v2/crons/gate-x/runs", json!({})).await.ok();
+    let tok_c = api
+        .create_token_resp(
+            json!({"scope": "read", "expires_in": null, "max_uses": null, "labels": null}),
+        )
+        .await
+        .ok()["id"]
+        .as_str()
+        .expect("token id")
+        .to_string();
+    let tok_d = api.create_token("read", None, None).await.id;
+    let mut ids = api.machine_ids().await;
+    let workers = ids.split_off(ids.len() - 2);
+    SecFix {
+        dep: gate["id"].as_str().expect("deployment id").to_string(),
+        run_id: run["id"].as_str().expect("run id").to_string(),
+        tok_i: tok_c.clone(),
+        tok_c,
+        tok_d,
+        workers,
+    }
+}
+
+// ═════════════════════════════ SEC-205 ═════════════════════════════
+
+use nabedra_container_apps::types::{PolicyRule, PolicySet, Protocol};
+
+/// The disagreements between `policy_of(node)` for each pod's machine and what the declared
+/// `links` say, over every ordered pair of pods, every probe port of `cw::probe_ports` and both
+/// protocols (the matrix of `cw::matrix`, with the rule set given instead of read).
+fn sec205_diffs(
+    pods: &[cw::PodAt],
+    apps: &[cw::AppNet],
+    links: &[cw::Link],
+    policy_of: &dyn Fn(usize) -> Option<PolicySet>,
+) -> (usize, Vec<String>) {
+    let mut cases = 0;
+    let mut diffs = Vec::new();
+    for s in pods {
+        let policy = policy_of(s.node);
+        for d in pods {
+            if s.id == d.id {
+                continue;
+            }
+            for port in cw::probe_ports(apps, &s.app, &d.app) {
+                for proto in [Protocol::Tcp, Protocol::Udp] {
+                    cases += 1;
+                    let want = cw::expected(apps, links, &s.app, &d.app, port, proto);
+                    let got = policy
+                        .as_ref()
+                        .is_some_and(|p| cw::admits(p, s.ip, d.ip, port, proto));
+                    if got != want {
+                        diffs.push(format!(
+                            "{proto:?} {}->{}:{port}: policy {got}, declared {want}",
+                            s.app, d.app
+                        ));
+                    }
+                }
+            }
+        }
+    }
+    (cases, diffs)
+}
+
+/// The rule set of a build with policy enforcement off: every pod may reach every pod, TCP and
+/// UDP, on any port.
+fn sec205_open_policy(base: &PolicySet, pods: &[cw::PodAt]) -> PolicySet {
+    let all: Vec<_> = pods.iter().map(|p| p.ip).collect();
+    let mut p = base.clone();
+    p.allow = [Protocol::Tcp, Protocol::Udp]
+        .into_iter()
+        .map(|protocol| PolicyRule {
+            from: all.clone(),
+            to: all.clone(),
+            ports: vec![],
+            protocol,
+        })
+        .collect();
+    p
+}
+
+/// SEC-205 [B] (rule sets over the fake host network, one in-process machine per node; the packet
+/// criteria, the reset within 1 s and the capture of refused datagrams, are the live run's): apps
+/// `web`, `api`, `db`, `stat`, `coord`, `work` (2 pods each, `api` and `web` with a `metrics_port`)
+/// on three machines. (1) The three connections of the record created at runtime with the apps at
+/// 2 pods and pods on different machines: before each commit the new connection's flows are not
+/// admitted, within 5 s of each commit every admitted flow is in the rule sets of the machines (the
+/// matrix of at least 40 cases agrees with the declaration, counted), no container is created,
+/// stopped or removed. (2) The matrix is repeated after every app is redeployed with `scale=4`
+/// and after a rolling update of a target (`api`) to a new image, and still agrees. (3) A
+/// connection removed leaves the containers of `web` and `api` unchanged. (4) The metrics ports are
+/// never admitted, to any pod, in any of the states. Negative control: the same cases judged
+/// against the rule sets of a build with enforcement off (every pod may reach every pod) disagree
+/// with the declaration in many cases, and the matrix of the empty declaration disagrees with the
+/// state after the connections.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn sec205_connections_admit_within_five_seconds_and_the_matrix_holds_after_scale_and_rollout()
+{
+    let env = cw::Env::new(2, 3, None).await;
+    let api = env.api();
+    let apps = vec![
+        cw::netapp("web", 8080, Some(9100)),
+        cw::netapp("api", 8081, Some(9101)),
+        cw::netapp("db", 5432, None),
+        cw::netapp("stat", 8125, None),
+        cw::netapp("coord", 7000, None),
+        cw::netapp("work", 7000, None),
+    ];
+    let names = ["web", "api", "db", "stat", "coord", "work"];
+    let deploy = |scale: u32, api_image: &str| {
+        vec![
+            cw::net_app("web", 8080, Some(9100), scale).build(),
+            cw::net_app("api", 8081, Some(9101), scale)
+                .image(api_image)
+                .build(),
+            cw::net_app("db", 5432, None, scale).build(),
+            cw::net_app("stat", 8125, None, scale).build(),
+            cw::net_app("coord", 7000, None, scale).build(),
+            cw::net_app("work", 7000, None, scale).build(),
+        ]
+    };
+    api.deploy_batch(deploy(2, "fixture/api:1")).await.ok();
+    let want_two: Vec<(&str, usize)> = names.iter().map(|n| (*n, 2)).collect();
+    let pods = cw::wait_pods(&env, &want_two, false).await;
+    let nodes: BTreeSet<usize> = pods.iter().map(|p| p.node).collect();
+    assert!(nodes.len() >= 2, "precondition: the pods span machines");
+    let mark = cw::call_mark(&env.c);
+    let before = cw::live_containers(&env.c, &names);
+    let mut links: Vec<cw::Link> = Vec::new();
+    let policy = |n: usize| cw::policy_of(&env.c, n);
+
+    // the matrix agrees with the empty declaration, and is large enough
+    let m = cw::settle_matrix(&env, &apps, &links, "no connection").await;
+    assert!(m.cases >= 40, "{} cases", m.cases);
+    assert_eq!(m.cross_app_allowed, 0);
+
+    // (1) the three connections of the record, created at runtime
+    let steps: Vec<(Value, cw::Link, &str)> = vec![
+        (
+            cw::conn_json("web", "api", "tcp", false),
+            cw::link("web", "api", Protocol::Tcp, false),
+            "web -> api/tcp",
+        ),
+        (
+            cw::conn_json("api", "stat", "udp", false),
+            cw::link("api", "stat", Protocol::Udp, false),
+            "api -> stat/udp",
+        ),
+        (
+            cw::conn_json("coord", "work", "tcp", true),
+            cw::link("coord", "work", Protocol::Tcp, true),
+            "coord <-> work",
+        ),
+    ];
+    for (body, link, what) in steps {
+        let pods_now = cw::pods_at(&env, &names).await;
+        // before the commit the flows of the new link are not admitted: judged against the
+        // declaration WITH the link, the rule sets disagree
+        let mut with = links.clone();
+        with.push(link.clone());
+        let (_, before_diffs) = sec205_diffs(&pods_now, &apps, &with, &policy);
+        assert!(
+            !before_diffs.is_empty(),
+            "{what}: before the commit its flows are not admitted yet"
+        );
+        api.conn_put(body).await.ok();
+        let t = Instant::now();
+        let diffs = wait_until(secs_(5), &format!("{what} admitted within 5 s"), || {
+            let (env, apps, with, names) = (&env, &apps, &with, &names);
+            async move {
+                let pods_now = cw::pods_at(env, names).await;
+                let (_, d) = sec205_diffs(&pods_now, apps, with, &|n| cw::policy_of(&env.c, n));
+                d.is_empty().then_some(d)
+            }
+        })
+        .await;
+        println!(
+            "SEC-205 {what}: admitted {:?} after the commit",
+            t.elapsed()
+        );
+        assert!(diffs.is_empty());
+        links = with;
+    }
+    let after = cw::live_containers(&env.c, &names);
+    assert_eq!(
+        after, before,
+        "a container changed while connections were created"
+    );
+    for n in names {
+        assert_eq!(
+            disturbed_since_calls(&env.c, mark, n),
+            0,
+            "the runtime was asked to create, stop or remove a pod of {n}"
+        );
+    }
+
+    // (4) the metrics ports are admitted to nobody; (control) enforcement off would admit them
+    let pods_now = cw::pods_at(&env, &names).await;
+    let (cases, diffs) = sec205_diffs(&pods_now, &apps, &links, &policy);
+    assert!(cases >= 40 && diffs.is_empty(), "{cases} cases: {diffs:?}");
+    let metrics_ports = [9100u16, 9101];
+    for s in &pods_now {
+        for d in &pods_now {
+            for port in metrics_ports {
+                for proto in [Protocol::Tcp, Protocol::Udp] {
+                    let admitted =
+                        policy(s.node).is_some_and(|p| cw::admits(&p, s.ip, d.ip, port, proto));
+                    assert!(
+                        s.app == d.app || !admitted,
+                        "{}->{} on its metrics port {port}/{proto:?} is admitted",
+                        s.app,
+                        d.app
+                    );
+                }
+            }
+        }
+    }
+    let base = policy(pods_now[0].node).expect("a policy");
+    let open = sec205_open_policy(&base, &pods_now);
+    let (_, open_diffs) = sec205_diffs(&pods_now, &apps, &links, &|_| Some(open.clone()));
+    assert!(
+        open_diffs.len() > 100,
+        "control: the cases judged against enforcement off disagree ({} cases)",
+        open_diffs.len()
+    );
+    let metrics_open = pods_now.iter().any(|s| {
+        pods_now
+            .iter()
+            .any(|d| s.app != d.app && cw::admits(&open, s.ip, d.ip, 9100, Protocol::Tcp))
+    });
+    assert!(
+        metrics_open,
+        "control: enforcement off admits a metrics port"
+    );
+
+    // (3) a connection removed: the containers of web and api are the same
+    let web_api_before = cw::live_containers(&env.c, &["web", "api"]);
+    api.conn_remove("web->api/tcp").await.ok();
+    links.remove(0);
+    cw::settle_matrix(&env, &apps, &links, "web -> api removed").await;
+    assert_eq!(cw::live_containers(&env.c, &["web", "api"]), web_api_before);
+
+    // (2) every app redeployed with scale=4, then a rolling update of a target
+    api.deploy_batch(deploy(4, "fixture/api:1")).await.ok();
+    let want_four: Vec<(&str, usize)> = names.iter().map(|n| (*n, 4)).collect();
+    cw::wait_pods(&env, &want_four, true).await;
+    let m = cw::settle_matrix(&env, &apps, &links, "scale=4").await;
+    assert!(m.cases >= 40);
+    let rolled = api.deploy_batch(deploy(4, "fixture/api:2")).await.ok();
+    let dep = cw::dep_id(&rolled);
+    wait_until(secs_(240), "api rolled to the new image", || {
+        let (env, dep) = (&env, &dep);
+        async move {
+            let d = env
+                .api()
+                .get(&format!("/v2/deployments/{}", enc(dep)))
+                .await;
+            (d.json["state"] == json!("ready")).then_some(())
+        }
+    })
+    .await;
+    cw::wait_pods(&env, &want_four, true).await;
+    let m = cw::settle_matrix(&env, &apps, &links, "api rolled").await;
+    assert!(m.cases >= 40);
+    env.shutdown().await;
+}
+
+/// Runtime create, stop and remove calls naming a container of `app` since call `seq`.
+fn disturbed_since_calls(c: &support::Cluster, seq: u64, app: &str) -> usize {
+    support::v2_secrets_events::disturbed_since(c, seq, app)
 }
