@@ -1764,7 +1764,10 @@ async fn cor038_a_fixed_scale_adds_and_releases_the_highest_slots() {
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn cor038_scale_down_removes_the_highest_slots_and_racing_scales_settle() {
     let lab = Lab::three(5).await;
-    let t0 = reach_six(&lab, "down", 500, 1_500).await;
+    // Cooldowns of 3 s / 8 s like IDM-301: with 0.5 s / 1.5 s the autoscaler went on from 6 to 9
+    // (up) or from 2 to 1 (down: 2 pods at 10 % ask for ceil(2 x 10 / 50) = 1) between two polls
+    // under load, so the count the test waits for was not observed (3 failures in 6 runs).
+    let t0 = reach_six(&lab, "down", 3_000, 8_000).await;
     let _ = t0;
     let before = lab.slot_ids("down");
     let generation = lab.status("down").await["generation"].clone();

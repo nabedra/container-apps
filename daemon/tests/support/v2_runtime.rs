@@ -721,11 +721,21 @@ pub struct Snap {
 }
 
 impl Snap {
-    /// Pods that count as present (not draining or stopped).
+    /// Pods that count as present: placed (a pod that waits for a machine is listed with
+    /// `machine_id: null`, decision 31, and is not present anywhere) and not draining or
+    /// stopped.
     pub fn active(&self) -> Vec<&Value> {
         self.pods
             .iter()
+            .filter(|p| !p["machine_id"].is_null())
             .filter(|p| !matches!(p["status"].as_str(), Some("draining" | "stopped")))
+            .collect()
+    }
+    /// Pods listed with no machine (decision 31).
+    pub fn unplaced(&self) -> Vec<&Value> {
+        self.pods
+            .iter()
+            .filter(|p| p["machine_id"].is_null())
             .collect()
     }
     pub fn ready(&self) -> usize {

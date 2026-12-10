@@ -201,8 +201,14 @@ pub async fn placed(api: &V2, app: &str, n: usize, secs: u64) -> Vec<Value> {
             if r.status != 200 {
                 return None;
             }
-            let pods = r.items();
-            (pods.len() >= n && pods.iter().all(|p| p["machine_id"].is_string())).then_some(pods)
+            // `apps.pods` also lists a pod that waits for a machine (`machine_id: null`, decision
+            // 31): only the placed ones count.
+            let pods: Vec<Value> = r
+                .items()
+                .into_iter()
+                .filter(|p| p["machine_id"].is_string())
+                .collect();
+            (pods.len() >= n).then_some(pods)
         },
     )
     .await

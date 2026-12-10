@@ -704,8 +704,16 @@ impl Lab {
             .ok()
     }
 
-    /// The pods of `app` (`GET /v2/apps/{id}/pods`), ordered by slot.
+    /// The PLACED pods of `app` (`GET /v2/apps/{id}/pods` without the pending entries the list
+    /// also holds while the app lacks room or is scaling up, decision 31), ordered by slot.
     pub async fn pods(&self, app: &str) -> Vec<Value> {
+        let mut p = self.all_pods(app).await;
+        p.retain(|x| !x["machine_id"].is_null());
+        p
+    }
+
+    /// Every entry of `GET /v2/apps/{id}/pods`, placed or pending, ordered by slot.
+    pub async fn all_pods(&self, app: &str) -> Vec<Value> {
         let mut p = self.api().pods(app).await;
         p.sort_by_key(|x| slot_of(x["id"].as_str().unwrap_or("")));
         p
