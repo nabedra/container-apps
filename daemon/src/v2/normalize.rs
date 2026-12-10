@@ -21,6 +21,7 @@
 use crate::error::Error;
 use crate::v2::validate;
 use crate::v2::wire;
+use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::fmt;
 
@@ -35,6 +36,56 @@ pub struct Normalized {
     /// The distinct (normalized) image strings the declaration names, sorted: the app's
     /// `pod_spec.image` and every handler's, or a cron's. Empty for other kinds.
     pub images: Vec<String>,
+    /// Where each entry of a list this normalization sorted came from in the request.
+    pub order: RequestOrder,
+}
+
+/// The request's own position of every entry of an app's lists that normalization sorts
+/// (`handlers` by event, `routes` by `(domain, path)`): entry `n` of the normalized list is
+/// entry `handlers[n]` (or `routes[n]`) of the request. An error found after normalization
+/// (in the state machine: a missing secret, a route owned by another app, a handler that
+/// does not fit) names the request's index through [`RequestOrder::path`] (v2.md §5: paths
+/// index the request body). Empty lists mean "as normalized" (a rollback has no request).
+/// The other lists normalization sorts (Autoscale `rules`, webhook `events`) are never named
+/// by an error found after normalization; maps (`env`, `labels`, `volumes`) are named by key.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct RequestOrder {
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub handlers: Vec<usize>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub routes: Vec<usize>,
+}
+
+impl RequestOrder {
+    /// The request's index of normalized handler `n`.
+    pub fn handler(&self, n: usize) -> usize {
+        self.handlers.get(n).copied().unwrap_or(n)
+    }
+
+    /// The request's index of normalized route `n`.
+    pub fn route(&self, n: usize) -> usize {
+        self.routes.get(n).copied().unwrap_or(n)
+    }
+
+    /// A §5 path relative to the app (`handlers[1].pod_spec.cpu`, `routes[0]`) that indexes
+    /// the normalized lists, rewritten to index the request's. Other paths are returned as
+    /// they are.
+    pub fn path(&self, path: &str) -> String {
+        for (list, map) in [("handlers[", &self.handlers), ("routes[", &self.routes)] {
+            let Some(rest) = path.strip_prefix(list) else {
+                continue;
+            };
+            let Some((n, tail)) = rest.split_once(']') else {
+                return path.to_string();
+            };
+            let Ok(n) = n.parse::<usize>() else {
+                return path.to_string();
+            };
+            let i = map.get(n).copied().unwrap_or(n);
+            return format!("{list}{i}]{tail}");
+        }
+        path.to_string()
+    }
 }
 
 /// `declared` may hold plain env values, which can be sensitive: never printed.
@@ -49,6 +100,10 @@ impl fmt::Debug for Normalized {
 
 impl Normalized {
     fn new(declared: Value) -> Self {
+        Self::ordered(declared, RequestOrder::default())
+    }
+
+    fn ordered(declared: Value, order: RequestOrder) -> Self {
         let digest = ring::digest::digest(&ring::digest::SHA256, &canonical_bytes(&declared));
         let mut hash = [0u8; 32];
         hash.copy_from_slice(digest.as_ref());
@@ -73,13 +128,15 @@ impl Normalized {
             declared,
             hash,
             images,
+            order,
         }
     }
 }
 
-/// Validates and normalizes an `App` (v2.md §7.1).
+/// Validates and normalizes an `App` (v2.md §7.1), with the request's order of the lists it
+/// sorts.
 pub fn app(spec: &wire::App) -> Result<Normalized, Error> {
-    validate::app::normalized(spec).map(Normalized::new)
+    validate::app::normalized_ordered(spec).map(|(v, order)| Normalized::ordered(v, order))
 }
 
 /// Validates and normalizes a `Cron` (v2.md §7.3).
