@@ -278,7 +278,9 @@ pub struct NodeConfig {
     pub event_retention: Duration,
     /// How often the leader proposes `TrimEvents` / `ExpireIdempotency`.
     pub housekeeping_interval: Duration,
-    /// Default `Lifecycle.grace_period` when a pod has none.
+    /// How long a pod's container has between SIGTERM and SIGKILL when its spec sets no
+    /// `Lifecycle.grace_period`: app pods, cron run attempts and handler pods (plan
+    /// `cluster/app/pod_spec.md`, "Stopping": SIGTERM, 30 s, SIGKILL; decision 44).
     pub stop_grace: Duration,
 
     // admin API
@@ -380,7 +382,7 @@ impl Default for NodeConfig {
             idempotency_ttl: Duration::from_secs(24 * 3600),
             event_retention: Duration::from_secs(7 * 24 * 3600),
             housekeeping_interval: Duration::from_secs(60),
-            stop_grace: Duration::from_secs(60),
+            stop_grace: Duration::from_secs(30),
             page_limit_default: 100,
             page_limit_max: 1_000,
             capacity_grace: Duration::from_secs(30),
