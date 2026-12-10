@@ -14,13 +14,21 @@
 
 #[path = "support/v2_autoscaling.rs"]
 mod asc;
+#[path = "support/v2_capacity.rs"]
+mod cap;
 #[path = "support/v2_crons.rs"]
 mod crons;
 #[path = "support/v2_connections_webhooks.rs"]
 mod cw;
 #[path = "support/gap_carried.rs"]
 mod gc;
+#[path = "support/v2_handlers.rs"]
+mod hh;
+#[path = "support/v2_machines.rs"]
+mod mach;
 mod support;
+#[path = "support/v2_volumes.rs"]
+mod vol;
 
 use cw::*;
 use gc::*;
@@ -634,9 +642,14 @@ async fn boot(id: u8, n: usize) -> Cluster {
 }
 
 /// Runs `trial(seed)` for seeds `0..seeds` in batches of `par` clusters; prints each result and
-/// returns the violations. A panicking trial is a violation. The seed count is fixed by the
-/// caller (no environment override).
-async fn run_seeds<F, Fut>(name: &str, par: u64, seeds: u64, trial: F) -> Vec<String>
+/// returns the violations. A panicking trial is a violation. The seeds are chosen by the caller
+/// (`count(..)` or `part_range(..)`: the record's count under `NCA_FULL=1`).
+async fn run_seeds<F, Fut>(
+    name: &str,
+    par: u64,
+    seeds: std::ops::Range<u64>,
+    trial: F,
+) -> Vec<String>
 where
     F: Fn(u64) -> Fut,
     Fut: std::future::Future<Output = Trial> + Send + 'static,
@@ -644,7 +657,9 @@ where
     let mut bad = Vec::new();
     let mut ok = 0;
     let t0 = Instant::now();
-    let mut s = 0;
+    let mut s = seeds.start;
+    let (first, seeds) = (seeds.start, seeds.end);
+    let _ = first;
     while s < seeds {
         let end = (s + par).min(seeds);
         let tasks: Vec<_> = (s..end).map(|x| (x, tokio::spawn(trial(x)))).collect();
@@ -669,7 +684,8 @@ where
         s = end;
     }
     eprintln!(
-        "{name} TOTAL seeds={seeds} clean_seeds={ok} violations={} wall_s={:.0}",
+        "{name} TOTAL seeds={} (from {first}) clean_seeds={ok} violations={} wall_s={:.0}",
+        seeds - first,
         bad.len(),
         t0.elapsed().as_secs_f32()
     );
@@ -852,16 +868,21 @@ async fn trial_con009(seed: u64) -> Trial {
     chk!(
         v,
         r_scale.is_success()
-            || matches!(r_scale.error().map(|e| e.code).as_deref(), Some("conflict")),
+            || matches!(
+                r_scale.error().map(|e| e.code).as_deref(),
+                Some("conflict" | "unavailable" | "unknown_outcome")
+            ),
         "racing redeploy: {}",
         r_scale.summary()
     );
+    // A race call may meet an election of the loaded harness (`unavailable`, `unknown_outcome`);
+    // the removal itself may not.
     chk!(
         v,
         r_restart.is_success()
             || matches!(
                 r_restart.error().map(|e| e.code).as_deref(),
-                Some("not_found" | "conflict")
+                Some("not_found" | "conflict" | "unavailable" | "unknown_outcome")
             ),
         "racing restart: {}",
         r_restart.summary()
@@ -986,15 +1007,22 @@ async fn trial_con009(seed: u64) -> Trial {
     );
     if again.is_success() {
         let dep = cw::dep_id(&again.json);
-        let ready = tokio::time::timeout(
-            Duration::from_secs(90),
-            a0.wait_ready(&dep, Duration::from_secs(85)),
-        )
-        .await;
+        let t = Instant::now();
+        let mut last = Value::Null;
+        let mut ready = false;
+        while t.elapsed() < Duration::from_secs(90) {
+            last = a0.get(&format!("/v2/deployments/{dep}")).await.json;
+            if last["state"] == json!("ready") {
+                ready = true;
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(100)).await;
+        }
         chk!(
             v,
-            ready.is_ok(),
-            "the new incarnation is not ready within 90 s"
+            ready,
+            "the new incarnation's deployment {dep} is not ready within 90 s (the racing redeploy answered {}): {last}",
+            r_scale.summary()
         );
     }
     let cur = qn(
@@ -1059,9 +1087,11 @@ async fn trial_con009(seed: u64) -> Trial {
 /// seeds assert the state before the removal (a surge pod placed, 7 or more containers, every
 /// allocation row `stopping` only after it), and the late entries are delivered while the rollout
 /// pods exist, so a state machine that accepted them would show an effective outcome.
+/// Seeds: 50 by default and with `NCA_FULL=1` (the record's 50).
 #[tokio::test(flavor = "multi_thread", worker_threads = 8)]
 async fn con009_removed_app_survives_nothing_in_50_seeds() {
-    let bad = run_seeds("CON-009", 5, 50, trial_con009).await;
+    let n = count(50, 50) as u64;
+    let bad = run_seeds("CON-009", 5, 0..n, trial_con009).await;
     assert!(bad.is_empty(), "{bad:#?}");
 }
 
@@ -1229,9 +1259,11 @@ async fn trial_cor101(seed: u64) -> Trial {
 /// boundary the ledger holds the one occurrence of the boundary (the cursor row of a cron that
 /// has not yet fired stays as it was), so a trigger that was an occurrence at the current time
 /// would have put a row in the ledger and changed the first comparison.
+/// Seeds: 20 by default and with `NCA_FULL=1` (the record's 20).
 #[tokio::test(flavor = "multi_thread", worker_threads = 8)]
 async fn cor101_manual_run_starts_one_run_now_in_20_seeds() {
-    let bad = run_seeds("COR-101", 10, 20, trial_cor101).await;
+    let n = count(20, 20) as u64;
+    let bad = run_seeds("COR-101", 10, 0..n, trial_cor101).await;
     assert!(bad.is_empty(), "{bad:#?}");
 }
 
@@ -1853,10 +1885,11 @@ async fn trial_edge005(seed: u64) -> Trial {
 /// removal that happened would change them. The criterion's `--force` and "remote endpoint" for
 /// a leave do not exist in 1.1.0 (`nca machine leave` takes no id and no flag, the leave is
 /// socket-only; the forced and remote forms are `DELETE /v2/machines/{id}[?force=true]`): see
-/// the map.
+/// the map. Seeds: 20 by default and with `NCA_FULL=1` (the record's 20).
 #[tokio::test(flavor = "multi_thread", worker_threads = 8)]
 async fn edge005_the_only_voter_stays_in_20_seeds() {
-    let bad = run_seeds("EDGE-005", 5, 20, trial_edge005).await;
+    let n = count(20, 20) as u64;
+    let bad = run_seeds("EDGE-005", 5, 0..n, trial_edge005).await;
     assert!(bad.is_empty(), "{bad:#?}");
 }
 
@@ -2017,7 +2050,8 @@ async fn trial_cor013(seed: u64) -> Trial {
 #[tokio::test(flavor = "multi_thread", worker_threads = 8)]
 #[ignore = "PRODUCT: GET /v2/machines and /v2/machines/{id} (api/v2/machines.rs list, get) have no read_barrier, unlike every other /v2 read, so a read right after a label commit through another controller can show the old labels (seed 2 of 20: machine 1 showed {} after zone=a); the label handler also computes the new set from that unbarriered local read"]
 async fn cor013_label_steps_in_20_seeds() {
-    let bad = run_seeds("COR-013", 5, 20, trial_cor013).await;
+    let n = count(20, 20) as u64;
+    let bad = run_seeds("COR-013", 5, 0..n, trial_cor013).await;
     assert!(bad.is_empty(), "{bad:#?}");
 }
 
@@ -2037,7 +2071,8 @@ async fn trial_con019(seed: u64) -> Trial {
         first.secret_put("race", "race-init").await.ok()["version"] == json!(1),
         "the first version is 1"
     );
-    let with_app = seed < 3;
+    // The pod half runs in the first `count(3, 50)` seeds: 3 by default, every seed under NCA_FULL=1.
+    let with_app = seed < count(3, 50) as u64;
     if with_app {
         first
             .deploy(app_json("racer").env_secret("R", "race").scale(2))
@@ -2134,12 +2169,30 @@ async fn trial_con019(seed: u64) -> Trial {
 /// within 60 s, and (the first three seeds, which run a referencing app of 2 pods throughout)
 /// every pod of the app ends holding the value of the highest version within 150 s. Negative
 /// control: a lost update would repeat a version and the sorted sequence would not be the
-/// contiguous range. Seeds 3 to 49 do not run the app: pod convergence is a minute per seed
-/// with the production probe timings (the map says so).
+/// contiguous range. Counts: by default 50 seeds of which the first 3 run the referencing app;
+/// with `NCA_FULL=1` (the record's 50) every seed runs it, split into two parts (seeds 0..25 and
+/// 25..50) so the campaign can run them in parallel. The pod roll is paced by the rollout's 10 s
+/// healthy hold per pod (a constant, not a `NodeConfig` timer), so a seed with the app is about
+/// a minute longer than one without.
+async fn con019_part(name: &str, part: u64) {
+    let r = part_range(50, 50, 2, part);
+    if r.is_empty() {
+        not_run(name);
+        return;
+    }
+    let bad = run_seeds("CON-019", 5, r, trial_con019).await;
+    assert!(bad.is_empty(), "{bad:#?}");
+}
+
 #[tokio::test(flavor = "multi_thread", worker_threads = 8)]
 async fn con019_concurrent_rotations_get_contiguous_versions_in_50_seeds() {
-    let bad = run_seeds("CON-019", 5, 50, trial_con019).await;
-    assert!(bad.is_empty(), "{bad:#?}");
+    con019_part("con019 part a", 0).await;
+}
+
+/// CON-019, seeds 25..50 (only under `NCA_FULL=1`; see the first part).
+#[tokio::test(flavor = "multi_thread", worker_threads = 8)]
+async fn con019_concurrent_rotations_part_b() {
+    con019_part("con019 part b", 1).await;
 }
 
 // ═════════════════════════════════════════ FT-029 ═════════════════════════════════════════
@@ -2255,18 +2308,19 @@ async fn crons_wait_unreachable(api: &V2, machine: &str) {
     .await;
 }
 
-/// FT-029 [B]: a run whose machine is committed unreachable is neither failed nor retried, 30
-/// seeds (the 50 of the record take about eight minutes with the production-length timeout of
-/// 25 s the harness needs for the machine to be committed `unreachable` first: six clusters at a
-/// time, the largest count that fits about five minutes). In every seed two runs on members that
+/// FT-029 [B]: a run whose machine is committed unreachable is neither failed nor retried.
+/// Seeds: 30 by default, the record's 50 with `NCA_FULL=1` (each seed holds the cut for the
+/// run's 25 s timeout plus 7 s, six clusters at a time: about 13 minutes for 50, so one test).
+/// In every seed two runs on members that
 /// are cut off stay `running` at attempt 1 with one attempt row and one container from the
 /// `unreachable` commit until 7 s after the 25 s timeout expired; after the heal the run whose
 /// process ended `succeeded` at attempt 1 and the run whose timeout passed `failed`. Negative
 /// control: both machines were reported `unreachable` first and the timeout had not yet passed
 /// at that point.
 #[tokio::test(flavor = "multi_thread", worker_threads = 8)]
-async fn ft029_unreachable_machine_leaves_the_run_running_in_30_seeds() {
-    let bad = run_seeds("FT-029", 6, 30, trial_ft029).await;
+async fn ft029_unreachable_machine_leaves_the_run_running_in_seeds() {
+    let n = count(30, 50) as u64;
+    let bad = run_seeds("FT-029", 6, 0..n, trial_ft029).await;
     assert!(bad.is_empty(), "{bad:#?}");
 }
 
@@ -2276,6 +2330,8 @@ enum Setup {
     Nothing,
     Secret(&'static str),
     Apps(&'static [&'static str]),
+    /// An app whose handler subscribes to `volume.*` (what a `shared` volume needs).
+    VolumeHandler(&'static str),
 }
 
 struct CliCase {
@@ -2451,6 +2507,36 @@ fn cli_cases() -> Vec<CliCase> {
             setup: Setup::Apps(&["ghost-src", "ghost-dst"]),
             names: "ghost-src",
         },
+        // EDGE-012, the two references the first run left to the API tests: the same document is
+        // the defect and (once the setup made the reference resolve) its own valid twin.
+        CliCase {
+            label: "shared volume with no volume handler",
+            kind: "app",
+            doc: Box::new(|_| {
+                app_json("ca10")
+                    .scale(0)
+                    .set(
+                        "volumes",
+                        json!({"/data": {"name": "files", "type": "shared", "size": null, "retain": true}}),
+                    )
+                    .build()
+            }),
+            setup: Setup::VolumeHandler("ca10-vh"),
+            names: "",
+        },
+        CliCase {
+            label: "handler env names a secret that is not set",
+            kind: "app",
+            doc: Box::new(|_| {
+                let mut v = app_json("ca11").scale(0).build();
+                v["handlers"] = json!([{"event": "app.updated", "pod_spec": {
+                    "image": "fixture/ca11-h:1", "port": 8080, "cpu": 0.05, "memory": 16u64 << 20,
+                    "env": {"S": {"secret": "no-handler-secret"}}}}]);
+                v
+            }),
+            setup: Setup::Secret("no-handler-secret"),
+            names: "no-handler-secret",
+        },
     ]
 }
 
@@ -2502,7 +2588,8 @@ async fn edge010_a_cron_schedule_that_never_occurs_is_refused() {
 
 /// EDGE-010 and EDGE-012, the `nca app|cron|connection deploy -f` half (the API half is
 /// `v2_deploy_validation.rs`, `v2_connections.rs`, `v2_error_paths.rs`: no existing test drives
-/// the CLI): 17 declarations of three kinds, each with one defect (a schema or value error, or a
+/// the CLI): 19 declarations of three kinds (two added by the full pass: a `shared` volume with no
+/// volume handler, and a handler whose `env` names a secret that is not set), each with one defect (a schema or value error, or a
 /// reference that does not resolve), are posted to the admin API (answer `400 invalid`, a
 /// path) and then written to a file and deployed with the real CLI against the same node: the
 /// CLI exits non-zero and its message carries the same path and, for the references, the
@@ -2610,6 +2697,9 @@ async fn edge010_edge012_the_cli_refuses_each_defective_declaration_whole() {
                     tls.deploy(app_json(id).scale(0)).await.ok();
                 }
             }
+            Setup::VolumeHandler(id) => {
+                tls.deploy(vol::handler_app(id)).await.ok();
+            }
         }
         let mid = cli_snapshot(&tls, &c).await;
         std::fs::write(&file, serde_json::to_vec(&twin).unwrap()).unwrap();
@@ -2640,4 +2730,893 @@ async fn edge010_edge012_the_cli_refuses_each_defective_declaration_whole() {
         "{} of {total}: {failures:#?}",
         failures.len()
     );
+}
+
+// ═════════════════════════════════════════ EDGE-013 ═════════════════════════════════════════
+
+fn route_json(domain: &str, path: &str) -> Value {
+    json!({"domain": domain, "path": path, "https": false})
+}
+
+/// A pod-sized app with `port` 8080 and these routes.
+fn routed(id: &str, routes: Vec<Value>) -> Value {
+    net_app(id, 8080, None, 1)
+        .set("routes", json!(routes))
+        .build()
+}
+
+/// The `:80` configuration each machine's proxy loaded last, and the number of loads so far.
+fn proxy_state(env: &Env) -> Vec<(String, usize)> {
+    (0..env.c.nodes.len())
+        .map(|i| {
+            let p = &env.c.nodes[i].proxy;
+            (
+                nabedra_container_apps::proxy::render(&p.last_routes()).to_string(),
+                p.loads.lock().unwrap().len(),
+            )
+        })
+        .collect()
+}
+
+/// Every route set any machine's proxy loaded after `base` equals the configuration of `base`.
+fn proxy_unchanged(env: &Env, base: &[(String, usize)], what: &str) {
+    for (i, (cfg, loads)) in base.iter().enumerate() {
+        let p = &env.c.nodes[i].proxy;
+        let all = p.loads.lock().unwrap().clone();
+        for (k, set) in all.iter().enumerate().skip(*loads) {
+            let got = nabedra_container_apps::proxy::render(set).to_string();
+            assert_eq!(
+                &got, cfg,
+                "{what}: node {i} loaded another route set (load {k})"
+            );
+        }
+    }
+}
+
+/// EDGE-013 [B] (the proxy half and the corpus): on 3 voters with `owner-a` owning `a.test/`, six
+/// conflicting declarations are refused with the stated code and a message that names the
+/// conflicting entries: two equal routes in one app (`invalid`, `x.test`), the same route in two apps
+/// of one deploy (`conflict`, `y.test`), a route another app has committed (`conflict`, names
+/// `owner-a`), the same domain written in capitals (`invalid` at `routes[0].domain`: domains are
+/// lowercase, v2.md 7.1, so it cannot collide with `a.test`), `max_cpu`
+/// below `cpu` and `max_memory` below `memory` (`invalid`, naming the field). After the refusals
+/// the cluster revision, the app list, `owner-a`'s declaration and the route set loaded by the
+/// proxy of every machine (the fake ingress proxy: no load that differs from the one before,
+/// 700 ms of reconcile passes later) are unchanged. The three legal neighbours (`a.test/api`,
+/// `b.test/`, `max_cpu` equal to `cpu`) are accepted, and the first two change the loaded route
+/// set (the control that this check can see a change). A build where the later route wins would
+/// answer 200 for the duplicates and fail the status checks; that is the record's negative
+/// control, here the same assertions against the refusals. Counts: one run (the record's corpus
+/// has six refusals and three neighbours; nothing is seeded).
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn edge013_a_refused_deploy_leaves_the_ingress_configuration_as_it_was() {
+    let env = Env::new(6, 3, None).await;
+    let api = env.api();
+    api.deploy(routed("owner-a", vec![route_json("a.test", "/")]))
+        .await
+        .ok();
+    wait_pods(&env, &[("owner-a", 1)], true).await;
+    wait_until(LONG, "the ingress machine loads a.test", || async {
+        env.c.nodes[0]
+            .proxy
+            .last_routes()
+            .iter()
+            .any(|r| r.app == "owner-a" && !r.upstreams.is_empty())
+            .then_some(())
+    })
+    .await;
+    tokio::time::sleep(Duration::from_millis(700)).await;
+    let mut base = proxy_state(&env);
+    assert!(
+        base[0].0.contains("a.test"),
+        "the ingress machine serves a.test: {}",
+        base[0].0
+    );
+    let snap = |api: &V2| {
+        let api = api.clone();
+        async move {
+            (
+                api.revision().await,
+                api.list_apps().await,
+                api.get_app("owner-a").await.json,
+            )
+        }
+    };
+    let before = snap(&api).await;
+
+    let sized = |id: &str, f: &dyn Fn(&mut Value)| {
+        let mut v = net_app(id, 8080, None, 1).memory(64 << 20).cpu(0.2).build();
+        f(&mut v);
+        v
+    };
+    let refusals: Vec<(&str, Resp, u16, &str, Vec<&str>)> = vec![
+        (
+            "two equal routes in one app",
+            api.deploy(routed(
+                "d1",
+                vec![route_json("x.test", "/"), route_json("x.test", "/")],
+            ))
+            .await,
+            400,
+            "invalid",
+            vec!["x.test"],
+        ),
+        (
+            "one route in two apps of one deploy",
+            api.deploy_batch(vec![
+                routed("d2", vec![route_json("y.test", "/")]),
+                routed("d3", vec![route_json("y.test", "/")]),
+            ])
+            .await,
+            409,
+            "conflict",
+            vec!["y.test"],
+        ),
+        (
+            "a route another app has committed",
+            api.deploy(routed("d4", vec![route_json("a.test", "/")]))
+                .await,
+            409,
+            "conflict",
+            vec!["owner-a"],
+        ),
+        // v2.md 7.1: a domain is lowercase, so a route that differs from `a.test` only in case is
+        // refused `invalid` at its domain (it cannot collide) rather than `conflict`: the record's
+        // wording is proposed for a reword in the map.
+        (
+            "the same domain in capitals",
+            api.deploy(routed("d5", vec![route_json("A.TEST", "/")]))
+                .await,
+            400,
+            "invalid",
+            vec!["routes[0].domain", "lowercase"],
+        ),
+        (
+            "max_cpu below cpu",
+            api.deploy(sized("d6", &|v| v["pod_spec"]["max_cpu"] = json!(0.1)))
+                .await,
+            400,
+            "invalid",
+            vec!["max_cpu"],
+        ),
+        (
+            "max_memory below memory",
+            api.deploy(sized("d7", &|v| {
+                v["pod_spec"]["max_memory"] = json!(32 << 20)
+            }))
+            .await,
+            400,
+            "invalid",
+            vec!["max_memory"],
+        ),
+    ];
+    for (what, r, status, code, names) in &refusals {
+        let e = r.error().unwrap_or_else(|| {
+            panic!(
+                "{what}: a later route or a smaller maximum was accepted: {}",
+                r.summary()
+            )
+        });
+        assert_eq!(
+            (r.status, e.code.as_str()),
+            (*status, *code),
+            "{what}: {}",
+            r.summary()
+        );
+        for n in names {
+            assert!(
+                e.message.contains(n) || e.path.as_deref().is_some_and(|p| p.contains(n)),
+                "{what}: the message does not name {n}: {}",
+                r.summary()
+            );
+        }
+    }
+    tokio::time::sleep(Duration::from_millis(700)).await;
+    assert_eq!(
+        snap(&api).await,
+        before,
+        "a refused deploy changed the cluster"
+    );
+    proxy_unchanged(&env, &base, "after six refusals");
+
+    // The legal neighbours are accepted; the first two change what the proxy serves.
+    for (id, routes) in [
+        ("n1", vec![route_json("a.test", "/api")]),
+        ("n2", vec![route_json("b.test", "/")]),
+    ] {
+        let r = api.deploy(routed(id, routes)).await;
+        assert!(r.is_success(), "{id}: {}", r.summary());
+        wait_until(LONG, "the proxy loads the neighbour", || async {
+            env.c.nodes[0]
+                .proxy
+                .last_routes()
+                .iter()
+                .any(|r| r.app == id && !r.upstreams.is_empty())
+                .then_some(())
+        })
+        .await;
+    }
+    let n3 = api
+        .deploy(sized("n3", &|v| v["pod_spec"]["max_cpu"] = json!(0.2)))
+        .await;
+    assert!(n3.is_success(), "max_cpu equal to cpu: {}", n3.summary());
+    tokio::time::sleep(Duration::from_millis(500)).await;
+    base = proxy_state(&env);
+    let cfg: Value = nabedra_container_apps::proxy::render(&env.c.nodes[0].proxy.last_routes());
+    for host_path in [("a.test", "/"), ("a.test", "/api"), ("b.test", "/")] {
+        assert!(
+            matches!(serve(&cfg, host_path.0, host_path.1), Served::Upstream(_)),
+            "{host_path:?} is served after the neighbours were accepted"
+        );
+    }
+    proxy_unchanged(&env, &base, "after the neighbours");
+    env.shutdown().await;
+}
+
+// ═════════════════════════════════════════ EDGE-019 ═════════════════════════════════════════
+
+/// EDGE-019 [B] (the three criteria the first run did not show; the removal of a run's key and
+/// reservation is `v2_handlers.rs::edge019_removing_an_app_stops_its_run_and_releases_the_reservation`):
+/// on 3 controllers with an ordinary app `plain`, the app `infra` declares `Handler("machine.joined")`
+/// whose container never ends. A worker joins: `apps.pods("infra")` lists a pod with `kind ==
+/// "handler"` in state `running` (the non-vacuous precondition, the container runs). A second worker
+/// joins while that run goes: its `machine.joined` is committed before the removal and its delivery
+/// has not started (one container exists). `apps.remove("infra")` is accepted; the run's container
+/// is stopped within 30 s and none of the app is running 120 s after the removal (checked until
+/// the run is gone, then held 6 s); no run starts for the event committed before the removal, nor
+/// for a third worker that joins after it (the container count stays 1); `apps.pods("infra")` and
+/// `apps.deliveries("infra")` answer `404`. The app deployed again with the same id lists no pod and
+/// no delivery, and still starts nothing for the old events. `plain` keeps its pod. Negative
+/// control: before the removal the handler container exists and runs and the second delivery is
+/// open, so "no container" and "no run" are checks that can fail. Counts: one run (the record's
+/// live steps, 3 minutes of watching and a fifth VM, are `scripts/live`).
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn edge019_removing_an_app_with_a_handler_run_leaves_nothing_and_starts_nothing() {
+    use nabedra_container_apps::types::ReserveRequest;
+    let mut f = hh::fleet_with_spare(0, hh::big(), vec![], 3, hh::QUIET).await;
+    let api = f.api();
+    let s = hh::script(&f, "inf");
+    s.hold();
+    api.deploy(mach::svc("plain", 0.05, 32)).await.ok();
+    let handler = || {
+        hh::handler_app(
+            "infra",
+            vec![hh::h("machine.joined", &hh::image("inf")).cpu(0.1)],
+        )
+    };
+    api.deploy(handler()).await.ok();
+    f.join_worker(3, ReserveRequest::default()).await;
+    let r1 = s.nth(1, 60).await;
+    let pods = wait_until(
+        Duration::from_secs(30),
+        "a pod of kind handler is listed running",
+        || {
+            let api = api.clone();
+            async move {
+                let pods = api.pods("infra").await;
+                pods.iter()
+                    .any(|p| {
+                        p["kind"] == json!("handler")
+                            && matches!(p["status"].as_str(), Some("running" | "ready"))
+                    })
+                    .then_some(pods)
+            }
+        },
+    )
+    .await;
+    assert!(
+        pods.iter().all(|p| p["kind"] == json!("handler")),
+        "{pods:?}"
+    );
+    // The second event is committed and waits behind the run that goes (runs go one at a time).
+    let first_joined = api.events_after(0, &["machine.joined"]).await.len();
+    f.join_worker(4, ReserveRequest::default()).await;
+    wait_until(
+        Duration::from_secs(30),
+        "the second machine.joined is committed",
+        || {
+            let api = api.clone();
+            async move {
+                (api.events_after(0, &["machine.joined"]).await.len() > first_joined).then_some(())
+            }
+        },
+    )
+    .await;
+    tokio::time::sleep(Duration::from_secs(2)).await;
+    let queued = hh::deliveries(&api, "infra").await;
+    eprintln!("EDGE-019 deliveries before the removal: {queued:?}");
+    assert!(
+        queued
+            .iter()
+            .all(|d| !matches!(d["state"].as_str(), Some("delivered" | "failed"))),
+        "a delivery ended before the removal: {queued:?}"
+    );
+    assert_eq!(s.count(), 1, "the second event started a run too early");
+    assert_eq!(
+        s.running().len(),
+        1,
+        "the handler container runs before the removal"
+    );
+
+    let removed = api.remove_app("infra").await;
+    assert!(removed.is_success(), "{}", removed.summary());
+    let ended = s.ended(&r1.id, 30).await;
+    assert!(!ended.running());
+    wait_until(
+        Duration::from_secs(120),
+        "no container of infra runs",
+        || async { s.running().is_empty().then_some(()) },
+    )
+    .await;
+    // A third worker joins after the removal: its event reaches nobody.
+    f.join_worker(5, ReserveRequest::default()).await;
+    tokio::time::sleep(Duration::from_secs(6)).await;
+    assert_eq!(s.count(), 1, "a run started for the removed app");
+    api.get("/v2/apps/infra/pods")
+        .await
+        .expect_error(404, "not_found");
+    api.get("/v2/apps/infra/deliveries")
+        .await
+        .expect_error(404, "not_found");
+    assert_eq!(
+        api.pods("plain").await.len(),
+        1,
+        "the other app keeps its pod"
+    );
+
+    // The id is free: the app deployed again shows no pod and no delivery of the old one.
+    let again = api.deploy(handler()).await;
+    assert!(again.is_success(), "{}", again.summary());
+    tokio::time::sleep(Duration::from_secs(6)).await;
+    assert!(api.pods("infra").await.is_empty(), "pods of the old app");
+    assert!(
+        hh::deliveries(&api, "infra").await.is_empty(),
+        "deliveries of the old app"
+    );
+    assert_eq!(s.count(), 1, "the re-created app ran an old event");
+    f.shutdown().await;
+}
+
+// ═════════════════════════════════════════ RES-018 ═════════════════════════════════════════
+
+/// RES-018 [B]: two apps with a persistent volume `retain=True`, each pod writing a 1 MiB file, and
+/// a third with `retain=False`; all three are removed. `volumes.status` is polled every 5 s for 2
+/// minutes (24 polls): both retained volumes read `retained` with their home machine and a single
+/// row at every poll, their 1 MiB files are intact, while at the 10th second the leader is killed,
+/// at 40 s it is started again and at 70 s the daemon of the first volume's home machine is
+/// restarted. Negative control: the same predicate, applied to the volume of the app with
+/// `retain=False`, is false (that volume is not reported `retained`), so a build that dropped a
+/// record would be seen. Counts: the record's 24 polls over 2 minutes with `NCA_FULL=1`; by
+/// default 6 polls (30 s) with the events at polls 1, 3 and 4.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn res018_retained_volumes_stay_reported_for_two_minutes_through_leader_kill_and_restart() {
+    use vol::Vol;
+    let mut v = vol::vfleet(
+        0,
+        3,
+        vec![vol::w_plain(50), vol::w_plain(50)],
+        vol::Tune::quiet(),
+    )
+    .await;
+    let api = v.api();
+    let mib = vol::blob(100, 1 << 20);
+    for (id, retain) in [("a1", true), ("a2", true), ("gone", false)] {
+        api.deploy(vol::vapp(id).vol_retain(
+            "/data",
+            "data",
+            "persistent",
+            Some(vol::gib(1)),
+            retain,
+        ))
+        .await
+        .ok();
+    }
+    let mut homes = Vec::new();
+    for id in ["a1", "a2", "gone"] {
+        let c = vol::wait_slot_running(&v.f, id, 0, 60).await;
+        let dir = vol::bind_of(&c, "/data");
+        vol::put_file(&dir, "bytes", &mib);
+        homes.push((id, dir, v.f.id(c.machine), c.machine));
+    }
+    for id in ["a1", "a2", "gone"] {
+        api.remove_app(id).await.ok();
+    }
+    for id in ["a1", "a2", "gone"] {
+        vol::wait_running(&v.f, id, 0, 60).await;
+    }
+    let reported = |st: &[Value], home: &str| {
+        st.len() == 1 && st[0]["state"] == json!("retained") && st[0]["machine_id"] == json!(home)
+    };
+    // The control: the volume of the app that did not retain is not reported `retained`.
+    let r = vol::up_api(&v.f)
+        .get("/v2/apps/gone/volumes/data/status")
+        .await;
+    let st = r.json["items"].as_array().cloned().unwrap_or_default();
+    assert!(
+        !reported(&st, &homes[2].2),
+        "a volume with retain=false is reported retained: {st:?}"
+    );
+    assert!(
+        r.status == 404 || st.is_empty(),
+        "the volume of the app that did not retain still has a record: {}",
+        r.summary()
+    );
+
+    let polls = count(6, 24);
+    let (t_kill, t_start, t_bounce) = if full() { (2, 8, 14) } else { (1, 3, 4) };
+    let leader = v.f.c.leader().await;
+    for tick in 0..polls {
+        if tick == t_kill {
+            v.f.c.kill(leader).await;
+            wait_until(LONG, "two controllers are up", || {
+                let up = (0..3)
+                    .filter(|i| *i != leader && v.f.c.nodes[*i].up())
+                    .count();
+                async move { (up == 2).then_some(()) }
+            })
+            .await;
+            tokio::time::sleep(Duration::from_millis(2500)).await;
+        }
+        if tick == t_start {
+            v.f.c.start(leader).await;
+            v.f.wait_local(leader).await;
+        }
+        if tick == t_bounce {
+            v.f.bounce(homes[0].3).await;
+        }
+        let a = vol::up_api(&v.f);
+        for (id, dir, home, _) in homes.iter().take(2) {
+            let st = vol::status(&a, id, "data").await;
+            assert!(
+                reported(&st, home),
+                "poll {tick}: {id} is not reported retained on {home}: {st:?}"
+            );
+            assert_eq!(
+                vol::read_file(dir, "bytes").as_deref(),
+                Some(mib.as_slice()),
+                "poll {tick}: the 1 MiB file of {id}"
+            );
+        }
+        if tick + 1 < polls {
+            tokio::time::sleep(Duration::from_secs(5)).await;
+        }
+    }
+    v.shutdown().await;
+}
+
+// ═════════════════════════════════════════ CON-014 ═════════════════════════════════════════
+
+/// The CON-014 bound on one sample: (committed pod count, distinct active slots, active rows,
+/// slots with two active rows, highest active slot). A violation: more slots than pods, more than
+/// one doubled slot, more rows than pods plus one, or a slot at or above the pod count.
+fn con014_violation(replicas: i64, ordinals: i64, rows: i64, doubled: i64, top: i64) -> bool {
+    ordinals > replicas || doubled > 1 || rows > replicas + 1 || top >= replicas
+}
+
+#[derive(Default, Debug)]
+struct Sampled {
+    samples: u64,
+    max_rows: i64,
+    max_doubled: i64,
+    /// First and last violating sample, in ms since the sampler started.
+    window_ms: Option<(u128, u128)>,
+    violations: Vec<String>,
+}
+
+/// Samples the allocation table of every voter every 2 ms until `stop`. The count the bound is held
+/// against is the committed pod count, or, when `hi` is above it, the highest count committed so far
+/// (the surplus slots of a scale-down are then allowed until the next reconciler pass).
+fn con014_sampler(
+    paths: Vec<std::path::PathBuf>,
+    stop: std::sync::Arc<std::sync::atomic::AtomicBool>,
+    hi: std::sync::Arc<std::sync::atomic::AtomicI64>,
+) -> Sampled {
+    let t0 = Instant::now();
+    let sql = "WITH a AS (SELECT instance FROM allocation WHERE state = 'active' AND instance LIKE 'roll/main/%')
+        SELECT (SELECT CAST(json_extract(spec, '$.replicas') AS INTEGER) FROM resource
+                  WHERE kind = 'pod' AND app = 'roll' AND name = 'main'),
+               (SELECT count(DISTINCT instance) FROM a),
+               (SELECT count(*) FROM a),
+               (SELECT count(*) FROM (SELECT instance FROM a GROUP BY instance HAVING count(*) > 1)),
+               (SELECT max(CAST(substr(instance, 11) AS INTEGER)) FROM a)";
+    let mut out = Sampled::default();
+    let conns: Vec<_> = paths.iter().filter_map(|p| db::open(p).ok()).collect();
+    while !stop.load(std::sync::atomic::Ordering::Relaxed) {
+        for (node, c) in conns.iter().enumerate() {
+            let Ok(rows) = db::rows_on(c, sql) else {
+                continue;
+            };
+            let r = &rows[0];
+            let n = |i: usize| r[i].parse::<i64>().unwrap_or(-1);
+            let (replicas, ordinals, count, doubled, top) = (n(0), n(1), n(2), n(3), n(4));
+            if replicas < 0 {
+                continue;
+            }
+            out.samples += 1;
+            out.max_rows = out.max_rows.max(count);
+            out.max_doubled = out.max_doubled.max(doubled);
+            let bound = replicas.max(hi.load(std::sync::atomic::Ordering::Relaxed));
+            if con014_violation(bound, ordinals, count, doubled, top) {
+                let at = t0.elapsed().as_millis();
+                let w = out.window_ms.get_or_insert((at, at));
+                w.1 = at;
+            }
+            if con014_violation(bound, ordinals, count, doubled, top) && out.violations.len() < 20 {
+                out.violations.push(format!(
+                    "node {node}: pods {replicas} slots {ordinals} active_rows {count} doubled {doubled} top_slot {top}"
+                ));
+            }
+        }
+        std::thread::sleep(Duration::from_millis(2));
+    }
+    out
+}
+
+/// One seed of CON-014 through `/v2`: 3 voters, a standby and a worker; a 5-pod app is updated to an
+/// image whose pods never become ready (the surge copy stays), redeployed with `scale` 2 through a
+/// follower, the leader is cut off, `scale` 6 is committed through the other voter, the leader is
+/// healed; between those steps a placement of the second generation for a slot beyond the count and
+/// one for a second surge, as the deposed leader's scheduler pass computed them, reach the state
+/// machine through a voter. The allocation table of every voter is sampled every 2 ms.
+async fn trial_con014(seed: u64, strict: bool) -> Trial {
+    use std::sync::{
+        Arc,
+        atomic::{AtomicBool, AtomicI64, Ordering},
+    };
+    let hi = Arc::new(AtomicI64::new(0));
+    let mut v = Vec::new();
+    let mut rng = Rng::new(seed);
+    let mut c = boot(98 + (seed % 12) as u8, 5).await;
+    let world = c.world.clone();
+    let admin = admin_credential(&c);
+    let voters: Vec<usize> = {
+        let ids = c.voters().await;
+        ids.iter().filter_map(|id| c.idx_of(*id)).collect()
+    };
+    assert_eq!(voters.len(), 3);
+    let app = |image: &str, scale: u32| {
+        app_json("roll")
+            .image(image)
+            .scale(scale)
+            .cpu(0.01)
+            .memory(16 << 20)
+            .health("/h")
+            .build()
+    };
+    let api = |i: usize| V2::node_tls(&c, i, Some(&admin));
+    let a0 = api(voters[0]);
+    let d1 = a0.deploy(app("fixture/p:1", 5)).await.ok();
+    a0.wait_ready(&cw::dep_id(&d1), Duration::from_secs(120))
+        .await;
+    let digest2 = world.resolve("docker.io/fixture/p:2");
+    world.set_healthy(&digest2, false);
+    let stop = Arc::new(AtomicBool::new(false));
+    let paths: Vec<_> = voters.iter().map(|i| c.nodes[*i].cfg.state_db()).collect();
+    let sampler = {
+        let (stop, hi) = (stop.clone(), hi.clone());
+        if !strict {
+            hi.store(5, Ordering::Relaxed);
+        }
+        std::thread::spawn(move || con014_sampler(paths, stop, hi))
+    };
+    a0.deploy(app("fixture/p:2", 5)).await.ok();
+    wait_until(Duration::from_secs(60), "the surge copy is placed", || {
+        let w = world.clone();
+        async move { (w.running_of("roll/main/").len() >= 6).then_some(()) }
+    })
+    .await;
+    tokio::time::sleep(Duration::from_millis(rng.below(300))).await;
+    let leader = c.leader().await;
+    let others: Vec<usize> = voters.iter().copied().filter(|i| *i != leader).collect();
+    let (via, other) = (others[0], others[1]);
+    let mut ok2 = false;
+    for _ in 0..100 {
+        if api(via).deploy(app("fixture/p:2", 2)).await.is_success() {
+            ok2 = true;
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(100)).await;
+    }
+    chk!(v, ok2, "scale 2 never accepted");
+    // Late placements of a deposed leader's pass: a slot beyond the committed count, a second surge.
+    let dbp = c.nodes[leader].cfg.state_db();
+    let gen2 = qn(
+        &dbp,
+        "SELECT generation FROM resource WHERE kind='pod' AND app='roll' AND name='main'",
+    ) as u64;
+    let digest_row = q1(
+        &dbp,
+        "SELECT digest FROM allocation WHERE instance LIKE 'roll/main/%' ORDER BY generation DESC LIMIT 1",
+    )
+    .unwrap_or_default();
+    let m = |i: usize| c.nodes[i].id();
+    let mut late = Vec::new();
+    for (slot, node) in [(4u32, other), (1u32, via)] {
+        let cmd = Command::Allocate {
+            instance: InstanceId::new("roll", "main", slot),
+            machine: m(node),
+            generation: gen2,
+            digest: ImageDigest(digest_row.clone()),
+        };
+        let (o, effective) = deliver(&c, node, cmd).await;
+        chk!(
+            v,
+            !effective,
+            "a late placement of slot {slot} took effect: {o}"
+        );
+        late.push(o);
+    }
+    tokio::time::sleep(Duration::from_millis(rng.below(200))).await;
+    c.partition(leader);
+    if !strict {
+        hi.store(6, Ordering::Relaxed);
+    }
+    let mut scaled = false;
+    for _ in 0..200 {
+        if api(other).deploy(app("fixture/p:2", 6)).await.is_success() {
+            scaled = true;
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(100)).await;
+    }
+    chk!(
+        v,
+        scaled,
+        "scale 6 never accepted after the leader was cut off"
+    );
+    tokio::time::sleep(Duration::from_millis(rng.below(400))).await;
+    c.heal(leader);
+    tokio::time::sleep(Duration::from_millis(500)).await;
+    world.set_healthy(&digest2, true);
+    let converge = Instant::now();
+    loop {
+        let pods = api(other).pods("roll").await;
+        let running = world.running_of("roll/main/");
+        if pods.len() == 6
+            && pods.iter().all(|p| p["ready"] == json!(true))
+            && running.len() == 6
+            && running
+                .iter()
+                .all(|k| k.spec.image.0.contains("fixture/p@"))
+        {
+            break;
+        }
+        if converge.elapsed() > Duration::from_secs(300) {
+            v.push(format!(
+                "no convergence in 300 s: pods={} running={}",
+                pods.len(),
+                running.len()
+            ));
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(250)).await;
+    }
+    stop.store(true, Ordering::Relaxed);
+    let sampled = sampler.join().unwrap();
+    // Non-vacuous: the sampler saw the surge (a doubled slot, 6 active rows of 5) and enough samples.
+    chk!(v, sampled.samples >= 50, "only {} samples", sampled.samples);
+    chk!(v, sampled.max_doubled >= 1, "the sampler never saw a surge");
+    for x in &sampled.violations {
+        v.push(format!("bound violated: {x}"));
+    }
+    let info = format!(
+        "samples={} max_active_rows={} max_doubled={} violation_window_ms={:?} late={late:?} converge_s={:.0}",
+        sampled.samples,
+        sampled.max_rows,
+        sampled.max_doubled,
+        sampled.window_ms,
+        converge.elapsed().as_secs_f32()
+    );
+    c.shutdown_all().await;
+    (seed, v, info)
+}
+
+fn con014_oracle() {
+    assert!(con014_violation(2, 3, 3, 1, 2), "more slots than pods");
+    assert!(con014_violation(5, 5, 7, 2, 4), "two doubled slots");
+    assert!(con014_violation(5, 5, 7, 1, 4), "two surplus rows");
+    assert!(con014_violation(2, 2, 2, 0, 2), "a slot at the count");
+    assert!(!con014_violation(5, 5, 6, 1, 4), "one surge is the bound");
+}
+
+async fn trial_con014_relaxed(seed: u64) -> Trial {
+    trial_con014(seed, false).await
+}
+
+async fn trial_con014_strict(seed: u64) -> Trial {
+    trial_con014(seed, true).await
+}
+
+/// CON-014 (a), (c), (d) through `/v2`, in each seed a fresh cluster of 3 voters, a standby and a
+/// worker: a 5-pod app updated to a new image whose pods never become ready is redeployed with
+/// `scale` 2 through a follower, then the leader is cut off, `scale` 6 is committed through the other
+/// voter and the leader healed, with two late placements of the deposed leader's pass delivered after
+/// the scale-down (one for a slot beyond the committed count, one for a second surge): both are
+/// rejected, and in the allocation table of every voter, sampled every 2 ms, at most one slot has
+/// two active rows and the slots and active rows never exceed the highest count committed so far
+/// (plus one surge row); the app converges to 6 ready pods of the new digest, so no extra copy is
+/// left. The sampler must see a surge (non-vacuous), and `con014_violation` is checked on a state
+/// that breaks each bound (the negative control inside the test). Counts: 5 seeds by default, the
+/// record's 50 with `NCA_FULL=1`, five clusters at a time. The `docker ps` half is the live run;
+/// criterion (b) at the committed count is `con014_slots_never_exceed_the_committed_count...`.
+#[tokio::test(flavor = "multi_thread", worker_threads = 8)]
+async fn con014_the_surge_bound_holds_with_a_deposed_leader_in_50_seeds() {
+    con014_oracle();
+    let n = count(5, 50) as u64;
+    let bad = run_seeds("CON-014", 5, 0..n, trial_con014_relaxed).await;
+    assert!(bad.is_empty(), "{bad:#?}");
+}
+
+/// CON-014 (b) at the committed count: the same scenario, the bound held at every sample against
+/// the pod count the last commit set (the record: "the number of slots never exceeds the committed
+/// pod count", "a scale-down ... leaves no extra copy behind"). Counts: 5 seeds by default, 50 with
+/// `NCA_FULL=1`.
+#[ignore = "PRODUCT: a /v2 redeploy that lowers `scale` commits the count without the stop intent of the dropped slots (state/deploy.rs deploy_apps; blueprint::scale does give it), so slots 2..4 stay active above a committed count of 2"]
+#[tokio::test(flavor = "multi_thread", worker_threads = 8)]
+async fn con014_slots_never_exceed_the_committed_count_after_a_scale_down_in_50_seeds() {
+    con014_oracle();
+    let n = count(5, 50) as u64;
+    let bad = run_seeds("CON-014 strict", 5, 0..n, trial_con014_strict).await;
+    assert!(bad.is_empty(), "{bad:#?}");
+}
+
+// ═════════════════════════════════════════ COR-016 ═════════════════════════════════════════
+
+/// One seed of COR-016 through `/v2`: 3 controllers, apps `da` and `db` of 6 pods (4 of the 12 on each
+/// machine), machine `seed % 3` drained with a 90 s timeout through another machine.
+async fn trial_cor016(seed: u64) -> Trial {
+    let mut v = Vec::new();
+    let mut c = boot(126 + (seed % 20) as u8, 3).await;
+    let admin = admin_credential(&c);
+    let k = (seed % 3) as usize;
+    let drained = c.nodes[k].id().to_string();
+    let api = V2::node_tls(&c, (k + 1) % 3, Some(&admin));
+    let app = |id: &str, scale: u32| {
+        app_json(id)
+            .image(&format!("fixture/{id}:1"))
+            .scale(scale)
+            .cpu(0.01)
+            .memory(16 << 20)
+            .build()
+    };
+    let voters_before = c.voters().await;
+    let dep = api
+        .deploy_batch(vec![app("da", 6), app("db", 6)])
+        .await
+        .ok();
+    api.wait_ready(&cw::dep_id(&dep), Duration::from_secs(120))
+        .await;
+    let dc_deployed = std::sync::atomic::AtomicBool::new(false);
+    let pods_on = |api: V2, machine: String| {
+        let with_dc = dc_deployed.load(std::sync::atomic::Ordering::Relaxed);
+        async move {
+            let mut out = Vec::new();
+            let apps: &[&str] = if with_dc {
+                &["da", "db", "dc"]
+            } else {
+                &["da", "db"]
+            };
+            for &a in apps {
+                for p in api.pods(a).await {
+                    if p["machine_id"] == json!(machine) {
+                        out.push((a, p));
+                    }
+                }
+            }
+            out
+        }
+    };
+    let before = pods_on(api.clone(), drained.clone()).await;
+    chk!(
+        v,
+        before.len() >= 3
+            && before.iter().all(|(_, p)| p["ready"] == json!(true))
+            && before.iter().any(|(a, _)| *a == "da")
+            && before.iter().any(|(a, _)| *a == "db"),
+        "the precondition: the machine holds at least 3 ready pods of both apps: {} pod(s)",
+        before.len()
+    );
+    let t0 = Instant::now();
+    let r = api.drain(&drained, Some(90_000)).await;
+    chk!(v, r.status == 202, "drain: {}", r.summary());
+    let m = api.get(&format!("/v2/machines/{drained}")).await.json;
+    chk!(
+        v,
+        m["status"] == json!("draining"),
+        "the machine is not draining after the call: {}",
+        m["status"]
+    );
+    let done = mach::wait_drain_over(&api, &drained, 90).await;
+    let took = t0.elapsed();
+    chk!(
+        v,
+        done["state"] == json!("completed") && took < Duration::from_secs(90),
+        "drain ended {} after {took:?}",
+        done["state"]
+    );
+    let after = pods_on(api.clone(), drained.clone()).await;
+    chk!(
+        v,
+        after.is_empty(),
+        "the drained machine still holds {} pod(s)",
+        after.len()
+    );
+    let mut gone = false;
+    for _ in 0..300 {
+        if c.world.running_on(k).is_empty() {
+            gone = true;
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(100)).await;
+    }
+    chk!(v, gone, "containers are left on the drained machine");
+    for a in ["da", "db"] {
+        let pods = api.pods(a).await;
+        chk!(
+            v,
+            pods.len() == 6
+                && pods
+                    .iter()
+                    .all(|p| p["ready"] == json!(true) && p["machine_id"] != json!(drained)),
+            "{a}: {} pods, not all ready elsewhere",
+            pods.len()
+        );
+    }
+    let m = api.get(&format!("/v2/machines/{drained}")).await.json;
+    chk!(
+        v,
+        m["status"] == json!("draining"),
+        "status after the drain: {}",
+        m["status"]
+    );
+    chk!(
+        v,
+        c.voters().await == voters_before,
+        "the voter set changed"
+    );
+    // No pod lands on it any more.
+    api.deploy(app("dc", 4)).await.ok();
+    dc_deployed.store(true, std::sync::atomic::Ordering::Relaxed);
+    let dc = tokio::time::timeout(Duration::from_secs(60), async {
+        loop {
+            let p = api.pods("dc").await;
+            if p.len() == 4 && p.iter().all(|x| x["ready"] == json!(true)) {
+                return p;
+            }
+            tokio::time::sleep(Duration::from_millis(200)).await;
+        }
+    })
+    .await;
+    chk!(
+        v,
+        dc.is_ok(),
+        "the app deployed after the drain did not come up"
+    );
+    chk!(
+        v,
+        pods_on(api.clone(), drained.clone()).await.is_empty(),
+        "a pod landed on the drained machine"
+    );
+    let info = format!(
+        "drained_node={k} pods_before={} drain_s={:.1}",
+        before.len(),
+        took.as_secs_f32()
+    );
+    c.shutdown_all().await;
+    (seed, v, info)
+}
+
+/// COR-016 [B] on a simulated cluster of 3 nodes: in each seed `da` and `db` (6 pods each) run, the
+/// machine of the seed (`seed % 3`) holds at least 3 ready pods of both apps (the precondition,
+/// which is also the check's negative control: the zero-pod check reads non-zero before the call), and
+/// `machines.drain` is called through another machine. Pass in every seed: the call is accepted and
+/// the machine reads `draining`, the drain completes within 90 s, no pod and no container is left on
+/// the machine, both apps have 6 ready pods on the others, the machine stays `draining`, the voter
+/// set is unchanged, and an app deployed afterwards puts no pod on it. Seeds: 10 by default, the
+/// record's 50 with `NCA_FULL=1`, five clusters at a time. The `docker ps` half is the live run.
+#[tokio::test(flavor = "multi_thread", worker_threads = 8)]
+async fn cor016_drain_moves_every_pod_off_in_50_seeds() {
+    let n = count(10, 50) as u64;
+    let bad = run_seeds("COR-016", 5, 0..n, trial_cor016).await;
+    assert!(bad.is_empty(), "{bad:#?}");
 }
