@@ -1,10 +1,12 @@
-"""SDK-08, 11, 13 and 15 against a real cluster: lost answers, key scopes, machine capacity, crons."""
+"""SDK-08, 11, 13 and 15 against a real cluster: lost answers, key scopes, machine capacity (pending
+pods, drain refusals), crons (concurrent runs, exit codes, retries), a watch through a daemon restart."""
 
 from __future__ import annotations
 
 import base64
 import http.client
 import json
+import os
 import ssl
 import threading
 import time
@@ -19,7 +21,7 @@ from nabedra_container_apps import (
 )
 from nabedra_container_apps import _transport
 
-from .support import API_KEY, ENDPOINT, IMAGE, LiveCase, serve_app, serve_spec, wait_until
+from .support import API_KEY, ENDPOINT, IMAGE, OTHER_ENDPOINTS, LiveCase, serve_app, serve_spec, wait_until
 
 
 @contextmanager
@@ -177,8 +179,13 @@ class TestMachines(LiveCase):
         self.assertEqual(total.capacity.memory, sum(m.resources.capacity.memory for m in machines))
 
     def allocation_is_steady(self) -> bool:
+        # A pod that is being stopped (the previous test's `sleep` pods ignore SIGTERM and take the
+        # whole 30 s grace) still holds its allocation: wait until none is on its way out.
+        for machine in self.cluster.machines.list():
+            if any(pod.status in ("draining", "stopped") for pod in self.cluster.machines.pods(machine.id)):
+                return False
         first = self.cluster.resources().allocated
-        time.sleep(8)
+        time.sleep(5)
         return self.cluster.resources().allocated == first
 
     def test_sdk_13_allocation_follows_pod_requests(self) -> None:
@@ -230,6 +237,16 @@ class TestMachines(LiveCase):
         self.assertEqual(data["machines"], workers)
         self.assertRegex(data["pending_since"], r"^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$")
         self.assertTrue(data["shortage_id"].startswith("sh-"))
+        # The pod that fits nowhere is listed (decision 31): no machine, pending, with its reason.
+        pods = self.cluster.apps.pods(app_id)
+        pending = [pod for pod in pods if pod.machine_id is None]
+        self.assertEqual(len(pending), 1, [(p.id, p.status, p.machine_id) for p in pods])
+        self.assertEqual((pending[0].status, pending[0].ready, list(pending[0].addresses)), ("pending", False, []))
+        self.assertIn("no machine has room", pending[0].message or "")
+        status = self.cluster.apps.status(app_id)
+        self.assertEqual(status.pending_pods, 1, status)
+        self.assertIn(status.state, ("pending", "rolling_out"), status)  # some pods run, one waits for room
+        self.assertEqual(status.desired_pods, fitting + 1)
 
     def test_sdk_15_drain_is_refused_for_a_machine_with_a_local_persistent_volume(self) -> None:
         app_id = self.name("s15d")
@@ -237,9 +254,31 @@ class TestMachines(LiveCase):
         self.deploy_ready(app)
         machine_id = self.cluster.apps.pods(app_id)[0].machine_id
         self.assertIsNotNone(machine_id)
-        with self.assertRaises(ConflictError):
+        with self.assertRaises(ConflictError) as caught:
             self.cluster.machines.drain(machine_id or "", timeout="30s")
+        # decision 46: the refusal names the app and the volume
+        self.assertIn(app_id, str(caught.exception))
+        self.assertIn("data", str(caught.exception))
         self.assertEqual(self.cluster.machines.get(machine_id or "").status, "active")
+
+    def test_sdk_15_drain_with_no_room_elsewhere_is_refused(self) -> None:
+        machines = [m for m in self.cluster.machines.list() if m.status == "active"]
+        workers = [m for m in machines if m.role == "worker"]
+        if not workers or len(machines) < 3:
+            self.skipTest("needs a worker and at least three active machines")
+        free = [m.resources.available.cpu for m in machines]
+        cpu = round(min(free) - 0.02, 2)
+        if cpu <= 0.05 or max(free) >= 2 * cpu:
+            self.skipTest("the machines' free CPU is too uneven for one pod per machine")
+        app_id = self.name("s15n")
+        app = App(app_id, pod_spec=PodSpec(IMAGE, cpu=cpu, memory="32Mi", port=8080, health="/", command=["sh", "-c", serve_spec().command[2]]),
+                  scale=len(machines))
+        self.deploy_ready(app, timeout="4m")
+        victim = next(p.machine_id for p in self.cluster.apps.pods(app_id) if p.machine_id in {w.id for w in workers})
+        with self.assertRaises(ConflictError) as caught:
+            self.cluster.machines.drain(victim, timeout="30s")
+        self.assertIn("evacuation is unsafe", str(caught.exception))
+        self.assertEqual(self.cluster.machines.get(victim).status, "active")
 
 
 class TestCrons(LiveCase):
@@ -269,6 +308,21 @@ class TestCrons(LiveCase):
         self.assertEqual(done.exit_code, 3)
         self.assertEqual(done.attempt, 2)
 
+    def test_sdk_15_triggers_during_a_run_start_runs_of_their_own(self) -> None:
+        """Decision 25 (v2.md 11.10): no concurrency limit; a trigger while a run is active is not a conflict."""
+        cron_id = self.own_cron(self.name("s15k"))
+        self.cluster.crons.deploy(Cron(cron_id, pod_spec=self.pod("echo started; sleep 30; echo finished")))
+        first = self.cluster.crons.runs.trigger(cron_id)
+        wait_until(lambda: self.cluster.crons.runs.get(first.id).state == "running", 120, "the first run to start")
+        second = self.cluster.crons.runs.trigger(cron_id)
+        self.assertNotEqual(first.id, second.id)
+        wait_until(lambda: self.cluster.crons.runs.get(second.id).state == "running", 120, "the second run to start")
+        self.assertEqual(self.cluster.crons.runs.get(first.id).state, "running", "the first run goes on")
+        self.assertEqual({r.id for r in self.cluster.crons.runs.list(cron_id=cron_id, state="running")}, {first.id, second.id})
+        for run in (first, second):
+            done = self.cluster.crons.runs.wait(run.id, timeout="3m")
+            self.assertEqual((done.state, done.exit_code, done.attempt), ("succeeded", 0, 1))
+
     def test_sdk_15_active_run_blocks_remove_and_cancel_ends_it(self) -> None:
         cron_id = self.own_cron(self.name("s15c"))
         self.cluster.crons.deploy(Cron(cron_id, pod_spec=self.pod("trap 'exit 0' TERM; sleep 600 & wait")))
@@ -291,6 +345,50 @@ class TestCrons(LiveCase):
         scheduled = wait_until(lambda: [r for r in self.cluster.crons.runs.list(cron_id=cron_id) if r.id != manual.id],
                                170, "a scheduled run after resume")
         self.assertEqual(self.cluster.crons.runs.wait(scheduled[0].id, timeout="3m").state, "succeeded")
+
+
+class TestWatch(LiveCase):
+    """A watch keeps its place through a restart of the daemon it is connected to (PYFT-009, decision 41).
+
+    run.sh mounts a directory at ``$NCA_LIVE_SIGNALS`` and restarts the daemon of ``NCA_ENDPOINT``
+    when this test creates ``restart-endpoint`` there; it creates ``restarted-endpoint`` when the
+    daemon is back."""
+
+    def test_sdk_15_a_watch_survives_a_daemon_restart(self) -> None:
+        signals = os.environ.get("NCA_LIVE_SIGNALS", "")
+        if not signals or not OTHER_ENDPOINTS:
+            self.skipTest("NCA_LIVE_SIGNALS and NCA_OTHER_ENDPOINTS are not set")
+        apps = [self.own_app(self.name(f"s15w{letter}")) for letter in "abc"]
+        seen: list = []
+        failures: list = []
+        watch = self.cluster.watch(events=["app.created"])
+
+        def read() -> None:
+            try:
+                for event in watch:
+                    seen.append(event)
+            except Exception as error:  # noqa: BLE001
+                failures.append(error)
+
+        reader = threading.Thread(target=read, daemon=True)
+        reader.start()
+        self.addCleanup(watch.close)
+        time.sleep(2)
+        self.cluster.apps.deploy(serve_app(apps[0], "w"))
+        wait_until(lambda: any(e.app_id == apps[0] for e in seen), 60, "app.created before the restart")
+        done = os.path.join(signals, "restarted-endpoint")
+        if os.path.exists(done):
+            os.remove(done)
+        open(os.path.join(signals, "restart-endpoint"), "w").close()
+        with Cluster(OTHER_ENDPOINTS[0], api_key=API_KEY, timeout="30s") as other:  # a write while it restarts
+            other.apps.deploy(serve_app(apps[1], "w"))
+        wait_until(lambda: os.path.exists(done), 120, "the host to restart the daemon")
+        self.cluster.apps.deploy(serve_app(apps[2], "w"))  # through the restarted daemon
+        wait_until(lambda: {e.app_id for e in seen} >= set(apps), 120, "the watch to deliver the three app.created events")
+        self.assertEqual(failures, [], "the watch must not raise through the restart")
+        ids = [e.id for e in seen if e.app_id in apps]
+        self.assertEqual(ids, sorted(set(ids)), "strictly increasing ids, no duplicates")
+        self.assertEqual(len(ids), 3)
 
 
 if __name__ == "__main__":
