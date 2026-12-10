@@ -11,6 +11,11 @@ use std::collections::BTreeSet;
 
 pub(super) const AUTHORIZATION_EPOCH: &str = "authorization_epoch";
 
+/// In `SetMachineState.labels` (a change, merged at apply), the value that removes its key.
+/// A label value never holds a control character (v2.md §1), so no value set by a caller
+/// is mistaken for it.
+pub(crate) const LABEL_REMOVED: &str = "\u{0}";
+
 fn wake_authorization(ctx: &Ctx<'_>) -> Result<()> {
     let epoch = db::meta_get(ctx.c, AUTHORIZATION_EPOCH)?
         .checked_add(1)
@@ -281,12 +286,19 @@ pub(crate) fn set_state(
         }
         m.joined = m.joined || j;
     }
-    if let Some(l) = labels {
-        let mut l = l.clone();
-        if m.info.ingress {
-            l.insert("ingress".into(), "true".into());
+    if let Some(change) = labels {
+        // COR-013: a merge decided here, on the labels as they are at apply: each key named
+        // is set, or removed when its value is [`LABEL_REMOVED`]; other keys are kept.
+        for (k, v) in change {
+            if v == LABEL_REMOVED {
+                m.info.labels.remove(k);
+            } else {
+                m.info.labels.insert(k.clone(), v.clone());
+            }
         }
-        m.info.labels = l;
+        if m.info.ingress {
+            m.info.labels.insert("ingress".into(), "true".into());
+        }
     }
     if m == before {
         return Ok(Outcome::Ignored);

@@ -128,6 +128,13 @@ pub async fn events(rid: Option<Extension<RequestId>>, r: Req) -> ApiResult {
         (log, cluster_id)
     } else {
         let (cluster, _) = super::voter(&r.ctx)?;
+        // COR-013: a page, and the "from now" start of a follow, read the log as committed,
+        // not as this voter has applied it so far (an event of a write the caller already
+        // saw acknowledged is never missing). A follow from a cursor needs no barrier: it
+        // streams every event after it as it is applied.
+        if !follow || cursor.is_none() {
+            super::deploy::read_barrier(&r).await?;
+        }
         (cluster.events.clone(), cluster.identity.cluster.to_string())
     };
 
