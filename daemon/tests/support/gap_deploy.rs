@@ -34,6 +34,27 @@ use std::collections::BTreeSet;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
+// ───────────────────────────── NCA_FULL (decision 58c) ─────────────────────────────
+
+/// Whether `NCA_FULL=1`: every seeded or repeated test then runs the count its record states.
+pub fn full() -> bool {
+    std::env::var("NCA_FULL").is_ok_and(|v| v == "1")
+}
+
+/// `default` normally, `full` under `NCA_FULL=1`.
+pub fn count(default: usize, full_count: usize) -> usize {
+    if full() { full_count } else { default }
+}
+
+/// The seeds of part `part` (0-based) of `parts`: seeds `0..count(default, full_count)`
+/// dealt round-robin, so every part sees a mix and the parts together are exactly the seeds.
+pub fn seeds(part: usize, parts: usize, default: usize, full_count: usize) -> Vec<u64> {
+    (0..count(default, full_count))
+        .filter(|s| s % parts == part)
+        .map(|s| s as u64)
+        .collect()
+}
+
 // ───────────────────────────── gate and slots ─────────────────────────────
 
 static GATE: tokio::sync::Semaphore = tokio::sync::Semaphore::const_new(3);
