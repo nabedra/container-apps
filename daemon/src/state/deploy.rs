@@ -862,6 +862,19 @@ fn validate_state(ctx: &Ctx<'_>, candidates: &[Candidate]) -> Result<()> {
                 return Err(route_taken(cand, j, r, owner));
             }
         }
+        // A volume removed without `retain` is deleted, not taken back by a redeploy.
+        for (path, v) in &cand.spec.volumes {
+            if super::volumes_v2::being_deleted(ctx.c, &cand.id, &v.name)? {
+                let key = serde_json::to_string(path).unwrap_or_default();
+                let path = cand.path(&format!("volumes[{key}]"));
+                return Err(Error::conflict(format!(
+                    "{path}: volume {:?} was removed without retain and is still being \
+                     deleted; declare it again once its deletion is done",
+                    v.name
+                ))
+                .with_path(path));
+            }
+        }
         if let Some(stored) = &cand.stored {
             let before = parse_declared("", &stored.declared)?;
             let old: BTreeMap<&str, &wire::VolumeDecl> = before
@@ -922,6 +935,9 @@ fn route_taken(cand: &Candidate, j: usize, r: &wire::Route, owner: &str) -> Erro
 /// (some app, this batch included, with a handler matching `volume.create`, or a webhook
 /// subscribed to it); otherwise `invalid` at `<prefix>volumes["<path>"].type`. `apps` are the
 /// changed apps of this command (their new declarations), `prefixes` their §5 path prefixes.
+/// Against the stored volume rows (declared or retained): the same type, never smaller, and a
+/// local persistent volume grows only if every machine storing one of its slots has the
+/// growth free (EDGE-024, `conflict` naming the machine, the needed and the free size).
 /// extend here: P7
 fn check_shared_volume_handlers(
     ctx: &Ctx<'_>,
@@ -937,6 +953,10 @@ fn check_shared_volume_handlers(
     };
     // A volume declared again over a retained one (its app removed it, or the app itself
     // was removed) takes its data back: the same type, never smaller.
+    // EDGE-024: a local persistent volume that grows needs the difference free on every
+    // machine storing one of its slots (`volume_home`; a slot not placed yet needs no room
+    // now): machine -> (bytes needed, path and volume of the first growth there).
+    let mut growth: BTreeMap<MachineId, (u64, String, String)> = BTreeMap::new();
     for (i, (id, app)) in apps.iter().enumerate() {
         for (path, v) in &app.volumes {
             let Some((kept, _)) = db::get_typed::<Volume>(ctx.c, Kind::Volume, id, &v.name)? else {
@@ -957,6 +977,11 @@ fn check_shared_volume_handlers(
                 ));
             }
             let was = kept.size.as_deref().and_then(|s| parse_bytes(s).ok());
+            if was != v.size && v.kind != wire::VolumeType::Ephemeral {
+                // Usage (plan `cluster/usage.md`, Disk): the old size is charged up to this
+                // change, the new one from it (rolled back with the command if it fails).
+                super::usage::settle_volume(ctx, id, &v.name)?;
+            }
             if let (Some(was), Some(now)) = (was, v.size) {
                 if now < was {
                     return Err(Error::invalid_at(
@@ -964,7 +989,39 @@ fn check_shared_volume_handlers(
                         format!("cannot shrink volume {:?} from {was} bytes", v.name),
                     ));
                 }
+                if now > was && super::machines::local_volume_size(&kept).1 {
+                    let mut st = ctx.c.prepare_cached(
+                        "SELECT machine FROM volume_home WHERE scope = ?1 AND volume = ?2",
+                    )?;
+                    let homes = st
+                        .query_map(params![id, v.name], |r| r.get::<_, String>(0))?
+                        .collect::<rusqlite::Result<Vec<String>>>()?;
+                    for m in homes.iter().filter_map(|m| m.parse::<MachineId>().ok()) {
+                        let e = growth
+                            .entry(m)
+                            .or_insert_with(|| (0, at(i, path, "size"), v.name.clone()));
+                        e.0 = e.0.saturating_add(now - was);
+                    }
+                }
             }
+        }
+    }
+    for (m, (needed, path, name)) in growth {
+        // A slot whose machine is gone holds no data anywhere and stays pending (FT-304).
+        let Some(rec) = db::get_machine(ctx.c, m)? else {
+            continue;
+        };
+        let free = super::machines::machine_resources(ctx.c, &rec)?
+            .available()
+            .2;
+        if i128::from(needed) > free {
+            let size = crate::v2::units::canonical_size;
+            return Err(Error::conflict(format!(
+                "{path}: growing volume {name:?} needs {} more disk on machine {m}, which has {} free",
+                size(needed),
+                size(u64::try_from(free.max(0)).unwrap_or(u64::MAX)),
+            ))
+            .with_path(path));
         }
     }
     let shared: Vec<(usize, &String)> = apps

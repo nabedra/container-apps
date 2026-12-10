@@ -80,6 +80,10 @@ pub struct LocalMemory {
     /// (1.1.0, P7) The message of the last `Scheduled` report per allocation (why it waits
     /// for a volume), so a changed reason is reported once.
     waits: BTreeMap<AllocKey, Option<String>>,
+    /// Stopping allocations whose container is gone but whose disk could not be unmounted:
+    /// their removal is not confirmed (the leader detaches a disk only once the allocation
+    /// left this machine) and the unmount is tried again every pass.
+    unreleased: BTreeMap<AllocKey, super::volumes::UnmountFailure>,
 }
 
 /// One step for the executor.
@@ -188,11 +192,12 @@ pub fn plan(
     }
 
     // 2. A stopping allocation with no container left is reported removed (resent until a
-    //    voter acknowledges it committed).
+    //    voter acknowledges it committed), unless its disk is still mounted here.
     for k in &stopping {
         if observed
             .iter()
             .any(|c| AllocKey::of_container(c).as_ref() == Some(k))
+            || memory.unreleased.contains_key(k)
         {
             continue;
         }
@@ -1046,17 +1051,20 @@ async fn remove_all(
         ctx.runtime.remove(&r.id).await?;
         // P7: the slot's disk is unmounted before its stop is reported (the leader detaches
         // it only once the allocation left this machine).
-        if let Some(k) = &r.key {
-            super::volumes::release(&ctx.cfg, ctx.view.current().as_deref(), k).await;
-        }
-        Ok::<(), Error>(())
+        let unreleased = match &r.key {
+            Some(k) => super::volumes::release(&ctx.cfg, ctx.view.current().as_deref(), k)
+                .await
+                .err(),
+            None => None,
+        };
+        Ok::<_, Error>(unreleased)
     }))
     .await;
     let mut removed_any = false;
     let mut forget = Vec::new();
     for (r, result) in removals.iter().zip(results) {
         match result {
-            Ok(()) => {
+            Ok(unreleased) => {
                 volumes.removed(ctx, &r.id.0);
                 removed_any = true;
                 // (1.1.0, P10) The pod stopped: its usage meter ends now.
@@ -1065,9 +1073,16 @@ async fn remove_all(
                 }
                 forget.extend(r.ip);
                 if let Some(k) = &r.listed_stopping {
-                    let mut stopped = report(k, InstanceStatus::Stopped);
-                    stopped.removed = true;
-                    send(ctx, memory, stopped);
+                    match unreleased {
+                        // Not confirmed while its disk is mounted: the allocation stays
+                        // stopping, so the leader does not ask for the disk's detach.
+                        Some(failure) => still_mounted(ctx, memory, k, failure),
+                        None => {
+                            let mut stopped = report(k, InstanceStatus::Stopped);
+                            stopped.removed = true;
+                            send(ctx, memory, stopped);
+                        }
+                    }
                 }
             }
             Err(e) => tracing::warn!(container = %r.id, "remove failed: {e}"),
@@ -1080,6 +1095,43 @@ async fn remove_all(
         }
     }
     removed_any
+}
+
+/// The container of stopping allocation `k` is gone but a disk of its slot is still mounted:
+/// remembered (its removal waits, [`plan`] step 2) and reported once per reason as a
+/// `Stopping` report whose message the voters turn into the volume's status message.
+fn still_mounted(
+    ctx: &super::MachineContext,
+    memory: &mut LocalMemory,
+    k: &AllocKey,
+    failure: super::volumes::UnmountFailure,
+) {
+    if memory.unreleased.get(k) == Some(&failure) {
+        return;
+    }
+    let mut r = report(k, InstanceStatus::Stopping);
+    r.message = Some(failure.message());
+    memory.unreleased.insert(k.clone(), failure);
+    send(ctx, memory, r);
+}
+
+/// Tries again to unmount the disks of the stopping allocations whose unmount failed; once
+/// it succeeds [`plan`] reports the removal. An allocation no longer listed as stopping (a
+/// forced detach fenced it, or its machine's rows were removed) is forgotten.
+async fn retry_unmounts(ctx: &super::MachineContext, view: &View, memory: &mut LocalMemory) {
+    let keys: Vec<AllocKey> = memory.unreleased.keys().cloned().collect();
+    for k in keys {
+        if row(view, &k).is_none_or(|a| a.record.state != AllocationState::Stopping) {
+            memory.unreleased.remove(&k);
+            continue;
+        }
+        match super::volumes::release(&ctx.cfg, Some(view), &k).await {
+            Ok(()) => {
+                memory.unreleased.remove(&k);
+            }
+            Err(failure) => still_mounted(ctx, memory, &k, failure),
+        }
+    }
 }
 
 /// Executes one pass. Returns true when a container was removed (the caller runs the start
@@ -1311,6 +1363,7 @@ pub async fn run(ctx: super::MachineContext, mut shutdown: tokio::sync::watch::R
                     memory.prepared.retain(|k, _| listed.contains_key(k));
                     memory.exits.retain(|k, _| listed.contains_key(k));
                     memory.waits.retain(|k, _| listed.contains_key(k));
+                    retry_unmounts(&ctx, &view, &mut memory).await;
                     let actions = plan(&view, &observed, &memory, ctx.view.confirmed(), now);
                     again = execute(
                         &ctx,

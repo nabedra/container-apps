@@ -334,6 +334,10 @@ pub struct RequestPayload {
     pub repeat: bool,
     /// Delete of a row that never got a disk: drop the row, no event.
     pub forget: bool,
+    /// Detach not possible yet: `machine` could not unmount the disk after its slot's pod
+    /// was removed there (the reason). The row keeps its state and shows the reason as its
+    /// message; the machine does not confirm the removal until the unmount succeeds.
+    pub unmount_failed: Option<String>,
 }
 
 fn ignored() -> Response {
@@ -376,7 +380,8 @@ fn declared_size(c: &Connection, app: &str, name: &str) -> Result<Option<u64>> {
 ///   `volume.create` at once. On an existing `pending` row, `volume.create` for `machine`.
 /// - `Attach`: a `detached` disk to `machine` (an active allocation of the slot, in its zone).
 /// - `Detach`: an `available` disk whose slot has no pod on its machine any more, or with
-///   `force` whose machine is unreachable or gone.
+///   `force` whose machine is unreachable or gone. With `unmount_failed` (from `machine`,
+///   where its slot's pod is stopping): no detach, the reason becomes the row's message.
 /// - `Resize`: an `available` volume whose declared size grew.
 /// - `Delete`: a removed, unretained volume (a detached disk or a shared export no pod of
 ///   the app uses); with `forget`, a row that never got a disk is dropped without an event.
@@ -436,6 +441,19 @@ pub(crate) fn request(ctx: &Ctx<'_>, volume_id: &str, op: VolumeOp, payload: &Va
             };
             if row.state != AVAILABLE {
                 return ignored();
+            }
+            if let Some(reason) = &p.unmount_failed {
+                if !row.persistent() || p.machine != Some(m) || !slot_on(ctx.c, &instance, m)? {
+                    return ignored();
+                }
+                let message = format!("the disk could not be unmounted on machine {m}: {reason}");
+                let message: String = message.chars().take(MESSAGE_MAX).collect();
+                if row.message.as_deref() == Some(message.as_str()) {
+                    return ignored();
+                }
+                row.message = Some(message);
+                save(ctx.c, &row)?;
+                return Ok(Outcome::Done);
             }
             if p.force {
                 if !machine_lost(ctx.c, Some(m))? {
@@ -687,6 +705,8 @@ pub(crate) fn answer(ctx: &Ctx<'_>, volume_id: &str, answer: &VolumeAnswer) -> R
             if pending != Some(VolumeOp::Delete) {
                 return stale;
             }
+            // Charged until it is deleted (plan `cluster/usage.md`, Disk).
+            super::usage::settle_volume(ctx, &row.app, &row.name)?;
             forget(ctx, &row.volume_id)?;
             return Ok(Outcome::Applied { applied: true });
         }
@@ -746,6 +766,18 @@ fn fence(ctx: &Ctx<'_>, row: &VolumeRow) -> Result<()> {
 /// disks and exports are kept and reported `retained`; without, they are detached and
 /// deleted by the leader. Rows that never got a disk are dropped.
 pub(crate) fn volume_removed(ctx: &Ctx<'_>, app: &str, name: &str, retain: bool) -> Result<()> {
+    // Usage: charged up to its removal at the size declared until now (a deleted volume
+    // accrues nothing more; a retained one goes on from here).
+    super::usage::settle_volume(ctx, app, name)?;
+    // FT-304: a local slot whose machine was removed holds no data anywhere and stayed
+    // pending (`machines::forget_volume_homes`); once its volume leaves the declaration
+    // nothing pins it any more, and a declaration of the volume again starts it with an empty
+    // volume (v2.md §11.5).
+    ctx.c.execute(
+        "DELETE FROM volume_home WHERE scope = ?1 AND volume = ?2
+           AND machine NOT IN (SELECT id FROM machine)",
+        params![app, name],
+    )?;
     for mut row in rows_of(ctx.c, app, name)? {
         let never_made = row.external_id.is_none()
             && (row.in_flight().is_none() || row.state == FAILED || row.state == PENDING);
@@ -764,8 +796,22 @@ pub(crate) fn volume_removed(ctx: &Ctx<'_>, app: &str, name: &str, retain: bool)
     Ok(())
 }
 
-/// (deploy) `name` of `app` is declared by this commit: a retained or removed row is the
-/// app's again (its data comes back), and the app's labels and incarnation follow.
+/// (deploy) Whether volume `name` of `app` was removed without `retain` and its disks are
+/// still being detached or deleted (plan `cluster/app/volumes.md`, "With `retain=False`,
+/// external volumes get `volume.delete`"): declaring it again must wait, its data does not
+/// come back. A `failed` deletion is final and is taken back like a retained row.
+pub(crate) fn being_deleted(c: &Connection, app: &str, name: &str) -> Result<bool> {
+    Ok(c.query_row(
+        "SELECT EXISTS(SELECT 1 FROM volume_v2 WHERE app = ?1 AND name = ?2
+                       AND removed = 1 AND retained = 0 AND state != 'failed')",
+        params![app, name],
+        |r| r.get(0),
+    )?)
+}
+
+/// (deploy) `name` of `app` is declared by this commit: a retained (or failed removed) row
+/// is the app's again (its data comes back), and the app's labels and incarnation follow.
+/// A row being deleted is not taken back ([`being_deleted`]; the deploy refuses it first).
 pub(crate) fn volume_declared(
     ctx: &Ctx<'_>,
     app: &str,
@@ -775,7 +821,8 @@ pub(crate) fn volume_declared(
 ) -> Result<()> {
     ctx.c.execute(
         "UPDATE volume_v2 SET removed = 0, retained = 0, labels = ?3, incarnation = ?4
-         WHERE app = ?1 AND name = ?2",
+         WHERE app = ?1 AND name = ?2
+           AND NOT (removed = 1 AND retained = 0 AND state != 'failed')",
         params![
             app,
             name,
@@ -848,12 +895,16 @@ pub(crate) fn detach_idle_on(ctx: &Ctx<'_>, machine: MachineId) -> Result<()> {
 }
 
 /// (drain) Whether an external disk is attached to `machine` (or being attached, detached,
-/// grown there, or failed while attached).
+/// grown there, or failed while attached). A failed create or attach left no disk attached
+/// there (the handler answered that the operation did not happen), so it does not hold a
+/// drain; a failed detach or resize did not move the disk, so it still does.
 pub(crate) fn attached_to(c: &Connection, machine: MachineId) -> Result<bool> {
     Ok(c.query_row(
         "SELECT EXISTS(SELECT 1 FROM volume_v2 WHERE machine = ?1 AND slot IS NOT NULL
                        AND state != 'pending'
-                       AND NOT (state = 'failed' AND external_id IS NULL))",
+                       AND NOT (state = 'failed'
+                                AND (external_id IS NULL
+                                     OR pending_op IN ('create', 'attach'))))",
         [machine.to_string()],
         |r| r.get(0),
     )?)
@@ -1145,6 +1196,20 @@ pub(crate) fn status(
             let slots: BTreeSet<u32> = (0..replicas).chain(homes.keys().copied()).collect();
             for slot in slots {
                 let home = homes.get(&slot).copied();
+                // FT-304: the slot's data was on a machine that was removed: it stays pending
+                // until the volume (or the app) is removed and declared again.
+                if let Some(gone) = home {
+                    if db::get_machine(c, gone)?.is_none() {
+                        let mut s = local(Some(slot), None, wire::VolumeState::Pending);
+                        s.message = Some(format!(
+                            "the data of this slot was on machine {gone}, which was removed from \
+                             the cluster; the slot stays pending until the volume (or its app) \
+                             is removed and declared again, which starts it with an empty volume"
+                        ));
+                        out.push(s);
+                        continue;
+                    }
+                }
                 let state = match (is_declared, home) {
                     (false, _) => wire::VolumeState::Retained,
                     (true, Some(_)) => wire::VolumeState::Available,

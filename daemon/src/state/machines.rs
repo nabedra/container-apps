@@ -433,12 +433,7 @@ pub(crate) fn remove(ctx: &Ctx<'_>, id: MachineId, force: bool) -> Response {
         "DELETE FROM job_mount_configuration WHERE machine = ?1",
         [id.to_string()],
     )?;
-    // G14: the volume data that lived on this machine is gone with it; its instances may be
-    // placed anywhere again (with empty volumes).
-    ctx.c.execute(
-        "DELETE FROM volume_home WHERE machine = ?1",
-        [id.to_string()],
-    )?;
+    forget_volume_homes(ctx, id)?;
     ctx.event(event_type::MACHINE_LEFT, machine_data(id))?;
     super::cell_events::reachability(ctx, &m, None)?;
     super::route_receipts::machine_targets_changed(ctx, &allocs)?;
@@ -446,6 +441,44 @@ pub(crate) fn remove(ctx: &Ctx<'_>, id: MachineId, force: bool) -> Response {
         super::cells::complete(ctx, cell)?;
     }
     Ok(Outcome::Done)
+}
+
+/// FT-304 (plan `cluster/app/volumes.md`, Types: "if the machine is gone the slot stays
+/// pending rather than starting with empty data"): the local persistent data that lived on
+/// the removed `machine` is gone with it, but a slot of a volume that is still declared keeps
+/// its `volume_home` row naming the machine. A removed machine never comes back (its ID is
+/// never reused), so the scheduler and the placement check (G14) keep that slot pending, and
+/// its volume status says why. It starts again, with an empty volume, only once the volume
+/// (or its app) is removed and declared again (`volumes_v2::volume_removed` drops the rows of
+/// machines that are gone). The rows of volumes no app declares any more (retained) pin
+/// nothing and go now.
+fn forget_volume_homes(ctx: &Ctx<'_>, machine: MachineId) -> Result<()> {
+    let rows: Vec<(String, String)> = {
+        let mut st = ctx
+            .c
+            .prepare_cached("SELECT DISTINCT scope, volume FROM volume_home WHERE machine = ?1")?;
+        st.query_map([machine.to_string()], |r| Ok((r.get(0)?, r.get(1)?)))?
+            .collect::<rusqlite::Result<_>>()?
+    };
+    for (scope, volume) in rows {
+        let declared = super::deploy::load_decl(ctx.c, &scope)?.is_some_and(|d| {
+            d.declared
+                .get("volumes")
+                .and_then(serde_json::Value::as_object)
+                .is_some_and(|vs| {
+                    vs.values().any(|v| {
+                        v.get("name").and_then(serde_json::Value::as_str) == Some(volume.as_str())
+                    })
+                })
+        });
+        if !declared {
+            ctx.c.execute(
+                "DELETE FROM volume_home WHERE machine = ?1 AND scope = ?2 AND volume = ?3",
+                params![machine.to_string(), scope, volume],
+            )?;
+        }
+    }
+    Ok(())
 }
 
 /// (1.1.0) `UpdateMachineFacts`: a machine measured itself at start and its numbers (or its
@@ -642,28 +675,70 @@ pub(crate) fn pod_volume_disk(c: &Connection, app: &str, pod: &Pod) -> Result<(u
     Ok((all, persistent))
 }
 
-/// Disk still held on `machine` by local persistent volumes of instances that have no
-/// allocation there (stopped or moved slots keep their data where it is).
+/// Disk held on `machine` by local persistent volumes beyond what its allocation rows
+/// recorded when they were placed: the volumes of instances that have no allocation there
+/// (stopped or moved slots keep their data where it is), and the growth of the volumes of
+/// slots running there since their allocation was placed (COR-315: a declared size takes
+/// effect at once, without a restart). Read by [`allocated_on`] and by the apply-side fit
+/// (`alloc::Reservations::read`), so neither double-books a grown volume's disk.
 pub(crate) fn homed_volume_disk(c: &Connection, machine: MachineId) -> Result<u64> {
     let mut st = c.prepare_cached(
-        "SELECT h.scope, h.volume FROM volume_home h
-         WHERE h.machine = ?1
-           AND NOT EXISTS (SELECT 1 FROM allocation a WHERE a.instance = h.instance AND a.machine = ?1)",
+        "SELECT h.instance, h.scope, h.volume,
+                EXISTS (SELECT 1 FROM allocation a WHERE a.instance = h.instance AND a.machine = ?1)
+         FROM volume_home h WHERE h.machine = ?1",
     )?;
-    let rows: Vec<(String, String)> = st
-        .query_map([machine.to_string()], |r| Ok((r.get(0)?, r.get(1)?)))?
+    let rows: Vec<(String, String, String, bool)> = st
+        .query_map([machine.to_string()], |r| {
+            Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?))
+        })?
         .collect::<rusqlite::Result<_>>()?;
     let mut total = 0u64;
-    for (scope, volume) in rows {
-        if let Some((v, _)) = db::get_typed::<Volume>(c, Kind::Volume, &scope, &volume)? {
+    let mut placed: BTreeSet<String> = BTreeSet::new();
+    for (instance, scope, volume, allocated_here) in rows {
+        if allocated_here {
+            placed.insert(instance);
+        } else if let Some((v, _)) = db::get_typed::<Volume>(c, Kind::Volume, &scope, &volume)? {
             total = total.saturating_add(local_volume_size(&v).0);
         }
+    }
+    for instance in placed {
+        total = total.saturating_add(growth_since_placement(c, machine, &instance)?);
     }
     Ok(total)
 }
 
+/// What the allocation rows of `instance` on `machine` hold less than its pod reserves now:
+/// the request and the local volume sizes as declared now (the scheduler's request of the pod,
+/// `scheduler::model`) minus the disk recorded at placement. A local volume only grows while
+/// declared (a shrink is refused), so this is the growth since the placement.
+fn growth_since_placement(c: &Connection, machine: MachineId, instance: &str) -> Result<u64> {
+    let Ok(i) = instance.parse::<InstanceId>() else {
+        return Ok(0);
+    };
+    let Some((pod, _)) = db::get_typed::<Pod>(c, Kind::Pod, &i.app, &i.pod)? else {
+        return Ok(0);
+    };
+    let now = super::alloc::resources_quantity(pod.resources.as_ref())?
+        .disk_bytes
+        .saturating_add(pod_volume_disk(c, &i.app, &pod)?.0);
+    let mut st = c.prepare_cached(
+        "SELECT COALESCE(e.disk_bytes, 0)
+         FROM allocation a LEFT JOIN allocation_extra e
+           ON e.instance = a.instance AND e.generation = a.generation
+         WHERE a.instance = ?1 AND a.machine = ?2",
+    )?;
+    let held: Vec<i64> = st
+        .query_map(params![instance, machine.to_string()], |r| r.get(0))?
+        .collect::<rusqlite::Result<_>>()?;
+    Ok(held
+        .into_iter()
+        .map(|h| now.saturating_sub(db::u(h)))
+        .fold(0u64, u64::saturating_add))
+}
+
 /// What is reserved on `machine`: the requests of every allocation row there (stopping
-/// ones keep theirs until deleted) plus the local persistent volumes it stores.
+/// ones keep theirs until deleted) plus the local persistent volumes it stores, at their
+/// declared size now ([`homed_volume_disk`]).
 pub(crate) fn allocated_on(c: &Connection, machine: MachineId) -> Result<Quantity> {
     let (cpu, memory, disk): (i64, i64, i64) = c.query_row(
         "SELECT COALESCE(SUM(a.cpu_milli), 0), COALESCE(SUM(a.memory_bytes), 0),

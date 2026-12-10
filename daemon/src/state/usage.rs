@@ -5,9 +5,10 @@
 //! Rows (plan `cluster/usage.md`): `(day, kind, resource_id, machine_id, labels,
 //! machine_labels)` with integer core-ms and MiB-ms. `kind` is `app` (an app's pods and its
 //! handler runs), `cron` (cron runs), `volume` (`resource_id` `"<app_id>/<name>"`, the
-//! sub-resource id of v2.md §10.1) or `machine` (allocatable capacity in the reserved
-//! columns). Workers report `app`, `cron` and `machine` rows; apply itself writes `volume`
-//! rows and the fill of removed machines. Everything here uses the entry's leader-stamped
+//! sub-resource id of v2.md §10.1; one charge per slot of a persistent volume, provisioned or
+//! local) or `machine` (allocatable capacity in the reserved columns). Workers report `app`,
+//! `cron` and `machine` rows; apply itself writes `volume` rows and the fill of removed
+//! machines. Everything here uses the entry's leader-stamped
 //! time only.
 //!
 //! Reads: a machine row is returned as its idle capacity, capacity minus everything reserved
@@ -136,9 +137,16 @@ pub(crate) fn record(ctx: &Ctx<'_>, reports: &[UsageReport]) -> Response {
     for r in reports {
         record_one(ctx, r)?;
     }
-    meter_volumes(ctx)?;
+    meter_volumes(ctx, None)?;
     fill_removed(ctx)?;
     Ok(Outcome::Done)
+}
+
+/// Charges volume `name` of `app` up to this entry at the size it has now: called by apply
+/// just before the volume's size changes or the volume is removed, so the old size is charged
+/// up to the change and the new one from it (plan `cluster/usage.md`, Disk).
+pub(crate) fn settle_volume(ctx: &Ctx<'_>, app: &str, name: &str) -> Result<()> {
+    meter_volumes(ctx, Some((app, name)))
 }
 
 fn committed_seq(c: &Connection, machine: &str) -> Result<Option<i64>> {
@@ -257,32 +265,118 @@ pub(crate) fn machine_removed(ctx: &Ctx<'_>, machine: MachineId) -> Result<()> {
     Ok(())
 }
 
-/// Disk usage of every volume that holds storage, from the last entry to this one: declared
-/// size, or the measured size when none is declared. Charged to the app that mounts it, with
-/// its labels; a volume of a removed app keeps being charged (unlabeled) while it is retained.
-fn meter_volumes(ctx: &Ctx<'_>) -> Result<()> {
-    let rows: Vec<(String, String, String, Option<i64>, Option<String>, String)> = {
-        let mut st = ctx.c.prepare_cached(
-            "SELECT volume_id, app, name, size_bytes, machine, state FROM volume_v2 ORDER BY volume_id",
+/// One volume (one slot of a persistent volume, or a shared volume) that holds storage.
+struct HeldVolume {
+    /// `volume_v2.volume_id`, or the stable id of a local slot (`local_volume_id`).
+    id: String,
+    app: String,
+    name: String,
+    /// The size to charge when the declaration names none (measured or provisioned).
+    fallback_size: Option<u64>,
+    /// Local slots: the size declared on the stored volume row (also while retained).
+    local_size: Option<u64>,
+    machine: Option<String>,
+}
+
+/// Every volume that holds storage now, or only those of `only` = (app, name): the
+/// provisioned rows (`volume_v2`) not waiting for or failing their disk, and every slot of a
+/// local persistent volume whose data is on a machine of the cluster (`volume_home`: from its
+/// first placement until the volume is deleted, while the app is stopped or scaled down and
+/// while it is retained; the data of a slot whose machine was removed is gone and costs
+/// nothing).
+fn held_volumes(c: &Connection, only: Option<(&str, &str)>) -> Result<Vec<HeldVolume>> {
+    let (app_filter, name_filter) = only.unwrap_or(("", ""));
+    let all = only.is_none();
+    let mut out = Vec::new();
+    {
+        let mut st = c.prepare_cached(
+            "SELECT volume_id, app, name, size_bytes, machine, state FROM volume_v2
+             WHERE ?1 OR (app = ?2 AND name = ?3) ORDER BY volume_id",
         )?;
-        let it = st.query_map([], |r| {
+        let rows = st.query_map(params![all, app_filter, name_filter], |r| {
             Ok((
-                r.get(0)?,
-                r.get(1)?,
-                r.get(2)?,
-                r.get(3)?,
-                r.get(4)?,
-                r.get(5)?,
+                r.get::<_, String>(0)?,
+                r.get::<_, String>(1)?,
+                r.get::<_, String>(2)?,
+                r.get::<_, Option<i64>>(3)?,
+                r.get::<_, Option<String>>(4)?,
+                r.get::<_, String>(5)?,
             ))
         })?;
-        it.collect::<rusqlite::Result<_>>()?
+        for row in rows {
+            let (id, app, name, size_bytes, machine, state) = row?;
+            if UNCHARGED_VOLUME_STATES.contains(&state.as_str()) {
+                continue;
+            }
+            out.push(HeldVolume {
+                id,
+                app,
+                name,
+                fallback_size: size_bytes.map(db::u),
+                local_size: None,
+                machine,
+            });
+        }
+    }
+    let homes: Vec<(String, String, String, String)> = {
+        let mut st = c.prepare_cached(
+            "SELECT instance, scope, volume, machine FROM volume_home
+             WHERE scope != '' AND machine IN (SELECT id FROM machine)
+               AND (?1 OR (scope = ?2 AND volume = ?3))
+             ORDER BY scope, volume, instance",
+        )?;
+        let rows = st.query_map(params![all, app_filter, name_filter], |r| {
+            Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?))
+        })?;
+        rows.collect::<rusqlite::Result<_>>()?
     };
+    let mut sizes: HashMap<(String, String), Option<u64>> = HashMap::new();
+    for (instance, app, name, machine) in homes {
+        let Ok(i) = instance.parse::<InstanceId>() else {
+            continue;
+        };
+        let key = (app.clone(), name.clone());
+        if !sizes.contains_key(&key) {
+            let size = db::get_typed::<Volume>(c, Kind::Volume, &app, &name)?
+                .map(|(v, _)| super::machines::local_volume_size(&v))
+                .filter(|(_, persistent)| *persistent)
+                .map(|(size, _)| size);
+            sizes.insert(key.clone(), size);
+        }
+        let Some(size) = sizes[&key] else {
+            continue;
+        };
+        out.push(HeldVolume {
+            id: super::volumes_v2::local_volume_id(&app, &name, Some(i.ordinal)),
+            app,
+            name,
+            fallback_size: None,
+            local_size: Some(size),
+            machine: Some(machine),
+        });
+    }
+    Ok(out)
+}
+
+/// Disk usage of every volume that holds storage ([`held_volumes`]; of `only` alone when
+/// given), from the last entry to this one: declared size, or the measured size when none is
+/// declared. Charged to the app that mounts it, with its labels; a volume of a removed app
+/// keeps being charged (unlabeled) while it is retained.
+fn meter_volumes(ctx: &Ctx<'_>, only: Option<(&str, &str)>) -> Result<()> {
+    let held = held_volumes(ctx.c, only)?;
     let mut apps: HashMap<String, Option<Value>> = HashMap::new();
     let mut machines: HashMap<String, String> = HashMap::new();
-    for (volume_id, app, name, size_bytes, machine, state) in rows {
-        if UNCHARGED_VOLUME_STATES.contains(&state.as_str()) {
-            continue;
-        }
+    let mut metered: std::collections::HashSet<String> = std::collections::HashSet::new();
+    for v in held {
+        let HeldVolume {
+            id: volume_id,
+            app,
+            name,
+            fallback_size,
+            local_size,
+            machine,
+        } = v;
+        metered.insert(volume_id.clone());
         let prev: Option<i64> = ctx
             .c
             .query_row(
@@ -312,7 +406,11 @@ fn meter_volumes(ctx: &Ctx<'_>) -> Result<()> {
                 .get("size")?
                 .as_u64()
         });
-        let Some(size) = declared_size.or(size_bytes.map(db::u)).filter(|s| *s > 0) else {
+        let size = match local_size {
+            Some(s) => Some(s),
+            None => declared_size.or(fallback_size),
+        };
+        let Some(size) = size.filter(|s| *s > 0) else {
             continue;
         };
         let labels: Labels = decl
@@ -357,10 +455,20 @@ fn meter_volumes(ctx: &Ctx<'_>) -> Result<()> {
             )?;
         }
     }
-    ctx.c.execute(
-        "DELETE FROM usage_volume WHERE volume_id NOT IN (SELECT volume_id FROM volume_v2)",
-        [],
-    )?;
+    if only.is_none() {
+        // A volume that holds nothing now (deleted, its machine removed, or a provisioned
+        // row waiting for or failing its disk) is charged again only from when it holds
+        // storage again.
+        let ids: Vec<String> = {
+            let mut st = ctx.c.prepare_cached("SELECT volume_id FROM usage_volume")?;
+            let it = st.query_map([], |r| r.get(0))?;
+            it.collect::<rusqlite::Result<_>>()?
+        };
+        for id in ids.iter().filter(|id| !metered.contains(*id)) {
+            ctx.c
+                .execute("DELETE FROM usage_volume WHERE volume_id = ?1", [id])?;
+        }
+    }
     Ok(())
 }
 
@@ -515,7 +623,11 @@ pub(crate) fn report_seqs(c: &Connection) -> Result<Vec<(MachineId, u64)>> {
 /// Whether a `RecordUsage` without reports still has work: a volume to meter or a removed
 /// machine to fill.
 pub(crate) fn leader_work(c: &Connection) -> Result<bool> {
-    let volumes: bool = c.query_row("SELECT EXISTS (SELECT 1 FROM volume_v2)", [], |r| r.get(0))?;
+    let volumes: bool = c.query_row(
+        "SELECT EXISTS (SELECT 1 FROM volume_v2) OR EXISTS (SELECT 1 FROM volume_home)",
+        [],
+        |r| r.get(0),
+    )?;
     let gone: bool = c.query_row(
         "SELECT EXISTS (SELECT 1 FROM usage_meter WHERE machine NOT IN (SELECT id FROM machine))",
         [],
