@@ -56,6 +56,7 @@ from dataclasses import dataclass, field
 from typing import Any, Callable, Iterator, Literal, Mapping, Sequence, Union
 from urllib.parse import quote
 
+from ._json import NotJSON, decode
 from ._key import ApiKey
 from ._version import __version__
 from .errors import (
@@ -656,10 +657,10 @@ def _describe(error: BaseException) -> str:
 
 
 def _decode_json(data: bytes) -> Any:
-    """Decoded JSON, ``None`` for an empty body; raises ``ValueError`` when it is not JSON."""
+    """Decoded JSON, ``None`` for an empty body; raises ``NotJSON`` when it is not JSON."""
     if not data:
         return None
-    return json.loads(data.decode("utf-8"))
+    return decode(data)
 
 
 # ── streams ─────────────────────────────────────────────────────────────────────────────────
@@ -719,9 +720,11 @@ class Stream:
                     if not raw.strip():
                         continue
                     try:
-                        value = json.loads(raw.decode("utf-8"))
-                    except (UnicodeDecodeError, ValueError):
-                        failure = TransportError(f"the stream from {self._transport.endpoint} sent a line that is not JSON")
+                        value = decode(raw)
+                    except NotJSON as error:
+                        failure = TransportError(
+                            f"the stream from {self._transport.endpoint} sent a line that is not JSON: {error.reason}"
+                        )
                         break
                     if isinstance(value, dict) and set(value) == {"error"} and isinstance(value["error"], dict):
                         failure = self._transport._wire_error(None, value, self.request_id, ())
@@ -994,7 +997,7 @@ class Transport:
             return None
         try:
             return json.dumps(body, separators=(",", ":"), ensure_ascii=False, allow_nan=False).encode("utf-8")
-        except (TypeError, ValueError):
+        except (TypeError, ValueError, RecursionError):
             raise ValidationError("the request body is not valid JSON") from None
 
     @staticmethod
@@ -1183,7 +1186,7 @@ class Transport:
                 )
             try:
                 decoded = _decode_json(answer.body)
-            except ValueError:
+            except NotJSON:
                 decoded = None
             wire_error = self._wire_error(status, decoded, request_id, redact)
             if status == 503:
@@ -1241,12 +1244,13 @@ class Transport:
 
     def _success(self, answer: _Answer, write: WriteKind | None) -> Response:
         request_id = answer.headers.get("x-request-id")
+        reason: str | None = None
         try:
             data = _decode_json(answer.body)
-        except ValueError:
-            data = _NOT_JSON
-        if data is _NOT_JSON:
-            message = f"the answer from {self.endpoint} is not valid JSON (HTTP {answer.status})"
+        except NotJSON as error:
+            reason = error.reason
+        if reason is not None:
+            message = f"the answer from {self.endpoint} is not valid JSON (HTTP {answer.status}): {reason}"
             if write == "non_repeatable":
                 raise UnknownOutcomeError(
                     message + "; the write may or may not have happened", request_id=request_id, status=answer.status
@@ -1301,9 +1305,6 @@ class Transport:
             if cluster_id != self._key.cluster_id:
                 raise self._cluster_mismatch(cluster_id)
             self._info = dict(info)
-
-
-_NOT_JSON: Any = object()
 
 
 def _major(version: object) -> int | None:

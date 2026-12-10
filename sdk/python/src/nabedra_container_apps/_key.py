@@ -15,12 +15,12 @@ from __future__ import annotations
 
 import base64
 import binascii
-import json
 import os
 import re
 import ssl
 import sys
 
+from ._json import NotJSON, decode
 from .errors import ValidationError
 
 __all__ = ["ApiKey"]
@@ -125,9 +125,9 @@ class ApiKey:
         if meta_raw is None:
             raise _malformed("the metadata part is not base64url")
         try:
-            meta = json.loads(meta_raw.decode("utf-8"))
-        except (UnicodeDecodeError, ValueError):
-            raise _malformed("the metadata is not JSON") from None
+            meta = decode(meta_raw)
+        except NotJSON as error:
+            raise _malformed(f"the metadata is not JSON: {error.reason}") from None
         if not isinstance(meta, dict):
             raise _malformed("the metadata is not a JSON object")
         version = meta.get("version")

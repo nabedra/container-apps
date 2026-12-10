@@ -9,11 +9,11 @@ from __future__ import annotations
 
 import hashlib
 import hmac
-import json
 import re
 import time
 from typing import Any, Mapping
 
+from ._json import NotJSON, decode
 from ._units import Duration, parse_timeout
 from .errors import AuthenticationError, ValidationError
 from .events import Event
@@ -109,12 +109,7 @@ def verify(
         raise AuthenticationError("the delivery's signature does not match")
 
     try:
-        data = json.loads(raw.decode("utf-8"))
-    except (UnicodeDecodeError, ValueError):
-        data = None
-        parsed = False
-    else:
-        parsed = True
-    if not parsed:
-        raise ValidationError("the delivery body is not JSON", path="body")
+        data = decode(raw)
+    except NotJSON as error:
+        raise ValidationError(f"the delivery body is not JSON: {error.reason}", path="body") from None
     return Event._from_wire(data, path="body")

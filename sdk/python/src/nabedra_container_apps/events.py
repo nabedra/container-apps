@@ -9,7 +9,6 @@ from __future__ import annotations
 
 import asyncio
 import concurrent.futures
-import json
 import os
 import random
 import threading
@@ -19,6 +18,7 @@ from datetime import datetime
 from types import TracebackType
 from typing import TYPE_CHECKING, Any, Sequence
 
+from ._json import NotJSON, decode
 from ._units import JSON, datetime_from_ms
 from .errors import (
     ContainerAppsError,
@@ -63,9 +63,9 @@ class Event:
         if raw is None or not raw.strip():
             raise ValidationError("NCA_EVENT is not set", path="NCA_EVENT")
         try:
-            data = json.loads(raw)
-        except ValueError:
-            raise ValidationError("NCA_EVENT is not valid JSON", path="NCA_EVENT") from None
+            data = decode(raw)
+        except NotJSON as error:
+            raise ValidationError(f"NCA_EVENT is not valid JSON: {error.reason}", path="NCA_EVENT") from None
         return cls._from_wire(data, path="NCA_EVENT")
 
     @classmethod
