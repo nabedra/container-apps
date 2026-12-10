@@ -33,7 +33,7 @@ fn events_after(state: &StateReader, machine: MachineId, cursor: u64) -> Vec<Eve
         )
         .unwrap()
         .into_iter()
-        .filter(|event| event.data["machine"] == machine.to_string())
+        .filter(|event| event.data["machine_id"] == machine.to_string())
         .collect()
 }
 
@@ -135,8 +135,13 @@ fn check_retained_receipt(snapshot: &Path, path: &Path, machine: MachineId, seed
         Ok(Outcome::Done)
     ));
     let committed = events(&store.reader(), machine);
+    // v2.md §12.2: `machine.suspected` carries `machine_id` only (the incarnation is not part
+    // of the payload any more); exactly one event per accepted observation.
     assert_eq!(committed.len(), 1);
-    assert_eq!(committed[0].data["incarnation"], incarnation + 1);
+    assert_eq!(
+        committed[0].data,
+        serde_json::json!({"machine_id": machine.to_string()})
+    );
     assert!(matches!(
         apply(
             &store,
@@ -257,7 +262,7 @@ async fn leader_commits_real_swim_suspicion_without_early_loss() {
         observation(&row, 1, 0),
         Command::AppendEvent {
             event_type: event_type::MACHINE_SUSPECTED.into(),
-            data: serde_json::json!({"machine": machine.to_string()}),
+            data: serde_json::json!({"machine_id": machine.to_string()}),
         },
     ] {
         let body = serde_json::to_value(ForwardRequest {
@@ -289,19 +294,10 @@ async fn leader_commits_real_swim_suspicion_without_early_loss() {
     )
     .await;
     let historical = events(state, machine);
-    let current = leader_cluster
-        .swim
-        .members()
-        .into_iter()
-        .find(|member| member.id == machine)
-        .unwrap();
-    assert!(
-        !historical
-            .iter()
-            .any(|e| e.event_type == event_type::MACHINE_SUSPECTED
-                && e.data["incarnation"] == current.incarnation),
-        "fixture already observed this candidate incarnation"
-    );
+    // 1.0.0 also asserted here that the candidate's current SWIM incarnation had not been
+    // observed yet; `machine.suspected` no longer carries the incarnation (v2.md §12.2), so
+    // the precondition cannot be read from the event stream. Only events after `cursor` are
+    // judged below.
     let cursor = historical.last().map_or(0, |event| event.seq);
 
     let partitioned = Instant::now();
