@@ -20,6 +20,14 @@
 //!
 //! A handler sees only events committed after it was deployed (`handler.since`). The delivery
 //! log (`handler_delivery`, `apps.deliveries`) has one row per run.
+//!
+//! A controller running an attempt that is committed unreachable does not hold the app's
+//! dispatch: the job pass fails that attempt at once (cron attempts there stay `unknown`,
+//! FT-029), the handler task starts the next one elsewhere after its backoff with a fresh
+//! key, and the orphan keeps its allocation as a stop intent until its controller confirms
+//! the container removed or is removed (`HandlerOrphanFenced`, `state::jobs`). Every ended
+//! attempt revokes the run's key, so an orphan that runs on can no longer call the cluster.
+//! `AttemptIdsDistinct` is unchanged: a new attempt still follows only an ended one.
 
 use super::apply::{Ctx, violates};
 use super::{StateReader, db};

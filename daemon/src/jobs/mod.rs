@@ -639,6 +639,16 @@ pub fn job_pass(snap: &ClusterSnapshot, now: Millis) -> Vec<Command> {
             {
                 retry(&mut out)
             }
+            // (1.1.0, P8) A handler run is at-least-once (v2.md §15): its attempt on a machine
+            // committed unreachable fails now, so the handler task starts the next attempt on
+            // another controller after its backoff, with a fresh key. `apply` keeps the
+            // orphaned attempt's allocation as a stop intent until that machine confirms the
+            // container removed or is removed (`HandlerOrphanFenced`, `state::jobs`).
+            (JobRunState::Pending | JobRunState::Running | JobRunState::Unknown, Some(m))
+                if machine_lost && crate::state::handlers::is_handler_run_id(&r.run.0) =>
+            {
+                out.push(attempt_cmd(r, r.attempt, JobRunState::Failed, Some(m)));
+            }
             // FT-029: an attempt on a machine committed unreachable is `unknown`, keeps its
             // allocation and is not retried; neither its timeout nor a retry ends it. It
             // takes the outcome its machine reports, or ends with the machine's removal.
@@ -930,6 +940,12 @@ pub fn stop_pass(
             continue;
         }
         if machine_row.is_some_and(|m| m.is_some_and(|m| !m.reachable)) {
+            // (1.1.0, P8) A handler run (the app was stopped or the handler removed) does not
+            // wait for a lost controller: it ends now and `apply` keeps the orphan's
+            // allocation as a stop intent (`HandlerOrphanFenced`). Its key is revoked with it.
+            if crate::state::handlers::is_handler_run_id(&r.run.0) {
+                out.push(cancel);
+            }
             continue;
         }
         let instance = InstanceId::new(r.app.clone(), format!("{}.{}", r.job, r.run.0), r.attempt);

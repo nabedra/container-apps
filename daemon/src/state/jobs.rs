@@ -841,7 +841,27 @@ pub(crate) fn record_attempt(
     }
     if terminal(state) {
         let allocation = db::get_alloc(ctx.c, &instance, u64::from(attempt))?;
-        db::delete_alloc(ctx.c, &instance, u64::from(attempt))?;
+        // (1.1.0, P8) HandlerOrphanFenced: a handler attempt that ends while its machine is
+        // committed unreachable (the job pass failed or cancelled it there) may still run on
+        // that machine. Its allocation is not deleted but gets a stop intent: it keeps its
+        // place in the controller's handler reservation, the machine stops the container
+        // when it reports again and its removal report deletes the row (or the machine's
+        // removal does). The run's key is revoked below, the next attempt gets a fresh one
+        // (`StartHandlerRun`), a late report about this attempt is refused (it has ended or
+        // is no longer the latest), and the delivery log has one row per run, so the orphan
+        // and the attempt after it are one delivery.
+        let orphan = match &allocation {
+            Some(a) if handler_run => {
+                db::get_machine(ctx.c, a.machine)?.is_some_and(|m| !m.reachable)
+            }
+            _ => false,
+        };
+        match &allocation {
+            Some(a) if orphan => {
+                alloc::stop_intent(ctx, a)?;
+            }
+            _ => db::delete_alloc(ctx.c, &instance, u64::from(attempt))?,
+        }
         let retries = job_spec.as_ref().map(|j| j.retries).unwrap_or(0);
         let counted = u64::from(attempt).saturating_sub(preempted_attempts(ctx.c, run, attempt)?);
         let last_try = counted > u64::from(retries) || job_spec.is_none();
@@ -854,10 +874,11 @@ pub(crate) fn record_attempt(
         if done {
             ctx.c
                 .execute("UPDATE run SET done = 1 WHERE id = ?1", [&run.0])?;
-            if handler_run {
-                // The run ended: its key stops working now (v2.md §15).
-                super::tokens::revoke_run_keys(ctx, &run.0)?;
-            }
+        }
+        if handler_run {
+            // The attempt ended: its key stops working now (v2.md §15); a next attempt gets
+            // its own (`StartHandlerRun`), so an orphan left on a lost controller holds none.
+            super::tokens::revoke_run_keys(ctx, &run.0)?;
         }
         let t = match state {
             JobRunState::Succeeded => event_type::JOB_COMPLETED,
@@ -867,7 +888,7 @@ pub(crate) fn record_attempt(
         if !v2_run && !handler_run && (done || !super::worker_receipts::active(ctx.c)?) {
             ctx.event(t, data)?;
         }
-        if let Some(allocation) = allocation {
+        if let Some(allocation) = allocation.filter(|_| !orphan) {
             super::idle_episodes::after_release(ctx, allocation.machine)?;
             super::volume_receipts::retire(ctx, &allocation)?;
             super::cell_events::allocation_removed(ctx, allocation.machine)?;
