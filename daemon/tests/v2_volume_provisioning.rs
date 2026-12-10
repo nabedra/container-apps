@@ -1913,3 +1913,387 @@ async fn cor316_a_request_that_fails_after_the_removal_ends_failed_and_is_shown(
     cloud.stop().await;
     v.shutdown().await;
 }
+
+// ═════════════════════════ the volumes round of 1.1.0 (v2.md §11.5) ═════════════════════════
+
+/// `chmod` of a directory.
+fn set_mode(p: &std::path::Path, mode: u32) {
+    use std::os::unix::fs::PermissionsExt;
+    std::fs::set_permissions(p, std::fs::Permissions::from_mode(mode))
+        .unwrap_or_else(|e| panic!("chmod {mode:o} {p:?}: {e}"));
+}
+
+/// Waits until the status of slot 0 of `app/data` carries a message with `needle`.
+async fn wait_message(api: &V2, app: &str, needle: &str) -> Value {
+    wait_until(
+        LONG,
+        &format!("the status of {app}/data says {needle:?}"),
+        || {
+            let (api, app, needle) = (api.clone(), app.to_string(), needle.to_string());
+            async move {
+                let s = slot_status(&api, &app, "data", Some(0)).await?;
+                s["message"]
+                    .as_str()
+                    .is_some_and(|m| m.contains(&needle))
+                    .then_some(s)
+            }
+        },
+    )
+    .await
+}
+
+/// COR-316 [B], FT-303 [B], EDGE-302, v2.md §11.5 "A machine that cannot unmount an external
+/// disk...": the unmount of the node's `_mounts` marker is made to fail (the directory is made
+/// read-only: the fake block devices have no other fault switch). The app is stopped. While the
+/// unmount fails the pod's removal is not confirmed (the machine still holds the pod's
+/// reservation), no `volume.detach` is sent in several idle periods, the disk stays mounted and
+/// `available`, and the volume's status message gives the reason. When the unmount can succeed
+/// the removal is confirmed (the reservation is released), the detach follows (not forced), the
+/// volume is `detached` and the message is gone. Then the fence is unchanged: with the unmount
+/// stuck again and the machine lost, the leader sends the FORCED detach after the force time.
+/// Negative control: the same stop with a working unmount detaches within the idle time.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn cor316_a_disk_that_cannot_be_unmounted_holds_the_removal_and_the_detach() {
+    let mut v = vfleet(4, 1, vec![w("z-a", "i-a0")], Tune::quiet().idle(2).force(3)).await;
+    v.with_handler().await;
+    let api = v.api();
+    let cloud = v.cloud();
+    let mut log = Log::new(api.clone());
+    let wnode = v.workers[0];
+    api.deploy(ext_app("db", 5, 1)).await.ok();
+    let c = wait_slot_running(&v.f, "db", 0, 60).await;
+    put_file(&bind_of(&c, TT), "bytes", &blob(8, 4096));
+    let vid = vid_of(&api, "db", 0).await;
+    let mounts = v.f.c.nodes[wnode].cfg.volumes_dir().join("_mounts");
+    assert_eq!(
+        v.mounted_on(&vid),
+        vec![wnode],
+        "premise: the disk is mounted"
+    );
+    assert_eq!(
+        v.f.res(wnode).await[2].0,
+        500,
+        "premise: the pod's reservation"
+    );
+
+    // The marker cannot be removed: the unmount fails.
+    set_mode(&mounts, 0o555);
+    api.app_action("db", "stop").await.ok();
+    wait_running(&v.f, "db", 0, 30).await;
+    let st = wait_message(&api, "db", "could not be unmounted").await;
+    assert_eq!(st["state"], json!("available"), "{st}");
+    assert!(
+        st["message"].as_str().unwrap().contains(&v.f.id(wnode)),
+        "the message names the machine: {st}"
+    );
+    // Three idle periods (2 s) pass: no detach, the disk is still mounted, the pod's removal is
+    // not confirmed.
+    log.stays("volume.detach", "db", 0, secs(6)).await;
+    assert_eq!(v.mounted_on(&vid), vec![wnode], "still mounted");
+    assert_eq!(
+        v.f.res(wnode).await[2].0,
+        500,
+        "the removal of the pod was confirmed while its disk is mounted"
+    );
+    assert_eq!(
+        cloud.disk_of(&vid).and_then(|d| d.instance).as_deref(),
+        Some("i-a0"),
+        "the disk is still attached to its machine"
+    );
+    assert_eq!(
+        slot_status(&api, "db", "data", Some(0)).await.unwrap()["state"],
+        json!("available")
+    );
+
+    // The unmount can succeed: the removal is confirmed and the detach follows.
+    set_mode(&mounts, 0o755);
+    let det = log.wait("volume.detach", "db", 1, 60).await;
+    assert_eq!(det[0]["data"]["force"], json!(false), "{}", det[0]["data"]);
+    let st = wait_state(&api, "db", "data", Some(0), "detached", 30).await;
+    assert!(st["message"].is_null(), "the reason is gone: {st}");
+    assert_eq!(v.mounted_on(&vid), Vec::<usize>::new());
+    assert_eq!(v.f.res(wnode).await[2].0, 0, "the reservation is released");
+    assert!(
+        v.journal().contains(&format!("unmount {vid}")),
+        "{:?}",
+        v.journal()
+    );
+    assert_eq!(cloud.disk_of(&vid).unwrap().instance, None);
+
+    // The slot comes back with its bytes (the control: a working unmount lost nothing).
+    api.app_action("db", "start").await.ok();
+    let c = wait_slot_running(&v.f, "db", 0, 60).await;
+    assert_eq!(read_file(&bind_of(&c, TT), "bytes"), Some(blob(8, 4096)));
+
+    // The fence is unchanged: unmount stuck again, machine lost: the detach is forced.
+    set_mode(&mounts, 0o555);
+    api.app_action("db", "stop").await.ok();
+    wait_running(&v.f, "db", 0, 30).await;
+    wait_message(&api, "db", "could not be unmounted").await;
+    v.f.c.kill(wnode).await;
+    v.f.c.world.power_off(wnode);
+    let det = log.wait("volume.detach", "db", 2, 60).await;
+    assert_eq!(
+        det[1]["data"]["force"],
+        json!(true),
+        "the detach of a lost machine is forced: {}",
+        det[1]["data"]
+    );
+    wait_state(&api, "db", "data", Some(0), "detached", 40).await;
+    assert_eq!(cloud.forced().len(), 1, "{:?}", cloud.forced());
+    set_mode(&mounts, 0o755);
+    assert!(cloud.violations().is_empty(), "{:?}", cloud.violations());
+    cloud.stop().await;
+    v.shutdown().await;
+}
+
+/// EDGE-302 [B], v2.md §11.5 "A drain waits for the machine's external disks to be detached. A
+/// disk whose `volume.create` ... ended `failed` is not attached there and does not hold the
+/// drain": the create of `c`'s disk is answered `failed`; the machine its slot was placed on is
+/// drained and the drain completes.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn edge302_a_disk_whose_create_failed_does_not_hold_a_drain() {
+    let v = vfleet(
+        5,
+        1,
+        vec![w("z-a", "i-a0"), w("z-a", "i-a1")],
+        Tune::quiet(),
+    )
+    .await;
+    v.with_handler().await;
+    let api = v.api();
+    let cloud = v.cloud();
+    let mut log = Log::new(api.clone());
+    cloud.fail_next("create", "quota exceeded");
+    api.deploy(ext_app("c", 5, 1)).await.ok();
+    let st = wait_state(&api, "c", "data", Some(0), "failed", 40).await;
+    assert!(
+        st["message"]
+            .as_str()
+            .unwrap_or("")
+            .contains("quota exceeded"),
+        "{st}"
+    );
+    let ev = log.wait("volume.create", "c", 1, 10).await;
+    let mid = ev[0]["data"]["machine_id"].as_str().unwrap().to_string();
+    let r = api.drain(&mid, Some(120_000)).await;
+    assert_eq!(r.status, 202, "{}", r.summary());
+    let done = wait_drain_over(&api, &mid, 60).await;
+    assert_eq!(done["state"], json!("completed"), "{done}");
+    cloud.stop().await;
+    v.shutdown().await;
+}
+
+/// EDGE-302 [B], v2.md §11.5: a disk whose `volume.attach` ended `failed` is not attached there
+/// and does not hold the drain. `a` runs, is stopped (its disk is detached), is started again and
+/// the attach is answered `failed`; the machine of that attach is drained and the drain completes.
+/// (The control is the next test: a failed detach holds it.)
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn edge302_a_disk_whose_attach_failed_does_not_hold_a_drain() {
+    let v = vfleet(
+        6,
+        1,
+        vec![w("z-a", "i-a0"), w("z-a", "i-a1")],
+        Tune::quiet().idle(2),
+    )
+    .await;
+    v.with_handler().await;
+    let api = v.api();
+    let cloud = v.cloud();
+    let mut log = Log::new(api.clone());
+    api.deploy(ext_app("a", 5, 1)).await.ok();
+    wait_slot_running(&v.f, "a", 0, 60).await;
+    api.app_action("a", "stop").await.ok();
+    wait_state(&api, "a", "data", Some(0), "detached", 40).await;
+    cloud.fail_next("attach", "no free attachment slot");
+    api.app_action("a", "start").await.ok();
+    let att = log.wait("volume.attach", "a", 1, 60).await;
+    let mid = att[0]["data"]["machine_id"].as_str().unwrap().to_string();
+    let st = wait_state(&api, "a", "data", Some(0), "failed", 40).await;
+    assert!(
+        st["message"]
+            .as_str()
+            .unwrap_or("")
+            .contains("no free attachment slot"),
+        "{st}"
+    );
+    assert!(st["external_id"].is_string(), "the disk exists: {st}");
+    let r = api.drain(&mid, Some(120_000)).await;
+    assert_eq!(r.status, 202, "{}", r.summary());
+    let done = wait_drain_over(&api, &mid, 60).await;
+    assert_eq!(done["state"], json!("completed"), "{done}");
+    cloud.stop().await;
+    v.shutdown().await;
+}
+
+/// EDGE-302 [B], v2.md §11.5: a disk whose `volume.detach` ended `failed` still holds the drain
+/// (the disk did not move). `d` runs on machine X, the first detach is answered `failed` and X is
+/// drained: the drain is still running seconds later, the cloud still has the disk attached to X,
+/// and nothing completes it. Negative control for the two tests above.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn edge302_a_disk_whose_detach_failed_still_holds_a_drain() {
+    let v = vfleet(
+        7,
+        1,
+        vec![w("z-a", "i-a0"), w("z-a", "i-a1")],
+        Tune::quiet(),
+    )
+    .await;
+    v.with_handler().await;
+    let api = v.api();
+    let cloud = v.cloud();
+    let mut log = Log::new(api.clone());
+    api.deploy(ext_app("d", 5, 1)).await.ok();
+    let c = wait_slot_running(&v.f, "d", 0, 60).await;
+    let vid = vid_of(&api, "d", 0).await;
+    let xid = v.f.id(c.machine);
+    cloud.fail_next("detach", "detach refused");
+    let r = api.drain(&xid, Some(300_000)).await;
+    assert_eq!(r.status, 202, "{}", r.summary());
+    log.wait("volume.detach", "d", 1, 40).await;
+    let st = wait_state(&api, "d", "data", Some(0), "failed", 40).await;
+    assert!(
+        st["message"]
+            .as_str()
+            .unwrap_or("")
+            .contains("detach refused"),
+        "{st}"
+    );
+    nap(6000).await;
+    assert_eq!(
+        api.drain_status(&xid).await["state"],
+        json!("running"),
+        "the drain completed although the disk is still attached"
+    );
+    assert!(
+        cloud.disk_of(&vid).unwrap().instance.is_some(),
+        "the cloud still has the disk attached"
+    );
+    cloud.stop().await;
+    v.shutdown().await;
+}
+
+/// COR-316 [B], v2.md §11.5 "A volume removed with `retain=false` is deleted, never taken back":
+/// after the app is removed, declaring it again while the disk is still being detached, and again
+/// while it is being deleted, is `409 conflict` at `volumes["/data"]`, and commits nothing (no
+/// revision, no app). Once the deletion is answered, declaring it again is accepted and the slot
+/// starts on a NEW empty disk (a second `volume.create`, a new external id, none of the old
+/// bytes; the old disk stays deleted).
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn cor316_declaring_a_volume_again_while_it_is_being_deleted_is_a_conflict() {
+    let v = vfleet(0, 1, vec![w("z-a", "i-a0")], Tune::quiet()).await;
+    v.with_handler().await;
+    let api = v.api();
+    let cloud = v.cloud();
+    let mut log = Log::new(api.clone());
+    let app = || vapp("gone").vol_retain(TT, "data", "persistent", Some(5 * GIB), false);
+    api.deploy(app()).await.ok();
+    let c = wait_slot_running(&v.f, "gone", 0, 60).await;
+    put_file(&bind_of(&c, TT), "bytes", &blob(4, 2048));
+    let vid1 = vid_of(&api, "gone", 0).await;
+    let ext1 = cloud.disk_of(&vid1).expect("disk").ext;
+
+    cloud.hold("detach");
+    api.remove_app("gone").await.ok();
+    log.wait("volume.detach", "gone", 1, 40).await;
+    let rev = api.revision().await;
+    let e = api.deploy(app()).await.expect_error(409, "conflict");
+    assert_eq!(e.path.as_deref(), Some("volumes[\"/data\"]"), "{e:?}");
+    assert!(e.message.contains("deleted"), "{}", e.message);
+    assert_eq!(
+        api.revision().await,
+        rev,
+        "a refused deploy commits nothing"
+    );
+    assert_eq!(api.get_app("gone").await.status, 404, "no app was created");
+
+    // Detach answered, delete requested but not answered: still refused.
+    cloud.hold("delete");
+    cloud.release("detach");
+    log.wait("volume.delete", "gone", 1, 40).await;
+    api.deploy(app()).await.expect_error(409, "conflict");
+    assert_eq!(api.get_app("gone").await.status, 404);
+    assert!(
+        !cloud.disk_of(&vid1).unwrap().deleted,
+        "premise: the disk is not deleted yet"
+    );
+
+    // Deleted: declaring it again is fine and starts empty.
+    cloud.release("delete");
+    wait_until(LONG, "the deletion is done", || {
+        let api = api.clone();
+        async move {
+            status_if_any(&api, "gone", "data")
+                .await
+                .is_none()
+                .then_some(())
+        }
+    })
+    .await;
+    assert!(cloud.disk_of(&vid1).unwrap().deleted);
+    api.deploy(app()).await.ok();
+    let c2 = wait_slot_running(&v.f, "gone", 0, 60).await;
+    let creates = log.wait("volume.create", "gone", 2, 30).await;
+    let vid2 = vid_of(&api, "gone", 0).await;
+    assert_eq!(creates.len(), 2, "a second create");
+    assert_ne!(vid2, vid1, "a new volume");
+    let ext2 = cloud.disk_of(&vid2).expect("the new disk").ext;
+    assert_ne!(ext2, ext1, "a new disk");
+    assert!(
+        read_file(&bind_of(&c2, TT), "bytes").is_none(),
+        "the new volume is empty"
+    );
+    assert!(
+        cloud.disk_of(&vid1).unwrap().deleted,
+        "the old disk stays deleted"
+    );
+    assert!(cloud.violations().is_empty(), "{:?}", cloud.violations());
+    cloud.stop().await;
+    v.shutdown().await;
+}
+
+/// COR-316 [B], v2.md §11.5 "A deletion that ended `failed` is final; declaring the volume again
+/// takes that disk back": the delete of a removed `retain=false` volume is answered `failed`;
+/// the disk is kept and the status shows `failed`; declaring the app again is accepted (no
+/// conflict) and the SAME volume and disk run it again with the old bytes: one create, one
+/// attach, no second create.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn cor316_a_deletion_that_failed_is_final_and_declaring_again_takes_the_disk_back() {
+    let v = vfleet(1, 1, vec![w("z-a", "i-a0")], Tune::quiet()).await;
+    v.with_handler().await;
+    let api = v.api();
+    let cloud = v.cloud();
+    let mut log = Log::new(api.clone());
+    let app = || vapp("fd").vol_retain(TT, "data", "persistent", Some(5 * GIB), false);
+    api.deploy(app()).await.ok();
+    let c = wait_slot_running(&v.f, "fd", 0, 60).await;
+    put_file(&bind_of(&c, TT), "bytes", &blob(6, 4096));
+    let vid = vid_of(&api, "fd", 0).await;
+    cloud.fail_next("delete", "cannot delete");
+    api.remove_app("fd").await.ok();
+    wait_until(LONG, "the failed deletion is shown", || {
+        let api = api.clone();
+        async move {
+            let rows = status_if_any(&api, "fd", "data").await?;
+            (rows.len() == 1 && rows[0]["state"] == json!("failed")).then_some(())
+        }
+    })
+    .await;
+    assert!(!cloud.disk_of(&vid).unwrap().deleted);
+
+    // Not a conflict: the deletion is over (it failed).
+    api.deploy(app()).await.ok();
+    let c2 = wait_slot_running(&v.f, "fd", 0, 60).await;
+    assert_eq!(vid_of(&api, "fd", 0).await, vid, "the same volume");
+    assert_eq!(
+        read_file(&bind_of(&c2, TT), "bytes"),
+        Some(blob(6, 4096)),
+        "its data"
+    );
+    wait_state(&api, "fd", "data", Some(0), "available", 30).await;
+    log.refresh().await;
+    assert_eq!(log.of("volume.create", "fd").len(), 1, "no second create");
+    assert!(cloud.violations().is_empty(), "{:?}", cloud.violations());
+    cloud.stop().await;
+    v.shutdown().await;
+}

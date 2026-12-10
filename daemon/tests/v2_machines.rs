@@ -421,7 +421,15 @@ async fn res301_smaller_host_evicts_nothing_and_takes_no_pods_while_negative() {
         avail.0 < 0 && avail.1 < 0,
         "available is negative, not clamped: {avail:?}"
     );
-    assert_eq!(f.machine_status(2).await, "active");
+    // A restarted node's SWIM liveness can flap to `suspect` for a moment, even after it was
+    // seen `active` (v2.md §9 `Machine.status`: `suspect` is a member whose loss is not
+    // committed). The record is about capacity, not liveness: the smaller host must stay a
+    // member that is neither unreachable, draining nor left, which is what would evict it.
+    let status = f.machine_status(2).await;
+    assert!(
+        status == "active" || status == "suspect",
+        "the restarted machine left the cluster after shrinking: {status}"
+    );
 
     // Nothing is evicted.
     let start = Instant::now();
