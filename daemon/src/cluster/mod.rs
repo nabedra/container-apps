@@ -1532,7 +1532,9 @@ fn reset_restored_state(path: &Path, authority: &recovery::Claim) -> Result<Rest
 /// (failed: the machine is leaving), the open usage meters of the old machines (closed at
 /// their last settled report: nothing is invented for the time between the backup and the
 /// restore), and the resume cursor of every cron of the API (moved to now, so missed
-/// occurrences are skipped, never replayed). In-flight handler runs are reset in [`init`].
+/// occurrences are skipped, never replayed), and cron runs whose attempt was in flight on a
+/// machine of the old cluster (ended `failed`, [`end_lost_cron_runs`]). In-flight handler
+/// runs are reset in [`init`].
 fn reset_machine_bound_state(tx: &rusqlite::Transaction<'_>, now: Millis) -> Result<()> {
     tx.execute_batch(
         "DELETE FROM idempotency;
@@ -1563,6 +1565,54 @@ fn reset_machine_bound_state(tx: &rusqlite::Transaction<'_>, now: Millis) -> Res
          ON CONFLICT(cron) DO UPDATE SET cursor = MAX(cursor, excluded.cursor)",
         [now],
     )?;
+    end_lost_cron_runs(tx, now)?;
+    Ok(())
+}
+
+/// The message of a cron run whose attempt was lost in a restore (DECISIONS 28).
+const RUN_LOST_IN_RESTORE: &str = "the run was lost in the restore: its attempt was running on a \
+     machine of the cluster before the restore and is not retried";
+
+/// DECISIONS 28: a cron run of the API whose latest attempt was placed on a machine of the old
+/// cluster (every machine record is one) never hears from it again. That attempt and its run
+/// end `failed` with [`RUN_LOST_IN_RESTORE`]: no retry (the run is done) and no replay of
+/// missed occurrences (the cursor moved above). The attempt's allocation goes with it, as
+/// when an attempt ends in apply; its usage meter was closed above. A run whose next attempt
+/// was not placed yet is left to the job pass of the restored cluster.
+fn end_lost_cron_runs(tx: &rusqlite::Transaction<'_>, now: Millis) -> Result<()> {
+    let lost: Vec<(String, String, String, i64)> = {
+        let mut st = tx.prepare(
+            "SELECT r.id, r.app, r.job, j.attempt FROM run r
+             JOIN cron_run c ON c.id = r.id
+             JOIN job_run j ON j.id = r.id
+               AND j.attempt = (SELECT MAX(attempt) FROM job_run WHERE id = r.id)
+             JOIN job_attempt a ON a.id = r.id AND a.attempt = j.attempt
+             WHERE r.done = 0 AND a.machine IS NOT NULL
+               AND j.state IN ('pending', 'running', 'unknown')",
+        )?;
+        let rows = st.query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)))?;
+        rows.collect::<rusqlite::Result<_>>()?
+    };
+    for (run, app, job, attempt) in lost {
+        let ordinal = u32::try_from(attempt).map_err(Error::internal)?;
+        let instance = InstanceId::new(app, format!("{job}.{run}"), ordinal).to_string();
+        for sql in [
+            "DELETE FROM allocation WHERE instance = ?1 AND generation = ?2",
+            "DELETE FROM allocation_extra WHERE instance = ?1 AND generation = ?2",
+        ] {
+            tx.execute(sql, rusqlite::params![instance, attempt])?;
+        }
+        tx.execute(
+            "UPDATE job_run SET state = 'failed' WHERE id = ?1 AND attempt = ?2",
+            rusqlite::params![run, attempt],
+        )?;
+        tx.execute("UPDATE run SET done = 1 WHERE id = ?1", [&run])?;
+        tx.execute(
+            "UPDATE cron_run SET state = 'failed', attempt = ?2, finished_at = ?3,
+               exit_code = NULL, message = ?4 WHERE id = ?1",
+            rusqlite::params![run, attempt, now, RUN_LOST_IN_RESTORE],
+        )?;
+    }
     Ok(())
 }
 
