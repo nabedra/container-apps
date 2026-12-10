@@ -152,6 +152,11 @@ pub(crate) fn cores(milli: u64) -> Value {
 /// The smallest memory Docker accepts (v2.md §7.1 PodSpec).
 pub const MIN_MEMORY: u64 = 6 * 1024 * 1024;
 
+/// The largest string Linux passes to a new process (`MAX_ARG_STRLEN`, 128 KiB), counting its
+/// terminating byte: an environment entry `NAME=value` or one `command` argument. A longer one
+/// makes the container fail to start, so a deploy refuses it (rubric EDGE-014).
+pub const MAX_EXEC_STRING: usize = 131_072;
+
 fn env_name_ok(s: &str) -> bool {
     let b = s.as_bytes();
     !b.is_empty()
@@ -225,6 +230,16 @@ pub(crate) fn pod_spec(path: &str, p: &wire::PodSpec) -> Result<Value> {
                     // Never quote the value: it may be sensitive (v2.md §5).
                     return Err(bad(ep, "the value contains a NUL character"));
                 }
+                // `NAME=value` plus the terminating byte, in UTF-8 bytes.
+                let entry = name.len() + 1 + s.len() + 1;
+                if entry > MAX_EXEC_STRING {
+                    return Err(bad(
+                        ep,
+                        format!(
+                            "the entry NAME=value with its terminating byte is {entry} bytes; at most {MAX_EXEC_STRING} (128 KiB)"
+                        ),
+                    ));
+                }
                 Value::String(s.clone())
             }
             EnvValue::Secret(r) => {
@@ -246,6 +261,15 @@ pub(crate) fn pod_spec(path: &str, p: &wire::PodSpec) -> Result<Value> {
             for (i, a) in argv.iter().enumerate() {
                 if a.contains('\0') {
                     return Err(bad(index(&at("command"), i), "contains a NUL character"));
+                }
+                if a.len() + 1 > MAX_EXEC_STRING {
+                    return Err(bad(
+                        index(&at("command"), i),
+                        format!(
+                            "the argument with its terminating byte is {} bytes; at most {MAX_EXEC_STRING} (128 KiB)",
+                            a.len() + 1
+                        ),
+                    ));
                 }
             }
             Value::from(argv.clone())
