@@ -43,17 +43,21 @@ async fn blocking<T: Send + 'static>(
     crate::probe::blocking(f).await.map_err(Error::internal)?
 }
 
-/// `Pod.status` (v2.md §9). A pod whose allocation is being released is `stopped` when its
-/// app is stopped (`apps.stop`: the pod reads `stopped` from the stop's commit until its
-/// machine confirms the container removed, after which it is no longer listed) and
-/// `draining` otherwise (retired by a rollout, a scale-down, a restart or a machine drain).
+/// `Pod.status` (v2.md §9). A pod on a machine committed unreachable is `unknown` (decision
+/// 43: its machine reports no usable state), from that commit until the machine is reachable
+/// again. A pod whose allocation is being released is `stopped` when its app is stopped
+/// (`apps.stop`: the pod reads `stopped` from the stop's commit until its machine confirms the
+/// container removed, after which it is no longer listed) and `draining` otherwise (retired by
+/// a rollout, a scale-down, a restart or a machine drain).
 fn pod_status(
     a: &AllocationRecord,
     detail: Option<&PodDetail>,
     app_stopped: bool,
+    machine_reachable: bool,
 ) -> wire::PodStatus {
     use wire::PodStatus as S;
     match (a.state, a.status) {
+        _ if !machine_reachable => S::Unknown,
         (AllocationState::Stopping, _) if app_stopped => S::Stopped,
         (AllocationState::Stopping, _) => S::Draining,
         (_, CommittedStatus::Ready) => S::Ready,
@@ -73,10 +77,18 @@ fn pod_status(
 
 /// The public `Pod` of an allocation (v2.md §9): its id ([`pod_id`]), status and reason from
 /// what its machine last reported, and its latest usage sample. `app_stopped`: its app is
-/// stopped ([`stopped_apps`]).
-pub(super) fn pod_dto(row: &PodRow, usage: Option<&Usage>, app_stopped: bool) -> wire::Pod {
+/// stopped ([`stopped_apps`]). `machine_reachable`: its machine is not committed unreachable
+/// ([`unreachable_machines`]); otherwise the pod is `unknown`, not ready, and says why.
+pub(super) fn pod_dto(
+    row: &PodRow,
+    usage: Option<&Usage>,
+    app_stopped: bool,
+    machine_reachable: bool,
+) -> wire::Pod {
     let (a, detail) = (&row.alloc, row.detail.as_ref());
-    let ready = a.state == AllocationState::Active && a.status == CommittedStatus::Ready;
+    let ready = machine_reachable
+        && a.state == AllocationState::Active
+        && a.status == CommittedStatus::Ready;
     wire::Pod {
         id: pod_id(&a.instance, a.allocated_at),
         app_id: a.instance.app.clone(),
@@ -92,14 +104,16 @@ pub(super) fn pod_dto(row: &PodRow, usage: Option<&Usage>, app_stopped: bool) ->
         machine_id: Some(a.machine.to_string()),
         generation: a.generation,
         image: row.image.clone(),
-        status: pod_status(a, detail, app_stopped),
+        status: pod_status(a, detail, app_stopped, machine_reachable),
         ready,
         addresses: vec![a.ip.to_string()],
         // The placement time: the detail row is written in the entry that places the pod
         // (`state::rollout::allocated`, from `alloc::insert_alloc`), so a listed pod has it.
         // Never 0 (decision 38): without a row, the time of this answer.
         created_at: detail.map_or_else(now_ms, |d| d.created_at),
-        message: if ready {
+        message: if !machine_reachable {
+            Some(format!("machine {} is unreachable", a.machine))
+        } else if ready {
             None
         } else {
             detail.and_then(|d| d.message.clone())
@@ -162,6 +176,30 @@ pub(super) async fn stopped_apps_of(r: &Req, pods: &[PodRow]) -> crate::Result<B
         .map(|p| p.alloc.instance.app.clone())
         .collect();
     stopped_apps(r, releasing).await
+}
+
+/// The machines of `pods` that are committed unreachable (or gone): what [`pod_dto`] needs to
+/// tell `unknown` (decision 43).
+pub(super) async fn unreachable_machines(
+    r: &Req,
+    pods: &[PodRow],
+) -> crate::Result<BTreeSet<MachineId>> {
+    let machines: BTreeSet<MachineId> = pods.iter().map(|p| p.alloc.machine).collect();
+    if machines.is_empty() {
+        return Ok(BTreeSet::new());
+    }
+    let (_, state) = voter(&r.ctx)?;
+    let reader = state.clone();
+    blocking(move || {
+        let mut out = BTreeSet::new();
+        for m in machines {
+            if reader.machine(m)?.is_none_or(|rec| !rec.reachable) {
+                out.insert(m);
+            }
+        }
+        Ok(out)
+    })
+    .await
 }
 
 /// The id of a pod that should run and has no machine (v2.md §9, decision 31): stable while it
@@ -289,6 +327,7 @@ pub async fn pods(Path(id): Path<String>, r: Req) -> ApiResult {
     read_barrier(&r).await?;
     let pods = current_pods(&r, &id).await?;
     let stopped = stopped_apps_of(&r, &pods).await?;
+    let unreachable = unreachable_machines(&r, &pods).await?;
     let mut items: Vec<wire::Pod> = pods
         .iter()
         .map(|p| {
@@ -296,6 +335,7 @@ pub async fn pods(Path(id): Path<String>, r: Req) -> ApiResult {
                 p,
                 usage_of(&r, &p.alloc).as_ref(),
                 stopped.contains(&p.alloc.instance.app),
+                !unreachable.contains(&p.alloc.machine),
             )
         })
         .collect();
@@ -315,11 +355,14 @@ type LogTarget = (InstanceId, MachineId, LogIndex);
 
 /// The log lines of one pod, from this machine or the one running it. An app pod is read
 /// from the container of exactly its allocation (the pod, not its slot); a run's attempt
-/// (P8: a handler pod) from the job log, which outlives its container.
+/// (P8: a handler pod) from the job log, which outlives its container. `request_id`: the id
+/// of this request, which the machine running the pod answers and logs under (one request,
+/// one id: `http::request_id`).
 async fn open_logs(
     r: &Req,
     (i, machine, allocated_at): &LogTarget,
     query: &LogQuery,
+    request_id: Option<&str>,
 ) -> crate::Result<LogLines> {
     let (cluster, state) = voter(&r.ctx)?;
     let (machine, allocated_at) = (*machine, *allocated_at);
@@ -356,10 +399,14 @@ async fn open_logs(
                 crate::api::peer::log_query_string(query)
             )
         };
-        let req = Request::builder()
+        let mut req = Request::builder()
             .method(Method::GET)
             .uri(path)
-            .header(header::HOST, addr.to_string())
+            .header(header::HOST, addr.to_string());
+        if let Some(id) = request_id {
+            req = req.header(http::REQUEST_ID_HEADER, id);
+        }
+        let req = req
             .body(http_body_util::Full::new(Bytes::new()))
             .map_err(|e| Error::internal(format!("log request: {e}")))?;
         let tls = http::member_tls(cluster, machine)?;
@@ -447,7 +494,12 @@ pub(super) fn log_query(r: &Req) -> crate::Result<LogQuery> {
 /// `GET /v2/apps/{app_id}/logs` (§13.2). Each line carries the stream it was written to and
 /// the time the container runtime recorded it. `tail` counts lines of the selected streams,
 /// per pod, and applies with and without `follow`.
-pub async fn logs(Path(id): Path<String>, r: Req) -> ApiResult {
+pub async fn logs(
+    Path(id): Path<String>,
+    rid: Option<axum::Extension<http::RequestId>>,
+    r: Req,
+) -> ApiResult {
+    let request_id = rid.map(|axum::Extension(http::RequestId(id))| id);
     let query = log_query(&r)?;
     // Not part of v2.md §13.2.
     if r.query.contains_key("since") {
@@ -487,7 +539,7 @@ pub async fn logs(Path(id): Path<String>, r: Req) -> ApiResult {
     }
     let mut streams: Vec<BoxStream<'static, Bytes>> = Vec::new();
     for a in &chosen {
-        let lines = match open_logs(&r, a, &query).await {
+        let lines = match open_logs(&r, a, &query, request_id.as_deref()).await {
             Ok(l) => l,
             // One named pod: its error. Every pod: best effort (§13.2), the others still stream.
             Err(e) if wanted.is_some() => return Err(e.into()),

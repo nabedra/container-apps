@@ -401,11 +401,21 @@ pub(crate) fn target_status(
         None => false,
     };
     let allocs = db::allocs_with_prefix(c, &format!("{}/{MAIN_POD}/", t.app))?;
-    let active = |a: &&AllocationRecord| a.state == AllocationState::Active;
-    let running = allocs.iter().filter(active).count();
+    // Decision 43: a pod on a machine committed unreachable is `unknown`; it neither runs nor
+    // serves as far as the counts go (it gets no traffic either).
+    let mut unreachable = BTreeSet::new();
+    for m in allocs.iter().map(|a| a.machine).collect::<BTreeSet<_>>() {
+        if db::get_machine(c, m)?.is_none_or(|rec| !rec.reachable) {
+            unreachable.insert(m);
+        }
+    }
+    let counted = |a: &&AllocationRecord| {
+        a.state == AllocationState::Active && !unreachable.contains(&a.machine)
+    };
+    let running = allocs.iter().filter(counted).count();
     let serving = allocs
         .iter()
-        .filter(active)
+        .filter(counted)
         .filter(|a| a.status == CommittedStatus::Ready)
         .count();
     let mut ready_slots = BTreeSet::new();
@@ -848,24 +858,61 @@ fn pod_generation(c: &Connection, app: &str) -> Result<u64> {
         .unwrap_or(0))
 }
 
-/// Change-map 2.4 step 3 for the changed candidates. The first failure rejects the command.
+/// The failure of a commit-time check that comes first in the request body (v2.md §5: "the
+/// first error in document order", decision 42). The checks look at the normalized (sorted)
+/// declaration, so each failure is offered here with its request path and the one with the
+/// smallest [`document_position`](crate::v2::normalize::document_position) wins, whatever
+/// check found it; between equal positions the one offered first. A failure without a path
+/// comes after every failure with one.
+#[derive(Default)]
+struct FirstError(Option<((bool, Vec<crate::v2::normalize::PathSeg>), Error)>);
+
+impl FirstError {
+    fn offer(&mut self, e: Error) {
+        let at = (
+            e.path.is_none(),
+            e.path
+                .as_deref()
+                .map(crate::v2::normalize::document_position)
+                .unwrap_or_default(),
+        );
+        if self.0.as_ref().is_none_or(|(first, _)| at < *first) {
+            self.0 = Some((at, e));
+        }
+    }
+
+    fn result(self) -> Result<()> {
+        match self.0 {
+            Some((_, e)) => Err(e),
+            None => Ok(()),
+        }
+    }
+}
+
+/// Change-map 2.4 step 3 for the changed candidates. Any failure rejects the command; the one
+/// reported is the first in document order ([`FirstError`]).
 fn validate_state(ctx: &Ctx<'_>, candidates: &[Candidate]) -> Result<()> {
+    let mut first = FirstError::default();
     let in_batch: BTreeSet<&str> = candidates.iter().map(|c| c.id.as_str()).collect();
-    // Routes: one owner per (domain, path) across the batch and the committed apps.
+    // Routes: one owner per (domain, path) across the batch and the committed apps. The
+    // first app of the batch that declares a pair owns it.
     let mut claimed: BTreeMap<(String, String), &str> = BTreeMap::new();
     for cand in candidates {
         for (j, r) in cand.spec.routes.iter().enumerate() {
             let key = (r.domain.clone(), r.path.clone());
-            if let Some(owner) = claimed.get(&key).filter(|o| **o != cand.id) {
-                return Err(route_taken(cand, j, r, owner));
+            match claimed.get(&key) {
+                Some(owner) if *owner != cand.id => first.offer(route_taken(cand, j, r, owner)),
+                Some(_) => {}
+                None => {
+                    claimed.insert(key, &cand.id);
+                }
             }
-            claimed.insert(key, &cand.id);
         }
     }
     for cand in candidates.iter().filter(|c| c.changed()) {
         for (path, secret) in crate::v2::validate::secret_refs(&cand.declared) {
             if db::get_secret(ctx.c, &secret)?.is_none() {
-                return Err(Error::invalid_at(
+                first.offer(Error::invalid_at(
                     cand.path(&path),
                     format!("secret {secret:?} does not exist"),
                 ));
@@ -883,7 +930,7 @@ fn validate_state(ctx: &Ctx<'_>, candidates: &[Candidate]) -> Result<()> {
                 .iter()
                 .find(|o| o.as_str() != cand.id && !in_batch.contains(o.as_str()))
             {
-                return Err(route_taken(cand, j, r, owner));
+                first.offer(route_taken(cand, j, r, owner));
             }
         }
         // A volume removed without `retain` is deleted, not taken back by a redeploy.
@@ -891,12 +938,14 @@ fn validate_state(ctx: &Ctx<'_>, candidates: &[Candidate]) -> Result<()> {
             if super::volumes_v2::being_deleted(ctx.c, &cand.id, &v.name)? {
                 let key = serde_json::to_string(path).unwrap_or_default();
                 let path = cand.path(&format!("volumes[{key}]"));
-                return Err(Error::conflict(format!(
-                    "{path}: volume {:?} was removed without retain and is still being \
-                     deleted; declare it again once its deletion is done",
-                    v.name
-                ))
-                .with_path(path));
+                first.offer(
+                    Error::conflict(format!(
+                        "{path}: volume {:?} was removed without retain and is still being \
+                         deleted; declare it again once its deletion is done",
+                        v.name
+                    ))
+                    .with_path(path),
+                );
             }
         }
         if let Some(stored) = &cand.stored {
@@ -912,7 +961,7 @@ fn validate_state(ctx: &Ctx<'_>, candidates: &[Candidate]) -> Result<()> {
                 };
                 let key = serde_json::to_string(path).unwrap_or_default();
                 if prev.kind != v.kind {
-                    return Err(Error::invalid_at(
+                    first.offer(Error::invalid_at(
                         cand.path(&format!("volumes[{key}].type")),
                         format!(
                             "volume {:?} exists with another type; remove it first",
@@ -922,7 +971,7 @@ fn validate_state(ctx: &Ctx<'_>, candidates: &[Candidate]) -> Result<()> {
                 }
                 if let (Some(was), Some(now)) = (prev.size, v.size) {
                     if now < was {
-                        return Err(Error::invalid_at(
+                        first.offer(Error::invalid_at(
                             cand.path(&format!("volumes[{key}].size")),
                             format!("cannot shrink volume {:?} from {was} bytes", v.name),
                         ));
@@ -941,14 +990,14 @@ fn validate_state(ctx: &Ctx<'_>, candidates: &[Candidate]) -> Result<()> {
         .filter(|c| c.changed())
         .map(|c| c.prefix.as_str())
         .collect();
-    check_shared_volume_handlers(ctx, &changed, &prefixes)?;
+    check_shared_volume_handlers(ctx, &changed, &prefixes, &mut first)?;
     let orders: Vec<&RequestOrder> = candidates
         .iter()
         .filter(|c| c.changed())
         .map(|c| &c.order)
         .collect();
-    check_handler_room(ctx, &changed, &prefixes, &orders)?;
-    Ok(())
+    check_handler_room(ctx, &changed, &prefixes, &orders, &mut first)?;
+    first.result()
 }
 
 fn route_taken(cand: &Candidate, j: usize, r: &wire::Route, owner: &str) -> Error {
@@ -972,6 +1021,7 @@ fn check_shared_volume_handlers(
     ctx: &Ctx<'_>,
     apps: &[(&str, &wire::App)],
     prefixes: &[&str],
+    first: &mut FirstError,
 ) -> Result<()> {
     let at = |i: usize, path: &str, field: &str| {
         let key = serde_json::to_string(path).unwrap_or_default();
@@ -997,13 +1047,14 @@ fn check_shared_volume_handlers(
                 VolumeType::Ephemeral | VolumeType::Memory => wire::VolumeType::Ephemeral,
             };
             if kept_kind != v.kind {
-                return Err(Error::invalid_at(
+                first.offer(Error::invalid_at(
                     at(i, path, "type"),
                     format!(
                         "volume {:?} exists with another type; remove it first",
                         v.name
                     ),
                 ));
+                continue;
             }
             let was = kept.size.as_deref().and_then(|s| parse_bytes(s).ok());
             if was != v.size && v.kind != wire::VolumeType::Ephemeral {
@@ -1013,7 +1064,7 @@ fn check_shared_volume_handlers(
             }
             if let (Some(was), Some(now)) = (was, v.size) {
                 if now < was {
-                    return Err(Error::invalid_at(
+                    first.offer(Error::invalid_at(
                         at(i, path, "size"),
                         format!("cannot shrink volume {:?} from {was} bytes", v.name),
                     ));
@@ -1045,12 +1096,14 @@ fn check_shared_volume_handlers(
             .2;
         if i128::from(needed) > free {
             let size = crate::v2::units::canonical_size;
-            return Err(Error::conflict(format!(
-                "{path}: growing volume {name:?} needs {} more disk on machine {m}, which has {} free",
-                size(needed),
-                size(u64::try_from(free.max(0)).unwrap_or(u64::MAX)),
-            ))
-            .with_path(path));
+            first.offer(
+                Error::conflict(format!(
+                    "{path}: growing volume {name:?} needs {} more disk on machine {m}, which has {} free",
+                    size(needed),
+                    size(u64::try_from(free.max(0)).unwrap_or(u64::MAX)),
+                ))
+                .with_path(path),
+            );
         }
     }
     let shared: Vec<(usize, &String)> = apps
@@ -1091,14 +1144,14 @@ fn check_shared_volume_handlers(
             |r| r.get(0),
         )?;
     }
-    if handled {
-        return Ok(());
+    if !handled {
+        first.offer(Error::invalid_at(
+            at(i, path, "type"),
+            "a shared volume needs a volume handler: deploy an app with a handler for \
+             volume.create (or volume.*), or a webhook subscribed to it",
+        ));
     }
-    Err(Error::invalid_at(
-        at(i, path, "type"),
-        "a shared volume needs a volume handler: deploy an app with a handler for \
-         volume.create (or volume.*), or a webhook subscribed to it",
-    ))
+    Ok(())
 }
 
 /// Call site for the handlers package (P8): the app's largest handler `cpu`/`memory` plus the
@@ -1114,6 +1167,7 @@ fn check_handler_room(
     apps: &[(&str, &wire::App)],
     prefixes: &[&str],
     orders: &[&RequestOrder],
+    first: &mut FirstError,
 ) -> Result<()> {
     if apps.iter().all(|(_, a)| a.handlers.is_empty()) {
         return Ok(());
@@ -1165,31 +1219,37 @@ fn check_handler_room(
         };
         cpu = cpu.saturating_add(db::i(c));
         memory = memory.saturating_add(db::i(m));
-        for (machine, a) in &controllers {
-            let (path, need, have, what) = if db::u(cpu) > a.cpu_milli {
-                (
-                    format!("handlers[{ci}].pod_spec.cpu"),
-                    format!("{} cores", db::u(cpu) as f64 / 1000.0),
-                    format!("{} cores", a.cpu_milli as f64 / 1000.0),
-                    "CPU",
-                )
-            } else if db::u(memory) > a.memory_bytes {
-                (
-                    format!("handlers[{mi}].pod_spec.memory"),
-                    format!("{} bytes", db::u(memory)),
-                    format!("{} bytes", a.memory_bytes),
-                    "memory",
-                )
-            } else {
-                continue;
-            };
-            return Err(Error::invalid_at(
+        let refuse = |machine: &MachineId, path: String, need: String, have: String, what| {
+            Error::invalid_at(
                 format!("{prefix}{path}"),
                 format!(
                     "the handlers of app {id:?} do not fit on controller {machine}: the handler \
                      reservation of every app would need {need} of {what}, the controller has \
                      {have} after its system reservation"
                 ),
+            )
+        };
+        // CPU and memory are offered separately: the one whose handler the request lists
+        // first is reported (v2.md §5), each at the first controller it does not fit.
+        if let Some((machine, a)) = controllers.iter().find(|(_, a)| db::u(cpu) > a.cpu_milli) {
+            first.offer(refuse(
+                machine,
+                format!("handlers[{ci}].pod_spec.cpu"),
+                format!("{} cores", db::u(cpu) as f64 / 1000.0),
+                format!("{} cores", a.cpu_milli as f64 / 1000.0),
+                "CPU",
+            ));
+        }
+        if let Some((machine, a)) = controllers
+            .iter()
+            .find(|(_, a)| db::u(memory) > a.memory_bytes)
+        {
+            first.offer(refuse(
+                machine,
+                format!("handlers[{mi}].pod_spec.memory"),
+                format!("{} bytes", db::u(memory)),
+                format!("{} bytes", a.memory_bytes),
+                "memory",
             ));
         }
     }

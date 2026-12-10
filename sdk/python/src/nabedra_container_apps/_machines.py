@@ -192,8 +192,14 @@ class MachineCollection:
                 raise errors.ConflictError(f"machine {machine_id} has no drain in progress")
             return None
 
-        if settled(answer):
-            return
+        # The ``:drain`` answer is the first poll: its verdict quotes the wire ``message`` too, so
+        # it is masked exactly as ``wait_until`` masks every later poll's.
+        try:
+            if settled(answer):
+                return
+        except errors.ContainerAppsError as error:
+            self._transport.mask_error(error)
+            raise
 
         def poll(budget: float | None) -> bool | None:
             data = self._transport.request("GET", _path(machine_id, "/drain"), budget=budget)

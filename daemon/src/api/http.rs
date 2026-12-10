@@ -106,19 +106,39 @@ fn well_formed_request_id(id: &str) -> bool {
             .all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'))
 }
 
+/// A pod's log read for another daemon's request: `/peer/v1/instances/{app}/{pod}/{n}/logs`
+/// or `/peer/v1/jobs/{app}/{pod}/{n}/logs`.
+fn is_peer_log_path(path: &str) -> bool {
+    let Some(rest) = path
+        .strip_prefix("/peer/v1/instances/")
+        .or_else(|| path.strip_prefix("/peer/v1/jobs/"))
+    else {
+        return false;
+    };
+    let parts: Vec<&str> = rest.split('/').collect();
+    parts.len() == 4 && parts[3] == "logs" && parts[..3].iter().all(|p| !p.is_empty())
+}
+
 /// The id a relaying daemon already gave this request: one request has one id end to end
-/// (v2.md §1, §5). Only a request relayed over `/peer/v1/admin` by a machine whose verified
-/// certificate is a control-plane identity keeps it; a client never chooses its request id.
+/// (v2.md §1, §5). Kept only from a machine whose certificate was verified: an admin request
+/// relayed over `/peer/v1/admin` by a control-plane identity, and a pod's log read for an
+/// admin request (instance and job logs, [`is_peer_log_path`]) by a control-plane or machine
+/// identity; always well formed. A client never chooses its request id.
 fn relayed_request_id(req: &Request<Body>) -> Option<String> {
-    if !req.uri().path().starts_with("/peer/v1/admin/") {
+    let path = req.uri().path();
+    let admin = path.starts_with("/peer/v1/admin/");
+    if !admin && !is_peer_log_path(path) {
         return None;
     }
-    let control = req
+    let peer = req
         .extensions()
         .get::<axum::extract::ConnectInfo<ConnInfo>>()
-        .and_then(|c| c.0.peer.as_ref())
-        .is_some_and(|(_, control, _)| *control);
-    if !control {
+        .and_then(|c| c.0.peer.as_ref());
+    let trusted = match peer {
+        Some((_, control, _)) => !admin || *control,
+        None => false,
+    };
+    if !trusted {
         return None;
     }
     let id = req.headers().get(REQUEST_ID_HEADER)?.to_str().ok()?;

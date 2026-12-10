@@ -240,7 +240,7 @@ impl Voter {
                 })
                 .collect()
         };
-        let (at, allocs, pods) = state.endpoint_source(&|a: &str, p: &str| {
+        let (at, allocs, unreachable, pods) = state.endpoint_source(&|a: &str, p: &str| {
             known.get(&(a.to_string(), p.to_string())).copied()
         })?;
         let routes = state.overlay_routes()?;
@@ -289,8 +289,9 @@ impl Voter {
                 .and_then(|m| m.get(&rec.instance.pod))
                 .map(|(_, p)| p.clone())
                 .unwrap_or_default();
+            // Only ready pods on reachable machines get traffic and DNS (decision 43).
             let e = Endpoint {
-                ready: rec.status == CommittedStatus::Ready,
+                ready: rec.status == CommittedStatus::Ready && !unreachable.contains(&rec.machine),
                 instance: rec.instance,
                 machine: rec.machine,
                 ip: rec.ip,
