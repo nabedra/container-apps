@@ -210,20 +210,18 @@ fn check_label(key: &str, value: Option<&str>) -> crate::Result<()> {
     Ok(())
 }
 
-/// `label=<key>=<value>` filters. The query map keeps one `label` parameter; several
-/// filters may also be sent in it separated by `,`.
-fn label_filter(r: &Req) -> crate::Result<Labels> {
-    let mut out = Labels::new();
-    let Some(raw) = r.query.get("label") else {
-        return Ok(out);
-    };
-    for part in raw.split(',').filter(|p| !p.is_empty()) {
+/// `label=<key>=<value>` filters (v2.md §1: repeatable, all must match).
+fn label_filter(r: &Req) -> crate::Result<Vec<(String, String)>> {
+    let mut out = Vec::new();
+    for part in r.query_all("label") {
         let (k, v) = part
             .split_once('=')
             .ok_or_else(|| Error::invalid(format!("label filter {part:?} is not key=value")))?;
         check_label(k, Some(v))?;
-        out.insert(k.to_string(), v.to_string());
+        out.push((k.to_string(), v.to_string()));
     }
+    out.sort();
+    out.dedup();
     Ok(out)
 }
 
@@ -409,7 +407,10 @@ pub async fn list(r: Req) -> ApiResult {
         if after.is_some_and(|a| m.id <= a) {
             continue;
         }
-        if !labels.iter().all(|(k, v)| m.info.labels.get(k) == Some(v)) {
+        if !labels
+            .iter()
+            .all(|(k, v)| m.info.labels.get(k).is_some_and(|x| x == v))
+        {
             continue;
         }
         let dto = machine_dto(&r, cluster, m, *controller, res);
@@ -649,49 +650,21 @@ pub async fn metrics(_r: Req) -> ApiResult {
     unavailable("machine metrics (GET /v2/machines/{id}/metrics)")
 }
 
-fn pod_dto(a: &AllocationRecord) -> wire::Pod {
-    let status = match (a.state, a.status) {
-        (AllocationState::Stopping, _) => wire::PodStatus::Draining,
-        (_, CommittedStatus::Scheduled) => wire::PodStatus::Pending,
-        (_, CommittedStatus::Ready) => wire::PodStatus::Ready,
-        (_, CommittedStatus::Failed) => wire::PodStatus::Failed,
-    };
-    let i = &a.instance;
-    wire::Pod {
-        // Opaque (§1): app, internal pod, ordinal and the allocation's log index.
-        id: format!("{}:{}:{}:{}", i.app, i.pod, i.ordinal, a.allocated_at),
-        app_id: i.app.clone(),
-        // extend here: P8 (handler-run pods are `kind: handler`)
-        kind: wire::PodKind::App,
-        machine_id: Some(a.machine.to_string()),
-        generation: a.generation,
-        image: a.digest.0.clone(),
-        status,
-        ready: a.status == CommittedStatus::Ready && a.state == AllocationState::Active,
-        addresses: vec![a.ip.to_string()],
-        // The allocation records a log index, not a time.
-        created_at: 0,
-        message: None,
-        cpu_usage: None,
-        memory_usage: None,
-    }
-}
-
-/// `GET /v2/machines/{id}/pods`.
+/// `GET /v2/machines/{id}/pods` (P3: the one `Pod` DTO, `apps_read::pod_dto`).
 pub async fn pods(r: Req) -> ApiResult {
     let (_, state) = voter(&r.ctx)?;
     let id = machine_id(&r)?;
     let reader = state.clone();
-    let (m, allocations) =
-        blocking(move || Ok((reader.machine(id)?, reader.allocations_of_machine(id)?))).await?;
+    let (m, pods) =
+        blocking(move || Ok((reader.machine(id)?, reader.pods_of_machine(id)?))).await?;
     if m.is_none() {
         return Err(not_found(id).into());
     }
-    let items: Vec<wire::Pod> = allocations.iter().map(pod_dto).collect();
-    http::ok(&wire::Page {
-        items,
-        next_page_token: None,
-    })
+    let items: Vec<wire::Pod> = pods
+        .iter()
+        .map(|p| super::apps_read::pod_dto(p, super::apps_read::usage_of(&r, &p.alloc).as_ref()))
+        .collect();
+    http::ok(&super::apps_read::page_by(&r, items, |p| p.id.clone())?)
 }
 
 /// `GET /v2/machines/{id}/drain`.
