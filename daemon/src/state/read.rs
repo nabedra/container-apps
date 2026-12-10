@@ -1216,6 +1216,23 @@ impl StateReader {
                     app.message = Some(pending_reason(&first));
                 }
             }
+            // v2.md §10.2: a `pending` deployment's `message` names its first pending app
+            // entry and that entry's reason (`"<app_id>: <reason>"` in a batch, the reason
+            // alone for one app), as the deciding state of every other combined state does.
+            if status.state == crate::v2::wire::DeploymentState::Pending && status.message.is_none()
+            {
+                let batch = status.apps.len() > 1;
+                status.message = status
+                    .apps
+                    .iter()
+                    .find(|a| a.state == crate::v2::wire::DeploymentState::Pending)
+                    .and_then(|a| match (&a.message, batch) {
+                        (Some(m), true) => Some(format!("{}: {m}", a.app_id)),
+                        (Some(m), false) => Some(m.clone()),
+                        (None, true) => Some(a.app_id.clone()),
+                        (None, false) => None,
+                    });
+            }
             Ok(Some(status))
         })
     }
