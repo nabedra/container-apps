@@ -838,12 +838,13 @@ pub(crate) fn record_attempt(
         )?;
     }
     // How the attempt's container ended, as its machine reported it just before (the
-    // detail goes with the allocation below).
+    // detail goes with the allocation below): its exit code and an OOM kill, or why it could
+    // not start (a failed pull, say).
     let mut exit_report: Option<String> = None;
     if terminal(state) {
         exit_report = super::rollout::detail(ctx.c, &instance, u64::from(attempt))?
-            .and_then(|d| d.message)
-            .filter(|m| super::rollout::exit_code(m).is_some());
+            .filter(|d| d.status.as_deref() == Some("failed"))
+            .and_then(|d| d.message);
         let allocation = db::get_alloc(ctx.c, &instance, u64::from(attempt))?;
         // (1.1.0, P8) HandlerOrphanFenced: a handler attempt that ends while its machine is
         // committed unreachable (the job pass failed or cancelled it there) may still run on
@@ -913,7 +914,8 @@ pub(crate) fn record_attempt(
 
 /// (1.1.0, P4) Why attempt `attempt` of `run` failed and its exit code: its timeout passed
 /// (the daemon stopped it: no exit code), its machine was removed, or its container ended
-/// as its machine reported (`exit` is that report: the exit code and an OOM kill).
+/// as its machine reported (`exit` is that report: the exit code and an OOM kill, or why the
+/// container could not start; only an exit report carries an exit code).
 fn failure_message(
     ctx: &Ctx<'_>,
     run: &JobRunId,
