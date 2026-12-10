@@ -393,6 +393,8 @@ pub(crate) fn remove(ctx: &Ctx<'_>, id: MachineId, force: bool) -> Response {
         "INSERT OR REPLACE INTO removed_machine (id, install_id) VALUES (?1, ?2)",
         params![id.to_string(), m.install_id.to_string()],
     )?;
+    // (1.1.0, P10) Everything the machine metered ends now (the leader fills up to here).
+    super::usage::machine_removed(ctx, id)?;
     ctx.c.execute(
         "INSERT OR IGNORE INTO retired_overlay_key (public_key) SELECT public_key FROM machine_overlay WHERE machine = ?1",
         [id.to_string()],

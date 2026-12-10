@@ -961,11 +961,47 @@ pub enum HandlerOutcome {
 
 // extend here: P10
 /// One worker's cumulative usage rows (change-map 2.7); apply keeps the max `seq` per machine.
+///
+/// `rows` are cumulative day totals (each column only grows for one key), so a duplicate,
+/// retried or out-of-order report changes nothing: apply skips a `seq` it has seen and keeps
+/// the larger value of every column. `meters` lists every allocation the machine meters
+/// (open ones, and closed ones until a report naming their close was committed): how far
+/// each is metered, for the leader's fill when the machine is removed, and its lifetime
+/// totals, for `CronRun.usage`.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct UsageReport {
     pub machine: MachineId,
     pub seq: u64,
     pub rows: Vec<UsageRow>,
+    #[serde(default)]
+    pub meters: Vec<UsageMeter>,
+}
+
+/// One metered allocation (or the machine's own capacity, `kind: "machine"`) as of a report.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct UsageMeter {
+    /// `"<instance>@<generation>@<allocated_at>"` ([`usage_meter_id`]), or `"machine"`.
+    pub id: String,
+    pub kind: String,
+    pub resource_id: String,
+    pub labels: Labels,
+    pub machine_labels: Labels,
+    /// Reservation (or, for the machine, allocatable capacity).
+    pub cpu_milli: u64,
+    pub memory_bytes: u64,
+    /// The cron run an attempt belongs to.
+    pub run: Option<String>,
+    /// Wall-clock UTC ms up to which this meter is settled.
+    pub settled_ms: Millis,
+    pub closed: bool,
+    /// Lifetime totals of this meter (`day`, `kind`, ids and labels unused).
+    pub totals: UsageRow,
+}
+
+/// The meter id of one allocation; the same on the worker and in apply.
+pub fn usage_meter_id(instance: &InstanceId, generation: u64, allocated_at: LogIndex) -> String {
+    format!("{instance}@{generation}@{allocated_at}")
 }
 
 /// One `usage_days` row (plan `cluster/usage.md`).

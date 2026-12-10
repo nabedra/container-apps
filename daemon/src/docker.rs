@@ -1029,4 +1029,34 @@ impl ContainerRuntime for Docker {
             tx_bytes: tx,
         })
     }
+
+    /// (1.1.0, P10) One-shot stats (no second sample): the cgroup's cumulative CPU time
+    /// (`cpu_usage.total_usage`, ns, from `cpu.stat usage_usec`) and current memory.
+    async fn usage_counters(&self, id: &ContainerId) -> Result<Option<(u64, u64)>> {
+        let id = check_name(&id.0)?;
+        let v = self
+            .call_json(
+                "GET",
+                &format!("/containers/{id}/stats?stream=false&one-shot=true"),
+                None,
+            )
+            .await?;
+        let Some(cpu_ns) = v
+            .pointer("/cpu_stats/cpu_usage/total_usage")
+            .and_then(|x| x.as_u64())
+        else {
+            return Ok(None);
+        };
+        let cache = v
+            .pointer("/memory_stats/stats/inactive_file")
+            .or_else(|| v.pointer("/memory_stats/stats/total_inactive_file"))
+            .and_then(|x| x.as_u64())
+            .unwrap_or(0);
+        let memory = v
+            .pointer("/memory_stats/usage")
+            .and_then(|x| x.as_u64())
+            .unwrap_or(0)
+            .saturating_sub(cache);
+        Ok(Some((cpu_ns / 1000, memory)))
+    }
 }

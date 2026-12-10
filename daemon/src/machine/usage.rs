@@ -1,1 +1,835 @@
-//! Owner: P10 (usage). The worker's `usage.db`: settles pod usage and reports it to a voter.
+//! Owner: P10 (usage). The machine side of usage metering (plan `cluster/usage.md`): every
+//! machine meters what it holds into its own `usage.db` and reports it (protocol in
+//! [`crate::usage`]).
+//!
+//! What is metered, per allocation listed in this machine's view (app pods and handler runs
+//! as kind `app`, cron runs as kind `cron`, attribution from the view's [`VIEW_KEY`]
+//! section), from the moment the machine first sees it until its container is removed (the
+//! reconciler's [`pod_removed`] hook) or it leaves the view:
+//!
+//! - reserved CPU and memory: the allocation's reservation x elapsed time (exact ms; kept in
+//!   milli-core-ms and KiB-ms locally, so no time is rounded away between settles);
+//! - used CPU: the container's cgroup CPU time counter when the runtime has one
+//!   (`ContainerRuntime::usage_counters`), else its sampled CPU rate integrated over time;
+//! - used memory: sampled every 15 s and integrated (approximate);
+//! - burst: per settle interval, usage above the reservation.
+//!
+//! The machine's own allocatable capacity is metered the same way as a `machine` meter.
+//! Elapsed time is the monotonic clock within one run of the daemon; days are wall-clock UTC
+//! (plus `usage_clock_offset_ms`). A settle that crosses 00:00 UTC is split at the boundary.
+//! Labels are read from the view: a label change settles the meter and starts a new row.
+//!
+//! Durability: meters and cumulative day rows are written to `usage.db` at every settle. After
+//! a daemon restart or a reboot, a meter whose allocation is still listed is settled across
+//! the outage (the reservation was held); one whose allocation disappeared meanwhile is
+//! closed where it was last settled. Rows stay until the cluster has committed them.
+
+use super::MachineContext;
+use super::reconciler::AllocKey;
+use crate::types::*;
+use crate::usage::{REPORT_PATH, ReportAck, day_of, split_days};
+use crate::{Error, Result};
+use rusqlite::{Connection, OptionalExtension, params};
+use serde::{Deserialize, Serialize};
+use std::collections::{BTreeMap, HashMap};
+use std::path::PathBuf;
+use std::sync::{Mutex, OnceLock};
+use std::time::{Duration, Instant};
+use tokio::sync::mpsc;
+
+/// The view section with each pod's attribution (`state::usage::attribution`).
+pub const VIEW_KEY: &str = "usage";
+/// Memory (and, without counters, CPU rate) sampling period.
+const SAMPLE: Duration = Duration::from_secs(15);
+const MACHINE_METER: &str = "machine";
+const SCHEMA: &str = "
+CREATE TABLE IF NOT EXISTS meter (id TEXT PRIMARY KEY, body TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS day_row (day TEXT NOT NULL, kind TEXT NOT NULL, resource_id TEXT NOT NULL,
+                         labels TEXT NOT NULL, machine_labels TEXT NOT NULL, q TEXT NOT NULL,
+                         seq INTEGER NOT NULL, PRIMARY KEY (day, kind, resource_id, labels, machine_labels));
+CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value INTEGER NOT NULL);
+";
+
+/// The voter side's view section: how each pod in `allocations` is attributed.
+pub(crate) fn view_section(
+    state: &crate::state::StateReader,
+    allocations: &[ViewAllocation],
+    extra: &mut BTreeMap<String, serde_json::Value>,
+) -> Result<()> {
+    if allocations.is_empty() {
+        return Ok(());
+    }
+    let instances: Vec<InstanceId> = allocations
+        .iter()
+        .map(|a| a.record.instance.clone())
+        .collect();
+    extra.insert(VIEW_KEY.into(), state.usage_attribution(&instances)?);
+    Ok(())
+}
+
+#[derive(Clone, Debug, Deserialize)]
+struct Attribution {
+    kind: String,
+    resource_id: String,
+    #[serde(default)]
+    labels: Labels,
+}
+
+// ───────────────────────────── the stop hook ─────────────────────────────
+
+type StopSender = mpsc::UnboundedSender<(String, Instant)>;
+
+fn stops() -> &'static Mutex<HashMap<PathBuf, StopSender>> {
+    static STOPS: OnceLock<Mutex<HashMap<PathBuf, StopSender>>> = OnceLock::new();
+    STOPS.get_or_init(|| Mutex::new(HashMap::new()))
+}
+
+/// The reconciler's hook: the container of `key` was just removed; its meter ends now.
+pub fn pod_removed(ctx: &MachineContext, key: &AllocKey) {
+    let id = usage_meter_id(&key.instance, key.generation, key.allocated_at);
+    if let Ok(all) = stops().lock() {
+        if let Some(tx) = all.get(&ctx.cfg.data_dir) {
+            let _ = tx.send((id, Instant::now()));
+        }
+    }
+}
+
+// ───────────────────────────── meters ─────────────────────────────
+
+/// Quantities in fine units: ms, milli-core-ms, KiB-ms.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+struct Fine {
+    pod_ms: u64,
+    cpu_reserved: u64,
+    cpu_used: u64,
+    cpu_burst: u64,
+    memory_reserved: u64,
+    memory_used: u64,
+    memory_burst: u64,
+}
+
+impl Fine {
+    fn add(&mut self, o: &Fine) {
+        self.pod_ms = self.pod_ms.saturating_add(o.pod_ms);
+        self.cpu_reserved = self.cpu_reserved.saturating_add(o.cpu_reserved);
+        self.cpu_used = self.cpu_used.saturating_add(o.cpu_used);
+        self.cpu_burst = self.cpu_burst.saturating_add(o.cpu_burst);
+        self.memory_reserved = self.memory_reserved.saturating_add(o.memory_reserved);
+        self.memory_used = self.memory_used.saturating_add(o.memory_used);
+        self.memory_burst = self.memory_burst.saturating_add(o.memory_burst);
+    }
+
+    /// The share `part / whole` of every quantity.
+    fn share(&self, part: u64, whole: u64) -> Fine {
+        let s = |v: u64| (u128::from(v) * u128::from(part) / u128::from(whole.max(1))) as u64;
+        Fine {
+            pod_ms: s(self.pod_ms),
+            cpu_reserved: s(self.cpu_reserved),
+            cpu_used: s(self.cpu_used),
+            cpu_burst: s(self.cpu_burst),
+            memory_reserved: s(self.memory_reserved),
+            memory_used: s(self.memory_used),
+            memory_burst: s(self.memory_burst),
+        }
+    }
+
+    fn minus(&self, o: &Fine) -> Fine {
+        Fine {
+            pod_ms: self.pod_ms.saturating_sub(o.pod_ms),
+            cpu_reserved: self.cpu_reserved.saturating_sub(o.cpu_reserved),
+            cpu_used: self.cpu_used.saturating_sub(o.cpu_used),
+            cpu_burst: self.cpu_burst.saturating_sub(o.cpu_burst),
+            memory_reserved: self.memory_reserved.saturating_sub(o.memory_reserved),
+            memory_used: self.memory_used.saturating_sub(o.memory_used),
+            memory_burst: self.memory_burst.saturating_sub(o.memory_burst),
+        }
+    }
+
+    /// In report units: core-ms and MiB-ms (rounded down once, on the cumulative value).
+    fn row(&self) -> UsageRow {
+        UsageRow {
+            pod_ms: self.pod_ms,
+            cpu_reserved_core_ms: self.cpu_reserved / 1000,
+            cpu_used_core_ms: self.cpu_used / 1000,
+            cpu_burst_core_ms: self.cpu_burst / 1000,
+            memory_reserved_mib_ms: self.memory_reserved / 1024,
+            memory_used_mib_ms: self.memory_used / 1024,
+            memory_burst_mib_ms: self.memory_burst / 1024,
+            ..UsageRow::default()
+        }
+    }
+}
+
+/// What `usage.db` keeps of a meter.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+struct MeterRow {
+    id: String,
+    kind: String,
+    resource_id: String,
+    labels: Labels,
+    machine_labels: Labels,
+    cpu_milli: u64,
+    memory_bytes: u64,
+    run: Option<String>,
+    settled_ms: Millis,
+    closed: bool,
+    /// The settle that closed it; reported until the cluster committed that settle.
+    closed_seq: Option<u64>,
+    totals: Fine,
+}
+
+/// A meter in memory: its row and what this run of the daemon sampled since the last settle.
+struct Meter {
+    row: MeterRow,
+    /// The instant that corresponds to `settled_ms` in this run of the daemon.
+    last: Option<Instant>,
+    /// Matched to a listed allocation in this run of the daemon.
+    seen: bool,
+    /// Opened in this run of the daemon (its container's CPU counter is all its own).
+    fresh: bool,
+    sample_at: Option<Instant>,
+    cpu_counter: Option<u64>,
+    cpu_rate_milli: u64,
+    memory_bytes: u64,
+    /// Since the last settle: milli-core-ms and KiB-ms used.
+    cpu_used: u128,
+    memory_used: u128,
+}
+
+impl Meter {
+    fn new(row: MeterRow, last: Option<Instant>, fresh: bool) -> Meter {
+        Meter {
+            row,
+            last,
+            seen: fresh,
+            fresh,
+            sample_at: last,
+            cpu_counter: None,
+            cpu_rate_milli: 0,
+            memory_bytes: 0,
+            cpu_used: 0,
+            memory_used: 0,
+        }
+    }
+
+    fn is_pod(&self) -> bool {
+        self.row.kind != "machine"
+    }
+
+    /// Integrates the last sampled rate and memory up to `at`.
+    fn integrate(&mut self, at: Instant, counters: bool) {
+        let Some(from) = self.sample_at else {
+            self.sample_at = Some(at);
+            return;
+        };
+        let dt = at.saturating_duration_since(from).as_millis();
+        if !counters {
+            self.cpu_used += u128::from(self.cpu_rate_milli) * dt;
+        }
+        self.memory_used += u128::from(self.memory_bytes) * dt / 1024;
+        self.sample_at = Some(at);
+    }
+}
+
+/// The recorder: meters, cumulative day rows and the report state, backed by `usage.db`.
+struct Recorder {
+    conn: Connection,
+    me: MachineId,
+    clock_offset: i64,
+    meters: BTreeMap<String, Meter>,
+    /// Day rows changed since they were last written: key -> (quantities, seq).
+    rows: BTreeMap<(String, String, String, String, String), (Fine, u64)>,
+    dirty_rows: Vec<(String, String, String, String, String)>,
+    seq: u64,
+    acked: u64,
+    view_seen: bool,
+    /// Whether the runtime has cgroup counters (learned at the first sample).
+    counters: bool,
+}
+
+fn key_labels(l: &Labels) -> String {
+    serde_json::to_string(l).unwrap_or_else(|_| "{}".into())
+}
+
+impl Recorder {
+    fn open(ctx: &MachineContext) -> Result<Recorder> {
+        std::fs::create_dir_all(&ctx.cfg.data_dir).map_err(Error::internal)?;
+        let conn = Connection::open(ctx.cfg.data_dir.join("usage.db"))?;
+        conn.execute_batch("PRAGMA journal_mode = WAL; PRAGMA synchronous = FULL;")?;
+        conn.execute_batch(SCHEMA)?;
+        let meta = |k: &str| -> Result<u64> {
+            Ok(conn
+                .query_row("SELECT value FROM meta WHERE key = ?1", [k], |r| {
+                    r.get::<_, i64>(0)
+                })
+                .optional()?
+                .map_or(0, |v| u64::try_from(v).unwrap_or(0)))
+        };
+        let seq = meta("seq")?;
+        let acked = meta("acked")?;
+        let mut meters = BTreeMap::new();
+        {
+            let mut st = conn.prepare("SELECT body FROM meter")?;
+            let bodies = st.query_map([], |r| r.get::<_, String>(0))?;
+            for body in bodies {
+                let row: MeterRow = serde_json::from_str(&body?).map_err(Error::internal)?;
+                meters.insert(row.id.clone(), Meter::new(row, None, false));
+            }
+        }
+        let mut rows = BTreeMap::new();
+        {
+            let mut st = conn.prepare(
+                "SELECT day, kind, resource_id, labels, machine_labels, q, seq FROM day_row",
+            )?;
+            let it = st.query_map([], |r| {
+                Ok((
+                    (
+                        r.get::<_, String>(0)?,
+                        r.get::<_, String>(1)?,
+                        r.get::<_, String>(2)?,
+                        r.get::<_, String>(3)?,
+                        r.get::<_, String>(4)?,
+                    ),
+                    r.get::<_, String>(5)?,
+                    r.get::<_, i64>(6)?,
+                ))
+            })?;
+            for row in it {
+                let (key, q, seq) = row?;
+                let q: Fine = serde_json::from_str(&q).map_err(Error::internal)?;
+                rows.insert(key, (q, u64::try_from(seq).unwrap_or(0)));
+            }
+        }
+        Ok(Recorder {
+            conn,
+            me: ctx.me,
+            clock_offset: ctx.cfg.usage_clock_offset_ms,
+            meters,
+            rows,
+            dirty_rows: Vec::new(),
+            seq,
+            acked,
+            view_seen: false,
+            counters: true,
+        })
+    }
+
+    fn wall(&self) -> Millis {
+        now_ms() + self.clock_offset
+    }
+
+    /// Settles one meter up to `at` (an instant of this run) or, for a meter not yet timed in
+    /// this run, up to the wall clock now. Charges the interval to the day rows.
+    fn settle(&mut self, id: &str, at: Instant) {
+        let wall = self.wall();
+        let counters = self.counters;
+        let Some(m) = self.meters.get_mut(id) else {
+            return;
+        };
+        if m.row.closed {
+            return;
+        }
+        m.integrate(at, counters);
+        let from = m.row.settled_ms;
+        let (to, last) = match m.last {
+            Some(l) => {
+                let elapsed = at.saturating_duration_since(l).as_millis() as u64;
+                // The sub-millisecond rest carries over to the next settle.
+                (from + elapsed as i64, l + Duration::from_millis(elapsed))
+            }
+            None => (wall.max(from), at),
+        };
+        m.last = Some(last);
+        if to <= from {
+            return;
+        }
+        let ms = (to - from) as u64;
+        let pod = m.is_pod();
+        let cpu_reserved = (u128::from(m.row.cpu_milli) * u128::from(ms)) as u64;
+        let memory_reserved = (u128::from(m.row.memory_bytes) * u128::from(ms) / 1024) as u64;
+        let cpu_used = if pod { m.cpu_used as u64 } else { 0 };
+        let memory_used = if pod { m.memory_used as u64 } else { 0 };
+        m.cpu_used = 0;
+        m.memory_used = 0;
+        let interval = Fine {
+            pod_ms: if pod { ms } else { 0 },
+            cpu_reserved,
+            cpu_used,
+            cpu_burst: cpu_used.saturating_sub(cpu_reserved),
+            memory_reserved,
+            memory_used,
+            memory_burst: memory_used.saturating_sub(memory_reserved),
+        };
+        m.row.totals.add(&interval);
+        m.row.settled_ms = to;
+        let (kind, resource, labels, machine_labels) = (
+            m.row.kind.clone(),
+            m.row.resource_id.clone(),
+            key_labels(&m.row.labels),
+            key_labels(&m.row.machine_labels),
+        );
+        let days = split_days(from, to);
+        let mut rest = interval;
+        let n = days.len();
+        for (i, (day, part)) in days.into_iter().enumerate() {
+            // The last day takes the remainder: nothing is lost to rounding.
+            let share = if i + 1 == n {
+                rest
+            } else {
+                interval.share(part, ms)
+            };
+            rest = rest.minus(&share);
+            let key = (
+                day,
+                kind.clone(),
+                resource.clone(),
+                labels.clone(),
+                machine_labels.clone(),
+            );
+            let entry = self.rows.entry(key.clone()).or_default();
+            entry.0.add(&share);
+            self.dirty_rows.push(key);
+        }
+    }
+
+    /// Closes a meter (settled up to `at` when it was seen in this run, else where it stood).
+    fn close(&mut self, id: &str, at: Option<Instant>) {
+        let seen = self.meters.get(id).is_some_and(|m| m.seen && !m.row.closed);
+        if seen && let Some(at) = at {
+            self.settle(id, at);
+        }
+        if let Some(m) = self.meters.get_mut(id) {
+            m.row.closed = true;
+        }
+    }
+
+    /// Opens, relabels and closes meters from the current view.
+    fn on_view(&mut self, view: &View) {
+        let now = Instant::now();
+        let first = !self.view_seen;
+        self.view_seen = true;
+        let attribution: HashMap<String, Attribution> = view
+            .extra
+            .get(VIEW_KEY)
+            .and_then(|v| serde_json::from_value(v.clone()).ok())
+            .unwrap_or_default();
+        let machine_labels = view.record.info.labels.clone();
+        let mut wanted: Vec<MeterRow> = vec![MeterRow {
+            id: MACHINE_METER.into(),
+            kind: "machine".into(),
+            resource_id: self.me.to_string(),
+            labels: Labels::new(),
+            machine_labels: machine_labels.clone(),
+            cpu_milli: view.record.info.allocatable.cpu_milli,
+            memory_bytes: view.record.info.allocatable.memory_bytes,
+            run: None,
+            settled_ms: 0,
+            closed: false,
+            closed_seq: None,
+            totals: Fine::default(),
+        }];
+        for a in view
+            .allocations
+            .iter()
+            .filter(|a| a.record.machine == self.me)
+        {
+            let instance = a.record.instance.to_string();
+            let (kind, resource_id, labels) = match attribution.get(&instance) {
+                Some(at) => (at.kind.clone(), at.resource_id.clone(), at.labels.clone()),
+                None => ("app".into(), a.record.instance.app.clone(), Labels::new()),
+            };
+            wanted.push(MeterRow {
+                id: usage_meter_id(
+                    &a.record.instance,
+                    a.record.generation,
+                    a.record.allocated_at,
+                ),
+                kind,
+                resource_id,
+                labels,
+                machine_labels: machine_labels.clone(),
+                cpu_milli: a.record.cpu_milli,
+                memory_bytes: a.record.memory_bytes,
+                run: a.job.as_ref().map(|j| j.run.0.clone()),
+                settled_ms: 0,
+                closed: false,
+                closed_seq: None,
+                totals: Fine::default(),
+            });
+        }
+        let listed: std::collections::BTreeSet<String> =
+            wanted.iter().map(|w| w.id.clone()).collect();
+        let wall = self.wall();
+        for w in wanted {
+            match self.meters.get(&w.id) {
+                Some(m) if m.row.closed => {}
+                Some(m) => {
+                    let same = m.row.kind == w.kind
+                        && m.row.resource_id == w.resource_id
+                        && m.row.labels == w.labels
+                        && m.row.machine_labels == w.machine_labels
+                        && m.row.cpu_milli == w.cpu_milli
+                        && m.row.memory_bytes == w.memory_bytes;
+                    if !same {
+                        // Usage so far belongs to the old labels: settle, then switch.
+                        self.settle(&w.id, now);
+                    }
+                    if let Some(m) = self.meters.get_mut(&w.id) {
+                        m.seen = true;
+                        if !same {
+                            m.row.kind = w.kind;
+                            m.row.resource_id = w.resource_id;
+                            m.row.labels = w.labels;
+                            m.row.machine_labels = w.machine_labels;
+                            m.row.cpu_milli = w.cpu_milli;
+                            m.row.memory_bytes = w.memory_bytes;
+                        }
+                    }
+                }
+                None => {
+                    let id = w.id.clone();
+                    let row = MeterRow {
+                        settled_ms: wall,
+                        ..w
+                    };
+                    self.meters.insert(id, Meter::new(row, Some(now), true));
+                }
+            }
+        }
+        let gone: Vec<String> = self
+            .meters
+            .iter()
+            .filter(|(id, m)| !m.row.closed && !listed.contains(*id))
+            .map(|(id, _)| id.clone())
+            .collect();
+        for id in gone {
+            // Gone from the view before this run saw it (it ended during an outage): closed
+            // where it was last settled.
+            let at = (!first || self.meters.get(&id).is_some_and(|m| m.seen)).then_some(now);
+            self.close(&id, at);
+        }
+    }
+
+    /// One sample of every open pod meter's container.
+    async fn sample(&mut self, ctx: &MachineContext) {
+        let containers = match ctx.runtime.list().await {
+            Ok(c) => c,
+            Err(e) => {
+                tracing::debug!(error = %e, "usage sampling: listing containers failed");
+                return;
+            }
+        };
+        let mut by_meter: HashMap<String, &ContainerStatus> = HashMap::new();
+        for c in &containers {
+            if let Some(k) = AllocKey::of_container(c) {
+                let id = usage_meter_id(&k.instance, k.generation, k.allocated_at);
+                // A running container wins over an exited one of the same allocation.
+                if by_meter
+                    .get(&id)
+                    .is_none_or(|o| o.state != ContainerState::Running)
+                {
+                    by_meter.insert(id, c);
+                }
+            }
+        }
+        let ids: Vec<String> = self
+            .meters
+            .iter()
+            .filter(|(_, m)| m.is_pod() && !m.row.closed)
+            .map(|(id, _)| id.clone())
+            .collect();
+        for id in ids {
+            let running = by_meter
+                .get(&id)
+                .filter(|c| c.state == ContainerState::Running)
+                .map(|c| c.id.clone());
+            let mut counters = None;
+            let mut rate = None;
+            if let Some(cid) = &running {
+                if self.counters {
+                    match ctx.runtime.usage_counters(cid).await {
+                        Ok(Some(c)) => counters = Some(c),
+                        Ok(None) => self.counters = false,
+                        Err(e) => tracing::debug!(error = %e, "usage counters failed"),
+                    }
+                }
+                if !self.counters {
+                    match ctx.runtime.stats(cid).await {
+                        Ok(u) => rate = Some((u.cpu_milli, u.memory_bytes)),
+                        Err(e) => tracing::debug!(error = %e, "usage stats failed"),
+                    }
+                }
+            }
+            let now = Instant::now();
+            let with_counters = self.counters;
+            let Some(m) = self.meters.get_mut(&id) else {
+                continue;
+            };
+            // A sample stands for the interval it ends (Docker's rate is measured over the
+            // last second; memory is sampled every 15 s and integrated).
+            if let Some((cpu_milli, mem)) = rate {
+                m.cpu_rate_milli = cpu_milli;
+                m.memory_bytes = mem;
+                m.integrate(now, false);
+                continue;
+            }
+            match counters {
+                Some((cpu_us, mem)) => {
+                    let delta = match m.cpu_counter {
+                        Some(prev) if cpu_us >= prev => cpu_us - prev,
+                        // The container restarted: its counter started over.
+                        Some(_) => cpu_us,
+                        // A container this run placed: all its CPU time is this meter's.
+                        None if m.fresh => cpu_us,
+                        None => 0,
+                    };
+                    m.cpu_counter = Some(cpu_us);
+                    // µs of CPU = milli-core-ms.
+                    m.cpu_used += u128::from(delta);
+                    m.memory_bytes = mem;
+                }
+                None => {
+                    m.cpu_rate_milli = 0;
+                    m.memory_bytes = 0;
+                }
+            }
+            m.integrate(now, with_counters);
+        }
+    }
+
+    /// Settles every open meter now and gives the settle the next sequence number.
+    fn settle_all(&mut self) {
+        if !self.view_seen {
+            return;
+        }
+        let now = Instant::now();
+        let ids: Vec<String> = self.meters.keys().cloned().collect();
+        for id in &ids {
+            self.settle(id, now);
+        }
+        self.seq += 1;
+        let seq = self.seq;
+        for m in self.meters.values_mut() {
+            if m.row.closed && m.row.closed_seq.is_none() {
+                m.row.closed_seq = Some(seq);
+            }
+        }
+        for key in std::mem::take(&mut self.dirty_rows) {
+            if let Some(e) = self.rows.get_mut(&key) {
+                e.1 = seq;
+            }
+        }
+        if let Err(e) = self.persist() {
+            tracing::warn!(error = %e, "could not write usage.db");
+        }
+    }
+
+    fn persist(&mut self) -> Result<()> {
+        let tx = self.conn.transaction()?;
+        for m in self.meters.values() {
+            tx.execute(
+                "INSERT OR REPLACE INTO meter (id, body) VALUES (?1, ?2)",
+                params![m.row.id, serde_json::to_string(&m.row)?],
+            )?;
+        }
+        for ((day, kind, resource, labels, machine_labels), (q, seq)) in &self.rows {
+            if *seq <= self.acked {
+                continue;
+            }
+            tx.execute(
+                "INSERT OR REPLACE INTO day_row (day, kind, resource_id, labels, machine_labels, q, seq)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
+                params![
+                    day,
+                    kind,
+                    resource,
+                    labels,
+                    machine_labels,
+                    serde_json::to_string(q)?,
+                    i64::try_from(*seq).unwrap_or(i64::MAX)
+                ],
+            )?;
+        }
+        for (k, v) in [("seq", self.seq), ("acked", self.acked)] {
+            tx.execute(
+                "INSERT OR REPLACE INTO meta (key, value) VALUES (?1, ?2)",
+                params![k, i64::try_from(v).unwrap_or(i64::MAX)],
+            )?;
+        }
+        tx.commit()?;
+        Ok(())
+    }
+
+    /// Every row and meter the cluster has not committed yet.
+    fn report(&self) -> UsageReport {
+        let rows = self
+            .rows
+            .iter()
+            .filter(|(_, (_, seq))| *seq > self.acked)
+            .map(
+                |((day, kind, resource, labels, machine_labels), (q, _))| UsageRow {
+                    day: day.clone(),
+                    kind: kind.clone(),
+                    resource_id: resource.clone(),
+                    labels: serde_json::from_str(labels).unwrap_or_default(),
+                    machine_labels: serde_json::from_str(machine_labels).unwrap_or_default(),
+                    ..q.row()
+                },
+            )
+            .collect();
+        let meters = self
+            .meters
+            .values()
+            .filter(|m| !m.row.closed || m.row.closed_seq.is_some_and(|s| s > self.acked))
+            .map(|m| UsageMeter {
+                id: m.row.id.clone(),
+                kind: m.row.kind.clone(),
+                resource_id: m.row.resource_id.clone(),
+                labels: m.row.labels.clone(),
+                machine_labels: m.row.machine_labels.clone(),
+                cpu_milli: m.row.cpu_milli,
+                memory_bytes: m.row.memory_bytes,
+                run: m.row.run.clone(),
+                settled_ms: m.row.settled_ms,
+                closed: m.row.closed,
+                totals: m.row.totals.row(),
+            })
+            .collect();
+        UsageReport {
+            machine: self.me,
+            seq: self.seq,
+            rows,
+            meters,
+        }
+    }
+
+    /// The cluster committed everything up to `committed`: forget what no longer needs
+    /// sending (closed meters, and rows of days before yesterday).
+    fn acknowledge(&mut self, committed: u64) {
+        if committed > self.seq {
+            // `usage.db` was lost or reset: continue above what the cluster has.
+            self.seq = committed;
+        }
+        if committed <= self.acked {
+            return;
+        }
+        self.acked = committed;
+        let acked = self.acked;
+        self.meters
+            .retain(|_, m| !(m.row.closed && m.row.closed_seq.is_some_and(|s| s <= acked)));
+        let keep_from = day_of(self.wall() - crate::usage::DAY_MS);
+        self.rows
+            .retain(|(day, ..), (_, seq)| *seq > acked || *day >= keep_from);
+        let cleanup = || -> Result<()> {
+            let tx = self.conn.unchecked_transaction()?;
+            tx.execute(
+                "DELETE FROM day_row WHERE seq <= ?1 AND day < ?2",
+                params![i64::try_from(acked).unwrap_or(i64::MAX), keep_from],
+            )?;
+            let ids: Vec<String> = {
+                let mut st = tx.prepare("SELECT id FROM meter")?;
+                let it = st.query_map([], |r| r.get::<_, String>(0))?;
+                it.collect::<rusqlite::Result<_>>()?
+            };
+            for id in ids {
+                if !self.meters.contains_key(&id) {
+                    tx.execute("DELETE FROM meter WHERE id = ?1", [&id])?;
+                }
+            }
+            tx.execute(
+                "INSERT OR REPLACE INTO meta (key, value) VALUES ('acked', ?1), ('seq', ?2)",
+                params![
+                    i64::try_from(acked).unwrap_or(i64::MAX),
+                    i64::try_from(self.seq).unwrap_or(i64::MAX)
+                ],
+            )?;
+            tx.commit()?;
+            Ok(())
+        };
+        if let Err(e) = cleanup() {
+            tracing::warn!(error = %e, "could not clean usage.db");
+        }
+    }
+}
+
+/// Posts the report to the voters in turn until the leader takes it.
+async fn send(ctx: &MachineContext, report: &UsageReport) -> Option<u64> {
+    let body = serde_json::to_value(report).ok()?;
+    for addr in super::voters(ctx) {
+        let client = super::peer_client(ctx, addr);
+        let call = client.request::<ReportAck>("POST", REPORT_PATH, Some(&body), &[]);
+        match tokio::time::timeout(Duration::from_secs(10), call).await {
+            Ok(Ok(ack)) => return Some(ack.committed_seq),
+            Ok(Err(e)) => tracing::debug!(voter = %addr, error = %e, "usage report not taken"),
+            Err(_) => tracing::debug!(voter = %addr, "usage report timed out"),
+        }
+    }
+    None
+}
+
+/// The machine's usage recorder: samples, settles every `usage_settle` and on every pod
+/// stop, and reports.
+pub async fn run(ctx: MachineContext, mut shutdown: tokio::sync::watch::Receiver<bool>) {
+    let mut rec = loop {
+        match Recorder::open(&ctx) {
+            Ok(r) => break r,
+            Err(e) => tracing::error!(error = %e, "could not open usage.db"),
+        }
+        tokio::select! {
+            _ = shutdown.changed() => return,
+            _ = tokio::time::sleep(ctx.cfg.machine_reconcile_interval) => {}
+        }
+    };
+    let (tx, mut rx) = mpsc::unbounded_channel();
+    if let Ok(mut all) = stops().lock() {
+        all.insert(ctx.cfg.data_dir.clone(), tx);
+    }
+    let settle_every = ctx.cfg.usage_settle.max(Duration::from_millis(100));
+    let mut settle = tokio::time::interval(settle_every);
+    settle.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
+    let mut sample = tokio::time::interval(SAMPLE.min(settle_every));
+    sample.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
+    let mut views = ctx.view.subscribe();
+    if let Some(v) = ctx.view.current() {
+        rec.on_view(&v);
+    }
+    loop {
+        let mut report_now = false;
+        tokio::select! {
+            _ = shutdown.changed() => {
+                if *shutdown.borrow() {
+                    rec.settle_all();
+                    return;
+                }
+            }
+            r = views.changed() => {
+                if r.is_err() {
+                    return;
+                }
+                let v = views.borrow_and_update().clone();
+                if let Some(v) = v {
+                    rec.on_view(&v);
+                }
+            }
+            Some((id, at)) = rx.recv() => {
+                rec.close(&id, Some(at));
+                while let Ok((id, at)) = rx.try_recv() {
+                    rec.close(&id, Some(at));
+                }
+                report_now = true;
+            }
+            _ = sample.tick() => rec.sample(&ctx).await,
+            _ = settle.tick() => {
+                rec.sample(&ctx).await;
+                report_now = true;
+            }
+        }
+        if report_now && rec.view_seen {
+            rec.settle_all();
+            let report = rec.report();
+            if let Some(committed) = send(&ctx, &report).await {
+                rec.acknowledge(committed);
+            }
+        }
+    }
+}

@@ -55,6 +55,7 @@ pub fn routes(ctx: ApiContext) -> Router {
         .route("/peer/v1/propose", post(propose))
         .route(crate::raft::net::USAGE_PATH, post(usage))
         .route(crate::raft::net::METRIC_PATH, post(metric))
+        .route(crate::usage::REPORT_PATH, post(usage_report))
         .route("/peer/v1/instances/{app}/{pod}/{n}/logs", get(logs))
         .route("/peer/v1/instances/{app}/{pod}/{n}/exec", post(exec))
         .route("/peer/v1/jobs/{app}/{pod}/{n}/logs", get(job_logs))
@@ -99,6 +100,7 @@ async fn peer_auth(
                 | "/peer/v1/ping"
                 | OVERLAY_PATH
                 | ASSIGNMENT_SECRETS_PATH
+                | crate::usage::REPORT_PATH
         )
     {
         return ApiError(Error::forbidden(
@@ -931,6 +933,23 @@ async fn usage(
         }
     }
     ok(&serde_json::json!({}))
+}
+
+/// (1.1.0, P10) `POST /peer/v1/usage-report`: a machine's usage report (`crate::usage`). Only
+/// the leader takes it; the answer is the sequence committed for the machine.
+async fn usage_report(
+    State(ctx): State<ApiContext>,
+    me: Option<axum::Extension<PeerMachine>>,
+    body: Bytes,
+) -> ApiResult {
+    let from = caller(me)?;
+    let report: UsageReport = parse_body(&body)?;
+    let (cluster, state) = voter(&ctx)?;
+    let raft = cluster
+        .raft
+        .as_ref()
+        .ok_or_else(|| Error::unavailable("this machine is not a voter"))?;
+    ok(&crate::usage::accept_report(raft, state, from, report)?)
 }
 
 /// `POST /peer/v1/metric`: a custom metric another voter received (`RaftHandle::share_metric`),

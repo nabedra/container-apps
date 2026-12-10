@@ -911,6 +911,8 @@ fn build_sections(
             serde_json::json!(volume_versions),
         );
     }
+    // (1.1.0, P10) How the usage of each pod here is attributed (kind, resource, labels now).
+    crate::machine::usage::view_section(state, &allocations, &mut extra)?;
     if ingress && !route_rows.is_empty() {
         let versions: BTreeMap<_, _> = route_rows
             .iter()

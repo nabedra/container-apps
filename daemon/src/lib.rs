@@ -112,6 +112,13 @@ pub trait ContainerRuntime: Send + Sync + 'static {
     async fn exec(&self, id: &ContainerId, cmd: &[String]) -> Result<ExecOutput>;
     async fn logs(&self, id: &ContainerId, follow: bool) -> Result<LogStream>;
     async fn stats(&self, id: &ContainerId) -> Result<Usage>;
+    /// (1.1.0, P10) The container's cgroup counters for usage metering: CPU time used since
+    /// it started (µs, `cpu.stat usage_usec`) and current memory (bytes, `memory.current`
+    /// without the inactive file cache). `None` when the runtime has no counters; metering
+    /// then integrates [`Self::stats`] samples.
+    async fn usage_counters(&self, _id: &ContainerId) -> Result<Option<(u64, u64)>> {
+        Ok(None)
+    }
     /// (1.1.0, P3) One readiness, liveness or startup probe of a running container whose pod
     /// address is `ip`: `true` when healthy. The caller bounds it with the check's timeout.
     /// The default is the real probe: `GET <path>` (2xx/3xx healthy) or a TCP connect from
@@ -278,9 +285,13 @@ pub struct NodeConfig {
     /// unset); tests point it at a fake service.
     pub metadata_url: Option<String>,
     // extend here: P10 (usage)
-    /// Worker usage settle period.
+    /// Worker usage settle period (and the leader's batching tick).
     pub usage_settle: Duration,
+    /// Days of usage rows kept (the cluster setting `usage_retention_days` overrides it).
     pub usage_retention_days: u32,
+    /// Added to this machine's wall clock when usage is attributed to UTC days (ms). Zero in
+    /// production; tests move a machine's clock near 00:00 UTC with it.
+    pub usage_clock_offset_ms: i64,
     // extend here: P5 (webhooks)
     /// PEM files with extra trust roots for webhook delivery, on top of the system roots.
     pub extra_webhook_roots: Vec<PathBuf>,
@@ -348,6 +359,7 @@ impl Default for NodeConfig {
             metadata_url: None,
             usage_settle: Duration::from_secs(5 * 60),
             usage_retention_days: 400,
+            usage_clock_offset_ms: 0,
             extra_webhook_roots: Vec::new(),
             admin_sans: Vec::new(),
         }

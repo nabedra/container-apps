@@ -747,6 +747,8 @@ pub(super) fn stop_intent(ctx: &Ctx<'_>, a: &AllocationRecord) -> Response {
 
 fn delete_released(ctx: &Ctx<'_>, a: &AllocationRecord) -> Result<()> {
     db::delete_alloc(ctx.c, &a.instance, a.generation)?;
+    // (1.1.0, P10) The end of the allocation's reserved time, for the fill of a removed machine.
+    super::usage::allocation_released(ctx, a)?;
     super::idle_episodes::after_release(ctx, a.machine)?;
     super::volume_receipts::retire(ctx, a)?;
     super::rollout::pod_event(ctx, event_type::POD_STOPPED, a)?;
