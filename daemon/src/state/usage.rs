@@ -164,6 +164,13 @@ fn record_one(ctx: &Ctx<'_>, r: &UsageReport) -> Result<()> {
     if committed_seq(ctx.c, &machine)?.is_some_and(|s| s >= db::i(r.seq)) {
         return Ok(());
     }
+    // FT-307: an allocation released without the machine confirming it ends its reserved
+    // time at the committed stop. A report that has not reconciled its meter to that stop
+    // (taken before the stop committed, or counting time after it) is not recorded; the
+    // machine reconciles and reports again (`usage::UsageStop`).
+    if !crate::usage::stops_reconciled(r, &stops(ctx.c, r.machine)?) {
+        return Ok(());
+    }
     for m in r
         .meters
         .iter()
@@ -192,10 +199,12 @@ fn record_one(ctx: &Ctx<'_>, r: &UsageReport) -> Result<()> {
         )?;
     }
     // The report lists every meter the machine still has open: it replaces the stored set
-    // (a release time apply recorded is kept).
+    // (a release time apply recorded is kept; the stops were reconciled above, so their rows
+    // go with the closed meters).
     let released: HashMap<String, i64> = {
         let mut st = ctx.c.prepare_cached(
-            "SELECT id, released_ms FROM usage_meter WHERE machine = ?1 AND released_ms IS NOT NULL",
+            "SELECT id, released_ms FROM usage_meter WHERE machine = ?1 AND released_ms IS NOT NULL
+               AND stop_ms IS NULL",
         )?;
         let rows = st.query_map([&machine], |row| Ok((row.get(0)?, row.get(1)?)))?;
         rows.collect::<rusqlite::Result<_>>()?
@@ -283,8 +292,14 @@ fn record_volume_bytes(ctx: &Ctx<'_>, machine: MachineId, m: &UsageMeter) -> Res
 }
 
 /// Apply's hook when an allocation row goes (`alloc::delete_released`): the end of its
-/// reserved time if its machine never reports again.
+/// reserved time if its machine never reports again. Released while its machine is committed
+/// unreachable (the machine did not confirm the stop), the release is a committed stop the
+/// machine must reconcile its meter to ([`stop_mark`]).
 pub(crate) fn allocation_released(ctx: &Ctx<'_>, a: &AllocationRecord) -> Result<()> {
+    let unreachable = db::get_machine(ctx.c, a.machine)?.is_some_and(|m| !m.reachable);
+    if unreachable {
+        return stop_mark(ctx, a);
+    }
     ctx.c.prepare_cached(
         "UPDATE usage_meter SET released_ms = ?3 WHERE machine = ?1 AND id = ?2 AND released_ms IS NULL",
     )?
@@ -294,6 +309,63 @@ pub(crate) fn allocation_released(ctx: &Ctx<'_>, a: &AllocationRecord) -> Result
         ctx.at
     ])?;
     Ok(())
+}
+
+/// The allocation `a` was released at this entry without its machine confirming the stop
+/// (FT-307): its reserved time ends here, whatever the machine reports later. The meter row
+/// keeps the stop until the machine reports the meter closed at it (`usage::UsageStop`); a
+/// meter the machine never reported gets a row that charges nothing here (the machine
+/// charges up to the stop from where its own meter stood, or nothing if it has none).
+pub(crate) fn stop_mark(ctx: &Ctx<'_>, a: &AllocationRecord) -> Result<()> {
+    let machine = a.machine.to_string();
+    let id = usage_meter_id(&a.instance, a.generation, a.allocated_at);
+    let row: Option<Option<i64>> = ctx
+        .c
+        .query_row(
+            "SELECT released_ms FROM usage_meter WHERE machine = ?1 AND id = ?2",
+            params![machine, id],
+            |r| r.get(0),
+        )
+        .optional()?;
+    match row {
+        Some(Some(_)) => {}
+        Some(None) => {
+            ctx.c.execute(
+                "UPDATE usage_meter SET released_ms = ?3, stop_ms = ?3 WHERE machine = ?1 AND id = ?2",
+                params![machine, id, ctx.at],
+            )?;
+        }
+        None => {
+            ctx.c.execute(
+                "INSERT INTO usage_meter (machine, id, kind, resource_id, labels, machine_labels,
+                   cpu_milli, memory_bytes, run, settled_ms, released_ms, stop_ms)
+                 VALUES (?1, ?2, 'app', ?3, '{}', '{}', ?4, ?5, NULL, ?6, ?6, ?6)",
+                params![
+                    machine,
+                    id,
+                    a.instance.app,
+                    db::i(a.cpu_milli),
+                    db::i(a.memory_bytes),
+                    ctx.at
+                ],
+            )?;
+        }
+    }
+    Ok(())
+}
+
+/// The committed stops `machine` has not reconciled yet.
+pub(crate) fn stops(c: &Connection, machine: MachineId) -> Result<Vec<crate::usage::UsageStop>> {
+    let mut st = c.prepare_cached(
+        "SELECT id, stop_ms FROM usage_meter WHERE machine = ?1 AND stop_ms IS NOT NULL ORDER BY id",
+    )?;
+    let rows = st.query_map([machine.to_string()], |r| {
+        Ok(crate::usage::UsageStop {
+            id: r.get(0)?,
+            stop_ms: r.get(1)?,
+        })
+    })?;
+    Ok(rows.collect::<rusqlite::Result<_>>()?)
 }
 
 /// Apply's hook when a machine is removed (`machines::remove`): every meter of it ends now

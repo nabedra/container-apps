@@ -1086,6 +1086,11 @@ pub struct UsageMeter {
     /// declared without a size): the bytes the volume holds, measured by the reporting machine
     /// at `settled_ms`. Apply charges the volume this size from then on.
     pub measured_bytes: Option<u64>,
+    /// (1.1.0) The committed stop (leader wall clock, ms) this machine reconciled the meter to:
+    /// the cluster released the allocation without the machine confirming it (the machine
+    /// was unreachable, or never acknowledged the placement), so its reserved time ends there
+    /// whatever the machine measured later (`ReportAck::stops`).
+    pub stop: Option<Millis>,
 }
 
 /// The `kind` of a [`UsageMeter`] that carries a volume measurement instead of a meter.

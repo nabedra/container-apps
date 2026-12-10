@@ -2263,6 +2263,11 @@ impl StateReader {
         self.read(|c| super::usage::report_seq(c, machine))
     }
 
+    /// The committed stops `machine` must reconcile its meters to (`usage::UsageStop`).
+    pub fn usage_stops(&self, machine: MachineId) -> Result<Vec<crate::usage::UsageStop>> {
+        self.read(|c| super::usage::stops(c, machine))
+    }
+
     /// Every machine's committed usage report sequence.
     pub fn usage_report_seqs(&self) -> Result<Vec<(MachineId, u64)>> {
         self.read(super::usage::report_seqs)
