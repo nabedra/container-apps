@@ -1119,7 +1119,12 @@ async fn idm301_the_count_is_runtime_state_not_a_revision() {
 
     // Stop and start keep the count.
     api.app_action("rt", "stop").await.ok();
-    assert_eq!(lab.desired("rt").await, 0, "stopped reads 0");
+    let st = lab.status("rt").await;
+    assert_eq!(
+        (st["stopped"].clone(), st["desired_pods"].clone()),
+        (json!(true), json!(6)),
+        "a stopped app keeps its autoscaled count: {st}"
+    );
     api.app_action("rt", "start").await.ok();
     assert_eq!(
         lab.desired("rt").await,
@@ -1582,13 +1587,23 @@ async fn cor301_a_stopped_app_is_not_scaled() {
     }
     lab.stays_at("stopped", 2, secs(1)).await;
     api.app_action("stopped", "stop").await.ok();
-    assert_eq!(lab.desired("stopped").await, 0);
+    // A stopped app keeps its count in `desired_pods` and says `stopped` on its own flag (the
+    // status of a stopped app is not "0 pods wanted": the count is runtime state that survives).
+    let st = lab.status("stopped").await;
+    assert_eq!(st["stopped"], json!(true), "{st}");
+    assert_eq!(st["desired_pods"], json!(2), "{st}");
     let rev = lab.revision().await;
     lab.push("stopped", "queue", 1000.0).await;
     lab.push("running", "queue", 1000.0).await;
     lab.wait_desired("running", 10, 15).await; // control
     tokio::time::sleep(secs(3)).await; // the value is stale now
-    assert_eq!(lab.desired("stopped").await, 0, "a stopped app reads 0");
+    let st = lab.status("stopped").await;
+    assert_eq!(
+        st["desired_pods"],
+        json!(2),
+        "a stopped app is not scaled (the pushed 1000 asks for 10; the control app went there): {st}"
+    );
+    assert_eq!(st["running_pods"], json!(0), "{st}");
     assert!(
         lab.c.world.running_of("stopped/main/").is_empty(),
         "a stopped app started a container"
