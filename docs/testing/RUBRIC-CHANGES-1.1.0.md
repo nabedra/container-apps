@@ -1,12 +1,25 @@
 # Rubric changes for 1.1.0
 
-This page lists every change made to the pass criteria of the launch-blocker records after nine testers compared them with the tests (their maps are `notes/coverage/u1-deploy.md` to `u9-sdk-b.md`), the records retired with it, and the proposals that were refused. Nothing else in the rubrics changed: ids, types, functionalities and names are as they were, and only `specification` and `pass_criteria` cells were edited, with the smallest change that makes the sentence true. Every CSV still parses with 6 columns, ids are unique and no cell is empty (`docs/testing/daemon/helpers/shared/check_rubrics.py`).
+## What the owner must decide
+
+Each point is one that no rule of decision 58 and no decision settles. Until it is decided the record stays as written and its verdict follows the evidence.
+
+1. **COR-213 (`stopped` within 5 s of the stop command).** Decision 55 lets the stop gate wait up to 5 s before SIGTERM and the image then needs 2 s to exit, so a slow gate can fail the record. A: keep 5 s, a slow gate is a defect. B: widen the bound to 8 s.
+2. **Negative controls by "a build that ..." (58d), in about 140 blocker records.** The testers show each as a control inside the test and no mutated build exists. A: reword the records to the in-test form. B: keep the words and require each evidence file to name the in-test control that stands for the build.
+3. **EDGE-204 and COR-217 (decision 65).** A secret named by an active run cannot be removed, and neither record says so. A: add the case to the two records. B: leave them and let a gap test carry it.
+4. **`docs/api/v2.md` sections 11.4 and 11.13 against the daemon.** v2.md speaks of `force` and of a reachable voter that holds pods, and says `/v2/local/backup` is "a voter only"; the daemon removes a reachable voter through a membership change and writes the backup on a standby too. EDGE-303 (a) and COR-124 follow the daemon. A: v2.md follows the daemon. B: the daemon follows v2.md and the two records change again.
+5. **Criteria the Docker machines cannot show (58e):** SEC-004 (b), REC-020 (host reboot), EDGE-006 and FT-036 (5 machines), COR-019 (12-minute drain), COR-315 (loop-device volume), COR-007 (runner smoke). The records stay and are PARTIAL_PASS at best. A: accept that for the beta. B: provide the machine or device first.
+6. **EDGE-307 (midnight, 49 hours, exact `00:00:00.000`) and the live steps of CON-301 and EDGE-305.** The product exposes no clock hook for the first; the live tester ran out of time and wrote no step for the others (`w1-live.md` lists them as "not reached": besides these two, for example FT-307, REC-301, RES-303, SEC-301, SEC-302 and SEC-303). A: the missing hook and steps are added before the final campaign. B: the owner accepts PARTIAL_PASS for them.
+7. **Non-blocker records that still speak 1.0.0** (a "member" that relays, "simulated clock", `nca machine leave ID`: COO-004, COO-005, COO-014, COO-015, FT-003, FT-007, FT-008, IDM-003, IDM-006, SEC-009, SEC-028, SEC-029 and others). A: reword them in a later pass under 58a. B: leave them until they become blockers.
+8. **PYCOR-012 and the plan page.** The plan page marks `apps.metrics_push` as planned while the SDK has it and the record names it. A: the plan page is corrected. B: the record drops the method.
+
+This page lists every change made to the pass criteria of the launch-blocker records in two rounds. Round 1 followed nine testers who compared the records with the tests (their maps are `notes/coverage/u1-deploy.md` to `u9-sdk-b.md`); round 2 applied the orchestrator's decisions 53 to 71, the testers' second-pass updates (the `NCA_FULL=1` rounds `s2` to `s5`) and the live tester's file `notes/coverage/w1-live.md`, and judged each new proposal by decision 58 only. It also lists the records retired and the proposals that were refused. Nothing else in the rubrics changed: ids, types and functionalities are as they were, names changed only in round 2 and only where a name stated something false (COO-006, COR-010), and otherwise only `specification` and `pass_criteria` cells were edited, with the smallest change that makes the sentence true. Rows marked "round 2" belong to the second round; the other rows are round 1. Every CSV still parses with 6 columns, ids are unique and no cell is empty (`docs/testing/daemon/helpers/shared/check_rubrics.py`, run after every CSV that changed).
 
 ## The rules
 
 A reword was applied only where decision 58 allows it; everything else stayed as written and the record's verdict follows the evidence. The rules: (a) a factual correction (an endpoint, a CLI form, a field, a status code, a topology the product cannot have, a superseded rule) follows the plan, `docs/api/v2.md` and the decisions; (b) "simulated clock" becomes the cluster's real clock with the daemon's timers shortened by configuration, and a bound widens only as far as the harness's resolution forces, with the number stated; (c) a count of seeds, repetitions, clients or events stays whenever a test can run it, and the final campaign runs it with `NCA_FULL=1`; (d) a negative control by a mutated build becomes a control inside the test; (e) a criterion only real machines can show stays and gets a live step on Docker machines, and a criterion that needs a real cloud account or an arm64 host stays as written, the record then being PARTIAL_PASS and listed for the owner. Decisions 22, 53, 54, 59 and v2.md settled the rest (the rule column below names the part of 58 or the decision).
 
-One reading of 58b needed a ruling and was applied the same way everywhere (called P in the entries): a scenario counted in units of a daemon timer (idle periods, settle periods, cooldowns, the autoscale interval) scales with the shortened timer; a fixed constant (the 10-minute progress deadline, the probe periods, `MAX_ATTEMPTS`) or a span that is not a timer stays in real time and is listed below as a long run. The `NCA_FULL=1` flag does not exist in the tree yet; the testers add it with their gap tests.
+One reading of 58b needed a ruling and was applied the same way everywhere (called P in the entries): a scenario counted in units of a daemon timer (idle periods, settle periods, cooldowns, the autoscale interval) scales with the shortened timer; a fixed constant (the 10-minute progress deadline, the probe periods, `MAX_ATTEMPTS`) or a span that is not a timer stays in real time and is listed below as a long run. The `NCA_FULL=1` flag is in the tree (the gap tests of `daemon/tests/gap_*.rs` read it): a seeded or timed test runs a smaller count by default and the record's count with the flag.
 
 Totals after the changes: 141 daemon and 53 SDK launch blockers, as before. The daemon rubric holds 409 records (411 less the 2 retired) and the SDK rubric 75.
 
@@ -27,7 +40,22 @@ A proposal is one reword a tester numbered in the map (one proposal can touch se
 | u9 SDK b | 6 | 2 | 2 | 1 | 1 |
 | total | 103 | 38 | 27 | 34 | 4 |
 
-Outside the maps, COO-006 (an open question of `BETA-BLOCKERS.md`: a plain member does not relay) was corrected under 58a; it is counted in the tables below but not in the totals above. The tables show 129 edited cells in 80 records.
+Outside the maps, COO-006 (an open question of `BETA-BLOCKERS.md`: a plain member does not relay) was corrected under 58a; it is counted in the tables below but not in the totals above. The proposal counts above are round 1. The round 1 tables show 129 edited cells in 80 records. Round 2 added 24 edited cells in 18 records (the rows marked "round 2"; 8 of the 18 were also edited in round 1: CON-201, COO-006, COR-010, COR-212, COR-312, FT-201, REC-202 and SEC-202). Together the tables hold 153 edited cells in 90 distinct records.
+
+## Round 2 in short
+
+Applied from the orchestrator's decisions (each has a row and the exact text in the tables below):
+
+- **COR-209 (decision 66).** The 5 s runs from the moment `apps.pods` first reads the pod `ready: false`, to the moment the name no longer answers its address; the three failed probes before it are not part of the 5 s.
+- **EDGE-303 (a) (decision 67).** A reachable voter that holds no pod is removed through a membership change when the voters left are a reachable majority; `force` does not change that. The refusal case stays (b).
+- **FT-201.** A relayed write that was sent and not answered raises `UnknownOutcomeError` (`504 unknown_outcome`); only the repeatable ones end as `TransportError`.
+- **EDGE-013.** A route domain with capital letters is `invalid` (`must be lowercase`), never `conflict`.
+- **SEC-004.** The refusal says the peer presented a certificate from another cluster CA; the joiner's own private key is the one file it writes before its first dial.
+- **COO-006 and COR-010 (names).** Both names said "member"; a worker never relays and a join peer is a controller (decisions 33, 36, 49).
+- **COR-312 (decision 53).** The volume of an app declared after the first keeps its own backing through every step of (3).
+- **Decision 49 sweep.** A worker is no entry point: CON-201, COR-010, COR-062, COR-301 (f), SEC-202 and REC-202 now say standby controller or controller where they said member.
+- **Backup (decision 33).** `nca cluster backup -o FILE` runs on a voter or a standby controller (through a context a controller relays to a voter); a worker's local socket answers `unavailable`. PERF-024, REC-026 and SCA-006 corrected; COR-124 was already right.
+- **Decisions 61 to 65.** Only COR-103 stated the old rule (decisions 47 and 61: a slot that never had a ready pod is not a degradation). No record states the opposite of 62, 63, 64 or 65.
 
 ## The ten rewords with the most consequence
 
@@ -54,6 +82,7 @@ Columns: the record, whether it blocks the beta, what the criterion said, what i
 | CON-302 (pass_criteria) | yes | simulated clock, 20 seeds | real clock, 20 seeds run with NCA_FULL=1 | 58b and 58c | DECISIONS 58b, 58c |
 | CON-009 (pass_criteria) | yes | 3 voters, 3 members | 3 voters and 3 other machines, 50 seeds run with NCA_FULL=1 | 58a and 58c | daemon/src/cluster/mod.rs (voter target 3); DECISIONS 58c |
 | CON-019 (pass_criteria) | yes | 3 voters, 2 members, 50 seeds | 3 voters and 2 other machines, 50 seeds, pod half included, NCA_FULL=1 | 58c | DECISIONS 58c |
+| CON-201 (pass_criteria, round 2) | yes | 2 non-voter members as entry nodes | 2 standby controllers as entry nodes; a worker answers `403` | 58a | DECISIONS 49; docs/api/v2.md section 11.13 |
 
 <details><summary>Exact text changed in this file</summary>
 
@@ -97,6 +126,16 @@ New:
 
 > In-process cluster: 3 voters and 2 other machines, 50 seeds (the final campaign runs all 50 with `NCA_FULL=1`, the pod half included), 4 clients
 
+**CON-201** (pass_criteria, round 2), from decision 49:
+
+Old:
+
+> Also with 2 non-voter members as entry nodes and 1,000 rounds per seed
+
+New:
+
+> Also with 2 standby controllers as entry nodes (a worker is no entry node: it answers every `/v2` call `403 forbidden`, decision 49) and 1,000 rounds per seed
+
 </details>
 
 ### Daemon: coordination (`docs/testing/daemon/rubrics/coordination.csv`)
@@ -109,6 +148,7 @@ New:
 | COO-006 (pass_criteria) | no | 3 members | 3 workers | 58a | docs/api/v2.md section 11.13 |
 | COO-006 (pass_criteria) | no | live: 5 machines (3 voters, 2 members); disabling forwarding on members | live: 3 voters, 2 standbys and a worker (403); disabling forwarding on standbys | 58a, 58d | docs/api/v2.md section 11.13; decisions 33, 49 |
 | COO-012 (pass_criteria) | yes | 100 seeds | 100 seeds, run with NCA_FULL=1 | 58c | DECISIONS 58c |
+| COO-006 (name, round 2) | no | Writes sent to a standby or a plain member reach the leader | Writes sent to a standby reach the leader and a worker never relays | 58a | DECISIONS 33, 49; docs/api/v2.md section 11.13 |
 
 <details><summary>Exact text changed in this file</summary>
 
@@ -172,6 +212,16 @@ New:
 
 > For 100 seeds (the final campaign runs all 100 with `NCA_FULL=1`) inspect each committed membership
 
+**COO-006** (name, round 2), from decisions 33 and 49 (the specification and criterion were corrected in round 1):
+
+Old:
+
+> Writes sent to a standby or a plain member reach the leader
+
+New:
+
+> Writes sent to a standby reach the leader and a worker never relays
+
 </details>
 
 ### Daemon: correctness (`docs/testing/daemon/rubrics/correctness.csv`)
@@ -230,6 +280,15 @@ New:
 | COR-125 (specification) | yes | every machine answers it | every controller answers it; a worker answers 403 | 58a | DECISIONS 49 |
 | COR-125 (pass_criteria) | yes | the full pod list | the full pod list, pending pods included | decision 54 | DECISIONS 54 |
 | COR-007 (pass_criteria) | yes | from another VM | from another machine of the cluster or a client container on the same network | 58e | DECISIONS 58e; nothing in the guarantee depends on a separate physical host |
+| COR-010 (name, round 2) | yes | Join enrols a machine through any member | Join enrols a machine through any controller | 58a | DECISIONS 36, 49 |
+| COR-062 (specification, round 2) | yes | through any endpoint of the cluster, voter or member | through any controller endpoint, voter or standby; a worker answers `403` | 58a | DECISIONS 49; docs/api/v2.md section 11.13 |
+| COR-103 (specification, round 2) | no | `app.degraded` when a ready app has fewer ready pods than desired | `app.degraded` only for an app whose slots all had a ready pod; a slot that never had one, a drain move or a rollout surge causes neither the state nor the event | 58a | DECISIONS 47, 61 |
+| COR-209 (specification, round 2) | yes | the name stops answering within 5 s of the readiness change | within 5 s counted from the moment the pod reads `ready: false` in `apps.pods` | 58a | DECISIONS 66; COR-212 (the probe cadence) |
+| COR-209 (pass_criteria, round 2) | yes | 2 addresses within 5 s | 2 addresses within 5 s of the moment `apps.pods` first reads that pod `ready: false` | 58a | DECISIONS 66 |
+| COR-212 (pass_criteria, round 2) | yes | 5 minutes of virtual time | 5 minutes of real time | 58b | DECISIONS 58b |
+| COR-301 (pass_criteria, round 2) | yes | pushed through a member node | pushed through a standby controller (a worker answers `403`) | 58a | DECISIONS 49 |
+| COR-312 (pass_criteria, round 2) | yes | simulated clock; (3) slot 1's pod keeps running, slot 1 stays pending | real clock; (3) the pod of the app declared after the first (external backing) keeps running while the first app's local slots are untouched, and that later app's pod stays pending | 58a and 58b | DECISIONS 53 (a volume keeps one backing), 58b; round 1 had done criterion (2) |
+| COR-312 (pass_criteria, round 2) | yes | (3) Remove the handler app: slot 1's running pod keeps running; stop then start the app: slot 1 stays pending | (3) the running pod of the app declared after it keeps running while the local slots of the first app are untouched; stop then start that later app: its pod stays pending | 58a | DECISIONS 53 |
 
 <details><summary>Exact text changed in this file</summary>
 
@@ -753,6 +812,96 @@ New:
 
 > succeeds over TLS from another machine of the cluster or a client container on the same network;
 
+**COR-010** (name, round 2), from decisions 36 and 49 (the specification and criterion were corrected in round 1):
+
+Old:
+
+> Join enrols a machine through any member
+
+New:
+
+> Join enrols a machine through any controller
+
+**COR-062** (specification, round 2), from decision 49:
+
+Old:
+
+> through any endpoint of the cluster, voter or member.
+
+New:
+
+> through any controller endpoint of the cluster, voter or standby (a worker answers every `/v2` call `403 forbidden`, decision 49).
+
+**COR-103** (specification, round 2), from decisions 47 and 61:
+
+Old:
+
+> `app.degraded` when a ready app has fewer ready pods than desired;
+
+New:
+
+> `app.degraded` when an app whose slots all had a ready pod has fewer ready pods than desired (a slot that never had a ready pod, added by a deploy with a higher `scale` or by the autoscaler, causes neither the state nor the event, and neither does a drain move or a rollout surge: decisions 47 and 61);
+
+**COR-209** (specification, round 2), from decision 66:
+
+Old:
+
+> readiness changes within 5 s;
+
+New:
+
+> readiness changes within 5 s, counted from the moment the pod reads `ready: false` in `apps.pods` (after three failed ready probes at the cadence of COR-212) to the moment the name no longer answers its address (decision 66);
+
+**COR-209** (pass_criteria, round 2), from decision 66:
+
+Old:
+
+> 2 addresses within 5 s;
+
+New:
+
+> 2 addresses within 5 s of the moment `apps.pods` first reads that pod `ready: false` (the test polls `apps.pods` and the name together and starts the 5 s at that reading; the three failed ready probes of COR-212 before it are not part of the 5 s);
+
+**COR-212** (pass_criteria, round 2), from a leftover of round 1 (58b):
+
+Old:
+
+> unchanged over 5 minutes of virtual time
+
+New:
+
+> unchanged over 5 minutes of real time
+
+**COR-301** (pass_criteria, round 2), from decision 49:
+
+Old:
+
+> pushed through a member node:
+
+New:
+
+> pushed through a standby controller (a worker answers `403`, decision 49):
+
+**COR-312** (pass_criteria, round 2), from decision 53:
+
+Old:
+
+> In-process cluster with 3 machines, simulated clock.
+
+New:
+
+> In-process cluster with 3 machines, real clock.
+
+**COR-312** (pass_criteria, round 2), from decision 53:
+
+Old:
+
+> (3) Remove the handler app: slot 1's running pod keeps running; stop then start the app: slot 1 stays pending
+
+New:
+
+> (3) Remove the handler app: the running pod of the app declared after it (external backing, see (2)) keeps running while the local slots of the first app are untouched; stop then start that later app: its pod stays pending
+
 </details>
 
 ### Daemon: edge cases (`docs/testing/daemon/rubrics/edge_cases.csv`)
@@ -775,6 +924,10 @@ New:
 | EDGE-005 (pass_criteria) | yes | leave and leave --force, each through the socket and the remote endpoint | leave through the socket; remove and remove --force through the remote endpoint | 58a | daemon/src/cli/args.rs `MachineCmd` |
 | EDGE-024 (specification) | yes | a shrink and a growth beyond the free disk are both `conflict` | a shrink is `invalid`; a growth beyond the free disk is `conflict` | 58a | docs/api/v2.md section 7.1 (`volumes["<path>"]`: shrinking `size` is invalid) and section 11.5 (growth beyond free disk is `409 conflict`) |
 | EDGE-024 (pass_criteria) | yes | each answered `conflict` | the two shrinks `invalid`, the growth beyond the free disk `conflict` | 58a | docs/api/v2.md sections 7.1 and 11.5 |
+| EDGE-013 (specification, round 2) | yes | domains compared case-insensitively | a route domain with capital letters is `invalid` (`must be lowercase`), never `conflict` | 58a | docs/api/v2.md section 7.1; the daemon's route validation |
+| EDGE-013 (pass_criteria, round 2) | yes | a route differing only in domain case | a route whose domain differs from `a.test` only in case: `invalid` at `routes[0].domain`, `must be lowercase`, not `conflict` | 58a | docs/api/v2.md section 7.1 |
+| EDGE-303 (specification, round 2) | yes | (no sentence for a reachable voter) | a reachable voter that holds no pod is removed through a membership change when the voters left are a reachable majority; `force` does not change that | 58a | DECISIONS 67; docs/api/v2.md section 11.4; daemon/src/api/v2/machines.rs, daemon/src/cluster/mod.rs (`quorum_guard`, VoterTask promotes a caught-up standby) |
+| EDGE-303 (pass_criteria, round 2) | yes | (a) all voters up: remove(voter) with force is refused when it would leave fewer than a majority reachable | (a) all voters up, the voter holds no pod: remove(v3, force=True) is accepted and v3 leaves `voter_ids` within 30 s; the cluster accepts writes within 5 s; the refusal case is (b) | 58a | DECISIONS 67; daemon/tests/v2_machines.rs and v2_membership.rs; daemon/src/cluster/mod.rs |
 
 <details><summary>Exact text changed in this file</summary>
 
@@ -938,6 +1091,46 @@ New:
 
 > plus 1Gi: the two shrinks are answered `invalid` and the growth beyond the free disk is answered `conflict`;
 
+**EDGE-013** (specification, round 2), from v2.md 7.1:
+
+Old:
+
+> claiming the same domain and path (domains compared case-insensitively) within one app (`invalid`)
+
+New:
+
+> claiming the same domain and path within one app (`invalid`); and, after the sentence on numeric conflicts, this sentence is added: A route domain written with capital letters is refused `invalid` at `routes[i].domain` (`must be lowercase`, v2.md section 7.1), whether or not another route owns the lowercase name; it is never a `conflict`.
+
+**EDGE-013** (pass_criteria, round 2), from v2.md 7.1:
+
+Old:
+
+> a route differing only in domain case,
+
+New:
+
+> a route whose domain differs from `a.test` only in case (refused `invalid` at `routes[0].domain`, `must be lowercase`, not `conflict`),
+
+**EDGE-303** (specification, round 2), from decision 67:
+
+Old:
+
+> and its pods are released. remove() never terminates a VM
+
+New:
+
+> and its pods are released. A reachable voter that holds no pod is removed through a membership change when the voters left are a reachable majority (a caught-up standby, when there is one, is promoted to keep three voters); `force` is for fencing an unreachable machine and does not change that answer. remove() never terminates a VM
+
+**EDGE-303** (pass_criteria, round 2), from decision 67:
+
+Old:
+
+> (a) All voters up: remove(voter) with force by the admin key is refused when it would leave fewer than a majority reachable.
+
+New:
+
+> (a) All voters up, the voter to remove holding no pod: remove(v3, force=True) by the admin key is accepted (the answer says the machine was removed), because the voters left, v1 and v2, are a reachable majority (v2.md section 11.4: a voter leaves through a membership change and is refused only when the quorum would be lost); within 30 s v3 is no longer in `voter_ids` (the cluster has 2 voters, or 3 when a caught-up standby exists and is promoted) and the cluster accepts writes within 5 s of the answer. The refusal case is (b).
+
 </details>
 
 ### Daemon: fault tolerance (`docs/testing/daemon/rubrics/fault_tolerance.csv`)
@@ -960,6 +1153,7 @@ New:
 | FT-306 (pass_criteria) | yes | 5 voters, simulated clock, 2 simulated hours | 3 voters plus standbys, real clock, 24 settles at a shortened settle | 58a, 58b and 58c | DECISIONS 58b, 58c; daemon/src/cluster/mod.rs |
 | FT-307 (pass_criteria) | yes | simulated clock | real clock, settle shortened and times scaled | 58b and 58c | DECISIONS 58b, 58c |
 | FT-036 (pass_criteria) | yes | the view age grows by 10 s plus or minus 2 s between calls | the view age grows by the time between the calls, plus or minus 2 s | 58a | the calls are made every 10 s; the elapsed time between two calls is the quantity the age must follow |
+| FT-201 (specification, round 2) | yes | the error is `TransportError` or `UnavailableError` | also `UnknownOutcomeError` for a relayed non-repeatable write that was sent and not answered (`504 unknown_outcome`) | 58a | docs/api/v2.md sections 5 and 6.2; daemon relay code (a relayed write is never retried) |
 
 <details><summary>Exact text changed in this file</summary>
 
@@ -1123,6 +1317,16 @@ New:
 
 > the view age grows by the time between the two calls, plus or minus 2 s.
 
+**FT-201** (specification, round 2), from v2.md 5 and 6.2:
+
+Old:
+
+> a typed SDK error (`TransportError` or `UnavailableError`);
+
+New:
+
+> a typed SDK error (`TransportError` or `UnavailableError`, and `UnknownOutcomeError` for a non-repeatable write that was relayed to the leader, sent and not answered: a relayed write is never retried by the relay and answers `504 unknown_outcome`, v2.md sections 5 and 6.2);
+
 </details>
 
 ### Daemon: idempotency (`docs/testing/daemon/rubrics/idempotency.csv`)
@@ -1213,7 +1417,35 @@ New:
 
 ### Daemon: performance (`docs/testing/daemon/rubrics/performance.csv`)
 
-No change.
+| id | launch blocker | what the criterion said | what it says now | rule | source checked |
+| --- | --- | --- | --- | --- | --- |
+| PERF-024 (specification, round 2) | no | `nca cluster backup FILE` on a plain member | `nca cluster backup -o FILE` on a standby controller (a worker keeps no cluster state) | 58a | DECISIONS 33; daemon/src/cli/args.rs (`-o`); daemon/src/api/v2/local.rs (a worker's socket answers `unavailable`) |
+| PERF-024 (pass_criteria, round 2) | no | 3 voters and 1 plain member | 3 voters and 1 standby controller | 58a | DECISIONS 33 |
+
+<details><summary>Exact text changed in this file</summary>
+
+**PERF-024** (specification, round 2), from decision 33:
+
+Old:
+
+> `nca cluster backup FILE` on a plain member
+
+New:
+
+> `nca cluster backup -o FILE` on a standby controller (a worker keeps no cluster state, decision 33)
+
+**PERF-024** (pass_criteria, round 2), from decision 33:
+
+Old:
+
+> Live cluster of 3 voters and 1 plain member
+
+New:
+
+> Live cluster of 3 voters and 1 standby controller
+
+</details>
+
 
 ### Daemon: recovery (`docs/testing/daemon/rubrics/recovery.csv`)
 
@@ -1224,6 +1456,9 @@ No change.
 | REC-202 (pass_criteria) | yes | 20 seeds | 20 seeds, run with NCA_FULL=1 | 58c | DECISIONS 58c |
 | REC-202 (pass_criteria) | yes | 50 seeds | 50 seeds, run with NCA_FULL=1 | 58c | DECISIONS 58c |
 | REC-301 (pass_criteria) | yes | hash identically at the same applied index | hash identically once all controllers have applied the same entries | 58a | docs/api/v2.md (no applied-index field in any response) |
+| REC-026 (specification, round 2) | no | `nca cluster backup FILE` | `nca cluster backup -o FILE` | 58a | daemon/src/cli/args.rs |
+| REC-202 (specification, round 2) | yes | with any voter or member as the node the watcher reconnects to | with any controller, voter or standby; a worker answers `403` | 58a | DECISIONS 49 |
+| REC-202 (pass_criteria, round 2) | yes | 2 non-voting members | 2 standby controllers | 58a | DECISIONS 49 |
 
 <details><summary>Exact text changed in this file</summary>
 
@@ -1276,6 +1511,36 @@ Old:
 New:
 
 > hash identically on all controllers once every controller has applied the same entries (no write in flight; the API exposes no applied index);
+
+**REC-026** (specification, round 2), from the CLI form:
+
+Old:
+
+> `nca cluster backup FILE`
+
+New:
+
+> `nca cluster backup -o FILE`
+
+**REC-202** (specification, round 2), from decision 49:
+
+Old:
+
+> This holds with any voter or member as the node the watcher reconnects to.
+
+New:
+
+> This holds with any controller, voter or standby, as the node the watcher reconnects to (a worker answers every `/v2` call `403 forbidden`, decision 49).
+
+**REC-202** (pass_criteria, round 2), from decision 49:
+
+Old:
+
+> 2 non-voting members,
+
+New:
+
+> 2 standby controllers (a worker cannot be the node the watcher reconnects to: it answers `403`, decision 49),
 
 </details>
 
@@ -1367,13 +1632,33 @@ New:
 
 ### Daemon: scalability (`docs/testing/daemon/rubrics/scalability.csv`)
 
-No change.
+| id | launch blocker | what the criterion said | what it says now | rule | source checked |
+| --- | --- | --- | --- | --- | --- |
+| SCA-006 (specification, round 2) | no | `nca cluster backup FILE` | `nca cluster backup -o FILE` | 58a | daemon/src/cli/args.rs |
+
+<details><summary>Exact text changed in this file</summary>
+
+**SCA-006** (specification, round 2), from the CLI form:
+
+Old:
+
+> `nca cluster backup FILE`
+
+New:
+
+> `nca cluster backup -o FILE`
+
+</details>
+
 
 ### Daemon: security (`docs/testing/daemon/rubrics/security.csv`)
 
 | id | launch blocker | what the criterion said | what it says now | rule | source checked |
 | --- | --- | --- | --- | --- | --- |
 | SEC-202 (pass_criteria) | yes | 20 seeds | 20 seeds, run with NCA_FULL=1 | 58c | DECISIONS 58c |
+| SEC-004 (specification, round 2) | yes | prints an error naming the fingerprint mismatch and writes no certificate or cluster key to disk | prints an error that refuses the peer, says it presented a certificate from another cluster CA, and stores no key or certificate of the impostor; its own freshly generated private key is the one file it writes before the first dial | 58a | daemon/src/cluster/mod.rs (the refusal message and the order of writes: `keys::KEY` is written before the first dial) |
+| SEC-004 (pass_criteria, round 2) | yes | the joiner's `/var/lib/nca` holds no certificate or key | the error says the peer presented a certificate from another cluster CA; the joiner stores no cluster certificate or key of the impostor (its own private key may be there; no machine id, CA, worker CA, data key or certificate is) | 58a | daemon/src/cluster/mod.rs |
+| SEC-202 (pass_criteria, round 2) | yes | plus 2 members | plus 2 workers, which answer `403` | 58a | DECISIONS 49; docs/api/v2.md section 11.13 |
 
 <details><summary>Exact text changed in this file</summary>
 
@@ -1386,6 +1671,36 @@ Old:
 New:
 
 > In-process 3-controller cluster plus 2 members, 20 seeds (the final campaign runs all 20 with `NCA_FULL=1`), with one resource
+
+**SEC-004** (specification, round 2), from the message and the key stored:
+
+Old:
+
+> prints an error naming the fingerprint mismatch, exits non-zero and writes no certificate or cluster key to disk.
+
+New:
+
+> prints an error that refuses the peer and says it presented a certificate from another cluster CA (the check is by the pinned fingerprint, and the message says the join token does not belong to this cluster), exits non-zero and stores no cluster certificate or key of the impostor: the only key it writes before its first dial is its own freshly generated private key, and no machine id, CA, worker CA, data key or certificate is written.
+
+**SEC-004** (pass_criteria, round 2), from the message and the key stored:
+
+Old:
+
+> the joiner's `/var/lib/nca` holds no certificate or key,
+
+New:
+
+> the error says the peer presented a certificate from another cluster CA, no cluster certificate or key of the impostor is stored in the joiner's `/var/lib/nca` (its own private key, made before its first dial, may be there; no machine id, CA, worker CA, data key or certificate is),
+
+**SEC-202** (pass_criteria, round 2), from decision 49:
+
+Old:
+
+> plus 2 members,
+
+New:
+
+> plus 2 workers (a worker answers every `/v2` call `403 forbidden`, with or without a key, decision 49),
 
 </details>
 
@@ -1603,7 +1918,7 @@ Each row is a proposal, or the part of a proposal, that was not applied. Where o
 | COR-202 | Replace "10 seeds" by "10 rounds on one cluster" | Lowers the number of clusters from 10 to 1 because the in-process cluster has no seed. A cluster per seed can be built, so the count stays (58c). Only the word seed is now defined. |
 | COR-205 | Name a "simulated leader clock" (`crons::simulated_occurrences`) as the clock | 58b allows only the real clock with shortened timers; the product has no clock hook and the function is not in the product tree. The wording of 58b is used instead. |
 | COR-207 | Replace "the leader's committed entry count for the deploy is 1" by "the cluster revision advances by exactly one" | The specification says one Raft commit; the revision step is only one view of it and the proposal drops the commit count. The product has a Raft log, so counting its entries is a harness job, not a missing mechanism (58a does not apply). Both checks stay; the record stays PARTIAL_PASS until the count is read. |
-| COR-209 | Replace "within 5 s" by "within 6 s in the resolver table (in process) and 5 s of the table change on the wire (live)" | The 5 s bound is a product guarantee (the plan and the specification). A test that measures 6 s has found a delay or a measurement gap, not a different guarantee; 58b widens only for the harness's resolution and 1 s is not that. Flag for the owner: the live step says a pod made to fail readiness leaves the answers within 5 s, but a pod needs 3 failed ready probes at 5 s (COR-212), so the start of the 5 s window must be the moment `apps.pods` reports the pod not ready; the record is left as written. |
+| COR-209 | Replace "within 5 s" by "within 6 s in the resolver table (in process) and 5 s of the table change on the wire (live)" | The 5 s bound is a product guarantee. A test that measures 6 s has found a delay or a measurement gap, not a different guarantee; 58b widens only for the harness's resolution and 1 s is not that. Settled by decision 66 in round 2: the 5 s runs from the moment `apps.pods` reads the pod `ready: false`, which answers the tester's real problem (3 failed ready probes at 5 s); the bound itself stays 5 s. |
 | COR-210 | Replace "50 seeds with a fake clock" by "apps of 1 to 6 pods in one cluster, 200 ms sampling, real clock" | The seed count stays (58c): 50 seeds is reachable by a seeded test. Only the fake clock changes (58b). |
 | COR-211 | (a) Replace "polled every 100 ms for 11 minutes never returns `ready`; `wait_ready` raises `DeploymentFailedError`" by 50 s of polling and a halted rollout reading `failed` within 150 s | Eleven minutes of real polling is one test of 11 minutes; nothing makes it unreachable, and the ignored 10-minute test in `v2_deploy.rs` already shows the way. The deadline crossing is the point of (a). The 11 minutes stay, run in the final campaign. |
 | COR-216 | (7) Replace "20 seeds in parallel, real clock, 12 minutes" by "one cluster, one window of a few minutes" | Lowers 20 seeds to 1 and 12 minutes to a few to fit a time budget (58c). Only the note that the final campaign runs the full count is added. |
@@ -1636,7 +1951,7 @@ Each row is a proposal, or the part of a proposal, that was not applied. Where o
 | COR-321 | Seconds instead of 6 hours, tolerance 250 ms, settle of 1 s | The 25 ms stays and the 6 hours stay as the final-campaign run (58b allows a real clock and shorter timers, not looser bounds). The record stays FAIL while the sizeless shared volume is not charged measured bytes (decision: COR-321 keeps measured bytes). Listed for the owner as a long run. |
 | COR-321 | State that a shared volume with no declared size is not charged (v2.md 11.5 says only "declared size") | The plan (cluster/usage.md) charges the declared size or the measured bytes when no size is set. COR-321 keeps "measured bytes"; the open product defect stays open. |
 | COR-325 | A 10 s window and the settle granularity as the bound | The 25 ms stays and the 2 hours stay as the final-campaign run (see COR-319). Listed for the owner as a long run. |
-| EDGE-303 | Drop (a) "all voters up: remove(voter, force) is refused when it would leave fewer than a majority reachable" | 58 allows no removal of a criterion. The tester is right that (a) cannot hold as worded (with all voters up a removal leaves a majority), so the record cannot pass on (a) as it stands: flagged for the owner to correct, left unchanged. |
+| EDGE-303 | Drop (a) "all voters up: remove(voter, force) is refused when it would leave fewer than a majority reachable" | 58 allows no removal of a criterion. The tester is right that (a) could not hold as worded; decision 67 settled it in round 2: (a) is reworded to the product's rule for a reachable voter and (b) keeps the refusal. The drop stays refused. |
 | EDGE-307 | Exactness by multiples and tolerance for the split; 49 hours and the exact-midnight stop only on synthetic rows; no clock step | These need a clock hook the product does not have (`usage_clock_offset_ms` cannot place a pod to the millisecond or step the clock). The criterion stays as written, the record is PARTIAL_PASS, and it is listed for the owner. Synthetic rows would show the arithmetic, not the daemon. |
 | R-F1 | Counts of seeds and durations that fit five minutes | The real clock with shortened timers is taken (58b). The counts of seeds stay and run with `NCA_FULL=1` in the final campaign (58c); durations are scaled together with the timers, not cut to fit five minutes. |
 | R-FT301-1 | Replace "every committed count entry was proposed by the leader of its term; rejected proposals observable; a partitioned old leader keeps proposing for 60 s" by the cooldown check alone | Only the log of rejections is dropped (it does not exist). The guarantee that a deposed leader's proposals change nothing stays, shown through the cooldown and oracle checks, and the 60 s of a partitioned old leader stays. |
@@ -1654,9 +1969,14 @@ Each row is a proposal, or the part of a proposal, that was not applied. Where o
 | COR-125 | Alternative: "`pod_count` counts placed pods" with `apps.pods` filtered the same way | Decision 54 says `pod_count` counts what `apps.pods` lists, pending pods included; no wording that leaves pending pods out. The open defect (COR-125) stays. |
 | RES-004 | Replace the precondition "hosts an instance that pods on machines 1 and 2 reach through a Connection" by "hosts at least one pod and machines 1 and 2 gained route, neighbour and firewall lines for its block (a before and after snapshot)" | A Connection can be deployed in the live step; that the step does not do it is a missing step, not a mechanism the product lacks. The snapshot lines can be taken as well, and the Connection stays in the precondition. |
 | PYCMP-008 | `python -m build` replaced by the PEP 517 backend `setuptools.build_meta` because the `build` package is not installed on the test machines | A tool that is not installed is not a mechanism the product lacks; `build` can be installed in the test venv. The criterion stays `python -m build`. |
-| PYCOR-019 | The SDK yields each record's `message` as the answer carries it; an answer that is not valid UTF-8 raises `TransportError` | The record asks the SDK to decode with replacement and yield every record. The test found the SDK raising instead; making the raise the rule would hide that. A second layer in the daemon (`LogAssembler::line`) does not release the SDK from the record. Flagged for the owner. |
+| PYCOR-019 | The SDK yields each record's `message` as the answer carries it; an answer that is not valid UTF-8 raises `TransportError` | Decision 69: PYCOR-019 stays as written, the SDK decodes a log answer with invalid bytes replaced and yields every record, it does not raise. The raise found by the test is a defect and stays visible. |
 | PYCOR-028 | "a delivery recorded from the daemon" only when one is available, otherwise one built by the independent signer | A recording is one live or integration step away (a receiver on a daemon webhook); a missing fixture is not a missing mechanism. Without it the daemon's own signing would not be checked against the SDK. |
 | PYCOR-040 | Remove "repeated" from the invalid `group_by` list because the SDK accepts a repeated key | DECISIONS 59: a repeated `group_by` key is a `ValidationError` before any request. The SDK defect stays open and the criterion keeps "repeated". |
+| FT-305 (round 2) | The tolerance of each backoff gap is -0.25 s / +1.5 s at the record's count (`NCA_FULL=1`) | The record asks each gap within 1 s. The measured overhead at the default was at most 0.27 s, so the wider bound is a habit of the test and not a resolution of the harness (58b). The 1 s stays; a run with a gap beyond it fails the record. |
+| CON-201 (12), COR-207 (3) (round 2) | Drop or loosen the criteria "not shown" because a private accessor of the state machine is needed | A missing accessor is a harness gap, not a missing product mechanism (58a does not apply). The criteria stay and the records stay PARTIAL_PASS until they are read. |
+| Records with a negative control by "a build that ..." (round 2) | Replace the mutated build by a control inside the test in every blocker record | 58d allows the control inside the test and the testers do it, but rewording about 140 records is a large edit that no decision asks for; it is listed for the owner. Each evidence file must name the in-test control that stands for the build. |
+| REC-020, SEC-004 (b), FT-036, EDGE-006, COR-019, COR-315, COR-007 (round 2) | Drop or narrow the criteria that the Docker machines of the live run cannot show (a host reboot, a second cluster beside the joiner, 5 machines, a 12-minute drain, a loop-device volume, the runner install smoke) | 58e: the criterion stays and the record is PARTIAL_PASS at best. Listed for the owner. |
+| EDGE-204, COR-217 (round 2) | Add the decision 65 case (a secret named by an active run cannot be removed) | No rule orders it: decision 65 states the product's rule and does not reword a record. Listed for the owner; the gap test carries the case until then. |
 
 ### Proposals that needed no edit of a record
 
@@ -1667,6 +1987,8 @@ Each row is a proposal, or the part of a proposal, that was not applied. Where o
 | PYCOR-001 | Same reword for the requests the proxy shows | PYCOR-001 already says the proxy shows the connections the SDK opened (0 to any other member); only PYCOR-013 asked the proxy for requests and `limit`. |
 | PYCOR-012 | Change the plan page (`plans/1.1.0`) so the extracted table and the record agree | A plan edit, outside the rubric documents this job may change. The record names the method and stays as it is. Flag for the owner: the plan page marks `apps.metrics_push` as planned. |
 | PYFT-001, PYFT-004, PYFT-011 | Reword 6 (no wording change) | The proposal itself asks for no change of the wording; the evidence file says which half is in process and which is live. |
+| COR-124 (round 2) | Check where the backup can run against decision 33 | The record says any controller and the daemon writes the backup on a voter or a standby; nothing to change. PERF-024, REC-026 and SCA-006 did need an edit (see the tables). |
+| Decisions 61 to 65 (round 2) | Check every record that states the rule of 61 (growth is not a degradation), 62 (a scale-down releases slots in the commit), 63 (validation order), 64 (reads go through the barrier) or 65 | Only COR-103 stated the old rule and was edited. The others agree or are silent. |
 
 ## Records retired
 
@@ -1679,24 +2001,25 @@ Not removed, not lowered. Each record keeps its text and is PARTIAL_PASS at best
 - **An arm64 host (58e):** COR-304 (x86_64 and aarch64 mapping of the machine's architecture). The product has no injection of host probes through `/v2`, and no arm64 host is available.
 - **A clock hook the product does not have:** EDGE-307 (exact-millisecond midnight splits, 49 hours, a clock step). `usage_clock_offset_ms` cannot place a pod to the millisecond or step the clock; synthetic rows would test arithmetic, not the daemon.
 - **Fault injection the harness lacks (a harness gap, not a product gap):** CON-301 (stale placements delivered late by a deposed leader; removal reports delayed by 5 s). Both stay in the workload.
-- **Real devices and tools a live step needs:** EDGE-305 (a disk that already has a filesystem is never formatted: real `mkfs`, `blkid` and a privileged Docker machine or loop devices; the fake journal only counts `format` lines), COR-326 (the AWS handler against a call-log table: the handler's own tests need `moto`, not installed on the test machines; it can be installed, so this is a setup step).
+- **Real devices and tools a live step needs:** EDGE-305 (a disk that already has a filesystem is never formatted: real `mkfs`, `blkid` and a privileged Docker machine or loop devices; the fake journal only counts `format` lines), COR-326 (the AWS handler against a call-log table: `moto` is installed in a test venv and the 29 tests of `aws-handler/tests` pass; what the table asks and the tests do not do is the three pod sizes of the plan's type table, the cpu-bound and the memory-bound count, the `ClientToken` value, terminate before remove and one comparison of the whole call log with a "no call outside the table" assertion, so the missing part is scenarios in the Python suite, not a setup step).
 - **Long runs in real time (58b and P):** REC-201 (3 h 20 min), COR-316 (10 minutes of unchanged local data), RES-202 (12 minutes), FT-203, COR-211 (a), FT-202 and FT-305 (fixed constants such as the 10-minute progress deadline and the probe periods cannot be configured shorter), the 60-minute tail of COR-309 (12 idle periods; the real 60 minutes run with `NCA_FULL=1`), and the 6 hours of COR-321 and 2 hours of COR-325 (run in settle periods, the real hours in the final campaign).
 - **Bounds that the product's own timing decides:** the 25 ms bounds of COR-319, COR-320, COR-321 and COR-325 stay (the meter reads millisecond event times); a test that measures more than 25 ms is PARTIAL_PASS and shows the owner the gap. The 250 ms and "3 s slack" proposals were refused as habits of the harness, not a resolution.
-- **Counts that need the full flag:** every seeded test runs the record's full count only with `NCA_FULL=1` (not in the tree yet): for example COR-202 (10 seeds), COR-210 (50), COR-216 (20), COR-309 (20), CON-201 (1,000 and 200 rounds), COO-012 (12 machines, 100 seeds), IDM-203, IDM-204, FT-201, REC-202 and SEC-202.
+- **Counts that need the full flag:** every seeded test runs the record's full count only with `NCA_FULL=1` (the flag is in the tree): for example COR-202 (10 seeds), COR-210 (50), COR-216 (20), COR-309 (20), CON-201 (1,000 and 200 rounds), COO-012 (12 machines, 100 seeds), IDM-203, IDM-204, FT-201, REC-202 and SEC-202.
+- **Live criteria the four or five Docker machines cannot give (58e, round 2):** REC-020 (a host reboot; the machine is a container), SEC-004 (b) (a second cluster beside the joiner and the system trust store), EDGE-006 and FT-036 (the record asks 5 machines, the live run had 4), COR-019 (the 12-minute drain), COR-315 (a loop-device volume), COR-007 (the runner install smoke) and the negative controls of those records. They stay and each record is PARTIAL_PASS at best. Live steps the live tester did not reach for lack of time are in `notes/coverage/w1-live.md` as "not reached".
 
 ## Contradictions and open points found in the maps
 
-- **COR-209 and COR-212.** u1 proposed 6 s for the DNS bound of COR-209 while COR-212 puts 3 failed probes at 5 s apart; both cannot hold. COR-209 stays at 5 s (refused), COR-212 follows the probe contract. The owner should decide whether the 5 s means "within one probe period".
-- **EDGE-303 (a)** reads "all voters up: remove(voter, force) is refused when it would leave fewer than a majority reachable". With every voter up a removal leaves a majority, so (a) cannot hold as worded. The tester is right; no rule allows removing a criterion, so the text is unchanged and the record cannot pass on (a) until the owner rewrites it.
-- **EDGE-203 in `BETA-BLOCKERS.md`** said a missing tag fails with `not_found` or `unavailable`; the record and v2.md section 8 say `invalid` (tag or repository missing) and `unavailable` (registry unreachable). The blocker file is corrected.
-- **PYCOR-012 and the plan page.** The plan page marks `apps.metrics_push` as planned while the SDK has it and the record names it; the record stays, the plan page needs the owner.
-- **COR-318.** A tester said a machine lists a name only if its resolver has it; `connections.md` says DNS resolves for every app whatever the connections are. The record stays as written.
-- **EDGE-202.** The tester claimed "`null` is invalid" for a wire collection; v2.md does not say so (wire collections are `{}` or `[]`, never `null`), so only the empty-collection wording was applied.
-- **PYCOR-019.** The record asks the SDK to decode log lines with replacement and yield every record; the test found the SDK raising `TransportError` instead. The tester proposed to move the duty to the daemon; refused, so the record stays and the defect stays visible. The same open defects the wave 9 handoff lists (COR-217, COR-302, COR-321, FT-307, EDGE-010, COR-125, EDGE-302, FT-036, COR-013, COR-213, PYCOR-006, PYCOR-040) keep their criteria on the defect points; the edits to COR-125, COR-213, COR-302, COR-321, EDGE-302, FT-036, FT-307 and PYCOR-006 change forms, clock, units or sources, and none drops or loosens the defect point (EDGE-302 got a stricter bound).
-- **COO-006.** The merge kept a "plain member" that relays; v2.md section 11.13 and decisions 33 and 49 say a worker never relays. The record is reworded to check the standbys for forwarding and the workers for `403`; its name still says "plain member" and was left unchanged.
-- **The blocker lists** named COR-212, COR-311, COR-316 and EDGE-204 twice (as new records and as the successors of 1.0.0 blockers). The totals were right (141 and 53); the carried list now says 23 ids.
+Only what is still open after round 2. The points settled by a decision (COR-209 and COR-212 by 66, EDGE-303 (a) by 67, PYCOR-019 by 69, COO-006 by 33 and 49) and the points settled in round 1 (EDGE-203 and EDGE-202 in `BETA-BLOCKERS.md` and v2.md, COR-318, the blocker lists) are in the tables above.
+
+- **COR-213 and decision 55.** "`stopped` within 5 s of the stop command" for an image that exits 2 s after SIGTERM, while the stop gate may wait 5 s before SIGTERM: a slow gate can fail the record (owner point 1).
+- **Negative controls by a build (58d).** About 140 blocker records name a mutated build; none exists (owner point 2).
+- **Decision 65 and EDGE-204, COR-217.** No record states it (owner point 3).
+- **v2.md 11.4 and 11.13 against the daemon.** `force`, a reachable voter that holds pods, and `/v2/local/backup` "A voter only" against the daemon, which also writes on a standby (owner point 4).
+- **PYCOR-012 and the plan page.** The plan page marks `apps.metrics_push` as planned while the SDK has it and the record names it (owner point 8).
+- **Records outside the blocker lists** that still use the 1.0.0 sense of "member relays", "simulated clock" or `nca machine leave ID` (owner point 7).
+- **Open defects.** PYCOR-019 (the SDK raises `TransportError` on invalid bytes; decision 69 says it must not) and the defects the wave 9 handoff lists (COR-217, COR-302, COR-321, FT-307, EDGE-010, COR-125, EDGE-302, FT-036, COR-013, COR-213, PYCOR-006, PYCOR-040) keep their criteria on the defect points; the edits to COR-125, COR-213, COR-302, COR-321, EDGE-302, FT-036, FT-307 and PYCOR-006 change forms, clock, units or sources, and none drops or loosens the defect point (EDGE-302 got a stricter bound).
 - **`daemon/STATUS.md`** still lists COR-219 and EDGE-206 and its counts were not updated; it is outside this job.
 
 ## How this was checked
 
-Every old text was found exactly once in its cell before it was replaced (the script stops otherwise). After each CSV file and after the retirement and the blocker file, `python3 docs/testing/daemon/helpers/shared/check_rubrics.py` was run: it parses every rubric CSV with 6 columns, requires unique ids and no empty cell, checks that each id of the blocker lists of `BETA-BLOCKERS.md` is a record and not retired, that every "(N ids)" count and the stated totals equal the ids listed. Untouched rows of every file are byte for byte as before (the files were rewritten with their original quoting).
+Every old text was found exactly once in its cell before it was replaced (the script stops otherwise). After each CSV file and after the retirement and the blocker file, `python3 docs/testing/daemon/helpers/shared/check_rubrics.py` was run: it parses every rubric CSV with 6 columns, requires unique ids and no empty cell, checks that each id of the blocker lists of `BETA-BLOCKERS.md` is a record and not retired, that every "(N ids)" count and the stated totals equal the ids listed. Untouched rows of every file are byte for byte as before (the files were rewritten with their original quoting). Round 2 was done the same way on branch `test/y6-rubric-round2`, one commit per rubric file; the old fragment of every round 2 row was checked to occur in the record before the edit and the new fragment in the record after it, the checker returned OK after every file (409 daemon and 75 SDK records, 141 and 53 launch blockers), and the decisions were read in `notes/DECISIONS.md` (33, 36, 47, 49, 53, 55, 58, 59, 61 to 67, 69, 70). The facts of the product were read in `daemon/src/cluster/mod.rs` (`quorum_guard`, VoterTask, the join refusal), `daemon/src/api/v2/machines.rs`, `daemon/src/api/v2/local.rs`, `daemon/src/cli/args.rs` and `docs/api/v2.md`.
