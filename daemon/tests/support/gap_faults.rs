@@ -118,7 +118,9 @@ pub fn cooldown_violations(
     slack: Duration,
 ) -> Vec<String> {
     let mut out = Vec::new();
-    for w in changes.windows(2) {
+    // The first value seen is the count the app started with, not a change of the autoscaler:
+    // the first change of an app is never delayed.
+    for w in changes.windows(2).skip(1) {
         let gap = w[1].0.duration_since(w[0].0);
         let need = Duration::from_millis(if w[1].1 > w[0].1 { up_ms } else { down_ms });
         if gap + slack < need {
