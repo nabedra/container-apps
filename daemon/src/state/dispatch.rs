@@ -132,6 +132,11 @@ impl DispatchChanges {
                 | Command::RegisterMachine { .. }
                 | Command::SetMachineState { .. }
                 | Command::RemoveMachine { .. }
+                // A drain that starts makes move copies wanted at once (decision 24); one
+                // that completes, fails or is cancelled frees or returns a machine. A leave is
+                // a `SetMachineState` (above).
+                | Command::StartDrain { .. }
+                | Command::FinishDrain { .. }
                 | Command::DrainCell { .. }
                 | Command::Release {
                     confirmed: true, ..
