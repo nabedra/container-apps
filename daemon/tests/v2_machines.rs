@@ -233,7 +233,6 @@ async fn cor304_reservation_overrides_at_init_and_join() {
 /// exact sum. The exact equality per machine is the oracle; the disk precondition keeps it
 /// from being vacuous.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-#[ignore = "PRODUCT: the declared size of a sized local volume is counted twice in a pod's disk (allocated shows 2x the size)"]
 async fn res301_allocated_tracks_pods_and_sized_local_volumes() {
     let f = Fleet::exact(2, vec![Spec::exact(4.0, 4096, 100); 3], 3).await;
     let dep = f
@@ -323,10 +322,11 @@ async fn res301_allocated_tracks_pods_and_sized_local_volumes() {
 }
 
 /// RES-301 [B] (local persistent volumes count as disk): a pod with a sized local persistent
-/// volume reserves its size on the machine that stores it, and the reservation leaves with the
-/// volume when the app is removed.
+/// volume reserves its size on the machine that stores it. Removing the app releases the pod's
+/// CPU and memory at once; the disk stays reserved while the volume is retained (the default:
+/// the directory stays on disk) and is released when a volume declared `retain: false` is
+/// deleted with its app ("released when the volume is deleted").
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-#[ignore = "PRODUCT: the declared size of a sized local volume is counted twice in a pod's disk (allocated shows 2x the size)"]
 async fn res301_local_persistent_volume_counts_disk_until_removed() {
     let f = Fleet::exact(3, vec![Spec::exact(4.0, 4096, 100); 3], 3).await;
     let dep = f
@@ -345,11 +345,43 @@ async fn res301_local_persistent_volume_counts_disk_until_removed() {
         assert_eq!(used, want, "node {i}");
     }
     assert_cluster_sum(&f).await;
+    // Retained (the default): the pod's CPU and memory leave, the directory stays on disk.
     f.api().remove_app("rp").await.ok();
-    wait_until(LONG, "the persistent volume's disk is released", || async {
-        (f.res(host[0]).await[2] == (0, 0, 0)).then_some(())
+    let kept = (0, 0, 10 * GIB as i64);
+    wait_until(LONG, "the pod's cpu and memory are released", || async {
+        (f.res(host[0]).await[2] == kept).then_some(())
     })
     .await;
+    tokio::time::sleep(Duration::from_secs(3)).await;
+    assert_eq!(
+        f.res(host[0]).await[2],
+        kept,
+        "a retained volume's disk stays reserved"
+    );
+    assert_cluster_sum(&f).await;
+
+    // `retain: false`: the volume is deleted with the app and its disk is released (the
+    // retained volume of `rp` stays, so the cluster's disk goes from 20 GiB back to 10 GiB).
+    let mut doc = svc("rd", 0.1, 64)
+        .volume("/data", "data", "persistent", Some(10 * GIB))
+        .build();
+    doc["volumes"]["/data"]["retain"] = json!(false);
+    let dep = f.deploy(doc).await;
+    f.wait_ready(&dep, 60).await;
+    let disk = || async {
+        let mut sum = 0;
+        for i in 0..3 {
+            sum += f.res(i).await[2].2;
+        }
+        sum
+    };
+    assert_eq!(disk().await, 20 * GIB as i64, "both volumes are reserved");
+    f.api().remove_app("rd").await.ok();
+    wait_until(LONG, "the deleted volume's disk is released", || async {
+        (disk().await == 10 * GIB as i64).then_some(())
+    })
+    .await;
+    assert_cluster_sum(&f).await;
     f.shutdown().await;
 }
 
@@ -536,6 +568,17 @@ async fn cor012_machine_fields_list_get_filters_and_pagination() {
     let f = Fleet::exact(6, specs.clone(), 3).await;
     let leader = f.c.leader().await;
     let api = f.v2(leader);
+    // The two empty workers are idle (plan `cluster/machines.md`: `idle_since` is set while the
+    // machine qualifies for `machine.idle`): wait for the leader to open their idle periods, so
+    // the rest of the test reads a settled value.
+    wait_for(LONG, "both empty workers report idle_since", || {
+        let api = api.clone();
+        async move {
+            let list = api.list_all("/v2/machines", &[]).await;
+            list.iter().filter(|m| m["idle_since"].is_i64()).count() == 2
+        }
+    })
+    .await;
     let now = now_ms();
     let list = api.list_all("/v2/machines", &[]).await;
     assert_eq!(list.len(), 5);
@@ -594,8 +637,23 @@ async fn cor012_machine_fields_list_get_filters_and_pagination() {
         // Node 0 (the init node) runs ingress and carries the `ingress=true` label.
         assert_eq!(m["ingress"], json!(i == 0), "node {i}");
         assert_eq!(m["zone"], json!(spec.zone), "node {i}");
-        for k in ["cloud", "instance_id", "instance_type", "idle_since"] {
+        for k in ["cloud", "instance_id", "instance_type"] {
             assert!(m[k].is_null(), "node {i}: {k} = {}", m[k]);
+        }
+        // `idle_since`: null for a controller (never idle), a timestamp for an idle worker.
+        if i < 3 {
+            assert!(
+                m["idle_since"].is_null(),
+                "controller {i} is never idle: {m}"
+            );
+        } else {
+            let since = m["idle_since"]
+                .as_i64()
+                .unwrap_or_else(|| panic!("idle worker {i}: idle_since is not a timestamp: {m}"));
+            assert!(
+                since > now - 120_000 && since <= now,
+                "worker {i}: idle_since {since} vs now {now}"
+            );
         }
         assert_eq!(
             m["labels"],
@@ -729,7 +787,6 @@ async fn cor012_machine_fields_list_get_filters_and_pagination() {
 
 /// COR-012: `Machine.address` is the advertise `host:port` (v2.md §9 field notes).
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-#[ignore = "PRODUCT: Machine.address is the bare host (127.73.2.1), v2.md §9 says host:port"]
 async fn cor012_machine_address_is_the_advertise_host_and_port() {
     let f = Fleet::exact(7, vec![Spec::roomy()], 1).await;
     let m = f.machine(0).await;
@@ -794,7 +851,6 @@ async fn cor012_machine_pods_have_the_documented_shape() {
 
 /// COR-012: `Pod.image` is the digest-pinned reference `repo@sha256:...` (v2.md §9 example).
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-#[ignore = "PRODUCT: Pod.image is the bare digest (sha256:...), v2.md §9 shows repo@sha256:..."]
 async fn cor012_machine_pod_image_is_a_digest_pinned_reference() {
     let f = Fleet::exact(2, vec![Spec::roomy()], 1).await;
     let dep = f.deploy(svc("pin", 0.1, 64)).await;
@@ -811,7 +867,6 @@ async fn cor012_machine_pod_image_is_a_digest_pinned_reference() {
 
 /// COR-012: `Pod.created_at` is a Unix-millisecond timestamp (v2.md §9).
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-#[ignore = "PRODUCT: Pod.created_at is 0, v2.md §9 says a Unix-millisecond timestamp"]
 async fn cor012_machine_pod_created_at_is_a_timestamp() {
     let f = Fleet::exact(1, vec![Spec::roomy()], 1).await;
     let dep = f.deploy(svc("stamp", 0.1, 64)).await;
@@ -923,7 +978,6 @@ async fn cor013_label_set_overwrite_delete_and_filter() {
 
 /// COR-013, v2.md §1 (label filters): `label` may be repeated and all filters must match.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-#[ignore = "PRODUCT: a repeated label= filter keeps only the last one, v2.md §1 says all must match (AND)"]
 async fn cor013_repeated_label_filters_must_all_match() {
     let f = Fleet::exact(3, vec![Spec::roomy(); 3], 3).await;
     let api = f.api();
@@ -1715,7 +1769,6 @@ async fn cor018_removed_machines_pods_are_replaced_elsewhere() {
 /// COR-018 [B], v2.md §11.1: an `unreachable` machine is removable WITHOUT `force` even when
 /// it holds pods; the pods are replaced on the machines that are up.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-#[ignore = "PRODUCT: DELETE answers 409 'still runs 1 pod(s)' for a machine whose status is already unreachable (status comes from SWIM, the check from the committed reachable flag)"]
 async fn cor018_unreachable_machine_is_removable_without_force() {
     let mut f = Fleet::exact(5, vec![Spec::roomy(); 5], 3).await;
     let api = f.api();
@@ -1919,7 +1972,6 @@ async fn sec203_infrastructure_and_read_keys_on_machines() {
 /// COR-105: `machine.drained` and `machine.left` name the machine (envelope `machine_id` and
 /// `data.machine_id`, v2.md §12.2). Separate tests so one defect does not hide the other.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-#[ignore = "PRODUCT: machine.drained data is {\"machine\": id}, v2.md §12.2 says {\"machine_id\": id}"]
 async fn cor105_machine_drained_event_names_the_machine() {
     let f = Fleet::exact(3, vec![Spec::roomy(); 2], 1).await;
     let api = f.api();
@@ -1938,7 +1990,6 @@ async fn cor105_machine_drained_event_names_the_machine() {
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-#[ignore = "PRODUCT: machine.left data is {\"machine\", \"hostname\", \"force\"}, v2.md §12.2 says {\"machine_id\": id}"]
 async fn cor105_machine_left_event_names_the_machine() {
     let f = Fleet::exact(3, vec![Spec::roomy(); 2], 1).await;
     let api = f.api();
