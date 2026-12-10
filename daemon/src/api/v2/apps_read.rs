@@ -67,8 +67,12 @@ pub(super) fn pod_dto(row: &PodRow, usage: Option<&Usage>) -> wire::Pod {
     wire::Pod {
         id: pod_id(&a.instance, a.allocated_at),
         app_id: a.instance.app.clone(),
-        // extend here: P8 (handler-run pods are `kind: handler`)
-        kind: wire::PodKind::App,
+        // P8: handler-run pods are `kind: handler`
+        kind: if crate::state::handlers::is_handler_run(&a.instance) {
+            wire::PodKind::Handler
+        } else {
+            wire::PodKind::App
+        },
         machine_id: Some(a.machine.to_string()),
         generation: a.generation,
         image: row.image.clone(),
@@ -108,7 +112,8 @@ pub async fn status(Path(id): Path<String>, r: Req) -> ApiResult {
     http::ok(&status)
 }
 
-/// The app's current pods (active rows, run attempts excluded) with their details.
+/// The app's current pods (active rows, cron run attempts excluded; a handler run's attempt
+/// is a pod of its app, P8) with their details.
 async fn current_pods(r: &Req, app: &str) -> crate::Result<Vec<PodRow>> {
     let (_, state) = voter(&r.ctx)?;
     let reader = state.clone();
@@ -120,7 +125,9 @@ async fn current_pods(r: &Req, app: &str) -> crate::Result<Vec<PodRow>> {
     }
     Ok(pods
         .into_iter()
-        .filter(|p| !is_run(&p.alloc.instance))
+        .filter(|p| {
+            !is_run(&p.alloc.instance) || crate::state::handlers::is_handler_run(&p.alloc.instance)
+        })
         .collect())
 }
 
@@ -164,27 +171,38 @@ pub async fn pods(Path(id): Path<String>, r: Req) -> ApiResult {
     http::ok(&page_by(&r, items, |p| p.id.clone())?)
 }
 
-/// The raw log bytes of `a`'s container, from this machine or the one running it.
+/// Where a pod's log is: its instance, machine and allocation index.
+type LogTarget = (InstanceId, MachineId, LogIndex);
+
+/// The raw log bytes of a container, from this machine or the one running it. A run's
+/// attempt (P8: a handler pod) is read from the job log, which outlives its container.
 async fn open_logs(
     r: &Req,
-    a: &AllocationRecord,
+    (i, machine, allocated_at): &LogTarget,
     follow: bool,
 ) -> crate::Result<BoxStream<'static, crate::Result<Bytes>>> {
     let (cluster, state) = voter(&r.ctx)?;
-    let resp: Response<Body> = if a.machine == cluster.identity.machine && r.ctx.machine.is_some() {
-        crate::api::peer::local_logs(&r.ctx, &a.instance, follow)
+    let machine = *machine;
+    let local = machine == cluster.identity.machine && r.ctx.machine.is_some();
+    if local
+        && is_run(i)
+        && let Some(m) = r.ctx.machine.as_ref()
+    {
+        return Ok(crate::machine::joblogs::stream(m, i, follow).await?.boxed());
+    }
+    let resp: Response<Body> = if local {
+        crate::api::peer::local_logs(&r.ctx, i, follow)
             .await
             .map_err(|e| e.0)?
     } else {
         let reader = state.clone();
-        let machine = a.machine;
         let rec = blocking(move || reader.machine(machine))
             .await?
             .ok_or_else(|| Error::unavailable(format!("machine {machine} is gone")))?;
         let addr = rec.info.advertise;
-        let i = &a.instance;
         let path = format!(
-            "/peer/v1/instances/{}/{}/{}/logs{}",
+            "/peer/v1/{}/{}/{}/{}/logs{}",
+            if is_run(i) { "jobs" } else { "instances" },
             i.app,
             i.pod,
             i.ordinal,
@@ -208,7 +226,7 @@ async fn open_logs(
         if !resp.status().is_success() {
             return Err(Error::unavailable(format!(
                 "machine {machine} did not serve the logs of pod {} ({})",
-                pod_id(i, a.allocated_at),
+                pod_id(i, *allocated_at),
                 resp.status()
             )));
         }
@@ -278,7 +296,7 @@ fn split_lines(bytes: BoxStream<'static, crate::Result<Bytes>>) -> BoxStream<'st
 /// One pod's lines: the last `tail` (all when `None`), then, when following, every new one.
 async fn pod_lines(
     r: &Req,
-    a: &AllocationRecord,
+    a: &LogTarget,
     follow: bool,
     tail: Option<usize>,
 ) -> crate::Result<BoxStream<'static, String>> {
@@ -330,20 +348,31 @@ pub async fn logs(Path(id): Path<String>, r: Req) -> ApiResult {
     read_barrier(&r).await?;
     let pods = current_pods(&r, &id).await?;
     let wanted = r.query.get("pod_id");
-    let mut chosen: Vec<AllocationRecord> = Vec::new();
+    let mut chosen: Vec<LogTarget> = Vec::new();
     for PodRow { alloc: a, .. } in pods {
         if a.state != AllocationState::Active {
             continue;
         }
         let pid = pod_id(&a.instance, a.allocated_at);
-        if wanted.is_none_or(|w| *w == pid) {
-            chosen.push(a);
+        // P8: a handler pod's lines are read when it is named, not among every pod's.
+        let all = wanted.is_none() && !is_run(&a.instance);
+        if all || wanted.is_some_and(|w| *w == pid) {
+            chosen.push((a.instance, a.machine, a.allocated_at));
         }
     }
     if let Some(w) = wanted {
         if chosen.is_empty() {
-            // extend here: P8 (a handler-run pod of this app)
-            return Err(Error::not_found(format!("pod {w:?} is not a pod of app {id:?}")).into());
+            // P8: a handler-run pod of this app, also after its attempt ended.
+            let (_, state) = voter(&r.ctx)?;
+            let (reader, app, pod) = (state.clone(), id.clone(), w.clone());
+            match blocking(move || reader.handler_pod(&app, &pod)).await? {
+                Some((instance, machine)) => chosen.push((instance, machine, 0)),
+                None => {
+                    return Err(
+                        Error::not_found(format!("pod {w:?} is not a pod of app {id:?}")).into(),
+                    );
+                }
+            }
         }
     }
     let mut streams: Vec<BoxStream<'static, Bytes>> = Vec::new();
@@ -353,11 +382,11 @@ pub async fn logs(Path(id): Path<String>, r: Req) -> ApiResult {
             // One named pod: its error. Every pod: best effort (§13.2), the others still stream.
             Err(e) if wanted.is_some() => return Err(e.into()),
             Err(e) => {
-                tracing::debug!(pod = %a.instance, "logs not available: {e}");
+                tracing::debug!(pod = %a.0, "logs not available: {e}");
                 continue;
             }
         };
-        let (app, pid) = (a.instance.app.clone(), pod_id(&a.instance, a.allocated_at));
+        let (app, pid) = (a.0.app.clone(), pod_id(&a.0, a.2));
         streams.push(
             lines
                 .map(move |message| {
@@ -393,8 +422,17 @@ pub async fn logs(Path(id): Path<String>, r: Req) -> ApiResult {
 }
 
 /// `GET /v2/apps/{app_id}/deliveries`.
-pub async fn deliveries(_r: Req) -> ApiResult {
-    unavailable("handler deliveries (GET /v2/apps/{app_id}/deliveries)")
+/// `GET /v2/apps/{app_id}/deliveries` (P8): the app's handler deliveries, newest first.
+pub async fn deliveries(Path(id): Path<String>, r: Req) -> ApiResult {
+    let page = super::events::cluster_pagination(&r, ("app_deliveries", &id))?;
+    read_barrier(&r).await?;
+    let (_, state) = voter(&r.ctx)?;
+    let (reader, app, request) = (state.clone(), id.clone(), page.request.clone());
+    let rows = blocking(move || reader.handler_deliveries(&app, &request))
+        .await?
+        .ok_or_else(|| not_found(&id))?;
+    let next = page.next_token(rows.next_page_token)?;
+    http::ok(&serde_json::json!({"items": rows.items, "next_page_token": next}))
 }
 
 /// `GET /v2/apps/{app_id}/metrics` (P9: `scaling::api`).

@@ -40,7 +40,7 @@ mod decl_connection; // P5b
 mod decl_webhook; // P5b
 mod deploy; // P2
 pub mod drain; // P6
-mod handlers; // P8
+pub mod handlers; // P8
 pub mod rollout; // P3
 pub mod shortage; // P6
 pub mod tokens; // P1

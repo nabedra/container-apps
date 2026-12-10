@@ -755,6 +755,8 @@ fn commit(ctx: &Ctx<'_>, kind: &str, current: u64, candidates: Vec<Candidate>) -
         };
         (ids.join(","), None, action)
     };
+    // P8: new handlers start after this deploy's own events.
+    super::handlers::handlers_deployed(ctx)?;
     let id = record_deployment(ctx, kind, &resource_id, revision, &targets)?;
     deployment_outcome(wire::Deployment {
         id,
@@ -977,12 +979,86 @@ fn check_shared_volume_handlers(
 /// Call site for the handlers package (P8): the app's largest handler `cpu`/`memory` plus the
 /// handler reservations of every other app must fit each controller (v2.md §7.1
 /// `handlers[i]`), else `invalid` at `<prefix>handlers[i].pod_spec.cpu` / `.memory`.
-/// extend here: P8
-fn check_handler_room(
-    _ctx: &Ctx<'_>,
-    _apps: &[(&str, &wire::App)],
-    _prefixes: &[&str],
-) -> Result<()> {
+/// (P8) Apps are added in command order to the reservation of the unchanged apps; the first
+/// app that makes it exceed some controller's allocatable (capacity minus the system
+/// reservation; pods placed there do not count) is refused at its largest handler. A
+/// controller that has not measured its resources yet (all zero) is not checked.
+fn check_handler_room(ctx: &Ctx<'_>, apps: &[(&str, &wire::App)], prefixes: &[&str]) -> Result<()> {
+    if apps.iter().all(|(_, a)| a.handlers.is_empty()) {
+        return Ok(());
+    }
+    let mut controllers = Vec::new();
+    for m in db::all_machines(ctx.c)? {
+        let a = m.info.allocatable;
+        if (a.cpu_milli > 0 || a.memory_bytes > 0) && super::machines::is_controller(ctx.c, m.id)? {
+            controllers.push((m.id, a));
+        }
+    }
+    // The reservation of every app this command leaves as it is.
+    let (mut cpu, mut memory): (i64, i64) = {
+        let mut st = ctx.c.prepare_cached(
+            "SELECT app, MAX(cpu_milli), MAX(memory_bytes) FROM handler GROUP BY app",
+        )?;
+        let rows = st.query_map([], |r| {
+            Ok((
+                r.get::<_, String>(0)?,
+                r.get::<_, i64>(1)?,
+                r.get::<_, i64>(2)?,
+            ))
+        })?;
+        let mut sum = (0i64, 0i64);
+        for row in rows {
+            let (app, c, m) = row?;
+            if !apps.iter().any(|(id, _)| *id == app) {
+                sum = (sum.0.saturating_add(c), sum.1.saturating_add(m));
+            }
+        }
+        sum
+    };
+    for ((id, app), prefix) in apps.iter().zip(prefixes) {
+        let largest = |f: &dyn Fn(&wire::HandlerDecl) -> u64| {
+            app.handlers
+                .iter()
+                .enumerate()
+                .max_by_key(|(i, h)| (f(h), std::cmp::Reverse(*i)))
+                .map(|(i, h)| (i, f(h)))
+        };
+        let Some((ci, c)) = largest(&|h| cpu_milli(h.pod_spec.cpu)) else {
+            continue;
+        };
+        let Some((mi, m)) = largest(&|h| h.pod_spec.memory) else {
+            continue;
+        };
+        cpu = cpu.saturating_add(db::i(c));
+        memory = memory.saturating_add(db::i(m));
+        for (machine, a) in &controllers {
+            let (path, need, have, what) = if db::u(cpu) > a.cpu_milli {
+                (
+                    format!("handlers[{ci}].pod_spec.cpu"),
+                    format!("{} cores", db::u(cpu) as f64 / 1000.0),
+                    format!("{} cores", a.cpu_milli as f64 / 1000.0),
+                    "CPU",
+                )
+            } else if db::u(memory) > a.memory_bytes {
+                (
+                    format!("handlers[{mi}].pod_spec.memory"),
+                    format!("{} bytes", db::u(memory)),
+                    format!("{} bytes", a.memory_bytes),
+                    "memory",
+                )
+            } else {
+                continue;
+            };
+            return Err(Error::invalid_at(
+                format!("{prefix}{path}"),
+                format!(
+                    "the handlers of app {id:?} do not fit on controller {machine}: the handler \
+                     reservation of every app would need {need} of {what}, the controller has \
+                     {have} after its system reservation"
+                ),
+            ));
+        }
+    }
     Ok(())
 }
 
@@ -1008,6 +1084,25 @@ pub fn route_row_name(domain: &str, path: &str) -> String {
 /// Internal job row name of the handler for `event` (change-map 2.1).
 pub fn handler_job_name(event: &str) -> String {
     format!("h-{}", sha12(event))
+}
+
+/// (P8) Env name -> secret name of handler `job` of `app`, from the stored declaration (a
+/// handler attempt gets these at their current versions, never the app's own).
+pub(crate) fn handler_secret_env(
+    c: &Connection,
+    app: &str,
+    job: &str,
+) -> Result<BTreeMap<String, String>> {
+    let Some(decl) = load_decl(c, app)? else {
+        return Ok(BTreeMap::new());
+    };
+    let spec = parse_declared("", &decl.declared)?;
+    Ok(spec
+        .handlers
+        .iter()
+        .find(|h| handler_job_name(&h.event) == job)
+        .map(|h| secret_env(&h.pod_spec))
+        .unwrap_or_default())
 }
 
 /// The pinned reference of an image string (the image as declared when no pin exists, which
@@ -1414,16 +1509,23 @@ pub(crate) fn materialize_app(
 
     // ── (job, X, h-<12 hex>) + handler rows
     let mut wanted_jobs = BTreeMap::new();
+    let mut new_jobs = Vec::new();
     for h in &app.handlers {
         let name = handler_job_name(&h.event);
+        if !c
+            .prepare_cached("SELECT EXISTS(SELECT 1 FROM handler WHERE app = ?1 AND job = ?2)")?
+            .query_row(params![id, name], |r| r.get::<_, bool>(0))?
+        {
+            new_jobs.push(name.clone());
+        }
         let job = Job {
             name: name.clone(),
             app: None,
             image: pinned(pins, &h.pod_spec.image),
             command: h.pod_spec.command.clone().unwrap_or_default(),
             args: Vec::new(),
-            // Secret references of handler pods are injected by the handlers package (P8):
-            // app-level secrets would reach the app's own pods. extend here: P8
+            // Secret references of handler pods are pinned per attempt from the declaration
+            // ([`handler_secret_env`]): app-level secrets would reach the app's own pods.
             env: plain_env(&h.pod_spec, false),
             resources: Some(resources(&h.pod_spec, 0)),
             mounts: Vec::new(),
@@ -1445,6 +1547,9 @@ pub(crate) fn materialize_app(
         )?;
         wanted_jobs.insert(name, ());
     }
+    if !app.handlers.is_empty() {
+        super::handlers::handlers_written(ctx, id, &new_jobs)?;
+    }
     let old_handlers: Vec<String> = {
         let mut st = c.prepare_cached("SELECT job FROM handler WHERE app = ?1 ORDER BY job")?;
         st.query_map([id], |r| r.get::<_, String>(0))?
@@ -1454,6 +1559,7 @@ pub(crate) fn materialize_app(
         if wanted_jobs.contains_key(&job) {
             continue;
         }
+        super::handlers::handlers_removed(ctx, id, Some(&job))?;
         c.execute(
             "DELETE FROM handler WHERE app = ?1 AND job = ?2",
             params![id, job],
@@ -1585,6 +1691,7 @@ pub(crate) fn remove_app(ctx: &Ctx<'_>, app: &str, expected_revision: Option<u64
             blueprint::delete_key_with(ctx, &(kind, app.to_string(), child.name), false)?;
         }
     }
+    super::handlers::handlers_removed(ctx, app, None)?;
     ctx.c.execute("DELETE FROM handler WHERE app = ?1", [app])?;
     ctx.c
         .execute("DELETE FROM handler_cursor WHERE app = ?1", [app])?;

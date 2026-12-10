@@ -523,9 +523,9 @@ pub fn measured_capacity(facts: &MachineFacts, fallback: &Quantity) -> Quantity 
 
 /// The handler reservation every controller holds back: per app with handlers, the largest
 /// handler `cpu` and `memory`, summed over apps (plan `cluster/machines.md`).
-/// extend here: P8 (handlers): read the `handler` table. Zero until handlers land.
-pub(crate) fn handler_reserve(_c: &Connection) -> Result<Quantity> {
-    Ok(Quantity::default())
+/// (P8) Read from the `handler` table (`state::handlers::reserve`).
+pub(crate) fn handler_reserve(c: &Connection) -> Result<Quantity> {
+    super::handlers::reserve(c)
 }
 
 /// THE allocatable of a machine, used by the scheduler, the apply-side placement check and

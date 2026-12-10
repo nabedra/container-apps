@@ -308,10 +308,25 @@ pub fn policy_from_view(view: &View) -> PolicySet {
         }
     }
 
+    // P8: handler runs on this machine may reach the instance metadata service.
+    let mut imds: Vec<Ipv4Addr> = view
+        .allocations
+        .iter()
+        .filter(|a| {
+            a.record.machine == view.machine
+                && block.contains(&a.record.ip)
+                && crate::state::handlers::is_handler_run(&a.record.instance)
+        })
+        .map(|a| a.record.ip)
+        .collect();
+    imds.sort_unstable();
+    imds.dedup();
+
     PolicySet {
         pod_cidr: view.settings.pod_cidr.trunc(),
         block,
         allow,
+        imds,
     }
 }
 
