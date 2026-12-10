@@ -39,6 +39,7 @@
 //! | 1-7 | the T1-T7 files |
 //! | 40-43 | `v2_foundation.rs` |
 //! | 44-49 | `v2_auth.rs` (helpers in `support/v2_auth.rs`) |
+//! | 50-59 | `v2_deploy.rs`, `v2_deploy_history.rs`, `v2_deploy_validation.rs` (shared: see `support/v2_deploy.rs`) |
 //!
 //! # Adding helpers
 //!
