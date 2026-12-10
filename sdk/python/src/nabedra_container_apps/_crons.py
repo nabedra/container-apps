@@ -15,9 +15,9 @@ from ._common import (
     check_limit,
     check_opaque_id,
     items_of,
-    pause as sleep,
     spec_from_wire,
     timeout_seconds,
+    wait_until,
     written_result,
 )
 from ._deployment import Deployment
@@ -91,21 +91,31 @@ class CronRunCollection:
     def wait(self, run_id: str, *, timeout: Timeout | None = "5m") -> CronRun:
         """Polls the run every second until it is ``succeeded``, ``failed`` or ``cancelled`` and
         returns it. Raises ``TimeoutError`` if it is still pending or running when ``timeout``
-        (a ``Duration`` or numeric seconds; ``None``: no deadline) passes."""
+        (a ``Duration`` or numeric seconds; ``None``: no deadline) passes.
+
+        Before the deadline it raises only for an answer waiting cannot change
+        (``NotFoundError``, ``AuthenticationError``, ``ForbiddenError``, any other error answer or a
+        malformed one, ``TransportError`` for a closed client). A poll that fails only because its
+        retries ran out (no answer, ``503``, ``504``) is absorbed and polling goes on with
+        back-off; the ``TimeoutError`` at the deadline then carries the last such error as its
+        ``__cause__``."""
         path = _run_path(run_id)
         seconds = timeout_seconds(timeout)
         deadline = None if seconds is None else time.monotonic() + seconds
-        while True:
-            run = CronRun._from_wire(self._transport.request("GET", path))
-            if run.state not in _ACTIVE:
-                return run
-            delay = _WAIT_POLL_SECONDS
-            if deadline is not None:
-                remaining = deadline - time.monotonic()
-                if remaining <= 0:
-                    raise errors.TimeoutError(f"run {run.id} of cron {run.cron_id} is still {run.state} after {timeout}")
-                delay = min(delay, remaining)
-            sleep(self._transport, delay)
+        seen: list[CronRun] = []
+
+        def poll(budget: float | None) -> CronRun | None:
+            run = CronRun._from_wire(self._transport.request("GET", path, budget=budget))
+            seen[:] = [run]
+            return run if run.state not in _ACTIVE else None
+
+        def expired() -> errors.ContainerAppsError:
+            if not seen:
+                return errors.TimeoutError(f"run {run_id}: no poll got an answer within {timeout}")
+            run = seen[0]
+            return errors.TimeoutError(f"run {run.id} of cron {run.cron_id} is still {run.state} after {timeout}")
+
+        return wait_until(self._transport, poll, interval=_WAIT_POLL_SECONDS, deadline=deadline, expired=expired)
 
     def logs(self, run_id: str, *, follow: bool = False, tail: int | None = None) -> LogStream:
         """The logs of the run's latest attempt, best effort. ``tail``: the last lines before

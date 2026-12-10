@@ -16,8 +16,8 @@ from ._common import (
     label_query,
     malformed,
     object_of,
-    pause,
     timeout_seconds,
+    wait_until,
 )
 from ._tokens import issue
 from ._transport import QueryValue, Transport, seg
@@ -29,9 +29,26 @@ __all__ = ["MachineCollection"]
 
 # v2.md §11.4: the SDK polls the drain state every 2 s.
 _DRAIN_POLL_SECONDS = 2.0
-# How long past the server's drain deadline the SDK keeps polling for the server to report
-# the (reverted) timeout before giving up on its own.
-_DRAIN_GRACE_SECONDS = 60.0
+# How long past the requested timeout the SDK keeps polling for the daemon to report the
+# (reverted) timeout before giving up on its own (PYFT-007: no later than the timeout + 30 s).
+_DRAIN_GRACE_SECONDS = 30.0
+
+
+def _drain_timed_out(answer: Mapping[str, Any], detail: str | None) -> bool:
+    """Whether a ``failed`` drain answer reports a timeout rather than an unsafe evacuation.
+
+    The drain answer (v2.md §11.4, daemon ``wire::DrainStatus``: ``machine_id``, ``state``,
+    ``deadline``, ``message``) has no structured field for why a drain failed: the daemon maps
+    its ``DrainOutcome::Failed`` "timed out", ``Failed`` "evacuation is unsafe: ..." and
+    ``Reverted`` "the drain was cancelled ..." all to ``state: "failed"`` and keeps the reason only
+    in the free-text ``message`` (v2.md documents a timeout as ``failed`` with "timed out"). Until
+    the wire carries a reason field, the structured part decides what it can: a drain without a
+    ``deadline`` can never time out; for one with a deadline the documented message decides.
+    """
+    if answer.get("deadline") is None or detail is None:
+        return False
+    text = detail.lower()
+    return "timed out" in text or "timeout" in text
 
 
 def _path(machine_id: str, suffix: str = "") -> str:
@@ -139,38 +156,61 @@ class MachineCollection:
         ``TimeoutError``, and in both cases the cluster puts the machine back to ``active``.
         Refused (``ConflictError``) for a machine holding local persistent volumes. A completed
         drain leaves the machine ``draining`` until it is removed.
+
+        The state is polled every 2 s. A poll that fails only because its retries ran out (no
+        answer, ``503``, ``504``) is absorbed and polling goes on with back-off; any other error
+        of a poll (``NotFoundError``, ``ForbiddenError``, a closed client...) ends the wait. If the
+        daemon has not reported the end of the drain by the timeout plus 30 s, it raises
+        ``TimeoutError`` (with the last such poll error as its ``__cause__``); check
+        ``machines.get()`` before acting on the machine then.
         """
         seconds = timeout_seconds(timeout)
         timeout_ms = None if seconds is None else max(1, round(seconds * 1000))
         started = time.monotonic()
-        start = object_of(
+        answer = object_of(
             self._transport.request("POST", _path(machine_id, ":drain"), {"timeout": timeout_ms}, write="repeatable"),
             "drain answer",
         )
-        while True:
-            state = start.get("state")
+        last_state: list[str] = []
+
+        def settled(answer: dict[str, Any]) -> bool | None:
+            """``True`` when the drain completed; raises when it failed; ``None`` while it runs."""
+            state = answer.get("state")
             if not isinstance(state, str) or not state:
                 # Without a state the drain can never be seen to end: a malformed answer, not a
                 # reason to keep polling (forever, with timeout=None).
                 raise malformed("drain state", "state is missing or not a string", "state")
-            message = start.get("message")
+            last_state[:] = [state]
+            message = answer.get("message")
             detail = message if isinstance(message, str) and message else None
             if state == "completed":
-                return
+                return True
             if state == "failed":
                 text = detail or "the drain failed"
-                if "timed out" in text.lower() or "timeout" in text.lower():
+                if _drain_timed_out(answer, detail):
                     raise errors.TimeoutError(f"draining machine {machine_id} timed out: {text}; it is active again")
                 raise errors.ConflictError(f"draining machine {machine_id} failed: {text}; it is active again")
             if state == "none":
                 raise errors.ConflictError(f"machine {machine_id} has no drain in progress")
-            if seconds is not None and time.monotonic() - started > seconds + _DRAIN_GRACE_SECONDS:
-                raise errors.TimeoutError(
-                    f"draining machine {machine_id} is still {state} {_DRAIN_GRACE_SECONDS:g} s after its "
-                    "deadline; check machines.get() before acting on it"
-                )
-            pause(self._transport, _DRAIN_POLL_SECONDS)
-            start = object_of(self._transport.request("GET", _path(machine_id, "/drain")), "drain state")
+            return None
+
+        if settled(answer):
+            return
+
+        def poll(budget: float | None) -> bool | None:
+            data = self._transport.request("GET", _path(machine_id, "/drain"), budget=budget)
+            return settled(object_of(data, "drain state"))
+
+        def expired() -> errors.ContainerAppsError:
+            return errors.TimeoutError(
+                f"draining machine {machine_id} is still {last_state[0]} {_DRAIN_GRACE_SECONDS:g} s after its "
+                f"timeout ({timeout}); check machines.get() before acting on it"
+            )
+
+        deadline = None if seconds is None else started + seconds + _DRAIN_GRACE_SECONDS
+        wait_until(
+            self._transport, poll, interval=_DRAIN_POLL_SECONDS, deadline=deadline, expired=expired, poll_first=False
+        )
 
     def remove(self, machine_id: str, *, force: bool = False) -> None:
         """Forgets the machine (idempotent for a missing one). It does not terminate a VM.

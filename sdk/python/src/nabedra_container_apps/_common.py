@@ -15,7 +15,7 @@ from datetime import datetime
 from types import TracebackType
 from typing import Any, Callable, TypeVar
 
-from ._transport import Stream, Transport
+from ._transport import Stream, Transport, retries_exhausted
 from ._units import Timeout, invalid, ms_from_datetime, parse_duration_ms, parse_timeout
 from .errors import ContainerAppsError, TransportError, UnknownOutcomeError, ValidationError, _malformed_answer
 from .specs import _check_dns_label, _check_labels, _Spec
@@ -38,6 +38,7 @@ __all__ = [
     "spec_from_wire",
     "timeout_seconds",
     "timestamp_ms",
+    "wait_until",
     "written_result",
 ]
 
@@ -180,6 +181,61 @@ def pause(transport: Transport, seconds: float) -> None:
         if remaining <= 0:
             return
         time.sleep(min(0.1, remaining))
+
+
+# After a poll whose own retries ran out, the next poll waits twice the interval, then four
+# times, ... at most this long (and never past the deadline).
+WAIT_BACKOFF_MAX_SECONDS = 30.0
+
+
+def wait_until(
+    transport: Transport,
+    poll: Callable[[float | None], _R | None],
+    *,
+    interval: float,
+    deadline: float | None,
+    expired: Callable[[], ContainerAppsError],
+    poll_first: bool = True,
+) -> _R:
+    """The loop of every wait (``wait_ready``, ``runs.wait``, ``drain``): calls ``poll(budget)``
+    every ``interval`` seconds until it returns something other than ``None``, and returns that.
+
+    Before ``deadline`` (``time.monotonic()`` seconds; ``None``: none) the wait raises only for
+    an answer waiting cannot change: ``poll`` raises its verdicts (failed, superseded, stopped),
+    and every error of the request propagates (``NotFoundError``, ``AuthenticationError``,
+    ``ForbiddenError``, any other answer, a malformed answer, a closed or unusable client) except
+    one raised only because the request's retry budget ran out on transient failures
+    (``retries_exhausted``: no answer, ``503``, ``504``). Such a poll is absorbed and the next
+    one waits ``2 * interval``, ``4 * interval``, ... at most ``WAIT_BACKOFF_MAX_SECONDS``.
+    When the deadline passes, raises ``expired()`` with the last transient error of the wait as
+    its ``__cause__``. ``budget`` is the time left to the deadline (at least ``interval``), so a
+    poll never runs far past it. ``poll_first=False`` waits ``interval`` before the first poll.
+    """
+    last: ContainerAppsError | None = None
+    failures = 0
+    first = poll_first
+    while True:
+        if first:
+            budget = None if deadline is None else max(deadline - time.monotonic(), interval)
+            try:
+                result = poll(budget)
+            except ContainerAppsError as error:
+                if transport.closed or not retries_exhausted(error):
+                    raise
+                last = error
+                failures += 1
+            else:
+                if result is not None:
+                    return result
+                failures = 0
+        first = True
+        delay = interval if failures == 0 else min(interval * 2 ** min(failures, 16), WAIT_BACKOFF_MAX_SECONDS)
+        if deadline is not None:
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                raise expired() from last
+            delay = min(delay, remaining)
+        pause(transport, delay)
 
 
 # ── log streams ─────────────────────────────────────────────────────────────────────────────

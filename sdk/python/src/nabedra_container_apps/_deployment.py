@@ -8,7 +8,7 @@ from dataclasses import dataclass, field
 from typing import Any, cast
 
 from . import errors
-from ._common import pause, timeout_seconds
+from ._common import timeout_seconds, wait_until
 from ._transport import Transport, seg
 from ._units import Timeout
 from .status import Change, DeploymentAction, DeploymentStatus, _Wire
@@ -67,7 +67,10 @@ class Deployment:
 
         Raises ``NotFoundError`` once the deployment record has expired (7 days).
         """
-        data = self._transport.request("GET", f"/v2/deployments/{seg(self.id)}")
+        return self._status(None)
+
+    def _status(self, budget: float | None) -> DeploymentStatus:
+        data = self._transport.request("GET", f"/v2/deployments/{seg(self.id)}", budget=budget)
         return DeploymentStatus._from_wire(data)
 
     def wait_ready(self, *, timeout: Timeout | None = "5m") -> DeploymentStatus:
@@ -79,13 +82,22 @@ class Deployment:
         progress waits for that rollout. Raises :class:`DeploymentFailedError` (``failed``),
         :class:`SupersededError` (a newer generation replaced the target, or the app was removed),
         :class:`DeploymentStoppedError` (the app is stopped) or :class:`TimeoutError` when
-        ``timeout`` (a ``Duration`` or numeric seconds; ``None``: no deadline) passes first. Errors
-        of the status request itself propagate.
+        ``timeout`` (a ``Duration`` or numeric seconds; ``None``: no deadline) passes first.
+
+        Before the deadline it raises only for an answer waiting cannot change: the three states
+        above, ``NotFoundError`` (unknown or expired deployment), ``AuthenticationError`` or
+        ``ForbiddenError``, any other error answer or a malformed one, and ``TransportError`` for a
+        closed client. A poll that fails only because its retries ran out (no answer, ``503``,
+        ``504``) is absorbed and polling goes on with back-off; the ``TimeoutError`` at the
+        deadline then carries the last such error as its ``__cause__``.
         """
         seconds = timeout_seconds(timeout)
         deadline = None if seconds is None else time.monotonic() + seconds
-        while True:
-            status = self.status()
+        seen: list[DeploymentStatus] = []
+
+        def poll(budget: float | None) -> DeploymentStatus | None:
+            status = self._status(budget)
+            seen[:] = [status]
             state = status.state
             detail = f": {status.message}" if status.message else ""
             if state == "ready":
@@ -100,12 +112,17 @@ class Deployment:
                 raise errors.DeploymentStoppedError(
                     f"deployment {self.id} ({self.resource_id}) cannot become ready: the app is stopped{detail}"
                 )
-            delay = _POLL_SECONDS
-            if deadline is not None:
-                remaining = deadline - time.monotonic()
-                if remaining <= 0:
-                    raise errors.TimeoutError(
-                        f"deployment {self.id} ({self.resource_id}) is still {state} after {timeout}{detail}"
-                    )
-                delay = min(delay, remaining)
-            pause(self._transport, delay)
+            return None
+
+        def expired() -> errors.ContainerAppsError:
+            if not seen:
+                return errors.TimeoutError(
+                    f"deployment {self.id} ({self.resource_id}): no poll got an answer within {timeout}"
+                )
+            status = seen[0]
+            detail = f": {status.message}" if status.message else ""
+            return errors.TimeoutError(
+                f"deployment {self.id} ({self.resource_id}) is still {status.state} after {timeout}{detail}"
+            )
+
+        return wait_until(self._transport, poll, interval=_POLL_SECONDS, deadline=deadline, expired=expired)

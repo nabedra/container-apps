@@ -158,12 +158,15 @@ class CursorExpiredError(ContainerAppsError):
     code = "cursor_expired"
 
 
-def _malformed_answer(message: str, *, path: str | None = None) -> TransportError:
+def _malformed_answer(
+    message: str, *, path: str | None = None, request_id: str | None = None, status: int | None = None
+) -> TransportError:
     """The error for a well-delivered answer whose content does not have the documented shape
-    (a missing field, a wrong type, a server declaration ``from_dict`` refuses): a
-    :class:`TransportError` with code ``invalid_response``, like an answer that is not JSON. It
-    is never a :class:`ValidationError`, which would blame the caller. Private to the package."""
-    return TransportError(message, code="invalid_response", path=path)
+    (a body or stream line that is not JSON, a missing field, a wrong type, a server declaration
+    ``from_dict`` refuses): a :class:`TransportError` with code ``invalid_response``. It is never
+    a :class:`ValidationError`, which would blame the caller, nor the bare base class. Every
+    malformed answer in the package goes through here. Private to the package."""
+    return TransportError(message, code="invalid_response", path=path, request_id=request_id, status=status)
 
 
 # Wire code -> class (v2.md §5). ``internal`` and unknown codes raise ``ContainerAppsError``
