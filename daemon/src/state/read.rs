@@ -79,7 +79,10 @@ impl StateReader {
 
     /// Everything the I/O-free cores need, read in one transaction.
     pub fn snapshot(&self) -> Result<ClusterSnapshot> {
-        self.read(Self::snapshot_from)
+        let mut snap = self.read(Self::snapshot_from)?;
+        // Decision 56: the leader's liveness view (leader memory; empty elsewhere).
+        super::machines::fill_liveness(self, &mut snap);
+        Ok(snap)
     }
 
     fn cell_view_from(c: &Connection, row: ResourceRow) -> Result<CellView> {
@@ -328,6 +331,13 @@ impl StateReader {
     }
 
     pub(crate) fn job_inputs(&self) -> Result<(ClusterSnapshot, Vec<JobRunId>)> {
+        let (mut snap, stops) = self.job_inputs_committed()?;
+        // Decision 56: run attempts go only to machines the leader knows alive.
+        super::machines::fill_liveness(self, &mut snap);
+        Ok((snap, stops))
+    }
+
+    fn job_inputs_committed(&self) -> Result<(ClusterSnapshot, Vec<JobRunId>)> {
         self.read(|c| {
             let active: bool = c
                 .prepare_cached("SELECT EXISTS(SELECT 1 FROM run WHERE done = 0)")?
@@ -2283,6 +2293,11 @@ impl StateReader {
     /// The usage report sequence committed for `machine` (0 before its first report).
     pub fn usage_committed_seq(&self, machine: MachineId) -> Result<u64> {
         self.read(|c| super::usage::report_seq(c, machine))
+    }
+
+    /// The committed stops `machine` must reconcile its meters to (`usage::UsageStop`).
+    pub fn usage_stops(&self, machine: MachineId) -> Result<Vec<crate::usage::UsageStop>> {
+        self.read(|c| super::usage::stops(c, machine))
     }
 
     /// Every machine's committed usage report sequence.

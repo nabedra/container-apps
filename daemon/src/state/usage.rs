@@ -6,10 +6,11 @@
 //! machine_labels)` with integer core-ms and MiB-ms. `kind` is `app` (an app's pods and its
 //! handler runs), `cron` (cron runs), `volume` (`resource_id` `"<app_id>/<name>"`, the
 //! sub-resource id of v2.md §10.1; one charge per slot of a persistent volume, provisioned or
-//! local) or `machine` (allocatable capacity in the reserved columns). Workers report `app`,
-//! `cron` and `machine` rows; apply itself writes `volume` rows and the fill of removed
-//! machines. Everything here uses the entry's leader-stamped
-//! time only.
+//! local; a shared volume declared without a size is charged the bytes one machine running
+//! its app measures at every settle, the last measurement while no pod mounts it) or
+//! `machine` (allocatable capacity in the reserved columns). Workers report `app`, `cron` and
+//! `machine` rows; apply itself writes `volume` rows and the fill of removed machines.
+//! Everything here uses the entry's leader-stamped time only.
 //!
 //! Reads: a machine row is returned as its idle capacity, capacity minus everything reserved
 //! on that machine in the same day under the same machine labels, so the rows of a machine
@@ -163,6 +164,20 @@ fn record_one(ctx: &Ctx<'_>, r: &UsageReport) -> Result<()> {
     if committed_seq(ctx.c, &machine)?.is_some_and(|s| s >= db::i(r.seq)) {
         return Ok(());
     }
+    // FT-307: an allocation released without the machine confirming it ends its reserved
+    // time at the committed stop. A report that has not reconciled its meter to that stop
+    // (taken before the stop committed, or counting time after it) is not recorded; the
+    // machine reconciles and reports again (`usage::UsageStop`).
+    if !crate::usage::stops_reconciled(r, &stops(ctx.c, r.machine)?) {
+        return Ok(());
+    }
+    for m in r
+        .meters
+        .iter()
+        .filter(|m| m.kind == USAGE_VOLUME_MEASUREMENT)
+    {
+        record_volume_bytes(ctx, r.machine, m)?;
+    }
     for row in &r.rows {
         if !matches!(row.kind.as_str(), "app" | "cron" | "machine")
             || crate::usage::parse_day(&row.day).is_none()
@@ -184,17 +199,23 @@ fn record_one(ctx: &Ctx<'_>, r: &UsageReport) -> Result<()> {
         )?;
     }
     // The report lists every meter the machine still has open: it replaces the stored set
-    // (a release time apply recorded is kept).
+    // (a release time apply recorded is kept; the stops were reconciled above, so their rows
+    // go with the closed meters).
     let released: HashMap<String, i64> = {
         let mut st = ctx.c.prepare_cached(
-            "SELECT id, released_ms FROM usage_meter WHERE machine = ?1 AND released_ms IS NOT NULL",
+            "SELECT id, released_ms FROM usage_meter WHERE machine = ?1 AND released_ms IS NOT NULL
+               AND stop_ms IS NULL",
         )?;
         let rows = st.query_map([&machine], |row| Ok((row.get(0)?, row.get(1)?)))?;
         rows.collect::<rusqlite::Result<_>>()?
     };
     ctx.c
         .execute("DELETE FROM usage_meter WHERE machine = ?1", [&machine])?;
-    for m in &r.meters {
+    for m in r
+        .meters
+        .iter()
+        .filter(|m| m.kind != USAGE_VOLUME_MEASUREMENT)
+    {
         if !m.closed {
             ctx.c.prepare_cached(
                 "INSERT OR REPLACE INTO usage_meter (machine, id, kind, resource_id, labels, machine_labels,
@@ -241,9 +262,44 @@ fn record_one(ctx: &Ctx<'_>, r: &UsageReport) -> Result<()> {
     Ok(())
 }
 
+/// A machine's measurement of a shared volume declared without a size (plan
+/// `cluster/usage.md`, Disk: "measured bytes if no size is set"). Taken only from a machine
+/// that runs a pod of the volume's app. The volume is first charged its previous size up to
+/// this entry, then the measured bytes from here on; the bytes are stored once per volume, so
+/// a volume mounted on several machines is counted once (the newest measurement holds).
+fn record_volume_bytes(ctx: &Ctx<'_>, machine: MachineId, m: &UsageMeter) -> Result<()> {
+    let Some(bytes) = m.measured_bytes else {
+        return Ok(());
+    };
+    let Some((app, name)) = super::volumes_v2::measurable_by(ctx.c, &m.resource_id, machine)?
+    else {
+        return Ok(());
+    };
+    meter_volumes(ctx, Some((&app, &name)))?;
+    ctx.c.execute(
+        "INSERT INTO usage_volume_bytes (volume_id, bytes, measured_ms, machine)
+         VALUES (?1, ?2, ?3, ?4)
+         ON CONFLICT(volume_id) DO UPDATE SET bytes = excluded.bytes,
+           measured_ms = excluded.measured_ms, machine = excluded.machine",
+        params![
+            m.resource_id,
+            db::i(bytes),
+            m.settled_ms,
+            machine.to_string()
+        ],
+    )?;
+    Ok(())
+}
+
 /// Apply's hook when an allocation row goes (`alloc::delete_released`): the end of its
-/// reserved time if its machine never reports again.
+/// reserved time if its machine never reports again. Released while its machine is committed
+/// unreachable (the machine did not confirm the stop), the release is a committed stop the
+/// machine must reconcile its meter to ([`stop_mark`]).
 pub(crate) fn allocation_released(ctx: &Ctx<'_>, a: &AllocationRecord) -> Result<()> {
+    let unreachable = db::get_machine(ctx.c, a.machine)?.is_some_and(|m| !m.reachable);
+    if unreachable {
+        return stop_mark(ctx, a);
+    }
     ctx.c.prepare_cached(
         "UPDATE usage_meter SET released_ms = ?3 WHERE machine = ?1 AND id = ?2 AND released_ms IS NULL",
     )?
@@ -253,6 +309,63 @@ pub(crate) fn allocation_released(ctx: &Ctx<'_>, a: &AllocationRecord) -> Result
         ctx.at
     ])?;
     Ok(())
+}
+
+/// The allocation `a` was released at this entry without its machine confirming the stop
+/// (FT-307): its reserved time ends here, whatever the machine reports later. The meter row
+/// keeps the stop until the machine reports the meter closed at it (`usage::UsageStop`); a
+/// meter the machine never reported gets a row that charges nothing here (the machine
+/// charges up to the stop from where its own meter stood, or nothing if it has none).
+pub(crate) fn stop_mark(ctx: &Ctx<'_>, a: &AllocationRecord) -> Result<()> {
+    let machine = a.machine.to_string();
+    let id = usage_meter_id(&a.instance, a.generation, a.allocated_at);
+    let row: Option<Option<i64>> = ctx
+        .c
+        .query_row(
+            "SELECT released_ms FROM usage_meter WHERE machine = ?1 AND id = ?2",
+            params![machine, id],
+            |r| r.get(0),
+        )
+        .optional()?;
+    match row {
+        Some(Some(_)) => {}
+        Some(None) => {
+            ctx.c.execute(
+                "UPDATE usage_meter SET released_ms = ?3, stop_ms = ?3 WHERE machine = ?1 AND id = ?2",
+                params![machine, id, ctx.at],
+            )?;
+        }
+        None => {
+            ctx.c.execute(
+                "INSERT INTO usage_meter (machine, id, kind, resource_id, labels, machine_labels,
+                   cpu_milli, memory_bytes, run, settled_ms, released_ms, stop_ms)
+                 VALUES (?1, ?2, 'app', ?3, '{}', '{}', ?4, ?5, NULL, ?6, ?6, ?6)",
+                params![
+                    machine,
+                    id,
+                    a.instance.app,
+                    db::i(a.cpu_milli),
+                    db::i(a.memory_bytes),
+                    ctx.at
+                ],
+            )?;
+        }
+    }
+    Ok(())
+}
+
+/// The committed stops `machine` has not reconciled yet.
+pub(crate) fn stops(c: &Connection, machine: MachineId) -> Result<Vec<crate::usage::UsageStop>> {
+    let mut st = c.prepare_cached(
+        "SELECT id, stop_ms FROM usage_meter WHERE machine = ?1 AND stop_ms IS NOT NULL ORDER BY id",
+    )?;
+    let rows = st.query_map([machine.to_string()], |r| {
+        Ok(crate::usage::UsageStop {
+            id: r.get(0)?,
+            stop_ms: r.get(1)?,
+        })
+    })?;
+    Ok(rows.collect::<rusqlite::Result<_>>()?)
 }
 
 /// Apply's hook when a machine is removed (`machines::remove`): every meter of it ends now
@@ -289,9 +402,13 @@ fn held_volumes(c: &Connection, only: Option<(&str, &str)>) -> Result<Vec<HeldVo
     let all = only.is_none();
     let mut out = Vec::new();
     {
+        // A shared volume declared without a size: its last measured bytes.
         let mut st = c.prepare_cached(
-            "SELECT volume_id, app, name, size_bytes, machine, state FROM volume_v2
-             WHERE ?1 OR (app = ?2 AND name = ?3) ORDER BY volume_id",
+            "SELECT v.volume_id, v.app, v.name,
+                    COALESCE(v.size_bytes, CASE WHEN v.slot IS NULL THEN b.bytes END),
+                    v.machine, v.state
+             FROM volume_v2 v LEFT JOIN usage_volume_bytes b ON b.volume_id = v.volume_id
+             WHERE ?1 OR (v.app = ?2 AND v.name = ?3) ORDER BY v.volume_id",
         )?;
         let rows = st.query_map(params![all, app_filter, name_filter], |r| {
             Ok((
@@ -468,6 +585,11 @@ fn meter_volumes(ctx: &Ctx<'_>, only: Option<(&str, &str)>) -> Result<()> {
             ctx.c
                 .execute("DELETE FROM usage_volume WHERE volume_id = ?1", [id])?;
         }
+        // The measurement of a volume that is gone goes with it.
+        ctx.c.execute(
+            "DELETE FROM usage_volume_bytes WHERE volume_id NOT IN (SELECT volume_id FROM volume_v2)",
+            [],
+        )?;
     }
     Ok(())
 }

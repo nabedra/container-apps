@@ -937,6 +937,16 @@ pub struct ClusterSnapshot {
     /// reserved there while the instance has no allocation on that machine.
     #[serde(default)]
     pub volume_home_disk: Vec<(InstanceId, MachineId, u64)>,
+    // extend here: decision 56 (1.1.0) the leader's liveness view (`machines::liveness`),
+    // leader memory, never committed; empty on any other node.
+    /// Machines the leader's failure detection suspects, or has not heard from within one
+    /// failure-detection period: they get no new placement (what runs there stays).
+    #[serde(default)]
+    pub not_alive: std::collections::BTreeSet<MachineId>,
+    /// The part of `not_alive` failure detection suspects (SWIM suspect or dead, or a Raft
+    /// member that stopped acknowledging the leader).
+    #[serde(default)]
+    pub suspected: std::collections::BTreeSet<MachineId>,
 }
 
 /// A job run the jobs pass still drives.
