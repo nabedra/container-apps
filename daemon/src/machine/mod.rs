@@ -11,6 +11,7 @@ pub(crate) mod authorization;
 pub mod facts; // 1.1.0: P6
 pub mod health;
 pub mod joblogs;
+pub mod leave; // 1.1.0: DECISIONS 36
 pub mod reconciler;
 pub mod scrape; // 1.1.0: P9
 pub(crate) mod secrets;

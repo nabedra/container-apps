@@ -226,6 +226,13 @@ impl Client {
         self.stream_request("GET", path, None, &[]).await
     }
 
+    /// [`Client::stream`] plus the response headers (`X-NCA-Event-Cursor` names the cursor an
+    /// event stream starts after, v2.md §13.1).
+    pub async fn stream_with_headers(&self, path: &str) -> Result<(hyper::HeaderMap, LogStream)> {
+        self.stream_request_with_headers("GET", path, None, &[])
+            .await
+    }
+
     /// Like [`Client::stream`] for any method; an error status is decoded before returning.
     /// Only the response head is under [`REQUEST_TIMEOUT`]; the body may stay open.
     pub async fn stream_request(
@@ -235,6 +242,19 @@ impl Client {
         body: Option<&serde_json::Value>,
         headers: &[(&str, &str)],
     ) -> Result<LogStream> {
+        self.stream_request_with_headers(method, path, body, headers)
+            .await
+            .map(|(_, s)| s)
+    }
+
+    /// [`Client::stream_request`] plus the response headers.
+    pub async fn stream_request_with_headers(
+        &self,
+        method: &str,
+        path: &str,
+        body: Option<&serde_json::Value>,
+        headers: &[(&str, &str)],
+    ) -> Result<(hyper::HeaderMap, LogStream)> {
         let resp = tokio::time::timeout(REQUEST_TIMEOUT, self.send(method, path, body, headers))
             .await
             .map_err(|_| Error::unavailable(format!("{method} {path}: timed out")))??;
@@ -246,7 +266,7 @@ impl Client {
                     .map_err(|_| Error::unavailable(format!("{method} {path}: timed out")))??;
             return Err(decode_error(status.as_u16(), &bytes));
         }
-        let body = resp.into_body();
+        let (head, body) = resp.into_parts();
         let s = futures_util::stream::unfold(Some(body), |state| async move {
             let mut body = state?;
             loop {
@@ -265,7 +285,7 @@ impl Client {
                 }
             }
         });
-        Ok(Box::pin(s))
+        Ok((head.headers, Box::pin(s)))
     }
 
     /// One page of a list: `GET path?limit=&page_token=`.

@@ -1439,8 +1439,15 @@ impl ViewCache {
 }
 
 /// Rule "Boot fencing": a removed machine removes all its `nca` containers and stops.
+/// (DECISIONS 36) It first records that it left (`cluster::mark_left`): from then on no start
+/// of this daemon acts as a member again (the next start forgets the old identity), and the
+/// daemon, once stopped, comes back answering only its Unix socket (`nca status`, `nca join`).
 pub async fn fence(ctx: &super::MachineContext) {
     tracing::warn!("this machine was removed from the cluster: removing all nca containers");
+    while let Err(e) = crate::cluster::mark_left(&ctx.local) {
+        tracing::warn!("recording that this machine left failed: {e}");
+        tokio::time::sleep(Duration::from_secs(1)).await;
+    }
     loop {
         match ctx.runtime.list().await {
             Ok(list) => {
