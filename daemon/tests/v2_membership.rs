@@ -243,7 +243,6 @@ async fn a_follower_voter_leaves_and_the_standby_takes_its_seat() {
 /// over first: a survivor sees another leader before the machine disappears from the voters, and
 /// writes through a surviving controller never fail for longer than an election would cause; then
 /// as for a follower. The measured longest gap between two accepted writes is printed.
-#[ignore = "PRODUCT: a write in flight when the leader leaves waits the 3 s propose timeout: 503 no leader, longest failure window 3.03 s against the 2.5 s bound (open defect of the wave 7 handoff)"]
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn the_leader_leaves_after_handing_leadership_over() {
     let left = a_voter_leaves(1, true).await;
@@ -323,6 +322,13 @@ async fn the_leader_leaves_after_handing_leadership_over() {
 /// one of the two others is refused (`409`, the message says the cluster would lose its quorum)
 /// and changes nothing: it stays `active` and a voter, no `machine.left`, writes still work. Once
 /// the third voter is back the same leave succeeds. Control: the second half.
+///
+/// The guard is the leader's (v2.md §11.13, decision 36): the voters left must answer the
+/// leader's Raft heartbeats, acknowledging one sent after the check began (at most one minimum
+/// election timeout). It reads neither the gossip (SWIM) liveness of the voter that is down nor
+/// the committed reachability of its machine; this test waits for the committed `unreachable`
+/// only so that the refusal is asked of a settled cluster.
+/// `the_leave_guard_*` below ask within about 300 ms of the kill instead.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_leave_that_would_break_quorum_is_refused_until_the_third_voter_is_back() {
     let mut f = fleet(2, 3, 0, None).await;
@@ -332,8 +338,8 @@ async fn a_leave_that_would_break_quorum_is_refused_until_the_third_voter_is_bac
     let d_id = f.c.nodes[d].id();
     let (lid, vid) = (f.id(l), f.id(v));
     f.c.kill(d).await;
-    // A killed daemon says goodbye in SWIM (no member entry is left to read), so wait for what the
-    // leave check reads besides it: the committed reachability.
+    // Wait until the cluster has settled on the loss of the third voter (committed
+    // reachability); the leave check itself is the leader's heartbeat acknowledgement.
     let api = f.v2(l);
     mach::wait_machine(
         &api,
@@ -445,7 +451,6 @@ async fn the_only_voter_cannot_leave() {
 /// are the same three seconds later, the pod is still ready, no `machine.left`. The message names
 /// the app and the volume (EDGE-302: "names the app and the volume").
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-#[ignore = "PRODUCT: the 409 refusal of a leave of a machine that stores a local persistent volume does not name the app and the volume (decision 46, EDGE-302); only that last assertion fails, the refusal and everything else it checks hold"]
 async fn a_machine_holding_a_local_persistent_volume_cannot_leave() {
     let f = fleet(3, 3, 0, None).await;
     let api = f.v2(0);
@@ -1526,5 +1531,499 @@ async fn a_crash_looping_container_has_every_exit_reported_and_recovers_when_it_
     .await;
     assert_eq!(ok["ready"], json!(true));
     wait_app_ready(&api, "loop", 1).await;
+    f.shutdown().await;
+}
+
+// ═════════════════════════════ the fixes of wave 9 (tester q2) ═════════════════════════════
+
+// ───────────────────────────── refusals name every app and volume ─────────────────────────────
+
+/// Names that occur nowhere in the refusal's boilerplate (`data`, `volume`, `app` do).
+const REFUSED_APPS: [&str; 2] = ["zq-alpha", "zq-beta"];
+const REFUSED_VOLUMES: [&str; 3] = ["vol-ember", "vol-flint", "vol-garnet"];
+/// An app on the same machine without a volume: the control that the message does not list
+/// everything that runs there.
+const PLAIN_APP: &str = "zq-plain";
+
+/// A declaration whose volumes are deleted with their app (the default is `retain: true`).
+fn without_retain(mut app: AppJson) -> AppJson {
+    if let Some(volumes) = app.0["volumes"].as_object_mut() {
+        for v in volumes.values_mut() {
+            v["retain"] = json!(false);
+        }
+    }
+    app
+}
+
+/// What the test calls again once the apps are gone.
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum Finally {
+    Drain,
+    Leave,
+}
+
+fn assert_names_every_app_and_volume(call: &str, r: &Resp) {
+    r.expect_error(409, "conflict");
+    let msg = message(r);
+    for name in REFUSED_APPS.iter().chain(REFUSED_VOLUMES.iter()) {
+        assert!(
+            msg.contains(name),
+            "{call}: the refusal does not name `{name}`: {msg}"
+        );
+    }
+    assert!(
+        !msg.contains(PLAIN_APP),
+        "{call}: the refusal names the app without a volume: {msg}"
+    );
+}
+
+/// EDGE-302 [B] (decision 46, v2.md §11.4 and §11.13): machine `target` stores the local
+/// persistent volumes of two apps (`zq-alpha` has two, `zq-beta` one) next to an app without
+/// any. `machines.drain` and the machine's own `leave` are refused with a `409` that names both
+/// apps and all three volumes and not the plain app; nothing moves (same containers, `active`, no
+/// drain episode, no `machine.*` event); once the apps are removed the `finally` call succeeds.
+/// Every machine kind answers the same message: voter and worker check committed state or their
+/// own view, a standby forwards. Control: the plain app is not named; the call after the removal.
+async fn refusals_case(
+    lane_no: usize,
+    controllers: usize,
+    workers: usize,
+    target: usize,
+    refused: &[Finally],
+    finally: Finally,
+) {
+    use mach::Spec;
+    let tiny = || Spec::exact(0.1, 64, 10);
+    let mut specs: Vec<Spec> = (0..controllers + workers).map(|_| tiny()).collect();
+    specs[target] = Spec::roomy();
+    let f = sized_fleet(lane_no, specs, controllers).await;
+    if controllers == 4 {
+        wait_learners(&f, 0, 1).await;
+    }
+    let api = f.v2(0);
+    let tid = f.id(target);
+    let big = |id: &str| svc(id, 0.2, 128);
+    let gib = Some(1u64 << 30);
+    api.deploy(without_retain(
+        big(REFUSED_APPS[0])
+            .volume("/a", REFUSED_VOLUMES[0], "persistent", gib)
+            .volume("/b", REFUSED_VOLUMES[1], "persistent", gib),
+    ))
+    .await
+    .ok();
+    api.deploy(without_retain(big(REFUSED_APPS[1]).volume(
+        "/a",
+        REFUSED_VOLUMES[2],
+        "persistent",
+        gib,
+    )))
+    .await
+    .ok();
+    api.deploy(big(PLAIN_APP)).await.ok();
+    for app in REFUSED_APPS.iter().chain([&PLAIN_APP]) {
+        wait_app_ready(&api, app, 1).await;
+        let pods = placed(&api, app).await;
+        assert_eq!(
+            pods[0].0.as_deref(),
+            Some(tid.as_str()),
+            "precondition: {app} runs on the machine under test: {pods:?}"
+        );
+    }
+    // Let every machine's view carry the volume rows (a standby or worker checks its own view).
+    tokio::time::sleep(Duration::from_secs(3)).await;
+    let before: Vec<String> =
+        f.c.world
+            .running_on(target)
+            .iter()
+            .map(|c| c.id.clone())
+            .collect();
+    assert!(before.len() >= 3, "{before:?}");
+    let c0 = cursor(&api).await;
+
+    if refused.contains(&Finally::Drain) {
+        let d = api.drain(&tid, None).await;
+        eprintln!("REFUSAL drain of machine {target}: {}", message(&d));
+        assert_names_every_app_and_volume("machines.drain", &d);
+    }
+    if refused.contains(&Finally::Leave) {
+        let l = leave(&f, target).await;
+        eprintln!("REFUSAL leave of machine {target}: {}", message(&l));
+        assert_names_every_app_and_volume("the machine's own leave", &l);
+    }
+
+    // Nothing moved.
+    tokio::time::sleep(Duration::from_secs(2)).await;
+    let m = api.get(&format!("/v2/machines/{tid}")).await.ok();
+    assert_eq!(m["status"], json!("active"), "{m}");
+    assert_eq!(api.drain_status(&tid).await["state"], json!("none"));
+    let after: Vec<String> =
+        f.c.world
+            .running_on(target)
+            .iter()
+            .map(|c| c.id.clone())
+            .collect();
+    assert_eq!(before, after, "containers changed after the refusals");
+    for app in REFUSED_APPS.iter().chain([&PLAIN_APP]) {
+        wait_app_ready(&api, app, 1).await;
+    }
+    let es = events_after_quiet(&api, c0, &["machine.*"], Duration::from_secs(1)).await;
+    assert!(es.is_empty(), "events after the refusals: {es:#?}");
+
+    // The apps go, and their volumes with them (`retain: false`; a retained volume keeps the
+    // refusal, v2.md §11.4); the same call is accepted.
+    for app in REFUSED_APPS.iter().chain([&PLAIN_APP]) {
+        let r = api.remove_app(app).await;
+        assert!(r.status < 300, "{}", r.summary());
+    }
+    let still = std::cell::Cell::new(0u32);
+    let ok = wait_until(
+        WAIT,
+        "the call is accepted once the apps are removed",
+        || async {
+            let r = match finally {
+                Finally::Drain => api.drain(&tid, Some(60_000)).await,
+                Finally::Leave => leave(&f, target).await,
+            };
+            let want = if finally == Finally::Drain { 202 } else { 200 };
+            if r.status != want {
+                still.set(still.get() + 1);
+                eprintln!("REFUSAL after the removal ({:?}): {}", finally, r.summary());
+            }
+            (r.status == want).then_some(r)
+        },
+    )
+    .await;
+    eprintln!(
+        "REFUSAL {:?} accepted after {} refusals following the removal: {}",
+        finally,
+        still.get(),
+        ok.json
+    );
+    if finally == Finally::Leave {
+        wait_machine_gone(&api, &tid).await;
+    }
+    f.shutdown().await;
+}
+
+/// EDGE-302 [B], decision 46: a worker; the call asked again at the end is the drain.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn edge302_refusals_name_every_app_and_volume_of_a_worker_then_its_drain_succeeds() {
+    refusals_case(0, 1, 1, 1, &[Finally::Drain], Finally::Drain).await;
+}
+
+/// EDGE-302 [B], decision 46, decision 36: a worker (forwards its leave); the final call is its
+/// leave.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+#[ignore = "PRODUCT: a worker's own leave while it stores local volumes is refused with the generic message naming no app and no volume (decision 46)"]
+async fn edge302_refusals_name_every_app_and_volume_of_a_worker_then_its_leave_succeeds() {
+    refusals_case(1, 1, 1, 1, &[Finally::Leave], Finally::Leave).await;
+}
+
+/// EDGE-302 [B], decision 46: a voting controller (its own Raft instance checks committed
+/// state); the final call is its leave.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn edge302_refusals_name_every_app_and_volume_of_a_voter_then_its_leave_succeeds() {
+    refusals_case(
+        2,
+        4,
+        0,
+        1,
+        &[Finally::Drain, Finally::Leave],
+        Finally::Leave,
+    )
+    .await;
+}
+
+/// EDGE-302 [B], decision 46: a standby controller (forwards its leave, checks its view).
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+#[ignore = "PRODUCT: a standby controller's own leave while it stores local volumes is refused with the generic message naming no app and no volume (decision 46)"]
+async fn edge302_refusals_name_every_app_and_volume_of_a_standby_then_its_leave_succeeds() {
+    refusals_case(4, 4, 0, 3, &[Finally::Leave], Finally::Leave).await;
+}
+
+// ───────────────────────────── a leader leaves under writes ─────────────────────────────
+
+/// The longest a failed write may take to be answered.
+const FAST: Duration = Duration::from_millis(2000);
+
+fn rot(took_ms: u64, status: u16, version: Option<u64>) -> Rot {
+    let t = Instant::now();
+    Rot {
+        started: t,
+        finished: t + Duration::from_millis(took_ms),
+        status,
+        version,
+        code: String::new(),
+    }
+}
+
+/// The negative control of the exactly-once judge of the hand-over tests: a lost write, a
+/// doubled one, a write that took effect after a `503`, a slow failure and a version that does not
+/// grow are each seen; a clean stream and an ambiguous `504` that did take effect are not.
+#[test]
+fn the_counter_judge_sees_a_lost_a_doubled_a_slow_and_a_resurrected_write() {
+    let clean = [
+        rot(10, 200, Some(2)),
+        rot(10, 503, None),
+        rot(10, 200, Some(3)),
+    ];
+    assert!(judge_counter(&clean, 3, FAST).is_empty());
+    let unknown = [rot(10, 200, Some(2)), rot(10, 504, None)];
+    assert!(
+        judge_counter(&unknown, 3, FAST).is_empty(),
+        "a 504 may have been applied"
+    );
+    assert!(
+        judge_counter(&unknown, 2, FAST).is_empty(),
+        "a 504 may not have been applied"
+    );
+    assert!(!judge_counter(&clean, 2, FAST).is_empty(), "a lost write");
+    assert!(
+        !judge_counter(&clean, 4, FAST).is_empty(),
+        "an unanswered or doubled write"
+    );
+    let doubled = [rot(10, 200, Some(2)), rot(10, 200, Some(2))];
+    assert!(
+        !judge_counter(&doubled, 3, FAST).is_empty(),
+        "a version acknowledged twice"
+    );
+    let slow = [rot(10, 200, Some(2)), rot(5000, 503, None)];
+    assert!(!judge_counter(&slow, 2, FAST).is_empty(), "a slow failure");
+    let wrong = [rot(10, 500, None)];
+    assert!(!judge_counter(&wrong, 1, FAST).is_empty(), "a 500");
+}
+
+/// A leader leaves while a stream of writes goes through each of the other controllers
+/// (`to_leader` false) or to the leaving leader itself and one other controller (`true`). Four
+/// controllers (three voters and a standby) and a worker.
+async fn writes_during_a_leader_leave(lane_no: usize, to_leader: bool) {
+    let f = fleet(lane_no, 4, 1, None).await;
+    wait_learners(&f, 0, 1).await;
+    let l = leader_idx(&f, 0).await;
+    let lid = f.id(l);
+    let others: Vec<usize> = (0..4).filter(|i| *i != l).collect();
+    let admin = f.v2(others[0]);
+    let streams: Vec<usize> = if to_leader {
+        vec![l, others[1]]
+    } else {
+        others.clone()
+    };
+    for t in &streams {
+        let r = admin
+            .put(&format!("/v2/secrets/ctr-{t}"), json!({"value": "start"}))
+            .await;
+        assert_eq!(r.status, 200, "{}", r.summary());
+    }
+    let counters: Vec<Counter> = streams
+        .iter()
+        .map(|t| Counter::start(f.v2(*t), &format!("ctr-{t}"), Duration::from_millis(25)))
+        .collect();
+    tokio::time::sleep(Duration::from_millis(700)).await;
+
+    let asked = Instant::now();
+    let r = leave(&f, l).await;
+    assert_eq!(r.status, 200, "{}", r.summary());
+    wait_machine_gone(&admin, &lid).await;
+    wait_until(WAIT, "three voters again", || async {
+        let (leader, voters) = status_of(&admin).await?;
+        (voters.len() == 3 && !voters.contains(&lid) && leader.is_some()).then_some(())
+    })
+    .await;
+    tokio::time::sleep(Duration::from_millis(800)).await;
+    let mut all: Vec<(usize, Vec<Rot>)> = Vec::new();
+    for (t, c) in streams.iter().zip(counters) {
+        all.push((*t, c.finish().await));
+    }
+    let mut problems: Vec<String> = Vec::new();
+    for (t, rots) in &all {
+        let name = format!("ctr-{t}");
+        let version = wait_until(WAIT, &format!("{name} is readable"), || async {
+            let r = admin.get(&format!("/v2/secrets/{name}")).await;
+            (r.status == 200)
+                .then(|| r.json["version"].as_u64())
+                .flatten()
+        })
+        .await;
+        let gap = longest_gap(rots, *t == l);
+        let failed: Vec<&Rot> = rots.iter().filter(|r| r.status != 200).collect();
+        let after_ask = rots
+            .iter()
+            .filter(|r| r.status == 200 && r.finished > asked)
+            .count();
+        eprintln!(
+            "HANDOVER {} through node {t}{}: {} writes, {} acknowledged ({after_ask} after the leave call), {} failed {:?}, longest gap {gap:?}, final version {version}",
+            if to_leader {
+                "to the leader"
+            } else {
+                "to others"
+            },
+            if *t == l { " (the leaving leader)" } else { "" },
+            rots.len(),
+            rots.len() - failed.len(),
+            failed.len(),
+            failed
+                .iter()
+                .map(|r| (r.status, r.code.clone(), r.took()))
+                .collect::<Vec<_>>(),
+        );
+        if let Some(slowest) = rots.iter().max_by_key(|r| r.took()) {
+            eprintln!(
+                "HANDOVER slowest write through node {t}: {:?}, sent {:?} after the leave call, answered {}",
+                slowest.took(),
+                slowest.started.saturating_duration_since(asked),
+                slowest.status
+            );
+        }
+        for p in judge_counter(rots, version, FAST) {
+            problems.push(format!("node {t}: {p}"));
+        }
+        if gap >= Duration::from_millis(3000) {
+            problems.push(format!("node {t}: no write was accepted for {gap:?}"));
+        }
+        let acked_before = rots
+            .iter()
+            .filter(|r| r.status == 200 && r.finished <= asked)
+            .count();
+        if acked_before < 5 {
+            problems.push(format!(
+                "node {t}: the stream was accepted only {acked_before} times before the leave"
+            ));
+        }
+        if *t != l && failed.iter().any(|r| r.status == 0) {
+            problems.push(format!(
+                "node {t} refused a connection but it did not leave"
+            ));
+        }
+    }
+    assert!(problems.is_empty(), "{problems:#?}");
+    f.shutdown().await;
+}
+
+/// COR-018 [B], EDGE-006 [B], decision 36: a steady write stream through each of the other three
+/// controllers (two voters and the standby) while the leader leaves. No failed write takes
+/// more than 2 s to answer, none is answered with anything but 503 or 504, no gap between accepted
+/// writes reaches 3 s, and each stream's secret ended at the version its acknowledged writes
+/// made (none lost, none twice). The measured gaps are printed.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn cor018_edge006_writes_through_the_other_controllers_survive_a_leader_leave() {
+    writes_during_a_leader_leave(5, false).await;
+}
+
+/// COR-018 [B], EDGE-006 [B]: the same with the stream sent to the leaving leader itself (and one
+/// to another controller as the control): the leader hands leadership over and keeps forwarding
+/// until its daemon stops; a connection refused after that counts as an unknown write, and ends
+/// the gap measurement.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+#[ignore = "PRODUCT: a write sent to the leader as it hands leadership over is answered only after about one propose timeout (3.1 s here, 10 s by default)"]
+async fn cor018_edge006_writes_sent_to_the_leaving_leader_are_answered_or_refused_fast() {
+    writes_during_a_leader_leave(6, true).await;
+}
+
+// ───────────────────────────── the leave quorum guard ─────────────────────────────
+
+/// COO-016, EDGE-303, decision 36, v2.md §11.13: three voters, one killed; within about 300 ms
+/// (before gossip or the committed reachability knows) a leave of another voter is asked of the
+/// follower and of the leader. Both are refused (`409`, the message says `quorum`), the cluster
+/// keeps its leader and its three voters and accepts a write, no `machine.*` event; once the
+/// dead voter is back the follower's leave is accepted. Control: the last step.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn the_leave_guard_refuses_a_leave_right_after_a_voter_died_and_accepts_it_when_it_is_back() {
+    let mut f = fleet(7, 3, 0, None).await;
+    let l = leader_idx(&f, 0).await;
+    let others: Vec<usize> = (0..3).filter(|i| *i != l).collect();
+    let (v, d) = (others[0], others[1]);
+    let (lid, vid) = (f.id(l), f.id(v));
+    let api = f.v2(l);
+    let c0 = cursor(&api).await;
+    f.c.kill(d).await;
+    let killed = Instant::now();
+
+    let r1 = leave(&f, v).await;
+    let t1 = killed.elapsed();
+    let r2 = leave(&f, l).await;
+    let t2 = killed.elapsed();
+    eprintln!(
+        "LEAVE GUARD: the follower's leave answered {} after {t1:?}, the leader's {} after {t2:?} (both counted from the kill): {} / {}",
+        r1.status,
+        r2.status,
+        message(&r1),
+        message(&r2)
+    );
+    r1.expect_error(409, "conflict");
+    r2.expect_error(409, "conflict");
+    for (who, r) in [("the follower", &r1), ("the leader", &r2)] {
+        assert!(
+            message(r).contains("quorum"),
+            "{who}'s refusal does not name the quorum: {}",
+            message(r)
+        );
+    }
+    assert!(
+        t1 < Duration::from_millis(1500),
+        "the first leave was asked {t1:?} after the kill and not within the guard window"
+    );
+    // Nothing changed: the same leader, three voters, writes accepted, both machines active.
+    tokio::time::sleep(Duration::from_millis(1500)).await;
+    let (leader, voters) = status_of(&api).await.expect("status");
+    assert_eq!(leader.as_deref(), Some(lid.as_str()), "the leader changed");
+    assert_eq!(voters.len(), 3, "{voters:?}");
+    let w = api
+        .put("/v2/secrets/during-guard", json!({"value": "x"}))
+        .await;
+    assert_eq!(w.status, 200, "{}", w.summary());
+    for id in [&lid, &vid] {
+        let m = api.get(&format!("/v2/machines/{id}")).await.ok();
+        assert_eq!(m["status"], json!("active"), "{m}");
+    }
+    let es = events_after_quiet(&api, c0, &["machine.left"], Duration::from_secs(1)).await;
+    assert!(es.is_empty(), "machine.left after refused leaves: {es:#?}");
+
+    // Control: the dead voter is back, the same leave is accepted.
+    f.c.start(d).await;
+    f.wait_local(d).await;
+    let r = wait_until(
+        WAIT,
+        "the leave is accepted once the third voter is back",
+        || async {
+            let r = leave(&f, v).await;
+            (r.status == 200).then_some(r)
+        },
+    )
+    .await;
+    assert_eq!(r.json["state"], json!("leaving"));
+    wait_machine_gone(&api, &vid).await;
+    f.shutdown().await;
+}
+
+/// COO-016, decision 36, §11.13: the guard counts voters only. Five controllers (three voters,
+/// two standbys; `nca` seats three voters at most, so a cluster of five voters cannot be built
+/// here): a standby is killed and a voter's leave asked right after is accepted at once.
+/// Control: the previous test, where the dead machine is a voter.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn the_leave_guard_ignores_a_dead_standby_controller() {
+    let mut f = fleet(3, 5, 0, None).await;
+    wait_learners(&f, 0, 2).await;
+    let l = leader_idx(&f, 0).await;
+    let voters = voter_idxs(&f, l).await;
+    let standby = (0..5).find(|i| !voters.contains(i)).expect("a standby");
+    let v = *voters.iter().find(|i| **i != l).unwrap();
+    let vid = f.id(v);
+    let api = f.v2(l);
+    f.c.kill(standby).await;
+    let killed = Instant::now();
+    let r = leave(&f, v).await;
+    eprintln!(
+        "LEAVE GUARD (dead standby): leave answered {} {} after {:?}",
+        r.status,
+        r.json,
+        killed.elapsed()
+    );
+    assert_eq!(r.status, 200, "{}", r.summary());
+    assert_eq!(r.json["state"], json!("leaving"));
+    wait_machine_gone(&api, &vid).await;
+    let w = api
+        .put("/v2/secrets/after-standby-guard", json!({"value": "x"}))
+        .await;
+    assert_eq!(w.status, 200, "{}", w.summary());
     f.shutdown().await;
 }

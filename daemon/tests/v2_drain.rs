@@ -7,7 +7,7 @@
 //! Every drain starts only after every pod of every app is ready, and the app is sampled
 //! every 30 ms through the whole drain (`support/v2_drain.rs`: status, pod list, the fake
 //! Docker's containers asked their ready probe, the resolver table and the proxy routes).
-//! Measured timelines go to `m5-scripts/drain-timelines.log`. Test ids 200-207 (lanes).
+//! Measured timelines go to `q2-scripts/drain-timelines.log`. Test ids 200-207 (lanes).
 //!
 //! There is no `/v2` call that undoes a completed drain, nor one that cancels a running drain
 //! (v2.md §11.4, decision 13: a drained machine stays `draining` until it is removed). The tests
@@ -1464,9 +1464,10 @@ async fn edge302_local_persistent_volume_refuses_the_drain() {
 }
 
 /// EDGE-302 [B], decision 46: the refusal's message names the app and the volume (`pv`,
-/// `data`). Open defect at the time of writing: the message names the machine only.
+/// `data`). (`data` also occurs in the boilerplate of the message, so this test alone proves the
+/// app name; `edge302_refusals_name_every_app_and_volume_*` in `v2_membership.rs` use names that
+/// occur nowhere else.)
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-#[ignore = "PRODUCT: the 409 for a machine with a local persistent volume names only the machine, not the app and the volume (decision 46)"]
 async fn edge302_the_refusal_names_the_app_and_the_volume() {
     let (f, _host, hid, _other) = local_volume_fleet(5).await;
     let api = f.api();
@@ -1775,4 +1776,344 @@ async fn cor019_long_run_is_stopped_at_the_deadline_and_restarted_elsewhere() {
     );
     assert_eq!(f.machine_status(3).await, "draining");
     f.shutdown().await;
+}
+
+// ═════════════════════════════ the fixes of wave 9 (tester q2) ═════════════════════════════
+
+/// Waits until `app` has exactly one serving copy (placed, not draining or stopped) of generation
+/// `generation` for each of the slots `0..n`, all ready and none on `off`.
+async fn wait_one_old_copy_each(api: &V2, app: &str, n: u32, generation: &Value, off: &str) {
+    wait_until(
+        secs(120),
+        &format!("{app}: one ready copy of generation {generation} per slot, none on {off}"),
+        || {
+            let (api, app, off, generation) = (
+                api.clone(),
+                app.to_string(),
+                off.to_string(),
+                generation.clone(),
+            );
+            async move {
+                let pods = pods_now(&api, &app).await;
+                let old: Vec<&Value> = pods
+                    .iter()
+                    .filter(|p| p["generation"] == generation && !p["machine_id"].is_null())
+                    .filter(|p| !matches!(p["status"].as_str(), Some("draining" | "stopped")))
+                    .collect();
+                (old.len() == n as usize
+                    && old
+                        .iter()
+                        .all(|p| p["ready"] == json!(true) && p["machine_id"] != json!(off))
+                    && (0..n).all(|k| {
+                        old.iter()
+                            .filter(|p| slot_of(p["id"].as_str().unwrap_or("")) == k)
+                            .count()
+                            == 1
+                    }))
+                .then_some(())
+            }
+        },
+    )
+    .await;
+}
+
+/// COR-016 [B], decision 24, wave 8 ("a drain during a failed or halted rollout moves the serving
+/// old-generation copy"): an app of three pods serves generation 1; a rollout to generation 2
+/// crash-loops until the rollout reads `failed`; a machine holding a generation-1 pod is drained.
+/// The drain completes (it used to time out: only current-generation copies could be placed), the
+/// app's `ready_pods` never fall below what they were before the drain and every slot keeps a
+/// ready pod at every sample (status and container side), the rollout still reads `failed`
+/// afterwards, no slot ends with two serving copies of generation 1 or with none, nothing stays on
+/// the drained machine; then a good generation rolls out normally. Negative control: the sampler
+/// and judge machinery is the one `cor016_negative_control_a_crash_is_seen_as_a_dip` shows sees a
+/// dip; a build without the fix fails the first assertion (the drain times out as `failed`).
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn cor016_a_drain_during_a_halted_rollout_moves_the_serving_copy_and_the_rollout_stays_failed()
+ {
+    let f = dr::fleet(6, 4).await;
+    let api = f.api();
+    f.deploy(app_v("hr", 3, 1)).await;
+    wait_serving(&api, &[("hr", 3)], 90).await;
+    let g1 = api.app_status("hr").await.ok()["generation"].clone();
+    let bad = f.c.world.resolve("docker.io/fixture/hr:2");
+    f.c.world.exit_after(&bad, 1, ms(300));
+    let d2 = f.deploy(app_v("hr", 3, 2)).await;
+    let failed = wait_until(secs(170), "the rollout of hr:2 reads failed", || {
+        let api = api.clone();
+        async move {
+            let s = api.app_status("hr").await;
+            (s.status == 200 && s.json["state"] == json!("failed")).then_some(s.json)
+        }
+    })
+    .await;
+    note(&format!("HALTED status when the rollout failed: {failed}"));
+    let base = failed["ready_pods"].as_u64().unwrap_or(0);
+    assert_eq!(
+        base, 3,
+        "precondition: the three generation-1 pods serve while the rollout is halted: {failed}"
+    );
+    let pods = pods_now(&api, "hr").await;
+    note(&format!("HALTED pods before the drain: {}", show(&pods)));
+    let victim = pods
+        .iter()
+        .find(|p| p["generation"] == g1 && !p["machine_id"].is_null())
+        .expect("a generation-1 pod is placed");
+    let aid = victim["machine_id"].as_str().unwrap().to_string();
+
+    let watch = Watch::start(&f, &["hr"], WatchOpts::default());
+    nap(300).await;
+    let t0 = now_ms();
+    let r = api.drain(&aid, Some(180_000)).await;
+    assert_eq!(r.status, 202, "{}", r.summary());
+    let done = wait_drain_over(&api, &aid, 240).await;
+    note(&format!(
+        "HALTED drain over {} ms after the call: {done}",
+        now_ms() - t0
+    ));
+    assert_eq!(
+        done["state"],
+        json!("completed"),
+        "a drain during a halted rollout must complete: {done}"
+    );
+    wait_one_old_copy_each(&api, "hr", 3, &g1, &aid).await;
+    nap(1000).await;
+    let samples = watch.finish().await;
+
+    // The sampled floor: ready never below what it was, and every slot has a ready pod and a
+    // probe-ready container at every sample from the drain call on.
+    let mut violations: Vec<String> = Vec::new();
+    let mut taken = 0;
+    let mut max_ready = 0;
+    for s in samples.iter().filter(|s| s.at_ms >= t0) {
+        let Some(a) = s.apps.get("hr").filter(|a| a.readable()) else {
+            continue;
+        };
+        taken += 1;
+        max_ready = max_ready.max(a.ready());
+        if a.ready() < base {
+            violations.push(format!(
+                "@{}: ready_pods {} < {base}: {}",
+                s.at_ms - t0,
+                a.ready(),
+                show(&a.pods)
+            ));
+        }
+        for slot in 0..3u32 {
+            let ready_pod = a.pods.iter().any(|p| {
+                !p["machine_id"].is_null()
+                    && p["ready"] == json!(true)
+                    && slot_of(p["id"].as_str().unwrap_or("")) == slot
+            });
+            if !ready_pod {
+                violations.push(format!(
+                    "@{}: slot {slot} has no ready pod: {}",
+                    s.at_ms - t0,
+                    show(&a.pods)
+                ));
+            }
+            if a.ctr_ready
+                .get(&format!("hr/main/{slot}"))
+                .copied()
+                .unwrap_or(0)
+                == 0
+            {
+                violations.push(format!(
+                    "@{}: slot {slot} has no probe-ready container ({:?})",
+                    s.at_ms - t0,
+                    a.ctr_running
+                ));
+            }
+        }
+    }
+    note(&format!(
+        "HALTED {taken} samples after the drain call, ready_pods base {base} max {max_ready}, {} violations",
+        violations.len()
+    ));
+    assert!(taken >= 100, "only {taken} readable samples");
+    assert!(
+        violations.is_empty(),
+        "{} violations, first: {:#?}",
+        violations.len(),
+        &violations[..violations.len().min(6)]
+    );
+
+    // The rollout still reads failed: the drain neither completed nor restarted it.
+    let s = api.app_status("hr").await.ok();
+    assert_eq!(
+        s["state"],
+        json!("failed"),
+        "the halted rollout moved on: {s}"
+    );
+    assert_eq!(
+        api.deployment_status(&d2).await.ok()["state"],
+        json!("failed")
+    );
+    assert!(machine_pod_ids(&api, &aid).await.is_empty());
+    let pods = pods_now(&api, "hr").await;
+    note(&format!("HALTED pods after the drain: {}", show(&pods)));
+    let mut seen = std::collections::BTreeSet::new();
+    for p in pods.iter().filter(|p| !p["machine_id"].is_null()) {
+        assert!(
+            seen.insert(p["id"].as_str().unwrap_or("").to_string()),
+            "Pod.id listed twice: {}",
+            show(&pods)
+        );
+    }
+
+    // A good generation rolls out normally, and leaves nothing on the drained machine.
+    let d3 = f.deploy(app_v("hr", 3, 3)).await;
+    api.wait_ready(&d3, secs(150)).await;
+    wait_rolled(&api, "hr", 3, &aid, 150).await;
+    assert_eq!(
+        api.deployment_status(&d2).await.ok()["state"],
+        json!("superseded")
+    );
+    assert_eq!(f.machine_status(f.idx_of(&aid).unwrap()).await, "draining");
+    f.shutdown().await;
+}
+
+/// The scheduler's idle interval in `scheduler_wake`: five seconds, against the 100 ms of the
+/// harness and the 1 s of the product's default.
+fn slow_scheduler(cfg: &mut nabedra_container_apps::NodeConfig) {
+    cfg.scheduler_interval = Duration::from_secs(5);
+}
+
+/// Whether some slot of `pods` has two placed copies.
+fn has_two_copies(pods: &[Value]) -> bool {
+    let mut seen: BTreeMap<u32, usize> = BTreeMap::new();
+    for p in pods.iter().filter(|p| !p["machine_id"].is_null()) {
+        *seen
+            .entry(slot_of(p["id"].as_str().unwrap_or("")))
+            .or_default() += 1;
+    }
+    seen.values().any(|n| *n >= 2)
+}
+
+/// COR-016 [B], wave 8 ("a drain start wakes the leader tasks at once"): with the scheduler's idle
+/// interval at 5 s, the move copy of a draining pod is listed in `apps.pods` within 1.5 s of the
+/// `machines.drain` call, three drains in a row (a scheduler that only woke on its timer would
+/// need up to 5 s each; the chance that three drains in a row all land under 1.5 s by luck is
+/// (1.5/5)^3 = 2.7 %). The fixer measured 14 to 75 ms with the harness's 100 ms interval. The
+/// measured times go to the log.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn cor016_the_scheduler_wakes_on_a_drain_and_the_move_copy_appears_at_once() {
+    const BOUND_MS: u128 = 1_500;
+    let f = dr::fleet_tuned(4, 5, slow_scheduler).await;
+    let api = f.api();
+    f.deploy(dr::app("wk", 2)).await;
+    wait_serving(&api, &[("wk", 2)], 90).await;
+    let mut times: Vec<u128> = Vec::new();
+    for round in 0..3 {
+        let pods = pods_now(&api, "wk").await;
+        let mid = pods
+            .iter()
+            .filter_map(|p| p["machine_id"].as_str())
+            .next()
+            .expect("a placed pod")
+            .to_string();
+        let t0 = Instant::now();
+        let r = api.drain(&mid, Some(150_000)).await;
+        assert_eq!(r.status, 202, "round {round}: {}", r.summary());
+        let called = t0.elapsed();
+        let appeared = loop {
+            let pods = pods_now(&api, "wk").await;
+            if has_two_copies(&pods) {
+                break Some(t0.elapsed());
+            }
+            if t0.elapsed() > secs(12) {
+                break None;
+            }
+            nap(10).await;
+        };
+        let appeared = appeared.unwrap_or_else(|| {
+            panic!("round {round}: no move copy within 12 s of the drain call (idle interval 5 s)")
+        });
+        note(&format!(
+            "WAKE round {round}: drain call answered after {} ms, move copy listed {} ms after the call (scheduler idle interval 5000 ms)",
+            called.as_millis(),
+            appeared.as_millis()
+        ));
+        times.push(appeared.as_millis());
+        let done = wait_drain_over(&api, &mid, 180).await;
+        assert_eq!(done["state"], json!("completed"), "round {round}: {done}");
+        wait_serving(&api, &[("wk", 2)], 60).await;
+    }
+    note(&format!("WAKE times {times:?} ms"));
+    assert!(
+        times.iter().all(|t| *t < BOUND_MS),
+        "the move copy took {times:?} ms to appear after the drain call; the scheduler idles for \
+         5000 ms, a wake on the drain makes it a few tens of ms"
+    );
+    f.shutdown().await;
+}
+
+/// COR-016 [B], decision 47 ("a drain move and a rollout surge never cause either event"): a
+/// drain of a machine that holds a pod of each of three apps: no `app.degraded` and no extra
+/// `app.ready` event is committed from the drain call on, and the state of every app read at every
+/// sample (30 ms) is `ready`, while the move really happened (`ready_pods` counted both copies of
+/// a slot, which `judge_all` asserts). Negative control: afterwards a pod of `na` crashes and
+/// cannot restart, and the same event query then finds an `app.degraded` for `na`.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn cor016_a_move_makes_no_degraded_and_no_extra_ready_and_the_state_stays_ready() {
+    let apps = [("na", 3u32), ("nb", 3), ("nc", 3)];
+    let sc = drain_scenario(3, 3, &apps, ScOpts::default()).await;
+    assert_eq!(sc.done["state"], json!("completed"), "{}", sc.done);
+    for (app, _) in &apps {
+        assert!(
+            sc.before[*app] > 0,
+            "precondition: the drained machine held a pod of {app}: {:?}",
+            sc.before
+        );
+    }
+    sc.judge_all("noise", &apps);
+    for (app, n) in &apps {
+        let r = judge(&sc.samples, app, &Judge::fixed(*n as u64));
+        assert_eq!(
+            r.states,
+            std::collections::BTreeSet::from(["ready".to_string()]),
+            "{app}: states read during the drain: {}",
+            r.line()
+        );
+    }
+    let events = sc.api.events_after(sc.cursor, &["app.*"]).await;
+    note(&format!(
+        "NOISE app.* events from the drain call on: {:?}",
+        events
+            .iter()
+            .map(|e| (
+                e["type"].clone(),
+                e["app_id"].clone(),
+                e["timestamp"].clone()
+            ))
+            .collect::<Vec<_>>()
+    ));
+    let noise: Vec<&Value> = events
+        .iter()
+        .filter(|e| matches!(e["type"].as_str(), Some("app.degraded" | "app.ready")))
+        .filter(|e| e["timestamp"].as_i64().unwrap_or(i64::MAX) >= sc.t0)
+        .collect();
+    assert!(
+        noise.is_empty(),
+        "events caused by a drain move: {noise:#?}"
+    );
+
+    // Control: a crash that cannot be restarted does make `na` degraded, and the query sees it.
+    let c2 = cursor(&sc.api).await;
+    sc.f.c.world.fail_starts("fixture/na", u32::MAX);
+    assert!(
+        sc.f.c.world.crash("na/main/0") >= 1,
+        "a container of na/main/0 runs"
+    );
+    let degraded = wait_until(secs(60), "control: app.degraded for na", || {
+        let api = sc.api.clone();
+        async move {
+            api.events_after(c2, &["app.degraded"])
+                .await
+                .into_iter()
+                .find(|e| e["app_id"] == json!("na"))
+        }
+    })
+    .await;
+    note(&format!("NOISE control: {degraded}"));
+    sc.f.shutdown().await;
 }

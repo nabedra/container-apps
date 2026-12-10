@@ -525,3 +525,155 @@ pub async fn lane(n: usize) -> (mach::LaneGuard, u8) {
 
 /// Short wait used between polls of things that settle in a second or two.
 pub const SETTLE: Duration = SHORT;
+
+// ───────────────────────────── a counter stream (exactly-once writes) ─────────────────────────────
+
+/// One `rotate` of a [`Counter`] stream. `status` 0: the connection failed (the client helper
+/// panicked: nothing listens, or the handshake or the read broke).
+#[derive(Clone, Debug)]
+pub struct Rot {
+    pub started: Instant,
+    pub finished: Instant,
+    pub status: u16,
+    /// The version the answer carried (a `200` only).
+    pub version: Option<u64>,
+    /// The error code of a failed answer (`unavailable`, `unknown_outcome`, ...).
+    pub code: String,
+}
+
+impl Rot {
+    pub fn took(&self) -> Duration {
+        self.finished.duration_since(self.started)
+    }
+}
+
+/// A stream of writes to one secret through one node: `POST /v2/secrets/{name}:rotate`, which is
+/// always version + 1, so the final version counts the writes that took effect, and each
+/// acknowledged answer carries the version its write made. The secret must exist (version 1)
+/// before [`Counter::start`]. Every call runs in a task of its own, so a node that is down shows
+/// as status 0 and does not stop the test.
+pub struct Counter {
+    pub name: String,
+    stop: Arc<AtomicBool>,
+    task: tokio::task::JoinHandle<Vec<Rot>>,
+}
+
+impl Counter {
+    pub fn start(api: V2, name: &str, pace: Duration) -> Counter {
+        let stop = Arc::new(AtomicBool::new(false));
+        let flag = stop.clone();
+        let path = format!("/v2/secrets/{name}:rotate");
+        let tag = name.to_string();
+        let task = tokio::spawn(async move {
+            let mut out = Vec::new();
+            let mut n = 0u64;
+            while !flag.load(Ordering::Relaxed) {
+                n += 1;
+                let started = Instant::now();
+                let (api, path, value) = (api.clone(), path.clone(), format!("{tag}-{n}"));
+                let call =
+                    tokio::spawn(async move { api.post(&path, json!({"value": value})).await });
+                let (status, version, code) = match call.await {
+                    Ok(r) => (
+                        r.status,
+                        r.json["version"].as_u64().filter(|_| r.status == 200),
+                        r.json["error"]["code"].as_str().unwrap_or("").to_string(),
+                    ),
+                    Err(_) => (0, None, "connection".to_string()),
+                };
+                out.push(Rot {
+                    started,
+                    finished: Instant::now(),
+                    status,
+                    version,
+                    code,
+                });
+                tokio::time::sleep(pace).await;
+            }
+            out
+        });
+        Counter {
+            name: name.to_string(),
+            stop,
+            task,
+        }
+    }
+
+    pub async fn finish(self) -> Vec<Rot> {
+        self.stop.store(true, Ordering::Relaxed);
+        self.task.await.expect("counter task")
+    }
+}
+
+/// The longest time between the ends of two accepted writes of `rots` (up to the first write
+/// that found no listener, if `until_refused`: after that the node is gone).
+pub fn longest_gap(rots: &[Rot], until_refused: bool) -> Duration {
+    let end = if until_refused {
+        rots.iter()
+            .position(|r| r.status == 0)
+            .unwrap_or(rots.len())
+    } else {
+        rots.len()
+    };
+    let ok: Vec<&Rot> = rots[..end].iter().filter(|r| r.status == 200).collect();
+    ok.windows(2)
+        .map(|p| p[1].finished.duration_since(p[0].finished))
+        .max()
+        .unwrap_or_default()
+}
+
+/// What is wrong with a stream whose secret ended at version `final_version` (it was 1 when the
+/// stream started): an acknowledged write must carry a version above the one before it (so none
+/// was applied twice or lost), at most `final_version`; the final version counts exactly the
+/// acknowledged writes plus those that may have taken effect without an answer (`504
+/// unknown_outcome` and a refused connection read as ambiguous; a `503 unavailable` was never
+/// proposed, COO-004). Failed writes must have been answered within `fast` and carry one of those
+/// statuses. Empty when all is well.
+pub fn judge_counter(rots: &[Rot], final_version: u64, fast: Duration) -> Vec<String> {
+    let mut bad = Vec::new();
+    let mut last = 1u64;
+    let mut acked = 0u64;
+    let mut ambiguous = 0u64;
+    for r in rots {
+        match r.status {
+            200 => {
+                acked += 1;
+                match r.version {
+                    Some(v) if v > last && v <= final_version => last = v,
+                    other => bad.push(format!(
+                        "an acknowledged write carries version {other:?} after {last} (final {final_version})"
+                    )),
+                }
+            }
+            503 => {}
+            504 | 0 => ambiguous += 1,
+            s => bad.push(format!("a write was answered {s} ({})", r.code)),
+        }
+        if r.status != 200 && r.took() > fast {
+            bad.push(format!(
+                "a failed write ({} {}) was answered only after {:?}, not within {fast:?}",
+                r.status,
+                r.code,
+                r.took()
+            ));
+        }
+    }
+    if final_version < 1 + acked {
+        bad.push(format!(
+            "{acked} writes were acknowledged but the secret is at version {final_version}: one was lost"
+        ));
+    }
+    if final_version > 1 + acked + ambiguous {
+        bad.push(format!(
+            "{acked} acknowledged and {ambiguous} unknown writes, but the secret is at version {final_version}: one took effect twice or without being sent"
+        ));
+    }
+    bad
+}
+
+/// A fleet of `specs` (exact sizes, see [`mach::Spec`]) in lane `lane_no` with this file's ids:
+/// the first `controllers` are controllers.
+pub async fn sized_fleet(lane_no: usize, specs: Vec<mach::Spec>, controllers: usize) -> Fleet {
+    mach::set_first_id(FIRST_ID);
+    Fleet::exact(lane_no, specs, controllers).await
+}

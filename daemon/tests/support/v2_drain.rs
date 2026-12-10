@@ -64,6 +64,30 @@ pub async fn fleet(lane_no: usize, workers: usize) -> Fleet {
     Fleet::exact(lane_no, specs, 1).await
 }
 
+/// Like [`fleet`], with `tweak` applied to every node's configuration before it starts (a
+/// slower scheduler interval, for instance).
+pub async fn fleet_tuned(
+    lane_no: usize,
+    workers: usize,
+    tweak: fn(&mut nabedra_container_apps::NodeConfig),
+) -> Fleet {
+    mach::set_first_id(FIRST_ID);
+    let mut specs = vec![tiny()];
+    specs.extend((0..workers).map(|_| worker()));
+    let mut f = Fleet::empty(lane_no, specs.len(), true).await;
+    for n in &mut f.c.nodes {
+        tweak(&mut n.cfg);
+    }
+    f.init0(nabedra_container_apps::types::ReserveRequest::default())
+        .await;
+    for i in 1..specs.len() {
+        f.join_worker(i, nabedra_container_apps::types::ReserveRequest::default())
+            .await;
+    }
+    f.inject_all(&specs, 0).await;
+    f
+}
+
 /// Lane `lane_no`: three tiny controllers (voters, nodes 0..3) and `workers` workers.
 pub async fn fleet3(lane_no: usize, workers: usize) -> Fleet {
     mach::set_first_id(FIRST_ID);
@@ -172,14 +196,14 @@ pub async fn cursor(api: &V2) -> u64 {
         .unwrap_or(0)
 }
 
-/// Appends one line to `drain-timelines.log` and prints it.
+/// Appends one line to `drain-timelines.log` (in this tester's scripts folder) and prints it.
 pub fn note(line: &str) {
     use std::io::Write;
     eprintln!("{line}");
     if let Ok(mut f) = std::fs::OpenOptions::new()
         .create(true)
         .append(true)
-        .open("/home/dev/nca110/m5-scripts/drain-timelines.log")
+        .open("/home/dev/nca110/q2-scripts/drain-timelines.log")
     {
         let _ = writeln!(f, "{line}");
     }
