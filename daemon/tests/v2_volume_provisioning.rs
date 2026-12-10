@@ -1674,3 +1674,242 @@ async fn rec020_requests_answers_and_attachments_survive_leader_change_and_resta
 
 #[allow(dead_code)]
 const _UNUSED: Duration = SHORT;
+
+// ═════════════════════════════ scale-down and removal after a fix ═════════════════════════════
+
+/// A worker that fits one pod of `vapp` (0.5 core, 512 MiB) and no second one.
+fn one_pod_worker(instance: &str) -> W {
+    W {
+        spec: Spec::exact(0.6, 1024, 100).zone("z-a"),
+        instance: instance.to_string(),
+    }
+}
+
+/// COR-311 [B], COR-313, DECISIONS 33, plan `volumes.md` ("Scaling down stops the highest slots
+/// but keeps their volumes; scaling back up reuses them"): `scale` 3 on two workers that fit one
+/// pod each: slots 0 and 1 run with a disk each, slot 2 has no room and its row (`pending`, no
+/// disk) is in the status. Scaling down to 1: the row that never got a disk is gone from the
+/// status; slot 1's disk is detached after the idle time and KEPT (not deleted, same volume id and
+/// external id); slot 0 is not touched. Scaling up to 2 attaches that same disk (`volume.attach`,
+/// no second `volume.create`) and slot 1 runs again. Control: before the scale-down the status
+/// names three slots, so the missing row is the fix's and not a status that never listed it.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn cor311_scale_down_forgets_slots_without_a_disk_and_keeps_the_disks_of_the_others() {
+    let v = vfleet(
+        1,
+        1,
+        vec![one_pod_worker("i-a0"), one_pod_worker("i-a1")],
+        Tune::quiet().idle(2),
+    )
+    .await;
+    v.with_handler().await;
+    let api = v.api();
+    let cloud = v.cloud();
+    let mut log = Log::new(api.clone());
+    api.deploy(ext_app("db", 5, 3)).await.ok();
+    let c0 = wait_slot_running(&v.f, "db", 0, 60).await;
+    wait_slot_running(&v.f, "db", 1, 60).await;
+    cloud.wait("volume.create", "db", 2, 30).await;
+    let (vid0, vid1) = (vid_of(&api, "db", 0).await, vid_of(&api, "db", 1).await);
+    let ext1 = creates_ext(&cloud, &vid1);
+    // Slot 2 has no room: its row is there, with no disk (the control).
+    let st2 = wait_state(&api, "db", "data", Some(2), "pending", 30).await;
+    assert!(st2["external_id"].is_null(), "{st2}");
+    assert_eq!(status(&api, "db", "data").await.len(), 3);
+
+    // Scale down: slot 2's row goes, slot 1's disk is detached and kept.
+    api.deploy(ext_app("db", 5, 1)).await.ok();
+    wait_running(&v.f, "db", 1, 30).await;
+    wait_until(LONG, "the status stops naming slot 2", || {
+        let api = api.clone();
+        async move {
+            slot_status(&api, "db", "data", Some(2))
+                .await
+                .is_none()
+                .then_some(())
+        }
+    })
+    .await;
+    let st1 = wait_state(&api, "db", "data", Some(1), "detached", 30).await;
+    assert_eq!(st1["volume_id"], json!(vid1), "{st1}");
+    assert_eq!(st1["external_id"], ext1, "{st1}");
+    assert!(st1["machine_id"].is_null(), "{st1}");
+    let rest: Vec<u64> = status(&api, "db", "data")
+        .await
+        .iter()
+        .map(|s| s["slot"].as_u64().unwrap())
+        .collect();
+    assert_eq!(rest, vec![0, 1], "the slots the status names now");
+    let d1 = cloud.disk_of(&vid1).expect("slot 1's disk");
+    assert!(!d1.deleted, "the disk of a removed slot was deleted");
+    assert_eq!(d1.instance, None, "and it is detached");
+    log.refresh().await;
+    assert!(
+        log.of("volume.delete", "db").is_empty(),
+        "a delete for a kept disk"
+    );
+    assert!(
+        of_slot(&log, "volume.detach", "db", 0).is_empty(),
+        "slot 0 was detached"
+    );
+    assert_eq!(
+        slot_container(&v.f, "db", 0).map(|c| c.id),
+        Some(c0.id.clone()),
+        "slot 0's pod was replaced"
+    );
+    assert_eq!(
+        slot_status(&api, "db", "data", Some(0)).await.unwrap()["volume_id"],
+        json!(vid0)
+    );
+
+    // Scale up: the kept disk is attached again, not created again.
+    api.deploy(ext_app("db", 5, 2)).await.ok();
+    wait_slot_running(&v.f, "db", 1, 60).await;
+    let att = cloud.wait("volume.attach", "db", 1, 30).await;
+    assert_eq!(att[0]["data"]["volume_id"], json!(vid1));
+    assert_eq!(att[0]["data"]["slot"], json!(1));
+    assert_eq!(cloud.events("volume.create", "db").len(), 2, "a new create");
+    let st1 = wait_state(&api, "db", "data", Some(1), "available", 30).await;
+    assert_eq!(st1["volume_id"], json!(vid1), "{st1}");
+    assert_eq!(st1["external_id"], ext1, "{st1}");
+    assert!(cloud.violations().is_empty(), "{:?}", cloud.violations());
+    cloud.stop().await;
+    v.shutdown().await;
+}
+
+/// The status of `app/name` when it answers, else `None` (a removed volume's rows are shown only
+/// while they exist).
+async fn status_if_any(api: &V2, app: &str, name: &str) -> Option<Vec<Value>> {
+    let r = api
+        .get(&format!("/v2/apps/{app}/volumes/{name}/status"))
+        .await;
+    (r.status == 200).then(|| r.json["items"].as_array().cloned().unwrap_or_default())
+}
+
+/// The `volume.*` events of `app` read so far.
+fn events_of(log: &Log, app: &str) -> usize {
+    log.events
+        .iter()
+        .filter(|e| e["data"]["app_id"] == json!(app))
+        .count()
+}
+
+/// COR-316 [B], IDM-302, DECISIONS 33 (v2.md section 11.5 `volumes.failed`, section 9
+/// `VolumeStatus`): requests that FAIL after their app was removed (`retain=false`).
+/// (1) A `detach` the handler answers `failed`: the row stays `failed` with the handler's
+/// message, shown by the status of the removed app (not `404`), the leader asks nothing more
+/// (no event for it in several repeat periods), the disk is neither deleted nor lost; a redeploy
+/// that declares the volume again takes it back (the same volume runs, no second create).
+/// (2) A `delete` answered `failed`: the removal shows the failure the same way, the disk is
+/// detached and kept, and nothing is sent again. Control: an app removed with answers that
+/// succeed is detached, deleted and gone (`404`), so the two failures are the answers' own.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn cor316_a_request_that_fails_after_the_removal_ends_failed_and_is_shown() {
+    let v = vfleet(3, 1, vec![w("z-a", "i-a0")], Tune::quiet().repeat(2)).await;
+    v.with_handler().await;
+    let api = v.api();
+    let cloud = v.cloud();
+    let mut log = Log::new(api.clone());
+    let app = |id: &str| vapp(id).vol_retain(TT, "data", "persistent", Some(5 * GIB), false);
+
+    // The control: answers that succeed.
+    api.deploy(app("ok")).await.ok();
+    wait_slot_running(&v.f, "ok", 0, 60).await;
+    let vok = vid_of(&api, "ok", 0).await;
+    api.remove_app("ok").await.ok();
+    wait_until(LONG, "the removed app's volume is gone", || {
+        let api = api.clone();
+        async move {
+            status_if_any(&api, "ok", "data")
+                .await
+                .is_none()
+                .then_some(())
+        }
+    })
+    .await;
+    assert!(cloud.disk_of(&vok).unwrap().deleted, "the control's disk");
+
+    // (1) A failed detach after the removal.
+    api.deploy(app("fx")).await.ok();
+    wait_slot_running(&v.f, "fx", 0, 60).await;
+    let vfx = vid_of(&api, "fx", 0).await;
+    cloud.fail_next("detach", "detach refused");
+    api.remove_app("fx").await.ok();
+    let rows = wait_until(LONG, "the removed volume's failed detach is shown", || {
+        let api = api.clone();
+        async move {
+            let rows = status_if_any(&api, "fx", "data").await?;
+            (rows.len() == 1 && rows[0]["state"] == json!("failed")).then_some(rows)
+        }
+    })
+    .await;
+    assert_eq!(rows[0]["volume_id"], json!(vfx), "{rows:?}");
+    assert!(
+        rows[0]["message"]
+            .as_str()
+            .unwrap_or("")
+            .contains("detach refused"),
+        "the handler's message is not shown: {rows:?}"
+    );
+    assert!(rows[0]["external_id"].is_string(), "{rows:?}");
+    log.refresh().await;
+    let sent = events_of(&log, "fx");
+    nap(7000).await; // several repeat periods
+    log.refresh().await;
+    assert_eq!(
+        events_of(&log, "fx"),
+        sent,
+        "the leader asked again after the failure"
+    );
+    let after = status_if_any(&api, "fx", "data")
+        .await
+        .expect("still shown");
+    assert_eq!(after[0]["state"], json!("failed"), "{after:?}");
+    let d = cloud.disk_of(&vfx).expect("the disk");
+    assert!(!d.deleted, "a disk whose detach failed was deleted");
+    // A redeploy that declares the volume again takes it back.
+    api.deploy(app("fx")).await.ok();
+    wait_slot_running(&v.f, "fx", 0, 60).await;
+    assert_eq!(vid_of(&api, "fx", 0).await, vfx, "the same volume");
+    wait_state(&api, "fx", "data", Some(0), "available", 30).await;
+    log.refresh().await;
+    assert_eq!(log.of("volume.create", "fx").len(), 1, "a second create");
+
+    // (2) A failed delete after the removal.
+    api.deploy(app("fd")).await.ok();
+    wait_slot_running(&v.f, "fd", 0, 60).await;
+    let vfd = vid_of(&api, "fd", 0).await;
+    cloud.fail_next("delete", "cannot delete");
+    api.remove_app("fd").await.ok();
+    let rows = wait_until(LONG, "the failed delete is shown", || {
+        let api = api.clone();
+        async move {
+            let rows = status_if_any(&api, "fd", "data").await?;
+            (rows.len() == 1 && rows[0]["state"] == json!("failed")).then_some(rows)
+        }
+    })
+    .await;
+    assert!(
+        rows[0]["message"]
+            .as_str()
+            .unwrap_or("")
+            .contains("cannot delete"),
+        "{rows:?}"
+    );
+    log.refresh().await;
+    assert_eq!(log.of("volume.delete", "fd").len(), 1, "one delete request");
+    let sent = events_of(&log, "fd");
+    nap(7000).await;
+    log.refresh().await;
+    assert_eq!(
+        events_of(&log, "fd"),
+        sent,
+        "the leader asked again after the failure"
+    );
+    let d = cloud.disk_of(&vfd).expect("the disk");
+    assert!(!d.deleted, "the delete was answered failed");
+    assert_eq!(d.instance, None, "the disk was detached before the delete");
+    assert!(cloud.violations().is_empty(), "{:?}", cloud.violations());
+    cloud.stop().await;
+    v.shutdown().await;
+}

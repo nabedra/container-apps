@@ -453,7 +453,7 @@ async fn cor312_shared_volume_needs_something_that_can_answer() {
         .ok();
     api.put(
         "/v2/webhooks/w",
-        json!({"name": "w", "url": "https://127.0.0.1:9/hook", "events": ["volume.create"],
+        json!({"name": "w", "url": "https://hooks.example.com/hook", "events": ["volume.create"],
                "secret": {"secret": "hook-key"}}),
     )
     .await
