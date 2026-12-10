@@ -1002,6 +1002,15 @@ pub enum WebhookCommand {
     Trim {
         cutoff: Millis,
     },
+    /// (1.1.0, P5) A granted attempt failed and will be retried: its reason goes into the
+    /// replicated delivery log (`webhooks.deliveries`); the cursor does not move. `error`
+    /// never holds the signing secret.
+    Attempt {
+        position: WebhookPosition,
+        token: LogIndex,
+        event: u64,
+        error: String,
+    },
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]

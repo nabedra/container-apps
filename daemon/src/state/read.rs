@@ -1108,6 +1108,62 @@ impl StateReader {
         })
     }
 
+    /// (P5b) The stored declaration of a connection, webhook or other `decl` kind.
+    pub fn decl_declared(&self, kind: &str, id: &str) -> Result<Option<serde_json::Value>> {
+        self.read(|c| super::decl_connection::declared(c, kind, id))
+    }
+
+    /// (P5b) Connections in ID order; with `app`, only those whose source or target it is.
+    pub fn connection_decls(
+        &self,
+        page: &PageRequest,
+        app: Option<&str>,
+    ) -> Result<Page<(String, serde_json::Value)>> {
+        let limit = db::limit(page);
+        let after = db::after(page)?;
+        self.read(|c| {
+            let items = super::decl_connection::list(c, &after, app, limit + 1)?;
+            Ok(db::page(items, limit, |(id, _)| id.clone()))
+        })
+    }
+
+    /// (P5b) Cluster webhooks in name order.
+    pub fn webhook_decls(&self, page: &PageRequest) -> Result<Page<(String, serde_json::Value)>> {
+        let limit = db::limit(page);
+        let after = db::after(page)?;
+        self.read(|c| {
+            let items = super::decl_webhook::list(c, &after, limit + 1)?;
+            Ok(db::page(items, limit, |(id, _)| id.clone()))
+        })
+    }
+
+    /// (P5b) The replicated delivery log of one webhook, newest event first; `None` when the
+    /// webhook does not exist.
+    pub fn webhook_deliveries(
+        &self,
+        webhook: &str,
+        page: &PageRequest,
+    ) -> Result<Option<Page<crate::v2::wire::Delivery>>> {
+        let limit = db::limit(page);
+        let after = db::after(page)?;
+        let before = if after.is_empty() {
+            None
+        } else {
+            Some(
+                after
+                    .parse::<u64>()
+                    .map_err(|_| Error::invalid("bad page_token"))?,
+            )
+        };
+        self.read(|c| {
+            if super::decl_connection::declared(c, "webhook", webhook)?.is_none() {
+                return Ok(None);
+            }
+            let items = super::webhook::deliveries(c, webhook, before, limit + 1)?;
+            Ok(Some(db::page(items, limit, |d| d.event_id.to_string())))
+        })
+    }
+
     /// `GET /v2/deployments/{id}` from one read transaction; `None` for an unknown ID or a
     /// row older than the retention (v2.md §10.1).
     pub fn deployment_status(

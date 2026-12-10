@@ -203,6 +203,11 @@ CREATE TABLE IF NOT EXISTS handler_cursor (app TEXT PRIMARY KEY, seq INTEGER NOT
 -- `username` is set for a registry login.
 CREATE TABLE IF NOT EXISTS secret_meta (name TEXT PRIMARY KEY, digest BLOB, username TEXT,
                          updated_at INTEGER NOT NULL);
+-- P5: the replicated delivery log of cluster webhooks (v2.md §14, `webhooks.deliveries`): one row per
+-- (webhook, event) the dispatcher claimed. state: pending | delivered | failed. Kept 7 days.
+CREATE TABLE IF NOT EXISTS webhook_delivery (webhook TEXT NOT NULL, event_seq INTEGER NOT NULL,
+                         attempts INTEGER NOT NULL, state TEXT NOT NULL, last_attempt_at INTEGER,
+                         message TEXT, PRIMARY KEY (webhook, event_seq));
 -- extend here: P0/P6/P10 (admin_sans, capacity_grace, capacity_repeat, idle_after, usage_retention_days)
 CREATE TABLE IF NOT EXISTS cluster_config (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 -- extend here: P6 (machines)
