@@ -115,6 +115,12 @@ pub struct Cfg {
     pub snapshot: Option<u64>,
     /// Nodes created and configured but neither joined nor injected: the test joins them.
     pub late: Vec<usize>,
+    /// Every node gets the fake block devices of the volumes tests (one shared directory), so
+    /// an external persistent volume or a shared one can be mounted without a device.
+    pub fake_disks: bool,
+    /// `volume_idle_detach` of every node, in seconds (a slot with no pod this long has its
+    /// disk detached).
+    pub idle_detach_s: Option<u64>,
 }
 
 /// A cluster of `specs.len()` nodes of exactly these sizes: the first `controllers` are
@@ -129,8 +135,15 @@ pub async fn fleet(lane: usize, specs: Vec<Spec>, controllers: usize, cfg: Cfg) 
     FIRST.call_once(|| crate::mach::set_first_id(126));
     let n = specs.len();
     let mut f = Fleet::empty(lane, n, true).await;
+    let fake = f.c.tmp.path().join("fake-disks");
     for i in 0..n {
         let c = &mut f.c.nodes[i].cfg;
+        if cfg.fake_disks {
+            c.fake_block_devices = Some(fake.clone());
+        }
+        if let Some(s) = cfg.idle_detach_s {
+            c.volume_idle_detach = Duration::from_secs(s);
+        }
         c.usage_settle = Duration::from_millis(cfg.settle_ms.unwrap_or(1_000));
         if let Some(r) = cfg.retention {
             c.usage_retention_days = r;

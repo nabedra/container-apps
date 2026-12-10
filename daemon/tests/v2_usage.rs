@@ -16,17 +16,23 @@
 //! node can be moved (`usage_clock_offset_ms`) to cross 00:00 UTC in a few seconds.
 //!
 //! Tests share six address lanes (test ids 126-131): at most six clusters run at a time (four
-//! by the harness's own limit). Each test ends with its negative control or says where it is.
+//! by the harness's own limit); the leader's report inbox is per node, so clusters of one
+//! process no longer take each other's reports and the tests run side by side. Each test ends
+//! with its negative control or says where it is.
 
 #[path = "support/v2_machines.rs"]
 mod mach;
 mod support;
 #[path = "support/v2_usage.rs"]
 mod uh;
+/// The fake cloud and the volume handler's answers (`Cloud`, `handler_app`) of the volumes tests.
+#[path = "support/v2_volumes.rs"]
+mod vol;
 
 use mach::{Fleet, Spec};
 use nabedra_container_apps::types::{Command, now_ms};
 use serde_json::{Value, json};
+use std::collections::BTreeMap;
 use std::time::{Duration, Instant};
 use support::cluster::{LONG, SHORT};
 use support::fakes::FakeHealth;
@@ -34,18 +40,33 @@ use support::v2::*;
 use support::{wait_for, wait_until};
 use uh::*;
 
-/// One cluster of this file at a time. The leader's report inbox (`usage::inboxes`) is a
-/// process-wide map keyed by the voter's machine ID, and every cluster numbers its machines
-/// 1, 2, 3, so two clusters in one process would take each other's reports (a daemon is one
-/// per process in production). The usage tests therefore never overlap.
-static ONE_CLUSTER: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+/// The tests of this file run side by side (the harness lets four clusters run at a time, one
+/// per lane). They used to take one static lock each: the leader's report inbox was a
+/// process-wide map keyed by the voter's machine ID, and every cluster numbers its machines 1,
+/// 2, 3, so two clusters in one process took each other's reports. The inbox is per node now
+/// (keyed by the node's own state handle, `usage::with_inbox`), so `test!` takes the lock
+/// only shared. The one test that has a wall-clock deadline of its own (`edge307`: midnight is
+/// 100 s after it starts, whatever the cluster's start-up costs) takes it exclusively with
+/// `test_alone!`, so that no other cluster slows its start-up down.
+static QUIET: tokio::sync::RwLock<()> = tokio::sync::RwLock::const_new(());
 
 macro_rules! test {
     ($(#[$m:meta])* async fn $name:ident() $body:block) => {
         $(#[$m])*
         #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
         async fn $name() {
-            let _one = ONE_CLUSTER.lock().await;
+            let _shared = QUIET.read().await;
+            $body
+        }
+    };
+}
+
+macro_rules! test_alone {
+    ($(#[$m:meta])* async fn $name:ident() $body:block) => {
+        $(#[$m])*
+        #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+        async fn $name() {
+            let _alone = QUIET.write().await;
             $body
         }
     };
@@ -659,13 +680,30 @@ async fn query_group_by_instance_type_reads_the_machine_facts() {
         }
     })
     .await;
-    let rows = wait_until(LONG, "usage rows of both groups", || async {
-        let rows = usage(&api, "instance_type", &[]).await;
-        (by(&rows, "instance_type", "c5.large").is_some_and(|r| qty(r)[1] > 0)
-            && rows.iter().any(|r| r["group"]["instance_type"].is_null()))
-        .then_some(rows)
+    // The usage inbox is per node now, so every machine's first report arrives on its own
+    // schedule: wait until each of the three machines has its row (the typed one under its
+    // type, both others under `null`), not for any one untyped row.
+    let (id0, id2) = (f.id(0), f.id(2));
+    wait_until(LONG, "usage rows of all three machines", || {
+        let (api, id0, id1, id2) = (api.clone(), id0.clone(), id1.clone(), id2.clone());
+        async move {
+            let rows = usage(&api, "instance_type,machine_id", &[]).await;
+            let typed = |m: &str, ty: Value| {
+                rows.iter()
+                    .any(|r| r["group"]["machine_id"] == json!(m) && r["group"]["instance_type"] == ty)
+            };
+            let id1_idle = rows
+                .iter()
+                .any(|r| r["group"]["machine_id"] == json!(id1) && qty(r)[1] > 0);
+            (typed(&id1, json!("c5.large"))
+                && id1_idle
+                && typed(&id0, Value::Null)
+                && typed(&id2, Value::Null))
+            .then_some(())
+        }
     })
     .await;
+    let rows = usage(&api, "instance_type", &[]).await;
     let typed = by(&rows, "instance_type", "c5.large").expect("typed group");
     assert!(qty(typed)[1] > 0, "the machine's idle CPU is under its type: {typed}");
     // Control: the typed group holds that machine and no other; the two others are untyped.
@@ -2176,7 +2214,6 @@ test! {
 /// all after the volume is deleted. The row of a 2 GiB volume grows by 2048 MiB per millisecond
 /// during a stopped window; it stops growing once the app (and with it the volume, `retain`
 /// false) is removed.
-#[ignore = "PRODUCT: a persistent volume without a volume handler (the default, a local directory) has no volume_v2 row, so meter_volumes never charges it (no kind=volume row, disk_mib_ms stays 0)"]
 async fn cor321_a_persistent_volume_is_charged_while_the_app_is_stopped_and_until_deleted() {
     clear_of_midnight().await;
     let f = fleet(4, vec![Spec::roomy(); 3], 1, Cfg::default()).await;
@@ -2229,7 +2266,385 @@ async fn cor321_a_persistent_volume_is_charged_while_the_app_is_stopped_and_unti
 }
 }
 
+// ───────────────────────────── volumes in full (COR-321) ─────────────────────────────
+
+/// `disk_mib_ms` of every volume now (group `volume`, so every machine and label set of one
+/// volume is summed) with the wall time of the read.
+async fn volume_totals(api: &V2) -> (i64, BTreeMap<String, u64>) {
+    let rows = usage(api, "volume", &[]).await;
+    let totals = rows
+        .iter()
+        .filter_map(|r| {
+            r["group"]["volume"]
+                .as_str()
+                .map(|v| (v.to_string(), qty(r)[7]))
+        })
+        .collect();
+    (now_ms(), totals)
+}
+
+/// Two reads of the volume totals `window_ms` apart.
+struct Window {
+    t0: i64,
+    m0: BTreeMap<String, u64>,
+    t1: i64,
+    m1: BTreeMap<String, u64>,
+}
+
+async fn volume_window(api: &V2, window_ms: u64) -> Window {
+    let (t0, m0) = volume_totals(api).await;
+    sleep(window_ms).await;
+    let (t1, m1) = volume_totals(api).await;
+    Window { t0, m0, t1, m1 }
+}
+
+impl Window {
+    fn delta(&self, name: &str) -> u64 {
+        let a = self.m0.get(name).copied().unwrap_or(0);
+        let b = self.m1.get(name).copied().unwrap_or(0);
+        b.saturating_sub(a)
+    }
+
+    /// `name` accrued `mib` MiB per millisecond over the window, within what the settle
+    /// interval and the commit delay of each read (2.5 s of that rate) can explain. A volume
+    /// charged per volume instead of per slot, or not charged in this state, is far outside it.
+    #[track_caller]
+    fn accrues(&self, name: &str, mib: u64, what: &str) {
+        let got = self.delta(name) as f64;
+        let ms = (self.t1 - self.t0) as f64;
+        let want = mib as f64 * ms;
+        let tol = mib as f64 * 2_500.0;
+        assert!(
+            (got - want).abs() <= tol,
+            "{what}: {name} accrued {got} MiB-ms in {ms} ms; {mib} MiB per ms gives {want} (+-{tol})"
+        );
+    }
+
+    /// `name` did not accrue anything (its row stays: history is kept).
+    #[track_caller]
+    fn flat(&self, name: &str, what: &str) {
+        assert!(
+            self.m1.get(name).is_some_and(|v| *v > 0),
+            "{what}: {name} has no row: {:?}",
+            self.m1
+        );
+        assert_eq!(
+            self.m0.get(name),
+            self.m1.get(name),
+            "{what}: {name} still accrues"
+        );
+    }
+}
+
+/// Disk cost of `mib_ms` at `price` per GiB-month (a month is 730 hours), as a float.
+fn disk_cost(mib_ms: u64, price: f64) -> f64 {
+    mib_ms as f64 / 1024.0 / 3_600_000.0 / 730.0 * price
+}
+
+const DISK_PRICE: &str = "100000000";
+
+/// The costs of group `volume` under a sheet that charges disk only.
+async fn volume_costs(api: &V2) -> Vec<Value> {
+    let (s, e) = around_today();
+    let sheet = Sheet::new("USD", None, vec![rule(&[], "0", "0", DISK_PRICE)]);
+    costs_all(
+        api,
+        cost_body(&s, &e, &["volume"], &[], false, Some(&sheet)),
+    )
+    .await
+}
+
+fn cost_of<'a>(items: &'a [Value], volume: &str) -> &'a Value {
+    items
+        .iter()
+        .find(|r| r["group"]["volume"] == json!(volume))
+        .unwrap_or_else(|| panic!("no cost row for volume {volume}: {items:?}"))
+}
+
+/// A volume whose charging stopped is priced exactly from its final row, and one that is still
+/// charged is priced between the rows read just before and just after the costs call.
+async fn assert_volume_costs(api: &V2, flat: &[&str], accruing: &[&str]) {
+    let (_, before) = volume_totals(api).await;
+    let items = volume_costs(api).await;
+    let (_, after) = volume_totals(api).await;
+    for name in flat {
+        assert_eq!(before.get(*name), after.get(*name), "{name} is not flat");
+        let q = before[*name];
+        let want = round_half_up(&cost_n(q, DISK_PRICE, Unit::GibMonth), 2);
+        let it = cost_of(&items, name);
+        assert_eq!(
+            it["disk"],
+            json!(want),
+            "cost of {name} from {q} MiB-ms: {it}"
+        );
+        assert_eq!(it["total"], json!(want), "{it}");
+        assert_eq!(it["cpu"], json!("0.00"), "{it}");
+        assert_eq!(it["memory"], json!("0.00"), "{it}");
+    }
+    for name in accruing {
+        let it = cost_of(&items, name);
+        let got: f64 = it["disk"]
+            .as_str()
+            .expect("disk")
+            .parse()
+            .expect("a decimal");
+        let (lo, hi) = (
+            disk_cost(before[*name], 1e8) - 0.01,
+            disk_cost(after[*name], 1e8) + 0.01,
+        );
+        assert!(
+            lo <= got && got <= hi,
+            "cost of {name}: {got} is not between {lo} and {hi}: {it}"
+        );
+        assert!(got > 0.0, "{it}");
+    }
+}
+
 test! {
+/// COR-321 [B], local backing, in full (plan `cluster/usage.md` Disk; v2.md §11.5 last bullet):
+/// `lo` has two slots, a persistent local volume `keep` (2 GiB, retained), `drop` (1 GiB,
+/// `retain=false`) and an ephemeral one. Each persistent volume is metered per slot, kind `volume`,
+/// resource `<app>/<name>`: 4096 and 2048 MiB per ms (2 slots) while the app runs, the same while
+/// it is stopped, a growth of `keep` to 3 GiB is charged from the change (6144 MiB per ms from then
+/// on, nothing back-dated), after the app is removed `keep` (retained) goes on and `drop` (deleted)
+/// stops, its row kept. The ephemeral volume is never charged. `group_by=volume` and `app_id`
+/// read the rows, and the costs are priced from them (exact for the finished row, bracketed for
+/// the running one). Negative controls: the rate of `keep` is twice that of one slot, and
+/// `drop` really stops.
+async fn cor321_local_volumes_are_metered_per_slot_in_every_state_until_deleted() {
+    clear_of_midnight().await;
+    let f = fleet(4, vec![Spec::roomy(); 3], 1, Cfg::default()).await;
+    let api = f.api();
+    let decl = |keep: u64| {
+        uapp("lo", 0.1, 64, 2).set(
+            "volumes",
+            json!({
+                "/keep": {"name": "keep", "type": "persistent", "size": keep, "retain": true},
+                "/drop": {"name": "drop", "type": "persistent", "size": GIB, "retain": false},
+                "/tmp": {"name": "scratch", "type": "ephemeral", "size": GIB, "retain": true},
+            }),
+        )
+    };
+    f.deploy(decl(2 * GIB)).await;
+    placed(&api, "lo", 2, 60).await;
+    wait_until(LONG, "both persistent volumes have a row", || {
+        let api = api.clone();
+        async move {
+            let (_, m) = volume_totals(&api).await;
+            (m.get("lo/keep").is_some_and(|v| *v > 0) && m.get("lo/drop").is_some_and(|v| *v > 0))
+                .then_some(())
+        }
+    })
+    .await;
+
+    // Running.
+    let w = volume_window(&api, 8_000).await;
+    w.accrues("lo/keep", 2 * 2048, "while the app runs");
+    w.accrues("lo/drop", 2 * 1024, "while the app runs");
+    assert!(
+        !w.m1.contains_key("lo/scratch"),
+        "an ephemeral volume is not charged: {:?}",
+        w.m1
+    );
+    let by_app = usage(&api, "kind,app_id,volume", &[]).await;
+    let vol_rows: Vec<&Value> = by_app.iter().filter(|r| r["group"]["kind"] == json!("volume")).collect();
+    assert!(
+        vol_rows.len() >= 2
+            && vol_rows.iter().all(|r| r["group"]["app_id"] == json!("lo")
+                && r["group"]["volume"].as_str().is_some_and(|v| v.starts_with("lo/"))),
+        "volume rows carry kind, the mounting app and their resource: {vol_rows:?}"
+    );
+
+    // Stopped: the slots keep their volumes and the charge goes on.
+    api.app_action("lo", "stop").await.ok();
+    wait_open(&api, "lo", 0).await;
+    sleep(2_000).await;
+    let w = volume_window(&api, 8_000).await;
+    w.accrues("lo/keep", 2 * 2048, "while the app is stopped");
+    w.accrues("lo/drop", 2 * 1024, "while the app is stopped");
+
+    // A size change is charged from the change.
+    api.app_action("lo", "start").await.ok();
+    placed(&api, "lo", 2, 60).await;
+    sleep(2_000).await;
+    let (t_pre, pre) = volume_totals(&api).await;
+    f.deploy(decl(3 * GIB)).await;
+    sleep(3_000).await;
+    let w = volume_window(&api, 8_000).await;
+    w.accrues("lo/keep", 2 * 3072, "after growing keep to 3 GiB");
+    w.accrues("lo/drop", 2 * 1024, "after growing keep to 3 GiB (untouched volume)");
+    let total = w.m1["lo/keep"] - pre["lo/keep"];
+    let want = 2.0 * 3072.0 * (w.t1 - t_pre) as f64;
+    assert!(
+        (total as f64 - want).abs() <= 2.0 * 3072.0 * 2_500.0,
+        "since the growth keep accrued {total} MiB-ms, the new size from the change gives {want}"
+    );
+
+    // Removed: keep is retained and goes on, drop is deleted and stops.
+    api.remove_app("lo").await.ok();
+    wait_open(&api, "lo", 0).await;
+    sleep(4_000).await;
+    let st = api
+        .get("/v2/apps/lo/volumes/keep/status")
+        .await
+        .ok();
+    assert!(
+        st["items"].as_array().is_some_and(|a| a.len() == 2 && a.iter().all(|s| s["state"] == json!("retained"))),
+        "premise: keep is retained, one entry per slot: {st}"
+    );
+    let w = volume_window(&api, 8_000).await;
+    w.accrues("lo/keep", 2 * 3072, "retained after the app was removed");
+    w.flat("lo/drop", "after drop was deleted");
+    let (_, again) = volume_totals(&api).await;
+    assert_eq!(again.get("lo/drop"), w.m1.get("lo/drop"), "drop stays flat");
+    assert_volume_costs(&api, &["lo/drop"], &["lo/keep"]).await;
+    f.shutdown().await;
+}
+}
+
+test! {
+/// COR-321 [B], external and shared backing, in full: `ex` has two slots, persistent external
+/// disks `d1` (2 GiB, retained) and `d2` (1 GiB, `retain=false`) and a shared volume `sh` (3 GiB,
+/// `retain=false`), all answered by a handler against a fake cloud. Metered per slot (4096, 2048
+/// and, for the one shared volume, 3072 MiB per ms) while the app runs and while it is stopped
+/// with the disks detached; `d1`'s growth to 3 GiB (a `volume.resize`) is charged from the change;
+/// after the app is removed `d1` (detached, kept, `retained`) goes on and `d2` and `sh` stop once
+/// deleted, their rows kept; the costs of the finished rows are exact.
+async fn cor321_external_and_shared_volumes_are_metered_per_slot_in_every_state_until_deleted() {
+    clear_of_midnight().await;
+    let specs = vec![Spec::roomy(); 3];
+    let f = fleet(
+        5,
+        specs.clone(),
+        1,
+        Cfg {
+            fake_disks: true,
+            idle_detach_s: Some(2),
+            ..Cfg::default()
+        },
+    )
+    .await;
+    let api = f.api();
+    for (i, s) in specs.iter().enumerate() {
+        vol::inject_instance(&f, i, s, &format!("i-{i}")).await;
+        let (id, want) = (f.id(i), format!("i-{i}"));
+        wait_until(LONG, "the machine shows its instance id", || {
+            let (api, id, want) = (api.clone(), id.clone(), want.clone());
+            async move {
+                let r = api.get(&format!("/v2/machines/{id}")).await;
+                (r.status == 200 && r.json["instance_id"] == json!(want)).then_some(())
+            }
+        })
+        .await;
+    }
+    f.c.world.exit_after("fixture/vh", 0, Duration::from_millis(300));
+    api.deploy(vol::handler_app("vh")).await.ok();
+    let infra_key = api.create_token("infrastructure", None, None).await.value;
+    let cloud = vol::Cloud::start(
+        vec![f.v2(0)],
+        vec![V2::node_tls(&f.c, 0, Some(&infra_key))],
+    );
+    let decl = |d1: u64| {
+        uapp("ex", 0.1, 64, 2).set(
+            "volumes",
+            json!({
+                "/d1": {"name": "d1", "type": "persistent", "size": d1, "retain": true},
+                "/d2": {"name": "d2", "type": "persistent", "size": GIB, "retain": false},
+                "/sh": {"name": "sh", "type": "shared", "size": 3 * GIB, "retain": false},
+            }),
+        )
+    };
+    f.deploy(decl(2 * GIB)).await;
+    placed(&api, "ex", 2, 60).await;
+    for slot in 0..2 {
+        vol::wait_state(&api, "ex", "d1", Some(slot), "available", 60).await;
+        vol::wait_state(&api, "ex", "d2", Some(slot), "available", 60).await;
+    }
+    vol::wait_state(&api, "ex", "sh", None, "available", 60).await;
+    wait_until(LONG, "the three volumes have a row", || {
+        let api = api.clone();
+        async move {
+            let (_, m) = volume_totals(&api).await;
+            ["ex/d1", "ex/d2", "ex/sh"]
+                .iter()
+                .all(|n| m.get(*n).is_some_and(|v| *v > 0))
+                .then_some(())
+        }
+    })
+    .await;
+
+    // Running.
+    let w = volume_window(&api, 8_000).await;
+    w.accrues("ex/d1", 2 * 2048, "while the app runs");
+    w.accrues("ex/d2", 2 * 1024, "while the app runs");
+    w.accrues("ex/sh", 3072, "while the app runs (one volume for the app)");
+
+    // Stopped: the persistent disks are detached after 2 s, the charge goes on.
+    api.app_action("ex", "stop").await.ok();
+    wait_open(&api, "ex", 0).await;
+    for slot in 0..2 {
+        vol::wait_state(&api, "ex", "d1", Some(slot), "detached", 60).await;
+        vol::wait_state(&api, "ex", "d2", Some(slot), "detached", 60).await;
+    }
+    sleep(2_000).await;
+    let w = volume_window(&api, 8_000).await;
+    w.accrues("ex/d1", 2 * 2048, "while the app is stopped and its disks are detached");
+    w.accrues("ex/d2", 2 * 1024, "while the app is stopped and its disks are detached");
+    w.accrues("ex/sh", 3072, "while the app is stopped");
+
+    // Started again and grown: charged from the change.
+    api.app_action("ex", "start").await.ok();
+    placed(&api, "ex", 2, 60).await;
+    for slot in 0..2 {
+        vol::wait_state(&api, "ex", "d1", Some(slot), "available", 60).await;
+    }
+    f.deploy(decl(3 * GIB)).await;
+    for slot in 0..2 {
+        vol::wait_state(&api, "ex", "d1", Some(slot), "available", 60).await;
+    }
+    wait_until(LONG, "the resize was sent and answered", || {
+        let n = cloud
+            .answers()
+            .iter()
+            .filter(|(verb, _, applied)| verb == "resized" && *applied)
+            .count();
+        async move { (n == 2).then_some(()) }
+    })
+    .await;
+    sleep(3_000).await;
+    let w = volume_window(&api, 8_000).await;
+    w.accrues("ex/d1", 2 * 3072, "after growing d1 to 3 GiB");
+    w.accrues("ex/d2", 2 * 1024, "after growing d1 (untouched volume)");
+
+    // Removed: d1 is retained and goes on; d2 and sh are deleted and stop.
+    api.remove_app("ex").await.ok();
+    wait_open(&api, "ex", 0).await;
+    for slot in 0..2 {
+        vol::wait_state(&api, "ex", "d1", Some(slot), "retained", 60).await;
+    }
+    for gone in ["d2", "sh"] {
+        wait_until(LONG, &format!("{gone} is deleted"), || {
+            let api = api.clone();
+            async move {
+                (api.get(&format!("/v2/apps/ex/volumes/{gone}/status")).await.status == 404)
+                    .then_some(())
+            }
+        })
+        .await;
+    }
+    sleep(3_000).await;
+    let w = volume_window(&api, 8_000).await;
+    w.accrues("ex/d1", 2 * 3072, "retained after the app was removed");
+    w.flat("ex/d2", "after d2 was deleted");
+    w.flat("ex/sh", "after sh was deleted");
+    assert_volume_costs(&api, &["ex/d2", "ex/sh"], &["ex/d1"]).await;
+    assert!(cloud.violations().is_empty(), "{:?}", cloud.violations());
+    cloud.stop().await;
+    f.shutdown().await;
+}
+}
+
+test_alone! {
 /// EDGE-307 [B]: a settle that crosses 00:00 UTC is split at the boundary: with every node's day
 /// clock moved so that midnight falls 100 s after the test starts, a pod placed before and stopped
 /// after has one row on each day whose `pod_ms` are the time before and after the boundary
