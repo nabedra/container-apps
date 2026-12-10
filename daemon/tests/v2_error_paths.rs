@@ -177,10 +177,7 @@ async fn pods_of(api: &V2, ids: &[String]) -> Vec<Value> {
     let mut out = Vec::new();
     for m in api.list_all("/v2/machines", &[]).await {
         let id = m["id"].as_str().unwrap_or("").to_string();
-        for p in api
-            .list_all(&format!("/v2/machines/{id}/pods"), &[])
-            .await
-        {
+        for p in api.list_all(&format!("/v2/machines/{id}/pods"), &[]).await {
             if ids.iter().any(|i| p["app_id"] == json!(i)) {
                 out.push(p);
             }
@@ -235,7 +232,10 @@ async fn refuse(api: &V2, req: Req, status: u16, code: &str, path: &str) -> ApiE
         r.summary(),
         again.summary()
     );
-    assert_ne!(e2.request_id, e.request_id, "two answers share a request id");
+    assert_ne!(
+        e2.request_id, e.request_id,
+        "two answers share a request id"
+    );
     assert_eq!(state(api).await, before, "{path}: something was committed");
     for id in &fresh {
         assert_eq!(
@@ -245,7 +245,10 @@ async fn refuse(api: &V2, req: Req, status: u16, code: &str, path: &str) -> ApiE
         );
     }
     let pods = pods_of(api, &fresh).await;
-    assert!(pods.is_empty(), "{path}: a pod exists after a refusal: {pods:?}");
+    assert!(
+        pods.is_empty(),
+        "{path}: a pod exists after a refusal: {pods:?}"
+    );
     e
 }
 
@@ -855,7 +858,11 @@ async fn edge012_two_missing_secrets_name_the_earlier_entry_in_every_order() {
     let path = |i: usize| format!("apps[{i}].pod_spec.env[\"S\"]");
     refuse(
         &api,
-        Req::Batch(vec![bad("zzz", "m-1"), bad("mmm", "m-2"), bad("aaa", "m-3")]),
+        Req::Batch(vec![
+            bad("zzz", "m-1"),
+            bad("mmm", "m-2"),
+            bad("aaa", "m-3"),
+        ]),
         400,
         "invalid",
         &path(0),
@@ -863,7 +870,11 @@ async fn edge012_two_missing_secrets_name_the_earlier_entry_in_every_order() {
     .await;
     refuse(
         &api,
-        Req::Batch(vec![bad("aaa", "m-1"), bad("mmm", "m-2"), bad("zzz", "m-3")]),
+        Req::Batch(vec![
+            bad("aaa", "m-1"),
+            bad("mmm", "m-2"),
+            bad("zzz", "m-3"),
+        ]),
         400,
         "invalid",
         &path(0),
@@ -1048,11 +1059,7 @@ async fn edge013_two_owned_routes_name_the_earlier_entry_in_every_order() {
     .await;
     refuse(
         &api,
-        Req::Batch(vec![
-            free("zzz"),
-            free("mmm"),
-            with("aaa", "a.example.com"),
-        ]),
+        Req::Batch(vec![free("zzz"), free("mmm"), with("aaa", "a.example.com")]),
         409,
         "conflict",
         &at(2),
@@ -1204,9 +1211,7 @@ async fn edge203_two_unresolvable_images_name_the_earlier_entry_in_every_order()
 async fn edge306_two_wrong_volumes_name_the_earlier_key_in_every_order() {
     let f = Fleet::exact(4, vec![Spec::roomy()], 1).await;
     let api = f.api();
-    let vol = |name: &str, kind: &str, gib: Option<u64>| {
-        json!({"name": name, "type": kind, "size": gib.map(|g| g * GIB)})
-    };
+    let vol = |name: &str, kind: &str, gib: Option<u64>| json!({"name": name, "type": kind, "size": gib.map(|g| g * GIB)});
     let base = |id: &str| {
         let mut a = svc(id, 0.05, 32).build();
         a["volumes"] = json!({"/a": vol("da", "persistent", Some(2)),
@@ -1415,7 +1420,10 @@ async fn res303_handlers_that_do_not_fit_name_the_earliest_entry_in_every_order(
         .await;
         refused(
             &api,
-            happ("aaa", events.iter().map(|e| sized(*e, 0.05, 3072)).collect()),
+            happ(
+                "aaa",
+                events.iter().map(|e| sized(*e, 0.05, 3072)).collect(),
+            ),
             400,
             "invalid",
             &memory(0),
