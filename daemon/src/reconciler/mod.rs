@@ -144,18 +144,24 @@ fn empty_in_state(snap: &ClusterSnapshot, state: OperationalState) -> Vec<Machin
 pub struct Unreachable {
     /// Term start (every timer starts here at the latest).
     pub term_start: Millis,
+    /// When this term first saw each machine. A machine that joins during the term gets its
+    /// full `delay` from then: without it, a machine enrolled long after the term started and
+    /// not yet heard from (its daemon restarting right after enrolment) would be committed
+    /// unreachable at once.
+    first_seen: std::collections::HashMap<MachineId, Millis>,
 }
 
 impl Unreachable {
     pub fn start_term(&mut self, now: Millis) {
         self.term_start = now;
+        self.first_seen.clear();
     }
     /// `SetMachineState { reachable: Some(false) }` for every reachable machine with no
-    /// contact for `delay` since max(term start, last contact), and `reachable: Some(true)`
-    /// for every unreachable machine contacted since (a contact in this term, less than
-    /// `delay` ago).
+    /// contact for `delay` since max(term start, first seen in this term, last contact), and
+    /// `reachable: Some(true)` for every unreachable machine contacted since (a contact in
+    /// this term, less than `delay` ago).
     pub fn due(
-        &self,
+        &mut self,
         snap: &ClusterSnapshot,
         last_contact: &dyn Fn(MachineId) -> Option<Millis>,
         delay_ms: i64,
@@ -165,12 +171,17 @@ impl Unreachable {
     }
 
     fn due_for_machines(
-        &self,
+        &mut self,
         machines: &[MachineRecord],
         last_contact: &dyn Fn(MachineId) -> Option<Millis>,
         delay_ms: i64,
         now: Millis,
     ) -> Vec<Command> {
+        self.first_seen
+            .retain(|id, _| machines.iter().any(|m| m.id == *id));
+        for m in machines {
+            self.first_seen.entry(m.id).or_insert(now);
+        }
         let set = |id: MachineId, reachable: bool| Command::SetMachineState {
             id,
             state: None,
@@ -183,7 +194,15 @@ impl Unreachable {
             // A contact from an earlier term does not count: this leader did not see it.
             let last = last_contact(m.id).filter(|t| *t >= self.term_start);
             if m.reachable {
-                let since = last.unwrap_or(self.term_start).max(self.term_start);
+                let seen = self
+                    .first_seen
+                    .get(&m.id)
+                    .copied()
+                    .unwrap_or(self.term_start);
+                let since = last
+                    .unwrap_or(self.term_start)
+                    .max(self.term_start)
+                    .max(seen);
                 if now.saturating_sub(since) >= delay_ms {
                     out.push(set(m.id, false));
                 }
@@ -195,14 +214,31 @@ impl Unreachable {
     }
 }
 
+/// A wake-up of the reconciler task at a given time, besides commits and its period.
+type WakeAt = tokio::sync::watch::Sender<Option<tokio::time::Instant>>;
+
 /// Leader task wrapping [`reconcile`], plus drain completion and the removal of a leaving
 /// machine once it is empty and no longer in the Raft membership (the voter task replaces
-/// a leaving voter first).
-#[derive(Default)]
+/// a leaving voter first). Besides commits it wakes up when a replacement pod's healthy hold
+/// ends ([`rollout::next_hold_end`]): that is when its old copy may go, and no commit says so.
 pub struct ReconcilerTask {
     /// Draining machines whose `machine.drained` was emitted this term.
     drained_reported: BTreeSet<MachineId>,
+    /// The next hold end, set by every pass.
+    hold_ends: WakeAt,
 }
+
+impl Default for ReconcilerTask {
+    fn default() -> ReconcilerTask {
+        ReconcilerTask {
+            drained_reported: BTreeSet::new(),
+            hold_ends: tokio::sync::watch::channel(None).0,
+        }
+    }
+}
+
+/// A little after a hold ends, so the pass reads it as ended.
+const HOLD_WAKE_MARGIN: Duration = Duration::from_millis(20);
 
 #[async_trait]
 impl LeaderTask for ReconcilerTask {
@@ -215,6 +251,42 @@ impl LeaderTask for ReconcilerTask {
     fn wake_on_commit(&self) -> Option<crate::state::DispatchWake> {
         Some(crate::state::DispatchWake::Reconciliation)
     }
+    /// Commits, and the hold end the last pass found. The forwarding task ends with the term
+    /// (when the task loop drops the receiver).
+    fn wake_updates(&self, ctx: &LeaderContext) -> Option<tokio::sync::watch::Receiver<()>> {
+        let mut commits = self
+            .wake_on_commit()
+            .map(|wake| ctx.state.dispatch_changes(wake))?;
+        let mut holds = self.hold_ends.subscribe();
+        let (tx, rx) = tokio::sync::watch::channel(());
+        tokio::spawn(async move {
+            let mut due: Option<tokio::time::Instant> = *holds.borrow_and_update();
+            let mut commits_open = true;
+            loop {
+                let at = due.unwrap_or_else(tokio::time::Instant::now);
+                tokio::select! {
+                    _ = tx.closed() => return,
+                    r = commits.changed(), if commits_open => match r {
+                        Ok(()) => {
+                            tx.send_replace(());
+                        }
+                        Err(_) => commits_open = false,
+                    },
+                    r = holds.changed() => {
+                        if r.is_err() {
+                            return;
+                        }
+                        due = *holds.borrow_and_update();
+                    }
+                    _ = tokio::time::sleep_until(at), if due.is_some() => {
+                        due = None;
+                        tx.send_replace(());
+                    }
+                }
+            }
+        });
+        Some(rx)
+    }
     async fn start_term(&mut self, _ctx: &LeaderContext) -> crate::Result<()> {
         self.drained_reported.clear();
         Ok(())
@@ -222,18 +294,24 @@ impl LeaderTask for ReconcilerTask {
     async fn tick(&mut self, ctx: &LeaderContext) -> crate::Result<()> {
         let state = ctx.state.clone();
         let legacy_drains = !ctx.raft.cell_drain_active();
-        let (commands, empty, leaving) = crate::scheduler::placement_work(move || {
+        let (commands, empty, leaving, hold_end) = crate::scheduler::placement_work(move || {
             let snap = state.snapshot()?;
             let inputs = state.rollout_inputs()?;
-            let commands = reconcile_with(&snap, &inputs, now_ms());
+            let now = now_ms();
+            let commands = reconcile_with(&snap, &inputs, now);
+            let hold_end = rollout::next_hold_end(&snap, &inputs, now)
+                .map(|end| Duration::from_millis(u64::try_from(end - now).unwrap_or(0)));
             let empty = if legacy_drains {
                 drained(&snap).into_iter().collect::<BTreeSet<_>>()
             } else {
                 BTreeSet::new()
             };
-            Ok::<_, crate::Error>((commands, empty, leavable(&snap)))
+            Ok::<_, crate::Error>((commands, empty, leavable(&snap), hold_end))
         })
         .await??;
+        self.hold_ends.send_replace(
+            hold_end.map(|wait| tokio::time::Instant::now() + wait + HOLD_WAKE_MARGIN),
+        );
         let mut first_err = None;
         for (cmd, res) in commands
             .iter()

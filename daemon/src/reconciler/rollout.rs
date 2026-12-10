@@ -73,6 +73,45 @@ pub(crate) fn retire_outdated(
     }
 }
 
+/// When the next replacement pod ends its healthy hold (ms, after `now`): the earliest
+/// `ready_since + HEALTHY_HOLD_MS` of a ready pod that an older ready copy of the same slot
+/// waits for ([`retire_outdated`] lets that copy go then). The reconciler task wakes up at
+/// that time, so the old pod is retired when the hold ends, not at the next periodic pass.
+pub(crate) fn next_hold_end(
+    snap: &ClusterSnapshot,
+    inputs: &RolloutInputs,
+    now: Millis,
+) -> Option<Millis> {
+    let ready = |r: &AllocationRecord| {
+        r.state == AllocationState::Active && r.status == CommittedStatus::Ready
+    };
+    let mut slots: BTreeMap<&InstanceId, Vec<&AllocationRecord>> = BTreeMap::new();
+    for a in &snap.allocations {
+        if !crate::state::rollout::is_run(&a.instance) {
+            slots.entry(&a.instance).or_default().push(a);
+        }
+    }
+    let mut next: Option<Millis> = None;
+    for rows in slots.values() {
+        for q in rows.iter().filter(|q| ready(q)) {
+            let waited_for = rows.iter().any(|r| r.generation < q.generation && ready(r));
+            if !waited_for || failed(inputs, &q.instance, q.generation) {
+                continue;
+            }
+            let since = inputs
+                .details
+                .get(&(q.instance.clone(), q.generation))
+                .and_then(|d| d.ready_since);
+            if let Some(end) = since.map(|t| t.saturating_add(HEALTHY_HOLD_MS)) {
+                if end > now {
+                    next = Some(next.map_or(end, |n| n.min(end)));
+                }
+            }
+        }
+    }
+    next
+}
+
 /// Stop-then-start for a pod with a persistent volume, local or external (plan
 /// `cluster/app/volumes.md`: a slot's volume is never mounted by two pods; a shared volume
 /// does not make a pod stateful): whether this outdated copy is stopped now. One slot of the
