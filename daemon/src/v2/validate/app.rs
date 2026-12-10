@@ -25,6 +25,7 @@ use super::{
     pod_spec, redact,
 };
 use crate::error::Result;
+use crate::v2::normalize::RequestOrder;
 use crate::v2::wire::{
     self, Aggregation, Change, ChangeAction, DiffEntry, Https, MetricSource, MetricType, Scale,
     VolumeType,
@@ -43,6 +44,12 @@ pub fn validate(spec: &wire::App) -> Result<()> {
 /// sorted by key. A handler-only app has `pod_spec: null, scale: null, routes: [],
 /// volumes: {}`.
 pub fn normalized(spec: &wire::App) -> Result<Value> {
+    normalized_ordered(spec).map(|(v, _)| v)
+}
+
+/// [`normalized`] and, for the lists it sorts (`routes`, `handlers`), the request's index of
+/// each normalized entry (v2.md §5: an error found later names the request's index).
+pub fn normalized_ordered(spec: &wire::App) -> Result<(Value, RequestOrder)> {
     dns_label("id", &spec.id, "app id")?;
 
     let handler_only = spec.pod_spec.is_none();
@@ -102,9 +109,10 @@ pub fn normalized(spec: &wire::App) -> Result<Value> {
                 format!("route {}{} is declared twice in this app", r.domain, r.path),
             ));
         }
-        routes.push(route_value(r));
+        routes.push((route_value(r), i));
     }
-    routes.sort_by(|a, b| route_sort_key(a).cmp(&route_sort_key(b)));
+    routes.sort_by(|a, b| route_sort_key(&a.0).cmp(&route_sort_key(&b.0)));
+    let (routes, route_order): (Vec<Value>, Vec<usize>) = routes.into_iter().unzip();
 
     if handler_only && !spec.volumes.is_empty() {
         return Err(bad(
@@ -173,9 +181,10 @@ pub fn normalized(spec: &wire::App) -> Result<Value> {
         m.insert("event".into(), Value::String(h.event.clone()));
         m.insert("pod_spec".into(), p);
         m.insert("timeout".into(), Value::from(h.timeout));
-        handlers.push(Value::Object(m));
+        handlers.push((Value::Object(m), i));
     }
-    handlers.sort_by(|a, b| a["event"].as_str().cmp(&b["event"].as_str()));
+    handlers.sort_by(|a, b| a.0["event"].as_str().cmp(&b.0["event"].as_str()));
+    let (handlers, handler_order): (Vec<Value>, Vec<usize>) = handlers.into_iter().unzip();
 
     let mut out = Map::new();
     out.insert("id".into(), Value::String(spec.id.clone()));
@@ -185,7 +194,11 @@ pub fn normalized(spec: &wire::App) -> Result<Value> {
     out.insert("volumes".into(), Value::Object(volumes));
     out.insert("labels".into(), labels);
     out.insert("handlers".into(), Value::Array(handlers));
-    Ok(Value::Object(out))
+    let order = RequestOrder {
+        handlers: handler_order,
+        routes: route_order,
+    };
+    Ok((Value::Object(out), order))
 }
 
 /// Default `max_age` of a custom rule (plan `scaling.md`: `"60s"`).

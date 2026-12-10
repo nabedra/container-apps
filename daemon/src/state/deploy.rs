@@ -33,6 +33,7 @@ use super::blueprint;
 use super::db;
 use crate::error::{Error, Result};
 use crate::types::*;
+use crate::v2::normalize::RequestOrder;
 use crate::v2::wire;
 use rusqlite::{Connection, OptionalExtension, params};
 use serde_json::{Value, json};
@@ -558,6 +559,8 @@ struct Candidate {
     pins: StoredPins,
     hash: Vec<u8>,
     stored: Option<AppDeclRow>,
+    /// The request's index of each sorted `handlers` / `routes` entry (empty: a rollback).
+    order: RequestOrder,
 }
 
 impl Candidate {
@@ -566,8 +569,10 @@ impl Candidate {
             .as_ref()
             .is_none_or(|s| s.normalized_hash != self.hash)
     }
+    /// The §5 path of an error about this app: the batch prefix, and the request's own index
+    /// in place of a normalized (sorted) `handlers[n]` or `routes[n]` (v2.md §5).
     fn path(&self, p: &str) -> String {
-        format!("{}{p}", self.prefix)
+        format!("{}{}", self.prefix, self.order.path(p))
     }
 }
 
@@ -661,6 +666,7 @@ pub(crate) fn deploy_apps(
             pins,
             hash,
             stored,
+            order: d.order.clone(),
         });
     }
     let kind = if batch { "batch" } else { "app" };
@@ -905,7 +911,12 @@ fn validate_state(ctx: &Ctx<'_>, candidates: &[Candidate]) -> Result<()> {
         .map(|c| c.prefix.as_str())
         .collect();
     check_shared_volume_handlers(ctx, &changed, &prefixes)?;
-    check_handler_room(ctx, &changed, &prefixes)?;
+    let orders: Vec<&RequestOrder> = candidates
+        .iter()
+        .filter(|c| c.changed())
+        .map(|c| &c.order)
+        .collect();
+    check_handler_room(ctx, &changed, &prefixes, &orders)?;
     Ok(())
 }
 
@@ -1020,9 +1031,15 @@ fn check_shared_volume_handlers(
 /// `handlers[i]`), else `invalid` at `<prefix>handlers[i].pod_spec.cpu` / `.memory`.
 /// (P8) Apps are added in command order to the reservation of the unchanged apps; the first
 /// app that makes it exceed some controller's allocatable (capacity minus the system
-/// reservation; pods placed there do not count) is refused at its largest handler. A
-/// controller that has not measured its resources yet (all zero) is not checked.
-fn check_handler_room(ctx: &Ctx<'_>, apps: &[(&str, &wire::App)], prefixes: &[&str]) -> Result<()> {
+/// reservation; pods placed there do not count) is refused at its largest handler, named by
+/// its index in the request (`orders`; v2.md §5), the first one the request lists among equal
+/// handlers. A controller that has not measured its resources yet (all zero) is not checked.
+fn check_handler_room(
+    ctx: &Ctx<'_>,
+    apps: &[(&str, &wire::App)],
+    prefixes: &[&str],
+    orders: &[&RequestOrder],
+) -> Result<()> {
     if apps.iter().all(|(_, a)| a.handlers.is_empty()) {
         return Ok(());
     }
@@ -1054,13 +1071,16 @@ fn check_handler_room(ctx: &Ctx<'_>, apps: &[(&str, &wire::App)], prefixes: &[&s
         }
         sum
     };
-    for ((id, app), prefix) in apps.iter().zip(prefixes) {
+    let none = RequestOrder::default();
+    for (k, ((id, app), prefix)) in apps.iter().zip(prefixes).enumerate() {
+        let order = orders.get(k).copied().unwrap_or(&none);
+        // (index in the request, value) of the largest; ties go to the one listed first.
         let largest = |f: &dyn Fn(&wire::HandlerDecl) -> u64| {
             app.handlers
                 .iter()
                 .enumerate()
-                .max_by_key(|(i, h)| (f(h), std::cmp::Reverse(*i)))
-                .map(|(i, h)| (i, f(h)))
+                .map(|(n, h)| (order.handler(n), f(h)))
+                .max_by_key(|(i, v)| (*v, std::cmp::Reverse(*i)))
         };
         let Some((ci, c)) = largest(&|h| cpu_milli(h.pod_spec.cpu)) else {
             continue;
@@ -1664,6 +1684,7 @@ pub(crate) fn rollback_app(
             pins: old.resolved_images,
             hash,
             stored: Some(stored),
+            order: RequestOrder::default(),
         }],
     )
 }

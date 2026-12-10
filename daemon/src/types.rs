@@ -680,6 +680,10 @@ pub struct AppDecl {
     pub normalized_hash: Vec<u8>,
     /// Image string as declared -> pin.
     pub images: BTreeMap<String, ImagePin>,
+    /// The request's index of each sorted `handlers` and `routes` entry: errors found in
+    /// apply name the request's index (v2.md §5).
+    #[serde(default)]
+    pub order: crate::v2::normalize::RequestOrder,
 }
 
 /// Change-map 2.5: a freshly resolved digest reference, or "keep the stored pin".

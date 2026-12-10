@@ -544,7 +544,8 @@ pub(crate) fn event_pattern(path: &str, s: &str) -> Result<()> {
 /// declaration, with its §5 path: `pod_spec.env["X"]`, `handlers[i].pod_spec.env["X"]`
 /// (indices of the normalized `handlers`, sorted by event) and a webhook's `secret`. For the
 /// state machine's existence check (`invalid` at that path when missing) and for the
-/// "referenced by" check of `secrets.remove`.
+/// "referenced by" check of `secrets.remove`. An error about a deploy's request rewrites the
+/// path to the request's own index first (`normalize::RequestOrder::path`, v2.md §5).
 pub fn secret_refs(declared: &Value) -> Vec<(String, String)> {
     let mut out = Vec::new();
     let mut from_env = |base: &str, pod: Option<&Value>| {

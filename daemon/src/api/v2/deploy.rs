@@ -140,21 +140,39 @@ fn image_error(e: Error, image: &str, path: &str) -> Error {
     }
 }
 
-/// Image string -> the §5 path of its first use in a normalized declaration.
-fn image_paths(declared: &Value) -> BTreeMap<String, String> {
-    let mut out = BTreeMap::new();
+/// Image string -> the §5 path of its first use in the request: `pod_spec.image`, else the
+/// handler the request lists first (`order` maps the normalized handlers, sorted by event,
+/// back to the request's indices).
+fn image_paths(declared: &Value, order: &normalize::RequestOrder) -> BTreeMap<String, String> {
+    let mut first: BTreeMap<String, Option<usize>> = BTreeMap::new();
     if let Some(i) = declared.pointer("/pod_spec/image").and_then(Value::as_str) {
-        out.insert(i.to_string(), "pod_spec.image".to_string());
+        first.insert(i.to_string(), None);
     }
     if let Some(hs) = declared.get("handlers").and_then(Value::as_array) {
-        for (j, h) in hs.iter().enumerate() {
+        for (n, h) in hs.iter().enumerate() {
             if let Some(i) = h.pointer("/pod_spec/image").and_then(Value::as_str) {
-                out.entry(i.to_string())
-                    .or_insert_with(|| format!("handlers[{j}].pod_spec.image"));
+                let j = order.handler(n);
+                first
+                    .entry(i.to_string())
+                    .and_modify(|at| {
+                        if at.is_some_and(|k| j < k) {
+                            *at = Some(j);
+                        }
+                    })
+                    .or_insert(Some(j));
             }
         }
     }
-    out
+    first
+        .into_iter()
+        .map(|(image, at)| {
+            let path = match at {
+                None => "pod_spec.image".to_string(),
+                Some(j) => format!("handlers[{j}].pod_spec.image"),
+            };
+            (image, path)
+        })
+        .collect()
 }
 
 /// Normalizes each app and settles its image pins (§8): an image string already pinned in
@@ -183,7 +201,7 @@ pub(super) async fn prepare(
     let mut out = Vec::with_capacity(apps.len());
     for (i, (a, n)) in apps.iter().zip(normalized).enumerate() {
         let stored = state.app_decl(&a.id)?;
-        let paths = image_paths(&n.declared);
+        let paths = image_paths(&n.declared, &n.order);
         let mut images = BTreeMap::new();
         for image in &n.images {
             let reuse = !refresh
@@ -227,6 +245,7 @@ pub(super) async fn prepare(
             declared: n.declared,
             normalized_hash: n.hash.to_vec(),
             images,
+            order: n.order,
         });
     }
     Ok(out)
