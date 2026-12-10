@@ -18,7 +18,11 @@
 #
 # Steps (run in this order; BLK_ONLY="EDGE-001 RES-004" runs only those, prerequisites taken as met):
 #   EDGE-001  a cluster of one machine does everything alone                         (m1 only)
-#   COO-012   voter counts 1,1,1,1,3 while joining 2 workers then 2 controllers
+#   COO-012   voter counts 1,1,1,1,3 while joining 2 workers then 2 controllers (COR-125 is checked after
+#             each stage too)
+#   COR-010   each joined machine listed active with the address, architecture and daemon version it
+#             reports, ingress true on m3 only; COR-011: three voters, a leader, a deploy through each
+#             controller's own endpoint with a rising revision
 #   SEC-005   no signer or decrypt key sentinel on a worker, before and after a restart
 #   SEQ       COR-067 (unlabelled containers untouched through deploy, scale, update, restart, stop,
 #             start, remove, drain of m2, leave of m3, stop and start of the daemon on m4) and
@@ -379,6 +383,75 @@ step_joins() {
 		if [ "$r" = voter ]; then pass COO-012 "controller $m reports role voter"; else fail COO-012 "controller $m reports role '$r' (three voters expected)"; ok=0; fi
 	done
 	note COO-012 "not checked here: 12 machines, 100 seeds, replacement of a voter by a standby (in process: coo012_voter_set_is_bounded_and_no_worker_is_admitted, 2 seeds on 9 machines)"
+	return 0
+}
+
+# ── COR-010 and COR-011: what the joins above produced ──────────────────────────────────────
+
+# arch_of M: Machine.architecture as the machine itself reports it (uname -m).
+arch_of() {
+	local a
+	a=$(mx "$1" uname -m)
+	case $a in
+	x86_64) echo amd64 ;;
+	aarch64) echo arm64 ;;
+	*) echo "$a" ;;
+	esac
+}
+
+step_enrolment() {
+	local m id j want_ing own_ver mism ok=1 want got leader prev rev apps="" a
+	for m in m2 m3 m4 m5; do
+		id=$(machine_id_of "$m") || { fail COR-010 "$m is not listed"; ok=0; continue; }
+		j=$(nca_q machine get "$id") || { fail COR-010 "machine get $id ($m) failed"; ok=0; continue; }
+		want_ing=false
+		[ "$m" != m3 ] || want_ing=true
+		own_ver=$(mx "$m" nca --json status | python3 "$HERE/lj.py" path local.version)
+		mism=$(printf '%s' "$j" | python3 -c '
+import json, sys
+m = json.load(sys.stdin)
+want = {"status": "active", "address": sys.argv[1], "architecture": sys.argv[2], "daemon_version": sys.argv[3], "ingress": sys.argv[4] == "true"}
+print("; ".join(f"{k}={m.get(k)!r} (want {v!r})" for k, v in want.items() if m.get(k) != v))
+' "$(ip_of "$m"):7400" "$(arch_of "$m")" "$own_ver" "$want_ing")
+		if [ -z "$mism" ]; then
+			pass COR-010 "$m ($id): active, address $(ip_of "$m"):7400, architecture $(arch_of "$m") (uname), daemon_version $own_ver (its own status), ingress $want_ing"
+		else
+			fail COR-010 "$m ($id) differs from what the machine reports: $mism"
+			ok=0
+		fi
+	done
+	note COR-010 "not checked here: a join through a plain member (a worker cannot be the peer in 1.1.0, decision 49), the full-machine precondition and the pod placed on the new machine within 60 s, 20 seeds"
+
+	# COR-011: m1, m4 and m5 are the three controllers
+	want=$(for m in m1 m4 m5; do machine_id_of "$m"; done | sort | tr '\n' ' ')
+	got=$(nca_q cluster status | python3 -c 'import json,sys; print(" ".join(sorted(json.load(sys.stdin)["voter_ids"])), end=" ")')
+	leader=$(nca_q cluster status | python3 "$HERE/lj.py" get leader_id)
+	if [ "$want" = "$got" ] && [ -n "$leader" ] && [ "$leader" != None ] && [ "$leader" != null ]; then
+		pass COR-011 "cluster status lists exactly the three controllers as voters ($got) and names leader $leader"
+	else
+		fail COR-011 "voter_ids [$got], expected [$want]; leader '$leader'"
+		ok=0
+	fi
+	prev=$(nca_q cluster status | python3 "$HERE/lj.py" get revision)
+	for m in m5 m1 m4; do
+		python3 "$HERE/mkapp.py" "c011-$m" --health / --cpu 0.05 --mem 32 --cmd "$WEBCMD" | mx "$m" sh -c "cat > /tmp/blk-c011.json" ||
+			{ fail COR-011 "could not write the app file on $m"; ok=0; continue; }
+		nca_on "$m" app deploy -f /tmp/blk-c011.json >"$WORK/last.json" 2>>"$LOG" || { fail COR-011 "deploy through $m failed"; ok=0; continue; }
+		rev=$(last_rev)
+		if [ -n "$rev" ] && [ "$rev" -gt "$prev" ] 2>/dev/null; then
+			pass COR-011 "deploy through $m committed revision $rev, above $prev"
+			prev=$rev
+		else
+			fail COR-011 "deploy through $m returned revision '$rev', not above $prev"
+			ok=0
+		fi
+		apps="$apps c011-$m"
+	done
+	for a in $apps; do
+		wait_until 120 "$a ready" app_ready "$a" 1 || { fail COR-011 "$a is not ready in 120 s"; ok=0; }
+		nca_on m1 app remove "$a" >>"$LOG" 2>&1
+	done
+	note COR-011 "not checked here: 50 seeds in a simulated cluster (in process: 3 seeds) and the 30 s bound from the second join (the join of m5 is followed by a 60 s wait in COO-012)"
 	return 0
 }
 
@@ -785,6 +858,7 @@ fi
 
 blk EDGE-001 "" step_edge001
 blk COO-012 EDGE-001 step_joins
+blk COR-010 COO-012 step_enrolment
 blk SEC-005 COO-012 step_sec005
 blk SEQ COO-012 step_seq
 blk RES-004 SEQ step_res004
