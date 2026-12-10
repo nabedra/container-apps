@@ -1652,20 +1652,32 @@ fn reset_restored_state(path: &Path, authority: &recovery::Claim) -> Result<Rest
 /// `job_run`, `cron_run`, `cron_occurrence`), handler cursors and deliveries, webhook cursors,
 /// delivery log and dead letters (webhooks and handlers deliver at least once, so events after
 /// the backup's cursors are delivered again), volumes (`volume_v2` with its provisioned disks
-/// and pending request, `volume_gone`, `volume_home`: a retained or provisioned volume is
-/// neither deleted nor created again; a `volume_home` on an old machine goes with the
-/// machine's removal), and the machine records with their blocks (until that removal).
+/// and pending request, `volume_gone`, `volume_home`: a retained volume stays `retained` and a
+/// provisioned one is neither deleted nor created again), and the machine records with their
+/// blocks until the restored leader removes them.
 ///
 /// Reset in [`reset_restored_state`]: credentials and trust (every token, including join
 /// tokens and per-run handler keys, machine identities and overlay keys; the restored cluster
 /// has new signing roots, see [`init`]), Raft positions, and the old machines' membership:
 /// every machine record is `leaving`, not joined and committed unreachable, and is fenced by
-/// a tombstone. A fenced machine never reports again, so its allocations are released at
-/// once, as in a forced removal (its job attempts become `unknown`), and the restored leader
-/// removes each old machine as an empty leaving machine (`machine.left`; the local volume
-/// data that lived there is gone with it, G14). Its pods are placed again on machines as they
-/// join; an external disk is attached elsewhere only after the forced detach of the volume
-/// protocol.
+/// a tombstone. No old machine is listed (`GET /v2/machines` skips tombstoned records,
+/// DECISIONS 27 and 40). A fenced machine never reports again, so its allocations are released
+/// at once, as in a forced removal, and the restored leader removes each old machine as an
+/// empty leaving machine (`machine.left`), exactly as a forced removal does
+/// (`state::machines::remove`):
+///
+/// - its stateless pods are placed again on machines as they join;
+/// - a slot of a declared local persistent volume whose data was on it keeps its `volume_home`
+///   naming the machine that is gone, so the slot stays pending and its volume status says the
+///   data was on a machine that is gone (way out: remove the volume or the app and declare it
+///   again; G14, FT-304);
+/// - an external disk attached to it is detached through the volume protocol's request (forced,
+///   since the machine is gone) and attached to the slot's new machine only once it is
+///   detached, so no two machines ever hold one disk.
+///
+/// Runs in flight on the old machines end once each (see [`reset_restored_state`]): cron runs
+/// `failed` with [`RUN_LOST_IN_RESTORE`] ([`end_lost_cron_runs`]), handler attempts `failed` in
+/// [`init`] so their event is delivered again.
 ///
 /// Reset here, because it describes machines that are no longer members or a moment that has
 /// passed: idempotency records (bound to tokens that no longer exist), SWIM suspicion and idle

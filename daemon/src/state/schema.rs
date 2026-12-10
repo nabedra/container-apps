@@ -166,7 +166,9 @@ CREATE TABLE IF NOT EXISTS capacity_request (id TEXT PRIMARY KEY, autoscaling TE
                          deadline INTEGER NOT NULL, created_at INTEGER NOT NULL, reason TEXT);
 -- (A2, Webhook spec design bug) A dead letter commits in the AckWebhook entry whose cursor passes it.
 -- (B4, G14) Where the data of an instance's pod-scoped `local` persistent volume lives. `scope` is the
--- app the volume row belongs to ('' for a top-level volume). Dropped with the machine or the volume.
+-- app the volume row belongs to ('' for a top-level volume). Dropped with the volume. A machine's removal
+-- (also the restored leader's removal of an old machine) drops only the rows of volumes no app declares;
+-- a declared volume's row stays, naming the machine that is gone, so its slot stays pending (FT-304).
 CREATE TABLE IF NOT EXISTS volume_home (instance TEXT NOT NULL, scope TEXT NOT NULL, volume TEXT NOT NULL,
                          machine TEXT NOT NULL, PRIMARY KEY (instance, scope, volume));
 CREATE INDEX IF NOT EXISTS volume_home_by_machine ON volume_home (machine);
