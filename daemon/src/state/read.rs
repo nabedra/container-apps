@@ -1182,7 +1182,33 @@ impl StateReader {
             return Ok(None);
         };
         let not_before = now.saturating_sub(super::deploy::DEPLOYMENT_RETENTION_MS);
-        self.read(|c| super::deploy::deployment_status(c, seq, not_before))
+        self.read(|c| {
+            let Some(mut status) = super::deploy::deployment_status(c, seq, not_before)? else {
+                return Ok(None);
+            };
+            // A pending app's entry says why, as `apps.status` does (v2.md §9 `AppStatus`
+            // counts): the reason of its first pod with no machine. One dry scheduling pass
+            // over this same read, only when some entry has a pod waiting for a machine.
+            let mut snapshot = None;
+            for app in &mut status.apps {
+                if app.state != crate::v2::wire::DeploymentState::Pending
+                    || app.message.is_some()
+                    || app.pending_pods == 0
+                {
+                    continue;
+                }
+                let snap = match &snapshot {
+                    Some(s) => s,
+                    None => snapshot.insert(Self::snapshot_from(c)?),
+                };
+                let unplaced =
+                    crate::scheduler::unplaced(snap, &app.app_id, super::deploy::MAIN_POD);
+                if let Some(first) = unplaced.into_iter().next() {
+                    app.message = Some(pending_reason(&first));
+                }
+            }
+            Ok(Some(status))
+        })
     }
 
     /// (P3) What the reconciler and the rollout task read beside the snapshot.
@@ -2254,4 +2280,16 @@ impl StateReader {
     pub fn usage_run(&self, run: &str) -> Result<Option<(UsageRow, bool)>> {
         self.read(|c| super::usage::run_totals(c, run))
     }
+}
+
+/// `"pod <pending pod id>: <reason>"`, the message `apps.status` gives a pending app (the same
+/// pod id `apps.pods` lists: `<app>:<slot>:pending`, `api/v2/apps_read.rs`).
+fn pending_reason(u: &crate::scheduler::Unplaced) -> String {
+    let i = &u.instance;
+    let id = if i.pod == super::deploy::MAIN_POD {
+        format!("{}:{}:pending", i.app, i.ordinal)
+    } else {
+        format!("{}:{}-{}:pending", i.app, i.pod, i.ordinal)
+    };
+    format!("pod {id}: {}", u.reason)
 }

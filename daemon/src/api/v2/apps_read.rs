@@ -80,9 +80,12 @@ pub(super) fn pod_dto(row: &PodRow, usage: Option<&Usage>, app_stopped: bool) ->
     wire::Pod {
         id: pod_id(&a.instance, a.allocated_at),
         app_id: a.instance.app.clone(),
-        // P8: handler-run pods are `kind: handler`
+        // P8: handler-run pods are `kind: handler`; any other run's attempt is a cron run's
+        // (decision 38: listed by `machines.pods` as `kind: cron`).
         kind: if crate::state::handlers::is_handler_run(&a.instance) {
             wire::PodKind::Handler
+        } else if is_run(&a.instance) {
+            wire::PodKind::Cron
         } else {
             wire::PodKind::App
         },
@@ -92,7 +95,10 @@ pub(super) fn pod_dto(row: &PodRow, usage: Option<&Usage>, app_stopped: bool) ->
         status: pod_status(a, detail, app_stopped),
         ready,
         addresses: vec![a.ip.to_string()],
-        created_at: detail.map(|d| d.created_at).unwrap_or(0),
+        // The placement time: the detail row is written in the entry that places the pod
+        // (`state::rollout::allocated`, from `alloc::insert_alloc`), so a listed pod has it.
+        // Never 0 (decision 38): without a row, the time of this answer.
+        created_at: detail.map_or_else(now_ms, |d| d.created_at),
         message: if ready {
             None
         } else {
