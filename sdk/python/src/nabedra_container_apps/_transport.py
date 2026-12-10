@@ -28,8 +28,8 @@ Errors: answers map to the §5 classes (``errors.error_from_wire``); when the re
 out the class follows §6.2 (``UnavailableError`` if every attempt was ``unavailable``;
 ``UnknownOutcomeError`` for a non-repeatable write any attempt of which may have reached the
 daemon, carrying the code, message, request ID and status of the daemon's last ``504`` answer
-when one arrived; ``TransportError`` otherwise). Redirects, TLS verification failures and a closed client
-raise ``TransportError``. An ``incompatible_api`` answer or handshake raises ``UnavailableError``
+when one arrived; ``TransportError`` otherwise). Redirects, TLS verification failures and a
+closed client raise ``TransportError``. An ``incompatible_api`` answer or handshake raises ``UnavailableError``
 (code ``incompatible_api``) and a cluster-ID mismatch ``AuthenticationError``; after either the
 transport refuses every later call with the same error and sends nothing.
 
