@@ -235,7 +235,9 @@ async fn connection_validation_refuses_each_defect_whole() {
     let api = env.api();
     deploy_apps(&env, two_apps_json()).await;
     let rev = api.revision().await;
-    let head = api.event_head().await;
+    // The deploy's own pod events (`pod.started`, `pod.ready`) arrive after it answered: take
+    // the head once they have settled, or they count as events of the refused calls below.
+    let head = api.settle_events(Duration::from_secs(2)).await;
 
     let long_name = "a".repeat(64);
     let cases: Vec<(&str, Value, &str, &str)> = vec![
