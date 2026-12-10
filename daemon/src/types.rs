@@ -341,6 +341,16 @@ pub enum Command {
         /// Set on a release confirmed by a machine's report: the allocation it reported on.
         allocated_at: Option<LogIndex>,
     },
+    /// (1.1.0, decision 56) The leader's failure detection suspects the machine of a
+    /// stateless app pod it placed there, and the machine never acknowledged it (no start
+    /// receipt, status still `scheduled`): the row goes without the machine's report so the
+    /// pod is placed again at once. Its reserved time ends here (`usage::stop_mark`). A pod
+    /// the machine started is never released this way (it waits for `reschedule_delay`).
+    ReleaseUnacknowledged {
+        instance: InstanceId,
+        generation: u64,
+        allocated_at: LogIndex,
+    },
     RecordStatus {
         instance: InstanceId,
         generation: u64,

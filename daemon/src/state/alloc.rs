@@ -831,6 +831,43 @@ pub(super) fn stop_intent(ctx: &Ctx<'_>, a: &AllocationRecord) -> Response {
     Ok(Outcome::Done)
 }
 
+/// (1.1.0, decision 56) `ReleaseUnacknowledged`: the leader suspects the machine of a pod it
+/// never acknowledged. Only a stateless app pod (never a job or handler attempt, FT-029),
+/// still active and `scheduled`, with no start receipt, on a machine still committed
+/// reachable (an unreachable one goes down [`release`]); anything else is ignored.
+pub(crate) fn release_unacknowledged(
+    ctx: &Ctx<'_>,
+    instance: &InstanceId,
+    generation: u64,
+    allocated_at: LogIndex,
+) -> Response {
+    let Some(a) = db::get_alloc_at(ctx.c, instance, generation, allocated_at)? else {
+        return Ok(Outcome::Ignored);
+    };
+    if is_job_instance(instance)
+        || a.state != AllocationState::Active
+        || a.status != CommittedStatus::Scheduled
+        || !super::worker_receipts::active(ctx.c)?
+        || instance_stateful(ctx.c, &a)?
+        || !db::get_machine(ctx.c, a.machine)?.is_some_and(|m| m.reachable)
+    {
+        return Ok(Outcome::Ignored);
+    }
+    let started: bool = ctx.c.query_row(
+        "SELECT EXISTS(SELECT 1 FROM pod_start_receipt
+         WHERE instance = ?1 AND generation = ?2 AND allocated_at = ?3)",
+        params![instance.to_string(), db::i(generation), db::i(allocated_at)],
+        |r| r.get(0),
+    )?;
+    if started {
+        return Ok(Outcome::Ignored);
+    }
+    // The machine did not confirm the stop: its reserved time ends at this entry.
+    super::usage::stop_mark(ctx, &a)?;
+    delete_released(ctx, &a)?;
+    Ok(Outcome::Done)
+}
+
 fn delete_released(ctx: &Ctx<'_>, a: &AllocationRecord) -> Result<()> {
     db::delete_alloc_copy(ctx.c, a)?;
     // (1.1.0, P10) The end of the allocation's reserved time, for the fill of a removed machine.

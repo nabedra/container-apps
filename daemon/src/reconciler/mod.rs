@@ -132,6 +132,31 @@ pub fn reconcile_with(snap: &ClusterSnapshot, inputs: &RolloutInputs, now: Milli
     out
 }
 
+/// Decision 56: the copies to place again at once, (instance, generation, allocated_at): a
+/// stateless app pod (never a job or handler attempt, FT-029), active and still `scheduled`,
+/// on a machine the leader's failure detection suspects (`ClusterSnapshot::suspected`) that is
+/// still committed reachable (an unreachable one is released above). The caller drops the
+/// ones whose machine sent a start receipt: a pod the machine started waits for the
+/// committed `reschedule_delay` like any running pod; `apply` checks all of it again.
+pub fn unacknowledged_on_suspected(snap: &ClusterSnapshot) -> Vec<(InstanceId, u64, LogIndex)> {
+    if snap.suspected.is_empty() {
+        return Vec::new();
+    }
+    let model = Model::build(snap);
+    snap.allocations
+        .iter()
+        .filter(|r| {
+            r.state == AllocationState::Active
+                && r.status == CommittedStatus::Scheduled
+                && !r.instance.pod.contains('.')
+                && snap.suspected.contains(&r.machine)
+                && model.machines.get(&r.machine).is_some_and(|m| m.reachable)
+                && model.pod_of(&r.instance).is_some_and(|p| !p.stateful)
+        })
+        .map(|r| (r.instance.clone(), r.generation, r.allocated_at))
+        .collect()
+}
+
 /// Draining machines that hold no allocation any more (`machine.drained`).
 pub fn drained(snap: &ClusterSnapshot) -> Vec<MachineId> {
     empty_in_state(snap, OperationalState::Draining)
@@ -299,8 +324,9 @@ impl LeaderTask for ReconcilerTask {
         });
         Some(rx)
     }
-    async fn start_term(&mut self, _ctx: &LeaderContext) -> crate::Result<()> {
+    async fn start_term(&mut self, ctx: &LeaderContext) -> crate::Result<()> {
         self.drained_reported.clear();
+        crate::scheduler::liveness::register(ctx);
         Ok(())
     }
     async fn tick(&mut self, ctx: &LeaderContext) -> crate::Result<()> {
@@ -310,7 +336,22 @@ impl LeaderTask for ReconcilerTask {
             let snap = state.snapshot()?;
             let inputs = state.rollout_inputs()?;
             let now = now_ms();
-            let commands = reconcile_with(&snap, &inputs, now);
+            let mut commands = reconcile_with(&snap, &inputs, now);
+            // Decision 56: a pod its suspected machine never acknowledged is placed again now.
+            let unacknowledged = unacknowledged_on_suspected(&snap);
+            let started = state.started(&unacknowledged)?;
+            commands.extend(
+                unacknowledged
+                    .into_iter()
+                    .filter(|key| !started.contains(key))
+                    .map(
+                        |(instance, generation, allocated_at)| Command::ReleaseUnacknowledged {
+                            instance,
+                            generation,
+                            allocated_at,
+                        },
+                    ),
+            );
             let hold_end = rollout::next_hold_end(&snap, &inputs, now)
                 .map(|end| Duration::from_millis(u64::try_from(end - now).unwrap_or(0)));
             let empty = if legacy_drains {

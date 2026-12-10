@@ -476,6 +476,7 @@ impl Dirty {
             }
             Command::Allocate { instance, .. }
             | Command::Release { instance, .. }
+            | Command::ReleaseUnacknowledged { instance, .. }
             | Command::RecordStatus { instance, .. } => {
                 if !instance.pod.contains('.') {
                     self.apps.insert(instance.app.clone());
