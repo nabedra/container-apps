@@ -721,6 +721,18 @@ pub struct DrainStatus {
     pub deadline: Option<Millis>,
     #[serde(default)]
     pub message: Option<String>,
+    /// Why a `failed` drain failed (decision 30); `null` otherwise.
+    #[serde(default)]
+    pub reason: Option<DrainReason>,
+}
+
+/// `DrainStatus.reason`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum DrainReason {
+    Timeout,
+    Unsafe,
+    Cancelled,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]

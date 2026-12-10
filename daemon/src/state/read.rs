@@ -2229,7 +2229,10 @@ impl StateReader {
     }
 
     /// The view's usage section: attribution of each listed pod (`state::usage::attribution`).
-    pub fn usage_attribution(&self, pods: &[(InstanceId, u64)]) -> Result<serde_json::Value> {
+    pub fn usage_attribution(
+        &self,
+        pods: &[(InstanceId, u64, LogIndex)],
+    ) -> Result<serde_json::Value> {
         self.read(|c| super::usage::attribution(c, pods))
     }
 

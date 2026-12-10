@@ -121,23 +121,30 @@ impl PodDetail {
     }
 }
 
-const DETAIL_COLS: &str =
-    "instance, generation, created_at, status, message, waiting_since, ready_since, settled, exits";
+const DETAIL_COLS: &str = "instance, generation, allocated_at, created_at, status, message, \
+     waiting_since, ready_since, settled, exits";
 
-type DetailKey = (InstanceId, u64);
+/// One copy: (instance, generation, allocated_at), the allocation's key.
+pub type DetailKey = (InstanceId, u64, LogIndex);
 
-fn detail_from_row(r: &rusqlite::Row<'_>) -> rusqlite::Result<(String, i64, PodDetail)> {
+/// The [`DetailKey`] of an allocation.
+pub fn detail_key(a: &AllocationRecord) -> DetailKey {
+    (a.instance.clone(), a.generation, a.allocated_at)
+}
+
+fn detail_from_row(r: &rusqlite::Row<'_>) -> rusqlite::Result<(String, i64, i64, PodDetail)> {
     Ok((
         r.get(0)?,
         r.get(1)?,
+        r.get(2)?,
         PodDetail {
-            created_at: r.get(2)?,
-            status: r.get(3)?,
-            message: r.get(4)?,
-            waiting_since: r.get(5)?,
-            ready_since: r.get(6)?,
-            settled: r.get::<_, i64>(7)? != 0,
-            exits: u32::try_from(r.get::<_, i64>(8)?).unwrap_or(u32::MAX),
+            created_at: r.get(3)?,
+            status: r.get(4)?,
+            message: r.get(5)?,
+            waiting_since: r.get(6)?,
+            ready_since: r.get(7)?,
+            settled: r.get::<_, i64>(8)? != 0,
+            exits: u32::try_from(r.get::<_, i64>(9)?).unwrap_or(u32::MAX),
         },
     ))
 }
@@ -151,15 +158,16 @@ fn details_where(
     let rows = st.query_map(p, detail_from_row)?;
     let mut out = BTreeMap::new();
     for row in rows {
-        let (instance, generation, d) = row?;
+        let (instance, generation, allocated_at, d) = row?;
         if let Ok(i) = instance.parse::<InstanceId>() {
-            out.insert((i, db::u(generation)), d);
+            out.insert((i, db::u(generation), db::u(allocated_at)), d);
         }
     }
     Ok(out)
 }
 
-/// The detail of one allocation.
+/// The detail of the newest copy of (instance, generation): a run's attempt has one copy;
+/// for an app pod's own copy use [`detail_at`].
 pub fn detail(
     c: &Connection,
     instance: &InstanceId,
@@ -169,6 +177,26 @@ pub fn detail(
         c,
         "WHERE instance = ?1 AND generation = ?2",
         &[&instance.to_string(), &db::i(generation)],
+    )?
+    .into_values()
+    .next_back())
+}
+
+/// The detail of one allocation (one copy).
+pub fn detail_at(
+    c: &Connection,
+    instance: &InstanceId,
+    generation: u64,
+    allocated_at: LogIndex,
+) -> crate::Result<Option<PodDetail>> {
+    Ok(details_where(
+        c,
+        "WHERE instance = ?1 AND generation = ?2 AND allocated_at = ?3",
+        &[
+            &instance.to_string(),
+            &db::i(generation),
+            &db::i(allocated_at),
+        ],
     )?
     .into_values()
     .next())
@@ -191,11 +219,17 @@ pub(crate) fn allocated(
     ctx: &Ctx<'_>,
     instance: &InstanceId,
     generation: u64,
+    allocated_at: LogIndex,
 ) -> crate::Result<()> {
     ctx.c.execute(
-        "INSERT OR REPLACE INTO pod_detail (instance, generation, created_at, waiting_since)
-         VALUES (?1, ?2, ?3, ?3)",
-        params![instance.to_string(), db::i(generation), ctx.at],
+        "INSERT OR REPLACE INTO pod_detail (instance, generation, allocated_at, created_at,
+         waiting_since) VALUES (?1, ?2, ?3, ?4, ?4)",
+        params![
+            instance.to_string(),
+            db::i(generation),
+            db::i(allocated_at),
+            ctx.at
+        ],
     )?;
     Ok(())
 }
@@ -212,14 +246,13 @@ pub(crate) fn record_detail(
     status: InstanceStatus,
     message: Option<&str>,
 ) -> Response {
-    let Some(a) = db::get_alloc(ctx.c, instance, generation)? else {
+    let Some(a) = db::get_alloc_at(ctx.c, instance, generation, allocated_at)? else {
         return Ok(Outcome::Ignored);
     };
-    if a.state != AllocationState::Active || a.machine != machine || a.allocated_at != allocated_at
-    {
+    if a.state != AllocationState::Active || a.machine != machine {
         return Ok(Outcome::Ignored);
     }
-    let old = detail(ctx.c, instance, generation)?.unwrap_or(PodDetail {
+    let old = detail_at(ctx.c, instance, generation, allocated_at)?.unwrap_or(PodDetail {
         created_at: ctx.at,
         waiting_since: ctx.at,
         ..PodDetail::default()
@@ -253,11 +286,13 @@ pub(crate) fn record_detail(
         return Ok(Outcome::Ignored);
     }
     ctx.c.execute(
-        "INSERT OR REPLACE INTO pod_detail (instance, generation, created_at, status, message,
-         waiting_since, ready_since, settled, exits) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)",
+        "INSERT OR REPLACE INTO pod_detail (instance, generation, allocated_at, created_at, status,
+         message, waiting_since, ready_since, settled, exits)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)",
         params![
             instance.to_string(),
             db::i(generation),
+            db::i(allocated_at),
             next.created_at,
             next.status,
             next.message,
@@ -268,6 +303,17 @@ pub(crate) fn record_detail(
         ],
     )?;
     Ok(Outcome::Done)
+}
+
+/// Of several active copies of one slot and generation that are all kept (a drain that ended
+/// while it moved the slot: decision 24), the one that stays: a ready one first, then the
+/// oldest. The others are retired; the slot keeps serving whenever any copy served.
+pub fn keeper<'a>(
+    copies: impl IntoIterator<Item = &'a AllocationRecord>,
+) -> Option<&'a AllocationRecord> {
+    copies
+        .into_iter()
+        .min_by_key(|a| (a.status != CommittedStatus::Ready, a.allocated_at))
 }
 
 /// `SetRolloutState`: `failed` records that the rollout of this generation stopped (the
@@ -360,10 +406,7 @@ pub fn problem(
                 && a.status != CommittedStatus::Ready
         })
         .find_map(|a| {
-            let m = details
-                .get(&(a.instance.clone(), a.generation))?
-                .message
-                .as_deref()?;
+            let m = details.get(&detail_key(a))?.message.as_deref()?;
             Some(format!("pod {}: {m}", pod_id(&a.instance, a.allocated_at)))
         }))
 }
@@ -373,7 +416,7 @@ pub fn problem(
 pub struct RolloutInputs {
     /// Failed rollouts: (app, pod, generation).
     pub failed: BTreeSet<(String, String, u64)>,
-    /// Every pod's detail, by (instance, generation).
+    /// Every pod's detail, by copy ([`detail_key`]).
     pub details: BTreeMap<DetailKey, PodDetail>,
 }
 
@@ -439,7 +482,7 @@ pub fn pods_of_app(c: &Connection, app: &str) -> crate::Result<Vec<PodRow>> {
         .into_iter()
         .map(|a| {
             Ok(PodRow {
-                detail: details.remove(&(a.instance.clone(), a.generation)),
+                detail: details.remove(&detail_key(&a)),
                 image: pinned_image(c, &a)?,
                 alloc: a,
             })
@@ -453,7 +496,7 @@ pub fn pods_of_machine(c: &Connection, machine: MachineId) -> crate::Result<Vec<
         .into_iter()
         .map(|a| {
             Ok(PodRow {
-                detail: detail(c, &a.instance, a.generation)?,
+                detail: detail_at(c, &a.instance, a.generation, a.allocated_at)?,
                 image: pinned_image(c, &a)?,
                 alloc: a,
             })
@@ -475,7 +518,8 @@ pub(crate) fn pod_event(ctx: &Ctx<'_>, event: &str, a: &AllocationRecord) -> cra
         "generation": a.generation,
     });
     if event == event_type::POD_FAILED {
-        let message = detail(ctx.c, &a.instance, a.generation)?.and_then(|d| d.message);
+        let message =
+            detail_at(ctx.c, &a.instance, a.generation, a.allocated_at)?.and_then(|d| d.message);
         data["exit_code"] = serde_json::json!(message.as_deref().and_then(exit_code));
         data["message"] = serde_json::json!(message);
     }

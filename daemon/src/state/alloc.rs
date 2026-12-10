@@ -374,7 +374,7 @@ pub(crate) fn insert_alloc(
         ],
     )?;
     super::idle_episodes::end(ctx, machine)?;
-    super::rollout::allocated(ctx, instance, generation)?;
+    super::rollout::allocated(ctx, instance, generation, ctx.idx)?;
     ctx.c.execute(
         "INSERT OR REPLACE INTO allocation_extra (instance, generation, disk_bytes, gpu)
          VALUES (?1, ?2, ?3, ?4)",
@@ -461,6 +461,23 @@ pub(crate) fn eligible_machine(c: &Connection, id: MachineId) -> Result<MachineR
     Ok(m)
 }
 
+/// Whether machine `id` is being vacated (draining or leaving): a copy there is moved away
+/// (decision 24). A machine that is gone counts as vacated.
+pub(crate) fn vacating(c: &Connection, id: MachineId) -> Result<bool> {
+    Ok(db::get_machine(c, id)?.is_none_or(|m| {
+        matches!(
+            m.state,
+            OperationalState::Draining | OperationalState::Leaving
+        )
+    }))
+}
+
+/// Whether copy `a` is being retired: it is stopping, or its machine is being vacated, so a
+/// replacement copy of its slot and generation may be placed (G04_SingleOwner, decision 24).
+pub(crate) fn retiring(c: &Connection, a: &AllocationRecord) -> Result<bool> {
+    Ok(a.state == AllocationState::Stopping || vacating(c, a.machine)?)
+}
+
 pub(crate) fn allocate(
     ctx: &Ctx<'_>,
     instance: &InstanceId,
@@ -510,28 +527,35 @@ pub(crate) fn allocate(
         )));
     }
 
-    // G04_SingleOwner: at most one row per (instance, generation).
+    // G04_SingleOwner (1.1.0, decision 24): at most one copy of (instance, generation) that is
+    // not being retired. A second copy is admitted only while every other copy of this
+    // generation is being retired ([`retiring`]: stopping, or on a draining or leaving
+    // machine): the move of a drain, surge then retire. Never two copies on one machine.
     let rows = db::allocs_of_instance(ctx.c, instance)?;
-    if let Some(a) = rows.iter().find(|a| a.generation == generation) {
-        return Err(violates(
-            "G04_SingleOwner",
-            format!(
-                "{instance} generation {generation} is already allocated on machine {}",
-                a.machine
-            ),
-        ));
+    for a in rows.iter().filter(|a| a.generation == generation) {
+        if a.machine == machine || !retiring(ctx.c, a)? {
+            return Err(violates(
+                "G04_SingleOwner",
+                format!(
+                    "{instance} generation {generation} is already allocated on machine {}",
+                    a.machine
+                ),
+            ));
+        }
     }
     if !rows.is_empty() {
-        // OneCopyPerStatefulOrdinal: a stateful instance never has two rows.
+        // OneCopyPerStatefulOrdinal: a stateful instance never has two rows (its volume moves
+        // with it: stop, then start).
         if is_stateful(ctx.c, &instance.app, &pod)? {
             return Err(violates(
                 "OneCopyPerStatefulOrdinal",
                 format!("{instance} is stateful and still allocated"),
             ));
         }
-        // AtMostOneSurge (SurgeFree): the new row replaces exactly one older row, and no
-        // other instance of the pod is surging.
-        if rows.len() > 1 || rows.iter().any(|a| a.generation >= generation) {
+        // AtMostOneSurge (SurgeFree): the new row replaces exactly one older row (an older
+        // generation, or this generation's copy that a drain moves), and no other instance of
+        // the pod is surging or moving.
+        if rows.len() > 1 || rows.iter().any(|a| a.generation > generation) {
             return Err(violates(
                 "AtMostOneSurge",
                 format!("{instance} already has a newer or a second row"),
@@ -644,7 +668,7 @@ pub(crate) fn allocate(
             params![instance.to_string(), scope, volume, machine.to_string()],
         )?;
     }
-    if let Some(a) = db::get_alloc(ctx.c, instance, generation)? {
+    if let Some(a) = db::get_alloc_at(ctx.c, instance, generation, ctx.idx)? {
         super::rollout::pod_event(ctx, event_type::POD_SCHEDULED, &a)?;
     }
     // Record the reservation after the last fallible write. A rejected allocation never
@@ -685,6 +709,11 @@ fn instance_stateful(c: &Connection, a: &AllocationRecord) -> Result<bool> {
 /// Rule "Release": stop intent first; the row goes only when the machine confirms the
 /// container removed, except for a stateless pod instance (never a job attempt) on a machine
 /// committed unreachable.
+///
+/// `allocated_at` names the copy (A16; the reconciler's stop intents and a machine's
+/// confirmation always name it). Without it the release is about every copy of the
+/// instance's generation: a job attempt has one, and a scale-down stops each copy of a slot
+/// it drops.
 pub(crate) fn release(
     ctx: &Ctx<'_>,
     instance: &InstanceId,
@@ -692,18 +721,33 @@ pub(crate) fn release(
     confirmed: bool,
     allocated_at: Option<LogIndex>,
 ) -> Response {
-    let Some(a) = db::get_alloc(ctx.c, instance, generation)? else {
-        return Ok(Outcome::Ignored);
+    let copies = match allocated_at {
+        Some(at) => db::get_alloc_at(ctx.c, instance, generation, at)?
+            .into_iter()
+            .collect(),
+        None => db::allocs_of_generation(ctx.c, instance, generation)?,
     };
+    let mut done = false;
+    for a in &copies {
+        done |= matches!(release_copy(ctx, a, confirmed)?, Outcome::Done);
+    }
+    Ok(if done {
+        Outcome::Done
+    } else {
+        Outcome::Ignored
+    })
+}
+
+/// [`release`] of one copy.
+fn release_copy(ctx: &Ctx<'_>, a: &AllocationRecord, confirmed: bool) -> Response {
+    let instance = &a.instance;
     if confirmed {
         // A16: a machine's confirmation names the allocation it saw removed; a late one for
-        // an earlier allocation of this instance and generation deletes nothing.
-        if a.state != AllocationState::Stopping
-            || allocated_at.map(|x| x != a.allocated_at).unwrap_or(false)
-        {
+        // an earlier allocation of this instance and generation finds no row.
+        if a.state != AllocationState::Stopping {
             return Ok(Outcome::Ignored);
         }
-        delete_released(ctx, &a)?;
+        delete_released(ctx, a)?;
         if is_job_instance(instance) {
             // COR-019: a job attempt stopped this way (drain, leave) is preempted.
             super::jobs::allocation_released(ctx, instance)?;
@@ -713,7 +757,7 @@ pub(crate) fn release(
     let machine = db::get_machine(ctx.c, a.machine)?;
     // G07_NoConcurrentStatefulWriter: a stateful instance has no exception on any path; its
     // row stays until the machine confirms or the machine is force-removed.
-    let stateful = instance_stateful(ctx.c, &a)?;
+    let stateful = instance_stateful(ctx.c, a)?;
     let unreachable = machine.as_ref().map(|m| !m.reachable).unwrap_or(true);
     // ReplaceStopsBeforeStart, ForbidNeverOverlaps: a job attempt's container may still run
     // on a machine committed unreachable, and its run counts as running until that is
@@ -722,10 +766,10 @@ pub(crate) fn release(
     let job_attempt = is_job_instance(instance);
     if !stateful && !job_attempt && unreachable {
         // ReallocateOnlyWhenCommittedUnreachable: the committed flag, never a hint.
-        delete_released(ctx, &a)?;
+        delete_released(ctx, a)?;
         return Ok(Outcome::Done);
     }
-    stop_intent(ctx, &a)
+    stop_intent(ctx, a)
 }
 
 /// Keeps the row until the worker confirms removal, including for a deleted pod.
@@ -735,8 +779,13 @@ pub(super) fn stop_intent(ctx: &Ctx<'_>, a: &AllocationRecord) -> Response {
     }
     ctx.c.execute(
         "UPDATE allocation SET state = 'stopping', changed_at = ?2 WHERE instance = ?1
-         AND generation = ?3",
-        params![a.instance.to_string(), db::i(ctx.idx), db::i(a.generation)],
+         AND generation = ?3 AND allocated_at = ?4",
+        params![
+            a.instance.to_string(),
+            db::i(ctx.idx),
+            db::i(a.generation),
+            db::i(a.allocated_at)
+        ],
     )?;
     super::rollout::pod_event(ctx, event_type::POD_DRAINING, a)?;
     if a.status == CommittedStatus::Ready {
@@ -746,7 +795,7 @@ pub(super) fn stop_intent(ctx: &Ctx<'_>, a: &AllocationRecord) -> Response {
 }
 
 fn delete_released(ctx: &Ctx<'_>, a: &AllocationRecord) -> Result<()> {
-    db::delete_alloc(ctx.c, &a.instance, a.generation)?;
+    db::delete_alloc_copy(ctx.c, a)?;
     // (1.1.0, P10) The end of the allocation's reserved time, for the fill of a removed machine.
     super::usage::allocation_released(ctx, a)?;
     super::idle_episodes::after_release(ctx, a.machine)?;
@@ -768,13 +817,12 @@ pub(crate) fn record_status(
     allocated_at: LogIndex,
     status: InstanceStatus,
 ) -> Response {
-    let Some(a) = db::get_alloc(ctx.c, instance, generation)? else {
+    let Some(a) = db::get_alloc_at(ctx.c, instance, generation, allocated_at)? else {
         return Ok(Outcome::Ignored);
     };
     // StatusOnlyForCurrentAllocation: a report for another machine, or about an earlier
     // allocation of this instance and generation (A16), is stale.
-    if a.state != AllocationState::Active || a.machine != machine || a.allocated_at != allocated_at
-    {
+    if a.state != AllocationState::Active || a.machine != machine {
         return Ok(Outcome::Ignored);
     }
     let committed = match status {
@@ -795,12 +843,13 @@ pub(crate) fn record_status(
     }
     ctx.c.execute(
         "UPDATE allocation SET status = ?2, changed_at = ?3 WHERE instance = ?1
-         AND generation = ?4",
+         AND generation = ?4 AND allocated_at = ?5",
         params![
             instance.to_string(),
             db::committed_status_str(committed),
             db::i(ctx.idx),
-            db::i(generation)
+            db::i(generation),
+            db::i(allocated_at)
         ],
     )?;
     match committed {

@@ -171,7 +171,7 @@ impl<'a> Model<'a> {
             rows.entry(&r.instance).or_default().push(r);
         }
         for list in rows.values_mut() {
-            list.sort_by_key(|r| r.generation);
+            list.sort_by_key(|r| (r.generation, r.allocated_at));
         }
         let machines = snap.machines.iter().map(|m| (m.id, m)).collect();
         let homes = snap.volume_homes.iter().map(|(i, m)| (i, *m)).collect();
@@ -242,8 +242,23 @@ impl<'a> Model<'a> {
             .any(|(_, rows)| rows.len() > 1)
     }
 
+    /// Whether machine `id` keeps what runs there: it exists and is neither draining nor
+    /// leaving. A copy on a machine being vacated is moved (decision 24).
+    pub fn keeps(&self, id: MachineId) -> bool {
+        self.machines.get(&id).is_some_and(|m| {
+            !matches!(
+                m.state,
+                OperationalState::Draining | OperationalState::Leaving
+            )
+        })
+    }
+
     /// `NeedsAlloc(i)` without the surge gate: desired, no row at the current generation, and
     /// for a stateful pod no row at all (in place: the old copy must be gone first).
+    ///
+    /// Drain (decision 24): a stateless slot whose only rows of the current generation are on
+    /// machines being vacated needs a copy too: the move copy, placed before the draining
+    /// copy stops (surge, then retire). A stateful slot keeps stop-then-start.
     pub fn needs_alloc_ignoring_surge(&self, i: &InstanceId) -> bool {
         let Some(p) = self.pod_of(i) else {
             return false;
@@ -252,10 +267,12 @@ impl<'a> Model<'a> {
             return false;
         }
         let rows = self.rows_of(i);
-        if rows.iter().any(|r| r.generation == p.generation) {
-            return false;
+        if p.stateful {
+            return rows.is_empty();
         }
-        !(p.stateful && !rows.is_empty())
+        !rows
+            .iter()
+            .any(|r| r.generation == p.generation && self.keeps(r.machine))
     }
 
     /// `depends_on`: every desired instance of every dependency pod (same app) has a ready

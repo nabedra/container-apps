@@ -644,19 +644,21 @@ pub(crate) fn oldest_day(c: &Connection) -> Result<Option<String>> {
 /// `resource_id` and the workload labels in force now. A cron run is attributed to its cron;
 /// every other pod (app pods and handler runs) to its app. `placed` holds, per listed
 /// generation, when its current allocation was placed (leader time): the meter starts there.
-pub(crate) fn attribution(c: &Connection, pods: &[(InstanceId, u64)]) -> Result<Value> {
+/// `pods` are one machine's allocations (instance, generation, allocated_at): a machine holds
+/// one copy of a slot and generation, so `placed` is that copy's (decision 24).
+pub(crate) fn attribution(c: &Connection, pods: &[(InstanceId, u64, LogIndex)]) -> Result<Value> {
     let mut apps: HashMap<String, Option<Labels>> = HashMap::new();
     let mut out = serde_json::Map::new();
     let mut placed: HashMap<String, serde_json::Map<String, Value>> = HashMap::new();
-    for (i, generation) in pods {
-        if let Some(d) = super::rollout::detail(c, i, *generation)? {
+    for (i, generation, allocated_at) in pods {
+        if let Some(d) = super::rollout::detail_at(c, i, *generation, *allocated_at)? {
             placed
                 .entry(i.to_string())
                 .or_default()
                 .insert(generation.to_string(), Value::from(d.created_at));
         }
     }
-    for (i, _) in pods {
+    for (i, _, _) in pods {
         if out.contains_key(&i.to_string()) {
             continue;
         }

@@ -75,8 +75,8 @@ pub(super) fn record(ctx: &Ctx<'_>, machine: MachineId, receipt: &VolumeReceipt)
     if container.len() > 128 || (container.is_empty() != (receipt.effect == VolumeEffect::Failed)) {
         return Ok(Outcome::Ignored);
     }
-    let row = db::get_alloc(ctx.c, &alloc.instance, alloc.generation)?
-        .filter(|a| a.machine == machine && a.allocated_at == alloc.allocated_at);
+    let row = db::get_alloc_at(ctx.c, &alloc.instance, alloc.generation, alloc.allocated_at)?
+        .filter(|a| a.machine == machine);
     let job = alloc.instance.pod.contains('.');
     if job
         && (!super::job_mounts::active(ctx.c)?

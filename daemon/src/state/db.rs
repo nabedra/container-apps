@@ -543,30 +543,59 @@ pub(crate) fn to_alloc(raw: AllocRaw) -> Result<AllocationRecord> {
     })
 }
 
-/// The row of one allocation, keyed by (instance, generation).
+/// The newest copy of (instance, generation). A job attempt always has one copy; a slot of an
+/// app has two only while a drain moves it (decision 24), so callers about an app pod's own
+/// allocation use [`get_alloc_at`].
 pub(crate) fn get_alloc(
     c: &Connection,
     instance: &InstanceId,
     generation: u64,
 ) -> Result<Option<AllocationRecord>> {
+    Ok(allocs_of_generation(c, instance, generation)?.pop())
+}
+
+/// The allocation (instance, generation, allocated_at): one copy, the key of the table.
+pub(crate) fn get_alloc_at(
+    c: &Connection,
+    instance: &InstanceId,
+    generation: u64,
+    allocated_at: LogIndex,
+) -> Result<Option<AllocationRecord>> {
     let raw = c
         .query_row(
-            &format!("SELECT {ALLOC_COLS} FROM allocation WHERE instance = ?1 AND generation = ?2"),
-            params![instance.to_string(), i(generation)],
+            &format!(
+                "SELECT {ALLOC_COLS} FROM allocation
+                 WHERE instance = ?1 AND generation = ?2 AND allocated_at = ?3"
+            ),
+            params![instance.to_string(), i(generation), i(allocated_at)],
             alloc_from_row,
         )
         .optional()?;
     raw.map(to_alloc).transpose()
 }
 
-/// Every row of an instance (two during a stateless surge), oldest generation first.
+/// Every copy of (instance, generation), oldest first (two while a drain moves the slot).
+pub(crate) fn allocs_of_generation(
+    c: &Connection,
+    instance: &InstanceId,
+    generation: u64,
+) -> Result<Vec<AllocationRecord>> {
+    allocs_where(
+        c,
+        "WHERE instance = ?1 AND generation = ?2 ORDER BY allocated_at",
+        &[&instance.to_string(), &i(generation)],
+    )
+}
+
+/// Every row of an instance (two during a stateless surge or a drain move), oldest
+/// generation first, then oldest copy.
 pub(crate) fn allocs_of_instance(
     c: &Connection,
     instance: &InstanceId,
 ) -> Result<Vec<AllocationRecord>> {
     allocs_where(
         c,
-        "WHERE instance = ?1 ORDER BY generation",
+        "WHERE instance = ?1 ORDER BY generation, allocated_at",
         &[&instance.to_string()],
     )
 }
@@ -588,7 +617,7 @@ pub(crate) fn allocs_where(
 pub(crate) fn allocs_of_machine(c: &Connection, m: MachineId) -> Result<Vec<AllocationRecord>> {
     allocs_where(
         c,
-        "WHERE machine = ?1 ORDER BY instance, generation",
+        "WHERE machine = ?1 ORDER BY instance, generation, allocated_at",
         &[&m.to_string()],
     )
 }
@@ -599,25 +628,37 @@ pub(crate) fn allocs_with_prefix(c: &Connection, prefix: &str) -> Result<Vec<All
     let end = format!("{}0", prefix.strip_suffix('/').unwrap_or(prefix));
     allocs_where(
         c,
-        "WHERE instance >= ?1 AND instance < ?2 ORDER BY instance, generation",
+        "WHERE instance >= ?1 AND instance < ?2 ORDER BY instance, generation, allocated_at",
         &[&prefix, &end],
     )
 }
 
+/// Deletes every copy of (instance, generation): a job attempt (one copy), or a slot whose
+/// copies all go (a fenced stateful slot never has two).
 pub(crate) fn delete_alloc(c: &Connection, instance: &InstanceId, generation: u64) -> Result<()> {
-    let k = instance.to_string();
+    for a in allocs_of_generation(c, instance, generation)? {
+        delete_alloc_copy(c, &a)?;
+    }
+    Ok(())
+}
+
+/// Deletes one copy (the row `a` names, by its `allocated_at`). The slot generation's
+/// `allocation_extra` row goes with its last copy.
+pub(crate) fn delete_alloc_copy(c: &Connection, a: &AllocationRecord) -> Result<()> {
+    let k = a.instance.to_string();
     c.execute(
-        "DELETE FROM allocation WHERE instance = ?1 AND generation = ?2",
-        params![k, i(generation)],
+        "DELETE FROM allocation WHERE instance = ?1 AND generation = ?2 AND allocated_at = ?3",
+        params![k, i(a.generation), i(a.allocated_at)],
     )?;
     c.execute(
-        "DELETE FROM allocation_extra WHERE instance = ?1 AND generation = ?2",
-        params![k, i(generation)],
+        "DELETE FROM allocation_extra WHERE instance = ?1 AND generation = ?2
+         AND NOT EXISTS (SELECT 1 FROM allocation WHERE instance = ?1 AND generation = ?2)",
+        params![k, i(a.generation)],
     )?;
     // The last row of a generation gone: its digest and secret pins go too, unless it is
     // still the pod's current generation (G22; a job attempt's pod name holds a `.`).
-    if !instance.pod.contains('.') {
-        gc_generation_rows(c, &instance.app, &instance.pod)?;
+    if !a.instance.pod.contains('.') {
+        gc_generation_rows(c, &a.instance.app, &a.instance.pod)?;
     }
     Ok(())
 }

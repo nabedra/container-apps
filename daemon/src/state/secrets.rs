@@ -512,6 +512,7 @@ pub(super) fn forget_registry_password(c: &Connection, name: &str, version: u64)
             SELECT json_extract(p.spec, '$.registry.password.number')
             FROM allocation_secret_pins p
             JOIN allocation a ON a.instance = p.instance AND a.generation = p.generation
+                AND a.allocated_at = p.allocated_at
             WHERE a.state = 'active'
               AND json_extract(p.spec, '$.registry.password.name') = ?1
               AND json_extract(p.spec, '$.registry.password.number') IS NOT NULL)",
@@ -605,6 +606,7 @@ pub(super) fn forget_unassigned(conn: &Connection, name: &str, version: u64) -> 
             "SELECT EXISTS (
             SELECT 1 FROM allocation_secret_pins p
             JOIN allocation a ON a.instance = p.instance AND a.generation = p.generation
+                AND a.allocated_at = p.allocated_at
             WHERE a.state = 'active' AND (
                 json_extract(p.spec, '$.registry.password.name') = ?1
                 OR EXISTS (
@@ -728,11 +730,13 @@ impl StateReader {
             if !authorized {
                 return Err(Error::forbidden("the TLS key is not the committed recipient"));
             }
-            let current = db::get_alloc(tx, &assignment.instance, assignment.generation)?;
-            if !current.is_some_and(|rec| {
-                rec.generation == assignment.generation && rec.allocated_at == assignment.allocated_at
-                    && rec.machine == worker && rec.state == AllocationState::Active
-            }) {
+            let current = db::get_alloc_at(
+                tx,
+                &assignment.instance,
+                assignment.generation,
+                assignment.allocated_at,
+            )?;
+            if !current.is_some_and(|rec| rec.machine == worker && rec.state == AllocationState::Active) {
                 return Err(Error::forbidden("the allocation is not assigned to this worker"));
             }
             let pins = tx.query_row(

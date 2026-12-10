@@ -6,7 +6,9 @@ use crate::api::http::{self, ApiResult};
 use crate::api::pagination::Pagination;
 use crate::error::Error;
 use crate::state::StateReader;
-use crate::state::drain::{COMPLETED, DrainEpisode, FAILED, RUNNING};
+use crate::state::drain::{
+    COMPLETED, DrainEpisode, FAILED, REASON_CANCELLED, REASON_TIMEOUT, REASON_UNSAFE, RUNNING,
+};
 use crate::state::machines::MachineResources;
 use crate::types::{
     AllocationRecord, AllocationState, Command, CommittedStatus, IdempotencyKey, Labels, MachineId,
@@ -255,6 +257,7 @@ fn drain_dto(id: MachineId, e: Option<&DrainEpisode>) -> wire::DrainStatus {
             state: wire::DrainState::None,
             deadline: None,
             message: None,
+            reason: None,
         };
     };
     let state = match e.state.as_str() {
@@ -267,6 +270,12 @@ fn drain_dto(id: MachineId, e: Option<&DrainEpisode>) -> wire::DrainStatus {
         state,
         deadline: e.deadline,
         message: e.message.clone(),
+        reason: match e.reason.as_deref() {
+            Some(REASON_TIMEOUT) => Some(wire::DrainReason::Timeout),
+            Some(REASON_UNSAFE) => Some(wire::DrainReason::Unsafe),
+            Some(REASON_CANCELLED) => Some(wire::DrainReason::Cancelled),
+            _ => None,
+        },
     }
 }
 

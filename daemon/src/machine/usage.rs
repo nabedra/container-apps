@@ -59,9 +59,15 @@ pub(crate) fn view_section(
     if allocations.is_empty() {
         return Ok(());
     }
-    let pods: Vec<(InstanceId, u64)> = allocations
+    let pods: Vec<(InstanceId, u64, LogIndex)> = allocations
         .iter()
-        .map(|a| (a.record.instance.clone(), a.record.generation))
+        .map(|a| {
+            (
+                a.record.instance.clone(),
+                a.record.generation,
+                a.record.allocated_at,
+            )
+        })
         .collect();
     extra.insert(VIEW_KEY.into(), state.usage_attribution(&pods)?);
     Ok(())
