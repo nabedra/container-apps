@@ -571,13 +571,13 @@ async fn drain(r: Req) -> ApiResult {
             &drain_dto(id, Some(e)),
         ));
     }
+    // Decision 46: the refusal names each app and volume that keeps the machine.
     let reader = state.clone();
-    if blocking(move || reader.holds_local_persistent(id)).await? {
-        return Err(Error::conflict(format!(
-            "machine {id} stores a local persistent volume; its data cannot move, so the \
-             machine cannot be drained"
-        ))
-        .into());
+    if let Some(refusal) =
+        blocking(move || reader.local_volume_refusal(id, crate::state::drain::Vacate::Drain))
+            .await?
+    {
+        return Err(refusal.into());
     }
     quorum_guard(cluster, &machines, id, "drain")?;
     let unsafe_why =
