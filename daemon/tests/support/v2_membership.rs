@@ -316,6 +316,24 @@ pub async fn local_answer(f: &Fleet, idx: usize) -> Option<(u16, Value)> {
     Some((r.status, r.json))
 }
 
+/// What the supervisor does for a machine that left (DECISIONS 36): waits until the daemon of
+/// node `idx` has stopped itself (`Lifecycle::Gone`, every container removed), then starts it
+/// again from its data directory, where it comes up as a machine that left and serves its Unix
+/// socket only. The harness forgets the node's machine id (it has none now).
+pub async fn restart_after_leave(f: &mut Fleet, idx: usize) {
+    let lifecycle = {
+        let node = f.c.nodes[idx].node.as_mut().expect("the node is up");
+        tokio::time::timeout(Duration::from_secs(60), node.wait_lifecycle()).await
+    };
+    assert!(
+        matches!(lifecycle, Ok(nabedra_container_apps::Lifecycle::Gone)),
+        "the daemon of node {idx}, whose machine left, did not stop itself within 60 s: {lifecycle:?}"
+    );
+    f.c.kill(idx).await;
+    f.c.nodes[idx].machine = None;
+    f.c.start(idx).await;
+}
+
 // ───────────────────────────── a writer and a leadership timeline ─────────────────────────────
 
 /// One write attempt of a [`Writer`].
