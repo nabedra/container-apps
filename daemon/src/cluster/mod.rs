@@ -476,6 +476,7 @@ pub async fn init(node: &crate::Node, opts: InitOptions) -> Result<InitResult> {
     // An unenrolled machine can have files from an earlier interrupted init.
     let raft_db = cfg.raft_db();
     let state_db = cfg.state_db();
+    let restoring = staged_restore.is_some();
     if let Some(stage) = staged_restore {
         reset_local_restore_trust(local, &cfg.data_dir)?;
         // The backup and identity are ready. Replace the main state file in one
@@ -501,7 +502,8 @@ pub async fn init(node: &crate::Node, opts: InitOptions) -> Result<InitResult> {
     }
     let store = crate::state::StateStore::open(&state_db)?;
     let reader = store.reader();
-    let raft = crate::raft::RaftHandle::start(cfg.clone(), predicted, tls, store, true).await?;
+    let raft =
+        crate::raft::RaftHandle::start(cfg.clone(), predicted, tls, store.clone(), true).await?;
     let result = async {
         raft.wait_leader(cfg.election_timeout_max * 5)
             .await
@@ -630,6 +632,9 @@ pub async fn init(node: &crate::Node, opts: InitOptions) -> Result<InitResult> {
     let shut = raft.shutdown().await;
     let (block, admin, cluster_sans) = result?;
     shut?;
+    if restoring {
+        seal_restored_log(&cfg, store).await?;
+    }
     identity.admin_sans = machine_admin_sans(&cfg, &cluster_sans, &[])?;
     write_ca_pem(&cfg, &identity.keys.ca.cert_pem)?;
     store_identity(local, &identity, block, opts.advertise, &[opts.advertise])?;
@@ -678,6 +683,44 @@ fn remove_db(path: &Path) {
     for sidecar in db_sidecars(path) {
         let _ = std::fs::remove_file(sidecar);
     }
+}
+
+/// A restore starts a new Raft group over a `state.db` that already holds the cluster: none
+/// of that state is in the new group's log, which begins at index 0. A machine that joins
+/// catches up from the leader, and with nothing purged the leader sends it that log from
+/// index 0, so the joiner applied the new entries over an empty database: its state diverged
+/// from the leader's, and the first entry whose apply needs a protocol the restored state
+/// had activated (a worker's `RecordPodStart`, "worker receipts are inactive") was a storage
+/// fault, which crash-looped the joiner (the 1.0.0 restore-then-join defect). Every
+/// activation flag (`state_meta` worker, route and volume receipts, lifecycle events,
+/// suspicion, idle episodes, pod restarts, cell transitions, scoped roles, the cron and
+/// webhook protocols) had the same fault: they are activated by an entry of the group that
+/// first ran them, and a restored group never commits that entry again.
+///
+/// So the restored state becomes the group's starting point: once init's entries are
+/// applied (the Raft instance is stopped), the applied state is cut as the group's snapshot
+/// and the log is purged up to it. The leader then sends that snapshot to every joiner
+/// before any entry, exactly as to a machine that joins after a log compaction.
+async fn seal_restored_log(cfg: &crate::NodeConfig, store: crate::state::StateStore) -> Result<()> {
+    use openraft::storage::{RaftLogStorage, RaftSnapshotBuilder, RaftStateMachine};
+    let mut log = crate::raft::LogStore::open(&cfg.raft_db())?;
+    let mut machine =
+        crate::raft::StateMachine::open(store, log.clone(), cfg.data_dir.clone()).await?;
+    let (applied, _) = machine.applied_state().await?;
+    let applied =
+        applied.ok_or_else(|| Error::internal("the restored Raft group applied no entry"))?;
+    let snapshot = machine
+        .get_snapshot_builder()
+        .await
+        .build_snapshot()
+        .await?;
+    if snapshot.snapshot.0.is_empty() || snapshot.meta.last_log_id.as_ref() != Some(&applied) {
+        return Err(Error::internal(
+            "the restored state could not be written as the group's first snapshot",
+        ));
+    }
+    log.purge(applied).await?;
+    Ok(())
 }
 
 // ───────────────────────────── join ─────────────────────────────
