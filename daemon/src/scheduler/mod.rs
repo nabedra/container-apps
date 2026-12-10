@@ -666,8 +666,9 @@ impl<'a> Fit<'a> {
 /// machines that remain under the scheduling rules ([`Fit`]: fit, architecture, data, spread),
 /// for the whole set at once, so two half-empty machines never both qualify on the strength
 /// of each other's spare room. Greedy in the order given: a candidate joins the set only if
-/// the set with it is still removable. A pod with a copy on a machine outside the set (a
-/// surge) needs no room, and a copy leaving anyway (stopping, scaled away) is ignored. A
+/// the set with it is still removable. A pod with a copy on a machine outside the set that
+/// keeps it (a surge; not a draining or leaving machine, whose copy is the one moving away)
+/// needs no room, and a copy leaving anyway (stopping, scaled away) is ignored. A
 /// machine running something this check cannot move (a cron or handler run) is never in the
 /// set. Cost per candidate: a total-room check, then one fit index and placing the set's pods.
 pub fn removable_set(snap: &ClusterSnapshot, candidates: &[MachineId]) -> BTreeSet<MachineId> {
@@ -713,9 +714,11 @@ pub fn removable_set(snap: &ClusterSnapshot, candidates: &[MachineId]) -> BTreeS
         let mut seen = BTreeSet::new();
         for m in set {
             for &i in on.get(m).map(Vec::as_slice).unwrap_or(&[]) {
+                // A copy on a machine being vacated is leaving too (decision 24: the copy a
+                // drain placed elsewhere is the one that stays).
                 let stays = copies
                     .get(i)
-                    .is_some_and(|c| c.iter().any(|x| !set.contains(x)));
+                    .is_some_and(|c| c.iter().any(|x| !set.contains(x) && model.keeps(*x)));
                 if stays || !seen.insert(i) {
                     continue;
                 }
