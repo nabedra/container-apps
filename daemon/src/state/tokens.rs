@@ -512,7 +512,8 @@ impl StateReader {
     }
 
     /// `GET /v2/tokens`: active, unexpired tokens with a v2 scope, without handler-run keys,
-    /// by id. `page_token` is the last id served.
+    /// by id. `page_token` is the last id served. A token without a v2 scope was not created
+    /// by a user (the join token `nca init` enrols its own machine with): never listed.
     pub fn api_tokens(&self, page: &PageRequest, now: Millis) -> Result<Page<TokenRecord>> {
         let limit = db::limit(page);
         let after = page.page_token.clone().unwrap_or_default();
@@ -521,13 +522,10 @@ impl StateReader {
                 "SELECT {RECORD_COLUMNS} FROM token
                  WHERE id > ?1 AND state = 'active' AND run IS NULL
                        AND (expires_at IS NULL OR expires_at > ?2)
-                       AND (scope IS NOT NULL OR role IN ('admin', 'read', 'join', 'join-control-plane'))
+                       AND scope IS NOT NULL
                  ORDER BY id LIMIT ?3"
             ))?;
-            let rows = st.query_map(
-                params![after, now, i64::from(limit + 1)],
-                record_from_row,
-            )?;
+            let rows = st.query_map(params![after, now, i64::from(limit + 1)], record_from_row)?;
             let mut items = rows.collect::<rusqlite::Result<Vec<_>>>()?;
             let next = if items.len() > limit as usize {
                 items.truncate(limit as usize);
