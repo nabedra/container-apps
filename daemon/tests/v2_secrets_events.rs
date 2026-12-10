@@ -1627,7 +1627,6 @@ async fn event_envelope_and_app_payloads_follow_the_catalog() {
 /// COR-106, v2.md §12.2: `pod.scheduled` carries `{pod_id, app_id, machine_id, generation}`
 /// and the envelope's `machine_id` names the same machine.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-#[ignore = "PRODUCT: pod.scheduled data is the 1.0.0 shape {app,pod,instance,name,machine,generation}, v2.md 12.2 says {pod_id,app_id,machine_id,generation}"]
 async fn event_pod_scheduled_payload_follows_the_catalog() {
     let (_g, id) = group(3).await;
     let mut c = single_node(id).await;
@@ -1656,7 +1655,6 @@ async fn event_pod_scheduled_payload_follows_the_catalog() {
 
 /// COR-106, v2.md §12.2: `app.stopped` carries `{app_id}`.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-#[ignore = "PRODUCT: app.stopped data is {app: id}, v2.md 12.2 says {app_id}"]
 async fn event_app_stopped_payload_follows_the_catalog() {
     let (_g, id) = group(3).await;
     let mut c = single_node(id).await;
@@ -1938,7 +1936,6 @@ async fn event_type_filters_accept_the_catalog_and_refuse_everything_else() {
 /// and no `cursor_expired` is answered while a valid token is present; a stale `cursor` alone
 /// still is. Control: the stale cursor alone does answer `410`.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-#[ignore = "PRODUCT: page_token is bound to the request cursor, so page_token plus another cursor is 400 invalid instead of the token deciding (EDGE-009)"]
 async fn event_page_token_wins_over_cursor() {
     let (_g, id) = group(4).await;
     let mut c = single_node(id).await;

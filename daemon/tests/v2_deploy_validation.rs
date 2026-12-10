@@ -679,7 +679,6 @@ async fn refusals(v2: &V2, rows: &[Case]) -> Vec<String> {
 /// above refuses 117 other defects at their paths with the same machinery, and the valid twin
 /// of the base deploys.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-#[ignore = "PRODUCT: an unknown field is reported at a doubled path (`foo.foo`, `pod_spec.bar.bar`, batch `x.x`): wire.rs path_error appends the field to a path that already ends with it"]
 async fn unknown_fields_are_refused_at_their_own_path() {
     let (mut c, v2) = one(tid(9)).await;
     let before = dump(&v2).await;
