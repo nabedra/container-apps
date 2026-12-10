@@ -513,7 +513,7 @@ pub(crate) fn allocation_released(ctx: &Ctx<'_>, instance: &InstanceId) -> Resul
         params![run, instance.ordinal, instance.app],
     )?;
     // (1.1.0, P4) A preempted attempt puts its cron run back to `pending`.
-    super::decl_cron::sync_run(ctx, &JobRunId(run.to_string()), None)?;
+    super::decl_cron::sync_run(ctx, &JobRunId(run.to_string()), None, None)?;
     Ok(())
 }
 
@@ -839,7 +839,13 @@ pub(crate) fn record_attempt(
             serde_json::json!({ "app": app, "job": job, "run": run.0, "attempt": attempt }),
         )?;
     }
+    // How the attempt's container ended, as its machine reported it just before (the
+    // detail goes with the allocation below).
+    let mut exit_report: Option<String> = None;
     if terminal(state) {
+        exit_report = super::rollout::detail(ctx.c, &instance, u64::from(attempt))?
+            .and_then(|d| d.message)
+            .filter(|m| super::rollout::exit_code(m).is_some());
         let allocation = db::get_alloc(ctx.c, &instance, u64::from(attempt))?;
         db::delete_alloc(ctx.c, &instance, u64::from(attempt))?;
         let retries = job_spec.as_ref().map(|j| j.retries).unwrap_or(0);
@@ -874,25 +880,42 @@ pub(crate) fn record_attempt(
         }
     }
     if v2_run {
-        let message = match state {
-            JobRunState::Failed => Some(failure_message(ctx, run, attempt, job_spec.as_ref())?),
-            JobRunState::Cancelled => Some("the run was cancelled".to_string()),
-            _ => None,
+        let (message, exit_code) = match state {
+            JobRunState::Failed => {
+                failure_message(ctx, run, attempt, job_spec.as_ref(), exit_report.as_deref())?
+            }
+            JobRunState::Cancelled => (Some("the run was cancelled".to_string()), None),
+            _ => (None, None),
         };
-        super::decl_cron::sync_run(ctx, run, message)?;
+        super::decl_cron::sync_run(ctx, run, message, exit_code)?;
     }
     Ok(Outcome::Done)
 }
 
-/// (1.1.0, P4) Why attempt `attempt` of `run` failed, as far as committed state tells: its
-/// timeout passed, its machine was removed, or its container ended with an error (the exit
-/// code is not reported to the control plane).
+/// (1.1.0, P4) Why attempt `attempt` of `run` failed and its exit code: its timeout passed
+/// (the daemon stopped it: no exit code), its machine was removed, or its container ended
+/// as its machine reported (`exit` is that report: the exit code and an OOM kill).
 fn failure_message(
     ctx: &Ctx<'_>,
     run: &JobRunId,
     attempt: u32,
     job: Option<&Job>,
-) -> Result<String> {
+    exit: Option<&str>,
+) -> Result<(Option<String>, Option<i64>)> {
+    failure_reason(ctx, run, attempt, job).map(|reason| match (reason, exit) {
+        (Some(reason), _) => (Some(reason), None),
+        (None, Some(exit)) => (Some(exit.to_string()), super::rollout::exit_code(exit)),
+        (None, None) => (Some(format!("attempt {attempt} ended with an error")), None),
+    })
+}
+
+/// A failure the committed state explains by itself: a timeout or a removed machine.
+fn failure_reason(
+    ctx: &Ctx<'_>,
+    run: &JobRunId,
+    attempt: u32,
+    job: Option<&Job>,
+) -> Result<Option<String>> {
     let started: Option<Option<i64>> = ctx
         .c
         .query_row(
@@ -907,11 +930,13 @@ fn failure_message(
         .map(|d| i64::try_from(d.as_millis()).unwrap_or(i64::MAX));
     if let (Some(limit), Some(Some(started))) = (limit, started) {
         if ctx.at.saturating_sub(started) >= limit {
-            return Ok(format!("the run timed out after {limit} ms"));
+            return Ok(Some(format!("the run timed out after {limit} ms")));
         }
     }
     if prev_machine_removed(ctx.c, run, u64::from(attempt))? {
-        return Ok("the machine running the attempt was removed".to_string());
+        return Ok(Some(
+            "the machine running the attempt was removed".to_string(),
+        ));
     }
-    Ok(format!("attempt {attempt} ended with an error"))
+    Ok(None)
 }

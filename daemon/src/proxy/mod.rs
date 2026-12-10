@@ -110,6 +110,8 @@ impl Caddy {
             dns: vec![],
             cpu_milli: 0,
             memory_bytes: 0,
+            cpu_reserved_milli: 0,
+            memory_reserved_bytes: 0,
             binds: vec![
                 BindMount {
                     source: dir.join("data").to_string_lossy().into_owned(),

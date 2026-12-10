@@ -21,7 +21,7 @@
 //!
 //! Materialization: the declaration is stored once and written into the rows the engine
 //! already reads: `(app, X, X)`, `(pod, X, "main")`, `(route, X, r-<12 hex>)`,
-//! `(volume, X, <name>)`, `(job, X, h-<12 hex>)` plus `handler` rows. A pod's generation
+//! `(volume, X, <name>)`, `(job, X, H-<12 hex>)` plus `handler` rows. A pod's generation
 //! bumps only when its container view changes (the 1.0.0 rule in `blueprint.rs`), so labels,
 //! routes, scale, the autoscale policy, `retain`, volume growth and handler-only changes never
 //! restart the app's pods. The `stopped` flag and the autoscaled count are runtime state and
@@ -1081,9 +1081,11 @@ pub fn route_row_name(domain: &str, path: &str) -> String {
     format!("r-{}", sha12(&format!("{domain}{path}")))
 }
 
-/// Internal job row name of the handler for `event` (change-map 2.1).
+/// Internal job row name of the handler for `event` (change-map 2.1): `H-<12 hex>`. A cron
+/// of the same app has a job row named by its `cron_id`, a lowercase DNS label, so the
+/// upper-case `H` keeps the two apart for every valid cron id (`h-<12 hex>` included).
 pub fn handler_job_name(event: &str) -> String {
-    format!("h-{}", sha12(event))
+    format!("H-{}", sha12(event))
 }
 
 /// (P8) Env name -> secret name of handler `job` of `app`, from the stored declaration (a
@@ -1507,7 +1509,7 @@ pub(crate) fn materialize_app(
         }
     }
 
-    // ── (job, X, h-<12 hex>) + handler rows
+    // ── (job, X, H-<12 hex>) + handler rows
     let mut wanted_jobs = BTreeMap::new();
     let mut new_jobs = Vec::new();
     for h in &app.handlers {
