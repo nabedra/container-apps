@@ -18,6 +18,7 @@ import os
 import random
 import re
 import socket
+import sys
 import threading
 import time
 import unittest
@@ -490,8 +491,31 @@ class DeadConnectionTests(FakeCase):
                 self.assertEqual(call(cluster, "PUT", "/v2/w", {"i": index}, write="repeatable"), {"w": 1})
             if pause:
                 time.sleep(pause)
+        # PYFT-005: "the log holds exactly 50 distinct write keys" and "a write resent for this reason
+        # carries its original Idempotency-Key, so it is applied once even if the closed connection
+        # had delivered it before closing" (v2.md 6.2: every retry reuses the key). The number of
+        # ARRIVALS is not the rule: after a reset the fake closes 50 ms after its answer, and when the
+        # client has not read the answer by then (a slow thread, Python 3.14 under load) the reset
+        # discards it, the delivered write looks lost and is resent. So: every copy has a key, the
+        # copies of one write share it, they travel on different connections, a call is resent at most
+        # once for a dead connection, and the calls have `calls // 2` distinct keys.
         writes = self.fake.api_requests(method="PUT", path="/v2/w")
-        self.assertEqual(len(writes), calls // 2, "each write arrived exactly once")
+        copies: dict[int, list] = {}
+        for request in writes:
+            copies.setdefault(request.json()["i"], []).append(request)
+        self.assertEqual(set(copies), set(range(1, calls, 2)), "every write arrived, and only those the test made")
+        for index, group in sorted(copies.items()):
+            with self.subTest(write=index):
+                self.assertTrue(all(r.key for r in group), "a copy of a write went out without an Idempotency-Key")
+                self.assertEqual(len({r.key for r in group}), 1, "a resend carries its original key")
+                self.assertEqual(len({r.conn for r in group}), len(group), "the copies travelled on different connections")
+                self.assertLessEqual(len(group), 2, "one fresh connection per call, not a loop of resends")
+                if len(group) > 1:
+                    print(
+                        f"PYFT-005 resend: write {index} key {group[0].key} arrived on connections "
+                        f"{[r.conn for r in group]}",
+                        file=sys.stderr,
+                    )
         self.assertEqual(len({r.key for r in writes}), calls // 2, "one distinct key per write")
         self.assertGreaterEqual(self.fake.connections, calls, "every call really met a dead connection")
 

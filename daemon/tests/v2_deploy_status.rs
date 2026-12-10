@@ -160,6 +160,148 @@ async fn a_pending_app_inside_a_deployment_carries_the_pending_reason() {
     assert_eq!(e["pending_pods"], json!(0), "{st}");
 }
 
+/// v2.md §10.2 "A `pending` deployment's own `message` is its first `pending` entry's (decision):
+/// the reason alone for `kind: "app"`": on a machine of 2 CPU a single app that needs 8 CPU makes
+/// a `pending` deployment whose `message` is the reason of the pending pod, word for word what
+/// `apps.status` and the entry say, with no app id in front. Negative controls: a deployment
+/// that is ready has no message at all; the reason is not empty and not a fixed text of another
+/// need (it names 8 CPU). When a machine with room joins, the deployment reads `ready` and the
+/// message is gone (null).
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_pending_single_deployment_says_the_reason_alone_and_the_message_clears() {
+    let mut f = Rt::start(4, 1, 0).await;
+    f.set_size(0, 2000, 2 * GIB, 20 * GIB).await;
+
+    // Control: a deployment that is ready carries no message.
+    let ok = f.deploy(svc("calm", "fixture/calm:1", 1)).await;
+    let st = f.wait_ready(&ok, 90).await;
+    assert_eq!(st["state"], json!("ready"), "{st}");
+    assert!(
+        st["message"].is_null(),
+        "a ready deployment has no message: {st}"
+    );
+
+    let d = f
+        .deploy(svc("lonely", "fixture/lonely:1", 1).cpu(8.0))
+        .await;
+    let st = f.dep(&d).await;
+    assert_eq!(st["state"], json!("pending"), "{st}");
+    let message = st["message"]
+        .as_str()
+        .unwrap_or_else(|| panic!("a pending deployment has no message: {st}"))
+        .to_string();
+    assert!(
+        message.contains("needs 8 CPU"),
+        "the message is not the reason of the pod: {message:?}"
+    );
+    assert!(
+        !message.starts_with("lonely"),
+        "a single app's deployment gives the reason alone, without the app id: {message:?}"
+    );
+    let status = f.status("lonely").await;
+    assert_eq!(status["state"], json!("pending"), "{status}");
+    assert_eq!(st["message"], status["message"], "{st} / {status}");
+    assert_eq!(st["message"], entry(&st, "lonely")["message"], "{st}");
+    // The same read twice gives the same text.
+    assert_eq!(f.dep(&d).await["message"], st["message"]);
+
+    // Room appears: the pod is placed and the deployment goes on.
+    let w = f.add_worker().await;
+    f.set_size(w, 8000, 4 * GIB, 20 * GIB).await;
+    let st = f.wait_ready(&d, 150).await;
+    assert_eq!(st["state"], json!("ready"), "{st}");
+    assert!(
+        st["message"].is_null(),
+        "the message outlived the pending state: {st}"
+    );
+    assert!(entry(&st, "lonely")["message"].is_null(), "{st}");
+}
+
+/// v2.md §10.2 "`"<app_id>: <reason>"` for a batch": a batch of two apps that have no room is
+/// `pending`; its `message` is `"zeta: "` and the reason of the entry of `zeta`, the first entry
+/// in request order (`zeta` sorts after `alpha`, so an alphabetical or map order fails it), and
+/// the entry's own message stays the reason alone. Deployed again in the other order (new
+/// images), the first entry is `alpha` and so is the prefix. Negative controls: the message does
+/// not carry the id or the reason of the second entry; a message of the other deployment is not
+/// the same text. When two machines with room join, the deployment reads `ready` with no
+/// message.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_pending_batch_names_its_first_pending_entry_in_request_order_and_the_message_clears() {
+    let mut f = Rt::start(5, 1, 0).await;
+    f.set_size(0, 2000, 2 * GIB, 20 * GIB).await;
+    let batch = |tag: u8, first: &str, second: &str| {
+        let cpu = |id: &str| if id == "zeta" { 8.0 } else { 7.0 };
+        vec![
+            svc(first, &format!("fixture/{first}:{tag}"), 1)
+                .cpu(cpu(first))
+                .build(),
+            svc(second, &format!("fixture/{second}:{tag}"), 1)
+                .cpu(cpu(second))
+                .build(),
+        ]
+    };
+
+    let d1 = f.api().deploy_batch(batch(1, "zeta", "alpha")).await.ok();
+    let st = f.dep(&d1).await;
+    assert_eq!(st["state"], json!("pending"), "{st}");
+    let (zeta, alpha) = (entry(&st, "zeta"), entry(&st, "alpha"));
+    let (rz, ra) = (
+        zeta["message"].as_str().unwrap_or_default().to_string(),
+        alpha["message"].as_str().unwrap_or_default().to_string(),
+    );
+    assert!(rz.contains("needs 8 CPU"), "{st}");
+    assert!(ra.contains("needs 7 CPU"), "{st}");
+    assert_eq!(
+        st["message"],
+        json!(format!("zeta: {rz}")),
+        "the batch message is the first pending entry's id and reason: {st}"
+    );
+    assert!(
+        !st["message"].as_str().unwrap_or("").contains(&ra),
+        "control: the message does not carry the reason of the second entry: {st}"
+    );
+    assert_eq!(rz, f.status("zeta").await["message"].as_str().unwrap_or(""));
+    assert_eq!(
+        st["message"],
+        f.dep(&d1).await["message"],
+        "the same read twice"
+    );
+
+    // The other order: the first entry is now `alpha`.
+    let d2 = f.api().deploy_batch(batch(2, "alpha", "zeta")).await.ok();
+    let st2 = f.dep(&d2).await;
+    assert_eq!(st2["state"], json!("pending"), "{st2}");
+    let ra2 = entry(&st2, "alpha")["message"]
+        .as_str()
+        .unwrap_or_default()
+        .to_string();
+    assert!(ra2.contains("needs 7 CPU"), "{st2}");
+    assert_eq!(
+        st2["message"],
+        json!(format!("alpha: {ra2}")),
+        "the first entry in request order gives the message: {st2}"
+    );
+    assert_ne!(
+        st2["message"], st["message"],
+        "control: the order was swapped"
+    );
+
+    // Room appears for both: the deployment goes on and its message is gone.
+    for _ in 0..2 {
+        let w = f.add_worker().await;
+        f.set_size(w, 8000, 4 * GIB, 20 * GIB).await;
+    }
+    let st = f.wait_ready(&d2, 180).await;
+    assert_eq!(st["state"], json!("ready"), "{st}");
+    assert!(
+        st["message"].is_null(),
+        "the message outlived the pending state: {st}"
+    );
+    for id in ["alpha", "zeta"] {
+        assert!(entry(&st, id)["message"].is_null(), "{st}");
+    }
+}
+
 /// COR-211 [B], v2.md §10.2: a deployment replaced by a newer one reads `superseded`; its app
 /// entry keeps the deployment's own generation and takes the state, message and counts
 /// `apps.status` gives now, never `superseded`. Checked during the rollout of the newer
