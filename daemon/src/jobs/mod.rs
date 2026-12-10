@@ -124,9 +124,32 @@ pub fn validate(schedule: &str, timezone: &str) -> Result<()> {
     Ok(())
 }
 
+/// (1.1.0, P4) The period of an interval schedule (`"5m"`, the normalized v2 form: one token,
+/// a whole number and a unit `s`, `m`, `h` or `d`), anchored to the Unix epoch: it fires at
+/// every multiple of the period. `None` for a cron expression.
+fn interval_ms(schedule: &str) -> Option<Millis> {
+    let s = schedule.trim();
+    let digits = s.strip_suffix(['s', 'm', 'h', 'd'])?;
+    if digits.is_empty() || !digits.bytes().all(|b| b.is_ascii_digit()) {
+        return None;
+    }
+    crate::v2::units::parse_duration_ms(s)
+        .ok()
+        .and_then(|ms| Millis::try_from(ms).ok())
+        .filter(|&ms| ms > 0)
+}
+
 /// Next scheduled time of `schedule` in `timezone` strictly after `after`, as Unix ms
-/// (`cron` + `chrono-tz`). `invalid` for a bad expression or zone.
+/// (`cron` + `chrono-tz`). `invalid` for a bad expression or zone. Daylight saving time: a
+/// local time that does not exist that day (the clock goes forward) is skipped; a local time
+/// that occurs twice (the clock goes back) is two instants, and each fires.
 pub fn next_after(schedule: &str, timezone: &str, after: Millis) -> crate::Result<Option<Millis>> {
+    if let Some(period) = interval_ms(schedule) {
+        return Ok(after
+            .div_euclid(period)
+            .checked_add(1)
+            .and_then(|n| n.checked_mul(period)));
+    }
     let sched = parse_schedule(schedule)?;
     let tz = parse_tz(timezone)?;
     let start = to_utc(after)?.with_timezone(&tz);
@@ -142,6 +165,9 @@ pub fn latest_at_or_before(
     timezone: &str,
     at: Millis,
 ) -> crate::Result<Option<Millis>> {
+    if let Some(period) = interval_ms(schedule) {
+        return Ok(Some(at.div_euclid(period).saturating_mul(period)));
+    }
     let sched = parse_schedule(schedule)?;
     let tz = parse_tz(timezone)?;
     // Scheduled times are whole seconds; search backwards from just after `at`.
@@ -152,6 +178,35 @@ pub fn latest_at_or_before(
         .map(|t| t.timestamp_millis())
         .take(3)
         .find(|&t| t <= at))
+}
+
+/// (1.1.0, P4) A fresh run id: `r-` and 16 random hex digits. The caller chooses it before
+/// proposing (on the API node), so a replayed proposal names the same run.
+pub fn new_run_id() -> JobRunId {
+    let mut random = [0u8; 8];
+    if ring::rand::SecureRandom::fill(&ring::rand::SystemRandom::new(), &mut random).is_err() {
+        random.copy_from_slice(&uuid::Uuid::new_v4().as_bytes()[8..]);
+    }
+    JobRunId(format!("r-{}", hex::encode(random)))
+}
+
+/// (1.1.0, P4) The command that starts a one-off pod run of job row `(job, app, job)`: its
+/// first attempt, `pending` and not yet placed. The job pass ([`job_pass`]) then places it
+/// like any pod (allocatable CPU and memory, architecture, placement), applies `timeout` and
+/// `retries`, and a drain preempts it (COR-019). Apply creates the run (`run` row) on this
+/// command; for a cron of the public API it also refuses a second active run and records
+/// the `cron_run` row. With an idempotency key the receipt answers a replay with
+/// `{"type": "done", "run_id", "job"}`.
+pub fn start_run(app: &str, job: &str, run: JobRunId) -> Command {
+    Command::RecordJobAttempt {
+        app: app.to_string(),
+        job: job.to_string(),
+        run,
+        attempt: 1,
+        state: JobRunState::Pending,
+        machine: None,
+        cron: None,
+    }
 }
 
 /// `"app/name"`, the cron's key in `cron_state` and in commands.
@@ -300,6 +355,8 @@ fn block_capacity(block: &Ipv4Net) -> u64 {
 
 /// The eligible machine with the most free CPU that fits the job, honouring the app's
 /// placement (cells, selector, isolation). `apply` re-checks capacity and eligibility.
+/// (1.1.0, P4) Placed like any pod: the machine's allocatable CPU and memory (P6 rule 1) and
+/// the architectures of the job's image (rule 2, from the app's or the cron's pins).
 fn place(snap: &ClusterSnapshot, app: &str, job: &Job) -> Option<MachineId> {
     let (cpu, mem) = job_request(job);
     let placement = snap
@@ -308,7 +365,19 @@ fn place(snap: &ClusterSnapshot, app: &str, job: &Job) -> Option<MachineId> {
         .find(|a| a.name == app)
         .map(|a| a.placement.clone())
         .unwrap_or_default();
-    best_machine(snap, app, &placement, cpu, mem)
+    let archs: &[String] = snap
+        .image_platforms
+        .get(app)
+        .and_then(|images| images.get(&job.image))
+        .map_or(&[], Vec::as_slice);
+    best_machine_with(
+        snap,
+        &MachineUsage::of(snap),
+        app,
+        &placement,
+        (cpu, mem),
+        archs,
+    )
 }
 
 /// What [`best_machine`] needs of each machine's allocations, read from a snapshot once:
@@ -372,9 +441,26 @@ pub(crate) fn best_machine_in(
     cpu: u64,
     mem: u64,
 ) -> Option<MachineId> {
+    best_machine_with(snap, usage, app, placement, (cpu, mem), &[])
+}
+
+/// [`best_machine_in`] limited to machines of one of `archs` (`[]`: any).
+fn best_machine_with(
+    snap: &ClusterSnapshot,
+    usage: &MachineUsage<'_>,
+    app: &str,
+    placement: &Placement,
+    (cpu, mem): (u64, u64),
+    archs: &[String],
+) -> Option<MachineId> {
     let empty = Usage::default();
     let mut best: Option<(u64, MachineId)> = None;
     for m in snap.machines.iter().filter(|m| m.eligible()) {
+        if !archs.is_empty()
+            && !archs.contains(&crate::scheduler::model::machine_architecture(&m.info))
+        {
+            continue;
+        }
         if let Some(cells) = &placement.cells {
             if !m.info.cell.as_ref().is_some_and(|c| cells.contains(c)) {
                 continue;
@@ -406,8 +492,15 @@ pub(crate) fn best_machine_in(
         if conflict || count >= block_capacity(&m.block) {
             continue;
         }
-        let free_cpu = m.info.allocatable.cpu_milli.saturating_sub(used_cpu);
-        let free_mem = m.info.allocatable.memory_bytes.saturating_sub(used_mem);
+        // 1.1.0 (P6 rule 1, as `apply` checks it): capacity minus the system reservation
+        // and, on a controller, the handler reservation.
+        let allocatable = crate::state::machines::allocatable(
+            &m.info,
+            snap.controllers.contains(&m.id),
+            &snap.handler_reserve,
+        );
+        let free_cpu = allocatable.cpu_milli.saturating_sub(used_cpu);
+        let free_mem = allocatable.memory_bytes.saturating_sub(used_mem);
         if free_cpu < cpu || free_mem < mem {
             continue;
         }
@@ -600,26 +693,12 @@ impl LeaderTask for CronTask {
     fn interval(&self, cfg: &crate::NodeConfig) -> Duration {
         cfg.cron_interval
     }
+    /// (1.1.0, P4) Always the cron pass: the latest due occurrence of each cron, never a
+    /// replay of the ones a leader change or a pause missed (v2.md §11.10). The 1.0.0 replay
+    /// sweep ([`cron_sweep`]) is no longer driven.
     async fn tick(&mut self, ctx: &LeaderContext) -> Result<()> {
-        let state = ctx.state.clone();
-        let page = tokio::task::spawn_blocking(move || state.cron_sweep_page())
-            .await
-            .map_err(Error::internal)??;
-        if let Some(page) = page {
-            if let Some(batch) = cron_sweep(page, now_ms()) {
-                match ctx.propose(batch).await?? {
-                    Outcome::Batch { results } => {
-                        for error in results.into_iter().filter_map(std::result::Result::err) {
-                            tracing::debug!(%error, "cron sweep command rejected by apply");
-                        }
-                    }
-                    _ => return Err(Error::internal("unexpected cron sweep response")),
-                }
-            }
-            return Ok(());
-        }
         let reader = ctx.state.clone();
-        let snap = crate::probe::blocking(move || reader.legacy_cron_inputs())
+        let snap = crate::probe::blocking(move || reader.cron_inputs())
             .await
             .map_err(Error::internal)??;
         let commands = cron_pass(&snap, now_ms());

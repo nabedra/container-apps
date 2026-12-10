@@ -18,6 +18,7 @@ pub mod capacity;
 pub(crate) mod cell_events;
 pub(crate) mod cells;
 mod db;
+mod decl_cron; // P4 (1.1.0 crons and their runs)
 mod dispatch;
 pub(crate) mod idle_episodes;
 pub(crate) mod job_mounts;

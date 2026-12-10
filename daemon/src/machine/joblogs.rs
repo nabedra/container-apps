@@ -36,14 +36,17 @@ fn dir(cfg: &crate::NodeConfig) -> PathBuf {
 
 /// The file of one attempt; `None` for a name that is not a plain file name.
 fn file_for(cfg: &crate::NodeConfig, instance: &InstanceId) -> Option<PathBuf> {
-    let ok = |s: &str| {
+    // An app name may hold `_` (1.1.0: the `_crons` scope of crons without an app); a pod
+    // name never does, so `<app>_<pod>_<n>` still names one attempt.
+    let ok = |s: &str, underscore: bool| {
         !s.is_empty()
             && s.len() <= 200
-            && s.bytes()
-                .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'.'))
+            && s.bytes().all(|b| {
+                b.is_ascii_alphanumeric() || matches!(b, b'-' | b'.') || (underscore && b == b'_')
+            })
             && !s.starts_with('.')
     };
-    if !ok(&instance.app) || !ok(&instance.pod) {
+    if !ok(&instance.app, true) || !ok(&instance.pod, false) {
         return None;
     }
     Some(dir(cfg).join(format!(

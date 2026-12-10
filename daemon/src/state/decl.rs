@@ -53,7 +53,7 @@ pub(crate) fn remove_decl(
         // extend here: P5
         DeclKind::Connection => not_in_this_build("connection removal"),
         // extend here: P4
-        DeclKind::Cron => not_in_this_build("cron removal"),
+        DeclKind::Cron => super::decl_cron::remove(ctx, id, expected_revision),
         // extend here: P5
         DeclKind::Webhook => not_in_this_build("webhook removal"),
         // extend here: P10
@@ -80,7 +80,14 @@ fn deploy_cron(
     resolved_images: &BTreeMap<String, ImagePin>,
     expected_revision: Option<u64>,
 ) -> Response {
-    not_in_this_build("cron deploy")
+    super::decl_cron::deploy(
+        ctx,
+        id,
+        declared,
+        normalized_hash,
+        resolved_images,
+        expected_revision,
+    )
 }
 
 // ── P5: webhooks

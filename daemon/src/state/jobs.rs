@@ -315,15 +315,17 @@ pub(crate) fn recover_cron(
     })
 }
 
+/// (1.1.0, P4) How late an occurrence may be recorded and still start a run. A later one
+/// (a leader change or a stalled leader outlasted it) is recorded as skipped: missed
+/// occurrences are never replayed (v2.md §11.10).
+pub const LATE_OCCURRENCE_MS: Millis = 10_000;
+
 pub(crate) fn record_occurrence(
     ctx: &Ctx<'_>,
     cron: &str,
     scheduled_at: Millis,
     skipped: bool,
 ) -> Response {
-    if cron_protocol(ctx.c)?.is_some() {
-        return Err(Error::conflict("legacy cron scheduling is inactive"));
-    }
     let (app, name) = split_cron(cron)?;
     let Some((spec, _)) = db::get_typed::<Cron>(ctx.c, Kind::Cron, app, name)? else {
         return Err(Error::not_found(format!("cron {cron:?}")));
@@ -368,7 +370,8 @@ pub(crate) fn record_occurrence(
             "{cron} at {scheduled_at} is not due"
         )));
     }
-    write_occurrence(ctx, app, &spec, cron, scheduled_at, skipped)?;
+    let late = ctx.at.saturating_sub(scheduled_at) > LATE_OCCURRENCE_MS;
+    write_occurrence(ctx, app, &spec, cron, scheduled_at, skipped || late)?;
     Ok(Outcome::Done)
 }
 
@@ -381,6 +384,8 @@ fn write_occurrence(
     skipped: bool,
 ) -> Result<Option<JobRunId>> {
     let busy = busy_runs(ctx.c, cron)?;
+    // (1.1.0, P4) A cron of the public API: its own run ids, `cron_run` rows and history.
+    let v2 = super::decl_cron::by_key(ctx.c, cron)?;
     // ForbidNeverOverlaps: under forbid, a running or unknown run turns this into a skip.
     let skip = skipped || (spec.concurrency == Concurrency::Forbid && !busy.is_empty());
     if skip {
@@ -388,6 +393,9 @@ fn write_occurrence(
             "INSERT INTO cron_occurrence (cron, scheduled_at, job_run) VALUES (?1, ?2, NULL)",
             params![cron, scheduled_at],
         )?;
+        if v2.is_some() {
+            super::decl_cron::trim_occurrences(ctx, cron)?;
+        }
         return Ok(None);
     }
     if db::get_resource(ctx.c, Kind::Job, app, &spec.job)?.is_none() {
@@ -404,7 +412,10 @@ fn write_occurrence(
             [cron],
         )?;
     }
-    let run = occurrence_run_id(cron, scheduled_at);
+    let run = match &v2 {
+        Some(_) => super::decl_cron::occurrence_run_id(cron, scheduled_at),
+        None => occurrence_run_id(cron, scheduled_at),
+    };
     ctx.c.execute(
         "INSERT INTO run (id, app, job, cron, scheduled_at, created_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
         params![run.0, app, spec.job, cron, scheduled_at, ctx.at],
@@ -413,13 +424,21 @@ fn write_occurrence(
         "INSERT INTO cron_occurrence (cron, scheduled_at, job_run) VALUES (?1, ?2, ?3)",
         params![cron, scheduled_at, run.0],
     )?;
+    if let Some(decl) = &v2 {
+        super::decl_cron::run_created(ctx, &run, decl)?;
+        super::decl_cron::trim_occurrences(ctx, cron)?;
+    }
     Ok(Some(run))
 }
 
 /// Resume records the resume time as the cursor, so nothing before it fires (no backfill).
 pub(crate) fn set_paused(ctx: &Ctx<'_>, cron: &str, paused: bool) -> Response {
     let (app, name) = split_cron(cron)?;
-    if db::get_resource(ctx.c, Kind::Cron, app, name)?.is_none() {
+    // (1.1.0, P4) A manual-only cron of the public API has no cron row; its paused flag is
+    // kept for a later schedule.
+    if db::get_resource(ctx.c, Kind::Cron, app, name)?.is_none()
+        && super::decl_cron::by_key(ctx.c, cron)?.is_none()
+    {
         return Err(Error::not_found(format!("cron {cron:?}")));
     }
     let (was, cursor) = cron_state(ctx.c, cron)?;
@@ -493,6 +512,8 @@ pub(crate) fn allocation_released(ctx: &Ctx<'_>, instance: &InstanceId) -> Resul
          AND EXISTS (SELECT 1 FROM run WHERE id = ?1 AND app = ?3 AND stop = 0 AND done = 0)",
         params![run, instance.ordinal, instance.app],
     )?;
+    // (1.1.0, P4) A preempted attempt puts its cron run back to `pending`.
+    super::decl_cron::sync_run(ctx, &JobRunId(run.to_string()), None)?;
     Ok(())
 }
 
@@ -554,14 +575,24 @@ pub(crate) fn record_attempt(
             if job_spec.is_none() {
                 return Err(Error::not_found(format!("job {app}/{job}")));
             }
+            // (1.1.0, P4) A triggered run of a cron of the public API belongs to its cron:
+            // one run at a time, a `cron_run` row.
+            let v2 = super::decl_cron::by_job(ctx.c, app, job)?;
+            if let Some(d) = &v2 {
+                super::decl_cron::check_no_active_run(ctx.c, d)?;
+            }
+            let cron_key = v2.as_ref().map(super::decl_cron::CronDecl::key);
             ctx.c.execute(
-                "INSERT INTO run (id, app, job, created_at) VALUES (?1, ?2, ?3, ?4)",
-                params![run.0, app, job, ctx.at],
+                "INSERT INTO run (id, app, job, cron, created_at) VALUES (?1, ?2, ?3, ?4, ?5)",
+                params![run.0, app, job, cron_key, ctx.at],
             )?;
+            if let Some(d) = &v2 {
+                super::decl_cron::run_created(ctx, run, d)?;
+            }
             RunRow {
                 app: app.into(),
                 job: job.into(),
-                cron: None,
+                cron: cron_key,
                 scheduled_at: None,
                 stop: false,
                 done: false,
@@ -574,6 +605,12 @@ pub(crate) fn record_attempt(
             r.app, r.job
         )));
     }
+    // (1.1.0, P4) The cron of the public API this run belongs to, if any.
+    let v2_run = super::decl_cron::is_cron_run(ctx.c, run)?;
+    let v2 = match &r.cron {
+        Some(key) if v2_run => super::decl_cron::by_key(ctx.c, key)?,
+        _ => None,
+    };
     if let Some(c) = cron {
         if r.cron.as_deref() != Some(c.cron.as_str()) || r.scheduled_at != Some(c.scheduled_at) {
             return Err(violates(
@@ -728,13 +765,30 @@ pub(crate) fn record_attempt(
                 if let Some(a) = &app_spec {
                     alloc::check_quota(ctx.c, a, &instance, qty)?;
                 }
+                // (1.1.0, P4) A cron's image must support the machine's architecture, and
+                // its attempt gets the cron's own secrets at their current versions.
+                let secrets_app = match &v2 {
+                    Some(d) => {
+                        let archs = super::decl_cron::image_architectures(d);
+                        let arch = crate::scheduler::model::machine_architecture(&rec.info);
+                        if !archs.is_empty() && !archs.contains(&arch) {
+                            return Err(Error::conflict(format!(
+                                "{instance}: image {} supports {}, not machine {m}'s {arch}",
+                                spec.image,
+                                archs.join(", ")
+                            )));
+                        }
+                        Some(super::decl_cron::secrets_app(d)?)
+                    }
+                    None => app_spec.clone(),
+                };
                 let ip = alloc::check_fit(ctx.c, &rec, &instance, &placement, qty)?;
                 alloc::insert_alloc(ctx, &instance, m, u64::from(attempt), "", qty, ip)?;
                 super::secrets::pin_assignment(
                     ctx,
                     &instance,
                     u64::from(attempt),
-                    app_spec.as_ref(),
+                    secrets_app.as_ref(),
                     &spec.image,
                     true,
                 )?;
@@ -753,7 +807,7 @@ pub(crate) fn record_attempt(
             )));
         }
     }
-    if state == JobRunState::Running && previous_state != Some(JobRunState::Running) {
+    if state == JobRunState::Running && previous_state != Some(JobRunState::Running) && !v2_run {
         ctx.event(
             event_type::JOB_STARTED,
             serde_json::json!({ "app": app, "job": job, "run": run.0, "attempt": attempt }),
@@ -778,7 +832,7 @@ pub(crate) fn record_attempt(
             JobRunState::Cancelled => event_type::JOB_CANCELLED,
             _ => event_type::JOB_FAILED,
         };
-        if done || !super::worker_receipts::active(ctx.c)? {
+        if !v2_run && (done || !super::worker_receipts::active(ctx.c)?) {
             ctx.event(t, data)?;
         }
         if let Some(allocation) = allocation {
@@ -787,5 +841,45 @@ pub(crate) fn record_attempt(
             super::cell_events::allocation_removed(ctx, allocation.machine)?;
         }
     }
+    if v2_run {
+        let message = match state {
+            JobRunState::Failed => Some(failure_message(ctx, run, attempt, job_spec.as_ref())?),
+            JobRunState::Cancelled => Some("the run was cancelled".to_string()),
+            _ => None,
+        };
+        super::decl_cron::sync_run(ctx, run, message)?;
+    }
     Ok(Outcome::Done)
+}
+
+/// (1.1.0, P4) Why attempt `attempt` of `run` failed, as far as committed state tells: its
+/// timeout passed, its machine was removed, or its container ended with an error (the exit
+/// code is not reported to the control plane).
+fn failure_message(
+    ctx: &Ctx<'_>,
+    run: &JobRunId,
+    attempt: u32,
+    job: Option<&Job>,
+) -> Result<String> {
+    let started: Option<Option<i64>> = ctx
+        .c
+        .query_row(
+            "SELECT started_at FROM job_attempt WHERE id = ?1 AND attempt = ?2",
+            params![run.0, attempt],
+            |r| r.get(0),
+        )
+        .optional()?;
+    let limit = job
+        .and_then(|j| j.timeout.as_deref())
+        .and_then(|t| parse_duration(t).ok())
+        .map(|d| i64::try_from(d.as_millis()).unwrap_or(i64::MAX));
+    if let (Some(limit), Some(Some(started))) = (limit, started) {
+        if ctx.at.saturating_sub(started) >= limit {
+            return Ok(format!("the run timed out after {limit} ms"));
+        }
+    }
+    if prev_machine_removed(ctx.c, run, u64::from(attempt))? {
+        return Ok("the machine running the attempt was removed".to_string());
+    }
+    Ok(format!("attempt {attempt} ended with an error"))
 }
