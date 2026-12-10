@@ -267,11 +267,7 @@ class HeaderRequestIdMaskingTests(FakeCase):
             call(client)
         return channels(raised.exception)
 
-    @unittest.expectedFailure
     def test_pycmp_003_a_secret_in_the_request_id_header_of_a_non_json_answer_is_masked(self) -> None:
-        # PRODUCT: Transport._success (and the redirect branch of Transport._call) pass the X-Request-Id header to the
-        # exception without Transport._wire_error's masking, so a header that quotes the secret or the key shows in
-        # str(), repr() and .request_id of the TransportError / UnknownOutcomeError (_transport.py _success, _call).
         key = self.fake.api_key.text
         for payload in (SECRET, key):
             for call, method, path in (
@@ -281,9 +277,7 @@ class HeaderRequestIdMaskingTests(FakeCase):
                 reply = Reply(200, raw_body=b"<html>proxy</html>", daemon_headers=False, headers={"X-Request-Id": payload})
                 self.assertEqual(leaks(self.run_header(call, method, path, reply), [payload]), [], path)
 
-    @unittest.expectedFailure
     def test_pycmp_003_a_secret_in_the_request_id_header_of_a_redirect_is_masked(self) -> None:
-        # PRODUCT: as above, the redirect branch of Transport._call builds TransportError(request_id=<header>) unmasked.
         key = self.fake.api_key.text
         for payload in (SECRET, key):
             reply = Reply(302, headers={"Location": "https://elsewhere.invalid/", "X-Request-Id": payload}, daemon_headers=False)
