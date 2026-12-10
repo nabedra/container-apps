@@ -193,7 +193,6 @@ async fn cor308_capacity_needed_payload_and_timing() {
 /// COR-308: the requested and largest disk include the declared size of local volumes (an
 /// ephemeral volume of 20Gi on each of two pending pods: requested "40Gi", largest "20Gi").
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-#[ignore = "PRODUCT: a sized local volume counts twice in a pod's disk request (deploy.rs pod resources and alloc.rs volume_disk): 20Gi volumes give largest_pod.disk 40Gi and requested.disk 80Gi"]
 async fn cor308_requested_disk_counts_local_volume_sizes() {
     let f = fleet(1, vec![worker(2.0)], T).await;
     let api = f.api();
@@ -446,7 +445,7 @@ async fn cor308_arm64_only_pod_asks_for_arm64() {
 
 /// COR-308, RES-202 (surge): the surge pod of a rollout that finds no room is a pending pod: it
 /// is reported (1 pod, its own size), the old pods keep running (same containers) and the
-/// deployment is neither ready nor failed; when a machine joins the rollout completes and the episode
+/// deployment is `pending` (v2.md §10.2: no pod of the new generation is placed); when a machine joins the rollout completes and the episode
 /// ends without another event.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn cor308_surge_pod_without_room_is_reported_and_old_pods_stay() {
@@ -495,12 +494,9 @@ async fn cor308_surge_pod_without_room_is_reported_and_old_pods_stay() {
             .collect::<Vec<_>>()
     );
     let st = api.deployment_status(&dep).await.ok();
-    // Not ready, not failed (the plan names no state for "waiting for room": the daemon reports
-    // `pending` while no pod of the new generation is placed, `rolling_out` once one is).
-    assert!(
-        matches!(st["state"].as_str(), Some("pending" | "rolling_out")),
-        "{st}"
-    );
+    // Not ready, not failed: v2.md §10.2 rule 6 reads `pending` until a pod of the new
+    // generation is placed, and none can be.
+    assert_eq!(st["state"].as_str(), Some("pending"), "{st}");
     stays_at(
         &api,
         "capacity.needed",

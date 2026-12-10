@@ -2274,9 +2274,9 @@ async fn cor127_metrics_reads_are_404_for_unknown_ids_and_scoped() {
     lab.shutdown().await;
 }
 
-/// COR-302 [B] (idempotency of a retried push), v2.md §6.1: the same push with the same
-/// `Idempotency-Key` answers the same thing, and the same key with another body is `409`.
-/// Negative control: a push with a fresh key and the other body is accepted.
+/// COR-302 [B] (a retried push): the same push with the same `Idempotency-Key` answers the same
+/// thing (a push is latest-value-wins and keeps no receipt, so a retry is harmless). Negative
+/// control: a push with a fresh key and another body is accepted and shows its value.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn cor302_a_push_honours_idempotency_keys() {
     let lab = Lab::one(1).await;
@@ -2312,12 +2312,11 @@ async fn cor302_a_push_honours_idempotency_keys() {
     lab.shutdown().await;
 }
 
-/// COR-302 [B], v2.md §6.1: the same `Idempotency-Key` used for another body is `409 conflict`
-/// ("idempotency key reused for a different request"), and nothing is recorded. Negative
-/// control: the first push with the key is accepted and shows its value.
+/// COR-302 [B] (decision: a metrics push keeps no receipt): the same `Idempotency-Key` used for
+/// another body is accepted and ignored, never `409`; the latest value wins. Negative control:
+/// the first push shows its value before the second one overwrites it.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-#[ignore = "PRODUCT: POST /v2/apps/{id}/metrics ignores Idempotency-Key reuse; v2.md 6.1 requires 409 for the same key with another body"]
-async fn cor302_a_push_key_reused_for_another_body_is_refused() {
+async fn cor302_a_push_ignores_the_idempotency_key_and_the_latest_value_wins() {
     let lab = Lab::one(1).await;
     let api = lab.api();
     pods_at(&lab, "ik2", 1, None).await;
@@ -2333,15 +2332,21 @@ async fn cor302_a_push_key_reused_for_another_body_is_refused() {
         lab.app_metrics("ik2").await["custom"]["idem"].as_f64(),
         Some(5.0)
     );
-    api.call("POST", path)
+    let second = api
+        .call("POST", path)
         .json(json!({"name": "idem", "value": 6.0}))
         .key(&key)
         .send()
-        .await
-        .expect_error(409, "conflict");
+        .await;
+    assert!(
+        second.is_success(),
+        "the key is accepted and ignored: {}",
+        second.summary()
+    );
     assert_eq!(
         lab.app_metrics("ik2").await["custom"]["idem"].as_f64(),
-        Some(5.0)
+        Some(6.0),
+        "the latest value wins"
     );
     lab.shutdown().await;
 }

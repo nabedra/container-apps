@@ -370,8 +370,8 @@ async fn images_resolve_refuses_an_image_a_deploy_refuses() {
 }
 
 /// EDGE-203 (tag or repository does not exist), COR-061 (login missing or refused): the fake
-/// registry has no way to answer "not found" or "unauthorised", so the documented answers
-/// (v2.md §8: `invalid` at `pod_spec.image`; EDGE-203 says `not_found`) cannot be asked for.
+/// registry has no way to answer "not found" or "unauthorised", so the documented answer
+/// (v2.md §8: `invalid` at `pod_spec.image`) cannot be asked for.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 #[ignore = "needs a fake registry that answers not found and unauthorised"]
 async fn an_image_that_does_not_exist_or_is_refused_fails_the_whole_call() {
@@ -526,10 +526,10 @@ async fn rollback_commits_the_old_spec_and_digest_as_a_new_revision() {
     c.shutdown_all().await;
 }
 
-/// EDGE-017, v2.md §10.3: a rollback that names a revision above the newest is `not_found`,
-/// one that can never exist (0, negative, a string, a fraction, no number) is `invalid` (0:
-/// v2.md says `404`, the rubric `invalid`: either is accepted and reported), the app must exist
-/// (`404`), the revision must belong to the app (`404`). With and without a matching
+/// EDGE-017, v2.md §10.3: a rollback that names a revision above the newest, or revision 0, is
+/// `404 not_found`; one that can never be a revision (negative, a string, a fraction, no
+/// number) is `invalid`; the app must exist (`404`), the revision must belong to the app
+/// (`404`). With and without a matching
 /// `If-Match`. Nothing is committed: history length and order, the app, the events and the
 /// containers are as they were. Control: the newest revision rolls back fine.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
@@ -542,6 +542,8 @@ async fn rollback_to_a_missing_revision_commits_nothing() {
     }
     v2.deploy(small("neighbour").scale(0)).await.ok();
     wait_pods(&c.world, "mr", 1).await;
+    // `app.ready` follows the pod's readiness: let it land before the state is recorded.
+    settle().await;
     let before = dump(&v2).await;
     let started = creates(&c.world);
     let newest = history(&v2, "mr").await[0]["id"].as_u64().expect("id");
@@ -577,17 +579,10 @@ async fn rollback_to_a_missing_revision_commits_nothing() {
     for (body, status, code) in &seen {
         let missing = body.contains(&format!("{}", newest + 1))
             || body.contains("999")
-            || body.contains(&format!("{neighbour}"));
+            || body.contains(&format!("{neighbour}"))
+            || body.contains("\"revision\":0");
         if missing {
             assert_eq!((*status, code.as_str()), (404, "not_found"), "{body}");
-        } else if body.contains("\"revision\":0") {
-            assert!(
-                matches!(
-                    (*status, code.as_str()),
-                    (400, "invalid") | (404, "not_found")
-                ),
-                "revision 0: {status} {code}"
-            );
         } else {
             assert_eq!((*status, code.as_str()), (400, "invalid"), "{body}");
         }
