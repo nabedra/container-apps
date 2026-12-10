@@ -882,7 +882,19 @@ pub async fn join(node: &crate::Node, opts: JoinOptions) -> Result<MachineId> {
                 {
                     return Err(e);
                 }
-                Ok(Err(e)) => last = e,
+                Ok(Err(e)) => {
+                    // A peer whose certificate the token's pinned CA did not sign answers the
+                    // same way every time: the token is not this cluster's. Fail now.
+                    if foreign_ca(&tls, client.bind, *addr).await {
+                        return Err(Error::forbidden(format!(
+                            "the join token does not belong to this cluster or is no longer \
+                             valid: the peer {addr} presented a certificate from another \
+                             cluster CA (a token issued before a restore, or by another \
+                             cluster); create a new token with nca machine invite"
+                        )));
+                    }
+                    last = e
+                }
                 Err(_) => last = Error::unavailable("join request timed out"),
             }
         }
@@ -941,6 +953,40 @@ pub async fn join(node: &crate::Node, opts: JoinOptions) -> Result<MachineId> {
     store_identity(local, &identity, r.block, advertise, &r.voters)?;
     tracing::info!(machine = %r.machine, "joined the cluster");
     Ok(r.machine)
+}
+
+/// Whether the peer at `addr` completes a TCP connection but presents a certificate that the
+/// join token's pinned CA (`tls`) did not issue: the token belongs to another cluster, or to
+/// this cluster before a restore gave it a new CA. A peer that is down or slow is `false`.
+async fn foreign_ca(
+    tls: &std::sync::Arc<rustls::ClientConfig>,
+    bind: Option<std::net::IpAddr>,
+    addr: std::net::SocketAddr,
+) -> bool {
+    use rustls::CertificateError;
+    let Ok(name) = rustls::pki_types::ServerName::try_from(addr.ip().to_string()) else {
+        return false;
+    };
+    let probe = async {
+        let tcp = crate::api::client::connect_tcp(bind, addr).await?;
+        tokio_rustls::TlsConnector::from(tls.clone())
+            .connect(name, tcp)
+            .await
+    };
+    match tokio::time::timeout(Duration::from_secs(10), probe).await {
+        Ok(Err(e)) => e
+            .get_ref()
+            .and_then(|inner| inner.downcast_ref::<rustls::Error>())
+            .is_some_and(|e| {
+                matches!(
+                    e,
+                    rustls::Error::InvalidCertificate(
+                        CertificateError::UnknownIssuer | CertificateError::BadSignature
+                    )
+                )
+            }),
+        _ => false,
+    }
 }
 
 /// Serving side of `POST /v1/join` (rule "Join"): one identity per `install_id`.
