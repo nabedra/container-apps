@@ -1306,7 +1306,6 @@ async fn sec302_every_run_and_every_attempt_has_its_own_key() {
 /// it. After the fourth failure the next attempt is 8 s away, so a key that is still valid
 /// 5 s after the attempt died stays valid for a dead attempt.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-#[ignore = "PRODUCT: the key of a failed attempt stays valid until the next attempt replaces it (state/handlers.rs start_run/ack; no revoke when the attempt ends)"]
 async fn sec302_the_key_of_a_failed_attempt_is_refused_within_five_seconds() {
     let f = fleet(4, big(), vec![], QUIET).await;
     let api = f.api();
@@ -2049,7 +2048,6 @@ async fn ft305_con302_leader_kill_and_restart_of_every_controller_deliver_every_
 /// FT-305 (known open point): the controller that runs an attempt becomes unreachable; the run
 /// must complete on another controller and later events must still be dispatched.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-#[ignore = "PRODUCT: a run attempt on a controller that became unreachable stays unknown and blocks the app's dispatch (jobs/mod.rs job_pass, handlers/mod.rs drive)"]
 async fn ft305_an_attempt_on_a_controller_that_becomes_unreachable_completes_elsewhere() {
     let mut f = fleet(1, big(), vec![], QUIET).await;
     let api = f.api();
@@ -2214,7 +2212,6 @@ async fn loop_volume_create_is_answered_ready_with_the_runs_key() {
 
 /// COR-318 (`Pod.image`, v2.md section 9): the pod of a run names the image it runs.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-#[ignore = "PRODUCT: Pod.image of a handler pod is empty (api/v2/apps_read.rs pod_dto takes the image from the app's revision, a run's job image is not there)"]
 async fn cor318_a_handler_pod_shows_its_image() {
     let f = fleet(5, big(), vec![], QUIET).await;
     let api = f.api();
@@ -2262,4 +2259,459 @@ async fn edge306_the_path_of_a_handler_that_does_not_fit_is_its_declared_index()
     let e = r.expect_error(400, "invalid");
     assert_eq!(path_of(&e), "handlers[1].pod_spec.cpu", "{}", r.summary());
     f.shutdown().await;
+}
+
+// ═════════════════════════════ a controller lost under a run ═════════════════════════════
+
+/// A run whose first attempt sits on a controller that is then lost (its daemon stops, the
+/// container keeps running on the host) and the retry that started elsewhere.
+struct Lost {
+    /// The attempt on the lost controller (still running on its host).
+    r1: Run,
+    /// The retry.
+    r2: Run,
+    /// The lost controller (node index).
+    victim: usize,
+    /// The event of the run.
+    event: u64,
+    /// What each controller had allocated (cpu, memory) before the run: the `ev` app's pod is
+    /// on one of them.
+    base: [(i64, i64); 3],
+}
+
+/// (cpu millicores, memory bytes) allocated on node `i`.
+async fn allocated(f: &mach::Fleet, i: usize) -> (i64, i64) {
+    let a = f.res(i).await[2];
+    (a.0, a.1)
+}
+
+/// Plays the start of FT-305's "controller lost" cases up to the retry: `name` is a handler app
+/// whose image is held (`Script::hold`), event `app.updated`; the first attempt runs on a
+/// controller, that controller is stopped, and the retry is running elsewhere when this
+/// returns. Everything that holds at that point for every case is asserted here: the retry is
+/// attempt 2 of the same run for the same event with a key of its own, the old key is refused
+/// on a live controller while the new one works (and the old container really still runs, so
+/// the refusal is the cluster's doing), one delivery row, the lost controller's allocation is
+/// still counted in its reservation (the new attempt's controller counts its own).
+async fn lose_the_controller_of_a_run(f: &mut mach::Fleet, name: &str) -> (Script, Lost) {
+    let api = f.api();
+    api.deploy(quiet_ev(0)).await.ok();
+    let s = script(f, name);
+    s.hold();
+    api.deploy(handler_app(name, vec![h("app.updated", &image(name))]))
+        .await
+        .ok();
+    let base = [
+        allocated(f, 0).await,
+        allocated(f, 1).await,
+        allocated(f, 2).await,
+    ];
+    let event = quiet_bump(&api, 1).await;
+    let r1 = s.nth(1, 20).await;
+    let victim = r1.node;
+    assert_eq!(r1.attempt(), 1);
+    let plus = |i: usize| (base[i].0 + 50, base[i].1 + 32 * MIB as i64);
+    assert_eq!(
+        allocated(f, victim).await,
+        plus(victim),
+        "the running attempt is counted on its controller"
+    );
+    f.c.kill(victim).await;
+    let api = f.api();
+    let r2 = s.nth(2, 90).await;
+    assert_ne!(r2.node, victim, "the retry started on the lost controller");
+    assert_eq!(r2.event_id(), event);
+    assert_eq!(r2.run_id(), r1.run_id(), "one run");
+    assert_eq!(r2.attempt(), 2, "a new attempt id");
+    assert_ne!(r2.alloc, r1.alloc);
+    assert_ne!(r2.key(), r1.key(), "a fresh key");
+    assert!(
+        s.get(&r1.id).running(),
+        "the orphan does not run any more: the refusal below proves nothing"
+    );
+    let live = f.c.nodes[r2.node].listen();
+    assert_eq!(key_status(live, &r2.key()).await, 200, "the new key works");
+    assert_eq!(
+        key_status(live, &r1.key()).await,
+        401,
+        "the key of the lost attempt is still accepted"
+    );
+    let rows = deliveries(&api, name).await;
+    assert_eq!(rows.len(), 1, "one delivery row for the run: {rows:?}");
+    assert_eq!(rows[0]["event_id"], json!(event), "{rows:?}");
+    assert_eq!(rows[0]["state"], json!("pending"), "{rows:?}");
+    // The lost controller keeps the old attempt's place in its reservation until it is
+    // released; the controller running the retry holds its own place; the third holds none.
+    assert_eq!(
+        allocated(f, victim).await,
+        plus(victim),
+        "the lost controller's room was released while it may still run the container"
+    );
+    assert_eq!(
+        allocated(f, r2.node).await,
+        plus(r2.node),
+        "the retry's controller"
+    );
+    let third = (0..3).find(|i| *i != victim && *i != r2.node).unwrap();
+    assert_eq!(
+        allocated(f, third).await,
+        base[third],
+        "a controller with no run"
+    );
+    (
+        s,
+        Lost {
+            r1,
+            r2,
+            victim,
+            event,
+            base,
+        },
+    )
+}
+
+/// FT-305 [B], v2.md section 15 (handler runs are at-least-once), plan `handlers.md` "Retries":
+/// a controller that runs an attempt is lost; the retry runs on another controller as attempt 2
+/// with a key of its own, the old key is refused, the delivery log has one row. When the lost
+/// controller comes back it stops the orphan and the place it held in the handler reservation is
+/// released; the run is unaffected and ends `delivered` after one more attempt, never a third.
+/// Controls: the orphan was still running when the retry started (so the refusal of its key is
+/// the cluster's), and the reservation was still held while the machine was away.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn ft305_a_lost_controllers_attempt_is_retried_elsewhere_and_released_when_it_returns() {
+    let mut f = fleet(0, big(), vec![], QUIET).await;
+    let (s, l) = lose_the_controller_of_a_run(&mut f, "lr").await;
+    f.c.start(l.victim).await;
+    f.wait_local(l.victim).await;
+    wait_until(s_(60), "the orphan's place is released", || {
+        let f = &f;
+        async move { (allocated(f, l.victim).await == l.base[l.victim]).then_some(()) }
+    })
+    .await;
+    let orphan = s.get(&l.r1.id);
+    assert!(
+        !orphan.running(),
+        "the returned machine left its orphan running"
+    );
+    assert_eq!(allocated(&f, l.victim).await, l.base[l.victim]);
+    // The run is as it was: attempt 2 goes on with its key, no third attempt, one row.
+    let api = f.api();
+    tokio::time::sleep(s_(3)).await;
+    assert_eq!(s.count(), 2, "a third attempt started");
+    assert!(s.get(&l.r2.id).running());
+    assert_eq!(
+        key_status(f.c.nodes[l.r2.node].listen(), &l.r2.key()).await,
+        200
+    );
+    let rows = deliveries(&api, "lr").await;
+    assert_eq!(rows.len(), 1, "{rows:?}");
+    assert_eq!(rows[0]["state"], json!("pending"), "{rows:?}");
+    s.finish(&l.r2, 0).await;
+    let d = wait_delivery(&api, "lr", l.event, "delivered", 20).await;
+    assert_eq!(d["attempts"], json!(2), "{d}");
+    assert_eq!(d["pod_id"], json!(l.r2.pod_id()), "{d}");
+    assert_eq!(deliveries(&api, "lr").await.len(), 1);
+    f.shutdown().await;
+}
+
+/// FT-305 [B]: a late report about the old attempt changes nothing. The orphan finishes with
+/// exit 0 on its host while the daemon is away; when the machine returns it reports that exit.
+/// The run is not `delivered` by it, the retry (attempt 2) is not disturbed or replaced, and
+/// the place the orphan held is released. Control: attempt 2 then really ends the run.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn ft305_a_late_report_about_the_lost_attempt_changes_nothing() {
+    let mut f = fleet(1, big(), vec![], QUIET).await;
+    let (s, l) = lose_the_controller_of_a_run(&mut f, "lt").await;
+    assert_eq!(f.c.world.exit_with(&l.r1.alloc, 0), 1, "the orphan ends");
+    f.c.start(l.victim).await;
+    f.wait_local(l.victim).await;
+    wait_until(s_(60), "the orphan's place is released", || {
+        let f = &f;
+        async move { (allocated(f, l.victim).await == l.base[l.victim]).then_some(()) }
+    })
+    .await;
+    let api = f.api();
+    // Give a delayed effect of the report time to show.
+    tokio::time::sleep(s_(4)).await;
+    let rows = deliveries(&api, "lt").await;
+    assert_eq!(rows.len(), 1, "{rows:?}");
+    assert_eq!(
+        rows[0]["state"],
+        json!("pending"),
+        "the late exit 0 of attempt 1 delivered the event: {rows:?}"
+    );
+    assert_eq!(s.count(), 2, "an attempt was added or replaced");
+    assert!(s.get(&l.r2.id).running(), "the retry was disturbed");
+    assert_eq!(
+        key_status(f.c.nodes[l.r2.node].listen(), &l.r2.key()).await,
+        200,
+        "the retry's key was revoked by the late report"
+    );
+    s.finish(&l.r2, 0).await;
+    let d = wait_delivery(&api, "lt", l.event, "delivered", 20).await;
+    assert_eq!(d["attempts"], json!(2), "{d}");
+    assert_eq!(d["pod_id"], json!(l.r2.pod_id()), "{d}");
+    f.shutdown().await;
+}
+
+/// FT-305 [B]: a lost controller that is REMOVED instead of coming back: the place its orphan
+/// held goes with the machine, the run is untouched and ends `delivered` on attempt 2, the
+/// app's pod list never shows a pod on the removed machine. Control: while the machine was only
+/// lost (before the removal) its orphan's place was still counted.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn ft305_a_lost_controller_that_is_removed_releases_the_attempt_it_held() {
+    let mut f = fleet(2, big(), vec![], QUIET).await;
+    let (s, l) = lose_the_controller_of_a_run(&mut f, "lm").await;
+    let api = f.api();
+    let victim_id = f.id(l.victim);
+    assert_eq!(
+        api.remove_machine(&victim_id, true).await.ok(),
+        json!({"removed": true})
+    );
+    api.get(&format!("/v2/machines/{victim_id}"))
+        .await
+        .expect_error(404, "not_found");
+    let pods = api.pods("lm").await;
+    assert!(
+        pods.iter().all(|p| p["machine_id"] != json!(victim_id)),
+        "a pod of the app is still on the removed machine: {pods:?}"
+    );
+    assert!(
+        pods.iter().any(|p| p["id"] == json!(l.r2.pod_id())),
+        "the retry's pod is listed: {pods:?}"
+    );
+    assert!(
+        pods.iter().all(|p| p["id"] != json!(l.r1.pod_id())),
+        "the lost attempt's pod is listed: {pods:?}"
+    );
+    // The run goes on as it was.
+    tokio::time::sleep(s_(3)).await;
+    assert_eq!(s.count(), 2, "a third attempt started");
+    assert!(s.get(&l.r2.id).running());
+    assert_eq!(
+        key_status(f.c.nodes[l.r2.node].listen(), &l.r2.key()).await,
+        200
+    );
+    s.finish(&l.r2, 0).await;
+    let d = wait_delivery(&api, "lm", l.event, "delivered", 20).await;
+    assert_eq!(d["attempts"], json!(2), "{d}");
+    assert_eq!(deliveries(&api, "lm").await.len(), 1);
+    f.shutdown().await;
+}
+
+/// FT-305 [B] (backoff memory, v2.md section 15 "backoff 1 s doubling to 5 min"): the leader
+/// changes while a run waits out the delay after its fourth failure (8 s). The new leader never
+/// shortens the wait to nothing and never loses the attempt count: the next attempt is attempt 5
+/// of the same run and starts no earlier than 8 s after the fourth ended (a lost count would
+/// wait 1 s, a lost delay none). Control: the same run's earlier gaps were 1 s, 2 s, 4 s.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn ft305_a_leader_change_during_a_backoff_keeps_the_delay_and_the_attempt_count() {
+    let mut f = fleet(3, big(), vec![], QUIET).await;
+    let api = f.api();
+    ev_setup(&api).await;
+    let s = script(&f, "lb");
+    s.hold();
+    api.deploy(handler_app("lb", vec![h("app.updated", &image("lb"))]))
+        .await
+        .ok();
+    let e1 = bump(&api, 1).await;
+    let mut gaps: Vec<i64> = Vec::new();
+    let mut prev_end = 0;
+    for k in 1..=4 {
+        let r = s.nth(k, 30).await;
+        if k > 1 {
+            gaps.push(r.started_at.unwrap() - prev_end);
+        }
+        prev_end = s.finish(&r, 1).await;
+    }
+    wait_until(s_(5), "the delivery says attempt 4 failed", || {
+        let api = api.clone();
+        async move {
+            let d = delivery_of(&api, "lb", e1).await?;
+            (d["attempts"] == json!(4) && d["message"] == json!("attempt 4 failed; retrying"))
+                .then_some(())
+        }
+    })
+    .await;
+    let leader = f.c.leader().await;
+    f.c.kill(leader).await;
+    let api = f.api();
+    let r5 = s.nth(5, 90).await;
+    let gap = r5.started_at.unwrap() - prev_end;
+    assert!(
+        gap >= 7_500,
+        "attempt 5 started {gap} ms after attempt 4 ended; the delay after four failures is 8 s \
+         (earlier gaps {gaps:?})"
+    );
+    assert_eq!(r5.attempt(), 5, "the attempt count was lost");
+    assert_eq!(r5.event_id(), e1);
+    assert_eq!(gaps.len(), 3);
+    assert!(
+        gaps[0] < 4_000 && gaps[2] >= 3_500,
+        "the control gaps are not 1 s, 2 s, 4 s: {gaps:?}"
+    );
+    s.finish(&r5, 0).await;
+    let d = wait_delivery(&api, "lb", e1, "delivered", 30).await;
+    assert_eq!(d["attempts"], json!(5), "{d}");
+    assert_eq!(s.count(), 5, "attempts started in all");
+    assert_eq!(deliveries(&api, "lb").await.len(), 1);
+    f.shutdown().await;
+}
+
+// ═════════════════════════════ handler pods and their logs ═════════════════════════════
+
+/// COR-318 (v2.md section 9 `Pod`, section 13.2): while a run goes its pod is listed by the app
+/// and by its machine with the pinned image of the handler and the status `running`; an ended
+/// attempt leaves both lists. Logs: a run's lines are read by `pod_id` while it runs and after
+/// its attempt ended (the earlier attempt's, while a later one runs), `stream` is honoured on
+/// them, and without a `pod_id` they are left out of the app's logs. Control: the app's own pod
+/// shows the same fields, and its lines are in the logs without a `pod_id`.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn cor318_handler_pods_show_image_and_status_and_their_logs_are_read_by_pod_id() {
+    let f = fleet(4, big(), vec![], QUIET).await;
+    let api = f.api();
+    ev_setup(&api).await;
+    let s = script(&f, "pl");
+    s.hold();
+    let dep = api
+        .deploy(with_handlers(
+            mach::svc("web", 0.05, 32),
+            vec![h("app.updated", &image("pl"))],
+        ))
+        .await
+        .ok();
+    api.wait_ready(dep["id"].as_str().unwrap(), s_(40)).await;
+    let e1 = bump(&api, 1).await;
+    let r1 = s.nth(1, 20).await;
+    let machine = f.id(r1.node);
+    let in_app = api.pods("web").await;
+    let in_machine = api
+        .get(&format!("/v2/machines/{machine}/pods"))
+        .await
+        .items();
+    for (list, from) in [(&in_app, "apps.pods"), (&in_machine, "machines.pods")] {
+        let p = list
+            .iter()
+            .find(|p| p["id"] == json!(r1.pod_id()))
+            .unwrap_or_else(|| panic!("{from} does not list the run: {list:?}"));
+        assert_eq!(p["kind"], json!("handler"), "{from}: {p}");
+        assert_eq!(p["status"], json!("running"), "{from}: {p}");
+        assert!(
+            p["image"]
+                .as_str()
+                .unwrap_or("")
+                .contains("fixture/hnd-pl@sha256:"),
+            "{from}: the pod's image is not the handler's pinned image: {p}"
+        );
+        assert_eq!(p["machine_id"], json!(machine), "{from}: {p}");
+    }
+    // Control: the app's own pod has the same fields.
+    let own = in_app
+        .iter()
+        .find(|p| p["kind"] == json!("app"))
+        .expect("the app's pod");
+    assert!(
+        own["image"].as_str().unwrap_or("").contains("@sha256:"),
+        "{own}"
+    );
+    let own_id = own["id"].as_str().unwrap().to_string();
+
+    // The first attempt fails; the retry runs; the first attempt's pod is gone from the lists.
+    s.finish(&r1, 1).await;
+    let r2 = s.nth(2, 20).await;
+    wait_until(s_(10), "the ended attempt leaves the lists", || {
+        let (api, id, id2) = (api.clone(), r1.pod_id(), r2.pod_id());
+        async move {
+            let ids: Vec<Value> = api
+                .pods("web")
+                .await
+                .iter()
+                .map(|p| p["id"].clone())
+                .collect();
+            (!ids.contains(&json!(id)) && ids.contains(&json!(id2))).then_some(())
+        }
+    })
+    .await;
+    let m = api
+        .get(&format!("/v2/machines/{}/pods", f.id(r2.node)))
+        .await
+        .items();
+    assert!(
+        m.iter().all(|p| p["id"] != json!(r1.pod_id())),
+        "the ended attempt is on its machine's list: {m:?}"
+    );
+
+    let logs = |pod: Option<String>, stream: Option<&'static str>| {
+        let api = api.clone();
+        async move {
+            let mut c = api.call("GET", "/v2/apps/web/logs");
+            if let Some(p) = &pod {
+                c = c.query("pod_id", p);
+            }
+            if let Some(st) = stream {
+                c = c.query("stream", st);
+            }
+            c.send().await
+        }
+    };
+    // The ended attempt's lines, while a later one runs; and the running one's.
+    for (what, run) in [("the ended attempt", &r1), ("the running attempt", &r2)] {
+        let r = logs(Some(run.pod_id()), None).await;
+        assert_eq!(r.status, 200, "{what}: {}", r.summary());
+        let lines = r.lines();
+        assert!(!lines.is_empty(), "{what}: no lines");
+        for l in &lines {
+            assert_eq!(l["pod_id"], json!(run.pod_id()), "{what}: {l}");
+            assert_eq!(l["app_id"], json!("web"), "{what}: {l}");
+        }
+        // `stream` goes down to the run: the fake writes stdout only.
+        let out = logs(Some(run.pod_id()), Some("stdout")).await;
+        assert!(!out.lines().is_empty(), "{what}: stream=stdout has no line");
+        let err = logs(Some(run.pod_id()), Some("stderr")).await;
+        assert_eq!(err.status, 200, "{what}: {}", err.summary());
+        assert!(
+            err.lines().is_empty(),
+            "{what}: stream=stderr shows lines: {:?}",
+            err.lines()
+        );
+    }
+    // Without a pod id: the app's own pod, not the runs.
+    let all = logs(None, None).await;
+    assert_eq!(all.status, 200, "{}", all.summary());
+    let lines = all.lines();
+    assert!(
+        lines.iter().any(|l| l["pod_id"] == json!(own_id)),
+        "the control: the app's own lines are missing: {lines:?}"
+    );
+    for l in &lines {
+        assert_ne!(l["pod_id"], json!(r1.pod_id()), "{l}");
+        assert_ne!(l["pod_id"], json!(r2.pod_id()), "{l}");
+    }
+    s.finish(&r2, 0).await;
+    wait_delivery(&api, "web", e1, "delivered", 20).await;
+    let after = logs(Some(r2.pod_id()), None).await;
+    assert_eq!(after.status, 200, "{}", after.summary());
+    assert!(!after.lines().is_empty(), "the finished run's lines");
+    f.shutdown().await;
+}
+
+/// An event source with no pod: a handler-only app `ev` (its one handler is for an event that
+/// never fires here), labelled `n`. A pod of the source would be allocated on some controller
+/// and blur what the lost-controller tests read from the machines' `allocated`.
+fn quiet_ev(n: u64) -> Value {
+    let mut a = handler_app("ev", vec![h("route.failed", &image("quiet"))]);
+    a["labels"] = json!({ "n": n.to_string() });
+    a
+}
+
+/// Commits one `app.updated` event for the app of [`quiet_ev`] and returns its id.
+async fn quiet_bump(api: &V2, n: u64) -> u64 {
+    let before = last_id(api, "app.updated").await;
+    api.deploy(quiet_ev(n)).await.ok();
+    let evs = api.events_after(before, &["app.updated"]).await;
+    let e = evs
+        .iter()
+        .find(|e| e["app_id"] == json!("ev"))
+        .unwrap_or_else(|| panic!("no app.updated event of ev after {before}: {evs:?}"));
+    e["id"].as_u64().expect("event id")
 }
