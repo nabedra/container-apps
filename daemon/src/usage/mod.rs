@@ -26,7 +26,7 @@ use crate::leader::{LeaderContext, LeaderTask};
 use crate::types::*;
 use chrono::{DateTime, NaiveDate};
 use std::collections::{BTreeMap, HashMap};
-use std::sync::{Mutex, OnceLock};
+use std::sync::{Arc, Mutex, OnceLock, Weak};
 use std::time::Duration;
 
 /// The peer path a machine posts its usage reports to (`/peer/v1/usage` is metric sharing
@@ -256,12 +256,35 @@ pub struct Grouped {
 
 // ───────────────────────────── the leader's inbox ─────────────────────────────
 
-/// The newest report per machine a voter took while it led, keyed by the voter's machine ID
-/// (several nodes may share a process in tests).
-fn inboxes() -> &'static Mutex<HashMap<MachineId, BTreeMap<MachineId, UsageReport>>> {
-    static INBOX: OnceLock<Mutex<HashMap<MachineId, BTreeMap<MachineId, UsageReport>>>> =
-        OnceLock::new();
+/// The newest report per machine one node took while it led.
+type Inbox = BTreeMap<MachineId, UsageReport>;
+
+/// One node's inbox, tied to that node's own state database handle: the key is the address
+/// of the node's `StateReader` connection, and the `Weak` kept with it holds that allocation,
+/// so the address cannot be reused by another node while the entry exists. Several nodes,
+/// of one or of several clusters, may share a process (tests); machine IDs repeat across
+/// clusters, so a machine ID alone never identifies an inbox.
+struct NodeInbox {
+    node: Weak<Mutex<rusqlite::Connection>>,
+    reports: Inbox,
+}
+
+fn inboxes() -> &'static Mutex<HashMap<usize, NodeInbox>> {
+    static INBOX: OnceLock<Mutex<HashMap<usize, NodeInbox>>> = OnceLock::new();
     INBOX.get_or_init(|| Mutex::new(HashMap::new()))
+}
+
+/// Runs `f` on the inbox of the node `state` belongs to (`None`: the inbox lock is poisoned).
+/// Inboxes of nodes that are gone are dropped on the way.
+fn with_inbox<R>(state: &crate::state::StateReader, f: impl FnOnce(&mut Inbox) -> R) -> Option<R> {
+    let mut all = inboxes().lock().ok()?;
+    all.retain(|_, n| n.node.strong_count() > 0);
+    let key = Arc::as_ptr(&state.conn) as usize;
+    let entry = all.entry(key).or_insert_with(|| NodeInbox {
+        node: Arc::downgrade(&state.conn),
+        reports: Inbox::new(),
+    });
+    Some(f(&mut entry.reports))
 }
 
 /// The answer to a usage report: the sequence the cluster has committed for the machine.
@@ -288,38 +311,28 @@ pub fn accept_report(
     }
     let committed = state.usage_committed_seq(from)?;
     if report.seq > committed {
-        let mut all = inboxes()
-            .lock()
-            .map_err(|_| crate::Error::internal("usage inbox poisoned"))?;
-        let mine = all.entry(raft.me()).or_default();
-        match mine.get(&from) {
+        with_inbox(state, |mine| match mine.get(&from) {
             Some(held) if held.seq >= report.seq => {}
             _ => {
                 mine.insert(from, report);
             }
-        }
+        })
+        .ok_or_else(|| crate::Error::internal("usage inbox poisoned"))?;
     }
     Ok(ReportAck {
         committed_seq: committed,
     })
 }
 
-fn take_inbox(me: MachineId) -> Vec<UsageReport> {
-    inboxes()
-        .lock()
-        .map(|mut all| {
-            all.get_mut(&me)
-                .map(std::mem::take)
-                .unwrap_or_default()
-                .into_values()
-                .collect()
-        })
+fn take_inbox(state: &crate::state::StateReader) -> Vec<UsageReport> {
+    with_inbox(state, std::mem::take)
         .unwrap_or_default()
+        .into_values()
+        .collect()
 }
 
-fn put_back(me: MachineId, reports: Vec<UsageReport>) {
-    if let Ok(mut all) = inboxes().lock() {
-        let mine = all.entry(me).or_default();
+fn put_back(state: &crate::state::StateReader, reports: Vec<UsageReport>) {
+    with_inbox(state, |mine| {
         for r in reports {
             match mine.get(&r.machine) {
                 Some(held) if held.seq >= r.seq => {}
@@ -328,7 +341,7 @@ fn put_back(me: MachineId, reports: Vec<UsageReport>) {
                 }
             }
         }
-    }
+    });
 }
 
 // ───────────────────────────── the leader's task ─────────────────────────────
@@ -350,11 +363,11 @@ impl LeaderTask for UsageTask {
     async fn start_term(&mut self, ctx: &LeaderContext) -> Result<()> {
         // Reports taken in an earlier term of this node are stale: every machine resends
         // whatever has not been committed.
-        take_inbox(ctx.me);
+        take_inbox(&ctx.state);
         Ok(())
     }
     async fn tick(&mut self, ctx: &LeaderContext) -> Result<()> {
-        let mut reports = take_inbox(ctx.me);
+        let mut reports = take_inbox(&ctx.state);
         let state = ctx.state.clone();
         let cfg = ctx.cfg.clone();
         let now = now_ms();
@@ -379,7 +392,7 @@ impl LeaderTask for UsageTask {
                     Ok(Ok(_)) => {}
                     Ok(Err(e)) => tracing::warn!(error = %e, "usage reports rejected"),
                     Err(e) => {
-                        put_back(ctx.me, held);
+                        put_back(&ctx.state, held);
                         return Err(e);
                     }
                 }
