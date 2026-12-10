@@ -2091,6 +2091,173 @@ async fn ft305_an_attempt_on_a_controller_that_becomes_unreachable_completes_els
     f.shutdown().await;
 }
 
+// ═════════════════════════════ drained controllers ═════════════════════════════
+
+/// COR-019 [B] (new runs), RES-303, COR-016: a controller that is drained takes no new handler
+/// run, and keeps holding the handler reservation. Three controllers, one handler app; the first
+/// run goes to the controller the placement prefers (the control: it is the one drained next);
+/// after the drain completes (a controller with no pod drains at once, the other two voters stay
+/// active) three more events start three more runs, none on the drained controller, each
+/// delivered once; the drained controller's allocatable room still has the reservation off and
+/// nothing is left allocated on it.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn cor019_a_drained_controller_takes_no_new_handler_run_and_keeps_the_reservation() {
+    let f = fleet(5, big(), vec![], QUIET).await;
+    let api = f.api();
+    api.deploy(quiet_ev(0)).await.ok();
+    let s = script(&f, "dn");
+    s.auto(0);
+    api.deploy(handler_app(
+        "dn",
+        vec![h("app.updated", &image("dn")).cpu(0.5).memory_mib(256)],
+    ))
+    .await
+    .ok();
+    let mut base = Vec::new();
+    for i in 0..3 {
+        base.push(f.res(i).await);
+    }
+    let e1 = quiet_bump(&api, 1).await;
+    let first = s.wait_count(1, 20).await;
+    let k = first[0].node;
+    assert!(k < 3, "a run goes to a controller");
+    wait_delivery(&api, "dn", e1, "delivered", 20).await;
+
+    let kid = f.id(k);
+    let r = api.drain(&kid, Some(120_000)).await;
+    assert_eq!(r.status, 202, "{}", r.summary());
+    let done = mach::wait_drain_over(&api, &kid, 60).await;
+    assert_eq!(done["state"], json!("completed"), "{done}");
+    for n in 2..=4u64 {
+        let e = quiet_bump(&api, n).await;
+        let runs = s.wait_count(n as usize, 30).await;
+        wait_delivery(&api, "dn", e, "delivered", 30).await;
+        let run = &runs[n as usize - 1];
+        assert_eq!(run.event_id(), e);
+        assert_ne!(run.node, k, "run {n} started on the drained controller {k}");
+    }
+    assert_eq!(
+        s.runs().iter().filter(|r| r.node == k).count(),
+        1,
+        "only the run from before the drain ran on controller {k}"
+    );
+    let now = f.res(k).await;
+    assert_eq!(
+        now[1], base[k][1],
+        "the drained controller still holds the handler reservation"
+    );
+    assert_eq!(
+        allocated(&f, k).await,
+        (base[k][2].0, base[k][2].1),
+        "nothing is left allocated on the drained controller"
+    );
+    assert_eq!(
+        deliveries(&api, "dn").await.len(),
+        4,
+        "one delivery per event"
+    );
+    f.shutdown().await;
+}
+
+/// COR-019 [B] (preemption), RES-303, COR-016: a controller that is drained while it runs a
+/// handler attempt: the drain is accepted (a run never makes it unsafe) and waits; no second
+/// attempt starts before the drain timeout; the leader's decision with its clock 11 minutes after
+/// the drain began (a daemon constant, as in `v2_crons.rs`) stops the attempt, a new attempt of
+/// the same run (same event, one delivery row, a key of its own, the old key refused) starts on
+/// another controller, the drain completes, the room the attempt held is released on the drained
+/// controller and held on the new one, and the run ends `delivered` on that attempt. Negative
+/// control: before the timeout the attempt keeps running and the drain is `running`.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+#[ignore = "PRODUCT: the attempt that follows a handler attempt preempted by a drain gets the same NCA_API_KEY as the preempted one (v2.md section 15: each attempt a new key, revoked when it ends however it ends); only StartHandlerRun issues a fresh key, the job_pass Cancelled arm (jobs/mod.rs) places the next attempt with the run's old one"]
+async fn cor019_a_handler_run_on_a_drained_controller_moves_after_the_timeout() {
+    use std::collections::{BTreeMap, BTreeSet};
+    let f = fleet(6, big(), vec![], QUIET).await;
+    let api = f.api();
+    api.deploy(quiet_ev(0)).await.ok();
+    let s = script(&f, "dp");
+    s.hold();
+    api.deploy(handler_app("dp", vec![h("app.updated", &image("dp"))]))
+        .await
+        .ok();
+    let base = [
+        allocated(&f, 0).await,
+        allocated(&f, 1).await,
+        allocated(&f, 2).await,
+    ];
+    let e1 = quiet_bump(&api, 1).await;
+    let r1 = s.nth(1, 20).await;
+    let x = r1.node;
+    let xid = f.id(x);
+    let plus = |i: usize| (base[i].0 + 50, base[i].1 + 32 * MIB as i64);
+    assert_eq!(
+        allocated(&f, x).await,
+        plus(x),
+        "the attempt is counted on its controller"
+    );
+
+    let d = api.drain(&xid, None).await;
+    assert_eq!(d.status, 202, "{}", d.summary());
+    tokio::time::sleep(s_(3)).await;
+    assert!(s.get(&r1.id).running(), "not stopped before the timeout");
+    assert_eq!(s.count(), 1, "no second attempt before the timeout");
+    assert_eq!(api.drain_status(&xid).await["state"], json!("running"));
+
+    // The leader's decision with its clock 11 minutes after the drain began.
+    let leader = f.c.leader().await;
+    let cluster = f.c.nodes[leader].cluster();
+    let snap = cluster.group_state().unwrap().snapshot().unwrap();
+    let id: nabedra_container_apps::types::MachineId = f.c.nodes[x].id();
+    let t = cap::now_ms();
+    let since: BTreeMap<_, _> = [(id, t - 11 * 60_000)].into_iter().collect();
+    let cmds = nabedra_container_apps::jobs::drain_pass(&snap, t, &since, &BTreeSet::new());
+    assert!(
+        !cmds.is_empty(),
+        "the drain pass stops the handler attempt past the timeout"
+    );
+    let raft = cluster.raft.as_ref().unwrap();
+    for c in cmds {
+        raft.propose(c, None).await.unwrap().unwrap();
+    }
+    let r2 = s.nth(2, 60).await;
+    assert_ne!(
+        r2.node, x,
+        "the new attempt started on the drained controller"
+    );
+    assert_eq!(r2.event_id(), e1);
+    assert_eq!(r2.run_id(), r1.run_id(), "one run");
+    assert_eq!(r2.attempt(), 2);
+    s.ended(&r1.id, 30).await;
+    let done = mach::wait_drain_over(&api, &xid, 60).await;
+    assert_eq!(done["state"], json!("completed"), "{done}");
+    assert_eq!(
+        allocated(&f, x).await,
+        base[x],
+        "the drained controller released the attempt"
+    );
+    assert_eq!(
+        allocated(&f, r2.node).await,
+        plus(r2.node),
+        "the new attempt's controller holds it"
+    );
+    let rows = deliveries(&api, "dp").await;
+    assert_eq!(rows.len(), 1, "one delivery row for the run: {rows:?}");
+    // v2.md section 15: each attempt gets a new key, revoked when that attempt ends, however it
+    // ends (here: stopped by the drain pass).
+    let live = f.c.nodes[r2.node].listen();
+    assert_ne!(r2.key(), r1.key(), "a fresh key for the new attempt");
+    assert_eq!(key_status(live, &r2.key()).await, 200, "the new key works");
+    assert_eq!(
+        key_status(live, &r1.key()).await,
+        401,
+        "the preempted attempt's key is refused"
+    );
+    s.finish(&r2, 0).await;
+    let d = wait_delivery(&api, "dp", e1, "delivered", 20).await;
+    assert_eq!(d["pod_id"], json!(r2.pod_id()), "{d}");
+    assert_eq!(s.count(), 2, "two attempts, no more");
+    f.shutdown().await;
+}
+
 // ═════════════════════════════ the autoscaling loop ═════════════════════════════
 
 /// The loop for `capacity.needed`, played by a script with the run's own key from the

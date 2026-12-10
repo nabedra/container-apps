@@ -1971,6 +1971,79 @@ async fn cor319_a_handler_run_is_charged_to_its_app() {
 }
 
 test! {
+/// COR-319 [B], COR-016 [B], decision 24: a drain moves a pod surge-then-retire, so for the time
+/// of the move the slot has two copies on two machines, each with its own pod id. Reserved usage
+/// of the app is the sum of what each copy held: every copy is metered from its own placement to
+/// its own stop (both while both exist), nothing is missing between the copies (the move copy is
+/// placed before the draining copy stops) and nothing beyond the overlap is counted twice; the
+/// per-machine rows are each copy's own. The oracle is the event log's `pod.scheduled` to
+/// `pod.stopped` of each pod id. Negative control: the overlap is several seconds (the 10 s hold
+/// of the rule), so a meter that counts a slot once, or one that misses the move copy, is off by
+/// it.
+async fn cor319_a_drain_move_meters_both_copies_while_both_exist() {
+    clear_of_midnight().await;
+    // Three controllers too small for the pod; two workers, so a drain has somewhere to go.
+    let specs = vec![tiny_ctl(), tiny_ctl(), tiny_ctl(), worker(4.0), worker(4.0)];
+    let f = fleet(1, specs, 3, Cfg::default()).await;
+    let api = f.api();
+    let mon = Monitor::start(vec![f.v2(0)], mq("kind,app_id,machine_id"), app_rows);
+    f.deploy(uapp("mv", 0.5, 256, 1)).await;
+    let pods = placed(&api, "mv", 1, 60).await;
+    let host = pods[0]["machine_id"].as_str().expect("machine").to_string();
+    wait_open(&api, "mv", 1).await;
+    sleep(3_000).await;
+
+    let r = api.drain(&host, Some(120_000)).await;
+    assert_eq!(r.status, 202, "{}", r.summary());
+    wait_for(LONG, "the move copy is placed and the draining copy retired", || async {
+        let ls = lives(&api).await;
+        let mine = of_app(&ls, "mv");
+        mine.len() == 2 && mine[0].stopped.is_some()
+    })
+    .await;
+    let done = mach::wait_drain_over(&api, &host, 60).await;
+    assert_eq!(done["state"], json!("completed"), "{done}");
+    sleep(3_000).await;
+    api.remove_app("mv").await.ok();
+    let ls = all_stopped(&api, Some("mv"), 2, 60).await;
+    let rows = app_usage(&api, &["mv"]).await;
+    let mine = of_app(&ls, "mv");
+    assert_eq!(mine.len(), 2, "the move is one copy more, not a restart loop: {mine:?}");
+    let (old, new) = (mine[0], mine[1]);
+    assert_eq!(old.machine, host, "the first copy was on the drained machine");
+    assert_ne!(new.machine, host, "the move copy is elsewhere");
+    let old_stop = old.stopped.expect("the draining copy stopped");
+    assert!(
+        new.placed <= old_stop,
+        "no gap: the move copy was placed ({}) before the draining copy stopped ({old_stop})",
+        new.placed
+    );
+    let overlap = old_stop - new.placed;
+    assert!(overlap >= 5_000, "premise: the two copies coexisted for the hold ({overlap} ms): {mine:?}");
+
+    // The app's row is the sum of both copies' own time.
+    let q = check_history(by(&rows, "app_id", "mv"), &mine, 0.5, 256, 0, "mv");
+    let union = new.stopped.expect("the move copy stopped") - old.placed;
+    assert!(
+        q[0] as i64 > union + overlap / 2,
+        "both copies are metered while both exist: pod_ms {} against {union} ms from the first placement to the last stop and {overlap} ms of overlap",
+        q[0]
+    );
+    // Each machine's row is its own copy: no copy is metered on the other machine.
+    let by_machine = quiet_rows(&api, "machine_id,app_id", &[], |r| r["group"]["app_id"] == json!("mv"), Duration::from_secs(2)).await;
+    assert_eq!(by_machine.len(), 2, "one row per machine of the move: {by_machine:?}");
+    for l in &mine {
+        let here: Vec<&Value> = by_machine.iter().filter(|r| r["group"]["machine_id"] == json!(l.machine)).collect();
+        assert_eq!(here.len(), 1, "one row for {}: {by_machine:?}", l.machine);
+        check_history(Some(here[0]), &[*l], 0.5, 256, 0, &format!("mv on {}", l.machine));
+    }
+    let rep = mon.finish().await;
+    assert!(rep.regressions.is_empty(), "committed totals fell: {:?}", rep.regressions);
+    f.shutdown().await;
+}
+}
+
+test! {
 /// COR-320 [B] (workload labels): a label-only deploy restarts no pod (same pod ids, one
 /// container, `requires_rollout` false, a new revision) and starts a new row for the rest of the
 /// day: the part before the change stays under the old label and does not change afterwards
