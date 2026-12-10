@@ -3,7 +3,7 @@
 //! sheet (P10). App removal goes to P2's `deploy.rs`. Each package edits only its own arm
 //! and its own function below.
 
-use super::apply::{Ctx, not_in_this_build};
+use super::apply::Ctx;
 use crate::types::*;
 use serde_json::Value;
 use std::collections::BTreeMap;
@@ -36,7 +36,7 @@ pub(crate) fn deploy_decl(
         // extend here: P5
         DeclKind::Webhook => deploy_webhook(ctx, id, declared, expected_revision),
         // extend here: P10
-        DeclKind::Prices => deploy_prices(ctx, declared, expected_revision),
+        DeclKind::Prices => deploy_prices(ctx, id, declared, expected_revision),
     }
 }
 
@@ -57,7 +57,7 @@ pub(crate) fn remove_decl(
         // extend here: P5
         DeclKind::Webhook => super::decl_webhook::remove(ctx, id, expected_revision),
         // extend here: P10
-        DeclKind::Prices => not_in_this_build("price sheet removal"),
+        DeclKind::Prices => remove_prices(ctx, id, expected_revision),
     }
 }
 
@@ -101,6 +101,21 @@ fn deploy_webhook(
 }
 
 // ── P10: price sheet
-fn deploy_prices(ctx: &Ctx<'_>, declared: &Value, expected_revision: Option<u64>) -> Response {
-    not_in_this_build("price sheet deploy")
+fn deploy_prices(
+    ctx: &Ctx<'_>,
+    id: &str,
+    declared: &Value,
+    expected_revision: Option<u64>,
+) -> Response {
+    if id != super::decl_prices::ID {
+        return Err(crate::Error::invalid("the price sheet's id is \"prices\""));
+    }
+    super::decl_prices::deploy(ctx, declared, expected_revision)
+}
+
+fn remove_prices(ctx: &Ctx<'_>, id: &str, expected_revision: Option<u64>) -> Response {
+    if id != super::decl_prices::ID {
+        return Err(crate::Error::invalid("the price sheet's id is \"prices\""));
+    }
+    super::decl_prices::remove(ctx, expected_revision)
 }
