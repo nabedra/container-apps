@@ -42,7 +42,13 @@ pub const GIB: u64 = 1 << 30;
 static LANES: [tokio::sync::Mutex<()>; 8] = [const { tokio::sync::Mutex::const_new(()) }; 8];
 /// At most this many clusters run at once (DECISIONS 23: a quiet machine).
 static RUNNING: tokio::sync::Semaphore = tokio::sync::Semaphore::const_new(4);
-const FIRST_ID: u8 = 66;
+/// The test id of lane 0 (lane `n` is `FIRST_ID + n`). Another test file with its own id range
+/// (v2_capacity.rs: 98-103) calls [`set_first_id`] once before it takes a lane.
+static FIRST_ID: std::sync::atomic::AtomicU8 = std::sync::atomic::AtomicU8::new(66);
+
+pub fn set_first_id(first: u8) {
+    FIRST_ID.store(first, Ordering::Relaxed);
+}
 
 /// The right to run one cluster in one lane.
 pub struct LaneGuard {
@@ -59,7 +65,7 @@ pub async fn lane(n: usize) -> (LaneGuard, u8) {
             _lane: guard,
             _slot: slot,
         },
-        FIRST_ID + n as u8,
+        FIRST_ID.load(Ordering::Relaxed) + n as u8,
     )
 }
 
