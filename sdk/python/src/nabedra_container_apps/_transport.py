@@ -7,7 +7,8 @@ Interface for the other SDK modules (everything else here is private):
 - ``Transport(endpoint, key, timeout)``: ``endpoint`` a string, ``key`` an ``ApiKey``, ``timeout``
   seconds per attempt. Opens nothing until the first call.
 - ``transport.request(method, path, body=None, *, query=None, write=None, if_match=None,
-  redact=()) -> Any``: one API call; returns the decoded JSON (``None`` for an empty answer).
+  redact=(), budget=None) -> Any``: one API call; returns the decoded JSON (``None`` for an
+  empty answer). ``budget``: at most that many seconds for the call's retry budget.
 - ``transport.exchange(...)``: the same, returning a :class:`Response` (status, headers,
   request ID, data).
 - ``transport.paginate(path, *, query=None, limit=None) -> list[Any]`` and
@@ -17,6 +18,9 @@ Interface for the other SDK modules (everything else here is private):
 - ``transport.close()``, ``transport.closed``, ``transport.endpoint``, ``transport.cluster_id``,
   ``transport.server_info``.
 - ``seg(value) -> str``: one percent-encoded path segment.
+- ``retries_exhausted(error) -> bool``: the error was raised because the retry budget ran out on
+  failures that may clear by themselves (no complete answer, ``503``, ``504``), not for an answer.
+  The waits (``_common.wait_until``) absorb these between polls.
 
 ``write`` is the request's write class (§6.2, the Kind column of §11): ``"repeatable"`` or
 ``"non_repeatable"``. ``None`` is a read, whatever its method: a ``POST`` with ``write=None``
@@ -89,6 +93,7 @@ __all__ = [
     "Transport",
     "WriteKind",
     "parse_endpoint",
+    "retries_exhausted",
     "seg",
 ]
 
@@ -230,6 +235,28 @@ def parse_endpoint(value: object) -> Endpoint:
 def seg(value: str) -> str:
     """One path segment, percent-encoded per RFC 3986 (only unreserved characters stay literal)."""
     return quote(str(value), safe="")
+
+
+# The errors ``Transport._call`` raised because its retry budget ran out on transient failures.
+_EXHAUSTED: weakref.WeakSet[ContainerAppsError] = weakref.WeakSet()
+_EXHAUSTED_LOCK = threading.Lock()
+
+
+def _exhausted(error: ContainerAppsError) -> ContainerAppsError:
+    with _EXHAUSTED_LOCK:
+        _EXHAUSTED.add(error)
+    return error
+
+
+def retries_exhausted(error: BaseException) -> bool:
+    """True when ``error`` ended a call only because every attempt of its retry budget failed in a
+    way §6.2 retries (no complete answer, ``503``, ``504``), so the same call may succeed later.
+    False for every answer (any other status, a malformed answer), a redirect, a failed
+    certificate verification, a closed or unusable client."""
+    if not isinstance(error, ContainerAppsError):
+        return False
+    with _EXHAUSTED_LOCK:
+        return error in _EXHAUSTED
 
 
 def _query_value(value: object) -> str:
@@ -890,9 +917,12 @@ class Transport:
         write: WriteKind | None = None,
         if_match: int | None = None,
         redact: Sequence[str] = (),
+        budget: float | None = None,
     ) -> Any:
         """One API call; the decoded JSON answer (``None`` when empty). See :meth:`exchange`."""
-        return self.exchange(method, path, body, query=query, write=write, if_match=if_match, redact=redact).data
+        return self.exchange(
+            method, path, body, query=query, write=write, if_match=if_match, redact=redact, budget=budget
+        ).data
 
     def exchange(
         self,
@@ -904,6 +934,7 @@ class Transport:
         write: WriteKind | None = None,
         if_match: int | None = None,
         redact: Sequence[str] = (),
+        budget: float | None = None,
     ) -> Response:
         """One API call with the §6.2 retry budget.
 
@@ -913,6 +944,8 @@ class Transport:
         also for a ``POST``: no ``Idempotency-Key``).
         ``if_match``: the expected cluster revision. ``redact``: secret values sent in this
         call (a secret value, a password) that must never appear in an error message.
+        ``budget``: when set, the call's time budget is at most that many seconds (a poll of a
+        wait never runs far past the wait's deadline).
         """
         method = self._check_request(method, path, write)
         self._check_usable()
@@ -920,7 +953,7 @@ class Transport:
         if if_match is not None and (not isinstance(if_match, int) or isinstance(if_match, bool) or if_match < 0):
             raise ValidationError("expected_revision must be a nonnegative integer", path="expected_revision")
         target = path + self._query(query)
-        call_deadline = self._call_deadline()
+        call_deadline = self._call_deadline(budget)
         self._ensure_handshake(call_deadline)
         answer = self._call(method, path, target, payload, write, if_match, tuple(redact), call_deadline, stream=False)
         return self._success(answer, write)
@@ -1027,8 +1060,11 @@ class Transport:
             message = "query values must be text that can be encoded as UTF-8"
         raise ValidationError(message)
 
-    def _call_deadline(self) -> float:
-        return time.monotonic() + min(BUDGET_SECONDS, MAX_ATTEMPTS * self.timeout)
+    def _call_deadline(self, budget: float | None = None) -> float:
+        seconds = min(BUDGET_SECONDS, MAX_ATTEMPTS * self.timeout)
+        if budget is not None:
+            seconds = min(seconds, max(0.0, budget))
+        return time.monotonic() + seconds
 
     def _head(self, method: str, target: str, payload: bytes | None, key: str | None, if_match: int | None, stream: bool) -> bytes:
         lines = [
@@ -1222,14 +1258,20 @@ class Transport:
                 continue
             raise wire_error
 
+        # The budget ran out and every attempt failed in a way §6.2 retries: the errors below are
+        # marked as such (``retries_exhausted``), except UnknownOutcomeError (writes only).
         count = len(outcomes)
         if not count:
-            raise TransportError(f"{method} {path}: the call's time budget ran out before an attempt to {self.endpoint}")
+            raise _exhausted(
+                TransportError(f"{method} {path}: the call's time budget ran out before an attempt to {self.endpoint}")
+            )
         if all(outcome == "unavailable" for outcome in outcomes) and last_error is not None:
             if isinstance(last_error, UnavailableError):
-                raise last_error
-            raise UnavailableError(
-                last_error.message, code=last_error.code, request_id=last_error.request_id, status=last_error.status
+                raise _exhausted(last_error)
+            raise _exhausted(
+                UnavailableError(
+                    last_error.message, code=last_error.code, request_id=last_error.request_id, status=last_error.status
+                )
             )
         request_id = last_error.request_id if last_error is not None else None
         if write == "non_repeatable" and "reached" in outcomes:
@@ -1253,9 +1295,11 @@ class Transport:
                 "the write may or may not have happened; check before repeating it",
                 request_id=request_id,
             )
-        raise TransportError(
-            f"{method} {path}: no answer from {self.endpoint} after {count} attempt(s): {last_detail}",
-            request_id=request_id,
+        raise _exhausted(
+            TransportError(
+                f"{method} {path}: no answer from {self.endpoint} after {count} attempt(s): {last_detail}",
+                request_id=request_id,
+            )
         )
 
     def _wire_error(
