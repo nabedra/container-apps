@@ -107,10 +107,26 @@ pub(crate) fn plan(
                 .map(|a| a.machine)
         })
     };
-    let any_on = |i: &InstanceId, m: MachineId| -> bool {
-        allocs
-            .get(i)
-            .is_some_and(|v| v.iter().any(|a| a.machine == m))
+    // The generation of each app's main pod: a volume left the declaration in the deploy that
+    // started it (a change of the volume set starts a new generation, v2.md §8).
+    let generation_of: BTreeMap<&str, u64> = snap
+        .pods
+        .iter()
+        .filter(|(_, p, _)| p.name == MAIN_POD)
+        .map(|(a, _, g)| (a.as_str(), *g))
+        .collect();
+    // Whether a pod of slot `i` that may mount the disk is still on `m` (running or being
+    // stopped): the disk is detached only once it is gone (plan `cluster/app/volumes.md`,
+    // "after the slot's pod has stopped and the daemon has unmounted the disk"). A removed
+    // volume is mounted only by the generations before its removal: a pod of the slot's
+    // current generation on the same machine does not hold it, else the disk would wait for
+    // that pod for ever.
+    let any_on = |i: &InstanceId, m: MachineId, removed: bool| -> bool {
+        let current = generation_of.get(i.app.as_str()).copied();
+        allocs.get(i).is_some_and(|v| {
+            v.iter()
+                .any(|a| a.machine == m && (!removed || current.is_none_or(|g| a.generation < g)))
+        })
     };
     let declared_size = |app: &str, name: &str| -> Option<u64> {
         snap.volumes
@@ -274,7 +290,7 @@ pub(crate) fn plan(
                     ));
                     continue;
                 }
-                if any_on(&instance, m) {
+                if any_on(&instance, m, row.removed) {
                     if !row.removed
                         && declared_size(&row.app, &row.name)
                             .is_some_and(|d| row.size_bytes.is_none_or(|s| d > s))
