@@ -334,6 +334,10 @@ pub struct RequestPayload {
     pub repeat: bool,
     /// Delete of a row that never got a disk: drop the row, no event.
     pub forget: bool,
+    /// Detach not possible yet: `machine` could not unmount the disk after its slot's pod
+    /// was removed there (the reason). The row keeps its state and shows the reason as its
+    /// message; the machine does not confirm the removal until the unmount succeeds.
+    pub unmount_failed: Option<String>,
 }
 
 fn ignored() -> Response {
@@ -376,7 +380,8 @@ fn declared_size(c: &Connection, app: &str, name: &str) -> Result<Option<u64>> {
 ///   `volume.create` at once. On an existing `pending` row, `volume.create` for `machine`.
 /// - `Attach`: a `detached` disk to `machine` (an active allocation of the slot, in its zone).
 /// - `Detach`: an `available` disk whose slot has no pod on its machine any more, or with
-///   `force` whose machine is unreachable or gone.
+///   `force` whose machine is unreachable or gone. With `unmount_failed` (from `machine`,
+///   where its slot's pod is stopping): no detach, the reason becomes the row's message.
 /// - `Resize`: an `available` volume whose declared size grew.
 /// - `Delete`: a removed, unretained volume (a detached disk or a shared export no pod of
 ///   the app uses); with `forget`, a row that never got a disk is dropped without an event.
@@ -436,6 +441,19 @@ pub(crate) fn request(ctx: &Ctx<'_>, volume_id: &str, op: VolumeOp, payload: &Va
             };
             if row.state != AVAILABLE {
                 return ignored();
+            }
+            if let Some(reason) = &p.unmount_failed {
+                if !row.persistent() || p.machine != Some(m) || !slot_on(ctx.c, &instance, m)? {
+                    return ignored();
+                }
+                let message = format!("the disk could not be unmounted on machine {m}: {reason}");
+                let message: String = message.chars().take(MESSAGE_MAX).collect();
+                if row.message.as_deref() == Some(message.as_str()) {
+                    return ignored();
+                }
+                row.message = Some(message);
+                save(ctx.c, &row)?;
+                return Ok(Outcome::Done);
             }
             if p.force {
                 if !machine_lost(ctx.c, Some(m))? {

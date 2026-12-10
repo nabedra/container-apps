@@ -1085,6 +1085,21 @@ pub async fn ingest(
         } else if r.instance.pod.contains('.') && !r.removed && !committable(r.status) {
             settled.push(pair);
             continue;
+        } else if let Some(failure) = (r.status == InstanceStatus::Stopping && !r.removed)
+            .then_some(r.message.as_deref())
+            .flatten()
+            .and_then(super::volumes::UnmountFailure::parse)
+        {
+            // The pod is gone but its disk is still mounted on the machine: the reason goes
+            // on the volume's status (`volumes_v2::request`, `unmount_failed`).
+            Command::VolumeRequest {
+                volume_id: failure.volume_id,
+                op: VolumeOp::Detach,
+                payload: serde_json::json!({
+                    "machine": report.machine,
+                    "unmount_failed": failure.reason,
+                }),
+            }
         } else if r.removed {
             Command::Release {
                 instance: r.instance.clone(),

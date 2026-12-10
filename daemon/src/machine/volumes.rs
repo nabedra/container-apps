@@ -401,12 +401,49 @@ pub async fn prepare(
     .map_err(|e| Error::internal(format!("mounting volumes stopped: {e}")))?
 }
 
+/// A disk of a removed pod that could not be unmounted: the slot's removal is not confirmed
+/// while it is mounted (the leader detaches a disk only after the slot's allocation left the
+/// machine), and the reason is the volume's status message.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct UnmountFailure {
+    pub volume_id: String,
+    pub reason: String,
+}
+
+/// Start of the message of a `Stopping` report that carries an [`UnmountFailure`] to the
+/// voters (`machine::status::ingest` turns it into the volume's status message).
+const UNMOUNT_FAILED_PREFIX: &str = "volume still mounted: ";
+
+impl UnmountFailure {
+    /// The report message: `volume still mounted: <volume_id>: <reason>`.
+    pub fn message(&self) -> String {
+        format!("{UNMOUNT_FAILED_PREFIX}{}: {}", self.volume_id, self.reason)
+    }
+
+    /// The failure a report message carries, if it is one.
+    pub fn parse(message: &str) -> Option<UnmountFailure> {
+        let (volume_id, reason) = message
+            .strip_prefix(UNMOUNT_FAILED_PREFIX)?
+            .split_once(": ")?;
+        component(volume_id).ok()?;
+        Some(UnmountFailure {
+            volume_id: volume_id.to_string(),
+            reason: reason.to_string(),
+        })
+    }
+}
+
 /// Unmounts the persistent disks of `instance` once no active allocation of it is listed
 /// here any more (its container was just removed): the leader detaches a disk only after
-/// the slot's allocation left this machine.
-pub async fn release(cfg: &std::sync::Arc<crate::NodeConfig>, view: Option<&View>, key: &AllocKey) {
+/// the slot's allocation left this machine. `Err`: a disk is still mounted (the first
+/// failure; every disk was tried).
+pub async fn release(
+    cfg: &std::sync::Arc<crate::NodeConfig>,
+    view: Option<&View>,
+    key: &AllocKey,
+) -> std::result::Result<(), UnmountFailure> {
     let Some(view) = view else {
-        return;
+        return Ok(());
     };
     let i = &key.instance;
     let still_here = view.allocations.iter().any(|a| {
@@ -415,7 +452,7 @@ pub async fn release(cfg: &std::sync::Arc<crate::NodeConfig>, view: Option<&View
             && AllocKey::of(a) != *key
     });
     if still_here {
-        return;
+        return Ok(());
     }
     let disks: Vec<ViewVolume> = view
         .volumes_v2
@@ -424,17 +461,31 @@ pub async fn release(cfg: &std::sync::Arc<crate::NodeConfig>, view: Option<&View
         .cloned()
         .collect();
     if disks.is_empty() {
-        return;
+        return Ok(());
     }
     let cfg = cfg.clone();
-    let _ = tokio::task::spawn_blocking(move || {
+    tokio::task::spawn_blocking(move || {
+        let mut first = Ok(());
         for v in &disks {
             if let Err(e) = unmount(&cfg, &v.volume_id) {
                 tracing::warn!(volume = %v.volume_id, "unmounting a volume failed: {e}");
+                if first.is_ok() {
+                    first = Err(UnmountFailure {
+                        volume_id: v.volume_id.clone(),
+                        reason: e.message.chars().take(512).collect(),
+                    });
+                }
             }
         }
+        first
     })
-    .await;
+    .await
+    .unwrap_or_else(|e| {
+        Err(UnmountFailure {
+            volume_id: String::new(),
+            reason: format!("unmounting stopped: {e}"),
+        })
+    })
 }
 
 fn journal(root: &Path, line: &str) {
