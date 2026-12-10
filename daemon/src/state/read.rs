@@ -1216,22 +1216,31 @@ impl StateReader {
                     app.message = Some(pending_reason(&first));
                 }
             }
-            // v2.md §10.2: a `pending` deployment's `message` names its first pending app
-            // entry and that entry's reason (`"<app_id>: <reason>"` in a batch, the reason
-            // alone for one app), as the deciding state of every other combined state does.
-            if status.state == crate::v2::wire::DeploymentState::Pending && status.message.is_none()
-            {
-                let batch = status.apps.len() > 1;
-                status.message = status
-                    .apps
-                    .iter()
-                    .find(|a| a.state == crate::v2::wire::DeploymentState::Pending)
-                    .and_then(|a| match (&a.message, batch) {
-                        (Some(m), true) => Some(format!("{}: {m}", a.app_id)),
-                        (Some(m), false) => Some(m.clone()),
-                        (None, true) => Some(a.app_id.clone()),
-                        (None, false) => None,
-                    });
+            // v2.md §10.2: the `message` of a `pending` or `rolling_out` deployment names its
+            // first app entry in the deciding state and that entry's reason (`"<app_id>:
+            // <reason>"` in a batch, the reason alone for one app), as the deciding state of
+            // every other combined state does. A batch that is `rolling_out` because some apps
+            // are `ready` and none is `rolling_out` names its first app that is not `ready`
+            // (the one it waits for).
+            use crate::v2::wire::DeploymentState as S;
+            let batch = status.apps.len() > 1;
+            let named = |a: &crate::v2::wire::AppStatus| match (&a.message, batch) {
+                (Some(m), true) => Some(format!("{}: {m}", a.app_id)),
+                (Some(m), false) => Some(m.clone()),
+                (None, true) => Some(a.app_id.clone()),
+                (None, false) => None,
+            };
+            if status.message.is_none() {
+                let deciding = match status.state {
+                    S::Pending => status.apps.iter().find(|a| a.state == S::Pending),
+                    S::RollingOut => status
+                        .apps
+                        .iter()
+                        .find(|a| a.state == S::RollingOut)
+                        .or_else(|| status.apps.iter().find(|a| a.state != S::Ready)),
+                    _ => None,
+                };
+                status.message = deciding.and_then(named);
             }
             Ok(Some(status))
         })
