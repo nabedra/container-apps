@@ -880,12 +880,16 @@ pub(crate) fn detach_idle_on(ctx: &Ctx<'_>, machine: MachineId) -> Result<()> {
 }
 
 /// (drain) Whether an external disk is attached to `machine` (or being attached, detached,
-/// grown there, or failed while attached).
+/// grown there, or failed while attached). A failed create or attach left no disk attached
+/// there (the handler answered that the operation did not happen), so it does not hold a
+/// drain; a failed detach or resize did not move the disk, so it still does.
 pub(crate) fn attached_to(c: &Connection, machine: MachineId) -> Result<bool> {
     Ok(c.query_row(
         "SELECT EXISTS(SELECT 1 FROM volume_v2 WHERE machine = ?1 AND slot IS NOT NULL
                        AND state != 'pending'
-                       AND NOT (state = 'failed' AND external_id IS NULL))",
+                       AND NOT (state = 'failed'
+                                AND (external_id IS NULL
+                                     OR pending_op IN ('create', 'attach'))))",
         [machine.to_string()],
         |r| r.get(0),
     )?)
