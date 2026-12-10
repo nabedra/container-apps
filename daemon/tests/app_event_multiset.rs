@@ -31,12 +31,34 @@ async fn observe(admin: &Admin, kind: &str, key: &str, value: &Value) -> Event {
     .await
 }
 
+/// A `pod.*` event about `instance` (v2.md §12.2 names a pod by `pod_id`, see `pod_event_of`).
+async fn observe_pod(admin: &Admin, kind: &str, instance: &str) -> Event {
+    wait_until(LONG, &format!("{kind} naming {instance}"), || async {
+        admin
+            .events(0, &[kind])
+            .await
+            .ok()?
+            .into_iter()
+            .find(|e| support::pod_event_of(&e.data, instance))
+    })
+    .await
+}
+
+/// The 1.0.0 instance (`app/pod/ordinal`) a v2.md §12.2 `pod_id` of a blueprint pod names:
+/// `<app>:<pod>-<ordinal>:<allocation index>`.
+fn instance_of(pod_id: &str) -> String {
+    let mut parts = pod_id.split(':');
+    let (app, slot) = (parts.next().unwrap(), parts.next().unwrap());
+    let (pod, ordinal) = slot.rsplit_once('-').unwrap();
+    format!("{app}/{pod}/{ordinal}")
+}
+
 fn totals(events: Vec<Event>) -> Inventory {
     let mut observed = Inventory::new();
     for event in events {
         let subject = match event.event_type.split_once('.').map(|(scope, _)| scope) {
-            Some("app") => event.data["app"].as_str().unwrap().to_string(),
-            Some("pod") => event.data["instance"].as_str().unwrap().to_string(),
+            Some("app") => event.data["app_id"].as_str().unwrap().to_string(),
+            Some("pod") => instance_of(event.data["pod_id"].as_str().unwrap()),
             Some("blueprint") => event.data["revision"].as_u64().unwrap().to_string(),
             _ => continue,
         };
@@ -167,7 +189,7 @@ async fn scenario(seed: u8, omit_degraded: bool) {
         })
         .await;
     } else {
-        observe(&admin, event_type::APP_DEGRADED, "app", &json!(APP)).await;
+        observe(&admin, event_type::APP_DEGRADED, "app_id", &json!(APP)).await;
     }
     tokio::time::sleep(Duration::from_secs(20)).await;
     world.set_cmd_exit(PROBE, 0);
@@ -188,18 +210,12 @@ async fn scenario(seed: u8, omit_degraded: bool) {
         .post(&format!("{BASE}/pods/work:scale"), json!({"replicas":1}))
         .await
         .unwrap();
-    observe(
-        &admin,
-        event_type::POD_STOPPED,
-        "instance",
-        &json!(EXTRA_INSTANCE),
-    )
-    .await;
+    observe_pod(&admin, event_type::POD_STOPPED, EXTRA_INSTANCE).await;
     admin
         .post(&format!("{BASE}:stop"), Value::Null)
         .await
         .unwrap();
-    observe(&admin, event_type::APP_STOPPED, "app", &json!(APP)).await;
+    observe(&admin, event_type::APP_STOPPED, "app_id", &json!(APP)).await;
     for pod in ["probe", "work"] {
         admin
             .post(&format!("{BASE}/pods/{pod}:scale"), json!({"replicas":0}))
@@ -244,7 +260,7 @@ async fn scenario(seed: u8, omit_degraded: bool) {
             let events = admin.events(0, &[event_type::POD_STOPPED]).await.ok()?;
             (events
                 .iter()
-                .filter(|e| e.data["instance"] == PROBE_INSTANCE)
+                .filter(|e| support::pod_event_of(&e.data, PROBE_INSTANCE))
                 .count()
                 >= 2)
                 .then_some(())
