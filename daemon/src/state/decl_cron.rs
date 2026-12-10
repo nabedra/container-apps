@@ -690,11 +690,31 @@ pub(crate) fn sync_run(ctx: &Ctx<'_>, run: &JobRunId, message: Option<String>) -
             message
         ],
     )?;
+    // v2.md §12.1: the envelope names the cron's app (if any) and the machine of the attempt
+    // (once placed); neither is a §12.2 `data` key of `run.*`.
+    let app: Option<String> = ctx
+        .c
+        .query_row("SELECT app FROM run WHERE id = ?1", [&run.0], |r| r.get(0))
+        .optional()?;
+    let app = app.filter(|a| a != NO_APP_SCOPE);
+    let machine: Option<String> = ctx
+        .c
+        .query_row(
+            "SELECT machine FROM job_attempt WHERE id = ?1 AND attempt = ?2",
+            params![run.0, attempt],
+            |r| r.get(0),
+        )
+        .optional()?
+        .flatten();
     let data = |exit_code: Option<i64>, message: Option<&str>| {
-        json!({
-            "run_id": run.0, "cron_id": cron_id, "attempt": attempt,
-            "exit_code": exit_code, "message": message,
-        })
+        crate::events::with_subject(
+            json!({
+                "run_id": run.0, "cron_id": cron_id, "attempt": attempt,
+                "exit_code": exit_code, "message": message,
+            }),
+            app.as_deref(),
+            machine.as_deref(),
+        )
     };
     if state == "running" && (old_state != "running" || old_attempt != attempt) {
         ctx.event(event_type::RUN_STARTED, data(None, None))?;
