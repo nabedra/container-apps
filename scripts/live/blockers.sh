@@ -214,8 +214,8 @@ edge_trigger() { nca_on m1 cron trigger job; }
 edge_backup() { nca_on m1 cluster backup -o /tmp/blk-backup.db; }
 
 step_edge001() {
-	local ok=1 t_cron run peak=0 n samples=0 steady=0 started now
-	MX_TIMEOUT=180 nca_on m1 init --name blk --advertise "$(ip_of m1):7400" >>"$LOG" ||
+	local ok=1 t_cron run peak=0 n samples=0 steady=0 started sched late gen0 gen1
+	(umask 077 && MX_TIMEOUT=180 nca_on m1 init --name blk --advertise "$(ip_of m1):7400" >"$WORK/init.json") ||
 		{ fail EDGE-001 "nca init failed"; return 1; }
 	one_voter "after init" || return 1
 	# the scheduled cron first: its first minute passes while the rest runs
@@ -231,6 +231,7 @@ step_edge001() {
 	wait_until 120 "web x2 ready" app_ready web 2 && pass EDGE-001 "web has 2 ready pods within 120 s" || { fail EDGE-001 "web not at 2 ready pods in 120 s"; ok=0; }
 
 	mkapp_to_m1 blk-web.json web --health / --route web.blk.test --cpu 0.05 --mem 32 --scale 2 --env VER=2 --cmd "$WEBCMD" || { fail EDGE-001 "mkapp web update failed"; return 1; }
+	gen0=$(nca_on m1 app status web | python3 "$HERE/lj.py" get generation)
 	timed_ok EDGE-001 "rolling update" 2000 edge_deploy blk-web.json || ok=0
 	started=$SECONDS
 	while [ $((SECONDS - started)) -lt 150 ]; do
@@ -244,8 +245,11 @@ step_edge001() {
 	if [ "$steady" -lt 3 ]; then
 		fail EDGE-001 "the rolling update did not settle in 150 s"
 		ok=0
+	elif gen1=$(nca_on m1 app status web | python3 "$HERE/lj.py" get generation) && [ "$gen1" -le "$gen0" ] 2>/dev/null; then
+		fail EDGE-001 "the env change did not start a new generation (generation $gen0 -> $gen1): there was no rolling update to bound"
+		ok=0
 	elif [ "$peak" -le 3 ] && [ "$peak" -ge 2 ]; then
-		pass EDGE-001 "the rolling update never held more than one surge pod (peak $peak pods of web in $samples samples)"
+		pass EDGE-001 "the rolling update (generation $gen0 -> $gen1) never held more than one surge pod (peak $peak pods of web in $samples samples)"
 	else
 		fail EDGE-001 "peak pods of web during the rolling update: $peak (expected 2 or 3)"
 		ok=0
@@ -282,8 +286,22 @@ step_edge001() {
 	fi
 
 	if wait_until 150 "a scheduled run" sh -c "[ \"\$(docker exec $(ctr m1) nca --json cron runs tick | python3 $HERE/lj.py count)\" -ge 1 ]"; then
-		now=$(now_ms)
-		pass EDGE-001 "the 1m scheduled cron recorded a run $(((now - t_cron) / 1000)) s after its deploy"
+		# its time: the first minute boundary after the deploy (the schedule is "every 1m"); the run record
+		# must exist within 60 s of it (the run's own created_at is the evidence, not the time we looked)
+		sched=$(nca_on m1 cron runs tick | python3 -c '
+import json, sys
+t_deploy = int(sys.argv[1])
+first = (t_deploy // 60000 + 1) * 60000
+runs = sorted(json.load(sys.stdin)["items"], key=lambda r: r["created_at"])
+r = runs[0]
+print("%d %d %s" % (r["created_at"] - first, r["created_at"] - t_deploy, r["state"]))' "$t_cron")
+		late=${sched%% *}
+		if [ "$late" -le 60000 ] 2>/dev/null; then
+			pass EDGE-001 "the 1m scheduled cron's first run record was created ${late} ms after the first minute boundary after its deploy (limit 60000 ms; ms after deploy and state: ${sched#* })"
+		else
+			fail EDGE-001 "the 1m scheduled cron's first run was created '${late}' ms after its time (limit 60000 ms): $sched"
+			ok=0
+		fi
 	else
 		fail EDGE-001 "the 1m scheduled cron recorded no run in 150 s"
 		ok=0
@@ -391,7 +409,7 @@ step_joins() {
 # arch_of M: Machine.architecture as the machine itself reports it (uname -m).
 arch_of() {
 	local a
-	a=$(mx "$1" uname -m)
+	a=$(mx "$1" uname -m </dev/null)
 	case $a in
 	x86_64) echo amd64 ;;
 	aarch64) echo arm64 ;;
@@ -400,19 +418,26 @@ arch_of() {
 }
 
 step_enrolment() {
-	local m id j want_ing own_ver mism ok=1 want got leader prev rev apps="" a
+	local m id j want_ing own_ver mism ok=1 want got leader prev rev apps="" a addr arch
 	for m in m2 m3 m4 m5; do
 		id=$(machine_id_of "$m") || { fail COR-010 "$m is not listed"; ok=0; continue; }
 		j=$(nca_q machine get "$id") || { fail COR-010 "machine get $id ($m) failed"; ok=0; continue; }
 		want_ing=false
 		[ "$m" != m3 ] || want_ing=true
 		own_ver=$(mx "$m" nca --json status | python3 "$HERE/lj.py" path local.version)
+		addr=$(ip_of "$m"):7400
+		arch=$(arch_of "$m")
 		mism=$(printf '%s' "$j" | python3 -c '
 import json, sys
-m = json.load(sys.stdin)
+try:
+    m = json.load(sys.stdin)
+except Exception as e:
+    print("the machine record is not readable JSON: %s" % e)
+    sys.exit(0)
 want = {"status": "active", "address": sys.argv[1], "architecture": sys.argv[2], "daemon_version": sys.argv[3], "ingress": sys.argv[4] == "true"}
 print("; ".join(f"{k}={m.get(k)!r} (want {v!r})" for k, v in want.items() if m.get(k) != v))
-' "$(ip_of "$m"):7400" "$(arch_of "$m")" "$own_ver" "$want_ing")
+' "$addr" "$arch" "$own_ver" "$want_ing")
+		[ -n "$own_ver" ] || mism="the machine's own status gave no daemon version"
 		if [ -z "$mism" ]; then
 			pass COR-010 "$m ($id): active, address $(ip_of "$m"):7400, architecture $(arch_of "$m") (uname), daemon_version $own_ver (its own status), ingress $want_ing"
 		else
@@ -491,26 +516,9 @@ PY
 
 # scan_machine M: "LABEL PATH" for each sentinel found in M's daemon directories and its journal.
 scan_machine() {
-	mx "$1" journalctl -u nca --no-pager >"$WORK/journal-$1.txt" 2>>"$LOG" || true
-	{ MX_TIMEOUT=300 mx "$1" tar -cf - /var/lib/nca /etc/nca 2>>"$LOG" || true; } |
-		python3 - "$WORK/needles.json" "$WORK/journal-$1.txt" <<'PY'
-import json, sys, tarfile
-needles = [(l, bytes.fromhex(h)) for l, h in json.load(open(sys.argv[1]))]
-def hits(name, data):
-    for label, needle in needles:
-        if needle and needle in data:
-            print(label, name)
-try:
-    with tarfile.open(fileobj=sys.stdin.buffer, mode="r|") as tar:
-        for member in tar:
-            if member.isfile():
-                data = tar.extractfile(member).read()
-                hits(member.name, data)
-except Exception as error:
-    print("scan error", error, file=sys.stderr)
-    sys.exit(3)
-hits("journal", open(sys.argv[2], "rb").read())
-PY
+	mx "$1" journalctl -u nca --no-pager >"$WORK/journal-$1.txt" 2>>"$LOG" </dev/null || true
+	{ MX_TIMEOUT=300 mx "$1" tar -cf - /var/lib/nca /etc/nca 2>>"$LOG" </dev/null || true; } |
+		python3 "$HERE/scan_keys.py" "$WORK/needles.json" "$WORK/journal-$1.txt"
 }
 
 step_sec005() {
