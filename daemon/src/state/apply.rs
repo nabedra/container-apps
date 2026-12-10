@@ -190,6 +190,10 @@ fn dispatch(ctx: &Ctx<'_>, command: &Command) -> Response {
         Command::RecordVolumeReceipt { machine, receipt } => {
             super::volume_receipts::record(ctx, *machine, receipt)
         }
+        Command::RecordViewLoaded { machine, index } => {
+            alloc::record_view_loaded(ctx, *machine, *index)
+        }
+        Command::PassStopGates { allocations } => alloc::pass_stop_gates(ctx, allocations),
         Command::DrainCell {
             name,
             membership_idx,

@@ -578,6 +578,19 @@ pub enum Command {
         status: InstanceStatus,
         message: Option<String>,
     },
+    /// (Decision 55) Machine `machine` reports that its resolver and proxy send no new
+    /// connection to a pod withdrawn at or before view index `index` (`state/alloc.rs`, the
+    /// stop gate).
+    RecordViewLoaded {
+        machine: MachineId,
+        index: LogIndex,
+    },
+    /// (Decision 55) The leader passes the stop gates of these allocations: 5 s went by since
+    /// the withdrawal, or every machine it waits for reported (a suspected one is not waited
+    /// for).
+    PassStopGates {
+        allocations: Vec<PodStartReceipt>,
+    },
     // end of 1.1.0 commands
     /// Several independent commands in one log entry (a scheduler pass's placements, one
     /// status report): `apply` runs and checks each exactly as if it were its own entry, in

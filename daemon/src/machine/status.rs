@@ -44,11 +44,39 @@ pub(crate) fn observes_starts(view: &View) -> bool {
         == Some(true)
 }
 
+/// A machine's status report and, while a stop gate waits on it, the view it loaded.
+#[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
+pub struct MachineReport {
+    #[serde(flatten)]
+    pub status: StatusReport,
+    /// The endpoint index (`View::endpoints_at`) of the newest view this machine's resolver
+    /// and, on an ingress machine, proxy have loaded: neither sends a new connection to a pod
+    /// withdrawn at or before it (decision 55).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub view_loaded: Option<LogIndex>,
+}
+
+impl std::ops::Deref for MachineReport {
+    type Target = StatusReport;
+    fn deref(&self) -> &StatusReport {
+        &self.status
+    }
+}
+
+impl From<StatusReport> for MachineReport {
+    fn from(status: StatusReport) -> MachineReport {
+        MachineReport {
+            status,
+            view_loaded: None,
+        }
+    }
+}
+
 /// Older peers consume the original report fields and acknowledge only status.
 #[derive(serde::Serialize, serde::Deserialize)]
 pub(crate) struct WorkerStatus {
     #[serde(flatten)]
-    pub report: StatusReport,
+    pub report: MachineReport,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub starts: Vec<PodStartReceipt>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -100,6 +128,10 @@ struct Pending {
     loaded_routes: BTreeMap<String, u64>,
     start_inventory_complete: bool,
     resync: bool,
+    /// The newest stop gate index a loaded view carried, and the loaded view index a voter
+    /// last acknowledged (decision 55).
+    gate_at: LogIndex,
+    gate_sent: LogIndex,
 }
 
 #[derive(Clone)]
@@ -107,6 +139,8 @@ pub struct StatusSender {
     inner: Arc<Mutex<Pending>>,
     notify: Arc<Notify>,
     restarting: Arc<Mutex<BTreeSet<ContainerId>>>,
+    /// The endpoint index of the newest view this machine's resolver and proxy loaded.
+    loaded: Arc<tokio::sync::watch::Sender<LogIndex>>,
 }
 
 pub(super) struct RestartLock {
@@ -209,7 +243,46 @@ impl StatusSender {
             inner: Arc::new(Mutex::new(pending)),
             notify: Arc::new(Notify::new()),
             restarting: Arc::new(Mutex::new(BTreeSet::new())),
+            loaded: Arc::new(tokio::sync::watch::channel(0).0),
         }
+    }
+
+    /// This machine's resolver and (on an ingress machine) proxy serve `view`'s endpoints: no
+    /// new connection goes to a pod withdrawn at or before `view.endpoints_at`. Reported to
+    /// the cluster while a stop gate waits on it (decision 55).
+    pub(crate) fn view_loaded(&self, view: &View) {
+        let at = view.endpoints_at;
+        self.loaded.send_if_modified(|loaded| {
+            let newer = at > *loaded;
+            if newer {
+                *loaded = at;
+            }
+            newer
+        });
+        let gate = super::view::stop_gate_at(view);
+        let loaded = *self.loaded.borrow();
+        if let Ok(mut p) = self.inner.lock() {
+            p.gate_at = p.gate_at.max(gate);
+            if p.gate_at > p.gate_sent && loaded > p.gate_sent {
+                self.notify.notify_one();
+            }
+        }
+    }
+
+    /// The endpoint index of the newest view this machine's resolver and proxy loaded.
+    pub(crate) fn loaded_view(&self) -> LogIndex {
+        *self.loaded.borrow()
+    }
+
+    /// Changes of [`StatusSender::loaded_view`].
+    pub(crate) fn subscribe_loaded(&self) -> tokio::sync::watch::Receiver<LogIndex> {
+        self.loaded.subscribe()
+    }
+
+    /// The loaded view to report, while a stop gate may wait on it.
+    fn view_to_report(&self, p: &Pending) -> Option<LogIndex> {
+        let loaded = *self.loaded.borrow();
+        (p.gate_at > p.gate_sent && loaded > p.gate_sent).then_some(loaded)
     }
 
     /// Queues a report; the send loop delivers it.
@@ -311,6 +384,7 @@ impl StatusSender {
     }
 
     pub(crate) fn routes_loaded(&self, view: &View, routes: &[ResolvedRoute]) {
+        self.view_loaded(view);
         if view
             .extra
             .get(ROUTE_RECEIPTS_VIEW_KEY)
@@ -518,6 +592,7 @@ async fn send_reports(
                     || !p.restarts.is_empty()
                     || !p.routes.is_empty()
                     || !p.volumes.is_empty()
+                    || sender.view_to_report(&p).is_some()
             })
             .unwrap_or(false);
         // 1.1.0 (P6): facts measured at start that the cluster does not have yet.
@@ -568,68 +643,70 @@ async fn send_reports(
         sender.persist(&ctx.local);
         let view = ctx.view.current();
         let active = view.as_deref().is_some_and(observes_starts);
-        let (batch, starts, restarts, routes, volumes, resync) = match sender.inner.lock() {
-            Ok(p) => {
-                let selected: BTreeSet<_> = p.starts.iter().take(BATCH).cloned().collect();
-                let restarts: Vec<_> = p.restarts.iter().take(BATCH).cloned().collect();
-                let held_restarts: BTreeSet<_> = p
-                    .armed_restarts
-                    .values()
-                    .chain(
-                        p.restarts
-                            .iter()
-                            .skip(BATCH)
-                            .map(|restart| &restart.allocation),
+        let (batch, starts, restarts, routes, volumes, resync, view_loaded) =
+            match sender.inner.lock() {
+                Ok(p) => {
+                    let selected: BTreeSet<_> = p.starts.iter().take(BATCH).cloned().collect();
+                    let restarts: Vec<_> = p.restarts.iter().take(BATCH).cloned().collect();
+                    let held_restarts: BTreeSet<_> = p
+                        .armed_restarts
+                        .values()
+                        .chain(
+                            p.restarts
+                                .iter()
+                                .skip(BATCH)
+                                .map(|restart| &restart.allocation),
+                        )
+                        .collect();
+                    let volumes: Vec<_> = p.volumes.iter().take(BATCH).cloned().collect();
+                    let unsent_volumes: BTreeSet<_> = p
+                        .volumes
+                        .iter()
+                        .skip(BATCH)
+                        .map(|v| &v.allocation)
+                        .collect();
+                    let batch: Vec<_> = p
+                        .queue
+                        .values()
+                        .filter(|r| {
+                            if active
+                                && !p.start_inventory_complete
+                                && r.status == InstanceStatus::Ready
+                            {
+                                return false;
+                            }
+                            if p.starts.is_empty()
+                                && unsent_volumes.is_empty()
+                                && held_restarts.is_empty()
+                            {
+                                return true;
+                            }
+                            let start = PodStartReceipt {
+                                instance: r.instance.clone(),
+                                generation: r.generation,
+                                allocated_at: r.allocated_at,
+                            };
+                            !unsent_volumes.contains(&start)
+                                && (!p.starts.contains(&start) || selected.contains(&start))
+                                && (r.status != InstanceStatus::Ready
+                                    || !held_restarts.contains(&start))
+                        })
+                        .take(BATCH)
+                        .cloned()
+                        .collect();
+                    let routes = p.routes.iter().take(BATCH).cloned().collect::<Vec<_>>();
+                    (
+                        batch,
+                        selected.into_iter().collect::<Vec<_>>(),
+                        restarts,
+                        routes,
+                        volumes,
+                        p.resync,
+                        sender.view_to_report(&p),
                     )
-                    .collect();
-                let volumes: Vec<_> = p.volumes.iter().take(BATCH).cloned().collect();
-                let unsent_volumes: BTreeSet<_> = p
-                    .volumes
-                    .iter()
-                    .skip(BATCH)
-                    .map(|v| &v.allocation)
-                    .collect();
-                let batch: Vec<_> = p
-                    .queue
-                    .values()
-                    .filter(|r| {
-                        if active
-                            && !p.start_inventory_complete
-                            && r.status == InstanceStatus::Ready
-                        {
-                            return false;
-                        }
-                        if p.starts.is_empty()
-                            && unsent_volumes.is_empty()
-                            && held_restarts.is_empty()
-                        {
-                            return true;
-                        }
-                        let start = PodStartReceipt {
-                            instance: r.instance.clone(),
-                            generation: r.generation,
-                            allocated_at: r.allocated_at,
-                        };
-                        !unsent_volumes.contains(&start)
-                            && (!p.starts.contains(&start) || selected.contains(&start))
-                            && (r.status != InstanceStatus::Ready
-                                || !held_restarts.contains(&start))
-                    })
-                    .take(BATCH)
-                    .cloned()
-                    .collect();
-                let routes = p.routes.iter().take(BATCH).cloned().collect::<Vec<_>>();
-                (
-                    batch,
-                    selected.into_iter().collect::<Vec<_>>(),
-                    restarts,
-                    routes,
-                    volumes,
-                    p.resync,
-                )
-            }
-            Err(_) => return,
-        };
+                }
+                Err(_) => return,
+            };
         let facts = pending_facts(ctx);
         if batch.is_empty()
             && starts.is_empty()
@@ -637,6 +714,7 @@ async fn send_reports(
             && routes.is_empty()
             && volumes.is_empty()
             && facts.is_none()
+            && view_loaded.is_none()
         {
             continue;
         }
@@ -672,14 +750,17 @@ async fn send_reports(
         };
         let addr = receipt_leader.unwrap_or(voters[next_voter % voters.len()]);
         let body = WorkerStatus {
-            report: StatusReport {
-                machine: ctx.me,
-                resync,
-                instances: batch.clone(),
-                machine_usage: None,
-                usage: Vec::new(),
-                facts,
-                scraped: Vec::new(),
+            report: MachineReport {
+                status: StatusReport {
+                    machine: ctx.me,
+                    resync,
+                    instances: batch.clone(),
+                    machine_usage: None,
+                    usage: Vec::new(),
+                    facts,
+                    scraped: Vec::new(),
+                },
+                view_loaded,
             },
             starts: starts.clone(),
             restarts: restarts.clone(),
@@ -739,6 +820,9 @@ async fn send_reports(
                     tracing::warn!("acknowledging volume receipts failed: {e}");
                 }
                 if let Ok(mut p) = sender.inner.lock() {
+                    if let Some(index) = view_loaded {
+                        p.gate_sent = p.gate_sent.max(index);
+                    }
                     if start_ack.is_ok() {
                         for receipt in acknowledged {
                             p.starts.remove(&receipt);
@@ -997,8 +1081,26 @@ fn job_attempt_state(status: InstanceStatus) -> Option<JobRunState> {
 pub async fn ingest(
     raft: &crate::raft::RaftHandle,
     metrics: &std::sync::Mutex<crate::scaling::Metrics>,
-    report: StatusReport,
+    report: impl Into<MachineReport>,
 ) -> Result<StatusAck> {
+    let MachineReport {
+        status: report,
+        view_loaded,
+    } = report.into();
+    // Decision 55: first, so a stop gate waiting on this machine passes without delay. The
+    // machine sends it again (with the whole report) until a request is acknowledged.
+    if let Some(index) = view_loaded {
+        let command = Command::RecordViewLoaded {
+            machine: report.machine,
+            index,
+        };
+        match raft.propose_no_read(command, None).await {
+            Ok(Ok(_)) => {}
+            // A rejected index (newer than this voter's log) is final: the next view resends.
+            Ok(Err(e)) => tracing::debug!("loaded view not recorded: {e}"),
+            Err(e) => return Err(e),
+        }
+    }
     let mut settled: Vec<(InstanceId, u64)> = Vec::new();
     let mut unsettled: BTreeSet<(InstanceId, u64)> = BTreeSet::new();
     let mut stopped: Option<crate::Error> = None;

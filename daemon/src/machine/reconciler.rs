@@ -87,6 +87,73 @@ pub struct LocalMemory {
     unreleased: BTreeMap<AllocKey, super::volumes::UnmountFailure>,
     /// Containers whose stop runs in its own task ([`Stops`]): no pass acts on them again.
     stopping: BTreeSet<ContainerId>,
+    /// Stopping allocations whose stop gate holds their container (decision 55): no pass
+    /// stops it yet.
+    held: BTreeSet<AllocKey>,
+    /// When this machine first saw each stop gate (it holds a container at most
+    /// [`crate::state::STOP_GATE_MS`] from then, also while no leader passes the gate), and
+    /// whether the gate let the container go.
+    gate_seen: BTreeMap<AllocKey, (Millis, bool)>,
+}
+
+/// Decision 55: holds the containers of stopping allocations whose stop gate has not passed,
+/// or whose withdrawal this machine's own resolver and proxy have not loaded yet
+/// (`loaded`), for at most [`crate::state::STOP_GATE_MS`] after this machine saw the gate.
+/// Returns when the earliest hold ends by time.
+fn hold_for_gates(
+    view: &View,
+    memory: &mut LocalMemory,
+    loaded: LogIndex,
+    now: Millis,
+) -> Option<Millis> {
+    let stopping: BTreeSet<AllocKey> = view
+        .allocations
+        .iter()
+        .filter(|a| a.record.state == AllocationState::Stopping)
+        .map(AllocKey::of)
+        .collect();
+    let mut seen = BTreeMap::new();
+    let mut held = BTreeSet::new();
+    let mut until: Option<Millis> = None;
+    for gate in super::view::stop_gates(view) {
+        let key = AllocKey {
+            instance: gate.instance,
+            generation: gate.generation,
+            allocated_at: gate.allocated_at,
+        };
+        if !stopping.contains(&key) {
+            continue;
+        }
+        let (first, released) = memory.gate_seen.get(&key).copied().unwrap_or((now, false));
+        let end = first.saturating_add(crate::state::STOP_GATE_MS);
+        if (!gate.passed || loaded < gate.withdrawn_at) && now < end {
+            seen.insert(key.clone(), (first, released));
+            held.insert(key);
+            until = Some(until.map_or(end, |u| u.min(end)));
+            continue;
+        }
+        if !released {
+            let waited = now.saturating_sub(gate.withdrawn_ms);
+            let how = if !gate.passed {
+                "timed out here"
+            } else if loaded < gate.withdrawn_at {
+                "timed out on this machine's resolver"
+            } else {
+                "passed"
+            };
+            tracing::debug!(instance = %key.instance, waited_ms = waited, "stop gate {how}");
+            if crate::probe::loud() {
+                eprintln!(
+                    "STOP_GATE instance={} waited_ms={waited} {how}",
+                    key.instance
+                );
+            }
+        }
+        seen.insert(key, (first, true));
+    }
+    memory.gate_seen = seen;
+    memory.held = held;
+    until
 }
 
 /// One step for the executor.
@@ -166,11 +233,16 @@ pub fn plan(
     //    (`nca.op=proxy`) and any other `nca.*` container without it are never touched here;
     //    boot fencing (`view::fence`) still removes everything.
     //    A container whose stop already runs ([`Stops`]) is left to it: one stop per container.
+    //    A container its stop gate holds (decision 55) waits for the gate.
     let mut ordered: Vec<&ContainerStatus> = observed
         .iter()
         .filter(|c| c.labels.contains_key(labels::ALLOC))
         .filter(|c| c.labels.get(labels::OP).map(String::as_str) != Some("proxy"))
         .filter(|c| !memory.stopping.contains(&c.id))
+        .filter(|c| {
+            c.state != ContainerState::Running
+                || !AllocKey::of_container(c).is_some_and(|k| memory.held.contains(&k))
+        })
         .collect();
     ordered.sort_by_key(|c| (c.state != ContainerState::Running, c.id.0.clone()));
     let mut kept: BTreeMap<AllocKey, &ContainerStatus> = BTreeMap::new();
@@ -1435,6 +1507,7 @@ pub async fn run(ctx: super::MachineContext, mut shutdown: tokio::sync::watch::R
         }
     };
     let mut views = ctx.view.subscribe();
+    let mut loaded = ctx.status.subscribe_loaded();
     // Committed volume names of the views seen so far (persistent data collection).
     let mut seen_volumes = std::collections::BTreeSet::new();
     let mut prepulled = BTreeSet::new();
@@ -1443,6 +1516,8 @@ pub async fn run(ctx: super::MachineContext, mut shutdown: tokio::sync::watch::R
             return;
         }
         views.borrow_and_update();
+        loaded.borrow_and_update();
+        let mut gate_until: Option<Millis> = None;
         while let Some(outcome) = stops.tasks.try_join_next_with_id() {
             finish_stop(&ctx, &mut memory, &mut volumes, &mut stops, outcome).await;
         }
@@ -1501,6 +1576,8 @@ pub async fn run(ctx: super::MachineContext, mut shutdown: tokio::sync::watch::R
                     memory.waits.retain(|k, _| listed.contains_key(k));
                     retry_unmounts(&ctx, &view, &mut memory).await;
                     forget_stop_began(&ctx.local, &|id| observed.iter().any(|c| c.id.0 == id));
+                    gate_until =
+                        hold_for_gates(&view, &mut memory, ctx.status.loaded_view(), now_ms());
                     let actions = plan(&view, &observed, &memory, ctx.view.confirmed(), now);
                     again = execute(
                         &ctx,
@@ -1546,12 +1623,17 @@ pub async fn run(ctx: super::MachineContext, mut shutdown: tokio::sync::watch::R
         let wait = memory
             .backoff
             .values()
-            .filter_map(|(_, at)| (*at > now).then(|| Duration::from_millis((*at - now) as u64)))
+            .map(|(_, at)| *at)
+            .chain(gate_until)
+            .filter_map(|at| (at > now).then(|| Duration::from_millis((at - now) as u64)))
             .min()
             .unwrap_or(ctx.cfg.machine_reconcile_interval)
             .min(ctx.cfg.machine_reconcile_interval);
+        let gated = !memory.held.is_empty();
         tokio::select! {
             r = views.changed() => if r.is_err() { return },
+            // A held container is stopped as soon as this machine loads its withdrawal.
+            r = loaded.changed(), if gated => if r.is_err() { return },
             _ = tokio::time::sleep(wait) => {}
             _ = shutdown.changed() => {}
             Some(outcome) = pulls.workers.join_next_with_id() => pulls.complete(&ctx, &mut memory, outcome),

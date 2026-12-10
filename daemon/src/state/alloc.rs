@@ -923,8 +923,271 @@ pub(super) fn stop_intent(ctx: &Ctx<'_>, a: &AllocationRecord) -> Response {
     super::rollout::pod_event(ctx, event_type::POD_DRAINING, a)?;
     if a.status == CommittedStatus::Ready {
         super::route_receipts::target_changed(ctx, &a.instance.app, &a.instance.pod)?;
+        open_stop_gate(ctx, a)?;
     }
     Ok(Outcome::Done)
+}
+
+// ─────────────────────────── the stop gate (decision 55) ───────────────────────────
+//
+// A pod leaves the routes and the names before it is stopped. The stop intent withdraws it:
+// from that entry on no view lists its endpoint (`machine::view` refreshes its endpoint book
+// past the withdrawal before it answers), so each machine's resolver and proxy drop it as soon
+// as they load such a view, and each machine reports the index it loaded (`RecordViewLoaded`).
+// The pod's machine sends SIGTERM only once the gate passed: every other reachable machine
+// reported a loaded view at or past the withdrawal (checked here, deterministically, at each
+// report), or the leader passed it (`PassStopGates`: 5 s after the withdrawal, or once the
+// machines that did not report are suspected); and once its own resolver and proxy are past it
+// (`machine::reconciler`). Everything the gate decides on is committed, so a leader change or a
+// daemon restart neither loses nor skips it. Only a pod that was ready is in any resolver or
+// proxy; any other stop has no gate.
+
+/// The longest a stop waits for the other machines after the withdrawal (decision 55).
+pub(crate) const STOP_GATE_MS: Millis = 5_000;
+/// `state_meta`: the withdrawal index of the newest stop gate that waits for other machines.
+/// Every view carries it; a machine reports its loaded view while it is past what it reported.
+pub(crate) const STOP_GATE_AT: &str = "stop_gate_at";
+
+/// One stop gate as `stop_gate` holds it.
+#[derive(Clone, Debug, PartialEq)]
+pub(crate) struct StopGateRow {
+    pub allocation: PodStartReceipt,
+    pub machine: MachineId,
+    pub withdrawn_at: LogIndex,
+    pub withdrawn_ms: Millis,
+    pub passed: bool,
+}
+
+/// The stop gates of `machine`'s allocations (`None`: of every machine), passed ones too unless
+/// `pending_only`.
+pub(crate) fn stop_gates(
+    c: &Connection,
+    machine: Option<MachineId>,
+    pending_only: bool,
+) -> Result<Vec<StopGateRow>> {
+    let mut st = c.prepare_cached(
+        "SELECT instance, generation, allocated_at, machine, withdrawn_at, withdrawn_ms,
+                passed_at IS NOT NULL
+         FROM stop_gate
+         WHERE (?1 IS NULL OR machine = ?1) AND (?2 = 0 OR passed_at IS NULL)
+         ORDER BY instance, generation, allocated_at",
+    )?;
+    let mut rows = st.query(params![machine.map(|m| m.to_string()), pending_only])?;
+    let mut out = Vec::new();
+    while let Some(r) = rows.next()? {
+        let (instance, machine): (String, String) = (r.get(0)?, r.get(3)?);
+        out.push(StopGateRow {
+            allocation: PodStartReceipt {
+                instance: instance
+                    .parse()
+                    .map_err(|_| Error::internal("bad instance in state.db"))?,
+                generation: db::u(r.get(1)?),
+                allocated_at: db::u(r.get(2)?),
+            },
+            machine: machine.parse()?,
+            withdrawn_at: db::u(r.get(4)?),
+            withdrawn_ms: r.get(5)?,
+            passed: r.get(6)?,
+        });
+    }
+    Ok(out)
+}
+
+/// Opens the stop gate of `a`, a ready pod withdrawn by this entry. With no other reachable
+/// machine to wait for (a one-machine cluster) it passes at once.
+fn open_stop_gate(ctx: &Ctx<'_>, a: &AllocationRecord) -> Result<()> {
+    if is_job_instance(&a.instance) {
+        return Ok(());
+    }
+    let others: bool = ctx
+        .c
+        .prepare_cached(
+            "SELECT EXISTS(SELECT 1 FROM machine WHERE joined = 1 AND reachable = 1 AND id != ?1)",
+        )?
+        .query_row([a.machine.to_string()], |r| r.get(0))?;
+    ctx.c.execute(
+        "INSERT INTO stop_gate (instance, generation, allocated_at, machine, withdrawn_at,
+                                withdrawn_ms, passed_at)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)
+         ON CONFLICT (instance, generation, allocated_at) DO NOTHING",
+        params![
+            a.instance.to_string(),
+            db::i(a.generation),
+            db::i(a.allocated_at),
+            a.machine.to_string(),
+            db::i(ctx.idx),
+            ctx.at,
+            (!others).then(|| db::i(ctx.idx)),
+        ],
+    )?;
+    if others {
+        db::meta_set(ctx.c, STOP_GATE_AT, db::i(ctx.idx))?;
+    }
+    Ok(())
+}
+
+/// Passes every waiting gate whose other reachable machines all reported a loaded view at or
+/// past its withdrawal.
+fn pass_reported_gates(ctx: &Ctx<'_>) -> Result<usize> {
+    Ok(ctx
+        .c
+        .prepare_cached(
+            "UPDATE stop_gate SET passed_at = ?1
+             WHERE passed_at IS NULL AND NOT EXISTS (
+                 SELECT 1 FROM machine m LEFT JOIN machine_view_loaded l ON l.machine = m.id
+                 WHERE m.joined = 1 AND m.reachable = 1 AND m.id != stop_gate.machine
+                   AND COALESCE(l.idx, 0) < stop_gate.withdrawn_at)",
+        )?
+        .execute([db::i(ctx.idx)])?)
+}
+
+/// `RecordViewLoaded`: machine `machine`'s resolver and proxy are past view index `index`.
+pub(crate) fn record_view_loaded(ctx: &Ctx<'_>, machine: MachineId, index: LogIndex) -> Response {
+    // A view is cut from committed state: it never names an index this entry has not passed.
+    if index >= ctx.idx {
+        return Err(Error::invalid(format!(
+            "machine {machine} reports view {index}, which is not committed before {}",
+            ctx.idx
+        )));
+    }
+    if !db::get_machine(ctx.c, machine)?.is_some_and(|m| m.joined) {
+        return Ok(Outcome::Ignored);
+    }
+    let changed = ctx.c.execute(
+        "INSERT INTO machine_view_loaded (machine, idx) VALUES (?1, ?2)
+         ON CONFLICT (machine) DO UPDATE SET idx = excluded.idx
+         WHERE excluded.idx > machine_view_loaded.idx",
+        params![machine.to_string(), db::i(index)],
+    )?;
+    if changed == 0 {
+        return Ok(Outcome::Ignored);
+    }
+    pass_reported_gates(ctx)?;
+    Ok(Outcome::Done)
+}
+
+/// `PassStopGates`: the leader passes these gates (its [`StopGateTask`] decided it).
+pub(crate) fn pass_stop_gates(ctx: &Ctx<'_>, allocations: &[PodStartReceipt]) -> Response {
+    if allocations.len() > MAX_BATCH {
+        return Err(Error::invalid(format!(
+            "at most {MAX_BATCH} stop gates pass in one entry"
+        )));
+    }
+    let mut passed = 0;
+    for a in allocations {
+        passed += ctx.c.execute(
+            "UPDATE stop_gate SET passed_at = ?4
+             WHERE instance = ?1 AND generation = ?2 AND allocated_at = ?3 AND passed_at IS NULL",
+            params![
+                a.instance.to_string(),
+                db::i(a.generation),
+                db::i(a.allocated_at),
+                db::i(ctx.idx)
+            ],
+        )?;
+    }
+    Ok(if passed > 0 {
+        Outcome::Done
+    } else {
+        Outcome::Ignored
+    })
+}
+
+/// Leader task of the stop gate: passes a gate 5 s after its withdrawal (by the leader's
+/// clock against the withdrawing entry's time, both committed or leader-stamped), and a gate
+/// whose missing reports are all from machines SWIM suspects (or declared dead or gone), or
+/// from machines that are no longer reachable or joined.
+#[derive(Default)]
+pub(crate) struct StopGateTask;
+
+#[async_trait::async_trait]
+impl crate::leader::LeaderTask for StopGateTask {
+    fn name(&self) -> &'static str {
+        "stop-gate"
+    }
+
+    fn interval(&self, _cfg: &crate::NodeConfig) -> std::time::Duration {
+        std::time::Duration::from_millis(200)
+    }
+
+    async fn tick(&mut self, ctx: &crate::leader::LeaderContext) -> Result<()> {
+        let (gates, machines) = ctx.state.read(|c| {
+            let gates = stop_gates(c, None, true)?;
+            if gates.is_empty() {
+                return Ok((gates, Vec::new()));
+            }
+            let mut st = c.prepare_cached(
+                "SELECT m.id, COALESCE(l.idx, 0) FROM machine m
+                 LEFT JOIN machine_view_loaded l ON l.machine = m.id
+                 WHERE m.joined = 1 AND m.reachable = 1",
+            )?;
+            let rows = st.query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, i64>(1)?)))?;
+            let mut machines = Vec::new();
+            for row in rows {
+                let (id, loaded) = row?;
+                machines.push((id.parse::<MachineId>()?, db::u(loaded)));
+            }
+            Ok((gates, machines))
+        })?;
+        if gates.is_empty() {
+            return Ok(());
+        }
+        use crate::swim::Liveness;
+        let waited: Vec<(MachineId, LogIndex)> = machines
+            .into_iter()
+            .filter(|(m, _)| {
+                !matches!(
+                    ctx.swim.liveness(*m),
+                    Some(Liveness::Suspect | Liveness::Dead | Liveness::Left)
+                )
+            })
+            .collect();
+        let now = now_ms();
+        let passing: Vec<PodStartReceipt> = gates
+            .into_iter()
+            .filter(|g| {
+                let timed_out = now.saturating_sub(g.withdrawn_ms) >= STOP_GATE_MS;
+                let pass = timed_out
+                    || waited
+                        .iter()
+                        .all(|(m, loaded)| *m == g.machine || *loaded >= g.withdrawn_at);
+                if pass {
+                    let how = if timed_out {
+                        "after 5 s"
+                    } else {
+                        "without the suspected"
+                    };
+                    tracing::debug!(instance = %g.allocation.instance, "stop gate passes {how}");
+                    if crate::probe::loud() {
+                        eprintln!(
+                            "STOP_GATE_LEADER instance={} after_ms={} {how}",
+                            g.allocation.instance,
+                            now.saturating_sub(g.withdrawn_ms)
+                        );
+                    }
+                }
+                pass
+            })
+            .map(|g| g.allocation)
+            .collect();
+        if passing.is_empty() {
+            return Ok(());
+        }
+        let commands: Vec<Command> = passing
+            .chunks(MAX_BATCH)
+            .map(|c| Command::PassStopGates {
+                allocations: c.to_vec(),
+            })
+            .collect();
+        for result in ctx.propose_each(commands).await {
+            match result {
+                Ok(Ok(_)) => {}
+                Ok(Err(e)) => tracing::debug!("stop gate pass rejected: {e}"),
+                Err(e) => return Err(e),
+            }
+        }
+        Ok(())
+    }
 }
 
 fn delete_released(ctx: &Ctx<'_>, a: &AllocationRecord) -> Result<()> {

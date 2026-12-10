@@ -284,12 +284,16 @@ async fn feed(ctx: MachineContext, mut shutdown: tokio::sync::watch::Receiver<bo
                         if let Some(routes) = inputs.routes {
                             match ctx.proxy.load(&routes).await {
                                 Ok(()) if ok => ctx.status.routes_loaded(&v, &routes),
-                                Ok(()) => {}
+                                // The resolver and proxy are past this view (decision 55).
+                                Ok(()) => ctx.status.view_loaded(&v),
                                 Err(e) => {
                                     tracing::warn!("proxy load failed: {e}");
                                     ok = false;
                                 }
                             }
+                        } else {
+                            // No proxy here: the resolver is past this view (decision 55).
+                            ctx.status.view_loaded(&v);
                         }
                         if ok {
                             last_ok = Some((cursor, v.sections_hash, inputs.peers));
