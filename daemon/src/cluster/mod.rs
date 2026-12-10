@@ -19,6 +19,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
 
+mod backup_file;
 mod recovery;
 pub use recovery::{RestoreAuthorityInput, export_restore_authority};
 
@@ -1360,7 +1361,9 @@ impl crate::leader::LeaderTask for VoterTask {
 /// Backup-only cluster ID and vault key. Signing keys remain on the control plane.
 const BACKUP_KEYS_TABLE: &str = "nca_backup_keys";
 
-/// `nca cluster backup FILE`: snapshot the data with mode 0600 from the first byte.
+/// `nca cluster backup FILE`: snapshot the data with mode 0600 from the first byte, then seal
+/// it with the trailer that names its format and carries the SHA-256 of its content
+/// ([`backup_file`], DECISIONS 37). The file appears at `path` only once it is complete.
 pub async fn backup(cluster: &crate::NodeCluster, path: &std::path::Path) -> Result<()> {
     let state = cluster
         .group_state()
@@ -1399,7 +1402,7 @@ pub async fn backup(cluster: &crate::NodeCluster, path: &std::path::Path) -> Res
             )?;
         }
         drop(b);
-        std::fs::File::open(&stage.0)?.sync_all()?;
+        backup_file::seal(&stage.0)?;
         match std::fs::hard_link(&stage.0, path) {
             Ok(()) => Ok(()),
             Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => {
@@ -1428,6 +1431,10 @@ impl Drop for StagedRestore {
 
 /// Validate and prepare a private copy on the destination filesystem. The live
 /// database is published only after the copy and restored identity are ready.
+///
+/// The file's trailer, length and checksum are verified before anything is written under
+/// `data_dir` ([`backup_file::verify`], DECISIONS 37); the copy hashes the content again, so a
+/// file that changes in between is refused as well, and its staged copy goes with the refusal.
 fn prepare_restore(
     file: &Path,
     data_dir: &Path,
@@ -1437,10 +1444,11 @@ fn prepare_restore(
         return Err(Error::not_found("backup file not found"));
     }
     let mut source = std::fs::File::open(file)?;
+    let verified = backup_file::verify(&mut source)?;
     let path = data_dir.join(format!(".restore-{}.db", uuid::Uuid::new_v4()));
     let mut copy = create_private_db(&path)?;
     let stage = StagedRestore(path);
-    std::io::copy(&mut source, &mut copy)?;
+    backup_file::copy_content(&mut source, &verified, &mut copy)?;
     drop(copy);
 
     let restored = reset_restored_state(&stage.0, authority)?;

@@ -253,7 +253,8 @@ struct BackupBody {
     path: std::path::PathBuf,
 }
 
-/// `POST /v2/local/backup` (`nca cluster backup` on the machine): the 1.0.0 local backup.
+/// `POST /v2/local/backup` (`nca cluster backup` on the machine): the backup file of v2.md
+/// §11.14 (the state database and a trailer with its format and SHA-256, mode 0600).
 /// Body `{"path"}`, an absolute path the daemon writes; runs on a voter.
 pub async fn backup(r: Req) -> ApiResult {
     let b: BackupBody = crate::api::http::parse_body(&r.body)?;
