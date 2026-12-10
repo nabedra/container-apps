@@ -31,6 +31,8 @@ const LOAD_TIMEOUT: Duration = Duration::from_secs(10);
 /// Attempts of one `load` while Caddy is still starting.
 const LOAD_ATTEMPTS: u32 = 5;
 const LOAD_RETRY: Duration = Duration::from_secs(1);
+/// How long Caddy waits for an upstream's TCP handshake before it tries another upstream.
+const UPSTREAM_DIAL_TIMEOUT: &str = "1s";
 
 pub struct Caddy {
     pub cfg: Arc<crate::NodeConfig>,
@@ -198,8 +200,13 @@ fn proxy_route(r: &ResolvedRoute) -> Value {
             .iter()
             .map(|u| json!({"dial": u.to_string()}))
             .collect();
+        // An ingress whose view lags can still list a pod whose container the hosting machine
+        // already removed; a SYN to that vanished address gets no answer until ARP gives up
+        // (about 3 s, Caddy's default dial timeout). A short dial timeout turns it into a
+        // dial error, which `retries` sends to another upstream.
         json!({
             "handler": "reverse_proxy",
+            "transport": {"protocol": "http", "dial_timeout": UPSTREAM_DIAL_TIMEOUT},
             "upstreams": ups,
             "load_balancing": {
                 "selection_policy": {"policy": "round_robin"},

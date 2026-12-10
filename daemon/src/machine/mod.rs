@@ -191,6 +191,15 @@ async fn apply_authorized_overlay(
     peers: &[PeerRoute],
     repair: bool,
 ) -> Result<()> {
+    // DECISIONS 50: a daemon that starts without a lease (its cached one expired while it
+    // was down) leaves the installed peers alone until the first renewal answers: filtering
+    // every keyed peer out would remove them and lose their WireGuard sessions, and the
+    // kernel authorization table bounds their traffic meanwhile. A renewal wakes the feed.
+    if !ctx.authorization.held() && peers.iter().any(|peer| peer.overlay.is_some()) {
+        return Err(Error::unavailable(
+            "the overlay waits for this machine's first authorization lease",
+        ));
+    }
     let mut desired = Vec::new();
     for peer in peers {
         if ctx.authorization.peer_flags(peer).is_some() {

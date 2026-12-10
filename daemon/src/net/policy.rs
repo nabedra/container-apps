@@ -47,9 +47,36 @@ pub(super) fn render_linux(rules: &PolicySet, bridge: &str, overlay: &str) -> St
     render_rules(rules, Some((bridge, overlay)))
 }
 
+/// The start-up guards for the tables `installed` (the output of `nft list tables inet`)
+/// lacks, as one `nft -f` text (empty when nothing is missing). A daemon restart finds its
+/// earlier run's tables and leaves them serving (DECISIONS 50); after a host reboot or on a
+/// first start the overlay is closed and the bridge-only policy applies until the feed and
+/// the authorization task install the real ones.
+pub(super) fn render_startup_guards(
+    installed: &str,
+    block: Ipv4Net,
+    pod_cidr: Option<Ipv4Net>,
+    bridge: &str,
+    overlay: &str,
+) -> String {
+    let has = |name: &str| {
+        installed
+            .lines()
+            .any(|line| line.split_whitespace().eq(["table", "inet", name]))
+    };
+    let mut out = String::new();
+    if !has(OVERLAY_AUTH_TABLE) {
+        out.push_str(&render_overlay_authorization(overlay, &[], 0));
+    }
+    if !has(TABLE) {
+        out.push_str(&render_startup(block, pod_cidr, bridge));
+    }
+    out
+}
+
 /// Local workloads may use their own bridge while the current view is unavailable. An
 /// existing full policy remains installed until the feed replaces it.
-pub(super) fn render_startup(block: Ipv4Net, pod_cidr: Option<Ipv4Net>, bridge: &str) -> String {
+fn render_startup(block: Ipv4Net, pod_cidr: Option<Ipv4Net>, bridge: &str) -> String {
     let block = block.trunc();
     // Caddy uses host networking and can outlive the daemon. A reply with a current view
     // is required before it can proxy to remote pod addresses again.

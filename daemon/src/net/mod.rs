@@ -55,9 +55,22 @@ static OVERLAY_AUTH_LOCK: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new
 impl HostNet for LinuxNet {
     async fn guard_startup(&self, block: Ipv4Net, pod_cidr: Option<Ipv4Net>) -> Result<()> {
         let _guard = HOST_LOCK.lock().await;
+        let _auth = OVERLAY_AUTH_LOCK.lock().await;
         valid_ifname(&self.cfg.bridge_device)?;
-        let text = policy::render_startup(block, pod_cidr, &self.cfg.bridge_device);
-        run("nft", &argv(&["-f", "-"]), Some(text.as_bytes())).await?;
+        valid_ifname(&self.cfg.wireguard_device)?;
+        // DECISIONS 50: tables an earlier run of the daemon installed stay as they are (the
+        // feed and the authorization task replace them by the same rules once they run).
+        let installed = run("nft", &argv(&["list", "tables", "inet"]), None).await?;
+        let text = policy::render_startup_guards(
+            &installed,
+            block,
+            pod_cidr,
+            &self.cfg.bridge_device,
+            &self.cfg.wireguard_device,
+        );
+        if !text.is_empty() {
+            run("nft", &argv(&["-f", "-"]), Some(text.as_bytes())).await?;
+        }
         overlay::remove_legacy_device(&self.cfg).await
     }
 
