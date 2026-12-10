@@ -202,6 +202,8 @@ pub fn leader_tasks(cfg: &crate::NodeConfig) -> Vec<Box<dyn LeaderTask>> {
     // 1.1.0: each task lives in its owning package's file (stubs until it lands).
     // extend here: P1
     tasks.push(Box::new(crate::state::tokens::TokenGcTask));
+    // extend here: P3
+    tasks.push(Box::new(crate::reconciler::rollout::RolloutTask));
     // extend here: P6
     tasks.push(Box::new(crate::state::shortage::CapacityTask));
     tasks.push(Box::new(crate::state::drain::DrainTask));

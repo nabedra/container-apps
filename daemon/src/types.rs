@@ -566,6 +566,16 @@ pub enum Command {
         state: String,
         message: Option<String>,
     },
+    /// What a machine reported about the current allocation of one app pod, beyond the
+    /// committed status: the status name and its reason (`state/rollout.rs`, `pod_detail`).
+    RecordPodDetail {
+        instance: InstanceId,
+        generation: u64,
+        machine: MachineId,
+        allocated_at: LogIndex,
+        status: InstanceStatus,
+        message: Option<String>,
+    },
     // end of 1.1.0 commands
     /// Several independent commands in one log entry (a scheduler pass's placements, one
     /// status report): `apply` runs and checks each exactly as if it were its own entry, in

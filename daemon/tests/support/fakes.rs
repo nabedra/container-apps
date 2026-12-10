@@ -120,6 +120,19 @@ struct WorldState {
     down: BTreeSet<usize>,
     /// Log lines served for every container.
     log_lines: Vec<String>,
+    /// Substring of a container's image or `nca.alloc` label -> its health
+    /// (`set_health`); unmatched containers are healthy.
+    health: Vec<(String, FakeHealth)>,
+}
+
+/// How the fake answers the HTTP and TCP health probes of matching containers
+/// (`ContainerRuntime::probe`). An HTTP probe whose path asks `probe=live` gets `live`; any
+/// other HTTP probe gets `ready`; a TCP probe gets `ready && live`. Exec probes keep their
+/// exec answers (`set_exec_exit`, `set_cmd_exit`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct FakeHealth {
+    pub ready: bool,
+    pub live: bool,
 }
 
 /// State shared by every fake of one test cluster.
@@ -205,6 +218,23 @@ impl FakeWorld {
             .unwrap()
             .exec_cmd_exit
             .insert(cmd.join(" "), code);
+    }
+    /// Health probes of containers whose image or `nca.alloc` label contains `pattern`
+    /// answer `health` from now on (the latest matching setting wins; default healthy).
+    pub fn set_health(&self, pattern: &str, health: FakeHealth) {
+        let mut st = self.st.lock().unwrap();
+        st.health.retain(|(p, _)| p != pattern);
+        st.health.push((pattern.into(), health));
+    }
+    /// [`Self::set_health`] with readiness and liveness both `healthy`.
+    pub fn set_healthy(&self, pattern: &str, healthy: bool) {
+        self.set_health(
+            pattern,
+            FakeHealth {
+                ready: healthy,
+                live: healthy,
+            },
+        );
     }
     pub fn set_cpu(&self, alloc: &str, milli: u64) {
         self.st.lock().unwrap().cpu.insert(alloc.into(), milli);
@@ -692,6 +722,35 @@ impl ContainerRuntime for FakeRuntime {
             stdout: format!("ran {}\n", cmd.join(" ")).into_bytes(),
             stderr: Vec::new(),
         })
+    }
+
+    async fn probe(&self, id: &ContainerId, _ip: std::net::Ipv4Addr, check: &HealthCheck) -> bool {
+        if let Probe::Exec { command } = &check.probe {
+            return matches!(self.exec(id, command).await, Ok(out) if out.exit_code == 0);
+        }
+        let st = self.world.st.lock().unwrap();
+        if self.check_up(&st).is_err() {
+            return false;
+        }
+        let Some(c) = st.containers.get(&id.0).filter(|c| c.running()) else {
+            return false;
+        };
+        let alloc = c.alloc().unwrap_or_default();
+        let health = st
+            .health
+            .iter()
+            .rev()
+            .find(|(p, _)| c.spec.image.0.contains(p.as_str()) || alloc.contains(p.as_str()))
+            .map(|(_, h)| *h)
+            .unwrap_or(FakeHealth {
+                ready: true,
+                live: true,
+            });
+        match &check.probe {
+            Probe::Http { path, .. } if path.contains("probe=live") => health.live,
+            Probe::Http { .. } => health.ready,
+            _ => health.ready && health.live,
+        }
     }
 
     async fn logs(&self, id: &ContainerId, _follow: bool) -> Result<LogStream> {

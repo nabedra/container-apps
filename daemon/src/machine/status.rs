@@ -1063,6 +1063,21 @@ pub async fn ingest(
                 allocated_at: Some(r.allocated_at),
             }
         } else if committable(r.status) {
+            // (1.1.0, P3) An app pod's status name and reason (`state/rollout.rs`), applied
+            // just before its `RecordStatus` so a `pod.failed` event carries the reason.
+            if !r.instance.pod.contains('.') {
+                pending.push((
+                    pair.clone(),
+                    Command::RecordPodDetail {
+                        instance: r.instance.clone(),
+                        generation: r.generation,
+                        machine: report.machine,
+                        allocated_at: r.allocated_at,
+                        status: r.status,
+                        message: r.message.clone(),
+                    },
+                ));
+            }
             Command::RecordStatus {
                 instance: r.instance.clone(),
                 generation: r.generation,

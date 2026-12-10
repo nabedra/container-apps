@@ -84,10 +84,16 @@ fn path_error(e: serde_path_to_error::Error<serde_json::Error>) -> Error {
             .strip_prefix(marker)
             .and_then(|rest| rest.find('`').map(|end| rest[..end].to_string()));
         if let Some(field) = field {
-            if !path.is_empty() {
-                path.push('.');
+            // `serde_path_to_error` already ends the path of an unknown field with the field
+            // itself (`pod_spec.unknown`); a missing field is not in the path yet.
+            let named =
+                short == "unknown field" && (path == field || path.ends_with(&format!(".{field}")));
+            if !named {
+                if !path.is_empty() {
+                    path.push('.');
+                }
+                path.push_str(&field);
             }
-            path.push_str(&field);
             why = short.to_string();
         }
     }

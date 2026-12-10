@@ -381,12 +381,7 @@ pub(crate) fn remove(ctx: &Ctx<'_>, id: MachineId, force: bool) -> Response {
     // (ForceOnlyWhenStopped); its rows go without confirmation.
     for a in &allocs {
         db::delete_alloc(ctx.c, &a.instance, a.generation)?;
-        ctx.event(
-            event_type::POD_STOPPED,
-            serde_json::json!({
-                "instance": a.instance.to_string(), "machine": id.to_string(), "generation": a.generation
-            }),
-        )?;
+        super::rollout::pod_event(ctx, event_type::POD_STOPPED, a)?;
     }
     // Job attempts placed there are lost with it.
     ctx.c.execute(

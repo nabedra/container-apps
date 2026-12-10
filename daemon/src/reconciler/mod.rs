@@ -13,9 +13,12 @@
 //!
 //! Also the unreachable timers: [`Unreachable`] is leader memory, reset at every term.
 
+pub mod rollout; // P3: the rollout planner and task
+
 use crate::leader::{ContactTracker, LeaderContext, LeaderTask};
 use crate::scheduler::model::Model;
 use crate::state::ClusterSnapshot;
+use crate::state::rollout::RolloutInputs;
 use crate::types::*;
 use async_trait::async_trait;
 use std::collections::BTreeSet;
@@ -35,7 +38,15 @@ fn release(r: &AllocationRecord, confirmed: bool) -> Command {
 /// Commands for one pass: `Release` (a stop intent, or the confirmed delete of a stateless
 /// instance on a machine committed unreachable).
 pub fn reconcile(snap: &ClusterSnapshot, now: Millis) -> Vec<Command> {
+    reconcile_with(snap, &RolloutInputs::default(), now)
+}
+
+/// [`reconcile`] with the rollout's committed inputs (failed rollouts, when new pods became
+/// ready): the release of outdated copies follows [`rollout::retire_outdated`] and
+/// [`rollout::plan_stateful_update`].
+pub fn reconcile_with(snap: &ClusterSnapshot, inputs: &RolloutInputs, now: Millis) -> Vec<Command> {
     let model = Model::build(snap);
+    let ready_in_pod = rollout::ready_counts(&model);
     let mut out = Vec::new();
     // OneCopyPerStatefulOrdinal: per stateful pod, at most one ordinal is between its old
     // and new copy. Pods with an instance already in transition release nothing more.
@@ -84,27 +95,20 @@ pub fn reconcile(snap: &ClusterSnapshot, now: Millis) -> Vec<Command> {
             let outdated = current.is_some_and(|g| r.generation < g);
             let needs_release = if !desired || draining {
                 true
-            } else if outdated && !stateful {
-                // Surge (WorkloadRollout `RequestStop`): a newer copy is ready first
-                // (AtMostOneSurge is the scheduler's), or this outdated copy is not ready. A
-                // newer generation committed mid-surge (a secret rotation, CON-019) leaves
-                // the surge outdated too: without these, neither copy is ever released, the
-                // instance holds the pod's one surge forever and the rollout stalls.
-                r.status != CommittedStatus::Ready
-                    || rows.iter().any(|q| {
-                        q.generation > r.generation
-                            && q.state == AllocationState::Active
-                            && q.status == CommittedStatus::Ready
-                    })
-            } else if outdated {
+            } else if let (true, Some(g), false) = (outdated, current, stateful) {
+                // Surge (WorkloadRollout `RequestStop`), 1.1.0 rules (P3): a newer copy is
+                // ready and held healthy first (AtMostOneSurge is the scheduler's), or this
+                // outdated copy serves nothing. A newer generation committed mid-surge (a
+                // secret rotation, CON-019) leaves the surge outdated too: without this,
+                // neither copy is ever released and the rollout stalls.
+                let ready = ready_in_pod
+                    .get(&(instance.app.as_str(), instance.pod.as_str()))
+                    .copied()
+                    .unwrap_or(0);
+                rollout::retire_outdated(rows, r, g, ready, inputs, now)
+            } else if let (true, Some(g)) = (outdated, current) {
                 // In place, one at a time: no other ordinal of the pod is in transition.
-                let key = (instance.app.as_str(), instance.pod.as_str());
-                if in_place_busy.contains(&key) {
-                    false
-                } else {
-                    in_place_busy.insert(key);
-                    true
-                }
+                rollout::plan_stateful_update(&mut in_place_busy, instance, g, inputs)
             } else {
                 false
             };
@@ -220,7 +224,8 @@ impl LeaderTask for ReconcilerTask {
         let legacy_drains = !ctx.raft.cell_drain_active();
         let (commands, empty, leaving) = crate::scheduler::placement_work(move || {
             let snap = state.snapshot()?;
-            let commands = reconcile(&snap, now_ms());
+            let inputs = state.rollout_inputs()?;
+            let commands = reconcile_with(&snap, &inputs, now_ms());
             let empty = if legacy_drains {
                 drained(&snap).into_iter().collect::<BTreeSet<_>>()
             } else {

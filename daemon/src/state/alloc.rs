@@ -374,6 +374,7 @@ pub(crate) fn insert_alloc(
         ],
     )?;
     super::idle_episodes::end(ctx, machine)?;
+    super::rollout::allocated(ctx, instance, generation)?;
     ctx.c.execute(
         "INSERT OR REPLACE INTO allocation_extra (instance, generation, disk_bytes, gpu)
          VALUES (?1, ?2, ?3, ?4)",
@@ -643,13 +644,9 @@ pub(crate) fn allocate(
             params![instance.to_string(), scope, volume, machine.to_string()],
         )?;
     }
-    ctx.event(
-        event_type::POD_SCHEDULED,
-        serde_json::json!({
-            "instance": instance.to_string(), "app": instance.app, "pod": instance.pod,
-            "name": instance.name(), "machine": machine.to_string(), "generation": generation
-        }),
-    )?;
+    if let Some(a) = db::get_alloc(ctx.c, instance, generation)? {
+        super::rollout::pod_event(ctx, event_type::POD_SCHEDULED, &a)?;
+    }
     // Record the reservation after the last fallible write. A rejected allocation never
     // changes cached reservations. A failed savepoint release aborts the entry and drops the cache.
     if let Some(held) = ctx.allocations.borrow_mut().reservations.get_mut(&machine) {
@@ -741,10 +738,7 @@ pub(super) fn stop_intent(ctx: &Ctx<'_>, a: &AllocationRecord) -> Response {
          AND generation = ?3",
         params![a.instance.to_string(), db::i(ctx.idx), db::i(a.generation)],
     )?;
-    ctx.event(
-        event_type::POD_DRAINING,
-        serde_json::json!({ "instance": a.instance.to_string(), "generation": a.generation }),
-    )?;
+    super::rollout::pod_event(ctx, event_type::POD_DRAINING, a)?;
     if a.status == CommittedStatus::Ready {
         super::route_receipts::target_changed(ctx, &a.instance.app, &a.instance.pod)?;
     }
@@ -755,12 +749,7 @@ fn delete_released(ctx: &Ctx<'_>, a: &AllocationRecord) -> Result<()> {
     db::delete_alloc(ctx.c, &a.instance, a.generation)?;
     super::idle_episodes::after_release(ctx, a.machine)?;
     super::volume_receipts::retire(ctx, a)?;
-    ctx.event(
-        event_type::POD_STOPPED,
-        serde_json::json!({
-            "instance": a.instance.to_string(), "machine": a.machine.to_string(), "generation": a.generation
-        }),
-    )?;
+    super::rollout::pod_event(ctx, event_type::POD_STOPPED, a)?;
     super::cell_events::allocation_removed(ctx, a.machine)?;
     if a.state == AllocationState::Active && a.status == CommittedStatus::Ready {
         super::route_receipts::target_changed(ctx, &a.instance.app, &a.instance.pod)?;
@@ -812,16 +801,9 @@ pub(crate) fn record_status(
             db::i(generation)
         ],
     )?;
-    let data = serde_json::json!({
-        "instance": instance.to_string(), "machine": machine.to_string(), "generation": generation
-    });
     match committed {
-        CommittedStatus::Ready => {
-            ctx.event(event_type::POD_READY, data)?;
-        }
-        CommittedStatus::Failed => {
-            ctx.event(event_type::POD_FAILED, data)?;
-        }
+        CommittedStatus::Ready => super::rollout::pod_event(ctx, event_type::POD_READY, &a)?,
+        CommittedStatus::Failed => super::rollout::pod_event(ctx, event_type::POD_FAILED, &a)?,
         CommittedStatus::Scheduled => {}
     }
     if committed == CommittedStatus::Ready || a.status == CommittedStatus::Ready {

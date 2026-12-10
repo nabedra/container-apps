@@ -74,6 +74,9 @@ pub struct LocalMemory {
     /// Just-prepared images, consumed at the next start of their exact allocation.
     prepared: BTreeMap<AllocKey, ImageRef>,
     observed_starts: BTreeSet<AllocKey>,
+    /// (1.1.0, P3) Container exits reported per allocation: (count, start time of the
+    /// container run whose exit was reported last).
+    exits: BTreeMap<AllocKey, (u32, Millis)>,
 }
 
 /// One step for the executor.
@@ -626,6 +629,26 @@ fn start_failed(
     send(ctx, memory, r);
 }
 
+/// Reports one exit of a pod's container (`Failed`, its exit code and how often it exited
+/// since its allocation was listed here). Each exit is a distinct report, so a crash loop is
+/// visible to the rollout ([`crate::state::rollout::exit_message`]).
+fn report_exit(
+    ctx: &super::MachineContext,
+    memory: &mut LocalMemory,
+    key: &AllocKey,
+    c: &ContainerStatus,
+) {
+    let seen = c.started_at.unwrap_or(0);
+    let entry = memory.exits.entry(key.clone()).or_insert((0, 0));
+    if entry.1 == seen {
+        return; // this exit was reported already
+    }
+    *entry = (entry.0.saturating_add(1), seen);
+    let mut r = report(key, InstanceStatus::Failed);
+    r.message = Some(crate::state::rollout::exit_message(c.exit_code, entry.0));
+    send(ctx, memory, r);
+}
+
 fn attempt_status(
     ctx: &super::MachineContext,
     memory: &mut LocalMemory,
@@ -1163,9 +1186,27 @@ pub async fn run(ctx: super::MachineContext, mut shutdown: tokio::sync::watch::R
                         .map(|a| (AllocKey::of(a), a))
                         .collect();
                     recover_starts(&ctx, &view, &mut memory, &observed, &listed).await;
+                    // (1.1.0, P3) A pod's container that exited is reported failed with its
+                    // exit code at once, before its restart waits out any backoff: out of
+                    // traffic, the reason on the pod, and a crash loop the rollout can see.
+                    for c in observed
+                        .iter()
+                        .filter(|c| c.state == ContainerState::Exited)
+                    {
+                        let Some(k) = AllocKey::of_container(c) else {
+                            continue;
+                        };
+                        if listed.get(&k).is_some_and(|a| {
+                            a.job.is_none() && a.record.state == AllocationState::Active
+                        }) && c.started_at.is_some()
+                        {
+                            report_exit(&ctx, &mut memory, &k, c);
+                        }
+                    }
                     memory.backoff.retain(|k, _| listed.contains_key(k));
                     memory.reported.retain(|k, _| listed.contains_key(k));
                     memory.prepared.retain(|k, _| listed.contains_key(k));
+                    memory.exits.retain(|k, _| listed.contains_key(k));
                     let actions = plan(&view, &observed, &memory, ctx.view.confirmed(), now);
                     again = execute(
                         &ctx,

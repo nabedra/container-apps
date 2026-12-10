@@ -1115,6 +1115,26 @@ impl StateReader {
         self.read(|c| super::deploy::deployment_status(c, seq, not_before))
     }
 
+    /// (P3) What the reconciler and the rollout task read beside the snapshot.
+    pub fn rollout_inputs(&self) -> Result<super::rollout::RolloutInputs> {
+        self.read(super::rollout::inputs)
+    }
+
+    /// (P3) `apps.status`; `None` when the app is not declared.
+    pub fn app_status(&self, app: &str) -> Result<Option<crate::v2::wire::AppStatus>> {
+        self.read(|c| super::rollout::app_status(c, app))
+    }
+
+    /// (P3) An app's allocations with what their machines last reported.
+    pub fn pods_of_app(&self, app: &str) -> Result<Vec<super::rollout::PodRow>> {
+        self.read(|c| super::rollout::pods_of_app(c, app))
+    }
+
+    /// (P3) A machine's allocations with what it last reported about them.
+    pub fn pods_of_machine(&self, machine: MachineId) -> Result<Vec<super::rollout::PodRow>> {
+        self.read(|c| super::rollout::pods_of_machine(c, machine))
+    }
+
     pub fn token(&self, id: &TokenId) -> Result<Option<TokenRow>> {
         self.read(|c| db::get_token(c, id))
     }

@@ -1471,7 +1471,10 @@ pub(crate) fn set_stopped(
                 row.generation,
             )?;
             if stopped && !super::lifecycle::active(ctx.c)? {
-                ctx.event(event_type::APP_STOPPED, serde_json::json!({ "app": app }))?;
+                ctx.event(
+                    event_type::APP_STOPPED,
+                    serde_json::json!({ "app_id": app }),
+                )?;
             }
         }
     }

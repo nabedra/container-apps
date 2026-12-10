@@ -12,13 +12,9 @@ use axum::http::Uri;
 use serde_json::{Value, json};
 
 /// `label=key=value` filters of `GET /v2/apps` (repeatable, all must match).
-fn label_filters(uri: &Uri) -> crate::Result<Vec<(String, String)>> {
+fn label_filters(r: &Req) -> crate::Result<Vec<(String, String)>> {
     let mut out = Vec::new();
-    for part in uri.query().unwrap_or("").split('&') {
-        let decoded = http::query_map(Some(part));
-        let Some(raw) = decoded.get("label") else {
-            continue;
-        };
+    for raw in r.query_all("label") {
         let Some((k, v)) = raw.split_once('=') else {
             return Err(Error::invalid_at("label", "expected key=value"));
         };
@@ -54,8 +50,8 @@ fn not_found(app: &str) -> Error {
 }
 
 /// `GET /v2/apps`.
-pub async fn list(uri: Uri, r: Req) -> ApiResult {
-    let labels = label_filters(&uri)?;
+pub async fn list(r: Req) -> ApiResult {
+    let labels = label_filters(&r)?;
     let page = pagination(&r, ("apps", &labels))?;
     read_barrier(&r).await?;
     let (_, state) = voter(&r.ctx)?;

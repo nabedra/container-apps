@@ -511,6 +511,22 @@ fn dispatch(ctx: &Ctx<'_>, command: &Command) -> Response {
             state,
             message,
         } => super::rollout::set_state(ctx, app, pod, *generation, state, message.as_deref()),
+        Command::RecordPodDetail {
+            instance,
+            generation,
+            machine,
+            allocated_at,
+            status,
+            message,
+        } => super::rollout::record_detail(
+            ctx,
+            instance,
+            *generation,
+            *machine,
+            *allocated_at,
+            *status,
+            message.as_deref(),
+        ),
         // end of 1.1.0 commands
         Command::Batch { commands } => batch(ctx, commands),
     }

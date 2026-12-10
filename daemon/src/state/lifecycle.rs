@@ -284,7 +284,7 @@ fn observe_app(
     if prior.as_deref() != Some(next) {
         save_phase(ctx.c, app, next)?;
         if let Some(event) = event {
-            ctx.event(event, serde_json::json!({"app": app}))?;
+            ctx.event(event, super::rollout::app_event_data(ctx.c, event, app)?)?;
         }
     }
     Ok(())

@@ -1,8 +1,8 @@
 //! Owner: E. Plan: Networking ("DNS listens on the bridge gateway").
 //!
 //! Our own resolver (no DNS crate: A/AAAA questions are parsed in-house, everything else is
-//! forwarded as raw packets to the host resolver). `<pod>.<app>.internal` answers ready
-//! instances, `<pod>-<n>.<app>.internal` one instance whether ready or not.
+//! forwarded as raw packets to the host resolver). `<app>.internal` answers the app's ready
+//! pods (1.1.0: no per-pod names).
 //!
 //! Only names under `.internal` are answered here: A records from the table, `NXDOMAIN` for
 //! an unknown name, an empty `NOERROR` for another record type of a known name. Every other
@@ -48,16 +48,17 @@ pub struct DnsTable {
 
 /// Builds the table from the view's endpoints.
 ///
-/// `<pod>.<app>.internal` holds the ready instances (possibly none: the name exists, with
-/// no address), `<pod>-<n>.<app>.internal` the one instance whatever its readiness.
+/// (1.1.0, P3; DECISIONS 13) `<app>.internal` holds the app's ready pods (possibly none: the
+/// name exists, with no address). There are no per-pod names, and run pods (cron and
+/// handler runs) are never listed.
 pub fn table_from_view(view: &View) -> DnsTable {
     let mut records: BTreeMap<String, Vec<Ipv4Addr>> = BTreeMap::new();
     for e in &view.endpoints {
+        if e.instance.pod.contains('.') {
+            continue;
+        }
         let app = e.instance.app.to_ascii_lowercase();
-        let pod = e.instance.pod.to_ascii_lowercase();
-        let one = format!("{}-{}.{app}.{ZONE}", pod, e.instance.ordinal);
-        records.entry(one).or_default().push(e.ip);
-        let all = records.entry(format!("{pod}.{app}.{ZONE}")).or_default();
+        let all = records.entry(format!("{app}.{ZONE}")).or_default();
         if e.ready {
             all.push(e.ip);
         }

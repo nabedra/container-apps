@@ -528,7 +528,10 @@ pub struct Req {
     pub method: Method,
     pub path: String,
     pub headers: HeaderMap,
+    /// The last value of each query parameter.
     pub query: HashMap<String, String>,
+    /// Every query parameter in request order, repeated names included ([`Req::query_all`]).
+    pub query_pairs: Vec<(String, String)>,
     pub body: Bytes,
 }
 
@@ -561,6 +564,7 @@ impl FromRequest<ApiContext> for Req {
             path: strip_relay(parts.uri.path()).to_string(),
             headers: parts.headers,
             query: http::query_map(parts.uri.query()),
+            query_pairs: http::query_pairs(parts.uri.query()),
             body,
         })
     }
@@ -581,6 +585,15 @@ impl Req {
     /// The action verb of `POST {item}:{verb}`.
     pub fn verb(&self) -> Option<&str> {
         self.target.verb.as_deref()
+    }
+    /// Every value of a repeatable query parameter, in request order (v2.md §1:
+    /// `label=a=b&label=c=d`). `query` keeps the last value of each name.
+    pub fn query_all(&self, name: &str) -> Vec<&str> {
+        self.query_pairs
+            .iter()
+            .filter(|(k, _)| k == name)
+            .map(|(_, v)| v.as_str())
+            .collect()
     }
 }
 

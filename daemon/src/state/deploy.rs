@@ -347,8 +347,9 @@ fn stopped_flag(row: &ResourceRow) -> bool {
         .unwrap_or(false)
 }
 
-/// v2.md §10.2: the status of one target, rules in order.
-fn target_status(
+/// v2.md §10.2: the status of one target, rules in order. Also `apps.status` (P3) for the
+/// current generation.
+pub(crate) fn target_status(
     c: &Connection,
     t: &DeploymentTarget,
 ) -> Result<(wire::AppStatus, wire::DeploymentState, Option<String>)> {
@@ -425,7 +426,11 @@ fn target_status(
     {
         (S::Ready, None)
     } else if !placed_slots.is_empty() {
-        (S::RollingOut, None)
+        // (P3) Why it is not ready yet: a new pod's reported reason (a pull failure, an exit).
+        (
+            S::RollingOut,
+            super::rollout::problem(c, &t.app, MAIN_POD, t.generation)?,
+        )
     } else {
         (S::Pending, None)
     };
