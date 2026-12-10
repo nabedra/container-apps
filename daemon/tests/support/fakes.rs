@@ -421,6 +421,20 @@ impl FakeWorld {
         }
         n
     }
+    /// The container of `alloc` on any machine ends with `code` by itself (a program that
+    /// finished while its daemon was away). Returns how many containers ended.
+    pub fn exit_with(&self, alloc: &str, code: i64) -> usize {
+        let mut st = self.st.lock().unwrap();
+        let mut n = 0;
+        for c in st.containers.values_mut() {
+            if c.running() && c.alloc().as_deref() == Some(alloc) {
+                c.state = ContainerState::Exited;
+                c.exit_code = Some(code);
+                n += 1;
+            }
+        }
+        n
+    }
     /// The machine loses power: every container on it stops (they stay, exited, and are
     /// not restarted: restart policy `no`).
     pub fn power_off(&self, machine: usize) {
