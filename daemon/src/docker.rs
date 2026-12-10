@@ -254,34 +254,41 @@ const LOG_LINE_MAX: usize = 64 * 1024;
 #[derive(Default)]
 struct LogAssembler {
     demux: Demux,
-    /// The unfinished line of stdout and of stderr, with its time.
-    partial: [Option<(Millis, Vec<u8>)>; 2],
+    /// The unfinished line of stdout and of stderr, with its time (ns).
+    partial: [Option<(i64, Vec<u8>)>; 2],
 }
 
+/// One assembled line and Docker's time of it in nanoseconds (what `since` takes).
+type TimedLine = (i64, LogLine);
+
 impl LogAssembler {
-    fn line(timestamp: Millis, stream: LogSource, bytes: &[u8]) -> LogLine {
+    fn line(nanos: i64, stream: LogSource, bytes: &[u8]) -> TimedLine {
         let text = String::from_utf8_lossy(bytes);
-        LogLine {
-            timestamp,
-            stream,
-            message: text.trim_end_matches(['\n', '\r']).to_string(),
-        }
+        (
+            nanos,
+            LogLine {
+                timestamp: nanos.div_euclid(1_000_000),
+                stream,
+                message: text.trim_end_matches(['\n', '\r']).to_string(),
+            },
+        )
     }
 
     /// Splits `<timestamp> <message>`; a frame without a readable time gets the current one.
-    fn timestamped(payload: &[u8]) -> (Millis, &[u8]) {
+    fn timestamped(payload: &[u8]) -> (i64, &[u8]) {
         if let Some(space) = payload.iter().take(64).position(|b| *b == b' ') {
             let at = std::str::from_utf8(&payload[..space])
                 .ok()
-                .and_then(|s| chrono::DateTime::parse_from_rfc3339(s).ok());
+                .and_then(|s| chrono::DateTime::parse_from_rfc3339(s).ok())
+                .and_then(|at| at.timestamp_nanos_opt());
             if let Some(at) = at {
-                return (at.timestamp_millis(), &payload[space + 1..]);
+                return (at, &payload[space + 1..]);
             }
         }
-        (now_ms(), payload)
+        (now_ms().saturating_mul(1_000_000), payload)
     }
 
-    fn feed(&mut self, data: &[u8], out: &mut Vec<LogLine>) {
+    fn feed(&mut self, data: &[u8], out: &mut Vec<TimedLine>) {
         for (stream, payload) in self.demux.feed(data) {
             // 1 stdout, 2 stderr (0 is stdin, never sent for a log).
             let (slot, source) = match stream {
@@ -317,7 +324,7 @@ impl LogAssembler {
     }
 
     /// The unfinished lines at the end of the log.
-    fn finish(&mut self, out: &mut Vec<LogLine>) {
+    fn finish(&mut self, out: &mut Vec<TimedLine>) {
         for (slot, source) in [(0, LogSource::Stdout), (1, LogSource::Stderr)] {
             if let Some((time, buf)) = self.partial[slot].take() {
                 if !buf.is_empty() {
@@ -328,12 +335,111 @@ impl LogAssembler {
     }
 }
 
+/// Every line of a finished (not followed) log body.
+async fn read_log(mut body: Incoming) -> Result<Vec<TimedLine>> {
+    let mut lines = LogAssembler::default();
+    let mut out = Vec::new();
+    while let Some(frame) = body.frame().await {
+        if let Some(data) = frame.map_err(Error::from)?.data_ref() {
+            lines.feed(data, &mut out);
+        }
+    }
+    lines.finish(&mut out);
+    Ok(out)
+}
+
+/// Sends the lines of a log body to `tx` until it ends (an error is sent last) or the reader
+/// goes away. `skip`: the first `n` lines stamped exactly `at` ns are not sent again.
+async fn pump_log(
+    mut body: Incoming,
+    tx: tokio::sync::mpsc::Sender<Result<LogLine>>,
+    mut skip: Option<(i64, usize)>,
+) {
+    let mut lines = LogAssembler::default();
+    let mut out = Vec::new();
+    loop {
+        // A reader that went away closes the Engine connection even while a followed
+        // container is silent.
+        let frame = tokio::select! {
+            _ = tx.closed() => return,
+            frame = body.frame() => frame,
+        };
+        let end = match frame {
+            Some(Ok(f)) => {
+                if let Some(data) = f.data_ref() {
+                    lines.feed(data, &mut out);
+                }
+                None
+            }
+            Some(Err(e)) => {
+                lines.finish(&mut out);
+                Some(Some(Error::from(e)))
+            }
+            None => {
+                lines.finish(&mut out);
+                Some(None)
+            }
+        };
+        for (at, line) in out.drain(..) {
+            if let Some((t, n)) = &mut skip {
+                if *n > 0 && at == *t {
+                    *n -= 1;
+                    continue;
+                }
+            }
+            if tx.send(Ok(line)).await.is_err() {
+                return;
+            }
+        }
+        if let Some(error) = end {
+            if let Some(e) = error {
+                let _ = tx.send(Err(e)).await;
+            }
+            return;
+        }
+    }
+}
+
 impl Docker {
     pub fn new(socket: PathBuf) -> Docker {
         Docker {
             socket,
             mem_total: std::sync::OnceLock::new(),
         }
+    }
+
+    /// `GET /containers/{id}/logs` with timestamps: the selected streams, `tail` (`all` or a
+    /// count), `follow`, and `since` (ns) when given.
+    async fn log_body(
+        &self,
+        id: &str,
+        query: &LogQuery,
+        tail: &str,
+        follow: bool,
+        since: Option<i64>,
+    ) -> Result<Incoming> {
+        let mut path = format!(
+            "/containers/{id}/logs?stdout={}&stderr={}&timestamps=1&tail={tail}&follow={}",
+            u8::from(query.stdout),
+            u8::from(query.stderr),
+            u8::from(follow),
+        );
+        if let Some(at) = since {
+            path.push_str(&format!(
+                "&since={}.{:09}",
+                at.div_euclid(1_000_000_000),
+                at.rem_euclid(1_000_000_000)
+            ));
+        }
+        let resp = tokio::time::timeout(CALL_TIMEOUT, self.send("GET", &path, None, &[]))
+            .await
+            .map_err(|_| Error::unavailable("docker: logs timed out"))??;
+        let status = resp.status();
+        if !status.is_success() {
+            let bytes = read_body(resp.into_body(), BODY_MAX).await?;
+            return Err(map_status(status, &bytes));
+        }
+        Ok(resp.into_body())
     }
 
     /// The memory of the machine Docker runs on (`MemTotal` of `GET /info`), read once.
@@ -1136,66 +1242,45 @@ impl ContainerRuntime for Docker {
         if !query.stdout && !query.stderr {
             return Ok(Box::pin(futures_util::stream::empty()));
         }
-        let tail = query
-            .tail
-            .map_or_else(|| "all".to_string(), |n| n.to_string());
-        let path = format!(
-            "/containers/{id}/logs?stdout={}&stderr={}&timestamps=1&tail={tail}&follow={}",
-            u8::from(query.stdout),
-            u8::from(query.stderr),
-            u8::from(query.follow),
-        );
-        let resp = tokio::time::timeout(CALL_TIMEOUT, self.send("GET", &path, None, &[]))
+        let (tx, rx) = tokio::sync::mpsc::channel::<Result<LogLine>>(256);
+        let stream = futures_util::stream::unfold(rx, |mut rx| async move {
+            rx.recv().await.map(|item| (item, rx))
+        });
+        let one_stream = !(query.stdout && query.stderr);
+        let Some(n) = query.tail.filter(|_| one_stream) else {
+            // Both streams, or no tail: Docker's own tail and follow.
+            let tail = query
+                .tail
+                .map_or_else(|| "all".to_string(), |n| n.to_string());
+            let body = self.log_body(id, query, &tail, query.follow, None).await?;
+            tokio::spawn(pump_log(body, tx, None));
+            return Ok(Box::pin(stream));
+        };
+        // Docker counts `tail` over both streams before it drops the unselected one: read the
+        // selected stream's retained lines, keep the last `n`, then follow from the time of
+        // the last one read (Docker's `since` keeps lines at that very time: skip the ones
+        // already read).
+        let body = self.log_body(id, query, "all", false, None).await?;
+        let backlog = tokio::time::timeout(CALL_TIMEOUT, read_log(body))
             .await
             .map_err(|_| Error::unavailable("docker: logs timed out"))??;
-        let status = resp.status();
-        if !status.is_success() {
-            let bytes = read_body(resp.into_body(), BODY_MAX).await?;
-            return Err(map_status(status, &bytes));
+        let last = backlog.last().map(|(at, _)| *at);
+        let same_time = last.map(|at| (at, backlog.iter().filter(|(t, _)| *t == at).count()));
+        let skip = backlog.len().saturating_sub(n);
+        let kept: Vec<LogLine> = backlog.into_iter().skip(skip).map(|(_, l)| l).collect();
+        if !query.follow {
+            return Ok(Box::pin(futures_util::stream::iter(
+                kept.into_iter().map(Ok),
+            )));
         }
-        let (tx, rx) = tokio::sync::mpsc::channel::<Result<LogLine>>(256);
-        let mut body = resp.into_body();
+        let body = self.log_body(id, query, "all", true, last).await?;
         tokio::spawn(async move {
-            let mut lines = LogAssembler::default();
-            let mut out = Vec::new();
-            loop {
-                // A reader that went away closes the Engine connection even while a followed
-                // container is silent.
-                let frame = tokio::select! {
-                    _ = tx.closed() => return,
-                    frame = body.frame() => frame,
-                };
-                let end = match frame {
-                    Some(Ok(f)) => {
-                        if let Some(data) = f.data_ref() {
-                            lines.feed(data, &mut out);
-                        }
-                        None
-                    }
-                    Some(Err(e)) => {
-                        lines.finish(&mut out);
-                        Some(Some(Error::from(e)))
-                    }
-                    None => {
-                        lines.finish(&mut out);
-                        Some(None)
-                    }
-                };
-                for line in out.drain(..) {
-                    if tx.send(Ok(line)).await.is_err() {
-                        return;
-                    }
-                }
-                if let Some(error) = end {
-                    if let Some(e) = error {
-                        let _ = tx.send(Err(e)).await;
-                    }
+            for line in kept {
+                if tx.send(Ok(line)).await.is_err() {
                     return;
                 }
             }
-        });
-        let stream = futures_util::stream::unfold(rx, |mut rx| async move {
-            rx.recv().await.map(|item| (item, rx))
+            pump_log(body, tx, same_time).await;
         });
         Ok(Box::pin(stream))
     }
