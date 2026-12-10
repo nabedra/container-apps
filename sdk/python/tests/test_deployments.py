@@ -341,9 +341,6 @@ class WaitReadyTests(DaemonCase):
         with fast_backoff(), virtual_time():
             status = deployment.wait_ready(timeout="5m")
         self.assertEqual(status.state, "ready")
-    test_pyft_007_a_poll_that_exhausts_its_retries_does_not_end_the_wait = unittest.expectedFailure(
-        test_pyft_007_a_poll_that_exhausts_its_retries_does_not_end_the_wait
-    )  # PRODUCT: wait_ready propagates the TransportError of one failed poll instead of waiting on (_deployment.py wait_ready)
 
     def test_pyft_007_a_poll_answered_unavailable_for_a_long_time_is_not_a_verdict_either(self) -> None:
         deployment = self.deploy(app("web"))
@@ -352,9 +349,6 @@ class WaitReadyTests(DaemonCase):
         with fast_backoff(), virtual_time():
             status = deployment.wait_ready(timeout="5m")
         self.assertEqual(status.state, "ready")
-    test_pyft_007_a_poll_answered_unavailable_for_a_long_time_is_not_a_verdict_either = unittest.expectedFailure(
-        test_pyft_007_a_poll_answered_unavailable_for_a_long_time_is_not_a_verdict_either
-    )  # PRODUCT: wait_ready propagates UnavailableError of one exhausted poll instead of waiting on (_deployment.py wait_ready)
 
     def test_pyft_007_answers_waiting_cannot_change_end_the_wait_at_once(self) -> None:
         """PYFT-007*: ``unauthenticated``, ``forbidden``, ``not_found`` end it with the mapped class, with 1 request."""

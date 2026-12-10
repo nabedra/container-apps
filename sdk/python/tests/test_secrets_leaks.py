@@ -106,8 +106,6 @@ class LeakMatrixTests(FakeCase):
                 result, text, found = self.run_call(name, error(400, "invalid", "bad field", path=f"value[{secret}]"))
                 self.assertIsInstance(result, nca.ValidationError)
                 self.assertEqual(found, [])
-    # PRODUCT: the transport masks the secret in an error's message and code but not in its path (_transport.py _wire_error)
-    test_pycmp_003_the_path_of_an_error_is_masked_too = unittest.expectedFailure(test_pycmp_003_the_path_of_an_error_is_masked_too)
 
     def test_pycmp_003_connection_faults_leave_no_secret_in_the_exception_or_its_chain(self) -> None:
         for name in CALLS:
@@ -196,8 +194,6 @@ class IssuedTokenLeakTests(FakeCase):
             self.client.machines.invite()
         token = next(iter(self.daemon.tokens.values()))
         self.assertEqual(leaks(exception_text(caught.exception), [token["value"]]), [])
-    # PRODUCT: the transport masks the secret in an error's message and code but not in its path (_transport.py _wire_error)
-    test_pycmp_003_the_path_of_a_confirm_error_is_masked_too = unittest.expectedFailure(test_pycmp_003_the_path_of_a_confirm_error_is_masked_too)
 
     def test_pycmp_003_a_cut_create_answer_does_not_carry_the_value_it_half_received(self) -> None:
         self.fake.on("POST", "/v2/tokens", Cut(Reply(201, dict(fx.TOKEN_ADMIN))))
