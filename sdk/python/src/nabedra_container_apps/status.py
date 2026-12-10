@@ -62,6 +62,8 @@ DeploymentState = Literal["pending", "rolling_out", "ready", "failed", "supersed
 TokenScope = Literal["admin", "read", "infrastructure", "join-as-worker", "join-as-controller"]
 
 _RaftRole = Literal["leader", "follower", "learner"]
+# Decision 38: ``machines.pods`` lists a cron run attempt with ``kind: "cron"``.
+_PodKind = Literal["app", "handler", "cron"]
 _VolumeState = Literal[
     "pending", "creating", "attaching", "available", "detaching", "detached",
     "resizing", "retained", "deleting", "failed", "unknown",
@@ -392,12 +394,15 @@ class AppStatus:
 
 @dataclass(frozen=True)
 class Pod:
-    """One running replica of an app's ``PodSpec`` (``kind="app"``) or one handler run
-    (``kind="handler"``). ``image`` is the digest-pinned reference."""
+    """One replica of an app's ``PodSpec`` (``kind="app"``), one handler run
+    (``kind="handler"``) or one cron run attempt (``kind="cron"``, listed by
+    ``machines.pods``); a kind this SDK does not know is kept as sent. ``image`` is the
+    digest-pinned reference. A pod the app should run that has no machine yet has
+    ``machine_id=None`` and ``status="pending"``, with the reason in ``message``."""
 
     id: str
     app_id: str
-    kind: Literal["app", "handler"]
+    kind: _PodKind
     machine_id: str | None
     generation: int
     image: str
@@ -415,7 +420,7 @@ class Pod:
         return cls(
             id=wire.text("id"),
             app_id=wire.text("app_id"),
-            kind=cast(Literal["app", "handler"], wire.text("kind")),
+            kind=cast(_PodKind, wire.text("kind")),
             machine_id=wire.opt_text("machine_id"),
             generation=wire.integer("generation"),
             image=wire.text("image"),
