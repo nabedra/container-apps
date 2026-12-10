@@ -89,11 +89,19 @@ fn inventory(rows: &[Event]) -> Counts {
     for row in rows {
         let subject = match row.event_type.split_once('.').map(|(scope, _)| scope) {
             Some("volume") => row.data["volume"].as_str().unwrap(),
+            // v2.md §12.2: `route.ready` and `route.failed` carry `route_id`;
+            // `route.created` and `route.deleted` are 1.0.0 types and keep `route`.
+            Some("route")
+                if row.event_type == event_type::ROUTE_READY
+                    || row.event_type == event_type::ROUTE_FAILED =>
+            {
+                row.data["route_id"].as_str().unwrap()
+            }
             Some("route") => row.data["route"].as_str().unwrap(),
             Some("job") => row.data["run"].as_str().unwrap(),
-            Some("capacity") if row.event_type == event_type::CAPACITY_REQUIRED => {
-                row.data["instance"].as_str().unwrap()
-            }
+            // `capacity.needed` is announced on its own timer (grace, growth, repeat) and
+            // names no request; its history is tested with the shortage task.
+            Some("capacity") if row.event_type == event_type::CAPACITY_NEEDED => continue,
             Some("capacity") => row.data["request"].as_str().unwrap(),
             _ => continue,
         };
@@ -158,7 +166,8 @@ async fn scenario(seed: u8, omit_retry_start: bool) {
         ..Default::default()
     };
     admin.apply(&blueprint, None, None).await.unwrap();
-    observe(&admin, event_type::CAPACITY_REQUIRED, "instance", FULFILLED).await;
+    // 1.1.0 has no `capacity.required`: the request delivered to the provisioner is the
+    // first observable edge of the shortage.
     let request = take_request(&mut receiver, FULFILLED).await;
     let fulfilled = request["request"].as_str().unwrap().to_string();
     let credential = request["join_token"].as_str().unwrap();
@@ -201,7 +210,6 @@ async fn scenario(seed: u8, omit_retry_start: bool) {
         .post("/v1/autoscaling/event-pool:resume", Value::Null)
         .await
         .unwrap();
-    observe(&admin, event_type::CAPACITY_REQUIRED, "instance", FAILED).await;
     let request = take_request(&mut receiver, FAILED).await;
     let failed = request["request"].as_str().unwrap().to_string();
     assert_ne!(fulfilled, failed);
@@ -287,7 +295,7 @@ async fn scenario(seed: u8, omit_retry_start: bool) {
     observe(&admin, event_type::VOLUME_ATTACHED, "volume", "good").await;
     observe(&admin, event_type::VOLUME_FAILED, "volume", "bad").await;
     assert!(!absent.exists());
-    observe(&admin, event_type::ROUTE_READY, "route", "edge").await;
+    observe(&admin, event_type::ROUTE_READY, "route_id", "edge").await;
     admin
         .post(&format!("{PATH}/pods/bad:scale"), json!({"replicas":0}))
         .await
@@ -297,7 +305,7 @@ async fn scenario(seed: u8, omit_retry_start: bool) {
         .await
         .unwrap();
     observe(&admin, event_type::VOLUME_DETACHED, "volume", "good").await;
-    observe(&admin, event_type::ROUTE_FAILED, "route", "edge").await;
+    observe(&admin, event_type::ROUTE_FAILED, "route_id", "edge").await;
     admin.delete(&format!("{PATH}/routes/edge")).await.unwrap();
     for volume in ["good", "bad"] {
         admin
@@ -366,9 +374,6 @@ async fn scenario(seed: u8, omit_retry_start: bool) {
     ] {
         add(&mut expected, event_type::JOB_STARTED, run, times);
         add(&mut expected, terminal, run, 1);
-    }
-    for instance in [FULFILLED, FAILED] {
-        add(&mut expected, event_type::CAPACITY_REQUIRED, instance, 1);
     }
     for (id, outcome) in [
         (&fulfilled, event_type::CAPACITY_AVAILABLE),
