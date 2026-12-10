@@ -1577,7 +1577,8 @@ impl Default for Lifecycle {
             on_start: None,
             on_drain: None,
             on_stop: None,
-            grace_period: "60s".into(),
+            // The stop grace: SIGTERM, 30 s, SIGKILL (decision 44, `NodeConfig.stop_grace`).
+            grace_period: "30s".into(),
             drain_timeout: "10m".into(),
         }
     }
