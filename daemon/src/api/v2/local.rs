@@ -89,7 +89,7 @@ pub async fn join(r: Req) -> ApiResult {
 /// 1.0.0 graceful `leave` action on its own ID. The machine moves to `Leaving`; its pods are
 /// moved off, a voter gives up its Raft seat (a leader hands leadership over first, the
 /// leader's voter task), and the machine is removed once it holds nothing and no seat; its
-/// daemon then stops. A voter proposes through its own Raft instance, after checking that the
+/// daemon then removes its containers and stops its machine agent (boot fencing). A voter proposes through its own Raft instance, after checking that the
 /// voters left keep a quorum. Every other machine (a worker, whose Raft instance is idle, or a
 /// standby controller) forwards the command to the voters it knows (the peer `propose` route,
 /// mutual TLS with its machine certificate), trying each until the leader takes it. Body
