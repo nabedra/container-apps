@@ -8,10 +8,13 @@
 //!
 //! Gate order for every route: a `/v2/local/...` route (and `GET /v2/events?scope=daemon`)
 //! is served on the Unix socket only; then the daemon must be initialised and a
-//! control-plane machine; a controller outside the serving group relays the request to a
-//! voter; `POST /v2/join` needs a join token and is checked by the join itself; every other
-//! route authenticates the bearer (401) and checks the caller's scope against the route's
-//! gate (403) before the body is read.
+//! control-plane machine (a worker's socket serves `/v2/local/...` only and says so); a
+//! controller outside the serving group relays the request to a voter, a keyless call on its
+//! Unix socket as its local operator (`admin`, v2.md §4: "the Unix socket caller is admin"),
+//! which the voter accepts only from a control-plane certificate on `/peer/v1/admin`;
+//! `POST /v2/join` needs a join token and is checked by the join itself; every other route
+//! authenticates the bearer (401) and checks the caller's scope against the route's gate
+//! (403) before the body is read.
 
 pub mod apps_read; // P3 (P8: deliveries, P9: app_metrics)
 pub mod apps_write; // P2 (P9: metrics_push)
@@ -53,6 +56,13 @@ use std::collections::HashMap;
 /// Prefix of admin requests relayed by a member to a voter (`api::relay`).
 const RELAY_PREFIX: &str = "/peer/v1/admin";
 const NOT_INITIALISED: &str = "this daemon is not initialised: run `nca init` or `nca join`";
+/// The answer of a worker's Unix socket to a cluster call (v2.md §4, §11.13). A worker never
+/// relays one: anyone who can enrol a worker (an `infrastructure` key can) would otherwise be
+/// cluster admin through its socket.
+const WORKER_SOCKET: &str = "this machine is a worker: its local socket serves only this \
+     machine's commands (`nca status`, `init`, `join`, `machine leave`, `webhook`, `events \
+     --daemon`); run cluster commands against a controller with an API key: `nca context add \
+     NAME --endpoint https://<controller> --api-key-stdin`, then `nca --context NAME ...`";
 
 // ───────────────────────────── routes (v2.md §11) ─────────────────────────────
 
@@ -427,19 +437,39 @@ async fn authenticate(
         return Err(Error::unavailable(NOT_INITIALISED));
     };
     if !cluster.identity.control_plane() {
+        if local {
+            return Err(Error::forbidden(WORKER_SOCKET));
+        }
         return Err(Error::forbidden(
             "cluster administration requires a control-plane endpoint",
         ));
     }
+    // The local operator of a controller outside the serving group, relayed by it: the
+    // relaying machine is authenticated by its control-plane certificate (`peer_auth`), the
+    // marker is set only by `relay::relay_to_voter_as` for a keyless call on its Unix socket.
+    let operator = forwarded
+        && bearer.is_none()
+        && req
+            .headers()
+            .get(super::relay::LOCAL_OPERATOR_HEADER)
+            .is_some_and(|v| v.as_bytes() == b"1");
     let Some(state) = cluster.group_state() else {
-        // A trusted controller outside the serving group relays the authenticated request.
+        // A trusted controller outside the serving group relays the request: one with a
+        // bearer as it is, a keyless one from its Unix socket as its local operator.
         if forwarded {
             return Err(Error::unavailable("this machine is not a voter"));
         }
-        if bearer.is_none() {
+        if bearer.is_none() && !local {
             return Err(Error::unauthenticated("a bearer token is required"));
         }
-        return Ok(Err(super::relay::relay_to_voter(ctx, cluster, req).await?));
+        let as_operator = local && bearer.is_none();
+        return Ok(Err(super::relay::relay_to_voter_as(
+            ctx,
+            cluster,
+            req,
+            as_operator,
+        )
+        .await?));
     };
     if gate == Gate::Join {
         // The join checks and charges the token itself (rule "Join": a retry with an
@@ -457,7 +487,7 @@ async fn authenticate(
     }
     let principal = match bearer.as_deref() {
         Some(b) => scope::authenticate_bearer(cluster, state, b)?,
-        None if local => Principal::Local,
+        None if local || operator => Principal::Local,
         None => return Err(Error::unauthenticated("a bearer token is required")),
     };
     let caller_scope = scope::scope_of(&principal)?;
