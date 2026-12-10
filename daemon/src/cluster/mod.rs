@@ -551,6 +551,9 @@ pub async fn init(node: &crate::Node, opts: InitOptions) -> Result<InitResult> {
             .await?;
         }
         let cluster_sans = reader.admin_sans()?;
+        if restoring {
+            restart_handler_runs(&raft, &reader, predicted).await?;
+        }
         // This machine enrols with a single-use join token like any other.
         let join = auth::generate_token();
         let at = now_ms();
@@ -1454,6 +1457,7 @@ fn reset_restored_state(path: &Path, authority: &recovery::Claim) -> Result<Rest
         .execute([key])?;
     }
     crate::state::webhook::reset_for_new_group(&tx)?;
+    reset_machine_bound_state(&tx, now_ms())?;
     let pagination_epoch = (uuid::Uuid::new_v4().as_u128() % i64::MAX as u128) as i64 + 1;
     let authorization_epoch = i64::try_from(authority.authorization_epoch)
         .map_err(Error::internal)?
@@ -1475,4 +1479,113 @@ fn reset_restored_state(path: &Path, authority: &recovery::Claim) -> Result<Rest
         cluster_id,
         max_machine,
     })
+}
+
+/// What a restore keeps and what it resets, table by table (1.1.0 state).
+///
+/// Kept, because it is what the cluster is: the declarations and their history (`resource`,
+/// `revision`, `app_decl`, `decl`, `revision_v2`, `deployment`, `rollout_state`,
+/// `generation_digest`, `pinned_secret`, `pod_scale_clock`, `handler`), secrets and their
+/// versions and registry logins (`secret`, `secret_version`, `secret_version_floor`,
+/// `secret_meta`; the data key comes with the backup), `cluster_config` (the cluster-wide
+/// admin SANs among it), `price_sheet`, usage (`usage_days`, `usage_run`, `usage_report`,
+/// `usage_volume`), the event log and every counter in `state_meta` (event, machine,
+/// shortage and revision sequences never go back), cron runs and occurrences (`run`,
+/// `job_run`, `cron_run`, `cron_occurrence`), handler cursors and deliveries, webhook cursors,
+/// delivery log and dead letters (webhooks and handlers deliver at least once, so events after
+/// the backup's cursors are delivered again), volumes (`volume_v2` with its provisioned disks
+/// and pending request, `volume_gone`, `volume_home`: a retained or provisioned volume is
+/// neither deleted nor created again, and a slot whose local data lives on a machine of the old
+/// cluster is not started elsewhere), and the machine records with their blocks.
+///
+/// Reset in [`reset_restored_state`]: credentials and trust (every token, including join
+/// tokens and per-run handler keys, machine identities and overlay keys; the restored cluster
+/// has new signing roots, see [`init`]), Raft positions, and the old machines' membership:
+/// every machine record is `leaving`, not joined and committed unreachable, and is fenced by
+/// a tombstone. The engine then handles their workloads as on any machine committed
+/// unreachable: stateless pods are released and placed again on machines as they join, a pod
+/// with persistent data waits for its machine or its forced removal, and an external disk is
+/// attached elsewhere only after the forced detach of the volume protocol.
+///
+/// Reset here, because it describes machines that are no longer members or a moment that has
+/// passed: idempotency records (bound to tokens that no longer exist), SWIM suspicion and idle
+/// episodes of the old machines, open shortage episodes (the restored leader opens new ones,
+/// with new ids, for what is pending in the restored cluster), running drain episodes
+/// (failed: the machine is leaving), the open usage meters of the old machines (closed at
+/// their last settled report: nothing is invented for the time between the backup and the
+/// restore), and the resume cursor of every cron of the API (moved to now, so missed
+/// occurrences are skipped, never replayed). In-flight handler runs are reset in [`init`].
+fn reset_machine_bound_state(tx: &rusqlite::Transaction<'_>, now: Millis) -> Result<()> {
+    tx.execute_batch(
+        "DELETE FROM idempotency;
+         DELETE FROM machine_suspicion;
+         DELETE FROM machine_idle_episode;
+         UPDATE usage_meter SET released_ms = settled_ms WHERE released_ms IS NULL;",
+    )?;
+    tx.execute(
+        "UPDATE shortage SET closed_at = ?1 WHERE closed_at IS NULL",
+        [now],
+    )?;
+    tx.execute(
+        "UPDATE drain_episode SET state = ?1, message = ?2, finished_at = ?3 WHERE state = ?4",
+        rusqlite::params![
+            crate::state::drain::FAILED,
+            "the cluster was restored from a backup",
+            now,
+            crate::state::drain::RUNNING
+        ],
+    )?;
+    // The engine key of a cron of the API is `<app_id>/<cron_id>`, or `_crons/<cron_id>`
+    // without an app (`state::decl_cron::CronDecl::key`). A paused cron stays paused; its
+    // resume moves the cursor again.
+    tx.execute(
+        "INSERT INTO cron_state (cron, paused, cursor)
+         SELECT COALESCE(json_extract(declared, '$.app_id'), '_crons') || '/' || id, 0, ?1
+         FROM decl WHERE kind = 'cron'
+         ON CONFLICT(cron) DO UPDATE SET cursor = MAX(cursor, excluded.cursor)",
+        [now],
+    )?;
+    Ok(())
+}
+
+/// Handler runs in flight when the backup was taken ran on machines of the old cluster,
+/// which never report to the restored one. Their latest attempt is recorded failed, so the
+/// handler task starts the next attempt of the same delivery on a controller of the restored
+/// cluster with a new per-run key (v2.md §15: the same event, again, for as long as it
+/// applies). Nothing older is delivered again. Runs on the restored machine itself, or not
+/// placed yet, are left to the job pass.
+async fn restart_handler_runs(
+    raft: &crate::raft::RaftHandle,
+    reader: &crate::state::StateReader,
+    me: MachineId,
+) -> Result<()> {
+    let runs = reader.snapshot()?.active_runs;
+    for r in runs {
+        if !crate::state::handlers::is_handler_run_id(&r.run.0) {
+            continue;
+        }
+        let Some(machine) = r.machine.filter(|m| *m != me) else {
+            continue;
+        };
+        if !matches!(
+            r.state,
+            JobRunState::Pending | JobRunState::Running | JobRunState::Unknown
+        ) {
+            continue;
+        }
+        commit(
+            raft,
+            Command::RecordJobAttempt {
+                app: r.app,
+                job: r.job,
+                run: r.run,
+                attempt: r.attempt,
+                state: JobRunState::Failed,
+                machine: Some(machine),
+                cron: r.cron,
+            },
+        )
+        .await?;
+    }
+    Ok(())
 }
