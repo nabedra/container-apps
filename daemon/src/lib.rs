@@ -134,6 +134,19 @@ pub trait ContainerRuntime: Send + Sync + 'static {
             network => machine::health::network_probe(ip, network).await,
         }
     }
+    /// (1.1.0, P9) One `GET /metrics` on `port` (the pod's `metrics_port`) of a running
+    /// container whose pod address is `ip`: the body as text, or `None` when nothing answers,
+    /// the answer is not 2xx, or the body is not UTF-8 or exceeds 4 MiB. The caller bounds it
+    /// with its scrape timeout. The default is the real request from the host to `ip:port`
+    /// (`machine::scrape::fetch`); a test runtime answers without a reachable pod address.
+    async fn scrape_metrics(
+        &self,
+        _id: &ContainerId,
+        ip: std::net::Ipv4Addr,
+        port: u16,
+    ) -> Option<String> {
+        machine::scrape::fetch(SocketAddr::from((ip, port))).await
+    }
 }
 
 /// Bridge, WireGuard overlay and nftables policy (`net/` in the product).
@@ -297,6 +310,11 @@ pub struct NodeConfig {
     // extend here: P5 (webhooks)
     /// PEM files with extra trust roots for webhook delivery, on top of the system roots.
     pub extra_webhook_roots: Vec<PathBuf>,
+    /// Lets cluster webhooks target loopback addresses (`127.0.0.0/8`, `::1`, `localhost`) on
+    /// ports other than the daemon's own. Off by default: a webhook never targets the machine
+    /// that delivers it (v2.md §7.4, SEC-040). In-process test clusters, whose receivers listen
+    /// on loopback, turn it on.
+    pub allow_loopback_webhooks: bool,
     // extend here: P1 (admin certificate)
     /// This machine's own admin certificate SANs (`nca join --admin-san`, v2.md §3.4).
     pub admin_sans: Vec<String>,
@@ -375,6 +393,7 @@ impl Default for NodeConfig {
             usage_retention_days: 400,
             usage_clock_offset_ms: 0,
             extra_webhook_roots: Vec::new(),
+            allow_loopback_webhooks: false,
             admin_sans: Vec::new(),
             volume_repeat: Duration::from_secs(10 * 60),
             volume_idle_detach: Duration::from_secs(5 * 60),

@@ -152,6 +152,12 @@ pub(crate) fn cores(milli: u64) -> Value {
 /// The smallest memory Docker accepts (v2.md §7.1 PodSpec).
 pub const MIN_MEMORY: u64 = 6 * 1024 * 1024;
 
+/// The largest string Linux passes to a new process (`MAX_ARG_STRLEN`, 128 KiB), counting its
+/// terminating byte. An environment entry `NAME=value` longer than this makes the container
+/// fail to start, so a deploy refuses it (rubric EDGE-014). `command` arguments are not
+/// limited here: no documented rule names one (v2.md §7.1).
+pub const MAX_EXEC_STRING: usize = 131_072;
+
 fn env_name_ok(s: &str) -> bool {
     let b = s.as_bytes();
     !b.is_empty()
@@ -224,6 +230,16 @@ pub(crate) fn pod_spec(path: &str, p: &wire::PodSpec) -> Result<Value> {
                 if s.contains('\0') {
                     // Never quote the value: it may be sensitive (v2.md §5).
                     return Err(bad(ep, "the value contains a NUL character"));
+                }
+                // `NAME=value` plus the terminating byte, in UTF-8 bytes.
+                let entry = name.len() + 1 + s.len() + 1;
+                if entry > MAX_EXEC_STRING {
+                    return Err(bad(
+                        ep,
+                        format!(
+                            "the entry NAME=value with its terminating byte is {entry} bytes; at most {MAX_EXEC_STRING} (128 KiB)"
+                        ),
+                    ));
                 }
                 Value::String(s.clone())
             }
@@ -434,12 +450,12 @@ pub fn normalize_image(s: &str) -> std::result::Result<String, String> {
             ));
         }
     }
+    // The first component names a registry only when it has a dot or a port or is
+    // `localhost`. Anything else is part of the repository, so `UPPER/case` is a repository
+    // with upper-case letters (refused below), never a registry host lower-cased in silence.
     let (host, repo) = match name.split_once('/') {
         Some((first, rest))
-            if first.contains('.')
-                || first.contains(':')
-                || first == "localhost"
-                || first.bytes().any(|b| b.is_ascii_uppercase()) =>
+            if first.contains('.') || first.contains(':') || first == "localhost" =>
         {
             (Some(first), rest)
         }

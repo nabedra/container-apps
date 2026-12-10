@@ -8,13 +8,15 @@
 //! sends the samples to every voter in a status report (`StatusReport.scraped`), so whichever
 //! voter leads, and every voter that answers `apps.metrics`, holds them. Nothing is proposed.
 //! The port is the pod's `METRICS_PORT` (the deploy core injects it); it is reached from the
-//! host like the health probes and is never exposed through routes or connections.
+//! host like the health probes and is never exposed through routes or connections. The
+//! request goes through `ContainerRuntime::scrape_metrics` (default: [`fetch`]), so a test
+//! runtime can serve a pod's metrics text without a reachable pod address.
 
 use crate::types::*;
 use futures_util::StreamExt;
 use http_body_util::{BodyExt, Empty};
 use std::collections::{BTreeMap, BTreeSet, HashMap};
-use std::net::SocketAddr;
+use std::net::{Ipv4Addr, SocketAddr};
 use std::sync::{Mutex, OnceLock};
 use std::time::{Duration, Instant};
 
@@ -67,7 +69,8 @@ fn scraped_names(policy: &Autoscaling) -> BTreeSet<String> {
 struct Target {
     instance: InstanceId,
     allocated_at: LogIndex,
-    addr: SocketAddr,
+    ip: Ipv4Addr,
+    port: u16,
     names: BTreeSet<String>,
 }
 
@@ -95,11 +98,31 @@ fn targets(view: &View) -> Vec<Target> {
         out.push(Target {
             instance: a.record.instance.clone(),
             allocated_at: a.record.allocated_at,
-            addr: SocketAddr::from((a.record.ip, port)),
+            ip: a.record.ip,
+            port,
             names,
         });
     }
     out
+}
+
+/// The running container of each allocation on this machine, by its `nca.alloc` and
+/// `nca.allocated_at` labels.
+async fn running_containers(
+    ctx: &super::MachineContext,
+) -> HashMap<(String, LogIndex), ContainerId> {
+    let Ok(listed) = ctx.runtime.list().await else {
+        return HashMap::new();
+    };
+    listed
+        .into_iter()
+        .filter(|c| c.state == ContainerState::Running)
+        .filter_map(|c| {
+            let alloc = c.labels.get(labels::ALLOC)?.clone();
+            let at = c.labels.get(labels::ALLOCATED_AT)?.parse().ok()?;
+            Some(((alloc, at), c.id))
+        })
+        .collect()
 }
 
 /// Scrapes the due pods and sends the samples to every voter. Best effort: a pod that does
@@ -115,12 +138,22 @@ pub(crate) async fn send(ctx: &super::MachineContext, voters: &[SocketAddr]) {
     if targets.is_empty() {
         return;
     }
+    let containers = running_containers(ctx).await;
+    let targets: Vec<(Target, ContainerId)> = targets
+        .into_iter()
+        .filter_map(|t| {
+            let id = containers.get(&(t.instance.to_string(), t.allocated_at))?;
+            Some((t, id.clone()))
+        })
+        .collect();
+    let runtime = &ctx.runtime;
     let samples: Vec<ScrapedSample> = futures_util::stream::iter(targets)
-        .map(|t| async move {
-            let body = tokio::time::timeout(SCRAPE_TIMEOUT, fetch(t.addr))
-                .await
-                .ok()
-                .flatten();
+        .map(|(t, id)| async move {
+            let body =
+                tokio::time::timeout(SCRAPE_TIMEOUT, runtime.scrape_metrics(&id, t.ip, t.port))
+                    .await
+                    .ok()
+                    .flatten();
             let at = now_ms();
             body.map(|text| {
                 parse(&text, &t.names)
@@ -176,7 +209,8 @@ pub(crate) async fn send(ctx: &super::MachineContext, voters: &[SocketAddr]) {
 }
 
 /// `GET /metrics` on the pod; the body as text, or `None` on any failure or non-2xx answer.
-async fn fetch(addr: SocketAddr) -> Option<String> {
+/// The default of `ContainerRuntime::scrape_metrics`.
+pub async fn fetch(addr: SocketAddr) -> Option<String> {
     let stream = tokio::net::TcpStream::connect(addr).await.ok()?;
     let (mut sender, conn) =
         hyper::client::conn::http1::handshake(hyper_util::rt::TokioIo::new(stream))
