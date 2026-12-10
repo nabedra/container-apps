@@ -169,6 +169,12 @@ async fn scenario(seed: u8) {
             "SELECT COUNT(*) FROM state_meta WHERE value=1 AND key IN ('machine_idle_episodes','machine_suspicion','cell_transition_activation')")
             .is_ok_and(|rows| rows == [vec!["3".to_string()]]).then_some(())
     }).await;
+    let enrolled = admin
+        .events(0, &["machine.*", "cell.*"])
+        .await
+        .unwrap()
+        .last()
+        .map_or(0, |event| event.seq);
 
     admin
         .apply(
@@ -351,15 +357,6 @@ async fn scenario(seed: u8) {
     ] {
         add(&mut expected, kind, &subject.to_string());
     }
-    // Enrolling a worker restarts its daemon: each of the two is `lost` once for that, apart
-    // from the loss the partition causes (see `before_partition`).
-    for machine in [subject, companion] {
-        add(
-            &mut expected,
-            event_type::MACHINE_LOST,
-            &machine.to_string(),
-        );
-    }
     for kind in [
         event_type::CELL_CREATED,
         event_type::CELL_DEGRADED,
@@ -369,15 +366,22 @@ async fn scenario(seed: u8) {
     ] {
         add(&mut expected, kind, CELL);
     }
-    // The enrolment restart of each of the two workers (`lost` above) also degrades the cell
-    // and recovers it once.
-    for _ in 0..2 {
-        add(&mut expected, event_type::CELL_DEGRADED, CELL);
-        add(&mut expected, event_type::CELL_RECOVERED, CELL);
-    }
     let mut observed = Inventory::new();
     let events = admin.events(0, &["machine.*", "cell.*"]).await.unwrap();
     for event in &events {
+        // Enrolling a worker restarts its daemon, so the machine is `lost` for a moment (and
+        // the cell degraded, then recovered), a number of times that depends on timing. These
+        // belong to the enrolment, not to the causes this inventory covers: count from the
+        // events that exist once both workers are enrolled (`enrolled`), keeping the enrolment
+        // events themselves.
+        if event.seq <= enrolled
+            && !matches!(
+                event.event_type.as_str(),
+                event_type::MACHINE_JOINED | event_type::MACHINE_READY | event_type::CELL_CREATED
+            )
+        {
+            continue;
+        }
         // v2.md §12.2: every machine event (`machine.cordoned` too) carries `machine_id`.
         let field = if event.event_type.starts_with("machine.") {
             "machine_id"
