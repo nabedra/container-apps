@@ -27,8 +27,9 @@ internal retry.
 Errors: answers map to the §5 classes (``errors.error_from_wire``); when the retry budget runs
 out the class follows §6.2 (``UnavailableError`` if every attempt was ``unavailable``;
 ``UnknownOutcomeError`` for a non-repeatable write any attempt of which may have reached the
-daemon; ``TransportError`` otherwise). Redirects, TLS verification failures and a closed client
-raise ``TransportError``. An ``incompatible_api`` answer or handshake raises ``UnavailableError``
+daemon, carrying the code, message, request ID and status of the daemon's last ``504`` answer
+when one arrived; ``TransportError`` otherwise). Redirects, TLS verification failures and a
+closed client raise ``TransportError``. An ``incompatible_api`` answer or handshake raises ``UnavailableError``
 (code ``incompatible_api``) and a cluster-ID mismatch ``AuthenticationError``; after either the
 transport refuses every later call with the same error and sends nothing.
 
@@ -56,6 +57,7 @@ from dataclasses import dataclass, field
 from typing import Any, Callable, Iterator, Literal, Mapping, Sequence, Union
 from urllib.parse import quote
 
+from ._json import NotJSON, decode
 from ._key import ApiKey
 from ._version import __version__
 from .errors import (
@@ -313,6 +315,8 @@ def _resolve(endpoint: Endpoint, deadline: float, cancelled: Cancelled) -> list[
             box.put(socket.getaddrinfo(endpoint.host, endpoint.port, type=socket.SOCK_STREAM))
         except OSError as error:
             box.put(OSError(error.errno, error.strerror))
+        except UnicodeError:  # the IDNA codec refused the host name
+            box.put(OSError(None, "the host name cannot be resolved"))
         finally:
             _RESOLVE_SLOTS.release()
 
@@ -656,10 +660,10 @@ def _describe(error: BaseException) -> str:
 
 
 def _decode_json(data: bytes) -> Any:
-    """Decoded JSON, ``None`` for an empty body; raises ``ValueError`` when it is not JSON."""
+    """Decoded JSON, ``None`` for an empty body; raises ``NotJSON`` when it is not JSON."""
     if not data:
         return None
-    return json.loads(data.decode("utf-8"))
+    return decode(data)
 
 
 # ── streams ─────────────────────────────────────────────────────────────────────────────────
@@ -719,9 +723,11 @@ class Stream:
                     if not raw.strip():
                         continue
                     try:
-                        value = json.loads(raw.decode("utf-8"))
-                    except (UnicodeDecodeError, ValueError):
-                        failure = TransportError(f"the stream from {self._transport.endpoint} sent a line that is not JSON")
+                        value = decode(raw)
+                    except NotJSON as error:
+                        failure = TransportError(
+                            f"the stream from {self._transport.endpoint} sent a line that is not JSON: {error.reason}"
+                        )
                         break
                     if isinstance(value, dict) and set(value) == {"error"} and isinstance(value["error"], dict):
                         failure = self._transport._wire_error(None, value, self.request_id, ())
@@ -739,7 +745,9 @@ class Stream:
                     cancelled = True
                 except _Deadline:
                     problem = f"no data for {self._idle:g} s"
-                except (_Protocol, OSError) as error:
+                except (_Protocol, OSError, ValueError) as error:
+                    # ValueError: the ssl module's answer to I/O on a socket that went away,
+                    # the same set ``Transport._attempt`` treats as a failed attempt.
                     problem = _describe(error)
                 if cancelled:
                     self._release()
@@ -994,7 +1002,7 @@ class Transport:
             return None
         try:
             return json.dumps(body, separators=(",", ":"), ensure_ascii=False, allow_nan=False).encode("utf-8")
-        except (TypeError, ValueError):
+        except (TypeError, ValueError, RecursionError):
             raise ValidationError("the request body is not valid JSON") from None
 
     @staticmethod
@@ -1003,6 +1011,8 @@ class Transport:
             return _encode_query(query)
         except TypeError as error:
             message = str(error)
+        except ValueError:  # UnicodeEncodeError: a lone surrogate (the message would echo it)
+            message = "query values must be text that can be encoded as UTF-8"
         raise ValidationError(message)
 
     def _call_deadline(self) -> float:
@@ -1133,7 +1143,8 @@ class Transport:
         key = uuid.uuid4().hex if method != "GET" else None
         outcomes: list[str] = []  # "unreached" | "reached" | "unavailable"
         last_detail = ""
-        last_error: ContainerAppsError | None = None
+        last_error: ContainerAppsError | None = None  # the error of the last answer (503 or 504)
+        unknown_answer: ContainerAppsError | None = None  # the error of the last 504 answer
         verify_failure: str | None = None
         while len(outcomes) < attempts:
             if outcomes:
@@ -1183,7 +1194,7 @@ class Transport:
                 )
             try:
                 decoded = _decode_json(answer.body)
-            except ValueError:
+            except NotJSON:
                 decoded = None
             wire_error = self._wire_error(status, decoded, request_id, redact)
             if status == 503:
@@ -1193,7 +1204,7 @@ class Transport:
                 continue
             if status == 504:
                 outcomes.append("reached")
-                last_error = wire_error
+                last_error = unknown_answer = wire_error
                 last_detail = wire_error.message
                 continue
             raise wire_error
@@ -1209,8 +1220,23 @@ class Transport:
             )
         request_id = last_error.request_id if last_error is not None else None
         if write == "non_repeatable" and "reached" in outcomes:
+            if unknown_answer is not None:
+                # The daemon itself said the outcome is unknown (504): its answer is the error,
+                # with its code, message, request ID and status.
+                raise UnknownOutcomeError(
+                    unknown_answer.message,
+                    code=unknown_answer.code,
+                    request_id=unknown_answer.request_id,
+                    status=unknown_answer.status,
+                    path=unknown_answer.path,
+                )
+            what = (
+                "no answer arrived"
+                if last_error is None
+                else "the daemon answered only 'unavailable' and the other attempts got no answer"
+            )
             raise UnknownOutcomeError(
-                f"{method} {path}: no definite answer from {self.endpoint} after {count} attempt(s) ({last_detail}); "
+                f"{method} {path} to {self.endpoint}: {what} in {count} attempt(s) (last: {last_detail}); "
                 "the write may or may not have happened; check before repeating it",
                 request_id=request_id,
             )
@@ -1241,12 +1267,13 @@ class Transport:
 
     def _success(self, answer: _Answer, write: WriteKind | None) -> Response:
         request_id = answer.headers.get("x-request-id")
+        reason: str | None = None
         try:
             data = _decode_json(answer.body)
-        except ValueError:
-            data = _NOT_JSON
-        if data is _NOT_JSON:
-            message = f"the answer from {self.endpoint} is not valid JSON (HTTP {answer.status})"
+        except NotJSON as error:
+            reason = error.reason
+        if reason is not None:
+            message = f"the answer from {self.endpoint} is not valid JSON (HTTP {answer.status}): {reason}"
             if write == "non_repeatable":
                 raise UnknownOutcomeError(
                     message + "; the write may or may not have happened", request_id=request_id, status=answer.status
@@ -1301,9 +1328,6 @@ class Transport:
             if cluster_id != self._key.cluster_id:
                 raise self._cluster_mismatch(cluster_id)
             self._info = dict(info)
-
-
-_NOT_JSON: Any = object()
 
 
 def _major(version: object) -> int | None:

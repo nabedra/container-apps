@@ -9,7 +9,6 @@ from __future__ import annotations
 
 import asyncio
 import concurrent.futures
-import json
 import os
 import random
 import threading
@@ -19,6 +18,7 @@ from datetime import datetime
 from types import TracebackType
 from typing import TYPE_CHECKING, Any, Sequence
 
+from ._json import NotJSON, decode
 from ._units import JSON, datetime_from_ms
 from .errors import (
     ContainerAppsError,
@@ -63,9 +63,9 @@ class Event:
         if raw is None or not raw.strip():
             raise ValidationError("NCA_EVENT is not set", path="NCA_EVENT")
         try:
-            data = json.loads(raw)
-        except ValueError:
-            raise ValidationError("NCA_EVENT is not valid JSON", path="NCA_EVENT") from None
+            data = decode(raw)
+        except NotJSON as error:
+            raise ValidationError(f"NCA_EVENT is not valid JSON: {error.reason}", path="NCA_EVENT") from None
         return cls._from_wire(data, path="NCA_EVENT")
 
     @classmethod
@@ -121,6 +121,8 @@ class Watch:
     cursor older than the retained log raises ``CursorExpiredError``; it never skips ahead.
     ``close()`` (from any thread, idempotent) ends the iteration: ``StopIteration`` /
     ``StopAsyncIteration``. Closing the client raises ``TransportError`` from the iteration.
+    Every error the iteration raises ends the watch: later calls raise ``StopIteration`` /
+    ``StopAsyncIteration`` and open no connection.
     """
 
     def __init__(self, transport: Transport, events: Sequence[str] | None, cursor: int | None) -> None:
@@ -147,7 +149,13 @@ class Watch:
             if len(events) > _MAX_TYPES:
                 raise ValidationError(f"events may name at most {_MAX_TYPES} types", path="events")
             for index, item in enumerate(events):
-                if not isinstance(item, str) or not item or any(c in item for c in ", \t\r\n"):
+                if (
+                    not isinstance(item, str)
+                    or not item
+                    or not item.isascii()
+                    or not item.isprintable()
+                    or any(c in item for c in ", \t\r\n")
+                ):
                     raise ValidationError(
                         f"events[{index}]: must be an event type or a 'prefix.*' pattern", path=f"events[{index}]"
                     )
@@ -244,7 +252,7 @@ class Watch:
                     raise TransportError("the client is closed")
                 stream = self._stream
                 if stream is None:
-                    self._reconnect()
+                    self._resume()
                     continue
                 value: Any = None
                 broken: ContainerAppsError | None = None
@@ -268,7 +276,7 @@ class Watch:
                     if self._transport.closed:
                         self._fail()
                         raise TransportError("the client is closed")
-                    self._reconnect()
+                    self._resume()
                     continue
                 if not isinstance(value, dict) or "id" not in value:
                     continue  # not an event line
@@ -291,6 +299,13 @@ class Watch:
         if not self._resume_known:
             self._fail()
             raise error
+        self._resume()
+
+    def _resume(self) -> None:
+        """Reconnects after a break. Every error it raises is terminal (``CursorExpiredError``
+        from the reconnect, ``TransportError`` after the reconnect budget, an incompatible or
+        closed client...): the watch is finished before the error is raised, so later ``next()``
+        calls raise ``StopIteration`` and never open another connection."""
         try:
             self._reconnect()
         except ContainerAppsError:

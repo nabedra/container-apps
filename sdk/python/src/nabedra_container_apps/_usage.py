@@ -8,10 +8,9 @@ from collections.abc import Mapping, Sequence
 from datetime import date, datetime
 from typing import Any
 
-from ._common import check_flag, items_of, label_query, object_of
+from ._common import check_flag, items_of, label_query, malformed, object_of
 from ._transport import QueryValue, Transport
 from ._units import invalid
-from .errors import ContainerAppsError
 from .specs import PriceSheet, _check_labels
 from .status import CostRow, UsageRow
 
@@ -114,14 +113,12 @@ class UsageCollection:
             page = object_of(self._transport.request("POST", "/v2/usage:costs", body, query=query), "cost list")
             items = page.get("items")
             if not isinstance(items, builtins.list):
-                raise ContainerAppsError("the cluster sent a malformed cost list: items is missing", code="invalid_response")
+                raise malformed("cost list", "items is missing or not a list", "items")
             rows += items_of(items, lambda item, path: CostRow._from_wire(item, path=path))
             next_token = page.get("next_page_token")
             if next_token is None:
                 return rows
             if not isinstance(next_token, str) or not next_token or next_token in seen:
-                raise ContainerAppsError(
-                    "the cluster sent a malformed cost list: invalid or repeated page token", code="invalid_response"
-                )
+                raise malformed("cost list", "invalid or repeated page token", "next_page_token")
             seen.add(next_token)
             token = next_token

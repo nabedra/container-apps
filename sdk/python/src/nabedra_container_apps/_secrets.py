@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import builtins
 
-from ._common import check_dns_id, items_of
+from ._common import check_dns_id, items_of, written_result
 from ._transport import Transport, seg
 from ._units import invalid
 from .status import SecretInfo
@@ -67,7 +67,7 @@ class SecretCollection:
         path = _path(name, ":rotate")
         secret = _value(value)
         data = self._transport.request("POST", path, {"value": secret}, write="non_repeatable", redact=[secret])
-        return SecretInfo._from_wire(data)
+        return written_result(lambda: SecretInfo._from_wire(data))
 
     def remove(self, name: str) -> None:
         """Removes the secret (idempotent for a missing one). Raises ``ConflictError`` while an

@@ -19,6 +19,7 @@ from ._common import (
     label_query,
     spec_from_wire,
     timestamp_ms,
+    written_result,
 )
 from ._deployment import Deployment
 from ._transport import QueryValue, Transport, seg
@@ -101,7 +102,7 @@ class AppCollection:
         ``UnknownOutcomeError``; check ``apps.status(app_id).generation`` before calling again.
         """
         data = self._transport.request("POST", _path(app_id, ":restart"), {}, write="non_repeatable")
-        return Deployment._from_wire(data, self._transport)
+        return written_result(lambda: Deployment._from_wire(data, self._transport))
 
     def rollback(self, app_id: str, revision: int, *, expected_revision: int | None = None) -> Deployment:
         """Deploys the app's declaration and pinned images of ``revision`` (from
@@ -119,7 +120,7 @@ class AppCollection:
             write="non_repeatable",
             if_match=expected_revision,
         )
-        return Deployment._from_wire(data, self._transport)
+        return written_result(lambda: Deployment._from_wire(data, self._transport))
 
     # ── runtime state ───────────────────────────────────────────────────────────────────────
 
@@ -197,7 +198,10 @@ class AppCollection:
             raise invalid("name", "must be a metric name of letters, digits, '_' and ':' (at most 128, not starting with a digit)")
         if isinstance(value, bool) or not isinstance(value, (int, float)):
             raise invalid("value", "must be a number")
-        number = float(value)
+        try:
+            number = float(value)
+        except OverflowError:
+            raise invalid("value", "is too large") from None
         if not math.isfinite(number):
             raise invalid("value", "must be a finite number")
         body: dict[str, Any] = {

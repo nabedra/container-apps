@@ -14,6 +14,7 @@ from ._common import (
     duration_ms,
     items_of,
     label_query,
+    malformed,
     object_of,
     pause,
     timeout_seconds,
@@ -148,6 +149,10 @@ class MachineCollection:
         )
         while True:
             state = start.get("state")
+            if not isinstance(state, str) or not state:
+                # Without a state the drain can never be seen to end: a malformed answer, not a
+                # reason to keep polling (forever, with timeout=None).
+                raise malformed("drain state", "state is missing or not a string", "state")
             message = start.get("message")
             detail = message if isinstance(message, str) and message else None
             if state == "completed":
@@ -161,7 +166,7 @@ class MachineCollection:
                 raise errors.ConflictError(f"machine {machine_id} has no drain in progress")
             if seconds is not None and time.monotonic() - started > seconds + _DRAIN_GRACE_SECONDS:
                 raise errors.TimeoutError(
-                    f"draining machine {machine_id} is still {state!s} {_DRAIN_GRACE_SECONDS:g} s after its "
+                    f"draining machine {machine_id} is still {state} {_DRAIN_GRACE_SECONDS:g} s after its "
                     "deadline; check machines.get() before acting on it"
                 )
             pause(self._transport, _DRAIN_POLL_SECONDS)
