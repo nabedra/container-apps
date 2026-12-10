@@ -110,7 +110,9 @@ pub trait ContainerRuntime: Send + Sync + 'static {
         Ok(None)
     }
     async fn exec(&self, id: &ContainerId, cmd: &[String]) -> Result<ExecOutput>;
-    async fn logs(&self, id: &ContainerId, follow: bool) -> Result<LogStream>;
+    /// A container's log, line by line with each line's stream and timestamp, filtered and
+    /// tailed as `query` says (`tail` counts lines of the selected streams only).
+    async fn logs(&self, id: &ContainerId, query: &LogQuery) -> Result<LogLines>;
     async fn stats(&self, id: &ContainerId) -> Result<Usage>;
     /// (1.1.0, P10) The container's cgroup counters for usage metering: CPU time used since
     /// it started (µs, `cpu.stat usage_usec`) and current memory (bytes, `memory.current`

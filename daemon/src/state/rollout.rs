@@ -397,11 +397,18 @@ pub struct PodRow {
     pub image: String,
 }
 
-/// `repository@digest` of an allocation, the repository from its pod's image.
+/// `repository@digest` of an allocation, the repository from its pod's image. A run's
+/// attempt (a cron or handler run) has no digest of its own: it runs its job row's image,
+/// pinned when the cron or handler was deployed (what `machine::view` hands its machine).
 fn pinned_image(c: &Connection, a: &AllocationRecord) -> crate::Result<String> {
     let digest = &a.digest.0;
     if digest.contains('@') {
         return Ok(digest.clone());
+    }
+    if let Some((job, _)) = a.instance.pod.split_once('.') {
+        return Ok(db::get_typed::<Job>(c, Kind::Job, &a.instance.app, job)?
+            .map(|(job, _)| job.image)
+            .unwrap_or_default());
     }
     Ok(
         match db::get_typed::<Pod>(c, Kind::Pod, &a.instance.app, &a.instance.pod)? {

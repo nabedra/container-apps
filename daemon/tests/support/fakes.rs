@@ -814,6 +814,7 @@ impl ContainerRuntime for FakeRuntime {
                 labels: c.spec.labels.clone(),
                 state: c.state,
                 exit_code: c.exit_code,
+                oom_killed: false,
                 started_at: c.started_at,
                 ip: c.spec.ip,
                 image_digest: c.digest.clone(),
@@ -872,19 +873,31 @@ impl ContainerRuntime for FakeRuntime {
         }
     }
 
-    async fn logs(&self, id: &ContainerId, _follow: bool) -> Result<LogStream> {
+    async fn logs(&self, id: &ContainerId, query: &LogQuery) -> Result<LogLines> {
         let mut st = self.world.st.lock().unwrap();
         self.check_up(&st)?;
         let Some(c) = st.containers.get(&id.0).cloned() else {
             return Err(Error::not_found("fake docker: no such container"));
         };
         self.world.record(&mut st, self.machine, Op::Logs, Some(&c));
-        let lines: Vec<Result<bytes::Bytes>> = st
-            .log_lines
-            .iter()
-            .map(|l| Ok(bytes::Bytes::from(format!("{}: {l}", c.spec.name))))
-            .collect();
-        Ok(Box::pin(futures_util::stream::iter(lines)))
+        let lines: Vec<Result<LogLine>> = if query.stdout {
+            st.log_lines
+                .iter()
+                .map(|l| {
+                    Ok(LogLine {
+                        timestamp: now_ms(),
+                        stream: LogSource::Stdout,
+                        message: format!("{}: {}", c.spec.name, l.trim_end_matches('\n')),
+                    })
+                })
+                .collect()
+        } else {
+            Vec::new()
+        };
+        let skip = query.tail.map_or(0, |n| lines.len().saturating_sub(n));
+        Ok(Box::pin(futures_util::stream::iter(
+            lines.into_iter().skip(skip),
+        )))
     }
 
     async fn stats(&self, id: &ContainerId) -> Result<Usage> {

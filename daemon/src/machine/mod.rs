@@ -340,10 +340,47 @@ async fn container_of(ctx: &MachineContext, instance: &InstanceId) -> Result<Con
         .ok_or_else(|| Error::not_found(format!("no container for {instance} on this machine")))
 }
 
-/// `GET .../instances/{n}/logs` on the hosting machine.
-pub async fn logs(ctx: &MachineContext, instance: &InstanceId, follow: bool) -> Result<LogStream> {
-    let c = container_of(ctx, instance).await?;
-    ctx.runtime.logs(&c.id, follow).await
+/// The container of the allocation of `instance` placed at log index `allocated_at` (its
+/// `nca.allocated_at` label), whatever the view lists now: a replaced pod's container is
+/// still found while the machine keeps it.
+async fn placed_container(
+    ctx: &MachineContext,
+    instance: &InstanceId,
+    allocated_at: LogIndex,
+) -> Result<ContainerStatus> {
+    let at = allocated_at.to_string();
+    let mut matching: Vec<ContainerStatus> = ctx
+        .runtime
+        .list()
+        .await?
+        .into_iter()
+        .filter(|c| {
+            c.alloc().as_ref() == Some(instance) && c.labels.get(labels::ALLOCATED_AT) == Some(&at)
+        })
+        .collect();
+    matching.sort_by_key(|c| (c.state == ContainerState::Running, c.generation()));
+    matching.pop().ok_or_else(|| {
+        Error::not_found(format!(
+            "the container of {instance} placed at {allocated_at} is not on this machine"
+        ))
+    })
+}
+
+/// `GET .../instances/{n}/logs` on the hosting machine: the container's lines with their
+/// stream and time, as `query` selects them. With `allocated_at`, the container of exactly
+/// that allocation (a pod id names one, and during a rolling update two allocations of one
+/// slot can share a machine); without, the slot's current container.
+pub async fn logs(
+    ctx: &MachineContext,
+    instance: &InstanceId,
+    allocated_at: Option<LogIndex>,
+    query: &LogQuery,
+) -> Result<LogLines> {
+    let c = match allocated_at {
+        Some(at) => placed_container(ctx, instance, at).await?,
+        None => container_of(ctx, instance).await?,
+    };
+    ctx.runtime.logs(&c.id, query).await
 }
 
 /// `POST .../instances/{n}/exec` on the hosting machine (should-ship).

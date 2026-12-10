@@ -20,8 +20,6 @@ use std::time::Duration;
 
 /// An empty line after this much silence keeps idle connections and proxies open (§13).
 const KEEPALIVE: Duration = Duration::from_secs(15);
-/// The longest log line sent as one `Log`; longer lines are split.
-const MAX_LINE: usize = 64 * 1024;
 
 fn not_found(id: &str) -> Error {
     Error::not_found(format!("run {id:?} not found"))
@@ -218,23 +216,17 @@ pub async fn action(uri: Uri, r: Req) -> ApiResult {
 }
 
 /// `GET /v2/runs/{run_id}/logs?follow=&tail=`: NDJSON `Log` lines of the latest attempt
-/// that was placed (§13.2). Lines are stamped when this node reads them; the stream is
-/// `stdout` (the runtime's log of a job attempt does not keep the stream apart). `tail`
-/// applies to what is already retained; with `follow` it is not applied.
+/// that was placed (§13.2). Each line has the stream it was written to and the time the
+/// container runtime recorded it (kept with the line when the attempt's container is gone).
+/// `tail` counts the last lines retained and applies with and without `follow`; `stream`
+/// (`stdout`, `stderr`, `all`) is accepted as for app logs.
 pub async fn logs(
     rid: Option<Extension<RequestId>>,
     Path(run_id): Path<String>,
     r: Req,
 ) -> ApiResult {
     let request_id = rid.map(|Extension(RequestId(id))| id).unwrap_or_default();
-    let follow = http::flag(&r.query, "follow");
-    let tail = match r.query.get("tail").filter(|s| !s.is_empty()) {
-        Some(t) => Some(
-            t.parse::<usize>()
-                .map_err(|_| Error::invalid_at("tail", "must be a whole number of lines"))?,
-        ),
-        None => None,
-    };
+    let query = super::apps_read::log_query(&r)?;
     read_barrier(&r).await?;
     let (cluster, state) = voter(&r.ctx)?;
     let target = state
@@ -255,13 +247,13 @@ pub async fn logs(
             "machine {machine} was removed: the logs of run {run_id:?} went with it"
         ))
     })?;
-    let raw: LogStream = if machine == cluster.identity.machine && r.ctx.machine.is_some() {
+    let lines: LogLines = if machine == cluster.identity.machine && r.ctx.machine.is_some() {
         let m = r
             .ctx
             .machine
             .as_ref()
             .ok_or_else(|| Error::unavailable("this daemon runs no workloads"))?;
-        crate::machine::joblogs::stream(m, &instance, follow).await?
+        crate::machine::joblogs::stream(m, &instance, &query).await?
     } else {
         if !rec.reachable {
             return Err(Error::unavailable(format!("machine {machine} is unreachable")).into());
@@ -271,12 +263,12 @@ pub async fn logs(
             cluster,
             (machine, rec.info.advertise),
             &instance,
-            follow,
+            &query,
         )
         .await?
     };
     let pod_id = format!("{}:{}.{run_id}:{attempt}", target.scope, target.job);
-    let lines = ndjson(raw, target.scope, pod_id, tail, follow, request_id);
+    let lines = ndjson(lines, target.scope, pod_id, query.follow, request_id);
     let mut resp = Response::new(Body::from_stream(lines));
     resp.headers_mut().insert(
         header::CONTENT_TYPE,
@@ -285,20 +277,20 @@ pub async fn logs(
     Ok(resp)
 }
 
-/// The raw log of `instance` from the machine that ran it.
+/// The log lines of `instance` from the machine that ran it.
 async fn peer_logs(
     r: &Req,
     cluster: &crate::NodeCluster,
     (machine, addr): (MachineId, std::net::SocketAddr),
     instance: &InstanceId,
-    follow: bool,
-) -> Result<LogStream> {
+    query: &LogQuery,
+) -> Result<LogLines> {
     let path = format!(
         "/peer/v1/jobs/{}/{}/{}/logs{}",
         instance.app,
         instance.pod,
         instance.ordinal,
-        if follow { "?follow=1" } else { "" }
+        crate::api::peer::log_query_string(query)
     );
     let req = Request::builder()
         .method(Method::GET)
@@ -328,118 +320,43 @@ async fn peer_logs(
         .into_body()
         .into_data_stream()
         .map(|chunk| chunk.map_err(|e| Error::unavailable(format!("log stream: {e}"))));
-    Ok(Box::pin(body))
+    Ok(crate::api::peer::log_lines_of(body))
 }
 
-fn log_line(app_id: &str, pod_id: &str, message: &[u8]) -> Bytes {
-    let line = wire::Log {
-        timestamp: now_ms(),
-        app_id: app_id.to_string(),
-        pod_id: pod_id.to_string(),
-        stream: wire::LogStream::Stdout,
-        message: String::from_utf8_lossy(message)
-            .trim_end_matches('\r')
-            .to_string(),
-    };
-    let mut bytes = serde_json::to_vec(&line).unwrap_or_default();
-    bytes.push(b'\n');
-    Bytes::from(bytes)
-}
-
-struct Lines {
-    raw: LogStream,
-    buf: Vec<u8>,
-    ended: bool,
-}
-
-/// Raw log bytes -> NDJSON `Log` lines; an error ends the stream with an `{"error"}` line.
+/// Log lines -> NDJSON `Log` lines; an error ends the stream with an `{"error"}` line. While
+/// following, an empty line keeps a silent stream open.
 fn ndjson(
-    raw: LogStream,
+    lines: LogLines,
     app_id: String,
     pod_id: String,
-    tail: Option<usize>,
     follow: bool,
     request_id: String,
 ) -> impl futures_util::Stream<Item = std::result::Result<Bytes, std::io::Error>> {
-    let state = Lines {
-        raw,
-        buf: Vec::new(),
-        ended: false,
-    };
-    // Without `follow`, `tail` keeps the last lines of the whole retained log.
-    let tail = if follow { None } else { tail };
-    futures_util::stream::unfold(Some(state), move |state| {
+    futures_util::stream::unfold(Some(lines), move |lines| {
         let app_id = app_id.clone();
         let pod_id = pod_id.clone();
         let request_id = request_id.clone();
         async move {
-            let mut s = state?;
-            if s.ended {
-                return None;
-            }
-            if let Some(n) = tail {
-                // Read everything, keep the last `n` lines, send them as one chunk.
-                let mut all = Vec::new();
-                while let Some(chunk) = s.raw.next().await {
-                    match chunk {
-                        Ok(b) => all.extend_from_slice(&b),
-                        Err(e) => {
-                            let mut line =
-                                serde_json::to_vec(&e.body(&request_id)).unwrap_or_default();
-                            line.push(b'\n');
-                            return Some((Ok(Bytes::from(line)), None));
-                        }
-                    }
+            let mut lines = lines?;
+            let next = if follow {
+                match tokio::time::timeout(KEEPALIVE, lines.next()).await {
+                    Err(_) => return Some((Ok(Bytes::from_static(b"\n")), Some(lines))),
+                    Ok(next) => next,
                 }
-                let text: Vec<&[u8]> = all
-                    .split(|b| *b == b'\n')
-                    .filter(|l| !l.is_empty())
-                    .collect();
-                let mut out = Vec::new();
-                for l in text.iter().skip(text.len().saturating_sub(n)) {
-                    out.extend_from_slice(&log_line(&app_id, &pod_id, l));
+            } else {
+                lines.next().await
+            };
+            match next? {
+                Ok(line) => {
+                    let log = super::apps_read::log_dto(&app_id, &pod_id, line);
+                    let mut bytes = serde_json::to_vec(&log).unwrap_or_default();
+                    bytes.push(b'\n');
+                    Some((Ok(Bytes::from(bytes)), Some(lines)))
                 }
-                s.ended = true;
-                return Some((Ok(Bytes::from(out)), Some(s)));
-            }
-            loop {
-                if let Some(pos) = s.buf.iter().position(|b| *b == b'\n') {
-                    let rest = s.buf.split_off(pos + 1);
-                    let line = std::mem::replace(&mut s.buf, rest);
-                    let line = &line[..line.len() - 1];
-                    if line.is_empty() {
-                        continue;
-                    }
-                    return Some((Ok(log_line(&app_id, &pod_id, line)), Some(s)));
-                }
-                if s.buf.len() >= MAX_LINE {
-                    let rest = s.buf.split_off(MAX_LINE);
-                    let line = std::mem::replace(&mut s.buf, rest);
-                    return Some((Ok(log_line(&app_id, &pod_id, &line)), Some(s)));
-                }
-                let next = if follow {
-                    match tokio::time::timeout(KEEPALIVE, s.raw.next()).await {
-                        Err(_) => return Some((Ok(Bytes::from_static(b"\n")), Some(s))),
-                        Ok(next) => next,
-                    }
-                } else {
-                    s.raw.next().await
-                };
-                match next {
-                    Some(Ok(b)) => s.buf.extend_from_slice(&b),
-                    Some(Err(e)) => {
-                        let mut line = serde_json::to_vec(&e.body(&request_id)).unwrap_or_default();
-                        line.push(b'\n');
-                        return Some((Ok(Bytes::from(line)), None));
-                    }
-                    None => {
-                        s.ended = true;
-                        if s.buf.is_empty() {
-                            return None;
-                        }
-                        let line = std::mem::take(&mut s.buf);
-                        return Some((Ok(log_line(&app_id, &pod_id, &line)), Some(s)));
-                    }
+                Err(e) => {
+                    let mut bytes = serde_json::to_vec(&e.body(&request_id)).unwrap_or_default();
+                    bytes.push(b'\n');
+                    Some((Ok(Bytes::from(bytes)), None))
                 }
             }
         }
