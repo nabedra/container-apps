@@ -728,6 +728,8 @@ impl Cloud {
         let (s2, stop2) = (st.clone(), stop.clone());
         let task = tokio::spawn(async move {
             let mut cursor = 0u64;
+            // Events held back (or whose answer no controller took): tried again each round.
+            let mut backlog: Vec<Value> = Vec::new();
             while !stop2.load(Ordering::Relaxed) {
                 // A request to a controller that is down panics inside the helper client: run
                 // it in a task of its own and try the next controller.
@@ -754,8 +756,11 @@ impl Cloud {
                 if let Some(last) = items.last() {
                     cursor = cursor.max(eid(last));
                 }
-                for e in items {
-                    handle(&s2, &infra, e).await;
+                backlog.extend(items);
+                for e in std::mem::take(&mut backlog) {
+                    if handle(&s2, &infra, e.clone()).await {
+                        backlog.push(e);
+                    }
                 }
                 tokio::time::sleep(Duration::from_millis(100)).await;
             }
@@ -881,7 +886,8 @@ async fn post_answer(infra: &[V2], volume_id: &str, verb: &str, body: Value) -> 
     None
 }
 
-async fn handle(st: &Arc<Mutex<CloudState>>, infra: &[V2], e: Value) {
+/// Handles one event; `true` keeps it for the next round (held, or nobody took the answer).
+async fn handle(st: &Arc<Mutex<CloudState>>, infra: &[V2], e: Value) -> bool {
     let id = eid(&e);
     let ty = e["type"].as_str().unwrap_or("").to_string();
     let op = op_of(&ty).to_string();
@@ -891,15 +897,15 @@ async fn handle(st: &Arc<Mutex<CloudState>>, infra: &[V2], e: Value) {
     let (verb, body): (&str, Value) = {
         let mut s = st.lock().unwrap();
         if s.handled.contains(&id) {
-            return;
+            return false;
         }
         if s.hold.contains(&op) {
-            return; // kept for later
+            return true; // kept for later
         }
         s.handled.insert(id);
         s.events.push(e.clone());
         if s.mute.contains(&op) {
-            return;
+            return false;
         }
         if let Some(msg) = s.fail.remove(&op) {
             ("failed", json!({ "message": msg }))
@@ -1033,18 +1039,22 @@ async fn handle(st: &Arc<Mutex<CloudState>>, infra: &[V2], e: Value) {
                     }
                     ("deleted", json!({}))
                 }
-                _ => return,
+                _ => return false,
             }
         }
     };
     let applied = post_answer(infra, &vid, verb, body).await;
     let mut s = st.lock().unwrap();
     match applied {
-        Some(a) => s.answers.push((verb.to_string(), vid, a)),
+        Some(a) => {
+            s.answers.push((verb.to_string(), vid, a));
+            false
+        }
         None => {
             // No controller took the answer: try the event again next round.
             s.handled.remove(&id);
             s.events.retain(|x| eid(x) != id);
+            true
         }
     }
 }
