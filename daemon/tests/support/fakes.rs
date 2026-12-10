@@ -148,6 +148,9 @@ struct WorldState {
     /// Substring of a container's image or `nca.alloc` label -> its health
     /// (`set_health`); unmatched containers are healthy.
     health: Vec<(String, FakeHealth)>,
+    /// Substring of a container's image or `nca.alloc` label -> the text its `/metrics`
+    /// endpoint serves (`set_metrics`); unmatched containers have no metrics endpoint.
+    metrics: Vec<(String, String)>,
     /// Registries that demand a login: host -> (username, password). A call presenting
     /// anything else (including no credentials) is refused with `forbidden`.
     private_registries: HashMap<String, (String, String)>,
@@ -333,6 +336,17 @@ impl FakeWorld {
                 live: healthy,
             },
         );
+    }
+    /// The `/metrics` endpoint (`ContainerRuntime::scrape_metrics`) of running containers whose
+    /// image or `nca.alloc` label contains `pattern` serves `text` (Prometheus text format)
+    /// from now on; `None` removes it (the latest matching setting wins; default: no endpoint,
+    /// the scrape gets no answer).
+    pub fn set_metrics(&self, pattern: &str, text: Option<&str>) {
+        let mut st = self.st.lock().unwrap();
+        st.metrics.retain(|(p, _)| p != pattern);
+        if let Some(text) = text {
+            st.metrics.push((pattern.into(), text.into()));
+        }
     }
     pub fn set_cpu(&self, alloc: &str, milli: u64) {
         self.st.lock().unwrap().cpu.insert(alloc.into(), milli);
@@ -870,6 +884,23 @@ impl ContainerRuntime for FakeRuntime {
             Probe::Http { .. } => health.ready,
             _ => health.ready && health.live,
         }
+    }
+
+    async fn scrape_metrics(
+        &self,
+        id: &ContainerId,
+        _ip: std::net::Ipv4Addr,
+        _port: u16,
+    ) -> Option<String> {
+        let st = self.world.st.lock().unwrap();
+        self.check_up(&st).ok()?;
+        let c = st.containers.get(&id.0).filter(|c| c.running())?;
+        let alloc = c.alloc().unwrap_or_default();
+        st.metrics
+            .iter()
+            .rev()
+            .find(|(p, _)| c.spec.image.0.contains(p.as_str()) || alloc.contains(p.as_str()))
+            .map(|(_, text)| text.clone())
     }
 
     async fn logs(&self, id: &ContainerId, _follow: bool) -> Result<LogStream> {

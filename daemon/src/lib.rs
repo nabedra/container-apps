@@ -132,6 +132,19 @@ pub trait ContainerRuntime: Send + Sync + 'static {
             network => machine::health::network_probe(ip, network).await,
         }
     }
+    /// (1.1.0, P9) One `GET /metrics` on `port` (the pod's `metrics_port`) of a running
+    /// container whose pod address is `ip`: the body as text, or `None` when nothing answers,
+    /// the answer is not 2xx, or the body is not UTF-8 or exceeds 4 MiB. The caller bounds it
+    /// with its scrape timeout. The default is the real request from the host to `ip:port`
+    /// (`machine::scrape::fetch`); a test runtime answers without a reachable pod address.
+    async fn scrape_metrics(
+        &self,
+        _id: &ContainerId,
+        ip: std::net::Ipv4Addr,
+        port: u16,
+    ) -> Option<String> {
+        machine::scrape::fetch(SocketAddr::from((ip, port))).await
+    }
 }
 
 /// Bridge, WireGuard overlay and nftables policy (`net/` in the product).
