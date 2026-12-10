@@ -87,11 +87,11 @@ pub async fn join(r: Req) -> ApiResult {
 
 /// `POST /v2/local/leave` (`nca machine leave`): this machine asks to leave the cluster, the
 /// 1.0.0 graceful `leave` action on its own ID. The machine moves to `Leaving`; its pods are
-/// moved off and the machine is removed once it holds nothing. A controller proposes through
-/// its own Raft instance; a worker forwards the command to the voters it knows (the peer
-/// `propose` route, mutual TLS with its machine certificate), trying each until the leader
-/// takes it. The cluster's only voter cannot leave. Body `{}`; answer
-/// `{"machine_id", "state": "leaving"}`.
+/// moved off and the machine is removed once it holds nothing. A voter proposes through its
+/// own Raft instance; every other machine (a worker, whose Raft instance is idle, or a
+/// standby controller) forwards the command to the voters it knows (the peer `propose` route,
+/// mutual TLS with its machine certificate), trying each until the leader takes it. Body
+/// `{}`; answer `{"machine_id", "state": "leaving"}`.
 pub async fn leave(r: Req) -> ApiResult {
     if !r.body.iter().all(u8::is_ascii_whitespace) {
         let _: serde_json::Map<String, serde_json::Value> = r.json()?;
@@ -108,7 +108,11 @@ pub async fn leave(r: Req) -> ApiResult {
         joined: None,
         labels: None,
     };
-    match &cluster.raft {
+    let voter = cluster
+        .raft
+        .as_ref()
+        .filter(|raft| raft.membership().voters.contains(&me));
+    match voter {
         Some(raft) => {
             if raft.membership().voters.as_slice() == [me] {
                 return Err(Error::conflict(format!(
