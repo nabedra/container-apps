@@ -433,12 +433,7 @@ pub(crate) fn remove(ctx: &Ctx<'_>, id: MachineId, force: bool) -> Response {
         "DELETE FROM job_mount_configuration WHERE machine = ?1",
         [id.to_string()],
     )?;
-    // G14: the volume data that lived on this machine is gone with it; its instances may be
-    // placed anywhere again (with empty volumes).
-    ctx.c.execute(
-        "DELETE FROM volume_home WHERE machine = ?1",
-        [id.to_string()],
-    )?;
+    forget_volume_homes(ctx, id)?;
     ctx.event(event_type::MACHINE_LEFT, machine_data(id))?;
     super::cell_events::reachability(ctx, &m, None)?;
     super::route_receipts::machine_targets_changed(ctx, &allocs)?;
@@ -446,6 +441,44 @@ pub(crate) fn remove(ctx: &Ctx<'_>, id: MachineId, force: bool) -> Response {
         super::cells::complete(ctx, cell)?;
     }
     Ok(Outcome::Done)
+}
+
+/// FT-304 (plan `cluster/app/volumes.md`, Types: "if the machine is gone the slot stays
+/// pending rather than starting with empty data"): the local persistent data that lived on
+/// the removed `machine` is gone with it, but a slot of a volume that is still declared keeps
+/// its `volume_home` row naming the machine. A removed machine never comes back (its ID is
+/// never reused), so the scheduler and the placement check (G14) keep that slot pending, and
+/// its volume status says why. It starts again, with an empty volume, only once the volume
+/// (or its app) is removed and declared again (`volumes_v2::volume_removed` drops the rows of
+/// machines that are gone). The rows of volumes no app declares any more (retained) pin
+/// nothing and go now.
+fn forget_volume_homes(ctx: &Ctx<'_>, machine: MachineId) -> Result<()> {
+    let rows: Vec<(String, String)> = {
+        let mut st = ctx
+            .c
+            .prepare_cached("SELECT DISTINCT scope, volume FROM volume_home WHERE machine = ?1")?;
+        st.query_map([machine.to_string()], |r| Ok((r.get(0)?, r.get(1)?)))?
+            .collect::<rusqlite::Result<_>>()?
+    };
+    for (scope, volume) in rows {
+        let declared = super::deploy::load_decl(ctx.c, &scope)?.is_some_and(|d| {
+            d.declared
+                .get("volumes")
+                .and_then(serde_json::Value::as_object)
+                .is_some_and(|vs| {
+                    vs.values().any(|v| {
+                        v.get("name").and_then(serde_json::Value::as_str) == Some(volume.as_str())
+                    })
+                })
+        });
+        if !declared {
+            ctx.c.execute(
+                "DELETE FROM volume_home WHERE machine = ?1 AND scope = ?2 AND volume = ?3",
+                params![machine.to_string(), scope, volume],
+            )?;
+        }
+    }
+    Ok(())
 }
 
 /// (1.1.0) `UpdateMachineFacts`: a machine measured itself at start and its numbers (or its

@@ -746,6 +746,15 @@ fn fence(ctx: &Ctx<'_>, row: &VolumeRow) -> Result<()> {
 /// disks and exports are kept and reported `retained`; without, they are detached and
 /// deleted by the leader. Rows that never got a disk are dropped.
 pub(crate) fn volume_removed(ctx: &Ctx<'_>, app: &str, name: &str, retain: bool) -> Result<()> {
+    // FT-304: a local slot whose machine was removed holds no data anywhere and stayed
+    // pending (`machines::forget_volume_homes`); once its volume leaves the declaration
+    // nothing pins it any more, and a declaration of the volume again starts it with an empty
+    // volume (v2.md §11.5).
+    ctx.c.execute(
+        "DELETE FROM volume_home WHERE scope = ?1 AND volume = ?2
+           AND machine NOT IN (SELECT id FROM machine)",
+        params![app, name],
+    )?;
     for mut row in rows_of(ctx.c, app, name)? {
         let never_made = row.external_id.is_none()
             && (row.in_flight().is_none() || row.state == FAILED || row.state == PENDING);
@@ -1145,6 +1154,20 @@ pub(crate) fn status(
             let slots: BTreeSet<u32> = (0..replicas).chain(homes.keys().copied()).collect();
             for slot in slots {
                 let home = homes.get(&slot).copied();
+                // FT-304: the slot's data was on a machine that was removed: it stays pending
+                // until the volume (or the app) is removed and declared again.
+                if let Some(gone) = home {
+                    if db::get_machine(c, gone)?.is_none() {
+                        let mut s = local(Some(slot), None, wire::VolumeState::Pending);
+                        s.message = Some(format!(
+                            "the data of this slot was on machine {gone}, which was removed from \
+                             the cluster; the slot stays pending until the volume (or its app) \
+                             is removed and declared again, which starts it with an empty volume"
+                        ));
+                        out.push(s);
+                        continue;
+                    }
+                }
                 let state = match (is_declared, home) {
                     (false, _) => wire::VolumeState::Retained,
                     (true, Some(_)) => wire::VolumeState::Available,
