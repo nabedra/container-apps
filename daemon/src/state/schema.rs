@@ -319,6 +319,9 @@ CREATE TABLE IF NOT EXISTS pending_route_ready (
 );
 CREATE TABLE IF NOT EXISTS pending_volume_receipt (body TEXT PRIMARY KEY);
 CREATE TABLE IF NOT EXISTS closing_volume_container (id TEXT PRIMARY KEY, body TEXT NOT NULL);
+-- D: when this machine began the stop grace of a container it is stopping (Unix ms): a daemon
+-- restart resumes the stop with what is left of the grace instead of starting it again
+CREATE TABLE IF NOT EXISTS stop_began (container TEXT PRIMARY KEY, at INTEGER NOT NULL);
 -- F: daemon-scope events (daemon.*) and webhooks; cursor is over local_event.seq
 CREATE TABLE IF NOT EXISTS local_event (seq INTEGER PRIMARY KEY, type TEXT NOT NULL, ts INTEGER NOT NULL,
                          data TEXT NOT NULL);
