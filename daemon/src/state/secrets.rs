@@ -718,9 +718,9 @@ impl StateReader {
         key: &crate::auth::DataKey,
     ) -> Result<WorkerSecrets> {
         self.read(|tx| {
-            if !db::get_machine(tx, worker)?.is_some_and(|machine| machine.joined) {
+            let Some(machine) = db::get_machine(tx, worker)?.filter(|machine| machine.joined) else {
                 return Err(Error::forbidden("the worker is not admitted"));
-            }
+            };
             let authorized: bool = tx.query_row(
                 "SELECT EXISTS(SELECT 1 FROM machine_identity WHERE machine = ?1 AND recipient_key = ?2)",
                 params![worker.to_string(), key_id], |row| row.get(0),
@@ -740,11 +740,18 @@ impl StateReader {
                 params![assignment.instance.to_string(), db::i(assignment.generation), db::i(assignment.allocated_at)],
                 |row| row.get::<_, String>(0),
             ).optional()?;
-            let Some(pins) = pins else { return Ok(WorkerSecrets::default()); };
+            // P8: a handler attempt's NCA_EVENT, NCA_ENDPOINT and NCA_API_KEY.
+            let mut secrets = WorkerSecrets {
+                environment: super::handlers::run_environment(tx, &assignment.instance, &machine, key)?,
+                registry: None,
+            };
+            let Some(pins) = pins else { return Ok(secrets); };
             let pins: AssignmentPins = serde_json::from_str(&pins)?;
-            let mut secrets = WorkerSecrets::default();
             for (variable, version) in pins.environment {
-                secrets.environment.insert(variable, open(tx, key, &version)?);
+                // P8: the NCA_* variables of a handler attempt win over its own secret env.
+                if !secrets.environment.contains_key(&variable) {
+                    secrets.environment.insert(variable, open(tx, key, &version)?);
+                }
             }
             if let Some(registry) = pins.registry {
                 secrets.registry = Some(WorkerRegistryAuth {

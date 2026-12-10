@@ -945,9 +945,9 @@ fn build_sections(
 }
 
 /// (1.1.0) View section `prepull`: handler images a controller pulls ahead of any run.
-/// extend here: P8 (stub: empty)
+/// extend here: P8
 fn prepull_section(state: &crate::state::StateReader, machine: MachineId) -> Result<Vec<ImageRef>> {
-    Ok(Vec::new())
+    state.handler_images(machine)
 }
 
 /// (1.1.0) View section `volumes_v2`: provisioned volume slots this machine mounts.

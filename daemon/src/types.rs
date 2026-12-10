@@ -2154,6 +2154,10 @@ pub struct PolicySet {
     pub pod_cidr: Ipv4Net,
     pub block: Ipv4Net,
     pub allow: Vec<PolicyRule>,
+    /// (P8) Local handler-run addresses: the only pods that may reach the instance metadata
+    /// service (169.254.169.254).
+    #[serde(default)]
+    pub imds: Vec<Ipv4Addr>,
 }
 
 /// A route with its ready upstreams, as `trait Proxy` loads it.

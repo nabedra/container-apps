@@ -182,6 +182,7 @@ fn render_rules(rules: &PolicySet, devices: Option<(&str, &str)>) -> String {
     }
     let _ = writeln!(out, "\t\tct state established,related accept");
     let _ = writeln!(out, "\t\tip saddr != {block} accept");
+    imds_rule(&mut out, rules);
     let _ = writeln!(out, "\t\tip daddr != {cidr} accept");
 
     let mut icmp_pairs: BTreeSet<(Vec<Ipv4Addr>, Vec<Ipv4Addr>)> = BTreeSet::new();
@@ -248,6 +249,34 @@ fn render_rules(rules: &PolicySet, devices: Option<(&str, &str)>) -> String {
     let _ = writeln!(out, "\t}}");
     let _ = writeln!(out, "}}");
     out
+}
+
+/// The instance metadata service.
+const IMDS: Ipv4Addr = Ipv4Addr::new(169, 254, 169, 254);
+
+/// (P8) Only handler runs reach the instance metadata service: from any other local pod a
+/// connection to it is refused. Placed after `ip saddr != {block} accept`, so it decides
+/// for this machine's pods only.
+fn imds_rule(out: &mut String, rules: &PolicySet) {
+    let block = rules.block.trunc();
+    let allowed: Vec<Ipv4Addr> = rules
+        .imds
+        .iter()
+        .copied()
+        .filter(|ip| block.contains(ip))
+        .collect();
+    if allowed.is_empty() {
+        let _ = writeln!(
+            out,
+            "\t\tip daddr {IMDS} reject with icmpx type admin-prohibited"
+        );
+    } else {
+        let _ = writeln!(
+            out,
+            "\t\tip daddr {IMDS} ip saddr != {} reject with icmpx type admin-prohibited",
+            set(&allowed)
+        );
+    }
 }
 
 fn guard_ingress(out: &mut String, cidr: Ipv4Net, block: Ipv4Net, bridge: &str, overlay: &str) {

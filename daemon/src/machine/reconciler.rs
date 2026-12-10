@@ -719,17 +719,24 @@ async fn create_and_start(
     let (id, adopting) = match existing {
         Some(id) => (id, true),
         None => {
-            let secrets = if super::secrets::needs_delivery(&view, alloc) {
+            // P8: a handler attempt always asks a voter, for its NCA_* variables; its secret
+            // env is the handler's own, not the app's.
+            let handler_run = alloc
+                .job
+                .as_ref()
+                .is_some_and(|j| crate::state::handlers::is_handler_run_id(&j.run.0));
+            let secrets = if handler_run || super::secrets::needs_delivery(&view, alloc) {
                 super::secrets::for_assignment(ctx, &alloc.record)
                     .await?
                     .environment
             } else {
                 Env::new()
             };
-            if alloc
-                .app_secrets
-                .keys()
-                .any(|variable| !secrets.contains_key(variable))
+            if !handler_run
+                && alloc
+                    .app_secrets
+                    .keys()
+                    .any(|variable| !secrets.contains_key(variable))
             {
                 return Err(Error::unavailable(
                     "the allocation has an application secret without a committed version",
@@ -1134,6 +1141,31 @@ async fn execute(
     removed_any
 }
 
+/// (P8) Pulls the view's `prepull` images (a controller's handler images) once each, in the
+/// background, so a handler run does not wait for its image. An image behind registry
+/// credentials is left to the run's own pull, which is handed them with its allocation.
+fn prepull(ctx: &super::MachineContext, view: &View, tried: &mut BTreeSet<ImageRef>) {
+    tried.retain(|image| view.prepull.contains(image));
+    for image in &view.prepull {
+        let private = view.registries.iter().any(|registry| {
+            registry.auth.is_some()
+                && crate::scheduler::digest::image_uses_registry(&image.0, &registry.url)
+        });
+        if private || !tried.insert(image.clone()) {
+            continue;
+        }
+        let runtime = ctx.runtime.clone();
+        let image = image.clone();
+        tokio::spawn(async move {
+            if !runtime.image_present(&image).await.unwrap_or(false)
+                && let Err(error) = runtime.pull(&image, None).await
+            {
+                tracing::debug!(%image, %error, "handler image pre-pull failed");
+            }
+        });
+    }
+}
+
 /// The reconciler loop: on every view change and every `machine_reconcile_interval`.
 pub async fn run(ctx: super::MachineContext, mut shutdown: tokio::sync::watch::Receiver<bool>) {
     let mut memory = LocalMemory::default();
@@ -1151,6 +1183,7 @@ pub async fn run(ctx: super::MachineContext, mut shutdown: tokio::sync::watch::R
     let mut views = ctx.view.subscribe();
     // Committed volume names of the views seen so far (persistent data collection).
     let mut seen_volumes = std::collections::BTreeSet::new();
+    let mut prepulled = BTreeSet::new();
     loop {
         if *shutdown.borrow() || *ctx.gone.borrow() {
             return;
@@ -1159,6 +1192,7 @@ pub async fn run(ctx: super::MachineContext, mut shutdown: tokio::sync::watch::R
         let mut again = false;
         // NoStopWithoutCommit: without a view nothing is removed or started.
         if let Some(view) = ctx.view.current() {
+            prepull(&ctx, &view, &mut prepulled);
             pulls.retain_current(&view);
             while let Some(outcome) = pulls.workers.try_join_next_with_id() {
                 pulls.complete(&ctx, &mut memory, outcome);
