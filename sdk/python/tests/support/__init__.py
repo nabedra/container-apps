@@ -20,10 +20,13 @@ from .fake_cluster import (  # noqa: E402
     Action, BlackholeServer, Cut, Delay, Drop, FakeCluster, Gate, Hang, PlainHttpServer, Raw, Reply, Request,
     Stall, Stream, Trickle, error, ok, unavailable, unknown_outcome,
 )
+from .clock import VirtualClock, virtual_time  # noqa: E402
+from .daemon import FakeDaemon  # noqa: E402
 from .keys import CLUSTER_ID, MadeKey, b64url, make_key  # noqa: E402
 from .pki import pki  # noqa: E402
 
 __all__ = [
+    "FakeDaemon", "VirtualClock", "virtual_time",
     "Action", "AuditRecorder", "BlackholeServer", "CLUSTER_ID", "Cut", "Delay", "Drop", "FakeCase",
     "FakeCluster", "Gate", "Hang", "MadeKey", "PlainHttpServer", "Raw", "Reply", "Request", "Stall", "Stream", "Trickle",
     "b64url", "call", "error", "exception_text", "fast_backoff", "leaks", "make_key", "run_parallel", "ok", "pki", "unavailable",
