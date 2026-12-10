@@ -48,8 +48,8 @@ pub(super) fn cluster_pagination(
 }
 
 /// Pagination of daemon-scope events, keyed by this install's own pagination key (the one
-/// the 1.0.0 local lists use).
-fn local_pagination(r: &Req, scope: impl serde::Serialize) -> crate::Result<Pagination> {
+/// the 1.0.0 local lists use). Also the daemon-local webhook lists (`webhooks::local_*`).
+pub(super) fn local_pagination(r: &Req, scope: impl serde::Serialize) -> crate::Result<Pagination> {
     use rusqlite::OptionalExtension;
     const KEY: &str = "admin_pagination_local_key";
     let request = http::page_request(&r.ctx.cfg, &r.query)?;
