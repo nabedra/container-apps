@@ -1,6 +1,6 @@
 # Records retired for 1.1.0: daemon and CLI (`nca`)
 
-77 records of the 1.0.0 rubric no longer exist in the 1.1.0 rubric. Their evidence files, assets and helpers were deleted with them. "Successor" is the record that now states the guarantee (a retired blocker passes its blocker status to its successor); "none" means the feature leaves the 1.1.0 interface and nothing replaces the record. The 1.0.0 result is the verdict the record had on the 1.0.0 build.
+79 records no longer exist in the 1.1.0 rubric (77 from the 1.0.0 rubric and 2 drafted for 1.1.0). Their evidence files, assets and helpers were deleted with them. "Successor" is the record that now states the guarantee (a retired blocker passes its blocker status to its successor); "none" means the feature leaves the 1.1.0 interface and nothing replaces the record. The 1.0.0 result is the verdict the record had on the 1.0.0 build.
 
 ## Superseded by a 1.1.0 record (duplicates)
 
@@ -69,10 +69,12 @@
 | COR-121 | Cell create list and delete | cells leave; zones come from cloud metadata | none | 🟡 PARTIAL_PASS |
 | COR-122 | Cell status reports its machines and use | cells leave; zones come from cloud metadata | none | 🟡 PARTIAL_PASS |
 | COR-123 | Cell drain empties every machine in it | cells leave; zones come from cloud metadata | none | ⛔ BLOCKED |
+| COR-219 | A 1.0.0 single-pod app migrates to one app with digest and data preserved | migration from 1.0.0 leaves: decision 22 (no backwards compatibility; 1.1.0 does not migrate 1.0.0 clusters and refuses a 1.0.0 data directory with a clear message) | none | not run (drafted for 1.1.0) |
 | EDGE-007 | Cordoning every machine | `cordon` leaves the public interface | none | ⛔ BLOCKED |
 | EDGE-021 | More distinct replicas than machines | "distinct machines" is a placement selector that leaves | none | 🟡 PARTIAL_PASS |
 | EDGE-023 | Single-retry check with long timeout | exec health checks and their timing leave; `PodSpec.health` is an HTTP path or a TCP check with fixed timing | none | 🟢 PASS |
 | EDGE-029 | Manual scale of an autoscaled pod is clamped | the per-pod manual scale command leaves | none | 🟢 PASS |
+| EDGE-206 | Multi-pod apps are never silently collapsed in migration | migration from 1.0.0 leaves: decision 22 (no backwards compatibility; 1.1.0 does not migrate 1.0.0 clusters and refuses a 1.0.0 data directory with a clear message) | none | not run (drafted for 1.1.0) |
 | FT-031 | Due occurrences survive leader change and drift | cron backlog replay leaves: missed occurrences are skipped | REC-201 (states what 1.1.0 guarantees) | 🟢 PASS |
 | FT-032 | Forbid never overlaps a lost machine's run | the cron `forbid` policy leaves | none | 🟡 PARTIAL_PASS |
 | FT-035 | Failed capacity request is reissued | capacity requests leave; a failed request is not reissued by any 1.1.0 object | none | 🟡 PARTIAL_PASS |
