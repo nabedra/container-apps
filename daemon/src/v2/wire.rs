@@ -923,6 +923,8 @@ pub struct Pod {
 pub enum PodKind {
     App,
     Handler,
+    /// A cron run's attempt; listed by `machines.pods` only (decision 38).
+    Cron,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
