@@ -143,8 +143,11 @@ struct WorldState {
     stats_holds: Vec<Arc<CallHold>>,
     /// Machines whose runtime is down (every call fails).
     down: BTreeSet<usize>,
-    /// Log lines served for every container.
+    /// Log lines served for every container that has none of its own.
     log_lines: Vec<String>,
+    /// Container id -> the lines its runtime recorded (`append_log`); a container with at least
+    /// one line serves exactly these, in this order, with these streams and timestamps.
+    container_logs: HashMap<String, Vec<LogLine>>,
     /// Substring of a container's image or `nca.alloc` label -> its health
     /// (`set_health`); unmatched containers are healthy.
     health: Vec<(String, FakeHealth)>,
@@ -407,6 +410,22 @@ impl FakeWorld {
             reached: Arc::new(Notify::new()),
             release: Arc::new(Notify::new()),
         })
+    }
+    /// The runtime of container `id` recorded one more line written to `stream` at `timestamp`
+    /// (Unix ms). From the first such line on, `logs` of that container serves only the lines
+    /// appended this way (filtered by stream and tail like Docker does), not the default line.
+    pub fn append_log(&self, id: &str, stream: LogSource, timestamp: Millis, message: &str) {
+        self.st
+            .lock()
+            .unwrap()
+            .container_logs
+            .entry(id.to_string())
+            .or_default()
+            .push(LogLine {
+                timestamp,
+                stream,
+                message: message.to_string(),
+            });
     }
     /// The container of `alloc` on any machine dies (exit 137), as if the process crashed.
     pub fn crash(&self, alloc: &str) -> usize {
@@ -911,23 +930,24 @@ impl ContainerRuntime for FakeRuntime {
             return Err(Error::not_found("fake docker: no such container"));
         };
         self.world.record(&mut st, self.machine, Op::Logs, Some(&c));
-        let lines: Vec<Result<LogLine>> = if query.stdout {
-            st.log_lines
+        // The lines the test appended to this container, else the default line on stdout.
+        let mut lines: Vec<LogLine> = match st.container_logs.get(&c.id) {
+            Some(own) if !own.is_empty() => own.clone(),
+            _ => st
+                .log_lines
                 .iter()
-                .map(|l| {
-                    Ok(LogLine {
-                        timestamp: now_ms(),
-                        stream: LogSource::Stdout,
-                        message: format!("{}: {}", c.spec.name, l.trim_end_matches('\n')),
-                    })
+                .map(|l| LogLine {
+                    timestamp: now_ms(),
+                    stream: LogSource::Stdout,
+                    message: format!("{}: {}", c.spec.name, l.trim_end_matches('\n')),
                 })
-                .collect()
-        } else {
-            Vec::new()
+                .collect(),
         };
+        // `tail` counts the lines of the selected streams (the `LogQuery` contract).
+        lines.retain(|l| query.wants(l.stream));
         let skip = query.tail.map_or(0, |n| lines.len().saturating_sub(n));
         Ok(Box::pin(futures_util::stream::iter(
-            lines.into_iter().skip(skip),
+            lines.into_iter().skip(skip).map(Ok),
         )))
     }
 
