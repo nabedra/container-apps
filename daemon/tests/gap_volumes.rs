@@ -1713,6 +1713,59 @@ async fn edge302_twenty_seeds_a_failed_drain_never_leaves_a_machine_draining() {
     assert!(kinds.len() >= 2, "every seed ended the same way: {all:?}");
 }
 
+// ═════════════════════════════════ COR-320 (start count) ═════════════════════════════════
+
+/// COR-320 [B], the criterion the usage tests leave out: after a label-only deploy the
+/// container start count of the pod is still 1 (the runtime was asked to start the pod's
+/// container once), the container id is the same, `requires_rollout` is false. Negative control:
+/// an image change in the same sequence starts a second container (start count 2, another id), so
+/// the count can see a restart.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn cor320_a_label_only_deploy_leaves_the_container_start_count_at_one() {
+    let v = gvfleet(7, 1, vec![vol::w_plain(100); 2], GTune::quiet()).await;
+    let api = v.api();
+    let alloc = "lab/main/0";
+    api.deploy(vapp("lab").scale(1).label("team", "a"))
+        .await
+        .ok();
+    wait_running(&v.f, "lab", 1, 60).await;
+    let ids = v.f.containers("lab");
+    assert_eq!(ids.len(), 1, "premise: one container: {ids:?}");
+    assert_eq!(vol::starts_of(&v.f.c.world, alloc), 1, "premise");
+
+    let dep = api
+        .deploy(vapp("lab").scale(1).label("team", "b"))
+        .await
+        .ok();
+    assert_eq!(dep["action"], json!("updated"), "{dep}");
+    assert_eq!(dep["changes"][0]["requires_rollout"], json!(false), "{dep}");
+    nap(6_000).await;
+    assert_eq!(v.f.containers("lab"), ids, "the label change moved the pod");
+    assert_eq!(
+        vol::starts_of(&v.f.c.world, alloc),
+        1,
+        "the label-only deploy started a container again"
+    );
+
+    // Control: an image change restarts the pod, and the count sees it.
+    api.deploy(
+        vapp("lab")
+            .scale(1)
+            .label("team", "b")
+            .image("fixture/lab:2"),
+    )
+    .await
+    .ok();
+    wait_until(secs(60), "the pod restarts on the new image", || {
+        let now = v.f.containers("lab");
+        let w = v.f.c.world.clone();
+        let ids = ids.clone();
+        async move { (now != ids && vol::starts_of(&w, alloc) >= 2).then_some(()) }
+    })
+    .await;
+    v.shutdown().await;
+}
+
 // ═════════════════════════════════ EDGE-302 (refusal) ═════════════════════════════════
 
 /// EDGE-302 [B], decision 46: a drain of the machine that stores a local persistent volume is
