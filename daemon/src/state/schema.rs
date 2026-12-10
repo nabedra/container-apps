@@ -230,7 +230,9 @@ CREATE TABLE IF NOT EXISTS webhook_delivery (webhook TEXT NOT NULL, event_seq IN
 CREATE TABLE IF NOT EXISTS cluster_config (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 -- extend here: P6 (machines)
 CREATE TABLE IF NOT EXISTS drain_episode (machine TEXT PRIMARY KEY, started_at INTEGER NOT NULL, deadline INTEGER,
-                         state TEXT NOT NULL, message TEXT, finished_at INTEGER);
+                         state TEXT NOT NULL, message TEXT, finished_at INTEGER,
+                         -- why a failed episode failed (decision 30): 'timeout' | 'unsafe' | 'cancelled'
+                         reason TEXT);
 CREATE TABLE IF NOT EXISTS shortage (id INTEGER PRIMARY KEY, zone_key TEXT NOT NULL, opened_at INTEGER NOT NULL,
                          last_emit_at INTEGER NOT NULL, last_payload TEXT NOT NULL, closed_at INTEGER);
 -- extend here: P7 (volumes, `state/volumes_v2.rs`): one row per externally provisioned volume

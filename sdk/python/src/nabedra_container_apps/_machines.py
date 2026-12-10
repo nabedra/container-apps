@@ -34,21 +34,19 @@ _DRAIN_POLL_SECONDS = 2.0
 _DRAIN_GRACE_SECONDS = 30.0
 
 
-def _drain_timed_out(answer: Mapping[str, Any], detail: str | None) -> bool:
-    """Whether a ``failed`` drain answer reports a timeout rather than an unsafe evacuation.
+# v2.md §9 ``DrainStatus.reason``: why a ``failed`` drain failed (``null`` otherwise).
+_DRAIN_REASONS = ("timeout", "unsafe", "cancelled")
 
-    The drain answer (v2.md §11.4, daemon ``wire::DrainStatus``: ``machine_id``, ``state``,
-    ``deadline``, ``message``) has no structured field for why a drain failed: the daemon maps
-    its ``DrainOutcome::Failed`` "timed out", ``Failed`` "evacuation is unsafe: ..." and
-    ``Reverted`` "the drain was cancelled ..." all to ``state: "failed"`` and keeps the reason only
-    in the free-text ``message`` (v2.md documents a timeout as ``failed`` with "timed out"). Until
-    the wire carries a reason field, the structured part decides what it can: a drain without a
-    ``deadline`` can never time out; for one with a deadline the documented message decides.
-    """
-    if answer.get("deadline") is None or detail is None:
-        return False
-    text = detail.lower()
-    return "timed out" in text or "timeout" in text
+
+def _drain_timed_out(answer: Mapping[str, Any]) -> bool:
+    """Whether a ``failed`` drain answer reports a timeout (``reason: "timeout"``) rather than
+    an unsafe evacuation or a cancelled drain. Decided from the wire field alone, never from the
+    message text (decision 30). A missing ``reason`` is ``null``; any other value is a malformed
+    answer."""
+    reason = answer.get("reason")
+    if reason is not None and reason not in _DRAIN_REASONS:
+        raise malformed("drain state", "reason must be one of " + ", ".join(_DRAIN_REASONS) + " or null", "reason")
+    return reason == "timeout"
 
 
 def _path(machine_id: str, suffix: str = "") -> str:
@@ -187,7 +185,7 @@ class MachineCollection:
                 return True
             if state == "failed":
                 text = detail or "the drain failed"
-                if _drain_timed_out(answer, detail):
+                if _drain_timed_out(answer):
                     raise errors.TimeoutError(f"draining machine {machine_id} timed out: {text}; it is active again")
                 raise errors.ConflictError(f"draining machine {machine_id} failed: {text}; it is active again")
             if state == "none":

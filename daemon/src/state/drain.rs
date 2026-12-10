@@ -34,6 +34,11 @@ pub const RUNNING: &str = "running";
 pub const COMPLETED: &str = "completed";
 pub const FAILED: &str = "failed";
 
+/// `drain_episode.reason` of a failed episode (decision 30).
+pub const REASON_TIMEOUT: &str = "timeout";
+pub const REASON_UNSAFE: &str = "unsafe";
+pub const REASON_CANCELLED: &str = "cancelled";
+
 /// One machine's last drain episode.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct DrainEpisode {
@@ -46,6 +51,9 @@ pub struct DrainEpisode {
     /// Why a failed episode failed.
     pub message: Option<String>,
     pub finished_at: Option<Millis>,
+    /// [`REASON_TIMEOUT`], [`REASON_UNSAFE`] or [`REASON_CANCELLED`] on a failed episode;
+    /// `None` otherwise (also one failed by a restore).
+    pub reason: Option<String>,
 }
 
 impl DrainEpisode {
@@ -65,6 +73,7 @@ fn episode_row(r: &rusqlite::Row<'_>) -> rusqlite::Result<(String, DrainEpisode)
             state: r.get(3)?,
             message: r.get(4)?,
             finished_at: r.get(5)?,
+            reason: r.get(6)?,
         },
     ))
 }
@@ -80,7 +89,7 @@ fn parse(rows: Vec<(String, DrainEpisode)>) -> Result<Vec<DrainEpisode>> {
         .collect()
 }
 
-const COLUMNS: &str = "machine, started_at, deadline, state, message, finished_at";
+const COLUMNS: &str = "machine, started_at, deadline, state, message, finished_at, reason";
 
 /// The drain episode of `machine`, if it ever had one (removal forgets it).
 pub(crate) fn episode(c: &Connection, machine: MachineId) -> Result<Option<DrainEpisode>> {
@@ -159,7 +168,7 @@ pub(crate) fn start_drain(ctx: &Ctx<'_>, machine: MachineId, deadline: Option<Mi
          VALUES (?1, ?2, ?3, ?4, NULL, NULL)
          ON CONFLICT (machine) DO UPDATE SET started_at = excluded.started_at,
              deadline = excluded.deadline, state = excluded.state, message = NULL,
-             finished_at = NULL",
+             finished_at = NULL, reason = NULL",
         params![machine.to_string(), ctx.at, deadline, RUNNING],
     )?;
     // Draining: the reconciler moves the pods away and cron runs there are preempted
@@ -177,7 +186,8 @@ pub(crate) fn start_drain(ctx: &Ctx<'_>, machine: MachineId, deadline: Option<Mi
 }
 
 /// `FinishDrain`: `Completed` once the machine holds nothing (it stays `draining`);
-/// `Failed`/`Reverted` put it back to `active` with the reason.
+/// `Failed`/`TimedOut`/`Reverted` put it back to `active` with the message and the reason
+/// (`unsafe`/`timeout`/`cancelled`, decision 30).
 pub(crate) fn finish_drain(
     ctx: &Ctx<'_>,
     machine: MachineId,
@@ -232,12 +242,17 @@ pub(crate) fn finish_drain(
                 )?;
             }
         }
-        DrainOutcome::Failed | DrainOutcome::Reverted => {
+        DrainOutcome::Failed | DrainOutcome::Reverted | DrainOutcome::TimedOut => {
             let message = message.unwrap_or("the drain failed");
+            let reason = match outcome {
+                DrainOutcome::TimedOut => REASON_TIMEOUT,
+                DrainOutcome::Reverted => REASON_CANCELLED,
+                _ => REASON_UNSAFE,
+            };
             ctx.c.execute(
-                "UPDATE drain_episode SET state = ?2, message = ?3, finished_at = ?4
+                "UPDATE drain_episode SET state = ?2, message = ?3, finished_at = ?4, reason = ?5
                  WHERE machine = ?1",
-                params![machine.to_string(), FAILED, message, ctx.at],
+                params![machine.to_string(), FAILED, message, ctx.at, reason],
             )?;
             if m.state == OperationalState::Draining {
                 super::machines::set_state(
@@ -378,7 +393,7 @@ fn decide(snap: &ClusterSnapshot, e: &DrainEpisode, now: Millis) -> Option<Comma
         // and a margin. Any pod still there makes it a timeout at once.
         let runs_only = left.iter().all(|r| super::rollout::is_run(&r.instance));
         if !runs_only || now >= deadline.saturating_add(RUN_STOP_MARGIN_MS) {
-            return Some(finish(DrainOutcome::Failed, Some("timed out".into())));
+            return Some(finish(DrainOutcome::TimedOut, Some("timed out".into())));
         }
         return None;
     }

@@ -853,8 +853,12 @@ pub struct FactsReport {
 #[serde(rename_all = "snake_case")]
 pub enum DrainOutcome {
     Completed,
+    /// Cancelled: the machine left `draining` some other way (reason `cancelled`).
     Reverted,
+    /// Evacuation turned unsafe (reason `unsafe`).
     Failed,
+    /// The deadline passed with something still on the machine (reason `timeout`).
+    TimedOut,
 }
 
 /// One step of a shortage episode (`state::shortage`, plan `machines/autoscaling.md`).
