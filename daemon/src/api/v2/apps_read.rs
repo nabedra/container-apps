@@ -160,13 +160,14 @@ pub async fn pods(Path(id): Path<String>, r: Req) -> ApiResult {
     http::ok(&page_by(&r, items, |p| p.id.clone())?)
 }
 
-/// The log lines of `a`'s container, from this machine or the one running it.
+/// The log lines of the container of exactly allocation `a` (the pod, not its slot), from
+/// this machine or the one running it.
 async fn open_logs(r: &Req, a: &AllocationRecord, query: &LogQuery) -> crate::Result<LogLines> {
     let (cluster, state) = voter(&r.ctx)?;
     if a.machine == cluster.identity.machine
         && let Some(m) = r.ctx.machine.as_ref()
     {
-        return crate::machine::logs(m, &a.instance, query).await;
+        return crate::machine::logs(m, &a.instance, Some(a.allocated_at), query).await;
     }
     let resp: Response<Body> = {
         let reader = state.clone();
@@ -177,11 +178,12 @@ async fn open_logs(r: &Req, a: &AllocationRecord, query: &LogQuery) -> crate::Re
         let addr = rec.info.advertise;
         let i = &a.instance;
         let path = format!(
-            "/peer/v1/instances/{}/{}/{}/logs{}",
+            "/peer/v1/instances/{}/{}/{}/logs{}&allocated_at={}",
             i.app,
             i.pod,
             i.ordinal,
-            crate::api::peer::log_query_string(query)
+            crate::api::peer::log_query_string(query),
+            a.allocated_at
         );
         let req = Request::builder()
             .method(Method::GET)
@@ -198,6 +200,12 @@ async fn open_logs(r: &Req, a: &AllocationRecord, query: &LogQuery) -> crate::Re
             PEER_TIMEOUT,
         )
         .await?;
+        if resp.status() == axum::http::StatusCode::NOT_FOUND {
+            return Err(Error::not_found(format!(
+                "the container of pod {} is gone from machine {machine}",
+                pod_id(i, a.allocated_at)
+            )));
+        }
         if !resp.status().is_success() {
             return Err(Error::unavailable(format!(
                 "machine {machine} did not serve the logs of pod {} ({})",
@@ -272,11 +280,14 @@ pub async fn logs(Path(id): Path<String>, r: Req) -> ApiResult {
     let wanted = r.query.get("pod_id");
     let mut chosen: Vec<AllocationRecord> = Vec::new();
     for PodRow { alloc: a, .. } in pods {
-        if a.state != AllocationState::Active {
-            continue;
-        }
         let pid = pod_id(&a.instance, a.allocated_at);
-        if wanted.is_none_or(|w| *w == pid) {
+        // Every current pod; a pod named by its id also while it drains after a rollout
+        // replaced it (its container is read until the machine removes it).
+        let take = match wanted {
+            None => a.state == AllocationState::Active,
+            Some(w) => *w == pid,
+        };
+        if take {
             chosen.push(a);
         }
     }

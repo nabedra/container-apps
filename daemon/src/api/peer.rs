@@ -1098,17 +1098,32 @@ async fn logs(
 ) -> ApiResult {
     caller(me)?;
     let instance = instance_of(&app, &pod, &n)?;
-    let query = log_query(&query_map(q.as_deref()))?;
-    local_logs(&ctx, &instance, &query).await
+    let q = query_map(q.as_deref());
+    let query = log_query(&q)?;
+    // `allocated_at`: the pod (one allocation of the slot) whose container is read.
+    let allocated_at = match q.get("allocated_at") {
+        Some(at) => Some(
+            at.parse::<LogIndex>()
+                .map_err(|_| Error::invalid(format!("bad allocated_at {at:?}")))?,
+        ),
+        None => None,
+    };
+    local_logs(&ctx, &instance, allocated_at, &query).await
 }
 
-/// Logs of an instance this machine hosts, streamed as NDJSON [`LogLine`]s.
-pub async fn local_logs(ctx: &ApiContext, instance: &InstanceId, query: &LogQuery) -> ApiResult {
+/// Logs of an instance this machine hosts (of its allocation placed at `allocated_at` when
+/// given), streamed as NDJSON [`LogLine`]s.
+pub async fn local_logs(
+    ctx: &ApiContext,
+    instance: &InstanceId,
+    allocated_at: Option<LogIndex>,
+    query: &LogQuery,
+) -> ApiResult {
     let m = ctx
         .machine
         .as_ref()
         .ok_or_else(|| Error::unavailable("this daemon runs no workloads"))?;
-    log_response(crate::machine::logs(m, instance, query).await?)
+    log_response(crate::machine::logs(m, instance, allocated_at, query).await?)
 }
 
 /// `GET /peer/v1/volumes/usage?app=&name=&scope=`: what this machine holds of a `local`

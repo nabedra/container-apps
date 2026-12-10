@@ -165,7 +165,7 @@ pub async fn stream(
     instance: &InstanceId,
     query: &LogQuery,
 ) -> Result<LogLines> {
-    match super::logs(ctx, instance, query).await {
+    match super::logs(ctx, instance, None, query).await {
         Err(e) if e.code == ErrorCode::NotFound => {}
         other => return other,
     }

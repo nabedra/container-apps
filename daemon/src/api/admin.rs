@@ -2840,7 +2840,7 @@ async fn instance_logs(
             follow,
             ..LogQuery::default()
         };
-        return super::peer::local_logs(&ctx, &instance, &query).await;
+        return super::peer::local_logs(&ctx, &instance, None, &query).await;
     }
     let path = format!(
         "/peer/v1/instances/{app}/{pod}/{}/logs{}",
