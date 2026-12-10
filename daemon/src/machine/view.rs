@@ -951,12 +951,13 @@ fn prepull_section(state: &crate::state::StateReader, machine: MachineId) -> Res
 }
 
 /// (1.1.0) View section `volumes_v2`: provisioned volume slots this machine mounts.
-/// extend here: P7 (stub: empty)
+/// extend here: P7: the external disks and shared exports of the slots with an allocation
+/// here, and the disks attached here (`state::volumes_v2::view_section`).
 fn volumes_v2_section(
     state: &crate::state::StateReader,
     machine: MachineId,
 ) -> Result<Vec<ViewVolume>> {
-    Ok(Vec::new())
+    state.volume_view(machine)
 }
 
 fn workload_volumes(

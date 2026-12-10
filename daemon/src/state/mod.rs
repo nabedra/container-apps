@@ -45,7 +45,7 @@ pub mod rollout; // P3
 pub mod shortage; // P6
 pub mod tokens; // P1
 mod usage; // P10
-mod volumes_v2; // P7
+pub mod volumes_v2; // P7
 
 pub(crate) use alloc::quota_limits;
 pub use blueprint::{PlanChange, plan_blueprint};
@@ -893,6 +893,16 @@ pub struct ClusterSnapshot {
     /// (`[]`: any), from `app_decl.resolved_images` (`read::image_platforms_of`).
     #[serde(default)]
     pub image_platforms: BTreeMap<String, BTreeMap<String, Vec<String>>>,
+    // extend here: P7 (1.1.0) rule 3, data (`scheduler::volume_rule`).
+    /// (app, volume, slot, zone) of every external persistent disk whose zone is known: the
+    /// slot's pod runs only in that zone.
+    #[serde(default)]
+    pub volume_zones: Vec<(String, String, u32, String)>,
+    /// (instance, machine, bytes): the declared size of the local persistent volumes each
+    /// instance stores on its home machine (retained volumes of removed apps included). It is
+    /// reserved there while the instance has no allocation on that machine.
+    #[serde(default)]
+    pub volume_home_disk: Vec<(InstanceId, MachineId, u64)>,
 }
 
 /// A job run the jobs pass still drives.

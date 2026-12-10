@@ -299,16 +299,18 @@ impl<'a> Index<'a> {
             }
         }
         // Local persistent volumes keep their disk reserved on the machine storing them
-        // while their replica runs elsewhere or not at all.
-        for (i, home) in &snap.volume_homes {
+        // while their replica runs elsewhere or not at all, retained volumes of removed apps
+        // included (P7: the same rows as the apply-side `machines::homed_volume_disk`; a
+        // replica with a row there counts its volumes in its own request instead).
+        for (i, home, bytes) in &snap.volume_home_disk {
             let Some(&n) = pos.get(home) else {
                 continue;
             };
             if model.rows_of(i).iter().any(|r| r.machine == *home) {
                 continue;
             }
-            if let (Some(p), Some(slot)) = (model.pod_of(i), slots.get_mut(n)) {
-                slot.disk = slot.disk.saturating_add(p.persistent_disk);
+            if let Some(slot) = slots.get_mut(n) {
+                slot.disk = slot.disk.saturating_add(*bytes);
             }
         }
         Index { slots, domains }
@@ -572,7 +574,7 @@ pub fn pending_for_room(snap: &ClusterSnapshot) -> Vec<PendingForRoom> {
                 request: p.request,
                 reason: lacks_room_reason(&p.request, &architectures),
                 architectures,
-                required_zone: None,
+                required_zone: volume_rule::required_zone(&i, p).map(str::to_string),
                 instance: i,
             }
         })

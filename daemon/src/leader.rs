@@ -209,7 +209,7 @@ pub fn leader_tasks(cfg: &crate::NodeConfig) -> Vec<Box<dyn LeaderTask>> {
     tasks.push(Box::new(crate::state::shortage::IdleTask));
     tasks.push(Box::new(crate::state::drain::DrainTask));
     // extend here: P7
-    tasks.push(Box::new(crate::volumes::VolumeTask));
+    tasks.push(Box::new(crate::volumes::VolumeTask::default()));
     // extend here: P8
     tasks.push(Box::new(crate::handlers::HandlerTask));
     // extend here: P10
