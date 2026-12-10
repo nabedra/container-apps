@@ -1,14 +1,18 @@
-//! Production Raft / SQLite / HTTP checks for the cluster webhook protocol.
+//! Production Raft / SQLite / HTTPS checks for the cluster webhook protocol.
+//!
+//! 1.1.0 contract: a webhook URL is `https://`, and a delivery is one POST per event whose body
+//! is the event object (not the 1.0.0 array of one). The receivers here are HTTPS servers with a
+//! certificate from the CA of `support/v2_connections_webhooks.rs`, generated at test start and
+//! trusted by the daemons through `NodeConfig::extra_webhook_roots`.
 
+#[path = "support/v2_connections_webhooks.rs"]
+mod cw;
 mod support;
 
-use axum::{
-    Router,
-    body::Bytes,
-    extract::State,
-    http::{HeaderMap, StatusCode},
-    routing::post,
-};
+use bytes::Bytes;
+use http_body_util::{BodyExt, Full};
+use hyper::http::{HeaderMap, StatusCode};
+use hyper_util::rt::TokioIo;
 use nabedra_container_apps::{ErrorCode, NodeConfig, events, raft::RaftHandle, types::*, webhooks};
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, BTreeSet};
@@ -57,7 +61,7 @@ struct Receiver {
     addr: std::net::SocketAddr,
     url: String,
     state: ReceiverState,
-    server: tokio::task::JoinHandle<std::io::Result<()>>,
+    server: tokio::task::JoinHandle<()>,
 }
 
 impl Drop for Receiver {
@@ -70,16 +74,34 @@ impl Receiver {
     async fn start() -> Self {
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
         let addr = listener.local_addr().unwrap();
-        let url = format!("http://{addr}/events");
+        let url = format!("https://{addr}/events");
         let state = ReceiverState {
             receipts: Default::default(),
             wanted: Default::default(),
             status: Arc::new(AtomicU16::new(200)),
         };
-        let app = Router::new()
-            .route("/events", post(receive))
-            .with_state(state.clone());
-        let server = tokio::spawn(async move { axum::serve(listener, app).await });
+        let acceptor = cw::trusted_acceptor();
+        let served = state.clone();
+        let server = tokio::spawn(async move {
+            loop {
+                let Ok((tcp, _)) = listener.accept().await else {
+                    continue;
+                };
+                let (acceptor, state) = (acceptor.clone(), served.clone());
+                tokio::spawn(async move {
+                    let Ok(tls) = acceptor.accept(tcp).await else {
+                        return;
+                    };
+                    let service = hyper::service::service_fn(move |request| {
+                        let state = state.clone();
+                        async move { Ok::<_, std::convert::Infallible>(answer(state, request).await) }
+                    });
+                    let _ = hyper::server::conn::http1::Builder::new()
+                        .serve_connection(TokioIo::new(tls), service)
+                        .await;
+                });
+            }
+        });
         Self {
             addr,
             url,
@@ -122,7 +144,9 @@ async fn defer_request(
     use tokio::io::{AsyncReadExt, AsyncWriteExt};
     use tokio::net::{TcpListener, TcpStream};
     let proxy = TcpListener::bind("127.0.0.1:0").await.unwrap();
-    let url = format!("http://{}/events", proxy.local_addr().unwrap());
+    // The proxy copies bytes, so the TLS handshake runs end to end with the receiver and the
+    // first byte held back is the start of the client's handshake.
+    let url = format!("https://{}/events", proxy.local_addr().unwrap());
     let (arrived, arrival) = watch::channel(false);
     let (release, mut released) = watch::channel(false);
     let addr = receiver.addr;
@@ -139,15 +163,27 @@ async fn defer_request(
     (url, arrival, release)
 }
 
-async fn receive(
-    State(state): State<ReceiverState>,
-    headers: HeaderMap,
-    bytes: Bytes,
-) -> StatusCode {
-    let body: Value = serde_json::from_slice(&bytes).unwrap();
-    let events = body.as_array().unwrap();
-    assert_eq!(events.len(), 1);
-    let event = &events[0];
+async fn answer(
+    state: ReceiverState,
+    request: hyper::Request<hyper::body::Incoming>,
+) -> hyper::Response<Full<Bytes>> {
+    let (parts, body) = request.into_parts();
+    assert_eq!(parts.method, hyper::Method::POST);
+    assert_eq!(parts.uri.path(), "/events");
+    let bytes = body.collect().await.unwrap().to_bytes();
+    let status = receive(state, parts.headers, bytes).await;
+    hyper::Response::builder()
+        .status(status)
+        .body(Full::new(Bytes::new()))
+        .unwrap()
+}
+
+async fn receive(state: ReceiverState, headers: HeaderMap, bytes: Bytes) -> StatusCode {
+    let event: Value = serde_json::from_slice(&bytes).unwrap();
+    // 1.1.0: one event object per request, not an array.
+    assert!(event.is_object(), "body is not one event object: {event}");
+    assert_eq!(headers["content-type"], "application/json");
+    let event = &event;
     let seq = event["id"].as_u64().unwrap();
     assert_eq!(headers["x-nca-event-id"].to_str().unwrap(), seq.to_string());
     let signature = headers
@@ -193,6 +229,8 @@ async fn receive(
 }
 
 fn fast_webhook(cfg: &mut NodeConfig) {
+    // The daemons trust the test CA that signs the receivers' certificates.
+    cw::hooks(cfg);
     cfg.webhook_backoff_min = Duration::from_millis(50);
     cfg.webhook_timeout = Duration::from_secs(8);
     cfg.snapshot_logs_since_last = 5_000;
