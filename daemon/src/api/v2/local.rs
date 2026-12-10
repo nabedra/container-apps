@@ -87,8 +87,10 @@ pub async fn join(r: Req) -> ApiResult {
 
 /// `POST /v2/local/leave` (`nca machine leave`): this machine asks to leave the cluster, the
 /// 1.0.0 graceful `leave` action on its own ID. The machine moves to `Leaving`; its pods are
-/// moved off and the machine is removed once it holds nothing. A voter proposes through its
-/// own Raft instance; every other machine (a worker, whose Raft instance is idle, or a
+/// moved off, a voter gives up its Raft seat (a leader hands leadership over first, the
+/// leader's voter task), and the machine is removed once it holds nothing and no seat; its
+/// daemon then stops. A voter proposes through its own Raft instance, after checking that the
+/// voters left keep a quorum. Every other machine (a worker, whose Raft instance is idle, or a
 /// standby controller) forwards the command to the voters it knows (the peer `propose` route,
 /// mutual TLS with its machine certificate), trying each until the leader takes it. Body
 /// `{}`; answer `{"machine_id", "state": "leaving"}`.
@@ -114,17 +116,70 @@ pub async fn leave(r: Req) -> ApiResult {
         .filter(|raft| raft.membership().voters.contains(&me));
     match voter {
         Some(raft) => {
-            if raft.membership().voters.as_slice() == [me] {
-                return Err(Error::conflict(format!(
-                    "machine {me} is the cluster's only voter: the cluster would lose its last voter"
-                ))
-                .into());
-            }
+            leave_keeps_quorum(cluster, raft, me)?;
             raft.propose(command, None).await??;
         }
         None => forward_to_voters(&r, cluster, command).await?,
     }
     ok(&json!({"machine_id": me.to_string(), "state": "leaving"}))
+}
+
+/// Refuses the leave of voter `me` when the cluster would lose its quorum: the voters left
+/// that are joined, active, committed reachable and not suspected by SWIM must be a majority
+/// of the voters left. The only voter may leave only when a standby controller can take its
+/// seat.
+fn leave_keeps_quorum(
+    cluster: &crate::NodeCluster,
+    raft: &crate::raft::RaftHandle,
+    me: crate::types::MachineId,
+) -> crate::Result<()> {
+    use crate::types::OperationalState;
+    let membership = raft.membership();
+    let rest: Vec<_> = membership
+        .voters
+        .iter()
+        .copied()
+        .filter(|v| *v != me)
+        .collect();
+    if rest.is_empty() {
+        if membership.learners.is_empty() {
+            return Err(Error::conflict(format!(
+                "machine {me} is the cluster's only voter and no standby controller can take its \
+                 seat: leaving would leave the cluster without a voter. Join another controller \
+                 first (nca machine invite --role controller)"
+            )));
+        }
+        return Ok(());
+    }
+    let Some(state) = cluster.group_state() else {
+        return Err(Error::unavailable(
+            "this voter has no replicated state yet; try the leave again in a moment",
+        ));
+    };
+    let mut alive = 0;
+    for v in &rest {
+        let up = state
+            .machine(*v)?
+            .is_some_and(|m| m.joined && m.reachable && m.state == OperationalState::Active)
+            && !matches!(
+                cluster.swim.liveness(*v),
+                Some(
+                    crate::swim::Liveness::Suspect
+                        | crate::swim::Liveness::Dead
+                        | crate::swim::Liveness::Left
+                )
+            );
+        alive += usize::from(up);
+    }
+    if alive * 2 <= rest.len() {
+        return Err(Error::conflict(format!(
+            "machine {me} cannot leave: only {alive} of the other {} voters are active and \
+             reachable, so the cluster would lose its quorum. Bring the other controllers back \
+             first",
+            rest.len()
+        )));
+    }
+    Ok(())
 }
 
 /// A member without Raft hands `command` to the voters it knows (`POST /peer/v1/propose`),

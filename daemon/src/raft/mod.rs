@@ -1581,6 +1581,29 @@ impl RaftHandle {
             .await
     }
 
+    /// Hands this leader's leadership to the voter `to` (a leader that leaves gives up its
+    /// seat only once another voter leads). Returns once requested: the new leader shows in
+    /// [`Self::leader_watch`]. If `to` has not taken over within an election timeout, this node
+    /// steps down and an election runs.
+    pub async fn transfer_leader(&self, to: MachineId) -> Result<()> {
+        let _guard = self.inner.membership_lock.lock().await;
+        let m = self.require_leader()?;
+        if to.0 == self.inner.me || !membership_from(&m).voters.contains(&to) {
+            return Err(Error::conflict(format!(
+                "machine {to} is not another voter: leadership cannot go to it"
+            )));
+        }
+        if !caught_up(&m, self.inner.me, to.0, &self.inner.cfg) {
+            return Err(Error::conflict(format!("voter {to} has not caught up")));
+        }
+        self.inner
+            .raft
+            .trigger()
+            .transfer_leader(to.0)
+            .await
+            .map_err(|e| Error::unavailable(format!("raft: {e}")))
+    }
+
     /// Removes a voter or learner from the membership (needs a quorum of the remaining
     /// voters). Used by leave, after a standby replaced the voter.
     pub async fn remove(&self, id: MachineId) -> Result<()> {
@@ -1664,6 +1687,15 @@ impl RaftHandle {
             net::RpcRequest::ReadIndex => {
                 self.require_leader()?;
                 net::RpcResponse::ReadIndex(self.leader_read_index().await?)
+            }
+            net::RpcRequest::TransferLeader(req)
+                if *req.from_leader().leader_id().node_id() == from.0 =>
+            {
+                net::RpcResponse::TransferLeader(
+                    raft.handle_transfer_leader(req)
+                        .await
+                        .map_err(|e| Error::unavailable(format!("raft: {e}")))?,
+                )
             }
             _ => return Err(Error::forbidden("raft vote identity mismatch")),
         };

@@ -1188,13 +1188,27 @@ fn decide_after(
         .collect();
     let staying_voters = membership.voters.len() - leaving.len();
     let ready = membership.learners.iter().copied().find(|l| caught_up(*l));
-    // 2. Replace a leaving voter: promote a caught-up standby first, then remove it.
+    // 2. Replace a leaving voter: promote a caught-up standby first, then remove it. Without
+    // a standby that can take the seat the leaving voter still goes, as long as a voter
+    // stays: a leave never waits for a machine that may never come (`RaftHandle::remove`
+    // re-checks that the voters left keep a healthy quorum, and the leave itself was
+    // refused if it would not).
     if !leaving.is_empty() {
-        if staying_voters < target.max(1) {
-            if let Some(l) = ready {
-                return VoterAction::Promote(l);
-            }
-        } else if let Some(v) = leaving.first() {
+        if staying_voters < target.max(1)
+            && let Some(l) = ready
+        {
+            return VoterAction::Promote(l);
+        }
+        // A draining voter keeps its seat unless a standby replaces it (above).
+        let gone = |v: &MachineId| rec(*v).is_none_or(|m| m.state == OperationalState::Leaving);
+        let next = if staying_voters >= target.max(1) {
+            leaving.first()
+        } else if staying_voters >= 1 {
+            leaving.iter().find(|v| gone(v))
+        } else {
+            None
+        };
+        if let Some(v) = next {
             return VoterAction::RemoveVoter(*v);
         }
     } else if membership.voters.len() < target {
@@ -1245,6 +1259,34 @@ impl crate::leader::LeaderTask for VoterTask {
         );
         let r = match &action {
             VoterAction::Nothing => Ok(()),
+            // A leader that leaves hands leadership to a staying voter first; the new leader's
+            // voter task then removes it.
+            VoterAction::RemoveVoter(id) if *id == ctx.me => {
+                let staying = |v: &MachineId| {
+                    machines.iter().any(|m| {
+                        m.id == *v
+                            && m.joined
+                            && m.reachable
+                            && matches!(
+                                m.state,
+                                OperationalState::Active | OperationalState::Cordoned
+                            )
+                    })
+                };
+                match membership
+                    .voters
+                    .iter()
+                    .find(|v| **v != ctx.me && staying(v) && raft.is_caught_up(**v))
+                {
+                    Some(to) => {
+                        tracing::info!(to = %to, "leaving leader hands leadership over");
+                        ctx.raft.transfer_leader(*to).await
+                    }
+                    None => Err(Error::unavailable(
+                        "the leaving leader waits for a caught-up voter to hand leadership to",
+                    )),
+                }
+            }
             VoterAction::RemoveLearner(id) | VoterAction::RemoveVoter(id) => {
                 ctx.raft.remove(*id).await
             }

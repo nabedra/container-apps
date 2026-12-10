@@ -1552,7 +1552,9 @@ pub async fn machine(g: &Global, c: MachineCmd) -> Result<()> {
         done(
             g,
             format!(
-                "machine {} is leaving the cluster; its pods move to other machines",
+                "machine {} is leaving the cluster: its pods move to other machines, a \
+                 controller gives up its Raft seat, then the machine is removed from \
+                 `nca machines` and this daemon stops",
                 col(&v, "/machine_id")
             ),
             &v,
