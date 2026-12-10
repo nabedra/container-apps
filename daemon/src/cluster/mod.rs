@@ -1571,9 +1571,20 @@ fn reset_restored_state(path: &Path, authority: &recovery::Claim) -> Result<Rest
         .execute([key])?;
     }
     // Every machine record is an old machine, fenced by its tombstone: nothing it held can be
-    // confirmed released any more. Its allocations go now, as in a forced removal (job
-    // attempts placed there become `unknown`), so the restored leader removes each old
-    // machine, empty and leaving, with `machine.left`, and places its pods again.
+    // confirmed released any more. Its allocations go now, as in a forced removal, so the
+    // restored leader removes each old machine, empty and leaving, with `machine.left`, and
+    // places its pods again.
+    //
+    // A run whose attempt was in flight there ends exactly once, in this order:
+    // 1. a cron run ends `failed` ("lost in the restore"), done and not retried (DECISIONS 28,
+    //    [`end_lost_cron_runs`]);
+    // 2. every other attempt there becomes `unknown`, as in a forced removal. Those are handler
+    //    attempts: `init` records each one `failed` ([`restart_handler_runs`]), so the handler
+    //    task delivers its event again with a new attempt (at least once, v2.md §15). An
+    //    attempt of any other run is retried by the job pass once its machine is removed, which
+    //    the restored leader does at its first pass. Nothing stays `unknown`.
+    let now = now_ms();
+    end_lost_cron_runs(&tx, now)?;
     tx.execute(
         "UPDATE job_run SET state = 'unknown' WHERE state IN ('pending', 'running')
          AND (id, attempt) IN (SELECT id, attempt FROM job_attempt
@@ -1604,7 +1615,7 @@ fn reset_restored_state(path: &Path, authority: &recovery::Claim) -> Result<Rest
         }
     }
     crate::state::webhook::reset_for_new_group(&tx)?;
-    reset_machine_bound_state(&tx, now_ms())?;
+    reset_machine_bound_state(&tx, now)?;
     let pagination_epoch = (uuid::Uuid::new_v4().as_u128() % i64::MAX as u128) as i64 + 1;
     let authorization_epoch = i64::try_from(authority.authorization_epoch)
         .map_err(Error::internal)?
@@ -1663,9 +1674,7 @@ fn reset_restored_state(path: &Path, authority: &recovery::Claim) -> Result<Rest
 /// (failed: the machine is leaving), the open usage meters of the old machines (closed at
 /// their last settled report: nothing is invented for the time between the backup and the
 /// restore), and the resume cursor of every cron of the API (moved to now, so missed
-/// occurrences are skipped, never replayed), and cron runs whose attempt was in flight on a
-/// machine of the old cluster (ended `failed`, [`end_lost_cron_runs`]). In-flight handler
-/// runs are reset in [`init`].
+/// occurrences are skipped, never replayed).
 fn reset_machine_bound_state(tx: &rusqlite::Transaction<'_>, now: Millis) -> Result<()> {
     tx.execute_batch(
         "DELETE FROM idempotency;
@@ -1696,7 +1705,6 @@ fn reset_machine_bound_state(tx: &rusqlite::Transaction<'_>, now: Millis) -> Res
          ON CONFLICT(cron) DO UPDATE SET cursor = MAX(cursor, excluded.cursor)",
         [now],
     )?;
-    end_lost_cron_runs(tx, now)?;
     Ok(())
 }
 
@@ -1707,25 +1715,50 @@ const RUN_LOST_IN_RESTORE: &str = "the run was lost in the restore: its attempt 
 /// DECISIONS 28: a cron run of the API whose latest attempt was placed on a machine of the old
 /// cluster (every machine record is one) never hears from it again. That attempt and its run
 /// end `failed` with [`RUN_LOST_IN_RESTORE`]: no retry (the run is done) and no replay of
-/// missed occurrences (the cursor moved above). The attempt's allocation goes with it, as
-/// when an attempt ends in apply; its usage meter was closed above. A run whose next attempt
-/// was not placed yet is left to the job pass of the restored cluster.
+/// missed occurrences (the cursor moves in [`reset_machine_bound_state`]). The run ends once:
+/// `run.failed` is recorded here as `apply` records it when a run ends (`state::decl_cron`
+/// `sync_run`), and a finished run never changes again. The attempt's allocation goes with
+/// it, as when an attempt ends in apply; its usage meter is closed with the old machines'. An
+/// attempt already `unknown` in the backup (its machine was committed unreachable) is lost
+/// the same way. A run whose next attempt was not placed yet is left to the job pass of the
+/// restored cluster.
 fn end_lost_cron_runs(tx: &rusqlite::Transaction<'_>, now: Millis) -> Result<()> {
-    let lost: Vec<(String, String, String, i64)> = {
+    let lost: Vec<(String, String, String, String, i64, Option<String>)> = {
         let mut st = tx.prepare(
-            "SELECT r.id, r.app, r.job, j.attempt FROM run r
+            "SELECT r.id, r.app, r.job, c.cron_id, j.attempt, a.machine FROM run r
              JOIN cron_run c ON c.id = r.id
              JOIN job_run j ON j.id = r.id
                AND j.attempt = (SELECT MAX(attempt) FROM job_run WHERE id = r.id)
              JOIN job_attempt a ON a.id = r.id AND a.attempt = j.attempt
              WHERE r.done = 0 AND a.machine IS NOT NULL
-               AND j.state IN ('pending', 'running', 'unknown')",
+               AND j.state IN ('pending', 'running', 'unknown')
+               AND c.state NOT IN ('succeeded', 'failed', 'cancelled')",
         )?;
-        let rows = st.query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)))?;
+        let rows = st.query_map([], |r| {
+            Ok((
+                r.get(0)?,
+                r.get(1)?,
+                r.get(2)?,
+                r.get(3)?,
+                r.get(4)?,
+                r.get(5)?,
+            ))
+        })?;
         rows.collect::<rusqlite::Result<_>>()?
     };
-    for (run, app, job, attempt) in lost {
+    for (run, app, job, cron_id, attempt, machine) in lost {
         let ordinal = u32::try_from(attempt).map_err(Error::internal)?;
+        // v2.md §12.1: the envelope names the cron's app (none for the engine scope `_crons`
+        // of a cron without one, `state::decl_cron::NO_APP_SCOPE`) and the attempt's machine.
+        let subject_app = (app != "_crons").then(|| app.clone());
+        let data = crate::events::with_subject(
+            serde_json::json!({
+                "run_id": run, "cron_id": cron_id, "attempt": attempt,
+                "exit_code": null, "message": RUN_LOST_IN_RESTORE,
+            }),
+            subject_app.as_deref(),
+            machine.as_deref(),
+        );
         let instance = InstanceId::new(app, format!("{job}.{run}"), ordinal).to_string();
         for sql in [
             "DELETE FROM allocation WHERE instance = ?1 AND generation = ?2",
@@ -1743,7 +1776,33 @@ fn end_lost_cron_runs(tx: &rusqlite::Transaction<'_>, now: Millis) -> Result<()>
                exit_code = NULL, message = ?4 WHERE id = ?1",
             rusqlite::params![run, attempt, now, RUN_LOST_IN_RESTORE],
         )?;
+        append_restore_event(tx, now, event_type::RUN_FAILED, &data)?;
     }
+    Ok(())
+}
+
+/// Appends one event to the restored log as `apply` does (`state::db::append_event`): the next
+/// `event_seq`, which never goes back.
+fn append_restore_event(
+    tx: &rusqlite::Transaction<'_>,
+    at: Millis,
+    event_type: &str,
+    data: &serde_json::Value,
+) -> Result<()> {
+    let seq: i64 = tx.query_row(
+        "SELECT COALESCE((SELECT value FROM state_meta WHERE key = 'event_seq'), 0) + 1",
+        [],
+        |r| r.get(0),
+    )?;
+    tx.execute(
+        "INSERT INTO event (seq, type, ts, data) VALUES (?1, ?2, ?3, ?4)",
+        rusqlite::params![seq, event_type, at, data.to_string()],
+    )?;
+    tx.execute(
+        "INSERT INTO state_meta (key, value) VALUES ('event_seq', ?1)
+         ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+        [seq],
+    )?;
     Ok(())
 }
 
