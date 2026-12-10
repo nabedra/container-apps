@@ -300,11 +300,6 @@ class CursorExpiredTests(FakeCase):
         self.assertEqual(len(got), 4)
         self.assertEqual(len(self.fake.requests_to("/v2/events")), 2)
 
-    # PRODUCT (minor): after CursorExpiredError raised by a reconnect, `Watch._next_event` does not call
-    # `_fail()` (only the TransportError/UnavailableError path does, via `_reconnect_or_raise`), so the
-    # watch is not finished: the next `next()` opens a third connection instead of raising StopIteration.
-    # Module and function: events.Watch._next_event (the `self._reconnect()` call in the broken-stream branch).
-    @unittest.expectedFailure
     def test_pyft_010_the_watch_is_finished_after_a_cursor_expired_on_reconnect(self) -> None:
         self.fake.on("GET", "/v2/events", Stream([ev(1)], end="cut", headers={"X-NCA-Event-Cursor": "0"}), self.expired())
         watch = self.cluster().watch(cursor=0)
@@ -522,10 +517,6 @@ class StreamTests(FakeCase):
         with self.assertRaises(nca.ContainerAppsError):
             list(self.cluster()._transport.stream("/v2/s"))
 
-    # PRODUCT: PYCMP-003 (no standard exception escapes a public call) vs `Stream.__next__`, which decodes
-    # each line with `except (UnicodeDecodeError, ValueError)`: a line nested a million levels deep makes json.loads
-    # raise RecursionError, which reaches the caller of the log or watch iteration.
-    @unittest.expectedFailure
     def test_pycmp_003_a_deeply_nested_line_raises_a_typed_error(self) -> None:
         self.fake.on("GET", "/v2/s", Stream([{"n": 1}, "[" * 1_000_000 + "]" * 1_000_000], end="close"))
         with self.assertRaises(nca.ContainerAppsError):

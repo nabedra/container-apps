@@ -167,33 +167,35 @@ class IdTests(FakeCase):
         self.assertEqual(len(self.fake.api_requests(path=f"/v2/apps/{name}/status")), 1)
 
     def test_pyedge_004_opaque_ids_never_add_a_path_segment(self) -> None:
-        """PYEDGE-004*: an id the cluster issued is refused or encoded as one segment; ``/`` never reaches
-        the path raw (v2.md section 1 allows only ``[A-Za-z0-9._:-]`` in server-issued ids)."""
+        """PYEDGE-004*: an id the cluster issued is refused locally by the id rule when it holds anything
+        outside ``[A-Za-z0-9._:-]`` or is empty or longer than 255 characters (v2.md section 1): ``ValidationError``
+        and no request, so ``/`` never reaches the path, raw or encoded."""
         c = self.client
-        # (call, number of "/" in the path the call may send: the id must add none)
+        # (call, the path the call sends for an accepted id)
         calls = {
-            "machines.get": (lambda v: c.machines.get(v), 3), "machines.pods": (lambda v: c.machines.pods(v), 4),
-            "runs.get": (lambda v: c.crons.runs.get(v), 3), "runs.cancel": (lambda v: c.crons.runs.cancel(v), 3),
-            "tokens.revoke": (lambda v: c.tokens.revoke(v), 3), "volumes.detached": (lambda v: c.volumes.detached(v), 3),
+            "machines.get": (lambda v: c.machines.get(v), "/v2/machines/{}"),
+            "machines.pods": (lambda v: c.machines.pods(v), "/v2/machines/{}/pods"),
+            "runs.get": (lambda v: c.crons.runs.get(v), "/v2/runs/{}"),
+            "runs.cancel": (lambda v: c.crons.runs.cancel(v), "/v2/runs/{}:cancel"),
+            "tokens.revoke": (lambda v: c.tokens.revoke(v), "/v2/tokens/{}"),
+            "volumes.detached": (lambda v: c.volumes.detached(v), "/v2/volumes/{}:detached"),
         }
-        sent = 0
-        for value in ["a/b", "a b", "a\x00b", "a\nb", "", "x" * 256, "a?b", "a#b", "%41", "é"]:
-            for name, (call, slashes) in calls.items():
-                with self.subTest(name, value=value):
-                    self.fake.requests.clear()
-                    try:
-                        call(value)
-                    except nca.ValidationError:
-                        continue
-                    except nca.NotFoundError:
-                        pass
-                    for request in self.fake.api_requests():
-                        sent += 1
-                        path = request.target.split("?")[0]
-                        self.assertEqual(path.count("/"), slashes, path)
-                        self.assertTrue(path.isascii() and " " not in path, path)
-        # Control: the counter would notice a raw slash.
-        self.assertNotEqual("/v2/machines/a/b".count("/"), 3)
+        for value in ["a/b", "a b", "a\x00b", "a\nb", "", "x" * 256, "a?b", "a#b", "%41", "é", "a%2Fb"]:
+            for name, (call, _) in calls.items():
+                with self.subTest(name, value=value), self.assertRaises(nca.ValidationError):
+                    call(value)
+        self.assertEqual(self.fake.requests, [], "not even the handshake: every refusal is local")
+        # Control: an id of the allowed alphabet, 255 characters long, is one segment.
+        for name, (call, template) in calls.items():
+            with self.subTest(name, accepted=True):
+                self.fake.requests.clear()
+                value = "a:b.c_d-" + "e" * 247
+                try:
+                    call(value)
+                except nca.ContainerAppsError:
+                    pass  # whatever the fixture answers; the request itself is the assertion
+                paths = [r.target.split("?")[0] for r in self.fake.api_requests()]
+                self.assertIn(template.format(value.replace(":", "%3A")), paths)
 
     def test_pyedge_004_the_documented_connection_id_is_one_encoded_segment(self) -> None:
         """v2.md section 1: ``api->db/tcp`` is ``/v2/connections/api-%3Edb%2Ftcp``; ``a%41`` is ``a%2541``."""
@@ -207,18 +209,14 @@ class IdTests(FakeCase):
         self.assertEqual(self.fake.api_requests()[-1].path, "/v2/connections/x%2Fy")
 
     def test_pyedge_004_the_registry_host_is_lowercase_without_scheme_or_path(self) -> None:
-        """PYEDGE-004*: a scheme, a path, userinfo or a space is refused locally; upper case is either
-        refused or sent lower-case (plan: "normalized lowercase"), never sent as given."""
+        """PYEDGE-004*: a scheme, a path, userinfo or a space is refused locally; upper case is accepted and
+        lower-cased (plan: host normalized), never refused and never sent as given."""
         self.fake.on("PUT", "/v2/registries/ghcr.io", fx.REGISTRY)
         for bad in ["https://ghcr.io", "ghcr.io/acme", "user@ghcr.io", "ghcr io", "", "ghcr.io\n"]:
             with self.subTest(bad), self.assertRaises(nca.ValidationError):
                 self.client.registries.set(bad, username="u", password="p")
-        try:
-            self.client.registries.set("GHCR.IO", username="u", password="p")
-        except nca.ValidationError:
-            pass
-        else:
-            self.assertEqual(self.fake.api_requests()[-1].path, "/v2/registries/ghcr.io")
+        self.client.registries.set("GHCR.IO", username="u", password="p")
+        self.assertEqual(self.fake.api_requests()[-1].path, "/v2/registries/ghcr.io")
         self.fake.on("GET", "/v2/registries/registry.local%3A5000", fx.REGISTRY)
         self.client.registries.get("registry.local:5000")
         self.assertEqual(self.fake.api_requests()[-1].path, "/v2/registries/registry.local%3A5000")

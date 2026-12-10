@@ -359,9 +359,9 @@ class EqualityTests(unittest.TestCase):
 
 
 class UnitTests(unittest.TestCase):
-    """v2.md section 7: the wire carries bytes and milliseconds; strings are read and canonicalised.
-    (PYCOR-008's text says to_dict gives the strings as given; v2.md 7.1 and DECISIONS fix integers.
-    These tests follow v2.md; the conflict is in the report.)"""
+    """v2.md section 7 (the decided PYCOR-008): ``to_dict()`` emits the canonical wire form, bytes and
+    milliseconds; sizes and durations are read from strings and canonicalised, while image references,
+    schedules and price decimals pass through as given (the daemon normalizes them, v2.md section 8)."""
 
     SIZES = {"512Mi": 536870912, "2Gi": 2147483648, "1G": 10**9, "1.5Gi": 1610612736, "6Mi": 6291456, "8Gi": 8589934592,
              "1000000000": 10**9, "2T": 2 * 10**12, "1Ti": 2**40, "0.5Gi": 536870912, "256M": 256 * 10**6, "1k": 1000}
@@ -612,18 +612,25 @@ class ValidationTableTests(unittest.TestCase):
             App.from_dict(data)
         self.assertEqual(raised.exception.path, "id")
 
-    # PRODUCT/DOC CONFLICT: PYCOR-006 asks that "a declaration with 5 defects names 5 paths" in one
-    # local ValidationError; v2.md section 5 says the daemon reports the first error only and the SDK
-    # uses the same paths. specs.py stops at the first defect (every _check_* raises at once), so this
-    # follows v2.md and fails the rubric text.
-    @unittest.expectedFailure
-    def test_pycor_006_a_declaration_with_five_defects_names_five_paths(self) -> None:
-        data = {"id": "Bad", "pod_spec": {"image": "", "port": 0}, "scale": -1, "routes": [{"domain": "x"}]}
-        with self.assertRaises(nca.ValidationError) as raised:
-            App.from_dict(data)
-        text = str(raised.exception)
-        for path in ("id", "pod_spec.image", "pod_spec.port", "scale", "routes[0].domain"):
-            self.assertIn(path, text)
+    def test_pycor_006_a_declaration_with_five_defects_names_the_same_first_path_on_every_run(self) -> None:
+        """v2.md section 5 (decision): the first failure only, in document order (the order of the declaration's
+        fields, not of the caller's keys), the same on every run; the other four defects are not named."""
+        defects = {"id": "Bad", "pod_spec": {"image": "", "port": 0}, "scale": -1, "routes": [{"domain": "x"}]}
+        reordered = {k: defects[k] for k in ("routes", "scale", "pod_spec", "id")}
+        seen = set()
+        for data in (defects, reordered) * 10:
+            with self.assertRaises(nca.ValidationError) as raised:
+                App.from_dict(copy.deepcopy(data))
+            seen.add((raised.exception.path, str(raised.exception)))
+        self.assertEqual(len(seen), 1, "one answer on every run, whatever the order of the caller's keys")
+        ((path, text),) = seen
+        self.assertEqual(path, "id")
+        for later in ("pod_spec.image", "pod_spec.port", "scale", "routes[0].domain"):
+            self.assertNotIn(later, text, "the first failure only")
+        valid_id = {**defects, "id": "good"}
+        with self.assertRaises(nca.ValidationError) as second:
+            App.from_dict(valid_id)
+        self.assertEqual(second.exception.path, "pod_spec.image", "with the first defect fixed, the next in document order")
 
 
 # ── from_dict: paths, unknown fields, missing fields ────────────────────────────────────────

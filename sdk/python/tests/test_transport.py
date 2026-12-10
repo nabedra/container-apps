@@ -676,19 +676,12 @@ class ErrorMappingTests(FakeCase):
                     if want is cls:
                         seen[code] = type(exc)
                         self.assertEqual((exc.code, exc.request_id), (code, "req_zz9"))
-                        if code != "unknown_outcome":  # that one is the PRODUCT defect below
-                            self.assertEqual(exc.status, status)
-                            self.assertIn(f"msg {code}", exc.message)
+                        self.assertEqual(exc.status, status)
+                        self.assertIn(f"msg {code}", exc.message)
                     if code == "invalid":
                         self.assertEqual(exc.path, "a.b")
         self.assertEqual(len(set(seen.values())), 7, "seven codes, seven distinct classes")
 
-    # PRODUCT: PYCMP-002 says the exception carries the answer's code, message, request_id and HTTP
-    # status "for the class of a definitive answer after the SDK's internal retries". When every
-    # attempt of a non-repeatable write is answered 504 unknown_outcome, `_transport._Transport._call`
-    # builds the final UnknownOutcomeError itself (end of the method) with the SDK's own text and
-    # without `status=`, so `.status` is None and the daemon's message is dropped.
-    @unittest.expectedFailure
     def test_pycmp_002_unknown_outcome_after_retries_carries_status_and_message(self) -> None:
         self.fake.on("POST", "/v2/apps/web:rollback", closing(error(504, "unknown_outcome", "proposed, outcome lost")))
         with fast_backoff(), self.assertRaises(nca.UnknownOutcomeError) as raised:
@@ -803,12 +796,6 @@ HOSTILE = {
 
 
 class NothingEscapesTests(FakeCase):
-    # PRODUCT: PYCMP-003 "No standard exception ... escapes a public call, whatever the arguments, the
-    # server or the network do". An answer (success or error, any call) whose JSON is nested about
-    # 100,000 deep makes `json.loads` raise RecursionError, which `_transport._decode_json` callers
-    # (`_Transport._call`, `_success`, `Stream`) do not catch (they catch ValueError only), so the
-    # RecursionError reaches the caller instead of a TransportError.
-    @unittest.expectedFailure
     def test_pycmp_003_deeply_nested_json_answers_do_not_escape(self) -> None:
         deep = b"[" * 100000 + b"]" * 100000
         escapes: list[str] = []

@@ -166,9 +166,16 @@ class ValueTests(unittest.TestCase):
                 self.assertEqual(S.Machine._from_wire(MACHINE | {"status": state}).status, state)
                 self.assertEqual(Event._from_wire(EVENT_WIRE | {"type": state}).type, state)
 
-    def test_pycor_017_delete_is_spelled_remove(self) -> None:
-        self.assertEqual(S.Change._from_wire(TABLE[18][1] | {"action": "delete"}).action, "remove")
-        self.assertEqual(S.Change._from_wire(TABLE[18][1] | {"action": "create"}).action, "create")
+    def test_pycor_017_the_daemons_remove_action_is_read_as_remove(self) -> None:
+        """v2.md 10.1 / decision 22: the daemon sends ``remove``; the SDK accepts no ``delete`` alias, and an
+        action it does not know is returned as given like every other enum-like string of the result types."""
+        for action in ("create", "update", "remove"):
+            with self.subTest(action):
+                self.assertEqual(S.Change._from_wire(TABLE[18][1] | {"action": action}).action, action)
+        for unknown in ("delete", "purge", ""):
+            with self.subTest(unknown):
+                self.assertEqual(S.Change._from_wire(TABLE[18][1] | {"action": unknown}).action, unknown)
+                self.assertNotEqual(S.Change._from_wire(TABLE[18][1] | {"action": unknown}).action, "remove")
 
     def test_pycor_017_an_unknown_log_stream_reads_as_unknown(self) -> None:
         self.assertEqual(S.Log._from_wire(TABLE[4][1] | {"stream": "stdout"}).stream, "stdout")
@@ -326,12 +333,6 @@ class ToleranceTests(unittest.TestCase):
                 with self.subTest(cls.__name__, junk=repr(junk)), self.assertRaises(nca.ContainerAppsError):
                     cls._from_wire(junk)
 
-    # PRODUCT: PYEDGE-010 says a known field of the wrong type (a revision given as a string) or a missing
-    # required field "raises ... as TransportError, never KeyError or TypeError". status.py `_malformed`
-    # raises the base `ContainerAppsError` (code "invalid_response"), which is not a TransportError, so a
-    # caller that catches TransportError for "the cluster answered garbage" (the plan's class for
-    # malformed answers, and what `_transport._success` raises for non-JSON) misses it.
-    @unittest.expectedFailure
     def test_pyedge_010_a_malformed_answer_raises_transport_error(self) -> None:
         with self.assertRaises(nca.TransportError):
             S.ClusterStatus._from_wire(TABLE[2][1] | {"revision": "5"})
