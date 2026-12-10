@@ -474,8 +474,26 @@ pub(crate) fn target_status(
     } else {
         (S::Pending, None)
     };
-    status.state = state;
-    status.message = message.clone();
+    // The `AppStatus` entry is never `superseded` (v2.md §10.2: rules 3-6 for the app's
+    // current generation): a superseded deployment's entry keeps its own generation and the
+    // counts, with the state and message `apps.status` gives now. An app that is gone wants
+    // no pod (rule 5: `ready`), and its message says it was removed.
+    (status.state, status.message) = if state != S::Superseded {
+        (state, message.clone())
+    } else {
+        match &decl {
+            Some(d) => {
+                let current = DeploymentTarget {
+                    app: t.app.clone(),
+                    incarnation: d.incarnation,
+                    generation,
+                };
+                let (now, _, _) = target_status(c, &current)?;
+                (now.state, now.message)
+            }
+            None => (S::Ready, Some("app was removed".to_string())),
+        }
+    };
     Ok((status, state, message))
 }
 
