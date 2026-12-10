@@ -308,15 +308,23 @@ pub fn AtMostOneSurge(p: &Committed, app: &str, pod: &str) -> Result<(), String>
     Ok(())
 }
 
-/// A12: exactly `expected` `capacity.required` events name `instance`.
-pub fn OneCapacityEventPerShortage(events: &[Event], instance: &str) -> Result<(), String> {
-    let n = events
+/// A12 (1.1.0): one shortage episode of `pending_pods` pods is announced by exactly one
+/// `capacity.needed` event in `events` (docs/api/v2.md §12.2: it names the pending pods in
+/// aggregate, not by instance, and is only repeated on growth, on a join with the shortage
+/// unresolved and every `capacity_repeat`).
+pub fn OneCapacityEventPerShortage(events: &[Event], pending_pods: u64) -> Result<(), String> {
+    let needed: Vec<_> = events
         .iter()
-        .filter(|e| e.event_type == event_type::CAPACITY_REQUIRED)
-        .filter(|e| e.data.to_string().contains(instance))
-        .count();
-    if n != 1 {
-        return Err(format!("{n} capacity.required events for {instance}"));
+        .filter(|e| e.event_type == event_type::CAPACITY_NEEDED)
+        .collect();
+    if needed.len() != 1 {
+        return Err(format!("{} capacity.needed events", needed.len()));
+    }
+    if needed[0].data["pending_pods"] != pending_pods {
+        return Err(format!(
+            "capacity.needed names {} pending pods, expected {pending_pods}: {}",
+            needed[0].data["pending_pods"], needed[0].data
+        ));
     }
     Ok(())
 }

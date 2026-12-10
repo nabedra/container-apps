@@ -314,20 +314,10 @@ impl Cluster {
         }
     }
 
-    /// Waits until the node's admin API answers `/v1/status`.
-    #[cfg(feature = "legacy-v1")]
-    pub async fn wait_serving(&self, idx: usize) {
-        let admin = self.nodes[idx].admin();
-        wait_until(LONG, &format!("node {idx} serves /v1/status"), || {
-            let admin = admin.clone();
-            async move { admin.status().await.ok() }
-        })
-        .await;
-    }
-
-    /// Without `legacy-v1` there is no `/v1`: waits until the node's own `GET /v2/local/status`
-    /// (Unix socket) says it is initialised and, for a voter, that it knows a leader.
-    #[cfg(not(feature = "legacy-v1"))]
+    /// Waits until the node's own `GET /v2/local/status` (Unix socket) says it is initialised
+    /// and, for a voter, that it knows a leader. Every node answers it, workers included
+    /// (`/v1/status` is a controller route: a worker never answers it, so a restarted worker
+    /// would be waited for forever).
     pub async fn wait_serving(&self, idx: usize) {
         let admin = self.nodes[idx].admin();
         wait_until(LONG, &format!("node {idx} serves /v2/local/status"), || {
@@ -415,12 +405,21 @@ impl Cluster {
     /// Join with a fresh single-use token through node 0, then restart into the enrolled
     /// state and wait until the machine is joined and serving.
     pub async fn join(&mut self, idx: usize) -> MachineId {
-        // The first slots cover the three-voter group and two standby positions.
+        // The first slots cover the three-voter group and two standby positions; later ones
+        // enrol as workers (1.1.0: they serve no admin API; see [`Cluster::join_as`] for a
+        // controller outside the Raft group, which relays admin calls).
         let scope = if idx < 5 {
             "join-control-plane"
         } else {
             "join"
         };
+        self.join_as(idx, scope).await
+    }
+
+    /// Like [`Cluster::join`] with the legacy v1 token scope given: `join-control-plane` (a
+    /// controller: voter, standby, or a member outside the group that relays) or `join` (a
+    /// worker).
+    pub async fn join_as(&mut self, idx: usize, scope: &str) -> MachineId {
         let token = self
             .admin()
             .await
