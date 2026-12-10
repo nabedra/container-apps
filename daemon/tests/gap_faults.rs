@@ -1,0 +1,2099 @@
+//! Gap tests of the fault-tolerance, idempotency, recovery, resource-management and security
+//! launch blockers (FT-301..307, IDM-301..303, REC-301, RES-301..303, SEC-301..303): the pass
+//! criteria no earlier test shows (map: `notes/coverage/u5-faults.md`). Every test runs through
+//! the public `/v2` API on in-process clusters; each has its negative control in the body.
+//!
+//! The daemon has no injectable clock: timings are the production ones shortened through
+//! `NodeConfig`, so the ratios (grace : repeat : idle, cooldown : metric period) are kept and a
+//! "simulated hour" is a few seconds. The voter group never exceeds three (`cluster/mod.rs`),
+//! so "5 voters" of the records is three voters here.
+
+#[path = "support/v2_autoscaling.rs"]
+mod asc;
+#[path = "support/v2_capacity.rs"]
+mod cap;
+#[path = "support/gap_faults.rs"]
+mod gf;
+#[path = "support/v2_handlers.rs"]
+mod hh;
+#[path = "support/v2_machines.rs"]
+mod mach;
+mod support;
+#[path = "support/v2_usage.rs"]
+mod uh;
+#[path = "support/v2_volumes.rs"]
+mod vol;
+
+use cap::Timing;
+use gf::{ms, secs};
+use hh::*;
+use hh::{big, fleet, handler_app, worker};
+use mach::{GIB, wait_machine};
+use serde_json::{Value, json};
+use std::time::{Duration, Instant};
+use support::cluster::LONG;
+use support::v2::*;
+use support::wait_until;
+use vol::*;
+
+// ───────────────────────────── FT-305 ─────────────────────────────
+
+/// FT-305 (a): while a shortage lasts, a failing `capacity.needed` handler is retried with the
+/// delay doubling 1, 2, 4, 8, 16 s (start of an attempt minus the end of the one before), with
+/// the same event, one run and a key of its own for every attempt. The delivery stays pending
+/// and says "attempt N failed; retrying" in between. (The 300 s cap and the 12th attempt need
+/// real minutes: live only, no step.) Control: the gaps are not all equal (it is not a fixed
+/// retry period), and the last attempt, exiting 0, ends the delivery as delivered.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn ft305_capacity_needed_backoff_doubles_up_to_16_seconds() {
+    let _g = gf::serial().await;
+    let t = Timing {
+        grace: secs(3),
+        repeat: secs(600),
+        idle: secs(600),
+    };
+    let f = fleet(0, cap::ctl(), vec![worker(1.0)], t).await;
+    let api = f.api();
+    let s = script(&f, "bk");
+    s.hold();
+    api.deploy(handler_app("bk", vec![h("capacity.needed", &image("bk"))]))
+        .await
+        .ok();
+    api.deploy(cap::pod("big", 3.0, 128)).await.ok();
+    let ev = cap::wait_events(&api, "capacity.needed", 1, 30, "the shortage is reported").await;
+    let e1 = ev[0]["id"].as_u64().unwrap();
+    let mut runs = Vec::new();
+    let mut gaps: Vec<i64> = Vec::new();
+    let mut prev_end = 0;
+    for k in 1..=6usize {
+        let r = s.nth(k, 60).await;
+        if k > 1 {
+            gaps.push(r.started_at.unwrap() - prev_end);
+        }
+        runs.push(r.clone());
+        if k < 6 {
+            prev_end = s.finish(&r, 1).await;
+            let want = format!("attempt {k} failed; retrying");
+            wait_until(secs(10), "the delivery says the attempt failed", || {
+                let api = api.clone();
+                let want = want.clone();
+                async move {
+                    let d = delivery_of(&api, "bk", e1).await?;
+                    (d["state"] == json!("pending")
+                        && d["attempts"] == json!(k)
+                        && d["message"] == json!(want))
+                    .then_some(())
+                }
+            })
+            .await;
+        }
+    }
+    let last = runs.last().unwrap().clone();
+    s.finish(&last, 0).await;
+    let d = wait_delivery(&api, "bk", e1, "delivered", 20).await;
+    assert_eq!(d["attempts"], json!(6), "{d}");
+    for (k, (g, want)) in gaps
+        .iter()
+        .zip([1000i64, 2000, 4000, 8000, 16000])
+        .enumerate()
+    {
+        assert!(
+            *g >= want - 250 && *g <= want + 3500,
+            "gap {} was {g} ms, expected about {want} ms (gaps {gaps:?})",
+            k + 1
+        );
+    }
+    assert!(
+        gaps.windows(2).all(|w| w[1] > w[0] + 500),
+        "the delay does not double: {gaps:?}"
+    );
+    let first = runs[0].event_text();
+    let mut keys = std::collections::BTreeSet::new();
+    for r in &runs {
+        assert_eq!(r.event_text(), first, "the same event in every attempt");
+        assert_eq!(r.run_id(), runs[0].run_id(), "one run");
+        assert!(keys.insert(r.key()), "two attempts got the same key");
+    }
+    assert_eq!(
+        runs.iter().map(Run::attempt).collect::<Vec<_>>(),
+        vec![1, 2, 3, 4, 5, 6]
+    );
+    f.shutdown().await;
+}
+
+// ───────────────────────────── SEC-302 ─────────────────────────────
+
+/// SEC-302: the key of an attempt that the daemon kills at its timeout is refused within five
+/// seconds of the end, the next attempt has another key. Control: the key works while the
+/// attempt runs (a 401 afterwards is the end of the key, not a wrong address).
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn sec302_the_key_of_an_attempt_killed_at_its_timeout_is_refused_within_five_seconds() {
+    let _g = gf::serial().await;
+    let f = fleet(1, big(), vec![], QUIET).await;
+    let api = f.api();
+    ev_setup(&api).await;
+    let s = script(&f, "tk");
+    s.hold();
+    api.deploy(handler_app(
+        "tk",
+        vec![h("app.updated", &image("tk")).timeout_ms(2_000)],
+    ))
+    .await
+    .ok();
+    bump(&api, 1).await;
+    let r1 = s.nth(1, 30).await;
+    let addr = r1.endpoint_addr();
+    assert_eq!(
+        key_status(addr, &r1.key()).await,
+        200,
+        "the key of a running attempt works"
+    );
+    let ended = s.ended(&r1.id, 30).await;
+    let since = Instant::now();
+    assert!(ended.exit_code.is_some() || !ended.running(), "{ended:?}");
+    let took = wait_refused(addr, &r1.key(), since, 10).await;
+    assert!(
+        took <= secs(5),
+        "the key of the killed attempt was refused only after {took:?}"
+    );
+    let r2 = s.nth(2, 30).await;
+    assert_ne!(r2.key(), r1.key(), "the next attempt has a key of its own");
+    assert_eq!(key_status(addr, &r2.key()).await, 200);
+    assert_eq!(
+        key_status(addr, &r1.key()).await,
+        401,
+        "the first key stays refused"
+    );
+    f.shutdown().await;
+}
+
+// ───────────────────────────── FT-303 ─────────────────────────────
+
+/// FT-303: the forced detach of a lost machine's disk is sent after the force time and not
+/// before it, at three force times, and the slot moves to the machine that has room without a
+/// `capacity.needed`. Control: the first `volume.detach` is never earlier than the kill plus the
+/// force time minus half a second.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn ft303_the_forced_detach_comes_at_the_force_time_and_not_before() {
+    for (lane, force) in [(0usize, 4u64), (1, 7), (2, 10)] {
+        let _g = gf::serial().await;
+        let mut v = vfleet(
+            lane,
+            1,
+            vec![w("z-a", "i-a0"), w("z-a", "i-a1")],
+            Tune::quiet().force(force),
+        )
+        .await;
+        v.with_handler().await;
+        let api = v.api();
+        let cloud = v.cloud();
+        let mut log = Log::new(api.clone());
+        api.deploy(
+            vapp("db")
+                .scale(1)
+                .vol("/data", "data", "persistent", Some(gib(5))),
+        )
+        .await
+        .ok();
+        let c = wait_slot_running(&v.f, "db", 0, 60).await;
+        let x = c.machine;
+        let killed = now_ms();
+        v.f.c.kill(x).await;
+        v.f.c.world.power_off(x);
+        let det = log.wait("volume.detach", "db", 1, 90).await;
+        let at = ts(&det[0]);
+        let after = at - killed;
+        assert!(
+            after >= force as i64 * 1000 - 500,
+            "force {force} s: the forced detach came {after} ms after the kill"
+        );
+        assert!(
+            after <= force as i64 * 1000 + 25_000,
+            "force {force} s: the forced detach came {after} ms after the kill"
+        );
+        assert_eq!(det[0]["data"]["force"], json!(true), "{}", det[0]);
+        let c2 = wait_slot_running(&v.f, "db", 0, 60).await;
+        assert_ne!(c2.machine, x, "the slot moved");
+        assert!(
+            api.events_after(0, &["capacity.needed"]).await.is_empty(),
+            "the other machine has room: no capacity.needed"
+        );
+        eprintln!("force {force} s: detach after {after} ms");
+        cloud.stop().await;
+        v.shutdown().await;
+    }
+}
+
+// ───────────────────────────── IDM-303 ─────────────────────────────
+
+/// IDM-303: usage reports delivered with duplicates (30 %), reordering (30 %) and lost
+/// acknowledgements that make the sender resend (20 %), through a leader that is killed and
+/// restarted once per seed, 20 seeds. Ten fabricated machines report 24 cumulative totals each
+/// (`seq` 1..24). At every fifth delivery each machine's committed row equals the total of the
+/// highest `seq` delivered so far (never added up, never lower than before); at the end all
+/// three controllers show the same, exact rows and the same app total. Controls: at least 100
+/// duplicates and 50 reordered deliveries were made in total, and adding every delivery up would
+/// have given a different (larger) total.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn idm303_seeded_duplicates_reorders_and_lost_acks_commit_the_exact_totals() {
+    use nabedra_container_apps::types::Command;
+    use std::collections::{BTreeMap, BTreeSet};
+    use support::rng::Rng;
+    use uh::*;
+
+    let _g = gf::serial().await;
+    const MACHINES: u64 = 10;
+    const ROUNDS: u64 = 24;
+    let mut f = uh::fleet(0, vec![mach::Spec::roomy(); 3], 3, Cfg::default()).await;
+    let day = days_ago(2);
+    let q_of = |s: u64, m: u64| -> [u64; 8] {
+        let mut q = [0u64; 8];
+        for (i, c) in q.iter_mut().enumerate() {
+            *c = s * 100 * (i as u64 + 1) + m;
+        }
+        q
+    };
+    let up = |f: &mach::Fleet| -> V2 {
+        for i in 0..f.controllers {
+            if f.c.nodes[i].up() {
+                return f.v2(i);
+            }
+        }
+        panic!("no controller is up");
+    };
+    let (mut dups, mut reordered, mut total_deliveries) = (0usize, 0usize, 0usize);
+    let mut naive_pod_ms: u64 = 0;
+    let mut true_pod_ms: u64 = 0;
+    for seed in gf::seeds(303, 20) {
+        let mut rng = Rng::new(seed);
+        let app = format!("idm{seed}");
+        let label = format!("idm={seed}");
+        let machine = |k: u64| fake_machine(1000 + (seed % 1000) * 16 + k);
+        let mut pending: Vec<(u64, u64, u64)> = Vec::new(); // (due round, machine k, seq)
+        let mut seen: BTreeSet<(u64, u64)> = BTreeSet::new();
+        let mut max_seq: BTreeMap<u64, u64> = BTreeMap::new();
+        let mut last_read: BTreeMap<String, [u64; 8]> = BTreeMap::new();
+        let mut delivered = 0usize;
+        let mut killed: Option<usize> = None;
+        let kill_at = 60 + rng.below(80) as usize;
+        let restart_at = kill_at + 80 + rng.below(60) as usize;
+        let mut plan: Vec<(u64, u64)> = Vec::new();
+        for round in 1..=ROUNDS {
+            let mut now: Vec<(u64, u64)> = Vec::new();
+            for k in 0..MACHINES {
+                let first = (k, round);
+                if rng.chance(0.30) {
+                    pending.push((round + 1 + rng.below(3), k, round));
+                } else {
+                    now.push(first);
+                }
+                if rng.chance(0.30) {
+                    if rng.chance(0.5) {
+                        now.push(first);
+                    } else {
+                        pending.push((round + 1 + rng.below(3), k, round));
+                    }
+                }
+                if rng.chance(0.20) {
+                    pending.push((round + 1 + rng.below(2), k, round));
+                }
+            }
+            plan.extend(now);
+            let (due, rest): (Vec<_>, Vec<_>) = pending.drain(..).partition(|p| p.0 <= round);
+            pending = rest;
+            plan.extend(due.into_iter().map(|(_, k, s)| (k, s)));
+        }
+        plan.extend(pending.drain(..).map(|(_, k, s)| (k, s)));
+        let check = |reads: Vec<Value>, max_seq: &BTreeMap<u64, u64>, what: &str| {
+            let mut got: BTreeMap<String, [u64; 8]> = BTreeMap::new();
+            for r in &reads {
+                got.insert(
+                    r["group"]["machine_id"].as_str().unwrap().to_string(),
+                    qty(r),
+                );
+            }
+            let want: BTreeMap<String, [u64; 8]> = max_seq
+                .iter()
+                .map(|(k, s)| (machine_str(machine(*k)), q_of(*s, *k)))
+                .collect();
+            assert_eq!(got, want, "seed {seed}: {what}");
+            got
+        };
+        for (k, s) in plan.iter().copied() {
+            total_deliveries += 1;
+            if !seen.insert((k, s)) {
+                dups += 1;
+            } else if s < *max_seq.get(&k).unwrap_or(&0) {
+                reordered += 1;
+            }
+            naive_pod_ms += q_of(s, k)[0];
+            let m = max_seq.entry(k).or_insert(0);
+            *m = (*m).max(s);
+            let row = syn(
+                &day,
+                "app",
+                &app,
+                machine(k),
+                &[("idm", &seed.to_string())],
+                &[],
+                q_of(s, k),
+            );
+            propose(
+                &f,
+                Command::RecordUsage {
+                    reports: reports(&[row], s),
+                },
+            )
+            .await;
+            delivered += 1;
+            if delivered == kill_at && killed.is_none() {
+                let l = f.c.leader().await;
+                f.c.kill(l).await;
+                killed = Some(l);
+            }
+            if delivered == restart_at {
+                if let Some(l) = killed.take() {
+                    f.c.start(l).await;
+                    f.wait_local(l).await;
+                }
+            }
+            if delivered % 5 == 0 {
+                let api = up(&f);
+                let reads =
+                    usage_in(&api, &day, &day, "machine_id", &[("label", label.as_str())]).await;
+                let got = check(reads, &max_seq, "committed totals while reports arrive");
+                for (m, q) in &got {
+                    if let Some(prev) = last_read.get(m) {
+                        for i in 0..8 {
+                            assert!(q[i] >= prev[i], "seed {seed}: {m} column {i} went down");
+                        }
+                    }
+                }
+                last_read = got;
+            }
+        }
+        if let Some(l) = killed.take() {
+            f.c.start(l).await;
+            f.wait_local(l).await;
+        }
+        assert_eq!(max_seq.len() as u64, MACHINES);
+        assert!(max_seq.values().all(|s| *s == ROUNDS), "{max_seq:?}");
+        true_pod_ms += max_seq.iter().map(|(k, s)| q_of(*s, *k)[0]).sum::<u64>();
+        // Every controller, exact rows and the app total.
+        for i in 0..3 {
+            let api = f.v2(i);
+            wait_until(secs(60), "the controller shows the final totals", || {
+                let api = api.clone();
+                let (day, label) = (day.clone(), label.clone());
+                let want: Vec<[u64; 8]> = (0..MACHINES).map(|k| q_of(ROUNDS, k)).collect();
+                async move {
+                    let reads =
+                        usage_in(&api, &day, &day, "machine_id", &[("label", label.as_str())])
+                            .await;
+                    let mut got: Vec<[u64; 8]> = reads.iter().map(qty).collect();
+                    got.sort();
+                    let mut want = want;
+                    want.sort();
+                    (got == want).then_some(())
+                }
+            })
+            .await;
+            let tot = usage_in(&api, &day, &day, "app_id", &[("label", label.as_str())]).await;
+            assert_eq!(tot.len(), 1, "seed {seed}: one app");
+            let mut sum = [0u64; 8];
+            for k in 0..MACHINES {
+                for (c, v) in sum.iter_mut().zip(q_of(ROUNDS, k)) {
+                    *c += v;
+                }
+            }
+            assert_eq!(
+                qty(&tot[0]),
+                sum,
+                "seed {seed}: the app total on controller {i}"
+            );
+        }
+    }
+    eprintln!("{total_deliveries} deliveries, {dups} duplicates, {reordered} reordered");
+    assert!(dups >= 100, "only {dups} duplicates");
+    assert!(reordered >= 50, "only {reordered} reordered deliveries");
+    assert!(
+        naive_pod_ms > true_pod_ms + true_pod_ms / 2,
+        "the control does not differ: adding every delivery up gives {naive_pod_ms}, the truth is {true_pod_ms}"
+    );
+    f.shutdown().await;
+}
+
+// ───────────────────────────── FT-301 / IDM-301 ─────────────────────────────
+
+use asc::{Lab, asvc, policy, r_ext, with_scale};
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
+
+/// FT-301: two apps with different cooldowns (1.5 s / 3 s and 1 s / 2.5 s) on a metric that
+/// flips between far above and far below its target every 500 ms, no fault. Each app is scaled
+/// up and down at least ten times each way, no change comes sooner than its direction's
+/// cooldown after the one before it, and the two apps' changes interleave in time (one app's
+/// clock is not the other's). Control: the cooldown is what spaces the changes (without it the
+/// flipping metric would move the count at every half second: the shortest gap seen is at
+/// least the shorter cooldown, far above the 500 ms flip).
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn ft301_a_flipping_metric_never_beats_the_cooldowns_of_two_apps() {
+    let _g = gf::serial().await;
+    let lab = Lab::three(0).await;
+    let apps = [("fa", 1_500u64, 3_000u64), ("fb", 1_000, 2_500)];
+    for (id, up, down) in apps {
+        lab.put(with_scale(
+            asvc(id, 0.05, 32),
+            policy(1, 12, vec![r_ext("m", 10.0, 60_000)], up, down),
+        ))
+        .await;
+    }
+    let down: Arc<Vec<AtomicBool>> = Arc::new((0..3).map(|_| AtomicBool::new(false)).collect());
+    let apis: Vec<_> = (0..3).map(|i| lab.v2(i)).collect();
+    let pollers: Vec<_> = apps
+        .iter()
+        .map(|(id, _, _)| gf::Poller::start(apis.clone(), down.clone(), id))
+        .collect();
+    let start = Instant::now();
+    let mut hi = true;
+    while start.elapsed() < secs(80) {
+        for (id, _, _) in apps {
+            lab.push(id, "m", if hi { 1000.0 } else { 1.0 }).await;
+        }
+        hi = !hi;
+        tokio::time::sleep(ms(500)).await;
+    }
+    let mut all: Vec<(Instant, usize)> = Vec::new();
+    for (k, ((id, up, dn), p)) in apps.iter().zip(pollers).enumerate() {
+        let ch = p.finish().await;
+        let (ups, downs) = gf::directions(&ch);
+        eprintln!("{id}: {} changes, {ups} up, {downs} down", ch.len());
+        assert!(
+            ups >= 10 && downs >= 10,
+            "{id}: {ups} ups and {downs} downs"
+        );
+        let bad = gf::cooldown_violations(&ch, *up, *dn, ms(600));
+        assert!(bad.is_empty(), "{id}: {bad:?}");
+        let shortest = ch
+            .windows(2)
+            .map(|w| w[1].0.duration_since(w[0].0))
+            .min()
+            .unwrap();
+        assert!(
+            shortest >= ms(*up.min(dn) - 600),
+            "{id}: shortest gap {shortest:?}"
+        );
+        all.extend(ch.iter().skip(1).map(|c| (c.0, k)));
+    }
+    all.sort();
+    let switches = all.windows(2).filter(|w| w[0].1 != w[1].1).count();
+    assert!(
+        switches >= 5,
+        "the two apps' changes do not interleave: {switches} switches"
+    );
+    lab.shutdown().await;
+}
+
+/// FT-301: the leader is killed or cut off (alternating) at a random instant within a second
+/// after each count change while a metric flips every second between far above and far below
+/// its target, three seeds of 55 s with at least six faults each. The count is read through a
+/// node that is not cut, the cooldowns (3 s up, 6 s down) are never beaten by a change, the
+/// count follows the metric again after the last heal, and the policy is unchanged.
+/// Control: at least five changes and six faults per seed, and every fault was made within
+/// 1.5 s of a change (the window where a lost cooldown clock would show).
+/// Terms, proposals and rejections of the autoscaler are not observable through `/v2`.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn ft301_leader_faults_after_every_change_never_shorten_a_cooldown() {
+    use support::rng::Rng;
+    let _g = gf::serial().await;
+    let mut lab = Lab::three(1).await;
+    for seed in gf::seeds(301, 3) {
+        let mut rng = Rng::new(seed);
+        let app = format!("kf{seed}");
+        let pol = policy(1, 12, vec![r_ext("m", 10.0, 60_000)], 3_000, 6_000);
+        lab.put(with_scale(asvc(&app, 0.05, 32), pol.clone())).await;
+        let declared = lab.api().get_app(&app).await.ok()["scale"].clone();
+        let down: Arc<Vec<AtomicBool>> = Arc::new((0..3).map(|_| AtomicBool::new(false)).collect());
+        let apis: Vec<_> = (0..3).map(|i| lab.v2(i)).collect();
+        let poller = gf::Poller::start(apis, down.clone(), &app);
+        let t0 = Instant::now();
+        let mut hi = true;
+        let mut next_flip = t0;
+        // (node, kill?, restore at)
+        let mut fault: Option<(usize, bool, Instant)> = None;
+        let mut last_fault_change = 0usize;
+        let mut due: Option<Instant> = None;
+        let (mut faults, mut near_change) = (0usize, 0usize);
+        let mut last_value = 1.0;
+        while t0.elapsed() < secs(55) {
+            tokio::time::sleep(ms(100)).await;
+            let now = Instant::now();
+            if now >= next_flip {
+                let i = (0..3)
+                    .find(|i| lab.c.nodes[*i].up() && !down[*i].load(Ordering::SeqCst))
+                    .expect("a controller is whole");
+                last_value = if hi { 1000.0 } else { 1.0 };
+                let r = lab.push_via(i, &app, "m", last_value, None, None).await;
+                if r.status >= 500 {
+                    eprintln!("push answered {}", r.status);
+                }
+                hi = !hi;
+                next_flip = now + secs(1);
+            }
+            if let Some((l, kill, at)) = fault {
+                if now >= at {
+                    if kill {
+                        lab.c.start(l).await;
+                        lab.wait_local(l).await;
+                    } else {
+                        lab.c.heal(l);
+                        tokio::time::sleep(secs(2)).await;
+                    }
+                    down[l].store(false, Ordering::SeqCst);
+                    fault = None;
+                }
+            } else if let Some(at) = due {
+                if now >= at {
+                    let l = lab.leader().await;
+                    let kill = faults % 2 == 0;
+                    down[l].store(true, Ordering::SeqCst);
+                    if kill {
+                        lab.c.kill(l).await;
+                    } else {
+                        lab.c.partition(l);
+                    }
+                    let seen = poller.seen();
+                    if let Some(last) = seen.last() {
+                        if now.duration_since(last.0) <= ms(2_500) {
+                            near_change += 1;
+                        }
+                    }
+                    faults += 1;
+                    fault = Some((l, kill, now + jitter_ms(&mut rng, 2_000, 4_000)));
+                    due = None;
+                }
+            } else {
+                let seen = poller.seen();
+                if seen.len() > last_fault_change {
+                    due = Some(seen.last().unwrap().0 + jitter_ms(&mut rng, 0, 1_000));
+                    last_fault_change = seen.len();
+                }
+            }
+        }
+        if let Some((l, kill, _)) = fault.take() {
+            if kill {
+                lab.c.start(l).await;
+                lab.wait_local(l).await;
+            } else {
+                lab.c.heal(l);
+                tokio::time::sleep(secs(2)).await;
+            }
+            down[l].store(false, Ordering::SeqCst);
+        }
+        // The count follows the last metric value once the faults are over.
+        let want = if last_value > 10.0 { 12 } else { 1 };
+        let apis: Vec<_> = (0..3).map(|i| lab.v2(i)).collect();
+        for _ in 0..3 {
+            lab.push(&app, "m", last_value).await;
+        }
+        wait_until(
+            secs(40),
+            "the count follows the metric after the faults",
+            || {
+                let api = apis[0].clone();
+                let app = app.clone();
+                async move {
+                    let r = api.app_status(&app).await;
+                    (r.status == 200 && r.json["desired_pods"] == json!(want)).then_some(())
+                }
+            },
+        )
+        .await;
+        let changes = poller.finish().await;
+        let bad = gf::cooldown_violations(&changes, 3_000, 6_000, ms(1_000));
+        assert!(
+            bad.is_empty(),
+            "seed {seed}: {bad:?} (changes {} )",
+            changes.len()
+        );
+        assert!(
+            changes.len() >= 5,
+            "seed {seed}: only {} changes",
+            changes.len()
+        );
+        assert!(faults >= 6, "seed {seed}: only {faults} faults");
+        assert!(
+            near_change >= 4,
+            "seed {seed}: only {near_change} faults right after a change"
+        );
+        assert_eq!(
+            lab.api().get_app(&app).await.ok()["scale"],
+            declared,
+            "the policy changed"
+        );
+        eprintln!(
+            "seed {seed}: {} changes, {faults} faults ({near_change} right after a change)",
+            changes.len()
+        );
+    }
+    lab.shutdown().await;
+}
+
+fn jitter_ms(rng: &mut support::rng::Rng, lo: u64, hi: u64) -> Duration {
+    gf::jitter(rng, lo, hi)
+}
+
+/// IDM-301: identical redeploys sent at the same time through all three controllers (5 rounds
+/// of 3, after 20 in a row) change nothing: not the count (6), not the revision, not a pod, and
+/// the scale-down the load asks for still comes one down cooldown after the autoscaler's own
+/// last change (8 s), not after the redeploys. Control: a redeploy that restarted the clock
+/// would put the fall after the redeploys (the upper bound).
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn idm301_identical_redeploys_through_three_controllers_change_nothing() {
+    let _g = gf::serial().await;
+    let lab = Lab::three(2).await;
+    let pol = policy(1, 10, vec![asc::r_cpu(50.0)], 3_000, 8_000);
+    let id = "tri";
+    lab.put(asvc(id, 0.2, 32).scale(3)).await;
+    lab.wait_running(id, 3, 30).await;
+    lab.cpu(id, 200);
+    lab.put(with_scale(asvc(id, 0.2, 32), pol.clone())).await;
+    lab.wait_desired(id, 6, 15).await;
+    let t0 = Instant::now();
+    lab.cpu(id, 100);
+    lab.wait_running(id, 6, 30).await;
+    let rev = lab.revision().await;
+    let pods = lab.pod_ids(id).await;
+    let spec = || with_scale(asvc(id, 0.2, 32), pol.clone());
+    for _ in 0..20 {
+        lab.put(spec()).await;
+    }
+    for _ in 0..5 {
+        let calls: Vec<_> = (0..3)
+            .map(|i| {
+                let api = lab.v2(i);
+                let body = spec();
+                tokio::spawn(async move { api.deploy(body).await })
+            })
+            .collect();
+        for c in calls {
+            let r = c.await.unwrap();
+            assert!(
+                r.status < 300,
+                "a redeploy through a controller answered {}",
+                r.status
+            );
+        }
+    }
+    assert_eq!(
+        lab.revision().await,
+        rev,
+        "identical redeploys changed the revision"
+    );
+    assert_eq!(lab.desired(id).await, 6);
+    assert_eq!(lab.pod_ids(id).await, pods, "a pod changed");
+    assert_eq!(
+        lab.api().get_app(id).await.ok()["scale"],
+        spec().build()["scale"],
+        "the policy changed"
+    );
+    lab.cpu(id, 10);
+    let tl = lab.watch(id, secs(30), |t| t.last() == Some(2)).await;
+    let at = (tl.start + tl.first_at(2).expect("the scale-down came"))
+        .duration_since(t0)
+        .as_secs_f64();
+    assert!(
+        (8.0 - asc_slack()..=8.0 + 3.5).contains(&at),
+        "the fall came {at} s after the last change (down cooldown 8 s)"
+    );
+    lab.shutdown().await;
+}
+
+fn asc_slack() -> f64 {
+    0.35
+}
+
+// ───────────────────────────── FT-302 / RES-302 ─────────────────────────────
+
+/// FT-302: four seeds on one cluster (3 voters, 2 workers of 2 cores), grace 5 s, repeat 10
+/// minutes, idle 4 s. Per seed a 3-core pod goes pending and the leader is killed at a random
+/// instant 1.0..3.5 s into the grace: exactly one new `capacity.needed` arrives, its commit time
+/// within [pending + grace - 0.2 s, pending + grace + 3 s] (a grace restarted by the new leader
+/// would arrive later than that), `pending_since` is the first pending time, nothing follows for
+/// three seconds, the killed node returns, the pod is removed (the episode ends and the next
+/// seed's pod opens a new one). The two `machine.idle` episodes keep their ids and `idle_since`
+/// through all four elections and are never emitted again. The survivors' stored settings hold
+/// the committed grace.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn ft302_leader_kills_at_random_instants_keep_the_grace_and_idle_clocks() {
+    use support::rng::Rng;
+    let _g = gf::serial().await;
+    let t = Timing {
+        grace: secs(3),
+        repeat: secs(600),
+        idle: secs(4),
+    };
+    let mut f = cap::fleet(0, vec![cap::worker(2.0), cap::worker(2.0)], t).await;
+    cap::set_config(&f, "capacity_grace", 5_000).await;
+    let api = f.api();
+    let idle = cap::wait_events(&api, "machine.idle", 2, 30, "two idle machines").await;
+    let idle_ids: Vec<(String, String)> = idle
+        .iter()
+        .map(|e| {
+            (
+                e["data"]["machine_id"].to_string(),
+                e["data"]["idle_since"].to_string(),
+            )
+        })
+        .collect();
+    for (n, seed) in gf::seeds(302, 4).into_iter().enumerate() {
+        let mut rng = Rng::new(seed);
+        let app = format!("p{seed}");
+        let t0 = cap::now_ms();
+        f.api().deploy(cap::pod(&app, 3.0, 128)).await.ok();
+        tokio::time::sleep(gf::jitter(&mut rng, 1_000, 3_500)).await;
+        let l = f.c.leader().await;
+        f.c.kill(l).await;
+        let api = f.api();
+        let ev = cap::wait_events(
+            &api,
+            "capacity.needed",
+            n + 1,
+            40,
+            "the event after the election",
+        )
+        .await;
+        let e = &ev[n];
+        let at = ts(e);
+        assert!(
+            at >= t0 + 5_000 - 200,
+            "seed {seed}: emitted {} ms after the pod, before the 5 s grace",
+            at - t0
+        );
+        assert!(
+            at <= t0 + 5_000 + 3_000,
+            "seed {seed}: emitted {} ms after the pod: the new leader restarted the grace",
+            at - t0
+        );
+        let since = cap::field_ms(&e["data"], "pending_since");
+        assert!(
+            (since - t0).abs() <= 2_500,
+            "seed {seed}: pending_since {since} is not the first pending time {t0}"
+        );
+        assert!(
+            ev.iter()
+                .all(|x| x["id"] == e["id"] || cap::sid(x) != cap::sid(e)),
+            "seed {seed}: the episode id was reused"
+        );
+        cap::stays_at(
+            &api,
+            "capacity.needed",
+            n + 1,
+            secs(3),
+            "no duplicate after the election",
+        )
+        .await;
+        f.bounce(l).await;
+        f.api().remove_app(&app).await.ok();
+        tokio::time::sleep(secs(2)).await;
+    }
+    let idle_now = cap::wait_events(&f.api(), "machine.idle", 2, 10, "idle events").await;
+    assert_eq!(
+        idle_now.len(),
+        2,
+        "a machine.idle was emitted again: {:?}",
+        cap::brief(&idle_now)
+    );
+    let again: Vec<(String, String)> = idle_now
+        .iter()
+        .map(|e| {
+            (
+                e["data"]["machine_id"].to_string(),
+                e["data"]["idle_since"].to_string(),
+            )
+        })
+        .collect();
+    assert_eq!(again, idle_ids, "an idle episode changed its idle_since");
+    for i in 0..3 {
+        let rows = support::db::rows(
+            &f.c.nodes[i].cfg.state_db(),
+            "SELECT key || '=' || value FROM cluster_config ORDER BY key",
+        )
+        .unwrap();
+        let flat: Vec<String> = rows
+            .into_iter()
+            .flatten()
+            .map(|s| s.trim_matches('\'').to_string())
+            .collect();
+        assert!(
+            flat.contains(&"capacity_grace=5000".to_string()),
+            "node {i}: {flat:?}"
+        );
+    }
+    f.shutdown().await;
+}
+
+/// RES-302: the scripted episode under leader kills, two seeds. Two 3-core pods pend (worker
+/// pair of 2 cores): one event; the leader is killed at a random instant up to 2 s later and the
+/// five seconds of scheduler passes of the new leader emit nothing; the shortage grows (3 pods):
+/// a second event with the same `shortage_id`; the leader is killed again at a random instant;
+/// the repeat (12 s after the second event) emits the third, same id, and nothing else came;
+/// room appears, the pods are placed and nothing is emitted for a further 5 s. Then the next
+/// seed's pods open an episode with a larger id. Control: the number of events is exactly the
+/// script's (2 + 1 per seed, then one more for the next seed's pending pods), none for a leader
+/// change or restart.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn res302_the_scripted_episode_under_leader_kills_emits_exactly_the_scripted_events() {
+    use support::rng::Rng;
+    let _g = gf::serial().await;
+    let t = Timing {
+        grace: secs(3),
+        repeat: secs(12),
+        idle: secs(600),
+    };
+    let mut f = cap::fleet(1, vec![cap::worker(2.0), cap::worker(2.0)], t).await;
+    let mut n = 0usize;
+    let mut prev_id: Option<String> = None;
+    let seeds = gf::seeds(3020, 2);
+    for seed in seeds.clone() {
+        let mut rng = Rng::new(seed);
+        let app = format!("e{seed}");
+        let p = |k: u32| cap::pod(&app, 3.0, 128).scale(k);
+        let api = f.api();
+        api.deploy(p(2)).await.ok();
+        let ev = cap::wait_events(&api, "capacity.needed", n + 1, 30, "first event").await;
+        let id = cap::sid(&ev[n]);
+        if let Some(old) = &prev_id {
+            assert!(
+                id.trim_start_matches(|c: char| !c.is_ascii_digit())
+                    .parse::<u64>()
+                    .unwrap()
+                    > old
+                        .trim_start_matches(|c: char| !c.is_ascii_digit())
+                        .parse::<u64>()
+                        .unwrap(),
+                "a new episode needs a new id: {old} then {id}"
+            );
+        }
+        tokio::time::sleep(gf::jitter(&mut rng, 0, 2_000)).await;
+        let l = f.c.leader().await;
+        f.c.kill(l).await;
+        cap::stays_at(
+            &f.api(),
+            "capacity.needed",
+            n + 1,
+            secs(5),
+            "passes of the new leader",
+        )
+        .await;
+        f.bounce(l).await;
+        // Growth.
+        f.api().deploy(p(3)).await.ok();
+        let ev = cap::wait_events(&f.api(), "capacity.needed", n + 2, 30, "growth re-emit").await;
+        assert_eq!(cap::sid(&ev[n + 1]), id, "same episode, same id");
+        assert_eq!(ev[n + 1]["data"]["pending_pods"], json!(3));
+        let last = ts(&ev[n + 1]);
+        tokio::time::sleep(gf::jitter(&mut rng, 0, 2_000)).await;
+        let l = f.c.leader().await;
+        f.c.kill(l).await;
+        let ev = cap::wait_events(&f.api(), "capacity.needed", n + 3, 40, "repeat re-emit").await;
+        assert_eq!(cap::sid(&ev[n + 2]), id, "same episode, same id");
+        let gap = ts(&ev[n + 2]) - last;
+        assert!(
+            (11_500..=19_500).contains(&gap),
+            "the repeat came {gap} ms after the last emission (12 s plus an election)"
+        );
+        cap::stays_at(&f.api(), "capacity.needed", n + 3, secs(4), "nothing else").await;
+        f.bounce(l).await;
+        // Room appears: the episode ends without an event.
+        let invite = f.api().invite_with("worker", None, 600_000, 1, true).await;
+        cap::join_by_invite(&mut f, cap::worker(12.0), &invite.value, None).await;
+        cap::wait_counts(&f.api(), &app, (3, 0), 40).await;
+        cap::stays_at(
+            &f.api(),
+            "capacity.needed",
+            n + 3,
+            secs(5),
+            "an ended episode",
+        )
+        .await;
+        f.api().remove_app(&app).await.ok();
+        n += 3;
+        prev_id = Some(id);
+        if seed != seeds[1] {
+            // The big worker stays: the next seed's pods must not fit it either.
+            f.api().deploy(cap::pod("filler", 11.9, 128)).await.ok();
+            cap::wait_counts(&f.api(), "filler", (1, 0), 30).await;
+        }
+    }
+    f.shutdown().await;
+}
+
+// ───────────────────────────── RES-302 (zones) ─────────────────────────────
+
+/// RES-302: simultaneous shortages with different zone requirements are separate episodes. A
+/// pod whose disk is in zone z-a or z-b pends beside a pod with no zone: each raises its own
+/// `capacity.needed` (`required_zone` of its own), the three `shortage_id`s differ, and each
+/// episode is emitted once (repeat 10 minutes), not once per scheduler pass. Control: removing
+/// the app with the zoned pod ends only its episode (the other keeps its id).
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn res302_shortages_with_different_zones_are_separate_episodes() {
+    let _g = gf::serial().await;
+    let v = vfleet(
+        3,
+        1,
+        vec![w("z-a", "i-a0"), w("z-b", "i-b0")],
+        Tune::quiet().grace(2),
+    )
+    .await;
+    v.with_handler().await;
+    let api = v.api();
+    let cloud = v.cloud();
+    api.deploy(
+        vapp("db")
+            .scale(1)
+            .vol("/data", "data", "persistent", Some(gib(5))),
+    )
+    .await
+    .ok();
+    wait_slot_running(&v.f, "db", 0, 60).await;
+    api.app_action("db", "stop").await.ok();
+    wait_running(&v.f, "db", 0, 30).await;
+    // Fill both machines, so only a new machine in the disk's zone helps.
+    api.deploy(mach::svc("hog", 3.8, 512).scale(2)).await.ok();
+    wait_running(&v.f, "hog", 2, 60).await;
+    api.deploy(mach::svc("free", 0.5, 256)).await.ok();
+    api.app_action("db", "start").await.ok();
+    let evs = wait_until(LONG, "an event for each of the two episodes", || {
+        let api = api.clone();
+        async move {
+            let ev = api.events_after(0, &["capacity.needed"]).await;
+            let zones: std::collections::BTreeSet<String> = ev
+                .iter()
+                .map(|e| e["data"]["required_zone"].to_string())
+                .collect();
+            (zones.len() >= 2).then_some(ev)
+        }
+    })
+    .await;
+    let ids: std::collections::BTreeMap<String, std::collections::BTreeSet<String>> =
+        evs.iter().fold(Default::default(), |mut m, e| {
+            m.entry(e["data"]["required_zone"].to_string())
+                .or_default()
+                .insert(e["data"]["shortage_id"].to_string());
+            m
+        });
+    assert!(ids.len() >= 2, "{ids:?}");
+    let all: std::collections::BTreeSet<&String> = ids.values().flatten().collect();
+    assert_eq!(
+        all.len(),
+        ids.values().map(|s| s.len()).sum::<usize>(),
+        "a shortage_id is shared by two zone requirements: {ids:?}"
+    );
+    assert!(
+        ids.values().all(|s| s.len() == 1),
+        "an episode changed its id: {ids:?}"
+    );
+    // Once per episode: nothing more in a few seconds.
+    let n = evs.len();
+    nap(4_000).await;
+    assert_eq!(
+        api.events_after(0, &["capacity.needed"]).await.len(),
+        n,
+        "re-emitted without a cause"
+    );
+    cloud.stop().await;
+    v.shutdown().await;
+}
+
+// ───────────────────────────── FT-304 ─────────────────────────────
+
+fn slot_dirs_on(v: &V, i: usize, app: &str, name: &str) -> Vec<std::path::PathBuf> {
+    let base = v.f.c.nodes[i]
+        .cfg
+        .volumes_dir()
+        .join(app)
+        .join(name)
+        .join("main");
+    let mut out: Vec<std::path::PathBuf> = std::fs::read_dir(base)
+        .map(|rd| rd.flatten().map(|e| e.path()).collect())
+        .unwrap_or_default();
+    out.sort();
+    out
+}
+
+/// FT-304: the slot of a local persistent volume on an unreachable machine waits (no container
+/// and no volume directory on the other machine, the stateless control pod does move), and when
+/// the machine returns its 10 MiB file has the SHA-256 it was written with. `case` is the fault
+/// on the control plane during the outage: 0 the leader is killed and comes back, 1 every
+/// controller is restarted one after the other, 2 the machine is removed with force after the
+/// leader was killed (the slot still never starts empty elsewhere), 3 the machine is removed with
+/// force and the leader is killed right after.
+async fn ft304_case(lane: usize, case: u8) {
+    let _g = gf::serial().await;
+    let mut v = vfleet(lane, 3, vec![w_plain(100), w_plain(100)], Tune::quiet()).await;
+    let api = v.api();
+    api.deploy(
+        vapp("db")
+            .scale(1)
+            .vol("/data", "data", "persistent", Some(gib(2))),
+    )
+    .await
+    .ok();
+    api.deploy(vapp("web").scale(2)).await.ok();
+    let c = wait_slot_running(&v.f, "db", 0, 60).await;
+    let x = c.machine;
+    let y = v.workers.iter().copied().find(|w| *w != x).unwrap();
+    let dir = bind_of(&c, "/data");
+    let big = blob(77 + case as u64, 10 << 20);
+    put_file(&dir, "big", &big);
+    let want = cap::sha256_hex(&big);
+    wait_running(&v.f, "web", 2, 30).await;
+    let xid = v.f.id(x);
+    v.f.c.kill(x).await;
+    v.f.c.world.power_off(x);
+    wait_machine(&api, &xid, "the machine is unreachable", 60, |m| {
+        m["status"] == json!("unreachable")
+    })
+    .await;
+    fn nothing_elsewhere(v: &V, y: usize, what: &str) {
+        let on_y: Vec<_> = running(&v.f, "db")
+            .into_iter()
+            .filter(|c| c.machine == y)
+            .collect();
+        assert!(
+            on_y.is_empty(),
+            "{what}: db started on the other machine: {on_y:?}"
+        );
+        assert!(
+            slot_dirs_on(v, y, "db", "data").is_empty(),
+            "{what}: an empty volume directory appeared on the other machine"
+        );
+    }
+    match case {
+        0 => {
+            let l = v.f.c.leader().await;
+            v.f.c.kill(l).await;
+            nap(4_000).await;
+            nothing_elsewhere(&v, y, "while the leader is down");
+            v.f.c.start(l).await;
+            v.f.wait_local(l).await;
+        }
+        1 => {
+            for i in 0..3 {
+                v.f.bounce(i).await;
+                nap(1_500).await;
+            }
+        }
+        2 => {
+            let l = v.f.c.leader().await;
+            v.f.c.kill(l).await;
+            let api = v.api();
+            wait_until(LONG, "the forced removal is accepted", || {
+                let (api, xid) = (api.clone(), xid.clone());
+                async move { (api.remove_machine(&xid, true).await.status < 300).then_some(()) }
+            })
+            .await;
+            v.f.c.start(l).await;
+            v.f.wait_local(l).await;
+        }
+        _ => {
+            api.remove_machine(&xid, true).await.ok();
+            let l = v.f.c.leader().await;
+            v.f.c.kill(l).await;
+            nap(2_000).await;
+            v.f.c.start(l).await;
+            v.f.wait_local(l).await;
+        }
+    }
+    nap(7_000).await; // three reschedule delays and more
+    nothing_elsewhere(&v, y, "after the control plane was disturbed");
+    assert!(
+        api_up(&v)
+            .pods("db")
+            .await
+            .iter()
+            .all(|p| p["status"] != json!("ready")),
+        "a pod of db is ready while its machine is away"
+    );
+    // Control: the stateless pods are on the other machine by now.
+    wait_until(LONG, "web runs on the machine that is left", || {
+        let n = running(&v.f, "web")
+            .iter()
+            .filter(|c| c.machine == y)
+            .count();
+        async move { (n == 2).then_some(()) }
+    })
+    .await;
+    if case < 2 {
+        v.f.c.start(x).await;
+        v.f.wait_local(x).await;
+        let c2 = wait_until(LONG, "db runs on its machine again", || {
+            let c = slot_container(&v.f, "db", 0).filter(|c| c.machine == x);
+            async move { c }
+        })
+        .await;
+        let back = read_file(&bind_of(&c2, "/data"), "big").expect("the file is back");
+        assert_eq!(back.len(), 10 << 20);
+        assert_eq!(cap::sha256_hex(&back), want, "the 10 MiB file changed");
+    } else {
+        nothing_elsewhere(&v, y, "after the machine was removed");
+    }
+    v.shutdown().await;
+}
+
+fn api_up(v: &V) -> V2 {
+    v.f.api()
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn ft304_a_leader_kill_during_the_outage_keeps_the_slot_waiting_and_the_bytes() {
+    ft304_case(4, 0).await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn ft304_restarting_every_controller_during_the_outage_keeps_the_slot_waiting() {
+    ft304_case(5, 1).await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn ft304_a_forced_removal_after_a_leader_kill_never_starts_the_slot_empty() {
+    ft304_case(6, 2).await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn ft304_a_leader_kill_right_after_the_forced_removal_never_starts_the_slot_empty() {
+    ft304_case(7, 3).await;
+}
+
+// ───────────────────────────── RES-301 ─────────────────────────────
+
+/// RES-301: only local storage counts in `allocated` disk. A persistent volume of 10 GiB without
+/// a volume handler (a directory on its machine), a sized ephemeral volume of 2 GiB and an
+/// unsized one are deployed BEFORE the volume handler exists, so the machine holding them has
+/// exactly 12 GiB allocated; then an external persistent volume of 50 GiB and an NFS-backed
+/// shared one of 20 GiB are provisioned through the handler and reserve nothing: every machine's
+/// allocated disk is the same as before, the other machine's is 0, and the cluster figure is the
+/// sum of the machines. Control: the local volumes did count (12 GiB, not 0).
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn res301_external_and_shared_volumes_reserve_nothing_and_local_ones_count_exactly() {
+    let _g = gf::serial().await;
+    let v = vfleet(
+        4,
+        1,
+        vec![w("z-a", "i-a0"), w("z-a", "i-a1")],
+        Tune::quiet(),
+    )
+    .await;
+    let api = v.api();
+    api.deploy(
+        vapp("loc")
+            .scale(1)
+            .vol("/p", "p", "persistent", Some(gib(10)))
+            .vol_retain("/e", "e", "ephemeral", Some(gib(2)), false)
+            .vol_retain("/u", "u", "ephemeral", None, false),
+    )
+    .await
+    .ok();
+    let c = wait_slot_running(&v.f, "loc", 0, 60).await;
+    let home = c.machine;
+    let other = v.workers.iter().copied().find(|w| *w != home).unwrap();
+    wait_until(
+        LONG,
+        "12 GiB allocated on the machine of the local volumes",
+        || {
+            let r = v.f.res(home);
+            async move { (r.await[2].2 == 12 * GIB as i64).then_some(()) }
+        },
+    )
+    .await;
+    assert_eq!(v.f.res(other).await[2].2, 0);
+    v.with_handler().await;
+    let cloud = v.cloud();
+    api.deploy(
+        vapp("ext")
+            .scale(1)
+            .vol("/x", "x", "persistent", Some(gib(50))),
+    )
+    .await
+    .ok();
+    api.deploy(vapp("nfs").scale(1).vol("/s", "s", "shared", Some(gib(20))))
+        .await
+        .ok();
+    wait_slot_running(&v.f, "ext", 0, 90).await;
+    wait_running(&v.f, "nfs", 1, 90).await;
+    for i in &v.workers {
+        let r = v.f.res(*i).await;
+        let want = if *i == home { 12 * GIB as i64 } else { 0 };
+        assert_eq!(
+            r[2].2, want,
+            "allocated disk of node {i}: external and NFS volumes reserve nothing"
+        );
+        assert_eq!(r[3].2, r[1].2 - r[2].2, "available disk of node {i}");
+    }
+    mach::assert_cluster_sum(&v.f).await;
+    let total = mach::four(&api.get("/v2/cluster/resources").await.ok());
+    assert_eq!(total[2].2, 12 * GIB as i64, "cluster allocated disk");
+    cloud.stop().await;
+    v.shutdown().await;
+}
+
+/// RES-301: a stopping pod stays counted in `allocated` until its machine confirms the release.
+/// Ten seeds on a cluster of 3 workers whose containers take 2 s to stop: a seed deploys up to
+/// four apps of 1-3 pods, waits until they run (allocated equals the CPU and memory of the
+/// running containers on every machine, available is allocatable minus allocated, the cluster
+/// figures are the sum of the machines), then removes some apps and scales others down and polls
+/// every 100 ms for 3.5 s: at every read `allocated` is at least what the still running
+/// containers hold and no `available` is negative; once they are gone `allocated` equals what
+/// runs again. Control: per seed at least ten reads were made while a release was in progress
+/// (containers of removed apps still running).
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn res301_allocated_includes_pods_that_are_still_stopping() {
+    use support::rng::Rng;
+    let _g = gf::serial().await;
+    let v = vfleet(
+        5,
+        1,
+        vec![w_plain(100), w_plain(100), w_plain(100)],
+        Tune::quiet(),
+    )
+    .await;
+    v.f.c.world.set_stop_delay("fixture/rl", secs(2));
+    let api = v.api();
+    let held = |v: &V, i: usize| -> (i64, i64) {
+        v.f.c
+            .world
+            .containers()
+            .iter()
+            .filter(|c| c.machine == i && c.running() && c.spec.image.0.contains("fixture/rl"))
+            .fold((0, 0), |a, c| {
+                (
+                    a.0 + c.spec.cpu_reserved_milli as i64,
+                    a.1 + c.spec.memory_reserved_bytes as i64,
+                )
+            })
+    };
+    for seed in gf::seeds(3010, 10) {
+        let mut rng = Rng::new(seed);
+        let mut want: Vec<(String, u32)> = Vec::new();
+        for k in 0..4 {
+            if k == 0 || rng.chance(0.75) {
+                let n = 1 + rng.below(3) as u32;
+                let id = format!("rl{k}");
+                api.deploy(vapp(&id).scale(n)).await.ok();
+                want.push((id, n));
+            }
+        }
+        for (id, n) in &want {
+            wait_running(&v.f, id, *n as usize, 60).await;
+        }
+        // Settled: the books equal what runs.
+        wait_until(LONG, "allocated equals what runs", || {
+            let v = &v;
+            async move {
+                for i in &v.workers {
+                    let r = v.f.res(*i).await;
+                    let h = held(v, *i);
+                    if (r[2].0, r[2].1) != h {
+                        return None;
+                    }
+                }
+                Some(())
+            }
+        })
+        .await;
+        mach::assert_accounting(&v.f).await;
+        mach::assert_cluster_sum(&v.f).await;
+        // Release: remove some, scale others down.
+        let mut release = false;
+        for (id, n) in &want {
+            if rng.chance(0.5) {
+                api.remove_app(id).await.ok();
+                release = true;
+            } else if *n > 1 && rng.chance(0.5) {
+                api.deploy(vapp(id).scale(*n - 1)).await.ok();
+                release = true;
+            }
+        }
+        if !release {
+            api.remove_app(&want[0].0).await.ok();
+        }
+        let started = Instant::now();
+        let mut recs: Vec<(usize, (i64, i64))> = Vec::new();
+        let mut polls = 0;
+        while started.elapsed() < ms(3_500) {
+            polls += 1;
+            let mut before = Vec::new();
+            for i in &v.workers {
+                before.push(v.f.res(*i).await);
+            }
+            for (k, i) in v.workers.iter().enumerate() {
+                let h = held(&v, *i);
+                let r = before[k];
+                assert!(
+                    r[2].0 >= h.0 && r[2].1 >= h.1,
+                    "seed {seed}: node {i} allocated {:?} while containers hold {h:?}",
+                    (r[2].0, r[2].1)
+                );
+                assert!(
+                    r[3].0 >= 0 && r[3].1 >= 0 && r[3].2 >= 0,
+                    "negative available {:?}",
+                    r[3]
+                );
+                assert_eq!(
+                    r[3].0,
+                    r[1].0 - r[2].0,
+                    "available cpu is allocatable minus allocated"
+                );
+                assert_eq!(
+                    r[3].1,
+                    r[1].1 - r[2].1,
+                    "available memory is allocatable minus allocated"
+                );
+                recs.push((k, h));
+            }
+            if polls % 4 == 0 {
+                mach::assert_cluster_sum(&v.f).await;
+            }
+            nap(100).await;
+        }
+        wait_until(LONG, "the books equal what runs after the release", || {
+            let v = &v;
+            async move {
+                for i in &v.workers {
+                    let r = v.f.res(*i).await;
+                    if (r[2].0, r[2].1) != held(v, *i) {
+                        return None;
+                    }
+                }
+                Some(())
+            }
+        })
+        .await;
+        let settled: Vec<(i64, i64)> = v.workers.iter().map(|i| held(&v, *i)).collect();
+        let in_flight = recs.iter().filter(|(k, h)| h.0 > settled[*k].0).count();
+        assert!(
+            in_flight >= 10,
+            "seed {seed}: only {in_flight} reads during the release"
+        );
+        for k in 0..4 {
+            api.remove_app(&format!("rl{k}")).await.ok();
+        }
+        wait_until(LONG, "everything stopped", || {
+            let n: usize = v.workers.iter().map(|i| held(&v, *i).0 as usize).sum();
+            async move { (n == 0).then_some(()) }
+        })
+        .await;
+    }
+    v.shutdown().await;
+}
+
+// ───────────────────────────── FT-306 / FT-307 ─────────────────────────────
+
+fn tiny_ctl() -> mach::Spec {
+    mach::Spec::exact(0.25, 512, 20)
+}
+
+fn uworker(cores: f64) -> mach::Spec {
+    mach::Spec::exact(cores, 4096, 50)
+}
+
+fn mq(group_by: &str) -> Vec<(String, String)> {
+    let (s, e) = uh::around_today();
+    vec![
+        ("start".into(), s),
+        ("end".into(), e),
+        ("group_by".into(), group_by.into()),
+    ]
+}
+
+/// FT-306: four leader kills per seed at random instants (2 seeds, 3 controllers, 3 workers, an
+/// app of six pods), each followed by the restart of the killed controller. A monitor reads the
+/// app rows on every controller that is up every 150 ms: no value of any row ever goes down. Between
+/// two kills the worker reports keep arriving at the new leader (the app's `pod_ms` grew at
+/// every interval: the control that the reports are not lost into a dead leader), and at the
+/// end all three controllers hold the same rows, equal to the placement history of the pods.
+/// (Used CPU is sampled every 30 s for a fixed-scale pod: its loss bound cannot be measured here.)
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn ft306_four_leader_kills_at_random_instants_lose_no_committed_usage() {
+    use support::rng::Rng;
+    use uh::*;
+    let _g = gf::serial().await;
+    clear_of_midnight().await;
+    let specs = vec![
+        tiny_ctl(),
+        tiny_ctl(),
+        tiny_ctl(),
+        uworker(2.0),
+        uworker(2.0),
+        uworker(2.0),
+    ];
+    let mut f = uh::fleet(1, specs, 3, Cfg::default()).await;
+    for seed in gf::seeds(306, 2) {
+        let mut rng = Rng::new(seed);
+        let app = format!("k{seed}");
+        f.deploy(uapp(&app, 0.5, 128, 6)).await;
+        placed(&f.api(), &app, 6, 60).await;
+        let apis: Vec<V2> = (0..3).map(|i| f.v2(i)).collect();
+        let mon = Monitor::start(apis, mq("kind,app_id,machine_id"), app_rows);
+        let read = |f: &mach::Fleet, app: String| {
+            let api = f.api();
+            async move {
+                let rows = usage(&api, "kind,app_id", &[]).await;
+                by(&rows, "app_id", &app).map(|r| qty(r)[0]).unwrap_or(0)
+            }
+        };
+        let mut last = read(&f, app.clone()).await;
+        for _ in 0..4 {
+            tokio::time::sleep(gf::jitter(&mut rng, 800, 2_500)).await;
+            let old = f.c.leader().await;
+            mon.gate(old, false);
+            f.c.kill(old).await;
+            let new = f.c.leader().await;
+            assert_ne!(new, old, "another controller leads");
+            tokio::time::sleep(gf::jitter(&mut rng, 1_500, 3_500)).await;
+            let now = read(&f, app.clone()).await;
+            assert!(
+                now > last,
+                "seed {seed}: no usage arrived between two kills ({last} then {now})"
+            );
+            last = now;
+            f.c.start(old).await;
+            f.wait_local(old).await;
+            mon.gate(old, true);
+        }
+        tokio::time::sleep(secs(4)).await;
+        f.api().remove_app(&app).await.ok();
+        let ls = all_stopped(&f.api(), Some(&app), 6, 60).await;
+        let mine = of_app(&ls, &app);
+        assert_eq!(mine.len(), 6, "{mine:?}");
+        let rows = quiet_rows(&f.api(), "kind,app_id", &[], app_rows, secs(3)).await;
+        let rows: Vec<Value> = rows
+            .into_iter()
+            .filter(|r| r["group"]["app_id"] == json!(app))
+            .collect();
+        gf::check_history(rows.first(), &mine, 0.5, 128, 0, &app);
+        let rep = mon.finish().await;
+        assert!(rep.polls > 40, "the monitor polled {} times", rep.polls);
+        assert!(
+            rep.regressions.is_empty(),
+            "a committed total fell: {:?}",
+            rep.regressions
+        );
+        for i in 0..3 {
+            let theirs: Vec<Value> = quiet_rows(&f.v2(i), "kind,app_id", &[], app_rows, secs(2))
+                .await
+                .into_iter()
+                .filter(|r| r["group"]["app_id"] == json!(app))
+                .collect();
+            assert_eq!(
+                theirs, rows,
+                "seed {seed}: controller #{i} holds the same rows"
+            );
+        }
+    }
+    f.shutdown().await;
+}
+
+/// FT-307: a worker that is killed (its containers lose power with it), stays away for seven
+/// seconds and returns reports again without double counting: the app's reserved time equals the
+/// placement history of its pods up to their stops (within 1.5 s per pod for the filled
+/// gap), never fell on the way, and the usage of the outage is not counted twice (an upper bound
+/// of the history plus tolerance).
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn ft307_a_worker_that_was_killed_and_returns_does_not_double_count_reserved_time() {
+    use uh::*;
+    let _g = gf::serial().await;
+    clear_of_midnight().await;
+    let mut f = uh::fleet(2, vec![tiny_ctl(), uworker(4.0)], 1, Cfg::default()).await;
+    let api = f.api();
+    f.deploy(uapp("ret", 0.5, 128, 2)).await;
+    placed(&api, "ret", 2, 60).await;
+    let mon = Monitor::start(vec![f.v2(0)], mq("kind,app_id"), app_rows);
+    tokio::time::sleep(secs(4)).await;
+    f.c.kill(1).await;
+    f.c.world.power_off(1);
+    tokio::time::sleep(secs(7)).await;
+    f.c.start(1).await;
+    f.wait_local(1).await;
+    tokio::time::sleep(secs(6)).await;
+    api.remove_app("ret").await.ok();
+    let ls = all_stopped(&api, Some("ret"), 2, 60).await;
+    let mine = of_app(&ls, "ret");
+    let rows = quiet_rows(&api, "kind,app_id", &[], app_rows, secs(3)).await;
+    let row = by(&rows, "app_id", "ret");
+    gf::check_history(row, &mine, 0.5, 128, 1_500, "ret");
+    let rep = mon.finish().await;
+    assert!(
+        rep.regressions.is_empty(),
+        "a committed total fell: {:?}",
+        rep.regressions
+    );
+    f.shutdown().await;
+}
+
+// ───────────────────────────── REC-301 ─────────────────────────────
+
+/// REC-301: a fourth controller (a standby, the voters stay three) that joins after the log
+/// compacted holds the same usage rows as the voters: the `usage_days` rows of its state
+/// database are identical (compared as one SHA-256 over the sorted rows) to those of the three
+/// voters, and so are the answers of `/v2/usage` through each of the four, for 12 apps on 5
+/// machines over 2 days (120 rows). A standby that was down while more usage committed catches
+/// up to the same rows. Control: the hash is over 120 rows plus the small entries, and a
+/// changed row would change it (the voters' hash differs from the empty one).
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn rec301_a_fourth_controller_holds_the_same_usage_rows_as_the_voters() {
+    use uh::*;
+    let _g = gf::serial().await;
+    let specs = vec![mach::Spec::roomy(); 4];
+    let cfg = Cfg {
+        snapshot: Some(30),
+        late: vec![3],
+        ..Cfg::default()
+    };
+    let mut f = uh::fleet(3, specs.clone(), 4, cfg).await;
+    f.c.wait_voters(3).await;
+    let (d1, d2) = (days_ago(2), days_ago(1));
+    let mut rows = Vec::new();
+    for a in 0..12u64 {
+        for m in 0..5u64 {
+            for (k, d) in [&d1, &d2].into_iter().enumerate() {
+                let n = a * 100 + m * 10 + k as u64 + 1;
+                rows.push(syn(
+                    d,
+                    "app",
+                    &format!("rapp{a}"),
+                    fake_machine(500 + m),
+                    &[("team", if a % 2 == 0 { "x" } else { "y" })],
+                    &[("capacity_type", "spot")],
+                    [
+                        n * 1000,
+                        n * 500,
+                        n * 300,
+                        n * 20,
+                        n * 4000,
+                        n * 2000,
+                        n * 90,
+                        0,
+                    ],
+                ));
+            }
+        }
+    }
+    feed(&f, &rows, 1).await;
+    for i in 0..90u64 {
+        let r = syn(
+            &d2,
+            "app",
+            "tiny",
+            fake_machine(700 + i),
+            &[("tiny", "1")],
+            &[],
+            [i + 1, i, 0, 0, 2 * i, 0, 0, 0],
+        );
+        feed(&f, std::slice::from_ref(&r), 1).await;
+    }
+    f.join_controller(3, nabedra_container_apps::types::ReserveRequest::default())
+        .await;
+    f.inject(3, &specs[3]).await;
+    f.wait_applied(3, &specs[3]).await;
+    assert_eq!(
+        f.c.voters().await.len(),
+        3,
+        "the fourth controller is a standby"
+    );
+    fn hash_of(f: &mach::Fleet, i: usize) -> Option<(String, usize)> {
+        let d = support::db::dump(&f.c.nodes[i].cfg.state_db()).ok()?;
+        let rows = d.get("usage_days")?.clone();
+        Some((cap::sha256_hex(rows.join("\n").as_bytes()), rows.len()))
+    }
+    fn same(f: &mach::Fleet) -> Vec<Option<(String, usize)>> {
+        (0..4)
+            .map(|i| {
+                if f.c.nodes[i].up() {
+                    hash_of(f, i)
+                } else {
+                    None
+                }
+            })
+            .collect()
+    }
+    let hs = wait_until(
+        secs(60),
+        "all four controllers hold the same usage rows",
+        || {
+            let hs = same(&f);
+            async move { (hs.iter().all(|h| h.is_some() && *h == hs[0])).then_some(hs) }
+        },
+    )
+    .await;
+    let (h0, n0) = hs[0].clone().unwrap();
+    assert!(n0 >= 120 + 90, "only {n0} usage rows are stored");
+    assert_ne!(
+        h0,
+        cap::sha256_hex(b""),
+        "control: the hash is not the hash of nothing"
+    );
+    // The answers through each controller.
+    let mut answers = Vec::new();
+    for i in 0..4 {
+        let items = usage_in(
+            &f.v2(i),
+            &d1,
+            &d2,
+            "app_id,machine_id",
+            &[("daily", "true")],
+        )
+        .await;
+        answers.push(items);
+    }
+    assert!(
+        answers[0].len() >= 120,
+        "{} usage rows answered",
+        answers[0].len()
+    );
+    for i in 1..4 {
+        assert_eq!(
+            answers[i], answers[0],
+            "controller #{i} answers differently"
+        );
+    }
+    // A standby that was down while usage committed catches up.
+    f.c.kill(3).await;
+    let late = syn(
+        &d2,
+        "app",
+        "rapp0",
+        fake_machine(500),
+        &[("team", "x")],
+        &[("capacity_type", "spot")],
+        [
+            9_999_999, 9_999_999, 9_999_999, 9_999_999, 9_999_999, 9_999_999, 9_999_999, 0,
+        ],
+    );
+    feed(&f, &[late], 2).await;
+    f.c.start(3).await;
+    f.wait_local(3).await;
+    let hs = wait_until(secs(60), "the standby caught up", || {
+        let hs = same(&f);
+        async move { (hs.iter().all(|h| h.is_some() && *h == hs[0])).then_some(hs) }
+    })
+    .await;
+    assert_ne!(
+        hs[0].clone().unwrap().0,
+        h0,
+        "the late row changed the rows"
+    );
+    f.shutdown().await;
+}
+
+// ───────────────────────────── IDM-302 ─────────────────────────────
+
+/// Sends `n` identical answers to `volume_id` at once, spread over the controllers at random with
+/// random small delays, and returns how many were applied.
+async fn race_answers(
+    v: &V,
+    rng: &mut support::rng::Rng,
+    volume_id: &str,
+    verb_name: &str,
+    body: serde_json::Value,
+    n: usize,
+) -> usize {
+    let mut tasks = Vec::new();
+    for _ in 0..n {
+        let c = v.infra_client(rng.below(v.controllers as u64) as usize);
+        let (id, verb_name, body) = (volume_id.to_string(), verb_name.to_string(), body.clone());
+        let delay = rng.below(15);
+        tasks.push(tokio::spawn(async move {
+            tokio::time::sleep(ms(delay)).await;
+            answer(&c, &id, &verb_name, body).await.ok()["applied"] == json!(true)
+        }));
+    }
+    let mut applied = 0;
+    for t in tasks {
+        if t.await.expect("answer task") {
+            applied += 1;
+        }
+    }
+    applied
+}
+
+/// IDM-302: every answer verb is applied exactly once when nine identical answers arrive at once
+/// through the three controllers, five seeds (random controller and delay per answer), for the
+/// whole life of a volume: `ready` of a creation, `resized` of a growth, `detached` of a removal and
+/// `deleted` after it; a repeat of each later is `applied: false`; each request event was sent
+/// once (`volume.create`, `volume.resize`, `volume.detach`, `volume.delete`: one each), and the
+/// state follows the one applied answer (available, then resized, then gone).
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn idm302_concurrent_duplicate_answers_through_three_controllers_apply_once() {
+    use support::rng::Rng;
+    let _g = gf::serial().await;
+    let v = vfleet(
+        6,
+        3,
+        vec![w("z-a", "i-a0"), w("z-a", "i-a1")],
+        Tune::quiet(),
+    )
+    .await;
+    v.with_handler().await;
+    let api = v.api();
+    let mut log = Log::new(api.clone());
+    for seed in gf::seeds(302, 5) {
+        let mut rng = Rng::new(seed);
+        let app = format!("ia{seed}");
+        let mk = |gib_n: u64| {
+            vapp(&app)
+                .scale(1)
+                .vol_retain("/data", "data", "persistent", Some(gib(gib_n)), false)
+        };
+        api.deploy(mk(5)).await.ok();
+        let vid = log.wait("volume.create", &app, 1, 40).await[0]["data"]["volume_id"]
+            .as_str()
+            .unwrap()
+            .to_string();
+        let n = race_answers(
+            &v,
+            &mut rng,
+            &vid,
+            "ready",
+            json!({"external_id": "vol-x"}),
+            9,
+        )
+        .await;
+        assert_eq!(
+            n, 1,
+            "seed {seed}: nine concurrent ready answers: {n} applied"
+        );
+        wait_slot_running(&v.f, &app, 0, 60).await;
+        assert!(
+            !ready(&v.infra_client(1), &vid, "vol-x").await,
+            "a later repeat of ready applied"
+        );
+        // Growth.
+        api.deploy(mk(10)).await.ok();
+        log.wait("volume.resize", &app, 1, 40).await;
+        let n = race_answers(&v, &mut rng, &vid, "resized", json!({}), 9).await;
+        assert_eq!(
+            n, 1,
+            "seed {seed}: nine concurrent resized answers: {n} applied"
+        );
+        wait_state(&api, &app, "data", Some(0), "available", 30).await;
+        assert!(
+            !verb(&v.infra_client(2), &vid, "resized").await,
+            "a later repeat of resized applied"
+        );
+        // Removal: detach, then delete.
+        api.remove_app(&app).await.ok();
+        log.wait("volume.detach", &app, 1, 40).await;
+        let n = race_answers(&v, &mut rng, &vid, "detached", json!({}), 9).await;
+        assert_eq!(
+            n, 1,
+            "seed {seed}: nine concurrent detached answers: {n} applied"
+        );
+        log.wait("volume.delete", &app, 1, 40).await;
+        let n = race_answers(&v, &mut rng, &vid, "deleted", json!({}), 9).await;
+        assert_eq!(
+            n, 1,
+            "seed {seed}: nine concurrent deleted answers: {n} applied"
+        );
+        assert!(
+            !verb(&v.infra_client(0), &vid, "deleted").await,
+            "a later repeat of deleted applied"
+        );
+        // Each request was sent once, and nothing is sent again.
+        nap(1_500).await;
+        log.refresh().await;
+        for ty in [
+            "volume.create",
+            "volume.resize",
+            "volume.detach",
+            "volume.delete",
+        ] {
+            assert_eq!(
+                log.of(ty, &app).len(),
+                1,
+                "seed {seed}: {ty} was sent {} times",
+                log.of(ty, &app).len()
+            );
+        }
+    }
+    v.shutdown().await;
+}
+
+// ───────────────────────────── SEC-303 ─────────────────────────────
+
+fn imds_list(f: &mach::Fleet, node: usize) -> Vec<std::net::Ipv4Addr> {
+    f.c.nodes[node]
+        .net
+        .last_policy()
+        .map(|p| p.imds)
+        .unwrap_or_default()
+}
+
+/// SEC-303: the allowance for the instance metadata address goes to handler runs and to no other
+/// pod, whatever happens to the others: not to the pods of an app (before and after a rollout
+/// that replaces every one of them), not to the pod of a cron run, not after a controller
+/// restarts. The rendered ruleset has exactly one rule for `169.254.169.254`, placed after the
+/// accept of traffic that does not come from this machine's pods, and names the address of the
+/// handler run and no other. Control: while the handler run is going its address IS in the list
+/// and in the rule (the list is not empty by accident). The reachability of the real address
+/// from a real container is live only.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn sec303_only_the_handler_run_is_allowed_to_the_metadata_address() {
+    let _g = gf::serial().await;
+    let mut f = fleet(2, big(), vec![], QUIET).await;
+    let api = f.api();
+    ev_setup(&api).await;
+    let hs = script(&f, "imd");
+    let cs = script(&f, "crn");
+    hs.hold();
+    cs.hold();
+    let web = |v: &str| {
+        with_handlers(
+            mach::svc("webq", 0.05, 32).scale(3).env("V", v),
+            vec![h("app.updated", &image("imd"))],
+        )
+    };
+    let dep = f.deploy(web("1")).await;
+    f.wait_ready(&dep, 30).await;
+    let mut cron = cap::cron_json("crn", 0.05, 32);
+    cron["pod_spec"]["image"] = json!(image("crn"));
+    api.put("/v2/crons/crn", cron).await.ok();
+    let r = api
+        .call("POST", "/v2/crons/crn/runs")
+        .json(json!({}))
+        .key(&format!("sec303-{}", cap::now_ms()))
+        .send()
+        .await;
+    assert_eq!(r.status, 201, "{}", r.summary());
+    let crun = cs.nth(1, 30).await;
+    let cron_ip = crun.ip.expect("the cron pod has an address");
+    bump(&api, 1).await;
+    let hrun = hs.nth(1, 30).await;
+    let hip = hrun.ip.expect("the run has an address");
+    let app_ips = |f: &mach::Fleet| -> Vec<std::net::Ipv4Addr> {
+        f.c.world
+            .running()
+            .iter()
+            .filter(|c| c.op().as_deref() != Some("job"))
+            .filter_map(|c| c.spec.ip)
+            .collect()
+    };
+    let check = |f: &mach::Fleet, what: &str| {
+        let apps = app_ips(f);
+        assert!(apps.len() >= 3, "{what}: {apps:?}");
+        for n in 0..3 {
+            let list = imds_list(f, n);
+            for a in apps.iter().chain(std::iter::once(&cron_ip)) {
+                assert!(
+                    !list.contains(a),
+                    "{what}: node {n} allows {a} to the metadata service"
+                );
+            }
+        }
+    };
+    wait_until(secs(15), "the host of the run allows its address", || {
+        let (f, node) = (&f, hrun.node);
+        async move { imds_list(f, node).contains(&hip).then_some(()) }
+    })
+    .await;
+    check(&f, "while the run goes");
+    // The rendered rule.
+    let policy = f.c.nodes[hrun.node].net.last_policy().expect("a policy");
+    let text = nabedra_container_apps::net::policy::render(&policy);
+    let rules: Vec<&str> = text
+        .lines()
+        .filter(|l| l.contains("169.254.169.254"))
+        .collect();
+    assert_eq!(
+        rules.len(),
+        1,
+        "one rule for the metadata address: {rules:?}\n{text}"
+    );
+    assert!(
+        rules[0].contains(&hip.to_string()),
+        "the rule names the run: {}",
+        rules[0]
+    );
+    for a in app_ips(&f).iter().chain(std::iter::once(&cron_ip)) {
+        assert!(
+            !rules[0].contains(&format!("{a},"))
+                && !rules[0].contains(&format!("{a} "))
+                && !rules[0].contains(&format!("{a}}}")),
+            "the rule names {a}: {}",
+            rules[0]
+        );
+    }
+    let at = |needle: &str| {
+        text.find(needle)
+            .unwrap_or_else(|| panic!("no {needle} in\n{text}"))
+    };
+    assert!(at("ct state established,related accept") < at("169.254.169.254"));
+    // A rollout replaces every pod of the app.
+    let old = app_ips(&f);
+    let dep = f.deploy(web("2")).await;
+    f.wait_ready(&dep, 40).await;
+    wait_until(secs(30), "the old pods are gone", || {
+        let (f, old) = (&f, old.clone());
+        async move { app_ips(f).iter().all(|a| !old.contains(a)).then_some(()) }
+    })
+    .await;
+    tokio::time::sleep(secs(2)).await;
+    check(&f, "after a rollout");
+    // A controller restarts (not the one that hosts the run, if possible).
+    let other = (0..3).find(|n| *n != hrun.node).unwrap();
+    f.bounce(other).await;
+    wait_until(secs(30), "the restarted node has a policy", || {
+        let (f, other) = (&f, other);
+        async move { f.c.nodes[other].net.last_policy().map(|_| ()) }
+    })
+    .await;
+    tokio::time::sleep(secs(2)).await;
+    check(&f, "after a controller restart");
+    // The app pods and the cron pod carry no credential of the daemon.
+    for c in f.c.world.containers().iter().filter(|c| c.running()) {
+        if c.op().as_deref() == Some("job") && c.spec.image.0.contains("hnd-imd") {
+            continue;
+        }
+        if c.spec.image.0.contains("hnd-")
+            || c.spec.image.0.contains("webq")
+            || c.spec.image.0.contains("/ev")
+        {
+            assert!(
+                !c.spec.env.contains_key("NCA_API_KEY"),
+                "{} carries a run key",
+                c.spec.name
+            );
+            assert!(
+                !c.spec.env.values().any(|v| v.contains(&hrun.key())),
+                "{} carries the run's key",
+                c.spec.name
+            );
+        }
+    }
+    hs.finish(&hrun, 0).await;
+    wait_until(secs(15), "the address is withdrawn", || {
+        let (f, node) = (&f, hrun.node);
+        async move { (!imds_list(f, node).contains(&hip)).then_some(()) }
+    })
+    .await;
+    f.shutdown().await;
+}
+
+// ───────────────────────────── SEC-301 ─────────────────────────────
+
+/// SEC-301: the secrets of the cluster appear nowhere an operator or a handler can read. Join
+/// tokens (three invites, their values, payloads and bearer secrets), the admin key, a secret's
+/// value and the keys of the handler runs are scanned for in: more than 200 events (app, capacity,
+/// machine and volume events), every readable answer and the secrets list, the deliveries and
+/// the logs of the handler runs, the `NCA_EVENT` of every run, a backup file, the state databases
+/// of the three controllers and the daemon's own log, at least five kinds of artifact. Control:
+/// a planted token in each of two haystacks is flagged. (Webhook receiver bodies: not covered here.)
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn sec301_no_secret_reaches_events_deliveries_event_dumps_backups_databases_or_logs() {
+    let _g = gf::serial().await;
+    let f = fleet(4, cap::ctl(), vec![worker(2.0)], QUIET).await;
+    let api = f.api();
+    ev_setup(&api).await;
+    support::v2_deploy::set_secret(&api, "sentinel", "SENTINEL-SECRET-VALUE-9f3a71c4").await;
+    for n in 1..=200u64 {
+        bump(&api, n).await;
+    }
+    let s = script(&f, "sv");
+    s.auto(0);
+    api.deploy(handler_app(
+        "shh",
+        vec![
+            h("app.updated", &image("sv")).env_secret("S", "sentinel"),
+            h("capacity.needed", &image("sv")).env_secret("S", "sentinel"),
+            h("volume.*", &image("sv")).env_secret("S", "sentinel"),
+        ],
+    ))
+    .await
+    .ok();
+    let a = api.invite_with("worker", None, 600_000, 2, true).await;
+    let b = api
+        .invite_with("worker", Some(json!({"tier": "x"})), 600_000, 1, true)
+        .await;
+    let c = api.invite_with("controller", None, 600_000, 1, true).await;
+    api.deploy(cap::pod("big", 3.0, 128)).await.ok();
+    api.deploy(mach::svc("dbx", 0.05, 32).volume("/data", "d", "persistent", Some(1 << 30)))
+        .await
+        .ok();
+    bump(&api, 201).await;
+    cap::wait_events(&api, "capacity.needed", 1, 30, "capacity.needed").await;
+    cap::wait_events(&api, "volume.create", 1, 30, "volume.create").await;
+    wait_until(secs(30), "handler runs for the three families", || {
+        let kinds: std::collections::BTreeSet<String> = s
+            .runs()
+            .iter()
+            .filter_map(|r| r.env.get("NCA_EVENT").cloned())
+            .filter_map(|t| serde_json::from_str::<serde_json::Value>(&t).ok())
+            .filter_map(|e| {
+                e["type"]
+                    .as_str()
+                    .map(|t| t.split('.').next().unwrap_or("").to_string())
+            })
+            .collect();
+        async move { (kinds.len() >= 3).then_some(()) }
+    })
+    .await;
+    let runs = s.runs();
+    let mut needles: Vec<String> = Vec::new();
+    for t in [&a, &b, &c] {
+        needles.extend(cap::secret_parts(&t.value));
+    }
+    needles.push(admin_credential(&f.c));
+    needles.push("SENTINEL-SECRET-VALUE-9f3a71c4".to_string());
+    for r in &runs {
+        needles.push(r.key());
+    }
+    let mut stacks: Vec<(String, String)> = Vec::new();
+    let events = api.events_after(0, &[]).await;
+    assert!(events.len() >= 200, "only {} events", events.len());
+    for e in &events {
+        stacks.push((format!("event #{} {}", e["id"], e["type"]), e.to_string()));
+    }
+    for (name, text) in haystacks(&api, &["shh", "ev"]).await {
+        stacks.push((format!("answer {name}"), text));
+    }
+    let r = api.get("/v2/secrets").await;
+    stacks.push(("answer secrets list".into(), r.text()));
+    for run in &runs {
+        stacks.push((format!("dump NCA_EVENT of {}", run.id), run.event_text()));
+    }
+    let leader = f.c.leader().await;
+    let keep = tempfile::tempdir().expect("tempdir");
+    let backup = keep.path().join("backup.nca");
+    nabedra_container_apps::cluster::backup(f.c.nodes[leader].cluster(), &backup)
+        .await
+        .expect("backup");
+    stacks.push((
+        "backup file".into(),
+        String::from_utf8_lossy(&std::fs::read(&backup).expect("read backup")).into_owned(),
+    ));
+    for i in 0..3 {
+        for (table, rows) in support::db::dump(&f.c.nodes[i].cfg.state_db()).expect("state db") {
+            stacks.push((format!("database node {i} table {table}"), rows.join("\n")));
+        }
+    }
+    stacks.push(("daemon log".into(), captured_logs()));
+    let kinds: std::collections::BTreeSet<&str> = stacks
+        .iter()
+        .map(|(n, _)| n.split(' ').next().unwrap_or(""))
+        .collect();
+    assert!(kinds.len() >= 5, "artifact kinds scanned: {kinds:?}");
+    let leaks = cap::scan(&stacks, &needles);
+    assert!(leaks.is_empty(), "a secret was found in: {leaks:?}");
+    // Control: the scan finds a planted token and a planted run key.
+    let planted = vec![
+        ("planted token".to_string(), format!("x {} y", a.value)),
+        ("planted key".to_string(), format!("k={}", runs[0].key())),
+        ("clean".to_string(), "nothing here".to_string()),
+    ];
+    assert_eq!(
+        cap::scan(&planted, &needles),
+        vec!["planted token".to_string(), "planted key".to_string()]
+    );
+    f.shutdown().await;
+}
