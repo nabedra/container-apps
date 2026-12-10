@@ -51,6 +51,42 @@ const JOURNAL_MAX: usize = 65_536;
 /// Diffs a book keeps, one per base asked for since its last refresh.
 const DIFF_CACHE: usize = 32;
 
+/// View `extra` key: the stop gates of this machine's pods ([`ViewStopGate`], decision 55).
+pub(crate) const STOP_GATES_KEY: &str = "stop_gates";
+/// View `extra` key: the withdrawal index of the newest stop gate that waits for other
+/// machines. A machine whose resolver and proxy loaded a view at or past it reports so.
+pub(crate) const STOP_GATE_AT_KEY: &str = "stop_gate_at";
+
+/// One stop gate of a pod on this machine: withdrawn from every view at `withdrawn_at`; its
+/// container is stopped once `passed` (every other reachable machine dropped it, or 5 s) and
+/// this machine's own resolver and proxy are past `withdrawn_at`.
+#[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
+pub(crate) struct ViewStopGate {
+    pub instance: InstanceId,
+    pub generation: u64,
+    pub allocated_at: LogIndex,
+    pub withdrawn_at: LogIndex,
+    /// The withdrawing entry's time (the leader's clock).
+    pub withdrawn_ms: Millis,
+    pub passed: bool,
+}
+
+/// The stop gates a view lists.
+pub(crate) fn stop_gates(view: &View) -> Vec<ViewStopGate> {
+    view.extra
+        .get(STOP_GATES_KEY)
+        .and_then(|v| serde_json::from_value(v.clone()).ok())
+        .unwrap_or_default()
+}
+
+/// The stop gate index a view carries (0: none).
+pub(crate) fn stop_gate_at(view: &View) -> LogIndex {
+    view.extra
+        .get(STOP_GATE_AT_KEY)
+        .and_then(|v| v.as_u64())
+        .unwrap_or(0)
+}
+
 fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
     m.lock().unwrap_or_else(|e| e.into_inner())
 }
@@ -435,10 +471,21 @@ fn answer(
     extra: &BTreeMap<String, serde_json::Value>,
 ) -> Result<Option<ViewDelta>> {
     let voter = voter_of(state);
-    let force = poll.base > lock(&voter.book).at;
-    voter.refresh(state, force)?;
     let applied = state.applied();
     let (mut sec, reach, mut peer_set) = build_sections(state, machine)?;
+    // A view that names a stop gate lists endpoints from at least that withdrawal: the
+    // machine that loads it reports it no longer sends to the withdrawn pods (decision 55).
+    // So does a view that names a stop gate of a pod on this machine: the machine stops
+    // the pod once its own resolver and proxy are past the withdrawal.
+    let gate_at = stop_gates(&sec)
+        .iter()
+        .map(|g| g.withdrawn_at)
+        .fold(stop_gate_at(&sec), LogIndex::max);
+    let force = {
+        let at = lock(&voter.book).at;
+        poll.base > at || gate_at > at
+    };
+    voter.refresh(state, force)?;
     sec.extra.extend(extra.clone());
 
     let mut b = lock(&voter.book);
@@ -908,6 +955,28 @@ fn build_sections(
         extra.insert(
             super::status::VOLUME_VERSIONS_KEY.into(),
             serde_json::json!(volume_versions),
+        );
+    }
+    // The stop gates of the pods here and the newest gate any machine waits on (decision 55).
+    if !source.stop_gates.is_empty() {
+        let gates: Vec<ViewStopGate> = source
+            .stop_gates
+            .iter()
+            .map(|g| ViewStopGate {
+                instance: g.allocation.instance.clone(),
+                generation: g.allocation.generation,
+                allocated_at: g.allocation.allocated_at,
+                withdrawn_at: g.withdrawn_at,
+                withdrawn_ms: g.withdrawn_ms,
+                passed: g.passed,
+            })
+            .collect();
+        extra.insert(STOP_GATES_KEY.into(), serde_json::json!(gates));
+    }
+    if source.stop_gate_at > 0 {
+        extra.insert(
+            STOP_GATE_AT_KEY.into(),
+            serde_json::json!(source.stop_gate_at),
         );
     }
     // (1.1.0, P10) How the usage of each pod here is attributed (kind, resource, labels now).

@@ -46,6 +46,10 @@ pub(crate) struct ViewCoreSource {
     pub apps: BTreeMap<String, String>,
     pub pods: BTreeMap<(String, String), String>,
     pub retired_pods: BTreeMap<(String, String), u64>,
+    /// The stop gates of this machine's allocations (decision 55).
+    pub stop_gates: Vec<super::alloc::StopGateRow>,
+    /// The withdrawal index of the newest stop gate that waits for other machines.
+    pub stop_gate_at: LogIndex,
 }
 
 /// A named cell and the machine and placement rows from the same committed snapshot.
@@ -730,6 +734,8 @@ impl StateReader {
                 apps: app_specs,
                 pods: pod_specs,
                 retired_pods,
+                stop_gates: super::alloc::stop_gates(c, Some(machine), false)?,
+                stop_gate_at: db::u(db::meta_get(c, super::alloc::STOP_GATE_AT)?),
                 secret_pins: {
                     let mut query = c.prepare_cached(
                         "SELECT p.instance, p.generation, p.spec FROM allocation a
