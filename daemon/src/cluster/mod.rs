@@ -19,6 +19,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
 
+mod backup_file;
 mod recovery;
 pub use recovery::{RestoreAuthorityInput, export_restore_authority};
 
@@ -1526,7 +1527,9 @@ impl crate::leader::LeaderTask for VoterTask {
 /// Backup-only cluster ID and vault key. Signing keys remain on the control plane.
 const BACKUP_KEYS_TABLE: &str = "nca_backup_keys";
 
-/// `nca cluster backup FILE`: snapshot the data with mode 0600 from the first byte.
+/// `nca cluster backup FILE`: snapshot the data with mode 0600 from the first byte, then seal
+/// it with the trailer that names its format and carries the SHA-256 of its content
+/// ([`backup_file`], DECISIONS 37). The file appears at `path` only once it is complete.
 pub async fn backup(cluster: &crate::NodeCluster, path: &std::path::Path) -> Result<()> {
     let state = cluster
         .group_state()
@@ -1565,7 +1568,7 @@ pub async fn backup(cluster: &crate::NodeCluster, path: &std::path::Path) -> Res
             )?;
         }
         drop(b);
-        std::fs::File::open(&stage.0)?.sync_all()?;
+        backup_file::seal(&stage.0)?;
         match std::fs::hard_link(&stage.0, path) {
             Ok(()) => Ok(()),
             Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => {
@@ -1594,6 +1597,10 @@ impl Drop for StagedRestore {
 
 /// Validate and prepare a private copy on the destination filesystem. The live
 /// database is published only after the copy and restored identity are ready.
+///
+/// The file's trailer, length and checksum are verified before anything is written under
+/// `data_dir` ([`backup_file::verify`], DECISIONS 37); the copy hashes the content again, so a
+/// file that changes in between is refused as well, and its staged copy goes with the refusal.
 fn prepare_restore(
     file: &Path,
     data_dir: &Path,
@@ -1603,10 +1610,11 @@ fn prepare_restore(
         return Err(Error::not_found("backup file not found"));
     }
     let mut source = std::fs::File::open(file)?;
+    let verified = backup_file::verify(&mut source)?;
     let path = data_dir.join(format!(".restore-{}.db", uuid::Uuid::new_v4()));
     let mut copy = create_private_db(&path)?;
     let stage = StagedRestore(path);
-    std::io::copy(&mut source, &mut copy)?;
+    backup_file::copy_content(&mut source, &verified, &mut copy)?;
     drop(copy);
 
     let restored = reset_restored_state(&stage.0, authority)?;
@@ -1729,9 +1737,20 @@ fn reset_restored_state(path: &Path, authority: &recovery::Claim) -> Result<Rest
         .execute([key])?;
     }
     // Every machine record is an old machine, fenced by its tombstone: nothing it held can be
-    // confirmed released any more. Its allocations go now, as in a forced removal (job
-    // attempts placed there become `unknown`), so the restored leader removes each old
-    // machine, empty and leaving, with `machine.left`, and places its pods again.
+    // confirmed released any more. Its allocations go now, as in a forced removal, so the
+    // restored leader removes each old machine, empty and leaving, with `machine.left`, and
+    // places its pods again.
+    //
+    // A run whose attempt was in flight there ends exactly once, in this order:
+    // 1. a cron run ends `failed` ("lost in the restore"), done and not retried (DECISIONS 28,
+    //    [`end_lost_cron_runs`]);
+    // 2. every other attempt there becomes `unknown`, as in a forced removal. Those are handler
+    //    attempts: `init` records each one `failed` ([`restart_handler_runs`]), so the handler
+    //    task delivers its event again with a new attempt (at least once, v2.md §15). An
+    //    attempt of any other run is retried by the job pass once its machine is removed, which
+    //    the restored leader does at its first pass. Nothing stays `unknown`.
+    let now = now_ms();
+    end_lost_cron_runs(&tx, now)?;
     tx.execute(
         "UPDATE job_run SET state = 'unknown' WHERE state IN ('pending', 'running')
          AND (id, attempt) IN (SELECT id, attempt FROM job_attempt
@@ -1762,7 +1781,7 @@ fn reset_restored_state(path: &Path, authority: &recovery::Claim) -> Result<Rest
         }
     }
     crate::state::webhook::reset_for_new_group(&tx)?;
-    reset_machine_bound_state(&tx, now_ms())?;
+    reset_machine_bound_state(&tx, now)?;
     let pagination_epoch = (uuid::Uuid::new_v4().as_u128() % i64::MAX as u128) as i64 + 1;
     let authorization_epoch = i64::try_from(authority.authorization_epoch)
         .map_err(Error::internal)?
@@ -1799,20 +1818,32 @@ fn reset_restored_state(path: &Path, authority: &recovery::Claim) -> Result<Rest
 /// `job_run`, `cron_run`, `cron_occurrence`), handler cursors and deliveries, webhook cursors,
 /// delivery log and dead letters (webhooks and handlers deliver at least once, so events after
 /// the backup's cursors are delivered again), volumes (`volume_v2` with its provisioned disks
-/// and pending request, `volume_gone`, `volume_home`: a retained or provisioned volume is
-/// neither deleted nor created again; a `volume_home` on an old machine goes with the
-/// machine's removal), and the machine records with their blocks (until that removal).
+/// and pending request, `volume_gone`, `volume_home`: a retained volume stays `retained` and a
+/// provisioned one is neither deleted nor created again), and the machine records with their
+/// blocks until the restored leader removes them.
 ///
 /// Reset in [`reset_restored_state`]: credentials and trust (every token, including join
 /// tokens and per-run handler keys, machine identities and overlay keys; the restored cluster
 /// has new signing roots, see [`init`]), Raft positions, and the old machines' membership:
 /// every machine record is `leaving`, not joined and committed unreachable, and is fenced by
-/// a tombstone. A fenced machine never reports again, so its allocations are released at
-/// once, as in a forced removal (its job attempts become `unknown`), and the restored leader
-/// removes each old machine as an empty leaving machine (`machine.left`; the local volume
-/// data that lived there is gone with it, G14). Its pods are placed again on machines as they
-/// join; an external disk is attached elsewhere only after the forced detach of the volume
-/// protocol.
+/// a tombstone. No old machine is listed (`GET /v2/machines` skips tombstoned records,
+/// DECISIONS 27 and 40). A fenced machine never reports again, so its allocations are released
+/// at once, as in a forced removal, and the restored leader removes each old machine as an
+/// empty leaving machine (`machine.left`), exactly as a forced removal does
+/// (`state::machines::remove`):
+///
+/// - its stateless pods are placed again on machines as they join;
+/// - a slot of a declared local persistent volume whose data was on it keeps its `volume_home`
+///   naming the machine that is gone, so the slot stays pending and its volume status says the
+///   data was on a machine that is gone (way out: remove the volume or the app and declare it
+///   again; G14, FT-304);
+/// - an external disk attached to it is detached through the volume protocol's request (forced,
+///   since the machine is gone) and attached to the slot's new machine only once it is
+///   detached, so no two machines ever hold one disk.
+///
+/// Runs in flight on the old machines end once each (see [`reset_restored_state`]): cron runs
+/// `failed` with [`RUN_LOST_IN_RESTORE`] ([`end_lost_cron_runs`]), handler attempts `failed` in
+/// [`init`] so their event is delivered again.
 ///
 /// Reset here, because it describes machines that are no longer members or a moment that has
 /// passed: idempotency records (bound to tokens that no longer exist), SWIM suspicion and idle
@@ -1821,9 +1852,7 @@ fn reset_restored_state(path: &Path, authority: &recovery::Claim) -> Result<Rest
 /// (failed: the machine is leaving), the open usage meters of the old machines (closed at
 /// their last settled report: nothing is invented for the time between the backup and the
 /// restore), and the resume cursor of every cron of the API (moved to now, so missed
-/// occurrences are skipped, never replayed), and cron runs whose attempt was in flight on a
-/// machine of the old cluster (ended `failed`, [`end_lost_cron_runs`]). In-flight handler
-/// runs are reset in [`init`].
+/// occurrences are skipped, never replayed).
 fn reset_machine_bound_state(tx: &rusqlite::Transaction<'_>, now: Millis) -> Result<()> {
     tx.execute_batch(
         "DELETE FROM idempotency;
@@ -1854,7 +1883,6 @@ fn reset_machine_bound_state(tx: &rusqlite::Transaction<'_>, now: Millis) -> Res
          ON CONFLICT(cron) DO UPDATE SET cursor = MAX(cursor, excluded.cursor)",
         [now],
     )?;
-    end_lost_cron_runs(tx, now)?;
     Ok(())
 }
 
@@ -1865,25 +1893,50 @@ const RUN_LOST_IN_RESTORE: &str = "the run was lost in the restore: its attempt 
 /// DECISIONS 28: a cron run of the API whose latest attempt was placed on a machine of the old
 /// cluster (every machine record is one) never hears from it again. That attempt and its run
 /// end `failed` with [`RUN_LOST_IN_RESTORE`]: no retry (the run is done) and no replay of
-/// missed occurrences (the cursor moved above). The attempt's allocation goes with it, as
-/// when an attempt ends in apply; its usage meter was closed above. A run whose next attempt
-/// was not placed yet is left to the job pass of the restored cluster.
+/// missed occurrences (the cursor moves in [`reset_machine_bound_state`]). The run ends once:
+/// `run.failed` is recorded here as `apply` records it when a run ends (`state::decl_cron`
+/// `sync_run`), and a finished run never changes again. The attempt's allocation goes with
+/// it, as when an attempt ends in apply; its usage meter is closed with the old machines'. An
+/// attempt already `unknown` in the backup (its machine was committed unreachable) is lost
+/// the same way. A run whose next attempt was not placed yet is left to the job pass of the
+/// restored cluster.
 fn end_lost_cron_runs(tx: &rusqlite::Transaction<'_>, now: Millis) -> Result<()> {
-    let lost: Vec<(String, String, String, i64)> = {
+    let lost: Vec<(String, String, String, String, i64, Option<String>)> = {
         let mut st = tx.prepare(
-            "SELECT r.id, r.app, r.job, j.attempt FROM run r
+            "SELECT r.id, r.app, r.job, c.cron_id, j.attempt, a.machine FROM run r
              JOIN cron_run c ON c.id = r.id
              JOIN job_run j ON j.id = r.id
                AND j.attempt = (SELECT MAX(attempt) FROM job_run WHERE id = r.id)
              JOIN job_attempt a ON a.id = r.id AND a.attempt = j.attempt
              WHERE r.done = 0 AND a.machine IS NOT NULL
-               AND j.state IN ('pending', 'running', 'unknown')",
+               AND j.state IN ('pending', 'running', 'unknown')
+               AND c.state NOT IN ('succeeded', 'failed', 'cancelled')",
         )?;
-        let rows = st.query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)))?;
+        let rows = st.query_map([], |r| {
+            Ok((
+                r.get(0)?,
+                r.get(1)?,
+                r.get(2)?,
+                r.get(3)?,
+                r.get(4)?,
+                r.get(5)?,
+            ))
+        })?;
         rows.collect::<rusqlite::Result<_>>()?
     };
-    for (run, app, job, attempt) in lost {
+    for (run, app, job, cron_id, attempt, machine) in lost {
         let ordinal = u32::try_from(attempt).map_err(Error::internal)?;
+        // v2.md §12.1: the envelope names the cron's app (none for the engine scope `_crons`
+        // of a cron without one, `state::decl_cron::NO_APP_SCOPE`) and the attempt's machine.
+        let subject_app = (app != "_crons").then(|| app.clone());
+        let data = crate::events::with_subject(
+            serde_json::json!({
+                "run_id": run, "cron_id": cron_id, "attempt": attempt,
+                "exit_code": null, "message": RUN_LOST_IN_RESTORE,
+            }),
+            subject_app.as_deref(),
+            machine.as_deref(),
+        );
         let instance = InstanceId::new(app, format!("{job}.{run}"), ordinal).to_string();
         for sql in [
             "DELETE FROM allocation WHERE instance = ?1 AND generation = ?2",
@@ -1901,7 +1954,33 @@ fn end_lost_cron_runs(tx: &rusqlite::Transaction<'_>, now: Millis) -> Result<()>
                exit_code = NULL, message = ?4 WHERE id = ?1",
             rusqlite::params![run, attempt, now, RUN_LOST_IN_RESTORE],
         )?;
+        append_restore_event(tx, now, event_type::RUN_FAILED, &data)?;
     }
+    Ok(())
+}
+
+/// Appends one event to the restored log as `apply` does (`state::db::append_event`): the next
+/// `event_seq`, which never goes back.
+fn append_restore_event(
+    tx: &rusqlite::Transaction<'_>,
+    at: Millis,
+    event_type: &str,
+    data: &serde_json::Value,
+) -> Result<()> {
+    let seq: i64 = tx.query_row(
+        "SELECT COALESCE((SELECT value FROM state_meta WHERE key = 'event_seq'), 0) + 1",
+        [],
+        |r| r.get(0),
+    )?;
+    tx.execute(
+        "INSERT INTO event (seq, type, ts, data) VALUES (?1, ?2, ?3, ?4)",
+        rusqlite::params![seq, event_type, at, data.to_string()],
+    )?;
+    tx.execute(
+        "INSERT INTO state_meta (key, value) VALUES ('event_seq', ?1)
+         ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+        [seq],
+    )?;
     Ok(())
 }
 

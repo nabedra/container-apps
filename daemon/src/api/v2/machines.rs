@@ -120,12 +120,14 @@ fn resources_dto(r: &MachineResources) -> wire::ClusterResources {
 /// the one [`remove`], the reconciler and the scheduler act on), so a machine shown
 /// `unreachable` is always removable without `force`. SWIM's view is a hint: a machine SWIM
 /// suspects or already declared dead, but whose loss is not committed yet, is `suspect`.
+///
+/// A leaving machine is `left` whether or not it had finished joining: leaving is the newer
+/// fact (a machine of a restored backup is leaving and not joined until the restored leader
+/// removes it; [`list`] does not show those at all).
 fn status_of(cluster: &crate::NodeCluster, m: &MachineRecord) -> wire::MachineStatus {
-    if !m.joined {
-        return wire::MachineStatus::Joining;
-    }
     match m.state {
         OperationalState::Leaving => return wire::MachineStatus::Left,
+        _ if !m.joined => return wire::MachineStatus::Joining,
         _ if !m.reachable => return wire::MachineStatus::Unreachable,
         OperationalState::Draining | OperationalState::Cordoned => {
             return wire::MachineStatus::Draining;
@@ -389,6 +391,11 @@ pub async fn cluster_metrics(r: Req) -> ApiResult {
 }
 
 /// `GET /v2/machines`: filters `label=<key>=<value>` (all must match) and `status`.
+///
+/// A machine record whose ID is already tombstoned (`removed_machine`) is not listed: that is a
+/// machine of the cluster a restore came from (DECISIONS 27 and 40, v2.md §11.14), fenced by
+/// the restore and kept only until the restored leader removes it. An ordinary removal deletes
+/// the record in the entry that writes the tombstone, so no member of this cluster is hidden.
 pub async fn list(r: Req) -> ApiResult {
     let (cluster, state) = voter(&r.ctx)?;
     let labels = label_filter(&r)?;
@@ -417,7 +424,13 @@ pub async fn list(r: Req) -> ApiResult {
         .transpose()?;
     let reader = state.clone();
     let (mut machines, idle) = blocking(move || {
-        Ok::<_, Error>((reader.machines_with_resources()?, reader.idle_episodes()?))
+        let mut machines = Vec::new();
+        for row in reader.machines_with_resources()? {
+            if !reader.machine_removed(row.0.id)? {
+                machines.push(row);
+            }
+        }
+        Ok::<_, Error>((machines, reader.idle_episodes()?))
     })
     .await?;
     machines.sort_by_key(|(m, ..)| m.id);
