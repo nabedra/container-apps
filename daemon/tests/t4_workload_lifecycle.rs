@@ -391,7 +391,8 @@ async fn workload_lifecycle() {
     );
     for m in [3, 4] {
         assert!(
-            dns_of(&c, m, "front.web.internal").is_empty(),
+            // 1.1.0 (DECISIONS 13): one name per app; only the ready db pod is listed.
+            dns_of(&c, m, "web.internal").len() == 1,
             "DNS lists unready instances"
         );
     }
@@ -413,7 +414,7 @@ async fn workload_lifecycle() {
                 .map(|l| l.len())
                 .unwrap_or(0);
             ready == 2
-                && dns_of(c, 3, "front.web.internal").len() == 2
+                && dns_of(c, 3, "web.internal").len() == 3
                 && c.nodes[3]
                     .proxy
                     .route("www")
