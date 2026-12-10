@@ -140,7 +140,7 @@ async fn worker_receipt_precedes_ready_and_job_retry_has_one_final_event() {
     let held = admin.events(0, &types).await.unwrap();
     let observed: Vec<_> = held
         .into_iter()
-        .filter(|e| e.data["instance"] == "start-receipt/pod/0")
+        .filter(|e| support::pod_event_of(&e.data, "start-receipt/pod/0"))
         .map(|e| e.event_type)
         .collect();
     assert_eq!(
@@ -158,7 +158,7 @@ async fn worker_receipt_precedes_ready_and_job_retry_has_one_final_event() {
                 .await
                 .ok()?
                 .into_iter()
-                .filter(|event| event.data["instance"] == "start-receipt/pod/0")
+                .filter(|event| support::pod_event_of(&event.data, "start-receipt/pod/0"))
                 .map(|event| event.event_type)
                 .collect();
             current
