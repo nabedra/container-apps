@@ -146,3 +146,37 @@ __all__ += [
     "TokenScope",
 ]
 # ── end of specs and results ───────────────────────────────────────────────────────────────
+
+# ── deployments and collections (P14b) ─────────────────────────────────────────────────────
+from ._apps import AppCollection  # noqa: E402
+from ._connections import ConnectionCollection  # noqa: E402
+from ._crons import CronCollection, CronRunCollection  # noqa: E402
+from ._deployment import Deployment  # noqa: E402
+from ._images import ImageCollection  # noqa: E402
+from ._machines import MachineCollection  # noqa: E402
+from ._prices import PriceCollection  # noqa: E402
+from ._registries import RegistryCollection  # noqa: E402
+from ._secrets import SecretCollection  # noqa: E402
+from ._tokens import TokenCollection  # noqa: E402
+from ._usage import UsageCollection  # noqa: E402
+from ._volumes import VolumeCollection  # noqa: E402
+from ._webhooks import WebhookCollection  # noqa: E402
+
+__all__ += [
+    "Deployment",
+    # collections (obtained from Cluster, named for type annotations)
+    "AppCollection",
+    "MachineCollection",
+    "SecretCollection",
+    "RegistryCollection",
+    "ImageCollection",
+    "ConnectionCollection",
+    "VolumeCollection",
+    "CronCollection",
+    "CronRunCollection",
+    "TokenCollection",
+    "UsageCollection",
+    "PriceCollection",
+    "WebhookCollection",
+]
+# ── end of deployments and collections ─────────────────────────────────────────────────────

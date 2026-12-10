@@ -24,7 +24,7 @@ sha256sum -c --ignore-missing SHA256SUMS
 sudo install -m 0755 nca-linux-amd64 /usr/local/bin/nca
 ```
 
-On the machine you administer from (Python 3.9 or later, any OS):
+On the machine you administer from (Python 3.11 or later, any OS):
 
 ```sh
 pip install nabedra-container-apps
@@ -60,59 +60,66 @@ On a controller, `nca cluster backup` asks the local daemon to write the file. T
 ## Example
 
 ```python
+import os
 from nabedra_container_apps import (
-    App, Blueprint, Cluster, Connection, Credentials, HealthCheck, Lifecycle,
-    Mount, Placement, Pod, Resources, Route, Secret, Volume, Job, Cron,
+    App, Autoscale, Cluster, Connection, Cron, PodSpec, Route, Secret, Volume,
 )
 
 web = App(
     "web",
-    placement=Placement(strategy="spread"),
-    secrets={"DATABASE_PASSWORD": Secret("db-password")},
-    volumes=[Volume("cache", type="ephemeral")],
-    pods=[
-        Pod(
-            "api",
-            image="ghcr.io/acme/api:1.4.2",
-            replicas=2,
-            resources=Resources(cpu=0.5, memory="512Mi"),
-            ports=[8080],
-            mounts=[Mount("cache", "/var/cache/api")],
-            readiness=HealthCheck.http("/healthz", port=8080),
-            lifecycle=Lifecycle(on_drain=["/app/drain"], grace_period="30s"),
-        ),
-        Pod("worker", image="ghcr.io/acme/worker:1.4.2", depends_on=["api"]),
-    ],
-    routes=[Route("public", domain="app.example.com", target="api:8080")],
-    jobs=[Job("cleanup", image="ghcr.io/acme/api:1.4.2", command=["/app/cleanup"], timeout="10m")],
-    crons=[Cron("nightly-cleanup", schedule="0 3 * * *", job="cleanup", concurrency="forbid")],
+    pod_spec=PodSpec(
+        image="ghcr.io/acme/web:1.4.2",
+        cpu=0.5,
+        memory="512Mi",
+        env={"API_URL": "http://api.internal:8080"},
+        health="/healthz",
+    ),
+    scale=Autoscale(min=2, max=20),                     # CPU-driven, 70 % by default
+    routes=[Route("app.example.com")],
+    volumes={"/var/cache/web": Volume("cache")},          # ephemeral scratch space per pod
 )
-blueprint = Blueprint(
-    apps=[web],
-    connections=[Connection(source="web/worker", target="web/api", ports=[8080])],
+api = App(
+    "api",
+    pod_spec=PodSpec(
+        image="ghcr.io/acme/api:1.4.2",
+        env={"DATABASE_PASSWORD": Secret("db-password")},  # a reference, never the value
+    ),
+    scale=3,
 )
-blueprint.validate()                      # names, references, durations and sizes, client-side
-
-cluster = Cluster.connect(
-    ["10.0.1.10:7400", "10.0.1.11:7400", "10.0.1.12:7400"],
-    Credentials.from_token(admin_token, ca="cluster-ca.pem"),
+db = App(
+    "db",
+    pod_spec=PodSpec(image="postgres:16", port=5432, memory="2Gi"),
+    volumes={"/var/lib/postgresql/data": Volume("pgdata", type="persistent", size="50Gi")},
 )
-cluster.secrets.set("db-password", db_password)   # the value never appears in a blueprint
 
-print(cluster.plan(blueprint).changes)    # what would change; mutates nothing
-revision = cluster.apply(blueprint)       # commits a revision and returns
-cluster.wait_ready(timeout="5m")
+with Cluster("https://10.0.1.10:7400", api_key=os.environ["NCA_API_KEY"]) as cluster:
+    cluster.secrets.set("db-password", os.environ["DB_PASSWORD"])
 
-api = cluster.apps.get("web").pods.get("api")
-api.scale(4)
-for instance in api.instances():
-    print(instance.name, instance.machine_id, instance.status)
+    revision = cluster.status().revision
+    deployment = cluster.deploy(web, api, db, expected_revision=revision)  # one atomic commit
+    for change in deployment.changes:
+        print(change.action, change.kind, change.resource_id)
+    deployment.wait_ready(timeout="5m")
 
-for event in cluster.watch(events=["pod.ready", "pod.failed"]):
-    print(event.type, event.data)
+    cluster.connections.deploy(Connection("web", "api"))  # web may reach api.internal
+    cluster.connections.deploy(Connection("api", "db"))
+
+    cluster.crons.deploy(Cron(
+        "nightly-cleanup",
+        pod_spec=PodSpec(image="ghcr.io/acme/api:1.4.2", command=["/app/cleanup"]),
+        schedule="0 3 * * *",
+        timeout="10m",
+    ))
+
+    for pod in cluster.apps.pods("api"):
+        print(pod.id, pod.machine_id, pod.status)
+
+    with cluster.watch(events=["app.*", "pod.failed"]) as events:
+        for event in events:
+            print(event.type, event.data)
 ```
 
-`blueprint.save("blueprint.json")` writes the same JSON that `nca blueprint apply` reads and `GET /v1/blueprint` returns. Every write the SDK sends carries an `Idempotency-Key`, so retrying after a lost answer (`UnknownOutcomeError`) is safe. `expected_revision=` makes an apply fail with `ConflictError` if someone else committed a revision first.
+`deploy()` is an upsert: apps you do not pass stay as they are, and `cluster.apps.remove("web")` deletes one explicitly. `app.to_dict()` is exactly the JSON that `nca app deploy -f app.json` reads and `PUT /v2/apps/{id}` takes. Every write the SDK sends carries an `Idempotency-Key`, and a write whose answer is lost is retried with the same key, so it applies once. `expected_revision=` makes a deploy fail with `ConflictError` if someone else committed a change first. The [SDK README](sdk/python/README.md) covers every collection.
 
 ## CLI equivalents
 

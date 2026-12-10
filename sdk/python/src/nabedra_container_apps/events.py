@@ -204,6 +204,8 @@ class Watch:
                 self._open(retry=False)
                 return
             except (TransportError, UnavailableError) as error:
+                if error.code == "incompatible_api":
+                    raise  # the client is unusable; reconnecting cannot help
                 failure = error
             failures += 1
             if failures >= _RECONNECT_ATTEMPTS or time.monotonic() - started >= _RECONNECT_WINDOW:
@@ -224,7 +226,11 @@ class Watch:
         with self._lock:
             if self._deferred is not None:
                 error, self._deferred = self._deferred, None
-                if isinstance(error, (TransportError, UnavailableError)) and not self._transport.closed:
+                if (
+                    isinstance(error, (TransportError, UnavailableError))
+                    and error.code != "incompatible_api"
+                    and not self._transport.closed
+                ):
                     self._reconnect_or_raise(error)
                 else:
                     self._fail()

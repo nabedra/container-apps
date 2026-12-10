@@ -736,11 +736,8 @@ class Change:
     @classmethod
     def _from_wire(cls, data: Any, *, path: str = "") -> Self:
         wire = _Wire(data, path, "Change")
-        action = wire.text("action")
-        if action == "delete":  # the daemon's spelling of the plan's "remove"
-            action = "remove"
         return cls(
-            action=cast(Literal["create", "update", "remove"], action),
+            action=cast(Literal["create", "update", "remove"], wire.text("action")),
             kind=wire.text("kind"),
             resource_id=wire.text("resource_id"),
             diff=wire.obj("diff"),
