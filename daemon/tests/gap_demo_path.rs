@@ -260,34 +260,19 @@ async fn cor011_three_enrolled_controllers_show_three_voters_and_every_endpoint_
 /// voters, standbys appear only from the fourth controller, and the voters the machines report
 /// equal the ones `GET /v2/cluster/status` lists. Then a voter leaves: the standby takes its seat
 /// and the bounds hold again. The record's 12 machines (eleven joiners: eight controllers and three
-/// workers). Seeds: 2 by default, the record's 100 with `NCA_FULL=1`, split into 5 parts of 20
-/// (`coo012_..._part_b` to `_e`; the parts share a lane, so run one at a time). Negative control: the
-/// oracle `bound_violation` is applied to states that break each bound (four voters, three
-/// standbys, a worker among the standbys) and must flag them.
+/// workers). Seeds: 2 by default, the record's 100 with `NCA_FULL=1`, split into 2 parts of 50
+/// (about 22 s a seed, so about 18 minutes a part; the second is `coo012_..._part_b`; the parts
+/// share a lane, so run one at a time). Negative control: the oracle `bound_violation` is applied
+/// to states that break each bound (four voters, three standbys, a worker among the standbys) and
+/// must flag them.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn coo012_voter_set_is_bounded_and_no_worker_is_admitted() {
     coo012_part(0).await;
 }
 
-#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-async fn coo012_voter_set_is_bounded_part_b() {
-    coo012_part(1).await;
-}
-
-#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-async fn coo012_voter_set_is_bounded_part_c() {
-    coo012_part(2).await;
-}
-
-#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-async fn coo012_voter_set_is_bounded_part_d() {
-    coo012_part(3).await;
-}
-
-#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-async fn coo012_voter_set_is_bounded_part_e() {
-    coo012_part(4).await;
-}
+parts!(coo012_part,
+    coo012_voter_set_is_bounded_part_b => 1
+);
 
 async fn coo012_part(part: u64) {
     // Negative control of the oracle.
@@ -308,7 +293,7 @@ async fn coo012_part(part: u64) {
     );
     assert!(gap::bound_violation(&bad, &none).is_none(), "a legal state");
 
-    let seeds = gap::part_range(2, 100, 5, part);
+    let seeds = gap::part_range(2, 100, 2, part);
     if seeds.is_empty() {
         gap::not_run("COO-012");
         return;
@@ -566,27 +551,12 @@ async fn step(
 /// machines report, `leader_id` is the machine that names itself leader, `quorum_available` is
 /// true, and `machine_count`, `app_count`, `pod_count` equal the lengths of the full machine, app
 /// and pod lists and the truth the test knows. Runs of the 10 steps (each on a fresh cluster):
-/// 1 by default, the record's 20 with `NCA_FULL=1`, split into two parts of 10 (the second is
-/// `cor125_..._part_b`; they share a lane, so run one at a time). Negative control: the lengths are
-/// also compared with the known truth, so a count that were stuck at its previous value fails the
-/// step that changed it.
+/// 1 by default, the record's 20 with `NCA_FULL=1` (about 8 s a run, so under 3 minutes).
+/// Negative control: the lengths are also compared with the known truth, so a count that were
+/// stuck at its previous value fails the step that changed it.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn cor125_status_equals_committed_state_after_each_of_ten_steps() {
-    cor125_part(0).await;
-}
-
-#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-async fn cor125_status_equals_committed_state_part_b() {
-    cor125_part(1).await;
-}
-
-async fn cor125_part(part: u64) {
-    let runs = gap::part_range(1, 20, 2, part);
-    if runs.is_empty() {
-        gap::not_run("COR-125");
-        return;
-    }
-    for run in runs {
+    for run in 0..gap::count(1, 20) as u64 {
         cor125_run(run).await;
     }
 }
@@ -918,9 +888,10 @@ fn gapp(id: &str, tag: u32, scale: u32) -> AppJson {
 /// voters: no container runs for an allocation neither read of the rows lists (read before and
 /// after the containers) and no machine holds two containers for one slot and generation. Non
 /// vacuous: at least 50 container starts per seed and at least 100 samples. Seeds: 2 by default,
-/// the record's 100 with `NCA_FULL=1`, split into 8 parts of 13 (`cor066_..._part_b` to `_h`; the
-/// parts share a lane, so run one at a time; a rolling update alone takes 20 s because of the 10 s
-/// healthy hold, which is a constant of the daemon, not a timer of `NodeConfig`). Negative control:
+/// the record's 100 with `NCA_FULL=1`, split into 6 parts of 17 (about 59 s a seed, so about 17
+/// minutes a part; `cor066_..._part_b` to `_f`; the parts share a lane, so run one at a time; a
+/// rolling update alone takes 20 s because of the 10 s healthy hold, which is a constant of the
+/// daemon, not a timer of `NodeConfig`). Negative control:
 /// the judge is run on a container whose allocation was never committed and on two containers of
 /// one allocation and must report them; the live run is the one that lists the containers of real
 /// VMs every 2 s.
@@ -934,9 +905,7 @@ parts!(cor066_part,
     cor066_a_machine_starts_only_listed_allocations_part_c => 2,
     cor066_a_machine_starts_only_listed_allocations_part_d => 3,
     cor066_a_machine_starts_only_listed_allocations_part_e => 4,
-    cor066_a_machine_starts_only_listed_allocations_part_f => 5,
-    cor066_a_machine_starts_only_listed_allocations_part_g => 6,
-    cor066_a_machine_starts_only_listed_allocations_part_h => 7
+    cor066_a_machine_starts_only_listed_allocations_part_f => 5
 );
 
 async fn cor066_part(part: u64) {
@@ -957,7 +926,7 @@ async fn cor066_part(part: u64) {
     let (_, doubles) = gap::judge(&[(0, key.clone()), (0, key.clone())], &rows, &rows);
     assert_eq!(doubles.len(), 1, "two containers of one allocation");
 
-    let seeds = gap::part_range(2, 100, 8, part);
+    let seeds = gap::part_range(2, 100, 6, part);
     if seeds.is_empty() {
         gap::not_run("COR-066");
         return;
@@ -1146,20 +1115,17 @@ async fn quiesce(f: &Fleet, label: &str, expected: (i64, i64)) {
 /// remaining allocation rows and the cluster total equals the requests of the pods the
 /// declarations still ask for (so no row outlives its instance); after the last removal it is
 /// zero. Five nodes (three controllers and two workers). Seeds: 1 by default, the record's 50
-/// with `NCA_FULL=1`, split into 6 parts of 9 (`res006_..._part_b` to `_f`; the parts share a
-/// lane, so run one at a time). Negative control: the oracle `leak` flags a total one pod above
-/// the declarations, and the total is non-zero before each release.
+/// with `NCA_FULL=1`, split into 2 parts of 25 (about 43 s a seed, so about 18 minutes a part; the
+/// second is `res006_..._part_b`; the parts share a lane, so run one at a time). Negative control:
+/// the oracle `leak` flags a total one pod above the declarations, and the total is non-zero
+/// before each release.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn res006_allocated_equals_the_requests_of_the_remaining_rows_after_every_release_path() {
     res006_part(0).await;
 }
 
 parts!(res006_part,
-    res006_allocated_equals_the_requests_part_b => 1,
-    res006_allocated_equals_the_requests_part_c => 2,
-    res006_allocated_equals_the_requests_part_d => 3,
-    res006_allocated_equals_the_requests_part_e => 4,
-    res006_allocated_equals_the_requests_part_f => 5
+    res006_allocated_equals_the_requests_part_b => 1
 );
 
 async fn res006_part(part: u64) {
@@ -1168,7 +1134,7 @@ async fn res006_part(part: u64) {
         "the oracle sees a leak"
     );
     assert!(gap::leak((1, 2), (1, 2)).is_empty());
-    let seeds = gap::part_range(1, 50, 6, part);
+    let seeds = gap::part_range(1, 50, 2, part);
     if seeds.is_empty() {
         gap::not_run("RES-006");
         return;
