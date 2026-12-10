@@ -1481,6 +1481,7 @@ pub(crate) fn set_stopped(
                 return Err(Error::not_found(format!("app {app:?}")));
             };
             let mut spec: App = db::typed(&row)?;
+            let was_stopped = spec.stopped;
             spec.stopped = stopped;
             db::write_resource(
                 ctx.c,
@@ -1490,7 +1491,9 @@ pub(crate) fn set_stopped(
                 &serde_json::to_value(&spec)?,
                 row.generation,
             )?;
-            if stopped && !super::lifecycle::active(ctx.c)? {
+            // Before the lifecycle protocol is active (`lifecycle::observe` emits it then),
+            // once per stop: a repeated stop of a stopped app announces nothing.
+            if stopped && !was_stopped && !super::lifecycle::active(ctx.c)? {
                 ctx.event(
                     event_type::APP_STOPPED,
                     serde_json::json!({ "app_id": app }),

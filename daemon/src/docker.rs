@@ -113,6 +113,19 @@ pub struct Docker {
     pub socket: PathBuf,
     /// [`Docker::mem_total`], once read.
     mem_total: std::sync::OnceLock<u64>,
+    /// What `list` read with an inspect, by container id: kept while the listed state and
+    /// exit code stay the same, dropped by `start` (a restart of the same container).
+    inspected: std::sync::Mutex<std::collections::HashMap<String, Inspected>>,
+}
+
+/// A container's start time and OOM flag, read from `GET /containers/{id}/json` (the list
+/// carries only the creation time, which a restart of the same container keeps).
+#[derive(Clone, Copy)]
+struct Inspected {
+    state: ContainerState,
+    exit_code: Option<i64>,
+    started_at: Option<Millis>,
+    oom_killed: bool,
 }
 
 /// Container ids and names, network and bridge names: `[A-Za-z0-9][A-Za-z0-9_.-]*`, at most
@@ -587,7 +600,60 @@ impl Docker {
         Docker {
             socket,
             mem_total: std::sync::OnceLock::new(),
+            inspected: std::sync::Mutex::default(),
         }
+    }
+
+    /// `State.StartedAt` (ms; `None` for a container that never started) and
+    /// `State.OOMKilled` of a listed container, inspected once per listed state and exit
+    /// code. An inspect that fails leaves the creation time as the start and is retried on
+    /// the next pass.
+    async fn inspected(
+        &self,
+        id: &str,
+        state: ContainerState,
+        exit_code: Option<i64>,
+        created: Option<Millis>,
+    ) -> (Option<Millis>, bool) {
+        let cached = self
+            .inspected
+            .lock()
+            .ok()
+            .and_then(|m| m.get(id).copied())
+            .filter(|i| i.state == state && i.exit_code == exit_code);
+        if let Some(i) = cached {
+            return (i.started_at, i.oom_killed);
+        }
+        let info = match self
+            .call_json("GET", &format!("/containers/{id}/json"), None)
+            .await
+        {
+            Ok(info) => info,
+            Err(_) => return (created, false),
+        };
+        let started_at = info
+            .pointer("/State/StartedAt")
+            .and_then(Value::as_str)
+            .and_then(|at| chrono::DateTime::parse_from_rfc3339(at).ok())
+            .filter(|at| at.timestamp() > 0)
+            .map(|at| at.timestamp_millis());
+        let oom_killed = state == ContainerState::Exited
+            && info
+                .pointer("/State/OOMKilled")
+                .and_then(Value::as_bool)
+                .unwrap_or(false);
+        if let Ok(mut m) = self.inspected.lock() {
+            m.insert(
+                id.to_string(),
+                Inspected {
+                    state,
+                    exit_code,
+                    started_at,
+                    oom_killed,
+                },
+            );
+        }
+        (started_at, oom_killed)
     }
 
     /// `GET /containers/{id}/logs` with timestamps: the selected streams, `tail` (`all` or a
@@ -1251,6 +1317,10 @@ impl ContainerRuntime for Docker {
 
     async fn start(&self, id: &ContainerId) -> Result<()> {
         let id = check_name(&id.0)?;
+        // A restart of the same container: its next listing is inspected again.
+        if let Ok(mut m) = self.inspected.lock() {
+            m.remove(id);
+        }
         self.call("POST", &format!("/containers/{id}/start"), None, &[304])
             .await
             .map(|_| ())
@@ -1306,6 +1376,7 @@ impl ContainerRuntime for Docker {
             .call_json("GET", "/containers/json?all=true", None)
             .await?;
         let mut out = Vec::new();
+        let mut listed = std::collections::HashSet::new();
         for c in v.as_array().cloned().unwrap_or_default() {
             let Some(id) = c.get("Id").and_then(|i| i.as_str()) else {
                 continue;
@@ -1342,18 +1413,16 @@ impl ContainerRuntime for Docker {
                 .and_then(|i| i.as_str())
                 .and_then(|i| i.split_once('@'))
                 .map(|(_, d)| ImageDigest(d.to_string()));
-            let started_at = c.get("Created").and_then(|t| t.as_i64()).map(|t| t * 1000);
-            // The list does not say why a container ended. An OOM kill is a SIGKILL (137):
-            // only those are inspected.
-            let oom_killed = state == ContainerState::Exited
-                && exit_code == Some(137)
-                && valid_name(id)
-                && self
-                    .call_json("GET", &format!("/containers/{id}/json"), None)
-                    .await
-                    .ok()
-                    .and_then(|info| info.pointer("/State/OOMKilled").and_then(Value::as_bool))
-                    .unwrap_or(false);
+            let created = c.get("Created").and_then(|t| t.as_i64()).map(|t| t * 1000);
+            // The list carries neither the start time (`Created` stays the same when the
+            // container is started again, so each exit after the first would look like the
+            // first) nor why a container ended (an OOM kill): both come from an inspect.
+            let (started_at, oom_killed) = if valid_name(id) {
+                listed.insert(id.to_string());
+                self.inspected(id, state, exit_code, created).await
+            } else {
+                (created, false)
+            };
             out.push(ContainerStatus {
                 id: ContainerId(id.to_string()),
                 name,
@@ -1365,6 +1434,9 @@ impl ContainerRuntime for Docker {
                 ip,
                 image_digest,
             });
+        }
+        if let Ok(mut m) = self.inspected.lock() {
+            m.retain(|id, _| listed.contains(id));
         }
         Ok(out)
     }

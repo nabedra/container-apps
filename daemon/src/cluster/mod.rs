@@ -882,7 +882,19 @@ pub async fn join(node: &crate::Node, opts: JoinOptions) -> Result<MachineId> {
                 {
                     return Err(e);
                 }
-                Ok(Err(e)) => last = e,
+                Ok(Err(e)) => {
+                    // A peer whose certificate the token's pinned CA did not sign answers the
+                    // same way every time: the token is not this cluster's. Fail now.
+                    if foreign_ca(&tls, client.bind, *addr).await {
+                        return Err(Error::forbidden(format!(
+                            "the join token does not belong to this cluster or is no longer \
+                             valid: the peer {addr} presented a certificate from another \
+                             cluster CA (a token issued before a restore, or by another \
+                             cluster); create a new token with nca machine invite"
+                        )));
+                    }
+                    last = e
+                }
                 Err(_) => last = Error::unavailable("join request timed out"),
             }
         }
@@ -941,6 +953,40 @@ pub async fn join(node: &crate::Node, opts: JoinOptions) -> Result<MachineId> {
     store_identity(local, &identity, r.block, advertise, &r.voters)?;
     tracing::info!(machine = %r.machine, "joined the cluster");
     Ok(r.machine)
+}
+
+/// Whether the peer at `addr` completes a TCP connection but presents a certificate that the
+/// join token's pinned CA (`tls`) did not issue: the token belongs to another cluster, or to
+/// this cluster before a restore gave it a new CA. A peer that is down or slow is `false`.
+async fn foreign_ca(
+    tls: &std::sync::Arc<rustls::ClientConfig>,
+    bind: Option<std::net::IpAddr>,
+    addr: std::net::SocketAddr,
+) -> bool {
+    use rustls::CertificateError;
+    let Ok(name) = rustls::pki_types::ServerName::try_from(addr.ip().to_string()) else {
+        return false;
+    };
+    let probe = async {
+        let tcp = crate::api::client::connect_tcp(bind, addr).await?;
+        tokio_rustls::TlsConnector::from(tls.clone())
+            .connect(name, tcp)
+            .await
+    };
+    match tokio::time::timeout(Duration::from_secs(10), probe).await {
+        Ok(Err(e)) => e
+            .get_ref()
+            .and_then(|inner| inner.downcast_ref::<rustls::Error>())
+            .is_some_and(|e| {
+                matches!(
+                    e,
+                    rustls::Error::InvalidCertificate(
+                        CertificateError::UnknownIssuer | CertificateError::BadSignature
+                    )
+                )
+            }),
+        _ => false,
+    }
 }
 
 /// Serving side of `POST /v1/join` (rule "Join"): one identity per `install_id`.
@@ -1188,13 +1234,27 @@ fn decide_after(
         .collect();
     let staying_voters = membership.voters.len() - leaving.len();
     let ready = membership.learners.iter().copied().find(|l| caught_up(*l));
-    // 2. Replace a leaving voter: promote a caught-up standby first, then remove it.
+    // 2. Replace a leaving voter: promote a caught-up standby first, then remove it. Without
+    // a standby that can take the seat the leaving voter still goes, as long as a voter
+    // stays: a leave never waits for a machine that may never come (`RaftHandle::remove`
+    // re-checks that the voters left keep a healthy quorum, and the leave itself was
+    // refused if it would not).
     if !leaving.is_empty() {
-        if staying_voters < target.max(1) {
-            if let Some(l) = ready {
-                return VoterAction::Promote(l);
-            }
-        } else if let Some(v) = leaving.first() {
+        if staying_voters < target.max(1)
+            && let Some(l) = ready
+        {
+            return VoterAction::Promote(l);
+        }
+        // A draining voter keeps its seat unless a standby replaces it (above).
+        let gone = |v: &MachineId| rec(*v).is_none_or(|m| m.state == OperationalState::Leaving);
+        let next = if staying_voters >= target.max(1) {
+            leaving.first()
+        } else if staying_voters >= 1 {
+            leaving.iter().find(|v| gone(v))
+        } else {
+            None
+        };
+        if let Some(v) = next {
             return VoterAction::RemoveVoter(*v);
         }
     } else if membership.voters.len() < target {
@@ -1245,6 +1305,34 @@ impl crate::leader::LeaderTask for VoterTask {
         );
         let r = match &action {
             VoterAction::Nothing => Ok(()),
+            // A leader that leaves hands leadership to a staying voter first; the new leader's
+            // voter task then removes it.
+            VoterAction::RemoveVoter(id) if *id == ctx.me => {
+                let staying = |v: &MachineId| {
+                    machines.iter().any(|m| {
+                        m.id == *v
+                            && m.joined
+                            && m.reachable
+                            && matches!(
+                                m.state,
+                                OperationalState::Active | OperationalState::Cordoned
+                            )
+                    })
+                };
+                match membership
+                    .voters
+                    .iter()
+                    .find(|v| **v != ctx.me && staying(v) && raft.is_caught_up(**v))
+                {
+                    Some(to) => {
+                        tracing::info!(to = %to, "leaving leader hands leadership over");
+                        ctx.raft.transfer_leader(*to).await
+                    }
+                    None => Err(Error::unavailable(
+                        "the leaving leader waits for a caught-up voter to hand leadership to",
+                    )),
+                }
+            }
             VoterAction::RemoveLearner(id) | VoterAction::RemoveVoter(id) => {
                 ctx.raft.remove(*id).await
             }
@@ -1474,6 +1562,39 @@ fn reset_restored_state(path: &Path, authority: &recovery::Claim) -> Result<Rest
         )?
         .execute([key])?;
     }
+    // Every machine record is an old machine, fenced by its tombstone: nothing it held can be
+    // confirmed released any more. Its allocations go now, as in a forced removal (job
+    // attempts placed there become `unknown`), so the restored leader removes each old
+    // machine, empty and leaving, with `machine.left`, and places its pods again.
+    tx.execute(
+        "UPDATE job_run SET state = 'unknown' WHERE state IN ('pending', 'running')
+         AND (id, attempt) IN (SELECT id, attempt FROM job_attempt
+                               WHERE machine IN (SELECT id FROM machine))",
+        [],
+    )?;
+    let pods: std::collections::BTreeSet<(String, String)> = tx
+        .prepare("SELECT DISTINCT instance FROM allocation")?
+        .query_map([], |r| r.get::<_, String>(0))?
+        .collect::<rusqlite::Result<Vec<_>>>()?
+        .into_iter()
+        .map(|i| i.parse::<InstanceId>().map(|i| (i.app, i.pod)))
+        .collect::<Result<_>>()?;
+    // Child rows (secret pins, receipts) cascade.
+    tx.execute_batch("DELETE FROM allocation_extra; DELETE FROM allocation;")?;
+    // The rows of a generation that is no longer held nor current go with its last
+    // allocation (`state::db::delete_alloc`); a job attempt's pod name holds a `.`.
+    for (app, pod) in pods.iter().filter(|(_, pod)| !pod.contains('.')) {
+        for table in ["generation_digest", "pinned_secret"] {
+            tx.execute(
+                &format!(
+                    "DELETE FROM {table} WHERE app = ?1 AND pod = ?2 AND NOT EXISTS (
+                         SELECT 1 FROM resource WHERE kind = 'pod' AND app = ?1 AND name = ?2
+                         AND generation <= {table}.generation)"
+                ),
+                rusqlite::params![app, pod],
+            )?;
+        }
+    }
     crate::state::webhook::reset_for_new_group(&tx)?;
     reset_machine_bound_state(&tx, now_ms())?;
     let pagination_epoch = (uuid::Uuid::new_v4().as_u128() % i64::MAX as u128) as i64 + 1;
@@ -1513,17 +1634,19 @@ fn reset_restored_state(path: &Path, authority: &recovery::Claim) -> Result<Rest
 /// delivery log and dead letters (webhooks and handlers deliver at least once, so events after
 /// the backup's cursors are delivered again), volumes (`volume_v2` with its provisioned disks
 /// and pending request, `volume_gone`, `volume_home`: a retained or provisioned volume is
-/// neither deleted nor created again, and a slot whose local data lives on a machine of the old
-/// cluster is not started elsewhere), and the machine records with their blocks.
+/// neither deleted nor created again; a `volume_home` on an old machine goes with the
+/// machine's removal), and the machine records with their blocks (until that removal).
 ///
 /// Reset in [`reset_restored_state`]: credentials and trust (every token, including join
 /// tokens and per-run handler keys, machine identities and overlay keys; the restored cluster
 /// has new signing roots, see [`init`]), Raft positions, and the old machines' membership:
 /// every machine record is `leaving`, not joined and committed unreachable, and is fenced by
-/// a tombstone. The engine then handles their workloads as on any machine committed
-/// unreachable: stateless pods are released and placed again on machines as they join, a pod
-/// with persistent data waits for its machine or its forced removal, and an external disk is
-/// attached elsewhere only after the forced detach of the volume protocol.
+/// a tombstone. A fenced machine never reports again, so its allocations are released at
+/// once, as in a forced removal (its job attempts become `unknown`), and the restored leader
+/// removes each old machine as an empty leaving machine (`machine.left`; the local volume
+/// data that lived there is gone with it, G14). Its pods are placed again on machines as they
+/// join; an external disk is attached elsewhere only after the forced detach of the volume
+/// protocol.
 ///
 /// Reset here, because it describes machines that are no longer members or a moment that has
 /// passed: idempotency records (bound to tokens that no longer exist), SWIM suspicion and idle

@@ -23,8 +23,8 @@ use openraft::BasicNode;
 use openraft::error::{RPCError, ReplicationClosed, StreamingError, Unreachable};
 use openraft::network::{RPCOption, RaftNetworkFactory, RaftNetworkV2};
 use openraft::raft::{
-    AppendEntriesRequest, AppendResult, SnapshotResponse, StreamAppendError, VoteRequest,
-    VoteResponse,
+    AppendEntriesRequest, AppendResult, SnapshotResponse, StreamAppendError, TransferLeaderRequest,
+    TransferLeaderResponse, VoteRequest, VoteResponse,
 };
 use openraft::type_config::alias::{LogIdOf, SnapshotMetaOf, VoteOf};
 use std::collections::HashMap;
@@ -103,6 +103,8 @@ pub(crate) enum RpcRequest {
     },
     /// A follower asks the leader for a linearizable read index (ReadIndex).
     ReadIndex,
+    /// The leader hands its leadership to the voter the request names (a leaving leader).
+    TransferLeader(TransferLeaderRequest<TypeConfig>),
 }
 
 #[derive(serde::Serialize, serde::Deserialize)]
@@ -111,6 +113,7 @@ pub(crate) enum RpcResponse {
     Vote(VoteResponse<TypeConfig>),
     Snapshot(SnapshotResponse<TypeConfig>),
     ReadIndex(u64),
+    TransferLeader(TransferLeaderResponse<TypeConfig>),
 }
 
 /// Body of `POST /peer/v1/propose`.
@@ -924,6 +927,21 @@ impl RaftNetworkV2<TypeConfig> for Peer {
                 Ok(_) => Err(StreamingError::Unreachable(unreachable("snapshot", "bad reply"))),
                 Err(e) => Err(StreamingError::Unreachable(unreachable("snapshot", e))),
             }
+        }
+    }
+
+    async fn transfer_leader(
+        &mut self,
+        req: TransferLeaderRequest<TypeConfig>,
+        option: RPCOption,
+    ) -> Result<TransferLeaderResponse<TypeConfig>, RPCError<TypeConfig>> {
+        match self.send(RpcRequest::TransferLeader(req), &option).await {
+            Ok(RpcResponse::TransferLeader(result)) => Ok(result),
+            Ok(_) => Err(RPCError::Unreachable(unreachable(
+                "transfer leader",
+                "bad reply",
+            ))),
+            Err(e) => Err(RPCError::Unreachable(unreachable("transfer leader", e))),
         }
     }
 }
