@@ -63,11 +63,25 @@ pub fn pod_id(instance: &InstanceId, allocated_at: LogIndex) -> String {
     }
 }
 
+/// The start of the message of a health watcher's report about a pod whose container runs but
+/// which is not ready: its readiness check has not passed (yet), or it was pulled from
+/// traffic. The machine reports it as `Starting`, which commits as not ready; the pod's status
+/// is `running` (v2.md §9: container up, ready probe not passing), while a `Starting` report
+/// without it is the container being created and started (`starting`).
+pub const UP_PREFIX: &str = "container running";
+
+/// The message of a report about a pod whose container runs and which is not ready (see
+/// [`UP_PREFIX`]), with the reason.
+pub fn up_message(reason: &str) -> String {
+    format!("{UP_PREFIX}: {reason}")
+}
+
 /// The pod status name (`Pod.status`, v2.md §9) of a machine's report.
-fn status_name(s: InstanceStatus) -> &'static str {
+fn status_name(s: InstanceStatus, message: Option<&str>) -> &'static str {
     match s {
         InstanceStatus::Pending | InstanceStatus::Scheduled => "pending",
         InstanceStatus::PullingImage => "pulling",
+        InstanceStatus::Starting if message.is_some_and(|m| m.starts_with(UP_PREFIX)) => "running",
         InstanceStatus::Starting => "starting",
         InstanceStatus::Running => "running",
         InstanceStatus::Ready => "ready",
@@ -212,7 +226,7 @@ pub(crate) fn record_detail(
     });
     let ready = matches!(status, InstanceStatus::Ready | InstanceStatus::Running);
     let mut next = old.clone();
-    next.status = Some(status_name(status).to_string());
+    next.status = Some(status_name(status, message).to_string());
     // A secret never reaches a report's message (the machine writes it); bound its size.
     next.message = if ready {
         None

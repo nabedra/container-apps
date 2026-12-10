@@ -10,10 +10,14 @@
 //!   no failure restarts it.
 //! - Readiness gates the `Ready` status, which gates DNS, routes and the rollout. Without a
 //!   readiness check (or without a port for a network check) a running container is ready.
-//! - Liveness: `retries` consecutive failures restart the container when another pod of the
-//!   app is serving or the app has one pod. When every pod of a multi-pod app fails together,
-//!   the pod is pulled from traffic and left running until its liveness check passes again
-//!   (DECISIONS 11: the daemon never restarts every pod of an app at once).
+//!   A pod whose container runs and which is not ready reads `running` (v2.md §9,
+//!   [`crate::state::rollout::UP_PREFIX`]).
+//! - Liveness (DECISIONS 11): `retries` consecutive failures restart a one-pod app's pod at
+//!   once. A pod of a multi-pod app is first pulled from traffic; once it has been out for two
+//!   liveness intervals, it is restarted only if another pod of the app is serving. Every pod
+//!   that fails within the same probe period has pulled itself by then, wherever it runs, so
+//!   when they all fail together none is restarted: they stay out of traffic and running until
+//!   their liveness check passes again (the daemon never restarts every pod of an app at once).
 
 use crate::types::*;
 use http_body_util::{BodyExt, Empty};
@@ -184,6 +188,60 @@ fn tolerance(c: &HealthCheck) -> Duration {
     interval(c).saturating_mul(c.retries.max(1))
 }
 
+/// How long a `Ready` report waits for the container exit reported before it to be committed.
+const FAILURE_COMMIT_WAIT: Duration = Duration::from_secs(10);
+
+/// Reports the pod ready. When the last report about it is a container exit (`Failed`; the
+/// machine reconciler started the container again since), the failure is committed first:
+/// the status queue keeps one report per pod, so a `Ready` queued before the failure was sent
+/// would replace it, and the cluster would never see the exit (no `pod.failed`, the reason
+/// lost). Waits until the view shows the pod failed, another report replaced the failure, or
+/// [`FAILURE_COMMIT_WAIT`] passed.
+async fn report_ready(ctx: &super::MachineContext, alloc: &ViewAllocation) {
+    let r = &alloc.record;
+    let key = super::reconciler::AllocKey::of(alloc);
+    let failure_pending = || {
+        ctx.status
+            .last(&r.instance, r.generation, r.allocated_at)
+            .is_some_and(|last| last.status == InstanceStatus::Failed)
+            && !ctx.view.current().is_some_and(|view| {
+                super::reconciler::row(&view, &key)
+                    .is_some_and(|a| a.record.status == CommittedStatus::Failed)
+            })
+    };
+    if failure_pending() {
+        let mut views = ctx.view.subscribe();
+        let deadline = tokio::time::Instant::now() + FAILURE_COMMIT_WAIT;
+        while failure_pending() {
+            match tokio::time::timeout_at(deadline, views.changed()).await {
+                Ok(Ok(())) => {}
+                Ok(Err(_)) | Err(_) => break,
+            }
+        }
+    }
+    ctx.status
+        .report(report(alloc, InstanceStatus::Ready, None));
+}
+
+/// Whether the pod is reported `running` when its container runs: the cluster was told
+/// neither that it is ready nor that it failed (a failure stays on the pod until it is ready
+/// again). Without a report from this run of the daemon, only a pod committed as neither
+/// ready nor failed is (a pod that serves is not taken out of traffic by a restart of its
+/// machine's daemon).
+fn report_up(ctx: &super::MachineContext, alloc: &ViewAllocation) -> bool {
+    let r = &alloc.record;
+    match ctx.status.last(&r.instance, r.generation, r.allocated_at) {
+        Some(last) => !matches!(
+            last.status,
+            InstanceStatus::Ready | InstanceStatus::Running | InstanceStatus::Failed
+        ),
+        None => ctx.view.current().is_some_and(|view| {
+            super::reconciler::row(&view, &super::reconciler::AllocKey::of(alloc))
+                .is_some_and(|a| a.record.status == CommittedStatus::Scheduled)
+        }),
+    }
+}
+
 /// Whether another pod of the allocation's app serves traffic, as this machine's view
 /// shows it (the endpoints of its own apps are always in its view).
 fn others_serving(ctx: &super::MachineContext, alloc: &ViewAllocation) -> bool {
@@ -284,7 +342,19 @@ async fn watch(
     let startup = pod.startup.as_ref().and_then(|c| with_port(c, pod));
     let readiness = pod.readiness.as_ref().and_then(|c| with_port(c, pod));
     let liveness = pod.liveness.as_ref().and_then(|c| with_port(c, pod));
+    let up = |reason: &str| {
+        report(
+            &alloc,
+            InstanceStatus::Starting,
+            Some(crate::state::rollout::up_message(reason)),
+        )
+    };
     loop {
+        // The container runs (it was just started, or started again after a restart) and is
+        // not ready until its checks pass (without any, it is ready at once, below).
+        if (startup.is_some() || readiness.is_some()) && report_up(&ctx, &alloc) {
+            ctx.status.report(up("waiting for the readiness check"));
+        }
         // Start-up tolerance: not ready, and no failure restarts the pod, until the startup
         // check passes or its tolerance ends; after that the liveness rule decides.
         if let Some(check) = &startup {
@@ -303,12 +373,13 @@ async fn watch(
         }
         let mut ready = readiness.is_none();
         if ready {
-            ctx.status
-                .report(report(&alloc, InstanceStatus::Ready, None));
+            report_ready(&ctx, &alloc).await;
         }
         let (mut ready_failures, mut live_failures) = (0u32, 0u32);
-        // Every pod of the app failed liveness together: out of traffic, left running.
-        let mut held = false;
+        // Pulled from traffic for failing liveness (since when): out of traffic, running.
+        let mut pulled: Option<tokio::time::Instant> = None;
+        // "No other pod serving: left running" was reported since the pod was pulled.
+        let mut said_held = false;
         // The failing readiness check was reported since the pod last passed it.
         let mut said_unready = false;
         let start = tokio::time::Instant::now();
@@ -322,26 +393,21 @@ async fn watch(
                         ProbeResult::Success => {
                             ready_failures = 0;
                             said_unready = false;
-                            if !ready && !held {
+                            if !ready && pulled.is_none() {
                                 ready = true;
-                                ctx.status
-                                    .report(report(&alloc, InstanceStatus::Ready, None));
+                                report_ready(&ctx, &alloc).await;
                             }
                         }
                         ProbeResult::Failure => {
                             ready_failures += 1;
                             // Out of traffic, or never in: the reason goes on the pod once.
                             if (ready || !said_unready)
-                                && !held
+                                && pulled.is_none()
                                 && ready_failures >= r.retries.max(1)
                             {
                                 ready = false;
                                 said_unready = true;
-                                ctx.status.report(report(
-                                    &alloc,
-                                    InstanceStatus::Starting,
-                                    Some("readiness check failing".into()),
-                                ));
+                                ctx.status.report(up("readiness check failing"));
                             }
                         }
                     }
@@ -353,35 +419,48 @@ async fn watch(
                     match probe(ctx.runtime.as_ref(), &id, ip, l).await {
                         ProbeResult::Success => {
                             live_failures = 0;
-                            if held {
-                                held = false;
+                            if pulled.take().is_some() {
+                                said_held = false;
+                                // Back in traffic: at once without a readiness check, else
+                                // with its next pass.
                                 if readiness.is_none() {
                                     ready = true;
-                                    ctx.status
-                                        .report(report(&alloc, InstanceStatus::Ready, None));
+                                    report_ready(&ctx, &alloc).await;
                                 }
                             }
                         }
                         ProbeResult::Failure => live_failures += 1,
                     }
-                    if live_failures >= l.retries.max(1) && !held {
-                        // DECISIONS 11: one pod (or one of several while another serves)
-                        // is restarted; when every pod fails together they are pulled
-                        // from traffic and left running.
-                        if pod.replicas <= 1 || others_serving(&ctx, &alloc) {
+                    if live_failures >= l.retries.max(1) {
+                        // DECISIONS 11: a one-pod app's pod is restarted.
+                        if pod.replicas <= 1 {
                             break true;
                         }
-                        held = true;
-                        ready = false;
-                        ctx.status.report(report(
-                            &alloc,
-                            InstanceStatus::Starting,
-                            Some(
-                                "liveness check failing on every pod of the app: pulled from \
-                                 traffic, left running"
-                                    .into(),
-                            ),
-                        ));
+                        match pulled {
+                            // First out of traffic, so that every other pod failing in the
+                            // same probe period shows as not serving before anyone decides.
+                            None => {
+                                pulled = Some(now);
+                                ready = false;
+                                ctx.status
+                                    .report(up("liveness check failing: pulled from traffic"));
+                            }
+                            Some(at) => {
+                                let settled = now.saturating_duration_since(at)
+                                    >= interval(l).saturating_mul(2);
+                                // Restarted only while another pod of the app serves.
+                                if settled && others_serving(&ctx, &alloc) {
+                                    break true;
+                                }
+                                if settled && !said_held {
+                                    said_held = true;
+                                    ctx.status.report(up(
+                                        "liveness check failing and no other pod of the app \
+                                         serving: pulled from traffic, left running",
+                                    ));
+                                }
+                            }
+                        }
                     }
                     next_live = tokio::time::Instant::now() + interval(l);
                 }
@@ -413,10 +492,17 @@ async fn watch(
 /// Supervises one watcher per running container of a listed active allocation. Watchers are
 /// keyed by the allocation (instance, generation, `allocated_at`, A16) and the container, so
 /// two generations of one instance on this machine are probed independently.
+///
+/// A container that exits is started again by the machine reconciler, which reports the exit
+/// (`Failed`) first. When both happen between two looks of this loop the container is never
+/// seen stopped: a failure reported after its watcher started, while the container runs,
+/// means the watcher's state (ready, failures) belongs to the container's previous run, so a
+/// fresh watcher replaces it and the pod becomes ready again once it passes its checks.
 pub async fn run(ctx: super::MachineContext, mut shutdown: tokio::sync::watch::Receiver<bool>) {
     use super::reconciler::AllocKey;
-    let mut watchers: HashMap<(AllocKey, ContainerId), tokio::task::JoinHandle<()>> =
-        HashMap::new();
+    type Watcher = (tokio::task::JoinHandle<()>, Option<InstanceReport>);
+    let mut watchers: HashMap<(AllocKey, ContainerId), Watcher> = HashMap::new();
+    let last = |k: &AllocKey| ctx.status.last(&k.instance, k.generation, k.allocated_at);
     let restarts: Restarts = Arc::default();
     let tick = ctx
         .cfg
@@ -441,8 +527,11 @@ pub async fn run(ctx: super::MachineContext, mut shutdown: tokio::sync::watch::R
                     wanted.insert((k, c.id.clone()), a.clone());
                 }
             }
-            watchers.retain(|k, h| {
-                let keep = wanted.contains_key(k) && !h.is_finished();
+            watchers.retain(|k, (h, seen)| {
+                let failed_since = last(&k.0).is_some_and(|r| {
+                    r.status == InstanceStatus::Failed && seen.as_ref() != Some(&r)
+                });
+                let keep = wanted.contains_key(k) && !h.is_finished() && !failed_since;
                 if !keep {
                     h.abort();
                 }
@@ -450,8 +539,9 @@ pub async fn run(ctx: super::MachineContext, mut shutdown: tokio::sync::watch::R
             });
             for (k, a) in wanted {
                 if !watchers.contains_key(&k) {
+                    let seen = last(&k.0);
                     let h = tokio::spawn(watch(ctx.clone(), restarts.clone(), a, k.1.clone()));
-                    watchers.insert(k, h);
+                    watchers.insert(k, (h, seen));
                 }
             }
         }
@@ -460,7 +550,7 @@ pub async fn run(ctx: super::MachineContext, mut shutdown: tokio::sync::watch::R
             _ = shutdown.changed() => {}
         }
     }
-    for (_, h) in watchers {
+    for (_, (h, _)) in watchers {
         h.abort();
     }
 }
