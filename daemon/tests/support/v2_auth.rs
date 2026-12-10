@@ -145,7 +145,10 @@ pub fn credential_needles(value: &str) -> Vec<(String, Vec<u8>)> {
         out.push(("join token body".into(), body.as_bytes().to_vec()));
         let inner = inner_bearer(value);
         out.push(("inner bearer".into(), inner.clone().into_bytes()));
-        if let Some((_, secret)) = inner.rsplit_once('_') {
+        // `nca_tok_<12 hex>_<secret>`: the secret is base64url and may itself hold `_`, so it
+        // is what follows the third `_`, never what follows the last one (a short tail of the
+        // secret is a needle that any listing holds by chance).
+        if let Some(secret) = inner.splitn(4, '_').nth(3) {
             out.push(("inner bearer secret".into(), secret.as_bytes().to_vec()));
             if let Ok(bytes) = URL_SAFE_NO_PAD.decode(secret) {
                 add(&mut out, "inner secret bytes", &bytes);

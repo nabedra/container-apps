@@ -17,6 +17,7 @@
 #![allow(dead_code, non_snake_case, unused_imports, clippy::all)]
 
 pub mod api;
+pub mod backup_file;
 pub mod cluster;
 pub mod db;
 pub mod fakes;

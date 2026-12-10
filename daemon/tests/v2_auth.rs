@@ -1768,9 +1768,10 @@ async fn tokens_list_shows_metadata_only_and_revoke_is_idempotent() {
         .iter()
         .flat_map(|t| credential_needles(&t.value))
         .collect();
+    let leaked = find_needles(&page.body, &needles);
     assert!(
-        find_needles(&page.body, &needles).is_empty(),
-        "no value in the listing"
+        leaked.is_empty(),
+        "no value in the listing; found: {leaked:?}"
     );
     assert!(
         !page.text().contains("#!/bin/sh"),

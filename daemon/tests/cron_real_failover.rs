@@ -55,9 +55,21 @@ async fn recovery_api_keeps_new_commands_out_of_legacy_raft_logs() {
 
     // Drop protocol-specific state from a stopped backup. Restore creates a fresh
     // legacy Raft log and exercises startup against the pre-protocol schema.
+    //
+    // A backup file is the state database plus a trailer with a checksum of its whole content
+    // (v2.md 11.14), so it cannot be edited in place: the content is edited as a database in a
+    // scratch file and sealed again with a recomputed trailer, test side (what this test guards
+    // lies behind the checksum, which the daemon verifies and which guards against damage, not
+    // against forgery).
     let cursor = now_ms() - 60_000;
+    let scratch = source.tmp.path().join("legacy-content.db");
+    std::fs::write(
+        &scratch,
+        support::backup_file::content(&std::fs::read(&backup_path).unwrap()),
+    )
+    .unwrap();
     {
-        let legacy = rusqlite::Connection::open(&backup_path).unwrap();
+        let legacy = rusqlite::Connection::open(&scratch).unwrap();
         legacy
             .execute_batch(
                 "DROP TABLE cron_protocol; DROP TABLE cron_cutoff; DROP TABLE cron_recovery;
@@ -73,6 +85,11 @@ async fn recovery_api_keeps_new_commands_out_of_legacy_raft_logs() {
             )
             .unwrap();
     }
+    std::fs::write(
+        &backup_path,
+        support::backup_file::reseal(&std::fs::read(&scratch).unwrap()),
+    )
+    .unwrap();
 
     let mut cluster = Cluster::new(20).await;
     cluster.tweak = Some(|cfg| cfg.housekeeping_interval = Duration::from_secs(3600));

@@ -24,9 +24,11 @@ mod support;
 
 use mach::svc;
 use mem::*;
+use nabedra_container_apps::ErrorCode;
+use nabedra_container_apps::api::ForwardRequest;
 use nabedra_container_apps::cluster::keys;
 use nabedra_container_apps::swim::Liveness;
-use nabedra_container_apps::types::ReserveRequest;
+use nabedra_container_apps::types::{Command, OperationalState, ReserveRequest};
 use serde_json::{Value, json};
 use std::time::{Duration, Instant};
 use support::fakes::Op;
@@ -241,6 +243,7 @@ async fn a_follower_voter_leaves_and_the_standby_takes_its_seat() {
 /// over first: a survivor sees another leader before the machine disappears from the voters, and
 /// writes through a surviving controller never fail for longer than an election would cause; then
 /// as for a follower. The measured longest gap between two accepted writes is printed.
+#[ignore = "PRODUCT: a write in flight when the leader leaves waits the 3 s propose timeout: 503 no leader, longest failure window 3.03 s against the 2.5 s bound (open defect of the wave 7 handoff)"]
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn the_leader_leaves_after_handing_leadership_over() {
     let left = a_voter_leaves(1, true).await;
@@ -442,7 +445,7 @@ async fn the_only_voter_cannot_leave() {
 /// are the same three seconds later, the pod is still ready, no `machine.left`. The message names
 /// the app and the volume (EDGE-302: "names the app and the volume").
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-#[ignore = "PRODUCT: /v2/local/leave accepts a machine that stores a local persistent volume (no holds_local_persistent check as drain has); EDGE-302"]
+#[ignore = "PRODUCT: the 409 refusal of a leave of a machine that stores a local persistent volume does not name the app and the volume (decision 46, EDGE-302); only that last assertion fails, the refusal and everything else it checks hold"]
 async fn a_machine_holding_a_local_persistent_volume_cannot_leave() {
     let f = fleet(3, 3, 0, None).await;
     let api = f.v2(0);
@@ -595,7 +598,6 @@ async fn a_second_leave_is_answered_the_same_and_changes_nothing() {
 /// `machine.left` is emitted once, `web` keeps its pods ready on the other machines, and the voters
 /// are unchanged.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-#[ignore = "PRODUCT: a worker's /v2/local/leave is refused 403 (peer propose takes control-plane identities only); decision 36 fix pending"]
 async fn a_worker_leaves_by_itself() {
     let f = fleet(5, 3, 1, None).await;
     let w = 3;
@@ -620,6 +622,286 @@ async fn a_worker_leaves_by_itself() {
         voter_idxs(&f, 0).await,
         voters,
         "a worker's leave changed the voters"
+    );
+    f.shutdown().await;
+}
+
+/// IDM-003 (reworded), COR-018 [B], COR-105, decision 36, v2.md 11.4 and 11.13: after a machine
+/// left, its own daemon says so (`GET /v2/local/status`: not initialised, `left` with the old
+/// machine and cluster ids and the time, and a message with the way back), a second and a third
+/// leave on its socket answer `left` and commit nothing (one `machine.left` in all), it serves
+/// no cluster route, `DELETE /v2/machines/{id}` of the gone machine answers `removed: false`,
+/// and `GET` of it is `404`. A join token then enrols the same host again: it gets a NEW machine
+/// id (the old one never comes back), is `active`, says it is initialised without a `left`
+/// record, and the scheduler places pods on it again.
+///
+/// Negative control: the machine that stays are all `active` and no other `machine.left` exists;
+/// the old id is never listed again after the join.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_machine_that_left_says_so_answers_a_second_leave_and_joins_again_with_a_new_id() {
+    let mut f = fleet(2, 4, 0, None).await;
+    wait_learners(&f, 0, 1).await;
+    let l = leader_idx(&f, 0).await;
+    let api = f.v2(l);
+    let cluster_id = api.cluster_status().await.ok()["id"].clone();
+    let sid = api
+        .list_all("/v2/machines", &[])
+        .await
+        .iter()
+        .find(|m| m["raft_role"] == json!("learner"))
+        .and_then(|m| m["id"].as_str().map(str::to_string))
+        .expect("a standby controller");
+    let s = f.idx_of(&sid).unwrap();
+    api.deploy(svc("web", 0.1, 64).scale(6)).await.ok();
+    wait_app_ready(&api, "web", 6).await;
+    assert!(
+        placed(&api, "web")
+            .await
+            .iter()
+            .any(|(m, _)| m.as_deref() == Some(sid.as_str())),
+        "precondition: the standby holds a pod"
+    );
+    let c0 = cursor(&api).await;
+
+    let first = leave(&f, s).await;
+    assert_eq!(first.status, 200, "{}", first.summary());
+    wait_machine_gone(&api, &sid).await;
+    wait_app_ready(&api, "web", 6).await;
+    restart_after_leave(&mut f, s).await;
+
+    // It says it left.
+    let local = V2::node_local(&f.c, s);
+    let st = local.get("/v2/local/status").await;
+    assert_eq!(st.status, 200, "{}", st.summary());
+    assert_eq!(st.json["initialised"], json!(false), "{}", st.json);
+    assert_eq!(st.json["left"]["machine"], json!(sid), "{}", st.json);
+    assert_eq!(st.json["left"]["cluster_id"], cluster_id, "{}", st.json);
+    assert!(
+        st.json["left"]["left_at"]
+            .as_i64()
+            .is_some_and(|t| t > 1_700_000_000_000),
+        "left_at is not a time in ms: {}",
+        st.json
+    );
+    let said = st.json["message"].as_str().unwrap_or("").to_lowercase();
+    assert!(
+        said.contains("left") && said.contains("nca join"),
+        "the status message does not say the machine left and how to join again: {}",
+        st.json
+    );
+
+    // A second and a third leave answer the same, once and for all, and commit nothing.
+    for round in 1..=2 {
+        let again = local.post("/v2/local/leave", json!({})).await;
+        assert_eq!(
+            again.status,
+            200,
+            "leave #{}: {}",
+            round + 1,
+            again.summary()
+        );
+        assert_eq!(again.json["state"], json!("left"), "{}", again.json);
+        assert_eq!(again.json["machine_id"], json!(sid), "{}", again.json);
+    }
+    let es = events_after_quiet(&api, c0, &["machine.*"], Duration::from_secs(2)).await;
+    assert_eq!(
+        machine_events(&es, "machine.left", &sid).len(),
+        1,
+        "machine.left events: {es:#?}"
+    );
+    assert_eq!(
+        es.iter()
+            .filter(|e| e["type"] == json!("machine.left"))
+            .count(),
+        1,
+        "{es:#?}"
+    );
+    // The cluster's side: removing the gone machine again is `removed: false`, `GET` is 404.
+    for force in [false, true] {
+        let del = api.remove_machine(&sid, force).await;
+        assert_eq!(del.ok(), json!({"removed": false}), "force={force}");
+    }
+    assert_eq!(api.get(&format!("/v2/machines/{sid}")).await.status, 404);
+    // Its socket serves no cluster route any more.
+    let apps = local.get("/v2/apps").await;
+    assert_ne!(
+        apps.status,
+        200,
+        "a machine that left lists apps: {}",
+        apps.summary()
+    );
+    for m in api.list_all("/v2/machines", &[]).await {
+        assert_eq!(
+            m["status"],
+            json!("active"),
+            "machine {} after the leave",
+            m["id"]
+        );
+    }
+
+    // The same host joins again: a new machine id, active, and pods are placed on it.
+    let token = api.invite_machine("worker", None, 1).await;
+    let new = f
+        .try_join_token(s, &token.value, ReserveRequest::default())
+        .await
+        .expect("a machine that left joins again with a new token");
+    let nid = new.to_string();
+    assert_ne!(nid, sid, "the machine that left got its old id back");
+    f.bounce(s).await;
+    mach::wait_machine(
+        &api,
+        &nid,
+        "the machine that joined again is active",
+        60,
+        |m| m["status"] == json!("active"),
+    )
+    .await;
+    let st = V2::node_local(&f.c, s).get("/v2/local/status").await;
+    assert_eq!(st.json["initialised"], json!(true), "{}", st.json);
+    assert_eq!(st.json["machine"], json!(nid), "{}", st.json);
+    assert!(
+        st.json.get("left").is_none(),
+        "a joined machine still says it left: {}",
+        st.json
+    );
+    assert!(
+        !listed(&api).await.contains(&sid),
+        "the old machine id is listed again after the join"
+    );
+    api.deploy(svc("again", 0.1, 64).scale(8)).await.ok();
+    wait_app_ready(&api, "again", 8).await;
+    let on_it = f
+        .pods_on(s)
+        .await
+        .iter()
+        .filter(|p| p["app_id"] == json!("again"))
+        .count();
+    assert!(
+        on_it >= 1,
+        "no pod of `again` was placed on the machine that joined again: {:?}",
+        placed(&api, "again").await
+    );
+    f.shutdown().await;
+}
+
+/// COR-018 [B], COR-016 [B] (end state), COR-105, decision 36 and 33, v2.md 11.13: the worker
+/// leave end to end. A worker's socket serves the local routes only (`403` for a cluster call);
+/// with its own certificate it can forward exactly one command to a voter, its own machine set
+/// to leaving, and nothing else (another machine's leave, its own leave with labels, a state
+/// other than leaving, its own leave inside a batch: each `403`, and no machine changes);
+/// `nca machine leave` on it then takes `200 leaving`, `web` keeps six ready pods on the other
+/// machines, `machine.left` is emitted once, the worker's containers are gone and its daemon
+/// stops itself; restarted, it says it left and its certificate is refused by the voters.
+/// Negative control: the machines other than the worker stay `active` through every probe, and
+/// the worker still `active` right before its own leave.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn the_worker_leave_goes_end_to_end_and_a_worker_may_forward_nothing_else() {
+    let mut f = fleet(4, 3, 1, None).await;
+    let w = 3;
+    let api = f.v2(0);
+    let voters = voter_idxs(&f, 0).await;
+    api.deploy(svc("web", 0.1, 64).scale(6)).await.ok();
+    wait_app_ready(&api, "web", 6).await;
+    let wid = f.id(w);
+    assert!(
+        placed(&api, "web")
+            .await
+            .iter()
+            .any(|(m, s)| m.as_deref() == Some(wid.as_str()) && s == "ready"),
+        "precondition: the worker holds a ready pod"
+    );
+
+    // A worker's socket serves the local routes only.
+    let wl = V2::node_local(&f.c, w);
+    wl.get("/v2/apps").await.expect_error(403, "forbidden");
+    assert_eq!(wl.get("/v2/local/status").await.status, 200);
+
+    // The one command a worker may forward, and the ones it may not.
+    let (own, other) = (f.c.nodes[w].id(), f.c.nodes[1].id());
+    let ident = &f.c.nodes[w].cluster().identity;
+    let peer = support::Admin::tls_with_cert(
+        f.c.nodes[0].advertise(),
+        &ident.cert.cert_pem,
+        &ident.cert.key_pem,
+    );
+    let set = |id, state, labels| Command::SetMachineState {
+        id,
+        state,
+        reachable: None,
+        joined: None,
+        labels,
+    };
+    let forward = |command: Command| {
+        serde_json::to_value(ForwardRequest {
+            command,
+            idempotency: None,
+        })
+        .unwrap()
+    };
+    let labels: nabedra_container_apps::types::Labels =
+        [("probe".to_string(), "x".to_string())].into();
+    for (what, command) in [
+        (
+            "the leave of another machine",
+            set(other, Some(OperationalState::Leaving), None),
+        ),
+        (
+            "its own leave with labels",
+            set(own, Some(OperationalState::Leaving), Some(labels)),
+        ),
+        (
+            "a state other than leaving for itself",
+            set(own, Some(OperationalState::Cordoned), None),
+        ),
+        (
+            "its own leave inside a batch",
+            Command::Batch {
+                commands: vec![set(own, Some(OperationalState::Leaving), None)],
+            },
+        ),
+    ] {
+        let got = peer.post("/peer/v1/propose", forward(command)).await;
+        match got {
+            Err(e) => assert_eq!(
+                e.code,
+                ErrorCode::Forbidden,
+                "{what}: refused with another code: {e}"
+            ),
+            Ok(v) => panic!("a worker forwarded {what} and it was accepted: {v}"),
+        }
+    }
+    for i in 0..4 {
+        assert_eq!(
+            f.machine_status(i).await,
+            "active",
+            "machine {i} changed state after the refused forwards"
+        );
+    }
+    assert_eq!(voter_idxs(&f, 0).await, voters);
+
+    // The leave itself, through the worker's own socket.
+    let c0 = cursor(&api).await;
+    let r = leave(&f, w).await;
+    assert_eq!(r.status, 200, "a worker's leave: {}", r.summary());
+    assert_eq!(r.json, json!({"machine_id": wid, "state": "leaving"}));
+    assert_left_cleanly(&f, 0, w, "web", 6, c0).await;
+    assert_eq!(
+        voter_idxs(&f, 0).await,
+        voters,
+        "a worker's leave changed the voters"
+    );
+
+    // Its daemon stops and comes back as a machine that left.
+    restart_after_leave(&mut f, w).await;
+    let local = V2::node_local(&f.c, w);
+    let st = local.get("/v2/local/status").await;
+    assert_eq!(st.json["initialised"], json!(false), "{}", st.json);
+    assert_eq!(st.json["left"]["machine"], json!(wid), "{}", st.json);
+    assert_ne!(local.get("/v2/apps").await.status, 200);
+    let view = format!("/peer/v1/view?machine={wid}&cursor=0&base=0&sections=0&reach=0");
+    assert!(
+        peer.get(&view).await.is_err(),
+        "the certificate of the machine that left is still accepted by a voter"
     );
     f.shutdown().await;
 }

@@ -1290,7 +1290,6 @@ async fn cor016_drain_moves_every_pod_and_the_machine_stays_draining() {
 /// falls below its desired count: each pod is replaced elsewhere BEFORE it stops (the
 /// surge-then-retire rule of rollouts). Sampled every 100 ms through the deployment status.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-#[ignore = "PRODUCT: StartDrain releases every pod of the machine at once, so the running count of an app dips by one before the replacement starts"]
 async fn cor016_drain_never_lets_ready_pods_fall_below_desired() {
     let f = worker_fleet(1).await;
     let api = f.api();

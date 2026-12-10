@@ -513,7 +513,6 @@ async fn local_socket_of_a_worker_serves_local_routes_only_and_its_certificate_c
 /// COR-020, v2.md §1 and §5: the `request_id` of an error envelope is the `X-Request-Id` of the
 /// answer, also when the answer is relayed by a controller outside the Raft group.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-#[ignore = "PRODUCT: an error a non-voter relays has the voter's request_id in its body and the non-voter's in X-Request-Id (api/http.rs request_id overwrites the header of a Relayed response)"]
 async fn cor020_an_error_relayed_by_a_non_voter_has_one_request_id() {
     let fx = fixture(141).await;
     let Fixture {

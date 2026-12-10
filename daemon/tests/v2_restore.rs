@@ -29,6 +29,7 @@ use std::path::Path;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Instant;
+use support::backup_file as bf;
 use support::cluster::{Cluster, LONG, NodeOpts};
 use support::v2::*;
 
@@ -661,12 +662,12 @@ async fn restore_refuses_every_old_credential() {
     wait_status(&api, &id.to_string(), "active", secs(60)).await;
 }
 
-/// Decision 27 and REC-027 (reworded): the machines of the old cluster are retired by the
-/// restore. None is listed as a machine of the restored cluster, except the one that holds the
-/// data of a persistent slot (the external volume of `ledger`), which is `left` until it is
-/// removed with `force`. The restored machine and a machine enrolled afterwards are `active`
-/// (control).
-#[ignore = "PRODUCT: after a restore, retired machines are listed `joining` (the holder of the persistent volume, and the machine of the cron run that was in flight)"]
+/// Decisions 27 and 40 and REC-027 (reworded): the machines of the old cluster are retired by
+/// the restore. None is listed as a machine of the restored cluster, whatever it held (v2.md
+/// 11.14: "none is listed by `GET /v2/machines`"), also the one that holds the data of a
+/// persistent slot (the external volume of `ledger`): that slot stays pending instead (see
+/// `a_retired_machine_that_holds_a_slot_is_not_listed`). The restored machine and a machine enrolled
+/// afterwards are `active` (control).
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn restore_lists_no_machine_of_the_old_cluster() {
     let z = zoo().await;
@@ -690,23 +691,14 @@ async fn restore_lists_no_machine_of_the_old_cluster() {
         "control: the restored machine is not active: {st:?}"
     );
 
-    // The machine that holds the persistent disk: where the restored state still records the
-    // pod of `ledger`.
-    let holder = col(
-        &r.state_db(0),
-        "SELECT machine FROM allocation WHERE instance LIKE 'ledger/%' ORDER BY machine",
-    )
-    .into_iter()
-    .next();
+    // The machine that held the persistent disk of `ledger` is one of the old machines: it is
+    // not listed either (decision 40).
+    let holder = e.ledger_machine.clone();
     let ok = try_until(secs(60), || async {
         let st = machine_statuses(&api).await;
         e.old_machines
             .iter()
-            .all(|m| match st.get(m).map(String::as_str) {
-                None => true,
-                Some("left") => Some(m) == holder.as_ref(),
-                Some(_) => false,
-            })
+            .all(|m| !st.contains_key(m))
             .then_some(())
     })
     .await;
@@ -716,10 +708,22 @@ async fn restore_lists_no_machine_of_the_old_cluster() {
     );
     assert!(
         ok.is_some(),
-        "machines of the old cluster are still listed: {:?}; the persistent volume's machine is \
-         {holder:?}; allocations still recorded on them: {held:?}",
+        "machines of the old cluster are still listed: {:?}; the machine that held the \
+         persistent volume was {holder:?}; allocations still recorded: {held:?}",
         machine_statuses(&api).await
     );
+    // Not listed also means not readable by id: `GET /v2/machines/{id}` is `404`.
+    for m in &e.old_machines {
+        let got = api.get(&format!("/v2/machines/{}", enc(m))).await;
+        assert_eq!(
+            got.status,
+            404,
+            "old machine {m} (holder of the persistent volume: {}) is readable after the \
+             restore: {}",
+            holder.as_deref() == Some(m.as_str()),
+            got.summary()
+        );
+    }
 }
 
 /// Decision 27 (the restore starts clean) and the machine-bound state of the backup: an
@@ -921,7 +925,6 @@ async fn restore_does_not_keep_idle_periods() {
 /// Decision 28: a cron run attempt in flight at the backup ends `failed` with a message that
 /// says it was lost in the restore; it is not retried (the cron has `retries: 2`) and no
 /// container is started for it.
-#[ignore = "PRODUCT: a cron run in flight at the backup is still `running` after the restore (decision 28 not implemented)"]
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn restore_ends_an_in_flight_cron_run_as_failed() {
     let z = zoo().await;
@@ -1306,12 +1309,13 @@ async fn restored_cluster_fences_the_remnants_of_the_old_one() {
     c.shutdown_all().await;
 }
 
-/// REC-027 / decision 27 (the machines of the old cluster are retired by the restore): a
-/// retired machine that stores a local persistent volume is the one kept record, and it is
-/// `left` (v2.md section 11.4: its slot is not started elsewhere), never `joining`.
-#[ignore = "PRODUCT: a retired machine that holds a persistent slot is listed as `joining` after a restore"]
+/// REC-027 / decisions 27 and 40 (the machines of the old cluster are retired by the restore,
+/// no old machine is listed, whatever it held): a retired machine that stores a local persistent
+/// volume is not listed either, neither as `left` nor as `joining`, and `GET` of it is `404`;
+/// what it held stays visible on the slot: the pod of `db` is not started anywhere (v2.md
+/// 11.5 and 11.14: it stays pending, its message says the data was on a machine that is gone).
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-async fn a_retired_machine_that_holds_a_slot_is_left() {
+async fn a_retired_machine_that_holds_a_slot_is_not_listed() {
     let _p = permit().await;
     let mut c = Cluster::new(137).await;
     c.tweak = Some(tweak);
@@ -1368,9 +1372,49 @@ async fn a_retired_machine_that_holds_a_slot_is_left() {
     tokio::time::sleep(secs(10)).await;
     let st = machine_statuses(&host_api).await;
     assert!(
-        matches!(st.get(&db_machine).map(String::as_str), Some("left") | None),
-        "the retired machine {db_machine} that stores the local volume is {:?}, not `left`: {st:?}",
+        !st.contains_key(&db_machine),
+        "the retired machine {db_machine} that stores the local volume is listed as {:?}: {st:?}",
         st.get(&db_machine)
+    );
+    let got = host_api
+        .get(&format!("/v2/machines/{}", enc(&db_machine)))
+        .await;
+    assert_eq!(
+        got.status,
+        404,
+        "the retired machine {db_machine} is readable: {}",
+        got.summary()
+    );
+    // What it held is visible on the slot: pending with a reason, never started elsewhere; and
+    // the volume's status says (v2.md 11.5) that its data was on a machine that is gone.
+    let pods = host_api.pods("db").await;
+    assert!(!pods.is_empty(), "the pending slot is not listed at all");
+    assert!(
+        pods.iter().all(|p| p["machine_id"].is_null()
+            && p["status"] == json!("pending")
+            && p["message"].as_str().is_some_and(|m| !m.is_empty())),
+        "the slot of the volume on the retired machine is not pending with a reason: {pods:?}"
+    );
+    let vs = host_api.get("/v2/apps/db/volumes/db/status").await;
+    assert!(
+        vs.items().iter().any(|v| v["state"] == json!("pending")
+            && v["message"].as_str().is_some_and(
+                |m| m.contains(&db_machine) && (m.contains("removed") || m.contains("gone"))
+            )),
+        "the volume status does not say its data was on the machine that is gone: {}",
+        vs.summary()
+    );
+    let started: Vec<String> = c
+        .world
+        .containers()
+        .into_iter()
+        .filter(|k| k.live() && k.alloc().is_some_and(|a| a.starts_with("db/")))
+        .filter(|k| k.machine == host)
+        .map(|k| k.id)
+        .collect();
+    assert!(
+        started.is_empty(),
+        "the db slot was started on the restored machine: {started:?}"
     );
     c.shutdown_all().await;
 }
@@ -1481,9 +1525,12 @@ async fn a_data_directory_without_the_format_mark_is_refused_at_start() {
     c.shutdown_all().await;
 }
 
-/// Decision 22, EDGE-031: `init --restore` of a backup that is not format 2 (no mark: 1.0.0; a
-/// later format) is refused with the formats named, and writes nothing; a good backup then
-/// restores on the same machine.
+/// Decision 22, EDGE-031: `init --restore` of a backup that is not format 2 (an older backup,
+/// 1.0.0: the database without a trailer; a later format: a trailer that names it, once with a
+/// matching checksum and once without) is refused with the formats named, and writes nothing; a
+/// good backup then restores on the same machine. The cases are built from the file layout of
+/// v2.md 11.14 (`support/backup_file.rs`), not by editing the database, which the checksum would
+/// refuse as damage. Negative control: the unedited backup is not refused (last step).
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn restore_of_a_backup_that_is_not_format_2_is_refused_and_writes_nothing() {
     let _p = permit().await;
@@ -1494,22 +1541,23 @@ async fn restore_of_a_backup_that_is_not_format_2_is_refused_and_writes_nothing(
     scripts(&c.world);
     c.start(0).await;
     let base = snap(&c, 0);
-    let scratch = c.tmp.path().join("edit.backup");
-    for (what, sql, found) in [
+    for (what, bytes, found) in [
         (
-            "a 1.0.0 backup (no mark)",
-            "DELETE FROM state_meta WHERE key = 'state_format';",
+            "a 1.0.0 backup (the database without a trailer)",
+            bf::strip(&t.backup),
             1,
         ),
         (
-            "a backup of a later format",
-            "UPDATE state_meta SET value = 3 WHERE key = 'state_format';",
+            "a backup of a later format (intact trailer)",
+            bf::as_format(&t.backup, 3),
+            3,
+        ),
+        (
+            "a backup of a later format (its checksum no longer matches)",
+            bf::with_format(&t.backup, 3),
             3,
         ),
     ] {
-        std::fs::write(&scratch, &t.backup).unwrap();
-        edit(&scratch, sql);
-        let bytes = std::fs::read(&scratch).unwrap();
         let msg = try_restore(&c, 0, &bytes, &t.authority)
             .await
             .map(|_| ())
@@ -1618,7 +1666,6 @@ async fn truncated_and_foreign_files_are_refused_whole() {
 /// EDGE-031 [B]: a backup with ANY byte changed is refused, at 20 seeded offsets (the 1.0.0
 /// pass criterion: "a backup with any byte changed"). A copy-on-the-fly corruption of row
 /// data keeps SQLite's own structure checks green, so this needs a content check of the file.
-#[ignore = "PRODUCT: a backup with a changed byte is restored (18 of 20 seeded offsets): the backup has no content checksum, only SQLite quick_check"]
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_backup_with_a_changed_byte_is_refused() {
     let _p = permit().await;
@@ -1640,6 +1687,531 @@ async fn a_backup_with_a_changed_byte_is_refused() {
         "backups with a changed byte were restored: {accepted:#?}"
     );
     assert!(dirty.is_empty(), "refusals that were not clean: {dirty:#?}");
+    c.shutdown_all().await;
+}
+
+/// `n` distinct values of `lo..hi`, from a seed.
+fn seeded_in(seed: u64, lo: usize, hi: usize, n: usize) -> Vec<usize> {
+    let mut rng = Seeded(seed);
+    let mut out = BTreeSet::new();
+    while out.len() < n.min(hi - lo) {
+        out.insert(lo + (rng.next() as usize) % (hi - lo));
+    }
+    out.into_iter().collect()
+}
+
+/// A file offered to `init --restore`, and the words of which a refusal must use at least one
+/// (an empty list: no refusal is expected).
+struct Variant {
+    label: String,
+    bytes: Vec<u8>,
+    reasons: &'static [&'static str],
+}
+
+fn variant(label: impl Into<String>, bytes: Vec<u8>, reasons: &'static [&'static str]) -> Variant {
+    Variant {
+        label: label.into(),
+        bytes,
+        reasons,
+    }
+}
+
+/// What one restore attempt did.
+struct Attempt {
+    label: String,
+    /// `Ok`: the restore went through; `Err`: the refusal's message.
+    outcome: Result<(), String>,
+    /// What a refusal left behind under the data directory.
+    left_behind: Vec<String>,
+    reasons: &'static [&'static str],
+}
+
+/// Offers each variant to node 0 (started, not enrolled) in turn. An accepted one wipes the
+/// node so the next attempt is not refused for another reason.
+async fn attempt_each(c: &mut Cluster, authority: &[u8], variants: Vec<Variant>) -> Vec<Attempt> {
+    let mut base = snap(c, 0);
+    let mut out = Vec::new();
+    for v in variants {
+        let outcome = try_restore(c, 0, &v.bytes, authority).await.map(|_| ());
+        let mut left_behind = Vec::new();
+        if outcome.is_ok() {
+            wipe_and_start(c, 0).await;
+            base = snap(c, 0);
+        } else {
+            let now = snap(c, 0);
+            left_behind.extend(now.names.difference(&base.names).cloned());
+            if now.state.is_some() || c.nodes[0].cfg.state_db().exists() {
+                left_behind.push("a state database".into());
+            }
+            if c.nodes[0].cfg.raft_db().exists() {
+                left_behind.push("a replicated log".into());
+            }
+            if left_behind.is_empty() && now != base {
+                left_behind.push("the contents of a database under the data directory".into());
+            }
+        }
+        out.push(Attempt {
+            label: v.label,
+            outcome,
+            left_behind,
+            reasons: v.reasons,
+        });
+    }
+    out
+}
+
+const WHOLLY_EMPTY: &[&str] = &["empty"];
+const NOT_A_BACKUP: &[&str] = &["not an nca backup"];
+const CUT_SHORT: &[&str] = &["cut short", "damaged", "missing", "not an nca backup"];
+const NO_TRAILER: &[&str] = &["without the trailer", "state format 1", "1.0.0"];
+const DAMAGED: &[&str] = &["damaged", "checksum", "cut short"];
+const BYTES_ADDED: &[&str] = &["bytes follow", "added", "damaged"];
+const OTHER_FORMAT: &[&str] = &["state format"];
+
+/// EDGE-031 [B], in full (v2.md 11.14; DECISIONS 37): an empty file, files of other types, a
+/// backup truncated at many offsets (the content and the trailer), a backup with one byte
+/// changed at 30 seeded offsets of the content and at every one of the 64 trailer bytes, a
+/// backup with one byte or a whole trailer appended, and trailers that name another format are
+/// each refused with a message naming the reason; nothing is left under the data directory (no
+/// state database, no log, no new file, no changed row); then the intact backup restores on the
+/// same machine and lists the app.
+///
+/// Negative controls: (1) the intact backup is accepted by the same harness (it sees a restore
+/// that goes through); (2) the same changed bytes with the trailer's checksum recomputed test
+/// side are accepted for at least one offset, so the refusal of the changed bytes above comes
+/// from the checksum of the whole content and not from another check the changed bytes would
+/// trip anyway (and the harness would see a daemon that stopped verifying it).
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn edge031_every_kind_of_damage_is_refused_with_a_reason_and_nothing_is_written() {
+    let _p = permit().await;
+    let t = tiny_source(133).await;
+    let mut c = Cluster::new(135).await;
+    c.tweak = Some(tweak);
+    c.add_node(NodeOpts::default()).await;
+    scripts(&c.world);
+    c.start(0).await;
+    let len = t.backup.len();
+    let body = len - bf::TRAILER_LEN;
+    assert!(
+        body > 4096,
+        "fixture: the backup is too small ({len} bytes)"
+    );
+    assert!(
+        bf::trailer(&t.backup).starts_with(bf::MAGIC),
+        "fixture: the backup does not end with the trailer of v2.md 11.14"
+    );
+
+    // Negative control (1): the harness sees an accepted file.
+    let control = attempt_each(
+        &mut c,
+        &t.authority,
+        vec![variant("the intact backup", t.backup.clone(), &[])],
+    )
+    .await;
+    assert!(
+        control[0].outcome.is_ok(),
+        "negative control: the intact backup was refused ({:?}), the cases below prove nothing",
+        control[0].outcome
+    );
+
+    let mut v: Vec<Variant> = vec![
+        variant("an empty file", Vec::new(), WHOLLY_EMPTY),
+        variant(
+            "a PNG image",
+            [b"\x89PNG\r\n\x1a\n".to_vec(), vec![0x5au8; 4096]].concat(),
+            NOT_A_BACKUP,
+        ),
+        variant(
+            "a text file",
+            b"this is not a backup\n".to_vec(),
+            NOT_A_BACKUP,
+        ),
+        variant("64 zero bytes", vec![0u8; 64], NOT_A_BACKUP),
+        variant(
+            "the database without its trailer (a 1.0.0 backup)",
+            bf::strip(&t.backup),
+            NO_TRAILER,
+        ),
+    ];
+    // Truncated: seeded offsets of the content, every region of the trailer, the last byte.
+    let mut cuts: BTreeSet<usize> = seeded_in(0x5eed_0031, 1, body, 25).into_iter().collect();
+    cuts.extend(seeded_in(0x5eed_0064, body + 1, len, 12));
+    cuts.extend([
+        1,
+        16,
+        100,
+        body - 1,
+        body + 1,
+        body + 15,
+        body + 16,
+        body + 17,
+        body + 31,
+        body + 32,
+        body + 33,
+        len - 1,
+    ]);
+    for off in cuts {
+        v.push(variant(
+            format!("truncated at byte {off} of {len}"),
+            t.backup[..off].to_vec(),
+            CUT_SHORT,
+        ));
+    }
+    // One byte changed: seeded offsets of the content and every byte of the trailer.
+    let mut flips: BTreeSet<usize> = seeded_in(0xc0de_0031, 0, body, 30).into_iter().collect();
+    flips.extend([0, 15, 16, 100, body - 1]);
+    flips.extend(body..len);
+    for off in flips {
+        let mut b = t.backup.clone();
+        b[off] ^= 0xff;
+        let region = if off < body {
+            "content"
+        } else {
+            "trailer byte"
+        };
+        v.push(variant(
+            format!("byte {off} of {len} changed ({region})"),
+            b,
+            DAMAGED,
+        ));
+    }
+    for off in seeded_in(0xb17_0031, 0, body, 8) {
+        let mut b = t.backup.clone();
+        b[off] ^= 0x01;
+        v.push(variant(format!("bit 0 of byte {off} changed"), b, DAMAGED));
+    }
+    // One byte added at the end, a second trailer, the whole file twice.
+    for (what, extra) in [
+        ("a zero byte", vec![0u8]),
+        ("a 0xff byte", vec![0xffu8]),
+        ("64 zero bytes", vec![0u8; 64]),
+        (
+            "a second copy of the trailer",
+            bf::trailer(&t.backup).to_vec(),
+        ),
+        ("the whole backup again", t.backup.clone()),
+    ] {
+        v.push(variant(
+            format!("{what} appended"),
+            [t.backup.clone(), extra].concat(),
+            BYTES_ADDED,
+        ));
+    }
+    // A byte added in front.
+    v.push(variant(
+        "a byte added in front",
+        [vec![0u8], t.backup.clone()].concat(),
+        BYTES_ADDED,
+    ));
+    // A trailer naming another format: intact (the checksum matches) and not.
+    for f in [0u32, 1, 3, 255, u32::MAX] {
+        v.push(variant(
+            format!("a trailer naming format {f} (checksum recomputed)"),
+            bf::as_format(&t.backup, f),
+            OTHER_FORMAT,
+        ));
+    }
+    v.push(variant(
+        "a trailer naming format 3 (checksum of format 2)",
+        bf::with_format(&t.backup, 3),
+        OTHER_FORMAT,
+    ));
+    let total = v.len();
+
+    let attempts = attempt_each(&mut c, &t.authority, v).await;
+    let accepted: Vec<&str> = attempts
+        .iter()
+        .filter(|a| a.outcome.is_ok())
+        .map(|a| a.label.as_str())
+        .collect();
+    assert!(
+        accepted.is_empty(),
+        "{} of {total} damaged files were restored: {accepted:#?}",
+        accepted.len()
+    );
+    let mut problems = Vec::new();
+    for a in &attempts {
+        let msg = a.outcome.as_ref().err().cloned().unwrap_or_default();
+        let lower = msg.to_lowercase();
+        if msg.trim().is_empty() {
+            problems.push(format!("{}: refused without a reason", a.label));
+        } else if !a.reasons.iter().any(|r| lower.contains(r)) {
+            problems.push(format!(
+                "{}: the message names none of {:?}: {msg}",
+                a.label, a.reasons
+            ));
+        }
+        if lower.contains("already enrolled") {
+            problems.push(format!("{}: refused as already enrolled: {msg}", a.label));
+        }
+        if !a.left_behind.is_empty() {
+            problems.push(format!("{}: left behind {:?}", a.label, a.left_behind));
+        }
+    }
+    assert!(
+        problems.is_empty(),
+        "{} of {total} refusals were not clean: {problems:#?}",
+        problems.len()
+    );
+    assert!(
+        !c.nodes[0].cfg.state_db().exists() && !c.nodes[0].cfg.raft_db().exists(),
+        "a state database or a log exists under the data directory after {total} refusals"
+    );
+
+    // Negative control (2): the changed bytes get past a recomputed checksum.
+    let mut forged = Vec::new();
+    for off in seeded_in(0xc0de_0031, 0, body, 8) {
+        let mut content = bf::content(&t.backup).to_vec();
+        content[off] ^= 0xff;
+        forged.push(variant(
+            format!("byte {off} changed, checksum recomputed"),
+            bf::reseal(&content),
+            &[],
+        ));
+    }
+    let forged = attempt_each(&mut c, &t.authority, forged).await;
+    assert!(
+        forged.iter().any(|a| a.outcome.is_ok()),
+        "negative control: no changed byte got past a recomputed checksum ({:?}); the refusals \
+         above may come from another check, not from the checksum of the whole content",
+        forged
+            .iter()
+            .map(|a| (a.label.as_str(), a.outcome.as_ref().err().cloned()))
+            .collect::<Vec<_>>()
+    );
+
+    // The intact backup restores on the same machine and lists its app.
+    let init = try_restore(&c, 0, &t.backup, &t.authority)
+        .await
+        .unwrap_or_else(|e| panic!("the intact backup was refused after {total} refusals: {e}"));
+    assert_eq!(init.cluster_id.to_string(), t.cluster_id);
+    c.nodes[0].machine = Some(init.machine);
+    c.restart(0).await;
+    let api = client(&c, 0, &init.api_key);
+    assert_eq!(
+        api.get_app("tiny").await.status,
+        200,
+        "the restored cluster does not list the app"
+    );
+    c.shutdown_all().await;
+}
+
+/// Decision 28, REC-026, REC-027, v2.md 11.14: a cron run whose attempt was in flight at the
+/// backup ends `failed` exactly once after the restore (one `run.failed` event for it, the
+/// message says it was lost in the restore, the attempt number does not move, no allocation
+/// and no container is left for it), a run that had finished before the backup is untouched
+/// (no `run.failed` for it), and the cron's later occurrences run: a manual trigger right after
+/// the restore and the next scheduled occurrence both end `succeeded`.
+///
+/// Controls: the backup file itself shows the run `running` (the case is not vacuous), and the
+/// run that finished before the backup is the control for "exactly once".
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_cron_run_in_flight_at_the_backup_ends_failed_once_and_the_cron_runs_on() {
+    let _p = permit().await;
+    // The source: a cron whose run never ends, scheduled every minute, and one that ends.
+    let mut s = Cluster::new(136).await;
+    s.tweak = Some(tweak);
+    s.add_node(NodeOpts::default()).await;
+    scripts(&s.world);
+    s.world.exit_after("fixture/quick", 0, ms(150));
+    s.init(0).await;
+    let key = admin_credential(&s);
+    let api = client(&s, 0, &key);
+    for (id, image, schedule) in [
+        ("inflight", "fixture/inflight:1", Some("1m")),
+        ("quick", "fixture/quick:1", None),
+    ] {
+        api.put(&format!("/v2/crons/{id}"), cron(id, image, schedule, 2))
+            .await
+            .ok();
+    }
+    let quick = api.post("/v2/crons/quick/runs", json!({})).await.ok()["id"]
+        .as_str()
+        .unwrap()
+        .to_string();
+    let held = api.post("/v2/crons/inflight/runs", json!({})).await.ok()["id"]
+        .as_str()
+        .unwrap()
+        .to_string();
+    for (run, want) in [(&quick, "succeeded"), (&held, "running")] {
+        let got = try_until(secs(60), || async {
+            let r = api.get(&format!("/v2/runs/{}", enc(run))).await;
+            (r.status == 200 && r.json["state"] == want).then_some(())
+        })
+        .await;
+        assert!(
+            got.is_some(),
+            "fixture: run {run} never became {want}: {}",
+            api.get(&format!("/v2/runs/{}", enc(run))).await.summary()
+        );
+    }
+    let path = s.tmp.path().join("inflight.backup");
+    V2::node_local(&s, 0)
+        .post("/v2/local/backup", json!({ "path": path }))
+        .await
+        .ok();
+    let authority = support::cluster::restore_authority(
+        s.nodes[0].cluster(),
+        s.tmp.path().join("inflight-authority.json"),
+    )
+    .await;
+    let backup = std::fs::read(&path).unwrap();
+    let authority = std::fs::read(&authority.file).unwrap();
+    // What the backup says (the file is the truth): the runs in flight, with their attempts.
+    let lost: Vec<(String, String)> = rows(
+        &path,
+        "SELECT c.id, (SELECT MAX(attempt) FROM job_run WHERE id = c.id) FROM cron_run c \
+         WHERE c.cron_id = 'inflight' AND c.state IN ('pending', 'running') ORDER BY c.id",
+    )
+    .into_iter()
+    .map(|r| (r[0].clone(), r[1].clone()))
+    .collect();
+    assert!(
+        lost.iter().any(|(id, _)| *id == held),
+        "control: the backup does not show run {held} in flight: {lost:?}"
+    );
+    assert_eq!(
+        rows(
+            &path,
+            &format!("SELECT state FROM cron_run WHERE id = {}", lit(&quick))
+        ),
+        vec![vec!["succeeded".to_string()]],
+        "control: the finished run is not finished in the backup"
+    );
+    s.shutdown_all().await;
+
+    // The restore, on a fresh machine whose fake Docker ends the cron's containers quickly.
+    let mut c = Cluster::new(137).await;
+    c.tweak = Some(tweak);
+    c.add_node(NodeOpts::default()).await;
+    scripts(&c.world);
+    c.world.exit_after("fixture/inflight", 0, ms(300));
+    c.world.exit_after("fixture/quick", 0, ms(150));
+    let opts = restore_options(&c, 0, &backup, &authority);
+    let t_start = now_ms();
+    let init = c.init_with(0, opts).await;
+    let api = client(&c, 0, &init.api_key);
+    let db = c.nodes[0].cfg.state_db();
+
+    // Every run in flight ends failed, with the reason, without a new attempt.
+    for (run, attempt) in &lost {
+        let ended = try_until(secs(60), || async {
+            let r = api.get(&format!("/v2/runs/{}", enc(run))).await;
+            (r.status == 200 && r.json["state"] != "running" && r.json["state"] != "pending")
+                .then_some(r.json)
+        })
+        .await
+        .unwrap_or_else(|| panic!("run {run} is still in flight after the restore"));
+        assert_eq!(ended["state"], "failed", "run {run}: {ended}");
+        assert!(
+            ended["message"]
+                .as_str()
+                .is_some_and(|m| m.to_lowercase().contains("lost in the restore")),
+            "run {run}: its message does not say it was lost in the restore: {ended}"
+        );
+        assert_eq!(
+            ended["attempt"].to_string(),
+            *attempt,
+            "run {run} got another attempt: {ended}"
+        );
+    }
+    // Exactly one `run.failed` for each, none for the run that had finished.
+    let failed_events = |api: &V2| {
+        let api = api.clone();
+        async move { api.events_after(0, &["run.failed"]).await }
+    };
+    let events = failed_events(&api).await;
+    for (run, _) in &lost {
+        let n = events
+            .iter()
+            .filter(|e| e["data"]["run_id"] == json!(run))
+            .count();
+        assert_eq!(n, 1, "run {run}: {n} run.failed events: {events:?}");
+    }
+    assert!(
+        events.iter().all(|e| e["data"]["run_id"] != json!(quick)),
+        "control: the run that had finished before the backup got a run.failed: {events:?}"
+    );
+    // No allocation, no container, no new attempt for a lost run, now and 10 s later.
+    for round in 0..2 {
+        for (run, attempt) in &lost {
+            assert_eq!(
+                count(
+                    &db,
+                    &format!(
+                        "SELECT COUNT(*) FROM allocation WHERE instance LIKE {}",
+                        lit(&format!("%{run}%"))
+                    )
+                ),
+                0,
+                "run {run}: an allocation is left (round {round})"
+            );
+            assert!(
+                !c.world
+                    .containers()
+                    .iter()
+                    .any(|k| k.spec.name.contains(run.as_str())),
+                "run {run}: a container was started for it (round {round})"
+            );
+            assert_eq!(
+                col(
+                    &db,
+                    &format!("SELECT MAX(attempt) FROM job_run WHERE id = {}", lit(run))
+                ),
+                vec![attempt.clone()],
+                "run {run}: another attempt was recorded (round {round})"
+            );
+            let r = api.get(&format!("/v2/runs/{}", enc(run))).await.json;
+            assert_eq!(r["state"], "failed", "run {run} changed state: {r}");
+        }
+        if round == 0 {
+            tokio::time::sleep(secs(10)).await;
+        }
+    }
+    let again = failed_events(&api).await;
+    assert_eq!(
+        again.len(),
+        events.len(),
+        "more run.failed events arrived later: {again:?}"
+    );
+
+    // The cron runs on: a trigger right away, then the next scheduled occurrence.
+    let manual = api.post("/v2/crons/inflight/runs", json!({})).await.ok()["id"]
+        .as_str()
+        .unwrap()
+        .to_string();
+    let done = try_until(secs(60), || async {
+        let r = api.get(&format!("/v2/runs/{}", enc(&manual))).await;
+        (r.status == 200 && r.json["state"] == "succeeded").then_some(())
+    })
+    .await;
+    assert!(
+        done.is_some(),
+        "a manual run after the restore does not succeed: {}",
+        api.get(&format!("/v2/runs/{}", enc(&manual)))
+            .await
+            .summary()
+    );
+    let scheduled = try_until(secs(150), || async {
+        let ids = col(
+            &db,
+            &format!(
+                "SELECT id FROM cron_run WHERE cron_id = 'inflight' AND created_at >= {t_start} \
+                 AND state = 'succeeded' AND id <> {}",
+                lit(&manual)
+            ),
+        );
+        ids.into_iter().next()
+    })
+    .await;
+    assert!(
+        scheduled.is_some(),
+        "no scheduled occurrence of the cron ran in the 150 s after the restore: {:?}",
+        rows(
+            &db,
+            "SELECT id, state, created_at FROM cron_run WHERE cron_id = 'inflight' ORDER BY created_at"
+        )
+    );
     c.shutdown_all().await;
 }
 
