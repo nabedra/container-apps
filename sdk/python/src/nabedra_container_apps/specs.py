@@ -5,8 +5,12 @@
 Every class here validates its arguments when it is built and raises
 :class:`~nabedra_container_apps.ValidationError` with the field path of v2.md §5 (relative to the
 object being built: ``PodSpec(memory="1Ki")`` fails at ``memory``; ``App.from_dict(...)`` reports
-``pod_spec.memory``). Only rules that do not depend on cluster state are checked locally; the
-daemon checks the rest (secrets and apps that must exist, volume handlers, controller room).
+``pod_spec.memory``). Only the first defect is reported, in document order (v2.md §5): the fields
+in the order of v2.md §7, a field before the fields inside it, list items by index and map
+entries (``env``, ``volumes``, ``labels``, ``match``) by key, whether the object is built with
+keywords, from nested objects already built, or by ``from_dict``. Only rules that do not depend
+on cluster state are checked locally; the daemon checks the rest (secrets and apps that must
+exist, volume handlers, controller room).
 
 Conventions shared by every class:
 
@@ -36,8 +40,9 @@ import math
 import re
 from collections.abc import Callable, Mapping, Sequence
 from decimal import Decimal
+from functools import partial
 from types import MappingProxyType
-from typing import Any, Literal, Self, TypeVar
+from typing import Any, ClassVar, Literal, Self, TypeVar
 from urllib.parse import urlsplit
 
 from ._units import JSON, Duration, Size, format_duration, format_size, invalid, parse_duration_ms, parse_size
@@ -253,13 +258,20 @@ def _mapping(value: object, path: str, what: str) -> dict[Any, Any]:
     return dict(value)
 
 
+def _string_keys(entries: Mapping[Any, Any], path: str, reason: str) -> list[str]:
+    """The keys of a mapping field in document order (v2.md §5: map entries by key), after
+    checking that every key is a string (a defect of the field itself, reported at ``path``)."""
+    if any(not isinstance(key, str) for key in entries):
+        raise invalid(path, reason)
+    return sorted(entries)
+
+
 def _check_labels(value: object, path: str) -> dict[str, str]:
     """Labels (v2.md §1): keys 1-63 of ``[a-z0-9]([a-z0-9._-]*[a-z0-9])?``, values at most 255
-    characters without control characters."""
-    labels: dict[str, str] = {}
-    for key, item in _mapping(value, path, "label keys to values").items():
-        if not isinstance(key, str):
-            raise invalid(path, "label keys must be strings")
+    characters without control characters. Checked by key; returned in the caller's order."""
+    given = _mapping(value, path, "label keys to values")
+    for key in _string_keys(given, path, "label keys must be strings"):
+        item = given[key]
         at = _key(path, key)
         if not 1 <= len(key) <= 63 or _LABEL_KEY.fullmatch(key) is None:
             raise invalid(at, "a label key is 1-63 characters of a-z, 0-9 and inner '.', '_' or '-'")
@@ -269,8 +281,7 @@ def _check_labels(value: object, path: str) -> dict[str, str]:
             raise invalid(at, "must be at most 255 characters")
         if any(_is_control(char) for char in item):
             raise invalid(at, "must not contain control characters")
-        labels[key] = item
-    return labels
+    return dict(given)
 
 
 def _check_size(value: object, path: str) -> int:
@@ -342,6 +353,48 @@ def _check_https_url(value: object, path: str) -> str:
     return value
 
 
+def _check_domain(value: object, path: str) -> str:
+    """A route ``domain``: a lowercase host name with at least two labels, not an IP address."""
+    if not isinstance(value, str):
+        raise invalid(path, "must be a string")
+    labels = value.split(".")
+    if len(value) > 253 or len(labels) < 2 or any(_DOMAIN_LABEL.fullmatch(label) is None for label in labels):
+        raise invalid(
+            path, "must be a lowercase host name with at least two labels, without scheme, port, wildcard or trailing dot"
+        )
+    if labels[-1].isdigit():
+        raise invalid(path, "must be a host name, not an IP address")
+    return value
+
+
+def _check_route_path(value: object, path: str) -> str:
+    """A route ``path``: a prefix starting with ``/``, without ``?``, ``#``, ``//`` or a trailing ``/``."""
+    if not isinstance(value, str) or not value.startswith("/"):
+        raise invalid(path, "must start with \"/\"")
+    if "?" in value or "#" in value:
+        raise invalid(path, "must not contain \"?\" or \"#\"")
+    if "//" in value:
+        raise invalid(path, "must not contain \"//\"")
+    if value != "/" and value.endswith("/"):
+        raise invalid(path, "must not end with \"/\" (except the root path \"/\")")
+    return value
+
+
+def _check_metric_name(value: object, path: str) -> str:
+    if not isinstance(value, str) or _METRIC_NAME.fullmatch(value) is None:
+        raise invalid(path, "a metric name is 1-128 characters of letters, digits, '_' and ':', not starting with a digit")
+    return value
+
+
+def _passes(check: Callable[[object, str], object], value: object) -> bool:
+    """Whether ``value`` passes ``check`` (used to look ahead without reporting anything)."""
+    try:
+        check(value, "")
+    except ValidationError:
+        return False
+    return True
+
+
 def _check_price(value: object, path: str) -> str:
     if not isinstance(value, str) or _PRICE.fullmatch(value) is None:
         raise invalid(path, "must be a decimal string such as \"0.040\" (at most 18 decimals)")
@@ -409,10 +462,118 @@ def _cron_value(token: str, lowest: int, highest: int, names: Mapping[str, int])
 
 
 # ── reading wire JSON ──────────────────────────────────────────────────────────────────────
+#
+# ``from_dict`` reports the first defect in document order (v2.md §5, decision 59): the fields of
+# a declaration in the order of v2.md §7, a field before the fields inside it, list items by
+# index and map entries by key. ``Cls._read`` therefore never reads anything that can fail
+# ahead of the constructor: a missing required field, a wire size or duration, and every nested
+# declaration (one, or each item of a list or map) become a ``_Later``, which the constructor
+# reads with ``_now`` when its checks reach that field. All paths inside ``_read`` are relative
+# to the object being read; ``_within`` roots them.
+
+
+class _Later:
+    """A part of a ``from_dict`` input read when the constructor reaches its field. ``data``
+    is the wire JSON of a nested declaration, for a parent rule that looks ahead into it
+    (a duplicate route, volume name, handler event or autoscaling rule)."""
+
+    __slots__ = ("_read", "data")
+
+    def __init__(self, read: Callable[..., Any], data: object = None) -> None:
+        self._read = read
+        self.data = data
+
+    def __call__(self, *context: Any) -> Any:
+        return self._read(*context)
+
+
+def _now(value: Any, *context: Any) -> Any:
+    """``value``, or what it reads now when it is a :class:`_Later` (``context`` goes to the
+    reader: an app's scale is read knowing whether its pod spec has a ``metrics_port``)."""
+    return value(*context) if isinstance(value, _Later) else value
+
+
+def _refused(name: str, reason: str) -> _Later:
+    """A field that fails with ``reason`` when the constructor reaches it."""
+
+    def fail(*_: Any) -> Any:
+        raise invalid(name, reason)
+
+    return _Later(fail)
+
+
+def _converted(convert: Callable[[object, str], Any], value: object, name: str) -> Any:
+    """``value`` converted by ``convert`` when the constructor reaches it; ``None`` and strings
+    (already the constructor's form) pass unchanged so an omitted value stays ``None``."""
+    if value is None or isinstance(value, str):
+        return value
+    return _Later(lambda *_: convert(value, name))
+
+
+def _bytes_to_size(value: object, path: str) -> Any:
+    """A wire size (integer bytes) as its canonical size string."""
+    if not _is_int(value):
+        raise invalid(path, "must be an integer number of bytes")
+    assert isinstance(value, int)
+    if value <= 0:
+        raise invalid(path, "must be positive")
+    return format_size(value)
+
+
+def _ms_to_duration(value: object, path: str) -> Any:
+    """A wire duration (integer milliseconds) as its ``Duration`` string."""
+    if not _is_int(value):
+        raise invalid(path, "must be an integer number of milliseconds")
+    assert isinstance(value, int)
+    if value <= 0:
+        raise invalid(path, "must be positive")
+    return format_duration(value)
+
+
+def _size_in(value: object, name: str) -> Any:
+    return _converted(_bytes_to_size, value, name)
+
+
+def _duration_in(value: object, name: str) -> Any:
+    return _converted(_ms_to_duration, value, name)
+
+
+def _nested(read: Callable[[object, str], Any], value: object, name: str) -> _Later:
+    """The nested declaration ``value`` at ``name``, read at its turn."""
+    return _Later(partial(read, value, name), value)
+
+
+def _read_list(value: object, name: str, read: Callable[[object, str], Any]) -> Any:
+    """A wire list of nested declarations as a list of :class:`_Later` items, each read when the
+    constructor reaches its index. Anything else (``None``, a value that is not a list, a
+    missing field) passes to the constructor, which reports it at ``name``."""
+    if isinstance(value, (str, bytes, bytearray, _Later)) or not isinstance(value, Sequence):
+        return value
+    return [_nested(read, item, _index(name, index)) for index, item in enumerate(value)]
+
+
+def _read_map(value: object, name: str, read: Callable[[object, str], Any]) -> Any:
+    """A wire object of nested declarations as a dict of :class:`_Later` values, each read when
+    the constructor reaches its key. Anything else passes to the constructor."""
+    if not isinstance(value, Mapping):
+        return value
+    return {str(key): _nested(read, item, _key(name, str(key))) for key, item in value.items()}
+
+
+def _ahead(item: object, names: Sequence[str]) -> Mapping[Any, Any] | None:
+    """The wire JSON behind ``item`` when it is a nested declaration not read yet whose shape
+    is valid (a JSON object with known fields only), else ``None``. A parent rule about the
+    item's leading fields (a duplicate) uses it to report at that field before the item's later
+    fields are read; when the shape or a leading field is wrong, reading the item reports it."""
+    data = item.data if isinstance(item, _Later) else None
+    if not isinstance(data, Mapping) or any(name not in names for name in data):
+        return None
+    return data
 
 
 class _Fields:
-    """One JSON object of a ``from_dict`` input: rejects unknown fields, reports missing ones."""
+    """One JSON object of a ``from_dict`` input: rejects unknown fields; a missing required
+    field is reported when the constructor reaches it."""
 
     def __init__(self, data: object, path: str, names: Sequence[str]) -> None:
         if not isinstance(data, Mapping):
@@ -421,58 +582,16 @@ class _Fields:
             if name not in names:
                 raise invalid(_field(path, str(name)), "unknown field")
         self._data: Mapping[Any, Any] = data
-        self.path = path
-
-    def at(self, name: str) -> str:
-        return _field(self.path, name)
 
     def need(self, name: str) -> Any:
-        if name not in self._data:
-            raise invalid(self.at(name), "required")
-        return self._data[name]
+        return self._data[name] if name in self._data else _refused(name, "required")
 
     def get(self, name: str, default: Any = None) -> Any:
         return self._data[name] if name in self._data else default
 
-
-def _size_in(value: object, path: str) -> Any:
-    """A wire size (integer bytes) as its canonical size string; strings pass to the constructor."""
-    if _is_int(value):
-        assert isinstance(value, int)
-        if value <= 0:
-            raise invalid(path, "must be positive")
-        return format_size(value)
-    if value is None or isinstance(value, str):
-        return value
-    raise invalid(path, "must be an integer number of bytes")
-
-
-def _duration_in(value: object, path: str) -> Any:
-    """A wire duration (integer milliseconds) as its ``Duration`` string; strings pass through."""
-    if _is_int(value):
-        assert isinstance(value, int)
-        if value <= 0:
-            raise invalid(path, "must be positive")
-        return format_duration(value)
-    if value is None or isinstance(value, str):
-        return value
-    raise invalid(path, "must be an integer number of milliseconds")
-
-
-def _read_list(value: object, path: str, read: Callable[[object, str], _T]) -> list[_T] | None:
-    if value is None:
-        return None
-    if isinstance(value, (str, bytes, bytearray)) or not isinstance(value, Sequence):
-        raise invalid(path, "must be a list")
-    return [read(item, _index(path, index)) for index, item in enumerate(value)]
-
-
-def _read_map(value: object, path: str, read: Callable[[object, str], _T]) -> dict[str, _T] | None:
-    if value is None:
-        return None
-    if not isinstance(value, Mapping):
-        raise invalid(path, "must be a JSON object")
-    return {str(key): read(item, _key(path, str(key))) for key, item in value.items()}
+    def spec(self, name: str, read: Callable[[object, str], Any]) -> Any:
+        """A required nested declaration, read at its turn."""
+        return _nested(read, self._data[name], name) if name in self._data else _refused(name, "required")
 
 
 # ── repr ───────────────────────────────────────────────────────────────────────────────────
@@ -565,8 +684,9 @@ class Secret(_Spec):
     @classmethod
     def _read(cls, data: object, path: str) -> Self:
         fields = _Fields(data, path, ("secret",))
-        name = _check_dns_label(fields.need("secret"), fields.at("secret"))
-        return cls(name)
+        name = fields.need("secret")
+        # The wire field is "secret", the constructor's argument "name": check at the wire path.
+        return _within(path, lambda: cls(_check_dns_label(_now(name), "secret")))
 
     def __repr__(self) -> str:
         return f"Secret({self.name!r})"
@@ -611,10 +731,10 @@ class PodSpec(_Spec):
         health: str | None = None,
         metrics_port: int | None = None,
     ) -> None:
-        image = _check_image(image, "image")
+        image = _check_image(_now(image), "image")
         port = _check_port(port, "port")
         cpu_milli = _check_millicores(cpu, "cpu")
-        memory_bytes = _check_size(memory, "memory")
+        memory_bytes = _check_size(_now(memory), "memory")
         if memory_bytes < _MIN_MEMORY:
             raise invalid("memory", "must be at least 6Mi")
         max_cpu_milli: int | None = None
@@ -622,28 +742,26 @@ class PodSpec(_Spec):
             max_cpu_milli = _check_millicores(max_cpu, "max_cpu")
             if max_cpu_milli < cpu_milli:
                 raise invalid("max_cpu", "must be at least cpu")
+        max_memory = _now(max_memory)
         max_memory_bytes: int | None = None
         if max_memory is not None:
             max_memory_bytes = _check_size(max_memory, "max_memory")
             if max_memory_bytes < memory_bytes:
                 raise invalid("max_memory", "must be at least memory")
-        variables: dict[str, str | Secret] = {}
-        for name, value in _mapping(env, "env", "variable names to strings or Secrets").items():
-            if not isinstance(name, str):
-                raise invalid("env", "variable names must be strings")
+        given = _mapping(env, "env", "variable names to strings or Secrets")
+        for name in _string_keys(given, "env", "variable names must be strings"):
             at = _key("env", name)
             if _ENV_NAME.fullmatch(name) is None:
                 raise invalid(at, "a variable name is letters, digits and '_', not starting with a digit")
             if name in ("PORT", "METRICS_PORT") or name.startswith("NCA_"):
                 raise invalid(at, "PORT, METRICS_PORT and names starting with NCA_ are set by the daemon")
-            if isinstance(value, Secret):
-                variables[name] = value
-            elif isinstance(value, str):
+            value = given[name] = _now(given[name])
+            if isinstance(value, str):
                 if "\x00" in value:
                     raise invalid(at, "must not contain NUL characters")
-                variables[name] = value
-            else:
+            elif not isinstance(value, Secret):
                 raise invalid(at, "must be a string or a Secret")
+        variables: dict[str, str | Secret] = given  # checked by name, kept in the caller's order
         argv: tuple[str, ...] | None = None
         if command is not None:
             items = _sequence(command, "command", "strings (an argv list, not one string)")
@@ -719,10 +837,10 @@ class PodSpec(_Spec):
         image = fields.need("image")
         port = fields.get("port", 8080)
         cpu = fields.get("cpu", 0.25)
-        memory = _size_in(fields.get("memory", 268_435_456), fields.at("memory"))
+        memory = _size_in(fields.get("memory", 268_435_456), "memory")
         max_cpu = fields.get("max_cpu")
-        max_memory = _size_in(fields.get("max_memory"), fields.at("max_memory"))
-        env = _read_map(fields.get("env"), fields.at("env"), _read_env_value)
+        max_memory = _size_in(fields.get("max_memory"), "max_memory")
+        env = _read_map(fields.get("env"), "env", _read_env_value)
         command = fields.get("command")
         health = fields.get("health")
         metrics_port = fields.get("metrics_port")
@@ -767,7 +885,7 @@ class PodSpec(_Spec):
 def _read_env_value(value: object, path: str) -> Any:
     if isinstance(value, Mapping):
         return Secret._read(value, path)
-    return value  # strings, and anything else for the constructor to reject
+    return value  # strings, and anything else for the constructor to reject (at its turn)
 
 
 # ── autoscaling ────────────────────────────────────────────────────────────────────────────
@@ -801,21 +919,24 @@ class Metric(_Spec):
         source: Literal["app", "external"] | None = None,
         max_age: Duration | None = None,
     ) -> None:
-        kind = _check_choice(type, "type", ("cpu", "memory", "custom"))
-        value = _check_number(target, "target")
+        # Document order (v2.md §7.1): type, then name, target, aggregation, source, max_age.
+        kind = _check_choice(_now(type), "type", ("cpu", "memory", "custom"))
         if kind == "custom":
-            if not isinstance(name, str) or _METRIC_NAME.fullmatch(name) is None:
-                raise invalid("name", "a metric name is 1-128 characters of letters, digits, '_' and ':', not starting with a digit")
+            _check_metric_name(name, "name")
+            value = _check_number(_now(target), "target")
             if value <= 0:
                 raise invalid("target", "must be greater than 0")
             aggregation = aggregation if aggregation is not None else "total"
             _check_choice(aggregation, "aggregation", ("total", "mean"))
+            source = _now(source)
             source = source if source is not None else "app"
             _check_choice(source, "source", ("app", "external"))
+            max_age = _now(max_age)
             age = _check_duration(max_age if max_age is not None else "60s", "max_age")
             self._set(type=kind, target=value, name=name, aggregation=aggregation, source=source,
                       max_age=format_duration(age))
             return
+        value = _check_number(_now(target), "target")
         if not 0 < value <= 100:
             raise invalid("target", "must be a percentage greater than 0 and at most 100")
         for field_name, given in (("name", name), ("aggregation", aggregation), ("source", source), ("max_age", max_age)):
@@ -859,18 +980,25 @@ class Metric(_Spec):
             "max_age": parse_duration_ms(self.max_age),
         }
 
+    _FIELDS: ClassVar[tuple[str, ...]] = ("type", "name", "target", "aggregation", "source", "max_age")
+
     @classmethod
-    def _read(cls, data: object, path: str) -> Self:
-        fields = _Fields(data, path, ("type", "target", "name", "aggregation", "source", "max_age"))
-        kind = _check_choice(fields.need("type"), fields.at("type"), ("cpu", "memory", "custom"))
+    def _read(cls, data: object, path: str, scrapes: bool | None = None) -> Self:
+        """``scrapes``: whether the app this rule belongs to has a ``pod_spec.metrics_port``
+        (``None``: read outside an app). Without one, a custom rule's ``source="app"`` is
+        refused at its own ``source`` field, in document order."""
+        fields = _Fields(data, path, cls._FIELDS)
+        kind = fields.need("type")
         target = fields.need("target")
         name = fields.get("name")
         aggregation = fields.get("aggregation")
         source = fields.get("source")
-        max_age = _duration_in(fields.get("max_age"), fields.at("max_age"))
+        max_age = _duration_in(fields.get("max_age"), "max_age")
+        if scrapes is False and kind == "custom":
+            source = _Later(partial(_unscraped_source, source))
         return _within(
             path,
-            lambda: cls(kind, target=target, name=name, aggregation=aggregation, source=source, max_age=max_age),  # type: ignore[arg-type]
+            lambda: cls(kind, target=target, name=name, aggregation=aggregation, source=source, max_age=max_age),
         )
 
     def __repr__(self) -> str:
@@ -886,6 +1014,34 @@ class Metric(_Spec):
                 ("max_age", self.max_age, "1m"),
             ],
         )
+
+
+_NEEDS_METRICS_PORT = "a rule with source=\"app\" needs pod_spec.metrics_port"
+
+
+def _unscraped_source(value: object, *_: Any) -> Any:
+    """The ``source`` of a custom rule of an app whose pod spec has no ``metrics_port``:
+    ``"app"`` (also the default) is refused at ``source``, before ``max_age`` and later rules."""
+    source = "app" if value is None else value
+    _check_choice(source, "source", ("app", "external"))
+    if source == "app":
+        raise invalid("source", _NEEDS_METRICS_PORT)
+    return value
+
+
+def _metric_lead(item: object) -> tuple[str, str | None] | None:
+    """``(type, name)`` of an autoscaling rule not read yet whose leading fields are valid
+    (``name`` only for a custom rule), for the duplicate check before its later fields."""
+    data = _ahead(item, Metric._FIELDS)
+    if data is None:
+        return None
+    kind = data.get("type")
+    if kind in ("cpu", "memory"):
+        return (kind, None)
+    name = data.get("name")
+    if kind == "custom" and _passes(_check_metric_name, name):
+        return ("custom", name)
+    return None
 
 
 class Autoscale(_Spec):
@@ -912,7 +1068,7 @@ class Autoscale(_Spec):
         scale_down_cooldown: Duration = "5m",
     ) -> None:
         lowest = _check_int(min, "min", minimum=0)
-        highest = _check_int(max, "max", minimum=1)
+        highest = _check_int(_now(max), "max", minimum=1)
         if lowest > highest:
             raise invalid("min", "must be at most max")
         if rules is None:
@@ -923,21 +1079,33 @@ class Autoscale(_Spec):
                 raise invalid("rules", "must not be empty; omit it for the default CPU rule")
         seen_types: set[str] = set()
         seen_names: set[str] = set()
-        for index, rule in enumerate(policy):
+
+        def claim(at: str, kind: str, name: str | None) -> None:
+            # At most one cpu and one memory rule; custom names unique (at the later rule).
+            if kind == "custom":
+                if name in seen_names:
+                    raise invalid(_field(at, "name"), "two custom rules have this name")
+            elif kind in seen_types:
+                raise invalid(_field(at, "type"), f"there is already a {kind} rule")
+
+        for index, item in enumerate(policy):
+            at = _index("rules", index)
+            lead = _metric_lead(item)
+            if lead is not None:  # a duplicate is reported before the rule's later fields
+                claim(at, *lead)
+            rule = policy[index] = _now(item)
             if not isinstance(rule, Metric):
-                raise invalid(_index("rules", index), "must be a Metric (Metric.cpu, Metric.memory or Metric.custom)")
+                raise invalid(at, "must be a Metric (Metric.cpu, Metric.memory or Metric.custom)")
+            claim(at, rule.type, rule.name)
             if rule.type == "custom":
                 assert rule.name is not None
-                if rule.name in seen_names:
-                    raise invalid(_field(_index("rules", index), "name"), "two custom rules have this name")
                 seen_names.add(rule.name)
-            elif rule.type in seen_types:
-                raise invalid(_field(_index("rules", index), "type"), f"there is already a {rule.type} rule")
             seen_types.add(rule.type)
-        up = _check_duration(scale_up_cooldown, "scale_up_cooldown")
-        down = _check_duration(scale_down_cooldown, "scale_down_cooldown")
+        # Relates min to the rules: reported at min, once the rules are known (as the daemon).
         if lowest == 0 and not any(rule.source == "external" and rule.aggregation == "total" for rule in policy):
             raise invalid("min", "min=0 needs a custom rule with source=\"external\" and aggregation=\"total\"")
+        up = _check_duration(_now(scale_up_cooldown), "scale_up_cooldown")
+        down = _check_duration(_now(scale_down_cooldown), "scale_down_cooldown")
         self._set(
             min=lowest,
             max=highest,
@@ -961,13 +1129,14 @@ class Autoscale(_Spec):
         return data
 
     @classmethod
-    def _read(cls, data: object, path: str) -> Self:
+    def _read(cls, data: object, path: str, scrapes: bool | None = None) -> Self:
+        """``scrapes``: see :meth:`Metric._read`."""
         fields = _Fields(data, path, ("min", "max", "rules", "scale_up_cooldown", "scale_down_cooldown"))
         lowest = fields.get("min", 1)
         highest = fields.need("max")
-        rules = _read_list(fields.get("rules"), fields.at("rules"), Metric._read)
-        up = _duration_in(fields.get("scale_up_cooldown", 30_000), fields.at("scale_up_cooldown"))
-        down = _duration_in(fields.get("scale_down_cooldown", 300_000), fields.at("scale_down_cooldown"))
+        rules = _read_list(fields.get("rules"), "rules", partial(Metric._read, scrapes=scrapes))
+        up = _duration_in(fields.get("scale_up_cooldown", 30_000), "scale_up_cooldown")
+        down = _duration_in(fields.get("scale_down_cooldown", 300_000), "scale_down_cooldown")
         return _within(
             path,
             lambda: cls(min=lowest, max=highest, rules=rules, scale_up_cooldown=up, scale_down_cooldown=down),
@@ -1004,25 +1173,11 @@ class Route(_Spec):
     path: str
     https: bool | Literal["internal"]
 
+    _FIELDS: ClassVar[tuple[str, ...]] = ("domain", "path", "https")
+
     def __init__(self, domain: str, *, path: str = "/", https: bool | Literal["internal"] = True) -> None:
-        if not isinstance(domain, str):
-            raise invalid("domain", "must be a string")
-        labels = domain.split(".")
-        if len(domain) > 253 or len(labels) < 2 or any(_DOMAIN_LABEL.fullmatch(label) is None for label in labels):
-            raise invalid(
-                "domain",
-                "must be a lowercase host name with at least two labels, without scheme, port, wildcard or trailing dot",
-            )
-        if labels[-1].isdigit():
-            raise invalid("domain", "must be a host name, not an IP address")
-        if not isinstance(path, str) or not path.startswith("/"):
-            raise invalid("path", "must start with \"/\"")
-        if "?" in path or "#" in path:
-            raise invalid("path", "must not contain \"?\" or \"#\"")
-        if "//" in path:
-            raise invalid("path", "must not contain \"//\"")
-        if path != "/" and path.endswith("/"):
-            raise invalid("path", "must not end with \"/\" (except the root path \"/\")")
+        domain = _check_domain(_now(domain), "domain")
+        path = _check_route_path(path, "path")
         if not isinstance(https, bool) and https != "internal":
             raise invalid("https", "must be True, False or \"internal\"")
         self._set(domain=domain, path=path, https=https)
@@ -1037,7 +1192,7 @@ class Route(_Spec):
 
     @classmethod
     def _read(cls, data: object, path: str) -> Self:
-        fields = _Fields(data, path, ("domain", "path", "https"))
+        fields = _Fields(data, path, cls._FIELDS)
         domain = fields.need("domain")
         prefix = fields.get("path", "/")
         https = fields.get("https", True)
@@ -1062,6 +1217,8 @@ class Volume(_Spec):
     size: Size | None
     retain: bool
 
+    _FIELDS: ClassVar[tuple[str, ...]] = ("name", "type", "size", "retain")
+
     def __init__(
         self,
         name: str,
@@ -1070,8 +1227,9 @@ class Volume(_Spec):
         size: Size | None = None,
         retain: bool = True,
     ) -> None:
-        name = _check_dns_label(name, "name")
+        name = _check_dns_label(_now(name), "name")
         kind = _check_choice(type, "type", ("ephemeral", "persistent", "shared"))
+        size = _now(size)
         size_bytes: int | None = None
         if size is not None:
             size_bytes = _check_size(size, "size")
@@ -1090,10 +1248,10 @@ class Volume(_Spec):
 
     @classmethod
     def _read(cls, data: object, path: str) -> Self:
-        fields = _Fields(data, path, ("name", "type", "size", "retain"))
+        fields = _Fields(data, path, cls._FIELDS)
         name = fields.need("name")
         kind = fields.get("type", "ephemeral")
-        size = _size_in(fields.get("size"), fields.at("size"))
+        size = _size_in(fields.get("size"), "size")
         retain = fields.get("retain", True)
         return _within(path, lambda: cls(name, type=kind, size=size, retain=retain))
 
@@ -1117,11 +1275,14 @@ class Handler(_Spec):
     pod_spec: PodSpec
     timeout: Duration
 
+    _FIELDS: ClassVar[tuple[str, ...]] = ("event", "pod_spec", "timeout")
+
     def __init__(self, event: str, *, pod_spec: PodSpec, timeout: Duration = "5m") -> None:
-        event = _check_event(event, "event")
+        event = _check_event(_now(event), "event")
+        pod_spec = _now(pod_spec)
         if not isinstance(pod_spec, PodSpec):
             raise invalid("pod_spec", "must be a PodSpec")
-        ms = _check_duration(timeout, "timeout")
+        ms = _check_duration(_now(timeout), "timeout")
         self._set(event=event, pod_spec=pod_spec, timeout=format_duration(ms))
 
     def to_dict(self) -> JSON:
@@ -1134,14 +1295,39 @@ class Handler(_Spec):
 
     @classmethod
     def _read(cls, data: object, path: str) -> Self:
-        fields = _Fields(data, path, ("event", "pod_spec", "timeout"))
+        fields = _Fields(data, path, cls._FIELDS)
         event = fields.need("event")
-        pod_spec = PodSpec._read(fields.need("pod_spec"), fields.at("pod_spec"))
-        timeout = _duration_in(fields.get("timeout", 300_000), fields.at("timeout"))
+        pod_spec = fields.spec("pod_spec", PodSpec._read)
+        timeout = _duration_in(fields.get("timeout", 300_000), "timeout")
         return _within(path, lambda: cls(event, pod_spec=pod_spec, timeout=timeout))
 
     def __repr__(self) -> str:
         return _call("Handler", [self.event], [("pod_spec", self.pod_spec, None), ("timeout", self.timeout, "5m")])
+
+
+def _route_lead(item: object) -> tuple[str, str] | None:
+    """``(domain, path)`` of a route not read yet whose two leading fields are valid."""
+    data = _ahead(item, Route._FIELDS)
+    if data is None:
+        return None
+    domain, path = data.get("domain"), data.get("path", "/")
+    if not (_passes(_check_domain, domain) and _passes(_check_route_path, path)):
+        return None
+    return (str(domain), str(path))
+
+
+def _volume_lead(item: object) -> str | None:
+    """``name`` of a volume not read yet whose name is valid."""
+    data = _ahead(item, Volume._FIELDS)
+    name = None if data is None else data.get("name")
+    return name if _passes(_check_dns_label, name) else None
+
+
+def _handler_lead(item: object) -> str | None:
+    """``event`` of a handler not read yet whose event is valid."""
+    data = _ahead(item, Handler._FIELDS)
+    event = None if data is None else data.get("event")
+    return event if _passes(_check_event, event) else None
 
 
 # ── App ────────────────────────────────────────────────────────────────────────────────────
@@ -1179,51 +1365,59 @@ class App(_Spec):
         labels: Mapping[str, str] | None = None,
         handlers: Sequence[Handler] | None = None,
     ) -> None:
-        app_id = _check_dns_label(id, "id")
-        route_items = _sequence(routes, "routes", "Route")
-        volume_items = _mapping(volumes, "volumes", "container paths to Volumes")
-        handler_items = _sequence(handlers, "handlers", "Handler")
+        # Document order (v2.md §5, §7.1): id, pod_spec, scale, routes, volumes (by path), labels
+        # (by key), handlers; each nested object's fields before the next field. A rule that
+        # relates a nested item to an earlier one (a duplicate) is reported at the item's own
+        # field, before the item's later fields.
+        app_id = _check_dns_label(_now(id), "id")
 
         if pod_spec is None:
-            if not handler_items:
+            has_handlers = isinstance(handlers, Sequence) and not isinstance(handlers, (str, bytes)) and len(handlers) > 0
+            if not has_handlers:
                 raise invalid("pod_spec", "is required unless the app has only handlers")
-        elif not isinstance(pod_spec, PodSpec):
-            raise invalid("pod_spec", "must be a PodSpec or None")
+        else:
+            pod_spec = _now(pod_spec)
+            if not isinstance(pod_spec, PodSpec):
+                raise invalid("pod_spec", "must be a PodSpec or None")
 
         stored_scale: int | Autoscale | None
         if pod_spec is None:
             if not (_is_int(scale) and scale == 1):
                 raise invalid("scale", "an app with only handlers (no pod_spec) takes no scale")
             stored_scale = None
-        elif isinstance(scale, Autoscale):
-            for index, rule in enumerate(scale.rules):
-                if rule.source == "app" and pod_spec.metrics_port is None:
-                    raise invalid(
-                        _field(_index("scale.rules", index), "source"),
-                        "a rule with source=\"app\" needs pod_spec.metrics_port",
-                    )
-            stored_scale = scale
-        elif _is_int(scale):
-            stored_scale = _check_int(scale, "scale", minimum=0)
         else:
-            raise invalid("scale", "must be an integer pod count or an Autoscale")
+            # A scale read from wire JSON refuses a source="app" rule at the rule's own source.
+            scale = _now(scale, pod_spec.metrics_port is not None)
+            if isinstance(scale, Autoscale):
+                for index, rule in enumerate(scale.rules):
+                    if rule.source == "app" and pod_spec.metrics_port is None:
+                        raise invalid(_field(_index("scale.rules", index), "source"), _NEEDS_METRICS_PORT)
+                stored_scale = scale
+            elif _is_int(scale):
+                stored_scale = _check_int(scale, "scale", minimum=0)
+            else:
+                raise invalid("scale", "must be an integer pod count or an Autoscale")
 
+        route_items = _sequence(routes, "routes", "Route")
         if route_items and pod_spec is None:
             raise invalid("routes", "an app with only handlers (no pod_spec) takes no routes")
         seen_routes: set[tuple[str, str]] = set()
-        for index, route in enumerate(route_items):
+        for index, item in enumerate(route_items):
+            at = _index("routes", index)
+            if _route_lead(item) in seen_routes:
+                raise invalid(at, "another route of this app has the same domain and path")
+            route = route_items[index] = _now(item)
             if not isinstance(route, Route):
-                raise invalid(_index("routes", index), "must be a Route")
+                raise invalid(at, "must be a Route")
             if (route.domain, route.path) in seen_routes:
-                raise invalid(_index("routes", index), "another route of this app has the same domain and path")
+                raise invalid(at, "another route of this app has the same domain and path")
             seen_routes.add((route.domain, route.path))
 
+        volume_items = _mapping(volumes, "volumes", "container paths to Volumes")
         if volume_items and pod_spec is None:
             raise invalid("volumes", "an app with only handlers (no pod_spec) takes no volumes")
         seen_volumes: set[str] = set()
-        for mount, volume in volume_items.items():
-            if not isinstance(mount, str):
-                raise invalid("volumes", "keys must be container paths")
+        for mount in _string_keys(volume_items, "volumes", "keys must be container paths"):
             at = _key("volumes", mount)
             if (
                 not mount.startswith("/")
@@ -1233,6 +1427,9 @@ class App(_Spec):
                 or "\x00" in mount
             ):
                 raise invalid(at, "must be an absolute container path other than \"/\", without \"..\" or a trailing \"/\"")
+            if _volume_lead(volume_items[mount]) in seen_volumes:
+                raise invalid(_field(at, "name"), "another volume of this app has the same name")
+            volume = volume_items[mount] = _now(volume_items[mount])
             if not isinstance(volume, Volume):
                 raise invalid(at, "must be a Volume")
             if volume.name in seen_volumes:
@@ -1241,12 +1438,17 @@ class App(_Spec):
 
         label_map = _check_labels(labels, "labels")
 
+        handler_items = _sequence(handlers, "handlers", "Handler")
         seen_events: set[str] = set()
-        for index, handler in enumerate(handler_items):
+        for index, item in enumerate(handler_items):
+            at = _index("handlers", index)
+            if _handler_lead(item) in seen_events:
+                raise invalid(_field(at, "event"), "another handler of this app has the same event")
+            handler = handler_items[index] = _now(item)
             if not isinstance(handler, Handler):
-                raise invalid(_index("handlers", index), "must be a Handler")
+                raise invalid(at, "must be a Handler")
             if handler.event in seen_events:
-                raise invalid(_field(_index("handlers", index), "event"), "another handler of this app has the same event")
+                raise invalid(_field(at, "event"), "another handler of this app has the same event")
             seen_events.add(handler.event)
 
         self._set(
@@ -1284,23 +1486,24 @@ class App(_Spec):
     @classmethod
     def _read(cls, data: object, path: str) -> Self:
         fields = _Fields(data, path, ("id", "pod_spec", "scale", "routes", "volumes", "labels", "handlers"))
-        app_id = _check_dns_label(fields.need("id"), fields.at("id"))
+        app_id = fields.need("id")
         raw_pod_spec = fields.get("pod_spec")
-        pod_spec = None if raw_pod_spec is None else PodSpec._read(raw_pod_spec, fields.at("pod_spec"))
+        pod_spec: Any = None if raw_pod_spec is None else _nested(PodSpec._read, raw_pod_spec, "pod_spec")
         raw_scale = fields.get("scale", 1)
         scale: Any
         if isinstance(raw_scale, Mapping):
-            scale = Autoscale._read(raw_scale, fields.at("scale"))
-        elif raw_scale is None and pod_spec is None:
+            # Read by the constructor with whether pod_spec has a metrics_port (Metric._read).
+            scale = _Later(lambda scrapes: Autoscale._read(raw_scale, "scale", scrapes), raw_scale)
+        elif raw_scale is None and raw_pod_spec is None:
             scale = 1  # a handler-only app: the constructor stores None
         elif _is_int(raw_scale):
             scale = raw_scale
         else:
-            raise invalid(fields.at("scale"), "must be an integer pod count or an Autoscale object")
-        routes = _read_list(fields.get("routes"), fields.at("routes"), Route._read)
-        volumes = _read_map(fields.get("volumes"), fields.at("volumes"), Volume._read)
+            scale = _refused("scale", "must be an integer pod count or an Autoscale object")
+        routes = _read_list(fields.get("routes"), "routes", Route._read)
+        volumes = _read_map(fields.get("volumes"), "volumes", Volume._read)
         labels = fields.get("labels")
-        handlers = _read_list(fields.get("handlers"), fields.at("handlers"), Handler._read)
+        handlers = _read_list(fields.get("handlers"), "handlers", Handler._read)
         return _within(
             path,
             lambda: cls(
@@ -1354,8 +1557,8 @@ class Connection(_Spec):
         bidirectional: bool = False,
         name: str | None = None,
     ) -> None:
-        source = _check_dns_label(source, "source")
-        target = _check_dns_label(target, "target")
+        source = _check_dns_label(_now(source), "source")
+        target = _check_dns_label(_now(target), "target")
         if source == target:
             raise invalid("target", "must differ from source")
         kind = _check_choice(protocol, "protocol", ("tcp", "udp"))
@@ -1432,7 +1635,8 @@ class Cron(_Spec):
         timeout: Duration | None = None,
         labels: Mapping[str, str] | None = None,
     ) -> None:
-        cron_id = _check_dns_label(cron_id, "cron_id")
+        cron_id = _check_dns_label(_now(cron_id), "cron_id")
+        pod_spec = _now(pod_spec)
         if not isinstance(pod_spec, PodSpec):
             raise invalid("pod_spec", "must be a PodSpec")
         normalized: int | str | None = None
@@ -1445,6 +1649,7 @@ class Cron(_Spec):
         if app_id is not None:
             app_id = _check_dns_label(app_id, "app_id")
         retries = _check_int(retries, "retries", minimum=0)
+        timeout = _now(timeout)
         timeout_ms: int | None = None
         if timeout is not None:
             timeout_ms = _check_duration(timeout, "timeout")
@@ -1486,13 +1691,13 @@ class Cron(_Spec):
         fields = _Fields(
             data, path, ("cron_id", "pod_spec", "schedule", "timezone", "app_id", "retries", "timeout", "labels")
         )
-        cron_id = _check_dns_label(fields.need("cron_id"), fields.at("cron_id"))
-        pod_spec = PodSpec._read(fields.need("pod_spec"), fields.at("pod_spec"))
+        cron_id = fields.need("cron_id")
+        pod_spec = fields.spec("pod_spec", PodSpec._read)
         schedule = fields.get("schedule")
         timezone = fields.get("timezone", "UTC")
         app_id = fields.get("app_id")
         retries = fields.get("retries", 0)
-        timeout = _duration_in(fields.get("timeout"), fields.at("timeout"))
+        timeout = _duration_in(fields.get("timeout"), "timeout")
         labels = fields.get("labels")
         return _within(
             path,
@@ -1540,9 +1745,9 @@ class Webhook(_Spec):
     secret: Secret
 
     def __init__(self, name: str, *, url: str, events: Sequence[str], secret: Secret) -> None:
-        name = _check_dns_label(name, "name")
-        url = _check_https_url(url, "url")
-        items = _sequence(events, "events", "event types")
+        name = _check_dns_label(_now(name), "name")
+        url = _check_https_url(_now(url), "url")
+        items = _sequence(_now(events), "events", "event types")
         if not items:
             raise invalid("events", "must name at least one event type or pattern")
         seen: set[str] = set()
@@ -1551,6 +1756,7 @@ class Webhook(_Spec):
             if event in seen:
                 raise invalid(_index("events", index), "is listed twice")
             seen.add(event)
+        secret = _now(secret)
         if not isinstance(secret, Secret):
             raise invalid("secret", "must be a Secret reference such as Secret(\"ops-webhook-key\")")
         self._set(name=name, url=url, events=tuple(items), secret=secret)
@@ -1569,7 +1775,7 @@ class Webhook(_Spec):
         name = fields.need("name")
         url = fields.need("url")
         events = fields.need("events")
-        secret = Secret._read(fields.need("secret"), fields.at("secret"))
+        secret = fields.spec("secret", Secret._read)
         return _within(path, lambda: cls(name, url=url, events=events, secret=secret))
 
     def __repr__(self) -> str:
@@ -1662,17 +1868,19 @@ class PriceSheet(_Spec):
         rules: Sequence[Price],
         basis: Literal["reserved", "used", "reserved+burst"] = "reserved+burst",
     ) -> None:
+        # Document order (v2.md §7.5): currency, basis, rules.
         if not isinstance(currency, str) or _CURRENCY.fullmatch(currency) is None:
             raise invalid("currency", "must be an ISO 4217 code of three uppercase letters such as \"USD\"")
-        items = _sequence(rules, "rules", "Price rules")
+        kind = _check_choice(basis, "basis", ("reserved", "used", "reserved+burst"))
+        items = _sequence(_now(rules), "rules", "Price rules")
         if not items:
             raise invalid("rules", "must not be empty")
-        for index, rule in enumerate(items):
+        for index, item in enumerate(items):
+            rule = items[index] = _now(item)
             if not isinstance(rule, Price):
                 raise invalid(_index("rules", index), "must be a Price")
         if items[-1].match:
             raise invalid(_field(_index("rules", len(items) - 1), "match"), "the last rule must match every machine (empty match)")
-        kind = _check_choice(basis, "basis", ("reserved", "used", "reserved+burst"))
         self._set(currency=currency, rules=tuple(items), basis=kind)
 
     def to_dict(self) -> JSON:
@@ -1688,8 +1896,8 @@ class PriceSheet(_Spec):
         fields = _Fields(data, path, ("currency", "basis", "rules"))
         currency = fields.get("currency", "USD")
         basis = fields.get("basis", "reserved+burst")
-        rules = _read_list(fields.need("rules"), fields.at("rules"), Price._read)
-        return _within(path, lambda: cls(currency=currency, rules=rules, basis=basis))  # type: ignore[arg-type]
+        rules = _read_list(fields.need("rules"), "rules", Price._read)
+        return _within(path, lambda: cls(currency=currency, rules=rules, basis=basis))
 
     def __repr__(self) -> str:
         return _call(

@@ -34,17 +34,23 @@ def _range(start: object, end: object) -> tuple[str, str]:
 
 
 def _group_by(value: object) -> builtins.list[str]:
+    """The grouping keys of ``usage.query`` and ``usage.costs``: a non-empty sequence of known
+    keys, each at most once (PYCOR-040, decision 59). Refused before any request."""
     if isinstance(value, (str, bytes)) or not isinstance(value, Sequence):
         raise invalid("group_by", "must be a sequence of grouping keys such as (\"app_id\",)")
     keys = builtins.list(value)
     if not keys:
         raise invalid("group_by", "must name at least one grouping key")
+    first: dict[str, int] = {}
     for index, key in enumerate(keys):
         if not isinstance(key, str) or (key not in _GROUP_KEYS and _LABEL_GROUP.fullmatch(key) is None):
             raise invalid(
                 f"group_by[{index}]",
                 "must be one of " + ", ".join(_GROUP_KEYS) + ", \"label:<key>\" or \"machine_label:<key>\"",
             )
+        if key in first:
+            raise invalid(f"group_by[{index}]", f"{key!r} is repeated (already at group_by[{first[key]}])")
+        first[key] = index
     return keys
 
 
