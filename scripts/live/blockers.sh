@@ -378,10 +378,7 @@ step_joins() {
 	join_blk m3 worker --ingress || { fail COO-012 "join m3 (worker, ingress) failed"; return 1; }
 	wait_until 120 "3 machines active" machines_ready 3 || { fail COO-012 "m3 not active"; return 1; }
 	sleep 8
-	for m in m1 m2; do
-		net_lines "$m" >"$WORK/net-with3-$m.txt"
-		comm -13 "$WORK/net-base-$m.txt" "$WORK/net-with3-$m.txt" >"$WORK/net-delta3-$m.txt"
-	done
+	# (the lines for m3's block appear on the other machines once pods run there: the delta is taken in step SEQ, after s3 is placed)
 	stage_voters "after the worker m3" 1 || ok=0
 	check125 "the join of the worker m3" || ok=0
 	join_blk m4 controller || { fail COO-012 "join m4 (controller) failed"; return 1; }
@@ -695,7 +692,7 @@ delta_gone() {
 }
 
 step_seq() {
-	local ok=1 id2 id3 rev c before after n
+	local ok=1 id2 id3 rev c before after n blk3 m
 	check125 "the joins (init, 2 workers, 2 controllers)" || ok=0
 	start_unlabelled || { fail COR-067 "could not start the three unlabelled containers on every machine"; return 1; }
 	note COR-067 "setup: on each of ${#MACHINES[@]} machines one running, one restart-always and one exited unlabelled container; events listeners started"
@@ -740,6 +737,14 @@ step_seq() {
 	check125 "deploy s3 x8 after the drain of m2" "$rev" || ok=0
 	residue m3 >"$WORK/m3-residue-before.txt"
 	pods_on_id "$id3" >"$WORK/m3.pods"
+	pods_on_id "$id2" >"$WORK/m2.pods"
+	# the lines of m1 and m2 that name m3 (its pod block, its address) now and were not there before it joined
+	blk3=$(mx m3 ip -o -4 addr show dev nca0 </dev/null 2>/dev/null | awk '{print $4}' | sed -E 's/^([0-9]+\.[0-9]+\.[0-9]+)\..*/\1./' | head -n 1)
+	echo "$blk3" >"$WORK/m3.block"
+	for m in m1 m2; do
+		net_lines "$m" >"$WORK/net-with3-$m.txt"
+		comm -13 "$WORK/net-base-$m.txt" "$WORK/net-with3-$m.txt" | { [ -n "$blk3" ] && grep -F -e "$blk3" -e "$(ip_of m3)" || true; } >"$WORK/net-delta3-$m.txt"
+	done
 	MX_TIMEOUT=420 mx m3 nca machine leave >>"$LOG" 2>&1 || { fail COR-067 "leave of m3 failed"; return 1; }
 	wait_until 120 "m3 gone" sh -c "[ \"\$(docker exec $(ctr m1) nca --json machines | python3 $HERE/lj.py count)\" = 4 ]" || { fail COR-067 "m3 is still listed after its leave"; return 1; }
 	# RES-004 reads the routes on the remaining machines within 30 s of the leave
@@ -797,7 +802,12 @@ step_res004() {
 	pods=$(cat "$WORK/m3.pods")
 	[ "$pods" -ge 1 ] 2>/dev/null || { fail RES-004 "precondition: m3 hosted no pod before its leave"; ok=0; }
 	for m in m1 m2; do
-		[ -s "$WORK/net-delta3-$m.txt" ] || { fail RES-004 "precondition: no route, neighbour or firewall line on $m appeared when m3 joined"; ok=0; }
+		# m2 was drained before m3 hosted pods: with no pod there it needs no route to m3's block
+		if [ "$m" = m2 ] && [ "$(cat "$WORK/m2.pods" 2>/dev/null)" = 0 ]; then
+			note RES-004 "m2 was drained (0 pods) before m3 hosted pods, so no line naming m3 is expected on m2; only m1 shows the precondition and the 30 s removal"
+			continue
+		fi
+		[ -s "$WORK/net-delta3-$m.txt" ] || { fail RES-004 "precondition: no route, neighbour or firewall line naming m3 (block $(cat "$WORK/m3.block" 2>/dev/null)) on $m appeared once m3 hosted pods"; ok=0; }
 	done
 	[ "$ok" = 1 ] && pass RES-004 "precondition: m3 (ingress worker, $pods pods) showed the bridge network, overlay device, routes, firewall table and ingress proxy; m1 and m2 gained $(cat "$WORK"/net-delta3-m1.txt "$WORK"/net-delta3-m2.txt | wc -l) lines for it"
 
