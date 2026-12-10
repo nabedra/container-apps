@@ -46,6 +46,10 @@ pub mod keys {
     /// (1.1.0, P6) JSON [`crate::types::FactsReport`]: what this machine measured at its
     /// last start (`machine::status` sends it until the record carries it).
     pub const FACTS: &str = "facts";
+    /// (1.1.0) The data directory format ([`crate::state::STATE_FORMAT`] as text), written at
+    /// enrolment before `machine_id`. An enrolled `local.db` without it was written by nca
+    /// 1.0.0 and is refused at start (no migration).
+    pub const DATA_FORMAT: &str = "data_format";
 }
 
 /// `nca init --name NAME --advertise ADDR [--pod-cidr CIDR] [--machine-prefix N] [--restore FILE]`.
@@ -238,6 +242,10 @@ fn store_identity(
     local.put(keys::ADVERTISE, advertise.to_string().as_bytes())?;
     local.put(keys::ADMIN_SANS, &serde_json::to_vec(&id.admin_sans)?)?;
     store_voters(local, voters)?;
+    local.put(
+        keys::DATA_FORMAT,
+        crate::state::STATE_FORMAT.to_string().as_bytes(),
+    )?;
     local.put(keys::MACHINE_ID, id.machine.to_string().as_bytes())?;
     Ok(())
 }
@@ -1374,6 +1382,16 @@ fn reset_restored_state(path: &Path, authority: &recovery::Claim) -> Result<Rest
     let journal_mode: String = c.query_row("PRAGMA journal_mode = DELETE", [], |row| row.get(0))?;
     if !journal_mode.eq_ignore_ascii_case("delete") {
         return Err(Error::invalid("backup journal mode could not be reset"));
+    }
+    // No migration (DECISIONS 22): a backup of nca 1.0.0 (or of a later format) is refused
+    // before anything is read from it, and nothing is written under the data directory.
+    if let Some(found) = crate::state::foreign_state_format(&c, "main")? {
+        return Err(Error::invalid(crate::state::state_format_refusal(
+            "this backup",
+            found,
+            "restore it with the nca version that wrote it, or create a new cluster with this \
+             version and deploy your apps again",
+        )));
     }
     let get = |k: &str| -> Result<Vec<u8>> {
         c.query_row(

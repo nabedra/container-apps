@@ -29,7 +29,6 @@ pub mod install;
 pub mod jobs;
 pub mod leader;
 pub mod machine;
-pub mod migrate;
 pub mod net;
 pub mod probe;
 pub mod proxy;
@@ -577,6 +576,7 @@ impl Node {
             shutdown_rx.clone(),
         )));
 
+        refuse_foreign_data_dir(&cfg, &local)?;
         let Some(identity) = cluster::load_identity(&local)? else {
             // Uninitialised: only the Unix socket matters (`nca init` / `nca join`).
             let enrol: Arc<dyn api::Enrol> = Arc::new(NodeEnrol {
@@ -1014,6 +1014,32 @@ async fn refresh_voters(
             _ => {}
         }
     }
+}
+
+/// No migration (DECISIONS 22): an enrolled data directory of another format, nca 1.0.0's
+/// (format 1, no mark) above all, is refused before anything in it is used. Workers hold no
+/// cluster state, so `local.db`'s mark is what tells; on a controller `state.db` is checked
+/// again when it is opened.
+fn refuse_foreign_data_dir(cfg: &NodeConfig, local: &local::LocalHandle) -> Result<()> {
+    if local.get(cluster::keys::MACHINE_ID)?.is_none() {
+        return Ok(());
+    }
+    let found = match local.get(cluster::keys::DATA_FORMAT)? {
+        None => 1,
+        Some(raw) => std::str::from_utf8(&raw)
+            .ok()
+            .and_then(|s| s.trim().parse::<i64>().ok())
+            .unwrap_or(0),
+    };
+    if found == state::STATE_FORMAT {
+        return Ok(());
+    }
+    Err(Error::invalid(state::state_format_refusal(
+        &format!("the data directory {}", cfg.data_dir.display()),
+        found,
+        "remove this machine's data with `nca uninstall --purge`, then create or join a cluster \
+         with this version",
+    )))
 }
 
 /// `local.db`: every machine, never replicated. Owner: D (view cache, reports), A (identity),
