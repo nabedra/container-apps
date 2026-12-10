@@ -27,7 +27,8 @@ internal retry.
 Errors: answers map to the §5 classes (``errors.error_from_wire``); when the retry budget runs
 out the class follows §6.2 (``UnavailableError`` if every attempt was ``unavailable``;
 ``UnknownOutcomeError`` for a non-repeatable write any attempt of which may have reached the
-daemon; ``TransportError`` otherwise). Redirects, TLS verification failures and a closed client
+daemon, carrying the code, message, request ID and status of the daemon's last ``504`` answer
+when one arrived; ``TransportError`` otherwise). Redirects, TLS verification failures and a closed client
 raise ``TransportError``. An ``incompatible_api`` answer or handshake raises ``UnavailableError``
 (code ``incompatible_api``) and a cluster-ID mismatch ``AuthenticationError``; after either the
 transport refuses every later call with the same error and sends nothing.
@@ -1136,7 +1137,8 @@ class Transport:
         key = uuid.uuid4().hex if method != "GET" else None
         outcomes: list[str] = []  # "unreached" | "reached" | "unavailable"
         last_detail = ""
-        last_error: ContainerAppsError | None = None
+        last_error: ContainerAppsError | None = None  # the error of the last answer (503 or 504)
+        unknown_answer: ContainerAppsError | None = None  # the error of the last 504 answer
         verify_failure: str | None = None
         while len(outcomes) < attempts:
             if outcomes:
@@ -1196,7 +1198,7 @@ class Transport:
                 continue
             if status == 504:
                 outcomes.append("reached")
-                last_error = wire_error
+                last_error = unknown_answer = wire_error
                 last_detail = wire_error.message
                 continue
             raise wire_error
@@ -1212,8 +1214,23 @@ class Transport:
             )
         request_id = last_error.request_id if last_error is not None else None
         if write == "non_repeatable" and "reached" in outcomes:
+            if unknown_answer is not None:
+                # The daemon itself said the outcome is unknown (504): its answer is the error,
+                # with its code, message, request ID and status.
+                raise UnknownOutcomeError(
+                    unknown_answer.message,
+                    code=unknown_answer.code,
+                    request_id=unknown_answer.request_id,
+                    status=unknown_answer.status,
+                    path=unknown_answer.path,
+                )
+            what = (
+                "no answer arrived"
+                if last_error is None
+                else "the daemon answered only 'unavailable' and the other attempts got no answer"
+            )
             raise UnknownOutcomeError(
-                f"{method} {path}: no definite answer from {self.endpoint} after {count} attempt(s) ({last_detail}); "
+                f"{method} {path} to {self.endpoint}: {what} in {count} attempt(s) (last: {last_detail}); "
                 "the write may or may not have happened; check before repeating it",
                 request_id=request_id,
             )
