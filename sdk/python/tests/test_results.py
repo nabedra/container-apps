@@ -326,12 +326,6 @@ class ToleranceTests(unittest.TestCase):
                 with self.subTest(cls.__name__, junk=repr(junk)), self.assertRaises(nca.ContainerAppsError):
                     cls._from_wire(junk)
 
-    # PRODUCT: PYEDGE-010 says a known field of the wrong type (a revision given as a string) or a missing
-    # required field "raises ... as TransportError, never KeyError or TypeError". status.py `_malformed`
-    # raises the base `ContainerAppsError` (code "invalid_response"), which is not a TransportError, so a
-    # caller that catches TransportError for "the cluster answered garbage" (the plan's class for
-    # malformed answers, and what `_transport._success` raises for non-JSON) misses it.
-    @unittest.expectedFailure
     def test_pyedge_010_a_malformed_answer_raises_transport_error(self) -> None:
         with self.assertRaises(nca.TransportError):
             S.ClusterStatus._from_wire(TABLE[2][1] | {"revision": "5"})
