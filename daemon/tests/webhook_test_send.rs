@@ -138,6 +138,8 @@ async fn receive(
 }
 
 fn fast(cfg: &mut NodeConfig) {
+    // The receivers are on loopback (DECISIONS 29).
+    cfg.allow_loopback_webhooks = true;
     cfg.webhook_backoff_min = Duration::from_millis(50);
     cfg.webhook_backoff_max = Duration::from_millis(150);
     cfg.webhook_timeout = Duration::from_secs(5);
