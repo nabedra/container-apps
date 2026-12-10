@@ -4,7 +4,8 @@
 //! I/O-free planner [`plan`] (view + observed containers + local memory + clock -> actions)
 //! and the executor [`run`] that performs the actions through the runtime. Each pass removes
 //! every `nca` container the view does not list first, then starts what is missing; before
-//! each start it re-reads the view and starts only the listed generation.
+//! each start it re-reads the view and starts only the listed generation. Each container's
+//! stop runs in its own task, so a container that waits out its grace holds up nothing else.
 //!
 //! An allocation is named by its [`AllocKey`]: instance, generation and `allocated_at`, the
 //! log index of the `Allocate` entry that created the row (design bug A16). During a rolling
@@ -84,6 +85,75 @@ pub struct LocalMemory {
     /// their removal is not confirmed (the leader detaches a disk only once the allocation
     /// left this machine) and the unmount is tried again every pass.
     unreleased: BTreeMap<AllocKey, super::volumes::UnmountFailure>,
+    /// Containers whose stop runs in its own task ([`Stops`]): no pass acts on them again.
+    stopping: BTreeSet<ContainerId>,
+    /// Stopping allocations whose stop gate holds their container (decision 55): no pass
+    /// stops it yet.
+    held: BTreeSet<AllocKey>,
+    /// When this machine first saw each stop gate (it holds a container at most
+    /// [`crate::state::STOP_GATE_MS`] from then, also while no leader passes the gate), and
+    /// whether the gate let the container go.
+    gate_seen: BTreeMap<AllocKey, (Millis, bool)>,
+}
+
+/// Decision 55: holds the containers of stopping allocations whose stop gate has not passed,
+/// or whose withdrawal this machine's own resolver and proxy have not loaded yet
+/// (`loaded`), for at most [`crate::state::STOP_GATE_MS`] after this machine saw the gate.
+/// Returns when the earliest hold ends by time.
+fn hold_for_gates(
+    view: &View,
+    memory: &mut LocalMemory,
+    loaded: LogIndex,
+    now: Millis,
+) -> Option<Millis> {
+    let stopping: BTreeSet<AllocKey> = view
+        .allocations
+        .iter()
+        .filter(|a| a.record.state == AllocationState::Stopping)
+        .map(AllocKey::of)
+        .collect();
+    let mut seen = BTreeMap::new();
+    let mut held = BTreeSet::new();
+    let mut until: Option<Millis> = None;
+    for gate in super::view::stop_gates(view) {
+        let key = AllocKey {
+            instance: gate.instance,
+            generation: gate.generation,
+            allocated_at: gate.allocated_at,
+        };
+        if !stopping.contains(&key) {
+            continue;
+        }
+        let (first, released) = memory.gate_seen.get(&key).copied().unwrap_or((now, false));
+        let end = first.saturating_add(crate::state::STOP_GATE_MS);
+        if (!gate.passed || loaded < gate.withdrawn_at) && now < end {
+            seen.insert(key.clone(), (first, released));
+            held.insert(key);
+            until = Some(until.map_or(end, |u| u.min(end)));
+            continue;
+        }
+        if !released {
+            let waited = now.saturating_sub(gate.withdrawn_ms);
+            let how = if !gate.passed {
+                "timed out here"
+            } else if loaded < gate.withdrawn_at {
+                "timed out on this machine's resolver"
+            } else {
+                "passed"
+            };
+            tracing::debug!(instance = %key.instance, waited_ms = waited, "stop gate {how}");
+            if crate::probe::loud() {
+                eprintln!(
+                    "STOP_GATE instance={} waited_ms={waited} {how}",
+                    key.instance
+                );
+            }
+        }
+        seen.insert(key, (first, true));
+    }
+    memory.gate_seen = seen;
+    memory.held = held;
+    until
 }
 
 /// One step for the executor.
@@ -162,10 +232,17 @@ pub fn plan(
     //    Only workload containers (those with `nca.alloc`) are the reconciler's: the proxy
     //    (`nca.op=proxy`) and any other `nca.*` container without it are never touched here;
     //    boot fencing (`view::fence`) still removes everything.
+    //    A container whose stop already runs ([`Stops`]) is left to it: one stop per container.
+    //    A container its stop gate holds (decision 55) waits for the gate.
     let mut ordered: Vec<&ContainerStatus> = observed
         .iter()
         .filter(|c| c.labels.contains_key(labels::ALLOC))
         .filter(|c| c.labels.get(labels::OP).map(String::as_str) != Some("proxy"))
+        .filter(|c| !memory.stopping.contains(&c.id))
+        .filter(|c| {
+            c.state != ContainerState::Running
+                || !AllocKey::of_container(c).is_some_and(|k| memory.held.contains(&k))
+        })
         .collect();
     ordered.sort_by_key(|c| (c.state != ContainerState::Running, c.id.0.clone()));
     let mut kept: BTreeMap<AllocKey, &ContainerStatus> = BTreeMap::new();
@@ -956,36 +1033,152 @@ async fn start_cached_wave(
     }
 }
 
-/// One container on its way out: what its stop needs, and the guard that keeps a restart
-/// from racing the removal.
-struct Removal {
-    id: ContainerId,
+/// What the end of one container's stop needs: the allocation it reports on, its address, and
+/// the guard that keeps a restart from racing the removal.
+struct Stopping {
+    task: Id,
     key: Option<AllocKey>,
-    graceful: bool,
-    running: bool,
-    lifecycle: (Lifecycle, Duration, Duration),
     listed_stopping: Option<AllocKey>,
     /// The pod address, for dropping its neighbour entry once the container is gone.
     ip: Option<std::net::Ipv4Addr>,
     _guard: super::status::RestartLock,
 }
 
-/// Removes the containers of one pass. Journals, guards and reports stay serial; hooks,
-/// stops and removals run concurrently, so a pass takes as long as its slowest container's
-/// hooks and grace period, not their sum (a deleted pod's containers are all gone within
-/// its grace period).
-async fn remove_all(
+/// What a stop task ends with: the container removed, and a disk of its slot that could not be
+/// unmounted, if any.
+type StopResult = crate::Result<Option<super::volumes::UnmountFailure>>;
+
+/// The stops of this machine, one task per container: a container that waits out its grace
+/// delays no other stop and no start on the machine, and a later pass never stops a container
+/// whose stop already runs (`LocalMemory::stopping`).
+#[derive(Default)]
+struct Stops {
+    tasks: JoinSet<(ContainerId, StopResult)>,
+    running: BTreeMap<ContainerId, Stopping>,
+}
+
+/// When this machine began the stop grace of container `id` (`local.db` `stop_began`), if it
+/// did before (a daemon restart in the middle of the stop).
+fn stop_began(local: &crate::local::LocalHandle, id: &ContainerId) -> Option<Millis> {
+    use rusqlite::OptionalExtension;
+    let conn = local.conn.lock().ok()?;
+    conn.query_row(
+        "SELECT at FROM stop_began WHERE container = ?1",
+        [&id.0],
+        |r| r.get(0),
+    )
+    .optional()
+    .ok()
+    .flatten()
+}
+
+fn record_stop_began(local: &crate::local::LocalHandle, id: &ContainerId, at: Millis) {
+    let Ok(conn) = local.conn.lock() else {
+        return;
+    };
+    if let Err(e) = conn.execute(
+        "INSERT OR IGNORE INTO stop_began (container, at) VALUES (?1, ?2)",
+        rusqlite::params![id.0, at],
+    ) {
+        tracing::warn!(container = %id, "could not record the start of a stop: {e}");
+    }
+}
+
+/// Forgets the stop starts of containers that are gone (`keep` lists the ones still there).
+fn forget_stop_began(local: &crate::local::LocalHandle, keep: &dyn Fn(&str) -> bool) {
+    let Ok(conn) = local.conn.lock() else {
+        return;
+    };
+    let ids: Vec<String> = conn
+        .prepare_cached("SELECT container FROM stop_began")
+        .and_then(|mut s| {
+            s.query_map([], |r| r.get::<_, String>(0))
+                .and_then(|rows| rows.collect())
+        })
+        .unwrap_or_default();
+    for id in ids.iter().filter(|id| !keep(id)) {
+        let _ = conn.execute("DELETE FROM stop_began WHERE container = ?1", [id]);
+    }
+}
+
+/// One container's stop, in its own task: hooks, SIGTERM, SIGKILL once the grace is over,
+/// removal, then the unmount of its slot's disk. The grace starts at SIGTERM; a stop that a
+/// daemon restart interrupted goes on with what is left of its grace (no hook runs again).
+async fn stop_container(
+    ctx: &super::MachineContext,
+    id: &ContainerId,
+    key: Option<&AllocKey>,
+    graceful: bool,
+    running: bool,
+    lifecycle: &(Lifecycle, Duration, Duration),
+) -> StopResult {
+    let (lc, grace, drain) = lifecycle;
+    if running {
+        let stop_grace = match stop_began(&ctx.local, id) {
+            Some(at) => {
+                let spent = Duration::from_millis(u64::try_from(now_ms() - at).unwrap_or(0));
+                grace.saturating_sub(spent)
+            }
+            None => {
+                if graceful {
+                    hook(ctx, id, "on_drain", &lc.on_drain, *drain).await;
+                }
+                record_stop_began(&ctx.local, id, now_ms());
+                let mut stop_grace = *grace;
+                if graceful
+                    && lc
+                        .on_stop
+                        .as_ref()
+                        .is_some_and(|command| !command.is_empty())
+                {
+                    let started = tokio::time::Instant::now();
+                    hook(ctx, id, "on_stop", &lc.on_stop, *grace).await;
+                    stop_grace = grace.saturating_sub(started.elapsed());
+                }
+                stop_grace
+            }
+        };
+        if let Err(e) = ctx.runtime.stop(id, stop_grace).await {
+            if e.code != ErrorCode::NotFound {
+                tracing::warn!(container = %id, "stop failed: {e}");
+            }
+        }
+    }
+    // A job attempt's log outlives its container (bounded; best effort, and its status
+    // was reported before the allocation was released).
+    if let Some(k) = key.filter(|k| super::joblogs::is_job(&k.instance)) {
+        super::joblogs::capture(ctx.runtime.as_ref(), &ctx.cfg, id, &k.instance).await;
+    }
+    ctx.runtime.remove(id).await?;
+    // P7: the slot's disk is unmounted before its stop is reported (the leader detaches
+    // it only once the allocation left this machine).
+    Ok(match key {
+        Some(k) => super::volumes::release(&ctx.cfg, ctx.view.current().as_deref(), k)
+            .await
+            .err(),
+        None => None,
+    })
+}
+
+/// Starts the stop of each container `actions` removes, each in its own task ([`Stops`]).
+/// Journals, guards and the `Draining` report stay serial, before the task starts. Returns
+/// whether a stop started.
+async fn begin_removals(
     ctx: &super::MachineContext,
     memory: &mut LocalMemory,
     volumes: &mut super::volume_observer::Observer,
+    stops: &mut Stops,
     observed: &[ContainerStatus],
     actions: Vec<Action>,
 ) -> bool {
-    let mut removals = Vec::with_capacity(actions.len());
+    let mut started = false;
     for action in actions {
         let Action::Remove { id, key, graceful } = action else {
             continue;
         };
+        if stops.running.contains_key(&id) {
+            continue;
+        }
         let guard = match super::start_occurrences::before_removal(ctx, &id).await {
             Ok(Some(guard)) => guard,
             Ok(None) => continue,
@@ -1022,95 +1215,89 @@ async fn remove_all(
         let ip = container
             .and_then(|c| c.ip)
             .or(alloc.as_ref().map(|a| a.record.ip));
-        removals.push(Removal {
-            id,
-            key,
-            graceful,
-            running,
-            lifecycle,
-            listed_stopping,
-            ip,
-            _guard: guard,
-        });
-    }
-    let results = futures_util::future::join_all(removals.iter().map(|r| async move {
-        let (lc, grace, drain) = &r.lifecycle;
-        let mut stop_grace = *grace;
-        if r.graceful && r.running {
-            hook(ctx, &r.id, "on_drain", &lc.on_drain, *drain).await;
-            if lc
-                .on_stop
-                .as_ref()
-                .is_some_and(|command| !command.is_empty())
-            {
-                let started = tokio::time::Instant::now();
-                hook(ctx, &r.id, "on_stop", &lc.on_stop, *grace).await;
-                stop_grace = grace.saturating_sub(started.elapsed());
-            }
-        }
-        if r.running {
-            if let Err(e) = ctx.runtime.stop(&r.id, stop_grace).await {
-                if e.code != ErrorCode::NotFound {
-                    tracing::warn!(container = %r.id, "stop failed: {e}");
-                }
-            }
-        }
-        // A job attempt's log outlives its container (bounded; best effort, and its status
-        // was reported before the allocation was released).
-        if let Some(k) = r
-            .key
-            .as_ref()
-            .filter(|k| super::joblogs::is_job(&k.instance))
-        {
-            super::joblogs::capture(ctx.runtime.as_ref(), &ctx.cfg, &r.id, &k.instance).await;
-        }
-        ctx.runtime.remove(&r.id).await?;
-        // P7: the slot's disk is unmounted before its stop is reported (the leader detaches
-        // it only once the allocation left this machine).
-        let unreleased = match &r.key {
-            Some(k) => super::volumes::release(&ctx.cfg, ctx.view.current().as_deref(), k)
-                .await
-                .err(),
-            None => None,
+        let task = {
+            let (ctx, id, key) = (ctx.clone(), id.clone(), key.clone());
+            stops.tasks.spawn(async move {
+                let result =
+                    stop_container(&ctx, &id, key.as_ref(), graceful, running, &lifecycle).await;
+                (id, result)
+            })
         };
-        Ok::<_, Error>(unreleased)
-    }))
-    .await;
-    let mut removed_any = false;
-    let mut forget = Vec::new();
-    for (r, result) in removals.iter().zip(results) {
-        match result {
-            Ok(unreleased) => {
-                volumes.removed(ctx, &r.id.0);
-                removed_any = true;
-                // (1.1.0, P10) The pod stopped: its usage meter ends now.
-                if let Some(k) = &r.key {
-                    super::usage::pod_removed(ctx, k);
-                }
-                forget.extend(r.ip);
-                if let Some(k) = &r.listed_stopping {
-                    match unreleased {
-                        // Not confirmed while its disk is mounted: the allocation stays
-                        // stopping, so the leader does not ask for the disk's detach.
-                        Some(failure) => still_mounted(ctx, memory, k, failure),
-                        None => {
-                            let mut stopped = report(k, InstanceStatus::Stopped);
-                            stopped.removed = true;
-                            send(ctx, memory, stopped);
-                        }
+        memory.stopping.insert(id.clone());
+        stops.running.insert(
+            id,
+            Stopping {
+                task: task.id(),
+                key,
+                listed_stopping,
+                ip,
+                _guard: guard,
+            },
+        );
+        started = true;
+    }
+    started
+}
+
+/// The end of one container's stop: its removal is reported (or, with its disk still mounted,
+/// held) and its address leaves the pod bridge's neighbour table (RES-007).
+async fn finish_stop(
+    ctx: &super::MachineContext,
+    memory: &mut LocalMemory,
+    volumes: &mut super::volume_observer::Observer,
+    stops: &mut Stops,
+    outcome: std::result::Result<(Id, (ContainerId, StopResult)), JoinError>,
+) {
+    let (id, result) = match outcome {
+        Ok((_, done)) => done,
+        Err(error) => {
+            let task = error.id();
+            let Some(id) = stops
+                .running
+                .iter()
+                .find(|(_, s)| s.task == task)
+                .map(|(id, _)| id.clone())
+            else {
+                return;
+            };
+            (
+                id,
+                Err(Error::unavailable(format!("the stop task ended: {error}"))),
+            )
+        }
+    };
+    memory.stopping.remove(&id);
+    let Some(stop) = stops.running.remove(&id) else {
+        return;
+    };
+    match result {
+        Ok(unreleased) => {
+            volumes.removed(ctx, &id.0);
+            // (1.1.0, P10) The pod stopped: its usage meter ends now.
+            if let Some(k) = &stop.key {
+                super::usage::pod_removed(ctx, k);
+            }
+            if let Some(k) = &stop.listed_stopping {
+                match unreleased {
+                    // Not confirmed while its disk is mounted: the allocation stays
+                    // stopping, so the leader does not ask for the disk's detach.
+                    Some(failure) => still_mounted(ctx, memory, k, failure),
+                    None => {
+                        let mut stopped = report(k, InstanceStatus::Stopped);
+                        stopped.removed = true;
+                        send(ctx, memory, stopped);
                     }
                 }
             }
-            Err(e) => tracing::warn!(container = %r.id, "remove failed: {e}"),
+            // A removed pod leaves no neighbour entry for its address on the pod bridge.
+            if let Some(ip) = stop.ip {
+                if let Err(e) = ctx.net.forget_pod_addresses(&[ip]).await {
+                    tracing::warn!("could not drop neighbour entries of removed pods: {e}");
+                }
+            }
         }
+        Err(e) => tracing::warn!(container = %id, "remove failed: {e}"),
     }
-    // A removed pod leaves no neighbour entry for its address on the pod bridge (RES-007).
-    if !forget.is_empty() {
-        if let Err(e) = ctx.net.forget_pod_addresses(&forget).await {
-            tracing::warn!("could not drop neighbour entries of removed pods: {e}");
-        }
-    }
-    removed_any
 }
 
 /// The container of stopping allocation `k` is gone but a disk of its slot is still mounted:
@@ -1150,13 +1337,14 @@ async fn retry_unmounts(ctx: &super::MachineContext, view: &View, memory: &mut L
     }
 }
 
-/// Executes one pass. Returns true when a container was removed (the caller runs the start
-/// half on a fresh listing right away).
+/// Executes one pass. Returns true when the stop of a container started (the caller runs the
+/// start half on a fresh listing right away; the stop goes on in its own task).
 async fn execute(
     ctx: &super::MachineContext,
     memory: &mut LocalMemory,
     pulls: &mut Pulls,
     volumes: &mut super::volume_observer::Observer,
+    stops: &mut Stops,
     observed: &[ContainerStatus],
     mut actions: Vec<Action>,
 ) -> bool {
@@ -1173,7 +1361,7 @@ async fn execute(
         .into_iter()
         .partition(|action| matches!(action, Action::Remove { .. }));
     if !removals.is_empty() {
-        removed_any = remove_all(ctx, memory, volumes, observed, removals).await;
+        removed_any = begin_removals(ctx, memory, volumes, stops, observed, removals).await;
     }
     for action in actions {
         match action {
@@ -1307,6 +1495,7 @@ fn prepull(ctx: &super::MachineContext, view: &View, tried: &mut BTreeSet<ImageR
 pub async fn run(ctx: super::MachineContext, mut shutdown: tokio::sync::watch::Receiver<bool>) {
     let mut memory = LocalMemory::default();
     let mut pulls = Pulls::default();
+    let mut stops = Stops::default();
     let mut volumes = loop {
         match super::volume_observer::Observer::open(&ctx.local) {
             Ok(observer) => break observer,
@@ -1318,6 +1507,7 @@ pub async fn run(ctx: super::MachineContext, mut shutdown: tokio::sync::watch::R
         }
     };
     let mut views = ctx.view.subscribe();
+    let mut loaded = ctx.status.subscribe_loaded();
     // Committed volume names of the views seen so far (persistent data collection).
     let mut seen_volumes = std::collections::BTreeSet::new();
     let mut prepulled = BTreeSet::new();
@@ -1326,6 +1516,11 @@ pub async fn run(ctx: super::MachineContext, mut shutdown: tokio::sync::watch::R
             return;
         }
         views.borrow_and_update();
+        loaded.borrow_and_update();
+        let mut gate_until: Option<Millis> = None;
+        while let Some(outcome) = stops.tasks.try_join_next_with_id() {
+            finish_stop(&ctx, &mut memory, &mut volumes, &mut stops, outcome).await;
+        }
         let mut again = false;
         // NoStopWithoutCommit: without a view nothing is removed or started.
         if let Some(view) = ctx.view.current() {
@@ -1380,12 +1575,16 @@ pub async fn run(ctx: super::MachineContext, mut shutdown: tokio::sync::watch::R
                     memory.exits.retain(|k, _| listed.contains_key(k));
                     memory.waits.retain(|k, _| listed.contains_key(k));
                     retry_unmounts(&ctx, &view, &mut memory).await;
+                    forget_stop_began(&ctx.local, &|id| observed.iter().any(|c| c.id.0 == id));
+                    gate_until =
+                        hold_for_gates(&view, &mut memory, ctx.status.loaded_view(), now_ms());
                     let actions = plan(&view, &observed, &memory, ctx.view.confirmed(), now);
                     again = execute(
                         &ctx,
                         &mut memory,
                         &mut pulls,
                         &mut volumes,
+                        &mut stops,
                         &observed,
                         actions,
                     )
@@ -1424,15 +1623,23 @@ pub async fn run(ctx: super::MachineContext, mut shutdown: tokio::sync::watch::R
         let wait = memory
             .backoff
             .values()
-            .filter_map(|(_, at)| (*at > now).then(|| Duration::from_millis((*at - now) as u64)))
+            .map(|(_, at)| *at)
+            .chain(gate_until)
+            .filter_map(|at| (at > now).then(|| Duration::from_millis((at - now) as u64)))
             .min()
             .unwrap_or(ctx.cfg.machine_reconcile_interval)
             .min(ctx.cfg.machine_reconcile_interval);
+        let gated = !memory.held.is_empty();
         tokio::select! {
             r = views.changed() => if r.is_err() { return },
+            // A held container is stopped as soon as this machine loads its withdrawal.
+            r = loaded.changed(), if gated => if r.is_err() { return },
             _ = tokio::time::sleep(wait) => {}
             _ = shutdown.changed() => {}
             Some(outcome) = pulls.workers.join_next_with_id() => pulls.complete(&ctx, &mut memory, outcome),
+            Some(outcome) = stops.tasks.join_next_with_id() => {
+                finish_stop(&ctx, &mut memory, &mut volumes, &mut stops, outcome).await;
+            }
         }
     }
 }
