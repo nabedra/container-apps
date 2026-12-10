@@ -84,10 +84,9 @@ pub(super) fn record_pod_start(
     if accepted == 0 {
         return Ok(Outcome::Ignored);
     }
-    ctx.event(
-        event_type::POD_STARTED,
-        serde_json::json!({"instance": instance, "machine": machine, "generation": start.generation}),
-    )?;
+    if let Some(a) = db::get_alloc(ctx.c, &start.instance, start.generation)? {
+        super::rollout::pod_event(ctx, event_type::POD_STARTED, &a)?;
+    }
     Ok(Outcome::Done)
 }
 

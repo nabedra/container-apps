@@ -1,11 +1,19 @@
-//! Owner: D. Plan: Scope ("health checks"), SDK reference (`HealthCheck`), Tests T4
-//! (readiness gates DNS and routes, liveness restart).
+//! Owner: P3 (1.1.0; D in 1.0.0). Plan: `cluster/app/pod_spec.md` ("health"), DECISIONS 11.
 //!
-//! Startup, readiness and liveness probes per running instance: HTTP and TCP from the
-//! host to the pod address, exec through the runtime. One watcher task per running
-//! container of a listed active allocation: the startup check runs first; then readiness
-//! gates the `Ready` status (no readiness check: ready once started) and a liveness failure
-//! (`retries` consecutive) restarts the container.
+//! Startup, readiness and liveness probes per running instance, all through
+//! [`crate::ContainerRuntime::probe`] (by default: HTTP and TCP from the host to the pod
+//! address, exec through the runtime). One watcher task per running container of a listed
+//! active allocation:
+//!
+//! - Start-up tolerance: while the startup check has not passed, for at most its
+//!   `interval x retries` (5 minutes for a v2 pod, DECISIONS 11), the pod gets no traffic and
+//!   no failure restarts it.
+//! - Readiness gates the `Ready` status, which gates DNS, routes and the rollout. Without a
+//!   readiness check (or without a port for a network check) a running container is ready.
+//! - Liveness: `retries` consecutive failures restart the container when another pod of the
+//!   app is serving or the app has one pod. When every pod of a multi-pod app fails together,
+//!   the pod is pulled from traffic and left running until its liveness check passes again
+//!   (DECISIONS 11: the daemon never restarts every pod of an app at once).
 
 use crate::types::*;
 use http_body_util::{BodyExt, Empty};
@@ -107,7 +115,18 @@ async fn http_probe(addr: std::net::SocketAddr, path: &str) -> bool {
     }
 }
 
-/// Runs one probe against an instance at `ip`.
+/// The real network probe from the host to a pod at `ip` (the default of
+/// [`crate::ContainerRuntime::probe`]): `GET <path>` answered 2xx/3xx, or a TCP connect.
+/// An exec probe is not a network probe (`false`). Unbounded: the caller applies the timeout.
+pub async fn network_probe(ip: std::net::Ipv4Addr, probe: &Probe) -> bool {
+    match probe {
+        Probe::Http { path, port } => http_probe((ip, port.unwrap_or(80)).into(), path).await,
+        Probe::Tcp { port } => tokio::net::TcpStream::connect((ip, *port)).await.is_ok(),
+        Probe::Exec { .. } => false,
+    }
+}
+
+/// Runs one probe against an instance at `ip`, bounded by the check's timeout.
 pub async fn probe(
     runtime: &dyn crate::ContainerRuntime,
     container: &ContainerId,
@@ -121,26 +140,9 @@ pub async fn probe(
         Probe::Tcp { .. } => "tcp",
         Probe::Exec { .. } => "exec",
     };
-    let ok = match &check.probe {
-        Probe::Http { path, port } => {
-            let port = port.unwrap_or(80);
-            tokio::time::timeout(timeout, http_probe((ip, port).into(), path))
-                .await
-                .unwrap_or(false)
-        }
-        Probe::Tcp { port } => {
-            tokio::time::timeout(timeout, tokio::net::TcpStream::connect((ip, *port)))
-                .await
-                .map(|r| r.is_ok())
-                .unwrap_or(false)
-        }
-        Probe::Exec { command } => {
-            match tokio::time::timeout(timeout, runtime.exec(container, command)).await {
-                Ok(Ok(out)) => out.exit_code == 0,
-                _ => false,
-            }
-        }
-    };
+    let ok = tokio::time::timeout(timeout, runtime.probe(container, ip, check))
+        .await
+        .unwrap_or(false);
     tracing::debug!(
         container = %container,
         probe = kind,
@@ -164,15 +166,36 @@ pub struct ProbeState {
     pub failures: u32,
 }
 
-/// A check with the pod's first port filled in for HTTP checks that name none.
-fn with_port(check: &HealthCheck, pod: &Pod) -> HealthCheck {
+/// A check with the pod's first port filled in for HTTP checks that name none. `None` for an
+/// HTTP check of a pod without a port: an app without a port has no network probe.
+fn with_port(check: &HealthCheck, pod: &Pod) -> Option<HealthCheck> {
     let mut c = check.clone();
     if let Probe::Http { port, .. } = &mut c.probe {
         if port.is_none() {
-            *port = pod.ports.first().copied();
+            *port = Some(*pod.ports.first()?);
         }
     }
-    c
+    Some(c)
+}
+
+/// The start-up tolerance of a check: its `interval x retries` (2 s x 150 = 5 minutes for a
+/// v2 pod, DECISIONS 11).
+fn tolerance(c: &HealthCheck) -> Duration {
+    interval(c).saturating_mul(c.retries.max(1))
+}
+
+/// Whether another pod of the allocation's app serves traffic, as this machine's view
+/// shows it (the endpoints of its own apps are always in its view).
+fn others_serving(ctx: &super::MachineContext, alloc: &ViewAllocation) -> bool {
+    let me = &alloc.record;
+    ctx.view.current().is_some_and(|view| {
+        view.endpoints.iter().any(|e| {
+            e.ready
+                && e.instance.app == me.instance.app
+                && e.instance.pod == me.instance.pod
+                && !(e.instance == me.instance && e.ip == me.ip)
+        })
+    })
 }
 
 fn interval(c: &HealthCheck) -> Duration {
@@ -258,30 +281,36 @@ async fn watch(
 ) {
     let pod = &alloc.pod;
     let ip = alloc.record.ip;
+    let startup = pod.startup.as_ref().and_then(|c| with_port(c, pod));
+    let readiness = pod.readiness.as_ref().and_then(|c| with_port(c, pod));
+    let liveness = pod.liveness.as_ref().and_then(|c| with_port(c, pod));
     loop {
-        // Startup: nothing else runs until it passes.
-        if let Some(check) = pod.startup.as_ref().map(|c| with_port(c, pod)) {
-            let mut failures = 0;
+        // Start-up tolerance: not ready, and no failure restarts the pod, until the startup
+        // check passes or its tolerance ends; after that the liveness rule decides.
+        if let Some(check) = &startup {
+            let until = tokio::time::Instant::now() + tolerance(check);
             loop {
-                match probe(ctx.runtime.as_ref(), &id, ip, &check).await {
-                    ProbeResult::Success => break,
-                    ProbeResult::Failure => failures += 1,
+                if probe(ctx.runtime.as_ref(), &id, ip, check).await == ProbeResult::Success {
+                    break;
                 }
-                if failures > check.retries {
-                    restart_detached(&ctx, &restarts, &alloc, &id).await;
-                    failures = 0;
+                if tokio::time::Instant::now() >= until {
+                    tracing::info!(instance = %alloc.record.instance,
+                        "startup check still failing after the start-up tolerance");
+                    break;
                 }
-                tokio::time::sleep(interval(&check)).await;
+                tokio::time::sleep(interval(check)).await;
             }
         }
-        let readiness = pod.readiness.as_ref().map(|c| with_port(c, pod));
-        let liveness = pod.liveness.as_ref().map(|c| with_port(c, pod));
         let mut ready = readiness.is_none();
         if ready {
             ctx.status
                 .report(report(&alloc, InstanceStatus::Ready, None));
         }
         let (mut ready_failures, mut live_failures) = (0u32, 0u32);
+        // Every pod of the app failed liveness together: out of traffic, left running.
+        let mut held = false;
+        // The failing readiness check was reported since the pod last passed it.
+        let mut said_unready = false;
         let start = tokio::time::Instant::now();
         let mut next_ready = start;
         let mut next_live = start + liveness.as_ref().map(interval).unwrap_or_default();
@@ -292,7 +321,8 @@ async fn watch(
                     match probe(ctx.runtime.as_ref(), &id, ip, r).await {
                         ProbeResult::Success => {
                             ready_failures = 0;
-                            if !ready {
+                            said_unready = false;
+                            if !ready && !held {
                                 ready = true;
                                 ctx.status
                                     .report(report(&alloc, InstanceStatus::Ready, None));
@@ -300,8 +330,13 @@ async fn watch(
                         }
                         ProbeResult::Failure => {
                             ready_failures += 1;
-                            if ready && ready_failures >= r.retries.max(1) {
+                            // Out of traffic, or never in: the reason goes on the pod once.
+                            if (ready || !said_unready)
+                                && !held
+                                && ready_failures >= r.retries.max(1)
+                            {
                                 ready = false;
+                                said_unready = true;
                                 ctx.status.report(report(
                                     &alloc,
                                     InstanceStatus::Starting,
@@ -316,11 +351,37 @@ async fn watch(
             if let Some(l) = &liveness {
                 if now >= next_live {
                     match probe(ctx.runtime.as_ref(), &id, ip, l).await {
-                        ProbeResult::Success => live_failures = 0,
+                        ProbeResult::Success => {
+                            live_failures = 0;
+                            if held {
+                                held = false;
+                                if readiness.is_none() {
+                                    ready = true;
+                                    ctx.status
+                                        .report(report(&alloc, InstanceStatus::Ready, None));
+                                }
+                            }
+                        }
                         ProbeResult::Failure => live_failures += 1,
                     }
-                    if live_failures >= l.retries.max(1) {
-                        break true;
+                    if live_failures >= l.retries.max(1) && !held {
+                        // DECISIONS 11: one pod (or one of several while another serves)
+                        // is restarted; when every pod fails together they are pulled
+                        // from traffic and left running.
+                        if pod.replicas <= 1 || others_serving(&ctx, &alloc) {
+                            break true;
+                        }
+                        held = true;
+                        ready = false;
+                        ctx.status.report(report(
+                            &alloc,
+                            InstanceStatus::Starting,
+                            Some(
+                                "liveness check failing on every pod of the app: pulled from \
+                                 traffic, left running"
+                                    .into(),
+                            ),
+                        ));
                     }
                     next_live = tokio::time::Instant::now() + interval(l);
                 }
@@ -342,7 +403,7 @@ async fn watch(
             ctx.status.report(report(
                 &alloc,
                 InstanceStatus::Starting,
-                Some("liveness check failed".into()),
+                Some("liveness check failed: restarting".into()),
             ));
             restart_detached(&ctx, &restarts, &alloc, &id).await;
         }

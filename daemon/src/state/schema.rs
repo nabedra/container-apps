@@ -180,6 +180,14 @@ CREATE TABLE IF NOT EXISTS deployment (seq INTEGER PRIMARY KEY, kind TEXT NOT NU
 -- extend here: P3 (failed only; other rollout states are derived)
 CREATE TABLE IF NOT EXISTS rollout_state (app TEXT, pod TEXT, generation INTEGER, state TEXT NOT NULL,
                          message TEXT, since INTEGER NOT NULL, PRIMARY KEY (app, pod, generation));
+-- What a machine last reported about one placed pod (`state::rollout::PodDetail`); times in ms.
+CREATE TABLE IF NOT EXISTS pod_detail (instance TEXT NOT NULL, generation INTEGER NOT NULL,
+                         created_at INTEGER NOT NULL, status TEXT, message TEXT,
+                         waiting_since INTEGER NOT NULL, ready_since INTEGER,
+                         settled INTEGER NOT NULL DEFAULT 0, exits INTEGER NOT NULL DEFAULT 0,
+                         PRIMARY KEY (instance, generation),
+                         FOREIGN KEY (instance, generation) REFERENCES allocation (instance, generation)
+                             ON DELETE CASCADE);
 -- extend here: P8 (handlers; handler_cursor.run: the run in flight)
 CREATE TABLE IF NOT EXISTS handler (app TEXT, job TEXT, event TEXT NOT NULL, cpu_milli INTEGER NOT NULL,
                          memory_bytes INTEGER NOT NULL, PRIMARY KEY (app, job));

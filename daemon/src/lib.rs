@@ -112,6 +112,19 @@ pub trait ContainerRuntime: Send + Sync + 'static {
     async fn exec(&self, id: &ContainerId, cmd: &[String]) -> Result<ExecOutput>;
     async fn logs(&self, id: &ContainerId, follow: bool) -> Result<LogStream>;
     async fn stats(&self, id: &ContainerId) -> Result<Usage>;
+    /// (1.1.0, P3) One readiness, liveness or startup probe of a running container whose pod
+    /// address is `ip`: `true` when healthy. The caller bounds it with the check's timeout.
+    /// The default is the real probe: `GET <path>` (2xx/3xx healthy) or a TCP connect from
+    /// the host to `ip`, and an exec probe through [`Self::exec`] (exit code 0). A test
+    /// runtime answers without a reachable pod address.
+    async fn probe(&self, id: &ContainerId, ip: std::net::Ipv4Addr, check: &HealthCheck) -> bool {
+        match &check.probe {
+            Probe::Exec { command } => {
+                matches!(self.exec(id, command).await, Ok(out) if out.exit_code == 0)
+            }
+            network => machine::health::network_probe(ip, network).await,
+        }
+    }
 }
 
 /// Bridge, WireGuard overlay and nftables policy (`net/` in the product).

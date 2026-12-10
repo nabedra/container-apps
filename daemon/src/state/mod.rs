@@ -38,7 +38,7 @@ mod decl; // P2, P4, P5, P10 (one function each)
 mod deploy; // P2
 pub mod drain; // P6
 mod handlers; // P8
-mod rollout; // P3
+pub mod rollout; // P3
 pub mod shortage; // P6
 pub mod tokens; // P1
 mod usage; // P10
