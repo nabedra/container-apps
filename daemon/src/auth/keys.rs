@@ -14,9 +14,6 @@
 //!   seals the complete key with the cluster data key, so no plaintext enters the Raft log;
 //!   [`open_run_key`] unseals it on the controller that starts the attempt. The state side is
 //!   `state::tokens::{put_run_key, revoke_run_keys}` and `StateReader::run_key_sealed`.
-//! - **Migration** (change-map 2.9): [`convert_v1_bearer`] turns a surviving 1.0.0 admin/read
-//!   bearer into an `nca_v1` key without re-issuing (secret = the old bearer's ASCII bytes, whose
-//!   SHA-256 is the stored 1.0.0 hash); `state::tokens::convert_v1_rows` renames the rows.
 //!
 //! No value issued here reaches a log line, an event, an error message or a `Debug` output.
 
@@ -230,48 +227,6 @@ pub fn issue_key(cluster: uuid::Uuid, ca_pem: &str) -> IssuedKey {
         value: encode(&metadata(cluster, &id, ca_pem), &secret),
         id,
     }
-}
-
-// ───────────────────────────── migration ─────────────────────────────
-
-/// A 1.0.0 admin/read token converted to an API key (change-map 2.9, v2.md §3.2).
-pub struct ConvertedKey {
-    /// The row id in 1.0.0 (`tok_<12 hex>`).
-    pub old_id: TokenId,
-    /// The row id in 1.1.0 (`<12 hex>`, the key's `token_id`).
-    pub id: TokenId,
-    value: String,
-}
-
-impl ConvertedKey {
-    pub fn value(&self) -> &str {
-        &self.value
-    }
-    pub fn into_value(self) -> String {
-        self.value
-    }
-}
-
-impl std::fmt::Debug for ConvertedKey {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.debug_struct("ConvertedKey")
-            .field("old_id", &self.old_id)
-            .field("id", &self.id)
-            .finish_non_exhaustive()
-    }
-}
-
-/// Turns a 1.0.0 bearer `nca_tok_<hex>_<secret>` into an `nca_v1` key of `cluster` without
-/// re-issuing: the key's secret is the bearer's ASCII bytes, so its SHA-256 is exactly the
-/// hash 1.0.0 stored, and its `token_id` is `<hex>`. The token row must carry the new id
-/// (`state::tokens::convert_v1_rows` renames it); nothing else about the row changes.
-pub fn convert_v1_bearer(bearer: &str, cluster: uuid::Uuid, ca_pem: &str) -> Result<ConvertedKey> {
-    let bearer = bearer.trim();
-    let old_id = super::token_id(bearer)
-        .map_err(|_| Error::invalid("not a 1.0.0 bearer token (nca_tok_...)"))?;
-    let id = v2_row_id(&old_id);
-    let value = encode(&metadata(cluster, &id, ca_pem), bearer.as_bytes());
-    Ok(ConvertedKey { old_id, id, value })
 }
 
 /// The 1.1.0 id of a 1.0.0 token id (`tok_<hex>` -> `<hex>`); any other id is unchanged.

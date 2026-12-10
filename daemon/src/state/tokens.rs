@@ -437,36 +437,6 @@ pub(crate) fn revoke_run_keys(ctx: &Ctx<'_>, run: &str) -> Result<usize> {
     Ok(ctx.c.execute("DELETE FROM token WHERE run = ?1", [run])?)
 }
 
-/// Migration (change-map 2.9), on the staged 1.0.0 database: keeps `admin` and `read` tokens
-/// under their 1.1.0 id (`tok_<hex>` -> `<hex>`, so `auth::keys::convert_v1_bearer` of the old
-/// bearer authenticates) with their scope set, and deletes custom-role and join tokens.
-/// Returns `(old id, new id)` of every kept token.
-pub fn convert_v1_rows(c: &Connection) -> Result<Vec<(TokenId, TokenId)>> {
-    let rows: Vec<(String, String)> = {
-        let mut st = c.prepare("SELECT id, role FROM token WHERE scope IS NULL ORDER BY id")?;
-        st.query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?
-            .collect::<rusqlite::Result<_>>()?
-    };
-    let mut kept = Vec::new();
-    for (id, role) in rows {
-        let old = TokenId(id);
-        match role.as_str() {
-            "admin" | "read" => {
-                let new = crate::auth::keys::v2_row_id(&old);
-                c.execute(
-                    "UPDATE token SET id = ?2, scope = ?3, state = 'active' WHERE id = ?1",
-                    params![old.0, new.0, role],
-                )?;
-                kept.push((old, new));
-            }
-            _ => {
-                c.execute("DELETE FROM token WHERE id = ?1", [&old.0])?;
-            }
-        }
-    }
-    Ok(kept)
-}
-
 // ───────────────────────────── reads ─────────────────────────────
 
 /// Counts behind `GET /v2/cluster/status` (`api/v2/info.rs`).

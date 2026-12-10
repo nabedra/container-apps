@@ -558,42 +558,71 @@ fn apply_one(
     Ok(response)
 }
 
-/// (1.1.0, change-map 2.8) `state_meta.state_format` of a 1.1.0 state database.
+/// (1.1.0, change-map 2.8) `state_meta.state_format` of a 1.1.0 state database. nca 1.0.0
+/// wrote no mark: its state is format 1.
 pub const STATE_FORMAT: i64 = 2;
 const STATE_FORMAT_KEY: &str = "state_format";
-const STATE_FORMAT_REFUSAL: &str = "state from nca 1.0.0; migrate with `nca init --restore`";
 
-/// Whether the database `schema` (`main` or `snap`) holds machines but no 1.1.0 format mark.
-fn is_v1_state(conn: &rusqlite::Connection, schema: &str) -> Result<bool> {
+/// The state format of the database `schema` (`main` or `snap`, of `conn`) when it holds a
+/// cluster this build cannot read: machines but no format 2 mark. `None` when it is format 2
+/// or holds no cluster yet (a new database).
+pub(crate) fn foreign_state_format(
+    conn: &rusqlite::Connection,
+    schema: &str,
+) -> Result<Option<i64>> {
+    let table = |name: &str| -> Result<bool> {
+        Ok(conn.query_row(
+            &format!(
+                "SELECT EXISTS(SELECT 1 FROM {schema}.sqlite_master WHERE type = 'table' AND name = ?1)"
+            ),
+            [name],
+            |r| r.get(0),
+        )?)
+    };
+    if !table("machine")? {
+        return Ok(None);
+    }
     let machines: bool = conn.query_row(
         &format!("SELECT EXISTS(SELECT 1 FROM {schema}.machine)"),
         [],
         |r| r.get(0),
     )?;
-    let has_meta: bool = conn.query_row(
-        &format!(
-            "SELECT EXISTS(SELECT 1 FROM {schema}.sqlite_master WHERE type = 'table' AND name = 'state_meta')"
-        ),
-        [],
-        |r| r.get(0),
-    )?;
-    let format: i64 = if has_meta {
+    let format: i64 = if table("state_meta")? {
         conn.query_row(
-            &format!("SELECT COALESCE((SELECT value FROM {schema}.state_meta WHERE key = ?1), 0)"),
+            &format!("SELECT COALESCE((SELECT value FROM {schema}.state_meta WHERE key = ?1), 1)"),
             [STATE_FORMAT_KEY],
             |r| r.get(0),
         )?
     } else {
-        0
+        1
     };
-    Ok(machines && format != STATE_FORMAT)
+    Ok((machines && format != STATE_FORMAT).then_some(format))
 }
 
-/// Refuses a 1.0.0 database, then marks this one as 1.1.0 (no in-place upgrade: the
-/// migration is `nca init --restore`, P12).
+/// The refusal of state in format `found` (DECISIONS 22: no backwards compatibility).
+/// `what` names it ("state.db", "this backup"); `remedy` says what to do instead.
+pub(crate) fn state_format_refusal(what: &str, found: i64, remedy: &str) -> String {
+    let writer = if found < STATE_FORMAT {
+        "nca 1.0.0"
+    } else {
+        "a later nca"
+    };
+    format!(
+        "{what} holds state format {found} (written by {writer}); nca {} reads state format \
+         {STATE_FORMAT} only and does not migrate 1.0.0 state: {remedy}",
+        crate::VERSION
+    )
+}
+
+/// Refuses a database of another format, then marks this one as format 2.
 fn mark_state_format(conn: &rusqlite::Connection) -> Result<()> {
-    if is_v1_state(conn, "main")? {
-        return Err(Error::invalid(STATE_FORMAT_REFUSAL));
+    if let Some(found) = foreign_state_format(conn, "main")? {
+        return Err(Error::invalid(state_format_refusal(
+            "state.db",
+            found,
+            "remove this machine's data with `nca uninstall --purge`, then create or join a \
+             cluster with this version",
+        )));
     }
     conn.execute(
         "INSERT OR IGNORE INTO state_meta (key, value) VALUES (?1, ?2)",
@@ -607,8 +636,12 @@ fn copy_from_snap(conn: &mut rusqlite::Connection) -> Result<()> {
     // Installation copies complete tables. Check worker-receipt allocation references at
     // commit, independent of sqlite_master enumeration order.
     tx.pragma_update(None, "defer_foreign_keys", true)?;
-    if is_v1_state(&tx, "snap")? {
-        return Err(Error::unavailable(STATE_FORMAT_REFUSAL));
+    if let Some(found) = foreign_state_format(&tx, "snap")? {
+        return Err(Error::unavailable(state_format_refusal(
+            "the snapshot",
+            found,
+            "every machine of a cluster runs the same version",
+        )));
     }
     let epoch = db::meta_get(&tx, "admin_pagination_epoch")?;
     if epoch != 0
