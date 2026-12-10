@@ -2878,3 +2878,123 @@ async fn restore_onto_a_machine_that_holds_state_is_refused() {
 fn _kept() -> std::time::Duration {
     LONG
 }
+
+/// REC-027 / FT-304 / v2.md 11.14 (the pending message after a restore): the pod of a slot
+/// whose local volume was on a machine of the old cluster says that the data was on that
+/// machine, which is gone from the cluster, and the volume's status says the same; neither
+/// still says it waits for the machine to accept pods again (the wording for a machine that is
+/// still a member). Negative control: the sentence names the old machine, never the restored
+/// one, and the wording for a member that is merely away is absent.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_slot_whose_volume_was_on_an_old_machine_says_the_data_is_gone_with_it() {
+    let _p = permit().await;
+    let mut c = Cluster::new(137).await;
+    c.tweak = Some(tweak);
+    for _ in 0..2 {
+        c.add_node(NodeOpts::default()).await;
+    }
+    scripts(&c.world);
+    c.init(0).await;
+    c.join(1).await;
+    let old_key = admin_credential(&c);
+    let ids: Vec<String> = (0..2).map(|i| mid(&c, i)).collect();
+    let api = client(&c, 0, &old_key);
+    let d = api
+        .deploy(
+            tiny("db")
+                .scale(1)
+                .volume("/data", "db", "persistent", Some(GIB)),
+        )
+        .await
+        .ok();
+    api.wait_ready(d["id"].as_str().unwrap(), secs(90)).await;
+    let db_machine = api.pods("db").await[0]["machine_id"]
+        .as_str()
+        .unwrap()
+        .to_string();
+    let db_node = (0..2).find(|i| ids[*i] == db_machine).unwrap();
+    let host = 1 - db_node;
+
+    let path = c.tmp.path().join("old.backup");
+    V2::node_local(&c, 0)
+        .post("/v2/local/backup", json!({ "path": path }))
+        .await
+        .ok();
+    let authority = support::cluster::restore_authority(
+        c.nodes[0].cluster(),
+        c.tmp.path().join("old-authority.json"),
+    )
+    .await;
+    let backup = std::fs::read(&path).unwrap();
+    let authority = std::fs::read(&authority.file).unwrap();
+    for i in 0..2 {
+        c.kill(i).await;
+    }
+    c.world.power_off(host);
+    let dir = c.nodes[host].cfg.data_dir.clone();
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    c.nodes[host].machine = None;
+    let opts = restore_options(&c, host, &backup, &authority);
+    let init = c.init_with(host, opts).await;
+    let host_api = client(&c, host, &init.api_key);
+    let new_host = mid(&c, host);
+
+    let said = format!(
+        "the data of its local volume was on machine {db_machine}, which is gone from the cluster"
+    );
+    support::wait_for(
+        secs(60),
+        "the pending pod says its data is gone with the old machine",
+        || async {
+            host_api
+                .pods("db")
+                .await
+                .iter()
+                .any(|p| p["message"].as_str().is_some_and(|m| m.contains(&said)))
+        },
+    )
+    .await;
+    let pods = host_api.pods("db").await;
+    for p in &pods {
+        let m = p["message"].as_str().unwrap_or("");
+        assert_eq!(
+            p["status"],
+            json!("pending"),
+            "the slot is not pending: {p}"
+        );
+        assert!(p["machine_id"].is_null(), "the slot got a machine: {p}");
+        assert!(
+            m.contains(&said),
+            "the pod message is not the sentence: {m:?}"
+        );
+        assert!(
+            (new_host == db_machine || !m.contains(&new_host))
+                && !m.contains("to accept pods again"),
+            "the pod message still talks of a machine that is a member: {m:?}"
+        );
+    }
+    let vs = host_api.get("/v2/apps/db/volumes/db/status").await;
+    let vols = vs.items();
+    assert!(!vols.is_empty(), "no volume status: {}", vs.summary());
+    for v in &vols {
+        let m = v["message"].as_str().unwrap_or("");
+        // The volume's own words (`volumes_v2.rs`) differ from the pod's ("was removed from the
+        // cluster"); both say whose machine it was and that the data is gone with it.
+        assert!(
+            m.contains(&format!("on machine {db_machine},"))
+                && (m.contains("gone from the cluster") || m.contains("removed from the cluster"))
+                && m.contains("empty volume"),
+            "the volume status disagrees with the pod: {m:?} (pod says {said:?})"
+        );
+        assert!(
+            !m.contains(&new_host),
+            "the volume status names the restored machine: {m:?}"
+        );
+        assert!(
+            !m.contains("to accept pods again"),
+            "the volume status still waits for the machine: {m:?}"
+        );
+    }
+    c.shutdown_all().await;
+}
