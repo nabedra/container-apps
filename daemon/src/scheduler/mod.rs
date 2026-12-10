@@ -690,6 +690,13 @@ fn unplaced_reason(
     );
     if let Some(home) = model.home(i) {
         return match index.slot_of(home).and_then(|n| index.slots.get(n)) {
+            // The machine is no member any more (a forced removal, or a machine of the cluster
+            // a restore came from): the data is gone with it (v2.md §11.14, FT-304).
+            None if !model.machines.contains_key(&home) => format!(
+                "the data of its local volume was on machine {home}, which is gone from the \
+                 cluster; it stays pending until the volume (or its app) is removed and \
+                 declared again, which starts it with an empty volume"
+            ),
             None => format!(
                 "waiting for machine {home}, which holds its local volume, to accept pods again"
             ),

@@ -388,7 +388,8 @@ pub(crate) fn remove(ctx: &Ctx<'_>, id: MachineId, force: bool) -> Response {
         db::delete_alloc_copy(ctx.c, a)?;
         super::rollout::pod_event(ctx, event_type::POD_STOPPED, a)?;
     }
-    // Job attempts placed there are lost with it.
+    // Job attempts placed there are lost with it (a handler run's key is refused now).
+    super::handlers::machine_removed(ctx, id)?;
     ctx.c.execute(
         "UPDATE job_run SET state = 'unknown' WHERE state IN ('pending', 'running')
          AND (id, attempt) IN (SELECT id, attempt FROM job_attempt WHERE machine = ?1)",

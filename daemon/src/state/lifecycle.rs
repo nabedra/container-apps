@@ -166,6 +166,22 @@ impl Observed {
                     .is_some_and(|p| p.serving.len() as u64 == u64::from(pod.replicas))
         })
     }
+
+    /// Desired slots with a ready copy on a reachable machine: of the desired generation
+    /// (`current`), or of any generation.
+    fn slots(&self, desired: &Pods, current: bool) -> u64 {
+        desired
+            .keys()
+            .filter_map(|name| self.0.get(name))
+            .map(|p| {
+                if current {
+                    p.ready.len() as u64
+                } else {
+                    p.serving.len() as u64
+                }
+            })
+            .sum()
+    }
 }
 
 fn actual(c: &Connection, app: &str, desired: &Pods) -> Result<Observed> {
@@ -284,6 +300,11 @@ fn observe_app(
     // row left), the moment `apps.status` reports no running pod. Waiting for the machines
     // to confirm the containers gone instead (up to the 30 s SIGTERM grace on a real Docker
     // engine) lost the event whenever the app was started again within that grace.
+    // Decision 47: a ready app that loses a slot's ready pod (its container failed, its
+    // machine is committed unreachable or was removed) is `degraded`, once, until every slot
+    // has a ready pod of the desired generation on a reachable machine again (`app.ready`,
+    // once). A drain move or a rollout surge keeps every slot served by one of its copies and
+    // causes neither event.
     let (next, event) = if stopped && seen.running() == 0 {
         ("stopped", Some(event_type::APP_STOPPED))
     } else if stopped || !desired_replicas {
@@ -294,18 +315,108 @@ fn observe_app(
         if seen.serving(pods) {
             ("ready", None)
         } else {
-            ("pending", Some(event_type::APP_DEGRADED))
+            (DEGRADED, Some(event_type::APP_DEGRADED))
         }
+    } else if prior.as_deref() == Some(DEGRADED) {
+        (DEGRADED, None)
     } else {
         ("pending", None)
     };
     if prior.as_deref() != Some(next) {
         save_phase(ctx.c, app, next)?;
         if let Some(event) = event {
-            ctx.event(event, super::rollout::app_event_data(ctx.c, event, app)?)?;
+            let mut data = super::rollout::app_event_data(ctx.c, event, app)?;
+            // The counts of v2.md §12.2 as `apps.status` gives them: ready pods on reachable
+            // machines, one per desired slot (a slot being moved has two copies).
+            if event == event_type::APP_READY {
+                data["ready_pods"] = serde_json::json!(seen.slots(pods, true));
+            } else if event == event_type::APP_DEGRADED {
+                let ready = seen.slots(pods, false);
+                let desired: u64 = pods.values().map(|p| u64::from(p.replicas)).sum();
+                data["ready_pods"] = serde_json::json!(ready);
+                data["desired_pods"] = serde_json::json!(desired);
+                data["message"] = serde_json::json!(degraded_message(ctx.c, app, ready, desired)?);
+            }
+            ctx.event(event, data)?;
         }
     }
     Ok(())
+}
+
+/// The committed phase of an app that emitted `app.degraded` and not yet `app.ready`.
+const DEGRADED: &str = "degraded";
+
+/// Whether `app` is degraded (decision 47): it was ready, lost the ready pod of a slot, and
+/// has not had a ready pod of its desired generation on a reachable machine in every slot
+/// since. `false` before lifecycle events are active.
+pub(super) fn degraded(c: &Connection, app: &str) -> Result<bool> {
+    Ok(phase(c, app)?.as_deref() == Some(DEGRADED))
+}
+
+/// The `message` of a degraded app (`apps.status` and `app.degraded`, decision 47): how many
+/// of its desired pods are ready on reachable machines, and why the others are not: the
+/// machines committed unreachable that hold its pods, else the reported reason of a pod of
+/// the desired generation that is not ready, else the pods waiting for a machine.
+pub(super) fn degraded_message(
+    c: &Connection,
+    app: &str,
+    ready: u64,
+    desired: u64,
+) -> Result<String> {
+    let counts = format!("{ready} of {desired} pods ready");
+    Ok(match degraded_cause(c, app)? {
+        Some(cause) => format!("{counts}; {cause}"),
+        None => counts,
+    })
+}
+
+fn degraded_cause(c: &Connection, app: &str) -> Result<Option<String>> {
+    let allocs: Vec<AllocationRecord> = db::allocs_with_prefix(c, &format!("{app}/"))?
+        .into_iter()
+        .filter(|a| !a.instance.pod.contains('.') && a.state == AllocationState::Active)
+        .collect();
+    let mut lost = BTreeSet::new();
+    for m in allocs.iter().map(|a| a.machine).collect::<BTreeSet<_>>() {
+        if db::get_machine(c, m)?.is_none_or(|rec| !rec.reachable) {
+            lost.insert(m.to_string());
+        }
+    }
+    if !lost.is_empty() {
+        let names: Vec<String> = lost.into_iter().collect();
+        return Ok(Some(if names.len() == 1 {
+            format!("machine {} is unreachable", names[0])
+        } else {
+            format!("machines {} are unreachable", names.join(", "))
+        }));
+    }
+    let Some((stopped, pods)) = desired(c, app)? else {
+        return Ok(None);
+    };
+    if stopped {
+        return Ok(None);
+    }
+    for (name, target) in &pods {
+        if let Some(problem) = super::rollout::problem(c, app, name, target.generation)? {
+            return Ok(Some(problem));
+        }
+    }
+    let empty: u64 = pods
+        .iter()
+        .map(|(name, target)| {
+            (0..target.replicas)
+                .filter(|n| {
+                    !allocs
+                        .iter()
+                        .any(|a| a.instance.pod == *name && a.instance.ordinal == *n)
+                })
+                .count() as u64
+        })
+        .sum();
+    Ok(match empty {
+        0 => None,
+        1 => Some("1 pod is waiting for a machine".to_string()),
+        n => Some(format!("{n} pods are waiting for a machine")),
+    })
 }
 
 #[derive(Default)]

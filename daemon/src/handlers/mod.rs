@@ -13,6 +13,9 @@
 //!   (`capacity.needed`, `machine.idle`, `volume.*`) or fewer than 10 attempts were made
 //!   (other types), the next attempt after [`crate::jobs::next_attempt_delay`] (another
 //!   `StartHandlerRun`, which also replaces the key); else `AckHandler { gave_up }`;
+//! - it was preempted (its controller drained or left, COR-019): the next attempt at once,
+//!   with a new key (`StartHandlerRun`; the job pass never starts a handler run's attempt
+//!   with the key of the one before, v2.md §15);
 //! - the app was stopped: `AckHandler { stopped }` (the event goes again after a start);
 //! - the handler was removed or the run cancelled: `AckHandler { gave_up }`.
 //!
@@ -203,15 +206,18 @@ impl HandlerTask {
         if !app.handlers.iter().any(|h| h.job == run.job) {
             return Self::ack(ctx, app, run, HandlerOutcome::GaveUp).await;
         }
-        match run.state {
+        // A preempted attempt (its controller drained or left, COR-019) is not a failure: the
+        // next attempt starts at once, with no backoff and no attempt counted.
+        let preempted = match run.state {
             Some(JobRunState::Succeeded) => {
                 return Self::ack(ctx, app, run, HandlerOutcome::Succeeded).await;
             }
             _ if run.done => return Self::ack(ctx, app, run, HandlerOutcome::GaveUp).await,
-            Some(JobRunState::Failed) if !run.stop => {}
-            // Pending, running, unknown, or preempted: the job pass places and times it out.
+            Some(JobRunState::Failed) if !run.stop => false,
+            Some(JobRunState::Cancelled) if !run.stop => true,
+            // Pending, running or unknown: the job pass places and times it out.
             _ => return Ok(()),
-        }
+        };
         let reader = ctx.state.clone();
         let seq = run.event_seq;
         let applies = crate::probe::blocking(move || {
@@ -226,12 +232,27 @@ impl HandlerTask {
             // The event is no longer retained: nothing to hand the next attempt.
             None => true,
             Some(Some(applies)) => !applies,
-            Some(None) => run.counted >= MAX_ATTEMPTS,
+            Some(None) => !preempted && run.counted >= MAX_ATTEMPTS,
         };
         if give_up {
             return Self::ack(ctx, app, run, HandlerOutcome::GaveUp).await;
         }
         let now = Instant::now();
+        if preempted {
+            let key = self.key(ctx)?;
+            return Self::propose(
+                ctx,
+                &app.app,
+                Command::StartHandlerRun {
+                    app: app.app.clone(),
+                    event_seq: run.event_seq,
+                    job: run.job.clone(),
+                    key,
+                },
+            )
+            .await
+            .map(|_| ());
+        }
         let due = match self.retry.get(&run.run) {
             Some((attempt, due)) if *attempt == run.attempt => *due,
             _ => {

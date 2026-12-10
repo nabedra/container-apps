@@ -10,7 +10,8 @@
 //!
 //! - `StartHandlerRun` with no run in flight starts a run for the next event after the cursor
 //!   that one of the app's handlers selects (the cursor moves to just before that event); with
-//!   the run in flight whose latest attempt failed, it starts that run's next attempt. Either
+//!   the run in flight whose latest attempt failed or was preempted (a drain or leave of its
+//!   controller, COR-019), it starts that run's next attempt. Either
 //!   way it brings the run's key (`HandlerRunKey`, sealed with the data key: no plaintext in
 //!   the log), replacing the previous one, valid until the attempt's `timeout` + 60 s.
 //! - `AckHandler` ends the run in flight: `succeeded` (an attempt exited 0) and `gave_up` move
@@ -26,7 +27,10 @@
 //! FT-029), the handler task starts the next one elsewhere after its backoff with a fresh
 //! key, and the orphan keeps its allocation as a stop intent until its controller confirms
 //! the container removed or is removed (`HandlerOrphanFenced`, `state::jobs`). Every ended
-//! attempt revokes the run's key, so an orphan that runs on can no longer call the cluster.
+//! attempt revokes the run's key in the entry that ends it (failed, timed out, cancelled,
+//! preempted: [`attempt_ended`], lost with a removed machine: [`machine_removed`]), so an
+//! orphan that runs on can no longer call the cluster, and only `StartHandlerRun` gives the
+//! next attempt a key.
 //! `AttemptIdsDistinct` is unchanged: a new attempt still follows only an ended one.
 
 use super::apply::{Ctx, violates};
@@ -303,7 +307,10 @@ pub(crate) fn start_run(
     let spec = db::get_typed::<Job>(c, Kind::Job, app, job)?.map(|(j, _)| j);
     let expires = key_expiry(spec.as_ref(), ctx.at);
     if let Some(run) = in_flight {
-        // The next attempt of the run in flight, after its latest attempt failed.
+        // The next attempt of the run in flight, after its latest attempt failed or was
+        // preempted (`cancelled` in a run that goes on: its machine drained or left, COR-019).
+        // Every attempt gets a key of its own (v2.md §15, SEC-302): the next one is never
+        // placed with the key of the one before.
         let st = run_state(c, &run)?
             .ok_or_else(|| Error::internal(format!("handler run {run} has no run row")))?;
         if st.event_seq != event_seq || st.job != job {
@@ -312,9 +319,12 @@ pub(crate) fn start_run(
                 format!("app {app:?} has run {run} in flight"),
             ));
         }
-        if st.done || st.stop || st.state != Some(JobRunState::Failed) {
+        if st.done
+            || st.stop
+            || !matches!(st.state, Some(JobRunState::Failed | JobRunState::Cancelled))
+        {
             return Err(Error::conflict(format!(
-                "run {run} has no failed attempt to follow"
+                "run {run} has no ended attempt to follow"
             )));
         }
         super::tokens::revoke_run_keys(ctx, &run)?;
@@ -368,6 +378,37 @@ pub(crate) fn start_run(
         params![run.0, app, db::i(event_seq), db::i(ctx.idx)],
     )?;
     Ok(Outcome::HandlerRun { run: run.0 })
+}
+
+/// Called by `apply` where an attempt of job run `run` ends outside `jobs::record_attempt`
+/// (which revokes on every terminal state itself): preempted by the drain or leave of its
+/// machine (`jobs::allocation_released`). A handler run's key is refused from that moment
+/// (v2.md §15, SEC-302); the attempt after it gets a new one (`StartHandlerRun`).
+pub(crate) fn attempt_ended(ctx: &Ctx<'_>, run: &str) -> Result<()> {
+    if is_handler_run_id(run) {
+        super::tokens::revoke_run_keys(ctx, run)?;
+    }
+    Ok(())
+}
+
+/// Called by `apply` when machine `machine` is removed: the attempts of handler runs still
+/// going there are lost with it, and their keys are refused from that moment (v2.md §15); the
+/// job pass then records them failed and the handler task starts the next attempt elsewhere
+/// with a new key.
+pub(crate) fn machine_removed(ctx: &Ctx<'_>, machine: MachineId) -> Result<()> {
+    let runs: Vec<String> = {
+        let mut st = ctx.c.prepare_cached(
+            "SELECT DISTINCT a.id FROM job_attempt a
+               JOIN job_run j ON j.id = a.id AND j.attempt = a.attempt
+             WHERE a.machine = ?1 AND j.state IN ('pending', 'running', 'unknown')",
+        )?;
+        st.query_map([machine.to_string()], |r| r.get(0))?
+            .collect::<rusqlite::Result<_>>()?
+    };
+    for run in runs.iter().filter(|r| is_handler_run_id(r)) {
+        super::tokens::revoke_run_keys(ctx, run)?;
+    }
+    Ok(())
 }
 
 /// `AckHandler`.
