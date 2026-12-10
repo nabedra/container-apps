@@ -491,6 +491,28 @@ pub fn pods_of_app(c: &Connection, app: &str) -> crate::Result<Vec<PodRow>> {
         .collect()
 }
 
+/// Whether `apps.pods` lists the allocation of `instance` (one of [`pods_of_app`]): an app's
+/// own pods and its handler runs' attempts; a cron run's attempt is listed by `machines.pods`
+/// only (v2.md §9).
+pub fn listed_by_app_pods(instance: &InstanceId) -> bool {
+    !is_run(instance) || super::handlers::is_handler_run(instance)
+}
+
+/// How many pods `apps.pods` of `app` lists (decision 54, COR-125): its allocations that
+/// [`listed_by_app_pods`] keeps, plus the pods it should run that have no machine yet
+/// (`AppStatus.pending_pods`, the pods `scheduler::unplaced` lists). `0` for an app that is
+/// not declared (its list is `404`).
+pub fn listed_pod_count(c: &Connection, app: &str) -> crate::Result<u64> {
+    let Some(status) = app_status(c, app)? else {
+        return Ok(0);
+    };
+    let placed = db::allocs_with_prefix(c, &format!("{app}/"))?
+        .iter()
+        .filter(|a| listed_by_app_pods(&a.instance))
+        .count();
+    Ok((placed as u64).saturating_add(u64::from(status.pending_pods)))
+}
+
 /// A machine's allocations with their details.
 pub fn pods_of_machine(c: &Connection, machine: MachineId) -> crate::Result<Vec<PodRow>> {
     db::allocs_of_machine(c, machine)?
