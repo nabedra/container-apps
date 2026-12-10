@@ -17,10 +17,10 @@
 mod rt;
 mod support;
 
-use nabedra_container_apps::types::now_ms;
+use nabedra_container_apps::types::{LogSource, now_ms};
 use rt::*;
 use serde_json::{Value, json};
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::time::{Duration, Instant};
 use support::cluster::{LONG, SHORT};
 use support::v2::*;
@@ -325,6 +325,20 @@ async fn cor035_stop_removes_every_container_and_start_restores_the_same_pods() 
         "stop commits no revision"
     );
     assert_eq!(st["ready_pods"], json!(0));
+    // The pod rows leave `draining` a moment after the last container is gone (sampled by
+    // `cor035_the_pod_list_after_a_stop_settles_to_stopped_and_stays`: about 0.8 s after the
+    // stop the three pods are removed from the list together), so wait for that, then assert.
+    wait_for(
+        SHORT,
+        "every listed pod of the stopped app reads stopped",
+        || async move {
+            r.pods("a1")
+                .await
+                .iter()
+                .all(|p| p["status"] == json!("stopped"))
+        },
+    )
+    .await;
     for p in f.pods("a1").await {
         assert_eq!(
             p["status"],
@@ -373,7 +387,6 @@ async fn cor035_stop_removes_every_container_and_start_restores_the_same_pods() 
 /// reader tells "stopped" from "scaled to zero". Negative control: the app is declared at 3 and
 /// the assertion is on that value after the containers are gone.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-#[ignore = "PRODUCT: apps.status of a stopped app reports desired_pods 0 instead of the declared count (state/deploy.rs target_status)"]
 async fn cor035_stopped_app_status_keeps_desired_pods() {
     let f = Rt::start(3, 1, 0).await;
     let d = f.deploy(svc("keep", "fixture/keep:1", 3)).await;
@@ -391,6 +404,83 @@ async fn cor035_stopped_app_status_keeps_desired_pods() {
         json!(3),
         "COR-035: `desired_pods` keeps its value while the app is stopped: {st}"
     );
+}
+
+/// COR-035 [B] (what the pod list shows after a stop, sampled): three pods on three machines are
+/// stopped; for 30 s the pod list, the containers of the fake Docker and `AppStatus.stopped` are
+/// read every 250 ms and the changes are printed as a timeline. Every pod status ever listed is
+/// `ready`, `draining` or `stopped`; the containers are gone; from a moment inside the 30 s on
+/// every listed pod is `stopped` (an empty list counts as settled) and it never leaves that
+/// state again. Negative control: the timeline starts with three `ready` pods, so the sampling
+/// does see a change; a pod that stayed `draining` for the 30 s fails the settle assertion.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn cor035_the_pod_list_after_a_stop_settles_to_stopped_and_stays() {
+    let f = Rt::start(5, 3, 0).await;
+    let d = f.deploy(svc("stp", "fixture/stp:1", 3)).await;
+    f.wait_ready(&d, 90).await;
+    let t0 = Instant::now();
+    f.api().app_action("stp", "stop").await.ok();
+    let mut timeline: Vec<String> = Vec::new();
+    let mut last = String::new();
+    let mut seen: BTreeSet<String> = BTreeSet::new();
+    let mut containers_gone: Option<Duration> = None;
+    let mut settled: Option<Duration> = None;
+    let mut regressions = 0;
+    while t0.elapsed() < secs_(30) {
+        let pods = f.pods("stp").await;
+        let ctrs = f.ctrs("stp").len();
+        let st = f.status("stp").await;
+        let mut statuses: Vec<String> = pods
+            .iter()
+            .map(|p| p["status"].as_str().unwrap_or("?").to_string())
+            .collect();
+        statuses.sort();
+        seen.extend(statuses.iter().cloned());
+        let line = format!(
+            "pods [{}] containers {ctrs} stopped={} running_pods={} desired_pods={}",
+            statuses.join(","),
+            st["stopped"],
+            st["running_pods"],
+            st["desired_pods"]
+        );
+        if line != last {
+            timeline.push(format!("{:>6.2}s {line}", t0.elapsed().as_secs_f64()));
+            last = line;
+        }
+        if ctrs == 0 && containers_gone.is_none() {
+            containers_gone = Some(t0.elapsed());
+        }
+        let quiet = pods.iter().all(|p| p["status"] == json!("stopped"));
+        match (quiet, settled) {
+            (true, None) => settled = Some(t0.elapsed()),
+            (false, Some(_)) => {
+                settled = None;
+                regressions += 1;
+            }
+            _ => {}
+        }
+        tokio::time::sleep(Duration::from_millis(250)).await;
+    }
+    eprintln!(
+        "COR-035 pod list after a stop of 3 pods on 3 machines (containers gone at {containers_gone:?}, \
+         settled at {settled:?}, regressions {regressions}):\n  {}",
+        timeline.join("\n  ")
+    );
+    assert!(
+        seen.iter()
+            .all(|s| matches!(s.as_str(), "ready" | "draining" | "stopped")),
+        "statuses seen: {seen:?}"
+    );
+    assert!(
+        containers_gone.is_some(),
+        "a container is left 30 s after the stop"
+    );
+    assert!(
+        settled.is_some(),
+        "after 30 s a listed pod is not `stopped`:\n  {}",
+        timeline.join("\n  ")
+    );
+    assert_eq!(regressions, 0, "the list left `stopped` again");
 }
 
 /// v2.md §11.2, §5: `status`, `pods` and `logs` of an app that does not exist are `not_found`;
@@ -538,7 +628,6 @@ async fn cor212_pod_is_not_ready_and_not_in_dns_until_its_probe_passes() {
 /// the container being created and started), not `starting` and not `ready`. Negative control:
 /// the pod becomes `ready` once the probe passes, so the status is not stuck.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-#[ignore = "PRODUCT: a pod whose container runs with a failing ready probe reports starting, never running (machine/health.rs, state/rollout.rs status mapping)"]
 async fn cor040_container_up_with_failing_ready_probe_reports_running() {
     let f = Rt::start(7, 1, 0).await;
     let v = f.digest("fixture/up:1");
@@ -743,7 +832,6 @@ async fn cor055_failing_liveness_restarts_the_failing_pod_in_place_and_leaves_th
 /// control: a build that restarts failing pods one by one restarts at least two of the three in
 /// that window, which the start counts show.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-#[ignore = "PRODUCT: pods failing the live probe together are restarted one by one instead of left running (machine/health.rs watch, others_serving)"]
 async fn ft203_every_pod_failing_liveness_together_is_pulled_from_traffic_and_left_running() {
     let f = Rt::start(1, 3, 0).await;
     let dep = f.deploy(svc("hold", "fixture/hold:1", 3)).await;
@@ -780,6 +868,200 @@ async fn ft203_every_pod_failing_liveness_together_is_pulled_from_traffic_and_le
         );
         assert_eq!(f.starts_of(a), 1);
     }
+}
+
+/// FT-203 (b) (d) [B], COR-055, DECISIONS 11 (timing): the live probe runs every 10 s and three
+/// failures count. When one pod of the three-pod app `tri` (on three machines) and the pod of the
+/// one-pod app `one` start failing at the same moment, `one` is restarted at once with its third
+/// failure (20 to 30 s later, not later), while the `tri` pod is first pulled from traffic at its
+/// third failure and restarted two liveness intervals after that (18 to 23 s after it left
+/// traffic), and the other two `tri` pods are ready in every sample until then and are never
+/// touched; a healthy one-pod app (`ctl`) keeps its process. Negative control: the same loop
+/// reads the pulled moment and the restart moment of `tri` apart (a build that restarted
+/// at the third failure would read them together), and `one` and `tri` go through the same
+/// failures, so the difference of their restart times is the rule.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn ft203_a_one_pod_app_is_restarted_at_once_and_one_failing_pod_of_three_after_two_intervals()
+{
+    let f = Rt::start(4, 3, 0).await;
+    let d1 = f.deploy(svc("one", "fixture/one:1", 1)).await;
+    let d3 = f.deploy(svc("tri", "fixture/tri:1", 3)).await;
+    let d0 = f.deploy(svc("ctl", "fixture/ctl:1", 1)).await;
+    for d in [&d1, &d3, &d0] {
+        f.wait_ready(d, 90).await;
+    }
+    let tri_pods = f.pods("tri").await;
+    let machines: BTreeSet<&str> = tri_pods
+        .iter()
+        .map(|p| p["machine_id"].as_str().unwrap())
+        .collect();
+    assert_eq!(
+        machines.len(),
+        3,
+        "tri's pods share a machine: {}",
+        summary(&tri_pods)
+    );
+    let (one, sick, well0, well2, ctl) = (
+        "one/main/0",
+        "tri/main/1",
+        "tri/main/0",
+        "tri/main/2",
+        "ctl/main/0",
+    );
+    let untouched: Vec<(&str, Ctr)> = [well0, well2, ctl]
+        .iter()
+        .map(|a| (*a, f.ctr_of(a).unwrap()))
+        .collect();
+    assert_eq!((f.starts_of(one), f.starts_of(sick)), (1, 1));
+
+    f.health(one, true, false);
+    f.health(sick, true, false);
+    let t0 = Instant::now();
+    let (mut one_at, mut pulled_at, mut sick_at) = (None, None, None);
+    while one_at.is_none() || sick_at.is_none() {
+        let now = t0.elapsed();
+        assert!(
+            now < secs_(120),
+            "restarts not seen in 120 s: one {one_at:?} pulled {pulled_at:?} sick {sick_at:?}"
+        );
+        let pods = f.pods("tri").await;
+        if sick_at.is_none() {
+            for slot in [0u32, 2] {
+                assert_eq!(
+                    pod_of_slot(&pods, slot).unwrap()["ready"],
+                    json!(true),
+                    "at {now:?} slot {slot} left traffic: {}",
+                    summary(&pods)
+                );
+            }
+        }
+        if pulled_at.is_none() && pod_of_slot(&pods, 1).is_some_and(|p| p["ready"] == json!(false))
+        {
+            pulled_at = Some(now);
+        }
+        if one_at.is_none() && f.starts_of(one) >= 2 {
+            one_at = Some(now);
+            f.health(one, true, true);
+        }
+        if sick_at.is_none() && f.starts_of(sick) >= 2 {
+            sick_at = Some(now);
+            f.health(sick, true, true);
+        }
+        tokio::time::sleep(Duration::from_millis(200)).await;
+    }
+    let (one_at, pulled_at, sick_at) = (
+        one_at.unwrap(),
+        pulled_at.expect("pulled"),
+        sick_at.unwrap(),
+    );
+    eprintln!(
+        "FT-203: one-pod app restarted {:.1}s after the failures began; tri's pod left traffic at {:.1}s and was restarted at {:.1}s",
+        one_at.as_secs_f64(),
+        pulled_at.as_secs_f64(),
+        sick_at.as_secs_f64()
+    );
+    let secs = |d: Duration| d.as_secs_f64();
+    assert!(
+        (19.5..=33.0).contains(&secs(one_at)),
+        "the one-pod app was restarted at {one_at:?} (three failures of 10 s apart: 20 to 30 s)"
+    );
+    assert!(
+        (19.5..=33.5).contains(&secs(pulled_at)),
+        "the tri pod left traffic at {pulled_at:?}"
+    );
+    let out_for = sick_at.saturating_sub(pulled_at);
+    assert!(
+        (18.0..=23.0).contains(&secs(out_for)),
+        "the tri pod was restarted {out_for:?} after it left traffic (two liveness intervals: 20 s)"
+    );
+    assert_eq!((f.starts_of(one), f.starts_of(sick)), (2, 2));
+    for (alloc, before) in &untouched {
+        assert_eq!(&f.ctr_of(alloc).unwrap(), before, "{alloc} was touched");
+        assert_eq!(f.starts_of(alloc), 1, "{alloc} was restarted");
+    }
+    assert_eq!(
+        ids(&f.pods("tri").await),
+        ids(&tri_pods),
+        "a health restart keeps the pod ids"
+    );
+    f.wait_ready_pods("tri", 3, 60).await;
+    f.wait_ready_pods("one", 1, 60).await;
+}
+
+/// FT-203 (a) [B], DECISIONS 11: three pods of one app on three machines all fail the live
+/// probe: each pulls itself from traffic and none is restarted (no stop, no second start) while
+/// no other pod serves, 25 s after the last one left traffic; when one of them passes again it is
+/// back in traffic and the two that are still failing are restarted, once each, because another
+/// pod now serves; the pod that recovered keeps its process. The three machines see each other's
+/// state only through the committed view, so this is the rule across machines. Negative control:
+/// the restart of the two is asserted after the hold, so a build that never restarts (or always
+/// does) fails one of the two halves.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn ft203_pods_on_three_machines_stay_out_while_none_serves_and_restart_once_one_serves_again()
+{
+    let f = Rt::start(2, 3, 0).await;
+    let d = f.deploy(svc("mix", "fixture/mix:1", 3)).await;
+    f.wait_ready(&d, 90).await;
+    let pods = f.pods("mix").await;
+    let machines: BTreeSet<&str> = pods
+        .iter()
+        .map(|p| p["machine_id"].as_str().unwrap())
+        .collect();
+    assert_eq!(
+        machines.len(),
+        3,
+        "mix's pods share a machine: {}",
+        summary(&pods)
+    );
+    let allocs = ["mix/main/0", "mix/main/1", "mix/main/2"];
+    let before: Vec<Ctr> = allocs.iter().map(|a| f.ctr_of(a).unwrap()).collect();
+
+    f.health("mix/main/", true, false);
+    let r = &f;
+    wait_for(
+        secs_(60),
+        "all three pods are out of traffic",
+        || async move {
+            let p = r.pods("mix").await;
+            p.len() == 3 && p.iter().all(|x| x["ready"] == json!(false))
+        },
+    )
+    .await;
+    tokio::time::sleep(secs_(25)).await;
+    for (a, b) in allocs.iter().zip(&before) {
+        assert_eq!(f.starts_of(a), 1, "{a} was restarted while no pod served");
+        assert_eq!(f.stops_of(a), 0, "{a} was stopped while no pod served");
+        assert_eq!(&f.ctr_of(a).unwrap(), b);
+    }
+    assert_eq!(f.status("mix").await["ready_pods"], json!(0));
+
+    // Slot 0 passes again; the other two keep failing.
+    f.health("mix/main/0", true, true);
+    wait_until(secs_(45), "slot 0 serves again", || async move {
+        let p = r.pods("mix").await;
+        pod_of_slot(&p, 0)
+            .is_some_and(|x| x["ready"] == json!(true))
+            .then_some(())
+    })
+    .await;
+    wait_for(
+        secs_(75),
+        "slots 1 and 2 were started again",
+        || async move { r.starts_of("mix/main/1") >= 2 && r.starts_of("mix/main/2") >= 2 },
+    )
+    .await;
+    f.health("mix/main/", true, true);
+    tokio::time::sleep(secs_(3)).await;
+    assert_eq!(
+        f.starts_of("mix/main/0"),
+        1,
+        "the pod that recovered was restarted"
+    );
+    assert_eq!(&f.ctr_of("mix/main/0").unwrap(), &before[0]);
+    assert_eq!(f.starts_of("mix/main/1"), 2);
+    assert_eq!(f.starts_of("mix/main/2"), 2);
+    f.wait_ready_pods("mix", 3, 60).await;
+    assert_eq!(ids(&f.pods("mix").await), ids(&pods));
 }
 
 /// COR-056 [B], DECISIONS 11: a pod that never passes any probe is not restarted by liveness
@@ -868,7 +1150,6 @@ async fn ft010_a_container_that_dies_is_started_again_as_the_same_pod() {
 /// the pod is ready again within 90 s, and a `pod.ready` for the same pod follows the
 /// `pod.failed`. Negative control: the pod is `failed` and not ready until the restart.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-#[ignore = "PRODUCT: a pod whose container died and was started again stays failed and never ready (machine/health.rs, machine/reconciler.rs)"]
 async fn ft010_a_container_that_dies_is_started_again_and_the_pod_fails_then_recovers() {
     let f = Rt::start(3, 1, 0).await;
     let dep = f.deploy(svc("die", "fixture/die:1", 1)).await;
@@ -1360,7 +1641,6 @@ fn keys_of_line(l: &Value) -> Vec<String> {
 /// Negative control: the three reads are compared, so a filter that ignored `stream` returns
 /// lines labelled with the other stream or a different count.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-#[ignore = "PRODUCT: apps.logs stream=stdout|stderr answers 503 unavailable (api/v2/apps_read.rs logs)"]
 async fn cor062_stream_selection_returns_only_the_selected_stream() {
     let f = Rt::start(8, 1, 0).await;
     let d = f.deploy(svc("st", "fixture/st:1", 2)).await;
@@ -1398,6 +1678,289 @@ async fn cor062_stream_selection_returns_only_the_selected_stream() {
         all.len()
     );
     assert!(all.len() >= 2, "{all:?}");
+}
+
+/// What a test makes the fake Docker record for one container: (Unix ms, stream, message).
+type Script = Vec<(i64, &'static str, String)>;
+
+/// Five lines of pod `slot` of `app`, one second apart starting at `base`: out, err, out, err,
+/// out. Every message names its app, slot and number, so a line cannot be mistaken for another.
+fn script(app: &str, slot: u32, base: i64) -> Script {
+    let m = |k: &str| format!("{app} slot {slot} {k}");
+    vec![
+        (base, "stdout", m("out 1")),
+        (base + 1_000, "stderr", m("err 1")),
+        (base + 2_000, "stdout", m("out 2")),
+        (base + 3_000, "stderr", m("err 2")),
+        (base + 4_000, "stdout", m("out 3")),
+    ]
+}
+
+fn source(s: &str) -> LogSource {
+    if s == "stderr" {
+        LogSource::Stderr
+    } else {
+        LogSource::Stdout
+    }
+}
+
+/// One read of `GET /v2/apps/{app}/logs`: its lines by pod id, in arrival order.
+async fn read_logs(api: &V2, app: &str, query: &[(&str, &str)]) -> BTreeMap<String, Vec<Value>> {
+    let r = api
+        .raw_stream(&format!("/v2/apps/{app}/logs"), query, 1000, secs_(10))
+        .await;
+    assert_eq!(r.status, 200, "{}", r.summary());
+    let mut by: BTreeMap<String, Vec<Value>> = BTreeMap::new();
+    for l in r.lines() {
+        by.entry(l["pod_id"].as_str().expect("pod_id").to_string())
+            .or_default()
+            .push(l);
+    }
+    by
+}
+
+/// Asserts that every pod of `pods` returned exactly the lines `pick` (indexes into its
+/// [`script`]) with the stream and the timestamp the runtime recorded, in that order, timestamps
+/// not decreasing, and that no other pod returned a line.
+#[track_caller]
+fn assert_logs(
+    what: &str,
+    got: &BTreeMap<String, Vec<Value>>,
+    pods: &[Value],
+    app: &str,
+    base: i64,
+    pick: &[usize],
+) {
+    let want_pods: BTreeSet<&str> = if pick.is_empty() {
+        BTreeSet::new()
+    } else {
+        pods.iter().map(|p| p["id"].as_str().unwrap()).collect()
+    };
+    assert_eq!(
+        got.keys().map(String::as_str).collect::<BTreeSet<_>>(),
+        want_pods,
+        "{what}: the pods that returned lines"
+    );
+    for (pid, lines) in got {
+        let slot = slot_of(pid);
+        let full = script(app, slot, base);
+        let want: Vec<(i64, String, String)> = pick
+            .iter()
+            .map(|i| (full[*i].0, full[*i].1.to_string(), full[*i].2.clone()))
+            .collect();
+        let have: Vec<(i64, String, String)> = lines
+            .iter()
+            .map(|l| {
+                assert_eq!(
+                    keys_of_line(l),
+                    keys(&["timestamp", "app_id", "pod_id", "stream", "message"]),
+                    "{what}: {l}"
+                );
+                assert_eq!(l["app_id"], json!(app), "{what}: {l}");
+                (
+                    l["timestamp"].as_i64().expect("timestamp"),
+                    l["stream"].as_str().expect("stream").to_string(),
+                    l["message"].as_str().expect("message").to_string(),
+                )
+            })
+            .collect();
+        assert_eq!(have, want, "{what}: lines of {pid}");
+        assert!(
+            have.windows(2).all(|w| w[0].0 <= w[1].0),
+            "{what}: timestamps of {pid} decrease: {have:?}"
+        );
+    }
+}
+
+/// COR-062 [B], v2.md §9 `Log`, §13.2: each pod's lines carry the stream and the time its runtime
+/// recorded (the fake records out, err, out, err, out, one second apart, a minute in the past, so
+/// a timestamp stamped at read time fails); `stream=stdout` and `stream=stderr` return exactly the
+/// lines written to that stream and `all` returns the five; `tail=n` returns the last `n` lines of
+/// the SELECTED streams of each pod, with and without `follow`; `tail=0` returns nothing; an unknown
+/// `stream` is `invalid` and names the parameter. The fake cannot append during a follow, so the
+/// follow half checks `tail` and `stream` pass through and that the retained lines come back.
+/// Negative control: the cases have different expected line sets (5, 3, 2, 2, 1, 3, 5, 0), so a
+/// filter that ignored `stream` or `tail` fails at least one; every message is unique to its line.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn cor062_logs_keep_the_runtimes_stream_and_time_and_tail_counts_the_selected_lines() {
+    let f = Rt::start(6, 1, 0).await;
+    let d = f.deploy(svc("lgs", "fixture/lgs:1", 2)).await;
+    f.wait_ready(&d, 90).await;
+    let pods = f.pods("lgs").await;
+    assert_eq!(pods.len(), 2, "{}", summary(&pods));
+    let base = now_ms() - 60_000;
+    for c in f.ctrs("lgs") {
+        let slot: u32 = c.alloc.rsplit('/').next().unwrap().parse().unwrap();
+        for (t, s, m) in script("lgs", slot, base) {
+            f.c.world.append_log(&c.id, source(s), t, &m);
+        }
+    }
+    let api = f.api();
+    let cases: Vec<(&str, Vec<(&str, &str)>, Vec<usize>)> = vec![
+        ("no filter", vec![], vec![0, 1, 2, 3, 4]),
+        ("stream=all", vec![("stream", "all")], vec![0, 1, 2, 3, 4]),
+        ("stream=stdout", vec![("stream", "stdout")], vec![0, 2, 4]),
+        ("stream=stderr", vec![("stream", "stderr")], vec![1, 3]),
+        ("tail=2", vec![("tail", "2")], vec![3, 4]),
+        (
+            "tail=2 stream=stderr",
+            vec![("tail", "2"), ("stream", "stderr")],
+            vec![1, 3],
+        ),
+        (
+            "tail=1 stream=stdout",
+            vec![("tail", "1"), ("stream", "stdout")],
+            vec![4],
+        ),
+        (
+            "tail=3 stream=stdout",
+            vec![("tail", "3"), ("stream", "stdout")],
+            vec![0, 2, 4],
+        ),
+        ("tail=9", vec![("tail", "9")], vec![0, 1, 2, 3, 4]),
+        ("tail=0", vec![("tail", "0")], vec![]),
+    ];
+    for follow in [false, true] {
+        for (what, q, pick) in &cases {
+            let mut q = q.clone();
+            if follow {
+                q.push(("follow", "true"));
+            }
+            let got = read_logs(&api, "lgs", &q).await;
+            assert_logs(
+                &format!("{what} follow={follow}"),
+                &got,
+                &pods,
+                "lgs",
+                base,
+                pick,
+            );
+        }
+    }
+    for bad in ["sideways", "err"] {
+        let e = api
+            .get(&format!("/v2/apps/lgs/logs?stream={bad}"))
+            .await
+            .expect_error(400, "invalid");
+        assert!(
+            e.path.as_deref().is_some_and(|p| p.contains("stream")),
+            "the error names the parameter: {e:?}"
+        );
+    }
+}
+
+/// COR-062 [B], v2.md §13.2 `pod_id`: while a rollout replaced the pod of a one-pod app on the one
+/// machine, so that two containers of one slot exist, the id of each pod returns the log of its
+/// own container (the old pod its "old" line, the new pod its "new" line, never the other's),
+/// the read without `pod_id` labels every line with the pod it came from, and once the old pod
+/// is gone its id is `not_found` while the new pod's id still answers. Negative control: the two
+/// containers record different lines, so a read that picked the slot's newest container for both
+/// ids fails the first assertion.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn cor062_a_pod_id_returns_its_own_containers_log_after_its_slot_was_replaced() {
+    let f = Rt::start(7, 1, 0).await;
+    let d1 = f.deploy(svc("lgr", "fixture/lgr:1", 1)).await;
+    f.wait_ready(&d1, 90).await;
+    let old_pod = f.pods("lgr").await[0]["id"].as_str().unwrap().to_string();
+    let old_ctr = f.ctr_of("lgr/main/0").unwrap();
+    let base = now_ms() - 30_000;
+    f.c.world
+        .append_log(&old_ctr.id, LogSource::Stdout, base, "lgr old container");
+    f.c.world.append_log(
+        &old_ctr.id,
+        LogSource::Stderr,
+        base + 500,
+        "lgr old container err",
+    );
+
+    let d2 = f.deploy(svc("lgr", "fixture/lgr:2", 1)).await;
+    let r = &f;
+    let oc = &old_ctr;
+    let new_ctr = wait_until(SHORT, "the replacement's container runs", || async move {
+        r.ctrs("lgr")
+            .into_iter()
+            .find(|c| c.generation > oc.generation)
+    })
+    .await;
+    f.c.world.append_log(
+        &new_ctr.id,
+        LogSource::Stdout,
+        base + 1_000,
+        "lgr new container",
+    );
+    // Both pods are listed: the old one serves until the new one has been ready for 10 s.
+    let pods = f.pods("lgr").await;
+    assert_eq!(pods.len(), 2, "{}", summary(&pods));
+    let new_pod = pods
+        .iter()
+        .map(|p| p["id"].as_str().unwrap().to_string())
+        .find(|i| *i != old_pod)
+        .expect("a second pod");
+    let api = f.api();
+    let messages = |m: &BTreeMap<String, Vec<Value>>, pod: &str| -> Vec<String> {
+        m.get(pod)
+            .map(|v| {
+                v.iter()
+                    .map(|l| l["message"].as_str().unwrap().to_string())
+                    .collect()
+            })
+            .unwrap_or_default()
+    };
+    let old_read = read_logs(&api, "lgr", &[("pod_id", old_pod.as_str())]).await;
+    assert_eq!(
+        old_read.keys().collect::<Vec<_>>(),
+        vec![&old_pod],
+        "the old pod's read returned lines of another pod"
+    );
+    assert_eq!(
+        messages(&old_read, &old_pod),
+        vec!["lgr old container", "lgr old container err"],
+        "the old pod's id did not return its own container's log"
+    );
+    let stderr_only = read_logs(
+        &api,
+        "lgr",
+        &[("pod_id", old_pod.as_str()), ("stream", "stderr")],
+    )
+    .await;
+    assert_eq!(
+        messages(&stderr_only, &old_pod),
+        vec!["lgr old container err"]
+    );
+    let new_read = read_logs(&api, "lgr", &[("pod_id", new_pod.as_str())]).await;
+    assert_eq!(
+        new_read.keys().collect::<Vec<_>>(),
+        vec![&new_pod],
+        "the new pod's read returned lines of another pod"
+    );
+    assert_eq!(
+        messages(&new_read, &new_pod),
+        vec!["lgr new container"],
+        "the new pod's id did not return its own container's log"
+    );
+    let both = read_logs(&api, "lgr", &[]).await;
+    for (pod, lines) in &both {
+        let own = if *pod == old_pod {
+            "old"
+        } else {
+            assert_eq!(*pod, new_pod);
+            "new"
+        };
+        for l in lines {
+            assert!(
+                l["message"].as_str().unwrap().contains(own),
+                "a line of the {own} pod came from the other container: {l}"
+            );
+        }
+    }
+
+    // The rollout ends: the old pod is gone, the new pod's log stays.
+    f.wait_ready(&d2, 120).await;
+    api.get(&format!("/v2/apps/lgr/logs?pod_id={}", enc(&old_pod)))
+        .await
+        .expect_error(404, "not_found");
+    let after = read_logs(&api, "lgr", &[("pod_id", new_pod.as_str())]).await;
+    assert_eq!(messages(&after, &new_pod), vec!["lgr new container"]);
 }
 
 // ═════════════════════════════ events ═════════════════════════════

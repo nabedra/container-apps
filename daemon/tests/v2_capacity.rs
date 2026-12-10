@@ -532,7 +532,6 @@ async fn cor308_surge_pod_without_room_is_reported_and_old_pods_stay() {
 /// COR-308, RES-202 (surge payload): a rollout can hold one extra pod at a time (AtMostOneSurge,
 /// plans/1.1.0/cluster/app.md "Rollouts" 1 and 3: "the extra pod is pending"), so the shortage of
 /// a 3-replica rollout with no room is ONE pod of its own size, not one per replica.
-#[ignore = "PRODUCT: a rollout with no room reports every replica's replacement as pending (pending_pods 3, requested cpu 3) although at most one surge pod can exist (scheduler/mod.rs pass: `surging` is set only when a surge is placed)"]
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn cor308_surge_shortage_is_one_extra_pod() {
     let f = fleet(0, vec![worker(1.0), worker(1.0), worker(1.0)], T).await;

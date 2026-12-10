@@ -2015,5 +2015,99 @@ async fn cor105_machine_left_event_names_the_machine() {
     f.shutdown().await;
 }
 
+/// COR-105 [B], v2.md §12.2 (`machine.lost` / `machine.ready`): a worker whose daemon restarts
+/// right after its enrolment is not reported `machine.lost` (the leader's term is older than the
+/// 2 s unreachable delay of the harness when it enrols, so a timer started with the term would
+/// commit it unreachable at once): for 8 s (four delays) after the enrolment the machine never
+/// reads `unreachable` and no `machine.lost` exists; then the worker's daemon is stopped for
+/// good, the machine is committed `unreachable` with exactly one `machine.lost`, and when its
+/// daemon returns it is `active` again with a `machine.ready` after the `machine.lost` and no
+/// second `machine.lost`. Negative control: the second half shows the stream does emit
+/// `machine.lost` for a machine that is really gone, so the empty first half is not vacuous.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn cor105_a_worker_restarted_after_enrolment_is_not_lost_and_a_returning_machine_is_ready_again()
+ {
+    let mut f = Fleet::exact(6, vec![Spec::roomy()], 1).await;
+    let api = f.api();
+    tokio::time::sleep(Duration::from_secs(5)).await;
+    let w = f.add_worker(Spec::roomy()).await;
+    let wid = f.id(w);
+    let start = Instant::now();
+    while start.elapsed() < Duration::from_secs(8) {
+        let m = f.machine(w).await;
+        assert_ne!(
+            m["status"],
+            json!("unreachable"),
+            "the new worker was committed unreachable {:?} after its enrolment: {m}",
+            start.elapsed()
+        );
+        tokio::time::sleep(Duration::from_millis(200)).await;
+    }
+    let lost = api.events_after(0, &["machine.lost"]).await;
+    assert!(
+        lost.is_empty(),
+        "machine.lost for a machine that was only restarted: {lost:?}"
+    );
+    let joined: Vec<Value> = api
+        .events_after(0, &["machine.joined"])
+        .await
+        .into_iter()
+        .filter(|e| e["machine_id"] == json!(wid))
+        .collect();
+    assert_eq!(joined.len(), 1, "machine.joined of the worker: {joined:?}");
+
+    // The worker is really gone, then it returns.
+    let cursor = api
+        .events_after(0, &[])
+        .await
+        .last()
+        .and_then(|e| e["id"].as_u64())
+        .expect("events exist");
+    f.c.kill(w).await;
+    wait_machine(&api, &wid, "the killed worker is unreachable", 60, |m| {
+        m["status"] == json!("unreachable")
+    })
+    .await;
+    let of_worker = |events: Vec<Value>| -> Vec<(u64, String)> {
+        events
+            .into_iter()
+            .filter(|e| e["machine_id"] == json!(wid))
+            .map(|e| {
+                assert_eq!(e["data"]["machine_id"], json!(wid), "{e}");
+                (
+                    e["id"].as_u64().unwrap(),
+                    e["type"].as_str().unwrap().to_string(),
+                )
+            })
+            .collect()
+    };
+    let gone = of_worker(
+        api.events_after(cursor, &["machine.lost", "machine.ready"])
+            .await,
+    );
+    assert_eq!(
+        gone.iter().map(|e| e.1.as_str()).collect::<Vec<_>>(),
+        vec!["machine.lost"],
+        "events while the worker is gone: {gone:?}"
+    );
+    f.c.start(w).await;
+    f.wait_local(w).await;
+    wait_machine(&api, &wid, "the returned worker is active", 60, |m| {
+        m["status"] == json!("active")
+    })
+    .await;
+    let back = of_worker(
+        api.events_after(cursor, &["machine.lost", "machine.ready"])
+            .await,
+    );
+    assert_eq!(
+        back.iter().map(|e| e.1.as_str()).collect::<Vec<_>>(),
+        vec!["machine.lost", "machine.ready"],
+        "events after the worker returned: {back:?}"
+    );
+    assert!(back[1].0 > back[0].0);
+    f.shutdown().await;
+}
+
 #[allow(dead_code)]
 const _USED: (Duration, Duration) = (LONG, SHORT);

@@ -178,7 +178,6 @@ async fn cor210_stateless_rollout_surges_one_pod_and_never_drops_below_the_count
 /// serve. Negative control: the same samples hold `rolling_out` while old pods are ready, so a
 /// status that read `ready` early (the 1.0.0 defect) would be caught by the state check.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-#[ignore = "PRODUCT: apps.status counts only the target generation, so ready_pods reads 0 and pending_pods 3 while 3 old pods serve a rollout (state/deploy.rs target_status)"]
 async fn cor210_app_status_counts_do_not_read_zero_while_old_pods_serve_a_rollout() {
     let f = Rt::start(1, 3, 0).await;
     let d1 = f.deploy(svc("cnt", "fixture/cnt:1", 3)).await;
@@ -491,6 +490,168 @@ async fn cor211_a_deploy_replaced_before_it_converged_is_superseded() {
             .all(|p| p["image"].as_str().unwrap().ends_with(&format!("@{v3}")))
     );
     assert_eq!(f.ctrs("sup").len(), 3, "a v1 or v2 container is left");
+}
+
+/// COR-211 [B], v2.md §10.2: a deployment's status is scoped to its own generation. Three
+/// deployments of one app (v1, v2 held not ready, then v3): while v2 is the current generation,
+/// v1's deployment reads `superseded` and reports v1's generation in its `AppStatus`, v2's reads
+/// `rolling_out` and reports v2's; once v3 replaces v2 before it converged, v2's reads
+/// `superseded` within 2 s and still reports v2's generation, v3's reports v3's and becomes
+/// `ready`; `apps.status` always reports the current generation; each deployment status carries
+/// the revision its own deploy committed. Negative control: every read compares three
+/// different generations, so a status derived from the app's current generation fails the
+/// first of them.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn cor211_each_deployments_status_reports_its_own_generation_and_a_replaced_one_is_superseded()
+ {
+    let f = Rt::start(6, 1, 0).await;
+    let d1 = f.deploy(svc("scope", "fixture/scope:1", 2)).await;
+    f.wait_ready(&d1, 90).await;
+    let g1 = generation(&f.status("scope").await);
+    let entry = |s: &Value| -> Value {
+        let apps = s["apps"].as_array().expect("apps");
+        assert_eq!(apps.len(), 1, "{s}");
+        assert_eq!(apps[0]["app_id"], json!("scope"), "{s}");
+        apps[0].clone()
+    };
+    let ready1 = f.dep(&d1).await;
+    assert_eq!(ready1["state"], json!("ready"));
+    assert_eq!(entry(&ready1)["generation"], json!(g1));
+
+    let v2 = f.digest("fixture/scope:2");
+    f.health(&v2, false, true);
+    let d2 = f.deploy(svc("scope", "fixture/scope:2", 2)).await;
+    wait_rolling(&f, &d2).await;
+    let g2 = generation(&f.status("scope").await);
+    assert_eq!(g2, g1 + 1, "one update commits one generation");
+    let (s1, s2) = (f.dep(&d1).await, f.dep(&d2).await);
+    assert_eq!(s1["state"], json!("superseded"), "{s1}");
+    assert_eq!(
+        entry(&s1)["generation"],
+        json!(g1),
+        "the old deployment reports another deployment's generation: {s1}"
+    );
+    assert_eq!(s2["state"], json!("rolling_out"), "{s2}");
+    assert_eq!(
+        entry(&s2)["generation"],
+        json!(g2),
+        "the new deployment does not report its own generation: {s2}"
+    );
+    assert_eq!(s1["revision"], d1["revision"]);
+    assert_eq!(s2["revision"], d2["revision"]);
+    eprintln!("COR-211 superseded deployment entry: {}", entry(&s1));
+
+    // v3 replaces v2 before it converged.
+    let d3 = f.deploy(svc("scope", "fixture/scope:3", 2)).await;
+    let r = &f;
+    let s2 = wait_until(secs_(2), "v2's deployment is superseded", || {
+        let d2 = d2.clone();
+        async move {
+            let s = r.dep(&d2).await;
+            (s["state"] == json!("superseded")).then_some(s)
+        }
+    })
+    .await;
+    assert_eq!(entry(&s2)["generation"], json!(g2), "{s2}");
+    let g3 = generation(&f.status("scope").await);
+    assert_eq!(g3, g2 + 1);
+    let s3 = f.dep(&d3).await;
+    assert!(
+        matches!(s3["state"].as_str(), Some("pending" | "rolling_out")),
+        "{s3}"
+    );
+    assert_eq!(entry(&s3)["generation"], json!(g3), "{s3}");
+    f.wait_ready(&d3, 150).await;
+    let (s1, s2, s3) = (f.dep(&d1).await, f.dep(&d2).await, f.dep(&d3).await);
+    assert_eq!(s3["state"], json!("ready"), "{s3}");
+    assert_eq!(entry(&s3)["generation"], json!(g3));
+    assert_eq!(s2["state"], json!("superseded"), "{s2}");
+    assert_eq!(entry(&s2)["generation"], json!(g2));
+    assert_eq!(s1["state"], json!("superseded"), "{s1}");
+    assert_eq!(entry(&s1)["generation"], json!(g1));
+    let st = f.status("scope").await;
+    assert_eq!(
+        st["generation"],
+        json!(g3),
+        "apps.status is the current generation"
+    );
+    assert_eq!(st["state"], json!("ready"));
+}
+
+/// COR-210 [B] (1), v2.md plan "Rollouts" 1: the old pod of a slot is retired when the
+/// replacement's readiness hold ends, not at a later periodic tick. A three-pod app is updated; for
+/// each slot the time between the first sample (every 50 ms) that reads the new pod ready and
+/// the runtime's `stop` of the slot's old container is measured: it is the 10 s hold plus the
+/// time the daemon needs to act on its end, and each of the three is between 9.5 s and 11.5 s.
+/// Negative control: the three cycles are independent phases of a 5 s task tick, so a build that
+/// retires on the tick instead of at the end of the hold has gaps spread over 10 to 15 s and
+/// fails at least one of the three bounds with probability above 97 %.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn cor210_the_old_pod_is_retired_within_a_second_of_the_end_of_the_hold() {
+    let f = Rt::start(8, 3, 0).await;
+    let d1 = f.deploy(svc("hz", "fixture/hz:1", 3)).await;
+    f.wait_ready(&d1, 90).await;
+    let g1 = generation(&f.status("hz").await);
+    f.deploy(svc("hz", "fixture/hz:2", 3)).await;
+    let g2 = g1 + 1;
+    let t0 = Instant::now();
+    let mut ready_seen: BTreeMap<u32, Instant> = BTreeMap::new();
+    loop {
+        let pods = f.pods("hz").await;
+        let now = Instant::now();
+        for p in &pods {
+            if p["generation"] == json!(g2) && p["ready"] == json!(true) {
+                ready_seen
+                    .entry(slot_of(p["id"].as_str().unwrap()))
+                    .or_insert(now);
+            }
+        }
+        let done = pods.len() == 3
+            && pods
+                .iter()
+                .all(|p| p["generation"] == json!(g2) && p["ready"] == json!(true));
+        if done && ready_seen.len() == 3 {
+            break;
+        }
+        assert!(
+            t0.elapsed() < secs_(150),
+            "the rollout does not end: {}",
+            summary(&pods)
+        );
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    }
+    let calls = f.c.world.calls();
+    let mut gaps = Vec::new();
+    for slot in 0..3u32 {
+        let alloc = format!("hz/main/{slot}");
+        let stop = calls
+            .iter()
+            .filter(|c| {
+                c.op == support::Op::Stop
+                    && c.alloc.as_deref() == Some(alloc.as_str())
+                    && c.generation == Some(g1)
+            })
+            .map(|c| c.at)
+            .min()
+            .unwrap_or_else(|| panic!("the old container of {alloc} was never stopped"));
+        let seen = ready_seen[&slot];
+        assert!(
+            stop >= seen,
+            "{alloc}: the old pod stopped before its replacement was seen ready"
+        );
+        gaps.push((slot, stop.duration_since(seen)));
+    }
+    eprintln!("COR-210 old pod retired after the replacement was seen ready: {gaps:?}");
+    for (slot, gap) in &gaps {
+        assert!(
+            *gap >= Duration::from_millis(9_500),
+            "slot {slot}: the old pod went {gap:?} after its replacement was ready (hold is 10 s): {gaps:?}"
+        );
+        assert!(
+            *gap <= Duration::from_millis(11_500),
+            "slot {slot}: the old pod went {gap:?} after its replacement was ready; the hold ended after 10 s: {gaps:?}"
+        );
+    }
 }
 
 /// COR-211 [B] (d): a batch of a healthy app and a failing app is not `ready` while the failing
@@ -894,7 +1055,6 @@ async fn res202_a_rollout_with_no_room_waits_and_completes_when_a_machine_joins(
 /// while three old pods serve. Negative control: the old pods are asserted ready in `apps.pods`
 /// at the same sample.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-#[ignore = "PRODUCT: during a rollout apps.status counts only the target generation: pending_pods reads 3 (not the 1 surge pod) and ready_pods 0 with 3 old pods serving (state/deploy.rs target_status)"]
 async fn res202_pending_pods_reports_the_one_surge_pod_while_old_pods_serve() {
     let f = Rt::start(2, 3, 0).await;
     for i in 0..3 {
