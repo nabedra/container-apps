@@ -1237,6 +1237,7 @@ impl StateReader {
                         .apps
                         .iter()
                         .find(|a| a.state == S::RollingOut)
+                        .or_else(|| status.apps.iter().find(|a| a.state == S::Degraded))
                         .or_else(|| status.apps.iter().find(|a| a.state != S::Ready)),
                     _ => None,
                 };

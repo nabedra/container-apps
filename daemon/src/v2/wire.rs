@@ -1279,6 +1279,9 @@ pub enum DeploymentState {
     Failed,
     Superseded,
     Stopped,
+    /// `AppStatus.state` only (decision 47): the app rolled out and has fewer ready pods on
+    /// reachable machines than desired. Never a deployment's own state.
+    Degraded,
 }
 
 // ───────────────────────────── §12 events ─────────────────────────────

@@ -421,14 +421,25 @@ pub(crate) fn target_status(
     let mut ready_slots = BTreeSet::new();
     let mut placed_slots = BTreeSet::new();
     let mut older_left = false;
+    // Decision 47: the wanted slots with a ready pod on a reachable machine, of the target
+    // generation and of any generation.
+    let mut live_slots = BTreeSet::new();
+    let mut live_any = BTreeSet::new();
     for a in &allocs {
         if a.generation < t.generation {
             older_left = true;
+        }
+        let live = counted(&a) && a.status == CommittedStatus::Ready && a.instance.ordinal < wanted;
+        if live {
+            live_any.insert(a.instance.ordinal);
         }
         if a.generation == t.generation && a.state == AllocationState::Active {
             placed_slots.insert(a.instance.ordinal);
             if a.status == CommittedStatus::Ready && a.instance.ordinal < wanted {
                 ready_slots.insert(a.instance.ordinal);
+                if live {
+                    live_slots.insert(a.instance.ordinal);
+                }
             }
         }
     }
@@ -484,12 +495,38 @@ pub(crate) fn target_status(
     } else {
         (S::Pending, None)
     };
+    // Decision 47: the app's own state follows its counts. Once its generation rolled out,
+    // an app with fewer ready pods on reachable machines than desired is `degraded`, with
+    // the cause in `message`: by the counts when a slot's only ready pod is on a machine
+    // committed unreachable, and while lifecycle events say so (it emitted `app.degraded`
+    // and not yet `app.ready`: a pod that failed or a slot left with no pod). The
+    // deployment's own state (rules 1-6, returned beside) keeps its rule: a pod's committed
+    // readiness, so a finished deployment does not turn back to `rolling_out` because a
+    // machine stopped answering; `apps.status` and each `DeploymentStatus.apps` entry tell.
+    let degraded = match state {
+        S::Ready => pod_row.is_some() && wanted > 0 && count(live_slots.len()) < wanted,
+        S::RollingOut | S::Pending => !older_left && super::lifecycle::degraded(c, &t.app)?,
+        _ => false,
+    };
+    let (app_state, app_message) = if degraded {
+        (
+            S::Degraded,
+            Some(super::lifecycle::degraded_message(
+                c,
+                &t.app,
+                live_any.len() as u64,
+                u64::from(wanted),
+            )?),
+        )
+    } else {
+        (state, message.clone())
+    };
     // The `AppStatus` entry is never `superseded` (v2.md §10.2: rules 3-6 for the app's
     // current generation): a superseded deployment's entry keeps its own generation and the
     // counts, with the state and message `apps.status` gives now. An app that is gone wants
     // no pod (rule 5: `ready`), and its message says it was removed.
     (status.state, status.message) = if state != S::Superseded {
-        (state, message.clone())
+        (app_state, app_message)
     } else {
         match &decl {
             Some(d) => {
