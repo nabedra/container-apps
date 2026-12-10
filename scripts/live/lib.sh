@@ -206,6 +206,8 @@ prepare_machines() {
 stop_events() {
 	if [ -f "$WORK/events.pid" ]; then kill "$(cat "$WORK/events.pid")" 2>/dev/null || true; fi
 	rm -f "$WORK/events.pid"
+	if [ -f "$WORK/events2.pid" ]; then kill "$(cat "$WORK/events2.pid")" 2>/dev/null || true; fi
+	rm -f "$WORK/events2.pid"
 }
 
 teardown() {
@@ -224,8 +226,10 @@ teardown() {
 # machines' network, for the SDK live tests. It has no nca and no Docker.
 start_client() {
 	docker rm -f "$(ctr client)" >/dev/null 2>&1 || true
+	# /signals: a directory the SDK live tests use to ask this script to restart a daemon.
+	mkdir -p "$WORK/signals"
 	docker run -d --name "$(ctr client)" --network "$LIVE_NET" --ip "$CLIENT_IP" \
-		--cpus 1 --memory 1g -v "$ROOT/sdk/python:/sdk:ro" -e PYTHONDONTWRITEBYTECODE=1 \
+		--cpus 1 --memory 1g -v "$ROOT/sdk/python:/sdk:ro" -v "$WORK/signals:/signals" -e PYTHONDONTWRITEBYTECODE=1 \
 		"$CLIENT_IMAGE" sleep infinity >>"$LOG" 2>&1
 }
 
