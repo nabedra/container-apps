@@ -207,8 +207,34 @@ pub(crate) fn plan(
             }
             continue;
         }
+        // A replica slot that no longer exists (a scale-down): a row that never got a disk
+        // goes, so the status stops naming it. A slot's disk is kept for a scale-up (plan
+        // `cluster/app/volumes.md`); it is detached once idle like any other.
+        if let Some(instance) = row.instance().filter(|_| {
+            !row.removed
+                && row.external_id.is_none()
+                && matches!(row.state.as_str(), rows::PENDING | rows::FAILED)
+        }) {
+            let replicas = snap
+                .pods
+                .iter()
+                .find(|(a, p, _)| *a == row.app && p.name == MAIN_POD)
+                .map_or(0, |(_, p, _)| p.replicas);
+            if instance.ordinal >= replicas && !allocs.contains_key(&instance) {
+                out.push(command(
+                    id,
+                    VolumeOp::Delete,
+                    RequestPayload {
+                        forget: true,
+                        ..Default::default()
+                    },
+                ));
+                continue;
+            }
+        }
         if row.state == rows::FAILED {
-            // Waits for a redeploy of its app (or its removal).
+            // Waits for a redeploy of its app. On a removed volume it is final: the removal
+            // reset the failures before it (`volume_removed`).
             continue;
         }
         match (row.state.as_str(), row.instance()) {
