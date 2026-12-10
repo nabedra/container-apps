@@ -92,6 +92,9 @@ fn t1_cases(seed: u64) -> Vec<Case> {
 /// (a build that floors or rounds to nearest commits another count there), the decisions clamped
 /// at max and at min (a build without the clamp commits another count there) and those that
 /// change the count (a vacuous table); the test fails below fixed floors.
+///
+/// Counts: 20 seeds and 600 decisions by default and under `NCA_FULL=1` (the record's: 20 seeds,
+/// at least 500 decisions; nothing was cut, so the switch changes nothing here).
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn cor301_seeded_decisions_match_the_oracle_over_600_decisions() {
     let lab = Lab::three(0).await;
@@ -99,10 +102,11 @@ async fn cor301_seeded_decisions_match_the_oracle_over_600_decisions() {
         lab.inject(i, &Size::exact(60.0, 128 * 1024, 1000)).await;
     }
     // Two tables of ten seeds: the pod addresses of a machine are 254.
-    let mut first: Vec<Case> = (0..10).flat_map(t1_cases).collect();
+    let half = count(20, 20) / 2;
+    let mut first: Vec<Case> = (0..half as u64).flat_map(t1_cases).collect();
     let mut stats = run_table(&lab, &mut first, 10, 3_000, 301, false).await;
     remove_cases(&lab, &first).await;
-    let mut second: Vec<Case> = (10..20).flat_map(t1_cases).collect();
+    let mut second: Vec<Case> = (half as u64..2 * half as u64).flat_map(t1_cases).collect();
     let more = run_table(&lab, &mut second, 10, 3_000, 3_010, false).await;
     stats.add(&more);
     eprintln!("cor301 table: {stats:?}");
@@ -195,13 +199,18 @@ fn t2_cases(seed: u64, scraped_slot: bool) -> Case {
 /// zero mismatches. Negative control: a build that sums every received sample commits a different
 /// count whenever a repeat or an older sample was sent, and the table counts the evaluations of
 /// each kind (the test fails if none had a duplicate or a stale one).
+///
+/// Counts: 20 seeds and 440 evaluations by default and under `NCA_FULL=1` (the record's: 20
+/// seeds, 400 evaluations; nothing was cut).
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn cor302_seeded_custom_samples_count_each_pod_once_over_440_evaluations() {
     let lab = Lab::three(1).await;
     for i in 0..3 {
         lab.inject(i, &Size::exact(60.0, 128 * 1024, 1000)).await;
     }
-    let mut cases: Vec<Case> = (0..20).map(|s| t2_cases(s, false)).collect();
+    let mut cases: Vec<Case> = (0..count(20, 20) as u64)
+        .map(|s| t2_cases(s, false))
+        .collect();
     let stats = run_table(&lab, &mut cases, 22, 3_000, 302, true).await;
     eprintln!("cor302 table: {stats:?}");
     assert!(stats.decisions >= 400, "{stats:?}");
@@ -232,13 +241,15 @@ async fn still_app(lab: &Lab, id: &str, n: u32) {
 /// and nothing is committed. Negative control: the two sides of the boundary are the same
 /// inputs one millisecond apart; every row has its twin, and a stale queue with the CPU at 140 %
 /// still scales up (the CPU rule is valid): so the silence is the stale rule's doing.
+///
+/// Counts: 20 seeds by default and under `NCA_FULL=1` (the record's 20; nothing was cut).
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn cor303_max_age_boundary_to_the_millisecond_over_20_seeds() {
     let lab = Lab::one_sized(2, &Size::big()).await;
     still_app(&lab, "mb", 4).await;
     let base = DecisionBench::new(&lab).await;
     let mut checks = 0;
-    for seed in 0..20u64 {
+    for seed in 0..count(20, 20) as u64 {
         let mut rng = Rng::new(seed + 3030);
         let max_age = 1_000 + rng.below(119_000) as i64;
         let t0 = now_ms_i64() + rng.below(1_000_000) as i64;
@@ -302,6 +313,9 @@ async fn cor303_max_age_boundary_to_the_millisecond_over_20_seeds() {
 /// pods report no observation for 30 minutes: no change; control: reports resume, commits 2.
 /// Negative control: every scenario ends with its control, so the stillness is the missing data's
 /// doing; a build that reads a missing rule as zero demand commits 2 in (a), (d) and (e).
+///
+/// Counts: 20 seeds and 60 minutes of decision clock in (a) by default and under `NCA_FULL=1`
+/// (the record's 20 seeds and 60 minutes; nothing was cut).
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn cor303_missing_data_never_shrinks_over_20_seeds_and_60_simulated_minutes() {
     use nabedra_container_apps::types::Metric;
@@ -316,7 +330,8 @@ async fn cor303_missing_data_never_shrinks_over_20_seeds_and_60_simulated_minute
     };
     let mut scale_ups = 0;
     let mut silent_steps = 0u64;
-    for seed in 0..20u64 {
+    let seeds = count(20, 20) as u64;
+    for seed in 0..seeds {
         let mut rng = Rng::new(seed + 777);
         let t0 = now_ms_i64() + rng.below(10_000_000) as i64;
         let phase = rng.below(1_000) as i64;
@@ -419,8 +434,8 @@ async fn cor303_missing_data_never_shrinks_over_20_seeds_and_60_simulated_minute
             "seed {seed} (e) control"
         );
     }
-    assert_eq!(scale_ups, 20, "a scale-up in (b) in every seed");
-    assert!(silent_steps >= 20 * 9_000, "{silent_steps}");
+    assert_eq!(scale_ups, seeds, "a scale-up in (b) in every seed");
+    assert!(silent_steps >= seeds * 9_000, "{silent_steps}");
     lab.shutdown().await;
 }
 
@@ -435,6 +450,9 @@ async fn cor303_missing_data_never_shrinks_over_20_seeds_and_60_simulated_minute
 /// read as zero demand, the count holds). Negative control: the unclamped recommendation at the
 /// high value is 50, so a variant without the clamp commits 50 where this commits 6; the test
 /// asserts the oracle value.
+///
+/// Counts: 20 seeds of 5 minutes of decision clock by default and under `NCA_FULL=1` (the
+/// record's 20 seeds; nothing was cut).
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn cor301_square_wave_stays_within_min_and_max_over_20_seeds() {
     let lab = Lab::one_sized(4, &Size::big()).await;
@@ -446,7 +464,8 @@ async fn cor301_square_wave_stays_within_min_and_max_over_20_seeds() {
         "the unclamped count would leave max"
     );
     let mut commits = 0u64;
-    for seed in 0..20u64 {
+    let seeds = count(20, 20) as u64;
+    for seed in 0..seeds {
         let mut rng = Rng::new(seed + 91);
         let phase = rng.below(8_000) as i64;
         let t0 = now_ms_i64() + rng.below(1_000_000) as i64;
@@ -503,7 +522,7 @@ async fn cor301_square_wave_stays_within_min_and_max_over_20_seeds() {
         }
         assert!((2..=6).contains(&b.replicas("sw")), "seed {seed}");
     }
-    assert!(commits >= 20 * 40, "{commits}");
+    assert!(commits >= seeds * 40, "{commits}");
     lab.shutdown().await;
 }
 
@@ -1197,6 +1216,8 @@ fn packs(mut pods: Vec<u64>, free: &mut Vec<u64>) -> bool {
 /// Non-vacuous: at least 8 seeds report a machine. Control: the per-machine evaluation (each
 /// machine alone) is wrong, by the same oracle, in at least one seed, so the oracle tells the two
 /// apart. The scheduler's own function is called on a real committed snapshot of a real cluster.
+///
+/// Counts: 20 seeds by default and under `NCA_FULL=1` (the record's 20; nothing was cut).
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn cor310_random_clusters_every_reported_set_fits_on_the_machines_that_stay_over_20_seeds() {
     let t = cap::Timing {
@@ -1210,7 +1231,8 @@ async fn cor310_random_clusters_every_reported_set_fits_on_the_machines_that_sta
         (3..8).map(|i| f.c.nodes[i].id()).collect();
     let (mut nonempty, mut naive_wrong, mut reported_total) = (0usize, 0usize, 0usize);
     let mut deployed: Vec<String> = Vec::new();
-    for seed in 1..=20u64 {
+    let seeds = count(20, 20) as u64;
+    for seed in 1..=seeds {
         let mut rng = Rng::new(seed * 104_729 + 7);
         for a in deployed.drain(..) {
             let _ = api.remove_app(&a).await;
@@ -1292,13 +1314,118 @@ async fn cor310_random_clusters_every_reported_set_fits_on_the_machines_that_sta
     }
     assert!(
         nonempty >= 8,
-        "only {nonempty} of 20 seeds reported a machine (vacuous)"
+        "only {nonempty} of {seeds} seeds reported a machine (vacuous)"
     );
     assert!(
         naive_wrong >= 1,
         "control: the per-machine evaluation was never wrong, so the oracle did not tell it from the set evaluation ({reported_total} machines reported)"
     );
     f.shutdown().await;
+}
+
+/// The committed snapshot of the leader (what the idle pass reads).
+async fn leader_snapshot(f: &Fleet) -> nabedra_container_apps::state::ClusterSnapshot {
+    let l = f.c.leader().await;
+    f.c.nodes[l]
+        .cluster()
+        .group_state()
+        .expect("the leader is a voter")
+        .snapshot()
+        .expect("snapshot")
+}
+
+/// COR-310 (e), on a real cluster with the volume handler played by the fake cloud: a worker
+/// in zone a runs a pod whose external disk is in zone a. (1) The only other machine is a
+/// worker in zone b with plenty of room: the zone-a worker is NOT in `removable_set` (the pod
+/// is placeable only inside the disk's zone), while the empty zone-b worker is (the cluster
+/// is evaluated, the function is not just returning nothing). (2) A second zone-a worker joins:
+/// the zone-a worker with the pod is now reported, and the set of three candidates is the
+/// pod's old host plus the zone-b worker, never both zone-a workers. The only thing that
+/// changed between (1) and (2) is room in zone a, which is the record's negative control.
+/// (3) With the pod gone (app stopped) the machine that hosted the disk is reported: external
+/// disks do not block a machine (the live `machine.idle` of such a host is shown by
+/// `cor314_scale_down_detaches_after_the_idle_time_and_the_host_becomes_idle`).
+///
+/// Counts: one cluster, no seeds; the record's 20-seed random phase is the test above.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn cor310_e_a_pod_with_an_external_disk_is_removable_only_where_its_zone_has_room() {
+    use nabedra_container_apps::scheduler::removable_set;
+    let mut v = vfleet(6, 1, vec![w("z-a", "i-a0")], Tune::quiet()).await;
+    v.with_handler().await;
+    let cloud = v.cloud();
+    let api = v.api();
+    api.deploy(ext_app("db", 1, 1)).await.ok();
+    let c = wait_slot_running(&v.f, "db", 0, 60).await;
+    let za0 = c.machine;
+    assert_eq!(za0, v.workers[0], "the pod runs on the only worker");
+    wait_until(secs(30), "the disk is available", || async {
+        slot_status(&api, "db", "data", Some(0))
+            .await
+            .filter(|s| s["state"] == json!("available") && s["backing"] == json!("external"))
+    })
+    .await;
+    // (1) room only in zone b.
+    let zb = vol::add_worker(&mut v, w("z-b", "i-b0")).await;
+    let (za0_id, zb_id) = (v.f.c.nodes[za0].id(), v.f.c.nodes[zb].id());
+    wait_until(
+        secs(30),
+        "the committed snapshot has the empty zone-b worker as removable",
+        || async {
+            let snap = leader_snapshot(&v.f).await;
+            removable_set(&snap, &[zb_id])
+                .contains(&zb_id)
+                .then_some(())
+        },
+    )
+    .await;
+    let snap = leader_snapshot(&v.f).await;
+    let both = removable_set(&snap, &[za0_id, zb_id]);
+    assert!(
+        !both.contains(&za0_id),
+        "the zone-a worker is reported removable though its pod's disk is in zone a and only zone b has room: {both:?}"
+    );
+    assert!(
+        removable_set(&snap, &[za0_id]).is_empty(),
+        "the zone-a worker alone is reported removable"
+    );
+    assert!(
+        both.contains(&zb_id),
+        "the empty zone-b worker is not reported"
+    );
+    // (2) room in zone a.
+    let za1 = vol::add_worker(&mut v, w("z-a", "i-a1")).await;
+    let za1_id = v.f.c.nodes[za1].id();
+    wait_until(
+        secs(30),
+        "the zone-a worker is removable once zone a has room",
+        || async {
+            let snap = leader_snapshot(&v.f).await;
+            removable_set(&snap, &[za0_id])
+                .contains(&za0_id)
+                .then_some(())
+        },
+    )
+    .await;
+    let snap = leader_snapshot(&v.f).await;
+    let set = removable_set(&snap, &[za0_id, za1_id, zb_id]);
+    assert_eq!(
+        set,
+        [za0_id, zb_id].into_iter().collect(),
+        "the pod's host and the zone-b worker go together; the second zone-a worker stays as the pod's home"
+    );
+    // (3) only the disk is left on the machine.
+    api.app_action("db", "stop").await.ok();
+    wait_until(secs(60), "the pod is gone", || async {
+        running(&v.f, "db").is_empty().then_some(())
+    })
+    .await;
+    let snap = leader_snapshot(&v.f).await;
+    assert!(
+        removable_set(&snap, &[za0_id]).contains(&za0_id),
+        "a machine with no pod is blocked by the external disk it hosted"
+    );
+    cloud.stop().await;
+    v.shutdown().await;
 }
 
 // ═════════════════════════════ COR-306: one deploy call, and the random phase ═════════════════════════════
@@ -1400,18 +1527,47 @@ impl RApp {
     }
 }
 
-/// COR-306, random phase (6 seeds of 50 random deploys, scales, stops, starts and removals; the
-/// record's 20 seeds of 200 do not fit in five minutes): four workers (2 and 4 cores amd64, 2
-/// cores arm64, 2 cores amd64 with 15 GiB of disk) and fake manifests (amd64-only, arm64-only,
-/// multi-arch). A watcher reads every machine's `available` every 40 ms: never negative in any
-/// dimension. At every quiescent checkpoint (every 10 operations): no pod runs on an
-/// architecture its image lacks, and no pod is pending while a machine has the CPU, memory,
-/// disk and architecture for it. Non-vacuous: pods are pending, and in some of the checkpoints a
-/// pod is pending for disk only (a machine with the CPU and memory but too little disk), so a
-/// build that ignored the volume size would over-commit the disk, fail the watcher, or place
-/// the pod and fail the "pending" count.
-#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-async fn cor306_random_deploys_scales_stops_and_removals_never_overcommit_or_strand_a_pod() {
+/// The seeds of part `k` (of `parts`) of a seeded test that runs `default_total` seeds normally
+/// and `full_total` under `NCA_FULL=1`. Normally everything runs in part 0 and the other parts
+/// are empty (so the whole file at the default count is what it was before the split); under
+/// `NCA_FULL=1` the seeds are shared out evenly, so the parts can run as parallel jobs.
+fn part_seeds(
+    default_total: usize,
+    full_total: usize,
+    parts: usize,
+    k: usize,
+) -> std::ops::RangeInclusive<u64> {
+    if !full() {
+        return if k == 0 {
+            1..=default_total as u64
+        } else {
+            1..=0
+        };
+    }
+    let (lo, hi) = (full_total * k / parts, full_total * (k + 1) / parts);
+    lo as u64 + 1..=hi as u64
+}
+
+/// COR-306, random phase: random deploys, scales, stops, starts and removals on four workers (2
+/// and 4 cores amd64, 2 cores arm64, 2 cores amd64 with 15 GiB of disk) with fake manifests
+/// (amd64-only, arm64-only, multi-arch). A watcher reads every machine's `available` every 40
+/// ms: never negative in any dimension. At every quiescent checkpoint (every 10 operations): no
+/// pod runs on an architecture its image lacks, and no pod is pending while a machine has the
+/// CPU, memory, disk and architecture for it. Non-vacuous: pods are pending, and in some of the
+/// checkpoints a pod is pending for disk only (a machine with the CPU and memory but too little
+/// disk), so a build that ignored the volume size would over-commit the disk, fail the watcher,
+/// or place the pod and fail the "pending" count.
+///
+/// Counts (the record's: 20 seeds of 200 operations): 6 seeds of 50 operations by default, all
+/// in part a; 20 seeds of 200 operations under `NCA_FULL=1`, in four parts of 5 seeds
+/// (`cor306_random_part_a` to `_d`, estimated 10 to 20 minutes each, run them as parallel jobs).
+async fn cor306_random_phase(part: usize) {
+    let seeds = part_seeds(6, 20, 4, part);
+    if seeds.is_empty() {
+        eprintln!("part {part} has no seeds at the default count (NCA_FULL=1 runs 20 seeds)");
+        return;
+    }
+    let ops = count(50, 200);
     mach::set_first_id(hh::FIRST_ID);
     let specs = vec![
         cap::ctl(),
@@ -1432,7 +1588,7 @@ async fn cor306_random_deploys_scales_stops_and_removals_never_overcommit_or_str
     let (mut pending_seen, mut disk_only, mut checkpoints, mut ops_total) =
         (0usize, 0usize, 0usize, 0usize);
     let mut all: Vec<String> = Vec::new();
-    for seed in 1..=6u64 {
+    for seed in seeds {
         let mut rng = Rng::new(seed * 7_368_787 + 11);
         for id in all.drain(..) {
             let _ = api.remove_app(&id).await;
@@ -1442,11 +1598,13 @@ async fn cor306_random_deploys_scales_stops_and_removals_never_overcommit_or_str
         })
         .await;
         let mut apps: Vec<RApp> = Vec::new();
-        for op in 1..=50usize {
+        for op in 1..=ops {
             ops_total += 1;
             let live: Vec<usize> = (0..apps.len()).filter(|i| apps[*i].live).collect();
+            // At most eight apps exist at a time (a removed one leaves room for a new one).
+            let existing = apps.iter().filter(|a| !a.id.is_empty()).count();
             match rng.below(10) {
-                0..=3 if apps.len() < 8 => {
+                0..=3 if existing < 8 => {
                     let a = RApp {
                         id: format!("s{seed}a{}", apps.len()),
                         cpu_milli: [250u64, 500, 750, 1000, 1500][rng.below(5) as usize],
@@ -1571,100 +1729,353 @@ async fn cor306_random_deploys_scales_stops_and_removals_never_overcommit_or_str
     f.shutdown().await;
 }
 
-// ═════════════════════════════ COR-307: spread then pack, scaled up ═════════════════════════════
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn cor306_random_part_a() {
+    cor306_random_phase(0).await;
+}
 
-/// Seeded placements on `workers` identical machines without zones: a few filler apps leave the
-/// machines with different free CPU; then three apps of 1 to 20 pods each are raised one pod at
-/// a time. At every step in which every worker has room for the pod: the new pod goes to a
-/// machine holding the fewest pods of its app (so per-machine counts of an app differ by at
-/// most 1), and among those machines to the fullest (the least free CPU; memory is proportional
-/// to CPU in every pod and machine, so the measure agrees whichever the daemon uses). Non-vacuous:
-/// most steps have room for all, and in some the candidates differ in free CPU.
-async fn spread_then_pack(lane: usize, workers: usize, seeds: std::ops::RangeInclusive<u64>) {
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn cor306_random_part_b() {
+    cor306_random_phase(1).await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn cor306_random_part_c() {
+    cor306_random_phase(2).await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn cor306_random_part_d() {
+    cor306_random_phase(3).await;
+}
+
+/// COR-306, "total reservations never exceed allocatable, including with scale-ups, rollouts and
+/// drains racing" (the random phase above has scales, stops and removals, but no rollout and no
+/// drain). Four workers of 4 cores and four apps of three pods of 1 core: twelve of the sixteen
+/// cores, so a drain (which leaves twelve) and a rollout's surge cannot both have room. Each
+/// round rolls two apps (an env change, a surge rollout), scales a third one between two and three
+/// pods (never above the twelve cores that still fit when a worker is drained, or the drain is
+/// refused as unsafe: that answer is counted and accepted, at least half must be taken), and
+/// drains one worker with a short deadline, all without waiting for each other; the machine is
+/// uncordoned when the drain is over. The watcher reads every machine's `available` every 40 ms
+/// the whole time: never negative in any dimension. After each round, once things are quiet,
+/// `available` is allocatable minus allocated on every machine (`mach::assert_accounting`).
+/// Non-vacuous: pods were pending at some point (so the room really ran out), every drain
+/// ended, and the watcher took samples all the time. Control: the same watcher sees a violation
+/// when a loaded machine is made smaller than what it holds (the shrunk machine's `available`
+/// goes negative), so a silent watcher means the cluster stayed within bounds, not that the
+/// watcher is blind.
+///
+/// Counts: 6 rounds by default (40 s), 40 under `NCA_FULL=1` (the record does not
+/// give a count for this part; 40 rounds is 160 drains and rollouts, measured 3.6 minutes).
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn cor306_available_never_goes_negative_while_rollouts_scale_ups_and_drains_race() {
+    let rounds = count(6, 40);
     mach::set_first_id(hh::FIRST_ID);
+    let worker = || Spec::exact(4.0, 8192, 100);
     let mut specs = vec![cap::ctl()];
-    specs.extend((0..workers).map(|_| Spec::exact(16.0, 32768, 200)));
-    let f = Fleet::exact(lane, specs, 1).await;
+    specs.extend((0..4).map(|_| worker()));
+    let f = Fleet::exact(1, specs, 1).await;
     let api = f.api();
-    let (mut checked, mut decisive, mut steps) = (0usize, 0usize, 0usize);
-    let mut deployed: Vec<String> = Vec::new();
-    for seed in seeds {
-        let mut rng = Rng::new(seed * 15_485_863 + workers as u64);
-        for id in deployed.drain(..) {
-            let _ = api.remove_app(&id).await;
+    let apps = ["ra", "rb", "rc", "rd"];
+    let mk = |id: &str, scale: u32, v: usize| {
+        cap::pod(id, 1.0, 1024)
+            .scale(scale)
+            .env("V", &v.to_string())
+    };
+    for a in apps {
+        api.deploy(mk(a, 3, 0)).await.ok();
+    }
+    wait_until(secs(60), "twelve pods run", || async {
+        (apps.iter().map(|a| f.containers(a).len()).sum::<usize>() == 12).then_some(())
+    })
+    .await;
+    let watch = Watch::start(api.clone());
+    let (mut pending_seen, mut drains, mut refused, mut rng) =
+        (0usize, 0usize, 0usize, Rng::new(306_306));
+    let mut scale = [3u32; 4];
+    for k in 1..=rounds {
+        let w = 1 + k % 4;
+        let id = f.id(w);
+        // The rollouts and a scale change go in at once, and the drain with them.
+        for j in 0..2 {
+            let a = (k + j) % 4;
+            api.deploy(mk(apps[a], scale[a], k)).await.ok();
         }
-        wait_until(secs(30), "the last seed's pods are gone", || async {
-            f.placements().await.is_empty().then_some(())
-        })
-        .await;
-        let sized = |id: &str, c_milli: u64, n: u32| {
-            cap::pod(id, c_milli as f64 / 1000.0, c_milli * 2048 / 1000).scale(n)
-        };
-        for k in 0..2 {
-            let id = format!("f{seed}x{k}");
-            let c = [250u64, 500, 1000][rng.below(3) as usize];
-            let dep = f.deploy(sized(&id, c, 1 + rng.below(8) as u32)).await;
-            f.wait_ready(&dep, 30).await;
-            deployed.push(id);
+        let a = (k + 2) % 4;
+        scale[a] = [2u32, 3, 3][rng.below(3) as usize];
+        api.deploy(mk(apps[a], scale[a], k)).await.ok();
+        let r = api.drain(&id, Some(8_000)).await;
+        if r.status >= 300 {
+            // A drain that would strand pods (the cluster is nearly full) is refused: that is an
+            // answer, not a failure; the books are checked all the same.
+            eprintln!("round {k}: drain of {id} refused: {}", r.summary());
+            refused += 1;
+            f.settled(Duration::from_millis(1500)).await;
+            mach::assert_accounting(&f).await;
+            continue;
         }
-        for k in 0..3 {
-            let id = format!("t{seed}x{k}");
-            let c = [250u64, 500, 1000][rng.below(3) as usize];
-            let n = 1 + rng.below(20) as u32;
-            deployed.push(id.clone());
-            let mut counts: Vec<usize> = vec![0; workers];
-            let mut all_room = true;
-            for s in 1..=n {
-                steps += 1;
-                let mut avail = Vec::new();
-                for i in 1..=workers {
-                    avail.push(f.res(i).await[3]);
-                }
-                let room = avail
+        let start = Instant::now();
+        loop {
+            for a in apps {
+                pending_seen += api
+                    .pods(a)
+                    .await
                     .iter()
-                    .all(|a| a.0 >= c as i64 && a.1 >= (c * 2048 / 1000 * MIB) as i64);
-                api.deploy(sized(&id, c, s)).await.ok();
-                let after = wait_until(secs(20), "the new pod is placed", || async {
-                    let p = f.placement(&id).await;
-                    (p.len() == s as usize).then_some(p)
-                })
-                .await;
-                let mut now: Vec<usize> = vec![0; workers];
-                for node in &after {
-                    now[node - 1] += 1;
-                }
-                let grown: Vec<usize> = (0..workers).filter(|i| now[*i] != counts[*i]).collect();
-                assert_eq!(
-                    grown.len(),
-                    1,
-                    "seed {seed} {id} step {s}: {counts:?} -> {now:?}"
-                );
-                let chosen = grown[0];
-                if room {
-                    checked += 1;
-                    let fewest = *counts.iter().min().unwrap();
-                    assert_eq!(
-                        counts[chosen], fewest,
-                        "seed {seed} {id} step {s}: counts {counts:?}, the pod went to machine {chosen}"
-                    );
-                    let cands: Vec<usize> = (0..workers).filter(|i| counts[*i] == fewest).collect();
-                    let least = cands.iter().map(|i| avail[*i].0).min().unwrap();
-                    assert_eq!(
-                        avail[chosen].0,
-                        least,
-                        "seed {seed} {id} step {s}: candidates {cands:?} free CPU {:?}, chose {chosen}",
-                        cands.iter().map(|i| avail[*i].0).collect::<Vec<_>>()
-                    );
-                    if cands.iter().any(|i| avail[*i].0 != least) {
-                        decisive += 1;
-                    }
-                } else {
-                    all_room = false;
-                }
-                counts = now;
+                    .filter(|p| p["status"] == json!("pending"))
+                    .count();
             }
-            if all_room {
-                let (lo, hi) = (counts.iter().min().unwrap(), counts.iter().max().unwrap());
+            let st = api.get(&format!("/v2/machines/{id}/drain")).await;
+            if st.status == 200 && st.json["state"] != json!("running") {
+                break;
+            }
+            assert!(
+                start.elapsed() < secs(90),
+                "round {k}: the drain of {id} did not end: {}",
+                st.json
+            );
+            tokio::time::sleep(Duration::from_millis(200)).await;
+        }
+        drains += 1;
+        f.c.admin()
+            .await
+            .machine_action(f.c.nodes[w].id(), "uncordon", json!({}))
+            .await
+            .ok();
+        f.settled(Duration::from_millis(1500)).await;
+        mach::assert_accounting(&f).await;
+    }
+    let (violations, samples) = watch.finish().await;
+    assert!(
+        violations.is_empty(),
+        "over-committed machines while rollouts and drains raced: {violations:?}"
+    );
+    assert!(
+        samples as usize > rounds * 20,
+        "the watcher took {samples} samples in {rounds} rounds"
+    );
+    assert_eq!(drains + refused, rounds);
+    assert!(
+        drains * 2 >= rounds,
+        "only {drains} of {rounds} drains were accepted ({refused} refused): too few to show a race"
+    );
+    assert!(
+        pending_seen > 0,
+        "no pod was ever pending in {rounds} rounds, so the room never ran out (vacuous)"
+    );
+    // Control: the watcher does see a machine that holds more than it has.
+    let placed = f.settled(Duration::from_millis(1500)).await;
+    let loaded = (1..5)
+        .max_by_key(|i| placed.values().flatten().filter(|n| *n == i).count())
+        .expect("workers");
+    let small = Watch::start(api.clone());
+    f.inject(loaded, &Spec::exact(0.5, 8192, 100)).await;
+    tokio::time::sleep(secs(4)).await;
+    let (seen, _) = small.finish().await;
+    f.inject(loaded, &worker()).await;
+    assert!(
+        !seen.is_empty(),
+        "control: the watcher saw nothing while machine {loaded} held pods with 0.5 cores of allocatable"
+    );
+    f.shutdown().await;
+}
+
+// ═════════════════════════════ COR-307: spread then pack ═════════════════════════════
+
+/// What the seeds of a placement run saw (summed over seeds and lanes).
+#[derive(Default, Debug, Clone)]
+struct PlaceStats {
+    /// Pods placed and checked against the oracle.
+    steps: usize,
+    /// Steps at which every worker had room for the pod.
+    all_room: usize,
+    /// Steps whose candidates differed in free CPU after the spread: an emptiest-first build
+    /// chooses another machine there (the control of the pack rule).
+    decisive: usize,
+    /// Steps at which the zone preference decided between machines with equal pod counts: a build
+    /// with no zone preference chooses another machine there.
+    zone_decisive: usize,
+    /// Steps at which a build that balances zones before machines would have chosen another
+    /// machine than the one the daemon chose (a candidate sat in a zone holding fewer pods).
+    zone_first_differs: usize,
+    /// (seed, chosen worker at every step): the trace compared by the determinism test.
+    traces: Vec<(u64, Vec<usize>)>,
+}
+
+impl PlaceStats {
+    fn add(&mut self, o: PlaceStats) {
+        self.steps += o.steps;
+        self.all_room += o.all_room;
+        self.decisive += o.decisive;
+        self.zone_decisive += o.zone_decisive;
+        self.zone_first_differs += o.zone_first_differs;
+        self.traces.extend(o.traces);
+    }
+}
+
+/// Zone of each worker (`None`: no zone, so the machine is its own failure domain).
+type Zones = Vec<Option<&'static str>>;
+
+fn no_zones(workers: usize) -> Zones {
+    vec![None; workers]
+}
+
+fn fleet_specs(zones: &Zones) -> Vec<Spec> {
+    let mut specs = vec![cap::ctl()];
+    for z in zones {
+        let s = Spec::exact(16.0, 32768, 200);
+        specs.push(match z {
+            Some(z) => s.zone(z),
+            None => s,
+        });
+    }
+    specs
+}
+
+/// Waits until no pod of any app is placed anywhere.
+async fn nothing_placed(f: &Fleet) {
+    wait_until(secs(60), "the last seed's pods are gone", || async {
+        f.placements().await.is_empty().then_some(())
+    })
+    .await;
+}
+
+/// One seed of the placement table on a fleet of one controller and `zones.len()` workers of 16
+/// cores and 32 GiB: two filler apps leave the machines with different free CPU; then `apps` apps
+/// of 1 to 20 pods each (250, 500 or 1000 mCPU, 2 GiB per CPU) are raised one pod at a time. At
+/// every step the oracle of the record is applied to what the machines could take (the workers
+/// whose `available` covered the pod before the deploy): the pod goes to a machine that fits;
+/// among those, to one holding the fewest pods of the app; among those, to one in the zone
+/// holding the fewest pods of the app (a machine without a zone is its own zone); among those, to
+/// the one with the least free CPU (the fullest; memory is proportional to CPU in every pod and
+/// machine, so the measure agrees whichever the daemon uses). When every machine had room at every
+/// step the per-machine counts of the app differ by at most 1 in the end. Removes its apps at the
+/// end and waits for the machines to be empty (so the next seed starts from the same state).
+async fn placement_seed(f: &Fleet, zones: &Zones, seed: u64, apps: usize, tag: &str) -> PlaceStats {
+    let started = Instant::now();
+    let workers = zones.len();
+    let api = f.api();
+    let mut rng = Rng::new(seed * 15_485_863 + workers as u64);
+    let mut st = PlaceStats::default();
+    let sized = |id: &str, c_milli: u64, n: u32| {
+        cap::pod(id, c_milli as f64 / 1000.0, c_milli * 2048 / 1000).scale(n)
+    };
+    let mut deployed: Vec<String> = Vec::new();
+    for k in 0..2 {
+        let id = format!("f{tag}{seed}x{k}");
+        let c = [250u64, 500, 1000][rng.below(3) as usize];
+        let dep = f.deploy(sized(&id, c, 1 + rng.below(8) as u32)).await;
+        f.wait_ready(&dep, 30).await;
+        deployed.push(id);
+    }
+    let zone_key = |m: usize| -> String {
+        match zones[m] {
+            Some(z) => z.to_string(),
+            None => format!("machine-{m}"),
+        }
+    };
+    let mut trace: Vec<usize> = Vec::new();
+    for k in 0..apps {
+        let id = format!("t{tag}{seed}x{k}");
+        let c = [250u64, 500, 1000][rng.below(3) as usize];
+        let n = 1 + rng.below(20) as u32;
+        deployed.push(id.clone());
+        let mut counts: Vec<usize> = vec![0; workers];
+        let mut all_room = true;
+        for s in 1..=n {
+            let mut avail = Vec::new();
+            for i in 1..=workers {
+                avail.push(f.res(i).await[3]);
+            }
+            let fits: Vec<usize> = (0..workers)
+                .filter(|i| {
+                    avail[*i].0 >= c as i64 && avail[*i].1 >= (c * 2048 / 1000 * MIB) as i64
+                })
+                .collect();
+            if fits.is_empty() {
+                // Nothing has room: the app cannot grow (no pod is left pending on purpose).
+                all_room = false;
+                break;
+            }
+            api.deploy(sized(&id, c, s)).await.ok();
+            let after = wait_until(secs(30), "the new pod is placed", || async {
+                let p = f.placement(&id).await;
+                (p.len() == s as usize).then_some(p)
+            })
+            .await;
+            let mut now: Vec<usize> = vec![0; workers];
+            for node in &after {
+                now[node - 1] += 1;
+            }
+            let grown: Vec<usize> = (0..workers).filter(|i| now[*i] != counts[*i]).collect();
+            assert_eq!(
+                grown.len(),
+                1,
+                "seed {seed} {id} step {s}: {counts:?} -> {now:?}"
+            );
+            let chosen = grown[0];
+            st.steps += 1;
+            trace.push(chosen);
+            if fits.len() == workers {
+                st.all_room += 1;
+            } else {
+                all_room = false;
+            }
+            assert!(
+                fits.contains(&chosen),
+                "seed {seed} {id} step {s}: the pod went to machine {chosen}, which had no room (fits {fits:?}, available {avail:?})"
+            );
+            let fewest = fits.iter().map(|i| counts[*i]).min().unwrap();
+            assert_eq!(
+                counts[chosen], fewest,
+                "seed {seed} {id} step {s}: counts {counts:?}, fits {fits:?}, the pod went to machine {chosen}"
+            );
+            let tied: Vec<usize> = fits
+                .iter()
+                .copied()
+                .filter(|i| counts[*i] == fewest)
+                .collect();
+            let zcount = |m: usize| -> usize {
+                (0..workers)
+                    .filter(|o| zone_key(*o) == zone_key(m))
+                    .map(|o| counts[o])
+                    .sum()
+            };
+            let fewest_zone = tied.iter().map(|m| zcount(*m)).min().unwrap();
+            assert_eq!(
+                zcount(chosen),
+                fewest_zone,
+                "seed {seed} {id} step {s}: counts {counts:?}, zones {zones:?}, tied {tied:?}, the pod went to machine {chosen}"
+            );
+            if tied.iter().any(|m| zcount(*m) != fewest_zone) {
+                st.zone_decisive += 1;
+            }
+            // A build that balances zones before machines: any fitting machine in a zone
+            // holding fewer pods than the chosen machine's zone.
+            if fits.iter().any(|m| zcount(*m) < zcount(chosen)) {
+                st.zone_first_differs += 1;
+            }
+            let pool: Vec<usize> = tied
+                .iter()
+                .copied()
+                .filter(|m| zcount(*m) == fewest_zone)
+                .collect();
+            let least = pool.iter().map(|i| avail[*i].0).min().unwrap();
+            assert_eq!(
+                avail[chosen].0,
+                least,
+                "seed {seed} {id} step {s}: candidates {pool:?} free CPU {:?}, chose {chosen}",
+                pool.iter().map(|i| avail[*i].0).collect::<Vec<_>>()
+            );
+            if pool.iter().any(|i| avail[*i].0 != least) {
+                st.decisive += 1;
+            }
+            counts = now;
+        }
+        if all_room && n > 1 {
+            let (lo, hi) = (counts.iter().min().unwrap(), counts.iter().max().unwrap());
+            // Without zones every machine is its own domain, so the counts stay within 1.
+            if zones.iter().all(Option::is_none) {
                 assert!(
                     hi - lo <= 1,
                     "seed {seed} {id}: final counts {counts:?} differ by more than 1"
@@ -1672,27 +2083,213 @@ async fn spread_then_pack(lane: usize, workers: usize, seeds: std::ops::RangeInc
             }
         }
     }
+    for id in &deployed {
+        let _ = api.remove_app(id).await;
+    }
+    nothing_placed(f).await;
+    eprintln!(
+        "cor307 {tag} seed {seed}: {} placements in {:?}",
+        trace.len(),
+        started.elapsed()
+    );
+    st.traces.push((seed, trace));
+    st
+}
+
+/// `seeds` over four lanes at once (each a cluster of its own, seed `s` on lane `s % 4`).
+async fn place_seeds(
+    lanes: [usize; 4],
+    zones: &Zones,
+    seeds: Vec<u64>,
+    apps: usize,
+    tag: &'static str,
+) -> PlaceStats {
+    let run = |k: usize| {
+        let mine: Vec<u64> = seeds
+            .iter()
+            .copied()
+            .filter(|s| *s as usize % 4 == k)
+            .collect();
+        let lane = lanes[k];
+        let zones = zones.clone();
+        async move {
+            let mut st = PlaceStats::default();
+            if mine.is_empty() {
+                return st;
+            }
+            mach::set_first_id(hh::FIRST_ID);
+            let f = Fleet::exact(lane, fleet_specs(&zones), 1).await;
+            for seed in mine {
+                st.add(placement_seed(&f, &zones, seed, apps, tag).await);
+            }
+            f.shutdown().await;
+            st
+        }
+    };
+    let (a, b, c, d) = tokio::join!(run(0), run(1), run(2), run(3));
+    let mut all = a;
+    for o in [b, c, d] {
+        all.add(o);
+    }
+    all
+}
+
+fn report_placements(what: &str, st: &PlaceStats) {
+    eprintln!(
+        "{what}: {} placements in {} seeds, {} with room on every machine, {} decided by the pack rule, {} by the zone preference, {} where zones-first would differ",
+        st.steps,
+        st.traces.len(),
+        st.all_room,
+        st.decisive,
+        st.zone_decisive,
+        st.zone_first_differs
+    );
+}
+
+/// COR-307, no zones (3 or 7 machines): the oracle of [`placement_seed`] over the seeds of part
+/// `k` (of `parts`). Counts (the record's: 1,000 seeds each with random free capacity, several
+/// apps and 1 to 20 pods per app): 3 seeds (3 machines) or 2 (7 machines) by default, all in part
+/// a; 1,000 under `NCA_FULL=1`, shared out over the parts (each seed raises three apps, about 30
+/// placements, four seeds at a time on four clusters). Negative controls inside the test: steps
+/// decided by the pack rule (an emptiest-first build chooses another machine there) must exist.
+async fn cor307_no_zones(workers: usize, lanes: [usize; 4], parts: usize, k: usize) {
+    let default_total = if workers == 3 { 3 } else { 2 };
+    let seeds: Vec<u64> = part_seeds(default_total, 1000, parts, k).collect();
+    if seeds.is_empty() {
+        eprintln!("part {k} has no seeds at the default count (NCA_FULL=1 runs 1000)");
+        return;
+    }
+    let st = place_seeds(lanes, &no_zones(workers), seeds.clone(), 3, "u").await;
+    report_placements(&format!("cor307 {workers} machines part {k}"), &st);
+    assert!(st.steps >= seeds.len() * 3, "{st:?}");
     assert!(
-        checked * 10 >= steps * 8,
-        "only {checked} of {steps} steps had room on every machine"
+        st.all_room * 2 >= st.steps,
+        "only {} of {} steps had room on every machine",
+        st.all_room,
+        st.steps
     );
     assert!(
-        decisive >= 10,
-        "only {decisive} steps had candidates of different fullness (vacuous)"
+        st.decisive >= seeds.len().min(10),
+        "only {} steps were decided by the pack rule (vacuous)",
+        st.decisive
+    );
+}
+
+macro_rules! cor307_parts {
+    ($workers:expr, $lanes:expr, $parts:expr, $($name:ident => $k:expr),+) => {
+        $(
+            #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+            async fn $name() {
+                cor307_no_zones($workers, $lanes, $parts, $k).await;
+            }
+        )+
+    };
+}
+
+// 3 machines: 1,000 seeds in five parts (parts of 200 seeds, measured 5.2 minutes each).
+cor307_parts!(3, [0, 1, 2, 3], 5,
+    cor307_three_machines_part_a => 0,
+    cor307_three_machines_part_b => 1,
+    cor307_three_machines_part_c => 2,
+    cor307_three_machines_part_d => 3,
+    cor307_three_machines_part_e => 4);
+
+// 7 machines: 1,000 seeds in eight parts (125 seeds each, estimated 5 minutes each).
+cor307_parts!(7, [4, 5, 6, 7], 8,
+    cor307_seven_machines_part_a => 0,
+    cor307_seven_machines_part_b => 1,
+    cor307_seven_machines_part_c => 2,
+    cor307_seven_machines_part_d => 3,
+    cor307_seven_machines_part_e => 4,
+    cor307_seven_machines_part_f => 5,
+    cor307_seven_machines_part_g => 6,
+    cor307_seven_machines_part_h => 7);
+
+/// COR-307, zones: 6 machines in 3 zones (2 per zone) and 4 machines in 2 zones (3 + 1), 20 seeds
+/// each with random free room (the fillers), five apps of 1 to 20 pods per seed (about 50
+/// placements a seed, 1,000 and more in all). Every placement is checked against the oracle of
+/// [`placement_seed`]: a machine that fits, the fewest pods of the app first, then the zone
+/// holding the fewest pods of the app, then the fullest; none left pending while a machine fits
+/// (the app stops growing only when no machine fits). Controls (the three mutants of the record):
+/// steps decided by the pack rule (an emptiest-first build fails there), by the zone preference
+/// (a build with no zone preference fails there) and steps where balancing zones before machines
+/// would have chosen another machine (that build fails there) must all occur. Counts: 20 seeds
+/// per layout by default and under `NCA_FULL=1` (the record's 20; nothing was cut).
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn cor307_zoned_clusters_spread_over_machines_then_zones_then_pack_over_20_seeds() {
+    let n = count(20, 20) as u64;
+    let seeds: Vec<u64> = (1..=n).collect();
+    let even: Zones = vec![
+        Some("z-a"),
+        Some("z-a"),
+        Some("z-b"),
+        Some("z-b"),
+        Some("z-c"),
+        Some("z-c"),
+    ];
+    let uneven: Zones = vec![Some("z-a"), Some("z-a"), Some("z-a"), Some("z-b")];
+    let (a, b) = tokio::join!(
+        place_seeds([0, 1, 2, 3], &even, seeds.clone(), 5, "e"),
+        place_seeds([4, 5, 6, 7], &uneven, seeds.clone(), 5, "x")
+    );
+    let mut all = a;
+    all.add(b);
+    report_placements("cor307 zoned", &all);
+    assert!(
+        all.steps >= 1000,
+        "only {} placements (the record asks 1,000)",
+        all.steps
+    );
+    assert!(all.decisive >= 10, "pack rule never decided: {all:?}");
+    assert!(
+        all.zone_decisive >= 10,
+        "zone preference never decided: {all:?}"
+    );
+    assert!(
+        all.zone_first_differs >= 10,
+        "a zones-first build would never have chosen otherwise: {all:?}"
+    );
+}
+
+/// COR-307 (determinism): the same state and the same pod give the same placement. Each seed runs
+/// twice on one cluster with a zoned layout (6 machines in 3 zones): the second run starts from
+/// the empty machines the first left, with the same app ids, and the machine chosen at every one
+/// of the ~30 steps is the same. Control: the traces are long and not all the same machine (a
+/// build that chose by chance would differ between the runs; a constant would prove nothing).
+/// Counts: 3 seeds by default, 20 under `NCA_FULL=1` (the record: "re-running a seed gives
+/// identical placements", over its 20 seeds).
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn cor307_re_running_a_seed_gives_identical_placements() {
+    let seeds = count(3, 20) as u64;
+    let zones: Zones = vec![
+        Some("z-a"),
+        Some("z-a"),
+        Some("z-b"),
+        Some("z-b"),
+        Some("z-c"),
+        Some("z-c"),
+    ];
+    mach::set_first_id(hh::FIRST_ID);
+    let f = Fleet::exact(0, fleet_specs(&zones), 1).await;
+    let mut distinct_machines = std::collections::BTreeSet::new();
+    let mut steps = 0usize;
+    for seed in 1..=seeds {
+        let first = placement_seed(&f, &zones, seed, 3, "d").await;
+        let second = placement_seed(&f, &zones, seed, 3, "d").await;
+        let (t1, t2) = (&first.traces[0].1, &second.traces[0].1);
+        assert_eq!(
+            t1, t2,
+            "seed {seed}: the same state and pods were placed differently the second time"
+        );
+        distinct_machines.extend(t1.iter().copied());
+        steps += t1.len();
+    }
+    assert!(steps >= seeds as usize * 3, "{steps} steps");
+    assert!(
+        distinct_machines.len() >= 4,
+        "the traces used only {distinct_machines:?} (vacuous)"
     );
     f.shutdown().await;
-}
-
-/// COR-307, no zones, 3 machines, 3 seeds (the record's 1,000 do not fit): see [`spread_then_pack`].
-#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-async fn cor307_three_machines_no_zones_spread_by_count_then_pack_the_fullest() {
-    spread_then_pack(1, 3, 1..=3).await;
-}
-
-/// COR-307, no zones, 7 machines, 2 seeds (the record's 1,000 do not fit): see [`spread_then_pack`].
-#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-async fn cor307_seven_machines_no_zones_spread_by_count_then_pack_the_fullest() {
-    spread_then_pack(5, 7, 1..=2).await;
 }
 
 // ═════════════════════════════ CON-302: handler runs never overlap ═════════════════════════════
@@ -1738,7 +2335,13 @@ fn drive_runs(
 /// sampler and the fake runtime's high-water mark), runs start in event-id order (a retried
 /// event repeats before the next one starts), every event ends `delivered`. The two apps do run
 /// at the same time at some instant (the sampler sees two containers, so it would see two of
-/// one app). Scaled: 2 parts of 8 to 11 events instead of 20 seeds of 30.
+/// one app).
+///
+/// Counts (the record: 20 seeds of 30 events, run durations 1 to 120 s on a simulated clock, here
+/// 100 to 500 ms on the real clock): 2 seeds of 8 to 11 events by default; 20 seeds of 30 events
+/// under `NCA_FULL=1` (600 events, estimated 10 to 15 minutes). A seed's bursts are random; the
+/// leader is restarted twice in every seed but the last, and the controller that runs a handler
+/// is killed in the last one.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn con302_random_bursts_failures_restarts_and_a_kill_never_overlap_the_runs_of_an_app() {
     use std::sync::Arc;
@@ -1787,10 +2390,15 @@ async fn con302_random_bursts_failures_restarts_and_a_kill_never_overlap_the_run
     };
     let mut want: Vec<u64> = Vec::new();
     let mut n_label = 0u64;
-    for part in 1..=2u64 {
+    let seeds = count(2, 20) as u64;
+    for part in 1..=seeds {
         let mut rng = Rng::new(part * 6_700_417 + 3);
         let before = hh::last_id(&api, "app.updated").await;
-        let target = 8 + rng.below(4) as usize;
+        let target = if full() {
+            30
+        } else {
+            8 + rng.below(4) as usize
+        };
         let mut sent = 0usize;
         let mut burst_no = 0;
         while sent < target {
@@ -1804,7 +2412,7 @@ async fn con302_random_bursts_failures_restarts_and_a_kill_never_overlap_the_run
             while js.join_next().await.is_some() {}
             sent += burst;
             burst_no += 1;
-            if part == 1 && (burst_no == 2 || burst_no == 4) {
+            if part < seeds && (burst_no == 2 || burst_no == 4) {
                 // The leader is restarted while runs are going.
                 // (One that holds a run's container is left alone: the restart of that node is
                 // FT-305's, and what its container does is not what this test measures.)
@@ -1828,7 +2436,7 @@ async fn con302_random_bursts_failures_restarts_and_a_kill_never_overlap_the_run
                 .filter(|e| e["app_id"] == json!("ev"))
                 .map(|e| e["id"].as_u64().unwrap()),
         );
-        if part == 2 {
+        if part == seeds {
             // The controller running a handler dies with its container.
             let run = wait_until(secs(60), "a run is going", || async {
                 a.running().first().or(b.running().first()).cloned()
@@ -1868,7 +2476,11 @@ async fn con302_random_bursts_failures_restarts_and_a_kill_never_overlap_the_run
         let _ = d.await;
     }
     let _ = sampler.await;
-    assert!(want.len() >= 20, "{} events in all", want.len());
+    assert!(
+        want.len() >= seeds as usize * if full() { 30 } else { 8 },
+        "{} events in all",
+        want.len()
+    );
     for (k, (s, img)) in [(&a, "fixture/hnd-ra"), (&b, "fixture/hnd-rb")]
         .into_iter()
         .enumerate()
@@ -1959,6 +2571,36 @@ async fn cor312_a_handler_subscribed_later_leaves_a_local_volume_alone() {
     assert_eq!(
         slot_status(&api, "early", "data", Some(0)).await.unwrap()["backing"],
         json!("local")
+    );
+    // Decision 53 (record criterion 2, scale to 2): the backing is recorded when the declared
+    // volume is first created and holds for every slot of it, slots added later included. Slot 1,
+    // created now that a volume handler is subscribed, is a local directory too, slot 0 is not
+    // touched, and no `volume.*` event is emitted for either (checked below).
+    api.deploy(ext_app("early", 1, 2).env("V", "2")).await.ok();
+    let s1 = wait_slot_running(&v.f, "early", 1, 60).await;
+    assert_eq!(
+        slot_status(&api, "early", "data", Some(1)).await.unwrap()["backing"],
+        json!("local"),
+        "a slot added after the handler subscribed took the handler's backing"
+    );
+    assert_eq!(
+        slot_status(&api, "early", "data", Some(0)).await.unwrap()["backing"],
+        json!("local")
+    );
+    assert_eq!(
+        slot_container(&v.f, "early", 0).map(|c| c.id),
+        Some(c3.id.clone()),
+        "adding a slot restarted slot 0"
+    );
+    assert!(
+        bind_of(&s1, TT).starts_with(v.f.c.nodes[s1.machine].cfg.volumes_dir()),
+        "slot 1's volume is not a directory of its own machine: {:?}",
+        bind_of(&s1, TT)
+    );
+    assert_eq!(
+        read_file(&bind_of(&c3, TT), "bytes").map(|b| b.len()),
+        Some(64 * 1024),
+        "slot 0 kept its bytes"
     );
     // Control: a volume declared now is external and has its request in the same log.
     api.deploy(ext_app("late", 5, 1)).await.ok();

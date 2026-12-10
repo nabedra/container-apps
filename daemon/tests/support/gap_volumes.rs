@@ -31,6 +31,18 @@ pub fn first() {
     mach::set_first_id(GAP_FIRST);
 }
 
+/// Whether the final campaign's counts are asked for (`NCA_FULL=1`, decision 58c). Every seeded or
+/// repeated test of this file runs the count of its record when this is true and a smaller one
+/// otherwise.
+pub fn full() -> bool {
+    std::env::var("NCA_FULL").is_ok_and(|v| v == "1")
+}
+
+/// `default` normally, `full_n` under `NCA_FULL=1`.
+pub fn count(default: usize, full_n: usize) -> usize {
+    if full() { full_n } else { default }
+}
+
 pub fn secs(n: u64) -> Duration {
     Duration::from_secs(n)
 }

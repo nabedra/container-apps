@@ -30,6 +30,19 @@ use serde_json::{Value, json};
 use std::collections::BTreeMap;
 use std::time::{Duration, Instant};
 
+// ───────────────────────────── NCA_FULL (decision 58c) ─────────────────────────────
+
+/// Whether the final campaign's counts are asked for (`NCA_FULL=1`). Every seeded or repeated
+/// test of this file runs the count of its record when this is true and a smaller one otherwise.
+pub fn full() -> bool {
+    std::env::var("NCA_FULL").is_ok_and(|v| v == "1")
+}
+
+/// `default` normally, `full_n` under `NCA_FULL=1`.
+pub fn count(default: usize, full_n: usize) -> usize {
+    if full() { full_n } else { default }
+}
+
 pub const CPU_REQUEST_MILLI: u64 = 100;
 pub const MEM_REQUEST: u64 = 64 * MIB;
 
