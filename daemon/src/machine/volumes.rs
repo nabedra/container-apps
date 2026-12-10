@@ -264,7 +264,490 @@ pub fn collect(
 ) -> crate::Result<()> {
     collect_ephemeral(cfg, view);
     collect_persistent(cfg, view, observed, seen);
+    sweep_mounts(cfg, view, observed);
     Ok(())
+}
+
+// ───────────────────────── provisioned volumes (P7) ─────────────────────────
+//
+// An external persistent disk (driver `external`) or a shared NFS export (driver `nfs`) is
+// mounted at `volumes/_mounts/<volume_id>` and bound into the containers of its slot (or of
+// its app) from there. The machine mounts only what its view says is ready for it
+// (`ViewVolume::mountable_on`); until then a pod waits and its status says why
+// ([`waiting_for`]). A blank disk is formatted ext4 at its first mount; a disk with a
+// partition table but no filesystem is refused (never formatted). A disk is unmounted once no
+// container of its slot runs here (before the leader asks for its detach), and grown with
+// `resize2fs` once its provisioned size grew.
+//
+// With the `integration-faults` feature and `NodeConfig::fake_block_devices` set, no device,
+// filesystem or mount is touched: `<dir>/<external_id>/` stands for an attached disk (made on
+// first use), its `.nca-filesystem` file for a filesystem, `<dir>/nfs/<export>/` for an NFS
+// export, and `<dir>/journal` records each format, mount, unmount and grow.
+
+/// Directory (under `volumes/`) of the mount points of provisioned volumes.
+pub const MOUNTS_DIR: &str = "_mounts";
+
+fn mounts_root(cfg: &crate::NodeConfig) -> PathBuf {
+    cfg.volumes_dir().join(MOUNTS_DIR)
+}
+
+#[cfg(feature = "integration-faults")]
+fn fake_root(cfg: &crate::NodeConfig) -> Option<PathBuf> {
+    cfg.fake_block_devices.clone()
+}
+
+#[cfg(not(feature = "integration-faults"))]
+fn fake_root(_cfg: &crate::NodeConfig) -> Option<PathBuf> {
+    None
+}
+
+/// The provisioned volume a mount of `alloc` refers to, if `vol` is one.
+fn provisioned<'a>(view: &'a View, alloc: &ViewAllocation, vol: &Volume) -> Option<&'a ViewVolume> {
+    let slot = match vol.driver.name.as_str() {
+        "external" => Some(alloc.record.instance.ordinal),
+        "nfs" => None,
+        _ => return None,
+    };
+    view.volumes_v2
+        .iter()
+        .find(|v| v.app == alloc.record.instance.app && v.name == vol.name && v.slot == slot)
+}
+
+fn is_provisioned(vol: &Volume) -> bool {
+    matches!(vol.driver.name.as_str(), "external" | "nfs")
+}
+
+/// Why `alloc` cannot start yet: a provisioned volume it mounts is not ready on this
+/// machine (`None`: every volume is ready, or it mounts none).
+pub fn waiting_for(view: &View, alloc: &ViewAllocation) -> Option<String> {
+    for m in &alloc.pod.mounts {
+        let Some(vol) = alloc.volumes.iter().find(|v| v.name == m.volume) else {
+            continue;
+        };
+        if !is_provisioned(vol) {
+            continue;
+        }
+        let display = match vol.driver.name.as_str() {
+            "external" => format!("{}-{}", vol.name, alloc.record.instance.ordinal),
+            _ => vol.name.clone(),
+        };
+        match provisioned(view, alloc, vol) {
+            None => return Some(format!("waiting for volume {display} to be created")),
+            Some(v) if !v.mountable_on(view.machine) => return v.waiting_reason(view.machine),
+            Some(_) => {}
+        }
+    }
+    None
+}
+
+/// The host path bound for mount `vol` of `alloc`: a provisioned volume's mount (mounted by
+/// [`prepare`]), else [`host_path`].
+pub fn bind_source(
+    cfg: &crate::NodeConfig,
+    view: &View,
+    alloc: &ViewAllocation,
+    vol: &Volume,
+) -> Result<PathBuf> {
+    if !is_provisioned(vol) {
+        let rec = &alloc.record;
+        return host_path(
+            cfg,
+            &rec.instance.app,
+            vol,
+            &rec.instance,
+            rec.generation,
+            rec.allocated_at,
+        );
+    }
+    let v = provisioned(view, alloc, vol)
+        .filter(|v| v.mountable_on(view.machine))
+        .ok_or_else(|| {
+            Error::unavailable(format!("volume {} is not ready on this machine", vol.name))
+        })?;
+    mounted_at(cfg, v)?.ok_or_else(|| {
+        Error::unavailable(format!("volume {} is not mounted yet", v.display_name()))
+    })
+}
+
+/// Mounts the provisioned volumes `alloc` needs (formatting a blank disk first), off the
+/// async workers. Done before its container is created.
+pub async fn prepare(
+    cfg: &std::sync::Arc<crate::NodeConfig>,
+    view: &View,
+    alloc: &ViewAllocation,
+) -> Result<()> {
+    let mut wanted = Vec::new();
+    for m in &alloc.pod.mounts {
+        let Some(vol) = alloc.volumes.iter().find(|v| v.name == m.volume) else {
+            continue;
+        };
+        if let Some(v) = provisioned(view, alloc, vol) {
+            if v.mountable_on(view.machine) {
+                wanted.push(v.clone());
+            }
+        }
+    }
+    if wanted.is_empty() {
+        return Ok(());
+    }
+    let cfg = cfg.clone();
+    tokio::task::spawn_blocking(move || {
+        for v in &wanted {
+            ensure_mounted(&cfg, v)?;
+        }
+        Ok(())
+    })
+    .await
+    .map_err(|e| Error::internal(format!("mounting volumes stopped: {e}")))?
+}
+
+/// Unmounts the persistent disks of `instance` once no active allocation of it is listed
+/// here any more (its container was just removed): the leader detaches a disk only after
+/// the slot's allocation left this machine.
+pub async fn release(cfg: &std::sync::Arc<crate::NodeConfig>, view: Option<&View>, key: &AllocKey) {
+    let Some(view) = view else {
+        return;
+    };
+    let i = &key.instance;
+    let still_here = view.allocations.iter().any(|a| {
+        a.record.instance == *i
+            && a.record.state == AllocationState::Active
+            && AllocKey::of(a) != *key
+    });
+    if still_here {
+        return;
+    }
+    let disks: Vec<ViewVolume> = view
+        .volumes_v2
+        .iter()
+        .filter(|v| v.app == i.app && v.slot == Some(i.ordinal) && i.pod == "main")
+        .cloned()
+        .collect();
+    if disks.is_empty() {
+        return;
+    }
+    let cfg = cfg.clone();
+    let _ = tokio::task::spawn_blocking(move || {
+        for v in &disks {
+            if let Err(e) = unmount(&cfg, &v.volume_id) {
+                tracing::warn!(volume = %v.volume_id, "unmounting a volume failed: {e}");
+            }
+        }
+    })
+    .await;
+}
+
+fn journal(root: &Path, line: &str) {
+    use std::io::Write;
+    let _ = std::fs::create_dir_all(root);
+    if let Ok(mut f) = std::fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(root.join("journal"))
+    {
+        let _ = writeln!(f, "{line}");
+    }
+}
+
+/// A path component from an id or export: unsafe bytes become `_`.
+fn sanitized(s: &str) -> String {
+    let out: String = s
+        .chars()
+        .map(|c| {
+            if c.is_ascii_alphanumeric() || matches!(c, '_' | '.' | '-') {
+                c
+            } else {
+                '_'
+            }
+        })
+        .collect();
+    if out.is_empty() || out == "." || out == ".." {
+        format!("_{out}")
+    } else {
+        out
+    }
+}
+
+/// The marker of a mounted volume: `_mounts/<volume_id>.mounted` holding the bound path and
+/// the size the filesystem was last grown to.
+#[derive(serde::Serialize, serde::Deserialize)]
+struct Marker {
+    path: PathBuf,
+    #[serde(default)]
+    device: Option<PathBuf>,
+    #[serde(default)]
+    size_bytes: Option<u64>,
+}
+
+fn marker_path(cfg: &crate::NodeConfig, volume_id: &str) -> Result<PathBuf> {
+    Ok(mounts_root(cfg).join(format!("{}.mounted", component(volume_id)?)))
+}
+
+fn read_marker(cfg: &crate::NodeConfig, volume_id: &str) -> Option<Marker> {
+    let raw = std::fs::read(marker_path(cfg, volume_id).ok()?).ok()?;
+    serde_json::from_slice(&raw).ok()
+}
+
+fn write_marker(cfg: &crate::NodeConfig, volume_id: &str, m: &Marker) -> Result<()> {
+    std::fs::create_dir_all(mounts_root(cfg))?;
+    std::fs::write(marker_path(cfg, volume_id)?, serde_json::to_vec(m)?)?;
+    Ok(())
+}
+
+/// Where `v` is mounted, if it is.
+fn mounted_at(cfg: &crate::NodeConfig, v: &ViewVolume) -> Result<Option<PathBuf>> {
+    let Some(m) = read_marker(cfg, &v.volume_id) else {
+        return Ok(None);
+    };
+    if fake_root(cfg).is_some() {
+        return Ok(m.path.is_dir().then_some(m.path));
+    }
+    Ok(is_mountpoint(&m.path).then_some(m.path))
+}
+
+/// Whether `path` is a mount point (`/proc/self/mountinfo`).
+fn is_mountpoint(path: &Path) -> bool {
+    let Ok(info) = std::fs::read_to_string("/proc/self/mountinfo") else {
+        return false;
+    };
+    let want = path.to_string_lossy().replace(' ', "\\040");
+    info.lines()
+        .filter_map(|l| l.split(' ').nth(4))
+        .any(|p| p == want)
+}
+
+fn run(cmd: &str, args: &[&str]) -> Result<std::process::Output> {
+    std::process::Command::new(cmd)
+        .args(args)
+        .output()
+        .map_err(|e| Error::unavailable(format!("{cmd} could not run: {e}")))
+}
+
+fn run_ok(cmd: &str, args: &[&str]) -> Result<()> {
+    let out = run(cmd, args)?;
+    if out.status.success() {
+        return Ok(());
+    }
+    let err = String::from_utf8_lossy(&out.stderr);
+    Err(Error::unavailable(format!(
+        "{cmd} failed: {}",
+        err.trim().chars().take(512).collect::<String>()
+    )))
+}
+
+/// The block device of an attached disk: the handler's `device` hint, else a
+/// `/dev/disk/by-id` link or a `/sys/block/*/serial` naming its external id (with or without
+/// dashes: AWS NVMe serials drop the dash of `vol-...`).
+fn find_device(v: &ViewVolume) -> Result<PathBuf> {
+    let ext = v.external_id.as_deref().unwrap_or_default();
+    if let Some(d) = v.device.as_deref() {
+        let p = Path::new(d);
+        if p.exists() {
+            return Ok(std::fs::canonicalize(p)?);
+        }
+    }
+    let plain = ext.replace('-', "");
+    let names = |s: &str| !ext.is_empty() && (s.contains(ext) || s.contains(&plain));
+    if let Ok(links) = std::fs::read_dir("/dev/disk/by-id") {
+        let mut found: Vec<PathBuf> = links
+            .flatten()
+            .filter(|e| {
+                let n = e.file_name().to_string_lossy().into_owned();
+                names(&n) && !n.contains("-part")
+            })
+            .filter_map(|e| std::fs::canonicalize(e.path()).ok())
+            .collect();
+        found.sort();
+        if let Some(d) = found.into_iter().next() {
+            return Ok(d);
+        }
+    }
+    if let Ok(blocks) = std::fs::read_dir("/sys/block") {
+        for b in blocks.flatten() {
+            let serial = std::fs::read_to_string(b.path().join("device").join("serial"))
+                .or_else(|_| std::fs::read_to_string(b.path().join("serial")))
+                .unwrap_or_default();
+            if names(serial.trim()) {
+                return Ok(Path::new("/dev").join(b.file_name()));
+            }
+        }
+    }
+    Err(Error::unavailable(format!(
+        "disk {ext} is not attached to this machine (no device names it)"
+    )))
+}
+
+/// Formats a blank device ext4; refuses one that holds anything but a filesystem.
+fn ensure_filesystem(device: &Path) -> Result<()> {
+    let dev = device.to_string_lossy().into_owned();
+    let out = run("blkid", &["-p", "-s", "TYPE", "-o", "value", &dev])?;
+    match out.status.code() {
+        // Nothing on the device: a new disk.
+        Some(2) => {
+            run_ok("mkfs.ext4", &["-q", "-F", "-L", "nca", &dev])?;
+            tracing::info!(device = %dev, "formatted a new volume disk (ext4)");
+            Ok(())
+        }
+        Some(0) if !String::from_utf8_lossy(&out.stdout).trim().is_empty() => Ok(()),
+        Some(0) => Err(Error::unavailable(format!(
+            "device {dev} has a partition table but no filesystem; it is not formatted"
+        ))),
+        _ => Err(Error::unavailable(format!(
+            "blkid could not read device {dev}: {}",
+            String::from_utf8_lossy(&out.stderr).trim()
+        ))),
+    }
+}
+
+/// Mounts `v` (formatting a blank disk first) unless it is mounted; grows it when its size
+/// grew.
+fn ensure_mounted(cfg: &crate::NodeConfig, v: &ViewVolume) -> Result<PathBuf> {
+    if let Some(path) = mounted_at(cfg, v)? {
+        grow_if_needed(cfg, v)?;
+        return Ok(path);
+    }
+    let ext = v
+        .external_id
+        .as_deref()
+        .ok_or_else(|| Error::unavailable(format!("volume {} has no disk yet", v.volume_id)))?;
+    if let Some(root) = fake_root(cfg) {
+        let (path, device) = match &v.nfs {
+            Some(nfs) => (root.join("nfs").join(sanitized(nfs)), None),
+            None => {
+                let dev = root.join(component(ext)?);
+                std::fs::create_dir_all(&dev)?;
+                if !dev.join(".nca-filesystem").exists() {
+                    std::fs::write(dev.join(".nca-filesystem"), b"ext4\n")?;
+                    journal(&root, &format!("format {ext}"));
+                }
+                (dev.clone(), Some(dev))
+            }
+        };
+        std::fs::create_dir_all(&path)?;
+        journal(&root, &format!("mount {} {ext}", v.volume_id));
+        write_marker(
+            cfg,
+            &v.volume_id,
+            &Marker {
+                path: path.clone(),
+                device,
+                size_bytes: v.size_bytes,
+            },
+        )?;
+        return Ok(path);
+    }
+    let target = mounts_root(cfg).join(component(&v.volume_id)?);
+    std::fs::create_dir_all(&target)?;
+    let t = target.to_string_lossy().into_owned();
+    let device = match &v.nfs {
+        Some(nfs) => {
+            run_ok("mount", &["-t", "nfs4", "-o", "hard,noatime", nfs, &t])?;
+            None
+        }
+        None => {
+            let dev = find_device(v)?;
+            ensure_filesystem(&dev)?;
+            let d = dev.to_string_lossy().into_owned();
+            run_ok("mount", &["-o", "noatime", &d, &t])?;
+            Some(dev)
+        }
+    };
+    tracing::info!(volume = %v.volume_id, path = %t, "mounted a provisioned volume");
+    write_marker(
+        cfg,
+        &v.volume_id,
+        &Marker {
+            path: target.clone(),
+            device,
+            size_bytes: v.size_bytes,
+        },
+    )?;
+    // A disk grown while it was detached is grown at its first mount.
+    let _ = grow_if_needed(cfg, v);
+    Ok(target)
+}
+
+/// Grows the filesystem of a mounted persistent disk whose provisioned size grew.
+fn grow_if_needed(cfg: &crate::NodeConfig, v: &ViewVolume) -> Result<()> {
+    if v.nfs.is_some() {
+        return Ok(());
+    }
+    let Some(mut m) = read_marker(cfg, &v.volume_id) else {
+        return Ok(());
+    };
+    let Some(want) = v.size_bytes else {
+        return Ok(());
+    };
+    if m.size_bytes.is_some_and(|had| had >= want) {
+        return Ok(());
+    }
+    if let Some(root) = fake_root(cfg) {
+        journal(&root, &format!("grow {} {want}", v.volume_id));
+    } else if let Some(dev) = &m.device {
+        run_ok("resize2fs", &[&dev.to_string_lossy()])?;
+        tracing::info!(volume = %v.volume_id, bytes = want, "grew a volume's filesystem");
+    }
+    m.size_bytes = Some(want);
+    write_marker(cfg, &v.volume_id, &m)
+}
+
+/// Unmounts volume `volume_id` if it is mounted here.
+fn unmount(cfg: &crate::NodeConfig, volume_id: &str) -> Result<()> {
+    let Some(m) = read_marker(cfg, volume_id) else {
+        return Ok(());
+    };
+    if let Some(root) = fake_root(cfg) {
+        journal(&root, &format!("unmount {volume_id}"));
+    } else {
+        if is_mountpoint(&m.path) {
+            run_ok("umount", &[&m.path.to_string_lossy()])?;
+        }
+        let _ = std::fs::remove_dir(&m.path);
+        tracing::info!(volume = %volume_id, "unmounted a provisioned volume");
+    }
+    std::fs::remove_file(marker_path(cfg, volume_id)?)?;
+    Ok(())
+}
+
+/// After each pass: unmounts every provisioned volume no listed allocation or container here
+/// uses any more, and grows the mounted disks whose size grew.
+fn sweep_mounts(cfg: &crate::NodeConfig, view: &View, observed: &[ContainerStatus]) {
+    let Ok(entries) = std::fs::read_dir(mounts_root(cfg)) else {
+        return;
+    };
+    for e in entries.flatten() {
+        let name = e.file_name().to_string_lossy().into_owned();
+        let Some(volume_id) = name.strip_suffix(".mounted") else {
+            continue;
+        };
+        let v = view.volumes_v2.iter().find(|v| v.volume_id == volume_id);
+        let used = v.is_some_and(|v| {
+            let uses = |i: &InstanceId| {
+                i.app == v.app && v.slot.is_none_or(|s| i.pod == "main" && i.ordinal == s)
+            };
+            let mounts = |a: &ViewAllocation| {
+                a.volumes
+                    .iter()
+                    .any(|x| x.name == v.name && is_provisioned(x))
+            };
+            view.allocations
+                .iter()
+                .any(|a| uses(&a.record.instance) && mounts(a))
+                || observed.iter().any(|c| c.alloc().is_some_and(|i| uses(&i)))
+        });
+        match (used, v) {
+            (true, Some(v)) => {
+                if let Err(err) = grow_if_needed(cfg, v) {
+                    tracing::warn!(volume = %volume_id, "growing a volume failed: {err}");
+                }
+            }
+            _ => {
+                if let Err(err) = unmount(cfg, volume_id) {
+                    tracing::warn!(volume = %volume_id, "unmounting a volume failed: {err}");
+                }
+            }
+        }
+    }
 }
 
 fn collect_ephemeral(cfg: &crate::NodeConfig, view: &View) {
@@ -329,7 +812,9 @@ fn collect_persistent(
     if let Ok(apps) = std::fs::read_dir(cfg.volumes_dir()) {
         for app in apps.flatten() {
             let app_name = app.file_name().to_string_lossy().into_owned();
-            if matches!(app_name.as_str(), "_ephemeral" | "_cluster") || !app.path().is_dir() {
+            if matches!(app_name.as_str(), "_ephemeral" | "_cluster" | MOUNTS_DIR)
+                || !app.path().is_dir()
+            {
                 continue;
             }
             let Ok(volumes) = std::fs::read_dir(app.path()) else {

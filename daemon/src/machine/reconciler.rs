@@ -77,6 +77,9 @@ pub struct LocalMemory {
     /// (1.1.0, P3) Container exits reported per allocation: (count, start time of the
     /// container run whose exit was reported last).
     exits: BTreeMap<AllocKey, (u32, Millis)>,
+    /// (1.1.0, P7) The message of the last `Scheduled` report per allocation (why it waits
+    /// for a volume), so a changed reason is reported once.
+    waits: BTreeMap<AllocKey, Option<String>>,
 }
 
 /// One step for the executor.
@@ -244,6 +247,20 @@ pub fn plan(
             }
             continue;
         }
+        // P7: a provisioned volume it mounts is not ready here yet; the pod says why.
+        if let Some(why) = super::volumes::waiting_for(view, a) {
+            let said = memory.reported.get(k) == Some(&InstanceStatus::Scheduled)
+                && memory
+                    .waits
+                    .get(k)
+                    .is_some_and(|m| m.as_deref() == Some(why.as_str()));
+            if !said {
+                let mut r = report(k, InstanceStatus::Scheduled);
+                r.message = Some(why);
+                actions.push(Action::Report(r));
+            }
+            continue;
+        }
         actions.push(Action::Start { key: k.clone() });
     }
     actions
@@ -338,15 +355,8 @@ fn container_spec_with(
             tmpfs.insert(m.path.clone(), size);
             continue;
         }
-        let source = super::volumes::host_path(
-            cfg,
-            &rec.instance.app,
-            vol,
-            &rec.instance,
-            rec.generation,
-            rec.allocated_at,
-        )
-        .inspect_err(|_| {
+        // P7: a provisioned volume binds its mount (`volumes::prepare`), others a host path.
+        let source = super::volumes::bind_source(cfg, view, alloc, vol).inspect_err(|_| {
             if let Some(binding) = bindings.get(&m.volume) {
                 on_mount_failure(binding);
             }
@@ -613,6 +623,9 @@ fn send(ctx: &super::MachineContext, memory: &mut LocalMemory, r: InstanceReport
         generation: r.generation,
         allocated_at: r.allocated_at,
     };
+    if r.status == InstanceStatus::Scheduled {
+        memory.waits.insert(k.clone(), r.message.clone());
+    }
     memory.reported.insert(k, r.status);
     ctx.status.report(r);
 }
@@ -735,6 +748,8 @@ async fn create_and_start(
                     "the allocation has an application secret without a committed version",
                 ));
             }
+            // P7: mount (and format a blank) provisioned disk or export first, off the workers.
+            super::volumes::prepare(&ctx.cfg, &view, alloc).await?;
             let spec = container_spec_with(&view, alloc, &secrets, &ctx.cfg, |binding| {
                 super::volume_observer::failed(ctx, key, binding);
             })?;
@@ -977,7 +992,13 @@ async fn remove_all(
         {
             super::joblogs::capture(ctx.runtime.as_ref(), &ctx.cfg, &r.id, &k.instance).await;
         }
-        ctx.runtime.remove(&r.id).await
+        ctx.runtime.remove(&r.id).await?;
+        // P7: the slot's disk is unmounted before its stop is reported (the leader detaches
+        // it only once the allocation left this machine).
+        if let Some(k) = &r.key {
+            super::volumes::release(&ctx.cfg, ctx.view.current().as_deref(), k).await;
+        }
+        Ok::<(), Error>(())
     }))
     .await;
     let mut removed_any = false;
@@ -1207,6 +1228,7 @@ pub async fn run(ctx: super::MachineContext, mut shutdown: tokio::sync::watch::R
                     memory.reported.retain(|k, _| listed.contains_key(k));
                     memory.prepared.retain(|k, _| listed.contains_key(k));
                     memory.exits.retain(|k, _| listed.contains_key(k));
+                    memory.waits.retain(|k, _| listed.contains_key(k));
                     let actions = plan(&view, &observed, &memory, ctx.view.confirmed(), now);
                     again = execute(
                         &ctx,
