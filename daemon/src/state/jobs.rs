@@ -521,6 +521,36 @@ pub(crate) fn allocation_released(ctx: &Ctx<'_>, instance: &InstanceId) -> Resul
     Ok(())
 }
 
+/// (1.1.0, COR-217) The spec run `run` pinned when it was created (a run of a cron of the
+/// public API), `None` for any other run.
+pub(crate) fn run_spec(c: &Connection, run: &str) -> Result<Option<super::RunSpec>> {
+    let raw: Option<Option<String>> = c
+        .query_row("SELECT spec FROM run WHERE id = ?1", [run], |r| r.get(0))
+        .optional()?;
+    raw.flatten()
+        .map(|s| {
+            serde_json::from_str(&s)
+                .map_err(|e| Error::internal(format!("bad stored spec of run {run}: {e}")))
+        })
+        .transpose()
+}
+
+/// (1.1.0, COR-217) The job an attempt of run `run` of job `(app, job)` runs: the spec the
+/// run pinned at its creation, else the job row.
+pub(crate) fn attempt_job(c: &Connection, app: &str, job: &str, run: &str) -> Result<Option<Job>> {
+    if let Some(spec) = run_spec(c, run)? {
+        return Ok(Some(spec.job));
+    }
+    Ok(db::get_typed::<Job>(c, Kind::Job, app, job)?.map(|(j, _)| j))
+}
+
+impl super::StateReader {
+    /// [`attempt_job`] (the machine's view of a job attempt).
+    pub(crate) fn attempt_job(&self, app: &str, job: &str, run: &str) -> Result<Option<Job>> {
+        self.read(|c| attempt_job(c, app, job, run))
+    }
+}
+
 struct RunRow {
     app: String,
     job: String,
@@ -565,7 +595,7 @@ pub(crate) fn record_attempt(
     if run.0.is_empty() || run.0.len() > 64 || run.0.contains('/') || run.0.contains('.') {
         return Err(Error::invalid("bad run id"));
     }
-    let job_spec = db::get_typed::<Job>(ctx.c, Kind::Job, app, job)?.map(|(j, _)| j);
+    let current_job = db::get_typed::<Job>(ctx.c, Kind::Job, app, job)?.map(|(j, _)| j);
     let r = match get_run(ctx.c, run)? {
         Some(r) => r,
         None => {
@@ -576,7 +606,7 @@ pub(crate) fn record_attempt(
                     format!("run {run} is not the run of a recorded occurrence"),
                 ));
             }
-            if job_spec.is_none() {
+            if current_job.is_none() {
                 return Err(Error::not_found(format!("job {app}/{job}")));
             }
             // (1.1.0, P8) Only `StartHandlerRun` creates a handler run.
@@ -611,6 +641,14 @@ pub(crate) fn record_attempt(
             r.app, r.job
         )));
     }
+    // (1.1.0, COR-217) A run of a cron of the public API runs the spec it pinned at its
+    // creation (command, env, image digest, resources, timeout, retries), whatever was
+    // deployed since; any other run runs its job row.
+    let pinned = run_spec(ctx.c, &run.0)?;
+    let job_spec = match &pinned {
+        Some(p) => Some(p.job.clone()),
+        None => current_job,
+    };
     // (1.1.0, P8) A handler run: the handler task decides its retries and its end, its
     // attempts go on controllers within the handler reservation, and it emits no run events.
     let handler_run = super::handlers::is_run_row(ctx.c, run)?;
@@ -776,10 +814,11 @@ pub(crate) fn record_attempt(
                 }
                 // (1.1.0, P4) A cron's image must support the machine's architecture, and
                 // its attempt gets the cron's own secrets at their current versions.
-                let secrets_app = match &v2 {
+                // (COR-217) Both as the run pinned them at its creation.
+                let secrets_app = match (&v2, &pinned) {
                     _ if handler_run => Some(super::handlers::secrets_app(ctx.c, app, job)?),
-                    Some(d) => {
-                        let archs = super::decl_cron::image_architectures(d);
+                    (Some(_), Some(p)) => {
+                        let archs = &p.architectures;
                         let arch = crate::scheduler::model::machine_architecture(&rec.info);
                         if !archs.is_empty() && !archs.contains(&arch) {
                             return Err(Error::conflict(format!(
@@ -788,9 +827,14 @@ pub(crate) fn record_attempt(
                                 archs.join(", ")
                             )));
                         }
-                        Some(super::decl_cron::secrets_app(d)?)
+                        Some(super::decl_cron::secrets_app(app, p))
                     }
-                    None => app_spec.clone(),
+                    (Some(_), None) => {
+                        return Err(Error::internal(format!(
+                            "run {run} of a cron has no pinned spec"
+                        )));
+                    }
+                    (None, _) => app_spec.clone(),
                 };
                 let ip = if handler_run {
                     super::handlers::check_run_fit(ctx.c, &rec, &instance, qty)?

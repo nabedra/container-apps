@@ -541,17 +541,32 @@ impl StateReader {
         })
     }
 
-    /// The counts of `GET /v2/cluster/status`, read in one transaction.
+    /// The counts of `GET /v2/cluster/status`, read in one transaction. Each is the length of
+    /// its full list (COR-125), counted from the rows that list reads: `machines.list` (every
+    /// machine row but a removed machine's), `apps.list` (every app declaration) and the
+    /// `apps.pods` of every app (decision 54: placed pods and the pods with no machine yet).
     pub fn cluster_counts(&self) -> Result<ClusterCounts> {
         self.read(|c| {
             let count = |sql: &str| -> Result<u64> {
                 Ok(db::u(c.query_row(sql, [], |r| r.get::<_, i64>(0))?))
             };
+            let apps: Vec<String> = {
+                let mut st = c.prepare_cached("SELECT app FROM app_decl ORDER BY app")?;
+                st.query_map([], |r| r.get(0))?
+                    .collect::<rusqlite::Result<_>>()?
+            };
+            let mut pods = 0u64;
+            for app in &apps {
+                pods = pods.saturating_add(super::rollout::listed_pod_count(c, app)?);
+            }
             Ok(ClusterCounts {
                 revision: db::u(db::meta_get(c, "cluster_revision")?),
-                machines: count("SELECT COUNT(*) FROM machine")?,
-                apps: count("SELECT COUNT(*) FROM app_decl")?,
-                pods: count("SELECT COUNT(*) FROM allocation")?,
+                machines: count(
+                    "SELECT COUNT(*) FROM machine
+                     WHERE id NOT IN (SELECT id FROM removed_machine)",
+                )?,
+                apps: apps.len() as u64,
+                pods,
             })
         })
     }

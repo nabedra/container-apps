@@ -1914,7 +1914,8 @@ fn active_runs(c: &Connection) -> Result<Vec<ActiveRun>> {
     let mut st = c.prepare_cached(
         "SELECT r.id, r.app, r.job, r.cron, r.scheduled_at, j.attempt, j.state, a.machine, a.started_at,
                 (SELECT COUNT(*) FROM job_run p WHERE p.id = r.id AND p.attempt < j.attempt
-                   AND p.state = 'cancelled')
+                   AND p.state = 'cancelled'),
+                r.spec
          FROM run r
          LEFT JOIN job_run j ON j.id = r.id
               AND j.attempt = (SELECT MAX(attempt) FROM job_run WHERE id = r.id)
@@ -1933,11 +1934,31 @@ fn active_runs(c: &Connection) -> Result<Vec<ActiveRun>> {
             r.get::<_, Option<String>>(7)?,
             r.get::<_, Option<i64>>(8)?,
             r.get::<_, Option<i64>>(9)?,
+            r.get::<_, Option<String>>(10)?,
         ))
     })?;
     let mut out = Vec::new();
     for r in rows {
-        let (id, app, job, cron, scheduled_at, attempt, state, machine, started_at, preempted) = r?;
+        let (
+            id,
+            app,
+            job,
+            cron,
+            scheduled_at,
+            attempt,
+            state,
+            machine,
+            started_at,
+            preempted,
+            spec,
+        ) = r?;
+        // COR-217: what a cron run pinned at its creation.
+        let spec = spec
+            .map(|s| {
+                serde_json::from_str::<super::RunSpec>(&s)
+                    .map_err(|e| Error::internal(format!("bad stored spec of run {id}: {e}")))
+            })
+            .transpose()?;
         out.push(ActiveRun {
             app,
             job,
@@ -1954,6 +1975,7 @@ fn active_runs(c: &Connection) -> Result<Vec<ActiveRun>> {
                 _ => None,
             },
             preempted: preempted.and_then(|n| u32::try_from(n).ok()).unwrap_or(0),
+            spec,
         });
     }
     Ok(out)

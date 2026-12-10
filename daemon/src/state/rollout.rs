@@ -462,9 +462,10 @@ fn pinned_image(c: &Connection, a: &AllocationRecord) -> crate::Result<String> {
     if digest.contains('@') {
         return Ok(digest.clone());
     }
-    if let Some((job, _)) = a.instance.pod.split_once('.') {
-        return Ok(db::get_typed::<Job>(c, Kind::Job, &a.instance.app, job)?
-            .map(|(job, _)| job.image)
+    if let Some((job, run)) = a.instance.pod.split_once('.') {
+        // COR-217: a cron run's attempt runs the image its run pinned.
+        return Ok(super::jobs::attempt_job(c, &a.instance.app, job, run)?
+            .map(|job| job.image)
             .unwrap_or_default());
     }
     Ok(
@@ -488,6 +489,28 @@ pub fn pods_of_app(c: &Connection, app: &str) -> crate::Result<Vec<PodRow>> {
             })
         })
         .collect()
+}
+
+/// Whether `apps.pods` lists the allocation of `instance` (one of [`pods_of_app`]): an app's
+/// own pods and its handler runs' attempts; a cron run's attempt is listed by `machines.pods`
+/// only (v2.md §9).
+pub fn listed_by_app_pods(instance: &InstanceId) -> bool {
+    !is_run(instance) || super::handlers::is_handler_run(instance)
+}
+
+/// How many pods `apps.pods` of `app` lists (decision 54, COR-125): its allocations that
+/// [`listed_by_app_pods`] keeps, plus the pods it should run that have no machine yet
+/// (`AppStatus.pending_pods`, the pods `scheduler::unplaced` lists). `0` for an app that is
+/// not declared (its list is `404`).
+pub fn listed_pod_count(c: &Connection, app: &str) -> crate::Result<u64> {
+    let Some(status) = app_status(c, app)? else {
+        return Ok(0);
+    };
+    let placed = db::allocs_with_prefix(c, &format!("{app}/"))?
+        .iter()
+        .filter(|a| listed_by_app_pods(&a.instance))
+        .count();
+    Ok((placed as u64).saturating_add(u64::from(status.pending_pods)))
 }
 
 /// A machine's allocations with their details.

@@ -589,7 +589,13 @@ pub fn pending_pods(
         if !waiting || handler_jobs.contains(&(r.app.clone(), r.job.clone())) {
             continue;
         }
-        let Some(job) = jobs.get(&(r.app.as_str(), r.job.as_str())) else {
+        // COR-217: a cron run waits with the spec it pinned at its creation.
+        let Some(job) = r
+            .spec
+            .as_ref()
+            .map(|s| &s.job)
+            .or_else(|| jobs.get(&(r.app.as_str(), r.job.as_str())).copied())
+        else {
             continue;
         };
         let (cpu, memory) = crate::jobs::resources_request(job.resources.as_ref());
@@ -600,12 +606,7 @@ pub fn pending_pods(
         if crate::jobs::best_machine_in(snap, &usage, &r.app, placement, cpu, memory).is_some() {
             continue;
         }
-        let architectures = snap
-            .image_platforms
-            .get(&r.app)
-            .and_then(|m| m.get(&job.image))
-            .cloned()
-            .unwrap_or_default();
+        let architectures = crate::jobs::run_architectures(snap, r, job).to_vec();
         out.push(PendingPod {
             app: r.app.clone(),
             request: Quantity {
