@@ -1174,6 +1174,16 @@ impl Sampler {
 
 // ───────────────────────────── runtime call order ─────────────────────────────
 
+/// How many times the runtime was asked to start a container of `alloc`.
+pub fn starts_of(world: &crate::support::fakes::FakeWorld, alloc: &str) -> usize {
+    use crate::support::fakes::Op;
+    world
+        .calls()
+        .iter()
+        .filter(|c| c.op == Op::Start && c.alloc.as_deref() == Some(alloc))
+        .count()
+}
+
 /// Checks the recorded runtime calls of `app`'s slots: a container of a slot is started only
 /// while no other container of the same slot is started and not yet stopped or removed.
 /// Returns the breaches (stop-then-start: "the old pod is stopped before the replacement is
