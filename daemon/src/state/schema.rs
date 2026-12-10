@@ -195,9 +195,16 @@ CREATE TABLE IF NOT EXISTS pod_detail (instance TEXT NOT NULL, generation INTEGE
                          FOREIGN KEY (instance, generation) REFERENCES allocation (instance, generation)
                              ON DELETE CASCADE);
 -- extend here: P8 (handlers; handler_cursor.run: the run in flight)
+-- handler.since: the last event seq committed before the handler was deployed (it sees later ones).
 CREATE TABLE IF NOT EXISTS handler (app TEXT, job TEXT, event TEXT NOT NULL, cpu_milli INTEGER NOT NULL,
-                         memory_bytes INTEGER NOT NULL, PRIMARY KEY (app, job));
+                         memory_bytes INTEGER NOT NULL, since INTEGER NOT NULL DEFAULT 0,
+                         PRIMARY KEY (app, job));
 CREATE TABLE IF NOT EXISTS handler_cursor (app TEXT PRIMARY KEY, seq INTEGER NOT NULL, run TEXT);
+-- P8: one row per handler run (`apps.deliveries`); idx: the log index that started it (newest first).
+-- state: pending | delivered | failed.
+CREATE TABLE IF NOT EXISTS handler_delivery (run TEXT PRIMARY KEY, app TEXT NOT NULL, event_seq INTEGER NOT NULL,
+                         idx INTEGER NOT NULL, state TEXT NOT NULL, message TEXT, finished_at INTEGER);
+CREATE INDEX IF NOT EXISTS handler_delivery_by_app ON handler_delivery (app, idx);
 -- P5: when a secret (or a registry login's password secret) last changed, and the keyed digest of
 -- its value (`state::secrets::value_digest`, never the value) for the no-op check of `set`.
 -- `username` is set for a registry login.

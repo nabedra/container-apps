@@ -952,11 +952,18 @@ impl fmt::Debug for HandlerRunKey {
     }
 }
 
+/// How a handler run ended (`AckHandler`, `state/handlers.rs`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum HandlerOutcome {
+    /// An attempt exited 0: the event is delivered and the cursor passes it.
     Succeeded,
+    /// No more attempts (the event no longer applies, 10 attempts, or the handler is gone):
+    /// the delivery is `failed` and the cursor passes it.
     GaveUp,
+    /// The app was stopped: the run is stopped and the event is delivered again in a new
+    /// run once the app is started.
+    Stopped,
 }
 
 // extend here: P10

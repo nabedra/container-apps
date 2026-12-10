@@ -575,6 +575,10 @@ pub(crate) fn record_attempt(
             if job_spec.is_none() {
                 return Err(Error::not_found(format!("job {app}/{job}")));
             }
+            // (1.1.0, P8) Only `StartHandlerRun` creates a handler run.
+            if super::handlers::is_handler_run_id(&run.0) {
+                return Err(Error::invalid("bad run id"));
+            }
             // (1.1.0, P4) A triggered run of a cron of the public API belongs to its cron:
             // one run at a time, a `cron_run` row.
             let v2 = super::decl_cron::by_job(ctx.c, app, job)?;
@@ -605,6 +609,9 @@ pub(crate) fn record_attempt(
             r.app, r.job
         )));
     }
+    // (1.1.0, P8) A handler run: the handler task decides its retries and its end, its
+    // attempts go on controllers within the handler reservation, and it emits no run events.
+    let handler_run = super::handlers::is_run_row(ctx.c, run)?;
     // (1.1.0, P4) The cron of the public API this run belongs to, if any.
     let v2_run = super::decl_cron::is_cron_run(ctx.c, run)?;
     let v2 = match &r.cron {
@@ -700,7 +707,7 @@ pub(crate) fn record_attempt(
         // A preempted attempt (COR-019) does not count against the retries.
         let deleted_cancel = job_spec.is_none() && r.stop && state == JobRunState::Cancelled;
         let counted = u64::from(attempt).saturating_sub(preempted_attempts(ctx.c, run, attempt)?);
-        if counted > u64::from(retries) + 1 && !deleted_cancel {
+        if counted > u64::from(retries) + 1 && !deleted_cancel && !handler_run {
             return Err(violates(
                 "AttemptsBounded",
                 format!("run {run} has used its {retries} retries"),
@@ -768,6 +775,7 @@ pub(crate) fn record_attempt(
                 // (1.1.0, P4) A cron's image must support the machine's architecture, and
                 // its attempt gets the cron's own secrets at their current versions.
                 let secrets_app = match &v2 {
+                    _ if handler_run => Some(super::handlers::secrets_app(ctx.c, app, job)?),
                     Some(d) => {
                         let archs = super::decl_cron::image_architectures(d);
                         let arch = crate::scheduler::model::machine_architecture(&rec.info);
@@ -782,7 +790,11 @@ pub(crate) fn record_attempt(
                     }
                     None => app_spec.clone(),
                 };
-                let ip = alloc::check_fit(ctx.c, &rec, &instance, &placement, qty)?;
+                let ip = if handler_run {
+                    super::handlers::check_run_fit(ctx.c, &rec, &instance, qty)?
+                } else {
+                    alloc::check_fit(ctx.c, &rec, &instance, &placement, qty)?
+                };
                 alloc::insert_alloc(ctx, &instance, m, u64::from(attempt), "", qty, ip)?;
                 super::secrets::pin_assignment(
                     ctx,
@@ -799,6 +811,16 @@ pub(crate) fn record_attempt(
                 "UPDATE job_attempt SET machine = ?3, started_at = ?4 WHERE id = ?1 AND attempt = ?2",
                 params![run.0, attempt, m.to_string(), ctx.at],
             )?;
+            if handler_run {
+                // The run's key lasts until this attempt's timeout + 60 s (v2.md §15).
+                ctx.c.execute(
+                    "UPDATE token SET expires_at = ?2 WHERE run = ?1",
+                    params![
+                        run.0,
+                        super::handlers::key_expiry(job_spec.as_ref(), ctx.at)
+                    ],
+                )?;
+            }
         }
     } else if let (Some(m), Some(p)) = (machine, &placed) {
         if &m.to_string() != p {
@@ -807,7 +829,11 @@ pub(crate) fn record_attempt(
             )));
         }
     }
-    if state == JobRunState::Running && previous_state != Some(JobRunState::Running) && !v2_run {
+    if state == JobRunState::Running
+        && previous_state != Some(JobRunState::Running)
+        && !v2_run
+        && !handler_run
+    {
         ctx.event(
             event_type::JOB_STARTED,
             serde_json::json!({ "app": app, "job": job, "run": run.0, "attempt": attempt }),
@@ -819,20 +845,26 @@ pub(crate) fn record_attempt(
         let retries = job_spec.as_ref().map(|j| j.retries).unwrap_or(0);
         let counted = u64::from(attempt).saturating_sub(preempted_attempts(ctx.c, run, attempt)?);
         let last_try = counted > u64::from(retries) || job_spec.is_none();
-        let done = state != JobRunState::Failed || last_try;
+        // A failed handler attempt does not end its run: the handler task retries it or
+        // gives up (`AckHandler`).
+        let done = state != JobRunState::Failed || (last_try && !handler_run) || job_spec.is_none();
         let data = serde_json::json!({
             "app": app, "job": job, "run": run.0, "attempt": attempt, "final": done
         });
         if done {
             ctx.c
                 .execute("UPDATE run SET done = 1 WHERE id = ?1", [&run.0])?;
+            if handler_run {
+                // The run ended: its key stops working now (v2.md §15).
+                super::tokens::revoke_run_keys(ctx, &run.0)?;
+            }
         }
         let t = match state {
             JobRunState::Succeeded => event_type::JOB_COMPLETED,
             JobRunState::Cancelled => event_type::JOB_CANCELLED,
             _ => event_type::JOB_FAILED,
         };
-        if !v2_run && (done || !super::worker_receipts::active(ctx.c)?) {
+        if !v2_run && !handler_run && (done || !super::worker_receipts::active(ctx.c)?) {
             ctx.event(t, data)?;
         }
         if let Some(allocation) = allocation {
