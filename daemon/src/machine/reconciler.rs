@@ -266,6 +266,30 @@ fn open_secret(view: &View, name: &str, key: &crate::auth::DataKey) -> crate::Re
     String::from_utf8(plain).map_err(|_| Error::invalid(format!("secret {name} is not UTF-8")))
 }
 
+/// Docker's longest container name ([`crate::docker::valid_name`]).
+const CONTAINER_NAME_MAX: usize = 128;
+/// A container's host name: Linux takes at most 64 bytes; keep it to one DNS label's 63.
+const HOSTNAME_MAX: usize = 63;
+
+/// `name` when it fits in `max` bytes; else its start and a hash of all of it,
+/// `<start>-<16 hex of SHA-256(name)>`, so every valid app, cron and run id gets a short,
+/// deterministic and distinct container name and host name (`nca-<app>-<cron>.<run>-<n>-g<g>`
+/// of a 63-character app and cron id is 180 bytes; `<cron>.<run>-<n>` is 83). The
+/// container's `nca.*` labels, not its name, identify its allocation.
+fn fit_name(name: &str, max: usize) -> String {
+    if name.len() <= max {
+        return name.to_string();
+    }
+    let digest = ring::digest::digest(&ring::digest::SHA256, name.as_bytes());
+    let hash = hex::encode(&digest.as_ref()[..8]);
+    let mut keep = max.saturating_sub(hash.len() + 1);
+    while !name.is_char_boundary(keep) {
+        keep -= 1;
+    }
+    let start = name[..keep].trim_end_matches(['-', '.', '_']);
+    format!("{start}-{hash}")
+}
+
 /// The container spec for an allocation (labels, address, env with opened secrets, binds).
 pub fn container_spec(
     view: &View,
@@ -381,13 +405,16 @@ fn container_spec_with(
         .map(std::net::IpAddr::V4);
 
     Ok(ContainerSpec {
-        name: rec.instance.container_name(rec.generation),
+        name: fit_name(
+            &rec.instance.container_name(rec.generation),
+            CONTAINER_NAME_MAX,
+        ),
         image: pinned_image(alloc),
         command: pod.command.clone(),
         args: pod.args.clone(),
         env,
         labels,
-        hostname: rec.instance.name(),
+        hostname: fit_name(&rec.instance.name(), HOSTNAME_MAX),
         network: cfg.bridge_network.clone(),
         ip: Some(rec.ip),
         dns: gateway.into_iter().collect(),
