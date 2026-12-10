@@ -1256,6 +1256,7 @@ pub(crate) fn view_section(c: &Connection, machine: MachineId) -> Result<Vec<Vie
             state: row.state,
             machine: row.machine,
             message: row.message,
+            measure: false,
         });
     };
     for row in query(c, "WHERE machine = ?1", &[&machine.to_string()])? {
@@ -1268,7 +1269,46 @@ pub(crate) fn view_section(c: &Connection, machine: MachineId) -> Result<Vec<Vie
             }
         }
     }
+    // (1.1.0, usage) A shared volume without a size is charged its measured bytes (plan
+    // `cluster/usage.md`, Disk). One machine measures it: the lowest-id machine running an
+    // active pod of its app, so a volume mounted on several machines is counted once.
+    for v in out.values_mut() {
+        if v.slot.is_none() && v.kind == "shared" && v.size_bytes.is_none() {
+            v.measure = measuring_machine(c, &v.app)? == Some(machine);
+        }
+    }
     Ok(out.into_values().collect())
+}
+
+/// The machine that measures the shared volumes of `app` declared without a size: the
+/// lowest-id machine with an active pod of the app (`None`: no pod of it runs).
+fn measuring_machine(c: &Connection, app: &str) -> Result<Option<MachineId>> {
+    Ok(db::allocs_with_prefix(c, &format!("{app}/"))?
+        .into_iter()
+        .filter(|a| a.instance.app == app && a.instance.pod == MAIN_POD)
+        .filter(|a| a.state == AllocationState::Active)
+        .map(|a| a.machine)
+        .min())
+}
+
+/// (1.1.0, usage) The shared volume `volume_id` declared without a size, as `(app, name)`,
+/// when machine `machine` may measure it (it runs a pod of the app): the only volume a
+/// reported measurement is accepted for.
+pub(crate) fn measurable_by(
+    c: &Connection,
+    volume_id: &str,
+    machine: MachineId,
+) -> Result<Option<(String, String)>> {
+    let Some(row) = load(c, volume_id)? else {
+        return Ok(None);
+    };
+    if row.slot.is_some() || row.kind != "shared" || row.size_bytes.is_some() {
+        return Ok(None);
+    }
+    let runs_there = db::allocs_with_prefix(c, &format!("{}/", row.app))?
+        .iter()
+        .any(|a| a.instance.app == row.app && a.machine == machine);
+    Ok(runs_there.then_some((row.app, row.name)))
 }
 
 /// The external rows a test or the API can read by id.

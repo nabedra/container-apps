@@ -140,7 +140,8 @@ impl DispatchChanges {
                 | Command::DrainCell { .. }
                 | Command::Release {
                     confirmed: true, ..
-                },
+                }
+                | Command::ReleaseUnacknowledged { .. },
                 _,
             ) => &DispatchWake::ALL,
             (

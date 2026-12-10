@@ -1546,6 +1546,25 @@ impl RaftHandle {
         caught_up(&self.metrics(), self.inner.me, id.0, &self.inner.cfg)
     }
 
+    /// (1.1.0, decision 56) Replication progress as a liveness input: whether member `id`
+    /// acknowledged this leader within `window` (`Some(false)` before its first
+    /// acknowledgement in this term). `None` when this node is not the leader or `id` is no
+    /// Raft member.
+    pub(crate) fn acked_within(&self, id: MachineId, window: std::time::Duration) -> Option<bool> {
+        use openraft::Instant;
+        let m = self.metrics();
+        if m.current_leader != Some(self.inner.me) {
+            return None;
+        }
+        match m.heartbeat.as_ref()?.get(&id.0)? {
+            Some(at) => {
+                let at: openraft::TokioInstant = **at;
+                Some(openraft::TokioInstant::now() - at <= window)
+            }
+            None => Some(false),
+        }
+    }
+
     /// Promotes a caught-up learner to voter; `conflict` if it is not caught up.
     pub async fn promote(&self, id: MachineId) -> Result<()> {
         let _guard = self.inner.membership_lock.lock().await;
@@ -1898,7 +1917,8 @@ impl RaftHandle {
                     ));
                 }
                 Command::ActivateMachineSuspicion { .. }
-                | Command::ObserveMachineSuspicion { .. } => {
+                | Command::ObserveMachineSuspicion { .. }
+                | Command::ReleaseUnacknowledged { .. } => {
                     return Err(Error::forbidden(
                         "suspicion requires a local leader observation",
                     ));

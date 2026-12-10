@@ -540,6 +540,7 @@ fn place(snap: &ClusterSnapshot, app: &str, job: &Job, archs: &[String]) -> Opti
         .find(|a| a.name == app)
         .map(|a| a.placement.clone())
         .unwrap_or_default();
+    // Decision 56: an attempt goes only to a machine the leader knows alive.
     best_machine_with(
         snap,
         &MachineUsage::of(snap),
@@ -547,6 +548,7 @@ fn place(snap: &ClusterSnapshot, app: &str, job: &Job, archs: &[String]) -> Opti
         &placement,
         (cpu, mem),
         archs,
+        true,
     )
 }
 
@@ -658,10 +660,11 @@ pub(crate) fn best_machine_in(
     cpu: u64,
     mem: u64,
 ) -> Option<MachineId> {
-    best_machine_with(snap, usage, app, placement, (cpu, mem), &[])
+    best_machine_with(snap, usage, app, placement, (cpu, mem), &[], false)
 }
 
-/// [`best_machine_in`] limited to machines of one of `archs` (`[]`: any).
+/// [`best_machine_in`] limited to machines of one of `archs` (`[]`: any), and with
+/// `alive_only` to those the leader knows alive (`ClusterSnapshot::placeable`).
 fn best_machine_with(
     snap: &ClusterSnapshot,
     usage: &MachineUsage<'_>,
@@ -669,10 +672,17 @@ fn best_machine_with(
     placement: &Placement,
     (cpu, mem): (u64, u64),
     archs: &[String],
+    alive_only: bool,
 ) -> Option<MachineId> {
     let empty = Usage::default();
     let mut best: Option<(u64, MachineId)> = None;
-    for m in snap.machines.iter().filter(|m| m.eligible()) {
+    for m in snap.machines.iter().filter(|m| {
+        if alive_only {
+            snap.placeable(m)
+        } else {
+            m.eligible()
+        }
+    }) {
         if !archs.is_empty()
             && !archs.contains(&crate::scheduler::model::machine_architecture(&m.info))
         {

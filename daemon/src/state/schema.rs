@@ -270,13 +270,18 @@ CREATE TABLE IF NOT EXISTS usage_report (machine TEXT PRIMARY KEY, seq INTEGER N
 CREATE TABLE IF NOT EXISTS usage_meter (machine TEXT NOT NULL, id TEXT NOT NULL, kind TEXT NOT NULL,
                          resource_id TEXT NOT NULL, labels TEXT NOT NULL, machine_labels TEXT NOT NULL,
                          cpu_milli INTEGER NOT NULL, memory_bytes INTEGER NOT NULL, run TEXT,
-                         settled_ms INTEGER NOT NULL, released_ms INTEGER, PRIMARY KEY (machine, id));
+                         settled_ms INTEGER NOT NULL, released_ms INTEGER,
+                         stop_ms INTEGER,  -- committed stop the machine must reconcile to
+                         PRIMARY KEY (machine, id));
 -- Lifetime totals of each attempt of a cron run (`CronRun.usage`).
 CREATE TABLE IF NOT EXISTS usage_run (run TEXT NOT NULL, machine TEXT NOT NULL, meter TEXT NOT NULL,
                          cron TEXT NOT NULL, totals TEXT NOT NULL, closed INTEGER NOT NULL DEFAULT 0,
                          updated_at_ms INTEGER NOT NULL, PRIMARY KEY (run, machine, meter));
 -- Up to when each volume's disk usage is metered (the leader meters volumes in apply).
 CREATE TABLE IF NOT EXISTS usage_volume (volume_id TEXT PRIMARY KEY, at INTEGER NOT NULL);
+-- The last measured bytes of each shared volume declared without a size (charged as its size).
+CREATE TABLE IF NOT EXISTS usage_volume_bytes (volume_id TEXT PRIMARY KEY, bytes INTEGER NOT NULL,
+                         measured_ms INTEGER NOT NULL, machine TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS price_sheet (id INTEGER PRIMARY KEY CHECK (id = 1), spec TEXT NOT NULL);
 ";
 

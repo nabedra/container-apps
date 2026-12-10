@@ -556,6 +556,15 @@ fn mounted_at(cfg: &crate::NodeConfig, v: &ViewVolume) -> Result<Option<PathBuf>
     Ok(is_mountpoint(&m.path).then_some(m.path))
 }
 
+/// (1.1.0, usage) The bytes provisioned volume `v` holds where it is mounted here (what `du`
+/// counts, at most [`USAGE_ENTRY_BOUND`] entries: past it a lower bound). `None` when it is
+/// not mounted on this machine. Blocking: it walks the volume.
+pub fn mounted_bytes(cfg: &crate::NodeConfig, v: &ViewVolume) -> Option<u64> {
+    let path = mounted_at(cfg, v).ok().flatten()?;
+    let mut budget = USAGE_ENTRY_BOUND;
+    Some(held_bytes(&path, &mut budget).0)
+}
+
 /// Whether `path` is a mount point (`/proc/self/mountinfo`).
 fn is_mountpoint(path: &Path) -> bool {
     let Ok(info) = std::fs::read_to_string("/proc/self/mountinfo") else {

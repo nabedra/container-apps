@@ -341,6 +341,16 @@ pub enum Command {
         /// Set on a release confirmed by a machine's report: the allocation it reported on.
         allocated_at: Option<LogIndex>,
     },
+    /// (1.1.0, decision 56) The leader's failure detection suspects the machine of a
+    /// stateless app pod it placed there, and the machine never acknowledged it (no start
+    /// receipt, status still `scheduled`): the row goes without the machine's report so the
+    /// pod is placed again at once. Its reserved time ends here (`usage::stop_mark`). A pod
+    /// the machine started is never released this way (it waits for `reschedule_delay`).
+    ReleaseUnacknowledged {
+        instance: InstanceId,
+        generation: u64,
+        allocated_at: LogIndex,
+    },
     RecordStatus {
         instance: InstanceId,
         generation: u64,
@@ -951,6 +961,12 @@ pub struct ViewVolume {
     /// The handler's failure text.
     #[serde(default)]
     pub message: Option<String>,
+    /// (1.1.0, usage) A shared volume declared without a size is charged the bytes it holds
+    /// (plan `cluster/usage.md`, Disk): this machine is the one that measures them at every
+    /// usage settle (one machine per volume, so a volume mounted on several machines is
+    /// counted once).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub measure: bool,
 }
 
 impl ViewVolume {
@@ -1076,7 +1092,19 @@ pub struct UsageMeter {
     pub closed: bool,
     /// Lifetime totals of this meter (`day`, `kind`, ids and labels unused).
     pub totals: UsageRow,
+    /// `kind: "volume"` (no allocation; `resource_id` is the `volume_id` of a shared volume
+    /// declared without a size): the bytes the volume holds, measured by the reporting machine
+    /// at `settled_ms`. Apply charges the volume this size from then on.
+    pub measured_bytes: Option<u64>,
+    /// (1.1.0) The committed stop (leader wall clock, ms) this machine reconciled the meter to:
+    /// the cluster released the allocation without the machine confirming it (the machine
+    /// was unreachable, or never acknowledged the placement), so its reserved time ends there
+    /// whatever the machine measured later (`ReportAck::stops`).
+    pub stop: Option<Millis>,
 }
+
+/// The `kind` of a [`UsageMeter`] that carries a volume measurement instead of a meter.
+pub const USAGE_VOLUME_MEASUREMENT: &str = "volume";
 
 /// The meter id of one allocation; the same on the worker and in apply.
 pub fn usage_meter_id(instance: &InstanceId, generation: u64, allocated_at: LogIndex) -> String {

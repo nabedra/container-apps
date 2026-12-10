@@ -276,6 +276,11 @@ fn dispatch(ctx: &Ctx<'_>, command: &Command) -> Response {
             confirmed,
             allocated_at,
         } => alloc::release(ctx, instance, *generation, *confirmed, *allocated_at),
+        Command::ReleaseUnacknowledged {
+            instance,
+            generation,
+            allocated_at,
+        } => alloc::release_unacknowledged(ctx, instance, *generation, *allocated_at),
         Command::RecordStatus {
             instance,
             generation,

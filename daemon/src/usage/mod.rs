@@ -287,10 +287,36 @@ fn with_inbox<R>(state: &crate::state::StateReader, f: impl FnOnce(&mut Inbox) -
     Some(f(&mut entry.reports))
 }
 
-/// The answer to a usage report: the sequence the cluster has committed for the machine.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+/// The answer to a usage report: the sequence the cluster has committed for the machine, and
+/// the committed stops of its allocations the cluster released without the machine
+/// confirming it.
+#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct ReportAck {
     pub committed_seq: u64,
+    #[serde(default)]
+    pub stops: Vec<UsageStop>,
+}
+
+/// An allocation of the reporting machine that the cluster released while the machine was
+/// unreachable (or before it acknowledged the placement): its reserved time ends at `stop_ms`
+/// (leader wall clock). The cluster takes no report of the machine until the report carries
+/// that meter closed with `UsageMeter::stop == Some(stop_ms)`, so time the machine metered
+/// after the committed stop (it was cut off, or restarted and settled across its outage) is
+/// never committed. Used usage stays what the machine measured.
+#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct UsageStop {
+    pub id: String,
+    pub stop_ms: Millis,
+}
+
+/// Whether `report` carries every committed stop of `stops` (see [`UsageStop`]).
+pub fn stops_reconciled(report: &UsageReport, stops: &[UsageStop]) -> bool {
+    stops.iter().all(|s| {
+        report
+            .meters
+            .iter()
+            .any(|m| m.id == s.id && m.closed && m.stop == Some(s.stop_ms))
+    })
 }
 
 /// Voter side of [`REPORT_PATH`]: only the leader takes reports (any other voter answers
@@ -310,7 +336,10 @@ pub fn accept_report(
         return Err(crate::Error::unavailable("this voter is not the leader"));
     }
     let committed = state.usage_committed_seq(from)?;
-    if report.seq > committed {
+    let stops = state.usage_stops(from)?;
+    // A report that still counts time past a committed stop is not taken: the machine
+    // reconciles its meters to the stops in this answer and reports again.
+    if report.seq > committed && stops_reconciled(&report, &stops) {
         with_inbox(state, |mine| match mine.get(&from) {
             Some(held) if held.seq >= report.seq => {}
             _ => {
@@ -321,6 +350,7 @@ pub fn accept_report(
     }
     Ok(ReportAck {
         committed_seq: committed,
+        stops,
     })
 }
 
