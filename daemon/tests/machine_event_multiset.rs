@@ -155,8 +155,10 @@ async fn scenario(seed: u8) {
     let admin = cluster.admin_of(leader);
     admin.post("/v1/cells", json!({"name":CELL})).await.unwrap();
     let index = 3 + usize::from(seed % 2);
-    cluster.join(index).await;
-    cluster.join(7 - index).await;
+    // 1.1.0: only workers idle (a controller never does); `join` would enrol both as
+    // controllers.
+    cluster.join_as(index, "join").await;
+    cluster.join_as(7 - index, "join").await;
     let subject = cluster.nodes[index].id();
     let companion = cluster.nodes[7 - index].id();
     assert!(!voters.contains(&subject) && !voters.contains(&companion));
@@ -225,22 +227,49 @@ async fn scenario(seed: u8) {
     })
     .await;
 
+    // Enrolling a worker restarts its daemon, so it is `lost` once at enrolment, with no
+    // suspicion before it. The pair under test is the one the partition causes.
+    let before_partition = admin
+        .events(0, &["machine.*"])
+        .await
+        .unwrap()
+        .last()
+        .map_or(0, |event| event.seq);
     cluster.partition(index);
-    let suspected = observe(
-        &admin,
-        event_type::MACHINE_SUSPECTED,
-        "machine_id",
-        &subject.to_string(),
-    )
-    .await;
-    let lost = observe(
-        &admin,
-        event_type::MACHINE_LOST,
-        "machine_id",
-        &subject.to_string(),
-    )
-    .await;
-    assert!(suspected.seq < lost.seq);
+    let after_partition = |kind: &'static str| {
+        let admin = admin.clone();
+        let subject = subject.to_string();
+        async move {
+            wait_until(
+                LONG,
+                &format!("{kind} naming {subject} after the partition"),
+                || async {
+                    admin
+                        .events(before_partition, &[kind])
+                        .await
+                        .ok()?
+                        .into_iter()
+                        .find(|row| row.data["machine_id"] == subject)
+                },
+            )
+            .await
+        }
+    };
+    let suspected = after_partition(event_type::MACHINE_SUSPECTED).await;
+    let lost = after_partition(event_type::MACHINE_LOST).await;
+    assert!(
+        suspected.seq < lost.seq,
+        "machine.suspected (seq {}) must precede machine.lost (seq {}); machine events: {:?}",
+        suspected.seq,
+        lost.seq,
+        admin
+            .events(0, &["machine.*"])
+            .await
+            .unwrap_or_default()
+            .into_iter()
+            .map(|e| (e.seq, e.event_type, e.data))
+            .collect::<Vec<_>>()
+    );
     observe(&admin, event_type::CELL_DEGRADED, "cell", CELL).await;
     cluster.heal(index);
     observe(&admin, event_type::CELL_RECOVERED, "cell", CELL).await;
@@ -285,6 +314,11 @@ async fn scenario(seed: u8) {
         )
         .await;
     }
+    // A cell still named by an autoscaling policy cannot be deleted (409): drop the policy.
+    admin
+        .delete(&format!("/v1/autoscaling/{POLICY}"))
+        .await
+        .unwrap();
     admin.delete(&format!("/v1/cells/{CELL}")).await.unwrap();
     observe(&admin, event_type::CELL_DELETED, "cell", CELL).await;
 
@@ -317,6 +351,15 @@ async fn scenario(seed: u8) {
     ] {
         add(&mut expected, kind, &subject.to_string());
     }
+    // Enrolling a worker restarts its daemon: each of the two is `lost` once for that, apart
+    // from the loss the partition causes (see `before_partition`).
+    for machine in [subject, companion] {
+        add(
+            &mut expected,
+            event_type::MACHINE_LOST,
+            &machine.to_string(),
+        );
+    }
     for kind in [
         event_type::CELL_CREATED,
         event_type::CELL_DEGRADED,
@@ -326,14 +369,17 @@ async fn scenario(seed: u8) {
     ] {
         add(&mut expected, kind, CELL);
     }
+    // The enrolment restart of each of the two workers (`lost` above) also degrades the cell
+    // and recovers it once.
+    for _ in 0..2 {
+        add(&mut expected, event_type::CELL_DEGRADED, CELL);
+        add(&mut expected, event_type::CELL_RECOVERED, CELL);
+    }
     let mut observed = Inventory::new();
     let events = admin.events(0, &["machine.*", "cell.*"]).await.unwrap();
     for event in &events {
-        // v2.md §12.2: machine events carry `machine_id` (`machine.cordoned` is a 1.0.0 type
-        // outside the catalog and keeps `machine`).
-        let field = if event.event_type == event_type::MACHINE_CORDONED {
-            "machine"
-        } else if event.event_type.starts_with("machine.") {
+        // v2.md §12.2: every machine event (`machine.cordoned` too) carries `machine_id`.
+        let field = if event.event_type.starts_with("machine.") {
             "machine_id"
         } else {
             "cell"
