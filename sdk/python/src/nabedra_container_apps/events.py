@@ -121,6 +121,8 @@ class Watch:
     cursor older than the retained log raises ``CursorExpiredError``; it never skips ahead.
     ``close()`` (from any thread, idempotent) ends the iteration: ``StopIteration`` /
     ``StopAsyncIteration``. Closing the client raises ``TransportError`` from the iteration.
+    Every error the iteration raises ends the watch: later calls raise ``StopIteration`` /
+    ``StopAsyncIteration`` and open no connection.
     """
 
     def __init__(self, transport: Transport, events: Sequence[str] | None, cursor: int | None) -> None:
@@ -244,7 +246,7 @@ class Watch:
                     raise TransportError("the client is closed")
                 stream = self._stream
                 if stream is None:
-                    self._reconnect()
+                    self._resume()
                     continue
                 value: Any = None
                 broken: ContainerAppsError | None = None
@@ -268,7 +270,7 @@ class Watch:
                     if self._transport.closed:
                         self._fail()
                         raise TransportError("the client is closed")
-                    self._reconnect()
+                    self._resume()
                     continue
                 if not isinstance(value, dict) or "id" not in value:
                     continue  # not an event line
@@ -291,6 +293,13 @@ class Watch:
         if not self._resume_known:
             self._fail()
             raise error
+        self._resume()
+
+    def _resume(self) -> None:
+        """Reconnects after a break. Every error it raises is terminal (``CursorExpiredError``
+        from the reconnect, ``TransportError`` after the reconnect budget, an incompatible or
+        closed client...): the watch is finished before the error is raised, so later ``next()``
+        calls raise ``StopIteration`` and never open another connection."""
         try:
             self._reconnect()
         except ContainerAppsError:
