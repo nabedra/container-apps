@@ -740,6 +740,8 @@ fn commit(ctx: &Ctx<'_>, kind: &str, current: u64, candidates: Vec<Candidate>) -
         };
         (ids.join(","), None, action)
     };
+    // P8: new handlers start after this deploy's own events.
+    super::handlers::handlers_deployed(ctx)?;
     let id = record_deployment(ctx, kind, &resource_id, revision, &targets)?;
     deployment_outcome(wire::Deployment {
         id,

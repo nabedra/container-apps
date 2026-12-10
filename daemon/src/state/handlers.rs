@@ -492,21 +492,34 @@ fn trim_deliveries(ctx: &Ctx<'_>, app: &str) -> Result<()> {
     Ok(())
 }
 
-/// Called by the deploy core when it writes `app`'s handler rows: a handler new to the app
-/// sees only events committed from now on, and the app gets its cursor at the current end of
-/// the log (a handler deployed now starts from now).
+/// Called by the deploy core when it writes `app`'s handler rows: a handler new to the app is
+/// marked to see only events committed after this deploy ([`handlers_deployed`] stamps it),
+/// and the app gets its cursor at the current end of the log (a handler deployed now starts
+/// from now).
 pub(crate) fn handlers_written(ctx: &Ctx<'_>, app: &str, new_jobs: &[String]) -> Result<()> {
     let now = db::meta_get(ctx.c, "event_seq")?;
     for job in new_jobs {
         ctx.c.execute(
-            "UPDATE handler SET since = ?3 WHERE app = ?1 AND job = ?2",
-            params![app, job, now],
+            "UPDATE handler SET since = -1 WHERE app = ?1 AND job = ?2",
+            params![app, job],
         )?;
     }
     ctx.c.execute(
         "INSERT INTO handler_cursor (app, seq, run) VALUES (?1, ?2, NULL)
          ON CONFLICT(app) DO NOTHING",
         params![app, now],
+    )?;
+    Ok(())
+}
+
+/// Called by the deploy core once it emitted the deploy's events: the handlers it added see
+/// the events committed after it, not the deploy's own `app.created` or `app.updated`
+/// (v2.md §15 "after their handler was deployed").
+pub(crate) fn handlers_deployed(ctx: &Ctx<'_>) -> Result<()> {
+    let now = db::meta_get(ctx.c, "event_seq")?;
+    ctx.c.execute(
+        "UPDATE handler SET since = ?1 WHERE since < 0",
+        params![now],
     )?;
     Ok(())
 }
