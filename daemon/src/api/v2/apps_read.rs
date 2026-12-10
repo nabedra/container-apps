@@ -4,10 +4,9 @@
 //! - `status`: the app's current generation by the deployment rules of v2.md §10.2.
 //! - `pods`: the app's current pods ([`pod_dto`], also `GET /v2/machines/{id}/pods`).
 //! - `logs`: NDJSON `Log` lines of one pod or every current app pod, read on the machines
-//!   that run them (locally or through the peer API), with `follow`, `tail` and `pod_id`.
-//!   The container runtime hands over stdout and stderr merged and without timestamps:
-//!   lines are `"stream": "stdout"` with the time they were read, and `stream=stdout|stderr`
-//!   answers `unavailable` rather than a filter that would not filter.
+//!   that run them (locally or through the peer API), with `follow`, `tail`, `stream` and
+//!   `pod_id`. Each line has the stream it was written to and the time the container runtime
+//!   recorded it. `since` is not part of v2.md §13.2 and answers `unavailable`.
 
 use super::deploy::read_barrier;
 use super::{Req, unavailable, voter};
@@ -20,15 +19,12 @@ use axum::body::{Body, Bytes};
 use axum::extract::Path;
 use axum::http::{HeaderValue, Method, Request, Response, header};
 use futures_util::stream::{self, BoxStream, StreamExt};
-use std::collections::VecDeque;
 use std::time::Duration;
 
 /// An empty line after this much silence keeps idle connections open (§13).
 const KEEPALIVE: Duration = Duration::from_secs(15);
 /// Headers of a machine's log answer arrive within this.
 const PEER_TIMEOUT: Duration = Duration::from_secs(30);
-/// A longer run of bytes without a newline is cut into lines of this size.
-const MAX_LINE: usize = 64 * 1024;
 const DEFAULT_LIMIT: u32 = 100;
 const MAX_LIMIT: u32 = 1000;
 
@@ -164,18 +160,15 @@ pub async fn pods(Path(id): Path<String>, r: Req) -> ApiResult {
     http::ok(&page_by(&r, items, |p| p.id.clone())?)
 }
 
-/// The raw log bytes of `a`'s container, from this machine or the one running it.
-async fn open_logs(
-    r: &Req,
-    a: &AllocationRecord,
-    follow: bool,
-) -> crate::Result<BoxStream<'static, crate::Result<Bytes>>> {
+/// The log lines of `a`'s container, from this machine or the one running it.
+async fn open_logs(r: &Req, a: &AllocationRecord, query: &LogQuery) -> crate::Result<LogLines> {
     let (cluster, state) = voter(&r.ctx)?;
-    let resp: Response<Body> = if a.machine == cluster.identity.machine && r.ctx.machine.is_some() {
-        crate::api::peer::local_logs(&r.ctx, &a.instance, follow)
-            .await
-            .map_err(|e| e.0)?
-    } else {
+    if a.machine == cluster.identity.machine
+        && let Some(m) = r.ctx.machine.as_ref()
+    {
+        return crate::machine::logs(m, &a.instance, query).await;
+    }
+    let resp: Response<Body> = {
         let reader = state.clone();
         let machine = a.machine;
         let rec = blocking(move || reader.machine(machine))
@@ -188,7 +181,7 @@ async fn open_logs(
             i.app,
             i.pod,
             i.ordinal,
-            if follow { "?follow=1" } else { "" }
+            crate::api::peer::log_query_string(query)
         );
         let req = Request::builder()
             .method(Method::GET)
@@ -214,116 +207,63 @@ async fn open_logs(
         }
         http::relay(resp)
     };
-    Ok(resp
+    let body = resp
         .into_body()
         .into_data_stream()
-        .map(|b| b.map_err(|e| Error::unavailable(format!("log stream broke: {e}"))))
-        .boxed())
+        .map(|b| b.map_err(|e| Error::unavailable(format!("log stream broke: {e}"))));
+    Ok(crate::api::peer::log_lines_of(body))
 }
 
-/// Splits a byte stream into lines (without their `\n`); a broken stream ends the lines.
-fn split_lines(bytes: BoxStream<'static, crate::Result<Bytes>>) -> BoxStream<'static, String> {
-    struct S {
-        bytes: BoxStream<'static, crate::Result<Bytes>>,
-        buf: Vec<u8>,
-        ready: VecDeque<String>,
-        done: bool,
+/// The public `Log` (v2.md §9) of one line of a pod.
+pub(super) fn log_dto(app_id: &str, pod_id: &str, line: LogLine) -> wire::Log {
+    wire::Log {
+        timestamp: line.timestamp,
+        app_id: app_id.to_string(),
+        pod_id: pod_id.to_string(),
+        stream: match line.stream {
+            LogSource::Stdout => wire::LogStream::Stdout,
+            LogSource::Stderr => wire::LogStream::Stderr,
+        },
+        message: line.message,
     }
-    let text = |b: &[u8]| {
-        String::from_utf8_lossy(b)
-            .trim_end_matches(['\n', '\r'])
-            .to_string()
-    };
-    let s = S {
-        bytes,
-        buf: Vec::new(),
-        ready: VecDeque::new(),
-        done: false,
-    };
-    stream::unfold(s, move |mut s| async move {
-        loop {
-            if let Some(line) = s.ready.pop_front() {
-                return Some((line, s));
-            }
-            if s.done {
-                return None;
-            }
-            match s.bytes.next().await {
-                Some(Ok(chunk)) => {
-                    s.buf.extend_from_slice(&chunk);
-                    while let Some(p) = s.buf.iter().position(|b| *b == b'\n') {
-                        let line: Vec<u8> = s.buf.drain(..=p).collect();
-                        s.ready.push_back(text(&line));
-                    }
-                    while s.buf.len() > MAX_LINE {
-                        let line: Vec<u8> = s.buf.drain(..MAX_LINE).collect();
-                        s.ready.push_back(text(&line));
-                    }
-                }
-                Some(Err(e)) => {
-                    tracing::debug!("log stream ended: {e}");
-                    s.done = true;
-                }
-                None => s.done = true,
-            }
-            if s.done && !s.buf.is_empty() {
-                let rest = std::mem::take(&mut s.buf);
-                s.ready.push_back(text(&rest));
-            }
-        }
-    })
-    .boxed()
 }
 
-/// One pod's lines: the last `tail` (all when `None`), then, when following, every new one.
-async fn pod_lines(
-    r: &Req,
-    a: &AllocationRecord,
-    follow: bool,
-    tail: Option<usize>,
-) -> crate::Result<BoxStream<'static, String>> {
-    let Some(n) = tail else {
-        return Ok(split_lines(open_logs(r, a, follow).await?));
-    };
-    let lines: Vec<String> = split_lines(open_logs(r, a, false).await?).collect().await;
-    let seen = lines.len();
-    let last: Vec<String> = lines.into_iter().skip(seen.saturating_sub(n)).collect();
-    if !follow {
-        return Ok(stream::iter(last).boxed());
-    }
-    // The followed stream repeats what is retained first: skip what the tail already read.
-    let rest = split_lines(open_logs(r, a, true).await?).skip(seen);
-    Ok(stream::iter(last).chain(rest).boxed())
-}
-
-/// `GET /v2/apps/{app_id}/logs` (§13.2).
-pub async fn logs(Path(id): Path<String>, r: Req) -> ApiResult {
+/// `follow`, `tail` and `stream` of a log request (v2.md §13.2).
+pub(super) fn log_query(r: &Req) -> crate::Result<LogQuery> {
     let follow = match r.query.get("follow").map(String::as_str) {
         None | Some("false") | Some("0") => false,
         Some("true") | Some("1") | Some("") => true,
-        Some(_) => return Err(Error::invalid_at("follow", "must be true or false").into()),
+        Some(_) => return Err(Error::invalid_at("follow", "must be true or false")),
     };
     let tail = match r.query.get("tail") {
         None => None,
         Some(s) if !s.is_empty() && s.bytes().all(|b| b.is_ascii_digit()) => {
             Some(s.parse::<usize>().unwrap_or(usize::MAX))
         }
+        Some(_) => return Err(Error::invalid_at("tail", "must be a non-negative integer")),
+    };
+    let (stdout, stderr) = match r.query.get("stream").map(String::as_str) {
+        None | Some("all") => (true, true),
+        Some("stdout") => (true, false),
+        Some("stderr") => (false, true),
         Some(_) => {
-            return Err(Error::invalid_at("tail", "must be a non-negative integer").into());
+            return Err(Error::invalid_at("stream", "must be stdout, stderr or all"));
         }
     };
-    match r.query.get("stream").map(String::as_str) {
-        None | Some("all") => {}
-        Some("stdout" | "stderr") => {
-            return unavailable(
-                "log stream selection (stream=stdout|stderr: the container runtime merges \
-                 both streams)",
-            );
-        }
-        Some(_) => {
-            return Err(Error::invalid_at("stream", "must be stdout, stderr or all").into());
-        }
-    }
+    Ok(LogQuery {
+        follow,
+        tail,
+        stdout,
+        stderr,
+    })
+}
+
+/// `GET /v2/apps/{app_id}/logs` (§13.2). Each line carries the stream it was written to and
+/// the time the container runtime recorded it. `tail` counts lines of the selected streams,
+/// per pod, and applies with and without `follow`.
+pub async fn logs(Path(id): Path<String>, r: Req) -> ApiResult {
+    let query = log_query(&r)?;
+    // Not part of v2.md §13.2.
     if r.query.contains_key("since") {
         return unavailable("log time filtering (since)");
     }
@@ -348,7 +288,7 @@ pub async fn logs(Path(id): Path<String>, r: Req) -> ApiResult {
     }
     let mut streams: Vec<BoxStream<'static, Bytes>> = Vec::new();
     for a in &chosen {
-        let lines = match pod_lines(&r, a, follow, tail).await {
+        let lines = match open_logs(&r, a, &query).await {
             Ok(l) => l,
             // One named pod: its error. Every pod: best effort (§13.2), the others still stream.
             Err(e) if wanted.is_some() => return Err(e.into()),
@@ -360,17 +300,21 @@ pub async fn logs(Path(id): Path<String>, r: Req) -> ApiResult {
         let (app, pid) = (a.instance.app.clone(), pod_id(&a.instance, a.allocated_at));
         streams.push(
             lines
-                .map(move |message| {
-                    let log = wire::Log {
-                        timestamp: now_ms(),
-                        app_id: app.clone(),
-                        pod_id: pid.clone(),
-                        stream: wire::LogStream::Stdout,
-                        message,
-                    };
-                    let mut line = serde_json::to_vec(&log).unwrap_or_default();
-                    line.push(b'\n');
-                    Bytes::from(line)
+                // A broken read ends only this pod's lines (best effort, §13.2).
+                .take_while(|line| {
+                    if let Err(e) = line {
+                        tracing::debug!("log stream ended: {e}");
+                    }
+                    std::future::ready(line.is_ok())
+                })
+                .filter_map(move |line| {
+                    let out = line.ok().map(|line| {
+                        let mut bytes =
+                            serde_json::to_vec(&log_dto(&app, &pid, line)).unwrap_or_default();
+                        bytes.push(b'\n');
+                        Bytes::from(bytes)
+                    });
+                    std::future::ready(out)
                 })
                 .boxed(),
         );

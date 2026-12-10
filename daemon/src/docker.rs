@@ -111,6 +111,8 @@ impl PullProgress {
 
 pub struct Docker {
     pub socket: PathBuf,
+    /// [`Docker::mem_total`], once read.
+    mem_total: std::sync::OnceLock<u64>,
 }
 
 /// Container ids and names, network and bridge names: `[A-Za-z0-9][A-Za-z0-9_.-]*`, at most
@@ -242,9 +244,110 @@ impl Demux {
     }
 }
 
+/// A longer run of log bytes without a line break is cut into lines of this size.
+const LOG_LINE_MAX: usize = 64 * 1024;
+
+/// Turns the frames of `GET /containers/{id}/logs?timestamps=1` into lines. Each frame is
+/// one log message of one stream, `<RFC 3339 nano timestamp> <bytes>`; a message without a
+/// trailing line break (Docker splits lines longer than 16 KiB) continues in the next
+/// message of the same stream, and the line keeps the time of its first part.
+#[derive(Default)]
+struct LogAssembler {
+    demux: Demux,
+    /// The unfinished line of stdout and of stderr, with its time.
+    partial: [Option<(Millis, Vec<u8>)>; 2],
+}
+
+impl LogAssembler {
+    fn line(timestamp: Millis, stream: LogSource, bytes: &[u8]) -> LogLine {
+        let text = String::from_utf8_lossy(bytes);
+        LogLine {
+            timestamp,
+            stream,
+            message: text.trim_end_matches(['\n', '\r']).to_string(),
+        }
+    }
+
+    /// Splits `<timestamp> <message>`; a frame without a readable time gets the current one.
+    fn timestamped(payload: &[u8]) -> (Millis, &[u8]) {
+        if let Some(space) = payload.iter().take(64).position(|b| *b == b' ') {
+            let at = std::str::from_utf8(&payload[..space])
+                .ok()
+                .and_then(|s| chrono::DateTime::parse_from_rfc3339(s).ok());
+            if let Some(at) = at {
+                return (at.timestamp_millis(), &payload[space + 1..]);
+            }
+        }
+        (now_ms(), payload)
+    }
+
+    fn feed(&mut self, data: &[u8], out: &mut Vec<LogLine>) {
+        for (stream, payload) in self.demux.feed(data) {
+            // 1 stdout, 2 stderr (0 is stdin, never sent for a log).
+            let (slot, source) = match stream {
+                2 => (1, LogSource::Stderr),
+                _ => (0, LogSource::Stdout),
+            };
+            let (at, mut rest) = Self::timestamped(&payload);
+            while !rest.is_empty() {
+                let (time, buf) = self.partial[slot].get_or_insert_with(|| (at, Vec::new()));
+                match rest.iter().position(|b| *b == b'\n') {
+                    Some(end) => {
+                        buf.extend_from_slice(&rest[..end]);
+                        out.push(Self::line(*time, source, buf));
+                        self.partial[slot] = None;
+                        rest = &rest[end + 1..];
+                    }
+                    None => {
+                        buf.extend_from_slice(rest);
+                        rest = &[];
+                    }
+                }
+                if let Some((time, buf)) = &mut self.partial[slot] {
+                    while buf.len() >= LOG_LINE_MAX {
+                        let head: Vec<u8> = buf.drain(..LOG_LINE_MAX).collect();
+                        out.push(Self::line(*time, source, &head));
+                    }
+                    if buf.is_empty() && rest.is_empty() {
+                        self.partial[slot] = None;
+                    }
+                }
+            }
+        }
+    }
+
+    /// The unfinished lines at the end of the log.
+    fn finish(&mut self, out: &mut Vec<LogLine>) {
+        for (slot, source) in [(0, LogSource::Stdout), (1, LogSource::Stderr)] {
+            if let Some((time, buf)) = self.partial[slot].take() {
+                if !buf.is_empty() {
+                    out.push(Self::line(time, source, &buf));
+                }
+            }
+        }
+    }
+}
+
 impl Docker {
     pub fn new(socket: PathBuf) -> Docker {
-        Docker { socket }
+        Docker {
+            socket,
+            mem_total: std::sync::OnceLock::new(),
+        }
+    }
+
+    /// The memory of the machine Docker runs on (`MemTotal` of `GET /info`), read once.
+    async fn mem_total(&self) -> Result<u64> {
+        if let Some(total) = self.mem_total.get() {
+            return Ok(*total);
+        }
+        let info = self.call_json("GET", "/info", None).await?;
+        let total = info
+            .get("MemTotal")
+            .and_then(Value::as_u64)
+            .filter(|t| *t > 0)
+            .ok_or_else(|| Error::unavailable("docker: /info has no MemTotal"))?;
+        Ok(*self.mem_total.get_or_init(|| total))
     }
 
     /// Checks the configured Engine without changing its state.
@@ -950,11 +1053,19 @@ impl ContainerRuntime for Docker {
             .map_err(|_| Error::unavailable("docker: exec timed out"))?
     }
 
-    async fn logs(&self, id: &ContainerId, follow: bool) -> Result<LogStream> {
+    async fn logs(&self, id: &ContainerId, query: &LogQuery) -> Result<LogLines> {
         let id = check_name(&id.0)?;
+        if !query.stdout && !query.stderr {
+            return Ok(Box::pin(futures_util::stream::empty()));
+        }
+        let tail = query
+            .tail
+            .map_or_else(|| "all".to_string(), |n| n.to_string());
         let path = format!(
-            "/containers/{id}/logs?stdout=1&stderr=1&tail=all&follow={}",
-            if follow { 1 } else { 0 }
+            "/containers/{id}/logs?stdout={}&stderr={}&timestamps=1&tail={tail}&follow={}",
+            u8::from(query.stdout),
+            u8::from(query.stderr),
+            u8::from(query.follow),
         );
         let resp = tokio::time::timeout(CALL_TIMEOUT, self.send("GET", &path, None, &[]))
             .await
@@ -964,25 +1075,44 @@ impl ContainerRuntime for Docker {
             let bytes = read_body(resp.into_body(), BODY_MAX).await?;
             return Err(map_status(status, &bytes));
         }
-        let (tx, rx) = tokio::sync::mpsc::channel::<Result<Bytes>>(64);
+        let (tx, rx) = tokio::sync::mpsc::channel::<Result<LogLine>>(256);
         let mut body = resp.into_body();
         tokio::spawn(async move {
-            let mut demux = Demux::default();
-            while let Some(frame) = body.frame().await {
-                match frame {
-                    Ok(f) => {
+            let mut lines = LogAssembler::default();
+            let mut out = Vec::new();
+            loop {
+                // A reader that went away closes the Engine connection even while a followed
+                // container is silent.
+                let frame = tokio::select! {
+                    _ = tx.closed() => return,
+                    frame = body.frame() => frame,
+                };
+                let end = match frame {
+                    Some(Ok(f)) => {
                         if let Some(data) = f.data_ref() {
-                            for (_, payload) in demux.feed(data) {
-                                if tx.send(Ok(payload)).await.is_err() {
-                                    return;
-                                }
-                            }
+                            lines.feed(data, &mut out);
                         }
+                        None
                     }
-                    Err(e) => {
-                        let _ = tx.send(Err(Error::from(e))).await;
+                    Some(Err(e)) => {
+                        lines.finish(&mut out);
+                        Some(Some(Error::from(e)))
+                    }
+                    None => {
+                        lines.finish(&mut out);
+                        Some(None)
+                    }
+                };
+                for line in out.drain(..) {
+                    if tx.send(Ok(line)).await.is_err() {
                         return;
                     }
+                }
+                if let Some(error) = end {
+                    if let Some(e) = error {
+                        let _ = tx.send(Err(e)).await;
+                    }
+                    return;
                 }
             }
         });

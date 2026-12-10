@@ -976,6 +976,120 @@ pub fn parse_ordinal(pod: &str, n: &str) -> crate::Result<u32> {
         .ok_or_else(|| Error::invalid(format!("bad instance {n:?}")))
 }
 
+/// The log selection of a peer log request: `follow`, `tail=<n>` and
+/// `stream=stdout|stderr|all` (default all).
+pub fn log_query(q: &std::collections::HashMap<String, String>) -> crate::Result<LogQuery> {
+    let tail = match q.get("tail").filter(|t| !t.is_empty()) {
+        Some(t) => Some(
+            t.parse::<usize>()
+                .map_err(|_| Error::invalid("tail must be a whole number of lines"))?,
+        ),
+        None => None,
+    };
+    let (stdout, stderr) = match q.get("stream").map(String::as_str) {
+        None | Some("") | Some("all") => (true, true),
+        Some("stdout") => (true, false),
+        Some("stderr") => (false, true),
+        Some(_) => return Err(Error::invalid("stream must be stdout, stderr or all")),
+    };
+    Ok(LogQuery {
+        follow: http::flag(q, "follow"),
+        tail,
+        stdout,
+        stderr,
+    })
+}
+
+/// The query string of a peer log request for `query` (`?` included).
+pub fn log_query_string(query: &LogQuery) -> String {
+    let mut s = format!("?follow={}", u8::from(query.follow));
+    if let Some(n) = query.tail {
+        s.push_str(&format!("&tail={n}"));
+    }
+    match (query.stdout, query.stderr) {
+        (true, false) => s.push_str("&stream=stdout"),
+        (false, true) => s.push_str("&stream=stderr"),
+        _ => {}
+    }
+    s
+}
+
+/// A peer log answer: one JSON [`LogLine`] per line (NDJSON). A read error ends the body
+/// (logs are best effort).
+fn log_response(lines: LogLines) -> ApiResult {
+    use futures_util::StreamExt;
+    let body = lines
+        .take_while(|line| {
+            if let Err(e) = line {
+                tracing::debug!("log stream ended: {e}");
+            }
+            std::future::ready(line.is_ok())
+        })
+        .filter_map(|line| {
+            std::future::ready(line.ok().and_then(|l| serde_json::to_vec(&l).ok()).map(
+                |mut bytes| {
+                    bytes.push(b'\n');
+                    Ok::<_, std::io::Error>(Bytes::from(bytes))
+                },
+            ))
+        });
+    let mut r = Response::new(Body::from_stream(body));
+    r.headers_mut().insert(
+        header::CONTENT_TYPE,
+        HeaderValue::from_static("application/x-ndjson"),
+    );
+    Ok(r)
+}
+
+/// The lines of a peer log answer ([`log_response`]). A broken transfer ends the lines with
+/// its error; a line that does not parse is skipped.
+pub fn log_lines_of(
+    body: impl futures_util::Stream<Item = crate::Result<Bytes>> + Send + 'static,
+) -> LogLines {
+    use futures_util::StreamExt;
+    struct S<B> {
+        body: std::pin::Pin<Box<B>>,
+        buf: Vec<u8>,
+        ready: std::collections::VecDeque<crate::Result<LogLine>>,
+        done: bool,
+    }
+    let s = S {
+        body: Box::pin(body),
+        buf: Vec::new(),
+        ready: std::collections::VecDeque::new(),
+        done: false,
+    };
+    let parse = |line: &[u8]| serde_json::from_slice::<LogLine>(line).ok();
+    Box::pin(futures_util::stream::unfold(s, move |mut s| async move {
+        loop {
+            if let Some(item) = s.ready.pop_front() {
+                return Some((item, s));
+            }
+            if s.done {
+                return None;
+            }
+            match s.body.next().await {
+                Some(Ok(chunk)) => {
+                    s.buf.extend_from_slice(&chunk);
+                    while let Some(p) = s.buf.iter().position(|b| *b == b'\n') {
+                        let line: Vec<u8> = s.buf.drain(..=p).collect();
+                        s.ready.extend(parse(&line[..p]).map(Ok));
+                    }
+                }
+                Some(Err(e)) => {
+                    s.done = true;
+                    s.ready.push_back(Err(e));
+                }
+                None => {
+                    s.done = true;
+                    let rest = std::mem::take(&mut s.buf);
+                    s.ready.extend(parse(&rest).map(Ok));
+                }
+            }
+        }
+    }))
+}
+
 async fn logs(
     State(ctx): State<ApiContext>,
     me: Option<axum::Extension<PeerMachine>>,
@@ -984,23 +1098,17 @@ async fn logs(
 ) -> ApiResult {
     caller(me)?;
     let instance = instance_of(&app, &pod, &n)?;
-    let follow = http::flag(&query_map(q.as_deref()), "follow");
-    local_logs(&ctx, &instance, follow).await
+    let query = log_query(&query_map(q.as_deref()))?;
+    local_logs(&ctx, &instance, &query).await
 }
 
-/// Logs of an instance this machine hosts, streamed.
-pub async fn local_logs(ctx: &ApiContext, instance: &InstanceId, follow: bool) -> ApiResult {
+/// Logs of an instance this machine hosts, streamed as NDJSON [`LogLine`]s.
+pub async fn local_logs(ctx: &ApiContext, instance: &InstanceId, query: &LogQuery) -> ApiResult {
     let m = ctx
         .machine
         .as_ref()
         .ok_or_else(|| Error::unavailable("this daemon runs no workloads"))?;
-    let stream = crate::machine::logs(m, instance, follow).await?;
-    let mut r = Response::new(Body::from_stream(stream));
-    r.headers_mut().insert(
-        header::CONTENT_TYPE,
-        HeaderValue::from_static("text/plain; charset=utf-8"),
-    );
-    Ok(r)
+    log_response(crate::machine::logs(m, instance, query).await?)
 }
 
 /// `GET /peer/v1/volumes/usage?app=&name=&scope=`: what this machine holds of a `local`
@@ -1054,23 +1162,22 @@ async fn job_logs(
     let attempt = n
         .parse::<u32>()
         .map_err(|_| Error::invalid(format!("bad attempt {n:?}")))?;
-    let follow = http::flag(&query_map(q.as_deref()), "follow");
-    local_job_logs(&ctx, &InstanceId::new(&app, &pod, attempt), follow).await
+    let query = log_query(&query_map(q.as_deref()))?;
+    local_job_logs(&ctx, &InstanceId::new(&app, &pod, attempt), &query).await
 }
 
-/// A job attempt's log on this machine (see [`crate::machine::joblogs::stream`]).
-pub async fn local_job_logs(ctx: &ApiContext, instance: &InstanceId, follow: bool) -> ApiResult {
+/// A job attempt's log on this machine (see [`crate::machine::joblogs::stream`]), as NDJSON
+/// [`LogLine`]s.
+pub async fn local_job_logs(
+    ctx: &ApiContext,
+    instance: &InstanceId,
+    query: &LogQuery,
+) -> ApiResult {
     let m = ctx
         .machine
         .as_ref()
         .ok_or_else(|| Error::unavailable("this daemon runs no workloads"))?;
-    let stream = crate::machine::joblogs::stream(m, instance, follow).await?;
-    let mut r = Response::new(Body::from_stream(stream));
-    r.headers_mut().insert(
-        header::CONTENT_TYPE,
-        HeaderValue::from_static("text/plain; charset=utf-8"),
-    );
-    Ok(r)
+    log_response(crate::machine::joblogs::stream(m, instance, query).await?)
 }
 
 #[derive(serde::Deserialize)]

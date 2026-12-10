@@ -338,10 +338,15 @@ async fn container_of(ctx: &MachineContext, instance: &InstanceId) -> Result<Con
         .ok_or_else(|| Error::not_found(format!("no container for {instance} on this machine")))
 }
 
-/// `GET .../instances/{n}/logs` on the hosting machine.
-pub async fn logs(ctx: &MachineContext, instance: &InstanceId, follow: bool) -> Result<LogStream> {
+/// `GET .../instances/{n}/logs` on the hosting machine: the container's lines with their
+/// stream and time, as `query` selects them.
+pub async fn logs(
+    ctx: &MachineContext,
+    instance: &InstanceId,
+    query: &LogQuery,
+) -> Result<LogLines> {
     let c = container_of(ctx, instance).await?;
-    ctx.runtime.logs(&c.id, follow).await
+    ctx.runtime.logs(&c.id, query).await
 }
 
 /// `POST .../instances/{n}/exec` on the hosting machine (should-ship).

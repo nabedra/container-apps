@@ -1,11 +1,12 @@
 //! Owner: D. Plan: SDK reference (`run.logs()`), Tests T8 (`test_09_job`).
 //!
 //! Job run logs, bounded. When a job attempt's container is removed, the machine first
-//! keeps the end of its log (at most [`JOB_LOG_CAP`] bytes) in
-//! `<data_dir>/job-logs/<app>_<job>.<run>_<attempt>.log`. Retention is enforced on every
-//! write: files older than [`JOB_LOG_MAX_AGE`] go, then the oldest beyond
-//! [`JOB_LOG_MAX_FILES`]. A failure to read or store a log is logged and ignored: it never
-//! delays or changes the attempt's status report (sent before the container is removed).
+//! keeps the end of its log (at most [`JOB_LOG_CAP`] bytes, whole lines) in
+//! `<data_dir>/job-logs/<app>_<job>.<run>_<attempt>.log`, one JSON [`LogLine`] per line so
+//! each line keeps its stream and time. Retention is enforced on every write: files older
+//! than [`JOB_LOG_MAX_AGE`] go, then the oldest beyond [`JOB_LOG_MAX_FILES`]. A failure to
+//! read or store a log is logged and ignored: it never delays or changes the attempt's
+//! status report (sent before the container is removed).
 //!
 //! [`stream`] answers `GET /peer/v1/jobs/{app}/{pod}/{n}/logs`: from the container while it
 //! exists, else from the stored file.
@@ -13,6 +14,7 @@
 use super::MachineContext;
 use crate::types::*;
 use crate::{ContainerRuntime, Error, ErrorCode, Result};
+use std::collections::VecDeque;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
@@ -85,20 +87,29 @@ pub async fn capture(
     }
 }
 
+/// The last whole lines of the container's log that fit in [`JOB_LOG_CAP`] bytes, one JSON
+/// [`LogLine`] per line.
 async fn read_tail(runtime: &dyn ContainerRuntime, id: &ContainerId) -> Result<Vec<u8>> {
     use futures_util::StreamExt;
-    let mut stream = runtime.logs(id, false).await?;
-    let mut buf: Vec<u8> = Vec::new();
-    while let Some(chunk) = stream.next().await {
-        buf.extend_from_slice(&chunk?);
-        if buf.len() > 2 * JOB_LOG_CAP {
-            buf.drain(..buf.len() - JOB_LOG_CAP);
+    let mut lines = runtime.logs(id, &LogQuery::default()).await?;
+    let mut kept: VecDeque<Vec<u8>> = VecDeque::new();
+    let mut size = 0usize;
+    while let Some(line) = lines.next().await {
+        let mut encoded = serde_json::to_vec(&line?)?;
+        encoded.push(b'\n');
+        if encoded.len() > JOB_LOG_CAP {
+            continue;
+        }
+        size += encoded.len();
+        kept.push_back(encoded);
+        while size > JOB_LOG_CAP {
+            match kept.pop_front() {
+                Some(old) => size -= old.len(),
+                None => break,
+            }
         }
     }
-    if buf.len() > JOB_LOG_CAP {
-        buf.drain(..buf.len() - JOB_LOG_CAP);
-    }
-    Ok(buf)
+    Ok(kept.into_iter().flatten().collect())
 }
 
 fn store(dir: &Path, path: &Path, data: &[u8]) -> std::io::Result<()> {
@@ -136,23 +147,34 @@ fn prune(dir: &Path, room: usize) -> std::io::Result<()> {
     Ok(())
 }
 
+/// The lines of a stored log that `query` selects (`follow` has nothing to wait for).
+fn stored_lines(data: &[u8], query: &LogQuery) -> Vec<Result<LogLine>> {
+    let lines: Vec<LogLine> = data
+        .split(|b| *b == b'\n')
+        .filter(|l| !l.is_empty())
+        .filter_map(|l| serde_json::from_slice::<LogLine>(l).ok())
+        .filter(|l| query.wants(l.stream))
+        .collect();
+    let skip = query.tail.map_or(0, |n| lines.len().saturating_sub(n));
+    lines.into_iter().skip(skip).map(Ok).collect()
+}
+
 /// The attempt's log: from its container while one exists here, else the stored file.
 pub async fn stream(
     ctx: &MachineContext,
     instance: &InstanceId,
-    follow: bool,
-) -> Result<LogStream> {
-    match super::logs(ctx, instance, follow).await {
+    query: &LogQuery,
+) -> Result<LogLines> {
+    match super::logs(ctx, instance, query).await {
         Err(e) if e.code == ErrorCode::NotFound => {}
         other => return other,
     }
     let path = file_for(&ctx.cfg, instance)
         .ok_or_else(|| Error::not_found(format!("no log kept for {instance}")))?;
     match tokio::fs::read(&path).await {
-        Ok(data) => {
-            let item: Result<bytes::Bytes> = Ok(bytes::Bytes::from(data));
-            Ok(Box::pin(futures_util::stream::iter([item])))
-        }
+        Ok(data) => Ok(Box::pin(futures_util::stream::iter(stored_lines(
+            &data, query,
+        )))),
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => Err(Error::not_found(format!(
             "no log kept for {instance} on this machine"
         ))),

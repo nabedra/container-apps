@@ -2084,8 +2084,60 @@ pub struct ExecOutput {
     pub stderr: Vec<u8>,
 }
 
-/// Log lines as raw chunks (stdout and stderr interleaved, Docker's framing removed).
+/// A stream of raw byte chunks (HTTP bodies relayed by the API client).
 pub type LogStream = Pin<Box<dyn futures_util::Stream<Item = Result<bytes::Bytes>> + Send>>;
+
+/// Which output stream of a container a log line was written to.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum LogSource {
+    Stdout,
+    Stderr,
+}
+
+/// One line of a container's log, as the container runtime recorded it.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct LogLine {
+    /// When the runtime received the line (Unix ms).
+    pub timestamp: Millis,
+    pub stream: LogSource,
+    /// The line without its line break (invalid UTF-8 replaced).
+    pub message: String,
+}
+
+/// What [`crate::ContainerRuntime::logs`] reads.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct LogQuery {
+    /// Keep the stream open for new lines.
+    pub follow: bool,
+    /// Only the last `n` retained lines (of the selected streams) before following.
+    pub tail: Option<usize>,
+    pub stdout: bool,
+    pub stderr: bool,
+}
+
+impl Default for LogQuery {
+    fn default() -> Self {
+        LogQuery {
+            follow: false,
+            tail: None,
+            stdout: true,
+            stderr: true,
+        }
+    }
+}
+
+impl LogQuery {
+    pub fn wants(&self, stream: LogSource) -> bool {
+        match stream {
+            LogSource::Stdout => self.stdout,
+            LogSource::Stderr => self.stderr,
+        }
+    }
+}
+
+/// Log lines in the order the runtime recorded them.
+pub type LogLines = Pin<Box<dyn futures_util::Stream<Item = Result<LogLine>> + Send>>;
 
 /// Resource usage sample.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]

@@ -2836,7 +2836,11 @@ async fn instance_logs(
     let follow = flag(&r.q, "follow");
     let (alloc, addr) = host_of(&v, &instance)?;
     if alloc.machine == v.cluster.identity.machine && ctx.machine.is_some() {
-        return super::peer::local_logs(&ctx, &instance, follow).await;
+        let query = LogQuery {
+            follow,
+            ..LogQuery::default()
+        };
+        return super::peer::local_logs(&ctx, &instance, &query).await;
     }
     let path = format!(
         "/peer/v1/instances/{app}/{pod}/{}/logs{}",
@@ -2910,7 +2914,11 @@ async fn job_run_logs(ctx: &ApiContext, v: &Voter<'_>, app: &str, run: &str, r: 
     let instance = InstanceId::new(app, format!("{job}.{run}"), attempt);
     let follow = flag(&r.q, "follow");
     if machine == v.cluster.identity.machine && ctx.machine.is_some() {
-        return super::peer::local_job_logs(ctx, &instance, follow).await;
+        let query = LogQuery {
+            follow,
+            ..LogQuery::default()
+        };
+        return super::peer::local_job_logs(ctx, &instance, &query).await;
     }
     if !rec.reachable {
         return Err(Error::unavailable(format!("machine {machine} is unreachable")).into());
