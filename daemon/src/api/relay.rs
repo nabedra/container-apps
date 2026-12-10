@@ -84,6 +84,11 @@ pub(crate) async fn relay_to_voter_as(
     let voters = relay.admin_relays(voter_addrs(ctx))?;
     let (parts, body) = req.into_parts();
     let body = http::read_body(body, http::ADMIN_BODY_LIMIT).await?;
+    // The voter answers and logs under the id this daemon gave the request (v2.md §1, §5).
+    let request_id = parts
+        .extensions
+        .get::<http::RequestId>()
+        .map(|r| r.0.as_str());
     // Sticky: every request goes to the same voter until it fails, so a read relayed after
     // a write reaches the voter that answered the write (rule "read your writes": that voter
     // answered only once its own state showed the write).
@@ -118,6 +123,7 @@ pub(crate) async fn relay_to_voter_as(
             &parts.headers,
             body.clone(),
             local_operator,
+            request_id,
         )
         .await
         {
@@ -139,6 +145,9 @@ pub(crate) async fn relay_to_voter_as(
 }
 
 /// Sends an admin request to another daemon's `/peer/v1/admin` and relays the answer.
+/// `request_id`: the id this daemon gave the request; the other daemon answers and logs
+/// under it (`http::request_id`).
+#[allow(clippy::too_many_arguments)]
 pub(crate) async fn forward_to(
     ctx: &ApiContext,
     cluster: &crate::NodeCluster,
@@ -148,6 +157,7 @@ pub(crate) async fn forward_to(
     headers: &HeaderMap,
     body: Bytes,
     local_operator: bool,
+    request_id: Option<&str>,
 ) -> crate::Result<Response<Body>> {
     let uri = format!("/peer/v1/admin{path_and_query}");
     let timeout = ctx.cfg.propose_timeout + ctx.cfg.view_poll_timeout;
@@ -162,6 +172,7 @@ pub(crate) async fn forward_to(
                 body,
                 timeout,
                 local_operator,
+                request_id,
             )
             .await;
         }
@@ -185,6 +196,9 @@ pub(crate) async fn forward_to(
     }
     if local_operator {
         b = b.header(LOCAL_OPERATOR_HEADER, "1");
+    }
+    if let Some(id) = request_id {
+        b = b.header(http::REQUEST_ID_HEADER, id);
     }
     let req = b
         .body(http_body_util::Full::new(body))
@@ -224,6 +238,7 @@ async fn relay_pooled(
     body: Bytes,
     timeout: std::time::Duration,
     local_operator: bool,
+    request_id: Option<&str>,
 ) -> crate::Result<Response<Body>> {
     use crate::raft::net::CallError;
     #[cfg(feature = "integration-faults")]
@@ -240,6 +255,9 @@ async fn relay_pooled(
     }
     if local_operator {
         hs.push((LOCAL_OPERATOR_HEADER, "1"));
+    }
+    if let Some(id) = request_id {
+        hs.push((http::REQUEST_ID_HEADER, id));
     }
     let write = *method != Method::GET && *method != Method::HEAD;
     let lost = |e: Error| {

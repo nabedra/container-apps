@@ -93,11 +93,45 @@ pub struct RequestId(pub String);
 #[derive(Clone, Copy, Debug)]
 pub struct Relayed;
 
-/// Outermost middleware: assigns the request id and renders every error, including axum's
-/// own rejections (bad path, wrong method, body too large), as
+/// The header that carries a request id: on every response, and on a request one daemon
+/// relays to another (`relay::forward_to`).
+pub(crate) const REQUEST_ID_HEADER: &str = "x-request-id";
+
+/// `req_<32 lowercase hex>` (v2.md §1).
+fn well_formed_request_id(id: &str) -> bool {
+    id.len() == 36
+        && id.starts_with("req_")
+        && id.as_bytes()[4..]
+            .iter()
+            .all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'))
+}
+
+/// The id a relaying daemon already gave this request: one request has one id end to end
+/// (v2.md §1, §5). Only a request relayed over `/peer/v1/admin` by a machine whose verified
+/// certificate is a control-plane identity keeps it; a client never chooses its request id.
+fn relayed_request_id(req: &Request<Body>) -> Option<String> {
+    if !req.uri().path().starts_with("/peer/v1/admin/") {
+        return None;
+    }
+    let control = req
+        .extensions()
+        .get::<axum::extract::ConnectInfo<ConnInfo>>()
+        .and_then(|c| c.0.peer.as_ref())
+        .is_some_and(|(_, control, _)| *control);
+    if !control {
+        return None;
+    }
+    let id = req.headers().get(REQUEST_ID_HEADER)?.to_str().ok()?;
+    well_formed_request_id(id).then(|| id.to_string())
+}
+
+/// Outermost middleware: assigns the request id (or keeps the one a relaying controller
+/// assigned, [`relayed_request_id`]) and renders every error, including axum's own
+/// rejections (bad path, wrong method, body too large), as
 /// `{"error": {"code", "message", "request_id"}}`.
 pub async fn request_id(mut req: Request<Body>, next: Next) -> Response<Body> {
-    let id = format!("req_{}", uuid::Uuid::new_v4().simple());
+    let id = relayed_request_id(&req)
+        .unwrap_or_else(|| format!("req_{}", uuid::Uuid::new_v4().simple()));
     req.extensions_mut().insert(RequestId(id.clone()));
     let method = req.method().clone();
     let path = req.uri().path().to_string();
@@ -134,8 +168,10 @@ pub async fn request_id(mut req: Request<Body>, next: Next) -> Response<Body> {
         }
         resp = r;
     }
+    // A relayed answer carries the id this daemon sent with it, so the header and the body
+    // of a relayed error agree.
     if let Ok(v) = HeaderValue::from_str(&id) {
-        resp.headers_mut().insert("x-request-id", v);
+        resp.headers_mut().insert(REQUEST_ID_HEADER, v);
     }
     resp
 }
