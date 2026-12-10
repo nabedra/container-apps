@@ -346,6 +346,15 @@ impl Authorizer {
         self.changed.subscribe()
     }
 
+    /// Whether this run holds a lease: one loaded from `local.db` at start (still valid) or
+    /// received since. Expired leases held at run time count (their control grants stay).
+    pub(crate) fn held(&self) -> bool {
+        self.lease
+            .read()
+            .map(|lease| lease.is_some())
+            .unwrap_or(false)
+    }
+
     pub(crate) fn remaining_ms(&self) -> u64 {
         let Ok(now) = clock_ms() else {
             return 0;

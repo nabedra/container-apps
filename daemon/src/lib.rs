@@ -151,7 +151,8 @@ pub trait ContainerRuntime: Send + Sync + 'static {
 /// Bridge, WireGuard overlay and nftables policy (`net/` in the product).
 #[async_trait]
 pub trait HostNet: Send + Sync + 'static {
-    /// Constrain bridge and upstream traffic before the first view supplies the policy.
+    /// Constrain bridge, overlay and upstream traffic before the first view supplies the
+    /// policy, where no earlier run left its own rules in place (those keep serving).
     async fn guard_startup(&self, _block: Ipv4Net, _pod_cidr: Option<Ipv4Net>) -> Result<()> {
         Ok(())
     }
@@ -671,18 +672,18 @@ impl Node {
         let view = machine::view::ViewCache::load(&local)?;
         let block = cluster::load_block(&local)?
             .ok_or_else(|| Error::internal("local.db lacks this machine's block"))?;
-        net.apply_overlay_authorization(&[], 0).await?;
-        // Guard existing and newly started workloads before enabling host forwarding. A
-        // cold joiner learns the cluster CIDR in its first view and uses a bridge-only
-        // policy until the feed atomically installs the full ruleset.
+        // DECISIONS 50: a restart does not touch the data plane. The overlay authorization
+        // and the policy a previous run installed keep serving; the start-up guards (overlay
+        // closed, bridge-only policy) go only where nothing is installed (first start, host
+        // reboot). A cold joiner learns the cluster CIDR in its first view and uses the
+        // bridge-only policy until the feed atomically installs the full ruleset.
+        net.guard_startup(block, machine::view::saved_pod_cidr(&local)?)
+            .await?;
         if let Some(cached) = view.current() {
             let policy = crate::probe::blocking(move || net::policy_from_view(&cached))
                 .await
                 .map_err(Error::internal)?;
             net.apply_policy(&policy).await?;
-        } else {
-            net.guard_startup(block, machine::view::saved_pod_cidr(&local)?)
-                .await?;
         }
 
         // Raft runs on every enrolled machine; it is idle unless this machine is a member of
@@ -759,7 +760,13 @@ impl Node {
         // Network: the bridge for this machine's block, then DNS on its gateway. A machine
         // whose bridge cannot be made yet (or a test node with `dns_port: 0`) still starts:
         // the feeder retries `ensure` on every view, and DNS binds once the gateway exists.
-        if let Err(e) = net.ensure(block, &[]).await {
+        // With a cached view the feeder's first pass (right after `machine::start`) ensures
+        // the bridge and the authorized WireGuard peers by difference (DECISIONS 50): an
+        // `ensure` with no peers here would remove every peer and lose its session, and a
+        // remote machine keeps sending on the lost session until its own rekey timeout.
+        if view.current().is_none()
+            && let Err(e) = net.ensure(block, &[]).await
+        {
             tracing::warn!(error = %e, "bridge setup failed; the machine reconciler retries");
         }
         let (dns, dns_tables) = net::dns::DnsHandle::unbound();
