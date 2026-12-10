@@ -180,7 +180,8 @@ async fn scenario(seed: u8, omit_retry_start: bool) {
     let machine = cluster.try_join(2, 0, credential).await.unwrap();
     cluster.restart(2).await;
     cluster.wait_joined(machine).await;
-    cluster.wait_voters(3).await;
+    // 1.1.0: a machine enrolled with the provisioner's token is a worker, never a voter, so
+    // there is no third voter to wait for (`wait_joined` is the enrolment).
     let row = observe(
         &admin,
         event_type::CAPACITY_AVAILABLE,
@@ -307,6 +308,11 @@ async fn scenario(seed: u8, omit_retry_start: bool) {
     observe(&admin, event_type::VOLUME_DETACHED, "volume", "good").await;
     observe(&admin, event_type::ROUTE_FAILED, "route_id", "edge").await;
     admin.delete(&format!("{PATH}/routes/edge")).await.unwrap();
+    // A volume still named by a pod's mounts cannot be deleted (409, EDGE-010), also with the
+    // pod scaled to zero: remove the pods first.
+    for pod in ["server", "bad"] {
+        admin.delete(&format!("{PATH}/pods/{pod}")).await.unwrap();
+    }
     for volume in ["good", "bad"] {
         admin
             .delete(&format!("{PATH}/volumes/{volume}"))
