@@ -40,7 +40,7 @@ A proposal is one reword a tester numbered in the map (one proposal can touch se
 | u9 SDK b | 6 | 2 | 2 | 1 | 1 |
 | total | 103 | 38 | 27 | 34 | 4 |
 
-Outside the maps, COO-006 (an open question of `BETA-BLOCKERS.md`: a plain member does not relay) was corrected under 58a; it is counted in the tables below but not in the totals above. The proposal counts above are round 1. The round 1 tables show 129 edited cells in 80 records. Round 2 added 24 edited cells in 18 records (the rows marked "round 2"; 8 of the 18 were also edited in round 1: CON-201, COO-006, COR-010, COR-212, COR-312, FT-201, REC-202 and SEC-202). Together the tables hold 153 edited cells in 90 distinct records.
+Outside the maps, COO-006 (an open question of `BETA-BLOCKERS.md`: a plain member does not relay) was corrected under 58a; it is counted in the tables below but not in the totals above. The proposal counts above are round 1. The round 1 tables show 129 edited cells in 80 records. Round 2 added 24 edited cells in 18 records, 25 rows because COR-312 pass_criteria has two (the rows marked "round 2"; 8 of the 18 were also edited in round 1: CON-201, COO-006, COR-010, COR-212, COR-312, FT-201, REC-202 and SEC-202). Together the tables hold 153 edited cells in 90 distinct records.
 
 ## Round 2 in short
 
