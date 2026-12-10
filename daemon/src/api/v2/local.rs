@@ -85,15 +85,27 @@ pub async fn join(r: Req) -> ApiResult {
     ok(&json!({"machine": id}))
 }
 
+/// The refusal of a leave of a machine whose local persistent volume cannot move: the
+/// message of a refused drain (`machines.drain`), since a leave drains the machine.
+pub(crate) fn local_volume_refusal(id: crate::types::MachineId) -> Error {
+    Error::conflict(format!(
+        "machine {id} stores a local persistent volume; its data cannot move, so the \
+         machine cannot be drained"
+    ))
+}
+
 /// `POST /v2/local/leave` (`nca machine leave`): this machine asks to leave the cluster, the
 /// 1.0.0 graceful `leave` action on its own ID. The machine moves to `Leaving`; its pods are
 /// moved off, a voter gives up its Raft seat (a leader hands leadership over first, the
-/// leader's voter task), and the machine is removed once it holds nothing and no seat; its
-/// daemon then removes its containers and stops its machine agent (boot fencing). A voter proposes through its own Raft instance, after checking that the
+/// leader's voter task), and the machine is removed once it holds nothing and no seat
+/// (`machine.left`); its daemon then removes its containers and stops its machine agent
+/// (boot fencing). A voter proposes through its own Raft instance, after checking that the
 /// voters left keep a quorum. Every other machine (a worker, whose Raft instance is idle, or a
 /// standby controller) forwards the command to the voters it knows (the peer `propose` route,
-/// mutual TLS with its machine certificate), trying each until the leader takes it. Body
-/// `{}`; answer `{"machine_id", "state": "leaving"}`.
+/// mutual TLS with its machine certificate), trying each until the leader takes it; a worker
+/// identity may forward this one command only (DECISIONS 36). A machine holding a local
+/// persistent volume is refused as its drain is. Body `{}`; answer
+/// `{"machine_id", "state": "leaving"}`.
 pub async fn leave(r: Req) -> ApiResult {
     if !r.body.iter().all(u8::is_ascii_whitespace) {
         let _: serde_json::Map<String, serde_json::Value> = r.json()?;
@@ -116,24 +128,20 @@ pub async fn leave(r: Req) -> ApiResult {
         .filter(|raft| raft.membership().voters.contains(&me));
     match voter {
         Some(raft) => {
+            if let Some(state) = cluster.group_state() {
+                let reader = state.clone();
+                let holds = crate::probe::blocking(move || reader.holds_local_persistent(me))
+                    .await
+                    .map_err(Error::internal)??;
+                if holds {
+                    return Err(local_volume_refusal(me).into());
+                }
+            }
             leave_keeps_quorum(cluster, raft, me)?;
             raft.propose(command, None).await??;
         }
-        None => match forward_to_voters(&r, cluster, command).await {
-            // The peer API takes forwarded commands from control-plane identities only.
-            Err(e)
-                if e.code == crate::ErrorCode::Forbidden
-                    && cluster.identity.keys.ca.key_pem.is_empty() =>
-            {
-                return Err(Error::forbidden(format!(
-                    "machine {me} is a worker, and a worker cannot ask to leave by itself: from a \
-                     controller or a context, run nca machine drain {me}, then nca machine \
-                     remove {me}"
-                ))
-                .into());
-            }
-            r => r?,
-        },
+        // The voter that takes it checks the local volume rule.
+        None => forward_to_voters(&r, cluster, command).await?,
     }
     ok(&json!({"machine_id": me.to_string(), "state": "leaving"}))
 }

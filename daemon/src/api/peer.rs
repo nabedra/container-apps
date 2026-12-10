@@ -33,6 +33,11 @@ pub(crate) const ASSIGNMENT_SECRETS_PATH: &str = "/peer/v1/assignment-secrets";
 #[derive(Clone, Debug)]
 pub struct PeerMachine(pub MachineId, String);
 
+/// Whether the calling machine's certificate is a control-plane identity (cluster CA, control
+/// flag) rather than a worker's. Set by [`peer_auth`] from the certificate, never from a body.
+#[derive(Clone, Copy, Debug)]
+struct PeerControl(bool);
+
 pub fn routes(ctx: ApiContext) -> Router {
     Router::new()
         .route("/peer/v1/view", get(view))
@@ -91,6 +96,8 @@ async fn peer_auth(
     }
     let path = req.uri().path();
     let renewal = path == crate::machine::authorization::PATH;
+    // DECISIONS 36: a worker reaches `propose` only to forward its own leave; `propose`
+    // refuses every other command from a worker identity.
     if !control
         && !renewal
         && !matches!(
@@ -98,6 +105,7 @@ async fn peer_auth(
             "/peer/v1/view"
                 | "/peer/v1/status"
                 | "/peer/v1/ping"
+                | "/peer/v1/propose"
                 | OVERLAY_PATH
                 | ASSIGNMENT_SECRETS_PATH
                 | crate::usage::REPORT_PATH
@@ -129,6 +137,7 @@ async fn peer_auth(
     }
     req.extensions_mut()
         .insert(PeerMachine(machine, key_id.clone()));
+    req.extensions_mut().insert(PeerControl(control));
     let Some(auth) = worker_auth else {
         return next.run(req).await;
     };
@@ -878,10 +887,20 @@ async fn webhook_protocol(State(_ctx): State<ApiContext>) -> ApiResult {
 async fn propose(
     State(ctx): State<ApiContext>,
     me: Option<axum::Extension<PeerMachine>>,
+    control: Option<axum::Extension<PeerControl>>,
     body: Bytes,
 ) -> ApiResult {
     let from = caller(me)?;
     let req: ForwardBody = parse_body(&body)?;
+    let own_leave = is_own_leave(from, &req);
+    // DECISIONS 36: a worker identity (from its certificate) forwards exactly one command,
+    // setting its own machine to leaving with every other field empty.
+    if !control.is_some_and(|c| c.0.0) && !own_leave {
+        return Err(Error::forbidden(
+            "a worker may forward only its own leave (its own machine to leaving, nothing else)",
+        )
+        .into());
+    }
     let cluster = enrolled(&ctx)?;
     let raft = cluster
         .raft
@@ -890,9 +909,39 @@ async fn propose(
     if forwards_overlay(&req.command) && !raft.membership().voters.contains(&from) {
         return Err(Error::forbidden("only a voter may forward a machine overlay identity").into());
     }
+    if own_leave {
+        // A leave drains the machine: refused as a drain is when its data cannot move.
+        let state = cluster
+            .group_state()
+            .ok_or_else(|| Error::unavailable("this machine is not a voter"))?
+            .clone();
+        if http::blocking_read(&http::PEER_MEMBERSHIP_READS, move || {
+            state.holds_local_persistent(from)
+        })
+        .await?
+        {
+            return Err(super::v2::local::local_volume_refusal(from).into());
+        }
+    }
     let resp: crate::raft::ForwardAnswer =
         raft.handle_forward(req.command, req.idempotency).await?;
     ok(&resp)
+}
+
+/// `req` is the calling machine's own leave and nothing more: `SetMachineState` of `from` to
+/// `Leaving`, every other field of the command empty, no idempotency key, not in a batch.
+fn is_own_leave(from: MachineId, req: &ForwardBody) -> bool {
+    req.idempotency.is_none()
+        && matches!(
+            &req.command,
+            Command::SetMachineState {
+                id,
+                state: Some(OperationalState::Leaving),
+                reachable: None,
+                joined: None,
+                labels: None,
+            } if *id == from
+        )
 }
 
 fn forwards_overlay(command: &Command) -> bool {
