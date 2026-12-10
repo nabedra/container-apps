@@ -358,7 +358,6 @@ async fn images_resolve_reports_the_current_digest_and_writes_nothing() {
 /// what a deploy refuses: an image whose repository has an upper-case letter is `invalid` at
 /// `image`, as it is at `pod_spec.image` in a deploy (the table of `v2_deploy_validation.rs`).
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-#[ignore = "PRODUCT: POST /v2/images:resolve answers 200 for UPPER/case:1 (normalizes it to a lower-case name) where a deploy refuses it as invalid"]
 async fn images_resolve_refuses_an_image_a_deploy_refuses() {
     let (mut c, v2) = one(tid(3)).await;
     let r = v2

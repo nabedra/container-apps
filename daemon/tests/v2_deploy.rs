@@ -34,6 +34,24 @@ use support::fakes::FakeContainer;
 use support::v2::*;
 use support::v2_deploy::*;
 
+/// Waits until each of `ids` reports `state: "ready"`, then for the pod, app and route events
+/// that follow to be committed. A baseline taken as soon as the containers exist would count them
+/// as changes made by what the test does next (they are the deploy's own readiness events).
+async fn wait_ready(v2: &V2, ids: &[&str]) {
+    for id in ids {
+        support::wait_until(
+            support::cluster::LONG,
+            &format!("{id} reports ready"),
+            || async move {
+                let r = v2.app_status(id).await;
+                (r.status == 200 && r.json["state"] == json!("ready")).then_some(())
+            },
+        )
+        .await;
+    }
+    settle().await;
+}
+
 fn images_of(world: &support::fakes::FakeWorld, app: &str) -> BTreeSet<String> {
     pods(world, app)
         .into_iter()
@@ -278,6 +296,7 @@ async fn identical_deploys_leave_everything_as_it_was() {
     let decl = || small("id").scale(2).route("id.example.com", "/").build();
     let first = v2.deploy(decl()).await.ok();
     wait_pods(&c.world, "id", 2).await;
+    wait_ready(&v2, &["id"]).await;
     let r = v2.revision().await;
     let g = generation(&v2, &first).await;
     let ids = pod_ids(&c.world, "id");
@@ -368,6 +387,7 @@ async fn identical_deploys_through_every_controller_and_after_a_leader_restart()
         vs[0].deploy(a.clone()).await.ok();
     }
     wait_pods(&c.world, "n4", 1).await;
+    wait_ready(&vs[0], &["n4"]).await;
     let before = dump(&vs[0]).await;
     let creates0 = creates(&c.world);
     for round in 0..2 {
@@ -786,6 +806,7 @@ async fn stale_expected_revision_is_a_conflict_and_commits_nothing() {
     assert_eq!(r2, r1 + 1, "a scale change is a revision");
     assert_eq!(generation(&v2, &p2).await, g1, "and not a generation");
     wait_pods(&c.world, "p", 2).await;
+    wait_ready(&v2, &["p"]).await;
     let before = dump(&v2).await;
     let started = creates(&c.world);
 
@@ -1231,6 +1252,7 @@ async fn deploy_never_deletes_and_remove_deletes_only_the_named_app() {
     for id in ["ma", "mb", "mc"] {
         wait_pods(&c.world, id, 1).await;
     }
+    wait_ready(&v2, &["ma", "mb", "mc"]).await;
     async fn snapshot(v2: &V2, ids: &[&str]) -> (Vec<(Value, Vec<Value>)>, Value) {
         let mut out = Vec::new();
         for id in ids {
@@ -1412,6 +1434,7 @@ async fn restart_is_a_new_generation_at_the_same_revision() {
         .ok();
     wait_pods(&c.world, "rs", 2).await;
     wait_pods(&c.world, "ro", 1).await;
+    wait_ready(&v2, &["rs", "ro"]).await;
     let g = generation(&v2, &first).await;
     let old = pod_ids(&c.world, "rs");
     let other = pod_ids(&c.world, "ro");
