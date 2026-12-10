@@ -137,7 +137,10 @@ async fn cor313_create_request_has_the_documented_data_and_the_pod_waits_for_rea
     assert_eq!(st["zone"], json!("z-a"));
     assert_eq!(st["machine_id"], json!(wid));
     assert!(st["external_id"].is_null(), "{st}");
-    assert_eq!(st["size_bytes"], json!(10 * GIB));
+    assert!(
+        st["size_bytes"].is_null(),
+        "size_bytes is measured usage: {st}"
+    );
     // Control: nothing else is sent while it waits.
     log.stays("volume.create", "db", 1, secs(2)).await;
     assert!(
@@ -351,7 +354,11 @@ async fn idm302_failed_surfaces_on_the_pod_and_a_redeploy_retries() {
     assert!(m.contains("volume"), "{m}");
     assert!(running(&v.f, "db").is_empty());
     assert!(
-        !verb(&infra, &vid1, "failed").await,
+        !answer(&infra, &vid1, "failed", json!({"message": "again"}))
+            .await
+            .ok()["applied"]
+            .as_bool()
+            .unwrap(),
         "a second failed was applied"
     );
     assert!(
@@ -602,19 +609,15 @@ async fn volume_status_follows_the_whole_life_cycle() {
 
     cloud.hold("resize");
     api.deploy(ext_app("db", 8, 1)).await.ok();
-    let st = wait_state(&api, "db", "data", Some(0), "resizing", 30).await;
-    assert_eq!(
-        st["size_bytes"],
-        json!(5 * GIB),
-        "the old size until resized: {st}"
-    );
+    wait_state(&api, "db", "data", Some(0), "resizing", 30).await;
+    assert_eq!(cloud.disk_of(&vid).unwrap().size.as_deref(), Some("5Gi"));
     cloud.release("resize");
-    wait_until(LONG, "resized", || {
-        let api = api.clone();
-        async move {
-            let s = slot_status(&api, "db", "data", Some(0)).await?;
-            (s["state"] == json!("available") && s["size_bytes"] == json!(8 * GIB)).then_some(())
-        }
+    wait_state(&api, "db", "data", Some(0), "available", 30).await;
+    wait_until(LONG, "the disk is grown", || {
+        let d = cloud
+            .disk_of(&vid)
+            .filter(|d| d.size.as_deref() == Some("8Gi"));
+        async move { d.map(|_| ()) }
     })
     .await;
 
@@ -667,21 +670,18 @@ async fn cor315_growing_an_external_volume_sends_resize_and_grows_the_filesystem
     assert_eq!(ev[0]["data"]["size"], json!("20Gi"));
     assert_eq!(ev[0]["data"]["external_id"], ext);
     assert_eq!(ev[0]["data"]["volume_id"], json!(vid));
-    let st = wait_state(&api, "db", "data", Some(0), "resizing", 20).await;
-    assert_eq!(st["size_bytes"], json!(10 * GIB), "{st}");
+    wait_state(&api, "db", "data", Some(0), "resizing", 20).await;
+    assert_eq!(
+        cloud.disk_of(&vid).unwrap().size.as_deref(),
+        Some("10Gi"),
+        "the disk keeps its size until the resize is answered"
+    );
     assert!(
         !verb(&infra, &vid, "detached").await,
         "detached while resizing"
     );
     cloud.release("resize");
-    wait_until(LONG, "resized and available", || {
-        let api = api.clone();
-        async move {
-            let s = slot_status(&api, "db", "data", Some(0)).await?;
-            (s["state"] == json!("available") && s["size_bytes"] == json!(20 * GIB)).then_some(())
-        }
-    })
-    .await;
+    wait_state(&api, "db", "data", Some(0), "available", 30).await;
     assert!(
         !verb(&infra, &vid, "resized").await,
         "a repeat of resized was applied"
@@ -724,7 +724,7 @@ async fn cor316_removal_deletes_unretained_disks_and_keeps_retained_ones() {
         7,
         1,
         vec![w("z-a", "i-a0"), w("z-a", "i-a1")],
-        Tune::quiet(),
+        Tune::quiet().idle(2),
     )
     .await;
     v.with_handler().await;
@@ -755,14 +755,21 @@ async fn cor316_removal_deletes_unretained_disks_and_keeps_retained_ones() {
     assert_eq!(keys_of(&del[0]["data"]), data_keys("volume.delete"));
     assert_eq!(del[0]["data"]["external_id"], eg);
     assert_eq!(del[0]["data"]["volume_id"], json!(vg));
-    wait_until(LONG, "the deleted volume leaves the status", || {
-        let api = api.clone();
-        async move {
-            let r = api.get("/v2/apps/gone/volumes/data/status").await;
-            (r.status == 404).then_some(())
-        }
-    })
+    wait_until(
+        LONG,
+        "the cloud deleted the disk and the answer was applied",
+        || {
+            let ok = cloud
+                .answers()
+                .iter()
+                .any(|(verb, id, applied)| verb == "deleted" && *id == vg && *applied);
+            async move { ok.then_some(()) }
+        },
+    )
     .await;
+    api.get("/v2/apps/gone/volumes/data/status")
+        .await
+        .expect_error(404, "not_found");
     assert!(
         api.list_all("/v2/volumes", &[("app_id", "gone")])
             .await
@@ -846,38 +853,42 @@ async fn cor316_removal_while_a_create_is_in_flight_leaks_nothing() {
     })
     .await;
     assert_eq!(d.creates, 1);
-    wait_until(LONG, "the volume is gone", || {
-        let api = api.clone();
-        async move { (api.get("/v2/apps/late/volumes/data/status").await.status == 404).then_some(()) }
-    })
-    .await;
-
-    // 2. The create fails after the removal.
+    // 2. The create fails after the removal: the answer is taken and nothing is left that a
+    // new deploy of the same app trips over (the status of a removed app is 404 either way).
     cloud.hold("create");
     api.deploy(app("fail")).await.ok();
-    log.wait("volume.create", "fail", 1, 30).await;
+    let ev = log.wait("volume.create", "fail", 1, 30).await;
+    let fvid = ev[0]["data"]["volume_id"].as_str().unwrap().to_string();
     api.remove_app("fail").await.ok();
     nap(1500).await;
     cloud.fail_next("create", "no capacity");
     cloud.release("create");
-    wait_until(
-        LONG,
-        "the failed volume of a removed app leaves no row",
-        || {
-            let api = api.clone();
-            async move {
-                let r = api.get("/v2/apps/fail/volumes/data/status").await;
-                let none =
-                    r.status == 404 || r.json["items"].as_array().is_some_and(|a| a.is_empty());
-                none.then_some(())
-            }
-        },
-    )
+    wait_until(LONG, "the failure of the create was taken", || {
+        let ok = cloud
+            .answers()
+            .iter()
+            .any(|(verb, id, applied)| verb == "failed" && *id == fvid && *applied);
+        async move { ok.then_some(()) }
+    })
     .await;
     assert!(
-        api.list_all("/v2/volumes", &[("app_id", "fail")])
-            .await
-            .is_empty()
+        cloud.disk_of(&fvid).is_none_or(|d| d.deleted),
+        "a failed create left a disk"
+    );
+    nap(1500).await;
+    api.deploy(app("fail")).await.ok();
+    let ev = log.wait("volume.create", "fail", 2, 30).await;
+    assert_ne!(ev[1]["data"]["volume_id"], json!(fvid), "a new volume");
+    wait_slot_running(&v.f, "fail", 0, 60).await;
+    assert_eq!(
+        cloud
+            .disks()
+            .iter()
+            .filter(|d| !d.deleted && d.volume_id != fvid)
+            .count(),
+        1,
+        "exactly the new disk of `fail` is left: {:?}",
+        cloud.disks()
     );
     assert!(cloud.violations().is_empty(), "{:?}", cloud.violations());
     cloud.stop().await;
