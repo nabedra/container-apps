@@ -44,6 +44,27 @@ pub async fn status(r: Req) -> ApiResult {
                 }
                 None => "member",
             };
+            // FT-036 (the 1.0.0 body): answered from this daemon's memory only, with or
+            // without a quorum. The leader is this machine's own Raft's now, else the last
+            // one it knew of: recorded here on every call, or named by the views it polled
+            // (a worker has no Raft); `view_age_ms` says how old that knowledge is.
+            use crate::machine::view::KnownLeader;
+            if let Some(l) = &leader {
+                c.view.note_leader(
+                    &r.ctx.local,
+                    KnownLeader {
+                        id: Some(l.id),
+                        addr: json!(l.addr),
+                    },
+                );
+            }
+            let known = c.view.last_leader();
+            let known_id = known.as_ref().and_then(|k| {
+                k.id.or_else(|| {
+                    let addr: std::net::SocketAddr = k.addr.as_str()?.parse().ok()?;
+                    leader_at(c, addr)
+                })
+            });
             json!({
                 "initialised": true,
                 "version": crate::VERSION,
@@ -52,13 +73,39 @@ pub async fn status(r: Req) -> ApiResult {
                 "cluster_id": c.identity.cluster,
                 "voter": c.group_state().is_some(),
                 "role": role,
-                "leader": leader.as_ref().map(|l| l.id),
+                "leader": leader.as_ref().map(|l| l.id).or(known_id),
+                "leader_addr": leader
+                    .as_ref()
+                    .map(|l| json!(l.addr))
+                    .or_else(|| known.map(|k| k.addr)),
                 "view_cursor": c.view.current().map(|v| v.cursor),
                 "view_age_ms": c.view.age_ms(),
             })
         }
     };
     ok(&body)
+}
+
+/// The machine advertising `addr`, for a last known leader recorded without its id: a Raft
+/// member's address or this machine's own. (A peer route carries a host IP only, which
+/// several machines may share, so it names no leader.)
+fn leader_at(
+    c: &crate::NodeCluster,
+    addr: std::net::SocketAddr,
+) -> Option<crate::types::MachineId> {
+    if let Some(raft) = &c.raft {
+        let m = raft.membership();
+        if let Some(id) = m
+            .voters
+            .iter()
+            .chain(m.learners.iter())
+            .find(|id| raft.node_addr(**id) == Some(addr))
+        {
+            return Some(*id);
+        }
+    }
+    let view = c.view.current()?;
+    (view.record.info.advertise == addr).then_some(view.record.id)
 }
 
 /// `POST /v2/local/init`.
