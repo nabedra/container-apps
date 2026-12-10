@@ -61,6 +61,10 @@ DeploymentAction = Literal["created", "updated", "unchanged", "restarted"]
 DeploymentState = Literal["pending", "rolling_out", "ready", "failed", "superseded", "stopped"]
 TokenScope = Literal["admin", "read", "infrastructure", "join-as-worker", "join-as-controller"]
 
+# ``AppStatus.state`` (v2.md §9, §10.2): the deployment states of the app's current generation
+# (never ``superseded``) plus ``degraded`` (decision 47). A deployment's own state is a
+# ``DeploymentState`` and is never ``degraded``.
+_AppState = Literal["pending", "rolling_out", "ready", "failed", "stopped", "degraded"]
 _RaftRole = Literal["leader", "follower", "learner"]
 # Decision 38: ``machines.pods`` lists a cron run attempt with ``kind: "cron"``.
 _PodKind = Literal["app", "handler", "cron"]
@@ -362,7 +366,18 @@ class CheckResult:
 
 @dataclass(frozen=True)
 class AppStatus:
-    """An app's reconciliation state for its current generation."""
+    """An app's reconciliation state for its current generation.
+
+    ``state`` is one of ``"pending"`` (no pod of the generation placed yet), ``"rolling_out"``,
+    ``"ready"``, ``"failed"`` (the rollout failed), ``"stopped"`` or ``"degraded"``: the
+    generation has rolled out, but fewer pods than desired are ready on reachable machines (a
+    pod failed, or its machine is unreachable or gone); ``message`` says how many are ready and
+    why. ``degraded`` lasts until every slot has a ready pod again. A state this SDK does not
+    know is kept as the string the server sent. In ``DeploymentStatus.apps`` each entry's
+    ``state`` is this app state, while the deployment's own ``state`` follows the committed
+    readiness of its generation: a deployment that reached ``"ready"`` stays ``"ready"`` when one
+    of its apps later turns ``"degraded"``, and ``Deployment.wait_ready`` returns it.
+    """
 
     app_id: str
     revision: int
@@ -372,7 +387,7 @@ class AppStatus:
     running_pods: int
     pending_pods: int
     stopped: bool
-    state: DeploymentState
+    state: _AppState
     message: str | None
 
     @classmethod
@@ -387,7 +402,7 @@ class AppStatus:
             running_pods=wire.integer("running_pods"),
             pending_pods=wire.integer("pending_pods"),
             stopped=wire.flag("stopped"),
-            state=cast(DeploymentState, wire.text("state")),
+            state=cast(_AppState, wire.text("state")),
             message=wire.opt_text("message"),
         )
 

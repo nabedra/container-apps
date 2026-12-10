@@ -84,6 +84,11 @@ class Deployment:
         :class:`DeploymentStoppedError` (the app is stopped) or :class:`TimeoutError` when
         ``timeout`` (a ``Duration`` or numeric seconds; ``None``: no deadline) passes first.
 
+        Only the deployment's own ``state`` decides, never the ``state`` of its app entries: an
+        app that reads ``"degraded"`` after its generation rolled out does not turn a ``ready``
+        deployment back, so the wait returns. Any other state (``pending``, ``rolling_out``, or one
+        this SDK does not know) keeps the wait polling until one of the above or the deadline.
+
         Before the deadline it raises only for an answer waiting cannot change: the three states
         above, ``NotFoundError`` (unknown or expired deployment), ``AuthenticationError`` or
         ``ForbiddenError``, any other error answer or a malformed one, and ``TransportError`` for a
