@@ -47,7 +47,9 @@ fn pod_status(a: &AllocationRecord, detail: Option<&PodDetail>) -> wire::PodStat
         (_, CommittedStatus::Scheduled) => match detail.and_then(|d| d.status.as_deref()) {
             Some("pulling") => S::Pulling,
             Some("starting") => S::Starting,
-            Some("running") => S::Running,
+            // A run's attempt (a handler-run pod) is never committed `ready`: its machine's
+            // `running` (or `ready`) is its status.
+            Some("running" | "ready") => S::Running,
             Some("failed") => S::Failed,
             Some("unknown") => S::Unknown,
             _ => S::Pending,
