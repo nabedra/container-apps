@@ -127,10 +127,6 @@ class RunWaitTests(FakeCase):
         self.fake.on("GET", PATH, run_doc("running"), *([unavailable()] * 5), run_doc("succeeded"))
         with fast_backoff(), virtual_time():
             self.assertEqual(self.client.crons.runs.wait(RUN, timeout="5m").state, "succeeded")
-    # PRODUCT: runs.wait propagates the UnavailableError/TransportError of one exhausted poll instead of continuing to the deadline (_crons.py wait)
-    test_pyft_007_a_poll_that_exhausts_its_retries_does_not_end_the_wait = unittest.expectedFailure(
-        test_pyft_007_a_poll_that_exhausts_its_retries_does_not_end_the_wait
-    )
 
     def test_pyft_007_a_bad_timeout_or_run_id_is_refused_before_any_request(self) -> None:
         for bad in ("soon", -1, 0, True):

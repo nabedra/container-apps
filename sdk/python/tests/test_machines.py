@@ -135,10 +135,6 @@ class DrainTests(FakeCase):
         self.assertIn("running", str(caught.exception))
         self.assertGreaterEqual(clock.elapsed, 20.0)
         self.assertLessEqual(clock.elapsed, 20.0 + 30.0)
-    # PRODUCT: drain waits timeout + 60 s (_DRAIN_GRACE_SECONDS) before giving up on a daemon that never reports; PYFT-007 allows timeout + 30 s (_machines.py drain)
-    test_pyft_007_a_drain_the_daemon_never_finishes_ends_no_later_than_timeout_plus_30_seconds = unittest.expectedFailure(
-        test_pyft_007_a_drain_the_daemon_never_finishes_ends_no_later_than_timeout_plus_30_seconds
-    )
 
     def test_pyft_007_timeout_none_waits_without_a_deadline(self) -> None:
         self.script(*([drain_doc("running")] * 400), drain_doc("completed"))
@@ -158,10 +154,6 @@ class DrainTests(FakeCase):
         self.script(drain_doc("running"), *([unavailable()] * 5), drain_doc("completed"))
         with fast_backoff(), virtual_time():
             self.assertIsNone(self.client.machines.drain(MID, timeout="5m"))
-    # PRODUCT: a poll of drain whose retries are exhausted raises UnavailableError/TransportError instead of continuing to the deadline (_machines.py drain)
-    test_pyft_007_a_poll_that_exhausts_its_retries_does_not_end_the_drain = unittest.expectedFailure(
-        test_pyft_007_a_poll_that_exhausts_its_retries_does_not_end_the_drain
-    )
 
     def test_pyft_007_a_bad_timeout_is_refused_before_any_request(self) -> None:
         for bad in ("soon", -5, 0, False, "5 m"):

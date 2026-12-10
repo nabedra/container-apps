@@ -111,10 +111,7 @@ class WireTests(FakeCase):
             _, request = self.run_row(row)
             self.assertIsNone(request.key, row.id)
 
-    @unittest.expectedFailure
     def test_pyft_003_reads_that_are_posts_carry_no_key(self) -> None:
-        # PRODUCT: Transport._call gives every non-GET request an Idempotency-Key, including the four
-        # POSTs v2.md section 11 calls "read" (images.resolve, registries.test, webhooks.test, usage.costs).
         with_key = []
         for row in [r for r in by_kind("read") if r.method == "POST"]:
             _, request = self.run_row(row)
