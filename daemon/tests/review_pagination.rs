@@ -73,8 +73,9 @@ async fn cluster_tokens_verify_across_ingress_and_reject_wrong_scope() {
     let expected = admin.get(&continuation).await.unwrap();
     let mut relayers = 0;
     let mut learners = 0;
-    // 1.1.0: a controller outside the Raft group relays only requests that carry a bearer
-    // token (its local socket without one answers `unauthenticated`; see the report).
+    // Still needed in 1.1.0: this test uses the legacy `/v1` admin API, which `api/admin.rs`
+    // still gates on a bearer for a controller outside the Raft group (the keyless relay
+    // exists for `/v2` only; see v2_local_socket.rs). Same check as review_member_relays.
     let (_, bearer) = admin.create_token("admin", None, None).await.unwrap();
     for i in 0..6 {
         let endpoint = if cluster.nodes[i].cluster().group_state().is_none() {

@@ -54,8 +54,11 @@ async fn coo_005_each_member_pins_a_relay_address() {
     let mut voters = known_voters(&cluster.nodes[first]);
     let original = target(&cluster.nodes[first], &voters);
     let second_original = target(&cluster.nodes[second], &voters);
-    // 1.1.0: a controller outside the Raft group relays only requests that carry a bearer
-    // token; its local socket without one answers `unauthenticated` (see the report).
+    // Still needed in 1.1.0 (checked: without it the call answers `unauthenticated`, "a
+    // bearer token is required"). The keyless local-socket relay through a non-voter is
+    // served on `/v2` only (see v2_local_socket.rs); this test drives the legacy `/v1`
+    // admin API, which `api/admin.rs` still gates on a bearer for a controller outside
+    // the Raft group.
     let (_, bearer) = cluster
         .admin()
         .await
