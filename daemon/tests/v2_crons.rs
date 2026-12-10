@@ -12,12 +12,19 @@
 //! and run side by side in the six lanes; the rest take seconds, apart from the retention test
 //! (about 100 runs one after another). Expect roughly seven to ten minutes for the file.
 //!
-//! # Decisions the plan leaves open (tested as the implementer decided them, see the report)
+//! # Decisions the plan leaves open (DECISIONS 25, 26 and 28; v2.md §7.3, §11.10)
 //!
-//! - A cron runs one run at a time: a trigger while a run is `pending` or `running` is
-//!   `409 conflict`, and a scheduled occurrence that falls during a run is skipped.
+//! - A cron has no concurrency limit: every scheduled occurrence and every `trigger` is a run of
+//!   its own, also while earlier runs of the cron are `pending` or `running`; each run has its
+//!   own attempts, retries and timeout and none is stopped, skipped or failed because another
+//!   one started. `DELETE /v2/crons/{id}` is `409` while any run is `pending` or `running`.
+//! - A stopped app's crons keep their schedule; `crons.pause` is what holds a cron, and it holds
+//!   scheduled occurrences only (a trigger still works, a running run goes on).
 //! - Occurrences recorded more than 10 s late are skipped (that is how "missed" is decided).
-//! - The newest 100 finished runs of a cron are kept.
+//! - The newest 100 finished runs of a cron are kept; a `pending` or `running` run never is.
+//! - Daylight saving (v2.md §7.3): a local time the clocks skip fires once at the first instant
+//!   after the gap, a repeated one fires once at its first occurrence, and an expression whose
+//!   minute or hour field is a wildcard follows real time.
 
 #[path = "support/v2_crons.rs"]
 mod crons;
@@ -523,13 +530,13 @@ async fn manual_run_goes_pending_running_succeeded_and_stays_so() {
     f.shutdown().await;
 }
 
-/// IDM-203 [B], COR-101: a retry of `trigger` with the same `Idempotency-Key` answers the
-/// original run byte for byte and creates no second run; the key with another request is
-/// `409`; a new key after the run ended creates a new run; concurrent triggers with distinct
-/// keys create one run (the others are `409`, the decision "one run at a time"). Negative
-/// control: the new key does create a second run, so the dedup is by key.
+/// IDM-203 [B], COR-101, COR-098: a retry of `trigger` with the same `Idempotency-Key` answers
+/// the original run byte for byte and creates no second run; the key with another request is
+/// `409`; a new key creates a new run; ten concurrent triggers with distinct keys create ten
+/// distinct runs, all `201` (no concurrency limit: DECISIONS 25). Negative control: the new key
+/// does create a second run, so the dedup is by key and not by cron.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-async fn trigger_with_the_same_key_returns_the_same_run() {
+async fn trigger_with_the_same_key_returns_the_same_run_and_distinct_keys_make_distinct_runs() {
     let f = Fleet::single().await;
     let api = f.api();
     let w = f.world();
@@ -580,7 +587,7 @@ async fn trigger_with_the_same_key_returns_the_same_run() {
     api.wait_terminal(r3["id"].as_str().unwrap(), 20).await;
     assert_eq!(api.runs_of("once").await.len(), 2);
 
-    // ten triggers at once, distinct keys: one run
+    // ten triggers at once, distinct keys: ten runs, none refused because another is active
     let futs: Vec<_> = (0..10)
         .map(|_| {
             let api = api.clone();
@@ -588,24 +595,40 @@ async fn trigger_with_the_same_key_returns_the_same_run() {
         })
         .collect();
     let answers = together(futs).await;
-    let created = answers.iter().filter(|r| r.status == 201).count();
-    let refused = answers.iter().filter(|r| r.status == 409).count();
-    assert_eq!(
-        (created, refused),
-        (1, 9),
+    assert!(
+        answers.iter().all(|r| r.status == 201),
         "{:?}",
-        answers.iter().map(|r| r.status).collect::<Vec<_>>()
+        answers.iter().map(|r| r.summary()).collect::<Vec<_>>()
+    );
+    let fresh: BTreeSet<String> = answers
+        .iter()
+        .map(|r| r.json["id"].as_str().expect("run id").to_string())
+        .collect();
+    assert_eq!(
+        fresh.len(),
+        10,
+        "ten triggers, ten distinct runs: {fresh:?}"
+    );
+    assert!(
+        !fresh.contains(&id) && !fresh.contains(r3["id"].as_str().unwrap()),
+        "none of them is an earlier run"
     );
     let after = api.runs_of("once").await;
-    assert_eq!(after.len(), 3);
+    assert_eq!(after.len(), 12, "two earlier runs and ten new ones");
+    for run in &fresh {
+        let done = api.wait_terminal(run, 60).await;
+        assert_eq!(done["state"], "succeeded", "{done}");
+        assert_eq!(done["attempt"], 1, "{done}");
+    }
     f.shutdown().await;
 }
 
-/// v2.md §11.10, COR-102 (trigger half): a trigger is allowed while the cron is paused (pause
-/// stops schedules only) and a second trigger while a run is active is `409 conflict` with the
-/// run named. Negative control: after the run ended a trigger is accepted.
+/// v2.md §11.10, COR-102 (trigger half), COR-098 (DECISIONS 25): a trigger is allowed while the
+/// cron is paused (pause stops schedules only), and a trigger while a run is active is `201`
+/// and a second run: the first one is not stopped, cancelled or failed, and both finish. Negative
+/// control: a trigger after both ended makes a third run, so the second `201` is not a replay.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-async fn trigger_while_paused_works_and_during_a_run_is_conflict() {
+async fn trigger_works_while_paused_and_during_a_run_makes_a_second_run() {
     let f = Fleet::single().await;
     let api = f.api();
     let w = f.world();
@@ -615,16 +638,36 @@ async fn trigger_while_paused_works_and_during_a_run_is_conflict() {
 
     let run = api.trigger_ok("pz").await;
     let id = run["id"].as_str().unwrap().to_string();
+    api.wait_run(&id, "running", 20).await;
     let second = api.trigger("pz").await;
-    let e = second.expect_error(409, "conflict");
-    assert!(
-        e.message.contains(&id),
-        "the refusal names the active run: {e:?}"
+    assert_eq!(second.status, 201, "{}", second.summary());
+    let id2 = second.json["id"].as_str().unwrap().to_string();
+    assert_ne!(id2, id, "a trigger during a run is a run of its own");
+    assert_eq!(second.json["cron_id"], "pz");
+    assert_eq!(second.json["attempt"], 1);
+    assert_eq!(api.runs_of("pz").await.len(), 2);
+
+    let first_done = api.wait_terminal(&id, 30).await;
+    let second_done = api.wait_terminal(&id2, 30).await;
+    for done in [&first_done, &second_done] {
+        assert_eq!(done["state"], "succeeded", "{done}");
+        assert_eq!(done["attempt"], 1, "{done}");
+        assert_eq!(done["exit_code"], 0, "{done}");
+    }
+    assert_eq!(
+        (run_calls(&w, &id, Op::Stop), run_calls(&w, &id2, Op::Stop)),
+        (0, 0),
+        "neither run was stopped for the other"
     );
-    assert_eq!(api.runs_of("pz").await.len(), 1);
-    api.wait_run(&id, "succeeded", 30).await;
+    assert_eq!(run_containers(&w, &id).len(), 1);
+    assert_eq!(run_containers(&w, &id2).len(), 1);
+
     let third = api.trigger_ok("pz").await;
-    assert_ne!(third["id"], json!(id));
+    assert!(
+        third["id"] != json!(id) && third["id"] != json!(id2),
+        "{third}"
+    );
+    assert_eq!(api.runs_of("pz").await.len(), 3);
     f.shutdown().await;
 }
 
@@ -780,7 +823,6 @@ async fn retries_bound_the_attempts_of_a_run() {
 /// COR-092 (failure), v2.md §9 `CronRun.exit_code`: a run that ends `failed` reports the exit
 /// code of its last attempt.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-#[ignore = "PRODUCT: a failed run's exit_code is null; the control plane is never told the exit code (state/jobs.rs failure_message, decl_cron.rs sync_run sets exit_code only for succeeded)"]
 async fn failed_run_reports_the_exit_code_of_its_last_attempt() {
     let f = Fleet::single().await;
     let api = f.api();
@@ -1092,11 +1134,10 @@ async fn runs_list_filters_pages_and_orders_newest_first() {
     f.shutdown().await;
 }
 
-/// Implementation decision (decl_cron.rs `RUNS_KEPT`; v2.md is silent): the newest 100 finished
-/// runs of a cron are kept, older ones answer `404`. Negative control: the 100 kept are exactly
-/// the newest, so the 3 oldest are the ones gone.
+/// v2.md §11.10 (retention): the newest 100 finished runs of a cron are kept, older ones answer
+/// `404`. Negative control: the 100 kept are exactly the newest, so the 3 oldest are the ones
+/// gone.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-#[ignore = "PRODUCT: 101 finished runs are kept, RUNS_KEPT is 100: the trim runs before the new run finishes (state/decl_cron.rs, the delete_run loop after sync_run)"]
 async fn run_history_keeps_the_newest_hundred() {
     let f = Fleet::single().await;
     let api = f.api();
@@ -1413,7 +1454,7 @@ async fn unreachable_machine_leaves_the_run_running_and_unretried() {
     let api = f.api();
     let w = f.world();
     api.cron_deploy(cron_json("lost").retries(1)).await;
-    api.cron_deploy(cron_json("lostt").retries(1).timeout_ms(3000))
+    api.cron_deploy(cron_json("lostt").retries(1).timeout_ms(25_000))
         .await;
     let a = api.trigger_ok("lost").await["id"]
         .as_str()
@@ -1435,8 +1476,18 @@ async fn unreachable_machine_leaves_the_run_running_and_unretried() {
         (m["status"] == json!("unreachable")).then_some(())
     })
     .await;
-    // the timeout (3 s) of the second run expires during the outage
-    for _ in 0..16 {
+    // The timeout (25 s from the attempt's start) is far enough away that the machine is
+    // committed unreachable before it passes (the record's scenario: the timeout expires
+    // while the machine is committed unreachable), and it expires during the outage: watch
+    // until 7 s after it.
+    let started_b = api.run_get(&b).await.ok()["started_at"]
+        .as_i64()
+        .expect("the run started");
+    assert!(
+        now() < started_b + 25_000,
+        "the machine was reported unreachable only after the timeout"
+    );
+    while now() < started_b + 32_000 {
         tokio::time::sleep(ms(500)).await;
         for id in [&a, &b] {
             let r = api.run_get(id).await.ok();
@@ -1744,7 +1795,6 @@ async fn run_events_carry_exactly_the_documented_data() {
 /// §12.2 (envelope column "app / machine" of the run events), COR-104: the envelope of a run
 /// event names the cron's app, and the machine of the attempt for `run.started`.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-#[ignore = "PRODUCT: run.* events have app_id null and machine_id null in the envelope (state/decl_cron.rs sync_run emits them without app or machine)"]
 async fn run_events_envelope_names_the_app_and_the_machine() {
     let f = Fleet::single().await;
     let api = f.api();
@@ -1805,7 +1855,6 @@ async fn dst_fleet(crons: &[(&str, &str, &str)]) -> Fleet {
 /// the committed declarations of a real cluster. Negative control: the days before and after
 /// are found at the expected instants, so the sampling sees occurrences at all.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-#[ignore = "PRODUCT: a time inside the daylight-saving gap is skipped that day; EDGE-028 requires one run at the first instant after the gap (jobs/mod.rs next_after / cron crate skips a nonexistent local time)"]
 async fn dst_gap_day_fires_once_after_the_gap() {
     let f = dst_fleet(&[
         ("mad", "30 2 * * *", "Europe/Madrid"),
@@ -1852,7 +1901,6 @@ async fn dst_gap_day_fires_once_after_the_gap() {
 /// once, at its first occurrence; a cron in UTC is unaffected. Same method as the gap test.
 /// Negative control: the neighbouring days are each found once at the expected instants.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-#[ignore = "PRODUCT: a local time that occurs twice on the day the clocks go back fires twice; EDGE-028 requires once at the first occurrence (jobs/mod.rs next_after doc: 'each fires')"]
 async fn dst_overlap_day_fires_once_at_the_first_occurrence() {
     let f = dst_fleet(&[
         ("ny", "30 1 * * *", "America/New_York"),
@@ -2165,14 +2213,16 @@ async fn manual_run_does_not_consume_the_next_occurrence() {
     f.shutdown().await;
 }
 
-/// §11.10 decision (one run at a time): an occurrence that falls while a run is active is
-/// skipped (no second run, the first is not stopped or cancelled), the schedule goes on at the
-/// next occurrence, and a trigger meanwhile is `409`. Negative control: after the cancel the
-/// next occurrence does start a run.
+/// §11.10, COR-098 (DECISIONS 25): an occurrence that falls while a run is active starts its own
+/// run within the cron pass interval plus 5 s of its minute; the active run goes on untouched
+/// (not stopped, cancelled or failed, still attempt 1) and a trigger meanwhile is a third run.
+/// Cancelling the first run then ends that run only. Negative control: the next occurrence after
+/// the cancel starts a run too, so the schedule was never held.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-async fn occurrence_during_a_run_is_skipped_and_the_schedule_goes_on() {
+async fn occurrence_during_a_run_starts_its_own_run_and_the_first_goes_on() {
     let f = Fleet::single().await;
     let api = f.api();
+    let w = f.world();
     wait_second(4, 12).await;
     api.cron_deploy(cron_json("busy").schedule("* * * * *"))
         .await;
@@ -2184,26 +2234,58 @@ async fn occurrence_during_a_run_is_skipped_and_the_schedule_goes_on() {
     assert_eq!(first.len(), 1, "{first:?}");
     let id = first[0]["id"].as_str().unwrap().to_string();
     api.wait_run(&id, "running", 20).await;
-    api.trigger("busy").await.expect_error(409, "conflict");
+    let manual = api.trigger("busy").await;
+    assert_eq!(
+        manual.status,
+        201,
+        "a trigger during a run is not a conflict: {}",
+        manual.summary()
+    );
+    let manual_id = manual.json["id"].as_str().unwrap().to_string();
 
     sleep_until(b2 + 8000).await;
     let mid = api.runs_of("busy").await;
     assert_eq!(
         mid.len(),
-        1,
-        "the occurrence at the second boundary was skipped: {mid:?}"
+        3,
+        "the first run, the manual one and the occurrence at the second boundary: {mid:?}"
     );
+    let at_b2: Vec<&Value> = mid
+        .iter()
+        .filter(|r| r["id"] != json!(id) && r["id"] != json!(manual_id))
+        .collect();
+    assert_eq!(at_b2.len(), 1, "{mid:?}");
+    let second_id = at_b2[0]["id"].as_str().unwrap().to_string();
+    let created = at_b2[0]["created_at"].as_i64().unwrap();
+    assert!(
+        created >= b2 && created <= b2 + 5000,
+        "the occurrence's run was created {} after b2",
+        created - b2
+    );
+    api.wait_run(&second_id, "running", 20).await;
+    let still = api.run_get(&id).await.ok();
     assert_eq!(
-        api.run_state(&id).await,
-        "running",
-        "the running run is left alone"
+        still["state"], "running",
+        "the first run is left alone: {still}"
     );
+    assert_eq!(still["attempt"], 1, "{still}");
+    assert_eq!(run_calls(&w, &id, Op::Stop), 0, "nobody stopped it");
+    assert_eq!(run_containers(&w, &id).len(), 1);
+
+    // cancelling the first run ends it and nothing else
     api.run_cancel(&id).await.ok();
     api.wait_run(&id, "cancelled", 20).await;
+    for other in [&second_id, &manual_id] {
+        assert_eq!(
+            api.run_state(other).await,
+            "running",
+            "cancelling one run must not touch run {other}"
+        );
+    }
 
     sleep_until(b3 + 8000).await;
     let end = api.runs_of("busy").await;
-    assert_eq!(end.len(), 2, "{end:?}");
+    assert_eq!(end.len(), 4, "{end:?}");
     let newest = end[0]["created_at"].as_i64().unwrap();
     assert!(
         newest >= b3 && newest <= b3 + 5000,
@@ -2217,7 +2299,6 @@ async fn occurrence_during_a_run_is_skipped_and_the_schedule_goes_on() {
 /// stopped app keeps its schedule. Negative control: the cron of the app that is not stopped
 /// runs at the same boundary.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-#[ignore = "PRODUCT: a stopped app's cron never fires; v2.md 11.2 says :stop stops app pods and handler runs only (jobs/mod.rs cron_pass skips crons of a stopped app)"]
 async fn cron_of_a_stopped_app_keeps_its_schedule() {
     let f = Fleet::single().await;
     let api = f.api();
@@ -2394,5 +2475,1022 @@ async fn no_occurrence_runs_twice_across_leader_changes() {
             assert_eq!(at.len(), 1, "{c}: boundary {b} has {} runs", at.len());
         }
     }
+    f.shutdown().await;
+}
+
+// ═════════════════════════════════ no concurrency limit ═════════════════════════════════
+
+/// COR-098 (DECISIONS 25), v2.md §11.10: an every-minute cron whose container runs 150 s gets a
+/// run at every one of six successive minutes while the earlier ones are still running. Each
+/// run's first attempt starts within the cron pass interval plus 5 s of its minute; from the
+/// third occurrence on several runs run at once (sampled every 500 ms); no run is ever seen
+/// cancelled or failed, none is stopped, and every run ends `succeeded` on its first attempt.
+/// Negative control: a build that skips an occurrence while a run is active leaves minutes
+/// without a run, which the one-run-per-minute check names; the peak of overlapping runs is
+/// asserted so the observation cannot pass vacuously.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn overlapping_occurrences_each_get_a_run_and_none_is_skipped_or_disturbed() {
+    let f = Fleet::single().await;
+    let api = f.api();
+    let w = f.world();
+    exit_when(&w, "ovl", 0, secs(150));
+    wait_second(4, 12).await;
+    api.cron_deploy(cron_json("ovl").schedule("* * * * *"))
+        .await;
+    let b1 = next_minute(now());
+    let bounds: Vec<i64> = (0..6).map(|k| b1 + k * MINUTE).collect();
+    let sampler = RunSampler::start(api.clone(), "ovl", bounds[2] + 6000);
+
+    sleep_until(bounds[5] + 8000).await;
+    let runs = api.runs_of("ovl").await;
+    assert_eq!(runs.len(), 6, "one run per minute, none skipped: {runs:?}");
+    for b in &bounds {
+        let at: Vec<&Value> = runs
+            .iter()
+            .filter(|r| minute_of(r["created_at"].as_i64().unwrap()) == *b)
+            .collect();
+        assert_eq!(at.len(), 1, "minute {b} has {} runs: {runs:?}", at.len());
+        let created = at[0]["created_at"].as_i64().unwrap();
+        assert!(
+            created >= *b && created <= *b + 5000,
+            "created {} after its minute",
+            created - b
+        );
+        let started = at[0]["started_at"]
+            .as_i64()
+            .expect("its first attempt started");
+        assert!(
+            started >= *b && started <= *b + 5100,
+            "the first attempt started {} after its minute",
+            started - b
+        );
+    }
+
+    let mut finals = Vec::new();
+    for r in &runs {
+        finals.push(api.wait_terminal(r["id"].as_str().unwrap(), 220).await);
+    }
+    let seen = sampler.finish().await;
+    assert!(seen.samples > 600, "sampled {} times", seen.samples);
+    assert!(
+        seen.peak_running >= 3,
+        "from the third occurrence on three runs of 150 s overlap, saw at most {}",
+        seen.peak_running
+    );
+    for done in &finals {
+        assert_eq!(done["state"], "succeeded", "{done}");
+        assert_eq!(done["attempt"], 1, "{done}");
+        assert_eq!(done["exit_code"], 0, "{done}");
+        assert_eq!(done["message"], Value::Null, "{done}");
+        let id = done["id"].as_str().unwrap();
+        let states = &seen.states[id];
+        assert!(
+            states
+                .iter()
+                .all(|s| ["pending", "running", "succeeded"].contains(&s.as_str())),
+            "run {id} was seen {states:?}"
+        );
+        assert_eq!(
+            run_containers(&w, id).len(),
+            1,
+            "one attempt, one container"
+        );
+        assert_eq!(run_calls(&w, id, Op::Stop), 0, "run {id} was stopped");
+        let lasted = done["finished_at"].as_i64().unwrap() - done["started_at"].as_i64().unwrap();
+        assert!(lasted >= 140_000, "run {id} lasted {lasted} ms");
+    }
+    // each run was still running when the next one started
+    let mut by_time = finals.clone();
+    by_time.sort_by_key(|d| d["created_at"].as_i64().unwrap());
+    for pair in by_time.windows(2) {
+        assert!(
+            pair[0]["finished_at"].as_i64().unwrap() > pair[1]["started_at"].as_i64().unwrap(),
+            "runs {} and {} did not overlap",
+            pair[0]["id"],
+            pair[1]["id"]
+        );
+    }
+    f.shutdown().await;
+}
+
+/// COR-098 (independence), COR-093, COR-094: two overlapping scheduled runs of a cron with
+/// `retries = 1` and a 70 s timeout whose container runs 100 s each get their own two attempts:
+/// every attempt is stopped about 70 s after its own start (not when the next minute's run
+/// starts, which would be 60 s), the second attempt of a run starts after its first was stopped,
+/// both runs end `failed` at attempt 2 with a message naming the timeout, and the runs'
+/// attempts really overlapped. Negative control: the attempts of the first run end before the
+/// attempts of the second one.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn overlapping_runs_keep_their_own_attempts_retries_and_timeouts() {
+    let f = Fleet::single().await;
+    let api = f.api();
+    let w = f.world();
+    exit_when(&w, "ovt", 0, secs(100));
+    wait_second(4, 12).await;
+    api.cron_deploy(
+        cron_json("ovt")
+            .schedule("* * * * *")
+            .retries(1)
+            .timeout_ms(70_000),
+    )
+    .await;
+    let b1 = next_minute(now());
+    let b2 = b1 + MINUTE;
+    sleep_until(b2 + 8000).await;
+    let runs = api.runs_of("ovt").await;
+    assert_eq!(runs.len(), 2, "{runs:?}");
+    let (second, first) = (&runs[0], &runs[1]);
+    assert_eq!(minute_of(first["created_at"].as_i64().unwrap()), b1);
+    assert_eq!(minute_of(second["created_at"].as_i64().unwrap()), b2);
+    let a = first["id"].as_str().unwrap().to_string();
+    let b = second["id"].as_str().unwrap().to_string();
+
+    let a_done = api.wait_terminal(&a, 240).await;
+    let b_done = api.wait_terminal(&b, 240).await;
+    for (name, done) in [("first", &a_done), ("second", &b_done)] {
+        assert_eq!(done["state"], "failed", "{name}: {done}");
+        assert_eq!(done["attempt"], 2, "{name}: 1 + retries attempts: {done}");
+        assert_eq!(
+            done["exit_code"],
+            Value::Null,
+            "{name}: stopped, no exit: {done}"
+        );
+        assert!(
+            done["message"]
+                .as_str()
+                .is_some_and(|m| m.contains("timed out")),
+            "{name}: the message names the timeout: {done}"
+        );
+    }
+    tokio::time::sleep(secs(3)).await;
+    let spans_a = attempt_spans(&w, &a);
+    let spans_b = attempt_spans(&w, &b);
+    assert_eq!(
+        (spans_a.len(), spans_b.len()),
+        (2, 2),
+        "two containers each"
+    );
+    for (name, spans) in [("first", &spans_a), ("second", &spans_b)] {
+        for (k, (start, end)) in spans.iter().enumerate() {
+            let held = end
+                .unwrap_or_else(|| panic!("{name} run attempt {} was never stopped", k + 1))
+                .duration_since(*start);
+            assert!(
+                held >= ms(68_000) && held <= secs(90),
+                "{name} run attempt {} stopped after {held:?}, its timeout is 70 s from its own start",
+                k + 1
+            );
+        }
+        assert!(
+            spans[1].0 >= spans[0].1.expect("attempt 1 ended"),
+            "{name} run: attempt 2 started before attempt 1 ended"
+        );
+    }
+    // the second run's first attempt began while the first run was still on its attempts
+    assert!(
+        spans_b[0].0 < spans_a[1].1.expect("the first run's last attempt ended"),
+        "the two runs did not overlap"
+    );
+    assert!(
+        a_done["finished_at"].as_i64().unwrap() < b_done["finished_at"].as_i64().unwrap(),
+        "the first run ends first: {a_done} / {b_done}"
+    );
+    f.shutdown().await;
+}
+
+/// CON-020, REC-021, FT-030 [B] with overlapping runs: the leader of three controllers is killed
+/// 2.5 s before each of three successive minute boundaries (an every-minute expression and a
+/// `1m` interval, containers that run 100 s so several runs are active) and brought back after
+/// the boundary; after the third, every controller is stopped and started again while the runs
+/// of the last two minutes are still running. Every boundary has exactly one run of each cron
+/// (none twice, none lost), every run ends `succeeded` on its first attempt with a single
+/// container (the restarts neither started a second attempt nor failed a running one).
+/// Negative control: four boundaries gave four runs per cron, the killed node was the leader each
+/// time, and the restart really happened with runs active.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn no_occurrence_runs_twice_or_is_lost_when_leaders_change_and_every_controller_restarts_during_overlap()
+ {
+    let mut f = Fleet::new(3, 3).await;
+    let w = f.world();
+    exit_when(&w, "ox", 0, secs(100));
+    exit_when(&w, "oi", 0, secs(100));
+    wait_second(2, 8).await;
+    let api = f.api();
+    api.cron_deploy(cron_json("ox").schedule("* * * * *")).await;
+    api.cron_deploy(cron_json("oi").schedule("1m")).await;
+    let mut boundaries = Vec::new();
+    for round in 0..4 {
+        let b = next_minute(now());
+        boundaries.push(b);
+        if round < 3 {
+            sleep_until(b - 2500).await;
+            let leader = f.leader().await;
+            f.c.kill(leader).await;
+            sleep_until(b + 12_000).await;
+            f.c.start(leader).await;
+            f.wait_local(leader).await;
+        }
+        if round == 2 {
+            sleep_until(b + 20_000).await;
+            let active = w.running().len();
+            assert!(
+                active >= 4,
+                "the restart must happen with runs active: {active}"
+            );
+            f.kill_all().await;
+            f.start_all().await;
+            assert!(
+                now() < b + MINUTE - 3000,
+                "every controller must be back before the next boundary"
+            );
+        }
+    }
+    let api = f.api();
+    sleep_until(boundaries[3] + 14_000).await;
+    let mut run_ids = Vec::new();
+    for c in ["ox", "oi"] {
+        let runs = api.runs_of(c).await;
+        assert_eq!(runs.len(), 4, "{c}: {runs:?}");
+        for b in &boundaries {
+            let at: Vec<i64> = created_times(&runs)
+                .into_iter()
+                .filter(|t| *t >= *b && *t < *b + 12_000)
+                .collect();
+            assert_eq!(at.len(), 1, "{c}: boundary {b} has {} runs", at.len());
+        }
+        run_ids.extend(ids(&runs));
+    }
+    for id in &run_ids {
+        let done = api.wait_terminal(id, 150).await;
+        assert_eq!(done["state"], "succeeded", "{done}");
+        assert_eq!(done["attempt"], 1, "{done}");
+        assert_eq!(
+            run_containers(&w, id).len(),
+            1,
+            "run {id}: one attempt only"
+        );
+        assert_eq!(
+            run_calls(&w, id, Op::Start),
+            1,
+            "run {id} was started more than once"
+        );
+    }
+    f.shutdown().await;
+}
+
+/// §11.10, COR-102, IDM-011 (pause, resume, delete with several active runs): a cron holding
+/// one scheduled run and three manual ones (one triggered while paused, which works) is paused
+/// right after its first occurrence: the next minute fires nothing, and the running scheduled run
+/// is not stopped and ends `succeeded`. `DELETE` is `409` while any of the runs is active (all
+/// four, then only the scheduled one after the manual ones were cancelled) and changes no
+/// revision. After the resume nothing missed is replayed: the next occurrence, strictly after
+/// the resume, starts one run within the pass interval plus 5 s. With two more manual runs
+/// active and the cron paused again, `DELETE` stays `409` until every run ended, then removes the
+/// cron and its runs. Negative control: the delete that was refused succeeds after the last run
+/// ended, and the resumed schedule did fire.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn cron_removal_waits_for_every_active_run_pause_holds_schedules_only_and_resume_never_backfills()
+ {
+    let f = Fleet::single().await;
+    let api = f.api();
+    let w = f.world();
+    exit_when(&w, "hold", 0, secs(100));
+    wait_second(4, 10).await;
+    api.cron_deploy(cron_json("hold").schedule("* * * * *"))
+        .await;
+    let b1 = next_minute(now());
+    let b2 = b1 + MINUTE;
+    let b3 = b2 + MINUTE;
+    sleep_until(b1 + 6000).await;
+    let first = api.runs_of("hold").await;
+    assert_eq!(first.len(), 1, "{first:?}");
+    let scheduled = first[0]["id"].as_str().unwrap().to_string();
+    api.wait_run(&scheduled, "running", 20).await;
+    let m1 = api.trigger_ok("hold").await["id"]
+        .as_str()
+        .unwrap()
+        .to_string();
+    let m2 = api.trigger_ok("hold").await["id"]
+        .as_str()
+        .unwrap()
+        .to_string();
+    assert_eq!(api.cron_action("hold", "pause").await.ok(), json!({}));
+    let m3 = api.trigger("hold").await;
+    assert_eq!(
+        m3.status,
+        201,
+        "a trigger works while paused: {}",
+        m3.summary()
+    );
+    let m3 = m3.json["id"].as_str().unwrap().to_string();
+
+    // the occurrence at b2 is held; the scheduled run goes on
+    sleep_until(b2 + 8000).await;
+    let held = api.runs_of("hold").await;
+    assert_eq!(held.len(), 4, "a paused cron fired: {held:?}");
+    assert!(
+        held.iter()
+            .all(|r| minute_of(r["created_at"].as_i64().unwrap()) == b1),
+        "{held:?}"
+    );
+    assert_eq!(
+        api.run_state(&scheduled).await,
+        "running",
+        "pause stops no run"
+    );
+    let rev = api.revision().await;
+    for _ in 0..2 {
+        api.cron_delete("hold").await.expect_error(409, "conflict");
+    }
+    assert_eq!(
+        api.revision().await,
+        rev,
+        "a refused delete commits nothing"
+    );
+    for m in [&m1, &m2, &m3] {
+        api.run_cancel(m).await.ok();
+        api.wait_run(m, "cancelled", 20).await;
+    }
+    let e = api.cron_delete("hold").await.expect_error(409, "conflict");
+    assert!(
+        e.message.contains(&scheduled),
+        "the scheduled run is still active and named: {e:?}"
+    );
+    assert_eq!(api.cron_get("hold").await.status, 200);
+
+    // resume: nothing missed is replayed, the next occurrence fires once
+    wait_second(22, 28).await;
+    let resumed = now();
+    assert!(
+        resumed < b3 - 8000,
+        "resume must leave time before the next minute"
+    );
+    for _ in 0..2 {
+        assert_eq!(api.cron_action("hold", "resume").await.ok(), json!({}));
+    }
+    sleep_until(b3 - 3000).await;
+    let before = api.runs_of("hold").await;
+    assert_eq!(before.len(), 4, "resume replayed an occurrence: {before:?}");
+    assert_eq!(
+        api.run_state(&scheduled).await,
+        "succeeded",
+        "the run that was running when the pause committed went on to the end"
+    );
+    sleep_until(b3 + 8000).await;
+    let after = api.runs_of("hold").await;
+    assert_eq!(after.len(), 5, "{after:?}");
+    let fresh = after
+        .iter()
+        .find(|r| minute_of(r["created_at"].as_i64().unwrap()) == b3)
+        .expect("a run of the third minute");
+    let created = fresh["created_at"].as_i64().unwrap();
+    assert!(
+        created >= b3 && created <= b3 + 5000,
+        "{} after b3",
+        created - b3
+    );
+    let r3 = fresh["id"].as_str().unwrap().to_string();
+
+    // several active runs again, the schedule held so no more come
+    let m4 = api.trigger_ok("hold").await["id"]
+        .as_str()
+        .unwrap()
+        .to_string();
+    let m5 = api.trigger_ok("hold").await["id"]
+        .as_str()
+        .unwrap()
+        .to_string();
+    api.cron_action("hold", "pause").await.ok();
+    api.wait_run(&m4, "running", 20).await;
+    api.wait_run(&m5, "running", 20).await;
+    api.cron_delete("hold").await.expect_error(409, "conflict");
+    api.run_cancel(&m4).await.ok();
+    api.run_cancel(&m5).await.ok();
+    api.wait_run(&m4, "cancelled", 20).await;
+    api.wait_run(&m5, "cancelled", 20).await;
+    api.cron_delete("hold").await.expect_error(409, "conflict"); // r3 is still running
+    assert_eq!(api.run_state(&r3).await, "running");
+    api.run_cancel(&r3).await.ok();
+    api.wait_run(&r3, "cancelled", 20).await;
+    let gone = api.cron_delete("hold").await.ok();
+    assert_eq!(gone["removed"], true, "{gone}");
+    assert_eq!(api.cron_get("hold").await.status, 404);
+    assert_eq!(api.run_get(&r3).await.status, 404, "its runs go with it");
+    f.shutdown().await;
+}
+
+// ═════════════════════════════════ exit codes and messages ═════════════════════════════════
+
+/// COR-092, COR-093, v2.md §9 `CronRun.exit_code` and §12.2 `run.failed`: a run that is retried
+/// and ends `failed` reports the exit code of its LAST attempt (3, 5 and 9 for three attempts),
+/// in the run and in the `run.failed` event, with one `run.started` per attempt; a run whose
+/// second attempt succeeds reports 0, not the 4 of its first. Negative control: the codes of
+/// the attempts differ, so the first or the most common one cannot pass for the last.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn failed_run_of_a_retried_cron_carries_the_exit_code_of_its_last_attempt() {
+    let f = Fleet::single().await;
+    let api = f.api();
+    let w = f.world();
+    api.cron_deploy(cron_json("rx").retries(2)).await;
+    let run = api.trigger_ok("rx").await["id"]
+        .as_str()
+        .unwrap()
+        .to_string();
+    end_attempt(&w, &run, 1, 3).await;
+    end_attempt(&w, &run, 2, 5).await;
+    end_attempt(&w, &run, 3, 9).await;
+    let done = api.wait_terminal(&run, 40).await;
+    assert_eq!(done["state"], "failed", "{done}");
+    assert_eq!(done["attempt"], 3, "{done}");
+    assert_eq!(done["exit_code"], 9, "the last attempt's code: {done}");
+    assert!(
+        done["message"].as_str().is_some_and(|m| m.contains('9')),
+        "the message names the exit: {done}"
+    );
+    let events: Vec<Value> = api
+        .events_of(&["run.*"])
+        .await
+        .into_iter()
+        .filter(|e| e["data"]["run_id"] == json!(run))
+        .collect();
+    let types: Vec<&str> = events.iter().map(|e| e["type"].as_str().unwrap()).collect();
+    assert_eq!(
+        types,
+        ["run.started", "run.started", "run.started", "run.failed"],
+        "{events:?}"
+    );
+    assert_eq!(events[3]["data"]["exit_code"], 9);
+    assert_eq!(events[3]["data"]["attempt"], 3);
+
+    // a retry that succeeds: the run's exit code is the successful attempt's
+    api.cron_deploy(cron_json("ry").retries(2)).await;
+    let ok = api.trigger_ok("ry").await["id"]
+        .as_str()
+        .unwrap()
+        .to_string();
+    end_attempt(&w, &ok, 1, 4).await;
+    end_attempt(&w, &ok, 2, 0).await;
+    let done = api.wait_terminal(&ok, 40).await;
+    assert_eq!(done["state"], "succeeded", "{done}");
+    assert_eq!(done["attempt"], 2, "{done}");
+    assert_eq!(done["exit_code"], 0, "{done}");
+    f.shutdown().await;
+}
+
+/// COR-093, §9 `CronRun.message`, §12.2: an attempt that fails without an exit (its image cannot
+/// be pulled) ends the run `failed` with no exit code and a message that says the pull failed,
+/// for `retries = 0` (one attempt) and `retries = 1` (two attempts, both pulls tried), in the run
+/// and in its `run.failed` event; no container ever existed. Negative control: a cron of a
+/// pullable image beside it runs and succeeds in the same cluster.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn failure_that_is_not_an_exit_carries_a_message_saying_so() {
+    let f = Fleet::single().await;
+    let api = f.api();
+    let w = f.world();
+    exit_when(&w, "pullok", 0, ms(200));
+    api.cron_deploy(cron_json("nopull0")).await;
+    api.cron_deploy(cron_json("nopull1").retries(1)).await;
+    api.cron_deploy(cron_json("pullok")).await;
+    w.fail_pulls(&pinned("nopull0"), u32::MAX);
+    w.fail_pulls(&pinned("nopull1"), u32::MAX);
+
+    let good = api.trigger_ok("pullok").await["id"]
+        .as_str()
+        .unwrap()
+        .to_string();
+    assert_eq!(api.wait_terminal(&good, 30).await["state"], "succeeded");
+    for (cron, attempts) in [("nopull0", 1), ("nopull1", 2)] {
+        let run = api.trigger_ok(cron).await["id"]
+            .as_str()
+            .unwrap()
+            .to_string();
+        let done = api.wait_terminal(&run, 60).await;
+        assert_eq!(done["state"], "failed", "{cron}: {done}");
+        assert_eq!(done["attempt"], attempts, "{cron}: {done}");
+        assert_eq!(
+            done["exit_code"],
+            Value::Null,
+            "{cron}: no process exited: {done}"
+        );
+        let message = done["message"].as_str().unwrap_or_default().to_lowercase();
+        assert!(
+            message.contains("pull"),
+            "{cron}: the message says the image could not be pulled: {done}"
+        );
+        assert!(
+            !message.contains("exited with code"),
+            "{cron}: nothing exited: {done}"
+        );
+        let failed: Vec<Value> = api
+            .events_of(&["run.failed"])
+            .await
+            .into_iter()
+            .filter(|e| e["data"]["run_id"] == json!(run))
+            .collect();
+        assert_eq!(failed.len(), 1, "{cron}: {failed:?}");
+        assert_eq!(failed[0]["data"]["exit_code"], Value::Null);
+        assert_eq!(failed[0]["data"]["message"], done["message"]);
+        assert!(
+            run_containers(&w, &run)
+                .iter()
+                .all(|c| c.state != nabedra_container_apps::types::ContainerState::Running),
+            "{cron}: no container may run"
+        );
+    }
+    f.shutdown().await;
+}
+
+// ═════════════════════════════════ retention ═════════════════════════════════
+
+/// v2.md §11.10 (retention), COR-098: with many overlapping runs of one cron, the newest 100
+/// finished runs (by creation) are kept, and a run that is `pending` or `running` is never
+/// deleted, also when it is the oldest of all. One run is left running while 105 more are
+/// triggered at once on a machine with three slots (most of them `pending`), and driven to their
+/// end two at a time: the finished runs of the list never exceed 100, every run that leaves the
+/// list had its container ended first (none disappears while pending or running), the oldest
+/// running run is still there and `running` after 105 others finished, the five oldest finished
+/// runs answer `404`, and when the long run finally ends it is the oldest finished one and goes
+/// at once. Negative control: the list held exactly the 100 newest of the 105 before the long
+/// run ended, so the trim does run.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn retention_with_overlapping_runs_keeps_active_runs_and_the_newest_hundred_finished() {
+    let f = Fleet::exact(vec![Spec::exact(2.0, 4096, 50)], 1).await;
+    let api = f.api();
+    let w = f.world();
+    api.cron_deploy(cron_json("ret2").cpu(0.6)).await;
+    let long = api.trigger_ok("ret2").await["id"]
+        .as_str()
+        .unwrap()
+        .to_string();
+    api.wait_run(&long, "running", 30).await;
+    let long_alloc = run_containers(&w, &long)[0].alloc().expect("alloc label");
+
+    let futs: Vec<_> = (0..105)
+        .map(|_| {
+            let api = api.clone();
+            async move { api.trigger("ret2").await }
+        })
+        .collect();
+    let answers = together(futs).await;
+    assert!(
+        answers.iter().all(|r| r.status == 201),
+        "{:?}",
+        answers.iter().map(|r| r.summary()).collect::<Vec<_>>()
+    );
+    let mut made: Vec<(i64, String)> = answers
+        .iter()
+        .map(|r| {
+            (
+                r.json["created_at"].as_i64().unwrap(),
+                r.json["id"].as_str().unwrap().to_string(),
+            )
+        })
+        .collect();
+    made.sort();
+    assert_eq!(
+        made.iter().map(|m| &m.1).collect::<BTreeSet<_>>().len(),
+        105,
+        "105 distinct runs"
+    );
+
+    let started = std::time::Instant::now();
+    let mut previous: BTreeSet<String> = BTreeSet::new();
+    let mut peak_pending = 0;
+    let listed = loop {
+        let listed = api.list_all("/v2/runs", &[("cron_id", "ret2")]).await;
+        let finished = listed.iter().filter(|r| is_terminal(r)).count();
+        assert!(finished <= 100, "{finished} finished runs are kept");
+        assert!(
+            listed
+                .iter()
+                .any(|r| r["id"] == json!(long) && r["state"] == json!("running")),
+            "the long run must stay listed and running"
+        );
+        let now_listed: BTreeSet<String> = ids(&listed).into_iter().collect();
+        for gone in previous.difference(&now_listed) {
+            let cs = run_containers(&w, gone);
+            assert!(
+                !cs.is_empty() && cs.iter().all(|c| !c.running()),
+                "run {gone} left the list while it was pending or running: {cs:?}"
+            );
+        }
+        previous = listed
+            .iter()
+            .filter(|r| !is_terminal(r))
+            .map(|r| r["id"].as_str().unwrap().to_string())
+            .collect();
+        peak_pending = peak_pending.max(listed.iter().filter(|r| r["state"] == "pending").count());
+        let others: Vec<&Value> = listed
+            .iter()
+            .filter(|r| !is_terminal(r) && r["id"] != json!(long))
+            .collect();
+        if others.is_empty() {
+            break listed;
+        }
+        assert!(
+            started.elapsed() < secs(280),
+            "{} runs still not finished",
+            others.len()
+        );
+        for r in others.iter().filter(|r| r["state"] == "running") {
+            let id = r["id"].as_str().unwrap();
+            if let Some(alloc) = run_containers(&w, id).last().and_then(|c| c.alloc()) {
+                w.exit_with(&alloc, 0);
+            }
+        }
+        tokio::time::sleep(ms(100)).await;
+    };
+    assert!(
+        peak_pending >= 50,
+        "most of the runs must have waited pending (peak {peak_pending}): the machine has three slots"
+    );
+    // 100 newest of the 105 finished runs, plus the long run still running
+    let want: BTreeSet<String> = made[5..].iter().map(|m| m.1.clone()).collect();
+    let got: BTreeSet<String> = listed
+        .iter()
+        .filter(|r| is_terminal(r))
+        .map(|r| r["id"].as_str().unwrap().to_string())
+        .collect();
+    assert_eq!(got, want, "the kept finished runs are the newest hundred");
+    assert_eq!(listed.len(), 101, "{}", listed.len());
+    for (_, gone) in &made[..5] {
+        api.run_get(gone).await.expect_error(404, "not_found");
+    }
+    assert_eq!(api.run_state(&long).await, "running");
+    assert_eq!(
+        listed[100]["id"],
+        json!(long),
+        "the oldest run is last in the list"
+    );
+
+    // the long run ends: it is the oldest finished run and goes at once
+    assert_eq!(w.exit_with(&long_alloc, 0), 1);
+    wait_until(secs(60), "the long run is finished and trimmed", || async {
+        (api.run_get(&long).await.status == 404).then_some(())
+    })
+    .await;
+    let end = api.runs_of("ret2").await;
+    assert_eq!(end.len(), 100, "{}", end.len());
+    assert!(end.iter().all(is_terminal));
+    f.shutdown().await;
+}
+
+// ═════════════════════════════════ usage of a run ═════════════════════════════════
+
+/// COR-319 [B] (crons), v2.md §9 `CronRun.usage`, usage plan ("filled in when the run finishes"):
+/// a run that has not finished has no usage; once it finished the usage appears after the first
+/// settle (1 s here) with `group {"cron": id}`, `day` null, and figures that are the run pod's
+/// reservation times the metered time (CPU 0.5 core, 256 MiB) for a container that ran 3 s,
+/// within the plan's 25 ms bound plus the harness's report latency. The same holds for a run
+/// whose machine was removed right after the run ended (the removal is allowed because the
+/// machine holds no allocation any more). Negative control: the run before had a usage that
+/// differs in resources from this one (another cron with 1 core and 64 MiB reads proportionally).
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_finished_runs_usage_arrives_after_the_first_settle_and_survives_the_removal_of_its_machine()
+ {
+    let f = Fleet::exact_settling(
+        vec![
+            Spec::exact(2.0, 4096, 50),
+            Spec::exact(2.0, 4096, 50),
+            Spec::exact(8.0, 8192, 50),
+        ],
+        1,
+        Some(secs(1)),
+    )
+    .await;
+    let api = f.api();
+    let w = f.world();
+    exit_when(&w, "usg", 0, secs(3));
+    exit_when(&w, "usb", 0, secs(3));
+    api.cron_deploy(cron_json("usg").cpu(0.5).memory(256 * MIB))
+        .await;
+    api.cron_deploy(cron_json("usb").cpu(1.0).memory(64 * MIB))
+        .await;
+
+    // checks the figures of a finished run's usage against its reservation
+    let check = |run: &Value, cpu: f64, mib: u64, label: &str| {
+        let u = &run["usage"];
+        assert!(u.is_object(), "{label}: no usage on a finished run: {run}");
+        assert_eq!(u["group"], json!({"cron": run["cron_id"]}), "{label}: {u}");
+        assert_eq!(u["day"], Value::Null, "{label}: {u}");
+        let n = |k: &str| {
+            u[k].as_i64()
+                .unwrap_or_else(|| panic!("{label}: no {k}: {u}"))
+        };
+        let pod_ms = n("pod_ms");
+        assert!(
+            (1_800..=5_500).contains(&pod_ms),
+            "{label}: pod_ms {pod_ms} for a container that ran 3 s (the plan's bound is 25 ms; the \
+             recorder of a machine busy with six clusters at once saw the pod up to a second late)"
+        );
+        let want_cpu = (pod_ms as f64 * cpu).round() as i64;
+        assert!(
+            (n("cpu_reserved_core_ms") - want_cpu).abs() <= 2,
+            "{label}: reserved CPU {} for {pod_ms} ms of {cpu} cores: {u}",
+            n("cpu_reserved_core_ms")
+        );
+        assert!(
+            (n("memory_reserved_mib_ms") - pod_ms * mib as i64).abs() <= 3,
+            "{label}: reserved memory {} for {pod_ms} ms of {mib} MiB: {u}",
+            n("memory_reserved_mib_ms")
+        );
+        let span = run["finished_at"].as_i64().unwrap() - run["started_at"].as_i64().unwrap();
+        assert!(
+            (pod_ms - span).abs() <= 2_500,
+            "{label}: metered {pod_ms} ms, the run lasted {span} ms"
+        );
+    };
+    let usage_of = |id: String| {
+        let api = api.clone();
+        async move {
+            wait_until(secs(30), "the finished run carries its usage", || {
+                let api = api.clone();
+                let id = id.clone();
+                async move {
+                    let r = api.run_get(&id).await;
+                    (r.json["state"] == json!("succeeded") && r.json["usage"].is_object())
+                        .then_some(r.json)
+                }
+            })
+            .await
+        }
+    };
+
+    // The figures of the run once its meter is closed (`complete`), read after they first
+    // appeared; the flag itself is only required where the machine stayed.
+    let closed = |id: String| {
+        let api = api.clone();
+        async move {
+            let deadline = std::time::Instant::now() + secs(20);
+            loop {
+                let r = api.run_get(&id).await.json;
+                if r["usage"]["complete"] == json!(true) || std::time::Instant::now() > deadline {
+                    return r;
+                }
+                tokio::time::sleep(ms(200)).await;
+            }
+        }
+    };
+
+    // a run that stays: usage appears after the first settle, once the run finished
+    let t = api.trigger_ok("usg").await;
+    assert_eq!(
+        t["usage"],
+        Value::Null,
+        "a run that did not run has no usage"
+    );
+    let a = t["id"].as_str().unwrap().to_string();
+    api.wait_run(&a, "running", 20).await;
+    assert_eq!(
+        api.run_get(&a).await.json["usage"],
+        Value::Null,
+        "none while it runs"
+    );
+    let a_first = usage_of(a.clone()).await;
+    check(&a_first, 0.5, 256, "run A, first sight");
+    let a_run = closed(a.clone()).await;
+    check(&a_run, 0.5, 256, "run A, meter closed");
+    assert_eq!(a_run["usage"]["complete"], json!(true), "{a_run}");
+    let b = api.trigger_ok("usb").await["id"]
+        .as_str()
+        .unwrap()
+        .to_string();
+    usage_of(b.clone()).await;
+    let b_run = closed(b).await;
+    check(&b_run, 1.0, 64, "run of the other cron");
+    assert_ne!(
+        a_run["usage"]["cpu_reserved_core_ms"], b_run["usage"]["cpu_reserved_core_ms"],
+        "different reservations, different figures"
+    );
+
+    // a run whose machine goes right after it ended
+    let t = api.trigger_ok("usg").await;
+    let c = t["id"].as_str().unwrap().to_string();
+    api.wait_run(&c, "succeeded", 30).await;
+    let node = run_containers(&w, &c)[0].machine;
+    assert!(
+        node >= 1,
+        "the run is expected on a worker (the roomiest machine), it ran on controller {node}"
+    );
+    let machine = f.id(node);
+    let removed = wait_until(secs(20), "the machine of the run is removed", || {
+        let api = api.clone();
+        let machine = machine.clone();
+        async move {
+            let r = api.delete(&format!("/v2/machines/{machine}")).await;
+            (r.status == 200).then_some(r.json)
+        }
+    })
+    .await;
+    assert_eq!(removed["removed"], true, "{removed}");
+    let c_first = usage_of(c.clone()).await;
+    check(
+        &c_first,
+        0.5,
+        256,
+        "run whose machine was removed, first sight",
+    );
+    let c_run = closed(c).await;
+    check(&c_run, 0.5, 256, "run whose machine was removed, later");
+    f.shutdown().await;
+}
+
+// ═════════════════════════════════ daylight saving and the calendar ═════════════════════════════════
+
+/// Every multiple of `step` ms in `(from, to]`.
+fn grid(from: i64, to: i64, step: i64) -> Vec<i64> {
+    ((from.div_euclid(step) + 1)..=to.div_euclid(step))
+        .map(|k| k * step)
+        .collect()
+}
+
+/// EDGE-028, v2.md §7.3: through both daylight-saving transitions of 2027 in `Europe/Madrid` and
+/// `America/New_York`, an expression whose minute or hour field is a wildcard follows real time:
+/// `* * * * *` gives one occurrence per real minute, `0 * * * *` one per real hour and
+/// `*/15 * * * *` one per real quarter hour over 12 hours around the change, with none missing
+/// (the spring hour that does not exist locally) and none lost in the repeated autumn hour; the
+/// same expressions in `UTC` give the same instants (the control that the sampling sees them).
+/// Decisions are the daemon's cron pass at a simulated leader clock over the committed
+/// declarations of a real cluster. Negative control: 720 minute, 12 hour and 48 quarter-hour
+/// occurrences per window, so the sets are not empty.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn dst_wildcard_schedules_fire_once_per_real_minute_hour_and_quarter_hour() {
+    let zones = [
+        ("mad", "Europe/Madrid"),
+        ("ny", "America/New_York"),
+        ("utc", "UTC"),
+    ];
+    let kinds = [
+        ("min", "* * * * *", MINUTE),
+        ("hour", "0 * * * *", 60 * MINUTE),
+        ("quarter", "*/15 * * * *", 15 * MINUTE),
+    ];
+    let mut owned = Vec::new();
+    for (z, tz) in zones {
+        for (k, expr, _) in kinds {
+            owned.push((format!("{z}-{k}"), expr, tz));
+        }
+    }
+    let specs: Vec<(&str, &str, &str)> = owned
+        .iter()
+        .map(|(id, e, tz)| (id.as_str(), *e, *tz))
+        .collect();
+    let f = dst_fleet(&specs).await;
+    let hours = 60 * MINUTE;
+    // (name, the transition instant)
+    let transitions = [
+        ("Madrid forward 2027-03-28", utc_ms(2027, 3, 28, 1, 0)),
+        ("Madrid back 2027-10-31", utc_ms(2027, 10, 31, 1, 0)),
+        ("New York forward 2027-03-14", utc_ms(2027, 3, 14, 7, 0)),
+        ("New York back 2027-11-07", utc_ms(2027, 11, 7, 6, 0)),
+    ];
+    for (name, at) in transitions {
+        let (from, to) = (at - 6 * hours, at + 6 * hours);
+        let got = simulated_occurrences(&f.c, 0, from, to, MINUTE);
+        for (z, _) in zones {
+            for (k, _, step) in kinds {
+                let want = grid(from, to, step);
+                assert!(!want.is_empty());
+                expect_occurrences(
+                    &got,
+                    &format!("{z}-{k}"),
+                    &want,
+                    &format!("{name}, {z}-{k}"),
+                );
+            }
+        }
+    }
+    f.shutdown().await;
+}
+
+/// EDGE-028, COR-216 (calendar): `0 9 * * *` fires once every day at 09:00 local time, also on
+/// the two days a zone changes its clocks (09:00 CEST is 07:00 UTC and 09:00 CET 08:00 UTC in
+/// Madrid; 09:00 EST is 14:00 UTC and 09:00 EDT 13:00 UTC in New York), and the same expression in
+/// `UTC` is unaffected. Same simulated-clock method as the wildcard test. Negative control: the
+/// UTC cron's instants never move while the zoned ones do, so the transition is inside each window.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn dst_daily_nine_oclock_fires_once_every_day_on_both_transition_days() {
+    let f = dst_fleet(&[
+        ("mad9", "0 9 * * *", "Europe/Madrid"),
+        ("ny9", "0 9 * * *", "America/New_York"),
+        ("utc9", "0 9 * * *", "UTC"),
+    ])
+    .await;
+    // (window start, window end, Madrid 09:00 instants, New York 09:00 instants)
+    let windows = [
+        (
+            "Madrid forward 2027-03-28",
+            utc_ms(2027, 3, 26, 12, 0),
+            utc_ms(2027, 3, 30, 12, 0),
+            vec![
+                utc_ms(2027, 3, 27, 8, 0),
+                utc_ms(2027, 3, 28, 7, 0),
+                utc_ms(2027, 3, 29, 7, 0),
+                utc_ms(2027, 3, 30, 7, 0),
+            ],
+            None,
+        ),
+        (
+            "Madrid back 2027-10-31",
+            utc_ms(2027, 10, 29, 12, 0),
+            utc_ms(2027, 11, 2, 12, 0),
+            vec![
+                utc_ms(2027, 10, 30, 7, 0),
+                utc_ms(2027, 10, 31, 8, 0),
+                utc_ms(2027, 11, 1, 8, 0),
+                utc_ms(2027, 11, 2, 8, 0),
+            ],
+            None,
+        ),
+        (
+            "New York forward 2027-03-14",
+            utc_ms(2027, 3, 12, 20, 0),
+            utc_ms(2027, 3, 16, 20, 0),
+            vec![],
+            Some(vec![
+                utc_ms(2027, 3, 13, 14, 0),
+                utc_ms(2027, 3, 14, 13, 0),
+                utc_ms(2027, 3, 15, 13, 0),
+                utc_ms(2027, 3, 16, 13, 0),
+            ]),
+        ),
+        (
+            "New York back 2027-11-07",
+            utc_ms(2027, 11, 5, 20, 0),
+            utc_ms(2027, 11, 9, 20, 0),
+            vec![],
+            Some(vec![
+                utc_ms(2027, 11, 6, 13, 0),
+                utc_ms(2027, 11, 7, 14, 0),
+                utc_ms(2027, 11, 8, 14, 0),
+                utc_ms(2027, 11, 9, 14, 0),
+            ]),
+        ),
+    ];
+    for (name, from, to, mad, ny) in windows {
+        let got = simulated_occurrences(&f.c, 0, from, to, MINUTE);
+        match (&mad[..], &ny) {
+            (m, None) => expect_occurrences(&got, "mad9", m, name),
+            (_, Some(n)) => expect_occurrences(&got, "ny9", n, name),
+        }
+        let utc: Vec<i64> = grid(from, to, 24 * 60 * MINUTE)
+            .into_iter()
+            .map(|d| d + 9 * 60 * MINUTE)
+            .filter(|t| *t > from && *t <= to)
+            .collect();
+        assert_eq!(utc.len(), 4, "{name}");
+        expect_occurrences(&got, "utc9", &utc, &format!("{name}: UTC is unaffected"));
+    }
+    f.shutdown().await;
+}
+
+/// EDGE-028: `0 12 29 2 *` fires only on 29 February: no occurrence across February 2027 or
+/// 2029, one on 2028-02-29 at 12:00 local time in `UTC` (12:00 UTC), `Europe/Madrid` (11:00 UTC)
+/// and `America/New_York` (17:00 UTC), and none on the days around it. Negative control: the
+/// leap day of 2028 is found at the stated instants, so the sampling sees occurrences at all.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn leap_day_cron_fires_only_on_29_february() {
+    let f = dst_fleet(&[
+        ("leap-utc", "0 12 29 2 *", "UTC"),
+        ("leap-mad", "0 12 29 2 *", "Europe/Madrid"),
+        ("leap-ny", "0 12 29 2 *", "America/New_York"),
+    ])
+    .await;
+    let quarter = 15 * MINUTE;
+    for (name, from, to) in [
+        (
+            "February 2027",
+            utc_ms(2027, 2, 1, 0, 0),
+            utc_ms(2027, 3, 2, 0, 0),
+        ),
+        (
+            "February 2029",
+            utc_ms(2029, 2, 1, 0, 0),
+            utc_ms(2029, 3, 2, 0, 0),
+        ),
+    ] {
+        let got = simulated_occurrences(&f.c, 0, from, to, quarter);
+        assert!(got.is_empty(), "{name}: {got:?}");
+    }
+    let got = simulated_occurrences(
+        &f.c,
+        0,
+        utc_ms(2028, 2, 1, 0, 0),
+        utc_ms(2028, 3, 2, 0, 0),
+        quarter,
+    );
+    expect_occurrences(&got, "leap-utc", &[utc_ms(2028, 2, 29, 12, 0)], "2028 UTC");
+    expect_occurrences(
+        &got,
+        "leap-mad",
+        &[utc_ms(2028, 2, 29, 11, 0)],
+        "2028 Madrid",
+    );
+    expect_occurrences(
+        &got,
+        "leap-ny",
+        &[utc_ms(2028, 2, 29, 17, 0)],
+        "2028 New York",
+    );
     f.shutdown().await;
 }

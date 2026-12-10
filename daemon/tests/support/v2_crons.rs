@@ -157,7 +157,7 @@ impl Fleet {
     /// `nodes` nodes, the first `controllers` of them controllers, every node with the real
     /// host's size.
     pub async fn new(nodes: usize, controllers: usize) -> Fleet {
-        let mut f = Fleet::empty(nodes, false).await;
+        let mut f = Fleet::empty(nodes, false, None).await;
         f.init0().await;
         for i in 1..controllers {
             f.join_node(i, true).await;
@@ -179,7 +179,17 @@ impl Fleet {
     /// Nodes of exactly these sizes (capacity equals allocatable); the first `controllers` are
     /// controllers.
     pub async fn exact(specs: Vec<Spec>, controllers: usize) -> Fleet {
-        let mut f = Fleet::empty(specs.len(), true).await;
+        Fleet::exact_settling(specs, controllers, None).await
+    }
+
+    /// [`Fleet::exact`] whose machines settle their usage meters every `settle` (5 minutes in
+    /// production; `None` keeps that), so a finished run's usage reaches the leader in seconds.
+    pub async fn exact_settling(
+        specs: Vec<Spec>,
+        controllers: usize,
+        settle: Option<Duration>,
+    ) -> Fleet {
+        let mut f = Fleet::empty(specs.len(), true, settle).await;
         f.init0().await;
         for i in 1..controllers {
             f.join_node(i, true).await;
@@ -194,13 +204,16 @@ impl Fleet {
         f
     }
 
-    async fn empty(nodes: usize, hide: bool) -> Fleet {
+    async fn empty(nodes: usize, hide: bool, settle: Option<Duration>) -> Fleet {
         let lane = lane().await;
         let mut c = Cluster::new(lane.id()).await;
         for _ in 0..nodes {
             let i = c.add_node(NodeOpts::default()).await;
             if hide {
                 c.nodes[i].cfg.reserve = hidden();
+            }
+            if let Some(s) = settle {
+                c.nodes[i].cfg.usage_settle = s;
             }
         }
         Fleet {
@@ -931,6 +944,67 @@ impl RunningPeak {
     }
 }
 
+/// What a [`RunSampler`] saw of the runs of one cron.
+#[derive(Clone, Debug, Default)]
+pub struct RunSamples {
+    /// The most runs `running` at once in a sample taken at or after `since`.
+    pub peak_running: usize,
+    /// Every state each run was ever seen in, by run id.
+    pub states: std::collections::BTreeMap<String, BTreeSet<String>>,
+    /// The most runs the list held at once.
+    pub peak_listed: usize,
+    /// Samples taken.
+    pub samples: u64,
+}
+
+/// Lists the runs of a cron every 500 ms until [`RunSampler::finish`]ed (COR-098: "status
+/// sampled every 500 ms"), recording how many ran at once from `since` on and every state seen.
+pub struct RunSampler {
+    stop: Arc<AtomicBool>,
+    task: tokio::task::JoinHandle<RunSamples>,
+}
+
+impl RunSampler {
+    pub fn start(api: V2, cron: &str, since: i64) -> RunSampler {
+        let stop = Arc::new(AtomicBool::new(false));
+        let flag = stop.clone();
+        let cron = cron.to_string();
+        let task = tokio::spawn(async move {
+            let mut out = RunSamples::default();
+            while !flag.load(Ordering::Relaxed) {
+                let r = api
+                    .get(&format!("/v2/runs?cron_id={}&limit=200", enc(&cron)))
+                    .await;
+                if r.status == 200 {
+                    let runs = r.items();
+                    out.samples += 1;
+                    out.peak_listed = out.peak_listed.max(runs.len());
+                    let mut running = 0;
+                    for run in &runs {
+                        let id = run["id"].as_str().unwrap_or("?").to_string();
+                        let state = run["state"].as_str().unwrap_or("?").to_string();
+                        if state == "running" {
+                            running += 1;
+                        }
+                        out.states.entry(id).or_default().insert(state);
+                    }
+                    if now() >= since {
+                        out.peak_running = out.peak_running.max(running);
+                    }
+                }
+                tokio::time::sleep(Duration::from_millis(500)).await;
+            }
+            out
+        });
+        RunSampler { stop, task }
+    }
+
+    pub async fn finish(self) -> RunSamples {
+        self.stop.store(true, Ordering::Relaxed);
+        self.task.await.expect("sampler task")
+    }
+}
+
 /// Concurrent run helper: `n` futures started together.
 pub async fn together<F, T>(futs: Vec<F>) -> Vec<T>
 where
@@ -953,6 +1027,44 @@ pub fn start_instants(world: &FakeWorld, run: &str) -> Vec<Instant> {
         .filter(|c| c.op == Op::Start && c.container.as_ref().is_some_and(|n| n.contains(run)))
         .map(|c| c.at)
         .collect()
+}
+
+/// For each attempt of `run` (a container of its own, oldest first): the instant of its
+/// runtime `Start` call and the instant of the first `Stop` or `Remove` call after it, if any.
+pub fn attempt_spans(world: &FakeWorld, run: &str) -> Vec<(Instant, Option<Instant>)> {
+    let calls = world.calls();
+    run_containers(world, run)
+        .iter()
+        .map(|c| {
+            let name = Some(c.spec.name.as_str());
+            let start = calls
+                .iter()
+                .find(|k| k.op == Op::Start && k.container.as_deref() == name)
+                .map(|k| k.at)
+                .unwrap_or_else(|| panic!("container {} was never started", c.spec.name));
+            let end = calls
+                .iter()
+                .filter(|k| matches!(k.op, Op::Stop | Op::Remove))
+                .filter(|k| k.container.as_deref() == name && k.at >= start)
+                .map(|k| k.at)
+                .min();
+            (start, end)
+        })
+        .collect()
+}
+
+/// Waits until attempt `attempt` (1-based) of `run` has a running container, then makes that
+/// container exit with `code` by itself (a program that ended).
+pub async fn end_attempt(world: &FakeWorld, run: &str, attempt: usize, code: i64) {
+    wait_until(
+        Duration::from_secs(40),
+        &format!("attempt {attempt} of run {run} runs and can be ended with {code}"),
+        || async move {
+            let alloc = run_containers(world, run).get(attempt - 1)?.alloc()?;
+            (world.exit_with(&alloc, code) > 0).then_some(())
+        },
+    )
+    .await;
 }
 
 /// Instants of the `Stop` calls of the containers of `run`.
