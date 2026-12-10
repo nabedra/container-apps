@@ -20,7 +20,7 @@
 //! deadline (10 minutes after it began without one) is stopped and its run starts its next
 //! attempt elsewhere (COR-019, `jobs::drain_pass`).
 
-use super::apply::{Ctx, violates};
+use super::apply::Ctx;
 use super::db;
 use crate::Result;
 use crate::error::Error;
@@ -137,6 +137,94 @@ pub(crate) fn external_attached(c: &Connection, machine: MachineId) -> Result<bo
     super::volumes_v2::attached_to(c, machine)
 }
 
+/// What a machine holding a local persistent volume is refused (decision 46, EDGE-302).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Vacate {
+    /// `machines.drain`.
+    Drain,
+    /// `nca machine leave` (a leave drains the machine).
+    Leave,
+}
+
+/// The local persistent volumes stored on `machine`, retained ones included, as sorted
+/// (app, volume) pairs: what keeps the machine from being drained or leaving (plan
+/// `cluster/machines.md`: their data cannot move). The same rows as
+/// [`super::machines::holds_local_persistent`].
+pub(crate) fn local_volumes_on(
+    c: &Connection,
+    machine: MachineId,
+) -> Result<BTreeSet<(String, String)>> {
+    let mut out = BTreeSet::new();
+    let mut st = c.prepare_cached(
+        "SELECT app, name FROM volume_v2 WHERE machine = ?1 AND backing = 'local'
+         AND type = 'persistent' AND state != 'deleting'",
+    )?;
+    for row in st.query_map([machine.to_string()], |r| Ok((r.get(0)?, r.get(1)?)))? {
+        out.insert(row?);
+    }
+    // 1.0.0 local volumes (`volume_home`): the app is the instance's first segment.
+    let mut st = c.prepare_cached("SELECT instance, volume FROM volume_home WHERE machine = ?1")?;
+    for row in st.query_map([machine.to_string()], |r| {
+        Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?))
+    })? {
+        let (instance, volume) = row?;
+        let app = instance.split('/').next().unwrap_or_default().to_string();
+        out.insert((app, volume));
+    }
+    Ok(out)
+}
+
+/// The `409 conflict` refusing to drain `machine`, or to let it leave, because it stores the
+/// local persistent `volumes` (app, volume), each named (decision 46); `None` when there is
+/// none. The one message of `machines.drain`, `StartDrain`, a voter's or a controller's own
+/// leave and a worker's leave.
+pub(crate) fn local_volume_refusal<'a>(
+    machine: MachineId,
+    vacate: Vacate,
+    volumes: impl IntoIterator<Item = (&'a str, &'a str)>,
+) -> Option<Error> {
+    let named: Vec<String> = volumes
+        .into_iter()
+        .map(|(app, volume)| format!("volume {volume:?} of app {app:?}"))
+        .collect();
+    if named.is_empty() {
+        return None;
+    }
+    let what = match vacate {
+        Vacate::Drain => "be drained",
+        Vacate::Leave => "leave the cluster",
+    };
+    let (noun, them) = if named.len() == 1 {
+        ("the local persistent volume", "that volume or its app")
+    } else {
+        (
+            "the local persistent volumes",
+            "those volumes or their apps",
+        )
+    };
+    Some(Error::conflict(format!(
+        "machine {machine} cannot {what}: it stores {noun} {}, whose data cannot move to another \
+         machine. Remove {them} first",
+        named.join(", ")
+    )))
+}
+
+impl super::StateReader {
+    /// [`local_volume_refusal`] for `machine` from committed state.
+    pub(crate) fn local_volume_refusal(
+        &self,
+        machine: MachineId,
+        vacate: Vacate,
+    ) -> Result<Option<Error>> {
+        let volumes = self.read(|c| local_volumes_on(c, machine))?;
+        Ok(local_volume_refusal(
+            machine,
+            vacate,
+            volumes.iter().map(|(a, v)| (a.as_str(), v.as_str())),
+        ))
+    }
+}
+
 /// `StartDrain`: opens a running episode and moves the machine to `draining`. Idempotent
 /// while an episode runs, and on a machine already drained (still `draining`).
 pub(crate) fn start_drain(ctx: &Ctx<'_>, machine: MachineId, deadline: Option<Millis>) -> Response {
@@ -151,14 +239,13 @@ pub(crate) fn start_drain(ctx: &Ctx<'_>, machine: MachineId, deadline: Option<Mi
             return Ok(Outcome::Ignored);
         }
     }
-    if super::machines::holds_local_persistent(ctx.c, machine)? {
-        return Err(violates(
-            "DrainLocalVolume",
-            format!(
-                "machine {machine} stores a local persistent volume; its data cannot move, \
-                 so the machine cannot be drained"
-            ),
-        ));
+    let volumes = local_volumes_on(ctx.c, machine)?;
+    if let Some(refusal) = local_volume_refusal(
+        machine,
+        Vacate::Drain,
+        volumes.iter().map(|(a, v)| (a.as_str(), v.as_str())),
+    ) {
+        return Err(refusal);
     }
     if deadline.is_some_and(|d| d <= ctx.at) {
         return Err(Error::invalid("the drain deadline has already passed"));
@@ -359,6 +446,14 @@ pub fn evacuation_unsafe(snap: &ClusterSnapshot, machine: MachineId) -> Option<S
         }
     }
     None
+}
+
+impl super::StateReader {
+    /// Halted rollouts (rule 4), (app, pod, generation) of `rollout_state` `failed`: the
+    /// scheduler moves a draining slot's older copy for them (`Model::alloc_generation`).
+    pub(crate) fn failed_rollouts(&self) -> Result<BTreeSet<(String, String, u64)>> {
+        self.read(super::rollout::failed_rollouts)
+    }
 }
 
 /// How long past its deadline a drain waits for the run attempts stopped at that deadline:

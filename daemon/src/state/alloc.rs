@@ -472,6 +472,19 @@ pub(crate) fn vacating(c: &Connection, id: MachineId) -> Result<bool> {
     }))
 }
 
+/// Whether the rollout of `generation` of `instance`'s pod halted (rule 4, `rollout_state`
+/// `failed`).
+fn rollout_halted(c: &Connection, instance: &InstanceId, generation: u64) -> Result<bool> {
+    Ok(c.prepare_cached(
+        "SELECT EXISTS(SELECT 1 FROM rollout_state
+                       WHERE app = ?1 AND pod = ?2 AND generation = ?3 AND state = 'failed')",
+    )?
+    .query_row(
+        params![instance.app, instance.pod, db::i(generation)],
+        |r| r.get(0),
+    )?)
+}
+
 /// Whether copy `a` is being retired: it is stopping, or its machine is being vacated, so a
 /// replacement copy of its slot and generation may be placed (G04_SingleOwner, decision 24).
 pub(crate) fn retiring(c: &Connection, a: &AllocationRecord) -> Result<bool> {
@@ -514,11 +527,6 @@ pub(crate) fn allocate(
     if app.stopped || pod.stopped {
         return Err(not_desired("stopped".into()));
     }
-    if generation != current {
-        return Err(not_desired(format!(
-            "generation {generation} is not current {current}"
-        )));
-    }
     let prefix = format!("{}/{}/", instance.app, instance.pod);
     if instance.ordinal >= pod.replicas {
         return Err(not_desired(format!(
@@ -526,12 +534,37 @@ pub(crate) fn allocate(
             pod.replicas
         )));
     }
+    let rows = db::allocs_of_instance(ctx.c, instance)?;
+    // Rule 4: while the rollout of the current generation is halted, its copies stand beside
+    // the older ones that serve and nothing retires them; they are no surge in progress.
+    let halted = rollout_halted(ctx.c, instance, current)?.then_some(current);
+    if generation != current {
+        // Decision 24 under a halted rollout: a drain moves the copy that serves, an older
+        // generation's, off a draining or leaving machine (G04 below: every copy of that
+        // generation is being retired). Anything else wants the current generation.
+        let mut moved = false;
+        if halted.is_some() && generation < current {
+            for a in rows.iter().filter(|a| a.generation == generation) {
+                moved |= a.state == AllocationState::Active && vacating(ctx.c, a.machine)?;
+            }
+        }
+        if !moved {
+            return Err(not_desired(format!(
+                "generation {generation} is not current {current}"
+            )));
+        }
+    } else if halted.is_some() && !rows.is_empty() {
+        // Rule 4: a halted rollout replaces nothing more; its slots keep the copies they have.
+        return Err(violates(
+            "RolloutHalted",
+            format!("the rollout of generation {generation} of {prefix} is halted"),
+        ));
+    }
 
     // G04_SingleOwner (1.1.0, decision 24): at most one copy of (instance, generation) that is
     // not being retired. A second copy is admitted only while every other copy of this
     // generation is being retired ([`retiring`]: stopping, or on a draining or leaving
     // machine): the move of a drain, surge then retire. Never two copies on one machine.
-    let rows = db::allocs_of_instance(ctx.c, instance)?;
     for a in rows.iter().filter(|a| a.generation == generation) {
         if a.machine == machine || !retiring(ctx.c, a)? {
             return Err(violates(
@@ -554,8 +587,12 @@ pub(crate) fn allocate(
         }
         // AtMostOneSurge (SurgeFree): the new row replaces exactly one older row (an older
         // generation, or this generation's copy that a drain moves), and no other instance of
-        // the pod is surging or moving.
-        if rows.len() > 1 || rows.iter().any(|a| a.generation > generation) {
+        // the pod is surging or moving. A halted rollout's copies do not count (above), except
+        // in a slot that gets one more of them.
+        let counts =
+            |a: &AllocationRecord| Some(a.generation) != halted || a.generation == generation;
+        let counted: Vec<&AllocationRecord> = rows.iter().filter(|a| counts(a)).collect();
+        if counted.len() > 1 || counted.iter().any(|a| a.generation > generation) {
             return Err(violates(
                 "AtMostOneSurge",
                 format!("{instance} already has a newer or a second row"),
@@ -563,7 +600,7 @@ pub(crate) fn allocate(
         }
         let pod_rows = db::allocs_with_prefix(ctx.c, &prefix)?;
         let mut per_instance: BTreeMap<&InstanceId, usize> = BTreeMap::new();
-        for a in &pod_rows {
+        for a in pod_rows.iter().filter(|a| Some(a.generation) != halted) {
             *per_instance.entry(&a.instance).or_default() += 1;
         }
         if per_instance.iter().any(|(i, n)| *i != instance && *n > 1) {

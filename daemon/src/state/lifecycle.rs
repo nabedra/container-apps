@@ -122,8 +122,12 @@ struct ObservedPod {
     rows: u64,
     /// Rows still `active`: not yet given their stop intent.
     running: u64,
+    /// Desired slots with a ready copy of any generation.
     serving: BTreeSet<u32>,
-    ready: u64,
+    /// Desired slots with a ready copy of the desired generation. Slots, not rows: while a
+    /// drain moves a slot (decision 24) it has two copies of one generation, and the app is
+    /// ready when every slot has a ready copy, whichever copy that is.
+    ready: BTreeSet<u32>,
     failed: bool,
 }
 
@@ -149,7 +153,7 @@ impl Observed {
                 || self
                     .0
                     .get(name)
-                    .is_some_and(|p| p.ready == u64::from(pod.replicas))
+                    .is_some_and(|p| p.ready.len() as u64 == u64::from(pod.replicas))
         })
     }
 
@@ -203,7 +207,9 @@ fn actual(c: &Connection, app: &str, desired: &Pods) -> Result<Observed> {
             p.serving.insert(ordinal);
         }
         if db::u(row.get(1)?) == target.generation {
-            p.ready += u64::from(ready);
+            if ready {
+                p.ready.insert(ordinal);
+            }
             p.failed |= status == "failed";
         }
     }

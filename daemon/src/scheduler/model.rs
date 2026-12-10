@@ -7,7 +7,7 @@
 
 use crate::state::ClusterSnapshot;
 use crate::types::*;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 /// One pod at its committed generation.
 pub(crate) struct PodModel<'a> {
@@ -80,6 +80,9 @@ pub(crate) struct Model<'a> {
     pub machines: BTreeMap<MachineId, &'a MachineRecord>,
     /// G14: instance -> the machine its local persistent volume's data lives on.
     homes: BTreeMap<&'a InstanceId, MachineId>,
+    /// Halted rollouts (rule 4), (app, pod, generation): set by the scheduler's own pass
+    /// ([`Model::with_failed_rollouts`]); empty for every other reader.
+    failed: BTreeSet<(String, String, u64)>,
 }
 
 /// Resolved requests of a pod: `requests` when given, else the simple form. A malformed size
@@ -180,7 +183,25 @@ impl<'a> Model<'a> {
             rows,
             machines,
             homes,
+            failed: BTreeSet::new(),
         }
+    }
+
+    /// The model with the halted rollouts (`rollout_state` `failed`), for the scheduler's own
+    /// pass: a halted rollout places no more copies of its generation where an older copy
+    /// serves, and a drain moves the older copy instead ([`Model::alloc_generation`]).
+    pub fn with_failed_rollouts(mut self, failed: BTreeSet<(String, String, u64)>) -> Self {
+        self.failed = failed;
+        self
+    }
+
+    /// Whether the rollout of `p`'s current generation halted (rule 4, "Failure stops the
+    /// rollout"), as far as this model knows.
+    fn rollout_halted(&self, p: &PodModel<'_>) -> bool {
+        !self.failed.is_empty()
+            && self
+                .failed
+                .contains(&(p.app.to_string(), p.pod.name.clone(), p.generation))
     }
 
     /// G14: the machine an instance must be placed on, if its volume data lives on one.
@@ -233,13 +254,19 @@ impl<'a> Model<'a> {
                 .any(|r| r.generation < p.generation && r.state == AllocationState::Active)
     }
 
-    /// Some instance of the pod holds rows at two generations (a surge in progress).
+    /// Some instance of the pod holds two rows (a surge, or a drain's move, in progress). The
+    /// copy a halted rollout left beside an old one (rule 4) is no surge in progress: nothing
+    /// retires it while the rollout stays halted, and a drain must still move the pod's slots.
     pub fn surging(&self, app: &str, pod: &str) -> bool {
+        let halted = self
+            .pod(app, pod)
+            .filter(|p| self.rollout_halted(p))
+            .map(|p| p.generation);
         self.rows
             .range::<InstanceId, _>(
                 InstanceId::new(app, pod, 0)..=InstanceId::new(app, pod, u32::MAX),
             )
-            .any(|(_, rows)| rows.len() > 1)
+            .any(|(_, rows)| rows.iter().filter(|r| Some(r.generation) != halted).count() > 1)
     }
 
     /// Whether machine `id` keeps what runs there: it exists and is neither draining nor
@@ -260,19 +287,40 @@ impl<'a> Model<'a> {
     /// machines being vacated needs a copy too: the move copy, placed before the draining
     /// copy stops (surge, then retire). A stateful slot keeps stop-then-start.
     pub fn needs_alloc_ignoring_surge(&self, i: &InstanceId) -> bool {
-        let Some(p) = self.pod_of(i) else {
-            return false;
-        };
+        self.alloc_generation(i).is_some()
+    }
+
+    /// The generation of the copy slot `i` needs now ([`Self::needs_alloc_ignoring_surge`]),
+    /// if it needs one: the pod's current generation, except while its rollout is halted
+    /// (rule 4, known only to the scheduler's own pass, [`Self::with_failed_rollouts`]). A
+    /// halted rollout places no new copy in a slot that already has one; when a drain vacates
+    /// the machine of a slot's older copy, the one that serves, and no machine that keeps it
+    /// has a copy of that generation, the move copy is of that older generation (decision 24:
+    /// the copy that serves moves, so the app's ready pods do not fall, and the rollout stays
+    /// halted).
+    pub fn alloc_generation(&self, i: &InstanceId) -> Option<u64> {
+        let p = self.pod_of(i)?;
         if i.ordinal >= p.replicas {
-            return false;
+            return None;
         }
         let rows = self.rows_of(i);
         if p.stateful {
-            return rows.is_empty();
+            return rows.is_empty().then_some(p.generation);
         }
-        !rows
+        if !rows.is_empty() && self.rollout_halted(p) {
+            let older = || {
+                rows.iter()
+                    .filter(|r| r.generation < p.generation && r.state == AllocationState::Active)
+            };
+            if older().any(|r| self.keeps(r.machine)) {
+                return None;
+            }
+            return older().map(|r| r.generation).max();
+        }
+        (!rows
             .iter()
-            .any(|r| r.generation == p.generation && self.keeps(r.machine))
+            .any(|r| r.generation == p.generation && self.keeps(r.machine)))
+        .then_some(p.generation)
     }
 
     /// `depends_on`: every desired instance of every dependency pod (same app) has a ready

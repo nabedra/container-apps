@@ -357,7 +357,11 @@ fn container_spec_with(
     );
     labels.insert(
         labels::LIFECYCLE.into(),
-        serde_json::to_string(&pod.lifecycle.clone().unwrap_or_default())?,
+        serde_json::to_string(
+            &pod.lifecycle
+                .clone()
+                .unwrap_or_else(|| default_lifecycle(cfg.stop_grace)),
+        )?,
     );
     let bindings = super::volume_observer::bindings(view, alloc);
     if !bindings.is_empty() {
@@ -624,19 +628,31 @@ async fn hook(
     }
 }
 
+/// The lifecycle of a pod whose spec sets none (a cron run attempt, a handler pod): no hooks,
+/// and `grace` (`NodeConfig.stop_grace`, 30 s: SIGTERM, 30 s, SIGKILL) between SIGTERM and
+/// SIGKILL, not the 1.0.0 `Lifecycle` default.
+fn default_lifecycle(grace: Duration) -> Lifecycle {
+    Lifecycle {
+        grace_period: format!("{}ms", grace.as_millis()),
+        ..Lifecycle::default()
+    }
+}
+
 /// Stop an existing container with the lifecycle pinned when it was created. Legacy
-/// containers without the label still fall back to their view's spec.
+/// containers without the label still fall back to their view's spec, and to `grace`
+/// (`NodeConfig.stop_grace`) without either.
 fn lifecycle_of(
     alloc: Option<&ViewAllocation>,
     container: Option<&ContainerStatus>,
+    grace: Duration,
 ) -> (Lifecycle, Duration, Duration) {
     let spec = alloc.filter(|a| !a.pod.image.is_empty() || a.job.is_some());
     let lc = container
         .and_then(|c| c.labels.get(labels::LIFECYCLE))
         .and_then(|raw| serde_json::from_str(raw).ok())
         .or_else(|| spec.and_then(|a| a.pod.lifecycle.clone()))
-        .unwrap_or_default();
-    let grace = parse_duration(&lc.grace_period).unwrap_or(Duration::from_secs(60));
+        .unwrap_or_else(|| default_lifecycle(grace));
+    let grace = parse_duration(&lc.grace_period).unwrap_or(grace);
     let drain = parse_duration(&lc.drain_timeout).unwrap_or(Duration::from_secs(600));
     (lc, grace, drain)
 }
@@ -993,7 +1009,7 @@ async fn remove_all(
             .as_ref()
             .and_then(|k| view.as_ref().and_then(|v| row(v, k)).cloned());
         let running = container.is_some_and(|c| c.state == ContainerState::Running);
-        let lifecycle = lifecycle_of(alloc.as_ref(), container);
+        let lifecycle = lifecycle_of(alloc.as_ref(), container, ctx.cfg.stop_grace);
         let listed_stopping = alloc
             .as_ref()
             .filter(|a| a.record.state == AllocationState::Stopping)
@@ -1246,7 +1262,7 @@ async fn execute(
                         if restarting {
                             set_backoff(ctx, memory, &key);
                         }
-                        let (lc, _, _) = lifecycle_of(Some(alloc), None);
+                        let (lc, _, _) = lifecycle_of(Some(alloc), None, ctx.cfg.stop_grace);
                         hook(ctx, &id, "on_start", &lc.on_start, Duration::from_secs(60)).await;
                         if alloc.job.is_some() {
                             send(ctx, memory, report(&key, InstanceStatus::Running));

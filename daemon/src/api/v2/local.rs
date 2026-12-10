@@ -109,13 +109,33 @@ pub(crate) fn left_message(left: &crate::cluster::LeftRecord) -> String {
     )
 }
 
-/// The refusal of a leave of a machine whose local persistent volume cannot move: the
-/// message of a refused drain (`machines.drain`), since a leave drains the machine.
+/// The refusal of a leave of a machine whose local persistent volume cannot move, when the
+/// caller knows only that one is stored there (a voter's check of a forwarded leave). The
+/// machine's own check names each app and volume first ([`leave`], decision 46).
 pub(crate) fn local_volume_refusal(id: crate::types::MachineId) -> Error {
     Error::conflict(format!(
-        "machine {id} stores a local persistent volume; its data cannot move, so the \
-         machine cannot be drained"
+        "machine {id} cannot leave the cluster: it stores a local persistent volume, whose \
+         data cannot move to another machine. Remove that volume or its app first"
     ))
+}
+
+/// The local persistent volumes stored on machine `me` as its own view lists them (the
+/// `volume_v2` rows placed on it: the rows `state::drain::local_volumes_on` reads), as
+/// (app, volume).
+fn local_volumes_in_view(
+    view: &crate::types::View,
+    me: crate::types::MachineId,
+) -> std::collections::BTreeSet<(String, String)> {
+    view.volumes_v2
+        .iter()
+        .filter(|v| {
+            v.machine == Some(me)
+                && v.backing == "local"
+                && v.kind == "persistent"
+                && v.state != "deleting"
+        })
+        .map(|v| (v.app.clone(), v.name.clone()))
+        .collect()
 }
 
 /// `POST /v2/local/leave` (`nca machine leave`): this machine asks to leave the cluster, the
@@ -124,8 +144,8 @@ pub(crate) fn local_volume_refusal(id: crate::types::MachineId) -> Error {
 /// leader's voter task), and the machine is removed once it holds nothing and no seat
 /// (`machine.left`); its daemon then removes what it ran for the cluster, forgets its
 /// identity and answers only its Unix socket (DECISIONS 36, `cluster::forget_left_cluster`).
-/// A voter proposes through its own Raft instance, after checking that the voters left keep a
-/// quorum. Every other machine (a worker, whose Raft instance is idle, or a standby
+/// A voter proposes through its own Raft instance; the leader that takes a voter's leave
+/// refuses it when the voters left that answer it would not be a quorum. Every other machine (a worker, whose Raft instance is idle, or a standby
 /// controller) forwards the command to the voters it knows (the peer `propose` route, mutual
 /// TLS with its machine certificate), trying each until the leader takes it; a worker
 /// identity may forward this one command only. A machine holding a local persistent volume
@@ -158,79 +178,57 @@ pub async fn leave(r: Req) -> ApiResult {
         .raft
         .as_ref()
         .filter(|raft| raft.membership().voters.contains(&me));
+    // Decision 46, EDGE-302: a machine that stores a local persistent volume cannot leave, as
+    // it cannot be drained; the refusal names each app and volume (`state::drain`'s check).
+    let vacate = crate::state::drain::Vacate::Leave;
     match voter {
         Some(raft) => {
             if let Some(state) = cluster.group_state() {
                 let reader = state.clone();
-                let holds = crate::probe::blocking(move || reader.holds_local_persistent(me))
-                    .await
-                    .map_err(Error::internal)??;
-                if holds {
-                    return Err(local_volume_refusal(me).into());
+                let refusal =
+                    crate::probe::blocking(move || reader.local_volume_refusal(me, vacate))
+                        .await
+                        .map_err(Error::internal)??;
+                if let Some(refusal) = refusal {
+                    return Err(refusal.into());
                 }
             }
-            leave_keeps_quorum(cluster, raft, me)?;
+            leave_keeps_quorum(raft, me)?;
             raft.propose(command, None).await??;
         }
-        // The voter that takes it checks the local volume rule.
-        None => forward_to_voters(&r, cluster, command).await?,
+        None => {
+            // A member without replicated state checks the same rows in its own view (they
+            // are its view's `volumes_v2` rows); the voter that takes the leave checks again.
+            if let Some(view) = cluster.view.current() {
+                let volumes = local_volumes_in_view(&view, me);
+                if let Some(refusal) = crate::state::drain::local_volume_refusal(
+                    me,
+                    vacate,
+                    volumes.iter().map(|(a, v)| (a.as_str(), v.as_str())),
+                ) {
+                    return Err(refusal.into());
+                }
+            }
+            forward_to_voters(&r, cluster, command).await?
+        }
     }
     ok(&json!({"machine_id": me.to_string(), "state": "leaving"}))
 }
 
-/// Refuses the leave of voter `me` when the cluster would lose its quorum: the voters left
-/// that are joined, active, committed reachable and not suspected by SWIM must be a majority
-/// of the voters left. The only voter may leave only when a standby controller can take its
-/// seat.
+/// Refuses the leave of the only voter `me` unless a standby controller can take its seat.
+/// Whether the voters left keep a quorum is decided by the leader when it takes the leave,
+/// from its Raft replication acknowledgements (`RaftHandle::voter_leave_keeps_quorum`): this
+/// node's gossip may not have noticed a voter that just stopped.
 fn leave_keeps_quorum(
-    cluster: &crate::NodeCluster,
     raft: &crate::raft::RaftHandle,
     me: crate::types::MachineId,
 ) -> crate::Result<()> {
-    use crate::types::OperationalState;
     let membership = raft.membership();
-    let rest: Vec<_> = membership
-        .voters
-        .iter()
-        .copied()
-        .filter(|v| *v != me)
-        .collect();
-    if rest.is_empty() {
-        if membership.learners.is_empty() {
-            return Err(Error::conflict(format!(
-                "machine {me} is the cluster's only voter and no standby controller can take its \
-                 seat: leaving would leave the cluster without a voter. Join another controller \
-                 first (nca machine invite --role controller)"
-            )));
-        }
-        return Ok(());
-    }
-    let Some(state) = cluster.group_state() else {
-        return Err(Error::unavailable(
-            "this voter has no replicated state yet; try the leave again in a moment",
-        ));
-    };
-    let mut alive = 0;
-    for v in &rest {
-        let up = state
-            .machine(*v)?
-            .is_some_and(|m| m.joined && m.reachable && m.state == OperationalState::Active)
-            && !matches!(
-                cluster.swim.liveness(*v),
-                Some(
-                    crate::swim::Liveness::Suspect
-                        | crate::swim::Liveness::Dead
-                        | crate::swim::Liveness::Left
-                )
-            );
-        alive += usize::from(up);
-    }
-    if alive * 2 <= rest.len() {
+    if membership.voters.iter().all(|v| *v == me) && membership.learners.is_empty() {
         return Err(Error::conflict(format!(
-            "machine {me} cannot leave: only {alive} of the other {} voters are active and \
-             reachable, so the cluster would lose its quorum. Bring the other controllers back \
-             first",
-            rest.len()
+            "machine {me} is the cluster's only voter and no standby controller can take its \
+             seat: leaving would leave the cluster without a voter. Join another controller \
+             first (nca machine invite --role controller)"
         )));
     }
     Ok(())
