@@ -18,15 +18,18 @@ import unittest
 from typing import Any
 
 import nabedra_container_apps as nca
-from support import Drop, FakeCase, FakeDaemon, Reply, error, fast_backoff, ok, unavailable, virtual_time
+from support import (
+    Drop, FakeCase, FakeDaemon, Reply, error, exception_text, fast_backoff, leaks, ok, unavailable, virtual_time,
+)
 
 MID = "00000000000000a1"
 START = f"/v2/machines/{MID}:drain"
 POLL = f"/v2/machines/{MID}/drain"
 
 
-def drain_doc(state: str, message: str | None = None) -> dict[str, Any]:
-    return {"machine_id": MID, "state": state, "deadline": 1765275843000, "message": message}
+def drain_doc(state: str, message: str | None = None, reason: str | None = None) -> dict[str, Any]:
+    """A DrainStatus (v2.md 9): ``reason`` is ``timeout``, ``unsafe`` or ``cancelled`` for a failed drain, else null."""
+    return {"machine_id": MID, "state": state, "deadline": 1765275843000, "message": message, "reason": reason}
 
 
 class DrainTests(FakeCase):
@@ -93,14 +96,92 @@ class DrainTests(FakeCase):
         self.assertIs(type(caught.exception), nca.ConflictError)
 
     def test_pyft_007_a_timed_out_drain_reported_by_the_daemon_is_timeout_error_itself(self) -> None:
-        """PYFT-007*: ``nabedra_container_apps.TimeoutError`` (not a subclass) naming the machine; it is undone (``active again``)."""
-        self.script(drain_doc("running"), drain_doc("failed", "drain timed out after 20s"))
+        """PYFT-007*, decision 30: a failed drain whose ``reason`` is ``timeout`` is ``nabedra_container_apps.TimeoutError``
+        (not a subclass) naming the machine; it is undone (``active again``)."""
+        self.script(drain_doc("running"), drain_doc("failed", "drain timed out after 20s", reason="timeout"))
         with virtual_time():
             with self.assertRaises(nca.TimeoutError) as caught:
                 self.client.machines.drain(MID, timeout="20s")
         self.assertIs(type(caught.exception), nca.TimeoutError)
         self.assertIn(MID, str(caught.exception))
         self.assertIn("active again", str(caught.exception))
+
+    # (reason, message, class): the reason alone decides (decision 30, v2.md 11.4); the message is never read for it.
+    REASON_CASES = [
+        ("timeout", "drain timed out after 20s", nca.TimeoutError),
+        ("timeout", "pod pg-0 holds a local persistent volume", nca.TimeoutError),
+        ("timeout", None, nca.TimeoutError),
+        ("unsafe", "drain timed out after 20s", nca.ConflictError),
+        ("unsafe", "pod pg-0 timed out flushing its volume", nca.ConflictError),
+        ("unsafe", "evacuation is unsafe: pod pg-0 has no room", nca.ConflictError),
+        ("cancelled", "the drain timed out because the machine left", nca.ConflictError),
+        ("cancelled", "the machine left draining", nca.ConflictError),
+        (None, "drain timed out after 20s", nca.ConflictError),
+        (None, "timed out", nca.ConflictError),
+    ]
+
+    def test_decision_30_only_the_reason_decides_between_timeout_and_conflict_on_a_poll_and_on_the_first_answer(self) -> None:
+        """PYFT-007*: ``reason: "timeout"`` is ``TimeoutError``; ``"unsafe"``, ``"cancelled"`` and null are ``ConflictError``,
+        never ``TimeoutError``, whatever the message says (a message with "timed out" and ``reason: "unsafe"`` is no timeout)."""
+        for where in ("poll", "first answer"):
+            for reason, message, cls in self.REASON_CASES:
+                with self.subTest(where=where, reason=reason, message=message):
+                    self.fake.requests.clear()
+                    failed = drain_doc("failed", message, reason)
+                    if where == "poll":
+                        self.script(drain_doc("running"), failed)
+                    else:
+                        self.script(start=Reply(202, failed))
+                    with virtual_time():
+                        with self.assertRaises(nca.ContainerAppsError) as caught:
+                            self.client.machines.drain(MID, timeout="20s")
+                    self.assertIs(type(caught.exception), cls, repr(caught.exception))
+                    self.assertIn("active again", str(caught.exception))
+                    if cls is nca.ConflictError:
+                        self.assertNotIsInstance(caught.exception, nca.TimeoutError)
+
+    def test_decision_30_a_failed_drain_without_a_reason_field_is_a_conflict_whatever_the_message_says(self) -> None:
+        """A daemon that omits ``reason`` (null) never makes the SDK guess a timeout from the text."""
+        document = drain_doc("failed", "drain timed out after 20s")
+        del document["reason"]
+        self.script(drain_doc("running"), document)
+        with virtual_time(), self.assertRaises(nca.ContainerAppsError) as caught:
+            self.client.machines.drain(MID, timeout="20s")
+        self.assertIs(type(caught.exception), nca.ConflictError)
+
+    def test_decision_30_a_reason_that_is_not_one_of_the_three_is_a_malformed_answer(self) -> None:
+        """Control: the reason is read as an enumeration (``timeout`` or ``TIMEOUT`` or a number is not one of them)."""
+        for reason in ("TIMEOUT", "timed out", "exploded", 5, True, ["timeout"]):
+            with self.subTest(repr(reason)):
+                self.script(drain_doc("running"), drain_doc("failed", "x", reason))  # type: ignore[arg-type]
+                with virtual_time(), self.assertRaises(nca.TransportError) as caught:
+                    self.client.machines.drain(MID, timeout="20s")
+                self.assertEqual(caught.exception.code, "invalid_response")
+
+    def test_decision_30_a_reason_on_a_state_that_is_not_failed_does_not_make_a_timeout(self) -> None:
+        """A ``reason`` next to ``running`` or ``completed`` is ignored: only a ``failed`` drain is judged by it."""
+        self.script(drain_doc("running", None, "timeout"), drain_doc("completed", None, "timeout"))
+        with virtual_time():
+            self.assertIsNone(self.client.machines.drain(MID, timeout="20s"))
+
+    @unittest.expectedFailure
+    def test_pycmp_003_a_failed_first_answer_masks_the_wire_message_and_the_reason_decides_the_class(self) -> None:
+        # PRODUCT: docs/api/v2.md 5 ("Messages never contain secret values, key secrets...") and the single masking path of
+        # Transport.mask_error (decision 34 / PYCMP-003*); _machines.py drain() -> settled(answer) builds the
+        # ConflictError / TimeoutError of an already ``failed`` first ``:drain`` answer from the unmasked wire ``message``.
+        # A fix that masks it makes this test pass; remove the marker then.
+        key = self.fake.api_key
+        quoted = f"evacuation is unsafe: bad bearer {key.text} (secret {key.secret_part}, meta {key.meta_part})"
+        for reason, cls in (("unsafe", nca.ConflictError), ("timeout", nca.TimeoutError), ("cancelled", nca.ConflictError),
+                            (None, nca.ConflictError)):
+            with self.subTest(reason=reason):
+                self.script(start=Reply(202, drain_doc("failed", quoted, reason)))
+                with self.assertRaises(nca.ContainerAppsError) as caught:
+                    self.client.machines.drain(MID, timeout="20s")
+                self.assertIs(type(caught.exception), cls)
+                self.assertEqual(leaks(exception_text(caught.exception), key.leak_markers), [])
+                self.assertIn("***", caught.exception.message)
+                self.assertIn("evacuation is unsafe", caught.exception.message, "the message is kept around the mask")
 
     def test_pyft_007_drain_state_none_is_a_conflict(self) -> None:
         self.script(drain_doc("none"))
