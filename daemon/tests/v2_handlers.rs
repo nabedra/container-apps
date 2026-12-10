@@ -2168,7 +2168,6 @@ async fn cor019_a_drained_controller_takes_no_new_handler_run_and_keeps_the_rese
 /// controller and held on the new one, and the run ends `delivered` on that attempt. Negative
 /// control: before the timeout the attempt keeps running and the drain is `running`.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-#[ignore = "PRODUCT: the attempt that follows a handler attempt preempted by a drain gets the same NCA_API_KEY as the preempted one (v2.md section 15: each attempt a new key, revoked when it ends however it ends); only StartHandlerRun issues a fresh key, the job_pass Cancelled arm (jobs/mod.rs) places the next attempt with the run's old one"]
 async fn cor019_a_handler_run_on_a_drained_controller_moves_after_the_timeout() {
     use std::collections::{BTreeMap, BTreeSet};
     let f = fleet(6, big(), vec![], QUIET).await;
@@ -2222,6 +2221,18 @@ async fn cor019_a_handler_run_on_a_drained_controller_moves_after_the_timeout() 
     assert_ne!(
         r2.node, x,
         "the new attempt started on the drained controller"
+    );
+    // Decision 48: the preempted attempt's key is refused at once, as the new attempt starts
+    // (while the old container is not yet reported ended), and the new key differs.
+    assert_ne!(
+        r2.key(),
+        r1.key(),
+        "the new attempt got the preempted one's key"
+    );
+    assert_eq!(
+        key_status(f.c.nodes[r2.node].listen(), &r1.key()).await,
+        401,
+        "the preempted attempt's key was accepted when the new attempt started"
     );
     assert_eq!(r2.event_id(), e1);
     assert_eq!(r2.run_id(), r1.run_id(), "one run");
@@ -2893,4 +2904,356 @@ async fn quiet_bump(api: &V2, n: u64) -> u64 {
         .find(|e| e["app_id"] == json!("ev"))
         .unwrap_or_else(|| panic!("no app.updated event of ev after {before}: {evs:?}"));
     e["id"].as_u64().expect("event id")
+}
+
+// ═════════════════════════════ one key per attempt (decision 48, SEC-302) ═════════════════════════════
+
+/// The key of every attempt of one run, checked at the moment the last of them runs: no key was
+/// seen before in this test (`seen` holds every key of every run so far), every earlier attempt's
+/// key is refused (`401`) now that the next one runs, and the last one's works.
+async fn assert_chain(
+    attempts: &[&Run],
+    seen: &mut std::collections::BTreeSet<String>,
+    what: &str,
+) {
+    for r in attempts {
+        seen.insert(r.key());
+    }
+    let keys: std::collections::BTreeSet<String> = attempts.iter().map(|r| r.key()).collect();
+    assert_eq!(
+        keys.len(),
+        attempts.len(),
+        "{what}: two attempts of one run share a key"
+    );
+    let (last, earlier) = attempts.split_last().expect("an attempt");
+    let live = last.endpoint_addr();
+    assert_eq!(
+        key_status(live, &last.key()).await,
+        200,
+        "{what}: the key of the running attempt {} is refused",
+        last.attempt()
+    );
+    for r in earlier {
+        assert_eq!(
+            key_status(live, &r.key()).await,
+            401,
+            "{what}: the key of attempt {}, which ended, is still accepted while attempt {} runs",
+            r.attempt(),
+            last.attempt()
+        );
+    }
+}
+
+/// The key of an attempt that ended is refused within `bound` of `since` (the moment the test saw
+/// it end), and still refused afterwards.
+async fn assert_refused_soon(
+    attempt: &Run,
+    live: std::net::SocketAddr,
+    since: Instant,
+    what: &str,
+) {
+    let took = wait_refused(live, &attempt.key(), since, 10).await;
+    eprintln!(
+        "SEC-302 {what}: the key of attempt {} was refused {took:?} after the attempt ended",
+        attempt.attempt()
+    );
+    assert!(
+        took <= s_(3),
+        "{what}: the key of attempt {} was still accepted {took:?} after it ended",
+        attempt.attempt()
+    );
+    assert_eq!(
+        key_status(live, &attempt.key()).await,
+        401,
+        "{what}: a refused key is accepted again"
+    );
+}
+
+/// No key of `keys` (whole, its secret part, hex, base64, URL, JSON-escaped) is in anything the
+/// cluster shows about `apps` or itself (events, deliveries, apps, pods, machines, machines' pods,
+/// logs of the handler pods) or in the daemon's log. Control: the scan sees the key in the
+/// container's environment dump it is shown.
+async fn assert_no_key_shown(api: &V2, apps: &[&str], runs: &[&Run], keys: &[String]) {
+    let mut needles: Vec<(String, String)> = Vec::new();
+    for (n, k) in keys.iter().enumerate() {
+        needles.push((format!("key {n}"), k.clone()));
+        if let Some(secret) = k.rsplit('.').next() {
+            assert!(secret.len() >= 16, "the secret part of a key is long");
+            needles.push((format!("secret part of key {n}"), secret.to_string()));
+        }
+    }
+    let refs: Vec<(&str, &str)> = needles
+        .iter()
+        .map(|(a, b)| (a.as_str(), b.as_str()))
+        .collect();
+    let env_dump = format!("{:?}", runs[0].env);
+    let first = runs[0].key();
+    assert!(
+        !support::v2_secrets_events::find_leaks(env_dump.as_bytes(), &[("first key", &first)])
+            .is_empty(),
+        "the scan cannot see a key it is shown"
+    );
+    let logs = captured_logs();
+    assert!(logs.len() > 2000, "the daemon's log was not captured");
+    let stacks = haystacks(api, apps).await;
+    assert!(stacks.len() > 20, "{} places looked at", stacks.len());
+    let mut leaks = Vec::new();
+    for (name, text) in &stacks {
+        for hit in support::v2_secrets_events::find_leaks(text.as_bytes(), &refs) {
+            leaks.push(format!("{name}: {hit}"));
+        }
+    }
+    assert!(leaks.is_empty(), "keys leaked: {leaks:?}");
+}
+
+/// SEC-302 (an attempt that follows another), decision 48, v2.md §15: for each way a run's next
+/// attempt follows one (it exited non-zero, its container crashed, it was killed at its timeout),
+/// the new attempt's `NCA_API_KEY` differs from every earlier key of the run and of the test; the
+/// earlier key is refused within 3 s of the attempt's end and is still refused while the new
+/// attempt runs (and while a third does); the new key works while its attempt runs and is
+/// refused after it ends (the last attempt of each run exits 0). No key is in an event, a
+/// delivery, a pod list, a machine's pods, a log of a handler pod or the daemon's log. Controls:
+/// the same call with the running attempt's key is `200` (so a `401` means the key was
+/// refused), and a handler with the default timeout next to the 2 s one is not killed.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn sec302_an_attempt_that_follows_another_has_a_key_of_its_own_whichever_way_the_first_ended()
+{
+    use std::collections::BTreeSet;
+    let f = fleet(5, big(), vec![], QUIET).await;
+    let api = f.api();
+    ev_setup(&api).await;
+    let (sf, sc, st) = (script(&f, "kf"), script(&f, "kc"), script(&f, "kt"));
+    for s in [&sf, &sc, &st] {
+        s.hold();
+    }
+    api.deploy(handler_app("kf", vec![h("app.updated", &image("kf"))]))
+        .await
+        .ok();
+    api.deploy(handler_app("kc", vec![h("app.updated", &image("kc"))]))
+        .await
+        .ok();
+    api.deploy(handler_app(
+        "kt",
+        vec![h("app.updated", &image("kt")).timeout_ms(2000)],
+    ))
+    .await
+    .ok();
+    let e1 = bump(&api, 1).await;
+    let mut seen: BTreeSet<String> = BTreeSet::new();
+    let (f1, c1, t1) = (
+        sf.nth(1, 30).await,
+        sc.nth(1, 30).await,
+        st.nth(1, 30).await,
+    );
+    for r in [&f1, &c1, &t1] {
+        assert_eq!(r.event_id(), e1);
+        assert_eq!(r.attempt(), 1);
+        assert_eq!(
+            key_status(r.endpoint_addr(), &r.key()).await,
+            200,
+            "the key works while its attempt goes"
+        );
+    }
+    let live = f1.endpoint_addr();
+
+    // (c) First, because its timeout is short: the first attempt of `kt` is killed at its 2 s
+    // timeout (control: `kf` and `kc`, with the default timeout, are still going), the second
+    // is ended by the test at once.
+    let killed = st.ended(&t1.id, 20).await;
+    let since = Instant::now();
+    assert!(!killed.running());
+    assert!(
+        sf.get(&f1.id).running() && sc.get(&c1.id).running(),
+        "control: the handlers with the default timeout were killed too"
+    );
+    assert_refused_soon(&t1, live, since, "timeout").await;
+    let t2 = st.nth(2, 30).await;
+    assert_eq!((t2.event_id(), t2.run_id()), (e1, t1.run_id()));
+    assert_chain(&[&t1, &t2], &mut seen, "kt after a timeout kill").await;
+    st.finish(&t2, 0).await;
+
+    // (a) The first attempt of `kf` exits 1; so does the second; the third exits 0.
+    let ended = Instant::now();
+    sf.finish(&f1, 1).await;
+    assert_refused_soon(&f1, live, ended, "exit 1").await;
+    let f2 = sf.nth(2, 30).await;
+    assert_eq!((f2.event_id(), f2.run_id()), (e1, f1.run_id()));
+    assert_chain(&[&f1, &f2], &mut seen, "kf after exit 1").await;
+    let ended = Instant::now();
+    sf.finish(&f2, 1).await;
+    assert_refused_soon(&f2, live, ended, "exit 1 again").await;
+    let f3 = sf.nth(3, 30).await;
+    assert_chain(&[&f1, &f2, &f3], &mut seen, "kf third attempt").await;
+
+    // (b) The container of the first attempt of `kc` crashes (exit 137); so does the second.
+    let ended = Instant::now();
+    assert_eq!(f.c.world.crash(&c1.alloc), 1);
+    assert_refused_soon(&c1, live, ended, "crash").await;
+    let c2 = sc.nth(2, 30).await;
+    assert_eq!((c2.event_id(), c2.run_id()), (e1, c1.run_id()));
+    assert_chain(&[&c1, &c2], &mut seen, "kc after a crash").await;
+    let ended = Instant::now();
+    assert_eq!(f.c.world.crash(&c2.alloc), 1);
+    assert_refused_soon(&c2, live, ended, "crash again").await;
+    let c3 = sc.nth(3, 30).await;
+    assert_chain(&[&c1, &c2, &c3], &mut seen, "kc third attempt").await;
+
+    // The three runs end `delivered` on their last attempt; the key of the last one is refused.
+    for (s, last, app, attempts) in [(&sf, &f3, "kf", 3), (&sc, &c3, "kc", 3)] {
+        let ended = Instant::now();
+        s.finish(last, 0).await;
+        assert_refused_soon(last, live, ended, "the last attempt").await;
+        let d = wait_delivery(&api, app, e1, "delivered", 30).await;
+        assert_eq!(d["attempts"], json!(attempts), "{d}");
+    }
+    let d = wait_delivery(&api, "kt", e1, "delivered", 30).await;
+    assert!(d["attempts"].as_u64().unwrap_or(0) >= 2, "{d}");
+    assert_refused_soon(&t2, live, Instant::now(), "the last attempt of kt").await;
+    assert_eq!(
+        seen.len(),
+        8,
+        "three attempts of kf, three of kc and two of kt have eight different keys: {seen:?}"
+    );
+
+    let keys: Vec<String> = seen.iter().cloned().collect();
+    assert_no_key_shown(&api, &["kf", "kc", "kt", "ev"], &[&f1], &keys).await;
+    f.shutdown().await;
+}
+
+/// SEC-302 (the controller of an attempt is committed unreachable), decision 48, v2.md §15: the
+/// retry that runs elsewhere has a key of its own (differs from every key of the run), the lost
+/// attempt's key is refused at once, while its container still runs on the dead machine and
+/// again after the second attempt failed in its turn and a third runs; the third's key works while
+/// it runs and is refused when it exits 0; the machine returns, its orphan is stopped and the
+/// first key is still refused. No key is in any answer or log.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn sec302_the_attempt_that_follows_one_on_an_unreachable_controller_has_a_new_key() {
+    use std::collections::BTreeSet;
+    let mut f = fleet(6, big(), vec![], QUIET).await;
+    let (s, l) = lose_the_controller_of_a_run(&mut f, "uk").await;
+    let api = f.api();
+    let mut seen: BTreeSet<String> = BTreeSet::new();
+    let live = f.c.nodes[l.r2.node].listen();
+    assert_chain(
+        &[&l.r1, &l.r2],
+        &mut seen,
+        "the retry after a lost controller",
+    )
+    .await;
+    // The second attempt fails in its turn: a third takes its place, on any live controller.
+    let ended = Instant::now();
+    s.finish(&l.r2, 1).await;
+    assert_refused_soon(&l.r2, live, ended, "the second attempt").await;
+    let r3 = s.nth(3, 60).await;
+    assert_ne!(
+        r3.node, l.victim,
+        "the third attempt went to the lost controller"
+    );
+    assert_eq!(r3.event_id(), l.event);
+    assert_chain(&[&l.r1, &l.r2, &r3], &mut seen, "the third attempt").await;
+    // The lost machine comes back: its orphan is stopped, its key is still refused, the third
+    // attempt's key still works.
+    f.c.start(l.victim).await;
+    f.wait_local(l.victim).await;
+    wait_until(
+        s_(60),
+        "the orphan of the lost controller is stopped",
+        || {
+            let (s, id) = (s.clone(), l.r1.id.clone());
+            async move { (!s.get(&id).running()).then_some(()) }
+        },
+    )
+    .await;
+    assert_chain(
+        &[&l.r1, &l.r2, &r3],
+        &mut BTreeSet::new(),
+        "after the machine returned",
+    )
+    .await;
+    let ended = Instant::now();
+    s.finish(&r3, 0).await;
+    assert_refused_soon(&r3, live, ended, "the last attempt").await;
+    wait_delivery(&api, "uk", l.event, "delivered", 30).await;
+    let keys: Vec<String> = seen.iter().cloned().collect();
+    assert_eq!(keys.len(), 3);
+    assert_no_key_shown(&api, &["uk", "ev"], &[&l.r1], &keys).await;
+    f.shutdown().await;
+}
+
+/// SEC-302 (the machine of an attempt is removed), decision 48, v2.md §15: the controller that
+/// runs an attempt is stopped and removed with `force`; its attempt's key is refused within 3 s
+/// of the removal while the container still runs (nothing on that machine can use it any more),
+/// the run's next attempt on another controller has a key of its own, works while it runs, is
+/// refused after it fails in its turn, and so is every earlier key; the last attempt exits 0.
+/// No key is in any answer or log.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn sec302_the_key_of_an_attempt_on_a_removed_machine_is_refused_and_the_next_attempt_has_its_own()
+ {
+    use std::collections::BTreeSet;
+    let mut f = fleet(7, big(), vec![], QUIET).await;
+    let api = f.api();
+    api.deploy(quiet_ev(0)).await.ok();
+    let s = script(&f, "rk");
+    s.hold();
+    api.deploy(handler_app("rk", vec![h("app.updated", &image("rk"))]))
+        .await
+        .ok();
+    let e1 = quiet_bump(&api, 1).await;
+    let r1 = s.nth(1, 20).await;
+    let victim = r1.node;
+    let other = (0..3).find(|i| *i != victim).unwrap();
+    let live = f.c.nodes[other].listen();
+    assert_eq!(
+        key_status(live, &r1.key()).await,
+        200,
+        "the key works while its attempt goes"
+    );
+    f.c.kill(victim).await;
+    let vid = f.id(victim);
+    let api = f.api();
+    // The machine is removed (forced) as soon as the cluster takes it: the key goes with it.
+    let removed_at = wait_until(s_(90), "the stopped controller is removed", || {
+        let (api, vid) = (api.clone(), vid.clone());
+        async move {
+            let r = api.remove_machine(&vid, true).await;
+            (r.status == 200 && r.json["removed"] == json!(true)).then(Instant::now)
+        }
+    })
+    .await;
+    assert_refused_soon(&r1, live, removed_at, "the machine was removed").await;
+    assert!(
+        s.get(&r1.id).running(),
+        "the orphan does not run any more: the refusal above proves nothing"
+    );
+    api.get(&format!("/v2/machines/{vid}"))
+        .await
+        .expect_error(404, "not_found");
+    let r2 = s.nth(2, 90).await;
+    assert_ne!(
+        r2.node, victim,
+        "the next attempt went to the removed machine"
+    );
+    assert_eq!((r2.event_id(), r2.run_id()), (e1, r1.run_id()));
+    let mut seen: BTreeSet<String> = BTreeSet::new();
+    assert_chain(
+        &[&r1, &r2],
+        &mut seen,
+        "the attempt after a machine was removed",
+    )
+    .await;
+    let ended = Instant::now();
+    s.finish(&r2, 1).await;
+    assert_refused_soon(&r2, live, ended, "the second attempt failed").await;
+    let r3 = s.nth(3, 60).await;
+    assert_chain(&[&r1, &r2, &r3], &mut seen, "the third attempt").await;
+    let ended = Instant::now();
+    s.finish(&r3, 0).await;
+    assert_refused_soon(&r3, live, ended, "the last attempt").await;
+    let d = wait_delivery(&api, "rk", e1, "delivered", 30).await;
+    assert_eq!(d["attempts"], json!(3), "{d}");
+    assert_eq!(deliveries(&api, "rk").await.len(), 1);
+    let keys: Vec<String> = seen.iter().cloned().collect();
+    assert_eq!(keys.len(), 3);
+    assert_no_key_shown(&api, &["rk", "ev"], &[&r1], &keys).await;
+    f.shutdown().await;
 }

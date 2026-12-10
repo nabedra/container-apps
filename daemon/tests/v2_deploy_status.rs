@@ -656,3 +656,148 @@ async fn machine_pods_list_cron_and_handler_runs_with_their_kind_and_a_created_a
     .await;
     let _ = d2;
 }
+
+/// v2.md §10.2 and §9 (`AppStatus.message` for `rolling_out`), COR-211: a single-app deployment
+/// that is `rolling_out` says the reported reason of its new pod that is not ready, alone (no
+/// app id in front), and that is word for word what `apps.status` and the deployment's entry
+/// say; the pod names itself ("pod <id>: ...") and why it did not start (here its container never starts). When the deployment is
+/// `ready` the message is null. Negative controls: a `ready` deployment of another app carries
+/// no message; the message does not start with the app id.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_rolling_out_single_deployment_says_the_reason_of_its_new_pod_alone() {
+    let f = Rt::start(6, 1, 0).await;
+    f.c.world.fail_starts("fixture/crashy", u32::MAX);
+
+    let ok = f.deploy(svc("calm", "fixture/calm:1", 1)).await;
+    let st = f.wait_ready(&ok, 90).await;
+    assert_eq!(st["state"], json!("ready"), "{st}");
+    assert!(
+        st["message"].is_null(),
+        "control: ready has no message: {st}"
+    );
+
+    let d = f.deploy(svc("crashy", "fixture/crashy:1", 1)).await;
+    let (r, dd) = (&f, &d);
+    wait_for(
+        Duration::from_secs(90),
+        "the new pod's exit is the deployment's message",
+        || async move {
+            let s = r.dep(dd).await;
+            s["state"] == json!("rolling_out") && s["message"].is_string()
+        },
+    )
+    .await;
+    let st = f.dep(&d).await;
+    assert_eq!(st["state"], json!("rolling_out"), "{st}");
+    let message = st["message"].as_str().unwrap().to_string();
+    assert!(
+        message.starts_with("pod "),
+        "the reason does not name the pod: {message:?}"
+    );
+    assert!(
+        message.len() > "pod x:0:1: ".len(),
+        "the reason is only the pod's name: {message:?}"
+    );
+    assert!(
+        !message.starts_with("crashy"),
+        "a single app's deployment gives the reason alone, without the app id: {message:?}"
+    );
+    // The entry and apps.status say the same (they are read at slightly different moments, so
+    // both are compared by prefix up to the exit count).
+    let e = entry(&st, "crashy");
+    assert_eq!(e["state"], json!("rolling_out"), "{st}");
+    let now = f.status("crashy").await;
+    assert_eq!(now["state"], json!("rolling_out"), "{now}");
+    for m in [e["message"].as_str(), now["message"].as_str()] {
+        let m = m.unwrap_or_else(|| panic!("no message: {st} / {now}"));
+        assert!(
+            m.starts_with("pod ") && m == message,
+            "the entry or apps.status disagrees with the deployment: {m:?} / {message:?}"
+        );
+    }
+}
+
+/// v2.md §10.2 (batch): a `rolling_out` batch whose entries are `ready` and `pending` only names
+/// its first entry that is not `ready`, as `"<app_id>: <reason>"` (here `huge`, with the reason
+/// `apps.status` gives: it needs 8 CPU), though `huge` is the second entry; a `rolling_out` batch
+/// of a `ready` and a `rolling_out` entry names the `rolling_out` one with the reported reason of
+/// its pod. Negative controls: the ready entry's id is not in the message; the same batch with
+/// every entry ready has no message.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_rolling_out_batch_names_its_first_entry_that_is_not_ready() {
+    let f = Rt::start(7, 1, 0).await;
+    f.set_size(0, 2000, 2 * GIB, 20 * GIB).await;
+    f.c.world.fail_starts("fixture/crashy", u32::MAX);
+    let calm = |id: &str| svc(id, &format!("fixture/{id}:1"), 1).build();
+
+    // Control: all entries ready, no message.
+    let d0 = f.api().deploy_batch(vec![calm("calm0")]).await.ok();
+    let st = f.wait_ready(&d0, 90).await;
+    assert!(st["message"].is_null(), "{st}");
+
+    // ready + pending.
+    let d1 = f
+        .api()
+        .deploy_batch(vec![
+            calm("calm1"),
+            svc("huge", "fixture/huge:1", 1).cpu(8.0).build(),
+        ])
+        .await
+        .ok();
+    let (r, dd) = (&f, &d1);
+    wait_for(
+        Duration::from_secs(90),
+        "the calm entry is ready and the batch rolls out",
+        || async move {
+            let s = r.dep(dd).await;
+            s["state"] == json!("rolling_out") && entry(&s, "calm1")["state"] == json!("ready")
+        },
+    )
+    .await;
+    let st = f.dep(&d1).await;
+    let reason = entry(&st, "huge")["message"]
+        .as_str()
+        .unwrap_or_else(|| panic!("the pending entry has no reason: {st}"))
+        .to_string();
+    assert!(reason.contains("needs 8 CPU"), "{st}");
+    assert_eq!(entry(&st, "calm1")["state"], json!("ready"), "{st}");
+    assert_eq!(
+        st["message"],
+        json!(format!("huge: {reason}")),
+        "a rolling_out batch names its first entry that is not ready: {st}"
+    );
+    assert!(
+        !st["message"].as_str().unwrap_or("").contains("calm1"),
+        "control: the ready entry is not named: {st}"
+    );
+
+    // ready + rolling_out.
+    let d2 = f
+        .api()
+        .deploy_batch(vec![
+            calm("calm2"),
+            svc("crashy", "fixture/crashy:1", 1).build(),
+        ])
+        .await
+        .ok();
+    let (r, dd) = (&f, &d2);
+    wait_for(
+        Duration::from_secs(90),
+        "the crashing entry reports its exit",
+        || async move {
+            let s = r.dep(dd).await;
+            let crashy = entry(&s, "crashy");
+            entry(&s, "calm2")["state"] == json!("ready")
+                && crashy["state"] == json!("rolling_out")
+                && crashy["message"].is_string()
+        },
+    )
+    .await;
+    let st = f.dep(&d2).await;
+    assert_eq!(st["state"], json!("rolling_out"), "{st}");
+    let m = st["message"].as_str().unwrap_or("");
+    assert!(
+        m.starts_with("crashy: pod ") && m.len() > "crashy: pod x:0:1: ".len(),
+        "the batch does not name the entry that rolls out with its pod's reason: {st}"
+    );
+}
