@@ -1335,7 +1335,9 @@ async fn trial008(seed: u64) -> Trial {
         let l = a.instances("q", "p").await.unwrap_or_default();
         pending = l.iter().filter(|i| i.status == "Pending").count();
         held = l.len() - pending;
-        if (held == 4 && pending == 2) || t_set.elapsed() > Duration::from_secs(45) {
+        // 1.1.0 rolls with one surge pod: beside the two replicas the quota keeps pending, a
+        // third pending (surge) pod may exist.
+        if (held == 4 && (2..=3).contains(&pending)) || t_set.elapsed() > Duration::from_secs(45) {
             break;
         }
         tokio::time::sleep(Duration::from_millis(250)).await;
@@ -1352,20 +1354,15 @@ async fn trial008(seed: u64) -> Trial {
     let pending2 = l.iter().filter(|i| i.status == "Pending").count();
     chk!(
         v,
-        held == 4 && pending == 2 && pending2 == 2,
+        held == 4 && (2..=3).contains(&pending) && (2..=3).contains(&pending2),
         "final held={held} pending={pending}/{pending2}"
     );
-    let caps: Vec<_> = a
-        .events(0, &["capacity.required"])
-        .await
-        .unwrap_or_default()
-        .into_iter()
-        .filter(|e| e.data.to_string().contains("q/p"))
-        .collect();
+    // `capacity.needed` names no instance; `q` is the only app of the trial.
+    let caps: Vec<_> = a.events(0, &["capacity.needed"]).await.unwrap_or_default();
     chk!(
         v,
         caps.is_empty(),
-        "{} capacity.required events name q/p",
+        "{} capacity.needed events for q/p",
         caps.len()
     );
     let reqs = a

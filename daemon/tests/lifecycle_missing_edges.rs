@@ -76,7 +76,7 @@ fn verify_replay(
         .events(0, &[event_type::POD_STARTED.into()], 100)
         .unwrap()
         .into_iter()
-        .filter(|event| event.data["instance"] == allocation.instance.to_string())
+        .filter(|event| support::pod_event_of(&event.data, &allocation.instance.to_string()))
         .count();
     assert_eq!(count, 22, "each accepted physical start adds one event");
 }
@@ -133,7 +133,7 @@ async fn cor103_recovers_a_second_start_on_the_same_container_and_allocation() {
             let rows = admin.events(0, &[event_type::POD_STARTED]).await.ok()?;
             if rows
                 .iter()
-                .filter(|row| row.data["instance"] == KEY)
+                .filter(|row| support::pod_event_of(&row.data, KEY))
                 .count()
                 != 1
                 || admin
@@ -189,7 +189,7 @@ async fn cor103_recovers_a_second_start_on_the_same_container_and_allocation() {
                 .await
                 .is_ok_and(|rows| {
                     rows.iter()
-                        .filter(|row| row.data["instance"] == KEY)
+                        .filter(|row| support::pod_event_of(&row.data, KEY))
                         .count()
                         == 2
                 })

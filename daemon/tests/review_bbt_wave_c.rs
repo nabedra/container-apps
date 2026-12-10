@@ -224,7 +224,9 @@ async fn capacity_events(admin: &Admin) -> Vec<(String, Value)> {
         .await
         .unwrap()
         .into_iter()
-        .filter(|e| e.event_type.starts_with("capacity."))
+        // `capacity.needed` (1.1.0) is announced on its own timer (grace, growth, repeat) and
+        // says nothing about the 1.0.0 request rows this test repeats calls on.
+        .filter(|e| e.event_type.starts_with("capacity.") && e.event_type != "capacity.needed")
         .map(|e| (e.event_type, e.data))
         .collect()
 }

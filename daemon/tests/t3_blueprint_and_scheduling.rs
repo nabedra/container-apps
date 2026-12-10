@@ -1,7 +1,8 @@
 //! T3 `blueprint_and_scheduling` (plan, Tests): idempotent apply, `expected_revision`
 //! conflict, prune only when asked, rollback; pack, spread, app and pod isolation, selectors,
 //! distinct machines, cells; capacity never exceeded after any commit; unschedulable stays
-//! pending with exactly one capacity request.
+//! pending with exactly one `capacity.needed` (1.1.0; `capacity.required` is gone) and one
+//! capacity request.
 //! Guarantees: G05 G06 G18 G20. Spec properties: Blueprint B01–B08 (the three design bugs:
 //! rollback `If-Match`, scale merged in apply, idempotency on every write), Allocation A12.
 
@@ -53,6 +54,10 @@ fn pod_spec<'a>(bp: &'a Blueprint, app: &str, pod: &str) -> &'a Pod {
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn blueprint_and_scheduling() {
     let mut c = Cluster::new(3).await;
+    // 1.1.0 announces a shortage with `capacity.needed` after a grace period (30 s by default).
+    c.tweak = Some(|cfg: &mut nabedra_container_apps::NodeConfig| {
+        cfg.capacity_grace = Duration::from_secs(2);
+    });
     let zones = ["a", "b", "c"];
     for z in zones {
         let mut labels = Labels::new();
@@ -338,7 +343,7 @@ async fn blueprint_and_scheduling() {
     .await;
     check_capacity_and_isolation(&placed);
 
-    // ── unschedulable: stays pending, one capacity.required, one capacity request ──
+    // ── unschedulable: stays pending, one capacity.needed, one capacity request ──
     let cursor = admin
         .events(0, &[])
         .await
@@ -367,11 +372,11 @@ async fn blueprint_and_scheduling() {
         .apply(&big, Some(cur), None)
         .await
         .expect("apply huge");
-    wait_for(LONG, "capacity.required for huge/h/0", || {
+    wait_for(LONG, "capacity.needed for the pending huge/h/0", || {
         let admin = admin.clone();
         async move {
             admin
-                .events(cursor, &[event_type::CAPACITY_REQUIRED])
+                .events(cursor, &[event_type::CAPACITY_NEEDED])
                 .await
                 .map(|e| !e.is_empty())
                 .unwrap_or(false)
@@ -383,7 +388,7 @@ async fn blueprint_and_scheduling() {
     let ev = admin.events(cursor, &[]).await.unwrap();
     hold(
         "OneCapacityEventPerShortage",
-        OneCapacityEventPerShortage(&ev, "huge"),
+        OneCapacityEventPerShortage(&ev, 1),
     );
     let requested = ev
         .iter()

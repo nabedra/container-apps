@@ -2,7 +2,9 @@
 
 mod support;
 
-use nabedra_container_apps::{ErrorCode, auth::JoinToken, cluster::JoinRequest, types::*};
+use nabedra_container_apps::{
+    ErrorCode, NodeConfig, auth::JoinToken, cluster::JoinRequest, types::*,
+};
 use serde_json::json;
 use std::process::Command;
 use std::time::Duration;
@@ -196,6 +198,8 @@ fn pinned_app(name: &str, cpu: f64, memory: &str) -> App {
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn fresh_machines_publish_and_enforce_host_capacity() {
     let mut cluster = Cluster::new(173).await;
+    // `capacity.needed` follows a shortage after a grace period (30 s by default).
+    cluster.tweak = Some(|cfg: &mut NodeConfig| cfg.capacity_grace = Duration::from_secs(1));
     cluster
         .add_node(NodeOpts {
             labels: [("capacity-fixture".into(), "true".into())].into(),
@@ -220,13 +224,16 @@ async fn fresh_machines_publish_and_enforce_host_capacity() {
             measured - measured.div_ceil(10),
             "RES-003 filesystem reservation"
         );
+        // 1.1.0 system reservation (plans/1.1.0/cluster/machines.md): 0.25 cores, 512Mi plus
+        // 5% of memory, 10% of disk (above).
         assert_eq!(
             record.info.allocatable.cpu_milli,
-            record.info.capacity.cpu_milli - 100
+            record.info.capacity.cpu_milli - 250
         );
         assert_eq!(
             record.info.allocatable.memory_bytes,
-            record.info.capacity.memory_bytes - (256 << 20)
+            record.info.capacity.memory_bytes
+                - ((512 << 20) + record.info.capacity.memory_bytes / 20)
         );
         println!(
             "RES-003 machine={} capacity_disk_bytes={measured} allocatable_disk_bytes={}",
@@ -282,13 +289,19 @@ async fn fresh_machines_publish_and_enforce_host_capacity() {
             LONG,
             "extra allocation becomes a recorded shortage",
             || async {
+                // `capacity.needed` (1.1.0) names no app: it carries what the pending pods
+                // request, which differs between the two cases by memory.
                 admin
-                    .events(0, &["capacity.required"])
+                    .events(0, &["capacity.needed"])
                     .await
                     .is_ok_and(|events| {
-                        events
-                            .iter()
-                            .any(|event| event.data.to_string().contains(&extra))
+                        events.iter().any(|event| {
+                            event.data["pending_pods"] == 1
+                                && event.data["requested"]["memory"] == extra_memory
+                                && event.data["requested"]["cpu"]
+                                    .as_f64()
+                                    .is_some_and(|cpu| (cpu - extra_cpu).abs() < 1e-9)
+                        })
                     })
             },
         )

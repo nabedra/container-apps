@@ -27,7 +27,10 @@ async fn coo_005_each_member_pins_a_relay_address() {
     }
     cluster.init(0).await;
     for index in 1..7 {
-        cluster.join(index).await;
+        // 1.1.0: only controllers serve the admin API. Nodes 5 and 6 enrol as controllers
+        // beyond the three voters and two standbys: members outside the Raft group, which
+        // relay admin calls to a voter (a worker would serve no admin API).
+        cluster.join_as(index, "join-control-plane").await;
     }
     cluster.wait_voters(3).await;
     let members = wait_until(LONG, "two plain members", || async {
@@ -51,7 +54,15 @@ async fn coo_005_each_member_pins_a_relay_address() {
     let mut voters = known_voters(&cluster.nodes[first]);
     let original = target(&cluster.nodes[first], &voters);
     let second_original = target(&cluster.nodes[second], &voters);
-    let admin = cluster.admin_of(first);
+    // 1.1.0: a controller outside the Raft group relays only requests that carry a bearer
+    // token; its local socket without one answers `unauthenticated` (see the report).
+    let (_, bearer) = cluster
+        .admin()
+        .await
+        .create_token("admin", None, None)
+        .await
+        .unwrap();
+    let admin = Admin::tls(cluster.nodes[first].listen(), Some(&bearer));
     admin
         .put("/v1/apps/relay-review", json!({"name": "relay-review"}))
         .await

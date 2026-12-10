@@ -105,11 +105,16 @@ fn assign(conn: &mut Connection, machine: Option<MachineId>, revision: i64) {
 
 fn check_view(view: &View) -> Option<&str> {
     let alloc = view.allocations.first();
-    let secret = view.secrets.first();
-    assert_eq!(alloc.is_some(), secret.is_some());
-    if let Some(secret) = secret {
-        assert_eq!(secret.name, SECRET);
-        assert_eq!(secret.ciphertext, [23, 41]);
+    // Secret values no longer travel in the view (`secrets` stays empty since "Encrypt the
+    // overlay and isolate worker trust"): a worker gets them on its authenticated session,
+    // per allocation. What the view carries is the app's secret references, which belong to
+    // the same app row as the environment and must follow the same allocation snapshot.
+    assert!(view.secrets.is_empty());
+    if let Some(alloc) = alloc {
+        assert_eq!(
+            alloc.app_secrets.get("PRIVATE").map(String::as_str),
+            Some(SECRET)
+        );
     }
     alloc.map(|alloc| {
         assert_eq!(alloc.record.machine, view.machine);
