@@ -579,12 +579,10 @@ pub(crate) fn record_attempt(
             if super::handlers::is_handler_run_id(&run.0) {
                 return Err(Error::invalid("bad run id"));
             }
-            // (1.1.0, P4) A triggered run of a cron of the public API belongs to its cron:
-            // one run at a time, a `cron_run` row.
+            // (1.1.0, P4) A triggered run of a cron of the public API belongs to its cron and
+            // has a `cron_run` row. It starts whatever other runs of the cron are active
+            // (DECISIONS 25: no concurrency limit).
             let v2 = super::decl_cron::by_job(ctx.c, app, job)?;
-            if let Some(d) = &v2 {
-                super::decl_cron::check_no_active_run(ctx.c, d)?;
-            }
             let cron_key = v2.as_ref().map(super::decl_cron::CronDecl::key);
             ctx.c.execute(
                 "INSERT INTO run (id, app, job, cron, created_at) VALUES (?1, ?2, ?3, ?4, ?5)",
@@ -840,12 +838,13 @@ pub(crate) fn record_attempt(
         )?;
     }
     // How the attempt's container ended, as its machine reported it just before (the
-    // detail goes with the allocation below).
+    // detail goes with the allocation below): its exit code and an OOM kill, or why it could
+    // not start (a failed pull, say).
     let mut exit_report: Option<String> = None;
     if terminal(state) {
         exit_report = super::rollout::detail(ctx.c, &instance, u64::from(attempt))?
-            .and_then(|d| d.message)
-            .filter(|m| super::rollout::exit_code(m).is_some());
+            .filter(|d| d.status.as_deref() == Some("failed"))
+            .and_then(|d| d.message);
         let allocation = db::get_alloc(ctx.c, &instance, u64::from(attempt))?;
         // (1.1.0, P8) HandlerOrphanFenced: a handler attempt that ends while its machine is
         // committed unreachable (the job pass failed or cancelled it there) may still run on
@@ -895,6 +894,11 @@ pub(crate) fn record_attempt(
             ctx.event(t, data)?;
         }
         if let Some(allocation) = allocation.filter(|_| !orphan) {
+            // (1.1.0, P10) The end of the attempt's reserved time, as for any released
+            // allocation (`alloc::delete_released`): if its machine is removed before it
+            // reports the meter closed, the fill of the removed machine stops here instead of
+            // charging the run up to the removal.
+            super::usage::allocation_released(ctx, &allocation)?;
             super::idle_episodes::after_release(ctx, allocation.machine)?;
             super::volume_receipts::retire(ctx, &allocation)?;
             super::cell_events::allocation_removed(ctx, allocation.machine)?;
@@ -915,7 +919,8 @@ pub(crate) fn record_attempt(
 
 /// (1.1.0, P4) Why attempt `attempt` of `run` failed and its exit code: its timeout passed
 /// (the daemon stopped it: no exit code), its machine was removed, or its container ended
-/// as its machine reported (`exit` is that report: the exit code and an OOM kill).
+/// as its machine reported (`exit` is that report: the exit code and an OOM kill, or why the
+/// container could not start; only an exit report carries an exit code).
 fn failure_message(
     ctx: &Ctx<'_>,
     run: &JobRunId,

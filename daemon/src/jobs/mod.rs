@@ -139,10 +139,184 @@ fn interval_ms(schedule: &str) -> Option<Millis> {
         .filter(|&ms| ms > 0)
 }
 
+/// More than any change of a zone's UTC offset at one transition (tzdb has at most 2 h).
+const MAX_SHIFT_MS: Millis = 3 * 3_600_000;
+/// Local times a calendar search looks at before it gives up (a schedule that matches only
+/// local times inside daylight-saving gaps, say); far more than one search ever needs.
+const MAX_CANDIDATES: usize = 100_000;
+
+/// A cron expression evaluated in its time zone, with the daylight-saving rules of EDGE-028
+/// (those of the classic Vixie cron). The expression matches local times; each matched local
+/// time becomes the instants it names:
+///
+/// - a local time that exists once is that instant;
+/// - a local time inside the spring gap (the clocks jump over it) fires at the first instant
+///   after the gap, so a daily `30 2 * * *` runs once that day; several such times are one
+///   occurrence, and one at the same instant as a real local time too;
+/// - a local time that occurs twice in autumn fires at its first occurrence only.
+///
+/// Expressions whose minute or hour field is a wildcard (`*`, `*/n`: every-minute and
+/// every-hour style) instead follow real time: a local time in the gap is skipped (the real
+/// minute or hour after the gap has its own occurrence) and a local time that occurs twice
+/// fires at both instants, so they fire once per real minute or hour through both transitions,
+/// with no doubled or missing hour of runs.
+struct Calendar {
+    sched: cron::Schedule,
+    tz: chrono_tz::Tz,
+    wild: bool,
+}
+
+impl Calendar {
+    fn new(schedule: &str, timezone: &str) -> Result<Calendar> {
+        let fields: Vec<&str> = schedule.split_whitespace().collect();
+        // Five fields: `min hour ...`; six or seven: `sec min hour ...`.
+        let (min, hour) = if fields.len() == 5 { (0, 1) } else { (1, 2) };
+        let star = |i: usize| fields.get(i).is_some_and(|f| f.starts_with('*'));
+        Ok(Calendar {
+            sched: parse_schedule(schedule)?,
+            tz: parse_tz(timezone)?,
+            wild: star(min) || star(hour),
+        })
+    }
+
+    /// The zone's UTC offset at instant `t`, in ms.
+    fn offset_ms(&self, t: Millis) -> Result<Millis> {
+        use chrono::Offset;
+        let utc = to_utc(t)?.naive_utc();
+        let secs = self
+            .tz
+            .offset_from_utc_datetime(&utc)
+            .fix()
+            .local_minus_utc();
+        Ok(Millis::from(secs) * 1000)
+    }
+
+    /// The local wall-clock time at instant `t`, carried as a `DateTime<Utc>` so the `cron`
+    /// crate iterates plain local times with no zone rules of its own.
+    fn local(&self, t: Millis) -> Result<DateTime<Utc>> {
+        Ok(Utc.from_utc_datetime(&to_utc(t)?.with_timezone(&self.tz).naive_local()))
+    }
+
+    /// The instants a matched local time names: (the first, the second for a wildcard
+    /// expression at a local time that occurs twice).
+    fn instants(&self, local: &DateTime<Utc>) -> (Option<Millis>, Option<Millis>) {
+        use chrono::LocalResult;
+        let naive = local.naive_utc();
+        match self.tz.from_local_datetime(&naive) {
+            LocalResult::Single(t) => (Some(t.timestamp_millis()), None),
+            LocalResult::Ambiguous(first, second) => (
+                Some(first.timestamp_millis()),
+                self.wild.then(|| second.timestamp_millis()),
+            ),
+            LocalResult::None if self.wild => (None, None),
+            LocalResult::None => (self.gap_end(naive), None),
+        }
+    }
+
+    /// The first instant after the gap that local time `naive` falls in: the first whole local
+    /// minute after it that exists (tzdb transitions fall on whole minutes).
+    fn gap_end(&self, naive: chrono::NaiveDateTime) -> Option<Millis> {
+        use chrono::Timelike;
+        let base = naive.with_second(0)?.with_nanosecond(0)?;
+        (1..=2 * 24 * 60).find_map(|k| {
+            let m = base.checked_add_signed(chrono::Duration::minutes(k))?;
+            self.tz
+                .from_local_datetime(&m)
+                .earliest()
+                .map(|t| t.timestamp_millis())
+        })
+    }
+
+    /// Calls `keep` with each scheduled instant after `after`, in increasing order, until it
+    /// returns `false` or the schedule ends.
+    ///
+    /// Local times are matched in order; their instants are in order too except the second
+    /// instants of a local time that occurs twice: those all lie after the first instants of
+    /// the repeated hour and before the instants of the local times after it, so they wait
+    /// in `second` until an instant beyond them comes up. A search that starts inside the first
+    /// pass of a repeated hour starts that far back in local time, to see the second instants
+    /// of the local times before.
+    fn forward(&self, after: Millis, mut keep: impl FnMut(Millis) -> bool) -> Result<()> {
+        let back = if self.offset_ms(after.saturating_add(MAX_SHIFT_MS))? < self.offset_ms(after)? {
+            chrono::Duration::milliseconds(MAX_SHIFT_MS)
+        } else {
+            chrono::Duration::zero()
+        };
+        let start = self.local(after)? - back - chrono::Duration::seconds(1);
+        let mut second: std::collections::VecDeque<Millis> = std::collections::VecDeque::new();
+        let mut last = after;
+        let mut emit = |t: Millis, last: &mut Millis| -> bool {
+            if t <= *last {
+                return true;
+            }
+            *last = t;
+            keep(t)
+        };
+        for local in self.sched.after(&start).take(MAX_CANDIDATES) {
+            let (first, later) = self.instants(&local);
+            if let Some(t) = first {
+                while second.front().is_some_and(|&s| s < t) {
+                    if let Some(s) = second.pop_front() {
+                        if !emit(s, &mut last) {
+                            return Ok(());
+                        }
+                    }
+                }
+                if !emit(t, &mut last) {
+                    return Ok(());
+                }
+            }
+            if let Some(s) = later {
+                second.push_back(s);
+            }
+        }
+        for s in second {
+            if !emit(s, &mut last) {
+                break;
+            }
+        }
+        Ok(())
+    }
+
+    /// The latest scheduled instant at or before `at`: [`Calendar::forward`] mirrored (the
+    /// first instants of a repeated hour wait behind its second instants).
+    fn latest_at_or_before(&self, at: Millis) -> Result<Option<Millis>> {
+        let ahead = if self.offset_ms(at.saturating_sub(MAX_SHIFT_MS))? > self.offset_ms(at)? {
+            chrono::Duration::milliseconds(MAX_SHIFT_MS)
+        } else {
+            chrono::Duration::zero()
+        };
+        let start = self.local(at)? + ahead + chrono::Duration::seconds(1);
+        let mut first: std::collections::VecDeque<Millis> = std::collections::VecDeque::new();
+        let found = |t: Millis| (t <= at).then_some(t);
+        for local in self.sched.after(&start).rev().take(MAX_CANDIDATES) {
+            let (a, b) = self.instants(&local);
+            // The larger instant comes first going backwards.
+            let (high, low) = match (a, b) {
+                (Some(a), Some(b)) => (Some(b), Some(a)),
+                (a, _) => (a, None),
+            };
+            if let Some(t) = high {
+                while first.front().is_some_and(|&f| f > t) {
+                    if let Some(hit) = first.pop_front().and_then(found) {
+                        return Ok(Some(hit));
+                    }
+                }
+                if let Some(hit) = found(t) {
+                    return Ok(Some(hit));
+                }
+            }
+            if let Some(f) = low {
+                first.push_back(f);
+            }
+        }
+        Ok(first.into_iter().find_map(found))
+    }
+}
+
 /// Next scheduled time of `schedule` in `timezone` strictly after `after`, as Unix ms
-/// (`cron` + `chrono-tz`). `invalid` for a bad expression or zone. Daylight saving time: a
-/// local time that does not exist that day (the clock goes forward) is skipped; a local time
-/// that occurs twice (the clock goes back) is two instants, and each fires.
+/// (`cron` + `chrono-tz`). `invalid` for a bad expression or zone. Daylight saving time as
+/// [`Calendar`] says; an interval is on the epoch grid and has none.
 pub fn next_after(schedule: &str, timezone: &str, after: Millis) -> crate::Result<Option<Millis>> {
     if let Some(period) = interval_ms(schedule) {
         return Ok(after
@@ -150,13 +324,12 @@ pub fn next_after(schedule: &str, timezone: &str, after: Millis) -> crate::Resul
             .checked_add(1)
             .and_then(|n| n.checked_mul(period)));
     }
-    let sched = parse_schedule(schedule)?;
-    let tz = parse_tz(timezone)?;
-    let start = to_utc(after)?.with_timezone(&tz);
-    Ok(sched
-        .after(&start)
-        .map(|t| t.timestamp_millis())
-        .find(|&t| t > after))
+    let mut next = None;
+    Calendar::new(schedule, timezone)?.forward(after, |t| {
+        next = Some(t);
+        false
+    })?;
+    Ok(next)
 }
 
 /// Latest scheduled time of `schedule` in `timezone` at or before `at`, as Unix ms.
@@ -168,16 +341,7 @@ pub fn latest_at_or_before(
     if let Some(period) = interval_ms(schedule) {
         return Ok(Some(at.div_euclid(period).saturating_mul(period)));
     }
-    let sched = parse_schedule(schedule)?;
-    let tz = parse_tz(timezone)?;
-    // Scheduled times are whole seconds; search backwards from just after `at`.
-    let start = to_utc(at.saturating_add(1))?.with_timezone(&tz);
-    Ok(sched
-        .after(&start)
-        .rev()
-        .map(|t| t.timestamp_millis())
-        .take(3)
-        .find(|&t| t <= at))
+    Calendar::new(schedule, timezone)?.latest_at_or_before(at)
 }
 
 /// (1.1.0, P4) A fresh run id: `r-` and 16 random hex digits. The caller chooses it before
@@ -194,8 +358,8 @@ pub fn new_run_id() -> JobRunId {
 /// first attempt, `pending` and not yet placed. The job pass ([`job_pass`]) then places it
 /// like any pod (allocatable CPU and memory, architecture, placement), applies `timeout` and
 /// `retries`, and a drain preempts it (COR-019). Apply creates the run (`run` row) on this
-/// command; for a cron of the public API it also refuses a second active run and records
-/// the `cron_run` row. With an idempotency key the receipt answers a replay with
+/// command; for a cron of the public API it also records the `cron_run` row (other active
+/// runs of the cron do not matter: no concurrency limit, DECISIONS 25). With an idempotency key the receipt answers a replay with
 /// `{"type": "done", "run_id", "job"}`.
 pub fn start_run(app: &str, job: &str, run: JobRunId) -> Command {
     Command::RecordJobAttempt {
@@ -219,16 +383,28 @@ pub const CRON_OCCURRENCES_PER_PAGE_ITEM: usize = 4;
 const _: () = assert!(CRON_SWEEP_PAGE_SIZE * CRON_OCCURRENCES_PER_PAGE_ITEM < MAX_BATCH);
 
 fn due_prefix(cron: &Cron, floor: Millis, now: Millis) -> Result<Vec<Millis>> {
-    let schedule = parse_schedule(&cron.schedule)?;
-    let timezone = parse_tz(&cron.timezone)?;
-    let start = to_utc(floor)?.with_timezone(&timezone);
-    Ok(schedule
-        .after(&start)
-        .map(|tick| tick.timestamp_millis())
-        .filter(|&tick| tick > floor)
-        .take_while(|&tick| tick <= now)
-        .take(CRON_OCCURRENCES_PER_PAGE_ITEM)
-        .collect())
+    let mut out = Vec::new();
+    if interval_ms(&cron.schedule).is_some() {
+        let mut t = floor;
+        while out.len() < CRON_OCCURRENCES_PER_PAGE_ITEM {
+            match next_after(&cron.schedule, &cron.timezone, t)? {
+                Some(next) if next <= now => {
+                    out.push(next);
+                    t = next;
+                }
+                _ => break,
+            }
+        }
+        return Ok(out);
+    }
+    Calendar::new(&cron.schedule, &cron.timezone)?.forward(floor, |tick| {
+        if tick > now {
+            return false;
+        }
+        out.push(tick);
+        out.len() < CRON_OCCURRENCES_PER_PAGE_ITEM
+    })?;
+    Ok(out)
 }
 
 /// Builds the entry for one committed sweep page. Repeated passes use the committed
@@ -275,10 +451,9 @@ pub fn cron_pass(snap: &ClusterSnapshot, now: Millis) -> Vec<Command> {
         .map(|row| (row.cron.as_str(), row))
         .collect();
     let mut out = Vec::new();
+    // A stopped app's crons keep their schedule (DECISIONS 26): a cron's app is network and
+    // ownership context only; `crons.pause` is what holds a cron.
     for (app, cron) in &snap.crons {
-        if snap.apps.iter().any(|a| &a.name == app && a.stopped) {
-            continue;
-        }
         if !snap
             .jobs
             .iter()
