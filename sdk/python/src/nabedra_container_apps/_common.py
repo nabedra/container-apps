@@ -210,6 +210,9 @@ def wait_until(
     When the deadline passes, raises ``expired()`` with the last transient error of the wait as
     its ``__cause__``. ``budget`` is the time left to the deadline (at least ``interval``), so a
     poll never runs far past it. ``poll_first=False`` waits ``interval`` before the first poll.
+
+    Verdicts and ``expired()`` quote wire fields (a deployment's or a drain's ``message``, a run's
+    state), so every error the wait raises passes through ``transport.mask_error``.
     """
     last: ContainerAppsError | None = None
     failures = 0
@@ -221,6 +224,7 @@ def wait_until(
                 result = poll(budget)
             except ContainerAppsError as error:
                 if transport.closed or not retries_exhausted(error):
+                    transport.mask_error(error)
                     raise
                 last = error
                 failures += 1
@@ -233,7 +237,7 @@ def wait_until(
         if deadline is not None:
             remaining = deadline - time.monotonic()
             if remaining <= 0:
-                raise expired() from last
+                raise transport.mask_error(expired()) from last
             delay = min(delay, remaining)
         pause(transport, delay)
 

@@ -272,11 +272,14 @@ class Watch:
             f"the event stream could not be resumed {how}: {detail}; "
             f"a new watch can resume with cursor={self._last}"
         )
+        error: ContainerAppsError
         if isinstance(failure, UnavailableError):
-            return UnavailableError(message, code=failure.code, request_id=failure.request_id, status=failure.status)
-        if failure is None:
-            return TransportError(message)
-        return TransportError(message, code=failure.code, request_id=failure.request_id, status=failure.status)
+            error = UnavailableError(message, code=failure.code, request_id=failure.request_id, status=failure.status)
+        elif failure is None:
+            error = TransportError(message)
+        else:
+            error = TransportError(message, code=failure.code, request_id=failure.request_id, status=failure.status)
+        return self._transport.mask_error(error)
 
     def _pause(self, seconds: float) -> None:
         """Sleeps ``seconds``; returns early when the watch or the client closes."""
