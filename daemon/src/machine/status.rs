@@ -679,6 +679,7 @@ async fn send_reports(
                 machine_usage: None,
                 usage: Vec::new(),
                 facts,
+                scraped: Vec::new(),
             },
             starts: starts.clone(),
             restarts: restarts.clone(),
@@ -916,6 +917,12 @@ async fn send_usage(ctx: &super::MachineContext, next_voter: usize, full: bool, 
         periodic_usage(ctx, all).await
     };
     let voters = super::voters(ctx);
+    if !full {
+        // 1.1.0 (P9): `/metrics` of pods with `source: "app"` rules, at its own pace and in
+        // its own task, so a slow pod never delays the usage samples.
+        let (ctx, voters) = (ctx.clone(), voters.clone());
+        tokio::spawn(async move { super::scrape::send(&ctx, &voters).await });
+    }
     if usage.is_empty() || voters.is_empty() {
         return true;
     }
@@ -929,6 +936,7 @@ async fn send_usage(ctx: &super::MachineContext, next_voter: usize, full: bool, 
             machine_usage: None,
             usage: chunk.to_vec(),
             facts: None,
+            scraped: Vec::new(),
         };
         let Ok(body) = serde_json::to_value(&body) else {
             return true;
@@ -1015,6 +1023,13 @@ pub async fn ingest(
         tokio::spawn(async move {
             raft.share_usage(machine, &usage).await;
         });
+    }
+    // 1.1.0 (P9): scraped custom metrics; the machine sends them to every voter itself.
+    let scraped = report.scraped;
+    if !scraped.is_empty()
+        && let Ok(mut m) = metrics.lock()
+    {
+        m.record_scraped(report.machine, scraped);
     }
     // 1.1.0 (P6): facts measured at the machine's start; `apply` ignores unchanged ones. The
     // machine resends them until its view shows them, so a failure here only waits.

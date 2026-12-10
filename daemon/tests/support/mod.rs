@@ -136,6 +136,7 @@ pub fn status_report(
         machine_usage: None,
         usage: Vec::new(),
         facts: None,
+        scraped: Vec::new(),
     }
 }
 

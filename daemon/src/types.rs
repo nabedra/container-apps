@@ -1702,12 +1702,52 @@ pub struct Webhook {
     pub scope: WebhookScope,
 }
 
+/// One autoscaling rule (P9: materialized from the v2 `Metric`, `state::deploy`).
+/// `Cpu`/`Memory` targets are a fraction of the reservation (`0.7`); a value above 1 is read
+/// as a percent.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "type", rename_all = "snake_case")]
 pub enum Metric {
-    Cpu { target: f64 },
-    Memory { target: f64 },
-    Custom { name: String, target: f64 },
+    Cpu {
+        target: f64,
+    },
+    Memory {
+        target: f64,
+    },
+    Custom {
+        name: String,
+        /// Desired value per pod.
+        target: f64,
+        #[serde(default)]
+        aggregation: ScaleAggregation,
+        #[serde(default)]
+        source: ScaleSource,
+        /// Samples older than this (ms) are stale; `None`: [`crate::scaling::STALE_MS`].
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        max_age: Option<Millis>,
+    },
+}
+
+/// How a custom rule combines its samples (plan `scaling.md`).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ScaleAggregation {
+    /// `desired = ceil(observed_total / target)`.
+    Total,
+    /// `desired = ceil(current_pods * observed_mean / target)` (a rule without the field).
+    #[default]
+    Mean,
+}
+
+/// Where a custom rule's samples come from.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ScaleSource {
+    /// Scraped from the pod's `metrics_port` (`machine::scrape`).
+    App,
+    /// Pushed through the API (`apps.metrics_push`; a rule without the field).
+    #[default]
+    External,
 }
 
 /// Pod autoscaling policy (`Pod.autoscaling`).
@@ -1717,7 +1757,11 @@ pub struct Autoscaling {
     pub min_replicas: u32,
     pub max_replicas: u32,
     pub metrics: Vec<Metric>,
+    /// The scale-down cooldown, and the scale-up one too unless `scale_up_cooldown` is set.
     pub cooldown: String,
+    /// The scale-up cooldown (v2 `Autoscale.scale_up_cooldown`).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub scale_up_cooldown: Option<String>,
     pub idle_timeout: Option<String>,
     /// Server-side (`cluster.autoscaling.pause`).
     #[serde(skip_serializing_if = "is_false")]
@@ -1730,6 +1774,7 @@ impl Default for Autoscaling {
             max_replicas: 1,
             metrics: vec![],
             cooldown: "60s".into(),
+            scale_up_cooldown: None,
             idle_timeout: None,
             paused: false,
         }
@@ -2363,6 +2408,21 @@ pub struct StatusReport {
     /// committed record differs (`UpdateMachineFacts`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub facts: Option<FactsReport>,
+    /// (1.1.0, P9) Custom metrics scraped from this machine's pods (`machine::scrape`),
+    /// sent to every voter; nothing is proposed for them.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub scraped: Vec<ScrapedSample>,
+}
+
+/// (P9) One value of a named metric read from a pod's `/metrics` (all series of the name
+/// summed), at the machine's clock.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct ScrapedSample {
+    pub instance: InstanceId,
+    pub allocated_at: LogIndex,
+    pub name: String,
+    pub value: f64,
+    pub at: Millis,
 }
 
 /// A voter's acknowledgement: these (instance, generation) pairs are committed or ignored

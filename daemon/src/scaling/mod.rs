@@ -1,29 +1,47 @@
-//! Owner: C. Plan: Scope (should-ship: pod autoscaling, machine autoscaling requests),
-//! SDK reference (scaling), Tests T5 (square-wave autoscaler).
+//! Owner: P9 (app autoscaling and metrics). Plan: `plans/1.1.0/cluster/app/scaling.md`,
+//! `app.md` (metrics), `pod_spec.md` (`metrics_port`); wire: v2.md §7.1, §9, §11.
 //!
-//! I/O-free: the pod autoscaler (inside `min_replicas..max_replicas`, at most one change
-//! per cooldown) and the capacity pass (`capacity.requested` / `available` / `failed`
-//! events for `MachineAutoscaling`). Usage arrives with status reports and custom metrics
-//! with `pod.metrics_push`; both are held in memory on every voter in [`Metrics`].
+//! I/O-free core of the app autoscaler, the in-memory metrics store every voter keeps, and the
+//! leader task that runs the autoscaler ([`AutoscaleTask`]). The read and push routes are in
+//! [`api`]; `/metrics` scraping is `machine::scrape`.
 //!
-//! Pod autoscaling (shipped). Each metric gives a ratio of observed to target:
-//! - `Metric.cpu(target)` / `Metric.memory(target)`: utilisation of the pod's active
-//!   instances, summed usage over summed requests (the allocation's `cpu_milli` /
-//!   `memory_bytes`). `target` is a fraction (`0.7`); a value above 1 is read as a percent
-//!   (`70`).
-//! - `Metric.custom(name, target)`: the last value pushed for the pod, read as a
-//!   per-replica average, over `target`.
+//! **Metrics store** ([`Metrics`], memory only, on every voter). CPU and memory usage per
+//! instance arrive with machine status reports (and are shared between voters); custom
+//! samples pushed through `POST /v2/apps/{id}/metrics` are kept by the receiving voter and
+//! handed to every other voter (`/peer/v1/metric`); samples scraped from `metrics_port` are
+//! sent by the machine to every voter. A pushed sample without `pod_id` is the app-wide value
+//! (stored under the internal pod name, `main`); a sample with one belongs to that pod.
 //!
-//! Desired replicas are `ceil(current * ratio)` for the largest ratio (ratios within 10 % of
-//! 1 change nothing), clamped to `min_replicas..max_replicas`, proposed as `ScalePod`.
-//! Samples older than [`STALE_MS`] are ignored; with no fresh sample the count is only
-//! clamped. A pod changes at most once per `cooldown`, and a new leader waits one cooldown
-//! from the start of its term before its first change, so a leader change never shortens it.
-//! `idle_timeout` is not acted on (wake from zero is deferred past 1.0.0).
-//!
-//! Machine autoscaling requests: [`capacity`] (rule "Capacity requests", spec
-//! `archive/design-review-2026-12-07:specs/capacity`).
+//! **Autoscaler** (the leader, every `autoscale_interval` and when a full wave of usage
+//! samples arrived). For each autoscaled pod set of a running app, each rule recommends a
+//! count (plan `scaling.md`):
+//! - `Metric.cpu`/`Metric.memory` (target = percent of the reservation) and custom `mean`
+//!   rules: `desired = ceil(current_pods * observed_mean / target)`; for CPU/memory the
+//!   observed mean is summed usage over summed reservation of the pods with a fresh sample
+//!   (60 s); for a custom mean, the mean of the fresh per-pod samples (or the app-wide sample
+//!   when no pod has one).
+//! - Custom `total` rules: `desired = ceil(observed_total / target)`, the total being the
+//!   app-wide sample plus one sample per pod (never a pod twice).
+//! - Rounding: the ceiling of the exact quotient (a quotient within 1e-9 above an integer is
+//!   that integer). There is no tolerance band and no step limit (the plan has neither); the
+//!   cooldowns are the only damping.
+//! - The maximum recommendation of the valid rules wins, clamped to `[min, max]`. A rule with
+//!   missing or stale data (older than its `max_age`; 60 s for usage), or with data for only
+//!   some of the pods, is not valid for a scale-down: the count may then rise on the other
+//!   rules but never fall. A rollout in progress (pods of an older generation still active)
+//!   also holds scale-downs. With no valid rule the count is only clamped.
+//! - Only `total` rules work at zero pods, so only they wake an app scaled to zero.
+//! - Cooldowns: a scale-up waits until `scale_up_cooldown` has passed since the last change
+//!   of the count (either direction), a scale-down until `scale_down_cooldown` has. The time
+//!   of every committed change is persisted (`pod_scale_clock`, written by the apply of
+//!   `ScalePodBounded`), so a leader change never shortens a cooldown.
+//! - Stopped apps are not scaled. The count is runtime state: `ScalePod` never bumps the
+//!   cluster revision, and the deploy core keeps it across deploys (`state::deploy`).
+//! - Scale-down removes the highest ordinals (the apply of the scale gives their pods their
+//!   stop intent); added pods that fit nowhere stay pending (the capacity package reports
+//!   them as `capacity.needed`).
 
+pub mod api;
 pub mod capacity;
 pub use capacity::{CapacityTask, capacity_pass};
 
@@ -36,24 +54,56 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::time::Duration;
 use tokio::sync::watch;
 
-/// A usage sample or custom value older than this is not used.
+/// A custom sample older than this is stale for a rule that names no `max_age`.
 pub const STALE_MS: Millis = 5 * 60 * 1000;
-/// Ratios within this band of 1 change nothing (no flapping around the target).
-const TOLERANCE: f64 = 0.1;
+/// A CPU or memory usage sample older than this is not used (machines report every 30 s at
+/// most, autoscaled pods every `autoscale_interval`).
+pub const USAGE_MAX_AGE_MS: Millis = 60_000;
+/// Samples are dropped from memory this long after they were taken.
+const RETAIN_MS: Millis = 24 * 60 * 60 * 1000;
+/// How often the store looks for samples to drop.
+const PRUNE_EVERY_MS: Millis = 60_000;
 
-/// Recent usage per instance and custom metric values per pod.
+/// The internal pod set every v2 app materializes to (the deploy core's `MAIN_POD`); also the
+/// store key of an app-wide pushed sample.
+pub const MAIN_POD: &str = "main";
+
+/// The opaque pod ID of an app pod (change-map 2.1: `<app>:<slot>:<allocated_at>`); a pod set
+/// other than `main` (1.0.0 apps) also names the set.
+pub fn pod_id_of(instance: &InstanceId, allocated_at: LogIndex) -> String {
+    if instance.pod == MAIN_POD {
+        format!("{}:{}:{allocated_at}", instance.app, instance.ordinal)
+    } else {
+        format!(
+            "{}:{}:{}:{allocated_at}",
+            instance.app, instance.pod, instance.ordinal
+        )
+    }
+}
+
+/// [`pod_id_of`] for an allocation.
+pub fn pod_id(a: &AllocationRecord) -> String {
+    pod_id_of(&a.instance, a.allocated_at)
+}
+
+/// Recent usage per instance and custom metric values.
 #[derive(Debug, Default)]
 pub struct Metrics {
     pub usage: BTreeMap<InstanceId, Usage>,
     /// Origin of the corresponding usage sample, where the producer supplied one.
     pub usage_machines: BTreeMap<InstanceId, MachineId>,
-    /// (app, pod, metric) -> (value, at).
+    /// Pushed samples: (app, key, name) -> (value, at). The key is a pod ID for a per-pod
+    /// sample, else the internal pod name (`main`): the app-wide sample.
     pub custom: BTreeMap<(String, String, String), (f64, Millis)>,
+    /// Scraped samples: (app, pod ID, name) -> (value, at, machine that scraped it).
+    pub scraped: BTreeMap<(String, String, String), (f64, Millis, MachineId)>,
     usage_wave: UsageWave,
+    pruned_at: Millis,
 }
 
 /// One custom metric push, as the voter that received it stamped it; it is handed to every
-/// other voter (`POST /peer/v1/metric`) so each voter's map holds it.
+/// other voter (`POST /peer/v1/metric`) so each voter's map holds it. `pod` is the store key
+/// of [`Metrics::custom`].
 #[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
 pub struct CustomMetric {
     pub app: String,
@@ -117,7 +167,7 @@ impl Metrics {
             && self.usage_wave.cohort == *cohort
             && cohort.keys().all(|id| {
                 self.usage.get(id).is_some_and(|sample| {
-                    now.saturating_sub(sample.at) <= STALE_MS
+                    now.saturating_sub(sample.at) <= USAGE_MAX_AGE_MS
                         && self.from_current_wave(
                             id,
                             sample.at,
@@ -127,12 +177,54 @@ impl Metrics {
             })
     }
 
+    /// Drops samples older than a day (at most once a minute), so the maps stay bounded by
+    /// what was reported recently.
+    fn prune(&mut self, now: Millis) {
+        if now.saturating_sub(self.pruned_at) < PRUNE_EVERY_MS {
+            return;
+        }
+        self.pruned_at = now;
+        let keep = |at: Millis| now.saturating_sub(at) <= RETAIN_MS;
+        self.custom.retain(|_, (_, at)| keep(*at));
+        self.scraped.retain(|_, (_, at, _)| keep(*at));
+        let old: Vec<InstanceId> = self
+            .usage
+            .iter()
+            .filter(|(_, u)| !keep(u.at))
+            .map(|(i, _)| i.clone())
+            .collect();
+        for i in old {
+            self.usage.remove(&i);
+            self.usage_machines.remove(&i);
+        }
+    }
+
     /// Records a pushed custom metric unless this map already holds a later push of it, so a
-    /// push that reaches this voter twice, or after a newer one, changes nothing (COR-127).
+    /// push that reaches this voter twice, or after a newer one, changes nothing (COR-127). A
+    /// sample with the same timestamp replaces the previous one (v2.md §11.2).
     pub(crate) fn record_custom(&mut self, m: CustomMetric) {
+        self.prune(now_ms());
         let key = (m.app, m.pod, m.name);
         if self.custom.get(&key).is_none_or(|(_, at)| *at <= m.at) {
             self.custom.insert(key, (m.value, m.at));
+        }
+    }
+
+    /// Records the samples a machine scraped from its pods (`machine::scrape`).
+    pub(crate) fn record_scraped(&mut self, machine: MachineId, samples: Vec<ScrapedSample>) {
+        self.prune(now_ms());
+        for s in samples {
+            if !s.value.is_finite() || s.instance.pod.contains('.') {
+                continue;
+            }
+            let key = (
+                s.instance.app.clone(),
+                pod_id_of(&s.instance, s.allocated_at),
+                s.name,
+            );
+            if self.scraped.get(&key).is_none_or(|(_, at, _)| *at <= s.at) {
+                self.scraped.insert(key, (s.value, s.at, machine));
+            }
         }
     }
 
@@ -165,6 +257,74 @@ impl Metrics {
         {
             self.usage_wave.changes.send_replace(());
         }
+    }
+
+    /// The latest usage of an allocation, if it is fresh (60 s) and was reported by the
+    /// machine that holds the allocation (`Pod.cpu_usage` / `memory_usage`).
+    pub fn allocation_usage(&self, a: &AllocationRecord, now: Millis) -> Option<Usage> {
+        let u = self.usage.get(&a.instance)?;
+        let origin_ok = self
+            .usage_machines
+            .get(&a.instance)
+            .is_none_or(|m| *m == a.machine);
+        (origin_ok && now.saturating_sub(u.at) <= USAGE_MAX_AGE_MS).then_some(*u)
+    }
+
+    /// Summed fresh usage of these allocations (each instance once): cores and bytes, or
+    /// `None` when none of them has a fresh sample.
+    pub fn usage_sum<'a>(
+        &self,
+        allocations: impl IntoIterator<Item = &'a AllocationRecord>,
+        now: Millis,
+    ) -> (Option<f64>, Option<i64>) {
+        let mut seen = BTreeSet::new();
+        let (mut cpu, mut memory, mut any) = (0u64, 0u64, false);
+        for a in allocations {
+            if a.state != AllocationState::Active || !seen.insert(&a.instance) {
+                continue;
+            }
+            if let Some(u) = self.allocation_usage(a, now) {
+                any = true;
+                cpu = cpu.saturating_add(u.cpu_milli);
+                memory = memory.saturating_add(u.memory_bytes);
+            }
+        }
+        if !any {
+            return (None, None);
+        }
+        (
+            Some(cpu as f64 / 1000.0),
+            Some(i64::try_from(memory).unwrap_or(i64::MAX)),
+        )
+    }
+
+    /// The latest custom value per name of `app`: its app-wide samples (keys without `:`)
+    /// and the samples of the pods in `pods` (pushed or scraped), newest wins.
+    pub fn latest_custom(&self, app: &str, pods: &BTreeSet<String>) -> BTreeMap<String, f64> {
+        let mut latest: BTreeMap<String, (Millis, f64)> = BTreeMap::new();
+        let mut offer = |name: &str, value: f64, at: Millis| {
+            if latest.get(name).is_none_or(|(t, _)| *t <= at) {
+                latest.insert(name.to_string(), (at, value));
+            }
+        };
+        let start = (app.to_string(), String::new(), String::new());
+        for ((a, key, name), (value, at)) in self.custom.range(start.clone()..) {
+            if a != app {
+                break;
+            }
+            if !key.contains(':') || pods.contains(key) {
+                offer(name, *value, *at);
+            }
+        }
+        for ((a, key, name), (value, at, _)) in self.scraped.range(start..) {
+            if a != app {
+                break;
+            }
+            if pods.contains(key) {
+                offer(name, *value, *at);
+            }
+        }
+        latest.into_iter().map(|(n, (_, v))| (n, v)).collect()
     }
 }
 
@@ -214,7 +374,7 @@ fn usage_cohort(snap: &ClusterSnapshot) -> BTreeMap<InstanceId, UsageOwner> {
     cohort
 }
 
-/// Autoscaler memory: last change per pod.
+/// Autoscaler memory: last change per pod set.
 #[derive(Debug, Default)]
 pub struct AutoscaleMemory {
     pub last_change: BTreeMap<(String, String), Millis>,
@@ -235,48 +395,183 @@ fn fraction(target: f64) -> f64 {
     if target > 1.0 { target / 100.0 } else { target }
 }
 
-/// Observed over target for one metric of one pod; `None` without fresh data.
-fn ratio(
-    snap: &ClusterSnapshot,
+fn millis(duration: &str, fallback: Millis) -> Millis {
+    parse_duration(duration)
+        .map(|d| i64::try_from(d.as_millis()).unwrap_or(i64::MAX))
+        .unwrap_or(fallback)
+}
+
+/// `ceil(x)` as a pod count; a quotient within 1e-9 above an integer is that integer.
+fn ceil_count(x: f64) -> u32 {
+    if x.is_nan() || x <= 0.0 {
+        return 0;
+    }
+    let c = (x - 1e-9).ceil();
+    if c >= f64::from(u32::MAX) {
+        u32::MAX
+    } else {
+        c.max(0.0) as u32
+    }
+}
+
+/// What one rule recommends.
+#[derive(Clone, Copy, Debug, PartialEq)]
+struct Recommendation {
+    desired: u32,
+    /// Every pod counted by the rule had a fresh sample (or an app-wide sample covers them):
+    /// the recommendation may lower the count.
+    complete: bool,
+}
+
+/// One rule's recommendation for a pod set of `current` pods whose active allocations are
+/// `allocs`; `None` without fresh data (the rule is then not valid).
+fn recommend(
     metrics: &Metrics,
     app: &str,
     pod: &str,
+    current: u32,
+    allocs: &[&AllocationRecord],
     metric: &Metric,
     now: Millis,
-) -> Option<f64> {
-    let fresh = |at: Millis| now.saturating_sub(at) <= STALE_MS;
+) -> Option<Recommendation> {
+    // The pods the count names; a surge copy of a slot is the same pod for the formula.
+    let counted = |a: &&&AllocationRecord| a.instance.ordinal < current;
     match metric {
-        Metric::Custom { name, target } => {
-            let (value, at) =
-                metrics
-                    .custom
-                    .get(&(app.to_string(), pod.to_string(), name.clone()))?;
-            (fresh(*at) && *target > 0.0 && value.is_finite()).then(|| value / target)
-        }
         Metric::Cpu { target } | Metric::Memory { target } => {
             let cpu = matches!(metric, Metric::Cpu { .. });
             let t = fraction(*target);
-            if !(t > 0.0) {
+            if !(t > 0.0) || current == 0 {
                 return None;
             }
-            let (mut used, mut requested) = (0u64, 0u64);
-            for a in snap.allocations.iter().filter(|a| {
-                a.instance.app == app && a.instance.pod == pod && a.state == AllocationState::Active
-            }) {
-                let Some(u) = metrics.usage.get(&a.instance).filter(|u| fresh(u.at)) else {
+            let mut slots: BTreeMap<u32, (u64, u64)> = BTreeMap::new();
+            for a in allocs.iter().filter(counted) {
+                let Some(u) = metrics.allocation_usage(a, now) else {
                     continue;
                 };
-                if cpu {
-                    used = used.saturating_add(u.cpu_milli);
-                    requested = requested.saturating_add(a.cpu_milli);
+                let sample = if cpu {
+                    (u.cpu_milli, a.cpu_milli)
                 } else {
-                    used = used.saturating_add(u.memory_bytes);
-                    requested = requested.saturating_add(a.memory_bytes);
+                    (u.memory_bytes, a.memory_bytes)
+                };
+                slots.insert(a.instance.ordinal, sample);
+            }
+            let used: u64 = slots.values().map(|(u, _)| *u).fold(0, u64::saturating_add);
+            let reserved: u64 = slots.values().map(|(_, r)| *r).fold(0, u64::saturating_add);
+            if slots.is_empty() || reserved == 0 {
+                return None;
+            }
+            let mean = used as f64 / reserved as f64;
+            Some(Recommendation {
+                desired: ceil_count(f64::from(current) * mean / t),
+                complete: slots.len() >= current as usize,
+            })
+        }
+        Metric::Custom {
+            name,
+            target,
+            aggregation,
+            source,
+            max_age,
+        } => {
+            if !(*target > 0.0) || !target.is_finite() {
+                return None;
+            }
+            let max_age = max_age.unwrap_or(STALE_MS);
+            let fresh = |at: Millis| now.saturating_sub(at) <= max_age;
+            // Per pod (slot): the newest fresh sample of its allocations.
+            let mut per_pod: BTreeMap<u32, (Millis, f64)> = BTreeMap::new();
+            for a in allocs.iter().filter(counted) {
+                let key = (app.to_string(), pod_id(a), name.clone());
+                let sample = match source {
+                    ScaleSource::External => metrics.custom.get(&key).copied(),
+                    ScaleSource::App => metrics
+                        .scraped
+                        .get(&key)
+                        .filter(|(_, _, by)| *by == a.machine)
+                        .map(|(v, at, _)| (*v, *at)),
+                };
+                let Some((value, at)) = sample.filter(|(v, at)| v.is_finite() && fresh(*at)) else {
+                    continue;
+                };
+                let slot = per_pod.entry(a.instance.ordinal).or_insert((at, value));
+                if slot.0 < at {
+                    *slot = (at, value);
                 }
             }
-            (requested > 0).then(|| (used as f64 / requested as f64) / t)
+            let global = match source {
+                ScaleSource::External => metrics
+                    .custom
+                    .get(&(app.to_string(), pod.to_string(), name.clone()))
+                    .filter(|(v, at)| v.is_finite() && fresh(*at))
+                    .map(|(v, _)| *v),
+                ScaleSource::App => None,
+            };
+            let all_pods = per_pod.len() >= current as usize;
+            match aggregation {
+                ScaleAggregation::Total => {
+                    if global.is_none() && per_pod.is_empty() {
+                        return None;
+                    }
+                    let total =
+                        global.unwrap_or(0.0) + per_pod.values().map(|(_, v)| v).sum::<f64>();
+                    Some(Recommendation {
+                        desired: ceil_count(total / target),
+                        complete: global.is_some() || all_pods,
+                    })
+                }
+                ScaleAggregation::Mean => {
+                    if current == 0 {
+                        return None;
+                    }
+                    let (mean, complete) = if !per_pod.is_empty() {
+                        let sum: f64 = per_pod.values().map(|(_, v)| v).sum();
+                        (sum / per_pod.len() as f64, all_pods)
+                    } else {
+                        (global?, true)
+                    };
+                    Some(Recommendation {
+                        desired: ceil_count(f64::from(current) * mean / target),
+                        complete,
+                    })
+                }
+            }
         }
     }
+}
+
+/// The count the policy wants for a pod set (before cooldowns): the maximum recommendation
+/// of the valid rules, never below `current` while any rule lacks data or a rollout is in
+/// progress, clamped to `[min, max]`.
+fn decide(
+    policy: &Autoscaling,
+    metrics: &Metrics,
+    app: &str,
+    pod: &Pod,
+    generation: u64,
+    allocs: &[&AllocationRecord],
+    now: Millis,
+) -> u32 {
+    let current = pod.replicas;
+    let mut best: Option<u32> = None;
+    let mut hold_down = false;
+    for m in &policy.metrics {
+        match recommend(metrics, app, &pod.name, current, allocs, m, now) {
+            Some(r) => {
+                best = best.max(Some(r.desired));
+                hold_down |= !r.complete;
+            }
+            None => hold_down = true,
+        }
+    }
+    // A rollout in progress keeps the pods it counts on.
+    if allocs.iter().any(|a| a.generation != generation) {
+        hold_down = true;
+    }
+    let mut desired = best.unwrap_or(current);
+    if hold_down {
+        desired = desired.max(current);
+    }
+    policy.clamp_replicas(desired)
 }
 
 /// `ScalePod` commands that change `replicas` (merged into the committed spec by `apply`).
@@ -297,7 +592,16 @@ fn evaluate_pods(
     sampled_pods: Option<&BTreeSet<(&str, &str)>>,
 ) -> Vec<Command> {
     let mut out = Vec::new();
-    for (app, pod, _generation) in &snap.pods {
+    let mut allocs: BTreeMap<(&str, &str), Vec<&AllocationRecord>> = BTreeMap::new();
+    for a in &snap.allocations {
+        if a.state == AllocationState::Active {
+            allocs
+                .entry((a.instance.app.as_str(), a.instance.pod.as_str()))
+                .or_default()
+                .push(a);
+        }
+    }
+    for (app, pod, generation) in &snap.pods {
         if sampled_pods.is_some_and(|sampled| !sampled.contains(&(app.as_str(), pod.name.as_str())))
         {
             continue;
@@ -308,10 +612,25 @@ fn evaluate_pods(
         if policy.paused || pod.stopped || snap.apps.iter().any(|a| &a.name == app && a.stopped) {
             continue;
         }
+        let current = pod.replicas;
+        let mine = allocs
+            .get(&(app.as_str(), pod.name.as_str()))
+            .map(Vec::as_slice)
+            .unwrap_or_default();
+        let desired = decide(policy, metrics, app, pod, *generation, mine, now);
+        if desired == current {
+            continue;
+        }
+        let down = millis(&policy.cooldown, 300_000);
+        let cooldown = if desired > current {
+            policy
+                .scale_up_cooldown
+                .as_deref()
+                .map_or(down, |up| millis(up, 30_000))
+        } else {
+            down
+        };
         let key = (app.clone(), pod.name.clone());
-        let cooldown = parse_duration(&policy.cooldown)
-            .map(|d| i64::try_from(d.as_millis()).unwrap_or(i64::MAX))
-            .unwrap_or(60_000);
         if memory
             .last_change
             .get(&key)
@@ -319,37 +638,14 @@ fn evaluate_pods(
         {
             continue;
         }
-        let current = pod.replicas;
-        let base = f64::from(current.max(1));
-        let wanted = policy
-            .metrics
-            .iter()
-            .filter_map(|m| ratio(snap, metrics, app, &pod.name, m, now))
-            .map(|r| {
-                if (r - 1.0).abs() <= TOLERANCE {
-                    current
-                } else {
-                    let d = (base * r).ceil();
-                    if d >= f64::from(u32::MAX) {
-                        u32::MAX
-                    } else {
-                        d.max(0.0) as u32
-                    }
-                }
-            })
-            .max()
-            .unwrap_or(current);
-        let desired = policy.clamp_replicas(wanted);
-        if desired != current {
-            tracing::info!(app = %app, pod = %pod.name, from = current, to = desired, "autoscale");
-            out.push(Command::ScalePod {
-                app: app.clone(),
-                pod: pod.name.clone(),
-                replicas: desired,
-                observed_at: Some(snap.applied),
-            });
-            memory.last_change.insert(key, now);
-        }
+        tracing::info!(app = %app, pod = %pod.name, from = current, to = desired, "autoscale");
+        out.push(Command::ScalePod {
+            app: app.clone(),
+            pod: pod.name.clone(),
+            replicas: desired,
+            observed_at: Some(snap.applied),
+        });
+        memory.last_change.insert(key, now);
     }
     // Forget pods that no longer exist.
     memory
@@ -362,7 +658,6 @@ fn evaluate_pods(
 #[derive(Default)]
 pub struct AutoscaleTask {
     memory: AutoscaleMemory,
-    term_start: Millis,
 }
 
 #[async_trait]
@@ -384,8 +679,8 @@ impl LeaderTask for AutoscaleTask {
             .lock()
             .map_err(|_| Error::internal("autoscaler metrics lock poisoned"))?
             .track_usage_wave(BTreeMap::new());
+        // The committed scale times (`pod_scale_clock`) are the cooldown clock of a new term.
         self.memory.last_change.clear();
-        self.term_start = now_ms();
         Ok(())
     }
     async fn tick(&mut self, ctx: &LeaderContext) -> Result<()> {
@@ -402,16 +697,6 @@ impl AutoscaleTask {
         let (snap, times) = tokio::task::spawn_blocking(move || reader.autoscaling_inputs())
             .await
             .map_err(Error::internal)??;
-        // A new leader counts its term start as the last change of every pod it has not
-        // changed yet, so a leader change never shortens a cooldown.
-        for (app, pod, _) in &snap.pods {
-            if pod.autoscaling.is_some() {
-                self.memory
-                    .last_change
-                    .entry((app.clone(), pod.name.clone()))
-                    .or_insert(self.term_start);
-            }
-        }
         self.memory.observe_committed(times);
         let cohort = usage_cohort(&snap);
         let commands = {
@@ -420,6 +705,7 @@ impl AutoscaleTask {
                 .lock()
                 .map_err(|_| Error::internal("autoscaler metrics lock poisoned"))?;
             let now = now_ms();
+            metrics.prune(now);
             let commands = if need_complete_wave {
                 if !metrics.complete_wave(&cohort, now) {
                     return Ok(());

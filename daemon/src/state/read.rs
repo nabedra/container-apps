@@ -788,6 +788,11 @@ impl StateReader {
         self.read(|c| db::allocs_with_prefix(c, &format!("{app}/")))
     }
 
+    /// (P9) Every active allocation (pods and run attempts): `GET /v2/cluster/metrics`.
+    pub fn active_allocations(&self) -> Result<Vec<AllocationRecord>> {
+        self.read(|c| db::allocs_where(c, "WHERE state = 'active'", &[]))
+    }
+
     /// The home machine of each instance's data of volume `name` of `app` ('' for a
     /// top-level volume), by instance (G14). Kept while the volume row exists, also after
     /// its app and pods are deleted.
