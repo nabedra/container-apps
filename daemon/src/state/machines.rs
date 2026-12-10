@@ -249,7 +249,12 @@ pub(crate) fn set_state(
         m.state = s;
     }
     if let Some(r) = reachable {
-        if r != m.reachable && (!lifecycle || (!r && before.joined)) {
+        // v2.md §12.2: `machine.lost` when a joined machine becomes unreachable and
+        // `machine.ready` when it is reachable (`active`) again, so the stream never leaves a
+        // machine that came back reading lost (a worker whose daemon restarts right after
+        // enrolment is unreachable for a moment). A machine that has not joined yet gets
+        // `machine.ready` with its join instead.
+        if r != m.reachable && (!lifecycle || before.joined) {
             ctx.event(
                 if r {
                     event_type::MACHINE_READY
