@@ -53,10 +53,29 @@ pub(crate) fn voter_addrs(ctx: &ApiContext) -> Vec<std::net::SocketAddr> {
         .unwrap_or_default()
 }
 
+/// (1.1.0) Marks a request relayed for the local operator of the relaying controller (a call
+/// on its Unix socket, which carries no key: v2.md §4, "the Unix socket caller is admin").
+/// The relaying daemon sets it itself, never copies it from a request, and a voter honours it
+/// only on `/peer/v1/admin`, whose caller is authenticated by its machine certificate and
+/// must be a control-plane machine (`peer::peer_auth`); a request that carries a bearer is
+/// authenticated by the bearer.
+pub(crate) const LOCAL_OPERATOR_HEADER: &str = "x-nca-local-operator";
+
 pub(crate) async fn relay_to_voter(
     ctx: &ApiContext,
     cluster: &crate::NodeCluster,
     req: Request<Body>,
+) -> crate::Result<Response<Body>> {
+    relay_to_voter_as(ctx, cluster, req, false).await
+}
+
+/// [`relay_to_voter`]; `local_operator`: the request came on this machine's Unix socket
+/// without a key and is relayed as its local operator ([`LOCAL_OPERATOR_HEADER`]).
+pub(crate) async fn relay_to_voter_as(
+    ctx: &ApiContext,
+    cluster: &crate::NodeCluster,
+    req: Request<Body>,
+    local_operator: bool,
 ) -> crate::Result<Response<Body>> {
     let relay = cluster
         .raft
@@ -98,6 +117,7 @@ pub(crate) async fn relay_to_voter(
             pq,
             &parts.headers,
             body.clone(),
+            local_operator,
         )
         .await
         {
@@ -127,12 +147,23 @@ pub(crate) async fn forward_to(
     path_and_query: &str,
     headers: &HeaderMap,
     body: Bytes,
+    local_operator: bool,
 ) -> crate::Result<Response<Body>> {
     let uri = format!("/peer/v1/admin{path_and_query}");
     let timeout = ctx.cfg.propose_timeout + ctx.cfg.view_poll_timeout;
     if !is_stream(path_and_query) {
         if let Some(raft) = cluster.raft.as_ref() {
-            return relay_pooled(raft, addr, method, &uri, headers, body, timeout).await;
+            return relay_pooled(
+                raft,
+                addr,
+                method,
+                &uri,
+                headers,
+                body,
+                timeout,
+                local_operator,
+            )
+            .await;
         }
     }
     let mut b = Request::builder()
@@ -151,6 +182,9 @@ pub(crate) async fn forward_to(
     }
     if let Some(v) = headers.get("idempotency-key") {
         b = b.header("idempotency-key", v.clone());
+    }
+    if local_operator {
+        b = b.header(LOCAL_OPERATOR_HEADER, "1");
     }
     let req = b
         .body(http_body_util::Full::new(body))
@@ -180,6 +214,7 @@ pub(crate) fn is_stream(path_and_query: &str) -> bool {
 /// content type, entity tag, body) is passed on as it is. A request that was never sent is
 /// `unavailable` (the caller may try another voter); a write sent and not answered is
 /// `unknown_outcome`, never retried.
+#[allow(clippy::too_many_arguments)]
 async fn relay_pooled(
     raft: &crate::raft::RaftHandle,
     addr: std::net::SocketAddr,
@@ -188,6 +223,7 @@ async fn relay_pooled(
     headers: &HeaderMap,
     body: Bytes,
     timeout: std::time::Duration,
+    local_operator: bool,
 ) -> crate::Result<Response<Body>> {
     use crate::raft::net::CallError;
     #[cfg(feature = "integration-faults")]
@@ -201,6 +237,9 @@ async fn relay_pooled(
     }
     if let Some(v) = headers.get("idempotency-key").and_then(|v| v.to_str().ok()) {
         hs.push(("idempotency-key", v));
+    }
+    if local_operator {
+        hs.push((LOCAL_OPERATOR_HEADER, "1"));
     }
     let write = *method != Method::GET && *method != Method::HEAD;
     let lost = |e: Error| {

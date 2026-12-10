@@ -22,7 +22,12 @@
 //! `pending_op` (`create|attach|detach|resize|delete`), its latest event `pending_event`, sent
 //! at `pending_since`; an unanswered request is emitted again every `volume_repeat`. An answer
 //! that does not match `pending_op` changes nothing (`applied: false`). `failed` keeps
-//! `pending_op` (what failed); a redeploy of the app retries ([`retry_failed`]).
+//! `pending_op` (what failed); a redeploy of the app retries ([`retry_failed`]). Removing the
+//! volume (or its app) resets earlier failures so the removal proceeds; a request that fails
+//! after the removal is final: a row without a disk goes, one with a disk stays `failed` and
+//! is shown by the status until a redeploy declares the volume again ([`volume_removed`]).
+//! A row of a replica slot that no longer exists (a scale-down) goes if it never got a disk;
+//! a disk is kept for the slot (detached once idle) and reused when the app scales up.
 
 use super::apply::Ctx;
 use super::db;
@@ -462,15 +467,20 @@ pub(crate) fn request(ctx: &Ctx<'_>, volume_id: &str, op: VolumeOp, payload: &Va
             let Some(mut row) = row else {
                 return ignored();
             };
-            if !row.removed || row.retained {
-                return ignored();
-            }
             if p.forget {
-                if row.external_id.is_some() || row.in_flight().is_some() {
+                // A row that never got a disk: of a removed volume, or of a replica slot that
+                // no longer exists (a scale-down).
+                if row.external_id.is_some()
+                    || row.in_flight().is_some()
+                    || !((row.removed && !row.retained) || slot_gone(ctx.c, &row)?)
+                {
                     return ignored();
                 }
                 forget(ctx, &row.volume_id)?;
                 return Ok(Outcome::Done);
+            }
+            if !row.removed || row.retained {
+                return ignored();
             }
             if row.external_id.is_none() {
                 return ignored();
@@ -487,6 +497,24 @@ pub(crate) fn request(ctx: &Ctx<'_>, volume_id: &str, op: VolumeOp, payload: &Va
             begin(ctx, &mut row, VolumeOp::Delete)
         }
     }
+}
+
+/// Whether the persistent slot of `row` no longer exists: its volume is still declared, the
+/// slot is at or above the declared replica count (a stopped app keeps its count) and no pod
+/// of the slot is placed. A disk of such a slot is kept (plan: "Scaling down stops the
+/// highest slots but keeps their volumes; scaling back up reuses them"); a row that never got
+/// a disk names nothing and goes.
+fn slot_gone(c: &Connection, row: &VolumeRow) -> Result<bool> {
+    let (Some(slot), Some(instance)) = (row.slot, row.instance()) else {
+        return Ok(false);
+    };
+    if row.removed {
+        return Ok(false);
+    }
+    let replicas = db::get_typed::<Pod>(c, Kind::Pod, &row.app, MAIN_POD)?
+        .map(|(p, _)| p.replicas)
+        .unwrap_or(0);
+    Ok(slot >= replicas && db::allocs_of_instance(c, &instance)?.is_empty())
 }
 
 /// A machine that is gone, or committed unreachable.
@@ -666,6 +694,15 @@ pub(crate) fn answer(ctx: &Ctx<'_>, volume_id: &str, answer: &VolumeAnswer) -> R
             if pending.is_none() {
                 return stale;
             }
+            if row.removed && row.external_id.is_none() {
+                // A removed volume that never got a disk: nothing exists and no redeploy will
+                // ask again, so the row ends here.
+                forget(ctx, &row.volume_id)?;
+                return Ok(Outcome::Applied { applied: true });
+            }
+            // On a removed volume `failed` is final: the leader asks nothing more (the removal
+            // already reset the failures before it, `volume_removed`), the status shows it,
+            // and a redeploy that declares the volume again takes it back and retries.
             row.state = FAILED.into();
             row.message = Some(message.chars().take(MESSAGE_MAX).collect());
             row.pending_event = None;
@@ -709,11 +746,15 @@ fn fence(ctx: &Ctx<'_>, row: &VolumeRow) -> Result<()> {
 /// disks and exports are kept and reported `retained`; without, they are detached and
 /// deleted by the leader. Rows that never got a disk are dropped.
 pub(crate) fn volume_removed(ctx: &Ctx<'_>, app: &str, name: &str, retain: bool) -> Result<()> {
-    for row in rows_of(ctx.c, app, name)? {
+    for mut row in rows_of(ctx.c, app, name)? {
         let never_made = row.external_id.is_none()
             && (row.in_flight().is_none() || row.state == FAILED || row.state == PENDING);
         if never_made && row.in_flight() != Some(VolumeOp::Create) {
             forget(ctx, &row.volume_id)?;
+        } else if row.state == FAILED && !row.removed {
+            // A disk whose last request failed goes through the removal (detach, then delete
+            // unless retained) instead of waiting for a redeploy that will not come.
+            reset_failed(ctx, &mut row)?;
         }
     }
     ctx.c.execute(
@@ -754,31 +795,36 @@ pub(crate) fn retry_failed(ctx: &Ctx<'_>, app: &str) -> Result<()> {
         "WHERE app = ?1 AND state = 'failed' ORDER BY name, slot",
         &[&app],
     )? {
-        let back = match row.pending_op.as_deref().and_then(parse_op) {
-            Some(VolumeOp::Create) if row.external_id.is_none() => {
-                forget(ctx, &row.volume_id)?;
-                continue;
-            }
-            Some(VolumeOp::Create | VolumeOp::Attach) => {
-                row.machine = None;
-                DETACHED
-            }
-            Some(VolumeOp::Detach | VolumeOp::Resize) => AVAILABLE,
-            Some(VolumeOp::Delete) => {
-                if row.persistent() {
-                    DETACHED
-                } else {
-                    AVAILABLE
-                }
-            }
-            None => PENDING,
-        };
-        row.target_size = None;
-        row.force = false;
-        settle(&mut row, back);
-        save(ctx.c, &row)?;
+        reset_failed(ctx, &mut row)?;
     }
     Ok(())
+}
+
+/// A `failed` row back to where its failed request started (a failed create that made no
+/// disk is dropped), so the leader asks again.
+fn reset_failed(ctx: &Ctx<'_>, row: &mut VolumeRow) -> Result<()> {
+    let back = match row.pending_op.as_deref().and_then(parse_op) {
+        Some(VolumeOp::Create) if row.external_id.is_none() => {
+            return forget(ctx, &row.volume_id);
+        }
+        Some(VolumeOp::Create | VolumeOp::Attach) => {
+            row.machine = None;
+            DETACHED
+        }
+        Some(VolumeOp::Detach | VolumeOp::Resize) => AVAILABLE,
+        Some(VolumeOp::Delete) => {
+            if row.persistent() {
+                DETACHED
+            } else {
+                AVAILABLE
+            }
+        }
+        None => PENDING,
+    };
+    row.target_size = None;
+    row.force = false;
+    settle(row, back);
+    save(ctx.c, row)
 }
 
 /// (drain) Starts the detach of every external disk attached to `machine` whose slot has no
@@ -1030,7 +1076,14 @@ pub(crate) fn status(
     name: &str,
 ) -> Result<Option<Vec<wire::VolumeStatus>>> {
     let Some(entry) = entry(c, app, name)? else {
-        return Ok(None);
+        // A volume removed without `retain` has no declaration left, but its disks still go
+        // through the removal (detach, delete) or ended `failed` there: they are shown until
+        // their rows go.
+        let rows = rows_of(c, app, name)?;
+        if rows.is_empty() {
+            return Ok(None);
+        }
+        return Ok(Some(rows.iter().map(status_of_row).collect()));
     };
     let is_declared = declared(c, app, name)?.is_some();
     let row = db::get_typed::<Volume>(c, Kind::Volume, app, name)?.map(|(v, _)| v);
