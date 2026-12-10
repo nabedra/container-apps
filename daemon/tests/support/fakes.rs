@@ -789,6 +789,7 @@ impl ContainerRuntime for FakeRuntime {
                 labels: c.spec.labels.clone(),
                 state: c.state,
                 exit_code: c.exit_code,
+                oom_killed: false,
                 started_at: c.started_at,
                 ip: c.spec.ip,
                 image_digest: c.digest.clone(),

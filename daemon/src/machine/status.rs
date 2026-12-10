@@ -1066,6 +1066,24 @@ pub async fn ingest(
             })
         };
         let command = if let Some(cmd) = job_attempt {
+            // How the attempt's container ended (its exit code, an OOM kill) goes on the
+            // pod's detail just before the attempt's end, which reads it for the run's
+            // `exit_code` and `message` (the allocation and its detail go with that end).
+            if matches!(r.status, InstanceStatus::Stopped | InstanceStatus::Failed)
+                && r.message.is_some()
+            {
+                pending.push((
+                    pair.clone(),
+                    Command::RecordPodDetail {
+                        instance: r.instance.clone(),
+                        generation: r.generation,
+                        machine: report.machine,
+                        allocated_at: r.allocated_at,
+                        status: r.status,
+                        message: r.message.clone(),
+                    },
+                ));
+            }
             cmd
         } else if r.instance.pod.contains('.') && !r.removed && !committable(r.status) {
             settled.push(pair);

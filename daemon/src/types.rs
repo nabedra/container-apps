@@ -2067,6 +2067,10 @@ pub struct ContainerStatus {
     pub labels: Labels,
     pub state: ContainerState,
     pub exit_code: Option<i64>,
+    /// An exited container whose memory limit or the machine's memory ran out (the kernel
+    /// OOM killer ended it).
+    #[serde(default)]
+    pub oom_killed: bool,
     pub started_at: Option<Millis>,
     pub ip: Option<Ipv4Addr>,
     pub image_digest: Option<ImageDigest>,

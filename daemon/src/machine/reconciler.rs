@@ -215,7 +215,7 @@ pub fn plan(
                 };
                 if memory.reported.get(k) != Some(&status) {
                     let mut r = report(k, status);
-                    r.message = c.exit_code.map(|e| format!("exit code {e}"));
+                    r.message = Some(exit_report(c, 1));
                     actions.push(Action::Report(r));
                 }
                 continue;
@@ -648,8 +648,22 @@ fn report_exit(
     }
     *entry = (entry.0.saturating_add(1), seen);
     let mut r = report(key, InstanceStatus::Failed);
-    r.message = Some(crate::state::rollout::exit_message(c.exit_code, entry.0));
+    r.message = Some(exit_report(c, entry.0));
     send(ctx, memory, r);
+}
+
+/// The message of a container's exit (`Pod.message`, a run's message): its exit code (read
+/// back by [`crate::state::rollout::exit_code`]), whether the kernel's OOM killer ended it,
+/// and how often it exited when more than once.
+fn exit_report(c: &ContainerStatus, times: u32) -> String {
+    let mut m = crate::state::rollout::exit_message(c.exit_code, 1);
+    if c.oom_killed {
+        m.push_str(" (OOM-killed: out of memory)");
+    }
+    if times > 1 {
+        m.push_str(&format!(" ({times} exits)"));
+    }
+    m
 }
 
 fn attempt_status(

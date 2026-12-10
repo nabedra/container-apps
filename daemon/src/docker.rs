@@ -1055,12 +1055,24 @@ impl ContainerRuntime for Docker {
                 .and_then(|i| i.split_once('@'))
                 .map(|(_, d)| ImageDigest(d.to_string()));
             let started_at = c.get("Created").and_then(|t| t.as_i64()).map(|t| t * 1000);
+            // The list does not say why a container ended. An OOM kill is a SIGKILL (137):
+            // only those are inspected.
+            let oom_killed = state == ContainerState::Exited
+                && exit_code == Some(137)
+                && valid_name(id)
+                && self
+                    .call_json("GET", &format!("/containers/{id}/json"), None)
+                    .await
+                    .ok()
+                    .and_then(|info| info.pointer("/State/OOMKilled").and_then(Value::as_bool))
+                    .unwrap_or(false);
             out.push(ContainerStatus {
                 id: ContainerId(id.to_string()),
                 name,
                 labels,
                 state,
                 exit_code,
+                oom_killed,
                 started_at,
                 ip,
                 image_digest,

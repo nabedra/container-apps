@@ -621,8 +621,14 @@ fn finished(state: &str) -> bool {
 /// Brings the `cron_run` row of `run` (if it is a run of a v2 cron) up to date with its
 /// attempts and emits `run.started` (an attempt starts running) and `run.succeeded`,
 /// `run.failed` or `run.cancelled` (the run ends) with the v2.md §12 data. `message`
-/// explains a failure. A finished run never changes.
-pub(crate) fn sync_run(ctx: &Ctx<'_>, run: &JobRunId, message: Option<String>) -> Result<()> {
+/// explains a failure and `exit_code` is the failed attempt's (a success is 0). A finished
+/// run never changes.
+pub(crate) fn sync_run(
+    ctx: &Ctx<'_>,
+    run: &JobRunId,
+    message: Option<String>,
+    exit_code: Option<i64>,
+) -> Result<()> {
     let row: Option<(String, String, i64, Option<i64>)> = ctx
         .c
         .query_row(
@@ -671,7 +677,11 @@ pub(crate) fn sync_run(ctx: &Ctx<'_>, run: &JobRunId, message: Option<String>) -
         (_, s) => s,
     };
     let end = finished(state);
-    let exit_code = (state == "succeeded").then_some(0i64);
+    let exit_code = match state {
+        "succeeded" => Some(0i64),
+        "failed" => exit_code,
+        _ => None,
+    };
     let message = match state {
         "failed" => Some(message.unwrap_or_else(|| "the run failed".to_string())),
         "cancelled" => Some(message.unwrap_or_else(|| "the run was cancelled".to_string())),
