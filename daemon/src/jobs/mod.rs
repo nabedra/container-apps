@@ -380,6 +380,27 @@ fn place(snap: &ClusterSnapshot, app: &str, job: &Job) -> Option<MachineId> {
     )
 }
 
+/// (1.1.0, P8) Where the next attempt of run `r` goes: a handler run only on a controller,
+/// within its handler reservation (`scheduler::handler_rule`); any other run by [`place`].
+fn place_run(snap: &ClusterSnapshot, r: &ActiveRun, job: &Job) -> Option<MachineId> {
+    if !crate::state::handlers::is_handler_run_id(&r.run.0) {
+        return place(snap, &r.app, job);
+    }
+    let archs: &[String] = snap
+        .image_platforms
+        .get(&r.app)
+        .and_then(|images| images.get(&job.image))
+        .map_or(&[], Vec::as_slice);
+    crate::scheduler::handler_rule::place(snap, job_request(job), archs)
+}
+
+/// (1.1.0, P8) How long a handler run waits after its `failed`-th failed attempt before the
+/// next one (v2.md §15): 1 s, doubling, at most 5 minutes.
+pub fn next_attempt_delay(failed: u32) -> Duration {
+    let exp = failed.saturating_sub(1).min(20);
+    Duration::from_secs(1u64 << exp).min(Duration::from_secs(300))
+}
+
 /// What [`best_machine`] needs of each machine's allocations, read from a snapshot once:
 /// the capacity pass asks about every pending instance, and a scan of every allocation per
 /// machine per instance is quadratic in the cluster size (seconds on the leader's runtime
@@ -572,7 +593,7 @@ pub fn job_pass(snap: &ClusterSnapshot, now: Millis) -> Vec<Command> {
                 if replace_must_wait(snap, r) {
                     return;
                 }
-                if let Some(m) = place(snap, &r.app, job) {
+                if let Some(m) = place_run(snap, r, job) {
                     out.push(attempt_cmd(r, r.attempt + 1, JobRunState::Pending, Some(m)));
                 }
             } else if machine_lost && !machine_removed {
@@ -592,7 +613,7 @@ pub fn job_pass(snap: &ClusterSnapshot, now: Millis) -> Vec<Command> {
                 if replace_must_wait(snap, r) {
                     continue;
                 }
-                if let Some(m) = place(snap, &r.app, job) {
+                if let Some(m) = place_run(snap, r, job) {
                     out.push(attempt_cmd(r, r.attempt + 1, JobRunState::Pending, Some(m)));
                 }
             }
@@ -601,7 +622,7 @@ pub fn job_pass(snap: &ClusterSnapshot, now: Millis) -> Vec<Command> {
                 if replace_must_wait(snap, r) {
                     continue;
                 }
-                if let Some(m) = place(snap, &r.app, job) {
+                if let Some(m) = place_run(snap, r, job) {
                     out.push(attempt_cmd(
                         r,
                         r.attempt.max(1),
