@@ -83,6 +83,8 @@ pub(crate) fn run(
     c.execute_batch("SAVEPOINT nca_cmd")?;
     let response = dispatch(&ctx, &entry.command).and_then(|outcome| {
         super::lifecycle::observe(&ctx, &entry.command, &outcome)?;
+        // Decision 57: the pod addresses this entry released carry its time.
+        alloc::stamp_released(&ctx)?;
         Ok(outcome)
     });
     match &response {

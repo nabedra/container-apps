@@ -331,8 +331,8 @@ fn check_fit_with(
         }
     }
 
-    // Pod addresses: the lowest free host address of the block; the first host is the
-    // bridge gateway.
+    // A free host address of the block (the first host is the bridge gateway): the proof that
+    // the machine has room for one more pod. [`insert_alloc`] chooses which one it gets.
     machine
         .block
         .hosts()
@@ -346,6 +346,101 @@ fn check_fit_with(
         })
 }
 
+/// How long a released pod address is not handed out again (decision 57): longer than any
+/// machine's view takes to drop it, so a lagging machine's stale route never reaches another
+/// pod that got the address.
+pub(crate) const ADDRESS_QUARANTINE_MS: Millis = 60_000;
+
+/// Gives the addresses released by this entry (`db::delete_alloc_copy` leaves their time
+/// open) the entry's time. Run once per entry, after its command.
+pub(crate) fn stamp_released(ctx: &Ctx<'_>) -> Result<()> {
+    ctx.c
+        .prepare_cached("UPDATE released_address SET released_ms = ?1 WHERE released_ms IS NULL")?
+        .execute([ctx.at])?;
+    Ok(())
+}
+
+/// Decision 57: the address a new allocation on `machine` gets. Next-fit: the first free host
+/// address of the block after the last one handed out there (wrapping around), skipping the
+/// addresses released less than [`ADDRESS_QUARANTINE_MS`] ago; when the block has no other
+/// free address, the free one released longest ago. Decided from committed rows and the
+/// entry's own time only, so every replica picks the same.
+fn pick_address(ctx: &Ctx<'_>, machine: MachineId) -> Result<Ipv4Addr> {
+    let no_room = || {
+        violates(
+            "G05_NoOverCapacity",
+            format!("machine {machine} has no free pod address"),
+        )
+    };
+    let record = db::get_machine(ctx.c, machine)?.ok_or_else(no_room)?;
+    let key = machine.to_string();
+    let parse = |ip: String| {
+        ip.parse::<Ipv4Addr>()
+            .map_err(|_| Error::internal("bad pod address in state.db"))
+    };
+    let mut used = BTreeSet::new();
+    {
+        let mut st = ctx
+            .c
+            .prepare_cached("SELECT ip FROM allocation WHERE machine = ?1")?;
+        let mut rows = st.query([&key])?;
+        while let Some(r) = rows.next()? {
+            used.insert(parse(r.get(0)?)?);
+        }
+    }
+    // Every machine's quarantine that ended is forgotten (rows of removed machines too).
+    ctx.c
+        .prepare_cached(
+            "DELETE FROM released_address WHERE released_ms IS NOT NULL AND released_ms <= ?1",
+        )?
+        .execute([ctx.at.saturating_sub(ADDRESS_QUARANTINE_MS)])?;
+    let mut recent: BTreeMap<Ipv4Addr, Millis> = BTreeMap::new();
+    {
+        let mut st = ctx
+            .c
+            .prepare_cached("SELECT ip, released_ms FROM released_address WHERE machine = ?1")?;
+        let mut rows = st.query([&key])?;
+        while let Some(r) = rows.next()? {
+            // No time yet: released by this very entry.
+            let at: Option<Millis> = r.get(1)?;
+            recent.insert(parse(r.get(0)?)?, at.unwrap_or(ctx.at));
+        }
+    }
+    let cursor: Option<Ipv4Addr> = ctx
+        .c
+        .prepare_cached("SELECT ip FROM pod_address_cursor WHERE machine = ?1")?
+        .query_row([&key], |r| r.get::<_, String>(0))
+        .optional()?
+        .and_then(|ip| ip.parse().ok());
+    let hosts = || record.block.hosts().skip(1);
+    let after = |ip: &Ipv4Addr| cursor.is_none_or(|c| *ip > c);
+    let next = hosts()
+        .filter(after)
+        .chain(hosts().filter(|ip| !after(ip)))
+        .find(|ip| !used.contains(ip) && !recent.contains_key(ip));
+    let ip = match next {
+        Some(ip) => ip,
+        None => recent
+            .iter()
+            .filter(|(ip, _)| !used.contains(ip) && hosts().any(|h| h == **ip))
+            .min_by_key(|(ip, at)| (**at, **ip))
+            .map(|(ip, _)| *ip)
+            .ok_or_else(no_room)?,
+    };
+    ctx.c.execute(
+        "INSERT INTO pod_address_cursor (machine, ip) VALUES (?1, ?2)
+         ON CONFLICT (machine) DO UPDATE SET ip = excluded.ip",
+        params![key, ip.to_string()],
+    )?;
+    ctx.c.execute(
+        "DELETE FROM released_address WHERE machine = ?1 AND ip = ?2",
+        params![key, ip.to_string()],
+    )?;
+    Ok(ip)
+}
+
+/// Inserts the allocation and returns the pod address it got ([`pick_address`]). `_fit` is the
+/// address the placement check found free: proof that one is.
 pub(crate) fn insert_alloc(
     ctx: &Ctx<'_>,
     instance: &InstanceId,
@@ -353,8 +448,9 @@ pub(crate) fn insert_alloc(
     generation: u64,
     digest: &str,
     qty: Quantity,
-    ip: Ipv4Addr,
-) -> Result<()> {
+    _fit: Ipv4Addr,
+) -> Result<Ipv4Addr> {
+    let ip = pick_address(ctx, machine)?;
     // `allocated_at` is this entry's log index and never changes: it names the allocation, so
     // a report about an earlier allocation with the same instance, generation and machine
     // cannot be applied to this one (A16).
@@ -390,7 +486,7 @@ pub(crate) fn insert_alloc(
         "DELETE FROM capacity_required WHERE instance = ?1",
         [instance.to_string()],
     )?;
-    Ok(())
+    Ok(ip)
 }
 
 /// The limits an app quota (`App.resources`) sets; `None` for a dimension it leaves open.
@@ -696,7 +792,7 @@ pub(crate) fn allocate(
         };
         check_fit_with(ctx.c, iso, held, &m, instance, &placement, qty)?
     };
-    insert_alloc(ctx, instance, machine, generation, &digest.0, qty, ip)?;
+    let ip = insert_alloc(ctx, instance, machine, generation, &digest.0, qty, ip)?;
     super::secrets::pin_assignment(ctx, instance, generation, Some(&app), &pod.image, false)?;
     for (scope, volume) in &bound {
         ctx.c.execute(

@@ -650,6 +650,13 @@ pub(crate) fn delete_alloc_copy(c: &Connection, a: &AllocationRecord) -> Result<
         "DELETE FROM allocation WHERE instance = ?1 AND generation = ?2 AND allocated_at = ?3",
         params![k, i(a.generation), i(a.allocated_at)],
     )?;
+    // Decision 57: the address waits 60 s before it is handed out again. The entry stamps its
+    // time on the row when it commits (`alloc::stamp_released`).
+    c.execute(
+        "INSERT INTO released_address (machine, ip, released_ms) VALUES (?1, ?2, NULL)
+         ON CONFLICT (machine, ip) DO UPDATE SET released_ms = NULL",
+        params![a.machine.to_string(), a.ip.to_string()],
+    )?;
     c.execute(
         "DELETE FROM allocation_extra WHERE instance = ?1 AND generation = ?2
          AND NOT EXISTS (SELECT 1 FROM allocation WHERE instance = ?1 AND generation = ?2)",

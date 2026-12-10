@@ -207,6 +207,15 @@ CREATE TABLE IF NOT EXISTS pod_detail (instance TEXT NOT NULL, generation INTEGE
                          FOREIGN KEY (instance, generation, allocated_at)
                              REFERENCES allocation (instance, generation, allocated_at)
                              ON DELETE CASCADE);
+-- (1.1.0, decision 57) Pod addresses are handed out next-fit after the machine's last one
+-- (`pod_address_cursor`); a released address (`released_ms`: the releasing entry's time) is not
+-- handed out again for 60 s unless the block has no other free address.
+CREATE TABLE IF NOT EXISTS pod_address_cursor (
+    machine TEXT PRIMARY KEY REFERENCES machine(id) ON DELETE CASCADE, ip TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS released_address (machine TEXT NOT NULL, ip TEXT NOT NULL, released_ms INTEGER,
+                         PRIMARY KEY (machine, ip));
+CREATE INDEX IF NOT EXISTS released_address_by_time ON released_address (released_ms);
 -- extend here: P8 (handlers; handler_cursor.run: the run in flight)
 -- handler.since: the last event seq committed before the handler was deployed (it sees later ones).
 CREATE TABLE IF NOT EXISTS handler (app TEXT, job TEXT, event TEXT NOT NULL, cpu_milli INTEGER NOT NULL,
