@@ -1137,18 +1137,23 @@ PY
 	mx "$mm" docker exec "$cid" sh -c "echo 200 > /tmp/ready" </dev/null
 	[ "$(ctns_on "$mm" | awk '$2 ~ /^pr\// {print $1}')" = "$before_id" ] && ok=1 || ok=0
 	verdict COR-212 "$ok" "no ready failure restarted the container (id $before_id before, $(ctns_on "$mm" | awk '$2 ~ /^pr\// {print $1}') after)"
-	# the live probe: for good -> the container is restarted (a one-pod app: decision 11)
+	# the live probe: failing for good -> the container is restarted (a new container or a new start time)
+	local started0 started1
+	started0=$(mx "$mm" docker inspect -f '{{.State.StartedAt}}' "$cid" </dev/null)
 	mx "$mm" docker exec "$cid" sh -c "echo 500 > /tmp/live" </dev/null
 	ok=0
 	for i in $(seq 1 150); do
 		for m in m1 m2 m3; do
 			now=$(ctns_on "$m" | awk '$2 ~ /^pr\// {print $1}')
-			[ -n "$now" ] && [ "$now" != "$before_id" ] && ok=1
+			[ -n "$now" ] || continue
+			if [ "$now" != "$before_id" ]; then ok=1; started1="new container $now"; else
+				[ "$(mx "$m" docker inspect -f '{{.State.StartedAt}}' "$now" </dev/null)" != "$started0" ] && { ok=1; started1="the same container restarted (start time $started0 -> changed)"; }
+			fi
 		done
 		[ "$ok" = 1 ] && break
 		sleep 1
 	done
-	verdict COR-212 "$ok" "a live probe failing for good (500) restarts the one-pod app's container within 150 s (the record's text: the live probe decides whether to restart): ${i} s"
+	verdict COR-212 "$ok" "a live probe failing for good (500) restarts the one-pod app's container (new id or new start time) within 150 s (3 failures at 10 s expected): ${i} s ${started1:-}"
 	nca_on m1 app remove pr >>"$LOG" 2>&1
 	note COR-212 "not checked here: 20 requests per second through a 3-pod route while one pod is toggled (the in-process test and the sg*/r82 streams of COR-213 and COR-082 cover traffic), a refused connection, an app without health (TCP check), the negative controls (builds)"
 	return 0
@@ -1502,7 +1507,7 @@ vol_state() {
 
 step_volumes() {
 	local ok op round i before after n bad
-	app_json v20 2 "$(vol_cmd)" --volume /data:vol:persistent:256 || { fail REC-020 "deploy of v20 failed"; return 1; }
+	app_json v20 2 "$(vol_cmd)" --volume /data:vol:persistent:256:noretain || { fail REC-020 "deploy of v20 failed"; return 1; }
 	wait_v20() { [ "$(vol_state v20 | wc -l)" = 2 ] && ! vol_state v20 | grep -q BAD; }
 	wait_until 120 "v20 files written" wait_v20
 	sleep 5
@@ -1541,40 +1546,40 @@ step_volumes() {
 	nca_on m1 app remove v20 >>"$LOG" 2>&1
 
 	# ---- COR-315, local backing: 1 GiB -> 2 GiB -> 3 GiB with a 100 MiB file and a 50 MiB file
-	local vid vm2 d0 d1 d2 cid0 gen0 t0 sz
-	app_json v315 1 "cd /data; [ -f a.bin ] || { head -c 104857600 /dev/urandom > a.bin; sync; sha256sum a.bin > a.sha; }; mkdir -p /www; echo ok > /www/index.html; exec httpd -f -p 8080 -h /www" --volume /data:vol:persistent:1024 || { fail COR-315 "deploy of v315 failed"; return 1; }
-	vm2=$(ctn_ids v315 | awk '{print $1}')
+	local vid vm2 d0 d1 d2 cid0 gen0 t0 sz V315=v315-$$
+	app_json "$V315" 1 "cd /data; [ -f a.bin ] || { head -c 104857600 /dev/urandom > a.bin; sync; sha256sum a.bin > a.sha; }; mkdir -p /www; echo ok > /www/index.html; exec httpd -f -p 8080 -h /www" --volume /data:vol:persistent:1024:noretain || { fail COR-315 "deploy of $V315 failed"; return 1; }
+	vm2=$(ctn_ids $V315 | awk '{print $1}')
 	vid=$(machine_id_of "$vm2")
-	cid0=$(ctn_ids v315 | awk '{print $2}')
-	gen0=$(gen_of v315)
+	cid0=$(ctn_ids $V315 | awk '{print $2}')
+	gen0=$(gen_of $V315)
 	d0=$(nca_q machine get "$vid" | python3 -c 'import json,sys; print(json.load(sys.stdin)["resources"]["allocated"]["disk"])')
 	t0=$(now_ms)
-	python3 "$HERE/mkapp.py" v315 --image busybox:stable --scale 1 --cpu 0.05 --mem 48 --health / --cmd "cd /data; [ -f a.bin ] || { head -c 104857600 /dev/urandom > a.bin; sync; sha256sum a.bin > a.sha; }; mkdir -p /www; echo ok > /www/index.html; exec httpd -f -p 8080 -h /www" --volume /data:vol:persistent:2048 | on_m1 b2-v315.json && deploy_file b2-v315.json >>"$LOG" 2>&1
+	python3 "$HERE/mkapp.py" $V315 --image busybox:stable --scale 1 --cpu 0.05 --mem 48 --health / --cmd "cd /data; [ -f a.bin ] || { head -c 104857600 /dev/urandom > a.bin; sync; sha256sum a.bin > a.sha; }; mkdir -p /www; echo ok > /www/index.html; exec httpd -f -p 8080 -h /www" --volume /data:vol:persistent:2048:noretain | on_m1 b2-$V315.json && deploy_file b2-$V315.json >>"$LOG" 2>&1
 	sz=""
 	for i in $(seq 1 50); do
-		sz=$(nca_q volume status v315 vol | python3 -c 'import json,sys; d=json.load(sys.stdin); i=d["items"] if isinstance(d,dict) else d; print(i[0].get("size"))' 2>/dev/null)
+		sz=$(nca_q volumes --app "$V315" | python3 -c 'import json,sys; d=json.load(sys.stdin); print(d["items"][0]["volume"].get("size"))' 2>/dev/null)
 		[ "$sz" = 2147483648 ] && break
 		sleep 0.1
 	done
 	n=$(($(now_ms) - t0))
 	[ "$sz" = 2147483648 ] && [ "$n" -le 5000 ] && ok=1 || ok=0
-	verdict COR-315 "$ok" "local volume raised from 1 GiB to 2 GiB: nca volume status reports ${sz:-nothing} bytes ${n} ms after the deploy started (want 2147483648 within 5000 ms)"
+	verdict COR-315 "$ok" "local volume raised from 1 GiB to 2 GiB: volumes.get (nca volumes --app) reports ${sz:-nothing} bytes ${n} ms after the deploy started (want 2147483648 within 5000 ms)"
 	d1=$(nca_q machine get "$vid" | python3 -c 'import json,sys; print(json.load(sys.stdin)["resources"]["allocated"]["disk"])')
 	[ $((d1 - d0)) = 1073741824 ] && ok=1 || ok=0
 	verdict COR-315 "$ok" "the disk allocated on $vm2 grew by $((d1 - d0)) bytes (want 1073741824)"
 	sleep 5
-	[ "$(ctn_ids v315 | awk '{print $2}')" = "$cid0" ] && [ "$(gen_of v315)" = "$gen0" ] && ok=1 || ok=0
-	verdict COR-315 "$ok" "the pod keeps its container ($cid0 -> $(ctn_ids v315 | awk '{print $2}')) and generation ($gen0 -> $(gen_of v315))"
+	[ "$(ctn_ids $V315 | awk '{print $2}')" = "$cid0" ] && [ "$(gen_of $V315)" = "$gen0" ] && ok=1 || ok=0
+	verdict COR-315 "$ok" "the pod keeps its container ($cid0 -> $(ctn_ids $V315 | awk '{print $2}')) and generation ($gen0 -> $(gen_of $V315))"
 	mx "$vm2" docker exec "$cid0" sh -c 'cd /data && sha256sum -c a.sha >/dev/null 2>&1' </dev/null && ok=1 || ok=0
 	verdict COR-315 "$ok" "the 100 MiB file's SHA-256 still matches after the growth"
 	mx "$vm2" docker exec "$cid0" sh -c 'cd /data && head -c 52428800 /dev/urandom > b.bin && sync && sha256sum b.bin > b.sha' </dev/null
-	python3 "$HERE/mkapp.py" v315 --image busybox:stable --scale 1 --cpu 0.05 --mem 48 --health / --cmd "cd /data; [ -f a.bin ] || { head -c 104857600 /dev/urandom > a.bin; sync; sha256sum a.bin > a.sha; }; mkdir -p /www; echo ok > /www/index.html; exec httpd -f -p 8080 -h /www" --volume /data:vol:persistent:3072 | on_m1 b2-v315.json && deploy_file b2-v315.json >>"$LOG" 2>&1
+	python3 "$HERE/mkapp.py" $V315 --image busybox:stable --scale 1 --cpu 0.05 --mem 48 --health / --cmd "cd /data; [ -f a.bin ] || { head -c 104857600 /dev/urandom > a.bin; sync; sha256sum a.bin > a.sha; }; mkdir -p /www; echo ok > /www/index.html; exec httpd -f -p 8080 -h /www" --volume /data:vol:persistent:3072:noretain | on_m1 b2-$V315.json && deploy_file b2-$V315.json >>"$LOG" 2>&1
 	sleep 5
 	d2=$(nca_q machine get "$vid" | python3 -c 'import json,sys; print(json.load(sys.stdin)["resources"]["allocated"]["disk"])')
 	mx "$vm2" docker exec "$cid0" sh -c 'cd /data && sha256sum -c a.sha >/dev/null 2>&1 && sha256sum -c b.sha >/dev/null 2>&1' </dev/null && ok=1 || ok=0
 	[ $((d2 - d1)) = 1073741824 ] || ok=0
-	verdict COR-315 "$ok" "1 GiB -> 3 GiB step 2: both files (100 MiB and 50 MiB) keep their SHA-256; allocated disk grew by $((d2 - d1)) bytes more (want 1073741824); container $(ctn_ids v315 | awk '{print $2}') (was $cid0)"
-	nca_on m1 app remove v315 >>"$LOG" 2>&1
+	verdict COR-315 "$ok" "1 GiB -> 3 GiB step 2: both files (100 MiB and 50 MiB) keep their SHA-256; allocated disk grew by $((d2 - d1)) bytes more (want 1073741824); container $(ctn_ids $V315 | awk '{print $2}') (was $cid0)"
+	nca_on m1 app remove $V315 >>"$LOG" 2>&1
 	note COR-315 "cannot be shown here: an external-backed volume on a loop device with a fake volume handler (no volume handler pod exists in this repo's live scripts and writing one with losetup and a handler protocol is beyond this run's budget: recorded as not reached, with mkfs, mount, resize2fs and df); the pod's df of a local volume does not change with the size (a directory, not a filesystem)"
 	return 0
 }
@@ -1583,36 +1588,59 @@ step_volumes() {
 
 step_misc() {
 	local ok out m id cpu mem disk want_disk n
-	# machine facts of a machine started with --cpus 2 --memory 2g
+	# COR-304: machine facts of machines started with --cpus 2 --memory 2g; allocatable; the cluster sums
 	for m in m1 m2 m3; do
 		id=$(machine_id_of "$m")
-		out=$(nca_q machine get "$id" | python3 -c 'import json,sys; r=json.load(sys.stdin)["resources"]; print(r["total"]["cpu"], r["total"]["memory"], r["total"].get("disk"))')
+		out=$(nca_q machine get "$id" | python3 -c 'import json,sys; r=json.load(sys.stdin)["resources"]; c=r["capacity"]; a=r["allocatable"]; print(c["cpu"], c["memory"], c["disk"], a["cpu"], a["memory"], a["disk"])')
 		set -- $out
-		cpu=$1 mem=$2 disk=$3
 		want_disk=$(mx "$m" df -B1 --output=size /var/lib/nca </dev/null | tail -1 | tr -d ' ')
-		[ "$cpu" = 2 ] || [ "$cpu" = 2.0 ] && ok=1 || ok=0
-		[ "$mem" -le 2147483648 ] && [ "$mem" -ge 2000000000 ] || ok=0
-		verdict COR-FACTS "$ok" "$m started with --cpus 2 --memory 2g reports total CPU $cpu and memory $mem bytes (the cgroup cap, not the host's $(nproc) CPUs); disk $disk bytes against df $want_disk of /var/lib/nca"
+		python3 - "$@" "$want_disk" <<'PY' >"$WORK/facts.out" && ok=1 || ok=0
+import sys
+cpu, mem, disk, acpu, amem, adisk, df = (float(x) for x in sys.argv[1:8])
+bad = []
+if cpu != 2.0: bad.append(f"CPU {cpu} (want 2.0, the cgroup cap)")
+if mem != 2147483648: bad.append(f"memory {mem:.0f} (want 2 GiB)")
+if abs(disk - df) > 1048576: bad.append(f"disk {disk:.0f} differs from df {df:.0f} by more than 1 MiB")
+if abs(acpu - (cpu - 0.25)) > 1e-9: bad.append(f"allocatable CPU {acpu} (want capacity - 0.25)")
+if abs(amem - (mem - 512 * 1048576 - 0.05 * mem)) > 1048576: bad.append(f"allocatable memory {amem:.0f} (want capacity - 512Mi - 5%)")
+if abs(adisk - 0.9 * disk) > 1048576: bad.append(f"allocatable disk {adisk:.0f} (want 90% of capacity)")
+print(f"capacity CPU {cpu}, memory {mem:.0f}, disk {disk:.0f} (df of /var/lib/nca {df:.0f}); allocatable CPU {acpu}, memory {amem:.0f}, disk {adisk:.0f}" + ("; " + "; ".join(bad) if bad else ""))
+sys.exit(1 if bad else 0)
+PY
+		verdict COR-304 "$ok" "$m started with --cpus 2 --memory 2g on a host with $(nproc) CPUs: $(cat "$WORK/facts.out")"
 	done
+	python3 - "$(nca_q cluster resources | tr -d '\n')" "$(for m in m1 m2 m3; do nca_q machine get "$(machine_id_of $m)" | tr -d '\n'; echo; done)" >"$WORK/clres.out" <<'PY' && ok=1 || ok=0
+import json, sys
+cl = json.loads(sys.argv[1])
+ms = [json.loads(l)["resources"] for l in sys.argv[2].splitlines() if l.strip()]
+bad = []
+for k in ("capacity", "allocatable"):
+    for r in ("cpu", "memory", "disk"):
+        t = sum(m[k][r] for m in ms)
+        if abs(cl[k][r] - t) > 1e-6: bad.append(f"{k} {r}: cluster {cl[k][r]} against the sum {t}")
+print(f"cluster resources against the sums of the {len(ms)} machines: capacity CPU {cl['capacity']['cpu']}, memory {cl['capacity']['memory']}; " + ("; ".join(bad) if bad else "capacity and allocatable of CPU, memory and disk equal the sums exactly"))
+sys.exit(1 if bad else 0)
+PY
+	verdict COR-304 "$ok" "$(cat "$WORK/clres.out")"
 	# six pods of one app spread 2/2/2; three one-pod apps pack on one machine
-	app_json sp6 6 "$(web_cmd sp6 1 trap)" || { fail COR-SPREAD "deploy of sp6 failed"; return 1; }
+	app_json sp6 6 "$(web_cmd sp6 1 trap)" || { fail COR-307 "deploy of sp6 failed"; return 1; }
 	out=$(for m in m1 m2 m3; do printf '%s=%s ' "$m" "$(ctns_on "$m" | grep -c ' sp6/')"; done)
 	[ "$out" = "m1=2 m2=2 m3=2 " ] && ok=1 || ok=0
-	verdict COR-SPREAD "$ok" "6 small pods of one app land $out (want 2, 2, 2)"
+	verdict COR-307 "$ok" "6 small pods of one app land $out (want 2, 2, 2)"
 	nca_on m1 app remove sp6 >>"$LOG" 2>&1
-	for i in 1 2 3; do app_json "pk$i" 1 "$(web_cmd pk$i 1 trap)" || fail COR-PACK "deploy of pk$i failed"; done
+	for i in 1 2 3; do app_json "pk$i" 1 "$(web_cmd pk$i 1 trap)" || fail COR-307 "deploy of pk$i failed"; done
 	out=$(for i in 1 2 3; do for m in m1 m2 m3; do [ "$(ctns_on "$m" | grep -c " pk$i/")" -ge 1 ] && printf '%s ' "$m"; done; done)
 	[ "$(printf '%s\n' $out | sort -u | wc -l)" = 1 ] && ok=1 || ok=0
-	verdict COR-PACK "$ok" "three apps of scale 1 land on: $out(want one machine while it has room)"
+	verdict COR-307 "$ok" "three apps of scale 1 land on: $out(want one machine while it has room)"
 	for i in 1 2 3; do nca_on m1 app remove "pk$i" >>"$LOG" 2>&1; done
 	# a tag that does not exist: refused at the declaration, nothing created
 	python3 "$HERE/mkapp.py" notag --image alpine:no-such-tag-b2 --scale 1 --cpu 0.05 --mem 48 --cmd "sleep 1000" | on_m1 b2-notag.json
 	local rev0 rc
 	rev0=$(cluster_rev)
-	nca_on m1 app deploy -f /tmp/b2-notag.json >"$WORK/notag.out" 2>&1
+	mx m1 nca app deploy -f /tmp/b2-notag.json >"$WORK/notag.out" 2>&1 </dev/null
 	rc=$?
 	[ "$rc" != 0 ] && [ "$(cluster_rev)" = "$rev0" ] && ! nca_q app get notag >/dev/null 2>&1 && [ "$(for m in m1 m2 m3; do mx "$m" docker ps -a --filter name=notag -q </dev/null; done | wc -l)" = 0 ] && ok=1 || ok=0
-	verdict COR-NOTAG "$ok" "deploy of an image tag that does not exist: exit $rc, cluster revision $rev0 -> $(cluster_rev), no app, no container; message: $(head -c 200 "$WORK/notag.out" | tr '\n' ' ')"
+	verdict EDGE-203 "$ok" "deploy of an image tag that does not exist: exit $rc, cluster revision $rev0 -> $(cluster_rev), no app, no container; message: $(head -c 200 "$WORK/notag.out" | tr '\n' ' ')"
 	return 0
 }
 
@@ -1641,7 +1669,7 @@ loc = d.get("local") or {}
 age = None
 for k, v in list(loc.items()) + list((d.get("cluster") or {}).items()):
     if "age" in k and isinstance(v, (int, float)):
-        age = v
+        age = v / 1000 if k.endswith("_ms") else v
 print(int(time.time() * 1000), m, rc, ms, loc.get("role"), loc.get("leader"), age, sorted(k for k in loc if "age" in k or "view" in k))
 PY
 		done
@@ -1650,7 +1678,7 @@ PY
 }
 
 status_phase_verdict() { # NAME TEXT: every sample returned within 2 s, exit 0, role and leader present; the age grows ~10 s on a cut-off machine
-	python3 - "$WORK/$1.samples" "$2" "${3:-}" <<'PY'
+	python3 - "$WORK/$1.samples" "${2:-}" "${3:-}" <<'PY'
 import sys
 rows = [l.split(None, 7) for l in open(sys.argv[1]) if l.strip()]
 bad = []
@@ -1660,9 +1688,12 @@ slow = [r for r in rows if int(r[3]) > 2000]
 failed = [r for r in rows if r[2] != "0"]
 norole = [r for r in rows if r[4] == "None"]
 noage = [r for r in rows if r[6] == "None"]
+# a voter without quorum may have no leader; a member must still show the last known one
+noleader = [r for r in rows if r[5] == "None" and r[4] == "member"]
 if slow: bad.append(f"{len(slow)} calls over 2 s (slowest {max(int(r[3]) for r in slow)} ms)")
 if failed: bad.append(f"{len(failed)} calls exited non-zero")
 if norole: bad.append(f"{len(norole)} answers without a role")
+if noleader: bad.append(f"{len(noleader)} member answers without a last known leader (machines: {sorted({r[1] for r in noleader})})")
 if noage: bad.append(f"{len(noage)} answers without a view age (fields: {rows[0][7].strip() if rows else ''})")
 cut = sys.argv[3]
 growth = ""
@@ -1683,7 +1714,10 @@ PY
 step_status() {
 	local ok secs=${STATUS_SECONDS:-300} id4 v
 	# a third voter: m4 joins as a controller (it is the spare; it stays a controller until the end of the run)
-	join_blk2 m4 controller || { fail FT-036 "m4 could not join as a controller"; return 1; }
+	# (a rerun on a cluster that already has m4 as the third voter does not join it again)
+	if ! { machines_ready 4 >/dev/null 2>&1 && [ "$(nca_q cluster status | python3 "$HERE/lj.py" len voter_ids)" = 3 ]; }; then
+		join_blk2 m4 controller || { fail FT-036 "m4 could not join as a controller"; return 1; }
+	fi
 	wait_until 120 "4 machines" machines_ready 4 || { fail FT-036 "m4 not active"; return 1; }
 	wait_v3() { [ "$(nca_q cluster status | python3 "$HERE/lj.py" len voter_ids)" = 3 ]; }
 	wait_until 120 "3 voters" wait_v3 || { fail FT-036 "no third voter"; return 1; }
@@ -1697,7 +1731,7 @@ step_status() {
 	status_samples ft036a "$secs" m1 m3 &
 	local sp=$!
 	wait "$sp"
-	out=$(status_phase_verdict ft036a) && ok=1 || ok=0
+	out=$(status_phase_verdict ft036a "") && ok=1 || ok=0
 	verdict FT-036 "$ok" "phase 1, 2 of 3 voters (m2, m4) stopped for ${secs} s, no quorum, nca status every 10 s on m1 (the running voter) and m3 (member): $out"
 	mx m2 systemctl start nca >>"$LOG" 2>&1 </dev/null
 	mx m4 systemctl start nca >>"$LOG" 2>&1 </dev/null
@@ -1709,7 +1743,7 @@ step_status() {
 	status_samples ft036b "$secs" m3 m1 &
 	sp=$!
 	wait "$sp"
-	out=$(status_phase_verdict ft036b m3) && ok=1 || ok=0
+	out=$(status_phase_verdict ft036b "" m3) && ok=1 || ok=0
 	verdict FT-036 "$ok" "phase 2, the member m3 cut off from every voter for ${secs} s (blackhole routes), nca status every 10 s on m3 and m1: $out"
 	for v in m1 m2 m4; do mx m3 ip route del blackhole "$(ip_of $v)/32" >>"$LOG" 2>&1 </dev/null; done
 	wait_until 120 "m3 back" machines_ready 4
@@ -1727,7 +1761,7 @@ step_stress() {
 	local ok secs=${STRESS_SECONDS:-600} ids cpu mem t0 n bad leaders w m
 	machines_ready 4 >/dev/null 2>&1 || { join_blk2 m4 controller; wait_until 120 "4 machines" machines_ready 4; }
 	# the available figures of every machine, as machine get reports them
-	read -r cpu mem <<<"$(for m in m1 m2 m4; do nca_q machine get "$(machine_id_of $m)" | python3 -c 'import json,sys; r=json.load(sys.stdin)["resources"]; a=r.get("available") or {k: r["total"][k]-r["reserved"][k]-r["allocated"][k] for k in ("cpu","memory")}; print(a["cpu"], a["memory"])'; done | sort -n | head -1)"
+	read -r cpu mem <<<"$(for m in m1 m2 m4; do nca_q machine get "$(machine_id_of $m)" | python3 -c 'import json,sys; a=json.load(sys.stdin)["resources"]["available"]; print(a["cpu"], a["memory"])'; done | sort -n | head -1)"
 	log "FT-036/FT-006 smallest available: cpu $cpu memory $mem"
 	python3 "$HERE/mkapp.py" stress --image busybox:stable --scale 3 --cpu "$cpu" --mem "$(python3 -c "print(int($mem) // 1048576)")" --health / --cmd "$(stress_cmd $(($(python3 -c "print(int($mem) // 1048576)") - 120)))" | on_m1 b2-stress.json
 	nca_on m1 app deploy -f /tmp/b2-stress.json --wait 240s >>"$LOG" 2>&1 || log "stress deploy returned non-zero"
@@ -1751,14 +1785,110 @@ SH
 	wait "$sp"
 	n=$(wc -l <"$WORK/stress.samples")
 	leaders=$(awk '{print $2}' "$WORK/stress.samples" | sort | uniq -c | tr '\n' ' ')
-	bad=$(awk '$3 != "write=0"' "$WORK/stress.samples" | wc -l)
+	bad=$(awk '$NF != "write=0"' "$WORK/stress.samples" | wc -l)
 	[ "$n" -ge $((secs / 2)) ] && [ "$(awk '{print $2}' "$WORK/stress.samples" | sort -u | wc -l)" = 1 ] && ! grep -q 'leader=none' "$WORK/stress.samples" && ok=1 || ok=0
 	verdict FT-006 "$ok" "$secs s of full-load pods (cpu $cpu, memory $mem bytes each on every voter, busy loops on every core, 1 GiB file writes in a loop, memory held): $n samples of leader and quorum (leaders: $leaders)"
 	[ "$bad" = 0 ] && ok=1 || ok=0
-	verdict FT-006 "$ok" "$n writes (secret set) one per ~1 s through m1: $bad did not commit ($(awk '$3 != "write=0"' "$WORK/stress.samples" | head -2 | tr '\n' ' '))"
+	verdict FT-006 "$ok" "$n writes (secret set) one per ~1 s through m1: $bad did not commit ($(awk '$NF != "write=0"' "$WORK/stress.samples" | head -2 | tr '\n' ' '))"
 	nca_on m1 app remove stress >>"$LOG" 2>&1
 	nca_on m1 secret remove stress-w >>"$LOG" 2>&1
 	note FT-006 "the negative control (plain containers without limits causing a leader change) is not run: it would also stop the machines' daemons and cannot be shown safely here"
+	return 0
+}
+
+# ── METRICS: COR-127 ────────────────────────────────────────────────────────────────────────
+
+# metrics_json: one JSON object with the pod, app, machine and cluster views of the burn and idle apps, read through the SDK.
+metrics_json() {
+	sdk_host '
+import json, os
+from nabedra_container_apps import Cluster
+with Cluster(os.environ["NCA_ENDPOINT"], api_key=os.environ["NCA_API_KEY"]) as c:
+    out = {"pods": {}, "apps": {}, "machines": {}}
+    for app in ("burn", "idle"):
+        try:
+            out["pods"][app] = [{"id": p.id, "machine": p.machine_id, "cpu": p.cpu_usage, "mem": p.memory_usage, "status": p.status} for p in c.apps.pods(app)]
+            m = c.apps.metrics(app)
+            out["apps"][app] = {"cpu": m.cpu_usage, "mem": m.memory_usage, "custom": m.custom, "ts": m.timestamp.timestamp()}
+        except Exception as e:
+            out["apps"][app] = {"error": str(e)[:80]}
+    for mach in c.machines.list():
+        m = c.machines.metrics(mach.id)
+        out["machines"][mach.id] = {"cpu": m.cpu_usage, "mem": m.memory_usage}
+    m = c.metrics()
+    out["cluster"] = {"cpu": m.cpu_usage, "mem": m.memory_usage}
+    print(json.dumps(out))'
+}
+
+step_metrics() {
+	local ok out i t0 json burn idle
+	local spec='mkdir -p /www; echo ok > /www/index.html; httpd -p 8080 -h /www; exec awk "BEGIN { s = sprintf(\"%1048576s\", \"x\"); for (i = 0; i < 256; i++) a[i] = s; for (;;) j++ }"'
+	python3 "$HERE/mkapp.py" burn --image busybox:stable --scale 2 --cpu 0.5 --mem 320 --health / --cmd "$spec" | python3 -c 'import json,sys; d=json.load(sys.stdin); d["pod_spec"]["max_cpu"]=0.5; print(json.dumps(d))' | on_m1 b2-burn.json
+	python3 "$HERE/mkapp.py" idle --image busybox:stable --scale 1 --cpu 0.05 --mem 48 --health / --cmd "$(web_cmd idle 1 trap)" | on_m1 b2-idle.json
+	deploy_file b2-burn.json 150 >>"$LOG" 2>&1 || { fail COR-127 "deploy of burn failed"; return 1; }
+	deploy_file b2-idle.json 150 >>"$LOG" 2>&1 || { fail COR-127 "deploy of idle failed"; return 1; }
+	t0=$(now_ms)
+	ok=0
+	for i in $(seq 1 30); do
+		json=$(metrics_json)
+		if python3 - "$json" <<'PY'
+import json, sys
+d = json.loads(sys.argv[1])
+b = d["pods"].get("burn", [])
+i = d["pods"].get("idle", [])
+good = len(b) == 2 and all(p["cpu"] is not None and 0.4 <= p["cpu"] <= 0.6 and p["mem"] is not None and 240 * 2**20 <= p["mem"] <= 280 * 2**20 for p in b) and len(i) == 1 and i[0]["cpu"] is not None and i[0]["cpu"] < 0.05
+sys.exit(0 if good else 1)
+PY
+		then ok=1; break; fi
+		sleep 3
+	done
+	verdict COR-127 "$ok" "two pods burning 0.5 core (a 0.5 cpu cap) and holding 256 MiB, one idle pod: all in the record's ranges (0.4 to 0.6 core, 240 to 280 MiB, idle below 0.05) $(($(now_ms) - t0)) ms after the deploy was ready (limit 90000); last reading: $(printf '%s' "$json" | python3 -c 'import json,sys; d=json.load(sys.stdin); print([(p["cpu"], p["mem"] and p["mem"]//2**20) for p in d["pods"]["burn"]], [(p["cpu"], p["mem"] and p["mem"]//2**20) for p in d["pods"]["idle"]])' 2>&1)"
+	# the views agree within 10 %
+	json=$(metrics_json)
+	python3 - "$json" <<'PY' >"$WORK/metrics.agree" && ok=1 || ok=0
+import json, sys
+d = json.loads(sys.argv[1])
+bad = []
+for app in ("burn", "idle"):
+    pc = sum(p["cpu"] or 0 for p in d["pods"][app]); pm = sum(p["mem"] or 0 for p in d["pods"][app])
+    a = d["apps"][app]
+    if abs((a["cpu"] or 0) - pc) > max(0.1 * pc, 0.03): bad.append(f"{app}: app view CPU {a['cpu']} against the pods' sum {pc:.3f}")
+    if abs((a["mem"] or 0) - pm) > 0.1 * pm: bad.append(f"{app}: app view memory {a['mem']} against the pods' sum {pm}")
+mc = sum((d["pods"]["burn"] + d["pods"]["idle"])[k]["cpu"] or 0 for k in range(len(d["pods"]["burn"] + d["pods"]["idle"])))
+msum = sum(m["cpu"] or 0 for m in d["machines"].values())
+if abs(msum - mc) > max(0.1 * mc, 0.05): bad.append(f"machine views CPU sum {msum:.3f} against the pods' sum {mc:.3f}")
+if abs((d["cluster"]["cpu"] or 0) - mc) > max(0.1 * mc, 0.05): bad.append(f"cluster view CPU {d['cluster']['cpu']} against the pods' sum {mc:.3f}")
+print(f"pod, app, machine and cluster views: cluster CPU {d['cluster']['cpu']} memory {d['cluster']['mem']}, machine CPU sum {msum:.3f}, pods' CPU sum {mc:.3f}" + ("; " + "; ".join(bad) if bad else "; agree within 10 %"))
+sys.exit(1 if bad else 0)
+PY
+	verdict COR-127 "$ok" "$(cat "$WORK/metrics.agree")"
+	# a custom metric pushed with value 42
+	local tpush
+	tpush=$(now_ms)
+	sdk_host 'import os
+from nabedra_container_apps import Cluster
+with Cluster(os.environ["NCA_ENDPOINT"], api_key=os.environ["NCA_API_KEY"]) as c:
+    c.apps.metrics_push("burn", "queue_depth", 42.0)' >>"$LOG"
+	ok=0
+	for i in $(seq 1 30); do
+		json=$(metrics_json)
+		python3 -c 'import json,sys; d=json.loads(sys.argv[1]); sys.exit(0 if d["apps"]["burn"].get("custom", {}).get("queue_depth") == 42.0 else 1)' "$json" && { ok=1; break; }
+		sleep 1
+	done
+	verdict COR-127 "$ok" "a custom metric pushed with value 42 appears in apps.metrics within 30 s: $(($(now_ms) - tpush)) ms"
+	# redeploy burn with scale 0: entries disappear within 60 s
+	python3 "$HERE/mkapp.py" burn --image busybox:stable --scale 0 --cpu 0.5 --mem 320 --health / --cmd "$spec" | on_m1 b2-burn0.json
+	deploy_file b2-burn0.json >>"$LOG" 2>&1
+	t0=$(now_ms)
+	ok=0
+	for i in $(seq 1 60); do
+		json=$(metrics_json)
+		python3 -c 'import json,sys; d=json.loads(sys.argv[1]); a=d["apps"]["burn"]; sys.exit(0 if not d["pods"]["burn"] and not (a.get("cpu") or 0) > 0.01 else 1)' "$json" && { ok=1; break; }
+		sleep 1
+	done
+	verdict COR-127 "$ok" "after burn is redeployed with scale 0 its pods are absent and its usage reads zero within 60 s: $(($(now_ms) - t0)) ms"
+	nca_on m1 app remove burn >>"$LOG" 2>&1
+	nca_on m1 app remove idle >>"$LOG" 2>&1
 	return 0
 }
 
@@ -1785,6 +1915,7 @@ main() {
 	blk RESTORE "" step_restore
 	blk VOLUMES "" step_volumes
 	blk MISC "" step_misc
+	blk METRICS "" step_metrics
 	blk STATUS "" step_status
 	blk STRESS "" step_stress
 	echo "DONE $BLK_FAIL failed, $((($(date +%s) - t_start) / 60)) min, log $LOG"
