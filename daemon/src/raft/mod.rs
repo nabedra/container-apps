@@ -422,6 +422,18 @@ impl RaftHandle {
                 _ => {}
             }
         }
+        // G09_QuorumPreserved at the leave itself: wherever it was asked (the voter's own
+        // `leave`, a forwarded one, `machines.leave`), the leader decides it.
+        for command in proposal_commands(&entry.command)? {
+            if let Command::SetMachineState {
+                id,
+                state: Some(OperationalState::Leaving),
+                ..
+            } = command
+            {
+                self.voter_leave_keeps_quorum(*id).await?;
+            }
+        }
         let activation = match &entry.command {
             Command::PutToken {
                 scoped_role: Some(binding),
@@ -1703,6 +1715,65 @@ impl RaftHandle {
             .transfer_leader(to.0)
             .await
             .map_err(|e| Error::unavailable(format!("raft: {e}")))
+    }
+
+    /// Leader-only check of the leave of `leaving` (G09_QuorumPreserved): when it is a voter,
+    /// the other voters that still answer this leader must be a majority of the voters left.
+    /// "Answer" is Raft's own evidence, not gossip: a heartbeat or append acknowledged after
+    /// this check began (the leader counts itself), so a voter killed a moment ago no longer
+    /// counts once one heartbeat round passed. Waits for that round, at most one minimum
+    /// election timeout. A voter that is itself leaving does not count. The leave of the only
+    /// voter is decided by the caller (a standby must take its seat), so it passes here.
+    async fn voter_leave_keeps_quorum(&self, leaving: MachineId) -> Result<()> {
+        use openraft::Instant;
+        let m = self.require_leader()?;
+        let voters = membership_from(&m).voters;
+        if !voters.contains(&leaving) {
+            return Ok(());
+        }
+        let reader = self.inner.store.reader();
+        let is_leaving = |id: MachineId| -> Result<bool> {
+            Ok(reader
+                .machine(id)?
+                .is_some_and(|r| r.state == OperationalState::Leaving))
+        };
+        let others = voters.len() - 1;
+        if others == 0 || is_leaving(leaving)? {
+            // The only voter, or already leaving (the command changes nothing).
+            return Ok(());
+        }
+        let mut rest = Vec::new();
+        for v in voters.into_iter().filter(|v| *v != leaving) {
+            if !is_leaving(v)? {
+                rest.push(v);
+            }
+        }
+        let since = openraft::TokioInstant::now();
+        let deadline = tokio::time::Instant::now() + self.inner.cfg.election_timeout_min;
+        loop {
+            let m = self.require_leader()?;
+            let answered = rest
+                .iter()
+                .filter(|v| {
+                    v.0 == self.inner.me
+                        || matches!(
+                            m.heartbeat.as_ref().and_then(|h| h.get(&v.0)),
+                            Some(Some(at)) if **at >= since
+                        )
+                })
+                .count();
+            if 2 * answered > others {
+                return Ok(());
+            }
+            if tokio::time::Instant::now() >= deadline {
+                return Err(Error::conflict(format!(
+                    "machine {leaving} cannot leave: only {answered} of the other {others} \
+                     voters answer the leader, so the cluster would lose its quorum. Bring the \
+                     other controllers back first"
+                )));
+            }
+            tokio::time::sleep(Duration::from_millis(10)).await;
+        }
     }
 
     /// Removes a voter or learner from the membership (needs a quorum of the remaining

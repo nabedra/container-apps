@@ -144,8 +144,8 @@ fn local_volumes_in_view(
 /// leader's voter task), and the machine is removed once it holds nothing and no seat
 /// (`machine.left`); its daemon then removes what it ran for the cluster, forgets its
 /// identity and answers only its Unix socket (DECISIONS 36, `cluster::forget_left_cluster`).
-/// A voter proposes through its own Raft instance, after checking that the voters left keep a
-/// quorum. Every other machine (a worker, whose Raft instance is idle, or a standby
+/// A voter proposes through its own Raft instance; the leader that takes a voter's leave
+/// refuses it when the voters left that answer it would not be a quorum. Every other machine (a worker, whose Raft instance is idle, or a standby
 /// controller) forwards the command to the voters it knows (the peer `propose` route, mutual
 /// TLS with its machine certificate), trying each until the leader takes it; a worker
 /// identity may forward this one command only. A machine holding a local persistent volume
@@ -193,7 +193,7 @@ pub async fn leave(r: Req) -> ApiResult {
                     return Err(refusal.into());
                 }
             }
-            leave_keeps_quorum(cluster, raft, me)?;
+            leave_keeps_quorum(raft, me)?;
             raft.propose(command, None).await??;
         }
         None => {
@@ -215,59 +215,20 @@ pub async fn leave(r: Req) -> ApiResult {
     ok(&json!({"machine_id": me.to_string(), "state": "leaving"}))
 }
 
-/// Refuses the leave of voter `me` when the cluster would lose its quorum: the voters left
-/// that are joined, active, committed reachable and not suspected by SWIM must be a majority
-/// of the voters left. The only voter may leave only when a standby controller can take its
-/// seat.
+/// Refuses the leave of the only voter `me` unless a standby controller can take its seat.
+/// Whether the voters left keep a quorum is decided by the leader when it takes the leave,
+/// from its Raft replication acknowledgements (`RaftHandle::voter_leave_keeps_quorum`): this
+/// node's gossip may not have noticed a voter that just stopped.
 fn leave_keeps_quorum(
-    cluster: &crate::NodeCluster,
     raft: &crate::raft::RaftHandle,
     me: crate::types::MachineId,
 ) -> crate::Result<()> {
-    use crate::types::OperationalState;
     let membership = raft.membership();
-    let rest: Vec<_> = membership
-        .voters
-        .iter()
-        .copied()
-        .filter(|v| *v != me)
-        .collect();
-    if rest.is_empty() {
-        if membership.learners.is_empty() {
-            return Err(Error::conflict(format!(
-                "machine {me} is the cluster's only voter and no standby controller can take its \
-                 seat: leaving would leave the cluster without a voter. Join another controller \
-                 first (nca machine invite --role controller)"
-            )));
-        }
-        return Ok(());
-    }
-    let Some(state) = cluster.group_state() else {
-        return Err(Error::unavailable(
-            "this voter has no replicated state yet; try the leave again in a moment",
-        ));
-    };
-    let mut alive = 0;
-    for v in &rest {
-        let up = state
-            .machine(*v)?
-            .is_some_and(|m| m.joined && m.reachable && m.state == OperationalState::Active)
-            && !matches!(
-                cluster.swim.liveness(*v),
-                Some(
-                    crate::swim::Liveness::Suspect
-                        | crate::swim::Liveness::Dead
-                        | crate::swim::Liveness::Left
-                )
-            );
-        alive += usize::from(up);
-    }
-    if alive * 2 <= rest.len() {
+    if membership.voters.iter().all(|v| *v == me) && membership.learners.is_empty() {
         return Err(Error::conflict(format!(
-            "machine {me} cannot leave: only {alive} of the other {} voters are active and \
-             reachable, so the cluster would lose its quorum. Bring the other controllers back \
-             first",
-            rest.len()
+            "machine {me} is the cluster's only voter and no standby controller can take its \
+             seat: leaving would leave the cluster without a voter. Join another controller \
+             first (nca machine invite --role controller)"
         )));
     }
     Ok(())
