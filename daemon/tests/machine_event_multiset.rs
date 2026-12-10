@@ -189,7 +189,7 @@ async fn scenario(seed: u8) {
         observe(
             &admin,
             event_type::MACHINE_IDLE,
-            "machine",
+            "machine_id",
             &machine.to_string(),
         )
         .await;
@@ -215,26 +215,28 @@ async fn scenario(seed: u8) {
         )
         .await
         .unwrap();
-    observe(
-        &admin,
-        event_type::POD_READY,
-        "instance",
-        "drain-work/web/0",
-    )
+    wait_until(LONG, "pod.ready naming drain-work/web/0", || async {
+        admin
+            .events(0, &[event_type::POD_READY])
+            .await
+            .ok()?
+            .into_iter()
+            .find(|row| support::pod_event_of(&row.data, "drain-work/web/0"))
+    })
     .await;
 
     cluster.partition(index);
     let suspected = observe(
         &admin,
         event_type::MACHINE_SUSPECTED,
-        "machine",
+        "machine_id",
         &subject.to_string(),
     )
     .await;
     let lost = observe(
         &admin,
         event_type::MACHINE_LOST,
-        "machine",
+        "machine_id",
         &subject.to_string(),
     )
     .await;
@@ -261,7 +263,7 @@ async fn scenario(seed: u8) {
     observe(
         &admin,
         event_type::MACHINE_DRAINED,
-        "machine",
+        "machine_id",
         &subject.to_string(),
     )
     .await;
@@ -278,7 +280,7 @@ async fn scenario(seed: u8) {
         observe(
             &admin,
             event_type::MACHINE_LEFT,
-            "machine",
+            "machine_id",
             &machine.to_string(),
         )
         .await;
@@ -327,8 +329,12 @@ async fn scenario(seed: u8) {
     let mut observed = Inventory::new();
     let events = admin.events(0, &["machine.*", "cell.*"]).await.unwrap();
     for event in &events {
-        let field = if event.event_type.starts_with("machine.") {
+        // v2.md §12.2: machine events carry `machine_id` (`machine.cordoned` is a 1.0.0 type
+        // outside the catalog and keeps `machine`).
+        let field = if event.event_type == event_type::MACHINE_CORDONED {
             "machine"
+        } else if event.event_type.starts_with("machine.") {
+            "machine_id"
         } else {
             "cell"
         };
@@ -342,7 +348,7 @@ async fn scenario(seed: u8) {
         let pair: Vec<_> = events
             .iter()
             .filter(|event| {
-                event.data["machine"] == machine
+                event.data["machine_id"] == machine
                     && matches!(
                         event.event_type.as_str(),
                         event_type::MACHINE_JOINED | event_type::MACHINE_READY
@@ -378,7 +384,7 @@ async fn cor105_first_enrollment_has_ready_event_before_any_cell_drain() {
     let machine = cluster.nodes[0].id().to_string();
     assert_eq!(
         rows.iter()
-            .filter(|e| e.data["machine"] == machine)
+            .filter(|e| e.data["machine_id"] == machine)
             .map(|e| e.event_type.as_str())
             .collect::<Vec<_>>(),
         expected,
