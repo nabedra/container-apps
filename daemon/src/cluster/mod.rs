@@ -50,6 +50,166 @@ pub mod keys {
     /// enrolment before `machine_id`. An enrolled `local.db` without it was written by nca
     /// 1.0.0 and is refused at start (no migration).
     pub const DATA_FORMAT: &str = "data_format";
+    /// (1.1.0, DECISIONS 36) JSON [`super::LeftRecord`]: this machine left (or was removed
+    /// from) the cluster it names. Written when a voter answers `gone`, kept after the old
+    /// identity is forgotten so `nca status` can say so, removed by the next enrolment.
+    pub const LEFT: &str = "left";
+}
+
+// ───────────────────────────── a machine that left ─────────────────────────────
+
+/// What `local.db` keeps about the cluster this machine left (DECISIONS 36).
+#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct LeftRecord {
+    pub cluster_id: uuid::Uuid,
+    pub machine: MachineId,
+    /// When the daemon learnt it was no longer a member (Unix ms).
+    pub at: Millis,
+    /// The old identity, `raft.db`, `state.db` and the other cluster files are gone.
+    #[serde(default)]
+    pub forgotten: bool,
+    /// The host's cluster network (Docker network, nftables tables, overlay device) is gone.
+    #[serde(default)]
+    pub host_released: bool,
+}
+
+/// The cluster this machine left, if it left one and has not enrolled since.
+pub fn left_record(local: &crate::local::LocalHandle) -> Result<Option<LeftRecord>> {
+    match local.get(keys::LEFT)? {
+        None => Ok(None),
+        Some(raw) => Ok(serde_json::from_slice(&raw).ok()),
+    }
+}
+
+fn put_left(local: &crate::local::LocalHandle, record: &LeftRecord) -> Result<()> {
+    local.put(keys::LEFT, &serde_json::to_vec(record)?)
+}
+
+/// Rule "Boot fencing" plus DECISIONS 36: a voter answered `gone`, so this machine is no
+/// longer a member. Recorded before anything is torn down, so a daemon that stops half way
+/// still never acts for the cluster again: the next start forgets the old identity
+/// ([`forget_left_cluster`]) before it reads it. Idempotent; a no-op when not enrolled.
+pub fn mark_left(local: &crate::local::LocalHandle) -> Result<()> {
+    let (Some(machine), Some(cluster)) = (
+        get_str(local, keys::MACHINE_ID)?,
+        get_str(local, keys::CLUSTER_ID)?,
+    ) else {
+        return Ok(());
+    };
+    let machine: MachineId = machine.parse()?;
+    let cluster_id: uuid::Uuid = cluster
+        .parse()
+        .map_err(|_| Error::internal("local.db holds a bad cluster id"))?;
+    if left_record(local)?.is_some_and(|r| r.machine == machine && r.cluster_id == cluster_id) {
+        return Ok(());
+    }
+    put_left(
+        local,
+        &LeftRecord {
+            cluster_id,
+            machine,
+            at: now_ms(),
+            forgotten: false,
+            host_released: false,
+        },
+    )
+}
+
+/// The cluster-bound rows of `local.db` (the view, unacknowledged reports, cached secrets).
+/// Daemon-scope events and webhooks are the operator's and stay.
+const CLUSTER_LOCAL_TABLES: &[&str] = &[
+    "view",
+    "view_endpoint",
+    "worker_secret_cache",
+    "pending_report",
+    "pending_pod_start",
+    "armed_pod_restart",
+    "pending_pod_restart",
+    "pending_route_ready",
+    "pending_volume_receipt",
+    "closing_volume_container",
+];
+
+/// Run at every start before the identity is read (no Raft or state handle is open yet): when
+/// this machine left the cluster its `local.db` still names, the old identity is forgotten.
+/// Every `identity` row but [`keys::LEFT`] goes (machine and CA keys and certificates, the
+/// cluster's data key, the voter list, the install id: the next enrolment starts afresh), then
+/// the cluster-bound `local.db` rows, and the files of the cluster: `raft.db`, `state.db`,
+/// `snapshot.db` (with their sidecars), `usage.db`, `overlay.key`, `tls/ca.pem` and the job
+/// logs. Retained volume data under `volumes/` is kept (`nca uninstall --purge` removes it).
+/// The daemon then starts uninitialised, serves its Unix socket only, and `nca join` works.
+/// Answers whether it forgot anything.
+pub fn forget_left_cluster(
+    cfg: &crate::NodeConfig,
+    local: &crate::local::LocalHandle,
+) -> Result<bool> {
+    let Some(mut record) = left_record(local)? else {
+        return Ok(false);
+    };
+    // Only the identity that left: a machine enrolled since holds another one.
+    let machine = get_str(local, keys::MACHINE_ID)?;
+    let same = machine.as_deref() == Some(record.machine.to_string().as_str())
+        && get_str(local, keys::CLUSTER_ID)?.as_deref()
+            == Some(record.cluster_id.to_string().as_str());
+    if record.forgotten || (machine.is_some() && !same) {
+        return Ok(false);
+    }
+    {
+        let mut conn = local
+            .conn
+            .lock()
+            .map_err(|_| Error::internal("local.db lock poisoned"))?;
+        let tx = conn.transaction()?;
+        tx.execute("DELETE FROM identity WHERE key <> ?1", [keys::LEFT])?;
+        for table in CLUSTER_LOCAL_TABLES {
+            tx.execute_batch(&format!("DELETE FROM {table};"))?;
+        }
+        tx.commit()?;
+    }
+    for db in [
+        cfg.raft_db(),
+        cfg.state_db(),
+        cfg.data_dir.join("snapshot.db"),
+        cfg.data_dir.join("usage.db"),
+    ] {
+        remove_db(&db);
+    }
+    for file in [
+        cfg.data_dir.join("overlay.key"),
+        cfg.tls_dir().join("ca.pem"),
+    ] {
+        if let Err(e) = std::fs::remove_file(&file)
+            && e.kind() != std::io::ErrorKind::NotFound
+        {
+            tracing::warn!(path = %file.display(), error = %e, "could not remove a file of the cluster left");
+        }
+    }
+    // `machine::joblogs`' directory.
+    let logs = cfg.data_dir.join("job-logs");
+    if let Err(e) = std::fs::remove_dir_all(&logs)
+        && e.kind() != std::io::ErrorKind::NotFound
+    {
+        tracing::warn!(path = %logs.display(), error = %e, "could not remove the job logs of the cluster left");
+    }
+    record.forgotten = true;
+    put_left(local, &record)?;
+    tracing::info!(
+        machine = %record.machine,
+        cluster = %record.cluster_id,
+        "this machine left the cluster: its identity and cluster files are forgotten"
+    );
+    Ok(true)
+}
+
+/// Records that the host's cluster network was removed (`machine::leave::release_host`).
+pub fn mark_host_released(local: &crate::local::LocalHandle) -> Result<()> {
+    match left_record(local)? {
+        Some(mut r) if !r.host_released => {
+            r.host_released = true;
+            put_left(local, &r)
+        }
+        _ => Ok(()),
+    }
 }
 
 /// `nca init --name NAME --advertise ADDR [--pod-cidr CIDR] [--machine-prefix N] [--restore FILE]`.
@@ -246,6 +406,12 @@ fn store_identity(
         keys::DATA_FORMAT,
         crate::state::STATE_FORMAT.to_string().as_bytes(),
     )?;
+    // A cluster this machine left before is history once it is enrolled again.
+    local
+        .conn
+        .lock()
+        .map_err(|_| Error::internal("local.db lock poisoned"))?
+        .execute("DELETE FROM identity WHERE key = ?1", [keys::LEFT])?;
     local.put(keys::MACHINE_ID, id.machine.to_string().as_bytes())?;
     Ok(())
 }

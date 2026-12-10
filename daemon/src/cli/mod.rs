@@ -656,6 +656,7 @@ pub async fn status(g: &Global) -> Result<()> {
     // is bounded so `nca status` answers within 2 s while the quorum is lost.
     let local = get(&c, "/v2/local/status").await?;
     let initialised = local.get("initialised").and_then(Value::as_bool) == Some(true);
+    let left = local.get("left").filter(|v| v.is_object());
     let cluster = if initialised {
         match tokio::time::timeout(Duration::from_millis(1500), get(&c, "/v2/cluster/status")).await
         {
@@ -664,6 +665,11 @@ pub async fn status(g: &Global) -> Result<()> {
                 "the cluster status did not answer within 1.5 s",
             )),
         }
+    } else if left.is_some() {
+        // DECISIONS 36: the machine left; the daemon says how to join again or uninstall.
+        Err(Error::gone(
+            str_of(&local, "/message").unwrap_or("this machine left its cluster"),
+        ))
     } else {
         Err(Error::unavailable(
             "this daemon is not initialised: run `nca init` or `nca join`",
@@ -691,6 +697,14 @@ pub async fn status(g: &Global) -> Result<()> {
             "view age    {}",
             field(&local, "/view_age_ms").map_or_else(|| "-".into(), |ms| format!("{ms} ms"))
         );
+    } else if let Some(left) = left {
+        println!("state       left the cluster");
+        println!("machine     {} (no longer a member)", col(left, "/machine"));
+        println!("cluster id  {}", col(left, "/cluster_id"));
+        println!("left at     {}", col(left, "/at"));
+        println!();
+        println!("{}", col(&local, "/message"));
+        return Ok(());
     }
     match cluster {
         Ok(v) => {
@@ -792,6 +806,7 @@ pub async fn daemon(_g: &Global, config: Option<std::path::PathBuf>) -> Result<(
     let mut term = signal(SignalKind::terminate())?;
     let mut int = signal(SignalKind::interrupt())?;
     tracing::info!(version = crate::VERSION, "nca daemon starting");
+    release_left_host(&cfg, rt.as_ref()).await;
     let mut node = crate::Node::start(cfg.clone(), rt.clone(), net.clone(), proxy.clone()).await?;
     tracing::info!("nca daemon started");
     loop {
@@ -811,14 +826,17 @@ pub async fn daemon(_g: &Global, config: Option<std::path::PathBuf>) -> Result<(
                 tracing::info!("nca daemon started (enrolled)");
             }
             Some(crate::Lifecycle::Gone) => {
-                // The node already stopped its tasks; stay idle (systemd would otherwise
-                // restart into the same fence) until stopped or reinstalled.
+                // DECISIONS 36: the machine left (or was removed). The node already stopped
+                // every member task and removed its containers; remove the rest of what it
+                // ran for the cluster, then come back answering only the Unix socket (`nca
+                // status` says it left, `nca join` enrols it again). That start forgets the
+                // old identity, so this daemon never contacts the cluster with it again.
+                tracing::info!("this machine left the cluster; releasing its host resources");
                 node.shutdown().await;
-                tokio::select! {
-                    _ = term.recv() => {}
-                    _ = int.recv() => {}
-                }
-                return Ok(());
+                release_left_host(&cfg, rt.as_ref()).await;
+                node =
+                    crate::Node::start(cfg.clone(), rt.clone(), net.clone(), proxy.clone()).await?;
+                tracing::info!("nca daemon started (left the cluster)");
             }
             Some(crate::Lifecycle::Failed) => {
                 // The Raft core died: exit non-zero so systemd restarts the daemon from disk.
@@ -833,6 +851,37 @@ pub async fn daemon(_g: &Global, config: Option<std::path::PathBuf>) -> Result<(
     tracing::info!("nca daemon stopping; containers keep running");
     node.shutdown().await;
     Ok(())
+}
+
+/// DECISIONS 36: when this machine left a cluster and the host's cluster resources are not
+/// removed yet (`local.db`'s left record), removes them (`machine::leave::release_host`) and
+/// records it. Runs before each node start of the real daemon; a failure is logged and tried
+/// again at the next start.
+async fn release_left_host(cfg: &crate::NodeConfig, rt: &dyn crate::ContainerRuntime) {
+    let local = match crate::local::LocalHandle::open(&cfg.local_db()) {
+        Ok(l) => l,
+        Err(e) => {
+            tracing::warn!("cannot open local.db to check for a left cluster: {e}");
+            return;
+        }
+    };
+    match crate::cluster::left_record(&local) {
+        Ok(Some(left)) if !left.host_released => {}
+        Ok(_) => return,
+        Err(e) => {
+            tracing::warn!("cannot read the left record: {e}");
+            return;
+        }
+    }
+    match crate::machine::leave::release_host(cfg, rt).await {
+        Ok(removed) => {
+            tracing::info!(removed = ?removed, "removed the host resources of the cluster left");
+            if let Err(e) = crate::cluster::mark_host_released(&local) {
+                tracing::warn!("cannot record the released host resources: {e}");
+            }
+        }
+        Err(e) => tracing::warn!("{e}; retried at the next daemon start"),
+    }
 }
 
 /// Logs to stderr (journald). Level from `NCA_LOG` (`error`..`trace`), default `info`.

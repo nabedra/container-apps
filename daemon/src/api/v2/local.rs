@@ -9,13 +9,26 @@ use crate::error::Error;
 use serde_json::json;
 
 /// `GET /v2/local/status`: answered from this daemon's memory only.
+/// (DECISIONS 36) A daemon whose machine left its cluster answers `initialised: false` plus
+/// `left` (the old cluster and machine ids, when) and a `message` with the way back.
 pub async fn status(r: Req) -> ApiResult {
     let body = match &r.ctx.cluster {
-        None => json!({
-            "initialised": false,
-            "version": crate::VERSION,
-            "api_version": crate::v2::API_VERSION,
-        }),
+        None => {
+            let mut body = json!({
+                "initialised": false,
+                "version": crate::VERSION,
+                "api_version": crate::v2::API_VERSION,
+            });
+            if let Some(left) = crate::cluster::left_record(&r.ctx.local)? {
+                body["left"] = json!({
+                    "cluster_id": left.cluster_id,
+                    "machine": left.machine,
+                    "at": left.at,
+                });
+                body["message"] = json!(left_message(&left));
+            }
+            body
+        }
         Some(c) => {
             let leader = c.raft.as_ref().and_then(|raft| raft.leader());
             let role = match &c.raft {
@@ -85,6 +98,17 @@ pub async fn join(r: Req) -> ApiResult {
     ok(&json!({"machine": id}))
 }
 
+/// What `nca status` says on a machine that left (DECISIONS 36).
+pub(crate) fn left_message(left: &crate::cluster::LeftRecord) -> String {
+    format!(
+        "machine {} left cluster {}: its containers and cluster network are removed and this \
+         daemon no longer acts for the cluster. To join a cluster again, run nca join --peer \
+         ADDRESS --token-stdin with a token from nca machine invite; to remove nca from this \
+         host, run nca uninstall --purge",
+        left.machine, left.cluster_id
+    )
+}
+
 /// The refusal of a leave of a machine whose local persistent volume cannot move: the
 /// message of a refused drain (`machines.drain`), since a leave drains the machine.
 pub(crate) fn local_volume_refusal(id: crate::types::MachineId) -> Error {
@@ -98,14 +122,14 @@ pub(crate) fn local_volume_refusal(id: crate::types::MachineId) -> Error {
 /// 1.0.0 graceful `leave` action on its own ID. The machine moves to `Leaving`; its pods are
 /// moved off, a voter gives up its Raft seat (a leader hands leadership over first, the
 /// leader's voter task), and the machine is removed once it holds nothing and no seat
-/// (`machine.left`); its daemon then removes its containers and stops its machine agent
-/// (boot fencing). A voter proposes through its own Raft instance, after checking that the
-/// voters left keep a quorum. Every other machine (a worker, whose Raft instance is idle, or a
-/// standby controller) forwards the command to the voters it knows (the peer `propose` route,
-/// mutual TLS with its machine certificate), trying each until the leader takes it; a worker
-/// identity may forward this one command only (DECISIONS 36). A machine holding a local
-/// persistent volume is refused as its drain is. Body `{}`; answer
-/// `{"machine_id", "state": "leaving"}`.
+/// (`machine.left`); its daemon then removes what it ran for the cluster, forgets its
+/// identity and answers only its Unix socket (DECISIONS 36, `cluster::forget_left_cluster`).
+/// A voter proposes through its own Raft instance, after checking that the voters left keep a
+/// quorum. Every other machine (a worker, whose Raft instance is idle, or a standby
+/// controller) forwards the command to the voters it knows (the peer `propose` route, mutual
+/// TLS with its machine certificate), trying each until the leader takes it; a worker
+/// identity may forward this one command only. A machine holding a local persistent volume
+/// is refused as its drain is. Body `{}`; answer `{"machine_id", "state": "leaving"}`.
 pub async fn leave(r: Req) -> ApiResult {
     if !r.body.iter().all(u8::is_ascii_whitespace) {
         let _: serde_json::Map<String, serde_json::Value> = r.json()?;

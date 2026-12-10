@@ -447,8 +447,12 @@ pub enum Lifecycle {
     /// `nca init` or `nca join` completed through the Unix socket: shut this node down and
     /// start it again, now enrolled (same process).
     Enrolled,
-    /// A voter answered `gone` and every `nca` container was removed (rule "Boot fencing"):
-    /// the node has stopped its tasks; the machine must be reinstalled to join again.
+    /// A voter answered `gone` (the machine left or was removed) and every `nca` container
+    /// was removed (rule "Boot fencing"): the node has stopped every member task (Raft, SWIM,
+    /// peer and admin listeners, the machine agent). The process shuts it down and starts the
+    /// node again: that start forgets the old identity (`cluster::forget_left_cluster`) and
+    /// serves only the Unix socket, where `nca status` says the machine left and `nca join`
+    /// enrols it again (DECISIONS 36).
     Gone,
     /// The Raft core stopped on a fatal error (storage or apply): the node has stopped its
     /// tasks; the process exits with an error so its supervisor restarts it from disk.
@@ -597,6 +601,9 @@ impl Node {
             shutdown_rx.clone(),
         )));
 
+        // DECISIONS 36: a machine that left never acts for that cluster again, whatever
+        // point of its teardown the daemon stopped at.
+        cluster::forget_left_cluster(&cfg, &local)?;
         refuse_foreign_data_dir(&cfg, &local)?;
         let Some(identity) = cluster::load_identity(&local)? else {
             // Uninitialised: only the Unix socket matters (`nca init` / `nca join`).
@@ -617,7 +624,14 @@ impl Node {
             };
             tasks.extend(api::serve(ctx, shutdown_rx).await?);
             record_daemon_lifecycle(&local, types::event_type::DAEMON_READY);
-            tracing::info!("daemon started uninitialised");
+            match cluster::left_record(&local)? {
+                Some(left) => tracing::info!(
+                    machine = %left.machine,
+                    cluster = %left.cluster_id,
+                    "daemon started: this machine left its cluster and serves only its Unix socket"
+                ),
+                None => tracing::info!("daemon started uninitialised"),
+            }
             return Ok(Node {
                 cfg,
                 local,
