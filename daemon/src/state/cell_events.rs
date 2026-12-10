@@ -149,7 +149,7 @@ pub(super) fn complete_machine_drain(ctx: &Ctx<'_>, machine: MachineId) -> Resul
     if updated != 0 {
         ctx.event(
             event_type::MACHINE_DRAINED,
-            serde_json::json!({"machine": machine}),
+            super::machines::machine_data(machine),
         )?;
     }
     Ok(())
