@@ -205,17 +205,24 @@ pub fn parse_body<T: serde::de::DeserializeOwned>(body: &[u8]) -> crate::Result<
     Ok(value)
 }
 
-/// Query string as a map (`axum::extract::Query` with our error shape).
+/// Query string as a map (`axum::extract::Query` with our error shape). A repeated name keeps
+/// its last value; [`query_pairs`] keeps every one.
 pub fn query_map(query: Option<&str>) -> HashMap<String, String> {
-    let mut m = HashMap::new();
+    query_pairs(query).into_iter().collect()
+}
+
+/// Every `name=value` pair of a query string, decoded, in request order (v2.md §1: `label`
+/// may be repeated, `label=a=b&label=c=d`).
+pub fn query_pairs(query: Option<&str>) -> Vec<(String, String)> {
+    let mut out = Vec::new();
     for pair in query.unwrap_or("").split('&') {
         if pair.is_empty() {
             continue;
         }
         let (k, v) = pair.split_once('=').unwrap_or((pair, ""));
-        m.insert(percent_decode(k), percent_decode(v));
+        out.push((percent_decode(k), percent_decode(v)));
     }
-    m
+    out
 }
 
 fn percent_decode(s: &str) -> String {
