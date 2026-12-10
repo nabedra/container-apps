@@ -24,8 +24,8 @@ pub mod invariants;
 pub mod rng;
 pub mod v2;
 pub mod v2_auth;
-pub mod v2_secrets_events;
 pub mod v2_deploy;
+pub mod v2_secrets_events;
 
 pub use api::*;
 pub use cluster::*;
