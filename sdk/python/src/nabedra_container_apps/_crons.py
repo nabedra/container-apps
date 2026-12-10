@@ -18,6 +18,7 @@ from ._common import (
     pause as sleep,
     spec_from_wire,
     timeout_seconds,
+    written_result,
 )
 from ._deployment import Deployment
 from ._transport import QueryValue, Transport, seg
@@ -58,7 +59,7 @@ class CronRunCollection:
         check ``runs.list(cron_id)`` before triggering again.
         """
         data = self._transport.request("POST", _cron_path(cron_id, "/runs"), {}, write="non_repeatable")
-        return CronRun._from_wire(data)
+        return written_result(lambda: CronRun._from_wire(data))
 
     def list(
         self,

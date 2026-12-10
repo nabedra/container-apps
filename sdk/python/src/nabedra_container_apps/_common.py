@@ -1,8 +1,9 @@
 """Helpers shared by the collection modules (private to the package).
 
 Argument checks raise :class:`ValidationError` with the parameter name as ``path``; answers that
-do not have the documented shape raise :class:`ContainerAppsError` with code
-``"invalid_response"``, as the result classes of ``status`` do.
+do not have the documented shape raise :class:`TransportError` with code ``"invalid_response"``,
+as the result classes of ``status`` do (``errors._malformed_answer``). A malformed result of a
+non-repeatable write raises :class:`UnknownOutcomeError` instead (:func:`written_result`).
 """
 
 from __future__ import annotations
@@ -16,11 +17,12 @@ from typing import Any, Callable, TypeVar
 
 from ._transport import Stream, Transport
 from ._units import Timeout, invalid, ms_from_datetime, parse_duration_ms, parse_timeout
-from .errors import ContainerAppsError, TransportError, ValidationError
+from .errors import ContainerAppsError, TransportError, UnknownOutcomeError, ValidationError, _malformed_answer
 from .specs import _check_dns_label, _check_labels, _Spec
 from .status import Log
 
 __all__ = [
+    "OPAQUE_ID",
     "LogStream",
     "check_dns_id",
     "check_flag",
@@ -30,18 +32,20 @@ __all__ = [
     "duration_ms",
     "items_of",
     "label_query",
+    "malformed",
     "object_of",
     "pause",
     "spec_from_wire",
     "timeout_seconds",
     "timestamp_ms",
+    "written_result",
 ]
 
 _S = TypeVar("_S", bound=_Spec)
 _R = TypeVar("_R")
 
 # Server-issued IDs (machine, pod, run, token, deployment, volume, delivery): v2.md §1.
-_OPAQUE = re.compile(r"[A-Za-z0-9._:-]{1,255}")
+OPAQUE_ID = re.compile(r"[A-Za-z0-9._:-]{1,255}")
 
 
 # ── arguments ───────────────────────────────────────────────────────────────────────────────
@@ -54,7 +58,7 @@ def check_dns_id(value: object, path: str) -> str:
 
 def check_opaque_id(value: object, path: str) -> str:
     """A server-issued ID: 1-255 characters of ``[A-Za-z0-9._:-]``."""
-    if not isinstance(value, str) or _OPAQUE.fullmatch(value) is None:
+    if not isinstance(value, str) or OPAQUE_ID.fullmatch(value) is None:
         raise invalid(path, "must be an ID issued by the cluster (1-255 characters of A-Z, a-z, 0-9, '.', '_', ':' and '-')")
     return value
 
@@ -111,19 +115,41 @@ def timestamp_ms(value: object, path: str) -> int:
 # ── answers ─────────────────────────────────────────────────────────────────────────────────
 
 
-def _malformed(what: str, reason: str, path: str | None = None) -> ContainerAppsError:
-    return ContainerAppsError(f"the cluster sent a malformed {what}: {reason}", code="invalid_response", path=path)
+def malformed(what: str, reason: str, path: str | None = None) -> ContainerAppsError:
+    """The error for an answer that does not have the documented shape."""
+    return _malformed_answer(f"the cluster sent a malformed {what}: {reason}", path=path)
 
 
 def spec_from_wire(cls: type[_S], data: Any, what: str) -> _S:
     """A declaration the server returned, read with ``cls.from_dict``. A server answer that
-    ``from_dict`` refuses is a malformed answer, not a validation error of the caller."""
+    ``from_dict`` refuses is a malformed answer (``TransportError``), not a validation error of
+    the caller."""
     if not isinstance(data, dict):
-        raise _malformed(what, "expected a JSON object")
+        raise malformed(what, "expected a JSON object")
     try:
         return cls.from_dict(data)
     except ValidationError as error:
-        raise _malformed(what, error.message, error.path) from None
+        raise malformed(what, error.message, error.path) from None
+
+
+def written_result(read: Callable[[], _R]) -> _R:
+    """Reads the answer of a non-repeatable write with ``read()``.
+
+    The write was answered, so it was applied, but a malformed result hides what it created.
+    ``TransportError`` would tell the caller that calling again is safe, which for a
+    non-repeatable write would create a second run, version or rollout, so a malformed result
+    raises ``UnknownOutcomeError`` (check before repeating) with the same code, path and text.
+    """
+    try:
+        return read()
+    except TransportError as error:
+        raise UnknownOutcomeError(
+            f"{error.message}; the write was answered, but its result cannot be read: check before repeating it",
+            code=error.code,
+            request_id=error.request_id,
+            status=error.status,
+            path=error.path,
+        ) from None
 
 
 def items_of(values: Sequence[Any], read: Callable[[Any, str], _R]) -> list[_R]:
@@ -134,7 +160,7 @@ def items_of(values: Sequence[Any], read: Callable[[Any, str], _R]) -> list[_R]:
 def object_of(data: Any, what: str) -> dict[str, Any]:
     """The answer as a JSON object, or a malformed-answer error."""
     if not isinstance(data, dict):
-        raise _malformed(what, "expected a JSON object")
+        raise malformed(what, "expected a JSON object")
     return data
 
 

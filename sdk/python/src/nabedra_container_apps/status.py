@@ -8,8 +8,9 @@ Every class is a frozen snapshot: no field reads the network. Timestamps are tim
 Each class reads its wire JSON with the private ``Cls._from_wire(data)``. Fields a newer server
 adds are ignored, and an enumeration value this SDK does not know is kept as the string the
 server sent. A missing non-nullable field, or a field of the wrong type, raises
-:class:`~nabedra_container_apps.ContainerAppsError` with code ``"invalid_response"`` whose message
-and ``path`` name the field; a nullable field that is missing reads as ``None``.
+:class:`~nabedra_container_apps.TransportError` with code ``"invalid_response"`` (a malformed
+answer, like one that is not JSON) whose message and ``path`` name the field; a nullable field
+that is missing reads as ``None``.
 """
 
 from __future__ import annotations
@@ -21,7 +22,7 @@ from decimal import Decimal, InvalidOperation
 from typing import Any, Literal, Self, cast
 
 from ._units import JSON, datetime_from_ms
-from .errors import ContainerAppsError, ValidationError
+from .errors import ContainerAppsError, ValidationError, _malformed_answer
 
 __all__ = [
     "PodState",
@@ -70,9 +71,7 @@ _DATE = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}")
 
 def _malformed(what: str, path: str, reason: str) -> ContainerAppsError:
     where = f"{path}: " if path else ""
-    return ContainerAppsError(
-        f"the cluster sent a malformed {what}: {where}{reason}", code="invalid_response", path=path or None
-    )
+    return _malformed_answer(f"the cluster sent a malformed {what}: {where}{reason}", path=path or None)
 
 
 class _Wire:

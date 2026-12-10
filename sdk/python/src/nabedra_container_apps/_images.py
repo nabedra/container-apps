@@ -2,9 +2,8 @@
 
 from __future__ import annotations
 
-from ._common import object_of
+from ._common import malformed, object_of
 from ._transport import Transport
-from .errors import ContainerAppsError
 from .specs import _check_image
 
 __all__ = ["ImageCollection"]
@@ -27,5 +26,5 @@ class ImageCollection:
         data = object_of(self._transport.request("POST", "/v2/images:resolve", {"image": reference}), "image")
         pinned = data.get("image")
         if not isinstance(pinned, str) or not pinned:
-            raise ContainerAppsError("the cluster sent a malformed image answer: image is missing", code="invalid_response")
+            raise malformed("image answer", "image is missing or not a string", "image")
         return pinned

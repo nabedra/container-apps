@@ -7,10 +7,9 @@ import builtins
 from collections.abc import Mapping
 from typing import Any, get_args
 
-from ._common import check_opaque_id, duration_ms, items_of
+from ._common import OPAQUE_ID as _OPAQUE_ID, check_opaque_id, duration_ms, items_of, malformed
 from ._transport import Transport, seg
 from ._units import Duration, invalid
-from .errors import ContainerAppsError
 from .specs import _check_labels
 from .status import Token, TokenScope
 
@@ -31,11 +30,12 @@ def issue(transport: Transport, path: str, body: Mapping[str, Any]) -> Token:
     data = transport.request("POST", path, dict(body), write="repeatable")
     token = Token._from_wire(data)
     if token.value is None:
-        raise ContainerAppsError("the cluster issued a token without its value", code="invalid_response")
+        raise malformed("Token", "the cluster issued a token without its value", "value")
+    if _OPAQUE_ID.fullmatch(token.id) is None:
+        # A server-sent ID, so a malformed answer, never a ValidationError of the caller.
+        raise malformed("Token", "id is not an ID issued by the cluster", "id")
     secrets = [token.value] + ([token.bootstrap] if token.bootstrap else [])
-    transport.request(
-        "POST", f"/v2/tokens/{seg(check_opaque_id(token.id, 'id'))}:confirm", {}, write="repeatable", redact=secrets
-    )
+    transport.request("POST", f"/v2/tokens/{seg(token.id)}:confirm", {}, write="repeatable", redact=secrets)
     return token
 
 
