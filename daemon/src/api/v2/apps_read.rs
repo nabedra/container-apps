@@ -1,8 +1,11 @@
 //! Owner: P3 (P8: deliveries, P9: app_metrics). App status, pods and logs (v2.md §11.2,
 //! §13.2).
 //!
-//! - `status`: the app's current generation by the deployment rules of v2.md §10.2.
-//! - `pods`: the app's current pods ([`pod_dto`], also `GET /v2/machines/{id}/pods`).
+//! - `status`: the app's current generation by the deployment rules of v2.md §10.2; a
+//!   `pending` app says why in `message` (its first pod with no machine).
+//! - `pods`: the app's current pods ([`pod_dto`], also `GET /v2/machines/{id}/pods`), and every
+//!   pod that should run and has no machine (`machine_id: null`, status `pending`, the reason
+//!   in `message`; decision 31).
 //! - `logs`: NDJSON `Log` lines of one pod or every current app pod, read on the machines
 //!   that run them (locally or through the peer API), with `follow`, `tail`, `stream` and
 //!   `pod_id`. Each line has the stream it was written to and the time the container runtime
@@ -155,15 +158,73 @@ pub(super) async fn stopped_apps_of(r: &Req, pods: &[PodRow]) -> crate::Result<B
     stopped_apps(r, releasing).await
 }
 
-/// `GET /v2/apps/{app_id}/status`.
+/// The id of a pod that should run and has no machine (v2.md §9, decision 31): stable while it
+/// waits, and never the id of a placed pod (those end in the allocation's log index).
+fn pending_pod_id(i: &InstanceId) -> String {
+    if i.pod == MAIN_POD {
+        format!("{}:{}:pending", i.app, i.ordinal)
+    } else {
+        format!("{}:{}-{}:pending", i.app, i.pod, i.ordinal)
+    }
+}
+
+/// The app's pods that should run and have no machine (decision 31), as `Pod`s with
+/// `machine_id: null`, status `pending` and the reason in `message`. Only computed when
+/// `AppStatus.pending_pods` says there are some: it reads the whole cluster (the scheduler's
+/// dry pass needs every machine and allocation).
+async fn unplaced_pods(r: &Req, app: &str) -> crate::Result<Vec<wire::Pod>> {
+    let (_, state) = voter(&r.ctx)?;
+    let reader = state.clone();
+    let name = app.to_string();
+    let unplaced = blocking(move || {
+        Ok(crate::scheduler::unplaced(
+            &reader.snapshot()?,
+            &name,
+            MAIN_POD,
+        ))
+    })
+    .await?;
+    let now = now_ms();
+    Ok(unplaced
+        .into_iter()
+        .map(|u| wire::Pod {
+            id: pending_pod_id(&u.instance),
+            app_id: u.instance.app.clone(),
+            kind: wire::PodKind::App,
+            machine_id: None,
+            generation: u.generation,
+            image: u.image,
+            status: wire::PodStatus::Pending,
+            ready: false,
+            addresses: Vec::new(),
+            // It was never created: the time of this answer.
+            created_at: now,
+            message: Some(u.reason),
+            cpu_usage: None,
+            memory_usage: None,
+        })
+        .collect())
+}
+
+/// `GET /v2/apps/{app_id}/status`. A `pending` app's `message` is the reason of its first pod
+/// that has no machine (decision 31).
 pub async fn status(Path(id): Path<String>, r: Req) -> ApiResult {
     read_barrier(&r).await?;
     let (_, state) = voter(&r.ctx)?;
     let reader = state.clone();
     let app = id.clone();
-    let status = blocking(move || reader.app_status(&app))
+    let mut status = blocking(move || reader.app_status(&app))
         .await?
         .ok_or_else(|| not_found(&id))?;
+    if status.state == wire::DeploymentState::Pending
+        && status.message.is_none()
+        && status.pending_pods > 0
+        && let Some(first) = unplaced_pods(&r, &id).await?.into_iter().next()
+    {
+        status.message = first
+            .message
+            .map(|reason| format!("pod {}: {reason}", first.id));
+    }
     http::ok(&status)
 }
 
@@ -215,12 +276,14 @@ pub(super) fn page_by<T>(
     })
 }
 
-/// `GET /v2/apps/{app_id}/pods`.
+/// `GET /v2/apps/{app_id}/pods`: the placed pods (app pods, and the attempts of running
+/// handler runs), then every pod that should run and has no machine (decision 31: during a
+/// rollout with no room, the one surge pod it waits for).
 pub async fn pods(Path(id): Path<String>, r: Req) -> ApiResult {
     read_barrier(&r).await?;
     let pods = current_pods(&r, &id).await?;
     let stopped = stopped_apps_of(&r, &pods).await?;
-    let items: Vec<wire::Pod> = pods
+    let mut items: Vec<wire::Pod> = pods
         .iter()
         .map(|p| {
             pod_dto(
@@ -230,6 +293,14 @@ pub async fn pods(Path(id): Path<String>, r: Req) -> ApiResult {
             )
         })
         .collect();
+    let (_, state) = voter(&r.ctx)?;
+    let (reader, app) = (state.clone(), id.clone());
+    let pending = blocking(move || reader.app_status(&app))
+        .await?
+        .is_some_and(|s| s.pending_pods > 0);
+    if pending {
+        items.extend(unplaced_pods(&r, &id).await?);
+    }
     http::ok(&page_by(&r, items, |p| p.id.clone())?)
 }
 

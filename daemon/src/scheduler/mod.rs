@@ -591,6 +591,126 @@ pub fn pending_for_room(snap: &ClusterSnapshot) -> Vec<PendingForRoom> {
         .collect()
 }
 
+/// A pod of an app that should run and has no machine (v2.md §9: a `Pod` with
+/// `machine_id: null`, status `pending`).
+#[derive(Clone, Debug, PartialEq)]
+pub struct Unplaced {
+    pub instance: InstanceId,
+    /// The pod's current generation.
+    pub generation: u64,
+    /// The pinned image it will run.
+    pub image: String,
+    /// Why it has no machine yet, for a user to act on.
+    pub reason: String,
+}
+
+/// The reason of a pod that fits and is simply not placed yet (the scheduler's next pass, an
+/// image digest still being resolved, a dependency or quota of a 1.0.0 declaration).
+const AWAITING_PLACEMENT: &str = "waiting to be placed on a machine";
+
+/// The pods of `pod` of `app` that should run and have no placement, by slot, with why each
+/// waits (decision 31). The same pods `AppStatus.pending_pods` counts
+/// (`state::deploy::target_status`): every wanted slot with no allocation at all, plus,
+/// during a rollout while no surge pod is placed, the one surge pod the rollout waits for
+/// (the lowest slot still on an older generation; a slot with a persistent volume is replaced
+/// in place and waits for its old copy to be gone, after which it is an empty slot). A stopped
+/// app wants no pod. Read-only: one dry scheduling pass over `snap` (every image resolved).
+pub fn unplaced(snap: &ClusterSnapshot, app: &str, pod: &str) -> Vec<Unplaced> {
+    let model = Model::build(snap);
+    let Some(p) = model.pod(app, pod) else {
+        return Vec::new();
+    };
+    let mut wanted: Vec<InstanceId> = Vec::new();
+    let mut surge: Option<InstanceId> = None;
+    for ordinal in 0..p.replicas {
+        let i = InstanceId::new(app, pod, ordinal);
+        let rows = model.rows_of(&i);
+        if rows.is_empty() {
+            wanted.push(i);
+        } else if !p.stateful && !rows.iter().any(|r| r.generation == p.generation) {
+            surge.get_or_insert(i);
+        }
+    }
+    if !model.surging(app, pod) {
+        wanted.extend(surge);
+    }
+    if wanted.is_empty() {
+        return Vec::new();
+    }
+    wanted.sort();
+    let index = Index::build(snap, &model, MachineRecord::eligible);
+    let mut dry = Index::build(snap, &model, MachineRecord::eligible);
+    let short: BTreeSet<InstanceId> = pass(snap, &model, &mut dry, None)
+        .unplaced
+        .into_iter()
+        .map(|(i, _)| i)
+        .collect();
+    wanted
+        .into_iter()
+        .map(|i| Unplaced {
+            reason: unplaced_reason(&model, &index, &short, &i, p),
+            generation: p.generation,
+            image: p.pod.image.clone(),
+            instance: i,
+        })
+        .collect()
+}
+
+/// Why instance `i` of `p` has no machine, by the scheduling rules in order: the machine that
+/// holds its local volume (rule 3), a machine of an architecture its image supports (rule 2),
+/// a machine in its external disk's zone (rule 3), room (rule 1). `index` holds the eligible
+/// machines; `short` the instances the dry pass found no room for.
+fn unplaced_reason(
+    model: &Model<'_>,
+    index: &Index<'_>,
+    short: &BTreeSet<InstanceId>,
+    i: &InstanceId,
+    p: &PodModel<'_>,
+) -> String {
+    let q = &p.request;
+    let needs = format!(
+        "needs {} CPU, {} memory, {} disk",
+        q.cpu_milli as f64 / 1000.0,
+        crate::v2::units::canonical_size(q.memory_bytes),
+        crate::v2::units::canonical_size(q.disk_bytes),
+    );
+    if let Some(home) = model.home(i) {
+        return match index.slot_of(home).and_then(|n| index.slots.get(n)) {
+            None => format!(
+                "waiting for machine {home}, which holds its local volume, to accept pods again"
+            ),
+            Some(s) if !s.fits(i, p) => {
+                format!("no room on machine {home}, which holds its local volume: {needs}")
+            }
+            Some(_) => AWAITING_PLACEMENT.to_string(),
+        };
+    }
+    let architectures = p.platforms.map(<[String]>::to_vec).unwrap_or_default();
+    let admitted: Vec<&Slot<'_>> = index.slots.iter().filter(|s| s.admits(p)).collect();
+    if admitted.is_empty() && !architectures.is_empty() && !index.slots.is_empty() {
+        return format!(
+            "no machine has an architecture its image supports ({})",
+            architectures.join(" or ")
+        );
+    }
+    let zone = volume_rule::required_zone(i, p);
+    if let Some(z) = zone
+        && !admitted
+            .iter()
+            .any(|s| s.m.info.facts.zone.as_deref() == Some(z))
+    {
+        return format!("waiting for a machine in zone {z}, where the disk of its volume is");
+    }
+    if short.contains(i) {
+        let mut reason = lacks_room_reason(q, &architectures);
+        if let Some(z) = zone {
+            reason.push_str(&format!(" in zone {z}"));
+        }
+        return reason;
+    }
+    AWAITING_PLACEMENT.to_string()
+}
+
 /// The fit check of the scheduling rules over a chosen set of machines, for "could these
 /// pods go there" questions (drain safety, idle sets): placements reserve room, so a
 /// sequence of [`Fit::place`] calls answers for a whole set of pods at once.
