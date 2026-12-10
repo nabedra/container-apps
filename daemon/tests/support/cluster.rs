@@ -434,6 +434,20 @@ impl Cluster {
             .unwrap_or_else(|e| panic!("join node {idx}: {e}"));
         self.restart(idx).await;
         self.wait_joined(id).await;
+        // `wait_serving` no longer asks a controller route, so it does not prove that the
+        // member took part in membership: wait until the node that enrolled it sees it alive.
+        wait_until(
+            LONG,
+            &format!("node {peer} sees machine {id} alive"),
+            || async {
+                matches!(
+                    self.nodes[peer].cluster().swim.liveness(id),
+                    Some(nabedra_container_apps::swim::Liveness::Alive)
+                )
+                .then_some(())
+            },
+        )
+        .await;
         id
     }
 
