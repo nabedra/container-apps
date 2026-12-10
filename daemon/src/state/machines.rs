@@ -182,7 +182,7 @@ pub(crate) fn register(
         )?;
     }
     if first {
-        let data = serde_json::json!({ "machine": id.to_string(), "hostname": info.hostname });
+        let data = machine_data(id);
         ctx.event(
             event_type::MACHINE_JOINED,
             joined_data(id, &info, control_plane),
@@ -233,7 +233,7 @@ pub(crate) fn set_state(
     };
     let before = m.clone();
     let lifecycle = super::cells::active(ctx.c)?;
-    let data = serde_json::json!({ "machine": id.to_string(), "hostname": m.info.hostname });
+    let data = machine_data(id);
     if let Some(s) = state {
         if m.state == OperationalState::Leaving && s != OperationalState::Leaving {
             return Err(Error::conflict(format!("machine {id} is leaving")));
@@ -434,10 +434,7 @@ pub(crate) fn remove(ctx: &Ctx<'_>, id: MachineId, force: bool) -> Response {
         "DELETE FROM volume_home WHERE machine = ?1",
         [id.to_string()],
     )?;
-    ctx.event(
-        event_type::MACHINE_LEFT,
-        serde_json::json!({ "machine": id.to_string(), "hostname": m.info.hostname, "force": force }),
-    )?;
+    ctx.event(event_type::MACHINE_LEFT, machine_data(id))?;
     super::cell_events::reachability(ctx, &m, None)?;
     super::route_receipts::machine_targets_changed(ctx, &allocs)?;
     if let Some(cell) = m.info.cell.as_deref() {
@@ -709,11 +706,15 @@ pub(crate) fn holds_local_persistent(c: &Connection, machine: MachineId) -> Resu
     )?)
 }
 
-/// `machine.joined` data (v2.md §12.2), plus the 1.0.0 `machine` and `hostname` keys.
+/// The `data` of `machine.ready`, `machine.suspected`, `machine.lost`, `machine.drained` and
+/// `machine.left` (v2.md §12.2): `{"machine_id"}` and nothing else.
+pub(crate) fn machine_data(id: MachineId) -> serde_json::Value {
+    serde_json::json!({ "machine_id": id.to_string() })
+}
+
+/// `machine.joined` data (v2.md §12.2), exactly the documented keys.
 fn joined_data(id: MachineId, info: &MachineInfo, controller: bool) -> serde_json::Value {
     serde_json::json!({
-        "machine": id.to_string(),
-        "hostname": info.hostname,
         "machine_id": id.to_string(),
         "role": if controller { "controller" } else { "worker" },
         "address": info.advertise.to_string(),

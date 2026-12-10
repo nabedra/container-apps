@@ -256,7 +256,7 @@ impl LeaderTask for ReconcilerTask {
             }
             let ev = crate::events::event(
                 event_type::MACHINE_DRAINED,
-                serde_json::json!({ "machine": id }),
+                crate::state::machines::machine_data(id),
             );
             match ctx.propose(ev).await {
                 Ok(_) => {

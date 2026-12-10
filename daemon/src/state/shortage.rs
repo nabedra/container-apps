@@ -453,7 +453,7 @@ pub(crate) fn apply(ctx: &Ctx<'_>, op: ShortageOp, id: Option<u64>, payload: &Va
 // ───────────────────────────── apply: idle episodes ─────────────────────────────
 
 /// `machine.idle` data (plan example, v2.md §12.2).
-fn idle_data(c: &Connection, m: &MachineRecord, since: Millis) -> Result<Value> {
+pub(super) fn idle_data(c: &Connection, m: &MachineRecord, since: Millis) -> Result<Value> {
     let pods: i64 = c.query_row(
         "SELECT COUNT(*) FROM allocation WHERE machine = ?1 AND state = 'active'",
         [m.id.to_string()],

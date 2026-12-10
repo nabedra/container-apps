@@ -115,9 +115,30 @@ pub(super) fn record_ready(
     }
     ctx.event(
         event_type::ROUTE_READY,
-        serde_json::json!({"app": receipt.app, "route": receipt.route}),
+        route_data(&receipt.app, &receipt.route, &route, None),
     )?;
     Ok(Outcome::Done)
+}
+
+/// The `data` of `route.ready` and, with a `message`, `route.failed` (v2.md §12.2):
+/// `{"app_id", "route_id", "domain", "path"[, "message"]}`. `route_id` is the route's
+/// internal row name (opaque, stable for one `(domain, path)` of the app).
+fn route_data(
+    app: &str,
+    route_id: &str,
+    route: &Route,
+    message: Option<&str>,
+) -> serde_json::Value {
+    let mut data = serde_json::json!({
+        "app_id": app,
+        "route_id": route_id,
+        "domain": route.domain,
+        "path": route.path,
+    });
+    if let Some(m) = message {
+        data["message"] = serde_json::json!(m);
+    }
+    data
 }
 
 /// Scope the health update to routes that have actually served this pod/version. Only a
@@ -149,9 +170,18 @@ pub(super) fn target_changed(ctx: &Ctx<'_>, app: &str, pod: &str) -> Result<()> 
             params![app, route, available],
         )?;
         if !available {
+            let spec = match db::get_resource(ctx.c, Kind::Route, app, &route)? {
+                Some(row) => db::typed::<Route>(&row)?,
+                None => Route::default(),
+            };
             ctx.event(
                 event_type::ROUTE_FAILED,
-                serde_json::json!({"app": app, "route": route}),
+                route_data(
+                    app,
+                    &route,
+                    &spec,
+                    Some("no ready pod serves this route any more"),
+                ),
             )?;
         }
     }

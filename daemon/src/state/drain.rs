@@ -217,7 +217,7 @@ pub(crate) fn finish_drain(
             if !emitted {
                 ctx.event(
                     event_type::MACHINE_DRAINED,
-                    serde_json::json!({"machine_id": machine, "machine": machine}),
+                    super::machines::machine_data(machine),
                 )?;
             }
         }

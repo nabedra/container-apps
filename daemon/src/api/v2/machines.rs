@@ -112,7 +112,12 @@ fn resources_dto(r: &MachineResources) -> wire::ClusterResources {
 }
 
 /// `Machine.status` (v2.md §9): joining, left (leave or removal in progress), unreachable,
-/// draining (cordoned 1.0.0 machines too: neither takes pods), suspect (SWIM), active.
+/// draining (cordoned 1.0.0 machines too: neither takes pods), suspect, active.
+///
+/// `unreachable` is the committed reachability flag only (the one `machine.lost` reports and
+/// the one [`remove`], the reconciler and the scheduler act on), so a machine shown
+/// `unreachable` is always removable without `force`. SWIM's view is a hint: a machine SWIM
+/// suspects or already declared dead, but whose loss is not committed yet, is `suspect`.
 fn status_of(cluster: &crate::NodeCluster, m: &MachineRecord) -> wire::MachineStatus {
     if !m.joined {
         return wire::MachineStatus::Joining;
@@ -126,8 +131,9 @@ fn status_of(cluster: &crate::NodeCluster, m: &MachineRecord) -> wire::MachineSt
         OperationalState::Active => {}
     }
     match cluster.swim.liveness(m.id) {
-        Some(crate::swim::Liveness::Suspect) => wire::MachineStatus::Suspect,
-        Some(crate::swim::Liveness::Dead) => wire::MachineStatus::Unreachable,
+        Some(crate::swim::Liveness::Suspect | crate::swim::Liveness::Dead) => {
+            wire::MachineStatus::Suspect
+        }
         _ => wire::MachineStatus::Active,
     }
 }
@@ -162,7 +168,8 @@ fn machine_dto(
     };
     wire::Machine {
         id: m.id.to_string(),
-        address: m.info.advertise.ip().to_string(),
+        // v2.md §9: the advertise `host:port` (an IPv6 host in brackets).
+        address: m.info.advertise.to_string(),
         role: if controller {
             wire::MachineRole::Controller
         } else {

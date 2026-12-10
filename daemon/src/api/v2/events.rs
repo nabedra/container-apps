@@ -132,19 +132,33 @@ pub async fn events(rid: Option<Extension<RequestId>>, r: Req) -> ApiResult {
     };
 
     if !follow {
-        let scope = ("v2/events", daemon, &types, r.caller.token_id(), cursor);
+        // The token is bound to the listing (scope, types, caller), not to the request's
+        // `cursor`: a request with a page token is decided by the token alone (EDGE-009).
+        let scope = ("v2/events", daemon, &types, r.caller.token_id());
         let paging = if daemon {
             local_pagination(&r, scope)?
         } else {
             cluster_pagination(&r, scope)?
         };
-        // A continuation resumes exactly after the last event of the previous page.
-        let from = match &paging.request.page_token {
-            Some(t) => Some(parse_cursor(t, "page_token")?),
-            None => cursor,
-        };
         let limit = paging.request.limit.unwrap_or(100);
-        let page = log.page_v2(from, &types, limit, daemon)?;
+        let page = match &paging.request.page_token {
+            // A continuation resumes exactly after the last event of the previous page. It is
+            // never `cursor_expired`: if trimming overtook it, the traversal must restart,
+            // which is what an `invalid` page token says (§1).
+            Some(t) => {
+                let from = parse_cursor(t, "page_token")?;
+                log.page_v2(Some(from), &types, limit, daemon)
+                    .map_err(|e| match e.code {
+                        crate::error::ErrorCode::CursorExpired => Error::invalid_at(
+                            "page_token",
+                            "the events after this page token were trimmed (retention); \
+                             restart the traversal",
+                        ),
+                        _ => e,
+                    })?
+            }
+            None => log.page_v2(cursor, &types, limit, daemon)?,
+        };
         let items: Vec<wire::Event> = page
             .items
             .iter()

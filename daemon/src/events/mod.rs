@@ -128,21 +128,40 @@ pub fn valid_v2_filter(t: &str) -> bool {
         })
 }
 
-/// The `app_id` and `machine_id` an event is about (v2.md §12.1), from its payload:
-/// `app_id` (or the 1.0.0 `app`, or the app of an `instance` `app/pod/n`) and `machine_id`
-/// (or the 1.0.0 `machine`).
+/// The committed key that carries an event's envelope subject when its §12.2 `data` does not
+/// name it (the `run.*` events: the cron's app and the attempt's machine are not `data`
+/// keys). [`envelope`] reads it and never shows it.
+const SUBJECT_KEY: &str = "_subject";
+
+/// `data` with the envelope subject attached under [`SUBJECT_KEY`], for an event type whose
+/// §12.2 `data` does not carry `app_id`/`machine_id` although the event is about an app or a
+/// machine. Every reader renders events through [`envelope`], which moves it out of `data`.
+pub fn with_subject(
+    mut data: serde_json::Value,
+    app_id: Option<&str>,
+    machine_id: Option<&str>,
+) -> serde_json::Value {
+    if let Some(map) = data.as_object_mut() {
+        map.insert(
+            SUBJECT_KEY.to_string(),
+            serde_json::json!({ "app_id": app_id, "machine_id": machine_id }),
+        );
+    }
+    data
+}
+
+/// The `app_id` and `machine_id` an event is about (v2.md §12.1): the subject attached with
+/// [`with_subject`] when there is one, else the payload's `app_id` and `machine_id` (every
+/// §12.2 type whose subject is an app or a machine names it so).
 pub fn subject(data: &serde_json::Value) -> (Option<String>, Option<String>) {
-    let s = |k: &str| {
-        data.get(k)
+    let s = |from: &serde_json::Value, k: &str| {
+        from.get(k)
             .and_then(serde_json::Value::as_str)
             .filter(|v| !v.is_empty())
             .map(str::to_string)
     };
-    let app = s("app_id")
-        .or_else(|| s("app"))
-        .or_else(|| s("instance").and_then(|i| i.split('/').next().map(str::to_string)));
-    let machine = s("machine_id").or_else(|| s("machine"));
-    (app, machine)
+    let from = data.get(SUBJECT_KEY).unwrap_or(data);
+    (s(from, "app_id"), s(from, "machine_id"))
 }
 
 /// The v2.md §12.1 envelope of a committed event: one object, identical in `watch`,
@@ -150,6 +169,10 @@ pub fn subject(data: &serde_json::Value) -> (Option<String>, Option<String>) {
 /// events with this function.
 pub fn envelope(cluster_id: &str, e: &Event) -> crate::v2::wire::Event {
     let (app_id, machine_id) = subject(&e.data);
+    let mut data = e.data.clone();
+    if let Some(map) = data.as_object_mut() {
+        map.remove(SUBJECT_KEY);
+    }
     crate::v2::wire::Event {
         id: e.seq,
         cursor: e.seq,
@@ -158,7 +181,7 @@ pub fn envelope(cluster_id: &str, e: &Event) -> crate::v2::wire::Event {
         cluster_id: cluster_id.to_string(),
         app_id,
         machine_id,
-        data: e.data.clone(),
+        data,
     }
 }
 

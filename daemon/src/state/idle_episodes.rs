@@ -248,12 +248,15 @@ pub(super) fn observe(ctx: &Ctx<'_>, observation: &IdleObservation) -> Response 
     )? == 0 {
         return Ok(Outcome::Ignored);
     }
+    // One `machine.idle` payload on every path (v2.md §12.2).
+    let since: Millis = ctx.c.query_row(
+        "SELECT since FROM machine_idle_episode WHERE machine = ?1",
+        [machine.id.to_string()],
+        |r| r.get(0),
+    )?;
     ctx.event(
         event_type::MACHINE_IDLE,
-        serde_json::json!({
-            "machine": machine.id.to_string(),
-            "autoscaling": observation.autoscaling,
-        }),
+        super::shortage::idle_data(ctx.c, &machine, since)?,
     )?;
     Ok(Outcome::Done)
 }

@@ -518,9 +518,23 @@ fn upsert(
                 ] {
                     ctx.c.execute(sql, [name])?;
                 }
-                ctx.event(event_type::APP_CREATED, serde_json::json!({ "app": name }))?;
+                // v2.md §12.2 payloads on this 1.0.0 path too.
+                let revision = super::deploy::cluster_revision(ctx.c)?;
+                ctx.event(
+                    event_type::APP_CREATED,
+                    serde_json::json!({
+                        "app_id": name, "revision": revision, "generation": generation,
+                    }),
+                )?;
             } else if existing.map(|o| o.generation) != Some(generation) {
-                ctx.event(event_type::APP_UPDATED, serde_json::json!({ "app": name }))?;
+                let revision = super::deploy::cluster_revision(ctx.c)?;
+                ctx.event(
+                    event_type::APP_UPDATED,
+                    serde_json::json!({
+                        "app_id": name, "revision": revision, "generation": generation,
+                        "requires_rollout": env_changed,
+                    }),
+                )?;
             }
             Ok((false, env_changed))
         }
@@ -659,7 +673,13 @@ pub(super) fn delete_key_with(ctx: &Ctx<'_>, key: &Key, legacy_events: bool) -> 
                 super::alloc::stop_intent(ctx, &alloc)?;
             }
             if legacy_events {
-                ctx.event(event_type::APP_DELETED, serde_json::json!({ "app": name }))?;
+                ctx.event(
+                    event_type::APP_DELETED,
+                    serde_json::json!({
+                        "app_id": name,
+                        "revision": super::deploy::cluster_revision(ctx.c)?,
+                    }),
+                )?;
             }
         }
         Kind::Route => {
