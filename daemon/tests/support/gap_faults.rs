@@ -33,6 +33,111 @@ pub fn ms(n: u64) -> Duration {
     Duration::from_millis(n)
 }
 
+/// Whether the final campaign's counts are asked for (`NCA_FULL=1`, decision 58c). Every seeded or
+/// repeated test of this file runs the count of its record when this is true and a smaller one
+/// otherwise.
+pub fn full() -> bool {
+    std::env::var("NCA_FULL").is_ok_and(|v| v == "1")
+}
+
+/// `default` normally, `full_n` under `NCA_FULL=1`.
+pub fn count(default: usize, full_n: usize) -> usize {
+    if full() { full_n } else { default }
+}
+
+/// The runs (1-based) of part `k` of `parts` of a repeated test that makes `default_total` runs
+/// normally and `full_total` under `NCA_FULL=1`. Normally everything runs in part 0 and the other
+/// parts are empty; under `NCA_FULL=1` the runs are shared out evenly, so the parts can run as
+/// parallel jobs.
+pub fn part_runs(default_total: usize, full_total: usize, parts: usize, k: usize) -> Vec<usize> {
+    if !full() {
+        return if k == 0 {
+            (1..=default_total).collect()
+        } else {
+            Vec::new()
+        };
+    }
+    let (lo, hi) = (full_total * k / parts, full_total * (k + 1) / parts);
+    (lo + 1..=hi).collect()
+}
+
+/// [`crate::vol::vfleet`] whose daemons also trust the test CA of the webhook receivers and may
+/// deliver to their loopback ports (`cw::hooks`): a fleet with fake block devices (so a volume
+/// can attach and detach) and a webhook receiver in one test (SEC-301). Log capture is on.
+pub async fn hook_vfleet(
+    lane_no: usize,
+    controllers: usize,
+    workers: Vec<crate::vol::W>,
+    tune: crate::vol::Tune,
+) -> crate::vol::V {
+    use crate::mach::{Fleet, set_first_id};
+    use crate::vol::{FIRST_ID, LANES, V, ctl, inject_instance};
+    use nabedra_container_apps::types::ReserveRequest;
+    assert!(lane_no < LANES, "lane {lane_no}: volumes have ids 110-117");
+    crate::hh::capture_logs();
+    set_first_id(FIRST_ID);
+    let mut specs = vec![ctl(); controllers];
+    specs.extend(workers.iter().map(|w| w.spec.clone()));
+    let mut f = Fleet::empty(lane_no, specs.len(), true).await;
+    let fake = f.c.tmp.path().join("fake-disks");
+    for n in f.c.nodes.iter_mut() {
+        n.cfg.fake_block_devices = Some(fake.clone());
+        n.cfg.volume_repeat = tune.repeat;
+        n.cfg.volume_idle_detach = tune.idle_detach;
+        n.cfg.volume_force_detach = tune.force_detach;
+        n.cfg.capacity_grace = tune.grace;
+        crate::cw::hooks(&mut n.cfg);
+    }
+    f.init0(ReserveRequest::default()).await;
+    for i in 1..controllers {
+        f.join_controller(i, ReserveRequest::default()).await;
+    }
+    if controllers >= 3 {
+        f.c.wait_voters(3).await;
+    }
+    for i in controllers..specs.len() {
+        f.join_worker(i, ReserveRequest::default()).await;
+    }
+    for (i, s) in specs.iter().enumerate() {
+        if i < controllers {
+            f.inject(i, s).await;
+        } else {
+            inject_instance(&f, i, s, &workers[i - controllers].instance).await;
+        }
+    }
+    for (i, s) in specs.iter().enumerate() {
+        f.wait_applied(i, s).await;
+    }
+    let api = f.api();
+    for (k, w) in workers.iter().enumerate() {
+        if w.instance.is_empty() {
+            continue;
+        }
+        let id = f.id(controllers + k);
+        crate::support::wait_until(
+            crate::support::cluster::LONG,
+            &format!("machine {id} shows its instance id"),
+            || {
+                let (api, id, want) = (api.clone(), id.clone(), w.instance.clone());
+                async move {
+                    let r = api.get(&format!("/v2/machines/{id}")).await;
+                    (r.status == 200 && r.json["instance_id"] == serde_json::json!(want))
+                        .then_some(())
+                }
+            },
+        )
+        .await;
+    }
+    let infra = api.create_token("infrastructure", None, None).await.value;
+    V {
+        f,
+        fake,
+        infra,
+        workers: (controllers..specs.len()).collect(),
+        controllers,
+    }
+}
+
 /// The seeds a seeded test runs, logged so a failure names the one to repeat.
 pub fn seeds(base: u64, n: usize) -> Vec<u64> {
     let v: Vec<u64> = (0..n as u64).map(|i| base + i * 7919).collect();
