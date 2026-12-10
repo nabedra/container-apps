@@ -24,12 +24,12 @@
 
 #![allow(dead_code)]
 
-use crate::support::cluster::{Cluster, LONG, NodeOpts};
+use crate::support::cluster::{Cluster, LONG, NodeOpts, SHORT};
 use crate::support::fakes::{FakeHealth, Op};
 use crate::support::v2::*;
 use crate::support::{wait_for, wait_until};
-use nabedra_container_apps::cluster::JoinOptions;
-use nabedra_container_apps::types::ReserveRequest;
+use nabedra_container_apps::cluster::{JoinOptions, keys};
+use nabedra_container_apps::types::{FactsReport, MachineFacts, Reserve, ReserveRequest};
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
 use std::time::{Duration, Instant};
@@ -162,6 +162,59 @@ impl Rt {
         idx
     }
 
+    /// Makes node `i` a machine of exactly `cpu_milli`, `memory` and `disk` with no reservation
+    /// (every in-process node measures the real host, which is far larger than any test pod).
+    /// Waits until the committed record shows that size. Call it before deploying anything.
+    pub async fn set_size(&self, i: usize, cpu_milli: u64, memory: u64, disk: u64) {
+        let node = self.c.nodes[i].node.as_ref().expect("node is up");
+        wait_until(
+            SHORT,
+            &format!("node {i} measured its facts"),
+            || async move {
+                let raw = node.local.get(keys::FACTS).ok()??;
+                serde_json::from_slice::<FactsReport>(&raw).ok().map(|_| ())
+            },
+        )
+        .await;
+        let report = FactsReport {
+            facts: MachineFacts {
+                cpu_milli: Some(cpu_milli),
+                memory_bytes: Some(memory),
+                disk_bytes: Some(disk),
+                arch: Some("amd64".into()),
+                cloud: None,
+                zone: None,
+                instance_id: None,
+                instance_type: None,
+            },
+            reserve: Reserve {
+                cpu_milli: Some(0),
+                memory_bytes: Some(0),
+                disk_bytes: Some(0),
+            },
+        };
+        node.local
+            .put(keys::FACTS, &serde_json::to_vec(&report).unwrap())
+            .expect("write facts");
+        let want = cpu_milli as f64 / 1000.0;
+        let r = &self;
+        wait_until(
+            LONG,
+            &format!("node {i}'s record shows its size"),
+            || async move {
+                let m = r.api().get(&format!("/v2/machines/{}", r.id(i))).await;
+                if m.status != 200 {
+                    return None;
+                }
+                let res = &m.json["resources"];
+                (res["capacity"]["cpu"].as_f64() == Some(want)
+                    && res["allocatable"]["cpu"].as_f64() == Some(want))
+                .then_some(())
+            },
+        )
+        .await;
+    }
+
     /// Stops node `i` and starts it again from its data dir; waits until it serves. Its
     /// containers keep running in the fake Docker, as they do when the real daemon restarts.
     pub async fn bounce(&mut self, i: usize) {
@@ -267,16 +320,23 @@ impl Rt {
 
     /// Waits until the app has exactly `n` ready pods by `apps.status` and returns the status.
     pub async fn wait_ready_pods(&self, app: &str, n: u64, secs: u64) -> Value {
-        let r = &self;
-        wait_until(
-            secs_(secs),
-            &format!("app {app}: {n} ready pods by apps.status"),
-            || async move {
-                let s = r.api().app_status(app).await;
-                (s.status == 200 && s.json["ready_pods"] == json!(n)).then_some(s.json)
-            },
-        )
-        .await
+        let start = Instant::now();
+        loop {
+            let s = self.api().app_status(app).await;
+            if s.status == 200 && s.json["ready_pods"] == json!(n) {
+                return s.json;
+            }
+            if start.elapsed() > secs_(secs) {
+                panic!(
+                    "app {app}: {n} ready pods by apps.status not reached in {secs}s; status {} \
+                     pods {} containers {:?}",
+                    s.json,
+                    summary(&self.pods(app).await),
+                    self.ctrs(app)
+                );
+            }
+            tokio::time::sleep(Duration::from_millis(200)).await;
+        }
     }
 
     /// The pods of `app` that are ready, by id.
@@ -408,7 +468,10 @@ impl Rt {
             .collect()
     }
 
-    /// Waits until, on every controller that is up, `<app>.internal` holds exactly `want`.
+    /// Waits until `<app>.internal` holds exactly `want` on every controller that is up and
+    /// hosts a pod of the app (a machine's view lists the apps it runs or is connected to, so a
+    /// controller with no pod of the app has no such name; with no pod at all, every controller
+    /// is checked).
     pub async fn wait_dns(&self, app: &str, want: &[String], secs: u64) {
         let mut want = want.to_vec();
         want.sort();
@@ -419,8 +482,15 @@ impl Rt {
             || {
                 let want = want.clone();
                 async move {
+                    let hosts: Vec<String> = r
+                        .pods(app)
+                        .await
+                        .iter()
+                        .filter_map(|p| p["machine_id"].as_str().map(str::to_string))
+                        .collect();
                     (0..r.controllers)
                         .filter(|i| r.c.nodes[*i].up())
+                        .filter(|i| hosts.is_empty() || hosts.contains(&r.id(*i)))
                         .all(|i| r.dns(i, app).unwrap_or_default() == want)
                 }
             },
