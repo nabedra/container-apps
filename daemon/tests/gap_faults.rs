@@ -1553,6 +1553,37 @@ async fn res301_external_and_shared_volumes_reserve_nothing_and_local_ones_count
 /// `NCA_FULL=1`: 100 seeds in two parts of 50 (`res301_release_in_flight_part_a` and `_b`, about
 /// 10 minutes each).
 async fn res301_release_in_flight(lane: usize, part: usize) {
+    /// `mach::assert_cluster_sum` reads the cluster total and the machines with two requests, so
+    /// a release between them (this test makes many) is no defect: a seed of the full run saw the
+    /// total 500 millicores above the sum of the machines read a moment later. Here the total is
+    /// read before and after the machines; when it did not move in between, it must equal the sum
+    /// exactly, and a total that keeps moving is read again (never more than 40 times).
+    async fn cluster_sum_between_two_equal_reads(f: &mach::Fleet) {
+        for _ in 0..40 {
+            let api = f.api();
+            let before = mach::four(&api.get("/v2/cluster/resources").await.ok());
+            let mut sum = [(0i64, 0i64, 0i64); 4];
+            for m in f.machines().await {
+                if m["status"] == json!("joining") || m["status"] == json!("left") {
+                    continue;
+                }
+                let r = mach::four(&m["resources"]);
+                for k in 0..4 {
+                    sum[k] = (sum[k].0 + r[k].0, sum[k].1 + r[k].1, sum[k].2 + r[k].2);
+                }
+            }
+            let after = mach::four(&api.get("/v2/cluster/resources").await.ok());
+            if before == after {
+                assert_eq!(
+                    before, sum,
+                    "cluster resources differ from the machines' sum while the total did not move"
+                );
+                return;
+            }
+            nap(20).await;
+        }
+        mach::assert_cluster_sum(f).await;
+    }
     use support::rng::Rng;
     let all = gf::seeds(3010, gf::count(10, 100));
     let per = if gf::full() { 50 } else { all.len() };
@@ -1664,7 +1695,7 @@ async fn res301_release_in_flight(lane: usize, part: usize) {
                 recs.push((k, h));
             }
             if polls % 4 == 0 {
-                mach::assert_cluster_sum(&v.f).await;
+                cluster_sum_between_two_equal_reads(&v.f).await;
             }
             nap(100).await;
         }
