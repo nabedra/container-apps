@@ -36,6 +36,8 @@ pub mod v2;
 
 use crate::Result;
 use crate::types::*;
+use hyper::body::Body as _;
+use std::future::Future as _;
 use std::sync::Arc;
 
 /// Everything a handler may need. Fields that exist only on voters are `Option`.
@@ -145,6 +147,12 @@ where
     for<'a> http::ConnInfo:
         axum::extract::connect_info::Connected<axum::serve::IncomingStream<'a, L>>,
 {
+    // Each accepted connection is served by its own task, which outlives this one: dropping
+    // the server future only stops accepting. So every request and every response body
+    // watches `stop` (sent at the hard stop, and seen as well when this task ends or is
+    // aborted, its sender dropped) and ends with it, which ends its connection.
+    let (stop_tx, stop_rx) = tokio::sync::watch::channel(false);
+    let app = app.layer(axum::middleware::from_fn_with_state(stop_rx, until_stop));
     tokio::spawn(async move {
         let graceful = http::wait_shutdown(shutdown.clone());
         let server = axum::serve(
@@ -165,7 +173,70 @@ where
             }
             _ = hard_stop => {}
         }
+        let _ = stop_tx.send(true);
     })
+}
+
+/// Ends a request at the hard stop of the server that accepted it ([`spawn_server`]): a
+/// handler still running is answered `503 unavailable`, and a response still streaming (a
+/// long-poll, a followed log) is cut, which closes its connection.
+async fn until_stop(
+    axum::extract::State(stop): axum::extract::State<tokio::sync::watch::Receiver<bool>>,
+    req: axum::extract::Request,
+    next: axum::middleware::Next,
+) -> axum::response::Response {
+    use axum::response::IntoResponse;
+    let response = tokio::select! {
+        r = next.run(req) => r,
+        () = http::wait_shutdown(stop.clone()) => {
+            return http::ApiError(crate::Error::unavailable(SHUTTING_DOWN)).into_response();
+        }
+    };
+    let (parts, body) = response.into_parts();
+    let body = UntilStop {
+        body,
+        stop: Box::pin(http::wait_shutdown(stop)),
+        stopped: false,
+    };
+    axum::response::Response::from_parts(parts, axum::body::Body::new(body))
+}
+
+const SHUTTING_DOWN: &str = "this node is shutting down";
+
+/// A response body that fails once its server stops ([`until_stop`]).
+struct UntilStop {
+    body: axum::body::Body,
+    stop: std::pin::Pin<Box<dyn std::future::Future<Output = ()> + Send>>,
+    stopped: bool,
+}
+
+impl hyper::body::Body for UntilStop {
+    type Data = bytes::Bytes;
+    type Error = axum::Error;
+
+    fn poll_frame(
+        self: std::pin::Pin<&mut Self>,
+        cx: &mut std::task::Context<'_>,
+    ) -> std::task::Poll<Option<std::result::Result<hyper::body::Frame<bytes::Bytes>, axum::Error>>>
+    {
+        use std::task::Poll;
+        let this = self.get_mut();
+        if !this.stopped && this.stop.as_mut().poll(cx).is_ready() {
+            this.stopped = true;
+        }
+        if this.stopped {
+            return Poll::Ready(Some(Err(axum::Error::new(SHUTTING_DOWN))));
+        }
+        std::pin::Pin::new(&mut this.body).poll_frame(cx)
+    }
+
+    fn is_end_stream(&self) -> bool {
+        self.body.is_end_stream()
+    }
+
+    fn size_hint(&self) -> hyper::body::SizeHint {
+        self.body.size_hint()
+    }
 }
 
 /// `GET /v1/status` body.
