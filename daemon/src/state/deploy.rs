@@ -347,8 +347,39 @@ fn stopped_flag(row: &ResourceRow) -> bool {
         .unwrap_or(false)
 }
 
+/// `AppStatus.pending_pods`: the pods of the app's current generation `generation` that are
+/// wanted now and have no allocation. A slot with no allocation at all is wanted now. A slot
+/// that still runs only an older generation is replaced by the rollout one surge pod at a time
+/// (plans/1.1.0/cluster/app.md "Rollouts" 1, the scheduler's `AtMostOneSurge`), so the slots
+/// waiting for their replacement add one pending pod while no surge is under way, and none
+/// while one is; a stateful slot is replaced in place (stop, then start) and waits for its old
+/// copy to be gone, after which it has no allocation and counts like any empty slot.
+fn pending_pods(allocs: &[AllocationRecord], generation: u64, wanted: u32, stateful: bool) -> u32 {
+    let mut rows: BTreeMap<u32, Vec<&AllocationRecord>> = BTreeMap::new();
+    for a in allocs {
+        rows.entry(a.instance.ordinal).or_default().push(a);
+    }
+    let surging = rows.values().any(|r| r.len() > 1);
+    let (mut empty, mut replacing) = (0u32, false);
+    for ordinal in 0..wanted {
+        match rows.get(&ordinal) {
+            None => empty = empty.saturating_add(1),
+            Some(r) if r.iter().any(|a| a.generation == generation) => {}
+            Some(_) => replacing |= !stateful,
+        }
+    }
+    empty.saturating_add(u32::from(replacing && !surging))
+}
+
 /// v2.md §10.2: the status of one target, rules in order. Also `apps.status` (P3) for the
 /// current generation.
+///
+/// The `AppStatus` counts describe the app as it runs now (v2.md §9): `desired_pods` is the
+/// declared (or autoscaled) count, also while the app is stopped; `ready_pods` and
+/// `running_pods` count every pod of the app that serves or runs, an older generation's pod
+/// included until it is retired; `pending_pods` is [`pending_pods`]. The deployment state
+/// keeps its own stricter rule, about the target's generation only: `ready` once every
+/// desired slot runs a ready pod of that generation and no older pod is left.
 pub(crate) fn target_status(
     c: &Connection,
     t: &DeploymentTarget,
@@ -360,14 +391,22 @@ pub(crate) fn target_status(
     let stopped =
         app_row.as_ref().is_some_and(stopped_flag) || pod_row.as_ref().is_some_and(stopped_flag);
     let generation = pod_row.as_ref().map(|r| r.generation).unwrap_or(0);
-    let replicas = match &pod_row {
-        Some(row) => db::typed::<Pod>(row)?.replicas,
-        None => 0,
+    let pod = pod_row.as_ref().map(db::typed::<Pod>).transpose()?;
+    let replicas = pod.as_ref().map_or(0, |p| p.replicas);
+    // The pods wanted now: none while the app is stopped.
+    let wanted = if stopped { 0 } else { replicas };
+    let stateful = match &pod {
+        Some(p) => super::alloc::is_stateful(c, &t.app, p)?,
+        None => false,
     };
-    let desired = if stopped { 0 } else { replicas };
     let allocs = db::allocs_with_prefix(c, &format!("{}/{MAIN_POD}/", t.app))?;
     let active = |a: &&AllocationRecord| a.state == AllocationState::Active;
     let running = allocs.iter().filter(active).count();
+    let serving = allocs
+        .iter()
+        .filter(active)
+        .filter(|a| a.status == CommittedStatus::Ready)
+        .count();
     let mut ready_slots = BTreeSet::new();
     let mut placed_slots = BTreeSet::new();
     let mut older_left = false;
@@ -377,21 +416,21 @@ pub(crate) fn target_status(
         }
         if a.generation == t.generation && a.state == AllocationState::Active {
             placed_slots.insert(a.instance.ordinal);
-            if a.status == CommittedStatus::Ready && a.instance.ordinal < desired {
+            if a.status == CommittedStatus::Ready && a.instance.ordinal < wanted {
                 ready_slots.insert(a.instance.ordinal);
             }
         }
     }
-    let placed_wanted = placed_slots.iter().filter(|o| **o < desired).count();
     let count = |n: usize| u32::try_from(n).unwrap_or(u32::MAX);
     let mut status = wire::AppStatus {
         app_id: t.app.clone(),
         revision: decl.as_ref().map(|d| d.revision).unwrap_or(0),
-        generation,
-        desired_pods: desired,
-        ready_pods: count(ready_slots.len()),
+        // The deployment's own generation (v2.md §10.2); for `apps.status` the current one.
+        generation: t.generation,
+        desired_pods: replicas,
+        ready_pods: count(serving),
         running_pods: count(running),
-        pending_pods: desired.saturating_sub(count(placed_wanted)),
+        pending_pods: pending_pods(&allocs, generation, wanted, stateful),
         stopped,
         state: S::Pending,
         message: None,
@@ -421,8 +460,8 @@ pub(crate) fn target_status(
             Some(message.unwrap_or_else(|| "rollout failed".to_string())),
         )
     } else if pod_row.is_none()
-        || desired == 0
-        || (count(ready_slots.len()) >= desired && !older_left)
+        || wanted == 0
+        || (count(ready_slots.len()) >= wanted && !older_left)
     {
         (S::Ready, None)
     } else if !placed_slots.is_empty() {
