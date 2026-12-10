@@ -867,6 +867,10 @@ async fn replay_through_another_controller_and_after_a_leader_change() {
         }
         sent.push((label, method, path, body, key, r1));
     }
+    // The runtime's own events (`app.ready`, `app.stopped`) of the last writes arrive a moment
+    // after their answers: let them come before the state is taken, as the single-node test
+    // does, or a late event reads as "the replay changed the state".
+    settle().await;
     let state = dump(&vs[0]).await;
     for (label, method, path, body, key, r1) in &sent {
         for v in &vs[1..] {

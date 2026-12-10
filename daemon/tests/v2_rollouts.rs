@@ -448,8 +448,15 @@ async fn cor211_a_deploy_replaced_before_it_converged_is_superseded() {
     let d2 = f.deploy(svc("sup", "fixture/sup:2", 3)).await;
     let r = &f;
     wait_for(SHORT, "a v2 pod is placed", || async move {
+        // A surge pod that waits for a machine is listed with `machine_id: null` (decision 31);
+        // only a placed one counts.
         r.status("sup").await["running_pods"].as_u64().unwrap_or(0) >= 1
-            && r.pods("sup").await.len() >= 4
+            && r.pods("sup")
+                .await
+                .iter()
+                .filter(|p| p["machine_id"].is_string())
+                .count()
+                >= 4
     })
     .await;
     assert_eq!(f.dep(&d2).await["state"], json!("rolling_out"));

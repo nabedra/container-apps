@@ -2243,7 +2243,6 @@ async fn cor318_a_handler_pod_shows_its_image() {
 /// with two handlers declared `machine.lost` (0.1 core) then `machine.joined` (2.5 cores, more than
 /// a controller has) the path is `handlers[1].pod_spec.cpu`.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-#[ignore = "PRODUCT: the path of a handler that does not fit counts handlers in the sorted (normalized) order, not the declared one (state/deploy.rs check_handler_room)"]
 async fn edge306_the_path_of_a_handler_that_does_not_fit_is_its_declared_index() {
     let f = fleet(6, big(), vec![], QUIET).await;
     let api = f.api();
@@ -2584,6 +2583,19 @@ async fn cor318_handler_pods_show_image_and_status_and_their_logs_are_read_by_po
     let e1 = bump(&api, 1).await;
     let r1 = s.nth(1, 20).await;
     let machine = f.id(r1.node);
+    // The machine reports `running` a moment after its container exists (the run's container is
+    // what the script sees): wait for that report, then read both lists.
+    wait_until(s_(10), "the run's pod reads running", || {
+        let api = api.clone();
+        let pod_id = r1.pod_id();
+        async move {
+            let pods = api.pods("web").await;
+            pods.iter()
+                .any(|p| p["id"] == json!(pod_id) && p["status"] == json!("running"))
+                .then_some(())
+        }
+    })
+    .await;
     let in_app = api.pods("web").await;
     let in_machine = api
         .get(&format!("/v2/machines/{machine}/pods"))

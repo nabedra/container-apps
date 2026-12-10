@@ -446,12 +446,11 @@ async fn edge020_pending_pod_is_placed_when_room_is_freed() {
 }
 
 /// COR-308: the pod's pending reason says what it needs (`no machine has room: needs 4 CPU ...`)
-/// and is visible through `GET /v2/apps/{id}/pods` (`Pod.message` of the pending pod). Still
-/// failing at the integrated tree: a pod pending for room has no allocation, so the endpoint
-/// lists no pod for it (`[]`), and `AppStatus.message` is null; the scheduler computes the reason
-/// in `lacks_room_reason` but no endpoint returns it.
+/// and is visible through `GET /v2/apps/{id}/pods` (`Pod.message` of the pending pod, listed with
+/// `machine_id: null`, decision 31). Fixed on the integrated tree (it was marked
+/// `PRODUCT: GET /v2/apps/{id}/pods lists placed pods only`); the fields and the other reasons
+/// are in `v2_pending_pods.rs`.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-#[ignore = "PRODUCT: a pod pending for room has no allocation, so GET /v2/apps/{id}/pods lists nothing for it and no endpoint shows lacks_room_reason (api/v2/apps_read.rs pods lists placed pods only)"]
 async fn cor308_pending_reason_is_visible() {
     let f = Fleet::exact(0, vec![Spec::exact(2.0, 2048, 20); 3], 3).await;
     let dep = f.deploy(svc("huge", 4.0, 512)).await;
