@@ -17,7 +17,8 @@ use crate::leader::{LeaderContext, LeaderTask};
 use crate::scheduler::model::Model;
 use crate::state::ClusterSnapshot;
 use crate::state::rollout::{
-    CRASH_LOOP_EXITS, HEALTHY_HOLD_MS, PROGRESS_DEADLINE_MS, PodDetail, RolloutInputs, pod_id,
+    CRASH_LOOP_EXITS, HEALTHY_HOLD_MS, PROGRESS_DEADLINE_MS, PodDetail, RolloutInputs, detail_key,
+    keeper, pod_id,
 };
 use crate::types::*;
 use async_trait::async_trait;
@@ -59,23 +60,82 @@ pub(crate) fn retire_outdated(
     }
     let newer =
         |q: &AllocationRecord| q.generation > r.generation && q.state == AllocationState::Active;
+    retire_for(rows, r, newer, ready_in_pod, inputs, now)
+}
+
+/// Surge, then retire, for copy `r` against the copies `replaces` names: a ready `r` goes
+/// once one of them is ready and has stayed healthy for the hold; an `r` that serves nothing
+/// goes once one of them is placed, or while another copy of the pod serves (a newer
+/// generation committed mid-surge, CON-019). Never the last copy of an app with nothing
+/// ready.
+fn retire_for(
+    rows: &[&AllocationRecord],
+    r: &AllocationRecord,
+    replaces: impl Fn(&AllocationRecord) -> bool,
+    ready_in_pod: usize,
+    inputs: &RolloutInputs,
+    now: Millis,
+) -> bool {
     if r.status == CommittedStatus::Ready {
-        // Surge, then retire: a newer copy is ready and has stayed healthy for the hold.
-        rows.iter().filter(|q| newer(q)).any(|q| {
+        rows.iter().filter(|q| replaces(q)).any(|q| {
             q.status == CommittedStatus::Ready
-                && PodDetail::held(inputs.details.get(&(q.instance.clone(), q.generation)), now)
+                && PodDetail::held(inputs.details.get(&detail_key(q)), now)
         })
     } else {
-        // It serves nothing: it goes once its replacement is placed, or while another copy
-        // of the pod serves (a newer generation committed mid-surge, CON-019). Never the
-        // last copy of an app with nothing ready.
-        rows.iter().any(|q| newer(q)) || ready_in_pod > 0
+        rows.iter().any(|q| replaces(q)) || ready_in_pod > 0
     }
 }
 
+/// Drain (decision 24, COR-016): whether the reconciler retires `r`, an active copy of a
+/// stateless slot on a machine being vacated (`rows` are the instance's rows). Its
+/// replacement is a copy of the same or a newer generation on a machine that keeps it (the
+/// scheduler places one per pod at a time, `AtMostOneSurge`); `r` goes by the rollout's rule
+/// ([`retire_for`]), so the ready pods of an app never fall below its desired count because of
+/// a drain. A failed rollout does not hold a drain back: its replacement must still be ready.
+pub(crate) fn retire_moved(
+    model: &Model<'_>,
+    rows: &[&AllocationRecord],
+    r: &AllocationRecord,
+    ready_in_pod: usize,
+    inputs: &RolloutInputs,
+    now: Millis,
+) -> bool {
+    let replacement = |q: &AllocationRecord| {
+        q.allocated_at != r.allocated_at
+            && q.generation >= r.generation
+            && q.state == AllocationState::Active
+            && model.keeps(q.machine)
+            && model.machines.get(&q.machine).is_some_and(|m| m.reachable)
+    };
+    retire_for(rows, r, replacement, ready_in_pod, inputs, now)
+}
+
+/// Whether `r`, an active copy on a machine that keeps it, is the extra one of two kept copies
+/// of one slot and generation (a drain that failed or was cancelled while it moved the slot):
+/// every kept active copy but [`crate::state::rollout::keeper`] goes. The keeper is a ready
+/// copy when there is one, so the slot keeps serving.
+pub(crate) fn retire_duplicate(
+    model: &Model<'_>,
+    rows: &[&AllocationRecord],
+    r: &AllocationRecord,
+) -> bool {
+    let kept = || {
+        rows.iter().copied().filter(|q| {
+            q.generation == r.generation
+                && q.state == AllocationState::Active
+                && model.keeps(q.machine)
+        })
+    };
+    if kept().count() < 2 {
+        return false;
+    }
+    keeper(kept()).is_some_and(|k| k.allocated_at != r.allocated_at)
+}
+
 /// When the next replacement pod ends its healthy hold (ms, after `now`): the earliest
-/// `ready_since + HEALTHY_HOLD_MS` of a ready pod that an older ready copy of the same slot
-/// waits for ([`retire_outdated`] lets that copy go then). The reconciler task wakes up at
+/// `ready_since + HEALTHY_HOLD_MS` of a ready pod that an older ready copy of the same slot,
+/// or a ready copy on a machine being vacated, waits for ([`retire_outdated`],
+/// [`retire_moved`] let that copy go then). The reconciler task wakes up at
 /// that time, so the old pod is retired when the hold ends, not at the next periodic pass.
 pub(crate) fn next_hold_end(
     snap: &ClusterSnapshot,
@@ -85,6 +145,18 @@ pub(crate) fn next_hold_end(
     let ready = |r: &AllocationRecord| {
         r.state == AllocationState::Active && r.status == CommittedStatus::Ready
     };
+    // Machines being vacated: a ready copy there waits for its move copy's hold (decision 24).
+    let vacating: BTreeSet<MachineId> = snap
+        .machines
+        .iter()
+        .filter(|m| {
+            matches!(
+                m.state,
+                OperationalState::Draining | OperationalState::Leaving
+            )
+        })
+        .map(|m| m.id)
+        .collect();
     let mut slots: BTreeMap<&InstanceId, Vec<&AllocationRecord>> = BTreeMap::new();
     for a in &snap.allocations {
         if !crate::state::rollout::is_run(&a.instance) {
@@ -94,13 +166,20 @@ pub(crate) fn next_hold_end(
     let mut next: Option<Millis> = None;
     for rows in slots.values() {
         for q in rows.iter().filter(|q| ready(q)) {
-            let waited_for = rows.iter().any(|r| r.generation < q.generation && ready(r));
-            if !waited_for || failed(inputs, &q.instance, q.generation) {
+            let outdated = rows.iter().any(|r| r.generation < q.generation && ready(r));
+            let moved = !vacating.contains(&q.machine)
+                && rows.iter().any(|r| {
+                    r.allocated_at != q.allocated_at
+                        && r.generation <= q.generation
+                        && vacating.contains(&r.machine)
+                        && ready(r)
+                });
+            if !(moved || (outdated && !failed(inputs, &q.instance, q.generation))) {
                 continue;
             }
             let since = inputs
                 .details
-                .get(&(q.instance.clone(), q.generation))
+                .get(&detail_key(q))
                 .and_then(|d| d.ready_since);
             if let Some(end) = since.map(|t| t.saturating_add(HEALTHY_HOLD_MS)) {
                 if end > now {
@@ -154,7 +233,16 @@ pub fn plan(snap: &ClusterSnapshot, inputs: &RolloutInputs, now: Millis) -> Vec<
         {
             continue;
         }
-        let Some(d) = inputs.details.get(&(i.clone(), a.generation)) else {
+        // A drain's move copy (decision 24): its slot has another copy of this generation,
+        // and a move that does not get healthy fails the drain, not the rollout.
+        if model
+            .rows_of(i)
+            .iter()
+            .any(|q| q.generation == a.generation && q.allocated_at != a.allocated_at)
+        {
+            continue;
+        }
+        let Some(d) = inputs.details.get(&detail_key(a)) else {
             continue; // a 1.0.0 row: no placement time
         };
         if d.settled {

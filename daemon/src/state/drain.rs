@@ -5,9 +5,18 @@
 //! An episode is durable: `running` from `StartDrain` until `FinishDrain`. A `completed`
 //! machine stays `draining` (accepting no pods) until it is removed; a `failed` one (unsafe
 //! evacuation, deadline passed, drain cancelled) is back to `active`. A new `StartDrain` on a
-//! machine whose last episode failed starts a new episode. The pods leave the machine the
-//! 1.0.0 way: `SetMachineState{Draining}` makes the reconciler move them and preempts cron
-//! runs there (`machines::track_vacate`): a run attempt still on the machine at the drain's
+//! machine whose last episode failed starts a new episode.
+//!
+//! The pods leave by surge, then retire (decision 24, COR-016): once the machine is
+//! `draining`, the scheduler places a move copy of each stateless slot there on another
+//! machine (one per pod at a time, `AtMostOneSurge`; `scheduler::model::needs_alloc_ignoring_surge`),
+//! and the reconciler retires the draining copy once that copy is ready and held healthy
+//! (`reconciler::rollout::retire_moved`). The invariant, enforced by `alloc::allocate`: at
+//! most one copy of a slot and generation that is not being retired (stopping, or on a
+//! draining or leaving machine); [`finish_drain`] restores it when a drain fails or is
+//! cancelled mid-move. A slot with a persistent volume stops, then starts (its disk moves).
+//! `SetMachineState{Draining}` also preempts cron runs there (`machines::track_vacate`): a
+//! run attempt still on the machine at the drain's
 //! deadline (10 minutes after it began without one) is stopped and its run starts its next
 //! attempt elsewhere (COR-019, `jobs::drain_pass`).
 
@@ -240,9 +249,40 @@ pub(crate) fn finish_drain(
                     None,
                 )?;
             }
+            retire_extra_copies(ctx, machine)?;
         }
     }
     Ok(Outcome::Done)
+}
+
+/// Decision 24: a drain that fails or is cancelled while it moves a slot leaves two copies of
+/// it on machines that keep them (the machine's own, now `active` again, and the move copy).
+/// Every one but [`super::rollout::keeper`] (a ready one first, so the slot keeps serving)
+/// gets its stop intent in the same entry: at most one copy of a slot and generation is ever
+/// not being retired. (The reconciler's `retire_duplicate` does the same for a machine set
+/// back to `active` some other way.)
+fn retire_extra_copies(ctx: &Ctx<'_>, machine: MachineId) -> Result<()> {
+    for r in db::allocs_of_machine(ctx.c, machine)? {
+        if r.state != AllocationState::Active || super::rollout::is_run(&r.instance) {
+            continue;
+        }
+        let mut kept = Vec::new();
+        for q in db::allocs_of_generation(ctx.c, &r.instance, r.generation)? {
+            if q.state == AllocationState::Active && !super::alloc::vacating(ctx.c, q.machine)? {
+                kept.push(q);
+            }
+        }
+        if kept.len() < 2 {
+            continue;
+        }
+        let keep = super::rollout::keeper(&kept).map(|k| k.allocated_at);
+        for q in &kept {
+            if Some(q.allocated_at) != keep {
+                super::alloc::stop_intent(ctx, q)?;
+            }
+        }
+    }
+    Ok(())
 }
 
 /// Why evacuating `machine` now would leave a pod without a machine, if it would: one of
@@ -268,9 +308,22 @@ pub fn evacuation_unsafe(snap: &ClusterSnapshot, machine: MachineId) -> Option<S
         if !seen.insert(r.instance.clone()) {
             continue;
         }
-        // An instance already running elsewhere too (a surge copy) needs no new room.
+        // An instance already running on a machine that keeps it (a surge or move copy)
+        // needs no new room.
+        let keeps = |id: MachineId| {
+            snap.machines.iter().any(|m| {
+                m.id == id
+                    && !matches!(
+                        m.state,
+                        OperationalState::Draining | OperationalState::Leaving
+                    )
+            })
+        };
         if snap.allocations.iter().any(|o| {
-            o.instance == r.instance && o.machine != machine && o.state == AllocationState::Active
+            o.instance == r.instance
+                && o.machine != machine
+                && o.state == AllocationState::Active
+                && keeps(o.machine)
         }) {
             continue;
         }

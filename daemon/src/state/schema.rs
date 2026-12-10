@@ -45,7 +45,11 @@ CREATE TABLE IF NOT EXISTS allocation (instance TEXT NOT NULL, machine TEXT NOT 
                          changed_at INTEGER NOT NULL,
                          ip TEXT NOT NULL,                                             -- (M0) pod address
                          allocated_at INTEGER NOT NULL,                                -- (A16) names the allocation
-                         PRIMARY KEY (instance, generation));
+                         PRIMARY KEY (instance, generation, allocated_at));
+-- (1.1.0, decision 24) A slot and generation may have two copies while a drain moves it
+-- (surge, then retire); `alloc::allocate` admits a second one only while every other copy is
+-- being retired (stopping, or on a draining or leaving machine). Never two on one machine.
+CREATE UNIQUE INDEX IF NOT EXISTS allocation_copy_on_machine ON allocation (instance, generation, machine);
 CREATE INDEX IF NOT EXISTS allocation_by_machine ON allocation (machine, changed_at);
 CREATE INDEX IF NOT EXISTS machine_by_cell
     ON machine (json_extract(info, '$.cell'), joined, reachable);
@@ -72,8 +76,9 @@ CREATE TABLE IF NOT EXISTS secret_version (
 CREATE TABLE IF NOT EXISTS secret_version_floor (name TEXT PRIMARY KEY, version INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS allocation_secret_pins (
     instance TEXT NOT NULL, generation INTEGER NOT NULL, allocated_at INTEGER NOT NULL, spec TEXT NOT NULL,
-    PRIMARY KEY (instance, generation),
-    FOREIGN KEY (instance, generation) REFERENCES allocation (instance, generation) ON DELETE CASCADE
+    PRIMARY KEY (instance, generation, allocated_at),
+    FOREIGN KEY (instance, generation, allocated_at) REFERENCES allocation (instance, generation, allocated_at)
+        ON DELETE CASCADE
 );
 CREATE TABLE IF NOT EXISTS event      (seq INTEGER PRIMARY KEY, type TEXT NOT NULL, ts INTEGER NOT NULL, data TEXT NOT NULL);
 -- Observed transition markers outlive retention. Only the current blueprint has live targets.
@@ -87,13 +92,15 @@ CREATE TABLE IF NOT EXISTS machine_suspicion (machine TEXT PRIMARY KEY, incarnat
 CREATE TABLE IF NOT EXISTS pod_start_receipt (
     instance TEXT NOT NULL, generation INTEGER NOT NULL, allocated_at INTEGER NOT NULL,
     PRIMARY KEY (instance, generation, allocated_at),
-    FOREIGN KEY (instance, generation) REFERENCES allocation (instance, generation) ON DELETE CASCADE
+    FOREIGN KEY (instance, generation, allocated_at) REFERENCES allocation (instance, generation, allocated_at)
+        ON DELETE CASCADE
 );
 CREATE TABLE IF NOT EXISTS pod_restart_receipt (
     instance TEXT NOT NULL, generation INTEGER NOT NULL, allocated_at INTEGER NOT NULL,
     container TEXT NOT NULL, started_at_nanos INTEGER NOT NULL,
     PRIMARY KEY (instance, generation, allocated_at, container, started_at_nanos),
-    FOREIGN KEY (instance, generation) REFERENCES allocation (instance, generation) ON DELETE CASCADE
+    FOREIGN KEY (instance, generation, allocated_at) REFERENCES allocation (instance, generation, allocated_at)
+        ON DELETE CASCADE
 );
 CREATE TABLE IF NOT EXISTS route_ready_receipt (
     app TEXT NOT NULL, route TEXT NOT NULL, version INTEGER NOT NULL,
@@ -136,7 +143,8 @@ CREATE TABLE IF NOT EXISTS state_meta (key TEXT PRIMARY KEY, value INTEGER NOT N
 CREATE TABLE IF NOT EXISTS raft_meta (key TEXT PRIMARY KEY, value BLOB NOT NULL);
 -- (A2) Tombstones: a removed machine stays removed (RemovedStaysRemoved).
 CREATE TABLE IF NOT EXISTS removed_machine (id TEXT PRIMARY KEY, install_id TEXT UNIQUE);
--- (A2) Reservation columns the allocation table lacks (disk, GPU).
+-- (A2) Reservation columns the allocation table lacks (disk, GPU). One row per slot and
+-- generation, shared by its copies (they reserve the same); it goes with the last copy.
 CREATE TABLE IF NOT EXISTS allocation_extra (instance TEXT NOT NULL, generation INTEGER NOT NULL,
                          disk_bytes INTEGER NOT NULL, gpu INTEGER NOT NULL, PRIMARY KEY (instance, generation));
 -- (A2) capacity.required de-duplication: one event per instance since its last allocation.
@@ -187,12 +195,15 @@ CREATE TABLE IF NOT EXISTS deployment (seq INTEGER PRIMARY KEY, kind TEXT NOT NU
 CREATE TABLE IF NOT EXISTS rollout_state (app TEXT, pod TEXT, generation INTEGER, state TEXT NOT NULL,
                          message TEXT, since INTEGER NOT NULL, PRIMARY KEY (app, pod, generation));
 -- What a machine last reported about one placed pod (`state::rollout::PodDetail`); times in ms.
+-- One row per copy (`allocated_at` names it).
 CREATE TABLE IF NOT EXISTS pod_detail (instance TEXT NOT NULL, generation INTEGER NOT NULL,
+                         allocated_at INTEGER NOT NULL,
                          created_at INTEGER NOT NULL, status TEXT, message TEXT,
                          waiting_since INTEGER NOT NULL, ready_since INTEGER,
                          settled INTEGER NOT NULL DEFAULT 0, exits INTEGER NOT NULL DEFAULT 0,
-                         PRIMARY KEY (instance, generation),
-                         FOREIGN KEY (instance, generation) REFERENCES allocation (instance, generation)
+                         PRIMARY KEY (instance, generation, allocated_at),
+                         FOREIGN KEY (instance, generation, allocated_at)
+                             REFERENCES allocation (instance, generation, allocated_at)
                              ON DELETE CASCADE);
 -- extend here: P8 (handlers; handler_cursor.run: the run in flight)
 -- handler.since: the last event seq committed before the handler was deployed (it sees later ones).

@@ -4,8 +4,10 @@
 //! The cluster reconciler: I/O-free, from a [`ClusterSnapshot`] and a clock to the commands
 //! that move committed allocations toward the desired state. Scale down and rolling update
 //! (stateful pods update in place one at a time, others surge by one, gated by readiness and
-//! `depends_on`), drain, release (stop intent first), reallocation of stateless instances
-//! on machines committed unreachable, `Unknown` for stateful ones.
+//! `depends_on`), drain (decision 24: a stateless copy on a draining or leaving machine goes
+//! once its move copy elsewhere is ready and held, [`rollout::retire_moved`]; a stateful one
+//! stops first), release (stop intent first), reallocation of stateless instances on machines
+//! committed unreachable, `Unknown` for stateful ones.
 //!
 //! The rules follow `archive/design-review-2026-12-07:specs/allocation/Allocation.tla` (`NeedsRelease`, `ReleaseInstance`,
 //! `Reallocate`, `TimerExpire`, `CommitUnreachable`, `HearFrom`). Placing the replacement of a
@@ -29,9 +31,8 @@ fn release(r: &AllocationRecord, confirmed: bool) -> Command {
         instance: r.instance.clone(),
         generation: r.generation,
         confirmed,
-        // Only a report-confirmed `Release` (from `machine::status::ingest`) names the
-        // allocation; a stop intent or an unreachable-stateless delete carries `None`.
-        allocated_at: None,
+        // The copy: a slot and generation has two while a drain moves it (decision 24).
+        allocated_at: Some(r.allocated_at),
     }
 }
 
@@ -93,24 +94,32 @@ pub fn reconcile_with(snap: &ClusterSnapshot, inputs: &RolloutInputs, now: Milli
                 )
             });
             let outdated = current.is_some_and(|g| r.generation < g);
-            let needs_release = if !desired || draining {
+            let ready = ready_in_pod
+                .get(&(instance.app.as_str(), instance.pod.as_str()))
+                .copied()
+                .unwrap_or(0);
+            let needs_release = if !desired || (draining && stateful) {
+                // Not wanted, or a slot with a persistent volume on a machine being vacated:
+                // stop, then start (its volume moves with it).
                 true
+            } else if draining {
+                // Drain (decision 24): surge, then retire. The copy goes once a replacement
+                // on a machine that keeps it is ready and held healthy (the rollout rule).
+                rollout::retire_moved(&model, rows, r, ready, inputs, now)
             } else if let (true, Some(g), false) = (outdated, current, stateful) {
                 // Surge (WorkloadRollout `RequestStop`), 1.1.0 rules (P3): a newer copy is
                 // ready and held healthy first (AtMostOneSurge is the scheduler's), or this
                 // outdated copy serves nothing. A newer generation committed mid-surge (a
                 // secret rotation, CON-019) leaves the surge outdated too: without this,
                 // neither copy is ever released and the rollout stalls.
-                let ready = ready_in_pod
-                    .get(&(instance.app.as_str(), instance.pod.as_str()))
-                    .copied()
-                    .unwrap_or(0);
                 rollout::retire_outdated(rows, r, g, ready, inputs, now)
             } else if let (true, Some(g)) = (outdated, current) {
                 // In place, one at a time: no other ordinal of the pod is in transition.
                 rollout::plan_stateful_update(&mut in_place_busy, instance, g, inputs)
             } else {
-                false
+                // Two kept copies of one generation (a drain that ended while it moved the
+                // slot; `drain::finish_drain` retires the extra one itself): one goes.
+                rollout::retire_duplicate(&model, rows, r)
             };
             if needs_release {
                 out.push(release(r, false));

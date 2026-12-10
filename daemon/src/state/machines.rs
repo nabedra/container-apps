@@ -385,7 +385,7 @@ pub(crate) fn remove(ctx: &Ctx<'_>, id: MachineId, force: bool) -> Response {
     // Rule "Release", forced removal: the operator asserts the machine is stopped
     // (ForceOnlyWhenStopped); its rows go without confirmation.
     for a in &allocs {
-        db::delete_alloc(ctx.c, &a.instance, a.generation)?;
+        db::delete_alloc_copy(ctx.c, a)?;
         super::rollout::pod_event(ctx, event_type::POD_STOPPED, a)?;
     }
     // Job attempts placed there are lost with it.
