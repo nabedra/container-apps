@@ -948,7 +948,7 @@ fn asc_slack() -> f64 {
 /// the committed grace.
 ///
 /// Counts: the record's 20 seeds. Default: 4 seeds (about 1.5 minutes). `NCA_FULL=1`: 20 seeds on
-/// the same cluster, one after the other (about 8 minutes, in one test).
+/// the same cluster, one after the other (measured 3.9 minutes, in one test).
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn ft302_leader_kills_at_random_instants_keep_the_grace_and_idle_clocks() {
     use support::rng::Rng;
@@ -1551,7 +1551,7 @@ async fn res301_external_and_shared_volumes_reserve_nothing_and_local_ones_count
 ///
 /// Counts: the record's 100 seeds. Default: 10 seeds (about 2 minutes), in part a.
 /// `NCA_FULL=1`: 100 seeds in two parts of 50 (`res301_release_in_flight_part_a` and `_b`, about
-/// 10 minutes each).
+/// 6 minutes each, measured).
 async fn res301_release_in_flight(lane: usize, part: usize) {
     /// `mach::assert_cluster_sum` reads the cluster total and the machines with two requests, so
     /// a release between them (this test makes many) is no defect: a seed of the full run saw the

@@ -1766,8 +1766,8 @@ async fn cor306_random_part_d() {
 /// goes negative), so a silent watcher means the cluster stayed within bounds, not that the
 /// watcher is blind.
 ///
-/// Counts: 6 rounds by default (about 2 minutes), 40 under `NCA_FULL=1` (the record does not
-/// give a count for this part; 40 rounds is 160 drains and rollouts, estimated 12 minutes).
+/// Counts: 6 rounds by default (40 s), 40 under `NCA_FULL=1` (the record does not
+/// give a count for this part; 40 rounds is 160 drains and rollouts, measured 3.6 minutes).
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn cor306_available_never_goes_negative_while_rollouts_scale_ups_and_drains_race() {
     let rounds = count(6, 40);
@@ -2186,7 +2186,7 @@ macro_rules! cor307_parts {
     };
 }
 
-// 3 machines: 1,000 seeds in five parts (parts of 200 seeds, estimated 20 minutes each).
+// 3 machines: 1,000 seeds in five parts (parts of 200 seeds, measured 5.2 minutes each).
 cor307_parts!(3, [0, 1, 2, 3], 5,
     cor307_three_machines_part_a => 0,
     cor307_three_machines_part_b => 1,
@@ -2194,7 +2194,7 @@ cor307_parts!(3, [0, 1, 2, 3], 5,
     cor307_three_machines_part_d => 3,
     cor307_three_machines_part_e => 4);
 
-// 7 machines: 1,000 seeds in eight parts (125 seeds each, estimated 20 minutes each).
+// 7 machines: 1,000 seeds in eight parts (125 seeds each, estimated 5 minutes each).
 cor307_parts!(7, [4, 5, 6, 7], 8,
     cor307_seven_machines_part_a => 0,
     cor307_seven_machines_part_b => 1,
