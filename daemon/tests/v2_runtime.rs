@@ -23,6 +23,11 @@ use serde_json::{Value, json};
 use std::collections::{BTreeMap, BTreeSet};
 use std::time::{Duration, Instant};
 use support::cluster::{LONG, SHORT};
+
+/// How long after the answer of `apps.stop` a pod may still read its old status: the controller's
+/// reaction before it begins the release. v2.md §9 puts `stopped` at "from the stop", so the lag
+/// is measured and reported, and a pod that is not `stopped` after this window fails.
+const STOP_LAG: Duration = Duration::from_millis(1500);
 use support::v2::*;
 use support::{wait_for, wait_until};
 
@@ -285,8 +290,10 @@ async fn cor209_pod_id_is_stable_equal_in_machine_pods_and_new_for_a_new_pod() {
 
 /// COR-035 [B], COR-211 (c) [B]: `apps.stop` removes every container of the app and of no other
 /// app, leaves the declaration, revision and generation, and reads `stopped` in `apps.status`
-/// and in the app's deployment; `apps.start` brings back the same number of pods at the same
-/// generation and digest. Negative control: a second app keeps its containers (its container
+/// and in the app's deployment; during the release every listed pod of the app reads `stopped`
+/// (never `draining`), seen at least once, and then the list is empty (v2.md §9); `apps.start`
+/// brings back the same number of pods at the same generation and digest, none `stopped`.
+/// Negative control: a second app keeps its containers (its container
 /// ids are compared before and after) and the stopped app's containers are gone (counted in the
 /// fake Docker), so a stop that did nothing, or stopped everything, fails.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
@@ -306,7 +313,56 @@ async fn cor035_stop_removes_every_container_and_start_restores_the_same_pods() 
     let a2_before = f.ids_by_slot("a2");
     assert_eq!(a2_before.len(), 2);
 
+    assert!(
+        f.pods("a1")
+            .await
+            .iter()
+            .all(|p| p["status"] == json!("ready")),
+        "control: the three pods are ready before the stop"
+    );
     f.api().app_action("a1", "stop").await.ok();
+    // During the release every listed pod of the stopped app reads `stopped` (v2.md §9: from the
+    // stop until its machine confirms the container removed), never `draining`, `ready` or
+    // `pending`; then the list is empty. Sampled every 40 ms from the stop's answer. An empty
+    // list also satisfies "every listed pod reads stopped", so the sampling must see the pods
+    // listed as `stopped` at least once.
+    let release = Instant::now();
+    let mut saw_stopped = 0;
+    let mut lag = Duration::ZERO;
+    loop {
+        let pods = f.pods("a1").await;
+        for p in &pods {
+            if p["status"] != json!("stopped") && release.elapsed() < STOP_LAG {
+                // The controller has not begun the release yet: tolerated for `STOP_LAG`, the
+                // lag is measured and printed below.
+                lag = release.elapsed();
+                continue;
+            }
+            assert_eq!(
+                p["status"],
+                json!("stopped"),
+                "a listed pod of a stopped app, {:?} after the stop: {p}",
+                release.elapsed()
+            );
+        }
+        if pods.iter().any(|p| p["status"] == json!("stopped")) {
+            saw_stopped = saw_stopped.max(pods.len());
+        }
+        if pods.is_empty() && f.ctrs("a1").is_empty() {
+            break;
+        }
+        assert!(
+            release.elapsed() < SHORT,
+            "the stopped app's pods are still listed after {SHORT:?}: {}",
+            summary(&pods)
+        );
+        tokio::time::sleep(Duration::from_millis(40)).await;
+    }
+    assert!(
+        saw_stopped > 0,
+        "the sampling never saw a pod listed as `stopped` during the release (a list that is \
+         empty from the stop's answer on does not show what a pod reads while it is released)"
+    );
     let r = &f;
     wait_for(SHORT, "a1 reads stopped with no container", || async move {
         let s = r.status("a1").await;
@@ -325,27 +381,14 @@ async fn cor035_stop_removes_every_container_and_start_restores_the_same_pods() 
         "stop commits no revision"
     );
     assert_eq!(st["ready_pods"], json!(0));
-    // The pod rows leave `draining` a moment after the last container is gone (sampled by
-    // `cor035_the_pod_list_after_a_stop_settles_to_stopped_and_stays`: about 0.8 s after the
-    // stop the three pods are removed from the list together), so wait for that, then assert.
-    wait_for(
-        SHORT,
-        "every listed pod of the stopped app reads stopped",
-        || async move {
-            r.pods("a1")
-                .await
-                .iter()
-                .all(|p| p["status"] == json!("stopped"))
-        },
-    )
-    .await;
-    for p in f.pods("a1").await {
-        assert_eq!(
-            p["status"],
-            json!("stopped"),
-            "a listed pod of a stopped app: {p}"
-        );
-    }
+    assert_eq!(st["pending_pods"], json!(0), "a stopped app wants no pod");
+    // Once the machines confirmed the containers removed the pods are no longer listed (and no
+    // pending pod stands in for them).
+    assert!(
+        f.pods("a1").await.is_empty(),
+        "a stopped app lists no pod after the release: {}",
+        summary(&f.pods("a1").await)
+    );
     let d1s = f.dep(&d1).await;
     assert_eq!(
         d1s["state"],
@@ -375,6 +418,13 @@ async fn cor035_stop_removes_every_container_and_start_restores_the_same_pods() 
         .map(|p| p["image"].as_str().unwrap().to_string())
         .collect();
     assert_eq!(after, digests, "the same digest comes back");
+    assert!(
+        f.pods("a1")
+            .await
+            .iter()
+            .all(|p| p["status"] != json!("stopped")),
+        "after the start no listed pod reads stopped"
+    );
     assert_eq!(f.dep(&d1).await["state"], json!("ready"));
     assert_eq!(
         f.ids_by_slot("a2"),
@@ -407,25 +457,36 @@ async fn cor035_stopped_app_status_keeps_desired_pods() {
 }
 
 /// COR-035 [B] (what the pod list shows after a stop, sampled): three pods on three machines are
-/// stopped; for 30 s the pod list, the containers of the fake Docker and `AppStatus.stopped` are
-/// read every 250 ms and the changes are printed as a timeline. Every pod status ever listed is
-/// `ready`, `draining` or `stopped`; the containers are gone; from a moment inside the 30 s on
-/// every listed pod is `stopped` (an empty list counts as settled) and it never leaves that
-/// state again. Negative control: the timeline starts with three `ready` pods, so the sampling
-/// does see a change; a pod that stayed `draining` for the 30 s fails the settle assertion.
+/// stopped; from the stop's answer for 30 s the pod list, the containers of the fake Docker and
+/// `AppStatus.stopped` are read every 250 ms and the changes are printed as a timeline. v2.md §9
+/// (`stopped`): every pod listed after the stop reads `stopped` (never `ready`, `draining` or
+/// `pending`: a stopped app wants no pod), the containers are gone within the 30 s, and the list
+/// then empties and stays empty ("then it is no longer listed"). Negative control: the pods are
+/// three `ready` pods before the stop, so the sampling does see a change; an empty list from the
+/// first sample on would satisfy "every listed pod is stopped", so `stopped` must have been
+/// listed at least once (sampled every 40 ms for the first 5 s); a pod that stayed `draining` or
+/// `stopped` for the 30 s fails the emptiness assertion.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn cor035_the_pod_list_after_a_stop_settles_to_stopped_and_stays() {
     let f = Rt::start(5, 3, 0).await;
     let d = f.deploy(svc("stp", "fixture/stp:1", 3)).await;
     f.wait_ready(&d, 90).await;
+    let ready_before = f.pods("stp").await;
+    assert_eq!(ready_before.len(), 3);
+    assert!(
+        ready_before.iter().all(|p| p["status"] == json!("ready")),
+        "control: {}",
+        summary(&ready_before)
+    );
     let t0 = Instant::now();
     f.api().app_action("stp", "stop").await.ok();
     let mut timeline: Vec<String> = Vec::new();
     let mut last = String::new();
     let mut seen: BTreeSet<String> = BTreeSet::new();
     let mut containers_gone: Option<Duration> = None;
-    let mut settled: Option<Duration> = None;
+    let mut emptied: Option<Duration> = None;
     let mut regressions = 0;
+    let mut lag = Duration::ZERO;
     while t0.elapsed() < secs_(30) {
         let pods = f.pods("stp").await;
         let ctrs = f.ctrs("stp").len();
@@ -435,13 +496,16 @@ async fn cor035_the_pod_list_after_a_stop_settles_to_stopped_and_stays() {
             .map(|p| p["status"].as_str().unwrap_or("?").to_string())
             .collect();
         statuses.sort();
-        seen.extend(statuses.iter().cloned());
+        if t0.elapsed() >= STOP_LAG || pods.iter().all(|p| p["status"] == json!("stopped")) {
+            seen.extend(statuses.iter().cloned());
+        }
         let line = format!(
-            "pods [{}] containers {ctrs} stopped={} running_pods={} desired_pods={}",
+            "pods [{}] containers {ctrs} stopped={} running_pods={} desired_pods={} pending_pods={}",
             statuses.join(","),
             st["stopped"],
             st["running_pods"],
-            st["desired_pods"]
+            st["desired_pods"],
+            st["pending_pods"]
         );
         if line != last {
             timeline.push(format!("{:>6.2}s {line}", t0.elapsed().as_secs_f64()));
@@ -450,37 +514,51 @@ async fn cor035_the_pod_list_after_a_stop_settles_to_stopped_and_stays() {
         if ctrs == 0 && containers_gone.is_none() {
             containers_gone = Some(t0.elapsed());
         }
-        let quiet = pods.iter().all(|p| p["status"] == json!("stopped"));
-        match (quiet, settled) {
-            (true, None) => settled = Some(t0.elapsed()),
+        if pods.iter().any(|p| p["status"] != json!("stopped")) {
+            if t0.elapsed() < STOP_LAG {
+                lag = t0.elapsed();
+            } else {
+                panic!(
+                    "a pod of a stopped app reads something else than `stopped`:\n  {}",
+                    timeline.join("\n  ")
+                );
+            }
+        }
+        match (pods.is_empty(), emptied) {
+            (true, None) => emptied = Some(t0.elapsed()),
             (false, Some(_)) => {
-                settled = None;
+                emptied = None;
                 regressions += 1;
             }
             _ => {}
         }
-        tokio::time::sleep(Duration::from_millis(250)).await;
+        // The first seconds are sampled fast, so a short `stopped` window is not missed.
+        let nap = if t0.elapsed() < secs_(5) { 40 } else { 250 };
+        tokio::time::sleep(Duration::from_millis(nap)).await;
     }
     eprintln!(
-        "COR-035 pod list after a stop of 3 pods on 3 machines (containers gone at {containers_gone:?}, \
-         settled at {settled:?}, regressions {regressions}):\n  {}",
+        "COR-035 pod list after a stop of 3 pods on 3 machines (a pod not yet `stopped` for {lag:?} \
+         after the stop's answer, containers gone at {containers_gone:?}, \
+         list empty at {emptied:?}, regressions {regressions}):\n  {}",
         timeline.join("\n  ")
     );
-    assert!(
-        seen.iter()
-            .all(|s| matches!(s.as_str(), "ready" | "draining" | "stopped")),
-        "statuses seen: {seen:?}"
+    assert_eq!(
+        seen,
+        BTreeSet::from(["stopped".to_string()]),
+        "the statuses listed after the stop (an empty list is not enough: `stopped` must be listed \
+         while the pods are released): {seen:?}\n  {}",
+        timeline.join("\n  ")
     );
     assert!(
         containers_gone.is_some(),
         "a container is left 30 s after the stop"
     );
     assert!(
-        settled.is_some(),
-        "after 30 s a listed pod is not `stopped`:\n  {}",
+        emptied.is_some(),
+        "after 30 s a pod of the stopped app is still listed:\n  {}",
         timeline.join("\n  ")
     );
-    assert_eq!(regressions, 0, "the list left `stopped` again");
+    assert_eq!(regressions, 0, "the list had pods again after it was empty");
 }
 
 /// v2.md §11.2, §5: `status`, `pods` and `logs` of an app that does not exist are `not_found`;
