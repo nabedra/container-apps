@@ -13,12 +13,14 @@ use super::{Req, unavailable, voter};
 use crate::api::http::{self, ApiResult};
 use crate::error::Error;
 use crate::state::rollout::{PodDetail, PodRow, is_run, pod_id};
+use crate::state::volumes_v2::MAIN_POD;
 use crate::types::*;
 use crate::v2::wire;
 use axum::body::{Body, Bytes};
 use axum::extract::Path;
 use axum::http::{HeaderValue, Method, Request, Response, header};
 use futures_util::stream::{self, BoxStream, StreamExt};
+use std::collections::BTreeSet;
 use std::time::Duration;
 
 /// An empty line after this much silence keeps idle connections open (§13).
@@ -38,9 +40,18 @@ async fn blocking<T: Send + 'static>(
     crate::probe::blocking(f).await.map_err(Error::internal)?
 }
 
-fn pod_status(a: &AllocationRecord, detail: Option<&PodDetail>) -> wire::PodStatus {
+/// `Pod.status` (v2.md §9). A pod whose allocation is being released is `stopped` when its
+/// app is stopped (`apps.stop`: the pod reads `stopped` from the stop's commit until its
+/// machine confirms the container removed, after which it is no longer listed) and
+/// `draining` otherwise (retired by a rollout, a scale-down, a restart or a machine drain).
+fn pod_status(
+    a: &AllocationRecord,
+    detail: Option<&PodDetail>,
+    app_stopped: bool,
+) -> wire::PodStatus {
     use wire::PodStatus as S;
     match (a.state, a.status) {
+        (AllocationState::Stopping, _) if app_stopped => S::Stopped,
         (AllocationState::Stopping, _) => S::Draining,
         (_, CommittedStatus::Ready) => S::Ready,
         (_, CommittedStatus::Failed) => S::Failed,
@@ -58,8 +69,9 @@ fn pod_status(a: &AllocationRecord, detail: Option<&PodDetail>) -> wire::PodStat
 }
 
 /// The public `Pod` of an allocation (v2.md §9): its id ([`pod_id`]), status and reason from
-/// what its machine last reported, and its latest usage sample.
-pub(super) fn pod_dto(row: &PodRow, usage: Option<&Usage>) -> wire::Pod {
+/// what its machine last reported, and its latest usage sample. `app_stopped`: its app is
+/// stopped ([`stopped_apps`]).
+pub(super) fn pod_dto(row: &PodRow, usage: Option<&Usage>, app_stopped: bool) -> wire::Pod {
     let (a, detail) = (&row.alloc, row.detail.as_ref());
     let ready = a.state == AllocationState::Active && a.status == CommittedStatus::Ready;
     wire::Pod {
@@ -74,7 +86,7 @@ pub(super) fn pod_dto(row: &PodRow, usage: Option<&Usage>) -> wire::Pod {
         machine_id: Some(a.machine.to_string()),
         generation: a.generation,
         image: row.image.clone(),
-        status: pod_status(a, detail),
+        status: pod_status(a, detail, app_stopped),
         ready,
         addresses: vec![a.ip.to_string()],
         created_at: detail.map(|d| d.created_at).unwrap_or(0),
@@ -96,6 +108,51 @@ pub(super) fn usage_of(r: &Req, a: &AllocationRecord) -> Option<Usage> {
         return None;
     }
     m.usage.get(&a.instance).copied()
+}
+
+/// The apps of `apps` that are stopped (`apps.stop` sets the app's flag; a 1.0.0 pod stop sets
+/// its pod's). Read after the pods it describes, so a stop committed between the two reads
+/// still reads stopped.
+pub(super) async fn stopped_apps(
+    r: &Req,
+    apps: BTreeSet<String>,
+) -> crate::Result<BTreeSet<String>> {
+    if apps.is_empty() {
+        return Ok(BTreeSet::new());
+    }
+    let (_, state) = voter(&r.ctx)?;
+    let reader = state.clone();
+    blocking(move || {
+        let flag = |row: Option<crate::state::ResourceRow>| {
+            row.is_some_and(|row| {
+                row.spec
+                    .get("stopped")
+                    .and_then(serde_json::Value::as_bool)
+                    .unwrap_or(false)
+            })
+        };
+        let mut out = BTreeSet::new();
+        for app in apps {
+            if flag(reader.resource(Kind::App, None, &app)?)
+                || flag(reader.resource(Kind::Pod, Some(&app), MAIN_POD)?)
+            {
+                out.insert(app);
+            }
+        }
+        Ok(out)
+    })
+    .await
+}
+
+/// The apps of `pods` whose pod is being released and that are stopped: what [`pod_dto`]
+/// needs to tell `stopped` from `draining`.
+pub(super) async fn stopped_apps_of(r: &Req, pods: &[PodRow]) -> crate::Result<BTreeSet<String>> {
+    let releasing: BTreeSet<String> = pods
+        .iter()
+        .filter(|p| p.alloc.state == AllocationState::Stopping)
+        .map(|p| p.alloc.instance.app.clone())
+        .collect();
+    stopped_apps(r, releasing).await
 }
 
 /// `GET /v2/apps/{app_id}/status`.
@@ -162,9 +219,16 @@ pub(super) fn page_by<T>(
 pub async fn pods(Path(id): Path<String>, r: Req) -> ApiResult {
     read_barrier(&r).await?;
     let pods = current_pods(&r, &id).await?;
+    let stopped = stopped_apps_of(&r, &pods).await?;
     let items: Vec<wire::Pod> = pods
         .iter()
-        .map(|p| pod_dto(p, usage_of(&r, &p.alloc).as_ref()))
+        .map(|p| {
+            pod_dto(
+                p,
+                usage_of(&r, &p.alloc).as_ref(),
+                stopped.contains(&p.alloc.instance.app),
+            )
+        })
         .collect();
     http::ok(&page_by(&r, items, |p| p.id.clone())?)
 }

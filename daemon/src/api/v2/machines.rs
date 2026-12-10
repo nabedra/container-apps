@@ -679,9 +679,16 @@ pub async fn pods(r: Req) -> ApiResult {
     if m.is_none() {
         return Err(not_found(id).into());
     }
+    let stopped = super::apps_read::stopped_apps_of(&r, &pods).await?;
     let items: Vec<wire::Pod> = pods
         .iter()
-        .map(|p| super::apps_read::pod_dto(p, super::apps_read::usage_of(&r, &p.alloc).as_ref()))
+        .map(|p| {
+            super::apps_read::pod_dto(
+                p,
+                super::apps_read::usage_of(&r, &p.alloc).as_ref(),
+                stopped.contains(&p.alloc.instance.app),
+            )
+        })
         .collect();
     http::ok(&super::apps_read::page_by(&r, items, |p| p.id.clone())?)
 }
