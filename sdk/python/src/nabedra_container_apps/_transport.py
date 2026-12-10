@@ -18,11 +18,18 @@ Interface for the other SDK modules (everything else here is private):
   ``transport.server_info``.
 - ``seg(value) -> str``: one percent-encoded path segment.
 
-``write`` marks a write for the retry budget (§6.2): ``"repeatable"`` or ``"non_repeatable"``.
-``None`` is a read; a ``POST`` with ``write=None`` (``images:resolve``, ``usage:costs``,
-``:test``) is a read that still carries an ``Idempotency-Key`` like every non-``GET``.
-Every non-``GET`` request carries one ``Idempotency-Key`` generated per call and reused on every
-internal retry.
+``write`` is the request's write class (§6.2, the Kind column of §11): ``"repeatable"`` or
+``"non_repeatable"``. ``None`` is a read, whatever its method: a ``POST`` with ``write=None``
+(``images:resolve``, ``usage:costs``, ``registries/{host}:test``, ``webhooks/{name}:test``) is
+sent and retried exactly like a ``GET``. A write carries one ``Idempotency-Key`` generated per
+call and reused on every internal retry; a read carries none.
+
+Retries (§6.2), the same for every kind: a connection refused or reset, a TLS handshake that
+fails before verification, a timeout or an EOF before a complete answer, ``503`` and ``504``
+are retried within the budget (5 attempts, 5 minutes); a kept-alive connection that turns out
+dead before any answer byte is resent once at no cost. Nothing else is retried (other statuses,
+redirects, a failed certificate verification, a closed client). Only the error raised when the
+budget runs out depends on the write class (below).
 
 Errors: answers map to the §5 classes (``errors.error_from_wire``); when the retry budget runs
 out the class follows §6.2 (``UnavailableError`` if every attempt was ``unavailable``;
@@ -900,7 +907,8 @@ class Transport:
 
         ``path`` starts with ``/`` and has its segments encoded with :func:`seg`. ``body`` is any
         JSON value (``None``: no body). ``query``: a mapping or a sequence of pairs (see
-        ``_encode_query``). ``write``: ``"repeatable"``, ``"non_repeatable"`` or ``None`` (a read).
+        ``_encode_query``). ``write``: ``"repeatable"``, ``"non_repeatable"`` or ``None`` (a read,
+        also for a ``POST``: no ``Idempotency-Key``).
         ``if_match``: the expected cluster revision. ``redact``: secret values sent in this
         call (a secret value, a password) that must never appear in an error message.
         """
@@ -1140,7 +1148,8 @@ class Transport:
         attempts: int = MAX_ATTEMPTS,
     ) -> _Answer:
         """The attempts of one call (§6.2). Returns a 2xx answer or raises."""
-        key = uuid.uuid4().hex if method != "GET" else None
+        # The write class decides the key, never the method: a read POST carries none (§6.1, §11).
+        key = uuid.uuid4().hex if write is not None else None
         outcomes: list[str] = []  # "unreached" | "reached" | "unavailable"
         last_detail = ""
         last_error: ContainerAppsError | None = None  # the error of the last answer (503 or 504)
