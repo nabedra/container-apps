@@ -164,12 +164,7 @@ class DrainTests(FakeCase):
         with virtual_time():
             self.assertIsNone(self.client.machines.drain(MID, timeout="20s"))
 
-    @unittest.expectedFailure
     def test_pycmp_003_a_failed_first_answer_masks_the_wire_message_and_the_reason_decides_the_class(self) -> None:
-        # PRODUCT: docs/api/v2.md 5 ("Messages never contain secret values, key secrets...") and the single masking path of
-        # Transport.mask_error (decision 34 / PYCMP-003*); _machines.py drain() -> settled(answer) builds the
-        # ConflictError / TimeoutError of an already ``failed`` first ``:drain`` answer from the unmasked wire ``message``.
-        # A fix that masks it makes this test pass; remove the marker then.
         key = self.fake.api_key
         quoted = f"evacuation is unsafe: bad bearer {key.text} (secret {key.secret_part}, meta {key.meta_part})"
         for reason, cls in (("unsafe", nca.ConflictError), ("timeout", nca.TimeoutError), ("cancelled", nca.ConflictError),
