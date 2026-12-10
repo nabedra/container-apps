@@ -1015,6 +1015,10 @@ async fn remove_all(
             Ok(()) => {
                 volumes.removed(ctx, &r.id.0);
                 removed_any = true;
+                // (1.1.0, P10) The pod stopped: its usage meter ends now.
+                if let Some(k) = &r.key {
+                    super::usage::pod_removed(ctx, k);
+                }
                 forget.extend(r.ip);
                 if let Some(k) = &r.listed_stopping {
                     let mut stopped = report(k, InstanceStatus::Stopped);

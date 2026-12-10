@@ -27,13 +27,33 @@ fn not_found(id: &str) -> Error {
     Error::not_found(format!("run {id:?} not found"))
 }
 
-/// The `usage` of a run. extend here: P10 (run usage from the usage rows of its pod).
-fn run_usage(_run: &wire::CronRun) -> Option<wire::UsageRow> {
-    None
+/// The `usage` of a run (plan `usage.md`): what its attempts' pods consumed, summed over
+/// attempts, `group` `{"cron": <cron_id>}`, `day` null. Filled in once the run finished and
+/// its machine reported the run's metering; `complete` once every attempt was metered to the
+/// removal of its pod. `None` before that (and for a run that never got a pod). A lookup
+/// failure leaves it `None` rather than failing the read of the run.
+fn run_usage(state: &crate::state::StateReader, run: &wire::CronRun) -> Option<wire::UsageRow> {
+    if !terminal(run.state) {
+        return None;
+    }
+    let (t, closed) = state.usage_run(&run.id).ok()??;
+    Some(wire::UsageRow {
+        day: None,
+        group: [("cron".to_string(), Some(run.cron_id.clone()))].into(),
+        pod_ms: t.pod_ms,
+        cpu_reserved_core_ms: t.cpu_reserved_core_ms,
+        cpu_used_core_ms: t.cpu_used_core_ms,
+        cpu_burst_core_ms: t.cpu_burst_core_ms,
+        memory_reserved_mib_ms: t.memory_reserved_mib_ms,
+        memory_used_mib_ms: t.memory_used_mib_ms,
+        memory_burst_mib_ms: t.memory_burst_mib_ms,
+        disk_mib_ms: t.disk_mib_ms,
+        complete: closed,
+    })
 }
 
-fn with_usage(mut run: wire::CronRun) -> wire::CronRun {
-    run.usage = run_usage(&run);
+fn with_usage(state: &crate::state::StateReader, mut run: wire::CronRun) -> wire::CronRun {
+    run.usage = run_usage(state, &run);
     run
 }
 
@@ -101,7 +121,7 @@ pub async fn trigger(Path(cron_id): Path<String>, uri: Uri, r: Req) -> ApiResult
     };
     Ok(http::json_response(
         StatusCode::CREATED,
-        &with_usage(created),
+        &with_usage(state, created),
     ))
 }
 
@@ -130,7 +150,11 @@ pub async fn list(r: Req) -> ApiResult {
         }
     }
     let rows = state.cron_runs(cron_id.as_deref(), run_state.as_deref(), &page.request)?;
-    let items: Vec<wire::CronRun> = rows.items.into_iter().map(with_usage).collect();
+    let items: Vec<wire::CronRun> = rows
+        .items
+        .into_iter()
+        .map(|run| with_usage(state, run))
+        .collect();
     let next = page.next_token(rows.next_page_token)?;
     http::ok(&json!({"items": items, "next_page_token": next}))
 }
@@ -141,7 +165,7 @@ pub async fn get(r: Req) -> ApiResult {
     read_barrier(&r).await?;
     let (_, state) = voter(&r.ctx)?;
     let run = state.cron_run(&id)?.ok_or_else(|| not_found(&id))?;
-    http::ok(&with_usage(run))
+    http::ok(&with_usage(state, run))
 }
 
 /// `POST /v2/runs/{run_id}:cancel`: idempotent; a finished run is answered unchanged. A
@@ -160,7 +184,7 @@ pub async fn action(uri: Uri, r: Req) -> ApiResult {
     let (_, state) = voter(&r.ctx)?;
     let run = state.cron_run(&id)?.ok_or_else(|| not_found(&id))?;
     if terminal(run.state) {
-        return http::ok(&with_usage(run));
+        return http::ok(&with_usage(state, run));
     }
     let target = state.cron_run_target(&id)?.ok_or_else(|| not_found(&id))?;
     if !target.done {
@@ -190,7 +214,7 @@ pub async fn action(uri: Uri, r: Req) -> ApiResult {
         read_barrier(&r).await?;
     }
     let run = state.cron_run(&id)?.ok_or_else(|| not_found(&id))?;
-    http::ok(&with_usage(run))
+    http::ok(&with_usage(state, run))
 }
 
 /// `GET /v2/runs/{run_id}/logs?follow=&tail=`: NDJSON `Log` lines of the latest attempt

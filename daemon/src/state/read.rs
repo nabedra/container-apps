@@ -2193,4 +2193,62 @@ impl StateReader {
     pub fn volume_view(&self, machine: MachineId) -> Result<Vec<ViewVolume>> {
         self.read(|c| super::volumes_v2::view_section(c, machine))
     }
+
+    // ── P10: usage and costs (`state/usage.rs`)
+
+    /// The usage report sequence committed for `machine` (0 before its first report).
+    pub fn usage_committed_seq(&self, machine: MachineId) -> Result<u64> {
+        self.read(|c| super::usage::report_seq(c, machine))
+    }
+
+    /// Every machine's committed usage report sequence.
+    pub fn usage_report_seqs(&self) -> Result<Vec<(MachineId, u64)>> {
+        self.read(super::usage::report_seqs)
+    }
+
+    /// Whether a `RecordUsage` without reports has work (volumes, removed machines).
+    pub fn usage_leader_work(&self) -> Result<bool> {
+        self.read(super::usage::leader_work)
+    }
+
+    /// The oldest day with usage rows.
+    pub fn usage_oldest_day(&self) -> Result<Option<String>> {
+        self.read(super::usage::oldest_day)
+    }
+
+    /// Usage retention in days: the cluster setting, else `default` (node configuration).
+    pub fn usage_retention_days(&self, default: u32) -> Result<u32> {
+        self.read(|c| {
+            Ok(
+                super::cluster_config::get(c, super::cluster_config::USAGE_RETENTION_DAYS)?
+                    .and_then(|v| v.as_u64())
+                    .and_then(|v| u32::try_from(v).ok())
+                    .unwrap_or(default),
+            )
+        })
+    }
+
+    /// The view's usage section: attribution of each listed pod (`state::usage::attribution`).
+    pub fn usage_attribution(&self, pods: &[(InstanceId, u64)]) -> Result<serde_json::Value> {
+        self.read(|c| super::usage::attribution(c, pods))
+    }
+
+    /// `usage.query` / `usage.costs` rows (`prices` prices them).
+    pub fn usage_query(
+        &self,
+        q: &crate::usage::UsageQuery,
+        prices: Option<&crate::usage::Prices>,
+    ) -> Result<Vec<crate::usage::Grouped>> {
+        self.read(|c| super::usage::query(c, q, prices))
+    }
+
+    /// The deployed price sheet (normalized declaration).
+    pub fn price_sheet(&self) -> Result<Option<serde_json::Value>> {
+        self.read(super::usage::price_sheet)
+    }
+
+    /// Totals of a cron run over its attempts, and whether every attempt was metered to its end.
+    pub fn usage_run(&self, run: &str) -> Result<Option<(UsageRow, bool)>> {
+        self.read(|c| super::usage::run_totals(c, run))
+    }
 }

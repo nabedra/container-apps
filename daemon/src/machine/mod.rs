@@ -99,6 +99,8 @@ pub async fn start(
         shutdown.clone(),
     )));
     tasks.push(tokio::spawn(health::run(ctx.clone(), shutdown.clone())));
+    // (1.1.0, P10) Usage metering of this machine (`usage.db`).
+    tasks.push(tokio::spawn(usage::run(ctx.clone(), shutdown.clone())));
     tasks.push(tokio::spawn(feed(ctx, shutdown)));
     Ok(tasks)
 }

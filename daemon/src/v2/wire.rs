@@ -1140,7 +1140,8 @@ pub enum DeliveryState {
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct UsageRow {
     pub day: Option<String>,
-    pub group: BTreeMap<String, String>,
+    /// (P10) A group value a row does not have is `null` (plan `usage.md`).
+    pub group: BTreeMap<String, Option<String>>,
     pub pod_ms: u64,
     pub cpu_reserved_core_ms: u64,
     pub cpu_used_core_ms: u64,
@@ -1156,7 +1157,7 @@ pub struct UsageRow {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct CostRow {
     pub day: Option<String>,
-    pub group: BTreeMap<String, String>,
+    pub group: BTreeMap<String, Option<String>>,
     pub currency: String,
     pub cpu: String,
     pub memory: String,
