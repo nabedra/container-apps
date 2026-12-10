@@ -759,12 +759,17 @@ pub fn job_pass(snap: &ClusterSnapshot, now: Millis) -> Vec<Command> {
             .map(|id| snap.machines.iter().find(|m| m.id == id));
         let machine_lost = machine_row.is_some_and(|m| m.is_none_or(|m| !m.reachable));
         let machine_removed = machine_row.is_some_and(|m| m.is_none());
+        // (1.1.0, P8) Every attempt of a handler run gets a key of its own (v2.md §15,
+        // SEC-302), and only `StartHandlerRun` issues one: the job pass never starts a handler
+        // run's next attempt. It places the attempt `StartHandlerRun` recorded, times it out
+        // and ends it; the handler task (`crate::handlers`) starts the one after it.
+        let handler_run = crate::state::handlers::is_handler_run_id(&r.run.0);
         // The next attempt on a fresh machine, or the run ends. The last attempt on a machine
         // committed unreachable is `unknown`, not failed: its container may still run there,
         // so the run stays busy (`ForbidNeverOverlaps`, `ReplaceStopsBeforeStart`) until the
         // machine reports its end, or is removed.
         let retry = |out: &mut Vec<Command>| {
-            if r.attempt < max_attempts {
+            if r.attempt < max_attempts && !handler_run {
                 if replace_must_wait(snap, r) {
                     return;
                 }
@@ -783,7 +788,9 @@ pub fn job_pass(snap: &ClusterSnapshot, now: Millis) -> Vec<Command> {
             (JobRunState::Succeeded, _) => {}
             // A preempted attempt (its machine drained or left, COR-019; a cancelled attempt
             // otherwise ends its run): the next attempt starts elsewhere, not counted
-            // against the retries.
+            // against the retries. A handler run's next attempt comes with a new key from
+            // `StartHandlerRun` (the handler task), never from here.
+            (JobRunState::Cancelled, _) if handler_run => {}
             (JobRunState::Cancelled, _) => {
                 if replace_must_wait(snap, r) {
                     continue;
@@ -820,7 +827,7 @@ pub fn job_pass(snap: &ClusterSnapshot, now: Millis) -> Vec<Command> {
             // orphaned attempt's allocation as a stop intent until that machine confirms the
             // container removed or is removed (`HandlerOrphanFenced`, `state::jobs`).
             (JobRunState::Pending | JobRunState::Running | JobRunState::Unknown, Some(m))
-                if machine_lost && crate::state::handlers::is_handler_run_id(&r.run.0) =>
+                if machine_lost && handler_run =>
             {
                 out.push(attempt_cmd(r, r.attempt, JobRunState::Failed, Some(m)));
             }

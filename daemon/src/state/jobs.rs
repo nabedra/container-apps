@@ -505,13 +505,17 @@ pub(crate) fn allocation_released(ctx: &Ctx<'_>, instance: &InstanceId) -> Resul
     let Some((_, run)) = instance.pod.split_once('.') else {
         return Ok(());
     };
-    ctx.c.execute(
+    let preempted = ctx.c.execute(
         "UPDATE job_run SET state = 'cancelled' WHERE id = ?1 AND attempt = ?2
          AND state IN ('pending', 'running')
          AND attempt = (SELECT MAX(attempt) FROM job_run WHERE id = ?1)
          AND EXISTS (SELECT 1 FROM run WHERE id = ?1 AND app = ?3 AND stop = 0 AND done = 0)",
         params![run, instance.ordinal, instance.app],
     )?;
+    if preempted > 0 {
+        // (1.1.0, P8) A handler attempt's key is refused once the attempt ends (SEC-302).
+        super::handlers::attempt_ended(ctx, run)?;
+    }
     // (1.1.0, P4) A preempted attempt puts its cron run back to `pending`.
     super::decl_cron::sync_run(ctx, &JobRunId(run.to_string()), None, None)?;
     Ok(())
