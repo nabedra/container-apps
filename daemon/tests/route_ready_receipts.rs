@@ -78,7 +78,13 @@ async fn committed_route_events_follow_proxy_load_and_ready_loss() {
             events
                 .into_iter()
                 .filter(|event| {
-                    event.data["app"] == "route-receipt" && event.data["route"] == "www"
+                    // `route.ready` and `route.failed` follow v2.md §12.2 (`app_id`,
+                    // `route_id`); `route.created` is a 1.0.0 type outside the catalog.
+                    if event.event_type == event_type::ROUTE_CREATED {
+                        event.data["app"] == "route-receipt" && event.data["route"] == "www"
+                    } else {
+                        event.data["app_id"] == "route-receipt" && event.data["route_id"] == "www"
+                    }
                 })
                 .map(|event| event.event_type)
                 .collect::<Vec<_>>()
