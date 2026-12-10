@@ -1004,14 +1004,16 @@ class Transport:
         query: Query | None = None,
         idle_timeout: float | None = STREAM_IDLE_SECONDS,
         retry: bool = True,
+        budget: float | None = None,
     ) -> Stream:
         """Opens an NDJSON ``GET`` stream (§13). Opening follows the §6.2 budget for reads
-        (``retry=False``: one attempt, for callers with their own reconnect loop). Errors before
-        the stream starts (``410 cursor_expired``, ``404``...) raise the mapped error."""
+        (``retry=False``: one attempt, for callers with their own reconnect loop; ``budget``: at
+        most that many seconds, as for :meth:`exchange`). Errors before the stream starts
+        (``410 cursor_expired``, ``404``...) raise the mapped error."""
         self._check_request("GET", path, None)
         self._check_usable()
         target = path + self._query(query)
-        call_deadline = self._call_deadline()
+        call_deadline = self._call_deadline(budget)
         self._ensure_handshake(call_deadline)
         answer = self._call(
             "GET", path, target, None, None, None, (), call_deadline, stream=True, attempts=MAX_ATTEMPTS if retry else 1

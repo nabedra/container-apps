@@ -20,6 +20,7 @@ from typing import TYPE_CHECKING, Any, Sequence
 
 from ._json import NotJSON, decode
 from ._units import JSON, datetime_from_ms
+from ._transport import retries_exhausted
 from .errors import (
     ContainerAppsError,
     TransportError,
@@ -34,10 +35,16 @@ if TYPE_CHECKING:
 __all__ = ["Event", "Watch"]
 
 _MAX_TYPES = 64
-_RECONNECT_ATTEMPTS = 30
+# The reconnect budget of a watch (v2.md §6.2 and §13.1, decisions 34 and 41; the same budget as
+# ``nca events --follow``): at most 5 consecutive failed attempts, waiting 0.5, 1, 2, 4 s (doubling,
+# at most 8 s) plus 0-20 % jitter after each, all within 5 minutes of the break. The budget starts
+# again once a stream delivers an event or has stayed open 45 s.
+_RECONNECT_ATTEMPTS = 5
 _RECONNECT_WINDOW = 300.0
 _RECONNECT_FIRST = 0.5
-_RECONNECT_MAX = 5.0
+_RECONNECT_MAX = 8.0
+_RECONNECT_JITTER = 0.2
+_RECONNECT_RESET = 45.0
 
 
 @dataclass(frozen=True)
@@ -115,13 +122,20 @@ class Watch:
     """The committed event stream of ``cluster.watch()`` (§13.1).
 
     Iterate it with ``for`` or ``async for``. Events arrive in cursor order, at least once; an
-    event whose cursor was already yielded is never yielded again. After a transport
-    interruption the watch reconnects to the same endpoint with the cursor of the last event it
-    yielded (or the cursor the server named when the stream opened), waiting at most 5 s between
-    attempts, and raises ``TransportError`` after 30 consecutive failed attempts or 5 minutes. A
-    cursor older than the retained log raises ``CursorExpiredError``; it never skips ahead.
-    ``close()`` (from any thread, idempotent) ends the iteration: ``StopIteration`` /
-    ``StopAsyncIteration``. Closing the client raises ``TransportError`` from the iteration.
+    event whose cursor was already yielded is never yielded again. Opening the watch follows the
+    §6.2 retry budget of any read. When the stream breaks or ends, the watch reconnects to the
+    same endpoint with the cursor of the last event it yielded (or the cursor the server named
+    when the stream opened), within the §6.2 budget: at most 5 consecutive failed attempts, the
+    next one waiting 0.5, 1, 2, 4 s (plus 0-20 % jitter) after each failure, all within 5 minutes.
+    An attempt fails when it gets no stream (no answer, ``503``, ``504``) or when its stream ends
+    again before it delivers an event or has stayed open 45 s; a stream that delivers an event or
+    stays open 45 s starts the budget again. When the budget runs out the watch raises the error
+    of the last attempt: ``UnavailableError`` after a ``503`` answer, ``TransportError``
+    otherwise. Any other answer ends the watch at once with its own error: a cursor older than
+    the retained log raises ``CursorExpiredError`` (it never skips ahead), a redirect or a failed
+    certificate verification ``TransportError``. ``close()`` (from any thread, idempotent) ends
+    the iteration: ``StopIteration`` / ``StopAsyncIteration``. Closing the client raises
+    ``TransportError`` from the iteration at once, also while the watch waits to reconnect.
     Every error the iteration raises ends the watch: later calls raise ``StopIteration`` /
     ``StopAsyncIteration`` and open no connection.
     """
@@ -136,10 +150,16 @@ class Watch:
         self._deferred: ContainerAppsError | None = None
         self._pending: concurrent.futures.Future[Event | None] | None = None
         self._resume_known = cursor is not None
-        self._breaks = 0  # stream ends or breaks since the last event
+        # The reconnect budget: failed attempts since it last started, when the current break
+        # began (``None``: no break), and when the current stream opened.
+        self._attempts = 0
+        self._break_started: float | None = None
+        self._opened_at = time.monotonic()
         try:
             self._open(retry=True)
         except ContainerAppsError as error:
+            # The opening already used the §6.2 budget of a read: its error ends the watch on the
+            # first ``next()``.
             self._deferred = error
 
     @staticmethod
@@ -169,13 +189,14 @@ class Watch:
         """The cursor of the last event yielded (or the starting cursor)."""
         return self._last
 
-    def _open(self, *, retry: bool) -> None:
+    def _open(self, *, retry: bool, budget: float | None = None) -> None:
         query: list[tuple[str, Any]] = [("follow", True)]
         if self._types:
             query.append(("types", self._types))
         if self._last is not None:
             query.append(("cursor", self._last))
-        stream = self._transport.stream("/v2/events", query=query, retry=retry)
+        stream = self._transport.stream("/v2/events", query=query, retry=retry, budget=budget)
+        self._opened_at = time.monotonic()
         if self._last is None:
             header = stream.headers.get("x-nca-event-cursor")
             if header is not None and header.strip().isdigit():
@@ -191,42 +212,75 @@ class Watch:
         if stream is not None:
             stream.close()
 
-    def _reconnect(self) -> None:
-        """Reopens the stream after a break; raises when it cannot."""
+    def _reconnect(self, cause: ContainerAppsError | None) -> None:
+        """Reopens the stream after it broke (``cause``) or ended (``None``), within the budget
+        (see the class docstring); raises when it cannot. Returns without a stream once closed."""
         if not self._resume_known:
             raise TransportError(
                 "the event stream broke before the server named a cursor; resuming could skip events"
             )
-        if self._breaks >= 2:
-            # The stream keeps ending without events: back off instead of reconnecting in a loop.
-            self._pause(min(_RECONNECT_FIRST * 2 ** (self._breaks - 2), _RECONNECT_MAX))
-        started = time.monotonic()
-        failures = 0
-        delay = _RECONNECT_FIRST
+        now = time.monotonic()
+        started = self._break_started
+        if started is None or now - self._opened_at >= _RECONNECT_RESET:
+            # The stream that just ended delivered an event (which ended the last break) or stayed
+            # open long enough: a new budget, and the first attempt goes out at once.
+            self._attempts = 0
+            started = self._break_started = now
+        else:
+            # It ended again before delivering anything: that attempt failed.
+            self._attempts += 1
+        failure = cause
         while True:
             if self._closed.is_set():
                 return
             if self._transport.closed:
                 raise TransportError("the client is closed")
-            failure: ContainerAppsError | None = None
+            if self._attempts >= _RECONNECT_ATTEMPTS:
+                raise self._gave_up(failure, f"after {self._attempts} attempts")
+            remaining = _RECONNECT_WINDOW - (time.monotonic() - started)
+            if self._attempts:
+                delay = min(_RECONNECT_FIRST * 2 ** (self._attempts - 1), _RECONNECT_MAX)
+                delay *= 1 + random.uniform(0, _RECONNECT_JITTER)
+                if delay >= remaining:
+                    raise self._gave_up(failure, f"within {_RECONNECT_WINDOW:g} s ({self._attempts} attempts)")
+                self._pause(delay)
+                if self._closed.is_set():
+                    return
+                if self._transport.closed:
+                    raise TransportError("the client is closed")
+                remaining = _RECONNECT_WINDOW - (time.monotonic() - started)
+            if remaining <= 0:
+                raise self._gave_up(failure, f"within {_RECONNECT_WINDOW:g} s ({self._attempts} attempts)")
             try:
-                self._open(retry=False)
+                self._open(retry=False, budget=remaining)
                 return
-            except (TransportError, UnavailableError) as error:
-                if error.code == "incompatible_api":
-                    raise  # the client is unusable; reconnecting cannot help
+            except ContainerAppsError as error:
+                # Only a failure §6.2 retries (no answer, 503, 504) is worth another attempt; any
+                # other answer (cursor_expired, 401, 404, a redirect...), a failed certificate
+                # verification, an unusable or closed client ends the watch with its own error.
+                if error.code == "incompatible_api" or self._transport.closed or not retries_exhausted(error):
+                    raise
                 failure = error
-            failures += 1
-            if failures >= _RECONNECT_ATTEMPTS or time.monotonic() - started >= _RECONNECT_WINDOW:
-                raise TransportError(
-                    f"the event stream could not reconnect after {failures} attempt(s): {failure.message}"
-                )
-            self._pause(delay)
-            delay = min(delay * 2, _RECONNECT_MAX)
+            self._attempts += 1
+
+    def _gave_up(self, failure: ContainerAppsError | None, how: str) -> ContainerAppsError:
+        """The error that ends the watch when the reconnect budget runs out: the class of the last
+        attempt's error (``UnavailableError`` for a ``503`` answer, else ``TransportError``) with
+        its code, request ID and status."""
+        detail = failure.message if failure is not None else "the server ended the stream"
+        message = (
+            f"the event stream could not be resumed {how}: {detail}; "
+            f"a new watch can resume with cursor={self._last}"
+        )
+        if isinstance(failure, UnavailableError):
+            return UnavailableError(message, code=failure.code, request_id=failure.request_id, status=failure.status)
+        if failure is None:
+            return TransportError(message)
+        return TransportError(message, code=failure.code, request_id=failure.request_id, status=failure.status)
 
     def _pause(self, seconds: float) -> None:
-        """Sleeps ``seconds`` plus 0-20 % jitter; returns early when the watch or client closes."""
-        end = time.monotonic() + seconds * (1 + random.uniform(0, 0.2))
+        """Sleeps ``seconds``; returns early when the watch or the client closes."""
+        end = time.monotonic() + seconds
         while not self._closed.is_set() and not self._transport.closed and time.monotonic() < end:
             self._closed.wait(min(0.1, max(0.0, end - time.monotonic())))
 
@@ -235,15 +289,8 @@ class Watch:
         with self._lock:
             if self._deferred is not None:
                 error, self._deferred = self._deferred, None
-                if (
-                    isinstance(error, (TransportError, UnavailableError))
-                    and error.code != "incompatible_api"
-                    and not self._transport.closed
-                ):
-                    self._reconnect_or_raise(error)
-                else:
-                    self._fail()
-                    raise error
+                self._fail()
+                raise error
             while True:
                 if self._closed.is_set():
                     self._drop_stream()
@@ -253,7 +300,7 @@ class Watch:
                     raise TransportError("the client is closed")
                 stream = self._stream
                 if stream is None:
-                    self._resume()
+                    self._resume(None)
                     continue
                 value: Any = None
                 broken: ContainerAppsError | None = None
@@ -271,13 +318,12 @@ class Watch:
                 if ended or broken is not None:
                     self._stream = None
                     stream.close()
-                    self._breaks += 1
                     if self._closed.is_set():
                         return None
                     if self._transport.closed:
                         self._fail()
                         raise TransportError("the client is closed")
-                    self._resume()
+                    self._resume(broken)
                     continue
                 if not isinstance(value, dict) or "id" not in value:
                     continue  # not an event line
@@ -295,22 +341,18 @@ class Watch:
                     continue  # already yielded before a reconnect
                 self._last = event_or_error.id
                 self._resume_known = True
-                self._breaks = 0
+                # A delivered event ends the break: the next one gets a whole budget.
+                self._attempts = 0
+                self._break_started = None
                 return event_or_error
 
-    def _reconnect_or_raise(self, error: ContainerAppsError) -> None:
-        if not self._resume_known:
-            self._fail()
-            raise error
-        self._resume()
-
-    def _resume(self) -> None:
+    def _resume(self, cause: ContainerAppsError | None) -> None:
         """Reconnects after a break. Every error it raises is terminal (``CursorExpiredError``
-        from the reconnect, ``TransportError`` after the reconnect budget, an incompatible or
+        from the reconnect, the last attempt's error after the reconnect budget, an incompatible or
         closed client...): the watch is finished before the error is raised, so later ``next()``
         calls raise ``StopIteration`` and never open another connection."""
         try:
-            self._reconnect()
+            self._reconnect(cause)
         except ContainerAppsError:
             self._fail()
             raise
