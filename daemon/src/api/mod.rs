@@ -116,7 +116,8 @@ pub async fn serve(
         let listener =
             http::TlsListener::bind(ctx.cfg.listen, tls.server, shutdown.clone()).await?;
         let mut app = peer::routes(ctx.clone());
-        if cluster.identity.control_plane() {
+        let control_plane = cluster.identity.control_plane();
+        if control_plane {
             app = app.merge(admin_routes(ctx.clone()));
         } else {
             // Workers serve no admin API; `/v1` still answers 410 in a release build.
@@ -125,8 +126,12 @@ pub async fn serve(
                 app = app.merge(v2::v1_removed());
             }
         }
+        let app = if control_plane {
+            app.fallback(http::fallback)
+        } else {
+            app.fallback(worker_tls_fallback)
+        };
         let app = app
-            .fallback(http::fallback)
             .layer(axum::middleware::from_fn_with_state(
                 ctx.clone(),
                 v2::handshake,
@@ -135,6 +140,22 @@ pub async fn serve(
         handles.push(spawn_server(listener, app, shutdown.clone()));
     }
     Ok(handles)
+}
+
+/// What a worker's TLS listener says to a `/v2` call (v2.md §11.13).
+const WORKER_TLS: &str = "this machine is a worker: it serves no admin API; call a controller's \
+                          endpoint";
+
+/// The fallback of a worker's TLS listener: every `/v2` path and method is `403 forbidden`
+/// (v2.md §11.13, decision 49), with or without a key and before any key is looked at (a
+/// worker holds no cluster state to check one against); anything else is `404`.
+async fn worker_tls_fallback(uri: axum::http::Uri) -> http::ApiError {
+    let path = uri.path();
+    if path == "/v2" || path.starts_with("/v2/") || path.starts_with("/v2:") {
+        http::ApiError(crate::Error::forbidden(WORKER_TLS))
+    } else {
+        http::fallback().await
+    }
 }
 
 fn spawn_server<L>(
