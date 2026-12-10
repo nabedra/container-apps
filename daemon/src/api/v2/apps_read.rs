@@ -355,11 +355,14 @@ type LogTarget = (InstanceId, MachineId, LogIndex);
 
 /// The log lines of one pod, from this machine or the one running it. An app pod is read
 /// from the container of exactly its allocation (the pod, not its slot); a run's attempt
-/// (P8: a handler pod) from the job log, which outlives its container.
+/// (P8: a handler pod) from the job log, which outlives its container. `request_id`: the id
+/// of this request, which the machine running the pod answers and logs under (one request,
+/// one id: `http::request_id`).
 async fn open_logs(
     r: &Req,
     (i, machine, allocated_at): &LogTarget,
     query: &LogQuery,
+    request_id: Option<&str>,
 ) -> crate::Result<LogLines> {
     let (cluster, state) = voter(&r.ctx)?;
     let (machine, allocated_at) = (*machine, *allocated_at);
@@ -396,10 +399,14 @@ async fn open_logs(
                 crate::api::peer::log_query_string(query)
             )
         };
-        let req = Request::builder()
+        let mut req = Request::builder()
             .method(Method::GET)
             .uri(path)
-            .header(header::HOST, addr.to_string())
+            .header(header::HOST, addr.to_string());
+        if let Some(id) = request_id {
+            req = req.header(http::REQUEST_ID_HEADER, id);
+        }
+        let req = req
             .body(http_body_util::Full::new(Bytes::new()))
             .map_err(|e| Error::internal(format!("log request: {e}")))?;
         let tls = http::member_tls(cluster, machine)?;
@@ -487,7 +494,12 @@ pub(super) fn log_query(r: &Req) -> crate::Result<LogQuery> {
 /// `GET /v2/apps/{app_id}/logs` (§13.2). Each line carries the stream it was written to and
 /// the time the container runtime recorded it. `tail` counts lines of the selected streams,
 /// per pod, and applies with and without `follow`.
-pub async fn logs(Path(id): Path<String>, r: Req) -> ApiResult {
+pub async fn logs(
+    Path(id): Path<String>,
+    rid: Option<axum::Extension<http::RequestId>>,
+    r: Req,
+) -> ApiResult {
+    let request_id = rid.map(|axum::Extension(http::RequestId(id))| id);
     let query = log_query(&r)?;
     // Not part of v2.md §13.2.
     if r.query.contains_key("since") {
@@ -527,7 +539,7 @@ pub async fn logs(Path(id): Path<String>, r: Req) -> ApiResult {
     }
     let mut streams: Vec<BoxStream<'static, Bytes>> = Vec::new();
     for a in &chosen {
-        let lines = match open_logs(&r, a, &query).await {
+        let lines = match open_logs(&r, a, &query, request_id.as_deref()).await {
             Ok(l) => l,
             // One named pod: its error. Every pod: best effort (§13.2), the others still stream.
             Err(e) if wanted.is_some() => return Err(e.into()),
