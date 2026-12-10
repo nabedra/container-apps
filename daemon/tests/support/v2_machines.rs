@@ -824,7 +824,7 @@ impl V2 {
     }
 
     /// `POST /v2/machines:invite`, then confirms the token (v2.md §11.4, §11.6).
-    pub async fn invite(&self, role: &str, labels: Option<Value>, max_uses: u32) -> Issued {
+    pub async fn invite_machine(&self, role: &str, labels: Option<Value>, max_uses: u32) -> Issued {
         let r = self
             .post(
                 "/v2/machines:invite",

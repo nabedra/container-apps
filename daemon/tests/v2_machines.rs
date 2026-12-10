@@ -951,7 +951,7 @@ async fn cor013_repeated_label_filters_must_all_match() {
     f.shutdown().await;
 }
 
-/// COR-305 [B] (labels from the invite token): `machines.invite(labels=...)` labels every host
+/// COR-305 [B] (labels from the invite token): `machines.invite_machine(labels=...)` labels every host
 /// that joins with it; hosts joining with another invite do not get them; the machine role and
 /// status are right; `label` may then change them.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
@@ -960,10 +960,10 @@ async fn cor305_labels_from_the_invite_token() {
     f.init0(ReserveRequest::default()).await;
     let api = f.api();
     let spot = api
-        .invite("worker", Some(json!({"capacity_type": "spot"})), 2)
+        .invite_machine("worker", Some(json!({"capacity_type": "spot"})), 2)
         .await;
     assert_eq!(spot.json["scope"], json!("join-as-worker"));
-    let plain = api.invite("worker", None, 1).await;
+    let plain = api.invite_machine("worker", None, 1).await;
     f.join_token(1, &spot.value, ReserveRequest::default())
         .await;
     f.join_token(2, &spot.value, ReserveRequest::default())
