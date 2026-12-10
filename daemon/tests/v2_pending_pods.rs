@@ -26,6 +26,8 @@ mod support;
 mod vol;
 
 use mach::*;
+use nabedra_container_apps::net::dns::table_from_view;
+use nabedra_container_apps::types::ReserveRequest;
 use serde_json::{Value, json};
 use std::collections::BTreeSet;
 use std::time::{Duration, Instant};
@@ -572,13 +574,24 @@ async fn ft304_the_pending_reason_names_the_machine_of_a_local_volume_that_is_go
 
     let pod = wait_until(LONG, "ldb is listed pending with a reason", || {
         let api = api.clone();
+        let xid = xid.clone();
         async move {
             let pods = api.pods("ldb").await;
+            // Decision 43: until the slot is pending, a pod still placed on the machine that was
+            // removed reads `unknown` and is never ready.
+            for p in pods.iter().filter(|p| p["machine_id"] == json!(xid)) {
+                assert_eq!(p["status"], json!("unknown"), "{p}");
+                assert_eq!(p["ready"], json!(false), "{p}");
+            }
             let (_, q) = split(&pods);
             q.into_iter().next()
         }
     })
     .await;
+    assert!(
+        split(&api.pods("ldb").await).0.is_empty(),
+        "a pod is still placed on the machine that was removed"
+    );
     assert_eq!(pod["id"], json!("ldb:0:pending"), "{pod}");
     assert_eq!(pod["status"], json!("pending"));
     let msg = pod["message"].as_str().unwrap().to_string();
@@ -620,9 +633,13 @@ async fn ft304_the_pending_reason_names_the_machine_of_a_local_volume_that_is_go
 /// listed with that as its reason; whether the slot's old pod stays listed (placed on the lost
 /// machine) or is listed as pending, there is exactly one entry for the slot, nothing of it starts
 /// on the other machine (its data is on the lost one), and a pending entry's message names the
-/// machine. What the entry reads while the machine is `unreachable` (`ready`, `unknown`) is
-/// printed, not asserted. Negative control: before the kill the slot is one placed, ready-or-running pod, and
-/// a stateless app of the same cluster keeps running on the other machine.
+/// machine. Decision 43, v2.md §9 `unknown`: the pod reads `unknown`, `ready: false`, message
+/// `machine <id> is unreachable` in `apps.pods` and in `machines.pods` (the same read on both),
+/// and `AppStatus` counts it in neither `ready_pods` nor `running_pods` (0, with no pending pod);
+/// what `AppStatus.state` reads is printed (decision 47, a fixer is on it). When the daemon of the
+/// machine is back the pod reads `ready` again with the id it had and no message. Negative
+/// control: before the kill the slot is one placed, ready pod, and a stateless app of the same
+/// cluster keeps running on the other machine.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn ft304_a_local_volume_on_an_unreachable_machine_is_one_entry_and_starts_nowhere_else() {
     let mut v = vfleet(7, 1, vec![w_plain(100), w_plain(100)], Tune::quiet()).await;
@@ -649,24 +666,40 @@ async fn ft304_a_local_volume_on_an_unreachable_machine_is_one_entry_and_starts_
     let pods = api.pods("udb").await;
     assert_eq!(pods.len(), 1, "one entry for the slot: {pods:?}");
     let p = &pods[0];
-    // Observed, not asserted (v2.md §9 does not say when the pod of an unreachable machine stops
-    // reading `ready`; `unknown` is "its machine reported no usable state"): the entry reads
-    // status and ready five seconds after the machine became `unreachable`.
-    eprintln!(
-        "FT-304 pod on an unreachable machine: status {} ready {} message {}",
-        p["status"], p["ready"], p["message"]
+    // Decision 43, v2.md §9 `unknown`: a pod of a machine committed `unreachable` reads
+    // `unknown`, not ready, with the message `machine <id> is unreachable`, in `apps.pods` and in
+    // `machines.pods`; it counts in neither `ready_pods` nor `running_pods`.
+    assert_eq!(
+        p["machine_id"],
+        json!(xid),
+        "a slot with a local volume stays on its machine: {p}"
     );
-    if p["machine_id"].is_null() {
-        let msg = p["message"].as_str().unwrap_or("");
-        assert!(
-            msg.contains(&xid),
-            "a pending entry names the machine that holds the data: {p}"
-        );
-    } else {
-        assert_eq!(p["machine_id"], json!(xid), "{p}");
-    }
+    assert_eq!(p["status"], json!("unknown"), "{p}");
+    assert_eq!(p["ready"], json!(false), "{p}");
+    assert_eq!(
+        p["message"],
+        json!(format!("machine {xid} is unreachable")),
+        "{p}"
+    );
+    let on_machine = v.f.pods_on(x).await;
+    let q = on_machine
+        .iter()
+        .find(|q| q["id"] == p["id"])
+        .unwrap_or_else(|| panic!("machines.pods does not list {p}: {on_machine:?}"));
+    assert_eq!(
+        (&q["status"], &q["ready"], &q["message"]),
+        (&p["status"], &p["ready"], &p["message"]),
+        "machines.pods and apps.pods read the pod differently"
+    );
     let st = api.app_status("udb").await.ok();
-    eprintln!("FT-304 AppStatus on an unreachable machine: {st}");
+    // What the state reads is decision 47's (a fixer is on it): printed.
+    eprintln!(
+        "DECISION 47 apps.status of an app whose only pod is on an unreachable machine: {st}"
+    );
+    assert_eq!(st["ready_pods"], json!(0), "the unknown pod is ready: {st}");
+    assert_eq!(st["running_pods"], json!(0), "the unknown pod runs: {st}");
+    assert_eq!(st["desired_pods"], json!(1), "{st}");
+    assert_eq!(st["pending_pods"], json!(0), "{st}");
     let y = v.workers.iter().copied().find(|w| *w != x).unwrap();
     // The killed machine's container stays in the fake Docker: only the other machine counts.
     assert!(
@@ -685,6 +718,20 @@ async fn ft304_a_local_volume_on_an_unreachable_machine_is_one_entry_and_starts_
         1,
         "the stateless app is unaffected"
     );
+    // The machine's daemon is back: the same pod, its real status.
+    v.f.c.start(x).await;
+    v.f.wait_local(x).await;
+    let back = wait_until(LONG, "the pod reads its real status again", || {
+        let (api, id) = (api.clone(), p["id"].clone());
+        async move {
+            let pod = api.pods("udb").await.into_iter().find(|q| q["id"] == id)?;
+            (pod["status"] == json!("ready")).then_some(pod)
+        }
+    })
+    .await;
+    assert_eq!(back["ready"], json!(true), "{back}");
+    assert!(back["message"].is_null(), "{back}");
+    wait_ready_pods(&api, "udb", 1, 60).await;
     v.shutdown().await;
 }
 
@@ -943,5 +990,635 @@ async fn cor035_the_pods_of_a_stopped_app_read_stopped_on_both_endpoints() {
     }
     let st = api.app_status("stp").await.ok();
     assert_eq!(st["stopped"], json!(false), "{st}");
+    f.shutdown().await;
+}
+
+// ═════════════════════════ a pod on an unreachable machine (decision 43) ═════════════════════════
+//
+// v2.md §9 `unknown`: "Every placed pod of a machine committed `unreachable` reads `unknown` with
+// `ready: false` and `message` `"machine <id> is unreachable"` (`apps.pods` and `machines.pods`),
+// from that commit until the machine is reachable again, when it reads its real status. Such a pod
+// gets no traffic and no `<app>.internal` address, and counts in neither `ready_pods` nor
+// `running_pods`." The commit is the leader's, `reschedule_delay` after it last heard from the
+// machine (6 s here, the in-process default is 2 s): until then the machine reads `suspect` and the
+// pod its last status.
+//
+// A stateless pod of such a machine is deleted and placed again at the next reconcile pass after
+// the commit (ReallocateOnlyWhenCommittedUnreachable), so it reads `unknown` for a moment at most;
+// a pod with a local persistent volume, a cron run's attempt and a handler run stay where they
+// are, so these are the pods the tests read.
+
+/// Three controllers too small for any pod of these tests and `workers` workers (4 cores, 8 GiB,
+/// 100 GiB), lane `lane_no`, with the leader committing a machine unreachable `delay` after it
+/// last heard from it.
+async fn ufleet(lane_no: usize, workers: usize, delay: Duration) -> Fleet {
+    mach::set_first_id(vol::FIRST_ID);
+    let mut specs = vec![vol::ctl(); 3];
+    specs.extend((0..workers).map(|_| vol::w_plain(100).spec));
+    let mut f = Fleet::empty(lane_no, specs.len(), true).await;
+    for n in f.c.nodes.iter_mut() {
+        n.cfg.reschedule_delay = delay;
+    }
+    f.init0(ReserveRequest::default()).await;
+    for i in 1..3 {
+        f.join_controller(i, ReserveRequest::default()).await;
+    }
+    f.c.wait_voters(3).await;
+    for i in 3..specs.len() {
+        f.join_worker(i, ReserveRequest::default()).await;
+    }
+    f.inject_all(&specs, 0).await;
+    f
+}
+
+/// What the resolver of node `i` holds for `<app>.internal`.
+fn dns_of(f: &Fleet, i: usize, app: &str) -> BTreeSet<String> {
+    f.c.nodes[i]
+        .node
+        .as_ref()
+        .and_then(|n| n.cluster.as_ref())
+        .and_then(|c| c.view.current())
+        .map(|v| {
+            table_from_view(&v)
+                .records
+                .get(&format!("{app}.internal"))
+                .map(|addrs| addrs.iter().map(|a| a.to_string()).collect())
+                .unwrap_or_default()
+        })
+        .unwrap_or_default()
+}
+
+/// The upstream addresses (hosts only) the proxy of node `i` loaded for the routes of `app`.
+fn routes_of(f: &Fleet, i: usize, app: &str) -> BTreeSet<String> {
+    f.c.nodes[i]
+        .proxy
+        .last_routes()
+        .iter()
+        .filter(|r| r.app == app)
+        .flat_map(|r| r.upstreams.iter().map(|u| u.ip().to_string()))
+        .collect()
+}
+
+/// The first address of each pod.
+fn addrs(pods: &[Value]) -> BTreeSet<String> {
+    pods.iter()
+        .filter_map(|p| p["addresses"][0].as_str().map(str::to_string))
+        .collect()
+}
+
+/// `GET /v2/machines/{id}/pods`.
+async fn placed_on(api: &V2, machine: &str) -> Vec<Value> {
+    let r = api.get(&format!("/v2/machines/{machine}/pods")).await;
+    if r.status == 200 {
+        r.items()
+    } else {
+        Vec::new()
+    }
+}
+
+/// `status`, `ready` and `message` of every pod, by id.
+fn reads(pods: &[Value]) -> std::collections::BTreeMap<String, (Value, Value, Value)> {
+    pods.iter()
+        .map(|p| {
+            (
+                p["id"].as_str().unwrap_or("?").to_string(),
+                (
+                    p["status"].clone(),
+                    p["ready"].clone(),
+                    p["message"].clone(),
+                ),
+            )
+        })
+        .collect()
+}
+
+/// What [`observe_commit`] saw.
+#[derive(Debug, Default)]
+struct Seen {
+    /// Samples in which the machine read `suspect` and a pod of it still read `ready` or `running`.
+    suspect_with_last_status: usize,
+    /// Samples in which the machine read `active`, `suspect` or `joining` (not yet committed).
+    before_commit: usize,
+    /// Every breach of "`unknown` exactly from the commit".
+    violations: Vec<String>,
+    /// `machines.pods` of the machine in the first sample after it read `unreachable`.
+    after: Vec<Value>,
+}
+
+/// Reads `machines.pods` of `machine`, then the machine, then `machines.pods` again, every 50 ms,
+/// until the machine reads `unreachable` (committed: `Machine.status` is the committed flag).
+/// A pod that reads `unknown` in the first read of a sample whose machine read is not
+/// `unreachable` breaks "not before the commit" (a machine that is not unreachable later was not
+/// unreachable earlier); a pod listed in the second read of a sample whose machine read is
+/// `unreachable` that is not `unknown`, not-ready, with the message of §9, breaks "from the
+/// commit".
+async fn observe_commit(api: &V2, machine: &str, within: Duration) -> Seen {
+    let start = Instant::now();
+    let mut seen = Seen::default();
+    let message = json!(format!("machine {machine} is unreachable"));
+    loop {
+        let before = placed_on(api, machine).await;
+        let status = api.get(&format!("/v2/machines/{machine}")).await.json["status"]
+            .as_str()
+            .unwrap_or("?")
+            .to_string();
+        let after = placed_on(api, machine).await;
+        if status != "unreachable" {
+            seen.before_commit += 1;
+            for p in before.iter().filter(|p| p["status"] == json!("unknown")) {
+                seen.violations.push(format!(
+                    "{} read unknown while its machine read {status}: {p}",
+                    p["id"]
+                ));
+            }
+            if status == "suspect"
+                && before
+                    .iter()
+                    .any(|p| matches!(p["status"].as_str(), Some("ready" | "running")))
+            {
+                seen.suspect_with_last_status += 1;
+            }
+        } else {
+            for p in &after {
+                if p["status"] != json!("unknown")
+                    || p["ready"] != json!(false)
+                    || p["message"] != message
+                {
+                    seen.violations.push(format!(
+                        "{} reads {} / ready {} / {} after its machine read unreachable",
+                        p["id"], p["status"], p["ready"], p["message"]
+                    ));
+                }
+            }
+            seen.after = after;
+            return seen;
+        }
+        assert!(
+            start.elapsed() < within,
+            "the machine never read unreachable ({status}): {seen:?}"
+        );
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    }
+}
+
+/// DECISIONS 43, v2.md §9 (`unknown`, "from that commit until the machine is reachable again",
+/// "no traffic and no `<app>.internal` address"), COR-306, FT-304 [B]: a worker that is cut off
+/// holds one slot of the stateful app `db` (three slots, a route, a local persistent volume each)
+/// and a pod of the stateless app `web` (three pods, a route). Before the commit (the machine reads
+/// `suspect`) the pod keeps its last status, `ready` (asserted on samples that saw `suspect`);
+/// from the commit (`Machine.status` `unreachable`) the `db` pod reads `unknown`, not ready, with
+/// the message `machine <id> is unreachable`, in `machines.pods` and in `apps.pods` alike (the
+/// same id), and `apps.status` counts it in neither `ready_pods` nor `running_pods` (2 of 3, no
+/// pending pod); every `web` pod still listed on the machine reads the same way (the controller
+/// places a stateless pod again, so it is gone within a moment). The proxy of the ingress node
+/// and the `db.internal` table of the machines that host the other two slots stop listing the pod
+/// within 10 s, while those two pods stay `ready` with their ids and their addresses never leave
+/// the route (the app keeps serving on the other two); `web` is back to three ready pods on the
+/// other machines. When the machine is reachable again the pod reads `ready` again, with the id it
+/// had, no message, and the route and the tables list it again.
+/// What `apps.status` `state` reads while a slot is on an unreachable machine is printed (the
+/// plan of decision 47 makes it `degraded`).
+/// Negative control: the same reads before the cut give `ready` for every pod and all three
+/// addresses in the route and the tables.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn ft304_a_pod_reads_unknown_from_the_commit_of_its_machine_and_not_before() {
+    let f = ufleet(1, 3, secs(6)).await;
+    let api = f.api();
+    api.label(&f.id(0), json!({"ingress": "true"})).await.ok();
+    api.deploy(
+        vapp("db")
+            .vol("/data", "data", "persistent", Some(GIB))
+            .scale(3)
+            .route("db.example.com", "/"),
+    )
+    .await
+    .ok();
+    api.deploy(vapp("web").scale(3).route("web.example.com", "/"))
+        .await
+        .ok();
+    wait_ready_pods(&api, "db", 3, 90).await;
+    wait_ready_pods(&api, "web", 3, 90).await;
+
+    // The control: everything ready, every address routed and resolved.
+    let db = api.pods("db").await;
+    let x_id = db[0]["machine_id"]
+        .as_str()
+        .expect("a placed pod")
+        .to_string();
+    let x = f.idx_of(&x_id).expect("the machine's node");
+    let (on_x, elsewhere): (Vec<Value>, Vec<Value>) = db
+        .iter()
+        .cloned()
+        .partition(|p| p["machine_id"] == json!(x_id));
+    assert!(
+        !elsewhere.is_empty(),
+        "every slot is on one machine: {}",
+        brief(&db)
+    );
+    let (all_db, other_db) = (addrs(&db), addrs(&elsewhere));
+    let hosts: Vec<usize> = elsewhere
+        .iter()
+        .filter_map(|p| f.idx_of(p["machine_id"].as_str()?))
+        .collect::<BTreeSet<_>>()
+        .into_iter()
+        .collect();
+    wait_until(
+        LONG,
+        "the route and the tables list the three db pods",
+        || {
+            let ok = routes_of(&f, 0, "db") == all_db
+                && hosts.iter().all(|h| dns_of(&f, *h, "db") == all_db);
+            async move { ok.then_some(()) }
+        },
+    )
+    .await;
+    assert!(
+        db.iter()
+            .all(|p| p["ready"] == json!(true) && p["status"] == json!("ready"))
+    );
+
+    // The cut. Until the leader commits the loss the pod reads what it last read.
+    f.c.partition(x);
+    let seen = observe_commit(&api, &x_id, secs(40)).await;
+    eprintln!(
+        "FT-304 before the commit: {} samples, {} with the machine suspect and a pod ready",
+        seen.before_commit, seen.suspect_with_last_status
+    );
+    assert!(seen.violations.is_empty(), "{:#?}", seen.violations);
+    assert!(
+        seen.suspect_with_last_status > 0,
+        "the machine never read suspect with a ready pod: the 'not before the commit' half is vacuous ({seen:?})"
+    );
+    assert!(
+        seen.after.iter().any(|p| p["app_id"] == json!("db")),
+        "the db pod is not listed on its unreachable machine: {:?}",
+        seen.after
+    );
+
+    // From the commit: the db pod reads unknown on both endpoints, with the same id.
+    let msg = json!(format!("machine {x_id} is unreachable"));
+    let machine_view = placed_on(&api, &x_id).await;
+    let app_view = api.pods("db").await;
+    let id = on_x[0]["id"].clone();
+    for (what, list) in [("machines.pods", &machine_view), ("apps.pods", &app_view)] {
+        let p = list
+            .iter()
+            .find(|p| p["id"] == id)
+            .unwrap_or_else(|| panic!("{what} does not list {id}: {}", brief(list)));
+        assert_eq!(p["status"], json!("unknown"), "{what}: {p}");
+        assert_eq!(p["ready"], json!(false), "{what}: {p}");
+        assert_eq!(p["message"], msg, "{what}: {p}");
+        assert_eq!(p["machine_id"], json!(x_id), "{what}: {p}");
+    }
+    assert_eq!(
+        reads(&machine_view)
+            .into_iter()
+            .filter(|(i, _)| app_view.iter().any(|p| p["id"] == json!(i)))
+            .collect::<Vec<_>>(),
+        reads(&app_view)
+            .into_iter()
+            .filter(|(i, _)| machine_view.iter().any(|p| p["id"] == json!(i)))
+            .collect::<Vec<_>>(),
+        "machines.pods and apps.pods read the same pods differently"
+    );
+    let st = api.app_status("db").await.ok();
+    eprintln!("DECISION 47 apps.status of db with one slot on an unreachable machine: {st}");
+    assert_eq!(st["desired_pods"], json!(3), "{st}");
+    assert_eq!(
+        st["ready_pods"],
+        json!(elsewhere.len()),
+        "the unknown pod is counted as ready: {st}"
+    );
+    assert_eq!(
+        st["running_pods"],
+        json!(elsewhere.len()),
+        "the unknown pod is counted as running: {st}"
+    );
+    assert_eq!(st["pending_pods"], json!(0), "{st}");
+
+    // No traffic and no address on the other machines; the other pods keep serving.
+    let before_ids = ids_of(&elsewhere);
+    let start = Instant::now();
+    wait_until(
+        secs(10),
+        "the route and the tables of the other machines drop the unreachable pod",
+        || {
+            let ok = routes_of(&f, 0, "db") == other_db
+                && hosts.iter().all(|h| dns_of(&f, *h, "db") == other_db);
+            async move { ok.then_some(()) }
+        },
+    )
+    .await;
+    eprintln!(
+        "FT-304 route and tables dropped the pod {:?} after the commit",
+        start.elapsed()
+    );
+    for _ in 0..15 {
+        let now = api.pods("db").await;
+        for p in now.iter().filter(|p| p["machine_id"] != json!(x_id)) {
+            assert!(
+                before_ids.iter().any(|i| i == p["id"].as_str().unwrap()),
+                "a pod of another machine was replaced: {}",
+                brief(&now)
+            );
+            assert_eq!(p["status"], json!("ready"), "{}", brief(&now));
+        }
+        assert!(
+            other_db.is_subset(&routes_of(&f, 0, "db")),
+            "the route lost a pod that is running: {:?}",
+            routes_of(&f, 0, "db")
+        );
+        for h in &hosts {
+            assert!(other_db.is_subset(&dns_of(&f, *h, "db")), "node {h}");
+        }
+        tokio::time::sleep(Duration::from_millis(200)).await;
+    }
+    // Every web pod listed on the machine reads unknown; the app is back to three ready pods
+    // elsewhere and its route lists exactly those.
+    for p in placed_on(&api, &x_id).await {
+        assert_eq!(p["status"], json!("unknown"), "{p}");
+        assert_eq!(p["ready"], json!(false), "{p}");
+    }
+    let web = wait_until(LONG, "web is ready on the other machines", || {
+        let api = api.clone();
+        let x_id = x_id.clone();
+        async move {
+            let pods = api.pods("web").await;
+            (pods.len() == 3
+                && pods
+                    .iter()
+                    .all(|p| p["ready"] == json!(true) && p["machine_id"] != json!(x_id)))
+            .then_some(pods)
+        }
+    })
+    .await;
+    wait_until(secs(10), "the route of web lists its three pods", || {
+        let ok = routes_of(&f, 0, "web") == addrs(&web);
+        async move { ok.then_some(()) }
+    })
+    .await;
+
+    // The machine is reachable again: the real status, the same pod, listed again.
+    f.c.heal(x);
+    wait_machine(&api, &x_id, "the machine is active again", 60, |m| {
+        m["status"] == json!("active")
+    })
+    .await;
+    let back = wait_until(LONG, "the pod of db reads its real status again", || {
+        let (api, id) = (api.clone(), id.clone());
+        async move {
+            let pods = api.pods("db").await;
+            let p = pods.into_iter().find(|p| p["id"] == id)?;
+            (p["status"] == json!("ready")).then_some(p)
+        }
+    })
+    .await;
+    assert_eq!(back["ready"], json!(true), "{back}");
+    assert!(back["message"].is_null(), "{back}");
+    assert_eq!(back["machine_id"], json!(x_id), "{back}");
+    wait_until(LONG, "the route and the tables list the pod again", || {
+        let ok = routes_of(&f, 0, "db") == all_db
+            && hosts.iter().all(|h| dns_of(&f, *h, "db") == all_db);
+        async move { ok.then_some(()) }
+    })
+    .await;
+    let st = wait_until(LONG, "db reads three ready pods", || {
+        let api = api.clone();
+        async move {
+            let st = api.app_status("db").await.ok();
+            (st["ready_pods"] == json!(3)).then_some(st)
+        }
+    })
+    .await;
+    assert_eq!(st["state"], json!("ready"), "{st}");
+    assert!(st["message"].is_null(), "{st}");
+    f.shutdown().await;
+}
+
+/// A cron run of `cron_id` whose attempt is placed on a worker (0.5 cores: too big for a
+/// controller), running; returns the run id and the node it runs on.
+async fn placed_run(f: &Fleet, cron_id: &str) -> (String, usize) {
+    let api = f.api();
+    api.put(
+        &format!("/v2/crons/{cron_id}"),
+        json!({"cron_id": cron_id, "schedule": null,
+               "pod_spec": {"image": format!("fixture/{cron_id}:1"), "cpu": 0.5,
+                            "memory": 512 * MIB}}),
+    )
+    .await
+    .ok();
+    let run = api
+        .post(&format!("/v2/crons/{cron_id}/runs"), json!({}))
+        .await;
+    assert_eq!(run.status, 201, "{}", run.summary());
+    let run_id = run.json["id"].as_str().expect("run id").to_string();
+    let host = wait_until(LONG, "the attempt is placed and running", || {
+        let (f, api, run_id) = (f, api.clone(), run_id.clone());
+        async move {
+            let r = api.get(&format!("/v2/runs/{run_id}")).await;
+            if r.json["state"] != json!("running") {
+                return None;
+            }
+            for i in f.enrolled() {
+                let id = f.id(i);
+                if placed_on(&api, &id)
+                    .await
+                    .iter()
+                    .any(|p| p["kind"] == json!("cron") && p["status"] == json!("running"))
+                {
+                    return Some(i);
+                }
+            }
+            None
+        }
+    })
+    .await;
+    (run_id, host)
+}
+
+/// DECISIONS 43, v2.md §9, §11.4: a cron run's attempt on a worker that is cut off reads like any
+/// other pod of it: `running` while the machine is `suspect` (it is the attempt's last status),
+/// `unknown` with `ready: false` and the message of §9 from the commit of the machine's
+/// `unreachable` state, in `machines.pods` (`apps.pods` does not list a cron's attempt), and its
+/// real status (`running`) again when the machine is back, if the attempt is still on it. The
+/// state of the run while the machine is away is printed. Negative control: before the cut the
+/// attempt reads `running` and the machine `active`.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn ft304_a_cron_attempt_on_an_unreachable_machine_reads_unknown_and_recovers() {
+    let f = ufleet(2, 2, secs(6)).await;
+    let api = f.api();
+    let (run_id, x) = placed_run(&f, "rn").await;
+    let x_id = f.id(x);
+    let before = placed_on(&api, &x_id).await;
+    let attempt = before
+        .iter()
+        .find(|p| p["kind"] == json!("cron"))
+        .expect("the attempt")
+        .clone();
+    assert_eq!(attempt["status"], json!("running"), "{attempt}");
+    assert_eq!(f.machine_status(x).await, "active");
+
+    f.c.partition(x);
+    let seen = observe_commit(&api, &x_id, secs(40)).await;
+    assert!(seen.violations.is_empty(), "{:#?}", seen.violations);
+    assert!(
+        seen.suspect_with_last_status > 0,
+        "never saw the machine suspect with the attempt running: {seen:?}"
+    );
+    let p = seen
+        .after
+        .iter()
+        .find(|p| p["id"] == attempt["id"])
+        .unwrap_or_else(|| panic!("the attempt is not listed: {:?}", seen.after));
+    assert_eq!(p["kind"], json!("cron"), "{p}");
+    assert_eq!(p["status"], json!("unknown"), "{p}");
+    assert_eq!(p["ready"], json!(false), "{p}");
+    assert_eq!(
+        p["message"],
+        json!(format!("machine {x_id} is unreachable")),
+        "{p}"
+    );
+    eprintln!(
+        "FT-304 run {run_id} while its machine is unreachable: {}",
+        api.get(&format!("/v2/runs/{run_id}")).await.text()
+    );
+
+    f.c.heal(x);
+    wait_machine(&api, &x_id, "the machine is active again", 60, |m| {
+        m["status"] == json!("active")
+    })
+    .await;
+    let still: Vec<Value> = wait_until(LONG, "no attempt on the machine reads unknown", || {
+        let (api, x_id) = (api.clone(), x_id.clone());
+        async move {
+            let pods = placed_on(&api, &x_id).await;
+            pods.iter()
+                .all(|p| p["status"] != json!("unknown"))
+                .then_some(pods)
+        }
+    })
+    .await;
+    eprintln!(
+        "FT-304 after the heal: run {} and the machine lists {}",
+        api.get(&format!("/v2/runs/{run_id}")).await.text(),
+        brief(&still)
+    );
+    for p in still.iter().filter(|p| p["id"] == attempt["id"]) {
+        assert_eq!(p["status"], json!("running"), "{p}");
+    }
+    f.shutdown().await;
+}
+
+/// DECISIONS 43, v2.md §9, §15: a handler run's pod on a controller that is cut off reads
+/// `unknown`, not ready, with the message of §9 from the commit of its machine's `unreachable`
+/// state, in `machines.pods` and in `apps.pods` (a handler run is a pod of its app, kind
+/// `handler`), and reads its real status again, or is gone because the run ended, when the machine
+/// is back. Negative control: before the cut the run's pod reads `running` and no pod reads
+/// `unknown`.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn ft304_a_handler_pod_on_an_unreachable_controller_reads_unknown_and_recovers() {
+    let f = ufleet(3, 1, secs(6)).await;
+    let api = f.api();
+    // A handler that keeps running, raised by an update of the app itself.
+    let happ = |env: &str| {
+        let mut a = vapp("hh").env("V", env).build();
+        a["handlers"] = json!([{"event": "app.updated", "timeout": 600_000,
+            "pod_spec": {"image": "fixture/hh-run:1", "cpu": 0.05, "memory": 32 * MIB}}]);
+        a
+    };
+    api.deploy(happ("1")).await.ok();
+    wait_ready_pods(&api, "hh", 1, 90).await;
+    api.deploy(happ("2")).await.ok();
+    let (x, attempt) = wait_until(LONG, "a handler run is placed on a controller", || {
+        let (f, api) = (&f, api.clone());
+        async move {
+            for i in 0..3 {
+                let id = f.id(i);
+                if let Some(p) = placed_on(&api, &id)
+                    .await
+                    .into_iter()
+                    .find(|p| p["kind"] == json!("handler") && p["status"] == json!("running"))
+                {
+                    return Some((i, p));
+                }
+            }
+            None
+        }
+    })
+    .await;
+    let x_id = f.id(x);
+    // Read through a controller that stays connected.
+    let other = (0..3).find(|i| *i != x).unwrap();
+    let api = f.v2(other);
+    assert_eq!(attempt["app_id"], json!("hh"), "{attempt}");
+
+    f.c.partition(x);
+    let seen = observe_commit(&api, &x_id, secs(60)).await;
+    assert!(seen.violations.is_empty(), "{:#?}", seen.violations);
+    assert!(
+        seen.suspect_with_last_status > 0,
+        "never saw the controller suspect with the run's pod running: {seen:?}"
+    );
+    let msg = json!(format!("machine {x_id} is unreachable"));
+    let p = seen
+        .after
+        .iter()
+        .find(|p| p["id"] == attempt["id"])
+        .unwrap_or_else(|| panic!("the handler pod is not listed: {:?}", seen.after));
+    assert_eq!(p["status"], json!("unknown"), "{p}");
+    assert_eq!(p["ready"], json!(false), "{p}");
+    assert_eq!(p["message"], msg, "{p}");
+    let listed = api.pods("hh").await;
+    let q = listed
+        .iter()
+        .find(|q| q["id"] == attempt["id"])
+        .unwrap_or_else(|| {
+            panic!(
+                "apps.pods does not list the handler pod: {}",
+                brief(&listed)
+            )
+        });
+    assert_eq!(
+        (&q["status"], &q["ready"], &q["message"], &q["kind"]),
+        (&json!("unknown"), &json!(false), &msg, &json!("handler")),
+        "{q}"
+    );
+
+    f.c.heal(x);
+    wait_machine(&api, &x_id, "the controller is active again", 60, |m| {
+        m["status"] == json!("active")
+    })
+    .await;
+    let after = wait_until(LONG, "no pod of the controller reads unknown", || {
+        let (api, x_id) = (api.clone(), x_id.clone());
+        async move {
+            let pods = placed_on(&api, &x_id).await;
+            pods.iter()
+                .all(|p| p["status"] != json!("unknown"))
+                .then_some(pods)
+        }
+    })
+    .await;
+    eprintln!("FT-304 handler pods after the heal: {}", brief(&after));
+    // The run was given up while its machine was away: when the machine answers again its pod
+    // reads what the machine reports (`running`, or `draining` while the controller retires it)
+    // and, if it was retired, leaves the list; it never reads `unknown` or `ready` again.
+    wait_until(LONG, "the old attempt runs or is gone", || {
+        let (api, x_id, id) = (api.clone(), x_id.clone(), attempt["id"].clone());
+        async move {
+            let pods = placed_on(&api, &x_id).await;
+            for p in pods.iter().filter(|p| p["id"] == id) {
+                assert!(
+                    matches!(p["status"].as_str(), Some("running" | "draining")),
+                    "{p}"
+                );
+                assert_eq!(p["ready"], json!(false), "{p}");
+            }
+            pods.iter()
+                .all(|p| p["id"] != id || p["status"] == json!("running"))
+                .then_some(())
+        }
+    })
+    .await;
     f.shutdown().await;
 }
