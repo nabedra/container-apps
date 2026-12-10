@@ -34,7 +34,7 @@ pub(super) fn activate(ctx: &Ctx<'_>, membership_idx: LogIndex) -> Response {
             continue;
         };
         let status = actual(ctx.c, &app, &pods)?;
-        let phase = if stopped && status.rows() == 0 {
+        let phase = if stopped && status.running() == 0 {
             "stopped"
         } else if status.ready(&pods) {
             "ready"
@@ -120,6 +120,8 @@ fn desired(c: &Connection, app: &str) -> Result<Option<(bool, Pods)>> {
 #[derive(Default)]
 struct ObservedPod {
     rows: u64,
+    /// Rows still `active`: not yet given their stop intent.
+    running: u64,
     serving: BTreeSet<u32>,
     ready: u64,
     failed: bool,
@@ -131,6 +133,10 @@ struct Observed(BTreeMap<String, ObservedPod>);
 impl Observed {
     fn rows(&self) -> u64 {
         self.0.values().map(|p| p.rows).sum()
+    }
+
+    fn running(&self) -> u64 {
+        self.0.values().map(|p| p.running).sum()
     }
 
     fn ready(&self, desired: &Pods) -> bool {
@@ -183,10 +189,12 @@ fn actual(c: &Connection, app: &str, desired: &Pods) -> Result<Observed> {
         }
         let p = saw.0.get_mut(pod).expect("observed pod was inserted");
         p.rows += 1;
+        let active = row.get_ref(2)?.as_str().map_err(Error::internal)? == "active";
+        p.running += u64::from(active);
         let Some(target) = desired.get(pod).filter(|target| ordinal < target.replicas) else {
             continue;
         };
-        if row.get_ref(2)?.as_str().map_err(Error::internal)? != "active" {
+        if !active {
             continue;
         }
         let status = row.get_ref(3)?.as_str().map_err(Error::internal)?;
@@ -266,7 +274,11 @@ fn observe_app(
 ) -> Result<()> {
     let prior = phase(ctx.c, app)?;
     let desired_replicas = pods.values().any(|pod| pod.replicas > 0);
-    let (next, event) = if stopped && seen.rows() == 0 {
+    // A stopped app is `stopped` once every pod has its committed stop intent (no `active`
+    // row left), the moment `apps.status` reports no running pod. Waiting for the machines
+    // to confirm the containers gone instead (up to the 30 s SIGTERM grace on a real Docker
+    // engine) lost the event whenever the app was started again within that grace.
+    let (next, event) = if stopped && seen.running() == 0 {
         ("stopped", Some(event_type::APP_STOPPED))
     } else if stopped || !desired_replicas {
         ("pending", None)
