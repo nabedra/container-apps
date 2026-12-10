@@ -401,11 +401,21 @@ pub(crate) fn target_status(
         None => false,
     };
     let allocs = db::allocs_with_prefix(c, &format!("{}/{MAIN_POD}/", t.app))?;
-    let active = |a: &&AllocationRecord| a.state == AllocationState::Active;
-    let running = allocs.iter().filter(active).count();
+    // Decision 43: a pod on a machine committed unreachable is `unknown`; it neither runs nor
+    // serves as far as the counts go (it gets no traffic either).
+    let mut unreachable = BTreeSet::new();
+    for m in allocs.iter().map(|a| a.machine).collect::<BTreeSet<_>>() {
+        if db::get_machine(c, m)?.is_none_or(|rec| !rec.reachable) {
+            unreachable.insert(m);
+        }
+    }
+    let counted = |a: &&AllocationRecord| {
+        a.state == AllocationState::Active && !unreachable.contains(&a.machine)
+    };
+    let running = allocs.iter().filter(counted).count();
     let serving = allocs
         .iter()
-        .filter(active)
+        .filter(counted)
         .filter(|a| a.status == CommittedStatus::Ready)
         .count();
     let mut ready_slots = BTreeSet::new();

@@ -698,10 +698,11 @@ pub async fn pods(r: Req) -> ApiResult {
     let reader = state.clone();
     let (m, pods) =
         blocking(move || Ok((reader.machine(id)?, reader.pods_of_machine(id)?))).await?;
-    if m.is_none() {
+    let Some(m) = m else {
         return Err(not_found(id).into());
-    }
+    };
     let stopped = super::apps_read::stopped_apps_of(&r, &pods).await?;
+    // Decision 43: every pod of a machine committed unreachable reads `unknown`.
     let items: Vec<wire::Pod> = pods
         .iter()
         .map(|p| {
@@ -709,6 +710,7 @@ pub async fn pods(r: Req) -> ApiResult {
                 p,
                 super::apps_read::usage_of(&r, &p.alloc).as_ref(),
                 stopped.contains(&p.alloc.instance.app),
+                m.reachable,
             )
         })
         .collect();

@@ -752,9 +752,10 @@ impl StateReader {
     }
 
     /// (D) What every view's endpoint section is made of, in one read transaction: the
-    /// applied index, every active allocation, and each pod's `(app, name, version, spec)`
-    /// (the spec only when its `version` is not `known`'s for that pod; versions are never
-    /// reused, so an unchanged version is an unchanged spec).
+    /// applied index, every active allocation, the machines committed unreachable (their pods
+    /// are not ready endpoints: no traffic, no DNS; decision 43), and each pod's
+    /// `(app, name, version, spec)` (the spec only when its `version` is not `known`'s for that
+    /// pod; versions are never reused, so an unchanged version is an unchanged spec).
     #[allow(clippy::type_complexity)]
     pub fn endpoint_source(
         &self,
@@ -762,6 +763,7 @@ impl StateReader {
     ) -> Result<(
         LogIndex,
         Vec<AllocationRecord>,
+        std::collections::BTreeSet<MachineId>,
         Vec<(String, String, u64, Option<serde_json::Value>)>,
     )> {
         self.read(|c| {
@@ -769,6 +771,13 @@ impl StateReader {
                 .query_row("SELECT log_idx FROM applied WHERE id = 1", [], |r| r.get(0))
                 .optional()?;
             let allocs = db::allocs_where(c, "WHERE state = 'active'", &[])?;
+            let unreachable = c
+                .prepare_cached("SELECT id FROM machine WHERE reachable = 0")?
+                .query_map([], |r| r.get::<_, String>(0))?
+                .collect::<rusqlite::Result<Vec<String>>>()?
+                .iter()
+                .filter_map(|m| m.parse::<MachineId>().ok())
+                .collect();
             let mut st =
                 c.prepare_cached("SELECT app, name, version FROM resource WHERE kind = ?1")?;
             let mut pods = Vec::new();
@@ -782,7 +791,7 @@ impl StateReader {
                     p.3 = db::get_resource(c, Kind::Pod, &p.0, &p.1)?.map(|r| r.spec);
                 }
             }
-            Ok((at.map(db::u).unwrap_or(0), allocs, pods))
+            Ok((at.map(db::u).unwrap_or(0), allocs, unreachable, pods))
         })
     }
 
