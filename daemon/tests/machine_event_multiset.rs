@@ -353,6 +353,8 @@ async fn scenario(seed: u8) {
     for kind in [
         event_type::MACHINE_SUSPECTED,
         event_type::MACHINE_LOST,
+        // The partitioned machine returns: `machine.ready` again (v2.md §12.2).
+        event_type::MACHINE_READY,
         event_type::MACHINE_CORDONED,
     ] {
         add(&mut expected, kind, &subject.to_string());
@@ -404,12 +406,32 @@ async fn scenario(seed: u8) {
                         event_type::MACHINE_JOINED | event_type::MACHINE_READY
                     )
             })
-            .map(|event| event.event_type.as_str())
+            .map(|event| (event.seq, event.event_type.as_str()))
             .collect();
-        assert_eq!(
-            pair,
-            [event_type::MACHINE_JOINED, event_type::MACHINE_READY]
-        );
+        let kinds: Vec<_> = pair.iter().map(|(_, kind)| *kind).collect();
+        if machine == subject.to_string() {
+            // v2.md §12.2: a machine that was committed unreachable and returns is `active`
+            // again, and that emits `machine.ready` again, after its `machine.lost`.
+            assert_eq!(
+                kinds,
+                [
+                    event_type::MACHINE_JOINED,
+                    event_type::MACHINE_READY,
+                    event_type::MACHINE_READY
+                ]
+            );
+            assert!(
+                pair[2].0 > lost.seq,
+                "the second machine.ready (seq {}) must follow machine.lost (seq {})",
+                pair[2].0,
+                lost.seq
+            );
+        } else {
+            assert_eq!(
+                kinds,
+                [event_type::MACHINE_JOINED, event_type::MACHINE_READY]
+            );
+        }
     }
     eprintln!("COR-105 seed={seed} expected={expected:?}");
     eprintln!("COR-105 seed={seed} observed={observed:?}");
