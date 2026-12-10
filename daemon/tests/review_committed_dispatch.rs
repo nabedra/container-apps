@@ -8,6 +8,9 @@ use std::time::Duration;
 use support::*;
 
 const PASSES: Duration = Duration::from_secs(30);
+/// 1.1.0 rolls one surge pod at a time and removes an old pod only after its replacement
+/// was ready for 10 s, so six replicas take about a minute even without faults.
+const ROLLOUT: Duration = Duration::from_secs(180);
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn ready_reports_progress_while_the_full_usage_sample_is_held() {
@@ -67,7 +70,10 @@ async fn committed_rollout_and_jobs_cross_a_leader_change() {
     let mut cluster = Cluster::new(89).await;
     cluster.tweak = Some(|cfg| {
         cfg.scheduler_interval = Duration::from_secs(600);
-        cfg.reconcile_interval = Duration::from_secs(600);
+        // 1.1.0: an old pod goes once its replacement was ready for 10 s. The hold expires
+        // with no commit to wake the reconciler, so its tick has to be short here; placement
+        // and cron dispatch, the committed work this test guards, keep the 600 s ticks.
+        cfg.reconcile_interval = Duration::from_secs(2);
         cfg.cron_interval = Duration::from_secs(600);
     });
     for index in 0..4 {
@@ -163,7 +169,7 @@ async fn committed_rollout_and_jobs_cross_a_leader_change() {
         .await
         .expect("submit through a survivor");
     let id = submitted["id"].as_str().expect("job run identity");
-    let rollout = tokio::time::timeout(PASSES, async {
+    let rollout = tokio::time::timeout(ROLLOUT, async {
         loop {
             let live = world.live_containers();
             let pods: Vec<_> = live
