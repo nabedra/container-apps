@@ -130,7 +130,6 @@ async fn cor301_fit_on_cpu_and_memory_exact_fits_and_one_more_does_not() {
 /// COR-301 [B]: the same boundary pair for DISK (the declared size of a sized local volume):
 /// 10 GiB on machines of 10 GiB is placed, 10 GiB plus 1 MiB is pending and starts nothing.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-#[ignore = "PRODUCT: a sized local volume counts twice against disk (deploy.rs pod resources and alloc.rs volume_disk), so an exact disk fit stays pending"]
 async fn cor301_fit_on_disk_exact_fit_and_one_more_does_not() {
     let f = Fleet::exact(0, vec![Spec::exact(2.0, 2048, 10); 3], 3).await;
     let fit = f
@@ -300,13 +299,15 @@ async fn cor307_pods_of_one_app_spread_over_zones_and_machines() {
     f.shutdown().await;
 }
 
-/// COR-307 [B], rubric text: the pod goes to the zone holding the fewest pods of the app, then
-/// within it to the machine holding the fewest. Machines: zone a has three, zone b has one, four
-/// pods: two per zone, and the single machine of zone b holds two of them. (A scheduler that
-/// spreads over machines first puts three pods in zone a and one in zone b.)
+/// COR-307 [B] (decided rule, plan `cluster/app.md` rule 4): a pod goes to a machine holding the
+/// fewest pods of its app; among those machines, to one in the zone holding the fewest pods of
+/// the app; then to the fullest. Machines: zone a has three, zone b has one.
+///  - Two pods land in two different zones (a scheduler with no zone preference puts both on the
+///    lowest machine ids, which are both in zone a).
+///  - Four pods take four machines, so zone a holds three and zone b one (a scheduler that
+///    balances zones before machines puts two pods on the single machine of zone b).
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-#[ignore = "PRODUCT: scheduler spreads over machines before zones (Index::best), so zone a gets 3 pods and zone b 1; rubric COR-307 says zones first (plan cluster/app.md says machines then zones: spec conflict)"]
-async fn cor307_zones_are_balanced_before_machines_when_zones_differ_in_size() {
+async fn cor307_machine_first_then_zone_among_equal_machines() {
     let specs = vec![
         Spec::roomy().zone("a"),
         Spec::roomy().zone("a"),
@@ -314,22 +315,35 @@ async fn cor307_zones_are_balanced_before_machines_when_zones_differ_in_size() {
         Spec::roomy().zone("b"),
     ];
     let f = Fleet::exact(4, specs.clone(), 3).await;
-    let dep = f.deploy(svc("zz", 0.2, 64).scale(4)).await;
+    let dep = f.deploy(svc("two", 0.2, 64).scale(2)).await;
     f.wait_ready(&dep, 60).await;
-    let placed = f.placement("zz").await;
+    let placed = f.placement("two").await;
+    let mut hosts = placed.clone();
+    hosts.sort();
+    hosts.dedup();
+    assert_eq!(hosts.len(), 2, "two pods on two machines: {placed:?}");
+    let mut zones: Vec<String> = placed.iter().map(|i| zone_of(&specs, *i)).collect();
+    zones.sort();
+    assert_eq!(
+        zones,
+        vec!["a", "b"],
+        "among equal machines the zone with fewer pods wins: pods on nodes {placed:?}"
+    );
+
+    let dep = f.deploy(svc("four", 0.2, 64).scale(4)).await;
+    f.wait_ready(&dep, 60).await;
+    let mut placed = f.placement("four").await;
+    placed.sort();
+    assert_eq!(
+        placed,
+        vec![0, 1, 2, 3],
+        "machines first: one pod on every machine, so zone b's only machine holds one pod"
+    );
     let in_b = placed
         .iter()
         .filter(|i| zone_of(&specs, **i) == "b")
         .count();
-    assert_eq!(
-        in_b, 2,
-        "zones should be balanced 2 and 2, pods on nodes {placed:?}"
-    );
-    assert_eq!(
-        placed.iter().filter(|i| **i == 3).count(),
-        2,
-        "the machine of zone b holds two pods"
-    );
+    assert_eq!(in_b, 1, "zone a holds three pods, zone b one");
     f.shutdown().await;
 }
 
@@ -432,11 +446,12 @@ async fn edge020_pending_pod_is_placed_when_room_is_freed() {
 }
 
 /// COR-308: the pod's pending reason says what it needs (`no machine has room: needs 4 CPU ...`)
-/// and is visible through `GET /v2/apps/{id}/pods`. NOT TESTABLE YET: at the base commit the app
-/// pods endpoint and `AppStatus.message` do not carry the reason of a pending pod (the scheduler
-/// computes it in `lacks_room_reason` but no endpoint returns it).
+/// and is visible through `GET /v2/apps/{id}/pods` (`Pod.message` of the pending pod). Still
+/// failing at the integrated tree: a pod pending for room has no allocation, so the endpoint
+/// lists no pod for it (`[]`), and `AppStatus.message` is null; the scheduler computes the reason
+/// in `lacks_room_reason` but no endpoint returns it.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-#[ignore = "NOT TESTABLE YET: no endpoint shows the pending reason (apps/{id}/pods is a stub)"]
+#[ignore = "PRODUCT: a pod pending for room has no allocation, so GET /v2/apps/{id}/pods lists nothing for it and no endpoint shows lacks_room_reason (api/v2/apps_read.rs pods lists placed pods only)"]
 async fn cor308_pending_reason_is_visible() {
     let f = Fleet::exact(0, vec![Spec::exact(2.0, 2048, 20); 3], 3).await;
     let dep = f.deploy(svc("huge", 4.0, 512)).await;

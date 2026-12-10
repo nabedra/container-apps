@@ -20,8 +20,7 @@
 //!
 //! `webhooks.test` and the delivery log: v2.md §11.11 says a test sends one signed
 //! `webhook.test` event and is never committed; the task of this suite says it writes nothing to
-//! the delivery log, which is what the daemon does. COR-112's wording ("the attempt is listed in
-//! `webhooks.deliveries`") disagrees and should be reworded.
+//! the delivery log, which is what the daemon does; COR-112 was reworded to say so.
 //!
 //! Every test names its negative control: the assertion that shows its detector can fail.
 //!

@@ -1014,8 +1014,10 @@ async fn connection_covers_a_later_machine_and_later_pods() {
 /// The source resolves the target's name as the plan says: `<app-id>.internal` holds the app's
 /// ready pods on each machine that hosts or is connected to the app, no per-pod names exist, a
 /// name resolving grants nothing (the matrix still refuses web -> db), a pod that stops being
-/// ready leaves the answer, and the name of a removed app goes. Covers SEC-205 [B] (name lookups), COR-076
-/// (the `.internal` side only; forwarding to the host resolver is not testable here).
+/// ready leaves the answer, and the name of a removed app goes. An app resolves its own name and
+/// the names of the apps it has a connection to, not the name of any other app. Covers SEC-205 [B]
+/// (name lookups), COR-076 (the `.internal` side only; forwarding to the host resolver is not
+/// testable here).
 /// Negative control: a name that must not resolve to a pod address does not.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn connection_dns_resolves_ready_pods_and_grants_nothing() {
@@ -1054,7 +1056,8 @@ async fn connection_dns_resolves_ready_pods_and_grants_nothing() {
     // A machine's resolver table covers the apps its view reaches: those it hosts and the other
     // side of a connection that touches them (machine/view.rs). Machines hosting nothing have
     // no table, and the name of an app a machine neither hosts nor is connected to is not in
-    // it (an observation, not asserted: COR-076 does not say whether such a name resolves).
+    // it: an app resolves its own name and the names of the apps it has a connection to, and
+    // no other (COR-076, decided rule; asserted below as the exact set of names).
     let mut checked = 0;
     for node in 0..3 {
         let mut reached: std::collections::BTreeSet<&str> = pods
@@ -1093,6 +1096,14 @@ async fn connection_dns_resolves_ready_pods_and_grants_nothing() {
             );
             assert_eq!(got, &ips(app), "node {node}: {name}");
         }
+        let names: std::collections::BTreeSet<&str> = t
+            .keys()
+            .map(|n| n.strip_suffix(".internal").unwrap_or(n))
+            .collect();
+        assert_eq!(
+            names, reached,
+            "node {node}: the names that resolve are its own apps and the apps they connect to"
+        );
         for a in &reached {
             assert!(!ips(a).is_empty(), "the pods of {a} had addresses");
         }

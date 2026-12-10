@@ -830,7 +830,7 @@ async fn cor036_restart_replaces_every_pod_once_without_dropping_below_the_count
 
 /// RES-202 [B]: with every machine full (three machines, one 1-core pod each of a 3-pod app, the
 /// machine is injected as exactly 1 core with no reservation), v2 needs a surge pod nobody can hold: for 25 s the
-/// new pod is pending (no container starts), the deployment stays `pending` or `rolling_out`, not `failed`
+/// new pod is pending (no container starts), the deployment stays `pending` (no pod of the new generation is placed), not `failed`
 /// (the 10-minute rule does not apply to a pod without an allocation; the long wait is not
 /// covered), the three old containers keep their ids and are not stopped and the three old pods
 /// stay ready. A fourth machine then joins and the rollout completes within 60 s with three ready
@@ -856,12 +856,8 @@ async fn res202_a_rollout_with_no_room_waits_and_completes_when_a_machine_joins(
     let start = Instant::now();
     while start.elapsed() < secs_(25) {
         let s = f.snap("fat", &d2).await;
-        // v2.md §10.2 rule 6: `pending` while no pod of the target generation is placed.
-        assert!(
-            matches!(state_of(&s), "pending" | "rolling_out"),
-            "{:?}",
-            s.dep_message
-        );
+        // v2.md §10.2 rule 6: `pending` until a pod of the target generation is placed.
+        assert_eq!(state_of(&s), "pending", "{:?}", s.dep_message);
         assert!(s.ready() >= 3, "{}", summary(&s.pods));
         assert!(
             old_ids
