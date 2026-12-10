@@ -23,7 +23,7 @@ pub async fn status(r: Req) -> ApiResult {
                 body["left"] = json!({
                     "cluster_id": left.cluster_id,
                     "machine": left.machine,
-                    "at": left.at,
+                    "left_at": left.at,
                 });
                 body["message"] = json!(left_message(&left));
             }
@@ -129,15 +129,23 @@ pub(crate) fn local_volume_refusal(id: crate::types::MachineId) -> Error {
 /// controller) forwards the command to the voters it knows (the peer `propose` route, mutual
 /// TLS with its machine certificate), trying each until the leader takes it; a worker
 /// identity may forward this one command only. A machine holding a local persistent volume
-/// is refused as its drain is. Body `{}`; answer `{"machine_id", "state": "leaving"}`.
+/// is refused as its drain is. Body `{}`; answer `{"machine_id", "state": "leaving"}`, and
+/// `{"machine_id", "state": "left"}` again on a machine that has already left.
 pub async fn leave(r: Req) -> ApiResult {
     if !r.body.iter().all(u8::is_ascii_whitespace) {
         let _: serde_json::Map<String, serde_json::Value> = r.json()?;
     }
-    let cluster =
-        r.ctx.cluster.as_ref().ok_or_else(|| {
-            Error::unavailable("this daemon is not initialised: nothing to leave")
-        })?;
+    let Some(cluster) = r.ctx.cluster.as_ref() else {
+        // A second leave of a machine that left: the same outcome, nothing to do.
+        if let Some(left) = crate::cluster::left_record(&r.ctx.local)? {
+            return ok(&json!({
+                "machine_id": left.machine.to_string(),
+                "state": "left",
+                "cluster_id": left.cluster_id,
+            }));
+        }
+        return Err(Error::unavailable("this daemon is not initialised: nothing to leave").into());
+    };
     let me = cluster.identity.machine;
     let command = crate::types::Command::SetMachineState {
         id: me,

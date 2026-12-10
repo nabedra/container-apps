@@ -701,7 +701,7 @@ pub async fn status(g: &Global) -> Result<()> {
         println!("state       left the cluster");
         println!("machine     {} (no longer a member)", col(left, "/machine"));
         println!("cluster id  {}", col(left, "/cluster_id"));
-        println!("left at     {}", col(left, "/at"));
+        println!("left at     {}", col(left, "/left_at"));
         println!();
         println!("{}", col(&local, "/message"));
         return Ok(());
@@ -834,6 +834,14 @@ pub async fn daemon(_g: &Global, config: Option<std::path::PathBuf>) -> Result<(
                 tracing::info!("this machine left the cluster; releasing its host resources");
                 node.shutdown().await;
                 release_left_host(&cfg, rt.as_ref()).await;
+                // Under systemd (`Restart=always`), exit so the unit starts a fresh process:
+                // connections the old node accepted (a followed event stream, for one) are
+                // tasks of this process that its shutdown does not end, and they would keep
+                // answering for the cluster. The next start comes up in left mode.
+                if std::env::var_os("INVOCATION_ID").is_some() {
+                    tracing::info!("exiting so systemd starts the daemon again in left mode");
+                    return Ok(());
+                }
                 node =
                     crate::Node::start(cfg.clone(), rt.clone(), net.clone(), proxy.clone()).await?;
                 tracing::info!("nca daemon started (left the cluster)");
@@ -1383,13 +1391,13 @@ const EVENT_RETRY_WINDOW: Duration = Duration::from_secs(300);
 /// `503`/`504`, a stream that ends, or [`EVENT_SILENCE`] without data, it reconnects with
 /// `cursor` = the last printed id (or the header's cursor) within the DECISIONS 41 budget, and
 /// never prints an id twice. `cursor_expired` ends it with what was missed; any other error
-/// ends it.
+/// ends it; so does the machine it follows through the local socket leaving the cluster.
 async fn follow_events(
     g: &Global,
     cl: &Client,
     base: Vec<String>,
     cursor: Option<u64>,
-    _daemon: bool,
+    daemon: bool,
 ) -> Result<()> {
     let mut last: Option<u64> = cursor;
     // Consecutive failed attempts, retries made, and when the current failure run started.
@@ -1485,6 +1493,14 @@ async fn follow_events(
             failed += 1;
         }
         let started = *since.get_or_insert_with(std::time::Instant::now);
+        // Cluster events through the local socket: the machine may have left the cluster
+        // (DECISIONS 36). Its daemon-scope events go on.
+        if let Some(message) = if daemon { None } else { left_here(cl).await } {
+            eprintln!("the event stream ended after {after}: this machine left the cluster");
+            return Err(Error::gone(format!(
+                "{message}. Follow the cluster's events from a controller or a context{resume}"
+            )));
+        }
         if failed >= EVENT_ATTEMPTS {
             eprintln!(
                 "the event stream could not be resumed after {EVENT_ATTEMPTS} attempts{resume}"
@@ -1515,6 +1531,21 @@ async fn follow_events(
         );
         tokio::time::sleep(delay).await;
     }
+}
+
+/// When `cl` is this machine's socket and its daemon says the machine left its cluster
+/// (DECISIONS 36), the daemon's message about it.
+async fn left_here(cl: &Client) -> Option<String> {
+    if !matches!(cl.endpoint, client::Endpoint::Unix(_)) {
+        return None;
+    }
+    let status = get(cl, "/v2/local/status").await.ok()?;
+    status.get("left").filter(|l| l.is_object())?;
+    Some(
+        str_of(&status, "/message")
+            .unwrap_or("this machine left its cluster")
+            .to_string(),
+    )
 }
 
 /// Ends `s` with `unavailable` after [`EVENT_SILENCE`] without a chunk.
@@ -1720,29 +1751,78 @@ fn machine_path(id: &str) -> Result<String> {
     Ok(format!("/v2/machines/{}", encode(id)))
 }
 
-pub async fn machine(g: &Global, c: MachineCmd) -> Result<()> {
-    if let MachineCmd::Leave = c {
-        // This machine, over its own socket, whatever the context.
-        let v = write(
-            &local_client(),
-            "POST",
-            "/v2/local/leave",
-            Some(&json!({})),
-            &[],
-        )
-        .await?;
+/// How long `nca machine leave` waits for the machine to be removed before it returns with
+/// the leave still running (it goes on without the CLI).
+const LEAVE_WAIT: Duration = Duration::from_secs(15 * 60);
+
+/// `nca machine leave` (`POST /v2/local/leave`), over this machine's socket whatever the
+/// context. Waits until the daemon reports that the machine left (its pods moved, its seat
+/// handed over, it is gone from `nca machines`) and ends with that, never with the connection
+/// error of the daemon's restart into the left state. A machine that already left answers so
+/// again. After [`LEAVE_WAIT`] it returns, saying the leave goes on.
+async fn leave(g: &Global) -> Result<()> {
+    let cl = local_client();
+    let v = write(&cl, "POST", "/v2/local/leave", Some(&json!({})), &[]).await?;
+    let id = col(&v, "/machine_id");
+    if str_of(&v, "/state") == Some("left") {
         done(
             g,
             format!(
-                "machine {} is leaving the cluster: its pods move to other machines, a \
-                 controller gives up its Raft seat, then the machine is removed from \
-                 `nca machines` and this daemon removes its containers and stops serving \
-                 the cluster",
-                col(&v, "/machine_id")
+                "machine {id} already left cluster {}; nca status shows how to join again",
+                col(&v, "/cluster_id")
             ),
             &v,
         );
         return Ok(());
+    }
+    if !g.json {
+        eprintln!(
+            "machine {id} is leaving the cluster: its pods move to other machines, a controller \
+             gives up its Raft seat, then the machine is removed from nca machines; waiting..."
+        );
+    }
+    let deadline = std::time::Instant::now() + LEAVE_WAIT;
+    while std::time::Instant::now() < deadline {
+        tokio::time::sleep(Duration::from_secs(2)).await;
+        // The socket goes away for a moment while the daemon restarts into the left state.
+        let Ok(status) = get(&cl, "/v2/local/status").await else {
+            continue;
+        };
+        let Some(left) = status.get("left").filter(|l| l.is_object()) else {
+            continue;
+        };
+        let body = json!({
+            "machine_id": id,
+            "state": "left",
+            "cluster_id": left.get("cluster_id"),
+        });
+        done(
+            g,
+            format!(
+                "machine {id} left cluster {}: it is no longer in nca machines, its containers \
+                 and cluster network are removed, and this daemon now answers only nca status \
+                 and nca join",
+                col(left, "/cluster_id")
+            ),
+            &body,
+        );
+        return Ok(());
+    }
+    done(
+        g,
+        format!(
+            "machine {id} is still leaving after {} minutes (its pods may have nowhere to go \
+             yet); the leave goes on, and nca status on this machine says when it has left",
+            LEAVE_WAIT.as_secs() / 60
+        ),
+        &v,
+    );
+    Ok(())
+}
+
+pub async fn machine(g: &Global, c: MachineCmd) -> Result<()> {
+    if let MachineCmd::Leave = c {
+        return leave(g).await;
     }
     let cl = admin_client(g).await?;
     match c {
