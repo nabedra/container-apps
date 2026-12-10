@@ -6,10 +6,11 @@
 //! machine_labels)` with integer core-ms and MiB-ms. `kind` is `app` (an app's pods and its
 //! handler runs), `cron` (cron runs), `volume` (`resource_id` `"<app_id>/<name>"`, the
 //! sub-resource id of v2.md §10.1; one charge per slot of a persistent volume, provisioned or
-//! local) or `machine` (allocatable capacity in the reserved columns). Workers report `app`,
-//! `cron` and `machine` rows; apply itself writes `volume` rows and the fill of removed
-//! machines. Everything here uses the entry's leader-stamped
-//! time only.
+//! local; a shared volume declared without a size is charged the bytes one machine running
+//! its app measures at every settle, the last measurement while no pod mounts it) or
+//! `machine` (allocatable capacity in the reserved columns). Workers report `app`, `cron` and
+//! `machine` rows; apply itself writes `volume` rows and the fill of removed machines.
+//! Everything here uses the entry's leader-stamped time only.
 //!
 //! Reads: a machine row is returned as its idle capacity, capacity minus everything reserved
 //! on that machine in the same day under the same machine labels, so the rows of a machine
@@ -163,6 +164,13 @@ fn record_one(ctx: &Ctx<'_>, r: &UsageReport) -> Result<()> {
     if committed_seq(ctx.c, &machine)?.is_some_and(|s| s >= db::i(r.seq)) {
         return Ok(());
     }
+    for m in r
+        .meters
+        .iter()
+        .filter(|m| m.kind == USAGE_VOLUME_MEASUREMENT)
+    {
+        record_volume_bytes(ctx, r.machine, m)?;
+    }
     for row in &r.rows {
         if !matches!(row.kind.as_str(), "app" | "cron" | "machine")
             || crate::usage::parse_day(&row.day).is_none()
@@ -194,7 +202,11 @@ fn record_one(ctx: &Ctx<'_>, r: &UsageReport) -> Result<()> {
     };
     ctx.c
         .execute("DELETE FROM usage_meter WHERE machine = ?1", [&machine])?;
-    for m in &r.meters {
+    for m in r
+        .meters
+        .iter()
+        .filter(|m| m.kind != USAGE_VOLUME_MEASUREMENT)
+    {
         if !m.closed {
             ctx.c.prepare_cached(
                 "INSERT OR REPLACE INTO usage_meter (machine, id, kind, resource_id, labels, machine_labels,
@@ -237,6 +249,35 @@ fn record_one(ctx: &Ctx<'_>, r: &UsageReport) -> Result<()> {
         "INSERT INTO usage_report (machine, seq) VALUES (?1, ?2)
          ON CONFLICT(machine) DO UPDATE SET seq = excluded.seq",
         params![machine, db::i(r.seq)],
+    )?;
+    Ok(())
+}
+
+/// A machine's measurement of a shared volume declared without a size (plan
+/// `cluster/usage.md`, Disk: "measured bytes if no size is set"). Taken only from a machine
+/// that runs a pod of the volume's app. The volume is first charged its previous size up to
+/// this entry, then the measured bytes from here on; the bytes are stored once per volume, so
+/// a volume mounted on several machines is counted once (the newest measurement holds).
+fn record_volume_bytes(ctx: &Ctx<'_>, machine: MachineId, m: &UsageMeter) -> Result<()> {
+    let Some(bytes) = m.measured_bytes else {
+        return Ok(());
+    };
+    let Some((app, name)) = super::volumes_v2::measurable_by(ctx.c, &m.resource_id, machine)?
+    else {
+        return Ok(());
+    };
+    meter_volumes(ctx, Some((&app, &name)))?;
+    ctx.c.execute(
+        "INSERT INTO usage_volume_bytes (volume_id, bytes, measured_ms, machine)
+         VALUES (?1, ?2, ?3, ?4)
+         ON CONFLICT(volume_id) DO UPDATE SET bytes = excluded.bytes,
+           measured_ms = excluded.measured_ms, machine = excluded.machine",
+        params![
+            m.resource_id,
+            db::i(bytes),
+            m.settled_ms,
+            machine.to_string()
+        ],
     )?;
     Ok(())
 }
@@ -289,9 +330,13 @@ fn held_volumes(c: &Connection, only: Option<(&str, &str)>) -> Result<Vec<HeldVo
     let all = only.is_none();
     let mut out = Vec::new();
     {
+        // A shared volume declared without a size: its last measured bytes.
         let mut st = c.prepare_cached(
-            "SELECT volume_id, app, name, size_bytes, machine, state FROM volume_v2
-             WHERE ?1 OR (app = ?2 AND name = ?3) ORDER BY volume_id",
+            "SELECT v.volume_id, v.app, v.name,
+                    COALESCE(v.size_bytes, CASE WHEN v.slot IS NULL THEN b.bytes END),
+                    v.machine, v.state
+             FROM volume_v2 v LEFT JOIN usage_volume_bytes b ON b.volume_id = v.volume_id
+             WHERE ?1 OR (v.app = ?2 AND v.name = ?3) ORDER BY v.volume_id",
         )?;
         let rows = st.query_map(params![all, app_filter, name_filter], |r| {
             Ok((
@@ -468,6 +513,11 @@ fn meter_volumes(ctx: &Ctx<'_>, only: Option<(&str, &str)>) -> Result<()> {
             ctx.c
                 .execute("DELETE FROM usage_volume WHERE volume_id = ?1", [id])?;
         }
+        // The measurement of a volume that is gone goes with it.
+        ctx.c.execute(
+            "DELETE FROM usage_volume_bytes WHERE volume_id NOT IN (SELECT volume_id FROM volume_v2)",
+            [],
+        )?;
     }
     Ok(())
 }

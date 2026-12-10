@@ -265,6 +265,10 @@ struct Recorder {
     view_seen: bool,
     /// Whether the runtime has cgroup counters (learned at the first sample).
     counters: bool,
+    /// Shared volumes without a size this machine measures (view `volumes_v2`,
+    /// `ViewVolume::measure`): volume id -> (bytes, measured at, the settle it belongs to).
+    /// Reported until the cluster committed that settle.
+    volumes: BTreeMap<String, (u64, Millis, u64)>,
 }
 
 fn key_labels(l: &Labels) -> String {
@@ -331,7 +335,42 @@ impl Recorder {
             acked,
             view_seen: false,
             counters: true,
+            volumes: BTreeMap::new(),
         })
+    }
+
+    /// Measures the shared volumes without a size this machine is the measurer of (once per
+    /// settle; the walk runs on the blocking pool). The measurement belongs to the next settle.
+    async fn measure_volumes(&mut self, ctx: &MachineContext) {
+        let Some(view) = ctx.view.current() else {
+            return;
+        };
+        let wanted: Vec<ViewVolume> = view
+            .volumes_v2
+            .iter()
+            .filter(|v| v.measure)
+            .cloned()
+            .collect();
+        if wanted.is_empty() {
+            return;
+        }
+        let cfg = ctx.cfg.clone();
+        let measured = tokio::task::spawn_blocking(move || {
+            wanted
+                .iter()
+                .filter_map(|v| {
+                    let bytes = super::volumes::mounted_bytes(&cfg, v)?;
+                    Some((v.volume_id.clone(), bytes, now_ms()))
+                })
+                .collect::<Vec<_>>()
+        })
+        .await
+        .unwrap_or_default();
+        let seq = self.seq + 1;
+        for (id, bytes, at) in measured {
+            self.volumes
+                .insert(id, (bytes, at + self.clock_offset, seq));
+        }
     }
 
     fn wall(&self) -> Millis {
@@ -730,7 +769,7 @@ impl Recorder {
                 },
             )
             .collect();
-        let meters = self
+        let mut meters: Vec<UsageMeter> = self
             .meters
             .values()
             .filter(|m| !m.row.closed || m.row.closed_seq.is_some_and(|s| s > self.acked))
@@ -746,8 +785,24 @@ impl Recorder {
                 settled_ms: m.row.settled_ms,
                 closed: m.row.closed,
                 totals: m.row.totals.row(),
+                ..UsageMeter::default()
             })
             .collect();
+        // The volume measurements of settles the cluster has not committed yet.
+        meters.extend(
+            self.volumes
+                .iter()
+                .filter(|(_, (_, _, seq))| *seq > self.acked)
+                .map(|(id, (bytes, at, _))| UsageMeter {
+                    id: format!("{USAGE_VOLUME_MEASUREMENT}:{id}"),
+                    kind: USAGE_VOLUME_MEASUREMENT.into(),
+                    resource_id: id.clone(),
+                    settled_ms: *at,
+                    closed: true,
+                    measured_bytes: Some(*bytes),
+                    ..UsageMeter::default()
+                }),
+        );
         UsageReport {
             machine: self.me,
             seq: self.seq,
@@ -770,6 +825,7 @@ impl Recorder {
         let acked = self.acked;
         self.meters
             .retain(|_, m| !(m.row.closed && m.row.closed_seq.is_some_and(|s| s <= acked)));
+        self.volumes.retain(|_, (_, _, seq)| *seq > acked);
         let keep_from = day_of(self.wall() - crate::usage::DAY_MS);
         self.rows
             .retain(|(day, ..), (_, seq)| *seq > acked || *day >= keep_from);
@@ -874,6 +930,7 @@ pub async fn run(ctx: MachineContext, mut shutdown: tokio::sync::watch::Receiver
             _ = sample.tick() => rec.sample(&ctx).await,
             _ = settle.tick() => {
                 rec.sample(&ctx).await;
+                rec.measure_volumes(&ctx).await;
                 report_now = true;
             }
         }

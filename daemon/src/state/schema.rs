@@ -274,6 +274,9 @@ CREATE TABLE IF NOT EXISTS usage_run (run TEXT NOT NULL, machine TEXT NOT NULL, 
                          updated_at_ms INTEGER NOT NULL, PRIMARY KEY (run, machine, meter));
 -- Up to when each volume's disk usage is metered (the leader meters volumes in apply).
 CREATE TABLE IF NOT EXISTS usage_volume (volume_id TEXT PRIMARY KEY, at INTEGER NOT NULL);
+-- The last measured bytes of each shared volume declared without a size (charged as its size).
+CREATE TABLE IF NOT EXISTS usage_volume_bytes (volume_id TEXT PRIMARY KEY, bytes INTEGER NOT NULL,
+                         measured_ms INTEGER NOT NULL, machine TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS price_sheet (id INTEGER PRIMARY KEY CHECK (id = 1), spec TEXT NOT NULL);
 ";
 
