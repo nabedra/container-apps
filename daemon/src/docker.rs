@@ -335,57 +335,239 @@ impl LogAssembler {
     }
 }
 
-/// Every line of a finished (not followed) log body.
-async fn read_log(mut body: Incoming) -> Result<Vec<TimedLine>> {
-    let mut lines = LogAssembler::default();
-    let mut out = Vec::new();
-    while let Some(frame) = body.frame().await {
-        if let Some(data) = frame.map_err(Error::from)?.data_ref() {
-            lines.feed(data, &mut out);
+// ── Order of stdout and stderr lines ──
+//
+// Docker stamps each log message when its copier reads it from the container's stdout or
+// stderr pipe (one copier per stream, nanosecond wall-clock time), then writes it to the
+// container's log. The two copiers race for the log writer, so the log's order can differ
+// from the order of the timestamps by a message or so, and a line Docker split (longer than
+// 16 KiB) is assembled here only after the lines of the other stream that came between its
+// parts. When both streams are read, lines therefore go through [`Reorder`]: they come out in
+// timestamp order, lines with equal timestamps in the order they were read, and `tail` keeps
+// the last lines of that order. What stays undetermined:
+//
+// - The order in which the container wrote to stdout and to stderr within the time Docker
+//   takes to read both pipes: the timestamps are Docker's read times, the two pipes are read
+//   independently, and a program's own buffering (stdio buffers stdout but not stderr when it
+//   is not a terminal) reorders before Docker sees anything.
+// - Lines displaced by more than [`LOG_REORDER`] lines (a line split into very many parts while
+//   the other stream writes) keep their place in the log.
+// - While following, a line is held back at most [`LOG_REORDER_FLUSH`]; a line that reaches the
+//   log later with an earlier timestamp than lines already sent is sent when it comes.
+// - A followed tail resumes, per stream, after the newest line read of that stream, and at most
+//   [`LOG_FOLLOW_OVERLAP_NS`] before the newest line read of either: a line that reaches the
+//   log later than that, or is stamped after the machine's clock stepped back, is not sent.
+// - Docker's `tail` counts log messages: a line split into parts counts once per part.
+
+/// Lines held back to be put in timestamp order, and the extra lines a tail of both streams
+/// reads for it.
+const LOG_REORDER: usize = 128;
+/// While following, lines held back for ordering go out after at most this long.
+const LOG_REORDER_FLUSH: Duration = Duration::from_millis(50);
+/// A followed tail of both streams resumes at most this long (ns) before the newest line read.
+const LOG_FOLLOW_OVERLAP_NS: i64 = 5_000_000_000;
+
+/// Puts log lines in timestamp order through a window of [`LOG_REORDER`] lines; equal
+/// timestamps keep the order they were read in. Off: lines pass through unchanged (one stream
+/// is already in order: one copier stamps it).
+struct Reorder {
+    on: bool,
+    held: BTreeMap<(i64, u64), LogLine>,
+    seq: u64,
+    /// When the oldest line still held arrived.
+    since: Option<Instant>,
+}
+
+impl Reorder {
+    fn new(on: bool) -> Reorder {
+        Reorder {
+            on,
+            held: BTreeMap::new(),
+            seq: 0,
+            since: None,
         }
     }
-    lines.finish(&mut out);
-    Ok(out)
+
+    /// Takes `line`; the lines now due go to `out`, in order.
+    fn push(&mut self, (at, line): TimedLine, out: &mut Vec<TimedLine>) {
+        if !self.on {
+            out.push((at, line));
+            return;
+        }
+        self.held.insert((at, self.seq), line);
+        self.seq += 1;
+        self.since.get_or_insert_with(Instant::now);
+        while self.held.len() > LOG_REORDER {
+            if let Some(((at, _), line)) = self.held.pop_first() {
+                out.push((at, line));
+            }
+        }
+    }
+
+    /// Every line held, in order.
+    fn flush(&mut self, out: &mut Vec<TimedLine>) {
+        while let Some(((at, _), line)) = self.held.pop_first() {
+            out.push((at, line));
+        }
+        self.since = None;
+    }
+
+    /// When the lines held are due while following.
+    fn due(&self) -> Option<Instant> {
+        self.since
+            .filter(|_| !self.held.is_empty())
+            .map(|t| t + LOG_REORDER_FLUSH)
+    }
+}
+
+fn stream_slot(stream: LogSource) -> usize {
+    match stream {
+        LogSource::Stdout => 0,
+        LogSource::Stderr => 1,
+    }
+}
+
+/// What a backlog read of each stream: its newest timestamp (ns) and how many lines carry
+/// exactly that time. A followed read that resumes after the backlog skips what it covers.
+#[derive(Clone, Copy, Debug, Default)]
+struct Seen {
+    last: [Option<(i64, usize)>; 2],
+}
+
+impl Seen {
+    fn note(&mut self, at: i64, stream: LogSource) {
+        let last = &mut self.last[stream_slot(stream)];
+        match last {
+            Some((t, n)) if at == *t => *n += 1,
+            // The clock stepped back: the newest stays.
+            Some((t, _)) if at < *t => {}
+            _ => *last = Some((at, 1)),
+        }
+    }
+
+    /// Whether a followed line was read already: older than its stream's newest line read,
+    /// or one of the lines read at exactly that time.
+    fn covers(&mut self, at: i64, stream: LogSource) -> bool {
+        match &mut self.last[stream_slot(stream)] {
+            None => false,
+            Some((t, _)) if at < *t => true,
+            Some((t, n)) if at == *t && *n > 0 => {
+                *n -= 1;
+                true
+            }
+            Some(_) => false,
+        }
+    }
+
+    /// Where a followed read resumes (Docker's `since`, which keeps lines at that very time):
+    /// the oldest of the streams' newest lines, so a line one copier stamped before the other
+    /// stream's last line but wrote after the backlog was read still comes; at most
+    /// [`LOG_FOLLOW_OVERLAP_NS`] before the newest line, so a stream that has been silent
+    /// does not make Docker send the other stream's whole log again. `None`: nothing was read.
+    fn since(&self) -> Option<i64> {
+        let lasts = self.last.iter().flatten().map(|(t, _)| *t);
+        let oldest = lasts.clone().min()?;
+        let newest = lasts.max()?;
+        Some(oldest.max(newest.saturating_sub(LOG_FOLLOW_OVERLAP_NS)))
+    }
+}
+
+/// A finished (not followed) log body: its last `keep` lines (every line when `None`), in
+/// timestamp order when `reorder`, and what was read of each stream.
+async fn read_backlog(
+    mut body: Incoming,
+    keep: Option<usize>,
+    reorder: bool,
+) -> Result<(std::collections::VecDeque<LogLine>, Seen)> {
+    let mut lines = LogAssembler::default();
+    let mut order = Reorder::new(reorder);
+    let mut seen = Seen::default();
+    let (mut raw, mut due) = (Vec::new(), Vec::new());
+    let mut kept = std::collections::VecDeque::new();
+    loop {
+        let end = match body.frame().await {
+            Some(frame) => {
+                if let Some(data) = frame.map_err(Error::from)?.data_ref() {
+                    lines.feed(data, &mut raw);
+                }
+                false
+            }
+            None => {
+                lines.finish(&mut raw);
+                true
+            }
+        };
+        for line in raw.drain(..) {
+            order.push(line, &mut due);
+        }
+        if end {
+            order.flush(&mut due);
+        }
+        for (at, line) in due.drain(..) {
+            seen.note(at, line.stream);
+            kept.push_back(line);
+            if keep.is_some_and(|n| kept.len() > n) {
+                kept.pop_front();
+            }
+        }
+        if end {
+            return Ok((kept, seen));
+        }
+    }
 }
 
 /// Sends the lines of a log body to `tx` until it ends (an error is sent last) or the reader
-/// goes away. `skip`: the first `n` lines stamped exactly `at` ns are not sent again.
+/// goes away, in timestamp order when `reorder`. `seen`: what a backlog already read (those
+/// lines are not sent again).
 async fn pump_log(
     mut body: Incoming,
     tx: tokio::sync::mpsc::Sender<Result<LogLine>>,
-    mut skip: Option<(i64, usize)>,
+    reorder: bool,
+    mut seen: Option<Seen>,
 ) {
     let mut lines = LogAssembler::default();
-    let mut out = Vec::new();
+    let mut order = Reorder::new(reorder);
+    let (mut raw, mut due) = (Vec::new(), Vec::new());
     loop {
+        let flush_at = order.due();
         // A reader that went away closes the Engine connection even while a followed
         // container is silent.
         let frame = tokio::select! {
             _ = tx.closed() => return,
-            frame = body.frame() => frame,
+            frame = body.frame() => Some(frame),
+            // Lines held back for ordering go out once due.
+            _ = tokio::time::sleep_until(flush_at.unwrap_or_else(Instant::now)),
+                if flush_at.is_some() => None,
         };
         let end = match frame {
-            Some(Ok(f)) => {
+            None => {
+                order.flush(&mut due);
+                None
+            }
+            Some(Some(Ok(f))) => {
                 if let Some(data) = f.data_ref() {
-                    lines.feed(data, &mut out);
+                    lines.feed(data, &mut raw);
                 }
                 None
             }
-            Some(Err(e)) => {
-                lines.finish(&mut out);
+            Some(Some(Err(e))) => {
+                lines.finish(&mut raw);
                 Some(Some(Error::from(e)))
             }
-            None => {
-                lines.finish(&mut out);
+            Some(None) => {
+                lines.finish(&mut raw);
                 Some(None)
             }
         };
-        for (at, line) in out.drain(..) {
-            if let Some((t, n)) = &mut skip {
-                if *n > 0 && at == *t {
-                    *n -= 1;
-                    continue;
-                }
+        for line in raw.drain(..) {
+            order.push(line, &mut due);
+        }
+        if end.is_some() {
+            order.flush(&mut due);
+        }
+        for (at, line) in due.drain(..) {
+            if seen.as_mut().is_some_and(|s| s.covers(at, line.stream)) {
+                continue;
             }
             if tx.send(Ok(line)).await.is_err() {
                 return;
@@ -1246,41 +1428,42 @@ impl ContainerRuntime for Docker {
         let stream = futures_util::stream::unfold(rx, |mut rx| async move {
             rx.recv().await.map(|item| (item, rx))
         });
-        let one_stream = !(query.stdout && query.stderr);
-        let Some(n) = query.tail.filter(|_| one_stream) else {
-            // Both streams, or no tail: Docker's own tail and follow.
-            let tail = query
-                .tail
-                .map_or_else(|| "all".to_string(), |n| n.to_string());
-            let body = self.log_body(id, query, &tail, query.follow, None).await?;
-            tokio::spawn(pump_log(body, tx, None));
+        // Both streams: their lines in timestamp order (see "Order of stdout and stderr lines").
+        let both = query.stdout && query.stderr;
+        let Some(n) = query.tail else {
+            // Everything retained (and, following, what comes): one read.
+            let body = self.log_body(id, query, "all", query.follow, None).await?;
+            tokio::spawn(pump_log(body, tx, both, None));
             return Ok(Box::pin(stream));
         };
-        // Docker counts `tail` over both streams before it drops the unselected one: read the
-        // selected stream's retained lines, keep the last `n`, then follow from the time of
-        // the last one read (Docker's `since` keeps lines at that very time: skip the ones
-        // already read).
-        let body = self.log_body(id, query, "all", false, None).await?;
-        let backlog = tokio::time::timeout(CALL_TIMEOUT, read_log(body))
+        // The last `n` lines of the selected streams. Docker counts `tail` over both streams
+        // before it drops an unselected one, so one stream reads every retained line; both
+        // streams read `n` and [`LOG_REORDER`] more, put them in order and keep the last `n`.
+        let tail = if both {
+            n.checked_add(LOG_REORDER)
+                .filter(|t| i64::try_from(*t).is_ok())
+                .map_or_else(|| "all".to_string(), |t| t.to_string())
+        } else {
+            "all".to_string()
+        };
+        let body = self.log_body(id, query, &tail, false, None).await?;
+        let (kept, seen) = tokio::time::timeout(CALL_TIMEOUT, read_backlog(body, Some(n), both))
             .await
             .map_err(|_| Error::unavailable("docker: logs timed out"))??;
-        let last = backlog.last().map(|(at, _)| *at);
-        let same_time = last.map(|at| (at, backlog.iter().filter(|(t, _)| *t == at).count()));
-        let skip = backlog.len().saturating_sub(n);
-        let kept: Vec<LogLine> = backlog.into_iter().skip(skip).map(|(_, l)| l).collect();
         if !query.follow {
             return Ok(Box::pin(futures_util::stream::iter(
                 kept.into_iter().map(Ok),
             )));
         }
-        let body = self.log_body(id, query, "all", true, last).await?;
+        // Then follow from where the backlog ended ([`Seen::since`]), skipping what it read.
+        let body = self.log_body(id, query, "all", true, seen.since()).await?;
         tokio::spawn(async move {
             for line in kept {
                 if tx.send(Ok(line)).await.is_err() {
                     return;
                 }
             }
-            pump_log(body, tx, same_time).await;
+            pump_log(body, tx, both, Some(seen)).await;
         });
         Ok(Box::pin(stream))
     }
