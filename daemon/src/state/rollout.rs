@@ -462,9 +462,10 @@ fn pinned_image(c: &Connection, a: &AllocationRecord) -> crate::Result<String> {
     if digest.contains('@') {
         return Ok(digest.clone());
     }
-    if let Some((job, _)) = a.instance.pod.split_once('.') {
-        return Ok(db::get_typed::<Job>(c, Kind::Job, &a.instance.app, job)?
-            .map(|(job, _)| job.image)
+    if let Some((job, run)) = a.instance.pod.split_once('.') {
+        // COR-217: a cron run's attempt runs the image its run pinned.
+        return Ok(super::jobs::attempt_job(c, &a.instance.app, job, run)?
+            .map(|job| job.image)
             .unwrap_or_default());
     }
     Ok(
