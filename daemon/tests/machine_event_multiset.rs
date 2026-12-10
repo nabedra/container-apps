@@ -289,6 +289,25 @@ async fn scenario(seed: u8) {
     )
     .await;
 
+    // 1.1.0 (decision 24): a drain moves a pod by placing a copy on another machine first and
+    // retiring the draining copy once the copy is ready. A pod pinned to the drained machine
+    // by a selector has nowhere to go, so the machine would never be empty and `machine.drained`
+    // would never come. The pin was there for the partition above (the recovered member serves
+    // the workload); lift it before the drains so the pod can move.
+    admin
+        .apply(
+            &Blueprint {
+                apps: vec![support::app(
+                    APP,
+                    &[("web", "fixture/machine-drain:1", 1, 0.1, "16Mi")],
+                )],
+                ..Default::default()
+            },
+            None,
+            None,
+        )
+        .await
+        .unwrap();
     for action in ["cordon", "drain"] {
         admin
             .post(&format!("/v1/machines/{subject}:{action}"), Value::Null)
