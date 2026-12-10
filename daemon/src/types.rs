@@ -2033,8 +2033,15 @@ pub struct ContainerSpec {
     pub ip: Option<Ipv4Addr>,
     /// Resolvers (the bridge gateway).
     pub dns: Vec<IpAddr>,
+    /// Hard CPU cap (`max_cpu`, else `cpu`); 0 = none.
     pub cpu_milli: u64,
+    /// Hard memory limit (`max_memory`, else `memory`); 0 = none.
     pub memory_bytes: u64,
+    /// Reserved CPU (`cpu`): the container's CPU weight under contention; 0 = default.
+    pub cpu_reserved_milli: u64,
+    /// Reserved memory (`memory`): reclaimed and OOM-killed after containers above theirs;
+    /// 0 = none.
+    pub memory_reserved_bytes: u64,
     pub binds: Vec<BindMount>,
     /// `memory` volumes: container path -> size bytes.
     pub tmpfs: BTreeMap<String, u64>,

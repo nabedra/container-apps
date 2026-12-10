@@ -393,6 +393,9 @@ fn container_spec_with(
         dns: gateway.into_iter().collect(),
         cpu_milli: cpu,
         memory_bytes: memory,
+        // What the scheduler reserved for the allocation (`cpu`, `memory`).
+        cpu_reserved_milli: rec.cpu_milli,
+        memory_reserved_bytes: rec.memory_bytes,
         binds,
         tmpfs,
     })
