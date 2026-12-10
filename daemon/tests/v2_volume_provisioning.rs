@@ -1068,6 +1068,145 @@ async fn edge302_drain_detaches_the_disk_waits_for_the_answer_and_attaches_it_el
     v.shutdown().await;
 }
 
+/// COR-016 [B], EDGE-302 [B], COR-314 [B], decision 24: one drain, two slots on the machine. The
+/// slot with an ephemeral volume moves surge-then-retire: the move copy runs next to the draining
+/// copy (two containers and two pods listed at once), the app never has fewer than one container,
+/// and its runtime log shows a start before the old container stopped. The slot with an external
+/// disk is stop-then-start: it is down for a while (the disk is detached from one machine and
+/// attached to the other in between), at no time are there two containers of the slot or the disk
+/// on two machines, no container is created before the old one stopped, the cloud never sees the
+/// disk attached twice, and the data is there afterwards. Negative control: the same sampler and
+/// the same runtime-log check find the surge in the ephemeral slot (so they would find a
+/// two-container disk slot).
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn cor016_a_drain_moves_an_ephemeral_slot_by_surge_and_a_disk_slot_by_stop_then_start() {
+    use std::sync::Arc;
+    use std::sync::atomic::{AtomicBool, Ordering};
+    let v = vfleet(
+        5,
+        1,
+        vec![w("z-a", "i-a0"), w("z-a", "i-a1")],
+        Tune::quiet(),
+    )
+    .await;
+    v.with_handler().await;
+    let api = v.api();
+    let cloud = v.cloud();
+    api.deploy(ext_app("db", 5, 1)).await.ok();
+    let c = wait_slot_running(&v.f, "db", 0, 60).await;
+    put_file(&bind_of(&c, TT), "bytes", &blob(5, 4096));
+    let vid = vid_of(&api, "db", 0).await;
+    let (x, y) = (
+        c.machine,
+        v.workers.iter().copied().find(|w| *w != c.machine).unwrap(),
+    );
+    let xid = v.f.id(x);
+    api.deploy(vapp("eph").vol("/scratch", "scratch", "ephemeral", Some(GIB)))
+        .await
+        .ok();
+    let e = wait_slot_running(&v.f, "eph", 0, 60).await;
+    assert_eq!(e.machine, x, "premise: both slots run on the same machine");
+
+    let sampler = v.sampler(SampleOpts {
+        surge_ok: ["eph".to_string()].into_iter().collect(),
+        min_running: vec![("eph".to_string(), 1)],
+        ..Default::default()
+    });
+    let world = v.f.c.world.clone();
+    let stop = Arc::new(AtomicBool::new(false));
+    let flag = stop.clone();
+    let counter = tokio::spawn(async move {
+        let (mut max_eph, mut min_db, mut max_db) = (0usize, usize::MAX, 0usize);
+        while !flag.load(Ordering::Relaxed) {
+            let (mut eph, mut db) = (0usize, 0usize);
+            for c in world.running() {
+                match c.alloc() {
+                    Some(a) if a.starts_with("eph/") => eph += 1,
+                    Some(a) if a.starts_with("db/") => db += 1,
+                    _ => {}
+                }
+            }
+            (max_eph, min_db, max_db) = (max_eph.max(eph), min_db.min(db), max_db.max(db));
+            tokio::time::sleep(Duration::from_millis(15)).await;
+        }
+        (max_eph, min_db, max_db)
+    });
+
+    let r = api.drain(&xid, Some(120_000)).await;
+    assert_eq!(r.status, 202, "{}", r.summary());
+    let mut listed = 0usize;
+    let mut ids = std::collections::BTreeSet::new();
+    let started = std::time::Instant::now();
+    loop {
+        let pods = api.pods("eph").await;
+        listed = listed.max(pods.len());
+        ids.extend(
+            pods.iter()
+                .filter_map(|p| p["id"].as_str().map(str::to_string)),
+        );
+        if api.drain_status(&xid).await["state"] != json!("running") {
+            break;
+        }
+        assert!(started.elapsed() < secs(120), "the drain does not finish");
+        nap(100).await;
+    }
+    assert_eq!(api.drain_status(&xid).await["state"], json!("completed"));
+    let c2 = wait_slot_running(&v.f, "db", 0, 60).await;
+    assert_eq!(c2.machine, y, "the disk slot started on the other machine");
+    assert_eq!(
+        read_file(&bind_of(&c2, TT), "bytes"),
+        Some(blob(5, 4096)),
+        "its data"
+    );
+    let e2 = wait_slot_running(&v.f, "eph", 0, 60).await;
+    assert_eq!(e2.machine, y, "the ephemeral slot moved too");
+    stop.store(true, Ordering::Relaxed);
+    let (max_eph, min_db, max_db) = counter.await.unwrap();
+    assert_eq!(max_eph, 2, "the move copy ran next to the draining copy");
+    assert_eq!(min_db, 0, "the disk slot was down between stop and start");
+    assert_eq!(max_db, 1, "never two containers of the disk slot");
+    assert_eq!(listed, 2, "apps.pods lists both copies during the move");
+    assert_eq!(ids.len(), 2, "each copy has its own pod id: {ids:?}");
+    assert_eq!(running(&v.f, "eph").len(), 1);
+    let (bad, n) = sampler.finish().await;
+    assert!(bad.is_empty(), "{bad:?} ({n} samples)");
+    // The runtime log, by slot (the two copies of a slot have the same container name on
+    // different machines, so `start_before_stop` cannot tell them apart): a Start while an
+    // earlier Start of the slot has no Stop yet is a surge.
+    let surges = |app: &str| {
+        use support::fakes::Op;
+        let prefix = format!("{app}/main/");
+        let (mut open, mut surges) = (0usize, 0usize);
+        for c in v.f.c.world.calls() {
+            if !c.alloc.as_deref().is_some_and(|a| a.starts_with(&prefix)) {
+                continue;
+            }
+            match c.op {
+                Op::Start => {
+                    surges += usize::from(open > 0);
+                    open += 1;
+                }
+                Op::Stop => open = open.saturating_sub(1),
+                _ => {}
+            }
+        }
+        surges
+    };
+    assert_eq!(
+        surges("db"),
+        0,
+        "a container of the disk slot was started before the old one stopped"
+    );
+    assert!(
+        surges("eph") > 0,
+        "control: the ephemeral slot did start its copy before the old one stopped"
+    );
+    assert_eq!(v.mounted_on(&vid), vec![y]);
+    assert!(cloud.violations().is_empty(), "{:?}", cloud.violations());
+    cloud.stop().await;
+    v.shutdown().await;
+}
+
 /// COR-016, EDGE-302: a machine that stores a local persistent volume cannot be drained
 /// (`conflict`, the machine stays active and keeps its pod), whether the pod runs or its app
 /// was removed with the volume retained; a machine with no such volume drains. Control: the

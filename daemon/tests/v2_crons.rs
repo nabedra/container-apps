@@ -1335,7 +1335,6 @@ async fn drained_machine_takes_no_new_run() {
 /// completes. Negative control: before the timeout the run keeps running on the drained
 /// machine and the drain is still `running`.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-#[ignore = "PRODUCT: POST :drain of a machine with an active cron run is 409 'no room on any other machine'; runs are not in the scheduler's pod model (state/drain.rs evacuation_unsafe, scheduler/model.rs pod_of), so drain_pass preemption is unreachable"]
 async fn drain_keeps_new_runs_away_and_preempts_a_long_run_after_the_timeout() {
     let f = Fleet::exact(
         vec![
@@ -1429,6 +1428,99 @@ async fn drain_keeps_new_runs_away_and_preempts_a_long_run_after_the_timeout() {
         (st["state"] == json!("completed")).then_some(())
     })
     .await;
+    f.shutdown().await;
+}
+
+/// COR-019 [B] (a run that ends by itself): a drain of a machine running a long run is accepted
+/// and waits; the run ends with exit 0 on that machine before the drain timeout. It is never
+/// preempted: the run is `succeeded` at attempt 1 with one container, no second attempt starts
+/// anywhere, `retries` (0) is untouched, the drain completes by itself once the attempt is gone,
+/// and the leader's drain decision 11 minutes later (past the timeout) has nothing left to stop.
+/// Negative control: while the run still ran (before it ended) the drain was `running` and the same
+/// decision at the 11 minute clock was not empty (it would have preempted the attempt).
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn drain_lets_a_run_that_ends_by_itself_finish_unpreempted() {
+    let f = Fleet::exact(
+        vec![
+            Spec::exact(2.0, 4096, 50),
+            Spec::exact(2.0, 4096, 50),
+            Spec::exact(2.0, 4096, 50),
+            Spec::exact(8.0, 8192, 50),
+        ],
+        3,
+    )
+    .await;
+    let api = f.api();
+    let w = f.world();
+    api.cron_deploy(cron_json("own")).await;
+    let run = api.trigger_ok("own").await["id"]
+        .as_str()
+        .unwrap()
+        .to_string();
+    api.wait_run(&run, "running", 30).await;
+    assert_eq!(run_containers(&w, &run)[0].machine, 3, "the roomy worker");
+    let worker_id = f.id(3);
+    let d = api
+        .post(
+            &format!("/v2/machines/{worker_id}:drain"),
+            json!({"timeout": null}),
+        )
+        .await;
+    assert_eq!(d.status, 202, "{}", d.summary());
+
+    // The drain waits for the run; the decision at the 11 minute clock would preempt it.
+    tokio::time::sleep(secs(3)).await;
+    assert_eq!(api.run_state(&run).await, "running");
+    let st = api
+        .get(&format!("/v2/machines/{worker_id}/drain"))
+        .await
+        .ok();
+    assert_eq!(st["state"], "running", "{st}");
+    let leader = f.leader().await;
+    let cluster = f.c.nodes[leader].cluster();
+    let id: MachineId = f.c.nodes[3].id();
+    let since: std::collections::BTreeMap<MachineId, i64> =
+        [(id, now() - 11 * MINUTE)].into_iter().collect();
+    let snap = cluster.group_state().unwrap().snapshot().unwrap();
+    assert!(
+        !nabedra_container_apps::jobs::drain_pass(&snap, now(), &since, &BTreeSet::new())
+            .is_empty(),
+        "control: past the timeout the drain pass would stop the attempt"
+    );
+
+    // The program ends by itself, before the timeout.
+    end_attempt(&w, &run, 1, 0).await;
+    let done = api.wait_terminal(&run, 30).await;
+    assert_eq!(done["state"], "succeeded", "{done}");
+    assert_eq!(
+        done["attempt"],
+        json!(1),
+        "never preempted, never retried: {done}"
+    );
+    wait_until(secs(40), "the drain completes", || async {
+        let st = api
+            .get(&format!("/v2/machines/{worker_id}/drain"))
+            .await
+            .json;
+        (st["state"] == json!("completed")).then_some(())
+    })
+    .await;
+    assert_eq!(
+        run_containers(&w, &run).len(),
+        1,
+        "no second attempt anywhere"
+    );
+    let snap = cluster.group_state().unwrap().snapshot().unwrap();
+    assert!(
+        nabedra_container_apps::jobs::drain_pass(&snap, now(), &since, &BTreeSet::new()).is_empty(),
+        "nothing left on the machine to stop"
+    );
+    let started = api.events_of(&["run.started"]).await;
+    assert_eq!(
+        started.len(),
+        1,
+        "one attempt, one run.started: {started:?}"
+    );
     f.shutdown().await;
 }
 
