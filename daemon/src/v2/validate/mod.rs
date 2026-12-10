@@ -153,8 +153,9 @@ pub(crate) fn cores(milli: u64) -> Value {
 pub const MIN_MEMORY: u64 = 6 * 1024 * 1024;
 
 /// The largest string Linux passes to a new process (`MAX_ARG_STRLEN`, 128 KiB), counting its
-/// terminating byte: an environment entry `NAME=value` or one `command` argument. A longer one
-/// makes the container fail to start, so a deploy refuses it (rubric EDGE-014).
+/// terminating byte. An environment entry `NAME=value` longer than this makes the container
+/// fail to start, so a deploy refuses it (rubric EDGE-014). `command` arguments are not
+/// limited here: no documented rule names one (v2.md §7.1).
 pub const MAX_EXEC_STRING: usize = 131_072;
 
 fn env_name_ok(s: &str) -> bool {
@@ -261,15 +262,6 @@ pub(crate) fn pod_spec(path: &str, p: &wire::PodSpec) -> Result<Value> {
             for (i, a) in argv.iter().enumerate() {
                 if a.contains('\0') {
                     return Err(bad(index(&at("command"), i), "contains a NUL character"));
-                }
-                if a.len() + 1 > MAX_EXEC_STRING {
-                    return Err(bad(
-                        index(&at("command"), i),
-                        format!(
-                            "the argument with its terminating byte is {} bytes; at most {MAX_EXEC_STRING} (128 KiB)",
-                            a.len() + 1
-                        ),
-                    ));
                 }
             }
             Value::from(argv.clone())
