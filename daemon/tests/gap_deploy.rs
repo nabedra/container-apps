@@ -2201,8 +2201,8 @@ fn decl203(s: &Seed203) -> AppJson {
         .label("l", &s.label_k.to_string())
 }
 
-/// COR-203 on three machines, 30 seeds in one run (the record asks for 50; 30 apps with up to
-/// three pods and 10 operations each end in about two minutes): each seed is an app whose tag a
+/// COR-203 on three machines, 50 seeds in one run (50 apps with up to three pods and 10
+/// operations each; the seeds run interleaved in one cluster): each seed is an app whose tag a
 /// fake registry moves at random steps, between identical redeploys (`unchanged`, no revision),
 /// label changes (no rollout), `cpu` changes (a rollout), scale-ups, a crash of one of its
 /// containers and `refresh_images`. Over the whole run, for every container ever created on
@@ -2214,7 +2214,7 @@ fn decl203(s: &Seed203) -> AppJson {
 /// each container start would show a moved digest in some container (the set of moved-only
 /// digests is non-empty and none of them is ever seen).
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-async fn cor203_thirty_seeds_of_moving_tags_never_run_a_digest_that_was_not_pinned() {
+async fn cor203_fifty_seeds_of_moving_tags_never_run_a_digest_that_was_not_pinned() {
     let _g = gd::gate().await;
     let f = rt::Rt::start(4, 3, 0).await;
     let api = f.api();
@@ -2222,7 +2222,7 @@ async fn cor203_thirty_seeds_of_moving_tags_never_run_a_digest_that_was_not_pinn
     for i in 0..3 {
         gd::set_size(&f.c, &api, i, 16_000, 32 << 30, 100 << 30).await;
     }
-    let mut seeds: Vec<Seed203> = (0..30u64)
+    let mut seeds: Vec<Seed203> = (0..50u64)
         .map(|n| Seed203 {
             app: format!("tg{n}"),
             image: format!("fx/tg{n}:1"),
