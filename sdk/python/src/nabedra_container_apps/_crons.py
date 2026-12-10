@@ -54,6 +54,10 @@ class CronRunCollection:
     def trigger(self, cron_id: str) -> CronRun:
         """Starts a new run of the cron now (allowed while the cron is paused).
 
+        A cron has no concurrency limit: every trigger, like every scheduled occurrence, is a run
+        of its own, also while other runs of the cron are pending or running, and no run is
+        stopped or refused because another one is active.
+
         Not repeatable: a lost answer is retried without creating a second run, but if the
         outcome is still unknown when the retries run out it raises ``UnknownOutcomeError``;
         check ``runs.list(cron_id)`` before triggering again.
@@ -170,7 +174,9 @@ class CronCollection:
         self._transport.request("DELETE", _cron_path(cron_id), write="repeatable", if_match=expected_revision)
 
     def pause(self, cron_id: str) -> None:
-        """Stops scheduling new occurrences (operational state, not a declaration change)."""
+        """Stops scheduling new occurrences (operational state, not a declaration change). Runs
+        already pending or running go on, and ``runs.trigger`` still works. Pausing is the only
+        way to hold a cron: stopping its app does not affect it."""
         self._transport.request("POST", _cron_path(cron_id, ":pause"), {}, write="repeatable")
 
     def resume(self, cron_id: str) -> None:

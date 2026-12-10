@@ -92,7 +92,8 @@ class AppCollection:
 
     def stop(self, app_id: str) -> None:
         """Stops every pod and handler run of the app, keeping its declaration and data. Deploys do
-        not resume it; only :meth:`start` does."""
+        not resume it; only :meth:`start` does. Crons with this ``app_id`` are not affected: they
+        keep their schedule (``crons.pause`` holds a cron)."""
         self._transport.request("POST", _path(app_id, ":stop"), {}, write="repeatable")
 
     def restart(self, app_id: str) -> Deployment:
@@ -133,7 +134,9 @@ class AppCollection:
         return Metrics._from_wire(self._transport.request("GET", _path(app_id, "/metrics")))
 
     def pods(self, app_id: str) -> builtins.list[Pod]:
-        """The app's running replicas and running handler-run pods (``Pod.kind``)."""
+        """The app's replicas, including the ones it should run that have no machine yet
+        (``status="pending"``, ``machine_id=None``, the reason in ``message``), and its running
+        handler-run pods (``Pod.kind``)."""
         items = self._transport.paginate(_path(app_id, "/pods"))
         return items_of(items, lambda item, path: Pod._from_wire(item, path=path))
 

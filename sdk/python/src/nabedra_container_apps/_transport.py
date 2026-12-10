@@ -17,6 +17,10 @@ Interface for the other SDK modules (everything else here is private):
   stream (§13) on its own connection.
 - ``transport.close()``, ``transport.closed``, ``transport.endpoint``, ``transport.cluster_id``,
   ``transport.server_info``.
+- ``transport.mask(text, redact=())`` and ``transport.mask_error(error, redact=())``: the one
+  masking of wire values in errors (the key, its parts and caller-named secrets become ``***``).
+  Every error built here passes through it; collection code that quotes a wire field in an
+  error of its own does the same (``_common.wait_until`` does it for every wait).
 - ``seg(value) -> str``: one percent-encoded path segment.
 - ``retries_exhausted(error) -> bool``: the error was raised because the retry budget ran out on
   failures that may clear by themselves (no complete answer, ``503``, ``504``), not for an answer.
@@ -729,7 +733,9 @@ class Stream:
         self._done = False
         self.broken = False
         self.headers: Mapping[str, str] = dict(headers)
-        self.request_id: str | None = headers.get("x-request-id")
+        request_id = headers.get("x-request-id")
+        # Carried by the errors the stream raises: masked like every wire value of an error.
+        self.request_id: str | None = None if request_id is None else transport.mask(request_id)
         conn.cancelled = self._cancelled
 
     def _cancelled(self) -> bool:
@@ -760,9 +766,11 @@ class Stream:
                     try:
                         value = decode(raw)
                     except NotJSON as error:
-                        failure = _malformed_answer(
-                            f"the stream from {self._transport.endpoint} sent a line that is not JSON: {error.reason}",
-                            request_id=self.request_id,
+                        failure = self._transport.mask_error(
+                            _malformed_answer(
+                                f"the stream from {self._transport.endpoint} sent a line that is not JSON: {error.reason}",
+                                request_id=self.request_id,
+                            )
                         )
                         break
                     if isinstance(value, dict) and set(value) == {"error"} and isinstance(value["error"], dict):
@@ -956,7 +964,7 @@ class Transport:
         call_deadline = self._call_deadline(budget)
         self._ensure_handshake(call_deadline)
         answer = self._call(method, path, target, payload, write, if_match, tuple(redact), call_deadline, stream=False)
-        return self._success(answer, write)
+        return self._success(answer, write, tuple(redact))
 
     def paginate(self, path: str, *, query: Query | None = None, limit: int | None = None) -> list[Any]:
         """Every item of a paginated list (§1 "Pagination"), following ``next_page_token``.
@@ -1004,14 +1012,16 @@ class Transport:
         query: Query | None = None,
         idle_timeout: float | None = STREAM_IDLE_SECONDS,
         retry: bool = True,
+        budget: float | None = None,
     ) -> Stream:
         """Opens an NDJSON ``GET`` stream (§13). Opening follows the §6.2 budget for reads
-        (``retry=False``: one attempt, for callers with their own reconnect loop). Errors before
-        the stream starts (``410 cursor_expired``, ``404``...) raise the mapped error."""
+        (``retry=False``: one attempt, for callers with their own reconnect loop; ``budget``: at
+        most that many seconds, as for :meth:`exchange`). Errors before the stream starts
+        (``410 cursor_expired``, ``404``...) raise the mapped error."""
         self._check_request("GET", path, None)
         self._check_usable()
         target = path + self._query(query)
-        call_deadline = self._call_deadline()
+        call_deadline = self._call_deadline(budget)
         self._ensure_handshake(call_deadline)
         answer = self._call(
             "GET", path, target, None, None, None, (), call_deadline, stream=True, attempts=MAX_ATTEMPTS if retry else 1
@@ -1121,8 +1131,10 @@ class Transport:
         return self._poison(
             AuthenticationError,
             "unauthenticated",
-            f"the endpoint {self.endpoint} belongs to cluster {reported!r}, "
-            f"but the API key is for cluster {self._key.cluster_id!r}",
+            self.mask(
+                f"the endpoint {self.endpoint} belongs to cluster {reported!r}, "
+                f"but the API key is for cluster {self._key.cluster_id!r}"
+            ),
         )
 
     def _attempt(
@@ -1235,11 +1247,14 @@ class Transport:
             if 200 <= status < 300:
                 return answer
             if 300 <= status < 400:
-                raise TransportError(
-                    f"{self.endpoint} answered {method} {path} with a redirect (HTTP {status}); "
-                    "redirects are never followed",
-                    request_id=request_id,
-                    status=status,
+                raise self.mask_error(
+                    TransportError(
+                        f"{self.endpoint} answered {method} {path} with a redirect (HTTP {status}); "
+                        "redirects are never followed",
+                        request_id=request_id,
+                        status=status,
+                    ),
+                    redact,
                 )
             try:
                 decoded = _decode_json(answer.body)
@@ -1302,26 +1317,36 @@ class Transport:
             )
         )
 
+    def mask(self, text: str, redact: Sequence[str] = ()) -> str:
+        """``text`` with the API key (and its parts) and every non-empty string of ``redact``
+        replaced by ``***``: plain text replacement, so any character in a secret is fine."""
+        text = self._key.redact(text)
+        for secret in redact:
+            if isinstance(secret, str) and secret and secret in text:
+                text = text.replace(secret, "***")
+        return text
+
+    def mask_error(self, error: ContainerAppsError, redact: Sequence[str] = ()) -> ContainerAppsError:
+        """The one place an error is masked: every field of ``error`` that can carry text from the
+        wire (``message``, ``code``, ``path``, ``request_id`` and ``args``) passes through
+        :meth:`mask`. A careless daemon or a proxy may quote a secret value, a password, a token
+        or the key in any of them (an envelope field, an ``X-Request-Id`` header, a status
+        message), and each one reaches ``str()``, ``repr()`` or an attribute of the exception.
+        Masks ``error`` in place and returns it; masking twice changes nothing."""
+        message = self.mask(error.message, redact)
+        error.message = message
+        if error.code:
+            error.code = self.mask(error.code, redact)
+        error.path = None if error.path is None else self.mask(error.path, redact)
+        error.request_id = None if error.request_id is None else self.mask(error.request_id, redact)
+        error.args = (message,)
+        return error
+
     def _wire_error(
         self, status: int | None, decoded: Any, request_id: str | None, redact: Sequence[str]
     ) -> ContainerAppsError:
-        error = error_from_wire(status, decoded, request_id=request_id)
-        secrets = [secret for secret in redact if isinstance(secret, str) and secret]
-
-        def scrub(text: str) -> str:
-            text = self._key.redact(text)
-            for secret in secrets:
-                text = text.replace(secret, "***")
-            return text
-
-        # Every field that comes from the wire is masked: a careless daemon may quote a secret
-        # value, a password or a token in any of them, and each one reaches str(), repr() or an
-        # attribute of the exception.
-        message = scrub(error.message)
-        error.message, error.code = message, scrub(error.code)
-        error.path = None if error.path is None else scrub(error.path)
-        error.request_id = None if error.request_id is None else scrub(error.request_id)
-        error.args = (message,)
+        error = self.mask_error(error_from_wire(status, decoded, request_id=request_id), redact)
+        message = error.message
         if error.code == "incompatible_api":
             return self._poison(
                 UnavailableError,
@@ -1330,7 +1355,7 @@ class Transport:
             )
         return error
 
-    def _success(self, answer: _Answer, write: WriteKind | None) -> Response:
+    def _success(self, answer: _Answer, write: WriteKind | None, redact: Sequence[str] = ()) -> Response:
         request_id = answer.headers.get("x-request-id")
         reason: str | None = None
         try:
@@ -1338,20 +1363,20 @@ class Transport:
         except NotJSON as error:
             reason = error.reason
         if reason is not None:
-            malformed = _malformed_answer(
+            malformed: ContainerAppsError = _malformed_answer(
                 f"the answer from {self.endpoint} is not valid JSON (HTTP {answer.status}): {reason}",
                 request_id=request_id,
                 status=answer.status,
             )
             if write == "non_repeatable":
                 # Calling again is not safe for a non-repeatable write (``_common.written_result``).
-                raise UnknownOutcomeError(
+                malformed = UnknownOutcomeError(
                     malformed.message + "; the write may or may not have happened",
                     code=malformed.code,
                     request_id=request_id,
                     status=answer.status,
                 )
-            raise malformed
+            raise self.mask_error(malformed, redact)
         return Response(answer.status, answer.headers, request_id, data)
 
     # ── handshake (§2) ──────────────────────────────────────────────────────────────────────
@@ -1391,9 +1416,11 @@ class Transport:
                 raise self._poison(
                     UnavailableError,
                     "incompatible_api",
-                    f"the daemon at {self.endpoint} runs nca {shown} with admin API version {api_version!r}, "
-                    f"and this SDK is nabedra-container-apps {__version__} (admin API version {API_VERSION}); "
-                    f"use the nabedra-container-apps release that matches nca {shown}",
+                    self.mask(
+                        f"the daemon at {self.endpoint} runs nca {shown} with admin API version {api_version!r}, "
+                        f"and this SDK is nabedra-container-apps {__version__} (admin API version {API_VERSION}); "
+                        f"use the nabedra-container-apps release that matches nca {shown}"
+                    ),
                 )
             cluster_id = info.get("cluster_id")
             if not isinstance(cluster_id, str) or not cluster_id:
