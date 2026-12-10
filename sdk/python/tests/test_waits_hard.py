@@ -495,21 +495,14 @@ class RealClockMarginTests(WaitCase):
 
 
 class DrainReasonTests(WaitCase):
-    @unittest.expectedFailure
     def test_decision_30_a_failed_drain_with_reason_timeout_is_timeout_error_whatever_its_message_says(self) -> None:
-        # PRODUCT: DECISIONS.md point 30 makes ``DrainStatus.reason`` (``timeout``, ``unsafe``, ``cancelled``) the only input
-        # for TimeoutError, but the SDK decides from the message text (_machines.py _drain_timed_out) and the wire (v2.md 11.4,
-        # daemon wire.rs DrainStatus) has no reason field yet.
         subject = Drain()
         runner = self.script(subject, subject.doc("running"), subject.doc("failed", "the deadline passed with pods left", reason="timeout"))
         with fast_backoff(), virtual_time():
             with self.assertRaises(nca.TimeoutError):
                 runner("20s")
 
-    @unittest.expectedFailure
     def test_decision_30_a_failed_drain_with_reason_unsafe_is_conflict_error_even_if_its_message_says_timeout(self) -> None:
-        # PRODUCT: as above; a message such as "pod pg-0 timed out flushing its volume" makes the SDK raise TimeoutError
-        # for an unsafe evacuation.
         subject = Drain()
         runner = self.script(subject, subject.doc("failed", "pod pg-0 timed out flushing its volume", reason="unsafe"))
         with fast_backoff(), virtual_time():

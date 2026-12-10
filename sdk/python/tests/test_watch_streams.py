@@ -221,11 +221,7 @@ class ReconnectTests(FakeCase):
         self.assertEqual([e.id for e in take(watch, 2)], [1, 2])
         watch.close()
 
-    @unittest.expectedFailure
     def test_pyft_009_gives_up_with_transport_error_after_5_failed_attempts(self) -> None:
-        # PRODUCT: docs/api/v2.md 13.1 ("SDK Watch ... reconnects ... within the 6.2 budget") and 6.2 (at most 5 attempts
-        # and 5 minutes, back-off 0.5/1/2/4 s) with decision 34 (PYFT-009); events.py Watch._reconnect (_RECONNECT_ATTEMPTS
-        # = 30, _RECONNECT_FIRST = 0.5, _RECONNECT_MAX = 5.0) makes 30 attempts with waits up to 5 s, about 2 minutes.
         self.fake.on("GET", "/v2/events", Stream([ev(1)], end="cut", headers={"X-NCA-Event-Cursor": "0"}))
         with mock.patch.object(events_module, "_RECONNECT_FIRST", 0.001), mock.patch.object(events_module, "_RECONNECT_MAX", 0.003):
             watch = self.cluster().watch(cursor=0)
@@ -240,8 +236,8 @@ class ReconnectTests(FakeCase):
         self.assertEqual(self.fake.accepted - baseline, 5, "at most 5 consecutive attempts (v2.md 6.2)")
 
     def test_negative_control_pyft_009_the_watch_gives_up_with_transport_error_when_nothing_answers(self) -> None:
-        """Whatever the budget, a watch whose endpoint refuses every connection ends with ``TransportError`` and does
-        not retry for ever: the attempts are counted and bounded (the expected failure above is about their number)."""
+        """Whatever else changes, a watch whose endpoint refuses every connection ends with ``TransportError`` and does
+        not retry for ever: the attempts are counted and bounded (the test above fixes their number at 5)."""
         self.fake.on("GET", "/v2/events", Stream([ev(1)], end="cut", headers={"X-NCA-Event-Cursor": "0"}))
         with mock.patch.object(events_module, "_RECONNECT_FIRST", 0.001), mock.patch.object(events_module, "_RECONNECT_MAX", 0.003):
             watch = self.cluster().watch(cursor=0)
@@ -253,13 +249,11 @@ class ReconnectTests(FakeCase):
                 next(iterator)
         attempts = self.fake.accepted - baseline
         self.assertGreaterEqual(attempts, 1)
-        self.assertLessEqual(attempts, 30)
+        self.assertLessEqual(attempts, 5)
 
-    @unittest.skipUnless(SLOW, "about 2 minutes against the current SDK: NCA_SLOW=1")
-    @unittest.expectedFailure
+    @unittest.skipUnless(SLOW, "about 8 seconds of real waits: NCA_SLOW=1")
     def test_pyft_009_the_real_reconnect_schedule_is_the_6_2_budget(self) -> None:
-        # PRODUCT: as above (events.py Watch._reconnect): the real schedule takes about 2 minutes and 30 attempts; the
-        # 6.2 schedule is 5 attempts with 0.5, 1, 2 and 4 s waits (7.5 s plus up to 20 % jitter, 9 s at most).
+        """The 6.2 schedule unpatched: 5 attempts with 0.5, 1, 2 and 4 s waits (7.5 s plus up to 20 % jitter, 9 s at most)."""
         self.fake.on("GET", "/v2/events", Stream([ev(1)], end="cut", headers={"X-NCA-Event-Cursor": "0"}))
         watch = self.cluster().watch(cursor=0)
         iterator = iter(watch)
@@ -274,16 +268,19 @@ class ReconnectTests(FakeCase):
         self.assertTrue(7 < elapsed < 12, elapsed)
 
     def test_pyft_009_a_failed_reconnect_that_recovers_resumes_where_it_stopped(self) -> None:
+        """An outage of 4 refused connections (inside the 5-attempt budget, 6.2) and then the endpoint is back: the
+        watch resumes with the cursor of the last event it delivered, and the fifth attempt is the one that works."""
         self.fake.on("GET", "/v2/events", Stream([ev(1), ev(2)], end="cut", headers={"X-NCA-Event-Cursor": "0"}),
                      Stream([ev(3)], end="hold", headers={"X-NCA-Event-Cursor": "2"}))
         with mock.patch.object(events_module, "_RECONNECT_FIRST", 0.01), mock.patch.object(events_module, "_RECONNECT_MAX", 0.02):
             watch = self.cluster().watch(cursor=0)
             iterator = iter(watch)
             self.assertEqual([next(iterator).id, next(iterator).id], [1, 2])
-            self.fake.refuse_tls = True
-            threading.Timer(0.3, lambda: setattr(self.fake, "refuse_tls", False)).start()
+            self.fake.plan_connections(True, True, True, True)  # the next 4 connections are refused, the 5th is accepted
             self.assertEqual(next(iterator).id, 3)
             watch.close()
+        cursors = [r.query["cursor"] for r in self.fake.requests_to("/v2/events")]
+        self.assertEqual(cursors, [["0"], ["2"]], "the stream that came back was asked for the events after 2")
 
 
 class CursorExpiredTests(FakeCase):
