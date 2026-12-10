@@ -1704,7 +1704,7 @@ async fn cor206_seeds(part: usize) {
 /// deploy every resource that was not passed is byte-identical and every settled app that was not
 /// passed has its container (negative control inside: a changed image does move an app's
 /// generation, and each seed changes at least one). Counts: record 50 seeds, default 4, `NCA_FULL=1`
-/// 50 over four parts of 13 and 12 seeds, about 35 s per seed (7 min per part at full count).
+/// 50 over four parts of 13 and 12 seeds, measured about 7 s per seed (part d: 12 seeds in about 90 s).
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn cor206_seeds_part_a() {
     cor206_seeds(0).await;
@@ -2245,7 +2245,7 @@ fn cor210_decl(
 /// The stateless seeds of COR-210 on part `part` of two: seed `s` is an app `s{s}` of
 /// `1 + s % 6` pods (an ephemeral-volume app of 3 pods when `s % 7 == 6`) updated by a change of
 /// its image, an env value or its health path. Chunks of at most ten apps share a cluster of
-/// three machines (a chunk takes about a minute and a half; 25 seeds per part at full count).
+/// three machines (a chunk takes about a minute; 25 seeds per part at full count).
 async fn cor210_seeds(part: usize) {
     let seeds = gd::seeds(part, 2, 7, 50);
     let _g = gd::gate().await;
@@ -2361,7 +2361,7 @@ async fn cor210_seeds(part: usize) {
 /// `count` containers of the generation above the old one, the history gained one revision and no
 /// old container is listed. Negative control: the peak is exactly count + 1 (the surge happened,
 /// a bound of count would fail). Counts: default 7 seeds, `NCA_FULL=1` 50 seeds (the record's),
-/// split over `_part_a` (even seeds) and `_part_b` (odd seeds); full count about 5 min per part.
+/// split over `_part_a` (even seeds) and `_part_b` (odd seeds); full count measured 3.3 min for part b (25 seeds).
 /// The clock is the real one (the 10 s healthy hold of a rollout is real); the shared-volume app
 /// needs a volume handler and is not run, the live runs are not run here.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
@@ -3306,7 +3306,7 @@ async fn cor218_seeds(part: usize) {
 /// The kill happens while the receiver still holds the request, so what the old leader sent is
 /// known to the receiver and never acknowledged to it: that is the window "sent, cursor not
 /// committed" without a hook in the daemon. Counts: record 50 seeds, default 3 (one per part),
-/// `NCA_FULL=1` 50 over three parts (17, 17 and 16 seeds, about 30 s per seed: 9 min per part).
+/// `NCA_FULL=1` 50 over three parts (17, 17 and 16 seeds, measured about 3.5 s per seed: part c, 16 seeds, in about a minute).
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn cor218_seeds_part_a() {
     cor218_seeds(0).await;
