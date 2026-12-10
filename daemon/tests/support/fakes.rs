@@ -39,6 +39,24 @@ pub struct Call {
     pub generation: Option<u64>,
 }
 
+/// One registry access a runtime call made (`resolve_image`, `inspect_image` or `pull`): what
+/// the product presented and whether the fake registry accepted it. Passwords are kept for the
+/// tests' sake; the fake lives only in test processes.
+#[derive(Clone, Debug)]
+pub struct RegistryUse {
+    pub machine: usize,
+    /// `resolve`, `inspect` or `pull`.
+    pub call: &'static str,
+    /// The image string exactly as the runtime was given it.
+    pub image: String,
+    /// The registry host of `image` (`docker.io` when it names none).
+    pub host: String,
+    /// `(server, username, password)` presented; `None`: anonymous.
+    pub auth: Option<(String, String, String)>,
+    /// Whether the fake registry let the call through.
+    pub accepted: bool,
+}
+
 #[derive(Clone, Debug)]
 pub struct FakeContainer {
     pub id: String,
@@ -123,6 +141,11 @@ struct WorldState {
     /// Substring of a container's image or `nca.alloc` label -> its health
     /// (`set_health`); unmatched containers are healthy.
     health: Vec<(String, FakeHealth)>,
+    /// Registries that demand a login: host -> (username, password). A call presenting
+    /// anything else (including no credentials) is refused with `forbidden`.
+    private_registries: HashMap<String, (String, String)>,
+    /// Every registry access, in order.
+    registry_log: Vec<RegistryUse>,
 }
 
 /// How the fake answers the HTTP and TCP health probes of matching containers
@@ -152,7 +175,75 @@ pub fn digest_of(s: &str) -> String {
     out
 }
 
+/// The registry host of an image reference: its first path segment when that looks like a
+/// host (a dot, a port or `localhost`), else `docker.io`.
+pub fn registry_host_of(image: &str) -> String {
+    match image.split_once('/') {
+        Some((first, _)) if first.contains('.') || first.contains(':') || first == "localhost" => {
+            first.to_ascii_lowercase()
+        }
+        _ => "docker.io".to_string(),
+    }
+}
+
+impl WorldState {
+    /// Records one registry access and applies the fake registry's rule: a private host
+    /// accepts only its own username and password, presented for that very host.
+    fn registry_access(
+        &mut self,
+        machine: usize,
+        call: &'static str,
+        image: &str,
+        auth: Option<&RegistryAuth>,
+    ) -> Result<()> {
+        let host = registry_host_of(image);
+        let accepted = match self.private_registries.get(&host) {
+            None => true,
+            Some((user, password)) => auth.is_some_and(|a| {
+                a.username == *user && a.password == *password && a.server == host
+            }),
+        };
+        self.registry_log.push(RegistryUse {
+            machine,
+            call,
+            image: image.to_string(),
+            host: host.clone(),
+            auth: auth.map(|a| (a.server.clone(), a.username.clone(), a.password.clone())),
+            accepted,
+        });
+        if accepted {
+            Ok(())
+        } else {
+            Err(Error::forbidden(format!(
+                "fake registry {host}: authentication required"
+            )))
+        }
+    }
+}
+
 impl FakeWorld {
+    /// Makes `host` (normalized `host[:port]`) a private registry: resolving or pulling an
+    /// image of it succeeds only with exactly this login. Replaces an earlier login for it.
+    pub fn require_login(&self, host: &str, username: &str, password: &str) {
+        self.st.lock().unwrap().private_registries.insert(
+            host.to_string(),
+            (username.to_string(), password.to_string()),
+        );
+    }
+
+    /// Every registry access made so far, in order.
+    pub fn registry_uses(&self) -> Vec<RegistryUse> {
+        self.st.lock().unwrap().registry_log.clone()
+    }
+
+    /// Registry accesses so far whose image contains `image_substring`.
+    pub fn registry_uses_of(&self, image_substring: &str) -> Vec<RegistryUse> {
+        self.registry_uses()
+            .into_iter()
+            .filter(|u| u.image.contains(image_substring))
+            .collect()
+    }
+
     pub fn new() -> Arc<FakeWorld> {
         let w = FakeWorld::default();
         w.st.lock().unwrap().log_lines = vec!["fake log line\n".into()];
@@ -477,20 +568,22 @@ impl ContainerRuntime for FakeRuntime {
     async fn resolve_image(
         &self,
         image: &ImageRef,
-        _auth: Option<&RegistryAuth>,
+        auth: Option<&RegistryAuth>,
     ) -> Result<ImageDigest> {
-        let state = self.world.st.lock().unwrap();
+        let mut state = self.world.st.lock().unwrap();
         self.check_up(&state)?;
+        state.registry_access(self.machine, "resolve", &image.0, auth)?;
         Ok(ImageDigest(resolve_locked(&state, &image.0)))
     }
 
     async fn inspect_image(
         &self,
         image: &ImageRef,
-        _auth: Option<&RegistryAuth>,
+        auth: Option<&RegistryAuth>,
     ) -> Result<ResolvedImage> {
-        let state = self.world.st.lock().unwrap();
+        let mut state = self.world.st.lock().unwrap();
         self.check_up(&state)?;
+        state.registry_access(self.machine, "inspect", &image.0, auth)?;
         let mut platforms = state.platforms.get(&image.0).cloned().unwrap_or_default();
         platforms.sort();
         platforms.dedup();
@@ -508,11 +601,12 @@ impl ContainerRuntime for FakeRuntime {
         Ok(st.images.contains(&(self.machine, repo, digest)))
     }
 
-    async fn pull(&self, image: &ImageRef, _auth: Option<&RegistryAuth>) -> Result<ImageDigest> {
+    async fn pull(&self, image: &ImageRef, auth: Option<&RegistryAuth>) -> Result<ImageDigest> {
         let mut st = self.world.st.lock().unwrap();
         self.check_up(&st)?;
         self.world
             .record(&mut st, self.machine, Op::Pull(image.0.clone()), None);
+        st.registry_access(self.machine, "pull", &image.0, auth)?;
         if take_failure(&mut st.pull_failures, &image.0) {
             return Err(Error::unavailable(format!(
                 "fake docker: pull {} failed",
