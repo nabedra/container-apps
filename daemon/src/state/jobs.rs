@@ -894,6 +894,11 @@ pub(crate) fn record_attempt(
             ctx.event(t, data)?;
         }
         if let Some(allocation) = allocation.filter(|_| !orphan) {
+            // (1.1.0, P10) The end of the attempt's reserved time, as for any released
+            // allocation (`alloc::delete_released`): if its machine is removed before it
+            // reports the meter closed, the fill of the removed machine stops here instead of
+            // charging the run up to the removal.
+            super::usage::allocation_released(ctx, &allocation)?;
             super::idle_episodes::after_release(ctx, allocation.machine)?;
             super::volume_receipts::retire(ctx, &allocation)?;
             super::cell_events::allocation_removed(ctx, allocation.machine)?;
