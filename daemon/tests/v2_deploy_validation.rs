@@ -25,6 +25,24 @@ use serde_json::{Value, json};
 use support::v2::*;
 use support::v2_deploy::*;
 
+/// Waits until each of `ids` reports `state: "ready"`, then for the pod, app and route events
+/// that follow to be committed (the deploy's own readiness events, which a baseline taken as soon
+/// as the containers exist would count as changes made by what the test does next).
+async fn wait_ready(v2: &V2, ids: &[&str]) {
+    for id in ids {
+        support::wait_until(
+            support::cluster::LONG,
+            &format!("{id} reports ready"),
+            || async move {
+                let r = v2.app_status(id).await;
+                (r.status == 200 && r.json["state"] == json!("ready")).then_some(())
+            },
+        )
+        .await;
+    }
+    settle().await;
+}
+
 // ───────────────────────────── the table of invalid declarations ─────────────────────────────
 
 struct Case {
@@ -727,7 +745,7 @@ async fn invalid_declarations_one_per_rule_family() {
     let before = dump(&v2).await;
     let runtime_before = creates(&c.world);
 
-    // Rows about unknown fields have a test of their own (a product defect, see below).
+    // Rows about unknown fields have a test of their own (`unknown_fields_are_refused_at_their_own_path`).
     let rows: Vec<Case> = invalid_declarations()
         .into_iter()
         .filter(|c| !is_unknown_field(c))
@@ -1194,7 +1212,6 @@ async fn deploy_body_of_exactly_4_mib_is_accepted_and_one_more_byte_is_refused()
 /// 128 KiB (131,072 bytes) is accepted; one byte more is `invalid` at deploy at
 /// `pod_spec.env["NAME"]`, never accepted and failed later at container start.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-#[ignore = "PRODUCT: an env entry over 128 KiB is accepted by PUT /v2/apps/{id} (200 created); no limit in v2/validate/app.rs"]
 async fn environment_entry_of_128_kib_is_accepted_and_one_more_byte_is_refused() {
     let (mut c, v2) = one(tid(6)).await;
     let before = dump(&v2).await;
@@ -1256,6 +1273,11 @@ fn eq_variant(f: impl FnOnce(&mut Value)) -> Value {
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn equivalent_declarations_deploy_as_unchanged() {
     let (mut c, v2) = one(tid(7)).await;
+    // The fake runtime reports 16 MiB of memory for every container, which is 100 % of what `as2`
+    // (16 MiB, memory rule at 80 %) reserves: its autoscaler would add a second pod, which is the
+    // app doing its job and not what this test looks at. Light pods keep every count where the
+    // declaration puts it.
+    c.world.set_memory_default(1 << 20);
     set_secret(&v2, "s1", "secret-one").await;
     let base = v2.deploy(eq_base()).await.ok();
     assert_eq!(action(&base), "created", "{base}");
@@ -1267,12 +1289,20 @@ async fn equivalent_declarations_deploy_as_unchanged() {
     let lib_first = v2.deploy(lib_base.clone()).await.ok();
     wait_pods(&c.world, "eq", 1).await;
     wait_pods(&c.world, "as", 1).await;
+    // The deploys' own readiness events (`app.ready`, pods, routes) are committed a little after
+    // the containers exist: the baseline of the `app.*` events is taken after them.
+    wait_ready(&v2, &["eq", "as"]).await;
     let r1 = v2.revision().await;
     assert_eq!(r1, rev(&lib_first));
     let stored_eq = v2.get_app("eq").await.json;
     let stored_as = v2.get_app("as").await.json;
     let runtime_before = creates(&c.world);
-    let events_before = v2.events_after(0, &["app.*"]).await.len();
+    let events_before: Vec<u64> = v2
+        .events_after(0, &["app.*"])
+        .await
+        .iter()
+        .map(|e| e["id"].as_u64().expect("event id"))
+        .collect();
     let g_before = generation(&v2, &base).await;
 
     let mut variants: Vec<(String, Value)> = Vec::new();
@@ -1376,6 +1406,7 @@ async fn equivalent_declarations_deploy_as_unchanged() {
     let mem = json!({"type": "memory", "target": 80});
     let first_two = v2.deploy(two_rules([cpu.clone(), mem.clone()])).await.ok();
     wait_pods(&c.world, "as2", 1).await;
+    wait_ready(&v2, &["as2"]).await;
     let r2 = rev(&first_two);
     as_variants.push((
         "autoscale rules permuted",
@@ -1430,10 +1461,33 @@ async fn equivalent_declarations_deploy_as_unchanged() {
     assert_eq!(history(&v2, "eq").await.len(), 1);
     assert_eq!(v2.get_app("eq").await.json, stored_eq);
     assert_eq!(v2.get_app("as").await.json, stored_as);
+    // The only `app.*` events since the baseline are `as2`'s own: its creation and its readiness.
+    let new_events: Vec<Value> = v2
+        .events_after(0, &["app.*"])
+        .await
+        .into_iter()
+        .filter(|e| !events_before.contains(&e["id"].as_u64().expect("event id")))
+        .collect();
+    let mut got: Vec<(String, String)> = new_events
+        .iter()
+        .map(|e| {
+            (
+                e["type"].as_str().unwrap_or("").to_string(),
+                e["app_id"].as_str().unwrap_or("").to_string(),
+            )
+        })
+        .collect();
+    let mut want = vec![
+        ("app.created".to_string(), "as2".to_string()),
+        ("app.ready".to_string(), "as2".to_string()),
+    ];
+    want.sort();
+    got.sort();
     assert_eq!(
-        v2.events_after(0, &["app.*"]).await.len(),
-        events_before + 1,
-        "only as2 was created"
+        got,
+        want,
+        "only as2 was created and became ready; the unchanged deploys emitted nothing. New events: {}",
+        serde_json::to_string(&new_events).unwrap_or_default()
     );
     settle().await;
     assert_eq!(

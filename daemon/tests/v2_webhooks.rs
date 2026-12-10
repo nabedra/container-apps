@@ -194,7 +194,7 @@ async fn webhook_validation_refuses_each_defect_whole() {
     api.secret_put(KEY, SECRET).await.ok();
     let rev = api.revision().await;
     let head = api.event_head().await;
-    let url = "https://127.0.0.1:9/hook";
+    let url = "https://127.0.0.1:9000/hook";
     let name64 = "w".repeat(64);
 
     let cases: Vec<(&str, Value, &str)> = vec![
@@ -408,9 +408,9 @@ async fn webhook_scope_read_key_reads_and_cannot_write() {
 /// metadata included) on any port and port 7400 or 2019 on loopback, the unspecified address or
 /// a machine of the cluster are `invalid` at create; a loopback receiver on another port is
 /// accepted. Covers SEC-040 (plan-silent; not a launch blocker). The rebinding half of the
-/// record (a name that resolves to a forbidden address at delivery time) is not covered.
+/// record (a name that resolves to a forbidden address at delivery time) is covered by
+/// `v2_webhook_targets.rs`.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-#[ignore = "PRODUCT: webhook URLs to link-local, 169.254.169.254 and daemon ports (7400, 2019) are accepted (v2/validate/webhook.rs checks only the scheme, host syntax and port range); SEC-040 asks for invalid"]
 async fn webhook_url_cannot_target_daemon_endpoints() {
     let env = Env::new(3, 1, Some(hooks)).await;
     let api = env.api();

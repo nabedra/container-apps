@@ -318,6 +318,8 @@ async fn jobs_crons_events_webhooks() {
     let mut c = Cluster::new(6).await;
     c.tweak = Some(|cfg: &mut nabedra_container_apps::NodeConfig| {
         cfg.extra_webhook_roots = vec![WEBHOOK_ROOT.get().unwrap().clone()];
+        // The receiver is on loopback (DECISIONS 29).
+        cfg.allow_loopback_webhooks = true;
     });
     for _ in 0..4 {
         c.add_node(NodeOpts::default()).await;

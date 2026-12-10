@@ -626,10 +626,13 @@ pub fn trusted_acceptor() -> tokio_rustls::TlsAcceptor {
     tokio_rustls::TlsAcceptor::from(trusted().ca.server_config())
 }
 
-/// A `tweak` function: the daemons trust the test CA (`extra_webhook_roots`) and give a
-/// receiver 3 s to answer; the retry delays stay at the harness's 100 ms to 800 ms.
+/// A `tweak` function: the daemons trust the test CA (`extra_webhook_roots`), may deliver to the
+/// loopback receivers of a test (`allow_loopback_webhooks`, DECISIONS 29: off by default, and
+/// the daemon's own ports stay refused) and give a receiver 3 s to answer; the retry delays
+/// stay at the harness's 100 ms to 800 ms.
 pub fn hooks(cfg: &mut NodeConfig) {
     cfg.extra_webhook_roots = vec![trusted().path.clone()];
+    cfg.allow_loopback_webhooks = true;
     cfg.webhook_timeout = Duration::from_secs(3);
 }
 
