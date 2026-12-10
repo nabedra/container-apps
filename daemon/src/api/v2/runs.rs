@@ -265,6 +265,7 @@ pub async fn logs(
             (machine, rec.info.advertise),
             &instance,
             &query,
+            &request_id,
         )
         .await?
     };
@@ -278,13 +279,15 @@ pub async fn logs(
     Ok(resp)
 }
 
-/// The log lines of `instance` from the machine that ran it.
+/// The log lines of `instance` from the machine that ran it. The read carries this request's
+/// id, which the machine keeps (`http::request_id`): one request has one id end to end.
 async fn peer_logs(
     r: &Req,
     cluster: &crate::NodeCluster,
     (machine, addr): (MachineId, std::net::SocketAddr),
     instance: &InstanceId,
     query: &LogQuery,
+    request_id: &str,
 ) -> Result<LogLines> {
     let path = format!(
         "/peer/v1/jobs/{}/{}/{}/logs{}",
@@ -293,10 +296,14 @@ async fn peer_logs(
         instance.ordinal,
         crate::api::peer::log_query_string(query)
     );
-    let req = Request::builder()
+    let mut req = Request::builder()
         .method(Method::GET)
         .uri(path)
-        .header(header::HOST, addr.to_string())
+        .header(header::HOST, addr.to_string());
+    if !request_id.is_empty() {
+        req = req.header(http::REQUEST_ID_HEADER, request_id);
+    }
+    let req = req
         .body(http_body_util::Full::new(Bytes::new()))
         .map_err(|e| Error::invalid(format!("request: {e}")))?;
     let tls = http::member_tls(cluster, machine)?;
