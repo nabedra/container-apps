@@ -275,10 +275,9 @@ pub fn cron_pass(snap: &ClusterSnapshot, now: Millis) -> Vec<Command> {
         .map(|row| (row.cron.as_str(), row))
         .collect();
     let mut out = Vec::new();
+    // A stopped app's crons keep their schedule (DECISIONS 26): a cron's app is network and
+    // ownership context only; `crons.pause` is what holds a cron.
     for (app, cron) in &snap.crons {
-        if snap.apps.iter().any(|a| &a.name == app && a.stopped) {
-            continue;
-        }
         if !snap
             .jobs
             .iter()
