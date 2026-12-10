@@ -1258,13 +1258,21 @@ class Transport:
         self, status: int | None, decoded: Any, request_id: str | None, redact: Sequence[str]
     ) -> ContainerAppsError:
         error = error_from_wire(status, decoded, request_id=request_id)
-        message = self._key.redact(error.message)
-        code = self._key.redact(error.code)
-        for secret in redact:
-            if isinstance(secret, str) and secret:
-                message = message.replace(secret, "***")
-                code = code.replace(secret, "***")
-        error.message, error.code = message, code
+        secrets = [secret for secret in redact if isinstance(secret, str) and secret]
+
+        def scrub(text: str) -> str:
+            text = self._key.redact(text)
+            for secret in secrets:
+                text = text.replace(secret, "***")
+            return text
+
+        # Every field that comes from the wire is masked: a careless daemon may quote a secret
+        # value, a password or a token in any of them, and each one reaches str(), repr() or an
+        # attribute of the exception.
+        message = scrub(error.message)
+        error.message, error.code = message, scrub(error.code)
+        error.path = None if error.path is None else scrub(error.path)
+        error.request_id = None if error.request_id is None else scrub(error.request_id)
         error.args = (message,)
         if error.code == "incompatible_api":
             return self._poison(
