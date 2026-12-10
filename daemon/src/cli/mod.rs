@@ -1368,40 +1368,61 @@ pub async fn events(g: &Global, a: EventsArgs) -> Result<()> {
 /// v2.md §13: a stream with no data at all (the server sends an empty keepalive line after
 /// 15 s of silence) for this long is a broken connection.
 const EVENT_SILENCE: Duration = Duration::from_secs(45);
-/// v2.md §6.2 budget for one break of `nca events --follow`: at most this many reconnect
-/// attempts, doubling back-off (plus 0-20 % jitter), all within [`EVENT_RETRY_WINDOW`].
-const EVENT_RETRY_DELAYS_MS: [u64; 5] = [500, 1_000, 2_000, 4_000, 8_000];
+/// DECISIONS 41 (the SDK watch's budget too): `nca events --follow` gives up after this many
+/// consecutive failed attempts, waiting these delays (plus 0-20 % jitter) before each retry,
+/// all within [`EVENT_RETRY_WINDOW`] of the first failure. An attempt failed when its stream
+/// did not open, or ended before it delivered an event and before it stayed open
+/// [`EVENT_SILENCE`]; a stream that did either starts the budget again.
+const EVENT_ATTEMPTS: usize = 5;
+const EVENT_RETRY_DELAYS_MS: [u64; EVENT_ATTEMPTS] = [500, 1_000, 2_000, 4_000, 8_000];
 const EVENT_RETRY_WINDOW: Duration = Duration::from_secs(300);
 
-/// `nca events --follow` (v2.md §13.1): prints each event once, in order. On a transport
-/// break, a `503`/`504`, a stream that ends, or [`EVENT_SILENCE`] without data, it reconnects
-/// with `cursor` = the last printed id within the §6.2 budget, and never prints an id twice.
-/// Without `--cursor` it starts at the current head ("from now"). `cursor_expired` ends it
-/// with what was missed; any other error ends it.
+/// `nca events --follow` (v2.md §13.1): prints each event once, in order. Without `--cursor`
+/// it follows from now: the first stream is opened without a cursor and its
+/// `X-NCA-Event-Cursor` header names where it starts (one request). On a transport break, a
+/// `503`/`504`, a stream that ends, or [`EVENT_SILENCE`] without data, it reconnects with
+/// `cursor` = the last printed id (or the header's cursor) within the DECISIONS 41 budget, and
+/// never prints an id twice. `cursor_expired` ends it with what was missed; any other error
+/// ends it.
 async fn follow_events(
     g: &Global,
     cl: &Client,
     base: Vec<String>,
     cursor: Option<u64>,
-    daemon: bool,
+    _daemon: bool,
 ) -> Result<()> {
-    let mut last = match cursor {
-        Some(c) => c,
-        None => event_head(cl, daemon).await?,
-    };
-    // The current break: when it started and the reconnect attempts made since.
-    let mut broken: Option<(std::time::Instant, usize)> = None;
+    let mut last: Option<u64> = cursor;
+    // Consecutive failed attempts, retries made, and when the current failure run started.
+    let mut failed = 0usize;
+    let mut retries = 0usize;
+    let mut since: Option<std::time::Instant> = None;
     loop {
         let mut q = base.clone();
-        q.push(format!("cursor={last}"));
+        if let Some(c) = last {
+            q.push(format!("cursor={c}"));
+        }
         q.push("follow=true".into());
         let opened_at = std::time::Instant::now();
         let mut delivered = false;
-        let why = match cl.stream(&with_query("/v2/events", &q)).await {
+        let why = match cl.stream_with_headers(&with_query("/v2/events", &q)).await {
             Err(e) => e,
-            Ok(s) => {
-                if broken.is_some() {
-                    eprintln!("reconnected; following the events after {last}");
+            Ok((headers, s)) => {
+                if last.is_none() {
+                    let start = headers
+                        .get(crate::v2::EVENT_CURSOR_HEADER)
+                        .and_then(|v| v.to_str().ok())
+                        .and_then(|v| v.trim().parse::<u64>().ok())
+                        .ok_or_else(|| {
+                            Error::unavailable(format!(
+                                "the event stream did not name its start cursor ({})",
+                                crate::v2::EVENT_CURSOR_HEADER
+                            ))
+                        })?;
+                    last = Some(start);
+                }
+                let mut at = last.unwrap_or(0);
+                if since.is_some() {
+                    eprintln!("reconnected; following the events after {at}");
                 }
                 let mut lines = Box::pin(client::ndjson(silence_limited(s)));
                 loop {
@@ -1417,7 +1438,7 @@ async fn follow_events(
                         .get("id")
                         .or_else(|| ev.get("seq"))
                         .and_then(Value::as_u64);
-                    if id.is_some_and(|id| id <= last) {
+                    if id.is_some_and(|id| id <= at) {
                         continue;
                     }
                     let line = if g.json {
@@ -1434,36 +1455,43 @@ async fn follow_events(
                         return Ok(());
                     }
                     if let Some(id) = id {
-                        last = id;
+                        at = id;
+                        last = Some(id);
                     }
                     delivered = true;
                 }
             }
         };
+        let after = last.map_or_else(|| "the start".to_string(), |c| format!("event {c}"));
+        let resume = last.map_or_else(String::new, |c| format!("; resume with --cursor {c}"));
         if why.code == ErrorCode::CursorExpired {
             return Err(Error::cursor_expired(format!(
-                "the events after {last} were trimmed (retention) before they could be read, so \
-                 some events were missed; run nca events --follow again without --cursor to \
+                "the events after {after} were trimmed (retention) before they could be read, \
+                 so some events were missed; run nca events --follow again without --cursor to \
                  follow from now ({})",
                 why.message
             )));
         }
         if !matches!(why.code, ErrorCode::Unavailable | ErrorCode::UnknownOutcome) {
-            eprintln!("the event stream stopped after event {last}");
+            eprintln!("the event stream stopped after {after}");
             return Err(why);
         }
-        // A stream that delivered events or stayed open ends the previous break.
+        // A stream that delivered events or stayed open starts the budget again.
         if delivered || opened_at.elapsed() >= EVENT_SILENCE {
-            broken = None;
+            failed = 0;
+            retries = 0;
+            since = None;
+        } else {
+            failed += 1;
         }
-        let (since, attempts) = broken.get_or_insert((std::time::Instant::now(), 0));
-        let Some(base_ms) = EVENT_RETRY_DELAYS_MS.get(*attempts).copied() else {
+        let started = *since.get_or_insert_with(std::time::Instant::now);
+        if failed >= EVENT_ATTEMPTS {
             eprintln!(
-                "the event stream could not be resumed after {} attempts; resume with --cursor {last}",
-                EVENT_RETRY_DELAYS_MS.len()
+                "the event stream could not be resumed after {EVENT_ATTEMPTS} attempts{resume}"
             );
             return Err(why);
-        };
+        }
+        let base_ms = EVENT_RETRY_DELAYS_MS[retries.min(EVENT_ATTEMPTS - 1)];
         let jitter = u64::from(
             std::time::SystemTime::now()
                 .duration_since(std::time::UNIX_EPOCH)
@@ -1471,19 +1499,19 @@ async fn follow_events(
                 .subsec_nanos(),
         ) % 21;
         let delay = Duration::from_millis(base_ms + base_ms * jitter / 100);
-        if since.elapsed() + delay > EVENT_RETRY_WINDOW {
+        if started.elapsed() + delay > EVENT_RETRY_WINDOW {
             eprintln!(
-                "the event stream could not be resumed within {} s; resume with --cursor {last}",
+                "the event stream could not be resumed within {} s{resume}",
                 EVENT_RETRY_WINDOW.as_secs()
             );
             return Err(why);
         }
-        *attempts += 1;
+        retries += 1;
         eprintln!(
-            "the event stream broke after event {last} ({why}); reconnecting in {:.1} s \
-             (attempt {attempts}/{})",
+            "the event stream broke after {after} ({why}); reconnecting in {:.1} s \
+             (attempt {}/{EVENT_ATTEMPTS})",
             delay.as_secs_f64(),
-            EVENT_RETRY_DELAYS_MS.len()
+            failed + 1,
         );
         tokio::time::sleep(delay).await;
     }
@@ -1505,48 +1533,6 @@ fn silence_limited(s: crate::types::LogStream) -> crate::types::LogStream {
             )),
         }
     }))
-}
-
-/// The newest event id, where `--follow` without `--cursor` starts (v2.md §13.1 "from now").
-/// The client does not expose the stream's `X-NCA-Event-Cursor` header, so the head is found
-/// with one-event pages: an empty page after `c` means `c` is at or past the head, and
-/// `cursor_expired` means events after `c` existed (and were trimmed).
-async fn event_head(cl: &Client, daemon: bool) -> Result<u64> {
-    let after = |c: u64| async move {
-        let mut q = vec![format!("cursor={c}"), "limit=1".to_string()];
-        if daemon {
-            q.push("scope=daemon".into());
-        }
-        match cl
-            .request::<Value>("GET", &with_query("/v2/events", &q), None, &[])
-            .await
-        {
-            Ok(page) => Ok::<bool, Error>(
-                page["items"].as_array().is_some_and(|i| !i.is_empty())
-                    || page["next_page_token"].is_string(),
-            ),
-            Err(e) if e.code == ErrorCode::CursorExpired => Ok(true),
-            Err(e) => Err(e),
-        }
-    };
-    if !after(0).await? {
-        return Ok(0);
-    }
-    // Events exist after `lo`; none after `hi` once the doubling stops.
-    let (mut lo, mut hi) = (0u64, 1u64);
-    while after(hi).await? {
-        lo = hi;
-        hi = hi.saturating_mul(2);
-    }
-    while hi - lo > 1 {
-        let mid = lo + (hi - lo) / 2;
-        if after(mid).await? {
-            lo = mid;
-        } else {
-            hi = mid;
-        }
-    }
-    Ok(hi)
 }
 
 /// A stream line `{"error": {...}}` ends the stream with that error (v2.md §13).
