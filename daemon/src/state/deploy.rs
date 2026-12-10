@@ -862,6 +862,19 @@ fn validate_state(ctx: &Ctx<'_>, candidates: &[Candidate]) -> Result<()> {
                 return Err(route_taken(cand, j, r, owner));
             }
         }
+        // A volume removed without `retain` is deleted, not taken back by a redeploy.
+        for (path, v) in &cand.spec.volumes {
+            if super::volumes_v2::being_deleted(ctx.c, &cand.id, &v.name)? {
+                let key = serde_json::to_string(path).unwrap_or_default();
+                let path = cand.path(&format!("volumes[{key}]"));
+                return Err(Error::conflict(format!(
+                    "{path}: volume {:?} was removed without retain and is still being \
+                     deleted; declare it again once its deletion is done",
+                    v.name
+                ))
+                .with_path(path));
+            }
+        }
         if let Some(stored) = &cand.stored {
             let before = parse_declared("", &stored.declared)?;
             let old: BTreeMap<&str, &wire::VolumeDecl> = before

@@ -796,8 +796,22 @@ pub(crate) fn volume_removed(ctx: &Ctx<'_>, app: &str, name: &str, retain: bool)
     Ok(())
 }
 
-/// (deploy) `name` of `app` is declared by this commit: a retained or removed row is the
-/// app's again (its data comes back), and the app's labels and incarnation follow.
+/// (deploy) Whether volume `name` of `app` was removed without `retain` and its disks are
+/// still being detached or deleted (plan `cluster/app/volumes.md`, "With `retain=False`,
+/// external volumes get `volume.delete`"): declaring it again must wait, its data does not
+/// come back. A `failed` deletion is final and is taken back like a retained row.
+pub(crate) fn being_deleted(c: &Connection, app: &str, name: &str) -> Result<bool> {
+    Ok(c.query_row(
+        "SELECT EXISTS(SELECT 1 FROM volume_v2 WHERE app = ?1 AND name = ?2
+                       AND removed = 1 AND retained = 0 AND state != 'failed')",
+        params![app, name],
+        |r| r.get(0),
+    )?)
+}
+
+/// (deploy) `name` of `app` is declared by this commit: a retained (or failed removed) row
+/// is the app's again (its data comes back), and the app's labels and incarnation follow.
+/// A row being deleted is not taken back ([`being_deleted`]; the deploy refuses it first).
 pub(crate) fn volume_declared(
     ctx: &Ctx<'_>,
     app: &str,
@@ -807,7 +821,8 @@ pub(crate) fn volume_declared(
 ) -> Result<()> {
     ctx.c.execute(
         "UPDATE volume_v2 SET removed = 0, retained = 0, labels = ?3, incarnation = ?4
-         WHERE app = ?1 AND name = ?2",
+         WHERE app = ?1 AND name = ?2
+           AND NOT (removed = 1 AND retained = 0 AND state != 'failed')",
         params![
             app,
             name,
