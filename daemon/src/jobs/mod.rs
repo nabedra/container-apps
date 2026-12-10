@@ -749,8 +749,9 @@ pub fn job_drain_timeout() -> Millis {
 }
 
 /// COR-019: stop intents on the allocations of job attempts whose machine has been draining
-/// or leaving for [`job_drain_timeout`] (`draining_since`: when this leader first saw each
-/// machine in that state, per term). Once the machine confirms the container removed,
+/// or leaving for [`job_drain_timeout`] (`draining_since`: the committed time each machine
+/// entered that state, or the drain's deadline minus [`job_drain_timeout`] when its drain has
+/// one; [`JobTask`] fills it). Once the machine confirms the container removed,
 /// `apply` records the attempt preempted and [`job_pass`] starts the next one elsewhere,
 /// so a job that never ends never blocks a drain or a graceful leave.
 pub fn drain_pass(
@@ -814,9 +815,14 @@ impl LeaderTask for JobTask {
     }
     async fn tick(&mut self, ctx: &LeaderContext) -> Result<()> {
         let reader = ctx.state.clone();
-        let (snap, stopping, vacating) = crate::probe::blocking(move || {
+        let (snap, stopping, vacating, drains) = crate::probe::blocking(move || {
             let (snap, stopping) = reader.job_inputs()?;
-            Ok::<_, Error>((snap, stopping, reader.vacating_since()?))
+            Ok::<_, Error>((
+                snap,
+                stopping,
+                reader.vacating_since()?,
+                reader.running_drains()?,
+            ))
         })
         .await
         .map_err(Error::internal)??;
@@ -842,6 +848,15 @@ impl LeaderTask for JobTask {
                 let seen = self.draining_since.entry(m.id).or_insert(now);
                 if let Some(since) = vacating.get(&m.id) {
                     *seen = *since;
+                }
+                // A drain with a deadline stops the attempts still there at that deadline
+                // (v2.md §11.4, COR-019); without one, [`job_drain_timeout`] after it began.
+                if let Some(deadline) = drains
+                    .iter()
+                    .find(|e| e.machine == m.id)
+                    .and_then(|e| e.deadline)
+                {
+                    *seen = deadline.saturating_sub(job_drain_timeout());
                 }
             }
         }

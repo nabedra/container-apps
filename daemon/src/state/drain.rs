@@ -7,7 +7,9 @@
 //! evacuation, deadline passed, drain cancelled) is back to `active`. A new `StartDrain` on a
 //! machine whose last episode failed starts a new episode. The pods leave the machine the
 //! 1.0.0 way: `SetMachineState{Draining}` makes the reconciler move them and preempts cron
-//! runs there (`machines::track_vacate`).
+//! runs there (`machines::track_vacate`): a run attempt still on the machine at the drain's
+//! deadline (10 minutes after it began without one) is stopped and its run starts its next
+//! attempt elsewhere (COR-019, `jobs::drain_pass`).
 
 use super::apply::{Ctx, violates};
 use super::db;
@@ -246,13 +248,21 @@ pub(crate) fn finish_drain(
 /// Why evacuating `machine` now would leave a pod without a machine, if it would: one of
 /// its running pods has no room on any other eligible machine, or a pod waiting for room
 /// would fit only on it (rules of `scheduler`, [`crate::scheduler::Fit`]).
+///
+/// A cron or handler run's attempt there is no pod to evacuate (COR-019): it keeps running
+/// until the drain's deadline, then it is stopped and its run starts its next attempt on
+/// another eligible machine (`jobs::drain_pass`, `jobs::job_pass`), so it never makes a drain
+/// unsafe.
 pub fn evacuation_unsafe(snap: &ClusterSnapshot, machine: MachineId) -> Option<String> {
     let none = BTreeSet::new();
     let this: BTreeSet<MachineId> = [machine].into_iter().collect();
     let mut elsewhere = crate::scheduler::Fit::new(snap, &this, &none);
     let mut seen = BTreeSet::new();
     for r in &snap.allocations {
-        if r.machine != machine || r.state != AllocationState::Active {
+        if r.machine != machine
+            || r.state != AllocationState::Active
+            || super::rollout::is_run(&r.instance)
+        {
             continue;
         }
         if !seen.insert(r.instance.clone()) {
@@ -283,6 +293,10 @@ pub fn evacuation_unsafe(snap: &ClusterSnapshot, machine: MachineId) -> Option<S
     None
 }
 
+/// How long past its deadline a drain waits for the run attempts stopped at that deadline:
+/// the stop grace period (SIGTERM, SIGKILL after 30 s) plus 60 s (COR-019).
+pub const RUN_STOP_MARGIN_MS: Millis = 90_000;
+
 /// What the drain task decides for one running episode at `now`, if anything.
 fn decide(snap: &ClusterSnapshot, e: &DrainEpisode, now: Millis) -> Option<Command> {
     let finish = |outcome, message: Option<String>| Command::FinishDrain {
@@ -297,11 +311,23 @@ fn decide(snap: &ClusterSnapshot, e: &DrainEpisode, now: Millis) -> Option<Comma
             Some(format!("the drain was cancelled: the machine is {:?}", m.state).to_lowercase()),
         ));
     }
-    if e.deadline.is_some_and(|d| now >= d) {
-        return Some(finish(DrainOutcome::Failed, Some("timed out".into())));
-    }
-    if !snap.allocations.iter().any(|r| r.machine == e.machine) {
+    let left: Vec<&AllocationRecord> = snap
+        .allocations
+        .iter()
+        .filter(|r| r.machine == e.machine)
+        .collect();
+    if left.is_empty() {
         return Some(finish(DrainOutcome::Completed, None));
+    }
+    if let Some(deadline) = e.deadline.filter(|d| now >= *d) {
+        // COR-019: run attempts still there are stopped at the deadline (`jobs::drain_pass`)
+        // and their runs go on elsewhere; the drain waits for them for the stop grace period
+        // and a margin. Any pod still there makes it a timeout at once.
+        let runs_only = left.iter().all(|r| super::rollout::is_run(&r.instance));
+        if !runs_only || now >= deadline.saturating_add(RUN_STOP_MARGIN_MS) {
+            return Some(finish(DrainOutcome::Failed, Some("timed out".into())));
+        }
+        return None;
     }
     evacuation_unsafe(snap, e.machine).map(|why| {
         finish(
