@@ -888,7 +888,6 @@ async fn ft304_slot_waits_for_its_unreachable_machine_and_never_gets_empty_data(
 /// the slot start elsewhere with an empty volume: after more reschedule delays the pod is still
 /// pending and no volume directory exists on the other machine (plan: "if the machine is gone
 /// the slot stays pending rather than starting with empty data").
-#[ignore = "PRODUCT: after machines.remove(force) the slot of a local persistent volume starts on another machine with an empty volume"]
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn ft304_forced_removal_of_the_machine_does_not_empty_the_slot() {
     let mut v = vfleet(1, 1, vec![w_plain(100), w_plain(100)], Tune::quiet()).await;
@@ -1335,7 +1334,6 @@ async fn cor030_rollback_keeps_the_declared_volume_and_drops_the_added_one() {
 /// difference, the pod keeps its container and generation and the data is intact. A shrink is
 /// refused and changes nothing. Negative control: the same redeploy at the old size changes no
 /// allocation.
-#[ignore = "PRODUCT: growing a local volume does not raise the machine's allocated disk (the allocation keeps the size at placement)"]
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn cor315_local_volume_growth_updates_the_reservation_without_a_restart() {
     let v = vfleet(6, 1, vec![w_plain(20)], Tune::quiet()).await;
@@ -1403,7 +1401,6 @@ async fn cor315_local_volume_growth_updates_the_reservation_without_a_restart() 
 /// refused with `conflict` and changes nothing: the volume keeps its size and its data, the pod
 /// keeps its container, nothing else of the deployment commits, and a growth that fits then
 /// succeeds (the rubric and BETA-BLOCKERS call this `conflict`; v2.md does not name a code).
-#[ignore = "PRODUCT: a deploy that grows a local volume beyond the free disk of its machine is accepted (200), not conflict"]
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn edge024_growth_beyond_the_free_disk_is_refused() {
     let v = vfleet(7, 1, vec![w_plain(20)], Tune::quiet()).await;
@@ -1438,6 +1435,443 @@ async fn edge024_growth_beyond_the_free_disk_is_refused() {
     assert_eq!(
         api.get("/v2/apps/db/volumes/data").await.ok()["volume"]["size"],
         json!(20 * GIB)
+    );
+    v.shutdown().await;
+}
+
+/// What a refused growth must leave exactly as it was.
+#[derive(Debug, PartialEq)]
+struct Snap {
+    revision: u64,
+    size: Value,
+    /// Allocated disk of every worker, in order.
+    allocated: Vec<i64>,
+    /// Ids of the running containers of the app, sorted.
+    containers: Vec<String>,
+}
+
+async fn snap(v: &V, app: &str) -> Snap {
+    let api = v.api();
+    let mut allocated = Vec::new();
+    for &w in &v.workers {
+        allocated.push(v.disk_allocated(w).await);
+    }
+    let mut containers: Vec<String> = running(&v.f, app).into_iter().map(|c| c.id).collect();
+    containers.sort();
+    Snap {
+        revision: api.revision().await,
+        size: api.get(&format!("/v2/apps/{app}/volumes/data")).await.ok()["volume"]["size"].clone(),
+        allocated,
+        containers,
+    }
+}
+
+/// Deploys `decl` and expects `409 conflict` at `volumes["/data"].size` that names the machine
+/// at node `lacking` (and no other worker), with nothing committed (v2.md §11.5).
+async fn refuse_growth(v: &V, decl: AppJson, lacking: usize, what: &str) {
+    let api = v.api();
+    let before = snap(v, "db").await;
+    let e = api.deploy(decl).await.expect_error(409, "conflict");
+    assert_eq!(
+        e.path.as_deref(),
+        Some("volumes[\"/data\"].size"),
+        "{what}: {e:?}"
+    );
+    let named = v.f.id(lacking);
+    assert!(
+        e.message.contains(&named),
+        "{what}: the refusal does not name machine {named}: {}",
+        e.message
+    );
+    for &w in v.workers.iter().filter(|w| **w != lacking) {
+        assert!(
+            !e.message.contains(&v.f.id(w)),
+            "{what}: the refusal names a machine that has room: {}",
+            e.message
+        );
+    }
+    assert!(
+        e.message.contains("data") && e.message.contains("free"),
+        "{what}: the refusal says what is needed and what is free: {}",
+        e.message
+    );
+    assert_eq!(
+        snap(v, "db").await,
+        before,
+        "{what}: a refused growth commits nothing"
+    );
+}
+
+/// EDGE-024 [B] (local, two machines of different free disk), v2.md §11.5 "Volumes on
+/// machines": growth needs the difference free on EVERY machine that stores a slot. Two slots on
+/// workers of 20 and 10 GiB, 2 GiB each (18 and 8 GiB free): growing by the smaller free disk
+/// plus one byte is `409` at `volumes["/data"].size` naming the small machine only, and nothing
+/// is committed (revision, volume size, allocated disk, containers); growing by exactly the
+/// smaller free disk is accepted and fills it; one byte more is refused again; the refusal holds
+/// with the app scaled to 0 (the data stays on its machine); a slot that is not placed yet needs
+/// no room, so its volume grows beyond any machine. Negative control: the accepted growth is the
+/// same request one byte smaller.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn edge024_growth_needs_the_free_disk_of_every_machine_that_stores_a_slot() {
+    let v = vfleet(0, 1, vec![w_plain(20), w_plain(10)], Tune::quiet()).await;
+    let api = v.api();
+    let (big, small) = (v.workers[0], v.workers[1]);
+    api.deploy(local_db("db", 2 * GIB, 2)).await.ok();
+    let s = slots(&v, "db", "data", TT, 2).await;
+    write_slots(&s);
+    assert_ne!(
+        s[0].node, s[1].node,
+        "premise: the two slots are on two machines"
+    );
+    assert_eq!(v.disk_allocated(big).await, 2 * GIB as i64);
+    assert_eq!(v.disk_allocated(small).await, 2 * GIB as i64);
+    assert_eq!(v.f.res(small).await[3].2, 8 * GIB as i64, "8 GiB free");
+
+    // One byte beyond what the small machine has free.
+    refuse_growth(
+        &v,
+        local_db("db", 10 * GIB + 1, 2),
+        small,
+        "growth by 8 GiB + 1 byte",
+    )
+    .await;
+
+    // The same request one byte smaller fits both machines: accepted, nothing restarts.
+    api.deploy(local_db("db", 10 * GIB, 2)).await.ok();
+    for w in [big, small] {
+        wait_until(SHORT, "the growth is allocated", || {
+            let r = v.f.res(w);
+            async move { (r.await[2].2 == 10 * GIB as i64).then_some(()) }
+        })
+        .await;
+    }
+    assert_eq!(v.f.res(small).await[3].2, 0, "the small machine is full");
+    same_slots(&v, "db", "data", TT, &s, "after the growth").await;
+    assert_eq!(
+        api.get("/v2/apps/db/volumes/data").await.ok()["volume"]["size"],
+        json!(10 * GIB)
+    );
+
+    // One byte more than the (now empty) free disk.
+    refuse_growth(
+        &v,
+        local_db("db", 10 * GIB + 1, 2),
+        small,
+        "growth by one byte on a full disk",
+    )
+    .await;
+
+    // Scaled to 0 the slots keep their data and their machines: the refusal holds.
+    api.deploy(local_db("db", 10 * GIB, 0)).await.ok();
+    wait_running(&v.f, "db", 0, 30).await;
+    assert_eq!(v.disk_allocated(small).await, 10 * GIB as i64);
+    refuse_growth(
+        &v,
+        local_db("db", 10 * GIB + 1, 0),
+        small,
+        "growth with no pod running",
+    )
+    .await;
+
+    // A slot that is not placed yet needs no room now: `z` fits no machine (11 GiB, the
+    // machines have 10 and 0 free), is pending, and its volume still grows beyond every disk.
+    api.deploy(vapp("z").vol(TT, "data", "persistent", Some(11 * GIB)))
+        .await
+        .ok();
+    wait_until(SHORT, "z is pending", || {
+        let api = api.clone();
+        async move {
+            let s = api.app_status("z").await.ok();
+            (s["pending_pods"] == json!(1)).then_some(())
+        }
+    })
+    .await;
+    let before = snap(&v, "z").await;
+    api.deploy(vapp("z").vol(TT, "data", "persistent", Some(500 * GIB)))
+        .await
+        .ok();
+    assert_eq!(
+        api.get("/v2/apps/z/volumes/data").await.ok()["volume"]["size"],
+        json!(500 * GIB),
+        "an unplaced slot needs no room"
+    );
+    assert_eq!(
+        snap(&v, "z").await.allocated,
+        before.allocated,
+        "and reserves nothing"
+    );
+    assert!(running(&v.f, "z").is_empty());
+    v.shutdown().await;
+}
+
+/// COR-315 [B] (local), v2.md §11.5 "once committed, the growth counts in `Machine.allocated.disk`
+/// at once": the scheduler's fit uses the grown size. On a worker of 20 GiB, a pod with a 9 GiB
+/// volume fits next to a 2 GiB one (control: it is placed, then removed with `retain=false`);
+/// after the 2 GiB volume grows to 12 GiB (same container, no restart) the same pod is not
+/// placed (pending, nothing reserved, allocated stays 12 GiB, available 8 GiB), and a pod that
+/// fits the 8 GiB left to the byte is.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn cor315_the_scheduler_fits_against_the_grown_size_at_once() {
+    let v = vfleet(1, 1, vec![w_plain(20)], Tune::quiet()).await;
+    let api = v.api();
+    let w = v.workers[0];
+    api.deploy(local_db("db", 2 * GIB, 1)).await.ok();
+    let s0 = slots(&v, "db", "data", TT, 1).await;
+    write_slots(&s0);
+    let probe = || vapp("probe").vol_retain(TT, "data", "persistent", Some(9 * GIB), false);
+
+    // Control: before the growth the probe fits (2 + 9 <= 20).
+    api.deploy(probe()).await.ok();
+    wait_slot_running(&v.f, "probe", 0, 30).await;
+    assert_eq!(v.disk_allocated(w).await, 11 * GIB as i64);
+    api.remove_app("probe").await.ok();
+    wait_until(LONG, "the probe's disk is released", || {
+        let r = v.f.res(w);
+        async move { (r.await[2].2 == 2 * GIB as i64).then_some(()) }
+    })
+    .await;
+
+    // The growth is accepted and counted at once, without a restart.
+    api.deploy(local_db("db", 12 * GIB, 1)).await.ok();
+    wait_until(SHORT, "the growth is allocated", || {
+        let r = v.f.res(w);
+        async move { (r.await[2].2 == 12 * GIB as i64).then_some(()) }
+    })
+    .await;
+    assert_eq!(
+        v.f.res(w).await[3].2,
+        8 * GIB as i64,
+        "available disk follows"
+    );
+    assert_eq!(
+        slot_container(&v.f, "db", 0).map(|c| c.id),
+        Some(s0[0].cid.clone()),
+        "the pod was not restarted"
+    );
+
+    // The same probe no longer fits: pending, nothing reserved, never placed.
+    api.deploy(probe()).await.ok();
+    wait_until(SHORT, "the probe is pending", || {
+        let api = api.clone();
+        async move {
+            let s = api.app_status("probe").await.ok();
+            (s["pending_pods"] == json!(1)).then_some(())
+        }
+    })
+    .await;
+    nap(2000).await;
+    assert!(
+        running(&v.f, "probe").is_empty(),
+        "a pod that needs 9 GiB was placed where 8 GiB are free"
+    );
+    assert_eq!(
+        v.disk_allocated(w).await,
+        12 * GIB as i64,
+        "a pending pod reserves nothing"
+    );
+
+    // Control: what fits the 8 GiB left to the byte is placed.
+    api.deploy(vapp("rest").vol(TT, "data", "persistent", Some(8 * GIB)))
+        .await
+        .ok();
+    wait_slot_running(&v.f, "rest", 0, 30).await;
+    let r = v.f.res(w).await;
+    assert_eq!((r[2].2, r[3].2), (20 * GIB as i64, 0));
+    assert!(running(&v.f, "probe").is_empty());
+    v.shutdown().await;
+}
+
+// ═════════════════════════════ forced removal of a machine ═════════════════════════════
+
+/// A one-slot local volume `db/data` (1 GiB, bytes written) on a worker of two; that worker is
+/// killed and removed with `force`; with `app_stays` false the app is removed first, so the
+/// volume is only retained on it. Returns the fleet, the surviving worker, the removed machine's
+/// id and the slot as it was.
+async fn forced_removal_fixture(lane: usize, app_stays: bool) -> (V, usize, String, Slot) {
+    let mut v = vfleet(lane, 1, vec![w_plain(100), w_plain(100)], Tune::quiet()).await;
+    let api = v.api();
+    api.deploy(local_db("db", GIB, 1)).await.ok();
+    let s0 = slots(&v, "db", "data", TT, 1).await;
+    write_slots(&s0);
+    let (x, y) = (
+        s0[0].node,
+        v.workers
+            .iter()
+            .copied()
+            .find(|w| *w != s0[0].node)
+            .unwrap(),
+    );
+    let xid = v.f.id(x);
+    if !app_stays {
+        api.remove_app("db").await.ok();
+        wait_running(&v.f, "db", 0, 30).await;
+        let st = status(&api, "db", "data").await;
+        assert_eq!(
+            (
+                st.len(),
+                st[0]["state"].clone(),
+                st[0]["machine_id"].clone()
+            ),
+            (1, json!("retained"), json!(xid)),
+            "premise: the volume is retained on the machine that will be removed"
+        );
+    }
+    v.f.c.kill(x).await;
+    // The host is really gone: its containers do not run any more (the fake runtime keeps them
+    // listed otherwise, and "running" would name a pod of a machine that no longer exists).
+    v.f.c.world.power_off(x);
+    wait_machine(&api, &xid, "the machine is unreachable", 60, |m| {
+        m["status"] == json!("unreachable")
+    })
+    .await;
+    api.remove_machine(&xid, true).await.ok();
+    wait_until(LONG, "the machine is gone", || {
+        let (api, xid) = (api.clone(), xid.clone());
+        async move { (api.get(&format!("/v2/machines/{xid}")).await.status == 404).then_some(()) }
+    })
+    .await;
+    (v, y, xid, s0.into_iter().next().unwrap())
+}
+
+/// FT-304 [B], v2.md §11.5: after `machines.remove(id, force=True)` the slot of a declared local
+/// persistent volume stays pending and its `VolumeStatus` says its data was on a machine that is
+/// gone (state `pending`, no machine, the removed machine's id in the message); `apps.pods` lists
+/// the pending pod with no machine; nothing starts on the other machine. The way out is to
+/// remove the app and declare it again: the slot then starts, on the other machine, with an
+/// empty volume. Negative control: the data of the first run is on the dead machine's
+/// directory, and the new directory has none of it.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn ft304_pending_slot_says_its_data_is_gone_and_removing_the_app_is_the_way_out() {
+    let (v, y, xid, s0) = forced_removal_fixture(2, true).await;
+    let api = v.api();
+    let yid = v.f.id(y);
+    let st = wait_until(LONG, "the slot's status says its data is gone", || {
+        let api = api.clone();
+        let xid = xid.clone();
+        async move {
+            let s = slot_status(&api, "db", "data", Some(0)).await?;
+            s["message"]
+                .as_str()
+                .is_some_and(|m| m.contains(&xid))
+                .then_some(s)
+        }
+    })
+    .await;
+    assert_eq!(st["state"], json!("pending"), "{st}");
+    assert!(st["machine_id"].is_null(), "no machine: {st}");
+    assert_eq!(st["volume_id"], json!(s0.vid), "{st}");
+    let msg = st["message"].as_str().unwrap();
+    assert!(
+        msg.contains("removed") && msg.contains("declared again"),
+        "the message says what happened and the way out: {msg}"
+    );
+    let pods = api.pods("db").await;
+    assert!(
+        !pods.is_empty()
+            && pods
+                .iter()
+                .all(|p| p["status"] == json!("pending") && p["machine_id"].is_null()),
+        "the pending pod is listed with no machine: {pods:?}"
+    );
+    nap(3000).await;
+    assert!(
+        running(&v.f, "db").is_empty() && slot_dirs_on(&v, y, "db", "data").is_empty(),
+        "the slot started on the other machine while it should wait"
+    );
+
+    // The way out: remove the app, declare it again.
+    api.remove_app("db").await.ok();
+    wait_until(LONG, "the removed app has no pending pod", || {
+        let api = api.clone();
+        async move { (api.get_app("db").await.status == 404).then_some(()) }
+    })
+    .await;
+    api.deploy(local_db("db", GIB, 1)).await.ok();
+    let c = wait_slot_running(&v.f, "db", 0, 60).await;
+    assert_eq!(c.machine, y, "the slot starts on the surviving machine");
+    let dir = bind_of(&c, TT);
+    assert!(
+        read_file(&dir, "bytes").is_none(),
+        "the slot starts with an empty volume"
+    );
+    assert_ne!(dir, s0.dir, "not the dead machine's directory");
+    let st = wait_state(&api, "db", "data", Some(0), "available", 30).await;
+    assert_eq!(st["machine_id"], json!(yid), "{st}");
+    assert!(st["message"].is_null(), "{st}");
+    v.shutdown().await;
+}
+
+/// FT-304 [B]: the other way out, removing only the VOLUME from the declaration (the app goes on
+/// without it) and declaring it again: the slot starts, with an empty volume, on a machine that
+/// exists.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn ft304_removing_only_the_volume_and_declaring_it_again_starts_the_slot_empty() {
+    let (v, y, xid, s0) = forced_removal_fixture(3, true).await;
+    let api = v.api();
+    wait_until(LONG, "the slot's status says its data is gone", || {
+        let (api, xid) = (api.clone(), xid.clone());
+        async move {
+            let s = slot_status(&api, "db", "data", Some(0)).await?;
+            s["message"]
+                .as_str()
+                .is_some_and(|m| m.contains(&xid))
+                .then_some(())
+        }
+    })
+    .await;
+    assert!(running(&v.f, "db").is_empty(), "premise: the slot waits");
+    // The app without the volume runs at once on the other machine.
+    api.deploy(vapp("db")).await.ok();
+    let c = wait_slot_running(&v.f, "db", 0, 60).await;
+    assert_eq!(c.machine, y);
+    // Declared again, the volume starts empty.
+    api.deploy(local_db("db", GIB, 1)).await.ok();
+    let c = wait_until(LONG, "db runs with the volume mounted", || {
+        let c =
+            slot_container(&v.f, "db", 0).filter(|c| c.spec.binds.iter().any(|b| b.target == TT));
+        async move { c }
+    })
+    .await;
+    assert_eq!(c.machine, y);
+    let dir = bind_of(&c, TT);
+    assert!(
+        read_file(&dir, "bytes").is_none() && dir != s0.dir,
+        "the slot starts with an empty volume"
+    );
+    let st = wait_state(&api, "db", "data", Some(0), "available", 30).await;
+    assert_eq!(st["machine_id"], json!(v.f.id(y)), "{st}");
+    v.shutdown().await;
+}
+
+/// FT-304, v2.md §11.5 "A retained (no longer declared) local volume on a removed machine is
+/// forgotten with it": the app is removed (the volume is `retained` on machine X, control), X is
+/// killed and removed with `force`: the status names no machine that is gone, nothing is
+/// allocated for it on the other machine, and declaring the app again starts it at once with an
+/// empty volume (nothing pins it to the dead machine).
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn ft304_a_retained_local_volume_on_a_removed_machine_is_forgotten() {
+    let (v, y, xid, s0) = forced_removal_fixture(4, false).await;
+    let api = v.api();
+    let st = status(&api, "db", "data").await;
+    assert!(
+        st.iter().all(|s| s["machine_id"] != json!(xid)),
+        "the status still names the removed machine: {st:?}"
+    );
+    assert!(
+        st.iter().all(|s| s["state"] != json!("pending")),
+        "a retained volume of a removed machine is not a pending slot: {st:?}"
+    );
+    assert_eq!(
+        v.disk_allocated(y).await,
+        0,
+        "nothing is held on the survivor"
+    );
+    api.deploy(local_db("db", GIB, 1)).await.ok();
+    let c = wait_slot_running(&v.f, "db", 0, 60).await;
+    assert_eq!(c.machine, y);
+    assert!(
+        read_file(&bind_of(&c, TT), "bytes").is_none() && bind_of(&c, TT) != s0.dir,
+        "the forgotten volume starts empty"
     );
     v.shutdown().await;
 }
