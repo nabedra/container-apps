@@ -88,6 +88,135 @@ impl RequestOrder {
     }
 }
 
+/// One segment of a §5 path, ordered by where it comes in the request body: a field by its
+/// place in its object as v2.md §7.1 (`to_dict()`) lists the fields (an unknown field after
+/// the known ones, by name), a list entry by its index, a map entry by its key.
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub enum PathSeg {
+    Field(u8, String),
+    Index(usize),
+    Key(String),
+}
+
+/// The object a §5 path segment is in, for the field order of [`document_position`].
+#[derive(Clone, Copy)]
+enum Obj {
+    App,
+    Pod,
+    Scale,
+    Metric,
+    Route,
+    Volume,
+    Handler,
+    Other,
+}
+
+/// The rank of field `name` in object `obj` (v2.md §7.1 order) and the object it holds.
+fn field_rank(obj: Obj, name: &str) -> (u8, Obj) {
+    let fields: &[&str] = match obj {
+        // `apps` is the batch root (`apps[i].`), whose entries are apps.
+        Obj::App => &[
+            "apps", "id", "pod_spec", "scale", "routes", "volumes", "labels", "handlers",
+        ],
+        Obj::Pod => &[
+            "image",
+            "port",
+            "cpu",
+            "memory",
+            "max_cpu",
+            "max_memory",
+            "env",
+            "command",
+            "health",
+            "metrics_port",
+        ],
+        Obj::Scale => &[
+            "min",
+            "max",
+            "rules",
+            "scale_up_cooldown",
+            "scale_down_cooldown",
+        ],
+        Obj::Metric => &["type", "name", "target", "aggregation", "source", "max_age"],
+        Obj::Route => &["domain", "path", "https"],
+        Obj::Volume => &["name", "type", "size", "retain"],
+        Obj::Handler => &["event", "pod_spec", "timeout"],
+        Obj::Other => &[],
+    };
+    let holds = match (obj, name) {
+        (Obj::App, "apps") => Obj::App,
+        (Obj::App | Obj::Handler, "pod_spec") => Obj::Pod,
+        (Obj::App, "scale") => Obj::Scale,
+        (Obj::App, "routes") => Obj::Route,
+        (Obj::App, "volumes") => Obj::Volume,
+        (Obj::App, "handlers") => Obj::Handler,
+        (Obj::Scale, "rules") => Obj::Metric,
+        _ => Obj::Other,
+    };
+    let rank = fields
+        .iter()
+        .position(|f| *f == name)
+        .and_then(|p| u8::try_from(p).ok())
+        .unwrap_or(u8::MAX);
+    (rank, holds)
+}
+
+/// Where the §5 path of an app declaration error (`handlers[1].pod_spec.env["S"]`, with
+/// `apps[i].` in a batch) comes in the request body: of two errors the one whose position
+/// is smaller comes first in document order (v2.md §5). Fields follow the order of §7.1,
+/// list entries the request's index, map entries their key; a path comes before the paths
+/// inside it.
+pub fn document_position(path: &str) -> Vec<PathSeg> {
+    let mut out = Vec::new();
+    let mut obj = Obj::App;
+    let mut rest = path;
+    while !rest.is_empty() {
+        if let Some(r) = rest.strip_prefix('.') {
+            rest = r;
+        } else if let Some(r) = rest.strip_prefix("[\"") {
+            // A JSON string key: up to the first quote that is not escaped.
+            let mut end = None;
+            let mut escaped = false;
+            for (i, ch) in r.char_indices() {
+                match ch {
+                    _ if escaped => escaped = false,
+                    '\\' => escaped = true,
+                    '"' => {
+                        end = Some(i);
+                        break;
+                    }
+                    _ => {}
+                }
+            }
+            let Some(end) = end else {
+                out.push(PathSeg::Key(r.to_string()));
+                break;
+            };
+            let raw = &r[..end];
+            let key = serde_json::from_str::<String>(&format!("\"{raw}\""))
+                .unwrap_or_else(|_| raw.to_string());
+            out.push(PathSeg::Key(key));
+            let tail = &r[end + 1..];
+            rest = tail.strip_prefix(']').unwrap_or(tail);
+        } else if let Some(r) = rest.strip_prefix('[') {
+            let (n, tail) = r.split_once(']').unwrap_or((r, ""));
+            out.push(match n.parse::<usize>() {
+                Ok(i) => PathSeg::Index(i),
+                Err(_) => PathSeg::Key(n.to_string()),
+            });
+            rest = tail;
+        } else {
+            let end = rest.find(['.', '[']).unwrap_or(rest.len());
+            let (name, tail) = rest.split_at(end);
+            let (rank, holds) = field_rank(obj, name);
+            out.push(PathSeg::Field(rank, name.to_string()));
+            obj = holds;
+            rest = tail;
+        }
+    }
+    out
+}
+
 /// `declared` may hold plain env values, which can be sensitive: never printed.
 impl fmt::Debug for Normalized {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {

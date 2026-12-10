@@ -202,8 +202,17 @@ pub(super) async fn prepare(
     for (i, (a, n)) in apps.iter().zip(normalized).enumerate() {
         let stored = state.app_decl(&a.id)?;
         let paths = image_paths(&n.declared, &n.order);
+        // Resolved in the order of their first use in the request, so the first image that
+        // cannot be resolved is the first in document order (v2.md §5), not the first by name.
+        let mut ordered: Vec<&String> = n.images.iter().collect();
+        ordered.sort_by_cached_key(|image| {
+            paths
+                .get(*image)
+                .map(|p| normalize::document_position(p))
+                .unwrap_or_default()
+        });
         let mut images = BTreeMap::new();
-        for image in &n.images {
+        for image in ordered {
             let reuse = !refresh
                 && stored
                     .as_ref()
