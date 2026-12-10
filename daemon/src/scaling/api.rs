@@ -5,7 +5,8 @@
 //! Reads answer from this voter's memory ([`super::Metrics`]): usage is the sum of the
 //! latest fresh (60 s) samples of the pods counted, `null` when none has one; `custom` is the
 //! latest value per name (app metrics only). A push is a repeatable write that never touches
-//! the Raft log: the receiving voter keeps it and hands it to every other voter.
+//! the Raft log: the receiving voter keeps it and hands it to every other voter. A push keeps
+//! no idempotency receipt (v2.md §6.1): its `Idempotency-Key` is accepted and ignored.
 
 use crate::api::http::{self, ApiResult};
 use crate::api::v2::{Req, voter};
@@ -93,6 +94,12 @@ pub async fn app_metrics(r: Req) -> ApiResult {
 /// `POST /v2/apps/{app_id}/metrics` (`apps.metrics_push`): one custom sample, app-wide or for
 /// one pod of the app, at `timestamp` (default: now). The newest sample per (app, name, pod)
 /// wins; one with the same timestamp replaces it.
+///
+/// Idempotency (decision, v2.md §6.1 and §11.2): a push is latest-value-wins, so repeating it
+/// leaves the same state and needs no receipt. The handler never reads `Idempotency-Key`: a
+/// key is accepted and ignored, a retry with the same key is applied again (harmlessly), and
+/// the same key with another body is applied too, never `409 conflict`. Keeping receipts
+/// would put every push into the replicated state machine, which pushes deliberately avoid.
 pub async fn push(r: Req) -> ApiResult {
     let (cluster, state) = voter(&r.ctx)?;
     let id = segment_after(&r.path, "apps")?.to_string();
@@ -169,6 +176,7 @@ pub async fn push(r: Req) -> ApiResult {
         value: body.value,
         at,
     };
+    // No receipt, no fingerprint check: the `Idempotency-Key` of a push is ignored (above).
     lock(&r)?.record_custom(metric.clone());
     // Every voter holds every push, so the next leader's autoscaler has it (COR-127).
     let share = tokio::spawn(async move { raft.share_metric(&metric).await });
