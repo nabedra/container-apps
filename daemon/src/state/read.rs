@@ -197,6 +197,8 @@ impl StateReader {
             controllers: super::machines::controllers(c)?,
             handler_reserve: super::machines::handler_reserve(c)?,
             image_platforms: image_platforms(c)?,
+            volume_zones: super::volumes_v2::volume_zones(c)?,
+            volume_home_disk: super::volumes_v2::volume_home_disk(c)?,
             ..Default::default()
         };
         for row in db::list_kind(c, Kind::Cell)? {
@@ -2152,5 +2154,43 @@ impl StateReader {
     /// Every drain episode still running.
     pub fn running_drains(&self) -> Result<Vec<super::drain::DrainEpisode>> {
         self.read(super::drain::running)
+    }
+
+    // ── P7: volumes (`state/volumes_v2.rs`) ──
+
+    /// The leader's volume task input: `None` when no app declares an externally provisioned
+    /// volume and none is left (nothing to decide), else the snapshot and every `volume_v2`
+    /// row from one transaction.
+    pub fn volume_inputs(
+        &self,
+    ) -> Result<Option<(ClusterSnapshot, Vec<super::volumes_v2::VolumeRow>)>> {
+        self.read(|c| {
+            if !super::volumes_v2::any_provisioned(c)? {
+                return Ok(None);
+            }
+            Ok(Some((
+                Self::snapshot_from(c)?,
+                super::volumes_v2::all_rows(c)?,
+            )))
+        })
+    }
+
+    /// `GET /v2/volumes`: declared volumes (and retained ones), by app then name.
+    pub fn volume_entries(&self, app: Option<&str>) -> Result<Vec<crate::v2::wire::VolumeEntry>> {
+        self.read(|c| super::volumes_v2::entries(c, app))
+    }
+
+    /// `GET /v2/apps/{app}/volumes/{name}/status`; `None` when no such volume.
+    pub fn volume_status(
+        &self,
+        app: &str,
+        name: &str,
+    ) -> Result<Option<Vec<crate::v2::wire::VolumeStatus>>> {
+        self.read(|c| super::volumes_v2::status(c, app, name))
+    }
+
+    /// View section `volumes_v2` of `machine`.
+    pub fn volume_view(&self, machine: MachineId) -> Result<Vec<ViewVolume>> {
+        self.read(|c| super::volumes_v2::view_section(c, machine))
     }
 }

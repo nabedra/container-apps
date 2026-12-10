@@ -73,9 +73,12 @@ pub(crate) fn retire_outdated(
     }
 }
 
-/// Stop-then-start for a pod with a local persistent volume: whether this outdated copy is
-/// stopped now. One slot of the pod at a time (`OneCopyPerStatefulOrdinal`; `busy` holds the
-/// pods with a slot in transition), and nothing more once the rollout failed.
+/// Stop-then-start for a pod with a persistent volume, local or external (plan
+/// `cluster/app/volumes.md`: a slot's volume is never mounted by two pods; a shared volume
+/// does not make a pod stateful): whether this outdated copy is stopped now. One slot of the
+/// pod at a time (`OneCopyPerStatefulOrdinal`; `busy` holds the pods with a slot in
+/// transition), and nothing more once the rollout failed. The new copy of an external slot
+/// then waits on its machine for the disk (detach, attach) before it starts.
 pub(crate) fn plan_stateful_update<'a>(
     busy: &mut BTreeSet<(&'a str, &'a str)>,
     instance: &'a InstanceId,

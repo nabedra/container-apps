@@ -640,12 +640,20 @@ fn commit(ctx: &Ctx<'_>, kind: &str, current: u64, candidates: Vec<Candidate>) -
     let mut targets = Vec::with_capacity(candidates.len());
     let mut changes = Vec::new();
     let mut actions = Vec::with_capacity(candidates.len());
+    // P7: the volume handlers this command deploys decide a new persistent volume's backing.
+    let batch_handlers: Vec<&wire::HandlerDecl> = candidates
+        .iter()
+        .filter(|c| c.changed())
+        .flat_map(|c| c.spec.handlers.iter())
+        .collect();
     for cand in &candidates {
         if !cand.changed() {
             let stored = cand
                 .stored
                 .as_ref()
                 .ok_or_else(|| Error::internal("no stored app"))?;
+            // P7: a redeploy, even an unchanged one, retries the app's failed volumes.
+            super::volumes_v2::retry_failed(ctx, &cand.id)?;
             targets.push(DeploymentTarget {
                 app: cand.id.clone(),
                 incarnation: stored.incarnation,
@@ -673,7 +681,14 @@ fn commit(ctx: &Ctx<'_>, kind: &str, current: u64, candidates: Vec<Candidate>) -
                 revision,
             },
         )?;
-        let m = materialize_app(ctx, &cand.id, &cand.spec, &cand.pins, before.as_ref())?;
+        let m = materialize_app(
+            ctx,
+            &cand.id,
+            &cand.spec,
+            &cand.pins,
+            before.as_ref(),
+            &batch_handlers,
+        )?;
         append_revision(ctx, "app", &cand.id, revision, &cand.declared, &cand.pins)?;
         let after_images = plain_images(&cand.pins);
         let before_images = cand
@@ -868,11 +883,95 @@ fn route_taken(cand: &Candidate, j: usize, r: &wire::Route, owner: &str) -> Erro
 /// changed apps of this command (their new declarations), `prefixes` their §5 path prefixes.
 /// extend here: P7
 fn check_shared_volume_handlers(
-    _ctx: &Ctx<'_>,
-    _apps: &[(&str, &wire::App)],
-    _prefixes: &[&str],
+    ctx: &Ctx<'_>,
+    apps: &[(&str, &wire::App)],
+    prefixes: &[&str],
 ) -> Result<()> {
-    Ok(())
+    let at = |i: usize, path: &str, field: &str| {
+        let key = serde_json::to_string(path).unwrap_or_default();
+        format!(
+            "{}volumes[{key}].{field}",
+            prefixes.get(i).copied().unwrap_or("")
+        )
+    };
+    // A volume declared again over a retained one (its app removed it, or the app itself
+    // was removed) takes its data back: the same type, never smaller.
+    for (i, (id, app)) in apps.iter().enumerate() {
+        for (path, v) in &app.volumes {
+            let Some((kept, _)) = db::get_typed::<Volume>(ctx.c, Kind::Volume, id, &v.name)? else {
+                continue;
+            };
+            let kept_kind = match kept.kind {
+                VolumeType::Persistent => wire::VolumeType::Persistent,
+                VolumeType::Shared => wire::VolumeType::Shared,
+                VolumeType::Ephemeral | VolumeType::Memory => wire::VolumeType::Ephemeral,
+            };
+            if kept_kind != v.kind {
+                return Err(Error::invalid_at(
+                    at(i, path, "type"),
+                    format!(
+                        "volume {:?} exists with another type; remove it first",
+                        v.name
+                    ),
+                ));
+            }
+            let was = kept.size.as_deref().and_then(|s| parse_bytes(s).ok());
+            if let (Some(was), Some(now)) = (was, v.size) {
+                if now < was {
+                    return Err(Error::invalid_at(
+                        at(i, path, "size"),
+                        format!("cannot shrink volume {:?} from {was} bytes", v.name),
+                    ));
+                }
+            }
+        }
+    }
+    let shared: Vec<(usize, &String)> = apps
+        .iter()
+        .enumerate()
+        .flat_map(|(i, (_, a))| {
+            a.volumes
+                .iter()
+                .filter(|(_, v)| v.kind == wire::VolumeType::Shared)
+                .map(move |(p, _)| (i, p))
+        })
+        .collect();
+    let Some(&(i, path)) = shared.first() else {
+        return Ok(());
+    };
+    // The handlers as they are after this command: the batch's own, and the committed ones
+    // of apps this command does not redeploy.
+    let batch: Vec<&wire::HandlerDecl> = apps.iter().flat_map(|(_, a)| a.handlers.iter()).collect();
+    let matches = |e: &str| e == "volume.create" || e == "volume.*";
+    let mut handled = batch.iter().any(|h| matches(&h.event));
+    if !handled {
+        let mut st = ctx.c.prepare_cached(
+            "SELECT DISTINCT app FROM handler WHERE event IN ('volume.create', 'volume.*')",
+        )?;
+        let owners = st
+            .query_map([], |r| r.get::<_, String>(0))?
+            .collect::<rusqlite::Result<Vec<String>>>()?;
+        handled = owners
+            .iter()
+            .any(|o| !apps.iter().any(|(id, _)| *id == o.as_str()));
+    }
+    if !handled {
+        handled = ctx.c.query_row(
+            "SELECT EXISTS(SELECT 1 FROM decl WHERE kind = 'webhook' AND EXISTS (
+               SELECT 1 FROM json_each(declared, '$.events')
+               WHERE value IN ('volume.create', 'volume.*')))",
+            [],
+            |r| r.get(0),
+        )?;
+    }
+    if handled {
+        return Ok(());
+    }
+    Err(Error::invalid_at(
+        at(i, path, "type"),
+        "a shared volume needs a volume handler: deploy an app with a handler for \
+         volume.create (or volume.*), or a webhook subscribed to it",
+    ))
 }
 
 /// Call site for the handlers package (P8): the app's largest handler `cpu`/`memory` plus the
@@ -1100,8 +1199,10 @@ pub(crate) fn materialize_app(
     app: &wire::App,
     pins: &StoredPins,
     _before: Option<&wire::App>,
+    batch_handlers: &[&wire::HandlerDecl],
 ) -> Result<Materialized> {
     let c = ctx.c;
+    let incarnation = load_decl(c, id)?.map_or(0, |d| d.incarnation);
     // ── (app, X, X)
     let existing_app = db::get_resource(c, Kind::App, "", id)?;
     let old_app: Option<App> = existing_app.as_ref().map(db::typed).transpose()?;
@@ -1132,10 +1233,15 @@ pub(crate) fn materialize_app(
     }
 
     // ── (volume, X, <name>)
-    let handler_refs: Vec<&wire::HandlerDecl> = app.handlers.iter().collect();
+    // The handlers of this command's other changed apps count too (P7: a volume handler
+    // deployed in the same batch makes a new persistent volume external).
+    let handler_refs: Vec<&wire::HandlerDecl> = app
+        .handlers
+        .iter()
+        .chain(batch_handlers.iter().copied())
+        .collect();
     let mut wanted_volumes = BTreeSet::new();
     let mut mounts = Vec::new();
-    let mut local_disk: u64 = 0;
     for (path, v) in &app.volumes {
         wanted_volumes.insert(v.name.clone());
         let existing = db::get_typed::<Volume>(c, Kind::Volume, id, &v.name)?.map(|(v, _)| v);
@@ -1158,9 +1264,9 @@ pub(crate) fn materialize_app(
             }
             wire::VolumeType::Shared => (VolumeType::Shared, VolumeScope::App, "nfs"),
         };
-        if driver == "local" {
-            local_disk = local_disk.saturating_add(v.size.unwrap_or(0));
-        }
+        // Disk: a local volume's `size` is reserved once, by the scheduler's and the apply's
+        // volume accounting (`machines::pod_volume_disk`, `volume_home` for stored data), so
+        // it is not part of the pod's own requests (P7, the double count of 1.1.0).
         let row = Volume {
             name: v.name.clone(),
             app: None,
@@ -1169,11 +1275,18 @@ pub(crate) fn materialize_app(
             size: v.size.map(|s| s.to_string()),
             driver: StorageDriver {
                 name: driver.into(),
-                config: BTreeMap::new(),
+                // The mount path stays with the row: a retained volume still names it.
+                config: BTreeMap::from([(
+                    super::volumes_v2::MOUNT_PATH_KEY.to_string(),
+                    path.clone(),
+                )]),
             },
             retain: v.retain,
         };
         upsert_row(ctx, Kind::Volume, id, &v.name, &serde_json::to_value(&row)?)?;
+        if driver != "local" {
+            super::volumes_v2::volume_declared(ctx, id, &v.name, &app.labels, incarnation)?;
+        }
         mounts.push(Mount {
             volume: v.name.clone(),
             path: path.clone(),
@@ -1185,13 +1298,16 @@ pub(crate) fn materialize_app(
             continue;
         }
         let v: Volume = db::typed(&row)?;
-        if v.retain && v.is_persistent() {
+        if v.retain && keeps_data(&v) {
             // The data outlives the declaration: the row stays, unmounted.
             retain_volume(ctx, id, &row.name)?;
         } else {
+            super::volumes_v2::volume_removed(ctx, id, &row.name, false)?;
             blueprint::delete_key_with(ctx, &(Kind::Volume, id.to_string(), row.name), false)?;
         }
     }
+    // A redeploy retries the app's failed volume requests (plan `cluster/app/volumes.md`).
+    super::volumes_v2::retry_failed(ctx, id)?;
 
     // ── (pod, X, "main")
     let pod_row = db::get_resource(c, Kind::Pod, id, MAIN_POD)?;
@@ -1205,7 +1321,7 @@ pub(crate) fn materialize_app(
                 name: MAIN_POD.into(),
                 image: pinned(pins, &spec.image),
                 replicas: replicas(app.scale.as_ref(), old_pod.as_ref().map(|p| p.replicas)),
-                resources: Some(resources(spec, local_disk)),
+                resources: Some(resources(spec, 0)),
                 placement: None,
                 command: spec.command.clone().unwrap_or_default(),
                 args: Vec::new(),
@@ -1356,8 +1472,17 @@ pub(crate) fn materialize_app(
 /// Call site for the volumes package (P7): a persistent or shared volume of `app` with
 /// `retain` lost its declaration (removed from the app, or the app removed). Its row and its
 /// data stay; P7 records it as `retained` in `volume_v2`. extend here: P7
-fn retain_volume(_ctx: &Ctx<'_>, _app: &str, _name: &str) -> Result<()> {
-    Ok(())
+fn retain_volume(ctx: &Ctx<'_>, app: &str, name: &str) -> Result<()> {
+    // A local persistent volume has no `volume_v2` row: its `Volume` row and `volume_home`
+    // stay, so its data, its machine pin and its disk (counted once, as stored data) stay.
+    super::volumes_v2::volume_removed(ctx, app, name, true)
+}
+
+/// Whether a volume's data outlives its pods (`retain` applies): persistent and shared
+/// volumes. (`Volume::is_persistent` is about pinning pods, which a shared NFS volume does
+/// not do.)
+fn keeps_data(v: &Volume) -> bool {
+    matches!(v.kind, VolumeType::Persistent | VolumeType::Shared)
 }
 
 // ───────────────────────────── RollbackApp ─────────────────────────────
@@ -1451,10 +1576,11 @@ pub(crate) fn remove_app(ctx: &Ctx<'_>, app: &str, expected_revision: Option<u64
         for child in db::list_kind_app(ctx.c, kind, app)? {
             if kind == Kind::Volume {
                 let v: Volume = db::typed(&child)?;
-                if v.retain && v.is_persistent() {
+                if v.retain && keeps_data(&v) {
                     retain_volume(ctx, app, &child.name)?;
                     continue;
                 }
+                super::volumes_v2::volume_removed(ctx, app, &child.name, false)?;
             }
             blueprint::delete_key_with(ctx, &(kind, app.to_string(), child.name), false)?;
         }

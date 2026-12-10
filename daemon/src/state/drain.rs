@@ -106,13 +106,15 @@ fn allocations_on(c: &Connection, machine: MachineId) -> Result<u64> {
 /// Detaches the external volumes attached to `machine` so their pods can move (P6 stub:
 /// none exist before P7). extend here: P7 (detach_external)
 fn detach_external(ctx: &Ctx<'_>, machine: MachineId) -> Result<()> {
-    Ok(())
+    // Disks whose slot has no pod there any more are detached now; the leader's volume task
+    // detaches the others as their pods stop (a draining machine keeps no disk).
+    super::volumes_v2::detach_idle_on(ctx, machine)
 }
 
 /// Whether an external volume is still attached to `machine`: a drain completes only once
 /// none is (P6 stub: none exist before P7). extend here: P7 (external volumes attached)
 pub(crate) fn external_attached(c: &Connection, machine: MachineId) -> Result<bool> {
-    Ok(false)
+    super::volumes_v2::attached_to(c, machine)
 }
 
 /// `StartDrain`: opens a running episode and moves the machine to `draining`. Idempotent

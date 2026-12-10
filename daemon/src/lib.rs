@@ -287,6 +287,18 @@ pub struct NodeConfig {
     // extend here: P1 (admin certificate)
     /// This machine's own admin certificate SANs (`nca join --admin-san`, v2.md §3.4).
     pub admin_sans: Vec<String>,
+    // extend here: P7 (volumes, plan `cluster/app/volumes.md`; tests shorten them)
+    /// An unanswered `volume.*` request is emitted again this often (10 minutes).
+    pub volume_repeat: Duration,
+    /// A persistent slot with no pod this long has its external disk detached (5 minutes).
+    pub volume_idle_detach: Duration,
+    /// A machine unreachable this long has its external disks force-detached (5 minutes).
+    pub volume_force_detach: Duration,
+    /// (tests) A directory standing in for this host's block devices and NFS exports:
+    /// `<dir>/<external_id>/` is an attached disk, a `.nca-filesystem` file in it a
+    /// filesystem, and `<dir>/journal` records every format, mount, unmount and grow.
+    #[cfg(feature = "integration-faults")]
+    pub fake_block_devices: Option<PathBuf>,
 }
 
 impl Default for NodeConfig {
@@ -350,6 +362,11 @@ impl Default for NodeConfig {
             usage_retention_days: 400,
             extra_webhook_roots: Vec::new(),
             admin_sans: Vec::new(),
+            volume_repeat: Duration::from_secs(10 * 60),
+            volume_idle_detach: Duration::from_secs(5 * 60),
+            volume_force_detach: Duration::from_secs(5 * 60),
+            #[cfg(feature = "integration-faults")]
+            fake_block_devices: None,
         }
     }
 }

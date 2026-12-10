@@ -28,6 +28,8 @@ pub(crate) struct PodModel<'a> {
     pub persistent_disk: u64,
     /// Architectures its image supports (rule 2); `None` or empty: any.
     pub platforms: Option<&'a [String]>,
+    /// Rule 3 (P7): slot -> the zone of its external disk (`volume_rule`). extend here: P7
+    pub volume_zones: BTreeMap<u32, &'a str>,
 }
 
 impl PodModel<'_> {
@@ -138,6 +140,14 @@ impl<'a> Model<'a> {
                 .get(app_name.as_str())
                 .and_then(|m| m.get(&pod.image))
                 .map(Vec::as_slice);
+            let mut volume_zones = BTreeMap::new();
+            if pod.name == crate::state::volumes_v2::MAIN_POD {
+                for (a, _, slot, zone) in &snap.volume_zones {
+                    if a == app_name {
+                        volume_zones.entry(*slot).or_insert(zone.as_str());
+                    }
+                }
+            }
             let by_name: &mut BTreeMap<&str, PodModel<'_>> =
                 pods.entry(app_name.as_str()).or_default();
             by_name.insert(
@@ -152,6 +162,7 @@ impl<'a> Model<'a> {
                     request,
                     persistent_disk,
                     platforms,
+                    volume_zones,
                 },
             );
         }

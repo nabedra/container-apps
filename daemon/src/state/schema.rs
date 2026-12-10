@@ -215,12 +215,21 @@ CREATE TABLE IF NOT EXISTS drain_episode (machine TEXT PRIMARY KEY, started_at I
                          state TEXT NOT NULL, message TEXT, finished_at INTEGER);
 CREATE TABLE IF NOT EXISTS shortage (id INTEGER PRIMARY KEY, zone_key TEXT NOT NULL, opened_at INTEGER NOT NULL,
                          last_emit_at INTEGER NOT NULL, last_payload TEXT NOT NULL, closed_at INTEGER);
--- extend here: P7 (volumes)
+-- extend here: P7 (volumes, `state/volumes_v2.rs`): one row per externally provisioned volume
+-- (a persistent slot's disk, or a shared export; `slot` NULL). `size_bytes` is the provisioned
+-- size, `target_size` the size of a pending resize. `removed`: no longer declared; `retained`:
+-- removed with `retain=True` (kept, never deleted). `pending_op` is the request in flight (kept
+-- on `failed` to name what failed); `force` marks a forced detach. `labels` are the app's.
 CREATE TABLE IF NOT EXISTS volume_v2 (volume_id TEXT PRIMARY KEY, app TEXT NOT NULL, incarnation INTEGER NOT NULL,
                          name TEXT NOT NULL, slot INTEGER, type TEXT NOT NULL, backing TEXT NOT NULL, size_bytes INTEGER,
                          external_id TEXT, nfs TEXT, device TEXT, zone TEXT, machine TEXT, state TEXT NOT NULL,
                          retained INTEGER NOT NULL DEFAULT 0, pending_op TEXT, pending_event INTEGER,
-                         pending_since INTEGER, message TEXT, UNIQUE (app, name, slot));
+                         pending_since INTEGER, message TEXT, removed INTEGER NOT NULL DEFAULT 0,
+                         force INTEGER NOT NULL DEFAULT 0, target_size INTEGER, labels TEXT NOT NULL DEFAULT '{}',
+                         UNIQUE (app, name, slot));
+CREATE INDEX IF NOT EXISTS volume_v2_by_machine ON volume_v2 (machine);
+-- Deleted volumes, so a late answer is `applied: false` rather than `404` (kept 7 days).
+CREATE TABLE IF NOT EXISTS volume_gone (volume_id TEXT PRIMARY KEY, at INTEGER NOT NULL);
 -- extend here: P10 (usage, plan cluster/usage.md; price sheet)
 CREATE TABLE IF NOT EXISTS usage_days (day TEXT NOT NULL, kind TEXT NOT NULL, resource_id TEXT NOT NULL,
                          machine_id TEXT NOT NULL, labels TEXT NOT NULL, machine_labels TEXT NOT NULL,

@@ -915,7 +915,10 @@ pub enum VolumeAnswer {
     },
 }
 
-/// (view section `volumes_v2`) One provisioned volume slot this machine must mount.
+/// (view section `volumes_v2`) One provisioned volume (a persistent slot's disk or a shared
+/// export) that a pod on this machine mounts, or that is attached to this machine. The
+/// machine mounts it only when [`ViewVolume::mountable_on`] holds; otherwise a pod that needs
+/// it waits and shows [`ViewVolume::waiting_reason`].
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ViewVolume {
     pub volume_id: String,
@@ -925,10 +928,71 @@ pub struct ViewVolume {
     #[serde(rename = "type")]
     pub kind: String,
     pub backing: String,
+    /// Provisioned size; a larger value than the mounted filesystem's means "grow it".
     pub size_bytes: Option<u64>,
     pub external_id: Option<String>,
     pub nfs: Option<String>,
     pub device: Option<String>,
+    /// `volume_v2.state` (`pending`, `creating`, `attaching`, `available`, `detaching`,
+    /// `detached`, `resizing`, `deleting`, `failed`).
+    #[serde(default)]
+    pub state: String,
+    /// The machine a persistent disk is attached (or being attached) to.
+    #[serde(default)]
+    pub machine: Option<MachineId>,
+    /// The handler's failure text.
+    #[serde(default)]
+    pub message: Option<String>,
+}
+
+impl ViewVolume {
+    /// `pgdata-0` for a persistent slot, `pgdata` for a shared volume.
+    pub fn display_name(&self) -> String {
+        match self.slot {
+            Some(s) => format!("{}-{s}", self.name),
+            None => self.name.clone(),
+        }
+    }
+
+    /// Whether `machine` may mount it now: a persistent disk attached there and answered
+    /// `ready`, or a shared export answered `ready` (any machine).
+    pub fn mountable_on(&self, machine: MachineId) -> bool {
+        let usable = matches!(self.state.as_str(), "available" | "resizing");
+        match self.slot {
+            Some(_) => usable && self.machine == Some(machine) && self.external_id.is_some(),
+            None => usable && self.nfs.is_some(),
+        }
+    }
+
+    /// Why a pod on `machine` cannot mount it yet (`None`: it can).
+    pub fn waiting_reason(&self, machine: MachineId) -> Option<String> {
+        if self.mountable_on(machine) {
+            return None;
+        }
+        let name = self.display_name();
+        let elsewhere = self.machine.filter(|m| *m != machine);
+        Some(match (self.state.as_str(), elsewhere) {
+            ("failed", _) => format!(
+                "volume {name} failed: {}",
+                self.message
+                    .as_deref()
+                    .unwrap_or("the volume handler reported a failure")
+            ),
+            ("creating", _) => {
+                format!("waiting for volume {name}: volume.create sent, no answer yet")
+            }
+            ("attaching", _) => {
+                format!("waiting for volume {name}: volume.attach sent, no answer yet")
+            }
+            ("resizing", _) | ("available", Some(_)) | ("detaching", _) => match elsewhere {
+                Some(m) => format!("waiting for volume {name} to be detached from machine {m}"),
+                None => format!("waiting for volume {name} to be detached"),
+            },
+            ("deleting", _) => format!("volume {name} is being deleted"),
+            ("detached", _) => format!("waiting for volume {name} to be attached"),
+            _ => format!("waiting for volume {name} to be created"),
+        })
+    }
 }
 
 // extend here: P8
@@ -1533,8 +1597,14 @@ impl Default for Volume {
 }
 impl Volume {
     /// A persistent volume pins its instances: they are never reallocated automatically.
+    /// (1.1.0, P7) A `shared` volume on an NFS export from a volume handler never pins its
+    /// pods and never forces stop-then-start rollouts (plan `cluster/app/volumes.md`).
     pub fn is_persistent(&self) -> bool {
-        matches!(self.kind, VolumeType::Persistent | VolumeType::Shared)
+        match self.kind {
+            VolumeType::Persistent => true,
+            VolumeType::Shared => self.driver.name != "nfs",
+            VolumeType::Ephemeral | VolumeType::Memory => false,
+        }
     }
 }
 
