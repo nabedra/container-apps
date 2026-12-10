@@ -125,6 +125,13 @@ struct WorldState {
     cpu: HashMap<String, u64>,
     /// Default cpu millicores for every container.
     cpu_default: u64,
+    /// `nca.alloc` label -> memory bytes reported by `stats` (default: 16 MiB).
+    mem: HashMap<String, u64>,
+    /// Memory bytes reported for every container without its own entry in `mem`.
+    mem_default: Option<u64>,
+    /// Containers whose `nca.alloc` label contains one of these answer `stats` with an error
+    /// (no usage sample is produced for them).
+    stats_failing: Vec<String>,
     /// Image substring -> (exit code, run for): job containers exit by themselves.
     exits: HashMap<String, (i64, Duration)>,
     /// Highest number of simultaneously running containers seen per `nca.alloc` label.
@@ -332,6 +339,24 @@ impl FakeWorld {
     }
     pub fn set_cpu_default(&self, milli: u64) {
         self.st.lock().unwrap().cpu_default = milli;
+    }
+    /// Memory bytes `stats` reports for the container of `alloc` (an `app/pod/n` label).
+    pub fn set_memory(&self, alloc: &str, bytes: u64) {
+        self.st.lock().unwrap().mem.insert(alloc.into(), bytes);
+    }
+    /// Memory bytes `stats` reports for every container without its own `set_memory`.
+    pub fn set_memory_default(&self, bytes: u64) {
+        self.st.lock().unwrap().mem_default = Some(bytes);
+    }
+    /// While `failing`, `stats` of containers whose `nca.alloc` label contains `pattern`
+    /// answers an error, so the machine reports no usage sample for them (pods that do not
+    /// report). `false` ends it.
+    pub fn set_stats_failing(&self, pattern: &str, failing: bool) {
+        let mut st = self.st.lock().unwrap();
+        st.stats_failing.retain(|p| p != pattern);
+        if failing {
+            st.stats_failing.push(pattern.into());
+        }
     }
     /// Containers whose image contains `image_substring` exit with `code` after `after`.
     pub fn exit_after(&self, image_substring: &str, code: i64, after: Duration) {
@@ -871,19 +896,31 @@ impl ContainerRuntime for FakeRuntime {
             };
             self.world
                 .record(&mut st, self.machine, Op::Stats, Some(&c));
-            let cpu = c
-                .alloc()
-                .and_then(|a| st.cpu.get(&a).copied())
+            let alloc = c.alloc();
+            if let Some(a) = &alloc {
+                if st.stats_failing.iter().any(|p| a.contains(p.as_str())) {
+                    return Err(Error::unavailable("fake docker: stats unavailable"));
+                }
+            }
+            let cpu = alloc
+                .as_ref()
+                .and_then(|a| st.cpu.get(a).copied())
                 .unwrap_or(st.cpu_default);
+            let mem = alloc
+                .as_ref()
+                .and_then(|a| st.mem.get(a).copied())
+                .or(st.mem_default)
+                .unwrap_or(16 << 20);
             let pos = st
                 .stats_holds
                 .iter()
                 .position(|h| c.spec.name.contains(h.pattern.as_str()));
             (
-                if c.running() { cpu } else { 0 },
+                (if c.running() { cpu } else { 0 }, mem),
                 pos.map(|p| st.stats_holds.remove(p)),
             )
         };
+        let (cpu, mem) = cpu;
         if let Some(hold) = hold {
             hold.reached.notify_one();
             hold.release.notified().await;
@@ -891,7 +928,7 @@ impl ContainerRuntime for FakeRuntime {
         Ok(Usage {
             at: nabedra_container_apps::types::now_ms(),
             cpu_milli: cpu,
-            memory_bytes: 16 << 20,
+            memory_bytes: mem,
             rx_bytes: 0,
             tx_bytes: 0,
         })
