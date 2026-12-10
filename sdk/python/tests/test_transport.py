@@ -676,9 +676,8 @@ class ErrorMappingTests(FakeCase):
                     if want is cls:
                         seen[code] = type(exc)
                         self.assertEqual((exc.code, exc.request_id), (code, "req_zz9"))
-                        if code != "unknown_outcome":  # that one is the PRODUCT defect below
-                            self.assertEqual(exc.status, status)
-                            self.assertIn(f"msg {code}", exc.message)
+                        self.assertEqual(exc.status, status)
+                        self.assertIn(f"msg {code}", exc.message)
                     if code == "invalid":
                         self.assertEqual(exc.path, "a.b")
         self.assertEqual(len(set(seen.values())), 7, "seven codes, seven distinct classes")

@@ -166,9 +166,16 @@ class ValueTests(unittest.TestCase):
                 self.assertEqual(S.Machine._from_wire(MACHINE | {"status": state}).status, state)
                 self.assertEqual(Event._from_wire(EVENT_WIRE | {"type": state}).type, state)
 
-    def test_pycor_017_delete_is_spelled_remove(self) -> None:
-        self.assertEqual(S.Change._from_wire(TABLE[18][1] | {"action": "delete"}).action, "remove")
-        self.assertEqual(S.Change._from_wire(TABLE[18][1] | {"action": "create"}).action, "create")
+    def test_pycor_017_the_daemons_remove_action_is_read_as_remove(self) -> None:
+        """v2.md 10.1 / decision 22: the daemon sends ``remove``; the SDK accepts no ``delete`` alias, and an
+        action it does not know is returned as given like every other enum-like string of the result types."""
+        for action in ("create", "update", "remove"):
+            with self.subTest(action):
+                self.assertEqual(S.Change._from_wire(TABLE[18][1] | {"action": action}).action, action)
+        for unknown in ("delete", "purge", ""):
+            with self.subTest(unknown):
+                self.assertEqual(S.Change._from_wire(TABLE[18][1] | {"action": unknown}).action, unknown)
+                self.assertNotEqual(S.Change._from_wire(TABLE[18][1] | {"action": unknown}).action, "remove")
 
     def test_pycor_017_an_unknown_log_stream_reads_as_unknown(self) -> None:
         self.assertEqual(S.Log._from_wire(TABLE[4][1] | {"stream": "stdout"}).stream, "stdout")

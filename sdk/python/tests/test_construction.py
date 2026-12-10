@@ -329,7 +329,7 @@ class HandshakeTests(FakeCase):
 
     def test_pycmp_001_versions_this_sdk_speaks_and_refuses(self) -> None:
         """PYCMP-001 table: an SDK 1.1.0 meets daemons 1.1.0, 1.1.7, 1.4.0 (served) and 1.0.0,
-        0.9.0, 2.0.0, 3.1.0 (refused: exact ContainerAppsError, code incompatible_api, both
+        0.9.0, 2.0.0, 3.1.0 (refused: exact UnavailableError, code incompatible_api, both
         versions named, nothing sent after the compatibility read, same error again)."""
         served = [("1.1.0", 2), ("1.1.7", 2), ("1.4.0", 2)]
         for daemon_version, api_version in served:
@@ -356,31 +356,31 @@ class HandshakeTests(FakeCase):
         self.fake.on("PUT", "/v2/apps/a", error(410, "incompatible_api", "admin API v1 was removed in nca 1.1.0"))
         cluster = self.cluster()
         call(cluster, "GET", "/v2/things")
-        with self.assertRaises(nca.ContainerAppsError) as raised:
+        with self.assertRaises(nca.UnavailableError) as raised:
             call(cluster, "PUT", "/v2/apps/a", {}, write="repeatable")
-        self.assertIs(type(raised.exception), nca.ContainerAppsError)
+        self.assertIs(type(raised.exception), nca.UnavailableError)
         self.assertEqual(raised.exception.code, "incompatible_api")
         self.assertIn("1.1.0", raised.exception.message)
         sent = len(self.fake.requests)
         for run in (lambda: call(cluster, "GET", "/v2/things"), lambda: cluster.watch()):
-            with self.assertRaises(nca.ContainerAppsError) as again:
+            with self.assertRaises(nca.UnavailableError) as again:
                 run()
             self.assertEqual(again.exception.code, "incompatible_api")
         self.assertEqual(len(self.fake.requests), sent, "no request of an incompatible shape is ever sent")
 
     def _assert_incompatible(self, fake: FakeCluster, daemon_version: str | None) -> None:
         cluster = self.cluster(fake)
-        with self.assertRaises(nca.ContainerAppsError) as raised:
+        with self.assertRaises(nca.UnavailableError) as raised:
             call(cluster, "GET", "/v2/things")
         exc = raised.exception
-        self.assertIs(type(exc), nca.ContainerAppsError, "the exact type, not a subclass (PYCMP-001)")
+        self.assertIs(type(exc), nca.UnavailableError, "the exact type, not a subclass (PYCMP-001; v2.md 2 and 5)")
         self.assertEqual(exc.code, "incompatible_api")
         self.assertIn("1.1.0", exc.message, "names the SDK version")
         if daemon_version is not None:
             self.assertIn(daemon_version, exc.message, "names the daemon version")
         sent = len(fake.requests)
         self.assertEqual([r.path for r in fake.requests], ["/v2/info"])
-        with self.assertRaises(nca.ContainerAppsError) as again:
+        with self.assertRaises(nca.UnavailableError) as again:
             call(cluster, "PUT", "/v2/apps/a", {}, write="repeatable")
         self.assertEqual(again.exception.code, "incompatible_api")
         self.assertEqual(len(fake.requests), sent)
