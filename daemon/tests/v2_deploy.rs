@@ -18,8 +18,9 @@
 //! counters used (cluster revision, pod generation, containers ever created, event ids) can be
 //! seen to react.
 //!
-//! Not testable at the 1.1.0 base commit (a pod never becomes `ready` on the fake runtime:
-//! readiness is a real network probe): the `#[ignore = "needs the probe hook"]` tests at the end.
+//! The probe hook of the fake runtime (`FakeWorld::set_health`, healthy by default) lets a pod
+//! become `ready`, so the two readiness tests at the end run. The third one needs the 10-minute
+//! progress deadline of a rollout, a constant nothing shortens, and stays ignored.
 //!
 //! Run: `~/nca110/bin/cg test --locked --features integration-faults,legacy-v1 --test v2_deploy`.
 
@@ -1610,9 +1611,9 @@ async fn remove_is_idempotent_takes_every_pod_away_and_the_id_is_a_new_app_after
 
 /// COR-211 (a), (f): a rollout is `ready` only when every pod of its generation is ready and no
 /// pod of an older generation is left; while the old generation is the one that is ready the
-/// deployment is `rolling_out`. Needs pods that become `ready`.
+/// deployment is `rolling_out`. Pods become `ready` through the fake runtime's probe hook
+/// (healthy by default, `FakeWorld::set_health`).
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-#[ignore = "needs the probe hook"]
 async fn a_rollout_is_ready_only_when_every_pod_of_its_generation_is_ready() {
     let (mut c, v2) = one(tid(1)).await;
     let d1 = v2.deploy(small("rdy").scale(2)).await.ok();
@@ -1641,9 +1642,9 @@ async fn a_rollout_is_ready_only_when_every_pod_of_its_generation_is_ready() {
 
 /// COR-036: a restart replaces every pod exactly once and retires the old ones: once the new
 /// generation is ready no container of the old one exists and the ready count never fell
-/// below the desired count. Needs pods that become `ready`.
+/// below the desired count. Pods become `ready` through the fake runtime's probe hook (healthy
+/// by default, `FakeWorld::set_health`).
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-#[ignore = "needs the probe hook"]
 async fn restart_replaces_every_pod_once_and_retires_the_old_ones() {
     let (mut c, v2) = one(tid(2)).await;
     let d1 = v2.deploy(small("rr").scale(3)).await.ok();
@@ -1665,7 +1666,7 @@ async fn restart_replaces_every_pod_once_and_retires_the_old_ones() {
 /// not healthy within 10 minutes (v2.md §10.2 rule 4). The wait is real time on the fake
 /// runtime, so the test is not run here.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-#[ignore = "needs the probe hook and a virtual clock (the rule is 10 minutes)"]
+#[ignore = "the 10-minute progress deadline is the constant `state::rollout::PROGRESS_DEADLINE_MS` and no clock or knob shortens it; the crash-loop path of the same rule is `v2_rollouts::ft202_a_crash_looping_rollout_halts_with_old_pods_serving_and_a_fixed_deploy_completes`"]
 async fn a_rollout_that_never_gets_healthy_reads_failed() {
     let (mut c, v2) = one(tid(3)).await;
     let d = v2.deploy(small("bad").scale(1)).await.ok();
