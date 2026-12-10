@@ -540,6 +540,8 @@ class FakeCluster:
         self.accepted = 0
         self.handshake_failures = 0
         self.requests: list[Request] = []
+        # ``fallback(request) -> Action | body | None``: answers the routes no ``on()`` scripted.
+        self.fallback: Callable[[Request], Any] | None = None
         self._routes: dict[tuple[str, str], _Route] = {}
         self._lock = threading.Lock()
         self._open: dict[ssl.SSLSocket, int] = {}
@@ -603,6 +605,12 @@ class FakeCluster:
             return route.next(request)
         if request.method == "GET" and request.path == "/v2/info":
             return Reply(200, dict(self.info_doc), close=self.close_info_connection)
+        if self.fallback is not None:
+            # A stateful model of the daemon (``support/daemon.py``) or a catalogue of answers
+            # (``support/fixtures.py``): consulted for every route the test did not script.
+            answered = self.fallback(request)
+            if answered is not None:
+                return _as_action(answered)
         return error(404, "not_found", f"no route {request.method} {request.path}")
 
     # -- the record ----------------------------------------------------------------------------
