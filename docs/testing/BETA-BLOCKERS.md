@@ -22,11 +22,11 @@ FT-302, FT-303, FT-304, FT-305, FT-306, FT-307, IDM-201, IDM-202, IDM-203, IDM-2
 IDM-302, IDM-303, REC-201, REC-202, REC-301, RES-202, RES-301, RES-302, RES-303, SEC-201, SEC-202,
 SEC-203, SEC-204, SEC-205, SEC-301, SEC-302, SEC-303
 
-Blockers of the 1.0.0 beta that still exist (27 ids):
+Blockers of the 1.0.0 beta that still exist (23 ids; COR-212, COR-311, COR-316 and EDGE-204 were also blockers of the 1.0.0 beta, as COR-054, COR-086, COR-090 and EDGE-016, and are counted once, with the new records above):
 
 CON-009, CON-014, CON-019, COR-013, COR-016, COR-019, COR-035, COR-060, COR-079, COR-101, COR-127,
-COR-212, COR-311, COR-316, EDGE-003, EDGE-005, EDGE-006, EDGE-010, EDGE-012, EDGE-013, EDGE-019,
-EDGE-024, EDGE-204, FT-029, FT-036, RES-007, RES-018
+EDGE-003, EDGE-005, EDGE-006, EDGE-010, EDGE-012, EDGE-013, EDGE-019, EDGE-024, FT-029, FT-036,
+RES-007, RES-018
 
 Demo path, data and security boundaries not covered above (25 ids):
 
