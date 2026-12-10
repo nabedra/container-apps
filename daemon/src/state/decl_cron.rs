@@ -4,9 +4,12 @@
 //!
 //! Materialization (change-map 2.1): a cron with `app_id = A` (or none: the reserved scope
 //! [`NO_APP_SCOPE`]) is the row `(job, A, cron_id)` plus, when it has a schedule,
-//! `(cron, A, cron_id)` with `concurrency: forbid` (at most one run of a cron at a time: a
-//! scheduled occurrence that finds a run still `pending` or `running` is recorded as skipped,
-//! and a trigger is refused with `conflict`). The engine key of the cron is `"A/cron_id"`.
+//! `(cron, A, cron_id)` with `concurrency: allow` (no concurrency limit, DECISIONS 25: every
+//! scheduled occurrence and every trigger is a run of its own, also while earlier runs of the
+//! cron are `pending` or `running`; each follows its own attempts, retries and timeout, and
+//! nothing is stopped or skipped because another run is active). The engine key of the cron is
+//! `"A/cron_id"`. Occurrences stay deduplicated by cron and occurrence time in apply
+//! (`cron_occurrence`, and the run id derived from both: [`occurrence_run_id`]).
 //! Runtime state (`cron_state`: paused flag and resume cursor) survives every redeploy; a
 //! schedule set to `null` drops the cron row but keeps that state.
 //!
@@ -409,7 +412,8 @@ fn materialize(
                 schedule: schedule.to_string(),
                 job: id.to_string(),
                 timezone: spec.timezone.clone(),
-                concurrency: Concurrency::Forbid,
+                // DECISIONS 25: no concurrency limit.
+                concurrency: Concurrency::Allow,
             };
             let changed = upsert_row(ctx, Kind::Cron, &scope, id, &serde_json::to_value(&cron)?)?;
             // A new or rescheduled cron fires nothing at or before this commit.
@@ -497,17 +501,6 @@ pub fn occurrence_run_id(key: &str, scheduled_at: Millis) -> JobRunId {
         format!("{key}\0{scheduled_at}").as_bytes(),
     );
     JobRunId(format!("r-{}", hex::encode(&d.as_ref()[..8])))
-}
-
-/// `conflict` while another run of the cron is pending or running (at most one at a time).
-pub(crate) fn check_no_active_run(c: &Connection, decl: &CronDecl) -> Result<()> {
-    match active_run(c, &decl.key())? {
-        Some(run) => Err(Error::conflict(format!(
-            "cron {:?} already has run {run} pending or running; a cron runs one run at a time",
-            decl.id
-        ))),
-        None => Ok(()),
-    }
 }
 
 /// Records the `cron_run` row of a new run of `decl` and trims the cron's history.

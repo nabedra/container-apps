@@ -579,12 +579,10 @@ pub(crate) fn record_attempt(
             if super::handlers::is_handler_run_id(&run.0) {
                 return Err(Error::invalid("bad run id"));
             }
-            // (1.1.0, P4) A triggered run of a cron of the public API belongs to its cron:
-            // one run at a time, a `cron_run` row.
+            // (1.1.0, P4) A triggered run of a cron of the public API belongs to its cron and
+            // has a `cron_run` row. It starts whatever other runs of the cron are active
+            // (DECISIONS 25: no concurrency limit).
             let v2 = super::decl_cron::by_job(ctx.c, app, job)?;
-            if let Some(d) = &v2 {
-                super::decl_cron::check_no_active_run(ctx.c, d)?;
-            }
             let cron_key = v2.as_ref().map(super::decl_cron::CronDecl::key);
             ctx.c.execute(
                 "INSERT INTO run (id, app, job, cron, created_at) VALUES (?1, ?2, ?3, ?4, ?5)",

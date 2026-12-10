@@ -194,8 +194,8 @@ pub fn new_run_id() -> JobRunId {
 /// first attempt, `pending` and not yet placed. The job pass ([`job_pass`]) then places it
 /// like any pod (allocatable CPU and memory, architecture, placement), applies `timeout` and
 /// `retries`, and a drain preempts it (COR-019). Apply creates the run (`run` row) on this
-/// command; for a cron of the public API it also refuses a second active run and records
-/// the `cron_run` row. With an idempotency key the receipt answers a replay with
+/// command; for a cron of the public API it also records the `cron_run` row (other active
+/// runs of the cron do not matter: no concurrency limit, DECISIONS 25). With an idempotency key the receipt answers a replay with
 /// `{"type": "done", "run_id", "job"}`.
 pub fn start_run(app: &str, job: &str, run: JobRunId) -> Command {
     Command::RecordJobAttempt {

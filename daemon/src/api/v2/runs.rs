@@ -81,7 +81,8 @@ async fn propose_raw(r: &Req, uri: &Uri, cmd: Command) -> Result<Outcome> {
 
 /// `POST /v2/crons/{cron_id}/runs`: one run now, `201` with the run as created. Not
 /// repeatable: with the same `Idempotency-Key` the original run is answered again. Allowed
-/// while the cron is paused; `409` while another run of the cron is pending or running.
+/// while the cron is paused and while other runs of the cron are pending or running (no
+/// concurrency limit: each trigger is a run of its own).
 pub async fn trigger(Path(cron_id): Path<String>, uri: Uri, r: Req) -> ApiResult {
     empty_body(&r)?;
     let key = cron_key(&r, &cron_id)?;
