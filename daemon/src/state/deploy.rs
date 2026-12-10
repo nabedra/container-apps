@@ -964,6 +964,11 @@ fn check_shared_volume_handlers(
                 ));
             }
             let was = kept.size.as_deref().and_then(|s| parse_bytes(s).ok());
+            if was != v.size && v.kind != wire::VolumeType::Ephemeral {
+                // Usage (plan `cluster/usage.md`, Disk): the old size is charged up to this
+                // change, the new one from it (rolled back with the command if it fails).
+                super::usage::settle_volume(ctx, id, &v.name)?;
+            }
             if let (Some(was), Some(now)) = (was, v.size) {
                 if now < was {
                     return Err(Error::invalid_at(

@@ -687,6 +687,8 @@ pub(crate) fn answer(ctx: &Ctx<'_>, volume_id: &str, answer: &VolumeAnswer) -> R
             if pending != Some(VolumeOp::Delete) {
                 return stale;
             }
+            // Charged until it is deleted (plan `cluster/usage.md`, Disk).
+            super::usage::settle_volume(ctx, &row.app, &row.name)?;
             forget(ctx, &row.volume_id)?;
             return Ok(Outcome::Applied { applied: true });
         }
@@ -746,6 +748,9 @@ fn fence(ctx: &Ctx<'_>, row: &VolumeRow) -> Result<()> {
 /// disks and exports are kept and reported `retained`; without, they are detached and
 /// deleted by the leader. Rows that never got a disk are dropped.
 pub(crate) fn volume_removed(ctx: &Ctx<'_>, app: &str, name: &str, retain: bool) -> Result<()> {
+    // Usage: charged up to its removal at the size declared until now (a deleted volume
+    // accrues nothing more; a retained one goes on from here).
+    super::usage::settle_volume(ctx, app, name)?;
     // FT-304: a local slot whose machine was removed holds no data anywhere and stayed
     // pending (`machines::forget_volume_homes`); once its volume leaves the declaration
     // nothing pins it any more, and a declaration of the volume again starts it with an empty
