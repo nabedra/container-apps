@@ -78,6 +78,7 @@ fn hook(name: Option<&str>, url: &str, events: &[&str], secret: Option<&str>) ->
 /// One initialised controller whose receivers are trusted (`hooks`), its Unix-socket client
 /// and its admin client over TLS.
 async fn one_node(id: u8) -> (Cluster, V2, V2) {
+    daemon_log::capture();
     let mut c = Cluster::new(id).await;
     c.tweak = Some(hooks);
     c.add_node(NodeOpts::default()).await;
@@ -1030,6 +1031,7 @@ async fn a_daemon_event_is_delivered_signed_and_in_order_after_a_restart() {
 /// worker's.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_workers_socket_serves_them_and_they_stay_on_that_machine() {
+    daemon_log::capture();
     let mut c = Cluster::new(205).await;
     c.tweak = Some(hooks);
     c.add_node(NodeOpts::default()).await;
@@ -1115,8 +1117,8 @@ async fn a_workers_socket_serves_them_and_they_stay_on_that_machine() {
 /// the local routes (`/v2/local/webhooks`) with the admin key of the cluster. Negative control:
 /// the same call on the worker's socket is served, and a controller's TLS listener answers `403`.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-#[ignore = "PRODUCT: a worker's TLS listener answers 404 no such route to /v2/* where v2.md §11.13 says 403 (api::serve merges no /v2 routes for a worker)"]
 async fn a_workers_tls_listener_answers_403_to_the_local_routes() {
+    daemon_log::capture();
     let mut c = Cluster::new(206).await;
     c.tweak = Some(hooks);
     c.add_node(NodeOpts::default()).await;
@@ -1134,5 +1136,412 @@ async fn a_workers_tls_listener_answers_403_to_the_local_routes() {
         .get(LOCAL)
         .await
         .expect_error(403, "forbidden");
+    c.shutdown_all().await;
+}
+
+// ═════════════════════════════ a worker's TLS listener answers 403 to /v2 ═════════════════════════════
+
+/// Keeps the daemon's own log (DEBUG and up for the crate) in memory, so a test can scan it for a
+/// credential. Must run before the harness's `Cluster::new` installs its own subscriber.
+mod daemon_log {
+    use std::io::Write;
+    use std::sync::{Arc, Mutex, OnceLock};
+
+    static LOGS: OnceLock<Arc<Mutex<Vec<u8>>>> = OnceLock::new();
+    const CAP: usize = 128 << 20;
+
+    struct Sink(Arc<Mutex<Vec<u8>>>);
+
+    impl Write for Sink {
+        fn write(&mut self, buf: &[u8]) -> std::io::Result<usize> {
+            let mut g = self.0.lock().unwrap();
+            if g.len() < CAP {
+                g.extend_from_slice(buf);
+            }
+            Ok(buf.len())
+        }
+        fn flush(&mut self) -> std::io::Result<()> {
+            Ok(())
+        }
+    }
+
+    pub fn capture() {
+        use tracing_subscriber::Layer;
+        use tracing_subscriber::layer::SubscriberExt;
+        use tracing_subscriber::util::SubscriberInitExt;
+        LOGS.get_or_init(|| {
+            let buf = Arc::new(Mutex::new(Vec::new()));
+            let sink = buf.clone();
+            let layer = tracing_subscriber::fmt::layer()
+                .with_ansi(false)
+                .with_writer(move || Sink(sink.clone()))
+                .with_filter(
+                    tracing_subscriber::filter::Targets::new()
+                        .with_target("nabedra_container_apps", tracing::Level::DEBUG)
+                        .with_default(tracing::Level::WARN),
+                );
+            let _ = tracing_subscriber::registry().with(layer).try_init();
+            buf
+        });
+    }
+
+    pub fn text() -> String {
+        let buf = LOGS.get().expect("daemon_log::capture() has not run");
+        String::from_utf8_lossy(&buf.lock().unwrap()).into_owned()
+    }
+}
+
+/// Every `/v2` route of v2.md (sections 11.x, 13) with a path that fills its parameters, the local
+/// routes, then pairs a method does not have there: a worker's listener answers by the path
+/// family only.
+const V2_ROUTES: &[(&str, &str)] = &[
+    ("GET", "/v2/info"),
+    ("GET", "/v2/cluster/status"),
+    ("GET", "/v2/cluster/resources"),
+    ("GET", "/v2/cluster/metrics"),
+    ("POST", "/v2/apps:deploy"),
+    ("GET", "/v2/deployments/d-1"),
+    ("GET", "/v2/events"),
+    ("GET", "/v2/backup"),
+    ("GET", "/v2/restore-authority"),
+    ("GET", "/v2/apps"),
+    ("GET", "/v2/apps/web"),
+    ("PUT", "/v2/apps/web"),
+    ("DELETE", "/v2/apps/web"),
+    ("POST", "/v2/apps/web:start"),
+    ("POST", "/v2/apps/web:stop"),
+    ("POST", "/v2/apps/web:restart"),
+    ("POST", "/v2/apps/web:rollback"),
+    ("GET", "/v2/apps/web/status"),
+    ("GET", "/v2/apps/web/metrics"),
+    ("GET", "/v2/apps/web/pods"),
+    ("GET", "/v2/apps/web/logs"),
+    ("GET", "/v2/apps/web/history"),
+    ("GET", "/v2/apps/web/deliveries"),
+    ("GET", "/v2/apps/web/volumes/data"),
+    ("GET", "/v2/apps/web/volumes/data/status"),
+    ("POST", "/v2/images:resolve"),
+    ("GET", "/v2/machines"),
+    ("GET", "/v2/machines/0123456789abcdef"),
+    ("GET", "/v2/machines/0123456789abcdef/resources"),
+    ("GET", "/v2/machines/0123456789abcdef/metrics"),
+    ("GET", "/v2/machines/0123456789abcdef/pods"),
+    ("POST", "/v2/machines:invite"),
+    ("POST", "/v2/machines/0123456789abcdef:label"),
+    ("POST", "/v2/machines/0123456789abcdef:drain"),
+    ("GET", "/v2/machines/0123456789abcdef/drain"),
+    ("DELETE", "/v2/machines/0123456789abcdef"),
+    ("GET", "/v2/volumes"),
+    ("POST", "/v2/volumes/vol-1:ready"),
+    ("POST", "/v2/volumes/vol-1:detached"),
+    ("POST", "/v2/volumes/vol-1:failed"),
+    ("POST", "/v2/tokens"),
+    ("POST", "/v2/tokens/tok-1:confirm"),
+    ("GET", "/v2/tokens"),
+    ("DELETE", "/v2/tokens/tok-1"),
+    ("GET", "/v2/secrets"),
+    ("GET", "/v2/secrets/s"),
+    ("PUT", "/v2/secrets/s"),
+    ("POST", "/v2/secrets/s:rotate"),
+    ("DELETE", "/v2/secrets/s"),
+    ("GET", "/v2/registries"),
+    ("PUT", "/v2/registries/ghcr.io"),
+    ("POST", "/v2/registries/ghcr.io:test"),
+    ("GET", "/v2/connections"),
+    ("PUT", "/v2/connections/c1"),
+    ("DELETE", "/v2/connections/c1"),
+    ("GET", "/v2/crons"),
+    ("PUT", "/v2/crons/nightly"),
+    ("DELETE", "/v2/crons/nightly"),
+    ("POST", "/v2/crons/nightly:pause"),
+    ("POST", "/v2/crons/nightly/runs"),
+    ("GET", "/v2/runs"),
+    ("GET", "/v2/runs/run-1"),
+    ("POST", "/v2/runs/run-1:cancel"),
+    ("GET", "/v2/runs/run-1/logs"),
+    ("GET", "/v2/webhooks"),
+    ("PUT", "/v2/webhooks/w"),
+    ("POST", "/v2/webhooks/w:test"),
+    ("GET", "/v2/webhooks/w/deliveries"),
+    ("GET", "/v2/usage"),
+    ("POST", "/v2/usage:costs"),
+    ("GET", "/v2/prices"),
+    ("PUT", "/v2/prices"),
+    ("DELETE", "/v2/prices"),
+    // The local routes (§11.13): over TLS a worker answers them like every other `/v2` path.
+    ("GET", "/v2/local/status"),
+    ("POST", "/v2/local/init"),
+    ("POST", "/v2/local/join"),
+    ("POST", "/v2/local/leave"),
+    ("POST", "/v2/local/backup"),
+    ("GET", "/v2/local/webhooks"),
+    ("POST", "/v2/local/webhooks"),
+    ("PUT", "/v2/local/webhooks/hook"),
+    ("DELETE", "/v2/local/webhooks/hook"),
+    ("POST", "/v2/local/webhooks/hook:test"),
+    ("GET", "/v2/local/webhooks/hook/deliveries"),
+    // Methods those paths do not have, paths that exist nowhere, and the bare family.
+    ("DELETE", "/v2/info"),
+    ("PUT", "/v2/cluster/status"),
+    ("PATCH", "/v2/apps/web"),
+    ("POST", "/v2/apps"),
+    ("HEAD", "/v2/apps"),
+    ("PATCH", "/v2/secrets/s"),
+    ("GET", "/v2/no/such/route"),
+    ("GET", "/v2/./apps"),
+    ("GET", "/v2/"),
+    ("GET", "/v2"),
+    ("POST", "/v2:deploy"),
+];
+
+/// The body a request of `method` carries (valid for the routes that read one, so a call that
+/// slipped through to a handler would change something).
+fn route_body(path: &str, method: &str) -> Option<Value> {
+    if !matches!(method, "POST" | "PUT" | "PATCH") {
+        return None;
+    }
+    Some(if path.starts_with("/v2/apps/web") && method == "PUT" {
+        json!({"id": "web", "pod_spec": {"image": "fixture/web:1", "port": 8080,
+                                         "cpu": 0.1, "memory": 134_217_728u64}, "scale": 1})
+    } else if path.starts_with("/v2/secrets/") {
+        json!({"value": "planted-by-a-worker-call"})
+    } else if path == "/v2/tokens" {
+        json!({"scope": "admin", "expires_in": null, "max_uses": null, "labels": null})
+    } else if path == "/v2/machines:invite" {
+        json!({"role": "worker", "labels": {}, "expires_in": 60000, "max_uses": 1})
+    } else {
+        json!({})
+    })
+}
+
+/// What a controller shows of the cluster that a call to a worker could change: the cluster
+/// revision, the apps, secrets, tokens, registries, crons, webhooks, connections and machines it
+/// lists, and the number of events committed.
+async fn fingerprint(api: &V2) -> Value {
+    let mut out = json!({"revision": api.revision().await});
+    for (name, path) in [
+        ("apps", "/v2/apps"),
+        ("secrets", "/v2/secrets"),
+        ("tokens", "/v2/tokens"),
+        ("registries", "/v2/registries"),
+        ("crons", "/v2/crons"),
+        ("webhooks", "/v2/webhooks"),
+        ("connections", "/v2/connections"),
+        ("machines", "/v2/machines"),
+    ] {
+        let items = api.list_all(path, &[]).await;
+        // Machines carry live numbers (heartbeats): identity and status only.
+        out[name] = if name == "machines" {
+            Value::Array(
+                items
+                    .iter()
+                    .map(|m| json!([m["id"], m["status"], m["role"], m["labels"]]))
+                    .collect(),
+            )
+        } else {
+            Value::Array(items)
+        };
+    }
+    out["events"] = json!(api.events_after(0, &[]).await.len());
+    out
+}
+
+/// DECISIONS 49, v2.md §11.13, COR-024, SEC-035: a worker's TLS listener answers `403 forbidden`
+/// to every `/v2/*` path and method, with the standard error body and a request id (the header
+/// and the body's agree), with no key, the admin key, a read key, a join token, a revoked key
+/// and a garbage key, before any key is looked at, and without the `X-NCA-API-Version` header.
+/// The route table (`V2_ROUTES`, 95 pairs from v2.md's route list: the routes, the local
+/// routes, methods a route does not have, unknown paths, the bare `/v2`) is sent with each of
+/// the six credentials. Nothing changes: the controller's revision, apps, secrets, tokens,
+/// registries, crons, webhooks, connections, machines and event count are the same afterwards, a
+/// `PUT` that would create an app created none, and no credential that was sent appears in the
+/// daemon's log. Paths outside `/v2` answer what they answered before: `404 not_found`
+/// (`/`, `/v1/apps`, `/v20/apps`, `/V2/apps`, `/healthz`, `/v2x`). Controls: a voting controller
+/// and a controller outside the Raft group answer `401` without a key, `200` to the admin key,
+/// `404` to an unknown `/v2` path and `403` to the local routes over TLS; the worker's own
+/// socket serves a local route (so a `403` is not a broken listener); the scan for credentials in
+/// the log does find one it is shown.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_workers_tls_listener_answers_403_to_every_v2_path_and_method() {
+    daemon_log::capture();
+    let mut c = Cluster::new(220).await;
+    for _ in 0..5 {
+        c.add_node(NodeOpts::default()).await;
+    }
+    c.init(0).await;
+    for i in 1..4 {
+        c.join(i).await;
+    }
+    c.wait_voters(3).await;
+    c.join_as(4, "join").await;
+    let admin_key = admin_credential(&c);
+    let voter = V2::node_tls(&c, 0, Some(&admin_key));
+    let standby = V2::node_tls(&c, 3, Some(&admin_key));
+    let read_key = scoped_credential(&c, 0, "read").await;
+    let join_token = voter
+        .create_token("join-as-worker", Some(600_000), Some(5))
+        .await;
+    // A key that existed and was revoked.
+    let doomed = voter.create_token("read", None, None).await;
+    voter
+        .delete(&format!("/v2/tokens/{}", enc(&doomed.id)))
+        .await
+        .ok();
+    let revoked = doomed.value.clone();
+    let garbage = "nca_v1.not-a-key.garbage".to_string();
+    let worker_addr = c.nodes[4].listen();
+
+    // Controls: the controllers answer as they did, the worker's socket serves a local route.
+    for (name, node, api) in [
+        ("voter", 0usize, &voter),
+        ("standby controller", 3, &standby),
+    ] {
+        V2::node_tls(&c, node, None)
+            .get("/v2/apps")
+            .await
+            .expect_error(401, "unauthenticated");
+        assert_eq!(api.get("/v2/apps").await.status, 200, "{name}");
+        api.get("/v2/no/such/route")
+            .await
+            .expect_error(404, "not_found");
+        api.get("/v2/local/webhooks")
+            .await
+            .expect_error(403, "forbidden");
+    }
+    V2::node_local(&c, 4).get(LOCAL).await.ok();
+
+    let before = fingerprint(&voter).await;
+    let credentials: [(&str, Option<String>); 6] = [
+        ("no key", None),
+        ("admin key", Some(admin_key.clone())),
+        ("read key", Some(read_key.clone())),
+        ("join token", Some(join_token.value.clone())),
+        ("revoked key", Some(revoked.clone())),
+        ("garbage key", Some(garbage.clone())),
+    ];
+    let mut pairs = 0;
+    let mut wrong: Vec<String> = Vec::new();
+    for (method, path) in V2_ROUTES {
+        for (who, key) in &credentials {
+            let client = V2::tls(worker_addr, key.as_deref());
+            let mut call = client.call(method, path);
+            if let Some(b) = route_body(path, method) {
+                call = call.json(b);
+            }
+            let r = call.send().await;
+            pairs += 1;
+            // A HEAD answer has no body to hold the envelope: its status and request id.
+            if *method == "HEAD" {
+                if r.status != 403 || !r.header("x-request-id").is_some_and(is_request_id) {
+                    wrong.push(format!("{method} {path} ({who}): {}", r.summary()));
+                }
+                continue;
+            }
+            match r.error() {
+                Some(e)
+                    if r.status == 403
+                        && e.code == "forbidden"
+                        && is_request_id(&e.request_id)
+                        && r.header("x-request-id") == Some(e.request_id.as_str()) => {}
+                _ => wrong.push(format!("{method} {path} ({who}): {}", r.summary())),
+            }
+        }
+    }
+    // Without the version header.
+    for (method, path) in [
+        ("GET", "/v2/apps"),
+        ("PUT", "/v2/apps/web"),
+        ("GET", "/v2/info"),
+    ] {
+        let client = V2::tls(worker_addr, Some(&admin_key));
+        let r = client
+            .call(method, path)
+            .json(json!({}))
+            .no_version()
+            .send()
+            .await;
+        if r.status != 403 || r.error().is_none_or(|e| e.code != "forbidden") {
+            wrong.push(format!(
+                "{method} {path} (no version header): {}",
+                r.summary()
+            ));
+        }
+    }
+    let client = V2::tls(worker_addr, Some(&admin_key));
+    let odd = client.call("GET", "/v2/apps").version("999").send().await;
+    eprintln!(
+        "A WORKER with X-NCA-API-Version: 999 answers {}",
+        odd.summary()
+    );
+    assert!(V2_ROUTES.len() >= 40, "{} route pairs", V2_ROUTES.len());
+    assert!(
+        wrong.is_empty(),
+        "{} of {pairs} calls to a worker's TLS listener were not 403 forbidden with the standard \
+         body:\n{}",
+        wrong.len(),
+        wrong
+            .iter()
+            .take(25)
+            .cloned()
+            .collect::<Vec<_>>()
+            .join("\n")
+    );
+
+    // Paths outside `/v2` answer what they answered before: not found.
+    for path in ["/", "/v1/apps", "/v20/apps", "/V2/apps", "/healthz", "/v2x"] {
+        client.get(path).await.expect_error(404, "not_found");
+    }
+
+    // Nothing changed, and the PUT that carried a valid body created nothing.
+    let after = fingerprint(&voter).await;
+    assert_eq!(before, after, "a call to the worker changed the cluster");
+    voter
+        .get("/v2/apps/web")
+        .await
+        .expect_error(404, "not_found");
+    voter
+        .get("/v2/secrets/s")
+        .await
+        .expect_error(404, "not_found");
+    // The read key still works (nothing revoked it) and the revoked one still does not.
+    assert_eq!(
+        V2::node_tls(&c, 1, Some(&read_key))
+            .get("/v2/apps")
+            .await
+            .status,
+        200
+    );
+    assert_eq!(
+        V2::node_tls(&c, 1, Some(&revoked))
+            .get("/v2/apps")
+            .await
+            .status,
+        401
+    );
+
+    // No credential that was sent is in the daemon's log. Control: the scan finds one it is shown.
+    let log = daemon_log::text();
+    assert!(
+        log.len() > 2000,
+        "the daemon's log was not captured ({} bytes)",
+        log.len()
+    );
+    let needles: Vec<(&str, &str)> = vec![
+        ("admin key", admin_key.as_str()),
+        ("read key", read_key.as_str()),
+        ("join token", join_token.value.as_str()),
+        ("revoked key", revoked.as_str()),
+        ("garbage key", garbage.as_str()),
+    ];
+    let shown = format!("a log line that holds {read_key} by mistake");
+    assert!(
+        !support::v2_secrets_events::find_leaks(shown.as_bytes(), &needles[1..2]).is_empty(),
+        "the scan cannot see a key it is shown"
+    );
+    let leaks = support::v2_secrets_events::find_leaks(log.as_bytes(), &needles);
+    assert!(
+        leaks.is_empty(),
+        "credentials in the daemon's log: {leaks:?}"
+    );
     c.shutdown_all().await;
 }
