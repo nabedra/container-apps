@@ -282,6 +282,15 @@ async fn relay_pooled(
         Ok(Err(CallError::Lost(e))) => return Err(lost(e)),
         Ok(Ok(answer)) => answer,
     };
+    if status == axum::http::StatusCode::GONE && fenced(&bytes) {
+        // The voter refused the call because this relaying machine is no longer a member
+        // (it has just left, its daemon has not stopped yet): nothing was done. The caller
+        // gets the same answer as for a controller that cannot serve now, so its retry goes
+        // to another controller (COR-018/EDGE-006), not a `410` that no `/v2` route defines.
+        return Err(Error::unavailable(
+            "this machine has left the cluster: send the request to another controller",
+        ));
+    }
     let mut r = Response::new(Body::from(bytes));
     *r.status_mut() = status;
     for name in [header::CONTENT_TYPE, header::ETAG] {
@@ -291,4 +300,14 @@ async fn relay_pooled(
     }
     r.extensions_mut().insert(http::Relayed);
     Ok(r)
+}
+
+/// A voter's `410` with code `gone` on `/peer/v1/admin` is its peer authentication fencing
+/// the calling machine (removed from the cluster); `410 incompatible_api` and
+/// `410 cursor_expired` are answers to the request itself and are passed on.
+fn fenced(body: &[u8]) -> bool {
+    serde_json::from_slice::<serde_json::Value>(body)
+        .ok()
+        .and_then(|v| v["error"]["code"].as_str().map(|c| c == "gone"))
+        .unwrap_or(false)
 }

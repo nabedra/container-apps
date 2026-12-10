@@ -44,6 +44,27 @@ pub async fn status(r: Req) -> ApiResult {
                 }
                 None => "member",
             };
+            // FT-036 (the 1.0.0 body): answered from this daemon's memory only, with or
+            // without a quorum. The leader is this machine's own Raft's now, else the last
+            // one it knew of: recorded here on every call, or named by the views it polled
+            // (a worker has no Raft); `view_age_ms` says how old that knowledge is.
+            use crate::machine::view::KnownLeader;
+            if let Some(l) = &leader {
+                c.view.note_leader(
+                    &r.ctx.local,
+                    KnownLeader {
+                        id: Some(l.id),
+                        addr: json!(l.addr),
+                    },
+                );
+            }
+            let known = c.view.last_leader();
+            let known_id = known.as_ref().and_then(|k| {
+                k.id.or_else(|| {
+                    let addr: std::net::SocketAddr = k.addr.as_str()?.parse().ok()?;
+                    leader_at(c, addr)
+                })
+            });
             json!({
                 "initialised": true,
                 "version": crate::VERSION,
@@ -52,13 +73,39 @@ pub async fn status(r: Req) -> ApiResult {
                 "cluster_id": c.identity.cluster,
                 "voter": c.group_state().is_some(),
                 "role": role,
-                "leader": leader.as_ref().map(|l| l.id),
+                "leader": leader.as_ref().map(|l| l.id).or(known_id),
+                "leader_addr": leader
+                    .as_ref()
+                    .map(|l| json!(l.addr))
+                    .or_else(|| known.map(|k| k.addr)),
                 "view_cursor": c.view.current().map(|v| v.cursor),
                 "view_age_ms": c.view.age_ms(),
             })
         }
     };
     ok(&body)
+}
+
+/// The machine advertising `addr`, for a last known leader recorded without its id: a Raft
+/// member's address or this machine's own. (A peer route carries a host IP only, which
+/// several machines may share, so it names no leader.)
+fn leader_at(
+    c: &crate::NodeCluster,
+    addr: std::net::SocketAddr,
+) -> Option<crate::types::MachineId> {
+    if let Some(raft) = &c.raft {
+        let m = raft.membership();
+        if let Some(id) = m
+            .voters
+            .iter()
+            .chain(m.learners.iter())
+            .find(|id| raft.node_addr(**id) == Some(addr))
+        {
+            return Some(*id);
+        }
+    }
+    let view = c.view.current()?;
+    (view.record.info.advertise == addr).then_some(view.record.id)
 }
 
 /// `POST /v2/local/init`.
@@ -109,35 +156,6 @@ pub(crate) fn left_message(left: &crate::cluster::LeftRecord) -> String {
     )
 }
 
-/// The refusal of a leave of a machine whose local persistent volume cannot move, when the
-/// caller knows only that one is stored there (a voter's check of a forwarded leave). The
-/// machine's own check names each app and volume first ([`leave`], decision 46).
-pub(crate) fn local_volume_refusal(id: crate::types::MachineId) -> Error {
-    Error::conflict(format!(
-        "machine {id} cannot leave the cluster: it stores a local persistent volume, whose \
-         data cannot move to another machine. Remove that volume or its app first"
-    ))
-}
-
-/// The local persistent volumes stored on machine `me` as its own view lists them (the
-/// `volume_v2` rows placed on it: the rows `state::drain::local_volumes_on` reads), as
-/// (app, volume).
-fn local_volumes_in_view(
-    view: &crate::types::View,
-    me: crate::types::MachineId,
-) -> std::collections::BTreeSet<(String, String)> {
-    view.volumes_v2
-        .iter()
-        .filter(|v| {
-            v.machine == Some(me)
-                && v.backing == "local"
-                && v.kind == "persistent"
-                && v.state != "deleting"
-        })
-        .map(|v| (v.app.clone(), v.name.clone()))
-        .collect()
-}
-
 /// `POST /v2/local/leave` (`nca machine leave`): this machine asks to leave the cluster, the
 /// 1.0.0 graceful `leave` action on its own ID. The machine moves to `Leaving`; its pods are
 /// moved off, a voter gives up its Raft seat (a leader hands leadership over first, the
@@ -145,11 +163,15 @@ fn local_volumes_in_view(
 /// (`machine.left`); its daemon then removes what it ran for the cluster, forgets its
 /// identity and answers only its Unix socket (DECISIONS 36, `cluster::forget_left_cluster`).
 /// A voter proposes through its own Raft instance; the leader that takes a voter's leave
-/// refuses it when the voters left that answer it would not be a quorum. Every other machine (a worker, whose Raft instance is idle, or a standby
-/// controller) forwards the command to the voters it knows (the peer `propose` route, mutual
-/// TLS with its machine certificate), trying each until the leader takes it; a worker
-/// identity may forward this one command only. A machine holding a local persistent volume
-/// is refused as its drain is. Body `{}`; answer `{"machine_id", "state": "leaving"}`, and
+/// refuses it when the voters left that answer it would not be a quorum. Every other machine
+/// (a worker, whose Raft instance is idle, or a standby controller) forwards the command to
+/// the voters it knows (the peer `propose` route, mutual TLS with its machine certificate),
+/// trying each until the leader takes it; a worker identity may forward this one command
+/// only. A machine holding a local persistent volume is refused as its drain is, with the one
+/// message of `state::drain` that names each app and volume (decision 46): checked from
+/// committed state by the machine itself when it holds that state (a voter or a standby), and
+/// by the voter that takes a forwarded leave in every case (`api::peer::propose`), where a
+/// worker's leave is decided. Body `{}`; answer `{"machine_id", "state": "leaving"}`, and
 /// `{"machine_id", "state": "left"}` again on a machine that has already left.
 pub async fn leave(r: Req) -> ApiResult {
     if !r.body.iter().all(u8::is_ascii_whitespace) {
@@ -180,37 +202,26 @@ pub async fn leave(r: Req) -> ApiResult {
         .filter(|raft| raft.membership().voters.contains(&me));
     // Decision 46, EDGE-302: a machine that stores a local persistent volume cannot leave, as
     // it cannot be drained; the refusal names each app and volume (`state::drain`'s check).
-    let vacate = crate::state::drain::Vacate::Leave;
+    // A voter or a standby holds the committed state that check reads (the volume rows and
+    // the local volume homes) and checks it after a read barrier; a worker holds none (its
+    // view lists no local volume home), so the voter that takes its leave decides.
+    if let (Some(raft), Some(state)) = (cluster.raft.as_ref(), cluster.group_state()) {
+        raft.read_barrier().await?;
+        let reader = state.clone();
+        let vacate = crate::state::drain::Vacate::Leave;
+        let refusal = crate::probe::blocking(move || reader.local_volume_refusal(me, vacate))
+            .await
+            .map_err(Error::internal)??;
+        if let Some(refusal) = refusal {
+            return Err(refusal.into());
+        }
+    }
     match voter {
         Some(raft) => {
-            if let Some(state) = cluster.group_state() {
-                let reader = state.clone();
-                let refusal =
-                    crate::probe::blocking(move || reader.local_volume_refusal(me, vacate))
-                        .await
-                        .map_err(Error::internal)??;
-                if let Some(refusal) = refusal {
-                    return Err(refusal.into());
-                }
-            }
             leave_keeps_quorum(raft, me)?;
             raft.propose(command, None).await??;
         }
-        None => {
-            // A member without replicated state checks the same rows in its own view (they
-            // are its view's `volumes_v2` rows); the voter that takes the leave checks again.
-            if let Some(view) = cluster.view.current() {
-                let volumes = local_volumes_in_view(&view, me);
-                if let Some(refusal) = crate::state::drain::local_volume_refusal(
-                    me,
-                    vacate,
-                    volumes.iter().map(|(a, v)| (a.as_str(), v.as_str())),
-                ) {
-                    return Err(refusal.into());
-                }
-            }
-            forward_to_voters(&r, cluster, command).await?
-        }
+        None => forward_to_voters(&r, cluster, command).await?,
     }
     ok(&json!({"machine_id": me.to_string(), "state": "leaving"}))
 }
