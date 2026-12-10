@@ -434,6 +434,10 @@ fn pass<'s>(
         }
         // AtMostOneSurge: one instance of a stateless pod holds two generations at a time.
         let mut surging = model.surging(app, pod);
+        // The first replacement that fits nowhere: the one surge pod the rollout waits for.
+        // Later ordinals are still tried (one may fit elsewhere and surge instead), but while
+        // no surge is placed only this one counts as unplaced, not one per replica.
+        let mut waiting_surge = None;
         for ordinal in 0..p.replicas {
             let i = InstanceId::new(app, pod, ordinal);
             if !model.needs_alloc_ignoring_surge(&i) {
@@ -471,8 +475,14 @@ fn pass<'s>(
                     }
                     surging |= replaces;
                 }
+                None if replaces => {
+                    waiting_surge.get_or_insert((i, p));
+                }
                 None => out.unplaced.push((i, p)),
             }
+        }
+        if !surging {
+            out.unplaced.extend(waiting_surge);
         }
     }
     out
