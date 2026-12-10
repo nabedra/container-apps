@@ -112,7 +112,10 @@ pub fn reconcile_with(snap: &ClusterSnapshot, inputs: &RolloutInputs, now: Milli
                 // outdated copy serves nothing. A newer generation committed mid-surge (a
                 // secret rotation, CON-019) leaves the surge outdated too: without this,
                 // neither copy is ever released and the rollout stalls.
+                // Under a halted rollout a drain moves the older copy itself (decision 24): a
+                // drain that ended mid-move leaves two kept copies of it, and one goes.
                 rollout::retire_outdated(rows, r, g, ready, inputs, now)
+                    || rollout::retire_duplicate(&model, rows, r)
             } else if let (true, Some(g)) = (outdated, current) {
                 // In place, one at a time: no other ordinal of the pod is in transition.
                 rollout::plan_stateful_update(&mut in_place_busy, instance, g, inputs)

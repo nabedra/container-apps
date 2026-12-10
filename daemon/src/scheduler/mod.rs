@@ -440,9 +440,10 @@ fn pass<'s>(
         let mut waiting_surge = None;
         for ordinal in 0..p.replicas {
             let i = InstanceId::new(app, pod, ordinal);
-            if !model.needs_alloc_ignoring_surge(&i) {
+            // The pod's generation, or an older one a drain moves under a halted rollout.
+            let Some(generation) = model.alloc_generation(&i) else {
                 continue;
-            }
+            };
             let replaces = !model.rows_of(&i).is_empty();
             if replaces && surging {
                 continue;
@@ -468,7 +469,7 @@ fn pass<'s>(
                     let machine = index.slots[n].m.id;
                     // Reserve in the index so later instances of this pass see it.
                     index.reserve(n, p, ordinal);
-                    out.placed.push((i, machine, p.generation));
+                    out.placed.push((i, machine, generation));
                     if let Some((_, held)) = quotas.get_mut(app) {
                         held.0 = held.0.saturating_add(p.request.cpu_milli);
                         held.1 = held.1.saturating_add(p.request.memory_bytes);
@@ -491,8 +492,21 @@ fn pass<'s>(
 /// The `Allocate` commands to propose. Instances that fit nowhere stay pending; the
 /// shortage episodes (`state::shortage`) report them. `pod.scheduled` is emitted by
 /// `apply(Allocate)` in the committing entry, so a rejected proposal never produces one.
-pub fn schedule(snap: &ClusterSnapshot, digests: &DigestMap, _now: Millis) -> Vec<Command> {
-    let model = Model::build(snap);
+pub fn schedule(snap: &ClusterSnapshot, digests: &DigestMap, now: Millis) -> Vec<Command> {
+    schedule_with(snap, digests, BTreeSet::new(), now)
+}
+
+/// [`schedule`] knowing the halted rollouts, (app, pod, generation) of `rollout_state`
+/// `failed` (the scheduler task's pass): a halted rollout places no more copies of its
+/// generation in slots an older copy serves, and a drain moves that older copy
+/// ([`Model::alloc_generation`]).
+pub fn schedule_with(
+    snap: &ClusterSnapshot,
+    digests: &DigestMap,
+    failed: BTreeSet<(String, String, u64)>,
+    _now: Millis,
+) -> Vec<Command> {
+    let model = Model::build(snap).with_failed_rollouts(failed);
     let mut index = Index::build(snap, &model, MachineRecord::eligible);
     let result = pass(snap, &model, &mut index, Some(digests));
     let mut out = Vec::new();
@@ -1029,7 +1043,14 @@ impl LeaderTask for SchedulerTask {
     async fn tick(&mut self, ctx: &LeaderContext) -> crate::Result<()> {
         let (snap, digests) = self.digests(ctx).await?;
         let now = now_ms();
-        let commands = placement_work(move || schedule(&snap, &digests, now)).await?;
+        let state = ctx.state.clone();
+        let commands = placement_work(move || -> crate::Result<Vec<Command>> {
+            // Halted rollouts: what a drain moves for them (`Model::alloc_generation`). A
+            // rollout that halts after this read is re-checked by `apply(Allocate)`.
+            let failed = state.failed_rollouts()?;
+            Ok(schedule_with(&snap, &digests, failed, now))
+        })
+        .await??;
         if commands.is_empty() {
             return Ok(());
         }

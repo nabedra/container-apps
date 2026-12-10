@@ -361,6 +361,14 @@ pub fn evacuation_unsafe(snap: &ClusterSnapshot, machine: MachineId) -> Option<S
     None
 }
 
+impl super::StateReader {
+    /// Halted rollouts (rule 4), (app, pod, generation) of `rollout_state` `failed`: the
+    /// scheduler moves a draining slot's older copy for them (`Model::alloc_generation`).
+    pub(crate) fn failed_rollouts(&self) -> Result<BTreeSet<(String, String, u64)>> {
+        self.read(super::rollout::failed_rollouts)
+    }
+}
+
 /// How long past its deadline a drain waits for the run attempts stopped at that deadline:
 /// the stop grace period (SIGTERM, SIGKILL after 30 s) plus 60 s (COR-019).
 pub const RUN_STOP_MARGIN_MS: Millis = 90_000;

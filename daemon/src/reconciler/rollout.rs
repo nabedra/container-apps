@@ -91,7 +91,8 @@ fn retire_for(
 /// replacement is a copy of the same or a newer generation on a machine that keeps it (the
 /// scheduler places one per pod at a time, `AtMostOneSurge`); `r` goes by the rollout's rule
 /// ([`retire_for`]), so the ready pods of an app never fall below its desired count because of
-/// a drain. A failed rollout does not hold a drain back: its replacement must still be ready.
+/// a drain. A failed rollout does not hold a drain back: the scheduler moves the copy that
+/// serves, of the older generation (`Model::alloc_generation`), and it must still be ready.
 pub(crate) fn retire_moved(
     model: &Model<'_>,
     rows: &[&AllocationRecord],
