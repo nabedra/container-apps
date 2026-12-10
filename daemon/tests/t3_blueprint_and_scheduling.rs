@@ -266,10 +266,12 @@ async fn blueprint_and_scheduling() {
     let placed = all_placed(&admin, 13).await;
     check_capacity_and_isolation(&placed);
     let set = |v: Vec<MachineId>| v.into_iter().collect::<BTreeSet<_>>();
+    // 1.1.0 always spreads (DECISIONS 17): `Strategy::Pack` no longer packs the pods of one app
+    // onto one machine; three pods of one app land on three machines, like a spread app.
     assert_eq!(
         set(machines_of(&placed, "packed", "p")).len(),
-        1,
-        "pack used several machines"
+        3,
+        "1.1.0 spreads an app's pods over machines even when 1.0.0 asked for pack"
     );
     assert_eq!(
         set(machines_of(&placed, "spread", "s")).len(),
