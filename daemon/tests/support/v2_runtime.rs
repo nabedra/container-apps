@@ -696,7 +696,7 @@ pub fn assert_status_shape(s: &Value) {
     assert!(
         matches!(
             s["state"].as_str(),
-            Some("pending" | "rolling_out" | "ready" | "failed" | "stopped")
+            Some("pending" | "rolling_out" | "ready" | "failed" | "stopped" | "degraded")
         ),
         "AppStatus.state: {s}"
     );

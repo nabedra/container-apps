@@ -590,9 +590,8 @@ async fn an_app_log_relayed_to_the_hosting_machine_has_one_request_id() {
 /// The attempt never started (its image cannot be pulled), so the machine has no log of it,
 /// answers an error and logs the id; the controller answers `not_found` or `unavailable` with
 /// the id of its own request in header and body. A client's `X-Request-Id` is adopted by
-/// neither. KNOWN DEFECT: `api/v2/runs.rs` `peer_logs` does not send the request id to the
-/// machine, which makes an id of its own.
-#[ignore = "PRODUCT: GET /v2/runs/{id}/logs relayed to the hosting machine carries two request ids (runs.rs peer_logs does not send the id)"]
+/// neither. (Fixed: `api/v2/runs.rs` `peer_logs` once did not send the request id to the machine,
+/// which made an id of its own.)
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_run_log_relayed_to_the_hosting_machine_has_one_request_id() {
     let f = relay_fixture(1).await;

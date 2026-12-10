@@ -39,8 +39,9 @@ fn is_ms(v: &Value) -> bool {
 
 /// COR-034 [B], COR-209 [B], COR-040, COR-038 (counts): every field of `AppStatus` and `Pod`
 /// has the right value as three pods are placed, held not ready, become ready, one fails its
-/// ready probe and recovers, and the count goes 3 -> 5 -> 2. The pod ids are the same all
-/// along (a slot keeps its pod), `Pod.image` is digest-pinned, the generation never moves for
+/// ready probe (the app was ready and now reads `degraded`, decision 47, with the count and the
+/// pod's reason in `message`) and recovers (`ready`, no message), and the count goes 3 -> 5 -> 2.
+/// The pod ids are the same all along (a slot keeps its pod), `Pod.image` is digest-pinned, the generation never moves for
 /// a scale change. Negative control: the first phase holds every probe failing while the
 /// containers run, so `ready_pods == 0` there proves that the count follows the probe and not
 /// the container; the failure phase's `ready_pods == 2` can only come from the one pod.
@@ -152,11 +153,14 @@ async fn cor034_status_and_pod_fields_follow_placement_readiness_failure_and_sca
     assert_status_shape(&st);
     assert_eq!(st["running_pods"], json!(3), "the container still runs");
     assert_eq!(st["desired_pods"], json!(3));
-    assert_ne!(st["state"], json!("ready"), "{st}");
-    assert_ne!(st["state"], json!("failed"), "{st}");
+    // Decision 47, v2.md §10.2: the app was ready and has a slot with no ready pod, so it is
+    // `degraded` (not `ready`, and neither `rolling_out` nor `failed`), the message says how many
+    // pods are ready and why the third is not.
+    assert_eq!(st["state"], json!("degraded"), "{st}");
+    let message = st["message"].as_str().unwrap_or("");
     assert!(
-        st["message"].as_str().is_some_and(|m| !m.is_empty()),
-        "AppStatus.message names the reason: {st}"
+        message.starts_with("2 of 3 pods ready") && message.contains("readiness"),
+        "AppStatus.message gives the count and the pod's reason: {st}"
     );
     let pods = f.pods("shop").await;
     assert_eq!(ids(&pods), first_ids, "a not-ready pod is not replaced");
@@ -175,7 +179,8 @@ async fn cor034_status_and_pod_fields_follow_placement_readiness_failure_and_sca
     // It recovers.
     f.health("shop/main/1", true, true);
     let st = f.wait_ready_pods("shop", 3, 60).await;
-    assert_eq!(st["state"], json!("ready"));
+    assert_eq!(st["state"], json!("ready"), "{st}");
+    assert_eq!(st["message"], Value::Null, "{st}");
     assert_eq!(ids(&f.pods("shop").await), first_ids);
 
     // Scale up and down: no rollout, the same pods stay.
@@ -1239,6 +1244,14 @@ async fn ft010_a_container_that_dies_is_started_again_and_the_pod_fails_then_rec
     let r = &f;
     wait_for(SHORT, "started again", || async move {
         r.starts_of("die/main/0") == 2
+    })
+    .await;
+    // The exit has to show first: until then `ready_pods` is still the 1 of before the crash
+    // and the wait below would return on it (as the `die2` test does; the message names the exit).
+    wait_for(SHORT, "the pod shows the exit", || async move {
+        r.pods("die").await[0]["message"]
+            .as_str()
+            .is_some_and(|m| m.contains("137"))
     })
     .await;
     f.wait_ready_pods("die", 1, 90).await;
@@ -2476,5 +2489,231 @@ async fn ft003_status_and_pods_keep_answering_across_a_leader_change() {
         slots.len(),
         3,
         "one container per slot after the old machine returned"
+    );
+}
+
+// ═════════════════════════════ stop grace ═════════════════════════════
+
+/// A runtime that wraps the fake Docker of one node and records every `stop` with its grace (the
+/// fake Docker ignores the argument).
+mod recording {
+    use super::rt::Rt;
+    use async_trait::async_trait;
+    use nabedra_container_apps::types::*;
+    use nabedra_container_apps::{ContainerRuntime, Node, Result};
+    use std::sync::{Arc, Mutex};
+    use std::time::Duration;
+
+    pub struct Recording {
+        stops: Mutex<Vec<(String, Duration)>>,
+    }
+
+    impl Recording {
+        pub fn new() -> Arc<Recording> {
+            Arc::new(Recording {
+                stops: Mutex::new(Vec::new()),
+            })
+        }
+
+        /// Every `stop` seen: the container id and the grace it was given.
+        pub fn stops(&self) -> Vec<(String, Duration)> {
+            self.stops.lock().unwrap().clone()
+        }
+    }
+
+    struct Wrapped {
+        inner: Arc<crate::support::fakes::FakeRuntime>,
+        shared: Arc<Recording>,
+    }
+
+    /// Restarts node `i` with its runtime wrapped in `rec` (the same fake Docker underneath).
+    pub async fn wrap(f: &mut Rt, i: usize, rec: &Arc<Recording>) {
+        f.c.kill(i).await;
+        let n = &f.c.nodes[i];
+        let runtime = Arc::new(Wrapped {
+            inner: n.rt.clone(),
+            shared: rec.clone(),
+        });
+        // The harness shortens `stop_grace` to 200 ms: a pod whose spec says nothing is stopped
+        // with the daemon's own default, which is what this test is about.
+        let mut cfg = n.cfg.clone();
+        cfg.stop_grace = nabedra_container_apps::NodeConfig::default().stop_grace;
+        let node = Node::start(cfg, runtime, n.net.clone(), n.proxy.clone())
+            .await
+            .expect("Node::start");
+        f.c.nodes[i].node = Some(node);
+        f.wait_local(i).await;
+    }
+
+    #[async_trait]
+    impl ContainerRuntime for Wrapped {
+        async fn image_present(&self, image: &ImageRef) -> Result<bool> {
+            self.inner.image_present(image).await
+        }
+        async fn resolve_image(
+            &self,
+            image: &ImageRef,
+            auth: Option<&RegistryAuth>,
+        ) -> Result<ImageDigest> {
+            self.inner.resolve_image(image, auth).await
+        }
+        async fn inspect_image(
+            &self,
+            image: &ImageRef,
+            auth: Option<&RegistryAuth>,
+        ) -> Result<ResolvedImage> {
+            self.inner.inspect_image(image, auth).await
+        }
+        async fn pull(&self, image: &ImageRef, auth: Option<&RegistryAuth>) -> Result<ImageDigest> {
+            self.inner.pull(image, auth).await
+        }
+        async fn create(&self, spec: &ContainerSpec) -> Result<ContainerId> {
+            self.inner.create(spec).await
+        }
+        async fn start(&self, id: &ContainerId) -> Result<()> {
+            self.inner.start(id).await
+        }
+        async fn stop(&self, id: &ContainerId, grace: Duration) -> Result<()> {
+            self.shared
+                .stops
+                .lock()
+                .unwrap()
+                .push((id.0.clone(), grace));
+            self.inner.stop(id, grace).await
+        }
+        async fn remove(&self, id: &ContainerId) -> Result<()> {
+            self.inner.remove(id).await
+        }
+        async fn list(&self) -> Result<Vec<ContainerStatus>> {
+            self.inner.list().await
+        }
+        async fn container_started(&self, container: &ContainerStatus) -> Result<bool> {
+            self.inner.container_started(container).await
+        }
+        async fn last_start_identity(&self, container: &ContainerId) -> Result<Option<i64>> {
+            self.inner.last_start_identity(container).await
+        }
+        async fn exec(&self, id: &ContainerId, cmd: &[String]) -> Result<ExecOutput> {
+            self.inner.exec(id, cmd).await
+        }
+        async fn logs(&self, id: &ContainerId, query: &LogQuery) -> Result<LogLines> {
+            self.inner.logs(id, query).await
+        }
+        async fn stats(&self, id: &ContainerId) -> Result<Usage> {
+            self.inner.stats(id).await
+        }
+        async fn usage_counters(&self, id: &ContainerId) -> Result<Option<(u64, u64)>> {
+            self.inner.usage_counters(id).await
+        }
+        async fn probe(
+            &self,
+            id: &ContainerId,
+            ip: std::net::Ipv4Addr,
+            check: &HealthCheck,
+        ) -> bool {
+            self.inner.probe(id, ip, check).await
+        }
+        async fn scrape_metrics(
+            &self,
+            id: &ContainerId,
+            ip: std::net::Ipv4Addr,
+            port: u16,
+        ) -> Option<String> {
+            self.inner.scrape_metrics(id, ip, port).await
+        }
+    }
+}
+
+/// DECISIONS 44, plan `pod_spec.md` "Stopping" (SIGTERM, 30 s, SIGKILL), COR-019, EDGE-007: the
+/// `stop` the daemon asks of the runtime carries the stop grace of the pod's lifecycle. A v2 app
+/// pod is stopped with 30 s; a pod of the 1.0.0 blueprint (the engine regression path, the only
+/// place a `lifecycle` can be declared) with no `lifecycle`, and one whose `lifecycle` leaves
+/// `grace_period` out (`Lifecycle::default()`, which was 60 s), with 30 s; a pod that declares
+/// `grace_period` `7s` is stopped with 7 s and one that declares `45s` with 45 s, so a daemon
+/// that gave every pod 30 s (or its default to a declared one) fails the two. Negative control:
+/// the four blueprint pods and the app pod are each found by the allocation label of the
+/// container that was stopped, and five stops are seen.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn dec44_a_stopped_pod_gets_30_seconds_unless_its_lifecycle_declares_another_grace() {
+    use nabedra_container_apps::types::{Blueprint, Lifecycle};
+    let mut f = Rt::start(8, 1, 0).await;
+    let rec = recording::Recording::new();
+    recording::wrap(&mut f, 0, &rec).await;
+    let mut gl = support::app(
+        "gl",
+        &[
+            ("none", "fixture/gl-none:1", 1, 0.01, "8Mi"),
+            ("partial", "fixture/gl-partial:1", 1, 0.01, "8Mi"),
+            ("g7", "fixture/gl-g7:1", 1, 0.01, "8Mi"),
+            ("g45", "fixture/gl-g45:1", 1, 0.01, "8Mi"),
+        ],
+    );
+    // `lifecycle` as a 1.0.0 file spells it: `partial` names no grace.
+    gl.pods[1].lifecycle = Some(
+        serde_json::from_value::<Lifecycle>(json!({"drain_timeout": "9m"})).expect("a lifecycle"),
+    );
+    gl.pods[2].lifecycle = Some(Lifecycle {
+        grace_period: "7s".into(),
+        ..Default::default()
+    });
+    gl.pods[3].lifecycle = Some(Lifecycle {
+        grace_period: "45s".into(),
+        ..Default::default()
+    });
+    f.c.admin()
+        .await
+        .apply(
+            &Blueprint {
+                apps: vec![gl],
+                ..Default::default()
+            },
+            None,
+            None,
+        )
+        .await
+        .expect("apply the blueprint");
+    f.deploy(svc("gv2", "fixture/gv2:1", 1)).await;
+    let r = &f;
+    wait_for(
+        LONG,
+        "the four blueprint pods and the app pod run",
+        || async move { r.c.world.running_of("gl/").len() == 4 && r.ctrs("gv2").len() == 1 },
+    )
+    .await;
+    // Stop them all: the app is removed, and the blueprint is applied empty with `prune`.
+    f.api().remove_app("gv2").await.ok();
+    f.c.admin()
+        .await
+        .apply_prune(&Blueprint::default(), None, None, true)
+        .await
+        .expect("apply the empty blueprint");
+    let rec2 = rec.clone();
+    wait_for(LONG, "five containers were stopped", || {
+        let rec = rec2.clone();
+        async move { rec.stops().len() >= 5 }
+    })
+    .await;
+    let mut grace: BTreeMap<String, Duration> = BTreeMap::new();
+    for (id, g) in rec.stops() {
+        let alloc =
+            f.c.world
+                .containers()
+                .into_iter()
+                .find(|c| c.id == id)
+                .and_then(|c| c.alloc())
+                .unwrap_or_else(|| format!("unknown container {id}"));
+        grace.insert(alloc, g);
+    }
+    let secs = |n: u64| Duration::from_secs(n);
+    assert_eq!(
+        grace,
+        BTreeMap::from([
+            ("gl/none/0".to_string(), secs(30)),
+            ("gl/partial/0".to_string(), secs(30)),
+            ("gl/g7/0".to_string(), secs(7)),
+            ("gl/g45/0".to_string(), secs(45)),
+            ("gv2/main/0".to_string(), secs(30)),
+        ]),
+        "the stop grace each container was given"
     );
 }
