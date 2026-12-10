@@ -75,6 +75,7 @@ from .errors import (
     UnavailableError,
     UnknownOutcomeError,
     ValidationError,
+    _malformed_answer,
     error_from_wire,
 )
 
@@ -732,8 +733,9 @@ class Stream:
                     try:
                         value = decode(raw)
                     except NotJSON as error:
-                        failure = TransportError(
-                            f"the stream from {self._transport.endpoint} sent a line that is not JSON: {error.reason}"
+                        failure = _malformed_answer(
+                            f"the stream from {self._transport.endpoint} sent a line that is not JSON: {error.reason}",
+                            request_id=self.request_id,
                         )
                         break
                     if isinstance(value, dict) and set(value) == {"error"} and isinstance(value["error"], dict):
@@ -947,7 +949,7 @@ class Transport:
             page = self.request("GET", path, query=params)
             items = page.get("items") if isinstance(page, dict) else None
             if not isinstance(items, list):
-                raise TransportError(f"the list answer of {path} is malformed")
+                raise _malformed_answer(f"the list answer of {path} is malformed: items is missing or not a list", path="items")
             for item in items:
                 yield item
                 count += 1
@@ -957,7 +959,9 @@ class Transport:
             if token is None:
                 return
             if not isinstance(token, str) or not token or token in seen:
-                raise TransportError(f"the list answer of {path} has an invalid or repeated page token")
+                raise _malformed_answer(
+                    f"the list answer of {path} has an invalid or repeated page token", path="next_page_token"
+                )
             seen.add(token)
 
     def stream(
@@ -1290,12 +1294,20 @@ class Transport:
         except NotJSON as error:
             reason = error.reason
         if reason is not None:
-            message = f"the answer from {self.endpoint} is not valid JSON (HTTP {answer.status}): {reason}"
+            malformed = _malformed_answer(
+                f"the answer from {self.endpoint} is not valid JSON (HTTP {answer.status}): {reason}",
+                request_id=request_id,
+                status=answer.status,
+            )
             if write == "non_repeatable":
+                # Calling again is not safe for a non-repeatable write (``_common.written_result``).
                 raise UnknownOutcomeError(
-                    message + "; the write may or may not have happened", request_id=request_id, status=answer.status
+                    malformed.message + "; the write may or may not have happened",
+                    code=malformed.code,
+                    request_id=request_id,
+                    status=answer.status,
                 )
-            raise TransportError(message, request_id=request_id, status=answer.status)
+            raise malformed
         return Response(answer.status, answer.headers, request_id, data)
 
     # ── handshake (§2) ──────────────────────────────────────────────────────────────────────
@@ -1321,7 +1333,7 @@ class Transport:
                 )
             info = self._success(answer, None).data
             if not isinstance(info, dict):
-                raise TransportError(f"the /v2/info answer of {self.endpoint} is malformed")
+                raise _malformed_answer(f"the /v2/info answer of {self.endpoint} is malformed: expected a JSON object")
             api_version = info.get("api_version")
             daemon_version = info.get("daemon_version")
             shown = daemon_version if isinstance(daemon_version, str) else "unknown"
@@ -1341,7 +1353,7 @@ class Transport:
                 )
             cluster_id = info.get("cluster_id")
             if not isinstance(cluster_id, str) or not cluster_id:
-                raise TransportError(f"the /v2/info answer of {self.endpoint} has no cluster_id")
+                raise _malformed_answer(f"the /v2/info answer of {self.endpoint} has no cluster_id", path="cluster_id")
             if cluster_id != self._key.cluster_id:
                 raise self._cluster_mismatch(cluster_id)
             self._info = dict(info)

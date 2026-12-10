@@ -25,6 +25,7 @@ from .errors import (
     TransportError,
     UnavailableError,
     ValidationError,
+    _malformed_answer,
 )
 
 if TYPE_CHECKING:
@@ -284,7 +285,9 @@ class Watch:
                 try:
                     event_or_error = Event._from_wire(value)
                 except ValidationError as error:
-                    event_or_error = TransportError(f"the event stream sent a malformed event: {error.message}")
+                    event_or_error = _malformed_answer(
+                        f"the event stream sent a malformed event: {error.message}", path=error.path
+                    )
                 if isinstance(event_or_error, ContainerAppsError):
                     self._fail()
                     raise event_or_error
