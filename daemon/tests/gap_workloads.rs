@@ -2177,4 +2177,197 @@ async fn con301_racing_rollouts_flapping_a_drain_stop_start_and_leader_restarts_
     v.shutdown().await;
 }
 
+// ═════════════════════════════ COR-311: whose volume it is ═════════════════════════════
+
+/// COR-311 (7): two apps that each declare a persistent volume named `p` get separate volumes:
+/// distinct volume ids and distinct directories for every slot of both apps; each slot reads
+/// only its own marker and its directory holds no other file; the volume `p` of `b` holds none of
+/// `a`'s markers and `a`'s slots see only their own. After `b` is restarted and `a` is redeployed
+/// with a new image the same holds and no id changed. (A pod cannot be asked to mount another
+/// app's volume: the declaration names a volume of the app itself, v2.md section 7.1; the
+/// record's "rejected at deploy" is proposed as reworded in the coverage map.) Negative control:
+/// a build that keys the directory by volume name alone gives `a` and `b` one directory, which
+/// the "distinct directories" and the "own marker" checks catch; the markers are written first
+/// and read back after the restart and the rollout, so a shared directory would show a foreign
+/// file.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn cor311_two_apps_with_a_persistent_volume_of_the_same_name_get_separate_volumes() {
+    let v = vfleet(
+        3,
+        1,
+        vec![vol::w_plain(100), vol::w_plain(100)],
+        Tune::quiet(),
+    )
+    .await;
+    let api = v.api();
+    let decl = |id: &str, n: u32| {
+        vapp(id)
+            .scale(n)
+            .vol(TT, "p", "persistent", Some(mach::GIB))
+    };
+    api.deploy(decl("a", 2)).await.ok();
+    api.deploy(decl("b", 1)).await.ok();
+    let slots: [(&str, u32); 3] = [("a", 0), ("a", 1), ("b", 0)];
+    let mut dirs = Vec::new();
+    let mut ids = Vec::new();
+    for (app, slot) in slots {
+        let c = wait_slot_running(&v.f, app, slot, 60).await;
+        let dir = bind_of(&c, TT);
+        put_file(&dir, "marker", format!("{app}{slot}").as_bytes());
+        let st = slot_status(&api, app, "p", Some(slot))
+            .await
+            .unwrap_or_else(|| panic!("no status entry for {app}/p slot {slot}"));
+        ids.push(st["volume_id"].as_str().expect("volume_id").to_string());
+        dirs.push(dir);
+    }
+    let own = |dirs: &[std::path::PathBuf], what: &str| {
+        for (i, (app, slot)) in slots.iter().enumerate() {
+            assert_eq!(
+                read_file(&dirs[i], "marker"),
+                Some(format!("{app}{slot}").into_bytes()),
+                "{what}: {app} slot {slot} reads another file than its own"
+            );
+            let mut names: Vec<String> = std::fs::read_dir(&dirs[i])
+                .expect("the volume directory")
+                .flatten()
+                .map(|e| e.file_name().to_string_lossy().to_string())
+                .collect();
+            names.sort();
+            assert_eq!(
+                names,
+                vec!["marker".to_string()],
+                "{what}: {app} slot {slot} holds foreign files"
+            );
+        }
+    };
+    let distinct = |what: &str, ids: &[String], dirs: &[std::path::PathBuf]| {
+        let mut i2 = ids.to_vec();
+        i2.sort();
+        i2.dedup();
+        assert_eq!(i2.len(), 3, "{what}: volume ids {ids:?} are not distinct");
+        let mut d2 = dirs.to_vec();
+        d2.sort();
+        d2.dedup();
+        assert_eq!(d2.len(), 3, "{what}: directories {dirs:?} are not distinct");
+    };
+    distinct("at the start", &ids, &dirs);
+    own(&dirs, "at the start");
+    let listed = api.list_all("/v2/volumes", &[]).await;
+    for app in ["a", "b"] {
+        assert!(
+            listed.iter().any(|e| e["app_id"] == json!(app)),
+            "volumes.list names no volume of {app}: {listed:?}"
+        );
+    }
+    // A restart of `b` and a rollout of `a`: nothing moves between the two.
+    let before: Vec<String> = (0..2)
+        .map(|s| slot_container(&v.f, "a", s).expect("a runs").id)
+        .collect();
+    api.app_action("b", "restart").await.ok();
+    api.deploy(decl("a", 2).image("fixture/db:2")).await.ok();
+    for (s, old) in before.iter().enumerate() {
+        wait_until(secs(60), "a's slot runs a new container", || {
+            let (f, old) = (&v.f, old.clone());
+            async move { slot_container(f, "a", s as u32).filter(|c| c.id != old) }
+        })
+        .await;
+    }
+    nap(1500).await;
+    let mut dirs2 = Vec::new();
+    let mut ids2 = Vec::new();
+    for (app, slot) in slots {
+        let c = wait_slot_running(&v.f, app, slot, 60).await;
+        dirs2.push(bind_of(&c, TT));
+        let st = slot_status(&api, app, "p", Some(slot)).await.unwrap();
+        ids2.push(st["volume_id"].as_str().unwrap().to_string());
+    }
+    assert_eq!(ids, ids2, "a volume id changed");
+    assert_eq!(dirs, dirs2, "a slot mounts another directory");
+    distinct("after the restart and the rollout", &ids2, &dirs2);
+    own(&dirs2, "after the restart and the rollout");
+    v.shutdown().await;
+}
+
+/// COR-311 (3), shared: a shared volume never forces a stop-then-start rollout. An app of two
+/// replicas on a shared volume (answered by the test through an infrastructure key, the NFS export
+/// is a directory of the fake host) is rolled out to another image: the rollout surges as a
+/// stateless app does (the runtime log shows a replacement started before its old pod stopped),
+/// the app never runs fewer than two containers during it (polled every 20 ms until both are
+/// replaced), and the file written before the rollout is read by the new pods in the same
+/// directory. Negative control: the same detector (`start_before_stop`) finds nothing for a local
+/// persistent app in `v2_volumes.rs::cor311_local_persistent_slots_keep_their_bytes_and_machine`,
+/// so a build that rolled a shared volume stop-then-start fails the surge check and the minimum.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn cor311_a_shared_volume_rolls_out_by_surge_not_stop_then_start() {
+    let v = vfleet(
+        3,
+        1,
+        vec![w("z-a", "i-a0"), w("z-b", "i-b0")],
+        Tune::quiet(),
+    )
+    .await;
+    v.with_handler().await;
+    let api = v.api();
+    let infra = v.infra_client(0);
+    let mut log = Log::new(api.clone());
+    let files = |env: &str| {
+        vapp("files")
+            .scale(2)
+            .env("V", env)
+            .vol("/shared", "files", "shared", None)
+    };
+    api.deploy(files("1")).await.ok();
+    let ev = log.wait("volume.create", "files", 1, 30).await;
+    let vid = ev[0]["data"]["volume_id"].as_str().unwrap().to_string();
+    let r = vol::answer(
+        &infra,
+        &vid,
+        "ready",
+        json!({"external_id": "fs-1", "nfs": "fs-1.efs.example.com:/files/files"}),
+    )
+    .await
+    .ok();
+    assert_eq!(r["applied"], json!(true));
+    vol::wait_running(&v.f, "files", 2, 60).await;
+    let old: Vec<_> = running(&v.f, "files");
+    let dir = bind_of(&old[0], "/shared");
+    put_file(&dir, "shared.txt", b"before the rollout");
+    let old_ids: Vec<String> = old.iter().map(|c| c.id.clone()).collect();
+
+    api.deploy(files("2")).await.ok();
+    let (mut least, mut polls) = (usize::MAX, 0usize);
+    let t0 = Instant::now();
+    loop {
+        let now = running(&v.f, "files");
+        least = least.min(now.len());
+        polls += 1;
+        let replaced = now.len() == 2 && now.iter().all(|c| !old_ids.contains(&c.id));
+        if replaced {
+            break;
+        }
+        assert!(
+            t0.elapsed() < secs(60),
+            "the rollout did not replace both pods: {now:?}"
+        );
+        nap(20).await;
+    }
+    assert!(polls > 5, "only {polls} polls during the rollout");
+    assert!(
+        least >= 2,
+        "the app ran only {least} containers during the rollout (a stop-then-start rollout)"
+    );
+    assert!(
+        !vol::start_before_stop(&v.f.c.world, "files").is_empty(),
+        "no replacement was started before its old pod stopped: the rollout did not surge"
+    );
+    for c in running(&v.f, "files") {
+        assert_eq!(bind_of(&c, "/shared"), dir, "the export's directory moved");
+        assert_eq!(
+            read_file(&bind_of(&c, "/shared"), "shared.txt"),
+            Some(b"before the rollout".to_vec())
+        );
+    }
+    v.shutdown().await;
+}
+
 // === END ===
