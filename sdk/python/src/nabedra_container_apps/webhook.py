@@ -31,10 +31,20 @@ def _header_values(headers: Mapping[str, str], name: str) -> list[str]:
     except AttributeError:
         raise ValidationError("headers must be a mapping of header names to values", path="headers") from None
     values: list[str] = []
-    for key, value in items:
-        if isinstance(key, str) and key.lower() == name and isinstance(value, str):
-            values.append(value)
+    try:
+        for key, value in items:
+            if isinstance(key, str) and key.lower() == name and isinstance(value, str):
+                values.append(value)
+    except (TypeError, ValueError):  # items() that are not (name, value) pairs
+        raise ValidationError("headers must be a mapping of header names to values", path="headers") from None
     return values
+
+
+def _utf8(value: str, path: str) -> bytes:
+    try:
+        return value.encode("utf-8")
+    except UnicodeEncodeError:  # a lone surrogate; the message never echoes the value
+        raise ValidationError(f"{path} must be text that can be encoded as UTF-8", path=path) from None
 
 
 def verify(
@@ -57,8 +67,9 @@ def verify(
     """
     if not isinstance(secret, str) or not secret:
         raise ValidationError("secret must be a non-empty string", path="secret")
+    key = _utf8(secret, "secret")
     if isinstance(body, str):
-        raw = body.encode("utf-8")
+        raw = _utf8(body, "body")
     elif isinstance(body, (bytes, bytearray, memoryview)):
         raw = bytes(body)
     else:
@@ -99,7 +110,8 @@ def verify(
     if abs(now_ms - int(timestamp)) > skew_ms:
         raise AuthenticationError("the delivery's timestamp is outside the allowed clock skew")
 
-    expected = hmac.new(secret.encode("utf-8"), timestamp.encode("ascii") + b"." + raw, hashlib.sha256).hexdigest()
+    expected = hmac.new(key, timestamp.encode("ascii") + b"." + raw, hashlib.sha256).hexdigest()
+    del key
     matched = False
     for candidate in signatures:
         if hmac.compare_digest(candidate, expected):

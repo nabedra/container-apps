@@ -149,7 +149,13 @@ class Watch:
             if len(events) > _MAX_TYPES:
                 raise ValidationError(f"events may name at most {_MAX_TYPES} types", path="events")
             for index, item in enumerate(events):
-                if not isinstance(item, str) or not item or any(c in item for c in ", \t\r\n"):
+                if (
+                    not isinstance(item, str)
+                    or not item
+                    or not item.isascii()
+                    or not item.isprintable()
+                    or any(c in item for c in ", \t\r\n")
+                ):
                     raise ValidationError(
                         f"events[{index}]: must be an event type or a 'prefix.*' pattern", path=f"events[{index}]"
                     )

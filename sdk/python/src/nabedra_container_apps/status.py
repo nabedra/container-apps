@@ -15,6 +15,7 @@ that is missing reads as ``None``.
 
 from __future__ import annotations
 
+import math
 import re
 from dataclasses import dataclass
 from datetime import date, datetime
@@ -74,6 +75,18 @@ def _malformed(what: str, path: str, reason: str) -> ContainerAppsError:
     return _malformed_answer(f"the cluster sent a malformed {what}: {where}{reason}", path=path or None)
 
 
+def _as_float(value: object) -> float | None:
+    """A JSON number as a finite ``float``; ``None`` for anything else, including an integer too
+    large for a float (``float()`` would raise ``OverflowError``)."""
+    if not isinstance(value, (int, float)) or isinstance(value, bool):
+        return None
+    try:
+        number = float(value)
+    except OverflowError:
+        return None
+    return number if math.isfinite(number) else None
+
+
 class _Wire:
     """One JSON object of an answer, read field by field with paths for errors."""
 
@@ -124,10 +137,10 @@ class _Wire:
         return None if self._data.get(name) is None else self.integer(name)
 
     def number(self, name: str) -> float:
-        value = self._need(name)
-        if not isinstance(value, (int, float)) or isinstance(value, bool):
-            raise self._bad(name, "must be a number")
-        return float(value)
+        value = _as_float(self._need(name))
+        if value is None:
+            raise self._bad(name, "must be a finite number")
+        return value
 
     def opt_number(self, name: str) -> float | None:
         return None if self._data.get(name) is None else self.number(name)
@@ -207,9 +220,10 @@ class _Wire:
         value = self.obj(name)
         numbers: dict[str, float] = {}
         for key, item in value.items():
-            if not isinstance(item, (int, float)) or isinstance(item, bool):
-                raise self._bad(name, "must map names to numbers")
-            numbers[key] = float(item)
+            number = _as_float(item)
+            if number is None:
+                raise self._bad(name, "must map names to finite numbers")
+            numbers[key] = number
         return numbers
 
 

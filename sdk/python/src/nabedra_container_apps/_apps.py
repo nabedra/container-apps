@@ -198,7 +198,10 @@ class AppCollection:
             raise invalid("name", "must be a metric name of letters, digits, '_' and ':' (at most 128, not starting with a digit)")
         if isinstance(value, bool) or not isinstance(value, (int, float)):
             raise invalid("value", "must be a number")
-        number = float(value)
+        try:
+            number = float(value)
+        except OverflowError:
+            raise invalid("value", "is too large") from None
         if not math.isfinite(number):
             raise invalid("value", "must be a finite number")
         body: dict[str, Any] = {

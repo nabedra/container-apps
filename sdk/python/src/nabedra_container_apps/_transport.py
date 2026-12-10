@@ -315,6 +315,8 @@ def _resolve(endpoint: Endpoint, deadline: float, cancelled: Cancelled) -> list[
             box.put(socket.getaddrinfo(endpoint.host, endpoint.port, type=socket.SOCK_STREAM))
         except OSError as error:
             box.put(OSError(error.errno, error.strerror))
+        except UnicodeError:  # the IDNA codec refused the host name
+            box.put(OSError(None, "the host name cannot be resolved"))
         finally:
             _RESOLVE_SLOTS.release()
 
@@ -743,7 +745,9 @@ class Stream:
                     cancelled = True
                 except _Deadline:
                     problem = f"no data for {self._idle:g} s"
-                except (_Protocol, OSError) as error:
+                except (_Protocol, OSError, ValueError) as error:
+                    # ValueError: the ssl module's answer to I/O on a socket that went away,
+                    # the same set ``Transport._attempt`` treats as a failed attempt.
                     problem = _describe(error)
                 if cancelled:
                     self._release()
@@ -1007,6 +1011,8 @@ class Transport:
             return _encode_query(query)
         except TypeError as error:
             message = str(error)
+        except ValueError:  # UnicodeEncodeError: a lone surrogate (the message would echo it)
+            message = "query values must be text that can be encoded as UTF-8"
         raise ValidationError(message)
 
     def _call_deadline(self) -> float:

@@ -71,6 +71,8 @@ def check_text(value: object, path: str, *, max_length: int = 1024) -> str:
         raise invalid(path, f"must be at most {max_length} characters")
     if any(ord(char) < 0x20 or ord(char) == 0x7F for char in value):
         raise invalid(path, "must not contain control characters")
+    if any(0xD800 <= ord(char) <= 0xDFFF for char in value):
+        raise invalid(path, "must be valid Unicode text (no lone surrogates)")
     return value
 
 
