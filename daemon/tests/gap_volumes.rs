@@ -529,8 +529,12 @@ async fn cor314_when_only_another_zone_has_room_capacity_needed_names_the_disks_
 /// an app of two slots on two machines is scaled to one, `volume.detach` (force false, slot 1)
 /// follows the stop of slot 1's pod by 8 s. The surviving slot gets no detach. The former
 /// host, empty now, gets `machine.idle` (idle clock 3 s).
+///
+/// Counts: the record says 5 minutes plus or minus 5 s. Default: the timer is 8 s. `NCA_FULL=1`:
+/// the timer is the record's 300 s in real time, the bound 5 s above it (about 6 minutes).
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn cor314_scale_down_detaches_after_the_idle_time_and_the_host_becomes_idle() {
+    let idle_s = gv::count(8, 300) as u64;
     let v = gvfleet(
         3,
         1,
@@ -538,7 +542,7 @@ async fn cor314_scale_down_detaches_after_the_idle_time_and_the_host_becomes_idl
             wz("z-a", "i-a0", 4.0, 8192, 100),
             wz("z-a", "i-a1", 4.0, 8192, 100),
         ],
-        GTune::quiet().idle(8).idle_after(3),
+        GTune::quiet().idle(idle_s).idle_after(3),
     )
     .await;
     v.with_handler().await;
@@ -563,18 +567,18 @@ async fn cor314_scale_down_detaches_after_the_idle_time_and_the_host_becomes_idl
         }
     })
     .await;
-    let det = log.wait("volume.detach", "db", 1, 40).await;
+    let det = log.wait("volume.detach", "db", 1, 40 + idle_s).await;
     let d = &det[0]["data"];
     assert_eq!(d["slot"], json!(1), "{}", det[0]);
     assert_eq!(d["force"], json!(false));
     let dt = ts(&det[0]) - stop_ts;
     assert!(
-        dt >= 8_000 - 700,
-        "the detach came {dt} ms after the slot's pod stopped: before the 8 s timer"
+        dt >= idle_s as i64 * 1000 - 700,
+        "the detach came {dt} ms after the slot's pod stopped: before the {idle_s} s timer"
     );
     assert!(
-        dt <= 8_000 + 3_500,
-        "the detach came {dt} ms after the slot's pod stopped: late for the 8 s timer"
+        dt <= idle_s as i64 * 1000 + if gv::full() { 5_000 } else { 3_500 },
+        "the detach came {dt} ms after the slot's pod stopped: late for the {idle_s} s timer"
     );
     log.stays("volume.detach", "db", 1, secs(2)).await;
     let idle = wait_until(secs(30), "the former host is reported idle", || {
@@ -598,8 +602,10 @@ async fn cor314_scale_down_detaches_after_the_idle_time_and_the_host_becomes_idl
 /// COR-315 [B]: an external disk grown twice (10 to 20 to 30 GiB): one `volume.resize` for each
 /// growth with its size, the filesystem is grown twice and formatted once (the journal has one
 /// `format` and `grow 20 GiB`, `grow 30 GiB` in that order), the container is the same, both
-/// files written between the growths are intact. A third deploy with the same size sends
-/// nothing (control).
+/// files written between the growths are intact, and the generation of the app and of its pod
+/// (and the pod id) are what they were before the first growth. A third deploy with the same
+/// size sends nothing (control), and a deploy with another environment moves the generation
+/// (control for the generation check).
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn cor315_two_growths_of_an_external_disk_keep_both_files_and_never_reformat() {
     let v = gvfleet(
@@ -618,6 +624,18 @@ async fn cor315_two_growths_of_an_external_disk_keep_both_files_and_never_reform
     let vid = vid_of(&api, "db", 0).await;
     let (one, two) = (blob(1, 100_000), blob(2, 100_000));
     put_file(&bind_of(&c, TT), "one", &one);
+    // COR-315: a growth is not a rollout, so the generation of the app and of its pod do not
+    // move (control after the growths: a rollout does move them).
+    let gen_of = |api: V2| async move {
+        let st = api.app_status("db").await.ok()["generation"].clone();
+        let pods = api.pods("db").await;
+        (st, pods[0]["generation"].clone(), pods[0]["id"].clone())
+    };
+    let gen0 = gen_of(api.clone()).await;
+    assert!(
+        gen0.0.is_number() && gen0.1.is_number(),
+        "premise: the status and the pod show a generation: {gen0:?}"
+    );
     for (gib, file, bytes) in [(20u64, "two", &two), (30, "three", &blob(3, 50_000))] {
         api.deploy(ext_app("db", gib, 1)).await.ok();
         wait_until(LONG, &format!("the filesystem grew to {gib} GiB"), || {
@@ -661,9 +679,32 @@ async fn cor315_two_growths_of_an_external_disk_keep_both_files_and_never_reform
     let dir = bind_of(&c, TT);
     assert_eq!(read_file(&dir, "one"), Some(one));
     assert_eq!(read_file(&dir, "two"), Some(two));
+    assert_eq!(
+        gen_of(api.clone()).await,
+        gen0,
+        "a growth changed the generation or replaced the pod"
+    );
     // Control: the same size again sends nothing.
     api.deploy(ext_app("db", 30, 1)).await.ok();
     log.stays("volume.resize", "db", 2, secs(3)).await;
+    assert_eq!(
+        gen_of(api.clone()).await,
+        gen0,
+        "a redeploy of the same size"
+    );
+    // Control: a rollout (another environment) does move the generation, so the comparison
+    // above could have failed.
+    api.deploy(ext_app("db", 30, 1).env("V", "rollout"))
+        .await
+        .ok();
+    wait_until(LONG, "the rollout moved the generation", || {
+        let (api, g0) = (api.clone(), gen0.0.clone());
+        async move {
+            let st = api.app_status("db").await.ok();
+            (st["generation"] != g0).then_some(())
+        }
+    })
+    .await;
     cloud.stop().await;
     v.shutdown().await;
 }
@@ -911,6 +952,11 @@ async fn edge306_a_text_timeout_that_is_not_positive_is_refused_whole() {
 /// shortages; `app.updated` / `app.*` are the same exact-versus-pattern rule on types that can be
 /// produced 20 times in a minute. Negative control: image b's runs and the `app.updated` ids are
 /// disjoint and non-empty, so a pattern that won would put `app.updated` ids into b.
+///
+/// Counts: the record's 20 events of each type, in the default run and under `NCA_FULL=1` alike
+/// (20 `app.updated` and 20 `app.created`). The record's `volume.create` / `volume.*` /
+/// `capacity.needed` trio is the same rule on other types; it is not run 20 times here (it
+/// would need 20 disks and 20 shortages) and is left to the live run.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn cor317_exact_beats_pattern_every_event_runs_once_and_nca_event_is_the_webhook_body() {
     let mut f = gv::hfleet(
@@ -1402,8 +1448,11 @@ async fn edge307_both_days_of_a_split_are_exact_multiples_and_the_first_day_neve
 /// directories and the ephemeral ones are gone within 60 s, the three `keep` directories hold
 /// exactly what was written and every file is unchanged at every sample over the next 150 s (the
 /// record says 10 minutes; the daemon has no timer on retained local data that a longer wait
-/// would reach, and 150 s is the window this file affords), their status is `retained`; the
+/// would reach, and 150 s is the window a default run affords), their status is `retained`; the
 /// app deployed again finds each slot's bytes in `keep` and nothing in `drop`.
+///
+/// Counts: the record's window is 10 simulated minutes. Default: 150 s. `NCA_FULL=1`: the 600 s
+/// of the record, in real time (about 11 minutes in all).
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn cor316_retained_local_data_is_unchanged_and_the_dropped_directories_are_gone() {
     let v = gvfleet(2, 1, vec![vol::w_plain(100); 3], GTune::quiet()).await;
@@ -1464,7 +1513,7 @@ async fn cor316_retained_local_data_is_unchanged_and_the_dropped_directories_are
         wait_state(&api, "lo", "keep", Some(slot), "retained", 60).await;
     }
     let t = Instant::now();
-    while t.elapsed() < secs(150) {
+    while t.elapsed() < secs(gv::count(150, 600) as u64) {
         for (i, d) in keep.iter().enumerate() {
             assert_eq!(
                 gv::dir_digest(d),
@@ -1530,6 +1579,8 @@ async fn push_metric(api: &V2, app: &str, name: &str, value: f64) {
 /// API call and the poll); a pushed 0 gives 0 within the down cooldown plus one interval (1750
 /// ms, 250 ms more for the same). Before every push the app stays at 0 for 1 s (so nothing wakes
 /// it by itself). A mean rule next to the total rule never changes the wake count.
+///
+/// Counts: the record's 5 repeats, in the default run and under `NCA_FULL=1` alike (about 30 s).
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn edge301_wake_and_return_to_zero_meet_their_bounds_in_five_repeats() {
     let f = gv::hfleet(2, hh::big(), vec![hh::worker(4.0)], 0, hh::QUIET, None).await;
@@ -1696,6 +1747,9 @@ async fn edge302_seed(lane: usize, seed: u64) -> &'static str {
 /// and every container where it was; a drain that is undone (unsafe, or past its timeout) has
 /// the machine `active` within 5 s of its end. The seeds run on three lanes at once. At least two
 /// different outcomes must occur among the 20, or the table proved nothing.
+///
+/// Counts: the record's 20 seeds, in the default run and under `NCA_FULL=1` alike (nothing was
+/// cut; about 3 minutes with the three lanes).
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn edge302_twenty_seeds_a_failed_drain_never_leaves_a_machine_draining() {
     let run = |lane: usize, k: u64| async move {
