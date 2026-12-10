@@ -71,6 +71,21 @@ async fn none_for(api: &V2, from: Instant, hold: Duration, what: &str) {
     }
 }
 
+/// Waits until `app` has `n` pods that are all ready: a draining copy that is not ready yet is
+/// retired as soon as its move copy is placed (an old pod that serves nothing is retired at
+/// once, by design), so a test that wants to see both copies starts the drain after this.
+async fn wait_pods_ready(api: &V2, app: &str, n: usize) {
+    wait_until(secs(30), &format!("{n} ready pods of {app}"), || {
+        let api = api.clone();
+        let app = app.to_string();
+        async move {
+            let pods = api.pods(&app).await;
+            (pods.len() == n && pods.iter().all(|p| p["ready"] == json!(true))).then_some(())
+        }
+    })
+    .await;
+}
+
 // ═════════════════════════════ capacity.needed ═════════════════════════════
 
 /// COR-308 [B], SEC-301 (joining counts invites only): exactly one `capacity.needed` after the
@@ -831,6 +846,21 @@ async fn ft302_no_quorum_no_events_then_one_each_from_committed_state() {
         async move { idle_since(&api, &id).await }
     })
     .await;
+    // The shortage episode must be committed before quorum is cut: its open proposal, in flight
+    // under the partition, would time out and `pending_since` would start at the heal (the idle
+    // episode above is already open, so its wait returns at once). The committed `shortage`
+    // row (read from the leader's state database, as `v2_restore.rs` does) is the signal; the
+    // capacity task opens it within one `capacity_interval` of the pending pod.
+    let leader = f.c.leader().await;
+    wait_until(secs(20), "the shortage episode is committed", || async {
+        let open = support::db::rows(
+            &f.c.nodes[leader].cfg.state_db(),
+            "SELECT id FROM shortage WHERE closed_at IS NULL",
+        )
+        .unwrap_or_default();
+        (!open.is_empty()).then_some(())
+    })
+    .await;
     tokio::time::sleep(Duration::from_millis(500)).await;
     for i in 0..3 {
         f.c.partition(i);
@@ -1451,6 +1481,155 @@ async fn cor309_draining_machine_is_never_idle() {
         brief(&e)
     );
     assert_eq!(machine(&api, &w0).await.ok()["status"], json!("draining"));
+    f.shutdown().await;
+}
+
+/// COR-309 [B], COR-310 [B], COR-016 [B]: a machine that is the target of a drain move (it holds
+/// the move copy of a slot whose draining copy still runs elsewhere) is not reported idle: not
+/// while both copies exist (the draining copy is not a copy that "stays", so the target holds the
+/// only pod that must live on) and not after the draining copy was retired. The draining machine
+/// is not idle either. The idle clock is released only after the move copy exists, so a target
+/// that was empty before the drain (and idle) has its episode ended by the move copy, and an
+/// episode opened again would report after `idle_after` (4 s). Negative control: when the app is
+/// removed the same machine, now empty, is reported idle by the same machinery within the same
+/// window, and the draining machine still is not.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn cor309_the_target_of_a_drain_move_is_never_reported_idle() {
+    let f = fleet_with(0, vec![worker(2.0), worker(2.0)], T, false).await;
+    let api = f.api();
+    deploy_and_wait(&api, pod("mv", 1.0, 128), (1, 0)).await;
+    wait_pods_ready(&api, "mv", 1).await;
+    let host = f.placement("mv").await[0];
+    let target = if host == 3 { 4 } else { 3 };
+    let (x, y) = (f.id(host), f.id(target));
+    let r = api.drain(&x, Some(120_000)).await;
+    assert_eq!(r.status, 202, "{}", r.summary());
+    // Both copies run at once (the surge): the pod is on both machines.
+    let both = wait_until(
+        secs(20),
+        "the move copy runs next to the draining copy",
+        || {
+            let f = &f;
+            async move {
+                let c = f.containers("mv");
+                (c.len() == 2).then_some(c)
+            }
+        },
+    )
+    .await;
+    assert_eq!(
+        both.values().copied().collect::<BTreeSet<_>>(),
+        BTreeSet::from([host, target]),
+        "one copy on each worker: {both:?}"
+    );
+    // The copy ended the target's idle episode; nothing reports idle from here on.
+    wait_idle_set(&api, 0, 10, "the move copy ended the target's idle episode").await;
+    release_idle(&f, T).await;
+    // 12 s hold: more than idle_after twice, and across the 10 s the draining copy lives on.
+    idle_set_stays(
+        &api,
+        &BTreeSet::new(),
+        secs(12),
+        "the target of a move is not idle",
+    )
+    .await;
+    stays_at(
+        &api,
+        "machine.idle",
+        0,
+        secs(1),
+        "no machine.idle for the target",
+    )
+    .await;
+    let done = wait_drain_over(&api, &x, 60).await;
+    assert_eq!(done["state"], json!("completed"), "{done}");
+    let after = f.containers("mv");
+    assert_eq!(
+        after.values().copied().collect::<Vec<_>>(),
+        vec![target],
+        "the draining copy was retired: {after:?}"
+    );
+    idle_set_stays(
+        &api,
+        &BTreeSet::new(),
+        secs(6),
+        "the target holds the pod after the move",
+    )
+    .await;
+    assert!(
+        idle_events(&api).await.is_empty(),
+        "a machine.idle for a machine of the move: {:?}",
+        brief(&idle_events(&api).await)
+    );
+
+    // Control: with the app gone the target is empty and is reported by the same task.
+    api.remove_app("mv").await.ok();
+    let idle = wait_idle_set(&api, 1, 20, "the empty target is idle").await;
+    assert_eq!(
+        idle,
+        BTreeSet::from([y.clone()]),
+        "the draining {x} is never idle"
+    );
+    let ev = wait_events(&api, "machine.idle", 1, 20, "its event").await;
+    assert_eq!(ev[0]["data"]["machine_id"], json!(y));
+    assert_eq!(ev[0]["data"]["pods"], json!(0));
+    f.shutdown().await;
+}
+
+/// COR-308 [B], RES-302, COR-016: the move copies of a drain are no shortage. Three workers of
+/// 2 cores run one 1-core pod each; draining one places a move copy on another (1 core free on
+/// each): for 14 s (grace 3 s, repeat 9 s) no `capacity.needed` is committed, while both copies
+/// of the slot exist and after the draining copy is retired. Negative control, same cluster: a
+/// pod that fits nowhere (3 cores) right after is reported at once, with `pending_pods` 1: only
+/// it (the move copy that has room, and the slot that is moved, add nothing).
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn cor308_move_copies_that_have_room_raise_no_capacity_needed() {
+    let f = fleet(1, vec![worker(2.0), worker(2.0), worker(2.0)], T).await;
+    let api = f.api();
+    deploy_and_wait(&api, pod("mv", 1.0, 128).scale(3), (3, 0)).await;
+    assert_eq!(f.placement("mv").await, vec![3, 4, 5], "one pod per worker");
+    wait_pods_ready(&api, "mv", 3).await;
+    let x = f.id(3);
+    let started = Instant::now();
+    let r = api.drain(&x, Some(120_000)).await;
+    assert_eq!(r.status, 202, "{}", r.summary());
+    let both = wait_until(
+        secs(20),
+        "the move copy runs next to the draining copy",
+        || {
+            let f = &f;
+            async move {
+                let c = f.containers("mv");
+                (c.len() == 4).then_some(c)
+            }
+        },
+    )
+    .await;
+    assert_eq!(
+        both.values().filter(|n| **n == 3).count(),
+        1,
+        "the draining copy runs: {both:?}"
+    );
+    none_for(
+        &api,
+        started,
+        secs(14),
+        "move copies with room are no shortage",
+    )
+    .await;
+    let done = wait_drain_over(&api, &x, 60).await;
+    assert_eq!(done["state"], json!("completed"), "{done}");
+    let after = f.containers("mv");
+    assert_eq!(after.len(), 3, "three pods again: {after:?}");
+    assert!(after.values().all(|n| *n != 3), "{after:?}");
+    stays_at(&api, "capacity.needed", 0, secs(4), "after the drain").await;
+
+    // Control: the event machinery sees a real shortage, and counts only that pod.
+    api.deploy(pod("huge", 3.0, 128)).await.ok();
+    let ev = wait_events(&api, "capacity.needed", 1, 20, "the real shortage").await;
+    let d = &ev[0]["data"];
+    assert_eq!(d["pending_pods"], json!(1), "{d}");
+    assert!((cpu(&d["requested"]["cpu"]) - 3.0).abs() < 1e-9, "{d}");
     f.shutdown().await;
 }
 
