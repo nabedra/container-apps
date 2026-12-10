@@ -507,27 +507,34 @@ fn recommend(
                 ScaleSource::App => None,
             };
             let all_pods = per_pod.len() >= current as usize;
+            // COR-302 (plan `cluster/app/scaling.md`: "a cluster-wide queue depth is reported
+            // once, not repeated by every pod"): a fresh app-wide sample (pushed without
+            // `pod_id`) is the app's observed value on its own, for total and mean rules
+            // alike; the per-pod samples count only while there is none (none was pushed, or
+            // the latest one is older than `max_age`).
             match aggregation {
                 ScaleAggregation::Total => {
-                    if global.is_none() && per_pod.is_empty() {
-                        return None;
-                    }
-                    let total =
-                        global.unwrap_or(0.0) + per_pod.values().map(|(_, v)| v).sum::<f64>();
+                    let (total, complete) = match global {
+                        Some(g) => (g, true),
+                        None if per_pod.is_empty() => return None,
+                        None => (per_pod.values().map(|(_, v)| v).sum::<f64>(), all_pods),
+                    };
                     Some(Recommendation {
                         desired: ceil_count(total / target),
-                        complete: global.is_some() || all_pods,
+                        complete,
                     })
                 }
                 ScaleAggregation::Mean => {
                     if current == 0 {
                         return None;
                     }
-                    let (mean, complete) = if !per_pod.is_empty() {
-                        let sum: f64 = per_pod.values().map(|(_, v)| v).sum();
-                        (sum / per_pod.len() as f64, all_pods)
-                    } else {
-                        (global?, true)
+                    let (mean, complete) = match global {
+                        Some(g) => (g, true),
+                        None if per_pod.is_empty() => return None,
+                        None => {
+                            let sum: f64 = per_pod.values().map(|(_, v)| v).sum();
+                            (sum / per_pod.len() as f64, all_pods)
+                        }
                     };
                     Some(Recommendation {
                         desired: ceil_count(f64::from(current) * mean / target),

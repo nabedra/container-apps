@@ -675,10 +675,8 @@ fn job_workload(
     let Some((job_name, run)) = instance.pod.split_once('.') else {
         return Ok(None);
     };
-    let Some(row) = state.resource(Kind::Job, Some(&instance.app), job_name)? else {
-        return Ok(None);
-    };
-    let Some(job) = row_spec::<Job>(&row) else {
+    // COR-217: a cron run's attempt runs the spec the run pinned at its creation.
+    let Some(job) = state.attempt_job(&instance.app, job_name, run)? else {
         return Ok(None);
     };
     let pod = Pod {

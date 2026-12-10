@@ -283,11 +283,10 @@ async fn current_pods(r: &Req, app: &str) -> crate::Result<Vec<PodRow>> {
     if decl.is_none() {
         return Err(not_found(app));
     }
+    // The same rule `GET /v2/cluster/status` counts with (decision 54).
     Ok(pods
         .into_iter()
-        .filter(|p| {
-            !is_run(&p.alloc.instance) || crate::state::handlers::is_handler_run(&p.alloc.instance)
-        })
+        .filter(|p| crate::state::rollout::listed_by_app_pods(&p.alloc.instance))
         .collect())
 }
 
