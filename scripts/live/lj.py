@@ -5,6 +5,9 @@ Lists are `{"items": [...], "next_page_token": null}` (admin API v2); streams (`
 
   lj.py get KEY [KEY...]      print the first present top-level key (string or JSON)
   lj.py count                 print the number of items
+  lj.py len KEY               print the length of the list or object under KEY
+  lj.py path A.B.0.C          print the value at a dotted path (digits index lists); exit 1 if absent
+  lj.py revision-with K=V     History: print the ID of the oldest revision whose pod_spec.env K is V
   lj.py machines-ready N      exit 0 when at least N machines have status "active"
   lj.py machine-id ADDRESS    print the ID of the machine whose address is ADDRESS (host:port)
   lj.py app-ready N           AppStatus: exit 0 when state "ready" with N desired and N ready pods
@@ -62,6 +65,31 @@ def main(argv):
         return 1
     if cmd == "count":
         print(len(items(data)))
+        return 0
+    if cmd == "path":
+        # lj.py path a.b.c: the value at a dotted path (digits index lists); exit 1 when absent
+        value = data
+        for part in args[0].split("."):
+            if isinstance(value, list) and part.isdigit() and int(part) < len(value):
+                value = value[int(part)]
+            elif isinstance(value, dict) and part in value:
+                value = value[part]
+            else:
+                return 1
+        print(value if isinstance(value, str) else json.dumps(value))
+        return 0
+    if cmd == "revision-with":
+        # lj.py revision-with KEY=VALUE: the oldest history item whose spec.pod_spec.env KEY is VALUE
+        key, _, want = args[0].partition("=")
+        for item in reversed(items(data)):
+            env = ((item.get("spec") or {}).get("pod_spec") or {}).get("env") or {}
+            if env.get(key) == want:
+                print(item.get("id"))
+                return 0
+        return 1
+    if cmd == "len":
+        value = data.get(args[0]) if isinstance(data, dict) else None
+        print(len(value) if isinstance(value, (list, dict)) else 0)
         return 0
     if cmd == "machines-ready":
         n = sum(1 for m in items(data) if isinstance(m, dict) and m.get("status") == "active")
