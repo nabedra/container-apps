@@ -1562,6 +1562,39 @@ fn reset_restored_state(path: &Path, authority: &recovery::Claim) -> Result<Rest
         )?
         .execute([key])?;
     }
+    // Every machine record is an old machine, fenced by its tombstone: nothing it held can be
+    // confirmed released any more. Its allocations go now, as in a forced removal (job
+    // attempts placed there become `unknown`), so the restored leader removes each old
+    // machine, empty and leaving, with `machine.left`, and places its pods again.
+    tx.execute(
+        "UPDATE job_run SET state = 'unknown' WHERE state IN ('pending', 'running')
+         AND (id, attempt) IN (SELECT id, attempt FROM job_attempt
+                               WHERE machine IN (SELECT id FROM machine))",
+        [],
+    )?;
+    let pods: std::collections::BTreeSet<(String, String)> = tx
+        .prepare("SELECT DISTINCT instance FROM allocation")?
+        .query_map([], |r| r.get::<_, String>(0))?
+        .collect::<rusqlite::Result<Vec<_>>>()?
+        .into_iter()
+        .map(|i| i.parse::<InstanceId>().map(|i| (i.app, i.pod)))
+        .collect::<Result<_>>()?;
+    // Child rows (secret pins, receipts) cascade.
+    tx.execute_batch("DELETE FROM allocation_extra; DELETE FROM allocation;")?;
+    // The rows of a generation that is no longer held nor current go with its last
+    // allocation (`state::db::delete_alloc`); a job attempt's pod name holds a `.`.
+    for (app, pod) in pods.iter().filter(|(_, pod)| !pod.contains('.')) {
+        for table in ["generation_digest", "pinned_secret"] {
+            tx.execute(
+                &format!(
+                    "DELETE FROM {table} WHERE app = ?1 AND pod = ?2 AND NOT EXISTS (
+                         SELECT 1 FROM resource WHERE kind = 'pod' AND app = ?1 AND name = ?2
+                         AND generation <= {table}.generation)"
+                ),
+                rusqlite::params![app, pod],
+            )?;
+        }
+    }
     crate::state::webhook::reset_for_new_group(&tx)?;
     reset_machine_bound_state(&tx, now_ms())?;
     let pagination_epoch = (uuid::Uuid::new_v4().as_u128() % i64::MAX as u128) as i64 + 1;
@@ -1601,17 +1634,19 @@ fn reset_restored_state(path: &Path, authority: &recovery::Claim) -> Result<Rest
 /// delivery log and dead letters (webhooks and handlers deliver at least once, so events after
 /// the backup's cursors are delivered again), volumes (`volume_v2` with its provisioned disks
 /// and pending request, `volume_gone`, `volume_home`: a retained or provisioned volume is
-/// neither deleted nor created again, and a slot whose local data lives on a machine of the old
-/// cluster is not started elsewhere), and the machine records with their blocks.
+/// neither deleted nor created again; a `volume_home` on an old machine goes with the
+/// machine's removal), and the machine records with their blocks (until that removal).
 ///
 /// Reset in [`reset_restored_state`]: credentials and trust (every token, including join
 /// tokens and per-run handler keys, machine identities and overlay keys; the restored cluster
 /// has new signing roots, see [`init`]), Raft positions, and the old machines' membership:
 /// every machine record is `leaving`, not joined and committed unreachable, and is fenced by
-/// a tombstone. The engine then handles their workloads as on any machine committed
-/// unreachable: stateless pods are released and placed again on machines as they join, a pod
-/// with persistent data waits for its machine or its forced removal, and an external disk is
-/// attached elsewhere only after the forced detach of the volume protocol.
+/// a tombstone. A fenced machine never reports again, so its allocations are released at
+/// once, as in a forced removal (its job attempts become `unknown`), and the restored leader
+/// removes each old machine as an empty leaving machine (`machine.left`; the local volume
+/// data that lived there is gone with it, G14). Its pods are placed again on machines as they
+/// join; an external disk is attached elsewhere only after the forced detach of the volume
+/// protocol.
 ///
 /// Reset here, because it describes machines that are no longer members or a moment that has
 /// passed: idempotency records (bound to tokens that no longer exist), SWIM suspicion and idle
