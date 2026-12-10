@@ -162,7 +162,8 @@ fn machine_dto(
     };
     wire::Machine {
         id: m.id.to_string(),
-        address: m.info.advertise.ip().to_string(),
+        // v2.md §9: the advertise `host:port` (an IPv6 host in brackets).
+        address: m.info.advertise.to_string(),
         role: if controller {
             wire::MachineRole::Controller
         } else {
