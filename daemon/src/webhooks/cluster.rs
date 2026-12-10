@@ -108,6 +108,8 @@ async fn deliver_webhook(
         .settings()?
         .map(|s| s.id.to_string())
         .unwrap_or_default();
+    // Where this pass may send (SEC-040): read once per pass, and only when an event is due.
+    let mut targets = None;
     for _ in 0..EVENTS_PER_TICK {
         let Some((position, work)) = ctx.state.cluster_webhook_work(name, ctx.term)? else {
             return Ok(None);
@@ -151,6 +153,10 @@ async fn deliver_webhook(
             }
             _ => {}
         }
+        // Read before the claim, so a failed read never spends a granted attempt.
+        if targets.is_none() {
+            targets = Some(super::target::policy(&ctx.cfg, &ctx.state)?);
+        }
         let attempts = done.saturating_add(1);
         let outcome = propose(
             ctx,
@@ -192,8 +198,12 @@ async fn deliver_webhook(
             None => None,
         };
         let envelope = crate::events::envelope(&cluster_id, &grant.event);
+        let policy = targets
+            .as_ref()
+            .ok_or_else(|| Error::internal("no webhook target policy"))?;
         let result = deliver_event(
             &ctx.cfg,
+            policy,
             &grant.webhook.url,
             secret.as_deref(),
             &envelope,

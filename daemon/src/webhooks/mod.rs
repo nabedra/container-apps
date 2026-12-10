@@ -25,6 +25,7 @@ use std::sync::{Arc, OnceLock};
 use std::time::{Duration, Instant};
 
 mod cluster;
+pub(crate) mod target;
 
 /// Attempts per event before it is dead-lettered (W05: one poison event never blocks the
 /// webhook).
@@ -216,10 +217,13 @@ fn cluster_tls(extra: &[std::path::PathBuf]) -> Result<Arc<rustls::ClientConfig>
 /// t=<ms>,v1=<hex HMAC-SHA256(secret, "<t>.<body>")>`. Answers the status of the final
 /// response head, which must arrive within `cfg.webhook_timeout`; redirects are not followed
 /// (a 3xx is just a status). Plain `http://` is refused: cluster webhooks are HTTPS only
-/// (DECISIONS 7). Errors name the address, never the URL path or query (they can carry a
-/// receiver's token) and never the secret.
+/// (DECISIONS 7). The host is resolved and the request goes to the first resolved address
+/// `targets` allows (`target::pick`); when it allows none, nothing is sent and the attempt
+/// fails saying why (SEC-040). Errors name the address, never the URL path or query (they can
+/// carry a receiver's token) and never the secret.
 pub(crate) async fn deliver_event(
     cfg: &crate::NodeConfig,
+    targets: &crate::v2::validate::webhook::TargetPolicy,
     url: &str,
     secret: Option<&[u8]>,
     event: &crate::v2::wire::Event,
@@ -256,12 +260,11 @@ pub(crate) async fn deliver_event(
     let body = serde_json::to_vec(event).map_err(Error::internal)?;
     let timeout = cfg.webhook_timeout;
     let started = Instant::now();
-    let addr = tokio::time::timeout(timeout, tokio::net::lookup_host((host.as_str(), port)))
+    let resolved = tokio::time::timeout(timeout, tokio::net::lookup_host((host.as_str(), port)))
         .await
         .map_err(|_| Error::unavailable("webhook host lookup timed out"))?
-        .map_err(|e| Error::unavailable(format!("webhook host lookup failed: {e}")))?
-        .next()
-        .ok_or_else(|| Error::unavailable("webhook host has no address"))?;
+        .map_err(|e| Error::unavailable(format!("webhook host lookup failed: {e}")))?;
+    let addr = target::pick(targets, &host, resolved)?;
     let mut b = axum::http::Request::builder()
         .method("POST")
         .uri(path)

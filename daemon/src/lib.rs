@@ -295,6 +295,11 @@ pub struct NodeConfig {
     // extend here: P5 (webhooks)
     /// PEM files with extra trust roots for webhook delivery, on top of the system roots.
     pub extra_webhook_roots: Vec<PathBuf>,
+    /// Lets cluster webhooks target loopback addresses (`127.0.0.0/8`, `::1`, `localhost`) on
+    /// ports other than the daemon's own. Off by default: a webhook never targets the machine
+    /// that delivers it (v2.md §7.4, SEC-040). In-process test clusters, whose receivers listen
+    /// on loopback, turn it on.
+    pub allow_loopback_webhooks: bool,
     // extend here: P1 (admin certificate)
     /// This machine's own admin certificate SANs (`nca join --admin-san`, v2.md §3.4).
     pub admin_sans: Vec<String>,
@@ -373,6 +378,7 @@ impl Default for NodeConfig {
             usage_retention_days: 400,
             usage_clock_offset_ms: 0,
             extra_webhook_roots: Vec::new(),
+            allow_loopback_webhooks: false,
             admin_sans: Vec::new(),
             volume_repeat: Duration::from_secs(10 * 60),
             volume_idle_detach: Duration::from_secs(5 * 60),

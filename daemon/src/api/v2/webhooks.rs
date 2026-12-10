@@ -53,6 +53,9 @@ pub async fn put(uri: Uri, r: Req) -> ApiResult {
     if spec.name != name {
         return Err(Error::invalid_at("name", "must equal the webhook name in the path").into());
     }
+    // Not this machine, not the daemon's own ports on a cluster machine (SEC-040).
+    let (_, state) = voter(&r.ctx)?;
+    crate::webhooks::target::check_declared(&r.ctx.cfg, state, &spec.url)?;
     let cmd = Command::DeployDecl {
         kind: DeclKind::Webhook,
         id: name,
@@ -102,9 +105,16 @@ pub async fn action(r: Req) -> ApiResult {
         .open(&stored.ciphertext)?;
     let event = crate::webhooks::test_event(&cluster.identity.cluster.to_string(), &name);
     let delivery = crate::webhooks::delivery_id(&name, 0);
-    let result =
-        crate::webhooks::deliver_event(&r.ctx.cfg, &spec.url, Some(&secret), &event, &delivery)
-            .await;
+    let targets = crate::webhooks::target::policy(&r.ctx.cfg, state)?;
+    let result = crate::webhooks::deliver_event(
+        &r.ctx.cfg,
+        &targets,
+        &spec.url,
+        Some(&secret),
+        &event,
+        &delivery,
+    )
+    .await;
     drop(secret);
     let check = match result {
         Ok(status) if (200..300).contains(&status) => wire::CheckResult {
