@@ -119,7 +119,21 @@ pub async fn leave(r: Req) -> ApiResult {
             leave_keeps_quorum(cluster, raft, me)?;
             raft.propose(command, None).await??;
         }
-        None => forward_to_voters(&r, cluster, command).await?,
+        None => match forward_to_voters(&r, cluster, command).await {
+            // The peer API takes forwarded commands from control-plane identities only.
+            Err(e)
+                if e.code == crate::ErrorCode::Forbidden
+                    && cluster.identity.keys.ca.key_pem.is_empty() =>
+            {
+                return Err(Error::forbidden(format!(
+                    "machine {me} is a worker, and a worker cannot ask to leave by itself: from a \
+                     controller or a context, run nca machine drain {me}, then nca machine \
+                     remove {me}"
+                ))
+                .into());
+            }
+            r => r?,
+        },
     }
     ok(&json!({"machine_id": me.to_string(), "state": "leaving"}))
 }
