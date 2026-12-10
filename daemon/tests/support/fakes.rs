@@ -132,6 +132,9 @@ struct WorldState {
     /// Containers whose `nca.alloc` label contains one of these answer `stats` with an error
     /// (no usage sample is produced for them).
     stats_failing: Vec<String>,
+    /// Image or `nca.alloc` substring -> how long `stop` takes before the container is gone
+    /// (`set_stop_delay`): a process that traps SIGTERM, or ignores it until the kill.
+    stop_delays: Vec<(String, Duration)>,
     /// Image substring -> (exit code, run for): job containers exit by themselves.
     exits: HashMap<String, (i64, Duration)>,
     /// Highest number of simultaneously running containers seen per `nca.alloc` label.
@@ -374,6 +377,15 @@ impl FakeWorld {
         if failing {
             st.stats_failing.push(pattern.into());
         }
+    }
+    /// `stop` of a container whose image or `nca.alloc` label contains `pattern` takes `delay`
+    /// before the container is gone (it stays `Running` meanwhile), as when its process traps
+    /// SIGTERM, or ignores it until Docker kills it after the grace. The latest setting for a
+    /// pattern wins; `Duration::ZERO` ends it.
+    pub fn set_stop_delay(&self, pattern: &str, delay: Duration) {
+        let mut st = self.st.lock().unwrap();
+        st.stop_delays.retain(|(p, _)| p != pattern);
+        st.stop_delays.push((pattern.into(), delay));
     }
     /// Containers whose image contains `image_substring` exit with `code` after `after`.
     pub fn exit_after(&self, image_substring: &str, code: i64, after: Duration) {
@@ -811,12 +823,26 @@ impl ContainerRuntime for FakeRuntime {
     }
 
     async fn stop(&self, id: &ContainerId, _grace: Duration) -> Result<()> {
+        let delay = {
+            let mut st = self.world.st.lock().unwrap();
+            self.check_up(&st)?;
+            let Some(c) = st.containers.get(&id.0).cloned() else {
+                return Err(Error::not_found("fake docker: no such container"));
+            };
+            self.world.record(&mut st, self.machine, Op::Stop, Some(&c));
+            let alloc = c.alloc().unwrap_or_default();
+            st.stop_delays
+                .iter()
+                .rev()
+                .find(|(p, _)| c.spec.image.0.contains(p.as_str()) || alloc.contains(p.as_str()))
+                .map(|(_, d)| *d)
+                .filter(|d| !d.is_zero() && c.state == ContainerState::Running)
+        };
+        if let Some(delay) = delay {
+            tokio::time::sleep(delay).await;
+        }
         let mut st = self.world.st.lock().unwrap();
         self.check_up(&st)?;
-        let Some(c) = st.containers.get(&id.0).cloned() else {
-            return Err(Error::not_found("fake docker: no such container"));
-        };
-        self.world.record(&mut st, self.machine, Op::Stop, Some(&c));
         if let Some(cm) = st.containers.get_mut(&id.0) {
             if cm.state == ContainerState::Running {
                 cm.state = ContainerState::Exited;
