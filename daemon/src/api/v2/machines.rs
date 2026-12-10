@@ -138,6 +138,7 @@ fn machine_dto(
     m: &MachineRecord,
     controller: bool,
     res: &MachineResources,
+    idle_since: Option<Millis>,
 ) -> wire::Machine {
     let raft_role = cluster.raft.as_ref().and_then(|raft| {
         let members = raft.membership();
@@ -177,8 +178,8 @@ fn machine_dto(
         architecture: crate::scheduler::model::machine_architecture(&m.info),
         daemon_version: m.info.daemon_version.clone(),
         status: status_of(cluster, m),
-        // extend here: P6b (machine.idle: idle_since)
-        idle_since: None,
+        // P6b: the open idle episode's start (`state::shortage`), `None` outside one.
+        idle_since,
         last_seen,
         resources: resources_dto(res),
     }
@@ -399,7 +400,10 @@ pub async fn list(r: Req) -> ApiResult {
         })
         .transpose()?;
     let reader = state.clone();
-    let mut machines = blocking(move || reader.machines_with_resources()).await?;
+    let (mut machines, idle) = blocking(move || {
+        Ok::<_, Error>((reader.machines_with_resources()?, reader.idle_episodes()?))
+    })
+    .await?;
     machines.sort_by_key(|(m, ..)| m.id);
     let mut items = Vec::new();
     let mut next = None;
@@ -413,7 +417,8 @@ pub async fn list(r: Req) -> ApiResult {
         {
             continue;
         }
-        let dto = machine_dto(&r, cluster, m, *controller, res);
+        let idle_since = idle.get(&m.id).map(|e| e.since);
+        let dto = machine_dto(&r, cluster, m, *controller, res, idle_since);
         if status.is_some_and(|s| s != dto.status) {
             continue;
         }
@@ -441,11 +446,21 @@ pub async fn invite(r: Req) -> ApiResult {
 pub async fn get(r: Req) -> ApiResult {
     let (cluster, state) = voter(&r.ctx)?;
     let id = machine_id(&r)?;
+    let (m, controller, res, idle_since) = machine_with_idle(state, id).await?;
+    http::ok(&machine_dto(&r, cluster, &m, controller, &res, idle_since))
+}
+
+/// One machine, its resources and `idle_since`, from one read.
+async fn machine_with_idle(
+    state: &crate::state::StateReader,
+    id: MachineId,
+) -> crate::Result<(MachineRecord, bool, MachineResources, Option<Millis>)> {
     let reader = state.clone();
-    let (m, controller, res) = blocking(move || reader.machine_resources(id))
-        .await?
-        .ok_or_else(|| not_found(id))?;
-    http::ok(&machine_dto(&r, cluster, &m, controller, &res))
+    let (found, idle_since) =
+        blocking(move || Ok::<_, Error>((reader.machine_resources(id)?, reader.idle_since(id)?)))
+            .await?;
+    let (m, controller, res) = found.ok_or_else(|| not_found(id))?;
+    Ok((m, controller, res, idle_since))
 }
 
 /// `POST /v2/machines/{id}:label|drain`.
@@ -488,11 +503,8 @@ async fn label(r: Req) -> ApiResult {
         key(&r)?,
     )
     .await?;
-    let reader = state.clone();
-    let (m, controller, res) = blocking(move || reader.machine_resources(id))
-        .await?
-        .ok_or_else(|| not_found(id))?;
-    http::ok(&machine_dto(&r, cluster, &m, controller, &res))
+    let (m, controller, res, idle_since) = machine_with_idle(state, id).await?;
+    http::ok(&machine_dto(&r, cluster, &m, controller, &res, idle_since))
 }
 
 /// `:drain`: starts (or joins) the drain episode and answers `202` with it. The SDK polls

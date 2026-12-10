@@ -17,11 +17,11 @@ On every machine, use Linux with systemd, Docker Engine, nftables, kernel WireGu
 cargo install nabedra-container-apps     # installs the nca binary
 ```
 
-Or take a prebuilt Linux binary (`nca-x86_64-linux` or `nca-aarch64-linux`, glibc 2.35 or later) from the GitHub release and check it against the release's `SHA256SUMS`:
+Or take a prebuilt Linux binary (`nca-linux-amd64` or `nca-linux-arm64`, glibc 2.35 or later) from the GitHub release and check it against the release's `SHA256SUMS`:
 
 ```sh
 sha256sum -c --ignore-missing SHA256SUMS
-sudo install -m 0755 nca-x86_64-linux /usr/local/bin/nca
+sudo install -m 0755 nca-linux-amd64 /usr/local/bin/nca
 ```
 
 On the machine you administer from (Python 3.9 or later, any OS):

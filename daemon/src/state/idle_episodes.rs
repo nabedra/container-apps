@@ -1,4 +1,9 @@
-//! Committed eligibility and occupancy for machine idle observations.
+//! Machine idle episodes (`machine_idle_episode`). 1.1.0 (P6b): an episode is opened only by
+//! the leader's set-based check (`state::shortage::IdleTask`, `IdleEpisode{Open}`), never by
+//! a machine merely becoming empty; it ends here the moment a pod is placed on the machine
+//! ([`end`] from `apply(Allocate)`), when the machine is removed, and when it stops being
+//! eligible ([`eligibility_changed`]). The 1.0.0 policy-coupled observation below
+//! (`MachineAutoscaling`) stays reachable only through the legacy `Capacity` command.
 
 use super::{StateReader, apply::Ctx, db, lock};
 use crate::leader::{LeaderContext, LeaderTask};
@@ -135,13 +140,7 @@ pub(super) fn activate(ctx: &Ctx<'_>, membership_idx: LogIndex) -> Response {
     if ctx.membership_idx != Some(membership_idx) {
         return Err(Error::conflict("Raft membership changed before activation"));
     }
-    ctx.c.execute(
-        "INSERT INTO machine_idle_episode (machine, episode, since, emitted)
-         SELECT id, ?1, ?2, 0 FROM machine m
-         WHERE joined = 1 AND reachable = 1 AND state = 'active'
-         AND NOT EXISTS (SELECT 1 FROM allocation a WHERE a.machine = m.id)",
-        params![db::i(ctx.idx), ctx.at],
-    )?;
+    // Episodes are opened by the leader's set-based idle check only (P6b).
     ctx.c.execute(
         "INSERT INTO machine_idle_policy (name, version, since)
          SELECT name, version, ?1 FROM resource WHERE kind = 'autoscaling' AND app = ''",
@@ -158,34 +157,24 @@ pub(super) fn end(ctx: &Ctx<'_>, machine: MachineId) -> Result<()> {
     Ok(())
 }
 
-pub(super) fn after_release(ctx: &Ctx<'_>, machine: MachineId) -> Result<()> {
-    if !active(ctx.c)? {
-        return Ok(());
-    }
-    ctx.c
-        .prepare_cached(
-            "INSERT OR IGNORE INTO machine_idle_episode (machine, episode, since, emitted)
-         SELECT id, ?2, ?3, 0 FROM machine m
-         WHERE id = ?1 AND joined = 1 AND reachable = 1 AND state = 'active'
-         AND NOT EXISTS (SELECT 1 FROM allocation WHERE machine = m.id)",
-        )?
-        .execute(params![machine.to_string(), db::i(ctx.idx), ctx.at])?;
+/// A pod left `machine`. Whether that makes it idle is the leader's set-based check (an
+/// empty machine is not idle on its own if the set it belongs to is not removable), so
+/// nothing opens here (P6b).
+pub(super) fn after_release(_ctx: &Ctx<'_>, _machine: MachineId) -> Result<()> {
     Ok(())
 }
 
+/// A machine that stops being eligible (draining, unreachable, leaving) ends its episode in
+/// the same entry. Becoming eligible opens nothing: the leader's check decides.
 pub(super) fn eligibility_changed(
     ctx: &Ctx<'_>,
     before: &MachineRecord,
     after: &MachineRecord,
 ) -> Result<()> {
-    let eligible = |record: &MachineRecord| {
-        record.joined && record.reachable && record.state == OperationalState::Active
-    };
-    match (eligible(before), eligible(after)) {
-        (false, true) => after_release(ctx, after.id),
-        (true, false) => end(ctx, after.id),
-        _ => Ok(()),
+    if before.eligible() && !after.eligible() {
+        end(ctx, after.id)?;
     }
+    Ok(())
 }
 
 pub(super) fn sync_policy(ctx: &Ctx<'_>, name: &str) -> Result<()> {

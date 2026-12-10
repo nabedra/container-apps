@@ -303,8 +303,10 @@ pub fn validate_labels(path: &str, labels: &Labels) -> crate::Result<()> {
 /// `Token.bootstrap` (DECISIONS.md point 5): a POSIX `sh` script, for cloud-init user-data,
 /// that uses `nca` if the host has it, else downloads the release binary of this daemon's
 /// version for the host architecture from
-/// `${NCA_INSTALL_URL:-https://github.com/nabedra/container-apps/releases/download/v<version>}/nca-linux-<amd64|arm64>`,
-/// then runs `nca install` and `nca join --peer <peer> --token-stdin` with the token on stdin.
+/// `${NCA_INSTALL_URL:-https://github.com/nabedra/container-apps/releases/download/v<version>}/nca-linux-<amd64|arm64>`
+/// and verifies it against `SHA256SUMS` from the same place (failing closed: no checksum
+/// file, no entry or a mismatch installs nothing), then runs `nca install` and
+/// `nca join --peer <peer> --token-stdin` with the token on stdin.
 /// The join token is the only secret it holds.
 pub fn bootstrap_script(
     cluster: uuid::Uuid,
@@ -335,17 +337,38 @@ if ! command -v nca >/dev/null 2>&1; then
     aarch64|arm64) nca_arch=arm64 ;;
     *) echo "nca bootstrap: unsupported architecture $(uname -m)" >&2; exit 1 ;;
   esac
-  nca_url="${{NCA_INSTALL_URL:-{RELEASE_URL}/v$NCA_VERSION}}/nca-linux-$nca_arch"
-  nca_tmp="$(mktemp)"
-  if command -v curl >/dev/null 2>&1; then
-    curl -fsSL --retry 5 -o "$nca_tmp" "$nca_url"
-  elif command -v wget >/dev/null 2>&1; then
-    wget -q -O "$nca_tmp" "$nca_url"
-  else
-    echo "nca bootstrap: curl or wget is needed to install nca" >&2; exit 1
+  nca_base="${{NCA_INSTALL_URL:-{RELEASE_URL}/v$NCA_VERSION}}"
+  nca_file="nca-linux-$nca_arch"
+  nca_tmp="$(mktemp -d)"
+  trap 'rm -rf "$nca_tmp"' EXIT
+  nca_fetch() {{
+    if command -v curl >/dev/null 2>&1; then
+      curl -fsSL --retry 5 -o "$2" "$1"
+    elif command -v wget >/dev/null 2>&1; then
+      wget -q -O "$2" "$1"
+    else
+      echo "nca bootstrap: curl or wget is needed to install nca" >&2; exit 1
+    fi
+  }}
+  nca_fetch "$nca_base/$nca_file" "$nca_tmp/$nca_file"
+  if ! nca_fetch "$nca_base/SHA256SUMS" "$nca_tmp/SHA256SUMS"; then
+    echo "nca bootstrap: cannot download $nca_base/SHA256SUMS; not installing an unverified nca" >&2; exit 1
   fi
-  install -m 0755 "$nca_tmp" /usr/local/bin/nca
-  rm -f "$nca_tmp"
+  nca_want="$(awk -v f="$nca_file" '$2 == f || $2 == "*" f {{ print $1; exit }}' "$nca_tmp/SHA256SUMS")"
+  if [ -z "$nca_want" ]; then
+    echo "nca bootstrap: SHA256SUMS lists no checksum for $nca_file; not installing an unverified nca" >&2; exit 1
+  fi
+  if command -v sha256sum >/dev/null 2>&1; then
+    nca_got="$(sha256sum "$nca_tmp/$nca_file" | awk '{{ print $1 }}')"
+  elif command -v shasum >/dev/null 2>&1; then
+    nca_got="$(shasum -a 256 "$nca_tmp/$nca_file" | awk '{{ print $1 }}')"
+  else
+    echo "nca bootstrap: sha256sum or shasum is needed to verify nca" >&2; exit 1
+  fi
+  if [ "$nca_got" != "$nca_want" ]; then
+    echo "nca bootstrap: checksum mismatch for $nca_file (expected $nca_want, got $nca_got); not installing" >&2; exit 1
+  fi
+  install -m 0755 "$nca_tmp/$nca_file" /usr/local/bin/nca
 fi
 nca install
 printf '%s\n' "$NCA_JOIN_TOKEN" | nca join --peer "$NCA_PEER" --token-stdin

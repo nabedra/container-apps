@@ -1,6 +1,7 @@
 # Release binaries: on a `v*` tag (or by hand for an existing tag), build `nca` for Linux x86_64
-# and aarch64 on native runners, then attach `nca-x86_64-linux`, `nca-aarch64-linux` and
-# `SHA256SUMS` to that tag's GitHub release. A release that does not exist yet is created as a
+# and aarch64 on native runners, then attach `nca-linux-amd64`, `nca-linux-arm64` and
+# `SHA256SUMS` to that tag's GitHub release. These are the names `Token.bootstrap` downloads;
+# it verifies the binary against `SHA256SUMS` from the same release before running it. A release that does not exist yet is created as a
 # draft, so a person publishes it. The tag must match daemon/Cargo.toml's version (`v1.1.0`).
 # Built on Ubuntu 22.04 so the binaries need glibc 2.35 or later.
 name: release
@@ -32,8 +33,10 @@ jobs:
       matrix:
         include:
           - arch: x86_64
+            asset: nca-linux-amd64
             runner: ubuntu-22.04
           - arch: aarch64
+            asset: nca-linux-arm64
             runner: ubuntu-22.04-arm
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 60
@@ -58,16 +61,17 @@ jobs:
       - name: Name and check the binary
         env:
           ARCH: ${{ matrix.arch }}
+          ASSET: ${{ matrix.asset }}
         run: |
           mkdir -p dist
-          install -m 0755 daemon/target/release/nca "dist/nca-$ARCH-linux"
+          install -m 0755 daemon/target/release/nca "dist/$ASSET"
           test "$(uname -m)" = "$ARCH"
-          file "dist/nca-$ARCH-linux"
-          "dist/nca-$ARCH-linux" version
+          file "dist/$ASSET"
+          "dist/$ASSET" version
       - uses: actions/upload-artifact@v4
         with:
-          name: nca-${{ matrix.arch }}-linux
-          path: dist/nca-${{ matrix.arch }}-linux
+          name: ${{ matrix.asset }}
+          path: dist/${{ matrix.asset }}
           if-no-files-found: error
 
   attach:
@@ -84,7 +88,7 @@ jobs:
       - name: Checksums
         working-directory: dist
         run: |
-          sha256sum nca-x86_64-linux nca-aarch64-linux > SHA256SUMS
+          sha256sum nca-linux-amd64 nca-linux-arm64 > SHA256SUMS
           cat SHA256SUMS
       - name: Attach to the release
         env:
@@ -95,4 +99,4 @@ jobs:
             gh release create "$TAG" --draft --verify-tag --title "$TAG" \
               --notes "Linux binaries for $TAG. Verify with: sha256sum -c SHA256SUMS"
           fi
-          gh release upload "$TAG" dist/nca-x86_64-linux dist/nca-aarch64-linux dist/SHA256SUMS --clobber
+          gh release upload "$TAG" dist/nca-linux-amd64 dist/nca-linux-arm64 dist/SHA256SUMS --clobber
