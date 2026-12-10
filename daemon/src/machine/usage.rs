@@ -59,11 +59,11 @@ pub(crate) fn view_section(
     if allocations.is_empty() {
         return Ok(());
     }
-    let instances: Vec<InstanceId> = allocations
+    let pods: Vec<(InstanceId, u64)> = allocations
         .iter()
-        .map(|a| a.record.instance.clone())
+        .map(|a| (a.record.instance.clone(), a.record.generation))
         .collect();
-    extra.insert(VIEW_KEY.into(), state.usage_attribution(&instances)?);
+    extra.insert(VIEW_KEY.into(), state.usage_attribution(&pods)?);
     Ok(())
 }
 
@@ -73,7 +73,14 @@ struct Attribution {
     resource_id: String,
     #[serde(default)]
     labels: Labels,
+    /// Generation -> when its allocation was placed (leader wall clock, ms).
+    #[serde(default)]
+    placed: BTreeMap<String, Millis>,
 }
+
+/// How far back a new meter may start, to its placement (the view reaches this machine a
+/// moment after the placement commits). Bounded so a skewed clock cannot charge much.
+const MAX_BACKDATE_MS: i64 = 60_000;
 
 // ───────────────────────────── the stop hook ─────────────────────────────
 
@@ -84,8 +91,15 @@ fn stops() -> &'static Mutex<HashMap<PathBuf, StopSender>> {
     STOPS.get_or_init(|| Mutex::new(HashMap::new()))
 }
 
-/// The reconciler's hook: the container of `key` was just removed; its meter ends now.
+/// The reconciler's hook: the container of `key` was just removed; its meter ends now, unless
+/// the allocation is still listed active (a duplicate container of a running pod went).
 pub fn pod_removed(ctx: &MachineContext, key: &AllocKey) {
+    let active = ctx.view.current().is_some_and(|v| {
+        super::reconciler::row(&v, key).is_some_and(|a| a.record.state == AllocationState::Active)
+    });
+    if active {
+        return;
+    }
     let id = usage_meter_id(&key.instance, key.generation, key.allocated_at);
     if let Ok(all) = stops().lock() {
         if let Some(tx) = all.get(&ctx.cfg.data_dir) {
@@ -414,6 +428,12 @@ impl Recorder {
             .and_then(|v| serde_json::from_value(v.clone()).ok())
             .unwrap_or_default();
         let machine_labels = view.record.info.labels.clone();
+        // Meter id -> how long ago its pod was placed (0 for the machine meter).
+        let mut backdate: HashMap<String, i64> = HashMap::new();
+        let real_now = now_ms();
+        // Meter ids the view attributes (an app removed while its pod stops is not).
+        let mut attributed: std::collections::HashSet<String> =
+            std::collections::HashSet::from([MACHINE_METER.to_string()]);
         let mut wanted: Vec<MeterRow> = vec![MeterRow {
             id: MACHINE_METER.into(),
             kind: "machine".into(),
@@ -438,12 +458,25 @@ impl Recorder {
                 Some(at) => (at.kind.clone(), at.resource_id.clone(), at.labels.clone()),
                 None => ("app".into(), a.record.instance.app.clone(), Labels::new()),
             };
+            let id = usage_meter_id(
+                &a.record.instance,
+                a.record.generation,
+                a.record.allocated_at,
+            );
+            if attribution.contains_key(&instance) {
+                attributed.insert(id.clone());
+            }
+            if let Some(placed) = attribution
+                .get(&instance)
+                .and_then(|at| at.placed.get(&a.record.generation.to_string()))
+            {
+                backdate.insert(
+                    id.clone(),
+                    real_now.saturating_sub(*placed).clamp(0, MAX_BACKDATE_MS),
+                );
+            }
             wanted.push(MeterRow {
-                id: usage_meter_id(
-                    &a.record.instance,
-                    a.record.generation,
-                    a.record.allocated_at,
-                ),
+                id,
                 kind,
                 resource_id,
                 labels,
@@ -460,10 +493,18 @@ impl Recorder {
         let listed: std::collections::BTreeSet<String> =
             wanted.iter().map(|w| w.id.clone()).collect();
         let wall = self.wall();
-        for w in wanted {
+        for mut w in wanted {
             match self.meters.get(&w.id) {
                 Some(m) if m.row.closed => {}
                 Some(m) => {
+                    // A pod belongs to one app or cron for its whole life; its labels follow
+                    // the view only while the view still attributes it to that owner.
+                    let owner = m.row.kind == w.kind && m.row.resource_id == w.resource_id;
+                    if !owner || !attributed.contains(&w.id) {
+                        w.kind = m.row.kind.clone();
+                        w.resource_id = m.row.resource_id.clone();
+                        w.labels = m.row.labels.clone();
+                    }
                     let same = m.row.kind == w.kind
                         && m.row.resource_id == w.resource_id
                         && m.row.labels == w.labels
@@ -487,12 +528,18 @@ impl Recorder {
                     }
                 }
                 None => {
+                    // Time starts at placement, not when this machine first saw the pod.
+                    let back = backdate.get(&w.id).copied().unwrap_or(0);
+                    let start = now
+                        .checked_sub(Duration::from_millis(back as u64))
+                        .unwrap_or(now);
+                    let back = now.saturating_duration_since(start).as_millis() as i64;
                     let id = w.id.clone();
                     let row = MeterRow {
-                        settled_ms: wall,
+                        settled_ms: wall - back,
                         ..w
                     };
-                    self.meters.insert(id, Meter::new(row, Some(now), true));
+                    self.meters.insert(id, Meter::new(row, Some(start), true));
                 }
             }
         }

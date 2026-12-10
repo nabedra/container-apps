@@ -530,11 +530,24 @@ pub(crate) fn oldest_day(c: &Connection) -> Result<Option<String>> {
 
 /// How usage of each listed pod is attributed (the view's usage section): `kind`,
 /// `resource_id` and the workload labels in force now. A cron run is attributed to its cron;
-/// every other pod (app pods and handler runs) to its app.
-pub(crate) fn attribution(c: &Connection, instances: &[InstanceId]) -> Result<Value> {
-    let mut apps: HashMap<String, Labels> = HashMap::new();
+/// every other pod (app pods and handler runs) to its app. `placed` holds, per listed
+/// generation, when its current allocation was placed (leader time): the meter starts there.
+pub(crate) fn attribution(c: &Connection, pods: &[(InstanceId, u64)]) -> Result<Value> {
+    let mut apps: HashMap<String, Option<Labels>> = HashMap::new();
     let mut out = serde_json::Map::new();
-    for i in instances {
+    let mut placed: HashMap<String, serde_json::Map<String, Value>> = HashMap::new();
+    for (i, generation) in pods {
+        if let Some(d) = super::rollout::detail(c, i, *generation)? {
+            placed
+                .entry(i.to_string())
+                .or_default()
+                .insert(generation.to_string(), Value::from(d.created_at));
+        }
+    }
+    for (i, _) in pods {
+        if out.contains_key(&i.to_string()) {
+            continue;
+        }
         let mut entry = None;
         if let Some((job, _)) = i.pod.split_once('.') {
             if let Some(cron) = super::decl_cron::by_key(c, &format!("{}/{job}", i.app))? {
@@ -550,18 +563,30 @@ pub(crate) fn attribution(c: &Connection, instances: &[InstanceId]) -> Result<Va
             Some(e) => e,
             None => {
                 if !apps.contains_key(&i.app) {
-                    let labels = super::deploy::load_decl(c, &i.app)?
-                        .and_then(|d| d.declared.get("labels").cloned())
-                        .and_then(|l| serde_json::from_value(l).ok())
-                        .unwrap_or_default();
+                    let labels = super::deploy::load_decl(c, &i.app)?.map(|d| {
+                        d.declared
+                            .get("labels")
+                            .cloned()
+                            .and_then(|l| serde_json::from_value(l).ok())
+                            .unwrap_or_default()
+                    });
                     apps.insert(i.app.clone(), labels);
                 }
-                ("app", i.app.clone(), apps[&i.app].clone())
+                // The app was removed while its pod stops: the meter keeps the labels it has.
+                let Some(labels) = apps[&i.app].clone() else {
+                    continue;
+                };
+                ("app", i.app.clone(), labels)
             }
         };
         out.insert(
             i.to_string(),
-            serde_json::json!({"kind": kind, "resource_id": resource, "labels": labels}),
+            serde_json::json!({
+                "kind": kind,
+                "resource_id": resource,
+                "labels": labels,
+                "placed": placed.remove(&i.to_string()).unwrap_or_default(),
+            }),
         );
     }
     Ok(Value::Object(out))
