@@ -110,19 +110,19 @@ _EVENT_TYPES = frozenset(
 )  # fmt: skip
 _EVENT_PREFIXES = ("app", "pod", "machine", "capacity", "volume", "route", "run")
 
-_MONTHS = {name: number for number, name in enumerate(
-    ("JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"), start=1)}
-_WEEKDAYS = {name: number for number, name in enumerate(("SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"))}
 _MONTH_DAYS = (0, 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31)  # by month number; February 29 apart
-# (field name, lowest, highest, names, "?" allowed)
-_CRON_FIELDS: tuple[tuple[str, int, int, Mapping[str, int], bool], ...] = (
-    ("minute", 0, 59, {}, False),
-    ("hour", 0, 23, {}, False),
-    ("day of month", 1, 31, {}, True),
-    ("month", 1, 12, _MONTHS, False),
-    ("day of week", 0, 7, _WEEKDAYS, True),
+# The five fields of a cron expression (v2.md §7.3), as the daemon has them (``jobs::CRONTAB_FIELDS``):
+# (name in messages, lowest, highest, names; ``names[i]`` is the value ``lowest + i``).
+_CRON_FIELDS: tuple[tuple[str, int, int, tuple[str, ...]], ...] = (
+    ("minute", 0, 59, ()),
+    ("hour", 0, 23, ()),
+    ("day-of-month", 1, 31, ()),
+    ("month", 1, 12, ("JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC")),
+    ("day-of-week", 0, 7, ("SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT")),
 )
-_CRON_ITEM = re.compile(r"(\*|\?|[0-9A-Za-z]+)(?:-([0-9A-Za-z]+))?(?:/([0-9]+))?")
+# What separates the fields: the daemon's ``split_whitespace`` (Unicode White_Space). ``str.split()``
+# would also split at U+001C..U+001F.
+_CRON_SPACE = re.compile("[\t\n\x0b\x0c\r \x85\xa0  -     　]+")
 
 
 # ── paths (v2.md §5) ────────────────────────────────────────────────────────────────────────
@@ -415,52 +415,102 @@ def _check_schedule(value: object, path: str) -> int | str:
         raise invalid(path, reason)
     match = _INTERVAL.fullmatch(value)
     if match is not None:
-        ms = int(match.group(1)) * _INTERVAL_MS[match.group(2)]
+        # The daemon counts the interval in unsigned 64-bit milliseconds (``units::parse_duration_ms``).
+        ms = int(match.group(1)) * _INTERVAL_MS[match.group(2)] if len(match.group(1)) <= 20 else 1 << 64
+        if ms >= 1 << 64:
+            raise invalid(path, reason)
         if ms < 60_000:
             raise invalid(path, "an interval must be at least 1m")
         return ms
-    fields = value.split()
+    fields = [field for field in _CRON_SPACE.split(value) if field]
     if len(fields) != 5:
         raise invalid(path, reason)
-    for text, spec in zip(fields, _CRON_FIELDS):
-        problem = _cron_field_problem(text, spec)
-        if problem is not None:
-            raise invalid(path, problem)
-    return " ".join(fields)
+    expression = " ".join(fields)
+    for text, field in zip(fields, _CRON_FIELDS):
+        try:
+            _cron_values(text, field)
+        except ValueError as e:
+            raise invalid(
+                path,
+                f"{_quoted(expression)} is not a valid cron expression (minute hour day-of-month month day-of-week): {e}",
+            ) from None
+    return expression
 
 
-def _cron_field_problem(text: str, spec: tuple[str, int, int, Mapping[str, int], bool]) -> str | None:
-    name, lowest, highest, names, question = spec
+def _quoted(text: str) -> str:
+    return json.dumps(text, ensure_ascii=False)
+
+
+def _cron_values(text: str, field: tuple[str, int, int, tuple[str, ...]]) -> set[int]:
+    """The values one field of a five-field expression selects (``jobs::crontab_values``), or
+    ``ValueError`` saying why it is not in the grammar of v2.md §7.3: a comma-separated list of
+    ``*``, a value, a range ``a-b`` (``a <= b``; two numbers or two names), ``*/n`` or ``a-b/n``
+    (``n >= 1``). A value is a decimal number in the field's range or, in the month and
+    day-of-week fields, a three-letter name in any case."""
+    what, lowest, highest, _ = field
+
+    def bad(why: str) -> ValueError:
+        return ValueError(f"the {what} field {_quoted(text)}: {why}")
+
+    values: set[int] = set()
     for item in text.split(","):
-        match = _CRON_ITEM.fullmatch(item)
-        if match is None:
-            return f"the {name} field {text!r} is not valid"
-        start, end, step = match.groups()
-        if start in ("*", "?"):
-            if end is not None:
-                return f"the {name} field {text!r} is not valid"
-            if start == "?" and not question:
-                return "'?' is only allowed in the day-of-month and day-of-week fields"
+        if not item:
+            raise bad("a list item is empty")
+        base, slash, step = item.partition("/")
+        every = 1
+        if slash:
+            number = _cron_number(step)
+            if number is None or number < 1:
+                raise bad(f"the step {_quoted(step)} is not a whole number of at least 1")
+            every = number
+        if base == "*":
+            first, last = lowest, highest
         else:
-            first = _cron_value(start, lowest, highest, names)
-            if first is None:
-                return f"the {name} value {start!r} is out of range {lowest}-{highest}"
-            if end is not None:
-                last = _cron_value(end, lowest, highest, names)
-                if last is None:
-                    return f"the {name} value {end!r} is out of range {lowest}-{highest}"
-                if first > last:
-                    return f"the {name} range {start}-{end} is reversed"
-        if step is not None and not 1 <= int(step) <= highest:
-            return f"the {name} step {step} must be between 1 and {highest}"
-    return None
+            a, dash, b = base.partition("-")
+            try:
+                x, x_named = _cron_value(a, field)
+                if dash:
+                    y, y_named = _cron_value(b, field)
+            except ValueError as e:
+                raise bad(str(e)) from None
+            if not dash:
+                if slash:
+                    raise bad(f"a step follows `*` or a range such as 1-5, not the single value {_quoted(a)}")
+                first = last = x
+            else:
+                if x_named != y_named:
+                    raise bad(f"the range {_quoted(base)} mixes a name and a number")
+                if x > y:
+                    raise bad(f"the range {_quoted(base)} is reversed")
+                first, last = x, y
+        values.update(range(first, last + 1, every))
+    return values
 
 
-def _cron_value(token: str, lowest: int, highest: int, names: Mapping[str, int]) -> int | None:
-    if token.isascii() and token.isdigit():
-        number = int(token)
-        return number if lowest <= number <= highest else None
-    return names.get(token.upper())
+def _cron_number(token: str) -> int | None:
+    """A decimal number of ASCII digits, leading zeros allowed (``jobs::crontab_number``: one too
+    large for 32 bits reads as 2**32 - 1)."""
+    if not token or not (token.isascii() and token.isdigit()):
+        return None
+    digits = token.lstrip("0")
+    if not digits:
+        return 0
+    return min(int(digits), (1 << 32) - 1) if len(digits) <= 10 else (1 << 32) - 1
+
+
+def _cron_value(token: str, field: tuple[str, int, int, tuple[str, ...]]) -> tuple[int, bool]:
+    """One value of a field and whether it was written as a name (``jobs::crontab_value``)."""
+    _, lowest, highest, names = field
+    number = _cron_number(token)
+    if number is not None:
+        if not lowest <= number <= highest:
+            raise ValueError(f"{token} is out of range {lowest}-{highest}")
+        return number, False
+    if token.isascii() and token.upper() in names:
+        return lowest + names.index(token.upper()), True
+    if names:
+        raise ValueError(f"{_quoted(token)} is not a number or a three-letter name {names[0]}..{names[-1]}")
+    raise ValueError(f"{_quoted(token)} is not a number")
 
 
 # ── whether a cron expression occurs ──────────────────────────────────────────────────────
@@ -470,14 +520,12 @@ def _cron_value(token: str, lowest: int, highest: int, names: Mapping[str, int])
 # after now, in ``timezone`` (UTC when the zone is unknown), and refuses the expression at
 # ``schedule`` when there is none. What decides the verdict, as the daemon has it:
 #
-# - each field is the set the ``cron`` crate builds: ``a/n`` is ``a`` to the field's maximum in
-#   steps of ``n``, ``*/n`` and ``?/n`` start at the minimum. Day of week is first translated from
-#   crontab numbers (0-7, 0 and 7 Sunday) to the crate's (1-7, 1 Sunday) as ``jobs::crontab_dow``
-#   does: a numeric range whose translated end is below its start (``5-7``) becomes the start to 7
-#   plus Sunday;
-# - a day matches when its day of month AND its day of week are both in their sets (the crate
-#   does not use classic cron's "either" rule), in a month of its real length (February has 29
-#   days in a year divisible by 4, except a century not divisible by 400);
+# - each field is the set of values it selects (``_cron_values``, the daemon's ``jobs::crontab``,
+#   which hands the ``cron`` crate these sets as explicit lists); in the day of week 7 is Sunday,
+#   as 0 is (``*/2`` and ``0-7/2`` are 0, 2, 4, 6; ``5-7`` is Friday to Sunday);
+# - a day matches when its day of month AND its day of week are both in their sets (v2.md §7.3:
+#   not classic cron's "either" rule), in a month of its real length (February has 29 days in a
+#   year divisible by 4, except a century not divisible by 400);
 # - the calendar ends with the year 2100, and the zone rules (from tzdb) change the clocks only
 #   up to 2099: from 2100 on, a zone keeps the offset it had at the end of 2099;
 # - a matched local time that the clocks skip counts at the first instant after the gap, except
@@ -495,61 +543,6 @@ _UTC = _dt.timezone.utc
 _ZONE_RULES_END = _dt.datetime(_CRON_LAST_YEAR, 1, 1, tzinfo=_UTC)
 
 
-def _cron_set(text: str, lowest: int, highest: int, names: Mapping[str, int]) -> frozenset[int]:
-    """The values of one field (already checked by ``_cron_field_problem``), as the ``cron``
-    crate expands them."""
-    values: set[int] = set()
-    for item in text.split(","):
-        match = _CRON_ITEM.fullmatch(item)
-        assert match is not None
-        start, end, step = match.groups()
-        every = int(step) if step is not None else 1
-        if start in ("*", "?"):
-            base = range(lowest, highest + 1)
-        else:
-            first = _cron_value(start, lowest, highest, names)
-            assert first is not None
-            if end is not None:
-                last = _cron_value(end, lowest, highest, names)
-                assert last is not None
-                base = range(first, last + 1)
-            else:
-                base = range(first, highest + 1) if step is not None else range(first, first + 1)
-        values.update(base[::every])
-    return frozenset(values)
-
-
-def _cron_weekdays(text: str) -> frozenset[int]:
-    """The day-of-week field as the daemon reads a five-field expression (``jobs::crontab_dow``,
-    then the ``cron`` crate): numbers 1-7, 1 Sunday."""
-    values: set[int] = set()
-    for item in text.split(","):
-        match = _CRON_ITEM.fullmatch(item)
-        assert match is not None
-        start, end, step = match.groups()
-        every = int(step) if step is not None else 1
-        if start in ("*", "?"):
-            values.update(range(1, 8)[::every])
-            continue
-        first = _cron_weekday(start)
-        if end is None:
-            values.update(range(first, 8)[::every] if step is not None else (first,))
-            continue
-        last = _cron_weekday(end)
-        if last < first and start.isdigit() and end.isdigit():
-            # `5-7` (Fri..Sun) becomes `6-7` plus Sunday; a step stays on the first part.
-            values.update(range(first, 8)[::every])
-            values.add(1)
-        else:
-            values.update(range(first, last + 1)[::every])
-    return frozenset(values)
-
-
-def _cron_weekday(token: str) -> int:
-    """One day of week (a crontab number 0-7 or a name) as the ``cron`` crate's number."""
-    return int(token) % 7 + 1 if token.isdigit() else _WEEKDAYS[token.upper()] + 1
-
-
 def _cron_zone(name: object) -> Any:
     """The zone an expression is evaluated in: ``None`` for UTC, also for a name this machine's
     tzdb does not know."""
@@ -561,6 +554,29 @@ def _cron_zone(name: object) -> Any:
         return zoneinfo.ZoneInfo(name)
     except Exception:  # unknown zone, or no tzdb here
         return None
+
+
+def _zone_missing(name: str) -> bool:
+    """Whether this machine has a tzdb and ``name`` is not in it (the daemon then refuses the
+    declaration at ``timezone``, before it asks whether the schedule occurs)."""
+    if name == "UTC":
+        return False
+    try:
+        import zoneinfo
+    except ImportError:
+        return False
+    try:
+        zoneinfo.ZoneInfo(name)
+        return False
+    except zoneinfo.ZoneInfoNotFoundError:
+        pass
+    except Exception:
+        return False
+    try:
+        zoneinfo.ZoneInfo("Etc/UTC")  # a tzdb is there
+    except Exception:
+        return False
+    return True
 
 
 def _zone_instants(local: _dt.datetime, zone: Any) -> tuple[_dt.datetime, ...]:
@@ -597,12 +613,10 @@ def _cron_instants(local: _dt.datetime, zone: Any, wild: bool) -> tuple[_dt.date
 def _cron_never_occurs(expression: str, zone_name: object) -> str | None:
     """Why the five-field ``expression`` (each field already checked) never occurs, or ``None``
     when it has an occurrence after now."""
-    minute, hour, day, month, weekday = expression.split()
-    minutes = sorted(_cron_set(minute, 0, 59, {}))
-    hours = sorted(_cron_set(hour, 0, 23, {}))
-    days = sorted(_cron_set(day, 1, 31, {}))
-    months = sorted(_cron_set(month, 1, 12, _MONTHS))
-    weekdays = _cron_weekdays(weekday)
+    fields = expression.split(" ")
+    minutes, hours, days, months, weekdays7 = (sorted(_cron_values(text, field)) for text, field in zip(fields, _CRON_FIELDS))
+    weekdays = {day % 7 for day in weekdays7}  # 0 Sunday; 7 is Sunday too
+    minute, hour = fields[0], fields[1]
     wild = minute.startswith("*") or hour.startswith("*")
     # Only an expression with a `*` minute or hour can lose a matched local time to a gap; any
     # other one names an instant for every matched local time in every zone, and since a match
@@ -622,7 +636,7 @@ def _cron_never_occurs(expression: str, zone_name: object) -> str | None:
                 if day_of_month > length:
                     break
                 date = _dt.date(year, number, day_of_month)
-                if date < start.date() or date.isoweekday() % 7 + 1 not in weekdays:
+                if date < start.date() or date.isoweekday() % 7 not in weekdays:
                     continue
                 for h in hours:
                     for m in minutes:
@@ -1815,14 +1829,15 @@ class Cron(_Spec):
         normalized: int | str | None = None
         if schedule is not None:
             normalized = _check_schedule(schedule, "schedule")
-        if isinstance(normalized, str):
-            # The schedule's own rule, before `timezone` (v2.md §7.3; an unknown zone is
-            # reported at `timezone` below, and the expression is then evaluated in UTC).
-            never = _cron_never_occurs(normalized, timezone)
-            if never is not None:
-                raise invalid("schedule", never)
         if not isinstance(timezone, str) or len(timezone) > 255 or _TIMEZONE.fullmatch(timezone) is None:
             raise invalid("timezone", "must be an IANA time zone name such as \"Europe/Madrid\"")
+        if isinstance(normalized, str):
+            # Decision 63: whether the expression occurs depends on `schedule` and `timezone`, so
+            # it is checked after the own rules of both and reported at `schedule`. A zone this
+            # machine's tzdb lacks is the daemon's to refuse, at `timezone`, first.
+            never = _cron_never_occurs(normalized, timezone)
+            if never is not None and not _zone_missing(timezone):
+                raise invalid("schedule", never)
         if timezone != "UTC" and not isinstance(normalized, str):
             raise invalid("timezone", "only applies to cron expressions; leave it \"UTC\" for intervals and manual crons")
         if app_id is not None:

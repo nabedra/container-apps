@@ -217,8 +217,9 @@ fn record_one(ctx: &Ctx<'_>, r: &UsageReport) -> Result<()> {
     )?;
     // A closed meter whose allocation went by a path without the release hook is done too.
     let closed: Vec<String> = {
-        let mut st =
-            ctx.c.prepare_cached("SELECT id FROM usage_meter WHERE machine = ?1 AND closed = 1")?;
+        let mut st = ctx
+            .c
+            .prepare_cached("SELECT id FROM usage_meter WHERE machine = ?1 AND closed = 1")?;
         let rows = st.query_map([&machine], |row| row.get(0))?;
         rows.collect::<rusqlite::Result<_>>()?
     };
