@@ -13,7 +13,7 @@ What each of the 32 guarantees, why a first beta user meets it, and every change
 
 #### Outcome (2026-12-11)
 
-The initial campaign ran on tree `01d8c6e` of `release/1.1.0`. The evidence files identify the source trees for the retests. Of the 32 records, 31 PASS, 1 PARTIAL_PASS and none FAIL. COR-317 remains open for live evidence coverage. The run summaries are in [daemon/evidence/launch-2026-12-11](daemon/evidence/launch-2026-12-11/README.md).
+The initial campaign ran on tree `01d8c6e` of `release/1.1.0`. The evidence files identify the source trees for the retests. Of the 32 records, 32 PASS and none PARTIAL_PASS or FAIL. Thirty of them were verified on tree `01d8c6e`; COR-082 and SEC-202 were retested on later trees that change the daemon, and the other thirty were not run again on those trees. The run summaries are in [daemon/evidence/launch-2026-12-11](daemon/evidence/launch-2026-12-11/README.md).
 
 | Record | Verdict | Deciding fact |
 |---|---|---|
@@ -33,7 +33,7 @@ The initial campaign ran on tree `01d8c6e` of `release/1.1.0`. The evidence file
 | COR-215 | PASS | |
 | COR-101 | PASS | |
 | COR-301 | PASS | The live memory step asserts a wider bound than the record; the measured steps (38 s and 47.9 s) are inside the record's 60 s. |
-| COR-317 | PARTIAL_PASS | Evidence gap. The live step ran 5 events of each type instead of 20 and has no `volume.attach`, no unmatched event and no webhook comparison; those are shown in process only. |
+| COR-317 | PASS | PARTIAL_PASS in the first pass because the live step was reduced; the step was rewritten to the record's full scenario afterwards (script only) and run once on the binary of tree `01d8c6e`: 20 events of each of the three types, 160 handler runs with 0 wrong counts, all on controllers, all delivered, and 20 of 20 equal in each comparison with the webhook body and the watched event. The volumes had no real disk behind them. |
 | FT-201 | PASS | |
 | FT-202 | PASS | |
 | REC-020 | PASS | Run in a KVM virtual machine: the three machines share one kernel, and an abrupt reboot of the virtual machine is not the loss of a physical disk's write cache. |

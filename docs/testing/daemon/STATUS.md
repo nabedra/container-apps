@@ -13,7 +13,7 @@
 
 | Guarantees | 🟢 PASS | 🔴 FAIL | 🕓 PENDING | ⛔ BLOCKED | 🟡 PARTIAL_PASS |
 | ---: | ---: | ---: | ---: | ---: | ---: |
-| **411** | **21** | **0** | **387** | **0** | **3** |
+| **411** | **24** | **0** | **387** | **0** | **0** |
 
 Verified for 1.1.0 so far: the 24 launch-set records of this file (tree `01d8c6e` of `release/1.1.0`). Every other record is PENDING: the 1.0.0 verdicts describe the 1.0.0 code and are kept only as information in the column "1.0.0 result".
 
@@ -42,7 +42,7 @@ Beta blockers: 141 of 411 records (the lists are in [BETA-BLOCKERS.md](../BETA-B
 | Webhooks | 13 | 0 | 0 | 13 | 0 | 0 |
 | Deploy semantics | 13 | 2 | 0 | 11 | 0 | 0 |
 | Volumes | 11 | 1 | 0 | 10 | 0 | 0 |
-| Handlers | 8 | 0 | 0 | 7 | 0 | 1 |
+| Handlers | 8 | 1 | 0 | 7 | 0 | 0 |
 | Membership and failure detection | 10 | 0 | 0 | 10 | 0 | 0 |
 | Consensus and replicated state | 27 | 0 | 0 | 27 | 0 | 0 |
 | Installation and daemon lifecycle | 16 | 0 | 0 | 16 | 0 | 0 |
@@ -54,7 +54,7 @@ Beta blockers: 141 of 411 records (the lists are in [BETA-BLOCKERS.md](../BETA-B
 | Pod networking | 12 | 0 | 0 | 12 | 0 | 0 |
 | Service discovery | 4 | 0 | 0 | 4 | 0 | 0 |
 | Network policy | 6 | 0 | 0 | 6 | 0 | 0 |
-| Ingress and routes | 12 | 1 | 0 | 10 | 0 | 1 |
+| Ingress and routes | 12 | 2 | 0 | 10 | 0 | 0 |
 | Storage and volumes | 4 | 1 | 0 | 3 | 0 | 0 |
 | Crons and runs | 5 | 0 | 0 | 5 | 0 | 0 |
 | Events | 8 | 0 | 0 | 8 | 0 | 0 |
@@ -74,13 +74,13 @@ Beta blockers: 141 of 411 records (the lists are in [BETA-BLOCKERS.md](../BETA-B
 | Costs | 6 | 0 | 0 | 6 | 0 | 0 |
 | AWS handler image | 1 | 0 | 0 | 1 | 0 | 0 |
 | Authentication and authorization | 9 | 0 | 0 | 9 | 0 | 0 |
-| Tokens and scopes | 6 | 1 | 0 | 4 | 0 | 1 |
+| Tokens and scopes | 6 | 2 | 0 | 4 | 0 | 0 |
 | Failure handling and rescheduling | 6 | 0 | 0 | 6 | 0 | 0 |
 | Lifecycle | 1 | 0 | 0 | 1 | 0 | 0 |
 | Usage replication | 4 | 0 | 0 | 4 | 0 | 0 |
 | Blueprint management | 1 | 0 | 0 | 1 | 0 | 0 |
 | Connections and DNS | 1 | 0 | 0 | 1 | 0 | 0 |
-| **Total** | **411** | **21** | **0** | **387** | **0** | **3** |
+| **Total** | **411** | **24** | **0** | **387** | **0** | **0** |
 
 ## 3. Rubric coverage
 
@@ -278,7 +278,7 @@ Rubric change is the change against the 1.0.0 rubric of `release/1.1.0` (unchang
 | COR-314 | invariant | Volumes | An external disk moves only after a confirmed detach and only within its zone | 🕓 PENDING | yes | new | n/a | none |
 | COR-315 | use-case | Volumes | Volume growth resizes online | 🕓 PENDING | yes | new | n/a | none |
 | COR-316 | use-case | Volumes | Removal keeps retained data and deletes the rest | 🕓 PENDING | yes | new | n/a | none |
-| COR-317 | use-case | Handlers | Each matching event starts one run with the event in its environment | 🟡 PARTIAL_PASS | yes | new | n/a | [1.1.0](evidence/correctness/COR-317.md) |
+| COR-317 | use-case | Handlers | Each matching event starts one run with the event in its environment | 🟢 PASS | yes | new | n/a | [1.1.0](evidence/correctness/COR-317.md) |
 | COR-318 | use-case | Handlers | Handler runs are visible and inert to the app's own pods | 🕓 PENDING | yes | new | n/a | none |
 | COR-319 | use-case | Usage metering | Reserved usage equals placement-to-stop time, not readiness | 🕓 PENDING | yes | new | n/a | none |
 | COR-320 | use-case | Usage metering | A label change starts a new row without restarting pods or changing past rows | 🕓 PENDING | yes | new | n/a | none |
