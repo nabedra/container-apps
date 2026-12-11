@@ -384,7 +384,6 @@ fn command_of(c: &support::fakes::FakeContainer) -> Vec<String> {
 /// reads the current cron at each attempt fails the first half, one that never picks the
 /// redeploy up fails the second).
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-#[ignore = "PRODUCT: attempts 2 and 3 of a run run the cron as redeployed (command, env, digest), not the revision the run was created with (jobs::job_pass reads the current job row)"]
 async fn cor217_retries_of_a_run_keep_the_revisions_command_env_and_digest() {
     let _g = gd::gate().await;
     let f = crons::Fleet::single().await;
@@ -463,7 +462,6 @@ async fn cor217_retries_of_a_run_keep_the_revisions_command_env_and_digest() {
 /// reports the revision of its creation. Negative control: a run triggered after the redeploy
 /// makes one attempt (`retries=0` of the new revision), so the redeploy was in force.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-#[ignore = "PRODUCT: a run allows 1 + retries of the current cron, not of its creation revision (jobs::job_pass reads job.retries from the current job row)"]
 async fn cor217_retries_of_a_run_keep_the_revisions_retry_count() {
     let _g = gd::gate().await;
     let f = crons::Fleet::single().await;
@@ -502,7 +500,6 @@ async fn cor217_retries_of_a_run_keep_the_revisions_retry_count() {
 /// and `succeeds` at revision of its creation. Negative control: a run triggered after the
 /// redeploy does not succeed (it is cut off at 2 s), so the redeploy was in force.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-#[ignore = "PRODUCT: the timeout of a running attempt is the current cron timeout, not the creation revision timeout (jobs::job_pass)"]
 async fn cor217_a_run_keeps_the_timeout_of_the_revision_it_was_created_with() {
     let _g = gd::gate().await;
     let f = crons::Fleet::single().await;
@@ -538,7 +535,6 @@ async fn cor217_a_run_keeps_the_timeout_of_the_revision_it_was_created_with() {
 /// digest B and the newer revision. Takes about 70 s (the wait for the minute boundary).
 /// Negative control: the later run proves the redeploy is in force.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-#[ignore = "PRODUCT: a run delayed for room starts with the cron as redeployed (command, env, digest), not its creation revision (jobs::job_pass / place_run read the current job row)"]
 async fn cor217_a_scheduled_run_delayed_for_room_keeps_its_revision_and_digest() {
     let _g = gd::gate().await;
     let mut f = crons::Fleet::exact(vec![crons::Spec::exact(1.0, 2048, 50)], 1).await;
@@ -1796,7 +1792,6 @@ async fn cor213_scenario(lane: usize) -> BTreeMap<String, gd::Stops> {
 /// non-vacuous (at least one stop seen and at least 50 samples for each app but the removed
 /// one).
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-#[ignore = "PRODUCT: a stop call can precede the removal of the pod address from <app>.internal, even on the stopping machine (machine/reconciler.rs plan vs machine/view.rs endpoint delta)"]
 async fn cor213_a_stopped_pod_is_out_of_dns_before_its_container_is_stopped() {
     let out = cor213_scenario(5).await;
     for (app, s) in &out {

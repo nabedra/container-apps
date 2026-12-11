@@ -2553,7 +2553,6 @@ async fn cli_snapshot(api: &V2, c: &Cluster) -> (u64, usize, usize) {
 /// (so the refusal is about the schedule). 1.0.0's `/v1` admission refused it
 /// (`api/admission.rs`, `jobs::next_after` returning `None`); `/v2` only parses the expression.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-#[ignore = "PRODUCT: PUT /v2/crons accepts a schedule that never occurs (0 0 30 2 *); v2/validate/cron.rs::schedule only parses it, while 1.0.0's api/admission.rs refused it through jobs::next_after (EDGE-010)"]
 async fn edge010_a_cron_schedule_that_never_occurs_is_refused() {
     let mut c = boot(233, 3).await;
     let tls = V2::node_tls(&c, 0, Some(&admin_credential(&c)));
