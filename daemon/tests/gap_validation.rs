@@ -3984,8 +3984,12 @@ async fn sec_fixtures(f: &Rt, secret_value: &str, webhook_url: &str) -> SecFix {
 /// every path names an existing object. The five keys call every route in a seeded order through
 /// a seeded node (any of the five); every refused call leaves the state as it was; the verdicts
 /// are judged against the table; then the negative controls (a mutated table) must fail the
-/// judgement; then the enrolment claims.
-async fn sec202_seed(seed: u64, lane_no: usize) {
+/// judgement; then the enrolment claims. With `table` the matrix is printed first, one line per
+/// cell: a header line `SEC202-MATRIX-HEADER seed=<n> cells=<n> route method scope status`, then
+/// `SEC202-MATRIX <route> <method> <scope> <status>` (the route as the table names it, a fixture
+/// name standing for each path parameter), in the order the cells were called. It is the record's "keep the matrix as
+/// a table (route, method, scope, status)"; read it from the test output (`--nocapture`).
+async fn sec202_seed(seed: u64, lane_no: usize, table: bool) {
     let mut rng = support::Rng::new(seed + 202_000);
     let mut f = Rt::start(lane_no, 3, 2).await;
     let api = f.api();
@@ -4118,6 +4122,18 @@ async fn sec202_seed(seed: u64, lane_no: usize) {
             });
         }
     }
+    if table {
+        println!(
+            "SEC202-MATRIX-HEADER seed={seed} cells={} route method scope status",
+            cells.len()
+        );
+        for c in &cells {
+            println!(
+                "SEC202-MATRIX {} {} {} {}",
+                c.path, c.method, c.scope, c.status
+            );
+        }
+    }
     bad.extend(sec_judge(&cells, &|c| sec_allowed(c.class, c.scope)));
     assert!(
         bad.is_empty(),
@@ -4231,8 +4247,9 @@ async fn sec202_seed(seed: u64, lane_no: usize) {
 }
 
 async fn sec202_part(part: usize, parts: usize) {
-    for seed in seeds(part, parts, 3, 20) {
-        sec202_seed(seed, 4 + part).await;
+    // The table is printed for the first seed of the part.
+    for (n, seed) in seeds(part, parts, 3, 20).into_iter().enumerate() {
+        sec202_seed(seed, 4 + part, n == 0).await;
     }
 }
 
