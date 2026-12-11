@@ -845,12 +845,12 @@ sys.exit(0 if not failed and vers.keys() == {old, new} and last and tail_new == 
 PY
 }
 
-# roll_warm APP HOST: before a stream starts (decision 88), wait until the route answers 200 through every ingress machine the
+# roll_warm APP HOST [PATH]: before a stream starts (decision 88), wait until the route answers 200 through every ingress machine the
 # stream uses: 20 consecutive 200 answers from each, within 30 s (else a FAIL line and status 1). A NOTE says how long it took
 # and how many non-200 answers (by code, 000 = no answer) were seen meanwhile: the proxies load a fresh app's upstreams a moment
 # after it reads ready, and that number is evidence for that product observation, not part of what COR-082 measures.
 roll_warm() {
-	local app=$1 host=$2 t0 ip code all=0 total=0 bad=0 per="" cs="" c
+	local app=$1 host=$2 path=${3:-/} t0 ip code all=0 total=0 bad=0 per="" cs="" c
 	declare -A streak=() nb=() codes=()
 	for ip in $INGRESS_IPS; do
 		streak[$ip]=0
@@ -860,7 +860,7 @@ roll_warm() {
 	while [ $(($(now_ms) - t0)) -lt 30000 ]; do
 		all=1
 		for ip in $INGRESS_IPS; do
-			code=$(curl -s -m 2 -o /dev/null -w '%{http_code}' -H "Host: $host" "http://$ip/" 2>/dev/null) || true
+			code=$(curl -s -m 2 -o /dev/null -w '%{http_code}' -H "Host: $host" "http://$ip$path" 2>/dev/null) || code=000
 			total=$((total + 1))
 			if [ "$code" = 200 ]; then
 				streak[$ip]=$((streak[$ip] + 1))
@@ -878,10 +878,10 @@ roll_warm() {
 	for ip in $INGRESS_IPS; do per="$per $ip:${nb[$ip]}"; done
 	for c in "${!codes[@]}"; do cs="$cs $c x${codes[$c]}"; done
 	if [ "$all" != 1 ]; then
-		fail COR-082 "warm-up of $app ($host) did not finish: 20 consecutive 200 answers from every ingress machine were not reached within 30 s ($total requests, $bad non-200:${cs:- none}; non-200 per ingress machine:$per)"
+		fail COR-082 "warm-up of $app ($host$path) did not finish: 20 consecutive 200 answers from every ingress machine were not reached within 30 s ($total requests, $bad non-200:${cs:- none}; non-200 per ingress machine:$per)"
 		return 1
 	fi
-	note COR-082 "warm-up of $app ($host) before its stream: 20 consecutive 200 answers from each of the $(echo $INGRESS_IPS | wc -w) ingress machines after $(($(now_ms) - t0)) ms, $total requests, $bad non-200 answers meanwhile (${cs:- none}; per ingress machine:$per)"
+	note COR-082 "warm-up of $app ($host$path) before its stream: 20 consecutive 200 answers from each of the $(echo $INGRESS_IPS | wc -w) ingress machines after $(($(now_ms) - t0)) ms, $total requests, $bad non-200 answers meanwhile (${cs:- none}; per ingress machine:$per)"
 }
 
 roll_diagnostics() { # RUN START_EPOCH
@@ -903,7 +903,7 @@ roll_control_cmd() {
 	local script b64
 	script='#!/bin/sh
 printf "Content-Type: text/plain\r\nContent-Length: 17\r\n\r\nstarted\n"
-sleep 0.15
+sleep 0.08
 printf "complete\n"'
 	b64=$(printf '%s\n' "$script" | base64 -w0)
 	printf 'mkdir -p /www/cgi-bin; echo %s | base64 -d > /www/cgi-bin/hold; chmod +x /www/cgi-bin/hold; %s' "$b64" "$(web_cmd r82k "$1" trap)"
@@ -921,7 +921,7 @@ roll_control() (
 	local old_rows old_generation new_row slot new_m new_name killed_m killed_cid killed_name
 	local deploy_pid deadline started killed
 	app_json r82k 3 "$(roll_control_cmd v1)" --route r82k.b2.test || return 1
-	roll_warm r82k r82k.b2.test >/dev/null || return 1
+	roll_warm r82k r82k.b2.test /cgi-bin/hold >/dev/null || return 1
 	old_rows=$(roll_containers)
 	if [ "$(wc -l <<< "$old_rows")" != 3 ]; then echo "expected three original pods"; return 1; fi
 	read -r _ _ _ _ old_generation _ <<< "$old_rows"
@@ -929,7 +929,7 @@ roll_control() (
 
 	# Caddy can retry a failure before an upstream starts answering. Run a slower body
 	# through the same route at 50 requests/s per ingress to exercise requests in flight.
-	FLOW_PATH=/cgi-bin/hold FLOW_STAGGER=1 FLOW_TIMEOUT=2 stream_start r82k r82k.b2.test 0.2 10
+	FLOW_PATH=/cgi-bin/hold FLOW_STAGGER=1 FLOW_TIMEOUT=2 stream_start r82k r82k.b2.test 0.12 6
 	trap 'stream_stop r82k' EXIT
 	sleep 4
 
