@@ -805,8 +805,9 @@ end = max(int(r[1]) for r in rows)
 last = [r for r in rows if int(r[0]) >= end - 25000 and r[4] == "200"]
 tail_new = sum(1 for r in last if r[7].rsplit("_", 1)[-1] == new)
 slow = sum(1 for r in rows if r[4] == "200" and float(r[5]) > 1)
-print(f"{len(rows)} requests, {len(failed)} failed, {slow} slower than 1 s, answers by version {vers}, last 25 s: {tail_new} of {len(last)} from {new}")
-sys.exit(0 if not failed and old in vers and new in vers and last and tail_new == len(last) and len(rows) >= 6000 else 1)
+late_old = sum(1 for r in rows if int(r[1]) >= t_done + 5000 and r[4] == "200" and r[7].rsplit("_", 1)[-1] != new)
+print(f"{len(rows)} requests, {len(failed)} failed, {slow} slower than 1 s, answers by version {vers}, last 25 s: {tail_new} of {len(last)} from {new}, {late_old} old answers after completion + 5 s")
+sys.exit(0 if not failed and vers.keys() == {old, new} and last and tail_new == len(last) and len(rows) >= 6000 and not late_old else 1)
 PY
 }
 
@@ -849,35 +850,126 @@ roll_warm() {
 	note COR-082 "warm-up of $app ($host) before its stream: 20 consecutive 200 answers from each of the $(echo $INGRESS_IPS | wc -w) ingress machines after $(($(now_ms) - t0)) ms, $total requests, $bad non-200 answers meanwhile (${cs:- none}; per ingress machine:$per)"
 }
 
+roll_diagnostics() { # RUN START_EPOCH
+	local run=$1 since=$2 m
+	for m in m1 m2 m3; do
+		mx "$m" journalctl -u nca --no-pager -o short-iso-precise --since "@$since" </dev/null 2>&1 |
+			grep -viE 'token|api.?key|secret' >"$WORK/$run-$m-daemon.log"
+		mx "$m" awk '$3 ~ /^nca-r82(k)?-/' /root/events.log </dev/null >"$WORK/$run-$m-events.log" 2>&1
+		mx "$m" ip -4 route show dev nca-wg </dev/null >"$WORK/$run-$m-overlay-routes.txt" 2>&1
+		if [ "$m" != m3 ]; then
+			mx "$m" docker logs --since "$since" nca-caddy </dev/null >"$WORK/$run-$m-caddy.log" 2>&1
+			mx "$m" docker logs --since "$since" nca-caddy-dns </dev/null >"$WORK/$run-$m-caddy-dns.log" 2>&1
+		fi
+	done
+}
+
+# Like web_cmd, with a second URL that sends a body slowly enough to exercise in-flight requests.
+roll_control_cmd() {
+	local script b64
+	script='#!/bin/sh
+printf "Content-Type: text/plain\r\nContent-Length: 17\r\n\r\nstarted\n"
+sleep 0.15
+printf "complete\n"'
+	b64=$(printf '%s\n' "$script" | base64 -w0)
+	printf 'mkdir -p /www/cgi-bin; echo %s | base64 -d > /www/cgi-bin/hold; chmod +x /www/cgi-bin/hold; %s' "$b64" "$(web_cmd r82k "$1" trap)"
+}
+
+# The old and new Docker containers can share a slot. Retain the generation as well as the slot.
+roll_containers() {
+	local m
+	for m in m1 m2 m3; do
+		ctns_on "$m" | awk -v m="$m" '$2 ~ /^r82k\// { print m, $0 }'
+	done
+}
+
+roll_control() (
+	local old_rows old_generation new_row slot new_m new_name killed_m killed_cid killed_name
+	local deploy_pid deadline started killed
+	app_json r82k 3 "$(roll_control_cmd v1)" --route r82k.b2.test || return 1
+	roll_warm r82k r82k.b2.test >/dev/null || return 1
+	old_rows=$(roll_containers)
+	if [ "$(wc -l <<< "$old_rows")" != 3 ]; then echo "expected three original pods"; return 1; fi
+	read -r _ _ _ _ old_generation _ <<< "$old_rows"
+	python3 "$HERE/mkapp.py" r82k --image busybox:stable --scale 3 --cpu 0.05 --mem 48 --health / --route r82k.b2.test --cmd "$(roll_control_cmd v2)" | on_m1 b2-r82k.json || return 1
+
+	# Caddy can retry a failure before an upstream starts answering. Run a slower body
+	# through the same route at 50 requests/s per ingress to exercise requests in flight.
+	FLOW_PATH=/cgi-bin/hold FLOW_STAGGER=1 FLOW_TIMEOUT=2 stream_start r82k r82k.b2.test 0.2 10
+	trap 'stream_stop r82k' EXIT
+	sleep 4
+
+	deploy_file b2-r82k.json >>"$LOG" 2>&1 &
+	deploy_pid=$!
+	deadline=$((SECONDS + 30))
+	while true; do
+		new_row=$(roll_containers | awk -v old="$old_generation" '$5 != old { print; exit }')
+		[ -z "$new_row" ] || break
+		if [ "$SECONDS" -ge "$deadline" ]; then echo "replacement did not start"; return 1; fi
+		sleep 0.05
+	done
+	read -r new_m _ slot _ _ new_name <<< "$new_row"
+	read -r killed_m killed_cid _ _ _ killed_name < <(awk -v slot="$slot" '$3 == slot' <<< "$old_rows") || return 1
+	mx "$killed_m" docker kill --signal KILL "$killed_cid" </dev/null >>"$LOG" 2>&1 || return 1
+	wait "$deploy_pid" || return 1
+	sleep 3
+	stream_stop r82k
+	trap - EXIT
+
+	started=$(ev_times "$new_m" "$new_name" start | head -n 1)
+	killed=$(ev_times "$killed_m" "$killed_name" kill 9 | head -n 1)
+	if [ -z "$started" ] || [ -z "$killed" ] || [ "$killed" -lt "$started" ]; then
+		echo "cannot establish replacement start and old SIGKILL order"; return 1
+	fi
+	printf '%s ' "scale=3; $killed_m/$killed_name SIGKILL $(((killed - started) / 1000000)) ms after its replacement $new_m/$new_name started (start_ns=$started kill_ns=$killed);"
+	awk -v kill_ms="$((killed / 1000000))" '
+		$5 != 200 && $2 < kill_ms { before++ }
+		$5 != 200 && $1 <= kill_ms && $2 >= kill_ms { interrupted++ }
+		$5 != 200 { failed++ }
+		END {
+			printf "%d requests with a 2 s timeout, %d failed (%d before SIGKILL, %d in flight at SIGKILL)\n", NR, failed, before, interrupted
+			exit !(before == 0 && interrupted >= 1)
+		}
+	' "$WORK/r82k.flow"
+)
+
 step_roll() {
-	local run ok t0 out old new cid before f
+	local run ok t0 t_done since out old new
 	app_json r82 3 "$(web_cmd r82 v1 trap)" --route r82.b2.test || { fail COR-082 "deploy of r82 failed"; return 1; }
 	old=v1
 	for run in 1 2 3; do
 		new="v$((run + 1))"
 		roll_warm r82 r82.b2.test || return 1
-		stream_start "roll$run" r82.b2.test 0.02 1
+		since=$(date +%s)
+		FLOW_TIMEOUT=2 stream_start "roll$run" r82.b2.test 0.02 1
 		sleep 5
 		t0=$(now_ms)
-		python3 "$HERE/mkapp.py" r82 --image busybox:stable --scale 3 --cpu 0.05 --mem 48 --health / --route r82.b2.test --cmd "$(web_cmd r82 "$new" trap)" | on_m1 b2-r82.json &&
-			deploy_file b2-r82.json 150 >>"$LOG" 2>&1
-		sleep 25
+		if ! mkdeploy r82 150 --image busybox:stable --scale 3 --cpu 0.05 --mem 48 --health / --route r82.b2.test --cmd "$(web_cmd r82 "$new" trap)"; then
+			stream_stop "roll$run"
+			roll_diagnostics "roll$run" "$since"
+			fail COR-082 "run $run deploy did not finish"
+			return 1
+		fi
+		t_done=$(now_ms)
+		sleep 30
 		stream_stop "roll$run"
-		out=$(roll_analyse "roll$run" "$old" "$new" "$(now_ms)") && ok=1 || ok=0
+		if out=$(roll_analyse "roll$run" "$old" "$new" "$t_done"); then
+			ok=1
+		else
+			ok=0
+			roll_diagnostics "roll$run" "$since"
+		fi
 		verdict COR-082 "$ok" "run $run ($old -> $new, 50 requests per second per ingress machine and host, new connection each, 2 s time-out, ingress m1 and m2): $out; rollout and tail took $(($(now_ms) - t0)) ms"
 		old=$new
 	done
-	# negative control: a SIGKILL of the only pod of a one-pod app must show up as failed requests
-	app_json r82k 1 "$(web_cmd r82k v1 trap)" --route r82k.b2.test || { fail COR-082 "deploy of r82k failed"; return 1; }
-	roll_warm r82k r82k.b2.test || return 1
-	stream_start r82k r82k.b2.test 0.02 1
-	sleep 4
-	for m in m1 m2 m3; do ctns_on "$m" | awk -v a="r82k/" 'index($2, a) == 1 {print $1}' | while read -r cid; do mx "$m" docker kill "$cid" >>"$LOG" 2>&1 </dev/null; done; done
-	sleep 15
-	stream_stop r82k
-	f=$(stream_failed r82k)
-	[ "$f" -ge 1 ] && ok=1 || ok=0
-	verdict COR-082 "$ok" "negative control: killing the only pod's container (SIGKILL, no withdrawal) under the same stream produces $f failed requests of $(stream_total r82k) (want at least 1: the generator can see a drop)"
+	since=$(date +%s)
+	if out=$(roll_control); then
+		ok=1
+	else
+		ok=0
+		roll_diagnostics r82k "$since"
+	fi
+	verdict COR-082 "$ok" "negative control: $out"
 	nca_on m1 app remove r82k >>"$LOG" 2>&1
 	nca_on m1 app remove r82 >>"$LOG" 2>&1
 	note COR-082 "not checked here: the 'old pod leaves traffic before SIGTERM' timing (COR-213 above measures it), the 'a new pod gets traffic only after 10 s healthy' timing"

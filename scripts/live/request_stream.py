@@ -16,7 +16,8 @@ lock = threading.Lock()
 out = open(out_path, "a", buffering=1)
 
 
-def run(ip, host):
+def run(ip, host, delay):
+    time.sleep(delay)
     while not os.path.exists(out_path + ".stop"):
         t0 = time.time()
         code, err, body = 0, "-", "-"
@@ -44,8 +45,13 @@ PERIOD = float(os.environ.get("FLOW_PERIOD", "0.1"))
 WANT_BODY = os.environ.get("FLOW_BODY") == "1"
 PATH = os.environ.get("FLOW_PATH", "/")
 PER_PAIR = int(os.environ.get("FLOW_THREADS", "1"))
-threads = [threading.Thread(target=run, args=(ip, h), daemon=True)
-           for ip in ips for h in hosts for _ in range(PER_PAIR)]
+phase = PERIOD / PER_PAIR if os.environ.get("FLOW_STAGGER") == "1" else 0
+threads = [
+    threading.Thread(target=run, args=(ip, h, phase * i), daemon=True)
+    for ip in ips
+    for h in hosts
+    for i in range(PER_PAIR)
+]
 for t in threads:
     t.start()
 for t in threads:
