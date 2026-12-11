@@ -3871,25 +3871,66 @@ fn sec_judge(cells: &[SecCell], allowed: &dyn Fn(&SecCell) -> bool) -> Vec<Strin
     bad
 }
 
-/// The serialized admin view of committed state. Observation time in machine replies comes
-/// from the listener's clock and changes independently of the stored machine record.
-async fn sec_digest(admin: &V2) -> Vec<u8> {
-    let mut machines = admin.list_all("/v2/machines", &[]).await;
-    for machine in &mut machines {
-        machine
-            .as_object_mut()
-            .expect("machine reply")
-            .remove("last_seen");
+/// A read-only snapshot of the stored rows covered by SEC-202, with deterministic row order.
+/// The transaction gives every section the same view. Keep the bytes out of test output.
+fn sec_digest(path: &std::path::Path) -> Vec<u8> {
+    let mut db = support::db::open(path).expect("open fixture state");
+    let snapshot = db.transaction().expect("read-only state snapshot");
+    let sections = [
+        "SELECT * FROM revision ORDER BY id",
+        "SELECT * FROM resource ORDER BY kind, app, name",
+        "SELECT * FROM app_decl ORDER BY app",
+        "SELECT * FROM decl ORDER BY kind, id",
+        "SELECT * FROM revision_v2 ORDER BY kind, resource_id, revision",
+        "SELECT * FROM deployment ORDER BY seq",
+        "SELECT * FROM token ORDER BY id",
+        "SELECT name, version FROM secret ORDER BY name",
+        "SELECT name, version FROM secret_version ORDER BY name, version",
+        "SELECT * FROM secret_meta ORDER BY name",
+        "SELECT * FROM machine ORDER BY id",
+        "SELECT * FROM machine_identity ORDER BY machine",
+        "SELECT * FROM event ORDER BY seq",
+    ];
+    let rows: Vec<_> = sections
+        .iter()
+        .map(|sql| support::db::rows_on(&snapshot, sql).expect("read fixture state"))
+        .collect();
+    serde_json::to_vec(&rows).expect("serialize fixture state")
+}
+
+/// An in-memory POST fixture with a benign no-content handler behind the supplied gate.
+async fn sec_write_control(gate: nabedra_container_apps::api::v2::Gate) -> SecCell {
+    use hyper::service::{Service, service_fn};
+    use hyper::{Method, Request, Response, StatusCode};
+    use nabedra_container_apps::v2::wire::Scope;
+    const PATH: &str = "/fixture/write";
+    let route = service_fn(|request: Request<()>| async move {
+        let response = if request.method() != Method::POST || request.uri().path() != PATH {
+            StatusCode::NOT_FOUND
+        } else if request
+            .extensions()
+            .get::<Scope>()
+            .is_some_and(|scope| gate.allows(*scope))
+        {
+            // The authorized fixture handler does no work.
+            StatusCode::NO_CONTENT
+        } else {
+            StatusCode::FORBIDDEN
+        };
+        Ok::<_, std::convert::Infallible>(Response::builder().status(response).body(()).unwrap())
+    });
+    let request = Request::post(PATH).extension(Scope::Read).body(()).unwrap();
+    let status = route.call(request).await.unwrap().status();
+    SecCell {
+        scope: "read",
+        method: "POST",
+        path: PATH,
+        class: SecClass::Admin,
+        status: status.as_u16(),
+        code: (status == StatusCode::FORBIDDEN).then(|| "forbidden".to_string()),
+        envelope_only: status == StatusCode::FORBIDDEN,
+        route_404: status == StatusCode::NOT_FOUND,
     }
-    serde_json::to_vec(&json!({
-        "status": admin.cluster_status().await.ok(),
-        "tokens": admin.list_all("/v2/tokens", &[]).await,
-        "machines": machines,
-        "secrets": admin.secrets_list().await,
-        "apps": admin.list_apps().await,
-        "events": admin.events_after(0, &[]).await,
-    }))
-    .expect("serialize state for comparison")
 }
 
 /// The names the route table uses, made to exist.
@@ -4027,6 +4068,7 @@ async fn sec202_seed(seed: u64, lane_no: usize) {
     let (mut fx, volume_id) = sec_fixtures(&f, secret, "https://203.0.113.7/hook").await;
     let worker_join = api.invite("worker", None, Some(600_000), Some(1)).await;
     let controller_join = api.invite("controller", None, Some(600_000), Some(1)).await;
+    let legacy_join = api.invite("worker", None, Some(600_000), Some(1)).await;
     let keys: Vec<(&'static str, String)> = vec![
         ("read", api.create_token("read", None, None).await.value),
         (
@@ -4047,6 +4089,7 @@ async fn sec202_seed(seed: u64, lane_no: usize) {
         .expect("token id")
         .to_string();
     tokio::time::sleep(secs_(3)).await;
+    let state_db = f.c.nodes[f.leader_idx().await].cfg.state_db();
 
     // The three controllers serve the admin API. Each worker refuses both keyed and keyless
     // cluster API calls, while its local operator can still read its own status.
@@ -4107,6 +4150,52 @@ async fn sec202_seed(seed: u64, lane_no: usize) {
         "read event stream returned a secret value"
     );
 
+    use support::v2_auth::{inner_bearer, joiner, raw_join, raw_join_bearer_for_role};
+    let initial_machines = api.machine_ids().await;
+    for (what, key) in [
+        ("admin", f.admin.clone()),
+        ("read", keys[0].1.clone()),
+        ("infrastructure", keys[1].1.clone()),
+    ] {
+        for role in ["worker", "controller"] {
+            let joiner = joiner(&f.c, 1);
+            let before = sec_digest(&state_db);
+            let r = raw_join_bearer_for_role(&api, Some(key.as_str()), &joiner, Some(role)).await;
+            r.expect_error(403, "forbidden");
+            assert!(
+                sec_digest(&state_db) == before,
+                "{what} {role} refusal changed stored state"
+            );
+            println!("SEC-202 {what} POST /v2/join expected_role={role}: 403");
+        }
+    }
+    let worker_bearer = inner_bearer(&worker_join.value);
+    let controller_bearer = inner_bearer(&controller_join.value);
+    let worker_request = joiner(&f.c, 2);
+    let controller_request = joiner(&f.c, 3);
+    for (bearer, candidate, role) in [
+        (&worker_bearer, &worker_request, "controller"),
+        (&controller_bearer, &controller_request, "worker"),
+    ] {
+        let before = sec_digest(&state_db);
+        let r = raw_join_bearer_for_role(&api, Some(bearer), candidate, Some(role)).await;
+        let err = r.expect_error(403, "forbidden");
+        assert_eq!(
+            err.message,
+            "join token does not allow the requested machine role"
+        );
+        assert!(
+            sec_digest(&state_db) == before,
+            "cross-role refusal changed stored state or uses"
+        );
+        println!("SEC-202 join token for the other role POST /v2/join expected_role={role}: 403");
+    }
+    assert_eq!(
+        api.machine_ids().await,
+        initial_machines,
+        "seed {seed}: nothing enrolled"
+    );
+
     let mut order: Vec<usize> = (0..SEC_ROUTES.len()).collect();
     // the removals stay last: shuffle the rest only
     let movable = order
@@ -4120,66 +4209,66 @@ async fn sec202_seed(seed: u64, lane_no: usize) {
     let mut cells: Vec<SecCell> = Vec::new();
     let mut read_ok = 0usize;
     let mut bad: Vec<String> = Vec::new();
+    let mut calls = Vec::new();
     for (scope, key) in &keys {
-        // the refused calls first: an allowed write starts work (pods stopping, events) whose
-        // events arrive later and would show in the state a later refused call is compared to
-        let mut pass = order.clone();
-        pass.sort_by_key(|ri| sec_allowed(SEC_ROUTES[*ri].2, scope));
-        for &ri in &pass {
-            let (method, path, class) = SEC_ROUTES[ri];
-            let entry = rng.below(3) as usize;
-            let v = V2::node_tls(&f.c, entry, Some(key));
-            let real = fill(path, scope);
-            let refused = !sec_allowed(class, scope);
-            let before = if refused {
-                Some(sec_digest(&api).await)
-            } else {
-                None
-            };
-            let mut call = v.call(method, &real);
-            if matches!(method, "POST" | "PUT") {
-                call = call.json(json!({}));
-            }
-            let r = call.send().await;
-            let code = r.error().map(|e| e.code.clone());
-            let envelope_only = r
-                .json
-                .as_object()
-                .is_some_and(|o| o.keys().all(|k| k == "error" || k == "request_id"));
-            if refused {
-                if sec_digest(&api).await != before.unwrap() {
-                    bad.push(format!(
-                        "{scope} {method} {path}: a refused call changed the state"
-                    ));
-                }
-            } else if *scope == "read" && method == "GET" && r.status == 200 {
-                read_ok += 1;
-            }
-            if *scope == "admin" && class != SecClass::Local && r.status == 404 {
+        calls.extend(order.iter().map(|&ri| (scope, key, ri)));
+    }
+    // Measure refusals before authorized writes can start independent background work.
+    calls.sort_by_key(|(scope, _, ri)| sec_allowed(SEC_ROUTES[*ri].2, scope));
+    for (scope, key, ri) in calls {
+        let (method, path, class) = SEC_ROUTES[ri];
+        let entry = rng.below(3) as usize;
+        let v = V2::node_tls(&f.c, entry, Some(key));
+        let real = fill(path, scope);
+        let refused = !sec_allowed(class, scope);
+        let before = if refused {
+            Some(sec_digest(&state_db))
+        } else {
+            None
+        };
+        let mut call = v.call(method, &real);
+        if matches!(method, "POST" | "PUT") {
+            call = call.json(json!({}));
+        }
+        let r = call.send().await;
+        let code = r.error().map(|e| e.code.clone());
+        let envelope_only = r
+            .json
+            .as_object()
+            .is_some_and(|o| o.keys().all(|k| k == "error" || k == "request_id"));
+        if refused {
+            if sec_digest(&state_db) != before.unwrap() {
                 bad.push(format!(
-                    "admin {method} {path}: 404 with fixture: {}",
-                    r.summary()
+                    "{scope} {method} {path}: a refused call changed the state"
                 ));
             }
-            if *scope == "read" && r.text().contains(secret) {
-                bad.push(format!("read {method} {path}: returned a secret value"));
-            }
-            cells.push(SecCell {
-                scope,
-                method,
-                path,
-                class,
-                status: r.status,
-                code,
-                envelope_only,
-                route_404: r.status == 404
-                    && r.error().is_some_and(|e| {
-                        e.message == "no such route"
-                            || e.message.starts_with("no action")
-                            || e.message.contains("needs an action")
-                    }),
-            });
+        } else if *scope == "read" && method == "GET" && r.status == 200 {
+            read_ok += 1;
         }
+        if *scope == "admin" && class != SecClass::Local && r.status == 404 {
+            bad.push(format!(
+                "admin {method} {path}: 404 with fixture: {}",
+                r.summary()
+            ));
+        }
+        if *scope == "read" && r.text().contains(secret) {
+            bad.push(format!("read {method} {path}: returned a secret value"));
+        }
+        cells.push(SecCell {
+            scope,
+            method,
+            path,
+            class,
+            status: r.status,
+            code,
+            envelope_only,
+            route_404: r.status == 404
+                && r.error().is_some_and(|e| {
+                    e.message == "no such route"
+                        || e.message.starts_with("no action")
+                        || e.message.contains("needs an action")
+                }),
+        });
     }
     println!(
         "SEC202-MATRIX-HEADER seed={seed} cells={} route method scope status",
@@ -4211,20 +4300,14 @@ async fn sec202_seed(seed: u64, lane_no: usize) {
         cells.len()
     );
 
-    // negative controls: the judgement of the same cells against a mutated table fails
-    // (a write route registered as a read; a join token treated as a read token).
-    let write_as_read = sec_judge(&cells, &|c| {
-        let class = if c.method == "POST" && c.path == "/v2/apps:deploy" {
-            SecClass::Read
-        } else {
-            c.class
-        };
-        sec_allowed(class, c.scope)
-    });
-    assert!(
-        !write_as_read.is_empty(),
-        "control: a write registered as a read must fail a cell"
-    );
+    // The fixture uses the same scope policy and cell judge as the live routes, without
+    // changing the production router. Classifying its POST as a read admits the read key.
+    use nabedra_container_apps::api::v2::Gate;
+    let expected = |c: &SecCell| sec_allowed(c.class, c.scope);
+    assert!(sec_judge(&[sec_write_control(Gate::Admin).await], &expected).is_empty());
+    let write_as_read = sec_judge(&[sec_write_control(Gate::Read).await], &expected);
+    assert_eq!(write_as_read.len(), 1);
+    println!("SEC-202 seed {seed}: misclassified fixture write failed a matrix cell");
     let join_as_read = sec_judge(&cells, &|c| {
         sec_allowed(
             c.class,
@@ -4247,8 +4330,7 @@ async fn sec202_seed(seed: u64, lane_no: usize) {
         "control: one relaxed write route must fail a cell"
     );
 
-    // Both enrolment roles use the same endpoint (§4 and §16 of v2.md). The server derives the
-    // role from the join token. An admin, read or infrastructure key cannot enrol either role.
+    // Both enrolment operations use POST /v2/join with an explicit role precondition.
     let before_status = api.cluster_status().await.ok();
     assert!(
         before_status["voter_ids"].is_array(),
@@ -4256,7 +4338,7 @@ async fn sec202_seed(seed: u64, lane_no: usize) {
     );
     let machines_before = api.machine_ids().await;
     for (name, token) in [("worker", &worker_join), ("controller", &controller_join)] {
-        let client = V2::node_tls(&f.c, 0, Some(&support::v2_auth::inner_bearer(&token.value)));
+        let client = V2::node_tls(&f.c, 0, Some(&inner_bearer(&token.value)));
         for path in ["/peer/v1/ping", "/peer/v1/view", "/peer/v1/admin/v2/info"] {
             let response = client
                 .call("GET", path)
@@ -4286,28 +4368,8 @@ async fn sec202_seed(seed: u64, lane_no: usize) {
             token.scope
         );
     }
-    for (what, key) in [
-        ("admin", f.admin.clone()),
-        ("read", keys[0].1.clone()),
-        ("infrastructure", keys[1].1.clone()),
-    ] {
-        let r = support::v2_auth::raw_join_bearer(
-            &api,
-            Some(key.as_str()),
-            &support::v2_auth::joiner(&f.c, 1),
-        )
-        .await;
-        r.expect_error(403, "forbidden");
-        println!("SEC-202 {what} POST /v2/join: 403");
-    }
-    assert_eq!(
-        api.machine_ids().await,
-        machines_before,
-        "seed {seed}: nothing enrolled"
-    );
     let r =
-        support::v2_auth::raw_join(&api, &worker_join.value, &support::v2_auth::joiner(&f.c, 2))
-            .await;
+        raw_join_bearer_for_role(&api, Some(&worker_bearer), &worker_request, Some("worker")).await;
     assert_eq!(
         r.status,
         200,
@@ -4334,10 +4396,11 @@ async fn sec202_seed(seed: u64, lane_no: usize) {
         before_status["voter_ids"], after_status["voter_ids"],
         "seed {seed}: the worker is not a voter"
     );
-    let response = support::v2_auth::raw_join(
+    let response = raw_join_bearer_for_role(
         &api,
-        &controller_join.value,
-        &support::v2_auth::joiner(&f.c, 3),
+        Some(&controller_bearer),
+        &controller_request,
+        Some("controller"),
     )
     .await
     .ok();
@@ -4348,6 +4411,15 @@ async fn sec202_seed(seed: u64, lane_no: usize) {
         json!("controller")
     );
     println!("SEC-202 joined one worker and one controller with their respective enrolment tokens");
+    let legacy = raw_join(&api, &legacy_join.value, &joiner(&f.c, 4))
+        .await
+        .ok();
+    let legacy_id = legacy["machine"].as_str().expect("legacy worker ID");
+    assert_eq!(
+        api.get(&format!("/v2/machines/{legacy_id}")).await.ok()["role"],
+        json!("worker")
+    );
+    println!("SEC-202 enrolment without a role precondition joined a worker");
     f.c.shutdown_all().await;
 }
 
@@ -4366,8 +4438,9 @@ async fn sec202_part(part: usize, parts: usize) {
 /// handler; the read key succeeds on at least 10 read routes (pod logs and events among them);
 /// the admin row has no 401, 403 or 404 on cluster routes, while local routes require the Unix
 /// socket; both join scopes require a cluster certificate on the peer API; the keys that
-/// are not join tokens enrol nothing on `POST /v2/join`; a worker join token enrols exactly one
-/// worker, which is not in `voter_ids`, and the controller token enrols exactly one controller.
+/// are not join tokens and cross-role requests enrol nothing on `POST /v2/join`; a worker join
+/// token enrols exactly one worker, which is not in `voter_ids`, and the controller token enrols
+/// exactly one controller.
 /// Negative controls inside: the cells judged against a
 /// table with a write route registered as a read, with a join token treated as a read token and
 /// with one relaxed write route each fail at least one cell. Seeds: default 3, full (`NCA_FULL=1`)

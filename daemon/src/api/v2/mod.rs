@@ -649,6 +649,14 @@ pub fn voter(ctx: &ApiContext) -> crate::Result<(&crate::NodeCluster, &crate::st
 
 // ───────────────────────────── §16 join ─────────────────────────────
 
+#[derive(serde::Deserialize)]
+struct JoinRequest {
+    #[serde(flatten)]
+    request: crate::cluster::JoinRequest,
+    #[serde(default)]
+    expected_role: Option<crate::v2::wire::MachineRole>,
+}
+
 /// `POST /v2/join` (replaces `/v1/join`): the 1.0.0 join, refused for another daemon
 /// major.minor. extend here: P1/P6 (facts, reserve, admin SANs of the joiner)
 async fn join(r: Req) -> ApiResult {
@@ -662,9 +670,13 @@ async fn join(r: Req) -> ApiResult {
     if !header.is_some_and(crate::v2::daemon_version_compatible) {
         return Err(crate::v2::daemon_version_error(header).into());
     }
-    let req: crate::cluster::JoinRequest = http::parse_body(&r.body)?;
-    if !crate::v2::daemon_version_compatible(&req.info.daemon_version) {
-        return Err(crate::v2::daemon_version_error(Some(&req.info.daemon_version)).into());
+    let req: JoinRequest = http::parse_body(&r.body)?;
+    let version = &req.request.info.daemon_version;
+    if !crate::v2::daemon_version_compatible(version) {
+        return Err(crate::v2::daemon_version_error(Some(version)).into());
     }
-    http::ok(&crate::cluster::handle_join(cluster, &bearer, req).await?)
+    http::ok(
+        &crate::cluster::handle_join_for_role(cluster, &bearer, req.request, req.expected_role)
+            .await?,
+    )
 }

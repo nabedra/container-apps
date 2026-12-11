@@ -1156,11 +1156,21 @@ async fn foreign_ca(
     }
 }
 
-/// Serving side of `POST /v1/join` (rule "Join"): one identity per `install_id`.
+/// Enrol a machine using the role carried by its join token.
 pub async fn handle_join(
     cluster: &crate::NodeCluster,
     token_bearer: &str,
+    req: JoinRequest,
+) -> Result<JoinResponse> {
+    handle_join_for_role(cluster, token_bearer, req, None).await
+}
+
+/// Serving side of enrolment (rule "Join"): one identity per `install_id`.
+pub(crate) async fn handle_join_for_role(
+    cluster: &crate::NodeCluster,
+    token_bearer: &str,
     mut req: JoinRequest,
+    expected_role: Option<crate::v2::wire::MachineRole>,
 ) -> Result<JoinResponse> {
     let raft = cluster
         .raft
@@ -1171,11 +1181,19 @@ pub async fn handle_join(
         .ok_or_else(|| Error::unavailable("this machine holds no Raft state; try a voter"))?;
     validate_info(&req.info)?;
     raft.read_barrier().await?;
-    // (1.1.0) An unconfirmed (inactive) token is refused by the lookup; a worker join token
-    // has the role `join`, which registers a worker only (`state::machines::register`).
+    // The lookup refuses inactive tokens. A token's role is fixed at issuance, and registration
+    // rechecks the token and charges the use in the state transaction.
     let (token_id, row) = auth::lookup_bearer(state, token_bearer)?;
-    if !auth::Role::parse(&row.role).is_join() {
-        return Err(Error::forbidden("only a join token may enrol a machine"));
+    use crate::v2::wire::MachineRole;
+    let token_role = match auth::Role::parse(&row.role) {
+        auth::Role::Join => MachineRole::Worker,
+        auth::Role::JoinControlPlane => MachineRole::Controller,
+        _ => return Err(Error::forbidden("only a join token may enrol a machine")),
+    };
+    if expected_role.is_some_and(|role| role != token_role) {
+        return Err(Error::forbidden(
+            "join token does not allow the requested machine role",
+        ));
     }
     // Labels of a worker invite apply to every machine that joins with it (v2.md §11.4).
     if let Some(record) = state.token_record(&token_id)? {
