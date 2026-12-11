@@ -5,17 +5,17 @@
 | Repository | nabedra/container-apps |
 | Rubric base commit | `1679cde` (this file is regenerated with the rubric consolidation, see the branch head) |
 | Branch | `rubrics/1.1.0` |
-| Product code reviewed | none: no record has been verified against the 1.1.0 code yet |
-| Review | Rubric consolidation only |
+| Product code reviewed | tree `01d8c6e` of `release/1.1.0`: the launch-set records only (see section 4 and [LAUNCH-SET-1.1.0.md](../../LAUNCH-SET-1.1.0.md)) |
+| Review | Launch-set evidence pass, 2026-12-11 |
 | Verdict | NOT ACCEPTED |
 
 ## 1. Summary
 
 | Guarantees | 🟢 PASS | 🔴 FAIL | 🕓 PENDING | ⛔ BLOCKED | 🟡 PARTIAL_PASS |
 | ---: | ---: | ---: | ---: | ---: | ---: |
-| **75** | **0** | **0** | **75** | **0** | **0** |
+| **75** | **7** | **0** | **67** | **0** | **1** |
 
-Every record is PENDING: the 1.0.0 verdicts describe the 1.0.0 code and are kept only as information in the column "1.0.0 result". A record is verified for 1.1.0 only by new evidence on the 1.1.0 build.
+Verified for 1.1.0 so far: the 8 launch-set records of this file (tree `01d8c6e` of `release/1.1.0`). Every other record is PENDING: the 1.0.0 verdicts describe the 1.0.0 code and are kept only as information in the column "1.0.0 result".
 
 By type: 40 use-case, 32 invariant, 3 liveness.
 
@@ -30,11 +30,11 @@ Beta blockers: 53 of 75 records (the lists are in [BETA-BLOCKERS.md](../../BETA-
 | Functionality | Total | Pass | Fail | Pending | Blocked | Partial pass |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | Connection and API compatibility | 1 | 0 | 0 | 1 | 0 | 0 |
-| Errors | 4 | 0 | 0 | 4 | 0 | 0 |
-| Packaging and compatibility | 7 | 0 | 0 | 7 | 0 | 0 |
-| Connection and credentials | 17 | 0 | 0 | 17 | 0 | 0 |
-| Blueprint and specs | 9 | 0 | 0 | 9 | 0 | 0 |
-| Deployments | 10 | 0 | 0 | 10 | 0 | 0 |
+| Errors | 4 | 1 | 0 | 3 | 0 | 0 |
+| Packaging and compatibility | 7 | 1 | 0 | 6 | 0 | 0 |
+| Connection and credentials | 17 | 3 | 0 | 14 | 0 | 0 |
+| Blueprint and specs | 9 | 0 | 0 | 8 | 0 | 1 |
+| Deployments | 10 | 2 | 0 | 8 | 0 | 0 |
 | Resource collections | 8 | 0 | 0 | 8 | 0 | 0 |
 | Workload logs | 3 | 0 | 0 | 3 | 0 | 0 |
 | Events and watches | 4 | 0 | 0 | 4 | 0 | 0 |
@@ -47,7 +47,7 @@ Beta blockers: 53 of 75 records (the lists are in [BETA-BLOCKERS.md](../../BETA-
 | Waits | 1 | 0 | 0 | 1 | 0 | 0 |
 | Lifecycle | 1 | 0 | 0 | 1 | 0 | 0 |
 | Secrets | 1 | 0 | 0 | 1 | 0 | 0 |
-| **Total** | **75** | **0** | **0** | **75** | **0** | **0** |
+| **Total** | **75** | **7** | **0** | **67** | **0** | **1** |
 
 ## 3. Rubric coverage
 
@@ -70,13 +70,13 @@ Rubric change is the change against the 1.0.0 rubric of `release/1.1.0` (unchang
 | ID | Type | Functionality | Name | Status | Blocker | Rubric change | 1.0.0 result | 1.0.0 evidence |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | PYCMP-001 | use-case | Connection and API compatibility | SDK and daemon API versions must match | 🕓 PENDING | yes | reworded | 🟢 PASS | [1.0.0](evidence/compatibility/PYCMP-001.md) |
-| PYCMP-002 | invariant | Errors | Each API error code maps to one class | 🕓 PENDING | yes | reworded | 🟢 PASS | [1.0.0](evidence/compatibility/PYCMP-002.md) |
+| PYCMP-002 | invariant | Errors | Each API error code maps to one class | 🟢 PASS | yes | reworded | 🟢 PASS | [1.1.0](evidence/compatibility/PYCMP-002.md) |
 | PYCMP-003 | invariant | Errors | Exception hierarchy as the plan draws it | 🕓 PENDING | yes | reworded | 🟢 PASS | [1.0.0](evidence/compatibility/PYCMP-003.md) |
 | PYCMP-004 | invariant | Packaging and compatibility | Standard library only proven in isolation | 🕓 PENDING | yes | reworded | ⛔ BLOCKED | [1.0.0](evidence/compatibility/PYCMP-004.md) |
 | PYCMP-005 | use-case | Packaging and compatibility | Python 3.11 to 3.14 are each exercised | 🕓 PENDING | yes | unchanged | 🟢 PASS | [1.0.0](evidence/compatibility/PYCMP-005.md) |
 | PYCMP-006 | use-case | Packaging and compatibility | Linux macOS and Windows clients | 🕓 PENDING | no | reworded | ⛔ BLOCKED | [1.0.0](evidence/compatibility/PYCMP-006.md) |
 | PYCMP-007 | use-case | Packaging and compatibility | Typed package passes a strict type check | 🕓 PENDING | no | reworded | 🟢 PASS | [1.0.0](evidence/compatibility/PYCMP-007.md) |
-| PYCMP-008 | use-case | Packaging and compatibility | Wheel and sdist install and import | 🕓 PENDING | yes | reworded | 🟢 PASS | [1.0.0](evidence/compatibility/PYCMP-008.md) |
+| PYCMP-008 | use-case | Packaging and compatibility | Wheel and sdist install and import | 🟢 PASS | yes | reworded | 🟢 PASS | [1.1.0](evidence/compatibility/PYCMP-008.md) |
 
 ### Correctness
 
@@ -85,10 +85,10 @@ Rubric change is the change against the 1.0.0 rubric of `release/1.1.0` (unchang
 | PYCOR-001 | use-case | Connection and credentials | Any reachable trusted controller serves every call | 🕓 PENDING | yes | reworded | 🟢 PASS | [1.0.0](evidence/correctness/PYCOR-001.md) |
 | PYCOR-004 | invariant | Connection and credentials | One Cluster is safe to share between threads | 🕓 PENDING | no | reworded | 🟢 PASS | [1.0.0](evidence/correctness/PYCOR-004.md) |
 | PYCOR-005 | use-case | Blueprint and specs | Every spec class round trips through to_dict and from_dict | 🕓 PENDING | yes | reworded | 🟢 PASS | [1.0.0](evidence/correctness/PYCOR-005.md) |
-| PYCOR-006 | use-case | Blueprint and specs | Local validation agrees with the server | 🕓 PENDING | yes | reworded | 🟢 PASS | [1.0.0](evidence/correctness/PYCOR-006.md) |
+| PYCOR-006 | use-case | Blueprint and specs | Local validation agrees with the server | 🟡 PARTIAL_PASS | yes | reworded | 🟢 PASS | [1.1.0](evidence/correctness/PYCOR-006.md) |
 | PYCOR-007 | invariant | Blueprint and specs | Specs are independent local values | 🕓 PENDING | no | reworded | 🟢 PASS | [1.0.0](evidence/correctness/PYCOR-007.md) |
 | PYCOR-008 | use-case | Blueprint and specs | Units and strings pass through unconverted | 🕓 PENDING | no | reworded | 🟡 PARTIAL_PASS | [1.0.0](evidence/correctness/PYCOR-008.md) |
-| PYCOR-010 | use-case | Deployments | deploy returns the committed deployment | 🕓 PENDING | yes | reworded | 🟢 PASS | [1.0.0](evidence/correctness/PYCOR-010.md) |
+| PYCOR-010 | use-case | Deployments | deploy returns the committed deployment | 🟢 PASS | yes | reworded | 🟢 PASS | [1.1.0](evidence/correctness/PYCOR-010.md) |
 | PYCOR-011 | use-case | Deployments | History and rollback per app from Python | 🕓 PENDING | yes | reworded | 🟢 PASS | [1.0.0](evidence/correctness/PYCOR-011.md) |
 | PYCOR-012 | use-case | Resource collections | The public surface is exactly the plan's | 🕓 PENDING | yes | reworded | 🟡 PARTIAL_PASS | [1.0.0](evidence/correctness/PYCOR-012.md) |
 | PYCOR-013 | use-case | Resource collections | list hides pagination and returns real lists | 🕓 PENDING | yes | reworded | 🟢 PASS | [1.0.0](evidence/correctness/PYCOR-013.md) |
@@ -100,7 +100,7 @@ Rubric change is the change against the 1.0.0 rubric of `release/1.1.0` (unchang
 | PYCOR-020 | use-case | Events and watches | Watch yields events after its cursor | 🕓 PENDING | no | reworded | 🟡 PARTIAL_PASS | [1.0.0](evidence/correctness/PYCOR-020.md) |
 | PYCOR-021 | use-case | Crons | Cron and run calls return run snapshots | 🕓 PENDING | yes | reworded | 🟢 PASS | [1.0.0](evidence/correctness/PYCOR-021.md) |
 | PYCOR-023 | use-case | Packaging and compatibility | The package root exports exactly the new interface | 🕓 PENDING | yes | reworded | 🟢 PASS | [1.0.0](evidence/correctness/PYCOR-023.md) |
-| PYCOR-024 | use-case | Connection and credentials | One URL and one nca_v1 key are enough to connect | 🕓 PENDING | yes | new | n/a | none |
+| PYCOR-024 | use-case | Connection and credentials | One URL and one nca_v1 key are enough to connect | 🟢 PASS | yes | new | n/a | [1.1.0](evidence/correctness/PYCOR-024.md) |
 | PYCOR-025 | use-case | Blueprint and specs | App, Route, Volume and Secret reject invalid declarations locally | 🕓 PENDING | yes | new | n/a | none |
 | PYCOR-026 | use-case | Blueprint and specs | PodSpec, Handler and Cron reject invalid declarations locally | 🕓 PENDING | yes | new | n/a | none |
 | PYCOR-027 | use-case | Blueprint and specs | Autoscale, Metric, Connection, Webhook and PriceSheet reject invalid declarations locally | 🕓 PENDING | yes | new | n/a | none |
@@ -110,7 +110,7 @@ Rubric change is the change against the 1.0.0 rubric of `release/1.1.0` (unchang
 | PYCOR-031 | invariant | Usage and costs | prices= never persists a sheet | 🕓 PENDING | yes | new | n/a | none |
 | PYCOR-032 | use-case | Tokens | Issued tokens are confirmed only after their value arrived | 🕓 PENDING | yes | new | n/a | none |
 | PYCOR-033 | invariant | Errors | Unsupported features raise UnavailableError and are never ignored | 🕓 PENDING | yes | new | n/a | none |
-| PYCOR-034 | invariant | Deployments | status and wait_ready follow the committed generation | 🕓 PENDING | yes | new | n/a | none |
+| PYCOR-034 | invariant | Deployments | status and wait_ready follow the committed generation | 🟢 PASS | yes | new | n/a | [1.1.0](evidence/correctness/PYCOR-034.md) |
 | PYCOR-035 | invariant | Deployments | An identical deploy is a no-op | 🕓 PENDING | yes | new | n/a | none |
 | PYCOR-036 | invariant | Deployments | Image tags are pinned at deploy and move only on refresh | 🕓 PENDING | yes | new | n/a | none |
 | PYCOR-037 | invariant | Deployments | Deploy only upserts and remove deletes only what it names | 🕓 PENDING | yes | new | n/a | none |
@@ -156,9 +156,9 @@ Rubric change is the change against the 1.0.0 rubric of `release/1.1.0` (unchang
 
 | ID | Type | Functionality | Name | Status | Blocker | Rubric change | 1.0.0 result | 1.0.0 evidence |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| PYSEC-001 | invariant | Connection and credentials | TLS is verified against the key's CA and the endpoint's name, with no fallback | 🕓 PENDING | yes | reworded | 🟢 PASS | [1.0.0](evidence/security/PYSEC-001.md) |
+| PYSEC-001 | invariant | Connection and credentials | TLS is verified against the key's CA and the endpoint's name, with no fallback | 🟢 PASS | yes | reworded | 🟢 PASS | [1.1.0](evidence/security/PYSEC-001.md) |
 | PYSEC-003 | invariant | Connection and credentials | No redirect leaves the configured endpoint | 🕓 PENDING | yes | reworded | 🟡 PARTIAL_PASS | [1.0.0](evidence/security/PYSEC-003.md) |
-| PYSEC-004 | invariant | Connection and credentials | API keys and token values never leak into text | 🕓 PENDING | yes | reworded | 🟡 PARTIAL_PASS | [1.0.0](evidence/security/PYSEC-004.md) |
+| PYSEC-004 | invariant | Connection and credentials | API keys and token values never leak into text | 🟢 PASS | yes | reworded | 🟡 PARTIAL_PASS | [1.1.0](evidence/security/PYSEC-004.md) |
 | PYSEC-006 | invariant | Secrets | Secret and registry values are never retained | 🕓 PENDING | yes | reworded | 🟡 PARTIAL_PASS | [1.0.0](evidence/security/PYSEC-006.md) |
 | PYSEC-008 | invariant | Packaging and compatibility | Import performs no I/O or side effect | 🕓 PENDING | no | reworded | 🔴 FAIL | [1.0.0](evidence/security/PYSEC-008.md) |
 | PYSEC-009 | invariant | Connection and credentials | The cluster that answers must be the key's cluster | 🕓 PENDING | yes | new | n/a | none |

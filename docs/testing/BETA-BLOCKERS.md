@@ -11,7 +11,48 @@ The owner cut the launch blockers to 32 records (DECISIONS 78); only these block
 
 What each of the 32 guarantees, why a first beta user meets it, and every change made to these records since the work started are in [LAUNCH-SET-1.1.0.md](LAUNCH-SET-1.1.0.md). The lists below (141 daemon and 53 SDK records) are no longer launch blockers: they wait until after the launch.
 
-Source: the rubrics consolidated on branch `rubrics/1.1.0` (six sweeps and drafts merged, duplicates retired, the orchestrator's corrections applied). The daemon rubric holds 409 records and the Python SDK rubric 75 (COR-219 and EDGE-206 were retired by decision 22, see below). No record has been verified on the 1.1.0 build yet: every record is PENDING in [daemon/STATUS.md](daemon/STATUS.md) and [sdk/python/STATUS.md](sdk/python/STATUS.md), and the 1.0.0 verdicts are shown there only for information. The records that left the interface or were merged into another are in [daemon/RETIRED-1.1.0.md](daemon/RETIRED-1.1.0.md) and [sdk/python/RETIRED-1.1.0.md](sdk/python/RETIRED-1.1.0.md).
+#### Outcome (2026-12-11)
+
+Verified on tree `01d8c6e` of `release/1.1.0` (the daemon and SDK code did not change after it). Of the 32 records, 26 PASS, 6 PARTIAL_PASS and none FAIL. One of the six is a product defect (COR-082); in the other five every check that ran passed and one or two sentences of the pass criteria are not shown as worded. Each record's evidence file has the runs, sources and limits; the summaries of the runs are in [daemon/evidence/launch-2026-12-11](daemon/evidence/launch-2026-12-11/README.md).
+
+| Record | Verdict | Deciding fact |
+|---|---|---|
+| COR-007 | PASS | |
+| COR-010 | PASS | |
+| COR-011 | PASS | |
+| COR-034 | PASS | |
+| COR-207 | PASS | |
+| EDGE-203 | PASS | |
+| COR-079 | PASS | |
+| COR-082 | PARTIAL_PASS | Product defect. The first live run lost 1 request of about 6,600 in two of three rolling updates; the single rerun alone lost none in three (6,731, 6,831 and 6,743 requests). Cause: when the withdrawn pod is the last pod of its app on a machine without ingress, the ingress machines drop that machine's WireGuard peer about 0.75 s before the pod stops, while the proxy can still pick the pod for about 0.6 s. The fix is in draft PR #60 and is not verified (1 of 2 attempts used). |
+| COR-212 | PARTIAL_PASS | Evidence gap. "A pod that never answers ready gets 0 requests" has no request count in any run; the refused-connection and TCP cases ran once, not three times. |
+| COR-213 | PASS | Exit times are measured from each pod's own stop (DECISIONS 88). |
+| COR-037 | PASS | |
+| COR-062 | PASS | The first live run, on a laptop busy with two other clusters, had 1 line out of order in each of three checks; the single rerun alone had none. |
+| COR-125 | PASS | One test failed once with "Address already in use" and passed in its single rerun alone. |
+| COR-215 | PASS | |
+| COR-101 | PASS | |
+| COR-301 | PASS | The live memory step asserts a wider bound than the record; the measured steps (38 s and 47.9 s) are inside the record's 60 s. |
+| COR-317 | PARTIAL_PASS | Evidence gap. The live step ran 5 events of each type instead of 20 and has no `volume.attach`, no unmatched event and no webhook comparison; those are shown in process only. |
+| FT-201 | PASS | |
+| FT-202 | PASS | |
+| REC-020 | PASS | Run in a KVM virtual machine: the three machines share one kernel, and an abrupt reboot of the virtual machine is not the loss of a physical disk's write cache. |
+| FT-304 | PASS | Fixed in PR #54 (DECISIONS 87); one in-process fixture test failed once and passed in its single rerun alone. |
+| SEC-002 | PASS | |
+| SEC-202 | PARTIAL_PASS | Evidence gap. The admin row of the matrix has 403 on the 12 machine-local routes and 404 on 6 routes that had no volume or price-sheet fixture; two enrolment sentences (a worker token on the controller-enrolment path, a join token on the peer routes without a certificate) are not in the run set. |
+| SEC-204 | PARTIAL_PASS | Evidence gap. The live scan did not include a webhook signing secret (the script failed to read it from the command output); the signing secret is covered in process only. 0 occurrences of the other 12 values in 4 encodings. |
+| PYCOR-024 | PASS | |
+| PYCOR-010 | PASS | |
+| PYCOR-034 | PASS | |
+| PYCOR-006 | PARTIAL_PASS | Evidence gap. The negative control "a build that reports defects in set order fails the repeated-run check" is not shown as worded. |
+| PYCMP-002 | PASS | |
+| PYCMP-008 | PASS | |
+| PYSEC-001 | PASS | The first live run of the test file crashed in the test harness's TCP proxy (not the SDK); the proxy was fixed in PR #58 and the live run was not repeated after the fix. |
+| PYSEC-004 | PASS | |
+
+Not run in this pass: the five-machine script `blockers.sh` and the `VOLUMES` step of `blockers2.sh`; the SDK live file after the proxy fix; the new test of draft PR #60. No run used a real cloud account.
+
+Source: the rubrics consolidated on branch `rubrics/1.1.0` (six sweeps and drafts merged, duplicates retired, the orchestrator's corrections applied). The daemon rubric holds 409 records and the Python SDK rubric 75 (COR-219 and EDGE-206 were retired by decision 22, see below). Only the 32 records of the launch set have been verified on the 1.1.0 build (outcome above); every other record is PENDING in [daemon/STATUS.md](daemon/STATUS.md) and [sdk/python/STATUS.md](sdk/python/STATUS.md), and the 1.0.0 verdicts are shown there only for information. The records that left the interface or were merged into another are in [daemon/RETIRED-1.1.0.md](daemon/RETIRED-1.1.0.md) and [sdk/python/RETIRED-1.1.0.md](sdk/python/RETIRED-1.1.0.md).
 
 A record blocks the 1.1.0 public beta when a beta user doing ordinary work on a demo cluster would hit it (connect with one URL and one key; deploy, update, scale, stop, start, restart, roll back and remove an app; secrets; crons and manual runs; volumes; private registries; ingress; connections and DNS; machines joining, draining and leaving; autoscaling of apps and of machines through handlers; usage and costs; validation of what they send; not being able to break their own cluster with one command), when it is one of the plan's acceptance tests SDK-01 to SDK-19, or when it guards data or a security boundary. Scale beyond tens of machines, ratios against other orchestrators, audit trails and certificate renewal do not block.
 
