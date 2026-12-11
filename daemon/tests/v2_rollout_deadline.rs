@@ -28,6 +28,8 @@
 //! `cargo test --test v2_rollout_deadline -- --ignored --nocapture` (the other tests of this suite
 //! that wait for a real quiet window are `#[ignore]` the same way).
 
+#[path = "support/v2_machines.rs"]
+mod mach;
 #[path = "support/v2_rollout_deadline.rs"]
 mod rd;
 mod support;
@@ -578,5 +580,318 @@ async fn ft202_the_ten_minute_deadline_on_the_real_clock() {
         violations.is_empty(),
         "FT-202 violations:\n{}",
         violations.join("\n")
+    );
+}
+
+// ═════════════════ a surge pod that is pending never starts the clock ═════════════════
+
+/// How long the surge pod waits for room: past the ten minutes (and the record's 10 min 5 s).
+const PENDING_FOR: Duration = Duration::from_secs(11 * 60);
+/// A pod placed at `p` may read `failed` no earlier than this after `p` (the clock is ten
+/// minutes; the slack is the second the pod list is polled at, twice, and the placement time the
+/// harness sees is never earlier than the real one).
+const CLOCK_NOT_BEFORE: Duration = Duration::from_secs(595);
+
+/// The record's "(only pods that were placed count: a surge pod that is pending for lack of room
+/// never starts that clock)", judged on the first time the deployment read `failed`: it must be
+/// after the surge pod was placed, no earlier than the ten minutes of its own clock and by
+/// 10 min 5 s of it.
+fn clock_verdict(placed_at: Option<Duration>, failed_at: Duration) -> Result<(), String> {
+    let Some(p) = placed_at else {
+        return Err(format!(
+            "the deployment read `failed` at {failed_at:?} and no new pod had been placed"
+        ));
+    };
+    let Some(after) = failed_at.checked_sub(p) else {
+        return Err(format!(
+            "the deployment read `failed` at {failed_at:?}, before the pod was placed at {p:?}"
+        ));
+    };
+    if after < CLOCK_NOT_BEFORE {
+        return Err(format!(
+            "the deployment read `failed` {after:?} after the placement ({p:?}): the clock did not run its ten minutes from the placement"
+        ));
+    }
+    if after > FAILED_BY {
+        return Err(format!(
+            "the deployment read `failed` {after:?} after the placement, the record says by {FAILED_BY:?}"
+        ));
+    }
+    Ok(())
+}
+
+fn flag(violations: &mut Vec<String>, at: Duration, what: String) {
+    eprintln!("FT-202 (pending surge) VIOLATION at {at:?}: {what}");
+    violations.push(format!("at {at:?}: {what}"));
+}
+
+/// FT-202 [B], the words "only pods that were placed count: a surge pod that is pending for lack
+/// of room never starts that clock". They are in the record's SPECIFICATION (the invariant's
+/// statement), not in its pass criteria; the test is written from them either way.
+///
+/// Three controllers of exactly 2 CPU each, an app of 3 pods of 1.5 CPU serving v1 (all ready),
+/// then v2, whose surge pod fits nowhere and is never ready once placed. Measured from the v2
+/// deploy, for 11 minutes (past the 10-minute `PROGRESS_DEADLINE_MS` and the record's 10 min
+/// 5 s): the deployment never reads `failed`, the app never reads `failed`, one surge pod of the
+/// new generation is listed pending (no machine) and none is placed, the three old pods stay
+/// ready with their container ids and none is stopped. Then a machine with room joins: the surge
+/// pod is placed, and the ten-minute clock runs from that placement: the deployment does not read
+/// `failed` before 9 min 55 s after the placement and reads it by 10 min 5 s after it, with the
+/// old pods still serving, the history gaining only the v2 revision, and a fixed redeploy
+/// completing within 120 s. Negative control (decision 73): `clock_verdict` refuses the histories
+/// of a build that counts the pending pod (a `failed` at 10 min 5 s of the deploy while nothing
+/// was placed, and one 5 minutes after the placement).
+///
+/// Takes about 23 minutes on the real clock.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+#[ignore = "slow: about 23 minutes, run with --ignored"]
+async fn ft202_a_pending_surge_pod_never_starts_the_clock_and_the_clock_runs_from_its_placement() {
+    let started = Instant::now();
+    let app = "dlp";
+    let img = |v: u32| format!("fixture/dlp:{v}");
+    let pod = |v: u32| svc(app, &img(v), 3).cpu(1.5).memory(256 * MIB);
+    let mut f = mach::Fleet::exact(0, vec![mach::Spec::exact(2.0, 2048, 20); 3], 3).await;
+    let api = f.api();
+    let mut bad: Vec<String> = Vec::new();
+
+    // v1: three pods, ready.
+    let d1 = api.deploy(pod(1)).await.ok();
+    let d1_id = d1["id"].as_str().expect("deployment id").to_string();
+    wait_state(&api, &d1_id, "ready", Duration::from_secs(180))
+        .await
+        .expect("v1 ready");
+    let old = ctrs_in(&f.c, app);
+    let old_ids: BTreeSet<String> = old.iter().map(|c| c.id.clone()).collect();
+    assert_eq!(old_ids.len(), 3, "v1 runs {old:?}");
+    let hist_before = history_of(&api, app).await.unwrap_or_default();
+
+    // v2 never answers ready, and has no room.
+    let v2 = f.c.world.resolve(&format!("docker.io/{}", img(2)));
+    f.c.world.set_health(
+        &v2,
+        support::fakes::FakeHealth {
+            ready: false,
+            live: true,
+        },
+    );
+    let t0 = Instant::now();
+    let d2 = api.deploy(pod(2)).await.ok();
+    let d2_id = d2["id"].as_str().expect("deployment id").to_string();
+    let v2_rev = d2["revision"].as_u64().expect("revision");
+    let g2 = generation_of(&api.app_status(app).await.json);
+    eprintln!("FT-202 (pending surge): v2 deployed, deployment {d2_id}, revision {v2_rev}, generation {g2}");
+
+    let mut room_at: Option<Duration> = None;
+    let mut placed_at: Option<Duration> = None;
+    let mut failed_at: Option<Duration> = None;
+    let mut pending_message: Option<String> = None;
+    let mut pending_samples = 0usize;
+    let mut last_state = String::new();
+    let mut reported_gone: BTreeSet<String> = BTreeSet::new();
+    let mut tick = 0u64;
+    loop {
+        let el = t0.elapsed();
+        if room_at.is_none() && el >= PENDING_FOR {
+            let idx = f.add_worker(mach::Spec::exact(2.0, 2048, 20)).await;
+            room_at = Some(t0.elapsed());
+            eprintln!(
+                "FT-202 (pending surge): a machine with room joined (node {idx}) at {:?}",
+                room_at.unwrap()
+            );
+            continue;
+        }
+        if let Some(r) = room_at
+            && placed_at.is_none()
+            && el > r + Duration::from_secs(120)
+        {
+            flag(
+                &mut bad,
+                el,
+                "no surge pod was placed within 120 s of the machine with room".into(),
+            );
+            break;
+        }
+        if let Some(p) = placed_at
+            && el >= p + Duration::from_secs(640)
+        {
+            break; // the same watch as the other cases: until the deadline and a little more
+        }
+
+        // The deployment.
+        let r = api.deployment_status(&d2_id).await;
+        if r.status == 200 {
+            let st = r.json["state"].as_str().unwrap_or("?").to_string();
+            if st != last_state {
+                eprintln!(
+                    "FT-202 (pending surge): deployment {st} at {el:?} {}",
+                    r.json["message"]
+                );
+                last_state = st.clone();
+            }
+            if st == "failed" && failed_at.is_none() {
+                failed_at = Some(el);
+                if let Err(e) = clock_verdict(placed_at, el) {
+                    flag(&mut bad, el, e);
+                }
+                if placed_at.is_none() {
+                    break; // the defect is shown; the rest of the watch cannot add to it
+                }
+            }
+            if failed_at.is_some() && st != "failed" {
+                flag(&mut bad, el, format!("the deployment left `failed` for `{st}`"));
+            }
+            if matches!(st.as_str(), "ready" | "superseded") {
+                flag(&mut bad, el, format!("the deployment reads `{st}`"));
+            }
+        }
+
+        // The old containers and the pods.
+        let now = ctrs_in(&f.c, app);
+        if let Err(e) = old_verdict(&old_ids, &now) {
+            let fresh: Vec<&String> = old_ids
+                .iter()
+                .filter(|id| !now.iter().any(|c| &c.id == *id) && !reported_gone.contains(*id))
+                .collect();
+            if !fresh.is_empty() {
+                flag(&mut bad, el, e);
+                reported_gone.extend(fresh.into_iter().cloned());
+            }
+        }
+        if let Some(pods) = pods_of(&api, app).await {
+            let serving_old = pods
+                .iter()
+                .filter(|p| p["generation"] != json!(g2) && p["ready"] == json!(true))
+                .count();
+            if serving_old != 3 {
+                flag(
+                    &mut bad,
+                    el,
+                    format!("{serving_old} old pods ready, not 3: {}", summary(&pods)),
+                );
+            }
+            let new_placed = pods
+                .iter()
+                .filter(|p| p["generation"] == json!(g2) && !p["machine_id"].is_null())
+                .count();
+            let new_pending: Vec<&Value> = pods
+                .iter()
+                .filter(|p| p["generation"] == json!(g2) && p["machine_id"].is_null())
+                .collect();
+            if new_placed > 0 && placed_at.is_none() {
+                placed_at = Some(el);
+                eprintln!("FT-202 (pending surge): the surge pod is placed at {el:?}");
+                if room_at.is_none() {
+                    flag(
+                        &mut bad,
+                        el,
+                        format!("a new pod was placed before any room existed: {}", summary(&pods)),
+                    );
+                }
+            }
+            if placed_at.is_none() {
+                if new_pending.is_empty() {
+                    flag(
+                        &mut bad,
+                        el,
+                        format!("no pending surge pod is listed: {}", summary(&pods)),
+                    );
+                } else {
+                    pending_samples += 1;
+                    pending_message = new_pending[0]["message"].as_str().map(str::to_string);
+                }
+            }
+        }
+        let s = api.app_status(app).await;
+        if s.status == 200 && s.json["state"] == json!("failed") && failed_at.is_none() {
+            flag(&mut bad, el, format!("the app status reads `failed`: {}", s.json));
+        }
+
+        tick += 1;
+        tokio::time::sleep_until(tokio::time::Instant::from_std(
+            t0 + Duration::from_secs(tick),
+        ))
+        .await;
+    }
+    let end = t0.elapsed();
+    eprintln!(
+        "FT-202 (pending surge): pending samples {pending_samples} (message {pending_message:?}), room at {room_at:?}, placed at {placed_at:?}, failed at {failed_at:?}, watch ended at {end:?}"
+    );
+    if failed_at.is_none() && placed_at.is_some() {
+        flag(
+            &mut bad,
+            end,
+            "the deployment never read `failed` after the placement".into(),
+        );
+    }
+    if let (Some(p), Some(fa)) = (placed_at, failed_at) {
+        eprintln!(
+            "FT-202 (pending surge): failed {:?} after the placement",
+            fa.saturating_sub(p)
+        );
+    }
+
+    // After the failure: nothing was stopped, the history gained only v2, v2 stays desired.
+    let stopped = stops_in(&f.c, &old.iter().map(|c| c.id.clone()).collect::<Vec<_>>());
+    if stopped != 0 {
+        flag(&mut bad, end, format!("{stopped} stop calls reached the old containers"));
+    }
+    let hist_after = history_of(&api, app).await.unwrap_or_default();
+    if let Err(e) = history_verdict(&hist_before, &hist_after, v2_rev) {
+        flag(&mut bad, end, e);
+    }
+    let app_now = api.get_app(app).await;
+    if app_now.json["pod_spec"]["image"] != json!(format!("docker.io/{}", img(2))) {
+        flag(
+            &mut bad,
+            end,
+            format!(
+                "the desired image is {}, not v2 (the daemon rolled back by itself)",
+                app_now.json["pod_spec"]["image"]
+            ),
+        );
+    }
+
+    // Negative control (decision 73): a build that counts the pending pod reads `failed` ten
+    // minutes after the deploy while nothing is placed, or five minutes into the placed pod's
+    // clock; the check that judged the run refuses both and accepts a clock of its own.
+    let p = placed_at.unwrap_or(PENDING_FOR);
+    assert!(
+        clock_verdict(None, Duration::from_secs(605)).is_err(),
+        "control: a `failed` with nothing placed passed"
+    );
+    assert!(
+        clock_verdict(Some(p), p + Duration::from_secs(300)).is_err(),
+        "control: a `failed` five minutes after the placement passed"
+    );
+    assert!(
+        clock_verdict(Some(p), p + Duration::from_secs(603)).is_ok(),
+        "control: a clock of ten minutes from the placement failed"
+    );
+
+    // The fixed redeploy completes within 120 s (there is room only once the machine joined).
+    if placed_at.is_none() {
+        f.shutdown().await;
+        panic!("FT-202 pending-surge violations:\n{}", bad.join("\n"));
+    }
+    let t3 = Instant::now();
+    let d3 = api.deploy(pod(3)).await;
+    if d3.status >= 300 {
+        flag(&mut bad, end, format!("the fixed redeploy: {} {}", d3.status, d3.json));
+    } else {
+        let d3_id = d3.json["id"].as_str().unwrap_or_default().to_string();
+        match wait_state(&api, &d3_id, "ready", FIXED_WITHIN).await {
+            Ok(_) => eprintln!(
+                "FT-202 (pending surge): the fixed redeploy was ready in {:?}",
+                t3.elapsed()
+            ),
+            Err(e) => flag(&mut bad, end, format!("the fixed redeploy: {e}")),
+        }
+    }
+    eprintln!("FT-202 (pending surge): the test ran for {:?}", started.elapsed());
+    f.shutdown().await;
+    assert!(
+        bad.is_empty(),
+        "FT-202 pending-surge violations:\n{}",
+        bad.join("\n")
     );
 }
