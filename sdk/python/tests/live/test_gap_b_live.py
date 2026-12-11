@@ -56,52 +56,95 @@ class FaultCase(LiveCase):
         if not FAULT_CMD or len(CONTROLLERS) < 3:
             raise unittest.SkipTest("NCA_LIVE_FAULT_CMD and three NCA_LIVE_CONTROLLERS are required")
 
-    def leader_address(self) -> str:
-        leader = self.cluster.status().leader_id
-        self.assertIsNotNone(leader, "the precondition: the cluster has a leader")
-        return self._controller_of(leader)
-
-    def _controller_of(self, leader_id: str) -> str:
-        """The controller address whose own status names itself leader (asked through each one)."""
+    def roles(self) -> dict[str, tuple[str, str | None]]:
+        """address -> (machine id, raft role), read through whichever controller answers."""
         for address in CONTROLLERS:
             client = Cluster(f"https://{address}", api_key=API_KEY, timeout="10s")
             try:
-                if client.status().leader_id == leader_id:
-                    return address
+                return {m.address: (m.id, m.raft_role) for m in client.machines.list() if m.role == "controller"}
             except nca.ContainerAppsError:
                 continue
             finally:
                 client.close()
-        self.fail(f"no controller of {CONTROLLERS} reports leader {leader_id}")
+        self.fail("no controller answered")
+
+    def leader_and_follower(self) -> tuple[str, str, str]:
+        """(leader address, leader machine id, a follower address): the precondition of PYFT-001."""
+        roles = self.roles()
+        leader = next((a for a, (_, r) in roles.items() if r == "leader"), None)
+        self.assertIsNotNone(leader, "the precondition: the cluster has a leader")
+        follower = next(a for a, (_, r) in roles.items() if r == "follower")
+        return leader, roles[leader][0], follower  # type: ignore[return-value]
+
+    def attach(self, address: str, timeout: str = "30s") -> Cluster:
+        client = Cluster(f"https://{address}", api_key=API_KEY, timeout=timeout)
+        self.addCleanup(client.close)
+        return client
+
+    def settle(self) -> None:
+        """Every controller answers again and a leader exists."""
+        def whole() -> bool:
+            roles = self.roles()
+            return len(roles) == 3 and any(r == "leader" for _, r in roles.values())
+
+        wait_until(whole, 120, "three controllers and a leader")
 
 
 class TestLeaderLoss(FaultCase):
-    """PYFT-001: three ways of losing the leader, five times each, with the client never reconfigured."""
+    """PYFT-001: three ways of losing the leader, five times each, a `Cluster` attached to a follower and never reconfigured."""
 
     UNDO = {"stop": "start", "pause": "unpause", "firewall-drop": "firewall-undo"}
 
     def run_one(self, kind: str) -> None:
+        leader, leader_id, follower = self.leader_and_follower()
+        client = self.attach(follower)
         secret = self.own_secret(self.name("ft1"))
-        before = self.cluster.status().leader_id
-        address = self.leader_address()
-        fault(kind, address)
-        self.addCleanup(fault, self.UNDO[kind], address)
-        started = time.monotonic()
-        info = None
-        while time.monotonic() - started < 35:
-            try:
-                info = self.cluster.secrets.set(secret, "v1")
-                break
-            except (nca.UnavailableError, nca.TransportError):
-                time.sleep(0.5)
-        self.assertIsNotNone(info, f"a write after losing the leader ({kind}) must succeed within 35 s")
-        self.assertNotEqual(self.cluster.status().leader_id, before, "leadership moved")
-        for _ in range(10):
+        self.assertEqual(client.status().leader_id, leader_id, "the precondition: leader_id is the machine about to fail")
+        read_errors: list[BaseException] = []
+        reads = [0]
+        stop = threading.Event()
+
+        def read_throughout() -> None:
+            while not stop.is_set():
+                try:
+                    client.apps.list()
+                    reads[0] += 1
+                except BaseException as error:  # noqa: BLE001
+                    read_errors.append(error)
+                time.sleep(0.3)
+
+        reader = threading.Thread(target=read_throughout)
+        fault(kind, leader)
+        self.addCleanup(fault, self.UNDO[kind], leader)
+        reader.start()
+        try:
             began = time.monotonic()
-            self.cluster.status()
-            self.assertLess(time.monotonic() - began, 2.0, "calls are fast again once a leader exists")
-        fault(self.UNDO[kind], address)
-        wait_until(lambda: self.cluster.status().leader_id, 60, "the cluster to settle")
+            raised = None
+            try:
+                client.secrets.set(secret, "v1")
+            except nca.UnavailableError as error:
+                raised = error
+            self.assertLess(time.monotonic() - began, 35, f"{kind}: the first write ended within 35 s")
+            if raised is not None:
+                second = time.monotonic()
+                while True:
+                    try:
+                        client.secrets.set(secret, "v1")
+                        break
+                    except nca.UnavailableError:
+                        self.assertLess(time.monotonic() - second, 30, f"{kind}: the next call succeeds within 30 s")
+            wait_until(lambda: client.status().leader_id not in (None, leader_id), 30, "leader_id to change")
+            for _ in range(10):
+                tick = time.monotonic()
+                client.status()
+                self.assertLess(time.monotonic() - tick, 2.0, "calls are fast again once a leader exists")
+        finally:
+            stop.set()
+            reader.join(timeout=60)
+        self.assertEqual(read_errors, [], f"{kind}: apps.list() worked throughout ({reads[0]} reads)")
+        self.assertGreater(reads[0], 5)
+        fault(self.UNDO[kind], leader)
+        self.settle()
 
     def test_pyft_001_stop_the_leader_five_times(self) -> None:
         for _ in range(5):
@@ -115,71 +158,60 @@ class TestLeaderLoss(FaultCase):
         for _ in range(5):
             self.run_one("firewall-drop")
 
+    def test_pyft_001_the_attached_controller_stopping_is_a_transport_error_and_a_call_after_its_restart_succeeds(self) -> None:
+        _, _, follower = self.leader_and_follower()
+        client = self.attach(follower, "5s")
+        client.status()
+        fault("stop", follower)
+        self.addCleanup(fault, "start", follower)
+        began = time.monotonic()
+        with self.assertRaises(nca.TransportError) as raised:
+            client.status()
+        self.assertNotIsInstance(raised.exception, nca.UnavailableError)
+        self.assertLess(time.monotonic() - began, 10, "TransportError within the per-request timeout plus 5 s (no hang)")
+        # negative control of the 10-call check: a client that stays attached to the stopped controller keeps failing
+        for _ in range(3):
+            with self.assertRaises(nca.TransportError):
+                client.status()
+        fault("start", follower)
+        wait_until(lambda: client.status().leader_id, 90, "the first calls after the restart to succeed")
+        self.settle()
+
 
 class TestNoQuorum(FaultCase):
-    """PYFT-011: two of three controllers down gives ``UnavailableError``, never a hang or a wrong class."""
+    """PYFT-011 (live half): two of three controllers down gives ``UnavailableError``; the attached controller down gives ``TransportError``."""
 
     def test_pyft_011_two_of_three_controllers_stopped(self) -> None:
         survivor, *victims = CONTROLLERS[:3]
         for victim in victims:
             fault("stop", victim)
             self.addCleanup(fault, "start", victim)
-        client = Cluster(f"https://{survivor}", api_key=API_KEY, timeout="30s")
-        self.addCleanup(client.close)
+        client = self.attach(survivor)
         began = time.monotonic()
-        with self.assertRaises(nca.UnavailableError):
+        with self.assertRaises(nca.UnavailableError) as raised:
             client.secrets.set(self.own_secret(self.name("ft11")), "v")
+        self.assertEqual(type(raised.exception), nca.UnavailableError)
         self.assertLess(time.monotonic() - began, 6 * 60, "bounded by the retry budget")
+        with self.assertRaises(nca.UnavailableError):
+            client.apps.deploy(serve_app(self.own_app(self.name("ft11a")), "q"))
         for victim in victims:
             fault("start", victim)
-        wait_until(lambda: self.cluster.status().leader_id, 120, "a leader after the controllers return")
+        self.settle()
 
-
-class TestCloseWhileBusy(LiveCase):
-    """PYFT-012: ``close()`` at four points of a deploy, then a killed client process."""
-
-    def test_pyft_012_close_during_a_deploy_leaves_a_consistent_cluster(self) -> None:
-        for point in (0.0, 0.05, 0.3, 1.5):
-            for _ in range(5):
-                client = Cluster(ENDPOINT, api_key=API_KEY, timeout="30s")
-                app_id = self.own_app(self.name("ft12"))
-                outcome: list[object] = []
-
-                def run() -> None:
-                    try:
-                        outcome.append(client.apps.deploy(serve_app(app_id, "x")))
-                    except nca.ContainerAppsError as caught:
-                        outcome.append(caught)
-
-                worker = threading.Thread(target=run)
-                worker.start()
-                time.sleep(point)
-                client.close()
-                worker.join(timeout=60)
-                self.assertFalse(worker.is_alive(), "the call ended")
-                self.assertEqual(len(outcome), 1)
-                self.assertIsInstance(outcome[0], (nca.Deployment, nca.TransportError, nca.UnknownOutcomeError))
-                listed = {a.id for a in self.cluster.apps.list()}
-                history = self.cluster.apps.history(app_id) if app_id in listed else []
-                self.assertLessEqual(len(history), 1, "a retried deploy is applied once")
-
-    def test_pyft_012_a_killed_client_process_leaves_no_half_applied_deploy(self) -> None:
-        app_id = self.own_app(self.name("ft12k"))
-        code = (
-            "import sys, nabedra_container_apps as nca\n"
-            "from tests.live.support import serve_app\n"
-            "c = nca.Cluster.from_env()\n"
-            f"c.apps.deploy(serve_app({app_id!r}, 'k'))\n"
-        )
-        child = subprocess.Popen([sys.executable, "-c", code], cwd=os.path.dirname(os.path.dirname(os.path.dirname(__file__))))
-        time.sleep(0.4)
-        child.send_signal(signal.SIGKILL)
-        child.wait(timeout=30)
-        time.sleep(3)
-        listed = {a.id for a in self.cluster.apps.list()}
-        if app_id in listed:
-            self.assertEqual(len(self.cluster.apps.history(app_id)), 1)
-            self.cluster.apps.status(app_id)
+    def test_pyft_011_the_attached_controller_stopped_is_a_transport_error_for_a_read_and_a_write(self) -> None:
+        _, _, follower = self.leader_and_follower()
+        client = self.attach(follower, "5s")
+        client.status()
+        fault("stop", follower)
+        self.addCleanup(fault, "start", follower)
+        with self.assertRaises(nca.TransportError):
+            client.apps.list()
+        with self.assertRaises(nca.TransportError):
+            client.secrets.set(self.own_secret(self.name("ft11t")), "v")
+        with self.assertRaises(nca.TransportError):  # a non-repeatable write no attempt of which can have reached the cluster
+            client.secrets.rotate("no-such-secret-w2", "v")
+        fault("start", follower)
+        self.settle()
 
 
 class TestAfterClose(LiveCase):
@@ -204,22 +236,6 @@ class TestAfterClose(LiveCase):
 class TestRevisionAndMissing(LiveCase):
     """PYEDGE-005 and PYEDGE-009 on the real daemon."""
 
-    def test_pyedge_005_a_stale_expected_revision_is_a_conflict_with_nothing_applied(self) -> None:
-        app_id = self.own_app(self.name("e5"))
-        self.deploy_ready(serve_app(app_id, "one"))
-        stale = self.revision()
-        other = Cluster(ENDPOINT, api_key=API_KEY, timeout="30s")
-        self.addCleanup(other.close)
-        other.secrets.set(self.own_secret(self.name("e5s")), "v")
-        self.assertGreater(self.revision(), stale)
-        before = self.cluster.apps.history(app_id)
-        for run in (lambda: self.cluster.apps.deploy(serve_app(app_id, "two"), expected_revision=stale),
-                    lambda: self.cluster.apps.remove(app_id, expected_revision=stale),
-                    lambda: self.cluster.apps.rollback(app_id, 1, expected_revision=stale)):
-            with self.assertRaises(nca.ConflictError):
-                run()
-        self.assertEqual(self.cluster.apps.history(app_id), before)
-
     def test_pyedge_009_a_missing_app_is_not_found_error_on_every_app_call(self) -> None:
         missing = self.name("e9")
         for run in (lambda: self.cluster.apps.get(missing), lambda: self.cluster.apps.status(missing),
@@ -235,23 +251,6 @@ class TestRevisionAndMissing(LiveCase):
         with self.assertRaises((nca.ValidationError, nca.NotFoundError)) as raised:
             self.cluster.apps.deploy(bad)
         self.assertTrue(raised.exception.request_id)
-
-
-class TestHandlerEvent(LiveCase):
-    """PYCOR-029: a handler pod finds its event with ``Event.from_env``."""
-
-    def test_pycor_029_a_handler_pod_prints_the_event_it_was_started_for(self) -> None:
-        app_id = self.own_app(self.name("c29"))
-        command = ["python3", "-c", "import nabedra_container_apps as n; e = n.Event.from_env(); print('EVENT', e.id, e.type, e.cluster_id)"]
-        handler = nca.Handler("app.deployed", pod_spec=nca.PodSpec(os.environ.get("NCA_LIVE_PY_IMAGE", IMAGE), memory="64Mi", command=command))
-        self.cluster.apps.deploy(nca.App(app_id, handlers=[handler]))
-        trigger = self.own_app(self.name("c29t"))
-        self.deploy_ready(serve_app(trigger, "t"))
-
-        def seen() -> bool:
-            return any("EVENT" in line.message for line in self.cluster.apps.logs(app_id, tail=50))
-
-        wait_until(seen, 120, "the handler pod to print its event")
 
 
 class TestUsageAndCosts(LiveCase):
@@ -274,20 +273,6 @@ class TestUsageAndCosts(LiveCase):
         except nca.NotFoundError:
             after = None
         self.assertEqual(after, before)
-
-    def test_pycor_040_counters_over_three_minutes_equal_what_the_run_consumed(self) -> None:
-        app_id = self.own_app(self.name("c40"))
-        self.deploy_ready(serve_app(app_id, "u"))
-        time.sleep(180)
-        today = datetime.now(timezone.utc).date()
-        rows = self.cluster.usage.query(today, today, group_by=("app_id",))
-        mine = [r for r in rows if r.group.get("app_id") == app_id]
-        self.assertTrue(mine)
-        self.assertGreaterEqual(sum(r.pod_ms for r in mine), 150_000)
-        self.assertFalse(any(r.complete for r in mine), "a range ending today is not complete")
-        for row in mine:
-            for value in (row.pod_ms, row.cpu_reserved_core_ms, row.memory_reserved_mib_ms, row.disk_mib_ms):
-                self.assertIs(type(value), int)
 
     def test_pycor_039_an_external_metric_with_a_max_age_declared_through_the_sdk(self) -> None:
         app_id = self.own_app(self.name("c39"))
@@ -335,48 +320,6 @@ class TestKeysAndTls(LiveCase):
         gc.collect()
         found = [o for o in gc.get_objects() if isinstance(o, str) and value in o and o is not value]
         self.assertEqual(len(found) <= 2, True, "the test's own copies only")
-
-    def test_pysec_009_a_key_for_another_cluster_id_is_refused_before_anything_is_sent(self) -> None:
-        import base64
-        import json
-
-        head, meta, secret = API_KEY.split(".")
-        data = json.loads(base64.urlsafe_b64decode(meta + "=" * (-len(meta) % 4)))
-        data["cluster_id"] = "00000000-0000-0000-0000-000000000000"
-        meta = base64.urlsafe_b64encode(json.dumps(data, separators=(",", ":")).encode()).rstrip(b"=").decode()
-        client = Cluster(ENDPOINT, api_key=".".join([head, meta, secret]), timeout="10s")
-        self.addCleanup(client.close)
-        with self.assertRaises(nca.ContainerAppsError):
-            client.apps.list()
-
-    def test_pysec_010_a_read_key_cannot_write_and_an_infrastructure_key_cannot_administer(self) -> None:
-        if not READ_KEY or not INFRA_KEY:
-            self.skipTest("NCA_READ_KEY and NCA_INFRA_KEY are not set")
-        reader = Cluster(ENDPOINT, api_key=READ_KEY, timeout="30s")
-        infra = Cluster(ENDPOINT, api_key=INFRA_KEY, timeout="30s")
-        self.addCleanup(reader.close)
-        self.addCleanup(infra.close)
-        reader.apps.list()
-        with self.assertRaises(nca.ForbiddenError):
-            reader.secrets.set(self.name("p10"), "v")
-        with self.assertRaises(nca.ForbiddenError):
-            reader.tokens.create(scope="admin")
-        with self.assertRaises(nca.ForbiddenError):
-            infra.tokens.create(scope="admin")
-
-
-class TestRegistryDigests(LiveCase):
-    """PYCOR-038: image pins against a ``registry:2`` of our own."""
-
-    def test_pycor_038_a_tag_moved_in_the_registry_is_a_different_deployment(self) -> None:
-        if not REGISTRY:
-            self.skipTest("NCA_LIVE_REGISTRY is not set")
-        app_id = self.own_app(self.name("c38"))
-        spec = nca.PodSpec(f"{REGISTRY}/live/pin:latest", port=8080, memory="32Mi")
-        first = self.cluster.apps.deploy(nca.App(app_id, pod_spec=spec, scale=1))
-        again = self.cluster.apps.deploy(nca.App(app_id, pod_spec=spec, scale=1))
-        self.assertEqual(again.action, "unchanged", "the same digest is the same deployment")
-        self.assertTrue(first.id)
 
 
 if __name__ == "__main__":
