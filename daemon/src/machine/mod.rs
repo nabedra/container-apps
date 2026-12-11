@@ -269,7 +269,7 @@ async fn feed(ctx: MachineContext, mut shutdown: tokio::sync::watch::Receiver<bo
     let mut authorization_changed = false;
     let mut authorization_updates = ctx.authorization.changed();
     let mut views = ctx.view.subscribe();
-    let mut last_ok: Option<(LogIndex, u64, Vec<PeerRoute>)> = None;
+    let mut last_ok: Option<((LogIndex, u64, u64), Vec<PeerRoute>)> = None;
     // The DNS table depends on the endpoints alone: rebuilt only when they change (count and
     // content digest), not for every new view. A machine whose apps reach thousands of
     // endpoints otherwise rebuilds thousands of names on a runtime worker per status change.
@@ -279,10 +279,9 @@ async fn feed(ctx: MachineContext, mut shutdown: tokio::sync::watch::Receiver<bo
         if let Some(v) = current {
             let ingress = v.record.info.ingress
                 || v.record.info.labels.get("ingress").map(String::as_str) == Some("true");
-            if let Some((_, _, peers)) = last_ok
-                .as_ref()
-                .filter(|(cursor, sections, _)| *cursor == v.cursor && *sections == v.sections_hash)
-            {
+            // The voter can advance the endpoint book after the rest of the same view.
+            let stamp = (v.cursor, v.sections_hash, v.endpoints_digest);
+            if let Some((_, peers)) = last_ok.as_ref().filter(|(loaded, _)| *loaded == stamp) {
                 if (repair_overlay || authorization_changed)
                     && peers.iter().any(|peer| peer.overlay.is_some())
                     && let Err(e) =
@@ -299,7 +298,6 @@ async fn feed(ctx: MachineContext, mut shutdown: tokio::sync::watch::Receiver<bo
                     }
                 }
             } else {
-                let cursor = v.cursor;
                 let block = v.record.block;
                 match prepare_feed(v.clone(), dns_of, ingress).await {
                     Ok(inputs) => {
@@ -335,13 +333,13 @@ async fn feed(ctx: MachineContext, mut shutdown: tokio::sync::watch::Receiver<bo
                             ctx.status.view_loaded(&v);
                         }
                         if ok {
-                            last_ok = Some((cursor, v.sections_hash, inputs.peers));
+                            last_ok = Some((stamp, inputs.peers));
                         }
                     }
                     Err(e) => tracing::warn!("network feed preparation failed: {e}"),
                 }
             }
-            if repair_overlay && let Some((_, _, peers)) = &last_ok {
+            if repair_overlay && let Some((_, peers)) = &last_ok {
                 check_overlay_sessions(&ctx, &v, peers).await;
             }
         }

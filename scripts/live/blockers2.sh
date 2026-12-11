@@ -353,17 +353,32 @@ PY
 stream_start() {
 	local name=$1 hosts=$2 ips
 	ips=$(printf '%s' "$INGRESS_IPS" | tr ' ' ',')
-	rm -f "$WORK/$name.flow" "$WORK/$name.flow.stop"
+	rm -f "$WORK/$name.flow" "$WORK/$name.flow.stop" "$WORK/$name.flow.plan" "$WORK/$name.open-loop"
+	if [ "${FLOW_OPEN_LOOP:-0}" = 1 ]; then touch "$WORK/$name.open-loop"; fi
 	FLOW_BODY=1 FLOW_PERIOD=${3:-0.1} FLOW_THREADS=${4:-1} python3 "$HERE/request_stream.py" "$WORK/$name.flow" "$ips" "$hosts" ${FLOW_TIMEOUT:-2} >/dev/null 2>>"$LOG" &
 	echo $! >"$WORK/$name.pid"
 	disown $!
 }
 stream_stop() {
-	touch "$WORK/$1.flow.stop"
+	if [ -f "$WORK/$1.open-loop" ]; then
+		python3 - "$WORK/$1.flow.stop" <<'PY'
+import os
+import sys
+import time
+
+path = sys.argv[1]
+with open(path + ".tmp", "w") as stop:
+    # Publish before the deadline so neither scheduler can start an extra slot.
+    stop.write(str(time.monotonic() + 0.1))
+os.replace(path + ".tmp", path)
+PY
+	else
+		touch "$WORK/$1.flow.stop"
+	fi
 	if [ -f "$WORK/$1.pid" ]; then
 		for _ in $(seq 1 100); do kill -0 "$(cat "$WORK/$1.pid")" 2>/dev/null || break; sleep 0.2; done
 	fi
-	rm -f "$WORK/$1.flow.stop" "$WORK/$1.pid"
+	rm -f "$WORK/$1.flow.stop" "$WORK/$1.pid" "$WORK/$1.open-loop"
 }
 # stream_sum NAME: "N total, F failed, S slower than 1 s" (a failure is any answer but 200).
 stream_sum() {
@@ -790,32 +805,175 @@ step_signals() {
 
 # ── ROLL: COR-082 ───────────────────────────────────────────────────────────────────────────
 
-roll_analyse() { # NAME OLDVER NEWVER T_DEPLOY_DONE_MS
-	python3 - "$WORK/$1.flow" "$2" "$3" "$4" <<'PY'
+declare -A ROLL_IMAGES=()
+
+roll_topology() {
+	nca_on m1 machines >"$WORK/roll-machines.json" || return 1
+	python3 - "$WORK/roll-machines.json" "$(ip_of m1)" "$(ip_of m2)" "$(ip_of m3)" <<'PY'
+import json
 import sys
-rows = [l.split() for l in open(sys.argv[1])]
-old, new, t_done = sys.argv[2], sys.argv[3], int(sys.argv[4])
-failed = [r for r in rows if r[4] != "200"]
-vers = {}
-for r in rows:
-    if len(r) >= 8 and r[4] == "200":
-        v = r[7].rsplit("_", 1)[-1]
-        vers[v] = vers.get(v, 0) + 1
-end = max(int(r[1]) for r in rows)
-last = [r for r in rows if int(r[0]) >= end - 25000 and r[4] == "200"]
-tail_new = sum(1 for r in last if r[7].rsplit("_", 1)[-1] == new)
-slow = sum(1 for r in rows if r[4] == "200" and float(r[5]) > 1)
-print(f"{len(rows)} requests, {len(failed)} failed, {slow} slower than 1 s, answers by version {vers}, last 25 s: {tail_new} of {len(last)} from {new}")
-sys.exit(0 if not failed and old in vers and new in vers and last and tail_new == len(last) and len(rows) >= 6000 else 1)
+
+machines = json.load(open(sys.argv[1]))["items"]
+active = {m["address"].rsplit(":", 1)[0] for m in machines if m["status"] == "active"}
+ingress = {m["address"].rsplit(":", 1)[0] for m in machines if m["ingress"]}
+print(f"{len(active)} active machines and {len(ingress)} ingress machines")
+sys.exit(not (len(machines) == 3 and active == set(sys.argv[2:]) and ingress == set(sys.argv[2:4])))
 PY
 }
 
-# roll_warm APP HOST: before a stream starts (decision 88), wait until the route answers 200 through every ingress machine the
+roll_prepare_images() {
+	local repo=127.0.0.1:5510/cor082/web registry=registry:2.8.3 archive="$WORK/roll-images.tar"
+	local base=python:3.11-slim-bookworm
+	local version m tag digest image_container
+	local -a tagged=()
+	docker image inspect "$registry" >/dev/null 2>&1 || timeout 300 docker pull "$registry" >>"$LOG" 2>&1 || return 1
+	docker image inspect "$base" >/dev/null 2>&1 || timeout 300 docker pull "$base" >>"$LOG" 2>&1 || return 1
+	for version in v1 v2 v3 v4; do
+		tag="$repo:$version"
+		image_container=$(docker create --pull=never "$base" 2>>"$LOG") || return 1
+		printf '%s\n' "$version" >"$WORK/nca-roll-version"
+		if ! docker cp "$WORK/nca-roll-version" "$image_container:/nca-roll-version" >>"$LOG" 2>&1 ||
+			! docker cp "$HERE/roll_web.py" "$image_container:/nca-roll-server.py" >>"$LOG" 2>&1 ||
+			! docker commit "$image_container" "$tag" >>"$LOG" 2>&1; then
+			docker rm "$image_container" >>"$LOG" 2>&1
+			return 1
+		fi
+		docker rm "$image_container" >>"$LOG" 2>&1 || return 1
+		tagged+=("$tag")
+	done
+	timeout 120 docker save -o "$archive" "$registry" "${tagged[@]}" >>"$LOG" 2>&1 || return 1
+	for m in m1 m2 m3; do
+		MX_TIMEOUT=120 mx "$m" docker load <"$archive" >>"$LOG" 2>&1 || return 1
+		if ! mx "$m" docker inspect cor082-registry >/dev/null 2>&1 </dev/null; then
+			mx "$m" docker run -d --name cor082-registry --network host \
+				-e REGISTRY_HTTP_ADDR=127.0.0.1:5510 "$registry" >>"$LOG" 2>&1 </dev/null || return 1
+		fi
+		wait_until 45 "$m rollout registry answers" mx "$m" curl -fsS -m 2 http://127.0.0.1:5510/v2/ || return 1
+		for version in v1 v2 v3 v4; do
+			tag="$repo:$version"
+			mx "$m" docker push "$tag" >>"$LOG" 2>&1 </dev/null || return 1
+			digest=$(mx "$m" docker image inspect --format '{{range .RepoDigests}}{{println .}}{{end}}' "$tag" </dev/null |
+				awk -v prefix="$repo@sha256:" 'index($0, prefix) == 1 { print; exit }')
+			[ -n "$digest" ] || return 1
+			[ "${ROLL_IMAGES[$version]:-$digest}" = "$digest" ] || return 1
+			ROLL_IMAGES[$version]=$digest
+		done
+	done
+	rm -f "$archive"
+	if [ "$(printf '%s\n' "${ROLL_IMAGES[@]}" | sort -u | wc -l)" -ne 4 ]; then return 1; fi
+	for version in v1 v2 v3 v4; do note COR-082 "fixture image $version on m1, m2 and m3: ${ROLL_IMAGES[$version]}"; done
+}
+
+# Report the observed start rate independently per ingress. The 0.1 RPS band allows
+# millisecond timestamps and the phase of the first and last starts.
+roll_rates() {
+	python3 - "$WORK/$1.flow" <<'PY'
+from collections import defaultdict
+import sys
+
+starts = defaultdict(list)
+missed = 0
+for line in open(sys.argv[1]):
+    row = line.split()
+    if row[6] == "DispatchCapacity":
+        missed += 1
+    else:
+        starts[row[2]].append((int(row[0]), float(row[8])))
+plans = {}
+for line in open(sys.argv[1] + ".plan"):
+    ip, _, duration, count = line.split()
+    plans[ip] = (float(duration), int(count))
+ok = len(plans) == 2 and starts.keys() == plans.keys() and not missed
+for ip, samples in sorted(starts.items()):
+    samples.sort()
+    duration, scheduled = plans.get(ip, (0, 0))
+    span = samples[-1][0] - samples[0][0]
+    rate = (len(samples) - 1) * 1000 / span if span > 0 else 0
+    gap = max((b[0] - a[0] for a, b in zip(samples, samples[1:])), default=0)
+    lag_sample = sorted(t[1] for t in samples)
+    p99 = lag_sample[(len(samples) * 99 + 99) // 100 - 1]
+    late = sum(t > 20 for t in lag_sample)
+    print(f" {ip} {rate:.2f} requests/s ({len(samples)}/{scheduled} starts in {duration:.3f} s, "
+          f"max gap {gap} ms, dispatch lag p99 {p99:.1f} ms/max {lag_sample[-1]:.1f} ms, {late} over 20 ms);", end="")
+    ok = ok and scheduled == len(samples) and abs(scheduled - duration * 50) <= 1.01
+    ok = ok and 49.9 <= rate <= 50.1 and p99 <= 20 and lag_sample[-1] <= 100
+print(f" {missed} scheduled dispatches without a client")
+sys.exit(not ok)
+PY
+}
+
+roll_analyse() { # NAME OLDVER NEWVER T_DEPLOY_DONE_MS OLDGEN NEWGEN
+	python3 - "$WORK/$1" "$2" "$3" "$4" "$5" "$6" <<'PY'
+import json
+import re
+import sys
+prefix = sys.argv[1]
+rows = [l.split() for l in open(f"{prefix}.flow")]
+old, new, t_done = sys.argv[2], sys.argv[3], int(sys.argv[4])
+old_gen, new_gen = map(int, sys.argv[5:7])
+failed = [r for r in rows if r[4] != "200"]
+body = re.compile(r"r82-main-(\d+)-[0-9a-f]{8}_(v\d+)_(\d{13})")
+answers = [(row, body.fullmatch(row[7])) for row in rows if row[4] == "200"]
+vers = {}
+seen_by_ingress = {}
+for row, match in answers:
+    if match:
+        version = match[2]
+        vers[version] = vers.get(version, 0) + 1
+        seen_by_ingress.setdefault(row[2], set()).add(version)
+malformed = sum(1 for _, match in answers if not match)
+end = max(int(r[1]) for r in rows)
+last = [match for row, match in answers if int(row[0]) >= end - 25000]
+tail_new = sum(1 for match in last if match and match[2] == new)
+slow = sum(1 for r in rows if r[4] == "200" and float(r[5]) > 1)
+late_old = sum(1 for row, match in answers if int(row[1]) >= t_done + 5000 and match and match[2] == old)
+
+ready = {}
+for event in json.load(open(f"{prefix}.ready.json"))["items"]:
+    data = event["data"]
+    if data["app_id"] == "r82" and data["generation"] == new_gen:
+        ready[int(data["pod_id"].split(":")[1])] = event["timestamp"]
+sigterm = {}
+term_exit = {}
+for line in open(f"{prefix}.terms"):
+    _, name, term, kill, die = line.split()
+    match = re.fullmatch(r"nca-r82-main-(\d+)-g(\d+)", name)
+    if match and int(match[2]) == old_gen and term != "-":
+        slot = int(match[1])
+        sigterm[slot] = int(term) // 1_000_000
+        if kill == "-" and die != "-" and int(die) >= int(term):
+            term_exit[slot] = (int(die) - int(term)) // 1_000_000
+
+first_new = {}
+after_sigterm = 0
+for _, match in answers:
+    if not match:
+        continue
+    slot, version, arrived = int(match[1]), match[2], int(match[3])
+    if version == new:
+        first_new[slot] = min(first_new.get(slot, arrived), arrived)
+    elif version == old and slot in sigterm and arrived >= sigterm[slot]:
+        after_sigterm += 1
+holds = {slot: start - ready[slot] for slot, start in first_new.items() if slot in ready}
+slots = {0, 1, 2}
+timing_ok = holds.keys() == slots and term_exit.keys() == slots and min(holds.values()) >= 10000 and not after_sigterm
+generation_ok = old_gen < new_gen and len(seen_by_ingress) == 2 and all(v == {old, new} for v in seen_by_ingress.values())
+tails = {ip: max(int(r[0]) for r in rows if r[2] == ip) - t_done for ip in seen_by_ingress}
+# The last scheduled start can be up to one 20 ms period before the 30 s cutoff.
+tail_ok = len(tails) == 2 and min(tails.values()) >= 29975
+print(f"{len(rows)} requests, {len(failed)} failed, {malformed} invalid response identities, {slow} slower than 1 s, answers by version {vers}, last 25 s: {tail_new} of {len(last)} from {new}, {late_old} old answers after completion + 5 s; "
+      f"first new request minus readiness in ms by slot: {holds}, {after_sigterm} old backend arrivals at or after SIGTERM, "
+      f"old process exit after SIGTERM without SIGKILL in ms by slot: {term_exit}, last request starts after completion in ms by ingress: {tails}")
+sys.exit(0 if not failed and not malformed and generation_ok and tail_ok and last and tail_new == len(last) and len(rows) >= 6000 and not late_old and timing_ok else 1)
+PY
+}
+
+# roll_warm APP HOST [PATH]: before a stream starts (decision 88), wait until the route answers 200 through every ingress machine the
 # stream uses: 20 consecutive 200 answers from each, within 30 s (else a FAIL line and status 1). A NOTE says how long it took
 # and how many non-200 answers (by code, 000 = no answer) were seen meanwhile: the proxies load a fresh app's upstreams a moment
 # after it reads ready, and that number is evidence for that product observation, not part of what COR-082 measures.
 roll_warm() {
-	local app=$1 host=$2 t0 ip code all=0 total=0 bad=0 per="" cs="" c
+	local app=$1 host=$2 path=${3:-/} t0 ip code all=0 total=0 bad=0 per="" cs="" c
 	declare -A streak=() nb=() codes=()
 	for ip in $INGRESS_IPS; do
 		streak[$ip]=0
@@ -825,7 +983,7 @@ roll_warm() {
 	while [ $(($(now_ms) - t0)) -lt 30000 ]; do
 		all=1
 		for ip in $INGRESS_IPS; do
-			code=$(curl -s -m 2 -o /dev/null -w '%{http_code}' -H "Host: $host" "http://$ip/" 2>/dev/null) || true
+			code=$(curl -s -m 2 -o /dev/null -w '%{http_code}' -H "Host: $host" "http://$ip$path" 2>/dev/null) || code=000
 			total=$((total + 1))
 			if [ "$code" = 200 ]; then
 				streak[$ip]=$((streak[$ip] + 1))
@@ -843,44 +1001,158 @@ roll_warm() {
 	for ip in $INGRESS_IPS; do per="$per $ip:${nb[$ip]}"; done
 	for c in "${!codes[@]}"; do cs="$cs $c x${codes[$c]}"; done
 	if [ "$all" != 1 ]; then
-		fail COR-082 "warm-up of $app ($host) did not finish: 20 consecutive 200 answers from every ingress machine were not reached within 30 s ($total requests, $bad non-200:${cs:- none}; non-200 per ingress machine:$per)"
+		fail COR-082 "warm-up of $app ($host$path) did not finish: 20 consecutive 200 answers from every ingress machine were not reached within 30 s ($total requests, $bad non-200:${cs:- none}; non-200 per ingress machine:$per)"
 		return 1
 	fi
-	note COR-082 "warm-up of $app ($host) before its stream: 20 consecutive 200 answers from each of the $(echo $INGRESS_IPS | wc -w) ingress machines after $(($(now_ms) - t0)) ms, $total requests, $bad non-200 answers meanwhile (${cs:- none}; per ingress machine:$per)"
+	note COR-082 "warm-up of $app ($host$path) before its stream: 20 consecutive 200 answers from each of the $(echo $INGRESS_IPS | wc -w) ingress machines after $(($(now_ms) - t0)) ms, $total requests, $bad non-200 answers meanwhile (${cs:- none}; per ingress machine:$per)"
 }
 
+roll_diagnostics() { # RUN START_EPOCH
+	local run=$1 since=$2 m
+	for m in m1 m2 m3; do
+		mx "$m" journalctl -u nca --no-pager -o short-iso-precise --since "@$since" </dev/null 2>&1 |
+			grep -viE 'token|api.?key|secret' >"$WORK/$run-$m-daemon.log"
+		mx "$m" awk '$3 ~ /^nca-r82(k)?-/' /root/events.log </dev/null >"$WORK/$run-$m-events.log" 2>&1
+		mx "$m" ip -4 route show dev nca-wg </dev/null >"$WORK/$run-$m-overlay-routes.txt" 2>&1
+		if [ "$m" != m3 ]; then
+			mx "$m" docker logs --since "$since" nca-caddy </dev/null >"$WORK/$run-$m-caddy.log" 2>&1
+			mx "$m" docker logs --since "$since" nca-caddy-dns </dev/null >"$WORK/$run-$m-caddy-dns.log" 2>&1
+		fi
+	done
+}
+
+roll_deploy() { # APP VERSION [WAIT]
+	local app=$1 version=$2
+	mkdeploy "$app" "${3:-}" --image "${ROLL_IMAGES[$version]}" --scale 3 --cpu 0.2 --mem 128 \
+		--health /health --route "$app.b2.test" --env "ROLL_APP=$app" --cmd 'exec python3 /nca-roll-server.py'
+}
+
+roll_preflight() { # validate a steady 50 requests/s per ingress before deploying
+	local app=$1 name="$1-preflight" rates failures
+	FLOW_OPEN_LOOP=1 FLOW_PATH=/ FLOW_TIMEOUT=2 stream_start "$name" "$app.b2.test" 0.02
+	sleep 10
+	stream_stop "$name"
+	failures=$(stream_failed "$name")
+	local ok=1
+	rates=$(roll_rates "$name") || ok=0
+	printf '%s\n' "$app preflight: $(stream_total "$name") requests, $failures failed.$rates"
+	[ "$failures" = 0 ] && [ "$ok" = 1 ]
+}
+
+# The old and new Docker containers can share a slot. Retain the generation as well as the slot.
+roll_containers() {
+	local m
+	for m in m1 m2 m3; do
+		ctns_on "$m" | awk -v m="$m" '$2 ~ /^r82k\// { print m, $0 }'
+	done
+}
+
+roll_control() (
+	local old_rows old_generation new_row slot new_m new_name killed_m killed_cid killed_name
+	local deploy_pid deadline started killed preflight
+	roll_deploy r82k v1 150 || return 1
+	roll_warm r82k r82k.b2.test >/dev/null || return 1
+	if ! preflight=$(roll_preflight r82k); then echo "$preflight"; return 1; fi
+	old_rows=$(roll_containers)
+	if [ "$(wc -l <<< "$old_rows")" != 3 ]; then echo "expected three original pods"; return 1; fi
+	read -r _ _ _ _ old_generation _ <<< "$old_rows"
+	FLOW_OPEN_LOOP=1 FLOW_PATH=/ FLOW_TIMEOUT=2 stream_start r82k r82k.b2.test 0.02
+	trap 'stream_stop r82k' EXIT
+	sleep 4
+
+	roll_deploy r82k v2 &
+	deploy_pid=$!
+	deadline=$((SECONDS + 30))
+	while true; do
+		new_row=$(roll_containers | awk -v old="$old_generation" '$5 != old { print; exit }')
+		[ -z "$new_row" ] || break
+		if [ "$SECONDS" -ge "$deadline" ]; then echo "replacement did not start"; return 1; fi
+		sleep 0.05
+	done
+	read -r new_m _ slot _ _ new_name <<< "$new_row"
+	read -r killed_m killed_cid _ _ _ killed_name < <(awk -v slot="$slot" '$3 == slot' <<< "$old_rows") || return 1
+	mx "$killed_m" docker kill --signal KILL "$killed_cid" </dev/null >>"$LOG" 2>&1 || return 1
+	wait "$deploy_pid" || return 1
+	sleep 3
+	stream_stop r82k
+	trap - EXIT
+
+	started=$(ev_times "$new_m" "$new_name" start | head -n 1)
+	killed=$(ev_times "$killed_m" "$killed_name" kill 9 | head -n 1)
+	if [ -z "$started" ] || [ -z "$killed" ] || [ "$killed" -lt "$started" ]; then
+		echo "cannot establish replacement start and old SIGKILL order"; return 1
+	fi
+	printf '%s ' "$preflight. scale=3; $killed_m/$killed_name SIGKILL $(((killed - started) / 1000000)) ms after its replacement $new_m/$new_name started (start_ns=$started kill_ns=$killed);"
+	local ok=1
+	awk -v kill_ms="$((killed / 1000000))" '
+		$5 != 200 && $2 < kill_ms { before++ }
+		$5 != 200 && $1 <= kill_ms && $2 >= kill_ms { interrupted++ }
+		$5 != 200 { failed++ }
+		END {
+			printf "%d requests with a 2 s timeout, %d failed (%d before SIGKILL, %d in flight at SIGKILL)\n", NR, failed, before, interrupted
+			exit !(before == 0 && interrupted >= 1)
+		}
+	' "$WORK/r82k.flow" || ok=0
+	roll_rates r82k || ok=0
+	[ "$ok" = 1 ]
+)
+
 step_roll() {
-	local run ok t0 out old new cid before f
-	app_json r82 3 "$(web_cmd r82 v1 trap)" --route r82.b2.test || { fail COR-082 "deploy of r82 failed"; return 1; }
+	local run ok t0 t_done since out rates old new old_gen new_gen
+	if out=$(roll_topology); then note COR-082 "$out"; else fail COR-082 "expected three active machines, exactly m1 and m2 ingress ($out)"; return 1; fi
+	roll_prepare_images || { fail COR-082 "could not prepare four pinned fixture images"; return 1; }
+	roll_deploy r82 v1 150 || { fail COR-082 "deploy of r82 failed"; return 1; }
+	roll_warm r82 r82.b2.test || return 1
+	since=$(date +%s)
+	if out=$(roll_preflight r82); then
+		note COR-082 "$out"
+	else
+		roll_diagnostics r82-preflight "$since"
+		fail COR-082 "$out"
+		return 1
+	fi
 	old=v1
+	old_gen=$(gen_of r82)
 	for run in 1 2 3; do
 		new="v$((run + 1))"
 		roll_warm r82 r82.b2.test || return 1
-		stream_start "roll$run" r82.b2.test 0.02 1
+		since=$(date +%s)
+		FLOW_OPEN_LOOP=1 FLOW_PATH=/ FLOW_TIMEOUT=2 stream_start "roll$run" r82.b2.test 0.02
 		sleep 5
 		t0=$(now_ms)
-		python3 "$HERE/mkapp.py" r82 --image busybox:stable --scale 3 --cpu 0.05 --mem 48 --health / --route r82.b2.test --cmd "$(web_cmd r82 "$new" trap)" | on_m1 b2-r82.json &&
-			deploy_file b2-r82.json 150 >>"$LOG" 2>&1
-		sleep 25
+		if ! roll_deploy r82 "$new" 150; then
+			stream_stop "roll$run"
+			roll_diagnostics "roll$run" "$since"
+			fail COR-082 "run $run deploy did not finish"
+			return 1
+		fi
+		t_done=$(now_ms)
+		sleep 30
 		stream_stop "roll$run"
-		out=$(roll_analyse "roll$run" "$old" "$new" "$(now_ms)") && ok=1 || ok=0
-		verdict COR-082 "$ok" "run $run ($old -> $new, 50 requests per second per ingress machine and host, new connection each, 2 s time-out, ingress m1 and m2): $out; rollout and tail took $(($(now_ms) - t0)) ms"
+		new_gen=$(gen_of r82)
+		nca_on m1 events --types pod.ready --limit 1000 >"$WORK/roll$run.ready.json"
+		term_report r82 >"$WORK/roll$run.terms"
+		if out=$(roll_analyse "roll$run" "$old" "$new" "$t_done" "$old_gen" "$new_gen" 2>>"$LOG"); then
+			ok=1
+		else
+			ok=0
+		fi
+		rates=$(roll_rates "roll$run") || ok=0
+		if [ "$ok" != 1 ]; then roll_diagnostics "roll$run" "$since"; fi
+		verdict COR-082 "$ok" "run $run ($old -> $new, 50 requests per second per ingress machine and host, new connection each, 2 s time-out, ingress m1 and m2): $out; rollout and tail took $(($(now_ms) - t0)) ms;$rates"
 		old=$new
+		old_gen=$new_gen
 	done
-	# negative control: a SIGKILL of the only pod of a one-pod app must show up as failed requests
-	app_json r82k 1 "$(web_cmd r82k v1 trap)" --route r82k.b2.test || { fail COR-082 "deploy of r82k failed"; return 1; }
-	roll_warm r82k r82k.b2.test || return 1
-	stream_start r82k r82k.b2.test 0.02 1
-	sleep 4
-	for m in m1 m2 m3; do ctns_on "$m" | awk -v a="r82k/" 'index($2, a) == 1 {print $1}' | while read -r cid; do mx "$m" docker kill "$cid" >>"$LOG" 2>&1 </dev/null; done; done
-	sleep 15
-	stream_stop r82k
-	f=$(stream_failed r82k)
-	[ "$f" -ge 1 ] && ok=1 || ok=0
-	verdict COR-082 "$ok" "negative control: killing the only pod's container (SIGKILL, no withdrawal) under the same stream produces $f failed requests of $(stream_total r82k) (want at least 1: the generator can see a drop)"
+	since=$(date +%s)
+	if out=$(roll_control); then
+		ok=1
+	else
+		ok=0
+		roll_diagnostics r82k "$since"
+	fi
+	verdict COR-082 "$ok" "negative control: $out"
 	nca_on m1 app remove r82k >>"$LOG" 2>&1
 	nca_on m1 app remove r82 >>"$LOG" 2>&1
-	note COR-082 "not checked here: the 'old pod leaves traffic before SIGTERM' timing (COR-213 above measures it), the 'a new pod gets traffic only after 10 s healthy' timing"
 	return 0
 }
 

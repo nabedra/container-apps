@@ -41,8 +41,10 @@ mod mach;
 mod sg;
 mod support;
 
+use nabedra_container_apps::types::{Command, InstanceId, InstanceStatus, PeerRoute, now_ms};
 use serde_json::json;
 use sg::*;
+use std::net::IpAddr;
 use std::time::{Duration, Instant};
 use support::fakes::FakeHealth;
 use support::v2::*;
@@ -73,33 +75,79 @@ fn ms(d: Duration) -> u128 {
 /// COR-213 [B], rollout retire (decision 55, v2.md §9 `draining`): a three-pod app on three
 /// machines is updated from v1 to v2. Each of the three old pods leaves the resolver and the
 /// proxy of all three machines, reads `draining` in the samples between that and SIGTERM, and is
-/// sent SIGTERM no earlier than the last machine's withdrawal and once only. The readiness hold
-/// is unchanged and the gate comes after it: the first old pod is withdrawn at least 9.5 s after
-/// the first new pod was listed (the 10 s healthy hold), and SIGTERM follows its withdrawal by at
-/// most 1.5 s (`GATE rollout` lines; the measured hold and gate are printed as `HOLD`).
+/// sent SIGTERM no earlier than the last machine's withdrawal and once only. Every replacement
+/// first appears in DNS and ingress after the 10 s hold measured from its committed ready event.
+/// The corresponding old copy stays listed until the handoff (`HOLD` lines).
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn cor213_cause_rollout_retire() {
     let f = serving(0, 3, 3).await;
     let mut cap = Capture::begin(&f, "web", clients(&f)).await;
     cap.settle().await;
+    let before = cap.before.clone();
+    let clock = Instant::now();
+    let wall_ms = now_ms();
     cap.mark();
     f.api().deploy(web_v("web", 3, 2)).await.ok();
     let run = cap.finish(3, secs(180)).await;
     let gates = run.check_sampled("rollout", 3, &["draining"]);
-    let new = run.first_new_listing().expect("a new pod was listed");
+    let events = f.api().events_after(0, &["pod.ready"]).await;
+    let pods = pod_refs(&f, "web").await;
+    for old in &before {
+        let next = pods
+            .iter()
+            .find(|p| p.slot == old.slot && p.generation > old.generation)
+            .expect("slot has a replacement pod");
+        let ready_at = events
+            .iter()
+            .find(|e| e["data"]["pod_id"] == json!(next.id))
+            .and_then(|e| e["timestamp"].as_i64())
+            .expect("replacement readiness was committed");
+        let first = run
+            .changes
+            .iter()
+            .find(|c| c.at >= clock && c.listed && c.ip == next.ip)
+            .expect("replacement was listed");
+        let hold_ms = wall_ms + ms(first.at.duration_since(clock)) as i64 - ready_at;
+        eprintln!(
+            "HOLD slot={} ready_to_first_listing_ms={hold_ms}",
+            next.slot
+        );
+        assert!(
+            hold_ms >= 9_975,
+            "replacement listed during healthy hold: {hold_ms} ms"
+        );
+        for &machine in &run.machines {
+            for plane in [Plane::Resolver, Plane::Proxy] {
+                let old_off = run
+                    .changes
+                    .iter()
+                    .find(|c| {
+                        c.at >= clock
+                            && c.machine == machine
+                            && c.plane == plane
+                            && !c.listed
+                            && c.ip == old.ip
+                    })
+                    .expect("old pod was withdrawn");
+                let next_on = run
+                    .changes
+                    .iter()
+                    .find(|c| {
+                        c.at >= clock
+                            && c.machine == machine
+                            && c.plane == plane
+                            && c.listed
+                            && c.ip == next.ip
+                    })
+                    .expect("replacement was listed");
+                assert!(
+                    next_on.at <= old_off.at,
+                    "slot had no backend on node {machine} ({plane:?})"
+                );
+            }
+        }
+    }
     let first = gates.iter().min_by_key(|g| g.sigterm).unwrap();
-    let hold = first.first_off.expect("withdrawn") - new;
-    eprintln!(
-        "HOLD cause=rollout first_new_pod_listed_to_first_old_withdrawal_ms={} \
-         withdrawal_to_sigterm_ms={} new_listed_to_sigterm_ms={}",
-        ms(hold),
-        ms(first.span()),
-        rel(new, first.sigterm)
-    );
-    assert!(
-        hold >= Duration::from_millis(9_500),
-        "the first old pod was withdrawn {hold:?} after the first new pod was listed (hold 10 s)"
-    );
     assert!(
         first.span() <= Duration::from_millis(1_500),
         "SIGTERM came {:?} after the withdrawal",
@@ -635,6 +683,234 @@ async fn cor213_edge_a_one_machine_cluster_passes_at_once() {
         g.span() <= Duration::from_millis(700),
         "SIGTERM {:?} after the withdrawal on a one-machine cluster",
         g.span()
+    );
+    f.shutdown().await;
+}
+
+/// COR-082: the ingress retains the overlay peer of a withdrawn pod through SIGTERM and
+/// drops it after the pod is removed. Node 0 is the ingress and only the workers can run
+/// the old and new copies, on separate machines.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn cor213_edge_a_withdrawn_pods_machine_stays_a_peer_until_the_pod_is_gone() {
+    let one_pod = || mach::Spec::exact(0.3, 256, 10);
+    let f = build(2, vec![tiny(), one_pod(), one_pod()], 1, None).await;
+    for worker in [1, 2] {
+        f.api()
+            .label(&f.id(worker), json!({"ingress": null}))
+            .await
+            .ok();
+    }
+    f.api().deploy(web("web", 1)).await.ok();
+    wait_serving(&f.api(), "web", 1, 120).await;
+    let old = pod_refs(&f, "web").await[0].clone();
+    assert_ne!(old.machine, 0, "node 0 takes no pod");
+    let host = f.id(old.machine);
+    let net = &f.c.nodes[0].net;
+    let has_peer = |peers: &[PeerRoute]| peers.iter().any(|p| p.machine.to_string() == host);
+    let first = wait_until(
+        secs(30),
+        "ingress peers with the old pod's worker",
+        || async {
+            let installs = net.ensures.lock().unwrap();
+            installs
+                .last()
+                .filter(|(_, peers)| has_peer(peers))
+                .map(|_| installs.len() - 1)
+        },
+    )
+    .await;
+
+    let world = &f.c.world;
+    world.set_stop_delay("fixture/web", secs(5));
+    let seq = world.last_seq();
+    f.api().deploy(web_v("web", 1, 2)).await.ok();
+    wait_until(secs(120), "the withdrawn pod receives SIGTERM", || async {
+        sigterms(world, seq)
+            .into_iter()
+            .find(|stop| stop.ip == Some(old.ip))
+    })
+    .await;
+    assert!(
+        net.ensures.lock().unwrap()[first..]
+            .iter()
+            .all(|(_, peers)| has_peer(peers)),
+        "ingress dropped the overlay peer before the old pod left service"
+    );
+    assert!(
+        world
+            .running_on(old.machine)
+            .iter()
+            .any(|c| c.spec.ip == Some(old.ip)),
+        "the old pod is still in its stop grace period"
+    );
+    let pods = pod_refs(&f, "web").await;
+    let new = pods
+        .iter()
+        .find(|p| p.generation != old.generation)
+        .expect("one replacement pod");
+    assert_ne!(new.machine, old.machine);
+
+    wait_until(
+        secs(30),
+        "ingress drops the peer once the old pod is gone",
+        || async {
+            net.last_peers()
+                .filter(|(_, peers)| !has_peer(peers))
+                .map(|_| ())
+        },
+    )
+    .await;
+    assert!(
+        world
+            .containers()
+            .iter()
+            .any(|c| { c.machine == old.machine && c.spec.ip == Some(old.ip) && c.removed }),
+        "the ingress peer is gone after the old container is removed"
+    );
+    f.shutdown().await;
+}
+
+/// COR-082: losing the old copy cannot promote its replacement early, and a readiness
+/// failure of the replacement starts a fresh hold. The other slot stays in service.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn cor082_traffic_hold_survives_old_copy_loss_and_resets_after_readiness_loss() {
+    let one_pod = || mach::Spec::exact(0.3, 256, 10);
+    let f = build(4, vec![tiny(), one_pod(), one_pod(), one_pod()], 1, None).await;
+    let api = f.api();
+    api.deploy(web("web", 2)).await.ok();
+    wait_serving(&api, "web", 2, 120).await;
+    let before = pod_refs(&f, "web").await;
+    let generation = before[0].generation;
+    api.deploy(web_v("web", 2, 2)).await.ok();
+    let next = wait_until(secs(60), "replacement passes readiness", || async {
+        let rows = pods_now(&api, "web").await;
+        pod_refs(&f, "web").await.into_iter().find(|p| {
+            p.generation > generation
+                && rows
+                    .iter()
+                    .any(|r| r["id"] == json!(p.id) && r["ready"] == json!(true))
+        })
+    })
+    .await;
+
+    let old = before.iter().find(|p| p.slot == next.slot).unwrap();
+    let initially_ready = Instant::now();
+    let surviving = before.iter().find(|p| p.slot != next.slot).unwrap();
+    let raft = f.c.nodes[0].cluster().raft.as_ref().unwrap();
+    f.c.partition(old.machine);
+    raft.propose(
+        Command::SetMachineState {
+            id: f.c.nodes[old.machine].id(),
+            state: None,
+            reachable: Some(false),
+            joined: None,
+            labels: None,
+        },
+        None,
+    )
+    .await
+    .expect("leader available")
+    .expect("old worker marked unreachable");
+    wait_until(secs(5), "the lost copy is removed", || async {
+        pod_refs(&f, "web")
+            .await
+            .iter()
+            .all(|p| p.id != old.id)
+            .then_some(())
+    })
+    .await;
+
+    let proxy = &f.c.nodes[0].proxy;
+    let old_ip = IpAddr::V4(old.ip);
+    let surviving_ip = IpAddr::V4(surviving.ip);
+    let next_ip = IpAddr::V4(next.ip);
+    let upstreams = || {
+        proxy
+            .last_routes()
+            .into_iter()
+            .flat_map(|route| route.upstreams)
+            .map(|addr| addr.ip())
+            .collect::<std::collections::BTreeSet<_>>()
+    };
+    wait_until(
+        secs(5),
+        "ingress updates after losing the old copy",
+        || async {
+            let ips = upstreams();
+            (!ips.contains(&old_ip) && ips.contains(&surviving_ip)).then_some(())
+        },
+    )
+    .await;
+    assert!(
+        !upstreams().contains(&next_ip),
+        "the lost copy bypassed the hold"
+    );
+
+    // The production probe tolerates three failures five seconds apart. Apply the same
+    // machine status transitions directly so the loss is committed within the first hold.
+    let instance = InstanceId::new("web", "main", next.slot);
+    let instance = &instance;
+    let allocated_at = next.id.rsplit(':').next().unwrap().parse().unwrap();
+    let machine = f.c.nodes[next.machine].id();
+    let generation = next.generation;
+    let transition = |status| async move {
+        raft.propose(
+            Command::Batch {
+                commands: vec![
+                    Command::RecordPodDetail {
+                        instance: instance.clone(),
+                        generation,
+                        machine,
+                        allocated_at,
+                        status,
+                        message: None,
+                    },
+                    Command::RecordStatus {
+                        instance: instance.clone(),
+                        generation,
+                        machine,
+                        allocated_at,
+                        status,
+                    },
+                ],
+            },
+            None,
+        )
+        .await
+        .expect("leader available")
+        .expect("replacement readiness committed");
+    };
+    transition(InstanceStatus::Starting).await;
+    assert!(
+        initially_ready.elapsed() < secs(10),
+        "the loss was outside the first hold"
+    );
+    wait_until(secs(35), "the replacement loses readiness", || async {
+        pods_now(&api, "web")
+            .await
+            .iter()
+            .any(|p| p["id"] == json!(next.id) && p["ready"] == json!(false))
+            .then_some(())
+    })
+    .await;
+    let recovered = Instant::now();
+    transition(InstanceStatus::Ready).await;
+    wait_until(
+        secs(35),
+        "held replacement starts serving without the old copy",
+        || async {
+            let ips = upstreams();
+            assert!(
+                ips.contains(&surviving_ip),
+                "the surviving slot stopped serving"
+            );
+            ips.contains(&next_ip).then_some(())
+        },
+    )
+    .await;
+    assert!(
+        recovered.elapsed() >= secs(10),
+        "the recovered copy skipped its fresh hold"
     );
     f.shutdown().await;
 }

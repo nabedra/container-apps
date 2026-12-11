@@ -163,7 +163,9 @@ impl DispatchChanges {
                 Kind::Job | Kind::Cron => &[Jobs],
                 _ => &[],
             },
-            (Command::RecordStatus { .. }, _) => &[Reconciliation],
+            (Command::RecordStatus { .. } | Command::PromoteRolloutPod { .. }, _) => {
+                &[Reconciliation]
+            }
             (
                 Command::RecordJobAttempt {
                     machine: None,

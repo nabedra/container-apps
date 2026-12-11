@@ -768,8 +768,10 @@ impl StateReader {
     }
 
     /// (D) What every view's endpoint section is made of, in one read transaction: the
-    /// applied index, every active allocation, the machines committed unreachable (their pods
-    /// are not ready endpoints: no traffic, no DNS; decision 43), and each pod's
+    /// applied index, every allocation (the active ones are the endpoints; a stopping one's
+    /// machine stays a peer until it is gone), the machines committed unreachable (their pods
+    /// are not ready endpoints: no traffic, no DNS; decision 43), the pending rollout holds,
+    /// and each pod's
     /// `(app, name, version, spec)` (the spec only when its `version` is not `known`'s for that
     /// pod; versions are never reused, so an unchanged version is an unchanged spec).
     #[allow(clippy::type_complexity)]
@@ -780,13 +782,14 @@ impl StateReader {
         LogIndex,
         Vec<AllocationRecord>,
         std::collections::BTreeSet<MachineId>,
+        BTreeMap<super::rollout::DetailKey, Millis>,
         Vec<(String, String, u64, Option<serde_json::Value>)>,
     )> {
         self.read(|c| {
             let at: Option<i64> = c
                 .query_row("SELECT log_idx FROM applied WHERE id = 1", [], |r| r.get(0))
                 .optional()?;
-            let allocs = db::allocs_where(c, "WHERE state = 'active'", &[])?;
+            let allocs = db::allocs_where(c, "", &[])?;
             let unreachable = c
                 .prepare_cached("SELECT id FROM machine WHERE reachable = 0")?
                 .query_map([], |r| r.get::<_, String>(0))?
@@ -807,7 +810,13 @@ impl StateReader {
                     p.3 = db::get_resource(c, Kind::Pod, &p.0, &p.1)?.map(|r| r.spec);
                 }
             }
-            Ok((at.map(db::u).unwrap_or(0), allocs, unreachable, pods))
+            Ok((
+                at.map(db::u).unwrap_or(0),
+                allocs,
+                unreachable,
+                super::rollout::traffic_holds(c)?,
+                pods,
+            ))
         })
     }
 

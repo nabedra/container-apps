@@ -13,7 +13,7 @@ What each of the 32 guarantees, why a first beta user meets it, and every change
 
 #### Outcome (2026-12-11)
 
-Verified on tree `01d8c6e` of `release/1.1.0` (the daemon and SDK code did not change after it). Of the 32 records, 29 PASS, 3 PARTIAL_PASS and none FAIL. One of the three is a product defect (COR-082); in the other two every check that ran passed and one or two sentences of the pass criteria are not shown as worded. Each record's evidence file has the runs, sources and limits; the summaries of the runs are in [daemon/evidence/launch-2026-12-11](daemon/evidence/launch-2026-12-11/README.md).
+The initial campaign ran on tree `01d8c6e` of `release/1.1.0`. The evidence files identify the source trees for the retests. Of the 32 records, 32 PASS and none PARTIAL_PASS or FAIL. Thirty of them were verified on tree `01d8c6e`; COR-082 and SEC-202 were retested on later trees that change the daemon, and the other thirty were not run again on those trees. The run summaries are in [daemon/evidence/launch-2026-12-11](daemon/evidence/launch-2026-12-11/README.md).
 
 | Record | Verdict | Deciding fact |
 |---|---|---|
@@ -24,7 +24,7 @@ Verified on tree `01d8c6e` of `release/1.1.0` (the daemon and SDK code did not c
 | COR-207 | PASS | |
 | EDGE-203 | PASS | |
 | COR-079 | PASS | |
-| COR-082 | PARTIAL_PASS | Product defect. The first live run lost 1 request of about 6,600 in two of three rolling updates; the single rerun alone lost none in three (6,731, 6,831 and 6,743 requests). Cause: when the withdrawn pod is the last pod of its app on a machine without ingress, the ingress machines drop that machine's WireGuard peer about 0.75 s before the pod stops, while the proxy can still pick the pod for about 0.6 s. The fix is in draft PR #60 and is not verified (1 of 2 attempts used). |
+| COR-082 | PASS | After the peer retention and traffic hold fixes, three live rollouts had 0 failed out of 7,836, 7,842 and 7,838 requests. Nine retired containers exited after SIGTERM without receiving new traffic, and the same-slot SIGKILL control interrupted two requests. |
 | COR-212 | PASS | PARTIAL_PASS in the first pass for two sentences without live evidence; both checks were added to the live script afterwards and run once: a pod that never answers ready answered 0 of 1,495 requests, and the refused-connection and TCP cases agreed in 3 of 3 repetitions. A pod not ready for longer than the 5-minute start-up phase was not run. |
 | COR-213 | PASS | Exit times are measured from each pod's own stop (DECISIONS 88). |
 | COR-037 | PASS | |
@@ -33,13 +33,13 @@ Verified on tree `01d8c6e` of `release/1.1.0` (the daemon and SDK code did not c
 | COR-215 | PASS | |
 | COR-101 | PASS | |
 | COR-301 | PASS | The live memory step asserts a wider bound than the record; the measured steps (38 s and 47.9 s) are inside the record's 60 s. |
-| COR-317 | PARTIAL_PASS | Evidence gap. The live step ran 5 events of each type instead of 20 and has no `volume.attach`, no unmatched event and no webhook comparison; those are shown in process only. |
+| COR-317 | PASS | PARTIAL_PASS in the first pass because the live step was reduced; the step was rewritten to the record's full scenario afterwards (script only) and run once on the binary of tree `01d8c6e`: 20 events of each of the three types, 160 handler runs with 0 wrong counts, all on controllers, all delivered, and 20 of 20 equal in each comparison with the webhook body and the watched event. The volumes had no real disk behind them. |
 | FT-201 | PASS | |
 | FT-202 | PASS | |
 | REC-020 | PASS | Run in a KVM virtual machine: the three machines share one kernel, and an abrupt reboot of the virtual machine is not the loss of a physical disk's write cache. |
 | FT-304 | PASS | Fixed in PR #54 (DECISIONS 87); one in-process fixture test failed once and passed in its single rerun alone. |
 | SEC-002 | PASS | |
-| SEC-202 | PARTIAL_PASS | Evidence gap. The admin row of the matrix has 403 on the 12 machine-local routes and 404 on 6 routes that had no volume or price-sheet fixture; two enrolment sentences (a worker token on the controller-enrolment path, a join token on the peer routes without a certificate) are not in the run set. |
+| SEC-202 | PASS | The retest checked 9,500 route and scope cells across 20 seeds, both role-specific enrolment operations and the peer certificate guard. Six live assertions passed on three controllers. |
 | SEC-204 | PASS | PARTIAL_PASS in the first pass because the live scan ran without the webhook signing secret; the live step was corrected (script only) and rerun once: 13 values in 4 encodings, 0 occurrences, and every webhook request signed with the canary. The wrong-password pull against a real registry is shown in process only. |
 | PYCOR-024 | PASS | |
 | PYCOR-010 | PASS | |
@@ -50,7 +50,7 @@ Verified on tree `01d8c6e` of `release/1.1.0` (the daemon and SDK code did not c
 | PYSEC-001 | PASS | The first live run of the test file crashed in the test harness's TCP proxy (not the SDK); the proxy was fixed in PR #58 and the live run was not repeated after the fix. |
 | PYSEC-004 | PASS | |
 
-Not run in this pass: the five-machine script `blockers.sh` and the `VOLUMES` step of `blockers2.sh`; the SDK live file after the proxy fix; the new test of draft PR #60. No run used a real cloud account.
+The initial campaign omitted the five-machine script `blockers.sh`, the `VOLUMES` step of `blockers2.sh`, the SDK live file after the proxy fix, and the peer retention test from draft PR #60. The COR-082 retest includes that regression. No run used a real cloud account.
 
 Source: the rubrics consolidated on branch `rubrics/1.1.0` (six sweeps and drafts merged, duplicates retired, the orchestrator's corrections applied). The daemon rubric holds 409 records and the Python SDK rubric 75 (COR-219 and EDGE-206 were retired by decision 22, see below). Only the 32 records of the launch set have been verified on the 1.1.0 build (outcome above); every other record is PENDING in [daemon/STATUS.md](daemon/STATUS.md) and [sdk/python/STATUS.md](sdk/python/STATUS.md), and the 1.0.0 verdicts are shown there only for information. The records that left the interface or were merged into another are in [daemon/RETIRED-1.1.0.md](daemon/RETIRED-1.1.0.md) and [sdk/python/RETIRED-1.1.0.md](sdk/python/RETIRED-1.1.0.md).
 

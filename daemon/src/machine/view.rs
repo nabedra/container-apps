@@ -152,8 +152,8 @@ struct AppDiff {
     removed: Vec<EndpointKey>,
 }
 
-/// One voter's endpoint book: every active allocation's endpoint, exact at `at`, and the
-/// changes after `floor`, in order.
+/// One voter's endpoint book: every active allocation's endpoint, exact at `at`, the machines
+/// of the stopping ones, and the endpoint changes after `floor`, in order.
 #[derive(Default)]
 struct Book {
     ready: bool,
@@ -166,6 +166,12 @@ struct Book {
     ports: HashMap<String, HashMap<String, (u64, Vec<u16>)>>,
     /// Every machine's overlay route, read at the last refresh.
     routes: Arc<HashMap<MachineId, PeerRoute>>,
+    /// The machines that still run a withdrawn pod (a stopping allocation) of each app, at
+    /// `at`. A withdrawn pod has no endpoint, but it is a peer of every machine that reaches
+    /// its app until its allocation is gone: a proxy or a pod may send it a request until it
+    /// loads the withdrawal, and the stop gate keeps the pod serving until then (decision 55),
+    /// so its overlay route must outlive the withdrawal, not end with it.
+    draining: HashMap<String, BTreeSet<MachineId>>,
     diffs: VecDeque<(LogIndex, Arc<HashMap<String, AppDiff>>)>,
     refreshed: Option<std::time::Instant>,
 }
@@ -276,9 +282,10 @@ impl Voter {
                 })
                 .collect()
         };
-        let (at, allocs, unreachable, pods) = state.endpoint_source(&|a: &str, p: &str| {
-            known.get(&(a.to_string(), p.to_string())).copied()
-        })?;
+        let (at, allocs, unreachable, pending, pods) =
+            state.endpoint_source(&|a: &str, p: &str| {
+                known.get(&(a.to_string(), p.to_string())).copied()
+            })?;
         let routes = state.overlay_routes()?;
 
         let mut guard = lock(&self.book);
@@ -314,9 +321,38 @@ impl Voter {
         }
         b.ports = ports;
 
+        let holds: std::collections::HashSet<_> = pending
+            .keys()
+            .map(|(instance, generation, allocated_at)| (instance, *generation, *allocated_at))
+            .collect();
+        let ready = |rec: &AllocationRecord| {
+            rec.status == CommittedStatus::Ready
+                && !unreachable.contains(&rec.machine)
+                && !holds.contains(&(&rec.instance, rec.generation, rec.allocated_at))
+        };
+        // A healthy old copy serves its slot until the roll-out commits its retirement.
+        // That commit (after the continuous readiness hold) withdraws the old endpoint
+        // and admits the new one in the same view. If the old copy is unavailable, only
+        // an eligible ready generation can serve this slot.
+        let mut serving_generation: HashMap<&InstanceId, u64> = HashMap::new();
+        for rec in allocs
+            .iter()
+            .filter(|rec| rec.state == AllocationState::Active && ready(rec))
+        {
+            serving_generation
+                .entry(&rec.instance)
+                .and_modify(|g| *g = (*g).min(rec.generation))
+                .or_insert(rec.generation);
+        }
+
         let mut fresh: HashMap<String, BTreeMap<EndpointKey, Endpoint>> = HashMap::new();
-        for rec in allocs {
+        let mut draining: HashMap<String, BTreeSet<MachineId>> = HashMap::new();
+        for rec in &allocs {
             if rec.state != AllocationState::Active {
+                draining
+                    .entry(rec.instance.app.clone())
+                    .or_default()
+                    .insert(rec.machine);
                 continue;
             }
             let p = b
@@ -325,10 +361,10 @@ impl Voter {
                 .and_then(|m| m.get(&rec.instance.pod))
                 .map(|(_, p)| p.clone())
                 .unwrap_or_default();
-            // Only ready pods on reachable machines get traffic and DNS (decision 43).
+            // Only eligible ready pods on reachable machines get traffic and DNS.
             let e = Endpoint {
-                ready: rec.status == CommittedStatus::Ready && !unreachable.contains(&rec.machine),
-                instance: rec.instance,
+                ready: ready(rec) && serving_generation.get(&rec.instance) == Some(&rec.generation),
+                instance: rec.instance.clone(),
                 machine: rec.machine,
                 ip: rec.ip,
                 ports: p,
@@ -338,6 +374,7 @@ impl Voter {
                 .or_default()
                 .insert(e.key(), e);
         }
+        b.draining = draining;
 
         if !b.ready {
             for (app, eps) in fresh {
@@ -493,9 +530,14 @@ fn answer(
         return Err(Error::unavailable("the endpoint book is not loaded yet"));
     }
     let at = b.at;
+    // Peers: the machines hosting the reached apps' pods, a withdrawn pod's machine included
+    // until the pod is gone (`Book::draining`).
     for app in &reach {
         if let Some(a) = b.apps.get(app) {
             peer_set.extend(a.machines.keys().copied().filter(|m| *m != machine));
+        }
+        if let Some(hosts) = b.draining.get(app) {
+            peer_set.extend(hosts.iter().copied().filter(|m| *m != machine));
         }
     }
     sec.peers = peer_set

@@ -426,7 +426,20 @@ pub fn joiner(c: &Cluster, n: u8) -> Joiner {
 
 /// `POST /v2/join` with `bearer` exactly as given in `Authorization: Bearer`.
 pub async fn raw_join_bearer(v2: &V2, bearer: Option<impl AsRef<str>>, j: &Joiner) -> Resp {
-    let body = json!({"install_id": j.install_id, "info": j.info, "csr_pem": j.csr_pem});
+    raw_join_bearer_for_role(v2, bearer, j, None).await
+}
+
+/// Submit a join request with the optional role precondition.
+pub async fn raw_join_bearer_for_role(
+    v2: &V2,
+    bearer: Option<impl AsRef<str>>,
+    j: &Joiner,
+    expected_role: Option<&str>,
+) -> Resp {
+    let mut body = json!({"install_id": j.install_id, "info": j.info, "csr_pem": j.csr_pem});
+    if let Some(role) = expected_role {
+        body["expected_role"] = json!(role);
+    }
     let auth = bearer.map(|b| format!("Bearer {}", b.as_ref()));
     let mut headers: Vec<(&str, &str)> = vec![(
         nabedra_container_apps::v2::DAEMON_VERSION_HEADER,

@@ -317,6 +317,9 @@ pub(crate) fn set_state(
         super::cell_events::clear_machine_drain(ctx, m.id)?;
     }
     super::cell_events::reachability(ctx, &before, Some(&m))?;
+    if !before.reachable && m.reachable {
+        super::rollout::restart_traffic_holds(ctx, m.id)?;
+    }
     if before.reachable != m.reachable && super::route_receipts::active(ctx.c)? {
         super::route_receipts::machine_targets_changed(ctx, &db::allocs_of_machine(ctx.c, m.id)?)?;
     }

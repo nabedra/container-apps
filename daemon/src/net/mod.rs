@@ -239,7 +239,8 @@ impl HostNet for LinuxNet {
 
 // ───────────────────────────── view -> peers, policy, routes ─────────────────────────────
 
-/// Peers this machine needs overlay entries for: machines hosting endpoints in the view.
+/// Peers this machine needs overlay entries for: machines hosting endpoints in the view, and
+/// machines still running a withdrawn pod of a reached app until that pod is gone.
 ///
 /// The view builder already restricts `view.peers` to machines whose pods this machine's
 /// pods may reach (and that may reach them, for the reply path); this keeps that set,
