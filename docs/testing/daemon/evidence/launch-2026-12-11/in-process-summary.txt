@@ -1,0 +1,206 @@
+== IP01 start 15:55:55 load=4.01
+IP01 commit=01d8c6e full=0 exit=0 named=4 passed=4 OK wall=195s
+   IP01: test cor007_init_creates_a_one_voter_cluster_that_runs_its_first_app ... ok
+   IP01: test cor062_six_hundred_lines_and_a_16_kib_line_arrive_whole_in_order_through_any_endpoint ... ok
+   IP01: test cor037_remove_stops_and_removes_every_container_on_every_machine ... ok
+   IP01: test cor125_pod_count_equals_the_listed_pods_when_a_pod_is_pending ... ok
+   IP01: test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 22 filtered out; finished in 5.51s
+== IP02 start 15:59:10 load=11.71
+IP02 commit=01d8c6e full=1 exit=0 named=1 passed=1 OK wall=228s
+   IP02: test cor010_a_joined_machine_is_listed_with_its_facts_and_takes_the_pod_that_fits_only_it ... ok
+   IP02: test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 25 filtered out; finished in 227.96s
+== IP03 start 16:02:58 load=3.35
+IP03 commit=01d8c6e full=1 exit=0 named=1 passed=1 OK wall=157s
+   IP03: test cor011_three_enrolled_controllers_show_three_voters_and_every_endpoint_deploys ... ok
+   IP03: test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 25 filtered out; finished in 157.07s
+== IP04 start 16:05:35 load=1.14
+IP04 commit=01d8c6e full=1 exit=0 named=1 passed=1 OK wall=160s
+   IP04: test cor034_a_two_app_batch_reaches_five_ready_pods_with_one_container_each ... ok
+   IP04: test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 25 filtered out; finished in 159.65s
+== IP05 start 16:08:15 load=1.94
+IP05 commit=01d8c6e full=1 exit=0 named=1 passed=1 OK wall=97s
+   IP05: test cor125_status_equals_committed_state_after_each_of_ten_steps ... ok
+   IP05: test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 25 filtered out; finished in 96.61s
+== IP06 start 16:09:52 load=2.81
+IP06 commit=01d8c6e full=1 exit=0 named=1 passed=1 OK wall=256s
+   IP06: test sec002_an_invalid_join_token_is_unauthenticated_and_changes_nothing ... ok
+   IP06: test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 25 filtered out; finished in 255.68s
+== IP08 start 16:14:08 load=2.47
+IP08 commit=01d8c6e full=0 exit=0 named=1 passed=1 OK wall=48s
+   IP08: test cor079_route_is_loaded_on_every_ingress_machine_and_only_there ... ok
+   IP08: test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 20 filtered out; finished in 5.55s
+== IP09 start 16:14:56 load=5.69
+IP09 commit=01d8c6e full=0 exit=0 named=3 passed=3 OK wall=59s
+   IP09: test cor207_twenty_batches_of_ten_are_each_one_revision_and_never_seen_half_applied ... ok
+   IP09: test cor207_an_unrelated_crash_looping_app_does_not_delay_a_healthy_batch ... ok
+   IP09: test cor207_five_argument_orders_on_five_clusters_give_one_outcome ... ok
+   IP09: test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 35 filtered out; finished in 16.73s
+== IP10 start 16:15:55 load=8.16
+IP10 commit=01d8c6e full=0 exit=0 named=4 passed=4 OK wall=72s
+   IP10: test cor213_a_stopped_pod_is_out_of_dns_before_its_container_is_stopped ... ok
+   IP10: test cor215_a_rotation_replaces_the_slots_of_a_persistent_app_one_at_a_time_stop_then_start ... ok
+   IP10: test cor213_a_stopping_pod_reads_draining_or_stopped_and_the_stop_counts_hold ... ok
+   IP10: test cor215_versions_rotate_without_gaps_and_only_referencing_apps_roll ... ok
+   IP10: test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 34 filtered out; finished in 71.09s
+== IP11 start 16:17:07 load=3.97
+IP11 commit=01d8c6e full=0 exit=0 file=v2_stop_gate OK wall=157s
+   IP11: test cor213_cause_apps_stop ... ok
+   IP11: test cor213_cause_app_removal ... ok
+   IP11: test cor213_cause_machine_drain ... ok
+   IP11: test cor213_cause_scale_down_by_autoscaler ... ok
+   IP11: test cor213_cause_apps_restart ... ok
+   IP11: test cor213_cause_rollout_retire ... ok
+   IP11: test cor213_cost_2_machines ... ok
+   IP11: test cor213_cause_scale_down_by_deploy ... ok
+   IP11: test cor213_edge_a_cron_run_attempt_has_no_gate ... ok
+   IP11: test cor213_cause_rollback ... ok
+   IP11: test cor213_edge_a_leader_change_in_the_middle_of_the_gate ... ok
+   IP11: test cor213_edge_a_one_machine_cluster_passes_at_once ... ok
+   IP11: test cor213_cost_4_machines ... ok
+   IP11: test cor213_edge_a_pod_that_never_became_ready_has_no_gate ... ok
+   IP11: test cor213_cost_3_machines ... ok
+   IP11: test cor213_cost_5_machines ... ok
+   IP11: test cor213_edge_suspected_machine_passes_the_gate_at_once ... ok
+   IP11: test cor213_edge_silent_machine_holds_the_stop_five_seconds ... ok
+   IP11: test cor213_edge_the_host_daemon_restarts_in_the_middle_of_the_gate ... ok
+   IP11: test cor213_edge_unreachable_machine_is_not_waited_for ... ok
+   IP11: test cor213_negative_control_an_early_sigterm_fails_the_order_check ... ok
+   IP11: test cor213_edge_twenty_stops_at_once_one_ignoring_sigterm ... ok
+   IP11: test cor213_edge_a_restart_in_the_middle_of_the_grace_resumes_with_what_is_left ... ok
+   IP11: test result: ok. 23 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 125.57s
+== IP24 start 16:19:44 load=5.36
+IP24 commit=01d8c6e full=0 exit=101 file=v2_local_slot_pending CHECK wall=68s
+   IP24: test ft304_a_local_slot_reads_pending_through_the_whole_outage_and_web_reads_unknown ... ok
+   IP24: test ft304_stopping_the_app_during_the_outage_makes_the_slot_unknown ... FAILED
+   IP24: test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 37.56s
+== IP12 start 16:20:52 load=6.06
+IP12 commit=01d8c6e full=0 exit=0 named=4 passed=4 OK wall=85s
+   IP12: test the_order_of_a_batch_does_not_change_the_outcome ... ok
+   IP12: test a_batch_is_one_revision_and_never_seen_half_applied ... ok
+   IP12: test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 21 filtered out; finished in 2.91s
+   IP12: test an_image_that_cannot_be_resolved_fails_the_whole_call ... ok
+   IP12: test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 14 filtered out; finished in 0.87s
+   IP12: test batch_that_cannot_be_admitted_commits_nothing ... ok
+   IP12: test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 11 filtered out; finished in 0.87s
+== IP13 start 16:22:17 load=25.19
+IP13 commit=01d8c6e full=0 exit=0 named=8 passed=8 OK wall=107s
+   IP13: test cor040_container_up_with_failing_ready_probe_reports_running ... ok
+   IP13: test cor062_logs_of_all_pods_one_pod_tail_follow_and_unknown_pod ... ok
+   IP13: test cor212_app_without_a_health_path_is_checked_by_a_tcp_connect ... ok
+   IP13: test cor212_pod_is_not_ready_and_not_in_dns_until_its_probe_passes ... ok
+   IP13: test edge203_a_deploy_that_cannot_be_admitted_commits_nothing ... ok
+   IP13: test edge203_a_tag_that_does_not_exist_commits_nothing_at_each_position_of_a_batch ... ok
+   IP13: test edge203_five_apps_three_causes_three_positions_are_nine_refused_calls_then_commit ... ok
+   IP13: test cor212_failing_ready_probe_pulls_a_pod_from_traffic_without_restarting_it ... ok
+   IP13: test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 25 filtered out; finished in 58.62s
+== IP14 start 16:24:04 load=14.33
+IP14 commit=01d8c6e full=0 exit=0 named=9 passed=9 OK wall=211s
+   IP14: test keys_secrets_never_appear_in_outputs_or_stores ... ok
+   IP14: test scopes_matrix_of_every_route_against_every_scope ... ok
+   IP14: test scopes_join_tokens_enrol_only_and_nothing_else_enrols ... ok
+   IP14: test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 22 filtered out; finished in 4.73s
+   IP14: test run_gets_current_secret_version_and_plain_env ... ok
+   IP14: test manual_run_does_not_consume_the_next_occurrence ... ok
+   IP14: test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 47 filtered out; finished in 96.56s
+   IP14: test secret_set_versions_and_metadata ... ok
+   IP14: test secret_concurrent_rotations_through_different_nodes_get_contiguous_versions ... ok
+   IP14: test secret_plaintext_never_appears_in_outputs_logs_or_files ... ok
+   IP14: test secret_new_version_rolls_out_exactly_the_referencing_apps ... ok
+   IP14: test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 20 filtered out; finished in 26.93s
+== IP15 start 16:27:35 load=4.34
+IP15 commit=01d8c6e full=0 exit=0 named=4 passed=4 OK wall=151s
+   IP15: test cor301_square_wave_stays_within_min_and_max_over_20_seeds ... ok
+   IP15: test cor301_mean_and_total_pushed_through_a_member_node ... ok
+   IP15: test cor301_seeded_decisions_match_the_oracle_over_600_decisions ... ok
+   IP15: test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 45 filtered out; finished in 89.10s
+   IP15: test cor301_the_count_follows_the_plan_formula ... ok
+   IP15: test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 29 filtered out; finished in 6.57s
+== IP16 start 16:30:06 load=7.57
+IP16 commit=01d8c6e full=0 exit=0 named=4 passed=4 OK wall=114s
+   IP16: test cor317_exact_beats_pattern_every_event_runs_once_and_nca_event_is_the_webhook_body ... ok
+   IP16: test cor317_the_records_volume_and_capacity_events_start_one_run_each_of_the_right_handler ... ok
+   IP16: test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 23 filtered out; finished in 46.27s
+   IP16: test cor317_exact_type_beats_pattern_and_unmatched_events_start_nothing ... ok
+   IP16: test cor317_environment_of_a_run_and_the_apps_own_pods_have_no_credential ... ok
+   IP16: test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 42 filtered out; finished in 7.81s
+== IP17C start 16:32:00 load=7.05
+IP17C commit=01d8c6e full=0 exit=0 named=1 passed=1 OK wall=41s
+   IP17C: test ft201_a_client_with_only_the_killed_controller_fails_and_the_same_key_works_elsewhere ... ok
+   IP17C: test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 33 filtered out; finished in 2.76s
+== IP18A start 16:32:41 load=7.61
+IP18A commit=01d8c6e full=1 exit=0 named=1 passed=1 OK wall=187s
+   IP18A: test sec202_seeds_part_a_read_and_join_keys_cannot_exceed_their_scope_on_three_controllers_and_two_members ... ok
+   IP18A: test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 33 filtered out; finished in 186.83s
+== IP18B start 16:35:48 load=2.03
+IP18B commit=01d8c6e full=1 exit=0 named=1 passed=1 OK wall=188s
+   IP18B: test sec202_seeds_part_b_read_and_join_keys_cannot_exceed_their_scope_on_three_controllers_and_two_members ... ok
+   IP18B: test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 33 filtered out; finished in 187.74s
+== IP20 start 16:38:56 load=1.71
+IP20 commit=01d8c6e full=0 exit=0 named=4 passed=4 OK wall=116s
+   IP20: test rec012_a_rollout_resumes_after_a_leader_change ... ok
+   IP20: test ft202_a_crash_looping_rollout_halts_with_old_pods_serving_and_a_fixed_deploy_completes ... ok
+   IP20: test ft202_an_unpullable_new_version_leaves_old_pods_serving_and_rollback_completes ... ok
+   IP20: test ft202_a_new_version_that_never_becomes_ready_leaves_the_old_pods_serving ... ok
+   IP20: test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 12 filtered out; finished in 85.13s
+== IP20D start 16:40:52 load=2.65
+IP20D commit=01d8c6e full=0 exit=0 named=1 passed=1 OK wall=712s
+   IP20D: test ft202_the_ten_minute_deadline_on_the_real_clock ... ok
+   IP20D: test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 681.76s
+== IP21A start 16:52:44 load=1.74
+IP21A commit=01d8c6e full=0 exit=0 named=6 passed=6 OK wall=125s
+   IP21A: test ft304_a_forced_removal_after_a_leader_kill_never_starts_the_slot_empty ... ok
+   IP21A: test ft304_a_leader_kill_right_after_the_forced_removal_never_starts_the_slot_empty ... ok
+   IP21A: test ft304_restarting_every_controller_during_the_outage_keeps_the_slot_waiting ... ok
+   IP21A: test ft304_restarting_the_daemon_of_the_other_machine_during_the_outage_keeps_the_slot_waiting ... ok
+   IP21A: test ft304_sixty_reschedule_delays_of_outage_keep_the_slot_waiting_and_the_bytes ... ok
+   IP21A: test ft304_a_leader_kill_during_the_outage_keeps_the_slot_waiting_and_the_bytes ... ok
+   IP21A: test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 29 filtered out; finished in 86.06s
+== IP21B start 16:54:49 load=4.02
+IP21B commit=01d8c6e full=1 exit=0 named=1 passed=1 OK wall=263s
+   IP21B: test ft304_seeded_part_a ... ok
+   IP21B: test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 34 filtered out; finished in 262.50s
+== IP21C start 16:59:12 load=3.04
+IP21C commit=01d8c6e full=1 exit=0 named=1 passed=1 OK wall=262s
+   IP21C: test ft304_seeded_part_b ... ok
+   IP21C: test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 34 filtered out; finished in 261.83s
+== IP22 start 17:03:34 load=2.97
+IP22 commit=01d8c6e full=0 exit=0 named=7 passed=7 OK wall=102s
+   IP22: test ft304_the_pending_reason_names_the_machine_of_a_local_volume_that_is_gone ... ok
+   IP22: test ft304_a_local_volume_on_an_unreachable_machine_is_one_entry_and_starts_nowhere_else ... ok
+   IP22: test ft304_a_local_volume_slot_reads_pending_and_other_pods_unknown_from_the_commit_of_their_machine_and_not_before ... ok
+   IP22: test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 8 filtered out; finished in 20.33s
+   IP22: test rec020_local_volume_survives_daemon_and_host_restart ... ok
+   IP22: test ft304_forced_removal_of_the_machine_does_not_empty_the_slot ... ok
+   IP22: test cor311_local_persistent_slots_keep_their_bytes_and_machine ... ok
+   IP22: test ft304_slot_waits_for_its_unreachable_machine_and_never_gets_empty_data ... ok
+   IP22: test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 19 filtered out; finished in 26.16s
+== IP23 start 17:05:16 load=10.43
+IP23 commit=01d8c6e full=0 exit=101 named=4 passed=3 CHECK wall=64s
+   IP23: test counts_equal_the_lists_at_every_step_of_an_app_sequence ... FAILED
+   IP23: test a_handler_runs_pod_is_counted_while_it_runs ... ok
+   IP23: test counts_equal_the_lists_through_a_drain_a_removal_and_an_unreachable_machine ... ok
+   IP23: test a_cron_runs_attempt_is_not_an_app_pod_and_a_removed_cron_app_leaves_no_count ... ok
+   IP23: test result: FAILED. 3 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 21.49s
+== done 17:06:20
+== IP07 start 17:14:19 load=3.37
+IP07 commit=01d8c6e full=0 exit=0 named=1 passed=1 OK wall=166s
+   IP07: test cor101_manual_run_starts_one_run_now_in_20_seeds ... ok
+   IP07: test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 20 filtered out; finished in 165.26s
+== IP17A start 17:17:05 load=3.75
+IP17A commit=01d8c6e full=1 exit=0 named=1 passed=1 OK wall=112s
+   IP17A: test ft201_seeds_part_a_writes_and_reads_continue_across_two_leader_failures ... ok
+   IP17A: test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 33 filtered out; finished in 111.29s
+== IP17B start 17:18:57 load=2.02
+IP17B commit=01d8c6e full=1 exit=0 named=1 passed=1 OK wall=110s
+   IP17B: test ft201_seeds_part_b_writes_and_reads_continue_across_two_leader_failures ... ok
+   IP17B: test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 33 filtered out; finished in 110.52s
+== IP19 start 17:20:47 load=9.62
+IP19 commit=01d8c6e full=0 exit=0 named=1 passed=1 OK wall=16s
+   IP19: test sec204_no_secret_value_reaches_any_output_log_event_webhook_or_file_on_three_voters_and_two_members ... ok
+   IP19: test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 33 filtered out; finished in 15.43s
+== done 17:21:03
+== RERUN IP23 v2_cluster_counts::counts_equal_the_lists_at_every_step_of_an_app_sequence start 17:21:03 load=8.50
+RERUN IP23 alone exit=0 wall=42s :: test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 41.62s
+== RERUN IP24 v2_local_slot_pending::ft304_stopping_the_app_during_the_outage_makes_the_slot_unknown start 17:21:45 load=15.73
+RERUN IP24 alone exit=0 wall=16s :: test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 15.92s
+== part B done 17:22:01

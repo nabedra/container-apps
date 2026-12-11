@@ -1,0 +1,15 @@
+pycmp002-run1.log survivor 172.31.239.11:7400 leader_before 0000000000000001 raised UnavailableError deploy_seconds 60.33
+   probe (status, sent_after_stop, took): [[503, 0.0, 10.42]]
+   attempts: [(503, 10.42), (503, 21.36), (503, 32.98), (503, 45.52), (503, 60.32)]
+pycmp002-run2.log survivor 172.31.239.12:7400 leader_before 0000000000000001 raised UnavailableError deploy_seconds 58.13
+   probe (status, sent_after_stop, took): [[503, 0.0, 10.01]]
+   attempts: [(503, 10.01), (503, 20.62), (503, 31.71), (503, 43.77), (503, 58.12)]
+pycmp002-run3.log survivor 172.31.239.13:7400 leader_before 0000000000000002 raised UnavailableError deploy_seconds 58.48
+   probe (status, sent_after_stop, took): [[503, 0.0, 10.0]]
+   attempts: [(503, 10.01), (503, 20.6), (503, 31.73), (503, 44.12), (503, 58.47)]
+pycmp002-run4.log survivor 172.31.239.11:7400 leader_before 0000000000000003 raised UnavailableError deploy_seconds 58.51
+   probe (status, sent_after_stop, took): [[503, 0.0, 10.0]]
+   attempts: [(503, 10.01), (503, 20.62), (503, 31.78), (503, 43.85), (503, 58.5)]
+pycmp002-run5.log survivor 172.31.239.12:7400 leader_before 0000000000000001 raised UnavailableError deploy_seconds 58.01
+   probe (status, sent_after_stop, took): [[503, 0.0, 10.0]]
+   attempts: [(503, 10.01), (503, 20.53), (503, 31.64), (503, 43.83), (503, 58.0)]

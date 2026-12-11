@@ -1,0 +1,21 @@
+Final live evidence runs, daemon commit 01d8c6e (release/1.1.0), clone /home/dev/nca110/z4, branch evidence/z4-daemon-live
+Binary: daemon/target/release/nca built with ~/nca110/bin/cg build --release --locked (5m54s). No script, product, test or docs edit; no commit made.
+Prefix nca-z4; subnets 172.31.241 (blockers3), 172.31.242 (blockers4). Run wrappers: /home/dev/nca110/z4-scripts/run3.sh, run4.sh (bash scripts/live/blockersN.sh, LIVE_KEEP=1, WORK under z4-scripts).
+
+blockers3.sh
+  command: BLK3_ONLY='JOINS COR125 FT202 COR212X COR212C COR215 SEC202 COR301 COR317 FT202WAIT SEC204 FT201 FT304' bash scripts/live/blockers3.sh
+  files: blockers3-01d8c6e-full.out / .log / .start / .end, blockers3-artifacts/, blockers3-uptime-end.txt
+  wall time: 15:35:49Z to 16:28:43Z = 52 min. Result: DONE 0 failed, 133 PASS, 0 FAIL, no rerun needed.
+  uptime at end: load average 0.67, 2.53, 4.16 (readings in the middle of the run: 4.59 6.26 5.76 and 7.03 6.56 5.78)
+  JOINS: COR-007 4 PASS, COR-010 15 PASS (+1 m4 worker join line), COR-011 3 PASS
+  COR125: 9 PASS | COR212X+COR212C: 17 PASS | COR215: 7 PASS | SEC202: 5 PASS | COR301: 2 PASS | COR317: 4 PASS
+  FT202 (+WAIT): 20 PASS | SEC204: 5 PASS | FT201: 25 PASS | FT304: 17 PASS (incl. the unreachable-machine line)
+
+blockers4.sh
+  command: bash scripts/live/blockers4.sh (all four steps EDGE203 COR213 COR212HOLD COR301CPU)
+  files: blockers4-01d8c6e-full.out / .log / .start / .end, blockers4-artifacts/, blockers4-uptime-end.txt
+  wall time: 16:28:57Z to 16:45:44Z = 17 min. Result: DONE 0 failed, 32 PASS, 0 FAIL.
+  uptime at end: load average 0.38, 0.91, 1.91
+  EDGE-203 14 PASS, COR-213 9 PASS, COR-212 (hold) 8 PASS, COR-301 (CPU) 1 PASS
+
+Clean-up: teardown.sh after each script; docker ps -a, docker network ls, docker volume ls, docker images: 0 entries with nca-z4.

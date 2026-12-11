@@ -1,0 +1,19 @@
+Evidence rerun of LOGS and ROLL, once. Commit 4349001, clone /home/dev/nca110/z5 (not modified), binary daemon/target/release/nca (not rebuilt).
+Command: cd z5; NCA_BIN=.../nca LIVE_PREFIX=nca-z6 LIVE_SUBNET_PREFIX=172.31.216 WORK=<this folder>/work BLK2_ONLY="LOGS ROLL" bash scripts/live/blockers2.sh  (wrapper /home/dev/nca110/z6-scripts/run.sh)
+Note: the script runs ROLL before LOGS (its fixed order); BLK2_ONLY cannot reorder.
+Wall time 17:23:17 to 17:29:37; script exit 0; DONE 0 failed.
+Host before start (host-before.txt): nca-f8-* were running at 17:22:17 and gone at 17:23:17 (1 check wait); still running: nca-z4-client/m1/m2/m3, buildx buildkit; sccache. uptime before: load 4.12 5.88 5.58; after: 0.88 2.33 4.02. load.log 1-min min 0.73 max 4.12 (first sample).
+
+NOTE COR-082 warm-up of r82 (r82.b2.test) before its stream: 20 consecutive 200 answers from each of the 2 ingress machines after 1585 ms, 40 requests, 0 non-200 answers meanwhile ( none; per ingress machine: 172.31.216.11:0 172.31.216.12:0)
+PASS COR-082 run 1 (v1 -> v2, 50 requests per second per ingress machine and host, new connection each, 2 s time-out, ingress m1 and m2): 6731 requests, 0 failed, 2 slower than 1 s, answers by version {'v1': 2508, 'v2': 4223}, last 25 s: 2458 of 2458 from v2; rollout and tail took 64947 ms
+NOTE COR-082 warm-up of r82 (r82.b2.test) before its stream: 20 consecutive 200 answers from each of the 2 ingress machines after 1570 ms, 40 requests, 0 non-200 answers meanwhile ( none; per ingress machine: 172.31.216.11:0 172.31.216.12:0)
+PASS COR-082 run 2 (v2 -> v3, 50 requests per second per ingress machine and host, new connection each, 2 s time-out, ingress m1 and m2): 6831 requests, 0 failed, 0 slower than 1 s, answers by version {'v2': 2564, 'v3': 4267}, last 25 s: 2468 of 2468 from v3; rollout and tail took 64541 ms
+NOTE COR-082 warm-up of r82 (r82.b2.test) before its stream: 20 consecutive 200 answers from each of the 2 ingress machines after 1584 ms, 40 requests, 0 non-200 answers meanwhile ( none; per ingress machine: 172.31.216.11:0 172.31.216.12:0)
+PASS COR-082 run 3 (v3 -> v4, 50 requests per second per ingress machine and host, new connection each, 2 s time-out, ingress m1 and m2): 6743 requests, 0 failed, 2 slower than 1 s, answers by version {'v3': 2457, 'v4': 4286}, last 25 s: 2469 of 2469 from v4; rollout and tail took 64564 ms
+NOTE COR-082 warm-up of r82k (r82k.b2.test) before its stream: 20 consecutive 200 answers from each of the 2 ingress machines after 2658 ms, 68 requests, 15 non-200 answers meanwhile ( 503 x15; per ingress machine: 172.31.216.11:1 172.31.216.12:14)
+PASS COR-082 negative control: killing the only pod's container (SIGKILL, no withdrawal) under the same stream produces 157 failed requests of 817 (want at least 1: the generator can see a drop)
+NOTE COR-082 not checked here: the 'old pod leaves traffic before SIGTERM' timing (COR-213 above measures it), the 'a new pod gets traffic only after 10 s healthy' timing
+PASS COR-062 read through m1 (the pod is on m1, the reading machine itself): 668 numbered lines (stdout 335, stderr 334), 0 gaps, 0 out of order, 0 duplicates, 16 KiB line whole True
+PASS COR-062 read through m2 (the pod is on m1): 670 numbered lines (stdout 336, stderr 335), 0 gaps, 0 out of order, 0 duplicates, 16 KiB line whole True
+PASS COR-062 follow through m2 for 60 s (the pod is on m1): 675 numbered lines (stdout 339, stderr 337), 0 gaps, 0 out of order, 0 duplicates, 16 KiB line whole True, 600 lines written within the 60 s follow window (want 600), slowest line 0.188 s after its write, stream ended -0.0 s after the scale-0 deploy (limit 45) with exit code 0
+NOTE COR-062 the follow window of 60 s holds the 600 numbered lines of a pod that writes on an absolute 100 ms schedule (599 to 601 allowed for the window edges); the reads cover the 62 s; not run: the negative control (a build that reads only local containers)

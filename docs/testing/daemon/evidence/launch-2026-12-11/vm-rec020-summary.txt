@@ -1,0 +1,4 @@
+Final REC-020 run in a KVM virtual machine, 2026-12-11. Commit 01d8c6edead4f0aba42311cb00800e7821566f93, daemon tree a87743d3aa7118180f4de56ecdedbc28b88e2db1, binary built from it (tree clean), sha256 0d114bce6728377dc4a02378a88a7a68f127d3faee82c63eef38211e073dab94.
+Command: cd /home/dev/nca110/w4; RUN_DIR=/home/dev/nca110/notes/runs/final-vm/run LIVE_PREFIX=nca-v1 NCA_CARGO=~/nca110/bin/cg scripts/live/vm/rec020vm.sh --destroy-on-pass   (script: /home/dev/nca110/w4-scripts/vm.sh)
+Result: 0 failed, 933 s (15m34s). Logs: run/run.log, run/results.tsv, run/inner.log, run/commit.txt, run/checksums.txt, run/console.log, vm-console.log.
+baseline PASS; daemon restart x3 PASS (ready 8.3, 10.0, 8.9 s); host reboot clean PASS (ready 13.7 s, ssh up 27.7 s), abrupt PASS (11.5 s, 32.7 s), clean PASS (12.8 s, 27.4 s); runtime restart x3 PASS (8.2, 8.3, 8.2 s); negative control PASS (check reported FAIL on an emptied volume directory: inode and SHA-256 differ).

@@ -1,0 +1,12 @@
+Final SDK live run, 2026-12-11. Commit 01d8c6edead4f0aba42311cb00800e7821566f93 (release/1.1.0, clone /home/dev/nca110/w4, branch evidence/w4-sdk-live). No file of the repository changed.
+Cluster: prefix nca-w4, subnet 172.31.239.0/24, hostctl port 9347, work folder /home/dev/nca110/w4-scripts/run; built with ~/nca110/bin/cg build --release --locked (4m24s, build.log), up.sh 15:01:59-15:03:16 (up.log), down.sh 15:20 (down.log, nothing left).
+Scripts: /home/dev/nca110/w4-scripts/ (env.sh up.sh run.sh launch.sh launch-rerun.sh gap.sh pycor006.sh pycmp002.sh cor317.sh wheels.sh down.sh); each test run through run.sh = docker exec in the client: python3 -m unittest <args>.
+
+launch-file-attempt1-segfault.log  test_launch_live, first attempt: test 1 (PYCMP-002 other codes) ok; test 2 (PYCMP-002 unavailable) killed in 1 s by exit 139: python3 segfault at 8 in libssl.so.3 (kernel log), the 4 TLS tests never started
+pycmp002-run1.log    rerun of that test alone (survivor index 0): OK, 104.7 s (rerun of the crash)
+launch-file-tls001.log  TestTlsRefusal001 (PYSEC-001, 4 tests): OK, first run (they had not run in attempt 1)
+launch-gap-tests.log PYCOR-024, PYCOR-010, PYCOR-034 (6 cases), PYSEC-004 (2 tests): 10 tests OK, 169.5 s
+pycor006-corpus.log  PYCOR-006: 74 documents (60 corpus + 14 cron), 49 refused, 25 accepted, 0 mismatches: OK, 1.7 s
+pycmp002-run2..5.log PYCMP-002 unavailable, survivors index 1,2,0,1: all OK, 79.6-81.7 s each; pycmp002-summary.txt lists every attempt
+cor317-handler-image.log PYCOR-029 / COR-317 handler image (Python image, Event.from_env + Cluster.from_env): app.created, volume.create, capacity.needed delivered, OK, 74.6 s
+wheel-3.11..3.14.log wheel-run.sh: PKGCHECK OK, 15 tests from the installed wheel and 15 from the sdist, OK on each

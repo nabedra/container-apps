@@ -5,17 +5,17 @@
 | Repository | nabedra/container-apps |
 | Rubric base commit | `1679cde` (this file is regenerated with the rubric consolidation, see the branch head) |
 | Branch | `rubrics/1.1.0` |
-| Product code reviewed | none: no record has been verified against the 1.1.0 code yet |
-| Review | Rubric consolidation only |
+| Product code reviewed | tree `01d8c6e` of `release/1.1.0`: the launch-set records only (see section 4 and [LAUNCH-SET-1.1.0.md](../LAUNCH-SET-1.1.0.md)) |
+| Review | Launch-set evidence pass, 2026-12-11 |
 | Verdict | NOT ACCEPTED |
 
 ## 1. Summary
 
 | Guarantees | 🟢 PASS | 🔴 FAIL | 🕓 PENDING | ⛔ BLOCKED | 🟡 PARTIAL_PASS |
 | ---: | ---: | ---: | ---: | ---: | ---: |
-| **411** | **0** | **0** | **411** | **0** | **0** |
+| **411** | **19** | **0** | **387** | **0** | **5** |
 
-Every record is PENDING: the 1.0.0 verdicts describe the 1.0.0 code and are kept only as information in the column "1.0.0 result". A record is verified for 1.1.0 only by new evidence on the 1.1.0 build.
+Verified for 1.1.0 so far: the 24 launch-set records of this file (tree `01d8c6e` of `release/1.1.0`). Every other record is PENDING: the 1.0.0 verdicts describe the 1.0.0 code and are kept only as information in the column "1.0.0 result".
 
 By type: 159 use-case, 208 invariant, 44 liveness.
 
@@ -29,7 +29,7 @@ Beta blockers: 141 of 411 records (the lists are in [BETA-BLOCKERS.md](../BETA-B
 
 | Functionality | Total | Pass | Fail | Pending | Blocked | Partial pass |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Cluster bootstrap and enrolment | 17 | 0 | 0 | 17 | 0 | 0 |
+| Cluster bootstrap and enrolment | 17 | 4 | 0 | 13 | 0 | 0 |
 | Machine management | 16 | 0 | 0 | 16 | 0 | 0 |
 | Admin API | 21 | 0 | 0 | 21 | 0 | 0 |
 | Deployments | 8 | 0 | 0 | 8 | 0 | 0 |
@@ -37,36 +37,36 @@ Beta blockers: 141 of 411 records (the lists are in [BETA-BLOCKERS.md](../BETA-B
 | Scheduling and placement | 13 | 0 | 0 | 13 | 0 | 0 |
 | Rolling updates | 4 | 0 | 0 | 4 | 0 | 0 |
 | Machine reconciliation | 20 | 0 | 0 | 20 | 0 | 0 |
-| Secrets | 8 | 0 | 0 | 8 | 0 | 0 |
-| Crons | 18 | 0 | 0 | 18 | 0 | 0 |
+| Secrets | 8 | 1 | 0 | 7 | 0 | 0 |
+| Crons | 18 | 1 | 0 | 17 | 0 | 0 |
 | Webhooks | 13 | 0 | 0 | 13 | 0 | 0 |
-| Deploy semantics | 13 | 0 | 0 | 13 | 0 | 0 |
-| Volumes | 11 | 0 | 0 | 11 | 0 | 0 |
-| Handlers | 8 | 0 | 0 | 8 | 0 | 0 |
+| Deploy semantics | 13 | 2 | 0 | 11 | 0 | 0 |
+| Volumes | 11 | 1 | 0 | 10 | 0 | 0 |
+| Handlers | 8 | 0 | 0 | 7 | 0 | 1 |
 | Membership and failure detection | 10 | 0 | 0 | 10 | 0 | 0 |
 | Consensus and replicated state | 27 | 0 | 0 | 27 | 0 | 0 |
 | Installation and daemon lifecycle | 16 | 0 | 0 | 16 | 0 | 0 |
 | CLI | 4 | 0 | 0 | 4 | 0 | 0 |
 | App deployment | 4 | 0 | 0 | 4 | 0 | 0 |
-| App and pod lifecycle | 12 | 0 | 0 | 12 | 0 | 0 |
+| App and pod lifecycle | 12 | 2 | 0 | 10 | 0 | 0 |
 | Health checks and stopping | 2 | 0 | 0 | 2 | 0 | 0 |
-| Container runtime and images | 16 | 0 | 0 | 16 | 0 | 0 |
+| Container runtime and images | 16 | 1 | 0 | 15 | 0 | 0 |
 | Pod networking | 12 | 0 | 0 | 12 | 0 | 0 |
 | Service discovery | 4 | 0 | 0 | 4 | 0 | 0 |
 | Network policy | 6 | 0 | 0 | 6 | 0 | 0 |
-| Ingress and routes | 12 | 0 | 0 | 12 | 0 | 0 |
-| Storage and volumes | 4 | 0 | 0 | 4 | 0 | 0 |
+| Ingress and routes | 12 | 1 | 0 | 10 | 0 | 1 |
+| Storage and volumes | 4 | 1 | 0 | 3 | 0 | 0 |
 | Crons and runs | 5 | 0 | 0 | 5 | 0 | 0 |
 | Events | 8 | 0 | 0 | 8 | 0 | 0 |
 | Backup and restore | 9 | 0 | 0 | 9 | 0 | 0 |
-| Observability | 6 | 0 | 0 | 6 | 0 | 0 |
-| Credentials and connection | 4 | 0 | 0 | 4 | 0 | 0 |
-| Rollouts and readiness | 4 | 0 | 0 | 4 | 0 | 0 |
-| Pod runtime | 4 | 0 | 0 | 4 | 0 | 0 |
+| Observability | 6 | 1 | 0 | 5 | 0 | 0 |
+| Credentials and connection | 4 | 1 | 0 | 3 | 0 | 0 |
+| Rollouts and readiness | 4 | 1 | 0 | 3 | 0 | 0 |
+| Pod runtime | 4 | 1 | 0 | 2 | 0 | 1 |
 | Registries | 1 | 0 | 0 | 1 | 0 | 0 |
 | Events and webhooks | 2 | 0 | 0 | 2 | 0 | 0 |
 | Migration and versioning | 3 | 0 | 0 | 3 | 0 | 0 |
-| App autoscaling | 7 | 0 | 0 | 7 | 0 | 0 |
+| App autoscaling | 7 | 1 | 0 | 6 | 0 | 0 |
 | Machines and capacity | 5 | 0 | 0 | 5 | 0 | 0 |
 | Scheduling | 2 | 0 | 0 | 2 | 0 | 0 |
 | Machine autoscaling events | 7 | 0 | 0 | 7 | 0 | 0 |
@@ -74,13 +74,13 @@ Beta blockers: 141 of 411 records (the lists are in [BETA-BLOCKERS.md](../BETA-B
 | Costs | 6 | 0 | 0 | 6 | 0 | 0 |
 | AWS handler image | 1 | 0 | 0 | 1 | 0 | 0 |
 | Authentication and authorization | 9 | 0 | 0 | 9 | 0 | 0 |
-| Tokens and scopes | 6 | 0 | 0 | 6 | 0 | 0 |
+| Tokens and scopes | 6 | 0 | 0 | 4 | 0 | 2 |
 | Failure handling and rescheduling | 6 | 0 | 0 | 6 | 0 | 0 |
 | Lifecycle | 1 | 0 | 0 | 1 | 0 | 0 |
 | Usage replication | 4 | 0 | 0 | 4 | 0 | 0 |
 | Blueprint management | 1 | 0 | 0 | 1 | 0 | 0 |
 | Connections and DNS | 1 | 0 | 0 | 1 | 0 | 0 |
-| **Total** | **411** | **0** | **0** | **411** | **0** | **0** |
+| **Total** | **411** | **19** | **0** | **387** | **0** | **5** |
 
 ## 3. Rubric coverage
 
@@ -164,11 +164,11 @@ Rubric change is the change against the 1.0.0 rubric of `release/1.1.0` (unchang
 | COR-004 | use-case | Installation and daemon lifecycle | Missing host prerequisites are refused by name | 🕓 PENDING | no | unchanged | ⛔ BLOCKED | [1.0.0](evidence/correctness/COR-004.md) |
 | COR-005 | invariant | Installation and daemon lifecycle | Daemon never needs Python at runtime | 🕓 PENDING | no | reworded | 🟡 PARTIAL_PASS | [1.0.0](evidence/correctness/COR-005.md) |
 | COR-006 | invariant | Installation and daemon lifecycle | No cloud provider API or credential in the daemon | 🕓 PENDING | no | reworded | 🟡 PARTIAL_PASS | [1.0.0](evidence/correctness/COR-006.md) |
-| COR-007 | use-case | Cluster bootstrap and enrolment | Init creates a one-voter cluster | 🕓 PENDING | yes | reworded | 🟡 PARTIAL_PASS | [1.0.0](evidence/correctness/COR-007.md) |
+| COR-007 | use-case | Cluster bootstrap and enrolment | Init creates a one-voter cluster | 🟢 PASS | yes | reworded | 🟡 PARTIAL_PASS | [1.1.0](evidence/correctness/COR-007.md) |
 | COR-008 | use-case | Cluster bootstrap and enrolment | Init assigns a block from the pod CIDR | 🕓 PENDING | no | reworded | 🟡 PARTIAL_PASS | [1.0.0](evidence/correctness/COR-008.md) |
 | COR-009 | use-case | Cluster bootstrap and enrolment | Init machine serves routes as ingress | 🕓 PENDING | no | reworded | 🟡 PARTIAL_PASS | [1.0.0](evidence/correctness/COR-009.md) |
-| COR-010 | use-case | Cluster bootstrap and enrolment | Join enrols a machine through any member | 🕓 PENDING | yes | reworded | 🟡 PARTIAL_PASS | [1.0.0](evidence/correctness/COR-010.md) |
-| COR-011 | use-case | Cluster bootstrap and enrolment | Three enrolled controllers show three voters | 🕓 PENDING | yes | reworded | 🟡 PARTIAL_PASS | [1.0.0](evidence/correctness/COR-011.md) |
+| COR-010 | use-case | Cluster bootstrap and enrolment | Join enrols a machine through any member | 🟢 PASS | yes | reworded | 🟡 PARTIAL_PASS | [1.1.0](evidence/correctness/COR-010.md) |
+| COR-011 | use-case | Cluster bootstrap and enrolment | Three enrolled controllers show three voters | 🟢 PASS | yes | reworded | 🟡 PARTIAL_PASS | [1.1.0](evidence/correctness/COR-011.md) |
 | COR-012 | use-case | Machine management | Machine list and get report inventory | 🕓 PENDING | no | reworded | 🟡 PARTIAL_PASS | [1.0.0](evidence/correctness/COR-012.md) |
 | COR-013 | use-case | Machine management | Label sets one machine label | 🕓 PENDING | yes | reworded | ⛔ BLOCKED | [1.0.0](evidence/correctness/COR-013.md) |
 | COR-014 | use-case | Machine management | Labels never affect scheduling or running pods | 🕓 PENDING | no | reworded | ⛔ BLOCKED | [1.0.0](evidence/correctness/COR-014.md) |
@@ -186,10 +186,10 @@ Rubric change is the change against the 1.0.0 rubric of `release/1.1.0` (unchang
 | COR-029 | use-case | App deployment | A changing deploy commits exactly one new revision | 🕓 PENDING | no | reworded | 🟡 PARTIAL_PASS | [1.0.0](evidence/correctness/COR-029.md) |
 | COR-030 | use-case | App deployment | Rollback keeps retained volumes and leaves other apps alone | 🕓 PENDING | no | reworded | 🟡 PARTIAL_PASS | [1.0.0](evidence/correctness/COR-030.md) |
 | COR-031 | invariant | App deployment | App history is append-only | 🕓 PENDING | no | reworded | 🟡 PARTIAL_PASS | [1.0.0](evidence/correctness/COR-031.md) |
-| COR-034 | use-case | App and pod lifecycle | Two-app deploy runs on three machines | 🕓 PENDING | yes | reworded | 🟡 PARTIAL_PASS | [1.0.0](evidence/correctness/COR-034.md) |
+| COR-034 | use-case | App and pod lifecycle | Two-app deploy runs on three machines | 🟢 PASS | yes | reworded | 🟡 PARTIAL_PASS | [1.1.0](evidence/correctness/COR-034.md) |
 | COR-035 | use-case | App and pod lifecycle | Stop keeps the declaration, start restores it | 🕓 PENDING | yes | reworded | 🟢 PASS | [1.0.0](evidence/correctness/COR-035.md) |
 | COR-036 | use-case | App and pod lifecycle | Restart replaces every pod once | 🕓 PENDING | yes | reworded | 🟡 PARTIAL_PASS | [1.0.0](evidence/correctness/COR-036.md) |
-| COR-037 | use-case | App and pod lifecycle | Remove deletes every container of the app | 🕓 PENDING | yes | reworded | 🟡 PARTIAL_PASS | [1.0.0](evidence/correctness/COR-037.md) |
+| COR-037 | use-case | App and pod lifecycle | Remove deletes every container of the app | 🟢 PASS | yes | reworded | 🟡 PARTIAL_PASS | [1.1.0](evidence/correctness/COR-037.md) |
 | COR-038 | use-case | App and pod lifecycle | Scale changes add and release the highest slots | 🕓 PENDING | no | reworded | 🟡 PARTIAL_PASS | [1.0.0](evidence/correctness/COR-038.md) |
 | COR-040 | use-case | App and pod lifecycle | Pod states follow one documented sequence | 🕓 PENDING | no | reworded | 🟡 PARTIAL_PASS | [1.0.0](evidence/correctness/COR-040.md) |
 | COR-041 | use-case | App and pod lifecycle | Container receives declared command and env | 🕓 PENDING | no | reworded | 🟡 PARTIAL_PASS | [1.0.0](evidence/correctness/COR-041.md) |
@@ -200,7 +200,7 @@ Rubric change is the change against the 1.0.0 rubric of `release/1.1.0` (unchang
 | COR-056 | use-case | Health checks and stopping | Probe failures right after start trigger no restart | 🕓 PENDING | no | reworded | 🟡 PARTIAL_PASS | [1.0.0](evidence/correctness/COR-056.md) |
 | COR-060 | use-case | Container runtime and images | Image resolve reports the current digest | 🕓 PENDING | yes | reworded | 🟢 PASS | [1.0.0](evidence/correctness/COR-060.md) |
 | COR-061 | use-case | Container runtime and images | Private registry logins authenticate pulls | 🕓 PENDING | no | reworded | 🟡 PARTIAL_PASS | [1.0.0](evidence/correctness/COR-061.md) |
-| COR-062 | use-case | Container runtime and images | Pod logs read and follow | 🕓 PENDING | yes | reworded | 🟡 PARTIAL_PASS | [1.0.0](evidence/correctness/COR-062.md) |
+| COR-062 | use-case | Container runtime and images | Pod logs read and follow | 🟢 PASS | yes | reworded | 🟡 PARTIAL_PASS | [1.1.0](evidence/correctness/COR-062.md) |
 | COR-063 | use-case | Container runtime and images | Replaced container's last output stays readable | 🕓 PENDING | no | reworded | 🟡 PARTIAL_PASS | [1.0.0](evidence/correctness/COR-063.md) |
 | COR-065 | use-case | Machine reconciliation | Containers carry labels naming their allocation | 🕓 PENDING | no | reworded | 🟡 PARTIAL_PASS | [1.0.0](evidence/correctness/COR-065.md) |
 | COR-066 | invariant | Machine reconciliation | Machine starts only its listed allocations | 🕓 PENDING | yes | reworded | 🟡 PARTIAL_PASS | [1.0.0](evidence/correctness/COR-066.md) |
@@ -214,10 +214,10 @@ Rubric change is the change against the 1.0.0 rubric of `release/1.1.0` (unchang
 | COR-074 | use-case | Service discovery | App name answers exactly the ready pods | 🕓 PENDING | no | reworded | 🟡 PARTIAL_PASS | [1.0.0](evidence/correctness/COR-074.md) |
 | COR-076 | use-case | Service discovery | Other names go to the host resolver | 🕓 PENDING | no | reworded | ⛔ BLOCKED | [1.0.0](evidence/correctness/COR-076.md) |
 | COR-077 | use-case | Network policy | Same-app traffic allowed on every port | 🕓 PENDING | no | reworded | ⛔ BLOCKED | [1.0.0](evidence/correctness/COR-077.md) |
-| COR-079 | use-case | Ingress and routes | Route serves its domain and path everywhere | 🕓 PENDING | yes | reworded | ⛔ BLOCKED | [1.0.0](evidence/correctness/COR-079.md) |
+| COR-079 | use-case | Ingress and routes | Route serves its domain and path everywhere | 🟢 PASS | yes | reworded | ⛔ BLOCKED | [1.1.0](evidence/correctness/COR-079.md) |
 | COR-080 | use-case | Ingress and routes | HTTPS mode follows the route field | 🕓 PENDING | no | reworded | 🟡 PARTIAL_PASS | [1.0.0](evidence/correctness/COR-080.md) |
 | COR-081 | invariant | Ingress and routes | Ingress forwards only to ready pods | 🕓 PENDING | no | reworded | 🟡 PARTIAL_PASS | [1.0.0](evidence/correctness/COR-081.md) |
-| COR-082 | use-case | Ingress and routes | Rolling update serves with no failed request | 🕓 PENDING | yes | reworded | 🟡 PARTIAL_PASS | [1.0.0](evidence/correctness/COR-082.md) |
+| COR-082 | use-case | Ingress and routes | Rolling update serves with no failed request | 🟡 PARTIAL_PASS | yes | reworded | 🟡 PARTIAL_PASS | [1.1.0](evidence/correctness/COR-082.md) |
 | COR-083 | use-case | Ingress and routes | Ingress passes the client address | 🕓 PENDING | no | reworded | 🟡 PARTIAL_PASS | [1.0.0](evidence/correctness/COR-083.md) |
 | COR-084 | use-case | Ingress and routes | WebSocket and streamed responses pass through | 🕓 PENDING | no | reworded | 🟡 PARTIAL_PASS | [1.0.0](evidence/correctness/COR-084.md) |
 | COR-089 | use-case | Storage and volumes | Volumes appear at their declared path | 🕓 PENDING | no | reworded | 🟡 PARTIAL_PASS | [1.0.0](evidence/correctness/COR-089.md) |
@@ -227,7 +227,7 @@ Rubric change is the change against the 1.0.0 rubric of `release/1.1.0` (unchang
 | COR-095 | use-case | Crons and runs | Cancel ends a run with no retry | 🕓 PENDING | no | reworded | 🟡 PARTIAL_PASS | [1.0.0](evidence/correctness/COR-095.md) |
 | COR-096 | use-case | Crons and runs | Run logs readable after the container is gone | 🕓 PENDING | no | reworded | 🟡 PARTIAL_PASS | [1.0.0](evidence/correctness/COR-096.md) |
 | COR-098 | use-case | Crons | Overlapping occurrences each get a run | 🕓 PENDING | no | reworded | 🟡 PARTIAL_PASS | [1.0.0](evidence/correctness/COR-098.md) |
-| COR-101 | use-case | Crons | Manual run starts one run now | 🕓 PENDING | yes | reworded | 🟢 PASS | [1.0.0](evidence/correctness/COR-101.md) |
+| COR-101 | use-case | Crons | Manual run starts one run now | 🟢 PASS | yes | reworded | 🟢 PASS | [1.1.0](evidence/correctness/COR-101.md) |
 | COR-102 | invariant | Crons | Paused cron fires nothing and never backfills | 🕓 PENDING | no | reworded | 🟡 PARTIAL_PASS | [1.0.0](evidence/correctness/COR-102.md) |
 | COR-103 | use-case | Events | App and pod events follow causes | 🕓 PENDING | no | reworded | 🟢 PASS | [1.0.0](evidence/correctness/COR-103.md) |
 | COR-104 | use-case | Events | Route and cron run events follow causes | 🕓 PENDING | no | reworded | 🟢 PASS | [1.0.0](evidence/correctness/COR-104.md) |
@@ -241,7 +241,7 @@ Rubric change is the change against the 1.0.0 rubric of `release/1.1.0` (unchang
 | COR-112 | use-case | Webhooks | Test send makes one delivery | 🕓 PENDING | no | reworded | 🟢 PASS | [1.0.0](evidence/correctness/COR-112.md) |
 | COR-113 | use-case | Webhooks | Daemon webhook delivers its machine's events | 🕓 PENDING | no | unchanged | 🟡 PARTIAL_PASS | [1.0.0](evidence/correctness/COR-113.md) |
 | COR-124 | use-case | Backup and restore | Backup writes one consistent state copy | 🕓 PENDING | yes | reworded | 🟡 PARTIAL_PASS | [1.0.0](evidence/correctness/COR-124.md) |
-| COR-125 | use-case | Observability | Cluster status reports leader and counts | 🕓 PENDING | yes | reworded | 🟡 PARTIAL_PASS | [1.0.0](evidence/correctness/COR-125.md) |
+| COR-125 | use-case | Observability | Cluster status reports leader and counts | 🟢 PASS | yes | reworded | 🟡 PARTIAL_PASS | [1.1.0](evidence/correctness/COR-125.md) |
 | COR-127 | use-case | Observability | Metrics report usage per pod | 🕓 PENDING | yes | reworded | 🟢 PASS | [1.0.0](evidence/correctness/COR-127.md) |
 | COR-201 | use-case | Credentials and connection | Issued key is complete and shown once | 🕓 PENDING | yes | new | n/a | none |
 | COR-202 | use-case | Credentials and connection | Any trusted controller accepts reads and writes | 🕓 PENDING | yes | new | n/a | none |
@@ -249,20 +249,20 @@ Rubric change is the change against the 1.0.0 rubric of `release/1.1.0` (unchang
 | COR-204 | use-case | Deploy semantics | Rollback redeploys the historical digest as a new revision | 🕓 PENDING | yes | new | n/a | none |
 | COR-205 | invariant | Deploy semantics | Runtime state is separate from the declaration | 🕓 PENDING | yes | new | n/a | none |
 | COR-206 | invariant | Deploy semantics | Deploy never deletes and remove deletes only the named app | 🕓 PENDING | yes | new | n/a | none |
-| COR-207 | use-case | Deploy semantics | Batch deploy commits all apps in one revision | 🕓 PENDING | yes | new | n/a | none |
+| COR-207 | use-case | Deploy semantics | Batch deploy commits all apps in one revision | 🟢 PASS | yes | new | n/a | [1.1.0](evidence/correctness/COR-207.md) |
 | COR-208 | invariant | Deploy semantics | Labels, handler, route and connection changes leave pods running | 🕓 PENDING | yes | new | n/a | none |
 | COR-209 | use-case | Deploy semantics | Apps are read by app ID with no pod identity | 🕓 PENDING | yes | new | n/a | none |
 | COR-210 | invariant | Rollouts and readiness | Rollout order follows the volume type | 🕓 PENDING | yes | new | n/a | none |
 | COR-211 | invariant | Rollouts and readiness | Deployment status belongs to its own generation | 🕓 PENDING | yes | new | n/a | none |
-| COR-212 | use-case | Pod runtime | The ready probe gates traffic and the live probe gates restarts | 🕓 PENDING | yes | new | n/a | none |
-| COR-213 | use-case | Pod runtime | Stop removes traffic, sends SIGTERM, waits 30 s, then SIGKILLs | 🕓 PENDING | yes | new | n/a | none |
+| COR-212 | use-case | Pod runtime | The ready probe gates traffic and the live probe gates restarts | 🟡 PARTIAL_PASS | yes | new | n/a | [1.1.0](evidence/correctness/COR-212.md) |
+| COR-213 | use-case | Pod runtime | Stop removes traffic, sends SIGTERM, waits 30 s, then SIGKILLs | 🟢 PASS | yes | new | n/a | [1.1.0](evidence/correctness/COR-213.md) |
 | COR-214 | use-case | Registries | A registry login is chosen by image host and changing it touches nothing running | 🕓 PENDING | yes | new | n/a | none |
-| COR-215 | use-case | Secrets | A new secret version rolls out exactly the apps that reference it | 🕓 PENDING | yes | new | n/a | none |
+| COR-215 | use-case | Secrets | A new secret version rolls out exactly the apps that reference it | 🟢 PASS | yes | new | n/a | [1.1.0](evidence/correctness/COR-215.md) |
 | COR-216 | use-case | Crons | Occurrences are fixed by the schedule and timezone, not by deploy time | 🕓 PENDING | yes | new | n/a | none |
 | COR-217 | invariant | Crons | A run is pinned to its cron revision and image digest | 🕓 PENDING | yes | new | n/a | none |
 | COR-218 | use-case | Events and webhooks | Webhook deliveries match event patterns and carry stable event IDs | 🕓 PENDING | yes | new | n/a | none |
 | COR-219 | use-case | Migration and versioning | A 1.0.0 single-pod app migrates to one app with digest and data preserved | 🕓 PENDING | no | new | n/a | none |
-| COR-301 | use-case | App autoscaling | Desired count is the highest rule recommendation within min and max | 🕓 PENDING | yes | new | n/a | none |
+| COR-301 | use-case | App autoscaling | Desired count is the highest rule recommendation within min and max | 🟢 PASS | yes | new | n/a | [1.1.0](evidence/correctness/COR-301.md) |
 | COR-302 | use-case | App autoscaling | Custom metric sources and total aggregation count each pod once | 🕓 PENDING | yes | new | n/a | none |
 | COR-303 | invariant | App autoscaling | A rule without fresh data never lets the app shrink | 🕓 PENDING | yes | new | n/a | none |
 | COR-304 | use-case | Machines and capacity | Joined machines report measured resources and allocatable after the reservation | 🕓 PENDING | yes | new | n/a | none |
@@ -278,7 +278,7 @@ Rubric change is the change against the 1.0.0 rubric of `release/1.1.0` (unchang
 | COR-314 | invariant | Volumes | An external disk moves only after a confirmed detach and only within its zone | 🕓 PENDING | yes | new | n/a | none |
 | COR-315 | use-case | Volumes | Volume growth resizes online | 🕓 PENDING | yes | new | n/a | none |
 | COR-316 | use-case | Volumes | Removal keeps retained data and deletes the rest | 🕓 PENDING | yes | new | n/a | none |
-| COR-317 | use-case | Handlers | Each matching event starts one run with the event in its environment | 🕓 PENDING | yes | new | n/a | none |
+| COR-317 | use-case | Handlers | Each matching event starts one run with the event in its environment | 🟡 PARTIAL_PASS | yes | new | n/a | [1.1.0](evidence/correctness/COR-317.md) |
 | COR-318 | use-case | Handlers | Handler runs are visible and inert to the app's own pods | 🕓 PENDING | yes | new | n/a | none |
 | COR-319 | use-case | Usage metering | Reserved usage equals placement-to-stop time, not readiness | 🕓 PENDING | yes | new | n/a | none |
 | COR-320 | use-case | Usage metering | A label change starts a new row without restarting pods or changing past rows | 🕓 PENDING | yes | new | n/a | none |
@@ -322,7 +322,7 @@ Rubric change is the change against the 1.0.0 rubric of `release/1.1.0` (unchang
 | EDGE-032 | use-case | Observability | Very long log lines delivered intact | 🕓 PENDING | no | reworded | 🟡 PARTIAL_PASS | [1.0.0](evidence/edge_cases/EDGE-032.md) |
 | EDGE-201 | invariant | Tokens and scopes | Join tokens default to 15 minutes and one use and are never unlimited | 🕓 PENDING | yes | new | n/a | none |
 | EDGE-202 | use-case | Deploy semantics | Normalization decides what identical means | 🕓 PENDING | yes | new | n/a | none |
-| EDGE-203 | invariant | Deploy semantics | A deploy that cannot be admitted commits nothing | 🕓 PENDING | yes | new | n/a | none |
+| EDGE-203 | invariant | Deploy semantics | A deploy that cannot be admitted commits nothing | 🟢 PASS | yes | new | n/a | [1.1.0](evidence/edge_cases/EDGE-203.md) |
 | EDGE-204 | invariant | Deploy semantics | Removal is refused while something depends on the resource | 🕓 PENDING | yes | new | n/a | none |
 | EDGE-205 | use-case | Migration and versioning | Incompatible API and daemon versions refuse each other | 🕓 PENDING | yes | new | n/a | none |
 | EDGE-206 | invariant | Migration and versioning | Multi-pod apps are never silently collapsed in migration | 🕓 PENDING | no | new | n/a | none |
@@ -370,14 +370,14 @@ Rubric change is the change against the 1.0.0 rubric of `release/1.1.0` (unchang
 | FT-033 | liveness | Webhooks | Receiver outage delays events and loses none | 🕓 PENDING | no | unchanged | 🟡 PARTIAL_PASS | [1.0.0](evidence/fault_tolerance/FT-033.md) |
 | FT-034 | liveness | Webhooks | A poison event never blocks later events | 🕓 PENDING | no | reworded | 🟡 PARTIAL_PASS | [1.0.0](evidence/fault_tolerance/FT-034.md) |
 | FT-036 | use-case | Observability | Local status answers without a quorum | 🕓 PENDING | yes | unchanged | 🟢 PASS | [1.0.0](evidence/fault_tolerance/FT-036.md) |
-| FT-201 | liveness | Credentials and connection | Operations continue after leader failover with no client topology | 🕓 PENDING | yes | new | n/a | none |
-| FT-202 | invariant | Rollouts and readiness | A failed rollout halts with old pods serving and no rollback | 🕓 PENDING | yes | new | n/a | none |
+| FT-201 | liveness | Credentials and connection | Operations continue after leader failover with no client topology | 🟢 PASS | yes | new | n/a | [1.1.0](evidence/fault_tolerance/FT-201.md) |
+| FT-202 | invariant | Rollouts and readiness | A failed rollout halts with old pods serving and no rollback | 🟢 PASS | yes | new | n/a | [1.1.0](evidence/fault_tolerance/FT-202.md) |
 | FT-203 | invariant | Pod runtime | Health failures never restart every pod of a multi-pod app at once | 🕓 PENDING | yes | new | n/a | none |
 | FT-205 | invariant | Lifecycle | A client that disconnects does not interrupt convergence | 🕓 PENDING | yes | new | n/a | none |
 | FT-301 | invariant | App autoscaling | Autoscale decisions are leader-only and cooldowns hold across leader changes | 🕓 PENDING | yes | new | n/a | none |
 | FT-302 | invariant | Machine autoscaling events | Episodes, timing settings and silence without quorum hold across leader changes | 🕓 PENDING | yes | new | n/a | none |
 | FT-303 | invariant | Volumes | A forced detach fences an unreachable host after 5 minutes and not before | 🕓 PENDING | yes | new | n/a | none |
-| FT-304 | invariant | Volumes | A local volume on a failed host is never replaced with empty data | 🕓 PENDING | yes | new | n/a | none |
+| FT-304 | invariant | Volumes | A local volume on a failed host is never replaced with empty data | 🟢 PASS | yes | new | n/a | [1.1.0](evidence/fault_tolerance/FT-304.md) |
 | FT-305 | liveness | Handlers | Failed runs are retried with backoff from 1 s to 5 minutes while the event applies | 🕓 PENDING | yes | new | n/a | none |
 | FT-306 | invariant | Usage replication | A leader failover loses no committed usage | 🕓 PENDING | yes | new | n/a | none |
 | FT-307 | invariant | Usage replication | A killed worker loses at most one settle interval of used usage and no reserved usage | 🕓 PENDING | yes | new | n/a | none |
@@ -455,7 +455,7 @@ Rubric change is the change against the 1.0.0 rubric of `release/1.1.0` (unchang
 | REC-017 | liveness | Machine reconciliation | View digest mismatch heals with a full view | 🕓 PENDING | no | unchanged | 🟡 PARTIAL_PASS | [1.0.0](evidence/recovery/REC-017.md) |
 | REC-018 | liveness | Failure handling and rescheduling | Stale copy is removed after a partition heals | 🕓 PENDING | no | reworded | 🟡 PARTIAL_PASS | [1.0.0](evidence/recovery/REC-018.md) |
 | REC-019 | liveness | Ingress and routes | Lost ingress proxy is reconfigured and serves | 🕓 PENDING | no | reworded | 🟡 PARTIAL_PASS | [1.0.0](evidence/recovery/REC-019.md) |
-| REC-020 | invariant | Storage and volumes | Volume data survives restarts on its home machine | 🕓 PENDING | yes | reworded | 🟡 PARTIAL_PASS | [1.0.0](evidence/recovery/REC-020.md) |
+| REC-020 | invariant | Storage and volumes | Volume data survives restarts on its home machine | 🟢 PASS | yes | reworded | 🟡 PARTIAL_PASS | [1.1.0](evidence/recovery/REC-020.md) |
 | REC-021 | liveness | Crons | Recorded occurrence starts once after leader crash | 🕓 PENDING | no | reworded | 🟡 PARTIAL_PASS | [1.0.0](evidence/recovery/REC-021.md) |
 | REC-024 | liveness | Webhooks | Webhook resumes from the committed cursor after leader loss | 🕓 PENDING | no | unchanged | 🟢 PASS | [1.0.0](evidence/recovery/REC-024.md) |
 | REC-025 | liveness | Webhooks | Daemon webhook resumes after its daemon restarts | 🕓 PENDING | no | reworded | 🟡 PARTIAL_PASS | [1.0.0](evidence/recovery/REC-025.md) |
@@ -522,7 +522,7 @@ Rubric change is the change against the 1.0.0 rubric of `release/1.1.0` (unchang
 | ID | Type | Functionality | Name | Status | Blocker | Rubric change | 1.0.0 result | 1.0.0 evidence |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | SEC-001 | invariant | Installation and daemon lifecycle | Host exposes only documented ports | 🕓 PENDING | no | reworded | 🕓 PENDING | [1.0.0](evidence/security/SEC-001.md) |
-| SEC-002 | invariant | Cluster bootstrap and enrolment | No enrolment without a valid join token | 🕓 PENDING | yes | reworded | 🟡 PARTIAL_PASS | [1.0.0](evidence/security/SEC-002.md) |
+| SEC-002 | invariant | Cluster bootstrap and enrolment | No enrolment without a valid join token | 🟢 PASS | yes | reworded | 🟡 PARTIAL_PASS | [1.1.0](evidence/security/SEC-002.md) |
 | SEC-003 | invariant | Cluster bootstrap and enrolment | Revoked join token rejects retries | 🕓 PENDING | no | reworded | 🟡 PARTIAL_PASS | [1.0.0](evidence/security/SEC-003.md) |
 | SEC-004 | invariant | Cluster bootstrap and enrolment | Joiner pins the cluster CA fingerprint | 🕓 PENDING | yes | reworded | 🟡 PARTIAL_PASS | [1.0.0](evidence/security/SEC-004.md) |
 | SEC-005 | invariant | Cluster bootstrap and enrolment | Workers receive no cluster signing or decryption authority | 🕓 PENDING | yes | reworded | 🕓 PENDING | [1.0.0](evidence/security/SEC-005.md) |
@@ -562,9 +562,9 @@ Rubric change is the change against the 1.0.0 rubric of `release/1.1.0` (unchang
 | SEC-047 | liveness | Authentication and authorization | Worker revocation has a bounded enforcement window | 🕓 PENDING | no | unchanged | 🟡 PARTIAL_PASS | [1.0.0](evidence/security/SEC-047.md) |
 | SEC-048 | invariant | Backup and restore | Restoring state cannot reactivate retired trust | 🕓 PENDING | no | unchanged | 🟡 PARTIAL_PASS | [1.0.0](evidence/security/SEC-048.md) |
 | SEC-201 | invariant | Credentials and connection | Every controller presents a certificate for the admin host name from the key's CA | 🕓 PENDING | yes | new | n/a | none |
-| SEC-202 | invariant | Tokens and scopes | Read and join keys cannot exceed their scope | 🕓 PENDING | yes | new | n/a | none |
+| SEC-202 | invariant | Tokens and scopes | Read and join keys cannot exceed their scope | 🟡 PARTIAL_PASS | yes | new | n/a | [1.1.0](evidence/security/SEC-202.md) |
 | SEC-203 | invariant | Tokens and scopes | Infrastructure key is limited to machines and volumes | 🕓 PENDING | yes | new | n/a | none |
-| SEC-204 | invariant | Tokens and scopes | Secrets and keys never appear in outputs | 🕓 PENDING | yes | new | n/a | none |
+| SEC-204 | invariant | Tokens and scopes | Secrets and keys never appear in outputs | 🟡 PARTIAL_PASS | yes | new | n/a | [1.1.0](evidence/security/SEC-204.md) |
 | SEC-205 | invariant | Connections and DNS | Cross-app reachability equals the deployed connections | 🕓 PENDING | yes | new | n/a | none |
 | SEC-301 | invariant | Machine autoscaling events | Event payloads and deliveries never carry join tokens or keys | 🕓 PENDING | yes | new | n/a | none |
 | SEC-302 | invariant | Handlers | A run's API key is scoped by event type and dies with the run | 🕓 PENDING | yes | new | n/a | none |
