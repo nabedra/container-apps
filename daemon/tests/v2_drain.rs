@@ -1178,7 +1178,6 @@ async fn con_rollout_started_during_a_drain() {
 /// two grown slots never had a ready pod); the app reads `rolling_out` while the deploy rolls
 /// and `ready` otherwise, never `degraded`, `failed` or `stopped` (the judge checks every sample).
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-#[ignore = "PRODUCT: decision 61, fix under way"]
 async fn con_scale_down_and_scale_up_during_a_drain() {
     let f = dr::fleet(7, 3).await;
     let api = f.api();
