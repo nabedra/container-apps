@@ -125,11 +125,14 @@ async fn cor079_route_is_loaded_on_every_ingress_machine_and_only_there() {
         ("/apix", "web"),
     ];
     // Requests sent to a configuration: how many reached the expected app.
-    let run = |cfg: &Value| -> usize {
+    let run = |cfg: &Value, hosts: &Hosts| -> usize {
         let mut right = 0;
         for (path, want) in cases {
             for i in 0..20 {
-                if let Served::Upstream(ups) = serve(cfg, "shop.test", path) {
+                if let Served::Upstream(ups) = serve(cfg, hosts, "shop.test", path) {
+                    if ups.is_empty() {
+                        continue;
+                    }
                     let dial = &ups[i % ups.len()];
                     let set = if want == "web" { &web_up } else { &api_up };
                     if set.contains(dial) {
@@ -143,8 +146,11 @@ async fn cor079_route_is_loaded_on_every_ingress_machine_and_only_there() {
     for node in [0, ingress] {
         let routes = env.c.nodes[node].proxy.last_routes();
         let cfg = nabedra_container_apps::proxy::render(&routes);
+        // The pods are in the resolver's hosts file (what the daemon wrote for this proxy), the
+        // rendered configuration holds each route's upstream name and port only.
+        let hosts = hosts_of(&routes);
         assert_eq!(
-            run(&cfg),
+            run(&cfg, &hosts),
             100,
             "node {node}: 100 requests per ingress machine"
         );
@@ -158,21 +164,24 @@ async fn cor079_route_is_loaded_on_every_ingress_machine_and_only_there() {
             "the path must be forwarded unchanged: {cfg}"
         );
         // A route for another host is not served (the 404 of the catch-all).
-        assert_eq!(serve(&cfg, "other.test", "/"), Served::Status(404));
+        assert_eq!(serve(&cfg, &hosts, "other.test", "/"), Served::Status(404));
 
         // Negative control 1: without the `/api` route 40 of the 100 requests go elsewhere.
         let without_api: Vec<ResolvedRoute> =
             routes.iter().filter(|r| r.app != "api").cloned().collect();
         let broken = nabedra_container_apps::proxy::render(&without_api);
         assert_eq!(
-            run(&broken),
+            run(&broken, &hosts_of(&without_api)),
             60,
             "the check can fail: /api and /api/v1/items miss"
         );
     }
     // Negative control 2: the machine without ingress serves nothing (no configuration).
-    assert_eq!(run(&Value::Null), 0);
-    assert_eq!(serve(&Value::Null, "shop.test", "/"), Served::Nothing);
+    assert_eq!(run(&Value::Null, &Hosts::new()), 0);
+    assert_eq!(
+        serve(&Value::Null, &Hosts::new(), "shop.test", "/"),
+        Served::Nothing
+    );
     env.shutdown().await;
 }
 
@@ -1702,7 +1711,6 @@ async fn ft036_local_status_answers_and_ages_without_a_quorum() {
 /// 1.0.0's `/v1/local/status` did (`leader_addr`, BETA-BLOCKERS.md FT-036: "a lone voter keeps
 /// reporting the last known leader"). Negative control: the healthy samples before show one.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-#[ignore = "PRODUCT: GET /v2/local/status takes `leader` only from the local Raft handle (api/v2/local.rs status): a worker has none and shows null, and no machine shows a last known leader (no leader_addr or ViewCache::last_leader as in 1.0.0's api/admin.rs local_status)"]
 async fn ft036_local_status_shows_the_last_known_leader_without_a_quorum() {
     // Six machines: 3 voters, 2 standbys and one worker (the rubric's "member").
     let env = Env::new(5, 6, None).await;
@@ -1936,6 +1944,10 @@ async fn trial_cor013(seed: u64) -> Trial {
         async move {
             let r = nca(&sock, &home, &["machine", "get", &m2, "--json"], None).await;
             let j: Value = serde_json::from_str(&r.out).unwrap_or(Value::Null);
+            if r.code != 0 || j.is_null() {
+                // what the call said when it failed (the assertions below only see `null`)
+                eprintln!("COR-013 machine get through machine {i} failed: {r:?}");
+            }
             (r.code, j)
         }
     };
@@ -2048,7 +2060,6 @@ async fn trial_cor013(seed: u64) -> Trial {
 /// differs at every step (a build that ignored one would compare unequal) and the filter is
 /// asserted non-empty after step 1.
 #[tokio::test(flavor = "multi_thread", worker_threads = 8)]
-#[ignore = "PRODUCT: GET /v2/machines and /v2/machines/{id} (api/v2/machines.rs list, get) have no read_barrier, unlike every other /v2 read, so a read right after a label commit through another controller can show the old labels (seed 2 of 20: machine 1 showed {} after zone=a); the label handler also computes the new set from that unbarriered local read"]
 async fn cor013_label_steps_in_20_seeds() {
     let n = count(20, 20) as u64;
     let bad = run_seeds("COR-013", 5, 0..n, trial_cor013).await;
@@ -2941,10 +2952,15 @@ async fn edge013_a_refused_deploy_leaves_the_ingress_configuration_as_it_was() {
     assert!(n3.is_success(), "max_cpu equal to cpu: {}", n3.summary());
     tokio::time::sleep(Duration::from_millis(500)).await;
     base = proxy_state(&env);
-    let cfg: Value = nabedra_container_apps::proxy::render(&env.c.nodes[0].proxy.last_routes());
+    let routes = env.c.nodes[0].proxy.last_routes();
+    let cfg: Value = nabedra_container_apps::proxy::render(&routes);
+    let hosts = hosts_of(&routes);
     for host_path in [("a.test", "/"), ("a.test", "/api"), ("b.test", "/")] {
         assert!(
-            matches!(serve(&cfg, host_path.0, host_path.1), Served::Upstream(_)),
+            matches!(
+                serve(&cfg, &hosts, host_path.0, host_path.1),
+                Served::Upstream(_)
+            ),
             "{host_path:?} is served after the neighbours were accepted"
         );
     }

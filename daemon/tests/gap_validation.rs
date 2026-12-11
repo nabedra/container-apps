@@ -120,15 +120,28 @@ enum Gone {
 /// only by a real network, live), and a watch resumed from the last cursor a watcher saw
 /// delivers the next committed events with no gap.
 ///
-/// Baseline (a fixer is diagnosing the surplus): the baseline of the daemon's sockets is taken
-/// after all 33 connections of the harness are open (30 streams and the 3 request connections,
-/// the cut client's through the relay), as the sockets that are not the harness's; the local
-/// ports of the connections opened directly (22) are recorded, and a failure lists the remaining
-/// sockets that are not any of them. Last run: all 22 direct ports are released; the 15 sockets
-/// whose peers the harness did not open (4 of the relay and daemon, 11 of the cut client's
-/// proxy) are the same 15 ports at the open and after 120 s; two more ports (48426, 52522) that
-/// were not there at the open stay ESTABLISHED, 17 against the 15 allowed.
-#[ignore = "UNDIAGNOSED: 120 s after the clients left the node holds the 15 sockets of the baseline (relay, cut client's proxy) and 2 ports not there at the open (48426, 52522: a daemon keep-alive, or a harness client opened after the baseline); a fixer diagnoses"]
+/// What is counted: only the daemon's sockets of the 33 connections this test opened itself
+/// (30 streams and 3 request connections), found by their peer ports: the 22 local ports of the
+/// direct connections and the 11 local ports of the relay's connections to the node
+/// (`Proxy::upstream_ports`). The other sockets the node holds from 127.0.0.1 are the
+/// daemon-to-daemon peer-pool connections that the harness's advertise proxy makes from that
+/// address (`support/cluster.rs`, up to 8 idle ones per peer for 60 s): they are no client of this
+/// test and are never counted (the earlier count of "every socket of the address" read them as a
+/// leak of the stream release). Release is timed from the moment each kind of client goes: a FIN
+/// (the closed client), a RST (the reset client), and, for the cut network, from the moment its
+/// far end gives up.
+///
+/// The silent client: a peer on the loopback address answers the kernel's keepalive probes, so
+/// the daemon's keepalive and user time-out cannot fire here, whatever the relay does with the
+/// bytes (dropping probes needs a packet filter, which needs root, or a real network). What the
+/// test shows instead: the daemon's accepted connection has a keepalive timer running, due within
+/// the 30 s idle time the daemon sets (`/proc/net/tcp` timer 02 on each of the 33 sockets; the
+/// streams' own keepalive line every 15 s is a different mechanism). What is left to the live run (cut the
+/// client's network with the stream open): the release of a peer that is really silent. Its
+/// bound by the daemon's settings is 30 s idle plus three probes 5 s apart (45 s), or 45 s of
+/// unacknowledged data (`TCP_USER_TIMEOUT`) after the first keepalive line it could not deliver
+/// (up to 15 s after the client went away: 60 s at most): longer than the record's 30 s, which
+/// the live run must therefore measure and not assume.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn ft205_a_client_that_goes_away_after_the_commit_does_not_interrupt_the_rollout() {
     let f = Rt::start(0, 3, 0).await;
@@ -160,22 +173,11 @@ async fn ft205_a_client_that_goes_away_after_the_commit_does_not_interrupt_the_r
     // ten streams per leaving client, held through the daemon (the cut one through a relay)
     let proxy = Proxy::start(node).await;
     let c0 = f.cursor().await;
-    let sample = || {
-        (0..5)
-            .map(|_| {
-                std::thread::sleep(ms(20));
-                client_sockets(node)
-            })
-            .min()
-            .unwrap()
-    };
-    // What this test checks about its baseline: it is taken only after EVERY connection the
-    // harness will ever hold to the node (30 streams and the three request connections, the
-    // cut client's through the relay) is open, and the local ports of the ones opened directly
-    // are recorded, so a count above what the harness holds can be told apart from the harness's
-    // own sockets (`gap::foreign_sockets`). `pre` is the count before any of them.
-    let pre = sample();
+    // The local ports of the connections this test opens, by the kind of client that will leave:
+    // the daemon's sockets for them are the only ones counted.
     let mut mine: BTreeSet<u16> = BTreeSet::new();
+    let mut fin_ports: BTreeSet<u16> = BTreeSet::new();
+    let mut rst_ports: BTreeSet<u16> = BTreeSet::new();
     let mut streams: Vec<(Gone, Stream)> = Vec::new();
     for (gone, app, addr, reset) in [
         (Gone::Fin, "fin", node, false),
@@ -191,6 +193,10 @@ async fn ft205_a_client_that_goes_away_after_the_commit_does_not_interrupt_the_r
             let conn = Conn::open(addr, reset).await.expect("open a stream");
             if addr == node {
                 mine.insert(conn.port());
+                match gone {
+                    Gone::Fin => fin_ports.insert(conn.port()),
+                    _ => rst_ports.insert(conn.port()),
+                };
             }
             let s = conn
                 .stream(&admin, &path, secs_(10))
@@ -210,22 +216,68 @@ async fn ft205_a_client_that_goes_away_after_the_commit_does_not_interrupt_the_r
         let c = Conn::open(addr, reset).await.expect("open");
         if addr == node {
             mine.insert(c.port());
+            match gone {
+                Gone::Fin => fin_ports.insert(c.port()),
+                _ => rst_ports.insert(c.port()),
+            };
         }
         idle.push((gone, app, c));
     }
     tokio::time::sleep(ms(500)).await;
-    let harness = 33;
-    let open_n = sample();
-    assert!(
-        open_n >= pre + harness,
-        "the daemon holds the 30 open streams and 3 request connections: {pre} sockets before, {open_n} with them"
+    // the cut client's 11 connections reach the node from the relay: their local ports
+    let relayed: BTreeSet<u16> = proxy.upstream_ports().into_iter().collect();
+    assert_eq!(relayed.len(), 11, "the relay's connections: {relayed:?}");
+    assert_eq!(
+        (fin_ports.len(), rst_ports.len(), mine.len()),
+        (11, 11, 22),
+        "the direct connections"
     );
-    // the sockets that are not the harness's (other callers from the loopback address)
-    let base = open_n - harness;
-    let foreign_at_open = gap::foreign_sockets(node, &mine);
+    let every: BTreeSet<u16> = mine.union(&relayed).copied().collect();
+    let open_socks = gap::sockets_of(node, &every);
+    assert_eq!(
+        open_socks.len(),
+        33,
+        "the daemon holds the 30 open streams and 3 request connections of this test: {open_socks:?}"
+    );
+    assert!(
+        open_socks.iter().all(|s| s.state == "01"),
+        "all established: {open_socks:?}"
+    );
+    // The silent client's protection that loopback can show: a keepalive timer runs on the
+    // daemon's side of every one of them, due within the 30 s idle time it sets (a socket that
+    // has just written is sampled again).
+    let mut best = 0;
+    let mut worst_due = 0;
+    for _ in 0..10 {
+        let socks = gap::sockets_of(node, &every);
+        let ka = socks.iter().filter(|s| s.timer == 2).count();
+        if ka >= best {
+            best = ka;
+            worst_due = socks
+                .iter()
+                .filter(|s| s.timer == 2)
+                .map(|s| s.timer_ms)
+                .max()
+                .unwrap_or(0);
+        }
+        if best == 33 {
+            break;
+        }
+        tokio::time::sleep(ms(100)).await;
+    }
     println!(
-        "FT-205: {pre} sockets before, {open_n} with the harness's {harness} open (direct local ports {:?}); {base} are not the harness's: {foreign_at_open:?}",
-        mine
+        "FT-205: {best} of 33 daemon sockets run a keepalive timer, the latest due in {worst_due} ms"
+    );
+    assert_eq!(best, 33, "keepalive timers on the daemon's sockets");
+    assert!(
+        worst_due <= 30_500,
+        "the keepalive is due after {worst_due} ms, not within the 30 s the daemon sets"
+    );
+    println!(
+        "FT-205: {} sockets of this test open (direct ports {:?}, relayed {:?})",
+        open_socks.len(),
+        mine,
+        relayed
     );
 
     // v2 of every app; the leavers' requests are sent and never read
@@ -307,6 +359,24 @@ async fn ft205_a_client_that_goes_away_after_the_commit_does_not_interrupt_the_r
         s.close();
     }
     proxy.cut();
+    // From now on, how long the daemon holds each kind's sockets: sampled every 50 ms, in a task
+    // of its own so the rollouts below do not delay the reading.
+    let gone_at = Instant::now();
+    let release_of = |ports: BTreeSet<u16>| {
+        tokio::spawn(async move {
+            loop {
+                if gap::sockets_of(node, &ports).is_empty() {
+                    return Some(gone_at.elapsed());
+                }
+                if gone_at.elapsed() > secs_(150) {
+                    return None;
+                }
+                tokio::time::sleep(ms(50)).await;
+            }
+        })
+    };
+    let fin_released = release_of(fin_ports.clone());
+    let rst_released = release_of(rst_ports.clone());
 
     // convergence, attached and detached
     let (a, b, c, d) = tokio::join!(
@@ -344,42 +414,53 @@ async fn ft205_a_client_that_goes_away_after_the_commit_does_not_interrupt_the_r
         .await;
     }
 
-    // streams of the clients that left are released within 30 s
-    let cut_held = 10 + cut_conns.len();
-    let waited = Instant::now();
-    loop {
-        if client_sockets(node) <= base + cut_held {
-            break;
-        }
-        assert!(
-            waited.elapsed() < secs_(120),
-            "the daemon still holds {} sockets of clients that left after {:?} (before the streams {base}, the cut client's {cut_held}); by state {:?}; peers (port/state/queues) {:?}; not opened by the harness directly (relay and others; {} at the start: {foreign_at_open:?}) {:?}",
-            client_sockets(node),
-            waited.elapsed(),
-            client_socket_states(node),
-            gap::client_socket_peers(node),
-            base + 11,
-            gap::foreign_sockets(node, &mine)
-        );
-        tokio::time::sleep(ms(250)).await;
-    }
-    let released_in = waited.elapsed();
-    println!("FT-205: streams of the clients that left released after {released_in:?}");
-    assert!(
-        released_in < secs_(30),
-        "the daemon released the streams of the clients that left after {released_in:?}"
+    // streams of the clients that left are released within 30 s of their leaving (the closed
+    // client's FIN and the reset client's RST): each of the 11 sockets of each kind is gone
+    let (fin_took, rst_took) = (
+        fin_released.await.expect("sampler"),
+        rst_released.await.expect("sampler"),
     );
-
-    // the cut network's far end gives up; its streams are released within 30 s too
+    println!(
+        "FT-205: the daemon released the sockets of the closed client after {fin_took:?} and of the reset client after {rst_took:?}"
+    );
+    for (what, took) in [("closed (FIN)", fin_took), ("reset (RST)", rst_took)] {
+        let took = took.unwrap_or_else(|| {
+            panic!(
+                "the daemon still holds sockets of the {what} client 150 s after it left: {:?}",
+                gap::sockets_of(node, &mine)
+            )
+        });
+        assert!(
+            took < secs_(30),
+            "the daemon released the sockets of the {what} client after {took:?}, not within 30 s"
+        );
+    }
+    // The silent client's streams stay as long as its far end holds the connection: the relay's
+    // kernel answers the daemon's segments and keepalive probes, so nothing is wrongly released
+    // (the control that the counts above are not vacuous) ...
+    assert_eq!(
+        gap::sockets_of(node, &relayed).len(),
+        11,
+        "the cut client's sockets while its far end holds them open"
+    );
+    // ... and once the far end gives up, they are released within 30 s too.
     drop(cut_conns);
     drop(staying);
+    let gives_up = Instant::now();
     proxy.close();
     wait_until(
         secs_(30),
         "the daemon released the streams of the cut client",
-        || async move { (client_sockets(node) <= base).then_some(()) },
+        || {
+            let relayed = relayed.clone();
+            async move { gap::sockets_of(node, &relayed).is_empty().then_some(()) }
+        },
     )
     .await;
+    println!(
+        "FT-205: the daemon released the sockets of the cut client {:?} after its far end gave up",
+        gives_up.elapsed()
+    );
 
     // a watch resumed from the last cursor seen has no gap
     let v = V2::node_tls(&f.c, via, Some(&admin));

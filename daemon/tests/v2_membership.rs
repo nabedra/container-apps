@@ -1714,7 +1714,6 @@ async fn edge302_refusals_name_every_app_and_volume_of_a_worker_then_its_drain_s
 /// EDGE-302 [B], decision 46, decision 36: a worker (forwards its leave); the final call is its
 /// leave.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-#[ignore = "PRODUCT: a worker's own leave while it stores local volumes is refused with the generic message naming no app and no volume (decision 46)"]
 async fn edge302_refusals_name_every_app_and_volume_of_a_worker_then_its_leave_succeeds() {
     refusals_case(1, 1, 1, 1, &[Finally::Leave], Finally::Leave).await;
 }
@@ -1736,7 +1735,6 @@ async fn edge302_refusals_name_every_app_and_volume_of_a_voter_then_its_leave_su
 
 /// EDGE-302 [B], decision 46: a standby controller (forwards its leave, checks its view).
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-#[ignore = "PRODUCT: a standby controller's own leave while it stores local volumes is refused with the generic message naming no app and no volume (decision 46)"]
 async fn edge302_refusals_name_every_app_and_volume_of_a_standby_then_its_leave_succeeds() {
     refusals_case(4, 4, 0, 3, &[Finally::Leave], Finally::Leave).await;
 }
@@ -1818,7 +1816,9 @@ async fn writes_during_a_leader_leave(lane_no: usize, to_leader: bool) {
         .iter()
         .map(|t| Counter::start(f.v2(*t), &format!("ctr-{t}"), Duration::from_millis(25)))
         .collect();
-    tokio::time::sleep(Duration::from_millis(700)).await;
+    // A write through a follower takes about 300 ms here (relay and apply): 2 s let each stream
+    // be acknowledged more than the 5 times the precondition below asks for (0.7 s gave 4).
+    tokio::time::sleep(Duration::from_millis(2000)).await;
 
     let asked = Instant::now();
     let r = leave(&f, l).await;
@@ -1914,7 +1914,6 @@ async fn cor018_edge006_writes_through_the_other_controllers_survive_a_leader_le
 /// until its daemon stops; a connection refused after that counts as an unknown write, and ends
 /// the gap measurement.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-#[ignore = "PRODUCT: a write sent to the leader as it hands leadership over is answered only after about one propose timeout (3.1 s here, 10 s by default)"]
 async fn cor018_edge006_writes_sent_to_the_leaving_leader_are_answered_or_refused_fast() {
     writes_during_a_leader_leave(6, true).await;
 }
