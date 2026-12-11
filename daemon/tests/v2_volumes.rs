@@ -773,7 +773,7 @@ async fn rec020_local_volume_survives_daemon_and_host_restart() {
 
 /// FT-304 [B], CON-301 [B], plan "a local volume can't move... the slot stays pending rather than
 /// starting with empty data": while the machine holding a slot's local volume is unreachable
-/// the slot's pod stays on it and reads `unknown` and not ready (DECISIONS 43; it is neither ready
+/// the slot's pod stays on it and reads `pending` and not ready (DECISIONS 87; it is neither ready
 /// nor running in `apps.status`), no container of the app starts on another machine and no
 /// volume directory appears there, however long it lasts and whatever the operator does
 /// (`apps.restart`, an identical redeploy, scale 0 and back, a changed deploy); pods of the same
