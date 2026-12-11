@@ -194,3 +194,53 @@ What the owner should know before deciding. The daemon at `2e00834` and today pr
 ### Records that did not change
 
 COR-011, COR-034, COR-207, EDGE-203, COR-079, COR-082, COR-037, COR-215, COR-101, REC-020, SEC-002, SEC-204, PYCOR-010, PYCOR-034, PYSEC-001, PYSEC-004 (16 records; name, specification and pass_criteria are identical to `2e00834`).
+
+## Settled after the audit (2026-12-11)
+
+The audit above left two points open. Both are settled here, before any launch-set evidence is
+written, and the lock file was regenerated once for the one changed sentence. Nothing else in
+the rubric files changed.
+
+### COR-212: the three class-4 sentences stay as they are now (DECISIONS 80)
+
+The words of `2e00834` contradicted each other. The specification said the daemon "probes every
+10 s" and that a pod stops being ready "after 3 consecutive failures"; criterion (2) of the same
+record said the pod "receives 0 requests after 10 s". With three failures needed at a 10 s
+cadence the pod stops being ready 20 to 30 s after the toggle, so criterion (2) could not be met
+by a daemon that did what the specification said. One of the two sentences had to change.
+
+The record now says what the daemon has done since before `2e00834`: the ready check every 5 s,
+the live check every 10 s, a 2 s timeout, three consecutive failures. From those numbers follow
+"0 requests after 20 s" (third failed probe at most 15 s after the toggle, plus the 2 s timeout
+and the request in flight) and the hold of 9 s for "at most 2 failed probes". The guarantees
+tested are the ones of `2e00834`: an unready pod leaves traffic and is not restarted, fewer than
+three consecutive failures leave it ready, one success makes it ready again.
+
+| Sentence | `2e00834` | Now |
+|---|---|---|
+| specification | "The daemon probes every 10 s with a 2 s timeout; after 3 consecutive failures the pod reports `ready` false" | "The daemon runs the ready check every 5 s and the live check every 10 s, each with a 2 s timeout; after 3 consecutive failures of the ready check the pod reports `ready` false" |
+| pass_criteria (2) | "it receives 0 requests after 10 s" | "it receives 0 requests after 20 s (3 failed ready probes at a 5 s cadence, a 2 s timeout and the request in flight)" |
+| pass_criteria (6) | "held at 503 for 15 s on pod 1 (at most 2 failed probes): it stays ready" | "held at 503 for 9 s on pod 1 (at most 2 failed ready probes at the 5 s cadence): it stays ready" |
+
+The other way to remove the contradiction keeps "every 10 s" and moves the bound of (2) to more
+than 30 s, with a slower daemon. It was not taken: it removes an unready pod from traffic later.
+
+### COR-213: one sentence of the pass criteria reworded (DECISIONS 81)
+
+The pass criteria asked, for each of the five stop causes, that "the pod is `stopped` within 5 s
+of the stop command". The record's own specification and `docs/api/v2.md` section 9 give the
+status `stopped` only to a pod of a stopped app (`apps.stop`); after a scale-down, a rollout
+retirement, a restart or a removal the pod reads `draining` and then leaves the pod list. For
+four of the five causes the sentence could not be met by a daemon that follows the
+specification. The 5 s bound and the five causes are unchanged.
+
+| Sentence | Before | Now |
+|---|---|---|
+| pass_criteria | "for the first image the pod is `stopped` within 5 s of the stop command" | "for the first image the pod's container has exited within 5 s of the stop command (the pod reads `stopped` after `apps.stop`; for the other causes it reads `draining` and then leaves the pod list)" |
+
+### Criteria that need a facility, not new words
+
+- COR-207 (1), "the leader's committed entry count for the deploy is 1 (read from the harness)":
+  the daemon gets a test-only accessor for the count (DECISIONS 82). The words stay.
+- REC-020, "host reboot" three times: the step runs the daemon in a KVM virtual machine and
+  reboots its kernel (DECISIONS 82). The words stay.
