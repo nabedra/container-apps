@@ -354,7 +354,7 @@ stream_start() {
 	local name=$1 hosts=$2 ips
 	ips=$(printf '%s' "$INGRESS_IPS" | tr ' ' ',')
 	rm -f "$WORK/$name.flow" "$WORK/$name.flow.stop"
-	FLOW_BODY=1 FLOW_PERIOD=${3:-0.1} FLOW_THREADS=${4:-1} python3 "$HERE/request_stream.py" "$WORK/$name.flow" "$ips" "$hosts" 3 >/dev/null 2>>"$LOG" &
+	FLOW_BODY=1 FLOW_PERIOD=${3:-0.1} FLOW_THREADS=${4:-1} python3 "$HERE/request_stream.py" "$WORK/$name.flow" "$ips" "$hosts" ${FLOW_TIMEOUT:-2} >/dev/null 2>>"$LOG" &
 	echo $! >"$WORK/$name.pid"
 	disown $!
 }
@@ -815,7 +815,7 @@ step_roll() {
 		sleep 25
 		stream_stop "roll$run"
 		out=$(roll_analyse "roll$run" "$old" "$new" "$(now_ms)") && ok=1 || ok=0
-		verdict COR-082 "$ok" "run $run ($old -> $new, 50 requests per second per ingress machine and host, new connection each, 3 s time-out, ingress m1 and m2): $out; rollout and tail took $(($(now_ms) - t0)) ms"
+		verdict COR-082 "$ok" "run $run ($old -> $new, 50 requests per second per ingress machine and host, new connection each, 2 s time-out, ingress m1 and m2): $out; rollout and tail took $(($(now_ms) - t0)) ms"
 		old=$new
 	done
 	# negative control: a SIGKILL of the only pod of a one-pod app must show up as failed requests

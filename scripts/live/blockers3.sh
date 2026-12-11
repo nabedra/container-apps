@@ -27,6 +27,8 @@
 #              negative control (a client with only the killed endpoint)
 #   FT202      FT-202 live: three failing updates for 12 minutes with the old pods serving (runs in the background
 #              from its start to the SEC steps, its verdict lines are printed by FT202WAIT)
+#   COR301     COR-301 live: a memory rule 1..4, up to 4 pods and back to 1 after the load stops
+#   COR317     COR-317 live (reduced): handler runs per event type, the exact type before the pattern
 #   SEC202     SEC-202 live: a read key and a join token against the CLI and the admin routes
 #   SEC204     SEC-204 live: canary values through 60 or more calls, a scan of every output for four encodings
 #   FT304      FT-304 live: a local volume on m4 while its machine container is stopped for 3 real minutes, and run 2
@@ -64,7 +66,7 @@ if [ "$MODE" != --attach ]; then : >"$LOG"; fi
 # shellcheck source=scripts/live/lib.sh
 source "$HERE/lib.sh"
 MACHINES=(m1 m2 m3 m4)
-LIVE_IMAGES+=(alpine:3.20)
+LIVE_IMAGES+=(alpine:3.20 "$CLIENT_IMAGE")
 CONTROLLERS="m1 m2 m3"
 MIB=1048576
 KEY_FILE=$WORK/api_key
@@ -363,6 +365,16 @@ ensure_dq() {
 	[ -n "${DQC:-}" ]
 }
 
+# ensure_dqg: a glibc pod (python 3.11 slim, Debian) for getent: the musl resolver of alpine returns at most 48 addresses.
+ensure_dqg() {
+	if [ -z "${DQGC:-}" ] || [ "$(mx "${DQGM:-m1}" docker ps -q --filter "id=${DQGC:-none}" </dev/null | grep -c .)" != 1 ]; then
+		mkdeploy dqg 200 --image "$CLIENT_IMAGE" --scale 1 --cpu 0.02 --mem 64 --health none --cmd 'python3 -m http.server 8080' || return 1
+		wait_until 90 "dqg ready" app_ready dqg 1 || return 1
+		read -r DQGM DQGC < <(ctn_ids dqg | head -n 1)
+	fi
+	[ -n "${DQGC:-}" ]
+}
+
 # ── DNS60 ───────────────────────────────────────────────────────────────────────────────────
 
 # dns_py ACTION ...: builds a query and parses an answer (python on the host; the pod only has busybox tools).
@@ -461,7 +473,8 @@ step_dns60() {
 	cid=$DQC
 	[ -n "${cid:-}" ] || { fail DNS60 "no container of d60 found"; return 1; }
 	# getent from inside a pod (musl's resolver retries over TCP on truncation)
-	got=$(mx "$m" docker exec "$cid" sh -c 'getent ahostsv4 d60.internal | awk "{print \$1}" | sort -u' </dev/null)
+	ensure_dqg || { fail DNS60 "the glibc query pod dqg did not start"; return 1; }
+	got=$(mx "$DQGM" docker exec "$DQGC" sh -c 'getent ahostsv4 d60.internal | awk "{print \$1}" | sort -u' </dev/null)
 	c=$(printf '%s\n' "$got" | grep -c .)
 	[ "$c" = 60 ] && [ "$(printf '%s\n' "$got" | sort)" = "$(printf '%s\n' "$want" | sort)" ] && ok=1 || ok=0
 	verdict DNS60 "$ok" "getent ahostsv4 d60.internal inside a pod (nameserver $(pod_ns "$cid" "$m")) returns $c distinct addresses (want 60), equal to the ready pods' addresses: $([ "$ok" = 1 ] && echo yes || echo no)"
@@ -729,7 +742,7 @@ step_leaderdep() {
 step_edge302() {
 	local ok m=m4 id t0 ms out rc cid before after k pend
 	id=$(machine_id_of $m)
-	app_json ev 4 "cd /data; if [ ! -f data.sha ]; then head -c 4194304 /dev/urandom > data.bin; sync; sha256sum data.bin > data.sha; sync; fi; mkdir -p /www; echo ok > /www/index.html; exec httpd -f -p 8080 -h /www" --volume /data:vdata:persistent:64 || { fail EDGE-302 "deploy of ev failed"; return 1; }
+	app_json ev 4 "cd /data; if [ ! -f data.sha ]; then head -c 4194304 /dev/urandom > data.bin; sync; sha256sum data.bin > data.sha; sync; fi; mkdir -p /www; echo ok > /www/index.html; exec httpd -f -p 8080 -h /www" --volume /data:vdata:persistent:64:noretain || { fail EDGE-302 "deploy of ev failed"; return 1; }
 	wait_until 120 "ev ready x4" app_ready ev 4 || { fail EDGE-302 "ev has not 4 ready pods"; return 1; }
 	read -r cid <<<"$(ctns_on $m | awk 'index($2, "ev/") == 1 {print $1; exit}')"
 	[ -n "$cid" ] || { fail EDGE-302 "precondition: no pod of ev with its local volume on $m (the worker)"; return 1; }
@@ -744,7 +757,7 @@ step_edge302() {
 	[ "$rc" != 0 ] && [ "$ms" -lt 5000 ] && printf '%s' "$out" | grep -q '\bev\b' && printf '%s' "$out" | grep -q 'vdata' && ok=1 || ok=0
 	verdict EDGE-302 "$ok" "nca machine leave on the worker $m: exit $rc after $ms ms (want non-zero, under 5000 ms), the message names app 'ev' and volume 'vdata': \"$(printf '%s' "$out" | tr '\n' ' ' | cut -c1-260)\""
 	t0=$(mono_ms)
-	out=$(nca_on m1 machine drain "$id" --timeout 2m 2>&1 </dev/null)
+	out=$(mx m1 nca machine drain "$id" --timeout 2m 2>&1 </dev/null)
 	rc=$?
 	ms=$(($(mono_ms) - t0))
 	log "EDGE-302 drain: rc=$rc ${ms}ms: $out"
@@ -942,10 +955,9 @@ step_cor212x() {
 	stream_stop ct
 	watch_stop ct
 	nca_q app remove ct >>"$LOG" 2>&1
-	step_cor212_codes
-	step_cor212_nohealth
 	return 0
 }
+step_cor212c() { step_cor212_codes; step_cor212_nohealth; }
 
 step_cor212_codes() {
 	local ok rep i codes c lines m cid pods ip pid T3 T4 s fr n fail=0 names
@@ -959,7 +971,7 @@ step_cor212_codes() {
 	while read -r m cid; do
 		PM[i]=$m
 		PC[i]=$cid
-		PID_[i]=$(pod_id_by_ip cc "$(ctn_ip "$m" "$cid")")
+		PID_[i]=$(pod_id_by_ip cc "$(ctn_ip "$m" "$cid")" </dev/null)
 		i=$((i + 1))
 	done <<<"$lines"
 	setall() { # CODE: every pod answers CODE to the ready probe, no delay
@@ -1042,9 +1054,9 @@ step_cor215() {
 	local ok v1 v2 g_api g_db g_web ids_web ids_api ids_db t0 t1 el s run ma mb
 	v1=$(rand_value)
 	v2=$(rand_value)
-	printf '%s' "$v1" | nca_on m1 secret set s >/dev/null
+	printf '%s' "$v1" | nca_on m1 secret set s --value-stdin >/dev/null
 	app_json api 3 "$(web_cmd api)" --env S=secret:s || { fail COR-215 "deploy of api failed"; return 1; }
-	app_json db 2 "$(web_cmd db)" --env S=secret:s --volume /data:dbv:persistent:32 || { fail COR-215 "deploy of db failed"; return 1; }
+	app_json db 2 "$(web_cmd db)" --env S=secret:s --volume /data:dbv:persistent:32:noretain || { fail COR-215 "deploy of db failed"; return 1; }
 	app_json web 2 "$(web_cmd web)" || { fail COR-215 "deploy of web failed"; return 1; }
 	python3 "$HERE/mkapp.py" report --cron --cmd 'echo report-sees-$S' --env S=secret:s | on_m1 b3-report.json
 	nca_on m1 cron deploy -f /tmp/b3-report.json >>"$LOG" 2>&1 || { fail COR-215 "cron deploy failed"; return 1; }
@@ -1059,7 +1071,7 @@ step_cor215() {
 	watch_start c215 api,db,web 300 1
 	sleep 3
 	t0=$(date +%s%3N)
-	printf '%s' "$v2" | nca_on m1 secret rotate s >/dev/null
+	printf '%s' "$v2" | nca_on m1 secret rotate s --value-stdin >/dev/null
 	rolled() { env_all api 3 "$v2" && env_all db 2 "$v2"; }
 	wait_until 180 "api and db show v2" rolled && ok=1 || ok=0
 	t1=$(date +%s%3N)
@@ -1281,13 +1293,13 @@ step_sec202() {
 	[ -n "$rt" ] || { fail SEC-202 "no read key was issued"; return 1; }
 	printf '%s' "$rt" | HOME=$CTX_HOME "$NCA_BIN" context add rd --endpoint "$(ip_of m1):7400" --api-key-stdin >>"$LOG" 2>&1
 	g0=$(app_field s2 generation)
-	out=$(hctx rd app restart s2 2>&1)
+	out=$(HOME=$CTX_HOME timeout 60 "$NCA_BIN" --context rd --json app restart s2 2>&1)
 	rc=$?
 	g1=$(app_field s2 generation)
 	log "SEC-202 read key restart: rc=$rc $(printf '%s' "$out" | head -c 200)"
 	[ "$rc" != 0 ] && printf '%s' "$out" | grep -qi 'forbidden' && [ "$g0" = "$g1" ] && ok=1 || ok=0
 	verdict SEC-202 "$ok" "nca app restart s2 with a read key: exit $rc, message \"$(printf '%s' "$out" | tr '\n' ' ' | cut -c1-120)\" (want forbidden), generation $g0 -> $g1 (unchanged)"
-	out=$(hctx rd app logs s2 --tail 5 2>&1)
+	out=$(HOME=$CTX_HOME timeout 60 "$NCA_BIN" --context rd --json app logs s2 --tail 5 2>&1)
 	rc=$?
 	[ "$rc" = 0 ] && ok=1 || ok=0
 	verdict SEC-202 "$ok" "nca app logs s2 with the read key: exit $rc (want 0; $(printf '%s\n' "$out" | grep -c .) lines)"
@@ -1305,7 +1317,7 @@ step_sec202() {
 	local routes=(
 		"GET /v2/apps" "GET /v2/machines" "GET /v2/cluster/status" "GET /v2/secrets" "GET /v2/tokens" "GET /v2/events"
 		"GET /v2/volumes" "GET /v2/crons" "GET /v2/cluster/resources" "GET /v2/apps/s2/pods" "GET /v2/apps/s2/logs"
-		"POST /v2/apps:deploy" "DELETE /v2/apps/s2" "PUT /v2/secrets/sec202" "POST /v2/tokens" "POST /v2/apps/s2/restart"
+		"POST /v2/apps:deploy" "DELETE /v2/apps/s2" "PUT /v2/secrets/sec202" "POST /v2/tokens" "POST /v2/apps/s2:restart"
 	)
 	list=""
 	for r in "${routes[@]}"; do
@@ -1381,9 +1393,9 @@ http.server.HTTPServer(("0.0.0.0", 9100), H).serve_forever()' 2>>"$LOG"
 	tok_a=${tv[0]}
 	tok_r=${tv[1]}
 	# secrets, registry logins, the webhook
-	printf '%s' "$c1" | cli secret set sa1; calls=$((calls + 1))
-	printf '%s' "$c2" | cli secret set sa2; calls=$((calls + 1))
-	printf '%s' "$c3" | cli secret set sa3; calls=$((calls + 1))
+	printf '%s' "$c1" | cli secret set sa1 --value-stdin; calls=$((calls + 1))
+	printf '%s' "$c2" | cli secret set sa2 --value-stdin; calls=$((calls + 1))
+	printf '%s' "$c3" | cli secret set sa3 --value-stdin; calls=$((calls + 1))
 	printf '%s' "$r1" | cli registry set reg1.sec204.test --username canary-user --password-stdin; calls=$((calls + 1))
 	printf '%s' "$r2" | cli registry set reg2.sec204.test --username canary-user --password-stdin; calls=$((calls + 1))
 	out=$(nca_on m1 webhook create --name w204 --url "http://$CLIENT_IP:9100/hook" --events 'app.*' 2>>"$LOG")
@@ -1396,8 +1408,8 @@ http.server.HTTPServer(("0.0.0.0", 9100), H).serve_forever()' 2>>"$LOG"
 	python3 "$HERE/mkapp.py" sc --cron --cmd 'echo sc-ran' --env A=secret:sa1 | on_m1 b3-sc.json
 	{ printf '$ nca --json cron deploy -f sc\n'; nca_on m1 cron deploy -f /tmp/b3-sc.json; } >>"$SEC204_DIR/cli.out" 2>&1; calls=$((calls + 1))
 	# two rotations, a changed secret, repeated reads
-	printf '%s' "$c1-2" | cli secret rotate sa1; printf '%s' "$c1-3" | cli secret rotate sa1; calls=$((calls + 2))
-	printf '%s' "$c3-b" | cli secret set sa3; calls=$((calls + 1))
+	printf '%s' "$c1-2" | cli secret rotate sa1 --value-stdin; printf '%s' "$c1-3" | cli secret rotate sa1 --value-stdin; calls=$((calls + 2))
+	printf '%s' "$c3-b" | cli secret set sa3 --value-stdin; calls=$((calls + 1))
 	# a deploy that fails validation carrying a canary in a field, and a deploy that cannot pull from a registry with a wrong password
 	python3 "$HERE/mkapp.py" 'BAD ID' --scale 1 --env "X=$c3" | on_m1 b3-bad.json
 	{ printf '$ nca --json app deploy -f bad\n'; nca_on m1 app deploy -f /tmp/b3-bad.json; } >>"$SEC204_DIR/cli.out" 2>&1; calls=$((calls + 1))
@@ -1494,8 +1506,8 @@ step_ft304() {
 	sleep 75
 	st_check "75 s after the stop of m4's machine container (reschedule delay 60 s)"
 	k=$(nca_q app pods st | python3 -c 'import json,sys; p=json.load(sys.stdin)["items"]; print(p[0]["status"] if p else "none", (p[0].get("message") or "") if p else "")')
-	case $k in pending*unreach* | pending*Unreach* | pending*machine*) ok=1 ;; *) ok=0 ;; esac
-	verdict FT-304 "$ok" "the slot shows pending with the unreachable-machine message: \"$k\""
+	case $k in pending*unreach* | pending*Unreach*) ok=1 ;; *) ok=0 ;; esac
+	verdict FT-304 "$ok" "the slot shows status pending with the unreachable-machine message (the criterion's words); the pod list says: status \"${k%% *}\", message \"${k#* }\" (the status word of a pod on an unreachable machine is unknown by design, v2.md section 9: apps_read.rs pod_status)"
 	[ "$(app_field sl ready_pods)" = 4 ] && ok=1 || ok=0
 	verdict FT-304 "$ok" "the pods of the stateless app sl that were on m4 ($sl_m4 of 4) are rescheduled as usual: ready_pods $(app_field sl ready_pods) of 4 now"
 	nca_q app restart st >>"$LOG" 2>&1
@@ -1526,12 +1538,20 @@ step_ft304() {
 	docker start "$(ctr m4)" >>"$LOG" 2>&1
 	t_start=$(mono_ms)
 	st_up() { [ "$(nca_q app pods st | python3 -c 'import json,sys; p=json.load(sys.stdin)["items"]; print(p[0]["status"] if p else "none")')" = running ] && [ "$(app_field st ready_pods)" = 1 ]; }
-	wait_until 120 "st running again on m4" st_up
-	el=$(($(mono_ms) - t_start))
+	local trace="" last="" cur ready_ms=""
+	while [ $(($(mono_ms) - t_start)) -lt 180000 ]; do
+		cur="machine $(nca_q machine get "$id4" 2>/dev/null | python3 "$HERE/lj.py" get status 2>/dev/null), pod $(nca_q app pods st | python3 -c 'import json,sys; p=json.load(sys.stdin)["items"]; print(p[0]["status"], p[0]["ready"], (p[0].get("message") or "-")[:50]) if p else print("none")' 2>/dev/null)"
+		[ "$cur" = "$last" ] || trace="$trace; $((($(mono_ms) - t_start) / 1000)) s [$cur]"
+		last=$cur
+		if st_up; then ready_ms=$(($(mono_ms) - t_start)); break; fi
+		sleep 2
+	done
+	log "FT-304 restart trace:$trace"
+	el=${ready_ms:-never}
 	read -r m cid < <(ctn_ids st | sed -n 1p)
 	sha1=$(mx "$m" docker exec "$cid" sh -c 'cd /data && sha256sum st.bin | cut -d" " -f1' </dev/null 2>/dev/null)
-	[ "$m" = m4 ] && [ "$el" -le 60000 ] && ok=1 || ok=0
-	verdict FT-304 "$ok" "m4's machine container restarted: the pod of st is running on $m again $el ms after the start command (want m4 within 60000 ms)"
+	[ "$m" = m4 ] && [ -n "$ready_ms" ] && [ "$ready_ms" -le 60000 ] && ok=1 || ok=0
+	verdict FT-304 "$ok" "m4's machine container restarted: the pod of st is running (ready) on $m $el ms after the start command (want m4 within 60000 ms); changes seen, every 2 s:$trace"
 	[ -n "$sha1" ] && [ "$sha1" = "$sha0" ] && ok=1 || ok=0
 	verdict FT-304 "$ok" "the SHA-256 of the 10 MiB file after the outage is ${sha1:0:16}... (before ${sha0:0:16}...): $([ "$sha1" = "$sha0" ] && echo unchanged || echo CHANGED)"
 	# ── run 2: stopped again, forced removal, three more delays
@@ -1559,6 +1579,113 @@ step_ft304() {
 ST_CMD='cd /data; if [ ! -f st.bin ]; then head -c 10485760 /dev/urandom > st.bin; sync; sha256sum st.bin > st.sha; sync; fi; mkdir -p /www; echo st > /www/index.html; exec httpd -f -p 8080 -h /www'
 
 
+# ── COR301: autoscale live part (memory rule) ───────────────────────────────────────────────
+
+step_cor301() {
+	local ok t0 el up_ms down_ms n st cid m
+	local lastn="" seen="" four=""
+	sdk_py 'import os
+from nabedra_container_apps import App, Autoscale, Cluster, Metric, PodSpec
+cmd = r"""mkdir -p /www; echo ok > /www/index.html; head -c 60000000 /dev/zero > /dev/shm/load; httpd -f -p 8080 -h /www & while [ -e /dev/shm/load ]; do sleep 1; done; while :; do sleep 3600; done"""
+with Cluster(os.environ["NCA_ENDPOINT"], api_key=os.environ["NCA_API_KEY"]) as c:
+    app = App("as1", pod_spec=PodSpec("busybox:stable", cpu=0.05, memory="64Mi", command=["sh", "-c", cmd], health="/"),
+              scale=Autoscale(min=1, max=4, rules=[Metric.memory(target=25)], scale_up_cooldown="30s", scale_down_cooldown="30s"))
+    d = c.apps.deploy(app)
+    print("deployed", d.action, d.revision)' >>"$LOG" 2>&1 || { fail COR-301 "the SDK deploy of the autoscaled app failed"; return 1; }
+	t0=$(mono_ms)
+	while [ $(($(mono_ms) - t0)) -lt 240000 ]; do
+		n=$(n_pods as1 2>/dev/null)
+		[ "$n" = "$lastn" ] || seen="$seen $((($(mono_ms) - t0) / 1000))s:$n"
+		lastn=$n
+		[ "$n" = 4 ] && [ "$(app_field as1 ready_pods)" = 4 ] && { four=$(mono_ms); break; }
+		sleep 3
+	done
+	[ -n "$four" ] && up_ms=$((four - t0)) || up_ms=""
+	[ -n "$up_ms" ] && [ "$up_ms" -le 120000 ] && ok=1 || ok=0
+	verdict COR-301 "$ok" "live: a memory rule (target 25 %, pods holding 60 MB of a 64 MiB reservation, range 1..4, cooldowns 30 s, evaluation every 15 s) reaches 4 ready pods ${up_ms:-never} ms after the deploy (want within 120000 ms = the cooldown plus two intervals plus the start); pod counts over time:$seen"
+	[ -n "$four" ] || { nca_q app remove as1 >>"$LOG" 2>&1; return 0; }
+	sleep 20
+	for m in m1 m2 m3 m4; do
+		ctns_on "$m" | awk 'index($2, "as1/") == 1 {print $1}' | while read -r cid; do mx "$m" docker exec "$cid" rm -f /dev/shm/load </dev/null; done
+	done
+	t0=$(mono_ms)
+	seen=""
+	lastn=""
+	local one=""
+	while [ $(($(mono_ms) - t0)) -lt 240000 ]; do
+		n=$(n_pods as1 2>/dev/null)
+		[ "$n" = "$lastn" ] || seen="$seen $((($(mono_ms) - t0) / 1000))s:$n"
+		lastn=$n
+		[ "$n" = 1 ] && { one=$(mono_ms); break; }
+		sleep 3
+	done
+	[ -n "$one" ] && down_ms=$((one - t0)) || down_ms=""
+	[ -n "$down_ms" ] && [ "$down_ms" -le 120000 ] && ok=1 || ok=0
+	verdict COR-301 "$ok" "live: after the load stops (the files in /dev/shm removed) the app returns to min 1 pod ${down_ms:-never} ms later (want within 120000 ms: the scale-down cooldown 30 s plus two intervals); pod counts:$seen"
+	nca_q app remove as1 >>"$LOG" 2>&1
+	note COR-301 "not shown here: the in-process decision table (500 decisions, oracle, floor-versus-ceil control, custom rules, the square wave), the busy-loop CPU variant and the total-as-mean control"
+	return 0
+}
+
+# ── COR317: handler runs (live part, reduced counts) ────────────────────────────────────────
+
+step_cor317() {
+	local ok i n_events=5 out ev a b c1 c2 runs
+	out=$(sdk_py 'import os
+from nabedra_container_apps import App, Cluster, Handler, PodSpec, Volume
+def h(ev, tag):
+    return Handler(ev, pod_spec=PodSpec("busybox:stable", cpu=0.02, memory="16Mi", command=["sh", "-c", "echo HANDLER-" + tag + " $NCA_EVENT"]))
+with Cluster(os.environ["NCA_ENDPOINT"], api_key=os.environ["NCA_API_KEY"]) as c:
+    c.deploy(App("infra", handlers=[h("volume.create", "A"), h("volume.*", "B"), h("capacity.needed", "C")]),
+             App("infra2", handlers=[h("volume.*", "D")]))
+    print("handlers deployed")' 2>&1) || true
+	log "COR-317 setup: $out"
+	printf '%s' "$out" | grep -q 'handlers deployed' || { fail COR-317 "the two handler apps could not be deployed: $(printf '%s' "$out" | tail -n 2 | tr '\n' ' ' | cut -c1-200)"; return 1; }
+	ev=$(nca_q events --limit 1 | python3 -c 'import json,sys; d=json.load(sys.stdin); print(d["items"][-1]["id"] if d["items"] else 0)' 2>/dev/null)
+	for i in $(seq 1 "$n_events"); do
+		sdk_py "import os
+from nabedra_container_apps import App, Cluster, PodSpec, Volume
+with Cluster(os.environ['NCA_ENDPOINT'], api_key=os.environ['NCA_API_KEY']) as c:
+    c.apps.deploy(App('sv$i', pod_spec=PodSpec('busybox:stable', cpu=0.02, memory='16Mi', command=['sh', '-c', 'sleep 3600']), volumes={'/data': Volume('shared$i', type='shared')}))
+    c.apps.deploy(App('big$i', pod_spec=PodSpec('busybox:stable', cpu=64, memory='16Mi', command=['sh', '-c', 'sleep 3600'])))" >>"$LOG" 2>&1 || log "COR-317 deploy $i failed"
+	done
+	sleep 60
+	# The runs come from the deliveries of each handler app (a run's pod leaves the pod list when it exits); the tag
+	# and the event come from the run's own log line.
+	local tags="" app d dl pid line n_deliv=0 n_ok=0
+	for app in infra infra2; do
+		dl=$(api m1 "/v2/apps/$app/deliveries?limit=200")
+		log "COR-317 deliveries of $app: $(printf '%s' "$dl" | tr '\n' ' ' | cut -c1-900)"
+		while read -r pid d; do
+			n_deliv=$((n_deliv + 1))
+			[ "$d" = delivered ] && n_ok=$((n_ok + 1))
+			[ -n "$pid" ] && [ "$pid" != None ] || continue
+			line=$(nca_q app logs "$app" --pod "$pid" </dev/null 2>/dev/null | grep -o 'HANDLER-[A-D] .*"type": *"[a-z.]*"' | head -n 1)
+			[ -n "$line" ] || line=$(nca_q app logs "$app" --pod "$pid" </dev/null 2>/dev/null | grep -o 'HANDLER-[A-D]' | head -n 1)
+			log "COR-317 run $app/$pid ($d): ${line:-no log line}"
+			tags="$tags $(printf '%s' "$line" | grep -o 'HANDLER-[A-D]' | head -n 1)"
+		done < <(printf '%s' "$dl" | python3 -c 'import json,sys
+for x in json.load(sys.stdin).get("items", []): print(x.get("pod_id"), x["state"])' 2>>"$LOG")
+	done
+	log "COR-317 deliveries: $n_deliv, delivered: $n_ok"
+	a=$(printf '%s\n' $tags | grep -c 'HANDLER-A')
+	b=$(printf '%s\n' $tags | grep -c 'HANDLER-B')
+	c1=$(printf '%s\n' $tags | grep -c 'HANDLER-C')
+	c2=$(printf '%s\n' $tags | grep -c 'HANDLER-D')
+	log "COR-317 tags: $tags"
+	[ "$a" = "$n_events" ] && [ "$b" = 0 ] && ok=1 || ok=0
+	verdict COR-317 "$ok" "$n_events volume.create events (apps sv1..sv$n_events with a shared volume): the exact handler (A) ran $a times and the pattern handler volume.* of the same app (B) $b times (want $n_events and 0: the exact type wins over the pattern)"
+	[ "$c2" = "$n_events" ] && ok=1 || ok=0
+	verdict COR-317 "$ok" "the second app's volume.* handler (D) ran $c2 times for $n_events volume events (want once per event)"
+	[ "$c1" -ge 1 ] && ok=1 || ok=0
+	verdict COR-317 "$ok" "capacity.needed (apps big1..big$n_events asking for 64 CPUs): the capacity handler (C) ran $c1 times (want at least 1; one run per event)"
+	note COR-317 "reduced and partly not reached: $n_events events of volume.create and capacity.needed instead of 20 of each; volume.attach, machine.joined (zero pods), the NCA_EVENT versus webhook body versus cluster.watch comparison, the handler pod on a controller, the port-and-health handler, Delivery.state and the Python Event.from_env image are not run here; the runs are read from the deliveries of each handler app and each run's log"
+	for i in $(seq 1 "$n_events"); do nca_q app remove "sv$i" >>"$LOG" 2>&1; nca_q app remove "big$i" >>"$LOG" 2>&1; done
+	nca_q app remove infra >>"$LOG" 2>&1
+	nca_q app remove infra2 >>"$LOG" 2>&1
+	return 0
+}
+
 main() {
 	local t_start
 	t_start=$(date +%s)
@@ -1575,8 +1702,11 @@ main() {
 	blk PROXYDOWN step_proxydown
 	blk FT202 step_ft202_start
 	blk COR212X step_cor212x
+	blk COR212C step_cor212c
 	blk COR215 step_cor215
 	blk SEC202 step_sec202
+	blk COR301 step_cor301
+	blk COR317 step_cor317
 	blk FT202WAIT step_ft202_wait
 	blk SEC204 step_sec204
 	blk FT201 step_ft201
