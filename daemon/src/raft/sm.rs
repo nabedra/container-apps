@@ -95,6 +95,8 @@ impl StateMachine {
                 membership,
             })),
             removed: Arc::new(std::sync::RwLock::new(removed)),
+            #[cfg(feature = "integration-faults")]
+            fixture_deploy_entries: Default::default(),
         })
     }
 
@@ -152,6 +154,18 @@ fn read_removed(store: &crate::state::StateStore) -> crate::Result<HashSet<Machi
     Ok(out)
 }
 
+/// An entry carrying an app deploy (`RaftHandle::fixture_committed_deploy_entries`).
+#[cfg(feature = "integration-faults")]
+fn is_deploy(command: &Command) -> bool {
+    match command {
+        Command::DeployApps { .. } => true,
+        Command::Batch { commands } => commands
+            .iter()
+            .any(|c| matches!(c, Command::DeployApps { .. })),
+        _ => false,
+    }
+}
+
 /// Builds nothing itself: the image was cut under the apply lock.
 pub struct SnapshotBuilder {
     snapshot: Snapshot,
@@ -186,6 +200,8 @@ impl RaftStateMachine<TypeConfig> for StateMachine {
         let mut normal = Vec::new();
         let mut responders = Vec::new();
         let mut removal = false;
+        #[cfg(feature = "integration-faults")]
+        let mut deploys = 0u64;
         while let Some(item) = entries.next().await {
             let (entry, responder) = item?;
             let id = entry.log_id();
@@ -211,6 +227,10 @@ impl RaftStateMachine<TypeConfig> for StateMachine {
                         }
                     } else {
                         removal |= matches!(e.command, Command::RemoveMachine { .. });
+                        #[cfg(feature = "integration-faults")]
+                        {
+                            deploys += u64::from(is_deploy(&e.command));
+                        }
                         normal.push(crate::state::RaftApplyEntry {
                             idx: id.index,
                             term: id.committed_leader_id().term(),
@@ -238,6 +258,13 @@ impl RaftStateMachine<TypeConfig> for StateMachine {
             .map_err(io_err)?
             .map_err(|e| io_err(format!("apply failed: {e}")))?;
             self.publish_removed(removed);
+            // Counted before the callers hear their answers, so a test that reads the count
+            // after its deploy returned sees the deploy's entry.
+            #[cfg(feature = "integration-faults")]
+            if deploys > 0 {
+                self.fixture_deploy_entries
+                    .fetch_add(deploys, std::sync::atomic::Ordering::SeqCst);
+            }
             // A failed SQLite write stops this node (OpenRaft treats it as fatal) rather
             // than diverge from the other replicas.
             for (resp, responder) in responses.into_iter().zip(responders) {
