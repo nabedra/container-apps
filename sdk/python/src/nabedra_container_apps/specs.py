@@ -35,6 +35,7 @@ Conventions shared by every class:
 
 from __future__ import annotations
 
+import datetime as _dt
 import json
 import math
 import re
@@ -112,6 +113,7 @@ _EVENT_PREFIXES = ("app", "pod", "machine", "capacity", "volume", "route", "run"
 _MONTHS = {name: number for number, name in enumerate(
     ("JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"), start=1)}
 _WEEKDAYS = {name: number for number, name in enumerate(("SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"))}
+_MONTH_DAYS = (0, 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31)  # by month number; February 29 apart
 # (field name, lowest, highest, names, "?" allowed)
 _CRON_FIELDS: tuple[tuple[str, int, int, Mapping[str, int], bool], ...] = (
     ("minute", 0, 59, {}, False),
@@ -459,6 +461,177 @@ def _cron_value(token: str, lowest: int, highest: int, names: Mapping[str, int])
         number = int(token)
         return number if lowest <= number <= highest else None
     return names.get(token.upper())
+
+
+# ── whether a cron expression occurs ──────────────────────────────────────────────────────
+#
+# The daemon's rule ported (``daemon/src/v2/validate/cron.rs`` ``occurs``): it asks its scheduler's
+# calendar (``jobs::next_after``: the ``cron`` crate, with ``chrono-tz``) for the next occurrence
+# after now, in ``timezone`` (UTC when the zone is unknown), and refuses the expression at
+# ``schedule`` when there is none. What decides the verdict, as the daemon has it:
+#
+# - each field is the set the ``cron`` crate builds: ``a/n`` is ``a`` to the field's maximum in
+#   steps of ``n``, ``*/n`` and ``?/n`` start at the minimum. Day of week is first translated from
+#   crontab numbers (0-7, 0 and 7 Sunday) to the crate's (1-7, 1 Sunday) as ``jobs::crontab_dow``
+#   does: a numeric range whose translated end is below its start (``5-7``) becomes the start to 7
+#   plus Sunday;
+# - a day matches when its day of month AND its day of week are both in their sets (the crate
+#   does not use classic cron's "either" rule), in a month of its real length (February has 29
+#   days in a year divisible by 4, except a century not divisible by 400);
+# - the calendar ends with the year 2100, and the zone rules (from tzdb) change the clocks only
+#   up to 2099: from 2100 on, a zone keeps the offset it had at the end of 2099;
+# - a matched local time that the clocks skip counts at the first instant after the gap, except
+#   for an expression whose minute or hour field starts with ``*``: there it does not count.
+#
+# Only an expression that matches no valid date at all (``0 0 30 2 *``, ``0 0 31 4 *``) or, with a
+# ``*`` minute or hour, only local times inside daylight-saving gaps (``* 2 31 3 0`` in
+# ``Europe/Madrid``: March 31 is a Sunday only in years where it is the last Sunday, and 2:xx is
+# skipped then), never occurs. Without the zone's rules on this machine (no tzdb) the expression
+# is evaluated in UTC; the daemon evaluates it in the zone, so only the second kind can then
+# differ.
+
+_CRON_LAST_YEAR = 2100
+_UTC = _dt.timezone.utc
+_ZONE_RULES_END = _dt.datetime(_CRON_LAST_YEAR, 1, 1, tzinfo=_UTC)
+
+
+def _cron_set(text: str, lowest: int, highest: int, names: Mapping[str, int]) -> frozenset[int]:
+    """The values of one field (already checked by ``_cron_field_problem``), as the ``cron``
+    crate expands them."""
+    values: set[int] = set()
+    for item in text.split(","):
+        match = _CRON_ITEM.fullmatch(item)
+        assert match is not None
+        start, end, step = match.groups()
+        every = int(step) if step is not None else 1
+        if start in ("*", "?"):
+            base = range(lowest, highest + 1)
+        else:
+            first = _cron_value(start, lowest, highest, names)
+            assert first is not None
+            if end is not None:
+                last = _cron_value(end, lowest, highest, names)
+                assert last is not None
+                base = range(first, last + 1)
+            else:
+                base = range(first, highest + 1) if step is not None else range(first, first + 1)
+        values.update(base[::every])
+    return frozenset(values)
+
+
+def _cron_weekdays(text: str) -> frozenset[int]:
+    """The day-of-week field as the daemon reads a five-field expression (``jobs::crontab_dow``,
+    then the ``cron`` crate): numbers 1-7, 1 Sunday."""
+    values: set[int] = set()
+    for item in text.split(","):
+        match = _CRON_ITEM.fullmatch(item)
+        assert match is not None
+        start, end, step = match.groups()
+        every = int(step) if step is not None else 1
+        if start in ("*", "?"):
+            values.update(range(1, 8)[::every])
+            continue
+        first = _cron_weekday(start)
+        if end is None:
+            values.update(range(first, 8)[::every] if step is not None else (first,))
+            continue
+        last = _cron_weekday(end)
+        if last < first and start.isdigit() and end.isdigit():
+            # `5-7` (Fri..Sun) becomes `6-7` plus Sunday; a step stays on the first part.
+            values.update(range(first, 8)[::every])
+            values.add(1)
+        else:
+            values.update(range(first, last + 1)[::every])
+    return frozenset(values)
+
+
+def _cron_weekday(token: str) -> int:
+    """One day of week (a crontab number 0-7 or a name) as the ``cron`` crate's number."""
+    return int(token) % 7 + 1 if token.isdigit() else _WEEKDAYS[token.upper()] + 1
+
+
+def _cron_zone(name: object) -> Any:
+    """The zone an expression is evaluated in: ``None`` for UTC, also for a name this machine's
+    tzdb does not know."""
+    if not isinstance(name, str) or name == "UTC" or _TIMEZONE.fullmatch(name) is None:
+        return None
+    try:
+        import zoneinfo
+
+        return zoneinfo.ZoneInfo(name)
+    except Exception:  # unknown zone, or no tzdb here
+        return None
+
+
+def _zone_instants(local: _dt.datetime, zone: Any) -> tuple[_dt.datetime, ...]:
+    """The instants local wall time ``local`` names in ``zone``: one, two (it occurs twice; the
+    earlier first) or none (the clocks skip it)."""
+    if local.year >= _CRON_LAST_YEAR:
+        offset = (_ZONE_RULES_END - _dt.timedelta(seconds=1)).astimezone(zone).utcoffset()
+        assert offset is not None
+        return ((local - offset).replace(tzinfo=_UTC),)
+    found: list[_dt.datetime] = []
+    for fold in (0, 1):
+        instant = local.replace(tzinfo=zone, fold=fold).astimezone(_UTC)
+        if instant.astimezone(zone).replace(tzinfo=None) == local and instant not in found:
+            found.append(instant)
+    return tuple(sorted(found))
+
+
+def _cron_instants(local: _dt.datetime, zone: Any, wild: bool) -> tuple[_dt.datetime, ...]:
+    """The instants a matched local time fires at (``jobs::Calendar::instants``)."""
+    if zone is None:
+        return (local.replace(tzinfo=_UTC),)
+    found = _zone_instants(local, zone)
+    if found:
+        return found if wild else found[:1]
+    if wild:
+        return ()
+    for minutes in range(1, 2 * 24 * 60 + 1):  # the first whole local minute after the gap
+        later = _zone_instants(local + _dt.timedelta(minutes=minutes), zone)
+        if later:
+            return later[:1]
+    return ()
+
+
+def _cron_never_occurs(expression: str, zone_name: object) -> str | None:
+    """Why the five-field ``expression`` (each field already checked) never occurs, or ``None``
+    when it has an occurrence after now."""
+    minute, hour, day, month, weekday = expression.split()
+    minutes = sorted(_cron_set(minute, 0, 59, {}))
+    hours = sorted(_cron_set(hour, 0, 23, {}))
+    days = sorted(_cron_set(day, 1, 31, {}))
+    months = sorted(_cron_set(month, 1, 12, _MONTHS))
+    weekdays = _cron_weekdays(weekday)
+    wild = minute.startswith("*") or hour.startswith("*")
+    # Only an expression with a `*` minute or hour can lose a matched local time to a gap; any
+    # other one names an instant for every matched local time in every zone, and since a match
+    # recurs within a few years the zone cannot change its verdict: it is evaluated in UTC, and
+    # the zone's rules (`zoneinfo`, which loads `sysconfig`) are read only when they can matter.
+    zone = _cron_zone(zone_name) if wild else None
+    now = _dt.datetime.now(_UTC)
+    local_now = now if zone is None else now.astimezone(zone)
+    # Three hours before now, as the daemon's search does when the clocks go back soon; a local
+    # time before now counts only if it names an instant after now.
+    start = local_now.replace(tzinfo=None) - _dt.timedelta(hours=3, seconds=1)
+    for year in range(start.year, _CRON_LAST_YEAR + 1):
+        leap = year % 4 == 0 and (year % 100 != 0 or year % 400 == 0)
+        for number in months:
+            length = 29 if number == 2 and leap else _MONTH_DAYS[number]
+            for day_of_month in days:
+                if day_of_month > length:
+                    break
+                date = _dt.date(year, number, day_of_month)
+                if date < start.date() or date.isoweekday() % 7 + 1 not in weekdays:
+                    continue
+                for h in hours:
+                    for m in minutes:
+                        local = _dt.datetime(year, number, day_of_month, h, m)
+                        if local > start and any(t > now for t in _cron_instants(local, zone, wild)):
+                            return None
+    named = isinstance(zone_name, str) and zone_name != "UTC" and _TIMEZONE.fullmatch(zone_name) is not None
+    where = f" in time zone {zone_name}" if named else ""
+    return f"{json.dumps(expression)} never occurs: no date and time matches it{where}"
 
 
 # ── reading wire JSON ──────────────────────────────────────────────────────────────────────
@@ -1642,6 +1815,12 @@ class Cron(_Spec):
         normalized: int | str | None = None
         if schedule is not None:
             normalized = _check_schedule(schedule, "schedule")
+        if isinstance(normalized, str):
+            # The schedule's own rule, before `timezone` (v2.md §7.3; an unknown zone is
+            # reported at `timezone` below, and the expression is then evaluated in UTC).
+            never = _cron_never_occurs(normalized, timezone)
+            if never is not None:
+                raise invalid("schedule", never)
         if not isinstance(timezone, str) or len(timezone) > 255 or _TIMEZONE.fullmatch(timezone) is None:
             raise invalid("timezone", "must be an IANA time zone name such as \"Europe/Madrid\"")
         if timezone != "UTC" and not isinstance(normalized, str):
