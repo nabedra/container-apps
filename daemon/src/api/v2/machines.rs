@@ -388,6 +388,8 @@ pub async fn cluster_resources(r: Req) -> ApiResult {
 
 /// `GET /v2/cluster/metrics` (P9: `scaling::api`).
 pub async fn cluster_metrics(r: Req) -> ApiResult {
+    // Decision 64: the running pods as committed (the samples themselves are memory).
+    super::deploy::read_barrier(&r).await?;
     crate::scaling::api::cluster_metrics(r).await
 }
 
@@ -699,6 +701,8 @@ pub async fn resources(r: Req) -> ApiResult {
 
 /// `GET /v2/machines/{id}/metrics` (P9: `scaling::api`).
 pub async fn metrics(r: Req) -> ApiResult {
+    // Decision 64: the machine and its pods as committed (the samples themselves are memory).
+    super::deploy::read_barrier(&r).await?;
     crate::scaling::api::machine_metrics(r).await
 }
 

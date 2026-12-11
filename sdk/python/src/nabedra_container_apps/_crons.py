@@ -133,7 +133,7 @@ class CronRunCollection:
             if not isinstance(tail, int) or isinstance(tail, bool) or tail < 0:
                 raise invalid("tail", "must be a nonnegative integer or None")
             query.append(("tail", tail))
-        return LogStream(self._transport.stream(path, query=query))
+        return LogStream(self._transport.stream(path, query=query, replace_invalid=True))
 
 
 class CronCollection:
