@@ -248,9 +248,15 @@ report, not from a run of the whole campaign. Those times are of tests run alone
 a few at a time) at 4 lanes at most; a loaded machine and more lanes make each test slower, and the
 tests use real clocks, so they do not shrink with more CPUs.
 
-* Default counts, all 942 daemon tests: about 3 to 4 hours of test time added over all tests (most tests take
-  a few seconds to a few minutes; `gap_demo_path` alone is 131 s as a file, the seeded tests at default
-  counts about 1 to 5 minutes each), about **1 to 1.5 hours with 4 lanes** and **0.8 to 1.2 hours with 6**.
+* Default counts, all 942 daemon tests (49 ignored, not run): most tests take a few seconds to a few minutes;
+  `gap_demo_path` alone ran 131 s as a file on a quiet machine, the seeded tests at default counts take 1 to 5
+  minutes each, and the sample run (21 tests of five small files on 2 lanes, one of them 35 s) took 87 s. Adding
+  the maps' per-file runtimes gives roughly 4 to 6 hours of lane time, so about **1 to 1.5 hours with 4 lanes**
+  and **0.8 to 1.2 hours with 6**. One test per process means a file that cargo runs as threads of one process
+  now runs as separate processes: the same CPU work, more start-ups, and no in-process limits: `v2_app_state.rs`
+  caps its clusters at 3 with a static semaphore (line 39), which does not exist across processes, and two of
+  its tests failed on 2 lanes in the sample (passing alone and failing the same way under `cargo test`).
+  A test that fails only beside others is what `rerun_failed.sh` (alone) is for; say so in its evidence.
 * `--full`: the seeded tests run the records' counts. The maps' single-test measurements and estimates add up
   to about 16 to 17 hours of test time (the big ones: `gap_demo_path` seeded records about 4 hours in all,
   `gap_faults` about 3.5, `gap_validation` about 3.5, `gap_workloads` about 2.5, `gap_deploy` about 1.5,
