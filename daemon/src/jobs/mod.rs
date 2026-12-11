@@ -770,6 +770,15 @@ fn replace_must_wait(snap: &ClusterSnapshot, r: &ActiveRun) -> bool {
             .any(|o| o.run != r.run && o.cron.as_ref().is_some_and(|c| c.cron == occ.cron))
 }
 
+/// (1.1.0, COR-093) AttemptsNeverOverlap: the allocation of run `r`'s latest attempt is still
+/// there. An attempt failed at its timeout keeps it as a stop intent until its machine
+/// confirms the container removed; the run's next attempt starts only after that (`apply`
+/// re-checks). Overlap is allowed between runs of a cron, never between attempts of one run.
+fn attempt_still_held(snap: &ClusterSnapshot, r: &ActiveRun) -> bool {
+    let instance = InstanceId::new(r.app.clone(), format!("{}.{}", r.job, r.run.0), r.attempt);
+    snap.allocations.iter().any(|a| a.instance == instance)
+}
+
 /// Placement, retries and timeouts of active runs. One step per run per pass; the next
 /// pass sees the committed result.
 pub fn job_pass(snap: &ClusterSnapshot, now: Millis) -> Vec<Command> {
@@ -798,7 +807,7 @@ pub fn job_pass(snap: &ClusterSnapshot, now: Millis) -> Vec<Command> {
         // machine reports its end, or is removed.
         let retry = |out: &mut Vec<Command>| {
             if r.attempt < max_attempts && !handler_run {
-                if replace_must_wait(snap, r) {
+                if replace_must_wait(snap, r) || attempt_still_held(snap, r) {
                     return;
                 }
                 if let Some(m) = place_run(snap, r, job) {
