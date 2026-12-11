@@ -14,6 +14,7 @@ The evidence files of the records cite these runs by their working names. The fu
 | [live-blockers2-rerun-summary.txt](live-blockers2-rerun-summary.txt), [live-blockers2-rerun.out](live-blockers2-rerun.out) | `final-live-rerun/` | The single rerun alone of the two failed steps (`ROLL` for COR-082, `LOGS` for COR-062): 0 FAIL lines. |
 | [vm-rec020-summary.txt](vm-rec020-summary.txt) | `final-vm/SUMMARY.txt` | REC-020 in a KVM virtual machine: 10 of 10 operations, and the negative control fails as required. |
 | [sdk-live-summary.txt](sdk-live-summary.txt), [sdk-live-pycmp002-summary.txt](sdk-live-pycmp002-summary.txt) | `final-sdk-live/` | The SDK live tests against a three-machine cluster, and each attempt of the PYCMP-002 retry test. |
+| [live-sec204-rerun.out](live-sec204-rerun.out) | `sec204-rerun/blockers3-ev1.out` | Rerun of the SEC-204 step of blockers3.sh after the step was corrected to scan the webhook signing secret (script commit 4271a90, binary of tree 01d8c6e). |
 
 Also behind the verdicts, with no file here:
 

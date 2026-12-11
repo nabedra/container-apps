@@ -1391,7 +1391,22 @@ step_sec204() {
 	rm -rf "$SEC204_DIR"
 	mkdir -p "$SEC204_DIR"
 	chmod 700 "$SEC204_DIR"
-	for k in c1 c2 c3 r1 r2; do printf -v "$k" '%s' "$(python3 -c 'import secrets; print(secrets.token_urlsafe(24))')"; done
+	for k in c1 c2 c3 r1 r2 wsec; do printf -v "$k" '%s' "$(python3 -c 'import secrets; print(secrets.token_urlsafe(24))')"; done
+	# a test CA for the HTTPS webhook receiver, trusted by every machine (the daemons read the roots at their restart below)
+	local pki=$WORK/pki204
+	rm -rf "$pki"
+	mkdir -p "$pki"
+	{
+		openssl req -x509 -newkey rsa:2048 -nodes -keyout "$pki/ca.key" -out "$pki/ca.crt" -subj /CN=sec204-hook-ca -days 2 &&
+			printf 'subjectAltName=IP:%s\nextendedKeyUsage=serverAuth\nbasicConstraints=CA:FALSE\n' "$CLIENT_IP" >"$pki/ext" &&
+			openssl req -newkey rsa:2048 -nodes -keyout "$pki/srv.key" -out "$pki/srv.csr" -subj /CN=hook &&
+			openssl x509 -req -in "$pki/srv.csr" -CA "$pki/ca.crt" -CAkey "$pki/ca.key" -CAcreateserial -out "$pki/srv.crt" -days 2 -extfile "$pki/ext"
+	} >>"$LOG" 2>&1
+	for m in m1 m2 m3 m4; do
+		docker cp "$pki/ca.crt" "$(ctr "$m"):/usr/local/share/ca-certificates/sec204-hook.crt" >>"$LOG" 2>&1 && mx "$m" update-ca-certificates </dev/null >>"$LOG" 2>&1
+	done
+	docker exec "$(ctr client)" sh -c 'rm -rf /tmp/pki204 /tmp/hooks.log' >>"$LOG" 2>&1
+	docker cp "$pki" "$(ctr client):/tmp/pki204" >>"$LOG" 2>&1
 	# debug logging on every daemon, one restart each
 	for m in m1 m2 m3 m4; do
 		mx "$m" sh -c 'mkdir -p /etc/systemd/system/nca.service.d && printf "[Service]\nEnvironment=NCA_LOG=debug\n" > /etc/systemd/system/nca.service.d/log.conf && systemctl daemon-reload && systemctl restart nca' </dev/null >>"$LOG" 2>&1
@@ -1399,18 +1414,23 @@ step_sec204() {
 	wait_until 120 "4 machines up after the restarts" machines_up 4
 	wait_until 60 "a leader" leader_machine
 	sleep 5
-	# a webhook receiver in the client container
+	# an HTTPS webhook receiver in the client container: per request one JSON line (path, headers, body length), then the raw body
 	docker exec -d "$(ctr client)" python3 -c '
-import http.server
+import http.server, json, ssl, threading
+L = threading.Lock()
 class H(http.server.BaseHTTPRequestHandler):
     def do_POST(self):
         n = int(self.headers.get("Content-Length", 0))
         body = self.rfile.read(n)
-        with open("/tmp/hooks.log", "ab") as f:
-            f.write(str(dict(self.headers)).encode() + b"\n" + body + b"\n")
-        self.send_response(200); self.end_headers()
+        with L, open("/tmp/hooks.log", "ab") as f:
+            f.write(json.dumps({"path": self.path, "headers": dict(self.headers), "length": len(body)}).encode() + b"\n" + body + b"\n")
+        self.send_response(200); self.send_header("Content-Length", "0"); self.end_headers()
     def log_message(self, *a): pass
-http.server.HTTPServer(("0.0.0.0", 9100), H).serve_forever()' 2>>"$LOG"
+s = http.server.ThreadingHTTPServer(("0.0.0.0", 9100), H)
+c = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+c.load_cert_chain("/tmp/pki204/srv.crt", "/tmp/pki204/srv.key")
+s.socket = c.wrap_socket(s.socket, server_side=True)
+s.serve_forever()' 2>>"$LOG"
 	# tokens (their values are exempt only inside their own issuance responses)
 	: >"$SEC204_DIR/issuance.out"
 	local tv=()
@@ -1428,9 +1448,10 @@ http.server.HTTPServer(("0.0.0.0", 9100), H).serve_forever()' 2>>"$LOG"
 	printf '%s' "$c3" | cli secret set sa3 --value-stdin; calls=$((calls + 1))
 	printf '%s' "$r1" | cli registry set reg1.sec204.test --username canary-user --password-stdin; calls=$((calls + 1))
 	printf '%s' "$r2" | cli registry set reg2.sec204.test --username canary-user --password-stdin; calls=$((calls + 1))
-	out=$(nca_on m1 webhook create --name w204 --url "http://$CLIENT_IP:9100/hook" --events 'app.*' 2>>"$LOG")
-	printf '%s\n' "$out" >>"$SEC204_DIR/issuance.out"
-	wsec=$(printf '%s' "$out" | python3 -c 'import json,sys; d=json.load(sys.stdin); print(d.get("secret") or d.get("signing_secret") or "")')
+	# the cluster webhook (v2.md §7.4, no CLI command: `nca webhook` is the daemon-local kind): the caller supplies its
+	# signing secret as the value of the secret it references; the answer is a Deployment and is scanned like any other
+	printf '%s' "$wsec" | cli secret set wk204 --value-stdin; calls=$((calls + 1))
+	{ printf '$ PUT /v2/webhooks/w204\n'; curl -ks -m 20 -X PUT -H "Authorization: Bearer $tok_a" -H 'Content-Type: application/json' --data-binary "{\"name\": \"w204\", \"url\": \"https://$CLIENT_IP:9100/hook\", \"events\": [\"app.*\"], \"secret\": {\"secret\": \"wk204\"}}" "https://$(ip_of m1):7400/v2/webhooks/w204"; printf '\n'; } >>"$SEC204_DIR/api.out" 2>&1
 	calls=$((calls + 1))
 	# an app and a cron referencing the secrets
 	python3 "$HERE/mkapp.py" sa --scale 1 --cpu 0.05 --mem 48 --health / --env A=secret:sa1 --env B=secret:sa2 --cmd "$(web_cmd sa)" | on_m1 b3-sa.json
@@ -1446,7 +1467,8 @@ http.server.HTTPServer(("0.0.0.0", 9100), H).serve_forever()' 2>>"$LOG"
 	python3 "$HERE/mkapp.py" pf --scale 1 --image reg1.sec204.test/none/none:1 --env "Y=secret:sa2" | on_m1 b3-pf.json
 	{ printf '$ nca --json app deploy -f pf\n'; nca_on m1 app deploy -f /tmp/b3-pf.json; } >>"$SEC204_DIR/cli.out" 2>&1; calls=$((calls + 1))
 	cli registry test reg1.sec204.test; cli registry test reg2.sec204.test; calls=$((calls + 2))
-	cli webhook test w204; calls=$((calls + 1))
+	{ printf '$ POST /v2/webhooks/w204:test\n'; curl -ks -m 20 -X POST -H "Authorization: Bearer $tok_a" -H 'Content-Type: application/json' --data-binary '{}' "https://$(ip_of m1):7400/v2/webhooks/w204:test"; printf '\n'; } >>"$SEC204_DIR/api.out" 2>&1
+	calls=$((calls + 1))
 	cli app restart sa; calls=$((calls + 1))
 	sleep 20
 	# every command with and without --json
@@ -1459,7 +1481,7 @@ http.server.HTTPServer(("0.0.0.0", 9100), H).serve_forever()' 2>>"$LOG"
 	done
 	# every /v2 GET route with an admin and a read key; the metrics endpoints
 	for k in "$tok_a" "$tok_r"; do
-		for r in /v2/apps /v2/machines /v2/cluster/status /v2/cluster/resources /v2/cluster/metrics /v2/secrets /v2/secrets/sa1 /v2/tokens /v2/events /v2/volumes /v2/crons /v2/registries /v2/webhooks /v2/apps/sa /v2/apps/sa/pods /v2/apps/sa/status /v2/apps/sa/logs /v2/apps/sa/metrics /v2/apps/pf/pods /v2/crons/sc /v2/usage /v2/costs /v2/prices /v2/connections; do
+		for r in /v2/apps /v2/machines /v2/cluster/status /v2/cluster/resources /v2/cluster/metrics /v2/secrets /v2/secrets/sa1 /v2/tokens /v2/events /v2/volumes /v2/crons /v2/registries /v2/webhooks /v2/webhooks/w204 /v2/webhooks/w204/deliveries /v2/apps/sa /v2/apps/sa/pods /v2/apps/sa/status /v2/apps/sa/logs /v2/apps/sa/metrics /v2/apps/pf/pods /v2/crons/sc /v2/usage /v2/costs /v2/prices /v2/connections; do
 			{ printf '$ GET %s\n' "$r"; curl -ks -m 20 -H "Authorization: Bearer $k" "https://$(ip_of m1):7400$r"; printf '\n'; } >>"$SEC204_DIR/api.out" 2>&1
 			calls=$((calls + 1))
 		done
@@ -1482,25 +1504,59 @@ http.server.HTTPServer(("0.0.0.0", 9100), H).serve_forever()' 2>>"$LOG"
 	# the daemon journals (debug level), from every machine; the client's receiver log
 	for m in m1 m2 m3 m4; do mx "$m" journalctl -u nca --no-pager </dev/null >"$SEC204_DIR/journal-$m.out" 2>&1; done
 	docker exec "$(ctr client)" sh -c 'cat /tmp/hooks.log 2>/dev/null' >"$SEC204_DIR/webhook-receiver.out" 2>&1
-	# positive control: the referencing pod's environment holds the canary of sa1 (its current version)
-	read -r m cid < <(ctn_ids sa | sed -n 1p)
-	local envA
-	envA=$(mx "$m" docker exec "$cid" printenv A </dev/null)
-	[ "$envA" = "$c1-3" ] && ok=1 || ok=0
-	verdict SEC-204 "$ok" "positive control: printenv A in the pod of app sa (references sa1, rotated twice) prints the third value (length ${#envA}), as the canary of the secret"
+	local sig
+	sig=$(python3 "$HERE/sec204_scan.py" --signed "$SEC204_DIR/webhook-receiver.out" "$wsec" 2>&1) && ok=1 || ok=0
+	verdict SEC-204 "$ok" "webhook w204 (app.*, HTTPS receiver in the client container that logs each request's path, headers and body, all scanned below): $sig (want 1 or more, every one signed with the canary)"
+	# positive control: the referencing pod's environment holds the canary of sa1 (its current version), read from a ready
+	# pod of the app's current generation (a pod of an older generation may still be draining), polled up to 120 s
+	local envA gen="" pod="" pid="" mid="" deadline=$((SECONDS + 120))
+	m=""
+	cid=""
+	while [ -z "$pod" ] && [ "$SECONDS" -lt "$deadline" ]; do
+		gen=$(nca_q app status sa | python3 -c 'import json,sys
+try: print(int(json.load(sys.stdin)["generation"]))
+except Exception: pass' 2>>"$LOG")
+		[ -n "$gen" ] && pod=$(nca_q app pods sa | python3 -c 'import json,sys
+try: print(next("%s %s" % (p["id"], p["machine_id"]) for p in json.load(sys.stdin)["items"] if str(p.get("generation")) == sys.argv[1] and p.get("ready") is True and p.get("status") == "ready"))
+except Exception: pass' "$gen" 2>>"$LOG")
+		[ -n "$pod" ] || sleep 3
+	done
+	read -r pid mid <<<"$pod"
+	if [ -n "$pod" ]; then
+		m=$(machine_of_id "$mid")
+		[ -n "$m" ] && cid=$(mx "$m" docker ps --filter label=nca.op=instance --filter "label=nca.generation=$gen" --format '{{.ID}} {{.Label "nca.alloc"}}' </dev/null 2>>"$LOG" | awk 'index($2, "sa/") == 1 { print $1; exit }')
+	fi
+	if [ -z "$pod" ]; then
+		fail SEC-204 "positive control: no pod of app sa of its current generation (${gen:-unread}) read ready within 120 s; printenv A not read"
+	elif [ -z "$cid" ]; then
+		fail SEC-204 "positive control: the container of pod $pid (generation $gen) was not found on machine $mid (${m:-not a machine of this run}); printenv A not read"
+	else
+		envA=$(mx "$m" docker exec "$cid" printenv A </dev/null 2>>"$LOG")
+		[ "$envA" = "$c1-3" ] && ok=1 || ok=0
+		verdict SEC-204 "$ok" "positive control: printenv A in the pod of app sa (references sa1, rotated twice) prints the third value (length ${#envA}), as the canary of the secret (pod $pid, generation $gen, ready, on $m)"
+	fi
+	# the canary set by kind (lengths only); the scan below passes only with all of it
+	local v n_sec=0 n_reg=0 n_wh=0 n_tok=0 n_scan
+	for v in "$c1" "$c1-2" "$c1-3" "$c2" "$c3" "$c3-b"; do [ "${#v}" -ge 32 ] && n_sec=$((n_sec + 1)); done
+	for v in "$r1" "$r2"; do [ "${#v}" -ge 32 ] && n_reg=$((n_reg + 1)); done
+	[ "${#wsec}" -ge 32 ] && n_wh=1
+	for v in "${tv[@]}"; do [ "${#v}" -ge 8 ] && n_tok=$((n_tok + 1)); done
+	[ "$n_sec" = 6 ] && [ "$n_reg" = 2 ] && [ "$n_wh" = 1 ] && [ "$n_tok" = 4 ] && ok=1 || ok=0
+	verdict SEC-204 "$ok" "canaries by kind: 3 secrets with their rotated values $n_sec (want 6: sa1 set and rotated twice, sa2, sa3 set twice), 2 registry passwords $n_reg (want 2), 1 webhook signing secret $n_wh (want 1: supplied by the caller as the value of secret wk204, which cluster webhook w204 references; never returned by the daemon), 4 tokens $n_tok (want 4: admin, read, infrastructure, join-as-worker; exempt only in their own issuance responses): $((n_sec + n_reg + n_wh + n_tok)) values"
 	python3 "$HERE/sec204_scan.py" "$SEC204_DIR" "$c1" "$c1-2" "$c1-3" "$c2" "$c3" "$c3-b" "$r1" "$r2" "$wsec" "${tv[@]}" >"$SEC204_DIR/scan.out" 2>&1
 	local rc=$?
 	log "SEC-204 scan: $(tr '\n' ';' <"$SEC204_DIR/scan.out" | cut -c1-600)"
-	[ "$rc" = 0 ] && ok=1 || ok=0
-	verdict SEC-204 "$ok" "scan of $(ls "$SEC204_DIR" | grep -c 'out$') captured files (CLI outputs with and without --json, $calls calls, every GET route with an admin and a read key, journals of 4 daemons at debug level, webhook receiver log, the failing validation and the failing pull): $(tail -n 3 "$SEC204_DIR/scan.out" | tr '\n' ' ')"
+	n_scan=$(sed -n 's/^\([0-9][0-9]*\) canaries x 4 forms.*/\1/p' "$SEC204_DIR/scan.out")
+	[ "$rc" = 0 ] && [ "$n_scan" = 13 ] && ok=1 || ok=0
+	verdict SEC-204 "$ok" "scan of $(ls "$SEC204_DIR" | grep -c 'out$') captured files (CLI outputs with and without --json, $calls calls, every GET route with an admin and a read key, journals of 4 daemons at debug level, webhook receiver log, the failing validation and the failing pull): $(tail -n 3 "$SEC204_DIR/scan.out" | tr '\n' ' ')(want 13 canaries and 0 occurrences)"
 	python3 "$HERE/sec204_scan.py" --selftest >>"$SEC204_DIR/selftest.out" 2>&1 && ok=1 || ok=0
 	verdict SEC-204 "$ok" "the scanner's own control: a file holding a canary in plaintext, hex, base64 and base64url is found $(tail -n 1 "$SEC204_DIR/selftest.out")"
 	[ "$calls" -ge 60 ] && ok=1 || ok=0
 	verdict SEC-204 "$ok" "the scenario made $calls calls (want 60 or more)"
 	for k in sa pf; do nca_q app remove "$k" >>"$LOG" 2>&1; done
 	nca_on m1 cron remove sc >>"$LOG" 2>&1
-	nca_on m1 webhook delete w204 >>"$LOG" 2>&1
-	for k in sa1 sa2 sa3; do nca_q secret remove "$k" >>"$LOG" 2>&1; done
+	curl -ks -m 20 -X DELETE -H "Authorization: Bearer $tok_a" "https://$(ip_of m1):7400/v2/webhooks/w204" >>"$LOG" 2>&1
+	for k in sa1 sa2 sa3 wk204; do nca_q secret remove "$k" >>"$LOG" 2>&1; done
 	rm -rf "$SEC204_DIR/api.out" "$SEC204_DIR/cli.out" "$SEC204_DIR"/journal-*.out "$SEC204_DIR/issuance.out" "$SEC204_DIR/webhook-receiver.out"
 	note SEC-204 "not shown here: the in-process 3 voters and 2 members, the negative control (a build that logs a secret at debug level), a pull forced with a wrong password against a real registry (the registry here is an unreachable name) (any registry here is an unreachable name)"
 	return 0

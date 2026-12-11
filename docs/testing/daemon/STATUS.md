@@ -13,7 +13,7 @@
 
 | Guarantees | 🟢 PASS | 🔴 FAIL | 🕓 PENDING | ⛔ BLOCKED | 🟡 PARTIAL_PASS |
 | ---: | ---: | ---: | ---: | ---: | ---: |
-| **411** | **19** | **0** | **387** | **0** | **5** |
+| **411** | **20** | **0** | **387** | **0** | **4** |
 
 Verified for 1.1.0 so far: the 24 launch-set records of this file (tree `01d8c6e` of `release/1.1.0`). Every other record is PENDING: the 1.0.0 verdicts describe the 1.0.0 code and are kept only as information in the column "1.0.0 result".
 
@@ -74,13 +74,13 @@ Beta blockers: 141 of 411 records (the lists are in [BETA-BLOCKERS.md](../BETA-B
 | Costs | 6 | 0 | 0 | 6 | 0 | 0 |
 | AWS handler image | 1 | 0 | 0 | 1 | 0 | 0 |
 | Authentication and authorization | 9 | 0 | 0 | 9 | 0 | 0 |
-| Tokens and scopes | 6 | 0 | 0 | 4 | 0 | 2 |
+| Tokens and scopes | 6 | 1 | 0 | 4 | 0 | 1 |
 | Failure handling and rescheduling | 6 | 0 | 0 | 6 | 0 | 0 |
 | Lifecycle | 1 | 0 | 0 | 1 | 0 | 0 |
 | Usage replication | 4 | 0 | 0 | 4 | 0 | 0 |
 | Blueprint management | 1 | 0 | 0 | 1 | 0 | 0 |
 | Connections and DNS | 1 | 0 | 0 | 1 | 0 | 0 |
-| **Total** | **411** | **19** | **0** | **387** | **0** | **5** |
+| **Total** | **411** | **20** | **0** | **387** | **0** | **4** |
 
 ## 3. Rubric coverage
 
@@ -564,7 +564,7 @@ Rubric change is the change against the 1.0.0 rubric of `release/1.1.0` (unchang
 | SEC-201 | invariant | Credentials and connection | Every controller presents a certificate for the admin host name from the key's CA | 🕓 PENDING | yes | new | n/a | none |
 | SEC-202 | invariant | Tokens and scopes | Read and join keys cannot exceed their scope | 🟡 PARTIAL_PASS | yes | new | n/a | [1.1.0](evidence/security/SEC-202.md) |
 | SEC-203 | invariant | Tokens and scopes | Infrastructure key is limited to machines and volumes | 🕓 PENDING | yes | new | n/a | none |
-| SEC-204 | invariant | Tokens and scopes | Secrets and keys never appear in outputs | 🟡 PARTIAL_PASS | yes | new | n/a | [1.1.0](evidence/security/SEC-204.md) |
+| SEC-204 | invariant | Tokens and scopes | Secrets and keys never appear in outputs | 🟢 PASS | yes | new | n/a | [1.1.0](evidence/security/SEC-204.md) |
 | SEC-205 | invariant | Connections and DNS | Cross-app reachability equals the deployed connections | 🕓 PENDING | yes | new | n/a | none |
 | SEC-301 | invariant | Machine autoscaling events | Event payloads and deliveries never carry join tokens or keys | 🕓 PENDING | yes | new | n/a | none |
 | SEC-302 | invariant | Handlers | A run's API key is scoped by event type and dies with the run | 🕓 PENDING | yes | new | n/a | none |
