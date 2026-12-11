@@ -1,5 +1,37 @@
 # PYCOR-006
 
+**Full rubric status** PARTIAL_PASS (1.1.0, tree 01d8c6e)
+
+[Rubric](../../rubrics/correctness.csv)
+
+## 1.1.0 launch evidence
+
+PARTIAL_PASS: every check passed, and the live corpus agreed with the daemon on all 74 documents (49 refused, 25 accepted, 0 mismatches), but the negative control "a build that reports the defects in set order fails the repeated-run check" is not shown by a failing build of that kind.
+
+| Sentence of the pass criteria | Check | Where | Result | Source |
+|---|---|---|---|---|
+| Corpus of 60 declarations: 20 valid and 40 each with exactly one defect of a different locally checkable kind across all spec classes | `test_gap_a.CorpusOf60Tests.test_pycor_006_the_local_verdicts_of_the_60_declarations` (local verdicts under an audit hook) | SDK unit, 3.11 and 3.14 | `ok` on both. Live corpus lines read back from the log: 60 documents, SDK rejected 40 and accepted 20. | `final-sdk-unit/int-sdk-3.11.log`, `int-sdk-3.14.log`; `final-sdk-live/pycor006-corpus.log` |
+| For each, the SDK's local verdict equals the daemon's answer to the same raw JSON document: the 40 rejected locally and answered `invalid`, the 20 accepted locally and not answered `invalid`; each local `path` equals the daemon's `path` | `live/test_gap_a_live.py::TestDeclarationsLive.test_pycor_006_the_daemon_refuses_the_40_invalid_declarations_and_accepts_the_20_valid_ones_like_the_sdk` (each document prints a `PYCOR-006 VERDICT` line with the SDK and daemon answers) | SDK live (3 controllers, Docker) | `ok`, 1.677 s. Counted from the 74 printed lines: of the first 60, 40 SDK `rejected` and daemon `invalid`, 20 SDK `accepted` and daemon `accepted`, 40 of 40 paths equal, 0 disagreements. 14 further cron documents (never-occurring dates, forms outside the grammar, valid look-alikes, the Madrid time-zone gap): 9 refused with the same `schedule` path, 5 accepted, 0 disagreements. All 74: 49 refused, 25 accepted, 49 of 49 paths equal. The 60 include Connection documents (`connection to itself` refused at `target`, `unknown protocol` refused at `protocol`, `udp connection` accepted), which the earlier live test skipped. | `final-sdk-live/pycor006-corpus.log`, `SUMMARY.txt` |
+| A declaration with 5 defects (`id`, `pod_spec.image`, `pod_spec.port`, `scale`, `routes[0].domain`) raises `ValidationError` with path `id`, a message that names only that path, identical in 20 repeated runs whatever the key order; with that fixed the next is `pod_spec.image` | `test_specs.ValidationTableTests.test_pycor_006_a_declaration_with_five_defects_reports_the_first_in_document_order` and `..._names_the_same_first_path_on_every_run` (20 raises: 10 in the given key order, 10 reordered; none of the other four paths in the text; then `pod_spec.image`); `test_gap_a.FirstDefectTests.test_pycor_006_twenty_runs_and_any_order_of_the_callers_keys_give_the_same_error`; `test_spec_order` (75 tests) | SDK unit, 3.11 and 3.14 | `ok` on both: both `test_specs` tests, the 20-runs test, and 75 of 75 `test_spec_order` tests. | unit logs |
+| The audit hook records 0 `socket.connect` and `socket.getaddrinfo` events during local validation | `test_gap_a.FirstDefectTests.test_pycor_006_local_rejection_through_the_deploy_call_makes_no_network_call`; `test_spec_order.TestBatch.test_pycor_006_local_rejection_of_every_class_makes_no_network_call_and_no_request` | SDK unit, 3.11 and 3.14 | `ok` on both (asserts no `socket.connect` or `socket.getaddrinfo` event and, in the first, no event at all). | unit logs |
+| Negative control: removing the DNS-label check on `App.id` makes a case disagree with the server | `test_gap_a.FirstDefectTests.test_pycor_006_negative_control_without_the_dns_label_check_a_bad_app_id_reaches_the_server` (the check patched out in process; the bad id is then sent, 1 request) | SDK unit, 3.11 and 3.14 | `ok` on both. The live corpus shows the daemon answers `invalid` at `id` for that id (`app id with an upper-case letter`). | unit logs; `pycor006-corpus.log` |
+| Negative control: a build that reports the defects in set order or the last defect first fails the repeated-run check | `test_spec_order.TestNegativeControls`: `test_a_podspec_that_checks_health_before_the_fields_in_front_of_it_is_caught`, `test_a_pricesheet_that_checks_rules_before_basis_is_caught_the_way_the_old_defect_showed`, `test_the_same_pairs_with_the_oracle_order_reversed_fail_every_pair` | SDK unit, 3.11 and 3.14 | `ok` on both. Later-defect-first is shown by two patched builds that the pair tests catch and by a reversed oracle. **Not shown as worded:** no build that reports in set order was run; the 20-run, any-key-order tests are the check such a build would fail, but it was not run against one. | unit logs |
+
+### Runs
+
+- Tree `01d8c6e`, date 2026-12-11 (live scripts of commit `4349001`; `daemon/` and `sdk/` identical to `01d8c6e`).
+- SDK unit suite, whole suite on 3.11 and 3.14: 881 tests, OK, 5 skipped on each (497.601 s and 524.954 s); no skip belongs to this record.
+- SDK live: `pycor006.sh` step, the one corpus test: 1 test OK, 1.677 s.
+
+### Limits
+
+- The first run of the launch test file in the SDK live run was ended by a crash of the harness's TLS proxy (`scripts/live/sdk/tcpproxy.py`), not of the SDK: the Python process died with a segmentation fault in libssl between the first and second test. The interrupted test was rerun alone once and passed, the four TLS tests that had not started then ran and passed, and the proxy was fixed afterwards (PR #58) without a repeat of the live run. The corpus test of this record is not in that file and ran separately after it.
+- The corpus of the live test is 74 documents (the 60 of the record plus 14 cron documents), not 60; the first 60 are counted separately above. Disposable ids and their removal are in the test; the log does not show the cleanup.
+- The negative controls are patches of the SDK inside the test process, not separately built SDKs. The DNS-label control shows the request reaching a scripted endpoint; that the daemon refuses that id comes from the live corpus.
+- The earlier 2026-12-07 rounds below were run on `/v1` plan routes and are history.
+
+## Earlier evidence (1.0.0 and before)
+
 ## Code and performance review
 
 - Verdict: FAIL
