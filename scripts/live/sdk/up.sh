@@ -45,6 +45,9 @@ printf 'FROM python:3.11-slim-trixie\nCOPY src /opt/nca\nENV PYTHONPATH=/opt/nca
 docker build -q -t "$PYHANDLER_IMAGE" "$ctx" >>"$LOG" 2>&1 || die "docker build of the handler image"
 rm -rf "$ctx"
 LIVE_IMAGES+=("$PYHANDLER_IMAGE")
+# the ingress resolver of 1.1.0 (daemon/src/proxy/mod.rs RESOLVER_IMAGE): the machines have no way to pull it from inside the lab network
+RESOLVER_IMAGE=$(sed -n 's/^pub const RESOLVER_IMAGE: &str = "\(.*\)";/\1/p' "$ROOT/daemon/src/proxy/mod.rs")
+[ -n "$RESOLVER_IMAGE" ] && LIVE_IMAGES+=("$RESOLVER_IMAGE")
 pull_and_save_images || die "pulling the images"
 step "starting ${#MACHINES[@]} machines"
 start_machines || die "docker run of the machines"

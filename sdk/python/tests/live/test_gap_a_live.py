@@ -244,31 +244,65 @@ class TestDeclarationsLive(LiveCase):
             self.assertEqual(self.revision(), revision, "the same document through the CLI is a no-op")
 
     def test_pycor_006_the_daemon_refuses_the_40_invalid_declarations_and_accepts_the_20_valid_ones_like_the_sdk(self) -> None:
+        """The corpus of 60 (``tests/test_gap_a.py corpus_60``): the SDK's local verdict (building the spec under an audit hook that
+        records ``socket.*``) against the daemon's answer to the same document sent raw. The 40: rejected locally and answered
+        ``invalid``, local path equal to the daemon's path. The 20: accepted locally and not answered ``invalid`` when sent with a
+        disposable id (a Connection needs two live apps and is left out: its rules are state-dependent), removed afterwards.
+        Every disagreement is collected and printed as ``PYCOR-006 MISMATCH {...}``; the test fails when there is one."""
+        import copy
+
         from .. import test_gap_a as gap
 
         routes = {"App": ("POST", "/v2/apps:deploy"), "Cron": ("PUT", "/v2/crons/{id}"), "PriceSheet": ("PUT", "/v2/prices"),
-                  "Webhook": ("PUT", "/v2/webhooks/{id}"), "Connection": ("PUT", "/v2/connections/{id}")}
-        refused = accepted = 0
-        for label, name, doc, path in gap.corpus_60():
-            with self.subTest(label):
-                method, target = routes[name]
-                target = target.format(id=doc.get("id") or doc.get("cron_id") or doc.get("name") or "x")
-                body = {"apps": [doc]} if name == "App" else doc
-                if path is None:
-                    continue  # the valid ones are accepted by the SDK in-process; deploying 20 documents would change the cluster
-                status, _, answer = raw_request(method, target, body=body)
-                self.assertIn(status, (400, 422), f"{label}: {status} {answer}")
-                detail = answer.get("error", answer)
-                self.assertEqual(detail.get("code"), "invalid", label)
-                # the same first defect: the daemon's path is the SDK's (a path inside an app batch is prefixed by the item)
-                daemon_path = str(detail.get("path") or "").removeprefix("apps[0].")
-                if label == "autoscale max below min":
-                    # PRODUCT (fixed in wave 10, re-run): the SDK reports scale.max, the daemon scale.min; the first defect in document order is scale.min
-                    self.assertEqual((daemon_path, path), ("scale.min", "scale.max"), label)
+                  "Webhook": ("PUT", "/v2/webhooks/{id}"),
+                  "Connection": ("PUT", "/v2/connections/{id}")}
+        removers = {"App": "/v2/apps/{id}", "Cron": "/v2/crons/{id}", "PriceSheet": "/v2/prices", "Webhook": "/v2/webhooks/{id}"}
+        mismatches: list[dict[str, Any]] = []
+        refused = accepted = skipped = 0
+        secret = self.own_secret(self.name("c06k"))
+        self.cluster.secrets.set(secret, "v")
+        corpus = gap.corpus_60()
+        self.assertEqual(len(corpus), 60)
+        for label, name, doc, expected in corpus:
+            document = copy.deepcopy(doc)
+            with self.subTest(label), gap.AuditRecorder("socket.") as audit:
+                try:
+                    gap.CLASSES[name].from_dict(copy.deepcopy(doc))
+                except ValidationError as error:
+                    local: tuple[str, str | None] = ("rejected", error.path)
                 else:
-                    self.assertEqual(daemon_path, path, label)
+                    local = ("accepted", None)
+            self.assertEqual(audit.names, [], f"{label}: no socket event during local validation")
+            if name == "Connection" and expected is None:
+                skipped += 1
+                continue
+            method, target = routes[name]
+            ident = document.get("id") or document.get("cron_id") or document.get("name") or "x"
+            if expected is None:  # a valid one: the disposable environment (an image the cluster can pull, the secret that exists)
+                for pod_doc in ([document.get("pod_spec")] + [h.get("pod_spec") for h in document.get("handlers") or []]):
+                    if isinstance(pod_doc, dict):
+                        pod_doc["image"] = IMAGE
+                if name == "Webhook":
+                    document["secret"] = secret
+            body = {"apps": [document]} if name == "App" else document
+            status, _, answer = raw_request(method, target.format(id=ident), body=body)
+            detail = answer.get("error", answer) if isinstance(answer, dict) else {}
+            daemon = ("invalid" if detail.get("code") == "invalid" else ("accepted" if status < 300 else f"other:{status}"),
+                      str(detail.get("path") or "").removeprefix("apps[0].") or None)
+            if expected is not None:
                 refused += 1
-        self.assertEqual(refused, 40)
+                if not (local[0] == "rejected" and daemon[0] == "invalid" and local[1] == daemon[1]):
+                    mismatches.append({"label": label, "document": doc, "sdk": local, "sdk_expected_path": expected, "daemon": daemon})
+            else:
+                accepted += 1
+                if daemon[0] == "invalid" or local[0] != "accepted":
+                    mismatches.append({"label": label, "document": doc, "sdk": local, "daemon": daemon})
+                if status < 300:
+                    raw_request("DELETE", removers[name].format(id=ident))
+        for item in mismatches:
+            print("PYCOR-006 MISMATCH " + json.dumps(item, default=str, sort_keys=True), file=sys.stderr)
+        self.assertEqual((refused, accepted + skipped), (40, 20))
+        self.assertEqual(mismatches, [], f"{len(mismatches)} bodies where the SDK and the daemon disagree (verdict or path), printed above")
 
     def test_pycor_010_twenty_sequential_deploys_each_return_the_next_revision_and_a_never_ready_app_returns_within_5_seconds(self) -> None:
         app_id = self.own_app(self.name("d20"))
