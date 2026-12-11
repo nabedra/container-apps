@@ -50,11 +50,13 @@ def read_watch(path, pod):
     return out
 
 
-def read_events(path, name):
+def read_events(path, name, since_ms):
+    """The events of the container called `name` that arrived at or after SINCE_MS (a slot's container keeps its name from one
+    instance to the next, so the events of an earlier instance must not count)."""
     ev = {}
     for line in open(path):
         p = line.split()
-        if len(p) < 3 or p[2] != name:
+        if len(p) < 3 or p[2] != name or int(float(p[0]) * 1000) < since_ms:
             continue
         sig = p[3] if len(p) > 3 else ""
         ev.setdefault(p[1] + (":" + sig if p[1] == "kill" else ""), []).append(int(float(p[0]) * 1000))
@@ -119,7 +121,7 @@ def main():
     ap.add_argument("--t1", type=int)
     ap.add_argument("--controls", action="store_true")
     a = ap.parse_args()
-    events = read_events(a.events, a.name)
+    events = read_events(a.events, a.name, a.t0 - 200)
     if a.mode == "ignore":
         dest = events.get("destroy", [])
         k15 = events.get("kill:sig=15", [])

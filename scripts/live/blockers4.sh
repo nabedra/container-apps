@@ -160,7 +160,9 @@ events_start() {
 	sleep 1
 }
 # ev_destroyed M NAME: the destroy event of that container has arrived
-ev_destroyed() { [ "$(mx "$1" grep -c " destroy $2 " /root/ev.log </dev/null)" -ge 1 ]; }
+# (a slot's container keeps its name from one instance to the next, so the count is compared with the count before the stop)
+ev_ndestroy() { mx "$1" grep -c " destroy $2 " /root/ev.log </dev/null; }
+ev_destroyed() { [ "$(ev_ndestroy "$1" "$2")" -gt "$3" ]; }
 
 # ── setup ───────────────────────────────────────────────────────────────────────────────────
 
@@ -327,7 +329,8 @@ with Cluster(os.environ["NCA_ENDPOINT"], api_key=os.environ["NCA_API_KEY"]) as c
 	verdict EDGE-203 "$ok" "(sentence 5) the CLI's message equals the SDK's (the request ids differ): CLI \"$cli_code: $cli_msg\" against SDK \"$sdk_code: $sdk_msg\""
 	cx_cli --json app deploy -f /tmp/miss.json
 	cli_json=$(cat "$WORK/cli.err")
-	cli_jmsg=$(printf '%s' "$cli_json" | python3 -c 'import json,sys; print(json.load(sys.stdin)["error"]["message"])' 2>/dev/null)
+	# the CLI appends " (request <id>)" to the message of its --json error body (the plain form does too); the SDK's message has it apart
+	cli_jmsg=$(printf '%s' "$cli_json" | python3 -c 'import json,re,sys; print(re.sub(r" \(request [^)]*\)$", "", json.load(sys.stdin)["error"]["message"]))' 2>/dev/null)
 	cli_jpath=$(printf '%s' "$cli_json" | python3 -c 'import json,sys; print(json.load(sys.stdin)["error"].get("path"))' 2>/dev/null)
 	[ -n "$cli_jmsg" ] && [ "$cli_jmsg" = "$sdk_msg" ] && [ "$cli_jpath" = "$sdk_path" ] && ok=1 || ok=0
 	verdict EDGE-203 "$ok" "(sentence 5) the CLI's --json error body carries the same message and path as the SDK's exception: message \"$cli_jmsg\", path \"$cli_jpath\""
@@ -412,7 +415,7 @@ sgt_before() {
 }
 
 step_cor213() {
-	local ok m1c ip2 app=sgt t0 t1 before victim vm vcid vname vord vhost vip vpod vsrc dir h1 h2 hm hp i out line n gone lo hi k15 k9 die
+	local ok nd m1c ip2 app=sgt t0 t1 before victim vm vcid vname vord vhost vip vpod vsrc dir h1 h2 hm hp i out line n gone lo hi k15 k9 die
 	ip2=$(ip_of m2)
 	dir=$WORK/cor213
 	mkdir -p "$dir"
@@ -444,10 +447,11 @@ PY
 	victim=$(sort -k4,4n "$dir/$app.before" | tail -n 1)
 	read -r vm vcid vname vord vhost vip vpod vsrc <<<"$victim"
 	log "COR-213 victim: $vm $vcid $vname slot $vord host $vhost pod $vpod volume $vsrc"
+	nd=$(ev_ndestroy "$vm" "$vname")
 	t0=$(mono_ms)
 	sgt_deploy $app trap 2 ""
 	t1=$(mono_ms)
-	wait_until 60 "$vname destroyed" ev_destroyed "$vm" "$vname"
+	wait_until 60 "$vname destroyed" ev_destroyed "$vm" "$vname" "$nd"
 	sleep 6
 	stream_stop $app
 	watch_stop $app
@@ -492,10 +496,11 @@ PY
 		sgt_before $app "$dir/$app.before"
 		victim=$(sort -k4,4n "$dir/$app.before" | tail -n 1)
 		read -r vm vcid vname vord vhost vip vpod vsrc <<<"$victim"
+		nd=$(ev_ndestroy "$vm" "$vname")
 		t0=$(mono_ms)
 		sgt_deploy $app ignore 2 ""
 		t1=$(mono_ms)
-		wait_until 90 "$vname destroyed" ev_destroyed "$vm" "$vname"
+		wait_until 90 "$vname destroyed" ev_destroyed "$vm" "$vname" "$nd"
 		mx "$vm" cat /root/ev.log </dev/null >"$dir/$app.$i.ev"
 		out=$(python3 "$HERE/cor213_sigterm.py" ignore --events "$dir/$app.$i.ev" --name "$vname" --t0 "$t0" --t1 "$t1" 2>>"$LOG")
 		rc=$?
