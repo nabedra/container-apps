@@ -27,11 +27,14 @@ seen, streams, lat, big = [], {"stdout": 0, "stderr": 0}, [], None
 order_bad = dup = 0
 top = -1
 have = set()
+window = 0
 hard_end = t_start + seconds + 150
+import os
+raw = open(os.environ["LOG_FOLLOW_RAW"], "w") if os.environ.get("LOG_FOLLOW_RAW") else None
 
 
 def take(rec, now):
-    global big, order_bad, dup, top
+    global big, order_bad, dup, top, window
     msg = rec.get("message", "")
     streams[rec.get("stream", "?")] = streams.get(rec.get("stream", "?"), 0) + 1
     if msg.startswith("BIG-"):
@@ -41,8 +44,12 @@ def take(rec, now):
     if len(parts) == 3 and parts[0].isdigit() and parts[1].isdigit():
         written = int(parts[0]) / 1e9
         idx = int(parts[1])
+        if raw is not None:
+            raw.write("%.3f %.3f %d\n" % (written, now, idx))
         if written >= t_start:
             lat.append(now - written)
+            if written < t_start + seconds and idx not in have:
+                window += 1
         if idx in have:
             dup += 1
         elif idx < top:
@@ -84,7 +91,7 @@ for a, b in zip(sorted(have), sorted(have)[1:]):
     if b > a + 1:
         gaps.append([a, b])
 print(json.dumps({
-    "lines": len(seen), "stdout": streams.get("stdout", 0), "stderr": streams.get("stderr", 0),
+    "t_start_s": round(t_start, 3), "lines": len(seen), "window": window, "stdout": streams.get("stdout", 0), "stderr": streams.get("stderr", 0),
     "gaps": gaps[:10], "out_of_order": order_bad, "duplicates": dup,
     "max_latency_s": round(max(lat), 3) if lat else None, "over_5s": sum(1 for x in lat if x > 5),
     "big_whole": big, "ended_ms": int(ended * 1000), "rc": rc,

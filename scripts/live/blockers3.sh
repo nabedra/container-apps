@@ -181,7 +181,7 @@ setup_machines() {
 		mx "$m" nca install >>"$LOG" 2>&1 || return 1
 		wait_until 60 "socket on $m" mx "$m" test -S /run/nca/nca.sock || return 1
 	done
-	(umask 077 && MX_TIMEOUT=180 nca_on m1 init --name b3 --advertise "$(ip_of m1):7400" | python3 "$HERE/lj.py" get api_key >"$KEY_FILE") || return 1
+	(umask 077 && MX_TIMEOUT=180 nca_on m1 init --name prod --advertise "$(ip_of m1):7400" | python3 "$HERE/lj.py" get api_key >"$KEY_FILE") || return 1
 	CONTROLLERS="m1"
 	start_client || return 1
 }
@@ -281,7 +281,7 @@ step_joins() {
 	# ── COR-007 on the init machine
 	st=$(nca_on m1 cluster status)
 	f() { printf '%s' "$st" | python3 "$HERE/lj.py" "$@"; }
-	[ "$(f get name)" = b3 ] && [ "$(f len voter_ids)" = 1 ] && [ "$(f path voter_ids.0)" = "$(f get leader_id)" ] && [ "$(f get machine_count)" = 1 ] && [ "$(f get app_count)" = 0 ] && [ "$(f get pod_count)" = 0 ] && ok=1 || ok=0
+	[ "$(f get name)" = prod ] && [ "$(f len voter_ids)" = 1 ] && [ "$(f path voter_ids.0)" = "$(f get leader_id)" ] && [ "$(f get machine_count)" = 1 ] && [ "$(f get app_count)" = 0 ] && [ "$(f get pod_count)" = 0 ] && ok=1 || ok=0
 	verdict COR-007 "$ok" "nca cluster status right after init: name $(f get name), $(f len voter_ids) voter ($(f path voter_ids.0)) equal to the leader ($(f get leader_id)), $(f get machine_count) machine, $(f get app_count) apps, $(f get pod_count) pods (the 30 s timing is measured in blockers2.sh INIT)"
 	id=$(machine_id_of m1)
 	[ "$(nca_on m1 machine get "$id" | python3 "$HERE/lj.py" get status)" = active ] && ok=1 || ok=0
@@ -291,7 +291,7 @@ from nabedra_container_apps import Cluster
 with Cluster(os.environ["NCA_ENDPOINT"], api_key=os.environ["NCA_API_KEY"]) as c:
     s = c.status()
     print("ok", s.name, len(s.voter_ids), s.machine_count, c.endpoint)')
-	[ "$sdk" = "ok b3 1 1 https://$(ip_of m1):7400" ] && ok=1 || ok=0
+	[ "$sdk" = "ok prod 1 1 https://$(ip_of m1):7400" ] && ok=1 || ok=0
 	verdict COR-007 "$ok" "Cluster(url, api_key=<the printed key>).status() from the client container ($CLIENT_IP, python 3.11, TLS) answers: \"$sdk\""
 	t0=$(mono_ms)
 	app_json one 1 "$(web_cmd one)"
@@ -835,11 +835,12 @@ PY
 	gone() { ! nca_via "$other" machines | python3 "$HERE/lj.py" machine-id "$lip:7400" >/dev/null; }
 	wait_until 120 "$l gone from the list" gone && ok=1 || ok=0
 	verdict COR-018 "$ok" "$l ($lid) is absent from the machine list on $other after its leave"
+	mx "$l" journalctl -u nca --no-pager -o short-iso --since "-3min" </dev/null 2>&1 | grep -v -i 'token\|api_key\|secret' | tail -n 150 >"$WORK/leave-$l-journal.txt"
 	MX_TIMEOUT=300 mx "$l" nca uninstall --purge >>"$LOG" 2>&1 </dev/null
 	mx "$l" nca install >>"$LOG" 2>&1 </dev/null
 	wait_until 60 "socket on $l" mx "$l" test -S /run/nca/nca.sock
 	CONTROLLERS="$other"
-	join_blk "$l" controller && wait_until 180 "4 machines up" machines_up 4
+	JOIN_PEER="$other" join_blk "$l" controller && wait_until 180 "4 machines up" machines_up 4
 	CONTROLLERS="m1 m2 m3"
 	nca_q secret remove leave-w >>"$LOG" 2>&1
 	return 0
@@ -1114,6 +1115,7 @@ voters_are3() { [ "$(nca_q cluster status | python3 "$HERE/lj.py" len voter_ids)
 
 step_ft201() {
 	local k L F out t_kill nc_code nc_rc nc_ms nc_t code2 s ok first ver
+	app_json ro 4 "$(web_cmd ro-v0)" || { fail FT-201 "deploy of the 4-pod app ro failed"; return 1; }
 	for k in 1 2 3 4 5; do
 		wait_until 90 "a leader before kill $k" leader_machine
 		L=$(leader_machine) || { fail FT-201 "no leader before kill $k"; return 1; }
@@ -1122,7 +1124,11 @@ step_ft201() {
 		rm -f "$out"
 		python3 "$HERE/fwrite.py" "$(ip_of "$F")" "$out" 30 "$WORK/auth.hdr" "ft201-$k" 10 &
 		local wp=$!
+		# a rolling update of 4 pods (each new pod takes 15 s to serve) is in progress when the leader dies
+		local rdep rd_s="" rd_ms=""
+		rdep=$(ft_deploy ro --image busybox:stable --scale 4 --cpu 0.05 --mem 48 --health / --cmd "sleep 15; $(web_cmd "ro-v$k")")
 		sleep 6
+		rd_s=$(api "$F" "/v2/deployments/$rdep" | python3 "$HERE/lj.py" get state)
 		t_kill=$(date +%s%3N)
 		mx "$L" sh -c 'systemctl kill -s SIGKILL nca; systemctl stop nca' </dev/null >>"$LOG" 2>&1
 		nc_t=$(date +%s%3N)
@@ -1131,6 +1137,14 @@ step_ft201() {
 		nc_ms=$(($(date +%s%3N) - nc_t))
 		code2=$(curl -ks -m 20 -o /dev/null -w '%{http_code}' -X PUT -H @"$WORK/auth.hdr" -H 'Content-Type: application/json' -H "Idempotency-Key: nc-$k" --data '{"value":"nc"}' "https://$(ip_of "$F"):7400/v2/secrets/ft201-nc$k")
 		wait "$wp"
+		rd_ms=$(date +%s%3N)
+		local rd_end=$((SECONDS + 240)) rd_f=""
+		while [ "$SECONDS" -lt "$rd_end" ]; do
+			rd_f=$(api "$F" "/v2/deployments/$rdep" | python3 "$HERE/lj.py" get state)
+			case $rd_f in ready | failed) break ;; esac
+			sleep 3
+		done
+		rd_ms=$(($(date +%s%3N) - rd_ms))
 		s=$(python3 - "$out" "$t_kill" <<'PY'
 import sys
 rows = [l.split() for l in open(sys.argv[1]) if l.strip()]
@@ -1147,6 +1161,21 @@ PY
 		first=$(kv "$s" first)
 		[ "$first" -ge 0 ] && [ "$first" -le 6000 ] && ok=1 || ok=0
 		verdict FT-201 "$ok" "kill $k: the leader $L's daemon was killed (SIGKILL); a client on the follower $F writing 10 per second: first success ${first} ms after the kill (want 6000 ms or less); $s; secret version $ver after $(kv "$s" ok) acknowledged writes (every acknowledged write present, none twice: acknowledged <= version <= acknowledged + failed)"
+		local rs
+		rs=$(python3 - "$out.reads" "$t_kill" <<'PY'
+import sys
+rows = [l.split() for l in open(sys.argv[1]) if l.strip()]
+t = int(sys.argv[2])
+ok = [r for r in rows if r[2] == "200"]
+first = min((int(r[1]) - t for r in ok if int(r[0]) >= t), default=-1)
+slow = max((int(r[1]) - int(r[0]) for r in rows), default=0)
+print("first=%d ok=%d failed=%d slowest=%d total=%d" % (first, len(ok), len(rows) - len(ok), slow, len(rows)))
+PY
+)
+		[ "$(kv "$rs" first)" -ge 0 ] && [ "$(kv "$rs" first)" -le 6000 ] && [ "$(kv "$rs" slowest)" -le 5500 ] && ok=1 || ok=0
+		verdict FT-201 "$ok" "kill $k: the same client on $F reads (GET the secret's metadata) 10 per second: first read answered 200 $(kv "$rs" first) ms after the kill (want 6000 ms or less), no read held beyond its 5 s timeout; $rs"
+		[ "$rd_s" != ready ] && [ "$rd_f" = ready ] && ok=1 || ok=0
+		verdict FT-201 "$ok" "kill $k: the update $rdep of the 4-pod app ro was $rd_s when the leader was killed (want not ready, in progress) and reads $rd_f $rd_ms ms after the writer stopped (want ready: the rollout still reaches the new generation)"
 		[ -n "$ver" ] && [ "$ver" -ge "$(kv "$s" ok)" ] && [ "$ver" -le $(($(kv "$s" ok) + $(kv "$s" failed))) ] && ok=1 || ok=0
 		verdict FT-201 "$ok" "kill $k: acknowledged writes ($(kv "$s" ok)) <= secret version ($ver) <= acknowledged + failed ($(($(kv "$s" ok) + $(kv "$s" failed))))"
 		[ "$nc_rc" != 0 ] && [ "$nc_code" = 000 ] && [ "$nc_ms" -le 5500 ] && [ "$code2" = 200 ] && ok=1 || ok=0
@@ -1157,7 +1186,8 @@ PY
 		sleep 5
 	done
 	for k in 1 2 3 4 5; do nca_q secret remove "ft201-$k" >>"$LOG" 2>&1; nca_q secret remove "ft201-nc$k" >>"$LOG" 2>&1; done
-	note FT-201 "not shown here: the in-process 20 seeds, the 4-pod rollout in progress at the kill, a read at 10 per second, and the second kill after re-election"
+	nca_q app remove ro >>"$LOG" 2>&1
+	note FT-201 "not shown here: the in-process 20 seeds and the second kill after re-election (the five kills here are one per run)"
 	return 0
 }
 
@@ -1434,6 +1464,18 @@ http.server.HTTPServer(("0.0.0.0", 9100), H).serve_forever()' 2>>"$LOG"
 			calls=$((calls + 1))
 		done
 	done
+	# the daemon's own metrics and status on its local socket, on every machine (the admin API over /run/nca/nca.sock)
+	local nbytes=0 b
+	for m in m1 m2 m3 m4; do
+		for r in /v1/metrics /v1/status /v1/resources; do
+			b=$(mx "$m" curl -s -m 20 --unix-socket /run/nca/nca.sock "http://localhost$r" </dev/null 2>&1 | tee -a "$SEC204_DIR/api.out" | wc -c)
+			nbytes=$((nbytes + b))
+			printf '\n' >>"$SEC204_DIR/api.out"
+		done
+	done
+	log "SEC-204: $nbytes bytes read from /v1/metrics, /v1/status and /v1/resources of 4 daemons on their sockets"
+	[ "$nbytes" -gt 1000 ] && ok=1 || ok=0
+	verdict SEC-204 "$ok" "the daemon's own metrics endpoint (/v1/metrics on its socket) and /v1/status, /v1/resources were read on 4 machines: $nbytes bytes captured and scanned"
 	sleep 15
 	# the forced pull with a wrong password: the pod message and the events
 	{ nca_on m1 app pods pf; nca_on m1 events --limit 1000; } >>"$SEC204_DIR/api.out" 2>&1
@@ -1460,7 +1502,7 @@ http.server.HTTPServer(("0.0.0.0", 9100), H).serve_forever()' 2>>"$LOG"
 	nca_on m1 webhook delete w204 >>"$LOG" 2>&1
 	for k in sa1 sa2 sa3; do nca_q secret remove "$k" >>"$LOG" 2>&1; done
 	rm -rf "$SEC204_DIR/api.out" "$SEC204_DIR/cli.out" "$SEC204_DIR"/journal-*.out "$SEC204_DIR/issuance.out" "$SEC204_DIR/webhook-receiver.out"
-	note SEC-204 "not shown here: the in-process 3 voters and 2 members, the negative control (a build that logs a secret at debug level), a pull forced with a wrong password against a real registry (the registry here is an unreachable name), the metrics endpoint of the daemon (only the /v2 metrics routes were read)"
+	note SEC-204 "not shown here: the in-process 3 voters and 2 members, the negative control (a build that logs a secret at debug level), a pull forced with a wrong password against a real registry (the registry here is an unreachable name) (any registry here is an unreachable name)"
 	return 0
 }
 
@@ -1537,7 +1579,7 @@ step_ft304() {
 	st_check "$((el / 1000)) s after the stop of m4's machine container (3 real minutes or more)"
 	docker start "$(ctr m4)" >>"$LOG" 2>&1
 	t_start=$(mono_ms)
-	st_up() { [ "$(nca_q app pods st | python3 -c 'import json,sys; p=json.load(sys.stdin)["items"]; print(p[0]["status"] if p else "none")')" = running ] && [ "$(app_field st ready_pods)" = 1 ]; }
+	st_up() { [ "$(nca_q app pods st | python3 -c 'import json,sys; p=json.load(sys.stdin)["items"]; print(p[0]["status"] if p else "none")')" = ready ] && [ "$(app_field st ready_pods)" = 1 ]; }
 	local trace="" last="" cur ready_ms=""
 	while [ $(($(mono_ms) - t_start)) -lt 180000 ]; do
 		cur="machine $(nca_q machine get "$id4" 2>/dev/null | python3 "$HERE/lj.py" get status 2>/dev/null), pod $(nca_q app pods st | python3 -c 'import json,sys; p=json.load(sys.stdin)["items"]; print(p[0]["status"], p[0]["ready"], (p[0].get("message") or "-")[:50]) if p else print("none")' 2>/dev/null)"
@@ -1559,7 +1601,7 @@ step_ft304() {
 	docker stop -t 5 "$(ctr m4)" >>"$LOG" 2>&1
 	sleep 20
 	local rc out
-	out=$(nca_on m1 machine remove "$id4" --force 2>&1)
+	out=$(mx m2 nca machine remove "$id4" --force 2>&1 </dev/null)
 	rc=$?
 	log "FT-304 run 2: remove --force rc=$rc: $out"
 	t0=$(mono_ms)
@@ -1630,30 +1672,43 @@ with Cluster(os.environ["NCA_ENDPOINT"], api_key=os.environ["NCA_API_KEY"]) as c
 # ── COR317: handler runs (live part, reduced counts) ────────────────────────────────────────
 
 step_cor317() {
-	local ok i n_events=5 out ev a b c1 c2 runs
+	local ok i n_events=5 out ev a b c1 c2 runs nmach
+	nmach=$(nca_q machines | python3 -c 'import json,sys; print(len(json.load(sys.stdin)["items"]))')
 	out=$(sdk_py 'import os
 from nabedra_container_apps import App, Cluster, Handler, PodSpec, Volume
 def h(ev, tag):
     return Handler(ev, pod_spec=PodSpec("busybox:stable", cpu=0.02, memory="16Mi", command=["sh", "-c", "echo HANDLER-" + tag + " $NCA_EVENT"]))
 with Cluster(os.environ["NCA_ENDPOINT"], api_key=os.environ["NCA_API_KEY"]) as c:
+    code = """import os, json, ssl, urllib.request
+e = json.loads(os.environ["NCA_EVENT"])
+x = ssl.create_default_context()
+x.check_hostname = False
+x.verify_mode = ssl.CERT_NONE
+r = urllib.request.Request(os.environ["NCA_ENDPOINT"].rstrip("/") + "/v2/machines", headers={"Authorization": "Bearer " + os.environ["NCA_API_KEY"]})
+d = json.load(urllib.request.urlopen(r, context=x, timeout=20))
+print("HANDLER-E", e["type"], e["id"], len(d["items"]))"""
+    hp = Handler("volume.create", pod_spec=PodSpec("python:3.11-slim-bookworm", cpu=0.05, memory="64Mi", command=["python3", "-c", code]))
     c.deploy(App("infra", handlers=[h("volume.create", "A"), h("volume.*", "B"), h("capacity.needed", "C")]),
-             App("infra2", handlers=[h("volume.*", "D")]))
+             App("infra2", handlers=[h("volume.*", "D")]),
+             App("infra3", handlers=[hp]))
     print("handlers deployed")' 2>&1) || true
 	log "COR-317 setup: $out"
 	printf '%s' "$out" | grep -q 'handlers deployed' || { fail COR-317 "the two handler apps could not be deployed: $(printf '%s' "$out" | tail -n 2 | tr '\n' ' ' | cut -c1-200)"; return 1; }
 	ev=$(nca_q events --limit 1 | python3 -c 'import json,sys; d=json.load(sys.stdin); print(d["items"][-1]["id"] if d["items"] else 0)' 2>/dev/null)
+	local vt
+	vt=$(date +%s)
 	for i in $(seq 1 "$n_events"); do
 		sdk_py "import os
 from nabedra_container_apps import App, Cluster, PodSpec, Volume
 with Cluster(os.environ['NCA_ENDPOINT'], api_key=os.environ['NCA_API_KEY']) as c:
-    c.apps.deploy(App('sv$i', pod_spec=PodSpec('busybox:stable', cpu=0.02, memory='16Mi', command=['sh', '-c', 'sleep 3600']), volumes={'/data': Volume('shared$i', type='shared')}))
+    c.apps.deploy(App('sv$i', pod_spec=PodSpec('busybox:stable', cpu=0.02, memory='16Mi', command=['sh', '-c', 'sleep 3600']), volumes={'/data': Volume('shared${i}x$vt', type='shared')}))
     c.apps.deploy(App('big$i', pod_spec=PodSpec('busybox:stable', cpu=64, memory='16Mi', command=['sh', '-c', 'sleep 3600'])))" >>"$LOG" 2>&1 || log "COR-317 deploy $i failed"
 	done
 	sleep 60
 	# The runs come from the deliveries of each handler app (a run's pod leaves the pod list when it exits); the tag
 	# and the event come from the run's own log line.
-	local tags="" app d dl pid line n_deliv=0 n_ok=0
-	for app in infra infra2; do
+	local tags="" app d dl pid line n_deliv=0 n_ok=0 elines=""
+	for app in infra infra2 infra3; do
 		dl=$(api m1 "/v2/apps/$app/deliveries?limit=200")
 		log "COR-317 deliveries of $app: $(printf '%s' "$dl" | tr '\n' ' ' | cut -c1-900)"
 		while read -r pid d; do
@@ -1662,8 +1717,12 @@ with Cluster(os.environ['NCA_ENDPOINT'], api_key=os.environ['NCA_API_KEY']) as c
 			[ -n "$pid" ] && [ "$pid" != None ] || continue
 			line=$(nca_q app logs "$app" --pod "$pid" </dev/null 2>/dev/null | grep -o 'HANDLER-[A-D] .*"type": *"[a-z.]*"' | head -n 1)
 			[ -n "$line" ] || line=$(nca_q app logs "$app" --pod "$pid" </dev/null 2>/dev/null | grep -o 'HANDLER-[A-D]' | head -n 1)
+			if [ "$app" = infra3 ]; then
+				line=$(nca_q app logs "$app" --pod "$pid" </dev/null 2>/dev/null | grep -o 'HANDLER-E [a-z.]* [0-9]* [0-9]*' | head -n 1)
+				elines="$elines|$line"
+			fi
 			log "COR-317 run $app/$pid ($d): ${line:-no log line}"
-			tags="$tags $(printf '%s' "$line" | grep -o 'HANDLER-[A-D]' | head -n 1)"
+			tags="$tags $(printf '%s' "$line" | grep -o 'HANDLER-[A-E]' | head -n 1)"
 		done < <(printf '%s' "$dl" | python3 -c 'import json,sys
 for x in json.load(sys.stdin).get("items", []): print(x.get("pod_id"), x["state"])' 2>>"$LOG")
 	done
@@ -1679,10 +1738,16 @@ for x in json.load(sys.stdin).get("items", []): print(x.get("pod_id"), x["state"
 	verdict COR-317 "$ok" "the second app's volume.* handler (D) ran $c2 times for $n_events volume events (want once per event)"
 	[ "$c1" -ge 1 ] && ok=1 || ok=0
 	verdict COR-317 "$ok" "capacity.needed (apps big1..big$n_events asking for 64 CPUs): the capacity handler (C) ran $c1 times (want at least 1; one run per event)"
-	note COR-317 "reduced and partly not reached: $n_events events of volume.create and capacity.needed instead of 20 of each; volume.attach, machine.joined (zero pods), the NCA_EVENT versus webhook body versus cluster.watch comparison, the handler pod on a controller, the port-and-health handler, Delivery.state and the Python Event.from_env image are not run here; the runs are read from the deliveries of each handler app and each run's log"
+	local ne nm
+	ne=$(printf '%s\n' $tags | grep -c 'HANDLER-E')
+	nm=$(printf '%s' "$elines" | tr '|' '\n' | awk -v w="$nmach" 'NF == 4 && $2 == "volume.create" && $4 == w' | wc -l)
+	[ "$ne" = "$n_events" ] && [ "$nm" = "$n_events" ] && ok=1 || ok=0
+	verdict COR-317 "$ok" "a Python handler pod (python:3.11-slim, no SDK in the image: it reads NCA_EVENT and calls GET /v2/machines with NCA_ENDPOINT and NCA_API_KEY from its environment, which is what Event.from_env() and Cluster.from_env() read) ran $ne times for $n_events volume.create events and listed all $nmach machines of the cluster in $nm of them (want $n_events and $n_events); lines: $elines"
+	note COR-317 "reduced and partly not reached: Event.from_env() and Cluster.from_env() themselves are not run here (an image with the SDK needs a registry the machines can pull from); $n_events events of volume.create and capacity.needed instead of 20 of each; volume.attach, machine.joined (zero pods), the NCA_EVENT versus webhook body versus cluster.watch comparison, the handler pod on a controller, the port-and-health handler, Delivery.state and the Python Event.from_env image are not run here; the runs are read from the deliveries of each handler app and each run's log"
 	for i in $(seq 1 "$n_events"); do nca_q app remove "sv$i" >>"$LOG" 2>&1; nca_q app remove "big$i" >>"$LOG" 2>&1; done
 	nca_q app remove infra >>"$LOG" 2>&1
 	nca_q app remove infra2 >>"$LOG" 2>&1
+	nca_q app remove infra3 >>"$LOG" 2>&1
 	return 0
 }
 

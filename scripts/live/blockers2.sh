@@ -264,7 +264,7 @@ setup_machines() {
 	events_start
 	t0=$(now_ms)
 	# the key is kept in a 0600 file, never in the log
-	(umask 077 && MX_TIMEOUT=180 nca_on m1 init --name b2 --advertise "$(ip_of m1):7400" >"$WORK/init.json" 2>>"$LOG") || return 1
+	(umask 077 && MX_TIMEOUT=180 nca_on m1 init --name prod --advertise "$(ip_of m1):7400" >"$WORK/init.json" 2>>"$LOG") || return 1
 	INIT_MS=$(($(now_ms) - t0))
 	nca_on m1 cluster status >"$WORK/status-after-init.json" 2>>"$LOG"
 	INIT_STATUS_MS=$(($(now_ms) - t0))
@@ -286,7 +286,7 @@ step_init() {
 import json, sys
 d = json.load(open(sys.argv[1]))
 bad = []
-if not d.get("name"): bad.append("no name")
+if d.get("name") != "prod": bad.append(f"name {d.get('name')!r}, want 'prod'")
 if len(d.get("voter_ids", [])) != 1 or d.get("voter_ids", [None])[0] != d.get("leader_id"): bad.append(f"voters {d.get('voter_ids')} leader {d.get('leader_id')}")
 for k, v in (("machine_count", 1), ("app_count", 0), ("pod_count", 0)):
     if d.get(k) != v: bad.append(f"{k}={d.get(k)}")
@@ -711,7 +711,7 @@ probe_env() {
 
 step_signals() {
 	local img cause n=0 id ok rc t0 want m left t_epoch swpid
-	[ -s "$WORK/auth.hdr" ] || (umask 077 && printf 'Authorization: Bearer %s\n' "$(cat "$KEY_FILE")" >"$WORK/auth.hdr")
+	(umask 077 && printf "Authorization: Bearer %s\n" "$(cat "$KEY_FILE")" >"$WORK/auth.hdr")
 	probe_env on
 	for img in trap2 ignore; do
 		for cause in scale update restart stop remove; do
@@ -853,8 +853,8 @@ while true; do
 	if [ $((i % 2)) = 0 ]; then echo "$t $i out"; else echo "$t $i err" >&2; fi
 	if [ $i = 5 ]; then printf "BIG-%s\n" "$(head -c 16384 /dev/zero | tr "\0" x)"; fi
 	i=$((i + 1))
-	sleep 0.1 &
-	wait $!
+	read u2 _ </proc/uptime
+	sleep $(awk "BEGIN { d = $u0 + $i * 0.1 - $u2; if (d < 0) d = 0; printf \"%.3f\", d }")
 done'
 	b64=$(printf '%s\n' "$script" | base64 -w0)
 	printf 'echo %s | base64 -d > /tmp/l.sh; exec sh /tmp/l.sh' "$b64"
@@ -868,6 +868,7 @@ d = json.load(open(sys.argv[1]))
 bad = []
 follow = bool(sys.argv[3])
 if d["lines"] < (540 if follow else 500): bad.append(f"only {d['lines']} numbered lines")
+if follow and not 599 <= d["window"] <= 601: bad.append(f"{d['window']} lines written in the 60 s of the follow (want 600)")
 if d["gaps"]: bad.append(f"gaps {d['gaps']}")
 if d["out_of_order"]: bad.append(f"{d['out_of_order']} out of order")
 if d["duplicates"]: bad.append(f"{d['duplicates']} duplicates")
@@ -877,7 +878,7 @@ tail = ""
 if follow:
     if d["max_latency_s"] is None or d["max_latency_s"] > 5: bad.append(f"slowest line {d['max_latency_s']} s (limit 5)")
     ended = (d["ended_ms"] - int(sys.argv[3])) / 1000
-    tail = f", slowest line {d['max_latency_s']} s after its write, stream ended {ended:.1f} s after the scale-0 deploy (limit 45) with exit code {d['rc']}"
+    tail = f", {d['window']} lines written within the 60 s follow window (want 600), slowest line {d['max_latency_s']} s after its write, stream ended {ended:.1f} s after the scale-0 deploy (limit 45) with exit code {d['rc']}"
     if ended > 45 or d["rc"] != 0: bad.append("the stream did not end cleanly within 45 s")
 print(f"{sys.argv[2]}: {d['lines']} numbered lines (stdout {d['stdout']}, stderr {d['stderr']}), {len(d['gaps'])} gaps, {d['out_of_order']} out of order, {d['duplicates']} duplicates, 16 KiB line whole {d['big_whole']}{tail}" + ("; " + "; ".join(bad) if bad else ""))
 sys.exit(1 if bad else 0)
@@ -891,7 +892,7 @@ step_logs() {
 	obs=m1
 	[ "$host" != m1 ] || obs=m2
 	sleep 3
-	python3 "$HERE/log_follow.py" follow "$(ctr "$obs")" l62 60 >"$WORK/l62.follow" 2>>"$LOG" &
+	LOG_FOLLOW_RAW="$WORK/l62.follow.raw" python3 "$HERE/log_follow.py" follow "$(ctr "$obs")" l62 60 >"$WORK/l62.follow" 2>>"$LOG" &
 	pid=$!
 	sleep 62
 	for m in m1 m2; do
@@ -905,7 +906,7 @@ step_logs() {
 	out=$(logs_verdict "$WORK/l62.follow" "follow through $obs for 60 s (the pod is on $host)" "$t_scale0") && ok=1 || ok=0
 	verdict COR-062 "$ok" "$out"
 	nca_on m1 app remove l62 >>"$LOG" 2>&1
-	note COR-062 "the record's 600 lines are 62 s of 10 lines per second here (about 620 numbered lines, clock resolution 10 ms); not run: the negative control (a build that reads only local containers)"
+	note COR-062 "the follow window of 60 s holds the 600 numbered lines of a pod that writes on an absolute 100 ms schedule (599 to 601 allowed for the window edges); the reads cover the 62 s; not run: the negative control (a build that reads only local containers)"
 	return 0
 }
 
@@ -917,6 +918,34 @@ nginx_cmd() { # ID
 
 step_routes() {
 	local ok app path m ip rows bad=0 total=0 req want got
+	# the record's own scenario: app web (shop.test) and app api (shop.test/api), 20 requests for each of 5 paths per ingress machine
+	for spec in "web:/" "api:/api"; do
+		app=${spec%%:*}
+		path=${spec#*:}
+		mkdeploy_pathed "$app" "$path" 150 --image nginx:stable-alpine --port 80 --cpu 0.05 --mem 48 --health / --route shop.test --cmd "$(nginx_cmd "$app")" ||
+			{ fail COR-079 "deploy of $app (route shop.test$path) failed"; return 1; }
+	done
+	wait_shop() { [ "$(curl -s -m 3 -H 'Host: shop.test' "http://$(ip_of m1)/api/v1/items")" = "api /api/v1/items" ]; }
+	wait_until 60 "shop routes loaded" wait_shop
+	local rtotal=0 rbad=0 rcount
+	for ip in $INGRESS_IPS; do
+		for r in /:web /about:web /api:api /api/v1/items:api /apix:web; do
+			req=${r%%:*}
+			want="${r#*:} $req"
+			for round in $(seq 1 20); do
+				got=$(curl -s -m 3 -H 'Host: shop.test' "http://$ip$req")
+				rtotal=$((rtotal + 1))
+				[ "$got" = "$want" ] || { rbad=$((rbad + 1)); [ "$rbad" -le 3 ] && log "shop mismatch via $ip $req: got '$got', want '$want'"; }
+			done
+		done
+	done
+	rcount=$((rtotal - rbad))
+	[ "$rtotal" = 200 ] && [ "$rbad" = 0 ] && ok=1 || ok=0
+	verdict COR-079 "$ok" "the record's apps web (shop.test) and api (shop.test, path /api): $rcount of $rtotal requests (20 each for /, /about, /api, /api/v1/items and /apix on each of the $(echo $INGRESS_IPS | wc -w) ingress machines) reached the expected app with the path unchanged (/apix goes to web)"
+	got=$(curl -s -m 3 -o /dev/null -w '%{http_code}' -H 'Host: shop.test' "http://$(ip_of m3)/api" 2>/dev/null)
+	[ "$got" != 200 ] && ok=1 || ok=0
+	verdict COR-079 "$ok" "port 80 of the third machine (no ingress) answers nothing for shop.test/api (got HTTP $got, curl exit $(curl -s -m 3 -o /dev/null -H 'Host: shop.test' "http://$(ip_of m3)/api" >/dev/null 2>&1; echo $?))"
+	for app in web api; do nca_on m1 app remove "$app" >>"$LOG" 2>&1; done
 	# five apps on one domain, five route paths
 	for spec in "r79root:/" "r79api:/api" "r79v2:/api/v2" "r79st:/static" "r79img:/static/img"; do
 		app=${spec%%:*}
@@ -924,8 +953,18 @@ step_routes() {
 		mkdeploy_pathed "$app" "$path" 150 --image nginx:stable-alpine --port 80 --cpu 0.05 --mem 48 --health / --route r79.b2.test --cmd "$(nginx_cmd "$app")" ||
 			{ fail COR-079 "deploy of $app (route $path) failed"; return 1; }
 	done
-	wait_routes() { [ "$(curl -s -m 3 -H 'Host: r79.b2.test' "http://$(ip_of m1)/api/v2/x")" = "r79v2 /api/v2/x" ]; }
+	wait_routes() { # every one of the five routes answers on both ingress machines
+		local ipx pr
+		for ipx in $INGRESS_IPS; do
+			for pr in /:r79root /api:r79api /api/v2:r79v2 /static:r79st /static/img:r79img; do
+				[ "$(curl -s -m 3 -H 'Host: r79.b2.test' "http://$ipx${pr%%:*}/x")" = "${pr#*:} ${pr%%:*}/x" ] || [ "$(curl -s -m 3 -H 'Host: r79.b2.test' "http://$ipx${pr%%:*}")" = "${pr#*:} ${pr%%:*}" ] || return 1
+			done
+		done
+	}
+	local t_rt0
+	t_rt0=$(now_ms)
 	wait_until 60 "routes loaded" wait_routes
+	log "COR-079: the five routes answered on both ingress machines $(($(now_ms) - t_rt0)) ms after the last deploy returned ready"
 	# request path -> the app that must answer
 	local reqs="/:r79root /x:r79root /apiary:r79root /api:r79api /api/users:r79api /api/v20:r79api /api/v2:r79v2 /api/v2/items:r79v2 /static:r79st /static/css/a.css:r79st /static/img:r79img /static/img/a.png:r79img"
 	for ip in $INGRESS_IPS; do
@@ -958,7 +997,7 @@ step_routes() {
 	[ "$got" != 200 ] && ok=1 || ok=0
 	verdict COR-079 "$ok" "control: a request for a host no route names is not answered with 200 (got $got)"
 	for app in r79root r79api r79v2 r79st r79img; do nca_on m1 app remove "$app" >>"$LOG" 2>&1; done
-	note COR-079 "not checked here: the negative control (a build that configures only the init machine; the non-ingress machine's refusal is the control for 'only on ingress machines'); 200 requests per ingress machine were sent as 216 over 12 paths"
+	note COR-079 "not checked here: the negative control (a build that configures only the init machine; the non-ingress machine's refusal is the control for 'only on ingress machines'); the longer five-route variant below sends 216 requests over 12 paths per ingress machine as an extra"
 	return 0
 }
 
