@@ -2738,6 +2738,49 @@ async fn overlapping_runs_keep_their_own_attempts_retries_and_timeouts() {
             "{name} run: attempt 2 started before attempt 1 ended"
         );
     }
+    // Decision 85 (PR #43): the next attempt starts only after the timed-out attempt's container
+    // is gone, that is after the last runtime `Stop` or `Remove` call on it, not just the first.
+    let calls = w.calls();
+    for (name, run) in [("first", &a), ("second", &b)] {
+        let containers = run_containers(&w, run);
+        let first_container = containers[0].spec.name.as_str();
+        let attempt1_gone = calls
+            .iter()
+            .filter(|k| {
+                matches!(k.op, Op::Stop | Op::Remove)
+                    && k.container.as_deref() == Some(first_container)
+            })
+            .map(|k| k.at)
+            .max()
+            .unwrap_or_else(|| panic!("{name} run: {first_container} was never stopped"));
+        let starts = start_instants(&w, run);
+        assert!(
+            starts[1] >= attempt1_gone,
+            "{name} run: attempt 2 started {:?} before attempt 1's container was gone",
+            attempt1_gone.duration_since(starts[1])
+        );
+        eprintln!(
+            "OVERLAP {name} run: attempt 1 gone, attempt 2 started {:?} later",
+            starts[1].duration_since(attempt1_gone)
+        );
+    }
+    // PR #43 says a timed-out attempt now emits `pod.draining` and `pod.stopped`. It does not:
+    // `state/rollout.rs::pod_event` emits nothing for a run's attempt (the tree's decision, see
+    // its doc comment; v2.md 12.2 gives runs `run.*` events). Printed, not asserted: a question
+    // for the orchestrator, see the report of the retest of fixes F1 to F4.
+    let all_pod_events = api.events_of(&["pod.*"]).await;
+    let of_the_runs: Vec<&Value> = all_pod_events
+        .iter()
+        .filter(|e| {
+            let p = e["data"]["pod_id"].as_str().unwrap_or_default();
+            p.contains(a.as_str()) || p.contains(b.as_str())
+        })
+        .collect();
+    eprintln!(
+        "OVERLAP {} pod.* events in all, {} of the two runs' attempts: {of_the_runs:?}",
+        all_pod_events.len(),
+        of_the_runs.len()
+    );
     // the second run's first attempt began while the first run was still on its attempts
     assert!(
         spans_b[0].0 < spans_a[1].1.expect("the first run's last attempt ended"),
@@ -3679,6 +3722,14 @@ async fn edge010_schedules_that_never_occur_are_refused_whole_in_every_zone() {
         ("0 0 1,15 * *", utc, Valid(None)),
         ("0 12 * * MON", utc, Valid(None)),
         ("0 0 * * 7", utc, Valid(None)),
+        // the one grammar of v2.md §7.3 (PR #47): the accepted day-of-week forms (the days they
+        // select are asserted after the table) and a leading zero
+        ("0 0 * * MON-FRI/2", utc, Valid(None)),
+        ("0 0 * * 5-7", utc, Valid(None)),
+        ("0 0 * * 0-7", utc, Valid(None)),
+        ("0 0 * * */2", utc, Valid(None)),
+        ("05 03 * * *", utc, Valid(None)),
+        ("0 0 * * 05", utc, Valid(None)),
         // daylight saving: a time that does not exist on the change day but exists on others
         ("30 2 * * *", mad, Valid(None)),
         ("30 2 * * *", ny, Valid(None)),
@@ -3698,6 +3749,16 @@ async fn edge010_schedules_that_never_occur_are_refused_whole_in_every_zone() {
         ("0 */2 * * *", ny, Valid(None)),
         // not expressions
         ("@daily", utc, Malformed),
+        // refused by the one grammar (v2.md §7.3, PR #47), each at `schedule`
+        ("0 0 * * MON/2", utc, Malformed),
+        ("5/15 * * * *", utc, Malformed),
+        ("0 0 * * MON-5", utc, Malformed),
+        ("0 0 * * MONDAY", utc, Malformed),
+        ("5-1 * * * *", utc, Malformed),
+        ("0 0 * * 5-1", utc, Malformed),
+        ("0 0 ? * *", utc, Malformed),
+        ("0 0 L * *", utc, Malformed),
+        ("0 0 0 * * *", utc, Malformed),
         ("0 0 32 * *", utc, Malformed),
         ("0 0 0 2 *", utc, Malformed),
         ("0 0 30 13 *", utc, Malformed),
@@ -3768,6 +3829,50 @@ async fn edge010_schedules_that_never_occur_are_refused_whole_in_every_zone() {
     }
     println!("table: {} rows, {stored} accepted", table.len());
     assert!(stored >= 10, "the valid twins were stored: {stored}");
+
+    // The accepted day-of-week forms select exactly these days (0 is Sunday): the scheduler's
+    // occurrences over the next 14 days, one at midnight UTC per selected day.
+    for (field, want) in [
+        ("MON-FRI/2", vec![1u32, 3, 5]),
+        ("5-7", vec![5, 6, 0]),
+        ("0-7", vec![0, 1, 2, 3, 4, 5, 6]),
+        ("*/2", vec![0, 2, 4, 6]),
+        ("05", vec![5]),
+    ] {
+        use chrono::Datelike;
+        let schedule = format!("0 0 * * {field}");
+        let (mut from, horizon) = (now_ms, now_ms + 14 * 86_400_000);
+        let mut days = Vec::new();
+        loop {
+            let at = nabedra_container_apps::jobs::next_after(&schedule, "UTC", from)
+                .unwrap_or_else(|e| panic!("{schedule}: {e:?}"))
+                .unwrap_or_else(|| panic!("{schedule}: no occurrence after {from}"));
+            if at >= horizon {
+                break;
+            }
+            let day = chrono::DateTime::<chrono::Utc>::from_timestamp_millis(at).unwrap();
+            assert_eq!(at % 86_400_000, 0, "{schedule}: {day} is not a midnight");
+            days.push(day.weekday().num_days_from_sunday());
+            from = at;
+        }
+        let mut sorted = days.clone();
+        sorted.sort_unstable();
+        sorted.dedup();
+        let mut want_sorted = want.clone();
+        want_sorted.sort_unstable();
+        println!("days of {schedule:?}: {days:?}");
+        assert_eq!(
+            sorted, want_sorted,
+            "{schedule}: weekdays of the next 14 days of occurrences {days:?}"
+        );
+        // 14 days hold every selected weekday exactly twice (the first partial day aside)
+        assert!(
+            days.len() >= 2 * want.len() - 1 && days.len() <= 2 * want.len() + 1,
+            "{schedule}: {} occurrences in 14 days for {} selected weekdays: {days:?}",
+            days.len(),
+            want.len()
+        );
+    }
 
     // The whole request is refused: a stored cron is untouched by a change that carries a
     // schedule that never occurs.
