@@ -23,7 +23,7 @@ use axum::body::{Body, Bytes};
 use axum::extract::Path;
 use axum::http::{HeaderValue, Method, Request, Response, header};
 use futures_util::stream::{self, BoxStream, StreamExt};
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::time::Duration;
 
 /// An empty line after this much silence keeps idle connections open (§13).
@@ -43,21 +43,59 @@ async fn blocking<T: Send + 'static>(
     crate::probe::blocking(f).await.map_err(Error::internal)?
 }
 
+/// A pod's machine as its status sees it ([`Reach::of`]).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum Reach {
+    /// Not committed unreachable.
+    Reachable,
+    /// Committed unreachable (or gone).
+    Unreachable,
+    /// Committed unreachable, it holds the data of the local persistent volume of the pod's
+    /// slot (G14, `volume_home`), and the slot is still wanted: the slot waits for that machine
+    /// (decision 87), also while a restart or a redeploy retires the pod (a stateful slot is
+    /// stopped before it starts again, so it has no other entry).
+    HoldsVolume,
+}
+
+/// The machines of a list of pods that are committed unreachable, and on them the still
+/// wanted slots whose local persistent volume lives there ([`machine_reach`]).
+pub(super) struct Unreachable {
+    machines: BTreeSet<MachineId>,
+    waiting: BTreeSet<(MachineId, InstanceId)>,
+}
+
+impl Reach {
+    /// Where `a`'s machine stands.
+    pub(super) fn of(u: &Unreachable, a: &AllocationRecord) -> Reach {
+        if !u.machines.contains(&a.machine) {
+            Reach::Reachable
+        } else if u.waiting.contains(&(a.machine, a.instance.clone())) {
+            Reach::HoldsVolume
+        } else {
+            Reach::Unreachable
+        }
+    }
+}
+
 /// `Pod.status` (v2.md §9). A pod on a machine committed unreachable is `unknown` (decision
 /// 43: its machine reports no usable state), from that commit until the machine is reachable
-/// again. A pod whose allocation is being released is `stopped` when its app is stopped
-/// (`apps.stop`: the pod reads `stopped` from the stop's commit until its machine confirms the
-/// container removed, after which it is no longer listed) and `draining` otherwise (retired by
-/// a rollout, a scale-down, a restart or a machine drain).
+/// again; a pod whose slot is still wanted and keeps its local persistent volume on that
+/// machine is `pending` instead, also while it is being retired (decision 87: the slot waits
+/// for its machine). A pod whose allocation is being
+/// released is `stopped` when its app is stopped (`apps.stop`: the pod reads `stopped` from the
+/// stop's commit until its machine confirms the container removed, after which it is no
+/// longer listed) and `draining` otherwise (retired by a rollout, a scale-down, a restart or a
+/// machine drain).
 fn pod_status(
     a: &AllocationRecord,
     detail: Option<&PodDetail>,
     app_stopped: bool,
-    machine_reachable: bool,
+    reach: Reach,
 ) -> wire::PodStatus {
     use wire::PodStatus as S;
     match (a.state, a.status) {
-        _ if !machine_reachable => S::Unknown,
+        _ if reach == Reach::HoldsVolume => S::Pending,
+        _ if reach == Reach::Unreachable => S::Unknown,
         (AllocationState::Stopping, _) if app_stopped => S::Stopped,
         (AllocationState::Stopping, _) => S::Draining,
         (_, CommittedStatus::Ready) => S::Ready,
@@ -77,15 +115,17 @@ fn pod_status(
 
 /// The public `Pod` of an allocation (v2.md §9): its id ([`pod_id`]), status and reason from
 /// what its machine last reported, and its latest usage sample. `app_stopped`: its app is
-/// stopped ([`stopped_apps`]). `machine_reachable`: its machine is not committed unreachable
-/// ([`unreachable_machines`]); otherwise the pod is `unknown`, not ready, and says why.
+/// stopped ([`stopped_apps`]). `reach`: its machine ([`machine_reach`]); when that machine is
+/// committed unreachable the pod is `unknown` (or `pending`, [`Reach::HoldsVolume`]), not
+/// ready, and says why.
 pub(super) fn pod_dto(
     row: &PodRow,
     usage: Option<&Usage>,
     app_stopped: bool,
-    machine_reachable: bool,
+    reach: Reach,
 ) -> wire::Pod {
     let (a, detail) = (&row.alloc, row.detail.as_ref());
+    let machine_reachable = reach == Reach::Reachable;
     let ready = machine_reachable
         && a.state == AllocationState::Active
         && a.status == CommittedStatus::Ready;
@@ -104,7 +144,7 @@ pub(super) fn pod_dto(
         machine_id: Some(a.machine.to_string()),
         generation: a.generation,
         image: row.image.clone(),
-        status: pod_status(a, detail, app_stopped, machine_reachable),
+        status: pod_status(a, detail, app_stopped, reach),
         ready,
         addresses: vec![a.ip.to_string()],
         // The placement time: the detail row is written in the entry that places the pod
@@ -178,28 +218,81 @@ pub(super) async fn stopped_apps_of(r: &Req, pods: &[PodRow]) -> crate::Result<B
     stopped_apps(r, releasing).await
 }
 
-/// The machines of `pods` that are committed unreachable (or gone): what [`pod_dto`] needs to
-/// tell `unknown` (decision 43).
-pub(super) async fn unreachable_machines(
-    r: &Req,
-    pods: &[PodRow],
-) -> crate::Result<BTreeSet<MachineId>> {
-    let machines: BTreeSet<MachineId> = pods.iter().map(|p| p.alloc.machine).collect();
-    if machines.is_empty() {
-        return Ok(BTreeSet::new());
+/// The machines of `pods` that are committed unreachable (or gone), and the pods on them whose
+/// slot is still wanted and keeps its local persistent volume there: what [`pod_dto`] needs to
+/// tell `unknown` (decision 43) from `pending` (decision 87). A slot is wanted while its app is
+/// declared and not stopped (`apps.stop`) and the slot is below the pod's desired scale. The
+/// volume homes and the declarations are read only for unreachable machines.
+pub(super) async fn machine_reach(r: &Req, pods: &[PodRow]) -> crate::Result<Unreachable> {
+    let mut placed: BTreeMap<MachineId, Vec<InstanceId>> = BTreeMap::new();
+    for p in pods {
+        placed
+            .entry(p.alloc.machine)
+            .or_default()
+            .push(p.alloc.instance.clone());
+    }
+    let mut out = Unreachable {
+        machines: BTreeSet::new(),
+        waiting: BTreeSet::new(),
+    };
+    if placed.is_empty() {
+        return Ok(out);
     }
     let (_, state) = voter(&r.ctx)?;
     let reader = state.clone();
     blocking(move || {
-        let mut out = BTreeSet::new();
-        for m in machines {
-            if reader.machine(m)?.is_none_or(|rec| !rec.reachable) {
-                out.insert(m);
+        // (app, pod) -> the desired scale while the app is not stopped, else 0.
+        let mut wanted: BTreeMap<(String, String), u32> = BTreeMap::new();
+        for (m, instances) in placed {
+            if reader.machine(m)?.is_some_and(|rec| rec.reachable) {
+                continue;
+            }
+            out.machines.insert(m);
+            let homed = reader.volume_homes_on(m)?;
+            for i in instances.into_iter().filter(|i| homed.contains(i)) {
+                let key = (i.app.clone(), i.pod.clone());
+                let scale = match wanted.get(&key) {
+                    Some(n) => *n,
+                    None => {
+                        let n = wanted_scale(&reader, &i.app, &i.pod)?;
+                        wanted.insert(key, n);
+                        n
+                    }
+                };
+                if i.ordinal < scale {
+                    out.waiting.insert((m, i));
+                }
             }
         }
         Ok(out)
     })
     .await
+}
+
+/// The desired scale of pod `pod` of `app`: its `replicas`, or 0 when the pod is not declared
+/// or it or its app is stopped.
+fn wanted_scale(reader: &crate::state::StateReader, app: &str, pod: &str) -> crate::Result<u32> {
+    let stopped = |row: &crate::state::ResourceRow| {
+        row.spec
+            .get("stopped")
+            .and_then(serde_json::Value::as_bool)
+            .unwrap_or(false)
+    };
+    let Some(pod_row) = reader.resource(Kind::Pod, Some(app), pod)? else {
+        return Ok(0);
+    };
+    if stopped(&pod_row)
+        || reader
+            .resource(Kind::App, None, app)?
+            .is_some_and(|row| stopped(&row))
+    {
+        return Ok(0);
+    }
+    Ok(pod_row
+        .spec
+        .get("replicas")
+        .and_then(serde_json::Value::as_u64)
+        .map_or(0, |n| u32::try_from(n).unwrap_or(u32::MAX)))
 }
 
 /// The id of a pod that should run and has no machine (v2.md §9, decision 31): stable while it
@@ -326,7 +419,7 @@ pub async fn pods(Path(id): Path<String>, r: Req) -> ApiResult {
     read_barrier(&r).await?;
     let pods = current_pods(&r, &id).await?;
     let stopped = stopped_apps_of(&r, &pods).await?;
-    let unreachable = unreachable_machines(&r, &pods).await?;
+    let unreachable = machine_reach(&r, &pods).await?;
     let mut items: Vec<wire::Pod> = pods
         .iter()
         .map(|p| {
@@ -334,7 +427,7 @@ pub async fn pods(Path(id): Path<String>, r: Req) -> ApiResult {
                 p,
                 usage_of(&r, &p.alloc).as_ref(),
                 stopped.contains(&p.alloc.instance.app),
-                !unreachable.contains(&p.alloc.machine),
+                Reach::of(&unreachable, &p.alloc),
             )
         })
         .collect();

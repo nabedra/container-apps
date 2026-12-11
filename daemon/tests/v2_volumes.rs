@@ -773,7 +773,7 @@ async fn rec020_local_volume_survives_daemon_and_host_restart() {
 
 /// FT-304 [B], CON-301 [B], plan "a local volume can't move... the slot stays pending rather than
 /// starting with empty data": while the machine holding a slot's local volume is unreachable
-/// the slot's pod stays on it and reads `unknown` and not ready (DECISIONS 43; it is neither ready
+/// the slot's pod stays on it and reads `pending` and not ready (DECISIONS 87; it is neither ready
 /// nor running in `apps.status`), no container of the app starts on another machine and no
 /// volume directory appears there, however long it lasts and whatever the operator does
 /// (`apps.restart`, an identical redeploy, scale 0 and back, a changed deploy); pods of the same
@@ -850,13 +850,13 @@ async fn ft304_slot_waits_for_its_unreachable_machine_and_never_gets_empty_data(
     };
     nap(7000).await; // three reschedule delays and more
     no_second_copy("while the machine is down").await;
-    // DECISIONS 43, v2.md §9: the pod stays on its machine (its volume is there) and, the machine
-    // being committed `unreachable`, reads `unknown` and not ready, with the machine named; it
+    // DECISIONS 87, v2.md §9: the pod stays on its machine (its volume is there) and, the machine
+    // being committed `unreachable`, reads `pending` and not ready, with the machine named; it
     // counts as neither ready nor running. No pod of db is ready anywhere.
     let pod = api.pods("db").await;
     assert_eq!(pod.len(), 1, "one entry for the slot: {pod:?}");
     assert_eq!(pod[0]["machine_id"], json!(xid), "{pod:?}");
-    assert_eq!(pod[0]["status"], json!("unknown"), "{pod:?}");
+    assert_eq!(pod[0]["status"], json!("pending"), "{pod:?}");
     assert_eq!(pod[0]["ready"], json!(false), "{pod:?}");
     assert_eq!(
         pod[0]["message"],

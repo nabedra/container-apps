@@ -577,10 +577,10 @@ async fn ft304_the_pending_reason_names_the_machine_of_a_local_volume_that_is_go
         let xid = xid.clone();
         async move {
             let pods = api.pods("ldb").await;
-            // Decision 43: until the slot is pending, a pod still placed on the machine that was
-            // removed reads `unknown` and is never ready.
+            // Decision 87: until the slot is listed with no machine, a pod still placed on the
+            // machine that held its local volume reads `pending` and is never ready.
             for p in pods.iter().filter(|p| p["machine_id"] == json!(xid)) {
-                assert_eq!(p["status"], json!("unknown"), "{p}");
+                assert_eq!(p["status"], json!("pending"), "{p}");
                 assert_eq!(p["ready"], json!(false), "{p}");
             }
             let (_, q) = split(&pods);
@@ -638,7 +638,7 @@ async fn ft304_the_pending_reason_names_the_machine_of_a_local_volume_that_is_go
 /// listed with that as its reason; whether the slot's old pod stays listed (placed on the lost
 /// machine) or is listed as pending, there is exactly one entry for the slot, nothing of it starts
 /// on the other machine (its data is on the lost one), and a pending entry's message names the
-/// machine. Decision 43, v2.md §9 `unknown`: the pod reads `unknown`, `ready: false`, message
+/// machine. Decision 87, v2.md §9 `pending`: the pod reads `pending`, `ready: false`, message
 /// `machine <id> is unreachable` in `apps.pods` and in `machines.pods` (the same read on both),
 /// and `AppStatus` counts it in neither `ready_pods` nor `running_pods` (0, with no pending pod);
 /// `AppStatus.state` is `degraded` with the message `0 of 1 pods ready; machine <id> is
@@ -672,15 +672,15 @@ async fn ft304_a_local_volume_on_an_unreachable_machine_is_one_entry_and_starts_
     let pods = api.pods("udb").await;
     assert_eq!(pods.len(), 1, "one entry for the slot: {pods:?}");
     let p = &pods[0];
-    // Decision 43, v2.md §9 `unknown`: a pod of a machine committed `unreachable` reads
-    // `unknown`, not ready, with the message `machine <id> is unreachable`, in `apps.pods` and in
-    // `machines.pods`; it counts in neither `ready_pods` nor `running_pods`.
+    // Decision 87, v2.md §9 `pending`: a pod of a slot with a local volume on a machine committed
+    // `unreachable` reads `pending`, not ready, with the message `machine <id> is unreachable`, in
+    // `apps.pods` and in `machines.pods`; it counts in neither `ready_pods` nor `running_pods`.
     assert_eq!(
         p["machine_id"],
         json!(xid),
         "a slot with a local volume stays on its machine: {p}"
     );
-    assert_eq!(p["status"], json!("unknown"), "{p}");
+    assert_eq!(p["status"], json!("pending"), "{p}");
     assert_eq!(p["ready"], json!(false), "{p}");
     assert_eq!(
         p["message"],
@@ -1120,12 +1120,13 @@ struct Seen {
 
 /// Reads `machines.pods` of `machine`, then the machine, then `machines.pods` again, every 50 ms,
 /// until the machine reads `unreachable` (committed: `Machine.status` is the committed flag).
-/// A pod that reads `unknown` in the first read of a sample whose machine read is not
-/// `unreachable` breaks "not before the commit" (a machine that is not unreachable later was not
-/// unreachable earlier); a pod listed in the second read of a sample whose machine read is
-/// `unreachable` that is not `unknown`, not-ready, with the message of §9, breaks "from the
-/// commit".
-async fn observe_commit(api: &V2, machine: &str, within: Duration) -> Seen {
+/// A pod that reads `unknown` (or the message of §9) in the first read of a sample whose machine
+/// read is not `unreachable` breaks "not before the commit" (a machine that is not unreachable
+/// later was not unreachable earlier); a pod listed in the second read of a sample whose machine
+/// read is `unreachable` that is not `unknown` (`pending` for a pod of an app of `local`, whose
+/// slots hold a local persistent volume: decision 87), not-ready, with the message of §9, breaks
+/// "from the commit".
+async fn observe_commit(api: &V2, machine: &str, local: &[&str], within: Duration) -> Seen {
     let start = Instant::now();
     let mut seen = Seen::default();
     let message = json!(format!("machine {machine} is unreachable"));
@@ -1138,10 +1139,13 @@ async fn observe_commit(api: &V2, machine: &str, within: Duration) -> Seen {
         let after = placed_on(api, machine).await;
         if status != "unreachable" {
             seen.before_commit += 1;
-            for p in before.iter().filter(|p| p["status"] == json!("unknown")) {
+            for p in before
+                .iter()
+                .filter(|p| p["status"] == json!("unknown") || p["message"] == message)
+            {
                 seen.violations.push(format!(
-                    "{} read unknown while its machine read {status}: {p}",
-                    p["id"]
+                    "{} read {} while its machine read {status}: {p}",
+                    p["id"], p["status"]
                 ));
             }
             if status == "suspect"
@@ -1153,7 +1157,9 @@ async fn observe_commit(api: &V2, machine: &str, within: Duration) -> Seen {
             }
         } else {
             for p in &after {
-                if p["status"] != json!("unknown")
+                let held = local.iter().any(|a| p["app_id"] == json!(a));
+                let want = if held { "pending" } else { "unknown" };
+                if p["status"] != json!(want)
                     || p["ready"] != json!(false)
                     || p["message"] != message
                 {
@@ -1179,11 +1185,12 @@ async fn observe_commit(api: &V2, machine: &str, within: Duration) -> Seen {
 /// holds one slot of the stateful app `db` (three slots, a route, a local persistent volume each)
 /// and a pod of the stateless app `web` (three pods, a route). Before the commit (the machine reads
 /// `suspect`) the pod keeps its last status, `ready` (asserted on samples that saw `suspect`);
-/// from the commit (`Machine.status` `unreachable`) the `db` pod reads `unknown`, not ready, with
-/// the message `machine <id> is unreachable`, in `machines.pods` and in `apps.pods` alike (the
-/// same id), and `apps.status` counts it in neither `ready_pods` nor `running_pods` (2 of 3, no
-/// pending pod); every `web` pod still listed on the machine reads the same way (the controller
-/// places a stateless pod again, so it is gone within a moment). The proxy of the ingress node
+/// from the commit (`Machine.status` `unreachable`) the `db` pod reads `pending` (its slot's local
+/// volume is on that machine: decision 87), not ready, with the message `machine <id> is
+/// unreachable`, in `machines.pods` and in `apps.pods` alike (the same id), and `apps.status`
+/// counts it in neither `ready_pods` nor `running_pods` (2 of 3, no pending pod with no machine);
+/// every `web` pod still listed on the machine reads `unknown`, not ready (the controller places a
+/// stateless pod again, so it is gone within a moment). The proxy of the ingress node
 /// and the `db.internal` table of the machines that host the other two slots stop listing the pod
 /// within 10 s, while those two pods stay `ready` with their ids and their addresses never leave
 /// the route (the app keeps serving on the other two); `web` is back to three ready pods on the
@@ -1252,7 +1259,7 @@ async fn ft304_a_pod_reads_unknown_from_the_commit_of_its_machine_and_not_before
 
     // The cut. Until the leader commits the loss the pod reads what it last read.
     f.c.partition(x);
-    let seen = observe_commit(&api, &x_id, secs(40)).await;
+    let seen = observe_commit(&api, &x_id, &["db"], secs(40)).await;
     eprintln!(
         "FT-304 before the commit: {} samples, {} with the machine suspect and a pod ready",
         seen.before_commit, seen.suspect_with_last_status
@@ -1268,7 +1275,7 @@ async fn ft304_a_pod_reads_unknown_from_the_commit_of_its_machine_and_not_before
         seen.after
     );
 
-    // From the commit: the db pod reads unknown on both endpoints, with the same id.
+    // From the commit: the db pod reads pending (decision 87) on both endpoints, with the same id.
     let msg = json!(format!("machine {x_id} is unreachable"));
     let machine_view = placed_on(&api, &x_id).await;
     let app_view = api.pods("db").await;
@@ -1278,7 +1285,7 @@ async fn ft304_a_pod_reads_unknown_from_the_commit_of_its_machine_and_not_before
             .iter()
             .find(|p| p["id"] == id)
             .unwrap_or_else(|| panic!("{what} does not list {id}: {}", brief(list)));
-        assert_eq!(p["status"], json!("unknown"), "{what}: {p}");
+        assert_eq!(p["status"], json!("pending"), "{what}: {p}");
         assert_eq!(p["ready"], json!(false), "{what}: {p}");
         assert_eq!(p["message"], msg, "{what}: {p}");
         assert_eq!(p["machine_id"], json!(x_id), "{what}: {p}");
@@ -1356,10 +1363,15 @@ async fn ft304_a_pod_reads_unknown_from_the_commit_of_its_machine_and_not_before
         }
         tokio::time::sleep(Duration::from_millis(200)).await;
     }
-    // Every web pod listed on the machine reads unknown; the app is back to three ready pods
-    // elsewhere and its route lists exactly those.
+    // Every web pod listed on the machine reads unknown (the db pod pending); the app is back to
+    // three ready pods elsewhere and its route lists exactly those.
     for p in placed_on(&api, &x_id).await {
-        assert_eq!(p["status"], json!("unknown"), "{p}");
+        let want = if p["app_id"] == json!("db") {
+            "pending"
+        } else {
+            "unknown"
+        };
+        assert_eq!(p["status"], json!(want), "{p}");
         assert_eq!(p["ready"], json!(false), "{p}");
     }
     let web = wait_until(LONG, "web is ready on the other machines", || {
@@ -1482,7 +1494,7 @@ async fn ft304_a_cron_attempt_on_an_unreachable_machine_reads_unknown_and_recove
     assert_eq!(f.machine_status(x).await, "active");
 
     f.c.partition(x);
-    let seen = observe_commit(&api, &x_id, secs(40)).await;
+    let seen = observe_commit(&api, &x_id, &[], secs(40)).await;
     assert!(seen.violations.is_empty(), "{:#?}", seen.violations);
     assert!(
         seen.suspect_with_last_status > 0,
@@ -1576,7 +1588,7 @@ async fn ft304_a_handler_pod_on_an_unreachable_controller_reads_unknown_and_reco
     assert_eq!(attempt["app_id"], json!("hh"), "{attempt}");
 
     f.c.partition(x);
-    let seen = observe_commit(&api, &x_id, secs(60)).await;
+    let seen = observe_commit(&api, &x_id, &[], secs(60)).await;
     assert!(seen.violations.is_empty(), "{:#?}", seen.violations);
     assert!(
         seen.suspect_with_last_status > 0,

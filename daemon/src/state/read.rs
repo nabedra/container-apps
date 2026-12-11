@@ -2246,6 +2246,12 @@ impl StateReader {
         self.read(|c| super::machines::holds_local_persistent(c, id))
     }
 
+    /// G14: the instances whose local persistent volume keeps its data on machine `id`
+    /// ([`db::volume_homes_on`]).
+    pub fn volume_homes_on(&self, id: MachineId) -> Result<BTreeSet<InstanceId>> {
+        self.read(|c| db::volume_homes_on(c, id))
+    }
+
     /// The drain episode of machine `id`, if it ever had one.
     pub fn drain_episode(&self, id: MachineId) -> Result<Option<super::drain::DrainEpisode>> {
         self.read(|c| super::drain::episode(c, id))
