@@ -746,7 +746,6 @@ async fn dec44_the_stop_grace_is_30_s_for_an_app_pod_a_cron_attempt_and_a_handle
 /// gone within 3 s, not when the first one's 30 s grace is over. (The machine's reconciler stops
 /// the containers of one pass together and waits for all of them before it takes the next pass.)
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-#[ignore = "PRODUCT: a stop requested while another pod's stop waits out its 30 s grace waits for it too (29 s measured): the machine's reconciler pass awaits every stop before the next pass"]
 async fn dec44_a_pod_that_ignores_sigterm_does_not_hold_up_another_stop_on_its_machine() {
     mach::set_first_id(FIRST_ID);
     let mut f = Fleet::exact(2, vec![Spec::roomy()], 1).await;
