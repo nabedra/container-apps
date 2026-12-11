@@ -808,6 +808,7 @@ async fn cor317_environment_of_a_run_and_the_apps_own_pods_have_no_credential() 
         run.get(&r1.id).running(),
         "a handler pod is not health checked"
     );
+    wait_delivery(&api, "webe", e1, "pending", 20).await;
     run.finish(&r1, 0).await;
     let d = wait_delivery(&api, "webe", e1, "delivered", 20).await;
     assert_eq!(d["attempts"], json!(1), "{d}");
