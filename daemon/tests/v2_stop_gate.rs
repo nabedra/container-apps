@@ -639,6 +639,101 @@ async fn cor213_edge_a_one_machine_cluster_passes_at_once() {
     f.shutdown().await;
 }
 
+/// COR-213 / COR-082 edge: a withdrawn pod's machine stays an overlay peer of every machine that
+/// routes to it until the pod is gone. Node 0 is an ingress controller that takes no pod; nodes 1
+/// and 2 have room for one pod each. A one-pod app is updated: the new pod goes to the other
+/// worker, so after the withdrawal the old pod's machine hosts no endpoint of the app. The proxy
+/// may still send the old pod requests until it loads the withdrawal, and the gate keeps the pod
+/// serving until then, so node 0's overlay peers must list the old pod's machine without a gap
+/// from before the update until past the pod's SIGTERM (before the fix the peer, and with it the
+/// route to the pod, was removed at the withdrawal: requests in flight were lost). Once the pod is
+/// gone the peer goes too.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn cor213_edge_a_withdrawn_pods_machine_stays_a_peer_until_the_pod_is_gone() {
+    let one_pod = || mach::Spec::exact(0.3, 256, 10);
+    let f = build(2, vec![tiny(), one_pod(), one_pod()], 1, None).await;
+    f.api().deploy(web("web", 1)).await.ok();
+    wait_serving(&f.api(), "web", 1, 120).await;
+    let old = pod_refs(&f, "web").await[0].clone();
+    assert_ne!(old.machine, 0, "node 0 takes no pod");
+    let host = f.id(old.machine);
+    let net = f.c.nodes[0].net.clone();
+    let lists = {
+        let host = host.clone();
+        move || {
+            net.last_peers()
+                .is_some_and(|(_, peers)| peers.iter().any(|p| p.machine.to_string() == host))
+        }
+    };
+    wait_until(secs(30), "node 0 peers with the pod's machine", || {
+        let lists = lists.clone();
+        async move { lists().then_some(()) }
+    })
+    .await;
+    // Every change of "node 0 lists the old pod's machine", looked at every millisecond.
+    let stop = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+    let sampler = {
+        let (lists, stop) = (lists.clone(), stop.clone());
+        std::thread::spawn(move || {
+            let mut log = vec![(Instant::now(), true)];
+            while !stop.load(std::sync::atomic::Ordering::Relaxed) {
+                let now = lists();
+                if log.last().is_some_and(|(_, was)| *was != now) {
+                    log.push((Instant::now(), now));
+                }
+                std::thread::sleep(Duration::from_millis(1));
+            }
+            log
+        })
+    };
+    let seq = f.c.world.last_seq();
+    f.api().deploy(web_v("web", 1, 2)).await.ok();
+    let begun = Instant::now();
+    let sigterm = loop {
+        if let Some(s) = sigterms(&f.c.world, seq)
+            .into_iter()
+            .find(|s| s.ip == Some(old.ip))
+        {
+            break s.at;
+        }
+        assert!(
+            begun.elapsed() < secs(120),
+            "the old pod was not sent SIGTERM"
+        );
+        tokio::time::sleep(Duration::from_millis(20)).await;
+    };
+    let new = pod_refs(&f, "web").await;
+    assert!(
+        new.iter().all(|p| p.machine != old.machine),
+        "the new pod went to the other worker: {new:?}"
+    );
+    wait_until(
+        secs(30),
+        "node 0 drops the peer once the old pod is gone",
+        || {
+            let lists = lists.clone();
+            async move { (!lists()).then_some(()) }
+        },
+    )
+    .await;
+    stop.store(true, std::sync::atomic::Ordering::Relaxed);
+    let log = sampler.join().expect("sampler");
+    let dropped = log.iter().find(|(_, listed)| !listed).map(|(t, _)| *t);
+    eprintln!(
+        "PEER host=n{} sigterm_after_update_ms={} peer_dropped_after_sigterm_ms={:?}",
+        old.machine,
+        ms(sigterm - begun),
+        dropped.map(|t| rel(sigterm, t))
+    );
+    let dropped = dropped.expect("the peer was dropped at the end");
+    assert!(
+        dropped > sigterm,
+        "node 0 dropped the overlay peer of the old pod's machine {} ms BEFORE the pod's SIGTERM",
+        rel(dropped, sigterm)
+    );
+    f.shutdown().await;
+}
+
 /// COR-213 edge: a pod that never became ready has no gate. With the silent machine (a gate for a
 /// ready pod would hold 5 s) two pods that never pass readiness (`running`, not ready) are
 /// stopped by removing the app: each is sent SIGTERM within 2.5 s of the call, and no resolver or
