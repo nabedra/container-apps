@@ -101,9 +101,18 @@ pub fn is_ingress(record: &MachineRecord) -> bool {
     record.info.ingress || record.info.labels.get("ingress").map(String::as_str) == Some("true")
 }
 
+/// Set once this daemon process has checked that the proxy and resolver containers run the
+/// images it wants (see [`Caddy::replace_outdated`]).
+static IMAGES_CHECKED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
 impl Caddy {
     /// Starts (or adopts) the Caddy container on an ingress machine.
     pub async fn ensure_running(&self) -> Result<()> {
+        let spec = self.caddy_spec().await?;
+        self.ensure_container(spec).await
+    }
+
+    async fn caddy_spec(&self) -> Result<ContainerSpec> {
         let dir = self.cfg.caddy_dir();
         for sub in ["data", "config"] {
             tokio::fs::create_dir_all(dir.join(sub)).await?;
@@ -134,14 +143,18 @@ impl Caddy {
                 },
             ],
         );
-        self.ensure_container(spec).await
+        Ok(spec)
     }
 
     /// Starts (or adopts) the resolver container that answers Caddy's upstream lookups.
     pub async fn ensure_resolver(&self) -> Result<()> {
+        self.ensure_container(self.resolver_spec()).await
+    }
+
+    fn resolver_spec(&self) -> ContainerSpec {
         let dir = self.cfg.caddy_dir().join(UPSTREAMS_DIR);
         let corefile = corefile(self.cfg.caddy_admin.ip());
-        let spec = host_container(
+        host_container(
             RESOLVER_CONTAINER,
             OP_PROXY_RESOLVER,
             RESOLVER_IMAGE,
@@ -156,12 +169,42 @@ impl Caddy {
                 target: RESOLVER_MOUNT.into(),
                 read_only: true,
             }],
-        );
-        self.ensure_container(spec).await
+        )
+    }
+
+    /// Once per daemon process: a resolver or proxy container that exists but was created
+    /// from another image (or, for the resolver, another config) than this build wants is
+    /// replaced now, resolver first. Before, a new `CADDY_IMAGE` or `RESOLVER_IMAGE` was
+    /// applied only once the old container stopped answering. The replacement interrupts
+    /// this machine's ingress for the swap (the new image is pulled before the old container
+    /// goes); other ingress machines keep serving, which is why an operator upgrades one
+    /// machine at a time. A container that is already current is not touched.
+    async fn replace_outdated(&self) -> Result<()> {
+        let containers = self.runtime.list().await?;
+        let outdated = |spec: &ContainerSpec| {
+            let wanted = spec.labels.get(IMAGE_LABEL);
+            let op = spec.labels.get(labels::OP);
+            containers.iter().any(|c| {
+                (c.name.trim_start_matches('/') == spec.name || c.labels.get(labels::OP) == op)
+                    && c.labels.get(IMAGE_LABEL) != wanted
+            })
+        };
+        let resolver = self.resolver_spec();
+        if outdated(&resolver) {
+            tracing::info!(image = %resolver.image.0, "replacing the proxy's resolver: its image or config changed");
+            self.ensure_container(resolver).await?;
+        }
+        let caddy = self.caddy_spec().await?;
+        if outdated(&caddy) {
+            tracing::info!(image = %caddy.image.0, "replacing the proxy: its image changed");
+            self.ensure_container(caddy).await?;
+        }
+        Ok(())
     }
 
     /// Keeps exactly one container named `spec.name` created from `spec`'s image label,
-    /// running; removes the others of its `nca.op` and older ones of its name.
+    /// running; removes the others of its `nca.op` and older ones of its name. When a new
+    /// container is needed, its image is pulled before any old one is removed.
     async fn ensure_container(&self, spec: ContainerSpec) -> Result<()> {
         let op = spec.labels.get(labels::OP).cloned().unwrap_or_default();
         let wanted = spec.labels.get(IMAGE_LABEL).cloned().unwrap_or_default();
@@ -176,16 +219,24 @@ impl Caddy {
             })
             .collect();
         let mut keep: Option<ContainerStatus> = None;
+        let mut outdated = Vec::new();
         for c in existing {
             let current = c.labels.get(IMAGE_LABEL) == Some(&wanted)
                 && c.name.trim_start_matches('/') == spec.name;
             if current && keep.is_none() {
                 keep = Some(c);
             } else {
-                tracing::info!(container = %c.id, name = %spec.name, "removing outdated proxy container");
-                let _ = self.runtime.stop(&c.id, Duration::from_secs(10)).await;
-                self.runtime.remove(&c.id).await?;
+                outdated.push(c);
             }
+        }
+        if keep.is_none() && !outdated.is_empty() {
+            // The old container keeps serving while the new image is fetched.
+            self.runtime.pull(&spec.image, None).await?;
+        }
+        for c in outdated {
+            tracing::info!(container = %c.id, name = %spec.name, "removing outdated proxy container");
+            let _ = self.runtime.stop(&c.id, Duration::from_secs(10)).await;
+            self.runtime.remove(&c.id).await?;
         }
         if let Some(c) = keep {
             match c.state {
@@ -745,6 +796,12 @@ impl Proxy for Caddy {
     ///    from then on was answered from the new file.
     async fn load(&self, routes: &[ResolvedRoute]) -> Result<()> {
         let dir = self.prepare_resolver_dir().await?;
+        if !IMAGES_CHECKED.load(std::sync::atomic::Ordering::Acquire) {
+            match self.replace_outdated().await {
+                Ok(()) => IMAGES_CHECKED.store(true, std::sync::atomic::Ordering::Release),
+                Err(e) => tracing::warn!(error = %e, "cannot replace an outdated proxy container"),
+            }
+        }
         let hosts = dir.join(HOSTS_FILE);
         let previous = tokio::fs::read_to_string(&hosts).await.ok();
         let previous = previous.as_deref().and_then(parse_hosts);

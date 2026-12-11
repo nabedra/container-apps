@@ -156,11 +156,29 @@ pub trait HostNet: Send + Sync + 'static {
     async fn guard_startup(&self, _block: Ipv4Net, _pod_cidr: Option<Ipv4Net>) -> Result<()> {
         Ok(())
     }
+    /// Creates the `nca` bridge for `block` and the WireGuard device where they are missing,
+    /// and leaves the overlay's peers and routes as they are: a daemon that starts without a
+    /// view does not know the current peers, and removing one would lose its session
+    /// (DECISIONS 50).
+    async fn prepare(&self, block: Ipv4Net) -> Result<()> {
+        self.ensure(block, &[]).await
+    }
     /// Idempotent: creates the `nca` bridge for `block` and the WireGuard device, and makes the
-    /// overlay entries exactly `peers` (adds missing, removes the rest).
+    /// overlay entries exactly `peers` (adds missing, removes the rest), by difference.
     async fn ensure(&self, block: Ipv4Net, peers: &[PeerRoute]) -> Result<()>;
     /// Restores missing overlay state without rebuilding the bridge or policy.
     async fn repair_overlay(&self, _block: Ipv4Net, _peers: &[PeerRoute]) -> Result<()> {
+        Ok(())
+    }
+    /// Notices (logs) and repairs an overlay session to one of `peers` that has had no
+    /// completed handshake for longer than its keys live, while the machine is not in
+    /// `unreachable`.
+    async fn check_overlay(
+        &self,
+        _block: Ipv4Net,
+        _peers: &[PeerRoute],
+        _unreachable: &std::collections::BTreeSet<MachineId>,
+    ) -> Result<()> {
         Ok(())
     }
     /// Applies a kernel deadline to the worker prefixes in the current sparse view.
@@ -761,11 +779,12 @@ impl Node {
         // whose bridge cannot be made yet (or a test node with `dns_port: 0`) still starts:
         // the feeder retries `ensure` on every view, and DNS binds once the gateway exists.
         // With a cached view the feeder's first pass (right after `machine::start`) ensures
-        // the bridge and the authorized WireGuard peers by difference (DECISIONS 50): an
-        // `ensure` with no peers here would remove every peer and lose its session, and a
-        // remote machine keeps sending on the lost session until its own rekey timeout.
+        // the bridge and the authorized WireGuard peers by difference (DECISIONS 50). Without
+        // one, only the bridge and the device are made: an `ensure` with no peers here would
+        // remove every peer an earlier run installed and lose its session, and a remote
+        // machine keeps sending on the lost session until its own rekey timeout.
         if view.current().is_none()
-            && let Err(e) = net.ensure(block, &[]).await
+            && let Err(e) = net.prepare(block).await
         {
             tracing::warn!(error = %e, "bridge setup failed; the machine reconciler retries");
         }
