@@ -1,0 +1,21 @@
+# Tests that get the long time-out (60 minutes by default instead of 30) besides every test whose
+# name ends in _part_<letter>. One regular expression per line, matched (re.search) against
+# "<test file>::<test name>"; blank lines and text after # are ignored.
+# These are the single tests the coverage maps (notes/coverage/u1..u7) measure or estimate at 8
+# minutes or more with NCA_FULL=1, run alone; under several lanes at once they run slower.
+^gap_faults::ft305_capacity_needed_backoff_doubles_up_to_the_300_second_cap
+^gap_faults::ft305_an_event_without_a_still_applies_rule
+^gap_faults::ft303_the_forced_detach_comes_at_the_force_time_and_not_before
+^gap_faults::ft306_
+^gap_faults::ft302_
+^gap_carried::con014_the_surge_bound_holds_with_a_deposed_leader_in_50_seeds
+^gap_carried::con019_
+^gap_workloads::con302_random_bursts
+^gap_workloads::cor306_available_never_goes_negative
+^gap_volumes::cor316_
+^gap_volumes::cor314_
+^gap_validation::rec201_after_a_restart
+^gap_demo_path::cor010_
+^gap_demo_path::cor011_
+^gap_demo_path::cor124_
+^gap_demo_path::ft006_
