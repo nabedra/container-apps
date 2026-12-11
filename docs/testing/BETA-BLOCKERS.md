@@ -13,7 +13,7 @@ What each of the 32 guarantees, why a first beta user meets it, and every change
 
 #### Outcome (2026-12-11)
 
-Verified on tree `01d8c6e` of `release/1.1.0` (the daemon and SDK code did not change after it). Of the 32 records, 28 PASS, 4 PARTIAL_PASS and none FAIL. One of the four is a product defect (COR-082); in the other three every check that ran passed and one or two sentences of the pass criteria are not shown as worded. Each record's evidence file has the runs, sources and limits; the summaries of the runs are in [daemon/evidence/launch-2026-12-11](daemon/evidence/launch-2026-12-11/README.md).
+Verified on tree `01d8c6e` of `release/1.1.0` (the daemon and SDK code did not change after it). Of the 32 records, 29 PASS, 3 PARTIAL_PASS and none FAIL. One of the three is a product defect (COR-082); in the other two every check that ran passed and one or two sentences of the pass criteria are not shown as worded. Each record's evidence file has the runs, sources and limits; the summaries of the runs are in [daemon/evidence/launch-2026-12-11](daemon/evidence/launch-2026-12-11/README.md).
 
 | Record | Verdict | Deciding fact |
 |---|---|---|
@@ -25,7 +25,7 @@ Verified on tree `01d8c6e` of `release/1.1.0` (the daemon and SDK code did not c
 | EDGE-203 | PASS | |
 | COR-079 | PASS | |
 | COR-082 | PARTIAL_PASS | Product defect. The first live run lost 1 request of about 6,600 in two of three rolling updates; the single rerun alone lost none in three (6,731, 6,831 and 6,743 requests). Cause: when the withdrawn pod is the last pod of its app on a machine without ingress, the ingress machines drop that machine's WireGuard peer about 0.75 s before the pod stops, while the proxy can still pick the pod for about 0.6 s. The fix is in draft PR #60 and is not verified (1 of 2 attempts used). |
-| COR-212 | PARTIAL_PASS | Evidence gap. "A pod that never answers ready gets 0 requests" has no request count in any run; the refused-connection and TCP cases ran once, not three times. |
+| COR-212 | PASS | PARTIAL_PASS in the first pass for two sentences without live evidence; both checks were added to the live script afterwards and run once: a pod that never answers ready answered 0 of 1,495 requests, and the refused-connection and TCP cases agreed in 3 of 3 repetitions. A pod not ready for longer than the 5-minute start-up phase was not run. |
 | COR-213 | PASS | Exit times are measured from each pod's own stop (DECISIONS 88). |
 | COR-037 | PASS | |
 | COR-062 | PASS | The first live run, on a laptop busy with two other clusters, had 1 line out of order in each of three checks; the single rerun alone had none. |

@@ -13,7 +13,7 @@
 
 | Guarantees | 🟢 PASS | 🔴 FAIL | 🕓 PENDING | ⛔ BLOCKED | 🟡 PARTIAL_PASS |
 | ---: | ---: | ---: | ---: | ---: | ---: |
-| **411** | **20** | **0** | **387** | **0** | **4** |
+| **411** | **21** | **0** | **387** | **0** | **3** |
 
 Verified for 1.1.0 so far: the 24 launch-set records of this file (tree `01d8c6e` of `release/1.1.0`). Every other record is PENDING: the 1.0.0 verdicts describe the 1.0.0 code and are kept only as information in the column "1.0.0 result".
 
@@ -62,7 +62,7 @@ Beta blockers: 141 of 411 records (the lists are in [BETA-BLOCKERS.md](../BETA-B
 | Observability | 6 | 1 | 0 | 5 | 0 | 0 |
 | Credentials and connection | 4 | 1 | 0 | 3 | 0 | 0 |
 | Rollouts and readiness | 4 | 1 | 0 | 3 | 0 | 0 |
-| Pod runtime | 4 | 1 | 0 | 2 | 0 | 1 |
+| Pod runtime | 4 | 2 | 0 | 2 | 0 | 0 |
 | Registries | 1 | 0 | 0 | 1 | 0 | 0 |
 | Events and webhooks | 2 | 0 | 0 | 2 | 0 | 0 |
 | Migration and versioning | 3 | 0 | 0 | 3 | 0 | 0 |
@@ -80,7 +80,7 @@ Beta blockers: 141 of 411 records (the lists are in [BETA-BLOCKERS.md](../BETA-B
 | Usage replication | 4 | 0 | 0 | 4 | 0 | 0 |
 | Blueprint management | 1 | 0 | 0 | 1 | 0 | 0 |
 | Connections and DNS | 1 | 0 | 0 | 1 | 0 | 0 |
-| **Total** | **411** | **20** | **0** | **387** | **0** | **4** |
+| **Total** | **411** | **21** | **0** | **387** | **0** | **3** |
 
 ## 3. Rubric coverage
 
@@ -254,7 +254,7 @@ Rubric change is the change against the 1.0.0 rubric of `release/1.1.0` (unchang
 | COR-209 | use-case | Deploy semantics | Apps are read by app ID with no pod identity | 🕓 PENDING | yes | new | n/a | none |
 | COR-210 | invariant | Rollouts and readiness | Rollout order follows the volume type | 🕓 PENDING | yes | new | n/a | none |
 | COR-211 | invariant | Rollouts and readiness | Deployment status belongs to its own generation | 🕓 PENDING | yes | new | n/a | none |
-| COR-212 | use-case | Pod runtime | The ready probe gates traffic and the live probe gates restarts | 🟡 PARTIAL_PASS | yes | new | n/a | [1.1.0](evidence/correctness/COR-212.md) |
+| COR-212 | use-case | Pod runtime | The ready probe gates traffic and the live probe gates restarts | 🟢 PASS | yes | new | n/a | [1.1.0](evidence/correctness/COR-212.md) |
 | COR-213 | use-case | Pod runtime | Stop removes traffic, sends SIGTERM, waits 30 s, then SIGKILLs | 🟢 PASS | yes | new | n/a | [1.1.0](evidence/correctness/COR-213.md) |
 | COR-214 | use-case | Registries | A registry login is chosen by image host and changing it touches nothing running | 🕓 PENDING | yes | new | n/a | none |
 | COR-215 | use-case | Secrets | A new secret version rolls out exactly the apps that reference it | 🟢 PASS | yes | new | n/a | [1.1.0](evidence/correctness/COR-215.md) |
