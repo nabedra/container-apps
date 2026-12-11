@@ -1707,6 +1707,244 @@ async fn edge203_a_tag_that_does_not_exist_commits_nothing_at_each_position_of_a
     assert!(starts(&f) >= started + 15, "the committed apps started");
 }
 
+/// What a refused call must leave as it was: the committed state dump, the newest event, the
+/// runtime's start counter and the set of containers.
+struct Mark {
+    dump: support::v2_deploy::Dump,
+    cursor: u64,
+    started: usize,
+    containers: BTreeSet<String>,
+}
+
+fn runtime_starts(f: &Rt) -> usize {
+    f.c.world
+        .calls()
+        .iter()
+        .filter(|c| {
+            matches!(
+                c.op,
+                support::Op::Create | support::Op::Start | support::Op::StartFailed
+            )
+        })
+        .count()
+}
+
+fn container_ids(f: &Rt) -> BTreeSet<String> {
+    f.c.world
+        .live_containers()
+        .into_iter()
+        .map(|c| c.id)
+        .collect()
+}
+
+/// Lets what earlier commits started settle, then records the comparison point.
+async fn mark(f: &Rt) -> Mark {
+    tokio::time::sleep(secs_(2)).await;
+    Mark {
+        cursor: f.cursor().await,
+        dump: support::v2_deploy::dump(&f.api()).await,
+        started: runtime_starts(f),
+        containers: container_ids(f),
+    }
+}
+
+/// After a refused call: the full state dump, the revision, the start counter, the containers and
+/// the events (of every type) are those of `m`, and no machine holds a pod record of `ids`.
+async fn assert_untouched(f: &Rt, m: &Mark, ids: &[String], what: &str) {
+    tokio::time::sleep(secs_(2)).await;
+    let api = f.api();
+    assert_eq!(
+        support::v2_deploy::dump(&api).await,
+        m.dump,
+        "{what}: the refused call changed the committed state"
+    );
+    assert_eq!(f.revision().await, m.dump.revision, "{what}: revision");
+    assert_eq!(
+        runtime_starts(f),
+        m.started,
+        "{what}: the runtime started a container"
+    );
+    assert_eq!(
+        container_ids(f),
+        m.containers,
+        "{what}: a container was created"
+    );
+    let events = api.events_after(m.cursor, &[]).await;
+    assert!(
+        events.is_empty(),
+        "{what}: the refused call emitted events: {events:?}"
+    );
+    for i in 0..3 {
+        let list = f
+            .v2(i)
+            .list_all(&format!("/v2/machines/{}/pods", f.id(i)), &[])
+            .await;
+        assert!(
+            list.iter()
+                .all(|p| !ids.iter().any(|id| p["app_id"] == json!(id))),
+            "{what}: machine {i} holds a pod record of a refused app: {list:?}"
+        );
+    }
+}
+
+/// EDGE-203 [B], the whole criterion in one test: a batch of 5 valid apps with 1 offending element
+/// placed first, in the middle and last, for each of the 3 causes (an app id twice, a tag that does
+/// not exist, a registry that cannot be reached): 9 calls on 3 controllers (each call through
+/// another controller, the fake runtime, a fake registry). Each call fails with the documented
+/// error (`400 invalid` at `apps[i].id` of the later occurrence of the repeated id; `400 invalid`
+/// at `apps[i].pod_spec.image` naming the image; `503 unavailable` naming the image); after each
+/// call the state dump (revision, every app and its history, every `app.*` event id), the revision,
+/// the runtime's start counter, the containers and the events of every type are those of before,
+/// and no machine holds a pod record of an app of the batch (none `Pending`). The apps other than
+/// the offender of the unreachable-registry batches are pinned by digest (they need no registry),
+/// so only the offender can fail. Then, for each cause fixed (ids unique, the tag exists, the
+/// registry reachable), the same three batches commit, all 5 apps in one revision each, and their
+/// pods are ready. Negative control: the dump after the commits differs from the dump before, and
+/// each commit moves the revision by one, so the comparison can fail.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn edge203_five_apps_three_causes_three_positions_are_nine_refused_calls_then_commit() {
+    let f = Rt::start(4, 3, 0).await;
+    let gone = "fixture/gone:1";
+    let unreachable = "fixture/unreachable:1";
+    f.c.world
+        .set_image_missing(&format!("docker.io/{gone}"), true);
+    f.deploy(svc("base", "fixture/base:1", 0)).await;
+    let mut call = 0usize;
+
+    // The unreachable registry comes first: no pod runs yet while the runtime of every machine is
+    // down, so nothing but the refused call can emit an event.
+    for (cause, name) in [
+        ("u", "registry down"),
+        ("r", "repeated id"),
+        ("t", "missing tag"),
+    ] {
+        // `at` is the position of the offending element in the batch of five.
+        let batch = |pos: &str, at: usize, broken: bool| -> Vec<Value> {
+            let mut apps: Vec<Value> = (0..5)
+                .map(|i| {
+                    let id = format!("{cause}{pos}{i}");
+                    let image = if cause == "u" {
+                        // Pinned by digest: no registry is needed for it.
+                        let d = f.digest(&format!("fixture/{id}:1"));
+                        format!("fixture/{id}@{d}")
+                    } else {
+                        format!("fixture/{id}:1")
+                    };
+                    svc(&id, &image, 1).build()
+                })
+                .collect();
+            if broken && cause == "t" {
+                apps[at]["pod_spec"]["image"] = json!(gone);
+            }
+            if broken && cause == "u" {
+                apps[at]["pod_spec"]["image"] = json!(unreachable);
+            }
+            if broken && cause == "r" {
+                // The element repeats the id of the next one (of the first one, for the last).
+                apps[at] = apps[(at + 1) % 5].clone();
+            }
+            apps
+        };
+        let ids: Vec<String> = ["f", "m", "l"]
+            .iter()
+            .flat_map(|pos| (0..5).map(move |i| format!("{cause}{pos}{i}")))
+            .collect();
+        let positions = [("f", 0usize), ("m", 2), ("l", 4)];
+
+        let before = mark(&f).await;
+        if cause == "u" {
+            for i in 0..3 {
+                f.c.world.set_down(i, true);
+            }
+        }
+        for (pos, at) in positions {
+            let what = format!("{name} at position {at} (call {})", call + 1);
+            let r = f.v2(call % 3).deploy_batch(batch(pos, at, true)).await;
+            call += 1;
+            match cause {
+                "r" => {
+                    let later = at.max((at + 1) % 5);
+                    let e = r.expect_error(400, "invalid");
+                    assert_eq!(
+                        e.path.as_deref(),
+                        Some(format!("apps[{later}].id").as_str()),
+                        "{what}: {}",
+                        r.summary()
+                    );
+                }
+                "t" => {
+                    let e = r.expect_error(400, "invalid");
+                    assert_eq!(
+                        e.path.as_deref(),
+                        Some(format!("apps[{at}].pod_spec.image").as_str()),
+                        "{what}: {}",
+                        r.summary()
+                    );
+                    assert!(e.message.contains(gone), "{what}: {}", r.summary());
+                }
+                _ => {
+                    let e = r.expect_error(503, "unavailable");
+                    assert!(
+                        e.message.contains("fixture/unreachable"),
+                        "{what}: the error names the image: {}",
+                        r.summary()
+                    );
+                }
+            }
+            assert_untouched(&f, &before, &ids, &what).await;
+        }
+        if cause == "t" {
+            assert!(
+                !f.c.world.registry_uses_of("fixture/gone").is_empty(),
+                "the registry was never asked about the tag"
+            );
+        }
+        // The cause is fixed (the ids are unique, the tag exists, the registry is reachable): the
+        // same three batches commit, five apps in one revision each.
+        if cause == "u" {
+            for i in 0..3 {
+                f.c.world.set_down(i, false);
+            }
+        }
+        if cause == "t" {
+            f.c.world
+                .set_image_missing(&format!("docker.io/{gone}"), false);
+        }
+        let mut deps = Vec::new();
+        for (n, (pos, at)) in positions.into_iter().enumerate() {
+            let dep = f
+                .v2(n)
+                .deploy_batch(batch(pos, at, cause != "r"))
+                .await
+                .ok();
+            assert_eq!(
+                dep["revision"],
+                json!(before.dump.revision + 1 + n as u64),
+                "{name}: one revision for the batch at position {at}: {dep}"
+            );
+            deps.push(dep);
+        }
+        for dep in &deps {
+            f.wait_ready(dep, 90).await;
+        }
+        for id in &ids {
+            assert_eq!(
+                f.api().get_app(id).await.ok()["id"],
+                json!(id),
+                "{name}: app {id} was not committed"
+            );
+        }
+        assert_eq!(f.revision().await, before.dump.revision + 3, "{name}");
+        assert_ne!(
+            support::v2_deploy::dump(&f.api()).await,
+            before.dump,
+            "control: the dump does not change when apps are committed"
+        );
+    }
+    assert_eq!(call, 9, "nine refused calls");
+    assert_eq!(f.api().list_apps().await.len(), 1 + 45);
+}
+
 // ═════════════════════════════ logs ═════════════════════════════
 
 /// COR-062 [B], COR-209 [B], EDGE-032 (bytes): the logs of an app are NDJSON `Log` lines with
