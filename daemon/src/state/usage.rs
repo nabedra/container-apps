@@ -215,6 +215,21 @@ fn record_one(ctx: &Ctx<'_>, r: &UsageReport) -> Result<()> {
         "DELETE FROM usage_meter WHERE machine = ?1 AND closed = 0",
         [&machine],
     )?;
+    // A closed meter whose allocation went by a path without the release hook is done too.
+    let closed: Vec<String> = {
+        let mut st =
+            ctx.c.prepare_cached("SELECT id FROM usage_meter WHERE machine = ?1 AND closed = 1")?;
+        let rows = st.query_map([&machine], |row| row.get(0))?;
+        rows.collect::<rusqlite::Result<_>>()?
+    };
+    for id in closed {
+        if !allocation_held(ctx.c, &machine, &id)? {
+            ctx.c.execute(
+                "DELETE FROM usage_meter WHERE machine = ?1 AND id = ?2",
+                params![machine, id],
+            )?;
+        }
+    }
     for m in r
         .meters
         .iter()
