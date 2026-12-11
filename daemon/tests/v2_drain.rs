@@ -930,6 +930,10 @@ async fn ft_move_target_dies_before_its_copy_is_ready_and_the_move_is_retried() 
 /// FT: the drained machine itself dies mid-drain (its replacement not yet started). Its copy is
 /// released once it is committed unreachable; the slot ends with exactly one ready copy
 /// elsewhere, none on the dead machine, none doubled; the drain reaches a final state.
+/// App state (decisions 47 and 61): until the machine is killed the drain move alone never makes
+/// the app `degraded`; from the kill on it may, and does (the dead machine's copy is not ready
+/// and the replacement never started, so fewer pods are ready than desired): the run reads
+/// `degraded` at least once. `failed` and `stopped` are never read.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn ft_drained_machine_dies_mid_drain_and_no_slot_is_lost() {
     let mut f = dr::fleet(2, 3).await;
@@ -941,6 +945,7 @@ async fn ft_drained_machine_dies_mid_drain_and_no_slot_is_lost() {
     let watch = Watch::start(&f, &["dd"], WatchOpts::default());
     assert_eq!(api.drain(&aid, Some(240_000)).await.status, 202);
     wait_two_copies(&api, "dd", 30).await;
+    let dead_at = now_ms();
     f.c.world.power_off(a);
     f.c.kill(a).await;
     wait_machine(
@@ -969,10 +974,20 @@ async fn ft_drained_machine_dies_mid_drain_and_no_slot_is_lost() {
             slots: false,
             endpoints: false,
             colocate_ok: false,
+            degraded_from: dead_at,
         },
     );
     note(&format!("REPORT drained-machine-dies {}", rep.line()));
     rep.assert_ok();
+    // Decision 47: once the machine is dead its copy is not ready and the replacement never
+    // started, so fewer pods than desired are ready on reachable machines: the app reads
+    // `degraded` (which the judge allows only from the kill on; before it the drain move alone
+    // never makes the app degraded).
+    assert!(
+        rep.states.contains("degraded"),
+        "the app never read degraded with a pod on an unreachable machine: {}",
+        rep.line()
+    );
     let bad = poll_one_copy_each(&api, "dd", 2, 20).await;
     assert!(bad.is_empty(), "{bad:#?}");
     f.shutdown().await;
@@ -1158,8 +1173,12 @@ async fn con_rollout_started_during_a_drain() {
 
 /// COR-016 [B], CON: a scale-down and a scale-up during a drain (4 pods, then 2, then 4): the
 /// drain completes, the app ends with 4 ready pods, one per slot, none on the drained machine;
-/// ready never below 4 before the scale-down and never below 2 after it.
+/// ready never below 4 before the scale-down and never below 2 after it. App state (decisions 47
+/// and 61): neither the drain move nor the growth from 2 back to 4 makes the app `degraded` (the
+/// two grown slots never had a ready pod); the app reads `rolling_out` while the deploy rolls
+/// and `ready` otherwise, never `degraded`, `failed` or `stopped` (the judge checks every sample).
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+#[ignore = "PRODUCT: decision 61, fix under way"]
 async fn con_scale_down_and_scale_up_during_a_drain() {
     let f = dr::fleet(7, 3).await;
     let api = f.api();

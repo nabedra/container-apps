@@ -369,6 +369,12 @@ async fn cor211_wait_ready_does_not_return_during_a_rollout_and_returns_when_con
 /// target-generation pod counted as running or pending; then the probe passes and the rollout
 /// completes by itself. Negative control: the last step shows the same rollout does complete,
 /// so the 50 s of "not ready" are the probe's doing, not a stuck rollout.
+///
+/// "No old pod was stopped" is read from the runtime's stop log with each stop's container name
+/// and generation (the slot label `hold/main/0` is shared by the old container and the new one):
+/// a stop of an old container fails the test; a stop of the never-ready container of the new
+/// generation is printed (`FT-202: ... stop(s) of a container of the new generation`) and is not
+/// an old pod.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn ft202_a_new_version_that_never_becomes_ready_leaves_the_old_pods_serving() {
     let f = Rt::start(4, 3, 0).await;
@@ -419,8 +425,52 @@ async fn ft202_a_new_version_that_never_becomes_ready_leaves_the_old_pods_servin
     }
     assert!(max_new >= 1, "no new pod was ever placed");
     assert!(max_new <= 1, "{max_new} new pods at once");
+    // No OLD container was stopped. The runtime's stop log is keyed by the slot (`hold/main/0`),
+    // which the old container and the never-ready container of the new generation share, so the
+    // count of a slot alone cannot tell them apart (a whole-file run once read 1 here): every
+    // stop is read with its container name and its generation label, and only a stop of a
+    // container that was running before the deploy, or of generation `g2 - 1`, fails the test.
+    // A stop of a container of the new generation is listed (it is not an old pod).
+    let old_names: BTreeSet<String> =
+        f.c.world
+            .containers()
+            .into_iter()
+            .filter(|k| old_ids.contains(&k.id))
+            .map(|k| k.spec.name)
+            .collect();
+    assert_eq!(old_names.len(), old_ids.len(), "old container names");
+    let stops: Vec<_> = f
+        .c
+        .world
+        .calls()
+        .into_iter()
+        .filter(|c| {
+            c.op == support::Op::Stop && c.alloc.as_deref().is_some_and(|a| a.starts_with("hold/"))
+        })
+        .collect();
+    let old_stops: Vec<_> = stops
+        .iter()
+        .filter(|c| {
+            c.container.as_ref().is_some_and(|n| old_names.contains(n))
+                || c.generation.is_some_and(|g| g < g2)
+        })
+        .collect();
+    assert!(
+        old_stops.is_empty(),
+        "an old pod was stopped while the new version never became ready: {old_stops:?} (every stop of the app: {stops:?})"
+    );
+    let new_stops: Vec<_> = stops.iter().filter(|c| c.generation == Some(g2)).collect();
+    eprintln!(
+        "FT-202: {} stop(s) of a container of the new generation {g2} (never ready), 0 of an old container: {new_stops:?}",
+        new_stops.len()
+    );
     for c in &old {
-        assert_eq!(f.stops_of(&c.alloc), 0, "{} was stopped", c.alloc);
+        assert!(
+            f.ctrs("hold").iter().any(|k| k.id == c.id),
+            "the old container {} ({}) is gone",
+            c.id,
+            c.alloc
+        );
     }
     f.health(&v2, true, true);
     f.wait_ready(&d2, 150).await;
