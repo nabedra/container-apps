@@ -121,6 +121,8 @@ pub struct Cfg {
     /// `volume_idle_detach` of every node, in seconds (a slot with no pod this long has its
     /// disk detached).
     pub idle_detach_s: Option<u64>,
+    /// `reschedule_delay` of every node, in milliseconds (the harness uses 2 s; 60 s in production).
+    pub reschedule_ms: Option<u64>,
 }
 
 /// A cluster of `specs.len()` nodes of exactly these sizes: the first `controllers` are
@@ -156,6 +158,9 @@ pub async fn fleet(lane: usize, specs: Vec<Spec>, controllers: usize, cfg: Cfg) 
         }
         if let Some(s) = cfg.snapshot {
             c.snapshot_logs_since_last = s;
+        }
+        if let Some(ms) = cfg.reschedule_ms {
+            c.reschedule_delay = Duration::from_millis(ms);
         }
     }
     f.init0(ReserveRequest::default()).await;
