@@ -2402,8 +2402,6 @@ class UsageQueryTests(FakeCase):
             self.assertIs(type(raised.exception), nca.ValidationError)
         self.assertEqual(self.fake.requests, [])
 
-    # PRODUCT: usage._group_by accepts a repeated group_by key; PYCOR-040 says a repeated key is ValidationError before any request
-    @unittest.expectedFailure
     def test_pycor_040_a_repeated_group_by_key_raises_validation_error_before_any_request(self) -> None:
         client = self.cluster()
         for run in (lambda: client.usage.query(START, END, group_by=("app_id", "app_id")),
@@ -2413,13 +2411,132 @@ class UsageQueryTests(FakeCase):
                 run()
         self.assertEqual(self.fake.requests, [])
 
-    # PRODUCT: usage.costs shares _group_by and accepts a repeated key as well (PYCOR-040 names usage.query; the same rule is the daemon's for both)
-    @unittest.expectedFailure
     def test_pycor_040_costs_refuses_a_repeated_group_by_key_like_query(self) -> None:
         client = self.cluster()
         with self.assertRaises(nca.ValidationError):
             client.usage.costs(START, END, group_by=("app_id", "app_id"))
         self.assertEqual(self.fake.requests, [])
+
+
+class UsageGroupByTests(FakeCase):
+    """PYCOR-040 (decision 59, 63): a repeated ``group_by`` key is a ``ValidationError`` before any request, for ``usage.query`` and
+    ``usage.costs`` alike, whatever the container the keys come in.
+
+    Case: v2.md 11.12 lists the keys in lower case (``kind app_id cron volume machine_id instance_type label:<key>
+    machine_label:<key>``) and says an unknown key is ``invalid``; a label key is lower case (v2.md 1). Keys are therefore case
+    sensitive: ``"APP_ID"`` and ``"label:Team"`` are unknown keys, not repeats of ``"app_id"`` and ``"label:team"``, and are
+    refused as unknown at their own index.
+    """
+
+    PLAIN = ("kind", "app_id", "cron", "volume", "machine_id", "instance_type")
+    EVERY = PLAIN + ("label:team", "machine_label:zone")
+
+    # (label, keys, index of the key that is refused)
+    REPEATED = [
+        ("adjacent", ("app_id", "app_id"), 1),
+        ("apart", ("kind", "app_id", "kind"), 2),
+        ("three times", ("cron", "cron", "cron"), 1),
+        ("three times, apart", ("volume", "kind", "volume", "app_id", "volume"), 2),
+        ("a label key repeated", ("label:team", "label:team"), 1),
+        ("a label key repeated, apart", ("label:team", "app_id", "label:team"), 2),
+        ("a machine label key repeated", ("machine_label:zone", "instance_type", "machine_label:zone"), 2),
+        ("the last key repeats the first", ("machine_id", "instance_type", "cron", "machine_id"), 3),
+        ("two keys each repeated: the first repeat in order", ("kind", "app_id", "app_id", "kind"), 2),
+    ]
+
+    def containers(self, keys: tuple[str, ...]) -> list[tuple[str, Any]]:
+        return [("tuple", tuple(keys)), ("list", list(keys))]
+
+    def calls(self, client: Any) -> list[tuple[str, Callable[[Any], Any]]]:
+        return [("usage.query", lambda keys: client.usage.query(START, END, group_by=keys)),
+                ("usage.costs", lambda keys: client.usage.costs(START, END, group_by=keys))]
+
+    def test_pycor_040_every_repeated_key_form_is_refused_naming_the_key_and_its_index_with_no_request(self) -> None:
+        client = self.cluster()
+        problems: list[str] = []
+        for label, keys, index in self.REPEATED:
+            for call, run in self.calls(client):
+                for kind, container in self.containers(keys):
+                    try:
+                        run(container)
+                    except nca.ValidationError as error:
+                        wanted = f"group_by[{index}]"
+                        if error.path != wanted or not error.message.startswith(f"{wanted}: ") or repr(keys[index]) not in error.message:
+                            problems.append(f"{call} {label} as a {kind}: path {error.path!r}, message {error.message!r}, wanted {wanted} naming {keys[index]!r}")
+                        if type(error) is not nca.ValidationError:
+                            problems.append(f"{call} {label} as a {kind}: {type(error).__name__}")
+                    except Exception as error:  # noqa: BLE001
+                        problems.append(f"{call} {label} as a {kind}: raised {type(error).__name__}: {error}")
+                    else:
+                        problems.append(f"{call} {label} as a {kind}: accepted")
+        self.assertEqual(problems, [])
+        self.assertEqual(self.fake.requests, [], "nothing was sent for any of them")
+
+    def test_pycor_040_a_generator_is_not_a_sequence_and_is_refused_before_any_request_repeated_key_or_not(self) -> None:
+        """``group_by`` is a ``Sequence`` (``query(..., group_by: Sequence[str] = ("app_id",))``): a generator, one-shot and unsized,
+        is refused as a whole at ``group_by``, whether it repeats a key or not, and nothing is sent."""
+        client = self.cluster()
+        for call, run in self.calls(client):
+            for label, keys in [("a repeated key", ("app_id", "app_id")), ("valid keys", ("kind", "app_id"))]:
+                with self.subTest(call=call, keys=label):
+                    with self.assertRaises(nca.ValidationError) as caught:
+                        run(key for key in keys)
+                    self.assertEqual(caught.exception.path, "group_by")
+        self.assertEqual(self.fake.requests, [])
+
+    def test_pycor_040_other_letter_case_is_another_key_and_unknown_never_a_repeat(self) -> None:
+        client = self.cluster()
+        cases = [(("app_id", "APP_ID"), 1), (("App_Id", "app_id"), 0), (("label:team", "label:Team"), 1), (("label:Team", "label:team"), 0),
+                 (("machine_label:zone", "Machine_Label:zone"), 1), (("kind", "Kind"), 1), (("LABEL:team", "label:team"), 0)]
+        for call, run in self.calls(client):
+            for keys, index in cases:
+                with self.subTest(call=call, keys=keys), self.assertRaises(nca.ValidationError) as caught:
+                    run(keys)
+                self.assertEqual(caught.exception.path, f"group_by[{index}]")
+                self.assertTrue(caught.exception.message.startswith(f"group_by[{index}]: must be one of"), caught.exception.message)
+                self.assertNotIn("repeated", caught.exception.message, "a different spelling is an unknown key, not a repeat")
+        self.assertEqual(self.fake.requests, [])
+
+    def test_pycor_040_an_unknown_key_after_a_repeat_or_before_it_is_reported_by_index_order(self) -> None:
+        """The first refused key in the order given: a repeat at index 1 before an unknown key at 2, and the reverse."""
+        client = self.cluster()
+        for call, run in self.calls(client):
+            for keys, index in [(("app_id", "app_id", "cpu"), 1), (("app_id", "cpu", "app_id"), 1), (("cpu", "app_id", "app_id"), 0)]:
+                with self.subTest(call=call, keys=keys), self.assertRaises(nca.ValidationError) as caught:
+                    run(keys)
+                self.assertEqual(caught.exception.path, f"group_by[{index}]")
+        self.assertEqual(self.fake.requests, [])
+
+    def test_pycor_040_valid_combinations_of_every_documented_key_go_out_in_the_callers_order_in_both_calls(self) -> None:
+        client = self.cluster()
+        self.fake.on("GET", "/v2/usage", ok(fx.page()))
+        self.fake.on("POST", "/v2/usage:costs", ok(fx.page()))
+        every = self.EVERY
+        combos = [(key,) for key in every]
+        combos += [every, tuple(reversed(every)), ("label:team", "machine_label:team"), ("machine_label:team", "label:team"),
+                   ("label:a", "label:b", "label:c"), ("instance_type", "kind", "label:team", "app_id"), ("machine_label:zone", "machine_label:rack"),
+                   ("volume", "cron"), ("cron", "volume")]
+        for keys in combos:
+            for kind, container in self.containers(keys):
+                with self.subTest(keys=keys, container=kind):
+                    client.usage.query(START, END, group_by=container)
+                    self.assertEqual(self.fake.api_requests(path="/v2/usage")[-1].query["group_by"], [",".join(keys)])
+                    client.usage.costs(START, END, group_by=container)
+                    self.assertEqual(self.fake.api_requests(path="/v2/usage:costs")[-1].json()["group_by"], list(keys))
+        self.assertEqual(len(self.fake.api_requests(path="/v2/usage")), 2 * len(combos))
+        self.assertEqual(len(self.fake.api_requests(path="/v2/usage:costs")), 2 * len(combos))
+
+    def test_pycor_040_negative_control_a_build_that_lets_a_repeated_key_through_sends_the_request(self) -> None:
+        """A mutation of the grouping check that no longer looks for repeats: the same call is now answered by the endpoint, so the
+        zero-request checks above fail on it."""
+        client = self.cluster()
+        self.fake.on("GET", "/v2/usage", ok(fx.page()))
+        self.fake.on("POST", "/v2/usage:costs", ok(fx.page()))
+        with mock.patch.object(_usage, "_group_by", lambda value: list(value)):
+            client.usage.query(START, END, group_by=("app_id", "app_id"))
+            client.usage.costs(START, END, group_by=("app_id", "app_id"))
+        self.assertEqual(len(self.fake.api_requests(path="/v2/usage")), 1)
+        self.assertEqual(len(self.fake.api_requests(path="/v2/usage:costs")), 1)
 
 
 # ═════════════════════════════════════════════════════════════════════════════════════════════
