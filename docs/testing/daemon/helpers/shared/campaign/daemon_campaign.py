@@ -388,7 +388,8 @@ def cmd_run(a) -> None:
     ctx = make_ctx(a, out, repo, plan)
     ctx["full"] = bool(a.full)
     here = Path(__file__).resolve().parent
-    exclusive, heavy = read_patterns(here / "exclusive.txt"), read_patterns(here / "heavy.txt")
+    excl_file = Path(os.environ.get("NCA_CAMPAIGN_EXCLUSIVE_FILE") or here / "exclusive.txt")  # the override is for demonstrations
+    exclusive, heavy = read_patterns(excl_file), read_patterns(here / "heavy.txt")
     sel = [r for r in plan if not a.only or re.search(a.only, f"{r['file']}::{r['test']}")]
     if not sel:
         sys.exit("campaign: --only selects no test")
@@ -406,7 +407,8 @@ def cmd_run(a) -> None:
             "suite": "daemon", "started": lib.now_iso(), "full": int(ctx["full"]), "lanes": a.lanes, "only": a.only or "",
             "resume": bool(a.resume), "timeout_secs": a.timeout_secs, "heavy_timeout_secs": a.heavy_timeout_secs,
             "command": a.command_line, "selected": len(sel), "already_done": len(again), "to_run": len(todo),
-            "env_removed": stripped,
+            "env_removed": stripped, "exclusive_file": str(excl_file), "exclusive_patterns": [p.pattern for p in exclusive],
+            "heavy_patterns": [p.pattern for p in heavy],
         })
     lib.update_run_json(out, start)
 
