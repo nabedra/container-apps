@@ -22,6 +22,10 @@
 #              within 60 s), COR-010 (join through any member with full machines and a pod that fits only the new one),
 #              COR-011 (three voters, a deploy through each endpoint with a rising revision)
 #   COR212X    COR-212 live parts (2), (3), (5), (6), (7): toggles, status codes 3 times each, a closed port, an app without health
+#   COR212C    COR-212 (5), (7): status codes 3 times each, an app without health opening its port late, and 3 repetitions
+#              each of a refused connection with health and a TCP connect to an open and to a closed port without health
+#   COR212N    COR-212 (4): one of 3 pods behind a route answers ready 503 from its first probe; 0 of the requests (20 per
+#              second for 75 s) reach it, its own request log shows only probes; switched to 200 it then gets requests
 #   COR215     COR-215 (6): a secret rotation rolls api and db only, never more than 4 and 2 pods, v1 to v2, a cron run prints v2
 #   FT201      FT-201 live: five kills of the leader's daemon with a client on a follower writing 10 per second, and the
 #              negative control (a client with only the killed endpoint)
@@ -848,8 +852,13 @@ PY
 
 # ── COR212X: COR-212 live parts (decision 66; blockers2.sh PROBES has the code-level cases) ──
 
-ctl_cmd() { # ID: a pod with /cgi-bin/h answering per /tmp/ready, /tmp/live and /tmp/delay, logging every probe on arrival
-	local script b64
+# ctl_cmd ID [FIRST_READY [HTTPD_FLAGS]]: a pod with /cgi-bin/h answering per /tmp/ready, /tmp/live and /tmp/delay, logging
+# every probe on arrival. FIRST_READY is written to /tmp/ready before the server starts (so the very first probe gets it);
+# HTTPD_FLAGS (e.g. -vv: busybox httpd logs the path of every request it serves to the container log) go to httpd.
+ctl_cmd() {
+	local script b64 first="" flags=""
+	[ -n "${2:-}" ] && first="echo $2 > /tmp/ready; "
+	[ -n "${3:-}" ] && flags="$3 "
 	script='#!/bin/sh
 q="$QUERY_STRING"
 case "$q" in *probe=live*) f=/tmp/live;; *) f=/tmp/ready;; esac
@@ -860,7 +869,7 @@ printf "Status: %s X\r\n" "$c"
 case "$c" in 3*) printf "Location: /\r\n";; esac
 printf "Content-Type: text/plain\r\n\r\nok\r\n"'
 	b64=$(printf '%s\n' "$script" | base64 -w0)
-	printf 'mkdir -p /www/cgi-bin; echo %s | base64 -d > /www/cgi-bin/h; chmod +x /www/cgi-bin/h; echo %s-$(hostname) > /www/index.html; exec httpd -f -p 8080 -h /www' "$b64" "$1"
+	printf '%smkdir -p /www/cgi-bin; echo %s | base64 -d > /www/cgi-bin/h; chmod +x /www/cgi-bin/h; echo %s-$(hostname) > /www/index.html; exec httpd -f %s-p 8080 -h /www' "$first" "$b64" "$1" "$flags"
 }
 # app_nw ID SCALE CMD [flags]: deploy without waiting for ready
 app_nw() { local id=$1 scale=$2 cmd=$3; shift 3; mkdeploy "$id" "" --image busybox:stable --scale "$scale" --cpu 0.05 --mem 48 --health / --cmd "$cmd" "$@"; }
@@ -1041,6 +1050,144 @@ step_cor212_nohealth() {
 	nca_q app remove cp >>"$LOG" 2>&1
 	nca_q app remove rf >>"$LOG" 2>&1
 	note COR-212 "not shown here: the negative control (a build that restarts on a ready failure or counts 4xx as success) and the 5-minute toggle; the live holds last 60 s; the in-process cases are the rest"
+	step_cor212_rep3
+}
+
+# pw_app APP FROM_MS FILE: one app's samples of a podwatch file from FROM_MS, comma separated:
+# n (samples), listed (samples listing its one pod), ready (samples with it ready), first_ready (ms after FROM_MS, -1 never),
+# lastready (0/1 in the last sample), last (the pod status in the last sample).
+pw_app() {
+	awk -v a="$1" -v lo="$2" '$2 == a && $3 != "error" && $1 >= lo {
+		n++
+		lr = 0
+		if ($3 == "pods=1") { l++; k = split($5, f, ":"); st = f[k - 1] }
+		if ($4 == "ready=1") { r++; lr = 1; if (fr == "") fr = $1 - lo }
+	} END { printf "n=%d,listed=%d,ready=%d,first_ready=%s,lastready=%d,last=%s", n, l, r, (fr == "" ? -1 : fr), lr, (st == "" ? "none" : st) }' "$3"
+}
+# fld "k=v,k=v" KEY
+fld() { printf '%s' "$1" | tr ',' '\n' | sed -n "s/^$2=//p"; }
+
+# (7) the refused connection with health and the TCP open and closed cases without health, 3 times each on fresh pods
+step_cor212_rep3() {
+	local rep c t s r n l rd fr lr res want agree ok all
+	local -A R=() RES=()
+	for rep in 1 2 3; do
+		t=$(date +%s%3N)
+		app_nw "rf$rep" 1 'sleep 3600' --health /cgi-bin/h >/dev/null 2>&1
+		app_nw "cp$rep" 1 'sleep 3600' --health none >/dev/null 2>&1
+		app_nw "op$rep" 1 'mkdir -p /www; echo ok > /www/index.html; exec httpd -f -p 8080 -h /www' --health none >/dev/null 2>&1
+		watch_start "r3-$rep" "rf$rep,cp$rep,op$rep" 46 1
+		sleep 47
+		watch_stop "r3-$rep"
+		for c in rf cp op; do
+			s=$(pw_app "$c$rep" "$t" "$WORK/r3-$rep.pw")
+			R[$c]="${R[$c]:-} rep$rep:$s"
+			n=$(fld "$s" n); l=$(fld "$s" listed); fr=$(fld "$s" first_ready); lr=$(fld "$s" lastready); rd=$(fld "$s" ready)
+			# a repetition counts only with enough samples that list the pod; its result is ready or not ready
+			if [ -z "$n" ] || [ "$n" -lt 35 ] || [ -z "$l" ] || [ "$l" -lt 30 ]; then res=short
+			elif [ "$fr" -ge 0 ] && [ "$fr" -le 35000 ] && [ "$lr" = 1 ]; then res=ready
+			elif [ "$rd" = 0 ]; then res=notready
+			else res=mixed; fi
+			RES[$c]="${RES[$c]:-} $res"
+		done
+		for c in rf cp op; do nca_q app remove "$c$rep" >>"$LOG" 2>&1; done
+	done
+	for c in rf cp op; do
+		case $c in
+		rf) want=notready; s="a refused connection with health (/cgi-bin/h, nothing listening on port 8080)" ;;
+		cp) want=notready; s="without health, a TCP connect to a closed port (nothing listening on port 8080)" ;;
+		op) want=ready; s="without health, a TCP connect to an open port (httpd listening on 8080 from the start)" ;;
+		esac
+		all=$(printf '%s\n' ${RES[$c]} | sort -u | paste -sd,)
+		[ "$(printf '%s\n' ${RES[$c]} | grep -c .)" = 3 ] && [ "$(printf '%s\n' ${RES[$c]} | sort -u | grep -c .)" = 1 ] && agree=yes || agree=no
+		[ "$agree" = yes ] && [ "$all" = "$want" ] && ok=1 || ok=0
+		verdict COR-212 "$ok" "(7) $s, a fresh pod in each of 3 repetitions, pod list polled every 1 s for 46 s from the deploy: results${RES[$c]} (want $want in all 3$([ "$want" = ready ] && echo ': ready within 35 s and ready in the last sample' || echo ': ready in 0 samples')); all 3 agree: $agree;${R[$c]}"
+	done
+}
+
+# ── COR212N: COR-212 (4), a pod that never answers ready gets 0 requests ───────────────────────
+
+step_cor212n() {
+	local ok app=nr lines m cid om ocid k host pip pod ip2 started started2 t0 t_s t_e t_f i
+	local n n_nr n_err per n_oth rp s n2 r2 plog nrdy nbad nlive cad first hlog hcgi hother hsrc htgt tr fr hafter
+	nr_end() { stream_stop $app; watch_stop $app; nca_q app remove $app >>"$LOG" 2>&1; }
+	t0=$(date +%s%3N)
+	watch_start $app $app 360 1
+	# every pod writes ready 503 before its server starts, so the first probe of each fails; two are then switched to 200
+	# and the third is left at 503 from its first probe on (its live answer is never touched: 200)
+	app_nw $app 3 "$(ctl_cmd $app 503 -vv)" --route $app.b3.test --health /cgi-bin/h >/dev/null 2>&1
+	nca_q app status $app >/dev/null 2>&1 || { fail COR-212 "(4) deploy of $app failed"; nr_end; return 1; }
+	three_ctns() { [ "$(ctn_ids $app | grep -c .)" = 3 ]; }
+	wait_until 120 "$app 3 containers" three_ctns || { fail COR-212 "(4) $app has not 3 running containers ($(ctn_ids $app | grep -c .))"; nr_end; return 1; }
+	lines=$(ctn_ids $app)
+	read -r m cid <<<"$(printf '%s\n' "$lines" | sed -n 1p)"
+	k=0
+	while read -r om ocid; do
+		mx "$om" docker exec "$ocid" sh -c 'i=0; while [ ! -s /tmp/ready ] && [ $i -lt 100 ]; do sleep 0.1; i=$((i + 1)); done; echo 200 > /tmp/ready' </dev/null && k=$((k + 1))
+	done < <(printf '%s\n' "$lines" | sed -n '2,3p')
+	two_ready() { [ "$(app_field $app ready_pods)" = 2 ]; }
+	wait_until 60 "$app 2 ready" two_ready
+	rp=$(app_field $app ready_pods)
+	host=$(mx "$m" docker exec "$cid" hostname </dev/null)
+	pip=$(ctn_ip "$m" "$cid")
+	pod=$(pod_id_by_ip $app "$pip")
+	started=$(mx "$m" docker inspect -f '{{.State.StartedAt}}' "$cid" </dev/null)
+	[ "$k" = 2 ] && [ "$rp" = 2 ] && [ -n "$host" ] && [ -n "$pod" ] && [ -n "$started" ] && ok=1 || ok=0
+	verdict COR-212 "$ok" "(4) precondition: $app has 3 pods behind $app.b3.test, each started with ready 503 written before its server; $k of the other two switched to 200 (want 2), ready_pods ${rp:-empty} (want 2); the never-ready pod is ${pod:-empty} ($pip, container $cid on $m, hostname ${host:-empty}, StartedAt ${started:-empty})"
+	[ "$ok" = 1 ] || { nr_end; return 1; }
+	ip2=$(ip_of m2)
+	wait_until 60 "$app via m2" curl -fsS -m 3 -o /dev/null -H "Host: $app.b3.test" "http://$ip2/" || { fail COR-212 "(4) $app.b3.test does not answer through m2"; nr_end; return 1; }
+	t_s=$(date +%s%3N)
+	STREAM_PERIOD=0.05 stream_start $app $app.b3.test "$ip2"
+	sleep 40
+	rp=$(app_field $app ready_pods)
+	sleep 35
+	t_e=$(date +%s%3N)
+	plog=$(mx "$m" docker exec "$cid" cat /tmp/probe.log </dev/null)
+	hlog=$(mx "$m" docker logs "$cid" 2>&1 </dev/null)
+	started2=$(mx "$m" docker inspect -f '{{.State.StartedAt}}' "$cid" </dev/null)
+	# the control: its ready answer switched to 200 while the stream runs
+	t_f=$(date +%s%3N)
+	mx "$m" docker exec "$cid" sh -c 'echo 200 > /tmp/ready' </dev/null
+	tr=""
+	for i in $(seq 1 35); do
+		sleep 1
+		tr=$(awk -v h="$app-$host" -v lo="$t_f" '$1 >= lo && index($8, h) == 1 {print $1 - lo; exit}' "$WORK/$app.flow")
+		[ -n "$tr" ] && break
+	done
+	sleep 3
+	hafter=$(mx "$m" docker logs "$cid" 2>&1 </dev/null | grep -c ' url:/$')
+	stream_stop $app
+	watch_stop $app
+	# requests sent during the measurement and who answered them
+	n=$(awk -v lo="$t_s" -v hi="$t_e" '$1 >= lo && $1 <= hi {n++} END {print n + 0}' "$WORK/$app.flow")
+	n_nr=$(awk -v h="$app-$host" -v lo="$t_s" -v hi="$t_e" '$1 >= lo && $1 <= hi && index($8, h) == 1 {n++} END {print n + 0}' "$WORK/$app.flow")
+	n_err=$(awk -v lo="$t_s" -v hi="$t_e" '$1 >= lo && $1 <= hi && $5 != 200 {n++} END {print n + 0}' "$WORK/$app.flow")
+	per=$(awk -v lo="$t_s" -v hi="$t_e" '$1 >= lo && $1 <= hi && $5 == 200 {c[$8]++} END {for (b in c) printf "%s=%d ", b, c[b]}' "$WORK/$app.flow")
+	n_oth=$(awk -v h="$app-$host" -v p="$app-" -v lo="$t_s" -v hi="$t_e" '$1 >= lo && $1 <= hi && $5 == 200 && index($8, p) == 1 && index($8, h) != 1 {c[$8]++} END {print length(c)}' "$WORK/$app.flow")
+	[ "$n" -ge 1000 ] && [ "$n_nr" = 0 ] && [ "$n_oth" = 2 ] && ok=1 || ok=0
+	verdict COR-212 "$ok" "(4) a pod that never answers ready (ready 503 from its first probe, live 200), 3 pods behind $app.b3.test, 20 requests per second through m2's ingress for $(((t_e - t_s) / 1000)) s after the two others were ready: it ($app-$host) answered $n_nr of $n requests sent (want 0 of at least 1000); pods that answered with 200: $n_oth (want the other 2, at least 1 each): ${per:-none}; requests not answered 200: $n_err"
+	s=$(pwq $app "$pod" "$t0" "$t_e")
+	read -r n2 r2 < <(awk -v a=$app -v lo="$t_s" -v hi="$t_e" '$2 == a && $3 != "error" && $1 >= lo && $1 <= hi {n++; if ($4 == "ready=2") r++} END {print n + 0, r + 0}' "$WORK/$app.pw")
+	[ -n "$s" ] && [ "$(kv "$s" n)" -ge 60 ] && [ "$(kv "$s" ready)" = 0 ] && [ "$n2" -ge 60 ] && [ "$r2" = "$n2" ] && [ "$rp" = 2 ] && [ -n "$started2" ] && [ "$started2" = "$started" ] && ok=1 || ok=0
+	verdict COR-212 "$ok" "(4) the pod list (polled every 1 s from the deploy to the end of the measurement, $(((t_e - t0) / 1000)) s) read $pod not ready in every sample (${s:-empty}; want ready=0 over at least 60); the app's ready count was 2 in $r2 of $n2 samples during the stream and AppStatus.ready_pods ${rp:-empty} 40 s into it (want 2); its container kept its start time ($started2, at the start $started)"
+	nrdy=$(printf '%s\n' "$plog" | awk -v e=$((t_e / 1000)) '$1 <= e && $2 ~ /probe=ready/' | grep -c .)
+	nbad=$(printf '%s\n' "$plog" | awk -v e=$((t_e / 1000)) '$1 <= e && $2 ~ /probe=ready/ && $3 != 503' | grep -c .)
+	nlive=$(printf '%s\n' "$plog" | awk -v e=$((t_e / 1000)) '$1 <= e && $2 ~ /probe=live/' | grep -c .)
+	first=$(printf '%s\n' "$plog" | awk 'NF >= 3 {print $2, $3; exit}')
+	cad=$(printf '%s\n' "$plog" | awk '$2 ~ /probe=ready/ { if (p) { d += $1 - p; c++ } p = $1 } END { if (c) printf "%.1f", d / c }')
+	htgt=$(printf '%s\n' "$hlog" | sed -n 's/.* url:\(.*\)$/\1/p' | sort | uniq -c | awk '{printf "%s x%d ", $2, $1}')
+	hcgi=$(printf '%s\n' "$hlog" | grep -c ' url:/cgi-bin/h$')
+	hother=$(printf '%s\n' "$hlog" | grep ' url:' | grep -vc ' url:/cgi-bin/h$')
+	hsrc=$(printf '%s\n' "$hlog" | sed -n 's/^\[\(.*\)\]:[0-9]*: url:.*/\1/p' | sort -u | paste -sd' ')
+	[ -n "$hlog" ] && [ "$hcgi" -ge 10 ] && [ "$hother" = 0 ] && [ "$nrdy" -ge 10 ] && [ "$nbad" = 0 ] && [ "$first" = "probe=ready 503" ] && ok=1 || ok=0
+	verdict COR-212 "$ok" "(4) the never-ready pod's own logs up to the end of the measurement: its httpd (-vv) served ${hcgi} requests to /cgi-bin/h, the daemon's probe target, from ${hsrc:-none}, and $hother to any other path (want 0; targets: ${htgt:-none}); its probe log holds $nrdy ready probes (mean spacing ${cad:-none} s), the first one it answered '${first:-none}', and $nbad of them answered anything but 503 (want 0), and $nlive live probes"
+	fr=$(kv "$(pwq $app "$pod" "$t_f" $((t_f + 45000)))" first_ready)
+	[ -n "$tr" ] && [ "$tr" -le 30000 ] && [ "$hafter" -ge 1 ] && ok=1 || ok=0
+	verdict COR-212 "$ok" "(4) control: its ready answer switched to 200 after the measurement, the pod list reads it ready ${fr:-never} ms later and it answers a request through the route ${tr:-never} ms later (want within 30000 ms); its httpd log then shows $hafter requests to / (want at least 1), so the 0 above was the ready gate, not a pod that could not answer"
+	note COR-212 "(4) the never-ready pod stayed inside the daemon's start-up tolerance (the ready probe every 2 s for at most 5 minutes after the start, no live probe and no restart in that time) for the whole measurement, $(((t_e - t0) / 1000)) s from the deploy; a pod that never becomes ready for longer than 5 minutes is not run here"
+	nca_q app remove $app >>"$LOG" 2>&1
+	return 0
 }
 
 # ── COR215: a new secret version rolls exactly the referencing apps (live part (6)) ─────────
@@ -1824,6 +1971,7 @@ main() {
 	blk FT202 step_ft202_start
 	blk COR212X step_cor212x
 	blk COR212C step_cor212c
+	blk COR212N step_cor212n
 	blk COR215 step_cor215
 	blk SEC202 step_sec202
 	blk COR301 step_cor301
