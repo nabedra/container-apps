@@ -1395,8 +1395,9 @@ async fn cor207_twenty_batches_of_ten_are_each_one_revision_and_never_seen_half_
 }
 
 /// COR-207 (4): an unrelated app crash-loops (its process exits with code 3 after 300 ms, so it
-/// has been started again at least twice) and a batch of two healthy apps is deployed; the
-/// deployment of the batch reads `ready` within 60 s and its entries name the passed apps only,
+/// has been started again at least twice) and a batch of ten healthy apps (the record's 11th app
+/// is the crash-looping one) is deployed; the deployment of the batch reads `ready` within 60 s
+/// and its entries name the ten passed apps only,
 /// while the crash-looping app keeps being started again (negative control: the runtime was
 /// asked to start its container at least three times, so the loop was real; between two restarts
 /// the app reads ready for a moment, so its readiness is not part of the control).
@@ -1428,10 +1429,11 @@ async fn cor207_an_unrelated_crash_looping_app_does_not_delay_a_healthy_batch() 
     let t0 = Instant::now();
     let d = f
         .api()
-        .deploy_batch(vec![
-            rt::svc("hx", "fixture/hx:1", 2).build(),
-            rt::svc("hy", "fixture/hy:1", 2).build(),
-        ])
+        .deploy_batch(
+            (0..10)
+                .map(|i| rt::svc(&format!("h{i}"), &format!("fixture/h{i}:1"), 2).build())
+                .collect(),
+        )
         .await
         .ok();
     let st = f.wait_ready(&d, 60).await;
@@ -1443,12 +1445,8 @@ async fn cor207_an_unrelated_crash_looping_app_does_not_delay_a_healthy_batch() 
         .iter()
         .map(|a| a["app_id"].as_str().unwrap_or("").to_string())
         .collect();
-    assert_eq!(
-        names,
-        BTreeSet::from(["hx".to_string(), "hy".to_string()]),
-        "{}",
-        gd::short(&st)
-    );
+    let want: BTreeSet<String> = (0..10).map(|i| format!("h{i}")).collect();
+    assert_eq!(names, want, "{}", gd::short(&st));
     assert!(
         starts() > 2,
         "control: the unrelated app was started again and again"
