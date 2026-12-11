@@ -1268,8 +1268,13 @@ async fn cor204_a_rollback_keeps_an_autoscaled_count_inside_the_restored_bounds(
 /// each batch, each batch is one revision (the revision after it is the one before plus one, the
 /// Deployment is `kind: "batch"` with a `create` change for each of the ten apps), and the last
 /// observation of each reader holds all 200 apps (control: the readers saw the batches at all).
-/// The leader's committed entry count (the harness has no counter for it) is shown by the
-/// revision: a batch committed app by app would advance it by ten.
+/// The leader's committed entry count for the deploy is read from the harness
+/// (`RaftHandle::fixture_committed_deploy_entries`, feature `integration-faults`) before and
+/// after each batch call and rises by exactly 1; a leader change between the two reads fails the
+/// test loudly (the count is per node, in memory), it is never compared across two nodes.
+/// In-test control (decision 73, the record's "a build that commits the apps one by one"): after
+/// the batches, ten more apps deployed one call each raise the same counter by 10 and the
+/// revision by 10, so the counter and the assertion tell a batch from ten single deploys.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn cor207_twenty_batches_of_ten_are_each_one_revision_and_never_seen_half_applied() {
     let _g = gd::gate().await;
@@ -1315,7 +1320,31 @@ async fn cor207_twenty_batches_of_ten_are_each_one_revision_and_never_seen_half_
     let mut r = vs[0].revision().await;
     for b in 0..20usize {
         let apps: Vec<Value> = (0..10).map(|i| cold(&format!("b{b}-{i}"))).collect();
+        let leader = c.leader().await;
+        let entries_before = c.nodes[leader]
+            .cluster()
+            .raft
+            .as_ref()
+            .expect("the leader runs raft")
+            .fixture_committed_deploy_entries();
         let d = vs[b % 3].deploy_batch(apps).await.ok();
+        let leader_after = c.leader().await;
+        assert_eq!(
+            leader_after, leader,
+            "batch {b}: the leader changed from node {leader} to node {leader_after} during the \
+             call; the committed entry count is per node and cannot be compared across two"
+        );
+        let entries = c.nodes[leader]
+            .cluster()
+            .raft
+            .as_ref()
+            .expect("the leader runs raft")
+            .fixture_committed_deploy_entries()
+            - entries_before;
+        assert_eq!(
+            entries, 1,
+            "batch {b}: the leader (node {leader}) committed {entries} deploy entries for the batch"
+        );
         assert_eq!(d["kind"], json!("batch"), "{d}");
         assert_eq!(rev(&d), r + 1, "batch {b} is one revision");
         r += 1;
@@ -1335,6 +1364,33 @@ async fn cor207_twenty_batches_of_ten_are_each_one_revision_and_never_seen_half_
         assert!(bad.is_empty(), "half a batch observed: {bad:?}");
         assert_eq!(last, 200, "the last observation holds every batch");
     }
+    // control: the same ten apps, one call each, are ten committed deploy entries and ten
+    // revisions (the readers are done: ten single deploys are not a batch for them to check)
+    let leader = c.leader().await;
+    let raft = c.nodes[leader].cluster().raft.as_ref().unwrap();
+    let (entries_before, revision_before) = (
+        raft.fixture_committed_deploy_entries(),
+        vs[0].revision().await,
+    );
+    for i in 0..10usize {
+        let d = vs[i % 3].deploy(cold(&format!("one-{i}"))).await.ok();
+        assert_eq!(d["kind"], json!("app"), "{d}");
+    }
+    assert_eq!(
+        c.leader().await,
+        leader,
+        "the leader changed during the control; its count cannot be compared across two nodes"
+    );
+    assert_eq!(
+        raft.fixture_committed_deploy_entries() - entries_before,
+        10,
+        "control: ten apps deployed one by one are ten committed deploy entries"
+    );
+    assert_eq!(
+        vs[0].revision().await - revision_before,
+        10,
+        "control: ten apps deployed one by one are ten revisions"
+    );
     c.shutdown_all().await;
 }
 
