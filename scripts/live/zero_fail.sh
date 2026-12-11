@@ -199,10 +199,14 @@ scen_begin() {
 scen_end() { printf '%s\t%s\t%s\t%s\n' "$SCEN" "$SCEN_T0" "$(now_ms)" "$SCEN_EXCL" >>"$WORK/scen.tsv"; }
 want() { [ -z "${ZERO_ONLY:-}" ] || case " $ZERO_ONLY " in *" $1 "*) return 0 ;; *) return 1 ;; esac; }
 
-caddy_counts() { # M: "<config loads> <servers shutting down>" in the proxy's log since it started
-	local log
+caddy_counts() { # M: "<changed configurations> <servers shutting down>" in the proxy's log since it started. The daemon
+	# posts its configuration to Caddy's /load every few seconds and at every change of pods; Caddy answers "config is
+	# unchanged" to all but a real change, which is the only one that logs "servers shutting down" (a reload).
+	local log loads unchanged
 	log=$(mx "$1" docker logs nca-caddy 2>&1 </dev/null)
-	printf '%s %s' "$(printf '%s\n' "$log" | grep -c 'load complete')" "$(printf '%s\n' "$log" | grep -c 'servers shutting down')"
+	loads=$(printf '%s\n' "$log" | grep -c 'load complete')
+	unchanged=$(printf '%s\n' "$log" | grep -c 'config is unchanged')
+	printf '%s %s' "$((loads - unchanged))" "$(printf '%s\n' "$log" | grep -c 'servers shutting down')"
 }
 caddy_snapshot() { local m; for m in $INGRESS; do echo "$m $(caddy_counts "$m")"; done >"$1"; }
 
@@ -379,7 +383,7 @@ main() {
 		b=$(awk -v m="$m" '$1 == m' "$WORK/caddy.rolls.before")
 		a=$(awk -v m="$m" '$1 == m' "$WORK/caddy.rolls.after")
 		if [ -n "$b" ] && [ "$b" = "$a" ]; then
-			pass ZERO "proxy not reloaded by the six rolling updates on $m: (config loads, 'servers shutting down') ${b#* } before and after"
+			pass ZERO "proxy not reloaded by the six rolling updates on $m: (changed configurations, 'servers shutting down') ${b#* } before and after"
 		else
 			fail ZERO "proxy log of $m changed during the six rolling updates: before '${b#* }' after '${a#* }'"
 		fi

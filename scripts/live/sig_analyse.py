@@ -6,7 +6,7 @@ Reads, in WORK:
   ID.flow      the request stream (request_stream.py with FLOW_BODY=1): start_ms end_ms ip host code seconds error body
   ID.plog.NAME the pod's own log with Docker's timestamps (`docker logs -t`): the pod prints "SIGTERM-received" when
                its trap runs, and busybox httpd -vv prints "url:/" when a request arrives at the pod and "response:200"
-  ID.journal   "machine unix_ts ... STOP_GATE_LEADER instance=APP/main/N after_ms=MS how" lines of every daemon's journal
+  ID.journal   "machine unix_ts ... STOP_GATE instance=APP/main/N waited_ms=MS passed" lines of every daemon's journal
                (NCA_PROBE set): the leader's stop gate passing, MS after the pod's withdrawal from the machines' proxies
                and resolvers
 
@@ -16,7 +16,7 @@ that started after the SIGTERM and were answered by it, the last arrival before 
 ignores SIGTERM) the time from SIGTERM to SIGKILL. Exit status 1 when a bound is violated:
   requests after SIGTERM: 0 (access log and stream)
   withdrawal to SIGTERM: at most 6.0 s (5 s gate plus about a second); a missing gate line is a violation
-  trap image: process exit within 5 s of SIGTERM (the pod is gone); ignoring image: SIGKILL 30.0 to 32 s after SIGTERM
+  trap image: the container has exited within 5 s of the stop command T0 (DECISIONS 81); ignoring image: SIGKILL 30.0 to 32 s after SIGTERM
   failed stream requests with surviving pods: 0
 """
 import datetime
@@ -49,9 +49,12 @@ flow = [l.split() for l in open(f"{work}/{sid}.flow")]
 gates = []  # (pass_ts, app, slot, after_ms, how)
 try:
     for line in open(f"{work}/{sid}.journal"):
-        m = re.search(r"^(\S+) (\d+\.\d+) .*STOP_GATE_LEADER instance=(\S+) after_ms=(\d+) (.*)$", line)
+        # the host that sends the SIGTERM prints "STOP_GATE instance=APP/main/N waited_ms=MS passed" when the gate has passed
+        # (MS: how long it waited since it first saw the gate); the leader prints "STOP_GATE_LEADER instance=... after_ms=MS how"
+        # when it passes a gate (MS: since the withdrawal). Both give a withdrawal time: line time less MS.
+        m = re.search(r"^(\S+) (\d+\.\d+) .*STOP_GATE(?:_LEADER)? instance=(\S+) (?:waited|after)_ms=(\d+)\s*(.*)$", line)
         if m:
-            gates.append((float(m.group(2)), m.group(3), int(m.group(4)), m.group(5).strip()))
+            gates.append((float(m.group(2)), m.group(3), int(m.group(4)), m.group(5).strip() or "passed"))
 except FileNotFoundError:
     pass
 
@@ -100,7 +103,7 @@ for n in sorted(stopped):
     g = max(cands, key=lambda x: x[0]) if cands else None
     if g is None:
         w2t = None
-        bad.append(f"{n}: no STOP_GATE_LEADER line for {inst}")
+        bad.append(f"{n}: no STOP_GATE line for {inst}")
     else:
         w2t = t_sig - (g[0] - g[2] / 1000)
         w2t_all.append(w2t)
@@ -123,9 +126,10 @@ for n in sorted(stopped):
             bad.append(f"{n}: no die event")
         else:
             gap = t_die - t_evt
-            extra = f" exit-after-sigterm {gap:.2f}s"
-            if gap > 5.0:
-                bad.append(f"{n}: exited {gap:.2f} s after SIGTERM (want within 5 s)")
+            since_cmd = t_die - t0 / 1000
+            extra = f" exit-after-sigterm {gap:.2f}s exit-after-stop-command {since_cmd:.2f}s"
+            if since_cmd > 5.0:
+                bad.append(f"{n}: the container exited {since_cmd:.2f} s after the stop command (want at most 5 s, DECISIONS 81)")
     rows.append(f"  {n}: withdrawal-to-SIGTERM {'%.2f s' % w2t if w2t is not None else 'n/a'} ({src}); {len(after)} arrivals at the pod after SIGTERM, {len(late)} stream requests after it; last arrival {last} s before SIGTERM{extra}")
 failed_all = [r for r in flow if r[4] != "200"]
 if survivors and failed_all:

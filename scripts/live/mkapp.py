@@ -42,7 +42,7 @@ def main() -> None:
         "image": a.image, "port": a.port, "cpu": a.cpu, "memory": int(a.mem * MIB),
         "max_cpu": None, "max_memory": None, "env": env,
         "command": ["sh", "-c", a.cmd] if a.cmd else None,
-        "health": a.health, "metrics_port": None,
+        "health": None if a.health in ("", "none") else a.health, "metrics_port": None,
     }
     labels = dict(x.split("=", 1) for x in a.label)
     if a.cron:

@@ -710,17 +710,19 @@ probe_env() {
 }
 
 step_signals() {
-	local img cause n=0 id ok rc t0 want m left t_epoch
+	local img cause n=0 id ok rc t0 want m left t_epoch swpid
+	[ -s "$WORK/auth.hdr" ] || (umask 077 && printf 'Authorization: Bearer %s\n' "$(cat "$KEY_FILE")" >"$WORK/auth.hdr")
 	probe_env on
 	for img in trap2 ignore; do
 		for cause in scale update restart stop remove; do
 			n=$((n + 1))
 			id="sg$n"
+			if [ -n "${SIG_ONLY:-}" ]; then case " $SIG_ONLY " in *" $cause/${img%2} "*) ;; *) continue ;; esac; fi
 			events_start
 			mkdeploy "$id" 150 --image busybox:stable --scale 3 --cpu 0.05 --mem 48 --health /healthz --cmd "$(sig_cmd "$id" 1 "$img")" --route "$id.b2.test" || { fail COR-213 "deploy of $id ($cause/$img) failed"; continue; }
 			sleep 3
 			: >"$WORK/$id.before"
-			for m in m1 m2 m3; do
+			for m in m1 m2 m3 m4; do
 				ctns_on "$m" | awk -v m="$m" -v a="$id/" 'index($2, a) == 1 { print m, $1, $5 }' | while read -r mm cid nm; do
 					echo "$mm $cid $nm $(mx "$mm" docker exec "$cid" cat /www/index.html </dev/null | awk '{print $1}')" >>"$WORK/$id.before"
 				done
@@ -730,6 +732,9 @@ step_signals() {
 				docker exec -d "$(ctr "$mm")" sh -c "docker logs -t -f $cid > /root/plog-$nm.txt 2>&1"
 			done <"$WORK/$id.before"
 			stream_start "$id" "$id.b2.test" 0.02 1
+			rm -f "$WORK/$id.sw"
+			python3 "$HERE/podwatch.py" "https://$(ip_of m1):7400" "$WORK/auth.hdr" "$id" 300 0.25 "$WORK/$id.sw" >/dev/null 2>>"$LOG" &
+			swpid=$!
 			sleep 4
 			t_epoch=$(date +%s)
 			t0=$(now_ms)
@@ -744,16 +749,18 @@ step_signals() {
 			# wait until none of the old containers is left running except the survivors
 			old_left() {
 				left=0
-				for m in m1 m2 m3; do left=$((left + $(ctns_on "$m" | awk -v a="$id/" 'index($2, a) == 1' | grep -cFf <(awk '{print $3}' "$WORK/$id.before")))); done
+				for m in m1 m2 m3 m4; do left=$((left + $(ctns_on "$m" | awk -v a="$id/" 'index($2, a) == 1' | grep -cFf <(awk '{print $3}' "$WORK/$id.before")))); done
 				[ "$left" -le "$want" ]
 			}
-			wait_until 120 "old containers of $id gone" old_left
+			wait_until 270 "old containers of $id gone" old_left
 			sleep 4
 			stream_stop "$id"
+			kill "$swpid" 2>/dev/null
+			wait "$swpid" 2>/dev/null
 			term_report "$id" >"$WORK/$id.terms"
 			: >"$WORK/$id.journal"
-			for m in m1 m2 m3; do
-				mx "$m" journalctl -u nca --since "@$((t_epoch - 2))" -o short-unix --no-pager </dev/null 2>/dev/null | grep STOP_GATE_LEADER | sed "s/^/$m /" >>"$WORK/$id.journal"
+			for m in m1 m2 m3 m4; do
+				mx "$m" journalctl -u nca --since "@$((t_epoch - 2))" -o short-unix --no-pager </dev/null 2>/dev/null | grep 'STOP_GATE' | sed "s/^/$m /" >>"$WORK/$id.journal"
 			done
 			while read -r mm cid nm _; do mx "$mm" cat "/root/plog-$nm.txt" </dev/null >"$WORK/$id.plog.$nm" 2>/dev/null; done <"$WORK/$id.before"
 			python3 "$HERE/sig_analyse.py" "$WORK" "$id" "$cause" "${img%2}" "$t0" "$([ "$cause" = scale ] || [ "$cause" = update ] || [ "$cause" = restart ] && echo 1 || echo 0)" >"$WORK/$id.sig" 2>>"$LOG"
@@ -761,11 +768,14 @@ step_signals() {
 			[ "$rc" = 0 ] && ok=1 || ok=0
 			verdict COR-213 "$ok" "$(head -n 1 "$WORK/$id.sig")"
 			tail -n +2 "$WORK/$id.sig" | while read -r l; do log "COR-213 $id $l"; printf 'ROW %s %s\n' "$id" "$l"; done
+			python3 "$HERE/sig_status.py" "$WORK/$id.sw" "$cause" "$t0" >"$WORK/$id.status" 2>>"$LOG"
+			[ $? = 0 ] && ok=1 || ok=0
+			verdict COR-213 "$ok" "$cause/${img%2}: $(head -n 1 "$WORK/$id.status")"
 			[ "$cause" = remove ] || nca_on m1 app remove "$id" >>"$LOG" 2>&1
 		done
 	done
 	probe_env off
-	note COR-213 "this run: 5 stop causes x 2 images at 50 requests per second per ingress machine and host; withdrawal time from the leader's STOP_GATE_LEADER line (NCA_PROBE on) less its after_ms, SIGTERM time from the pod's own log, arrivals from the pod's access log (httpd -vv); the record's 'pod stopped within 5 s of the stop command' is read as: the process exited within 5 s of its SIGTERM; not run here: the persistent-volume sigterm file variant (11) and the negative control (a build that kills at 20 s)"
+	note COR-213 "this run: 5 stop causes x 2 images at 50 requests per second per ingress machine and host; withdrawal time from the STOP_GATE line of the machine that sends the SIGTERM (NCA_PROBE on) less its waited_ms, SIGTERM time from the pod's own log, arrivals from the pod's access log (httpd -vv); for the trap image the container's exit (Docker die event) is measured from the moment the stop command was sent and must be at most 5 s (DECISIONS 81); the status words per cause come from the pod list sampled every 0.25 s; not run here: the persistent-volume sigterm file variant (11) and the negative control (a build that kills at 20 s)"
 	return 0
 }
 
@@ -1082,12 +1092,18 @@ PY
 	verdict COR-212 "$ok" "the pod's own CGI log (clock in whole seconds): $(cat "$WORK/probe-analyse.out")"
 	# held at 503 for 9 s (at most two failed ready probes at the 5 s cadence): stays ready
 	mx "$mm" docker exec "$cid" sh -c "echo 503 > /tmp/ready" </dev/null
-	local lost=0 j
-	for j in $(seq 1 45); do
+	local lost=0 j t_hold
+	t_hold=$(now_ms)
+	while [ $(($(now_ms) - t_hold)) -lt 9000 ]; do
 		[ "$(pod_ready pr | cut -c1)" = 1 ] || lost=1
 		sleep 0.2
 	done
 	mx "$mm" docker exec "$cid" sh -c "echo 200 > /tmp/ready" </dev/null
+	t_hold=$(now_ms)
+	while [ $(($(now_ms) - t_hold)) -lt 15000 ]; do
+		[ "$(pod_ready pr | cut -c1)" = 1 ] || lost=1
+		sleep 0.2
+	done
 	[ "$lost" = 0 ] && ok=1 || ok=0
 	verdict COR-212 "$ok" "ready held at 503 for 9 s (at most 2 failed ready probes at the 5 s cadence) polled every 0.2 s: the pod $([ "$lost" = 0 ] && echo stays || echo LEFT) ready"
 	wait_ready_again() { [ "$(pod_ready pr | cut -c1)" = 1 ]; }
@@ -1665,7 +1681,7 @@ age = None
 for k, v in list(loc.items()) + list((d.get("cluster") or {}).items()):
     if "age" in k and isinstance(v, (int, float)):
         age = v / 1000 if k.endswith("_ms") else v
-print(int(time.time() * 1000), m, rc, ms, loc.get("role"), loc.get("leader"), age, sorted(k for k in loc if "age" in k or "view" in k))
+print(int(time.time() * 1000), m, rc, ms, loc.get("role"), loc.get("leader") or loc.get("leader_addr"), age, sorted(k for k in loc if "age" in k or "view" in k))
 PY
 		done
 		sleep 10
