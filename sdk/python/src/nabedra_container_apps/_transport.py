@@ -13,8 +13,8 @@ Interface for the other SDK modules (everything else here is private):
   request ID, data).
 - ``transport.paginate(path, *, query=None, limit=None) -> list[Any]`` and
   ``transport.iter_pages(...)``: follow ``next_page_token``.
-- ``transport.stream(path, *, query=None, idle_timeout=45.0, retry=True) -> Stream``: an NDJSON
-  stream (§13) on its own connection.
+- ``transport.stream(path, *, query=None, idle_timeout=45.0, retry=True, budget=None,
+  replace_invalid=False) -> Stream``: an NDJSON stream (§13) on its own connection.
 - ``transport.close()``, ``transport.closed``, ``transport.endpoint``, ``transport.cluster_id``,
   ``transport.server_info``.
 - ``transport.mask(text, redact=())`` and ``transport.mask_error(error, redact=())``: the one
@@ -711,9 +711,16 @@ def _decode_json(data: bytes) -> Any:
 class Stream:
     """An NDJSON stream (§13) on its own connection.
 
-    Iterating yields one decoded JSON value per non-empty line; empty keepalive lines are
-    skipped. A line ``{"error": {...}}`` raises the mapped error and ends the stream. The clean
-    end of the body ends the iteration. A connection that breaks, or ``idle_timeout`` seconds
+    Iterating yields one decoded JSON value per non-empty line (ended by ``\\n`` or ``\\r\\n``);
+    empty keepalive lines are skipped. A line is decoded only once it is whole, so a line (or a
+    multi-byte character) split across reads comes out whole. With ``replace_invalid`` (the log
+    streams, PYCOR-019) bytes of a line that are not UTF-8 are replaced by U+FFFD before the line
+    is read as JSON; without it such a line is a line that is not JSON. A line that is not JSON
+    raises ``TransportError`` (``invalid_response``) and ends the stream. A line
+    ``{"error": {...}}`` raises the mapped error and ends the stream. The clean end of the body
+    ends the iteration; a last line the body ends without a terminator is read like any other
+    line when it is whole JSON, so its record is not lost, and is a break when it is cut short
+    (not JSON). A connection that breaks, or ``idle_timeout`` seconds
     without any line, raises ``TransportError`` and sets ``broken`` (a resumable break). After
     :meth:`close` (from any thread) the iteration ends with ``StopIteration`` within 0.1 s; after
     the client closes it raises ``TransportError``. ``headers`` are the answer's lowercase
@@ -721,13 +728,23 @@ class Stream:
     """
 
     def __init__(
-        self, transport: Transport, conn: _Conn, reader: _Body, headers: Mapping[str, str], idle: float | None
+        self,
+        transport: Transport,
+        conn: _Conn,
+        reader: _Body,
+        headers: Mapping[str, str],
+        idle: float | None,
+        *,
+        replace_invalid: bool = False,
     ) -> None:
         self._transport = transport
         self._conn: _Conn | None = conn
         self._reader = reader
         self._idle = idle
+        self._replace_invalid = replace_invalid
         self._pending = bytearray()
+        # The body ended cleanly; what is left in ``_pending`` is its last, unterminated line.
+        self._eof = False
         self._lock = threading.Lock()
         self._closed = False
         self._done = False
@@ -758,14 +775,25 @@ class Stream:
                     self._release()
                     raise StopIteration
                 index = self._pending.find(b"\n")
-                if index >= 0:
-                    raw = bytes(self._pending[:index]).rstrip(b"\r")
-                    del self._pending[: index + 1]
+                if index >= 0 or (self._eof and self._pending):
+                    last = index < 0
+                    if last:
+                        raw = bytes(self._pending)
+                        self._pending.clear()
+                    else:
+                        raw = bytes(self._pending[:index])
+                        del self._pending[: index + 1]
+                    raw = raw.rstrip(b"\r")
                     if not raw.strip():
                         continue
                     try:
-                        value = decode(raw)
+                        value = decode(raw.decode("utf-8", "replace") if self._replace_invalid else raw)
                     except NotJSON as error:
+                        if last:
+                            # Cut short: the rest of the line never came (a resumable break).
+                            self.broken = True
+                            failure = TransportError(f"the stream from {self._transport.endpoint} ended inside a line")
+                            break
                         failure = self._transport.mask_error(
                             _malformed_answer(
                                 f"the stream from {self._transport.endpoint} sent a line that is not JSON: {error.reason}",
@@ -777,6 +805,9 @@ class Stream:
                         failure = self._transport._wire_error(None, value, self.request_id, ())
                         break
                     return value
+                if self._eof:
+                    self._release()
+                    raise StopIteration
                 if len(self._pending) > MAX_LINE:
                     failure = TransportError(f"the stream from {self._transport.endpoint} sent a line that is too long")
                     break
@@ -804,12 +835,12 @@ class Stream:
                     failure = TransportError(f"the stream from {self._transport.endpoint} broke: {problem}")
                     break
                 if not data:
-                    if self._pending.strip():
-                        self.broken = True
-                        failure = TransportError(f"the stream from {self._transport.endpoint} ended inside a line")
-                        break
-                    self._release()
-                    raise StopIteration
+                    # The body is complete: release the connection now, then read what is left.
+                    self._eof = True
+                    conn, self._conn = self._conn, None
+                    if conn is not None:
+                        conn.close()
+                    continue
                 self._pending += data
             self._release()
         raise failure
@@ -1013,11 +1044,13 @@ class Transport:
         idle_timeout: float | None = STREAM_IDLE_SECONDS,
         retry: bool = True,
         budget: float | None = None,
+        replace_invalid: bool = False,
     ) -> Stream:
         """Opens an NDJSON ``GET`` stream (§13). Opening follows the §6.2 budget for reads
         (``retry=False``: one attempt, for callers with their own reconnect loop; ``budget``: at
         most that many seconds, as for :meth:`exchange`). Errors before the stream starts
-        (``410 cursor_expired``, ``404``...) raise the mapped error."""
+        (``410 cursor_expired``, ``404``...) raise the mapped error. ``replace_invalid``: bytes
+        of a line that are not UTF-8 are replaced by U+FFFD (the log streams, see :class:`Stream`)."""
         self._check_request("GET", path, None)
         self._check_usable()
         target = path + self._query(query)
@@ -1027,7 +1060,9 @@ class Transport:
             "GET", path, target, None, None, None, (), call_deadline, stream=True, attempts=MAX_ATTEMPTS if retry else 1
         )
         assert answer.conn is not None and answer.reader is not None
-        stream = Stream(self, answer.conn, answer.reader, answer.headers, idle_timeout)
+        stream = Stream(
+            self, answer.conn, answer.reader, answer.headers, idle_timeout, replace_invalid=replace_invalid
+        )
         with self._lock:
             closed = self._closed_event.is_set()
             if not closed:
