@@ -1176,6 +1176,13 @@ async fn a_batch_is_one_revision_and_never_seen_half_applied() {
     one_changed[4] = small("xa-4").scale(0).label("c", "d").build();
     let r = vs[2].deploy_batch(one_changed).await.ok();
     assert_eq!((action(&r), rev(&r)), ("updated", r0 + 3), "{r}");
+    // COR-207 (3): "one revision with 1 change" (a change for the one app that changed, none
+    // for the nine that did not).
+    assert_eq!(
+        changes(&r).len(),
+        1,
+        "a batch of one changed and nine unchanged apps has exactly one change: {r}"
+    );
     assert!(
         changes(&r).iter().all(|c| c["resource_id"]
             .as_str()

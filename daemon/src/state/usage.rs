@@ -200,27 +200,48 @@ fn record_one(ctx: &Ctx<'_>, r: &UsageReport) -> Result<()> {
     }
     // The report lists every meter the machine still has open: it replaces the stored set
     // (a release time apply recorded is kept; the stops were reconciled above, so their rows
-    // go with the closed meters).
+    // go with the closed meters). A meter reported closed while its allocation is still held
+    // is kept as closed until the release: the machine's count of it is final, so a later
+    // release without the machine's confirmation is no stop to charge up to ([`stop_mark`]).
     let released: HashMap<String, i64> = {
         let mut st = ctx.c.prepare_cached(
             "SELECT id, released_ms FROM usage_meter WHERE machine = ?1 AND released_ms IS NOT NULL
-               AND stop_ms IS NULL",
+               AND stop_ms IS NULL AND closed = 0",
         )?;
         let rows = st.query_map([&machine], |row| Ok((row.get(0)?, row.get(1)?)))?;
         rows.collect::<rusqlite::Result<_>>()?
     };
-    ctx.c
-        .execute("DELETE FROM usage_meter WHERE machine = ?1", [&machine])?;
+    ctx.c.execute(
+        "DELETE FROM usage_meter WHERE machine = ?1 AND closed = 0",
+        [&machine],
+    )?;
+    // A closed meter whose allocation went by a path without the release hook is done too.
+    let closed: Vec<String> = {
+        let mut st = ctx
+            .c
+            .prepare_cached("SELECT id FROM usage_meter WHERE machine = ?1 AND closed = 1")?;
+        let rows = st.query_map([&machine], |row| row.get(0))?;
+        rows.collect::<rusqlite::Result<_>>()?
+    };
+    for id in closed {
+        if !allocation_held(ctx.c, &machine, &id)? {
+            ctx.c.execute(
+                "DELETE FROM usage_meter WHERE machine = ?1 AND id = ?2",
+                params![machine, id],
+            )?;
+        }
+    }
     for m in r
         .meters
         .iter()
         .filter(|m| m.kind != USAGE_VOLUME_MEASUREMENT)
     {
-        if !m.closed {
+        let closed_held = m.closed && m.stop.is_none() && allocation_held(ctx.c, &machine, &m.id)?;
+        if !m.closed || closed_held {
             ctx.c.prepare_cached(
                 "INSERT OR REPLACE INTO usage_meter (machine, id, kind, resource_id, labels, machine_labels,
-                   cpu_milli, memory_bytes, run, settled_ms, released_ms)
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)",
+                   cpu_milli, memory_bytes, run, settled_ms, released_ms, closed)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)",
             )?
             .execute(params![
                 machine,
@@ -233,7 +254,12 @@ fn record_one(ctx: &Ctx<'_>, r: &UsageReport) -> Result<()> {
                 db::i(m.memory_bytes),
                 m.run,
                 m.settled_ms,
-                released.get(&m.id)
+                if m.closed {
+                    None
+                } else {
+                    released.get(&m.id)
+                },
+                m.closed
             ])?;
         }
         if let Some(run) = &m.run {
@@ -300,77 +326,173 @@ pub(crate) fn allocation_released(ctx: &Ctx<'_>, a: &AllocationRecord) -> Result
     if unreachable {
         return stop_mark(ctx, a);
     }
+    let (machine, id) = (
+        a.machine.to_string(),
+        usage_meter_id(&a.instance, a.generation, a.allocated_at),
+    );
+    // A meter the machine already reported closed is done with its allocation.
+    ctx.c
+        .prepare_cached("DELETE FROM usage_meter WHERE machine = ?1 AND id = ?2 AND closed = 1")?
+        .execute(params![machine, id])?;
     ctx.c.prepare_cached(
         "UPDATE usage_meter SET released_ms = ?3 WHERE machine = ?1 AND id = ?2 AND released_ms IS NULL",
     )?
-    .execute(params![
-        a.machine.to_string(),
-        usage_meter_id(&a.instance, a.generation, a.allocated_at),
-        ctx.at
-    ])?;
+    .execute(params![machine, id, ctx.at])?;
+    Ok(())
+}
+
+/// Whether the allocation a meter of `machine` is named after ([`usage_meter_id`]) is still
+/// held.
+fn allocation_held(c: &Connection, machine: &str, meter: &str) -> Result<bool> {
+    let mut parts = meter.rsplitn(3, '@');
+    let (Some(allocated_at), Some(generation), Some(instance)) =
+        (parts.next(), parts.next(), parts.next())
+    else {
+        return Ok(false);
+    };
+    let (Ok(allocated_at), Ok(generation)) =
+        (allocated_at.parse::<i64>(), generation.parse::<i64>())
+    else {
+        return Ok(false);
+    };
+    Ok(c.prepare_cached(
+        "SELECT EXISTS (SELECT 1 FROM allocation WHERE machine = ?1 AND instance = ?2
+           AND generation = ?3 AND allocated_at = ?4)",
+    )?
+    .query_row(params![machine, instance, generation, allocated_at], |r| {
+        r.get(0)
+    })?)
+}
+
+/// A meter row for allocation `a` that its machine never reported: it starts at the
+/// placement (leader time, `pod_detail.created_at`) with the attribution in force now, and
+/// ends at `released_ms` (and, with `stop`, at a committed stop the machine reconciles to).
+fn insert_unreported(ctx: &Ctx<'_>, a: &AllocationRecord, stop: bool) -> Result<()> {
+    let placed = super::rollout::detail_at(ctx.c, &a.instance, a.generation, a.allocated_at)?
+        .map_or(ctx.at, |d| d.created_at)
+        .min(ctx.at);
+    let attributed = attribution(ctx.c, &[(a.instance.clone(), a.generation, a.allocated_at)])?;
+    let entry = attributed.get(a.instance.to_string());
+    let kind = entry
+        .and_then(|e| e.get("kind"))
+        .and_then(Value::as_str)
+        .unwrap_or("app");
+    let resource = entry
+        .and_then(|e| e.get("resource_id"))
+        .and_then(Value::as_str)
+        .unwrap_or(a.instance.app.as_str());
+    let labels: Labels = entry
+        .and_then(|e| e.get("labels"))
+        .and_then(|l| serde_json::from_value(l.clone()).ok())
+        .unwrap_or_default();
+    let machine_labels = db::get_machine(ctx.c, a.machine)?
+        .map(|m| m.info.labels)
+        .unwrap_or_default();
+    ctx.c.execute(
+        "INSERT OR REPLACE INTO usage_meter (machine, id, kind, resource_id, labels, machine_labels,
+           cpu_milli, memory_bytes, run, settled_ms, released_ms, stop_ms, closed)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, NULL, ?9, ?10, ?11, 0)",
+        params![
+            a.machine.to_string(),
+            usage_meter_id(&a.instance, a.generation, a.allocated_at),
+            kind,
+            resource,
+            labels_json(&labels)?,
+            labels_json(&machine_labels)?,
+            db::i(a.cpu_milli),
+            db::i(a.memory_bytes),
+            placed,
+            ctx.at,
+            stop.then_some(ctx.at)
+        ],
+    )?;
     Ok(())
 }
 
 /// The allocation `a` was released at this entry without its machine confirming the stop
 /// (FT-307): its reserved time ends here, whatever the machine reports later. The meter row
-/// keeps the stop until the machine reports the meter closed at it (`usage::UsageStop`); a
-/// meter the machine never reported gets a row that charges nothing here (the machine
-/// charges up to the stop from where its own meter stood, or nothing if it has none).
+/// keeps the stop until the machine reports the meter closed at it (`usage::UsageStop`). A
+/// meter the machine never reported (it died before it saw or reported the placement) gets a
+/// row from the placement: the machine charges from where its own meter stood or, if it has
+/// none, from the placement, up to the stop; if it never comes back, the fill of the removed
+/// machine does. A meter the machine reported closed while the allocation was held is final:
+/// no stop.
 pub(crate) fn stop_mark(ctx: &Ctx<'_>, a: &AllocationRecord) -> Result<()> {
     let machine = a.machine.to_string();
     let id = usage_meter_id(&a.instance, a.generation, a.allocated_at);
-    let row: Option<Option<i64>> = ctx
+    let row: Option<(Option<i64>, bool)> = ctx
         .c
         .query_row(
-            "SELECT released_ms FROM usage_meter WHERE machine = ?1 AND id = ?2",
+            "SELECT released_ms, closed FROM usage_meter WHERE machine = ?1 AND id = ?2",
             params![machine, id],
-            |r| r.get(0),
+            |r| Ok((r.get(0)?, r.get(1)?)),
         )
         .optional()?;
     match row {
-        Some(Some(_)) => {}
-        Some(None) => {
+        Some((_, true)) => {
+            ctx.c.execute(
+                "DELETE FROM usage_meter WHERE machine = ?1 AND id = ?2",
+                params![machine, id],
+            )?;
+        }
+        Some((Some(_), false)) => {}
+        Some((None, false)) => {
             ctx.c.execute(
                 "UPDATE usage_meter SET released_ms = ?3, stop_ms = ?3 WHERE machine = ?1 AND id = ?2",
                 params![machine, id, ctx.at],
             )?;
         }
-        None => {
-            ctx.c.execute(
-                "INSERT INTO usage_meter (machine, id, kind, resource_id, labels, machine_labels,
-                   cpu_milli, memory_bytes, run, settled_ms, released_ms, stop_ms)
-                 VALUES (?1, ?2, 'app', ?3, '{}', '{}', ?4, ?5, NULL, ?6, ?6, ?6)",
-                params![
-                    machine,
-                    id,
-                    a.instance.app,
-                    db::i(a.cpu_milli),
-                    db::i(a.memory_bytes),
-                    ctx.at
-                ],
-            )?;
-        }
+        None => insert_unreported(ctx, a, true)?,
     }
     Ok(())
 }
 
-/// The committed stops `machine` has not reconciled yet.
+/// The committed stops `machine` has not reconciled yet, each with where the cluster's
+/// charge of its meter stands (`usage::UsageStop`).
 pub(crate) fn stops(c: &Connection, machine: MachineId) -> Result<Vec<crate::usage::UsageStop>> {
     let mut st = c.prepare_cached(
-        "SELECT id, stop_ms FROM usage_meter WHERE machine = ?1 AND stop_ms IS NOT NULL ORDER BY id",
+        "SELECT id, stop_ms, settled_ms, kind, resource_id, labels, machine_labels, cpu_milli,
+                memory_bytes, run
+         FROM usage_meter WHERE machine = ?1 AND stop_ms IS NOT NULL ORDER BY id",
     )?;
     let rows = st.query_map([machine.to_string()], |r| {
         Ok(crate::usage::UsageStop {
             id: r.get(0)?,
             stop_ms: r.get(1)?,
+            from_ms: Some(r.get(2)?),
+            kind: r.get(3)?,
+            resource_id: r.get(4)?,
+            labels: labels_of(&r.get::<_, String>(5)?),
+            machine_labels: labels_of(&r.get::<_, String>(6)?),
+            cpu_milli: db::u(r.get(7)?),
+            memory_bytes: db::u(r.get(8)?),
+            run: r.get(9)?,
         })
     })?;
     Ok(rows.collect::<rusqlite::Result<_>>()?)
 }
 
-/// Apply's hook when a machine is removed (`machines::remove`): every meter of it ends now
-/// unless its allocation was released earlier.
-pub(crate) fn machine_removed(ctx: &Ctx<'_>, machine: MachineId) -> Result<()> {
+/// Apply's hook when a machine is removed (`machines::remove`, `allocs` the allocations it
+/// still held): every meter of it ends now unless its allocation was released earlier; an
+/// allocation it never reported is charged from its placement.
+pub(crate) fn machine_removed(
+    ctx: &Ctx<'_>,
+    machine: MachineId,
+    allocs: &[AllocationRecord],
+) -> Result<()> {
+    for a in allocs {
+        let known: bool = ctx.c.query_row(
+            "SELECT EXISTS (SELECT 1 FROM usage_meter WHERE machine = ?1 AND id = ?2)",
+            params![
+                machine.to_string(),
+                usage_meter_id(&a.instance, a.generation, a.allocated_at)
+            ],
+            |r| r.get(0),
+        )?;
+        if !known {
+            insert_unreported(ctx, a, false)?;
+        }
+    }
     ctx.c.execute(
         "UPDATE usage_meter SET released_ms = ?2 WHERE machine = ?1 AND released_ms IS NULL",
         params![machine.to_string(), ctx.at],
@@ -596,7 +718,8 @@ fn meter_volumes(ctx: &Ctx<'_>, only: Option<(&str, &str)>) -> Result<()> {
 
 /// A machine removed for good reports nothing more: its reserved usage after its last
 /// committed report is filled in from its meters up to each allocation's release (or now),
-/// and later reports of it are refused.
+/// and later reports of it are refused. A meter it reported closed is already complete; one
+/// it never reported starts at its placement ([`insert_unreported`]).
 fn fill_removed(ctx: &Ctx<'_>) -> Result<()> {
     let gone: Vec<String> = {
         let mut st = ctx.c.prepare_cached(
@@ -623,7 +746,7 @@ fn fill_removed(ctx: &Ctx<'_>) -> Result<()> {
             let mut st = ctx.c.prepare_cached(
                 "SELECT id, kind, resource_id, labels, machine_labels, cpu_milli, memory_bytes, run,
                         settled_ms, released_ms
-                 FROM usage_meter WHERE machine = ?1 ORDER BY id",
+                 FROM usage_meter WHERE machine = ?1 AND closed = 0 ORDER BY id",
             )?;
             let it = st.query_map([&machine], |r| {
                 Ok((

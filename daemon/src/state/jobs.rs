@@ -714,6 +714,24 @@ pub(crate) fn record_attempt(
                     format!("attempt {n} of {run} has not ended"),
                 ));
             }
+            // AttemptsNeverOverlap: the earlier attempt's container must be gone (its stop
+            // intent confirmed) before the next one is placed. A cancellation recorded as the
+            // next attempt runs nothing and need not wait.
+            let prev_attempt = u32::try_from(*n).unwrap_or(u32::MAX);
+            if !handler_run
+                && state != JobRunState::Cancelled
+                && db::get_alloc(
+                    ctx.c,
+                    &alloc::job_instance(app, job, run, prev_attempt),
+                    u64::from(prev_attempt),
+                )?
+                .is_some()
+            {
+                return Err(violates(
+                    "AttemptsNeverOverlap",
+                    format!("attempt {n} of {run} is still being stopped"),
+                ));
+            }
             if lost {
                 ctx.c.execute(
                     "UPDATE job_run SET state = 'unknown' WHERE id = ?1 AND attempt = ?2",
@@ -890,7 +908,12 @@ pub(crate) fn record_attempt(
     // not start (a failed pull, say).
     let mut exit_report: Option<String> = None;
     if terminal(state) {
-        exit_report = super::rollout::detail(ctx.c, &instance, u64::from(attempt))?
+        let detail = super::rollout::detail(ctx.c, &instance, u64::from(attempt))?;
+        // Whether the attempt's machine reported its container ended by itself.
+        let exited = detail
+            .as_ref()
+            .is_some_and(|d| matches!(d.status.as_deref(), Some("failed" | "stopped")));
+        exit_report = detail
             .filter(|d| d.status.as_deref() == Some("failed"))
             .and_then(|d| d.message);
         let allocation = db::get_alloc(ctx.c, &instance, u64::from(attempt))?;
@@ -909,8 +932,20 @@ pub(crate) fn record_attempt(
             }
             _ => false,
         };
+        // (1.1.0, COR-093) AttemptsNeverOverlap: an attempt failed while its container still
+        // runs (its timeout passed) keeps its allocation as a stop intent. Its machine stops
+        // the container and its removal report deletes the row; only then is the run's next
+        // attempt placed (below and `jobs::job_pass`), so two attempts of one run never run
+        // at once. A container that ended by itself (an exit the machine reported) has
+        // nothing left to stop. Handler runs keep their own rule (`HandlerOrphanFenced`).
+        let stopping = !handler_run
+            && state == JobRunState::Failed
+            && !exited
+            && allocation
+                .as_ref()
+                .is_some_and(|a| a.state == AllocationState::Active);
         match &allocation {
-            Some(a) if orphan => {
+            Some(a) if orphan || stopping => {
                 alloc::stop_intent(ctx, a)?;
             }
             _ => db::delete_alloc(ctx.c, &instance, u64::from(attempt))?,
@@ -941,7 +976,8 @@ pub(crate) fn record_attempt(
         if !v2_run && !handler_run && (done || !super::worker_receipts::active(ctx.c)?) {
             ctx.event(t, data)?;
         }
-        if let Some(allocation) = allocation.filter(|_| !orphan) {
+        // A stop intent's row ends with its removal report (`alloc::delete_released`).
+        if let Some(allocation) = allocation.filter(|_| !orphan && !stopping) {
             // (1.1.0, P10) The end of the attempt's reserved time, as for any released
             // allocation (`alloc::delete_released`): if its machine is removed before it
             // reports the meter closed, the fill of the removed machine stops here instead of

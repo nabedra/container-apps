@@ -624,9 +624,16 @@ impl RaftHandle {
     /// answered `504 unknown_outcome` after the propose timeout (PYCMP-002, PYFT-011: two of
     /// three controllers stopped). The cost on a healthy cluster is one heartbeat round trip,
     /// shared by the writes that arrive together (heartbeats to a voter are coalesced).
+    ///
+    /// It adds no wait of its own when the leadership moves: OpenRaft fails a pending
+    /// confirmation at once when this node stops leading (a hand-over, a higher term), and
+    /// gives up on a quorum that does not answer after one leader lease (its default wait,
+    /// `election_timeout_max`); the time-out here, two leases, only backs that up. A leader
+    /// that is handing over refuses the write before this ([`Self::transfer_leader`]).
     async fn confirm_quorum(&self) -> Result<()> {
         let confirm = self.inner.raft.get_read_linearizer(ReadPolicy::ReadIndex);
-        match tokio::time::timeout(self.inner.cfg.propose_timeout, confirm).await {
+        let backstop = self.inner.cfg.election_timeout_max * 2;
+        match tokio::time::timeout(backstop, confirm).await {
             Ok(Ok(_)) => Ok(()),
             Ok(Err(e)) => Err(Error::unavailable(format!(
                 "{NOT_LEADER}: no quorum confirmed this leader: {e}"
@@ -753,15 +760,9 @@ impl RaftHandle {
             let m = membership_from(&self.metrics());
             m.voters.contains(&me) || m.learners.contains(&me)
         };
-        let leaving = self.is_removed(me)
-            || reader
-                .machine(me)
-                .ok()
-                .flatten()
-                .is_some_and(|r| r.state == OperationalState::Leaving);
         if !member {
             deadline = tokio::time::Instant::now();
-        } else if leaving {
+        } else if self.leaving() {
             deadline =
                 deadline.min(tokio::time::Instant::now() + self.inner.cfg.election_timeout_max);
         }
@@ -832,10 +833,10 @@ impl RaftHandle {
             let leader = {
                 #[cfg(feature = "integration-faults")]
                 let _time = crate::probe::observe(&crate::probe::LEADER_SELECTION);
-                match Self::wait_on_leader(&mut leaders, refused_wait(deadline, refused), refused)
-                    .await
-                {
+                let (until, last) = self.leader_wait_until(&leaders, deadline, refused);
+                match Self::wait_on_leader(&mut leaders, until, refused).await {
                     Some(leader) => leader,
+                    None if last => return Err(Error::unavailable(LEAVING_NO_LEADER)),
                     None if refused.is_some() && tokio::time::Instant::now() < deadline => {
                         refused = None;
                         continue;
@@ -887,6 +888,11 @@ impl RaftHandle {
             };
             match result {
                 Err(e) if is_not_leader(&e) => refused = Some((leader.id, leader.term)),
+                // A machine that is leaving asks no unreachable leader again (see
+                // [`Self::leader_wait_until`]): the client asks another controller.
+                Err(e) if is_unreachable(&e) && self.leaving() => {
+                    return Err(Error::unavailable(LEAVING_NO_LEADER));
+                }
                 Err(e) if is_unreachable(&e) && tokio::time::Instant::now() < deadline => {
                     #[cfg(feature = "integration-faults")]
                     if let Some(attempts) = self.inner.fixture_not_sent.get() {
@@ -1002,6 +1008,56 @@ impl RaftHandle {
         Self::wait_on_leader(&mut self.leader_watch(), deadline, refused).await
     }
 
+    /// Until when a request on this node waits for a leader other than the one that `refused`
+    /// it, and whether it is refused `unavailable` ([`LEAVING_NO_LEADER`]) when none shows by
+    /// then (`true`).
+    ///
+    /// A machine that is leaving the cluster, or has left it, waits for no election (COR-018,
+    /// EDGE-006, decision 36). Once its leave is committed the leader may remove it from the
+    /// group at any moment, and then no leader reaches it again: a node that never received
+    /// the configuration without it campaigns alone, round after round, and its view of the
+    /// leader stays empty, so a request that waited for one would be refused only after the
+    /// whole leader wait (the propose timeout). Its requests go to the leader it knows. With
+    /// none, they are refused at once, and after a refusal they wait one [`RETRY_PAUSE`] for
+    /// another leader (a leaving leader refuses writes while it hands its leadership over,
+    /// [`Self::transfer_leader`]): the client asks another controller, which can take them.
+    fn leader_wait_until(
+        &self,
+        leaders: &watch::Receiver<Option<LeaderInfo>>,
+        deadline: tokio::time::Instant,
+        refused: Option<(MachineId, u64)>,
+    ) -> (tokio::time::Instant, bool) {
+        let until = refused_wait(deadline, refused);
+        let known = leaders
+            .borrow()
+            .as_ref()
+            .is_some_and(|l| refused != Some((l.id, l.term)));
+        if known || !self.leaving() {
+            return (until, false);
+        }
+        let pause = if refused.is_some() {
+            RETRY_PAUSE
+        } else {
+            Duration::ZERO
+        };
+        (until.min(tokio::time::Instant::now() + pause), true)
+    }
+
+    /// This machine is leaving the cluster or has left it: its own applied state shows it
+    /// leaving, or lists it as removed.
+    fn leaving(&self) -> bool {
+        let me = MachineId(self.inner.me);
+        self.is_removed(me)
+            || self
+                .inner
+                .store
+                .reader()
+                .machine(me)
+                .ok()
+                .flatten()
+                .is_some_and(|r| r.state == OperationalState::Leaving)
+    }
+
     async fn wait_on_leader(
         rx: &mut watch::Receiver<Option<LeaderInfo>>,
         deadline: tokio::time::Instant,
@@ -1046,30 +1102,28 @@ impl RaftHandle {
         };
         match reply {
             Ok(None) => Ok(None),
-            Ok(Some(bytes)) => serde_json::from_slice::<ForwardAnswer>(&bytes)
-                .map(Some)
-                .map_err(|e| {
-                    Error::unknown_outcome(format!(
-                        "undecodable answer to a forwarded proposal: {e}"
-                    ))
-                }),
+            Ok(Some((status, _, bytes))) if status.is_success() => serde_json::from_slice::<
+                ForwardAnswer,
+            >(&bytes)
+            .map(Some)
+            .map_err(|e| {
+                Error::unknown_outcome(format!("undecodable answer to a forwarded proposal: {e}"))
+            }),
+            Ok(Some((status, headers, bytes))) => {
+                let refusal = headers
+                    .get(net::PROPOSAL_HEADER)
+                    .and_then(|v| v.to_str().ok());
+                Err(forwarded_error(
+                    crate::api::client::decode_error(status.as_u16(), &bytes),
+                    refusal,
+                ))
+            }
             // Never written: nothing was proposed; the caller may wait for another leader.
             Err(net::CallError::NotSent(e)) => Err(Error::unavailable(format!(
                 "{LEADER_UNREACHABLE}: {}",
                 e.message
             ))),
-            Err(net::CallError::Answered(e)) if is_not_leader(&e) => Err(e),
-            // The leader's peer authentication fenced this machine (removed from the group
-            // while its daemon still runs): nothing was proposed, and another controller can
-            // take the write (COR-018/EDGE-006).
-            Err(net::CallError::Answered(e)) if e.code == ErrorCode::Gone => {
-                Err(Error::unavailable(
-                    "this machine has left the cluster: send the request to another controller",
-                ))
-            }
-            Err(net::CallError::Answered(e)) if e.code != ErrorCode::Unavailable => Err(e),
-            // Anything else may have happened after the leader received the proposal: the
-            // outcome is unknown.
+            // Written and not answered: the leader may have proposed it.
             Err(net::CallError::Answered(e) | net::CallError::Lost(e)) => Err(
                 Error::unknown_outcome(format!("forwarding failed: {}", e.message)),
             ),
@@ -1204,11 +1258,10 @@ impl RaftHandle {
         let deadline = tokio::time::Instant::now() + self.leader_wait();
         let mut refused: Option<(MachineId, u64)> = None;
         let index = loop {
-            let leader = match self
-                .wait_leader_until(refused_wait(deadline, refused), refused)
-                .await
-            {
+            let (until, last) = self.leader_wait_until(&self.leader_watch(), deadline, refused);
+            let leader = match self.wait_leader_until(until, refused).await {
                 Some(leader) => leader,
+                None if last => return Err(Error::unavailable(LEAVING_NO_LEADER)),
                 None if refused.is_some() && tokio::time::Instant::now() < deadline => {
                     refused = None;
                     continue;
@@ -1268,10 +1321,12 @@ impl RaftHandle {
                     refused = Some((leader.id, leader.term));
                 }
                 // Transport trouble or a slow quorum: ask again shortly (the leader as this
-                // node sees it changes once an election ran).
+                // node sees it changes once an election ran). A machine that is leaving does
+                // not ask again ([`Self::leader_wait_until`]).
                 Err(e)
                     if e.code == ErrorCode::Unavailable
-                        && tokio::time::Instant::now() < deadline =>
+                        && tokio::time::Instant::now() < deadline
+                        && !self.leaving() =>
                 {
                     tokio::time::sleep_until(
                         deadline.min(tokio::time::Instant::now() + RETRY_PAUSE),
@@ -1281,7 +1336,14 @@ impl RaftHandle {
                 Err(e) => return Err(e),
             }
         };
-        // Wait until this node has applied up to the read index.
+        // Wait until this node has applied up to the read index. A machine that is leaving may
+        // be removed from the group before the index reaches it, and then never applies it:
+        // it waits at most one election timeout, as [`Self::wait_applied`] does, and the read
+        // is refused (COR-018/EDGE-006: a write that reads first is answered promptly).
+        let mut wait = self.inner.cfg.propose_timeout;
+        if self.metrics().last_applied.map(|l| l.index).unwrap_or(0) < index && self.leaving() {
+            wait = wait.min(self.inner.cfg.election_timeout_max);
+        }
         let reached = async {
             loop {
                 let applied = self.metrics().last_applied.map(|l| l.index).unwrap_or(0);
@@ -1292,7 +1354,7 @@ impl RaftHandle {
                 let _ = tokio::time::timeout(Duration::from_millis(50), rx.changed()).await;
             }
         };
-        tokio::time::timeout(self.inner.cfg.propose_timeout, reached)
+        tokio::time::timeout(wait, reached)
             .await
             .map_err(|_| Error::unavailable("read barrier: this node lags the leader"))
     }
@@ -2142,6 +2204,10 @@ fn proposal_commands(command: &Command) -> Result<&[Command]> {
 
 /// The leader this node knows could not be reached and nothing was sent to it.
 const LEADER_UNREACHABLE: &str = "leader unreachable";
+/// A request on a machine that is leaving the cluster, which knows no leader to send it to
+/// ([`RaftHandle::leader_wait_until`]): nothing was proposed.
+const LEAVING_NO_LEADER: &str = "this machine is leaving the cluster and knows no leader to send \
+     the request to: send it to another controller";
 /// Pause before asking an unreachable leader again, or one that refused as not the leader.
 const RETRY_PAUSE: Duration = Duration::from_millis(100);
 
@@ -2167,6 +2233,52 @@ fn is_unreachable(e: &Error) -> bool {
 
 fn is_not_leader(e: &Error) -> bool {
     e.code == ErrorCode::Unavailable && e.message.starts_with(NOT_LEADER)
+}
+
+/// What the leader tells a forwarding follower about a proposal it answers with error `e`
+/// ([`net::PROPOSAL_HEADER`]): every error of the propose route except `unknown_outcome` is
+/// answered before anything is appended (v2.md §5: `503` means not proposed), so it is a
+/// refusal, [`net::REFUSED_NOT_LEADER`] when another leader may take the proposal. `None`:
+/// the outcome is unknown.
+pub(crate) fn proposal_refusal(e: &Error) -> Option<&'static str> {
+    match e.code {
+        ErrorCode::UnknownOutcome => None,
+        _ if is_not_leader(e) => Some(net::REFUSED_NOT_LEADER),
+        _ => Some(net::REFUSED),
+    }
+}
+
+/// The follower's error for the leader's error answer `e` to a forwarded proposal, with the
+/// leader's [`net::PROPOSAL_HEADER`] (`refusal`). A refusal keeps its code, so a `503` stays
+/// `503 unavailable` (nothing was proposed); a refusal as not the leader is retried on the next
+/// leader. An answer the leader did not mark as a refusal leaves the outcome unknown unless its
+/// code says what happened: `504` is `unknown_outcome`, and so is a `503` the leader's propose
+/// route did not answer itself (a proxy, a stopping server).
+fn forwarded_error(e: Error, refusal: Option<&str>) -> Error {
+    // The leader's peer authentication fenced this machine (removed from the group while its
+    // daemon still runs): nothing was proposed, and another controller can take the write
+    // (COR-018/EDGE-006).
+    if e.code == ErrorCode::Gone {
+        return Error::unavailable(
+            "this machine has left the cluster: send the request to another controller",
+        );
+    }
+    match refusal {
+        Some(net::REFUSED_NOT_LEADER) if e.code == ErrorCode::Unavailable => {
+            if e.message.starts_with(NOT_LEADER) {
+                e
+            } else {
+                Error::unavailable(format!("{NOT_LEADER}: {}", e.message))
+            }
+        }
+        Some(net::REFUSED_NOT_LEADER | net::REFUSED) => e,
+        // Not a refusal of the leader's: a definite answer keeps its code, an unavailable one
+        // may have come after the leader received the proposal.
+        _ if e.code == ErrorCode::Unavailable => {
+            Error::unknown_outcome(format!("forwarding failed: {}", e.message))
+        }
+        _ => e,
+    }
 }
 
 fn map_write_err(e: RaftError<TypeConfig, ClientWriteError<TypeConfig>>) -> Error {

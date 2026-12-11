@@ -73,31 +73,12 @@ impl Rt {
 
     /// Running containers of `app` in the fake Docker.
     pub fn ctrs(&self, app: &str) -> Vec<Ctr> {
-        self.c
-            .world
-            .running_of(&format!("{app}/"))
-            .into_iter()
-            .map(|c| Ctr {
-                id: c.id.clone(),
-                alloc: c.alloc().unwrap_or_default(),
-                generation: c.generation().unwrap_or(0),
-            })
-            .collect()
+        ctrs_in(&self.c, app)
     }
 
     /// How many times the runtime was asked to stop one of these containers.
     pub fn stops_of(&self, container_ids: &[String]) -> usize {
-        self.c
-            .world
-            .calls()
-            .iter()
-            .filter(|c| {
-                c.op == Op::Stop
-                    && c.container
-                        .as_ref()
-                        .is_some_and(|id| container_ids.contains(id))
-            })
-            .count()
+        stops_in(&self.c, container_ids)
     }
 
     /// Makes the probes of every container whose image or alloc label contains `pattern`
@@ -105,6 +86,34 @@ impl Rt {
     pub fn health(&self, pattern: &str, ready: bool, live: bool) {
         self.c.world.set_health(pattern, FakeHealth { ready, live });
     }
+}
+
+/// Running containers of `app` in the fake Docker of any cluster (`Rt::ctrs` for a fleet of the
+/// shared machine helpers).
+pub fn ctrs_in(c: &Cluster, app: &str) -> Vec<Ctr> {
+    c.world
+        .running_of(&format!("{app}/"))
+        .into_iter()
+        .map(|c| Ctr {
+            id: c.id.clone(),
+            alloc: c.alloc().unwrap_or_default(),
+            generation: c.generation().unwrap_or(0),
+        })
+        .collect()
+}
+
+/// How many times the runtime of any cluster was asked to stop one of these containers.
+pub fn stops_in(c: &Cluster, container_ids: &[String]) -> usize {
+    c.world
+        .calls()
+        .iter()
+        .filter(|c| {
+            c.op == Op::Stop
+                && c.container
+                    .as_ref()
+                    .is_some_and(|id| container_ids.contains(id))
+        })
+        .count()
 }
 
 /// One running container of the fake Docker.

@@ -86,9 +86,13 @@ pub fn admin_routes(ctx: ApiContext) -> axum::Router {
 
 /// `/v2/...` and `/v1/...` on the Unix socket.
 pub fn admin_router(ctx: ApiContext) -> axum::Router {
-    admin_routes(ctx.clone())
-        .fallback(http::fallback)
-        .layer(axum::middleware::from_fn_with_state(ctx, v2::handshake))
+    outer_layers(admin_routes(ctx.clone()).fallback(http::fallback), ctx)
+}
+
+/// The layers around every router this daemon serves: the `/v2` handshake, then (outermost)
+/// the request id and the error envelope (v2.md §5).
+fn outer_layers(app: axum::Router, ctx: ApiContext) -> axum::Router {
+    app.layer(axum::middleware::from_fn_with_state(ctx, v2::handshake))
         .layer(axum::middleware::from_fn(http::request_id))
 }
 
@@ -108,8 +112,8 @@ pub async fn serve(
     let mut handles = Vec::new();
 
     let unix = http::UnixSocketListener::bind(&ctx.cfg.socket_path)?;
-    let app = admin_router(ctx.clone());
-    handles.push(spawn_server(unix, app, shutdown.clone()));
+    let app = admin_routes(ctx.clone()).fallback(http::fallback);
+    handles.push(spawn_server(unix, app, ctx.clone(), shutdown.clone()));
 
     if let Some(cluster) = &ctx.cluster {
         let tls = crate::auth::PeerTls::new(&cluster.identity)?;
@@ -131,13 +135,7 @@ pub async fn serve(
         } else {
             app.fallback(worker_tls_fallback)
         };
-        let app = app
-            .layer(axum::middleware::from_fn_with_state(
-                ctx.clone(),
-                v2::handshake,
-            ))
-            .layer(axum::middleware::from_fn(http::request_id));
-        handles.push(spawn_server(listener, app, shutdown.clone()));
+        handles.push(spawn_server(listener, app, ctx.clone(), shutdown.clone()));
     }
     Ok(handles)
 }
@@ -158,9 +156,12 @@ async fn worker_tls_fallback(uri: axum::http::Uri) -> http::ApiError {
     }
 }
 
+/// Serves `app` (its routes and fallback, without [`outer_layers`]) on `listener` until the
+/// shutdown.
 fn spawn_server<L>(
     listener: L,
     app: axum::Router,
+    ctx: ApiContext,
     shutdown: tokio::sync::watch::Receiver<bool>,
 ) -> tokio::task::JoinHandle<()>
 where
@@ -171,7 +172,9 @@ where
     // Each accepted connection is served by its own task, which outlives this one: dropping
     // the server future only stops accepting. So every request and every response body
     // watches `stop` (sent at the hard stop, and seen as well when this task ends or is
-    // aborted, its sender dropped) and ends with it, which ends its connection.
+    // aborted, its sender dropped) and ends with it, which ends its connection. The stop
+    // layer sits inside the request id layer, so the answer it gives a request it ends has
+    // the error envelope and the request id like every other error (v2.md §5).
     let (stop_tx, stop_rx) = tokio::sync::watch::channel(false);
     let app = app.layer(axum::middleware::from_fn_with_state(
         Stops {
@@ -180,6 +183,7 @@ where
         },
         until_stop,
     ));
+    let app = outer_layers(app, ctx);
     tokio::spawn(async move {
         let graceful = http::wait_shutdown(shutdown.clone());
         let server = axum::serve(
@@ -213,8 +217,9 @@ struct Stops {
 }
 
 /// Ends a request at the hard stop of the server that accepted it ([`spawn_server`]): a
-/// handler still running is answered `503 unavailable` (a read's handler as soon as the
-/// shutdown begins), and a response body still being sent is cut, which closes its
+/// handler still running is answered `504 unknown_outcome` (a read's handler `503
+/// unavailable`, as soon as the shutdown begins), and a response body still being sent is cut,
+/// which closes its
 /// connection. An NDJSON stream (events, followed logs,
 /// run logs) never ends by itself, so it ends cleanly, after its last whole frame, as soon as
 /// the shutdown begins: the node stops without waiting out the hard stop, and a client that
@@ -241,7 +246,16 @@ async fn until_stop(
     let response = tokio::select! {
         r = next.run(req) => r,
         () = http::wait_shutdown(cut) => {
-            return http::ApiError(crate::Error::unavailable(SHUTTING_DOWN)).into_response();
+            // v2.md §5: `503` says nothing was done, which holds for a read. A write ended at
+            // the hard stop may already have been proposed: its outcome is unknown.
+            let e = if read {
+                crate::Error::unavailable(SHUTTING_DOWN)
+            } else {
+                crate::Error::unknown_outcome(format!(
+                    "{SHUTTING_DOWN}: the request may or may not have taken effect"
+                ))
+            };
+            return http::ApiError(e).into_response();
         }
     };
     let (parts, body) = response.into_parts();

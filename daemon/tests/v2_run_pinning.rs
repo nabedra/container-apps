@@ -33,8 +33,7 @@
 //! - Labels (plan `cluster/usage.md`: "Each usage row stores a copy of the labels that applied
 //!   while it accumulated. Changing a label starts a new row"): a relabel applies to the rest of
 //!   a run in progress. `labels_*` records that, through the usage rows.
-//! - `NCA_API_KEY`: only handler attempts get one (v2.md §15); DECISIONS 48 also names cron
-//!   attempts. `each_cron_attempt_gets_its_own_api_key` asserts the decision.
+//! - `NCA_API_KEY`: only handler attempts get one (the plan and v2.md §15; DECISIONS 84).
 //!
 //! Helpers: `support/v2_crons.rs` (test ids 84-89: at most six clusters run at a time).
 
@@ -1235,41 +1234,6 @@ async fn a_secret_named_only_by_an_active_runs_pinned_revision_cannot_be_removed
     // Nothing active pins it any more.
     let removed = api.secret_remove("sec-a").await;
     assert_eq!(removed.status, 200, "{}", removed.summary());
-    f.shutdown().await;
-}
-
-// ═════════════════════════════════ API keys ═════════════════════════════════
-
-/// DECISIONS 48: "A handler or cron attempt that follows a preempted, failed or lost attempt gets
-/// a new `NCA_API_KEY`". A cron with `retries=2` is redeployed between its attempts; every
-/// attempt's container carries an `NCA_API_KEY` and the three keys differ. (v2.md §15 and the
-/// plan define the variable for handler pods only.)
-#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-#[ignore = "PRODUCT: decision 48 names cron attempts, but a cron attempt gets no NCA_API_KEY (only handler attempts do: state/handlers.rs); v2.md section 15 lists handler pods only"]
-async fn each_cron_attempt_gets_its_own_api_key_also_when_the_cron_was_redeployed_between_attempts()
-{
-    let f = Fleet::single().await;
-    let api = f.api();
-    let w = f.world();
-    put_secrets(&api).await;
-    api.cron_deploy(declared("ak", 1, 2, None)).await;
-    let (run, _) = trigger_id(&api, "ak").await;
-    wait_containers(&w, &run, 1, 30).await;
-    end_attempt(&w, &run, 1, 1).await;
-    api.cron_deploy(declared("ak", 2, 2, None)).await;
-    end_attempt(&w, &run, 2, 1).await;
-    wait_containers(&w, &run, 3, 30).await;
-    let keys: Vec<Option<String>> = run_containers(&w, &run)
-        .iter()
-        .map(|c| c.spec.env.get("NCA_API_KEY").cloned())
-        .collect();
-    assert!(
-        keys.iter().all(Option::is_some),
-        "every attempt has a key: {} of 3",
-        keys.iter().flatten().count()
-    );
-    let distinct: BTreeSet<&Option<String>> = keys.iter().collect();
-    assert_eq!(distinct.len(), 3, "each attempt has its own key");
     f.shutdown().await;
 }
 
