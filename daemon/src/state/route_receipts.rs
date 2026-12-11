@@ -56,6 +56,8 @@ fn ready(c: &Connection, app: &str, pod: &str) -> Result<bool> {
     Ok(c.prepare_cached(
         "SELECT EXISTS(SELECT 1 FROM allocation a JOIN machine m ON m.id = a.machine
          WHERE a.instance >= ?1 AND a.instance < ?2 AND a.state = 'active' AND a.status = 'ready'
+         AND NOT EXISTS (SELECT 1 FROM rollout_traffic_hold h WHERE h.instance = a.instance
+             AND h.generation = a.generation AND h.allocated_at = a.allocated_at)
          AND m.joined = 1 AND m.reachable = 1)",
     )?
     .query_row(

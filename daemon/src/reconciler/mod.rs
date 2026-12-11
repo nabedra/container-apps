@@ -336,7 +336,8 @@ impl LeaderTask for ReconcilerTask {
             let snap = state.snapshot()?;
             let inputs = state.rollout_inputs()?;
             let now = now_ms();
-            let mut commands = reconcile_with(&snap, &inputs, now);
+            let (mut commands, promotion_due) = rollout::traffic_promotions(&snap, &inputs, now);
+            commands.extend(reconcile_with(&snap, &inputs, now));
             // Decision 56: a pod its suspected machine never acknowledged is placed again now.
             let unacknowledged = unacknowledged_on_suspected(&snap);
             let started = state.started(&unacknowledged)?;
@@ -353,6 +354,9 @@ impl LeaderTask for ReconcilerTask {
                     ),
             );
             let hold_end = rollout::next_hold_end(&snap, &inputs, now)
+                .into_iter()
+                .chain(promotion_due)
+                .min()
                 .map(|end| Duration::from_millis(u64::try_from(end - now).unwrap_or(0)));
             let empty = if legacy_drains {
                 drained(&snap).into_iter().collect::<BTreeSet<_>>()

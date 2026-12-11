@@ -41,9 +41,10 @@ mod mach;
 mod sg;
 mod support;
 
-use nabedra_container_apps::types::{PeerRoute, now_ms};
+use nabedra_container_apps::types::{Command, PeerRoute, now_ms};
 use serde_json::json;
 use sg::*;
+use std::net::IpAddr;
 use std::time::{Duration, Instant};
 use support::fakes::FakeHealth;
 use support::v2::*;
@@ -765,6 +766,129 @@ async fn cor213_edge_a_withdrawn_pods_machine_stays_a_peer_until_the_pod_is_gone
             .iter()
             .any(|c| { c.machine == old.machine && c.spec.ip == Some(old.ip) && c.removed }),
         "the ingress peer is gone after the old container is removed"
+    );
+    f.shutdown().await;
+}
+
+/// COR-082: losing the old copy cannot promote its replacement early, and a readiness
+/// failure of the replacement starts a fresh hold. The other slot stays in service.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn cor082_traffic_hold_survives_old_copy_loss_and_resets_after_readiness_loss() {
+    let one_pod = || mach::Spec::exact(0.3, 256, 10);
+    let f = build(4, vec![tiny(), one_pod(), one_pod(), one_pod()], 1, None).await;
+    let api = f.api();
+    api.deploy(web("web", 2)).await.ok();
+    wait_serving(&api, "web", 2, 120).await;
+    let before = pod_refs(&f, "web").await;
+    let generation = before[0].generation;
+    api.deploy(web_v("web", 2, 2)).await.ok();
+    let next = wait_until(secs(60), "replacement passes readiness", || async {
+        let rows = pods_now(&api, "web").await;
+        pod_refs(&f, "web").await.into_iter().find(|p| {
+            p.generation > generation
+                && rows
+                    .iter()
+                    .any(|r| r["id"] == json!(p.id) && r["ready"] == json!(true))
+        })
+    })
+    .await;
+
+    let old = before.iter().find(|p| p.slot == next.slot).unwrap();
+    let surviving = before.iter().find(|p| p.slot != next.slot).unwrap();
+    f.c.partition(old.machine);
+    f.c.nodes[0]
+        .cluster()
+        .raft
+        .as_ref()
+        .unwrap()
+        .propose(
+            Command::SetMachineState {
+                id: f.c.nodes[old.machine].id(),
+                state: None,
+                reachable: Some(false),
+                joined: None,
+                labels: None,
+            },
+            None,
+        )
+        .await
+        .expect("leader available")
+        .expect("old worker marked unreachable");
+    wait_until(secs(5), "the lost copy is removed", || async {
+        pod_refs(&f, "web")
+            .await
+            .iter()
+            .all(|p| p.id != old.id)
+            .then_some(())
+    })
+    .await;
+
+    let proxy = &f.c.nodes[0].proxy;
+    let old_ip = IpAddr::V4(old.ip);
+    let surviving_ip = IpAddr::V4(surviving.ip);
+    let next_ip = IpAddr::V4(next.ip);
+    let upstreams = || {
+        proxy
+            .last_routes()
+            .into_iter()
+            .flat_map(|route| route.upstreams)
+            .map(|addr| addr.ip())
+            .collect::<std::collections::BTreeSet<_>>()
+    };
+    wait_until(
+        secs(5),
+        "ingress updates after losing the old copy",
+        || async {
+            let ips = upstreams();
+            (!ips.contains(&old_ip) && ips.contains(&surviving_ip)).then_some(())
+        },
+    )
+    .await;
+    assert!(
+        !upstreams().contains(&next_ip),
+        "the lost copy bypassed the hold"
+    );
+
+    let world = &f.c.world;
+    world.set_health(
+        "fixture/web:2",
+        FakeHealth {
+            ready: false,
+            live: true,
+        },
+    );
+    wait_until(secs(35), "the replacement loses readiness", || async {
+        pods_now(&api, "web")
+            .await
+            .iter()
+            .any(|p| p["id"] == json!(next.id) && p["ready"] == json!(false))
+            .then_some(())
+    })
+    .await;
+    let recovered = Instant::now();
+    world.set_health(
+        "fixture/web:2",
+        FakeHealth {
+            ready: true,
+            live: true,
+        },
+    );
+    wait_until(
+        secs(35),
+        "held replacement starts serving without the old copy",
+        || async {
+            let ips = upstreams();
+            assert!(
+                ips.contains(&surviving_ip),
+                "the surviving slot stopped serving"
+            );
+            ips.contains(&next_ip).then_some(())
+        },
+    )
+    .await;
+    assert!(
+        recovered.elapsed() >= secs(10),
+        "the recovered copy skipped its fresh hold"
     );
     f.shutdown().await;
 }

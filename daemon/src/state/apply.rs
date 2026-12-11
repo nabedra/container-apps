@@ -282,6 +282,11 @@ fn dispatch(ctx: &Ctx<'_>, command: &Command) -> Response {
             confirmed,
             allocated_at,
         } => alloc::release(ctx, instance, *generation, *confirmed, *allocated_at),
+        Command::PromoteRolloutPod {
+            instance,
+            generation,
+            allocated_at,
+        } => super::rollout::promote_traffic(ctx, instance, *generation, *allocated_at),
         Command::ReleaseUnacknowledged {
             instance,
             generation,

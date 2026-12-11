@@ -215,6 +215,13 @@ CREATE TABLE IF NOT EXISTS pod_detail (instance TEXT NOT NULL, generation INTEGE
                          FOREIGN KEY (instance, generation, allocated_at)
                              REFERENCES allocation (instance, generation, allocated_at)
                              ON DELETE CASCADE);
+-- An unpromoted replacement in a routed, multi-replica rollout.
+CREATE TABLE IF NOT EXISTS rollout_traffic_hold (instance TEXT NOT NULL, generation INTEGER NOT NULL,
+                         allocated_at INTEGER NOT NULL, reachable_since INTEGER NOT NULL DEFAULT 0,
+                         PRIMARY KEY (instance, generation, allocated_at),
+                         FOREIGN KEY (instance, generation, allocated_at)
+                             REFERENCES allocation (instance, generation, allocated_at)
+                             ON DELETE CASCADE);
 -- (1.1.0, decision 55) The stop gate of a pod that was ready when it was retired. From
 -- `withdrawn_at` (the log index of its stop intent) no view lists its address. Its machine sends
 -- SIGTERM once the gate passed (`passed_at`, the log index that passed it: every other reachable

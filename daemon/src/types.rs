@@ -341,6 +341,12 @@ pub enum Command {
         /// Set on a release confirmed by a machine's report: the allocation it reported on.
         allocated_at: Option<LogIndex>,
     },
+    /// Admits the exact replacement allocation to traffic after its continuous healthy hold.
+    PromoteRolloutPod {
+        instance: InstanceId,
+        generation: u64,
+        allocated_at: LogIndex,
+    },
     /// (1.1.0, decision 56) The leader's failure detection suspects the machine of a
     /// stateless app pod it placed there, and the machine never acknowledged it (no start
     /// receipt, status still `scheduled`): the row goes without the machine's report so the

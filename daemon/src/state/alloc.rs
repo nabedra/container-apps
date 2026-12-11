@@ -793,6 +793,9 @@ pub(crate) fn allocate(
         check_fit_with(ctx.c, iso, held, &m, instance, &placement, qty)?
     };
     let ip = insert_alloc(ctx, instance, machine, generation, &digest.0, qty, ip)?;
+    if pod.replicas >= 2 && generation > 1 {
+        super::rollout::hold_traffic(ctx, instance, generation)?;
+    }
     super::secrets::pin_assignment(ctx, instance, generation, Some(&app), &pod.image, false)?;
     for (scope, volume) in &bound {
         ctx.c.execute(
@@ -961,7 +964,10 @@ fn can_retire_ready_generation(ctx: &Ctx<'_>, old: &AllocationRecord) -> Result<
         }
         let detail =
             super::rollout::detail_at(ctx.c, instance, next.generation, next.allocated_at)?;
-        if !halted && super::rollout::PodDetail::held(detail.as_ref(), ctx.at) {
+        if !halted
+            && super::rollout::PodDetail::held(detail.as_ref(), ctx.at)
+            && !super::rollout::traffic_held(ctx.c, &next)?
+        {
             return Ok(true);
         }
     }

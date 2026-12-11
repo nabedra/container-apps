@@ -282,9 +282,10 @@ impl Voter {
                 })
                 .collect()
         };
-        let (at, allocs, unreachable, pods) = state.endpoint_source(&|a: &str, p: &str| {
-            known.get(&(a.to_string(), p.to_string())).copied()
-        })?;
+        let (at, allocs, unreachable, pending, pods) =
+            state.endpoint_source(&|a: &str, p: &str| {
+                known.get(&(a.to_string(), p.to_string())).copied()
+            })?;
         let routes = state.overlay_routes()?;
 
         let mut guard = lock(&self.book);
@@ -320,13 +321,19 @@ impl Voter {
         }
         b.ports = ports;
 
+        let holds: std::collections::HashSet<_> = pending
+            .keys()
+            .map(|(instance, generation, allocated_at)| (instance, *generation, *allocated_at))
+            .collect();
         let ready = |rec: &AllocationRecord| {
-            rec.status == CommittedStatus::Ready && !unreachable.contains(&rec.machine)
+            rec.status == CommittedStatus::Ready
+                && !unreachable.contains(&rec.machine)
+                && !holds.contains(&(&rec.instance, rec.generation, rec.allocated_at))
         };
         // A healthy old copy serves its slot until the roll-out commits its retirement.
         // That commit (after the continuous readiness hold) withdraws the old endpoint
-        // and admits the new one in the same view. If the old copy is unavailable, the
-        // oldest available generation still serves, as it does on initial placement.
+        // and admits the new one in the same view. If the old copy is unavailable, only
+        // an eligible ready generation can serve this slot.
         let mut serving_generation: HashMap<&InstanceId, u64> = HashMap::new();
         for rec in allocs
             .iter()

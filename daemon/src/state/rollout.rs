@@ -132,6 +132,113 @@ pub fn detail_key(a: &AllocationRecord) -> DetailKey {
     (a.instance.clone(), a.generation, a.allocated_at)
 }
 
+/// Marks a replacement while old allocations of this routed pod are still present.
+/// The hold then belongs to the new allocation, even if those old copies disappear.
+pub(crate) fn hold_traffic(
+    ctx: &Ctx<'_>,
+    instance: &InstanceId,
+    generation: u64,
+) -> crate::Result<()> {
+    ctx.c.execute(
+        "INSERT INTO rollout_traffic_hold (instance, generation, allocated_at)
+         SELECT ?1, ?2, ?3
+         WHERE (EXISTS (SELECT 1 FROM allocation
+                        WHERE instance >= ?4 AND instance < ?5 AND generation < ?2)
+                OR EXISTS (SELECT 1 FROM rollout_traffic_hold
+                           WHERE instance >= ?4 AND instance < ?5 AND generation = ?2))
+         AND EXISTS (SELECT 1 FROM resource
+                     WHERE kind = 'route'
+                       AND (app = ?6 OR (app = '' AND json_extract(spec, '$.app') = ?6))
+                       AND instr(json_extract(spec, '$.target'), ?7) = 1)",
+        params![
+            instance.to_string(),
+            db::i(generation),
+            db::i(ctx.idx),
+            format!("{}/{}/", instance.app, instance.pod),
+            format!("{}/{}0", instance.app, instance.pod),
+            instance.app,
+            format!("{}:", instance.pod),
+        ],
+    )?;
+    Ok(())
+}
+
+pub(crate) fn traffic_holds(c: &Connection) -> crate::Result<BTreeMap<DetailKey, Millis>> {
+    let mut query = c.prepare_cached(
+        "SELECT instance, generation, allocated_at, reachable_since FROM rollout_traffic_hold",
+    )?;
+    let mut rows = query.query([])?;
+    let mut out = BTreeMap::new();
+    while let Some(row) = rows.next()? {
+        let instance: String = row.get(0)?;
+        let instance = instance
+            .parse()
+            .map_err(|_| Error::internal("bad rollout instance"))?;
+        out.insert(
+            (instance, db::u(row.get(1)?), db::u(row.get(2)?)),
+            row.get(3)?,
+        );
+    }
+    Ok(out)
+}
+
+pub(crate) fn restart_traffic_holds(ctx: &Ctx<'_>, machine: MachineId) -> crate::Result<()> {
+    ctx.c.execute(
+        "UPDATE rollout_traffic_hold SET reachable_since = ?2
+         WHERE (instance, generation, allocated_at) IN (
+             SELECT instance, generation, allocated_at FROM allocation WHERE machine = ?1)",
+        params![machine.to_string(), ctx.at],
+    )?;
+    Ok(())
+}
+
+pub(crate) fn promote_traffic(
+    ctx: &Ctx<'_>,
+    instance: &InstanceId,
+    generation: u64,
+    allocated_at: LogIndex,
+) -> Response {
+    let changed = ctx.c.execute(
+        "DELETE FROM rollout_traffic_hold AS h
+         WHERE h.instance = ?1 AND h.generation = ?2 AND h.allocated_at = ?3
+           AND h.reachable_since <= ?4
+           AND EXISTS (
+               SELECT 1 FROM allocation a
+                 JOIN pod_detail d USING (instance, generation, allocated_at)
+                 JOIN machine m ON m.id = a.machine
+               WHERE a.instance = h.instance AND a.generation = h.generation
+                 AND a.allocated_at = h.allocated_at
+                 AND a.state = 'active' AND a.status = 'ready'
+                 AND m.joined = 1 AND m.reachable = 1 AND d.ready_since <= ?4)",
+        params![
+            instance.to_string(),
+            db::i(generation),
+            db::i(allocated_at),
+            ctx.at.saturating_sub(HEALTHY_HOLD_MS),
+        ],
+    )?;
+    if changed == 0 {
+        return Ok(Outcome::Ignored);
+    }
+    super::route_receipts::target_changed(ctx, &instance.app, &instance.pod)?;
+    Ok(Outcome::Done)
+}
+
+pub(crate) fn traffic_held(c: &Connection, allocation: &AllocationRecord) -> crate::Result<bool> {
+    Ok(c.prepare_cached(
+        "SELECT EXISTS(SELECT 1 FROM rollout_traffic_hold
+                       WHERE instance = ?1 AND generation = ?2 AND allocated_at = ?3)",
+    )?
+    .query_row(
+        params![
+            allocation.instance.to_string(),
+            db::i(allocation.generation),
+            db::i(allocation.allocated_at),
+        ],
+        |r| r.get(0),
+    )?)
+}
+
 fn detail_from_row(r: &rusqlite::Row<'_>) -> rusqlite::Result<(String, i64, i64, PodDetail)> {
     Ok((
         r.get(0)?,
@@ -418,6 +525,8 @@ pub struct RolloutInputs {
     pub failed: BTreeSet<(String, String, u64)>,
     /// Every pod's detail, by copy ([`detail_key`]).
     pub details: BTreeMap<DetailKey, PodDetail>,
+    /// Pending admission, with the most recent recovery time of the replacement's host.
+    pub traffic_holds: BTreeMap<DetailKey, Millis>,
 }
 
 /// [`RolloutInputs`] from one read transaction.
@@ -425,6 +534,7 @@ pub fn inputs(c: &Connection) -> crate::Result<RolloutInputs> {
     Ok(RolloutInputs {
         failed: failed_rollouts(c)?,
         details: all_details(c)?,
+        traffic_holds: traffic_holds(c)?,
     })
 }
 

@@ -82,12 +82,60 @@ fn retire_for(
 ) -> bool {
     if r.status == CommittedStatus::Ready {
         rows.iter().filter(|q| replaces(q)).any(|q| {
+            let key = detail_key(q);
             q.status == CommittedStatus::Ready
-                && PodDetail::held(inputs.details.get(&detail_key(q)), now)
+                && !inputs.traffic_holds.contains_key(&key)
+                && PodDetail::held(inputs.details.get(&key), now)
         })
     } else {
         rows.iter().any(|q| replaces(q)) || ready_in_pod > 0
     }
+}
+
+/// Propose the due traffic promotions and schedule the next wake, even when the old
+/// allocation has already disappeared. Apply verifies the same conditions again.
+pub(crate) fn traffic_promotions(
+    snap: &ClusterSnapshot,
+    inputs: &RolloutInputs,
+    now: Millis,
+) -> (Vec<Command>, Option<Millis>) {
+    let mut commands = Vec::new();
+    let mut next: Option<Millis> = None;
+    if inputs.traffic_holds.is_empty() {
+        return (commands, next);
+    }
+    let reachable: BTreeSet<_> = snap
+        .machines
+        .iter()
+        .filter(|m| m.joined && m.reachable)
+        .map(|m| m.id)
+        .collect();
+    for allocation in &snap.allocations {
+        if allocation.state != AllocationState::Active
+            || allocation.status != CommittedStatus::Ready
+            || !reachable.contains(&allocation.machine)
+        {
+            continue;
+        }
+        let key = detail_key(allocation);
+        let Some(&recovered_at) = inputs.traffic_holds.get(&key) else {
+            continue;
+        };
+        let Some(ready_at) = inputs.details.get(&key).and_then(|d| d.ready_since) else {
+            continue;
+        };
+        let at = ready_at.max(recovered_at).saturating_add(HEALTHY_HOLD_MS);
+        if at <= now {
+            commands.push(Command::PromoteRolloutPod {
+                instance: key.0,
+                generation: key.1,
+                allocated_at: key.2,
+            });
+        } else {
+            next = Some(next.map_or(at, |due| due.min(at)));
+        }
+    }
+    (commands, next)
 }
 
 /// Drain (decision 24, COR-016): whether the reconciler retires `r`, an active copy of a
