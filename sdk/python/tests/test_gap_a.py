@@ -1423,9 +1423,6 @@ class LogGapTests(FakeCase):
                                     stream="stdout", message=message))
         return body, expected
 
-    # PRODUCT: PYCOR-019, fix under way (decision 69): Stream.__next__ decodes a line with _json.decode, which raises NotJSON for
-    # bytes that are not UTF-8, so the SDK raises TransportError (malformed answer) instead of replacing the bytes and going on.
-    @unittest.expectedFailure
     def test_pycor_019_invalid_utf8_bytes_are_replaced_and_every_record_is_yielded_never_raised(self) -> None:
         """Invalid UTF-8 in the first, a middle and the last record, or in all of them, in 4 shapes of invalid byte; ``apps.logs`` and
         ``crons.runs.logs``, with and without ``follow``; ``\\n`` and ``\\r\\n`` terminators; one chunk per line and 7-byte chunks (an
