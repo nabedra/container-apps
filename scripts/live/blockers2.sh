@@ -790,11 +790,15 @@ step_signals() {
 
 # ── ROLL: COR-082 ───────────────────────────────────────────────────────────────────────────
 
-roll_analyse() { # NAME OLDVER NEWVER T_DEPLOY_DONE_MS
-	python3 - "$WORK/$1.flow" "$2" "$3" "$4" <<'PY'
+roll_analyse() { # NAME OLDVER NEWVER T_DEPLOY_DONE_MS OLDGEN NEWGEN
+	python3 - "$WORK/$1" "$2" "$3" "$4" "$5" "$6" <<'PY'
+import json
+import re
 import sys
-rows = [l.split() for l in open(sys.argv[1])]
+prefix = sys.argv[1]
+rows = [l.split() for l in open(f"{prefix}.flow")]
 old, new, t_done = sys.argv[2], sys.argv[3], int(sys.argv[4])
+old_gen, new_gen = map(int, sys.argv[5:7])
 failed = [r for r in rows if r[4] != "200"]
 vers = {}
 for r in rows:
@@ -806,8 +810,38 @@ last = [r for r in rows if int(r[0]) >= end - 25000 and r[4] == "200"]
 tail_new = sum(1 for r in last if r[7].rsplit("_", 1)[-1] == new)
 slow = sum(1 for r in rows if r[4] == "200" and float(r[5]) > 1)
 late_old = sum(1 for r in rows if int(r[1]) >= t_done + 5000 and r[4] == "200" and r[7].rsplit("_", 1)[-1] != new)
-print(f"{len(rows)} requests, {len(failed)} failed, {slow} slower than 1 s, answers by version {vers}, last 25 s: {tail_new} of {len(last)} from {new}, {late_old} old answers after completion + 5 s")
-sys.exit(0 if not failed and vers.keys() == {old, new} and last and tail_new == len(last) and len(rows) >= 6000 and not late_old else 1)
+
+ready = {}
+for event in json.load(open(f"{prefix}.ready.json"))["items"]:
+    data = event["data"]
+    if data["app_id"] == "r82" and data["generation"] == new_gen:
+        ready[int(data["pod_id"].split(":")[1])] = event["timestamp"]
+sigterm = {}
+for line in open(f"{prefix}.terms"):
+    _, name, term, _, _ = line.split()
+    match = re.fullmatch(r"nca-r82-main-(\d+)-g(\d+)", name)
+    if match and int(match[2]) == old_gen and term != "-":
+        sigterm[int(match[1])] = int(term) // 1_000_000
+
+first_new = {}
+after_sigterm = 0
+for row in rows:
+    if row[4] != "200":
+        continue
+    match = re.fullmatch(r"r82-main-(\d+)-[0-9a-f]+_(v\d+)", row[7])
+    if not match:
+        continue
+    slot, version, start = int(match[1]), match[2], int(row[0])
+    if version == new:
+        first_new[slot] = min(first_new.get(slot, start), start)
+    elif version == old and slot in sigterm and start >= sigterm[slot]:
+        after_sigterm += 1
+holds = {slot: start - ready[slot] for slot, start in first_new.items() if slot in ready}
+slots = {0, 1, 2}
+timing_ok = holds.keys() == slots and sigterm.keys() == slots and min(holds.values()) >= 10000 and not after_sigterm
+print(f"{len(rows)} requests, {len(failed)} failed, {slow} slower than 1 s, answers by version {vers}, last 25 s: {tail_new} of {len(last)} from {new}, {late_old} old answers after completion + 5 s; "
+      f"first new request minus readiness in ms by slot: {holds}, {after_sigterm} old requests started at or after SIGTERM")
+sys.exit(0 if not failed and vers.keys() == {old, new} and last and tail_new == len(last) and len(rows) >= 6000 and not late_old and timing_ok else 1)
 PY
 }
 
@@ -934,9 +968,10 @@ roll_control() (
 )
 
 step_roll() {
-	local run ok t0 t_done since out old new
+	local run ok t0 t_done since out old new old_gen new_gen
 	app_json r82 3 "$(web_cmd r82 v1 trap)" --route r82.b2.test || { fail COR-082 "deploy of r82 failed"; return 1; }
 	old=v1
+	old_gen=$(gen_of r82)
 	for run in 1 2 3; do
 		new="v$((run + 1))"
 		roll_warm r82 r82.b2.test || return 1
@@ -953,7 +988,10 @@ step_roll() {
 		t_done=$(now_ms)
 		sleep 30
 		stream_stop "roll$run"
-		if out=$(roll_analyse "roll$run" "$old" "$new" "$t_done"); then
+		new_gen=$(gen_of r82)
+		nca_on m1 events --types pod.ready --limit 1000 >"$WORK/roll$run.ready.json"
+		term_report r82 >"$WORK/roll$run.terms"
+		if out=$(roll_analyse "roll$run" "$old" "$new" "$t_done" "$old_gen" "$new_gen" 2>>"$LOG"); then
 			ok=1
 		else
 			ok=0
@@ -961,6 +999,7 @@ step_roll() {
 		fi
 		verdict COR-082 "$ok" "run $run ($old -> $new, 50 requests per second per ingress machine and host, new connection each, 2 s time-out, ingress m1 and m2): $out; rollout and tail took $(($(now_ms) - t0)) ms"
 		old=$new
+		old_gen=$new_gen
 	done
 	since=$(date +%s)
 	if out=$(roll_control); then
@@ -972,7 +1011,6 @@ step_roll() {
 	verdict COR-082 "$ok" "negative control: $out"
 	nca_on m1 app remove r82k >>"$LOG" 2>&1
 	nca_on m1 app remove r82 >>"$LOG" 2>&1
-	note COR-082 "not checked here: the 'old pod leaves traffic before SIGTERM' timing (COR-213 above measures it), the 'a new pod gets traffic only after 10 s healthy' timing"
 	return 0
 }
 

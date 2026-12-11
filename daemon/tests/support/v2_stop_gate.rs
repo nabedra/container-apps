@@ -818,14 +818,6 @@ impl Run {
         self
     }
 
-    /// The first time an address that no pod of `before` has was listed by a resolver or proxy.
-    pub fn first_new_listing(&self) -> Option<Instant> {
-        self.changes
-            .iter()
-            .find(|c| c.listed && c.at > self.cmd && !self.before.iter().any(|p| p.ip == c.ip))
-            .map(|c| c.at)
-    }
-
     pub fn gates(&self) -> Vec<Gate> {
         let mut seen: BTreeMap<(usize, String), usize> = BTreeMap::new();
         for s in &self.stops {

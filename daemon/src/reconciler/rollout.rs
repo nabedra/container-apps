@@ -47,6 +47,7 @@ fn failed(inputs: &RolloutInputs, i: &InstanceId, generation: u64) -> bool {
 /// Whether the reconciler retires `r`, an active outdated copy of a stateless instance
 /// (`rows` are the instance's rows, `current` its pod's generation).
 pub(crate) fn retire_outdated(
+    model: &Model<'_>,
     rows: &[&AllocationRecord],
     r: &AllocationRecord,
     current: u64,
@@ -58,8 +59,11 @@ pub(crate) fn retire_outdated(
     if failed(inputs, &r.instance, current) {
         return false;
     }
-    let newer =
-        |q: &AllocationRecord| q.generation > r.generation && q.state == AllocationState::Active;
+    let newer = |q: &AllocationRecord| {
+        q.generation > r.generation
+            && q.state == AllocationState::Active
+            && model.machines.get(&q.machine).is_some_and(|m| m.reachable)
+    };
     retire_for(rows, r, newer, ready_in_pod, inputs, now)
 }
 

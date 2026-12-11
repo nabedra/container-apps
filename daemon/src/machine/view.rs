@@ -320,9 +320,27 @@ impl Voter {
         }
         b.ports = ports;
 
+        let ready = |rec: &AllocationRecord| {
+            rec.status == CommittedStatus::Ready && !unreachable.contains(&rec.machine)
+        };
+        // A healthy old copy serves its slot until the roll-out commits its retirement.
+        // That commit (after the continuous readiness hold) withdraws the old endpoint
+        // and admits the new one in the same view. If the old copy is unavailable, the
+        // oldest available generation still serves, as it does on initial placement.
+        let mut serving_generation: HashMap<&InstanceId, u64> = HashMap::new();
+        for rec in allocs
+            .iter()
+            .filter(|rec| rec.state == AllocationState::Active && ready(rec))
+        {
+            serving_generation
+                .entry(&rec.instance)
+                .and_modify(|g| *g = (*g).min(rec.generation))
+                .or_insert(rec.generation);
+        }
+
         let mut fresh: HashMap<String, BTreeMap<EndpointKey, Endpoint>> = HashMap::new();
         let mut draining: HashMap<String, BTreeSet<MachineId>> = HashMap::new();
-        for rec in allocs {
+        for rec in &allocs {
             if rec.state != AllocationState::Active {
                 draining
                     .entry(rec.instance.app.clone())
@@ -336,10 +354,10 @@ impl Voter {
                 .and_then(|m| m.get(&rec.instance.pod))
                 .map(|(_, p)| p.clone())
                 .unwrap_or_default();
-            // Only ready pods on reachable machines get traffic and DNS (decision 43).
+            // Only eligible ready pods on reachable machines get traffic and DNS.
             let e = Endpoint {
-                ready: rec.status == CommittedStatus::Ready && !unreachable.contains(&rec.machine),
-                instance: rec.instance,
+                ready: ready(rec) && serving_generation.get(&rec.instance) == Some(&rec.generation),
+                instance: rec.instance.clone(),
                 machine: rec.machine,
                 ip: rec.ip,
                 ports: p,

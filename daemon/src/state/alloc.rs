@@ -862,7 +862,10 @@ pub(crate) fn release(
     };
     let mut done = false;
     for a in &copies {
-        done |= matches!(release_copy(ctx, a, confirmed)?, Outcome::Done);
+        done |= matches!(
+            release_copy(ctx, a, confirmed, allocated_at.is_some())?,
+            Outcome::Done
+        );
     }
     Ok(if done {
         Outcome::Done
@@ -872,7 +875,12 @@ pub(crate) fn release(
 }
 
 /// [`release`] of one copy.
-fn release_copy(ctx: &Ctx<'_>, a: &AllocationRecord, confirmed: bool) -> Response {
+fn release_copy(
+    ctx: &Ctx<'_>,
+    a: &AllocationRecord,
+    confirmed: bool,
+    exact_copy: bool,
+) -> Response {
     let instance = &a.instance;
     if confirmed {
         // A16: a machine's confirmation names the allocation it saw removed; a late one for
@@ -902,7 +910,62 @@ fn release_copy(ctx: &Ctx<'_>, a: &AllocationRecord, confirmed: bool) -> Respons
         delete_released(ctx, a)?;
         return Ok(Outcome::Done);
     }
+    // The reconciler names an exact copy. A replacement found in its snapshot may
+    // have lost readiness before this stop intent reached the committed log.
+    if exact_copy
+        && !stateful
+        && !job_attempt
+        && a.state == AllocationState::Active
+        && a.status == CommittedStatus::Ready
+        && !machine.is_some_and(|m| {
+            matches!(
+                m.state,
+                OperationalState::Draining | OperationalState::Leaving
+            )
+        })
+        && !can_retire_ready_generation(ctx, a)?
+    {
+        return Ok(Outcome::Ignored);
+    }
     stop_intent(ctx, a)
+}
+
+/// Keep a desired old slot in service until a reachable replacement can take traffic.
+fn can_retire_ready_generation(ctx: &Ctx<'_>, old: &AllocationRecord) -> Result<bool> {
+    let instance = &old.instance;
+    let Some((pod, current)) =
+        db::get_typed::<Pod>(ctx.c, Kind::Pod, &instance.app, &instance.pod)?
+    else {
+        return Ok(true);
+    };
+    if old.generation >= current || pod.stopped || instance.ordinal >= pod.replicas {
+        return Ok(true);
+    }
+    let app = db::get_typed::<App>(ctx.c, Kind::App, "", &instance.app)?;
+    if app.is_none_or(|(app, _)| app.stopped) {
+        return Ok(true);
+    }
+
+    let halted = rollout_halted(ctx.c, instance, current)?;
+    for next in db::allocs_of_instance(ctx.c, instance)? {
+        if next.allocated_at == old.allocated_at
+            || next.generation < old.generation
+            || next.state != AllocationState::Active
+            || next.status != CommittedStatus::Ready
+            || !db::get_machine(ctx.c, next.machine)?.is_some_and(|m| m.joined && m.reachable)
+        {
+            continue;
+        }
+        if next.generation == old.generation {
+            return Ok(true);
+        }
+        let detail =
+            super::rollout::detail_at(ctx.c, instance, next.generation, next.allocated_at)?;
+        if !halted && super::rollout::PodDetail::held(detail.as_ref(), ctx.at) {
+            return Ok(true);
+        }
+    }
+    Ok(false)
 }
 
 /// Keeps the row until the worker confirms removal, including for a deleted pod.

@@ -41,7 +41,7 @@ mod mach;
 mod sg;
 mod support;
 
-use nabedra_container_apps::types::PeerRoute;
+use nabedra_container_apps::types::{PeerRoute, now_ms};
 use serde_json::json;
 use sg::*;
 use std::time::{Duration, Instant};
@@ -74,33 +74,79 @@ fn ms(d: Duration) -> u128 {
 /// COR-213 [B], rollout retire (decision 55, v2.md §9 `draining`): a three-pod app on three
 /// machines is updated from v1 to v2. Each of the three old pods leaves the resolver and the
 /// proxy of all three machines, reads `draining` in the samples between that and SIGTERM, and is
-/// sent SIGTERM no earlier than the last machine's withdrawal and once only. The readiness hold
-/// is unchanged and the gate comes after it: the first old pod is withdrawn at least 9.5 s after
-/// the first new pod was listed (the 10 s healthy hold), and SIGTERM follows its withdrawal by at
-/// most 1.5 s (`GATE rollout` lines; the measured hold and gate are printed as `HOLD`).
+/// sent SIGTERM no earlier than the last machine's withdrawal and once only. Every replacement
+/// first appears in DNS and ingress after the 10 s hold measured from its committed ready event.
+/// The corresponding old copy stays listed until the handoff (`HOLD` lines).
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn cor213_cause_rollout_retire() {
     let f = serving(0, 3, 3).await;
     let mut cap = Capture::begin(&f, "web", clients(&f)).await;
     cap.settle().await;
+    let before = cap.before.clone();
+    let clock = Instant::now();
+    let wall_ms = now_ms();
     cap.mark();
     f.api().deploy(web_v("web", 3, 2)).await.ok();
     let run = cap.finish(3, secs(180)).await;
     let gates = run.check_sampled("rollout", 3, &["draining"]);
-    let new = run.first_new_listing().expect("a new pod was listed");
+    let events = f.api().events_after(0, &["pod.ready"]).await;
+    let pods = pod_refs(&f, "web").await;
+    for old in &before {
+        let next = pods
+            .iter()
+            .find(|p| p.slot == old.slot && p.generation > old.generation)
+            .expect("slot has a replacement pod");
+        let ready_at = events
+            .iter()
+            .find(|e| e["data"]["pod_id"] == json!(next.id))
+            .and_then(|e| e["timestamp"].as_i64())
+            .expect("replacement readiness was committed");
+        let first = run
+            .changes
+            .iter()
+            .find(|c| c.at >= clock && c.listed && c.ip == next.ip)
+            .expect("replacement was listed");
+        let hold_ms = wall_ms + ms(first.at.duration_since(clock)) as i64 - ready_at;
+        eprintln!(
+            "HOLD slot={} ready_to_first_listing_ms={hold_ms}",
+            next.slot
+        );
+        assert!(
+            hold_ms >= 9_975,
+            "replacement listed during healthy hold: {hold_ms} ms"
+        );
+        for &machine in &run.machines {
+            for plane in [Plane::Resolver, Plane::Proxy] {
+                let old_off = run
+                    .changes
+                    .iter()
+                    .find(|c| {
+                        c.at >= clock
+                            && c.machine == machine
+                            && c.plane == plane
+                            && !c.listed
+                            && c.ip == old.ip
+                    })
+                    .expect("old pod was withdrawn");
+                let next_on = run
+                    .changes
+                    .iter()
+                    .find(|c| {
+                        c.at >= clock
+                            && c.machine == machine
+                            && c.plane == plane
+                            && c.listed
+                            && c.ip == next.ip
+                    })
+                    .expect("replacement was listed");
+                assert!(
+                    next_on.at <= old_off.at,
+                    "slot had no backend on node {machine} ({plane:?})"
+                );
+            }
+        }
+    }
     let first = gates.iter().min_by_key(|g| g.sigterm).unwrap();
-    let hold = first.first_off.expect("withdrawn") - new;
-    eprintln!(
-        "HOLD cause=rollout first_new_pod_listed_to_first_old_withdrawal_ms={} \
-         withdrawal_to_sigterm_ms={} new_listed_to_sigterm_ms={}",
-        ms(hold),
-        ms(first.span()),
-        rel(new, first.sigterm)
-    );
-    assert!(
-        hold >= Duration::from_millis(9_500),
-        "the first old pod was withdrawn {hold:?} after the first new pod was listed (hold 10 s)"
-    );
     assert!(
         first.span() <= Duration::from_millis(1_500),
         "SIGTERM came {:?} after the withdrawal",
