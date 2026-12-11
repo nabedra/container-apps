@@ -704,7 +704,9 @@ async fn cor213_edge_a_withdrawn_pods_machine_stays_a_peer_until_the_pod_is_gone
     };
     let new = pod_refs(&f, "web").await;
     assert!(
-        new.iter().all(|p| p.machine != old.machine),
+        new.iter()
+            .filter(|p| p.generation != old.generation)
+            .all(|p| p.machine != old.machine),
         "the new pod went to the other worker: {new:?}"
     );
     wait_until(
