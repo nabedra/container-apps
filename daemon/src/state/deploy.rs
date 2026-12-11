@@ -1689,6 +1689,10 @@ pub(crate) fn materialize_app(
                     .is_some_and(|o| o.paused);
             }
             db::write_resource(c, Kind::Pod, id, MAIN_POD, &serde_json::to_value(&pod)?, g)?;
+            // Decision 62 (CON-014): a lower count releases the dropped slots in this commit,
+            // also in the middle of a rollout and when this deploy changes the image.
+            // No copy at or above the count is left active, whatever the count was before.
+            blueprint::release_dropped_slots(ctx, id, MAIN_POD, pod.replicas)?;
             generation = g;
             if bumped {
                 db::raise_pod_generation_mark(c, id, MAIN_POD, g)?;

@@ -1283,6 +1283,27 @@ fn referrers(c: &Connection, kind: Kind, app: &str, name: &str) -> Result<Vec<St
     Ok(users)
 }
 
+/// CON014_AtMostOneSurge (WorkloadRollout `CommitScale`, decision 62): the commit that lowers
+/// the count of `app/pod` to `replicas` also gives every copy of an ordinal it drops, old or
+/// new generation, its stop intent, so no extra copy (a surge included) outlives the scale
+/// until the next reconciler pass. Every path that writes a lower count calls it in the same
+/// apply: `ScalePod` (legacy API, autoscaler) and an app deploy, batch deploy or rollback
+/// (`deploy::materialize_app`). A dropped copy stops like any other ([`super::alloc::release`]:
+/// the stop gate for a ready pod; a stateful copy's row stays until its machine confirms).
+pub(crate) fn release_dropped_slots(
+    ctx: &Ctx<'_>,
+    app: &str,
+    pod: &str,
+    replicas: u32,
+) -> Result<()> {
+    for a in db::allocs_with_prefix(ctx.c, &format!("{app}/{pod}/"))? {
+        if a.instance.ordinal >= replicas && a.state == AllocationState::Active {
+            super::alloc::release(ctx, &a.instance, a.generation, false, None)?;
+        }
+    }
+    Ok(())
+}
+
 /// Rule "Imperative changes": the replica count is merged into the committed spec here, so
 /// a concurrent apply is never partly undone (AppliedAtomically).
 pub(crate) fn scale(
@@ -1320,14 +1341,7 @@ pub(crate) fn scale(
         &serde_json::to_value(&p)?,
         row.generation,
     )?;
-    // CON014_AtMostOneSurge (WorkloadRollout `CommitScale`): the commit that lowers the count
-    // also gives every copy of an ordinal it drops, old or new generation, its stop intent,
-    // so no extra copy (a surge included) outlives the scale until the next reconciler pass.
-    for a in db::allocs_with_prefix(ctx.c, &format!("{app}/{pod}/"))? {
-        if a.instance.ordinal >= replicas && a.state == AllocationState::Active {
-            super::alloc::release(ctx, &a.instance, a.generation, false, None)?;
-        }
-    }
+    release_dropped_slots(ctx, app, pod, replicas)?;
     if bounded && p.autoscaling.is_some() {
         ctx.c.execute(
             "INSERT INTO pod_scale_clock (app, pod, changed_at) VALUES (?1, ?2, ?3)
