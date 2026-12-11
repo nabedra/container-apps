@@ -225,6 +225,12 @@ class TestWebhookDelivery028(LiveCase):
 
 class TestHandlerPod029(LiveCase):
     def test_pycor_029_the_handler_pod_prints_the_event_equal_to_the_watched_one_and_its_key_reads_the_cluster(self) -> None:
+        """COR-317 (last sentence of its live part): a Python image using ``Event.from_env()`` and ``Cluster.from_env()`` reads the
+        event and lists machines. One handler app holds the same image for three event types: ``app.created`` (an app is deployed),
+        ``volume.create`` (an app with a shared volume, which a volume handler must exist for) and ``capacity.needed`` (an app asking
+        for more CPUs than any machine has). For each: the delivery of that event is ``delivered`` and the pod's log prints the event
+        equal to the watched one, the cluster id, the number of apps (``apps.list()``, for the ``read`` key of ``app.*`` runs only: ``infrastructure`` cannot) and the machines listed (``machines.list()``,
+        equal to the three machines of the lab). ``NCA_LIVE_HANDLER_TYPES`` (comma list) narrows the types."""
         if not PY_IMAGE:
             self.skipTest("NCA_LIVE_PY_IMAGE is not set")
         program = (
@@ -233,29 +239,59 @@ class TestHandlerPod029(LiveCase):
             "print('EVENT', json.dumps([e.id, e.cursor, e.type, e.app_id, e.cluster_id]))\n"
             "c = n.Cluster.from_env()\n"
             "print('CLUSTER', c.status().id)\n"
-            "print('READ', len(c.apps.list()))\n"
+            "if e.type.startswith('app.'):\n"
+            "    print('READ', len(c.apps.list()))\n"
+            "print('MACHINES', json.dumps(sorted(m.id for m in c.machines.list())))\n"
         )
-        handler_app, trigger = self.own_app(self.name("c29")), self.own_app(self.name("c29t"))
-        handler = nca.Handler("app.created", pod_spec=PodSpec(PY_IMAGE, memory="64Mi", cpu=0.1, command=["python3", "-c", program]))
-        self.cluster.apps.deploy(App(handler_app, handlers=[handler]))
-        with self.cluster.watch(events=["app.created"]) as stream:
-            self.cluster.apps.deploy(serve_app(trigger, "t"))
-            watched = next(e for e in stream if e.app_id == trigger)
+        wanted = [t for t in os.environ.get("NCA_LIVE_HANDLER_TYPES", "app.created,volume.create,capacity.needed").split(",") if t]
+        handler_app = self.own_app(self.name("c29"))
+        handlers = [nca.Handler(t, pod_spec=PodSpec(PY_IMAGE, memory="64Mi", cpu=0.1, command=["python3", "-c", program])) for t in wanted]
+        self.cluster.apps.deploy(App(handler_app, handlers=handlers))
+        sleeper = ["sh", "-c", "sleep 3600"]
+        triggers = {
+            "app.created": lambda app_id: serve_app(app_id, "t"),
+            "volume.create": lambda app_id: App(app_id, pod_spec=PodSpec(IMAGE, command=sleeper, port=8080, cpu=0.02, memory="16Mi"),
+                                                volumes={"/data": nca.Volume("shared29", type="shared")}),
+            "capacity.needed": lambda app_id: App(app_id, pod_spec=PodSpec(IMAGE, command=sleeper, port=8080, cpu=64, memory="16Mi")),
+        }
+        machines = sorted(m.id for m in self.cluster.machines.list())
+        self.assertEqual(len(machines), 3)
+        cluster_id = self.cluster.status().id
+        for event_type in wanted:
+            with self.subTest(event_type):
+                trigger = self.own_app(self.name("c29" + event_type[:2]))
+                with self.cluster.watch(events=[event_type]) as stream:
+                    self.cluster.apps.deploy(triggers[event_type](trigger))
+                    watched = next(e for e in stream if e.type == event_type and e.app_id in (trigger, None))
 
-        def delivered() -> Any:
-            for item in self.cluster.apps.deliveries(handler_app):
-                if item.event_id == watched.id and item.state in ("delivered", "failed"):
-                    return item
-            return None
+                def delivered() -> Any:
+                    for item in self.cluster.apps.deliveries(handler_app):
+                        if item.event_id == watched.id and item.state in ("delivered", "failed"):
+                            return item
+                    return None
 
-        item = wait_until(delivered, 240, "the handler delivery to finish", every=2.0)
-        self.assertEqual(item.state, "delivered", item.message)
-        self.assertTrue(item.pod_id)
-        lines = [line.message for line in self.cluster.apps.logs(handler_app, pod_id=item.pod_id)]
-        printed = {line.split(" ", 1)[0]: line.split(" ", 1)[1] for line in lines if line.split(" ", 1)[0] in ("EVENT", "CLUSTER", "READ")}
-        self.assertEqual(json.loads(printed["EVENT"]), [watched.id, watched.cursor, watched.type, watched.app_id, watched.cluster_id])
-        self.assertEqual(printed["CLUSTER"], self.cluster.status().id)
-        self.assertGreaterEqual(int(printed["READ"]), 1, "the handler's own key reads the cluster")
+                try:
+                    item = wait_until(delivered, 240, f"the handler delivery of {event_type} to finish", every=2.0)
+                except AssertionError:
+                    print(f"PYCOR-029 {event_type}: watched event {watched.id} app {watched.app_id}; deliveries of the handler app: "
+                          f"{[(d.event_id, d.state, d.message, d.pod_id) for d in self.cluster.apps.deliveries(handler_app)]}", file=sys.stderr)
+                    for d in self.cluster.apps.deliveries(handler_app):
+                        if d.pod_id:
+                            for line in self.cluster.apps.logs(handler_app, pod_id=d.pod_id):
+                                print(f"PYCOR-029 {event_type}: log of {d.pod_id}: {line.message}", file=sys.stderr)
+                    raise
+                self.assertEqual(item.state, "delivered", item.message)
+                self.assertTrue(item.pod_id)
+                lines = [line.message for line in self.cluster.apps.logs(handler_app, pod_id=item.pod_id)]
+                printed = {line.split(" ", 1)[0]: line.split(" ", 1)[1] for line in lines if line.split(" ", 1)[0] in ("EVENT", "CLUSTER", "READ", "MACHINES")}
+                print(f"PYCOR-029 {event_type}: event {watched.id} type {watched.type} delivery {item.state} pod {item.pod_id} printed {printed}", file=sys.stderr)
+                self.assertEqual(json.loads(printed["EVENT"]), [watched.id, watched.cursor, watched.type, watched.app_id, watched.cluster_id])
+                self.assertEqual(printed["CLUSTER"], cluster_id)
+                if event_type.startswith("app."):  # the run key of app.* is ``read``; volume.*, capacity.* and machine.* get ``infrastructure``, which cannot list apps
+                    self.assertGreaterEqual(int(printed["READ"]), 1, "the handler's own key reads the cluster")
+                else:
+                    self.assertNotIn("READ", printed)
+                self.assertEqual(json.loads(printed["MACHINES"]), machines, "the handler's own key lists the machines")
 
 
 # ---- PYCOR-030, PYCOR-031, PYCOR-040: measured usage ----------------------------------------------------------------------------

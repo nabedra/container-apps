@@ -94,56 +94,77 @@ class TestErrorCodes002(ProxyCase):
         status, _, answer = raw_request("GET", "/v2/apps", bearer=revoked.value)
         self.assertEqual((status, (answer.get("error") or answer).get("code")), (401, "unauthenticated"))
 
-    # PRODUCT (waits on the SDK fix for UnavailableError, PYCMP-002): with 2 of 3 controllers stopped the daemon answers 503 unavailable on
-    # four attempts of five and the fifth gets no answer, and the SDK raises TransportError where the record wants UnavailableError.
-    @unittest.expectedFailure
     def test_pycmp_002_unavailable_with_two_of_three_controllers_stopped_and_the_sdk_attached_to_the_third(self) -> None:
+        """2 of 3 controllers stopped, the SDK attached to the third (``NCA_LIVE_SURVIVOR``: the index into ``NCA_LIVE_CONTROLLERS`` of the
+        controller left running, default 0). Every attempt of the deploy is answered ``503`` and the SDK raises ``UnavailableError``
+        carrying the ``code``, the ``status`` and the ``request_id`` of the last answer; the same deploy sent raw answers the same.
+        One line ``PYCMP-002 RUN {...}`` records the moment of the stops, the probe answers and every attempt (status, seconds after
+        the second stop, request id) for the evidence."""
+        import json
+        import sys
+        import time
+
         harness.need_hostctl()
-        survivor = os.environ.get("NCA_LIVE_CONTROLLERS", "").split(",")[0]
-        if not survivor:
+        controllers = [c for c in os.environ.get("NCA_LIVE_CONTROLLERS", "").split(",") if c]
+        if len(controllers) != 3:
             self.skipTest("NCA_LIVE_CONTROLLERS is not set")
-        victims = os.environ["NCA_LIVE_CONTROLLERS"].split(",")[1:3]
+        index = int(os.environ.get("NCA_LIVE_SURVIVOR", "0"))
+        survivor = controllers[index]
+        victims = [c for i, c in enumerate(controllers) if i != index]
         proxy, client = self.through(f"https://{survivor}", timeout="20s")
         client.status()
+        before = self.cluster.status()
+        machines = {m.id: m.address for m in self.cluster.machines.list()}
+        stop_started = time.time()
         for victim in victims:
             fault("stop", victim)
             self.addCleanup(fault, "start", victim)
+        stopped = time.time()
         app = serve_app(self.own_app(self.name("e02u")), "u")
         probe = self.own_secret(self.name("e02p"))
+        record: dict[str, Any] = {"survivor": survivor, "victims": victims, "leader_before": before.leader_id, "machines": machines,
+                                  "stop_started": stop_started, "stopped": stopped}
         try:
-            # the precondition: quorum loss is established (the first write right after the stop is answered 504, a forwarded proposal
-            # that timed out; observed 2026-12-11, printed below). Wait until the daemon answers the probe write 503.
-            answers: list[int] = []
+            # the precondition: quorum loss is established (the first write right after the stop may be answered 504, a forwarded
+            # proposal that timed out). Wait until the survivor answers the probe write 503; every answer is recorded.
+            answers: list[tuple[int, float, float]] = []  # (status, seconds after the stops when sent, seconds it took)
 
             def settled() -> bool:
-                answers.append(raw_request("PUT", f"/v2/secrets/{probe}", body={"value": "x"}, endpoint=f"https://{survivor}")[0])
-                return answers[-1] == 503
+                began = time.time()
+                code = raw_request("PUT", f"/v2/secrets/{probe}", body={"value": "x"}, endpoint=f"https://{survivor}")[0]
+                answers.append((code, round(began - stopped, 2), round(time.time() - began, 2)))
+                return code == 503
 
             wait_until(settled, 120, "the survivor to answer a write 503", every=3.0)
-            import sys
-
-            print("PYCMP-002 unavailable: probe answers after the stop", answers, file=sys.stderr)
+            record["probe"] = answers
+            first = len(proxy.requests)
+            deploy_started = time.time()
             try:
                 client.apps.deploy(app)
             except nca.ContainerAppsError as caught:
-                import sys
-
-                print("PYCMP-002 unavailable: raised", type(caught).__name__, "answers seen by the proxy:",
-                      [(r["method"], r["path"], r.get("status")) for r in proxy.requests], file=sys.stderr)
                 raised = types_namespace(caught)
             else:
                 self.fail("deploy with 2 of 3 controllers stopped succeeded")
-            self.assertIs(type(raised.exception), nca.UnavailableError)
-            seen = [r for r in proxy.requests if r.get("status") == 503]
-            self.assertTrue(seen, f"no 503 answer seen: {[(r['method'], r['path'], r.get('status')) for r in proxy.requests]}")
+            attempts = [r for r in proxy.requests[first:] if r["method"] != "GET"]  # the write's attempts (the deploy; reads are not counted)
+            record["deploy_started_after_stop"] = round(deploy_started - stopped, 2)
+            record["raised"] = type(raised.exception).__name__
+            record["deploy_seconds"] = round(time.time() - deploy_started, 2)
+            record["attempts"] = [{"request": f"{r['method']} {r['path']}", "status": r.get("status"), "after_stop": round(r["t"] - stopped, 2),
+                                   "request_id": r.get("request_id")} for r in attempts]
+            print("PYCMP-002 RUN " + json.dumps(record, default=str, sort_keys=True), file=sys.stderr, flush=True)
+            self.assertIs(type(raised.exception), nca.UnavailableError, f"raised {record['raised']}, attempts {record['attempts']}")
+            self.assertTrue(attempts, "the proxy saw no attempt of the deploy")
+            self.assertEqual([r.get("status") for r in attempts], [503] * len(attempts), "every attempt answered 503")
             self.assertEqual((type(raised.exception), raised.exception.status, raised.exception.code, raised.exception.request_id),
-                             (nca.UnavailableError, 503, "unavailable", seen[-1]["request_id"]))
+                             (nca.UnavailableError, 503, "unavailable", attempts[-1]["request_id"]))
             status, headers, answer = raw_request("POST", "/v2/apps:deploy", body={"apps": [app.to_dict()]}, endpoint=f"https://{survivor}")
             self.assertEqual((status, (answer.get("error") or answer).get("code")), (503, "unavailable"), "curl of the same deploy")
+            self.assertEqual((answer.get("error") or answer).get("request_id"), headers.get("x-request-id"))
         finally:
             for victim in victims:
                 fault("start", victim)
-            wait_until(lambda: len(self.cluster.machines.list()) == 3 and self.cluster.status().leader_id, 120, "the cluster to be whole again", every=2.0)
+            wait_until(lambda: len(self.cluster.machines.list()) == 3 and self.cluster.status().leader_id and self.cluster.status().quorum_available,
+                       180, "the cluster to be whole again", every=2.0)
 
 
 class TestTlsRefusal001(ProxyCase):
