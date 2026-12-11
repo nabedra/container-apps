@@ -52,7 +52,7 @@ if [ "$MODE" != --attach ]; then : >"$LOG"; fi
 # shellcheck source=scripts/live/lib.sh
 source "$HERE/lib.sh"
 MACHINES=(m1 m2 m3)
-CLIENT_IMAGE=${CLIENT_IMAGE:-python:3.11-slim-trixie}
+CLIENT_IMAGE=${Z2_CLIENT_IMAGE:-python:3.11-slim-trixie} # lib.sh defaults to bookworm; the nca binary needs the glibc of trixie
 # the images the daemon itself starts, taken from its source so the machines never pull them
 CADDY_IMAGE=$(sed -n 's/^pub const CADDY_IMAGE: &str = "\(.*\)";/\1/p' "$ROOT/daemon/src/proxy/mod.rs")
 RESOLVER_IMAGE=$(sed -n 's/^pub const RESOLVER_IMAGE: &str = "\(.*\)";/\1/p' "$ROOT/daemon/src/proxy/mod.rs")
@@ -660,6 +660,7 @@ main() {
 	t_start=$(date +%s)
 	if [ "$MODE" = --attach ]; then
 		[ -s "$KEY_FILE" ] || { echo "no $KEY_FILE: --attach needs the work directory of the run that started the machines" >&2; exit 2; }
+		docker inspect "$(ctr client)" >/dev/null 2>&1 || start_client4 || { fail SETUP "the client container could not be started"; return 1; }
 	else
 		setup4 || { fail SETUP "the machines could not be started and enrolled"; echo "DONE $BLK_FAIL failed"; return 1; }
 	fi
