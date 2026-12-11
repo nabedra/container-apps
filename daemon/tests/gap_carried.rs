@@ -52,7 +52,11 @@ use support::{Cluster, Rng, db, wait_until};
 /// each of the five paths). Not shown here (live only, `scripts/live/run.sh` has no routed
 /// request step): that Caddy itself, which reads this configuration, answers on port 80.
 /// Negative controls: the same 200 requests against a configuration without the `/api` route
-/// miss 40; against the third machine, which loaded nothing, all 200 are answered by nobody.
+/// miss 40; against the third machine, which loaded nothing, all 200 are answered by nobody; and
+/// the record's own, "a variant that configures the ingress proxy on the init machine only must
+/// fail 100 requests": the same check over the two ingress machines, given a cluster view in
+/// which only the init machine's proxy holds the route, fails the 100 requests sent to the
+/// other ingress machine (and none of the init machine's), while on the real view it fails none.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn cor079_route_is_loaded_on_every_ingress_machine_and_only_there() {
     let mut env = Env::new(0, 1, None).await;
@@ -181,6 +185,39 @@ async fn cor079_route_is_loaded_on_every_ingress_machine_and_only_there() {
     assert_eq!(
         serve(&Value::Null, &Hosts::new(), "shop.test", "/"),
         Served::Nothing
+    );
+
+    // Negative control 3 (the record's: "a variant that configures the ingress proxy on the init
+    // machine only must fail 100 requests", decision 73). The same check, over the cluster's two
+    // ingress machines, 100 requests each, 200 in all: `failed` counts the requests that did not
+    // reach the expected app on the machine's own proxy, as that proxy stands in the view given.
+    // A proxy that loaded nothing has no configuration, so nothing listens on its port 80.
+    let failed = |only_init: bool| -> usize {
+        [0, ingress]
+            .into_iter()
+            .map(|node| {
+                let proxy = &env.c.nodes[node].proxy;
+                let loaded = !proxy.loads.lock().unwrap().is_empty();
+                if (only_init && node != 0) || !loaded {
+                    100 - run(&Value::Null, &Hosts::new())
+                } else {
+                    let routes = proxy.last_routes();
+                    100 - run(
+                        &nabedra_container_apps::proxy::render(&routes),
+                        &hosts_of(&routes),
+                    )
+                }
+            })
+            .sum()
+    };
+    // The cluster as it is: every one of the 200 requests reaches its app.
+    assert_eq!(failed(false), 0, "the real cluster fails requests");
+    // The variant: only the init machine's proxy holds the route; the other ingress machine's 100
+    // requests fail, and the init machine's 100 do not.
+    assert_eq!(
+        failed(true),
+        100,
+        "a cluster whose ingress proxy is configured on the init machine only must fail 100 requests"
     );
     env.shutdown().await;
 }
