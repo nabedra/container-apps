@@ -395,6 +395,19 @@ async fn secret_removal_is_refused_while_referenced_and_deploys_need_the_secret(
     let e = r.expect_error(409, "conflict");
     assert!(e.message.contains("web2"), "{}", e.message);
     v.remove_app("web2").await.ok();
+    // The removal of web2 releases its pods afterwards; a secret its allocation still pins
+    // cannot be removed (409 "still pinned to an active allocation"), so wait until web2 has no
+    // pod record and no running container before removing the secret.
+    wait_until(LONG, "web2's allocations are gone", || {
+        let (v, c) = (v.clone(), &c);
+        async move {
+            let r = v.get("/v2/apps/web2/pods").await;
+            let listed =
+                r.status != 404 && !r.json["items"].as_array().is_none_or(|a| a.is_empty());
+            (!listed && running_of(c, "web2").is_empty()).then_some(())
+        }
+    })
+    .await;
     assert_eq!(v.secret_remove("late").await.ok(), json!({"removed": true}));
     v.secret_get("late").await.expect_error(404, "not_found");
     assert_eq!(

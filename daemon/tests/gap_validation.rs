@@ -4308,9 +4308,13 @@ async fn wait_deployment_ready(api: &V2, dep: &Value, secs: u64) {
 /// canary of a secret is in the referencing pod's environment (`printenv`, the fake runtime's
 /// container spec), before and after the rotation; a canary logged at DEBUG is found by the same
 /// scan of the logs, one planted in a webhook-shaped request by the scan of the requests, one
-/// planted in a file by the scan of the files. The log capture must be installed before any
-/// cluster of the process: run it by name (`cg test ... --test gap_validation sec204`); in a
-/// process where another test started a cluster first the capture is empty and the test says so.
+/// planted in a file by the scan of the files. The log capture is a layer of the process's one
+/// `tracing` subscriber (`support::init_tracing`, which every cluster start runs) and the test
+/// switches it on first thing, so it works whichever test of the file started a cluster first
+/// (before, the test installed its own global subscriber, which lost to the WARN-only one of
+/// whichever test started first and captured nothing in a file run). While it runs, the other
+/// tests of the process are captured too: their logs are scanned for this test's canaries as
+/// well, which cannot hide a leak of this test's own cluster.
 /// Not shown here: the CLI outputs (live).
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn sec204_no_secret_value_reaches_any_output_log_event_webhook_or_file_on_three_voters_and_two_members()
@@ -4519,7 +4523,7 @@ async fn sec204_no_secret_value_reaches_any_output_log_event_webhook_or_file_on_
     let logs = captured_logs();
     assert!(
         logs.len() > 1_000,
-        "the log capture is empty ({} bytes): another test started a cluster first; run this test by name",
+        "the log capture is nearly empty ({} bytes): the daemons of this test's clusters logged nothing at DEBUG",
         logs.len()
     );
 
