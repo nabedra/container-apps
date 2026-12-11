@@ -152,8 +152,8 @@ struct AppDiff {
     removed: Vec<EndpointKey>,
 }
 
-/// One voter's endpoint book: every active allocation's endpoint, exact at `at`, and the
-/// changes after `floor`, in order.
+/// One voter's endpoint book: every active allocation's endpoint, exact at `at`, the machines
+/// of the stopping ones, and the endpoint changes after `floor`, in order.
 #[derive(Default)]
 struct Book {
     ready: bool,
@@ -166,6 +166,12 @@ struct Book {
     ports: HashMap<String, HashMap<String, (u64, Vec<u16>)>>,
     /// Every machine's overlay route, read at the last refresh.
     routes: Arc<HashMap<MachineId, PeerRoute>>,
+    /// The machines that still run a withdrawn pod (a stopping allocation) of each app, at
+    /// `at`. A withdrawn pod has no endpoint, but it is a peer of every machine that reaches
+    /// its app until its allocation is gone: a proxy or a pod may send it a request until it
+    /// loads the withdrawal, and the stop gate keeps the pod serving until then (decision 55),
+    /// so its overlay route must outlive the withdrawal, not end with it.
+    draining: HashMap<String, BTreeSet<MachineId>>,
     diffs: VecDeque<(LogIndex, Arc<HashMap<String, AppDiff>>)>,
     refreshed: Option<std::time::Instant>,
 }
@@ -315,8 +321,13 @@ impl Voter {
         b.ports = ports;
 
         let mut fresh: HashMap<String, BTreeMap<EndpointKey, Endpoint>> = HashMap::new();
+        let mut draining: HashMap<String, BTreeSet<MachineId>> = HashMap::new();
         for rec in allocs {
             if rec.state != AllocationState::Active {
+                draining
+                    .entry(rec.instance.app.clone())
+                    .or_default()
+                    .insert(rec.machine);
                 continue;
             }
             let p = b
@@ -338,6 +349,7 @@ impl Voter {
                 .or_default()
                 .insert(e.key(), e);
         }
+        b.draining = draining;
 
         if !b.ready {
             for (app, eps) in fresh {
@@ -493,9 +505,14 @@ fn answer(
         return Err(Error::unavailable("the endpoint book is not loaded yet"));
     }
     let at = b.at;
+    // Peers: the machines hosting the reached apps' pods, a withdrawn pod's machine included
+    // until the pod is gone (`Book::draining`).
     for app in &reach {
         if let Some(a) = b.apps.get(app) {
             peer_set.extend(a.machines.keys().copied().filter(|m| *m != machine));
+        }
+        if let Some(hosts) = b.draining.get(app) {
+            peer_set.extend(hosts.iter().copied().filter(|m| *m != machine));
         }
     }
     sec.peers = peer_set

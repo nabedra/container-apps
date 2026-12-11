@@ -768,7 +768,8 @@ impl StateReader {
     }
 
     /// (D) What every view's endpoint section is made of, in one read transaction: the
-    /// applied index, every active allocation, the machines committed unreachable (their pods
+    /// applied index, every allocation (the active ones are the endpoints; a stopping one's
+    /// machine stays a peer until it is gone), the machines committed unreachable (their pods
     /// are not ready endpoints: no traffic, no DNS; decision 43), and each pod's
     /// `(app, name, version, spec)` (the spec only when its `version` is not `known`'s for that
     /// pod; versions are never reused, so an unchanged version is an unchanged spec).
@@ -786,7 +787,7 @@ impl StateReader {
             let at: Option<i64> = c
                 .query_row("SELECT log_idx FROM applied WHERE id = 1", [], |r| r.get(0))
                 .optional()?;
-            let allocs = db::allocs_where(c, "WHERE state = 'active'", &[])?;
+            let allocs = db::allocs_where(c, "", &[])?;
             let unreachable = c
                 .prepare_cached("SELECT id FROM machine WHERE reachable = 0")?
                 .query_map([], |r| r.get::<_, String>(0))?

@@ -41,6 +41,7 @@ mod mach;
 mod sg;
 mod support;
 
+use nabedra_container_apps::types::PeerRoute;
 use serde_json::json;
 use sg::*;
 use std::time::{Duration, Instant};
@@ -635,6 +636,89 @@ async fn cor213_edge_a_one_machine_cluster_passes_at_once() {
         g.span() <= Duration::from_millis(700),
         "SIGTERM {:?} after the withdrawal on a one-machine cluster",
         g.span()
+    );
+    f.shutdown().await;
+}
+
+/// COR-082: the ingress retains the overlay peer of a withdrawn pod through SIGTERM and
+/// drops it after the pod is removed. Node 0 is the ingress and only the workers can run
+/// the old and new copies, on separate machines.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn cor213_edge_a_withdrawn_pods_machine_stays_a_peer_until_the_pod_is_gone() {
+    let one_pod = || mach::Spec::exact(0.3, 256, 10);
+    let f = build(2, vec![tiny(), one_pod(), one_pod()], 1, None).await;
+    for worker in [1, 2] {
+        f.api()
+            .label(&f.id(worker), json!({"ingress": null}))
+            .await
+            .ok();
+    }
+    f.api().deploy(web("web", 1)).await.ok();
+    wait_serving(&f.api(), "web", 1, 120).await;
+    let old = pod_refs(&f, "web").await[0].clone();
+    assert_ne!(old.machine, 0, "node 0 takes no pod");
+    let host = f.id(old.machine);
+    let net = &f.c.nodes[0].net;
+    let has_peer = |peers: &[PeerRoute]| peers.iter().any(|p| p.machine.to_string() == host);
+    let first = wait_until(
+        secs(30),
+        "ingress peers with the old pod's worker",
+        || async {
+            let installs = net.ensures.lock().unwrap();
+            installs
+                .last()
+                .filter(|(_, peers)| has_peer(peers))
+                .map(|_| installs.len() - 1)
+        },
+    )
+    .await;
+
+    let world = &f.c.world;
+    world.set_stop_delay("fixture/web", secs(5));
+    let seq = world.last_seq();
+    f.api().deploy(web_v("web", 1, 2)).await.ok();
+    wait_until(secs(120), "the withdrawn pod receives SIGTERM", || async {
+        sigterms(world, seq)
+            .into_iter()
+            .find(|stop| stop.ip == Some(old.ip))
+    })
+    .await;
+    assert!(
+        net.ensures.lock().unwrap()[first..]
+            .iter()
+            .all(|(_, peers)| has_peer(peers)),
+        "ingress dropped the overlay peer before the old pod left service"
+    );
+    assert!(
+        world
+            .running_on(old.machine)
+            .iter()
+            .any(|c| c.spec.ip == Some(old.ip)),
+        "the old pod is still in its stop grace period"
+    );
+    let pods = pod_refs(&f, "web").await;
+    let new = pods
+        .iter()
+        .find(|p| p.generation != old.generation)
+        .expect("one replacement pod");
+    assert_ne!(new.machine, old.machine);
+
+    wait_until(
+        secs(30),
+        "ingress drops the peer once the old pod is gone",
+        || async {
+            net.last_peers()
+                .filter(|(_, peers)| !has_peer(peers))
+                .map(|_| ())
+        },
+    )
+    .await;
+    assert!(
+        world
+            .containers()
+            .iter()
+            .any(|c| { c.machine == old.machine && c.spec.ip == Some(old.ip) && c.removed }),
+        "the ingress peer is gone after the old container is removed"
     );
     f.shutdown().await;
 }
