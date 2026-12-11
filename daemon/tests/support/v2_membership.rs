@@ -155,6 +155,60 @@ pub async fn voter_idxs(f: &Fleet, via: usize) -> Vec<usize> {
 
 // ───────────────────────────── apps ─────────────────────────────
 
+/// A machine record's answer to "can it take a pod yet": `active`, heard from by the
+/// controllers (`last_seen` set) and with CPU and memory still available.
+fn can_take_a_pod(m: &Value) -> bool {
+    let room = |k: &str| m["resources"]["available"][k].as_f64().unwrap_or(0.0) > 0.0;
+    m["status"] == json!("active") && !m["last_seen"].is_null() && room("cpu") && room("memory")
+}
+
+/// Waits until node `i` reads `active`, has `last_seen` set and has CPU and memory available (a
+/// freshly joined worker is not eligible before that, so a test that needs a pod on it deploys
+/// after this); returns how long it took from the call.
+pub async fn wait_can_take_a_pod(f: &Fleet, i: usize) -> Duration {
+    let (api, id) = (f.v2(0), f.id(i));
+    let t = Instant::now();
+    wait_until(WAIT, &format!("node {i} ({id}) can take a pod"), || {
+        let (api, id) = (api.clone(), id.clone());
+        async move {
+            let r = api.get(&format!("/v2/machines/{id}")).await;
+            (r.status == 200 && can_take_a_pod(&r.json)).then_some(())
+        }
+    })
+    .await;
+    t.elapsed()
+}
+
+/// Waits until a pod of `app` is placed on machine `machine` (any status); returns how long it
+/// took from the call. On a timeout it panics with what the placement shows: the pods of the
+/// app (the pending entry's message among them) and the machine's own record.
+pub async fn wait_pod_placed_on(api: &V2, app: &str, machine: &str, secs: u64) -> Duration {
+    let t = Instant::now();
+    loop {
+        let pods = api.pods(app).await;
+        if pods.iter().any(|p| p["machine_id"] == json!(machine)) {
+            return t.elapsed();
+        }
+        if t.elapsed() > Duration::from_secs(secs) {
+            let rec = api.get(&format!("/v2/machines/{machine}")).await;
+            let listing: Vec<String> = pods
+                .iter()
+                .map(|p| {
+                    format!(
+                        "{} on {} {} msg={}",
+                        p["id"], p["machine_id"], p["status"], p["message"]
+                    )
+                })
+                .collect();
+            panic!(
+                "no pod of {app} was placed on {machine} within {secs} s (the machine record: {}); pods: {listing:#?}",
+                rec.json
+            );
+        }
+        tokio::time::sleep(Duration::from_millis(100)).await;
+    }
+}
+
 /// Waits until app `id` has `ready` ready pods, none pending, and it is not stopped.
 pub async fn wait_app_ready(api: &V2, id: &str, ready: u64) -> Value {
     wait_until(WAIT, &format!("app {id} has {ready} ready pods"), || {
