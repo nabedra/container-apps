@@ -23,7 +23,9 @@ for line in open(path):
             if len(f) == 4:
                 pods[f[0]] = f[2]
     samples.append((ts, pods))
-before = [s for s in samples if s[0] < t0 and s[1]]
+# the old pods: the last sample before the command in which every listed pod reads `ready` (a sample stamped just before the
+# command can already show the first new pod of the rollout, answered a moment after the command began)
+before = [s for s in samples if s[0] < t0 and s[1] and all(w == "ready" for w in s[1].values())]
 old = set(before[-1][1]) if before else set()
 after = [s for s in samples if s[0] >= t0]
 seen = {p: [] for p in old}

@@ -710,7 +710,7 @@ probe_env() {
 }
 
 step_signals() {
-	local img cause n=0 id ok rc t0 want m left t_epoch swpid
+	local img cause n=0 id ok rc t0 want m left t_epoch swpid f
 	(umask 077 && printf "Authorization: Bearer %s\n" "$(cat "$KEY_FILE")" >"$WORK/auth.hdr")
 	probe_env on
 	for img in trap2 ignore; do
@@ -767,15 +767,24 @@ step_signals() {
 			rc=$?
 			[ "$rc" = 0 ] && ok=1 || ok=0
 			verdict COR-213 "$ok" "$(head -n 1 "$WORK/$id.sig")"
-			tail -n +2 "$WORK/$id.sig" | while read -r l; do log "COR-213 $id $l"; printf 'ROW %s %s\n' "$id" "$l"; done
+			tail -n +2 "$WORK/$id.sig" | while read -r l; do
+				case $l in
+				"NOTE "*) note COR-213 "${l#NOTE }" ;;
+				*) log "COR-213 $id $l"; printf 'ROW %s %s\n' "$id" "$l" ;;
+				esac
+			done
 			python3 "$HERE/sig_status.py" "$WORK/$id.sw" "$cause" "$t0" >"$WORK/$id.status" 2>>"$LOG"
 			[ $? = 0 ] && ok=1 || ok=0
 			verdict COR-213 "$ok" "$cause/${img%2}: $(head -n 1 "$WORK/$id.status")"
+			# keep this cause's files as artifacts, the request stream above all: a failed request can then be placed on the timeline
+			mkdir -p "$WORK/sig-art"
+			for f in flow sw sig status terms journal before; do [ -f "$WORK/$id.$f" ] && cp "$WORK/$id.$f" "$WORK/sig-art/$cause-${img%2}.$f"; done
+			echo "$t0" >"$WORK/sig-art/$cause-${img%2}.t0"
 			[ "$cause" = remove ] || nca_on m1 app remove "$id" >>"$LOG" 2>&1
 		done
 	done
 	probe_env off
-	note COR-213 "this run: 5 stop causes x 2 images at 50 requests per second per ingress machine and host; withdrawal time from the STOP_GATE line of the machine that sends the SIGTERM (NCA_PROBE on) less its waited_ms, SIGTERM time from the pod's own log, arrivals from the pod's access log (httpd -vv); for the trap image the container's exit (Docker die event) is measured from the moment the stop command was sent and must be at most 5 s (DECISIONS 81); the status words per cause come from the pod list sampled every 0.25 s; not run here: the persistent-volume sigterm file variant (11) and the negative control (a build that kills at 20 s)"
+	note COR-213 "this run: 5 stop causes x 2 images at 50 requests per second per ingress machine and host; withdrawal time from the STOP_GATE line of the machine that sends the SIGTERM (NCA_PROBE on) less its waited_ms, SIGTERM time from the pod's own log, arrivals from the pod's access log (httpd -vv); for the trap image the container's exit (Docker die event) is measured from the moment the stop command was sent (apps.stop, apps.remove, scale-down) or, for an update and a restart, which replace the pods one at a time, from the last status sample before that pod read draining (decision 88), and must be at most 5 s (DECISIONS 81); the time from the CLI command to each exit is printed as a NOTE; the status words per cause come from the pod list sampled every 0.25 s; not run here: the persistent-volume sigterm file variant (11) and the negative control (a build that kills at 20 s)"
 	return 0
 }
 
@@ -801,12 +810,52 @@ sys.exit(0 if not failed and old in vers and new in vers and last and tail_new =
 PY
 }
 
+# roll_warm APP HOST: before a stream starts (decision 88), wait until the route answers 200 through every ingress machine the
+# stream uses: 20 consecutive 200 answers from each, within 30 s (else a FAIL line and status 1). A NOTE says how long it took
+# and how many non-200 answers (by code, 000 = no answer) were seen meanwhile: the proxies load a fresh app's upstreams a moment
+# after it reads ready, and that number is evidence for that product observation, not part of what COR-082 measures.
+roll_warm() {
+	local app=$1 host=$2 t0 ip code all=0 total=0 bad=0 per="" cs="" c
+	declare -A streak=() nb=() codes=()
+	for ip in $INGRESS_IPS; do
+		streak[$ip]=0
+		nb[$ip]=0
+	done
+	t0=$(now_ms)
+	while [ $(($(now_ms) - t0)) -lt 30000 ]; do
+		all=1
+		for ip in $INGRESS_IPS; do
+			code=$(curl -s -m 2 -o /dev/null -w '%{http_code}' -H "Host: $host" "http://$ip/" 2>/dev/null) || true
+			total=$((total + 1))
+			if [ "$code" = 200 ]; then
+				streak[$ip]=$((streak[$ip] + 1))
+			else
+				streak[$ip]=0
+				nb[$ip]=$((nb[$ip] + 1))
+				bad=$((bad + 1))
+				codes[${code:-000}]=$((${codes[${code:-000}]:-0} + 1))
+			fi
+			[ "${streak[$ip]}" -ge 20 ] || all=0
+		done
+		[ "$all" = 1 ] && break
+		sleep 0.05
+	done
+	for ip in $INGRESS_IPS; do per="$per $ip:${nb[$ip]}"; done
+	for c in "${!codes[@]}"; do cs="$cs $c x${codes[$c]}"; done
+	if [ "$all" != 1 ]; then
+		fail COR-082 "warm-up of $app ($host) did not finish: 20 consecutive 200 answers from every ingress machine were not reached within 30 s ($total requests, $bad non-200:${cs:- none}; non-200 per ingress machine:$per)"
+		return 1
+	fi
+	note COR-082 "warm-up of $app ($host) before its stream: 20 consecutive 200 answers from each of the $(echo $INGRESS_IPS | wc -w) ingress machines after $(($(now_ms) - t0)) ms, $total requests, $bad non-200 answers meanwhile (${cs:- none}; per ingress machine:$per)"
+}
+
 step_roll() {
 	local run ok t0 out old new cid before f
 	app_json r82 3 "$(web_cmd r82 v1 trap)" --route r82.b2.test || { fail COR-082 "deploy of r82 failed"; return 1; }
 	old=v1
 	for run in 1 2 3; do
 		new="v$((run + 1))"
+		roll_warm r82 r82.b2.test || return 1
 		stream_start "roll$run" r82.b2.test 0.02 1
 		sleep 5
 		t0=$(now_ms)
@@ -820,6 +869,7 @@ step_roll() {
 	done
 	# negative control: a SIGKILL of the only pod of a one-pod app must show up as failed requests
 	app_json r82k 1 "$(web_cmd r82k v1 trap)" --route r82k.b2.test || { fail COR-082 "deploy of r82k failed"; return 1; }
+	roll_warm r82k r82k.b2.test || return 1
 	stream_start r82k r82k.b2.test 0.02 1
 	sleep 4
 	for m in m1 m2 m3; do ctns_on "$m" | awk -v a="r82k/" 'index($2, a) == 1 {print $1}' | while read -r cid; do mx "$m" docker kill "$cid" >>"$LOG" 2>&1 </dev/null; done; done
