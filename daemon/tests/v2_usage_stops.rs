@@ -126,13 +126,12 @@ fn history(
     mib: u64,
     what: &str,
 ) -> (i64, i64) {
-    history_with(rows, ls, app, machine, cpu, mib, what, false, TOL_MS, 25)
+    history_with(rows, ls, app, machine, cpu, mib, what, TOL_MS, 25)
 }
 
-/// [`history`] with the bound per life and the slack given, and, with `skip_unseen`, without the
-/// lives that were released within 2 s of their placement before the machine reported them ready
-/// (a placement the machine never saw: the defect of `cor319_ft307_a_pod_whose_machine_died...`,
-/// which the seeded test must not trip over).
+/// [`history`] with the bound per life and the slack given. Every life counts, also one the
+/// machine never reported ready and that was stopped within 2 s of its placement: the leader
+/// charges it from its placement. A failed assertion prints every life it used.
 #[track_caller]
 #[allow(clippy::too_many_arguments)]
 fn history_with(
@@ -143,16 +142,12 @@ fn history_with(
     cpu: f64,
     mib: u64,
     what: &str,
-    skip_unseen: bool,
     per_life: i64,
     slack: i64,
 ) -> (i64, i64) {
     let mine: Vec<&Life> = ls
         .iter()
         .filter(|l| l.app == app && l.machine == machine)
-        .filter(|l| {
-            !(skip_unseen && l.ready.is_none() && l.stopped.is_some_and(|s| s - l.placed < 2_000))
-        })
         .collect();
     let want: i64 = mine
         .iter()
@@ -814,7 +809,6 @@ async fn ft307_the_committed_stop_survives_a_leader_change_before_the_worker_ret
 /// charged on that machine from its placement to its stop, about the reschedule delay. The row of
 /// the machine equals the history of both lives within the bound.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-#[ignore = "PRODUCT: a pod placed on a machine that died before ever reporting it is charged nothing from placement to its stop (state/usage.rs stop_mark, meter created only once the machine sees the allocation)"]
 async fn cor319_ft307_a_pod_whose_machine_died_within_milliseconds_of_placement_is_charged_to_its_stop()
  {
     let mut f = cluster(0, 1, Cfg::default()).await;
@@ -868,7 +862,6 @@ async fn cor319_ft307_a_pod_whose_machine_died_within_milliseconds_of_placement_
         0.5,
         128,
         "death within milliseconds of placement",
-        false,
         25,
         100,
     );
@@ -1012,7 +1005,6 @@ async fn seeded_history(part: usize, lane: usize) {
                     sizes[k].0,
                     sizes[k].1,
                     &format!("seed {seed}"),
-                    true,
                     TOL_MS,
                     25,
                 );
