@@ -1301,7 +1301,7 @@ pub(crate) fn release_dropped_slots(
             super::alloc::release(ctx, &a.instance, a.generation, false, None)?;
         }
     }
-    Ok(())
+    super::lifecycle::slots_dropped(ctx.c, app, pod, replicas)
 }
 
 /// Rule "Imperative changes": the replica count is merged into the committed spec here, so
@@ -1331,6 +1331,10 @@ pub(crate) fn scale(
     };
     if p.replicas == replicas {
         return Ok(Outcome::Done);
+    }
+    // Decision 61: slots the autoscaler adds do not degrade the app before their pod reports.
+    if replicas > p.replicas {
+        super::lifecycle::slots_added(ctx.c, app, pod, p.replicas, replicas, true)?;
     }
     p.replicas = replicas;
     db::write_resource(
