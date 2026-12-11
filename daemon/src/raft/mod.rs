@@ -583,6 +583,7 @@ impl RaftHandle {
             return Err(Error::unavailable(NOT_LEADER));
         }
         let _in_flight = InFlight(&self.inner.writes);
+        self.confirm_quorum().await?;
         let fut = self.inner.raft.client_write(entry);
         let t = std::time::Instant::now();
         crate::probe::IN_FLIGHT.fetch_add(1, Relaxed);
@@ -599,6 +600,31 @@ impl RaftHandle {
                 crate::probe::PROPOSE_ERR.fetch_add(1, Relaxed);
                 Err(map_write_err(e))
             }
+        }
+    }
+
+    /// Before a write is appended: a quorum of voters acknowledged a heartbeat this leader sent
+    /// after the write arrived (OpenRaft's ReadIndex confirmation, without its wait for the
+    /// local apply; a single voter passes at once). Without it the write is refused "not the
+    /// leader" with nothing proposed, and the caller answers `503 unavailable` once no leader
+    /// takes it (v2.md §5: no quorum is `503`, the write was not proposed).
+    ///
+    /// OpenRaft alone accepts a proposal for one leader lease (`election_timeout_max`) after
+    /// the last quorum acknowledgement. A write that arrives in that window after the other
+    /// voters stopped would be appended, could commit only once they are back, and would be
+    /// answered `504 unknown_outcome` after the propose timeout (PYCMP-002, PYFT-011: two of
+    /// three controllers stopped). The cost on a healthy cluster is one heartbeat round trip,
+    /// shared by the writes that arrive together (heartbeats to a voter are coalesced).
+    async fn confirm_quorum(&self) -> Result<()> {
+        let confirm = self.inner.raft.get_read_linearizer(ReadPolicy::ReadIndex);
+        match tokio::time::timeout(self.inner.cfg.propose_timeout, confirm).await {
+            Ok(Ok(_)) => Ok(()),
+            Ok(Err(e)) => Err(Error::unavailable(format!(
+                "{NOT_LEADER}: no quorum confirmed this leader: {e}"
+            ))),
+            Err(_) => Err(Error::unavailable(format!(
+                "{NOT_LEADER}: no quorum confirmed this leader in time"
+            ))),
         }
     }
 
