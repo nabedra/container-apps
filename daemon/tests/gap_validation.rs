@@ -3900,11 +3900,12 @@ fn sec_digest(path: &std::path::Path) -> Vec<u8> {
 
 /// An in-memory POST fixture with a benign no-content handler behind the supplied gate.
 async fn sec_write_control(gate: nabedra_container_apps::api::v2::Gate) -> SecCell {
+    use http_body_util::Empty;
     use hyper::service::{Service, service_fn};
     use hyper::{Method, Request, Response, StatusCode};
     use nabedra_container_apps::v2::wire::Scope;
     const PATH: &str = "/fixture/write";
-    let route = service_fn(|request: Request<()>| async move {
+    let route = service_fn(|request: Request<Empty<bytes::Bytes>>| async move {
         let response = if request.method() != Method::POST || request.uri().path() != PATH {
             StatusCode::NOT_FOUND
         } else if request
@@ -3917,9 +3918,17 @@ async fn sec_write_control(gate: nabedra_container_apps::api::v2::Gate) -> SecCe
         } else {
             StatusCode::FORBIDDEN
         };
-        Ok::<_, std::convert::Infallible>(Response::builder().status(response).body(()).unwrap())
+        Ok::<_, std::convert::Infallible>(
+            Response::builder()
+                .status(response)
+                .body(Empty::<bytes::Bytes>::new())
+                .unwrap(),
+        )
     });
-    let request = Request::post(PATH).extension(Scope::Read).body(()).unwrap();
+    let request = Request::post(PATH)
+        .extension(Scope::Read)
+        .body(Empty::new())
+        .unwrap();
     let status = route.call(request).await.unwrap().status();
     SecCell {
         scope: "read",
