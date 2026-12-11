@@ -1192,7 +1192,8 @@ async fn observe_commit(api: &V2, machine: &str, local: &[&str], within: Duratio
     }
 }
 
-/// DECISIONS 43, v2.md §9 (`unknown`, "from that commit until the machine is reachable again",
+/// DECISIONS 43 and 87, v2.md §9 (`unknown` and `pending`, "from that commit until the machine is
+/// reachable again",
 /// "no traffic and no `<app>.internal` address"), COR-306, FT-304 [B]: a worker that is cut off
 /// holds one slot of the stateful app `db` (three slots, a route, a local persistent volume each)
 /// and a pod of the stateless app `web` (three pods, a route). Before the commit (the machine reads
@@ -1213,7 +1214,8 @@ async fn observe_commit(api: &V2, machine: &str, local: &[&str], within: Duratio
 /// Negative control: the same reads before the cut give `ready` for every pod and all three
 /// addresses in the route and the tables.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-async fn ft304_a_pod_reads_unknown_from_the_commit_of_its_machine_and_not_before() {
+async fn ft304_a_local_volume_slot_reads_pending_and_other_pods_unknown_from_the_commit_of_their_machine_and_not_before()
+ {
     let f = ufleet(1, 3, secs(6)).await;
     let api = f.api();
     api.label(&f.id(0), json!({"ingress": "true"})).await.ok();
