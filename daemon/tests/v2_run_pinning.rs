@@ -1206,7 +1206,6 @@ async fn a_redeployed_larger_retries_does_not_give_an_older_run_more_attempts() 
 /// naming the run; attempt 2 then starts with `sec-a`'s value; an unreferenced secret is removed
 /// (control); once the run ended `sec-a` is removed.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-#[ignore = "PRODUCT: decision 65 requires the 409 to name the run; state/secrets.rs answers only 'still pinned to an active allocation'"]
 async fn a_secret_named_only_by_an_active_runs_pinned_revision_cannot_be_removed() {
     let f = Fleet::single().await;
     let api = f.api();
