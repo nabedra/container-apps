@@ -13,7 +13,7 @@ What each of the 32 guarantees, why a first beta user meets it, and every change
 
 #### Outcome (2026-12-11)
 
-The initial campaign ran on tree `01d8c6e` of `release/1.1.0`. The evidence files identify the source trees for the retests. Of the 32 records, 30 PASS, 2 PARTIAL_PASS and none FAIL. The open records are COR-082 (rolling-update continuity) and COR-317 (live evidence coverage). The run summaries are in [daemon/evidence/launch-2026-12-11](daemon/evidence/launch-2026-12-11/README.md).
+The initial campaign ran on tree `01d8c6e` of `release/1.1.0`. The evidence files identify the source trees for the retests. Of the 32 records, 31 PASS, 1 PARTIAL_PASS and none FAIL. COR-317 remains open for live evidence coverage. The run summaries are in [daemon/evidence/launch-2026-12-11](daemon/evidence/launch-2026-12-11/README.md).
 
 | Record | Verdict | Deciding fact |
 |---|---|---|
@@ -24,7 +24,7 @@ The initial campaign ran on tree `01d8c6e` of `release/1.1.0`. The evidence file
 | COR-207 | PASS | |
 | EDGE-203 | PASS | |
 | COR-079 | PASS | |
-| COR-082 | PARTIAL_PASS | Product defect. The first live run lost 1 request of about 6,600 in two of three rolling updates; the single rerun alone lost none in three (6,731, 6,831 and 6,743 requests). Cause: when the withdrawn pod is the last pod of its app on a machine without ingress, the ingress machines drop that machine's WireGuard peer about 0.75 s before the pod stops, while the proxy can still pick the pod for about 0.6 s. The fix is in draft PR #60 and is not verified (1 of 2 attempts used). |
+| COR-082 | PASS | After the peer retention and traffic hold fixes, three live rollouts had 0 failed out of 7,836, 7,842 and 7,838 requests. Nine retired containers exited after SIGTERM without receiving new traffic, and the same-slot SIGKILL control interrupted two requests. |
 | COR-212 | PASS | PARTIAL_PASS in the first pass for two sentences without live evidence; both checks were added to the live script afterwards and run once: a pod that never answers ready answered 0 of 1,495 requests, and the refused-connection and TCP cases agreed in 3 of 3 repetitions. A pod not ready for longer than the 5-minute start-up phase was not run. |
 | COR-213 | PASS | Exit times are measured from each pod's own stop (DECISIONS 88). |
 | COR-037 | PASS | |
@@ -50,7 +50,7 @@ The initial campaign ran on tree `01d8c6e` of `release/1.1.0`. The evidence file
 | PYSEC-001 | PASS | The first live run of the test file crashed in the test harness's TCP proxy (not the SDK); the proxy was fixed in PR #58 and the live run was not repeated after the fix. |
 | PYSEC-004 | PASS | |
 
-Not run in this pass: the five-machine script `blockers.sh` and the `VOLUMES` step of `blockers2.sh`; the SDK live file after the proxy fix; the new test of draft PR #60. No run used a real cloud account.
+The initial campaign omitted the five-machine script `blockers.sh`, the `VOLUMES` step of `blockers2.sh`, the SDK live file after the proxy fix, and the peer retention test from draft PR #60. The COR-082 retest includes that regression. No run used a real cloud account.
 
 Source: the rubrics consolidated on branch `rubrics/1.1.0` (six sweeps and drafts merged, duplicates retired, the orchestrator's corrections applied). The daemon rubric holds 409 records and the Python SDK rubric 75 (COR-219 and EDGE-206 were retired by decision 22, see below). Only the 32 records of the launch set have been verified on the 1.1.0 build (outcome above); every other record is PENDING in [daemon/STATUS.md](daemon/STATUS.md) and [sdk/python/STATUS.md](sdk/python/STATUS.md), and the 1.0.0 verdicts are shown there only for information. The records that left the interface or were merged into another are in [daemon/RETIRED-1.1.0.md](daemon/RETIRED-1.1.0.md) and [sdk/python/RETIRED-1.1.0.md](sdk/python/RETIRED-1.1.0.md).
 

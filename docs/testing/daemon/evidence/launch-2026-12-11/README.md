@@ -16,6 +16,7 @@ The evidence files of the records cite these runs by their working names. The fu
 | [sdk-live-summary.txt](sdk-live-summary.txt), [sdk-live-pycmp002-summary.txt](sdk-live-pycmp002-summary.txt) | `final-sdk-live/` | The SDK live tests against a three-machine cluster, and each attempt of the PYCMP-002 retry test. |
 | [live-sec204-rerun.out](live-sec204-rerun.out) | `sec204-rerun/blockers3-ev1.out` | Rerun of the SEC-204 step of blockers3.sh after the step was corrected to scan the webhook signing secret (script commit 4271a90, binary of tree 01d8c6e). |
 | [live-cor212-rerun.out](live-cor212-rerun.out) | `cor212-rerun/blockers3-ev1.out` | Run of the COR212C and the new COR212N steps of blockers3.sh for sentences (4) and (7) of COR-212 (script commit 6594a59, binary of tree 01d8c6e). |
+| [COR-082 live release retest](live-cor082-rerun.txt) | `nca-terra-cor-cutoff` | Three scale-three rollouts through both ingress machines at 50 requests/s per ingress, followed by the same-slot SIGKILL control. Four assertions passed using daemon tree `f565980` and harness `d255a32`. |
 | [SEC-202 release retest](../security/SEC-202.md#110-release-retest) | `nca-terra-sec-f565` | On tree `f565980`, two tests covered 20 seeds and the live run had six PASS assertions on three controllers. The evidence includes the 9,500-cell matrix. |
 
 Also behind the verdicts, with no file here:

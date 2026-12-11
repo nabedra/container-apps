@@ -217,7 +217,7 @@ Rubric change is the change against the 1.0.0 rubric of `release/1.1.0` (unchang
 | COR-079 | use-case | Ingress and routes | Route serves its domain and path everywhere | 🟢 PASS | yes | reworded | ⛔ BLOCKED | [1.1.0](evidence/correctness/COR-079.md) |
 | COR-080 | use-case | Ingress and routes | HTTPS mode follows the route field | 🕓 PENDING | no | reworded | 🟡 PARTIAL_PASS | [1.0.0](evidence/correctness/COR-080.md) |
 | COR-081 | invariant | Ingress and routes | Ingress forwards only to ready pods | 🕓 PENDING | no | reworded | 🟡 PARTIAL_PASS | [1.0.0](evidence/correctness/COR-081.md) |
-| COR-082 | use-case | Ingress and routes | Rolling update serves with no failed request | 🟡 PARTIAL_PASS | yes | reworded | 🟡 PARTIAL_PASS | [1.1.0](evidence/correctness/COR-082.md) |
+| COR-082 | use-case | Ingress and routes | Rolling update serves with no failed request | 🟢 PASS | yes | reworded | 🟡 PARTIAL_PASS | [1.1.0](evidence/correctness/COR-082.md) |
 | COR-083 | use-case | Ingress and routes | Ingress passes the client address | 🕓 PENDING | no | reworded | 🟡 PARTIAL_PASS | [1.0.0](evidence/correctness/COR-083.md) |
 | COR-084 | use-case | Ingress and routes | WebSocket and streamed responses pass through | 🕓 PENDING | no | reworded | 🟡 PARTIAL_PASS | [1.0.0](evidence/correctness/COR-084.md) |
 | COR-089 | use-case | Storage and volumes | Volumes appear at their declared path | 🕓 PENDING | no | reworded | 🟡 PARTIAL_PASS | [1.0.0](evidence/correctness/COR-089.md) |
