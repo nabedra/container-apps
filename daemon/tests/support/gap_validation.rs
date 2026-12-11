@@ -258,10 +258,72 @@ impl Stream {
         (out, eof)
     }
 
+    /// Every line that arrives within `window`, empty lines (the keepalives) included, each with
+    /// the instant it was completed, and how the stream ended if it did: [`End::Clean`] (the
+    /// daemon finished the body: the chunked terminator arrived, so the last bytes were a whole
+    /// frame) or [`End::Broken`] (the connection failed mid-body). Bytes after the last newline
+    /// stay in the buffer ([`Stream::partial`]).
+    pub async fn read_timed(&mut self, window: Duration) -> Timed {
+        let deadline = tokio::time::Instant::now() + window;
+        let mut lines = Vec::new();
+        let mut end = None;
+        loop {
+            match tokio::time::timeout_at(deadline, self.body.frame()).await {
+                Err(_) => break,
+                Ok(None) => {
+                    end = Some(End::Clean);
+                    break;
+                }
+                Ok(Some(Err(_))) => {
+                    end = Some(End::Broken);
+                    break;
+                }
+                Ok(Some(Ok(frame))) => {
+                    if let Ok(data) = frame.into_data() {
+                        self.buf.extend_from_slice(&data);
+                        let at = std::time::Instant::now();
+                        while let Some(pos) = self.buf.iter().position(|b| *b == b'\n') {
+                            let line: Vec<u8> = self.buf.drain(..=pos).collect();
+                            lines.push((
+                                at,
+                                String::from_utf8_lossy(&line[..line.len() - 1]).into_owned(),
+                            ));
+                        }
+                    }
+                }
+            }
+        }
+        Timed { lines, end }
+    }
+
+    /// The bytes read after the last newline (a frame that is not whole).
+    pub fn partial(&self) -> &[u8] {
+        &self.buf
+    }
+
+    /// The local TCP port of this stream's connection (the peer port the daemon's socket shows).
+    pub fn port(&self) -> u16 {
+        self.conn.port()
+    }
+
     /// Ends the connection now.
     pub fn close(self) {
         self.conn.close();
     }
+}
+
+/// How a stream ended ([`Stream::read_timed`]).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum End {
+    Clean,
+    Broken,
+}
+
+/// What [`Stream::read_timed`] read.
+#[derive(Debug)]
+pub struct Timed {
+    pub lines: Vec<(std::time::Instant, String)>,
+    pub end: Option<End>,
 }
 
 /// Waits for the answer of a request sent with [`Conn::start`] and reads all of it.
@@ -354,6 +416,9 @@ pub struct Proxy {
     cut: Arc<AtomicBool>,
     closed: Arc<AtomicBool>,
     accept: JoinHandle<()>,
+    /// The local ports of the relay's connections to the node: what the node sees as the peer
+    /// port of each relayed client.
+    upstream: Arc<std::sync::Mutex<Vec<u16>>>,
 }
 
 impl Proxy {
@@ -365,6 +430,8 @@ impl Proxy {
         let cut = Arc::new(AtomicBool::new(false));
         let closed = Arc::new(AtomicBool::new(false));
         let (c2, k2) = (cut.clone(), closed.clone());
+        let upstream: Arc<std::sync::Mutex<Vec<u16>>> = Default::default();
+        let ports = upstream.clone();
         let accept = tokio::spawn(async move {
             loop {
                 let Ok((down, _)) = listener.accept().await else {
@@ -373,6 +440,9 @@ impl Proxy {
                 let Ok(up) = tokio::net::TcpStream::connect(target).await else {
                     continue;
                 };
+                if let Ok(a) = up.local_addr() {
+                    ports.lock().unwrap().push(a.port());
+                }
                 let (c3, k3) = (c2.clone(), k2.clone());
                 tokio::spawn(relay(down, up, c3, k3));
             }
@@ -382,7 +452,14 @@ impl Proxy {
             cut,
             closed,
             accept,
+            upstream,
         }
+    }
+
+    /// The local ports of the connections this relay opened to the node so far (the peer ports
+    /// the node's sockets for the relayed clients show).
+    pub fn upstream_ports(&self) -> Vec<u16> {
+        self.upstream.lock().unwrap().clone()
     }
 
     /// From now on nothing is carried.
@@ -551,5 +628,67 @@ pub fn client_socket_peers(node: SocketAddr) -> Vec<String> {
         }
     }
     out.sort();
+    out
+}
+
+// ───────────────────────────── the test's own sockets ─────────────────────────────
+
+/// What `/proc/net/tcp` shows for one socket of the daemon whose peer is on the loopback address.
+#[derive(Clone, Debug)]
+pub struct SockInfo {
+    /// The peer (client) port.
+    pub peer_port: u16,
+    /// The TCP state code (`01` ESTABLISHED, `08` CLOSE_WAIT, ...).
+    pub state: String,
+    /// The timer the kernel runs on it: 0 none, 1 retransmit, 2 keepalive, 3 time-wait, 4 zero
+    /// window probe.
+    pub timer: u8,
+    /// Milliseconds until that timer fires.
+    pub timer_ms: u64,
+}
+
+/// The sockets of `node` (its listen address) whose peer port is one of `ports` and whose peer is
+/// on the loopback address, in any state but `LISTEN` and `TIME_WAIT`: the daemon's side of the
+/// connections the test itself opened (directly, or through its relay), and nothing else. The
+/// peer-pool connections other daemons of the cluster hold to the node come from the same
+/// loopback address (the harness's advertise proxy, `tests/support/cluster.rs`), so counting
+/// every socket of the address counts them too.
+pub fn sockets_of(node: SocketAddr, ports: &std::collections::BTreeSet<u16>) -> Vec<SockInfo> {
+    let std::net::IpAddr::V4(ip) = node.ip() else {
+        panic!("IPv4 only");
+    };
+    let o = ip.octets();
+    let local = format!(
+        "{:02X}{:02X}{:02X}{:02X}:{:04X}",
+        o[3],
+        o[2],
+        o[1],
+        o[0],
+        node.port()
+    );
+    let text = std::fs::read_to_string("/proc/net/tcp").expect("/proc/net/tcp");
+    let mut out = Vec::new();
+    for l in text.lines().skip(1) {
+        let f: Vec<&str> = l.split_whitespace().collect();
+        if f.len() < 6 || f[1] != local || !f[2].starts_with("0100007F:") {
+            continue;
+        }
+        if matches!(f[3], "0A" | "06") {
+            continue;
+        }
+        let peer_port =
+            u16::from_str_radix(f[2].rsplit(':').next().unwrap_or("0"), 16).unwrap_or(0);
+        if !ports.contains(&peer_port) {
+            continue;
+        }
+        let (timer, when) = f[5].split_once(':').unwrap_or(("0", "0"));
+        out.push(SockInfo {
+            peer_port,
+            state: f[3].to_string(),
+            timer: u8::from_str_radix(timer, 16).unwrap_or(0),
+            // `tm->when` is in clock ticks of 10 ms
+            timer_ms: u64::from_str_radix(when, 16).unwrap_or(0) * 10,
+        });
+    }
     out
 }
