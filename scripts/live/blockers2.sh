@@ -361,8 +361,17 @@ stream_start() {
 }
 stream_stop() {
 	if [ -f "$WORK/$1.open-loop" ]; then
-		python3 -c 'import time; print(time.monotonic())' >"$WORK/$1.flow.cutoff"
-		mv "$WORK/$1.flow.cutoff" "$WORK/$1.flow.stop"
+		python3 - "$WORK/$1.flow.stop" <<'PY'
+import os
+import sys
+import time
+
+path = sys.argv[1]
+with open(path + ".tmp", "w") as stop:
+    # Publish before the deadline so neither scheduler can start an extra slot.
+    stop.write(str(time.monotonic() + 0.1))
+os.replace(path + ".tmp", path)
+PY
 	else
 		touch "$WORK/$1.flow.stop"
 	fi
