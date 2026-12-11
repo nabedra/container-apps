@@ -301,11 +301,14 @@ CREATE TABLE IF NOT EXISTS usage_days (day TEXT NOT NULL, kind TEXT NOT NULL, re
 CREATE TABLE IF NOT EXISTS usage_report (machine TEXT PRIMARY KEY, seq INTEGER NOT NULL);
 -- What each machine meters, as of its last committed report (`state::usage`): the leader's fill
 -- of a removed machine starts at `settled_ms`; `released_ms` is when apply released the allocation.
+-- A meter the machine never reported starts at its placement. `closed`: the machine reported the
+-- meter closed while its allocation was still held (its count is final; kept until the release).
 CREATE TABLE IF NOT EXISTS usage_meter (machine TEXT NOT NULL, id TEXT NOT NULL, kind TEXT NOT NULL,
                          resource_id TEXT NOT NULL, labels TEXT NOT NULL, machine_labels TEXT NOT NULL,
                          cpu_milli INTEGER NOT NULL, memory_bytes INTEGER NOT NULL, run TEXT,
                          settled_ms INTEGER NOT NULL, released_ms INTEGER,
                          stop_ms INTEGER,  -- committed stop the machine must reconcile to
+                         closed INTEGER NOT NULL DEFAULT 0,
                          PRIMARY KEY (machine, id));
 -- Lifetime totals of each attempt of a cron run (`CronRun.usage`).
 CREATE TABLE IF NOT EXISTS usage_run (run TEXT NOT NULL, machine TEXT NOT NULL, meter TEXT NOT NULL,

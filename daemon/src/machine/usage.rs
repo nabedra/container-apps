@@ -29,7 +29,9 @@
 //! confirming it (unreachable, or the placement never acknowledged), the leader answers a
 //! report with the stop and takes no report until the meter is closed at it: reserved time
 //! counted past the stop is taken back (a restart settles across the outage from the cached
-//! view; a cut-off machine kept counting), used usage stays as measured.
+//! view; a cut-off machine kept counting), used usage stays as measured. A stop for a meter
+//! this machine never had (it died before it saw the placement) is charged from the placement
+//! the stop carries up to the stop.
 
 use super::MachineContext;
 use super::reconciler::AllocKey;
@@ -755,9 +757,13 @@ impl Recorder {
     /// the placement), so its reserved time ends at the stop. Reserved time this machine
     /// counted past the stop (cut off from the cluster, or settled across a restart) is taken
     /// back; reserved time up to the stop it had not counted yet is added; used usage stays
-    /// what was measured. A meter this machine no longer has (closed and committed earlier)
-    /// is answered with an empty closed one. Returns whether anything changed.
-    fn apply_stops(&mut self, stops: &[UsageStop]) -> bool {
+    /// what was measured. A meter this machine does not have (it never saw the placement, or
+    /// its `usage.db` was lost) is charged from where the cluster's charge stands
+    /// (`UsageStop::from_ms`: the placement if it was never reported) up to the stop. `fresh`:
+    /// the answer is at least as new as everything this machine had acknowledged; a stale one
+    /// (a deposed leader) may name a stop this machine already reconciled and forgot, so it
+    /// creates no meter. Returns whether anything changed.
+    fn apply_stops(&mut self, stops: &[UsageStop], fresh: bool) -> bool {
         let mut changed = false;
         for s in stops {
             if self
@@ -767,28 +773,39 @@ impl Recorder {
             {
                 continue;
             }
-            changed = true;
             let target = s.stop_ms + self.clock_offset;
-            let Some(open) = self.meters.get(&s.id).map(|m| !m.row.closed) else {
-                let row = MeterRow {
-                    id: s.id.clone(),
-                    kind: "app".into(),
-                    resource_id: String::new(),
-                    labels: Labels::new(),
-                    machine_labels: Labels::new(),
-                    cpu_milli: 0,
-                    memory_bytes: 0,
-                    run: None,
-                    settled_ms: target,
-                    closed: true,
-                    closed_seq: None,
-                    totals: Fine::default(),
-                    stop: Some(s.stop_ms),
-                };
-                self.meters
-                    .insert(s.id.clone(), Meter::new(row, None, false));
-                continue;
+            let open = match self.meters.get(&s.id) {
+                Some(m) => !m.row.closed,
+                None if !fresh => continue,
+                None => {
+                    let from = s
+                        .from_ms
+                        .map_or(target, |f| (f + self.clock_offset).min(target));
+                    let row = MeterRow {
+                        id: s.id.clone(),
+                        kind: if s.kind.is_empty() {
+                            "app".into()
+                        } else {
+                            s.kind.clone()
+                        },
+                        resource_id: s.resource_id.clone(),
+                        labels: s.labels.clone(),
+                        machine_labels: s.machine_labels.clone(),
+                        cpu_milli: s.cpu_milli,
+                        memory_bytes: s.memory_bytes,
+                        run: s.run.clone(),
+                        settled_ms: from,
+                        closed: true,
+                        closed_seq: None,
+                        totals: Fine::default(),
+                        stop: None,
+                    };
+                    self.meters
+                        .insert(s.id.clone(), Meter::new(row, None, false));
+                    false
+                }
             };
+            changed = true;
             if open {
                 // What was used up to now is measured usage: settle it first.
                 self.settle(&s.id, Instant::now());
@@ -800,7 +817,14 @@ impl Recorder {
             let (lo, hi, add) = if target >= from {
                 (from, target, true)
             } else {
-                (target, from, false)
+                // Never more than this meter counted (its time is contiguous up to
+                // `settled_ms`), so no other pod's time in the same row is taken.
+                let start = if m.is_pod() {
+                    from.saturating_sub(i64::try_from(m.row.totals.pod_ms).unwrap_or(i64::MAX))
+                } else {
+                    target
+                };
+                (target.max(start), from, false)
             };
             let pod = m.is_pod();
             let (cpu_milli, memory_bytes) = (m.row.cpu_milli, m.row.memory_bytes);
@@ -1082,8 +1106,9 @@ pub async fn run(ctx: MachineContext, mut shutdown: tokio::sync::watch::Receiver
                 let Some(ack) = send(&ctx, &report).await else {
                     break;
                 };
+                let fresh = ack.committed_seq >= rec.acked;
                 rec.acknowledge(ack.committed_seq);
-                if !rec.apply_stops(&ack.stops) {
+                if !rec.apply_stops(&ack.stops, fresh) {
                     break;
                 }
             }
