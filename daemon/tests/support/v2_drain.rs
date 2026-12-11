@@ -249,7 +249,10 @@ impl AppSample {
 
 #[derive(Clone, Debug)]
 pub struct Sample {
+    /// When the sample began (its first read).
     pub at_ms: i64,
+    /// When its last read ended: a sample that ended before an event saw nothing of it.
+    pub end_ms: i64,
     pub apps: BTreeMap<String, AppSample>,
 }
 
@@ -331,6 +334,7 @@ impl Watch {
                 let at_ms = now_ms();
                 let mut sample = Sample {
                     at_ms,
+                    end_ms: at_ms,
                     apps: BTreeMap::new(),
                 };
                 for app in &apps {
@@ -386,6 +390,7 @@ impl Watch {
                     }
                     sample.apps.insert(app.clone(), s);
                 }
+                sample.end_ms = now_ms();
                 out.push(sample);
                 tokio::time::sleep(Duration::from_millis(opts.every_ms)).await;
             }
@@ -542,7 +547,10 @@ pub fn judge(samples: &[Sample], app: &str, j: &Judge) -> Report {
         }
         r.readable += 1;
         let (ready, desired) = (a.ready(), a.desired());
-        let floor = (j.floor)(s.at_ms, desired);
+        // A sample reads the status, the pods and the containers one after the other: the floor of
+        // a time applies to a sample that ended before it (one that began before an event and
+        // read after it saw the world after the event).
+        let floor = (j.floor)(s.end_ms, desired);
         r.min_ready = Some(r.min_ready.map_or(ready, |m| m.min(ready)));
         r.max_ready = r.max_ready.max(ready);
         r.max_desired = r.max_desired.max(desired);
