@@ -9,6 +9,7 @@ Lists are `{"items": [...], "next_page_token": null}` (admin API v2); streams (`
   lj.py path A.B.0.C          print the value at a dotted path (digits index lists); exit 1 if absent
   lj.py revision-with K=V     History: print the ID of the oldest revision whose pod_spec.env K is V
   lj.py machines-ready N      exit 0 when at least N machines have status "active"
+  lj.py machines-up N         exit 0 when at least N machines are active or draining (joined and reachable)
   lj.py machine-id ADDRESS    print the ID of the machine whose address is ADDRESS (host:port)
   lj.py app-ready N           AppStatus: exit 0 when state "ready" with N desired and N ready pods
   lj.py app-stopped           AppStatus: exit 0 when stopped with no running pod
@@ -93,6 +94,12 @@ def main(argv):
         return 0
     if cmd == "machines-ready":
         n = sum(1 for m in items(data) if isinstance(m, dict) and m.get("status") == "active")
+        print(n)
+        return 0 if n >= int(args[0]) else 1
+    if cmd == "machines-up":
+        # N machines are joined and reachable: status "active" or "draining" (a drained machine stays
+        # draining until it is removed, so "machines-ready" never counts it again).
+        n = sum(1 for m in items(data) if isinstance(m, dict) and m.get("status") in ("active", "draining"))
         print(n)
         return 0 if n >= int(args[0]) else 1
     if cmd == "machine-id":
