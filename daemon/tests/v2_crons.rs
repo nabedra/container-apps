@@ -3586,3 +3586,245 @@ async fn leap_day_cron_fires_only_on_29_february() {
     );
     f.shutdown().await;
 }
+
+// ═════════════════════════════════ schedules that never occur ═════════════════════════════════
+
+/// What a schedule in a zone must be answered with.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Verdict {
+    /// `400 invalid` at `schedule`, "never occurs": no date matches it.
+    Never,
+    /// Accepted; the first occurrence after now is on this local date when the test knows it.
+    Valid(Option<(i32, u32, u32)>),
+    /// `400 invalid` at `schedule`, but not a "never occurs": it is not an expression.
+    Malformed,
+}
+
+use Verdict::{Malformed, Never, Valid};
+
+/// EDGE-010 [B] (the schedule class), v2.md §7.3: a table of 60 schedules, each through `PUT
+/// /v2/crons/{id}` in UTC or in a zone with daylight saving. A schedule that never occurs (`0 0
+/// 30 2 *`, a 31st in a list of 30-day months, ...) is `400 invalid` at `schedule` with "never
+/// occurs" in the message, in every zone, and nothing is stored: the revision, `crons.list` and
+/// the events are the same afterwards and `GET /v2/crons/{id}` is `404`. A schedule that occurs
+/// rarely (`0 0 29 2 *`, and a leap day with each weekday, which needs up to 26 years) is accepted:
+/// v2.md says "`0 0 29 2 *` is valid", the scheduler's calendar finds an occurrence before the
+/// year 2100 for every weekday. An ordinary one is accepted, and so is a time that does not exist
+/// on the change day but exists on other days (`30 2 * * *` in `Europe/Madrid`: it fires once
+/// after the gap, §7.3) and one that exists only inside a gap or an overlap
+/// (`30 2 25-31 3 0`). The daemon's validation and the scheduler agree: for every row the
+/// scheduler's own `jobs::next_after` is `None` exactly for the never rows, and where the test
+/// knows the date, the first occurrence is on it. A malformed expression is refused too, but not
+/// as "never occurs". A refused change of a stored cron leaves it as it was (the whole request is
+/// refused), and a batch deploy that carries a cron (`crons` is not a field of the batch) deploys
+/// none of its apps. Negative control: every valid twin is stored by the same call and removed.
+///
+/// Recorded, not asserted (v2.md does not say how the day-of-month and day-of-week fields
+/// combine): the answers for `0 0 31 2 1` and `* 2 25-31 3 0`, whose validity differs between
+/// classic cron (day-of-month OR day-of-week) and the `cron` crate (both).
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn edge010_schedules_that_never_occur_are_refused_whole_in_every_zone() {
+    let f = Fleet::single().await;
+    let api = f.api();
+    let utc = "UTC";
+    let mad = "Europe/Madrid";
+    let ny = "America/New_York";
+    let lh = "Australia/Lord_Howe";
+    let table: Vec<(&str, &str, Verdict)> = vec![
+        // never occurs, UTC
+        ("0 0 30 2 *", utc, Never),
+        ("0 0 31 4 *", utc, Never),
+        ("0 0 31 4,6,9,11 *", utc, Never),
+        ("0 0 31 2,4,6,9,11 *", utc, Never),
+        ("0 0 30,31 2 *", utc, Never),
+        ("59 23 30 2 *", utc, Never),
+        ("0 3 31 9 *", utc, Never),
+        ("*/5 * 31 11 *", utc, Never),
+        ("0 0 30 FEB *", utc, Never),
+        ("0 0 31 NOV *", utc, Never),
+        ("5,10,15 4 31 6 *", utc, Never),
+        ("0 0 29-31 2 *", utc, Valid(Some((2028, 2, 29)))),
+        // never occurs, in zones with daylight saving (and without)
+        ("0 0 30 2 *", mad, Never),
+        ("0 0 31 4 *", ny, Never),
+        ("0 0 30 2 *", lh, Never),
+        ("0 0 31 6 *", "Pacific/Chatham", Never),
+        ("0 0 31 2,4,6,9,11 *", "America/Sao_Paulo", Never),
+        ("0 3 31 9 *", "Africa/Casablanca", Never),
+        ("0 0 30 2 *", "Asia/Kolkata", Never),
+        ("30 2 31 4 *", mad, Never),
+        // occurs rarely
+        ("0 0 29 2 *", utc, Valid(Some((2028, 2, 29)))),
+        ("0 0 29 2 *", mad, Valid(Some((2028, 2, 29)))),
+        ("0 0 29 2 *", ny, Valid(Some((2028, 2, 29)))),
+        ("0 0 29 2 0", utc, Valid(None)),
+        ("0 0 29 2 1", utc, Valid(None)),
+        ("0 0 29 2 2", utc, Valid(None)),
+        ("0 0 29 2 3", utc, Valid(None)),
+        ("0 0 29 2 4", utc, Valid(None)),
+        ("0 0 29 2 5", utc, Valid(None)),
+        ("0 0 29 2 6", utc, Valid(None)),
+        ("0 0 29 2 7", utc, Valid(None)),
+        ("0 0 29 2 THU", mad, Valid(None)),
+        // ordinary
+        ("0 0 31 * *", utc, Valid(None)),
+        ("0 0 31 1,3,5,7,8,10,12 *", utc, Valid(None)),
+        ("0 0 30 4,6,9,11 *", utc, Valid(None)),
+        ("0 0 31 2,4,6,9,11,12 *", utc, Valid(Some((2026, 12, 31)))),
+        ("0 0 30,31 2,4 *", utc, Valid(None)),
+        ("0 0 1 1 *", utc, Valid(Some((2027, 1, 1)))),
+        ("*/5 * * * *", utc, Valid(None)),
+        ("0 3 * * *", mad, Valid(None)),
+        ("0 9 * * 1-5", ny, Valid(None)),
+        ("0 0 1,15 * *", utc, Valid(None)),
+        ("0 12 * * MON", utc, Valid(None)),
+        ("0 0 * * 7", utc, Valid(None)),
+        // daylight saving: a time that does not exist on the change day but exists on others
+        ("30 2 * * *", mad, Valid(None)),
+        ("30 2 * * *", ny, Valid(None)),
+        ("30 1 * * *", "Europe/London", Valid(None)),
+        ("15 2 * * *", lh, Valid(None)),
+        ("0 0 * * *", lh, Valid(None)),
+        ("45 2 * * *", "Pacific/Chatham", Valid(None)),
+        ("30 0 * * *", "America/Santiago", Valid(None)),
+        ("30 2 * * *", "Africa/Casablanca", Valid(None)),
+        // daylight saving: it exists only inside a gap, or only twice
+        ("30 2 25-31 3 0", mad, Valid(None)),
+        ("30 2 8-14 3 0", ny, Valid(None)),
+        ("30 1 25-31 3 0", "Europe/London", Valid(None)),
+        ("30 2 25-31 10 0", mad, Valid(None)),
+        // wildcards follow real time
+        ("*/15 * * * *", mad, Valid(None)),
+        ("0 */2 * * *", ny, Valid(None)),
+        // not expressions
+        ("@daily", utc, Malformed),
+        ("0 0 32 * *", utc, Malformed),
+        ("0 0 0 2 *", utc, Malformed),
+        ("0 0 30 13 *", utc, Malformed),
+        ("60 0 * * *", utc, Malformed),
+    ];
+    assert!(table.len() >= 25);
+    let now_ms = now();
+    let mut stored = 0usize;
+    for (n, (schedule, tz, verdict)) in table.iter().enumerate() {
+        let id = format!("e{n}");
+        let body = cron_json(&id).schedule(schedule).timezone(tz);
+        let label = format!("{schedule:?} in {tz}");
+        let rev0 = api.revision().await;
+        let crons0 = api.crons_list().await.len();
+        let events0 = api.events_of(&[]).await.len();
+        let r = api.cron_put(body.clone()).await;
+        let next = nabedra_container_apps::jobs::next_after(schedule, tz, now_ms);
+        match verdict {
+            Never | Malformed => {
+                let e = r.expect_error(400, "invalid");
+                assert_eq!(e.path.as_deref(), Some("schedule"), "{label}: {e:?}");
+                let says_never = e.message.contains("never occurs");
+                assert_eq!(
+                    says_never,
+                    *verdict == Never,
+                    "{label}: the message must {}say `never occurs`: {e:?}",
+                    if *verdict == Never { "" } else { "not " }
+                );
+                assert!(e.message.contains("schedule"), "{label}: {e:?}");
+                assert_eq!(api.cron_get(&id).await.status, 404, "{label}: stored");
+                assert_eq!(api.revision().await, rev0, "{label}: moved the revision");
+                assert_eq!(api.crons_list().await.len(), crons0, "{label}: crons");
+                assert_eq!(api.events_of(&[]).await.len(), events0, "{label}: events");
+                if *verdict == Never {
+                    assert!(
+                        matches!(next, Ok(None)),
+                        "{label}: the scheduler finds an occurrence the validation refuses: {next:?}"
+                    );
+                }
+            }
+            Valid(date) => {
+                assert_eq!(r.status, 200, "{label}: {}", r.summary());
+                let at = next
+                    .unwrap_or_else(|e| panic!("{label}: {e:?}"))
+                    .unwrap_or_else(|| {
+                        panic!("{label}: accepted but the scheduler has no occurrence")
+                    });
+                assert!(at > now_ms, "{label}: {at}");
+                let zone: chrono_tz::Tz = tz.parse().unwrap();
+                let local = chrono::DateTime::<chrono::Utc>::from_timestamp_millis(at)
+                    .unwrap()
+                    .with_timezone(&zone);
+                if let Some((y, m, d)) = date {
+                    use chrono::Datelike;
+                    assert_eq!(
+                        (local.year(), local.month(), local.day()),
+                        (*y, *m, *d),
+                        "{label}: first occurrence {local}"
+                    );
+                }
+                println!("accepted {label}: first occurrence {local}");
+                assert_eq!(api.cron_get(&id).await.status, 200, "{label}: stored");
+                let gone = api.cron_delete(&id).await;
+                assert_eq!(gone.status, 200, "{label}: {}", gone.summary());
+                stored += 1;
+            }
+        }
+    }
+    println!("table: {} rows, {stored} accepted", table.len());
+    assert!(stored >= 10, "the valid twins were stored: {stored}");
+
+    // The whole request is refused: a stored cron is untouched by a change that carries a
+    // schedule that never occurs.
+    let kept = cron_json("kept").schedule("0 3 * * *").retries(1);
+    api.cron_deploy(kept.clone()).await;
+    let before = api.cron_get("kept").await.ok();
+    let rev0 = api.revision().await;
+    let r = api
+        .cron_put(kept.clone().schedule("0 0 30 2 *").retries(7))
+        .await;
+    let e = r.expect_error(400, "invalid");
+    assert_eq!(e.path.as_deref(), Some("schedule"), "{e:?}");
+    assert_eq!(
+        api.cron_get("kept").await.ok(),
+        before,
+        "the stored cron changed"
+    );
+    assert_eq!(api.revision().await, rev0);
+
+    // A batch deploy has no crons: the field is unknown, and the valid apps beside it are not
+    // deployed either.
+    let batch = api
+        .post(
+            "/v2/apps:deploy",
+            json!({
+                "apps": [svc_app("b1", 0.1), svc_app("b2", 0.1)],
+                "crons": [cron_json("bc").schedule("0 0 30 2 *").build()],
+            }),
+        )
+        .await;
+    batch.expect_error(400, "invalid");
+    assert_eq!(api.get_app("b1").await.status, 404);
+    assert_eq!(api.get_app("b2").await.status, 404);
+    assert_eq!(api.cron_get("bc").await.status, 404);
+    assert_eq!(
+        api.revision().await,
+        rev0,
+        "a refused batch moved the revision"
+    );
+
+    // Recorded: how the day-of-month and day-of-week fields combine.
+    for (schedule, tz) in [
+        ("0 0 31 2 1", utc),
+        ("* 2 25-31 3 0", mad),
+        ("0 0 13 * 5", utc),
+    ] {
+        let r = api
+            .cron_put(cron_json("obs").schedule(schedule).timezone(tz))
+            .await;
+        println!(
+            "recorded: {schedule:?} in {tz} -> {} {}",
+            r.status,
+            r.error().map(|e| e.message).unwrap_or_default()
+        );
+        if r.status == 200 {
+            api.cron_delete("obs").await.ok();
+        }
+    }
+    f.shutdown().await;
+}
