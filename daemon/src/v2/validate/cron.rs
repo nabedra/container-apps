@@ -41,20 +41,14 @@ pub fn schedule(path: &str, s: Option<&str>) -> Result<Schedule> {
             ));
         }
         let expr = fields.join(" ");
+        // The grammar of v2.md §7.3 is the scheduler's own (`jobs`), so what is accepted here
+        // is exactly what the scheduler evaluates; its message names the field and the reason.
         crate::jobs::validate(&expr, "UTC").map_err(|e| {
-            // The `cron` crate's message ends with the reason after a caret diagram of its
-            // own six-field form; keep only that last line.
-            let why = e
-                .message
-                .lines()
-                .rev()
-                .map(str::trim)
-                .find(|l| !l.is_empty() && *l != "^")
-                .unwrap_or("not a valid expression");
             bad(
                 path,
                 format!(
-                    "{expr:?} is not a valid cron expression (minute hour day-of-month month day-of-week): {why}"
+                    "{expr:?} is not a valid cron expression (minute hour day-of-month month day-of-week): {}",
+                    e.message
                 ),
             )
         })?;

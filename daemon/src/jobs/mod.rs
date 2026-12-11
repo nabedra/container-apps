@@ -31,20 +31,13 @@ use std::str::FromStr;
 use std::time::Duration;
 
 /// Parses a schedule. Six or seven fields (`sec min hour dom month dow [year]`, day of week
-/// 1-7 from Sunday) are the `cron` crate's own syntax. Five fields are classic crontab
-/// (`min hour dom month dow`, day of week 0-7 with 0 and 7 Sunday): seconds are set to 0
-/// and numeric days of week are translated.
+/// 1-7 from Sunday) are the `cron` crate's own syntax (the 1.0.0 API's). Five fields are the
+/// classic crontab grammar of v2.md §7.3 ([`crontab`]), handed to the crate as explicit lists
+/// of the values each field selects, so the crate's own reading of a field never applies.
 fn parse_schedule(schedule: &str) -> Result<cron::Schedule> {
     let fields: Vec<&str> = schedule.split_whitespace().collect();
     let expr = match fields.len() {
-        5 => {
-            let dow = crontab_dow(fields[4])
-                .ok_or_else(|| Error::invalid(format!("bad cron schedule {schedule:?}")))?;
-            format!(
-                "0 {} {} {} {} {}",
-                fields[0], fields[1], fields[2], fields[3], dow
-            )
-        }
+        5 => crontab(&fields).map_err(Error::invalid)?,
         6 | 7 => fields.join(" "),
         _ => {
             return Err(Error::invalid(format!(
@@ -56,53 +49,188 @@ fn parse_schedule(schedule: &str) -> Result<cron::Schedule> {
         .map_err(|e| Error::invalid(format!("bad cron schedule {schedule:?}: {e}")))
 }
 
-/// Classic crontab day of week (0-7, 0 and 7 Sunday) to the `cron` crate's (1-7, 1 Sunday).
-/// Names, `*` and `?` pass through. `None` for a value out of range.
-fn crontab_dow(field: &str) -> Option<String> {
-    fn day(s: &str) -> Option<Option<u8>> {
-        if s.chars().all(|c| c.is_ascii_digit()) && !s.is_empty() {
-            let n: u8 = s.parse().ok()?;
-            if n > 7 {
-                return None;
-            }
-            Some(Some(n % 7 + 1))
+/// One field of a five-field expression: its name in messages, its range, and its names
+/// (`names[i]` is the value `low + i`).
+struct CrontabField {
+    what: &'static str,
+    low: u32,
+    high: u32,
+    names: &'static [&'static str],
+}
+
+const CRONTAB_FIELDS: [CrontabField; 5] = [
+    CrontabField {
+        what: "minute",
+        low: 0,
+        high: 59,
+        names: &[],
+    },
+    CrontabField {
+        what: "hour",
+        low: 0,
+        high: 23,
+        names: &[],
+    },
+    CrontabField {
+        what: "day-of-month",
+        low: 1,
+        high: 31,
+        names: &[],
+    },
+    CrontabField {
+        what: "month",
+        low: 1,
+        high: 12,
+        names: &[
+            "JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC",
+        ],
+    },
+    CrontabField {
+        what: "day-of-week",
+        low: 0,
+        high: 7,
+        names: &["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"],
+    },
+];
+
+/// A five-field expression (v2.md §7.3: classic crontab) as the `cron` crate's six-field one:
+/// second 0, then for each field the explicit list of the values it selects, the day of week
+/// counted as the crate does (1-7, 1 Sunday). `Err` says which field is not in the grammar and
+/// why (the first such field, the first such item in it).
+fn crontab(fields: &[&str]) -> std::result::Result<String, String> {
+    let mut out = vec!["0".to_string()];
+    for (text, field) in fields.iter().zip(&CRONTAB_FIELDS) {
+        out.push(if field.what == "day-of-week" {
+            crontab_dow(text)?
         } else {
-            Some(None) // a name such as MON: unchanged
-        }
+            join(crontab_values(text, field)?)
+        });
     }
-    let mut out = Vec::new();
-    for item in field.split(',') {
+    Ok(out.join(" "))
+}
+
+fn join(values: impl IntoIterator<Item = u32>) -> String {
+    values
+        .into_iter()
+        .map(|v| v.to_string())
+        .collect::<Vec<_>>()
+        .join(",")
+}
+
+/// Classic crontab day of week (0-7, 0 and 7 Sunday, `SUN`..`SAT`) to the `cron` crate's list
+/// (1-7, 1 Sunday). Every day the field selects is kept: ranges and steps are expanded over
+/// 0-7 first (`*/2` and `0-7/2` are 0,2,4,6; `5-7` is Friday to Sunday) and 7 then folds onto 0.
+fn crontab_dow(text: &str) -> std::result::Result<String, String> {
+    let days = crontab_values(text, &CRONTAB_FIELDS[4])?;
+    let crate_days: std::collections::BTreeSet<u32> = days.into_iter().map(|d| d % 7 + 1).collect();
+    Ok(join(crate_days))
+}
+
+/// The values one field of a five-field expression selects, or why it is not in the grammar:
+/// a comma-separated list of `*`, a value, a range `a-b` (`a <= b`; two numbers or two names),
+/// `*/n` or `a-b/n` (`n >= 1`). A value is a decimal number in the field's range or, in the
+/// month and day-of-week fields, a three-letter name in any case.
+fn crontab_values(
+    text: &str,
+    field: &CrontabField,
+) -> std::result::Result<std::collections::BTreeSet<u32>, String> {
+    let bad = |why: String| format!("the {} field {text:?}: {why}", field.what);
+    let mut values = std::collections::BTreeSet::new();
+    for item in text.split(',') {
+        if item.is_empty() {
+            return Err(bad("a list item is empty".into()));
+        }
         let (base, step) = match item.split_once('/') {
             Some((b, s)) => (b, Some(s)),
             None => (item, None),
         };
-        let suffix = step.map(|s| format!("/{s}")).unwrap_or_default();
-        if base == "*" || base == "?" {
-            out.push(format!("{base}{suffix}"));
-            continue;
-        }
-        match base.split_once('-') {
-            Some((a, b)) => match (day(a)?, day(b)?) {
-                (Some(x), Some(y)) => {
-                    // `5-7` (Fri..Sun) becomes `6-7` plus Sunday (1); a step stays on the
-                    // first part, which covers the common forms.
-                    if y < x {
-                        out.push(format!("{x}-7{suffix}"));
-                        out.push("1".to_string());
-                    } else {
-                        out.push(format!("{x}-{y}{suffix}"));
-                    }
+        let every = match step {
+            None => 1,
+            Some(s) => crontab_number(s).filter(|&n| n >= 1).ok_or_else(|| {
+                bad(format!(
+                    "the step {s:?} is not a whole number of at least 1"
+                ))
+            })?,
+        };
+        let (first, last) = if base == "*" {
+            (field.low, field.high)
+        } else {
+            let (a, b) = match base.split_once('-') {
+                Some((a, b)) => (a, Some(b)),
+                None => (base, None),
+            };
+            let (x, x_named) = crontab_value(a, field).map_err(bad)?;
+            match b {
+                None if step.is_some() => {
+                    return Err(bad(format!(
+                        "a step follows `*` or a range such as 1-5, not the single value {a:?}"
+                    )));
                 }
-                (None, None) => out.push(item.to_string()),
-                _ => return None,
-            },
-            None => match day(base)? {
-                Some(x) => out.push(format!("{x}{suffix}")),
-                None => out.push(item.to_string()),
-            },
+                None => (x, x),
+                Some(b) => {
+                    let (y, y_named) = crontab_value(b, field).map_err(bad)?;
+                    if x_named != y_named {
+                        return Err(bad(format!("the range {base:?} mixes a name and a number")));
+                    }
+                    if x > y {
+                        return Err(bad(format!("the range {base:?} is reversed")));
+                    }
+                    (x, y)
+                }
+            }
+        };
+        let mut v = first;
+        loop {
+            values.insert(v);
+            match v.checked_add(every) {
+                Some(next) if next <= last => v = next,
+                _ => break,
+            }
         }
     }
-    Some(out.join(","))
+    Ok(values)
+}
+
+/// A decimal number of ASCII digits (leading zeros allowed; one too large for `u32` reads as
+/// `u32::MAX`, which is out of every range and a step past every range), `None` otherwise.
+fn crontab_number(s: &str) -> Option<u32> {
+    if s.is_empty() || !s.bytes().all(|b| b.is_ascii_digit()) {
+        return None;
+    }
+    let digits = s.trim_start_matches('0');
+    Some(if digits.is_empty() {
+        0
+    } else {
+        digits.parse().unwrap_or(u32::MAX)
+    })
+}
+
+/// One value of a field and whether it was written as a name.
+fn crontab_value(token: &str, field: &CrontabField) -> std::result::Result<(u32, bool), String> {
+    if let Some(n) = crontab_number(token) {
+        return if (field.low..=field.high).contains(&n) {
+            Ok((n, false))
+        } else {
+            Err(format!(
+                "{token} is out of range {}-{}",
+                field.low, field.high
+            ))
+        };
+    }
+    if let Some(i) = field
+        .names
+        .iter()
+        .position(|name| name.eq_ignore_ascii_case(token))
+    {
+        return Ok((field.low + i as u32, true));
+    }
+    Err(match field.names {
+        [] => format!("{token:?} is not a number"),
+        [first, .., last] => {
+            format!("{token:?} is not a number or a three-letter name {first}..{last}")
+        }
+        _ => format!("{token:?} is not a number"),
+    })
 }
 
 fn parse_tz(timezone: &str) -> Result<chrono_tz::Tz> {
