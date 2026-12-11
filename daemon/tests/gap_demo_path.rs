@@ -1681,45 +1681,37 @@ async fn cor018_part(part: u64) {
 /// deployment is `ready` within 30 s: every app has its desired pods ready, each pod has a
 /// machine, a generation and a digest-pinned image, the fake Docker holds exactly one running
 /// container per pod and on the machine the pod names, and no pod is pending, failed or unknown.
-/// Trials, each with its own app ids on one cluster: 6 by default, the record's 50 with
-/// `NCA_FULL=1` (the apps of a trial are removed six trials later). Negative control: each trial
-/// adds five pods, so a check that read stale state would count the pods of the earlier trials.
+/// Seeds: 3 by default, the record's 50 with `NCA_FULL=1`; each seed is a fresh cluster of three
+/// controllers (one after the other), and the seed picks the controller that takes the call and
+/// the order of the two apps in the batch. Negative control: each fresh cluster holds no pod before
+/// the call and exactly five after it, so a check that read state left by another seed would count
+/// more.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn cor034_a_two_app_batch_reaches_five_ready_pods_with_one_container_each() {
-    let f = three_controllers(7).await;
-    let api = f.v2(1);
-    let ids: Vec<String> = (0..3).map(|i| f.id(i)).collect();
-    for trial in 0..gap::count(6, 50) {
-        let (web, worker) = (format!("web{trial}"), format!("worker{trial}"));
-        if trial >= 6 {
-            let old = trial - 6;
-            for app in [format!("web{old}"), format!("worker{old}")] {
-                api.remove_app(&app).await.ok();
-            }
-            wait_until(
-                Duration::from_secs(60),
-                "the old trial's pods are gone",
-                || {
-                    let api = api.clone();
-                    async move {
-                        (api.cluster_status().await.ok()["pod_count"] == json!(25)).then_some(())
-                    }
-                },
-            )
-            .await;
-        }
+    for seed in 0..gap::count(3, 50) as u64 {
+        let mut rng = Rng::new(0xC034 + seed);
+        let f = three_controllers(7).await;
+        let via = rng.below(3) as usize;
+        let api = f.v2(via);
+        let ids: Vec<String> = (0..3).map(|i| f.id(i)).collect();
+        let (web, worker) = ("web".to_string(), "worker".to_string());
+        let before = api.cluster_status().await.ok();
+        assert_eq!(
+            before["pod_count"],
+            json!(0),
+            "seed {seed}: a fresh cluster holds no pod: {before}"
+        );
+        let mut batch = vec![
+            svc(&web, 0.05, 32).scale(2).build(),
+            svc(&worker, 0.05, 32).scale(3).build(),
+        ];
+        gap::shuffle(&mut batch, &mut rng);
         let rev0 = api.revision().await;
-        let dep = api
-            .deploy_batch(vec![
-                svc(&web, 0.05, 32).scale(2).build(),
-                svc(&worker, 0.05, 32).scale(3).build(),
-            ])
-            .await
-            .ok();
+        let dep = api.deploy_batch(batch).await.ok();
         assert_eq!(
             rev_of(&dep),
             rev0 + 1,
-            "trial {trial}: one revision for the batch: {dep}"
+            "seed {seed}: one revision for the batch: {dep}"
         );
         let dep_id = dep["id"].as_str().expect("deployment id").to_string();
         let t = Instant::now();
@@ -1727,16 +1719,16 @@ async fn cor034_a_two_app_batch_reaches_five_ready_pods_with_one_container_each(
         let ready = api.wait_ready(&dep_id, Duration::from_secs(30)).await;
         assert!(
             t.elapsed() < Duration::from_secs(30),
-            "trial {trial}: {:?}",
+            "seed {seed}: {:?}",
             t.elapsed()
         );
-        assert_eq!(ready["state"], json!("ready"), "{ready}");
+        assert_eq!(ready["state"], json!("ready"), "seed {seed}: {ready}");
         for (app, n) in [(&web, 2usize), (&worker, 3usize)] {
             let pods = api.pods(app).await;
-            assert_eq!(pods.len(), n, "trial {trial}: pods of {app}: {pods:?}");
+            assert_eq!(pods.len(), n, "seed {seed}: pods of {app}: {pods:?}");
             let mut want: BTreeSet<(String, String)> = BTreeSet::new();
             for p in &pods {
-                assert_eq!(p["status"], json!("ready"), "trial {trial}: {p}");
+                assert_eq!(p["status"], json!("ready"), "seed {seed}: {p}");
                 assert_eq!(p["ready"], json!(true), "{p}");
                 assert!(p["generation"].as_u64().is_some(), "{p}");
                 assert!(
@@ -1752,7 +1744,7 @@ async fn cor034_a_two_app_batch_reaches_five_ready_pods_with_one_container_each(
             assert_eq!(
                 running.len(),
                 n,
-                "trial {trial}: containers of {app}: {running:?}"
+                "seed {seed}: containers of {app}: {running:?}"
             );
             let have: BTreeSet<(String, String)> = running
                 .iter()
@@ -1770,17 +1762,13 @@ async fn cor034_a_two_app_batch_reaches_five_ready_pods_with_one_container_each(
                 .collect();
             assert_eq!(
                 have, want,
-                "trial {trial}: the containers are not the pods of {app}"
+                "seed {seed}: the containers are not the pods of {app}"
             );
         }
         let s = api.cluster_status().await.ok();
-        assert_eq!(
-            s["pod_count"],
-            json!((trial + 1).min(6) * 5),
-            "trial {trial}: {s}"
-        );
+        assert_eq!(s["pod_count"], json!(5), "seed {seed}: {s}");
+        f.shutdown().await;
     }
-    f.shutdown().await;
 }
 
 // ═════════════════════════════ COR-037 ═════════════════════════════
