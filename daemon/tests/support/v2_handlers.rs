@@ -213,6 +213,10 @@ impl H {
         self.0["pod_spec"]["health"] = json!(path);
         self
     }
+    pub fn metrics_port(mut self, port: u16) -> H {
+        self.0["pod_spec"]["metrics_port"] = json!(port);
+        self
+    }
     pub fn build(self) -> Value {
         self.0
     }

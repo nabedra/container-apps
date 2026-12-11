@@ -733,8 +733,8 @@ async fn con302_cor317_every_app_gets_its_own_run_and_apps_do_not_wait_for_each_
 /// `NCA_EVENT` is the §12.1 envelope the events API returns, compact; `NCA_ENDPOINT` is
 /// `https://` plus the advertise address of the controller running the pod; `NCA_API_KEY` is an
 /// `nca_v1` key; the handler's `env` and secrets come at their current version (a rotation
-/// between two runs shows in the second); `port` and `health` of a handler are ignored (an
-/// unhealthy answer fails nothing); the app's own pods carry none of the `NCA_*` variables.
+/// between two runs shows in the second); a handler's port fields are omitted from its runtime
+/// environment, an unhealthy answer fails nothing, and the app's own pods carry no `NCA_*` variables.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn cor317_environment_of_a_run_and_the_apps_own_pods_have_no_credential() {
     let f = fleet(0, big(), vec![], QUIET).await;
@@ -751,6 +751,7 @@ async fn cor317_environment_of_a_run_and_the_apps_own_pods_have_no_credential() 
                 .env("LOG_LEVEL", "debug")
                 .env_secret("API_TOKEN", "tok")
                 .port(9999)
+                .metrics_port(9998)
                 .health("/h"),
         ],
     );
@@ -795,6 +796,11 @@ async fn cor317_environment_of_a_run_and_the_apps_own_pods_have_no_credential() 
     assert!(r1.key().starts_with("nca_v1"), "NCA_API_KEY");
     assert_eq!(r1.env["LOG_LEVEL"], "debug");
     assert_eq!(r1.env["API_TOKEN"], "secret-value-one");
+    assert!(!r1.env.contains_key("PORT"), "handler routing port ignored");
+    assert!(
+        !r1.env.contains_key("METRICS_PORT"),
+        "handler metrics port ignored"
+    );
     assert!(r1.node < 3, "a run goes on a controller");
     // Unhealthy per the fake, and the run goes on: a handler is not health checked.
     tokio::time::sleep(s_(2)).await;
