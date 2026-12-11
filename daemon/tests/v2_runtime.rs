@@ -1621,13 +1621,12 @@ async fn edge203_a_tag_that_does_not_exist_commits_nothing_at_each_position_of_a
             .count()
     };
     let started = starts(&f);
-    let containers0: BTreeSet<String> = f
-        .c
-        .world
-        .live_containers()
-        .into_iter()
-        .map(|c| c.id)
-        .collect();
+    let containers0: BTreeSet<String> =
+        f.c.world
+            .live_containers()
+            .into_iter()
+            .map(|c| c.id)
+            .collect();
 
     for (n, (p, at)) in prefixes.iter().zip([0usize, 2, 4]).enumerate() {
         let r = f.v2(n).deploy_batch(batch(p, Some(at))).await;
@@ -1656,13 +1655,12 @@ async fn edge203_a_tag_that_does_not_exist_commits_nothing_at_each_position_of_a
     );
     assert_eq!(f.revision().await, rev0);
     assert_eq!(starts(&f), started, "a refused batch started a container");
-    let containers: BTreeSet<String> = f
-        .c
-        .world
-        .live_containers()
-        .into_iter()
-        .map(|c| c.id)
-        .collect();
+    let containers: BTreeSet<String> =
+        f.c.world
+            .live_containers()
+            .into_iter()
+            .map(|c| c.id)
+            .collect();
     assert_eq!(containers, containers0, "a container was created");
     assert!(
         api.events_after(cursor, &[]).await.is_empty(),

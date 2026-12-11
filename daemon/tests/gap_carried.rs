@@ -202,7 +202,10 @@ async fn cor079_route_is_loaded_on_every_ingress_machine_and_only_there() {
                     100 - run(&Value::Null, &Hosts::new())
                 } else {
                     let routes = proxy.last_routes();
-                    100 - run(&nabedra_container_apps::proxy::render(&routes), &hosts_of(&routes))
+                    100 - run(
+                        &nabedra_container_apps::proxy::render(&routes),
+                        &hosts_of(&routes),
+                    )
                 }
             })
             .sum()
