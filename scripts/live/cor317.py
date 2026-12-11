@@ -13,7 +13,7 @@
                                                      reads the events in (BASE, END], the deliveries of infra,
                                                      infra2 and infra3 and each run's log, and compares them with
                                                      the webhook receiver's log, the watch log and the container
-                                                     start logs of the machines (files in DIR); prints "key value"
+                                                     start/exit logs of the machines (files in DIR); prints "key value"
                                                      lines and writes DIR/runs.tsv (one line per run)
 
 HDR is a file holding one "Authorization: Bearer ..." line. Any failure is a traceback on stderr and exit 1.
@@ -222,21 +222,28 @@ def cmd_check(api, base, end, joined, quiet_end, d, nmach):
             p = line.split()
             if len(p) == 4:
                 mach[p[1]] = (p[0], p[2], p[3])
+    if len(mach) != nmach or sum(role == "controller" for _, role, _ in mach.values()) != 3:
+        raise ValueError(f"expected {nmach} distinct machines with 3 controllers")
     ip_name = {v[2]: v[0] for v in mach.values()}
     role_of = {v[0]: v[1] for v in mach.values()}
-    # container starts: "<machine> <time_ns> <container id> <nca.alloc>"
-    started = defaultdict(set)
-    starts = []
-    for name in ("m1", "m2", "m3", "m4"):
+    # Track distinct Docker starts, including multiple starts of one container on one machine.
+    started = defaultdict(list)
+    exited = defaultdict(list)
+    for name in role_of:
         p = os.path.join(d, "ctn-%s.log" % name)
-        if not os.path.exists(p):
-            continue
         with open(p, errors="replace") as f:
             for line in f:
                 x = line.split()
-                if len(x) == 3 and x[0].isdigit():
-                    starts.append((name, int(x[0]), x[1], x[2]))
-                    started[x[2].replace("/", ":")].add(name)
+                if len(x) != 5 or not x[1].isdigit() or x[0] not in ("start", "die"):
+                    raise ValueError(f"invalid Docker event received on {name}")
+                action, stamp, container, alloc, exit_code = x
+                if alloc.split("/", 1)[0] not in APPS:
+                    continue
+                if action == "start":
+                    started[alloc.replace("/", ":")].append((name, container, int(stamp)))
+                else:
+                    exited[(name, container)].append((int(stamp), exit_code))
+    starts = [s for rows in started.values() for s in rows]
     res["ctn_starts"] = len(starts)
     # runs
     runs = []
@@ -244,8 +251,8 @@ def cmd_check(api, base, end, joined, quiet_end, d, nmach):
         for dl in deliveries(api, app, base, end):
             eid = dl["event_id"]
             r = {"app": app, "event_id": eid, "state": dl.get("state"), "attempts": dl.get("attempts"),
-                 "pod_id": dl.get("pod_id"), "tag": None, "endpoint": None, "event": None, "line": None,
-                 "url_self": 0, "url_other": 0}
+                 "pod_id": dl.get("pod_id"), "tag": None, "endpoint": None, "event": None, "sdk": None,
+                 "url_self": 0, "url_other": 0, "exit_code": None}
             if r["pod_id"]:
                 text = api.call("GET", "/v2/apps/%s/logs?%s" % (app, urllib.parse.urlencode({"pod_id": r["pod_id"]})),
                                 raw=True)
@@ -256,13 +263,12 @@ def cmd_check(api, base, end, joined, quiet_end, d, nmach):
                     if msg.startswith("HANDLER-") and r["tag"] is None and len(msg) > 9 and msg[9] == " ":
                         r["tag"] = msg[8]
                         r["raw"] = msg
-                        if r["tag"] == "E":
-                            r["line"] = msg
-                        else:
-                            p = msg.split(" ", 2)
-                            if len(p) == 3:
-                                r["endpoint"] = p[1]
-                                r["event"] = json.loads(p[2])
+                        p = msg.split(" ", 2)
+                        if len(p) == 3:
+                            r["endpoint"] = p[1]
+                            r["event"] = json.loads(p[2])
+                    if msg.startswith("SDK-E "):
+                        r["sdk"] = json.loads(msg.removeprefix("SDK-E "))
                     if "url:" in msg:
                         if "127.0.0.1" in msg.split("url:")[0]:
                             r["url_self"] += 1
@@ -285,16 +291,6 @@ def cmd_check(api, base, end, joined, quiet_end, d, nmach):
     res["vol_events_with_one_D"] = sum(
         1 for e in events if e["type"].startswith("volume.")
         and [r["tag"] for r in runs if r["event_id"] == e["id"] and r["app"] == "infra2"] == ["D"])
-    # (8) negative control: pod_a's and pod_b's runs of volume.create events swapped
-    swapped = []
-    for r in runs:
-        r2 = dict(r)
-        if r["app"] == "infra" and byid.get(r["event_id"], {}).get("type") == "volume.create":
-            r2["tag"] = {"A": "B", "B": "A"}.get(r["tag"], r["tag"])
-        swapped.append(r2)
-    sbad = wrong_events(events, swapped)
-    res["ctl_wrong_create"] = sum(1 for i in sbad if i and byid[i]["type"] == "volume.create")
-    res["ctl_wrong_total"] = len(sbad)
     # (3) machine.joined
     res["joined_runs"] = sum(1 for r in runs if r["event_id"] == joined)
     jts = byid[joined]["timestamp"] if joined in byid else None
@@ -302,56 +298,62 @@ def cmd_check(api, base, end, joined, quiet_end, d, nmach):
         res["joined_ctns"] = ""
         res["joined_window_ms"] = ""
     else:
-        res["joined_ctns"] = sum(1 for s in starts if jts * 1000000 <= s[1] <= quiet_end * 1000000)
+        res["joined_ctns"] = sum(1 for _, _, ts in starts if jts * 1000000 <= ts <= quiet_end * 1000000)
         res["joined_window_ms"] = quiet_end - jts
     res["joined_type"] = byid.get(joined, {}).get("type", "none")
     # (4) NCA_EVENT == webhook body == watch event
     hooks = defaultdict(list)
     for h in read_jsonl(os.path.join(d, "hooks.jsonl")):
         hooks[str(h.get("event_id"))].append(json.loads(h["body"]))
-    watch = {}
+    watch = defaultdict(list)
     werr = 0
     for w in read_jsonl(os.path.join(d, "watch.jsonl")):
         if "error" in w:
             werr += 1
         else:
-            watch[w["id"]] = w
+            watch[w["id"]].append(w)
     res["watch_errors"] = werr
     res["watch_events"] = len(watch)
     res["hook_requests"] = sum(len(v) for v in hooks.values())
-    for k, t in (("create", "volume.create"), ("attach", "volume.attach"), ("capacity", "capacity.needed")):
-        comp = eq = diff = 0
-        for e in events:
-            if e["type"] != t:
-                continue
-            rs = [r for r in runs if r["event_id"] == e["id"] and r["event"] is not None]
-            if not rs:
-                continue
-            comp += 1
-            hb = hooks.get(str(e["id"]), [])
-            ok = bool(hb) and e["id"] in watch and all(b == hb[0] for b in hb) \
-                and hb[0] == watch[e["id"]] and all(r["event"] == hb[0] for r in rs)
-            if ok:
-                eq += 1
-            else:
-                diff += 1
-        res["cmp_%s" % k] = "%d %d %d" % (comp, eq, diff)
+    comparisons = defaultdict(list)
+    for e in events:
+        wanted = expect(e["type"])
+        if not wanted:
+            continue
+        event_id = e["id"]
+        rs = [r for r in runs if r["event_id"] == event_id]
+        hb = hooks.get(str(event_id), [])
+        we = watch.get(event_id, [])
+        equal = bool(hb and we) and len(rs) == len(wanted) and all(
+            body == e for body in [*hb, *we, *(r["event"] for r in rs)]
+        )
+        for r in rs:
+            r["body_equal"] = equal
+        comparisons[e["type"]].append(equal)
+    for k, t in (("create", "volume.create"), ("attach", "volume.attach"),
+                 ("detach", "volume.detach"), ("capacity", "capacity.needed")):
+        values = comparisons[t]
+        res["cmp_%s" % k] = "%d %d %d" % (len(values), sum(values), values.count(False))
+    res["body_mismatches"] = sum(values.count(False) for values in comparisons.values())
     # (5) the machine of each run
     per = Counter()
     notfound = mism = 0
     for r in runs:
-        ms = started.get(r["pod_id"] or "", set())
+        ms = started.get(r["pod_id"] or "", [])
         if len(ms) != 1:
             notfound += 1
             r["machine"] = "?"
             continue
-        r["machine"] = next(iter(ms))
+        r["machine"], container, stamp = ms[0]
+        dies = exited[(r["machine"], container)]
+        if len(dies) == 1 and dies[0][0] >= stamp:
+            r["exit_code"] = dies[0][1]
         per[r["machine"]] += 1
         if r["endpoint"] is not None:
             host = r["endpoint"].split("//", 1)[-1].split(":", 1)[0]
             if ip_name.get(host) != r["machine"]:
                 mism += 1
-    res["machines"] = " ".join("%s=%d" % (m, per.get(m, 0)) for m in ("m1", "m2", "m3", "m4"))
+    res["machines"] = " ".join("%s=%d" % (m, per.get(m, 0)) for m in role_of)
     res["on_worker"] = sum(n for m, n in per.items() if role_of.get(m) != "controller")
     res["on_controller"] = sum(n for m, n in per.items() if role_of.get(m) == "controller")
     res["machine_unknown"] = notfound
@@ -367,17 +369,19 @@ def cmd_check(api, base, end, joined, quiet_end, d, nmach):
     st = Counter(r["state"] for r in runs)
     res["states"] = " ".join("%s=%d" % (k, st[k]) for k in sorted(st, key=str)) or "none"
     res["delivered"] = st.get("delivered", 0)
-    # the Python handler (infra3): "HANDLER-E <type> <id> <machines listed>"
+    res["zero_exit"] = sum(r["exit_code"] == "0" for r in runs)
+    # The Python SDK handler parses its own event and lists the three controller ids.
     er = [r for r in runs if r["tag"] == "E"]
     res["e_runs"] = len(er)
-    res["e_listed_all"] = sum(1 for r in er if r["line"] and r["line"].split()[1:2] == ["volume.create"]
-                              and r["line"].split()[-1] == str(nmach) and r["line"].split()[2] == str(r["event_id"]))
+    res["e_listed_all"] = sum(r["sdk"] == {"event_id": r["event_id"], "event_type": "volume.create",
+                                          "machines": sorted(mach)} for r in er)
     with open(os.path.join(d, "runs.tsv"), "w") as f:
-        f.write("event_id\ttype\tapp\ttag\tmachine\tstate\tattempts\tpod_id\n")
+        f.write("event_id\ttype\tapp\ttag\tmachine\tstate\tattempts\tpod_id\texit_code\tbody_equal\n")
         for r in sorted(runs, key=lambda r: (r["event_id"], r["app"])):
-            f.write("%d\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n" % (
+            f.write("%d\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n" % (
                 r["event_id"], byid.get(r["event_id"], {}).get("type", "?"), r["app"], r["tag"],
-                r.get("machine", "?"), r["state"], r["attempts"], r["pod_id"]))
+                r.get("machine", "?"), r["state"], r["attempts"], r["pod_id"],
+                r["exit_code"], r.get("body_equal", False)))
     # the run log per event: the HANDLER line each run wrote (the event, the endpoint; no key)
     with open(os.path.join(d, "runs.jsonl"), "w") as f:
         for r in sorted(runs, key=lambda r: (r["event_id"], r["app"])):

@@ -18,6 +18,8 @@
 #   BLK3_ONLY="DNS60 EDGE302" scripts/live/blockers3.sh --attach
 #   BLK3_ONLY=SEC202 scripts/live/blockers3.sh
 #                                        start an isolated cluster of three controllers for SEC-202
+#   BLK3_ONLY=COR317 scripts/live/blockers3.sh
+#                                        start an isolated cluster of three controllers for COR-317
 #
 # Steps (the destructive ones last):
 #   JOINS      COR-007 (status fields, machine active, the SDK from a client container over TLS, a one-pod app ready
@@ -38,7 +40,7 @@
 #              right handler (the exact type before the pattern, a second app's pattern), a machine.joined (m3 leaves
 #              and joins again) that starts nothing, NCA_EVENT = webhook body = cluster.watch() event, runs on
 #              controllers only, a handler with port and health that gets no probe and no DNS name, delivered after
-#              exit 0, and the negative control of the per-event count
+#              exit 0, and a Python handler using the SDK's environment helpers
 #   SEC202     SEC-202 live: a read key and a join token against the CLI and the admin routes
 #   SEC204     SEC-204 live: canary values through 60 or more calls, a scan of every output for four encodings
 #   FT304      FT-304 live: a local volume on m4 while its machine container is stopped for 3 real minutes, and run 2
@@ -201,20 +203,20 @@ setup_context() {
 	(umask 077 && printf 'Authorization: Bearer %s\n' "$(cat "$KEY_FILE")" >"$WORK/auth.hdr")
 	hnca machines >/dev/null
 }
-sec202_three_voters() {
+three_controller_voters() {
 	nca_on m1 cluster status | python3 -c 'import json,sys
 s = json.load(sys.stdin)
 sys.exit(not (s["machine_count"] == 3 and len(s["voter_ids"]) == 3 and s["leader_id"] in s["voter_ids"]))'
 }
-setup_sec202_machines() {
+setup_three_controller_machines() {
 	MACHINES=(m1 m2 m3)
 	setup_machines || return 1
 	join_blk m2 controller || return 1
 	join_blk m3 controller || return 1
 	CONTROLLERS="m1 m2 m3"
 	wait_until 60 "three active machines" machines_up 3 || return 1
-	wait_until 60 "three voters" sec202_three_voters || return 1
-	pass SEC-202 "live topology has three active machines, all three voters, with an elected leader"
+	wait_until 60 "three voters" three_controller_voters || return 1
+	pass "$1" "live topology has three active machines, all three voters, with an elected leader"
 }
 # sdk_py CODE [MACHINE]: Python 3.11 and the SDK source in the client container, the endpoint of that machine (m1)
 # and the init key in the environment; stdout returned.
@@ -1897,8 +1899,39 @@ with Cluster(os.environ["NCA_ENDPOINT"], api_key=os.environ["NCA_API_KEY"]) as c
 
 # c317 CMD ARGS...: scripts/live/cor317.py against m1 with the init key (which stays in $WORK/auth.hdr).
 c317() { python3 "$HERE/cor317.py" "$1" "https://$(ip_of m1):7400" "$WORK/auth.hdr" "${@:2}"; }
+# Publish the SDK image to an identical loopback registry on each machine so the engine
+# can resolve and pull the same digest, even when the handler runs on a different controller.
+C317_REGISTRY=registry:2.8.3
+C317_SDK_TAG=127.0.0.1:5511/cor317/sdk:1
+c317_sdk_image() {
+	local src tag="$LIVE_PREFIX-cor317-sdk:1"
+	docker image inspect "$C317_REGISTRY" >/dev/null 2>&1 || timeout 300 docker pull "$C317_REGISTRY" >>"$LOG" 2>&1 || return 1
+	src=$(docker create --pull=never "$CLIENT_IMAGE" 2>>"$LOG") || return 1
+	if ! docker cp "$ROOT/sdk/python/src" "$src:/opt/nca" >>"$LOG" 2>&1 ||
+		! docker commit --change 'ENV PYTHONPATH=/opt/nca PYTHONDONTWRITEBYTECODE=1' "$src" "$tag" >>"$LOG" 2>&1; then
+		docker rm "$src" >>"$LOG" 2>&1
+		return 1
+	fi
+	docker rm "$src" >>"$LOG" 2>&1 || return 1
+	timeout 120 docker save -o "$C317_DIR/sdk-images.tar" "$C317_REGISTRY" "$tag" >>"$LOG" 2>&1
+}
+c317_publish_sdk() {
+	local m=$1 digest
+	if ! mx "$m" docker inspect cor317-registry >/dev/null 2>&1 </dev/null; then
+		MX_TIMEOUT=120 mx "$m" docker load <"$C317_DIR/sdk-images.tar" >>"$LOG" 2>&1 || return 1
+		mx "$m" docker run -d --name cor317-registry --network host \
+			-e REGISTRY_HTTP_ADDR=127.0.0.1:5511 "$C317_REGISTRY" >>"$LOG" 2>&1 </dev/null || return 1
+	fi
+	wait_until 45 "$m COR-317 registry" mx "$m" curl -fsS -m 2 http://127.0.0.1:5511/v2/ || return 1
+	mx "$m" docker tag "$LIVE_PREFIX-cor317-sdk:1" "$C317_SDK_TAG" >>"$LOG" 2>&1 </dev/null &&
+		mx "$m" docker push "$C317_SDK_TAG" >>"$LOG" 2>&1 </dev/null || return 1
+	digest=$(mx "$m" docker image inspect --format '{{range .RepoDigests}}{{println .}}{{end}}' "$C317_SDK_TAG" </dev/null |
+		awk -v prefix="${C317_SDK_TAG%:*}@sha256:" 'index($0, prefix) == 1 { print; exit }')
+	[ -n "$digest" ] && [ "${C317_SDK_IMAGE:-$digest}" = "$digest" ] || return 1
+	C317_SDK_IMAGE=$digest
+}
 # The handler apps: infra (pod_a volume.create, pod_b volume.*, pod_c capacity.needed with port and health),
-# infra2 (volume.*) and infra3 (a plain Python pod for volume.create). Each busybox pod writes one line
+# infra2 (volume.*) and infra3 (a Python SDK pod for volume.create). Each run writes one line
 # "HANDLER-<tag> <NCA_ENDPOINT> <NCA_EVENT>"; pod_c then listens on its port 8080 for 6 s with busybox httpd -vv,
 # which logs every request it gets, and makes one request to itself (the control that the listener logs).
 C317_HANDLERS=$(
@@ -1910,16 +1943,16 @@ def h(ev, tag, more="", **kw):
     return Handler(ev, pod_spec=PodSpec("busybox:stable", cpu=0.02, memory="16Mi", command=["sh", "-c", cmd], **kw))
 listen = ("; mkdir -p /www; echo ok > /www/h; httpd -f -vv -p 8080 -h /www & sleep 1; "
           "wget -q -O /dev/null http://127.0.0.1:8080/h; sleep 6; echo HANDLER-C-END")
-code = """import os, json, ssl, urllib.request
-e = json.loads(os.environ["NCA_EVENT"])
-x = ssl.create_default_context()
-x.check_hostname = False
-x.verify_mode = ssl.CERT_NONE
-r = urllib.request.Request(os.environ["NCA_ENDPOINT"].rstrip("/") + "/v2/machines", headers={"Authorization": "Bearer " + os.environ["NCA_API_KEY"]})
-d = json.load(urllib.request.urlopen(r, context=x, timeout=20))
-print("HANDLER-E", e["type"], e["id"], len(d["items"]))"""
+code = """import json, os
+from nabedra_container_apps import Cluster, Event
+raw = os.environ["NCA_EVENT"]
+e = Event.from_env()
+with Cluster.from_env() as c:
+    machines = sorted(m.id for m in c.machines.list())
+print("HANDLER-E", os.environ["NCA_ENDPOINT"], raw)
+print("SDK-E", json.dumps({"event_id": e.id, "event_type": e.type, "machines": machines}))"""
 with Cluster(os.environ["NCA_ENDPOINT"], api_key=os.environ["NCA_API_KEY"]) as c:
-    hp = Handler("volume.create", pod_spec=PodSpec("python:3.11-slim-bookworm", cpu=0.05, memory="64Mi", command=["python3", "-c", code]))
+    hp = Handler("volume.create", pod_spec=PodSpec(os.environ["C317_SDK_IMAGE"], cpu=0.05, memory="64Mi", command=["python3", "-c", code]))
     c.deploy(App("infra", handlers=[h("volume.create", "A"), h("volume.*", "B"),
                                     h("capacity.needed", "C", listen, port=8080, health="/h")]),
              App("infra2", handlers=[h("volume.*", "D")]),
@@ -1977,8 +2010,8 @@ while time.time() < end and not os.path.exists("/tmp/c317/stop"):
 os._exit(0)
 PY
 )
-# The container start log of a machine: "<time ns> <container id> <nca.alloc>" for every run-attempt container (nca.op=job)
-C317_REC='timeout 7200 docker events --filter type=container --filter event=start --filter label=nca.op=job --format "{{.TimeNano}} {{.Actor.ID}} {{index .Actor.Attributes \"nca.alloc\"}}" >> /tmp/c317-ctn.log 2>&1'
+# Docker start and exit events record the actual attempts and exit codes independently of Delivery.state.
+C317_REC='timeout 7200 docker events --filter type=container --filter event=start --filter event=die --filter label=nca.op=job --format "{{.Action}} {{.TimeNano}} {{.Actor.ID}} {{index .Actor.Attributes \"nca.alloc\"}} {{with index .Actor.Attributes \"exitCode\"}}{{.}}{{else}}-{{end}}" >> /tmp/c317-ctn.log 2>&1'
 c317_rec_start() { docker exec -d "$(ctr "$1")" sh -c "$C317_REC" >>"$LOG" 2>&1; }
 c317_rec_alive() { mx "$1" pgrep -f 'docker events --filter type=container' </dev/null >/dev/null 2>&1; }
 # c317_vstate: the states of the slots of vols/data, sorted and counted ("20 available")
@@ -2024,13 +2057,17 @@ c317_dns_sample() {
 }
 
 step_cor317() {
-	local ok d nmach base end joined jts quiet_end m n t0 out rc st dq_mine=0 hp i want=20 ans_pid
+	local ok d base end joined jts quiet_end m n t0 out rc dq_mine=0 hp i want=20 ans_pid
+	local nmach=${#MACHINES[@]} C317_SDK_IMAGE=""
 	d=$WORK/cor317
 	C317_DIR=$d
 	rm -rf "$d"
 	mkdir -p "$d"
 	chmod 700 "$d"
-	nmach=$(nca_q machines | python3 -c 'import json,sys; print(len(json.load(sys.stdin)["items"]))')
+	if [ "${BLK3_ONLY:-}" = COR317 ]; then
+		[ "$nmach" = 3 ] && three_controller_voters && machines_up 3 && ! docker container inspect "$(ctr m4)" >/dev/null 2>&1 ||
+			{ fail COR-317 "expected exactly three controller machines and no fourth machine"; return 1; }
+	fi
 	# ── a test CA for the HTTPS receiver of cluster webhook w317, trusted by every machine (read at the restarts below)
 	local pki=$d/pki
 	mkdir -p "$pki"
@@ -2040,18 +2077,24 @@ step_cor317() {
 			openssl req -newkey rsa:2048 -nodes -keyout "$pki/srv.key" -out "$pki/srv.csr" -subj /CN=hook317 &&
 			openssl x509 -req -in "$pki/srv.csr" -CA "$pki/ca.crt" -CAkey "$pki/ca.key" -CAcreateserial -out "$pki/srv.crt" -days 2 -extfile "$pki/ext"
 	} >>"$LOG" 2>&1
-	for m in m1 m2 m3 m4; do
-		docker cp "$pki/ca.crt" "$(ctr "$m"):/usr/local/share/ca-certificates/cor317-hook.crt" >>"$LOG" 2>&1 && mx "$m" update-ca-certificates </dev/null >>"$LOG" 2>&1
+	for m in "${MACHINES[@]}"; do
+		docker cp "$pki/ca.crt" "$(ctr "$m"):/usr/local/share/ca-certificates/cor317-hook.crt" >>"$LOG" 2>&1 && mx "$m" update-ca-certificates </dev/null >>"$LOG" 2>&1 ||
+			{ fail COR-317 "could not install the webhook CA on $m"; return 1; }
 	done
-	for m in m1 m2 m3 m4; do mx "$m" systemctl restart nca </dev/null >>"$LOG" 2>&1; done
-	wait_until 120 "4 machines up after the restarts" machines_up 4
-	wait_until 60 "a leader" leader_machine
+	for m in "${MACHINES[@]}"; do mx "$m" systemctl restart nca </dev/null >>"$LOG" 2>&1 || { fail COR-317 "could not restart $m"; return 1; }; done
+	wait_until 120 "$nmach machines up after the restarts" machines_up "$nmach" && wait_until 60 "a leader" leader_machine ||
+		{ fail COR-317 "the cluster did not recover after the restarts"; return 1; }
 	sleep 5
 	docker exec "$(ctr client)" sh -c 'rm -rf /tmp/c317 && mkdir -p /tmp/c317' >>"$LOG" 2>&1
 	docker cp "$pki" "$(ctr client):/tmp/c317/pki" >>"$LOG" 2>&1
 	docker exec -d "$(ctr client)" python3 -c "$C317_RECEIVER" >>"$LOG" 2>&1
 	# ── the handler apps, the DNS query pod
-	out=$(sdk_py "$C317_HANDLERS" 2>&1)
+	c317_sdk_image || { fail COR-317 "could not build the Python SDK handler image"; return 1; }
+	for m in m1 m2 m3; do c317_publish_sdk "$m" || { fail COR-317 "could not publish the SDK handler image on $m"; return 1; }; done
+	note COR-317 "SDK handler image on all three controllers: $C317_SDK_IMAGE"
+	out=$(docker exec -i -e PYTHONPATH=/sdk/src -e "NCA_ENDPOINT=https://$(ip_of m1):7400" \
+		-e "NCA_API_KEY=$(cat "$KEY_FILE")" -e "C317_SDK_IMAGE=$C317_SDK_IMAGE" \
+		"$(ctr client)" timeout 300 python3 - <<<"$C317_HANDLERS" 2>>"$LOG")
 	log "COR-317 setup: $out"
 	printf '%s' "$out" | grep -q 'handlers deployed' || { fail COR-317 "the handler apps infra, infra2 and infra3 could not be deployed: $(printf '%s' "$out" | tail -n 2 | tr '\n' ' ' | cut -c1-200)"; return 1; }
 	[ -n "${DQC:-}" ] || dq_mine=1
@@ -2065,7 +2108,8 @@ step_cor317() {
 	out=$(api m1 /v2/webhooks/w317:test -X POST -H 'Content-Type: application/json' --data '{}')
 	n=$(docker exec "$(ctr client)" sh -c 'grep -c . /tmp/c317/hooks.jsonl 2>/dev/null')
 	printf '%s' "$out" | grep -q '"ok": *true' && [ "${n:-0}" -ge 1 ] && ok=1 || ok=0
-	verdict COR-317 "$ok" "precondition: POST /v2/webhooks/w317:test answers $(printf '%s' "$out" | tr -d '\n' | cut -c1-120) and the HTTPS receiver in the client container ($CLIENT_IP:9317, a test CA the 4 machines trust) logged ${n:-0} request(s) (want ok true and 1 or more)"
+	verdict COR-317 "$ok" "precondition: POST /v2/webhooks/w317:test answers $(printf '%s' "$out" | tr -d '\n' | cut -c1-120) and the HTTPS receiver in the client container ($CLIENT_IP:9317, a test CA the $nmach machines trust) logged ${n:-0} request(s) (want ok true and 1 or more)"
+	[ "$ok" = 1 ] || return 1
 	sleep 2
 	base=$(c317 head 2>>"$LOG")
 	[ -n "$base" ] || { fail COR-317 "the event head could not be read"; return 1; }
@@ -2075,9 +2119,10 @@ step_cor317() {
 	# volume handler (the stand-in for a cloud: it answers each volume.* event through the admin API)
 	docker exec -d -e PYTHONPATH=/sdk/src -e "NCA_ENDPOINT=https://$(ip_of m1):7400" -e "NCA_API_KEY=$(cat "$KEY_FILE")" -e "C317_BASE=$base" \
 		"$(ctr client)" python3 -c "$C317_WATCH" >>"$LOG" 2>&1
-	for m in m1 m2 m3 m4; do
-		mx "$m" sh -c 'pkill -f "docker events --filter type=container"; rm -f /tmp/c317-ctn.log' </dev/null >>"$LOG" 2>&1
-		c317_rec_start "$m"
+	for m in "${MACHINES[@]}"; do
+		mx "$m" sh -c 'pkill -f "[d]ocker events --filter type=container"; rm -f /tmp/c317-ctn.log' </dev/null >>"$LOG" 2>&1
+		c317_rec_start "$m" && wait_until 20 "$m job start collector" c317_rec_alive "$m" ||
+			{ fail COR-317 "could not start the job event collector on $m"; return 1; }
 	done
 	rm -f "$d/answer.stop"
 	c317 answer "$base" "$d/answers.txt" "$d/answer.stop" >>"$LOG" 2>&1 &
@@ -2088,23 +2133,22 @@ step_cor317() {
 	rc=$?
 	log "COR-317 m3 leave: rc=$rc $out"
 	gone3() { ! nca_via m1 machines | python3 "$HERE/lj.py" machine-id "$(ip_of m3):7400" >/dev/null; }
-	wait_until 120 "m3 gone from the list" gone3
-	MX_TIMEOUT=300 mx m3 nca uninstall --purge >>"$LOG" 2>&1 </dev/null
-	mx m3 nca install >>"$LOG" 2>&1 </dev/null
-	wait_until 60 "socket on m3" mx m3 test -S /run/nca/nca.sock
+	[ "$rc" = 0 ] && wait_until 120 "m3 gone from the list" gone3 &&
+		MX_TIMEOUT=300 mx m3 nca uninstall --purge >>"$LOG" 2>&1 </dev/null &&
+		mx m3 nca install >>"$LOG" 2>&1 </dev/null && wait_until 60 "socket on m3" mx m3 test -S /run/nca/nca.sock ||
+		{ fail COR-317 "m3 could not leave and reinstall before the unmatched event"; return 1; }
 	CONTROLLERS="m1 m2"
-	JOIN_PEER=m1 join_blk m3 controller
-	rc=$?
-	wait_until 180 "4 machines up" machines_up 4
+	JOIN_PEER=m1 join_blk m3 controller && wait_until 180 "$nmach machines up" machines_up "$nmach" ||
+		{ fail COR-317 "m3 did not rejoin the $nmach-machine cluster"; return 1; }
 	CONTROLLERS="m1 m2 m3"
 	local ids3
 	ids3=$(for m in m1 m2 m3; do machine_id_of $m; done | sort | paste -sd,)
 	voters3b() { [ "$(nca_q cluster status | python3 -c 'import json,sys; print(",".join(sorted(json.load(sys.stdin)["voter_ids"])))')" = "$ids3" ]; }
-	wait_until 90 "three voters again" voters3b || log "COR-317: the voters are not the three controllers ($ids3)"
-	c317_rec_alive m3 || c317_rec_start m3
+	wait_until 90 "three voters again" voters3b || { fail COR-317 "the voters are not the three controllers ($ids3)"; return 1; }
+	c317_rec_alive m3 || { fail COR-317 "m3 collector stopped across the unmatched-event window"; return 1; }
 	read -r joined jts < <(c317 first "$base" machine.joined 2>>"$LOG")
-	log "COR-317 m3 joined again (join exit $rc): machine.joined event ${joined:-none} at ${jts:-none}"
-	[ -n "$joined" ] || { fail COR-317 "no machine.joined event was committed after the rejoin of m3 (join exit $rc)"; joined=0; jts=0; }
+	log "COR-317 m3 joined again: machine.joined event ${joined:-none} at ${jts:-none}"
+	[ -n "$joined" ] || { fail COR-317 "no machine.joined event was committed after the rejoin of m3"; return 1; }
 	sleep 20
 	quiet_end=$(date +%s%3N)
 	hp=$(for i in infra infra2 infra3; do api m1 "/v2/apps/$i/pods" | tr -d '\n'; echo; done | python3 -c '
@@ -2112,7 +2156,7 @@ import json,sys
 ls = [json.loads(l)["items"] for l in sys.stdin if l.strip()]
 if len(ls) == 3: print(sum(1 for items in ls for p in items if p.get("kind") == "handler"))' 2>>"$LOG")
 	# machines: name, id, role, address (for the checker)
-	for m in m1 m2 m3 m4; do printf '%s %s %s %s\n' "$m" "$(machine_id_of "$m")" "$(jf "$(machine_json "$m")" role)" "$(ip_of "$m")"; done >"$d/machines.txt"
+	for m in "${MACHINES[@]}"; do printf '%s %s %s %s\n' "$m" "$(machine_id_of "$m")" "$(jf "$(machine_json "$m")" role)" "$(ip_of "$m")"; done >"$d/machines.txt"
 	log "COR-317 machines: $(tr '\n' ';' <"$d/machines.txt")"
 	# ── (1) 20 volume.create: app vols, 20 slots each with a persistent volume; with a volume handler deployed the
 	# volume is an external disk (v2.md §11.5): one volume.create per slot, answered :ready by this test
@@ -2169,17 +2213,20 @@ if len(ls) == 3: print(sum(1 for items in ls for p in items if p.get("kind") == 
 	# ── read everything
 	docker exec "$(ctr client)" sh -c 'cat /tmp/c317/hooks.jsonl 2>/dev/null' >"$d/hooks.jsonl"
 	docker exec "$(ctr client)" sh -c 'cat /tmp/c317/watch.jsonl 2>/dev/null' >"$d/watch.jsonl"
-	for m in m1 m2 m3 m4; do mx "$m" cat /tmp/c317-ctn.log </dev/null >"$d/ctn-$m.log" 2>>"$LOG"; done
+	for m in "${MACHINES[@]}"; do
+		c317_rec_alive "$m" && mx "$m" cat /tmp/c317-ctn.log </dev/null >"$d/ctn-$m.log" 2>>"$LOG" ||
+			{ fail COR-317 "could not read a live job event collector on $m"; return 1; }
+	done
 	c317 check "$base" "${end:-0}" "$joined" "$quiet_end" "$d" "$nmach" >"$d/check.txt" 2>>"$LOG"
 	rc=$?
 	log "COR-317 check (exit $rc): $(tr '\n' ';' <"$d/check.txt")"
-	[ "$rc" = 0 ] || fail COR-317 "the checker (scripts/live/cor317.py check) failed with exit $rc (traceback in the log); every reading below is empty"
+	[ "$rc" = 0 ] || { fail COR-317 "the checker (scripts/live/cor317.py check) failed with exit $rc (traceback in the log)"; return 1; }
 	k() { awk -v k="$1" '$1 == k { $1 = ""; sub(/^ /, ""); print; exit }' "$d/check.txt"; }
 	local nc na nd ncap nv nj
 	nc=$(k n_create) na=$(k n_attach) nd=$(k n_detach) ncap=$(k n_capacity) nv=$(k n_volume) nj=$(k n_joined)
 	# (1) the event counts
-	[ "${nc:-0}" -ge "$want" ] && [ "${na:-0}" -ge "$want" ] && [ "${ncap:-0}" -ge "$want" ] && ok=1 || ok=0
-	verdict COR-317 "$ok" "events committed after the handlers were deployed (ids $base..$end, from the event list): volume.create ${nc:-none}, volume.attach ${na:-none}, capacity.needed ${ncap:-none} (want $want or more each); also volume.detach ${nd:-none}, machine.joined ${nj:-none}; the test's volume answers applied: create $(c317_answered volume.create), detach $(c317_answered volume.detach), attach $(c317_answered volume.attach); the stopped app's disks were all detached ${tdet:-?} s after the stop (volume_idle_detach is 5 min from the leader's first sight of the idle disk)"
+	[ "$nc" = "$want" ] && [ "$na" = "$want" ] && [ "$ncap" = "$want" ] && ok=1 || ok=0
+	verdict COR-317 "$ok" "events committed after the handlers were deployed (ids $base..$end, from the event list): volume.create ${nc:-none}, volume.attach ${na:-none}, capacity.needed ${ncap:-none} (want exactly $want each); also volume.detach ${nd:-none}, machine.joined ${nj:-none}; the test's volume answers applied: create $(c317_answered volume.create), detach $(c317_answered volume.detach), attach $(c317_answered volume.attach); the stopped app's disks were all detached ${tdet:-?} s after the stop (volume_idle_detach is 5 min from the leader's first sight of the idle disk)"
 	# (2) one run per event id of the right handler
 	[ "$(k wrong_create)" = 0 ] && [ "$(k runs_A)" = "$nc" ] && [ "${nc:-0}" -ge 1 ] && ok=1 || ok=0
 	verdict COR-317 "$ok" "volume.create: per event id exactly one run of infra's pod_a (volume.create) and none of pod_b (volume.*), each after one attempt: $nc events, $(k wrong_create) with a wrong count (want 0); runs of pod_a in total $(k runs_A) (want $nc)"
@@ -2192,33 +2239,34 @@ if len(ls) == 3: print(sum(1 for items in ls for p in items if p.get("kind") == 
 	[ "$(k wrong_total)" = 0 ] && [ "$(k runs_untagged)" = 0 ] && ok=1 || ok=0
 	verdict COR-317 "$ok" "all $(k n_events) events in the window and all $(k runs) runs of infra, infra2 and infra3: $(k wrong_total) events with a wrong run count (want 0; ids: $(k wrong_ids)), $(k runs_untagged) runs without a HANDLER line in their log (want 0)"
 	# (3) the machine.joined of m3's return
-	[ "$(k joined_type)" = machine.joined ] && [ "$(k joined_runs)" = 0 ] && [ "$(k joined_ctns)" = 0 ] && [ "${hp:-x}" = 0 ] && [ "$(k joined_window_ms)" -ge 15000 ] 2>/dev/null && ok=1 || ok=0
+	[ "$nj" = 1 ] && [ "$(k joined_type)" = machine.joined ] && [ "$(k joined_runs)" = 0 ] && [ "$(k joined_ctns)" = 0 ] && [ "${hp:-x}" = 0 ] && [ "$(k joined_window_ms)" -ge 15000 ] 2>/dev/null && ok=1 || ok=0
 	verdict COR-317 "$ok" "machine.joined (event $joined, m3 rejoined as a controller while the handlers were deployed; no handler matches it): $(k joined_runs) runs of any handler app for it (want 0), $(k joined_ctns) run containers started on any machine in the $(k joined_window_ms) ms from its commit to the next step (want 0), ${hp:-unread} handler pods listed by apps.pods of infra, infra2, infra3 at the end of that window (want 0)"
 	# (4) NCA_EVENT = webhook body = cluster.watch() event, per event id
-	local t c e df
-	for t in create:volume.create attach:volume.attach capacity:capacity.needed; do
+	local t c e df expected
+	for t in create:volume.create attach:volume.attach detach:volume.detach capacity:capacity.needed; do
 		read -r c e df <<<"$(k "cmp_${t%%:*}")"
-		[ "${c:-0}" -ge "$want" ] && [ "$df" = 0 ] && [ "$e" = "$c" ] && ok=1 || ok=0
-		verdict COR-317 "$ok" "${t#*:}: NCA_EVENT printed by each run (its log line), the body the webhook receiver got for the same event id and the event cluster.watch() (the SDK, in the client container, cursor $base) yielded for it, all parsed as JSON objects: ${c:-0} events compared, ${e:-0} equal, ${df:-none} different (want $want or more compared, 0 different); webhook requests $(k hook_requests), watch events $(k watch_events), watch errors $(k watch_errors)"
+		expected=$(k "n_${t%%:*}")
+		[ "${c:-0}" = "$expected" ] && [ "$df" = 0 ] && [ "$e" = "$c" ] && [ "$(k watch_errors)" = 0 ] && ok=1 || ok=0
+		verdict COR-317 "$ok" "${t#*:}: NCA_EVENT from every run, the HTTPS webhook body and the event from the SDK's cluster.watch() for the same id: ${c:-0} JSON objects compared, ${e:-0} equal, ${df:-none} different ($expected events); webhook requests $(k hook_requests), watch events $(k watch_events), watch errors $(k watch_errors)"
 	done
+	[ "$(k body_mismatches)" = 0 ] || fail COR-317 "$(k body_mismatches) matched events have a missing or different body"
 	# (5) the machine of every run
-	[ "$(k machine_unknown)" = 0 ] && [ "$(k on_worker)" = 0 ] && [ "$(k on_controller)" = "$(k runs)" ] && [ "$(k endpoint_mismatch)" = 0 ] && [ "$(k runs)" -ge 1 ] 2>/dev/null && ok=1 || ok=0
-	verdict COR-317 "$ok" "every run's pod is on a controller: $(k runs) runs by machine (the machine whose Docker started the run's container, read from docker events there): $(k machines) (m4 is the worker; want 0 there and $(k machine_unknown) runs without a container start found, want 0); NCA_ENDPOINT names that same machine in $(( $(k with_endpoint) - $(k endpoint_mismatch) )) of the $(k with_endpoint) busybox runs (want all)"
+	[ "$(k machine_unknown)" = 0 ] && [ "$(k on_worker)" = 0 ] && [ "$(k on_controller)" = "$(k runs)" ] &&
+		[ "$(k endpoint_mismatch)" = 0 ] && [ "$(k with_endpoint)" = "$(k runs)" ] && [ "$(k ctn_starts)" = "$(k runs)" ] &&
+		[ "$(k runs)" -ge 1 ] 2>/dev/null && ok=1 || ok=0
+	verdict COR-317 "$ok" "every run has exactly one Docker container start on a controller: $(k runs) deliveries, $(k ctn_starts) starts, $(k machines), $(k on_worker) on workers, $(k machine_unknown) without exactly one start; NCA_ENDPOINT names that machine in $(( $(k with_endpoint) - $(k endpoint_mismatch) )) runs"
 	# (6) the handler with port and health
 	[ "$(k c_runs)" -ge "$want" ] 2>/dev/null && [ "$(k c_delivered)" = "$(k c_runs)" ] && [ "$(k c_with_self_request)" = "$(k c_runs)" ] && [ "$(k c_other_requests)" = 0 ] && ok=1 || ok=0
 	verdict COR-317 "$ok" "pod_c's PodSpec sets port 8080 and health /h; it listens on 8080 for 6 s per run (busybox httpd -vv logs each request) and makes one request to itself: $(k c_runs) runs, $(k c_delivered) delivered, $(k c_with_self_request) logged their own request (the listener's control, want all), $(k c_other_requests) requests from anywhere else, health probes included (want 0; probes of a v2 pod come every 2 s)"
 	[ "$C317_S" -ge 3 ] && [ "$C317_SA" = 0 ] && [ "$C317_SC" = "$C317_S" ] && ok=1 || ok=0
 	verdict COR-317 "$ok" "no DNS name resolves to the handler pods: $C317_S queries for infra.internal from the dq pod, each made while a pod_c run's container was running, $C317_SA had an address (want 3 or more queries and 0 with an address); the control dq.internal answered with an address $C317_SC times (want $C317_S)"
 	# (7) Delivery.state
-	[ "$(k delivered)" = "$(k runs)" ] && [ "$(k runs)" -ge 1 ] 2>/dev/null && ok=1 || ok=0
-	verdict COR-317 "$ok" "Delivery.state of every run counted above (apps.deliveries, read after its exit): $(k states) (want delivered for all $(k runs))"
-	# (8) negative control
-	[ "$(k ctl_wrong_create)" = "$nc" ] && [ "${nc:-0}" -ge 1 ] && ok=1 || ok=0
-	verdict COR-317 "$ok" "negative control (decision 73): the same per-event count fed this run's runs with pod_a's and pod_b's runs of the volume.create events swapped (what a build where the pattern wins would produce) reports $(k ctl_wrong_create) volume.create events wrong (want all $nc) and $(k ctl_wrong_total) in total"
-	# the plain Python handler (unchanged)
+	[ "$(k delivered)" = "$(k runs)" ] && [ "$(k zero_exit)" = "$(k runs)" ] && [ "$(k runs)" -ge 1 ] 2>/dev/null && ok=1 || ok=0
+	verdict COR-317 "$ok" "Delivery.state read after the run completed: $(k states); $(k zero_exit) independent Docker exits with code 0 (want all $(k runs) for both)"
+	# (8) pattern-first negative control runs in a separate in-process build.
 	[ "$(k e_runs)" = "$nc" ] && [ "$(k e_listed_all)" = "$nc" ] && [ "${nc:-0}" -ge 1 ] && ok=1 || ok=0
-	verdict COR-317 "$ok" "a Python handler pod (python:3.11-slim, no SDK in the image: it reads NCA_EVENT and calls GET /v2/machines with NCA_ENDPOINT and NCA_API_KEY from its environment, which is what Event.from_env() and Cluster.from_env() read) ran $(k e_runs) times for $nc volume.create events and its line names the event's own type and id and all $nmach machines in $(k e_listed_all) of them (want $nc and $nc)"
-	note COR-317 "not shown here: a route to a handler pod (a handler-only app cannot declare routes, v2.md §7.1, so none was tried); a real disk behind the volumes (this test answers each volume.* request with a made-up external id and no device, so the pods of vols wait and fail to mount: the events and runs are what is measured); Event.from_env() and Cluster.from_env() in an image with the SDK (the SDK live test shows them); the in-process cases (gap_volumes.rs, v2_handlers.rs). The runs are read from apps.deliveries of each handler app and each run's log; per run in $d/runs.tsv"
+	verdict COR-317 "$ok" "the Python SDK handler used Event.from_env() and Cluster.from_env() on $nc volume.create events: $(k e_runs) runs and $(k e_listed_all) with the correct event type/id and the exact list of $nmach machine ids"
+	note COR-317 "the external disk fixture returns synthetic device ids; it exercises committed volume events and handler runs. A handler-only app has no declared route (§7.1), and the DNS and HTTP listener checks measure whether any handler addresses or probes are published. Retained per-run evidence: $d/runs.tsv"
 	# ── clean up: the handler apps first (so the removal's volume events start no run), then wait for vols' disks
 	for i in infra infra2 infra3; do nca_q app remove "$i" >>"$LOG" 2>&1; done
 	nca_q app remove vols >>"$LOG" 2>&1
@@ -2230,9 +2278,11 @@ if len(ls) == 3: print(sum(1 for items in ls for p in items if p.get("kind") == 
 	api m1 /v2/webhooks/w317 -X DELETE >>"$LOG" 2>&1
 	nca_q secret remove wk317 >>"$LOG" 2>&1
 	docker exec "$(ctr client)" touch /tmp/c317/stop >>"$LOG" 2>&1
-	for m in m1 m2 m3 m4; do mx "$m" pkill -f 'docker events --filter type=container' </dev/null >>"$LOG" 2>&1; done
+	for m in "${MACHINES[@]}"; do mx "$m" pkill -f 'docker events --filter type=container' </dev/null >>"$LOG" 2>&1; done
+	for m in m1 m2 m3; do mx "$m" docker rm -f cor317-registry </dev/null >>"$LOG" 2>&1; done
 	if [ "$dq_mine" = 1 ]; then nca_q app remove dq >>"$LOG" 2>&1; DQC=""; DQM=""; fi
 	rm -rf "$pki"
+	rm -f "$d/sdk-images.tar"
 	return 0
 }
 
@@ -2241,8 +2291,10 @@ main() {
 	t_start=$(date +%s)
 	if [ "$MODE" = --attach ]; then
 		[ -s "$KEY_FILE" ] || { echo "no $KEY_FILE: --attach needs the work directory of the run that started the machines" >&2; exit 2; }
-	elif [ "${BLK3_ONLY:-}" = SEC202 ]; then
-		setup_sec202_machines || { fail SETUP "the three SEC-202 controllers could not be started and enrolled"; echo "DONE $BLK_FAIL failed"; return 1; }
+	elif [ "${BLK3_ONLY:-}" = SEC202 ] || [ "${BLK3_ONLY:-}" = COR317 ]; then
+		local record=SEC-202
+		[ "$BLK3_ONLY" = COR317 ] && record=COR-317
+		setup_three_controller_machines "$record" || { fail SETUP "the three $record controllers could not be started and enrolled"; echo "DONE $BLK_FAIL failed"; return 1; }
 	else
 		setup_machines || { fail SETUP "the machines could not be started and enrolled"; echo "DONE $BLK_FAIL failed"; return 1; }
 	fi
