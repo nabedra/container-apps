@@ -419,14 +419,27 @@ async fn view(
                 serde_json::Value::Bool(true),
             );
         }
+        let leader = raft.leader();
         if (raft.worker_receipts_active()
             || raft.route_receipts_active()
             || raft.volume_receipts_active())
-            && let Some(leader) = raft.leader()
+            && let Some(leader) = &leader
         {
             extra.insert(
                 crate::machine::status::WORKER_RECEIPT_LEADER_KEY.into(),
                 serde_json::json!(leader.addr),
+            );
+        }
+        // FT-036: the leader this voter knows, by id and address, so a machine outside the
+        // group (a worker has no Raft membership to look an address up in) can name it in
+        // its local status, now and once cut off.
+        if let Some(leader) = &leader {
+            extra.insert(
+                crate::machine::view::LEADER_KEY.into(),
+                serde_json::json!(crate::machine::view::KnownLeader {
+                    id: Some(leader.id),
+                    addr: serde_json::json!(leader.addr),
+                }),
             );
         }
         if let Ok(v) = crate::cluster::voter_addrs(raft, state) {
