@@ -557,6 +557,12 @@ async fn ft304_the_pending_reason_names_the_machine_of_a_local_volume_that_is_go
     api.deploy(vapp("web")).await.ok();
     let c = wait_slot_running(&v.f, "ldb", 0, 60).await;
     wait_running(&v.f, "web", 1, 60).await;
+    // Decision 47 reads an app that was ready: `degraded` is for an app that lost a ready pod,
+    // and an app killed before its first ready pod reads `rolling_out`/`pending`. Control: it
+    // reads `ready` before the kill.
+    wait_ready_pods(&api, "ldb", 1, 90).await;
+    let before = api.app_status("ldb").await.ok();
+    assert_eq!(before["state"], json!("ready"), "{before}");
     let x = c.machine;
     let xid = v.f.id(x);
     let (placed, pending) = split(&api.pods("ldb").await);
@@ -654,6 +660,12 @@ async fn ft304_a_local_volume_on_an_unreachable_machine_is_one_entry_and_starts_
     api.deploy(vapp("uweb")).await.ok();
     let c = wait_slot_running(&v.f, "udb", 0, 60).await;
     wait_running(&v.f, "uweb", 1, 60).await;
+    // Decision 47 reads an app that was ready: `degraded` is for an app that lost a ready pod,
+    // and an app killed before its first ready pod reads `rolling_out`. Control: it reads
+    // `ready` before the kill.
+    wait_ready_pods(&api, "udb", 1, 90).await;
+    let before = api.app_status("udb").await.ok();
+    assert_eq!(before["state"], json!("ready"), "{before}");
     let x = c.machine;
     let xid = v.f.id(x);
     let (placed, pending) = split(&api.pods("udb").await);
