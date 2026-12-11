@@ -1501,12 +1501,17 @@ async fn ft304_case(lane: usize, case: u8, jitter_ms: u64) {
     } else {
         nothing_elsewhere(&v, y, "after the machine was removed");
     }
+    ft304_negative_control(&v, y, &c).await;
+    v.shutdown().await;
+}
 
-    // Negative control (decision 73): the histories of a build that reschedules the slot after
-    // the unreachable delay with an empty volume, each judged by the check that passed above.
+/// Negative control (decision 73) of the FT-304 tests: the histories of a build that reschedules
+/// the slot after the unreachable delay with an empty volume, each judged by the check that
+/// passed in the run (`y` is the machine that does not hold the volume, `c` the real container).
+async fn ft304_negative_control(v: &V, y: usize, c: &support::fakes::FakeContainer) {
     // The run just judged is clean (the control of the control) ...
-    let mut seen = look_elsewhere(&v, y);
-    seen.ready_pods = ready_pods_of_db(&v).await;
+    let mut seen = look_elsewhere(v, y);
+    seen.ready_pods = ready_pods_of_db(v).await;
     seen.verdict("the real run").expect("the real run is clean");
     // ... a build that creates the empty volume directory of the slot on the other machine ...
     let empty = v.f.c.nodes[y]
@@ -1517,7 +1522,7 @@ async fn ft304_case(lane: usize, case: u8, jitter_ms: u64) {
         .join("main")
         .join("0");
     std::fs::create_dir_all(&empty).expect("the build's empty volume directory");
-    let bad = look_elsewhere(&v, y).verdict("a build with an empty volume");
+    let bad = look_elsewhere(v, y).verdict("a build with an empty volume");
     std::fs::remove_dir_all(&empty).ok();
     let e = bad.expect_err("an empty volume directory on the other machine must fail the check");
     assert!(e.contains("empty volume directory"), "{e}");
@@ -1545,7 +1550,6 @@ async fn ft304_case(lane: usize, case: u8, jitter_ms: u64) {
         .verdict("a build that reschedules")
         .expect_err("a ready pod of db while its machine is away must fail the check");
     assert!(e.contains("is ready while its machine is away"), "{e}");
-    v.shutdown().await;
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
@@ -1608,6 +1612,145 @@ async fn ft304_seeded_part_a() {
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn ft304_seeded_part_b() {
     ft304_seeded(7, 1).await;
+}
+
+/// FT-304 "60 reschedule delays in-process": the record asks for an in-process run on the real
+/// clock "with the reschedule delay shortened by configuration for the long outage", the home
+/// machine of the local volume stopped for "60 reschedule delays". The delay is `reschedule_delay`
+/// = 1 s on every node (the harness's default is 2 s; 1 s is the smallest that keeps the
+/// ordering the harness documents, heartbeat 50 ms < election timeout 300-600 ms < reschedule
+/// delay < resync 3 s, and stays above the 0.5 s a silent machine needs to be suspected), so the
+/// outage lasts 60 s, counted from the moment the machine reads `unreachable` (the delay has
+/// already been running by then, so the outage is a little longer than 60 delays).
+///
+/// During the whole outage, sampled every second (the 60 delays are 60 samples): the slot of
+/// `db` is listed once, is not ready and its message names the unreachable machine, it stays on
+/// its machine (never on the other worker), no container of `db` exists on the other worker, no
+/// volume directory of the slot appears there and no pod of `db` reads ready; the stateless
+/// control app does move to the other worker. Then the machine returns: `db` runs there again
+/// within 60 s of the restart and the 10 MiB file has the SHA-256 it was written with. The
+/// negative control is the one of `ft304_case` (`ft304_negative_control`, decision 73).
+///
+/// Takes about 2 minutes.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn ft304_sixty_reschedule_delays_of_outage_keep_the_slot_waiting_and_the_bytes() {
+    const DELAY_MS: u64 = 1_000;
+    const DELAYS: u32 = 60;
+    let _g = gf::serial().await;
+    let mut v = gf::tweaked_vfleet(
+        2,
+        3,
+        vec![w_plain(100), w_plain(100)],
+        Tune::quiet(),
+        |cfg| cfg.reschedule_delay = ms(DELAY_MS),
+    )
+    .await;
+    let api = v.api();
+    assert_eq!(
+        v.f.c.nodes[0].cfg.reschedule_delay,
+        ms(DELAY_MS),
+        "the delay of the run"
+    );
+    api.deploy(
+        vapp("db")
+            .scale(1)
+            .vol("/data", "data", "persistent", Some(gib(2))),
+    )
+    .await
+    .ok();
+    api.deploy(vapp("web").scale(2)).await.ok();
+    let c = wait_slot_running(&v.f, "db", 0, 60).await;
+    let x = c.machine;
+    let y = v.workers.iter().copied().find(|w| *w != x).unwrap();
+    let dir = bind_of(&c, "/data");
+    let big = blob(304, 10 << 20);
+    put_file(&dir, "big", &big);
+    let want = cap::sha256_hex(&big);
+    wait_running(&v.f, "web", 2, 30).await;
+    let (xid, yid) = (v.f.id(x), v.f.id(y));
+    v.f.c.kill(x).await;
+    v.f.c.world.power_off(x);
+    wait_machine(&api, &xid, "the machine is unreachable", 60, |m| {
+        m["status"] == json!("unreachable")
+    })
+    .await;
+
+    let outage = secs(DELAYS as u64 * DELAY_MS / 1_000);
+    let began = Instant::now();
+    let mut samples = 0u32;
+    let mut web_moved = false;
+    while began.elapsed() < outage {
+        let mut seen = look_elsewhere(&v, y);
+        let pods = api.pods("db").await;
+        seen.ready_pods = pods
+            .iter()
+            .filter(|p| p["status"] == json!("ready"))
+            .map(|p| p.to_string())
+            .collect();
+        let at = format!("{:.1} s into the outage", began.elapsed().as_secs_f64());
+        if let Err(e) = seen.verdict(&at) {
+            panic!("{e}");
+        }
+        assert_eq!(pods.len(), 1, "{at}: one entry for the slot: {pods:?}");
+        let p = &pods[0];
+        assert_ne!(p["machine_id"], json!(yid), "{at}: the slot is on the other worker: {p}");
+        assert_eq!(p["ready"], json!(false), "{at}: the slot reads ready: {p}");
+        assert!(
+            p["message"].as_str().is_some_and(|m| m.contains(&xid)),
+            "{at}: the slot's message does not name the unreachable machine {xid}: {p}"
+        );
+        assert!(
+            matches!(p["status"].as_str(), Some("unknown" | "pending")),
+            "{at}: the slot is neither pending nor unknown: {p}"
+        );
+        web_moved |= running(&v.f, "web")
+            .iter()
+            .filter(|c| c.machine == y)
+            .count()
+            == 2;
+        samples += 1;
+        nap(1_000).await;
+    }
+    eprintln!(
+        "ft304 60 delays: {samples} samples over {:?} (delay {DELAY_MS} ms)",
+        began.elapsed()
+    );
+    assert!(
+        samples >= DELAYS - 5,
+        "only {samples} samples over the outage"
+    );
+    assert!(
+        began.elapsed() >= outage,
+        "the outage was shorter than 60 delays"
+    );
+    // Control: the pods of the machine without a persistent volume do move, as usual.
+    assert!(
+        web_moved,
+        "the stateless app never ran its 2 pods on the other worker during the outage"
+    );
+    let ready = ready_pods_of_db(&v).await;
+    assert!(ready.is_empty(), "a pod of db is ready while away: {ready:?}");
+    // The control runs while the machine is still away (a ready pod of db would fail it).
+    ft304_negative_control(&v, y, &c).await;
+
+    let restarted = Instant::now();
+    v.f.c.start(x).await;
+    v.f.wait_local(x).await;
+    let c2 = wait_until(LONG, "db runs on its machine again", || {
+        let c = slot_container(&v.f, "db", 0).filter(|c| c.machine == x);
+        async move { c }
+    })
+    .await;
+    assert!(
+        restarted.elapsed() <= secs(60),
+        "db ran on its machine again {:?} after the restart (the record: within 60 s)",
+        restarted.elapsed()
+    );
+    eprintln!("ft304 60 delays: db ran again {:?} after the restart", restarted.elapsed());
+    let back = read_file(&bind_of(&c2, "/data"), "big").expect("the file is back");
+    assert_eq!(back.len(), 10 << 20);
+    assert_eq!(cap::sha256_hex(&back), want, "the 10 MiB file changed");
+    v.shutdown().await;
 }
 
 // ───────────────────────────── RES-301 ─────────────────────────────

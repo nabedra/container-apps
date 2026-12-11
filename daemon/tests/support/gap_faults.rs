@@ -70,6 +70,21 @@ pub async fn hook_vfleet(
     workers: Vec<crate::vol::W>,
     tune: crate::vol::Tune,
 ) -> crate::vol::V {
+    tweaked_vfleet(lane_no, controllers, workers, tune, |cfg| {
+        crate::cw::hooks(cfg)
+    })
+    .await
+}
+
+/// [`hook_vfleet`] with `tweak` in place of the webhook hooks: `tweak` is applied to the
+/// configuration of every node before it starts (FT-304 sets `reschedule_delay` through it).
+pub async fn tweaked_vfleet(
+    lane_no: usize,
+    controllers: usize,
+    workers: Vec<crate::vol::W>,
+    tune: crate::vol::Tune,
+    tweak: impl Fn(&mut nabedra_container_apps::NodeConfig),
+) -> crate::vol::V {
     use crate::mach::{Fleet, set_first_id};
     use crate::vol::{FIRST_ID, LANES, V, ctl, inject_instance};
     use nabedra_container_apps::types::ReserveRequest;
@@ -86,7 +101,7 @@ pub async fn hook_vfleet(
         n.cfg.volume_idle_detach = tune.idle_detach;
         n.cfg.volume_force_detach = tune.force_detach;
         n.cfg.capacity_grace = tune.grace;
-        crate::cw::hooks(&mut n.cfg);
+        tweak(&mut n.cfg);
     }
     f.init0(ReserveRequest::default()).await;
     for i in 1..controllers {
