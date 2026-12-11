@@ -16,7 +16,8 @@ The evidence files of the records cite these runs by their working names. The fu
 | [sdk-live-summary.txt](sdk-live-summary.txt), [sdk-live-pycmp002-summary.txt](sdk-live-pycmp002-summary.txt) | `final-sdk-live/` | The SDK live tests against a three-machine cluster, and each attempt of the PYCMP-002 retry test. |
 | [live-sec204-rerun.out](live-sec204-rerun.out) | `sec204-rerun/blockers3-ev1.out` | Rerun of the SEC-204 step of blockers3.sh after the step was corrected to scan the webhook signing secret (script commit 4271a90, binary of tree 01d8c6e). |
 | [live-cor212-rerun.out](live-cor212-rerun.out) | `cor212-rerun/blockers3-ev1.out` | Run of the COR212C and the new COR212N steps of blockers3.sh for sentences (4) and (7) of COR-212 (script commit 6594a59, binary of tree 01d8c6e). |
-| [live-cor317-rerun.out](live-cor317-rerun.out) | `cor317-rerun/blockers3-ev1.out` | Run of the rewritten COR317 step of blockers3.sh, the full scenario of COR-317 (script commit 6c95f51, binary of tree 01d8c6e). |
+| [live-cor317-rerun.out](live-cor317-rerun.out) | `cor317-rerun/blockers3-ev1.out` | Earlier four-machine COR-317 run with an extra worker (script commit `6c95f51`, daemon tree `01d8c6e`). |
+| [COR-317 release retest](live-cor317-three-controllers.txt), [per-event runs](live-cor317-three-controllers-runs.tsv) | `nca-terra-c317` | Exactly three controllers, 18 live checks passed, and a pattern-first mutant failed the in-process precedence test. |
 | [COR-082 live release retest](live-cor082-rerun.txt) | `nca-terra-cor-cutoff` | Three scale-three rollouts through both ingress machines at 50 requests/s per ingress, followed by the same-slot SIGKILL control. Four assertions passed using daemon tree `f565980` and harness `d255a32`. |
 | [SEC-202 release retest](../security/SEC-202.md#110-release-retest) | `nca-terra-sec-f565` | On tree `f565980`, two tests covered 20 seeds and the live run had six PASS assertions on three controllers. The evidence includes the 9,500-cell matrix. |
 
@@ -28,7 +29,7 @@ Also behind the verdicts, with no file here:
 ## Things to know when reading these files
 
 - Some Python tracebacks appear in `live-blockers3.out`. They come from helper one-liners of the script that print a detail, not from the product. One of them matters: in the SEC-204 step the script failed to read the webhook signing secret, so the live scan of that run ran without it. The step was corrected afterwards and rerun (`live-sec204-rerun.out`).
-- Four records were PARTIAL_PASS after the first pass for missing evidence and were completed the same day by additions to the tests and live scripts, with no change to the product code: PYCOR-006 (a unit test, no file here), SEC-204 (`live-sec204-rerun.out`), COR-212 (`live-cor212-rerun.out`) and COR-317 (`live-cor317-rerun.out`). Each of the three live reruns started its own cluster and ran only the JOINS step and the record's steps.
+- Four records were PARTIAL_PASS after the first pass for missing evidence. PYCOR-006 added a unit-test control, and SEC-204, COR-212 and COR-317 added live coverage. The earlier live reruns used `JOINS` and the selected record's steps. The COR-317 release retest used a separate three-controller setup.
 - While `live-cor317-rerun.out` was being made, another live cluster (not part of this work) was running on the same laptop for part of the time.
 - One FT-201 negative-control line prints "fails after -866 ms". The call failed (curl exit 7); the negative time is a clock artifact of the script.
 - The first run of the SDK live test file crashed with a segmentation fault in the test harness's TCP proxy (`scripts/live/sdk/tcpproxy.py`), not in the SDK. The proxy was fixed afterwards (PR #58); the live file was not run again after the fix.

@@ -15,7 +15,7 @@
 | ---: | ---: | ---: | ---: | ---: | ---: |
 | **411** | **24** | **0** | **387** | **0** | **0** |
 
-Verified for 1.1.0 so far: the 24 launch-set records of this file (tree `01d8c6e` of `release/1.1.0`). Every other record is PENDING: the 1.0.0 verdicts describe the 1.0.0 code and are kept only as information in the column "1.0.0 result".
+Verified for 1.1.0 so far: the 24 launch-set records of this file. The initial campaign used `01d8c6e` of `release/1.1.0`. The evidence for COR-082, COR-317, and SEC-202 includes later release retests. Every other record is PENDING. The column "1.0.0 result" keeps the verdicts for the 1.0.0 code.
 
 By type: 159 use-case, 208 invariant, 44 liveness.
 

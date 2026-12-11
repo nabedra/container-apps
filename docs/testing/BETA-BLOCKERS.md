@@ -13,7 +13,7 @@ What each of the 32 guarantees, why a first beta user meets it, and every change
 
 #### Outcome (2026-12-11)
 
-The initial campaign ran on tree `01d8c6e` of `release/1.1.0`. The evidence files identify the source trees for the retests. Of the 32 records, 32 PASS and none PARTIAL_PASS or FAIL. Thirty of them were verified on tree `01d8c6e`; COR-082 and SEC-202 were retested on later trees that change the daemon, and the other thirty were not run again on those trees. The run summaries are in [daemon/evidence/launch-2026-12-11](daemon/evidence/launch-2026-12-11/README.md).
+The initial campaign ran on tree `01d8c6e` of `release/1.1.0`. Of the 32 records, 32 PASS and none PARTIAL_PASS or FAIL. COR-082, COR-317, and SEC-202 have later release retests. The evidence for the other 29 records comes from the initial product tree. The run summaries identify the daemon and fixture revisions. [Launch-set evidence](daemon/evidence/launch-2026-12-11/README.md)
 
 | Record | Verdict | Deciding fact |
 |---|---|---|
@@ -33,7 +33,7 @@ The initial campaign ran on tree `01d8c6e` of `release/1.1.0`. The evidence file
 | COR-215 | PASS | |
 | COR-101 | PASS | |
 | COR-301 | PASS | The live memory step asserts a wider bound than the record; the measured steps (38 s and 47.9 s) are inside the record's 60 s. |
-| COR-317 | PASS | PARTIAL_PASS in the first pass because the live step was reduced; the step was rewritten to the record's full scenario afterwards (script only) and run once on the binary of tree `01d8c6e`: 20 events of each of the three types, 160 handler runs with 0 wrong counts, all on controllers, all delivered, and 20 of 20 equal in each comparison with the webhook body and the watched event. The volumes had no real disk behind them. |
+| COR-317 | PASS | Three-controller release retest: 20 events of each required type, 160 handler starts with exit code 0 and delivered state, zero runs for the unmatched join, and full webhook and SDK watch body equality. The Python SDK handler listed the exact machine IDs, and a pattern-first mutant failed the precedence test. [COR-317 evidence](daemon/evidence/correctness/COR-317.md) |
 | FT-201 | PASS | |
 | FT-202 | PASS | |
 | REC-020 | PASS | Run in a KVM virtual machine: the three machines share one kernel, and an abrupt reboot of the virtual machine is not the loss of a physical disk's write cache. |
