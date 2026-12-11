@@ -850,13 +850,13 @@ async fn ft304_slot_waits_for_its_unreachable_machine_and_never_gets_empty_data(
     };
     nap(7000).await; // three reschedule delays and more
     no_second_copy("while the machine is down").await;
-    // DECISIONS 43, v2.md §9: the pod stays on its machine (its volume is there) and, the machine
-    // being committed `unreachable`, reads `unknown` and not ready, with the machine named; it
+    // DECISIONS 87, v2.md §9: the pod stays on its machine (its volume is there) and, the machine
+    // being committed `unreachable`, reads `pending` and not ready, with the machine named; it
     // counts as neither ready nor running. No pod of db is ready anywhere.
     let pod = api.pods("db").await;
     assert_eq!(pod.len(), 1, "one entry for the slot: {pod:?}");
     assert_eq!(pod[0]["machine_id"], json!(xid), "{pod:?}");
-    assert_eq!(pod[0]["status"], json!("unknown"), "{pod:?}");
+    assert_eq!(pod[0]["status"], json!("pending"), "{pod:?}");
     assert_eq!(pod[0]["ready"], json!(false), "{pod:?}");
     assert_eq!(
         pod[0]["message"],

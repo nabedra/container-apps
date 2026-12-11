@@ -214,6 +214,25 @@ pub(crate) fn volume_homes(c: &Connection) -> Result<Vec<(InstanceId, MachineId)
     Ok(out)
 }
 
+/// G14: the instances with a `volume_home` row on `machine`: the slots whose local persistent
+/// volume keeps its data there, which the scheduler places on that machine only.
+pub(crate) fn volume_homes_on(
+    c: &Connection,
+    machine: MachineId,
+) -> Result<std::collections::BTreeSet<InstanceId>> {
+    let mut st =
+        c.prepare_cached("SELECT DISTINCT instance FROM volume_home WHERE machine = ?1")?;
+    let rows = st.query_map([machine.to_string()], |r| r.get::<_, String>(0))?;
+    let mut out = std::collections::BTreeSet::new();
+    for r in rows {
+        out.insert(
+            r?.parse()
+                .map_err(|_| Error::internal("bad instance in volume_home"))?,
+        );
+    }
+    Ok(out)
+}
+
 /// The highest generation a pod (app, pod) has ever had, kept after the pod is deleted so a
 /// pod created again under the same name starts above it: a generation number is never used
 /// twice, so a recreated pod never inherits the old digest or secret pins (G22).
