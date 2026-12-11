@@ -850,8 +850,9 @@ async fn cor082_traffic_hold_survives_old_copy_loss_and_resets_after_readiness_l
     );
 
     let world = &f.c.world;
+    let replaced_slot = format!("web/main/{}", next.slot);
     world.set_health(
-        "fixture/web:2",
+        &replaced_slot,
         FakeHealth {
             ready: false,
             live: true,
@@ -867,7 +868,7 @@ async fn cor082_traffic_hold_survives_old_copy_loss_and_resets_after_readiness_l
     .await;
     let recovered = Instant::now();
     world.set_health(
-        "fixture/web:2",
+        &replaced_slot,
         FakeHealth {
             ready: true,
             live: true,
