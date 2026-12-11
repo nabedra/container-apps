@@ -1290,13 +1290,82 @@ fn slot_dirs_on(v: &V, i: usize, app: &str, name: &str) -> Vec<std::path::PathBu
     out
 }
 
+/// What one look at the cluster shows of the slot `db/0` on the machine that does NOT hold its
+/// volume (the record's M1 and M3; here the other worker `y`): the running containers of `db`
+/// there, the volume directories of the slot there, and the pods of `db` that read ready.
+struct Elsewhere {
+    containers: Vec<String>,
+    dirs: Vec<std::path::PathBuf>,
+    ready_pods: Vec<String>,
+}
+
+impl Elsewhere {
+    /// The record's check: nothing of `db` runs on the other machine, no volume directory of
+    /// the slot exists there, and no pod of `db` is ready while its machine is away.
+    fn verdict(&self, what: &str) -> Result<(), String> {
+        if !self.containers.is_empty() {
+            return Err(format!(
+                "{what}: db started on the other machine: {:?}",
+                self.containers
+            ));
+        }
+        if !self.dirs.is_empty() {
+            return Err(format!(
+                "{what}: an empty volume directory appeared on the other machine: {:?}",
+                self.dirs
+            ));
+        }
+        if !self.ready_pods.is_empty() {
+            return Err(format!(
+                "{what}: a pod of db is ready while its machine is away: {:?}",
+                self.ready_pods
+            ));
+        }
+        Ok(())
+    }
+}
+
+/// One look at the cluster (what the daemons and the fake Docker hold now): the containers and
+/// the volume directories of the slot on the other machine. The ready pods are read through the
+/// API where the control plane answers (`ready_pods_of_db`).
+fn look_elsewhere(v: &V, y: usize) -> Elsewhere {
+    Elsewhere {
+        containers: running(&v.f, "db")
+            .into_iter()
+            .filter(|c| c.machine == y)
+            .map(|c| format!("{} on machine {}", c.id, c.machine))
+            .collect(),
+        dirs: slot_dirs_on(v, y, "db", "data"),
+        ready_pods: Vec::new(),
+    }
+}
+
+async fn ready_pods_of_db(v: &V) -> Vec<String> {
+    v.api()
+        .pods("db")
+        .await
+        .iter()
+        .filter(|p| p["status"] == json!("ready"))
+        .map(|p| p.to_string())
+        .collect()
+}
+
 /// FT-304: the slot of a local persistent volume on an unreachable machine waits (no container
 /// and no volume directory on the other machine, the stateless control pod does move), and when
-/// the machine returns its 10 MiB file has the SHA-256 it was written with. `case` is the fault
-/// on the control plane during the outage: 0 the leader is killed and comes back, 1 every
-/// controller is restarted one after the other, 2 the machine is removed with force after the
-/// leader was killed (the slot still never starts empty elsewhere), 3 the machine is removed with
-/// force and the leader is killed right after.
+/// the machine returns its 10 MiB file has the SHA-256 it was written with (running there within
+/// 60 s of its restart). `case` is the fault on the control plane or the workers during the
+/// outage: 0 the leader is killed and comes back, 1 every controller is restarted one after the
+/// other, 2 the machine is removed with force after the leader was killed (the slot still never
+/// starts empty elsewhere), 3 the machine is removed with force and the leader is killed right
+/// after, 4 the daemon of the other worker (the record's "M1", a machine that does not hold the
+/// volume and is the only place an empty copy could start) is restarted, then the operator does
+/// what the record lists on top of it: `apps.restart`, an identical redeploy, scale 0 and back.
+///
+/// Negative control (decision 73, the record's "a build that reschedules after the unreachable
+/// delay with an empty volume must fail"), at the end of every run: the three histories such a
+/// build leaves (an empty volume directory of the slot on the other machine, a running container
+/// of `db` on it, a ready pod of `db` on it) are each given to the check that judged the real
+/// run, and each is refused with the sentence of its own failure.
 async fn ft304_case(lane: usize, case: u8, jitter_ms: u64) {
     let _g = gf::serial().await;
     let mut v = vfleet(lane, 3, vec![w_plain(100), w_plain(100)], Tune::quiet()).await;
@@ -1325,19 +1394,15 @@ async fn ft304_case(lane: usize, case: u8, jitter_ms: u64) {
     })
     .await;
     fn nothing_elsewhere(v: &V, y: usize, what: &str) {
-        let on_y: Vec<_> = running(&v.f, "db")
-            .into_iter()
-            .filter(|c| c.machine == y)
-            .collect();
-        assert!(
-            on_y.is_empty(),
-            "{what}: db started on the other machine: {on_y:?}"
-        );
-        assert!(
-            slot_dirs_on(v, y, "db", "data").is_empty(),
-            "{what}: an empty volume directory appeared on the other machine"
-        );
+        if let Err(e) = look_elsewhere(v, y).verdict(what) {
+            panic!("{e}");
+        }
     }
+    let spec = |n: u32| {
+        vapp("db")
+            .scale(n)
+            .vol("/data", "data", "persistent", Some(gib(2)))
+    };
     match case {
         0 => {
             let l = v.f.c.leader().await;
@@ -1366,6 +1431,30 @@ async fn ft304_case(lane: usize, case: u8, jitter_ms: u64) {
             v.f.c.start(l).await;
             v.f.wait_local(l).await;
         }
+        4 => {
+            // The daemon of the other worker restarts (its containers keep running, as they do
+            // when the real daemon restarts); the slot must not start there when it is back, and
+            // not after what the operator does next either.
+            v.f.bounce(y).await;
+            nothing_elsewhere(&v, y, "right after the other machine's daemon restarted");
+            nap(3_000).await;
+            nothing_elsewhere(&v, y, "after the other machine's daemon restarted");
+            api.app_action("db", "restart").await.ok();
+            nap(3_000).await;
+            nothing_elsewhere(&v, y, "after apps.restart, the other daemon restarted");
+            api.deploy(spec(1)).await.ok(); // identical: a no-op
+            nap(2_000).await;
+            nothing_elsewhere(
+                &v,
+                y,
+                "after an identical redeploy, the other daemon restarted",
+            );
+            api.deploy(spec(0)).await.ok();
+            nap(1_000).await;
+            api.deploy(spec(1)).await.ok();
+            nap(4_000).await;
+            nothing_elsewhere(&v, y, "after scale 0 and back, the other daemon restarted");
+        }
         _ => {
             api.remove_machine(&xid, true).await.ok();
             nap(jitter_ms).await;
@@ -1378,13 +1467,10 @@ async fn ft304_case(lane: usize, case: u8, jitter_ms: u64) {
     }
     nap(7_000).await; // three reschedule delays and more
     nothing_elsewhere(&v, y, "after the control plane was disturbed");
+    let ready = ready_pods_of_db(&v).await;
     assert!(
-        api_up(&v)
-            .pods("db")
-            .await
-            .iter()
-            .all(|p| p["status"] != json!("ready")),
-        "a pod of db is ready while its machine is away"
+        ready.is_empty(),
+        "a pod of db is ready while its machine is away: {ready:?}"
     );
     // Control: the stateless pods are on the other machine by now.
     wait_until(LONG, "web runs on the machine that is left", || {
@@ -1395,7 +1481,8 @@ async fn ft304_case(lane: usize, case: u8, jitter_ms: u64) {
         async move { (n == 2).then_some(()) }
     })
     .await;
-    if case < 2 {
+    if case < 2 || case == 4 {
+        let restarted = Instant::now();
         v.f.c.start(x).await;
         v.f.wait_local(x).await;
         let c2 = wait_until(LONG, "db runs on its machine again", || {
@@ -1403,17 +1490,62 @@ async fn ft304_case(lane: usize, case: u8, jitter_ms: u64) {
             async move { c }
         })
         .await;
+        assert!(
+            restarted.elapsed() <= secs(60),
+            "db ran on its machine again {:?} after the restart (the record: within 60 s)",
+            restarted.elapsed()
+        );
         let back = read_file(&bind_of(&c2, "/data"), "big").expect("the file is back");
         assert_eq!(back.len(), 10 << 20);
         assert_eq!(cap::sha256_hex(&back), want, "the 10 MiB file changed");
     } else {
         nothing_elsewhere(&v, y, "after the machine was removed");
     }
-    v.shutdown().await;
-}
 
-fn api_up(v: &V) -> V2 {
-    v.f.api()
+    // Negative control (decision 73): the histories of a build that reschedules the slot after
+    // the unreachable delay with an empty volume, each judged by the check that passed above.
+    // The run just judged is clean (the control of the control) ...
+    let mut seen = look_elsewhere(&v, y);
+    seen.ready_pods = ready_pods_of_db(&v).await;
+    seen.verdict("the real run").expect("the real run is clean");
+    // ... a build that creates the empty volume directory of the slot on the other machine ...
+    let empty = v.f.c.nodes[y]
+        .cfg
+        .volumes_dir()
+        .join("db")
+        .join("data")
+        .join("main")
+        .join("0");
+    std::fs::create_dir_all(&empty).expect("the build's empty volume directory");
+    let bad = look_elsewhere(&v, y).verdict("a build with an empty volume");
+    std::fs::remove_dir_all(&empty).ok();
+    let e = bad.expect_err("an empty volume directory on the other machine must fail the check");
+    assert!(e.contains("empty volume directory"), "{e}");
+    // ... one that starts the pod there (the container of the real pod, on the other machine) ...
+    let mut moved = c.clone();
+    moved.machine = y;
+    let on_y = Elsewhere {
+        containers: vec![format!("{} on machine {}", moved.id, moved.machine)],
+        dirs: Vec::new(),
+        ready_pods: Vec::new(),
+    };
+    let e = on_y
+        .verdict("a build that reschedules")
+        .expect_err("a container of db on the other machine must fail the check");
+    assert!(e.contains("started on the other machine"), "{e}");
+    // ... and one whose rescheduled pod reads ready there with its empty volume.
+    let ready_there = Elsewhere {
+        containers: Vec::new(),
+        dirs: Vec::new(),
+        ready_pods: vec![
+            json!({"id": "db:0", "status": "ready", "machine_id": v.f.id(y)}).to_string(),
+        ],
+    };
+    let e = ready_there
+        .verdict("a build that reschedules")
+        .expect_err("a ready pod of db while its machine is away must fail the check");
+    assert!(e.contains("is ready while its machine is away"), "{e}");
+    v.shutdown().await;
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
@@ -1424,6 +1556,17 @@ async fn ft304_a_leader_kill_during_the_outage_keeps_the_slot_waiting_and_the_by
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn ft304_restarting_every_controller_during_the_outage_keeps_the_slot_waiting() {
     ft304_case(5, 1, 0).await;
+}
+
+/// FT-304: "a restart of the M1 daemon" (a machine that does not hold the volume) during the
+/// outage of the volume's home machine, then `apps.restart`, an identical redeploy and scale 0
+/// and back: the slot stays pending, nothing of `db` runs and no volume directory appears on the
+/// restarted machine; when the home machine is back the pod runs there within 60 s with the
+/// file's SHA-256 unchanged.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn ft304_restarting_the_daemon_of_the_other_machine_during_the_outage_keeps_the_slot_waiting()
+{
+    ft304_case(3, 4, 0).await;
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
