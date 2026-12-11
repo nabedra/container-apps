@@ -1431,7 +1431,6 @@ async fn decision64_cluster_events_need_a_leader_but_daemon_events_and_a_cursor_
 /// and `/v2/local/*` are the exceptions. Two of three voters are stopped and the survivor is
 /// asked. Negative control: the exceptions answer, and every read answers once the quorum is back.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-#[ignore = "PRODUCT: GET /v2/secrets, /v2/secrets/{name}, /v2/registries and /v2/tokens answer 200 without a leader instead of 503 (decision 64)"]
 async fn decision64_every_list_and_get_needs_a_leader() {
     let mut f = fleet(2, 3, 1, &[]).await;
     let api = f.v2(0);
