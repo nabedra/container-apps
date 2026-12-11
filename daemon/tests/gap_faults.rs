@@ -1693,7 +1693,11 @@ async fn ft304_sixty_reschedule_delays_of_outage_keep_the_slot_waiting_and_the_b
         }
         assert_eq!(pods.len(), 1, "{at}: one entry for the slot: {pods:?}");
         let p = &pods[0];
-        assert_ne!(p["machine_id"], json!(yid), "{at}: the slot is on the other worker: {p}");
+        assert_ne!(
+            p["machine_id"],
+            json!(yid),
+            "{at}: the slot is on the other worker: {p}"
+        );
         assert_eq!(p["ready"], json!(false), "{at}: the slot reads ready: {p}");
         assert!(
             p["message"].as_str().is_some_and(|m| m.contains(&xid)),
@@ -1729,7 +1733,10 @@ async fn ft304_sixty_reschedule_delays_of_outage_keep_the_slot_waiting_and_the_b
         "the stateless app never ran its 2 pods on the other worker during the outage"
     );
     let ready = ready_pods_of_db(&v).await;
-    assert!(ready.is_empty(), "a pod of db is ready while away: {ready:?}");
+    assert!(
+        ready.is_empty(),
+        "a pod of db is ready while away: {ready:?}"
+    );
     // The control runs while the machine is still away (a ready pod of db would fail it).
     ft304_negative_control(&v, y, &c).await;
 
@@ -1746,7 +1753,10 @@ async fn ft304_sixty_reschedule_delays_of_outage_keep_the_slot_waiting_and_the_b
         "db ran on its machine again {:?} after the restart (the record: within 60 s)",
         restarted.elapsed()
     );
-    eprintln!("ft304 60 delays: db ran again {:?} after the restart", restarted.elapsed());
+    eprintln!(
+        "ft304 60 delays: db ran again {:?} after the restart",
+        restarted.elapsed()
+    );
     let back = read_file(&bind_of(&c2, "/data"), "big").expect("the file is back");
     assert_eq!(back.len(), 10 << 20);
     assert_eq!(cap::sha256_hex(&back), want, "the 10 MiB file changed");

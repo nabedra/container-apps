@@ -679,7 +679,9 @@ async fn ft202_a_pending_surge_pod_never_starts_the_clock_and_the_clock_runs_fro
     let d2_id = d2["id"].as_str().expect("deployment id").to_string();
     let v2_rev = d2["revision"].as_u64().expect("revision");
     let g2 = generation_of(&api.app_status(app).await.json);
-    eprintln!("FT-202 (pending surge): v2 deployed, deployment {d2_id}, revision {v2_rev}, generation {g2}");
+    eprintln!(
+        "FT-202 (pending surge): v2 deployed, deployment {d2_id}, revision {v2_rev}, generation {g2}"
+    );
 
     let mut room_at: Option<Duration> = None;
     let mut placed_at: Option<Duration> = None;
@@ -738,7 +740,11 @@ async fn ft202_a_pending_surge_pod_never_starts_the_clock_and_the_clock_runs_fro
                 }
             }
             if failed_at.is_some() && st != "failed" {
-                flag(&mut bad, el, format!("the deployment left `failed` for `{st}`"));
+                flag(
+                    &mut bad,
+                    el,
+                    format!("the deployment left `failed` for `{st}`"),
+                );
             }
             if matches!(st.as_str(), "ready" | "superseded") {
                 flag(&mut bad, el, format!("the deployment reads `{st}`"));
@@ -784,7 +790,10 @@ async fn ft202_a_pending_surge_pod_never_starts_the_clock_and_the_clock_runs_fro
                     flag(
                         &mut bad,
                         el,
-                        format!("a new pod was placed before any room existed: {}", summary(&pods)),
+                        format!(
+                            "a new pod was placed before any room existed: {}",
+                            summary(&pods)
+                        ),
                     );
                 }
             }
@@ -803,7 +812,11 @@ async fn ft202_a_pending_surge_pod_never_starts_the_clock_and_the_clock_runs_fro
         }
         let s = api.app_status(app).await;
         if s.status == 200 && s.json["state"] == json!("failed") && failed_at.is_none() {
-            flag(&mut bad, el, format!("the app status reads `failed`: {}", s.json));
+            flag(
+                &mut bad,
+                el,
+                format!("the app status reads `failed`: {}", s.json),
+            );
         }
 
         tick += 1;
@@ -833,7 +846,11 @@ async fn ft202_a_pending_surge_pod_never_starts_the_clock_and_the_clock_runs_fro
     // After the failure: nothing was stopped, the history gained only v2, v2 stays desired.
     let stopped = stops_in(&f.c, &old.iter().map(|c| c.id.clone()).collect::<Vec<_>>());
     if stopped != 0 {
-        flag(&mut bad, end, format!("{stopped} stop calls reached the old containers"));
+        flag(
+            &mut bad,
+            end,
+            format!("{stopped} stop calls reached the old containers"),
+        );
     }
     let hist_after = history_of(&api, app).await.unwrap_or_default();
     if let Err(e) = history_verdict(&hist_before, &hist_after, v2_rev) {
@@ -876,7 +893,11 @@ async fn ft202_a_pending_surge_pod_never_starts_the_clock_and_the_clock_runs_fro
     let t3 = Instant::now();
     let d3 = api.deploy(pod(3)).await;
     if d3.status >= 300 {
-        flag(&mut bad, end, format!("the fixed redeploy: {} {}", d3.status, d3.json));
+        flag(
+            &mut bad,
+            end,
+            format!("the fixed redeploy: {} {}", d3.status, d3.json),
+        );
     } else {
         let d3_id = d3.json["id"].as_str().unwrap_or_default().to_string();
         match wait_state(&api, &d3_id, "ready", FIXED_WITHIN).await {
@@ -887,7 +908,10 @@ async fn ft202_a_pending_surge_pod_never_starts_the_clock_and_the_clock_runs_fro
             Err(e) => flag(&mut bad, end, format!("the fixed redeploy: {e}")),
         }
     }
-    eprintln!("FT-202 (pending surge): the test ran for {:?}", started.elapsed());
+    eprintln!(
+        "FT-202 (pending surge): the test ran for {:?}",
+        started.elapsed()
+    );
     f.shutdown().await;
     assert!(
         bad.is_empty(),
