@@ -29,7 +29,7 @@ class TestDeploy(LiveCase):
         again = self.cluster.apps.deploy(app)
         self.assertEqual((again.action, again.changes, again.revision), ("unchanged", [], revision))
         # The same effective declaration spelled differently is the same declaration.
-        spelled = App(app_id, pod_spec=PodSpec("docker.io/library/" + IMAGE, port=8080, cpu=0.05, memory=32 * 1024 * 1024,
+        spelled = App(app_id, pod_spec=PodSpec(("docker.io/library/" + IMAGE) if "/" not in IMAGE else IMAGE, port=8080, cpu=0.05, memory=32 * 1024 * 1024,
                                                health="/", env={}, command=app.pod_spec.command), scale=1, routes=[])
         self.assertEqual(self.cluster.apps.deploy(spelled).action, "unchanged")
 

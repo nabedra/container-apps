@@ -31,7 +31,9 @@ chmod 600 "$WORK/wheel.env"
 		docker exec --env-file "$WORK/wheel.env" -w /sdk "$c" timeout "${LIVE_TIMEOUT:-1500}" "/tmp/pkg/venv-$kind/bin/python" -c "import nabedra_container_apps as n; print('importing from', n.__file__)"
 		docker exec --env-file "$WORK/wheel.env" -w /sdk "$c" timeout "${LIVE_TIMEOUT:-1500}" "/tmp/pkg/venv-$kind/bin/python" -m unittest "$@" || status=1
 	done
+	exit $status
 } 2>&1 | tee "$out"
+status=${PIPESTATUS[0]}
 rm -f "$WORK/wheel.env"
 echo "log: $out" >&2
 exit "$status"

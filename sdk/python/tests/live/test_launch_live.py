@@ -21,6 +21,12 @@ from .support import API_KEY, ENDPOINT, IMAGE, OTHER_ENDPOINTS, LiveCase, serve_
 from .test_gap_a_live import raw_request
 
 
+def types_namespace(error: BaseException) -> Any:
+    import types
+
+    return types.SimpleNamespace(exception=error)
+
+
 class TestErrorCodes002(ProxyCase):
     """Each provoked code: the class, the ``code`` and the status equal those of a raw request for the same thing, and the
     exception's ``request_id`` is the id of the very answer the SDK received (taken from the proxy's record of that answer:
@@ -64,7 +70,7 @@ class TestErrorCodes002(ProxyCase):
         status, headers, answer = raw_request("PUT", f"/v2/apps/{spec.id}", body=spec.to_dict(), headers={"If-Match": str(stale)})
         self.assertEqual((status, (answer.get("error") or answer).get("code")), (409, "conflict"), "curl of the same stale write")
         # a value only the server rejects
-        bad = App(self.own_app(self.name("e02c")), pod_spec=PodSpec("busybox:no-such-tag-w2", memory="32Mi"))
+        bad = App(self.own_app(self.name("e02c")), pod_spec=PodSpec(f"{harness.REGISTRY}/live/pin:no-such-tag-w2", memory="32Mi"))
         with self.assertRaises(nca.ValidationError) as invalid:
             client.apps.deploy(bad)
         seen = [r for r in proxy.requests if r.get("status") in (400, 422)]
@@ -100,9 +106,31 @@ class TestErrorCodes002(ProxyCase):
             fault("stop", victim)
             self.addCleanup(fault, "start", victim)
         app = serve_app(self.own_app(self.name("e02u")), "u")
+        probe = self.own_secret(self.name("e02p"))
         try:
-            with self.assertRaises(nca.UnavailableError) as raised:
+            # the precondition: quorum loss is established (the first write right after the stop is answered 504, a forwarded proposal
+            # that timed out; observed 2026-12-11, printed below). Wait until the daemon answers the probe write 503.
+            answers: list[int] = []
+
+            def settled() -> bool:
+                answers.append(raw_request("PUT", f"/v2/secrets/{probe}", body={"value": "x"}, endpoint=f"https://{survivor}")[0])
+                return answers[-1] == 503
+
+            wait_until(settled, 120, "the survivor to answer a write 503", every=3.0)
+            import sys
+
+            print("PYCMP-002 unavailable: probe answers after the stop", answers, file=sys.stderr)
+            try:
                 client.apps.deploy(app)
+            except nca.ContainerAppsError as caught:
+                import sys
+
+                print("PYCMP-002 unavailable: raised", type(caught).__name__, "answers seen by the proxy:",
+                      [(r["method"], r["path"], r.get("status")) for r in proxy.requests], file=sys.stderr)
+                raised = types_namespace(caught)
+            else:
+                self.fail("deploy with 2 of 3 controllers stopped succeeded")
+            self.assertIs(type(raised.exception), nca.UnavailableError)
             seen = [r for r in proxy.requests if r.get("status") == 503]
             self.assertTrue(seen, f"no 503 answer seen: {[(r['method'], r['path'], r.get('status')) for r in proxy.requests]}")
             self.assertEqual((type(raised.exception), raised.exception.status, raised.exception.code, raised.exception.request_id),

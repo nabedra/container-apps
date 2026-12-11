@@ -114,8 +114,9 @@ class TestWaitReady034(LiveCase):
         batch = self.cluster.deploy(serve_app(good, "good"), App(bad, pod_spec=crash_spec()))
         with self.assertRaises(nca.DeploymentFailedError) as raised:
             batch.wait_ready(timeout="10m")
-        self.assertIn(bad, str(raised.exception))
-        self.assertNotIn(good, str(raised.exception).replace(bad, ""))
+        detail = str(raised.exception).split(") failed:", 1)[1]  # the head lists the ids of the batch; what failed follows it
+        self.assertIn(bad, detail)
+        self.assertNotIn(good, detail)
         # the crash-looping app stays in the cluster; the good app alone, with an unrelated crash-looping app, is ready
         self.cluster.apps.deploy(App(third, pod_spec=crash_spec("third")))
         alone = self.cluster.deploy(serve_app(good, "good"))
